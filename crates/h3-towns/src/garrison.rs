@@ -20,7 +20,8 @@ use crate::siege::fort_level;
 pub struct GarrisonWeek {
     /// The garrison after the week, in slot order.
     pub stacks: Vec<ArmyStack>,
-    /// The town, its counts at the level's two indexes lowered by the new stack's count.
+    /// The town, its counts at the line's base and step-1 indexes lowered by the new stack's
+    /// count.
     pub town: Town,
 }
 
@@ -101,23 +102,24 @@ fn join(stacks: &mut Vec<ArmyStack>, room: Room, creature: CreatureTypeId, count
 ///    40); else none;
 /// 2. n = min(`weeks`, the parameters' `weeks`), S the sum of three `range_inclusive(0, n + 1)`;
 ///    the level the weights give S ([`level`]: the original's S ≤ 2 level 1, ≤ 5 level 2, ≤ 9
-///    level 3, ≤ 14 level 4, ≤ 18 level 5, ≤ 21 level 6, else level 7);
-/// 3. the creature the level's base, its upgrade when a garrison stack holds the upgrade; the
-///    count its core growth;
+///    level 3, ≤ 14 level 4, ≤ 18 level 5, ≤ 21 level 6, else level 7), read as the level's
+///    first line ([`crate::TownRecord::first_line`], E09 T91d2b; SoD: line n of level n);
+/// 3. the creature the line's base, its step 1 when a garrison stack holds it; the count its core
+///    growth;
 /// 4. room: a stack of the creature or an empty slot ([`room`]); else the stack of least AI value
 ///    × count below the new stack's, the first of equals in slot order, is cleared and the new
 ///    stack takes its slot; else none (nothing lowered, no further draw); the stack merged into
 ///    the creature's or put in the first empty slot;
-/// 5. the town's counts at the level's base and upgraded indexes each lose the count (at least 0):
+/// 5. the town's counts at the line's base and step-1 indexes each lose the count (at least 0):
 ///    the garrison's growth comes out of the available creatures;
 /// 6. for a base creature, `range_inclusive(1, 100)` at most the parameters' `upgrade` (the
 ///    original's 5) turns every stack of it into the upgrade (a level without one: unchanged).
 ///
 /// None, with no draw, for a part without parameters or a faction without a record; none after
-/// the sums for a level the record lacks, a creature growing none or a growth above a stack's
-/// most. *Agent's calls* (E09 T25b2, change freely): `rules` passed by the game (the room is the
-/// adventure's army rule, ADV-ARM-007); a level the record lacks, a creature growing none and a
-/// growth no stack holds add nothing.
+/// the sums for a level without a line of the record, a creature growing none or a growth above a
+/// stack's most. *Agent's calls* (E09 T25b2, change freely): `rules` passed by the game (the room
+/// is the adventure's army rule, ADV-ARM-007); a level without a line, a creature growing none
+/// and a growth no stack holds add nothing.
 // rule: TWN-GRO-006
 pub fn garrison_week(
     town: &Town,
@@ -137,8 +139,9 @@ pub fn garrison_week(
     }
     let n = weeks.min(u32::from(params.weeks));
     let sum = (0..3).fold(0, |sum, _| sum + draws.range_inclusive(0, n + 1));
-    let index = level(&params.weights, sum) - 1;
-    let creatures = record.creatures.get(index)?;
+    let drawn = u8::try_from(level(&params.weights, sum)).unwrap_or(u8::MAX);
+    // stub: TWN-STUB-28 (a level of several lines read by its first)
+    let (line, creatures) = record.first_line(drawn)?;
     // The line's step 1 its upgrade (E09 T91d2: a further step neither drawn nor lowered).
     // stub: TWN-STUB-29 (a line's steps past the first upgrade a chain, each above the lower)
     let upgraded = creatures
@@ -173,9 +176,7 @@ pub fn garrison_week(
         None => return None,
     };
     join(&mut stacks, found, creature, count32);
-    // The line's base and step-1 indexes (the part's, `TownRuleset::index_of`); the level's
-    // `index` is its line's place (`TWN-STUB-31`: line n of level n).
-    let line = u8::try_from(index + 1).unwrap_or(u8::MAX);
+    // The line's base and step-1 indexes (the part's, `TownRuleset::index_of`).
     let town = [0, 1]
         .into_iter()
         .filter_map(|step| part.index_of(line, step))

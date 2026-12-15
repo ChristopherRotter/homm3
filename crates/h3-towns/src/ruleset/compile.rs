@@ -17,10 +17,10 @@ use h3_content::{
 use h3_contracts::{MAX_TOWN_BONUSES, Moat};
 
 use super::{
-    Building, BuildingDef, BuildingRoles, CreatureLine, GarrisonRow, INTERIM_LINES,
-    MAX_BUILDING_SLOTS, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS,
-    MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_STEPS, MAX_TOWN_NAMES, Puzzle, PuzzleParams,
-    TownCompileError, TownDef, TownPack, TownParams, TownParamsDef, TownRecord,
+    Building, BuildingDef, BuildingRoles, CreatureLine, GarrisonRow, MAX_BUILDING_SLOTS,
+    MAX_CREATURE_INDEXES, MAX_LINES, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS,
+    MAX_OWNER_BONUS, MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_STEPS, MAX_TOWN_NAMES, Puzzle,
+    PuzzleParams, TownCompileError, TownDef, TownPack, TownParams, TownParamsDef, TownRecord,
 };
 use crate::building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 
@@ -316,7 +316,26 @@ pub(super) fn compile(
         .into_values()
         .map(|entry| finish(&params, entry))
         .collect::<Result<Vec<_>>>()?;
+    check_indexes(&records)?;
     Ok((Some(params), records))
+}
+
+/// The part's creature indexes (E09 design §169, T91d2b; ADR-0031 point 7): its records' most lines
+/// × their lines' most steps ([`super::TownRuleset::indexes`]) at most [`MAX_CREATURE_INDEXES`].
+fn check_indexes(records: &[TownRecord]) -> Result<()> {
+    let lines = records.iter().map(|r| r.creatures.len()).max().unwrap_or(0);
+    let all = records.iter().flat_map(|r| &r.creatures);
+    let steps = all.map(|line| line.steps.len()).max().unwrap_or(0);
+    let count = lines * steps;
+    if count > MAX_CREATURE_INDEXES {
+        return Err(TownCompileError::Capacity {
+            faction: None,
+            what: "creature indexes",
+            count,
+            capacity: MAX_CREATURE_INDEXES,
+        });
+    }
+    Ok(())
 }
 
 /// The packs in the core's load order, each with its dependency closure (its own id included),
@@ -663,7 +682,7 @@ fn guild_resources(scope: &Scope<'_>, def: &[Vec<ContentKey>; 3]) -> Result<[Vec
 /// The growth's parameters (E09 design §38): a week's creature chance `1 <= numerator <=
 /// denominator`; the garrison week's draw out of at least 1, both odds within it, one to seven
 /// weights (E18's CT-81, E09 T91d1: the level past the last at most the Legion's capacity
-/// `TOWN_GROWTH_LEVELS`, 8; a level past a record's lines grows nothing, `garrison.rs`), an
+/// `TOWN_GROWTH_LEVELS`, 8; a level without a line of a record grows nothing, `garrison.rs`), an
 /// upgrade chance at most 100.
 fn check_growth_params(def: &TownParamsDef) -> Result<()> {
     let [numerator, denominator] = def.week.creature_chance;
@@ -694,8 +713,8 @@ fn check_growth_params(def: &TownParamsDef) -> Result<()> {
 /// A record's creature lines (ADR-0031 point 7; E09 design §169, E18's CT-66, CT-69, CT-71), in
 /// order: one line or more; each line one to [`MAX_STEPS`] creatures, its base the faction's, its
 /// level the base's core level, each step an upgrade of the one before; the lines' levels
-/// non-decreasing. Until T91d2b lifts the interim bound's lines (`TWN-STUB-31`; its steps lifted
-/// by T91d2a): at most [`INTERIM_LINES`] lines, line `n` of level `n`.
+/// non-decreasing (several lines a level allowed, E09 T91d2b); at most [`MAX_LINES`]
+/// ([`TownCompileError::Capacity`], before the lines are read).
 fn compile_lines(
     scope: &Scope<'_>,
     faction: FactionId,
@@ -704,6 +723,14 @@ fn compile_lines(
     let name = def.faction.as_str();
     if def.creatures.is_empty() {
         return Err(invalid_town(name, "needs a creature line"));
+    }
+    if def.creatures.len() > MAX_LINES {
+        return Err(TownCompileError::Capacity {
+            faction: Some(String::from(name)),
+            what: "creature lines",
+            count: def.creatures.len(),
+            capacity: MAX_LINES,
+        });
     }
     let mut lines: Vec<CreatureLine> = Vec::with_capacity(def.creatures.len());
     for line_def in &def.creatures {
@@ -739,15 +766,6 @@ fn compile_lines(
             return Err(invalid_town(name, "the lines' levels decrease"));
         }
         lines.push(CreatureLine { level, steps });
-    }
-    // stub: TWN-STUB-31 (the counts' interim bound: seven lines, line n of level n)
-    let interim =
-        lines.len() <= INTERIM_LINES && lines.iter().zip(1_u8..).all(|(line, n)| line.level == n);
-    if !interim {
-        return Err(invalid_town(
-            name,
-            "needs at most seven lines, line n of level n (until E09 T91d2b)",
-        ));
     }
     Ok(lines)
 }

@@ -96,10 +96,10 @@
 //! siege_obstacles = false          # optional: natural obstacles in a walled siege (TWN-SIE-005)
 //! silo = { wood = 1, ore = 1 }     # optional: the Resource Silo's resources a day, each >= 1
 //! creatures = [["pikeman", "halberdier"], ["archer", "marksman"]] # the creature lines from
-//!                                  # line 1 (E09 T91b; one to seven until T91d), each one to
-//!                                  # four creatures: the faction's creature, then each step an
-//!                                  # upgrade of the one before (two until T91d); the lines'
-//!                                  # levels (their first creatures') non-decreasing
+//!                                  # line 1 (E09 T91b; one to fifteen, `MAX_LINES`), each one
+//!                                  # to four creatures: the faction's creature, then each step
+//!                                  # an upgrade of the one before; the lines' levels (their
+//!                                  # first creatures') non-decreasing, several lines a level
 //! roe = false                      # optional (true): its creatures may be a week's on a
 //!                                  # Restoration of Erathia map (TWN-GRO-002; Conflux's false)
 //! names = ["Castellatus", "Cornerstone"] # optional (E09 T88): TWN-NAM-001, the names an

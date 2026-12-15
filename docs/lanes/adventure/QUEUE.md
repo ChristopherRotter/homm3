@@ -19,6 +19,13 @@ encoding and the protocol second) and confirm it with the user. **Depends on:** 
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T91d2b, `town/e09-t91d2b`, `cross-lane` with the user's
+  consent; **in your tests; for your review, nothing to do**): `TownEventSetup::creatures` is a
+  `Vec<u16>` by line (the import's seven slots; `TownEvent::creatures` the part's `lines()` of
+  them): the setup literals in `h3-map`'s `src/tests/builds_map.rs` and `towns.rs` follow. No
+  version moved (map import v40 stays; the import's setup values and every hash unchanged).
+  `benches/adventure/legal-travel-36.toml` re-baselined at 49 579 620 (CI's gate on a −2.07 %
+  drop; −0.44 % against `master` 60c9b42, the same shape: `h3_towns::build::buildable`'s codegen).
 - 2026-12-15 (the ai lane, E31 T6e1, `ai/e31-t6e1`, `cross-lane` under AI-Q82 (1); **built in
   your crate; the part is yours from now on, one trap to add**): `AdventureState::world` in
   `state/world.rs` (E31's fair player's world of the adventure map, ADR-0030 point 14,
