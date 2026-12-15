@@ -90,13 +90,19 @@ added to the engine's view (the adventure and server lanes'). Each window replac
       lane told), View Earth and View Air a notice (`MCL-STUB-109`), MCL-Q217 (b), the book's
       Escape close; `cast-visions`, `cast-disguise`, `cast-escape` exact twice;
       `book-casts.window.txt` 178 of 178 frames exact; `MCL-STUB-107` narrowed.
-    - **T5f2** (**next**) the casts with a target in play: Dimension Door's and Scuttle Boat's target
-      dialogs with the engine's targets for the cursor (`legal_cast_targets`: a `Host` read, the
-      wire's asked at its start), Town Portal's town list from Advanced (`casts::portal_list`);
-      MCL-Q220 (a)'s engine change (`cross-lane`, above); a window game. `MCL-STUB-107` lifted.
+    - **T5f2** (**in progress**) the casts with a target in play: Dimension Door's and Scuttle
+      Boat's target dialogs with the engine's targets for the cursor (`legal_cast_targets`), Town
+      Portal's town list from Advanced (`casts::portal_list`); MCL-Q220 (a)'s engine change
+      (`cross-lane`, above); a window game. `MCL-STUB-107` lifted. **Taken whole by the user at
+      its start** (2026-12-15; four offered: three, two by spell, the engine first, whole). **The
+      targets reach the client by a query** (the user's choice of three: a new `GameQuery`, a
+      `Host` read with the wire stubbed, the book's answer carrying them): `GameQuery::CastTargets
+      { hero, spell }` answered by `legal_cast_targets` as `Moves` is (a protocol version,
+      `cross-lane` into the server lane's `h3-protocol`, its inbox told), so a server's window
+      casts them too.
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
-- **Depends on:** T3 (done). **Status:** in progress (T5a to T5e and T5f1 done; next T5f2).
+- **Depends on:** T3 (done). **Status:** in progress (T5a to T5e and T5f1 done; T5f2 in progress).
 
 ### E24 M6 T6 — the other visit windows
 
