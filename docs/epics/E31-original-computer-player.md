@@ -173,7 +173,7 @@ two, AI-Q87).
 - **T6e4b1** (2026-12-15, AI-Q87: T6e4b cut in two, `cross-lane`): every other player's heroes'
   points their world's day maximum (row 31); another computer's kind its seat's start (row 46,
   new); the viewer's open question's facts kept at its object (row 27, `WorldShown::offer`), the
-  question's guards told by the object's kind; property 1's row-27 gap closed (`E31-log.md`
+  question's guards told by the object's kind; property 1's row-27 gap closed #1698 (`E31-log.md`
   T6e4b1).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
