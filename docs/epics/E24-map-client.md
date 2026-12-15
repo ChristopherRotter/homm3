@@ -422,6 +422,9 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   town game's line, together (the user; **done** 2026-12-15: the log's "M7 T7c2 and T7c3",
   design §7.60; `MCL-STUB-205` lifted, `build-visit-play`, `town-build-visit`, the town game to
   day 9): **T7 done**;
+  the inbox's E09 T92d read-in (`TWN-STUB-23`: a specialist's stack offered its specialty's
+  target on the town's bars), chosen by the user beside T8, **done** 2026-12-16: the log's "M7
+  E09 T92d read-in", design §7.61;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
@@ -706,6 +709,10 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   not during a switch or under a purchase's box); the ship after a Shipyard's build from the answer
   asked after it (`town_build_effects` not read); the replay's engine game playing Red's `Switch`
   at its switches.
+- A specialist's Upgrade (the inbox's E09 T92d read-in, *provisional*; design §7.61): the
+  row's hero's details for `h3_towns::upgrade_targets` made from the view's `HeroInfo` (its type,
+  level and experience, the rest empty: the specialty reads the type alone); a hero the view does
+  not list offered the town's.
 
 **M8's** (queued for its closure, T9):
 

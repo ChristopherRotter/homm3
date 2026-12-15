@@ -1489,3 +1489,17 @@ from the user's machine at the start; the VM restarted during the setup's baseli
 - **Gates:** `clients/scripts/check.sh` whole (fmt, clippy, tests, deny, coverage: no line or
   region missed); the map-client scope's verify `--with-original-data` (no step failed).
 - **T7 done**; next T8 (M7's closure), with M6's four windows (T6e) once M6's T6 merges them.
+
+### M7 E09 T92d read-in — a specialist's Upgrade on the town's bars (2026-12-16)
+
+On `map-client/e24-m7-twn-stub-23`, from 0692fda (`master` with T7c2 and T7c3's #1706). Chosen by
+the user beside T8 (M7's closure) at the session's start, in its own pull request; the town
+lane's inbox entry of 2026-12-15 (E09 T92d, `TWN-STUB-23` lifted).
+
+- **Built** (design §7.61): the town screen's Upgrade offers a garrison hero's or visitor's stack
+  its specialty's target (`h3_towns::upgrade_targets`' first) in place of the town's; the hero's
+  details made from the view's `HeroInfo`, *the agent's call*, on M7's review list. No engine
+  change, protocol unchanged.
+- **Test:** `a_specialists_stack_is_offered_its_specialtys_target` (`h3-map-view`'s
+  `town_played`).
+- **Gates:** `h3-map-view`'s tests, clippy, fmt, the coverage of `creature.rs`.
