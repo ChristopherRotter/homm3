@@ -95,7 +95,7 @@ pub(crate) fn draw_guilds(
 /// outcome's `town_entered`, after the capture, in `GameState::settle_outcome`) and a siege's end
 /// whoever won (in `GameState::end_battle`, before the winner's levels); since E09 T49a1 the
 /// visit's end through `super::buildings::visit`, after the Vortex; since E09 T49a2 the opening ([`open`]); the
-/// book is T49b's.
+/// book is T49b's. Town Portal's arrival teaches the garrison hero alone ([`learn_garrison`]).
 // rule: TWN-GLD-005
 pub(crate) fn learn<S: Sink>(
     state: &mut GameState,
@@ -103,8 +103,31 @@ pub(crate) fn learn<S: Sink>(
     town: TownId,
     sink: &mut S,
 ) {
-    let [visitor, garrison] = heroes(state, town);
-    for (hero, owner) in [visitor, garrison].into_iter().flatten() {
+    learn_by(state, rules, (town, heroes(state, town)), sink);
+}
+
+/// [`learn`] for the town's garrison hero alone, where one stands (TWN-GLD-005, TWN-TPT-003;
+/// MCL-Q219, the user's (a)): Town Portal's arrival, whose traveller lands lifted, so the
+/// original's `town_heroes_learn_spells` 0x5BE030 finds no visitor (design-m6 §6.25).
+// rule: TWN-GLD-005
+pub(crate) fn learn_garrison<S: Sink>(
+    state: &mut GameState,
+    rules: &GameRuleset,
+    town: TownId,
+    sink: &mut S,
+) {
+    let [_, garrison] = heroes(state, town);
+    learn_by(state, rules, (town, [None, garrison]), sink);
+}
+
+/// The town's `learners` learn its guild's spells in their order ([`learn`]'s teaching).
+fn learn_by<S: Sink>(
+    state: &mut GameState,
+    rules: &GameRuleset,
+    (town, learners): (TownId, [Option<(HeroId, PlayerId)>; 2]),
+    sink: &mut S,
+) {
+    for (hero, owner) in learners.into_iter().flatten() {
         let towns = state.towns();
         let spells = towns
             .get(town)

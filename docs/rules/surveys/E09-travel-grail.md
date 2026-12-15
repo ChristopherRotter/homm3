@@ -146,6 +146,8 @@ of this section.
 6. Mastery 2 and 3: the list cancelled. Mastery 0 and 1: the nearest town has a visitor (0x41D7A1,
    124). A hero standing in a team town is its own nearest town's visitor: always refused below
    Advanced.
+   *Correction (E24 M6 T5d2a, MCL-Q218):* the book lifted the caster first (`hero_hide` clears its
+   town's visitor at 0x4D77A5), so its own town passes 124: the cast lands there (design-m6 §6.24).
 
 Messages only to a human; a computer's cast returns with the same state.
 
@@ -174,6 +176,8 @@ Then `town_heroes_learn_spells` 0x5BE030 for the visitor and the garrison hero, 
 redrawn (MCL-Q14), and goal 10's test (`town_portal_transport_test` 0x41D905, E10's note). **No
 `town_visit`, no `town_visit_buildings`, no town screen, no message** (TD-32's "nothing until the
 screen next opens", decision 239).
+*Correction (E24 M6 T5d2b1, MCL-Q219):* with (0, 1, 0) the hero lands lifted, not the visitor,
+so the learning teaches the garrison hero alone, the traveller at its next visit (design-m6 §6.25).
 
 ## 3. The Castle Gate (`town_castle_gate` 0x5D8480, read whole)
 

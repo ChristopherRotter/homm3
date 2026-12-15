@@ -525,12 +525,15 @@ fn town_portal_goes_to_the_nearest_town_below_advanced_and_to_a_chosen_one_at_ex
     assert_eq!(points(&state, NOVICE), (left - 300, maximum));
     assert_eq!(mana(&state, NOVICE), 18);
     assert_eq!(state.towns(), &towns);
-    // Its next cast: its own nearest town is the one it visits, refused (no fallback).
-    refused(
-        &state,
-        RED,
-        cast(NOVICE, None),
-        cast_error(CastError::Occupied),
+    // Its next cast: its own nearest town is the one it visits, the caster no obstacle
+    // (MCL-Q218): it lands on the same entrance, the points and the mana spent again.
+    let mut again = state.clone();
+    let events = step(&mut again, RED, cast(NOVICE, None));
+    let keep = at(entrance(KEEP));
+    assert!(teleported(&events, NOVICE, keep, keep));
+    assert_eq!(
+        (points(&again, NOVICE), mana(&again, NOVICE)),
+        ((left - 600, maximum), 6)
     );
     // The adept's choices: Keep held now; Pyre's entrance held, Warren's no team town's.
     assert_eq!(

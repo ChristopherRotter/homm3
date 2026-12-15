@@ -44,12 +44,13 @@ lane HANDOFF's (three sessions).
   (2026-12-14, design §6.25): **T5d2b1 done** (the landing: `hero_relocate` 0x41D930's drawing
   read, built, `cast-portal-lands` exact; the harness's `[[cast]]` `to` and `revealed`;
   MCL-Q219 found by the reading and confirmed by a run not kept: the traveller lands lifted and
-  learns no guild spells at the landing, answered (a)). **Next: T5d2b2** (`cross-lane`: the
-  engine's fixes MCL-Q218 (a), a caster in its own town cast to it, `h3-adventure`
-  `state/portal.rs` and TWN-TPT-002, and MCL-Q219 (a), no learning at the arrival, `h3-game`
-  `town::travel::portal_arrival` and TWN-TPT-003; `cast-portal-in-town` and `cast-portal-guild`
-  recorded and kept on T5d2b1's landing; both lanes' inboxes told; the queue's entry holds the
-  guild run's situation). MCL-Q217 answered (b) by the user: built in T5f's play.
+  learns no guild spells at the landing, answered (a)); **T5d2b2 done** (taken whole by the
+  user: the engine's fixes, `cross-lane`: the caster no obstacle to its own town, `h3-adventure`
+  `state/portal.rs`, TWN-TPT-002; the traveller learns no guild spells at the arrival, `h3-game`
+  `guild::learn_garrison`, TWN-TPT-003, TWN-GLD-005; `cast-portal-in-town` exact;
+  `cast-portal-guild` not kept, the book's Escape close to T5f; design §6.26): **T5d done.**
+  **Next: T5e** (the casts with a target: Scuttle Boat's and Dimension Door's dialogs and
+  cursors, Town Portal's town list from Advanced with the caster's own town). MCL-Q217 answered (b) by the user: built in T5f's play.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -59,11 +60,19 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5d2b1's #1657 (`map-client/e24-m6-t5d2b1`): watch it until it
-  merges. T5d2a's #1647 merged 2026-12-11.
+- **Open pull requests:** T5d2b2's (`map-client/e24-m6-t5d2b2`, label `cross-lane`): watch it
+  until it merges. T5d2b1's #1657 merged 2026-12-14.
 
 ## Recent sessions
 
+- **2026-12-14 night to 12-15, M6 T5d2b2** (the PC's originals staged first, then offline;
+  #1657 had merged; the clients baseline already verified on dff60b7, light gates only; Wine set
+  up). Taken whole by the user (three offered: whole, cut by fix, engine first). One worker
+  agent built it; the session's server stopped after 48 minutes overnight (the engine's commits
+  pushed, the rest kept on disk) and the worker was resumed from its transcript next morning
+  (about 2.6 h more). `cast-portal-guild` dropped (the agent's choice: the book's close with no
+  cast is unbuilt and no screen is kept while the book shows). A slip at the start: `git log` and
+  `status` ran in the user's repo folder (no lock left).
 - **2026-12-14 evening, M6 T5d2b1** (the PC's originals staged first, then offline; #1647 had
   merged; the clients baseline verified on 1a3b0f1, Wine set up beside it; the VM restarted twice
   in the first 40 minutes, nothing lost). T5d2b cut in two with the user (three offered: the
@@ -80,13 +89,3 @@ lane HANDOFF's (three sessions).
   built, recorded and checked (about 1.5 h, 140 tool uses); its fifth recording found a caster
   in its own town not refused (the lift's `hero_hide` empties the visitor): MCL-Q218, answered (a). A slip at the start: `git status` and `log` ran in
   the user's repo folder (no lock left).
-- **2026-12-11 night, M6 T5d1** (the PC's originals staged first, then offline; Wine set up
-  beside the baseline): T5d cut in two with the user (two of three offered); the reading by the
-  session (design §6.23) found the survey's and the engine's charge of Summon Boat's 336 wrong:
-  MCL-Q216 asked at once, the user had it fixed inside T5d1 (`cross-lane`). One worker agent
-  built it (about 3.5 h, 330 tool uses: the engine's fix and two replays re-recorded, twelve
-  recordings each twice, the viewer's boxes, `casts`' mappings for T5f, every check); the
-  session wrote the log and these docs and opened #1641. The VM restarted after the worker's
-  report (nothing lost: everything pushed). A 1.6 GB ballast file (`/home/claude/t5d1-ballast`)
-  keeps the original's disk check happy for further Wine recordings in this sandbox. A slip at
-  the start: `git log` and `status` ran in the user's repo folder (no lock left).

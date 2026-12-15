@@ -144,6 +144,57 @@ impl Visits {
     }
 }
 
+impl Visits {
+    /// The block in a player's world (E31 T6e1, `world.rs`): for a world of `objects` objects,
+    /// each of which `old_of` gives the old index of (none for a town's placeholder), the marks of
+    /// the heroes `kept` holds, `viewer`'s knowledge alone, the emptied objects and the sold
+    /// entries moved with their objects; none when nothing is left.
+    pub(super) fn world(
+        &self,
+        objects: usize,
+        old_of: &[Option<usize>],
+        viewer: PlayerId,
+        kept: impl Fn(HeroId) -> bool,
+    ) -> Option<Self> {
+        let moved = |bits: &ObjectBits| {
+            let mut moved = ObjectBits::new(objects);
+            for (new, old) in old_of.iter().enumerate() {
+                if old.is_some_and(|old| bits.get(old)) {
+                    moved.set(new);
+                }
+            }
+            moved
+        };
+        let none = ObjectBits::new(objects);
+        let world = Self {
+            objects,
+            marks: (self.marks.iter())
+                .filter(|&(&hero, _)| kept(hero))
+                .map(|(&hero, marks)| (hero, moved(marks)))
+                .filter(|(_, marks)| *marks != none)
+                .collect(),
+            known: (self.known.iter().enumerate())
+                .map(|(player, known)| {
+                    if player == viewer.index() {
+                        moved(known)
+                    } else {
+                        none.clone()
+                    }
+                })
+                .collect(),
+            emptied: moved(&self.emptied),
+            sold: (self.sold.iter())
+                .filter_map(|(&old, &bits)| {
+                    let new = old_of.iter().position(|&index| index == Some(old as usize));
+                    new.map(|new| (u32::try_from(new).unwrap_or(u32::MAX), bits))
+                })
+                .collect(),
+        };
+        let empty = Self::new(objects, u8::try_from(self.known.len()).unwrap_or(u8::MAX));
+        (world != empty).then_some(world)
+    }
+}
+
 impl CanonicalHash for Visits {
     /// The marks as their number and, in hero id order, the hero's id and its grid; each player's
     /// knowledge as their number and grids in player order; the emptied objects' grid

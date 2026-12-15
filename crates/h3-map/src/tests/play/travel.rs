@@ -222,13 +222,13 @@ fn is_portal(rules: &GameRuleset, spell: h3_content::SpellId) -> bool {
 /// `SpellCast` tells names a town from Advanced (a target) and not below; the destination a town
 /// of the caster's owner's team with an entrance, the target's, or below Advanced the one whose
 /// entrance is nearest the caster by dx² + dy², the level ignored, the first in town order on a
-/// tie; no hero on that entrance before, the caster in no boat. The caster stands on the entrance
-/// as the town's visitor, its points less the parameters' at the mastery (300, 200 at Expert),
-/// at least 0, its day's maximum kept, its spell points less the spell's cost at the mastery (the
-/// cost told); its `HeroTeleported` told; the other heroes where they stood; no town visit: the
-/// towns' records, the caster's visit marks and town marks, its primary skills and experience
-/// unchanged (TD-32), unless the check after the command defeated a player. Any other command
-/// passes.
+/// tie; no other hero on that entrance before (the caster no obstacle, MCL-Q218), the caster in no
+/// boat. The caster stands on the entrance as the town's visitor, its points less the parameters'
+/// at the mastery (300, 200 at Expert), at least 0, its day's maximum kept, its spell points less
+/// the spell's cost at the mastery (the cost told); its `HeroTeleported` told; the other heroes
+/// where they stood; no town visit: the towns' records, the caster's visit marks and town marks,
+/// its primary skills, experience and spells (MCL-Q219: no learning at the arrival) unchanged
+/// (TD-32), unless the check after the command defeated a player. Any other command passes.
 pub(super) fn check_portal(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
@@ -284,8 +284,9 @@ pub(super) fn check_portal(
     let Some(&(town, to)) = chosen else {
         return Err(fail(format!("{command:?}: no team town in {towns:?}")));
     };
+    // MCL-Q218: the caster is no obstacle to its own town.
     prop_assert!(
-        b.heroes().iter().all(|on| on.pos != to),
+        b.heroes().iter().all(|on| on.pos != to || on.id == hero),
         "{:?} occupied",
         to
     );
@@ -332,8 +333,12 @@ pub(super) fn check_portal(
     prop_assert_eq!(after.towns(), before.towns());
     prop_assert_eq!(a.visit_marks(hero), b.visit_marks(hero));
     prop_assert_eq!(a.holds_town_mark(town, hero), b.holds_town_mark(town, hero));
+    // MCL-Q219: the traveller learns no spell at the arrival (the garrison hero alone).
     let (d0, d1) = (before.hero(hero).unwrap(), after.hero(hero).unwrap());
-    prop_assert_eq!((d1.primary, d1.experience), (d0.primary, d0.experience));
+    prop_assert_eq!(
+        (d1.primary, d1.experience, &d1.spells),
+        (d0.primary, d0.experience, &d0.spells)
+    );
     Ok(())
 }
 

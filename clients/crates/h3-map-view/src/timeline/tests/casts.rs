@@ -13,8 +13,8 @@ use super::turns::{laid, started_by};
 
 /// The sequences' situations, timelines and kept live parts (since E24 M6 T5d1 the casts without
 /// a target's every case, design-m6 §6.23; since T5d2a Town Portal's refusals, §6.24; since
-/// T5d2b1 its landing, §6.25).
-const CASTING: [(&str, &str, &str, &str); 20] = [
+/// T5d2b1 its landing, §6.25; since T5d2b2 its landing on the caster's own town, MCL-Q218).
+const CASTING: [(&str, &str, &str, &str); 21] = [
     (
         "cast-boat",
         include_str!("../../../../../map/situations/seq-cast-boat.toml"),
@@ -138,6 +138,13 @@ const CASTING: [(&str, &str, &str, &str); 20] = [
         include_str!("../../../../../map/situations/seq-cast-portal-lands.toml"),
         include_str!("../../../../../map/timelines/cast-portal-lands.txt"),
         include_str!("../../../../../map/timelines/cast-portal-lands-live.toml"),
+    ),
+    // E24 M6 T5d2b2: the caster in its own town lands on it (MCL-Q218).
+    (
+        "cast-portal-in-town",
+        include_str!("../../../../../map/situations/seq-cast-portal-in-town.toml"),
+        include_str!("../../../../../map/timelines/cast-portal-in-town.txt"),
+        include_str!("../../../../../map/timelines/cast-portal-in-town-live.toml"),
     ),
 ];
 
@@ -869,6 +876,30 @@ fn town_portals_landing_ends_with_its_minimap_its_cost_and_the_window() {
         };
         assert_eq!(window.mana, Some(14), "{bugs:?}");
     }
+}
+
+#[test]
+fn town_portal_cast_in_its_own_town_lands_on_the_same_entrance() {
+    // E24 M6 T5d2b2 (design-m6 §6.24, MCL-Q218): Luna in Red's town, its visitor, the view's
+    // corner (5, 7) since the book's lift; no box, the landing on the same entrance (14, 15), the
+    // corner unchanged, nothing revealed, the view's rectangle dissolved all the same; at its end
+    // (564) the movement points less 300 (the recording's 996 to 696) and the cost spent.
+    let l = run_to("cast-portal-in-town", 300);
+    let s = l.state(300);
+    assert_eq!(s.view, ViewAt { x: 5, y: 7, z: 0 });
+    assert_eq!(s.hero.map(|h| h.at), Some(tile(14, 15)));
+    assert!(l.lifted && l.walked && l.boxed.is_none() && l.drawn().message.is_none());
+    assert!(l.walked_tiles.is_empty());
+    let dissolve = s.drawn.dissolve.as_ref().map(|d| (d.rect, d.before.view));
+    assert_eq!(dissolve, Some((VIEW_RECT, ViewAt { x: 5, y: 7, z: 0 })));
+    let l = run_to("cast-portal-in-town", 564);
+    let s = l.state(564);
+    assert_eq!(
+        (s.points, s.hero.map(|h| h.at)),
+        (Some(696), Some(tile(14, 15)))
+    );
+    let i = l.selected_hero().unwrap();
+    assert_eq!(l.kingdom.heroes[i].mana, 14);
 }
 
 #[test]

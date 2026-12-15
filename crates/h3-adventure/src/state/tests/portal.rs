@@ -1,8 +1,9 @@
 //! Tests of Town Portal (E09 T78; the town epic's design note §144; TWN-TPT-001 to -003; survey
 //! `E09-travel-grail.md` §2): the refusals in the original's order, each free; the destination
 //! below Advanced (the nearest town of the team by dx² + dy², the level ignored, the first in
-//! town order on a tie, refused when a hero stands on it) and from Advanced (a chosen town of the
-//! team without a hero on its entrance); the targets; the arrival with its reveal and the points.
+//! town order on a tie, refused when another hero stands on it) and from Advanced (a chosen town
+//! of the team without another hero on its entrance; the caster no obstacle, MCL-Q218); the
+//! targets; the arrival with its reveal and the points.
 
 use alloc::sync::Arc;
 use core::num::{NonZeroU8, NonZeroU16};
@@ -254,9 +255,8 @@ fn below_advanced_the_nearest_town_of_the_team_ignoring_the_level() {
 
 // covers: TWN-TPT-002
 #[test]
-fn below_advanced_a_hero_on_the_nearest_town_refuses_the_cast() {
-    // Survey §2.1 6 (GENRLTXT 124): no fallback to the next town; a hero in a town of its team
-    // is its own nearest town's visitor, always refused. Free.
+fn below_advanced_another_hero_on_the_nearest_town_refuses_the_cast() {
+    // Survey §2.1 6 (GENRLTXT 124): no fallback to the next town. Free.
     let rules = rules();
     let mut state = portal_world(&rules, OWNERS);
     state.heroes[0].pos = p(10, 5);
@@ -267,17 +267,55 @@ fn below_advanced_a_hero_on_the_nearest_town_refuses_the_cast() {
         Err(CastError::Occupied)
     );
     assert_eq!(state, before);
-    let mut inside = portal_world(&rules, OWNERS);
-    inside.heroes[0].pos = entrance(&inside, OWN);
-    assert_eq!(
-        check(&inside, &rules, portal(1, None)),
-        Err(CastError::Occupied)
-    );
     // A target is not read below Advanced (the game refuses one first, GAM-SPL-001).
     assert_eq!(
-        check(&inside, &rules, portal(1, Some(entrance(&inside, ALLY)))),
+        check(&state, &rules, portal(1, Some(entrance(&state, OWN)))),
         Err(CastError::Occupied)
     );
+}
+
+// covers: TWN-TPT-002, TWN-TPT-003
+#[test]
+fn the_caster_is_no_obstacle_to_its_own_town() {
+    // MCL-Q218 (a): opening the book lifts the caster (`adventure_cast_open` 0x41C2F0), hiding it
+    // clears its town's visitor (`hero_hide` 0x4D76E0 at 0x4D77A5), so the visitor test passes.
+    // Below Advanced a hero on a town of its team (its own or an ally's) lands on that town, its
+    // nearest at distance 0: the arrival from its own tile, the points spent.
+    let rules = rules();
+    for (town, mastery, left) in [(OWN, 0, 1200), (ALLY, 1, 1200), (OWN, 3, 1300)] {
+        let mut state = portal_world(&rules, OWNERS);
+        let at = entrance(&state, town);
+        state.heroes[0].pos = at;
+        assert_eq!(state.town_visitor(town), Some(HERO));
+        let target = (mastery >= 2).then_some(at);
+        let events = cast(&mut state, &rules, portal(mastery, target)).unwrap();
+        let hero = state.hero(HERO).unwrap();
+        assert_eq!((hero.pos, hero.movement), (at, left), "{town:?} {mastery}");
+        assert_eq!(state.town_visitor(town), Some(HERO));
+        assert!(matches!(
+            events.last().map(|e| &e.kind),
+            Some(AdventureEventKind::HeroTeleported { hero: HERO, from: Some(from), to: Some(to), .. })
+                if *from == at && *to == at
+        ));
+    }
+    // From Advanced its own town is listed and accepted, another's hero still refuses its town.
+    let mut state = portal_world(&rules, OWNERS);
+    state.heroes[0].pos = entrance(&state, OWN);
+    state.heroes[1].pos = entrance(&state, ALLY);
+    for mastery in [2, 3] {
+        assert_eq!(
+            targets(&state, &rules, portal(mastery, None)),
+            [BELOW, OWN].map(|town| entrance(&state, town)),
+            "{mastery}"
+        );
+        let own = Some(entrance(&state, OWN));
+        assert_eq!(check(&state, &rules, portal(mastery, own)), Ok(()));
+        let ally = Some(entrance(&state, ALLY));
+        assert_eq!(
+            check(&state, &rules, portal(mastery, ally)),
+            Err(CastError::Occupied)
+        );
+    }
 }
 
 // covers: TWN-TPT-002
