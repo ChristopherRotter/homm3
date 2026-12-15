@@ -1180,13 +1180,15 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   the same; two stacks of 60 since, so that the server waits for Red's side).
 - **The runner** `clients/map/games/defend.online.window.sh` (design §8.36): Red's waiting window
   against a server, Blue the server's computer attacking Red's hero on its first turn. Passed
-  (run 2 of the final code): 94 frames, every one exact, 103 made afresh the same, the headless
-  check the same (96 changes); the battle told with its walk at 7 621 ms, hosted at 8 071 ms (248
+  (twice; the final code's run): 94 frames, every one exact, 103 made afresh the same, the headless
+  check the same (96 changes); the battle told with its walk at 7 652 ms, hosted at 8 102 ms (247
   frames, closed: the attacker's victory), its end laid out (won by 0, no level-up, one hero off),
-  the view waiting on, Red's next turn at 8 077 ms; the record the server's (messages 1 to 62); the
+  the view waiting on, Red's next turn at 8 108 ms; the record the server's (messages 1 to 62); the
   journal: Red's End Turn once, Blue's three moves (the third the attack), four battle commands of
-  Red's pressed and three of the computer's for Blue, Blue's walk on after the battle and its End
-  Turn. T6a's runner `battle.online.window.sh` passed again (347 frames exact, both records the
-  server's).
+  Red's pressed and three of the computer's for Blue, Blue's level-up, its walk on after the battle
+  and its End Turn. Each run's report has a no-op `a battle of the viewer's: the box closes` at the
+  graft (§8.28's kept message: the frame shown then still the End Turn question's, the loop with no
+  box at that millisecond). T6a's runner `battle.online.window.sh` passed again (347 frames exact,
+  both records the server's).
 - **Tests:** design §8.36. Clippy and fmt; h3-map-view's and h3-map-client's tests; h3-map-view's
   coverage; `h3map.py drawn`.
