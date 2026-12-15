@@ -215,7 +215,14 @@ fn the_magi_map_is_committed_as_written_and_imports_the_three_kinds() {
 
 fn played(state: &mut GameState, player: PlayerId, command: GameCommand) -> Vec<GameEvent> {
     let mut events = Vec::new();
-    apply(state, &FAITHFUL, Actor::Player(player), command, &mut events).unwrap();
+    apply(
+        state,
+        &FAITHFUL,
+        Actor::Player(player),
+        command,
+        &mut events,
+    )
+    .unwrap();
     events
 }
 
@@ -335,7 +342,10 @@ fn the_hut_s_replay_reveals_every_eye_s_disk_to_the_visitor_s_team() {
     };
     assert_eq!(told(&events, reveals), [(shown, Viewers::NONE.with(RED))]);
     assert_eq!(explored(&state, BLUE), now);
-    assert_eq!((explored(&state, TAN), explored(&state, GREEN)), (tan, green));
+    assert_eq!(
+        (explored(&state, TAN), explored(&state, GREEN)),
+        (tan, green)
+    );
     // A revisit reveals nothing new: the event comes with 0.
     let events = revisited(&mut state, RED, 0);
     let none = AdventureEventKind::TilesRevealed {
@@ -355,8 +365,18 @@ fn the_cover_s_replay_hides_its_disk_from_the_enemy_that_saw_blue_s_hero() {
     for player in [RED, BLUE] {
         played(&mut state, player, GameCommand::EndTurn);
     }
-    moved(&mut state, TAN, 2, &[(19, 12), (20, 12), (21, 12), (22, 12), (23, 12)]);
-    moved(&mut state, TAN, 2, &[(24, 12), (25, 12), (26, 12), (27, 12)]);
+    moved(
+        &mut state,
+        TAN,
+        2,
+        &[(19, 12), (20, 12), (21, 12), (22, 12), (23, 12)],
+    );
+    moved(
+        &mut state,
+        TAN,
+        2,
+        &[(24, 12), (25, 12), (26, 12), (27, 12)],
+    );
     for player in [TAN, GREEN] {
         played(&mut state, player, GameCommand::EndTurn);
     }
