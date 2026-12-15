@@ -1251,6 +1251,8 @@ fn a_battle_s_time_on_the_host_s_clock_moves_the_turn_s_timer_on() {
     let mut given = start;
     while let Some(c) = replay.after(shown.last().unwrap().t, 1_000).unwrap() {
         if let Some(a) = replay.battle_asked().filter(|a| c.t >= a.at) {
+            // Told anew, the last kept.
+            replay.timer_ran(a.battle, 30_000);
             replay.timer_ran(a.battle, 40_000);
             replay.add_battle(a, None, None);
             given.add_battle(a.battle, None, None);
