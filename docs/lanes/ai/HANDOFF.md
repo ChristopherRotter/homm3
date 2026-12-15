@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** the T6e2 one (`ai/e31-t6e2`, `cross-lane`: adventure, town); watch it until it merges. #1676 (T6e1) merged 2026-12-15.
+- **Open pull requests:** #1682 (`ai/e31-t6e2`, T6e2, `cross-lane`: adventure, town); watch it until it merges. #1676 (T6e1) merged 2026-12-15.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 29 (E31 T6c2b: Town
@@ -65,7 +65,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   worker sub-agent wrote 11 of the 13 tests (`world_contents.rs`) and found a property-1 gap: an
   object known or marked but hidden again (a Cover of Darkness), now kept. No version moved.
   Scoped verify (adventure, original data): all pass but `check-lane` (`--cross-lane` ok) and
-  `master`'s 4 coverage regions; bench-check: see the PR. The adventure and town lanes told.
+  `master`'s 4 coverage regions; bench-check passes. PR #1682. The adventure and town lanes told.
 
 ### 2026-12-15 — E31 T6e1: the adventure map's world
 
