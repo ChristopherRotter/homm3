@@ -82,17 +82,16 @@ fn the_popups_top_level_is_the_best_level_at_expert() {
     assert!(!top(&[], at));
 }
 
-// covers: ADV-GAR-006, ADV-INF-005
-#[test]
-fn an_expert_cast_shows_a_map_garrison_at_the_top_level_and_a_lower_one_not() {
-    // E12 T29b: Visions bound to `t:summon`; red's hero on (0, 0) casts it at None (level 0,
-    // whose reach holds the garrison's entrance) or on Magic Plains at Expert (air raised): only
-    // the Expert cast shows blue's garrison at the top level, the counts, never the army by slot
-    // nor the flag; red has no Tavern, so level 0 otherwise.
-    let rules = cast_rules_with("t:faithful", |spells| {
+/// The casts' rules with Visions bound to `t:summon`.
+fn visions_rules() -> GameRuleset {
+    cast_rules_with("t:faithful", |spells| {
         spells[2].effect = AdventureSpell::Visions;
-    });
-    let garrison = ObjectSetup {
+    })
+}
+
+/// Blue's map garrison on (2, 0), its entrance, holding 12 imps.
+fn blue_garrison(rules: &GameRuleset) -> ObjectSetup {
+    ObjectSetup {
         scenery: Scenery::default(),
         anchor: Pos::new(2, 0, 0),
         blocked: TileMask::from_bits(1),
@@ -111,7 +110,18 @@ fn an_expert_cast_shows_a_map_garrison_at_the_top_level_and_a_lower_one_not() {
             removable: true,
         },
         owner: Some(BLUE),
-    };
+    }
+}
+
+// covers: ADV-GAR-006, ADV-INF-005
+#[test]
+fn an_expert_cast_shows_a_map_garrison_at_the_top_level_and_a_lower_one_not() {
+    // E12 T29b: Visions bound to `t:summon`; red's hero on (0, 0) casts it at None (level 0,
+    // whose reach holds the garrison's entrance) or on Magic Plains at Expert (air raised): only
+    // the Expert cast shows blue's garrison at the top level, the counts, never the army by slot
+    // nor the flag; red has no Tavern, so level 0 otherwise.
+    let rules = visions_rules();
+    let garrison = blue_garrison(&rules);
     let plains = ground(&rules, "t:plains_ground", Pos::new(0, 0, 0));
     for (objects, level) in [
         (vec![garrison.clone()], 0),
@@ -134,4 +144,85 @@ fn an_expert_cast_shows_a_map_garrison_at_the_top_level_and_a_lower_one_not() {
         assert_eq!(counts, expected);
         assert!(seen.garrison.army.is_none() && seen.removable.is_none());
     }
+}
+
+/// The garrisons' views `events` tell: each viewer and its level, with the counts its stacks show.
+fn garrisons_told(events: &[GameEvent]) -> Vec<(PlayerId, u8, Vec<Option<u32>>)> {
+    let mut told: Vec<(PlayerId, u8, Vec<Option<u32>>)> = Vec::new();
+    for event in events {
+        match *event {
+            GameEvent::GarrisonChanged { player, level, .. } => told.push((player, level, vec![])),
+            GameEvent::GarrisonStackSeen { stack, .. } => {
+                told.last_mut().unwrap().2.push(stack.count);
+            }
+            _ => {}
+        }
+    }
+    told
+}
+
+// covers: ADV-GAR-006, ADV-INF-005
+#[test]
+fn an_expert_cast_tells_a_map_garrisons_top_view_and_a_lower_cast_nothing() {
+    // E12 T30 (increment 3's design note §47, "The reach told"): the cast that brings blue's
+    // garrison's entrance into red's Expert reach tells red its top view after the cast's events;
+    // a cast at None reaches it but shows nothing more, so nothing is told.
+    let rules = visions_rules();
+    let plains = ground(&rules, "t:plains_ground", Pos::new(0, 0, 0));
+    let mut state = game(
+        &rules,
+        &["t:summon"],
+        30,
+        vec![plains, blue_garrison(&rules)],
+    );
+    let events = play(&mut state, &rules, RED, cast(&rules, "t:summon", None)).unwrap();
+    assert_eq!(
+        garrisons_told(&events),
+        [(RED, OWNER_LEVEL, vec![Some(12)])]
+    );
+    let told = events
+        .iter()
+        .position(|e| matches!(e, GameEvent::GarrisonChanged { .. }))
+        .unwrap();
+    // After the cast's own events.
+    assert!(told > 0);
+    assert_eq!(
+        events[told],
+        GameEvent::GarrisonChanged {
+            player: RED,
+            object_type: rules.adventure().object_type_by_key("t:garrison").unwrap(),
+            anchor: Pos::new(2, 0, 0),
+            owner: Some(BLUE),
+            level: OWNER_LEVEL,
+            slots: false,
+            removable: None,
+        }
+    );
+    let mut state = game(&rules, &["t:summon"], 30, vec![blue_garrison(&rules)]);
+    let events = play(&mut state, &rules, RED, cast(&rules, "t:summon", None)).unwrap();
+    assert!(best(&seers(&state, &rules, RED), Pos::new(2, 0, 0)).is_some());
+    assert_eq!(garrisons_told(&events), []);
+}
+
+// covers: ADV-GAR-006, ADV-INF-004
+#[test]
+fn the_new_days_clear_of_an_expert_cast_tells_the_lower_view() {
+    // The cast's level lasts the day (ADV-INF-004): blue's end of day 1 starts day 2, which
+    // clears it, and tells red its view of blue's garrison at its Taverns' level (none: 0).
+    let rules = visions_rules();
+    let plains = ground(&rules, "t:plains_ground", Pos::new(0, 0, 0));
+    let mut state = game(
+        &rules,
+        &["t:summon"],
+        30,
+        vec![plains, blue_garrison(&rules)],
+    );
+    play(&mut state, &rules, RED, cast(&rules, "t:summon", None)).unwrap();
+    let events = play(&mut state, &rules, RED, GameCommand::EndTurn).unwrap();
+    assert_eq!(garrisons_told(&events), []);
+    let events = play(&mut state, &rules, BLUE, GameCommand::EndTurn).unwrap();
+    assert!(seers(&state, &rules, RED).is_empty());
+    assert_eq!(garrisons_told(&events), [(RED, 0, vec![])]);
+    let views = garrison_views(&state, &rules, RED);
+    assert_eq!(views[0].garrison.level, 0);
 }

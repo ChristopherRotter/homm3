@@ -2861,12 +2861,10 @@ fn check_told(
     // E09 T9b2a: the towns it sees (TWN-VEW-001; design note §12, §17). A view stays (an explored
     // tile stays explored); since E09 T18b2a (SRV-Q26) a town it is told of shows the told view,
     // and every other town's view is as it was: its owner's capture, its Capitol's limit, its
-    // garrison's merge and battle and its mark are told. Visions' reach is not (`TWN-STUB-13`):
-    // a view at the top level by Visions (no garrison by slot) before or after keeps its public
-    // facts and the owner's buildings only. Its garrison by slot is as the merge's slots it is
-    // told say too. What its level shows of the garrison and the top level's facts are
-    // [`check_town_views`]' (the state's).
-    let visions = |t: &TownView| t.garrison.level == OWNER_LEVEL && t.garrison.army.is_none();
+    // garrison's merge and battle and its mark are told, and since E12 T30 a change of Visions'
+    // reach that flips its top level (`TWN-STUB-13` lifted). Its garrison by slot is as the
+    // merge's slots it is told say too. What its level shows of the garrison and the top level's
+    // facts are [`check_town_views`]' (the state's).
     for was in &before.towns {
         let now = after.towns.iter().find(|t| t.town == was.town);
         // E09 T69b: a town a Cover's hide took from the viewer leaves its view.
@@ -2877,21 +2875,6 @@ fn check_told(
         let now = now.unwrap();
         if let Some(told) = views.iter().find(|t| t.town == was.town) {
             prop_assert_eq!(now, told, "{:?}'s view is not the told one", was.town);
-        } else if visions(was) || visions(now) {
-            let public = |t: &TownView| {
-                let (owner, fort, capitol, today) = (t.owner, t.fort, t.capitol, t.built_today);
-                (
-                    t.anchor,
-                    t.faction,
-                    t.name.clone(),
-                    owner,
-                    fort,
-                    capitol,
-                    today,
-                    t.buildings,
-                )
-            };
-            prop_assert_eq!(public(now), public(was), "{:?} changed untold", was.town);
         } else {
             prop_assert_eq!(now, was, "{:?} changed untold", was.town);
         }
@@ -2925,11 +2908,8 @@ fn check_told(
         prop_assert!(grew || !new, "{:?} shows untold", now);
     }
     // E08 T114b (ADV-GAR-006): the map garrisons it sees, as the towns: a told one shows its told
-    // view, every other is as it was but for Visions' reach (`TWN-STUB-13`: a top level without
-    // the army by slot, before or after, keeps its owner and flag).
+    // view, every other is as it was (since E12 T30 Visions' reach too, `TWN-STUB-13` lifted).
     let place = |g: &MapGarrisonView| (g.object_type, g.anchor);
-    let by_visions =
-        |g: &MapGarrisonView| g.garrison.level == OWNER_LEVEL && g.garrison.army.is_none();
     for was in &before.garrisons {
         let now = after.garrisons.iter().find(|g| place(g) == place(was));
         // E09 T69b: a map garrison a Cover's hide took from the viewer leaves its view.
@@ -2940,9 +2920,6 @@ fn check_told(
         let now = now.unwrap();
         if let Some(told) = garrison_views.iter().find(|g| place(g) == place(was)) {
             prop_assert_eq!(now, told, "{:?}'s view is not the told one", place(was));
-        } else if by_visions(was) || by_visions(now) {
-            let public = |g: &MapGarrisonView| (g.owner, g.removable);
-            prop_assert_eq!(public(now), public(was), "{:?} changed untold", place(was));
         } else {
             prop_assert_eq!(now, was, "{:?} changed untold", place(was));
         }
