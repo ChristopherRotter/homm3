@@ -709,8 +709,7 @@ fn remnant(over: &town_play::Over, players: &str) -> Vec<Draw> {
 fn parked(timeline: &str) -> Option<[i32; 2]> {
     let (_, _, value) = sequence::recorded(timeline)
         .into_iter()
-        .filter(|(at, kind, _)| kind == "cursor" && *at <= sequence::LOAD)
-        .last()?;
+        .rfind(|(at, kind, _)| kind == "cursor" && *at <= sequence::LOAD)?;
     let mut numbers = value.split(' ').skip(2).map(str::parse::<i32>);
     Some([numbers.next()?.ok()?, numbers.next()?.ok()?])
 }
