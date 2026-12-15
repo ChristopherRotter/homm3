@@ -158,7 +158,7 @@ fn a_wandering_monster_is_its_words_least_count_in_a_world() {
     assert_eq!(floors, [1, 5, 10, 1000, 1000]);
     assert_eq!(
         format!("{SHOWN:?}"),
-        "WorldShown { window: None, merchants: false, offer: None, .. }"
+        "WorldShown { window: None, merchants: false, offer: None, grail: None, .. }"
     );
 }
 

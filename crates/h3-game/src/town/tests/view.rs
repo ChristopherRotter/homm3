@@ -1,16 +1,21 @@
 //! Tests of what a viewer sees of the towns (E09 T8c1, the town epic's design note §12, §17):
 //! the towns it sees a tile of, linked from their objects, with their public facts (TWN-VEW-001),
 //! the garrison by the viewer's level (TWN-VEW-002: its towns with a Tavern, at most two) and the
-//! owner's team's facts (TWN-VEW-003), which a hero's Visions also shows (E09 T8c2); since E09
+//! owner's team's facts (TWN-VEW-003), which a hero's Visions at Expert also shows (E09 T8c2; on
+//! the adventure part's Visions since E12 T29b); since E09
 //! T18b2a the day's mark and the owner's buildings (TWN-VEW-004), and each viewer's changed views
 //! told (SRV-Q26).
 
 use alloc::string::ToString;
 use alloc::vec;
 use alloc::vec::Vec;
+use core::num::NonZeroU16;
 
-use h3_adventure::{Holds, ObjectSetup, Pos, Scenery, TileMask, TileSetup};
-use h3_content::{CreatureTypeId, ProfileDef, ResourceId, Ruleset, SpellId, TerrainId};
+use h3_adventure::{
+    AdventureSpell, AdventureSpellDef, Holds, ObjectSetup, Pos, Scenery, SpellParams, TileMask,
+    TileSetup,
+};
+use h3_content::{CreatureTypeId, ProfileDef, ResourceId, Ruleset, SpellDef, SpellId, TerrainId};
 use h3_contracts::{ArmyStack, FortLevel, PlayerId, TownId};
 use h3_towns::{
     BuildingDef, BuildingId, BuildingRoles, BuildingsSetup, Counts, GarrisonCreature,
@@ -18,11 +23,11 @@ use h3_towns::{
 };
 
 use super::{
-    CAPITOL_SLOT, SILO_SLOT, faction, rules_of, telling, town_object, town_pack, towns_core,
-    towns_core_pack, towns_rules, towns_setup,
+    CAPITOL_SLOT, SILO_SLOT, faction, rules_edited, rules_of, telling, town_object, town_pack,
+    towns_core, towns_core_pack, towns_rules, towns_setup,
 };
 use crate::tests::key;
-use crate::town::view::{in_visions, named};
+use crate::town::view::named;
 use crate::{
     Actor, BitGrid, GameCommand, GameEvent, GameRuleset, GameSetup, GameState, GarrisonStackView,
     GarrisonView, GuildSlots, HeroArmy, NoopSink, OWNER_LEVEL, TownBuildingsView, TownOwnerView,
@@ -419,14 +424,34 @@ fn a_town_explored_since_a_grid_is_revealed_with_its_view() {
     }
 }
 
-/// The town tests' rules on a 16 × 16 map whose town part names the gog a Visions creature (as
-/// the AB pack names the Rogue), with Visions' factor `factor` and least radius `least`.
-fn visions_rules(factor: u8, least: u8) -> GameRuleset {
-    let mut towns = town_pack(false);
-    towns.visions = vec![key("t:gog")];
-    let params = towns.params.as_mut().unwrap();
-    (params.visions_factor, params.visions_min_radius) = (factor, least);
-    rules_of(towns_core(false), &towns, false, 16)
+/// The town tests' rules on a 16 × 16 map whose adventure part binds Visions to `t:sight` (an
+/// adventure spell of the original's effects 1, 1, 2 and `expert` at Expert), names the gog a
+/// Visions creature (as the AB pack names the Rogue: Expert without a cast) and gives Visions'
+/// least radius `least` (ADV-INF-005; the adventure part's data since E12 T29b, the town part's
+/// factor and least radius before).
+fn visions_rules(expert: u16, least: u8) -> GameRuleset {
+    let mut core = towns_core_pack(false);
+    let gate = core.spells.iter().find(|s| s.key == key("t:gate")).unwrap();
+    core.spells.push(SpellDef {
+        key: key("t:sight"),
+        effect: [1, 1, 2, expert],
+        ..gate.clone()
+    });
+    let core = Ruleset::compile(&[core], "t:faithful").unwrap();
+    rules_edited(core, &town_pack(false), false, 16, |pack| {
+        pack.spells.push(AdventureSpellDef {
+            spell: key("t:sight"),
+            effect: AdventureSpell::Visions,
+        });
+        pack.params.as_mut().unwrap().spells = Some(SpellParams {
+            door_points: [300, 300, 300, 200],
+            portal_points: [300, 300, 300, 200],
+            target_range: [9, 8],
+            boats_most: NonZeroU16::new(64).unwrap(),
+            visions_min_radius: least,
+        });
+        pack.visions = vec![key("t:gog")];
+    })
 }
 
 /// [`wide`] with blue's town on (4, 0), its entrance, garrisoned as [`garrisoned`]'s, and red's
@@ -483,7 +508,8 @@ fn a_heros_visions_creature_shows_another_teams_town_at_the_top_level_within_its
             false
         }
     };
-    // From (0, 0) the entrance (4, 0) is 4 away: 3 × Power 2 reaches it, 3 × Power 1 does not.
+    // From (0, 0) the entrance (4, 0) is 4 away: Expert's 3 × Power 2 reaches it, × Power 1 does
+    // not.
     assert!(sees((0, 0), 2, &[IMP, GOG]));
     assert!(!sees((0, 0), 1, &[IMP, GOG]));
     // The squared distance below the radius's: 3 away is out of 3, √5 in.
@@ -499,7 +525,7 @@ fn a_heros_visions_creature_shows_another_teams_town_at_the_top_level_within_its
     let town = &towns_seen(&rules, &neutral, RED)[1];
     assert_eq!((town.owner, town.garrison.level), (None, OWNER_LEVEL));
     assert!(town.garrison.army.is_none() && town.owner_facts.is_some());
-    // The least radius: 1 × Power 2 is below 4, which reaches 3 away but not 4.
+    // The least radius: Expert's 1 × Power 2 is below 4, which reaches 3 away but not 4.
     let rules = visions_rules(1, 4);
     let level = |at| {
         towns_seen(&rules, &seer(&rules, at, 2, &[GOG]), RED)[1]
@@ -589,17 +615,6 @@ fn only_the_viewers_own_heroes_see_by_visions() {
     assert!(blue[0].garrison.army.is_none() && blue[0].owner_facts.is_some());
     // Blue's own town keeps its garrison by slot.
     assert!(blue[1].garrison.army.is_some());
-}
-
-// covers: TWN-VEW-003
-#[test]
-fn visions_reach_a_tile_on_the_heros_level_below_the_radius() {
-    let seers = [(Pos::new(5, 5, 0), 9)];
-    let reaches = |x, y, level| in_visions(&seers, Pos::new(x, y, level));
-    assert!(reaches(5, 7, 0) && reaches(7, 7, 0) && reaches(3, 3, 0));
-    assert!(!reaches(5, 8, 0) && !reaches(2, 5, 0));
-    assert!(!reaches(5, 5, 1));
-    assert!(!in_visions(&[], Pos::new(5, 5, 0)));
 }
 
 fn build(town: TownId, building: BuildingId) -> GameCommand {

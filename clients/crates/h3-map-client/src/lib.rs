@@ -32,6 +32,7 @@ mod audio;
 mod battles;
 pub mod book;
 mod book_play;
+mod cast_play;
 pub mod connect;
 pub mod creature;
 mod dialogs;

@@ -42,11 +42,14 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   `state/world.rs`; the parts given the game's observation, `WorldShown::army` new; the game's
   fields replaced, `HeroPool::world`; the properties; the adventure and town lanes told), T6e4b
   cut in two (AI-Q87): T6e4b1 done (#1698; another hero's points, row 31; the kinds, row 46; the open
-  question, row 27, its property gap closed; the adventure lane told), **T6e4b2 next** (the Grail,
-  rows 4 and 19, with its pairs; then the cost of the whole world measured on
-  `computer-turns-towns-36`); T6f
-  `choose_fair` (the human's fog, AI-Q41) and the hosts' choice; T6g the close (the sweep with the
-  fair variant, the budget per map size, ADR-0030 point 13).
+  question, row 27, its property gap closed; the adventure lane told), T6e4b2 done (AI-Q88: whole;
+  the Grail, rows 4 and 19, with its pairs; the Obelisks the world does not keep counted; the
+  cost of the whole world measured, `h3 ai computer --worlds`; the adventure and town lanes told);
+  **T6f next** (`choose_fair`: the port on the world with the human's fog, AI-Q41; the property of
+  two games with one projection giving one command; the hosts' choice of variant); T6g the close
+  (the sweep with the fair variant, the budget per map size, ADR-0030 point 13; T6e4b2 measured a
+  world at 3.3 ms on XL, a mean turn past 300 ms: a fringe plane built once a world first, then the
+  host's cache, `E31-design.md` §5 "The cost").
 
 ## Inbox
 

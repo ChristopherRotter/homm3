@@ -82,9 +82,21 @@ added to the engine's view (the adventure and server lanes'). Each window replac
     `h3-adventure`, its inbox told then): Dimension Door's target on the caster's own tile
     accepted under `faithful` (lands in place, charged as a landing), refused under
     `strict-fixed` (`NotFree` today in every profile).
+    **Cut in two by the user at its start** (2026-12-15; four offered: two by target, three,
+    the engine's change first, whole):
+    - **T5f1 done** 2026-12-15 (design-m6 §6.29, the log's "M6 T5f1"): the casts without a
+      target through the session (`Session::cast`, `casts::played`, `Loop::add_cast`), Visions'
+      GENRLTXT 66 (Disguise shows none: the reading and `cast-disguise` agree, the adventure
+      lane told), View Earth and View Air a notice (`MCL-STUB-109`), MCL-Q217 (b), the book's
+      Escape close; `cast-visions`, `cast-disguise`, `cast-escape` exact twice;
+      `book-casts.window.txt` 178 of 178 frames exact; `MCL-STUB-107` narrowed.
+    - **T5f2** (**next**) the casts with a target in play: Dimension Door's and Scuttle Boat's target
+      dialogs with the engine's targets for the cursor (`legal_cast_targets`: a `Host` read, the
+      wire's asked at its start), Town Portal's town list from Advanced (`casts::portal_list`);
+      MCL-Q220 (a)'s engine change (`cross-lane`, above); a window game. `MCL-STUB-107` lifted.
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
-- **Depends on:** T3 (done). **Status:** in progress (T5a to T5e done; next T5f).
+- **Depends on:** T3 (done). **Status:** in progress (T5a to T5e and T5f1 done; next T5f2).
 
 ### E24 M6 T6 — the other visit windows
 

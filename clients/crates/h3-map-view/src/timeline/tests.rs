@@ -474,6 +474,9 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-portal-list-cancel",
             "cast-portal-list-own",
             "cast-portal-list-scrolled",
+            "cast-visions",
+            "cast-disguise",
+            "cast-escape",
             "game-walk",
             "game-day",
             "game-finds",
@@ -3269,6 +3272,7 @@ mod hosted;
 mod levels;
 mod moves;
 mod notices;
+mod played;
 mod replies;
 mod seats;
 mod targets;

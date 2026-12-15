@@ -390,6 +390,10 @@ pub struct StaticMap {
     /// design note §146): the first of the part's `obelisks` by their entrances, level, row, then
     /// column (`obelisks.rs`). Follows from the objects, so the hash leaves it out.
     obelisks: Vec<usize>,
+    /// The numbered Obelisks a player's world does not keep (E31 T6e4b2: the puzzle's n is
+    /// public, TWN-VEW-007), counted after the kept ones' numbers; 0 in a game. The world's own,
+    /// set from the game it was built from, so the hash leaves it out.
+    unseen_obelisks: u8,
     /// The towns' entrances by `TownId` (E09 T28a: the rows' and the visitor's lookups, computed
     /// once from each town's template, `bench-check`'s legal-towns-36): the first tile each is
     /// visited from ([`MapObject::entrance`]), none for a town visited from no tile of the map.
@@ -673,6 +677,7 @@ impl StaticMap {
             towns: Vec::new(),
             town_entrances: Vec::new(),
             obelisks: Vec::new(),
+            unseen_obelisks: 0,
             weeklies: Vec::new(),
             fountains: Vec::new(),
             coast_entrances: Vec::new(),

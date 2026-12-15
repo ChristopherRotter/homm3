@@ -190,5 +190,7 @@ pub const TOWN_STATE_HASH_VERSION: u32 = 6;
 /// `castle_gate`, `owner_morale` and `owner_luck` (TWN-HBL-002, design §142). v13 (E31 T5h,
 /// `cross-lane`, AI-Q74): each record's puzzle's covered tiles (TWN-HBL-002, CPU-STA-009). v14
 /// (E09 T88): the Castle Gate's computer points in the parameters (TWN-CGT-002, design §166) and
-/// each record's names (TWN-NAM-001, design §162).
-pub const TOWN_RULESET_HASH_VERSION: u32 = 14;
+/// each record's names (TWN-NAM-001, design §162). v15 (E12 T29b, `cross-lane`, E12 decisions 20
+/// and 64): without Visions' factor, least radius and creatures, the adventure part's since E12
+/// T28a (ADV-INF-005; E12's increment 3 design note §43).
+pub const TOWN_RULESET_HASH_VERSION: u32 = 15;

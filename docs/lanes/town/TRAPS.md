@@ -461,6 +461,10 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   (TWN-VEW-001 to -004), a new field of `Town`, `TownStatic`, the merchants' block or the pool, or
   of what a tavern view shows, changes the matching `world` in the same change; a new role read by
   `fort_level`, `hall_level` or `daily_income` changes the guess's chains.
+- **The world's Grail reads the puzzle** (E31 T6e4b2): `Merchants::world(open, viewer, grail)`
+  takes the world's Grail presence from `h3-game`'s `state/world/grail.rs`, a guess from the
+  viewer's puzzle (`town/puzzle.rs`) and what it is shown; a change of what `puzzle` shows moves
+  the world's Grail with it.
 
 ## The part's compile (`h3-towns` `src/ruleset/compile.rs`)
 

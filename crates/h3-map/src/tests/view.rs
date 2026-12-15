@@ -4,9 +4,9 @@
 //! it cannot see) and the observation's consistency with the events it is told.
 
 use h3_adventure::{
-    AdventureCommand, AdventureEvent, AdventureEventKind, AdventureObservation, CastFailure,
-    GuardsView, ObjectKind, ObjectView, OfferKind, OwnHeroView, Pos as TilePos, StaticTile,
-    TileMask, TileView, Viewers,
+    AdventureCommand, AdventureEvent, AdventureEventKind, AdventureObservation, AdventureSpell,
+    CastFailure, GuardsView, ObjectKind, ObjectView, OfferKind, OwnHeroView, Pos as TilePos,
+    StaticTile, TileMask, TileView, Viewers,
 };
 use h3_content::HeroTypeId;
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
@@ -1379,9 +1379,7 @@ fn targets_hidden(game: &GameState, rules: &GameRuleset, viewer: PlayerId) -> bo
             let known = h3_heroes::available_spells(d, rules.core()).unwrap_or_default();
             part.spells().iter().any(|&(spell, effect)| {
                 // E09 T78: Town Portal's targets are its team's towns, never hidden.
-                effect.targets()
-                    && effect != h3_adventure::AdventureSpell::TownPortal
-                    && known.contains(&spell)
+                effect.targets() && effect != AdventureSpell::TownPortal && known.contains(&spell)
             })
         })
 }
@@ -3381,24 +3379,34 @@ fn check_town_views(
         })
         .count();
     let taverns = u8::try_from(taverns.min(usize::from(TAVERN_LEVELS))).unwrap();
-    // Its own heroes that see towns by Visions, each with its radius (TWN-VEW-003).
-    let seers: Vec<(TilePos, u32)> = part
+    // Its own heroes that see towns at the top level by Visions, each with its radius (TWN-VEW-003;
+    // since E12 T29b the adventure part's Visions, ADV-INF-005): the level the day's cast set,
+    // raised to 3 by a Visions creature; the top level only at 3 (the best of the holders), the
+    // radius the bound spell's effect at 3 times the Power, at least the least radius.
+    let (core, adventure_part) = (rules.core(), rules.adventure());
+    let expert = adventure_part
+        .spells()
+        .iter()
+        .find(|&&(_, effect)| effect == AdventureSpell::Visions)
+        .and_then(|&(spell, _)| core.spell(spell))
+        .map(|spell| spell.effect[3]);
+    let least = adventure_part
         .params()
-        .into_iter()
-        .flat_map(|params| {
-            let heroes = adventure.heroes().iter().filter(move |h| {
-                h.owner == viewer
-                    && h.army
-                        .iter()
-                        .any(|s| params.visions_creatures.contains(&s.creature))
-            });
-            heroes.map(move |h| {
-                let power = state
-                    .hero(h.id)
-                    .map_or(0, |d| h3_heroes::power(d, rules.core()));
-                let radius = u32::from(params.visions_factor) * u32::from(power);
-                (h.pos, radius.max(u32::from(params.visions_min_radius)))
-            })
+        .spells()
+        .map_or(0, |p| p.visions_min_radius);
+    let seers: Vec<(TilePos, u32)> = adventure
+        .heroes()
+        .iter()
+        .filter(|h| h.owner == viewer)
+        .filter(|h| {
+            let creatures = adventure_part.visions_creatures();
+            let raised = h.army.iter().any(|s| creatures.contains(&s.creature));
+            raised || adventure.day_spells(h.id).visions == Some(3)
+        })
+        .filter_map(|h| {
+            let power = state.hero(h.id).map_or(0, |d| h3_heroes::power(d, core));
+            let radius = u32::from(expert?) * u32::from(power);
+            Some((h.pos, radius.max(u32::from(least))))
         })
         .collect();
     let sighted = |entrance: TilePos| {

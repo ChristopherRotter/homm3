@@ -62,3 +62,8 @@ id = "map.stub.garrison"
 # engine's default (the offer declined, the chest's gold, the Arena's first skill, the School left).
 [[key]]
 id = "map.stub.visit"
+
+# View Earth's and View Air's view of the world (E24 M6 T5f1, design-m6 §6.29; MCL-STUB-109): the
+# engine refuses both until E12 T34 (ADV-STUB-19), so play shows this at the book's close on either.
+[[key]]
+id = "map.stub.world"
