@@ -209,6 +209,22 @@ not by what it carries (equivalent in every game: `visit_artifact` takes one tha
 unasked); property 1's row-27 gap is closed, two remain (T6e3's garrison-hero mark, the open
 exchange's index).
 
+**Built at T6e4b2** (AI-Q88: whole; `h3_game`'s `state/world/grail.rs`, its module documentation
+the record; the design's "else its target" read the hidden Grail and was replaced): rows 4 and 19.
+The place: where the viewer's puzzle shows a view, each tile of the map (level, row, column)
+*fits* when the view it would lay (the tile less the view's Grail place, shifted by the tile's own
+draws) agrees with the tiles shown, off the map where shown off it, on it with the shown terrain
+wherever the viewer knows the terrain (explored or fringe); one placement among the fits: the
+first fitting tile; several: the first whose view shows no tile the viewer knows, else the first
+(the Obelisks keep their value, and the computer's pick in the world finds no tile to dig until
+the puzzle singles a placement out); no view: no Grail. The world of a world picks it again (its
+view shows the known terrain and the deep fog). The presence: buried, but where the viewer is
+shown the Grail as its own (a hero whose details it is shown carrying it, a town of its own with
+its building; the game records no finding team). The finder (GAM-SCO-001) the viewer's alone. The
+adventure part keeps both as the caller's (`WorldShown::grail`); its static map counts the
+numbered Obelisks it does not keep (property 1 broke on any map with an unseen Obelisk: the
+observation's count of them is public).
+
 **The streams.** The world's master seed and its streams (the game's, the towns', the taverns')
 come from `seed`. The port reads none of them (its draws are the caller's, ADR-0030 point 8:
 checked at T6d): they matter for the hygiene (no server-only stream in a world) and for guesses
@@ -222,7 +238,6 @@ measured, better ones later):
 |---|---|---|---|
 | 30 | Town Portal's narrowed destination | F: every town of the team is seen (the team's explored layer) | none needed |
 | 6, 7, 23 | The candidates, the fog test, the prospects' search | the fog (built at T6e1), with the fair switch (`SearchFog::Human`) | ai (T6f) |
-| 4, 19 | The Grail | G: the world's Grail on the tile the viewer's puzzle places (the one placement whose uncovered terrain matches its explored tiles), else its target, else none; dug only on its team's `Dug { found }` | towns, game |
 | 26 | A computer ally's plans | its plans recomputed on the world's ally (its towns, heroes and empty treasury built) | none needed |
 
 The difficulty and the players' `human` flags are public (setup facts; the difficulty has no field
@@ -235,10 +250,21 @@ never bought from; another team's town is its standard set with what it shows (n
 no dwelling past the second, no guild spells), its garrison hero dropped.
 
 **The cost.** A world a call: the static map rebuilt for the viewer (XL 41 472 tiles and its
-objects), the towns, the heroes. T6e4 measures it on `computer-turns-towns-36` with the fair
-variant; if T6g's sweep finds a game over its budget (point 13), the static part (the fog's map and
-the seen objects' records) is cached by the host until the viewer's explored tiles or an object
-change, an optimisation that changes no choice.
+objects), the towns, the heroes. **Measured at T6e4b2** (`h3 ai computer --worlds true`: the
+acting player's world built before each computer's command, `h3_sim::computer::play_with`; the
+release build, callgrind collecting `GameState::world`): on `computer-turns-towns-36`'s games
+(36 × 36, 7 843 computer commands) 0.84 M Ir and 0.075 ms a world, 0.59 s added to the run's 1.62 s,
+about 28 % of `choose`'s own 3.0 M Ir a command; on Myth and Legend (XL, eight computers,
+Impossible, days 1 to 7) 46 M Ir and 3.3 ms a world, 11.6 s added to the run's 12.4 s, so a mean turn
+of about 450 ms for the faithful's 220 ms, past point 13's 300 ms. Of the XL world, the adventure
+part is 86 %: the fringe test per tile (`fog::on_fringe`, its eight neighbours read anew at each
+tile and each object's tile, through `Sight::shows` and the blockers' `cut`) 61 %, the game's
+observation 14 %; the Grail's scan below 1 %. On the town map the observation is 52 % (the heroes'
+facts, `derive_battle_hero`), the adventure part 41 %. So before the host's cache, a fringe plane
+built once a world (as the observation builds its own) is the first cut; if T6g's sweep still finds
+a game over its budget, the static part (the fog's map and the seen objects' records) is cached by
+the host until the viewer's explored tiles or an object change, an optimisation that changes no
+choice.
 
 **Who builds, and the cut** (AI-Q82 (1), (4)): the ai lane, `cross-lane`, all three parts; each
 task tells the owning lane in its inbox, which then owns its part with a trap (a change of what a

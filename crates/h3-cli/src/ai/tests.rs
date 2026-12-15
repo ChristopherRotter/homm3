@@ -654,20 +654,25 @@ fn the_computer_plays_the_town_maps_games_the_same_whether_checked_or_not() {
         seed: 5,
         difficulty: 2,
         checked: true,
+        worlds: false,
     };
     let checked = run(&options).unwrap();
     let unchecked = run(&ComputerOptions {
         checked: false,
+        worlds: true,
         ..options.clone()
     })
     .unwrap();
     assert_eq!(checked.played, unchecked.played);
     assert_eq!((checked.played.day, checked.played.turns), (4, 12));
+    // E31 T6e4b2: a world before each computer's command, the games unchanged.
+    let commands = checked.played.commands - checked.played.battle_commands;
+    assert_eq!((checked.worlds, unchecked.worlds), (0, commands));
     let map = root().join("fixtures/maps/e09-towns-36.h3m");
     let map = map.to_str().unwrap();
     let words = |w: &[&str]| w.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
     main(&words(&[
-        "computer", "--map", map, "--games", "1", "--days", "1",
+        "computer", "--map", map, "--games", "1", "--days", "1", "--worlds", "true",
     ]))
     .unwrap();
     assert!(main(&words(&["computer", "--map", "nowhere.h3m"])).is_err());

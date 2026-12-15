@@ -8,7 +8,7 @@
 //! what a viewer may know of the game changes this file in the same change** (the adventure
 //! lane's `TRAPS.md`).
 //!
-//! What the game's part keeps (survey §5.2's rows 11's and 28's details, 25, 27, 31, 39):
+//! What the game's part keeps (survey §5.2's rows 4, 11's and 28's details, 19, 25, 27, 31, 39):
 //! - **What the viewer is shown, from its observation:** the heroes' types and the armies the game
 //!   shows (an ally's, GAM-TEM-004; its meeting's, GAM-TEM-003), each map garrison's and town's
 //!   level by its object index in this game, the window open to it (a hire window or a market's on
@@ -44,8 +44,11 @@
 //! - **The streams:** the master seed `seed`, every stream from it (the game's, the towns', the
 //!   taverns', each player's), as a new game's.
 //!
-//! What it leaves to the next task (E31 T6e4b2, AI-Q87): the Grail (rows 4, 19). Until then it is
-//! the game's own.
+//! - **The Grail** (rows 4, 19, E31 T6e4b2, AI-Q88; `world/grail.rs`): its place where the viewer's
+//!   puzzle lays it (the one placement its explored terrain leaves, else a fitting one whose view
+//!   shows nothing it knows, else the first that fits), none without a view; buried but where the
+//!   viewer is shown it as its own (a hero carrying it, a town with its building). The Grail's
+//!   finder (GAM-SCO-001, a human's find, told to its team) the viewer alone, else none.
 //!
 //! **Property 1's gaps** (each stated by the tests): another player's town's garrison-hero mark at
 //! the popup's top level (T6e3: no hero id to keep it with); an open garrison exchange's view
@@ -64,7 +67,7 @@ use h3_heroes::{ArtifactPlace, HeroDetails, Position};
 use h3_kernel::{Rng, StreamId};
 use h3_towns::TownShown;
 
-use super::{Calendar, Decision, GameState, Holder, PlayerState};
+use super::{Calendar, Decision, GameState, Holder, NO_GRAIL_FINDER, PlayerState};
 use crate::GameRuleset;
 use crate::TavernHeroView;
 use crate::conditions::{Conditions, Goal, Loss, Victory};
@@ -72,12 +75,13 @@ use crate::observe::{DecisionView, GameObservation, MarketSeen, Viewer, observe}
 use crate::setup::{DEFAULT_EXPERIENCE, HeroDetailsSetup, hero_details};
 use crate::treasury::Treasuries;
 
+mod grail;
+
 impl GameState {
     /// `viewer`'s world of the game (the module's documentation): what it may know as it is, the
     /// rest a plain guess or none, every stream from `seed`. Its observation of the world is its
     /// observation of the game (but for the gaps the module names); two games that differ only in
-    /// what it may not know give one world (but for what the module leaves to T6e4b2); the world
-    /// of a world is that world.
+    /// what it may not know give one world; the world of a world is that world.
     #[must_use]
     pub fn world(&self, rules: &GameRuleset, viewer: PlayerId, seed: u64) -> Self {
         let seen = observe(self, rules, Viewer::Player(viewer));
@@ -95,6 +99,7 @@ impl GameState {
             window: self.window(viewer),
             merchants: merchants(&seen),
             offer: self.decision(viewer),
+            grail: grail::grail(self, rules, (viewer, &seen)),
         };
         let mut adventure = self.adventure.world(core, part, viewer, &shown);
         let towns = self
@@ -160,7 +165,8 @@ impl GameState {
             result: self.result,
             human_at_build: self.human_at_build,
             endless: self.endless,
-            grail_finder: self.grail_finder,
+            grail_finder: (self.grail_finder().filter(|&finder| finder == viewer))
+                .map_or(NO_GRAIL_FINDER, PlayerId::raw),
         }
     }
 

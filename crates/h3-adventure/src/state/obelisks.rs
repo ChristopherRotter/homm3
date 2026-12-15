@@ -57,9 +57,12 @@ impl StaticMap {
     }
 
     /// How many Obelisks the new game numbered (TWN-OBL-001: the original's count, never
-    /// recounted; the puzzle's n, E09 T81).
+    /// recounted; the puzzle's n, E09 T81); in a player's world also those it does not keep
+    /// (E31 T6e4b2, `world.rs`).
     pub fn obelisk_count(&self) -> u8 {
-        u8::try_from(self.obelisks.len()).unwrap_or(u8::MAX)
+        u8::try_from(self.obelisks.len())
+            .unwrap_or(u8::MAX)
+            .saturating_add(self.unseen_obelisks)
     }
 
     /// The number of the Obelisk at object index `object`, if it was numbered.

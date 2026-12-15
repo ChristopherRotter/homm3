@@ -7,7 +7,7 @@
 //!             [--preview false|true]
 //! h3 ai census <maps folder or file>... [--out <file>]
 //! h3 ai computer [--map fixtures/maps/e09-towns-36.h3m] [--games 4] [--days 28] [--seed 1]
-//!                [--difficulty 1] [--checked false|true]
+//!                [--difficulty 1] [--checked false|true] [--worlds false|true]
 //! h3 ai trace --map <h3m> [--days 3] [--seed 1] [--difficulty 1] [--out <file>]
 //! h3 ai sweep <maps folder or file>... [--days 28] [--profiles base:faithful,base:strict-fixed]
 //!             [--difficulties 0,1,2,3,4] [--seed 1] [--threads <cores>] [--out target/sweep]
@@ -43,7 +43,8 @@ pub const USAGE: &str = "usage:
               [--preview false|true]
   h3 ai census <maps folder or file>... [--out <file>]
   h3 ai computer [--map fixtures/maps/e09-towns-36.h3m] [--games 4] [--days 28] [--seed 1]
-                 [--difficulty 1] [--checked false|true]
+                 [--difficulty 1] [--checked false|true] [--worlds false|true]
+              (--worlds: each computer's command's player's world built and timed, E31 T6e4b2)
   h3 ai trace --map <h3m> [--days 3] [--seed 1] [--difficulty 1] [--out <file>]
               (E31 T2k: the computer's trace, JSON lines; clients/capture/h3trace.py diffs it)
   h3 ai sweep <maps folder or file>... [--days 28]
@@ -281,7 +282,15 @@ fn sweep(args: &Args) -> Result<(), String> {
 /// `h3 ai computer`: the original's computer player playing a map's games (E31 T2a; the gated
 /// workload `computer-turns-towns-36`).
 fn computer(args: &Args) -> Result<(), String> {
-    args.check(&["map", "games", "days", "seed", "difficulty", "checked"])?;
+    args.check(&[
+        "map",
+        "games",
+        "days",
+        "seed",
+        "difficulty",
+        "checked",
+        "worlds",
+    ])?;
     let options = computer::ComputerOptions {
         map: args.path("map", "fixtures/maps/e09-towns-36.h3m"),
         games: args.num("games", 4)?,
@@ -289,6 +298,7 @@ fn computer(args: &Args) -> Result<(), String> {
         seed: args.num("seed", 1)?,
         difficulty: args.num("difficulty", 1)?,
         checked: args.num("checked", false)?,
+        worlds: args.num("worlds", false)?,
     };
     let report = computer::run(&options)?;
     let played = &report.played;
@@ -307,6 +317,14 @@ fn computer(args: &Args) -> Result<(), String> {
         played.longest_turn
     );
     println!("time: {:.3}s", report.secs);
+    if options.worlds {
+        println!(
+            "worlds: {}, {:.3}s ({:.3} ms a world)",
+            report.worlds,
+            report.world_secs,
+            1000.0 * report.world_secs / report.worlds.max(1) as f64
+        );
+    }
     Ok(())
 }
 

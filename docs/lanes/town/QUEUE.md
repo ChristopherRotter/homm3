@@ -34,6 +34,13 @@ ADR-0028's amendment draft folded once the user accepts it
   `visions_min_radius`, `pack.visions`); TWN-VEW-003 amended. Your entry of E12 T28a below is
   answered by this one.
 
+- 2026-12-15 (the ai lane, E31 T6e4b2, `ai/e31-t6e4b2`, `cross-lane` under AI-Q87, AI-Q88; **built
+  in your file; for your review, nothing to do**): `h3-adventure`'s `town/merchants.rs`:
+  `Merchants::world(open, viewer, grail)` takes the world's Grail presence from the caller
+  (`WorldShown::grail`, the game's world's guess from the viewer's puzzle and what it is shown:
+  `h3-game`'s `state/world/grail.rs`) instead of keeping the game's. The puzzle (`town/puzzle.rs`)
+  is read, not changed: a change of what `puzzle` shows moves the world's Grail with it.
+
 - 2026-12-15 (the ai lane, E31 T6e4a, `ai/e31-t6e4a`, `cross-lane` under AI-Q82 (1), AI-Q86; **built
   in your file; yours from now on, one line for T6e3's trap**): `h3-game`'s `town/pool.rs` has
   `HeroPool::world(viewer, known)`, the pool in E31's fair player's world (survey §5.2 row 39;

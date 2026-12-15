@@ -58,6 +58,7 @@ mod visions;
 mod visitables;
 mod walks;
 pub(crate) mod world;
+mod world_grail;
 
 extern crate std;
 

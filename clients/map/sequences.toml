@@ -2267,6 +2267,48 @@ inputs = [
     { at = 600, click = [294, 482] },
 ]
 
+# The information spells and the book's close with no spell (E24 M6 T5f1; design-m6 §6.29):
+# `adventure_spell` 0x41C490's cases 2 and 4 (Visions: its sound, GENRLTXT 66 to a human, the cost
+# at the box's close; Disguise: its sound and the cost, no box) and `adventure_cast_open` 0x41C3C4's
+# end on the window manager's 0x7801 (Escape: nothing cast). On `seq-cast-fly`'s lake.
+
+[[sequence]]
+id = "cast-visions"
+situation = "seq-cast-visions"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Visions cast on land: its sound, GENRLTXT 66 in an OK box, the cost spent at the box's close"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 500, keydown = "Return" }, { at = 560, keyup = "Return" },
+]
+
+[[sequence]]
+id = "cast-disguise"
+situation = "seq-cast-disguise"
+ms = 1000
+hero_speed = 2
+seed = 7
+why = "Disguise cast on land: its sound and the cost spent by hero_spend_mana, no box"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+]
+
+[[sequence]]
+id = "cast-escape"
+situation = "seq-cast-fly"
+ms = 1000
+hero_speed = 2
+seed = 7
+why = "The spell book opened by C and closed by Escape: nothing cast, the screen under it as it was, the objects stepping"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, keydown = "Escape" }, { at = 360, keyup = "Escape" },
+]
+
 # The scripted games (E24 M4 T4a1, design §5.12; played from their engine records since T4a2, §5.13):
 # sequences on situations the engine imports, with their explored tiles the new game's (`explored =
 # "start"`) and their heroes' armies in the map, so that the original's new game and the engine's

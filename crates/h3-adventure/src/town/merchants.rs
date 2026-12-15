@@ -59,8 +59,9 @@ impl Merchants {
     /// (`open`), else each entry empty; the random artifacts' marks the bans alone
     /// ([`ArtifactMarks::world`]); since E31 T6e3 the towns' sea points the viewer's own alone,
     /// every other player's 0 (its towns' Lighthouses are none in a world but where its buildings
-    /// show). The Grail's presence stays the game's until the game's part (E31 T6e4).
-    pub(crate) fn world(&self, open: bool, viewer: PlayerId) -> Self {
+    /// show); since E31 T6e4b2 the Grail's presence the caller's guess (`grail`, `world.rs`'s
+    /// `WorldShown::grail`).
+    pub(crate) fn world(&self, open: bool, viewer: PlayerId, grail: bool) -> Self {
         Self {
             marks: self.marks.world(),
             stock: if open {
@@ -75,7 +76,7 @@ impl Merchants {
                     0
                 }
             }),
-            grail: self.grail,
+            grail,
         }
     }
 }

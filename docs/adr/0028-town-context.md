@@ -79,17 +79,24 @@ same record (the day's construction, the available creatures, the guild's spells
      (hall, income, fort, siege, reveal, Tavern, Capitol) reads the record as a build leaves it, so
      a build changes them at once.
      **Increment 3** (growth; E09 decisions 65, 69 to 78) adds to the town's record **the available
-     creatures**, a count by the faction's **index** (0 to 6 the levels' creatures, 7 to 13 their
-     upgrades; the original's i16 counts +0x16), each at most 32 767 (T-10 fixed: a count saturates
+     creatures**, a count by the part's **creature index** (a record's creatures are **lines and
+     steps**, ADR-0031 point 7: a line a creature and its upgrades in order from step 0, its level
+     its base's, several lines a level; the index of (line, step) is `line − 1 + lines × step`,
+     `lines` the part's most lines a record has; SoD's seven lines of two steps: 0 to 6 the levels'
+     creatures, 7 to 13 their upgrades; the original's i16 counts +0x16; at most
+     `MAX_CREATURE_INDEXES`, 32, an engine capacity), each at most 32 767 (T-10 fixed: a count saturates
      where the original's wraps), and **the Portal of Summoning's** creature and count (+0x3C,
      +0x40; none until one is drawn). Its rules, each a pure function of a town, the part, the core
      and plain inputs the game gives:
-     - **A dwelling's growth** at an index (TWN-GRO-001; survey §1): none without the level's
-       dwelling ever built, none at a base index whose upgraded dwelling is ever built; else the
+     - **A dwelling's growth** at an index (TWN-GRO-001; survey §1): none without the index's
+       dwelling (its line and step) ever built, none where a higher step's dwelling of its line is
+       ever built (the line grows at its highest ever-built step; SoD: none at a base index whose
+       upgraded dwelling is ever built); else the
        creature's growth (the core's), plus the castle's (a standing fort level 3 adds the growth
        again, level 2 half of it, truncated); for an owned town plus the owner's share of the two
-       (the Statue of Legion's half, truncated) and the Legion's amount at the index's level (the
-       inputs); plus the first ever-built horde of the index (its creature's horde growth, the
+       (the Statue of Legion's half, truncated) and the Legion's amount at the line's level
+       (`TOWN_GROWTH_LEVELS`, 8, an engine capacity; the inputs); plus the first ever-built horde of
+       the index's line and step (its creature's horde growth, the
        core's); plus the owner's dwellings of the index's creature (an input); then, with a building
        of role `grail` ever built, plus half of the sum, truncated.
      - **The week's growth** (TWN-GRO-003; §2): each index whose growth is above 0 gains it, plus
@@ -97,21 +104,26 @@ same record (the day's construction, the available creatures, the guild's spells
        an owner, saturating.
      - **The month** (TWN-GRO-004; §3): in a creature's month each index whose growth is above 0 and
        whose creature is the month's doubles its count (the exact creature, T-13 `fix-optional`:
-       with its flag off, both indexes of the level holding it), not in a month whose first week is
+       with its flag off, any index of the line holding it; SoD: both indexes of the level), not in a month whose first week is
        a `week_of` week; in the Plague each such index loses its growth (at least 0), then halves
        (T-12 `fix-optional`: with its flag off, a neutral town loses the half growth it got).
-     - **A dwelling's first creatures** (TWN-GRO-005; §6): a dwelling built sets its index's count
-       to its creature's growth; an upgraded dwelling built moves the base index's count to its own.
+     - **A dwelling's first creatures** (TWN-GRO-005; §6): a base dwelling built sets its index's count
+       to its creature's growth; a dwelling of a higher step built takes its line's lower steps'
+       counts, summed, and zeroes them (SoD: the upgraded dwelling moves the base index's count to
+       its own).
        The setup's, a command's and an event's builds alike.
-     - **A town event's creatures** (TWN-EVT-004 amended; §6): each level's count to the upgraded
-       dwelling's index when it is ever built, else to the dwelling's, else none; saturating.
+     - **A town event's creatures** (TWN-EVT-004 amended; §6): each line's count (the map's slot n line n) to the index of
+       the line's highest step whose dwelling is ever built, else none (SoD: the upgraded dwelling's,
+       else the dwelling's); saturating.
      - **A neutral town's garrison week** (TWN-GRO-006; §4, TD-15 by the reading): with draws from
        the stream the game passes (the towns'), whether its garrison grows (the part's odds by a
-       standing fort), the level (three draws, widening with the weeks), the creature (the level's,
-       its upgrade when the garrison holds the upgrade), its room (a stack of it, an empty slot,
+       standing fort), the level (three draws, widening with the weeks), the creature (the base of the drawn level's first line, the record's lowest place of
+       that level; its step 1 when the garrison holds it), its room (a stack of it, an empty slot,
        else the stack of least AI value times count below the new one's, replaced; else nothing),
-       the town's two counts of the level lowered by it, then a 5-in-100 upgrade of every stack of a
-       base creature. It reads and returns the garrison as `h3_contracts::ArmyStack`s; the adventure
+       the town's counts at that line's base and step-1 indexes lowered by it, then a 5-in-100
+       upgrade of every stack of a base creature; a level without a line grows nothing
+       (`TWN-STUB-28`: a level of several lines read by its first; `TWN-STUB-29`: a line's steps past
+       the first upgrade a chain; the readings E34 decides). It reads and returns the garrison as `h3_contracts::ArmyStack`s; the adventure
        still holds the army.
      - **The Portal of Summoning** (TWN-GRO-007; §5, TD-16 by the reading, T-11 by decision 71):
        given the owner's dwellings' creatures in object order, one dwelling drawn, then one of its
@@ -123,11 +135,11 @@ same record (the day's construction, the available creatures, the guild's spells
      §17: TWN-3-1 to -5; T-12 and T-13 stand `fix-optional`).
      **Increment 3's recruitment** (TWN-REC-001, -002; survey §5, §8) adds three rules over the same
      record: **the source** of a standing building (ever built, no built building superseding it) of
-     role `dwelling` (its index), `horde` (its horde's index) or `portal` (the Portal), else a typed
-     refusal, as is a base index whose upgraded dwelling is ever built (its count moved, its growth
-     none); **the stock** of a source: an index below 7 its creature with the index's count, an
-     upgraded index its upgrade then its base creature, **both with the index's one count** (the
-     original's second creature), the Portal its creature and count (none while nothing is
+     role `dwelling` or `horde` (the index of its line and step) or `portal` (the Portal), else a
+     typed refusal, as is an index whose line has a higher step's dwelling ever built (its count
+     moved, its growth none); **the stock** of a source: the index's step's creature, then its
+     line's lower steps' down to the base, **all with the index's one count** (SoD: an upgraded
+     index its upgrade then its base creature, the original's second creature), the Portal its creature and count (none while nothing is
      summoned); **the purchase**: a creature of the stock, an amount from 1 to the count, typed
      refusals otherwise, and its write, the source's count lowered by the amount. The army the
      creatures join, its room and the price are not the town's (point 6). A town holds **no garrison
@@ -264,7 +276,9 @@ same record (the day's construction, the available creatures, the guild's spells
        Amplifiers 0.30).
      - **The upgrade** (TWN-UPG-001; §131): a stack's creature the town faction's base creature of
        a level whose upgraded dwelling is ever built and the target that level's upgrade, else
-       `NoUpgrade` (a type-6 specialty's target `TWN-STUB-23`); the price per resource
+       `NoUpgrade`; for a stack of a hero's army also the hero's type-6 specialty's target, whatever
+       the town's faction and dwellings (Gelu's, Dracon's: HER-ADV-010, `h3_towns::upgrade_targets`,
+       E09 T92d; away from a town `TWN-STUB-32`); the price per resource
        max(0, target's cost − creature's cost) × count in 64 bits (T-31 fixed by construction,
        `TWN-QUIRK-26`, as the Hill Fort's `upgrade_price`). Confirmed by batch TWN-7's TWN-7-9
        (the difference times the count; a specialty's target in the town screen only).
@@ -327,10 +341,17 @@ same record (the day's construction, the available creatures, the guild's spells
        second day below Hard is its policy). A capture keeps the day's mark, but under
        `quirk.town.capture_clears_for_human` (`TWN-QUIRK-42`, fix-optional, `faithful` on) a team
        with a human taking a town from a team without one clears it, the original's test by teams.
-     - **The dwellings by line and step** (§169, decision 330; ADR-0031 point 7): a town's
-       creatures, growth, hordes, `week_of` and the hire's and the upgrade's indexes by a line and a
-       step, the counts indexed from the part (`line − 1 + lines × step`); for SoD's records the
-       bytes of the old level and `upgraded`, so the town state hash does not move for the tree.
+     - **The dwellings by line and step** (§169, decisions 316, 330; ADR-0031 point 7; built T91a to
+       T91f): a town's creatures, growth, hordes, `week_of` (a line) and the hire's and the
+       upgrade's indexes by a line and a step, the counts indexed from the part (`line − 1 + lines
+       × step`); the engine's capacities 32 indexes, 15 lines (`MAX_LINES`: the upgrade listing's
+       nibble), 4 steps (`MAX_STEPS`: the core's three upgrades and the base) and 8 growth levels
+       (`TOWN_GROWTH_LEVELS`), a record or part past one refused by the compile
+       (`TownCompileError::Capacity`); the level-keyed inputs (the garrison week's level, a map's
+       random garrison stack, the neutral garrison's rows) by the level's first line; the views
+       (`h3_towns::Counts`) and the wire's lists by the part's indexes (protocol v141). For SoD's
+       records every hash keeps its bytes (the town part, the town state, the game state); no
+       golden moved.
    - **The adventure** holds the map object of kind `Town` (ADR-0016 points 1, 3 and 4, E09's amendment): its static
      part (footprint, entrance, the `TownId`), its **owner**, its **garrison** (the armies on
      objects, as a mine's guards) and its **visiting hero** (the hero on its entrance).
@@ -497,7 +518,13 @@ same record (the day's construction, the available creatures, the guild's spells
    `TownParams::castle_gate_computer_points` (100 in the base packs; the computer's gate, point 6).
    **The tree** (decision 330; ADR-0031 point 7): a record's creature lines, each a base and its
    upgrades (steps), the bounds (the most lines and steps of an enabled record) from the part;
-   `TownPatch` gains line and building appends; the part's hash encodes a line as base, count of
+   `TownPatch` gains line and building appends (E18's CT-75; built T91f): lines after the
+   record's (the levels still non-decreasing, `MAX_LINES` in all) and buildings after its
+   buildings (keys new to the record, so the record's ids stay), their references checked in the
+   appending pack's closure, then the record's lines and buildings compiled again over the
+   closures of the packs that wrote them (two extensions appending to one record need not depend on
+   each other) and the roles checked again over the whole record; proven by the synthetic
+   expansion appending a level-8 line and its dwelling to `vale`; the part's hash encodes a line as base, count of
    upgrades, each upgrade, so SoD's bytes stay (v12 kept for the tree).
 6. **Seams.** `h3-towns` and `h3-adventure` never import each other; `h3-game` reads both. The
    only new contract type of increment 1 is `TownId`. The siege's facts cross to the battle as
@@ -681,7 +708,12 @@ same record (the day's construction, the available creatures, the guild's spells
      (`market_trade_factor`, f64, against it; its sales for gold at 75 and 150 one gold short) and
      its Artifact Merchants' price trunc(cost / rate) (the window's trader, ADV-MKT-002's
      `computer_*` beside the human's, `cross-lane`); its Castle Gate jump between its own towns
-     costs `castle_gate_computer_points` and makes no learning or visit at the arrival;
+     costs `castle_gate_computer_points` and makes no learning or visit at the arrival; its Town
+     Portal is the original computer's walk's jump (TWN-TPT-004, E09 T92c, decision 334): no points
+     minimum and no ground test, its own towns only (below Advanced the nearest on the hero's
+     level, refused where any hero stands), the points and the cost at the mastery on the
+     destination, and no learning, goal test or visit; the book's spell-point test and the boat's
+     refusal stay (an exploit closed for another controller of a computer's seat);
    - **fairness** (`TWN-QUIRK-40`, `quirk.town.computer_town_exchange`): above Easy, its own town's
      visitor (with points left) and garrison hero may move artifacts both ways by
      `Manage::Artifact` outside a meeting; `TWN-QUIRK-42` (point 2);
@@ -1027,3 +1059,12 @@ same record (the day's construction, the available creatures, the guild's spells
   fairness, the town screen's query, `Switch`, `merged_visitor`; the versions and the two flags;
   the header, the Consequences and Alternatives. Drafted in E09 T86 (design note `E09-design.md`
   Part K §161 to §176, survey `E09-last-rules.md`), accepted at `TWN-Q52` (E09 decision 331).
+- 2026-12-15 (E09 T92 `shared/`; decisions 316, 330, accepted at decision 332; ADR-0031 point
+  7): points 2 and 5 written as the tree was built (T91a to T91f): increment 3's rules and
+  recruitment by line and step, increment 9's tree bullet and `TownPatch`'s appends as built.
+  Drafted in E09 T91f (`docs/lanes/town/adr-drafts/0028-amendment-lines-and-steps.md`), accepted
+  by the user at T92's start (E09 decision 332).
+- 2026-12-15 (E09 T92 `shared/`; decision 334): point 6's increment-9 slips gain the original
+  computer's Town Portal (TWN-TPT-004, built E09 T92c after a blind re-read).
+- 2026-12-15 (E09 T92 `shared/`; decision 336): point 2's upgrade takes a hero's type-6 specialty's
+  target (E09 T92d, `TWN-STUB-23` lifted).
