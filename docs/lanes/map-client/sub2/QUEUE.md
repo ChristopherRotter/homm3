@@ -41,6 +41,15 @@ in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T92b, `town/e09-t92`, `cross-lane`; MCL-Q309 (b) narrowed,
+  answered; **built for you, docs left**): protocol **v143** (no new bump). The guild's
+  `GuildHero::hero` is the best hero's id where `hero_looks.heroes` gives it a look of its own,
+  else none (any other id would tell a tavern's history, TWN-Q53). `thieves::hero_look` now takes
+  `(hero, hero_type)` and shows that hero's own look over its type's (`HeroLooks::of`), else the
+  type's look as before; play passes the guild's id, the stills (`thieves_window`) none. Its test
+  `a_best_heros_look_by_its_id_else_its_type`. Left for you: design-m7 §7.41/§7.44 (the lines
+  "by its type's look (MCL-Q309 (a))") and your HANDOFF's "Open: MCL-Q309"; a hand test with a
+  renamed map hero as a column's best when convenient.
 - 2026-12-15 (the town lane, E09 T92a, `town/e09-t92`, `cross-lane`; MCL-Q311 (a); **for you
   to build: `MCL-STUB-8` stands**): protocol **v143**. The game's start now tells day 1's start
   whole, in a new message `ServerMessage::GameStartEvents { n, events }`, once, right after the

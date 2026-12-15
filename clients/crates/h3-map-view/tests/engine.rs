@@ -6964,6 +6964,7 @@ fn a_den_of_thieves_tells_its_guild() {
     };
     let shown = GuildPlayer {
         hero: Some(GuildHero {
+            hero: Some(3),
             hero_type: 7,
             skills: Some([1, 2, 3, 4]),
         }),

@@ -571,7 +571,9 @@ pub mod wire;
 /// `GameEvents` tells it (the treasury's changes, `TimedEventFired` and `TownEventFired` with their
 /// texts, each town event's `TownBuilt` with its views and visits, the creatures' views), after the
 /// `GameSnapshot`, before the turns; told, not folded (the snapshot shows what they made). Until
-/// v142 a `GameEvents` there with each town event's `TownEventFired` alone, no timed event.
+/// v142 a `GameEvents` there with each town event's `TownEventFired` alone, no timed event. Also
+/// (E09 T92b, MCL-Q309 (b) narrowed) `wire::game::GuildHero::hero`, the Thieves' Guild's best
+/// hero's id where the game's looks give it one of its own, else none.
 pub const PROTOCOL_VERSION: u32 = 143;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

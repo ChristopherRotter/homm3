@@ -1237,7 +1237,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 targets: vec![Target::Stack { stack: 2 }, Target::Hex { hex: 40 }],
             },
         },
-        // E09 T39b2 (v74): the Thieves' Guild, and none.
+        // E09 T39b2 (v74): the Thieves' Guild, and none; E09 T92b (v143): its best hero by id.
         ServerMessage::GameAnswer {
             n: 7,
             seq: 18,
@@ -1251,6 +1251,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     of: vec![0, 2],
                     players: vec![game::GuildPlayer {
                         hero: Some(game::GuildHero {
+                            hero: Some(5),
                             hero_type: 9,
                             skills: Some([3, 2, 1, 0]),
                         }),

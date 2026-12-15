@@ -13,7 +13,7 @@ use core::ops::Bound::{Excluded, Unbounded};
 
 use h3_adventure::HeroOnMap;
 use h3_content::{CreatureTypeId, GUILD_ARTIFACTS_BY_BACKPACKS, HeroTypeId, Ruleset};
-use h3_contracts::{ArmyStack, PlayerId};
+use h3_contracts::{ArmyStack, HeroId, PlayerId};
 use h3_heroes::HeroDetails;
 
 use super::view::tavern_count;
@@ -84,6 +84,12 @@ pub struct GuildRanking {
 /// A player's best hero as the guild shows it (TWN-TAV-009).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GuildHero {
+    /// The hero, only where it has a look of its own in the game's looks (`HeroLooks::heroes`,
+    /// GAM-HER-006: a map's hero or prisoner the map renames or repaints), so a viewer shows its
+    /// own portrait and name as the original does; none for every other hero, whose look is its
+    /// type's (E09 T92b, MCL-Q309 (b) narrowed: the id of a hero the looks do not name would tell
+    /// when its record was made, a tavern's history the original hides).
+    pub hero: Option<HeroId>,
     /// Its type (the original shows its portrait).
     pub hero_type: HeroTypeId,
     /// From level 2 its four primary skills (attack, defense, power, knowledge) as the adventure
@@ -362,7 +368,7 @@ pub(super) fn value(
 
 /// `player`'s best hero at `level` (TWN-TAV-009, TD-23): the first of its heroes on the map in its
 /// hero list's order ([`listed`]; since E09 T67b, by id before) of the greatest power above 0, with
-/// its skills from level 2.
+/// its skills from level 2; its id only where the game's looks give it one of its own (E09 T92b).
 // rule: TWN-TAV-009
 fn best_hero(
     state: &GameState,
@@ -374,12 +380,14 @@ fn best_hero(
     let (best, _) = listed(state, player).fold((None, 0), |(best, most), hero| {
         let power = power(core, hero);
         if power > most {
-            (Some(hero.1), power)
+            (Some(hero), power)
         } else {
             (best, most)
         }
     });
-    best.map(|details| GuildHero {
+    let looks = state.hero_looks();
+    best.map(|(hero, details)| GuildHero {
+        hero: Some(hero.id).filter(|&id| looks.heroes.iter().any(|&(own, _)| own == id)),
         hero_type: details.hero_type,
         skills: (level >= 2)
             .then(|| h3_heroes::primary_skills(details, core).map(|skill| skill.min(SKILL_SHOWN))),

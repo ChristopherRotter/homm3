@@ -1063,19 +1063,6 @@ is, the original's conversion behind `--bugs original` for the comparisons (`h3_
 MCL-Q8, Q12). **Recommended (a)** (a conversion's output depends on the stack's bytes: nothing to
 compare it against); for M7's review list. Blocks nothing.
 
-#### MCL-Q309 — The Thieves' Guild's best hero told by its type alone (E24 M7 T6b1, a fact)
-
-The original shows a column's best hero by the hero's own small portrait (`thieves_guild_fill`:
-the hero table's name of the hero's portrait +0x34, a placed hero's or a prisoner's map portrait
-where the map gives one) and its hover names it (+0x23, the map's own name; design-m7 §7.41). The
-engine's guild (`GuildHero`, protocol v74) tells the hero's type and skills only, so a hero the map
-renames or repaints shows its type's portrait and name, which `GameObservation::hero_looks` cannot
-fix without knowing which hero it is. Options: (a) the client shows the type's look (the map's
-looks by type, `HeroLooks::types`, applied; a placed hero's own missed); (b) the engine tells the
-hero (its id in `GuildHero`, the client reading its look from `hero_looks.heroes`: what the
-original shows every viewer anyway) — the town lane's, protocol +1, `cross-lane`. **(a) built**
-meanwhile (T6b3; play's at T6b4). **Recommended (b)**. Blocks nothing; noted in the town lane's inbox.
-
 #### MCL-Q310 — The Thieves' Guild's tactic line (E24 M7 T6b1, a fact)
 
 From level 3 the original shows each column's tactic, ArrayTxt 169 to 172 by the player's ai_type
@@ -1094,7 +1081,27 @@ noted in the town lane's inbox.
 
 ### Town lane (`TWN-Q<n>`)
 
-(no open questions)
+#### TWN-Q53 — A seen hero's id tells its tavern history (E09 T92b, a reading)
+
+A hero's id (`HeroId`) is its place in the game's store of heroes, not its type: the build gives the
+map's heroes and prisoners theirs, then the main towns' heroes by player, then the map's customised
+types'; every other record is made when its type is first offered (`tavern::record_of`): at the
+fills, player by player (`tavern::fill`), and at a hire's replacement (`hire.rs`). Every viewer that
+sees a hero learns its id (`HeroHired`, `PrisonerFreed`, another player's hero's view: its
+"identity", `docs/06-security.md`), so the id of another player's hired hero tells whether it is
+that player's starting hero, or in whose tavern and at which fill or hire its type was first
+offered: a part of the taverns' draws that the security rules keep from every other player ("the
+fills are told only as their offers, never their draws"; another player's tavern heroes "never").
+The original's hero records are by type, so its ids tell nothing. Found when MCL-Q309 (b) was
+narrowed at E09 T92b (the guild names a best hero's id only where the game's looks give it a look
+of its own). Options: (a) the ids by type at the build: every type's record (or at least its id)
+made at the build in type order, so an id tells only its type (every state hash moves; the
+replays, bot reports and the env's encodings re-recorded; the pool and record code in
+`town/pool.rs`, `tavern.rs`, `hire.rs` and `setup.rs` touched); (b) the views name a hero by a
+per-viewer handle the projection assigns (larger: every event and view that names a hero, and the
+commands); (c) leave it: the leak is the order of first offers alone, of no use to a human and of
+little to a learning agent. **Recommended (c)** now, with (a) when the hero store is next
+reworked (a state-hash change anyway). Blocks nothing.
 
 ### HotA lane (`HTA-Q<n>`)
 
