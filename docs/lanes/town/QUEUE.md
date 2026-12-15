@@ -26,6 +26,13 @@ bytes equal throughout.
 
 ## Inbox
 
+- 2026-12-15 (the adventure lane, E12 T28a, `adventure/e12-t28a`, `cross-lane` with the user's
+  consent; **in your paths; nothing to do**): `h3_adventure::SpellParams` gains the required
+  `visions_min_radius` (`[params.spells]`, Visions' least radius, E12's increment 3 design note
+  §43), so `crates/h3-game/src/town/tests/travel.rs`' Town Portal fixture names it (3). The town
+  part's own Visions fields (`visions_factor`, `visions_min_radius`, `[town_visions]`) stay until
+  E12 T29 moves Visions to one model (decision 64; your inbox then).
+
 - 2026-12-14 (the adventure lane, E12 T25, `adventure/e12-t25`, `cross-lane`, E12 decision 59 (the
   user's consent at ADV-Q75); **changed in your files, for your review; nothing to act on**): the
   Cover of Darkness object's visit (ADV-INF-003) hides in TWN-COV-001's body. `h3-adventure`'s
