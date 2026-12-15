@@ -1554,7 +1554,13 @@ h3-server --lib -- tests::record`, `-p h3-sim` (164) pass.
 **Bench** (the listing, against `master` 0dcbeaa in the same tree before the branch):
 `legal-heroes-36` 87 861 833 Ir against 87 658 869 (+0.23 %: one `Vec<SpellId>` collect +209 444,
 the two more cast sources; no other function moved), `random-play-spells-36` 5 375 767 417 against
-5 375 505 050 (+0.005 %). Both inside the gate; not re-baselined.
+5 375 505 050 (+0.005 %). Both inside the gate; not re-baselined. The scoped verify's
+bench-check then failed two random workloads whose games now draw the two casts (the TRAPS entry on
+a newly listed command): `day-start-guild-36` +10.63 % on `master`'s 1 323 705 (its day starts now
+run the Necropolis Cover's hide, `hide_around`, `fog::reveal`, `BitGrid::set_run`, which `master`'s
+did not reach) and `random-play-trades-36` −5.08 % on 4 736 354 821 (fewer reach searches), both
+measured in `target/wt-master` and compared per function: the games' course, not the code.
+Re-baselined at 1 464 350 and 4 495 958 127 with the reason in their descriptions.
 
 **Replays and reports:** the 183 goldens re-recorded from their own commands (the scratch script,
 `h3 adventure run --script` with each header's map, profile, difficulty, seed, checkpoint period
