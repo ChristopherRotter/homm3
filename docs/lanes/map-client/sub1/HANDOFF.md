@@ -53,28 +53,39 @@ lane HANDOFF's (three sessions).
   Scuttle Boat's target dialogs, their cursors and boxes 732, 71, 339, 126, 338, eight
   recordings exact, design §6.27; Town Portal's town list from Advanced, `h3_ui::town_gate`
   shared with the Castle Gate (sub2's inbox told), the caster's own town listed, four
-  recordings exact, design §6.28; the engine untouched). **Next: T5f** (play; with it the
-  engine's change of MCL-Q220 (a), `cross-lane`: Dimension Door onto the caster's own tile
-  under `faithful`). MCL-Q217 answered (b) by the user: built in T5f's play.
+  recordings exact, design §6.28; the engine untouched). **T5f** (play) cut in two by the user
+  (2026-12-15, by target): **T5f1 done** (the casts without a target through the session:
+  `Session::cast`, `casts::played` turns the engine's answer into the loop's `live::Cast`,
+  `Loop::add_cast`; Visions' 66, Disguise no box (the adventure lane told), View Earth and View
+  Air a notice `MCL-STUB-109`; MCL-Q217 (b) built (`Bugs::Fixed` sets the adventure cursor, the
+  comparisons keep the original's); the book's Escape close; `cast-visions`, `cast-disguise`,
+  `cast-escape` exact; `book-casts.window.txt` 178 of 178 frames exact; `MCL-STUB-107` narrowed;
+  design §6.29). **Next: T5f2** (the casts with a target in play: the door's and the scuttle's
+  dialogs with the engine's targets, how they reach a server's client asked at its start; Town
+  Portal's list from Advanced; the engine's change of MCL-Q220 (a), `cross-lane`: Dimension Door
+  onto the caster's own tile under `faithful`; a window game; `MCL-STUB-107` lifted).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q221**, **MCL-STUB-109**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q221**, **MCL-STUB-110**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** none. T5e's #1696 merged 2026-12-15.
+- **Open pull requests:** T5f1's (`map-client/e24-m6-t5f1`, not `cross-lane`): watch it until
+  it merges. T5e's #1696 merged 2026-12-15.
 
 ## Recent sessions
 
-- **2026-12-15 evening, M6 T5f1 (in progress)** (the PC's originals staged first; #1696 had
-  merged; the clients baseline verified on f33eb08, light gates only; Wine set up). T5f cut in
-  two by the user (by target: T5f1 the casts without a target in play, T5f2 those with one;
-  the queue's T5f). Branch `map-client/e24-m6-t5f1` on `master` 2620958. Next: one worker agent
-  builds T5f1 (design-m6 §6.29, the log's "M6 T5f1").
-
+- **2026-12-15 evening, M6 T5f1** (the PC's originals staged first, then offline; #1696 had
+  merged; the clients baseline verified on f33eb08, light gates only; the VM restarted once at
+  the start, nothing lost; Wine set up). T5f cut in two by the user (four offered: two by
+  target, three, the engine's change first, whole). One worker agent built, recorded and checked
+  T5f1 (about 2.5 h, 366 tool uses); no question. It found the E12 T28b inbox note wrong about
+  Disguise (no box: the reading and `cast-disguise` agree; the adventure lane told). A slip at
+  the start: `git log` and `status` ran in the user's repo folder (no lock left: checked at
+  once).
 - **2026-12-15, M6 T5e** (the PC's originals staged first, then offline; #1677 had merged; the
   clients baseline verified on 60c9b42, Wine set up beside it). T5e offered cut at its seam (a:
   the target dialogs, b: Town Portal's town list); **the user took it whole**. Two worker
@@ -91,11 +102,3 @@ lane HANDOFF's (three sessions).
   (about 2.6 h more). `cast-portal-guild` dropped (the agent's choice: the book's close with no
   cast is unbuilt and no screen is kept while the book shows). A slip at the start: `git log` and
   `status` ran in the user's repo folder (no lock left).
-- **2026-12-14 evening, M6 T5d2b1** (the PC's originals staged first, then offline; #1647 had
-  merged; the clients baseline verified on 1a3b0f1, Wine set up beside it; the VM restarted twice
-  in the first 40 minutes, nothing lost). T5d2b cut in two with the user (three offered: the
-  landing first). The session read `hero_relocate` (design §6.25) and found the traveller lands
-  lifted, so the town's learning misses it: MCL-Q219 asked at once, answered (a) conditionally;
-  one worker agent built, recorded and checked (about 2 h, 210 tool uses) and its evidence run
-  confirmed it. A slip at the start: `git status`, `log` and `branch` ran in the user's repo
-  folder (no lock left).

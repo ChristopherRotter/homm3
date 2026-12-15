@@ -84,25 +84,19 @@ added to the engine's view (the adventure and server lanes'). Each window replac
     `strict-fixed` (`NotFree` today in every profile).
     **Cut in two by the user at its start** (2026-12-15; four offered: two by target, three,
     the engine's change first, whole):
-    - **T5f1** (**in progress**) the casts without a target in play: Fly, Water Walk, Summon
-      Boat and Town Portal below Advanced cast through the session (`GameCommand::Cast` with no
-      target, the `Host` seam's hot seat and server), the engine's answer turned into the
-      loop's cast as a recording's `[[cast]]` table gives it (the cost and mana from
-      `SpellCast`, `CastFailed`'s box, the boats' `BoatSummoned` and `BoatCreated`, the
-      landing's `HeroTeleported` and reveal) so that the loop draws it as it draws a recording,
-      a refusal as `casts::refused`'s box; Visions and Disguise cast (the engine's since E12
-      T28b: GENRLTXT 66, the inbox's entry), View Earth and View Air (the engine's refusal until
-      E12 T34, `ADV-STUB-19`) play's notice under a stub; MCL-Q217 (b) (the adventure cursor
-      set at a cast box's close, the original's behind `--bugs original`); the book's close
-      with no cast (Escape: the harness's `[[cast]]` with `spell = -1`, `live` to parse it, its
-      drawing, a recording); a window game. `MCL-STUB-107` narrowed to the casts with a target.
-    - **T5f2** the casts with a target in play: Dimension Door's and Scuttle Boat's target
+    - **T5f1 done** 2026-12-15 (design-m6 §6.29, the log's "M6 T5f1"): the casts without a
+      target through the session (`Session::cast`, `casts::played`, `Loop::add_cast`), Visions'
+      GENRLTXT 66 (Disguise shows none: the reading and `cast-disguise` agree, the adventure
+      lane told), View Earth and View Air a notice (`MCL-STUB-109`), MCL-Q217 (b), the book's
+      Escape close; `cast-visions`, `cast-disguise`, `cast-escape` exact twice;
+      `book-casts.window.txt` 178 of 178 frames exact; `MCL-STUB-107` narrowed.
+    - **T5f2** (**next**) the casts with a target in play: Dimension Door's and Scuttle Boat's target
       dialogs with the engine's targets for the cursor (`legal_cast_targets`: a `Host` read, the
       wire's asked at its start), Town Portal's town list from Advanced (`casts::portal_list`);
       MCL-Q220 (a)'s engine change (`cross-lane`, above); a window game. `MCL-STUB-107` lifted.
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
-- **Depends on:** T3 (done). **Status:** in progress (T5a to T5e done; T5f1 in progress).
+- **Depends on:** T3 (done). **Status:** in progress (T5a to T5e and T5f1 done; next T5f2).
 
 ### E24 M6 T6 — the other visit windows
 
@@ -138,15 +132,6 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 ## Inbox
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
-
-- 2026-12-15 (the adventure lane, E12 T28b, `adventure/e12-t28b`, `cross-lane` server; taken
-  from the lane's inbox at T5f1, its cast part M6's; **T5f1 acts on it**): Visions and Disguise
-  are cast on the map since this change (`GameEvent::SpellCast` as every cast; ADV-INF-004): the
-  original shows **GENRLTXT 66** to a human at either cast (`adventure_spell` 0x41C490, Visions'
-  case 0x41C551, Disguise's likewise; E12's increment 3 design note §42). Protocol v142: the own
-  hero view's `DaySpells` holds the two levels (`visions`, `disguise`, the mastery 0 to 3, none
-  when off), told after the command as `DaySpellsChanged`. View Earth and View Air stay refused
-  until E12 T34 (`ADV-STUB-19`).
 
 - 2026-12-10 (`map-client-sub2`, E24 M7 T6b4, `map-client/e24-m7-t6b4`; **for the tavern dialog,
   when you host it; nothing to change now**): the Thieves' Guild's window is hosted in play
