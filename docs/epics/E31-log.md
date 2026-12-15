@@ -3747,12 +3747,17 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
     built once a world first, then the host's cache.
 - **Tests:** `h3-game`'s `tests/world_grail.rs`: the one placement's first tile on the
   computer's Grail map (10 × 10) and the pairs of the Grail moved to another tile of that
-  placement; before a piece the first tile, a pair of another placement, no Grail without an
+  placement, a Grail whose view reaches past the map's edge; before a piece the first tile, a pair of another placement, no Grail without an
   Obelisk; on grass 16 × 16 the unknown fit (its view on hidden tiles) and a pair; on grass 7 × 7
   every fit known, the first; the presence by a carried Grail and by a town's building, the finder
   the viewer's; [`holds`] (properties 1 and 3) on each. `h3-adventure`: the world's Grail the
   caller's, never the game's; the unseen Obelisk counted in the world and its world. `h3-cli`: the
   games the same with `--worlds`, a world a computer's command.
-- **Verify:** VERIFY.
+- **Verify:** the adventure scope with original data (it covers `h3-game` and `h3-adventure`): all
+  pass but `check-lane` (`--cross-lane` passes) and `master`'s 4 coverage regions (`setup.rs:968`;
+  the first run found the fit's arms for a tile shown off the map uncovered, then covered by a
+  Grail whose view reaches past the map's edge); bench-check passes (no workload's count moved past
+  its gate: `choose` reads nothing new); `h3-sim`'s tests, `h3-cli`'s computer test and `cargo
+  check --workspace --all-targets` pass.
 - No version moved; no rule's behaviour in a game changed. The adventure and town lanes told
   (inboxes).

@@ -69,8 +69,12 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   shown it as its own. The world's Grail from the viewer's puzzle and observation
   (`state/world/grail.rs`, `WorldShown::grail`), the finder the viewer's; found: property 1 broke
   on any map with an unseen Obelisk (the world's count): the static map counts them now. `h3 ai
-  computer --worlds` (`h3_sim::computer::play_with`) times a world a computer's command: COST.
-  No version moved. Checks: CHECKS. PR #PR. The adventure and town lanes told.
+  computer --worlds` (`h3_sim::computer::play_with`) times a world a computer's command: 0.075 ms
+  on the town map (about 28 % of `choose`'s count), 3.3 ms on XL (a mean turn past 300 ms; the
+  fringe test 61 %: for T6g).
+  No version moved. Checks: the adventure scope's verify with original data, all pass but
+  `check-lane` (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check passes; `h3-sim`'s
+  tests, `h3-cli`'s computer test and the workspace's check pass. PR #PR. The adventure and town lanes told.
 
 ### 2026-12-15 — E31 T6e4b1: another hero's points, the kinds, an open question
 
