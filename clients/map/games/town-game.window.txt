@@ -1,4 +1,4 @@
-# E24 M7 T7b (design-m7 §7.57): `town-game.txt`'s whole two-human hot-seat game (T7a) played by
+# E24 M7 T7b (design-m7 §7.58): `town-game.txt`'s whole two-human hot-seat game (T7a) played by
 # hand in play's window, as the players' mouse and keys, on the town set's `game-play`
 # situation's map (Red's Castle Ravensford with its Knight on the entrance and its Cleric a few
 # tiles off, Red's Castle Thornwick far off, Blue's Necropolis Gloomhallow with its Death Knight
