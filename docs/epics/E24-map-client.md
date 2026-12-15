@@ -706,6 +706,31 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   not during a switch or under a purchase's box); the ship after a Shipyard's build from the answer
   asked after it (`town_build_effects` not read); the replay's engine game playing Red's `Switch`
   at its switches.
+- A hero's visit at the opening (M7 T3a2, *provisional*; design §7.21): a hero's own boxes alone
+  (`town::visit::boxes`: the engine's events go to the hero's owner, the view's), so another
+  player's hero shows none; the original's test (its "human here") not weighed against an ally's
+  visitor.
+- The bars' windows' close (M7 T3b1, *provisional*; design §7.22): the split dialog's close the
+  hover at no item, the status bar emptied (`Screen::window_closed`; recorded in
+  `castle-split-bars`, the message the dialog's last not read).
+- A building's visit at a town event's build (M7 T6c3b, *provisional*; design §7.48):
+  `town::visit::of_building`'s boxes with the hero's marks and spell points the caller's to weigh
+  (none weighed) and the Academy's experience its record's (the hero's Learning not applied); the
+  colour's hero on the town's entrance alone (no garrison hero read in a sequence); a timed
+  event's box adding its resources as it opens (`Told::Before`).
+- A build's visit (M7 T7c1, *provisional*; design §7.59): the visit's boxes and dialogs take the
+  mouse's messages, so the show's end runs no hover where the mouse stayed or moved under them
+  (`Screen::visit_next`; a move during the show itself still hovers at its end, none recorded);
+  the replay's facts after a build keep the bars shown before it (`TownShown::keep_bars`: a build
+  moves no hero and no creature).
+- The town screen's closure fixes (M7 T8, *provisional*; design §7.9, §7.16, §7.19): the keys
+  dropped while an arrow is held (`h3_ui::input`'s rule; the original's loop not read for keys);
+  a switch's mouse moves dropped, their point kept (the load's hover at the mouse; whether the
+  original hovers there after the switch's end not recorded); the split mode kept across a
+  switch's load as the original's +0x1C4 (written by neither `town_screen_load` nor the switch's
+  sites), the model drawing its frames with any stack selected, so a select after a switch or a
+  portrait's select in that mode draws them where the original's select draws its place alone
+  (`garrison_bar_redraw` with −1, 0x5D4C79; not recorded).
 
 **M8's** (queued for its closure, T9):
 
