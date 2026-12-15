@@ -30,8 +30,6 @@
 //!   { chance = 33, count = [8, 15] }, { chance = 33, count = [5, 7] }, # count's bounds,
 //!   { chance = 20, count = [3, 5] },  { chance = 13, count = [1, 3] } ] # 1 <= least <= most
 //! capitol_demoted_to = "city_hall" # TWN-CAP-002: the key of a hall-3 building of every record
-//! visions_factor = 3               # TWN-VEW-003 (E09 T8c2): Visions' expert factor, tiles per
-//! visions_min_radius = 3           # point of Power, and its least radius
 //! week_creature_chance = [1, 4]    # TWN-GRO-002 (E09 T25a): a week of a creature with this
 //!                                  # chance, 1 <= numerator <= denominator
 //! week_creature_bonus = 5          # TWN-GRO-003: what its creature's dwellings grow more
@@ -79,10 +77,6 @@
 //!                                  # its tiles
 //! castle_gate_computer_points = 100 # TWN-CGT-002 (E09 T88): what the original computer's
 //!                                  # Castle Gate jump takes of its visitor's movement points
-//!
-//! [town_visions]                   # optional, in any pack (E09 T8c2): creatures that give
-//! creatures = ["rogue"]            # their hero Visions at its expert level for the towns
-//!                                  # (TWN-VEW-003), of the closure, each named by one pack
 //!
 //! [town_transformer]               # optional, in any pack (E09 T56): creatures that become
 //! dragons = ["green_dragon", "gold_dragon"] # `transformer_dragons_into` at the Skeleton
@@ -295,7 +289,6 @@ impl From<TownCompileError> for TownPackError {
 #[serde(deny_unknown_fields)]
 struct TownsFile {
     town_params: Option<ParamsDto>,
-    town_visions: Option<VisionsDto>,
     town_transformer: Option<TransformerDto>,
     #[serde(default)]
     town: Vec<TownDto>,
@@ -313,8 +306,6 @@ struct ParamsDto {
     level_2_dwelling_chance: u8,
     neutral_garrison: [GarrisonDto; 4],
     capitol_demoted_to: String,
-    visions_factor: u8,
-    visions_min_radius: u8,
     week_creature_chance: [u16; 2],
     week_creature_bonus: u16,
     garrison_week: GarrisonWeekDto,
@@ -385,12 +376,6 @@ struct GarrisonWeekDto {
     weights: Vec<u8>,
     weeks: u8,
     upgrade: u8,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct VisionsDto {
-    creatures: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -782,8 +767,6 @@ pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, Town
                     count: row.count,
                 }),
                 capitol_demoted_to: p.capitol_demoted_to,
-                visions_factor: p.visions_factor,
-                visions_min_radius: p.visions_min_radius,
                 week: WeekParams {
                     creature_chance: p.week_creature_chance,
                     creature_bonus: p.week_creature_bonus,
@@ -820,10 +803,6 @@ pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, Town
             })
         })
         .transpose()?;
-    let visions = references(
-        pack,
-        &file.town_visions.map_or_else(Vec::new, |v| v.creatures),
-    )?;
     let transformer_dragons = references(
         pack,
         &file.town_transformer.map_or_else(Vec::new, |t| t.dragons),
@@ -859,7 +838,6 @@ pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, Town
         params,
         towns,
         overrides,
-        visions,
         transformer_dragons,
     })
 }

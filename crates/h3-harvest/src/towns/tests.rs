@@ -113,12 +113,6 @@ grail_gold = 5000
 reveal_radius = 5
 capitol_demoted_to = 12
 
-[towns.visions]
-sources = ["s"]
-factor = 3
-min_radius = 2
-creatures = [129, 100]
-
 [towns.moat]
 sources = ["s"]
 roe_ab = { moat = "harmless" }
@@ -433,8 +427,7 @@ fn harvests_the_town_files_that_compile() {
          neutral_garrison = [\n  { chance = 33, count = [8, 15] },\n"
     ));
     assert!(base.contains(
-        "capitol_demoted_to = \"city_hall\"\nvisions_factor = 3\nvisions_min_radius = 2\n\
-         week_creature_chance = [1, 4]\nweek_creature_bonus = 5\n\
+        "capitol_demoted_to = \"city_hall\"\nweek_creature_chance = [1, 4]\nweek_creature_bonus = 5\n\
          garrison_week = { odds = [40, 80], out_of = 101, weights = [2, 3, 4, 5, 4, 3], weeks = 8, \
          upgrade = 5 }\nmost_heroes = 8\nhire_price = { gold = 2500 }\n\
          guild_resources = [[\"gold\"], [\"wood\", \"ore\"], [\"mercury\", \"sulfur\", \
@@ -463,10 +456,14 @@ fn harvests_the_town_files_that_compile() {
         ),
         (2, 1)
     );
-    // The Transformer's dragons (E09 T56), each in its own pack's file, after the Visions.
-    assert!(base.contains(
-        "\n[town_visions]\ncreatures = [\"unit_100\"]\n\n[town_transformer]\ndragons = [\"unit_100\"]\n"
-    ));
+    // The Transformer's dragons (E09 T56), each in its own pack's file; since E12 T29b no
+    // `[town_visions]` (the adventure part's `[adventure_visions]`, hand-written).
+    assert!(base.contains("\n[town_transformer]\ndragons = [\"unit_100\"]\n"));
+    assert!(
+        ![&base, &ab, &sod]
+            .iter()
+            .any(|t| t.contains("[town_visions]") || t.contains("visions_"))
+    );
     assert!(ab.contains("\n[town_transformer]\ndragons = [\"unit_128\"]\n"));
     assert!(!sod.contains("[town_transformer]"));
     // The trade roles, and the war machines: each Blacksmith's, Beta's 21 Alpha's (E09 T56).
@@ -570,10 +567,6 @@ fn harvests_the_town_files_that_compile() {
     ));
     assert!(!sod.contains("tavern"));
     assert!(!ab.contains("[town_params]") && !sod.contains("[town_params]"));
-    // Visions' creatures, each in its own pack's file (E09 T8c2).
-    assert!(base.contains("\n[town_visions]\ncreatures = [\"unit_100\"]\n"));
-    assert!(ab.contains("\n[town_visions]\ncreatures = [\"unit_129\"]\n"));
-    assert!(!sod.contains("[town_visions]"));
     // Alpha and Beta in base, Gamma in ab with its creatures' pack.
     assert!(
         base.contains("faction = \"alpha\"\nmoat = \"harmless\"\nsilo = { wood = 1, ore = 1 }\n")
@@ -904,10 +897,6 @@ fn gapfill_town_errors() {
     let e = bad("resources = [[6], [0, 2]", "resources = [[7], [0, 2]");
     assert!(e.contains("the guild's resource 7 is unknown"), "{e}");
     let e = bad("resources = [[6], [0, 2]", "resources = [[6], [0, 6]");
-    assert!(e.contains("do not compile"), "{e}");
-    let e = bad("creatures = [129, 100]", "creatures = [129, 999]");
-    assert!(e.contains("unknown Visions creature 999"), "{e}");
-    let e = bad("creatures = [129, 100]", "creatures = [129, 129]");
     assert!(e.contains("do not compile"), "{e}");
     let e = bad("roles = { luck = 2 }", "roles = { luck = 9 }");
     assert!(e.contains("do not compile"), "{e}");

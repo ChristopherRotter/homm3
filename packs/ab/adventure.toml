@@ -11,8 +11,8 @@ not_random_monsters = ["azure_dragon", "crystal_dragon", "faerie_dragon", "rust_
 # ADV-INF-005 (E12 T28a; E12's increment 3 design note section 43, decision 20): a Rogue (original
 # id 143) in a hero's army gives it Visions' top level, 3, without a cast or over a lower one
 # (hero_visions_level 0x4E5DE0, read whole at E09 T8c2: army_count_of_type for 0x8F). VCMI 1.7.5
-# and the wiki agree (survey E12-objects.md section 2.4). The town part's [town_visions] goes at
-# E12 T29 (decision 64: one model of Visions).
+# and the wiki agree (survey E12-objects.md section 2.4). The town part's [town_visions] went at
+# E12 T29b (decision 64: one model of Visions).
 [adventure_visions]
 creatures = ["rogue"]
 

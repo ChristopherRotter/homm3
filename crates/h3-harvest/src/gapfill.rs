@@ -65,8 +65,6 @@ pub struct Towns {
     pub moat: TownMoats,
     /// The buildings' roles (the dwellings' come from their ids).
     pub role: Vec<TownRole>,
-    /// Visions for the towns (E09 T8c2).
-    pub visions: TownVisions,
     /// The growth's parameters (E09 T25a, design §38).
     pub growth: TownGrowth,
     /// The town's two rows' parameter (E09 T28a, design §53).
@@ -249,21 +247,6 @@ pub struct TownGarrisonWeek {
     pub weeks: u8,
     /// The upgrade's chance in 100.
     pub upgrade: u8,
-}
-
-/// Visions for the towns (TWN-VEW-003, E09 T8c2): its factor and least radius go into the
-/// `[town_params]`, its creatures into their own pack's `[town_visions]`.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TownVisions {
-    /// Source ids.
-    pub sources: Vec<String>,
-    /// Visions' expert factor, tiles per point of Power.
-    pub factor: u8,
-    /// Its least radius.
-    pub min_radius: u8,
-    /// The ids of the creatures that give a hero's army Visions at its expert level.
-    pub creatures: Vec<u16>,
 }
 
 /// The `[town_params]` fields the tables do not hold (the level-2 dwelling's chance and the
@@ -1267,7 +1250,6 @@ impl GapFill {
                         .sources
                         .iter()
                         .chain(&t.moat.sources)
-                        .chain(&t.visions.sources)
                         .chain(&t.growth.sources)
                         .chain(&t.rows.sources)
                         .chain(&t.tavern.sources)

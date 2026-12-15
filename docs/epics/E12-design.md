@@ -1212,6 +1212,9 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
 - **The engine:** `town::view` and `garrisons.rs` read `visions::seers` and `best(...) == Some(3)`
   (§43) for "a viewer one of whose heroes sees its entrance by Visions"; TWN-VEW-003 and ADV-GAR-006
   amended (the cast, level 3).
+- *Built at T29b* (decision 70): as above, through `h3_game::visions::top` (`best == Some(3)`,
+  the level named once); the town part's fields gone with the harvester's lines (`cross-lane`
+  battle too, the user's consent); the reach told below is T30.
 - **The reach told** (`TWN-STUB-13` lifted): **`visions::Moved::of(state, rules)`** before every
   command for a sink that keeps events: each viewer's `seers` (one pass over the heroes on the map,
   their day spells and armies; empty in a game where no hero holds Visions, the common case, and

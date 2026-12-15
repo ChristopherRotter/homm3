@@ -222,8 +222,6 @@ fn params() -> TownParamsDef {
             },
         ],
         capitol_demoted_to: "city_hall".into(),
-        visions_factor: 3,
-        visions_min_radius: 2,
         week: WeekParams {
             creature_chance: [1, 4],
             creature_bonus: 5,
@@ -467,10 +465,11 @@ fn piece(x: u16, y: u16, width: u16, height: u16) -> PuzzlePiece {
 }
 
 /// The packs: `t` the parameters, the records of `t:keep` (harmless, its upgraded level-1
-/// dwelling and horde too) and `t:wild` (absent) and the Visions creature `t:wisp`, `u` the
+/// dwelling and horde too) and `t:wild` (absent), `u` the
 /// record of `u:marsh` (harmless, not a Restoration of Erathia record, its class `u:seer` in its
 /// tavern, its spell `u:mist` in its guild), overrides of `t:keep` (damaging, `u:seer` joining its tavern) and of its own record
-/// (natural obstacles) and the Visions creatures `u:toad` and `u:frog`, `v` and `w` empty. The
+/// (natural obstacles), `v` and `w` empty (E12 T29b: no Visions creatures, the adventure part's
+/// since). The
 /// trades (E09 T56): the keep's `market` (the Marketplace, the Artifact Merchants, the Freelancer's
 /// Guild) and `school` (the University, the Transformer), each selling the war machine `t:tent`;
 /// the Transformer's dragons `t:gog` (pack `t`), `u:toad` and `u:frog` (pack `u`). Increment 7's
@@ -546,7 +545,6 @@ fn packs() -> Vec<TownPack> {
             keep,
             town("t:wild", &[("t:imp", None), ("t:gog", None)], Moat::Absent),
         ],
-        visions: vec![key("t:wisp")],
         transformer_dragons: vec![key("t:gog")],
         ..TownPack::new(manifest("t", &[]))
     };
@@ -571,7 +569,6 @@ fn packs() -> Vec<TownPack> {
                 },
             },
         ],
-        visions: vec![key("u:toad"), key("u:frog")],
         transformer_dragons: vec![key("u:toad"), key("u:frog")],
         ..TownPack::new(manifest("u", &["t"]))
     };
@@ -779,20 +776,21 @@ fn packs_without_towns_compile_to_the_empty_part() {
     assert!(part.towns().is_empty() && part.params().is_none());
     assert_eq!(part.core_hash(), core.content_hash());
     assert_eq!((part.lines(), part.steps(), part.levels()), (0, 0, 0));
-    // Visions creatures need the parameters, as records do.
-    let mut visions = empty.clone();
-    visions[1].visions.push(key("u:frog"));
+    // Transformer dragons need the parameters, as records do (Visions creatures did until E12
+    // T29b).
+    let mut dragons = empty.clone();
+    dragons[1].transformer_dragons.push(key("u:frog"));
     assert_eq!(
-        TownRuleset::compile(&core, &visions).unwrap_err(),
+        TownRuleset::compile(&core, &dragons).unwrap_err(),
         TownCompileError::MissingParams
     );
-    // The parameters alone, without a record, are kept, with the Visions creatures.
-    let mut with_params = visions;
+    // The parameters alone, without a record, are kept, with the dragons.
+    let mut with_params = dragons;
     with_params[0].params = Some(params());
     let part = TownRuleset::compile(&core, &with_params).unwrap();
     assert!(part.towns().is_empty());
     let frog = core.creature_by_key("u:frog").unwrap();
-    assert_eq!(part.params().unwrap().visions_creatures, [frog]);
+    assert_eq!(part.params().unwrap().transformer_dragons, [frog]);
     assert_ne!(
         part.content_hash(),
         TownRuleset::empty(&core).content_hash()
@@ -863,11 +861,11 @@ fn the_hash_is_pinned_and_follows_the_content() {
     let (_, again) = compiled();
     assert_eq!(part.content_hash(), again.content_hash());
     assert_eq!(part.content_hash(), hash_of(&part));
-    // The fourteenth encoding (v14): pinned, so a change of what it covers bumps the version.
-    assert_eq!(part.content_hash(), 0x1aef_9e12_26cc_0f9d);
+    // The fifteenth encoding (v15): pinned, so a change of what it covers bumps the version.
+    assert_eq!(part.content_hash(), 0x7ad5_6d9a_e444_f34a);
     assert_eq!(
         TownRuleset::empty(&core).content_hash(),
-        0x5a82_826b_a031_ee31
+        0xc718_2d0e_0b96_f81e
     );
     let mut changed = packs();
     changed[0].towns[0].buildings[2].name = "Hall".into();
@@ -877,18 +875,7 @@ fn the_hash_is_pinned_and_follows_the_content() {
     keep_building(&mut automatic, "horde_up").auto_with.pop();
     let other = TownRuleset::compile(&core, &automatic).unwrap();
     assert_ne!(other.content_hash(), part.content_hash());
-    // The third (v3): Visions' factor, least radius and creatures.
-    let changes: [fn(&mut Vec<TownPack>); 3] = [
-        |p| p[0].params.as_mut().unwrap().visions_factor = 2,
-        |p| p[0].params.as_mut().unwrap().visions_min_radius = 3,
-        |p| drop(p[1].visions.pop()),
-    ];
-    for change in changes {
-        let mut changed = packs();
-        change(&mut changed);
-        let other = TownRuleset::compile(&core, &changed).unwrap();
-        assert_ne!(other.content_hash(), part.content_hash());
-    }
+    // The third (v3), Visions' factor, least radius and creatures, left at v15 (E12 T29b).
     // The fourth (v4): a building's requirements, its cost and the role `shipyard`.
     let changes: [fn(&mut Vec<TownPack>); 4] = [
         |p| drop(keep_building(p, "capitol").requires.pop()),
@@ -1740,19 +1727,6 @@ fn the_guilds_resource_rows_are_the_cores_each_in_at_most_one_row() {
     );
 }
 
-// covers: TWN-VEW-003
-#[test]
-fn the_visions_parameters_take_every_packs_creatures_in_handle_order() {
-    let (core, part) = compiled();
-    let params = part.params().unwrap();
-    assert_eq!((params.visions_factor, params.visions_min_radius), (3, 2));
-    let creature = |k: &str| core.creature_by_key(k).unwrap();
-    assert_eq!(
-        params.visions_creatures,
-        [creature("t:wisp"), creature("u:frog"), creature("u:toad")]
-    );
-}
-
 /// Compiles the packs after `change`.
 fn refused(change: impl FnOnce(&mut Vec<TownPack>)) -> TownCompileError {
     let mut packs = packs();
@@ -1861,14 +1835,6 @@ fn references_are_checked() {
         E::UnknownCreature("t:nope".into())
     );
     assert_eq!(
-        refused(|p| p[0].visions.push(key("t:nope"))),
-        E::UnknownCreature("t:nope".into())
-    );
-    assert_eq!(
-        refused(|p| p[2].visions.push(key("t:wisp"))),
-        outside("t:wisp", "v")
-    );
-    assert_eq!(
         refused(|p| p[0].towns.push(town("t:keep", &[], Moat::Absent))),
         town_error("t:keep", "needs a creature line")
     );
@@ -1926,10 +1892,6 @@ fn the_parameters_are_checked() {
     let count = E::InvalidParams("a garrison row's count needs 1 <= least <= most");
     assert_eq!(param(|d| d.neutral_garrison[0].count = [0, 1]), count);
     assert_eq!(param(|d| d.neutral_garrison[1].count = [5, 3]), count);
-    assert_eq!(
-        refused(|p| p[3].visions.push(key("t:wisp"))),
-        E::InvalidParams("a Visions creature is named twice")
-    );
     let chance = E::InvalidParams("the week's creature chance needs 1 <= numerator <= denominator");
     assert_eq!(param(|d| d.week.creature_chance = [0, 4]), chance);
     assert_eq!(param(|d| d.week.creature_chance = [5, 4]), chance);

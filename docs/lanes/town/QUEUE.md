@@ -18,6 +18,22 @@ ADR-0028's amendment draft folded once the user accepts it
 
 ## Inbox
 
+- 2026-12-15 (the adventure lane, E12 T29b, `adventure/e12-t29b`, `cross-lane` town and battle with
+  the user's consent, E12 decisions 20, 64 and 70; **in your paths; one version to note**): Visions
+  is the adventure part's alone (ADV-INF-005). `town::view` and `garrisons.rs` read
+  `h3_game::visions::seers` and `top` (`best == Some(3)`: an Expert cast reaches towns and map
+  garrisons, a Basic or Advanced one none; the Rogue's reach unchanged in the original packs);
+  `town::view::visions` and `in_visions` gone. `TownParams::visions_factor`, `visions_min_radius`,
+  `visions_creatures`, `TownParamsDef`'s two, `TownPack::visions` and `[town_visions]` gone
+  (`h3-towns`' compile and hash, `h3-pack-towns`' reader, `packs/base`, `ab`, `synthetic`,
+  `synthetic-ext` `towns.toml`; the harvester stops writing them): **town part v15**
+  (`TOWN_RULESET_HASH_VERSION`), its pins in `ruleset/tests.rs`; the goldens' town hash
+  **0xfb958b4a7a88cfd7** (183 headers, every golden verified, no checkpoint moved). Your HANDOFF's
+  versions line names v14 and 0xed238c762afb4af9: update it at your next session. The view tests'
+  `visions_rules` now bind Visions on the adventure part (`t:sight`, `[params.spells]`'
+  `visions_min_radius`, `pack.visions`); TWN-VEW-003 amended. Your entry of E12 T28a below is
+  answered by this one.
+
 - 2026-12-15 (the ai lane, E31 T6e4b2, `ai/e31-t6e4b2`, `cross-lane` under AI-Q87, AI-Q88; **built
   in your file; for your review, nothing to do**): `h3-adventure`'s `town/merchants.rs`:
   `Merchants::world(open, viewer, grail)` takes the world's Grail presence from the caller
