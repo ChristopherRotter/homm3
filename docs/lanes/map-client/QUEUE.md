@@ -62,7 +62,20 @@ or Auto Combat first): **three tasks**, each its own pull request.
     `MCL-STUB-33` lifted; `cross-lane`): two humans' battle in both windows, the attacker's turn
     timer stopped through it, the chess clocks as warnings in each side's battle's log (the user's
     choice); the runner `duel.online.window.sh`.
-  - **T6b3** (next): a level-up's own time and the wait for another's (`MCL-STUB-37`).
+  - **T6b3** (next; kept whole by the user at its start, 2026-12-15, one pull request; offered:
+    two (the own level-up's time, then the wait for another's), whole): a level-up's own time and
+    the wait for another's (`MCL-STUB-37`). **The own level-up's time** (the user's choice of
+    three: chat warnings, nothing shown, a visible countdown): **warnings in the adventure
+    screen's chat** by the turn timer's schedule and texts from the level-up's time (the
+    server's default 60 s: 30 seconds, 9 … 1 seconds), the dialog closed at its run-out with the
+    computer's choice (the server's default answer) and no box, as the original's dialog that
+    runs on the turn's time with the turn's warnings in the chat and closes with 9999 (survey
+    `E16-timer-survey.md` §3, §7); in the seat's own turn and as a waiting defender; the turn's
+    timer stopped while it holds. **The wait for another's level-up** (`GameClock::waits`; the
+    user's choice of three: as the original's, a chat line, the wait cursor): **as the
+    original's**, read at the task's start (a network game's attacker while the other side's
+    level-up dialog is up, 0x4F895A's 15 s); if it shows nothing, the commands held silently; the
+    turn's timer stopped meanwhile and placed by the server's time left after.
 - **T6c:** Auto Combat over the wire (MCL-Q98, `MCL-STUB-31`; `cross-lane`: the server's part,
   then the client's).
 
