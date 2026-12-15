@@ -34,7 +34,7 @@ lane HANDOFF's (three sessions).
   boxes and level-ups; T6d4). MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T7a's (`map-client/e24-m7-t7a`: a situation, a script, a test; not
+- **Open pull requests:** T7a's #1688 (`map-client/e24-m7-t7a`: a situation, a script, a test; not
   cross-lane); watch it until it merges. The T90 read-in's #1685 merged.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
