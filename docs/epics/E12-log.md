@@ -1376,4 +1376,8 @@ refs); `docs/exe/map.toml`'s `ai_eyes_value` (the stored class, the flag's test)
 built" line; the ai lane's inbox. **Measured** (`computer-turns-towns-36`, once, after the first
 build): `master` e55ab16 23 608 220 792 Ir, the branch 23 616 459 148 (+0.035 %; both +0.8 % on
 the file's baseline, `master`'s own drift since T5g, not this task's to re-baseline):
-`vision::eyes` 49 258 Ir in all, `walk::visit` +104 100, the rest inlining. **Verify:** below.
+`vision::eyes` 49 258 Ir in all, `walk::visit` +104 100, the rest inlining.
+**Verify:** scoped, with original data (re-run after a VM restart: bench-check, doc-drift and
+original-data alone): every step passes but `check-lane` (by design; `--cross-lane` passes) and
+coverage (`master`'s 4 regions, `setup.rs` 968); `bench-check` within its gate on every adventure
+workload; `cargo check --workspace --all-targets` clean.

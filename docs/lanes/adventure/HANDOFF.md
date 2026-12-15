@@ -21,7 +21,7 @@ Moved to `TRAPS.md`: forks without deep copies, RNG seeds server-only, template 
 
 ### 2026-12-15 — E12 T26, the computer's values
 
-Staged at the start: the four LODs, both executables, the DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`, 40 MP3s. #1667 (T25) merged before the session; `master`'s CI green on e55ab16, the setup's full baseline stopped. T26 whole (decision 7's `cross-lane` ai): `vision::eyes` (an Eye under a standing hero left out: `ai_eyes_value` read whole), `start::recorded`'s flag, the refresh, the Hut's zeroing, `Class::of`'s three, CPU-OBJ-016; `AI-STUB-10`, `-20` closed. `computer-turns-towns-36` once: +0.035 % against `master`. No version, no replay or bot table moved. Verify: in progress.
+Staged at the start: the four LODs, both executables, the DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`, 40 MP3s. #1667 (T25) merged before the session; `master`'s CI green on e55ab16, the setup's full baseline stopped. T26 whole (decision 7's `cross-lane` ai): `vision::eyes` (an Eye under a standing hero left out: `ai_eyes_value` read whole), `start::recorded`'s flag, the refresh, the Hut's zeroing, `Class::of`'s three, CPU-OBJ-016; `AI-STUB-10`, `-20` closed. `computer-turns-towns-36` once: +0.035 % against `master`. No version, no replay or bot table moved. Scoped verify with original data: all pass but `check-lane` (by design; `--cross-lane` passes) and coverage (`master`'s 4); `cargo check --workspace --all-targets` clean. Two VM restarts (the second during bench-check: its steps re-run with `--only`).
 
 ### 2026-12-14 (late) — E12 T25, the Cover of Darkness's visit
 
