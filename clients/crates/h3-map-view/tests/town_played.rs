@@ -670,8 +670,8 @@ fn the_upgrade_a_towns_bars_offer() {
     };
     let up = creature::upgrade(&sources, &view, (visiting, lower), &rich).unwrap();
     assert_eq!(up.price, [(6, 225)]);
-    // None: its other creature (no upgrade here), an empty slot, a hero's own army, a town
-    // without its buildings shown.
+    // None: its other creature (no upgrade here), an empty slot, a town not in the view, a hero's
+    // own army, a town without its buildings shown.
     let none = |at: At, view: &GameObservation| {
         creature::upgrade(&sources, view, (at, lower), &rich).is_none()
     };
@@ -686,6 +686,13 @@ fn the_upgrade_a_towns_bars_offer() {
         At {
             slot: 5,
             ..garrison
+        },
+        &view
+    ));
+    assert!(none(
+        At {
+            whose: Whose::Garrison(999),
+            slot: 0
         },
         &view
     ));
