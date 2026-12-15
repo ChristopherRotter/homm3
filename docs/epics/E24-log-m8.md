@@ -1187,8 +1187,8 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   journal: Red's End Turn once, Blue's three moves (the third the attack), four battle commands of
   Red's pressed and three of the computer's for Blue, Blue's level-up, its walk on after the battle
   and its End Turn. Each run's report has a no-op `a battle of the viewer's: the box closes` at the
-  graft (§8.28's kept message: the frame shown then still the End Turn question's, the loop with no
-  box at that millisecond). T6a's runner `battle.online.window.sh` passed again (347 frames exact,
+  graft (§8.28's kept message, the battle held while the frame shown is a box's; inferred: one
+  composed before the graft; the loop held no box there, nothing closed). T6a's runner `battle.online.window.sh` passed again (347 frames exact,
   both records the server's).
 - **Tests:** design §8.36. Clippy and fmt; h3-map-view's and h3-map-client's tests; h3-map-view's
   coverage; `h3map.py drawn`.
