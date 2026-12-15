@@ -44,6 +44,7 @@ ready.
   and the town screen's lists by the part's length, E09 design §169); the doc comments of
   `HireSource::Town` (`h3-adventure`'s `command.rs`) and `HireSeen::Town` (`h3-game`'s
   `observe.rs`) name the index `line − 1 + lines × step` (SoD's `level − 1`, `+ 7`). No version.
+
 - 2026-12-15 (the ai lane, E31 T6e3, `ai/e31-t6e3`, `cross-lane` under AI-Q82 (1), AI-Q85; **in
   your files, for your review, nothing to do**): the towns' arms of the player's world
   (`state/world.rs`, `world/contents.rs`): another player's town's garrison its upper bar at the
