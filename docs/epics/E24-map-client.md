@@ -402,8 +402,11 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   **done** 2026-12-14: the log's "M7 T6d2", design §7.51, four sequences; T6d3 drawn, offered cut
   and taken whole by the user, **done** 2026-12-15: the log's "M7 T6d3", design §7.52 (the hero
   screen and the right presses), §7.53 (the Upgrade, the level-ups), the four sequences and
-  `castle-morale` (MCL-Q312 settled by recording) exact; T6d4 next); T7 a
-  whole game;
+  `castle-morale` (MCL-Q312 settled by recording) exact; T6d4 in play, cut by the session in
+  two parts and taken whole by the user, **done** 2026-12-15: the log's "M7 T6d4", design §7.54
+  (the bars' dialogs: the portrait's hero screen, the right presses, the Upgrade, `MCL-STUB-202`
+  lifted), §7.55 (the visit's level-ups from the engine's decisions, `MCL-STUB-201` lifted, a
+  build's visit `MCL-STUB-205`): T6d done, **T6 done**); T7 a whole game;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
@@ -711,6 +714,15 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   (`town::thieves`); in play the Den's window asked at its box's close and hosted over the map
   (`thieves_play`) with no fade and no button sample, a fact the view lacks closing it (told in the
   report); the Tavern's way left to M6's tavern dialog (`Hosted::open` takes the session's guild).
+- M6's dialogs over the town screen (M7 T6d3 and T6d4, *provisional*; design §7.52 to §7.55): the
+  replay's engine game begun with the kept facts (the bars' armies, the hero screens' experience,
+  the level-ups' offers: the replay host alone); a held window's close keeping the selection; the
+  town's luck under the Hourglass; the Upgrade's offer settled in the client over the view's
+  ever-built set (no engine query); a disabled Upgrade's remnant to the next frame step, and in
+  play a disabled Dismiss's on another player's turn alike (not recorded there); a hero's next
+  level after an answer shown in the same window, a level given at once laid out from the view
+  after the command; `close_levels`' default kept for what nothing hosts (a build's visit,
+  `MCL-STUB-205`; a screen that did not open).
 
 **M8's** (queued for its closure, T9):
 
