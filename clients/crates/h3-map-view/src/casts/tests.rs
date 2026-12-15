@@ -238,10 +238,16 @@ fn town_portals_list_names_the_engines_destinations_in_their_order() {
         (at(28, 20), TownName::Record(11)),
     ];
     let listed = portal_list(&[at(28, 20), at(14, 15)], &towns).unwrap();
-    let names: Vec<_> = listed.iter().map(|t| (t.entrance, t.name.clone())).collect();
+    let names: Vec<_> = listed
+        .iter()
+        .map(|t| (t.entrance, t.name.clone()))
+        .collect();
     assert_eq!(
         names,
-        [(at(28, 20), TownName::Record(11)), (at(14, 15), TownName::Record(2))]
+        [
+            (at(28, 20), TownName::Record(11)),
+            (at(14, 15), TownName::Record(2))
+        ]
     );
     assert_eq!(portal_list(&[], &towns), Some(Vec::new()));
     // A destination that is no town of the view.

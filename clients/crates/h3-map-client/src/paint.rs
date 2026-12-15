@@ -62,8 +62,8 @@ use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
 use h3_ui::cursor::{Cursor as Sprite, Image};
 use h3_ui::message::{self, MessageBox, Picture, Style};
-use h3_ui::town_gate::{self, Open as TownGate};
 use h3_ui::text::{Args, Catalogue};
+use h3_ui::town_gate::{self, Open as TownGate};
 use h3_ui::ui::Item;
 use h3_view::shell::start::faded;
 

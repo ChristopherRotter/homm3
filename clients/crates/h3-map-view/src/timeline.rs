@@ -126,10 +126,12 @@
 //! (design-m6 §6.25) its landing on the nearest town (`hero_relocate` 0x41D930: the hero on the
 //! entrance, still lifted, the view's corner moved and the tiles revealed in the click's
 //! millisecond, the view's rectangle dissolved in, the minimap and the cost at the dissolve's end).
-//! *Not built:* the book's own screens and inputs, the casts with a target (from Advanced Town
-//! Portal's town list), the wait for the spell's sound with sound on (the original's ends the cast
-//! after it), the cast in the window (live: the button does nothing; play's book since E24 M6
-//! T5c2).
+//! Since T5e (design-m6 §6.27) Dimension Door's and Scuttle Boat's target dialogs, since T5e part
+//! B (design-m6 §6.28) Town Portal's town list from Advanced (`h3_ui::town_gate`: a town chosen
+//! and OK'd lands as below Advanced, the Cancel shows nothing and costs nothing).
+//! *Not built:* the book's own screens and inputs, the wait for the spell's sound with sound on
+//! (the original's ends the cast after it), the cast in the window (live: the button does nothing;
+//! play's book since E24 M6 T5c2).
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
@@ -8670,8 +8672,8 @@ impl Loop {
     /// the screen around the rectangle the new level's, the rectangle blending from the old
     /// view ([`Dissolve::from`]). The facts' reach no longer the hero's. Its end at the
     /// dissolve's ([`Loop::relocated`]). No `to` (a table recorded before T5d2b1) or a boat moved:
-    /// refused ([`Unplayable::Spell`]); from Advanced (the town list, T5e) the cost comes later,
-    /// refused at the end.
+    /// refused ([`Unplayable::Spell`]). From Advanced (E24 M6 T5e part B, design-m6 §6.28) the
+    /// same at the town list's OK ([`Loop::gate_chosen`]).
     fn relocate(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
         let Some(to) = cast.to.filter(|_| cast.boats.is_empty()) else {
             return Err(Unplayable::Spell(cast.spell));

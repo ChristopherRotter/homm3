@@ -76,9 +76,15 @@ fn laid_out_in_the_executables_order() {
             _ => None,
         })
     };
-    assert_eq!(def(&message), Some((Some(String::from("SpellScr.def")), 9, [111, 44])));
+    assert_eq!(
+        def(&message),
+        Some((Some(String::from("SpellScr.def")), 9, [111, 44]))
+    );
     let castle = layout(&look(), &gate_of(Caller::CastleGate), (PLACE, 2));
-    assert_eq!(def(&castle), Some((Some(String::from("hallinfr.def")), 22, [78, 40])));
+    assert_eq!(
+        def(&castle),
+        Some((Some(String::from("hallinfr.def")), 22, [78, 40]))
+    );
 }
 
 fn gate_of(caller: Caller) -> Gate {
@@ -106,10 +112,16 @@ fn a_press_on_a_row_selects_its_town_and_enables_the_ok() {
     assert_eq!(open.selected(), Some(2));
     assert!(!state(&open, OK).disabled);
     assert!(!state(&open, SELECTION).hidden);
-    let at = open.window.message.dialog.items.iter().find_map(|i| match i {
-        Item::Picture(p) if p.id == SELECTION => Some(p.at),
-        _ => None,
-    });
+    let at = open
+        .window
+        .message
+        .dialog
+        .items
+        .iter()
+        .find_map(|i| match i {
+            Item::Picture(p) if p.id == SELECTION => Some(p.at),
+            _ => None,
+        });
     assert_eq!(at, Some([14, 151 + 50]));
     // The OK clicked answers the town's place.
     let ok = [PLACE[0] + 15 + 30, PLACE[1] + 402 + 15];
@@ -150,10 +162,15 @@ fn ten_towns_scroll_by_the_bars_arrow() {
     assert!(!state(&open, row_id(8)).hidden);
     // A town that does not take the hero: colour 2, no press.
     let colour = |open: &Open, id: u16| {
-        open.window.message.dialog.items.iter().find_map(|i| match i {
-            Item::Label(l) if l.id == id => Some(l.colour),
-            _ => None,
-        })
+        open.window
+            .message
+            .dialog
+            .items
+            .iter()
+            .find_map(|i| match i {
+                Item::Label(l) if l.id == id => Some(l.colour),
+                _ => None,
+            })
     };
     assert_eq!(colour(&open, row_id(5)), Some(2));
     assert_eq!(open.press(row_point(5)), Answer::Nothing);

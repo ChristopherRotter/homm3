@@ -15,7 +15,7 @@ use super::turns::{laid, started_by};
 /// a target's every case, design-m6 §6.23; since T5d2a Town Portal's refusals, §6.24; since
 /// T5d2b1 its landing, §6.25; since T5d2b2 its landing on the caster's own town, MCL-Q218; since
 /// T5e the casts with a target, §6.27: `super::targets`).
-const CASTING: [(&str, &str, &str, &str); 29] = [
+const CASTING: [(&str, &str, &str, &str); 33] = [
     (
         "cast-boat",
         include_str!("../../../../../map/situations/seq-cast-boat.toml"),
@@ -195,6 +195,31 @@ const CASTING: [(&str, &str, &str, &str); 29] = [
         include_str!("../../../../../map/timelines/cast-scuttle-cancel.txt"),
         include_str!("../../../../../map/timelines/cast-scuttle-cancel-live.toml"),
     ),
+    // E24 M6 T5e part B (design-m6 §6.28): Town Portal's town list from Advanced.
+    (
+        "cast-portal-list",
+        include_str!("../../../../../map/situations/seq-cast-portal-list.toml"),
+        include_str!("../../../../../map/timelines/cast-portal-list.txt"),
+        include_str!("../../../../../map/timelines/cast-portal-list-live.toml"),
+    ),
+    (
+        "cast-portal-list-cancel",
+        include_str!("../../../../../map/situations/seq-cast-portal-list.toml"),
+        include_str!("../../../../../map/timelines/cast-portal-list-cancel.txt"),
+        include_str!("../../../../../map/timelines/cast-portal-list-cancel-live.toml"),
+    ),
+    (
+        "cast-portal-list-own",
+        include_str!("../../../../../map/situations/seq-cast-portal-list-own.toml"),
+        include_str!("../../../../../map/timelines/cast-portal-list-own.txt"),
+        include_str!("../../../../../map/timelines/cast-portal-list-own-live.toml"),
+    ),
+    (
+        "cast-portal-list-scrolled",
+        include_str!("../../../../../map/situations/seq-cast-portal-list-many.toml"),
+        include_str!("../../../../../map/timelines/cast-portal-list-scrolled.txt"),
+        include_str!("../../../../../map/timelines/cast-portal-list-scrolled-live.toml"),
+    ),
 ];
 
 /// The live part's heroes, boats and casts as the binary's live part holds them.
@@ -244,11 +269,20 @@ pub(super) fn casting(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'st
         .iter()
         .map(|c| c.told.map(|record| laid(&record.to_string(), Style::Ok)))
         .collect();
+    // E24 M6 T5e part B: each town list laid out, its towns named by their records.
+    start.cast_gates = live
+        .casts
+        .iter()
+        .map(|c| c.gate.as_deref().map(gates::opened))
+        .collect();
     start.casts = live.casts;
     // E24 M6 T5e: a target dialog's cursor reads the mouse-over's tiles (the kept live part's
     // facts on a grass map without objects: the heroes and the boats stand on it); after a
     // landing the cursor the recording's where the reach is the engine's (as the binary's).
-    if id.starts_with("cast-door") || id.starts_with("cast-scuttle") {
+    if id.starts_with("cast-door")
+        || id.starts_with("cast-scuttle")
+        || id.starts_with("cast-portal-list")
+    {
         start.hover = Some(computers::hover_of(entry.3));
         start.reached = sequences.get(id).unwrap().reached(timeline).unwrap();
     }

@@ -1349,3 +1349,30 @@ checked part A (the session's clients baseline verified on 60c9b42 first, code 8
 - **Left:** part B (Town Portal's town list from Advanced, `town_gate_dialog_create` 0x5C1AB0);
   MCL-Q220's answer (T5f's engine and play); a door from a boat, a click on the caster's own
   tile and the door's Escape unrecorded.
+
+### M6 T5e (part B) — Town Portal's town list from Advanced, recorded (2026-12-15)
+
+On `map-client/e24-m6-t5e` after part A (head 6d95f51, `master` a437253 merged in). One worker
+agent read, built, recorded and checked part B.
+
+- **Read** (design-m6 §6.28): `town_gate_dialog_create` 0x5C1AB0 whole (its drawing: the
+  background in the viewing player's colours, the title and line, the caller's picture, nine rows,
+  the selection's frame `TPGateS.pcx`, the bar `OvButn2.def` over `sliderV.pcx`, the OK and Cancel),
+  `town_gate_dialog_row` 0x5C25B0 whole, `_run` 0x5C2770 and `_proc` 0x5C2840 again, the bar's
+  callback 0x5C2980 (named `town_gate_dialog_scrolled`), `hero_relocate_spell`'s list and cancel
+  again (the create's argument 1, the cancel nothing shown and free), `town_castle_gate`'s create
+  (0) and texts (JKTEXT 40 and 41, kind 0x18); the text item's and the bar's messages.
+  `docs/exe/map.toml`, `structs.toml` (`town_gate_dialog`'s +0x78) updated. No question: the list's
+  members and order, the cancel's cost and the landing are the engine's (`portal_targets`,
+  T5d2b2).
+- **Recorded** (each twice under Wine, the timelines and `[[cast]]` tables the same, every frame
+  exact, no masks): `cast-portal-list` (43 lines, 18 screens), `cast-portal-list-cancel` (23, 8:
+  Escape, free), `cast-portal-list-own` (34, 11: the caster's own town listed, row 0, Enter),
+  `cast-portal-list-scrolled` (46, 20: ten towns, the bar's arrow, the tenth town). The reading's
+  guess that the hidden selection's frame takes row 0's press was refuted by
+  `cast-portal-list-own` (row 0 chosen at once) before the dialog was built.
+- **Built** (design-m6 §6.28 "Built", *provisional*): `h3_ui::town_gate` (common, additive; the
+  town screen's Castle Gate to share it, §6.28's last point for sub-lane `map-client-sub2`); the
+  harness's `[[cast]]` `gate`; the viewer's `Cast::gate`, `[town_gate]`, `map.cast.portal-choose`,
+  `Start::cast_gates`, `Draw::gate`, the timeline's `gate_open`, `gate_act`, `gate_chosen`,
+  `gate_cancelled`; `casts::portal_list` for T5f's play. Play unchanged (`MCL-STUB-107`, T5f).

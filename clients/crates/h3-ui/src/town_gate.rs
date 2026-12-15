@@ -199,10 +199,20 @@ pub fn layout(layout: &GateLayout, gate: &Gate, (place, player): ([i32; 2], u8))
         })
     };
     items.push(picture(BACKGROUND, &layout.picture, [0, 0], SIZE));
-    items.push(label(TITLE, [0, 15], [SIZE[0], 30], (&layout.title_font, 7)));
+    items.push(label(
+        TITLE,
+        [0, 15],
+        [SIZE[0], 30],
+        (&layout.title_font, 7),
+    ));
     items.push(label(SUBTITLE, [14, 125], ROW_SIZE, (&layout.font, 1)));
     for row in 0..ROWS {
-        items.push(label(row_id(row), row_at(row), ROW_SIZE, (&layout.font, TAKES)));
+        items.push(label(
+            row_id(row),
+            row_at(row),
+            ROW_SIZE,
+            (&layout.font, TAKES),
+        ));
     }
     items.push(picture(
         SELECTION,
@@ -293,14 +303,13 @@ impl Open {
             scroll: 0,
             selected: None,
         };
-        open.window
-            .message
-            .shown
-            .states
-            .insert(OK, State {
+        open.window.message.shown.states.insert(
+            OK,
+            State {
                 disabled: true,
                 ..State::default()
-            });
+            },
+        );
         open.rows();
         open
     }
@@ -402,7 +411,13 @@ impl Open {
             return Answer::Nothing;
         }
         self.selected = Some(entry);
-        self.window.message.shown.states.entry(OK).or_default().disabled = false;
+        self.window
+            .message
+            .shown
+            .states
+            .entry(OK)
+            .or_default()
+            .disabled = false;
         self.rows();
         Answer::Changed
     }

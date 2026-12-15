@@ -470,6 +470,10 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-scuttle",
             "cast-scuttle-failed",
             "cast-scuttle-cancel",
+            "cast-portal-list",
+            "cast-portal-list-cancel",
+            "cast-portal-list-own",
+            "cast-portal-list-scrolled",
             "game-walk",
             "game-day",
             "game-finds",
@@ -3260,6 +3264,7 @@ mod dialogs;
 mod director;
 mod finds;
 mod flags;
+mod gates;
 mod hosted;
 mod levels;
 mod moves;

@@ -2114,4 +2114,61 @@ dialog sends them; `town_castle_gate` 0x5D8480's create and texts. `town_gate_di
   rows and the dialog again; the OK answers the town's game index, the Cancel −1; nothing else
   (no hint, the right button ignored). **The bar's callback** sets the scroll and draws the rows
   again (the frame shown only while the selected town's row shows).
+- **Seen** (the recordings): the list opens in the book's click's millisecond, the book's close
+  and the dialog shown at once (247, 65 to 743, 572 with the book's area), the book's cursor kept
+  (no cursor set) and moved at the next poll; under it the map stands still (no objects' step: the
+  redraw due since it opened runs at its close), the palettes' counters stepping on. Row 0 is
+  chosen at once under the hidden selection's frame (`cast-portal-list-own`: the frame, a picture
+  with its bit 2, takes no press while hidden). A row's press draws the frame and enables the OK
+  in that millisecond; the bar's arrow clicked (press and release in one millisecond) shows the
+  rows scrolled and the thumb moved. The OK (or Enter's key up) closes the list and lands in that
+  millisecond exactly as §6.25's landing at the click: the dialog's place (with its shadow, to
+  561, 542) shown again, the view dissolved from 33 ms on, the cost and the points less 300 at
+  the dissolve's end (264 ms), the adventure cursor of the tile under the mouse then. The Cancel
+  (Escape's key up) closes it with nothing else than the idle step due since it opened and
+  `status_window_choose`: no box, no cost, the book's cursor until a move.
+- **Recorded** (each twice under Wine, the timelines and the `[[cast]]` tables the same, every
+  frame of both runs exact against the viewer, no masks; Luna at Advanced Earth Magic, mana 30,
+  the cost 12): `cast-portal-list` (43 lines, 18 screens: `seq-cast-portal-list`'s three towns,
+  the third (entrance (28, 20)) chosen at 400 and OK'd at 500, the view's corner (19, 12), the
+  dissolve to 764, the points 1760 to 1460, the mana to 18), `cast-portal-list-cancel` (23, 8:
+  the second chosen at 400, Escape at 500 and 560, free), `cast-portal-list-own` (34, 11:
+  `seq-cast-portal-list-own`, Luna walked into the first town, its row 0 chosen at 400, Enter at
+  500 and 560, the landing on the same entrance to 824), `cast-portal-list-scrolled` (46, 20:
+  `seq-cast-portal-list-many`'s ten towns, the bar's bottom arrow at 400 scrolls by one, row 8
+  (the tenth) at 500, the OK at 600, the landing on (10, 28) to 864). Not recorded: an empty list
+  (every town of the team visited: only the Cancel; nothing new drawn), a town of an ally's
+  (listed alike: the team test is the engine's too), the thumb dragged and the track's page (the
+  bar's own, `h3_ui::scrollbar`, built and recorded for the scenario list), the Cancel by the
+  mouse (the buttons' press as every box's).
+- **Built** (E24 M6 T5e part B, *provisional*, the agent's choices): **`h3_ui::town_gate`**
+  (common, additive, beside the split and the recruit dialog, which the town screen shares too):
+  `GateLayout` (the layout's `[town_gate]`), `Caller` (`TownPortal`, `CastleGate`), `Gate` (the
+  title, the line, the towns, each `Town`'s name and `takes`), `layout` (the items in the
+  executable's order), `Open` (the run's state: the bar's ticks, the OK disabled, the rows;
+  `press`, `moved`, `release`, `key`, `key_up`, `draws`; `Answer::Ok` the town's place in the
+  list, `Cancel`). The harness: the `[[cast]]` table's `gate` (`gate_towns`), the list's vtable in
+  `BOOK_TARGETS` and left out of `Mem.message_box`. The viewer: `live::Cast::gate`
+  (`GateTown`: the entrance and the name), `AdventureLayout::town_gate`, the key
+  `map.cast.portal-choose` (GENRLTXT 687; the title the catalogue's `spell.9`), `Start::cast_gates`
+  (laid out by the adapter, `Painter::cast_gates`), `Draw::gate` (painted over the map); the
+  timeline's `Loop::gate_open` (in the book's click's millisecond when the facts have `gate`),
+  `gate_act` (the dialog's inputs, a button's press sound), `gate_chosen` (the facts' `to` the
+  chosen town's entrance, else refused; then `Loop::relocate`), `gate_cancelled` (free, else
+  refused; `Loop::cast_closed`'s end). For T5f: `casts::portal_list` (the engine's destinations,
+  `portal_targets`' entrances in town order, named by the view's towns); `refused` unchanged (the
+  engine's `Occupied` 124 is the nearest town's below Advanced; `NotDestination` none: play sends
+  no town the list does not hold). Play itself is T5f's (`MCL-STUB-107`).
+- **For the town screen's Castle Gate** (sub-lane `map-client-sub2`, `town_castle_gate` 0x5D8480,
+  the Inferno's building 22): the same `h3_ui::town_gate` with `Caller::CastleGate` (the
+  `hallinfr.def` frame 22 picture, no spell picture), its `title` and `subtitle` JKTEXT 40 and 41
+  (the static texts of kind 0x18, written after the create; keys of its own to add), its towns
+  the game screen player's own (player +0x40, its town list's order) but the screen's, each an
+  Inferno with building 22 and no visitor, so every row takes (`takes` true; the row's test of
+  building 22 and the visitor kept for its rows all the same); the layout's `[town_gate]` (in
+  `clients/map/layouts/adventure.toml`, which the town screen reads with the recruit dialog's);
+  its Cancel `town_screen_refresh`, its OK the screen's town changed with the visitor relocated
+  (`hero_relocate` with 0, 0, 0, 0: no sound) and the screen rebuilt (§3 of the survey,
+  `town_castle_gate`'s map entry). A town with no visitor has no Castle Gate travel (GENRLTXT 127,
+  `town_castle_gate_click`).
 
