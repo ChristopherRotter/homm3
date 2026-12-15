@@ -178,7 +178,7 @@ fn hash_is_stable_and_sensitive() {
     );
 }
 
-const GOLDEN_BASE_HASH: u64 = 0xf58b_47ef_c640_d252;
+const GOLDEN_BASE_HASH: u64 = 0x89f9_0818_4b41_fca9;
 
 fn expect(packs: &[ContentPack], profile: &str) -> CompileError {
     Ruleset::compile(packs, profile).unwrap_err()

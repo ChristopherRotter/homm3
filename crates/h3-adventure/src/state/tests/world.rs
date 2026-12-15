@@ -15,7 +15,9 @@ use super::*;
 use crate::command::{AdventureCommand, bit};
 use crate::persistent::BitGrid;
 use crate::ruleset::{AdventurePack, AdventureRuleset, ObjectKindDef, ObjectTypeDef, Visit};
-use crate::setup::{AdventureSetup, HUMAN_KIND, HeroSetup, Holds, ObjectSetup, Scenery, TileMask};
+use crate::setup::{
+    AdventureSetup, GrailSetup, HUMAN_KIND, HeroSetup, Holds, ObjectSetup, Scenery, TileMask,
+};
 use crate::testing::{
     GNOLL, GRASS, MONSTER, PEASANT, PIKEMAN, WOOD_PILE, hero_at, key, movement_rules_with, started,
     stream, world,
@@ -58,6 +60,7 @@ pub(super) const SHOWN: WorldShown<'static> = WorldShown {
     window: None,
     merchants: false,
     offer: None,
+    grail: None,
 };
 
 /// The movement rules (under `ADV-QUIRK-1` when `faithful`) on maps up to 32 tiles, with the hero
@@ -444,8 +447,47 @@ fn a_world_keeps_the_tiles_and_objects_its_viewer_sees() {
         // Blue's explored layer is empty in red's world.
         assert_eq!(world.explored(BLUE).map(BitGrid::count), Some(0));
         assert_eq!(world.explored(RED), state.explored(RED));
-        // The obelisk numbered first in the game is not in red's world.
+        // The obelisk numbered first in the game is not in red's world, but it counts there (the
+        // puzzle's n is public, E31 T6e4b2), after the world's own, in its world's world too.
         assert_eq!(state.map().obelisks(), [FAR_OBELISK, OBELISK]);
+        assert_eq!((map.obelisk_count(), state.map().obelisk_count()), (2, 2));
+        let again = world_of(&rules, &world, RED);
+        assert_eq!(
+            (again.map().obelisks(), again.map().obelisk_count()),
+            (map.obelisks(), 2)
+        );
+    }
+}
+
+// covers: TWN-GRL-001
+#[test]
+fn a_worlds_grail_is_the_callers_guess_never_the_games() {
+    let rules = world_rules(false);
+    let mut state = base(&rules);
+    let grail = Some(GrailSetup {
+        anchor: p(3, 3),
+        radius: 0,
+    });
+    let mut draws = Rng::for_stream(1, StreamId::SETUP);
+    state.place_grail(&rules.1, grail, &mut draws);
+    assert_eq!(
+        (state.map().grail(), state.grail_buried()),
+        (Some(p(3, 3)), true)
+    );
+    // None shown: none in the world.
+    let world = world_of(&rules, &state, RED);
+    assert_eq!((world.map().grail(), world.grail_buried()), (None, false));
+    for buried in [false, true] {
+        let shown = WorldShown {
+            grail: Some((p(7, 1), buried)),
+            ..SHOWN
+        };
+        let world = state.world(&rules.0, &rules.1, RED, &shown);
+        assert_eq!(
+            (world.map().grail(), world.grail_buried()),
+            (Some(p(7, 1)), buried)
+        );
+        assert_eq!(world.world(&rules.0, &rules.1, RED, &shown), world);
     }
 }
 

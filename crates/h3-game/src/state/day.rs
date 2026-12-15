@@ -312,8 +312,9 @@ impl GameState {
     /// gains added saturating ([`GameState::gain`]), then its losses taken down to 0
     /// ([`GameState::lose`], the amount actually taken), each told to the player alone, then
     /// [`GameEvent::TimedEventFired`] to it. Day 1's fire as the build starts the first group's
-    /// turn, with no sink: [`Self::events_today`] names them. The original floors each resource's
-    /// sum at 0 in resource order; the gains first, then the losses, end in the same treasury.
+    /// turn, which keeps what they told ([`Self::start_events`], E09 T92a; [`Self::events_today`]
+    /// names them too). The original floors each resource's sum at 0 in resource order; the gains
+    /// first, then the losses, end in the same treasury.
     // rule: GAM-CAL-004
     pub(super) fn fire_events<S: Sink>(&mut self, player: PlayerId, sink: &mut S) {
         let Some(calendar) = self.calendar.clone() else {

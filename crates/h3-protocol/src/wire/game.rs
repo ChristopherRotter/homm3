@@ -2164,6 +2164,10 @@ pub struct GuildRanking {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GuildHero {
+    /// The hero's id, only where it has a look of its own in the game's looks
+    /// ([`HeroLooks::heroes`]): its look is [`HeroLooks::of`] that id and its type; none for any
+    /// other hero, whose look is its type's (v143, E09 T92b; MCL-Q309 (b) narrowed).
+    pub hero: Option<u16>,
     /// Its type, by handle.
     pub hero_type: u16,
     /// From level 2 its attack, defense, power and knowledge, each 0 to 99.

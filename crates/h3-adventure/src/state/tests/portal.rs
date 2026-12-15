@@ -3,7 +3,9 @@
 //! below Advanced (the nearest town of the team by dx² + dy², the level ignored, the first in
 //! town order on a tie, refused when another hero stands on it) and from Advanced (a chosen town
 //! of the team without another hero on its entrance; the caster no obstacle, MCL-Q218); the
-//! targets; the arrival with its reveal and the points.
+//! targets; the arrival with its reveal and the points. Since E09 T92c the original computer's
+//! jump (TWN-TPT-004): no points minimum, the owner's own towns (below Advanced the nearest on the
+//! hero's level), no town with a hero on it, the caster included.
 
 use alloc::sync::Arc;
 use core::num::{NonZeroU8, NonZeroU16};
@@ -403,6 +405,137 @@ fn the_arrival_makes_the_hero_the_visitor_and_spends_its_points() {
         ));
         assert_eq!(state.day_spells(HERO), DaySpells::NONE);
     }
+}
+
+/// Red's hero 1's jump in the original computer's form at `mastery` to `target`, checked
+/// (TWN-TPT-004).
+fn computer(
+    state: &AdventureState,
+    mastery: u8,
+    target: Option<Pos>,
+) -> Result<(TownId, Pos), CastError> {
+    state.check_computer_portal((RED, HERO), (mastery, target))
+}
+
+/// The original computer's destinations from Advanced for Red's hero 1 (TWN-TPT-004).
+fn computer_targets(state: &AdventureState) -> Vec<Pos> {
+    let mut found = Vec::new();
+    state.computer_portal_targets((RED, HERO), |t| found.push(t));
+    found
+}
+
+// covers: TWN-TPT-004
+#[test]
+fn the_computer_s_jump_tests_no_points_and_goes_to_its_own_towns_on_the_level() {
+    // E09 T92c: `ai_hero_walk` 0x4304DD (`hero_relocate`, no points minimum) after
+    // `pathfinder_town_portal` 0x56B050 (the owner's towns; below Advanced the nearest on the
+    // hero's level, 0x56B18F..0x56B23E).
+    let rules = rules();
+    let mut state = portal_world(&rules, OWNERS);
+    state.heroes[0].movement = 0;
+    let at = |state: &AdventureState, town| (town, entrance(state, town));
+    // From (8, 4) with no points: Red's own (8, 2), the human's too.
+    assert_eq!(computer(&state, 0, None), Ok(at(&state, OWN)));
+    // From (10, 5): the underground town at 1 is on the other level, Red's own at 13 (the
+    // human's: the underground one); from (2, 3) Blue's at 13 is an ally's (the human's).
+    for from in [p(10, 5), p(2, 3)] {
+        state.heroes[0].pos = from;
+        assert_eq!(computer(&state, 1, None), Ok(at(&state, OWN)), "{from:?}");
+    }
+    // From Advanced Red's own towns on either level, never an ally's, an enemy's or a neutral.
+    assert_eq!(
+        computer_targets(&state),
+        [BELOW, OWN].map(|town| entrance(&state, town))
+    );
+    for mastery in [2, 3] {
+        assert_eq!(
+            computer(&state, mastery, Some(entrance(&state, BELOW))),
+            Ok(at(&state, BELOW))
+        );
+        for town in [ALLY, ENEMY, NEUTRAL] {
+            assert_eq!(
+                computer(&state, mastery, Some(entrance(&state, town))),
+                Err(CastError::NotDestination),
+                "{town:?}"
+            );
+        }
+    }
+    // Red's one town underground: none below Advanced on the hero's level, that one from it.
+    let below = portal_world(&rules, [Some(2), Some(1), Some(0), None, None]);
+    assert_eq!(computer(&below, 0, None), Err(CastError::NoTown));
+    let under = Some(entrance(&below, BELOW));
+    assert_eq!(computer(&below, 2, under), Ok(at(&below, BELOW)));
+    // An ally's town alone is none of Red's: no town, no destination.
+    let allied = portal_world(&rules, [Some(2), Some(1), None, None, None]);
+    assert_eq!(computer(&allied, 0, None), Err(CastError::NoTown));
+    assert!(computer_targets(&allied).is_empty());
+    // The hero's tests in order: the player's hero, a town, no boat.
+    state.heroes[0].boat = Some(0);
+    assert_eq!(computer(&state, 0, None), Err(CastError::InBoat));
+    assert!(computer_targets(&state).is_empty());
+    assert_eq!(
+        state.check_computer_portal((BLUE, HERO), (0, None)),
+        Err(CastError::NotYourHero(HERO))
+    );
+}
+
+// covers: TWN-TPT-004
+#[test]
+fn the_computer_s_jump_is_refused_where_a_hero_stands_the_caster_included() {
+    // The plan's town without a visitor (0x56B0EA, 0x56B251): below Advanced the nearest own town
+    // on the level or nothing (no other town tried); the caster on its own town is its visitor.
+    let rules = rules();
+    let mut state = portal_world(&rules, OWNERS);
+    state.heroes[1].pos = entrance(&state, OWN);
+    let before = state.clone();
+    assert_eq!(computer(&state, 0, None), Err(CastError::Occupied));
+    assert_eq!(
+        computer(&state, 2, Some(entrance(&state, OWN))),
+        Err(CastError::Occupied)
+    );
+    assert_eq!(computer_targets(&state), [entrance(&state, BELOW)]);
+    assert_eq!(state, before);
+    let mut home = portal_world(&rules, OWNERS);
+    home.heroes[0].pos = entrance(&home, OWN);
+    assert_eq!(computer(&home, 1, None), Err(CastError::Occupied));
+    assert_eq!(computer_targets(&home), [entrance(&home, BELOW)]);
+}
+
+// covers: TWN-TPT-004
+#[test]
+fn the_computer_s_jump_arrives_and_takes_its_points_at_least_0() {
+    // `hero_relocate` 0x41D930 (the visitor, the reveal; no visit), then the game's points off,
+    // at least 0 (0x430520..0x430539); the day's maximum untouched.
+    let rules = rules();
+    let store = store();
+    let parts = (&rules.0, &rules.1, &store[..]);
+    for (points, taken, left) in [(1500, 300, 1200), (250, 300, 0), (250, 200, 50)] {
+        let mut state = portal_world(&rules, OWNERS);
+        state.heroes[0].pos = p(10, 5);
+        state.heroes[0].movement = points;
+        let max = state.hero(HERO).unwrap().max_movement;
+        let to = entrance(&state, OWN);
+        let mut events = Vec::new();
+        state.computer_portal(parts, (HERO, to, taken), &mut events);
+        let hero = state.hero(HERO).unwrap();
+        assert_eq!(
+            (hero.pos, hero.movement, hero.max_movement),
+            (to, left, max)
+        );
+        assert_eq!(state.town_visitor(OWN), Some(HERO));
+        assert!(matches!(
+            events.last().map(|e| &e.kind),
+            Some(AdventureEventKind::HeroTeleported { hero: HERO, from: Some(from), to: Some(at), .. })
+                if *from == p(10, 5) && *at == to
+        ));
+    }
+    // A hero the map lacks changes nothing.
+    let mut state = portal_world(&rules, OWNERS);
+    let before = state.clone();
+    let mut events = Vec::new();
+    let to = entrance(&state, OWN);
+    state.computer_portal(parts, (HeroId::new(9), to, 300), &mut events);
+    assert_eq!((state, events), (before, Vec::new()));
 }
 
 // covers: TWN-TPT-001, TWN-TPT-002

@@ -88,11 +88,6 @@ pub struct TownPack {
     pub towns: Vec<TownDef>,
     /// Changes to town records of packs in its dependency closure (ADR-0006's overrides).
     pub overrides: Vec<TownOverride>,
-    /// The creatures this pack names as giving their hero Visions at its expert level, for the
-    /// towns (TWN-VEW-003; the AB pack's Rogue, the original's creature 143 in
-    /// `hero_visions_level` 0x4E5DE0): creatures of its dependency closure, each named by one
-    /// pack at most.
-    pub visions: Vec<ContentKey>,
     /// The creatures this pack names as becoming the part's `transformer_dragons_into` at the
     /// Skeleton Transformer (TWN-TRD-001; E09 design §102: the base pack's Green, Gold, Red and
     /// Black Dragons, Hydra and Chaos Hydra, the AB pack's Azure, Crystal, Faerie and Rust
@@ -109,7 +104,6 @@ impl TownPack {
             params: None,
             towns: Vec::new(),
             overrides: Vec::new(),
-            visions: Vec::new(),
             transformer_dragons: Vec::new(),
         }
     }
@@ -136,14 +130,6 @@ pub struct TownParamsDef {
     /// The key of the hall-3 building every faction's record has, which a captured Capitol
     /// becomes when its new owner holds another (TWN-CAP-002).
     pub capitol_demoted_to: String,
-    /// Visions' factor at its expert level (TWN-VEW-003): a hero with a creature of
-    /// [`TownPack::visions`] in its army sees another team's town at the top level within this
-    /// many tiles per point of its Power (the original's spell 2's expert effect, read by
-    /// `hero_visions_reach` 0x4E5E10; a town part parameter until the adventure map places
-    /// Visions, E09 decision 31).
-    pub visions_factor: u8,
-    /// The least radius of that Visions (TWN-VEW-003; 0x4E5E6F).
-    pub visions_min_radius: u8,
     /// The week's creature and its bonus (TWN-GRO-002, -003; E09 design §38).
     pub week: WeekParams,
     /// A neutral town's garrison week (TWN-GRO-006; E09 design §38, §44).
@@ -642,8 +628,8 @@ pub enum TownCompileError {
     DuplicateTown(String),
     /// An override names a faction without a town record.
     UnknownTown(String),
-    /// A pack defines town records, Visions creatures or Transformer dragons and no enabled pack
-    /// provides the parameters.
+    /// A pack defines town records or Transformer dragons and no enabled pack provides the
+    /// parameters.
     MissingParams,
     /// A second pack provides the parameters.
     DuplicateParams(String),
@@ -755,13 +741,6 @@ pub struct TownParams {
     /// The key of the hall a demoted Capitol becomes (each record holds its building as
     /// [`TownRecord::capitol_demoted_to`]).
     pub capitol_demoted_to: String,
-    /// Visions' expert factor, tiles per point of Power (TWN-VEW-003).
-    pub visions_factor: u8,
-    /// Visions' least radius (TWN-VEW-003).
-    pub visions_min_radius: u8,
-    /// The creatures that give their hero's army Visions at its expert level, every enabled
-    /// pack's [`TownPack::visions`] in handle order.
-    pub visions_creatures: Vec<CreatureTypeId>,
     /// The week's creature and its bonus.
     pub week: WeekParams,
     /// A neutral town's garrison week.
@@ -1575,8 +1554,9 @@ fn hash_option<T>(h: &mut StateHasher, value: Option<T>, write: impl FnOnce(&mut
 }
 
 impl CanonicalHash for TownRuleset {
-    /// Encoding v14 (E09 T88; v13, E31 T5h's, without the Castle Gate's computer points and the
-    /// records' names; v12, E09 T77a's, without the pieces' covered tiles; v11, T66's,
+    /// Encoding v15 (E12 T29b, `cross-lane`; v14, E09 T88's, with Visions' factor, least radius
+    /// and creatures after the demoted Capitol's key, the adventure part's since; v13, E31 T5h's,
+    /// without the Castle Gate's computer points and the records' names; v12, E09 T77a's, without the pieces' covered tiles; v11, T66's,
     /// without the puzzle's parameters, the records' puzzles
     /// and the roles `castle_gate`, `owner_morale` and `owner_luck`; v10, T56's, without the Mystic Pond's parameters, a building's
     /// original id and the roles `visit_primary`, `visit_experience`, `stables`, `lighthouse`,
@@ -1590,9 +1570,8 @@ impl CanonicalHash for TownRuleset {
     /// requirements, the costs and the role `shipyard`; v2, T5b2a's, without Visions; v1, T5a1's
     /// first, without the automatic set): version; the parameters (0 for none, else 1, the gold
     /// resource's handle, the four hall amounts, the Grail's, the reveal radius, the level-2
-    /// dwelling chance, the four garrison rows' chance and bounds, the demoted Capitol's key,
-    /// Visions' factor and least radius, its creatures as their number and handles, the week's
-    /// creature chance and bonus, the garrison week's two odds, its denominator, its weights as
+    /// dwelling chance, the four garrison rows' chance and bounds, the demoted Capitol's key, the
+    /// week's creature chance and bonus, the garrison week's two odds, its denominator, its weights as
     /// their number and values, its weeks and its upgrade chance, the most heroes on the map, the
     /// hire's price (length, each resource handle and amount), the Thieves' Guild's three resource
     /// rows (each its length and resource handles), the guild's five slot counts, the spell
@@ -1641,10 +1620,6 @@ impl CanonicalHash for TownRuleset {
                 row.count.iter().for_each(|&c| h.write_u16(c));
             }
             p.capitol_demoted_to.as_str().hash_into(h);
-            h.write_u8(p.visions_factor);
-            h.write_u8(p.visions_min_radius);
-            h.write_len(p.visions_creatures.len());
-            p.visions_creatures.iter().for_each(|c| c.hash_into(h));
             p.week.creature_chance.iter().for_each(|&n| h.write_u16(n));
             h.write_u16(p.week.creature_bonus);
             let g = &p.garrison_week;

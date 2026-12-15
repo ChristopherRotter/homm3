@@ -4,11 +4,14 @@
 //! §169): a stack whose creature is a step of the town faction's creature line below the line's
 //! highest step whose dwelling was ever built becomes that step's creature, whole, its count
 //! kept, for the cost difference times the count (SoD: a level's base creature becomes its
-//! upgrade once the upgraded dwelling was ever built). The town context says which creatures a
-//! town upgrades and into what, and the price; the game checks the army, the stack and the
-//! treasury, pays and changes the stack (ADR-0028 point 6).
+//! upgrade once the upgraded dwelling was ever built); since E09 T92d a stack of a hero whose
+//! specialty upgrades its creature (Gelu's, Dracon's: HER-ADV-010) its specialty's target too
+//! ([`upgrade_targets`]). The town context says which creatures a town upgrades and into what,
+//! and the price; the game checks the army, the stack and the treasury, pays and changes the stack
+//! (ADR-0028 point 6).
 
 use h3_content::{CreatureTypeId, ResourceId, Ruleset};
+use h3_heroes::HeroDetails;
 
 use crate::building::BuildingSet;
 use crate::record::Town;
@@ -65,9 +68,8 @@ impl<'a> TownUpgrades<'a> {
     /// neutral, a line without a dwelling past step 0 ever built. The original's game version 0
     /// (RoE) leaves out the four elementals, which only a Conflux town, never on an RoE map,
     /// upgrades. A hero's specialty of type 6 (Gelu's, Dracon's), which replaces the target in
-    /// the town screen, is not the town's (`TWN-STUB-23`).
+    /// the town screen, is not the town's: [`upgrade_targets`] (E09 T92d).
     // rule: TWN-UPG-001
-    // stub: TWN-STUB-23
     #[must_use]
     pub fn target(&self, creature: CreatureTypeId) -> Option<CreatureTypeId> {
         self.level_target(creature).map(|(_, target)| target)
@@ -151,6 +153,31 @@ pub fn town_upgrades<'a>(town: &Town, part: &'a TownRuleset) -> TownUpgrades<'a>
         .map_or(TownUpgrades::NONE, |(record, roles)| {
             upgrades_of(record, roles, town.built())
         })
+}
+
+/// The targets a stack of `creature` may be upgraded into at a town that upgrades as `upgrades`,
+/// the stack of `hero`'s army (the town's visitor's or its garrison hero's; none for the town's
+/// own garrison) (TWN-UPG-001, HER-ADV-010; E09 T92d, survey `E09-hero-buildings.md` §8.2 point 4
+/// and §13.3 point 9): first the hero's specialty's ([`h3_heroes::upgrade_specialty`]: Gelu's
+/// Archers, Marksmen, Wood Elves and Grand Elves into Sharpshooters), then the town's
+/// ([`TownUpgrades::target`]), none where it equals the first. The original's `creature_dialog`
+/// 0x4C6D5B to 0x4C6DEB tests the specialty whatever the town's test gave (its faction, its
+/// dwellings) and replaces the town's target with it, so its town screen, which passes the row's
+/// hero, offers the first, and its Kingdom Overview, which passes none, the town's: either is the
+/// command's (§13.3 point 9; VCMI offers both).
+// rule: TWN-UPG-001
+#[must_use]
+pub fn upgrade_targets(
+    upgrades: &TownUpgrades<'_>,
+    hero: Option<&HeroDetails>,
+    core: &Ruleset,
+    creature: CreatureTypeId,
+) -> [Option<CreatureTypeId>; 2] {
+    let specialty = hero
+        .and_then(|details| h3_heroes::upgrade_specialty(details, core))
+        .and_then(|effect| effect.upgrade_target(core, creature));
+    let town = upgrades.target(creature).filter(|&t| Some(t) != specialty);
+    [specialty, town]
 }
 
 /// The price of upgrading `count` `creature`s into `target` (TWN-UPG-001; E09 T70, design §131;

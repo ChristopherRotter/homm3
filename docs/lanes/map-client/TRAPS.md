@@ -628,6 +628,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   −2). Its cursor's frame changes at the move, its point only at the next mouse poll. So does any
   new dialog a cast opens (Town Portal's town list, T5e part B, design-m6 §6.28: `TOWN_GATE_VTABLE`
   in both, else its rows' names read as a box's text).
+- **Play's cast-button book closes through the loop's cast list** (E24 M6 T5f1, design-m6
+  §6.29): the window gives every close a cast at the close's millisecond before `close_book`
+  (`Loop::add_cast` and `start.casts`, `cast_boxes`, `cast_gates` alike, or the headless check
+  differs): the engine's, else `Cast::closed`. A close with no cast given at that millisecond is
+  the hosted dialogs' whole redraw and a cast given at another one is never played. A played
+  cast's `spent` is only "spent" (`Cast::played`, `spends_at`): the drawing takes it at its own
+  millisecond, so its value is no check; a recording's still is. GENRLTXT 66 is Visions' alone:
+  Disguise shows no box (read and recorded, `cast-disguise`), whatever a note says.
 - **One game at a time:** `h3mem.Mem()` takes the first game process it finds, so a `still --keep` game left running makes the next still read it (T5a); stop it first (`wineserver -k` with `h3drive.env()`). At a human player's turn start the selected hero is off its tile until the view moves: find heroes by their records (`Mem.hero_on`).
 - **A dialog over the hero screen on the frozen clock keeps its cursor where the clicks left it** (M6 T1b1 part two): the pointer moved after them is drawn only as the loop runs on, so `h3map.py creature` steps the frozen clock (20 × 10 ms) after each input; the dialog's creature steps with it (read item 201's group and frame at the capture, as `creature` does, never assume group 2's frame 0). An item's hint stays in the status line after its click (the Dismiss's under its question): ours hovers the point before its press. The hall and a building's dialog (E24 M7 T4b1) answer a
   move's hover at once but draw the cursor at the next mouse poll (a 33 ms grid of the clock, its x
@@ -757,6 +765,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (`Mark::defended`); anything new a computer's turn takes between a walk's parts must be in the
   mark, or the window's headless check, which has every graft from 0, waits where the live view
   did not.
+- **A battle's clocks are read by its host pass, never by `tick`** (M8 T6b2, design-m8 §8.37): the
+  window calls no `tick` while it hosts a battle, so a clock told then (a duel's after each
+  command, the turn's resumed at the battle's end) is stamped where it is read
+  (`Session::side_clock`, `battle_ran`); one left unstamped counts from the stamp before the
+  battle (its whole time taken off the turn). A side's run-out may never be told: the server's
+  computer plays the side at once, and when that command ends the battle the clock after it has no
+  duel; the view takes an action told while the side's turn waited, no command sent, for the
+  computer's (`Kept::duel`, `Viewed::serve`). A test that idles a side waits for its turn shown
+  (its targets answered: `GameSeat::turn`) first.
 - **Over the wire an answer is something that came** (M8 T6a): the battle seat's targets are
   asked without waiting, and a loop that waits for "something" between passes (`script::ready`)
   must wake at their answer: `Remote::wait` ends at one (`Remote::arrived`); a new read path

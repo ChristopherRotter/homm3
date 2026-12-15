@@ -24,6 +24,9 @@ use crate::{GameRuleset, town};
 pub(crate) struct MapCast {
     pub(crate) cast: Cast,
     pub(crate) cost: u16,
+    /// The original computer's Town Portal (TWN-TPT-004, `town::travel::computer_portal`): its
+    /// destination's entrance and the movement points it takes; none for every other cast.
+    pub(crate) jump: Option<(Pos, u32)>,
 }
 
 impl GameState {
@@ -48,6 +51,12 @@ impl GameState {
     ///    data) not below the spell's level, then no anti-magic garrison under the hero
     ///    (ADV-GAR-005: in or on one);
     /// 7. the adventure's own test ([`h3_adventure::AdventureState::check_cast`]).
+    ///
+    /// Since E09 T92c the original computer's Town Portal ([`town::travel::computer_portal`],
+    /// TWN-TPT-004) after the tests 1 to 4 takes the cost's (5), skips the ground (6) and takes
+    /// the adventure's test in that form
+    /// ([`h3_adventure::AdventureState::check_computer_portal`]); its cost and points at the
+    /// mastery on the destination's entrance ([`Self::check_jump`]).
     ///
     /// Batch E15 saw the ground's and the garrison's refusals free (E15-4) and Magic Plains'
     /// raise (E15-5). Nothing changes.
@@ -78,17 +87,69 @@ impl GameState {
         if effect.targets_at(mastery) != target.is_some() {
             return Err(MapCastError::Target);
         }
-        self.cast_frame(rules, (pos, details.mana, ground), (spell, cost))?;
         let cast = Cast {
             spell,
             effect,
             mastery,
             target,
         };
+        if effect == AdventureSpell::TownPortal
+            && town::travel::computer_portal(self, rules, player)
+        {
+            return self.check_jump(rules, (player, hero), (details, cast), cost);
+        }
+        self.cast_frame(rules, (pos, details.mana, ground), (spell, cost))?;
         self.adventure
             .check_cast((core, part), &self.heroes, (player, hero), cast)
             .map_err(MapCastError::Adventure)?;
-        Ok(MapCast { cast, cost })
+        Ok(MapCast {
+            cast,
+            cost,
+            jump: None,
+        })
+    }
+
+    /// The original computer's Town Portal as [`Self::check_cast`] checks it after its tests 1
+    /// to 4 (TWN-TPT-004; E09 T92c, `TWN-QUIRK-38`), the hero's details `details`, `cast` at the
+    /// mastery on its tile and `cost` there: the cost within the spell points
+    /// ([`MapCastError::SpellPoints`]: the book's test kept, which the plan's own, the cost plus 20,
+    /// 0x56B074..0x56B09F, always passes), **no ground test** (the walk makes none), then the
+    /// adventure's ([`h3_adventure::AdventureState::check_computer_portal`]: the owner's own
+    /// towns, below Advanced the nearest on the hero's level, no points minimum). Accepted, its
+    /// cost and its points are those at the mastery on the **destination's** entrance (the walk
+    /// reads both after `hero_relocate`: `hero_spell_cost` 0x430502, `hero_spell_mastery`
+    /// 0x43051B; the part's `portal_points` there, 300, 200 at Expert), so a ground there that
+    /// raises the school (Magic Plains) lowers both.
+    // rule: TWN-TPT-004
+    fn check_jump(
+        &self,
+        rules: &GameRuleset,
+        (player, hero): (PlayerId, HeroId),
+        (details, cast): (&HeroDetails, Cast),
+        cost: u16,
+    ) -> Result<MapCast, MapCastError> {
+        if cost > details.mana {
+            return Err(MapCastError::SpellPoints);
+        }
+        let (_, to) = self
+            .adventure
+            .check_computer_portal((player, hero), (cast.mastery, cast.target))
+            .map_err(MapCastError::Adventure)?;
+        let raise = raise_of(self.ground_of(rules, to));
+        let there = map_spells(details, rules.core(), &[cast.spell], raise);
+        // The hero may cast the spell (`check_cast`'s second test): the list holds it.
+        let (mastery, cost) = there
+            .first()
+            .map_or((cast.mastery, cost), |known| (known.mastery, known.cost));
+        let spells = rules.adventure().params().spells();
+        let points = spells.map_or(0, |params| {
+            params.portal_points[usize::from(mastery.min(MAX_MASTERY))]
+        });
+        Ok(MapCast {
+            cast,
+            cost,
+            jump: Some((to, points)),
+        })
     }
 
     /// The first test of [`Self::check_cast`]: `hero` one of `player`'s heroes on the map, with
@@ -195,12 +256,19 @@ impl GameState {
                     target: None,
                 };
                 let parts = (core, part);
-                if self.cast_frame(rules, frame, (spell, cost)).is_ok()
-                    && self
-                        .adventure
-                        .check_cast(parts, &self.heroes, (player, hero), cast)
-                        .is_ok()
+                // TWN-TPT-004: the original computer's Town Portal checked whole in its form.
+                let accepted = if effect == AdventureSpell::TownPortal
+                    && town::travel::computer_portal(self, rules, player)
                 {
+                    self.check_cast(rules, player, (hero, spell, None)).is_ok()
+                } else {
+                    self.cast_frame(rules, frame, (spell, cost)).is_ok()
+                        && self
+                            .adventure
+                            .check_cast(parts, &self.heroes, (player, hero), cast)
+                            .is_ok()
+                };
+                if accepted {
                     listed.push(GameCommand::Cast {
                         hero,
                         spell,
@@ -293,10 +361,22 @@ impl GameState {
                 .copied()
                 .unwrap_or(first),
         };
-        if !effect.targets_at(mastery)
-            || self
-                .cast_frame(rules, (pos, details.mana, ground), (spell, cost))
-                .is_err()
+        if !effect.targets_at(mastery) {
+            return targets;
+        }
+        // TWN-TPT-004: the original computer's Town Portal in its form, its cost tested and no
+        // ground ([`Self::check_jump`]).
+        if effect == AdventureSpell::TownPortal
+            && town::travel::computer_portal(self, rules, player)
+        {
+            if cost <= details.mana {
+                (self.adventure).computer_portal_targets((player, hero), |t| targets.push(t));
+            }
+            return targets;
+        }
+        if self
+            .cast_frame(rules, (pos, details.mana, ground), (spell, cost))
+            .is_err()
         {
             return targets;
         }
@@ -324,7 +404,10 @@ impl GameState {
     /// [`CastFailure::NoBoat`], free after its draw (MCL-Q216: the original's GENRLTXT 336 spends
     /// nothing; its `SpellCast` still names the cost the spell would have spent); since E09 T78
     /// Town Portal's arrival in the game after that, its town's learning and goal 10's test
-    /// ([`town::travel::portal_arrival`], TWN-TPT-003). The changed day spells are told after the
+    /// ([`town::travel::portal_arrival`], TWN-TPT-003); since E09 T92c the original computer's in
+    /// its form ([`town::travel::computer_portal`], TWN-TPT-004:
+    /// [`h3_adventure::AdventureState::computer_portal`]'s jump with the points at the mastery on
+    /// the destination, the cost there, no arrival). The changed day spells are told after the
     /// command (`DaySpellsChanged`).
     ///
     /// # Errors
@@ -342,7 +425,7 @@ impl GameState {
             .check_cast(rules, player, (hero, spell, target))
             .map_err(GameCommandError::Cast)?;
         let (core, part) = (rules.core(), rules.adventure());
-        let MapCast { cast, cost } = cast;
+        let MapCast { cast, cost, jump } = cast;
         sink.emit(GameEvent::SpellCast {
             player,
             hero,
@@ -351,13 +434,17 @@ impl GameState {
             cost,
         });
         let (adventure, heroes, draws) = self.adventure_for(player);
-        let made = adventure.apply_cast(
-            (core, part, heroes),
-            (player, hero),
-            cast,
-            draws,
-            &mut AdventureSink(&mut *sink),
-        );
+        let sink_of = &mut AdventureSink(&mut *sink);
+        let made = match jump {
+            // TWN-TPT-004: the original computer's jump, never a failure.
+            Some((to, points)) => {
+                adventure.computer_portal((core, part, heroes), (hero, to, points), sink_of);
+                Ok(())
+            }
+            None => {
+                adventure.apply_cast((core, part, heroes), (player, hero), cast, draws, sink_of)
+            }
+        };
         if let Err(reason) = made {
             sink.emit(GameEvent::CastFailed {
                 player,
@@ -383,7 +470,8 @@ impl GameState {
             HeroChange::SetSpellPoints(points),
             sink,
         );
-        if cast.effect == AdventureSpell::TownPortal {
+        // TWN-TPT-004: the original computer's jump makes no arrival.
+        if cast.effect == AdventureSpell::TownPortal && jump.is_none() {
             town::travel::portal_arrival(self, rules, (player, hero), sink);
         }
         Ok(())

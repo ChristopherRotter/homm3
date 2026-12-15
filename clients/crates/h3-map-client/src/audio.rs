@@ -122,6 +122,13 @@ impl Library {
         self.clips.get(&sounds::stem(name))
     }
 
+    /// A WAV by its name, decoded (E24 M8 T6b2: the warning's, played on a hosted battle's
+    /// sound with a line of its log); none not loaded.
+    #[must_use]
+    pub fn sample(&self, name: &str) -> Option<&Pcm> {
+        self.clip(name)
+    }
+
     /// A track's decoding started on a thread of its own, unless `host` has it or it is being
     /// decoded.
     #[expect(

@@ -270,7 +270,7 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   Advanced, cut in two by the user at its start (2026-12-11): T5d2a its four refusals, recorded
   and compared, **done** 2026-12-11 (four recordings exact; design §6.24), T5d2b the cast that
   lands, cut in two by the user at its start (2026-12-14): T5d2b1 the landing (`hero_relocate`'s drawing read, built, recorded onto another town), **done** 2026-12-14 (`cast-portal-lands` exact; MCL-Q219 found and confirmed: the traveller learns nothing at the landing; design §6.25), T5d2b2 a caster's own town and the landing's learning (MCL-Q218 (a), MCL-Q219 (a), `cross-lane`), **done** 2026-12-15 (the engine's fixes; `cast-portal-in-town` exact; `cast-portal-guild` not kept, the book's Escape close to T5f; design §6.26); T5e the casts with a target and Town Portal's town list, **done** 2026-12-15 (taken whole by the user, built in two parts: Dimension Door's and Scuttle Boat's target dialogs, eight recordings exact, design §6.27; Town Portal's list from Advanced, `h3_ui::town_gate` shared with the Castle Gate, four recordings exact, design §6.28; MCL-Q220 (a) for T5f's engine); T5f the book
-  and the casts in play); T6 the other visit windows; T7 a whole game; T8 M6's
+  and the casts in play, cut in two by the user at its start (2026-12-15): T5f1 the casts without a target in play, **done** 2026-12-15 (Fly, Water Walk, Summon Boat, Town Portal below Advanced and Visions through the session, the engine's answer drawn as a recording's; View Earth and View Air a notice, `MCL-STUB-109`; MCL-Q217 (b); the book's Escape close; `cast-visions`, `cast-disguise`, `cast-escape` exact, `book-casts.window.txt` 178 of 178 frames exact; design §6.29), T5f2 the casts with a target in play and MCL-Q220 (a)'s engine change); T6 the other visit windows; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
 - **Exit:** each window as recorded; a hot-seat game that opens each one through play, every
@@ -488,9 +488,11 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   (the seat's own battle in the window against monsters in its turn, the turn's timer the
   server's; design-m8 §8.35); **T6b** cut in three by the user (2026-12-15): **T6b1 done** (the
   server's computer attacking a waiting seat: the defended battle in the waiting window, no box
-  and no cover as the original's network game; design-m8 §8.36); next **T6b2** (two humans'
-  battle in both windows, the chess clocks), then T6b3 (a level-up's own time, `MCL-STUB-37`),
-  then T6c (Auto Combat over the wire, `cross-lane`).
+  and no cover as the original's network game; design-m8 §8.36); **T6b2 done** (two humans'
+  battle in both windows, the attacker's turn timer stopped through it, each side's chess clock
+  shown as warnings in its battle's log, `cross-lane`: the battle client's host line; design-m8
+  §8.37); next **T6b3** (a level-up's own time, `MCL-STUB-37`), then T6c (Auto Combat over the
+  wire, `cross-lane`).
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -720,3 +722,12 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   status window keeping the turn's panel and the turn's music playing on when the viewer selects a
   hero or a town (`hero_select` builds the window and plays the terrain's music, not read on such
   a turn); a box or a hosted dialog the viewer opens holding the turn until it closes.
+- A battle's chess clocks shown (M8 T6b2, *provisional*, the user's choice of warnings only;
+  design-m8 §8.37): a deviation, the original has no battle clock (SRV-Q31, SRV-Q32). Each window
+  warns for its own side's clock alone, by the turn timer's schedule with the allowance's base as
+  the limit (3 minutes: 2.2 minutes, 44, 9 … 1 seconds), the turn timer's texts after "<SYSTEM>:"
+  and `timeover.wav`, in the battle's log (a host's line, `cross-lane`: `Hosted::say`); a warning
+  again past a point an increment lifted it above; one line of the client's own words at its
+  run-out ("Your time has expired.  The computer plays your side."); no visible clock, the other
+  side's not shown. And the server's turn timer resumed at the battle's end, the result window's
+  time counted (the original's pause holds through it).

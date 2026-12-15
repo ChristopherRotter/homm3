@@ -607,6 +607,7 @@ pub(super) fn guild_wire(view: &ThievesGuildView) -> w::ThievesGuild {
         players: (view.players.iter())
             .map(|shown| w::GuildPlayer {
                 hero: shown.hero.map(|h| w::GuildHero {
+                    hero: h.hero.map(HeroId::raw),
                     hero_type: h.hero_type.raw(),
                     skills: h.skills,
                 }),
@@ -620,6 +621,7 @@ pub(super) fn guild_wire(view: &ThievesGuildView) -> w::ThievesGuild {
 fn guild_player_back(shown: w::GuildPlayer) -> GuildPlayer {
     GuildPlayer {
         hero: shown.hero.map(|h| GuildHero {
+            hero: h.hero.map(HeroId::new),
             hero_type: Handle::from_raw(h.hero_type),
             skills: h.skills,
         }),
@@ -1839,6 +1841,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
                 of: P1,
                 shown: GuildPlayer {
                     hero: Some(GuildHero {
+                        hero: Some(HeroId::new(6)),
                         hero_type: Handle::from_raw(14),
                         skills: Some([5, 4, 99, 0]),
                     }),
@@ -2490,9 +2493,11 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
     // visit tells them (`ThievesGuildView::parts`), map back for its viewer alone and round-trip;
     // seen in order from the told level (`ThievesGuild::see`), the parts make the whole guild's
     // wire view, which is the query's mapping of it. E10 T4 (v92): players 0 and 2, player 1
-    // defeated and left out, the places and the players' parts by their place among them.
-    let hero = |ty, skills| {
+    // defeated and left out, the places and the players' parts by their place among them. E09
+    // T92b (v143): player 0's best hero named by its id (a look of its own), player 2's not.
+    let hero = |own: Option<u16>, ty, skills| {
         Some(GuildHero {
+            hero: own.map(HeroId::new),
             hero_type: Handle::from_raw(ty),
             skills,
         })
@@ -2508,11 +2513,11 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
         of: vec![P0, PlayerId::new(2)],
         players: vec![
             GuildPlayer {
-                hero: hero(3, Some([1, 2, 3, 99])),
+                hero: hero(Some(4), 3, Some([1, 2, 3, 99])),
                 creature: Some(Handle::from_raw(5)),
             },
             GuildPlayer {
-                hero: hero(7, None),
+                hero: hero(None, 7, None),
                 creature: None,
             },
         ],
@@ -2540,6 +2545,8 @@ fn a_dens_guild_on_the_wire_is_the_guild_its_parts_make() {
     assert_eq!(told, guild_wire(&view));
     assert_eq!(told, crate::map::game::thieves_guild(&view));
     assert_eq!(told.of, [0, 2]);
+    let heroes = told.players.iter().map(|shown| shown.hero.map(|h| h.hero));
+    assert_eq!(heroes.collect::<Vec<_>>(), [Some(Some(4)), Some(None)]);
     round_trips(&told);
 }
 

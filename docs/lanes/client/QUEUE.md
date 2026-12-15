@@ -14,6 +14,20 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-15 (the map client lane, E24 M8 T6b2, `map-client/e24-m8-t6b2`, `cross-lane` with the
+  user's consent at T6b2's start; **in your paths, for your review; nothing to act on**): a host can
+  write a line into a live battle's log and play a sample with it (design-m8 §8.37: a network
+  battle's chess clock's warnings in the map client's window). `h3-view`: `battle_log::Logged::Line
+  (String)` (a host's line, `word` gives it as it is; `anim/tests.rs`'s kinds match takes it with
+  the statuses). `h3-battle-client`: `window::Hosted::say(line, sample: Option<&Pcm>, ticks_ns)`
+  (called after `Hosted::before` in a pass: the line at the battle's time, the frame made again in
+  `after`, the sample played once on a creature channel at `FILE_VOLUME` through the effects'
+  setting), `battle::Battle::host_line(at, line)` (kept by time, inserted after the log's entries
+  at their time in `logged_panel`, which takes its slow path when there are any), `audio::Player::
+  sample(clip, volume)`. Nothing changes without a host's line: the battle's frames as before.
+  Tests: `battle_log::tests::a_host_s_line_enters_the_log_as_it_is`,
+  `battle::tests::a_host_s_line_enters_the_log_at_its_time` (on the installation).
+
 - 2026-12-14 (`map-client-sub2`, E24 M7 T6c4, `map-client/e24-m7-t6c4`; **for information**): the map
   client's `MCL-STUB-8` is narrowed to the game's first day: from day 2 on play shows the map's
   timed events' and the town events' boxes at a human's start (before a single game's start's

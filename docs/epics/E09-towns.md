@@ -1,6 +1,7 @@
 # E09 — Towns
 
-Status: **in progress** (refined 2026-10-31 with the user, TWN-Q1; the town lane opened the same day). Increment 1 (towns on the map) closed on 2026-11-06 (T10; its scope, decisions 8–35 and tasks in `E09-archive.md`), increment 2 (construction with the town events) on 2026-11-11 (T20; decisions 36–63), increment 3 (growth, recruitment and the army rows) on 2026-11-15 (T30; decisions 64–97), increment 4 (the Tavern) on 2026-11-19 (T41; decisions 98–160), increment 5 (the mage guild) on 2026-11-24 (T51; decisions 161–195), increment 6 (the town's trades) on 2026-12-01 (T61; decisions 196–232), increment 7 (the buildings for heroes and the map, with the town's creature upgrade) on 2026-12-04 (T72; decisions 233–269), increment 8 (travel and the Grail) on 2026-12-10 (T85; decisions 270–313), all eight in `E09-archive.md`; increment 9 (the inbox's other town rules, the last) refined the same day (T85, `TWN-Q51`, decisions 314–319), its survey and design done by T86 (`TWN-Q52`, decisions 320–331); the position and the next task are in `docs/lanes/town/HANDOFF.md` and `QUEUE.md`. The record of every done task: `E09-log.md`.
+Status: **done** (2026-12-15, T92: increments 1 to 9 closed, each in `E09-archive.md`; the town
+lane's next work is the user's to name). Earlier: refined 2026-10-31 with the user, TWN-Q1; the town lane opened the same day). Increment 1 (towns on the map) closed on 2026-11-06 (T10; its scope, decisions 8–35 and tasks in `E09-archive.md`), increment 2 (construction with the town events) on 2026-11-11 (T20; decisions 36–63), increment 3 (growth, recruitment and the army rows) on 2026-11-15 (T30; decisions 64–97), increment 4 (the Tavern) on 2026-11-19 (T41; decisions 98–160), increment 5 (the mage guild) on 2026-11-24 (T51; decisions 161–195), increment 6 (the town's trades) on 2026-12-01 (T61; decisions 196–232), increment 7 (the buildings for heroes and the map, with the town's creature upgrade) on 2026-12-04 (T72; decisions 233–269), increment 8 (travel and the Grail) on 2026-12-10 (T85; decisions 270–313), all eight in `E09-archive.md`; increment 9 (the inbox's other town rules, the last) refined the same day (T85, `TWN-Q51`, decisions 314–319), its survey and design done by T86 (`TWN-Q52`, decisions 320–331); the position and the next task are in `docs/lanes/town/HANDOFF.md` and `QUEUE.md`. The record of every done task: `E09-log.md`.
 
 ## Goal
 
@@ -26,13 +27,13 @@ Towns as the original plays them, on the adventure map of E08: the town context 
 6. **The town's trades** (closed 2026-12-01; `E09-archive.md`).
 7. **The buildings for heroes and the map, the creature upgrade** (closed 2026-12-04; `E09-archive.md`).
 8. **Travel and the Grail** (closed 2026-12-10; `E09-archive.md`).
-9. **The inbox's other town rules** (refined below, decisions 315 to 317; decision 272): the original computer's town rules, the client's town facts, the town's name drawn at the new game, E18's town tree last; E09 closes with it.
+9. **The inbox's other town rules** (closed 2026-12-15; `E09-archive.md`); E09 closed with it.
 
 Citations written before decision 65 in the log, the archive, the surveys and the design note's Parts A to D: "increment 4" means today's 5 for the guild and 6 or 7 for a service, "increment 5" today's 8 (decisions 67, 162, 197). Written before decision 162 (T41): "increment 5" means 5 for the guild and 6 or 7 for a service, "increment 6" means 8. Written before decision 197 (T51): "increment 6" means 6 for a trading window and 7 for another service, "increment 7" means 8.
 
 ## Closed increments
 
-Their scope, decisions and task lists are in `E09-archive.md` (cited as "E09 decision N"; `git grep -n 'decision 22' docs/epics/E09-archive.md`); increments 1's to 8's design notes stay in `E09-design.md` (decision 40; Parts A to J), the record of every task in `E09-log.md`. Decisions 1–7 above and those from 314 below stay here.
+Their scope, decisions and task lists are in `E09-archive.md` (cited as "E09 decision N"; `git grep -n 'decision 22' docs/epics/E09-archive.md`); increments 1's to 9's design notes stay in `E09-design.md` (decision 40; Parts A to K), the record of every task in `E09-log.md`. Decisions 1–7 above stay here; 314 to 337 are increment 9's, in the archive.
 
 | Increment | Closed | Tasks | Decisions | Content |
 |---|---|---|---|---|
@@ -44,141 +45,7 @@ Their scope, decisions and task lists are in `E09-archive.md` (cited as "E09 dec
 | 6 | 2026-12-01 | T52–T61 | 196–232 | the town's trades: the town part v10 with the trade roles, the war machines and the Transformer's table, the combinations' costs (HER-ART-008), the Artifact Merchants' stock drawn at the new game and each month (`TWN-QUIRK-21`), the trader's count (`TWN-QUIRK-17`), `Market` opening E08's market decision at a town with the trades, the transfer, the creature sale, the merchants' purchase and the artifact sale (`TWN-QUIRK-15`, `-18`, `-20`), the Blacksmith and the Ballista Yard (`TWN-QUIRK-22`), the town's boat (`TWN-QUIRK-19`), the Magic University (`TWN-QUIRK-16`), the Skeleton Transformer (`TWN-QUIRK-23`), the views, the env's 42 entries and the protocol, the trades map and its replays, batch TWN-6; the census of the 160 maps' stocks, boat spots and counts |
 | 7 | 2026-12-04 | T62–T72 | 233–269 | the buildings for heroes and the map, the creature upgrade: the town part v11 with increment 7's roles and the original ids, the buildings visited once and the Stables at the Vortex's triggers with E08's marks, T-29's refusal and fallback (`TWN-QUIRK-25`), the Thieves' Guild's tie, the Treasury (`TWN-QUIRK-27`), the Mystic Pond, the Lighthouse's towns (`TWN-QUIRK-24`'s flag), the Lookout's reveal at the build, the Necromancy's towns part, the Cover of Darkness's hide with `TilesHidden`, the town's creature upgrade (`TownCommand::Upgrade`, `TWN-QUIRK-26`), the views, the env's 14 `TOWN_UPGRADE` entries and the protocol, the hero buildings map and its replays, batch TWN-7; the census of the 160 maps' twelve buildings and upgradable stacks |
 | 8 | 2026-12-10 | T73–T85 | 270–313 | travel and the Grail: the town part v12 (the Castle Gate's role, the owner's morale and luck, the factions' puzzles), the adventure part v29 (Town Portal bound, the Obelisk's kind and cap), the import v34 with `MapSetup::grail`, the core's `grail` flag; Town Portal's cast by mastery (`ADV-STUB-20` lifted), the Castle Gate (`TownCommand::CastleGate`, `TWN-QUIRK-29`'s flag), the Obelisks' marks and cap (`TWN-QUIRK-32`), the Grail's place drawn at the new game (`TWN-QUIRK-31`), the puzzle as a masked projection (`TWN-QUIRK-28`; the server's pictures), the dig (`AdventureCommand::Dig`, `ADV-STUB-23` lifted), the Grail's building with its ban and the owner's morale and luck (`TWN-QUIRK-36`'s flag, `TWN-STUB-2` lifted), the Grail lost by the side that did not win and sold for 1 unit (`TWN-QUIRK-30`), the Thieves' Guild's obelisks row, the views, the env's 24 entries and the protocol, the travel map and its replays, batch TWN-8; the census of the 160 maps' Grails and Obelisks |
-
-## Increment 9 — the inbox's other town rules
-
-Refined with the user on 2026-12-10 (T85; `TWN-Q51`, asked after the audit with a first look at the increment's ground). E09's last (decision 272): each rule built as increments 1 to 8 build theirs (commands, validation, events, views, the env, replays and the gates where it has them); most items are small and apart, so the first round is one task (decision 317). The audit of increment 8's exit criteria is in `E09-log.md` (T85).
-
-**The ground at the refinement** (T85's first look at the inbox; detail in `E09-log.md`):
-
-- *The original computer's town rules:* every player trades at the human's lot (`MarketParams::resource_lot`, ADV-MKT-002); the computer's lot (AI-Q47, `ai_market_trades` 0x42AC20; the user's answer a `faithful` quirk) is not built and the policy's trades (CPU-TRD-004) use the human's; no trade inside a dwelling's or a Refugee Camp's hire (E31 T4b, `AI-STUB-38`); one build a day for every player (TWN-BLD-004), a computer-only team's second day below Hard held by the policy's stand-in (E31 T3c, CPU-TWN-011); no artifact move between a town's two heroes outside a decision (AI-Q50, `AI-STUB-36`); the computer's Castle Gate jump past a failed purchase of building 22 and its Merchants' price trunc(cost / rate) not placed (E31 survey §3.6 rows 5 and 7; E12 decision 27).
-- *The client's town facts:* nothing tells what stands on a town's boat spot (MCL-Q300); the growth's map parts (the Statue of Legion's share, the heroes' Legion pieces, the owner's dwellings) are in no view (MCL-Q303); `TownCommand::Open` learns and visits where the town screen's switch only learns (MCL-Q304); a town the map does not name has `Town.name` none and the client's own pick (MCL-Q67); `h3_adventure::town::merge` is crate-private (AI-STUB-40).
-- *Review and sources:* E14 T7e's RoE Conflux start in TWN-SET-001 (an agent's call, not a reading); GAM-1-4's observation not entered on TWN-VEW-004 (E10 T5).
-- *E18's town counts:* `MAX_CREATURE_LEVELS = 7`, `CREATURE_INDEXES = 14` and `Dwelling` / `Horde { level, upgraded }` in `h3-towns`, the import's nine factions, CT-1's `TOWN_GROWTH_LEVELS` in the core (survey `E18-extensions.md` §2 "town", CT-66 to CT-85; ADR-0031 point 7: a town's dwellings are lines and steps).
-- *Waiting on it:* the ai lane's `AI-STUB-36`, `-38` and `-40` and the stand-ins of CPU-TWN-011 and CPU-TRD-004; the map client's for MCL-Q67, -Q300, -Q303 and -Q304; E34's and E35's eighth level and second upgrade.
-
-### Decisions at the refinement (2026-12-10, the user; TWN-Q51)
-
-314. **T85 whole** (the user at T85's start, `AskUserQuestion`; the agent recommended T85a, the audit and the closure, now and T85b, this refinement, next session): the audit with criterion 9's gap closed by a test, the closure and this refinement in one pull request, the README's row in a `shared/` pull request, as T72 (decision 270). Not chosen: T85a now and T85b later; T85a with the inbox's triage now, the refinement's decisions next session.
-315. **Everything town-side** (`TWN-Q51`; recommended): decision 272's sketch (the computer's market lot, AI-Q47; a computer-only team's build every second day below Hard; the computer's artifact exchange in its own town, AI-Q50; the town's name drawn at the new game, MCL-Q67; E18's count rows; E14 T7e's RoE Conflux start for review) and the inbox's newer town items: MCL-Q300 (the ship on the boat spot), MCL-Q303 (the growth's map parts), MCL-Q304 (a switch learns without a visit), AI-STUB-40's public merged-visitor read, the computer's Castle Gate jump and Merchants' price (E31 survey §3.6 rows 5 and 7, E12 decision 27), the computer's trades inside a dwelling's or a Refugee Camp's visit (E31 T4b, the form of AI-Q47's trade), GAM-1-4's observation for TWN-VEW-004; E09 closes with only the standing notes in its inbox. Not chosen: the sketch with the client's facts alone (the computer's rows 5 and 7 and T4b's trades left to E31); the sketch alone.
-316. **E18's town tree increment 9's last round** (`TWN-Q51`; recommended): the count rows CT-66 to CT-85 (a dwelling's line and step in place of its level and `upgraded`, the bounds from the town part, the import's and the writer's tables by edition), CT-1 in a small `shared/` pull request first, after the rules and the client's facts, with a design section of its own; the town state hash, the wire and the env's hire indexes move once there. Not chosen: an increment 10 of its own; out of E09, to the first extension epic that needs an eighth level or a second upgrade.
-317. **The first round one task** (`TWN-Q51`; recommended): T86 the survey and the design together (the readings not made yet, VCMI and the wiki compared, the quirk calls, the design note's Part K with the ADR amendment drafts, the cut and the exit criteria) with one checkpoint before anything is built; the builds `cross-lane` with the user's consent at each task's start, as decision 274. Not chosen: the survey and the design as two tasks with two checkpoints (decision 273's shape).
-318. **Criterion 9's gap closed by a test, `cross-lane`** (`TWN-Q51`; recommended): `h3-adventure`'s `state/tests/altar.rs` (the adventure lane's file) `twn_quirk_30_the_altar_takes_the_grail_for_no_experience_beside_another_artifact`, in T85's pull request labelled `cross-lane`. Not chosen: recorded as held by construction.
-319. *Agent's calls (change freely):* TWN-DIG-001, TWN-GRB-002 and TWN-GRB-003 `verified` at the audit (rows TWN-8-5, -8 and -6 matched them, as an audit marked TWN-GRO-001); TWN-GRB-001, TWN-PUZ-002, TWN-HBL-002, TWN-VEW-007 and HER-ART-004 stay `implemented` (no row built the Grail's building by the hall or read the view or the part); criterion 9 read with decision 310 and row TWN-8-6 (the Grail leaves the game with the side that did not win; no record keeps it) and criterion 12's quirks as entered (`TWN-QUIRK-28` to `-33`, `-35`, `-36`; two flags; `-34` unused); the design note's Part K in `E09-design.md` from §161 (decision 40); the survey `docs/rules/surveys/E09-last-rules.md`; an experiment batch TWN-9 only for a reading at risk; the inbox's notes that increment 8 acted on or that only inform archived (`QUEUE-ARCHIVE.md`: E12 T13b, T4c, F5; E24 M8 T3b, M7 T4d2, T4d1, M6 T3a; the coverage tests; E31 T4d1c and T2k, built by the ai lane; E10 T13b, T10b2, T8b, T1b; CLT-Q40), the rest kept for increment 9; the server lane's `TWN-STUB-13` note and the client lane's API note stay standing.
-
-### Decisions at T86's checkpoint (2026-12-10, the user; `TWN-Q52`)
-
-Asked in three rounds after the survey `docs/rules/surveys/E09-last-rules.md` and the design note's
-Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the survey's §12 and
-`docs/lanes/town/QUESTIONS-ANSWERED.md`.
-
-320. **T86 whole, by sub-agents** (the user at T86's start; the agent had proposed T86a the survey
-     and T86b the design): seven narrow jobs, two at a time, each one item's reading, its
-     comparison with VCMI and the wiki and its drafts; the session merged them.
-321. **The town's names in the packs** (recommended): the 144 names of `townname.txt` harvested as
-     the heroes' (Q13), each record's `names`; an unnamed town's name drawn when the game is built,
-     the setup stream's last draws; the state holds the list's place, the wire always a name
-     (ADR-0028 point 2 amended). Not chosen: the place only, the text the client's; the client's
-     pick as built.
-322. **The original computer's town rules copied** (recommended): its Artifact Merchants' price,
-     its Castle Gate jump's 100 points with no arrival's learning or visit, its artifact exchange in
-     its own town, beside AI-Q47's market lot. Not chosen: its trades inside a hire as an engine
-     rule (decision 325).
-323. **Slips or fairness** (the user's rule, in place of the agent's per-rule flags): every rule for
-     a computer player is either a slip, under the one flag for those (AI-QUIRK-1's
-     `quirk.computer.original_ai_slips`), or a matter of fairness, a quirk with its own flag "the
-     same way it was done for the battle AI" (BAT-QUIRK-27). The lot, T-47's one gold, the
-     merchants' price and the gate's points are slips (`TWN-QUIRK-38`); the town exchange is
-     fairness (`TWN-QUIRK-40`, `QuirkFlag(88)`).
-324. **The build every second day is the computer's policy, not the engine's** (the user: "simply the
-     policy of the weaker player, nothing the engine should even know about (any player may build
-     once a day per town, whether they do that is their concern)"): TWN-BLD-004 unchanged;
-     CPU-TWN-011 the ai lane's for good. Not chosen: the agent's draft of a count by difficulty and
-     team.
-325. **The computer's trades inside a hire: the policy trades first** (recommended): at a town
-     window before the visit, the same amounts at the same lot; GAM-DEC-001 whole; `AI-STUB-38`
-     narrowed to the order. Not chosen: a market trade taken with a hire open; `HireAnswer::Trade`.
-326. **The RoE Conflux start narrowed** (recommended): an RoE player's Conflux main town adds Conflux
-     only to an empty set of its eight bits (map import v38). Not chosen: E14 T7e's change kept;
-     dropped.
-327. **The town screen's facts by a query** (recommended): `GameQuery::TownScreen` for the ship
-     (MCL-Q300) and the growth's map parts (MCL-Q303). Not chosen: view fields told by events;
-     neither.
-328. **`TownCommand::Switch` and a town's hire closed after any purchase** (both recommended;
-     MCL-Q304, MCL-Q308, the latter added to decision 315's list).
-329. **No batch TWN-9** (recommended): the slips built after a blind re-read (AI-QUIRK-1's rule),
-     the exchange on E31's and T86's readings; rows TWN-9-1 to -7 kept as optional. Not chosen: the
-     float row alone; rows 4 to 7.
-330. **E18's town tree as planned** (recommended): lines and steps with SoD's bytes equal (no hash,
-     replay, encoding or import version moves), CT-1 raising `TOWN_GROWTH_LEVELS` to 8 in one
-     `shared/` pull request (`cross-lane`), `TownPatch`'s line appends proven by an 8th line on a
-     synthetic pack. Not chosen: the appends left to E35; the town part re-encoded.
-331. **The cut, the agent's calls and the ADR drafts accepted** (recommended): T87 to T92 (Part K
-     §174), the exit criteria (§175), Part K §161's calls, the capture's same-day clear a fairness
-     quirk read by teams (`TWN-QUIRK-42`, `QuirkFlag(89)`), the drafts
-     `docs/lanes/town/adr-drafts/0028-`, `0017-`, `0015-increment-9.md` (moved into the ADRs by T87's
-     `shared/` pull request). Not chosen: a stop for the user's review of the drafts first.
-
-### Tasks (outline; queue entries in `docs/lanes/town/QUEUE.md`, each task's cut confirmed at its start)
-
-- **T86** done (2026-12-10): the survey `E09-last-rules.md`, Part K §161 to §176, the ADR drafts,
-  `TWN-Q52` (decisions 320 to 331); `E09-log.md`.
-- **T87** done (2026-12-10): the ADRs moved (#1608, `shared/`), the RoE start narrowed (map import
-  v38), a town's hire closed after its purchase, `merged_visitor` (`TWN-QUIRK-41`), GAM-1-4's
-  sources; `E09-log.md`.
-- **T88** done (2026-12-10): the town's names (TWN-NAM-001, `TWN-QUIRK-37`): the harvest, the
-  part v14 (with `castle_gate_computer_points`), `TownName` (town state hash v6, game state hash
-  v49), the draw last on the setup stream, the view, protocol v137, the map client's readers; every
-  golden re-recorded; `E09-log.md`.
-- **T89a** done (2026-12-10; the user cut T89 in two at its start): the `shared/` flags
-  (`QuirkFlag(88)`, `(89)`, #1622), the capture's clear by teams (`TWN-QUIRK-42`, TWN-BLD-004
-  amended), the town exchange (`TWN-QUIRK-40`, TWN-ROW-006, GAM-MAN-001/-002 amended); no version
-  moved; `E09-log.md`.
-- **T89b1** done (2026-12-10; the user cut T89b in two at its start): the gate's computer form
-  (TWN-CGT-002, `TWN-QUIRK-38` entered with T-50, `TWN-QUIRK-39`), the market's three blind
-  re-reads (T-45, T-46, T-47: all agree with the survey); no version moved; `E09-log.md`.
-- **T89b2** done (2026-12-11; the user chose it whole): the market's slips (TWN-MKT-006,
-  `TWN-QUIRK-38`: the lot, T-47's gain, the merchants' price; `Trader`, `MarketWindow::trader`),
-  the policy switched (`POLICY_VERSION` 27); no golden or report moved; `E09-log.md`.
-- **T90a** done (2026-12-11; the user cut T90 in two, one branch `town/e09-t90` and one pull
-  request with T90b): the town screen's facts asked (TWN-VEW-008: `h3_game::town_screen`, the
-  ship and the growth's parts; `GameQuery::TownScreen`, protocol v139); `E09-log.md`.
-- **T90b** done (2026-12-11, on `town/e09-t90`, one pull request with T90a): the town screen's
-  switch (TWN-GLD-005, -006: `TownCommand::Switch`, `guild::switch`, listed after the opening, no
-  env entry), the replay format v40, the wire on v139; `E09-log.md`.
-- **T91a** done (2026-12-14; the user took T91a and T91b in one session): CT-1, `TOWN_GROWTH_LEVELS`
-  an engine capacity of 8 (`shared/` #1651, `cross-lane`); no version moved; `E09-log.md`.
-- **T91b** done (2026-12-14): the part's tree (`CreatureLine`, `Dwelling`/`Horde { line, step }`,
-  `week_of` a line, the compile, `[line, step]` in the packs, `h3-harvest`'s writer), the part's
-  hash byte-equal, the interim bound `TWN-STUB-31`; CT-81 left to T91d (*agent's call*); no version
-  moved; `E09-log.md`.
-- **T91c** done (2026-12-14; the user took T91c and T91d1 in one session): the import's
-  `TownFormat` by edition (CT-76 to -78, -80, -82; CT-83 noted), `SlotSet` a 64-slot capacity
-  (`MAX_BUILDING_SLOTS`); no version moved; `E09-log.md`.
-- **T91d1** done (2026-12-14): the counts' storage by line and step: the index from the part
-  (`indexes()`, `index_of`, `line_step`), capacity 32 (`MAX_CREATURE_INDEXES`), the store and its
-  hash (the part's first `indexes()` counts), `GrowthInputs`, CT-81 by the capacity; the interim
-  bound `TWN-STUB-31` kept, the view and the wire on SoD's 14 (`TWN-STUB-30`); every SoD hash
-  byte-equal, no version moved; `E09-log.md`.
-- **T91d2a** done (2026-12-14; the user cut T91d2 at its start: the steps now, the lines next):
-  the rules over a line's steps (growth and hire at the highest ever-built step, first creatures
-  from the lower steps, the event's step, the upgrade's index set, `WeekKind::Of` a step array),
-  the bound's steps half lifted (`TWN-STUB-31` the lines alone), `TWN-STUB-29`, the 3-step
-  fixture; no version moved; `E09-log.md`.
-- **T91d2b** done (2026-12-15; taken whole by the user): the rules over the lines (`MAX_LINES` 15
-  and `TownCompileError::Capacity`, the level-keyed inputs by the level's first line under
-  `TWN-STUB-28`, the events by line), `TWN-STUB-31` lifted, the 8-line and two-lines-one-level
-  fixtures, a 3-step line through the game's commands; no version moved; `E09-log.md`.
-- **T91e** done (2026-12-15; taken whole by the user): the view and the wire by the part
-  (`h3_towns::Counts` in `TownBuildingsView` and the town screen, the wire's `TownBuildings::available`
-  and `Week::Of::creatures` lists, `WeekKind::steps`, the map client's readers by the part's
-  index), `TWN-STUB-30` lifted; protocol v141, no hash moved; `E09-log.md`.
-- **T91f** done (2026-12-15; taken whole by the user; `cross-lane` battle): CT-75's appends
-  (`TownPatch`'s lines and buildings, the record compiled again over the closures that wrote it),
-  `synthetic-ext`'s level-8 line and dwelling appended to `vale` through the part's rules; the
-  catalog's twelve rules by line and step, ADR-0028's amendment draft, E18's rows marked (the
-  `shared/` pull request), the hota, wog and ai inboxes; no version moved; `E09-log.md`.
-- **T92** the audit that closes increment 9 and E09.
+| 9 | 2026-12-15 | T86–T92 | 314–337 | the inbox's other town rules and E09's last: the town's name drawn at the new game (TWN-NAM-001, protocol v137), RoE's Conflux start (TWN-SET-001), the build day's quirk (`TWN-QUIRK-42`), the original computer's slips under AI-QUIRK-1's flag (its market lot TWN-MKT-006, its Castle Gate TWN-CGT-002, its Town Portal TWN-TPT-004; `TWN-QUIRK-38`), the town exchange (`TWN-QUIRK-40`), the client's town facts (TWN-VEW-008, `GameQuery::TownScreen`, the guild's switch), E18's creature tree by line and step (T91a–T91f: CT-1, `MAX_LINES`, `MAX_STEPS`, the appends, every SoD hash byte-equal, ADR-0028 amended), the leftovers at T92 (day 1's start events whole, protocol v143; the guild's best hero by its id where it has its own look; Gelu's and Dracon's upgrade specialty, core ruleset hash v56); the stubs handed on |
 
 ## Risks
 

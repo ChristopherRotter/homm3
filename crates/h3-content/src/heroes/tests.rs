@@ -490,6 +490,50 @@ fn unknown_references_are_rejected() {
     }
 }
 
+// covers: HER-ADV-010
+/// E09 T92d: a `creature_upgrade` specialty resolves its creatures (an unknown one refused) and
+/// upgrades its creatures and their direct upgrades into its target, never the target itself nor
+/// another creature; another kind upgrades nothing.
+#[test]
+fn an_upgrade_specialty_names_its_creatures_and_target() {
+    let upgrade = |from: &[&str], to: &str| HeroEffect::CreatureUpgrade {
+        from: from.iter().map(|k| key(k)).collect(),
+        to: key(to),
+    };
+    let mut p = pack();
+    p.creatures.push(creature("t:elite"));
+    p.heroes[0].specialty = vec![upgrade(&["t:peasant"], "t:elite")];
+    let r = compile(&[p.clone()]).unwrap();
+    let [peasant, farmer, cart, elite] =
+        ["t:peasant", "t:farmer", "t:cart", "t:elite"].map(|k| r.creature_by_key(k).unwrap());
+    let effect = &r.hero_types()[0].specialty[0];
+    assert_eq!(
+        *effect,
+        HeroEffect::CreatureUpgrade {
+            from: vec![peasant],
+            to: elite
+        }
+    );
+    let targets = [peasant, farmer, cart, elite].map(|c| effect.upgrade_target(&r, c));
+    assert_eq!(targets, [Some(elite), Some(elite), None, None]);
+    let other = HeroEffect::Tactics { level: 1 };
+    assert_eq!(other.upgrade_target(&r, peasant), None);
+    // Its creatures resolve as every reference does.
+    for bad in [
+        upgrade(&["t:imp"], "t:elite"),
+        upgrade(&["t:peasant"], "t:imp"),
+    ] {
+        p.heroes[0].specialty = vec![bad];
+        assert_eq!(
+            fails(p.clone()),
+            CompileError::UnknownReference {
+                kind: "creature",
+                key: "t:imp".into(),
+            }
+        );
+    }
+}
+
 fn creature_stat(c: &str) -> HeroEffectDef {
     HeroEffect::CreatureStat {
         creatures: CreatureSelector::Creature(key(c)),

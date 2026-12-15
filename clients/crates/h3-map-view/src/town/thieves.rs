@@ -21,8 +21,8 @@
 //!   caller's: M6's hero screen, the creature dialog at (119, 20)); another's nothing.
 //!
 //! The facts are the caller's: the stills' from the original's kept guild, play's (T6b4) from the
-//! engine's view. A best hero is shown by its type's look (MCL-Q309 (a): [`hero_look`]) and the
-//! tactic line by the view's human mark (MCL-Q310 (a): [`Tactic::of`]) until the engine tells
+//! engine's view. A best hero is shown by its own look where the engine names it, else its type's
+//! (MCL-Q309 (b) since E09 T92b, (a) before: [`hero_look`]) and the tactic line by the view's human mark (MCL-Q310 (a): [`Tactic::of`]) until the engine tells
 //! more. *Provisional* (M7's review list): the layout's format, the facts' shape, the ids of the
 //! fill's id −1 items ([`id::NAMES`], [`id::TACTIC`], [`id::FLAG`]).
 
@@ -243,21 +243,26 @@ pub struct Facts {
     pub rows: Vec<Vec<u8>>,
 }
 
-/// The small portrait and the name of a best hero of type `hero_type` (MCL-Q309 (a)): the map's
-/// look of its type over the type's own (`looks.types`; a placed hero's own look is not told),
-/// the portrait by its number in `portraits` (`[map.lists]`'s), the name the type's
-/// (`hero.<type>`). None when the portrait is not there.
+/// The small portrait and the name of a best hero of type `hero_type`, the guild naming `hero`
+/// where it has a look of its own (MCL-Q309 (b), E09 T92b): that hero's own look over its type's
+/// (`HeroLooks::of`, the original's), else the map's look of its type over the type's own
+/// (`looks.types`, MCL-Q309 (a)); the portrait by its number in `portraits` (`[map.lists]`'s),
+/// the name the type's (`hero.<type>`) where the looks give none. None when the portrait is not
+/// there.
 #[must_use]
 pub fn hero_look(
     looks: &HeroLooks,
-    hero_type: u16,
+    (hero, hero_type): (Option<u16>, u16),
     portraits: &[String],
     texts: &Catalogue,
 ) -> Option<(String, String)> {
-    let look = (looks.types.iter())
-        .find(|l| l.hero_type == hero_type)
-        .map(|l| l.look.clone())
-        .unwrap_or_default();
+    let look = match hero {
+        Some(hero) => looks.of(hero, hero_type),
+        None => (looks.types.iter())
+            .find(|l| l.hero_type == hero_type)
+            .map(|l| l.look.clone())
+            .unwrap_or_default(),
+    };
     let portrait = portraits.get(look.portrait.map_or(usize::from(hero_type), usize::from))?;
     let name = look.name.unwrap_or_else(|| {
         texts

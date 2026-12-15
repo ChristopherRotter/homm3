@@ -1260,6 +1260,28 @@ fn harvests_hero_content() {
     assert!(pack(&h, "base").core.contains(
         "specialty = [{ kind = \"daily_resource\", resource = \"sulfur\", amount = 1 }]"
     ));
+    // E09 T92d: an upgrade specialist's two creatures and its target (the table's +0x4, +0x14,
+    // +0x18), no longer counted unmodelled.
+    let mut i = inputs();
+    i.hero_data.specialties[4] = SpecialtyRecord {
+        upgrades: [2, 26],
+        ..specialty(6, 0, 0, 0, 0)
+    };
+    let h = harvest(&i, &gap()).unwrap();
+    assert!(pack(&h, "base").core.contains(
+        "specialty = [{ kind = \"creature_upgrade\", from = [\"unit_0\", \"unit_2\"], to = \"unit_26\" }]"
+    ));
+    assert!(
+        h.report
+            .iter()
+            .any(|l| l == "specialties not modelled: none")
+    );
+    i.hero_data.specialties[4].upgrades[1] = 999;
+    let error = harvest(&i, &gap()).unwrap_err();
+    assert!(
+        error.contains("creature id 999 is not harvested"),
+        "{error}"
+    );
     // Upgrades: the pairing rule within a pack, a base creature's ab upgrade as an ab override.
     assert!(base.contains("upgrades = [\"unit_1\"]"));
     assert!(ab.contains("target = \"base:unit_26\"\nupgrades = [\"unit_30\"]"));

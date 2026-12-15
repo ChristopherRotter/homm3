@@ -7,8 +7,10 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
+use std::time::Duration;
+
 use h3_game::GameState;
-use h3_sim::computer::{Played, play};
+use h3_sim::computer::{Played, play_with};
 
 use super::census;
 
@@ -28,6 +30,10 @@ pub struct ComputerOptions {
     /// Whether each command is asked twice and each turn held to its bound (the property tests'
     /// checks; off for the benchmark, whose count it would double).
     pub checked: bool,
+    /// Whether the player's world (`GameState::world`) is built before each computer's command,
+    /// timed apart (E31 T6e4b2: the cost the fair variant adds; off for the benchmark, which
+    /// counts only inside `choose`).
+    pub worlds: bool,
 }
 
 /// The games' sums.
@@ -38,6 +44,10 @@ pub struct ComputerReport {
     pub played: Played,
     /// The wall-clock seconds of the games.
     pub secs: f64,
+    /// The worlds built ([`ComputerOptions::worlds`]): one a computer's command.
+    pub worlds: u64,
+    /// The wall-clock seconds of building them, inside [`Self::secs`].
+    pub world_secs: f64,
 }
 
 /// Plays the games of `options`.
@@ -62,8 +72,19 @@ pub fn run(options: &ComputerOptions) -> Result<ComputerReport, String> {
         let state = GameState::new(&rules, &setup, seed)
             .map_err(|e| format!("build: {e}"))?
             .endless();
-        let played = play(&rules, state, seed, options.days, options.checked)
+        let (mut worlds, mut building) = (0, Duration::ZERO);
+        let before = |state: &GameState, player| {
+            if options.worlds {
+                let start = Instant::now();
+                std::hint::black_box(state.world(&rules, player, seed));
+                building += start.elapsed();
+                worlds += 1;
+            }
+        };
+        let played = play_with(&rules, state, seed, options.days, options.checked, before)
             .map_err(|e| format!("game {seed}: {e:?}"))?;
+        report.worlds += worlds;
+        report.world_secs += building.as_secs_f64();
         let sum = &mut report.played;
         sum.turns += played.turns;
         sum.commands += played.commands;

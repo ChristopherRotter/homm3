@@ -58,6 +58,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_battle_client::audio::HostSound;
+use h3_battle_client::battle::Remote as _;
 use h3_battle_client::game_seat::GameSeat;
 use h3_content::{FactionId, HeroTypeId};
 use h3_contracts::{HeroId, PlayerId};
@@ -68,8 +69,8 @@ use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
-    GameObservation, GameQuery, HeroFacts, Moves, Pos as WirePos, TownCommand, TownOffer,
-    TownScreen,
+    GameObservation, GameQuery, GameReject, HeroFacts, Moves, Pos as WirePos, TownCommand,
+    TownOffer, TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -80,7 +81,7 @@ use crate::held::Read;
 use crate::host::Host as GameHost;
 use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::paint::Seated;
-use crate::window::{self, Ended, Host, KeptMessage, Source};
+use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source};
 use h3_map_view::clock::{ChatLine, Line, Said};
 use h3_map_view::timeline::Typed;
 
@@ -530,6 +531,13 @@ pub(crate) trait Hosting {
         Ok(())
     }
 
+    /// Each side's time at a battle's start against another player's side, ms, as the game's
+    /// clock was listed (E24 M8 T6b2: the allowance's base, SRV-Q32); none in a hot seat, or not
+    /// listed.
+    fn battle_base(&self) -> Option<u32> {
+        None
+    }
+
     /// The other players' chat lines come and the pings answered since the last call (E24 M8
     /// T5b2c4b): none in a hot seat.
     fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
@@ -584,6 +592,10 @@ impl Hosting for crate::remote::Online {
 
     fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
         (self.host().heard(), self.host().pinged())
+    }
+
+    fn battle_base(&self) -> Option<u32> {
+        self.host().clock().map(|c| c.battle_ms)
     }
 
     fn dropped(&mut self, lines: &mut Vec<String>) -> Result<bool, String> {
@@ -666,6 +678,12 @@ struct Kept {
     /// A server's turn's time left when the viewer's battle was handed over (E24 M8 T6a,
     /// design-m8 §8.35: [`window::Session::battle_ran`]), until its return was told.
     battle_left: Option<u32>,
+    /// The viewer's battle since its hand-over (E24 M8 T6b2, design-m8 §8.37): whether its chess
+    /// clocks were told (a battle against another player's side), and whether the server's
+    /// computer played the viewer's side (an action told while its turn waited, no command sent:
+    /// its clock ran out, SRV-Q32; the battle's end may come in the same read, its clocks then
+    /// told none, [`window::Session::side_clock`]).
+    duel: (bool, bool),
 }
 
 impl Kept {
@@ -1033,8 +1051,11 @@ where
         if self.hot.online() {
             // A server's turn's timer runs on through the viewer's battle (E24 M8 T6a, design-m8
             // §8.35; SRV-Q31: against monsters, its end the computer's): the session's clock not
-            // held, the time left at the hand-over kept for the return.
+            // held, the time left at the hand-over kept for the return (against another player's
+            // side stopped, E24 M8 T6b2: its time left as told). The battle's run-out sides told
+            // from here ([`window::Session::side_clock`]).
             self.kept.battle_left = self.turn_left(now);
+            self.kept.duel = (false, false);
         } else {
             // MCL-Q75 (b): the battle pauses the turn's timer (E24 M5 T6a, design §5.33).
             self.kept.hold(now);
@@ -1043,11 +1064,60 @@ where
     }
 
     fn battle_ran(&mut self, now: u64) -> Option<u32> {
-        // E24 M8 T6a: the server's time left at the hand-over less its time left now; none where
-        // the turn's timer no longer runs (its end passed the turn on).
+        // E24 M8 T6a: the server's time left at the hand-over less its time left now. A battle
+        // against another player's side stopped it (E24 M8 T6b2, SRV-Q32): only the time since
+        // the server resumed it at the battle's end (stamped as read, `side_clock`, or now if the
+        // return read it).
+        self.stamp(self.kept.clock(now));
         let before = self.kept.battle_left.take()?;
+        // The turn passed on in the battle (its time ran out there): the battle took all it had
+        // left, whatever later turn's clock came by the return (E24 M8 T6b2: T6a's runner found
+        // its day 3's).
+        if !self.shows() {
+            return Some(before);
+        }
         let after = self.turn_left(now)?;
         Some(before.saturating_sub(after))
+    }
+
+    fn side_clock(&mut self, now: u64, attacker: bool) -> Option<window::SideClock> {
+        if !self.hot.online() {
+            return None;
+        }
+        // A clock told during the battle stamped as read now (E24 M8 T6b2): each duel's after a
+        // command, the turn's resumed at its end, whose time left counts from here.
+        let at = self.kept.clock(now);
+        self.stamp(at);
+        let base = self.hot.battle_base();
+        let duel = self.hot.seat(self.player)?.clock.and_then(|c| c.battle);
+        let (told, played) = &mut self.kept.duel;
+        *told |= duel.is_some();
+        // The server's computer played the side: its clock ran out, whatever was told after it
+        // (the battle's end, in the same read: no duel told then).
+        if *told && *played {
+            return Some(window::SideClock {
+                base: base.unwrap_or(0),
+                left: 0,
+                running: false,
+            });
+        }
+        let duel = duel?;
+        let timer = if attacker {
+            duel.attacker
+        } else {
+            duel.defender
+        };
+        let since = at.saturating_sub(self.kept.clocked.1);
+        let ran = if timer.running {
+            u32::try_from(since).unwrap_or(u32::MAX)
+        } else {
+            0
+        };
+        Some(window::SideClock {
+            base: base.unwrap_or(timer.left_ms),
+            left: timer.left_ms.saturating_sub(ran),
+            running: timer.running,
+        })
     }
 
     fn army(&self, hero: u16) -> Option<Vec<ArmyStack>> {
@@ -1120,6 +1190,28 @@ where
         }))
     }
 
+    fn cast(&mut self, now: u64, hero: u16, spell: u16) -> Result<window::Cast, String> {
+        // E24 M6 T5f1: a cast without a target, the engine's; its refusal kept as the engine's.
+        self.elapse(self.kept.clock(now))?;
+        if let Some(why) = self.held_refusal() {
+            return Ok(Err(Refusal::Other(why)));
+        }
+        if !self.shows() {
+            return Ok(Err(Refusal::Other("the turn's time ran out".into())));
+        }
+        let target = None;
+        let command = GameCommand::Cast {
+            hero,
+            spell,
+            target,
+        };
+        Ok(match self.hot.play(self.player, command)? {
+            None => Ok(self.hot.last_events(self.player)),
+            Some(GameReject::Cast { error }) => Err(Refusal::Cast(error)),
+            Some(other) => Err(Refusal::Other(format!("{other:?}"))),
+        })
+    }
+
     fn book_memory(&self) -> Option<BookMemory> {
         // stub: MCL-STUB-108 (the map's memory apart from the battles' book's)
         self.kept.book
@@ -1140,7 +1232,13 @@ where
     }
 
     fn serve(&mut self, seat: &mut GameSeat) -> Result<Vec<String>, String> {
+        // The viewer's side's turn waiting with no command sent (E24 M8 T6b2): an action told
+        // meanwhile is the server's computer's for the side (its chess clock ran out).
+        let waiting = self.hot.online() && seat.turn().is_some();
+        let actions = |seat: &GameSeat| seat.record().map_or(0, |r| r.commands().count());
+        let before = actions(seat);
         let refused = self.hot.serve(seat)?;
+        self.kept.duel.1 |= waiting && actions(seat) > before;
         Ok(refused.iter().map(|why| format!("{why:?}")).collect())
     }
 
@@ -1507,7 +1605,16 @@ where
             .then(|| self.hot.leave(self.player, Vec::new()))
             .flatten();
         self.hot.elapse(at)?;
-        // The seat's clock told anew (E24 M8 T5c1): when play first read it.
+        self.stamp(at);
+        if !self.shows() && self.hot.turn() == Some(self.player) {
+            self.ran_out = self.ran_out.take().or(before);
+        }
+        Ok(())
+    }
+
+    /// The seat's clock told anew since play last stamped it, stamped at the session's `at` (E24 M8
+    /// T5c1: its time left counts down from when play first read it).
+    fn stamp(&mut self, at: u64) {
         let clocked = self
             .hot
             .seat(self.player)
@@ -1515,10 +1622,6 @@ where
         if clocked != self.kept.clocked.0 {
             self.kept.clocked = (clocked, at);
         }
-        if !self.shows() && self.hot.turn() == Some(self.player) {
-            self.ran_out = self.ran_out.take().or(before);
-        }
-        Ok(())
     }
 
     /// The viewer's `command` at the host's `now` (E24 M5 T8, F1, R2-6): the session's clock read
@@ -1987,9 +2090,10 @@ pub(crate) fn online_viewed(
     // its targets asked without waiting, the turn's timer the server's (it runs on through a
     // battle against monsters); Auto Combat refused (`MCL-STUB-31`). Since E24 M8 T6b1 (design-m8
     // §8.36) the server's computer's attack on the waiting seat too (no box, no cover: a network
-    // game's; the defender's level-up asked untimed in the waiting view). Two humans' battle is
-    // T6b2's.
-    // stub: MCL-STUB-33 (two humans' battle in both windows over the wire: E24 M8 T6b2)
+    // game's; the defender's level-up asked untimed in the waiting view); since E24 M8 T6b2
+    // (design-m8 §8.37) two humans' battle in both windows: the attacker's turn's timer stopped
+    // through it and resumed after with its time left (SRV-Q32), each side's chess clock's
+    // warnings and run-out in its own battle's log (`window::SideClock`).
     let (view, ok, end) = window::window(options, Source::Session(&mut viewed), host)?;
     let left = viewed.left.is_some();
     lines.push(format!("colour {colour}'s view:"));
@@ -2132,6 +2236,8 @@ pub fn write_records(hot: &HotSeat<'_>, map: &Path, dir: &Path) -> Result<Vec<St
 #[cfg(test)]
 pub(crate) mod tests {
     use std::collections::BTreeMap;
+
+    mod duel;
 
     use h3_map_view::engine::parse;
     use h3_map_view::situation::Situation;
@@ -2978,6 +3084,8 @@ pub(crate) mod tests {
         }
         assert!(seat.over());
         assert!(!viewed.returned(62_000).unwrap());
+        // The battle took all the turn had left at the hand-over (E24 M8 T6b2).
+        assert_eq!(viewed.battle_ran(62_000), Some(51_000));
         assert_eq!(viewed.battle_ran(62_000), None);
         assert_eq!(viewed.decision(), None);
         assert!(!viewed.tick(62_100).unwrap());
@@ -3903,7 +4011,8 @@ pub(crate) mod tests {
         assert!(screen.closed() && screen.book().is_none());
         drop(screen);
         // The cast button's again: the combat bookmark remembered, its own taken at all schools,
-        // page 0; Dimension Door paid (20 of 20): closed on it, told, nothing cast.
+        // page 0; Dimension Door paid (20 of 20): closed on it, told; since E24 M6 T5f1 its host
+        // casts nothing (MCL-STUB-107: a target's cast, M6 T5f2).
         let mut book = crate::book_play::Hosted::open(&mut viewed, fixed, hero).unwrap();
         assert_eq!(shown(book.book()).as_deref(), Some("adventure 15 0"));
         for input in click([156, 313]) {
@@ -3914,10 +4023,62 @@ pub(crate) mod tests {
         assert!(
             lines
                 .iter()
-                .any(|l| l == "the spell book closed on spell 8, not cast"),
+                .any(|l| l == "the spell book closed on spell 8"),
             "{lines:?}"
         );
+        let chosen = book.chosen();
+        assert_eq!(chosen, Some((8, 1)));
         drop(book);
+        // E24 M6 T5f1 (design-m6 §6.29): what the close plays through the session.
+        let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), chosen).unwrap();
+        let none = h3_map_view::live::Cast::closed(300);
+        assert_eq!(closed.cast.as_ref(), Some(&none));
+        assert_eq!(closed.lines, ["spell 8 not cast"]);
+        let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), None).unwrap();
+        assert_eq!((closed.cast, closed.lines), (Some(none), Vec::new()));
+        // View Earth: play's notice (MCL-STUB-109), nothing sent; Town Portal from Advanced not
+        // cast; a spell past the original's none.
+        let closed = crate::cast_play::closed(&mut viewed, 0, (400, hero), Some((3, 0))).unwrap();
+        assert!(closed.cast.is_none());
+        for chosen in [(9, 2), (300, 0)] {
+            let closed = crate::cast_play::closed(&mut viewed, 0, (400, hero), Some(chosen));
+            assert_eq!(
+                closed.unwrap().cast.unwrap().spell,
+                h3_map_view::casts::CLOSED
+            );
+        }
+        // Summon Boat on the grass: the engine's refusal, GENRLTXT 335's box, free.
+        let closed = crate::cast_play::closed(&mut viewed, 0, (500, hero), Some((0, 0))).unwrap();
+        let cast = closed.cast.unwrap();
+        assert_eq!(
+            (cast.told, cast.spent, cast.played),
+            (Some(335), None, true)
+        );
+        // Visions cast: GENRLTXT 66, charged at its close; the caster's name its type's.
+        let before = viewed.view().unwrap();
+        let closed = crate::cast_play::closed(&mut viewed, 0, (600, hero), Some((2, 0))).unwrap();
+        let cast = closed.cast.unwrap();
+        assert_eq!(
+            (cast.spell, cast.told, cast.spent),
+            (2, Some(66), Some(600))
+        );
+        assert!(
+            closed.lines[0].starts_with("spell 2 cast, "),
+            "{:?}",
+            closed.lines
+        );
+        let after = viewed.view().unwrap();
+        let mana = |v: &GameObservation| {
+            let info = v.heroes.iter().find(|h| h.id == hero).unwrap();
+            info.details.as_ref().unwrap().mana
+        };
+        assert!(mana(&after) < mana(&before));
+        let name = crate::cast_play::hero_name(&after, hero, &catalogue);
+        assert!(!name.is_empty());
+        assert_eq!(
+            crate::cast_play::hero_name(&after, u16::MAX, &catalogue),
+            ""
+        );
         // On another player's turn (E24 M8 T5b2c3c, design-m8 §8.28): the screen with its book
         // open; the view's next turn kept (here the hot seat's: Red's day 2 after both End Turns,
         // the view waiting as a server's would): the next pass closes both with their cancel,

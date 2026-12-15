@@ -1612,14 +1612,20 @@ pub fn harvest_heroes(
                     effects.push(stat("{ flag = \"dragon\" }", s, amount));
                 }
             }
-            kind => {
-                let label = if kind == 6 {
-                    "creature upgrade (adventure)"
-                } else {
-                    "none"
-                };
-                *unmodelled.entry(label).or_default() += 1;
+            // E09 T92d: an upgrade specialist's two creatures (each with its upgrade) and its
+            // target, the table's +0x4, +0x14 and +0x18 (`creature_dialog` 0x4C6D5B to 0x4C6DEB;
+            // Gelu's, Dracon's; TWN-UPG-001, HER-ADV-010).
+            6 => {
+                let from = [spec.id, spec.upgrades[0]]
+                    .map(|id| creature(id, pack, &what).map(|key| quote(&key)));
+                let [a, b] = from;
+                let to = quote(&creature(spec.upgrades[1], pack, &what)?);
+                effects.push(inline(
+                    "creature_upgrade",
+                    &[("from", format!("[{}, {}]", a?, b?)), ("to", to)],
+                ));
             }
+            _ => *unmodelled.entry("none").or_default() += 1,
         }
         for e in extras.get(name).into_iter().flatten() {
             let (cid, _) = ctx

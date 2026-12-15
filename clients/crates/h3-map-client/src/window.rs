@@ -44,11 +44,12 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use h3_battle_client::audio::HostSound;
+use h3_battle_client::battle::Remote as _;
 use h3_battle_client::game_seat::GameSeat;
 use h3_game::GameRuleset;
 use h3_map::model::Pos;
 use h3_map_view::asks::Ask;
-use h3_map_view::clock::{ChatLine, Said};
+use h3_map_view::clock::{self, ChatLine, Said};
 use h3_map_view::damage::{Held, tidy};
 use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, REVISIT};
 use h3_map_view::finds::HeroShown;
@@ -65,8 +66,8 @@ use h3_map_view::timeline::{
 };
 use h3_map_view::town::played;
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, ChestChoice, ChoiceKind, Consent,
-    Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
+    Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, CastReject, ChestChoice, ChoiceKind,
+    Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
     Pos as WirePos, SchoolChoice, SkillOffer, TownCommand, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
@@ -79,6 +80,7 @@ use crate::army_play;
 use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
 use crate::book_play;
+use crate::cast_play;
 use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
 use crate::hero_play;
@@ -233,6 +235,20 @@ impl Options {
     }
 }
 
+/// The viewer's own side's chess clock in a battle against another player's side, as its host
+/// tells it ([`Session::side_clock`]; E24 M8 T6b2): the allowance's base (each side's time at the
+/// battle's start), the time left now (as told, less what ran since it was read) and whether it
+/// runs (the side to act's alone; a side at 0 is the computer's).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SideClock {
+    /// The allowance's base, ms.
+    pub base: u32,
+    /// The time left, ms.
+    pub left: u32,
+    /// Whether it runs.
+    pub running: bool,
+}
+
 /// Where the window's map comes from (E24 M5 T2b): the command's options (a sequence, a
 /// situation or a record's file), or a human's view in the hot seat's session (E24 M5 T3b, play's:
 /// [`crate::play`]), set up from its record since the view was last left as a record's file is
@@ -246,6 +262,21 @@ pub(crate) enum Source<'a> {
 /// `crate::play::Viewed`): the view set up from the seat's record since it was last left, its End
 /// Turn played there, the session's clock read from the window's, and where the view was left
 /// once the turn passed from it.
+/// Play's cast through the session (E24 M6 T5f1, [`Session::cast`]): the events the viewer was
+/// told of it, or why it was refused.
+pub(crate) type Cast = Result<Vec<GameEvent>, Refusal>;
+
+/// Why play's cast was refused (E24 M6 T5f1): the engine's `GameReject::Cast`, or another
+/// refusal in words (the host's: the turn's time ran out, a level-up holds the game; another of
+/// the engine's).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Refusal {
+    /// The engine's refusal of the cast.
+    Cast(CastReject),
+    /// Another, in words.
+    Other(String),
+}
+
 pub(crate) trait Session {
     /// The map file the game was begun on (its name in play's report).
     fn map(&self) -> &Path;
@@ -542,6 +573,16 @@ pub(crate) trait Session {
     fn book(&mut self, _hero: u16) -> Result<Option<Option<Vec<BookSpell>>>, String> {
         Ok(Some(None))
     }
+    /// The viewer's hero `hero` casts the spell `spell` with no target (`GameCommand::Cast`, E24
+    /// M6 T5f1, design-m6 §6.29: the hosted book's close on Fly, Water Walk, Summon Boat, Town
+    /// Portal below Advanced, Visions, Disguise) at the host's clock `now` (as
+    /// [`Session::walk`]'s): the events the viewer was told of it, or why it was refused.
+    ///
+    /// # Errors
+    /// The session's; none taken (each source but play's).
+    fn cast(&mut self, _now: u64, _hero: u16, _spell: u16) -> Result<Cast, String> {
+        Err("no cast is played here".into())
+    }
     /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
     /// §6.22: the original's one 0x684B40, shared by the cast button's book and the hero
     /// screens'); none before the first book, or without a host (each source but play's).
@@ -590,10 +631,21 @@ pub(crate) trait Session {
     /// The turn's time the viewer's battle just handed back took on the host's clock at the
     /// host's `now` (ms; E24 M8 T6a, design-m8 §8.35): a server runs the turn's timer on through
     /// a battle against monsters (SRV-Q31), which takes none of the map's time, so the view's
-    /// timer is moved on by it ([`h3_map_view::replay::Replay::timer_ran`]); once per battle.
-    /// None where the battle holds the clock (a hot seat's, MCL-Q75 (b)) or the turn's timer no
-    /// longer runs.
+    /// timer is moved on by it ([`h3_map_view::replay::Replay::timer_ran`]); once per battle;
+    /// all the turn had left at the hand-over where the turn passed on in the battle (E24 M8
+    /// T6b2), only the time since the battle's end where the battle stopped the timer (another
+    /// player's side, SRV-Q32). None where the battle holds the clock (a hot seat's, MCL-Q75 (b))
+    /// or no turn's timer ran at the hand-over.
     fn battle_ran(&mut self, _now: u64) -> Option<u32> {
+        None
+    }
+    /// The viewer's own side's chess clock in its battle against another player's side at the
+    /// host's `now` (ms), `attacker` its side (E24 M8 T6b2, design-m8 §8.37; SRV-Q32): asked at
+    /// each host pass of the battle after [`Session::serve`], a clock told since stamped as read
+    /// then (the turn's resumed at the battle's end counts from there, [`Session::battle_ran`]).
+    /// None outside such a battle (a battle against monsters, an unlimited game's) and without a
+    /// server (each source but play's over one).
+    fn side_clock(&mut self, _now: u64, _attacker: bool) -> Option<SideClock> {
         None
     }
     /// Whether the host's dialogs are lent (E27 M5 T1b, decision 79: play's with the shell's):
@@ -3233,6 +3285,7 @@ pub(crate) fn window(
                     let stop = stop_ns.map(|s| started.saturating_add(s));
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
                     lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
+                    let chosen = dialog.chosen();
                     drop(dialog);
                     lines.push(format!(
                         "{t} ms: the spell book hosted, {} frames shown, {}",
@@ -3248,10 +3301,52 @@ pub(crate) fn window(
                         end = End::Quit;
                         break 'run;
                     }
+                    let at = clock.ms(win.ticks_ns());
+                    // What the close plays (E24 M6 T5f1, design-m6 §6.29, `crate::cast_play`):
+                    // the spell cast through the session and given to the loop as a recording's
+                    // cast, its box laid out; View Earth's and View Air's notice; else the close
+                    // with no spell.
+                    let hero = hero.unwrap_or_default();
+                    let played = cast_play::closed(&mut *s, host_ms(win), (at, hero), chosen)?;
+                    lines.extend(played.lines.iter().map(|l| format!("{at} ms: {l}")));
+                    let told = match &played.cast {
+                        Some(_) => None,
+                        None => start
+                            .host
+                            .as_ref()
+                            .and_then(|h| h.notice(Notice::World))
+                            .cloned(),
+                    };
+                    if let Some(cast) = &played.cast {
+                        let laid = match cast.told.and_then(h3_map_view::casts::CastBox::of_record)
+                        {
+                            Some(shown) => {
+                                let view = s.view().ok_or("the session gives no view")?;
+                                let name = cast_play::hero_name(&view, hero, &tables.texts);
+                                Some(painter.plain(&shown.text(&tables.texts, &name))?)
+                            }
+                            None => None,
+                        };
+                        // Town Portal's landing's reveal (`crate::paint::live_told`): what the
+                        // view was told since drawn, grafted on as after a walk.
+                        if !cast.revealed.is_empty() {
+                            let label = format!("play: colour {}'s view", s.colour());
+                            let (record, live) = s.record()?;
+                            paint::live_told(&mut painter, (record, s.rules(), live), label)?;
+                            if let Some(grown) = painter.grown()? {
+                                start.tell(&grown);
+                                replay.tell(&grown);
+                            }
+                        }
+                        start.casts.push(cast.clone());
+                        start.cast_boxes.push(laid.clone());
+                        start.cast_gates.push(None);
+                        replay.add_cast(cast, laid.as_ref());
+                    }
                     let closing = Closing {
-                        at: clock.ms(win.ticks_ns()),
+                        at,
                         point: mouse.unwrap_or(OFF),
-                        told: None,
+                        told,
                         select: None,
                         after: None,
                     };
@@ -4118,7 +4213,28 @@ pub(crate) fn window(
                 drawn_cursor: !look.hardware,
                 stop_ns: stop_ns.map(|s| started.saturating_add(s)),
             };
-            let mut serve = |seat: &mut GameSeat| s.serve(seat);
+            // The viewer's side's chess clock in a battle against another player's side (E24 M8
+            // T6b2, design-m8 §8.37, *provisional*: the original has no battle clock): its
+            // warnings by the turn timer's schedule from the allowance's base and its run-out,
+            // written into the battle's log with the warning's sample (the map's chat is frozen
+            // through a battle).
+            let mut duel: Option<clock::DuelWarnings> = None;
+            let warning = audio
+                .as_ref()
+                .and_then(|(library, _)| library.sample(&tables.map.clock.sound).cloned());
+            let texts = &tables.texts;
+            let mut serve = |seat: &mut GameSeat, now: u64| -> Result<battles::Served, String> {
+                let refused = s.serve(seat)?;
+                let attacker = seat.seat() == h3_protocol::wire::Seat::Attacker;
+                let mut said = Vec::new();
+                if let Some(side) = s.side_clock(now, attacker) {
+                    let warnings = duel.get_or_insert_with(|| clock::DuelWarnings::new(side.base));
+                    if let Some(line) = warnings.poll(side.left, side.running) {
+                        said.push(clock::duel_text(texts, line));
+                    }
+                }
+                Ok(battles::Served { refused, said })
+            };
             // The frames shown since its load began, and the latest of them (M5's follow-up,
             // design §5.56: no freeze for loading content).
             if let Some(from) = load_began.take() {
@@ -4144,6 +4260,7 @@ pub(crate) fn window(
                 (seat, loaded),
                 &mut serve,
                 (sound, run),
+                warning.as_ref(),
                 &mut lines,
             )?;
             // A plain cut's return (a battle no find tells) plays the loops and the map's track
@@ -4204,11 +4321,24 @@ pub(crate) fn window(
             let runs = s.returned(host_ms(win))?;
             // The turn's time the battle took on a server's clock (E24 M8 T6a, design-m8 §8.35:
             // it runs on through a battle against monsters, SRV-Q31): the view's timer moved on
-            // by it at the hand-over, kept for the headless check as the host's other facts.
-            if let Some(ran) = s.battle_ran(host_ms(win)).filter(|&ms| ms > 0) {
+            // by it at the hand-over, kept for the headless check as the host's other facts. A
+            // battle against another player's side stopped it (E24 M8 T6b2, SRV-Q32): resumed at
+            // its end with what it had left, only the time since (its result window's) taken.
+            let ran = s.battle_ran(host_ms(win));
+            let left = duel.is_some().then(|| s.turn_left(host_ms(win))).flatten();
+            if let Some(left) = left {
                 lines.push(format!(
-                    "{t} ms: the battle took {ran} ms of the turn's time"
+                    "{t} ms: the turn's timer stopped through the battle against another player's \
+                     side: {left} ms left at the return, {} ms of it run since the battle's end",
+                    ran.unwrap_or(0)
                 ));
+            }
+            if let Some(ran) = ran.filter(|&ms| ms > 0) {
+                if left.is_none() {
+                    lines.push(format!(
+                        "{t} ms: the battle took {ran} ms of the turn's time"
+                    ));
+                }
                 replay.timer_ran(asked.battle, ran);
                 if let Some(turn) = start.clock.as_mut() {
                     turn.ran.push((asked.battle, ran));

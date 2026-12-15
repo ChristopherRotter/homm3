@@ -62,3 +62,15 @@ id = "map.stub.garrison"
 # engine's default (the offer declined, the chest's gold, the Arena's first skill, the School left).
 [[key]]
 id = "map.stub.visit"
+
+# View Earth's and View Air's view of the world (E24 M6 T5f1, design-m6 §6.29; MCL-STUB-109): the
+# engine refuses both until E12 T34 (ADV-STUB-19), so play shows this at the book's close on either.
+[[key]]
+id = "map.stub.world"
+
+# A battle's chess clock run out (E24 M8 T6b2, design-m8 §8.37, *provisional*: the server's,
+# SRV-Q32; the original has no battle clock, and its expiry's GENRLTXT 202 moves on to the next
+# turn): written into the battle's log after the system's mark (GENRLTXT 54); the server's computer
+# plays the side on.
+[[key]]
+id = "map.clock.battle-expired"

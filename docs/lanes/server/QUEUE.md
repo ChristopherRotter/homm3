@@ -8,6 +8,12 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T92's audit, `town/e09-t92`; **a red `master` run, for you to look
+  at**): CI on `master` d89d94b (#1679's merge) failed in `gates` at `h3-server`'s
+  `tests::bounds::a_restored_game_past_a_lowered_limit_is_void` (`bounds.rs:79`); the runs from
+  #1687's merge on are green with no change to that test, so it looks flaky (timing or an
+  order-dependent limit). Not reproduced by the town lane.
+
 - 2026-12-15 (the adventure lane, E12 T28b, `adventure/e12-t28b`, `cross-lane` under E12
   decision 69; **changed in your crates, for your review; nothing to build**): **protocol v142**:
   `wire::game::DaySpells` gains `visions` and `disguise` (`Option<u8>`, the levels a hero's
@@ -56,17 +62,10 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   game's end and the check (a file removed after the journal's close); nothing of E12 T24b's touched
   the server.
 
-- 2026-12-14 (`map-client-sub2`, E24 M7 T6c4, `map-client/e24-m7-t6c4`; MCL-Q311 (a), the user;
-  **for you to build, with the town lane**): play now lays a turn start's boxes out from the
-  record's events (`h3_map_view::town::fired`, design-m7 §7.49), but the game's start tells the
-  first day's too little: the session's `opening` sends each town event's `TownEventFired` alone
-  (no `ResourceGained`/`ResourceLost`, no `TownBuilt` with its views, no creatures' view), and the
-  map's timed events of day 1 not at all (the snapshot's `events_today`, with no text). Asked:
-  tell the first group's day-1 start events whole, in the order they fired and as a later day's
-  are (the treasury's changes, `TimedEventFired` and `TownEventFired` with their texts, each town
-  event's `TownBuilt` with its views and visits, the creatures' view), each player its own, once,
-  after its `GameSnapshot` (the build's `StartSink` keeps only `TownEventFired` today: the town
-  lane's `h3-game`). `MCL-STUB-8` (the map client's) waits on it.
+- 2026-12-14 (`map-client-sub2`, MCL-Q311 (a)): **done by E09 T92a** (`town/e09-t92`, protocol
+  v143): `h3_game::GameState::start_events` keeps day 1's start whole; the session's `opening`
+  sends each viewer its projection in the new `ServerMessage::GameStartEvents` (told, not folded)
+  after its `GameSnapshot`.
 - 2026-12-14 (the map client lane, E24 M8 T5b2c4a, `map-client/e24-m8-t5b2c4a`, `cross-lane` with
   the user's consent; **changed in your crates, for your review; nothing to build**): protocol
   **v140**, the chat (MCL-Q102 (a); design `docs/epics/E24-design-m8.md` §8.29):

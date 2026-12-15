@@ -449,6 +449,23 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   on a test returning `Err(GameEvent)`: return a reference). Measured flat at T91e; measure
   `random-play-*` and `legal-*` against `master` before growing it again.
 
+## The fair player's world (E31's `world`: `h3-towns` `src/world.rs`, `h3-game` `src/town/pool.rs`, `h3-adventure` `town/merchants.rs`)
+
+- **What a viewer is shown of a town has a second reader** (the ai lane, E31 T6e2, T6e3, T6e4a,
+  built in the lane's files): `Towns::world(part, shown)` (`TownShown`, its module documentation
+  the list) guesses every town a player sees from what the views show (a town shown: its
+  buildings as the view shows them; every other: its faction's standard set with the chains of
+  the facts shown, from `setup.rs`' `first` and `tavern`); `Merchants::world(open, viewer)` keeps
+  the stock only while the window is open and the viewer's own sea points; `HeroPool::world(viewer,
+  known)` keeps the viewer's tavern and frees every other record. A change of the views
+  (TWN-VEW-001 to -004), a new field of `Town`, `TownStatic`, the merchants' block or the pool, or
+  of what a tavern view shows, changes the matching `world` in the same change; a new role read by
+  `fort_level`, `hall_level` or `daily_income` changes the guess's chains.
+- **The world's Grail reads the puzzle** (E31 T6e4b2): `Merchants::world(open, viewer, grail)`
+  takes the world's Grail presence from `h3-game`'s `state/world/grail.rs`, a guess from the
+  viewer's puzzle (`town/puzzle.rs`) and what it is shown; a change of what `puzzle` shows moves
+  the world's Grail with it.
+
 ## The part's compile (`h3-towns` `src/ruleset/compile.rs`)
 
 - **An override's appends compile the record again** (E09 T91f, CT-75): `append` checks the
@@ -458,6 +475,13 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   (a key of the core) needs its check in `append`'s pre-pass too, or the union lets an appending
   pack name a key outside its dependencies; a new `TownDef` field that a record's compile reads
   needs its definition kept in `Entry` beside `line_defs` and `building_defs`.
+
+- **The town part has no switch registry yet** (E18 T6's item (c), ADR-0031 point 4): only the
+  core's (empty `CORE_SWITCHES`) exists, and a part checks its context's `[[switch]]` rows only
+  when it maps them (`ResolvedSwitches::for_registry` at its compile), which the town part does
+  not do: a pack's `town.*` row is resolved by the core and read by nothing. The first town switch
+  brings the part's registry and that mapping at `TownRuleset::compile` (an unknown row then
+  refused). `compile_setup` already passes a game's options and toggles.
 
 ## The import (`h3-map` `src/import/town.rs`)
 

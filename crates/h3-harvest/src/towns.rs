@@ -164,7 +164,7 @@ const PACKS: [(&str, &str); 3] = [
     ),
     (
         "ab",
-        "Armageddon's Blade: Conflux's record, the Rogue's Visions, its classes in the base taverns.",
+        "Armageddon's Blade: Conflux's record and its classes in the base taverns.",
     ),
     (
         "sod",
@@ -444,9 +444,6 @@ pub fn harvest_towns(
         "castle_gate_computer_points = {}",
         ctx.spec.castle_gate.computer_points
     );
-    for (pack, text) in visions(&ctx)? {
-        texts.entry(pack).or_default().push_str(&text);
-    }
     for (pack, text) in dragons {
         texts.entry(pack).or_default().push_str(&text);
     }
@@ -527,8 +524,6 @@ fn params(ctx: &Ctx<'_>) -> Result<String, String> {
          level_2_dwelling_chance = {}\n\
          neutral_garrison = [\n{},\n]\n\
          capitol_demoted_to = {}\n\
-         visions_factor = {}\n\
-         visions_min_radius = {}\n\
          week_creature_chance = [{}, {}]\n\
          week_creature_bonus = {}\n\
          garrison_week = {{ odds = [{}, {}], out_of = {}, weights = [{}], weeks = {}, upgrade = {} }}\n\
@@ -544,8 +539,6 @@ fn params(ctx: &Ctx<'_>) -> Result<String, String> {
         ctx.data.dwelling_2_chance,
         rows.join(",\n"),
         quote(&demoted),
-        ctx.spec.visions.factor,
-        ctx.spec.visions.min_radius,
         g.week_creature_chance[0],
         g.week_creature_chance[1],
         g.week_creature_bonus,
@@ -874,25 +867,6 @@ fn transformer(ctx: &Ctx<'_>) -> Result<(String, BTreeMap<&'static str, String>)
         })
         .collect();
     Ok((lines, files))
-}
-
-/// Each pack's `[town_visions]` (E09 T8c2): the gap-fill's creatures, each in its own pack's file.
-fn visions(ctx: &Ctx<'_>) -> Result<BTreeMap<&'static str, String>, String> {
-    let mut by_pack: BTreeMap<&'static str, Vec<String>> = BTreeMap::new();
-    for id in &ctx.spec.visions.creatures {
-        let (key, pack) = ctx
-            .creatures
-            .get(id)
-            .ok_or_else(|| format!("gapfill: towns: unknown Visions creature {id}"))?;
-        by_pack.entry(pack).or_default().push(quote(key));
-    }
-    Ok(by_pack
-        .into_iter()
-        .map(|(pack, keys)| {
-            let text = format!("\n[town_visions]\ncreatures = [{}]\n", keys.join(", "));
-            (pack, text)
-        })
-        .collect())
 }
 
 /// The siege fields of a faction under RoE and AB rules and under SoD rules.

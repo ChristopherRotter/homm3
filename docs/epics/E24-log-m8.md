@@ -1192,3 +1192,41 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   both records the server's).
 - **Tests:** design §8.36. Clippy and fmt; h3-map-view's and h3-map-client's tests; h3-map-view's
   coverage; `h3map.py drawn`.
+
+### M8 T6b2 — two humans' battle in both windows, the battle's clocks (2026-12-15)
+
+- **The cut:** kept whole by the user, one pull request (`cross-lane`, the user's consent: the
+  battle client's host line); the clocks' shape the user's: warnings only (offered: warnings only,
+  a visible clock, nothing). `master` d37c818 (#1697, T6b1, merged before the session).
+- **Read:** nothing anew (survey §3, §6; design §5.32): the original has no battle clock, its
+  warnings go into the screen chat (frozen in a battle), and no text of its says a battle's time
+  ran out. No question raised.
+- **Built** (design §8.37): `clock::points`, `DuelWarnings`, `DuelSaid`, `duel_text`, `OWN_KEYS`
+  (h3-map-view); `Hosted::say`, `Battle::host_line`, `Player::sample` (h3-battle-client) and
+  `Logged::Line` (h3-view), the client lane's inbox told; `Session::side_clock` and `SideClock`,
+  `battles::Served` and the host pass at the host's time, `audio::Library::sample` (the window);
+  `Viewed::side_clock`, `stamp`, `Kept::duel`, `Hosting::battle_base` (play); the own text
+  `map.clock.battle-expired` (`clients/text/map/`). `MCL-STUB-33` lifted.
+- **Found:** a clock told in a battle was never stamped (no `tick` while a battle is hosted: the
+  resumed turn would have lost the battle's whole time); a run-out the server never tells (its
+  computer's first command for the side ended the battle: the loopback test); the server resumes
+  the turn's timer at the battle's end, the result window's time counted (the runner's first try:
+  26 s of it; the server lane's shape, in M8's review list); T6a's runner's day-2 line bound to
+  timing (the return read day 3's clock): a turn passed on in its battle takes its whole rest.
+  The runner's run-out text first wrapped in the log's two entries: shortened.
+- **The runner** `clients/map/games/duel.online.window.sh` (design §8.37): both seats in windows
+  under Xvfb (Red's by keys, its battle by hand; Blue's pressed on a second display), a battle
+  clock of 30 s + 10 s. Passed (the final code's run): Red 428 frames read back exact, 440 made
+  afresh the same, the headless check the same (430 changes); the battle hosted at 7 828 ms (434
+  frames, closed: the attacker's victory); in its log "14 seconds" 14 909 ms into the battle, "9"
+  to "1 second" from 19 909 to 27 907 ms, the run-out's line at 29 679 ms; the turn's timer 47 836
+  ms left at the return (4 213 ms of it run since the battle's end: the result window), End Turn at
+  13 176 ms; record messages 1 to 26. Blue 778 frames exact, 789 afresh, 780 changes; the battle
+  told on Red's walk at 7 544 ms, hosted at 7 794 ms (404 frames), its end laid out (won by 0, no
+  level-up, one hero off), the view waiting on; its turn run out at 74 611 ms (the expiry's box);
+  no line in its battle's log; record 1 to 21. The journal: Red's two steps, one battle command of
+  the server's for Red, one of Blue's own, Red's End Turn, Blue's ended by the server. Run again:
+  T6a's `battle.online.window.sh` (344 frames exact; day 2's battle 14 592 ms, the turn passed on)
+  and T6b1's `defend.online.window.sh` (95 frames exact, the record 1 to 62).
+- **Tests:** design §8.37. Clippy (the four crates, all targets) and fmt; h3-view's,
+  h3-battle-client's, h3-map-view's and h3-map-client's tests; `h3drive.py drawn`.

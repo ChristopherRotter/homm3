@@ -212,7 +212,7 @@ fn facts(
                 .ok_or_else(|| format!("no parts of colour {colour}"))?;
         let hero = match u16::try_from(*hero_type) {
             Ok(ty) => {
-                let (portrait, name) = thieves::hero_look(looks, ty, portraits, texts)
+                let (portrait, name) = thieves::hero_look(looks, (None, ty), portraits, texts)
                     .ok_or_else(|| format!("no portrait of hero type {ty}"))?;
                 let skills = <[u8; 4]>::try_from(skills.as_slice()).ok();
                 Some(Hero {

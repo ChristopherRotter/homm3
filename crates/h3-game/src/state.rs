@@ -661,26 +661,43 @@ impl GameState {
         // E10 T4: the game's first turn runs no check (A-57, `ADV-QUIRK-61`: the original's
         // `play_run` 0x4EFC58 runs the first day's events, not `player_turn_start`).
         state.start_group(rules, &mut start, false);
-        // Only a town's events fire into it, so a map with some has a calendar, not shared yet.
+        // Only a timed or a town event fires into it, so a map with one has a calendar, not
+        // shared yet.
         if let Some(calendar) = state.calendar.as_mut().and_then(Arc::get_mut) {
             calendar.start_events = start.0;
         }
         Ok(state)
     }
 
+    /// What the first group's turn start told inside the build (E09 T92a, MCL-Q311 (a); the town
+    /// epic's design note §30): day 1's events of its players, whose turn starts there with no
+    /// sink, whole and in the order they fired, as a later turn start's sink receives them (the
+    /// treasury's changes, [`GameEvent::TimedEventFired`] and [`GameEvent::TownEventFired`], each
+    /// town event's [`GameEvent::TownBuilt`] with the views and visits it told, its creatures'
+    /// views), but [`GameEvent::TurnStarted`], which the turn under way tells; none on a map whose
+    /// day 1 fires nothing. Unprojected, as a command's events: a server tells each viewer its
+    /// projection ([`crate::project`], `docs/06-security.md`) once, after its first snapshot,
+    /// which shows what they made; no rule reads them.
+    pub fn start_events(&self) -> &[GameEvent] {
+        self.calendar.as_deref().map_or(&[], |c| &c.start_events)
+    }
+
     /// The town events that fired at `player`'s turn start inside the build (TWN-EVT-001, E09
     /// T18c; the town epic's design note §30), as (town, place in the town's list) in the order
-    /// they fired: day 1's of the first group's players, whose turn starts there with no sink, for
-    /// the towns they owned at the start; empty for every other player (its turn starts with a
-    /// sink, which [`GameEvent::TownEventFired`] tells). As [`Self::events_today`] names the map's
-    /// timed events, so a client shows them. The player's own (`docs/06-security.md`).
+    /// they fired: the [`GameEvent::TownEventFired`] of [`Self::start_events`] that name it, day
+    /// 1's of the first group's players for the towns they owned at the start; empty for every
+    /// other player (its turn starts with a sink, which tells them). The player's own
+    /// (`docs/06-security.md`).
     pub fn town_events_at_start(&self, player: PlayerId) -> Vec<(TownId, u16)> {
-        self.calendar
-            .as_deref()
-            .map_or(&[][..], |c| &c.start_events)
-            .iter()
-            .filter(|&&(owner, _, _)| owner == player)
-            .map(|&(_, town, event)| (town, event))
+        (self.start_events().iter())
+            .filter_map(|event| match *event {
+                GameEvent::TownEventFired {
+                    player: owner,
+                    town,
+                    event,
+                } if owner == player => Some((town, event)),
+                _ => None,
+            })
             .collect()
     }
 
@@ -2608,21 +2625,22 @@ impl CanonicalHash for GameState {
 
 /// What the calendar reads that never changes after the build: the map's timed events (GAM-CAL-004,
 /// E08 T85b) and, since E09 T18c, whether a town has events and the town events that fired inside
-/// the build (TWN-EVT-001); since E10 T10a2 the scenario's settled conditions and their latches,
-/// which only a test's latch writes (from E10 T10b1, copying the block). One block, as the towns'
-/// events' facts joined it: a field of their own cost the XL fork workloads 19 to 22 Ir a fork
-/// (+0.5 %; inline, or an `Option<Arc>`), in this block none on a map without them.
+/// the build (TWN-EVT-001; since E09 T92a every event the build's turn start told); since E10
+/// T10a2 the scenario's settled conditions and their latches, which only a test's latch writes
+/// (from E10 T10b1, copying the block). One block, as the towns' events' facts joined it: a field
+/// of their own cost the XL fork workloads 19 to 22 Ir a fork (+0.5 %; inline, or an
+/// `Option<Arc>`), in this block none on a map without them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Calendar {
     /// The map's timed events in the map's order (the setup's).
     events: Vec<TimedEventSetup>,
     /// Whether a town of the map has events.
     town_events: bool,
-    /// The town events that fired at the first group's turn start on day 1
-    /// ([`GameState::town_events_at_start`]), as (owner, town, place in the town's list) in the
-    /// order they fired. What the build told nobody, kept for a client; no rule reads it, so the
+    /// The events the first group's turn start on day 1 told, whole and in order, but its
+    /// `TurnStarted` ([`GameState::start_events`]; E09 T18c, its town events alone until E09
+    /// T92a). What the build told nobody, kept for a server's opening; no rule reads it, so the
     /// hash leaves it out (it follows from the setup).
-    start_events: Vec<(PlayerId, TownId, u16)>,
+    start_events: Vec<GameEvent>,
     /// The scenario's conditions as the build settled them, with their latches (GAM-VIC-001,
     /// -002; E10 T10a2, increment 2's design note §24, §25): the victory and the loss the tests
     /// read from E10 T10b1, the players whose tests met them until the check.
@@ -2649,22 +2667,15 @@ impl Calendar {
     }
 }
 
-/// The build's sink (E09 T18c): keeps the town events that fired at the first group's turn start
-/// ([`GameState::town_events_at_start`]) and nothing else; it keeps no other event, so the told
-/// views are not even computed ([`Sink::RECORDS`]).
-struct StartSink(Vec<(PlayerId, TownId, u16)>);
+/// The build's sink (E09 T18c; whole since E09 T92a): keeps what the first group's turn start
+/// tells ([`GameState::start_events`]), so its told views are computed as a later turn start's
+/// ([`Sink::RECORDS`]); its `TurnStarted` left out, as the turn under way tells it.
+struct StartSink(Vec<GameEvent>);
 
 impl Sink for StartSink {
-    const RECORDS: bool = false;
-
     fn emit(&mut self, event: GameEvent) {
-        if let GameEvent::TownEventFired {
-            player,
-            town,
-            event,
-        } = event
-        {
-            self.0.push((player, town, event));
+        if !matches!(event, GameEvent::TurnStarted { .. }) {
+            self.0.push(event);
         }
     }
 }
