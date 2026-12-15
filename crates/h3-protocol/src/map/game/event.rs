@@ -1021,17 +1021,21 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
     }
 }
 
-/// A hero's day spells on the wire (E08 T142a, v82).
+/// A hero's day spells on the wire (E08 T142a, v82; Visions and Disguise v142).
 pub(crate) const fn day_spells(spells: h3_adventure::DaySpells) -> DaySpells {
     let h3_adventure::DaySpells {
         fly,
         water_walk,
         doors,
+        visions,
+        disguise,
     } = spells;
     DaySpells {
         fly,
         water_walk,
         doors,
+        visions,
+        disguise,
     }
 }
 

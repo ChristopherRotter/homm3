@@ -266,8 +266,8 @@ pub struct OwnMapHero {
     pub spells: DaySpells,
 }
 
-/// A hero's spells of the day (`h3_adventure::DaySpells`, ADV-SPL-002; E08 T142a, v82): its
-/// owner's alone.
+/// A hero's spells of the day (`h3_adventure::DaySpells`, ADV-SPL-002; E08 T142a, v82; its
+/// Visions and Disguise levels since v142, ADV-INF-004): its owner's alone.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DaySpells {
@@ -277,6 +277,10 @@ pub struct DaySpells {
     pub water_walk: Option<u8>,
     /// The Dimension Door casts of the day.
     pub doors: u8,
+    /// The Visions level its cast set (the mastery 0 to 3), none when off (v142).
+    pub visions: Option<u8>,
+    /// The Disguise level its cast set (the mastery 0 to 3), none when off (v142).
+    pub disguise: Option<u8>,
 }
 
 /// An object as a player sees it.

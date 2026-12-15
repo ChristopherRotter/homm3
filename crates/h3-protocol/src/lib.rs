@@ -562,7 +562,10 @@ pub mod wire;
 /// (`line − 1 + lines × step`; SoD's fourteen), `wire::game::Week::Of::creatures` the line's steps
 /// to its last one, at least two (SoD's two); `HireSeen::Town`'s index read by the part. A SoD
 /// game's JSON unchanged; the town screen's lists (v139) were lists already.
-pub const PROTOCOL_VERSION: u32 = 141;
+/// v142 (E12 T28b, the adventure lane, `cross-lane`; ADV-INF-004, E12's increment 3 design note
+/// §42): `wire::game::DaySpells::visions` and `disguise`, the levels a hero's Visions and Disguise
+/// casts set for the day, in the own hero view and its `DaySpellsChanged`, its owner's alone.
+pub const PROTOCOL_VERSION: u32 = 142;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
