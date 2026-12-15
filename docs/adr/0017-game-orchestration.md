@@ -245,8 +245,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    ally's visitor's own army in its host town, into the town's upgrade of its creature for
    max(0, Δ) × count of each resource; its player's, in its turn, with no decision open
    (GAM-DEC-001), any number a turn, each refusal typed and changing nothing; listed by
-   `legal_commands` for each stack the actor may upgrade and afford, with the town's target only
-   until `TWN-STUB-23` is lifted (§121 call 7). Confirmed by batch TWN-7's TWN-7-9 (E09 T64: the
+   `legal_commands` for each stack the actor may upgrade and afford, with the town's target and, for a stack of a hero whose specialty upgrades its creature
+   (Gelu's, Dracon's: HER-ADV-010), the specialty's (E09 T92d; away from a town `TWN-STUB-32`).
+   Confirmed by batch TWN-7's TWN-7-9 (E09 T64: the
    cost difference times the count; from the Kingdom Overview with no visit; a specialty's target
    in the town screen only; a visitor of an ally's town pays itself). **The state.** A town's
    record gains the Pond's week (the town state hash v5); the adventure state the towns' sea
@@ -2744,3 +2745,5 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   world view's event, the env's ten casts (action encoding v31), the Cover's outcome. Drafted in
   E12 T21 (design note `E12-design.md` §36 to §53), accepted at ADV-Q75; built by E12 T25 and
   T28 to T34, rewritten as built by the audit (T35).
+- 2026-12-15 (E09 T92 `shared/`; E09 decision 336): the town's upgrade lists a hero's type-6
+  specialty's target too (E09 T92d, `TWN-STUB-23` lifted; away from a town `TWN-STUB-32`).
