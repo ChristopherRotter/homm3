@@ -16,7 +16,7 @@ use super::turns::{laid, started_by};
 /// T5d2b1 its landing, §6.25; since T5d2b2 its landing on the caster's own town, MCL-Q218; since
 /// T5e the casts with a target, §6.27: `super::targets`; since T5f1 Visions, Disguise and the
 /// book's close with no spell, §6.29: `super::played`).
-const CASTING: [(&str, &str, &str, &str); 36] = [
+const CASTING: [(&str, &str, &str, &str); 37] = [
     (
         "cast-boat",
         include_str!("../../../../../map/situations/seq-cast-boat.toml"),
@@ -153,6 +153,13 @@ const CASTING: [(&str, &str, &str, &str); 36] = [
         include_str!("../../../../../map/situations/seq-cast-door.toml"),
         include_str!("../../../../../map/timelines/cast-door-lands.txt"),
         include_str!("../../../../../map/timelines/cast-door-lands-live.toml"),
+    ),
+    // E24 M6 T5f2: the door onto the caster's own tile (MCL-Q220, ADV-QUIRK-86).
+    (
+        "cast-door-own",
+        include_str!("../../../../../map/situations/seq-cast-door.toml"),
+        include_str!("../../../../../map/timelines/cast-door-own.txt"),
+        include_str!("../../../../../map/timelines/cast-door-own-live.toml"),
     ),
     (
         "cast-door-cancel",

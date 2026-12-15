@@ -2109,6 +2109,19 @@ inputs = [
 ]
 
 [[sequence]]
+id = "cast-door-own"
+situation = "seq-cast-door"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Dimension Door onto the caster's own tile (MCL-Q220, ADV-QUIRK-86): the door's cursor over Luna's lifted tile, a click there lands her where she stands (the view dissolved), 300 points and the cost spent at the dissolve's end, the day's door written"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 400, pointer = [308, 276] }, { at = 500, click = [308, 276] },
+]
+
+[[sequence]]
 id = "cast-door-cancel"
 situation = "seq-cast-door"
 ms = 1200
