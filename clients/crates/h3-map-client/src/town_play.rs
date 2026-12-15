@@ -2674,13 +2674,23 @@ impl<'f, 's> Hosted<'f, 's> {
 
     /// The town screen's facts of `town` asked of the session at the model's `at` (E24 M7's T90
     /// read-in, design-m7 §7.56; `GameQuery::TownScreen`): the answers the facts hold with its
-    /// answer in place once it came (a hot seat's at once; none to give: its entry dropped), none
-    /// while it has not come (a server's: asked again at each pass, [`Self::poll_screen`]) or when
-    /// the session fails (told).
+    /// answer in place once it came (a hot seat's at once; none to give: its entry dropped; one
+    /// that changed told), none while it has not come (a server's: asked again at each pass,
+    /// [`Self::poll_screen`]) or when the session fails (told).
     fn ask_screen(&mut self, at: u32, town: u16) -> Option<Vec<(u16, TownScreen)>> {
         match self.s.town_screen(town) {
             Ok(Some(answer)) => {
                 self.awaited = self.awaited.filter(|&t| t != town);
+                let before = (self.facts.screens.iter()).find(|&&(t, _)| t == town);
+                if before.map(|(_, s)| s) != answer.as_ref() {
+                    self.lines.push(match &answer {
+                        Some(a) => format!(
+                            "at {at} ms: town {town}'s screen: ship {}, growth {:?}",
+                            a.ship, a.growth
+                        ),
+                        None => format!("at {at} ms: town {town}'s screen: none"),
+                    });
+                }
                 let mut screens = self.facts.screens.clone();
                 screens.retain(|&(t, _)| t != town);
                 screens.extend(answer.map(|answer| (town, answer)));
@@ -2753,8 +2763,6 @@ impl<'f, 's> Hosted<'f, 's> {
                     now.keep_panel(before);
                 }
                 self.facts = &self.chain.push(facts).item;
-                self.lines
-                    .push(format!("at {at} ms: town {town}'s screen's facts came"));
                 if self.facts.list.get(place).is_some_and(|l| l.town == town) {
                     match self.facts.town(&mut self.kit, place) {
                         Ok(shown) => self.screen.renew(shown),
