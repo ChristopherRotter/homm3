@@ -11,7 +11,7 @@ T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut 
 Definition of Done (`docs/05-testing.md`).
 
 **E09 T91f** (next; T91a to T91e done 2026-12-14 and -15: #1651, #1653, #1659, #1665, #1671,
-#1679, `town/e09-t91e`'s pull request): E18's town tree (§169; decisions 316, 330; the "As built"
+#1679, #1687): E18's town tree (§169; decisions 316, 330; the "As built"
 paragraphs at T91a to T91e): the appends (CT-75: `TownPatch`'s line and building appends,
 `synthetic-ext`'s 8th line onto `vale`), the extension shapes' fixtures end to end, the proof and
 the docs (the catalog's wording: TWN-GRO-001 to -006, TWN-REC-001, -002, TWN-EVT-004, TWN-UPG-001,
