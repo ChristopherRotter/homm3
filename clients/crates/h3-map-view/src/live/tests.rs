@@ -842,6 +842,10 @@ fn a_live_parts_casts_read() {
         ("mana = 3", "mana = 3\ngate = [[14, 15, 0, -1]]"),
         ("mana = 3", "mana = 3\ngate = [[14, -15, 0, 2]]"),
         ("mana = 3", "mana = 3\ngate = [[14, 15, 0, 2.5]]"),
+        ("mana = 3", "mana = 3\ngate = [1]"),
+        ("mana = 3", "mana = 3\ngate = [[\"14\", 15, 0, 2]]"),
+        ("mana = 3", "mana = 3\ngate = [[14, \"15\", 0, 2]]"),
+        ("mana = 3", "mana = 3\ngate = [[14, 15, \"0\", 2]]"),
     ] {
         let text = good.replace(from, to);
         let bad: toml::Value = text.parse::<toml::Table>().unwrap().into();

@@ -2070,8 +2070,8 @@ OK box) and every picture −1, the hero's name written in by `c_sprintf` where 
 
 ## 6.28 Town Portal's town list from Advanced (M6 T5e part B, read 2026-12-15)
 
-*In progress (2026-12-15): read; the four sequences recorded once under Wine; built
-(`h3_ui::town_gate`, the timeline's list); next: the frames checked, the second runs, the checks.*
+*Done (2026-12-15): read, built, the four sequences recorded twice and exact, the checks passed
+(the log's "M6 T5e (part B)"). T5e done; next T5f (play).*
 
 T5e's part B (part A, §6.27). Read whole: `town_gate_dialog_create` 0x5C1AB0 (its drawing, read to
 0x5C1D00 before), `town_gate_dialog_row` 0x5C25B0, `town_gate_dialog_run` 0x5C2770 and
@@ -2153,7 +2153,8 @@ dialog sends them; `town_castle_gate` 0x5D8480's create and texts. `town_gate_di
   `map.cast.portal-choose` (GENRLTXT 687; the title the catalogue's `spell.9`), `Start::cast_gates`
   (laid out by the adapter, `Painter::cast_gates`), `Draw::gate` (painted over the map); the
   timeline's `Loop::gate_open` (in the book's click's millisecond when the facts have `gate`),
-  `gate_act` (the dialog's inputs, a button's press sound), `gate_chosen` (the facts' `to` the
+  `gate_act` (the dialog's inputs, a click's two halves each with a button's press sound; the
+  dialog as last drawn held with its cast, `Gating`), `gate_chosen` (the facts' `to` the
   chosen town's entrance, else refused; then `Loop::relocate`), `gate_cancelled` (free, else
   refused; `Loop::cast_closed`'s end). For T5f: `casts::portal_list` (the engine's destinations,
   `portal_targets`' entrances in town order, named by the view's towns); `refused` unchanged (the
