@@ -125,10 +125,10 @@ pub use recruit::{
 pub use ruleset::{
     Building, BuildingDef, BuildingRoles, CreatureLine, CreatureLineDef, DefenderBonus, Dwelling,
     GarrisonRow, GarrisonWeekParams, Horde, MAX_BUILDING_SLOTS, MAX_CREATURE_INDEXES,
-    MAX_CREATURE_LEVELS, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS,
-    MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_STEPS, MAX_TOWN_NAMES, Puzzle, PuzzleParams,
-    PuzzlePiece, Reveal, TownCompileError, TownDef, TownOverride, TownPack, TownParams,
-    TownParamsDef, TownPatch, TownRecord, TownRuleset, VisitPrimary, WeekParams,
+    MAX_CREATURE_LEVELS, MAX_LINES, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS,
+    MAX_OWNER_BONUS, MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_STEPS, MAX_TOWN_NAMES, Puzzle,
+    PuzzleParams, PuzzlePiece, Reveal, TownCompileError, TownDef, TownOverride, TownPack,
+    TownParams, TownParamsDef, TownPatch, TownRecord, TownRuleset, VisitPrimary, WeekParams,
 };
 pub use service::{
     BoatSale, ServiceOffers, TransformerSale, UniversitySale, WarMachineSale, castle_gate_built,

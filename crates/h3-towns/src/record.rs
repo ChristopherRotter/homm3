@@ -191,8 +191,8 @@ impl Town {
     }
 
     /// The view's and the wire's interim counts (`TWN-STUB-30`, lifted by E09 T91e): the first
-    /// [`CREATURE_INDEXES`] of [`Self::counts`] (SoD's fourteen: the part's every index while the
-    /// interim bound holds, `TWN-STUB-31`).
+    /// [`CREATURE_INDEXES`] of [`Self::counts`] (SoD's fourteen: the part's every index for a
+    /// part of seven lines of two steps at most).
     // stub: TWN-STUB-30 (the view's and the wire's fourteen counts)
     pub fn available_all(&self) -> &[u16; CREATURE_INDEXES] {
         let (first, _) = self
@@ -280,8 +280,11 @@ pub struct TownEvent {
     /// The buildings it builds, of the town's faction's record (a map slot without one of the
     /// faction's: none).
     pub buildings: BuildingSet,
-    /// The creatures it adds to the town's dwellings by level, from level 1.
-    pub creatures: [u16; MAX_CREATURE_LEVELS],
+    /// The creatures it adds to the town's dwellings by line, from line 1 (TWN-EVT-004; E09 design
+    /// §169, T91d2b): exactly the part's [`crate::TownRuleset::lines`] counts ([`crate::town_setup`]
+    /// pads the map's with 0 or drops the rest); a count past its town's record's lines is lost
+    /// when it fires. Hashed whole, without a length (SoD's seven).
+    pub creatures: Vec<u16>,
 }
 
 #[cfg(test)]

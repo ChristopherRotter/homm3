@@ -12,8 +12,8 @@ use h3_kernel::StreamId;
 
 use super::*;
 use crate::fixture::{
-    DWELLING_1, FORT, MARSH, WILD, creature, empty_part, index, part, part_changed, part_with,
-    town, town_of,
+    DWELLING_1, FORT, KEEP, MARSH, WILD, creature, empty_part, index, part, part_changed,
+    part_eight_lines, part_two_lines, part_with, town, town_of,
 };
 use crate::ruleset::{GarrisonWeekParams, TownParams, TownRecord};
 
@@ -371,4 +371,49 @@ fn a_town_without_its_rules_or_a_creature_grows_nothing() {
     let (reference, _) = after(&rng, 3, false);
     assert_eq!(grow(&part, &town(&[DWELLING_1]), &mut rng), None);
     assert_eq!(rng, reference);
+}
+
+#[test]
+fn a_drawn_level_grows_its_first_line_and_lowers_that_line_s_counts() {
+    // covers: TWN-GRO-006
+    // E09 T91d2b (`TWN-STUB-28`): two lines of level 2, level 3 on line 4 (handle 30, growth 7,
+    // indexes 3 and 8 of the part's five lines). Weights [0, 0]: a sum above 0 draws level 3.
+    let sure = |p: &mut TownParams| sure_params(p, |g| g.weights = vec![0, 0]);
+    let two = part_two_lines();
+    let part = part_changed(sure, |keep| {
+        *keep = two.town(KEEP).unwrap().clone();
+    });
+    let line_4 = [part.index_of(4, 0).unwrap(), part.index_of(4, 1).unwrap()];
+    assert_eq!(line_4, [3, 8]);
+    let seed = (0..)
+        .find(|&seed| after(&draws(seed), 3, true).1 > 0)
+        .unwrap();
+    let counted = town(&[DWELLING_1])
+        .with_available(3, 10)
+        .with_available(8, 4)
+        .with_available(2, 9);
+    let mut rng = draws(seed);
+    let (reference, _) = after(&rng, 3, true);
+    let grown = week(&part, &counted, &[], &mut rng).unwrap();
+    assert_eq!(grown.stacks, [stack(0, 30, 7)]);
+    // Line 4's counts lose the 7 (at least 0); line 3's (index 2, the record's third place)
+    // kept.
+    let counts = [3, 8, 2].map(|i| grown.town.available(i));
+    assert_eq!(counts, [3, 0, 9]);
+    assert_eq!(rng, reference);
+    // The eight-line Keep: seven weights of 0 draw level 8 (line 8, handle 48, growth 6).
+    let eight = part_eight_lines();
+    let part = part_changed(
+        |p| sure_params(p, |g| g.weights = vec![0; 7]),
+        |keep| *keep = eight.town(KEEP).unwrap().clone(),
+    );
+    let mut rng = draws(seed);
+    let counted = town(&[]).with_available(7, 20).with_available(15, 1);
+    let grown = week(&part, &counted, &[], &mut rng).unwrap();
+    assert_eq!(grown.stacks, [stack(0, 48, 6)]);
+    assert_eq!([7, 15].map(|i| grown.town.available(i)), [14, 0]);
+    // A drawn level without a line grows nothing: level 8 in the four-line Keep.
+    let four = part_with(|p| sure_params(p, |g| g.weights = vec![0; 7]));
+    let mut rng = draws(seed);
+    assert_eq!(week(&four, &counted, &[], &mut rng), None);
 }

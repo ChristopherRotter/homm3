@@ -46,7 +46,7 @@ fn event(
         buildings: slots
             .iter()
             .fold(SlotSet::EMPTY, |set, &slot| set.with(slot)),
-        creatures: [0; 7],
+        creatures: vec![0; 7],
     }
 }
 
@@ -254,7 +254,7 @@ fn a_town_event_builds_without_the_hall_s_tests_or_the_mark() {
         vec![
             // The creatures alone, the town without a dwelling: it fires, they are lost.
             TownEventSetup {
-                creatures: [3, 0, 0, 0, 0, 0, 0],
+                creatures: vec![3, 0, 0, 0, 0, 0, 0],
                 ..event(&[RED], 2, 0, 0, &[])
             },
             // The Capitol, the Grail's building, the silo forbidden in this town, the Shipyard

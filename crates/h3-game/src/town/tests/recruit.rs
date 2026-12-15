@@ -14,12 +14,13 @@ use h3_adventure::{HireDialog, HireError, HireSource, HireTarget};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{ArmyStack, PlayerId, TownId};
 use h3_towns::{
-    BuildingId, BuildingRoles, Dwelling, RecruitSource, Summoned, TownCommand, TownCommandError,
+    BuildingId, BuildingRoles, Dwelling, RecruitSource, Summoned, TownArmy, TownCommand,
+    TownCommandError,
 };
 
 use super::command::{BLUE, RED, end_turn, run};
 use super::garrison::building;
-use super::growth::{DWELLING_1, T0, T1, T2, built, rules_on, rules_with, setup};
+use super::growth::{DWELLING_1, T0, T1, T2, built, rules_on, rules_with, setup, to_day};
 use crate::tests::key;
 use crate::{
     Actor, Answer, ArmyRef, ArmySlot, DecisionView, GameCommand, GameCommandError, GameEvent,
@@ -33,8 +34,10 @@ const DWELLING_2: usize = 8;
 /// The Portal (`b13` of [`rules_portal`]) or the upgraded level-1 dwelling (`b13` of
 /// [`rules_upgraded`]).
 const B13: usize = 13;
-/// The imp's upgrade of [`rules_upgraded`].
+/// The imp's upgrade of [`rules_upgraded`] and [`rules_three_steps`].
 const IMP2: &str = "t:elf";
+/// [`IMP2`]'s upgrade in [`rules_three_steps`] (E09 T91d2b).
+const IMP3: &str = "t:ent";
 
 fn b(index: usize) -> BuildingId {
     BuildingId::from_index(index).unwrap()
@@ -93,6 +96,42 @@ fn rules_upgraded() -> GameRuleset {
             let mut b13 = building("b13", None, upgraded);
             b13.supersedes = vec!["b7".into()];
             record.buildings.push(b13);
+        },
+    )
+}
+
+/// The imp's line of three steps (E09 T91d2b, design §169): [`rules`] with the imp upgrading
+/// into [`IMP2`] (60 gold; the core's fourth creature, which the battle tests' pack keys) and it
+/// into `t:ent` (80 gold; the battle part's fifth row), both copies of the imp (growth 15),
+/// `t:town`'s line 1 the three, `b13` its step-1 dwelling superseding `b7` and `b14` its step-2
+/// dwelling superseding both.
+fn rules_three_steps() -> GameRuleset {
+    rules_with(
+        [1, 0, 0],
+        |core| {
+            for (k, gold) in [(IMP2, 60), (IMP3, 80)] {
+                let mut step = core.creatures[0].clone();
+                step.key = key(k);
+                step.info.cost = vec![(key("t:gold"), gold)];
+                core.creatures.push(step);
+            }
+            let last = core.creatures.len() - 1;
+            core.creatures[0].info.upgrades = vec![key(IMP2)];
+            core.creatures[last - 1].info.upgrades = vec![key(IMP3)];
+        },
+        |towns| {
+            let record = &mut towns.towns[0];
+            let line = &mut record.creatures[0].creatures;
+            line.extend([key(IMP2), key(IMP3)]);
+            for (k, step, supersedes) in [("b13", 1, &["b7"][..]), ("b14", 2, &["b7", "b13"])] {
+                let roles = BuildingRoles {
+                    dwelling: Some(Dwelling { line: 1, step }),
+                    ..BuildingRoles::default()
+                };
+                let mut dwelling = building(k, None, roles);
+                dwelling.supersedes = supersedes.iter().map(|&b| b.into()).collect();
+                record.buildings.push(dwelling);
+            }
         },
     )
 }
@@ -505,4 +544,70 @@ fn the_legal_recruitments_follow_each_towns_builds() {
     let blue = legal_commands(&game, &rules, Actor::Player(BLUE));
     assert!(blue.contains(&recruit(T1, DWELLING_1)));
     assert!(!blue.contains(&recruit(T0, DWELLING_1)));
+}
+
+// covers: TWN-GRO-001, TWN-GRO-003, TWN-REC-001, TWN-REC-002, TWN-UPG-001
+#[test]
+fn a_line_of_three_steps_grows_sells_and_upgrades_at_its_highest_built_step() {
+    // E09 T91d2b (design §169): the step-2 dwelling built over the base; the week grows its index
+    // alone, its dialog sells the three steps from the one count, and the upgrade turns the base
+    // into step 2, each through the game's commands.
+    let rules = rules_three_steps();
+    let [imp, imp2, imp3] = ["t:imp", IMP2, IMP3].map(|k| creature(&rules, k));
+    let mut game = game(&rules, 5_000);
+    let part = rules.towns();
+    let at = [0, 1, 2].map(|step| part.index_of(1, step).unwrap());
+    let b14 = 14;
+    game.towns_mut()
+        .build(T0, b(b14), part, rules.core(), false);
+    let counts = |game: &GameState| at.map(|index| game.towns().get(T0).unwrap().available(index));
+    // The first creatures: the base's 15 moved up to step 2.
+    assert_eq!(counts(&game), [0, 0, 15]);
+    // The week (TWN-GRO-001, -003): step 2's index alone grows, by its own growth (15), the
+    // Statue's half (7), the visitor's Legs of the line's level (5) and red's hut of the base (1).
+    let inputs = game.growth_inputs(&rules)[0];
+    let town = game.towns().get(T0).unwrap().clone();
+    let grows = at.map(|index| h3_towns::growth(&town, part, rules.core(), index, &inputs));
+    assert_eq!(grows, [0, 0, 28]);
+    to_day(&rules, &mut game, 8);
+    assert_eq!(game.week(), crate::WeekKind::Normal);
+    assert_eq!(counts(&game), [0, 0, 43]);
+    // The hire (TWN-REC-001, -002): the lower steps' dwellings superseded, step 2's sells all
+    // three from its count.
+    assert_eq!(
+        run(&rules, &mut game, RED, recruit(T0, DWELLING_1)),
+        Err(GameCommandError::Town(TownCommandError::NotStanding))
+    );
+    run(&rules, &mut game, RED, recruit(T0, b14)).unwrap();
+    let view = seen(&game, &rules, RED).unwrap();
+    let index = u8::try_from(at[2]).unwrap();
+    assert_eq!(view.source, HireSeen::Town { town: T0, index });
+    let shown: Vec<(CreatureTypeId, u32)> = view
+        .creatures
+        .iter()
+        .map(|c| (c.creature, c.count))
+        .collect();
+    assert_eq!(shown, [(imp3, 43), (imp2, 43), (imp, 43)]);
+    let paid = gold(&game, RED);
+    run(&rules, &mut game, RED, buy(imp, 2)).unwrap();
+    run(&rules, &mut game, RED, recruit(T0, b14)).unwrap();
+    run(&rules, &mut game, RED, buy(imp3, 1)).unwrap();
+    assert_eq!(counts(&game), [0, 0, 40]);
+    assert_eq!(gold(&game, RED), paid - 100 - 80);
+    // The upgrade (TWN-UPG-001): the base's stack into step 2, listed with its target, for the
+    // price difference (30 a creature).
+    let upgrade = GameCommand::Town(TownCommand::Upgrade {
+        town: T0,
+        army: TownArmy::Garrison,
+        slot: 0,
+        target: imp3,
+    });
+    assert!(legal_commands(&game, &rules, Actor::Player(RED)).contains(&upgrade));
+    run(&rules, &mut game, RED, upgrade).unwrap();
+    let army: Vec<(CreatureTypeId, u32)> = garrison(&game, T0)
+        .iter()
+        .map(|s| (s.creature, s.count))
+        .collect();
+    assert_eq!(army, [(imp3, 2), (imp3, 1)]);
+    assert_eq!(gold(&game, RED), paid - 180 - 60);
 }

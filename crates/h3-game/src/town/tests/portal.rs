@@ -167,7 +167,7 @@ fn a_town_event_s_portal_build_draws_it_from_the_towns_stream() {
         interval: 0,
         resources: vec![],
         buildings: SlotSet::EMPTY.with(PORTAL_SLOT),
-        creatures: [0; 7],
+        creatures: vec![0; 7],
     }];
     let mut game = built(&rules, &setup);
     let mut copy = game.clone();

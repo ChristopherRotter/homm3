@@ -14,7 +14,7 @@
 //!   names joined by ", " and " and " before the last; the pictures the building's in the hall's
 //!   DEF of the town's faction (types 22 to 30). A building's visits' boxes (the garrison hero's,
 //!   then the visitor's) come before the box its picture goes into.
-//! - [`creatures`]: per level with a count whose dwelling stands, the creature's portrait
+//! - [`creatures`]: per line with a count whose dwelling stands, the creature's portrait
 //!   (type 21, the count in the subtype's high word): GENRLTXT 588 with the first's count, the
 //!   first's name alone (singular for 1) and each later one's count and name, and the town's name.
 
@@ -27,7 +27,7 @@ use h3_content::FactionId;
 use h3_game::GameRuleset;
 use h3_kernel::Rng;
 use h3_map::model::{Body, RawMap};
-use h3_towns::{MAX_CREATURE_LEVELS, TownEvent, TownFaction};
+use h3_towns::{TownEvent, TownFaction};
 use h3_ui::text::{Args, Catalogue};
 
 use super::fired::TownFired;
@@ -152,7 +152,7 @@ pub fn buildings(
 }
 
 /// The creatures' box of a town named `town` given `added` (each creature's original number and
-/// count, by level; `name` a creature's name for a count, singular for 1): none when none.
+/// count, by line; `name` a creature's name for a count, singular for 1): none when none.
 #[must_use]
 pub fn creatures(
     town: &str,
@@ -398,24 +398,28 @@ fn fires(event: &h3_map::model::TimedEvent, colour: u8, day: u32) -> bool {
     due && event.human && event.players >> (colour % 8) & 1 == 1
 }
 
-/// The creatures an event's `counts` (by level, from 1) add to `town` of `record` (its buildings
-/// as the event's built them): per level with a count whose dwelling stands, the upgraded creature
-/// where its upgraded dwelling stands (`h3_towns::event_creatures`'s choice), each with the
-/// level's count, by the original's numbers.
+/// The creatures an event's `counts` (by line, from 1; E09 T91d2b) add to `town` of `record` (its
+/// buildings as the event's built them): per line with a count whose dwelling stands, the
+/// creature of the line's highest step whose dwelling stands (`h3_towns::event_creatures`'s
+/// choice, read at the part's indexes), each with the line's count, by the original's numbers.
 fn added(
     (town, record): (&h3_towns::Town, &h3_towns::TownRecord),
     (rules, creatures): (&GameRuleset, &Creatures),
-    counts: &[u16; MAX_CREATURE_LEVELS],
+    counts: &[u16],
 ) -> Vec<(u16, u16)> {
+    let part = rules.towns();
     let empty = h3_towns::Town::new(town.faction(), town.built(), town.forbidden());
-    let after = h3_towns::event_creatures(&empty, rules.towns(), counts);
-    (0..MAX_CREATURE_LEVELS)
-        .filter_map(|level| {
-            let count = counts.get(level).copied().filter(|&c| c > 0)?;
-            let index = [level + MAX_CREATURE_LEVELS, level]
-                .into_iter()
+    let after = h3_towns::event_creatures(&empty, part, counts);
+    (1..=u8::MAX)
+        .zip(counts)
+        .filter_map(|(line, &count)| {
+            let count = Some(count).filter(|&c| c > 0)?;
+            let index = (0..part.steps())
+                .rev()
+                .filter_map(|step| part.index_of(line, step))
                 .find(|&index| after.available(index) > 0)?;
-            h3_towns::index_creature(record, index).map(|c| (creatures.number(c.raw()), count))
+            let creature = part.index_creature(record, index);
+            creature.map(|c| (creatures.number(c.raw()), count))
         })
         .collect()
 }

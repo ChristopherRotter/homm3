@@ -10885,3 +10885,80 @@ code, and the listing's `Offered` 8 bytes larger), `day-start-builds-36` −0.15
 `siege-towns-36`, `fork-towns-36`, `reach-towns-36` ±0.00 %; no baseline moved. **No version
 moved**: town part v14, town state v6, game state v49, protocol v139, replay format v40, action
 encoding v30, map import v39; no pinned hash, golden or report moved.
+
+### T91d2b — the rules over the lines (2026-12-15)
+
+Taken whole by the user at its start (`AskUserQuestion`; offered also cut at the events, b1 the
+lines and the level-keyed inputs, b2 the events and the game's tests). `town/e09-t91d2b` from
+`master` 0919a50 (CI green there: the baseline; the sandbox's own run died with a VM restart after
+its test step passed), `cross-lane` with the user's consent: ai (`h3-game/src/computer/`
+`build.rs`, `artifacts.rs`, `visit.rs`), adventure (`h3-map`'s tests `builds_map.rs`, `towns.rs`:
+the events' setup literals) and map-client (`h3-map-view`'s `town/events.rs`: the event's
+creatures box). Built by one worker sub-agent (interrupted once by a server stop, resumed from
+its transcript).
+
+**Built** (design §169, "The rules over a line", the lines' half; "Level-keyed inputs"; "The
+state", the events):
+- *The capacity:* `MAX_LINES = 15` (a pub engine capacity beside `MAX_STEPS`; const assertions
+  tie it to the listing's nibble and the upgrade's `u64`); `TownCompileError::Capacity { faction,
+  what, count, capacity }` for a record past 15 lines (`compile_lines`) and a part past
+  `MAX_CREATURE_INDEXES` (`check_indexes`, after the records). The interim bound gone
+  (`INTERIM_LINES`, its assertion, the "line n of level n" check); the lines' levels stay
+  non-decreasing. **`TWN-STUB-31` lifted.**
+- *The level-keyed inputs* (L2): `TownRecord::first_line(level) -> Option<(u8, &CreatureLine)>`,
+  the level's lowest place (none for a level without a line), read by the garrison week's drawn
+  level (TWN-GRO-006: a level without a line grows nothing; the counts lowered at that line's
+  indexes), a map's random garrison stack `{ level, upgraded }` and the neutral garrison's rows
+  (TWN-SET-004: row k level k + 1's first line, a row whose level has no line spending no draw,
+  as the zip that stopped at the shorter list did), and the computer's SoD tables by level
+  (CPU dwelling and upgrade values, the artifacts' dwelling creature, the visit's dwelling).
+  **`TWN-STUB-28`** registered (E34: HotA's Factory's two level-7 lines).
+- *The events by line* (TWN-EVT-004): `TownEventSetup::creatures` a `Vec<u16>` by line (the
+  import's seven slots, slot i line i + 1, `to_vec`); `TownEvent::creatures` the part's `lines()`
+  of them (the setup pads with 0 or cuts), hashed whole without a length (SoD's seven: the bytes
+  unchanged); `event_creatures` and `h3-game`'s `Fired` by line; the client's box reads the added
+  creatures by the part's indexes. The writer keeps its own seven-slot format type (nothing
+  feeds it from the `Vec`). `MAX_CREATURE_LEVELS` is the view's and the wire's alone
+  (`TWN-STUB-30`, whose reason no longer names the bound).
+- *The audit* (what the interim bound made ambiguous): already right and kept: the growth's
+  Legion by the line's level and the owner's map dwellings by line and step, `week_of` a line (a
+  variable named `level` renamed) and the month by line, the hire and the upgrade by line and step,
+  `h3-heroes`' `town_growth` by level, `h3-game`'s upgrade listing's nibble the line's place + 1
+  (renamed); `h3-adventure`'s town modules read neither. The view and the wire (`screen.rs`,
+  `index_creature`, the client's `fired.rs`) stay on SoD's seven levels and fourteen indexes
+  (`TWN-STUB-30`, T91e).
+
+*Agent's calls (change freely):* `first_line` returns the line with its number; a neutral row of
+a level without a line spends no draw; the writer left on its own seven slots.
+
+**Tests:** `h3-towns` on two new fixtures: `part_eight_lines` (the Keep's four lines and lines 5
+to 8 of levels 5 to 8, handles 42 to 49, line 8's dwellings; sixteen indexes) and `part_two_lines`
+(a second level-2 line inserted as line 3; ten indexes; level 3's first line is line 4): the
+compile's counts, the growth (the Legion by level for both lines of one level), the first
+creatures, the hire, the upgrade (a listing past seven lines; fifteen lines' nibbles), the events
+by line (the eighth line's count arrives), the week and month (`week_of` line 8), the garrison
+week, the random garrison and the neutral rows by the level's first line; the compile refuses 16
+lines and 9 lines × 4 steps (36 indexes) with `Capacity` (`core_with(true)` gains a fourth step,
+`t:captain`; the pinned hash's core untouched). `h3-pack-towns`: 15 lines compile, 16 refused.
+`h3-game` (`town/tests/recruit.rs`): imp → elf → ent through `GameCommand`s: the week grows only
+step 2, the dialog sells the three steps from the one count, the upgrade into step 2
+(`rules_edited` gives the ent a battle row when the core has one).
+
+**Bench** (callgrind, `master` 0919a50 built in the sandbox → the branch): `legal-towns-36`
+−0.07 %, `day-start-builds-36` +0.26 % (the garrison week's fold no longer inlined),
+`month-start-builds-36` +0.11 %, `day-start-towns-36` +0.03 %, `week-start-taverns-36`,
+`siege-towns-36`, `fork-towns-36`, `reach-towns-36` ±0.00 %; the ai lane's
+`computer-turns-towns-36` +0.05 % (a fired event's creatures copied). **CI's bench gate** failed on
+a drop: `legal-travel-36` −2.07 % against its baseline (`master` 60c9b42's own CI −1.61 %, from
+#1677's Town Portal); in the sandbox `master` 49 807 683 Ir, the branch 49 586 916 (−0.44 %), the
+same shape (no new or lost function, every other count equal: `h3_towns::build::buildable`
+−398 k, its codegen; the listing's closure +84 k): **re-baselined at 49 579 620** (the adventure
+lane's file, under the task's consent). `master`'s `reach-towns-36` +1.56 % and `siege-towns-36`
++1.33 % on CI are its own (the branch ±0.00 %).
+
+**Checks:** scoped verify with original data: all pass but `check-lane` (by design; `--cross-lane`
+ok) and coverage (`master`'s 4 at `h3-game` `setup.rs:968`; five new misses of the first build
+fixed); `cargo check --workspace --all-targets`, workspace clippy `-D warnings`; the clients'
+`verify-once` on fad392f. `master` 1b4ca9e (#1675, the clients and docs alone) merged in. **No
+version moved**: town part v14, town state v6, game state v49, protocol v139, replay format v40,
+action encoding v30, map import v40; no pinned hash, golden or report moved.

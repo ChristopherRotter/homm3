@@ -432,6 +432,86 @@ fn a_neutral_towns_drawn_garrison_has_only_the_records_levels() {
 }
 
 #[test]
+fn a_random_stack_and_a_neutral_row_read_their_level_s_first_line() {
+    // covers: TWN-SET-004
+    // E09 T91d2b (`TWN-STUB-28`): two lines of level 2 (lines 2 and 3), levels 3 and 4 on lines
+    // 4 and 5; a random stack and a row by level read the level's first line.
+    let part = part_two_lines();
+    let random = |slot, level, upgraded| GarrisonStack {
+        slot,
+        creature: GarrisonCreature::Random { level, upgraded },
+        count: 2,
+    };
+    let garrison = [
+        random(0, 2, false),
+        random(1, 2, true),
+        random(2, 3, false),
+        random(3, 4, true),
+        random(4, 5, false),
+    ];
+    let mut rng = draws(14);
+    let army = keep_garrison(&part, Some(&garrison), false, &mut rng);
+    let expected = [
+        stack(0, 20, 2),
+        stack(1, 21, 2),
+        stack(2, 30, 2),
+        stack(3, 41, 2),
+    ];
+    assert_eq!(army, expected);
+    // The eight-line Keep: level 8's line, its upgrade.
+    let eight = part_eight_lines();
+    let army = keep_garrison(&eight, Some(&[random(0, 8, true)]), false, &mut rng);
+    assert_eq!(army, [stack(0, 49, 2)]);
+    // The neutral rows, levels 1 to 4: lines 1, 2, 4 and 5 (not the record's places 1 to 4).
+    let sure = |p: &mut TownParams| {
+        p.neutral_garrison
+            .iter_mut()
+            .for_each(|row| row.chance = 100);
+    };
+    let part = part_changed(sure, |keep| {
+        keep.creatures
+            .insert(2, part_two_lines().town(KEEP).unwrap().creatures[2].clone());
+    });
+    let mut rng = draws(15);
+    let mut reference = rng.clone();
+    let counts: Vec<u32> = (0..4)
+        .map(|_| {
+            reference.range_inclusive(1, 100);
+            reference.range_inclusive(1, 3)
+        })
+        .collect();
+    let army = keep_garrison(&part, None, false, &mut rng);
+    let drawn: Vec<(u16, u32)> = army.iter().map(|s| (s.creature.raw(), s.count)).collect();
+    assert_eq!(
+        drawn,
+        [
+            (10, counts[0]),
+            (20, counts[1]),
+            (30, counts[2]),
+            (40, counts[3])
+        ]
+    );
+    assert_eq!(rng, reference);
+    // A row whose level has no line draws nothing (no draw spent): level 3 removed, rows 1, 2
+    // and 4 draw (lines 1, 2, 4).
+    let gap = part_changed(sure, |keep| {
+        keep.creatures.remove(2);
+    });
+    let mut rng = draws(15);
+    let mut reference = rng.clone();
+    let counts: Vec<u32> = (0..3)
+        .map(|_| {
+            reference.range_inclusive(1, 100);
+            reference.range_inclusive(1, 3)
+        })
+        .collect();
+    let army = keep_garrison(&gap, None, false, &mut rng);
+    let drawn: Vec<(u16, u32)> = army.iter().map(|s| (s.creature.raw(), s.count)).collect();
+    assert_eq!(drawn, [(10, counts[0]), (20, counts[1]), (40, counts[2])]);
+    assert_eq!(rng, reference);
+}
+
+#[test]
 fn the_whole_town_draws_its_garrison_then_its_buildings() {
     // covers: TWN-SET-003, TWN-SET-004
     let part = part();
@@ -443,7 +523,7 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
         interval: 7,
         resources: vec![(GOLD, 500), (WOOD, -2)],
         buildings: slots(&[TAVERN, HORDE_1]).with(NO_BUILDING_SLOT),
-        creatures: [1, 0, 0, 0, 0, 0, 2],
+        creatures: vec![1, 0, 0, 0, 0, 0, 2],
     };
     let mut setup = TownSetup {
         faction: TownFaction::Random { alignment: Some(2) },
@@ -477,7 +557,13 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
         assert_eq!(built.town_static.name, TownName::Map("Keepstead".into()));
         let events = &built.town_static.events;
         assert_eq!(events.len(), 2);
-        assert_eq!(events[1], TownEvent::default());
+        // The creatures by line, the part's four (E09 T91d2b, TWN-EVT-004): none padded with 0,
+        // the map's seven cut (line 7's count dropped).
+        let padded = TownEvent {
+            creatures: vec![0; 4],
+            ..TownEvent::default()
+        };
+        assert_eq!(events[1], padded);
         let first = &events[0];
         assert_eq!(first.buildings, set(&[TAVERN, HORDE_1]));
         assert_eq!(
@@ -486,8 +572,8 @@ fn the_whole_town_draws_its_garrison_then_its_buildings() {
         );
         assert_eq!((first.first_day, first.interval), (3, 7));
         assert_eq!(
-            (&first.resources, first.creatures),
-            (&event.resources, event.creatures)
+            (&first.resources, first.creatures.as_slice()),
+            (&event.resources, &[1, 0, 0, 0][..])
         );
     }
     // A custom garrison and set, a fixed faction, no name.
