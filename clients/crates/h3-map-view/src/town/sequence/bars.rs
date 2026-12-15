@@ -23,8 +23,9 @@
 //!   close ([`Screen::window_closed`]) the click's end, its question's box ([`Screen::window_asks`])
 //!   the box's cursor, the creature dialog's idle tick (`h3_ui::stats::STEP_MS`, 0x5F4FFE: the
 //!   frames' deadline `frame_deadline` 0x698998, shared, set 100 ms on at its opening and moved on
-//!   by its ticks: recorded, `castle-dismiss`'s `600 due 700`; its creature's steps not drawn,
-//!   *provisional*), the cursor the creature dialog sets ([`Screen::window_cursor`]:
+//!   by its ticks: recorded, `castle-dismiss`'s `600 due 700`; its creature stepped and drawn by
+//!   the host when that deadline moves, `dialog_creature_step` 0x4EB060: E24 M7 T6d4, design-m7
+//!   §7.54), the cursor the creature dialog sets ([`Screen::window_cursor`]:
 //!   `crdeflt.def`'s frame 1 over an item, 0 elsewhere, `h3_ui::stats::Modal::cursor`) kept after
 //!   it (recorded: `castle-dismiss`).
 //! - **The hero screen** (mode 4; E24 M7 T6d3, design-m7 §7.52): asked of the host, which lays
