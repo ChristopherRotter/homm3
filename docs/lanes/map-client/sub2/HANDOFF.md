@@ -14,9 +14,9 @@ lane HANDOFF's (three sessions).
   faithful first). **T1 to T5 done**. **T6** cut by the user by window (`QUEUE.md`): **T6a** (the
   town-only windows), **T6b** (the Thieves' Guild) and **T6c** (the town events' boxes: read,
   recorded, drawn, and since T6c4 in play, §7.49) **done**. **T6d** (M6's dialogs over the town
-  screen) cut by the user by phase: **T6d1** read (§7.50) and **T6d2** recorded (§7.51: four
-  sequences, `drawn = false`) **done**; **next: T6d3** drawn (the queue's entry), then T6d4 in play,
-  T7, T8; the inbox's E09 T90 read-in (the town screen's v139 facts and `TownCommand::Switch`,
+  screen) cut by the user by phase: **T6d1** read (§7.50), **T6d2** recorded (§7.51) and **T6d3**
+  drawn (§7.52, §7.53: the four sequences and `castle-morale` exact) **done**; **next: T6d4** in
+  play (the queue's entry, with what T6d3 left for it), then T7, T8; the inbox's E09 T90 read-in (the town screen's v139 facts and `TownCommand::Switch`,
   lifting `stub: MCL-Q303`) is a small job beside them. Each done task: `docs/epics/E24-log-m7.md`;
   the design: `E24-design-m7.md` (§7).
 - **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
@@ -24,18 +24,21 @@ lane HANDOFF's (three sessions).
   shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
   hosted once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q312**, **MCL-STUB-205**;
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q313**, **MCL-STUB-205**;
   protocol **v122** since T4d1. Open: MCL-Q308 (built at E09 T87: the inbox's entry, the client's
   close to drop; a small job for a session's spare time), MCL-Q309 (the guild's best hero by its
   type), MCL-Q310 (the tactic line; both the town lane's, its inbox told; (a) built at T6b3),
-  MCL-STUB-201 (a visit's level-ups not over the town screen), -202 (the creature dialog's
-  upgrade over it).
+  MCL-STUB-201 (a visit's level-ups not over the town screen in play), -202 (the creature
+  dialog's Upgrade in play: the replay offers it since T6d3, play passes no treasury).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6d1 and T6d2's (`map-client/e24-m7-t6d`, docs, the harness and its
-  data; not cross-lane); watch it until it merges. T6c4's #1658 merged.
+- **Open pull requests:** T6d3's (`map-client/e24-m7-t6d3`: the map client, its view, the
+  harness's data; not cross-lane); watch it until it merges. T6d1 and T6d2's #1664 merged.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
-  `hero-right`, `castle-upgrade` (about four minutes each under Wine) and `dungeon-levels` (two).
+  `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
+  since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
+  kept armies, experience and level-up offers into its engine game: `town_frames/heroes.rs`,
+  `levels.rs`, §7.52, §7.53).
 - **The town events' sequences** (since T6c2): `h3map.py frames --only <id> --no-check` of
   `seat-town-event`, `-many`, `-start` and `turn-town-visit` (about eight minutes each under Wine,
   `turn-town-visit` three; nothing compiling beside: the TRAPS), then `frames --reuse --only <id>`
@@ -83,6 +86,18 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-14/15, M7 T6d3** (offered cut in three, the hero screen and the right presses /
+  the Upgrade / the level-ups; taken whole by the user; the originals staged from the user's
+  machine at the start; a sandbox of two cores; two server stops, the second worker resumed from
+  its transcript; the disk filled by `clients/target` and the ballast). #1664 found merged. Built
+  by two worker agents: part A (§7.52) the hero screen from a portrait and the bars' right presses
+  (quick view, the held creature dialog with the town), the replay's engine game given the kept
+  armies and experience; part B (§7.53) the Upgrade's offer (the engine's `town_upgrades` and
+  `upgrade_price`), its question and Yes, the visit's level-ups from the recording's offers.
+  MCL-Q312 (the user: record it now): `castle-morale` recorded, the Brotherhood supersedes the
+  Tavern (the engine's). `master` merged in twice. Tests, check.sh (coverage 0 missed), `drawn`
+  (65 town sequences exact), the scoped verify; the PR.
+
 - **2026-12-14 (evening), M7 T6d1 and T6d2** (T6d cut by the user by phase as T6b and T6c, T6d1 and T6d2
   taken for one session; the originals staged from the user's machine at the start; the VM
   restarted once, the setup's baseline lost). #1658 found merged. Read (§7.50: the hero screen's
@@ -101,12 +116,3 @@ lane HANDOFF's (three sessions).
   closes the timed events' boxes (Blue's day 1, day 8's); `Loop::ai_end` opens them after a
   computer's turn in sight too. Tests, check.sh (coverage 100 %), `drawn` (0 not the same), the
   scoped verify; `master` merged in twice; #1658.
-
-- **2026-12-11, M7 T6c3b** (taken whole with a stop at its seam, T6c3b1 the start's boxes /
-  T6c3b2 the visit's; not needed; the originals staged from the user's machine at the start).
-  #1640 found merged. `turn-town-visit` re-recorded (the same timeline); its turn read under the
-  first box (Blue's window, no selection: `turn::before`), the boxes over the computer's screen
-  before the start's redraw (`NextTurn::before`, `Told::Before`, `Live::started`), the visit's
-  Stables box laid out as `message_box`'s and its 400 points; `MCL-STUB-204` lifted; exact, no
-  `drawn = false` left. `master` (#1641) merged in. Tests, `drawn`, `check.sh`, the scoped verify;
-  #1646.
