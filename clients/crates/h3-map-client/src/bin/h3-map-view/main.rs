@@ -302,7 +302,8 @@ commands:
           from --packs): its view opens at the seat's turn and stays through the other players'
           turns (End Turn waits for its next turn, the others' turns then played as a computer's;
           the reach and the hall's offer asked without waiting), until the game ends or the
-          window closes; no --days, --script or --drop.
+          window closes; no --days or --script. Its --drop (E24 M8 T5c2) drops the connection at
+          the window's first pass at that day and re-takes the seat, the view living on.
 ";
 
 fn main() -> ExitCode {

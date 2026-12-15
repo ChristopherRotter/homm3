@@ -301,6 +301,17 @@ pub(crate) trait Session {
     fn kept(&mut self, _now: u64) -> Result<Option<KeptMessage>, String> {
         Ok(None)
     }
+    /// The connection dropped and the seat re-taken by its token at the host's `now` (ms) once
+    /// the drop planned is due (E24 M8 T5c2, design-m8 §8.32: a server's seat, `connect --window
+    /// --drop`): what happened, a line each (none: nothing dropped). The view lives on through
+    /// it: what the seat missed is told as any frame ([`Session::waited`] grafts the others'
+    /// turns), the seat's clock told anew. None by default (a hot seat's, a record's).
+    ///
+    /// # Errors
+    /// The session's (the dial, the welcome, the re-join's record).
+    fn dropped(&mut self, _now: u64) -> Result<Vec<String>, String> {
+        Ok(Vec::new())
+    }
     /// The host's clock read at `now` (ms) when the session's deadline is due (its first reading
     /// too): whether the turn the view shows still runs (E24 M5 T8, F1, R1-1: not when its time
     /// ran out and the viewer's next turn runs).
@@ -1908,6 +1919,13 @@ pub(crate) fn window(
         // leaves the view; with no clock shown, the view left at once. Over a server (E24 M8
         // T5c1, design-m8 §8.31) the End Turn waits and the view lives on: its turns once they run
         // again each show their own expiry.
+        // A drop and re-join (E24 M8 T5c2, design-m8 §8.32): at the main loop's first pass at the
+        // day planned, outside a battle; the view lives on through it.
+        if let Some(s) = session.as_deref_mut() {
+            let t = clock.ms(now);
+            let dropped = s.dropped(host_ms(win))?;
+            lines.extend(dropped.into_iter().map(|line| format!("{t} ms: {line}")));
+        }
         let runs = match session.as_deref_mut() {
             Some(s) => s.tick(host_ms(win))?,
             None => true,

@@ -45,7 +45,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use h3_battle_client::connect::{hex, pin, printable, read_pins};
@@ -166,6 +166,20 @@ pub struct Remote {
     ping: Cell<Option<(u32, Sent)>>,
     pings: Cell<u32>,
     pinged: RefCell<Vec<u32>>,
+    /// Where and how the seat was dialed (E24 M8 T5c2): a planned drop's re-join dials so again.
+    redial: Redial,
+    /// The day its view reaches when the connection is dropped and the seat re-taken (E24 M8
+    /// T4c, the window's since T5c2: [`Online::dropped`]); none: never.
+    drop: Option<u32>,
+}
+
+/// Where and how a seat was dialed (E24 M8 T5c2, *provisional*): the address, the hello's name
+/// and the pins file, owned for a later re-join.
+#[derive(Debug, Clone)]
+struct Redial {
+    address: String,
+    name: String,
+    pins: PathBuf,
 }
 
 /// The adapter's clock at a ping's send (MCL-Q106 (b): the round trip is the adapter's, never the
@@ -208,7 +222,20 @@ impl Remote {
             ping: Cell::new(None),
             pings: Cell::new(0),
             pinged: RefCell::new(Vec::new()),
+            redial: Redial {
+                address: dial.address.to_owned(),
+                name: dial.name.to_owned(),
+                pins: dial.pins.to_owned(),
+            },
+            drop: None,
         })
+    }
+
+    /// The connection planned to drop once the seat's view shows `day` (E24 M8 T4c; in a window
+    /// since E24 M8 T5c2, `connect --drop`), the seat then re-taken at once by its token over a
+    /// new connection dialed as this one was ([`Online::dropped`]); none: never.
+    pub const fn plan_drop(&mut self, day: Option<u32>) {
+        self.drop = day;
     }
 
     /// The connection dropped and the seat re-taken by its token over a new one (E24 M8 T4c):
@@ -535,6 +562,45 @@ impl Online {
     /// [`Remote::rejoin`]'s.
     pub fn rejoin(&mut self, dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(), String> {
         self.host_mut().rejoin(dial, lines)
+    }
+
+    /// The connection dropped and the seat re-taken by its token at once (E24 M8 T4c; the
+    /// window's since T5c2, design-m8 §8.32) once its view reaches the day planned
+    /// ([`Remote::plan_drop`]), outside a battle of its: whether it did (the plan then spent).
+    /// The new connection is dialed as the first was; what the seat missed and the fresh snapshot
+    /// are folded at the next call.
+    ///
+    /// # Errors
+    /// [`Remote::rejoin`]'s.
+    pub fn dropped(&mut self, lines: &mut Vec<String>) -> Result<bool, String> {
+        let player = self.host().player();
+        let view = self.seat(player).and_then(|s| s.view.as_ref());
+        let today = view.map_or(0, |v| v.day);
+        // stub: MCL-STUB-32 (a re-join inside the seat's battle: E24 M8 T8).
+        let fights = self.fighting() == Some(player);
+        if fights || self.host().drop.is_none_or(|day| today < day) {
+            return Ok(false);
+        }
+        let remote = self.host_mut();
+        remote.drop = None;
+        lines.push(format!("day {today}: dropped the connection"));
+        let Redial {
+            address,
+            name,
+            pins,
+        } = remote.redial.clone();
+        let ask = Ask::Join(remote.game);
+        let dial = Dial {
+            address: &address,
+            ask: &ask,
+            player: player.raw(),
+            computers: &[],
+            token: None,
+            name: &name,
+            pins: &pins,
+        };
+        remote.rejoin(&dial, lines)?;
+        Ok(true)
     }
 }
 
