@@ -53,9 +53,16 @@ or Auto Combat first): **three tasks**, each its own pull request.
 - **T6a done** (2026-12-15, `map-client/e24-m8-t6a`; design-m8 §8.35, log "M8 T6a"): the seat's
   own battle in the window against monsters in its turn, the turn's timer the server's, a turn
   run out in the battle; `connect --pressed`; the runner `battle.online.window.sh`.
-- **T6b** (next): two humans' battle in both windows (the defender's opened while its view waits), a
-  computer's attack on a waiting seat, the battle's chess clocks, a level-up's own time and the
-  wait for another's (`MCL-STUB-37`).
+- **T6b** cut in three by the user at its start (2026-12-15; offered: three, two (every battle in
+  the waiting window, then the clocks), whole), each its own pull request:
+  - **T6b1** (in progress, `map-client/e24-m8-t6b1`): the server's computer attacks a waiting
+    seat: the defended battle in the waiting window (in a network game the original shows no
+    "under attack" box and no cover, design §5.34: the walk, the battle at once, the computer's
+    turn going on in view), the defender's level-up after it asked untimed.
+  - **T6b2:** two humans' battle in both windows (the defender's through T6b1's path, the
+    attacker's turn timer stopped and resumed, SRV-Q32), the battle's chess clocks (how they show:
+    a question at its start; the original has no clock in battles).
+  - **T6b3:** a level-up's own time and the wait for another's (`MCL-STUB-37`).
 - **T6c:** Auto Combat over the wire (MCL-Q98, `MCL-STUB-31`; `cross-lane`: the server's part,
   then the client's).
 

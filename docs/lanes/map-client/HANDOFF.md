@@ -19,8 +19,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   by mouse and keys against a headless Blue on a local server); **T6** (battles over
   the wire) cut in three by the user (2026-12-15, the queue): **T6a done** (the seat's own
   battle in the window, §8.35; its runner `clients/map/games/battle.online.window.sh`, `connect
-  --pressed`); **next T6b** (two humans' battle, a computer's attack on a waiting seat, the
-  battle's and a level-up's clocks, `MCL-STUB-33`, `-37`), then T6c (Auto Combat, MCL-Q98,
+  --pressed`); **T6b** cut in three by the user (2026-12-15, the queue): **T6b1 in progress**
+  (the server's computer attacks a waiting seat), then T6b2 (two humans' battle, the chess
+  clocks), T6b3 (a level-up's time, `MCL-STUB-37`); then T6c (Auto Combat, MCL-Q98,
   `MCL-STUB-31`, `cross-lane`). `SRV-STUB-10` deferred by the
   user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
@@ -67,6 +68,11 @@ Moved to `TRAPS.md`: the gate's and `h3map.py`'s staged files, a template's clas
 The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane's research items: `ASSET-NOTES.md` here.
 
 ## Recent sessions
+
+- **2026-12-15 evening, E24 M8 T6b1, in progress** (T6b cut in three by the user): branch
+  `map-client/e24-m8-t6b1`; the original data staged before the PC left. Done: the cut recorded.
+  Next: the box-less defended battle in the waiting window (h3-map-view's `Defend`, play's
+  `live_turns`, the window's hand-over), loopback tests, a runner, the docs.
 
 - **2026-12-15, E24 M8 T6a** (T6 cut in three by the user; the PC away at the start, back
   mid-session: the original data staged then). The seat's own battle in the window over the wire
