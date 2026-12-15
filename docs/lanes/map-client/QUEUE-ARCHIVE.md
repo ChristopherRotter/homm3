@@ -2240,6 +2240,38 @@ Cut in three by the user at its start (2026-12-09), each its own pull request; t
           system lines, the wire's lines, whispers, ping and turn line in the window; MCL-Q108;
           design-m8 §8.30; the log's "M8 T5b2c4b").
 
+#### T5 — the rest of its entry (**done** 2026-12-15 with T5c3; design-m8 §8.31 to §8.34; the entry as it stood in `QUEUE.md`, verbatim, T5c3 marked done)
+
+
+- The epic's M8 scope: the window's view fed from a server's connection (`remote::Online` in
+  `play`'s window, as `HotSeat` is now), the other players' moves live in its sight (the
+  other-turn panel, Enemy speed), the server's turn clock (`GameClock`). From T4: the window's
+  synchronous `moves` answered over the wire (design-m8 §8.2's table), a drop and re-join in the
+  window (`Online::rejoin`; inside a battle `MCL-STUB-32`, T8's), the seat's record written as
+  `connect --record` writes it.
+- **The user's answers** (2026-12-09): three parts, each its own pull request, the map client
+  only; **the queries asynchronous now** (offered: a blocking round trip), latency hiding perhaps
+  later (a prefetch). Battles in the window over the wire stay T6's (a stub meanwhile).
+- **T5a done** 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.19).
+- **T5b done** 2026-12-14 (its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.20 to §8.30).
+- **T5c — the server's clock, a re-join, the record:** cut in three by the user at its start
+  (2026-12-14), each its own pull request; a level-up's own time goes with T6's battles
+  (`MCL-STUB-37`).
+  - **T5c1 done** 2026-12-14 (the server's clock in the window; design-m8 §8.31).
+  - **T5c2 done** 2026-12-15 (kept whole by the user; a drop and re-join in the window, the
+    seat's own drop, the view living on; `MCL-STUB-38`; design-m8 §8.32).
+  - **T5c's check done** 2026-12-15 (the agent's addition, taken before T5c3 by the user; the
+    window's check over a long human turn: the replay's grafts kept in the window's start, a
+    quiet seat's keep-alive; its entry in `QUEUE-ARCHIVE.md`; design-m8 §8.33).
+  - **T5c3 done** 2026-12-15 (kept whole by the user; the runner
+    `clients/map/games/judgement-day.online.window.sh`: Red's window by mouse and keys against a
+    headless Blue on a local server, timed turns, the drop, the expiry, the chat heard, the
+    records and the journal checked; design-m8 §8.34). The entry as it stood: the window (Red, by
+    keys: `--keys`) against a headless Blue on a local server under Xvfb, a script as
+    `judgement-day.online.sh` (T5a ran it by hand: design-m8 §8.19, the log), with `--check`, a
+    timed game's expiry and T5c2's drop (`--drop` with `--window`, design-m8 §8.32) among its
+    expectations; `--record` and the record's check at the end work with `--window` since T5a.
+
 ## From the inbox (2026-12-10, E24 M8 T5b2c1's session: the quest log told, Judgement Day's window run)
 
 Done in `map-client/e24-m8-t5b2c1`: `hot_seat::number` numbers `GameQuests` and the seat's and the record player's folds take it (`quests_told`; before, the connection's reader dropped it and the next frame's number broke the sequence); Judgement Day's window file run again with the installation (its replay the script's, the pin `0x8a9a_1108_015e_e5e0` held). The notes as they came:

@@ -1717,3 +1717,61 @@ open turn closed by a graft at 4 000: a loop started afresh from the grown start
 4 000 without the grafts and shows every change the replay showed with them); the loopback
 `a_quiet_seat_keeps_its_connection_alive` (one `Ping` after the interval and none at the next
 drain, another after the interval again, none right after a chat line; its pong no round trip).
+
+### 8.34 The runner (M8 T5c3, 2026-12-15)
+
+**The task** (the queue's T5c3; kept whole by the user, 2026-12-15: offered cut in two, (a) the
+runner with Red's window idle, (b) Red played by keys). The window's run against a server, by hand
+in T5a to T5c's check (their scripts lost with each sandbox), now a committed runner as
+`judgement-day.online.sh` is for the headless game (§8.17).
+
+**Built** (the map client only; the agent's shape, *provisional*):
+
+- **The runner** (`clients/map/games/judgement-day.online.window.sh [--keep]`): a local
+  `h3-server` (its config as the headless runner's, the game's turns timed, `[[host_rules]]
+  turn_minutes = 1`, the seeds pinned); Red's seat in a window under Xvfb, played by the command
+  file `judgement-day.online.window.txt` through `h3play.py run --connect` (Red uploads Judgement
+  Day, `--computer 2`, `--drop 2`, `--record`); Blue's seat headless (`connect --game 1`, the plain
+  player, `--days 2`, retried while the game is not yet created); then its expectations. Both
+  clients the release build (the window's frames are read back as they are made); the server the
+  root's debug build. About 2 minutes of play (the build apart).
+- **Red's game by mouse and keys:** day 1 a key's step into the town refused (Right), the walk to
+  the sulfur mine by two clicks (play's layout: `judgement-day.window.txt`'s points), a key's step
+  west (Left: `0 move 0 2,30,0`), a chat line (Tab, `type hello`, Enter), End Turn (E, Enter for the
+  move reminder); day 2 the drop at its first pass and the re-join (T5c2), the turn left to run out
+  (the server's minute, the expiry's box shown 15 s, T5c1); day 3 quit (Escape: the window's report,
+  its check and the record's). **The window opens black** while the server waits for the other
+  humans (`online_viewed` opens the window before `view_due`): the file awaits the view's frame
+  (its gold at (5, 5)) first. **The days are awaited by the status bar's date:** a pixel of its last
+  digit white only on day 2 (774, 584), another only on day 3 (774, 587) (the digit's pixel at
+  (772, 585) is white on days 1 and 3 alike).
+- **`h3play.py`** (the capture harness): `run --connect "<connect's arguments>"` runs a server's
+  seat's window in place of play's (`connect <arguments> --window --install <dir> --mute --scale 1
+  --check <s>`, the arguments shell-split; `--humans` refused with it), the window awaited up to
+  300 s (it opens once the game runs), its end awaited the run's seconds and 180 s (the headless
+  check and the record's round trip); the window found by the title both share (`h3-map-view`);
+  the verb `type <word>` (the window focused, then `xdotool type`: SDL's text input takes typed text
+  only with the focus).
+- **The headless seat tells what it heard** (`connect::tell_heard`): after the record's check, a
+  line for each of the other players' chat lines, `heard from player <k>: <line>` (a whisper
+  `whispered by player <k>: …`): the runner's expectation on what Blue saw of Red's window.
+- **The expectations:** each seat ends well (Red's check held: every frame read back exact, made
+  afresh the same, the headless loop's check of the whole view the same; each record the
+  server's, byte for byte); Red's report holds the game's clock, its timer, the refused step, the
+  walk of 8 tiles, the key's step of 1, the drop at day 2 and its re-join, the expiry's box; Blue's
+  holds `heard from player 0: hello`; the server's journal (`data/whole/1.journal`, its `Numbered`
+  commands) holds Red's walk and step and **one** End Turn of Red's (day 2's ended by the server's
+  clock).
+
+**Run** (three runs while the file was written, the last with the final file): the last two 514
+and 509 frames, every one exact, the headless check the same (516 and 511 changes); Red's records
+messages 1 to 106, Blue's 1 to 94;
+day 2's turn ran out about 60 s after the re-join (59 819 ms left at it), day 3's timer started
+with about 45 s left (the expiry's box held the window 15 s while the server's clock ran on: as
+§8.31 places it).
+
+**Tests:** `test_h3play.py` (`type`'s line; `connect_args`: connect's arguments shell-split, then
+play's window flags; every kept `*.window.txt` reads and ends in one `quit`, the new file too);
+h3-map-client's `a_headless_seat_s_report_tells_the_lines_it_heard` (a line heard over the
+loopback, then a whisper). The runner itself needs the original data and a display, so it stays a
+hand-started run, as `judgement-day.online.sh`, never CI's.

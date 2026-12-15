@@ -297,13 +297,15 @@ commands:
           is past --days; a line per step. Once its view shows day --drop (outside a battle) it
           drops its connection and re-takes the seat by its token, what it missed from the seat's
           record (E24 M8 T4c). At the end it checks the seat's record against the server's (the
-          part the server keeps, byte for byte) and writes it to --record. With --window (E24 M8
-          T5a) the seat is played by hand in a window (play's window flags, the rules compiled
-          from --packs): its view opens at the seat's turn and stays through the other players'
-          turns (End Turn waits for its next turn, the others' turns then played as a computer's;
-          the reach and the hall's offer asked without waiting), until the game ends or the
-          window closes; no --days or --script. Its --drop (E24 M8 T5c2) drops the connection at
-          the window's first pass at that day and re-takes the seat, the view living on.
+          part the server keeps, byte for byte), writes it to --record and tells the other
+          players' chat lines it heard (E24 M8 T5c3: `heard from player <k>: <line>`, a whisper
+          `whispered by …`). With --window (E24 M8 T5a) the seat is played by hand in a window
+          (play's window flags, the rules compiled from --packs): its view opens at the seat's
+          turn and stays through the other players' turns (End Turn waits for its next turn, the
+          others' turns then played as a computer's; the reach and the hall's offer asked without
+          waiting), until the game ends or the window closes; no --days or --script. Its --drop
+          (E24 M8 T5c2) drops the connection at the window's first pass at that day and re-takes
+          the seat, the view living on.
 ";
 
 fn main() -> ExitCode {

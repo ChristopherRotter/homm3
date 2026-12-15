@@ -24,8 +24,10 @@ class CommandFiles(unittest.TestCase):
         self.assertEqual(h3play.parse("quit"), ("quit", []))
         self.assertIsNone(h3play.parse("   # a comment"))
         self.assertIsNone(h3play.parse(""))
+        # E24 M8 T5c3: a word typed into the focused window (the chat's text).
+        self.assertEqual(h3play.parse("type hello  # the chat"), ("type", ["hello"]))
         for bad in ("click 800 10", "click 1", "rclick 0 600", "rdown 1", "rup 3 4", "wait -1",
-                    "press 3 4", "key"):
+                    "press 3 4", "key", "type", "type two words"):
             with self.assertRaises(ValueError):
                 h3play.parse(bad)
 
@@ -77,6 +79,24 @@ class Runs(unittest.TestCase):
         opts.humans = "0"
         args, _ = h3play.play_args(Path("/bin/play"), opts)
         self.assertEqual(args[-2:], ["--humans", "0"])
+
+    def test_a_seat_s_window_is_connect_s_with_play_s_window_flags(self):
+        # E24 M8 T5c3: `run --connect` runs a server's seat in a window: connect's own arguments
+        # as given (shell-split), then the window's flags as play's, the install absolute.
+        opts = argparse.Namespace(connect="ws://127.0.0.1:7979 --upload 'Judgement Day.h3m' "
+                                  "--player 0 --drop 2", install="install", out="out",
+                                  seconds=300)
+        args, out = h3play.connect_args(Path("/bin/view"), opts)
+        here = Path.cwd()
+        self.assertEqual(out, here / "out")
+        self.assertEqual(args[:8], ["/bin/view", "connect", "ws://127.0.0.1:7979", "--upload",
+                                    "Judgement Day.h3m", "--player", "0", "--drop"])
+        self.assertEqual(args[8:], ["2", "--window", "--install", str(here / "install"),
+                                    "--mute", "--scale", "1", "--check", "300"])
+        opts.measure, opts.drawn_cursor = True, True
+        args, _ = h3play.connect_args(Path("/bin/view"), opts)
+        self.assertNotIn("--check", args)
+        self.assertEqual(args[-3:], ["--measure", "300", "--drawn-cursor"])
 
     def test_a_play_that_outlasts_its_time_is_killed_and_fails(self):
         # E24 M5 T8 (F6, R6-3): a run that hung exits 1, not 0 (`kill` sets no status).

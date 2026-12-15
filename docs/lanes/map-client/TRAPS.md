@@ -720,6 +720,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   T7b). A game by hand: `h3play.py` (the runbook, "A game by hand in play"); End Turn asks the
   move reminder's question while a hero may move, and a new week's box follows the cover's.
   `h3play.py` needs `xdpyinfo` (`apt install x11-utils`; not in the sandbox's image, M5 T9b).
+- **A server's seat's window opens black** (M8 T5c3, design-m8 §8.34): `connect --window` opens
+  its window before the game runs (`online_viewed` waits headless for the seat's first observation
+  inside it), so `h3play.py` finds a black window while the server waits for the other humans: a
+  command file awaits the view's frame first (`await 5 5 ad9252 300`). A pixel awaited for a new
+  day must be of that day's digit alone: the status bar's (772, 585) is white on days 1 and 3.
 - **Play does not wait at the cover; a recording does** (M5 T9b, MCL-Q89): play starts a hot
   seat's turn in the cover's OK's step (the user's Windows run), while a sound recording of the
   original under Wine waits up to 4 s for `NewWeek.wav` (the harness's `xdd.dll` answers the

@@ -1,0 +1,49 @@
+# E24 M8 T5c3 (design-m8 §8.34): Red's seat of `judgement-day.online.window.sh`, played in its
+# window by a player's mouse and keys (`clients/capture/h3play.py run --connect`: `h3-map-view
+# connect --window --check` under Xvfb), against Blue's seat headless and the server's computer
+# (Purple), the game's turns 1 minute each. Red walks on day 1 (a key's step into the town refused,
+# a walk by two clicks, a key's step), says a line in the chat (Blue's report hears it) and ends its
+# turn by keys; its connection drops at day 2's first pass and its seat is re-taken (the runner's
+# `--drop 2`); day 2's turn is left to run out (the expiry's box, the server's clock); it quits on
+# day 3 (Escape: the window's report, its check and the record's).
+#
+# The points are the window's at scale 1, laid out as play's (`judgement-day.window.txt`: the view
+# centred on the selected hero, its tile at (304, 280), a tile (dx, dy) from it at (304 + 32 dx,
+# 280 + 32 dy)). The window opens black while the server waits for Blue's seat: the view's frame
+# (its gold at (5, 5)) is awaited first. The days are awaited by the status bar's date: a pixel of
+# its last digit white only on day 2 (774, 584), another only on day 3 (774, 587).
+
+# day 1, colour 0: the view opens at Red's turn, no cover (a seat's own window)
+await 5 5 ad9252 300
+wait 2
+# 0 move 0 3,34,0 (a key's step east into the town: refused)
+key Right
+wait 1.5
+# 0 move 0 … 3,29,0 (the sulfur mine: the first click shows the path, the second walks it)
+click 336 120
+wait 1.5
+click 336 120
+wait 6.8
+# 0 move 0 2,30,0 (a key's step west)
+key Left
+wait 3
+# the chat: its edit (Tab), the line, said (Enter)
+key Tab
+type hello
+key Return
+wait 1
+# 0 end-turn (E, then Enter for the move reminder's question)
+key e
+wait 1.5
+shot day1-end-turn
+key Return
+# day 2, colour 0: dropped at its first pass and re-joined; the turn runs out after its minute
+# (the expiry's box, shown 15 s)
+await 774 584 ffffff 120
+wait 66
+shot day2-expired
+# day 3, colour 0: Red's turn again; quit
+await 774 587 ffffff 60
+wait 2
+shot day3
+quit
