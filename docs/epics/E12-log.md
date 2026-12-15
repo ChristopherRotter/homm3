@@ -1574,3 +1574,38 @@ the scripts' replays, counts unchanged (`cross-lane` map-client, its inbox told;
 `TRAPS.md`). `cargo test --manifest-path clients/Cargo.toml -p h3-map-client --lib` passes (162).
 
 *For the map-client lane:* GENRLTXT 66 at Visions' and Disguise's casts (its inbox).
+
+### T29a, Visions' reach: the model (2026-12-15, `adventure/e12-t29a`)
+
+T29 cut in two by the user at its start (decision 70): the model now, the switch and the leave
+(`cross-lane` town) as T29b. Baseline: `master` 8f35677 (#1692, T28b, merged before the session;
+CI's run on it stood for the sandbox's full baseline, stopped at once). No version, no golden,
+no bot table moved; not `cross-lane`.
+
+**The adventure** (§43): `h3-adventure/src/visions.rs`, a module of its own (*agent's call*: a
+method of `AdventureState` lands in the `state` codegen unit beside the reach loops, the lane's
+trap). **`VisionsReach { pos, level, square }`** (§43's `Reach` renamed: `h3_adventure::Reach` is
+the pathfinding's), re-exported at the crate root; **`VisionsReach::level_of(state, part, hero)`**
+(the day's level, `DaySpells::visions`, raised to Expert by a stack of
+`AdventureRuleset::visions_creatures`: `Option::max`, `None` below every level);
+**`VisionsReach::of((core, part), state, heroes, hero)`** (none without a level; the effect of the
+core spell bound to `AdventureSpell::Visions` at the level, times `h3_heroes::power` of the store's
+details, 0 without them, at least `[params.spells]`' `visions_min_radius`; the chain of
+combinators leaves no unreachable region: a part that gives a level binds Visions and gives the
+parameters); **`VisionsReach::holds(at)`** (on the hero's map level, dx² + dy² strictly below the
+square). The design's `AdventureState::visions_level` and `visions_reach` (`state/information.rs`)
+are these; ADR-0017 still names the designed ones (T35 rewrites it as built).
+
+**The game:** `h3-game/src/visions.rs`, **`pub mod visions`** (*agent's call*: nothing in the crate
+reads it before T29b, and the lints refuse dead code): **`seers(state, rules, viewer)`** (the
+viewer's own heroes on the map with a reach, in the heroes' order, from the game's store) and
+**`best(seers, at)`** (the highest level among the reaches that hold `at`). `town::view::visions`
+and `in_visions` stay the popups' until T29b.
+
+**Tests:** `h3-adventure`'s `visions/tests.rs` (the level by the cast, 0 included, and by the
+wolf as the Rogue with or without a cast; the radius at each level for Power 2 and 5, a larger
+least radius, a hero without details; the tiles held strictly, either side, the other level, a
+square of 0); `h3-game`'s `tests/visions.rs` (red's seers after a cast at None equal the
+adventure's reach, blue's none; `best` over three overlapping reaches, the other level, none).
+`casts.rs`' `cast_rules_with`, `game` and `cast` made `pub(super)` for it. ADV-INF-005 in the
+catalog (`implemented`).
