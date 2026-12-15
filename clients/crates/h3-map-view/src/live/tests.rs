@@ -797,6 +797,7 @@ fn a_live_parts_casts_read() {
         ("mana = 3", "mana = 3\nto = [28, -2, 0]"),
         ("mana = 3", "mana = 3\nrevealed = 1"),
         ("mana = 3", "mana = 3\nrevealed = [[25, 23, 256]]"),
+        ("mana = 3", "mana = 3\nscuttled = [[18, 13]]"),
     ] {
         let text = good.replace(from, to);
         let bad: toml::Value = text.parse::<toml::Table>().unwrap().into();

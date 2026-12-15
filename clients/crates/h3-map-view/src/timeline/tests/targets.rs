@@ -5,7 +5,7 @@
 
 use super::*;
 
-use super::casts::{Refusal, VIEW_RECT, cast_refused, effects, run_to, run_with, tile};
+use super::casts::{Refusal, VIEW_RECT, cast_refused, casting, effects, run_to, run_with, tile};
 use crate::live::Summoned;
 
 /// The cursor's type, frame and point.
@@ -237,4 +237,22 @@ fn a_target_cast_refused_without_its_facts() {
         s.casts[0].to = Some(tile(8, 11));
     });
     assert!(l.targeting.is_some());
+}
+
+#[test]
+fn the_left_buttons_press_closes_the_dialog_as_a_click_and_its_release_only_moves() {
+    // Given apart (a sequence's `press` and `release`): the release moves the mouse alone (the
+    // lake taken), the press on a free tile closes the dialog with it (the landing).
+    let (start, actions, _, _) = casting("cast-door-lands");
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..700 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    l.run(700, &[Action::Release([500, 276])]).unwrap();
+    let door = l.rules.cast.door_cursor;
+    assert_eq!((l.cursor.frame, l.targeting.is_some()), (door, true));
+    l.run(701, &[Action::Press([340, 148])]).unwrap();
+    assert!(l.targeting.is_none());
+    assert_eq!(l.state(701).hero.map(|h| h.at), Some(tile(13, 10)));
 }
