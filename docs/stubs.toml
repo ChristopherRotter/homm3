@@ -66,7 +66,7 @@ epic   = "E31"
 [[stub]]
 id     = "ADV-STUB-19"
 where  = "crates/h3-game/src/state/cast.rs::GameState::check_cast"
-reason = "The four information spells (Visions, Disguise, View Earth, View Air: the original's adventure_spell cases 2 to 5) have no binding in the adventure part, so a cast of one is refused as not cast on the map (`MapCastError::NotOnMap`): they come with E12's information objects (E08 decision 406; increment 15's design note section 3)"
+reason = "The four information spells (Visions, View Earth, Disguise, View Air: the original's adventure_spell cases 2 to 5) are bound in the adventure part since v35 (E12 T28a) but `AdventureSpell::cast_on_map` keeps them out of the casts: a cast of one is refused as not cast on the map (`MapCastError::NotOnMap`) and none is listed, until Visions' and Disguise's day levels (E12 T28b) and View Earth's and View Air's views (E12 T34) land (E08 decision 406; E12's increment 3 design note sections 42 and 48)"
 epic   = "E12"
 
 # --- server (SRV-STUB-<n>) ---
@@ -408,12 +408,6 @@ id     = "TWN-STUB-29"
 where  = "crates/h3-towns/src/growth.rs::growing"
 reason = "A creature line's steps past the first upgrade are a chain (E09 T91d2a, design note E09-design.md section 169, E18's L3): each step an upgrade of the one before and above it, so a line grows and sells at its highest ever-built step, its higher step's dwelling takes the lower steps' counts and the upgrade goes into it; the garrison week (TWN-GRO-006) draws and lowers the line's base and step 1 alone and its 5 % turns a base into step 1, and a map's random garrison stack 'upgraded' is step 1 (TWN-SET-004). HotA's Sea Dog may be a branch beside the Corsair rather than its chain's next step, which needs a supersede relation of its own: E34 decides (its survey's L3)"
 epic   = "E34"
-
-[[stub]]
-id     = "TWN-STUB-30"
-where  = "crates/h3-towns/src/record.rs::CREATURE_INDEXES"
-reason = "The view's and the wire's interim sizes (E09 T91d1, design note E09-design.md section 169; the user's cut of T91d): a town holds h3_towns::MAX_CREATURE_INDEXES (32) counts and every rule indexes them by the part (TownRuleset::index_of, line - 1 + lines x step, the store hashing the part's indexes() of them), but the views and the wire still carry SoD's fourteen counts and seven levels: CREATURE_INDEXES (14) and MAX_CREATURE_LEVELS (7), Town::available_all (a town's first fourteen counts, h3-cli's trace too), h3_towns::index_creature (SoD's level - 1, + 7 for the upgrade: the clients' reading of a view's index), h3_game's TownBuildingsView::available and TownScreenView (its growth and its GrowthInputs, the engine's inputs' first seven levels and fourteen indexes), h3-protocol's TownBuildings::available and TownScreen and the clients reading them; since E09 T91d2a also h3-protocol's week_kind, which puts a building's week's first two steps on the wire (the engine's WeekKind::Of names a line's steps, up to MAX_STEPS). Exact for a part of seven lines of two steps at most (every shipped pack: seven lines of two steps, fourteen indexes); since T91d2a a part of three or four steps is compiled and since T91d2b one of up to MAX_LINES (15) lines, and its views show its first fourteen counts read by SoD's stride and seven levels (a town event's creatures are by the part's lines since T91d2b, no longer MAX_CREATURE_LEVELS slots). Lifted by E09 T91e (the view's Counts of the part's length, the wire's lists, the protocol's version + 1)"
-epic   = "E09"
 
 [[stub]]
 id     = "AI-STUB-1"

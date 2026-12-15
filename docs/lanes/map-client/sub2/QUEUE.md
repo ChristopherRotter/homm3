@@ -9,33 +9,37 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 T1 to T6 done (the log's "M7 T1a1" to "M7 T6d4"; design §7.1 to §7.55; T5's and T6's entries
 in `QUEUE-ARCHIVE.md`).
 
-### E24 M7 T7 and T8 (outline; each written in full and cut with the user at its start)
+### E24 M7 T7 — a whole hot-seat game through the town screen (cut at its start 2026-12-15)
 
-- **T7** a whole hot-seat game through the town screen, headless by script and in the window by
-  hand. The market, the Tavern, the Shipyard and the University keep their notice until M6's T6
-  merges them (the user, 2026-12-09): hosted at T7 or a later T6e then; a build's visit
-  (`MCL-STUB-205`, design §7.55) with them or apart.
+- **Scope:** a whole two-human hot-seat game whose turns go through the town screen: both towns
+  opened, built in every day, their dwellings' and the fort's hires, the spell book's and a war
+  machine's purchases, the Transformer's work, an Upgrade, the bars' moves and a split, the
+  heroes' moves, a switch, the town events' boxes, a Den of Thieves' guild, a battle's level-up
+  and the new week's growth; every command the engine's (`h3_map_client::script` through the hot
+  seat's session, M5 T7a's), then the same game in the window opening each window (M5 T7b's).
+  The market, the Tavern, the Shipyard and the University keep their notice until M6's T6
+  merges them (the user, 2026-12-09): their clicks show it (no command). The Castle Gate's
+  arrival, once hosted (`MCL-STUB-7`), is a load of the town screen: it asks
+  `GameQuery::TownScreen` as the opening and a switch do (design §7.56); not in T7.
+- **The cut** (the user, 2026-12-15; the four offered recommendations taken):
+  - **T7a** (**done** 2026-12-15: the log's "M7 T7a", design §7.57) the game headless by a
+    script: the new two-human situation `map/town/situations/game-play.toml` (Red's Castle
+    Ravensford and Thornwick, Blue's Necropolis Gloomhallow with its Transformer, a Den of
+    Thieves, a town event each, a neutral stack), its script `clients/map/games/town-game.txt`
+    to **day 8** (the user: a week of builds and the new week's growth and hires; 98 commands
+    accepted, 0 refused, 1 battle); the replay verified, both records read, each seat's view the
+    engine's after every line; `script::tests` pins its report and the final hash
+    0xdbe31e594afbc0f8.
+  - **T7b** the same game in the window by hand (`town-game.window.txt` under Xvfb by
+    `h3play.py`): each window opened from play, every frame read back exact, the window's replay
+    the script's byte for byte, both records the same; the script re-made where the window
+    cannot play a line (M5 T7b's way).
+  - **A build's visit** (`MCL-STUB-205`, design §7.55) its own task after T7b (the user): the
+    game builds the Stables and the buildings visited once only with no hero in their town
+    meanwhile; its line added to the game when the stub is lifted.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
 
 ## Inbox
-
-- 2026-12-11 (the town lane, E09 T90a and T90b, `town/e09-t90`, one pull request, `cross-lane`
-  with the user's consent; **yours to read in, MCL-Q300, MCL-Q303 and MCL-Q304 built**): protocol
-  **v139**: `GameQuery::TownScreen { town }` answered
-  `GameAnswer::TownScreen { town, screen: Option<TownScreen> }` (`wire::game::TownScreen { ship,
-  growth, share_bp, legion, dwellings }`, the arrays as vectors; `h3_game::town_screen`,
-  TWN-VEW-008), for the town's owner and an ally's visiting player, at any time. Ask it at each
-  load of the town screen (the opening, a switch, the Castle Gate's arrival) and after each command
-  sent from it; draw the ship from `ship`; lift `stub: MCL-Q303` in `town/played.rs` and
-  `town/fort.rs` with `growth` (the cells) and the three parts (the growth box: the Statue's line
-  (g + the castle's) × `share_bp` ÷ 10 000, the Legion's `legion[level − 1]`, the dwellings'
-  `dwellings[index]`, the Grail's the rest). T90b: `TownCommand::Switch { town }` (TWN-GLD-005,
-  -006; E09 decision 328): send it for the new town at each switch of the town screen (a list
-  slot, Up, Down) in place of nothing; with a visitor there the visitor, then the garrison hero,
-  learn the guild's spells (`HeroChanged`), no Vortex, Stables or building visited once; refused
-  only as `Open` (`UnknownTown`, `NotOwner`), accepted when it changes nothing. The replay word
-  `town switch <town>` (replay format v40). Then move MCL-Q300, MCL-Q303 and MCL-Q304 to your
-  answered questions.
 
 - 2026-12-11 (the lane, E24 M8 T5b2c3b; taken from the lane's inbox; **for `map-client-sub2`,
   M7's T6d**; T6d's own windows gated and dropped at T6d4, design-m7 §7.54; **the rest stands for
@@ -49,23 +53,6 @@ in `QUEUE-ARCHIVE.md`).
   (design-m8 §8.28) a message the session keeps on such a turn ends the screen with its cancel:
   a window T6d adds over the screen must be dropped there too (`town_play::Hosted::cancel` for
   the host's, the model's `Screen::cancel` for its own).
-
-- 2026-12-10 (the town lane, E09 T87, `town/e09-t87`, `cross-lane`; taken from the lane's inbox;
-  **MCL-Q308 built; nothing breaks**): the engine closes a town's hire after any purchase
-  (`GameState::hire`, GAM-DEC-008 amended; a further answer `NoDecision`, the town's `Recruit`
-  reopens it at the lowered count). Your `Close` after a town's purchase
-  (`town_frames::windows::answered`, `recruit_play::Recruit::play`) is sent only while the hire
-  stays open, so it is never sent now: drop that branch when you next touch them, and move
-  MCL-Q308 to your answered questions.
-
-- 2026-12-10 (the town lane, E09 T86, docs only; taken from the lane's inbox; **your questions
-  decided, built at E09 T87 and T90**): at `TWN-Q52` (E09 decisions 321, 327, 328; design note
-  `E09-design.md` §162, §168). MCL-Q300 and MCL-Q303 by a query, `GameQuery::TownScreen { town }`
-  (the ship on the boat spot, the growth's map parts; asked at each load of the town screen and
-  after each command sent from it; T90); MCL-Q304 (c), `TownCommand::Switch { town }` (T90);
-  MCL-Q308 (b), the engine closes a town's hire after any purchase (T87). Your readers change in
-  those pull requests (`cross-lane`); the stand-ins (`stub: MCL-Q303`, the client's `Close` after a
-  town's purchase) retire then. MCL-Q302 stays yours.
 
 - 2026-12-10 (`map-client-sub1`, E24 M6 T4b4, `map-client/e24-m6-t4b4`; **for the town screen's
   two heroes' meeting, when you take it; nothing to change now**): the meeting is hosted in play

@@ -10962,3 +10962,56 @@ fixed); `cargo check --workspace --all-targets`, workspace clippy `-D warnings`;
 `verify-once` on fad392f. `master` 1b4ca9e (#1675, the clients and docs alone) merged in. **No
 version moved**: town part v14, town state v6, game state v49, protocol v139, replay format v40,
 action encoding v30, map import v40; no pinned hash, golden or report moved.
+
+### T91e — the view and the wire by the part (2026-12-15)
+
+Taken whole by the user at its start (`AskUserQuestion`; offered also cut at the wire: T91e1 the
+engine's side with the wire unchanged, T91e2 the wire's lists, the protocol and the clients).
+`town/e09-t91e` from `master` d89d94b (#1679's merge; CI's run there the baseline: the sandbox's
+own run died with a VM restart), `cross-lane` with the user's consent: server (`h3-protocol`),
+map-client (`h3-map-view`), ai (`h3-cli`'s `ai/trace.rs`) and, asked during the build, adventure
+(`h3-game`'s `lib.rs` re-export, the doc comments of `HireSource::Town` and `HireSeen::Town`,
+`h3-map`'s `tests/view.rs`). Built by the session itself.
+
+**Built** (design §169, "The game, the views, the wire"):
+- *`h3-towns`:* `Counts` (`view.rs`: the first `len` of 32 counts, `Copy`; `from_fn`, `of`,
+  `as_slice`, `get`, `len`, `is_empty`, `EMPTY`); `WeekKind::steps` (a building's week's
+  creatures to the last present step, at least two), read by its hash (bytes unchanged) and the
+  wire. Gone: `CREATURE_INDEXES`, `MAX_CREATURE_LEVELS`, `Town::available_all`, the free
+  `index_creature` (the part's `index_creature` and `index_of` in their place). **`TWN-STUB-30`
+  lifted.**
+- *`h3-game`:* `TownBuildingsView::available` a `Counts` of the part's `indexes()`;
+  `TownScreenView::growth` and the screen's `GrowthInputs` (`legion` by `levels()`, `dwellings`
+  by `indexes()`) `Counts`, its `NEUTRAL` gone; `lib.rs` re-exports `Counts`.
+- *`h3-protocol` (v141):* `TownBuildings::available: Vec<u16>`, `Week::Of::creatures:
+  Vec<Option<u16>>` (`Week` no longer `Copy`: the fold clones it); `week_kind` by
+  `WeekKind::steps`; the town screen's lists from the `Counts`; `HireSeen::Town`'s index
+  documented by the part. A SoD game's JSON is byte-equal (14 and 2 entries).
+- *The map client:* `town/fort.rs`' rows and growths, `town/played.rs`' panel cells and hire by
+  the part's index (`index_of(level + 1, upgraded)`; the original's seven rows and building ids
+  kept), `town/fired.rs`' added creatures by line from the highest step, `engine/played.rs`' Deity
+  row the wire's first two steps (the original's box), the week passed by reference.
+- *`h3-cli`'s trace* lists the part's `indexes()` counts (SoD's 14).
+
+*Agent's calls (change freely):* `Counts` in `h3-towns`' `view.rs`; the screen's `NEUTRAL`
+dropped (the test builds its inputs); the client's Deity row keeps two creatures. **Found:**
+`GameEvent` (`Copy`) grows with `TownChanged`'s view (the largest variant now at least 141
+bytes, clippy's `result_large_err` in a test returning `Err(GameEvent)`: that test now returns a
+reference); measured flat (below).
+
+**Tests:** `Counts`' own; the week's listed steps; the protocol's wire JSON of a SoD and a 3-step
+week, a 3-step week through the events' mapping, a 24-index town screen; the map client's
+`tests/engine.rs` a 3-step week's Deity row; every existing test with the lists.
+
+**Bench** (callgrind; `master` d89d94b built in the sandbox → the branch): `fork-xl-144` equal,
+`random-play-spells-36` +0.0002 %, `legal-heroes-36` +0.07 %, `legal-trades-36` +0.27 %; the
+verify's `bench-check` inside the gate everywhere (its +1.2 % to +1.6 % on the forks,
+`reach-towns-36` and `siege-towns-36` are `master`'s own against the stored baselines).
+
+**Checks:** `h3-protocol` and `h3-server` tests; scoped verify with original data: all pass but
+`check-lane` (by design; `--cross-lane` ok), coverage (`master`'s 4 at `h3-game` `setup.rs:968`)
+and the first run's clippy and test (a test of `h3-map` and one of `h3-game`, fixed); server
+coverage 100 %; the clients' check: one region of `fort.rs` (a missing line's early return)
+folded into the creature's. **Versions:** protocol v141; none else (town part v14, town state v6,
+game state v49, replay format v40, action encoding v30, map import v40); no golden, pinned hash
+or report moved.

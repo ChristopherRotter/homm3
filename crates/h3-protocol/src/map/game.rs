@@ -655,31 +655,22 @@ const fn month_kind(month: MonthKind) -> Month {
     }
 }
 
-/// A week's kind on the wire.
-const fn week_kind(week: WeekKind) -> Week {
+/// A week's kind on the wire; a building's week's creatures its line's steps as listed
+/// (`h3_towns::WeekKind::steps`: to the last present step, at least two; v141, E09 T91e).
+fn week_kind(week: WeekKind) -> Week {
     match week {
         WeekKind::Normal => Week::Normal {},
         WeekKind::Creature(creature) => Week::Creature {
             creature: creature.raw(),
         },
-        // The wire's first two steps (E09 T91d2: the engine's week names the line's steps; the
-        // wire's list of them comes with E09 T91e).
-        // stub: TWN-STUB-30 (the view's and the wire's fourteen counts)
-        WeekKind::Of {
-            creatures: [base, upgrade, ..],
-            bonus,
-        } => Week::Of {
-            creatures: [handle(base), handle(upgrade)],
+        WeekKind::Of { bonus, .. } => Week::Of {
+            creatures: week
+                .steps()
+                .iter()
+                .map(|step| step.map(CreatureTypeId::raw))
+                .collect(),
             bonus,
         },
-    }
-}
-
-/// A creature's handle on the wire, if any.
-const fn handle(creature: Option<CreatureTypeId>) -> Option<u16> {
-    match creature {
-        Some(c) => Some(c.raw()),
-        None => None,
     }
 }
 
@@ -1369,7 +1360,7 @@ pub(crate) fn town_buildings(
     TownBuildings {
         built: WireU64(built.bits()),
         forbidden: WireU64(forbidden.bits()),
-        available,
+        available: available.as_slice().to_vec(),
         portal: portal.map(|summoned| Summoned {
             creature: summoned.creature.raw(),
             count: summoned.count,

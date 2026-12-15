@@ -58,19 +58,6 @@ fn an_index_s_creature_is_its_line_s_step_in_the_part() {
     );
 }
 
-#[test]
-fn a_view_s_interim_index_s_creature_is_its_level_s_or_its_upgrade() {
-    // `TWN-STUB-30`: SoD's fourteen, `level − 1`, `+ 7` for the upgrade.
-    let part = part();
-    let keep = part.town(KEEP).unwrap();
-    let at = |index| index_creature(keep, index);
-    assert_eq!((at(0), at(7)), (Some(creature(10)), Some(creature(11))));
-    assert_eq!((at(3), at(10)), (Some(creature(40)), Some(creature(41))));
-    // Level 3 has no upgrade; the Keep has four levels; past the fourteen indexes none.
-    assert_eq!((at(2), at(9)), (Some(creature(30)), None));
-    assert_eq!((at(4), at(13), at(14)), (None, None, None));
-}
-
 // covers: TWN-GRO-001
 #[test]
 fn a_dwelling_grows_its_creature_s_growth_while_its_upgrade_is_not_built() {

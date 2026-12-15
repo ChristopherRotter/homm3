@@ -4,15 +4,13 @@
 //! T26a1 a town event's creatures (TWN-EVT-004). The week and the month read them (`week.rs`,
 //! E09 T25b1), a neutral town's garrison week and the Portal's draw too (T25b2).
 
-use h3_content::{CreatureTypeId, Ruleset, TOWN_GROWTH_LEVELS};
+use h3_content::{Ruleset, TOWN_GROWTH_LEVELS};
 use h3_contracts::FortLevel;
 
 use crate::building::BuildingSet;
 use crate::derive::Roles;
-use crate::record::{CREATURE_INDEXES, MAX_AVAILABLE, Town};
-use crate::ruleset::{
-    Dwelling, Horde, MAX_CREATURE_INDEXES, MAX_CREATURE_LEVELS, TownRecord, TownRuleset,
-};
+use crate::record::{MAX_AVAILABLE, Town};
+use crate::ruleset::{Dwelling, Horde, MAX_CREATURE_INDEXES, TownRecord, TownRuleset};
 use crate::setup::indexed;
 use crate::siege::fort;
 
@@ -46,20 +44,6 @@ impl GrowthInputs {
         legion: [0; TOWN_GROWTH_LEVELS as usize],
         dwellings: [0; MAX_CREATURE_INDEXES],
     };
-}
-
-/// The creature of `record` at the view's interim index `index` (`TWN-STUB-30`, lifted by E09
-/// T91e: SoD's fourteen, index `level - 1` the level's creature, `level - 1 + 7` its upgrade, as
-/// a view's [`CREATURE_INDEXES`] counts of a SoD part); none for a level the record lacks or a
-/// level without an upgrade. The rules read the part's index ([`TownRuleset::index_creature`]).
-// stub: TWN-STUB-30 (the view's and the wire's fourteen counts)
-pub fn index_creature(record: &TownRecord, index: usize) -> Option<CreatureTypeId> {
-    let (at, step) = (index % MAX_CREATURE_LEVELS, index / MAX_CREATURE_LEVELS);
-    let line = record
-        .creatures
-        .get(at)
-        .filter(|_| index < CREATURE_INDEXES);
-    line.and_then(|line| line.step(u8::try_from(step).unwrap_or(u8::MAX)))
 }
 
 /// The bit of the creature index of `line` (from 1) and `step` in `part`

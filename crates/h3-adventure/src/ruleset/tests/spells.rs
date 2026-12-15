@@ -1,6 +1,7 @@
 //! Tests of the adventure spells' data (E08 T142a; increment 15's design note §3, ADV-SPL-001):
-//! the bindings of core spells to the six behaviours (Town Portal's bound but not built, E09
-//! T77b), their checks, `[params.spells]` and the part's hash.
+//! the bindings of core spells to the ten behaviours (Town Portal's bound but not built, E09
+//! T77b; the four information spells' since E12 T28a), their checks, `[params.spells]`, the
+//! Visions creatures (E12 T28a) and the part's hash.
 
 use h3_content::{SpellCategory, SpellDef, SpellSchoolDef};
 
@@ -68,6 +69,7 @@ const SPELLS: SpellParams = SpellParams {
     portal_points: [300, 300, 300, 200],
     target_range: [9, 8],
     boats_most: NonZeroU16::new(64).unwrap(),
+    visions_min_radius: 3,
 };
 
 /// [`packs`] with `bindings` in `pack` and `params` as the spells' parameters.
@@ -207,11 +209,12 @@ fn each_binding_names_an_adventure_spell_of_the_closure_once() {
         AdventureSpell::ScuttleBoat,
         AdventureSpell::DimensionDoor,
         AdventureSpell::TownPortal,
+        AdventureSpell::Visions,
     ] {
         assert_eq!(
             with("t", vec![bind("t:wade", effect)], None),
             Err(AdventureCompileError::InvalidParams(
-                "a bound Summon Boat, Scuttle Boat, Dimension Door or Town Portal needs \
+                "a bound Summon Boat, Scuttle Boat, Dimension Door, Town Portal or Visions needs \
                  [params.spells]"
             ))
         );
@@ -243,7 +246,7 @@ fn each_binding_names_an_adventure_spell_of_the_closure_once() {
 
 // covers: ADV-SPL-001
 #[test]
-fn the_six_behaviours_have_their_keys_and_targets() {
+fn the_ten_behaviours_have_their_keys_and_targets() {
     let keys = AdventureSpell::ALL.map(AdventureSpell::key);
     assert_eq!(
         keys,
@@ -253,25 +256,157 @@ fn the_six_behaviours_have_their_keys_and_targets() {
             "fly",
             "water_walk",
             "dimension_door",
-            "town_portal"
+            "town_portal",
+            "visions",
+            "view_earth",
+            "disguise",
+            "view_air"
         ]
     );
     for spell in AdventureSpell::ALL {
         assert_eq!(AdventureSpell::from_key(spell.key()), Some(spell));
     }
-    // The first five's targets do not depend on the mastery (Town Portal's: below).
-    for spell in &AdventureSpell::ALL[..5] {
+    // Every target but Town Portal's is the same at every mastery (Town Portal's: below).
+    for spell in AdventureSpell::ALL
+        .iter()
+        .filter(|&&s| s != AdventureSpell::TownPortal)
+    {
         for mastery in 0..=3 {
             assert_eq!(spell.targets_at(mastery), spell.targets());
         }
         assert_ne!(spell.targets(), spell.untargeted());
     }
-    assert_eq!(AdventureSpell::from_key("visions"), None);
+    assert_eq!(AdventureSpell::from_key("view_water"), None);
     let targets = AdventureSpell::ALL.map(AdventureSpell::targets);
-    assert_eq!(targets, [false, true, false, false, true, true]);
-    // The codes are the places in the original's order (E09 T78b: Town Portal's the sixth).
+    assert_eq!(
+        targets,
+        [
+            false, true, false, false, true, true, false, false, false, false
+        ]
+    );
+    // The codes are the places in the original's order (E09 T78b: Town Portal's the sixth), the
+    // four information spells' appended (E12 T28a, increment 3's design note §42).
     let codes = AdventureSpell::ALL.map(AdventureSpell::code);
-    assert_eq!(codes, [0, 1, 2, 3, 4, 5]);
+    assert_eq!(codes, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    // The four are bound but not cast until their rules land (ADV-STUB-19).
+    let cast = AdventureSpell::ALL.map(AdventureSpell::cast_on_map);
+    assert_eq!(
+        cast,
+        [
+            true, true, true, true, true, true, false, false, false, false
+        ]
+    );
+}
+
+/// [`packs`] with Visions bound to `t:wings` (none: no binding), `creatures` in the packs'
+/// `[adventure_visions]` (`t`'s, then `u`'s) and `radius` as Visions' least radius.
+fn visions(
+    bound: bool,
+    creatures: [&[&str]; 2],
+    radius: u8,
+) -> Result<AdventureRuleset, AdventureCompileError> {
+    let packs = edit(|p| {
+        if bound {
+            pack(p, "t").spells = vec![bind("t:wings", AdventureSpell::Visions)];
+        }
+        for (id, keys) in ["t", "u"].into_iter().zip(creatures) {
+            pack(p, id).visions = keys.iter().map(|k| key(k)).collect();
+        }
+        pack(p, "t").params.as_mut().unwrap().spells = Some(SpellParams {
+            visions_min_radius: radius,
+            ..SPELLS
+        });
+    });
+    AdventureRuleset::compile(&spell_core(), &packs)
+}
+
+// covers: ADV-SPL-001
+#[test]
+fn the_information_spells_are_bound_with_the_visions_creatures() {
+    // E12 T28a (increment 3's design note §42, §43): the four bound, none a source of the
+    // listing or the targets' query while their casts are refused (ADV-STUB-19); Visions' least
+    // radius and the Visions creatures in handle order, each named once, a Visions binding needed.
+    let core = spell_core();
+    let id = |k: &str| core.spell_by_key(k).unwrap();
+    let part = with(
+        "u",
+        vec![
+            bind("t:wings", AdventureSpell::Visions),
+            bind("t:wade", AdventureSpell::Disguise),
+            bind("u:mist", AdventureSpell::ViewAir),
+        ],
+        Some(SPELLS),
+    )
+    .unwrap();
+    assert_eq!(
+        part.adventure_spell(id("u:mist")),
+        Some(AdventureSpell::ViewAir)
+    );
+    assert!(part.cast_sources().spells().is_empty());
+    assert!(part.target_sources().spells().is_empty());
+    // View Earth, Disguise and View Air read no parameters.
+    for effect in [
+        AdventureSpell::ViewEarth,
+        AdventureSpell::Disguise,
+        AdventureSpell::ViewAir,
+    ] {
+        assert!(with("t", vec![bind("t:wade", effect)], None).is_ok());
+    }
+    let creature = |k: &str| core.creature_by_key(k).unwrap();
+    let part = visions(true, [&["t:gog", "t:imp"], &["u:wisp"]], 3).unwrap();
+    assert_eq!(
+        part.visions_creatures(),
+        [creature("t:imp"), creature("t:gog"), creature("u:wisp")]
+    );
+    assert_eq!(
+        part.params().spells().map(|p| p.visions_min_radius),
+        Some(3)
+    );
+    assert!(
+        visions(false, [&[], &[]], 3)
+            .unwrap()
+            .visions_creatures()
+            .is_empty()
+    );
+    // The refusals.
+    let twice = Err(AdventureCompileError::InvalidParams(
+        "a Visions creature is named twice",
+    ));
+    assert_eq!(visions(true, [&["t:imp", "t:imp"], &[]], 3), twice);
+    assert_eq!(visions(true, [&["t:imp"], &["t:imp"]], 3), twice);
+    assert_eq!(
+        visions(false, [&["t:imp"], &[]], 3),
+        Err(AdventureCompileError::VisionsUnbound)
+    );
+    assert_eq!(
+        visions(true, [&["t:ghost"], &[]], 3),
+        Err(AdventureCompileError::UnknownCreature("t:ghost".into()))
+    );
+    assert_eq!(
+        visions(true, [&["u:wisp"], &[]], 3),
+        Err(AdventureCompileError::ReferenceOutsideDependencies {
+            key: "u:wisp".into(),
+            pack: "t".into(),
+        })
+    );
+    assert_eq!(
+        AdventureCompileError::VisionsUnbound.to_string(),
+        "[adventure_visions] names creatures but no spell is bound to Visions"
+    );
+    // The part's hash sees the four's codes, the radius and the creatures.
+    let hashes = [
+        visions(true, [&[], &[]], 3),
+        visions(true, [&[], &[]], 4),
+        visions(true, [&["t:imp"], &[]], 3),
+        visions(true, [&["t:gog"], &[]], 3),
+        visions(true, [&["t:imp", "t:gog"], &[]], 3),
+        with("t", vec![bind("t:wings", AdventureSpell::ViewEarth)], None),
+        with("t", vec![bind("t:wings", AdventureSpell::Disguise)], None),
+        with("t", vec![bind("t:wings", AdventureSpell::ViewAir)], None),
+    ]
+    .map(|part| part.unwrap().content_hash());
+    let distinct: BTreeSet<u64> = hashes.iter().copied().collect();
+    assert_eq!(distinct.len(), hashes.len());
 }
 
 // covers: ADV-SPL-001, TWN-HBL-002, TWN-TPT-002

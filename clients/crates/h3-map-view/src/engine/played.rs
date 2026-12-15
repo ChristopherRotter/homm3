@@ -519,7 +519,7 @@ pub fn played(
     // The week's and the month's numbers by the start's day (E24 M5 T3b: a live start's; 1 at
     // the game's), each 7 and 28 days.
     let day = observation.day.max(1) - 1;
-    let mut week = (day / 7 + 1, observation.week);
+    let mut week = (day / 7 + 1, observation.week.clone());
     let mut month = (day / 28 + 1, observation.month);
     let mut visits: Vec<Visit> = Vec::new();
     // The visit the next events belong to (the last one, from its walk to another command), and
@@ -894,7 +894,7 @@ pub fn played(
                                 walk.sea = landed(*at, *boat, *facing).or(walk.sea);
                             }
                         }
-                        GameEvent::WeekStarted { week: n, kind } => week = (*n, *kind),
+                        GameEvent::WeekStarted { week: n, kind } => week = (*n, kind.clone()),
                         GameEvent::MonthStarted { month: n, kind } => month = (*n, *kind),
                         GameEvent::TurnStarted { player } if *player == viewer => {
                             starts = true;
@@ -913,7 +913,7 @@ pub fn played(
                                         loaded,
                                         art,
                                         rules,
-                                        (week, month),
+                                        (&week, month),
                                         (o.colour, heroes_of(&o.walks)),
                                     ));
                                     lists.push(list(&observation, viewer));
@@ -930,7 +930,7 @@ pub fn played(
                     }
                 }
                 if starts {
-                    turns.push(turn(&observation, loaded, art, rules, week, month));
+                    turns.push(turn(&observation, loaded, art, rules, &week, month));
                     // What its start fired (E24 M7 T6c4, design-m7 §7.49).
                     let picks = loaded.live.as_ref().and_then(|l| l.picks);
                     let numbers = (rules, &loaded.creatures);
@@ -1082,7 +1082,7 @@ pub fn played(
             loaded,
             art,
             rules,
-            (week, month),
+            (&week, month),
             (o.colour, heroes_of(&o.walks)),
         ));
         lists.push(list(&observation, viewer));
@@ -1652,7 +1652,7 @@ fn computer_turn(
     loaded: &Loaded,
     art: &MapArt,
     rules: &GameRuleset,
-    (week, month): ((u32, Week), (u32, Month)),
+    (week, month): (&(u32, Week), (u32, Month)),
     (colour, heroes): (u8, usize),
 ) -> Value {
     let mut table = Table::new();
@@ -1698,7 +1698,7 @@ fn turn(
     loaded: &Loaded,
     art: &MapArt,
     rules: &GameRuleset,
-    week: (u32, Week),
+    week: &(u32, Week),
     month: (u32, Month),
 ) -> Value {
     // The panels' kingdom; their status window, kingdom's window and choices are the start's.
@@ -1728,20 +1728,21 @@ fn turn(
 
 /// A week's `[kind, name or creature]` (`crate::live::Calendar`): a normal one's name the
 /// client's (MCL-Q40 (b)), a building's week the Deity's (kind 2; since E24 M5 T4c, design §5.29,
-/// with the engine's creatures and growth, `[2, creature, upgrade, bonus]`, −1 none); a creature
-/// by the original's number (`creatures`, E24 M5 T4c).
-fn week_calendar((n, kind): (u32, Week), creatures: &Creatures) -> Value {
+/// with the engine's creatures and growth, `[2, creature, upgrade, bonus]`, −1 none: the line's
+/// first two steps, the original's box's two, of the wire's list since E09 T91e); a creature by
+/// the original's number (`creatures`, E24 M5 T4c).
+fn week_calendar(&(n, ref kind): &(u32, Week), creatures: &Creatures) -> Value {
     let number = |c: u16| i64::from(creatures.number(c));
-    match kind {
+    match *kind {
         // stub: MCL-Q40 (a normal week's name: the client's)
         Week::Normal {} => row(&[0, name(n, WEEK_NAMES)]),
         Week::Creature { creature } => row(&[1, number(creature)]),
         Week::Of {
-            creatures: [first, second],
+            ref creatures,
             bonus,
         } => {
-            let creature = |c: Option<u16>| c.map_or(-1, number);
-            row(&[2, creature(first), creature(second), i64::from(bonus)])
+            let creature = |at: usize| creatures.get(at).copied().flatten().map_or(-1, number);
+            row(&[2, creature(0), creature(1), i64::from(bonus)])
         }
     }
 }

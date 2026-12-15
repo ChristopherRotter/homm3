@@ -4,20 +4,33 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28 below, T29 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28a done (2026-12-15; T28 cut in two, decision 69), T28b below, T29 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T28 — the day levels and the four bindings** (`adventure/e12-t28`; design note §42, §43's
-data, §51's row 3). **Scope:** `DaySpells` (adventure state hash v36); the four spells bound (part
-v35: codes 6 to 9), `visions_min_radius`, `[adventure_visions]`, `VisionsUnbound`; Visions' and
-Disguise's casts; `ADV-STUB-19` narrowed to View Earth and View Air; the own view's two levels
-(`h3-protocol`, `cross-lane` server); `CAST_SPELLS` 6 → 10, action encoding v31 (decision 63,
-`cross-lane` ai: `h3-sim`'s `adventure/action.rs` and its tests); every golden re-hashed
-(`homm3-rerecord-replays`); ADV-INF-004, ADV-SPL-001 amended. Big, with two `cross-lane` lanes and
-the bench (the cast listing is hot): look for a seam (e.g. the state and part first, the env's
-encoding and the protocol second) and confirm it with the user. **Depends on:** T27b (done).
-**Status:** ready.
+**E12 T28b — the day levels** (`adventure/e12-t28b`; design note §42, decision 69: T28a bound the
+four, part v35, and the env's ten casts, v31). **Scope:** `DaySpells`' `visions` and `disguise`
+(adventure state hash v36); Visions' and Disguise's casts (`apply_cast` sets the levels at the
+mastery; a recast overwrites; the new day clears, a boarding keeps); `AdventureSpell::cast_on_map`
+and `ADV-STUB-19` narrowed to View Earth and View Air (the listing's sources then take Visions and
+Disguise: measure `legal-heroes-36` and `random-play-spells-36` against `master`, the cast listing is hot);
+the own view's two levels (`h3-protocol`'s `DaySpells` and its mapping, a protocol version,
+`cross-lane` server); every golden re-hashed (`homm3-rerecord-replays`); ADV-INF-004 (catalog),
+ADV-SPL-002 amended; the map-client lane told GENRLTXT 66. **Depends on:** T28a (#1684). **Status:**
+ready.
 
 ## Inbox
+
+- 2026-12-15 (the town lane, E09 T91e, `town/e09-t91e`, `cross-lane` with the user's consent;
+  **in your files; for your review, nothing to do**): `h3-game`'s `lib.rs` re-exports
+  `h3_towns::Counts` in place of the removed `CREATURE_INDEXES` (`TownBuildingsView::available`
+  and the town screen's lists by the part's length, E09 design §169); the doc comments of
+  `HireSource::Town` (`h3-adventure`'s `command.rs`) and `HireSeen::Town` (`h3-game`'s
+  `observe.rs`) name the index `line − 1 + lines × step` (SoD's `level − 1`, `+ 7`). No version.
+- 2026-12-15 (the ai lane, E31 T6e3, `ai/e31-t6e3`, `cross-lane` under AI-Q82 (1), AI-Q85; **in
+  your files, for your review, nothing to do**): the towns' arms of the player's world
+  (`state/world.rs`, `world/contents.rs`): another player's town's garrison its upper bar at the
+  viewer's level (`world_town_garrison`, `WorldShown::garrison_level` now a town's too), no
+  garrison hero but the viewer's own, a formation loose but the viewer's own, a town's boat spot
+  its owner's team's (as a Shipyard's tile). T6e1's trap covers it.
 
 - 2026-12-15 (the ai lane, E31 T6e2, `ai/e31-t6e2`, `cross-lane` under AI-Q82 (1), AI-Q84; **built
   in your crate; the part is yours from now on, one more line for T6e1's trap**): the objects'

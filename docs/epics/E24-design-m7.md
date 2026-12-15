@@ -3211,3 +3211,124 @@ the model is unchanged.
   (`told_level`). The play games `town-visit`, `town-events`, `town-dialogs` again: every frame
   read back exact, afresh and as the headless loop's. The drawn town sequences: 65 exact before and
   after, the same digests.
+
+### 7.56 The town screen's facts asked and the switch's learning (the inbox's E09 T90 read-in, 2026-12-15)
+
+The town lane's E09 T90a and T90b (protocol v139; E09 design §168.1 to §168.4) read into play by a
+worker of the sub-lane before T7 (the user's choice), with MCL-Q308's dead `Close` dropped; MCL-Q300,
+-Q303, -Q304 and -Q308 answered (`docs/lanes/map-client/QUESTIONS-ANSWERED.md`). No engine or
+protocol change.
+
+- **The query** (`window::Session::town_screen`, beside `offer`; play's `Viewed` asks
+  `GameQuery::TownScreen` without waiting, `HotSeat::ask`: the in-process host at once, a server's
+  later): `Option<TownScreen>` (none for a town neither the viewer's nor its hero's visit of an
+  ally's). A query, so asked on another player's turn too.
+- **When asked** (`crate::town_play`): the opened town's after its `Open` (`window.rs`, before
+  its facts are built: a hot seat's answer is in the load's facts; a hero's entry's and another
+  player's turn's after no command); the new town's at each switch; the shown town's after each
+  command the screen sends, its facts then built with the answers (`Hosted::facts_now`, every
+  place the facts after a command were built: `sent` (the bars' moves, the Upgrade), the hall's
+  Build, the book's purchase, the Blacksmith's, the Transformer's work, a hire's close after a
+  purchase, a portrait's hero screen's moves). The answers ride in the facts
+  (`town_play::Facts::screens`, `town_play::Sources::screens`, `played::Sources::screens`). Not
+  asked: the Castle Gate's arrival (still `MCL-STUB-7`'s notice). A changed answer is told in the
+  report (`town <id>'s screen: ship …, growth […]`).
+- **A server's answer later** (*provisional*, the agent's; the brief's suggestion): the facts keep
+  the last answer meanwhile (none at the opening: no ship, the growths without the map's inputs, as
+  before), the town is awaited and asked again at each pass (`Hosted::poll_screen`); once its
+  answer came and changed, the facts again from the view with it (the panel's picture and list as
+  the load drew them, `TownShown::keep_panel`), the town shown renewed with them when it is the
+  answer's (`Screen::renew`, new in the model: as a build's `take_built`, the view's pieces kept
+  with their counters and shown by the new standing set, the click map the new one's; the ship
+  drawn from the next frame step). Not during a switch (its load gives the new town) nor while a
+  purchase's facts wait for its box's close (`bar_after_box`): asked again after them.
+- **The facts** (`h3_map_view::town::played`): **the ship** (20) standing, never built, when the
+  answer's `ship` is set (the original's `town_ship_update` 0x5BF210 at each `town_screen_load`,
+  §7.1): the screen draws its piece and its outline's hover as any piece; **each cell's week** the
+  answer's `growth[index]` (the panel's cells, the growth box's total); **the growth box's parts**
+  (`town::growth::Growth::with_map`): the Statue's line (the base and the castle's) × `share_bp`
+  ÷ 10 000, the Legion's `legion[level − 1]` (the line's level from 1), the owner's dwellings'
+  `dwellings[index]`, the Grail's the rest (`growth::text` unchanged: its order is the engine's,
+  TWN-GRO-001); the fort's rows' growths the answer's (`fort::told`, `fort::view_rows` given the
+  answer). Without one as before (the engine's `h3_towns::growth` with none of the map's inputs).
+  `stub: MCL-Q303` lifted in `played.rs` and `fort.rs`. *Not read:* whether the original draws the
+  ship right after a Shipyard's build with a boat already on the spot (`town_build_effects`); play's
+  facts after a Build carry the answer asked after it, and `take_built` shows the pieces by them
+  (*provisional*; no situation has a boat at a Shipyard not built).
+- **The switch** (MCL-Q304, E09 decision 328; `Hosted::switched`): `TownCommand::Switch { town }`
+  through `Session::town` for the new town at each switch (a list slot, Up, Down), before the
+  target's facts are given; with a visitor there the visitor, then the garrison hero, learn the
+  guild's spells (the engine's; nothing the town screen shows). Never on another player's turn
+  (`Fixed::waiting`: no command there); a refusal told in the report. The target's facts are built
+  from the view at the switch with its answer (before: the opening's facts of that town).
+- **The replay host** (`town_frames`): the engine game's own answers for Red's towns
+  (`Engine::screens`: `h3_game::town_screen` on the wire, `h3_protocol::map::game::town_screen`) in
+  every facts it builds (`--engine`) and in the fort's window's rows (`Engine::fort`, both modes:
+  the windows' facts are the engine's); at each switch the engine game plays Red's `Switch` too
+  (its game sends the opening's `Open`; *the agent's call*), a refusal noted. The recordings'
+  facts (`drawn`) unchanged.
+- **MCL-Q308** (E09 T87: the engine closes a town's hire after any purchase): the client's `Close`
+  after a town's purchase dropped from `recruit_play::Recruit::play` and
+  `town_frames::windows::answered` (their `town` flags and the replay's `windows::close` gone); the
+  dialog closes with the engine's decision (`recruit::Open::after`'s `After::Closed`).
+- **Tests:** `h3-map-view`: `tests/town_played.rs`'s
+  `the_town_screens_answer_the_ship_the_cells_and_the_growth_boxes_parts` (the ship among the
+  standing set, never built, none for an answer without it; the cells' weeks; each part of the box;
+  the fort's rows with and without an answer), `growth::tests::the_town_screens_answer_gives_the_statues_and_the_legions_lines`
+  (every line of the box against the engine's sum), `sequence::tests::a_late_answers_town_renewed_its_pieces_kept_shown_by_the_new_standing_set`;
+  `h3-map-client`: `play::tests::play_s_town_screen_asks_its_facts_and_sends_the_switch`
+  (installation-gated, on the new play situation `map/town/situations/ship-play.toml`: Ashford's
+  facts with the answer hold the recorded `castle-ship` still's standing set exactly, the ship among
+  it, none without; Down's `Switch` taken, the new town's answer told, the visitor's spells grown; on
+  another player's turn no `Switch`).
+- **Measured** (2026-12-15): the drawn town sequences 65 exact, the same digests;
+  `played_town_sequences` 41 of 65 exact, line for line as the branch's base's (54ebd1b, built
+  apart): the 24 others the known kinds (the harness's written heroes, the status line, the hall's
+  opening, `dungeon-levels`' visit, §7.55), and none of the compared facts' growths, parts or
+  standing sets differs from the kept parts' (no recorded sequence has a ship; `castle-ship` is a
+  still, matched by the play test); play's 21 town games (the new
+  `clients/map/games/town-ship.window.txt`: Ashford's screen with the ship, Down's
+  `Switch { town: 1 }` and its answer, Exit) every frame read back exact, afresh and as the
+  headless loop's; `clients/scripts/check.sh` whole (coverage: 0 missed regions, lines and
+  functions); the scoped verify.
+
+### 7.57 A whole hot-seat game through the town screen, headless by a script (M7 T7a, 2026-12-15)
+
+T7 cut by the user at its start as M5's T7 (`docs/lanes/map-client/sub2/QUEUE.md`): T7a the game
+headless by `h3_map_client::script` (M5 T7a's, design §5.38), T7b the same game in play's window
+by hand; the build's visit (`MCL-STUB-205`, §7.55) its own task after T7b. No library code: a
+situation, a script and a test.
+
+- **The map** (`map/town/situations/game-play.toml`, written by `h3-map-view situation`): two
+  humans, each with a town whose screen has work every day: Red's Castle Ravensford (a Fort, the
+  Tavern, the Blacksmith, the Mage Guild's first level, the Guardhouse) and Castle Thornwick (a
+  village: the switch), Blue's Necropolis Gloomhallow (the same with the Skeleton Transformer and
+  the Cursed Temple). Red's Knight starts on Ravensford's entrance with no spell book and 990
+  points (a battle's level-up), Blue's Death Knight on Gloomhallow's with living Pikemen (the
+  Transformer); a Den of Thieves (the guild's window from the map: the Tavern's way is M6's) and
+  a savage stack of Pikemen that never flees, out of both players' first sight; a town event of
+  each owner's on days 3 and 4 (after the first day: `MCL-STUB-8`).
+- **The game** (`clients/map/games/town-game.txt`, to day 8, the user's choice): each line the
+  command the window's town screen gives (T7b plays the same lines by mouse and keys): `town
+  open` the town list's slot or a click on the town (a hero's entry opens the screen with no
+  command), `town switch` the screen's list, `town build` the hall's Build, `town recruit` and its
+  `answer hire buy` a dwelling's or the fort's row's hire (the dialog closed by the purchase,
+  MCL-Q308), `town book`, `town machine`, `town transform`, `town upgrade` the windows' and the
+  creature dialog's, `town heroes` the bars' portraits, `army move` and `army split` the bars'
+  stacks. No command for a notice (the market, the Tavern, the Shipyard, the University) or a
+  query (the hall's offer, the fort, the guild's window, the Thieves' Guild).
+- **What it keeps away** (until its task): a build with a hero in its town where the building is
+  visited (the Stables, the Mana Vortex, a building visited once, a Mage Guild's level:
+  `MCL-STUB-205`); the Castle Gate (`MCL-STUB-7`); a town event on the first day (`MCL-STUB-8`).
+- **Facts of the engine that shaped it:** a command's building is the faction record's index
+  (`h3_towns::BuildingId`: Castle's Citadel 7, Guardhouse 22; Necropolis' Citadel 8, Cursed
+  Temple 23), not the original's number; a new game's treasury is the difficulty's (20 000 gold,
+  20 wood and ore here), the situation's `resources` written only into the original's memory
+  by the harness; a walk reaches only tiles its player has seen (an unseen object two walks).
+- **Checked by the test** (`script::tests`, no installation needed but for the drawing check):
+  every line accepted, each seat's view the engine's `observe` after every line but while a
+  battle is held (the battle client's seat's then), the replay verified and pinned (100 commands,
+  day 8, 0xdbe31e594afbc0f8: T7b's window replay must equal it byte for byte), both records read
+  by the record player's reader, the views' pictures as told and, on the installation, drawn as
+  on the file. A change of the engine's rules or of play's input that moves the hash runs the
+  window file again (as Judgement Day's).

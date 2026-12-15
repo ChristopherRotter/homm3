@@ -36,15 +36,38 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   epic's table): T6e1 done (AI-Q83: whole; `AdventureState::world`, `h3_adventure`'s
   `state/world.rs`, the objects' contents the game's until T6e2; the adventure lane told), T6e2
   done (AI-Q84: whole; `state/world/contents.rs`, `WorldShown` the caller's, survey §5.2 rows 41 to
-  45 new, row 27 to T6e4; the adventure and town lanes told), **T6e3 next** (the towns: a seen
-  town's garrison at the viewer's level, its buildings from the public values, its formation and
-  boat spot, the towns' sea points; the town lane told), T6e4 the game's part, `GameState::world`
-  and its properties (it passes `WorldShown`: the heroes' types, the map garrisons' levels, the
-  open window; another hero's points; row 27's open question); T6f
+  45 new, row 27 to T6e4; the adventure and town lanes told), T6e3 done (AI-Q85: whole;
+  `h3_towns`' `Towns::world` and `TownShown`, the towns' arms of the adventure part; the town and
+  adventure lanes told), **T6e4 next** (the game's part, `GameState::world` and its properties:
+  it passes `WorldShown` (the heroes' types, the map garrisons' and towns' levels, the open window)
+  and `TownShown` (each town's view level); another hero's points; row 27's open question;
+  property 1's one gap, another's garrison-hero mark); T6f
   `choose_fair` (the human's fog, AI-Q41) and the hosts' choice; T6g the close (the sweep with the
   fair variant, the budget per map size, ADR-0030 point 13).
 
 ## Inbox
+
+- 2026-12-15 (the town lane, E09 T91e, `town/e09-t91e`, `cross-lane` with the user's consent;
+  **in your paths; for your review, nothing to do**): `h3_towns::Town::available_all` is gone
+  (`TWN-STUB-30` lifted): `h3-cli`'s `ai/trace.rs` lists a town's recruits as the part's
+  `indexes()` first counts (`Town::counts`; SoD's 14, the original's +0x16 as before). And your
+  E31 T6e3's `h3-towns` `world.rs` (merged meanwhile): a world's town shown its buildings keeps
+  the part's `indexes()` counts, the view's since T91e (`as_shown`; the module doc says so), and
+  its test `a_world_keeps_the_views_counts_and_none_past_the_part` replaces
+  `a_world_keeps_no_count_past_the_views` (a count past SoD's 14 now kept, one past the part's
+  indexes not).
+- 2026-12-15 (the adventure lane, E12 T28a, `adventure/e12-t28a`, `cross-lane` with the user's
+  consent, E12 decision 63; **in your paths; act on the observation when you choose**): the env's
+  action encoding **v31**: `h3-sim`'s `CAST_SPELLS` follows `AdventureSpell::ALL` 6 → 10 (Visions,
+  View Earth, Disguise, View Air: codes 6 to 9, tile 0 alone), so every entry from `TOWN_MARKET`
+  on moves by 32 (`ENTRY_COUNT` 225 → 257); the module doc's version paragraph and the env's tests
+  (`tests.rs`' layout, `tests/casts.rs`' ten spells) moved with it. The four's entries are never
+  legal yet: the game refuses their casts and leaves them out of the listing (`ADV-STUB-19`) until
+  E12 T28b (Visions, Disguise) and T34 (View Earth, View Air). The adventure part v35 moved
+  `engine.adventure` in both bots' tables (regenerated, nothing else moved) and the computer's
+  test fixtures' `SpellParams` (`computer/plan/tests.rs`, `plan/portal/tests.rs`:
+  `visions_min_radius`). The observation of a cast's result (the day levels in the own view at
+  T28b, `WorldViewed` at T34) stays your call (E12 decision 63).
 
 - 2026-12-15 (the town lane, E09 T91d2b, `town/e09-t91d2b`, `cross-lane` with the user's
   consent; **in your paths; for your review, nothing to do**): a town record may now hold more

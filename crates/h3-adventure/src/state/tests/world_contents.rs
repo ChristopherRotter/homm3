@@ -33,7 +33,7 @@ const BLUE: PlayerId = PlayerId::new(1);
 const NOBODY: PlayerId = PlayerId::new(2);
 
 /// `state`'s world for `viewer`, the game showing it `shown`.
-fn world_of(
+pub(super) fn world_of(
     rules: &Rules,
     state: &AdventureState,
     viewer: PlayerId,
@@ -43,7 +43,12 @@ fn world_of(
 }
 
 /// `state`'s world for each of `viewers` shows it the game and is its own world.
-fn invisible(rules: &Rules, state: &AdventureState, viewers: &[PlayerId], shown: &WorldShown<'_>) {
+pub(super) fn invisible(
+    rules: &Rules,
+    state: &AdventureState,
+    viewers: &[PlayerId],
+    shown: &WorldShown<'_>,
+) {
     for &viewer in viewers {
         let world = world_of(rules, state, viewer, shown);
         assert_eq!(
@@ -60,7 +65,11 @@ fn invisible(rules: &Rules, state: &AdventureState, viewers: &[PlayerId], shown:
 
 /// `states` show red one observation and give it one world, each [`invisible`] to red, blue and
 /// a non-player: red's world.
-fn one_world(rules: &Rules, states: &[AdventureState], shown: &WorldShown<'_>) -> AdventureState {
+pub(super) fn one_world(
+    rules: &Rules,
+    states: &[AdventureState],
+    shown: &WorldShown<'_>,
+) -> AdventureState {
     let seen = states[0].observe(&rules.0, &rules.1, RED);
     let world = world_of(rules, &states[0], RED, shown);
     for (n, state) in states.iter().enumerate() {
@@ -72,7 +81,7 @@ fn one_world(rules: &Rules, states: &[AdventureState], shown: &WorldShown<'_>) -
 }
 
 /// Changes the object at `index` of `state`'s static map.
-fn change(state: &mut AdventureState, index: usize, edit: impl FnOnce(&mut MapObject)) {
+pub(super) fn change(state: &mut AdventureState, index: usize, edit: impl FnOnce(&mut MapObject)) {
     edit(&mut Arc::make_mut(&mut state.map).objects[index]);
 }
 

@@ -69,6 +69,7 @@ use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
     GameObservation, GameQuery, HeroFacts, Moves, Pos as WirePos, TownCommand, TownOffer,
+    TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -1092,6 +1093,16 @@ where
         let asked = self.hot.ask(self.player, GameQuery::TownOffer { town })?;
         Ok(asked.map(|answer| match answer {
             Some(GameAnswer::TownOffer { offer, .. }) => offer,
+            _ => None,
+        }))
+    }
+
+    fn town_screen(&mut self, town: u16) -> Result<Option<Option<TownScreen>>, String> {
+        // E24 M7's T90 read-in: the town screen's facts, the engine's (`h3_game::town_screen`);
+        // asked without waiting as the hall's offer.
+        let asked = self.hot.ask(self.player, GameQuery::TownScreen { town })?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::TownScreen { screen, .. }) => screen,
             _ => None,
         }))
     }
@@ -3765,6 +3776,7 @@ pub(crate) mod tests {
             rules: &rules,
             picks: None,
             bugs: Bugs::Original,
+            screens: &[],
         };
         let mut pixels =
             h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
@@ -3998,6 +4010,7 @@ pub(crate) mod tests {
             rules: &rules,
             picks: None,
             bugs: Bugs::Original,
+            screens: &[],
         };
         // Red's `Open` of its town: the visitor's level-up decision opened.
         let opened = TownOpened::Listed(0);
@@ -4106,6 +4119,181 @@ pub(crate) mod tests {
             .and_then(|h| h.details.as_ref())
             .map(|d| d.level);
         assert_eq!(level, Some(2));
+    }
+
+    /// `ship-play` (E24 M7's T90 read-in: `castle-ship`'s Red's Castle Ashford with every building
+    /// and a boat on its Shipyard's spot, and Red's Briarwood, a Fort and the Mage Guild's first two
+    /// levels, whose visitor carries a spell book) and the original's recorded `castle-ship` still.
+    const SHIP_PLAY: &str = include_str!("../../../map/town/situations/ship-play.toml");
+    const CASTLE_SHIP_KEPT: &str = include_str!("../../../map/town/kept/castle-ship.toml");
+
+    #[test]
+    fn play_s_town_screen_asks_its_facts_and_sends_the_switch() {
+        // E24 M7's T90 read-in (design-m7 §7.56): the opening's town screen's facts asked after
+        // its `Open` (`GameQuery::TownScreen`, a hot seat's at once): the ship standing as the
+        // original's recorded `castle-ship` (its kept standing set, every piece), none without the
+        // answer; a switch sends `TownCommand::Switch` (MCL-Q304: Briarwood's visitor learns its
+        // guild's spells) and asks the new town's facts; on another player's turn no `Switch`. On
+        // the installation's archives (skipped without them).
+        use crate::dialogs::{Dialog, Input};
+        use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources, opened_town};
+        use crate::town_screen::Kit;
+        use h3_map_view::reach::TownOpened;
+        use h3_protocol::wire::game::TownCommand;
+        use h3_sdl::{Event, Key};
+        use window::Session as _;
+        let install = files::default_install();
+        if !install.join("Data").exists() {
+            return;
+        }
+        let dir = files::default_map();
+        let layout = files::load_layout(&dir).unwrap();
+        let map_tables = files::load_tables(&dir).unwrap();
+        let tables =
+            h3_battle_client::assets::load(&dir.join("../assets"), h3_battle_client::assets::ALL)
+                .unwrap();
+        let lods = files::read_archives(&install).unwrap();
+        let archives = files::parse_archives(&lods).unwrap();
+        let catalogue = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+        let keys = h3_map_view::keys::Keys::original();
+        let town_tables = (
+            crate::town::load_table(&dir).unwrap(),
+            crate::town::load_town_layout(&dir).unwrap(),
+        );
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let situation = Situation::parse(SHIP_PLAY).unwrap();
+        let templates = files::templates(&archives).unwrap();
+        let bytes = crate::situation::map_bytes(&situation, &install, &templates).unwrap();
+        let temp = std::env::temp_dir().join(format!("h3-map-client-play-{}", std::process::id()));
+        fs::create_dir_all(&temp).unwrap();
+        let file = MapFile(temp.join("town-ship.h3m"));
+        fs::write(&file.0, h3_map::writer::gzip(&bytes)).unwrap();
+        let (_, raw) = crate::paint::read_map(&file.0).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&raw).unwrap();
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let mut kept = Kept::default();
+        let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+        let manifest = viewed.record().unwrap().0.header.manifest;
+        let bare = Sources {
+            layout: &layout,
+            tables: &map_tables.map,
+            texts: &catalogue,
+            town: &town_tables,
+            battle: &tables,
+            map: &art,
+            rules: &rules,
+            picks: None,
+            bugs: Bugs::Original,
+            screens: &[],
+        };
+        // Ashford's `Open`, then its screen's facts: the ship.
+        let opened = TownOpened::Listed(0);
+        let ashford = opened_town(&viewed.view().unwrap(), opened, &bare).unwrap();
+        assert_eq!(
+            viewed.town(0, TownCommand::Open { town: ashford }).unwrap(),
+            None
+        );
+        let answer = viewed.town_screen(ashford).unwrap().unwrap().unwrap();
+        assert!(answer.ship);
+        let screens = [(ashford, answer)];
+        let sources = Sources {
+            screens: &screens,
+            ..bare
+        };
+        let view = viewed.view().unwrap();
+        let facts = Facts::of(&view, opened, &sources, 0).unwrap();
+        let recorded: toml::Value = toml::from_str(CASTLE_SHIP_KEPT).unwrap();
+        let recorded: Vec<u8> = (recorded["standing"].as_array().unwrap().iter())
+            .map(|n| u8::try_from(n.as_integer().unwrap()).unwrap())
+            .collect();
+        assert_eq!(facts.towns[0].standing, recorded);
+        let without = Facts::of(&view, opened, &bare, 0).unwrap();
+        assert!(!without.towns[0].standing.contains(&20));
+        let listed = facts.list[1].clone();
+        let briarwood = listed.town;
+        let spells_of = |viewed: &dyn window::Session| {
+            let view = viewed.view().unwrap();
+            let [_, visitor] = h3_map_view::town::played::heroes(&view, &listed);
+            (view.heroes.iter())
+                .find(|h| Some(h.id) == visitor)
+                .and_then(|h| h.details.as_ref())
+                .map(|d| d.spells.len())
+                .unwrap()
+        };
+        let before = spells_of(&viewed);
+        let open = |facts: Facts| {
+            let mut kit = Kit::new(
+                town_tables.clone(),
+                (&layout, &map_tables.map, &catalogue),
+                &archives,
+            )
+            .unwrap();
+            let halls = Halls::of(&facts, &rules, &mut kit).unwrap();
+            (Chain::new(facts), kit, halls)
+        };
+        let fixed = |halls, waiting| Fixed {
+            layout: &layout,
+            tables: &map_tables.map,
+            texts: &catalogue,
+            town: &town_tables,
+            battle: &tables,
+            map: &art,
+            manifest: &manifest,
+            picks: None,
+            bugs: Bugs::Original,
+            colour: 0,
+            halls,
+            waiting,
+            keys: &keys,
+        };
+        let key = |town: &mut dyn Dialog, now: u64, k: Key| {
+            town.input(&Input::Event(Event::Key(k), None), now);
+            town.input(&Input::Event(Event::KeyUp(k), None), now);
+        };
+        let told = |lines: &[String], text: &str| lines.iter().any(|l| l.contains(text));
+        let at = (0, [233, 470]);
+        // Down: Briarwood's `Switch` taken, its screen's facts asked (no ship: no Shipyard).
+        let (chain, kit, halls) = open(facts);
+        let s: &mut dyn window::Session = &mut viewed;
+        let mut town = Hosted::open(
+            &chain,
+            kit,
+            (s, fixed(&halls, false)),
+            at,
+            (true, Bugs::Original),
+            &[],
+        )
+        .unwrap();
+        town.tick(400);
+        let lines = town.report();
+        assert!(!told(&lines, "'s screen:"), "{lines:?}");
+        key(&mut town, 500, Key::Down);
+        town.tick(1_000);
+        let lines = town.report();
+        let switch = format!("Switch {{ town: {briarwood} }} taken");
+        assert!(told(&lines, &switch), "{lines:?}");
+        let screen = format!("town {briarwood}'s screen: ship false");
+        assert!(told(&lines, &screen), "{lines:?}");
+        drop(town);
+        assert!(spells_of(&viewed) > before);
+        // On another player's turn: the switch's facts asked, no `Switch` sent.
+        let again = Facts::of(&viewed.view().unwrap(), opened, &sources, 0).unwrap();
+        let (chain, kit, halls) = open(again);
+        let s: &mut dyn window::Session = &mut viewed;
+        let mut town = Hosted::open(
+            &chain,
+            kit,
+            (s, fixed(&halls, true)),
+            at,
+            (true, Bugs::Original),
+            &[],
+        )
+        .unwrap();
+        key(&mut town, 500, Key::Down);
+        let lines = town.report();
+        assert!(told(&lines, "switched to Briarwood"), "{lines:?}");
+        assert!(!told(&lines, "Switch {"), "{lines:?}");
     }
 
     #[test]

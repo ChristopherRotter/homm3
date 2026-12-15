@@ -225,16 +225,18 @@ enum Window {
 
 /// The fort's rows of the engine's `town` as its owner's view `shown` tells them, with the Portal's
 /// creature's number and count (E24 M7 T5c1, T5c2: the stills' and the sequences';
-/// `fort::view_rows`, since T5d1 play's too).
+/// `fort::view_rows`, since T5d1 play's too); the growths the town screen's answer `screen`'s
+/// where one is given (E24 M7's T90 read-in: the replay's engine game's; the stills give none).
 ///
 /// # Errors
 /// The rules or the battle's tables lack the town's creatures.
 pub(crate) fn fort_rows(
     sources: (&h3_game::GameRuleset, &h3_view::tables::Tables),
-    town: (&h3_towns::Town, &TownBuildings, bool),
+    (town, shown, owned): (&h3_towns::Town, &TownBuildings, bool),
     facts: (u8, &[u8], &[u8]),
+    screen: Option<&h3_protocol::wire::game::TownScreen>,
 ) -> Result<(Vec<fort::Row>, [i32; 2]), String> {
-    fort::view_rows(sources, town, facts)
+    fort::view_rows(sources, (town, shown, owned, screen), facts)
         .ok_or_else(|| String::from("the rules or the tables lack the town's creatures"))
 }
 
@@ -352,6 +354,7 @@ fn draw(options: &Options) -> Result<(), String> {
                 (&rules, &tables),
                 (&engine_town, &shown, town.owner.is_some()),
                 (kept.faction, &standing, &every_built),
+                None,
             )?;
             let theirs = if kept.portal[0] < 0 {
                 [-1, 0]

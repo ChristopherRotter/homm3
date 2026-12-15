@@ -519,26 +519,27 @@ fn a_town_s_screen_is_the_engines_for_the_asking_player() {
 #[test]
 fn a_town_screen_goes_by_its_parts() {
     // E09 T90a (v139): the ship, the growth by index and the inputs' parts as the engine's.
-    let mut inputs = h3_game::GrowthInputs {
+    // E09 T91e: each list the part's length (SoD's 14 indexes, 7 levels; here a tree's 24 and 8).
+    let counts =
+        |len, at, count| h3_game::Counts::from_fn(len, |index| if index == at { count } else { 0 });
+    let inputs = h3_game::GrowthInputs {
         owned: true,
         share_bp: 5_000,
-        ..h3_game::GrowthInputs::NEUTRAL
+        legion: counts(8, 0, 5),
+        dwellings: counts(24, 7, 2),
     };
-    inputs.legion[0] = 5;
-    inputs.dwellings[7] = 2;
-    let mut growth = [0; h3_game::CREATURE_INDEXES];
-    growth[0] = 28;
     let view = h3_game::TownScreenView {
         ship: true,
-        growth,
+        growth: counts(24, 0, 28),
         inputs,
     };
     let wire = town_screen(&view);
     assert!(wire.ship);
-    assert_eq!(wire.growth, growth.to_vec());
+    assert_eq!(wire.growth, view.growth.as_slice());
+    assert_eq!((wire.growth.len(), wire.growth[0]), (24, 28));
     assert_eq!(wire.share_bp, 5_000);
-    assert_eq!(wire.legion, [5, 0, 0, 0, 0, 0, 0].to_vec());
-    assert_eq!(wire.dwellings, inputs.dwellings.to_vec());
+    assert_eq!(wire.legion, [5, 0, 0, 0, 0, 0, 0, 0].to_vec());
+    assert_eq!(wire.dwellings, inputs.dwellings.as_slice());
 }
 
 #[test]
