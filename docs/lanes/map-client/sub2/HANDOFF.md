@@ -28,9 +28,9 @@ lane HANDOFF's (three sessions).
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
   blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q313**, **MCL-STUB-206**;
   protocol **v142** (E12 T28b's `DaySpells`; the town screen's query and `Switch` since v139).
-  Open: MCL-Q309 (the guild's best hero by its type), MCL-Q310 (the tactic line; both the town
-  lane's, its inbox told; (a) built at T6b3). MCL-STUB-205 lifted at T7c2. MCL-Q300, -Q303,
-  -Q304, -Q308 answered at the T90 read-in.
+  Open: MCL-Q310 (the tactic line; the town lane's, its inbox told; (a) built at T6b3).
+  MCL-Q309 answered (b) and built by the town lane at E09 T92b; MCL-STUB-205 lifted at T7c2.
+  MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
 - **Open pull requests:** T7c2 and T7c3's (`map-client/e24-m7-t7c2`, not cross-lane); watch it

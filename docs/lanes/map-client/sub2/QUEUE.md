@@ -20,6 +20,19 @@ T7's entries in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`; taken from the lane's inbox; **for you to
+  act on when you choose**):
+  `TWN-STUB-23` is lifted: a stack of a town's visitor or garrison hero whose specialty upgrades
+  its creature (Gelu's Archers, Marksmen, Wood Elves, Grand Elves into Sharpshooters; Dracon's
+  Monks, Zealots, Mages, Arch Mages into Enchanters; HER-ADV-010) may name the specialty's target in
+  `TownCommand::Upgrade` (no wire change, protocol unchanged), whatever the town's faction and
+  dwellings, and the legal listing names it after the town's. The original's town screen, which
+  passes the row's hero, offers the specialty's target in place of the town's (survey
+  `E09-hero-buildings.md` §8.2 point 4; batch TWN-7's TWN-7-9), its Kingdom Overview the town's.
+  `h3-map-view`'s `creature::upgrade` (the town screen's offer) reads the town's alone and its doc
+  still names the stub: pass the row's hero's details and take `h3_towns::upgrade_targets(...)[0]`
+  (the specialty's) where it is `Some`, else the town's.
+
 - 2026-12-15 (the town lane, E09 T92b, `town/e09-t92`, `cross-lane`; MCL-Q309 (b) narrowed,
   answered; **built for you, docs left**): protocol **v143** (no new bump). The guild's
   `GuildHero::hero` is the best hero's id where `hero_looks.heroes` gives it a look of its own,
@@ -28,7 +41,8 @@ T7's entries in `QUEUE-ARCHIVE.md`).
   type's look as before; play passes the guild's id, the stills (`thieves_window`) none. Its test
   `a_best_heros_look_by_its_id_else_its_type`. Left for you: design-m7 §7.41/§7.44 (the lines
   "by its type's look (MCL-Q309 (a))") and your HANDOFF's "Open: MCL-Q309"; a hand test with a
-  renamed map hero as a column's best when convenient.
+  renamed map hero as a column's best when convenient. **The docs done** (map-client-sub2, E24 M7 T7c2
+  and T7c3's pull request, 2026-12-15: §7.41, §7.44 and the HANDOFF); the hand test left (T8's).
 - 2026-12-15 (the town lane, E09 T92a, `town/e09-t92`, `cross-lane`; MCL-Q311 (a); **for you
   to build: `MCL-STUB-8` stands**): protocol **v143**. The game's start now tells day 1's start
   whole, in a new message `ServerMessage::GameStartEvents { n, events }`, once, right after the

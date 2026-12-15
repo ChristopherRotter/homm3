@@ -2451,7 +2451,8 @@ three held overlays). All eleven of T6b2's stills drawn exact (`h3map.py drawn`'
   place across, the fill's offsets by the run's size (`runs`); drawn in the sort's order, the item
   order checked against the kept one (the harness lists it reversed).
 - **A column's parts** by the level: the hero's small portrait by its type's look (MCL-Q309 (a),
-  `thieves::hero_look`: the map's look of the type over the type's own), its skills (most 99),
+  `thieves::hero_look`: the map's look of the type over the type's own; since E09 T92b MCL-Q309
+  (b): the hero's own look by the guild's id where the map gives one), its skills (most 99),
   the tactic line (MCL-Q310 (a), `Tactic::of`: Human for a human, a computer's empty), the
   creature (`twcrport.def` frame number + 2); each from its level, the tactic in every column.
 - **The hover** (`Thieves::hover`): the kingdom bar's areas first, then the window's shown items;
@@ -2497,7 +2498,8 @@ held against the own column's held hero screen and creature dialog).
 - **Hosted** (`h3_map_client::thieves_play::Hosted`, over the map by `dialogs::host`; play's host
   takes it where the town's tables and the army dialog's sources load). **The facts**
   (`thieves_play::facts`): the guild's players by the view's (their colours, in colour order, the
-  rows' places by column), each best hero by its type's look (MCL-Q309 (a)), the tactic line by
+  rows' places by column), each best hero by its type's look (MCL-Q309 (a); since E09 T92b its own
+  look by the guild's id, (b)), the tactic line by
   the view's human mark (MCL-Q310 (a)), the best creature's original number (the manifest's keys,
   the battle's tables), the viewer's colour; the kingdom bar's amounts and date the view's
   (`town_play::kingdom_bar`, the town screen's own, factored out). **Input:** the hover
