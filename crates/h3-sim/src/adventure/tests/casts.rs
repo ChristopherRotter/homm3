@@ -1,10 +1,11 @@
 //! The env's casts on the map (E08 T144a2, action encoding v21; GAM-SPL-001, E08 decisions 421,
 //! 422): on the duel with a Shipyard of each player's and every hero holding a spell book, the
-//! six adventure spells and spell points to spare ([`caster_setup`]; the duel has no town, so
-//! Town Portal is never cast there), each hero slot's six entries: Summon Boat's, Fly's and Water
-//! Walk's legal with tile 0 alone where `legal_commands` lists the hero's cast, Scuttle Boat's and
-//! Dimension Door's where the hero's targets query is not empty, their tile masks its targets
-//! ([`check_cast`]); each legal action decodes to its cast and encodes back; an empty slot, a tile
+//! ten adventure spells and spell points to spare ([`caster_setup`]; the duel has no town, so
+//! Town Portal is never cast there), each hero slot's ten entries: Summon Boat's, Fly's and Water
+//! Walk's (since E12 T28a, encoding v31, the four information spells' too) legal with tile 0
+//! alone where `legal_commands` lists the hero's cast, Scuttle Boat's and Dimension Door's where
+//! the hero's targets query is not empty, their tile masks its targets ([`check_cast`]); each
+//! legal action decodes to its cast and encodes back; an empty slot, a tile
 //! for a spell without a target, a target off the map, a building and the neutral seat name
 //! nothing; the casts step through the env; the random agent draws both kinds. Town Portal's sixth
 //! code (E09 T78b, encoding v28; TWN-TPT-001 to -003) on the town map ([`portal_env`]): below
@@ -25,8 +26,9 @@ use super::*;
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
 
-/// The six adventure spells' keys in the original packs, in `AdventureSpell::ALL`'s order (the
-/// entries' order within a slot).
+/// The ten adventure spells' keys in the original packs, in `AdventureSpell::ALL`'s order (the
+/// entries' order within a slot; the four information spells' since E12 T28a, encoding v31,
+/// never legal while the game refuses their casts, `ADV-STUB-19`).
 const SPELLS: [&str; CAST_SPELLS] = [
     "base:summon_boat",
     "base:scuttle_boat",
@@ -34,9 +36,13 @@ const SPELLS: [&str; CAST_SPELLS] = [
     "base:water_walk",
     "base:dimension_door",
     "base:town_portal",
+    "base:visions",
+    "base:view_earth",
+    "base:disguise",
+    "base:view_air",
 ];
 
-/// [`shipyard_setup`] at `difficulty` with every hero holding a spell book, the six adventure
+/// [`shipyard_setup`] at `difficulty` with every hero holding a spell book, the ten adventure
 /// spells ([`SPELLS`]) and Knowledge 20 (200 spell points at the start).
 pub(super) fn caster_setup(rules: &GameRuleset, difficulty: u8) -> Arc<GameSetup> {
     let mut setup = GameSetup::clone(&shipyard_setup(rules, difficulty));
@@ -44,7 +50,7 @@ pub(super) fn caster_setup(rules: &GameRuleset, difficulty: u8) -> Arc<GameSetup
     Arc::new(setup)
 }
 
-/// Gives every hero of `setup` a spell book, the six adventure spells ([`SPELLS`]), Knowledge 20
+/// Gives every hero of `setup` a spell book, the ten adventure spells ([`SPELLS`]), Knowledge 20
 /// (200 spell points at the start) and the secondary skills `skills`.
 fn casters(rules: &GameRuleset, setup: &mut GameSetup, skills: &[(&str, u8)]) {
     let core = rules.core();
@@ -376,7 +382,7 @@ fn the_random_agent_draws_both_kinds_of_cast() {
     assert_eq!(drawn, [true, true]);
 }
 
-/// The town map ([`town_setup`]) with every hero given the six adventure spells and Earth Magic
+/// The town map ([`town_setup`]) with every hero given the ten adventure spells and Earth Magic
 /// at `level` ([`casters`]: Town Portal's school; 1 Basic, 2 Advanced), seed 1, difficulty 1.
 fn portal_env(level: u8) -> AdventureEnv {
     let mut setup = GameSetup::clone(&town_setup(&FAITHFUL, 1));

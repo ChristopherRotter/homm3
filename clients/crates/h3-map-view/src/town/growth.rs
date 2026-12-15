@@ -10,9 +10,10 @@
 //!
 //! [`Growth`] holds a cell's numbers, [`of`] takes them from the engine's ruleset (the creature's
 //! growth and horde growth, the faction's hordes and Grail building) with the town's buildings and
-//! the week's total, [`text`] writes the box's text. *Provisional* (M7's review list): the Statue's
-//! and the Legion's shares are the game's (its heroes' artifacts, `h3_towns::GrowthInputs`), none
-//! in the stills' facts until T3 takes the engine's view.
+//! the week's total, [`text`] writes the box's text. The Statue's and the Legion's shares are the
+//! game's (its heroes' artifacts, `h3_towns::GrowthInputs`): none in the stills' facts; in play
+//! since E24 M7's T90 read-in (design-m7 §7.56) the town screen's answer's
+//! (`GameQuery::TownScreen`, [`Growth::with_map`]).
 
 use alloc::format;
 use alloc::string::String;
@@ -143,6 +144,23 @@ pub fn of(
         external,
         grail,
     })
+}
+
+impl Growth {
+    /// The growth with the owner's Statue share `share_bp` (basis points) and the level's Legion
+    /// `legion` (E24 M7's T90 read-in, design-m7 §7.56; E09 design §168.2: the town screen's
+    /// answer, `TownScreen::share_bp` and `legion[level − 1]`): the Statue's line the base and the
+    /// castle's share together times the share ÷ 10 000 (TWN-GRO-001, `h3_towns::growth`'s order),
+    /// the Legion's as told; the Grail's line keeps the rest ([`text`]).
+    #[must_use]
+    pub fn with_map(self, share_bp: u16, legion: i32) -> Self {
+        let castle = self.castle.unwrap_or_default().1;
+        Self {
+            statue: (self.base + castle) * i32::from(share_bp) / 10_000,
+            legion,
+            ..self
+        }
+    }
 }
 
 /// `n` with its sign, as `%+d` writes it.

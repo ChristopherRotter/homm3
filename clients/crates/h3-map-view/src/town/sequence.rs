@@ -744,6 +744,28 @@ impl<'a> Screen<'a> {
         self.after.push_back(town);
     }
 
+    /// The facts of the town shown replaced now by the host's `town` (E24 M7's T90 read-in,
+    /// design-m7 §7.56, *provisional*: the town screen's answer come after the load, a server's):
+    /// as after a build (`take_built`, `town_build_effects`) the view's pieces kept (their counters) with their
+    /// shown flags by the new standing set (the ship's, MCL-Q300), the click map the new one's;
+    /// the view drawn so at its next frame step.
+    pub fn renew(&mut self, town: Town<'a>) {
+        self.swap_in(town);
+    }
+
+    /// `next` the town shown, the view's pieces kept (their counters) with their shown flags by
+    /// its standing set, the click map its own.
+    fn swap_in(&mut self, mut next: Town<'a>) {
+        let town = &mut self.opening.town;
+        core::mem::swap(&mut next.view, &mut town.view);
+        *town = next;
+        let standing = town.buildings.standing;
+        for piece in &mut town.view.pieces {
+            piece.shown = standing.contains(&piece.building);
+        }
+        self.line("shown", self.shown());
+    }
+
     /// The screen's millisecond: the last one played.
     #[must_use]
     pub const fn now(&self) -> u32 {

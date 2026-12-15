@@ -18,12 +18,14 @@ use h3_map_view::engine::Creatures;
 use h3_map_view::situation::Situation;
 use h3_map_view::tables::{self, ViewArt};
 use h3_map_view::town::Table;
+use h3_map_view::town::growth::Growth;
 use h3_map_view::town::played::{self, Sources};
 use h3_map_view::town::sequence::Book;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     ArmyRef, ArmySlot, GameCommand, GameObservation, MapIdentity, TownArmy, TownCommand, TownOffer,
+    TownScreen,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
@@ -137,6 +139,7 @@ fn sources<'a>(map: &'a MapArt, creatures: &'a Creatures, texts: &'a Catalogue) 
         texts,
         picks: None,
         town: town_table(),
+        screens: &[],
     }
 }
 
@@ -261,6 +264,59 @@ fn a_games_towns_as_the_screen_shows_them() {
     // The Rampart (E24 M7 T3a2): its Village Hall's companion piece (23) standing and built.
     let rampart = played::of(&o, (&list, 2, 0), &sources).unwrap();
     assert!(rampart.standing.contains(&23) && rampart.every_built.contains(&23));
+}
+
+#[test]
+fn the_town_screens_answer_the_ship_the_cells_and_the_growth_boxes_parts() {
+    // E24 M7's T90 read-in (design-m7 §7.56; E09 design §168, `GameQuery::TownScreen`): the town
+    // the answer is of shows the ship (20) standing, never built; each cell's week the answer's;
+    // the growth box's parts its share (the Statue's line the base and the castle's × the share ÷
+    // 10 000), the level's Legion and the owner's dwellings at the index.
+    let (map, o) = game();
+    let creatures = Creatures::new(rules());
+    let texts = texts();
+    let mut growth = vec![0; 14];
+    growth[..2].copy_from_slice(&[25, 15]);
+    let mut dwellings = vec![0; 14];
+    dwellings[0] = 3;
+    let answer = TownScreen {
+        ship: true,
+        growth,
+        share_bp: 5_000,
+        legion: vec![1, 2, 0, 0, 0, 0, 0],
+        dwellings,
+    };
+    let dungeon = TownScreen {
+        ship: false,
+        ..answer.clone()
+    };
+    let screens = [(0, answer.clone()), (1, dungeon)];
+    let sources = Sources {
+        screens: &screens,
+        ..sources(&map, &creatures, &texts)
+    };
+    let list = played::list(&o, &sources);
+    let castle = played::of(&o, (&list, 0, 0), &sources).unwrap();
+    assert_eq!(castle.standing, [5, 7, 10, 20, 23, 30, 31]);
+    assert_eq!(castle.every_built, [5, 7, 10, 30, 31]);
+    let levels: Vec<(u32, i32)> = (castle.panel.facts().levels.iter())
+        .flatten()
+        .map(|l| (l.creature, l.growth))
+        .collect();
+    assert_eq!(levels, [(0, 25), (2, 15)]);
+    let parts =
+        |g: Option<Growth>| g.map(|g| (g.total, g.base, g.castle, g.statue, g.legion, g.external));
+    assert_eq!(parts(castle.growths[0]), Some((25, 14, None, 7, 1, 3)));
+    assert_eq!(parts(castle.growths[1]), Some((15, 9, None, 4, 2, 0)));
+    // An answer without the ship: none (the Dungeon's, a Castle and a Capitol standing).
+    let dungeon = played::of(&o, (&list, 1, 0), &sources).unwrap();
+    assert_eq!(dungeon.standing, [9, 13]);
+    // The fort's rows' growths the answer's; without one the engine's (the existing test's).
+    let fort = played::fort(&o, (0, Some(&answer)), (rules(), battle()), 0).unwrap();
+    let rows: Vec<Option<i32>> = fort.rows.iter().take(3).map(|r| r.growth).collect();
+    assert_eq!(rows, [Some(25), Some(15), None]);
+    let engine = played::fort(&o, (0, None), (rules(), battle()), 0).unwrap();
+    assert_eq!(engine.rows[0].growth, Some(14));
 }
 
 #[test]
@@ -837,7 +893,7 @@ fn the_forts_and_the_guilds_facts_from_the_view() {
     // growths of the buildings shown, the Portal's row; the guild's slots the engine's, its spells
     // and the Aurora the view's; the book's offer to the visitor, else the garrison hero.
     let (_, mut o) = game();
-    let fort = played::fort(&o, 0, (rules(), battle()), 3).unwrap();
+    let fort = played::fort(&o, (0, None), (rules(), battle()), 3).unwrap();
     assert_eq!((fort.faction, fort.viewer), (0, 3));
     assert_eq!(fort.standing, [5, 7, 10, 30, 31]);
     assert!(fort.frames.is_empty());
@@ -857,19 +913,19 @@ fn the_forts_and_the_guilds_facts_from_the_view() {
         count: 3,
     });
     let id = o.towns[1].town;
-    let portal = played::fort(&o, id, (rules(), battle()), 0).unwrap();
+    let portal = played::fort(&o, (id, None), (rules(), battle()), 0).unwrap();
     assert_eq!(portal.rows.len(), 8);
     let last = &portal.rows[7];
     assert!(last.portal && last.building == 22 && last.count == Some(3));
     // What the fort refuses: a town not in the view, tables without its creatures.
     assert_eq!(
-        played::fort(&o, 9, (rules(), battle()), 0).unwrap_err(),
+        played::fort(&o, (9, None), (rules(), battle()), 0).unwrap_err(),
         "town 9: not in the view"
     );
     let mut bare = battle().clone();
     bare.creatures.clear();
     assert_eq!(
-        played::fort(&o, 0, (rules(), &bare), 0).unwrap_err(),
+        played::fort(&o, (0, None), (rules(), &bare), 0).unwrap_err(),
         "town 0: the rules or the tables lack its creatures"
     );
 

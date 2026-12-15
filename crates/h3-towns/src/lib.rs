@@ -93,6 +93,7 @@ mod upgrade;
 mod view;
 mod visit;
 mod week;
+mod world;
 
 pub use build::{buildable, built_with, check_build, event_buildings, possible};
 pub use building::{BuildingId, BuildingSet, MAX_BUILDINGS};
@@ -149,6 +150,7 @@ pub use visit::{BuildingVisit, VisitGain, building_visit};
 pub use week::{
     MonthGrowth, WeekKind, building_week, draw_week, month, week_creatures, week_growth,
 };
+pub use world::TownShown;
 
 /// Version of the store of towns' canonical hash encoding, which the game state hash folds in
 /// (ADR-0028 points 4 and 9; `docs/08-work-process.md`, "Versions"; owned by the town lane). Bump

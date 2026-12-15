@@ -219,7 +219,7 @@ pub(crate) fn indexed(record: &TownRecord) -> impl Iterator<Item = (BuildingId, 
 }
 
 /// The record's first building, in index order, for which `pick` holds.
-fn first(record: &TownRecord, pick: impl Fn(&Building) -> bool) -> Option<BuildingId> {
+pub(crate) fn first(record: &TownRecord, pick: impl Fn(&Building) -> bool) -> Option<BuildingId> {
     indexed(record).find(|(_, b)| pick(b)).map(|(id, _)| id)
 }
 
@@ -276,7 +276,7 @@ pub(crate) fn upgrade_hordes(
 
 /// The start's Tavern: the record's first building of role `tavern` that supersedes no other
 /// (the Tavern, not the Castle's Brotherhood of the Sword).
-fn tavern(record: &TownRecord) -> Option<BuildingId> {
+pub(crate) fn tavern(record: &TownRecord) -> Option<BuildingId> {
     let taverns = indexed(record)
         .filter(|(_, b)| b.roles.tavern)
         .fold(BuildingSet::EMPTY, |set, (id, _)| set.with(id));

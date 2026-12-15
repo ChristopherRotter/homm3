@@ -88,8 +88,25 @@ impl Towns {
         })
     }
 
+    /// The store of `towns` and their `statics` by `TownId`, each counting `indexes` creature
+    /// indexes (at most [`MAX_CREATURE_INDEXES`]): the records shared as they are (a player's
+    /// world, [`crate::TownShown`], E31 T6e3). Empty without a town.
+    pub(crate) fn of_parts(
+        towns: Vec<Arc<Town>>,
+        statics: Arc<[TownStatic]>,
+        indexes: usize,
+    ) -> Self {
+        Self((!towns.is_empty()).then(|| {
+            Arc::new(Store {
+                towns,
+                statics,
+                indexes: indexes.min(MAX_CREATURE_INDEXES),
+            })
+        }))
+    }
+
     /// The towns' records and static parts, by `TownId`.
-    fn parts(&self) -> (&[Arc<Town>], &[TownStatic]) {
+    pub(crate) fn parts(&self) -> (&[Arc<Town>], &[TownStatic]) {
         match &self.0 {
             Some(store) => (&store.towns, &store.statics),
             None => (&[], &[]),
