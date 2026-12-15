@@ -418,8 +418,10 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   build's visit (`MCL-STUB-205`) its own task, T7c, cut by the user at its start (2026-12-15):
   T7c1 the original's builds with a visit recorded and the model's build show running them
   (**done** 2026-12-15: the log's "M7 T7c1", design §7.59; `hall-build-scholars`,
-  `hall-build-stables`, `Screen::build_visit`), T7c2 play's host (the stub lifted), T7c3 the
-  town game's line;
+  `hall-build-stables`, `Screen::build_visit`), T7c2 play's host (the stub lifted) and T7c3 the
+  town game's line, together (the user; **done** 2026-12-15: the log's "M7 T7c2 and T7c3",
+  design §7.60; `MCL-STUB-205` lifted, `build-visit-play`, `town-build-visit`, the town game to
+  day 9): **T7 done**;
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
