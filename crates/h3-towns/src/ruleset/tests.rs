@@ -560,6 +560,7 @@ fn packs() -> Vec<TownPack> {
                     siege_obstacles: Some(true),
                     silo: Some(vec![(key("u:gem"), 2), (key("t:wood"), 1)]),
                     tavern: Some(vec![(key("u:seer"), 4), (key("t:shaman"), 6)]),
+                    ..TownPatch::default()
                 },
             },
             TownOverride {
@@ -2148,6 +2149,150 @@ fn a_record_s_lines_and_the_part_s_indexes_are_within_the_engine_s_capacities() 
         indexes.to_string(),
         "town part: 36 creature indexes, past the engine's 32"
     );
+}
+
+/// Lines as written: each a list of creature keys.
+fn line_defs(lines: &[&[&str]]) -> Vec<CreatureLineDef> {
+    lines
+        .iter()
+        .map(|line| CreatureLineDef {
+            creatures: line.iter().map(|k| key(k)).collect(),
+        })
+        .collect()
+}
+
+/// Pack `u`'s override of `t:keep` with these lines and buildings appended (E09 T91f).
+fn appended(packs: &mut [TownPack], lines: &[&[&str]], buildings: Vec<BuildingDef>) {
+    let patch = &mut packs[1].overrides[0].patch;
+    patch.creatures = line_defs(lines);
+    patch.buildings = buildings;
+}
+
+/// The appended line's dwelling: line 3's base, requiring the level-2 dwelling, costing `u:gem`
+/// (the overriding pack's resource).
+fn third_dwelling() -> BuildingDef {
+    BuildingDef {
+        cost: vec![(key("u:gem"), 2)],
+        ..needs(building("dwelling_3", dwelling(3, false)), &["dwelling_2"])
+    }
+}
+
+#[test]
+fn an_override_appends_lines_and_buildings_after_the_record_s() {
+    // E09 T91f (E18's CT-75, design §169): pack `u` appends a third line (`t:archer` again: two
+    // lines of level 2) and its dwelling; the record's lines and buildings stay as they were, the
+    // appended ones after them.
+    let (core, plain) = compiled();
+    let mut once = packs();
+    appended(&mut once, &[&["t:archer"]], vec![third_dwelling()]);
+    let part = TownRuleset::compile(&core, &once).unwrap();
+    let (keep, before) = (&part.towns()[0], &plain.towns()[0]);
+    assert_eq!(keep.creatures[..2], before.creatures[..]);
+    let archer = core.creature_by_key("t:archer").unwrap();
+    let line = CreatureLine {
+        level: 2,
+        steps: vec![archer],
+    };
+    assert_eq!(keep.creatures[2..], [line]);
+    assert_eq!((part.lines(), part.steps(), part.indexes()), (3, 2, 6));
+    let count = before.buildings.len();
+    assert_eq!(keep.buildings[..count], before.buildings[..]);
+    let id = keep.building_by_key("dwelling_3").unwrap();
+    assert_eq!(id.index(), count);
+    let third = keep.building(id).unwrap();
+    assert_eq!(third.roles.dwelling, Some(Dwelling { line: 3, step: 0 }));
+    let required = ["dwelling_1", "dwelling_2"].map(|k| keep.building_by_key(k).unwrap());
+    assert!(required.iter().all(|&b| third.requires.contains(b)));
+    let gem = core.resources().iter().position(|r| r.key == key("u:gem"));
+    assert_eq!(
+        third.cost,
+        [(ResourceId::from_index(gem.unwrap()).unwrap(), 2)]
+    );
+    assert_ne!(part.content_hash(), plain.content_hash());
+    // Nothing appended: the part (and its hash) as without.
+    let mut empty = packs();
+    appended(&mut empty, &[], vec![]);
+    let same = TownRuleset::compile(&core, &empty).unwrap();
+    assert_eq!(same.content_hash(), plain.content_hash());
+    // A later pack outside the first's closure (`w` depends on `t` alone) appends to the record
+    // the first appended to: its own references in its closure, the record's earlier appends in
+    // theirs.
+    let mut twice = once;
+    twice[3].overrides.push(TownOverride {
+        faction: key("t:keep"),
+        patch: TownPatch {
+            creatures: line_defs(&[&["t:archer"]]),
+            ..TownPatch::default()
+        },
+    });
+    let part = TownRuleset::compile(&core, &twice).unwrap();
+    assert_eq!(part.towns()[0].creatures.len(), 4);
+    assert_eq!(part.towns()[0].buildings.len(), count + 1);
+}
+
+#[test]
+fn an_override_s_appends_are_checked_as_the_record_s() {
+    use TownCompileError as E;
+    let append =
+        |lines: &[&[&str]], buildings: Vec<BuildingDef>| refused(|p| appended(p, lines, buildings));
+    let plain = |k: &str| building(k, BuildingRoles::default());
+    // The lines: the levels non-decreasing across the record, the base the faction's, fifteen in
+    // all.
+    let decrease = town_error("t:keep", "the lines' levels decrease");
+    assert_eq!(append(&[&["t:pike"]], vec![]), decrease);
+    let base = town_error("t:keep", "a line's base is not the faction's creature");
+    assert_eq!(append(&[&["u:frog"]], vec![]), base);
+    let fourteen = vec![&["t:archer"][..]; MAX_LINES - 1];
+    let lines = E::Capacity {
+        faction: Some("t:keep".into()),
+        what: "creature lines",
+        count: MAX_LINES + 1,
+        capacity: MAX_LINES,
+    };
+    assert_eq!(append(&fourteen, vec![]), lines);
+    // The buildings: a key new to the record, a line the record has (with the appended ones),
+    // a requirement it has, the roles over the whole record.
+    let key_twice = building_error("tavern", "a key is the faction's only one");
+    assert_eq!(append(&[], vec![plain("tavern")]), key_twice);
+    let no_line = "a dwelling's line, or its step, is not the faction's";
+    let third = third_dwelling();
+    assert_eq!(
+        append(&[], vec![third]),
+        building_error("dwelling_3", no_line)
+    );
+    let lacking = needs(plain("x"), &["nothing"]);
+    let lacks = building_error("x", "it requires a building the faction lacks");
+    assert_eq!(append(&[], vec![lacking]), lacks);
+    let second = building("dwelling_2b", dwelling(2, false));
+    let twice = town_error("t:keep", "has a dwelling twice");
+    assert_eq!(append(&[], vec![second]), twice);
+    // The references in the overriding pack's closure: `w` (depends on `t` alone) cannot name
+    // `u`'s creature or resource.
+    let outside = |k: &str| E::ReferenceOutsideDependencies {
+        key: k.into(),
+        pack: "w".into(),
+    };
+    let by_w = |patch: TownPatch| {
+        refused(|p| {
+            p[3].overrides.push(TownOverride {
+                faction: key("t:keep"),
+                patch,
+            });
+        })
+    };
+    let frog = TownPatch {
+        creatures: line_defs(&[&["u:frog"]]),
+        ..TownPatch::default()
+    };
+    assert_eq!(by_w(frog), outside("u:frog"));
+    let gem = TownPatch {
+        buildings: vec![BuildingDef {
+            cost: vec![(key("u:gem"), 1)],
+            ..plain("x")
+        }],
+        ..TownPatch::default()
+    };
+    assert_eq!(by_w(gem), outside("u:gem"));
 }
 
 #[test]

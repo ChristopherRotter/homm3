@@ -1162,7 +1162,8 @@ fn format_v2_fields_and_expansion_packs() {
     .unwrap();
     let ids: Vec<&str> = both.packs().iter().map(|(id, _)| id.as_str()).collect();
     assert_eq!(ids, ["synthetic", "synthetic-ext"]);
-    assert_eq!(both.creature_count(), 16);
+    // 15 of the base pack, the expansion's lurker and (E09 T91f) its level-8 colossus.
+    assert_eq!(both.creature_count(), 17);
     let wisp_info = both.creature_info(wisp).unwrap();
     let marsh = wisp_info.faction.unwrap();
     assert_eq!(

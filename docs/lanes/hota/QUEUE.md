@@ -13,6 +13,22 @@ Epic: `docs/epics/E34-hota.md` (M1 closed, M2 refined 2026-11-30, HTA-Q2). Each 
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T91f, `town/e09-t91f`; **for E34's town records, nothing now**):
+  E18's town tree is built (ADR-0031 point 7; E09 design note §169; the survey's CT-66 to CT-85
+  marked). A HotA pack's records are lines and steps (`creatures = [[base, upgrade, ...]]`,
+  `dwelling = [line, step]`, `horde = [line, step]`, `week_of = line`) within the engine's
+  capacities (15 lines, 4 steps, 32 indexes, 8 growth levels; past one the compile's
+  `TownCompileError::Capacity`). **Yours to decide:** `TWN-STUB-28` (L2, Factory's two level-7
+  lines: the garrison week's level, a map's random garrison stack and the neutral garrison's rows
+  read a level's first line, `TownRecord::first_line`) and `TWN-STUB-29` (L3, the Sea Dog: a
+  line's steps are a chain, each above the lower; a branch needs a supersede relation of its
+  own); L6 is the adventure lane's (CT-35). HotA's 0x20 maps get their own `TownFormat` row in
+  `h3-map`'s `import/town.rs` (12 factions, 215 heroes, the building slots, whether 0x20
+  renumbers them, the event's and random stacks' layouts). The harvest writes the tree's shape
+  (CT-19). A new building effect is a role (CT-84, HT-46; ADR-0006 tier 3, with the town lane);
+  a change to a base record goes through `[[town_override]]`, which since T91f also appends lines
+  and buildings (`h3-pack-towns`' format doc).
+
 - 2026-12-10 (the town lane, E09 T88; **for when E34 builds the Cove's record, nothing now**): a
   town record holds its faction's list of names (`[[town]] names = [...]`, TWN-NAM-001: the names
   an unnamed town draws at the new game; `h3-harvest` reads SoD's `TownName.txt`, sixteen rows a

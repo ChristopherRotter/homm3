@@ -27,6 +27,22 @@ flags = ["alive"]
 # Format v50 (E08 T81b): an ability outside battle, read by the game's day (GAM-RES-005).
 abilities_outside_battle = [{ kind = "weekly_resource", resource = "synthetic:shard", amount = 2 }]
 
+# E09 T91f (E18's CT-75, survey §3 (c)): a level-8 creature of the base pack's `vale`, the line
+# this pack's town override appends to that record (as WoG's 8th level on SoD's records).
+[[creature]]
+id = "colossus"
+name = "Colossus"
+plural = "Colossi"
+faction = "synthetic:vale"
+level = 8
+speed = 7
+cost = { "synthetic:coin" = 4000, "synthetic:shard" = 2 }
+growth = 1
+fight_value = 5000
+ai_value = 5200
+adventure_count = [1, 2]
+flags = ["alive", "two_hex"]
+
 # Changes to creatures of the base pack: only the listed fields change.
 [[creature_override]]
 target = "synthetic:wisp"
