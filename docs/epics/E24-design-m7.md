@@ -2451,7 +2451,8 @@ three held overlays). All eleven of T6b2's stills drawn exact (`h3map.py drawn`'
   place across, the fill's offsets by the run's size (`runs`); drawn in the sort's order, the item
   order checked against the kept one (the harness lists it reversed).
 - **A column's parts** by the level: the hero's small portrait by its type's look (MCL-Q309 (a),
-  `thieves::hero_look`: the map's look of the type over the type's own), its skills (most 99),
+  `thieves::hero_look`: the map's look of the type over the type's own; since E09 T92b MCL-Q309
+  (b): the hero's own look by the guild's id where the map gives one), its skills (most 99),
   the tactic line (MCL-Q310 (a), `Tactic::of`: Human for a human, a computer's empty), the
   creature (`twcrport.def` frame number + 2); each from its level, the tactic in every column.
 - **The hover** (`Thieves::hover`): the kingdom bar's areas first, then the window's shown items;
@@ -2497,7 +2498,8 @@ held against the own column's held hero screen and creature dialog).
 - **Hosted** (`h3_map_client::thieves_play::Hosted`, over the map by `dialogs::host`; play's host
   takes it where the town's tables and the army dialog's sources load). **The facts**
   (`thieves_play::facts`): the guild's players by the view's (their colours, in colour order, the
-  rows' places by column), each best hero by its type's look (MCL-Q309 (a)), the tactic line by
+  rows' places by column), each best hero by its type's look (MCL-Q309 (a); since E09 T92b its own
+  look by the guild's id, (b)), the tactic line by
   the view's human mark (MCL-Q310 (a)), the best creature's original number (the manifest's keys,
   the battle's tables), the viewer's colour; the kingdom bar's amounts and date the view's
   (`town_play::kingdom_bar`, the town screen's own, factored out). **Input:** the hover
@@ -3417,3 +3419,62 @@ running the build's visit, the replay host giving it, drawn exact; **T7c2** play
   `timelines/drawn.txt`; the 65 other drawn town sequences exact and the same.
 - **Play** unchanged: its host gives no build visit, so its show begins at Build's millisecond
   as before (`MCL-STUB-205`, T7c2's).
+
+### 7.60 A build's visit in play and the town game's day 9 (M7 T7c2 and T7c3, 2026-12-15)
+
+T7c's last two parts, kept together by the user at their start; `MCL-STUB-205` lifted (its marker
+and its block in `docs/stubs.toml` gone). Play's host (`town_play::Hosted`) gives the model the
+build's visit as the replay host has since T7c1 (§7.59); the model is unchanged.
+
+- **The visit from the engine** (`Hosted::build`): after `TownCommand::Build` is taken, the
+  events of the command (`Session::last_events`) give the visit as an opening's do (§7.55,
+  `levels::visiting`): the boxes and level-ups of the town's garrison hero, then its visitor
+  (`Bars::of` the view after the build: a build moves no hero), each hero's level-ups right after
+  its boxes; the level-ups queued for `level_open`, the steps given to the model
+  (`Screen::build_visit`) with the facts after the build, before the model plays Build's click
+  (the host answers first). Without heroes or a visited building no steps: the show at Build's
+  millisecond as before. The report names the build's visit's boxes and level-ups (hero, level).
+- **The order is the engine's** (*verified*, a reading): the engine visits the garrison hero
+  first, then the visitor (`h3_game::town::buildings::by_both`, `town_build_effects` 0x5BF1B1),
+  each hero's level-up decision pushed in that order, and an answer answers the player's first
+  open decision (GAM-DEC-001): the dialogs come in that order, so each OK answers its own hero's.
+- **`close_levels` kept** at the screen's close (§7.55): now only for a level-up the screen could
+  not lay out; the play games ran none there.
+- **On another player's turn** no build (its Build disabled since M8's T5b2c3b), so no visit.
+  A server's seat (`Session::last_events` none: each source but play's hot seat) shows no visit
+  and leaves the decision to the close's default, as the opening's there (unchanged).
+- **The play game** (`clients/map/games/town-build-visit.window.txt` on a new play situation,
+  `map/town/situations/build-visit-play.toml`: `hall-build-scholars`' Dungeon without the Vortex
+  and the Academy, a hero at level 1 with 50 points on the entrance and one below it; the
+  garrison hero is the harness's write alone, so the game puts the first into the garrison by the
+  bars, then walks the second in): Fenhollow opened from the list (no visit), the visitor into the
+  garrison, Exit; the second hero chosen (the hero list's first row: a garrison hero is not
+  listed) and walked onto the entrance (the screen, no visit); the hall, the Academy's slot,
+  Build: the garrison hero's Academy box (1 000), its level-up (the left offer, Enter), the
+  visitor's box and level-up (the right offer, Enter), then the show and the town; Exit. Play's
+  own checks: read back 90 of 90 frames exact, afresh 112 of 112, headless 93 of 93; the replay
+  `answer level-up first` then `second`, no engine's default. Against the recorded
+  `hall-build-scholars`: the same order (each hero's box, its level-up right after, the garrison
+  hero's first), the box over the show's first draw with the resource bar paid and the status
+  bar the hall building's text ("Capitol"), the dialogs at (205, 65); the level draws the
+  engine's (faithful: the heroes' level seeds), as §7.55's.
+- **The town game's day 9** (T7c3; the user at its start: Red's day 9 appended, days 1 to 8
+  kept): Blue's End Turn on day 8, then Red's day 9: Ravensford opened (the Knight its visitor
+  since day 8, no garrison hero), the Stables built (the hall's slot (303, 280),
+  `hall-build-stables`' point): the Knight's Stables box (GENRLTXT 581) over the show's first draw,
+  Enter, the show. **Found:** Red had no wood left on day 9 (20 at the start, 5 from its day-3
+  town event, five builds of 5 each), so the Stables' 10 wood were refused (`CannotPay`); *the
+  session's call* (no script line of days 1 to 8 changed): Red's day-3 town event gives 15 wood
+  in `game-play.toml` (was 5), Red's 10 wood left for day 9. The script's report `99 lines: 101
+  commands accepted, 0 refused, 1 battles; day 9`; its replay 103 commands, final hash
+  0x706739a290168ae9 (`script::tests::the_town_game_plays_to_day_9…`, renamed). The window file
+  (`town-game.window.txt`) run again whole with the day appended: its replay and both records the
+  script's byte for byte, every view's frames exact (17 views: 51 counts, read back, afresh and
+  headless), the build's visit's line `[Stables]`, no engine's default.
+- **Tests:** `play::tests::play_s_town_screen_hosts_a_build_s_visit` (installation-gated, on
+  `build-visit-play`'s map: the `Open`, `TownHeroChange::Enter`, the second hero's walk, the
+  `Open` again; the hall's clicks and Build: both boxes and level-ups named, the garrison hero's
+  first, each answered with its offer, both heroes at level 2, no decision left);
+  `script::tests`' town game pinned to day 9. The play games `town-build`, `town-fort` (builds
+  without a visit) and `town-levels` (the opening's and an entry's level-ups) again: every frame
+  read back exact, afresh and as the headless loop's.

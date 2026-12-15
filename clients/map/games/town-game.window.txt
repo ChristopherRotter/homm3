@@ -5,9 +5,10 @@
 # on the entrance, a Den of Thieves, a savage stack of Pikemen): write it with `h3-map-view
 # situation map/town/situations/game-play.toml --out <m>.h3m`, gzip it (`gzip -c`), then
 # `h3play.py run clients/map/games/town-game.window.txt --map <m>.gz`. Its replay is the
-# script's byte for byte (100 commands with the battle's, day 8, final hash 0x4cca9feb9f311c8d
-# since E12 T28b's adventure state hash v36, run again then; 0xdbe31e594afbc0f8 before),
-# both players' records too; every view's frames read back exact. Each comment names the
+# script's byte for byte (103 commands with the battle's, day 9, final hash 0x706739a290168ae9
+# since E24 M7 T7c3's day 9, design-m7 §7.60; to day 8 0x4cca9feb9f311c8d since E12 T28b's
+# adventure state hash v36, 0xdbe31e594afbc0f8 before), both players' records too; every
+# view's frames read back exact. Each comment names the
 # script's command its lines give (the script's header names the window's way to each).
 #
 # The points are the window's at scale 1. The map: the selected hero's tile at (304, 280), a tile
@@ -26,8 +27,8 @@
 # (420, 150);
 # Necropolis': the hall (520, 110), the Transformer (292, 290), the Cursed Temple (150, 250), the
 # Graveyard (560, 260). The hall's slot (column c, row r) at (109 + 97 c, 72 + 104 r), Build
-# (279, 501); the guild's question's Yes (358, 413), the guild's Exit (771, 576); the
-# Blacksmith's Buy (309, 433), its box Enter; the Transformer's given slot 0 (174, 208), holding
+# (279, 501), the Castle's Stables' slot (303, 280); the guild's question's Yes (358, 413), the
+# guild's Exit (771, 576); the Blacksmith's Buy (309, 433), its box Enter; the Transformer's given slot 0 (174, 208), holding
 # slot 0 (463, 208), Convert (401, 499), Cancel (524, 499); the fort's Archers' row (494, 60), its
 # Exit (772, 576); a hire's dialog (opened at 0) Max (309, 345), the slider's right arrow
 # (445, 304) a creature each, Recruit (387, 345); the Thieves' Guild's Exit (771, 576).
@@ -718,6 +719,36 @@ click 445 304
 click 445 304
 click 387 345
 wait 1
+# the town's Exit
+click 760 555
+wait 1.5
+# 1 end-turn (E; the move reminder's question, Enter: Red's cover)
+key e
+wait 1.5
+key Return
+wait 4
+# day 9, Red (E24 M7 T7c3, design-m7 §7.60): the cover's box
+key Return
+wait 3
+# 0 town open 0 (its slot, twice)
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot day9-town
+# 0 town build 0 19 (the hall, the Stables' slot (303, 280), Build: the Knight's Stables box
+# (GENRLTXT 581) over the show's first draw, Enter, then the build's show)
+click 108 255
+wait 1
+click 303 280
+wait 1
+shot day9-stables
+click 279 501
+wait 1
+shot day9-stables-box
+key Return
+wait 2.5
+shot day9-built
 # the town's Exit, then play's end (Escape: the records and the replay written)
 click 760 555
 wait 1.5
