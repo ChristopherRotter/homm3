@@ -565,7 +565,14 @@ pub mod wire;
 /// v142 (E12 T28b, the adventure lane, `cross-lane`; ADV-INF-004, E12's increment 3 design note
 /// §42): `wire::game::DaySpells::visions` and `disguise`, the levels a hero's Visions and Disguise
 /// casts set for the day, in the own hero view and its `DaySpellsChanged`, its owner's alone.
-pub const PROTOCOL_VERSION: u32 = 142;
+/// v143 (E24 M6 T5f2, the map client lane's sub-lane 1, `cross-lane`; GAM-SPL-001, the user's
+/// choice of a query): a cast's targets, `GameQuery::CastTargets` answered by
+/// `GameAnswer::CastTargets` (each target a `GameCommand::Cast` of the player's hero takes now,
+/// `h3_game::legal_cast_targets`, and the cast's first refusal but its target's own,
+/// `h3_game::cast_target_refusal`: the boxes the original shows before its target dialog or its
+/// town list opens), asked as the map's spell book closes on Scuttle Boat, Dimension Door or Town
+/// Portal from Advanced; never kept or told.
+pub const PROTOCOL_VERSION: u32 = 143;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

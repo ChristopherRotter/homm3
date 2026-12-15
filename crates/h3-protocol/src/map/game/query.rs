@@ -9,6 +9,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::Reach;
+use h3_content::SpellId;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{Actor, GameRuleset, GameState};
 
@@ -25,7 +26,8 @@ use crate::wire::game::{
 /// battle's [`crate::map::query`]; none without a battle of its own), its Thieves' Guild
 /// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111), its puzzle
 /// map (`h3_game::puzzle`, v125), its hero's book (`h3_game::GameState::book_spells`, v135), its
-/// town's screen (`h3_game::town_screen`, v139).
+/// town's screen (`h3_game::town_screen`, v139), its hero's targets for a spell
+/// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v143).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -83,6 +85,23 @@ pub fn answer(
             screen: h3_game::town_screen(state, rules, player, TownId::new(town))
                 .map(|view| town_screen(&view)),
         },
+        // rule: GAM-SPL-001
+        GameQuery::CastTargets { hero, spell } => {
+            let (actor, asked) = (
+                Actor::Player(player),
+                (HeroId::new(hero), SpellId::from_raw(spell)),
+            );
+            GameAnswer::CastTargets {
+                hero,
+                spell,
+                targets: h3_game::legal_cast_targets(state, rules, actor, asked)
+                    .into_iter()
+                    .map(pos)
+                    .collect(),
+                refused: h3_game::cast_target_refusal(state, rules, actor, asked)
+                    .map(super::cast_reject),
+            }
+        }
     }
 }
 

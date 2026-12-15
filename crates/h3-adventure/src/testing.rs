@@ -533,6 +533,8 @@ pub(crate) fn movement_rules_with(
         "quirk.adventure.route_slips",
         // F5 (ADV-QUIRK-72).
         "quirk.adventure.stopped_flight_unguarded",
+        // E24 M6 T5f2 (ADV-QUIRK-86).
+        "quirk.adventure.door_onto_own_tile",
     ];
     let core = ContentPack {
         terrains: ["t:grass", "t:sand", "t:swamp", "t:sea", "t:rock"]

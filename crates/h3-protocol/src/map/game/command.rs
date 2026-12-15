@@ -882,7 +882,7 @@ pub fn reject(error: GameCommandError) -> GameReject {
 }
 
 /// The game's reason for refusing a cast on the map, on the wire (E08 T142a, v82).
-const fn cast_reject(error: MapCastError) -> CastReject {
+pub const fn cast_reject(error: MapCastError) -> CastReject {
     match error {
         MapCastError::NotYourHero(hero) => CastReject::NotYourHero { hero: hero.raw() },
         MapCastError::Unknown(spell) => CastReject::Unknown { spell: spell.raw() },

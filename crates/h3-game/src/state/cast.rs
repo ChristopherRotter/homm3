@@ -59,6 +59,24 @@ impl GameState {
         (hero, spell, target): (HeroId, SpellId, Option<Pos>),
     ) -> Result<MapCast, MapCastError> {
         let (core, part) = (rules.core(), rules.adventure());
+        let made = self.cast_made(rules, player, (hero, spell), target.is_some())?;
+        let cast = Cast { target, ..made.cast };
+        self.adventure
+            .check_cast((core, part), &self.heroes, (player, hero), cast)
+            .map_err(MapCastError::Adventure)?;
+        Ok(MapCast { cast, ..made })
+    }
+
+    /// The tests 1 to 6 of [`Self::check_cast`] of a cast of `spell` by `player`'s hero `hero`,
+    /// with a target or none (`targeted`): the cast they make, its target unset.
+    fn cast_made(
+        &self,
+        rules: &GameRuleset,
+        player: PlayerId,
+        (hero, spell): (HeroId, SpellId),
+        targeted: bool,
+    ) -> Result<MapCast, MapCastError> {
+        let (core, part) = (rules.core(), rules.adventure());
         let (pos, details) = self.caster(player, hero)?;
         let ground = self.ground_of(rules, pos);
         if can_cast_on_map(details, core, spell) != Ok(true) {
@@ -75,7 +93,7 @@ impl GameState {
             .adventure_spell(spell)
             .filter(|effect| effect.cast_on_map())
             .ok_or(MapCastError::NotOnMap(spell))?;
-        if effect.targets_at(mastery) != target.is_some() {
+        if effect.targets_at(mastery) != targeted {
             return Err(MapCastError::Target);
         }
         self.cast_frame(rules, (pos, details.mana, ground), (spell, cost))?;
@@ -83,12 +101,34 @@ impl GameState {
             spell,
             effect,
             mastery,
-            target,
+            target: None,
         };
-        self.adventure
-            .check_cast((core, part), &self.heroes, (player, hero), cast)
-            .map_err(MapCastError::Adventure)?;
         Ok(MapCast { cast, cost })
+    }
+
+    /// [`Self::check_cast`]'s tests of a cast of `spell` with a target by `player`'s hero `hero`
+    /// but the target's own (E24 M6 T5f2, design note `E24-design-m6.md` §6.30;
+    /// `crate::cast_target_refusal`): the tests 1 to 6 with a target (a spell that names none at
+    /// the hero's mastery [`MapCastError::Target`]), then the adventure's of the hero
+    /// ([`h3_adventure::AdventureState::check_cast_ready`]: Dimension Door's points and casts of
+    /// the day, Town Portal's points, towns and boat), in the original's order: what it refuses
+    /// before its target dialog or its town list opens.
+    ///
+    /// # Errors
+    ///
+    /// The [`MapCastError`] of the first such test the cast fails.
+    // rule: GAM-SPL-001
+    pub(crate) fn check_cast_ready(
+        &self,
+        rules: &GameRuleset,
+        player: PlayerId,
+        (hero, spell): (HeroId, SpellId),
+    ) -> Result<(), MapCastError> {
+        let made = self.cast_made(rules, player, (hero, spell), true)?;
+        let parts = (rules.core(), rules.adventure());
+        self.adventure
+            .check_cast_ready(parts, (player, hero), made.cast)
+            .map_err(MapCastError::Adventure)
     }
 
     /// The first test of [`Self::check_cast`]: `hero` one of `player`'s heroes on the map, with

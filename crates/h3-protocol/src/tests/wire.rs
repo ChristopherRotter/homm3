@@ -284,6 +284,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 43,
             query: game::GameQuery::TownScreen { town: 2 },
         },
+        // E24 M6 T5f2 (v143).
+        ClientMessage::GameQuery {
+            seq: 44,
+            query: game::GameQuery::CastTargets { hero: 3, spell: 8 },
+        },
     ];
     out.extend(
         commands()
@@ -1333,6 +1338,40 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             answer: game::GameAnswer::TownScreen {
                 town: 3,
                 screen: None,
+            },
+        },
+        // E24 M6 T5f2 (v143): a door's targets, and a refusal before its target.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 46,
+            answer: game::GameAnswer::CastTargets {
+                hero: 3,
+                spell: 8,
+                targets: vec![
+                    game::Pos {
+                        x: 4,
+                        y: 5,
+                        level: 0,
+                    },
+                    game::Pos {
+                        x: 6,
+                        y: 5,
+                        level: 0,
+                    },
+                ],
+                refused: None,
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 47,
+            answer: game::GameAnswer::CastTargets {
+                hero: 3,
+                spell: 8,
+                targets: Vec::new(),
+                refused: Some(game::CastReject::Adventure {
+                    error: game::SpellReject::NoCastsLeft {},
+                }),
             },
         },
         // E16 M5 T22a: a player's message as a spectator sees it.

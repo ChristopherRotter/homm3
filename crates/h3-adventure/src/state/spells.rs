@@ -355,9 +355,12 @@ impl AdventureState {
                     .params()
                     .spells()
                     .map_or([0, 0], |params| params.target_range);
+                // The caster on its own tile only with `ADV-QUIRK-86` off (E24 M6 T5f2).
+                let caster = Self::door_caster(core, on);
                 let near: Vec<Pos> = self
                     .heroes
                     .iter()
+                    .filter(|h| Some(h.id) != caster)
                     .map(|h| h.pos)
                     .filter(|p| {
                         p.level == on.pos.level
@@ -375,6 +378,37 @@ impl AdventureState {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// The tests of `player`'s hero `hero` that [`Self::check_cast`] makes for `cast` before its
+    /// target (E24 M6 T5f2, design note `E24-design-m6.md` §6.30: the refusals the original shows
+    /// before its target dialog or its town list opens), in the same order: Dimension Door's
+    /// movement points and casts of the day ([`Self::door_ready`], GENRLTXT 126 and 339), Town
+    /// Portal's points, team's towns and boat ([`Self::portal_ready`], 126, 125, 136); none of
+    /// Scuttle Boat's or another spell's (their tests are the target's).
+    ///
+    /// # Errors
+    ///
+    /// The [`CastError`] of the first such test the cast fails; [`CastError::NotYourHero`] for a
+    /// hero not `player`'s on the map.
+    // rule: ADV-SPL-007, TWN-TPT-001
+    pub fn check_cast_ready(
+        &self,
+        (core, part): (&Ruleset, &AdventureRuleset),
+        (player, hero): (PlayerId, HeroId),
+        cast: Cast,
+    ) -> Result<(), CastError> {
+        let on = self
+            .hero(hero)
+            .filter(|on| on.owner == player)
+            .ok_or(CastError::NotYourHero(hero))?;
+        match cast.effect {
+            AdventureSpell::DimensionDoor => {
+                Self::door_ready(core, on, self.day_spells(hero).doors, cast)
+            }
+            AdventureSpell::TownPortal => self.portal_ready(part, (player, on), cast),
+            _ => Ok(()),
         }
     }
 
