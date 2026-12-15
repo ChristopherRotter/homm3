@@ -368,8 +368,9 @@ pub enum HireSeen {
         /// The object's anchor.
         anchor: Pos,
     },
-    /// A town's dwelling or horde: one of its fourteen creature indexes (`level - 1`, `+ 7`
-    /// upgraded).
+    /// A town's dwelling or horde: one of its creature indexes, `line − 1 + lines × step` by the
+    /// town part (`h3_towns::TownRuleset::index_of`; SoD's fourteen: `level - 1`, `+ 7`
+    /// upgraded; E09 T91e, design §169).
     Town {
         /// The town.
         town: TownId,

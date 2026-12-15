@@ -87,6 +87,18 @@ fn a_week_names_its_creatures_and_their_bonus() {
 }
 
 #[test]
+fn a_building_s_week_lists_its_steps_to_the_last_at_least_two() {
+    // E09 T91e: the hash's and the wire's list (SoD's two, none for a missing upgrade).
+    let (c10, c11, c12) = (creature(10), creature(11), creature(12));
+    assert_eq!(WeekKind::Normal.steps(), []);
+    assert_eq!(WeekKind::Creature(c10).steps(), []);
+    assert_eq!(WeekKind::of([c10], 14).steps(), [Some(c10), None]);
+    assert_eq!(OF_LEVEL_1.steps(), [Some(c10), Some(c11)]);
+    let three = WeekKind::of([c10, c11, c12], 14);
+    assert_eq!(three.steps(), [Some(c10), Some(c11), Some(c12)]);
+}
+
+#[test]
 fn every_week_s_kind_hashes_apart() {
     let kinds = [
         WeekKind::Normal,

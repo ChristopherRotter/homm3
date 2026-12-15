@@ -14,17 +14,7 @@ use crate::building::BuildingSet;
 use crate::guild::{GuildSlots, SpellSet};
 use crate::name::TownName;
 use crate::pond::PondDraw;
-use crate::ruleset::{MAX_CREATURE_INDEXES, MAX_CREATURE_LEVELS, TownRecord};
-
-/// The view's and the wire's interim count of a town's creature indexes (`TWN-STUB-30`, lifted by
-/// E09 T91e): SoD's fourteen (index `level - 1` the level's creature, `level - 1 + 7` its upgrade,
-/// the original's +0x16), a town's first fourteen counts ([`Town::available_all`]). No rule
-/// counts by it: a town holds [`MAX_CREATURE_INDEXES`] counts, the part's
-/// [`crate::TownRuleset::indexes`] of them used (E09 T91d1).
-// stub: TWN-STUB-30 (the view's and the wire's fourteen counts)
-pub const CREATURE_INDEXES: usize = 2 * MAX_CREATURE_LEVELS;
-
-const _: () = assert!(CREATURE_INDEXES <= MAX_CREATURE_INDEXES);
+use crate::ruleset::{MAX_CREATURE_INDEXES, TownRecord};
 
 /// The most creatures of an index a town holds available, and the most a Portal of Summoning
 /// holds (E09 design §40, `TWN-QUIRK-8`): every count saturates here, where the original's 16-bit
@@ -188,18 +178,6 @@ impl Town {
     /// [`crate::TownRuleset::indexes`] first, the rest 0 (no rule sets them).
     pub const fn counts(&self) -> &[u16; MAX_CREATURE_INDEXES] {
         &self.available
-    }
-
-    /// The view's and the wire's interim counts (`TWN-STUB-30`, lifted by E09 T91e): the first
-    /// [`CREATURE_INDEXES`] of [`Self::counts`] (SoD's fourteen: the part's every index for a
-    /// part of seven lines of two steps at most).
-    // stub: TWN-STUB-30 (the view's and the wire's fourteen counts)
-    pub fn available_all(&self) -> &[u16; CREATURE_INDEXES] {
-        let (first, _) = self
-            .available
-            .split_first_chunk()
-            .unwrap_or((&[0; CREATURE_INDEXES], &[]));
-        first
     }
 
     /// What its Portal of Summoning holds, if anything (TWN-GRO-007).
@@ -393,11 +371,6 @@ mod tests {
         assert_eq!(counted.available(MAX_CREATURE_INDEXES - 1), 5);
         assert_eq!(counted.available(MAX_CREATURE_INDEXES), 0);
         assert_eq!(counted.counts()[1..13], [0; 12]);
-        // The view's interim fourteen (`TWN-STUB-30`): the first counts.
-        assert_eq!(
-            counted.available_all()[..],
-            counted.counts()[..CREATURE_INDEXES]
-        );
         assert_eq!(
             counted.with_available(0, MAX_AVAILABLE).available(0),
             MAX_AVAILABLE

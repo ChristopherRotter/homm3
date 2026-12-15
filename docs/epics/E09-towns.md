@@ -169,8 +169,11 @@ Part K (`E09-design.md` §161 to §176) were drafted; detail in Part K, the surv
   and `TownCompileError::Capacity`, the level-keyed inputs by the level's first line under
   `TWN-STUB-28`, the events by line), `TWN-STUB-31` lifted, the 8-line and two-lines-one-level
   fixtures, a 3-step line through the game's commands; no version moved; `E09-log.md`.
-- **T91e–f** E18's town tree: the view and the wire (T91e, lifts `TWN-STUB-30`), the appends and
-  the proof (T91f).
+- **T91e** done (2026-12-15; taken whole by the user): the view and the wire by the part
+  (`h3_towns::Counts` in `TownBuildingsView` and the town screen, the wire's `TownBuildings::available`
+  and `Week::Of::creatures` lists, `WeekKind::steps`, the map client's readers by the part's
+  index), `TWN-STUB-30` lifted; protocol v141, no hash moved; `E09-log.md`.
+- **T91f** E18's town tree: the appends and the proof.
 - **T92** the audit that closes increment 9 and E09.
 
 ## Risks

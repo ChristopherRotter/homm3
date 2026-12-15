@@ -53,6 +53,20 @@ impl WeekKind {
         }
     }
 
+    /// A building's week's creatures as listed (E09 T91e, design §169): its line's steps from the
+    /// base to the last present one, at least two (SoD's two: the base and its upgrade, none
+    /// without one), what the hash writes and the wire lists; none for another kind.
+    pub fn steps(&self) -> &[Option<CreatureTypeId>] {
+        match self {
+            Self::Normal | Self::Creature(_) => &[],
+            Self::Of { creatures, .. } => {
+                let present = creatures.iter().rposition(Option::is_some);
+                let listed = present.map_or(0, |last| last + 1).max(2);
+                creatures.get(..listed).unwrap_or(creatures)
+            }
+        }
+    }
+
     /// Whether `creature` is one of the week's: a creature's week its creature, a building's
     /// any of its line's.
     pub fn names(&self, creature: CreatureTypeId) -> bool {
@@ -85,11 +99,9 @@ impl CanonicalHash for WeekKind {
                 h.write_u8(1);
                 creature.hash_into(h);
             }
-            Self::Of { creatures, bonus } => {
+            Self::Of { bonus, .. } => {
                 h.write_u8(2);
-                let present = creatures.iter().rposition(Option::is_some);
-                let hashed = present.map_or(0, |last| last + 1).max(2);
-                for creature in &creatures[..hashed] {
+                for creature in self.steps() {
                     creature.hash_into(h);
                 }
                 h.write_u16(*bonus);

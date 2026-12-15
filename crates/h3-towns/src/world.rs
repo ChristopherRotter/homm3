@@ -13,7 +13,7 @@
 //!   faction, its standard set of a neutral town without a fort: [`standard`]); none past it.
 //! - **A town shown its buildings** (its owner, an ally's visitor's player, TWN-VEW-004): its
 //!   record as the view shows it: its ever-built and forbidden sets, the day's mark, the view's
-//!   available counts (the first [`crate::CREATURE_INDEXES`], `TWN-STUB-30`; the rest none), its Portal,
+//!   available counts (the part's [`TownRuleset::indexes`], E09 T91e; the rest none), its Portal,
 //!   its guild's shown slots ([`crate::shown_slots`]: nothing above its guild level), its Mana
 //!   Vortex's flag and its Mystic Pond's week.
 //! - **Every other town shown** a guessed record of its faction: its ever-built set the
@@ -142,7 +142,7 @@ fn as_shown(town: &Town, part: &TownRuleset) -> Town {
         .with_guild(shown_slots(town.guild(), town, part))
         .with_vortex(town.vortex())
         .with_pond(town.pond());
-    for (index, &count) in town.available_all().iter().enumerate() {
+    for (index, &count) in town.counts().iter().take(part.indexes()).enumerate() {
         world.set_available(index, count);
     }
     world

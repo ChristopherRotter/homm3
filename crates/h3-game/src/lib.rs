@@ -144,11 +144,11 @@ pub use h3_towns::{
     BuildingsSetup, GarrisonCreature, GarrisonStack, SlotSet, TownEventSetup, TownFaction,
     TownSetup,
 };
-/// What a Portal of Summoning holds and the number of a town's available creatures' indexes (E09
-/// T26b; `h3_towns`' types): a [`TownBuildingsView`]'s `portal` and `available` (the view's
-/// interim fourteen, `TWN-STUB-30`); since E09 T47b its `guild`'s slots; since E09 T68b its
-/// `pond`'s week.
-pub use h3_towns::{CREATURE_INDEXES, GuildSlots, PondDraw, Summoned};
+/// What a Portal of Summoning holds and a town's counts by creature index (E09 T26b; `h3_towns`'
+/// types): a [`TownBuildingsView`]'s `portal` and `available` (since E09 T91e by the part's
+/// length, design §169; a [`TownScreenView`]'s too); since E09 T47b its `guild`'s slots; since E09
+/// T68b its `pond`'s week.
+pub use h3_towns::{Counts, GuildSlots, PondDraw, Summoned};
 pub use legal::{
     default_answer, hire_range, legal_cast_targets, legal_commands, legal_management, legal_moves,
     legal_route, legal_town_management, split_range,

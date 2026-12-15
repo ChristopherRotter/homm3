@@ -47,12 +47,12 @@ fn refused(rules: &GameRuleset, game: &mut GameState, town: TownId, error: GameC
 }
 
 /// The kinds of the adventure's events of `events` and the other events, in order.
-fn kinds(events: &[GameEvent]) -> Vec<Result<AdventureEventKind, GameEvent>> {
+fn kinds(events: &[GameEvent]) -> Vec<Result<AdventureEventKind, &GameEvent>> {
     events
         .iter()
         .map(|event| match event {
             GameEvent::Adventure(event) => Ok(event.kind),
-            other => Err(*other),
+            other => Err(other),
         })
         .collect()
 }
@@ -72,7 +72,7 @@ fn a_boat_is_launched_on_the_towns_spot_then_paid() {
                 tile: SPOT,
                 boat_type: 1
             }),
-            Err(GameEvent::ResourcePaid {
+            Err(&GameEvent::ResourcePaid {
                 player: RED,
                 resource: GOLD,
                 amount: 1000,
