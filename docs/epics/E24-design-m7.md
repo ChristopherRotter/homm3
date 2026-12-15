@@ -3332,3 +3332,26 @@ situation, a script and a test.
   by the record player's reader, the views' pictures as told and, on the installation, drawn as
   on the file. A change of the engine's rules or of play's input that moves the hash runs the
   window file again (as Judgement Day's).
+
+### 7.58 The town game by hand in the window (M7 T7b, 2026-12-15)
+
+T7a's game (§7.57) played by mouse and keys in play's window (`h3play.py`, M5 T7b's way, design
+§5.39), kept whole by the user: `clients/map/games/town-game.window.txt` on `game-play`'s map.
+Its replay and both records are the script's byte for byte, every view's frames read back exact
+and every change the headless loop's; `script::tests`' pinned hash is therefore the window
+game's too (a move of it runs the window file again, as Judgement Day's).
+
+- **Each command's way** (the header's points): `town open` the map's town list (two clicks,
+  one when the town is already chosen); `town switch` the screen's own list; `town build` the
+  hall's slot, then Build; `town recruit` and `answer hire buy` a dwelling's click or the fort's
+  row (day 3's Archers), the dialog's Max for the whole offer or the slider's right arrow a
+  creature each, Recruit; `town book` the guild's question's Yes; `town machine` the
+  Blacksmith's Buy; `town transform` the Transformer's two slots and Convert; `town upgrade` a
+  bar's stack's creature dialog, Upgrade and its question; `town heroes` the bars' portraits;
+  `army move` and `army split` the bars' slots and the split dialog; `to` two clicks (the
+  minimap's first when the tile is past the view); `auto` the battle panel's Auto Combat;
+  `answer level-up first` the first offer and Enter. The market's, the Tavern's, the
+  Shipyard's and the University's notices are not opened (no command either way).
+- **The pointer over the hero list** (fixed here): the hover's facts list the viewer's heroes in
+  the panels' order (the view's hero list, GAM-HER-003; at a new game their types'), so the
+  status bar names the slot's drawn hero after a town's heroes' moves reorder the engine's list.

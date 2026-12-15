@@ -5399,6 +5399,39 @@ numeric  = "integer"
   note       = "Regression tests: crates/h3-adventure/src/state/tests/spells.rs, visions_and_disguise_set_their_levels_at_the_mastery_and_a_recast_overwrites, a_boarding_clears_fly_and_water_walk_and_the_new_day_clears_every_spell; crates/h3-adventure/src/state/tests/boat_spells.rs, the_information_spells_pass_on_land_and_afloat_and_draw_and_tell_nothing; crates/h3-game/src/tests/casts.rs, visions_and_disguise_are_cast_and_listed_and_the_views_refused; crates/h3-protocol/src/tests/game_fold.rs (the two levels folded)."
 
 [[rule]]
+id       = "ADV-INF-005"
+title    = "Visions' reach: the hero's level and the tiles it holds"
+context  = "adventure"
+status   = "implemented"
+summary  = "A hero's Visions level is the level its cast of the day set (ADV-INF-004), raised to Expert (3) by a stack of one of the part's Visions creatures in its army (`[adventure_visions]`, AB's Rogue); none without either, and then no reach. Its reach holds the tiles on the hero's map level whose squared distance from the hero's tile is strictly below r squared, r the effect of the core spell the part binds to Visions at the level (the base pack's 1, 1, 2, 3, read, never copied) times the hero's Power (`h3_heroes::power`, HER-ADV-001: held to the packs' bounds, the original's 1 to 99; 0 for a hero without details), at least `[params.spells]`' `visions_min_radius` (the original's 3). A viewer's seers are its own heroes on the map with a reach (an ally's hero sees nothing for it); a popup reads the best level among the seers that hold its tile. E12 T29a: `h3_adventure::VisionsReach` (`level_of`, `of`, `holds`), `h3_game::visions::seers` and `best`, no reader yet: the town and garrison popups switch to it at E12 T29b (TWN-VEW-003, ADV-GAR-006 at Expert, an Expert cast included), the hero popups at E12 T31 (ADV-INF-006)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T8c2, read whole; E12's increment 3 design note section 43): hero_visions_level 0x4E5DE0 (+0x129, raised to 3 below 3 with creature 143, the Rogue, in the army); hero_visions_reach 0x4E5E10: the spell table's effect of spell 2 at the level times the Power (+0x478, held to 1 to 99 at 0x4E5E42 to 0x4E5E5A), at least 3 (0x4E5E6F), a tile on the hero's level with dx squared plus dy squared strictly below r squared; town_popup 0x4167A0 asks each hero of the shown player"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "CGHeroInstance::hasVisions and config/spells/adventure.json (survey E12-objects.md section 2.4): times 1, 2, 3 the Power by the level, at least 3, strict, the Rogue as Expert; it asks the selected hero where the original asks every hero of the viewer's (the reading kept)"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Visions: the radius by the caster's mastery and Power, at least 3; the Rogue's Visions as Expert"
+  url        = "https://heroes.thelazy.net/index.php/Visions"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 20, 64 and 70; E12's increment 3 design note section 43"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/visions/tests.rs (the level by the cast and the creature, the radius by the effect, the Power and the least radius, the tiles held strictly on the hero's level); crates/h3-game/src/tests/visions.rs (a viewer's seers, its own heroes with a level; the best level among the reaches that hold a tile)."
+
+[[rule]]
 id       = "ADV-INF-012"
 title    = "The information objects' kinds: the Eye of the Magi, the Hut of the Magi, the Cover of Darkness"
 context  = "adventure"

@@ -1,0 +1,23 @@
+# Town Portal's town list from Advanced scrolled (E24 M6 T5e part B; clients/map/sequences.toml
+# `cast-portal-list-scrolled`; design-m6 §6.28): `seq-cast-portal-list`'s Luna, ten towns of
+# Red's (a Fort alone, no Mage Guild), none visited: the list's nine rows show the first nine,
+# its bar's ten towns less eight ticks, two.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [9, 12], class = 17, spells = [9], secondary = [[17, 2]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [
+    { at = [6, 5], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [12, 5], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [18, 5], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [24, 5], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [30, 5], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [16, 20], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [22, 20], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [28, 20], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [34, 20], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+    { at = [12, 28], faction = 0, owner = 0, buildings = "fort", bits = [3] },
+]
+view = [0, 4, 0]

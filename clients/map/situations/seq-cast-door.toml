@@ -1,0 +1,15 @@
+# Dimension Door (E24 M6 T5e; clients/map/sequences.toml `cast-door-*`; design-m6 §6.27): grass
+# with a lake east of the hero, Red's Luna (class 17, an Elementalist: Wisdom and Fire Magic, no
+# Air Magic, so mastery None on grass: one door a day; 30 spell points, the door's 25 within them)
+# knowing Dimension Door alone, Blue's hero in the view (a tile the dialog refuses), Red's town out
+# of sight. The view centred on Luna as the book's lift centres it.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [17, 11], to = [21, 18] }]
+heroes = [
+    { at = [12, 14], class = 17, spells = [8] },
+    { at = [8, 11], owner = 1 },
+]
+towns = [{ at = [6, 30], faction = 0, owner = 0, buildings = "fort" }]
+view = [3, 6, 0]
+hidden = [[24, 24, 35, 35]]

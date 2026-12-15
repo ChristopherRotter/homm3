@@ -1583,6 +1583,11 @@ pub(crate) fn window(
     // F5, R5-3, the hosted ones', `levels_hold`): its number and whether it is an answer's (a
     // guards', its rest laid out again after them; a find's has none, F5's R3-1 (b) alone).
     let mut resting: Option<(u32, bool)> = None;
+    // The battles the viewer defends over a server (E24 M8 T6b1, design-m8 §8.36): those whose
+    // first frame the graft that told them began to load, and the one whose end's hosted
+    // level-ups the view asks (its next ones laid out from the record as each is answered).
+    let mut defends: Vec<u32> = Vec::new();
+    let mut defending: Option<u32> = None;
     // Space's revisits the engine took in this view: the next one's key past them (E24 M5 T8,
     // F3, R3-2: `REVISIT` plus the revisits before it, as the record's).
     let mut revisits = 0;
@@ -2475,7 +2480,13 @@ pub(crate) fn window(
             }
             let label = format!("play: colour {}'s view", s.colour());
             let (record, live) = s.record()?;
-            let turns = paint::live_turns(&mut painter, (record, s.rules(), live), &ids, label)?;
+            let online = s.online();
+            let turns = paint::live_turns(
+                &mut painter,
+                (record, s.rules(), live),
+                (&ids, online),
+                label,
+            )?;
             // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
             if let Some(grown) = painter.grown()? {
                 start.tell(&grown);
@@ -2497,6 +2508,22 @@ pub(crate) fn window(
                 let added = grafted(&mut start, &turns, (known, &mut vanished))
                     .map_err(|why| format!("{g} ms: {why}"))?;
                 lines.extend(told_since(&added, g));
+                // A battle the viewer defends (E24 M8 T6b1, design-m8 §8.36): told with its
+                // attacker's walk, its first frame loaded for the switch that fades it in at the
+                // walk's end.
+                let defended = added
+                    .iter()
+                    .flat_map(|n| &n.walks)
+                    .filter_map(|w| w.defend.as_ref().map(|d| d.battle))
+                    .find(|n| !defends.contains(n));
+                if let (Some(n), Some(list)) = (defended, &live_battles) {
+                    lines.push(format!(
+                        "{g} ms: a battle against the viewer told (the record's events {n})"
+                    ));
+                    defends.push(n);
+                    load_began = Some(report.late_us.len());
+                    loading = first_live(s, (list, audio.as_mut()), n);
+                }
                 match (replay.turns_asked(), added.is_empty()) {
                     (_, true) => {}
                     (Some(t), false) => replay.add_turns(t, &added),
@@ -3826,12 +3853,12 @@ pub(crate) fn window(
             // humans' battle), answered through its seat: its next the engine's next decision.
             let held = s.held_level().map(|(_, colour)| colour);
             let refused = s.answer(host_ms(win), WireAnswer::LevelUp { offer })?;
-            let next = match (refused, held) {
-                (Some(why), _) => {
+            let next = match (refused, held, defending) {
+                (Some(why), ..) => {
                     lines.push(format!("{t} ms: the level-up's offer refused: {why}"));
                     Vec::new()
                 }
-                (None, Some(colour)) => {
+                (None, Some(colour), _) => {
                     let next = held_boxes(&mut painter, s)?;
                     lines.push(format!(
                         "{t} ms: colour {colour}'s level-up to level {} taken, {} more",
@@ -3840,7 +3867,34 @@ pub(crate) fn window(
                     ));
                     next
                 }
-                (None, None) => {
+                // A defended battle's (E24 M8 T6b1): its end's level-ups laid out again, those
+                // after the one answered.
+                (None, None, Some(battle)) => {
+                    let label = format!("play: colour {}'s view", s.colour());
+                    let (record, live) = s.record()?;
+                    let end = paint::live_defended(
+                        &mut painter,
+                        (record, s.rules(), live),
+                        battle,
+                        label,
+                    )?;
+                    let levels = end.map(|d| d.levels).unwrap_or_default();
+                    let next: Vec<LevelBox> = levels
+                        .iter()
+                        .position(|l| l.level == asked.level)
+                        .map(|k| levels[k + 1..].to_vec())
+                        .unwrap_or_default();
+                    if !levels_hold(next.iter().map(|l| l.hosted)) {
+                        defending = None;
+                    }
+                    lines.push(format!(
+                        "{t} ms: the defender's level-up to level {} taken, {} more",
+                        asked.level,
+                        next.len()
+                    ));
+                    next
+                }
+                (None, None, None) => {
                     let label = format!("play: colour {}'s view", s.colour());
                     let (record, live) = s.record()?;
                     let (_, finds) = paint::live_walks(
@@ -4160,7 +4214,53 @@ pub(crate) fn window(
                     turn.ran.push((asked.battle, ran));
                 }
             }
-            let mut fought = fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?;
+            // A battle the viewer defended (E24 M8 T6b1, design-m8 §8.36): its end laid out from
+            // the record and given before the battle's result (the attack under way takes it),
+            // kept for the headless check; its level-ups the view's to ask, untimed.
+            let defended = start
+                .turns
+                .iter()
+                .flat_map(|n| &n.walks)
+                .any(|w| w.defend.as_ref().is_some_and(|d| d.battle == asked.battle));
+            if defended {
+                let label = format!("play: colour {}'s view", s.colour());
+                let (record, live) = s.record()?;
+                let end = paint::live_defended(
+                    &mut painter,
+                    (record, s.rules(), live),
+                    asked.battle,
+                    label,
+                )?
+                .ok_or_else(|| {
+                    format!(
+                        "{t} ms: the battle the viewer defended (the record's events {}) \
+                                 is not over in its record",
+                        asked.battle
+                    )
+                })?;
+                lines.push(format!(
+                    "{t} ms: the defended battle's end laid out: won by {}, {} level-ups, {} heroes \
+                     off the map, {} flags",
+                    end.winner,
+                    end.levels.len(),
+                    end.lost.len(),
+                    end.flags.len()
+                ));
+                if levels_hold(end.levels.iter().map(|l| l.hosted)) {
+                    lines.push(format!(
+                        "{t} ms: the defender's level-up to level {} asked in the view, untimed",
+                        end.levels.first().map_or(0, |l| l.level)
+                    ));
+                    defending = Some(asked.battle);
+                }
+                start.add_defended(&end);
+                replay.add_defended(&end);
+            }
+            let mut fought = if defended {
+                None
+            } else {
+                fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?
+            };
             // A defending human's level-up it left holding the game (E24 M5 T9b, design §5.42,
             // `MCL-STUB-19` lifted): asked at the map's return before the loser's leave, its box
             // the find's fight's; with no find of the battle, `close_levels` below answers it.
@@ -4182,8 +4282,9 @@ pub(crate) fn window(
                 .filter(|f| levels_hold(f.levels.iter().map(|l| l.hosted)))
                 .map(|f| (asked.battle, f.answer.is_some()));
             if resting.is_none() {
-                // A plain cut's (no find of the battle): its level-ups no box asks (F6).
-                if fought.is_none() {
+                // A plain cut's (no find of the battle): its level-ups no box asks (F6); a
+                // defended battle's the view asks (E24 M8 T6b1).
+                if fought.is_none() && !defended {
                     close_levels(s, t, &mut lines)?;
                 }
                 let asks_next = fought
@@ -4250,7 +4351,13 @@ pub(crate) fn window(
                 lines.push(format!("{t} ms: the battle's end passed the turn on"));
                 break 'run;
             }
-            if !runs {
+            // A battle defended in another player's turn (E24 M8 T6b1): the view waits on
+            // through that turn, the level-up it asks aside.
+            if !runs && waits {
+                lines.push(format!(
+                    "{t} ms: the defended battle returned: the view waits on"
+                ));
+            } else if !runs {
                 lines.push(format!(
                     "{t} ms: the battle's end passed the turn on: the view waits"
                 ));

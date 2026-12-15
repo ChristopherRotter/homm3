@@ -1152,3 +1152,43 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   its window against a server, the second's minute run out in it. Passed: every frame exact, the
   headless check the same, both records the server's.
 - **Tests:** design §8.35. The client workspace's `check.sh`; `h3map.py drawn`.
+
+### M8 T6b1 — the computer's attack on a waiting seat (2026-12-15)
+
+- **The cut:** T6b in three by the user (T6b1 this; T6b2 two humans' battle in both windows with
+  the chess clocks; T6b3 a level-up's own time and the wait for another's, `MCL-STUB-37`). The
+  original data staged before the PC left; `master` c3ec123 (#1691, T6a, merged before the
+  session).
+- **Read:** `sub_4AEB50` (the network branch for a defender elsewhere): it sends the battle as
+  message 1005 and draws nothing; the defender's handler of 1005 not read, its view built as a
+  one-human game's (no box, no cover), *provisional* (design §8.36). Nothing odd: no question.
+- **Built** (design §8.36): the box-less defended battle (`Defend::told` none, `Defend::moves`:
+  the battle mid-walk, its hero walking on; `Mark::defended`); its end the host's after the battle
+  (`add_defended`, `Hosted::defends`); the beaten hero off the view's list (`Loop::leave_list`);
+  the record's `Defended::walk`, `moves`, `turn`; `paint::live_turns` laying a server's view's
+  defended battles, `paint::live_defended` their ends; the window's graft loading the battle's
+  first frame, its return laying the end out and asking the defender's level-ups untimed; the
+  session waiting for the battle's `Snapshot` (`await_opening`), its ending events
+  (`await_end`) and a levelling seat's `GameTurn`; the loopback host's `uploaded_alone`.
+  `MCL-STUB-33` narrowed to T6b2's battle; `MCL-STUB-39` (an attack with no walk of its hero's
+  last).
+- **Found:** design §8.36: the server's computer attacks from beside with a command of no step
+  and walks on after its win; the walk's battle and its rest in different grafts (the check's
+  mark); the battle seat's end before the map's ending events (a level-up laid out from a record
+  that did not hold it yet: a loopback test failing once in two); the runner's first try, a battle
+  over before the view hosted it (Red's 50 Pikemen dead before they acted: the view hosted it all
+  the same; two stacks of 60 since, so that the server waits for Red's side).
+- **The runner** `clients/map/games/defend.online.window.sh` (design §8.36): Red's waiting window
+  against a server, Blue the server's computer attacking Red's hero on its first turn. Passed
+  (twice; the final code's run): 94 frames, every one exact, 103 made afresh the same, the headless
+  check the same (96 changes); the battle told with its walk at 7 652 ms, hosted at 8 102 ms (247
+  frames, closed: the attacker's victory), its end laid out (won by 0, no level-up, one hero off),
+  the view waiting on, Red's next turn at 8 108 ms; the record the server's (messages 1 to 62); the
+  journal: Red's End Turn once, Blue's three moves (the third the attack), four battle commands of
+  Red's pressed and three of the computer's for Blue, Blue's level-up, its walk on after the battle
+  and its End Turn. Each run's report has a no-op `a battle of the viewer's: the box closes` at the
+  graft (§8.28's kept message, the battle held while the frame shown is a box's; inferred: one
+  composed before the graft; the loop held no box there, nothing closed). T6a's runner `battle.online.window.sh` passed again (347 frames exact,
+  both records the server's).
+- **Tests:** design §8.36. Clippy and fmt; h3-map-view's and h3-map-client's tests; h3-map-view's
+  coverage; `h3map.py drawn`.

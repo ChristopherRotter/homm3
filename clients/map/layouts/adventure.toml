@@ -1620,3 +1620,21 @@ font = "smalfont.fnt"
 font_palette = "game.pal"
 colour = 4
 align = 0
+
+# Town Portal's town list from Advanced (E24 M6 T5e part B, `docs/epics/E24-design-m6.md` §6.28:
+# `town_gate_dialog_create` 0x5C1AB0, shared with the town screen's Castle Gate; `h3_ui::town_gate`
+# lays it out): its background in the viewing player's colours, the selection's frame, the title's
+# and the rows' fonts, the two callers' pictures (Town Portal's `SpellScr.def` frame 9, the Castle
+# Gate's `hallinfr.def` frame 22), the bar (0x5C21A6: a vertical bar not blue, `OvButn2.def`'s
+# 16-pixel buttons over `sliderV.pcx`, a page of nine rows, no keys), the OK and the Cancel.
+[town_gate]
+picture = "TPGate.pcx"
+selection = "TPGateS.pcx"
+title_font = "bigfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+spell = "SpellScr.def"
+building = "hallinfr.def"
+bar = { id = 14, at = [277, 120], size = [16, 258], def = "OvButn2.def", track = "sliderV.pcx", button = 16, step = 9 }
+ok = "iOkay.def"
+cancel = "iCancel.def"

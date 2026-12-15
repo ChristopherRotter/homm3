@@ -1096,6 +1096,35 @@ pub(crate) fn uploaded_pair(
     (online, blue, Loopback(shared))
 }
 
+/// Red's seat of a game of the map file `map` Red uploads with Blue the computer's, in Red's first
+/// turn, and its host (E24 M8 T6b1: the server's computer attacking Red's waiting seat): the
+/// host's computer plays Blue's turns and decisions (`h3_game::computer::choose`, as the server's
+/// whole game) and the battles' unowned sides; the turns untimed.
+pub(crate) fn uploaded_alone(name: &str, map: &Path) -> (Online, Loopback) {
+    let ask = Ask::Upload {
+        map: std::fs::read(map).unwrap(),
+        rules: RULES.to_owned(),
+    };
+    let (address, shared) = host();
+    lock(&shared).computer = true;
+    let pins = scratch(name).join("pins.txt");
+    let dial = Dial {
+        address: &address,
+        ask: &ask,
+        player: 0,
+        computers: &[1],
+        token: None,
+        name: "tester",
+        pins: &pins,
+    };
+    let mut online = Remote::join(&dial, &mut Vec::new()).unwrap().seated();
+    while online.turn() != Some(PlayerId::new(0)) {
+        online.host().wait(SILENCE).unwrap();
+        online.listen().unwrap();
+    }
+    (online, Loopback(shared))
+}
+
 /// The loopback host of a test's pair (E24 M8 T6a).
 pub(crate) struct Loopback(Arc<Mutex<Shared>>);
 

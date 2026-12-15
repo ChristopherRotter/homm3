@@ -1,0 +1,16 @@
+# Scuttle Boat (E24 M6 T5e; clients/map/sequences.toml `cast-scuttle*`; design-m6 §6.27): grass
+# with a lake east of the hero and an empty boat on it, Red's Luna (class 17: no Water Magic, so
+# mastery None on grass: a chance of 50; 30 spell points, the spell's 8 within them) knowing
+# Scuttle Boat alone, Red's town out of sight. The sequence's seed gives the draw. The view centred
+# on Luna as the book's lift centres it.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [17, 11], to = [21, 18] }]
+heroes = [
+    { at = [12, 14], class = 17, spells = [1] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [6, 30], faction = 0, owner = 0, buildings = "fort" }]
+boats = [{ at = [18, 13], kind = 1 }]
+view = [3, 6, 0]
+hidden = [[24, 24, 35, 35]]

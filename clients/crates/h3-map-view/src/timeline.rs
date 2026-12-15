@@ -126,10 +126,12 @@
 //! (design-m6 §6.25) its landing on the nearest town (`hero_relocate` 0x41D930: the hero on the
 //! entrance, still lifted, the view's corner moved and the tiles revealed in the click's
 //! millisecond, the view's rectangle dissolved in, the minimap and the cost at the dissolve's end).
-//! *Not built:* the book's own screens and inputs, the casts with a target (from Advanced Town
-//! Portal's town list), the wait for the spell's sound with sound on (the original's ends the cast
-//! after it), the cast in the window (live: the button does nothing; play's book since E24 M6
-//! T5c2).
+//! Since T5e (design-m6 §6.27) Dimension Door's and Scuttle Boat's target dialogs, since T5e part
+//! B (design-m6 §6.28) Town Portal's town list from Advanced (`h3_ui::town_gate`: a town chosen
+//! and OK'd lands as below Advanced, the Cancel shows nothing and costs nothing).
+//! *Not built:* the book's own screens and inputs, the wait for the spell's sound with sound on
+//! (the original's ends the cast after it), the cast in the window (live: the button does nothing;
+//! play's book since E24 M6 T5c2).
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
@@ -145,10 +147,13 @@ use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_ui::edit::{Caret, Edit};
 use h3_ui::message::{self as boxes, Key, MessageBox, Open, Outcome};
+use h3_ui::town_gate::{Answer as TownGateAnswer, Open as TownGate};
 use h3_ui::ui::Item;
 
 use crate::asks::{Fade, Reveal};
-use crate::casts::{CastBox, FLY, SUMMON_BOAT, TOWN_PORTAL, WATER_WALK};
+use crate::casts::{
+    CastBox, DIMENSION_DOOR, FLY, SCUTTLE_BOAT, SUMMON_BOAT, TOWN_PORTAL, WATER_WALK,
+};
 use crate::clock::{Chat, ChatLine, ClockArt, Line, Said};
 use crate::finds::{FindArt, Gain, HeroShown, Lists, pickup};
 use crate::hover::{self, Hint, Hover, PanelItems, Selection};
@@ -1002,6 +1007,11 @@ pub struct Start {
     /// viewer's colours, laid out by the adapter (`crate::casts::CastBox::text`); none for a cast
     /// that shows none.
     pub cast_boxes: Vec<Option<Arc<MessageBox>>>,
+    /// Each of [`Start::casts`]' Town Portal's town list from Advanced, in their order (E24 M6
+    /// T5e part B, design-m6 §6.28, *provisional*): the dialog open on its `gate`'s towns, their
+    /// names, Town Portal's title and line, laid out by the adapter (`h3_ui::town_gate`); none for
+    /// a cast that opens none.
+    pub cast_gates: Vec<Option<Arc<TownGate>>>,
     /// The engine's walks of the viewer's heroes, in order (E24 M4 T4a2, design §5.13,
     /// *provisional*: a whole game's record's, `crate::engine::played`): each walk the selected
     /// hero starts takes the next one's facts, its steps checked against the move's tiles
@@ -1101,6 +1111,12 @@ impl Start {
     /// `answer`, its fight kept.
     pub fn add_rest(&mut self, battle: u32, answer: &Answer) {
         rest_in(self.host.as_mut(), battle, answer);
+    }
+
+    /// The end of a battle the viewer defended as the host gave it (E24 M8 T6b1, design-m8
+    /// §8.36), kept with the host's facts as the loop keeps it ([`Loop::add_defended`]).
+    pub fn add_defended(&mut self, end: &Defend) {
+        self.host.get_or_insert_default().defends.push(end.clone());
     }
 }
 
@@ -1882,23 +1898,29 @@ pub struct Steps {
     /// viewer's explored tiles decide ([`Loop::sees`], a recording's).
     pub seen: Option<bool>,
     /// The battle its last step begins against a hot seat's human (E24 M5 T6c, design §5.34):
-    /// handed over at the walk's end ([`Loop::defend_start`]); none: no battle.
+    /// handed over at the walk's end ([`Loop::defend_start`]); none: no battle. Since E24 M8 T6b1
+    /// (design-m8 §8.36) a server's computer's attack on the waiting viewer too, its box none.
     pub defend: Option<Defend>,
 }
 
 /// A computer's attack on a hot seat's human (E24 M5 T6c, design §5.34, *provisional*: a record's
 /// battle at a recording's computer's walk's end, its box laid out by the adapter): the cover and
 /// its box, the battle's switch, then on the computer's screen the defender's level-ups and what
-/// the battle's end changes on the map, the computer's turn going on after it.
+/// the battle's end changes on the map, the computer's turn going on after it. Since E24 M8 T6b1
+/// (design-m8 §8.36, *provisional*) a network game's without its box ([`Defend::told`] none: the
+/// original shows neither box nor cover there, `covered_view_new_week` 0x4CA840 doing nothing),
+/// the switch at the walk's end at once; live (a server's view waiting through the computer's
+/// turn) its end the host's, given after the battle ([`Loop::add_defended`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Defend {
     /// The battle: the record's number of the `GameEvents` whose `BattleStarted` began it.
     pub battle: u32,
-    /// The winner: 0 the attacker, 1 the defender, −1 none.
+    /// The winner: 0 the attacker, 1 the defender, −1 none (live, before the host gave its end).
     pub winner: i32,
     /// The cover's box (GENRLTXT 48 with the defender's owner's name and the defender's word, the
-    /// defender's crest, framed in the shown human's colours).
-    pub told: Arc<MessageBox>,
+    /// defender's crest, framed in the shown human's colours); none in a network game (E24 M8
+    /// T6b1): no cover, no box.
+    pub told: Option<Arc<MessageBox>>,
     /// The defending hero's level-ups after it (the record's, in its owner's colours).
     pub levels: Vec<LevelBox>,
     /// The heroes off the map at its end by their tiles (the beaten side's, the attacker's the
@@ -1907,6 +1929,10 @@ pub struct Defend {
     /// The objects that changed owner at its end (a town, a garrison taken), each by its index
     /// and its new owner's colour.
     pub flags: Vec<(usize, u8)>,
+    /// Its walk's moves before it (E24 M8 T6b1: live, the record's, its hero walking on after
+    /// it; [`Steps::ends`]): begun once that many of them ended. None: at the walk's end (a
+    /// recording's).
+    pub moves: Option<usize>,
 }
 
 /// A computer's move's end (E24 M4 T6, the reviewer's R1-3, R1-5, *provisional*: a record's, one
@@ -2114,6 +2140,9 @@ pub struct Draw {
     /// The chat edit over the status bar while a line is typed (E24 M8 T5b2c4b, design-m8 §8.30:
     /// item 38, drawn and shown at each key, `chat_edit_show` 0x554200).
     pub edit: Option<Edit>,
+    /// Town Portal's town list over the map (E24 M6 T5e part B, design-m6 §6.28: its rows, its
+    /// bar and its buttons as last drawn); none without one.
+    pub gate: Option<Arc<TownGate>>,
 }
 
 /// What a battle's switch shows (E24 M4 T5b2, design §5.21, *provisional*: the host draws it,
@@ -2440,6 +2469,13 @@ pub struct Loop {
     cast_boxes: Arc<Vec<Option<Arc<MessageBox>>>>,
     next_cast: usize,
     book: bool,
+    /// A cast's target dialog open over the map (E24 M6 T5e, design-m6 §6.27: Dimension Door's,
+    /// Scuttle Boat's).
+    targeting: Option<Targeting>,
+    /// [`Start::cast_gates`], and Town Portal's town list open over the map with its cast (E24 M6
+    /// T5e part B, design-m6 §6.28).
+    cast_gates: Arc<Vec<Option<Arc<TownGate>>>>,
+    gating: Option<Gating>,
     /// The engine's walks ([`Start::moves`]), the next one's place among them, the one under way
     /// and its step, the tiles the walks explored and the step off the record found in this
     /// millisecond (E24 M4 T4a2).
@@ -2589,9 +2625,11 @@ struct AiTurn {
     /// The battle the walk under way begins at its end (E24 M5 T6c, [`Steps::defend`]).
     defend: Option<Defend>,
     /// The walks begun and the moves' ends of the one under way taken (E24 M8 T5b1, with
-    /// [`AiTurn::done`]: how far the turn went, [`Mark`]).
+    /// [`AiTurn::done`]: how far the turn went, [`Mark`]); since E24 M8 T6b1 whether its battle
+    /// began.
     begun: usize,
     taken: usize,
+    defended: bool,
     /// What a server's host grafted on since the turn's start (E24 M8 T5b1), each graft's
     /// millisecond and how far its known walks went before it: nothing past that before the
     /// millisecond.
@@ -2605,6 +2643,7 @@ impl AiTurn {
             walks: self.begun,
             steps: self.done,
             ends: self.taken,
+            defended: self.defended,
         }
     }
 
@@ -2623,6 +2662,11 @@ impl AiTurn {
                 self.steps.extend(steps_from(new, old.steps.len()));
                 self.ends
                     .extend(new.ends.iter().skip(old.ends.len()).cloned());
+                // Its battle told with its last steps, or after them (E24 M8 T6b1: an attack
+                // without a step of its own).
+                if old.defend.is_none() {
+                    self.defend.clone_from(&new.defend);
+                }
             }
             self.walks.extend(grown.walks.iter().skip(k).cloned());
         }
@@ -2649,22 +2693,26 @@ impl Grafts {
 }
 
 /// How far into another player's turn a graft's parts begin (E24 M8 T5b1, design-m8 §8.20,
-/// *provisional*): the walks begun, then the steps and the moves' ends taken of the last; ordered
-/// as a computer's turn takes them (each walk's ends taken as its steps reach them).
+/// *provisional*): the walks begun, then the steps and the moves' ends taken of the last, then
+/// (E24 M8 T6b1) whether its battle against the viewer began; ordered as a computer's turn takes
+/// them (each walk's ends taken as its steps reach them, its battle after them).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 struct Mark {
     walks: usize,
     steps: usize,
     ends: usize,
+    defended: bool,
 }
 
 impl Mark {
-    /// The end of the walks `walks`: all of them begun, the last one's steps and ends taken.
+    /// The end of the walks `walks`: all of them begun, the last one's steps and ends taken and
+    /// its battle begun.
     fn of(walks: &[Steps]) -> Self {
         walks.last().map_or(Self::default(), |w| Self {
             walks: walks.len(),
             steps: w.steps.len(),
             ends: w.ends.len(),
+            defended: w.defend.is_some(),
         })
     }
 }
@@ -2700,6 +2748,8 @@ pub fn grows(known: &NextTurn, grown: &NextTurn) -> bool {
         unseen: new.unseen.iter().filter(|&&i| i < n).copied().collect(),
         sea: new.sea.iter().filter(|(i, _)| *i < n).copied().collect(),
         ends: new.ends.iter().take(old.ends.len()).cloned().collect(),
+        // Its battle told since (E24 M8 T6b1).
+        defend: new.defend.clone().filter(|_| old.defend.is_some()),
         ..new.clone()
     };
     known.walks.get(..rest) == grown.walks.get(..rest) && cut == *old
@@ -2849,6 +2899,9 @@ enum Then {
     Summoned(Box<Cast>, Summoned),
     /// Its arrival: the cost spent, the cast's end.
     Cast(Box<Cast>),
+    /// Scuttle Boat's boat dissolved off the view (E24 M6 T5e, design-m6 §6.27): the cost
+    /// spent, the cast's end, the dialog's last cursor kept.
+    Scuttled(Box<Cast>),
     /// Town Portal's landing dissolved in (E24 M6 T5d2b1, design-m6 §6.25): the minimap, the
     /// mouse-over, the cost spent, the cast's end.
     Relocated(Box<Cast>),
@@ -2880,6 +2933,23 @@ enum Then {
     /// A hero the hero screen dismissed (E24 M6 T3c1b, [`Loop::dismissed`]): the minimap and the
     /// lists drawn, then the screen's other moves and the close's whole update.
     Dismissed(Arc<TownAfter>),
+}
+
+/// A cast's target dialog over the map (E24 M6 T5e, design-m6 §6.27: `door_target_proc`
+/// 0x491900, `scuttle_target_proc` 0x491D00): the cast, the recording's facts, and whether the
+/// cell the mouse last moved to takes it (the window manager's +0x38: −1 as it opens).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Targeting {
+    cast: Box<Cast>,
+    accept: bool,
+}
+
+/// Town Portal's town list open over the map (E24 M6 T5e part B, design-m6 §6.28): the cast, the
+/// recording's facts, and the dialog as last drawn.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Gating {
+    cast: Box<Cast>,
+    open: Arc<TownGate>,
 }
 
 /// A step onto a boat held by its dissolve (E24 M4 T2d2): the walk, the boat's tile and whether
@@ -3140,6 +3210,7 @@ impl Loop {
                         .collect(),
                 ),
                 edit: None,
+                gate: None,
             },
             hero: start.hero,
             lifted: false,
@@ -3245,6 +3316,9 @@ impl Loop {
             cast_boxes: Arc::new(start.cast_boxes.clone()),
             next_cast: 0,
             book: false,
+            targeting: None,
+            cast_gates: Arc::new(start.cast_gates.clone()),
+            gating: None,
             moves: start.moves.clone().map(Arc::new),
             host: start.host.clone().map(Arc::new),
             walk_asked: None,
@@ -3812,6 +3886,27 @@ impl Loop {
         self.battle_asked = None;
     }
 
+    /// The end of a battle the viewer defended as the host gave it after the battle (E24 M8 T6b1,
+    /// design-m8 §8.36, *provisional*: live, a server's computer's attack on the waiting viewer,
+    /// its walk told while the battle was open): its winner, the defender's level-ups (the host's
+    /// to answer), the heroes lost and the objects flagged, kept with the host's facts
+    /// ([`Hosted::defends`]: an attack begun later takes them, [`Loop::defend_start`]) and given
+    /// to the attack under way and its switch. Given before [`Loop::add_battle`], which the replay
+    /// runs again from before the hand-over.
+    pub fn add_defended(&mut self, end: &Defend) {
+        if let Some(host) = &mut self.host {
+            Arc::make_mut(host).defends.push(end.clone());
+        }
+        if let Some(defending) = &mut self.defending {
+            defending.ended(end);
+        }
+        if let Some(switching) = &mut self.switching
+            && switching.fight.battle == end.battle
+        {
+            switching.fight.winner = end.winner;
+        }
+    }
+
     /// The rest of the answer whose battle is `battle` laid out again once the winner's level-ups
     /// were answered (E24 M5 T6e2, design §5.37: live, the engine gives a won guards' battle's
     /// reward, a mine's flag, a dwelling's hire after them, GAM-DEC-007): the host's answer and
@@ -4094,6 +4189,16 @@ impl Loop {
         if self.book {
             return;
         }
+        // A cast's target dialog's (E24 M6 T5e): its own redraw of the view.
+        if self.targeting.is_some() {
+            self.target_step(t);
+            return;
+        }
+        // Town Portal's town list's (E24 M6 T5e part B, design-m6 §6.28): the map stands still
+        // (recorded: the objects' step due since the list opened runs at its close).
+        if self.gating.is_some() {
+            return;
+        }
         // The mouse holding a button down runs the button's loop: the tick only (0x45641C); so
         // does the minimap's (0x40A344, E24 M3 T6b2).
         if self.held.is_some() || self.dragging.is_some() {
@@ -4137,6 +4242,12 @@ impl Loop {
         }
         if self.book {
             return self.book_act(t, action, fresh);
+        }
+        if let Some(targeting) = self.targeting.take() {
+            return self.target_act(t, targeting, action, fresh);
+        }
+        if let Some(gating) = self.gating.take() {
+            return self.gate_act(t, gating, action, fresh);
         }
         if self.held.is_some() || self.dragging.is_some() {
             return self.holding(t, action, fresh);
@@ -5451,6 +5562,7 @@ impl Loop {
             defend: None,
             begun: 0,
             taken: 0,
+            defended: false,
             grafts: grafts.into(),
         });
         // The mouse looked at again as the turn's own (E24 M8 T5b2c1).
@@ -5547,17 +5659,23 @@ impl Loop {
                 }
                 continue;
             }
+            // The walk's battle against a hot seat's human at its end (E24 M5 T6c); since E24 M8
+            // T6b1 a server's computer's against the waiting viewer, once its moves before it
+            // ended (its hero may walk on after it).
+            let due = |d: &Defend| d.moves.map_or(ai.steps.is_empty(), |n| ai.taken >= n);
+            if ai.defend.as_ref().is_some_and(due)
+                && let Some(defend) = ai.defend.take()
+            {
+                ai.defended = true;
+                self.defend_start(t, defend);
+                return Ok(Some(false));
+            }
             if let Some((to, unseen, sea)) = ai.steps.pop_front() {
                 ai.done += 1;
                 if self.computer_step(t, to, unseen, sea) {
                     return Ok(Some(false));
                 }
                 continue;
-            }
-            // The walk's battle against a hot seat's human at its end (E24 M5 T6c).
-            if let Some(defend) = ai.defend.take() {
-                self.defend_start(t, defend);
-                return Ok(Some(false));
             }
             if let Some(walk) = ai.walks.pop_front() {
                 let again = core::mem::replace(&mut ai.chosen, true);
@@ -5566,6 +5684,7 @@ impl Loop {
                 ai.steps = steps_from(&walk, 0).collect();
                 ai.ends = walk.ends.into();
                 (ai.begun, ai.done, ai.taken) = (ai.begun + 1, 0, 0);
+                ai.defended = false;
                 ai.judged = walk.seen;
                 let hero = match &walk.came {
                     Some(came) => self.came(came),
@@ -7313,6 +7432,7 @@ impl Loop {
                 self.arrive(t, cast, boat, Some(back), queued);
             }
             Then::Cast(cast) => self.cast_end(t, &cast, queued)?,
+            Then::Scuttled(cast) => self.scuttled(t, &cast, queued)?,
             Then::Relocated(cast) => self.relocated(t, &cast, queued)?,
         }
         Ok(())
@@ -8067,6 +8187,24 @@ impl Loop {
     /// Water Walk's level ([`Loop::cast_level`]), since T5d2b1 Town Portal's landing below
     /// Advanced ([`Loop::relocate`], design-m6 §6.25).
     fn cast(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
+        // Town Portal's town list from Advanced (E24 M6 T5e part B, design-m6 §6.28).
+        if cast.spell == TOWN_PORTAL && cast.gate.is_some() && cast.told.is_none() {
+            return self.gate_open(t, cast);
+        }
+        // Dimension Door's and Scuttle Boat's target dialog (E24 M6 T5e, design-m6 §6.27) unless
+        // a box comes before it: the ground's, the door's without points or casts left.
+        let before = |b| {
+            matches!(
+                b,
+                CastBox::Cursed | CastBox::Garrison | CastBox::Tired | CastBox::DoorsUsed
+            )
+        };
+        if matches!(cast.spell, DIMENSION_DOOR | SCUTTLE_BOAT)
+            && !cast.told.and_then(CastBox::of_record).is_some_and(before)
+        {
+            self.target_open(t, cast);
+            return Ok(());
+        }
         if let Some(record) = cast.told {
             return self.cast_told(t, cast, record);
         }
@@ -8076,6 +8214,302 @@ impl Loop {
             TOWN_PORTAL => self.relocate(t, cast),
             _ => Err(Unplayable::Spell(cast.spell)),
         }
+    }
+
+    /// A cast's target dialog opened (E24 M6 T5e, design-m6 §6.27: `door_target_create`
+    /// 0x4916F0, `scuttle_target_create` 0x491AF0, an 800 × 600 dialog holding one area over the
+    /// view, run modal): nothing drawn of its own, the book's last cursor kept until a move, the
+    /// window manager's answer −1 (no cell taken); its first turn in the click's millisecond
+    /// (recorded: the objects' step at 300, the next one strictly past the deadline, at 361).
+    fn target_open(&mut self, t: u32, cast: Cast) {
+        self.targeting = Some(Targeting {
+            cast: Box::new(cast),
+            accept: false,
+        });
+        self.target_step(t);
+    }
+
+    /// The target dialog's turn (`door_target_proc` 0x491900's first test, the scuttle's alike):
+    /// past the frame's deadline the view drawn and shown with the objects' step
+    /// (`view_draw_here`, `view_show_step`), strictly past it where the map's idle step takes it
+    /// at the deadline itself.
+    fn target_step(&mut self, t: u32) {
+        if t > self.frame_at {
+            self.draw(t);
+            self.step_objects(t);
+        }
+    }
+
+    /// An action while the target dialog shows (E24 M6 T5e, design-m6 §6.27): the mouse's move
+    /// over the view to another cell than the one the manager holds (+0xEC, +0xF0, the original's
+    /// screen point / 32: [`Rules::column_at`]) sets the cursor, the spell's own frame over a tile
+    /// it takes ([`Loop::target_takes`]: the window manager's +0x38 1), else the adventure arrow
+    /// (0); off the view every move sets the arrow and takes nothing. The left button's press (a
+    /// click's) on a cell taken closes the dialog with it ([`Loop::target_chosen`]); the right
+    /// button's press and Escape close it cancelled ([`Loop::target_cancelled`]); every other
+    /// input nothing.
+    fn target_act(
+        &mut self,
+        t: u32,
+        mut targeting: Targeting,
+        action: Action,
+        fresh: bool,
+    ) -> Result<(), Unplayable> {
+        if fresh && let Some(at) = action.point() {
+            self.pointer = at;
+        }
+        if let Action::Pointer(at) | Action::Click(at) | Action::Press(at) | Action::Release(at) =
+            action
+        {
+            self.target_moved(&mut targeting, at);
+        }
+        match action {
+            Action::Click(_) | Action::Press(_) if targeting.accept => {
+                self.target_chosen(t, targeting.cast)
+            }
+            Action::RightPress | Action::BoxKey(Key::Cancel) => {
+                self.target_cancelled(t, *targeting.cast)
+            }
+            _ => {
+                self.targeting = Some(targeting);
+                Ok(())
+            }
+        }
+    }
+
+    /// The target dialog's mouse move to `at` (`door_target_proc` 0x4919C3 on): the cursor's
+    /// type and frame set at once, drawn where the mouse manager last drew it until the next poll
+    /// (recorded: `cast-door-lands`' door cursor at 400 at the parked point, at the move's at 429).
+    fn target_moved(&mut self, targeting: &mut Targeting, at: [i32; 2]) {
+        if !self.rules.over_view(at) {
+            targeting.accept = false;
+            [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, self.rules.arrow];
+            return;
+        }
+        let column = self.rules.column_at(at);
+        if self.column == Some(column) {
+            return;
+        }
+        self.column = Some(column);
+        let tile = self.rules.tile_at(self.view, at);
+        let spell = targeting.cast.spell;
+        targeting.accept = self.target_takes(spell, tile);
+        let frame = match (targeting.accept, spell) {
+            (false, _) => self.rules.arrow,
+            (true, SCUTTLE_BOAT) => self.rules.cast.scuttle_cursor,
+            (true, _) => self.rules.cast.door_cursor,
+        };
+        [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, frame];
+    }
+
+    /// Whether the target dialog of `spell` takes the tile `at` (no fog test, no owner test):
+    /// Scuttle Boat an empty boat there (class 8 with the entrance bit), Dimension Door a tile
+    /// with neither an object's blocked bit (0x100) nor an entrance (0x1000: an object's visit,
+    /// a hero standing there, an empty boat), the lifted caster's own tile free (`hero_hide`
+    /// cleared it); off the map nothing (*provisional*: the original reads past it).
+    fn target_takes(&self, spell: u8, [x, y, z]: [i32; 3]) -> bool {
+        let empty_boat = self
+            .boats
+            .empty
+            .iter()
+            .any(|b| [i32::from(b.at.x), i32::from(b.at.y), i32::from(b.at.z)] == [x, y, z]);
+        if spell == SCUTTLE_BOAT {
+            return empty_boat;
+        }
+        let selection = self.selection();
+        let tile = self
+            .hover
+            .as_ref()
+            .and_then(|h| h.current([x, y, z], selection));
+        !empty_boat && tile.is_some_and(|tile| !tile.blocked && !tile.entrance)
+    }
+
+    /// The target dialog closed with the cell taken (`adventure_spell_cast` 0x41D1CB on,
+    /// `scuttle_boat_cast` 0x41CE95 on; design-m6 §6.27, *provisional*: the recording's facts,
+    /// the engine's from T5f): Dimension Door's target of the wrong kind its box (GENRLTXT 71,
+    /// charged at its close), else the landing ([`Loop::relocate`] with the door's sound, the
+    /// facts' `to` the tile clicked, else refused); Scuttle Boat's failed draw its box (338,
+    /// charged at its close), else the boat taken off its tile and its box dissolved
+    /// ([`Loop::scuttle`]).
+    fn target_chosen(&mut self, t: u32, cast: Box<Cast>) -> Result<(), Unplayable> {
+        let tile = self
+            .column
+            .map(|[c, r]| [self.view.x.saturating_add(c), self.view.y.saturating_add(r)]);
+        match cast.told.and_then(CastBox::of_record) {
+            Some(CastBox::DoorFailed) if cast.spell == DIMENSION_DOOR => {
+                self.cast_told(t, *cast, 71)
+            }
+            Some(CastBox::ScuttleFailed) if cast.spell == SCUTTLE_BOAT => {
+                self.cast_told(t, *cast, 338)
+            }
+            Some(_) => Err(Unplayable::Spell(cast.spell)),
+            None if cast.spell == DIMENSION_DOOR => {
+                let at = cast.to.map(|p| [i32::from(p.x), i32::from(p.y)]);
+                if at.is_none() || at != tile {
+                    return Err(Unplayable::Cast(t));
+                }
+                self.relocate(t, *cast)
+            }
+            None => self.scuttle(t, cast, tile),
+        }
+    }
+
+    /// The target dialog closed cancelled (GENRLTXT 732, free): Dimension Door's minimap drawn
+    /// first (`minimap_redraw` 0x41D312), Scuttle Boat's not; the facts' box 732, else refused.
+    fn target_cancelled(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
+        if cast.told != Some(CastBox::Cancelled.record()) {
+            return Err(Unplayable::Cast(t));
+        }
+        if cast.spell == DIMENSION_DOOR {
+            self.draw_minimap();
+        }
+        self.cast_told(t, cast, CastBox::Cancelled.record())
+    }
+
+    /// Town Portal's town list from Advanced opened over the map in the click's millisecond (E24
+    /// M6 T5e part B, design-m6 §6.28: `hero_relocate_spell` 0x41D563, `town_gate_dialog_create`
+    /// 0x5C1AB0 and its run 0x5C2770, *provisional*: the towns the facts' `gate`, the engine's
+    /// from T5f): the dialog laid out by the adapter ([`Start::cast_gates`], else refused) drawn
+    /// and shown; the book's last cursor kept (recorded: none set), the input queue kept, the map
+    /// standing still under it.
+    fn gate_open(&mut self, _t: u32, cast: Cast) -> Result<(), Unplayable> {
+        let open = self
+            .next_cast
+            .checked_sub(1)
+            .and_then(|i| self.cast_gates.get(i))
+            .cloned()
+            .flatten()
+            .ok_or(Unplayable::Spell(cast.spell))?;
+        self.drawn.gate = Some(Arc::clone(&open));
+        self.gating = Some(Gating {
+            cast: Box::new(cast),
+            open,
+        });
+        Ok(())
+    }
+
+    /// An action while Town Portal's town list shows (its modal loop, design-m6 §6.28): the
+    /// mouse's moves, presses and releases and the dialog's keys (Enter its OK, Escape its
+    /// Cancel) go to the dialog (`h3_ui::town_gate::Open`); a button pressed is drawn and shown
+    /// with its sound, a row's press selects its town and draws the rows again, the bar scrolls
+    /// them. The OK closes it with the town chosen ([`Loop::gate_chosen`]), the Cancel cancelled
+    /// ([`Loop::gate_cancelled`]); every other message is dropped. The cursor keeps its picture,
+    /// its point the mouse's at the next poll.
+    fn gate_act(
+        &mut self,
+        t: u32,
+        mut gating: Gating,
+        action: Action,
+        fresh: bool,
+    ) -> Result<(), Unplayable> {
+        if fresh && let Some(at) = action.point() {
+            self.pointer = at;
+        }
+        // A click a press and a release, each a button's press with its sound.
+        let halves = match action {
+            Action::Click(at) => vec![Action::Press(at), Action::Release(at)],
+            other => vec![other],
+        };
+        for half in halves {
+            let mut open = (*gating.open).clone();
+            let before = pressed(&open.window);
+            let answer = match half {
+                Action::Press(at) => open.press(at),
+                Action::Release(_) | Action::RightRelease => open.release(),
+                Action::Pointer(at) => open.moved(at),
+                Action::BoxKey(key) => open.key(key, key_name(key)),
+                Action::BoxKeyUp(key) => open.key_up(key_name(key)),
+                _ => TownGateAnswer::Nothing,
+            };
+            let now = pressed(&open.window);
+            if now.is_some() && now != before {
+                self.press_sound(t);
+            }
+            match answer {
+                TownGateAnswer::Nothing => {}
+                TownGateAnswer::Changed => {
+                    gating.open = Arc::new(open);
+                    self.drawn.gate = Some(Arc::clone(&gating.open));
+                }
+                TownGateAnswer::Ok(i) => return self.gate_chosen(t, *gating.cast, i),
+                TownGateAnswer::Cancel => return self.gate_cancelled(t, &gating.cast),
+            }
+        }
+        self.gating = Some(gating);
+        Ok(())
+    }
+
+    /// Town Portal's town list closed by its OK with the town `chosen` (its place in the list):
+    /// the dialog gone (the screen under it shown again), then the landing on its entrance as
+    /// below Advanced ([`Loop::relocate`], `hero_relocate_spell` 0x41D798 on); the facts' `to`
+    /// that town's entrance, else refused.
+    fn gate_chosen(&mut self, t: u32, cast: Cast, chosen: usize) -> Result<(), Unplayable> {
+        self.drawn.gate = None;
+        let entrance = cast
+            .gate
+            .as_ref()
+            .and_then(|towns| towns.get(chosen))
+            .map(|town| town.entrance);
+        if entrance.is_none() || entrance != cast.to {
+            return Err(Unplayable::Cast(t));
+        }
+        self.relocate(t, cast)
+    }
+
+    /// Town Portal's town list cancelled (the window manager's answer −1, 0x41D798: nothing
+    /// shown, free): the dialog gone, the cast's end as a box's free one ([`Loop::cast_closed`]:
+    /// `status_window_choose` with 1, 1, 1, the idle step, recorded: the objects' step due since
+    /// the list opened); the book's cursor kept until a move. A cost spent in the facts refused.
+    fn gate_cancelled(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
+        self.drawn.gate = None;
+        if cast.spent.is_some() {
+            return Err(Unplayable::Cast(t));
+        }
+        self.cast_closed(t, cast)
+    }
+
+    /// Scuttle Boat's boat sunk (`scuttle_boat_cast` 0x41CEEA on; design-m6 §6.27,
+    /// *provisional*): the facts' one boat scuttled, the tile clicked (else refused), taken off
+    /// its tile (`hero_hide`), the spell's sound, its box (Summon Boat's, [`Loop::boat_box`])
+    /// saved, the view drawn without it and dissolved into it in eight steps; the cost at the
+    /// dissolve's end ([`Loop::cast_end`]).
+    fn scuttle(
+        &mut self,
+        t: u32,
+        cast: Box<Cast>,
+        tile: Option<[i32; 2]>,
+    ) -> Result<(), Unplayable> {
+        let &[at] = cast.scuttled.as_slice() else {
+            return Err(Unplayable::Spell(cast.spell));
+        };
+        if !cast.boats.is_empty() || tile != Some([i32::from(at.x), i32::from(at.y)]) {
+            return Err(Unplayable::Cast(t));
+        }
+        self.boats.empty.retain(|b| b.at != at);
+        if let Some(sound) = &mut self.sound {
+            sound.effect(t, &self.rules.cast.scuttle_boat);
+        }
+        let before = self.drawn_over(t);
+        let dissolving = self.cast_dissolve(t, before, None, at, Then::Scuttled(cast));
+        self.dissolve_over(t, dissolving);
+        Ok(())
+    }
+
+    /// Scuttle Boat's end at its dissolve's (`scuttle_boat_cast` 0x41CFE3 on; design-m6 §6.27):
+    /// the boat out of use, the sound waited for (none here, as §5.8 left it), then the cost spent
+    /// (the facts', at their millisecond, else refused: [`Loop::spend_mana`], the hero list's slot,
+    /// MCL-Q14) and `adventure_cast_open`'s `status_window_choose` with 1, 1, 1; no view shown of
+    /// its own (Summon Boat's `view_show_step`), no cursor set (recorded: `cast-scuttle`'s scuttle
+    /// cursor over the map after it, as a box's close leaves the book's, MCL-Q217); then the
+    /// actions given meanwhile and the loop's turn, whose idle redraw (due since 720) draws the
+    /// view with the palettes as they stand (recorded: the lake's step of 800 shown at 864).
+    fn scuttled(&mut self, t: u32, cast: &Cast, queued: Vec<Action>) -> Result<(), Unplayable> {
+        if cast.spent != Some(t) {
+            return Err(Unplayable::Cast(t));
+        }
+        self.spend_mana(cast.mana);
+        self.choose(t, true);
+        self.resume(t, queued)
     }
 
     /// A cast's box (design-m6 §6.23): the record one of [`CastBox`]'s, laid out
@@ -8100,12 +8534,20 @@ impl Loop {
     }
 
     /// A cast's box closed (design-m6 §6.23): a failed draw's cost spent then (GENRLTXT 337,
+    /// since E24 M6 T5e Scuttle Boat's 338 and Dimension Door's 71, design-m6 §6.27;
     /// `hero_spend_mana` 0x4D92D0 after the box: the facts' at the close's millisecond, else
     /// refused), then the opening's `status_window_choose` with 1, 1, 1 and the idle step.
     fn cast_closed(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
         if let Some(spent) = cast.spent {
             if spent != t {
                 return Err(Unplayable::Cast(t));
+            }
+            // Dimension Door's target of the wrong kind (GENRLTXT 71, E24 M6 T5e: 0x41D264 on):
+            // the minimap drawn, then charged as a landing, the movement points memory holds (the
+            // recording's) with the cost.
+            if cast.spell == DIMENSION_DOOR {
+                self.draw_minimap();
+                self.spend(t);
             }
             self.spend_mana(cast.mana);
         }
@@ -8310,8 +8752,8 @@ impl Loop {
     /// the screen around the rectangle the new level's, the rectangle blending from the old
     /// view ([`Dissolve::from`]). The facts' reach no longer the hero's. Its end at the
     /// dissolve's ([`Loop::relocated`]). No `to` (a table recorded before T5d2b1) or a boat moved:
-    /// refused ([`Unplayable::Spell`]); from Advanced (the town list, T5e) the cost comes later,
-    /// refused at the end.
+    /// refused ([`Unplayable::Spell`]). From Advanced (E24 M6 T5e part B, design-m6 §6.28) the
+    /// same at the town list's OK ([`Loop::gate_chosen`]).
     fn relocate(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
         let Some(to) = cast.to.filter(|_| cast.boats.is_empty()) else {
             return Err(Unplayable::Spell(cast.spell));
@@ -8319,7 +8761,16 @@ impl Loop {
         self.lift(t, true);
         self.draw(t);
         if let Some(sound) = &mut self.sound {
-            sound.effect(t, &self.rules.cast.town_portal);
+            let art = &self.rules.cast;
+            let door = cast.spell == DIMENSION_DOOR;
+            sound.effect(
+                t,
+                if door {
+                    &art.dimension_door
+                } else {
+                    &art.town_portal
+                },
+            );
         }
         self.path.clear();
         self.buttons.move_hero = false;
@@ -10251,6 +10702,7 @@ impl Loop {
             // The chat over the view (E24 M5 T5 part five: `view_draw_chat` 0x40F833).
             chat: self.chat_draw(t),
             edit: self.edit.clone(),
+            gate: self.drawn.gate.take(),
         };
         self.choose(t, false);
     }

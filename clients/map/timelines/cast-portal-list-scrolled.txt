@@ -1,0 +1,46 @@
+0 view 0 4 0
+0 objects 0
+0 cycles 0 0
+0 cursor 1 0 700 300
+0 buttons 0 1
+0 points 1760
+100 screen 711,260,743,292
+160 book 1
+200 cycles 1 1
+300 cursor 0 1 700 300
+300 book 0
+300 screen 247,65,743,572
+400 cycles 2 2
+400 screen 355,201,540,433
+429 cursor 0 1 532 435
+429 screen 532,300,710,453
+500 screen 261,416,523,496
+528 cursor 0 1 392 430
+528 screen 392,430,542,453
+600 view 1 20 0
+600 cycles 3 3
+600 hero 10 28 0 2
+600 screen 247,65,561,542
+627 cursor 0 1 294 482
+627 screen 294,430,402,500
+633 screen 8,8,600,552
+666 screen 8,8,600,552
+699 screen 8,8,600,552
+732 screen 8,8,600,552
+765 screen 8,8,600,552
+798 screen 8,8,600,552
+800 cycles 4 4
+831 screen 8,8,600,552
+864 objects 2
+864 cursor 1 4 294 482
+864 points 1460
+864 screen 8,8,776,552
+1000 cycles 5 5
+1044 objects 3
+1044 screen 288,241,308,249
+1200 cycles 6 6
+1224 objects 4
+1224 screen 288,240,307,249
+1400 cycles 7 7
+1404 objects 5
+1404 screen 288,240,305,249
