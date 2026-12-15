@@ -2073,6 +2073,22 @@ inputs = [
     { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
 ]
 
+# The caster no obstacle to its own town (E24 M6 T5d2b2; design-m6 §6.24, MCL-Q218): the book's
+# lift clears the town's visitor, so a hero in its own town, its nearest at distance 0, lands on
+# the same entrance.
+
+[[sequence]]
+id = "cast-portal-in-town"
+situation = "seq-cast-portal-in-town"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Town Portal cast in Red's own town, its nearest: no box, the cast lands on the same entrance, 300 points and the cost spent at the dissolve's end"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+]
+
 # The scripted games (E24 M4 T4a1, design §5.12; played from their engine records since T4a2, §5.13):
 # sequences on situations the engine imports, with their explored tiles the new game's (`explored =
 # "start"`) and their heroes' armies in the map, so that the original's new game and the engine's

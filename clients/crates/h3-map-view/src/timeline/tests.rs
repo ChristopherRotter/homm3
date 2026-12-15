@@ -459,6 +459,7 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-portal-afloat",
             "cast-portal-occupied",
             "cast-portal-lands",
+            "cast-portal-in-town",
             "game-walk",
             "game-day",
             "game-finds",
