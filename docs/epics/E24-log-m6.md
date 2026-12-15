@@ -1423,7 +1423,8 @@ checked it (about 2.5 h; the session's clients baseline verified on f33eb08 firs
   notice, Fly, Summon Boat's boat made at Expert, Town Portal's landing below Advanced: **178 of
   178 frames read back exact, 178 of 178 changes the headless loop's** (218 of 218 made afresh the
   same).
-- **Tests:** `tests/casts_played.rs` (the engine's answers of a writer's game turned into casts),
+- **Tests:** `casts::tests::played` (the engine's answers of a writer's game turned into casts;
+  unit tests: one build measures the casts' functions, the coverage gate's trap),
   `timeline::tests::played` (play's Fly drawn as `cast-fly`'s, the replay's landing with the
   engine's points, MCL-Q217 (b), the close with no spell, Visions and Disguise), the three new
   sequences replayed (`CASTING`), `live::tests` (`spell = -1`), the sound counts,

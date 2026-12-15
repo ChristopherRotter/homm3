@@ -2260,4 +2260,4 @@ list from Advanced, MCL-Q220 (a)'s engine change; `MCL-STUB-107` narrowed to the
   (`MCL-STUB-109`, with E12 T34); a server's window game with a cast (`Session::cast` is the hot
   seat's `play`, the server's connection behind the same seam; not played over the wire here);
   Summon Boat's failed draw (337) and Disguise in play covered by the tests alone
-  (`tests/casts_played.rs`, `play::tests`), the window game's seed drawing 336.
+  (`casts::tests::played`, `play::tests`), the window game's seed drawing 336.
