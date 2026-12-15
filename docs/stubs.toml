@@ -380,12 +380,6 @@ reason = "The Thieves' Guild shows no player's tactic from level 3 (TWN-TAV-009;
 epic   = "E09"
 
 [[stub]]
-id     = "TWN-STUB-23"
-where  = "crates/h3-towns/src/upgrade.rs::TownUpgrades::target"
-reason = "A hero's specialty of type 6 (Gelu's, Dracon's: the specialty table 0x679C80) replaces the town's upgrade target in the town screen when the creature or its town upgrade is one of the specialty's (creature_dialog 0x4C6DE8; survey E09-hero-buildings.md section 8.2; batch TWN-7's TWN-7-9: Gelu's Archers become Sharpshooters in the town screen, Marksmen from the Kingdom Overview, which passes no hero). The packs give no type-6 specialty yet, so TownCommand::Upgrade (TWN-UPG-001; E09 T70) accepts the town's target alone. Lifted when a pack gives the specialty: the command's target then the town's or, with a hero of the row (the visitor, the garrison hero), its specialty's, the price the cost difference to the target chosen"
-epic   = "E09"
-
-[[stub]]
 id     = "TWN-STUB-25"
 where  = "crates/h3-adventure/src/town/grail.rs::place"
 reason = "The tavern's rumour of the Grail's direction (the town epic's design note E09-design.md sections 141 and 155; survey E09-travel-grail.md section 14: sub_4CD170, not read): the original's taverns tell, among their rumours, the direction of the Grail's place (TWN-GRL-001, E09 T80b: StaticMap::grail). No lane models the taverns' rumours; lifted with them, the rumour then the direction alone, never the tile (decision 284)"
@@ -408,6 +402,12 @@ id     = "TWN-STUB-29"
 where  = "crates/h3-towns/src/growth.rs::growing"
 reason = "A creature line's steps past the first upgrade are a chain (E09 T91d2a, design note E09-design.md section 169, E18's L3): each step an upgrade of the one before and above it, so a line grows and sells at its highest ever-built step, its higher step's dwelling takes the lower steps' counts and the upgrade goes into it; the garrison week (TWN-GRO-006) draws and lowers the line's base and step 1 alone and its 5 % turns a base into step 1, and a map's random garrison stack 'upgraded' is step 1 (TWN-SET-004). HotA's Sea Dog may be a branch beside the Corsair rather than its chain's next step, which needs a supersede relation of its own: E34 decides (its survey's L3)"
 epic   = "E34"
+
+[[stub]]
+id     = "TWN-STUB-32"
+where  = "crates/h3-game/src/town/upgrade.rs::upgrade"
+reason = "A hero's upgrade specialty away from a town (E09 T92d, TWN-UPG-001, HER-ADV-010): the original's creature dialog offers a type-6 specialty's upgrade (Gelu's, Dracon's) also where its caller passes the hero and no town (survey E09-hero-buildings.md section 8.1: the hero screen, hero_screen_proc 0x4DDA3F, also opened from a town; the heroes' meeting, swap_army_click 0x5AF459; the Kingdom Overview's heroes page 0x51F02A; the Garrison object 0x5D4D21), so a specialist upgrades its stacks anywhere, at any time of its turn, for the cost difference (creature_dialog 0x4C6D5B to 0x4C6DEB, upgrade_cost 0x54E750). The engine names the upgrade only as a town command (TownCommand::Upgrade at a town's visitor or garrison hero, the specialty's target accepted since E09 T92d) and has no upgrade command on the adventure map; lifted with the hero screen's commands (E12): an adventure command naming the hero and its slot, the specialty's target alone, the same price"
+epic   = "E12"
 
 [[stub]]
 id     = "AI-STUB-1"

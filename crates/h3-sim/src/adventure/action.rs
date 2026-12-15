@@ -224,6 +224,8 @@
 //! upgraded into the town's upgrade of its creature (`TownCommand::Upgrade`, TWN-UPG-001), the
 //! visitor's army's slots, then the upper bar's, as the Transformer's; the target is the town's
 //! (the decode reads the stack and the town's upgraded dwellings); one action per listed upgrade.
+//! Since E09 T92d (no new entry) the army's hero's specialty's where its price is held (Gelu's,
+//! Dracon's: HER-ADV-010), else the town's: one action a stack.
 //! Version 28 (E09 T78b, the town lane's, `cross-lane` with the user's consent, E09 decision 300;
 //! the town epic's design note §154) gives Town Portal (TWN-TPT-001 to -003) the sixth cast code:
 //! [`CAST_SPELLS`] 5 → 6, so every entry from [`TOWN_MARKET`] on moves by 8. Its tile depends on
@@ -1256,29 +1258,43 @@ fn visited_town(state: &GameState, hero: HeroId) -> Option<TownId> {
         .filter(|&town| adventure.town_visitor(town) == Some(hero))
 }
 
-/// The creature the stack in `slot` of `army` at `town` would become by the town's upgrade (E09
-/// T70, TWN-UPG-001: [`h3_towns::TownUpgrades::target`]), the army as `apply` names it (the
-/// town's visitor's, any player's, or its upper bar's: the garrison hero's, else the town's
-/// garrison); none without a stack there or an upgrade of it. Whose army it is, and the price,
+/// The creature the stack in `slot` of `army` at `town` would become by its upgrade (E09 T70,
+/// TWN-UPG-001), the army as `apply` names it (the town's visitor's, any player's, or its upper
+/// bar's: the garrison hero's, else the town's garrison): since E09 T92d the army's hero's
+/// specialty's target where `player`'s treasury holds its price (the original's town screen's
+/// offer, HER-ADV-010), else the town's ([`h3_towns::upgrade_targets`]); none without a stack
+/// there or an upgrade of it. The mask marks the entry for either target the listing lists, so
+/// the one decoded is listed too; a stack whose town's and specialty's targets are both held
+/// reaches the specialty's alone (the env's one entry a stack). Whose army it is, and the price,
 /// are `apply`'s.
 fn upgrade_target(
     state: &GameState,
     rules: &GameRuleset,
-    (town, army, slot): (TownId, TownArmy, u8),
+    (player, town, army, slot): (PlayerId, TownId, TownArmy, u8),
 ) -> Option<CreatureTypeId> {
     let adventure = state.adventure();
-    let stacks = match army {
-        TownArmy::Visitor => {
-            let hero = adventure.town_visitor(town)?;
-            &adventure.hero(hero)?.army[..]
-        }
-        TownArmy::Garrison => adventure
-            .town_hero(town)
-            .map_or_else(|| adventure.upper_bar(town), |on| &on.army[..]),
+    let on = match army {
+        TownArmy::Visitor => Some(adventure.hero(adventure.town_visitor(town)?)?),
+        TownArmy::Garrison => adventure.town_hero(town),
     };
-    let creature = stacks.iter().find(|stack| stack.slot == slot)?.creature;
+    let stacks = on.map_or_else(|| adventure.upper_bar(town), |on| &on.army[..]);
+    let stack = stacks.iter().find(|stack| stack.slot == slot)?;
     let record = state.towns().get(town)?;
-    h3_towns::town_upgrades(record, rules.towns()).target(creature)
+    let upgrades = h3_towns::town_upgrades(record, rules.towns());
+    let details = on.and_then(|on| state.hero(on.id));
+    let [specialty, own] =
+        h3_towns::upgrade_targets(&upgrades, details, rules.core(), stack.creature);
+    let treasury = state.treasury(player).unwrap_or(&[]);
+    let held = |target: &CreatureTypeId| {
+        h3_towns::upgrade_price(rules.core(), (stack.creature, *target), stack.count).all(
+            |(resource, amount)| {
+                treasury
+                    .get(usize::from(resource.raw()))
+                    .is_some_and(|&have| have >= amount)
+            },
+        )
+    };
+    specialty.filter(held).or(own)
 }
 
 /// The town and building of `command` when it is the town command of `entry`: [`BUILD`]'s build
@@ -1968,7 +1984,7 @@ pub fn decode(
     }
     if let Some((army, slot)) = upgrade_slot(action.entry) {
         let town = town_of_tile(state, action.tile)?;
-        let target = upgrade_target(state, rules, (town, army, slot))?;
+        let target = upgrade_target(state, rules, (player, town, army, slot))?;
         return (action.building == 0).then_some(GameCommand::Town(TownCommand::Upgrade {
             town,
             army,
@@ -2061,7 +2077,8 @@ pub fn decode(
 /// student's [`TOWN_UNIVERSITY`] entry and the town's entrance (E09 T59b1), a transformation by
 /// its army's and slot's [`TOWN_TRANSFORM`] entry and the town's entrance (E09 T59b2), an upgrade
 /// by its army's and slot's [`TOWN_UPGRADE`] entry and the town's entrance (E09 T70: its target
-/// the town's, which [`decode`] reads back; another target decodes to the town's), a gate by its
+/// the town's, which [`decode`] reads back; another target decodes to the town's; since E09 T92d
+/// to the army's hero's specialty's where its price is held), a gate by its
 /// visitor's [`CASTLE_GATE_BASE`] entry and its destination's entrance (E09 T79b: none for an
 /// ally's visitor), a cast by
 /// its hero's

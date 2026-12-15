@@ -3,12 +3,14 @@
 //! `creature_dialog` 0x4C6C50): `TownCommand::Upgrade` turns one whole stack of the upper bar of
 //! the actor's own town, or of the actor's visitor's army in a town of its team, into the town's
 //! upgrade of its creature, its count kept, for the cost difference times the count, any number a
-//! turn, from the town screen or the Kingdom Overview alike (no visit). The legal listing offers
-//! each upgrade `upgrade` accepts (`town::services`).
+//! turn, from the town screen or the Kingdom Overview alike (no visit); since E09 T92d a stack of
+//! a hero whose specialty upgrades its creature (Gelu's, Dracon's: HER-ADV-010) into its
+//! specialty's target too. The legal listing offers each upgrade `upgrade` accepts
+//! (`town::services`).
 
 use alloc::vec::Vec;
 
-use h3_content::{CreatureTypeId, ResourceId, Ruleset};
+use h3_content::{CompiledHeroEffect, CreatureTypeId, ResourceId, Ruleset};
 use h3_contracts::{ArmyStack, PlayerId, TownId};
 use h3_towns::{TownArmy, TownCommandError, TownUpgrades};
 
@@ -34,7 +36,10 @@ use crate::{GameRuleset, GameState};
 ///    stack stands there);
 /// 4. `target` the town's upgrade of the stack's creature ([`h3_towns::TownUpgrades::target`]:
 ///    a lower step of the town faction's creature line, into the line's highest step whose
-///    dwelling was ever built; SoD: a level's base creature into its upgrade), else
+///    dwelling was ever built; SoD: a level's base creature into its upgrade) or, since E09 T92d,
+///    for a stack of a hero's army (the visitor's, the garrison hero's), its specialty's
+///    ([`h3_towns::upgrade_targets`], HER-ADV-010: Gelu's Archers into Sharpshooters, whatever
+///    the town's faction and dwellings; survey §8.2 point 4, §13.3 point 9), else
 ///    [`TownCommandError::NoUpgrade`];
 /// 5. the price ([`h3_towns::upgrade_price`]: the cost difference times the count of each
 ///    resource, in 64 bits, `TWN-QUIRK-26`) within `player`'s treasury, else
@@ -47,12 +52,16 @@ use crate::{GameRuleset, GameState};
 /// the change made told to its viewer ([`Told`]: the upper bar's garrison at each viewer's level).
 /// No movement point, no visit, no mark, nothing drawn (survey §8.3, batch TWN-7's TWN-7-9: from
 /// the Kingdom Overview with no visit). No field of the command is trusted: the target is checked
-/// against the town's, the price is the core's (ADR-0004).
+/// against the town's and the hero's specialty's, the price is the core's (ADR-0004). The
+/// original's hero screen, the heroes' meeting and the Garrison object also offer a specialty's
+/// upgrade, with no town (survey §8.1: `hero_screen_proc` 0x4DDA3F, `swap_army_click` 0x5AF459,
+/// 0x51F02A, 0x5D4D21): no command here names it (`TWN-STUB-32`).
 ///
 /// # Errors
 ///
 /// [`GameCommandError::Town`] with the refusal, or [`GameCommandError::CannotPay`].
 // rule: TWN-UPG-001
+// stub: TWN-STUB-32
 pub(crate) fn upgrade<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -78,7 +87,9 @@ pub(crate) fn upgrade<S: Sink>(
         .copied()
         .ok_or(refused(TownCommandError::EmptySlot))?;
     let upgrades = h3_towns::town_upgrades(record, rules.towns());
-    if upgrades.target(stack.creature) != Some(target) {
+    let details = hero.and_then(|hero| state.hero(hero));
+    let targets = h3_towns::upgrade_targets(&upgrades, details, rules.core(), stack.creature);
+    if !targets.contains(&Some(target)) {
         return Err(refused(TownCommandError::NoUpgrade));
     }
     let price: Vec<(ResourceId, u32)> =
@@ -96,6 +107,41 @@ pub(crate) fn upgrade<S: Sink>(
     Ok(())
 }
 
+/// The stacks of `stacks`, the army of a hero whose upgrade specialty is `specialty`
+/// ([`h3_heroes::upgrade_specialty`]), whose creature it upgrades into another target than the
+/// town's at a price `treasury` holds (TWN-UPG-001, HER-ADV-010; E09 T92d): a bit a slot (none
+/// past eight), with the specialty's target (one an effect, so its stacks share it). The legal
+/// listing's test, [`upgrade`]'s steps 4 and 5 for the specialty's target.
+// rule: TWN-UPG-001
+pub(super) fn specialty_upgrading(
+    stacks: &[ArmyStack],
+    specialty: &CompiledHeroEffect,
+    (upgrades, core, treasury): (TownUpgrades<'_>, &Ruleset, &[u32]),
+) -> (u8, Option<CreatureTypeId>) {
+    stacks
+        .iter()
+        .filter_map(|stack| {
+            let target = (specialty.upgrade_target(core, stack.creature))
+                .filter(|&target| upgrades.target(stack.creature) != Some(target))?;
+            holds(core, (stack, target), treasury).then_some((stack.slot, target))
+        })
+        .fold((0, None), |(mask, _), (slot, target)| {
+            let bit = 1u8.checked_shl(u32::from(slot)).unwrap_or(0);
+            (mask | bit, Some(target))
+        })
+}
+
+/// Whether `treasury` holds the price of upgrading `stack` into `target` ([`h3_towns::upgrade_price`]).
+fn holds(core: &Ruleset, (stack, target): (&ArmyStack, CreatureTypeId), treasury: &[u32]) -> bool {
+    h3_towns::upgrade_price(core, (stack.creature, target), stack.count).all(
+        |(resource, amount)| {
+            treasury
+                .get(usize::from(resource.raw()))
+                .is_some_and(|&held| held >= amount)
+        },
+    )
+}
+
 /// The upgrades of `stacks` at a town that upgrades as `upgrades`, whose price `treasury` holds
 /// (TWN-UPG-001; E09 T70, design §131: "listed for each stack the actor may upgrade and
 /// afford"): four bits a slot, at bits `4 s` to `4 s + 3`, the stack's line's place in the
@@ -111,14 +157,7 @@ pub(super) fn upgrading(
         .iter()
         .filter_map(|stack| {
             let (at, target) = upgrades.level_target(stack.creature)?;
-            let pays = h3_towns::upgrade_price(core, (stack.creature, target), stack.count).all(
-                |(resource, amount)| {
-                    treasury
-                        .get(usize::from(resource.raw()))
-                        .is_some_and(|&held| held >= amount)
-                },
-            );
-            pays.then_some((stack.slot, at))
+            holds(core, (stack, target), treasury).then_some((stack.slot, at))
         })
         .fold(0, |lines, (slot, at)| {
             // The line's place + 1: 1 to `h3_towns::MAX_LINES` (15), a nibble.

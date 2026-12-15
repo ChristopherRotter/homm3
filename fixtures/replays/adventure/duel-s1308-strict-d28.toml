@@ -1235,7 +1235,7 @@ packs = [
 ],
 ]
 profile = "base:strict-fixed"
-ruleset_hash = "0x7b729c1a534c272b"
+ruleset_hash = "0xaadc57c6b5f4bd81"
 adventure_ruleset_hash = "0x809c12f5d665748d"
 town_ruleset_hash = "0xed238c762afb4af9"
 rng = "xoshiro256starstar+splitmix64"

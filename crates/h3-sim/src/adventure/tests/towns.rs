@@ -683,6 +683,86 @@ fn a_transformation_action_names_its_town_by_the_entrance_and_the_stack_by_its_e
     }
 }
 
+/// An upgrade specialist's stack decodes to its specialty's target where its price is held, else
+/// to the town's (E09 T92d, no new entry; TWN-UPG-001, HER-ADV-010): red's random town on the
+/// town map made a Castle with its upgraded level-2 dwelling (map slot 26), Valeska made the AB
+/// pack's Gelu with `n` Archers on its entrance; both targets are listed, the Sharpshooters
+/// (400 gold) decoded while red holds their price, the Marksmen (150) once it does not.
+#[test]
+fn a_specialists_upgrade_decodes_to_the_specialtys_target_where_it_is_held() {
+    let rules = &*FAITHFUL;
+    let core = rules.core();
+    let castle = core.faction_by_key("base:castle").unwrap();
+    let [archer, marksman, sharpshooter] = ["base:archer", "base:marksman", "ab:sharpshooter"]
+        .map(|k| core.creature_by_key(k).unwrap());
+    let gelu = core.hero_type_by_key("ab:gelu").unwrap();
+    let plain = town_setup(rules, 1);
+    let probe = AdventureEnv::new(rules.clone(), plain.clone(), 173, 21).unwrap();
+    let entrance = entrances(probe.state())[1];
+    let gold = probe.state().treasury(PlayerId::new(0)).unwrap()[6];
+    let env = |archers: u32| {
+        let mut setup = (*plain).clone();
+        setup.towns[1].faction = h3_towns::TownFaction::Fixed(castle);
+        setup.towns[1].buildings = h3_towns::BuildingsSetup::Custom {
+            built: h3_towns::SlotSet::EMPTY.with(26),
+            forbidden: h3_towns::SlotSet::EMPTY,
+        };
+        let hero = setup
+            .heroes
+            .iter_mut()
+            .find(|hero| hero.pos == Pos::new(11, 8, 0))
+            .unwrap();
+        hero.pos = entrance;
+        hero.hero_type = Some(gelu);
+        hero.army = h3_game::HeroArmy::Custom(vec![h3_contracts::ArmyStack {
+            slot: 0,
+            creature: archer,
+            count: archers,
+        }]);
+        AdventureEnv::new(rules.clone(), Arc::new(setup), 173, 21)
+            .unwrap()
+            .endless()
+    };
+    let (red, town) = (PlayerId::new(0), TownId::new(1));
+    let upgrade = |target| {
+        GameCommand::Town(TownCommand::Upgrade {
+            town,
+            army: h3_towns::TownArmy::Visitor,
+            slot: 0,
+            target,
+        })
+    };
+    // Few Archers: both listed, the Sharpshooters decoded.
+    let few = env(1);
+    let state = few.state();
+    let listed: Vec<GameCommand> = legal_commands(state, rules, Actor::Player(red))
+        .into_iter()
+        .filter(|command| matches!(command, GameCommand::Town(TownCommand::Upgrade { .. })))
+        .collect();
+    assert_eq!(listed, [upgrade(marksman), upgrade(sharpshooter)]);
+    let action = Action::town_upgrade(town_tile(state, town).unwrap(), 0, 0);
+    for target in [marksman, sharpshooter] {
+        assert_eq!(
+            action::encode(state, rules, red, &upgrade(target)),
+            Some(action)
+        );
+    }
+    assert_eq!(
+        action::decode(state, rules, red, action),
+        Some(upgrade(sharpshooter))
+    );
+    assert!(legal_by_masks(&few, Seat::Player(red), action));
+    // As many as the Marksmen's price allows: the Sharpshooters' is not held, the Marksmen decoded.
+    let many = env(gold / 50);
+    let state = many.state();
+    assert!(gold / 50 * 300 > gold);
+    assert_eq!(
+        action::decode(state, rules, red, action),
+        Some(upgrade(marksman))
+    );
+    assert!(legal_by_masks(&many, Seat::Player(red), action));
+}
+
 /// A town's upgrade by its entrance and its army's slot's entry (E09 T70, encoding v27;
 /// TWN-UPG-001): red's random town on the town map made a Castle with its upgraded level-1
 /// dwelling (map slot 23) and ten Pikemen in its garrison's slot 2, Valeska (five Halberdiers,
