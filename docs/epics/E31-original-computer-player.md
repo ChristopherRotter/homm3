@@ -168,7 +168,7 @@ first; the towns up to the highest seen id; T6e in four tasks (T6e4 in two, AI-Q
   `state/world.rs`, the parts given what the game's observation shows (`WorldShown::army` new:
   an ally's and a meeting's armies kept); the game's fields replaced (the streams, the treasuries,
   the decisions, the hero store to the highest id kept, `HeroPool::world`, the calendar); the
-  properties on the game's pairs and on five played fixture maps (`E31-log.md` T6e4a).
+  properties on the game's pairs and on five played fixture maps; #1693 (`E31-log.md` T6e4a).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

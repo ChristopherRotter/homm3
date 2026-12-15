@@ -38,7 +38,7 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   done (AI-Q84: whole; `state/world/contents.rs`, `WorldShown` the caller's, survey §5.2 rows 41 to
   45 new, row 27 to T6e4; the adventure and town lanes told), T6e3 done (AI-Q85: whole;
   `h3_towns`' `Towns::world` and `TownShown`, the towns' arms of the adventure part; the town and
-  adventure lanes told), T6e4 cut in two (AI-Q86): T6e4a done (the assembly: `GameState::world`, `h3_game`'s
+  adventure lanes told), T6e4 cut in two (AI-Q86): T6e4a done (#1693; the assembly: `GameState::world`, `h3_game`'s
   `state/world.rs`; the parts given the game's observation, `WorldShown::army` new; the game's
   fields replaced, `HeroPool::world`; the properties; the adventure and town lanes told), **T6e4b
   next** (the Grail, rows 4 and 19; another hero's points, row 31; the open question, row 27, the
