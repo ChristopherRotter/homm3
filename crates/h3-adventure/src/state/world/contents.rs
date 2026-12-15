@@ -97,6 +97,8 @@ impl AdventureState {
             Some(ObjectKind::Mine { .. } | ObjectKind::AbandonedMine { .. }) => {
                 left = self.world_mine(viewer, (index, kind), ours, &mut world);
             }
+            // A town's garrison is the towns' part's (E31 T6e3): the game's until then.
+            Some(ObjectKind::Town { .. }) => left = self.army_left(index).map(<[_]>::to_vec),
             Some(ObjectKind::Bank(bank)) => {
                 let level = self.world_bank(viewer, index, (bank, known), &mut left);
                 let guards = bank.levels.get(usize::from(level)).map(|level| Guards {
