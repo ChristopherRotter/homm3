@@ -10,15 +10,16 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T91d2b to T91f** (next; T91a to T91d2a done 2026-12-14: #1651, #1653, #1659, #1665,
-`town/e09-t91d2`'s pull request): E18's town tree (§169; decisions 316, 330; the "As built"
-paragraphs at T91a to T91d2a): **T91d2b** the rules over the lines (lines past seven and several
-of one level: `MAX_LINES` 15 and `TownCompileError::Capacity`; the level-keyed inputs, the garrison
-week's level, the random garrison, the neutral rows, by the level's first line under
-`TWN-STUB-28`; the events by line, `TownEvent::creatures` a `Vec` of the part's lines; lifts
-`TWN-STUB-31`; the 8-line and two-lines-one-level fixtures; a growth, a hire and an upgrade on the
-3-step fixture through `GameCommand`s), T91e the view and the wire (lifts `TWN-STUB-30`), T91f the
-appends, the proof and the docs; SoD's bytes equal throughout.
+**E09 T91e and T91f** (next; T91a to T91d2b done 2026-12-14 and -15: #1651, #1653, #1659,
+#1665, #1671, `town/e09-t91d2b`'s pull request): E18's town tree (§169; decisions 316, 330; the
+"As built" paragraphs at T91a to T91d2b): **T91e** the view and the wire (lifts `TWN-STUB-30`:
+`TownBuildingsView`'s `Counts` of the part's length, `h3-protocol`'s `TownBuildings::available`
+and `Week::Of::creatures` lists (`week_kind`'s first two steps today), the town screen's growth and
+`GrowthInputs` past seven levels, `index_creature` and `Town::available_all` gone, `HireSeen`'s
+index meaning, the clients' readers (`town/fort.rs`, `town/played.rs`, `town_window.rs`,
+`town/fired.rs`), protocol + 1; `cross-lane`: server, map-client), T91f the appends (CT-75), the
+proof and the docs (the catalog's wording, ADR-0028 point 2's amendment draft, E18's rows); SoD's
+bytes equal throughout.
 
 **E09 T92** (queued): the audit of increment 9's exit criteria (§175); increment 9 and E09 closed
 (the README's row, `BACKLOG.md`, the archive).

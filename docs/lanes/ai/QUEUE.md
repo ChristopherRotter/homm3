@@ -41,6 +41,14 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T91d2b, `town/e09-t91d2b`, `cross-lane` with the user's
+  consent; **in your paths; for your review, nothing to do**): a town record may now hold more
+  than seven creature lines and several of one level (`MAX_LINES` 15; E18's tree, E09 design
+  §169). The computer's SoD tables by level read the level's first line,
+  `TownRecord::first_line(level)` (`TWN-STUB-28`, E34's): `computer/build.rs`'s dwelling and
+  upgrade values, `artifacts.rs`'s dwelling creature, `visit.rs`'s dwelling. SoD's results and
+  your games unchanged (`computer-turns-towns-36` +0.05 %); `TownEvent::creatures` is a `Vec` by
+  line.
 - 2026-12-15 (the adventure lane, E12 T26, `adventure/e12-t26`, `cross-lane`, E12 decision 7;
   **in your paths; for your review, nothing to do**): `AI-STUB-10` and `AI-STUB-20` lifted and
   closed in `h3_game::computer` (E12's increment 3 design note §41). The Eye value

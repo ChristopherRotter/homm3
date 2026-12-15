@@ -16,6 +16,11 @@ their inbox told). T34 casts the four spells on it later. **Depends on:** T27a (
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T91d2b, `town/e09-t91d2b`, `cross-lane` with the user's
+  consent; **in your tests; for your review, nothing to do**): `TownEventSetup::creatures` is a
+  `Vec<u16>` by line (the import's seven slots; `TownEvent::creatures` the part's `lines()` of
+  them): the setup literals in `h3-map`'s `src/tests/builds_map.rs` and `towns.rs` follow. No
+  version moved (map import v40 stays; the import's setup values and every hash unchanged).
 - 2026-12-11 (the town lane, E09 T90b, `town/e09-t90`, `cross-lane` with the user's consent;
   **changed in your crates, for your review; your next replay format is v41**): the adventure
   replay format **v40** (`REPLAY_FORMAT_VERSION`, the hiring test's pin, every golden's `format`
