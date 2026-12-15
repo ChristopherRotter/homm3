@@ -86,6 +86,19 @@ impl TownShown {
         (self.place, self.top) = (before.place, before.top);
     }
 
+    /// These facts with the bars `before` showed (E24 M7 T7c1, design-m7 §7.59, *provisional*: the
+    /// replay host's after a build, which moves no hero and no creature): the garrison hero and
+    /// the visitor, their portraits and the bars' armies. The replay's engine game, whose facts
+    /// follow a build there, holds no hero the harness wrote into the town (a garrison hero).
+    pub fn keep_bars(&mut self, before: &Self) {
+        self.upper.clone_from(&before.upper);
+        self.lower.clone_from(&before.lower);
+        self.garrison_hero.clone_from(&before.garrison_hero);
+        self.visitor.clone_from(&before.visitor);
+        self.panel.garrison.clone_from(&before.panel.garrison);
+        self.panel.visitor.clone_from(&before.panel.visitor);
+    }
+
     /// The hover's facts of the town, the screen player's towns named `towns`.
     #[must_use]
     pub fn hover<'a>(&'a self, towns: &'a [String]) -> hover::Facts<'a> {
