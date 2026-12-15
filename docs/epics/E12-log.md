@@ -1513,3 +1513,53 @@ since #1628): the four are never listed, so the hot path keeps its work.
 
 *For T29:* §43's `pub struct Reach` needs another name: `h3_adventure::Reach` is the pathfinding's
 (`reach.rs`), re-exported at the crate's root.
+
+### T28b, the day levels (2026-12-15, `adventure/e12-t28b`, `cross-lane` server)
+
+T28's second half (decision 69), taken whole (the engine's struct change already touches the
+protocol's mapping, so no seam saved the `cross-lane`). Baseline: `master` 0dcbeaa (CI green on
+it; the sandbox's full baseline stopped in its test step). Versions: adventure state hash v35 →
+**v36**, `h3-protocol` v141 → **v142** (the town lane's #1687 took v141 during the session).
+
+**The state** (§42): `DaySpells` gains `visions` and `disguise` (`Option<u8>`, after `doors`),
+hashed after the door's casts as Fly's level (0, or 1 and the level); `NONE` with both none. The
+block keeps its shape: `clear_day_spells` drops it at the new day, `board_day_spells` clears Fly
+and Water Walk only (`..spells` keeps the rest). `OwnHeroes::tell`'s diff tells a change as
+`DaySpellsChanged` with no change of its own.
+
+**The casts:** `apply_cast` sets `spells.visions` or `spells.disguise` to the mastery, then
+`set_day_spells`; View Earth and View Air change nothing (`// stub: ADV-STUB-19`). The adventure's
+`check_cast` unchanged (the four accepted on land and afloat; no recast refused).
+`AdventureSpell::cast_on_map` false for View Earth and View Air alone: the game's `check_cast`
+refuses those two `NotOnMap`, and the part's `cast_sources` take Visions and Disguise (the listing
+names their casts without a target; `target_sources` unchanged). `ADV-STUB-19` narrowed in
+`docs/stubs.toml` (closed by T34).
+
+**The wire:** `wire::game::DaySpells::visions`, `disguise`; `map/game/event.rs`' `day_spells`
+maps both; the fold is the struct's. `PROTOCOL_VERSION` 142 with its paragraph. No literal of the
+old number elsewhere (grep of `clients/`, `h3-server`, `h3-cli`, `python/`).
+
+**Tests:** `state/tests/spells.rs`'s
+`visions_and_disguise_set_their_levels_at_the_mastery_and_a_recast_overwrites` (each level at its
+mastery apart from the other's and Fly's, lower recasts taken, the event to the owner alone, the
+own view, six hashes apart, the new day); the boarding test keeps both levels; `boat_spells.rs`
+(the four on land and afloat: Visions and Disguise set their levels, a lower recast overwriting,
+the views nothing, no draw, no event); `ruleset/tests/spells.rs` (`cast_on_map`, the listing's
+sources); `h3-game`'s `visions_and_disguise_are_cast_and_listed_and_the_views_refused` (listed, a
+target refused, the level and the cost, the event last to the owner; the views refused and
+unlisted); `h3-protocol`'s `game_event.rs`, `game.rs` (both levels mapped), `game_fold.rs`
+(folded). `cargo test -p h3-protocol --lib` (283), `-p
+h3-server --lib -- tests::record`, `-p h3-sim` (164) pass.
+
+**Bench** (the listing, against `master` 0dcbeaa in the same tree before the branch):
+`legal-heroes-36` 87 861 833 Ir against 87 658 869 (+0.23 %: one `Vec<SpellId>` collect +209 444,
+the two more cast sources; no other function moved), `random-play-spells-36` 5 375 767 417 against
+5 375 505 050 (+0.005 %). Both inside the gate; not re-baselined.
+
+**Replays and reports:** the 183 goldens re-recorded from their own commands (the scratch script,
+`h3 adventure run --script` with each header's map, profile, difficulty, seed, checkpoint period
+and `endless`): only `adventure_state_hash_version`, the final hashes and, in 150, the checkpoints
+moved; all verify (the three shipped maps' with the original data). `h3-server`'s `tests/record.rs`
+pins of `army-dialog-s1` re-pinned. The bots' two tables unchanged.
+
+*For the map-client lane:* GENRLTXT 66 at Visions' and Disguise's casts (its inbox).

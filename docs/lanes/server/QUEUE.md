@@ -8,6 +8,15 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-15 (the adventure lane, E12 T28b, `adventure/e12-t28b`, `cross-lane` under E12
+  decision 69; **changed in your crates, for your review; nothing to build**): **protocol v142**:
+  `wire::game::DaySpells` gains `visions` and `disguise` (`Option<u8>`, the levels a hero's
+  Visions and Disguise casts set for the day; ADV-INF-004), mapped in `map/game/event.rs`'
+  `day_spells`, folded as Fly's (the own hero view's `spells`, `DaySpellsChanged`; its owner's
+  alone). The adventure state hash v36 moved every golden's hash lines (183 re-recorded from their
+  commands, nothing else moved): `h3-server`'s `tests/record.rs` pins of `army-dialog-s1`
+  re-pinned (checkpoint `0x770de9586467e07c`, final hash `0x7b3a72f1d78aac43`). Tests:
+  `game_event.rs` and `game.rs` map both levels, `game_fold.rs` folds them.
 - 2026-12-15 (the town lane, E09 T91e, `town/e09-t91e`, `cross-lane` with the user's consent;
   **changed in your crate, for your review; nothing to build**): **protocol v141**: a town's
   creatures by its town part's lines and steps (E09 design §169, ADR-0031 point 7).

@@ -63,6 +63,13 @@ is that sub-lane's to take.
 
 ## Inbox
 
+- 2026-12-15 (the adventure lane, E12 T28b, `adventure/e12-t28b`, `cross-lane` server; **for
+  you to act on when you show it**): Visions and Disguise are cast on the map since this change
+  (`GameEvent::SpellCast` as every cast; ADV-INF-004): the original shows **GENRLTXT 66** to a
+  human at either cast (`adventure_spell` 0x41C490, Visions' case 0x41C551, Disguise's likewise;
+  E12's increment 3 design note §42). Protocol v142: the own hero view's `DaySpells` holds the two
+  levels (`visions`, `disguise`, the mastery 0 to 3, none when off), told after the command as
+  `DaySpellsChanged`. View Earth and View Air stay refused until E12 T34 (`ADV-STUB-19`).
 - 2026-12-15 (the town lane, E09 T91e, `town/e09-t91e`, `cross-lane` with the user's consent;
   **changed in your crate, for your review; nothing to do**): protocol v141, the town readers by
   the part's creature index (`TWN-STUB-30` lifted; `h3_towns::index_creature` and

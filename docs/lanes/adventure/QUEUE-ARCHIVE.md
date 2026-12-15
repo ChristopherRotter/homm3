@@ -4,6 +4,17 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-15, E12 T28b done, `adventure/e12-t28b`, the record `docs/epics/E12-log.md`; T28a's entry was T28's, rewritten as this one at decision 69.)* **E12 T28b — the day levels** (`adventure/e12-t28b`; design note §42, decision 69: T28a bound the
+four, part v35, and the env's ten casts, v31). **Scope:** `DaySpells`' `visions` and `disguise`
+(adventure state hash v36); Visions' and Disguise's casts (`apply_cast` sets the levels at the
+mastery; a recast overwrites; the new day clears, a boarding keeps); `AdventureSpell::cast_on_map`
+and `ADV-STUB-19` narrowed to View Earth and View Air (the listing's sources then take Visions and
+Disguise: measure `legal-heroes-36` and `random-play-spells-36` against `master`, the cast listing is hot);
+the own view's two levels (`h3-protocol`'s `DaySpells` and its mapping, a protocol version,
+`cross-lane` server); every golden re-hashed (`homm3-rerecord-replays`); ADV-INF-004 (catalog),
+ADV-SPL-002 amended; the map-client lane told GENRLTXT 66. **Depends on:** T28a (#1684). **Status:**
+ready.
+
 *(Moved 2026-12-15, E12 T27: cut in two by the user, decision 68; T27a done, `adventure/e12-t27a`, the record `docs/epics/E12-log.md`; T27b stays in the queue.)* **E12 T27 — the import** (`adventure/e12-t27`, decision 66; design note §36, §51). **Scope:**
 classes 15, 27 and 37 at subclass 0 typed (map import v40), a subclass past 0 refused,
 `LISTED_BLOCKERS` gone, `ADV-STUB-24` closed; the census; the map `e12-magi-36` and its goldens; the
