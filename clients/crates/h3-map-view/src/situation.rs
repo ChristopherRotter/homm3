@@ -1059,6 +1059,11 @@ pub struct HeroSpec {
     /// (`ADV-QUIRK-8`, fixed in every profile: the engine keeps the map's).
     #[serde(default)]
     pub tight: bool,
+    /// Its Dimension Doors cast today (i8 +0x10D), written by the harness after its walk (E24 M6
+    /// T5e, design-m6 §6.27: `adventure_spell_cast` 0x41D090 refuses a cast at the mastery's
+    /// count, GENRLTXT 339); none 0. It redraws nothing, so it needs no selection.
+    #[serde(default)]
+    pub doors: Option<u8>,
 }
 
 /// An army as the writer takes it: [creature, count] by slot.

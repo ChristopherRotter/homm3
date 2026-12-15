@@ -1717,7 +1717,10 @@ run to run (two mines did); the live part at 0 reads them back.
 **The buttons and the lists** (E24 M3 T6b1, design §4.13): the inputs `press` and `release` (a
 point: the pointer moved there, then the left button down or up alone, `xdotool mousedown 1` and
 `mouseup 1`, handled before the next input; a panel's button held between them runs the button's
-own loop, the map standing still; a button left down at the end is released) and the panels'
+own loop, the map standing still; a button left down at the end is released; since E24 M6 T5e,
+design-m6 §6.27, the right button's `rpress` and `rrelease` likewise, `xdotool mousedown 3` and
+`mouseup 3`: a cast's target dialog closes cancelled at the press; the viewer's
+`Action::RightPress` and `RightRelease` after the pointer's move) and the panels'
 hotkeys by their letters (`keydown`/`keyup` of `k`, `u`, `q`, `z`, `w`, `m`, `c`, `a`, `o`, `h`,
 `e`: the key down presses the button, the key up clicks it; a dialog's button left down is only
 released after the sequence's end). Since E24 M3 T6b3 Space (`keydown`/`keyup` of `space`: the
@@ -1875,6 +1878,22 @@ the tile and reveals in the click's millisecond, its dissolve under way as the s
 table recorded before T5d2b1 has neither (none). The casts' sequences (`cast-*`) set the spell points by the hero's class (an Elementalist, 17, for
 Fly's 20 and Water Walk's 12: a hero's `mana` is a write that needs a selection of another hero),
 and Summon Boat's draw by the `seed` (the C library's: 7 fails at a chance of 50, 1 passes).
+Since E24 M6 T5e (design-m6 §6.27: the casts with a target) the table has `scuttled`, the boats
+in use as the book opened and no longer (`[x, y, level]` each: Scuttle Boat's; a table recorded
+before has none); a target dialog on top at the book's close gives the `spell`
+(`BOOK_TARGETS`: its moves write the window manager's answer, 0 off the view, so the answer is
+not the spell's), and `Mem.message_box` leaves a target dialog out (`h3mem.TARGET_VTABLES`: an
+800 x 600 dialog of one area, no box). A situation's hero may carry `doors`, its Dimension Doors
+cast today (i8 +0x10D, `h3mem.DOORS_CAST`, written with the lists' writes: nothing draws it, so
+it needs no selection; GENRLTXT 339 at the mastery's count). Scuttle Boat's draw at a chance of
+50 likewise by the `seed` (1 passes, 7 fails, the click at 600 and 400). Since T5e part B
+(design-m6 §6.28: Town Portal's town list from Advanced, `town_gate_dialog_create` 0x5C1AB0) the
+table has `gate` when the list opened during the cast: its towns as it opened (`Mem.town_gate`'s
+game indices in its order, `gate_towns`), each `[x, y, level, name]`, the entrance and the name's
+record in `TownName.txt` (a situation's own name as its text); absent: none opened. The list's
+vtable gives the `spell` (`BOOK_TARGETS`: 9) and `Mem.message_box` leaves it out
+(`h3mem.TOWN_GATE_VTABLE`: its rows' texts are no box's). A cancelled list writes the table at
+the end (`spent` −1). A situation's hero at Advanced takes `secondary = [[17, 2]]` (Earth Magic).
 
 **The scripted games** (E24 M4 T4a1, design §5.12): a sequence may carry `script`, the engine's
 commands of the same game (a list of strings, each a command as `h3 adventure run --script` reads
@@ -2349,6 +2368,13 @@ treasury (its price paid on it at the question's Yes, the facts after it the nex
 A sequence's `visit` lists a level-up's dialog after its Academy box (`{ kind = "level", hero =
 <type>, level = <new> }`), its primary skill and offers the kept timeline's dialogs' in order
 (`town_frames::levels::kept_levels`: the recording's draws at the sequence's `seed`).
+Since E24 M7 T7c1 (design-m7 §7.59) a sequence's `build_visit` (the same entries) lists the
+visit's boxes and level-ups a build from the hall shows (`town_build_effects` inside the build's
+show: the garrison hero's, then the visitor's; the recording's own come by themselves): ours
+shows them over the show's first draw, the dissolve from the last one's close; the replay gives
+them at its `Ask::Build` without `--engine` (its engine game holds no garrison hero), its
+level-ups' offers the kept dialogs' after the opening's, and keeps the bars shown before the build
+(`TownShown::keep_bars`). `hall-build-scholars` and `hall-build-stables` hold one.
 
 Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
 the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,

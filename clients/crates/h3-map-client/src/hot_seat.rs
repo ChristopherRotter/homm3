@@ -703,12 +703,47 @@ impl<H: Host> Seats<H> {
         Ok(())
     }
 
+    /// `player`'s battle's start waited for until its `Snapshot` says whether the seat fights it
+    /// (E24 M8 T6b1, design-m8 §8.36: another player's attack on a waiting seat, its `GameEvents`
+    /// and its battle's `Snapshot` in two reads), a few frames at most. At once in-process.
+    ///
+    /// # Errors
+    /// The connection dropped or went silent; a frame does not fold.
+    pub fn await_opening(&mut self, player: PlayerId) -> Result<(), String> {
+        for _ in 0..TURN_FRAMES {
+            if self.opening[player.index()].is_none() || !self.host.wait(remote::SILENCE)? {
+                break;
+            }
+            self.settle()?;
+        }
+        Ok(())
+    }
+
+    /// The battle held waited for until its end's events came (E24 M8 T6b1, design-m8 §8.36: the
+    /// battle seat sees its end in its last `Snapshot`, the map's `GameEvents` that end it, the
+    /// defender's level-ups among them, after it), a few frames at most. At once in-process.
+    ///
+    /// # Errors
+    /// The connection dropped or went silent; a frame does not fold.
+    pub fn await_end(&mut self) -> Result<(), String> {
+        for _ in 0..TURN_FRAMES {
+            let open = self.fight.as_ref().is_some_and(|f| f.open);
+            if !open || self.host.whole() || !self.host.wait(remote::SILENCE)? {
+                break;
+            }
+            self.settle()?;
+        }
+        Ok(())
+    }
+
     /// Whether `player`'s seat still acts by its view outside a battle and has no `GameTurn` yet
-    /// (E24 M8 T5b2a): over the wire a command's events come before it.
+    /// (E24 M8 T5b2a): over the wire a command's events come before it. Since E24 M8 T6b1 a
+    /// seat whose level-up holds the game in another player's turn acts by it too (a defender's
+    /// after its battle's end, its next one after an answer).
     fn owes_turn(&self, player: PlayerId) -> bool {
         let acting = |s: &Seat| {
             let me = s.view.as_ref().and_then(|v| v.players.get(player.index()));
-            s.legal.is_none() && me.is_some_and(|p| p.acting)
+            s.legal.is_none() && (me.is_some_and(|p| p.acting) || s.levelling())
         };
         !self.host.whole()
             && self.fight.is_none()

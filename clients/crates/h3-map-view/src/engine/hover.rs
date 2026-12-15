@@ -100,7 +100,6 @@ pub(super) fn table(
     sight: &Sight<'_>,
 ) -> Table {
     let adventure = &observation.adventure;
-    let viewer = adventure.viewer;
     let info = |id: u16| observation.heroes.iter().find(|h| h.id == id);
     // Whether the view's looks name a hero (E24 M6 T3a, MCL-Q61: its own over its type's).
     let own_name =
@@ -134,15 +133,14 @@ pub(super) fn table(
             row(&[i64::from(t), i64::from(own_name(h.id, t))])
         })
         .collect();
-    // The viewer's heroes in their types' order (the panels' list); the first the selected one.
-    let mut mine: Vec<(u16, usize, &MapHero)> = adventure
-        .heroes
-        .iter()
-        .enumerate()
-        .filter(|(_, h)| h.owner == viewer)
-        .filter_map(|(i, h)| info(h.id).map(|info| (info.hero_type, i, h)))
+    // The viewer's heroes in the panels' list's order (the view's hero list, GAM-HER-003; at a
+    // new game their types'); the first the selected one. E24 M7 T7b: since a hero's moves in a
+    // town reorder the engine's list (a garrison hero that leaves comes last), a list by type
+    // named another slot's hero under the pointer than the panel draws and a click selects.
+    let mine: Vec<(u16, usize, &MapHero)> = super::panels::kingdom_heroes(observation)
+        .into_iter()
+        .map(|(i, h, info)| (info.hero_type, i, h))
         .collect();
-    mine.sort_by_key(|&(t, i, _)| (t, i));
     let hero_list: Vec<Value> = mine
         .iter()
         .map(|&(t, _, h)| row(&[i64::from(t), class_of(t), i64::from(own_name(h.id, t))]))

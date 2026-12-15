@@ -63,6 +63,7 @@ use h3_render::screen::{Screen, Widening};
 use h3_ui::cursor::{Cursor as Sprite, Image};
 use h3_ui::message::{self, MessageBox, Picture, Style};
 use h3_ui::text::{Args, Catalogue};
+use h3_ui::town_gate::{self, Open as TownGate};
 use h3_ui::ui::Item;
 use h3_view::shell::start::faded;
 
@@ -498,6 +499,7 @@ pub fn for_sequence<'a>(
         // boxes.
         casts: painter.live.casts.clone(),
         cast_boxes: painter.cast_boxes()?,
+        cast_gates: painter.cast_gates()?,
         // The boats and the water (E24 M4 T2d2): the live part's, the map's.
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
@@ -630,14 +632,17 @@ fn told_record(
 /// each turn's start laid out by `painter` (the view's: its live part's turns set to the record's)
 /// as a record's are, the record's heroes the view's start's map heroes `heroes` (by id; since
 /// E24 M5 T4a the live part's are where the view's walks left them). Since E24 M8 T2b3b2 the
-/// objects its frames told since are the painter's from here on ([`Painter::tell`]).
+/// objects its frames told since are the painter's from here on ([`Painter::tell`]). Since E24 M8
+/// T6b1 (design-m8 §8.36) a server's view (`online`) has the battles it defends laid on their
+/// attackers' walks, each without its box and its end the host's ([`Painter::live_defends`]).
 ///
 /// # Errors
-/// As [`for_live`]'s; a turn's table that does not read.
+/// As [`for_live`]'s; a turn's table that does not read; a battle the viewer defends that no walk
+/// of its attacker's ends.
 pub fn live_turns(
     painter: &mut Painter<'_>,
     (record, rules, live): (engine::GameRecord, &GameRuleset, engine::Live),
-    heroes: &[(u16, usize)],
+    (heroes, online): (&[(u16, usize)], bool),
     label: String,
 ) -> Result<Vec<NextTurn>, String> {
     let assets = painter.assets;
@@ -662,7 +667,64 @@ pub fn live_turns(
     let (_, mut turns) = painter.boxes(&[], Some(&played), Some(heroes))?;
     // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49).
     painter.played_starts(&mut turns, &played.fired)?;
+    if online {
+        Painter::live_defends(&mut turns, &played)?;
+    }
     Ok(turns)
+}
+
+/// The end of the battle `battle` the viewer defended as its record `record` tells it once the
+/// session hosted it (E24 M8 T6b1, design-m8 §8.36, *provisional*; read as [`live_turns`] reads
+/// it): the timeline's [`Defend`] without its box, its winner, the heroes it took off the map
+/// by their tiles, the objects it flagged by their indexes and the viewer's level-ups after it
+/// (the engine's open one the host's to answer, `painter`'s level boxes in the viewer's colours);
+/// none where the record tells no such battle or does not end it.
+///
+/// # Errors
+/// As [`live_turns`]'s; a level-up that does not lay out.
+pub fn live_defended(
+    painter: &mut Painter<'_>,
+    (record, rules, live): (engine::GameRecord, &GameRuleset, engine::Live),
+    battle: u32,
+    label: String,
+) -> Result<Option<Defend>, String> {
+    let assets = painter.assets;
+    let (loaded, told) = told_record(record, rules, live, &label)?;
+    let played = played_of(assets, engine::Art::Told(&told), &loaded, rules, label)?;
+    // What its frames told since (E24 M8 T2b3b2), drawn from here on.
+    painter.tell(played.told.as_ref())?;
+    painter.art.hero_names.clone_from(&played.names);
+    let Some(defended) = played.defended.iter().find(|d| d.started == battle) else {
+        return Ok(None);
+    };
+    let Some(winner) = defended.winner else {
+        return Ok(None);
+    };
+    let hover = painter.hover()?;
+    let base = |p: Pos| {
+        let tile = [i32::from(p.x), i32::from(p.y), i32::from(p.z)];
+        hover.as_ref().and_then(|h| h.base(tile))
+    };
+    let flags = defended
+        .flagged
+        .iter()
+        .filter_map(|&(anchor, colour)| base(anchor)?.object.map(|o| (o, colour)))
+        .collect();
+    let levels = defended
+        .levels
+        .iter()
+        .filter_map(|&l| played.levels.get(l))
+        .map(|l| painter.record_level(l, true))
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(Some(Defend {
+        battle,
+        winner,
+        told: None,
+        levels,
+        lost: defended.lost.clone(),
+        flags,
+        moves: Some(defended.moves),
+    }))
 }
 
 /// The engine's walks of a live start's record grown since and the finds their ends tell (E24 M5
@@ -1194,6 +1256,7 @@ fn played_start<'a>(
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        cast_gates: Vec::new(),
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
         moves: Some(played.moves.clone()),
@@ -1290,6 +1353,7 @@ pub fn for_situation<'a>(
         level_ups: Vec::new(),
         casts: Vec::new(),
         cast_boxes: Vec::new(),
+        cast_gates: Vec::new(),
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
         moves: None,
@@ -2305,14 +2369,51 @@ impl<'a> Painter<'a> {
             let defend = Defend {
                 battle: battle.started,
                 winner,
-                told: message,
+                told: Some(message),
                 levels,
                 lost: battle.lost.clone(),
                 flags,
+                moves: None,
             };
             if let Some(walk) = turns[k].walks.last_mut() {
                 walk.defend = Some(defend);
             }
+        }
+        Ok(())
+    }
+
+    /// The battles a server's view defends (E24 M8 T6b1, design-m8 §8.36, *provisional*: the
+    /// server's computer attacking the waiting viewer) laid on the attackers' walks of the record's
+    /// turns `turns` (by their tables' places) as [`Painter::defended`] lays a hot seat's, but
+    /// each without its box (a
+    /// network game shows none, design §5.34) and its end left to the host: the battle is open
+    /// when its walk is told ([`live_defended`] lays its end out after it), so every reading of
+    /// the record lays the same.
+    ///
+    /// # Errors
+    /// A battle with no walk of its attacker's in sight to end.
+    fn live_defends(turns: &mut [NextTurn], played: &Played) -> Result<(), String> {
+        for battle in &played.defended {
+            let walk = (turns.get_mut(battle.turn))
+                .zip(battle.walk)
+                .and_then(|(turn, w)| turn.walks.get_mut(w));
+            // stub: MCL-STUB-39 (an attack on the waiting viewer with no walk of its hero's last)
+            let Some(walk) = walk else {
+                return Err(format!(
+                    "a battle colour {} begins against the viewer (the record's events {}): the \
+                     turn's last walk in sight is not its attacker's (MCL-STUB-39)",
+                    battle.player, battle.started
+                ));
+            };
+            walk.defend = Some(Defend {
+                battle: battle.started,
+                winner: -1,
+                told: None,
+                levels: Vec::new(),
+                lost: Vec::new(),
+                flags: Vec::new(),
+                moves: Some(battle.moves),
+            });
         }
         Ok(())
     }
@@ -2805,6 +2906,46 @@ impl<'a> Painter<'a> {
                     .transpose()
             })
             .collect()
+    }
+
+    /// The live part's casts' Town Portal's town lists from Advanced (E24 M6 T5e part B,
+    /// design-m6 §6.28): each `gate`'s towns by their names (`TownName.txt`'s records, a
+    /// situation's own), every one taking the hero, under the spell's name and GENRLTXT 687
+    /// (`map.cast.portal-choose`), the background in the viewer's colours, open as its run leaves
+    /// it (`h3_ui::town_gate::Open`); none for a cast that opens none.
+    fn cast_gates(&mut self) -> Result<Vec<Option<Arc<TownGate>>>, String> {
+        let assets = self.assets;
+        let texts = &assets.tables.texts;
+        let layout = &assets.layout.town_gate;
+        let casts = self.live.casts.clone();
+        Ok(casts
+            .iter()
+            .map(|cast| {
+                let towns = cast.gate.as_ref()?;
+                let gate = town_gate::Gate {
+                    caller: town_gate::Caller::TownPortal,
+                    title: texts.text(
+                        &format!("spell.{}", h3_map_view::casts::TOWN_PORTAL),
+                        &Args::new(),
+                    ),
+                    subtitle: texts.text("map.cast.portal-choose", &Args::new()),
+                    towns: towns
+                        .iter()
+                        .map(|town| town_gate::Town {
+                            name: match &town.name {
+                                h3_map_view::live::TownName::Record(r) => {
+                                    texts.text(&status::town_key(*r), &Args::new())
+                                }
+                                h3_map_view::live::TownName::Own(own) => own.clone(),
+                            },
+                            takes: true,
+                        })
+                        .collect(),
+                };
+                let window = town_gate::layout(layout, &gate, (town_gate::PLACE, self.live.viewer));
+                Some(Arc::new(TownGate::new(window, &gate, layout.bar.clone())))
+            })
+            .collect())
     }
 
     /// The selected hero's name (E24 M4 T2a2 part B: an event's texts' `%s`): the status
@@ -4147,6 +4288,14 @@ impl<'a> Painter<'a> {
             scene
                 .draws
                 .extend(frames.into_iter().chain(offers).map(scene::Draw::Dialog));
+        }
+        // Town Portal's town list (E24 M6 T5e part B, design-m6 §6.28): its shadow, its items and
+        // its bar.
+        if let Some(gate) = &draw.gate {
+            let draws = gate.draws(&assets.layout.player_palette);
+            scene
+                .draws
+                .extend(draws.into_iter().map(scene::Draw::Dialog));
         }
         Ok(scene)
     }

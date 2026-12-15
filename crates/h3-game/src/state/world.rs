@@ -8,11 +8,19 @@
 //! what a viewer may know of the game changes this file in the same change** (the adventure
 //! lane's `TRAPS.md`).
 //!
-//! What the game's part keeps (survey §5.2's rows 11's and 28's details, 25, 39):
+//! What the game's part keeps (survey §5.2's rows 11's and 28's details, 25, 27, 31, 39):
 //! - **What the viewer is shown, from its observation:** the heroes' types and the armies the game
 //!   shows (an ally's, GAM-TEM-004; its meeting's, GAM-TEM-003), each map garrison's and town's
 //!   level by its object index in this game, the window open to it (a hire window or a market's on
-//!   the map, the Artifact Merchants' at a town), each town's level of its view.
+//!   the map, the Artifact Merchants' at a town), each town's level of its view; since E31 T6e4b1
+//!   its open offer, whose facts the adventure part keeps at the object it names (row 27: a
+//!   guarded artifact's or scroll's guards' first stack, a dwelling's guards' creature and word,
+//!   a monster's price to join).
+//! - **Every other player's heroes' points** (row 31, E31 T6e4b1; never shown, ADV-FOG-006): the
+//!   day's maximum of their world's details and army on their surface, as their turn's start
+//!   gives it (`AdventureState::start_turn`: no week marks, the world keeping none of theirs; the
+//!   sea points and the computer's bonus of their world, another computer's kind its seat's start,
+//!   row 46), none spent.
 //! - **The heroes' store,** up to the highest hero id the world keeps (the heroes it keeps on the
 //!   map and in garrisons, the viewer's tavern heroes, the heroes the scenario's conditions and its
 //!   quest log name): each the viewer is shown the details of (its own, its meeting's ally's) as it
@@ -37,13 +45,12 @@
 //! - **The streams:** the master seed `seed`, every stream from it (the game's, the towns', the
 //!   taverns', each player's), as a new game's.
 //!
-//! What it leaves to the next task (E31 T6e4b): the Grail (rows 4, 19), another hero's day of
-//! points (row 31), a guarded visit's question (row 27). Until then they are the game's own.
+//! What it leaves to the next task (E31 T6e4b2, AI-Q87): the Grail (rows 4, 19). Until then it is
+//! the game's own.
 //!
 //! **Property 1's gaps** (each stated by the tests): another player's town's garrison-hero mark at
 //! the popup's top level (T6e3: no hero id to keep it with); an open garrison exchange's view
-//! names its garrison by object index, which the world numbers anew; until T6e4b a guarded
-//! visit's question's guards (row 27).
+//! names its garrison by object index, which the world numbers anew.
 
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
@@ -70,7 +77,7 @@ impl GameState {
     /// `viewer`'s world of the game (the module's documentation): what it may know as it is, the
     /// rest a plain guess or none, every stream from `seed`. Its observation of the world is its
     /// observation of the game (but for the gaps the module names); two games that differ only in
-    /// what it may not know give one world (but for what the module leaves to T6e4b); the world
+    /// what it may not know give one world (but for what the module leaves to T6e4b2); the world
     /// of a world is that world.
     #[must_use]
     pub fn world(&self, rules: &GameRuleset, viewer: PlayerId, seed: u64) -> Self {
@@ -88,8 +95,9 @@ impl GameState {
             garrison_level: &garrison_level,
             window: self.window(viewer),
             merchants: merchants(&seen),
+            offer: self.decision(viewer),
         };
-        let adventure = self.adventure.world(core, part, viewer, &shown);
+        let mut adventure = self.adventure.world(core, part, viewer, &shown);
         let towns = self
             .towns
             .world(rules.towns(), &|town| town_shown(&seen, town));
@@ -104,6 +112,14 @@ impl GameState {
             .map(HeroId::new)
             .filter_map(|id| (known.get(&id)).map_or_else(|| blank.clone(), |kept| kept.1.clone()))
             .collect();
+        // Every other player's heroes' points (survey §5.2 row 31, E31 T6e4b1; never shown,
+        // ADV-FOG-006): the day's maximum of their world's details and army on their surface, as
+        // their turn's start gives it (no week marks: the world keeps none of theirs; the sea
+        // points and the computer's bonus their world gives), none spent.
+        let others = (0..=u8::MAX).take(self.players.len()).map(PlayerId::new);
+        for player in others.filter(|&player| player != viewer) {
+            adventure.start_turn(core, part, &heroes, player);
+        }
         let taken: Vec<(HeroId, HeroTypeId, Option<u8>)> = (known.iter())
             .map(|(&id, &(hero_type, _, owner))| (id, hero_type, owner))
             .collect();

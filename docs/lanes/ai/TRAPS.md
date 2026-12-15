@@ -316,14 +316,17 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   since), `h3_towns`' `world.rs` (T6e3, the town lane's), `h3_game`'s `state/world.rs` (T6e4a, the
   adventure lane's; its `HeroPool::world` the town lane's): `GameState::world` builds what the
   parts are given (`WorldShown`, `TownShown`) from the game's own observation, so a new thing the
-  game shows changes the world in the same change. What T6e4a leaves to T6e4b (the Grail, another
-  hero's points, a guarded visit's question) is the game's own until then: a pair of the property
-  of one projection, one world moves only what the world replaces (a seen hero's army of another
-  speed moves its points). Property 1 has three stated gaps (the tests' `comparable`): another
-  player's garrison hero is never in a world, so the popup's top-level mark of one reads false
-  (T6e3); an open garrison exchange's view names its garrison by object index (renumbered); a
-  guarded visit's question's guards until T6e4b. `h3-sim`'s `computer/tests.rs` checks properties 1
-  and 3 on five played fixture maps; `h3-game`'s coverage counts only its own tests.
+  game shows changes the world in the same change (the viewer's open offer too, `WorldShown::offer`
+  since T6e4b1). What T6e4b1 leaves to T6e4b2 (the Grail) is the game's own until then: a pair of
+  the property of one projection, one world moves only what the world replaces. Another player's
+  heroes' points are recomputed on the world (`start_turn`), so a pair may move their points spent
+  or week marks, and another computer's kind (row 46, 0 in a world). Property 1 has two stated gaps
+  (the tests' `comparable`): another player's garrison hero is never in a world, so the popup's
+  top-level mark of one reads false (T6e3); an open garrison exchange's view names its garrison by
+  object index (renumbered). A question's guards are told by the object's kind
+  (`question_guards(part, offer)`), since a world's artifacts carry none. `h3-sim`'s
+  `computer/tests.rs` checks properties 1 and 3 on five played fixture maps; `h3-game`'s coverage
+  counts only its own tests.
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

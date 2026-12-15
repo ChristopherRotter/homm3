@@ -3332,3 +3332,88 @@ situation, a script and a test.
   by the record player's reader, the views' pictures as told and, on the installation, drawn as
   on the file. A change of the engine's rules or of play's input that moves the hash runs the
   window file again (as Judgement Day's).
+
+### 7.58 The town game by hand in the window (M7 T7b, 2026-12-15)
+
+T7a's game (§7.57) played by mouse and keys in play's window (`h3play.py`, M5 T7b's way, design
+§5.39), kept whole by the user: `clients/map/games/town-game.window.txt` on `game-play`'s map.
+Its replay and both records are the script's byte for byte, every view's frames read back exact
+and every change the headless loop's; `script::tests`' pinned hash is therefore the window
+game's too (a move of it runs the window file again, as Judgement Day's).
+
+- **Each command's way** (the header's points): `town open` the map's town list (two clicks,
+  one when the town is already chosen); `town switch` the screen's own list; `town build` the
+  hall's slot, then Build; `town recruit` and `answer hire buy` a dwelling's click or the fort's
+  row (day 3's Archers), the dialog's Max for the whole offer or the slider's right arrow a
+  creature each, Recruit; `town book` the guild's question's Yes; `town machine` the
+  Blacksmith's Buy; `town transform` the Transformer's two slots and Convert; `town upgrade` a
+  bar's stack's creature dialog, Upgrade and its question; `town heroes` the bars' portraits;
+  `army move` and `army split` the bars' slots and the split dialog; `to` two clicks (the
+  minimap's first when the tile is past the view); `auto` the battle panel's Auto Combat;
+  `answer level-up first` the first offer and Enter. The market's, the Tavern's, the
+  Shipyard's and the University's notices are not opened (no command either way).
+- **The pointer over the hero list** (fixed here): the hover's facts list the viewer's heroes in
+  the panels' order (the view's hero list, GAM-HER-003; at a new game their types'), so the
+  status bar names the slot's drawn hero after a town's heroes' moves reorder the engine's list.
+
+### 7.59 A build's visit recorded and drawn (M7 T7c1, 2026-12-15)
+
+T7c, cut by the user at its start: **T7c1** (here) the original recorded, the model's build show
+running the build's visit, the replay host giving it, drawn exact; **T7c2** play's host
+(`town_play`: the engine's events of the build, `MCL-STUB-205`'s lift).
+
+- **Recorded** (two situations and sequences new, each twice under Wine, the second run `ok`):
+  `hall-build-scholars` (`dungeon-levels`' Dungeon without the Mana Vortex and the Academy, the
+  map's bits 18 and 20, so the opening shows no visit; its garrison hero and its visitor at level
+  1 with 50 points; `seed = 1`; the hall's building, the Academy's slot, Build at 900, each box's
+  Enter, each level-up's left offer and Enter; 3 700 ms, 38 screens) and `hall-build-stables`
+  (`castle-visit`'s Castle without the Stables, bit 20, its garrison hero written, its visitor on
+  the entrance from the start; Build at 900, two Enters; 3 100 ms, 31 screens).
+- **What the original shows** (`town_build_effects` inside `town_screen_show_build`, §7.25's
+  step 2):
+  - at Build's millisecond the hall gone and the screen as the show's first draw left it (the
+    pieces two steps on: the hall's end's refresh and the first draw; the building not shown
+    yet), the resource bar paid, the status bar the hall's building's text (the click's at 400,
+    "Capitol"), and the visit's first box over it at once (`top message`, the box's cursor at
+    Build's point);
+  - the garrison hero's box, its level-up dialog at the box's close, then the visitor's box and
+    level-up, as the opening's (§7.53): GENRLTXT 584 with 1 000 points each, the offers
+    `dungeon-levels`' at the same seed (`secskill.def`'s frames 15 and 22 for Valeska,
+    36 and 22 for Orrin). The Stables
+    give the garrison hero its box (581) too, then the visitor's: two boxes alike, the second
+    shown at the first's close;
+  - nothing drawn under them (no frame step, the counters as at Build's);
+  - at the last close (the second level-up's OK at 2010; the second Stables box's at 1410) the
+    town the topmost, the pieces' shown flags by the new standing set (the `shown` line there, not
+    at Build's), the show's second draw (the counters one on), the dissolve's first step 66 ms
+    later; the dissolve, the flash and the restore as without a visit, counted from that close
+    (scholars: the flash at 2538, the restore at 3238; stables: 1938, 2638);
+  - after a box the arrow back at the mouse (`cursor 1 0`), after a level-up as its dialog left
+    it; **no hover** at the close nor at the show's end: the status bar keeps "Capitol" where the
+    mouse rests over the visitor's portrait (Build's point, stables) or the garrison's second slot
+    (the offer's click, scholars), while `hall-build`'s show without a visit ends with one
+    (GENRLTXT 508 at 2128).
+- **The model** (`town::sequence`): `Screen::build_visit` (new) takes the host's steps for the
+  next build, given with the facts after it in its answer to `Ask::Build` (`Visit::Box`,
+  `Visit::LevelUp`, as the opening's `visit`). Build's click closes the hall, draws (the first
+  draw) and takes the facts after the build from the queue (refused there without them, as
+  before); with steps it shows them over the first draw by the opening's machinery (`hide`'s and
+  `window_closed`'s `visit_next`), the show waiting (`hall::Built`: the show, the building, the
+  facts after); at the last step's close `visit_next` begins it (`Screen::begin_show`: the facts
+  taken, the Dungeon's Vortex's counter, the second draw, the dissolve from that millisecond).
+  Without steps the show at Build's millisecond as before. *Provisional* (the agent's reading):
+  the visit's boxes and dialogs take the mouse's messages, so the show's end runs no hover where
+  the mouse stayed or moved under them (the town's last hover point the mouse's at the visit's
+  end); a move during the show itself still hovers at its end, as without a visit (no recording
+  moves the mouse during a show).
+- **The replay** (`town-frames`): a sequence's `build_visit` (new key, `visit`'s entries) given
+  at `Ask::Build` without `--engine`, its level-ups' offers the kept timeline's dialogs after the
+  opening's (`kept_levels`, in order); with `--engine` none (its engine game holds no garrison
+  hero). The facts after a build keep the bars shown before it (`TownShown::keep_bars`, new,
+  *provisional*: a build moves no hero and no creature; the engine game's town holds no garrison
+  hero, the harness's write, so its facts showed an empty garrison after the show); with
+  `--engine` play's. `h3map.py` takes the key (`TOWN_SEQUENCE_KEYS`).
+- **Drawn:** `hall-build-scholars` 38 screens exact, `hall-build-stables` 31, their digests in
+  `timelines/drawn.txt`; the 65 other drawn town sequences exact and the same.
+- **Play** unchanged: its host gives no build visit, so its show begins at Build's millisecond
+  as before (`MCL-STUB-205`, T7c2's).

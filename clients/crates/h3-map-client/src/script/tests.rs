@@ -872,7 +872,7 @@ const TOWN_EVENTS_TEMPLATES: [&str; 2] = [
 ];
 
 /// The installation's assets as play reads them, given to `f`; nothing without the installation.
-fn with_assets(f: impl FnOnce(&crate::paint::Assets<'_>)) {
+pub(crate) fn with_assets(f: impl FnOnce(&crate::paint::Assets<'_>)) {
     let install = crate::files::default_install();
     if !install.join("Data").exists() {
         return;
@@ -923,9 +923,13 @@ fn a_single_game_s_start_opens_its_events_boxes_before_its_redraw() {
         assert_eq!(hot.end_turn().unwrap(), Some(RED));
         let (record, live) = hot.since(RED, None).unwrap();
         let label = "Red's day 2".to_owned();
-        let turns =
-            crate::paint::live_turns(&mut setup.painter, (record, &rules, live), &heroes, label)
-                .unwrap();
+        let turns = crate::paint::live_turns(
+            &mut setup.painter,
+            (record, &rules, live),
+            (&heroes, false),
+            label,
+        )
+        .unwrap();
         let next = turns.last().unwrap();
         let before = next.before.as_ref().unwrap();
         assert!(before.status.is_none() && before.facing.is_none());

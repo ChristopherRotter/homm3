@@ -329,6 +329,18 @@ font_palette = "game.pal"
 colour = 1
 align = 5
 
+[town_gate]
+picture = "TPGate.pcx"
+selection = "TPGateS.pcx"
+title_font = "bigfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+spell = "SpellScr.def"
+building = "hallinfr.def"
+bar = { id = 14, at = [277, 120], size = [16, 258], def = "OvButn2.def", track = "sliderV.pcx", button = 16, step = 9 }
+ok = "iOkay.def"
+cancel = "iCancel.def"
+
 [book]
 schools = ["air", "fire", "water", "earth"]
 ribbons = ["SPLEVA.def", "SPLEVF.def", "SPLEVW.def", "SPLEVE.def"]
@@ -401,6 +413,7 @@ fn loads_a_layout_and_places_its_tiles() {
         .map(|i| i.id())
         .collect();
     assert_eq!(ids, [2011, 2012, 2013]);
+    // Since E24 M6 T5e part B the town list's (`TPGate.pcx` and its kin).
     let names: Vec<String> = layout.names().into_iter().collect();
     assert_eq!(
         names,
@@ -413,6 +426,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "AGEMUR.DEF",
             "AISHIELD.PCX",
             "ARESBAR.PCX",
+            "BIGFONT.FNT",
             "BOX64X30.PCX",
             "CRADVNTR.DEF",
             "CRDEFLT.DEF",
@@ -420,6 +434,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "DIALGBOX.DEF",
             "DIBOXBCK.PCX",
             "GAME.PAL",
+            "HALLINFR.DEF",
             "IAM002.DEF",
             "IAM003.DEF",
             "IAM005.DEF",
@@ -432,9 +447,14 @@ fn loads_a_layout_and_places_its_tiles() {
             "ITPT.DEF",
             "LVLUPBKG.PCX",
             "MEDFONT.FNT",
+            "OVBUTN2.DEF",
             "PLAYERS.PAL",
             "SECSKILL.DEF",
+            "SLIDERV.PCX",
             "SMALFONT.FNT",
+            "SPELLSCR.DEF",
+            "TPGATE.PCX",
+            "TPGATES.PCX",
         ]
     );
 }
@@ -564,6 +584,12 @@ fn refuses_a_layout_that_breaks_its_rules() {
             "\"iam011.def\"",
             "\"iam011\"",
             "`iam011` is not a .DEF name",
+        ),
+        // E24 M6 T5e part B: the town list's.
+        (
+            "\"TPGateS.pcx\"",
+            "\"TPGateS.def\"",
+            "`TPGateS.def` is not a .PCX name",
         ),
     ] {
         let text = LAYOUT.replacen(from, to, 1);

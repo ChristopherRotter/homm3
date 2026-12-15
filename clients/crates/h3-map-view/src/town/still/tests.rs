@@ -312,4 +312,21 @@ fn after_a_build_the_panel_keeps_its_picture_and_its_list() {
     before.panel.place = None;
     out.keep_panel(&before);
     assert_eq!(out.panel.frames, before.panel.frames);
+    // E24 M7 T7c1: the bars before the build kept (the replay's: no garrison hero in its engine
+    // game's town).
+    let mut bare = before.clone();
+    (bare.upper, bare.lower) = (Vec::new(), None);
+    (bare.garrison_hero, bare.visitor) = (None, None);
+    bare.panel.garrison = (bare.panel.visitor.0.clone(), None);
+    bare.panel.visitor.1 = None;
+    bare.keep_bars(&before);
+    assert_eq!((&bare.upper, &bare.lower), (&before.upper, &before.lower));
+    assert_eq!(
+        (&bare.garrison_hero, &bare.visitor),
+        (&before.garrison_hero, &before.visitor)
+    );
+    assert_eq!(
+        (&bare.panel.garrison, &bare.panel.visitor),
+        (&before.panel.garrison, &before.panel.visitor)
+    );
 }

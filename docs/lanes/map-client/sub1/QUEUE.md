@@ -67,20 +67,24 @@ added to the engine's view (the adventure and server lanes'). Each window replac
           and MCL-Q219 (a), `cross-lane`, the adventure, town and ai lanes' inboxes told;
           `cast-portal-in-town` exact; `cast-portal-guild` not kept, design §6.26; the log's
           "M6 T5d2b2").
-  - **T5e** the casts with a target recorded: Scuttle Boat's and Dimension Door's target
-    dialogs and cursors (`faithful`'s), Cancel's GENRLTXT 732, the door's 71 and 339 (and its 126
-    with no movement points left: T5d2a's box, `refused` to map it); Town
-    Portal's town list from Advanced (`town_gate_dialog_create` 0x5C1AB0, `TPGate.pcx`: built so
-    that a later Castle Gate shares it; the caster's own town listed, MCL-Q218).
+  - **T5e done** 2026-12-15 (taken whole by the user; the log's "M6 T5e (part A)" and "(part
+    B)"): the casts with a target recorded — Dimension Door's and Scuttle Boat's target dialogs
+    and cursors, 732, 71, 339, 126, 338 (eight recordings exact, design §6.27); Town Portal's
+    town list from Advanced, `h3_ui::town_gate` shared with the Castle Gate, the caster's own
+    town listed (four recordings exact, design §6.28).
   - **T5f** the book and the casts in play through the session (`legal_cast_targets` for the
-    targets), the information spells' notice under a stub, a window game; the adventure cursor
-    set back at a cast box's close, the original's book cursor behind `--bugs original`
-    (MCL-Q217 (b), the user, 2026-12-11); the book's close with no cast (Escape: the harness's
-    `[[cast]]` with `spell = -1`, `live` to parse it; the close redraws (288, 233) to (743, 292),
-    design §6.26).
+    targets; `casts::portal_list` for Town Portal's list), the information spells' notice under
+    a stub, a window game; the adventure cursor set back at a cast box's close, the original's
+    book cursor behind `--bugs original` (MCL-Q217 (b), the user, 2026-12-11); the book's close
+    with no cast (Escape: the harness's `[[cast]]` with `spell = -1`, `live` to parse it; the
+    close redraws (288, 233) to (743, 292), design §6.26). **With it the engine's change of
+    MCL-Q220 (a)** (the user, 2026-12-15; `cross-lane` into the adventure lane's
+    `h3-adventure`, its inbox told then): Dimension Door's target on the caster's own tile
+    accepted under `faithful` (lands in place, charged as a landing), refused under
+    `strict-fixed` (`NotFree` today in every profile).
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
-- **Depends on:** T3 (done). **Status:** in progress (T5a, T5b, T5c done; T5d cut in two, T5d1 done, T5d2 cut in two, T5d2a done, T5d2b cut in two, T5d2b1 and T5d2b2 done: T5d done; next T5e).
+- **Depends on:** T3 (done). **Status:** in progress (T5a to T5e done; next T5f).
 
 ### E24 M6 T6 — the other visit windows
 

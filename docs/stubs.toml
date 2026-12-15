@@ -280,7 +280,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-33"
 # where  = "clients/crates/h3-map-client/src/play.rs::online_viewed"
-# reason = "The window's battles over the wire (E24 M8 T5a, design-m8 section 8.19; the user at T5's start: T6's, a stub meanwhile): since E24 M8 T6a (design-m8 section 8.35) the seat's own battle in its turn in `h3-map-view connect --window` is hosted as the hot seat's (`Seats::battle`, `serve`; its targets asked without waiting, the turn's timer the server's, running on through a battle against monsters), Auto Combat refused (MCL-STUB-31); a battle begun in another player's turn (a computer's or another human's attack on the waiting seat) and two humans' battle in both windows not tried. Lifted by E24 M8 T6b"
+# reason = "The window's battles over the wire (E24 M8 T5a, design-m8 section 8.19; the user at T5's start: T6's, a stub meanwhile): since E24 M8 T6a (design-m8 section 8.35) the seat's own battle in its turn in `h3-map-view connect --window` is hosted as the hot seat's (`Seats::battle`, `serve`; its targets asked without waiting, the turn's timer the server's, running on through a battle against monsters), Auto Combat refused (MCL-STUB-31); since E24 M8 T6b1 (design-m8 section 8.36) the server's computer's attack on the waiting seat too (no box and no cover, a network game's; its end laid out after the battle, the defender's level-up asked untimed in the waiting view); two humans' battle in both windows (another human's attack on the waiting seat, the battle's chess clocks) not tried. Lifted by E24 M8 T6b2"
 # epic   = "E24"
 
 # MCL-STUB-36, a comment for the same reason; its marker `// stub: MCL-STUB-36` is in the code.
@@ -294,7 +294,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-37"
 # where  = "clients/crates/h3-map-client/src/play.rs::online_viewed"
-# reason = "A server's clock in the window (E24 M8 T5c1, design-m8 section 8.31) shows the turn's timer and its expiry; a level-up's own time (`GameClock::level_up`: at 0 the server answers it by its default) and the game waiting for another player's level-up (`GameClock::waits`) are not shown: level-ups come mostly from battles, whose window over the wire is E24 M8 T6's (`MCL-STUB-33`). Lifted by T6b (since T6a the seat's own battle runs in the window: its level-up shows untimed, as a hot seat's)"
+# reason = "A server's clock in the window (E24 M8 T5c1, design-m8 section 8.31) shows the turn's timer and its expiry; a level-up's own time (`GameClock::level_up`: at 0 the server answers it by its default) and the game waiting for another player's level-up (`GameClock::waits`) are not shown: level-ups come mostly from battles, whose window over the wire is E24 M8 T6's (`MCL-STUB-33`). Lifted by T6b3 (the cut of T6b, 2026-12-15; since T6a the seat's own battle runs in the window: its level-up shows untimed, as a hot seat's; since T6b1 a waiting defender's too)"
 # epic   = "E24"
 
 # MCL-STUB-38, a comment for the same reason; its marker `// stub: MCL-STUB-38` is in the code.
@@ -302,6 +302,13 @@ epic   = "E16"
 # id     = "MCL-STUB-38"
 # where  = "clients/crates/h3-map-client/src/play.rs::Viewed::dropped"
 # reason = "A drop and re-join in the window (E24 M8 T5c2, design-m8 section 8.32) whose seat's record the server cut while the seat was away (past `[limits]`'s bound for a seat's record, 512 KiB): the re-join's snapshot comes after a gap and begins the seat's record anew (`Seats::deliver`), which the window's view, its turns grafted by their count from the whole record, cannot follow; the window's play ends with an error naming this stub. The headless session (`connect --drop`) folds such a record. Lifted when a long game in the window needs it (a view rebased on the snapshot)"
+# epic   = "E24"
+
+# MCL-STUB-39, a comment for the same reason; its marker `// stub: MCL-STUB-39` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-39"
+# where  = "clients/crates/h3-map-client/src/paint.rs::Painter::live_defends"
+# reason = "A battle the waiting viewer defends over a server (E24 M8 T6b1, design-m8 section 8.36) is laid on its attacker's walk: the record's turn's last walk in sight, its hero's (`engine::Defended::walk`). An attack whose hero is not the last to walk in sight (an attack from beside with no step after another hero walked, or by a hero the viewer never saw, MCL-Q53 (c)) has no walk to lay it on: the window's play ends with an error naming this stub (the session holds the battle, which no view would hand over). Lifted with a walk of no step laid for its hero (`timeline::Steps` with no step and the battle), when a game needs it"
 # epic   = "E24"
 
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
@@ -356,7 +363,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-205"
 # where  = "clients/crates/h3-map-client/src/window.rs::window"
-# reason = "A build's visit is not shown in play (E24 M7 T6d4 part b, design-m7 section 7.55): the engine's `TownCommand::Build` with heroes in the town has them visit the building just built (`town_build_effects` 0x5BF1B1 to 0x5BF1F6: the Mana Vortex's and the Stables' boxes, the building visited once's with the Academy of Battle Scholars' experience and its level-ups, the garrison hero's then the visitor's), which the original shows during the build's show (its step 2, before the dissolve), but play's town screen shows none of its boxes, and a level-up it opens refuses the town screen's later town commands and bars' moves (`DecisionOpen`) until the screen's close takes the engine's default (`close_levels`). Lifted when the model's build show runs the build's visit (its boxes and level-ups, the visit's own way: `Visit::Box`, `Visit::LevelUp`)"
+# reason = "A build's visit is not shown in play (E24 M7 T6d4 part b, design-m7 section 7.55; since T7c1, section 7.59, the model's build show runs one when its host gives it, `Screen::build_visit`, and the replay gives the recording's, but play's host gives none): the engine's `TownCommand::Build` with heroes in the town has them visit the building just built (`town_build_effects` 0x5BF1B1 to 0x5BF1F6: the Mana Vortex's and the Stables' boxes, the building visited once's with the Academy of Battle Scholars' experience and its level-ups, the garrison hero's then the visitor's), which the original shows during the build's show (its step 2, before the dissolve), but play's town screen shows none of its boxes, and a level-up it opens refuses the town screen's later town commands and bars' moves (`DecisionOpen`) until the screen's close takes the engine's default (`close_levels`). Lifted when play's host gives the model the build's visit from the engine's events of `TownCommand::Build` (its boxes and level-ups, `Visit::Box`, `Visit::LevelUp`, through `Screen::build_visit`; E24 M7 T7c2)"
 # epic   = "E24"
 
 # --- town (TWN-STUB-<n>) ---

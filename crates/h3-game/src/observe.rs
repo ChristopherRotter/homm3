@@ -521,7 +521,9 @@ pub struct PlayerView {
 /// MCL-Q84 (a); ADV-PIK-007): [`h3_adventure::AdventureState::question_guards`]'s with the word
 /// of its count.
 fn question_guards(state: &GameState, rules: &GameRuleset, offer: &Offer) -> Option<GuardsSeen> {
-    let stack = state.adventure().question_guards(offer)?;
+    let stack = state
+        .adventure()
+        .question_guards(rules.adventure(), offer)?;
     let words = rules.adventure().params().monsters();
     Some(GuardsSeen {
         creature: stack.creature,

@@ -174,6 +174,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   an engine's map holds none, so `town-frames --engine` cannot give `castle-heroes`' facts; nor
   a garrison hero that walked in during the staging (`enter`, T3b1: `castle-pair`'s), nor a hero
   without `map_army` (the game's random starting army: the Blacksmith's four sequences, T6a4).
+- **A build's visit runs inside its show** (E24 M7 T7c1, design-m7 §7.59): a building built
+  from the hall with heroes in the town (the Academy, the Stables, the Vortex, a building visited
+  once) shows the garrison hero's boxes and level-ups, then the visitor's, from Build's
+  millisecond over the show's first draw; the shown flags, the second draw and the dissolve come
+  at the last close, with no hover after it. A sequence gives each box its Enter: a box fewer than
+  written leaves an Enter on the town screen, Exit's key, and the recording ends there. The
+  replay's engine game holds no garrison hero, so `build_visit` is the recording's and the facts
+  after a build keep the bars shown before it (`TownShown::keep_bars`).
 - **A window the replay lays out from its engine game shows the engine's start, not the
   harness's writes** (E24 M7 T6d3, design-m7 §7.52): a situation's `army` (the engine draws the
   type's starting army), its walk (no visitor in the engine's town), its `garrison_hero` and the
@@ -607,7 +615,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   reveals in the click's millisecond, its dissolve under way when the state is read: `frames`
   reads the explored tiles as the book opens and writes the table's `revealed` as the difference,
   `to` the selected hero's tile. The traveller stays lifted (no visitor set, MCL-Q219): find it by
-  its record, not its town's visitor.
+  its record, not its town's visitor. A cast with a target (E24 M6 T5e, design-m6 §6.27) opens an 800 × 600 dialog
+  whose mouse moves write the window manager's answer (0 off the view, 1 over a tile it takes):
+  `frames` takes the spell from the dialog's vtable (`BOOK_TARGETS`) and `Mem.message_box` must
+  leave the dialog out, or the `[[cast]]` table reads spell 0 and a box with no text (`told`
+  −2). Its cursor's frame changes at the move, its point only at the next mouse poll. So does any
+  new dialog a cast opens (Town Portal's town list, T5e part B, design-m6 §6.28: `TOWN_GATE_VTABLE`
+  in both, else its rows' names read as a box's text).
 - **One game at a time:** `h3mem.Mem()` takes the first game process it finds, so a `still --keep` game left running makes the next still read it (T5a); stop it first (`wineserver -k` with `h3drive.env()`). At a human player's turn start the selected hero is off its tile until the view moves: find heroes by their records (`Mem.hero_on`).
 - **A dialog over the hero screen on the frozen clock keeps its cursor where the clicks left it** (M6 T1b1 part two): the pointer moved after them is drawn only as the loop runs on, so `h3map.py creature` steps the frozen clock (20 × 10 ms) after each input; the dialog's creature steps with it (read item 201's group and frame at the capture, as `creature` does, never assume group 2's frame 0). An item's hint stays in the status line after its click (the Dismiss's under its question): ours hovers the point before its press. The hall and a building's dialog (E24 M7 T4b1) answer a
   move's hover at once but draw the cursor at the next mouse poll (a 33 ms grid of the clock, its x
@@ -727,6 +741,16 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   battles need `connect --pressed`. The loopback host's games (`remote/tests.rs`) have no battle
   computer unless a test asks (`uploaded_pair`): without one a monster's side never acts and the
   battle hangs; nor does it read a clock unless a test says (`Loopback::elapse`).
+- **A battle against a waiting seat ends twice** (M8 T6b1, design-m8 §8.36): the battle seat sees
+  its end in its last `Snapshot`, the map's `GameEvents` that end it (the defender's level-ups
+  among them) come later, and the levelling seat's `GameTurn` after those: a return that reads the
+  record at once lays out no level-up and the server waits for an answer no view asks
+  (`Seats::await_end`, `owes_turn` counting a levelling seat). The server's computer walks a step
+  a command, attacks from beside with a command of no step and may walk on after its win: a
+  defended battle sits in its walk by its moves (`Defend::moves`), and a graft's mark counts it
+  (`Mark::defended`); anything new a computer's turn takes between a walk's parts must be in the
+  mark, or the window's headless check, which has every graft from 0, waits where the live view
+  did not.
 - **Over the wire an answer is something that came** (M8 T6a): the battle seat's targets are
   asked without waiting, and a loop that waits for "something" between passes (`script::ready`)
   must wake at their answer: `Remote::wait` ends at one (`Remote::arrived`); a new read path
@@ -781,6 +805,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   reminder's after a turn whose heroes cannot move) passes unnoticed until a box shows there:
   shot after each Enter before you trust a comment (M7 T6c4: Blue's day-1 timed event's box took
   the spare one; day 8's needed their own).
+- **The town game is pinned by its hash too, on CI** (E24 M7 T7a, T7b, design-m7 §7.57, §7.58):
+  `script::tests::the_town_game_plays_to_day_8…` writes `game-play`'s map from four template
+  lines (no installation), so CI runs it; when its hash moves, run `town-game.window.txt` again
+  (its `game.toml` the script's replay) and write the new hash in the test and both files'
+  headers. Writing such a window file: a hire's dialog opens at 0 and Max takes the whole offer
+  (fewer: the slider's right arrow a creature each); a walk ending past the view's edge centres
+  the view by the minimap's tile first; a chosen town's list slot opens it at the first click
+  (two otherwise); the move reminder is not asked when no hero may move.
 - **A kit's game records carry their protocol** (M5 T10c): `h3-server record`'s jsonl from a
   hand-test kit names the protocol it was built with, and a newer client refuses it ("protocol
   98, this client reads 100"). For a diagnosis, a scratch copy with the header's version bumped and

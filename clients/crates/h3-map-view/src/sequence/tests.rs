@@ -53,7 +53,7 @@ fn reads_a_hot_seat() {
 #[test]
 fn reads_the_recorded_sequences() {
     let sequences = Sequences::parse(SEQUENCES).unwrap();
-    assert_eq!(sequences.sequence.len(), 180);
+    assert_eq!(sequences.sequence.len(), 192);
     // A sequence recorded before the viewer draws it (E24 M7 T6c2): `drawn = false`, read; since
     // E24 M7 T6c3b none is left.
     assert!(sequences.sequence.iter().all(|s| s.drawn.is_none()));
@@ -276,15 +276,32 @@ fn the_selected_heroes_lines() {
 }
 
 #[test]
+fn the_right_button_moves_the_pointer_then_gives_its_message() {
+    // E24 M6 T5e (design-m6 §6.27): a cast's target dialog cancelled by the right button.
+    let s = one("inputs = [{ at = 5, rpress = [340, 148] }, { at = 6, rrelease = [341, 148] }]");
+    let actions = s.actions().unwrap();
+    assert_eq!(
+        actions[&5],
+        [Action::Pointer([340, 148]), Action::RightPress]
+    );
+    assert_eq!(
+        actions[&6],
+        [Action::Pointer([341, 148]), Action::RightRelease]
+    );
+}
+
+#[test]
 fn refuses_what_breaks_a_rule() {
     for (inputs, message) in [
         (
             "{ at = 1, keydown = \"Up\", keyup = \"Up\" }",
-            "s: the input at 1: not exactly one of keydown, keyup, pointer, click, press, release",
+            "s: the input at 1: not exactly one of keydown, keyup, pointer, click, press, release, rpress, \
+             rrelease",
         ),
         (
             "{ at = 1 }",
-            "s: the input at 1: not exactly one of keydown, keyup, pointer, click, press, release",
+            "s: the input at 1: not exactly one of keydown, keyup, pointer, click, press, release, rpress, \
+             rrelease",
         ),
         (
             "{ at = 0, pointer = [1, 1] }",
@@ -338,6 +355,15 @@ fn refuses_what_breaks_a_rule() {
         (
             "{ at = 5, keydown = \"K\" }",
             "s: the input at 5: `K`: no key of the map's",
+        ),
+        // The right button's (E24 M6 T5e) as the left's.
+        (
+            "{ at = 5, rrelease = [1, 1] }",
+            "s: the input at 5: the right button released, never pressed",
+        ),
+        (
+            "{ at = 5, rpress = [1, 1] }, { at = 6, rpress = [1, 1] }",
+            "s: the input at 6: the right button pressed while it is held",
         ),
     ] {
         let s = one(&format!("inputs = [{inputs}]"));

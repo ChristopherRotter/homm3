@@ -1,25 +1,24 @@
 use super::*;
-use alloc::string::ToString;
+use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 use h3_ui::text::pack::Pack;
 
-/// Dimension Door (the original's spell 8): its `NoPoints` is T5e's, not a box of the book's
-/// close here.
-const DIMENSION_DOOR: u8 = 8;
-
-/// A catalogue whose boxes show their records, the hero's name after 334's and 337's.
+/// A catalogue whose boxes show their records, the hero's name after 334's, 337's, 338's and
+/// 339's.
 fn texts() -> Catalogue {
     let json = r#"{ "map.cast.fly-boat": "193", "map.cast.afloat": "334 {{hero}}",
         "map.cast.no-water": "335", "map.cast.no-boat": "336", "map.cast.failed": "337 {{hero}}",
         "book.garrison": "685", "aim.cursed": "748", "map.cast.tired": "126",
-        "map.cast.no-town": "125", "map.cast.on-land": "136", "map.cast.occupied": "124" }"#;
+        "map.cast.no-town": "125", "map.cast.on-land": "136", "map.cast.occupied": "124",
+        "map.cast.doors-used": "339 {{hero}}", "map.cast.door-failed": "71",
+        "map.cast.scuttle-failed": "338 {{hero}}", "map.cast.cancelled": "732" }"#;
     Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],
     }
 }
 
-const ALL: [CastBox; 11] = [
+const ALL: [CastBox; 15] = [
     CastBox::FlyBoat,
     CastBox::Afloat,
     CastBox::NoWater,
@@ -31,27 +30,34 @@ const ALL: [CastBox; 11] = [
     CastBox::NoTown,
     CastBox::OnLand,
     CastBox::Occupied,
+    CastBox::DoorsUsed,
+    CastBox::DoorFailed,
+    CastBox::ScuttleFailed,
+    CastBox::Cancelled,
 ];
 
 #[test]
-fn each_box_is_its_record_and_key_and_only_337_is_charged() {
+fn each_box_is_its_record_and_key_and_only_the_failures_are_charged() {
     let records: Vec<u16> = ALL.iter().map(|b| b.record()).collect();
     assert_eq!(
         records,
-        [193, 334, 335, 336, 337, 685, 748, 126, 125, 136, 124]
+        [
+            193, 334, 335, 336, 337, 685, 748, 126, 125, 136, 124, 339, 71, 338, 732
+        ]
     );
     for (b, key) in ALL.iter().zip(KEYS) {
         assert_eq!(CastBox::of_record(b.record()), Some(*b));
         assert_eq!(b.key(), key);
-        assert_eq!(b.charged(), *b == CastBox::Failed);
+        let charged = [CastBox::Failed, CastBox::DoorFailed, CastBox::ScuttleFailed];
+        assert_eq!(b.charged(), charged.contains(b));
     }
-    for other in [123, 127, 135, 137, 338] {
+    for other in [70, 72, 123, 127, 135, 137, 340, 731, 733] {
         assert_eq!(CastBox::of_record(other), None, "{other}");
     }
 }
 
 #[test]
-fn the_texts_name_the_hero_in_334_and_337() {
+fn the_texts_name_the_hero_in_334_337_338_and_339() {
     let texts = texts();
     let shown: Vec<String> = ALL.iter().map(|b| b.text(&texts, "Orrin")).collect();
     assert_eq!(
@@ -67,7 +73,11 @@ fn the_texts_name_the_hero_in_334_and_337() {
             "126",
             "125",
             "136",
-            "124"
+            "124",
+            "339 Orrin",
+            "71",
+            "338 Orrin",
+            "732"
         ]
     );
 }
@@ -133,14 +143,35 @@ fn the_engines_refusals_show_the_originals_boxes() {
             CastReject::Ground {},
             Some(Shown::Box(CastBox::Cursed)),
         ),
-        // Not the book's close's: the points (the book refused it), another spell's own,
-        // Dimension Door's without movement points (T5e's), Town Portal's target from Advanced.
+        // Dimension Door's before its dialog (design-m6 §6.27).
+        (
+            DIMENSION_DOOR,
+            spell(SpellReject::NoPoints {}),
+            Some(Shown::Box(CastBox::Tired)),
+        ),
+        (
+            DIMENSION_DOOR,
+            spell(SpellReject::NoCastsLeft {}),
+            Some(Shown::Box(CastBox::DoorsUsed)),
+        ),
+        (
+            DIMENSION_DOOR,
+            CastReject::Ground {},
+            Some(Shown::Box(CastBox::Cursed)),
+        ),
+        // Not the book's close's: the points (the book refused it), another spell's own, Town
+        // Portal's target from Advanced, a target the dialog's cursor refuses (play sends none).
         (FLY, CastReject::SpellPoints {}, None),
         (TOWN_PORTAL, CastReject::SpellPoints {}, None),
         (WATER_WALK, spell(SpellReject::InBoat {}), None),
         (FLY, spell(SpellReject::NoWater {}), None),
         (SUMMON_BOAT, spell(SpellReject::AlreadyOn {}), None),
-        (DIMENSION_DOOR, spell(SpellReject::NoPoints {}), None),
+        (DIMENSION_DOOR, spell(SpellReject::NotFree {}), None),
+        (DIMENSION_DOOR, spell(SpellReject::OutOfWindow {}), None),
+        (DIMENSION_DOOR, spell(SpellReject::WrongKind {}), None),
+        (SCUTTLE_BOAT, spell(SpellReject::NoBoat {}), None),
+        (SCUTTLE_BOAT, spell(SpellReject::OutOfWindow {}), None),
+        (FLY, spell(SpellReject::NoCastsLeft {}), None),
         (FLY, spell(SpellReject::NoTown {}), None),
         (TOWN_PORTAL, spell(SpellReject::NotDestination {}), None),
         (TOWN_PORTAL, spell(SpellReject::NoWater {}), None),
@@ -166,8 +197,59 @@ fn town_portals_refusals_are_free_and_name_no_hero() {
 
 #[test]
 fn an_accepted_casts_failures_show_337_charged_and_336_free() {
-    assert_eq!(failed(CastFailure::Chance), Some(CastBox::Failed));
-    assert_eq!(failed(CastFailure::NoBoat), Some(CastBox::NoBoat));
-    assert_eq!(failed(CastFailure::Target), None);
+    assert_eq!(
+        failed(SUMMON_BOAT, CastFailure::Chance),
+        Some(CastBox::Failed)
+    );
+    assert_eq!(
+        failed(SUMMON_BOAT, CastFailure::NoBoat),
+        Some(CastBox::NoBoat)
+    );
+    assert_eq!(failed(SUMMON_BOAT, CastFailure::Target), None);
     assert!(CastBox::Failed.charged() && !CastBox::NoBoat.charged());
+}
+
+#[test]
+fn the_target_casts_failures_show_338_and_71_charged() {
+    // E24 M6 T5e (design-m6 §6.27): Scuttle Boat's draw, Dimension Door's target of the wrong
+    // kind (`ADV-QUIRK-55` on); Scuttle Boat's hidden target revealed empty (`strict-fixed`)
+    // none: the original has no such case.
+    assert_eq!(
+        failed(SCUTTLE_BOAT, CastFailure::Chance),
+        Some(CastBox::ScuttleFailed)
+    );
+    assert_eq!(
+        failed(DIMENSION_DOOR, CastFailure::Target),
+        Some(CastBox::DoorFailed)
+    );
+    assert_eq!(failed(SCUTTLE_BOAT, CastFailure::Target), None);
+    assert!(CastBox::ScuttleFailed.charged() && CastBox::DoorFailed.charged());
+    assert!(!CastBox::Cancelled.charged() && !CastBox::DoorsUsed.charged());
+}
+
+#[test]
+fn town_portals_list_names_the_engines_destinations_in_their_order() {
+    // E24 M6 T5e part B (design-m6 §6.28): the line under the list's picture is the last key.
+    assert_eq!(KEYS[ALL.len()], "map.cast.portal-choose");
+    let at = |x: u8, y: u8| Pos { x, y, z: 0 };
+    let towns = [
+        (at(14, 15), TownName::Record(2)),
+        (at(10, 26), TownName::Own(String::from("Here"))),
+        (at(28, 20), TownName::Record(11)),
+    ];
+    let listed = portal_list(&[at(28, 20), at(14, 15)], &towns).unwrap();
+    let names: Vec<_> = listed
+        .iter()
+        .map(|t| (t.entrance, t.name.clone()))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            (at(28, 20), TownName::Record(11)),
+            (at(14, 15), TownName::Record(2))
+        ]
+    );
+    assert_eq!(portal_list(&[], &towns), Some(Vec::new()));
+    // A destination that is no town of the view.
+    assert_eq!(portal_list(&[at(1, 1)], &towns), None);
 }

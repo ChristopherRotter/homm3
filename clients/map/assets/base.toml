@@ -343,7 +343,10 @@ luck = 9
 # Water Walk's sounds (FLYSPELL, WATRWALK), played as they are cast. Since E24 M6 T5d2b1 (design-m6
 # §6.25) a relocation's dissolve over the view's rectangle (hero_relocate 0x41D930: screen_save_rect
 # and screen_dissolve with (8, 8, 592, 544) and -1) and Town Portal's sound (TELPTOUT) as its
-# landing starts.
+# landing starts. Since E24 M6 T5e (design-m6 §6.27) Dimension Door's sound (TELPTOUT, as its
+# landing starts) and Scuttle Boat's (SCUTBOAT, as its boat's box starts to dissolve), and the
+# adventure cursor's frames over a tile their target dialogs take (door_target_proc 0x491900:
+# 0x29; scuttle_target_proc 0x491D00: 0x2A; cradvntr.def).
 [map.cast]
 dissolve_ms = 33
 boat_box = [-1, -1, 3, 2]
@@ -354,6 +357,10 @@ summon_boat = "summboat.wav"
 fly = "flyspell.wav"
 water_walk = "watrwalk.wav"
 town_portal = "telptout.wav"
+dimension_door = "telptout.wav"
+scuttle_boat = "scutboat.wav"
+door_cursor = 41
+scuttle_cursor = 42
 
 [map.status]
 portraits = [

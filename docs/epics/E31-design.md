@@ -93,7 +93,7 @@ of its last start. The patrol (+0x44 to +0x46) is the map's (the adventure lane'
 The fair variant (ADR-0030 point 14 as amended at T6d) runs the port on its player's **world**: a
 copy of the game in which everything the player may not know (`docs/06-security.md`'s lists, as
 `h3_game::observe` builds them) is the projection's fact or a plain guess from public facts. The
-checklist is survey §5.2 (45 rows since T6e2, checked by row against the projection and the port's
+checklist is survey §5.2 (46 rows since T6e4b1, checked by row against the projection and the port's
 read sites). The tasks that build it (T6e1 to T6e4) delete what they build here.
 
 **The shape.** `GameState::world(&self, rules, viewer, seed) -> GameState`, assembled from one
@@ -195,6 +195,20 @@ events. **Property 1's gaps** now three: T6e3's garrison-hero mark; an open garr
 view, which names its garrison by object index (a leak of an index, the adventure lane's inbox);
 until T6e4b row 27's guards. Rows 11's and 28's details, 25 and 39 are built.
 
+**Built at T6e4b1** (AI-Q87: T6e4b cut in two; the module documentation of `h3_game`'s
+`state/world.rs`, `h3_adventure`'s `state/world.rs` and `world/contents.rs` the record): every
+other player's heroes' points (row 31) their world's day maximum, none spent
+(`AdventureState::start_turn` on the world: their world's details and army, no week marks, the
+towns' sea points 0 and the seen Lighthouses' flags); another computer's kind (row 46, new: the
+original's +0x34, never shown, its heroes' movement bonus) its seat's start, 0. The viewer's open
+offer is the adventure part's (`WorldShown::offer`, the caller's): a guarded artifact's or scroll's
+named stack alone at its word's least count, a monster's price to join its count, a dwelling's
+guards' creature and word its week's guards alone at the word's least (row 27). For the world of a
+world to keep the question's guards, `question_guards` tells an artifact or scroll by its kind,
+not by what it carries (equivalent in every game: `visit_artifact` takes one that carries none
+unasked); property 1's row-27 gap is closed, two remain (T6e3's garrison-hero mark, the open
+exchange's index).
+
 **The streams.** The world's master seed and its streams (the game's, the towns', the taverns')
 come from `seed`. The port reads none of them (its draws are the caller's, ADR-0030 point 8:
 checked at T6d): they matter for the hygiene (no server-only stream in a world) and for guesses
@@ -206,10 +220,8 @@ measured, better ones later):
 
 | Rows | What | Replacement | Part |
 |---|---|---|---|
-| 31 | A seen enemy hero's day of points (its details and army built at T6e4a and T6e1) | G: the points of its world's details and army (no week marks, no sea points) | game |
 | 30 | Town Portal's narrowed destination | F: every town of the team is seen (the team's explored layer) | none needed |
 | 6, 7, 23 | The candidates, the fog test, the prospects' search | the fog (built at T6e1), with the fair switch (`SearchFog::Human`) | ai (T6f) |
-| 27 | A guarded visit's question | the world of rows 9, 12, 13 and 16 (T6e2), with the open question's facts: its named stack at its word's lower bound, a join's count from its price (T6e4, AI-Q84) | game |
 | 4, 19 | The Grail | G: the world's Grail on the tile the viewer's puzzle places (the one placement whose uncovered terrain matches its explored tiles), else its target, else none; dug only on its team's `Dug { found }` | towns, game |
 | 26 | A computer ally's plans | its plans recomputed on the world's ally (its towns, heroes and empty treasury built) | none needed |
 
@@ -239,4 +251,5 @@ presence), `GameState::world` and the three properties, passing the adventure pa
 (the heroes' types, the map garrisons' and towns' levels, the open window) and the town store's
 `TownShown` (each town's level of its view), the cost measured; cut in two at its start (AI-Q86):
 T6e4a the assembly and the game's own fields, T6e4b the Grail, row 31's points, row 27 and the
-cost. Then T6f `choose_fair` with the fog switch and the hosts' choice, T6g the close.
+cost, itself cut in two (AI-Q87): T6e4b1 rows 31, 27 and 46, T6e4b2 the Grail and the cost. Then
+T6f `choose_fair` with the fog switch and the hosts' choice, T6g the close.

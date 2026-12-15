@@ -16,26 +16,27 @@ lane HANDOFF's (three sessions).
   last **T6d4** in play 2026-12-15) and the inbox's **E09 T90 read-in** (§7.56). **T7** (a whole
   hot-seat game) cut by the user at its start 2026-12-15 (the queue): **T7a done** (§7.57: the
   play situation `game-play`, the game `clients/map/games/town-game.txt` to day 8 headless,
-  pinned by `script::tests`, final hash 0xdbe31e594afbc0f8); **next T7b** (the same game in the
-  window by `h3play.py`, its replay the script's byte for byte; the market, the Tavern, the
-  Shipyard and the University notices until M6 merges them), then the build's visit
-  (`MCL-STUB-205`) as its own task, then T8 (M7's closure). Each done task:
+  pinned by `script::tests`, final hash 0x4cca9feb9f311c8d since E12 T28b), **T7b done** (kept whole; §7.58:
+  `town-game.window.txt`, the window's replay and records the script's byte for byte; the
+  pointer over the hero list fixed); the build's visit (`MCL-STUB-205`) cut by the user as
+  **T7c**: **T7c1 done** (§7.59: `hall-build-scholars`, `hall-build-stables` recorded and drawn
+  exact; `Screen::build_visit`); **next T7c2 and T7c3 together** (play's host gives the build's
+  visit from the engine's `Build` events, the stub lifted, a play game; the town game's line,
+  script and window file re-run), then T8 (M7's closure). Each done task:
   `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
-- **Beside it:** the lane (M5's T11b to T11d and closure, then M8) and `map-client-sub1` (M6,
-  refined at its T0: the army's parts and the recruit dialog first). The dialogs the town screen
-  shares with M6's windows are M6's (confirmed at both T0s): the town's own parts first, M6's
-  hosted once merged (T6), a notice meanwhile.
+- **Beside it:** the lane (M8) and `map-client-sub1` (M6). The dialogs both screens show are
+  M6's (both T0s): hosted here once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
   blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q313**, **MCL-STUB-206**;
   protocol **v141** (E09 T91e's town readers by line, #1687; the town screen's query and
   `Switch` since v139).
   Open: MCL-Q309 (the guild's best hero by its type), MCL-Q310 (the tactic line; both the town
   lane's, its inbox told; (a) built at T6b3), MCL-STUB-205 (a build's visit not shown in play: its
-  boxes and level-ups; T6d4). MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
+  boxes and level-ups; T6d4; the model runs one since T7c1, play gives none). MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T7a's #1688 (`map-client/e24-m7-t7a`: a situation, a script, a test; not
-  cross-lane); watch it until it merges. The T90 read-in's #1685 merged.
+- **Open pull requests:** T7c1's #1699 (`map-client/e24-m7-t7c1`, not cross-lane); watch it until
+  it merges, then correct this line. T7b's #1694 merged.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
@@ -90,34 +91,30 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
-- **2026-12-15 (late afternoon), M7 T7a** (T7 cut at its start by the user as M5's T7, the four
-  recommendations taken: T7a/T7b, a new two-human situation, day 8, the build's visit after T7b;
-  the originals staged from the user's machine at the start; the baseline `check.sh` green).
-  #1685 found merged. Done by the session itself (no worker): `game-play.toml`, `town-game.txt`
-  written by trial against the engine's refusals (the faction record's building indices; the
-  engine's start treasury is the difficulty's; an unseen object takes two walks), the test with
-  each seat's view the engine's after every line. For T7b: the window file plays the same lines
-  (`h3play.py run … --map <game-play>.gz`); a line the window cannot give re-makes the script
-  (and the pinned hash) as M5 T7b did. The scoped verify passed.
+- **2026-12-15 (evening), M7 T7c1** (the build's visit, `MCL-STUB-205`, cut by the user at its
+  start: T7c1 now; T7c2 play's host and T7c3 the town game's line later, together; the
+  originals staged from the user's machine at the start). #1694 found merged; the VM restarted
+  during the setup (CI green on `master` f33eb08 stood for the baseline). One worker: both
+  builds recorded twice under Wine (the boxes at Build over the show's first draw, the garrison
+  hero's first, each Academy box's level-up after it; the dissolve from the last close; no hover
+  at the show's end after a visit), `Screen::build_visit`, the replay's `build_visit` and kept
+  bars; check.sh whole, 67 drawn town sequences exact. Slip at the start: `git log`/`status`/
+  `branch` ran in the user's repo folder **again** (no new lock).
+
+- **2026-12-15 (late afternoon to evening), M7 T7a and T7b** (T7 cut at its start by the user
+  as M5's T7, the four recommendations taken; T7b kept whole; the originals staged from the
+  user's machine at the start; the baseline `check.sh` green; the VM restarted once between).
+  T7a by the session itself: `game-play.toml`, `town-game.txt` written by trial against the
+  engine's refusals (the faction record's building indices; the start treasury the difficulty's;
+  an unseen object two walks), the test with each seat's view the engine's after every line;
+  #1688 merged. T7b by one worker: `town-game.window.txt` (721 lines), no script line re-made,
+  replay and records byte for byte; the worker's hover finding fixed and tested by the session.
+  `git status`/`log` ran in the user's repo folder at the start (checked later: no new lock).
 
 - **2026-12-15 (afternoon), the inbox's E09 T90 read-in and MCL-Q308's drop** (chosen by the
   user before T7; the originals staged from the user's machine at the start). #1681 found merged.
   One worker: play asks `GameQuery::TownScreen` after the opening's `Open`, at each switch and
-  after each command (the ship, the cells, the growth box's parts; `stub: MCL-Q303` lifted), sends
-  `TownCommand::Switch` at each switch (never on another's turn); the replay's engine game the
-  same; a server's late answer renews the town (`Screen::renew`, *provisional*); MCL-Q308's
-  `Close` dropped; four questions answered. The new play situation `ship-play` and game
-  `town-ship`. check.sh whole (0 missed regions), 65 drawn town sequences the same digests,
-  21 town games exact, the scoped verify after `master`'s merge. The log's "M7 T90 read-in".
+  after each command (`stub: MCL-Q303` lifted), sends `TownCommand::Switch` at each switch;
+  MCL-Q308's `Close` dropped; four questions answered; `ship-play`, `town-ship`. check.sh
+  whole, 65 drawn town sequences the same, 21 town games exact. The log's "M7 T90 read-in".
   Slip at the start: `git status`/`log` ran in the user's repo folder **again** (no new lock).
-
-- **2026-12-15, M7 T6d4** (offered cut in two by the session, a: the bars' dialogs in play, b:
-  the visit's level-ups; **taken whole by the user**, the seam's stop not needed; the originals
-  staged from the user's machine at the start). #1675 found merged. Built by two worker agents:
-  part a (§7.54) the portrait's hero screen (`no_dismiss`), the right presses, the Upgrade with
-  play's treasury (`MCL-STUB-202` lifted), the creature's steps and the remnant shared by both
-  hosts, the gating and the cancel, `town-dialogs`; part b (§7.55) the level-ups from the
-  engine's decisions at an opening and an entry (`MCL-STUB-201` lifted; an open level-up had
-  refused the screen's commands; a build's visit `MCL-STUB-205`), `town-levels` on `levels-play`.
-  Tests, check.sh twice (coverage 100 %), 65 drawn town sequences exact, the scoped verify; T6
-  done; the PR.

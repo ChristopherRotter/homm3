@@ -1943,7 +1943,7 @@ Every read of something the computer's player could not see, in one list (from �
 reads them all (ADR draft point 4); the fair variant's world replaces each (point 14), so this
 list is its checklist. The last column is what the game shows its player, checked against the
 projection's rules (`docs/06-security.md`, `h3_game::observe`) at E31 T6d (AI-Q82), which added
-rows 31 to 40 (reads of the port the first list lacked), and T6e2 rows 41 to 45; each row's
+rows 31 to 40 (reads of the port the first list lacked), T6e2 rows 41 to 45 and T6e4b1 row 46; each row's
 replacement in the player's world: `docs/epics/E31-design.md` §5 and the world's modules.
 
 | # | What the computer reads | Where | Phase | What its player can see instead |
@@ -1993,6 +1993,7 @@ replacement in the player's world: `docs/epics/E31-design.md` §5 and the world'
 | 43 | A Fountain of Fortune's value once its team visited it | `ai_object_value` (§2.1; `objects::visits::fortune`; E31 T6e2) | hero's turn | never (ADV-BON-003: the visitor learns its hero's bonus) |
 | 44 | The Magic Springs' emptied entrances | `ai_object_value` (§2.1; `objects::visits`, `emptied_springs`; E31 T6e2) | hero's turn | never |
 | 45 | A placed artifact's identity (the original draws its picture; the observation names none) | `ai_object_value` class 5 (§2.1; `objects::fights::artifact`; E31 T6e2) | hero's turn | the object's type only (`docs/06-security.md`) |
+| 46 | Another computer's kind (the player record's +0x34, GAM-SET-005's draw): its heroes' movement bonus in every enemy reach and day of points | `computer_points` in the reach folds, the danger map and row 31's day of points (`h3_adventure`'s `state/computer.rs`; E31 T6e4b1) | start, middle, hero's turn | nothing (a seat's human flag only) |
 
 ### 5.3 The asymmetries: where they went (T1b)
 
