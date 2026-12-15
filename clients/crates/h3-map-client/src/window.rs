@@ -442,7 +442,8 @@ pub(crate) trait Session {
     /// `h3_battle_client::battle::Ground::load_game` and hosts the element), the session's clock
     /// held from the host's `now` (ms) until [`Session::returned`] (MCL-Q75 (b), the user at
     /// T6a, *provisional* in play's host: every battle pauses the turn's timer and gives its time
-    /// back, no battle clock). None without one (each source but play's).
+    /// back, no battle clock); a server's not held (E24 M8 T6a: its turn's timer runs on,
+    /// [`Session::battle_ran`]). None without one (each source but play's).
     fn battle(&mut self, _now: u64) -> Option<GameSeat> {
         None
     }

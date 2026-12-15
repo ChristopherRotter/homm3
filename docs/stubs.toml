@@ -266,7 +266,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-31"
 # where  = "clients/crates/h3-map-client/src/remote.rs::Remote::auto"
-# reason = "A seat of a server's whole game (E24 M8 T4a, design-m8 section 8.16) asks no Auto Combat over the wire: its requests are refused by the connection's host (`Host::auto`, MCL-Q98: the server plays it, T6). Narrowed by E24 M8 T4b (design-m8 section 8.17): a battle seat's commands go over the wire, numbered in the seat's one sequence, their answers handed to the battle seat with its own numbers (`Host::seat_number`). Lifted by E24 M8 T6 (Auto Combat over the wire)"
+# reason = "A seat of a server's whole game (E24 M8 T4a, design-m8 section 8.16) asks no Auto Combat over the wire: its requests are refused by the connection's host (`Host::auto`, MCL-Q98: the server plays it, T6). Narrowed by E24 M8 T4b (design-m8 section 8.17): a battle seat's commands go over the wire, numbered in the seat's one sequence, their answers handed to the battle seat with its own numbers (`Host::seat_number`). Lifted by E24 M8 T6c (Auto Combat over the wire; T6 cut in three by the user, 2026-12-15)"
 # epic   = "E24"
 
 # MCL-STUB-32, a comment for the same reason; its marker `// stub: MCL-STUB-32` is in the code.
@@ -280,7 +280,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-33"
 # where  = "clients/crates/h3-map-client/src/play.rs::online_viewed"
-# reason = "The window's battles over the wire (E24 M8 T5a, design-m8 section 8.19; the user at T5's start: T6's, a stub meanwhile): a battle of the seat's in `h3-map-view connect --window` is hosted as the hot seat's (`Seats::battle`, `serve`), the battle client's queries answered by a round trip each, Auto Combat refused (MCL-STUB-31); not tried. Lifted by E24 M8 T6 (battles over the wire: a seat's, two humans')"
+# reason = "The window's battles over the wire (E24 M8 T5a, design-m8 section 8.19; the user at T5's start: T6's, a stub meanwhile): since E24 M8 T6a (design-m8 section 8.35) the seat's own battle in its turn in `h3-map-view connect --window` is hosted as the hot seat's (`Seats::battle`, `serve`; its targets asked without waiting, the turn's timer the server's, running on through a battle against monsters), Auto Combat refused (MCL-STUB-31); a battle begun in another player's turn (a computer's or another human's attack on the waiting seat) and two humans' battle in both windows not tried. Lifted by E24 M8 T6b"
 # epic   = "E24"
 
 # MCL-STUB-36, a comment for the same reason; its marker `// stub: MCL-STUB-36` is in the code.
@@ -294,7 +294,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-37"
 # where  = "clients/crates/h3-map-client/src/play.rs::online_viewed"
-# reason = "A server's clock in the window (E24 M8 T5c1, design-m8 section 8.31) shows the turn's timer and its expiry; a level-up's own time (`GameClock::level_up`: at 0 the server answers it by its default) and the game waiting for another player's level-up (`GameClock::waits`) are not shown: level-ups come mostly from battles, whose window over the wire is E24 M8 T6's (`MCL-STUB-33`). Lifted by T6"
+# reason = "A server's clock in the window (E24 M8 T5c1, design-m8 section 8.31) shows the turn's timer and its expiry; a level-up's own time (`GameClock::level_up`: at 0 the server answers it by its default) and the game waiting for another player's level-up (`GameClock::waits`) are not shown: level-ups come mostly from battles, whose window over the wire is E24 M8 T6's (`MCL-STUB-33`). Lifted by T6b (since T6a the seat's own battle runs in the window: its level-up shows untimed, as a hot seat's)"
 # epic   = "E24"
 
 # MCL-STUB-38, a comment for the same reason; its marker `// stub: MCL-STUB-38` is in the code.

@@ -1927,7 +1927,7 @@ pub(crate) fn online_viewed(
     // The game's turns as the lobby listed them (E24 M8 T5c1, design-m8 §8.31): the server's
     // clock in the view, its warnings, its expiry's box. A level-up's own time and the waits for
     // another's not shown yet.
-    // stub: MCL-STUB-37 (a level-up's time over the wire in the window: E24 M8 T6)
+    // stub: MCL-STUB-37 (a level-up's time over the wire in the window: E24 M8 T6b)
     let limit = online.host().turn_ms();
     // The seat's clock as read before the view (E24 M8 T5c1): its time left counted from now, the
     // window's clock (the view's setup counts).
@@ -1961,9 +1961,11 @@ pub(crate) fn online_viewed(
         window: &mut *window,
         sound: &mut *sound,
     };
-    // A battle of the seat's is hosted as the hot seat's, its seat's queries answered by a round
-    // trip each, Auto Combat refused (`MCL-STUB-31`); not tried yet.
-    // stub: MCL-STUB-33 (the window's battles over the wire: E24 M8 T6)
+    // The seat's own battle in its turn is hosted as the hot seat's (E24 M8 T6a, design-m8 §8.35):
+    // its targets asked without waiting, the turn's timer the server's (it runs on through a
+    // battle against monsters); Auto Combat refused (`MCL-STUB-31`). A battle begun in another
+    // player's turn and two humans' battle are T6b's.
+    // stub: MCL-STUB-33 (the window's battles over the wire but the seat's own: E24 M8 T6b)
     let (view, ok, end) = window::window(options, Source::Session(&mut viewed), host)?;
     let left = viewed.left.is_some();
     lines.push(format!("colour {colour}'s view:"));

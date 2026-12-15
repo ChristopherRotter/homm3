@@ -1129,3 +1129,20 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Tests:** design §8.34. The client workspace's `check.sh`.
 - **Run** (design §8.34): every expectation met (every frame exact, the headless check the same,
   both records the server's, the drop, the expiry, the chat heard, the journal's commands).
+
+### M8 T6a — the seat's own battle in the window (2026-12-15)
+
+- **The cut:** T6 in three by the user (T6a this; T6b two humans' battle, a computer's attack on a
+  waiting seat, the clocks of battles and level-ups; T6c Auto Combat, `cross-lane`). The PC away at
+  the session's start (the bridge not connected): no original data staged; the build and the
+  loopback tests first, the window's run once the data could be staged (the user). `master`
+  a437253 (#1683 merged before the session).
+- **Built** (design §8.35): a server's battle holds no clock, the turn's time it took given to the
+  view at the return (`Session::battle_ran`, `Replay::timer_ran`, `TurnClock::ran`); a turn run out
+  in the battle lives on in the view (the expiry's box next); the return waits for the seat's
+  `GameTurn` (`Seats::await_turn`); the battle's targets asked without waiting (`Fight::queries`),
+  `Remote::wait` ending at an answer; the loopback host's battle computer and clock
+  (`uploaded_pair`, `Loopback::elapse`). `MCL-STUB-33` narrowed to T6b's battles.
+- **Found:** the three of design §8.35 ("Found by the loopback tests"); and T4b's two loopback
+  battles hung once the targets went without waiting (an answer was waited past).
+- **Tests:** design §8.35.
