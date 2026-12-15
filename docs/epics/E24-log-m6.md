@@ -1376,3 +1376,16 @@ agent read, built, recorded and checked part B.
   harness's `[[cast]]` `gate`; the viewer's `Cast::gate`, `[town_gate]`, `map.cast.portal-choose`,
   `Start::cast_gates`, `Draw::gate`, the timeline's `gate_open`, `gate_act`, `gate_chosen`,
   `gate_cancelled`; `casts::portal_list` for T5f's play. Play unchanged (`MCL-STUB-107`, T5f).
+- **Checks:** clippy `-D warnings` on `h3-ui`, `h3-map-view`, `h3-map-client`, their tests (h3-ui
+  244, h3-map-view 944) and the harness's Python tests (89); `h3map.py drawn` in full (the four
+  new, every other situation and sequence the same; the 20 scripted `game-*` and `battle-*` not
+  drawn: no engine binaries in the sandbox, none casts Town Portal), `drawn --record` for the
+  four; `verify-once.sh clients --base origin/master` verified (coverage 100 %, code ec185fb on
+  069433b; a first run found the timeline's and the dialog's untaken paths, a second a gate row's
+  fields: their tests added); `check-lane` (map-client 68 files, common 10); `verify --scope
+  map-client --with-original-data` with no failing step. `master` merged in (8f35677, no
+  conflict). The session's server stopped once at 15:55 (the VM restarted at 18:34, nothing
+  lost: the coverage fix resumed from the working tree).
+- **Left:** T5f (play: the list from `legal_cast_targets` through `casts::portal_list`); the
+  town screen's Castle Gate (sub-lane `map-client-sub2`) shares `h3_ui::town_gate` (design-m6
+  §6.28's last point); an empty list and an ally's town unrecorded.
