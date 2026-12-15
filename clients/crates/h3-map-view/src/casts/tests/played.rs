@@ -1,10 +1,17 @@
-//! `h3_map_view::casts::played` (E24 M6 T5f1, `docs/epics/E24-design-m6.md` §6.29): the engine's
-//! answer to play's cast without a target turned into the loop's cast as a recording's `[[cast]]`
-//! table gives it, on a game the engine builds on a writer's map with the repository's packs.
-//! Integration tests, not the module's own: its code is then measured in one build of the library
-//! alone (the coverage gate counts the library's test build and the one these link apart).
+//! `crate::casts::played` (E24 M6 T5f1, `docs/epics/E24-design-m6.md` §6.29): the engine's answer
+//! to play's cast without a target turned into the loop's cast as a recording's `[[cast]]` table
+//! gives it, on a game the engine builds on a writer's map with the repository's packs. Unit tests
+//! (not integration ones): the casts' functions are then measured in one build of the library
+//! alone (the coverage gate counts the library's test build and the one integration tests link
+//! apart).
 
-use std::collections::BTreeMap;
+#[cfg(test)]
+extern crate std;
+
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -13,15 +20,15 @@ use h3_game::{Actor, GameRuleset, GameState, Viewer};
 use h3_map::model::Pos;
 use h3_map::writer::ObjectTemplate;
 use h3_map::{Limits, writer};
-use h3_map_view::casts::{
-    self, Answered, CastBox, DISGUISE, FLY, SUMMON_BOAT, TOWN_PORTAL, VISIONS,
-};
-use h3_map_view::live::{Cast, Facing, LiveBoat, Summoned};
 use h3_protocol::map::game::{command_to_engine, events, observe, reject};
 use h3_protocol::wire::game::{
     AdventureEvent, CastFailure, CastReject, GameCommand, GameEvent, GameObservation, GameReject,
     Pos as WirePos, SpellReject,
 };
+
+use crate::casts::{self, Answered, CastBox, DISGUISE, FLY, SUMMON_BOAT, TOWN_PORTAL, VISIONS};
+use crate::live::{Cast, Facing, LiveBoat, Summoned};
+use crate::situation::Situation;
 
 /// Red's Elementalist at (10, 10) with 100 spell points, Water Magic and Scouting at Expert (its
 /// sight past the town's), the book of Summon
@@ -61,7 +68,7 @@ fn templates() -> Vec<ObjectTemplate> {
 /// The engine's game on `MAP` and Red's view.
 fn game() -> (GameState, GameObservation) {
     let rules = rules();
-    let (map, extras) = h3_map_view::situation::Situation::parse(MAP)
+    let (map, extras) = Situation::parse(MAP)
         .unwrap()
         .build(&BTreeMap::new(), &templates())
         .unwrap();

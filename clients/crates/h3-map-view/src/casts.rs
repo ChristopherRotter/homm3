@@ -56,8 +56,8 @@ pub const TOWN_PORTAL: u8 = 9;
 pub const CLOSED: u8 = u8::MAX;
 
 /// The string catalogue's keys the boxes show (`clients/text/keys.toml`; 685 and 748 the battle
-/// book's, the same records), since E24 M6 T5e part B Town Portal's town list's line
-/// (design-m6 §6.28), since E24 M6 T5f1 Visions' (design-m6 §6.29).
+/// book's, the same records; since E24 M6 T5f1 Visions', design-m6 §6.29), and since E24 M6 T5e
+/// part B Town Portal's town list's line (design-m6 §6.28).
 pub const KEYS: [&str; 17] = [
     "map.cast.fly-boat",
     "map.cast.afloat",
@@ -74,8 +74,8 @@ pub const KEYS: [&str; 17] = [
     "map.cast.door-failed",
     "map.cast.scuttle-failed",
     "map.cast.cancelled",
-    "map.cast.portal-choose",
     "map.cast.visions",
+    "map.cast.portal-choose",
 ];
 
 /// A box a cast shows after the book's close, by its GENRLTXT record.
