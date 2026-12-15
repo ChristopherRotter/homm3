@@ -92,10 +92,10 @@ pub fn answer(
 pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
     TownScreen {
         ship: view.ship,
-        growth: view.growth.to_vec(),
+        growth: view.growth.as_slice().to_vec(),
         share_bp: view.inputs.share_bp,
-        legion: view.inputs.legion.to_vec(),
-        dwellings: view.inputs.dwellings.to_vec(),
+        legion: view.inputs.legion.as_slice().to_vec(),
+        dwellings: view.inputs.dwellings.as_slice().to_vec(),
     }
 }
 

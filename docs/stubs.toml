@@ -66,7 +66,7 @@ epic   = "E31"
 [[stub]]
 id     = "ADV-STUB-19"
 where  = "crates/h3-game/src/state/cast.rs::GameState::check_cast"
-reason = "The four information spells (Visions, Disguise, View Earth, View Air: the original's adventure_spell cases 2 to 5) have no binding in the adventure part, so a cast of one is refused as not cast on the map (`MapCastError::NotOnMap`): they come with E12's information objects (E08 decision 406; increment 15's design note section 3)"
+reason = "View Earth and View Air (the original's adventure_spell cases 3 and 5) are bound in the adventure part since v35 (E12 T28a) but `AdventureSpell::cast_on_map` keeps them out of the casts: a cast of one is refused as not cast on the map (`MapCastError::NotOnMap`) and neither is listed, until their views land (E12 T34); Visions and Disguise are cast since E12 T28b (their day levels) (E08 decision 406; E12's increment 3 design note sections 42 and 48)"
 epic   = "E12"
 
 # --- server (SRV-STUB-<n>) ---
@@ -266,7 +266,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-31"
 # where  = "clients/crates/h3-map-client/src/remote.rs::Remote::auto"
-# reason = "A seat of a server's whole game (E24 M8 T4a, design-m8 section 8.16) asks no Auto Combat over the wire: its requests are refused by the connection's host (`Host::auto`, MCL-Q98: the server plays it, T6). Narrowed by E24 M8 T4b (design-m8 section 8.17): a battle seat's commands go over the wire, numbered in the seat's one sequence, their answers handed to the battle seat with its own numbers (`Host::seat_number`). Lifted by E24 M8 T6 (Auto Combat over the wire)"
+# reason = "A seat of a server's whole game (E24 M8 T4a, design-m8 section 8.16) asks no Auto Combat over the wire: its requests are refused by the connection's host (`Host::auto`, MCL-Q98: the server plays it, T6). Narrowed by E24 M8 T4b (design-m8 section 8.17): a battle seat's commands go over the wire, numbered in the seat's one sequence, their answers handed to the battle seat with its own numbers (`Host::seat_number`). Lifted by E24 M8 T6c (Auto Combat over the wire; T6 cut in three by the user, 2026-12-15)"
 # epic   = "E24"
 
 # MCL-STUB-32, a comment for the same reason; its marker `// stub: MCL-STUB-32` is in the code.
@@ -280,7 +280,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-33"
 # where  = "clients/crates/h3-map-client/src/play.rs::online_viewed"
-# reason = "The window's battles over the wire (E24 M8 T5a, design-m8 section 8.19; the user at T5's start: T6's, a stub meanwhile): a battle of the seat's in `h3-map-view connect --window` is hosted as the hot seat's (`Seats::battle`, `serve`), the battle client's queries answered by a round trip each, Auto Combat refused (MCL-STUB-31); not tried. Lifted by E24 M8 T6 (battles over the wire: a seat's, two humans')"
+# reason = "The window's battles over the wire (E24 M8 T5a, design-m8 section 8.19; the user at T5's start: T6's, a stub meanwhile): since E24 M8 T6a (design-m8 section 8.35) the seat's own battle in its turn in `h3-map-view connect --window` is hosted as the hot seat's (`Seats::battle`, `serve`; its targets asked without waiting, the turn's timer the server's, running on through a battle against monsters), Auto Combat refused (MCL-STUB-31); a battle begun in another player's turn (a computer's or another human's attack on the waiting seat) and two humans' battle in both windows not tried. Lifted by E24 M8 T6b"
 # epic   = "E24"
 
 # MCL-STUB-36, a comment for the same reason; its marker `// stub: MCL-STUB-36` is in the code.
@@ -294,7 +294,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-37"
 # where  = "clients/crates/h3-map-client/src/play.rs::online_viewed"
-# reason = "A server's clock in the window (E24 M8 T5c1, design-m8 section 8.31) shows the turn's timer and its expiry; a level-up's own time (`GameClock::level_up`: at 0 the server answers it by its default) and the game waiting for another player's level-up (`GameClock::waits`) are not shown: level-ups come mostly from battles, whose window over the wire is E24 M8 T6's (`MCL-STUB-33`). Lifted by T6"
+# reason = "A server's clock in the window (E24 M8 T5c1, design-m8 section 8.31) shows the turn's timer and its expiry; a level-up's own time (`GameClock::level_up`: at 0 the server answers it by its default) and the game waiting for another player's level-up (`GameClock::waits`) are not shown: level-ups come mostly from battles, whose window over the wire is E24 M8 T6's (`MCL-STUB-33`). Lifted by T6b (since T6a the seat's own battle runs in the window: its level-up shows untimed, as a hot seat's)"
 # epic   = "E24"
 
 # MCL-STUB-38, a comment for the same reason; its marker `// stub: MCL-STUB-38` is in the code.
@@ -408,12 +408,6 @@ id     = "TWN-STUB-29"
 where  = "crates/h3-towns/src/growth.rs::growing"
 reason = "A creature line's steps past the first upgrade are a chain (E09 T91d2a, design note E09-design.md section 169, E18's L3): each step an upgrade of the one before and above it, so a line grows and sells at its highest ever-built step, its higher step's dwelling takes the lower steps' counts and the upgrade goes into it; the garrison week (TWN-GRO-006) draws and lowers the line's base and step 1 alone and its 5 % turns a base into step 1, and a map's random garrison stack 'upgraded' is step 1 (TWN-SET-004). HotA's Sea Dog may be a branch beside the Corsair rather than its chain's next step, which needs a supersede relation of its own: E34 decides (its survey's L3)"
 epic   = "E34"
-
-[[stub]]
-id     = "TWN-STUB-30"
-where  = "crates/h3-towns/src/record.rs::CREATURE_INDEXES"
-reason = "The view's and the wire's interim sizes (E09 T91d1, design note E09-design.md section 169; the user's cut of T91d): a town holds h3_towns::MAX_CREATURE_INDEXES (32) counts and every rule indexes them by the part (TownRuleset::index_of, line - 1 + lines x step, the store hashing the part's indexes() of them), but the views and the wire still carry SoD's fourteen counts and seven levels: CREATURE_INDEXES (14) and MAX_CREATURE_LEVELS (7), Town::available_all (a town's first fourteen counts, h3-cli's trace too), h3_towns::index_creature (SoD's level - 1, + 7 for the upgrade: the clients' reading of a view's index), h3_game's TownBuildingsView::available and TownScreenView (its growth and its GrowthInputs, the engine's inputs' first seven levels and fourteen indexes), h3-protocol's TownBuildings::available and TownScreen and the clients reading them; since E09 T91d2a also h3-protocol's week_kind, which puts a building's week's first two steps on the wire (the engine's WeekKind::Of names a line's steps, up to MAX_STEPS). Exact for a part of seven lines of two steps at most (every shipped pack: seven lines of two steps, fourteen indexes); since T91d2a a part of three or four steps is compiled and since T91d2b one of up to MAX_LINES (15) lines, and its views show its first fourteen counts read by SoD's stride and seven levels (a town event's creatures are by the part's lines since T91d2b, no longer MAX_CREATURE_LEVELS slots). Lifted by E09 T91e (the view's Counts of the part's length, the wire's lists, the protocol's version + 1)"
-epic   = "E09"
 
 [[stub]]
 id     = "AI-STUB-1"

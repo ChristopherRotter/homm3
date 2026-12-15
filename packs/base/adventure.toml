@@ -204,6 +204,10 @@ door_points = [300, 300, 300, 200]
 portal_points = [300, 300, 300, 200]
 target_range = [9, 8]
 boats_most = 64
+# ADV-INF-005 (E12 T28a; E12's increment 3 design note sections 42 and 43, decision 20): Visions'
+# reach is at least 3 tiles (hero_visions_reach 0x4E5E10, at 0x4E5E6F; VCMI 1.7.5 and the wiki
+# agree). The radius by level is the core spell's effect, read from the core, never copied.
+visions_min_radius = 3
 
 # E10 T15a (increment 3's design note §45; survey docs/rules/surveys/E10-bonus.md §1.2, §1.6):
 # the starting bonus and the handicaps. GAM-BON-002: Gold adds 100 x random_between(5, 10)
@@ -2551,9 +2555,10 @@ creatures = true
 # ADV-SPL-001 (E08 T142a; increment 15's design note section 3, survey E08-spells.md section 4.2):
 # the core spells that act on the adventure map, by the original's adventure_spell (0x41C490)
 # cases 0, 1, 6, 7, 8 and, since E09 T77b, 9 (Town Portal, the town epic's design note sections
-# 142 and 144: bound at T77b, cast since E09 T78). Visions,
-# Disguise, View Earth and View Air (cases 2 to 5) wait for E12 (ADV-STUB-19): without an entry
-# a spell is not castable on the map.
+# 142 and 144: bound at T77b, cast since E09 T78). Visions, View Earth, Disguise and View Air
+# (cases 2 to 5, ADV-INF-004; E12's increment 3 design note section 42) are bound since E12 T28a,
+# with the codes 6 to 9 after Town Portal's; their casts stay refused until E12 T28b (Visions,
+# Disguise) and T34 (View Earth, View Air) (ADV-STUB-19).
 [[spell]]
 spell = "summon_boat"
 effect = "summon_boat"
@@ -2577,3 +2582,19 @@ effect = "dimension_door"
 [[spell]]
 spell = "town_portal"
 effect = "town_portal"
+
+[[spell]]
+spell = "visions"
+effect = "visions"
+
+[[spell]]
+spell = "view_earth"
+effect = "view_earth"
+
+[[spell]]
+spell = "disguise"
+effect = "disguise"
+
+[[spell]]
+spell = "view_air"
+effect = "view_air"

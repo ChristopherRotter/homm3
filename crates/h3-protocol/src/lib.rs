@@ -556,7 +556,16 @@ pub mod wire;
 /// unrecorded, never journaled), `Refusal::BadLine` for a text that is no line
 /// (`wire::is_line`: 1 to 126 characters, no control character) or a `to` that is not another
 /// player of the game.
-pub const PROTOCOL_VERSION: u32 = 140;
+/// v141 (E09 T91e, the town lane, `cross-lane`; the town epic's design note §169, E18's town tree,
+/// ADR-0031 point 7): a town's creatures by its town part's lines and steps, the lists of the
+/// part's length: `wire::game::TownBuildings::available` a list of the part's creature indexes
+/// (`line − 1 + lines × step`; SoD's fourteen), `wire::game::Week::Of::creatures` the line's steps
+/// to its last one, at least two (SoD's two); `HireSeen::Town`'s index read by the part. A SoD
+/// game's JSON unchanged; the town screen's lists (v139) were lists already.
+/// v142 (E12 T28b, the adventure lane, `cross-lane`; ADV-INF-004, E12's increment 3 design note
+/// §42): `wire::game::DaySpells::visions` and `disguise`, the levels a hero's Visions and Disguise
+/// casts set for the day, in the own hero view and its `DaySpellsChanged`, its owner's alone.
+pub const PROTOCOL_VERSION: u32 = 142;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

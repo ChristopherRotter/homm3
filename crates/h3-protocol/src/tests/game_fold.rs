@@ -123,7 +123,7 @@ const PARTS: &[Part] = &[
     Part {
         name: "day, week and month",
         stubs: &[],
-        agree: |a, b| (a.day, a.week, a.month) == (b.day, b.week, b.month),
+        agree: |a, b| (a.day, &a.week, a.month) == (b.day, &b.week, b.month),
     },
     Part {
         name: "turns",
@@ -799,7 +799,7 @@ fn the_fold_keeps_the_calendar_the_turns_and_the_treasury() {
             GameEvent::WeekStarted {
                 week: 5,
                 kind: Week::Of {
-                    creatures: [Some(42), Some(43)],
+                    creatures: vec![Some(42), Some(43)],
                     bonus: 15,
                 },
             },
@@ -844,7 +844,7 @@ fn the_fold_keeps_the_calendar_the_turns_and_the_treasury() {
     );
     assert_eq!((v.day, v.month), (31, Month::Plague {}));
     let deity = Week::Of {
-        creatures: [Some(42), Some(43)],
+        creatures: vec![Some(42), Some(43)],
         bonus: 15,
     };
     assert_eq!(v.week, deity);
@@ -2103,6 +2103,8 @@ fn the_fold_keeps_the_own_heroes_day_spells() {
         fly: Some(3),
         water_walk: None,
         doors: 1,
+        visions: None,
+        disguise: Some(2),
     };
     assert_eq!(own(&v), held);
     let before = v.clone();
@@ -2123,8 +2125,11 @@ fn the_fold_keeps_the_own_heroes_day_spells() {
         ],
     );
     assert_eq!(v, before);
+    // E12 T28b (v142): the Visions and Disguise levels folded as Fly's.
     let now = DaySpells {
         water_walk: Some(2),
+        visions: Some(0),
+        disguise: Some(1),
         ..held
     };
     fold(
@@ -2432,7 +2437,7 @@ fn town_changed(town: u16, hall: Option<u8>) -> GameEvent {
         buildings: hall.map(|_| TownBuildings {
             built: WireU64(0b101),
             forbidden: WireU64(1 << 40),
-            available: [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
+            available: vec![5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
             portal: Some(Summoned {
                 creature: 12,
                 count: 3,
@@ -2531,7 +2536,7 @@ fn the_fold_replaces_a_towns_view_by_its_told_one() {
             buildings: Some(TownBuildings {
                 built: WireU64(0b101),
                 forbidden: WireU64(1 << 40),
-                available: [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
+                available: vec![5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
                 portal: Some(Summoned {
                     creature: 12,
                     count: 3,

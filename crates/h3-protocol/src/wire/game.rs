@@ -266,8 +266,8 @@ pub struct OwnMapHero {
     pub spells: DaySpells,
 }
 
-/// A hero's spells of the day (`h3_adventure::DaySpells`, ADV-SPL-002; E08 T142a, v82): its
-/// owner's alone.
+/// A hero's spells of the day (`h3_adventure::DaySpells`, ADV-SPL-002; E08 T142a, v82; its
+/// Visions and Disguise levels since v142, ADV-INF-004): its owner's alone.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DaySpells {
@@ -277,6 +277,10 @@ pub struct DaySpells {
     pub water_walk: Option<u8>,
     /// The Dimension Door casts of the day.
     pub doors: u8,
+    /// The Visions level its cast set (the mastery 0 to 3), none when off (v142).
+    pub visions: Option<u8>,
+    /// The Disguise level its cast set (the mastery 0 to 3), none when off (v142).
+    pub disguise: Option<u8>,
 }
 
 /// An object as a player sees it.
@@ -715,7 +719,7 @@ pub enum Month {
 }
 
 /// A week's kind (TWN-GRO-002): drawn on each week's first day after the first.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Week {
     /// A normal week.
     Normal {},
@@ -724,11 +728,13 @@ pub enum Week {
         /// The creature's handle.
         creature: u16,
     },
-    /// A building's week (the Deity of Fire's): the dwellings of either of its level's creatures
-    /// grow more.
+    /// A building's week (the Deity of Fire's): the dwellings of any of its creature line's
+    /// creatures grow more.
     Of {
-        /// The level's creature's handle and its upgrade's, if any.
-        creatures: [Option<u16>; 2],
+        /// The line's creatures' handles by step, the base first, to its last step but at least
+        /// two (SoD's: the level's creature and its upgrade's, none without one; since v141, E09
+        /// T91e, a list: a line of more steps lists each).
+        creatures: Vec<Option<u16>>,
         /// What each such dwelling grows more.
         bonus: u16,
     },
@@ -1705,8 +1711,9 @@ pub enum HireSeen {
         /// The object's anchor.
         anchor: Pos,
     },
-    /// A town's dwelling or horde: one of its fourteen creature indexes (`level - 1`, `+ 7` the
-    /// upgrade).
+    /// A town's dwelling or horde: one of its creature indexes, `line − 1 + lines × step` by its
+    /// town part (`h3_towns::TownRuleset::index_of`; SoD's fourteen: `level - 1`, `+ 7` the
+    /// upgrade; E09 T91e).
     Town {
         /// The town.
         town: u16,
@@ -2346,7 +2353,8 @@ pub struct Town {
 /// available creatures and its Portal of Summoning, the town screen's; since v78 (E09 T47b) its
 /// mage guild's shown spells, the Aurora's mark and the Mana Vortex's week flag, the guild
 /// window's; since v97 (E09 T68b) its Mystic Pond's week, the Pond's description's; since v122
-/// (E24 M7 T4d1) whether it has a boat spot, the hall's.
+/// (E24 M7 T4d1) whether it has a boat spot, the hall's; since v141 (E09 T91e) its available
+/// creatures a list of its town part's length.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TownBuildings {
@@ -2354,9 +2362,10 @@ pub struct TownBuildings {
     pub built: WireU64,
     /// The buildings the map forbids it.
     pub forbidden: WireU64,
-    /// Its available creatures at each of its fourteen indexes: the seven levels' dwellings, then
-    /// their upgrades (`h3_game::CREATURE_INDEXES`).
-    pub available: [u16; h3_game::CREATURE_INDEXES],
+    /// Its available creatures at each of its town part's creature indexes, index
+    /// `line − 1 + lines × step` (`h3_towns::TownRuleset::index_of`): SoD's fourteen, the seven
+    /// levels' dwellings, then their upgrades (since v141, E09 T91e, a list of the part's length).
+    pub available: Vec<u16>,
     /// What its Portal of Summoning holds; none while it holds nothing (or stands not).
     pub portal: Option<Summoned>,
     /// What its mage guild shows (TWN-GLD-003), by spell level 1 to 5: the spells' handles in

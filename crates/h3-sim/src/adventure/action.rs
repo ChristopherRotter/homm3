@@ -248,6 +248,13 @@
 //! a revisit; one action per listed dig (`legal_commands` lists it for a hero with all its day's
 //! points on a tile that can be dug, out of a boat, its backpack not full). Appended after the
 //! Castle Gate's, so that no entry moves.
+//! Version 31 (E12 T28a, the adventure lane's, `cross-lane` with the user's consent, E12 decision
+//! 63; E12's increment 3 design note §42) gives the four information spells (Visions, View Earth,
+//! Disguise, View Air: `h3_adventure::AdventureSpell`'s codes 6 to 9, bound since the adventure
+//! part v35) their cast codes: [`CAST_SPELLS`] 6 → 10, so every entry from [`TOWN_MARKET`] on moves
+//! by 32. None takes a tile (tile 0 alone, as Fly's); each is legal where `legal_commands` lists
+//! the hero's cast, which it does not while the game refuses the four (`ADV-STUB-19`: Visions'
+//! and Disguise's casts from E12 T28b, View Earth's and View Air's from T34).
 
 use h3_adventure::{
     ALTAR_SLOTS, AdventureCommand, AdventureSpell, AltarPlaces, MarketParams, Pos, Reach,
@@ -266,7 +273,7 @@ use h3_towns::{BuildingId, MAX_BUILDINGS, TownArmy, TownCommand, TownHeroChange}
 use crate::action as battle;
 
 /// Version of this encoding; bump on any change of the layout above.
-pub const ACTION_ENCODING_VERSION: u32 = 30;
+pub const ACTION_ENCODING_VERSION: u32 = 31;
 
 /// Hero slots per player: the most heroes the original allows a player on the map.
 pub const HERO_SLOTS: usize = 8;
@@ -397,8 +404,9 @@ pub const TOWN_OPEN: usize = HILL_FORT_ALL + 1;
 pub const SPELL_BOOK: usize = TOWN_OPEN + 1;
 
 /// The cast entries of a hero slot (E08 T144a2): one per behaviour of the adventure spells
-/// (`h3_adventure::AdventureSpell::ALL`, the original's spell order: Summon Boat, Scuttle Boat,
-/// Fly, Water Walk, Dimension Door, since encoding v28 Town Portal, E09 T78b).
+/// (`h3_adventure::AdventureSpell::ALL`, by code: Summon Boat, Scuttle Boat, Fly, Water Walk,
+/// Dimension Door, since encoding v28 Town Portal, E09 T78b, since v31 Visions, View Earth,
+/// Disguise and View Air, E12 T28a).
 pub const CAST_SPELLS: usize = AdventureSpell::ALL.len();
 
 /// The entry of the hero in slot 0's cast of Summon Boat (E08 T144a2; GAM-SPL-001): slot `s`'s

@@ -8,9 +8,15 @@
 //!   play, `MCL-Q38`'s stub), each named by the map or the client's draw (`crate::picks`).
 //! - **The buildings:** the view's `built` (bit `i` the faction's town record's building `i`) and
 //!   the standing ones the engine derives (`h3_towns::Town::standing`), each by its original id.
-//! - **The growths:** the engine's `h3_towns::growth` of each dwelling's index; the inputs the view
-//!   lacks (the Statue of Legion's share, the Legion's pieces, the owner's dwellings on the map:
-//!   `GrowthInputs`) none: **MCL-Q303**, built plainly meanwhile.
+//! - **The town screen's answer** (E24 M7's T90 read-in, design-m7 §7.56; E09 design §168,
+//!   protocol v139: `GameQuery::TownScreen`, the engine's `h3_game::town_screen`, MCL-Q300 and
+//!   MCL-Q303 answered): each town's the host asked ([`Sources::screens`]). **The ship** (the
+//!   original's building 20, `town_ship_update` 0x5BF210 at each load) standing when it tells
+//!   `ship`. **The growths:** each dwelling's index's week its `growth`; the growth box's parts
+//!   (the engine's order, [`super::growth::text`]'s): the Statue's line (the base and the castle's)
+//!   × `share_bp` ÷ 10 000, the Legion's `legion[level − 1]`, the owner's dwellings'
+//!   `dwellings[index]`, the Grail's the rest. Without an answer (a server's not come yet) no ship
+//!   and the engine's `h3_towns::growth` with none of the map's inputs (`GrowthInputs`), as before.
 //! - **The heroes:** the garrison hero the view's own garrison hero of the town, the visitor the
 //!   viewer's hero on the town's entrance; each named by the map or its type, its portrait its
 //!   type's (*provisional*: a map hero's portrait of its own not read here).
@@ -21,7 +27,8 @@
 //!   the view's (`TownBuildings::water`, protocol v122, MCL-Q305); a build's command by the
 //!   record's index ([`build_index`]).
 //! - **The fort's window and the guild** ([`fort`], [`guild`], E24 M7 T5d1, design-m7 §7.35): the
-//!   rows' counts and the Portal the view's, their growths the engine's of the buildings shown;
+//!   rows' counts and the Portal the view's, their growths the town screen's answer's (since the
+//!   T90 read-in; without one the engine's of the buildings shown);
 //!   the guild's slots the engine's, its spells and the Aurora the view's; the spell book's offer
 //!   ([`book_offer`]) by the visitor's (else the garrison hero's) details and the treasury against
 //!   the rules' price, in the viewer's own town alone (*provisional*: an ally's sells nothing,
@@ -37,11 +44,9 @@ use h3_content::{ArtifactTypeId, FactionId, HeroEffect};
 use h3_game::GameRuleset;
 use h3_protocol::wire::game::{
     Amount, ArmyStack, GameObservation, HeroDetails, Hire, HireCreature, HireSeen, HireTarget,
-    MapHero, Town, TownBuildings, TownOffer,
+    MapHero, Town, TownBuildings, TownOffer, TownScreen,
 };
-use h3_towns::{
-    BuildingId, BuildingSet, CREATURE_INDEXES, GrowthInputs, RecruitSource, Summoned, TownRecord,
-};
+use h3_towns::{BuildingId, BuildingSet, GrowthInputs, RecruitSource, Summoned, TownRecord};
 use h3_ui::text::{Args, Catalogue};
 use h3_view::tables::Tables;
 
@@ -78,6 +83,8 @@ const SILO: u8 = 15;
 const DUNGEON: u8 = 5;
 /// The Portal of Summoning.
 const PORTAL: u8 = 22;
+/// The ship (the original's building 20: no building of the engine's, T-27).
+const SHIP: u8 = 20;
 /// Gold's resource.
 const GOLD: u16 = 6;
 /// An army's slots.
@@ -106,6 +113,10 @@ pub struct Sources<'a> {
     /// The town screen's tables (since E24 M7 T3a2: each faction's display pieces and its halls'
     /// companions, standing once the screen is open).
     pub town: &'a Table,
+    /// The town screen's answers the host has, by town (E24 M7's T90 read-in, design-m7 §7.56:
+    /// `GameQuery::TownScreen`, asked at each load and after each command); a town without one is
+    /// shown as before the query (no ship, the growths without the map's inputs).
+    pub screens: &'a [(u16, TownScreen)],
 }
 
 impl core::fmt::Debug for Sources<'_> {
@@ -238,7 +249,8 @@ impl<'o> Viewed<'o> {
 }
 
 /// The fort's window's facts of the town `id` in `observation` (E24 M7 T5d1, design-m7 §7.35): its
-/// rows ([`fort::view_rows`]: the counts and the Portal the view's, the growths the engine's of its
+/// rows ([`fort::view_rows`]: the counts and the Portal the view's, the growths the town screen's
+/// answer `screen`'s (since E24 M7's T90 read-in, design-m7 §7.56), without one the engine's of its
 /// buildings by `rules`, the creatures drawn by the battle's `tables`), the buildings standing (the
 /// title's), the viewer's colour `colour`; the rows' DEFs' groups the host's to decode (`frames`
 /// empty).
@@ -248,7 +260,7 @@ impl<'o> Viewed<'o> {
 /// rules or the tables lack its creatures.
 pub fn fort(
     observation: &GameObservation,
-    id: u16,
+    (id, screen): (u16, Option<&TownScreen>),
     (rules, tables): (&GameRuleset, &Tables),
     colour: u8,
 ) -> Result<FortFacts, String> {
@@ -258,7 +270,7 @@ pub fn fort(
     let owned = viewed.town.owner.is_some();
     let (rows, _) = fort::view_rows(
         (rules, tables),
-        (&viewed.engine, viewed.shown, owned),
+        (&viewed.engine, viewed.shown, owned, screen),
         (viewed.faction, &standing, &every_built),
     )
     .ok_or_else(|| format!("town {id}: the rules or the tables lack its creatures"))?;
@@ -360,9 +372,11 @@ pub fn hire(
         creature: h3_content::CreatureTypeId::from_raw(p.creature),
         count: p.count,
     });
-    let town = (0..CREATURE_INDEXES).fold(viewed.engine.with_portal(summoned), |town, k| {
-        town.with_available(k, shown.available[k])
-    });
+    // The view's counts by the part's creature indexes (E09 T91e: the part's length).
+    let town = (shown.available.iter().enumerate())
+        .fold(viewed.engine.with_portal(summoned), |town, (k, &count)| {
+            town.with_available(k, count)
+        });
     let part = rules.towns();
     let source = (buildings.iter())
         .filter_map(|&b| build_index(rules, viewed.town.faction, b))
@@ -631,6 +645,12 @@ pub(crate) fn set_of(bits: u64) -> BuildingSet {
         .fold(BuildingSet::EMPTY, BuildingSet::with)
 }
 
+/// The town screen's answer's number at `index` of `numbers` (its growths, Legion or dwellings: the
+/// wire's vectors), 0 past their end.
+fn told(numbers: &[u16], index: usize) -> i32 {
+    numbers.get(index).map_or(0, |&n| i32::from(n))
+}
+
 /// The original ids of `set`'s buildings of `record`, ascending.
 fn originals(set: BuildingSet, record: &TownRecord) -> Vec<u8> {
     let mut ids: Vec<u8> = set
@@ -781,21 +801,32 @@ fn shown(
     // --engine`: the original's `town_screen_pieces` 0x5C33F0 display pieces and the halls'
     // companions, `hall_companions`, ever built with their hall, which no record of the
     // engine's holds).
-    let (standing, every_built) = opened(
+    let (mut standing, every_built) = opened(
         originals(engine_town.standing(record), record),
         originals(built, record),
         sources.town.faction(faction),
     );
+    // The town screen's answer the host has (E24 M7's T90 read-in, design-m7 §7.56): the ship
+    // standing as it tells (MCL-Q300: the original's `town_ship_update` at each load).
+    let screen = (sources.screens.iter())
+        .find(|(t, _)| *t == id)
+        .map(|(_, s)| s);
+    if screen.is_some_and(|s| s.ship) {
+        standing.push(SHIP);
+        standing.sort_unstable();
+    }
     let buildings = Buildings {
         standing: &standing,
         every_built: &every_built,
     };
     let creatures = TownCreatures::of(rules, sources.tables, faction).unwrap_or_default();
-    // stub: MCL-Q303 (the growths' map inputs, `GrowthInputs`, not in the view: none)
+    // Without an answer (a server's not come yet) the engine's growth with none of the map's
+    // inputs, as before the query.
     let inputs = GrowthInputs {
         owned: town.owner.is_some(),
         ..GrowthInputs::NEUTRAL
     };
+    let part = rules.towns();
     let mut levels = Vec::new();
     let mut cells = Vec::new();
     let mut growths = Vec::new();
@@ -805,27 +836,48 @@ fn shown(
             continue;
         }
         let upgraded = every_built.contains(&(DWELLING + LEVELS + level));
-        let index = usize::from(level + if upgraded { LEVELS } else { 0 });
-        let creature = h3_towns::index_creature(record, index)
+        // The part's index of the level's line and step (E09 T91e; SoD's the original's
+        // `level - 1`, `+ 7`): a level the part lacks shows no creature and grows nothing.
+        let index = part.index_of(level + 1, u8::from(upgraded));
+        let creature = (index.and_then(|index| part.index_creature(record, index)))
             .map_or(u32::MAX, |c| u32::from(sources.creatures.number(c.raw())));
-        let total = i32::from(h3_towns::growth(
-            &engine_town,
-            rules.towns(),
-            rules.core(),
-            index,
-            &inputs,
-        ));
+        // The week the answer's, the growth box's map parts its own (MCL-Q303: the Statue's share,
+        // the level's Legion, the owner's dwellings at the index).
+        let at = |numbers: &[u16]| index.map_or(0, |index| told(numbers, index));
+        let (total, external, (share_bp, legion)) = match screen {
+            Some(s) => (
+                at(&s.growth),
+                at(&s.dwellings),
+                (s.share_bp, told(&s.legion, usize::from(level))),
+            ),
+            None => (
+                index.map_or(0, |index| {
+                    i32::from(h3_towns::growth(
+                        &engine_town,
+                        part,
+                        rules.core(),
+                        index,
+                        &inputs,
+                    ))
+                }),
+                0,
+                (0, 0),
+            ),
+        };
         levels.push(Some(Level {
             creature,
             growth: total,
         }));
         cells.push(Some(creature));
-        growths.push(growth::of(
-            rules,
-            (faction, level, upgraded),
-            buildings,
-            (creature, total, 0),
-        ));
+        growths.push(
+            growth::of(
+                rules,
+                (faction, level, upgraded),
+                buildings,
+                (creature, total, external),
+            )
+            .map(|g| g.with_map(share_bp, legion)),
+        );
     }
     let portal = shown
         .portal

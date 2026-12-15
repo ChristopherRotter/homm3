@@ -563,6 +563,7 @@ fn every_viewer_sees_the_settled_conditions_the_heroes_by_their_types() {
     let rules = towns_rules();
     let observed = |setup: &GameSetup| {
         let state = GameState::new(&rules, setup, 5).unwrap();
+        world::holds(&state, &rules);
         let types = [0, 1].map(|h| state.hero(HeroId::new(h)).map(|d| d.hero_type));
         let views = [0, 1].map(|p| observe(&state, &rules, Viewer::Player(PlayerId::new(p))));
         assert_eq!(views[0].conditions, views[1].conditions);

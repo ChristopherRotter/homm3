@@ -4,8 +4,9 @@
 //! and seed (the original's start drew them: the engine's generator does not repeat it), the
 //! book's offer by the engine's hero and the kept treasury; a hire the engine's
 //! `TownCommand::Recruit` laid out as M6's recruit dialog ([`Hire`], driven by the sequence's
-//! inputs, its cards stepped at the screen's ticks; a town's dialog closed after a purchase as the
-//! original's, MCL-Q308). *Provisional* (the agent's): the hire's cards' generator, the model's
+//! inputs, its cards stepped at the screen's ticks; a town's dialog closed after a purchase by the
+//! engine's decision as the original's, MCL-Q308, E09 T87). *Provisional* (the agent's): the hire's
+//! cards' generator, the model's
 //! state at the hire's opening (no card of the recordings draws a group).
 
 use std::fs;
@@ -20,9 +21,7 @@ use h3_map_view::town::sequence::{
 };
 use h3_map_view::town::{guild, played, smith};
 use h3_protocol::map::game::command_to_engine;
-use h3_protocol::wire::game::{
-    Answer as WireAnswer, GameCommand, HireAnswer, HireSeen, TownCommand,
-};
+use h3_protocol::wire::game::{Answer as WireAnswer, GameCommand, HireAnswer, TownCommand};
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::stats::{Memory, Steps};
@@ -38,12 +37,11 @@ const BOOK_PRICE: i32 = 500;
 /// Gold's place in a treasury.
 const GOLD: usize = 6;
 
-/// A hire over the screen: the recruit dialog, its cards' steps, whether its source is a town's
-/// dwelling (its dialog closes after a purchase), the frames' deadline its cards last stepped at.
+/// A hire over the screen: the recruit dialog, its cards' steps, the frames' deadline its cards
+/// last stepped at.
 pub(super) struct Hire {
     pub open: recruit::Open,
     steps: Vec<Steps>,
-    town: bool,
     deadline: u32,
 }
 
@@ -119,11 +117,6 @@ impl Hire {
             Answer::Command(command) => Done::Command(command),
         }
     }
-
-    /// Whether it is a town's dwelling's (its dialog closes after a purchase).
-    pub const fn town(&self) -> bool {
-        self.town
-    }
 }
 
 /// Whether `command` is the hire's close (Cancel, Close, Escape).
@@ -136,15 +129,6 @@ pub(super) fn closes(command: &GameCommand) -> bool {
             }
         }
     )
-}
-
-/// The hire's close as the engine's answer.
-pub(super) fn close() -> GameCommand {
-    GameCommand::Answer {
-        answer: WireAnswer::Hire {
-            answer: HireAnswer::Close {},
-        },
-    }
 }
 
 /// A guild still's kept part (`kept/guild-<id>.toml`): its counts and slots, the spells' alone.
@@ -232,7 +216,8 @@ impl Engine {
     }
 
     /// The fort's facts of the town at `anchor` of the original's `faction` (the stills' rows,
-    /// `town_window::fort_rows`), each row's creature's DEF's groups decoded by `kit`.
+    /// `town_window::fort_rows`; since E24 M7's T90 read-in the growths the engine's town screen's
+    /// answer's, play's), each row's creature's DEF's groups decoded by `kit`.
     pub(super) fn fort(
         &self,
         (anchor, faction): ([u8; 2], u8),
@@ -247,10 +232,14 @@ impl Engine {
         let owned = seen.is_some_and(|t| t.owner.is_some());
         let standing = town_window::originals(record, town.standing(record));
         let every_built = town_window::originals(record, town.built());
+        let (state, rules) = (&self.begun.state, &self.begun.rules);
+        let screen = h3_game::town_screen(state, rules, RED, TownId::new(raw))
+            .map(|view| h3_protocol::map::game::town_screen(&view));
         let (rows, _) = town_window::fort_rows(
             (&self.begun.rules, tables),
             (town, shown, owned),
             (faction, &standing, &every_built),
+            screen.as_ref(),
         )?;
         let frames = rows
             .iter()
@@ -371,7 +360,6 @@ impl Engine {
             Memory::new(Bugs::Original),
         )
         .ok_or_else(|| format!("no hire open: {:?}", view.decision))?;
-        let town = matches!(open.hire.source, HireSeen::Town { .. });
         let manifest = &self.begun.manifest;
         let steps = (open.hire.creatures.iter())
             .map(|sold| {
@@ -385,30 +373,20 @@ impl Engine {
         Ok(Hire {
             open,
             steps,
-            town,
             deadline: 0,
         })
     }
 
     /// What the hire's answer `command` left: the engine's refusal shown in the dialog again (none:
-    /// taken), the dialog closed (the engine's decision closed, or a town's dialog after its
-    /// purchase: the original's close, the engine's `Close` sent).
+    /// taken), the dialog closed (the engine's decision closed: since E09 T87 a town's after any
+    /// purchase, the original's close, MCL-Q308).
     pub(super) fn answered(
         &mut self,
         hire: &mut Hire,
         command: GameCommand,
         (tables, catalogue): (&h3_view::tables::Tables, &h3_ui::text::Catalogue),
     ) -> Result<(Option<String>, bool), String> {
-        let closing = closes(&command);
         let refused = self.apply(command)?;
-        if refused.is_none()
-            && !closing
-            && hire.town()
-            && recruit::hire(&self.view()).is_some()
-            && let Some(why) = self.apply(close())?
-        {
-            return Err(format!("the town's hire's close refused: {why}"));
-        }
         let view = self.view();
         let sources = Sources {
             manifest: &self.begun.manifest,

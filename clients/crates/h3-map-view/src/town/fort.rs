@@ -25,7 +25,7 @@ use alloc::vec::Vec;
 
 use h3_content::CreatureTypeId;
 use h3_game::GameRuleset;
-use h3_protocol::wire::game::TownBuildings;
+use h3_protocol::wire::game::{TownBuildings, TownScreen};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Def, Dialog, Item, Picture, Shown};
 use h3_view::tables::Tables;
@@ -237,31 +237,30 @@ pub struct Town<'a> {
     pub portal: Option<(CreatureTypeId, i32)>,
 }
 
-/// The rows of `town` (`fort_dialog_fill` 0x5DD390): level i's creature the index i + 7 when its
-/// upgraded dwelling (37 + i) was ever built, else i, its building that index's dwelling (30 +
-/// index), its count and growth that index's when the dwelling 30 + i was ever built; then the
-/// Portal's. None for a faction or a creature `rules` or `tables` lack.
+/// The rows of `town` (`fort_dialog_fill` 0x5DD390): level i's creature the original's index i +
+/// 7 when its upgraded dwelling (37 + i) was ever built, else i, its building that index's
+/// dwelling (30 + index), its count and growth that index's when the dwelling 30 + i was ever
+/// built; then the Portal's. The creature, the count and the growth read at the town part's index
+/// of the record's line i + 1 and its step (E09 T91e; SoD's the original's index, the counts by
+/// the part's indexes). None for a faction, a line or a creature `rules` or `tables` lack.
 #[must_use]
 pub fn rows(rules: &GameRuleset, tables: &Tables, town: &Town<'_>) -> Option<Vec<Row>> {
     let record = FACTION_KEYS
         .get(usize::from(town.faction))
         .and_then(|key| rules.core().faction_by_key(key))
         .and_then(|f| rules.towns().town(f))?;
-    let ever = |b: u8| town.every_built.contains(&b);
+    let (ever, part) = (|b: u8| town.every_built.contains(&b), rules.towns());
     let mut rows = Vec::with_capacity(ROWS);
     for level in 0..LEVELS {
-        let index = level
-            + if ever(DWELLING + LEVELS + level) {
-                LEVELS
-            } else {
-                0
-            };
-        let creature = h3_towns::index_creature(record, usize::from(index))
+        let upgraded = ever(DWELLING + LEVELS + level);
+        let original = level + if upgraded { LEVELS } else { 0 };
+        let index = part.index_of(level + 1, u8::from(upgraded));
+        let creature = (index.and_then(|index| part.index_creature(record, index)))
             .and_then(|handle| Creature::of(rules, tables, handle))?;
         let built = ever(DWELLING + level);
-        let at = |numbers: &[i32]| numbers.get(usize::from(index)).copied().unwrap_or(0);
+        let at = |numbers: &[i32]| index.and_then(|i| numbers.get(i)).copied().unwrap_or(0);
         rows.push(Row {
-            building: DWELLING + index,
+            building: DWELLING + original,
             creature,
             count: built.then(|| at(town.available)),
             growth: built.then(|| at(town.growths)),
@@ -280,17 +279,18 @@ pub fn rows(rules: &GameRuleset, tables: &Tables, town: &Town<'_>) -> Option<Vec
     Some(rows)
 }
 
-/// The week's growth of each of `town`'s creature indexes (`town_dwelling_growth` 0x5BFB60): the
-/// engine's `h3_towns::growth` with the inputs of an `owned` town; the map's inputs the view lacks
-/// (the Statue of Legion's share, the Legion's pieces, the owner's dwellings) none (MCL-Q303).
+/// The week's growth of each of `town`'s creature indexes (`town_dwelling_growth` 0x5BFB60)
+/// without the town screen's answer ([`told`]): the engine's `h3_towns::growth` with the inputs
+/// of an `owned` town and none of the map's (the Statue of Legion's share, the Legion's pieces, the
+/// owner's dwellings: the game's, which the view does not tell): the stills' and, in play, a
+/// server's answer not come yet (E24 M7's T90 read-in, design-m7 §7.56; MCL-Q303).
 #[must_use]
 pub fn growths(rules: &GameRuleset, town: &h3_towns::Town, owned: bool) -> Vec<i32> {
-    // stub: MCL-Q303 (the growths' map inputs, `GrowthInputs`, not in the view: none)
     let inputs = h3_towns::GrowthInputs {
         owned,
         ..h3_towns::GrowthInputs::NEUTRAL
     };
-    (0..h3_towns::CREATURE_INDEXES)
+    (0..rules.towns().indexes())
         .map(|index| {
             i32::from(h3_towns::growth(
                 town,
@@ -303,23 +303,32 @@ pub fn growths(rules: &GameRuleset, town: &h3_towns::Town, owned: bool) -> Vec<i
         .collect()
 }
 
+/// The week's growth of each creature index as the town screen's answer `screen` tells it (E24 M7's
+/// T90 read-in, design-m7 §7.56: `GameQuery::TownScreen`'s `growth`, the engine's
+/// `h3_game::town_screen` with the map's inputs; E09 design §168.2).
+#[must_use]
+pub fn told(screen: &TownScreen) -> Vec<i32> {
+    screen.growth.iter().map(|&n| i32::from(n)).collect()
+}
+
 /// The Dungeon's original code (its Portal of Summoning makes the eighth row).
 const DUNGEON: u8 = 5;
 
 /// The rows of the engine's `town` as its owner's view `shown` tells them (E24 M7 T5c1, T5c2: the
 /// stills' and the sequences'; since T5d1 play's, `super::played::fort`): the counts the view's,
-/// the growths the engine's ([`growths`] of an `owned` town), the Portal's row for a Dungeon (the
+/// the growths the town screen's answer `screen`'s ([`told`], since E24 M7's T90 read-in), without
+/// one the engine's ([`growths`] of an `owned` town), the Portal's row for a Dungeon (the
 /// original's `faction`) with its Portal standing (in `standing`, the original ids) holding a
 /// creature; with the Portal's creature's original number and its count (`[-1, 0]` without), for
 /// the comparison with a kept part's. None where [`rows`] has none.
 #[must_use]
 pub fn view_rows(
     (rules, tables): (&GameRuleset, &Tables),
-    (town, shown, owned): (&h3_towns::Town, &TownBuildings, bool),
+    (town, shown, owned, screen): (&h3_towns::Town, &TownBuildings, bool, Option<&TownScreen>),
     (faction, standing, every_built): (u8, &[u8], &[u8]),
 ) -> Option<(Vec<Row>, [i32; 2])> {
     let available: Vec<i32> = shown.available.iter().map(|&n| i32::from(n)).collect();
-    let growths = growths(rules, town, owned);
+    let growths = screen.map_or_else(|| growths(rules, town, owned), told);
     let portal = (faction == DUNGEON && standing.contains(&PORTAL))
         .then_some(shown.portal)
         .flatten()

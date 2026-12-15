@@ -105,3 +105,39 @@ fn each_bonus_is_taken_off_the_rest_and_the_grail_has_what_is_left() {
         "Weekly Infernal Troglodyte growth is 15|Basic 14|Fort +1"
     );
 }
+
+#[test]
+fn the_town_screens_answer_gives_the_statues_and_the_legions_lines() {
+    // E24 M7's T90 read-in (design-m7 §7.56): the Statue's line the base and the castle's share
+    // together times the share ÷ 10 000, the Legion's as told; the week's total the engine's
+    // (TWN-GRO-001's order: 14 + 7, + 10 + 3, + 7, + 2, then the Grail's half of 43, 21).
+    let t = texts();
+    let told = Growth {
+        creature: 71,
+        level: 2,
+        total: 64,
+        base: 14,
+        castle: Some((8, 7)),
+        statue: 0,
+        legion: 0,
+        horde: Some((18, 7)),
+        external: 2,
+        grail: true,
+    }
+    .with_map(5_000, 3);
+    assert_eq!((told.statue, told.legion), (10, 3));
+    assert_eq!(
+        text(&told, 5, &t),
+        "Weekly Infernal Troglodyte growth is 64|Basic 14|Citadel +7|Statue of Legion +10\
+         |Torso of Legion +3|Mushroom Rings +7|External +2|Guardian of Earth +21"
+    );
+    // Without a castle's share the base's alone (rounded down); no share and no Legion: no lines.
+    let fortless = Growth {
+        castle: None,
+        ..told
+    }
+    .with_map(5_000, 0);
+    assert_eq!((fortless.statue, fortless.legion), (7, 0));
+    let plain = told.with_map(0, 0);
+    assert_eq!((plain.statue, plain.legion), (0, 0));
+}

@@ -15,6 +15,9 @@
 //!   first level whose guards give its team's hint (else the first level whose guards' word it
 //!   is, the hint's guards left on it), its guards unsplit and not upgraded, its artifacts as
 //!   many as the level's; looted where the viewer knows it; the first level unknown.
+//! - **A town** (rows 17, 38; E31 T6e3): the viewer's own as it stands; another's garrison its
+//!   upper bar as a map garrison's army at the viewer's level (below), its formation loose, its
+//!   boat spot its owner's team's.
 //! - **A map garrison** (row 10): its army at the viewer's level (the caller's, [`WorldShown`]):
 //!   as it stands to its owner's team, each stack's count to a level of 3 (by Visions), the least
 //!   of each count's word at 2, one of each creature at 1, none at 0; its removable flag its
@@ -42,7 +45,7 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_content::{ArtifactTypeId, CreatureTypeId, ResourceId, Ruleset};
+use h3_content::{ArtifactTypeId, CreatureTypeId, Formation, ResourceId, Ruleset};
 use h3_contracts::{ArmyStack, PlayerId};
 
 use super::super::dwellings::{Camp, DwellingWeek};
@@ -97,8 +100,7 @@ impl AdventureState {
             Some(ObjectKind::Mine { .. } | ObjectKind::AbandonedMine { .. }) => {
                 left = self.world_mine(viewer, (index, kind), ours, &mut world);
             }
-            // A town's garrison is the towns' part's (E31 T6e3): the game's until then.
-            Some(ObjectKind::Town { .. }) => left = self.army_left(index).map(<[_]>::to_vec),
+            Some(ObjectKind::Town { .. }) => left = self.world_town_garrison(viewer, index, ours),
             Some(ObjectKind::Bank(bank)) => {
                 let level = self.world_bank(viewer, index, (bank, known), &mut left);
                 let guards = bank.levels.get(usize::from(level)).map(|level| Guards {
@@ -120,11 +122,34 @@ impl AdventureState {
         (world, left)
     }
 
+    /// The garrison of the town at `index` in the viewer's world (rows 17, 38; E31 T6e3;
+    /// TWN-VEW-002, -003; `ours` whether the viewer's team owns it): the viewer's own as it
+    /// stands, every other its upper bar (its garrison hero's army where one stands, which the
+    /// world drops) as the viewer's level shows it ([`garrison_seen`]); none where that is empty.
+    fn world_town_garrison(
+        &self,
+        viewer: &Viewer<'_>,
+        index: usize,
+        ours: bool,
+    ) -> Option<Vec<ArmyStack>> {
+        if self.owner(index) == Some(viewer.player) {
+            return self.army_left(index).map(<[_]>::to_vec);
+        }
+        let bar = (self.map.town_id(index)).map_or(&[][..], |town| self.upper_bar(town));
+        let level = (viewer.shown.garrison_level)(index);
+        let seen = garrison_seen(viewer.part, bar, (level, ours));
+        (!seen.is_empty()).then_some(seen)
+    }
+
     /// What the object at `index` holds in the viewer's world (the module's documentation; `ours`
     /// whether the viewer's team owns it): a map garrison's army at its level, a quest of its log
-    /// whole, an abandoned mine's set its world resource, every other hidden part none.
+    /// whole, an abandoned mine's set its world resource, a town's formation its owner's alone
+    /// (another's loose), every other hidden part none.
     fn world_holds(&self, viewer: &Viewer<'_>, index: usize, holds: &Holds, ours: bool) -> Holds {
         match holds {
+            Holds::Town { .. } if self.owner(index) != Some(viewer.player) => Holds::Town {
+                formation: Formation::Loose,
+            },
             Holds::Artifact(_) => Holds::Nothing,
             Holds::Spell(_) => Holds::Spell(None),
             Holds::Skills(_) => Holds::Skills(None),
@@ -281,17 +306,16 @@ fn least_contents(kind: &ObjectKind) -> Vec<(ResourceId, u32)> {
 /// viewer learned by its visits (`known`, ADV-VIS-006: a Shrine's spell, a Witch Hut's skill, a
 /// gift's price, a University's skills), an open Black Market's stock, a mine's draws and a
 /// bank's (set by their own replacements), its owner's team's (`ours`) Shipyard's boat tile and
-/// a town's spot (the towns' part, T6e3); none for everything else, a Black Market's stock empty.
+/// town's boat spot (E31 T6e3); none for everything else, a Black Market's stock empty.
 fn world_resolved(
     resolved: &Resolved,
     (kind, known, open, ours): (Option<&ObjectKind>, bool, bool, bool),
 ) -> Resolved {
     let shrine = matches!(kind, Some(ObjectKind::Shrine { .. }));
-    let town = matches!(kind, Some(ObjectKind::Town { .. }));
     match resolved {
         Resolved::Price(_) | Resolved::Skill(_) | Resolved::Skills(_) if known => resolved.clone(),
         Resolved::Spell(_) if known && shrine => resolved.clone(),
-        Resolved::BoatTile(_) if ours || town => resolved.clone(),
+        Resolved::BoatTile(_) if ours => resolved.clone(),
         Resolved::Mine { .. } | Resolved::Bank { .. } => resolved.clone(),
         // stub: AI-STUB-44 (a fair player never buys at a market whose window it has not opened)
         Resolved::Stock(_) if open => resolved.clone(),

@@ -1036,12 +1036,14 @@ pub enum HireSource {
         anchor: Pos,
     },
     /// A town's dwelling or horde (E09 T27, the town epic's design note §49): the creatures of one
-    /// of its fourteen indexes, their counts the town's (`h3_towns::recruit_stock`); a plain index,
+    /// of its creature indexes, their counts the town's (`h3_towns::recruit_stock`); a plain index,
     /// as this crate imports no town type.
     Town {
         /// The town.
         town: TownId,
-        /// The creature index, `level - 1`, `+ 7` for the upgrade.
+        /// The creature index by the town part's lines and steps, `line − 1 + lines × step`
+        /// (`h3_towns::TownRuleset::index_of`; SoD's `level - 1`, `+ 7` for the upgrade; E09
+        /// T91e, design §169).
         index: u8,
     },
     /// A town's Portal of Summoning (E09 T27, TWN-REC-002): its creature and count, the town's.
@@ -1950,9 +1952,9 @@ pub enum AdventureEventKind {
         max_movement: u32,
     },
     /// A hero's day spells after a command that changed them (ADV-SPL-002, E08 T142a; increment
-    /// 15's design note §16): a cast of Fly or Water Walk, a boarding, the new day. Told once a
-    /// command, after its movement ([`OwnHeroes::tell`]). Seen by the hero's owner alone, as its
-    /// spells are (ADR-0016 point 6).
+    /// 15's design note §16): a cast of Fly or Water Walk (since E12 T28b Visions or Disguise,
+    /// ADV-INF-004), a boarding, the new day. Told once a command, after its movement
+    /// ([`OwnHeroes::tell`]). Seen by the hero's owner alone, as its spells are (ADR-0016 point 6).
     DaySpellsChanged {
         /// The hero.
         hero: HeroId,

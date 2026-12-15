@@ -27,13 +27,6 @@ use crate::building::{BuildingId, BuildingSet, MAX_BUILDINGS};
 
 mod compile;
 
-/// The view's and the wire's interim count of creature levels (`TWN-STUB-30`, lifted by E09
-/// T91e): SoD's seven, the levels of a view's fourteen counts ([`crate::CREATURE_INDEXES`]). No
-/// rule indexes the counts by it: they are by the part's lines and steps
-/// ([`TownRuleset::index_of`], E09 T91d1), a town event's creatures by the part's lines
-/// ([`crate::TownEvent::creatures`], E09 T91d2b).
-pub const MAX_CREATURE_LEVELS: usize = 7;
-
 /// The most creature indexes of a town part (ADR-0031 point 7, E09 design §169; E18's CT-66): a
 /// town's counts by line and step, index `line − 1 + lines × step` ([`TownRuleset::index_of`]),
 /// the part's [`TownRuleset::indexes`] at most this. An engine capacity: a `u32` index set (HotA's
@@ -583,7 +576,9 @@ pub struct TownOverride {
 }
 
 /// The changed fields of a [`TownOverride`]. `None` fields stay as they are; the silo replaces
-/// the whole list, the tavern weights only the classes they list.
+/// the whole list, the tavern weights only the classes they list; the lines and buildings join
+/// the record's after them (E18's CT-75, E09 T91f: an extension's appended level, as WoG's
+/// eighth on SoD's records).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TownPatch {
     /// New moat.
@@ -595,6 +590,15 @@ pub struct TownPatch {
     /// Tavern weights that change or join the record's, class by class (each class once; the
     /// other classes keep theirs): the AB pack's two Conflux classes in the base records.
     pub tavern: Option<Vec<(ContentKey, u8)>>,
+    /// Creature lines appended after the record's, in order (their numbers the record's lines +
+    /// 1 on): each checked as a record's ([`TownDef::creatures`]), the levels still
+    /// non-decreasing across the whole record, at most [`MAX_LINES`] in all.
+    pub creatures: Vec<CreatureLineDef>,
+    /// Buildings appended after the record's, in order (their ids the record's count on, so the
+    /// record's own keep theirs): each key new to the record, each checked as a record's
+    /// building ([`TownDef::buildings`]; its references may name the record's buildings and the
+    /// other appended ones), the roles checked again over the whole record.
+    pub buildings: Vec<BuildingDef>,
 }
 
 /// Why the town packs could not be compiled into a [`TownRuleset`].

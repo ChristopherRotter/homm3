@@ -383,10 +383,12 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // file's run repeated. E09 T88: moved by the game state hash v49 (the towns' names drawn at
     // the build, the setup stream's last draws: the same game) and on `master` since that pin
     // (#1619, #1620 ran without the installation), pinned from the script's replay; E24 M8
-    // T5b2c1: the window file's run repeated, the same hash.
+    // T5b2c1: the window file's run repeated, the same hash. E12 T28b: moved by the adventure
+    // state hash v36 (the Visions and Disguise levels), pinned from the script's replay; the
+    // window file's run to be repeated (the map-client lane's inbox).
     assert_eq!(
         verified(&hot, &game, &rules),
-        (128, 8, 0x8a9a_1108_015e_e5e0)
+        (128, 8, 0xc41d_50f5_3810_521c)
     );
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {
@@ -398,6 +400,77 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     crate::hot_seat::tests::told_as_the_file(&hot, &map);
     // E24 M8 T2b3b2: each human's whole game drawn from its frames as on the map's file.
     told_as_drawn(&hot, &map, &rules);
+}
+
+/// The town set's `game-play` situation (E24 M7 T7a, design-m7 §7.57): the map of the whole
+/// two-human game through the town screen (`clients/map/games/town-game.txt`).
+const GAME_PLAY: &str = include_str!("../../../../map/town/situations/game-play.toml");
+
+/// `game-play`'s objects' templates (`Objects.txt`'s lines, identifiers and numbers: no
+/// installation read): the Castle's and the Necropolis' towns (each faction's first of class 98,
+/// as the writer picks), the Den of Thieves (97), the Pikemen (54, 0).
+const GAME_PLAY_TEMPLATES: [&str; 4] = [
+    "AVCcasx0.def 000001110000011110001111111111111111111111111111 \
+     001000000000000000000000000000000000000000000000 011111111 011111111 98 0 1 0",
+    "AVCnecx0.def 000001110000011110001111111111111111111111111111 \
+     001000000000000000000000000000000000000000000000 011111111 011111111 98 4 1 0",
+    "AvXDenT.def 001111111111111111111111111111111111111111111111 \
+     100000000000000000000000000000000000000000000000 111111111 011111111 97 0 0 0",
+    "AvWPike.def 011111111111111111111111111111111111111111111111 \
+     100000000000000000000000000000000000000000000000 111111111 000000100 54 0 2 0",
+];
+
+#[test]
+fn the_town_game_plays_to_day_8_each_view_the_engine_s_and_is_the_engine_s_replay() {
+    // E24 M7 T7a (design-m7 §7.57; the user's cut of T7 at its start: the game headless by a
+    // script here, in the window by hand T7b): the whole two-human game of
+    // `clients/map/games/town-game.txt` on `game-play`'s map, every line the town screen's
+    // command, played through the hot seat's session: every line accepted, each seat's view the
+    // engine's projection after every line, the replay verified and its final hash pinned (the
+    // window game's, T7b), each human's record read by the record player's reader, each view's
+    // pictures as told; on the installation's archives each human's game drawn as on the file.
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let file = MapFile::with("town-game", GAME_PLAY, &GAME_PLAY_TEMPLATES);
+    let game = begin(&file.0, None, (0, UNLIMITED), &rules).unwrap();
+    let script = crate::files::default_map().join("games/town-game.txt");
+    let lines = parse(&std::fs::read_to_string(script).unwrap()).unwrap();
+    let leaked: &'static GameRuleset = Box::leak(Box::new(rules.clone()));
+    let mut hot = HotSeat::start(&game, leaked).unwrap();
+    let mut run = Run::start(&hot);
+    let mut checked = 0;
+    for line in &lines {
+        run.step(&mut hot, line).unwrap();
+        // A battle held is the battle client's seat's (its view the battle's frames): checked
+        // once it is handed back.
+        if hot.fighting().is_none() {
+            crate::hot_seat::tests::views_are_the_engine_s(&hot, &rules);
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, lines.len() - 1);
+    let played = run.finish(&hot, lines.len());
+    assert_eq!(
+        played.lines.last().unwrap(),
+        "96 lines: 98 commands accepted, 0 refused, 1 battles; day 8"
+    );
+    let report = &played.lines[..played.lines.len() - 1];
+    assert!(report.iter().all(|l| !l.contains("refused")), "{report:?}");
+    // The game itself pinned: the replay's final hash, the window game's (T7b). When it moves (a
+    // change of the engine's rules or of play's input), the window file is run again.
+    assert_eq!(
+        verified(&hot, &game, &rules),
+        (100, 8, 0x4cca_9feb_9f31_1c8d)
+    );
+    let bytes = std::fs::read(&file.0).unwrap();
+    for k in 0..2 {
+        let text = hot.record(PlayerId::new(k)).unwrap();
+        let loaded = h3_map_view::engine::load(&text, &bytes, &rules).unwrap();
+        assert_eq!(loaded.first().unwrap().viewer, k);
+    }
+    crate::hot_seat::tests::told_as_the_file(&hot, &file.0);
+    if crate::files::default_install().join("Data").exists() {
+        told_as_drawn(&hot, &file.0, &rules);
+    }
 }
 
 /// Each human's whole record of `hot`'s game on the map file `map` drawn from its frames alone

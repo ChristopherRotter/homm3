@@ -727,6 +727,16 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   inside it), so `h3play.py` finds a black window while the server waits for the other humans: a
   command file awaits the view's frame first (`await 5 5 ad9252 300`). A pixel awaited for a new
   day must be of that day's digit alone: the status bar's (772, 585) is white on days 1 and 3.
+- **A server's seat's window plays its battles by hand under `--check`** (M8 T6a, design-m8
+  §8.35): `online_in_window` sets `by_hand` for every unattended run (T5a), so a battle hosted
+  there waits for the mouse forever (the battle client's turn served, no presser); a runner's
+  battles need `connect --pressed`. The loopback host's games (`remote/tests.rs`) have no battle
+  computer unless a test asks (`uploaded_pair`): without one a monster's side never acts and the
+  battle hangs; nor does it read a clock unless a test says (`Loopback::elapse`).
+- **Over the wire an answer is something that came** (M8 T6a): the battle seat's targets are
+  asked without waiting, and a loop that waits for "something" between passes (`script::ready`)
+  must wake at their answer: `Remote::wait` ends at one (`Remote::arrived`); a new read path
+  that consumes answers (`Remote::came`) without telling `wait` hangs a battle.
 - **Play does not wait at the cover; a recording does** (M5 T9b, MCL-Q89): play starts a hot
   seat's turn in the cover's OK's step (the user's Windows run), while a sound recording of the
   original under Wine waits up to 4 s for `NewWeek.wav` (the harness's `xdd.dll` answers the

@@ -6413,6 +6413,41 @@ it. `TownEventSetup::creatures` is a `Vec` of the import's seven slots, `TownEve
 part's `lines()` (padded or cut at the setup); the writer keeps its own seven-slot format type.
 `MAX_CREATURE_LEVELS` now sizes only the view and the wire (`TWN-STUB-30`, T91e).
 
+**As built at T91e** (taken whole by the user; `cross-lane` server, map-client, ai, adventure):
+as designed, with these differences. `h3_towns::Counts` (`view.rs`: `from_fn`, `of`, `as_slice`,
+`get`, `len`; 32 counts and a length, `Copy`) carries the view's counts by the part's
+`indexes()` and the town screen's growth and its own `GrowthInputs`' lists (the Legion by
+`levels()`, the dwellings by `indexes()`; the screen's `NEUTRAL` gone). `WeekKind::steps` lists a
+building's week's creatures to the last present step, at least two: the hash's and the wire's one
+reading (the bytes unchanged). `CREATURE_INDEXES`, `MAX_CREATURE_LEVELS`, `Town::available_all`
+and the free `index_creature` are gone; `h3-cli`'s trace lists the part's indexes. The wire's
+`TownBuildings::available` and `Week::Of::creatures` are `Vec`s (`Week` no longer `Copy`):
+**protocol v141** (the next free; the town screen's lists were already lists at v139). The map
+client reads by the part's index: the fort's rows, its growths and the panel's cells at
+`index_of(level + 1, upgraded)` (the original's seven rows and building ids kept), an event's
+added creatures by line from the highest step, the hire's counts the view's list; the calendar's
+Deity row keeps its two creatures (the original's box), the wire's first two steps. The design's
+"array sized by SoD's 7 or 14" criterion holds outside the port tables and the clients' rows of
+the original's look. `GameEvent` (`Copy`) grows with `TownChanged`'s inline view (its largest
+variant now at least 141 bytes); measured flat against `master` (`E09-log.md`).
+
+**As built at T91f** (taken whole by the user; `cross-lane` battle for `synthetic-ext`'s core and
+battle files): CT-75 (a) as designed, with these differences. `TownPatch::creatures` and
+`buildings` are lists (empty for none). An append's references (its lines' creatures, its
+buildings' costs and war machines) are checked in the appending pack's closure; the record's
+lines and buildings are then compiled again whole over the closures of every pack that wrote
+the record (`Entry::closure`), so two extensions appending to one record need not depend on
+each other (*agent's call*: compiling again in the appending pack's closure alone would refuse
+an earlier pack's appends); the record's ids stay, the appended buildings after them; the roles
+are checked again over the whole record. The proof is a level-8 line (`synthetic-ext:colossus`,
+of the base pack's `vale`) and its dwelling `colossus_den` (`[3, 0]`, requiring `dwelling_2`)
+appended to `vale`: `vale` has three lines, levels 1, 2 and 8 (the design's "8th line" read as
+WoG's 8th level, §3 (c)). No hash of SoD or the goldens moved (no golden uses `synthetic-ext`).
+The docs: the catalog's twelve rules worded by line and step; ADR-0028's amendment as a draft
+(`docs/lanes/town/adr-drafts/0028-amendment-lines-and-steps.md`, for the user); the survey's
+CT-66 to CT-85 and the tree's rows in other lanes' paths (CT-19, CT-65, CT-104, CT-109, CT-110)
+marked in the session's `shared/` pull request; the hota, wog and ai inboxes told.
+
 ### 170. The env, the protocol and the replays
 
 - **The env:** no new entry and no encoding move in the increment (action encoding **v30**

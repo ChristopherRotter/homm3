@@ -148,7 +148,7 @@ fn a_built_dwelling_gives_its_first_creatures_in_the_game() {
     assert!(blue.built().contains(building(DWELLING_1)));
     assert!(blue.built().contains(building(DWELLING_1 + 1)));
     assert_eq!((blue.available(0), blue.available(1)), (15, 8));
-    assert_eq!(*game.towns().get(T0).unwrap().available_all(), [0; 14]);
+    assert_eq!(*game.towns().get(T0).unwrap().counts(), [0; 32]);
     run(&rules, &mut game, RED, build(T0, DWELLING_1)).unwrap();
     assert_eq!(game.towns().get(T0).unwrap().available(0), 15);
 }

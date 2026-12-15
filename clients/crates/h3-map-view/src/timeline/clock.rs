@@ -220,6 +220,15 @@ impl Loop {
         }
     }
 
+    /// The host's turn's timer ran `ms` through the battle `battle` it hosted (E24 M8 T6a,
+    /// design-m8 §8.35: a server's runs on through a battle against monsters, SRV-Q31, and the
+    /// battle takes none of the map's time): known to the loop from 0 on, the timer running at
+    /// the battle's hand-over is moved on by it there.
+    pub fn timer_ran(&mut self, battle: u32, ms: u32) {
+        self.ran.retain(|(b, _)| *b != battle);
+        self.ran.push((battle, ms));
+    }
+
     /// The host's session kept a message at `t` on another player's turn (E24 M8 T5b2c3c,
     /// design-m8 §8.28; MCL-Q104 (b)): a box the viewer opened that shows then closes at `t` with
     /// its cancel ([`Hosted::kept`](crate::reach::Hosted::kept)); nothing without a host.
@@ -252,4 +261,17 @@ pub(super) fn timed_out(open: &Open) -> u16 {
         .into_iter()
         .find(|&id| dialog.item(id).is_some())
         .unwrap_or(boxes::OK)
+}
+
+/// The battle `battle` handed over (E24 M8 T6a, design-m8 §8.35): `timer`, the one running then,
+/// moved on by the host's time the battle took as `ran` tells it ([`Loop::timer_ran`]), its
+/// start and its last warning as long before: a warning that fell inside the battle is due at
+/// once, as the original's poll finds one after a pause (*provisional*). Nothing where the host
+/// told none, or no timer runs.
+pub(super) fn ran_through(ran: &[(u32, u32)], timer: Option<&mut TurnTimer>, battle: u32) {
+    let ran = ran.iter().find(|(b, _)| *b == battle);
+    if let (Some(&(_, ms)), Some(timer)) = (ran, timer) {
+        timer.start -= i64::from(ms);
+        timer.last -= i64::from(ms);
+    }
 }

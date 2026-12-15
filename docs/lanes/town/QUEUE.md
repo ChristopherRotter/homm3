@@ -10,21 +10,46 @@ at T85, `TWN-Q51`, decisions 314 to 319; surveyed and designed at T86, `TWN-Q52`
 T10, T20, T30, T41, T51, T61, T72 and T85) in `E09-archive.md`. Each task's cut confirmed at its start; every entry's acceptance includes the
 Definition of Done (`docs/05-testing.md`).
 
-**E09 T91e and T91f** (next; T91a to T91d2b done 2026-12-14 and -15: #1651, #1653, #1659,
-#1665, #1671, `town/e09-t91d2b`'s pull request): E18's town tree (§169; decisions 316, 330; the
-"As built" paragraphs at T91a to T91d2b): **T91e** the view and the wire (lifts `TWN-STUB-30`:
-`TownBuildingsView`'s `Counts` of the part's length, `h3-protocol`'s `TownBuildings::available`
-and `Week::Of::creatures` lists (`week_kind`'s first two steps today), the town screen's growth and
-`GrowthInputs` past seven levels, `index_creature` and `Town::available_all` gone, `HireSeen`'s
-index meaning, the clients' readers (`town/fort.rs`, `town/played.rs`, `town_window.rs`,
-`town/fired.rs`), protocol + 1; `cross-lane`: server, map-client), T91f the appends (CT-75), the
-proof and the docs (the catalog's wording, ADR-0028 point 2's amendment draft, E18's rows); SoD's
-bytes equal throughout.
-
-**E09 T92** (queued): the audit of increment 9's exit criteria (§175); increment 9 and E09 closed
-(the README's row, `BACKLOG.md`, the archive).
+**E09 T92** (next; T91a to T91f done 2026-12-14 and -15: #1651, #1653, #1659, #1665, #1671,
+#1679, #1687, #1690): the audit of increment 9's exit criteria (§175, §169's seven);
+ADR-0028's amendment draft folded once the user accepts it
+(`adr-drafts/0028-amendment-lines-and-steps.md`); increment 9 and E09 closed (the README's row,
+`BACKLOG.md`, the archive).
 
 ## Inbox
+
+- 2026-12-15 (the ai lane, E31 T6e4a, `ai/e31-t6e4a`, `cross-lane` under AI-Q82 (1), AI-Q86; **built
+  in your file; yours from now on, one line for T6e3's trap**): `h3-game`'s `town/pool.rs` has
+  `HeroPool::world(viewer, known)`, the pool in E31's fair player's world (survey §5.2 row 39;
+  `E31-design.md` §5, "Built at T6e4a"): the types out of the map's game out with their masks;
+  the world's heroes' types (`known`) recorded and taken by their owners' colours; the viewer's
+  tavern as it is, its heroes' types offered with their away records at the day's maximum
+  (`stale` set, `full` cleared); every other record, away record and tavern none, every other
+  type free with every colour's bit. `GameState::world` (`state/world.rs`, the adventure lane's)
+  calls it. The trap: a new field of the pool, or of what a tavern view shows, changes `world`
+  in the same change.
+
+- 2026-12-15 (the ai lane, E31 T6e3, `ai/e31-t6e3`, `cross-lane` under AI-Q82 (1), AI-Q85; **built
+  in your crate and files; the part is yours from now on, one trap**): the towns' part of E31's
+  fair player's world (ADR-0030 point 14, `E31-design.md` §5, survey §5.2 rows 17, 18, 24, 29,
+  38). `h3-towns`' new `world.rs`: `Towns::world(part, shown)` and `TownShown` (its module
+  documentation the list): the slots up to the highest town shown, placeholders below; a town
+  shown its buildings as the view shows it; every other its faction's standard set
+  (`town_buildings_setup`'s without the draw) with the chains of the facts shown (fort, Capitol,
+  hall, the Grail building and Silo its income implies); `setup.rs`' `first` and `tavern` now
+  `pub(crate)`, `store.rs`' `parts` too and `of_parts` new. In `h3-adventure`:
+  `Merchants::world(open, viewer)` keeps the viewer's own sea points alone. **The trap** (for your
+  `TRAPS.md`): a change of what a viewer is shown of a town (the views, TWN-VEW-001 to -004) or a
+  new field of `Town`, `TownStatic` or the merchants' block changes `world.rs` (or
+  `Merchants::world`) in the same change, and a new role read by `fort_level`, `hall_level` or
+  `daily_income` its guess's chains.
+
+- 2026-12-15 (the adventure lane, E12 T28a, `adventure/e12-t28a`, `cross-lane` with the user's
+  consent; **in your paths; nothing to do**): `h3_adventure::SpellParams` gains the required
+  `visions_min_radius` (`[params.spells]`, Visions' least radius, E12's increment 3 design note
+  §43), so `crates/h3-game/src/town/tests/travel.rs`' Town Portal fixture names it (3). The town
+  part's own Visions fields (`visions_factor`, `visions_min_radius`, `[town_visions]`) stay until
+  E12 T29 moves Visions to one model (decision 64; your inbox then).
 
 - 2026-12-15 (the ai lane, E31 T6e2, `ai/e31-t6e2`, `cross-lane` under AI-Q82 (1), AI-Q84; **built
   in your file, for your review; one trap**): `Merchants::world(open)` in `h3-adventure`'s

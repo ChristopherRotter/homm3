@@ -3551,3 +3551,109 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   amount, a Prison empty rather than a prisoner with an empty army); a dwelling of the viewer's
   team without guards (design §5's "N for its owner's team"); a mine's guards by their hint where
   design §5 had none for a mixed hint (none would show no guards: property 1).
+
+## T6e3 — the towns' part of the world (2026-12-15, increment 6)
+
+- **Start.** A cloud clone at `master` c1c6093 (T6e2's #1682 merged); the PC's engine set staged
+  at the start; the setup's baseline found the code verified on c1c6093 (light gates only).
+  **AI-Q85:** T6e3 whole (offered the town store first or the adventure map's towns first).
+- **Built** (`cross-lane` under AI-Q82 (1); each module's documentation the record):
+  - **`h3_towns`' `world.rs`:** `Towns::world(part, shown)` and `TownShown` (`Object`, `Seen`,
+    `Top`, each with the public `owned`; `Buildings`), the caller's (`GameState::world` passes its
+    town views' levels at T6e4, as `WorldShown`). The slots up to the highest town shown, a
+    placeholder below it (the part's first record's faction, the standard set of a neutral town
+    without a fort, no static part). A town shown its buildings (TWN-VEW-004) as its view shows it:
+    the sets, the day's mark, the view's fourteen counts (`TWN-STUB-30`; the rest none), the
+    Portal, the guild's shown slots (`shown_slots`: nothing above the guild level, no spare without
+    a Library), the Vortex's flag, the Pond; the record shared when it is so already. Every other
+    shown town a guessed record: the faction's standard set (`town_buildings_setup`'s without the
+    draw: the Village Hall; an owned town's Tavern and, with a fort, its level-1 dwelling; a neutral
+    one's level-1 and level-2 dwellings) with the chains of the facts shown, so that they read the
+    same: from its view (`Seen`) the fort level's building and a Capitol, from the top level
+    (`Top`) the hall's building and the Grail building and Silo its day's income implies (the first
+    of the four sets that reads the same income: a part's Silo may pay gold); nothing forbidden,
+    available or in the guild, no Portal or Pond, the Vortex set; the day's mark from its view. A
+    town shown by its object alone (`Object`: the fringe under `ADV-QUIRK-1`, or known and hidden
+    again) the standard set with no fort. The static parts: a name from its view, the Aurora set
+    where its buildings show, no events. `setup.rs`' `first` and `tavern` and `store.rs`' `parts`
+    made `pub(crate)`, `Towns::of_parts` new.
+  - **The adventure map's towns** (`state/world.rs`, `world/contents.rs`): the viewer's own town
+    as it stands; another's garrison its upper bar (its garrison hero's army where one stands) as
+    the viewer's level shows it (`garrison_seen`, a map garrison's; `WorldShown::garrison_level`
+    now a town's too), none where that is empty; no garrison hero but the viewer's own (the
+    observation names none, so property 2 forbids keeping another's id); a formation loose but the
+    viewer's own; a boat spot its owner's team's, as a Shipyard's tile (before, every seen
+    town's); the merchants' block's towns' sea points the viewer's own, every other player's 0
+    (`Merchants::world(open, viewer)`, the town lane's file).
+  - **Property 1's one gap** (recorded in `E31-design.md` §5 and T6e4's row): the popup's top-level
+    mark of another player's garrison hero (`TownOwnerView::garrison_hero`, TWN-VEW-001) reads
+    false in a world, the hero dropped with no id to keep it by.
+  - Rows 17, 18, 24, 29 and 38 built (the survey's last column unchanged; no new row: the towns'
+    events and Aurora sets, which no view shows, are read by no row of the port).
+- **Tests:** `h3-towns`' `world/tests.rs` (5, the session's): each level's facts read the same in
+  the world as in the game (`fort_level`, the Capitol, the day's mark; the hall and the income;
+  the buildings' view's fields) and the world of a world is that world, over the Keep's towns of
+  every fact and the Marsh's gold-paying Silo; pairs of one view per level give one world (the
+  guild's unshown slots, the counts past the view's, other events and Aurora sets); the slots,
+  placeholders, static parts and the shared record; the guessed sets asserted. `h3-adventure`'s
+  `state/tests/world_towns.rs` (4, by one worker sub-agent, which found no gap): properties 1 and 3
+  for red, blue and a non-player with garrison heroes, formations, boat spots and sea points
+  (allies or not, levels 0 to 3, both profiles); pairs of one projection for red (another's
+  garrison by slot, by count within its word, any at level 0; a garrison hero swapped for another
+  with its army or for none; formation, boat spot, sea points); what the world keeps by level and
+  team. A level is given by the indices of the state the world is built from (the ai lane's
+  `TRAPS.md`).
+- **Agent's calls** (change freely): the guessed standard set (no level-2 dwelling for an owned
+  town, the draw's chance never taken); an `Object` town's name none and no fort; the Aurora set
+  only where the buildings show (the town's map bans, which no view shows, decide it); the Vortex
+  flag set in a guessed town; a placeholder shared by every slot; the boat spot by team, as a
+  Shipyard's tile (the spot reads tiles the viewer may not see); the sea points the viewer's own,
+  an ally's 0.
+
+## T6e4a — the game's part of the world, the assembly (2026-12-15, increment 6)
+
+- **Start.** A cloud clone at `master` 16902f4 (T6e3's #1686 merged); the PC's engine set staged
+  at the start; the setup's baseline lost to a VM restart (`master`'s CI green on 16902f4 stands
+  in). **AI-Q86:** T6e4 cut in two (T6e4a the assembly and the game's own fields, T6e4b the
+  guesses of their own and the cost); `cross-lane` again (adventure, town).
+- **Built** (`cross-lane` under AI-Q82 (1); the module's documentation the record):
+  - **`h3_game`'s `state/world.rs`:** `GameState::world(rules, viewer, seed)`. What the parts are
+    given comes from the game's own observation of the viewer (`observe`): the heroes' types and
+    shown armies (`WorldShown::army`, new in `h3-adventure`: an ally's, GAM-TEM-004, and a
+    meeting's, GAM-TEM-003, kept; T6e1 had guessed them, which the adventure part's own
+    properties could not see), each map garrison's and town's level by its object index, the
+    open window (a hire window or a market on the map), the merchants' (a town's market with
+    its Buy screen), each town's `TownShown` from its view's parts or, without a view, its object.
+  - **The game's own fields:** the master seed and every stream from `seed`; another player's
+    treasury empty (row 25) and its turns without a town none; another player's decisions and
+    every rest none; the viewer's decisions with the objects they name by index (a mine's army
+    dialog, a Hill Fort's or an Altar's visit, a garrison's exchange, a hire window or a market
+    on the map) renumbered by type and anchor, its battle `BattleState::determinized` for its side
+    (`OpenBattle::world`); the hero store up to the highest id kept (the heroes on the world's map
+    and in garrisons, the viewer's tavern heroes, the heroes the conditions and the quest log
+    name), the shown details kept, every other its type's starting record (`guessed`: rows 11's
+    and 28's details), an id between them the first type's; the viewer's tavern heroes as their
+    view shows them (row 39; the hidden backpack places, which the view counts, the last shown
+    again); `Progression::world` (the level seeds drawn anew); `HeroPool::world` (the town lane's
+    file); the calendar (the conditions, the timed events firing for the viewer today, its build's
+    town events).
+  - **Deviations from the design's table** (recorded in `E31-design.md` §5): the starting record
+    keeps the book its type starts with and the Catapult (GAM-HER-001's defaults); a tavern hero's
+    spell points are its view's and its hidden backpack places filled, so that property 1 holds.
+  - **Property 1's gaps** now three: T6e3's garrison-hero mark; an open garrison exchange's view,
+    which names its garrison by object index (`DecisionView::Exchange::garrison`: a leak of an
+    index, the adventure lane's inbox); row 27's guards until T6e4b.
+- **Tests:** `h3-game`'s `tests/world.rs` (`holds`: properties 1 and 3 for every player; the pair
+  of property 2 over another's treasury, spell points, spells and backpack; an open decision's
+  renumbered object; a logged quest's unseen hero) and `holds` called about 30 times in 19 feature
+  test files at the moment their decision or window is open (a worker sub-agent: every line and
+  region of the new code covered by `h3-game`'s own tests). It found one bug: the viewer's build
+  town events were dropped from a world whose calendar kept nothing else (fixed). `h3-sim`'s
+  `every_players_world_of_the_played_maps_shows_it_the_game_and_is_its_own`: the five fixture
+  maps played a week by the computers, properties 1 and 3 for both players at every answer and
+  every 11th command (a throwaway run: every command of two weeks, about 4 600, all held).
+- **Verify:** the adventure scope with original data (it covers `h3-game` and `h3-adventure`): all
+  pass but `check-lane` (`--cross-lane` passes) and `master`'s 4 coverage regions
+  (`setup.rs:968`); bench-check passes (no hot path changed; each workload within +0.2 %);
+  `h3-sim`'s and `h3-towns`' tests and the workspace's clippy pass.
+- No version moved; no rule's behaviour changed. The adventure and town lanes told (inbox).

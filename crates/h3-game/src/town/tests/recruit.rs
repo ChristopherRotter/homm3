@@ -14,7 +14,7 @@ use h3_adventure::{HireDialog, HireError, HireSource, HireTarget};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{ArmyStack, PlayerId, TownId};
 use h3_towns::{
-    BuildingId, BuildingRoles, Dwelling, RecruitSource, Summoned, TownArmy, TownCommand,
+    BuildingId, BuildingRoles, Counts, Dwelling, RecruitSource, Summoned, TownArmy, TownCommand,
     TownCommandError,
 };
 
@@ -163,7 +163,7 @@ fn seen(game: &GameState, rules: &GameRuleset, player: PlayerId) -> Option<HireV
 }
 
 /// The owner's counts `events` last told for `town`, if any.
-fn told_counts(events: &[GameEvent], player: PlayerId, town: TownId) -> Option<[u16; 14]> {
+fn told_counts(events: &[GameEvent], player: PlayerId, town: TownId) -> Option<Counts> {
     events.iter().rev().find_map(|e| match *e {
         GameEvent::TownChanged {
             player: p,
@@ -207,6 +207,7 @@ fn a_recruitment_opens_the_towns_dialog_for_its_owner_alone() {
         })
     );
     assert_eq!(seen(&game, &rules, BLUE), None);
+    crate::tests::world::holds(&game, &rules);
     // Its answers: the most of the imps (the count, the treasury's 100 and the room's), then
     // `Close`; nothing else while it is open.
     assert_eq!(
@@ -289,7 +290,7 @@ fn a_purchase_pays_lowers_the_count_and_joins_the_garrison() {
         ]
     );
     // The owner's view told with the count lowered, then the one-creature dialog closed.
-    assert_eq!(told_counts(&events, RED, T0).map(|c| c[0]), Some(11));
+    assert_eq!(told_counts(&events, RED, T0).map(|c| c.get(0)), Some(11));
     assert_eq!(
         events.last(),
         Some(&GameEvent::DecisionClosed { player: RED })
@@ -378,6 +379,7 @@ fn the_portals_purchase_keeps_its_creature() {
         }]
     );
     let view = seen(&game, &rules, RED).unwrap();
+    crate::tests::world::holds(&game, &rules);
     assert_eq!(
         view.creatures,
         [HireCreature {

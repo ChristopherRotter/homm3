@@ -897,7 +897,7 @@ fn check_event(core: &Ruleset, players: usize, event: &TimedEventSetup) -> bool 
 }
 
 /// The lowest default experience, and the width of its draw (GAM-HER-001: 40 to 90).
-const DEFAULT_EXPERIENCE: (u32, u32) = (40, 50);
+pub(crate) const DEFAULT_EXPERIENCE: (u32, u32) = (40, 50);
 
 /// A hero's details when the game is built (GAM-HER-001): the setup's customisations, else the
 /// defaults (survey `E08-battles.md` §6.2): level 1; an experience of 40 + a draw of 0 to 50

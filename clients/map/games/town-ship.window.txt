@@ -1,0 +1,27 @@
+# E24 M7's T90 read-in (design-m7 §7.56): the town screen's facts asked and a switch's `Switch` in
+# play, on the town set's `ship-play` situation (Red's Castle Ashford with every building and a boat
+# on its Shipyard's spot; Red's Castle Briarwood with a visitor carrying a book): write its map with
+# `h3-map-view situation map/town/situations/ship-play.toml --out <m>.h3m`, gzip it (`gzip -c`),
+# then `h3play.py run clients/map/games/town-ship.window.txt --map <m>.gz`. Ashford's slot chosen
+# and opened (`town open 0`; its screen's facts: the ship drawn over the Shipyard, as the recorded
+# `castle-ship` still), Down: Briarwood (`town switch 1`: its visitor learns the guild's spells, the
+# report's `HeroChanged`), Exit. Points at scale 1: the town list's slot i at (771, 228 + 32 i),
+# Exit (760, 555).
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen with the ship
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot town-ship
+# Down: Briarwood, its `Switch`
+key Down
+wait 1
+shot town-switch
+click 760 555
+wait 1.5
+shot map-back
+quit

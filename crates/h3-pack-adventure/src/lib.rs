@@ -91,11 +91,17 @@
 //!
 //! [params.spells]                  # E08 T142a (increment 15's design note §3): required when
 //! door_points = [300, 300, 300, 200] # the part binds summon_boat, scuttle_boat,
-//! portal_points = [300, 300, 300, 200] # dimension_door or town_portal; the door's movement
-//! target_range = [9, 8]            # points by mastery (ADV-SPL-009), Town Portal's (E09 T77b,
-//! boats_most = 64                  # TWN-TPT-001), the window of the door's and Scuttle Boat's
-//!                                  # targets (dx, dy from 1; ADV-SPL-004, -008), the most boats
-//!                                  # in use at which Summon Boat makes one (ADV-SPL-003)
+//! portal_points = [300, 300, 300, 200] # dimension_door, town_portal or visions; the door's
+//! target_range = [9, 8]            # movement points by mastery (ADV-SPL-009), Town Portal's
+//! boats_most = 64                  # (E09 T77b, TWN-TPT-001), the window of the door's and
+//! visions_min_radius = 3           # Scuttle Boat's targets (dx, dy from 1; ADV-SPL-004, -008),
+//!                                  # the most boats in use at which Summon Boat makes one
+//!                                  # (ADV-SPL-003), Visions' least radius (E12 T28a, ADV-INF-005)
+//!
+//! [adventure_visions]              # optional, in any pack (E12 T28a, increment 3's design note
+//! creatures = ["rogue"]            # §43): creatures whose stack gives a hero Visions' top
+//!                                  # level, each named by one pack at most; needs a binding of
+//!                                  # visions
 //!
 //! not_random_monsters = ["azure_dragon"] # top-level, before any table (E08 T20a2a): creatures
 //!                                  # no random monster becomes (ADV-MON-003)
@@ -122,10 +128,12 @@
 //! name = "Clear river"
 //!
 //! [[spell]]                        # E08 T142a (ADV-SPL-001): a core spell of the adventure
-//! spell = "fly"                    # category acts on the map as one of the six effects
+//! spell = "fly"                    # category acts on the map as one of the ten effects
 //! effect = "fly"                   # (summon_boat, scuttle_boat, fly, water_walk,
 //!                                  # dimension_door, town_portal: bound since E09 T77b, cast
-//!                                  # from E09 T78); each spell and each effect once
+//!                                  # from E09 T78; visions, view_earth, disguise, view_air:
+//!                                  # bound since E12 T28a, cast from E12 T28b and T34); each
+//!                                  # spell and each effect once
 //!
 //! [[terrain_walker]]               # E08 T40 (ADV-MOV-003): an army with a stack of the creature
 //! creature = "nomad"               # counts the terrain as the other for every price of a step
@@ -415,6 +423,14 @@ struct AdventureFile {
     spell: Vec<SpellDto>,
     #[serde(default)]
     bonus_resource: Vec<BonusResourceDto>,
+    adventure_visions: Option<VisionsDto>,
+}
+
+/// The pack's `[adventure_visions]` (E12 T28a).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct VisionsDto {
+    creatures: Vec<String>,
 }
 
 /// A scenery range in the file (E12 T9): exactly two classes, the first and the last (a `[u32; 2]`
@@ -467,6 +483,10 @@ enum EffectDto {
     WaterWalk,
     DimensionDoor,
     TownPortal,
+    Visions,
+    ViewEarth,
+    Disguise,
+    ViewAir,
 }
 
 impl From<EffectDto> for AdventureSpell {
@@ -478,6 +498,10 @@ impl From<EffectDto> for AdventureSpell {
             EffectDto::WaterWalk => Self::WaterWalk,
             EffectDto::DimensionDoor => Self::DimensionDoor,
             EffectDto::TownPortal => Self::TownPortal,
+            EffectDto::Visions => Self::Visions,
+            EffectDto::ViewEarth => Self::ViewEarth,
+            EffectDto::Disguise => Self::Disguise,
+            EffectDto::ViewAir => Self::ViewAir,
         }
     }
 }
@@ -489,6 +513,7 @@ struct SpellParamsDto {
     portal_points: [u32; 4],
     target_range: [u8; 2],
     boats_most: NonZeroU16,
+    visions_min_radius: u8,
 }
 
 #[derive(Deserialize)]
@@ -1757,6 +1782,12 @@ pub fn parse_adventure(
             })
         })
         .collect::<Result<_, KeyError>>()?;
+    let visions = file
+        .adventure_visions
+        .iter()
+        .flat_map(|v| &v.creatures)
+        .map(|k| reference(pack, k))
+        .collect::<Result<_, KeyError>>()?;
     let altar_factions = file
         .altar_faction
         .iter()
@@ -1904,6 +1935,7 @@ pub fn parse_adventure(
                         portal_points: s.portal_points,
                         target_range: s.target_range,
                         boats_most: s.boats_most,
+                        visions_min_radius: s.visions_min_radius,
                     }),
                     start,
                     obelisks: p.obelisks,
@@ -1911,6 +1943,7 @@ pub fn parse_adventure(
             })
             .transpose()?,
         spells,
+        visions,
         ..AdventurePack::new(manifest.clone())
     })
 }

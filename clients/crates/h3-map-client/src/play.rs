@@ -69,6 +69,7 @@ use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
     GameObservation, GameQuery, HeroFacts, Moves, Pos as WirePos, TownCommand, TownOffer,
+    TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -662,6 +663,9 @@ struct Kept {
     /// clock when play first read it (E24 M8 T5c1, design-m8 §8.31: a server's time left counts
     /// down from its receipt).
     clocked: (u32, u64),
+    /// A server's turn's time left when the viewer's battle was handed over (E24 M8 T6a,
+    /// design-m8 §8.35: [`window::Session::battle_ran`]), until its return was told.
+    battle_left: Option<u32>,
 }
 
 impl Kept {
@@ -1022,9 +1026,24 @@ where
             return None;
         }
         let seat = self.hot.battle()?;
-        // MCL-Q75 (b): the battle pauses the turn's timer (E24 M5 T6a, design §5.33).
-        self.kept.hold(now);
+        if self.hot.online() {
+            // A server's turn's timer runs on through the viewer's battle (E24 M8 T6a, design-m8
+            // §8.35; SRV-Q31: against monsters, its end the computer's): the session's clock not
+            // held, the time left at the hand-over kept for the return.
+            self.kept.battle_left = self.turn_left(now);
+        } else {
+            // MCL-Q75 (b): the battle pauses the turn's timer (E24 M5 T6a, design §5.33).
+            self.kept.hold(now);
+        }
         Some(seat)
+    }
+
+    fn battle_ran(&mut self, now: u64) -> Option<u32> {
+        // E24 M8 T6a: the server's time left at the hand-over less its time left now; none where
+        // the turn's timer no longer runs (its end passed the turn on).
+        let before = self.kept.battle_left.take()?;
+        let after = self.turn_left(now)?;
+        Some(before.saturating_sub(after))
     }
 
     fn army(&self, hero: u16) -> Option<Vec<ArmyStack>> {
@@ -1074,6 +1093,16 @@ where
         let asked = self.hot.ask(self.player, GameQuery::TownOffer { town })?;
         Ok(asked.map(|answer| match answer {
             Some(GameAnswer::TownOffer { offer, .. }) => offer,
+            _ => None,
+        }))
+    }
+
+    fn town_screen(&mut self, town: u16) -> Result<Option<Option<TownScreen>>, String> {
+        // E24 M7's T90 read-in: the town screen's facts, the engine's (`h3_game::town_screen`);
+        // asked without waiting as the hall's offer.
+        let asked = self.hot.ask(self.player, GameQuery::TownScreen { town })?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::TownScreen { screen, .. }) => screen,
             _ => None,
         }))
     }
@@ -1135,6 +1164,9 @@ where
     fn returned(&mut self, now: u64) -> Result<bool, String> {
         self.kept.release(now);
         self.hot.returned();
+        // Over the wire its `GameTurn` comes after the battle's last events (E24 M8 T6a): the
+        // turn runs on once it came.
+        self.hot.await_turn(self.player)?;
         Ok(self.runs(now))
     }
 
@@ -1849,6 +1881,9 @@ pub struct Windowed {
     pub run: Option<(u32, bool)>,
     /// The cursor drawn into the frames (the window's `--drawn-cursor`).
     pub drawn_cursor: bool,
+    /// An unattended run's battles pressed by the battle client's presser, not by hand (E24 M8
+    /// T6a, `--pressed`: the runner's battles; play's default, whose `--by-hand` is the reverse).
+    pub pressed: bool,
 }
 
 /// The seat of a server's game `online` played in a window of its own as `windowed` says, under
@@ -1868,8 +1903,9 @@ pub(crate) fn online_in_window(
         open_window(title, &windowed.folders, windowed.scale, windowed.mute)?;
     let mut options = window::Options::for_play(map, &folders, windowed.run, windowed.mute);
     options.drawn_cursor = windowed.drawn_cursor;
-    // An unattended run's battles by hand too: the seat is played by hand.
-    options.by_hand = windowed.run.is_some();
+    // An unattended run's battles by hand too: the seat is played by hand; pressed (E24 M8 T6a:
+    // the runner's battles) where asked.
+    options.by_hand = windowed.run.is_some() && !windowed.pressed;
     let host = (&mut win, &mut sound, None);
     online_viewed(online, rules, map, host, &options)
 }
@@ -1906,7 +1942,7 @@ pub(crate) fn online_viewed(
     // The game's turns as the lobby listed them (E24 M8 T5c1, design-m8 §8.31): the server's
     // clock in the view, its warnings, its expiry's box. A level-up's own time and the waits for
     // another's not shown yet.
-    // stub: MCL-STUB-37 (a level-up's time over the wire in the window: E24 M8 T6)
+    // stub: MCL-STUB-37 (a level-up's time over the wire in the window: E24 M8 T6b)
     let limit = online.host().turn_ms();
     // The seat's clock as read before the view (E24 M8 T5c1): its time left counted from now, the
     // window's clock (the view's setup counts).
@@ -1940,9 +1976,11 @@ pub(crate) fn online_viewed(
         window: &mut *window,
         sound: &mut *sound,
     };
-    // A battle of the seat's is hosted as the hot seat's, its seat's queries answered by a round
-    // trip each, Auto Combat refused (`MCL-STUB-31`); not tried yet.
-    // stub: MCL-STUB-33 (the window's battles over the wire: E24 M8 T6)
+    // The seat's own battle in its turn is hosted as the hot seat's (E24 M8 T6a, design-m8 §8.35):
+    // its targets asked without waiting, the turn's timer the server's (it runs on through a
+    // battle against monsters); Auto Combat refused (`MCL-STUB-31`). A battle begun in another
+    // player's turn and two humans' battle are T6b's.
+    // stub: MCL-STUB-33 (the window's battles over the wire but the seat's own: E24 M8 T6b)
     let (view, ok, end) = window::window(options, Source::Session(&mut viewed), host)?;
     let left = viewed.left.is_some();
     lines.push(format!("colour {colour}'s view:"));
@@ -2810,6 +2848,139 @@ pub(crate) mod tests {
             .count()
     }
 
+    /// A battle `seat` of `viewed`'s played to its end as the window plays it over a server (E24
+    /// M8 T6a): the view's pass at `now` and the session's pass between the seat's, each a few
+    /// milliseconds apart (the server's answers and the other side's turns come meanwhile), the
+    /// seat's turns played by `strike`.
+    fn fought_online(
+        viewed: &mut Viewed<'_, crate::remote::Remote>,
+        seat: &mut GameSeat,
+        now: u64,
+    ) {
+        use crate::hot_seat::tests::{fight, strike};
+        use crate::window::Session as _;
+        fight(
+            seat,
+            |s| {
+                assert!(viewed.tick(now).unwrap());
+                let refused = viewed.serve(s).unwrap();
+                assert!(refused.is_empty(), "{refused:?}");
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                Vec::new()
+            },
+            strike,
+        );
+    }
+
+    #[test]
+    fn a_server_s_view_fights_its_battle_against_monsters_over_the_wire() {
+        // E24 M8 T6a (design-m8 §8.35): Red's timed view (a minute's turn, read first at the
+        // host's 1 s) walks its twenty Archangels onto a thousand Peasants at 10 s: the battle
+        // opened from the seat's frames, its targets asked without waiting, the Peasants' turns
+        // the server's, fought to its end through the view's session. The turn's timer runs on
+        // through it (the server's, SRV-Q31): the 40 s to the return at 50 s are not given back,
+        // the battle's time told at the return. The level-up it opened is the seat's decision
+        // (answered by default where no box asks it); End Turn waits for Blue. The seat's record
+        // is the server's.
+        use crate::hot_seat::tests::hero;
+        use crate::remote::tests::{rules as host_rules, uploaded_pair};
+        use crate::window::Session as _;
+        use h3_battle_client::battle::Remote as _;
+        let file = MapFile::with("online-battle", &peasants("[[13, 20]]", 1_000), &[PEASANTS]);
+        let (mut online, _blue, host) = uploaded_pair("online-battle", &file.0, Some(60_000));
+        // The host's clock read first as the view's at 1 s, a second behind it from then.
+        host.elapse(1, 0);
+        let rules = host_rules();
+        let (map, red) = (PathBuf::from("game 1"), PlayerId::new(0));
+        let (ours, at) = hero(&online, red);
+        let mut kept = Kept {
+            clocked: (online.seat(red).unwrap().clocked(), 1_000),
+            ..Kept::default()
+        };
+        let mut viewed = online_view(&mut online, (&map, &rules), (red, 0), &mut kept);
+        assert!(viewed.tick(1_000).unwrap());
+        assert!(viewed.battle(5_000).is_none());
+        let north = WirePos { y: at.y - 1, ..at };
+        host.elapse(1, 9_000);
+        assert_eq!(viewed.walk(10_000, ours, vec![north]).unwrap(), None);
+        let mut seat = viewed.battle(10_000).unwrap();
+        // The battle fought at the host's 49 s.
+        host.elapse(1, 49_000);
+        fought_online(&mut viewed, &mut seat, 50_000);
+        assert!(seat.over());
+        assert!(viewed.returned(50_000).unwrap());
+        assert_eq!(viewed.battle_ran(50_000), Some(40_000));
+        assert_eq!(viewed.battle_ran(50_000), None);
+        // The level-up holds the game: the turn's timer stopped with 11 s left.
+        assert_eq!(viewed.turn_left(55_000), Some(11_000));
+        assert!(matches!(viewed.decision(), Some(Decision::LevelUp { .. })));
+        let mut lines = Vec::new();
+        window::close_levels(&mut viewed, 50_000, &mut lines).unwrap();
+        assert_eq!(viewed.decision(), None);
+        assert!(!lines.is_empty());
+        assert_eq!(viewed.end_turn(51_000).unwrap(), Ended::Waits);
+        let mut lines = Vec::new();
+        crate::connect::checked(&mut online, &mut lines).unwrap();
+        assert!(
+            lines[0].starts_with("the seat's record: the server's, messages 1 to "),
+            "{lines:?}"
+        );
+    }
+
+    #[test]
+    fn a_server_s_turn_run_out_in_its_battle_has_the_server_play_it_out() {
+        // E24 M8 T6a (design-m8 §8.35; SRV-Q31): Red's minute runs out in its battle against the
+        // Peasants, its human idle: the server's computer plays Red's side to the end, answers the
+        // level-up by its default and ends Red's turn. The view hosts the battle to its end with
+        // nothing of its own sent; its return passes the turn on with no time of the turn's to
+        // tell, and the view, which shows the expiry then, waits for Blue's turn. The seat's
+        // record is the server's.
+        use crate::hot_seat::tests::hero;
+        use crate::remote::tests::{rules as host_rules, uploaded_pair};
+        use crate::window::Session as _;
+        use h3_battle_client::battle::Remote as _;
+        let file = MapFile::with(
+            "online-run-out",
+            &peasants("[[13, 20]]", 1_000),
+            &[PEASANTS],
+        );
+        let (mut online, _blue, host) = uploaded_pair("online-run-out", &file.0, Some(60_000));
+        host.elapse(1, 0);
+        let rules = host_rules();
+        let (map, red) = (PathBuf::from("game 1"), PlayerId::new(0));
+        let (ours, at) = hero(&online, red);
+        let mut kept = Kept {
+            clocked: (online.seat(red).unwrap().clocked(), 1_000),
+            ..Kept::default()
+        };
+        let mut viewed = online_view(&mut online, (&map, &rules), (red, 0), &mut kept);
+        assert!(viewed.tick(1_000).unwrap());
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(viewed.walk(10_000, ours, vec![north]).unwrap(), None);
+        let mut seat = viewed.battle(10_000).unwrap();
+        host.elapse(1, 61_000);
+        for _ in 0..2_000 {
+            assert!(viewed.serve(&mut seat).unwrap().is_empty());
+            seat.poll(0).unwrap();
+            if seat.over() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(seat.over());
+        assert!(!viewed.returned(62_000).unwrap());
+        assert_eq!(viewed.battle_ran(62_000), None);
+        assert_eq!(viewed.decision(), None);
+        assert!(!viewed.tick(62_100).unwrap());
+        assert_eq!(viewed.end_turn(62_200).unwrap(), Ended::Waits);
+        let mut lines = Vec::new();
+        crate::connect::checked(&mut online, &mut lines).unwrap();
+        assert!(
+            lines[0].starts_with("the seat's record: the server's, messages 1 to "),
+            "{lines:?}"
+        );
+    }
+
     #[test]
     fn a_server_s_view_dropped_in_its_turn_re_joins_and_plays_on() {
         // E24 M8 T5c2 (design-m8 §8.32): Red's view drops its connection at its first pass on day
@@ -3605,6 +3776,7 @@ pub(crate) mod tests {
             rules: &rules,
             picks: None,
             bugs: Bugs::Original,
+            screens: &[],
         };
         let mut pixels =
             h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
@@ -3838,6 +4010,7 @@ pub(crate) mod tests {
             rules: &rules,
             picks: None,
             bugs: Bugs::Original,
+            screens: &[],
         };
         // Red's `Open` of its town: the visitor's level-up decision opened.
         let opened = TownOpened::Listed(0);
@@ -3946,6 +4119,181 @@ pub(crate) mod tests {
             .and_then(|h| h.details.as_ref())
             .map(|d| d.level);
         assert_eq!(level, Some(2));
+    }
+
+    /// `ship-play` (E24 M7's T90 read-in: `castle-ship`'s Red's Castle Ashford with every building
+    /// and a boat on its Shipyard's spot, and Red's Briarwood, a Fort and the Mage Guild's first two
+    /// levels, whose visitor carries a spell book) and the original's recorded `castle-ship` still.
+    const SHIP_PLAY: &str = include_str!("../../../map/town/situations/ship-play.toml");
+    const CASTLE_SHIP_KEPT: &str = include_str!("../../../map/town/kept/castle-ship.toml");
+
+    #[test]
+    fn play_s_town_screen_asks_its_facts_and_sends_the_switch() {
+        // E24 M7's T90 read-in (design-m7 §7.56): the opening's town screen's facts asked after
+        // its `Open` (`GameQuery::TownScreen`, a hot seat's at once): the ship standing as the
+        // original's recorded `castle-ship` (its kept standing set, every piece), none without the
+        // answer; a switch sends `TownCommand::Switch` (MCL-Q304: Briarwood's visitor learns its
+        // guild's spells) and asks the new town's facts; on another player's turn no `Switch`. On
+        // the installation's archives (skipped without them).
+        use crate::dialogs::{Dialog, Input};
+        use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources, opened_town};
+        use crate::town_screen::Kit;
+        use h3_map_view::reach::TownOpened;
+        use h3_protocol::wire::game::TownCommand;
+        use h3_sdl::{Event, Key};
+        use window::Session as _;
+        let install = files::default_install();
+        if !install.join("Data").exists() {
+            return;
+        }
+        let dir = files::default_map();
+        let layout = files::load_layout(&dir).unwrap();
+        let map_tables = files::load_tables(&dir).unwrap();
+        let tables =
+            h3_battle_client::assets::load(&dir.join("../assets"), h3_battle_client::assets::ALL)
+                .unwrap();
+        let lods = files::read_archives(&install).unwrap();
+        let archives = files::parse_archives(&lods).unwrap();
+        let catalogue = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+        let keys = h3_map_view::keys::Keys::original();
+        let town_tables = (
+            crate::town::load_table(&dir).unwrap(),
+            crate::town::load_town_layout(&dir).unwrap(),
+        );
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let situation = Situation::parse(SHIP_PLAY).unwrap();
+        let templates = files::templates(&archives).unwrap();
+        let bytes = crate::situation::map_bytes(&situation, &install, &templates).unwrap();
+        let temp = std::env::temp_dir().join(format!("h3-map-client-play-{}", std::process::id()));
+        fs::create_dir_all(&temp).unwrap();
+        let file = MapFile(temp.join("town-ship.h3m"));
+        fs::write(&file.0, h3_map::writer::gzip(&bytes)).unwrap();
+        let (_, raw) = crate::paint::read_map(&file.0).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&raw).unwrap();
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let mut kept = Kept::default();
+        let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+        let manifest = viewed.record().unwrap().0.header.manifest;
+        let bare = Sources {
+            layout: &layout,
+            tables: &map_tables.map,
+            texts: &catalogue,
+            town: &town_tables,
+            battle: &tables,
+            map: &art,
+            rules: &rules,
+            picks: None,
+            bugs: Bugs::Original,
+            screens: &[],
+        };
+        // Ashford's `Open`, then its screen's facts: the ship.
+        let opened = TownOpened::Listed(0);
+        let ashford = opened_town(&viewed.view().unwrap(), opened, &bare).unwrap();
+        assert_eq!(
+            viewed.town(0, TownCommand::Open { town: ashford }).unwrap(),
+            None
+        );
+        let answer = viewed.town_screen(ashford).unwrap().unwrap().unwrap();
+        assert!(answer.ship);
+        let screens = [(ashford, answer)];
+        let sources = Sources {
+            screens: &screens,
+            ..bare
+        };
+        let view = viewed.view().unwrap();
+        let facts = Facts::of(&view, opened, &sources, 0).unwrap();
+        let recorded: toml::Value = toml::from_str(CASTLE_SHIP_KEPT).unwrap();
+        let recorded: Vec<u8> = (recorded["standing"].as_array().unwrap().iter())
+            .map(|n| u8::try_from(n.as_integer().unwrap()).unwrap())
+            .collect();
+        assert_eq!(facts.towns[0].standing, recorded);
+        let without = Facts::of(&view, opened, &bare, 0).unwrap();
+        assert!(!without.towns[0].standing.contains(&20));
+        let listed = facts.list[1].clone();
+        let briarwood = listed.town;
+        let spells_of = |viewed: &dyn window::Session| {
+            let view = viewed.view().unwrap();
+            let [_, visitor] = h3_map_view::town::played::heroes(&view, &listed);
+            (view.heroes.iter())
+                .find(|h| Some(h.id) == visitor)
+                .and_then(|h| h.details.as_ref())
+                .map(|d| d.spells.len())
+                .unwrap()
+        };
+        let before = spells_of(&viewed);
+        let open = |facts: Facts| {
+            let mut kit = Kit::new(
+                town_tables.clone(),
+                (&layout, &map_tables.map, &catalogue),
+                &archives,
+            )
+            .unwrap();
+            let halls = Halls::of(&facts, &rules, &mut kit).unwrap();
+            (Chain::new(facts), kit, halls)
+        };
+        let fixed = |halls, waiting| Fixed {
+            layout: &layout,
+            tables: &map_tables.map,
+            texts: &catalogue,
+            town: &town_tables,
+            battle: &tables,
+            map: &art,
+            manifest: &manifest,
+            picks: None,
+            bugs: Bugs::Original,
+            colour: 0,
+            halls,
+            waiting,
+            keys: &keys,
+        };
+        let key = |town: &mut dyn Dialog, now: u64, k: Key| {
+            town.input(&Input::Event(Event::Key(k), None), now);
+            town.input(&Input::Event(Event::KeyUp(k), None), now);
+        };
+        let told = |lines: &[String], text: &str| lines.iter().any(|l| l.contains(text));
+        let at = (0, [233, 470]);
+        // Down: Briarwood's `Switch` taken, its screen's facts asked (no ship: no Shipyard).
+        let (chain, kit, halls) = open(facts);
+        let s: &mut dyn window::Session = &mut viewed;
+        let mut town = Hosted::open(
+            &chain,
+            kit,
+            (s, fixed(&halls, false)),
+            at,
+            (true, Bugs::Original),
+            &[],
+        )
+        .unwrap();
+        town.tick(400);
+        let lines = town.report();
+        assert!(!told(&lines, "'s screen:"), "{lines:?}");
+        key(&mut town, 500, Key::Down);
+        town.tick(1_000);
+        let lines = town.report();
+        let switch = format!("Switch {{ town: {briarwood} }} taken");
+        assert!(told(&lines, &switch), "{lines:?}");
+        let screen = format!("town {briarwood}'s screen: ship false");
+        assert!(told(&lines, &screen), "{lines:?}");
+        drop(town);
+        assert!(spells_of(&viewed) > before);
+        // On another player's turn: the switch's facts asked, no `Switch` sent.
+        let again = Facts::of(&viewed.view().unwrap(), opened, &sources, 0).unwrap();
+        let (chain, kit, halls) = open(again);
+        let s: &mut dyn window::Session = &mut viewed;
+        let mut town = Hosted::open(
+            &chain,
+            kit,
+            (s, fixed(&halls, true)),
+            at,
+            (true, Bugs::Original),
+            &[],
+        )
+        .unwrap();
+        key(&mut town, 500, Key::Down);
+        let lines = town.report();
+        assert!(told(&lines, "switched to Briarwood"), "{lines:?}");
+        assert!(!told(&lines, "Switch {"), "{lines:?}");
     }
 
     #[test]

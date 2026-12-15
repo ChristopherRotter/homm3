@@ -2,7 +2,8 @@
 # for tests: an override of the synthetic pack's `vale`, as the SoD pack's of the moats (since
 # E09 T36 one of its tavern weights too, as the AB pack's Conflux classes in the base records),
 # and a Visions creature, as the AB pack's Rogue (E09 T8c2); since E09 T56 a Transformer dragon, as
-# the AB pack's four dragons.
+# the AB pack's four dragons; since E09 T91f a line appended to `vale` with its dwelling, the
+# level-8 `colossus` (E18's CT-75: as WoG's 8th level onto SoD's records).
 
 [town_visions]
 creatures = ["lurker"]
@@ -16,3 +17,11 @@ moat = "damaging"
 siege_obstacles = true
 silo = { "synthetic:shard" = 3 }
 tavern = { "synthetic:sage" = 4 }
+creatures = [["colossus"]]          # line 3, after the record's two
+
+  [[town_override.building]]        # after the record's buildings, its key new to the record
+  key = "colossus_den"
+  name = "Colossus Den"
+  requires = ["dwelling_2"]
+  cost = { "synthetic:coin" = 20000, "synthetic:shard" = 10 }
+  dwelling = [3, 0]

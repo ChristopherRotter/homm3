@@ -67,7 +67,7 @@ use h3_map_view::town::played;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, ChestChoice, ChoiceKind, Consent,
     Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
-    Pos as WirePos, SchoolChoice, SkillOffer, TownCommand, TownOffer,
+    Pos as WirePos, SchoolChoice, SkillOffer, TownCommand, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -442,7 +442,8 @@ pub(crate) trait Session {
     /// `h3_battle_client::battle::Ground::load_game` and hosts the element), the session's clock
     /// held from the host's `now` (ms) until [`Session::returned`] (MCL-Q75 (b), the user at
     /// T6a, *provisional* in play's host: every battle pauses the turn's timer and gives its time
-    /// back, no battle clock). None without one (each source but play's).
+    /// back, no battle clock); a server's not held (E24 M8 T6a: its turn's timer runs on,
+    /// [`Session::battle_ran`]). None without one (each source but play's).
     fn battle(&mut self, _now: u64) -> Option<GameSeat> {
         None
     }
@@ -518,6 +519,18 @@ pub(crate) trait Session {
     fn offer(&mut self, _town: u16) -> Result<Option<Option<TownOffer>>, String> {
         Ok(Some(None))
     }
+    /// The town screen's facts of the town `town` now (`GameQuery::TownScreen`, E24 M7's T90
+    /// read-in, design-m7 §7.56; E09 design §168: the ship, each index's week of growth and the
+    /// growth box's map parts): none for a town neither the viewer's nor its hero's visit of an
+    /// ally's, or without a host (each source but play's). Asked without waiting, as
+    /// [`Session::offer`]: none outside while its answer has not come; a query, so asked on
+    /// another player's turn too.
+    ///
+    /// # Errors
+    /// The session's.
+    fn town_screen(&mut self, _town: u16) -> Result<Option<Option<TownScreen>>, String> {
+        Ok(Some(None))
+    }
     /// The spells in the book of the viewer's hero `hero` now (`GameQuery::Book`, E24 M6 T5c2,
     /// design-m6 §6.22: the cast button's book and the hero screen's Spell Book), each at its
     /// mastery and cost on the hero's ground; none for a hero not its own, or without a host
@@ -573,6 +586,15 @@ pub(crate) trait Session {
     /// The session's.
     fn returned(&mut self, _now: u64) -> Result<bool, String> {
         Ok(true)
+    }
+    /// The turn's time the viewer's battle just handed back took on the host's clock at the
+    /// host's `now` (ms; E24 M8 T6a, design-m8 §8.35): a server runs the turn's timer on through
+    /// a battle against monsters (SRV-Q31), which takes none of the map's time, so the view's
+    /// timer is moved on by it ([`h3_map_view::replay::Replay::timer_ran`]); once per battle.
+    /// None where the battle holds the clock (a hot seat's, MCL-Q75 (b)) or the turn's timer no
+    /// longer runs.
+    fn battle_ran(&mut self, _now: u64) -> Option<u32> {
+        None
     }
     /// Whether the host's dialogs are lent (E27 M5 T1b, decision 79: play's with the shell's):
     /// the System Options button asks for them (`Hosted::dialogs`). None by default.
@@ -2704,6 +2726,7 @@ pub(crate) fn window(
                 rules: s.rules(),
                 picks,
                 bugs: options.bugs,
+                screens: &[],
             };
             let town = s
                 .view()
@@ -2730,6 +2753,18 @@ pub(crate) fn window(
             } else {
                 s.last_events()
             };
+            // The town screen's facts of the town opened (E24 M7's T90 read-in, design-m7 §7.56;
+            // `GameQuery::TownScreen`, a query, so on another player's turn too): a hot seat's at
+            // once, given at the load; a server's not come yet asked again by the screen
+            // (`town_play::Hosted::poll_screen`).
+            let mut screens = Vec::new();
+            if let Some(town) = town {
+                match s.town_screen(town) {
+                    Ok(Some(Some(answer))) => screens.push((town, answer)),
+                    Ok(_) => {}
+                    Err(why) => lines.push(format!("{t} ms: the town screen's facts: {why}")),
+                }
+            }
             let sources = town_play::Sources {
                 layout: &layout,
                 tables: &tables.map,
@@ -2740,6 +2775,7 @@ pub(crate) fn window(
                 rules: s.rules(),
                 picks,
                 bugs: options.bugs,
+                screens: &screens,
             };
             // The view at the opening, for what the screen's moves change on the map at its
             // close (E24 M7 T3b2b, design-m7 §7.24). None on another player's turn (E24 M8
@@ -4112,6 +4148,18 @@ pub(crate) fn window(
                 break 'run;
             }
             let runs = s.returned(host_ms(win))?;
+            // The turn's time the battle took on a server's clock (E24 M8 T6a, design-m8 §8.35:
+            // it runs on through a battle against monsters, SRV-Q31): the view's timer moved on
+            // by it at the hand-over, kept for the headless check as the host's other facts.
+            if let Some(ran) = s.battle_ran(host_ms(win)).filter(|&ms| ms > 0) {
+                lines.push(format!(
+                    "{t} ms: the battle took {ran} ms of the turn's time"
+                ));
+                replay.timer_ran(asked.battle, ran);
+                if let Some(turn) = start.clock.as_mut() {
+                    turn.ran.push((asked.battle, ran));
+                }
+            }
             let mut fought = fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?;
             // A defending human's level-up it left holding the game (E24 M5 T9b, design §5.42,
             // `MCL-STUB-19` lifted): asked at the map's return before the loser's leave, its box
@@ -4193,11 +4241,19 @@ pub(crate) fn window(
             focused = has_focus;
             mouse = Some(mouse_after(shown.pointer, look.frame));
             mouse_again = true;
-            // The battle's end passed the turn on (a player left with no hero and no town).
-            if !runs {
+            // The battle's end passed the turn on (a player left with no hero and no town). Over
+            // a server (E24 M8 T6a, design-m8 §8.35) the view lives on: a turn whose time ran out
+            // in the battle (the server's computer played it out) shows the expiry's box at the
+            // next pass, its close an End Turn that waits.
+            if !runs && !s.online() {
                 s.leave(facings(&replay, &ids));
                 lines.push(format!("{t} ms: the battle's end passed the turn on"));
                 break 'run;
+            }
+            if !runs {
+                lines.push(format!(
+                    "{t} ms: the battle's end passed the turn on: the view waits"
+                ));
             }
             clock.seek(win.ticks_ns(), t);
             hw = None;

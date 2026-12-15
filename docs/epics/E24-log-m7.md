@@ -1308,3 +1308,90 @@ stop at the seam if it grew (not needed); each part a worker of its own. The mod
 - **Checked:** `play::tests::play_s_town_screen_hosts_the_visit_s_level_ups` (installation-gated),
   `h3-map-view`'s `a_record_s_visits_and_level_ups` extended; `clients/scripts/check.sh`
   (coverage 100 %).
+
+### M7 T90 read-in — the town screen's facts asked and the switch's learning (2026-12-15)
+
+On `map-client/e24-m7-t90` (from `master` after T6d4's #1681). The inbox's E09 T90a and T90b
+(protocol v139) and E09 T87 (MCL-Q308), chosen by the user before T7; one worker. No engine or
+protocol change (design §7.56).
+
+- **Built:** `window::Session::town_screen` (play's `Viewed` asks `GameQuery::TownScreen` without
+  waiting, as the hall's offer); asked for the opened town after its `Open`, the new town at each
+  switch, the shown town after each command the screen sends (`Hosted::facts_now`); the answers
+  in the facts (`town_play::Facts::screens`, `played::Sources::screens`). `h3_map_view::town::
+  played` and `fort`: the ship (20) standing when the answer says so, each cell's week the
+  answer's, the growth box's Statue, Legion and dwellings' lines (`Growth::with_map`), the fort's
+  rows' growths; **`stub: MCL-Q303` lifted**. `TownCommand::Switch { town }` at each switch, never
+  on another player's turn (`Hosted::switched`). The replay host's engine game gives `--engine`'s
+  facts and the fort's rows its own answers and plays Red's `Switch`. MCL-Q308's `Close` after a
+  town's purchase dropped (`recruit_play::Recruit::play`, `town_frames::windows::answered`).
+  MCL-Q300, -Q303, -Q304, -Q308 answered.
+- **Decided** (the agent's, *provisional*; M7's review list): a server's late answer kept apart,
+  the town asked again at each pass and renewed when it came changed (`Hosted::poll_screen`, the
+  model's new `Screen::renew`, as a build's `take_built`), not during a switch or under a
+  purchase's box; the ship after a Shipyard's build from the answer asked after it
+  (`town_build_effects` not read); the replay's engine game playing `Switch` (it plays `Open`).
+- **Not asked:** the Castle Gate's arrival (still `MCL-STUB-7`'s notice; T7's outline notes it);
+  the fort's stills; the opening's own answer is not in play's report (asked before the screen
+  exists; a later changed answer is told).
+- **Measured:** the drawn town sequences 65 exact, the same digests; `played_town_sequences` 41 of
+  65 exact, line for line as the base 54ebd1b's (the 24 others the known kinds; no compared fact's
+  growths, parts or standing set differs from the recordings'); `castle-ship` (a still) matched by
+  the play test, the ship among the recorded standing set exactly; play's 21 town games (the new
+  `town-ship.window.txt` on the new play situation `ship-play`: Ashford's ship, Down's
+  `Switch { town: 1 }`) every frame exact read back, afresh and headless.
+- **Checked:** `h3-map-view`'s `the_town_screens_answer_the_ship_the_cells_and_the_growth_boxes_parts`,
+  `the_town_screens_answer_gives_the_statues_and_the_legions_lines`,
+  `a_late_answers_town_renewed_its_pieces_kept_shown_by_the_new_standing_set`;
+  `play::tests::play_s_town_screen_asks_its_facts_and_sends_the_switch` (installation-gated; no
+  `Switch` on another player's turn); `clients/scripts/check.sh` whole (0 missed regions); the
+  scoped verify `--with-original-data` after `master`'s merge (#1682, #1683).
+
+### M7 T7a — a whole hot-seat game through the town screen, headless by a script (2026-12-15)
+
+On `map-client/e24-m7-t7a`, from `master` at 16902f4 (#1686; the T90 read-in's #1685 merged).
+Original data staged from the user's machine at the start; the setup's baseline (`check.sh` in
+full, coverage 100 %) green.
+
+- **Asked at the start** (the user, the four recommendations taken): T7 cut as M5's T7, **T7a**
+  the game headless by a script (this), **T7b** the same game in the window by hand; the map a
+  **new two-human situation of the town set** (rejected: a shipped map, Judgement Day again); the
+  day limit **day 8** (rejected: day 4, day 15); the build's visit (`MCL-STUB-205`) **its own
+  task after T7b**, the game building no visited building with a hero in its town meanwhile
+  (rejected: before T7a, inside T7b). The queue's T7 written in full with the cut.
+- **Built** (design §7.57): the play situation `map/town/situations/game-play.toml` (Red's
+  Castle Ravensford, town 0, its Knight, hero 0, on the entrance, its Cleric, hero 1, off;
+  Red's Castle Thornwick, town 1; Blue's Necropolis Gloomhallow, town 2, its Death Knight,
+  hero 2, on the entrance with living Pikemen; a Den of Thieves and a savage Pikemen stack out of
+  both players' first sight; a town event of each owner's on days 3 and 4); the game
+  `clients/map/games/town-game.txt` (96 lines played: 98 commands accepted, 0 refused, 1 battle;
+  day 8; the replay 100 commands, final hash 0xdbe31e594afbc0f8); the test
+  `script::tests::the_town_game_plays_to_day_8_each_view_the_engine_s_and_is_the_engine_s_replay`
+  (the map written from the situation with its four objects' templates, no installation read, as
+  `MapFile::with`; `hot_seat::tests::views_are_the_engine_s` now `pub(crate)`). No library code
+  changed.
+- **The game:** both towns opened and built in every day (Red 8 builds in Ravensford and 3 in
+  Thornwick, Blue 8), hires at the dwellings of levels 1 and 2 with their `answer hire buy`
+  (Pikemen, Archers, Halberdiers; Skeletons, Skeleton Warriors, Walking Dead), the spell book
+  and the Ballista, the Transformer's work, an Upgrade in each town, the bars' moves and a split
+  in each, the heroes'
+  `enter`, `swap` and `leave`, switches both ways, both town events, the Den visited by Red on
+  day 1, the Knight's battle (Auto Combat, 3 turns) and level-up on day 2, the new week's hires
+  on day 8. Written by trial against the engine's refusals (the faction's building indices, not
+  the original's numbers: `BuildingId` is the faction record's index; the engine's start is the
+  difficulty's resources, the situation's `resources` the harness's alone, so the builds were
+  chosen within 20 000 gold, 20 wood and ore).
+- **Found:** a walk's `to` reaches only what its player has seen: an object out of the start's
+  sight takes two walks (toward it, then onto it), as a click in the window does; the drawing
+  check (`told_as_drawn`) asks that a record's told objects grow, so the Den and the Pikemen were
+  placed out of both players' first sight.
+- **Checked:** every line's seat views against the engine's `observe` (the battle held excepted:
+  its view is the battle client's seat's until the hand-back); the replay by `h3 adventure
+  verify` (ok) and by the test (written and read back); both records loaded by the record
+  player's reader; each view's pictures as told (`told_as_the_file`); on the installation's
+  archives each human's whole game drawn from its frames as on the file (`told_as_drawn`). The
+  CLI's map (`h3-map-view situation` with the installation) and the test's (four templates) give
+  the same final hash.
+- **Gates:** the new test; `h3-map-client`'s tests (162 in the library, all passing); clippy
+  (`-D warnings`), fmt; the map-client scope's verify `--with-original-data` (exit 2, no failing
+  step).

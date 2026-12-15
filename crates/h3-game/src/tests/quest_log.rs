@@ -44,6 +44,7 @@ fn the_log_shows_the_viewer_s_visited_quests_until_anyone_completes_them() {
         core::slice::from_ref(&logged)
     );
     assert_eq!(seen(&state, &rules, BLUE).quests, []);
+    world::holds(&state, &rules);
     // Red's hero steps off the hut, out of blue's way.
     play(&mut state, &rules, RED, move_hero(0, &[Pos::new(0, 0, 0)])).unwrap();
     play(&mut state, &rules, RED, GameCommand::EndTurn).unwrap();

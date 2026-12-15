@@ -676,7 +676,9 @@ fn towns_json(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Strin
                                 .collect()
                         });
                         ids.sort_unstable();
-                        (ids, record.available_all().to_vec())
+                        // The part's indexes (E09 T91e; SoD's 14, the original's +0x16).
+                        let indexes = rules.towns().indexes();
+                        (ids, record.counts().iter().take(indexes).copied().collect())
                     },
                 );
                 format!(

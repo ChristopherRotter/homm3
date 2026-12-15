@@ -194,6 +194,7 @@ fn a_marketplace_opens_the_window_without_a_hero_for_trades_and_transfers() {
         place: MarketPlace::Town(T0),
     };
     assert_eq!(game.market(RED), Some(&visit));
+    crate::tests::world::holds(&game, &rules);
     // The view: the town's two screens at red's one Marketplace, no sale, no stock; blue the
     // recipient.
     let seen = view(&rules, &game);
@@ -291,6 +292,7 @@ fn the_merchants_sell_the_stock_to_the_visitor_and_an_entry_empties_for_everyone
     // No Marketplace: red trades as with one (`TWN-QUIRK-17`), so an artifact of 2 000 gold
     // costs the first row's price, never 0.
     let seen = view(&rules, &game);
+    crate::tests::world::holds(&game, &rules);
     let price = rates.artifact_price(1, 2000, GOLD).unwrap();
     assert!(price > 0);
     assert_eq!(seen.offers.count, 1);

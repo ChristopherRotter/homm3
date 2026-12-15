@@ -8,6 +8,14 @@
 # same six excludeFromRandomization.
 not_random_monsters = ["azure_dragon", "crystal_dragon", "faerie_dragon", "rust_dragon", "enchanter", "sharpshooter"]
 
+# ADV-INF-005 (E12 T28a; E12's increment 3 design note section 43, decision 20): a Rogue (original
+# id 143) in a hero's army gives it Visions' top level, 3, without a cast or over a lower one
+# (hero_visions_level 0x4E5DE0, read whole at E09 T8c2: army_count_of_type for 0x8F). VCMI 1.7.5
+# and the wiki agree (survey E12-objects.md section 2.4). The town part's [town_visions] goes at
+# E12 T29 (decision 64: one model of Visions).
+[adventure_visions]
+creatures = ["rogue"]
+
 # ADV-MOV-003 (E08 T40): an army with Nomads (original id 142) walks sand as dirt, for every price
 # of a step from sand, the native terrain's and the diagonal exception's check included. Code
 # reading (survey E08-hero-movement.md section 2.1 point 1): step_cost 0x4B1740 counts the source's

@@ -2074,7 +2074,12 @@ humans joined) and shows black until then: await the view's frame first (`await 
 `quit` (Escape) ends the window with the report, its check and the record's against the
 server's. The kept run: `clients/map/games/judgement-day.online.window.sh [--keep]` (a local
 `h3-server` in 1-minute turns, Red's seat by `judgement-day.online.window.txt`, Blue's headless,
-its expectations checked; the days awaited by the status bar's date).
+its expectations checked; the days awaited by the status bar's date). Its battles are played by
+hand under `--check` (the window's mouse and keys) unless the connect arguments hold `--pressed`
+(E24 M8 T6a: the battle client's presser plays the seat's turns and closes the result, as play's):
+`clients/map/games/battle.online.window.sh [--keep]` (Red's two battles against Peasants on the map
+of `battle.online.toml`, the second begun late so that the server's minute runs out in it; the map
+back awaited by the view's frame again).
 
 **The town screen's stills** (E24 M7 T1b1, the map client's sub-lane `map-client-sub2`;
 `docs/epics/E24-design-m7.md` §7.12): from `clients/`, after `cargo build --release -p

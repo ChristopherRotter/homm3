@@ -70,6 +70,7 @@ pub(in crate::computer) fn portal_rules() -> GameRuleset {
             portal_points: [300, 300, 300, 200],
             target_range: [9, 8],
             boats_most: NonZeroU16::new(64).unwrap(),
+            visions_min_radius: 3,
         });
     })
 }
