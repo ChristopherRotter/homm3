@@ -17,11 +17,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   §8.34; T5: the view on a connection, the others' turns live, the chat, the server's clock, a
   drop and re-join, the runner `clients/map/games/judgement-day.online.window.sh`, Red's window
   by mouse and keys against a headless Blue on a local server); **T6** (battles over
-  the wire) cut in three by the user (2026-12-15, the queue): **T6a in progress** (the seat's own
-  battle in the window, §8.35: built and loopback-tested; its window run against a server waits
-  for the original data, the PC away), then T6b (two humans' battle, a computer's attack on a
-  waiting seat, the battle's and a level-up's clocks, `MCL-STUB-33`, `-37`), T6c (Auto Combat,
-  MCL-Q98, `MCL-STUB-31`, `cross-lane`). `SRV-STUB-10` deferred by the
+  the wire) cut in three by the user (2026-12-15, the queue): **T6a done** (the seat's own
+  battle in the window, §8.35; its runner `clients/map/games/battle.online.window.sh`, `connect
+  --pressed`); **next T6b** (two humans' battle, a computer's attack on a waiting seat, the
+  battle's and a level-up's clocks, `MCL-STUB-33`, `-37`), then T6c (Auto Combat, MCL-Q98,
+  `MCL-STUB-31`, `cross-lane`). `SRV-STUB-10` deferred by the
   user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
@@ -41,8 +41,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-33` (the window's battles over the wire, T6), `-36` (the chat's cheat codes, line check and
   wrapped lines' count), `-37` (a level-up's time over the wire in the window, T6), `-38` (a
   window's re-join after the server cut the seat's record). Next ids **MCL-Q109**, **MCL-STUB-39**.
-- **Open pull requests** (2026-12-15): none (T5c3's merged). T6a's branch
-  `map-client/e24-m8-t6a` pushed, its pull request after the window's run (the user).
+- **Open pull requests** (2026-12-15): T6a's (`map-client/e24-m8-t6a`, the map client only):
+  watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -68,13 +68,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
-- **2026-12-15, E24 M8 T6a** (in progress; T6 cut in three by the user; the PC away at the start:
-  no original data). The seat's own battle in the window over the wire (§8.35): a server's battle
-  holds no clock, the time it took moves the view's timer on; a turn run out in it lives on; the
-  return waits for its `GameTurn`; the targets asked without waiting. Built, h3-map-view's and
-  h3-map-client's tests passing, clippy clean, pushed. **Next:** stage the original data when the
-  PC is back, run the window against a server with a battle (the runner's extension), then
-  `check.sh`, the docs' last lines (epic, queue) and the pull request.
+- **2026-12-15, E24 M8 T6a** (T6 cut in three by the user; the PC away at the start, back
+  mid-session: the original data staged then). The seat's own battle in the window over the wire
+  (§8.35): a server's battle holds no clock, the time it took moves the view's timer on; a turn
+  run out in it lives on (the server's computer plays it out, the expiry's box); the return waits
+  for its `GameTurn`; the targets asked without waiting. `connect --pressed` (an unattended
+  window's battles were by hand) and the runner `battle.online.window.sh`: passed (every frame
+  exact, both records the server's). Next T6b.
 
 - **2026-12-15, E24 M8 T5c3** (kept whole by the user; the original data staged before the PC
   left). The runner: `judgement-day.online.window.sh` plays Red's seat in a window under Xvfb by

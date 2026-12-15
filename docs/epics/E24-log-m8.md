@@ -1143,6 +1143,12 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `GameTurn` (`Seats::await_turn`); the battle's targets asked without waiting (`Fight::queries`),
   `Remote::wait` ending at an answer; the loopback host's battle computer and clock
   (`uploaded_pair`, `Loopback::elapse`). `MCL-STUB-33` narrowed to T6b's battles.
-- **Found:** the three of design §8.35 ("Found by the loopback tests"); and T4b's two loopback
-  battles hung once the targets went without waiting (an answer was waited past).
-- **Tests:** design §8.35.
+- **Found:** the three of design §8.35 ("Found by the loopback tests"); T4b's two loopback
+  battles hung once the targets went without waiting (an answer was waited past); the window's
+  first run hung at the battle's first turn: an unattended `connect --window` plays its battles by
+  hand (`connect --pressed` added). The PC came back mid-session: the original data staged then
+  (read-only access to the repo's `original-data` asked, the session's folders not connected).
+- **The runner** `clients/map/games/battle.online.window.sh` (design §8.35): Red's two battles in
+  its window against a server, the second's minute run out in it. Passed: every frame exact, the
+  headless check the same, both records the server's.
+- **Tests:** design §8.35. The client workspace's `check.sh`; `h3map.py drawn`.

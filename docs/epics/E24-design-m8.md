@@ -1832,13 +1832,38 @@ pieces) carried the battle; three things did not hold over the wire.
   the server's `ComputerBot`; without one a monster's side never acts), and its clock is read when
   a test says (`Loopback::elapse`, routed to the seats as the server's).
 
+- **`connect --pressed`** (found by the first window run: the battle hung at its first turn):
+  `online_in_window` plays an unattended run's battles by hand (T5a: the seat is played by hand),
+  so no presser pressed the seat's turn; with `--pressed` (needs `--check` or `--measure`) the
+  battle client's presser plays them and closes the result window, as play's without `--by-hand`.
+- **The runner** (`clients/map/games/battle.online.window.sh [--keep]`, its command file
+  `battle.online.window.txt`, the map of the situation `battle.online.toml` written by
+  `h3-map-view situation` and gzipped; `COMMANDS=` another file): a local `h3-server` in 1-minute
+  turns, the seeds pinned; Red's seat in a window under Xvfb (`--pressed`), Blue's headless (the
+  plain player, `--days 3`). Day 1: a key's step north onto 15 Peasants, the battle hosted and won,
+  the map back (awaited by the view's frame); End Turn. Day 2: the step south onto 60 Peasants 45 s
+  into the turn: the minute runs out in the battle, the server's computer shoots for Red to the
+  end and ends the turn, the view waits, the expiry's box; day 3 quit. Expectations: every frame
+  exact, the headless check the same, both battles closed, each battle's time told, day 2's end
+  passing the turn on, the expiry's box, both records the server's, the journal's two steps, one
+  End Turn of Red's and battle commands of the server's for Red. About 3 minutes of play.
+
+**Run** (the runner, twice with the final code): 346 frames, every one exact, the headless check
+the same (348 changes); day 1's battle 5 960 ms of the turn's time, day 2's 14 601 ms (the minute
+ran out in it: the journal holds Red's two shots, then four of the server's for Red), the expiry's
+box at the return, day 3's timer started with about 44 s left (the box held the window 15 s);
+Red's record messages 1 to 61, Blue's 1 to 45. The time told for day 2's battle is the view's
+estimate (the server's time left less what ran since it was told, ~250 ms off the server's own
+expiry): the timer is moved by it, then the expiry shows.
+
 **Tests** (h3-map-client, loopback): `a_server_s_view_fights_its_battle_against_monsters_over_the_wire`
 (Red's twenty Archangels against a thousand Peasants in a minute's turn, the host's clock a second
 behind the view's: the battle fought through the view's session, 40 s of the turn's time told at
 the return, the level-up stopping the timer with 11 s left, answered by default, End Turn waiting,
 the record the server's); `a_server_s_turn_run_out_in_its_battle_has_the_server_play_it_out` (the
 minute out in the battle: played out by the server, the return passing the turn on, the view
-waiting); T4b's two battles over the wire again. h3-map-view:
+waiting); T4b's two battles over the wire again; `the_options_parse_one_game_and_a_player`
+(`--pressed`, refused without `--check`). h3-map-view:
 `a_battle_s_time_on_the_host_s_clock_moves_the_turn_s_timer_on` (given with the result as the
 window gives it: the timer moved from the hand-over alone, the first warning at once, every change
 the headless loop's; told for another battle, or with no timer running, nothing).
