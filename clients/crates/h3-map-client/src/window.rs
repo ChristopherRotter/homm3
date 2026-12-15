@@ -2772,6 +2772,7 @@ pub(crate) fn window(
                         colour,
                         halls: &halls,
                         waiting: asked.waiting,
+                        keys: &keys,
                     };
                     let opened = town_play::Hosted::open(
                         &chain,

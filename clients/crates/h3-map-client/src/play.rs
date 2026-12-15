@@ -3541,6 +3541,239 @@ pub(crate) mod tests {
         assert!(screen.report().is_empty());
     }
 
+    /// `clients/map/town/situations/castle-upgrade.toml` (E24 M7 T6d2): Red's Castle Ashford with
+    /// the Tavern, the Brotherhood of the Sword and the dwellings of levels 1 and 7 in both states,
+    /// its own garrison of 10 Pikemen, 2 Angels and 5 Archers, Red's hero on its entrance with 6
+    /// Angels and 5 Pikemen.
+    const CASTLE_UPGRADE: &str = include_str!("../../../map/town/situations/castle-upgrade.toml");
+
+    #[test]
+    fn play_s_town_screen_hosts_the_bars_dialogs() {
+        // E24 M7 T6d4 (design-m7 §7.54): the visitor's hero screen from its portrait (a stack
+        // moved there, its close the facts after it), the right presses (its quick view, a
+        // garrison stack held), the Pikemen's Upgrade bought, the visitor's Angels' disabled one
+        // left on the screen to the town's next step; on another player's turn the Archers'
+        // disabled Dismiss left likewise, the hero screen closed by a kept message with the
+        // screen. On the installation's archives (skipped without them).
+        use crate::dialogs::{Dialog, Input};
+        use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources};
+        use crate::town_screen::Kit;
+        use h3_map_view::reach::TownOpened;
+        use h3_sdl::{Event, Key};
+        use window::Session as _;
+        let install = files::default_install();
+        if !install.join("Data").exists() {
+            return;
+        }
+        let dir = files::default_map();
+        let layout = files::load_layout(&dir).unwrap();
+        let map_tables = files::load_tables(&dir).unwrap();
+        let tables =
+            h3_battle_client::assets::load(&dir.join("../assets"), h3_battle_client::assets::ALL)
+                .unwrap();
+        let lods = files::read_archives(&install).unwrap();
+        let archives = files::parse_archives(&lods).unwrap();
+        let catalogue = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+        let keys = h3_map_view::keys::Keys::original();
+        let town_tables = (
+            crate::town::load_table(&dir).unwrap(),
+            crate::town::load_town_layout(&dir).unwrap(),
+        );
+        let rules = h3_battle_client::maps::rules().unwrap();
+        // The town's template the game's (`Objects.txt`), as `h3-map-view situation` writes it.
+        let situation = Situation::parse(CASTLE_UPGRADE).unwrap();
+        let templates = files::templates(&archives).unwrap();
+        let bytes = crate::situation::map_bytes(&situation, &install, &templates).unwrap();
+        let temp = std::env::temp_dir().join(format!("h3-map-client-play-{}", std::process::id()));
+        fs::create_dir_all(&temp).unwrap();
+        let file = MapFile(temp.join("town-dialogs.h3m"));
+        fs::write(&file.0, h3_map::writer::gzip(&bytes)).unwrap();
+        let (_, raw) = crate::paint::read_map(&file.0).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&raw).unwrap();
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let mut kept = Kept::default();
+        let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+        let manifest = viewed.record().unwrap().0.header.manifest;
+        let sources = Sources {
+            layout: &layout,
+            tables: &map_tables.map,
+            texts: &catalogue,
+            town: &town_tables,
+            battle: &tables,
+            map: &art,
+            rules: &rules,
+            picks: None,
+            bugs: Bugs::Original,
+        };
+        let mut pixels =
+            h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+        let point = |at: (i32, i32)| Input::Event(Event::Pointer(Some(at)), None);
+        let click = |town: &mut dyn Dialog, now: u64, at: (i32, i32)| {
+            town.input(&point(at), now);
+            for down in [true, false] {
+                town.input(&Input::Event(Event::Click { down, at }, None), now);
+            }
+        };
+        let key = |town: &mut dyn Dialog, now: u64, k: Key| {
+            town.input(&Input::Event(Event::Key(k), None), now);
+            town.input(&Input::Event(Event::KeyUp(k), None), now);
+        };
+        let right = |town: &mut dyn Dialog, now: u64, at: (i32, i32), down: bool| {
+            town.input(&point(at), now);
+            let button = Key::RightButton;
+            let event = if down {
+                Event::Key(button)
+            } else {
+                Event::KeyUp(button)
+            };
+            town.input(&Input::Event(event, None), now);
+        };
+        let told = |lines: &[String], text: &str| lines.iter().any(|l| l.contains(text));
+        // The bars' points (`hero-screen`'s, `castle-upgrade`'s): the lower portrait, the upper
+        // bar's slots 0 and 2, the lower bar's 0; the dialog's Upgrade; the hero screen's army
+        // slots 1 and 3.
+        let (portrait, pikemen, archers, angels) = ((270, 515), (334, 419), (458, 419), (334, 515));
+        let (upgrade, slot_1, slot_3) = ((217, 273), (64 + 110, 524), (64 + 242, 524));
+        let before = viewed.view().unwrap();
+        let visitor = before.hero_list[0];
+        let open = |viewed: &dyn window::Session| {
+            let view = viewed.view().unwrap();
+            let facts = Facts::of(&view, TownOpened::Listed(0), &sources, 0).unwrap();
+            let mut kit = Kit::new(
+                town_tables.clone(),
+                (&layout, &map_tables.map, &catalogue),
+                &archives,
+            )
+            .unwrap();
+            let halls = Halls::of(&facts, &rules, &mut kit).unwrap();
+            (Chain::new(facts), kit, halls)
+        };
+        let fixed = |halls, waiting| Fixed {
+            layout: &layout,
+            tables: &map_tables.map,
+            texts: &catalogue,
+            town: &town_tables,
+            battle: &tables,
+            map: &art,
+            manifest: &manifest,
+            picks: None,
+            bugs: Bugs::Original,
+            colour: 0,
+            halls,
+            waiting,
+            keys: &keys,
+        };
+        let at = (0, [233, 470]);
+        let (chain, kit, halls) = open(&viewed);
+        let s: &mut dyn window::Session = &mut viewed;
+        let given = (s, fixed(&halls, false));
+        let mut town = Hosted::open(&chain, kit, given, at, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        // The visitor's portrait selected, clicked again: its hero screen, drawn over the town.
+        click(&mut town, 500, portrait);
+        click(&mut town, 600, portrait);
+        let lines = town.report();
+        let opened = format!("the hero screen of hero {visitor} opened");
+        assert!(told(&lines, &opened), "{lines:?}");
+        town.draw(&mut pixels).unwrap();
+        // Its Pikemen moved from slot 1 to slot 3, Escape: closed, the bars the view's after it.
+        click(&mut town, 700, slot_1);
+        click(&mut town, 800, slot_3);
+        key(&mut town, 900, Key::Escape);
+        let lines = town.report();
+        assert!(told(&lines, "the hero screen's Manage"), "{lines:?}");
+        assert!(told(&lines, "the hero screen closed"), "{lines:?}");
+        assert!(town.changed());
+        town.draw(&mut pixels).unwrap();
+        // The right presses: the visitor's quick view (the mouse hidden), the Archers held.
+        right(&mut town, 1_000, portrait, true);
+        assert!(town.hides_cursor());
+        town.draw(&mut pixels).unwrap();
+        right(&mut town, 1_100, portrait, false);
+        assert!(!town.hides_cursor());
+        right(&mut town, 1_200, archers, true);
+        town.draw(&mut pixels).unwrap();
+        right(&mut town, 1_300, archers, false);
+        let lines = town.report();
+        assert!(told(&lines, "Quick(Lower)"), "{lines:?}");
+        assert!(told(&lines, "Held((Upper, 2))"), "{lines:?}");
+        // The Pikemen's dialog, its creature stepped at its tick; Upgrade, the question's Yes.
+        click(&mut town, 1_400, pikemen);
+        click(&mut town, 1_500, pikemen);
+        town.draw(&mut pixels).unwrap();
+        assert!(!town.changed());
+        town.tick(1_700);
+        assert!(town.changed());
+        click(&mut town, 1_800, upgrade);
+        key(&mut town, 1_900, Key::Return);
+        let lines = town.report();
+        assert!(
+            told(&lines, "Upgrade") && told(&lines, "taken"),
+            "{lines:?}"
+        );
+        assert_eq!(town.remains(), 0);
+        // The visitor's Angels' Upgrade disabled (12 gems against 10): Enter closes the dialog,
+        // the button left drawn to the town's next frame step.
+        click(&mut town, 2_000, angels);
+        click(&mut town, 2_100, angels);
+        key(&mut town, 2_200, Key::Return);
+        assert!(town.remains() > 0);
+        town.tick(2_600);
+        town.draw(&mut pixels).unwrap();
+        assert_eq!(town.remains(), 0);
+        drop(town);
+        let after = viewed.view().unwrap();
+        let slots = |hero: u16| -> Vec<u8> {
+            (viewed.army(hero).unwrap().iter())
+                .map(|s| s.slot)
+                .collect()
+        };
+        assert_eq!(slots(visitor), [0, 3]);
+        assert_eq!(before.treasury[6] - after.treasury[6], 150);
+        // On another player's turn (Blue's): the Archers' dialog, its Dismiss disabled, left
+        // drawn after its close (*provisional*), the hero screen opened.
+        assert_eq!(viewed.end_turn(0).unwrap(), Ended::Left);
+        let (chain, kit, halls) = open(&viewed);
+        let s: &mut dyn window::Session = &mut viewed;
+        let given = (s, fixed(&halls, true));
+        let mut town = Hosted::open(&chain, kit, given, at, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        click(&mut town, 500, archers);
+        click(&mut town, 600, archers);
+        key(&mut town, 700, Key::Return);
+        assert!(town.remains() > 0);
+        click(&mut town, 800, portrait);
+        click(&mut town, 900, portrait);
+        let lines = town.report();
+        assert!(told(&lines, ", on another's turn"), "{lines:?}");
+        assert!(told(&lines, &opened), "{lines:?}");
+        town.tick(1_000);
+        assert!(town.closed().is_none());
+        drop(town);
+        // Red's next turn kept with the hero screen open (the hot seat's, the view waiting as a
+        // server's would): the screen's next pass closes the hero screen, then the town screen.
+        let blue_ended = viewed.hot.play(PlayerId::new(1), GameCommand::EndTurn {});
+        assert!(matches!(blue_ended, Ok(None)));
+        viewed.waits = true;
+        let (chain, kit, halls) = open(&viewed);
+        let s: &mut dyn window::Session = &mut viewed;
+        let given = (s, fixed(&halls, true));
+        let mut town = Hosted::open(&chain, kit, given, at, (true, Bugs::Original), &[]).unwrap();
+        click(&mut town, 500, portrait);
+        click(&mut town, 600, portrait);
+        assert!(told(&town.report(), &opened));
+        town.tick(700);
+        let lines = town.report();
+        assert!(
+            told(&lines, "the hero screen closed: the viewer's turn came"),
+            "{lines:?}"
+        );
+        assert!(told(&lines, "the screen ends"), "{lines:?}");
+        town.tick(900);
+        assert!(town.closed().is_some());
+    }
+
     #[test]
     fn the_in_process_host_answers_a_query_at_once() {
         let rules = h3_battle_client::maps::rules().unwrap();

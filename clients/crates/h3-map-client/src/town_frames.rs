@@ -25,7 +25,6 @@ use std::process::ExitCode;
 use h3_contracts::{PlayerId, TownId};
 use h3_game::{Actor, BuildingSet, GameSetup, Viewer};
 use h3_map::Limits;
-use h3_map_view::army::Child;
 use h3_map_view::art::MapArt;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::panels;
@@ -49,9 +48,9 @@ use h3_map_view::town::visit::Visited;
 use h3_protocol::map::game::{command_to_engine, events, observe};
 use h3_protocol::wire::game::{GameCommand, GameObservation, TownCommand};
 use h3_render::Bugs;
-use h3_ui::stats::{self, Memory, Steps};
+use h3_ui::stats::{Memory, Steps};
 use h3_ui::text::{Args, Catalogue};
-use h3_ui::ui::{Draw, Item};
+use h3_ui::ui::Draw;
 use serde::Deserialize;
 
 use crate::creature::KeptSetup;
@@ -629,80 +628,6 @@ impl Engine {
 
 /// Red, the screen player.
 const RED: PlayerId = PlayerId::new(0);
-
-/// The creature of the modal creature dialog `over` the screen (E24 M7 T6d3, design-m7 §7.53:
-/// `creature_dialog_proc`'s idle tick steps it, `dialog_creature_step` 0x4EB060; recorded,
-/// `castle-upgrade`'s Pikemen at 810 two steps on): its steps from the game's generator's state
-/// `seed`, its DEF's groups decoded by `kit`, with the frames' `deadline` it stepped at last; none
-/// for another window.
-///
-/// # Errors
-/// Its DEF does not decode.
-fn creature_steps(
-    over: &town_play::Over,
-    kit: &mut Kit<'_>,
-    (seed, deadline): (u32, u32),
-) -> Result<Option<(Steps, u32)>, String> {
-    let town_play::Over::Child(child) = over else {
-        return Ok(None);
-    };
-    let Child::Creature(open) = child.as_ref() else {
-        return Ok(None);
-    };
-    let def = (open.modal.open.message.dialog.items.iter()).find_map(|item| match item {
-        Item::Def(d) if d.id == stats::CREATURE => d.def.clone(),
-        _ => None,
-    });
-    let Some(def) = def else {
-        return Ok(None);
-    };
-    Ok(Some((Steps::new(kit.groups(&def)?, false, seed), deadline)))
-}
-
-/// The creature of the dialog `over` the screen stepped once (`steps`), its picture drawn at the
-/// step's group and frame.
-fn step_creature(over: &mut town_play::Over, steps: &mut Steps) {
-    steps.step();
-    let town_play::Over::Child(child) = over else {
-        return;
-    };
-    let Child::Creature(open) = child.as_mut() else {
-        return;
-    };
-    for item in &mut open.modal.open.message.dialog.items {
-        if let Item::Def(d) = item
-            && d.id == stats::CREATURE
-        {
-            (d.group, d.frame) = (steps.group, steps.frame);
-        }
-    }
-}
-
-/// What the creature dialog `over` the screen leaves on it at its close (E24 M7 T6d3, design-m7
-/// §7.53, *provisional*: recorded, `castle-upgrade` at 2210, gone at the town's step at 2300): its
-/// Upgrade disabled (`creature_dialog` 0x4C6C50 disables it before the dialog shows, so its draw
-/// is in the screen the dialog saved under it and restores) drawn in the colours of `players`;
-/// nothing for another window or an Upgrade enabled or not offered.
-fn remnant(over: &town_play::Over, players: &str) -> Vec<Draw> {
-    let town_play::Over::Child(child) = over else {
-        return Vec::new();
-    };
-    let Child::Creature(open) = child.as_ref() else {
-        return Vec::new();
-    };
-    let message = &open.modal.open.message;
-    let button = (message.dialog.items.iter())
-        .find(|item| item.id() == stats::UPGRADE)
-        .filter(|_| message.shown.state(stats::UPGRADE).disabled);
-    button.map_or_else(Vec::new, |button| {
-        let alone = h3_ui::ui::Dialog {
-            place: message.dialog.place,
-            shadow: None,
-            items: vec![button.clone()],
-        };
-        alone.draws(&message.shown, players)
-    })
-}
 
 /// The mouse's point the `timeline` records at the town's load (its last `cursor` line by
 /// `sequence::LOAD`: the drawn point, the harness's park), none without one.
@@ -1289,7 +1214,7 @@ fn replay(options: &Options) -> Result<String, String> {
                 // town's next frame step, none where the close runs one.
                 let left = over
                     .take()
-                    .map(|w| remnant(&w, &layout.player_palette))
+                    .map(|w| town_play::remnant(&w, &layout.player_palette))
                     .unwrap_or_default();
                 let deadline = screen.deadline();
                 screen.window_closed(t, took).map_err(|e| e.to_string())?;
@@ -1301,7 +1226,7 @@ fn replay(options: &Options) -> Result<String, String> {
                 && screen.deadline() != *seen
             {
                 *seen = screen.deadline();
-                step_creature(window, steps);
+                town_play::step_creature(window, steps);
             }
         } else {
             // What each input of the millisecond asks first (design §7.22), as play's host
@@ -1626,7 +1551,7 @@ fn replay(options: &Options) -> Result<String, String> {
                 match pending.take().flatten() {
                     Some(window) => {
                         let at = (screen.generator(), screen.deadline());
-                        creature = creature_steps(&window, &mut kit, at)?;
+                        creature = town_play::creature_steps(&window, &mut kit, at)?;
                         over = Some(window);
                     }
                     None => screen.window_closed(t, false).map_err(|e| e.to_string())?,

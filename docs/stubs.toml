@@ -359,13 +359,6 @@ epic   = "E16"
 # reason = "A visit's level-ups at the town screen (E24 M7 T3a2, design-m7 section 7.21: the Academy of Battle Scholars' experience) are not shown over it: the original's level-up dialog opens over the town screen after GENRLTXT 584 (`town_visit_buildings` 0x5BDC63, `hero_gain_experience` with its levels at once). In play a hero's entry shows the town screen first and its level-ups on the map after its close (its find's levels); an opening's (`TownCommand::Open`) take the engine's default at the screen's close (`h3_map_client::window::close_levels`, also in window.rs). Lifted when the town screen hosts the level-up dialog"
 # epic   = "E24"
 
-# MCL-STUB-202, a comment for the same reason; its markers `// stub: MCL-STUB-202` are in the code.
-# [[stub]]
-# id     = "MCL-STUB-202"
-# where  = "clients/crates/h3-map-client/src/town_play.rs::Hosted::answer"
-# reason = "Play's creature dialog a town screen's bar opens offers no upgrade (E24 M7 T3b1, design-m7 section 7.22): the original's shows its Upgrade button over the town screen when the town has the upgraded dwelling (`creature_dialog` with the town, `town_garrison_click` 0x5D4C10's mode 1). Since E24 M7 T6d3 (design-m7 section 7.53) `Bars::child` offers it against a treasury it is given, with its question and `TownCommand::Upgrade` (the replay host's, drawn), but play's host gives none. Lifted by M7 T6d4 (play's treasury given, the upgrade sent through the session)"
-# epic   = "E24"
-
 # --- town (TWN-STUB-<n>) ---
 
 [[stub]]
