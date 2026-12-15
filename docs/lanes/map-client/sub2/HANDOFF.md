@@ -32,8 +32,8 @@ lane HANDOFF's (three sessions).
   boxes and level-ups; T6d4). MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T7b's #1694 (`map-client/e24-m7-t7b`: the window file, the hover's fix in
-  `h3-map-view`; not cross-lane); watch it until it merges. T7a's #1688 merged.
+- **Open pull requests:** none (T7b's #1694 merged 2026-12-15; T7c1 on
+  `map-client/e24-m7-t7c1`, not opened yet).
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
@@ -88,6 +88,13 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-15 (evening), M7 T7c1, in progress** (the build's visit, `MCL-STUB-205`, cut by the
+  user at its start: **T7c1** the original's builds with a visit recorded and the model's build
+  show running the visit, drawn exact; T7c2 play's host (the stub lifted); T7c3 the town game's
+  line. The originals staged from the user's machine at the start). #1694 found merged; the
+  VM restarted during the setup (CI green on `master` f33eb08 stands for the baseline). Slip at
+  the start: `git log`/`status`/`branch` ran in the user's repo folder **again** (no new lock).
+
 - **2026-12-15 (late afternoon to evening), M7 T7a and T7b** (T7 cut at its start by the user
   as M5's T7, the four recommendations taken; T7b kept whole; the originals staged from the
   user's machine at the start; the baseline `check.sh` green; the VM restarted once between).
@@ -108,14 +115,3 @@ lane HANDOFF's (three sessions).
   `town-ship`. check.sh whole (0 missed regions), 65 drawn town sequences the same digests,
   21 town games exact, the scoped verify after `master`'s merge. The log's "M7 T90 read-in".
   Slip at the start: `git status`/`log` ran in the user's repo folder **again** (no new lock).
-
-- **2026-12-15, M7 T6d4** (offered cut in two by the session, a: the bars' dialogs in play, b:
-  the visit's level-ups; **taken whole by the user**, the seam's stop not needed; the originals
-  staged from the user's machine at the start). #1675 found merged. Built by two worker agents:
-  part a (§7.54) the portrait's hero screen (`no_dismiss`), the right presses, the Upgrade with
-  play's treasury (`MCL-STUB-202` lifted), the creature's steps and the remnant shared by both
-  hosts, the gating and the cancel, `town-dialogs`; part b (§7.55) the level-ups from the
-  engine's decisions at an opening and an entry (`MCL-STUB-201` lifted; an open level-up had
-  refused the screen's commands; a build's visit `MCL-STUB-205`), `town-levels` on `levels-play`.
-  Tests, check.sh twice (coverage 100 %), 65 drawn town sequences exact, the scoped verify; T6
-  done; the PR.
