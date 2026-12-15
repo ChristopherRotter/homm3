@@ -2478,7 +2478,13 @@ pub(crate) fn window(
                 match (replay.turns_asked(), added.is_empty()) {
                     (_, true) => {}
                     (Some(t), false) => replay.add_turns(t, &added),
-                    (None, false) => replay.grow_turns(g, &added),
+                    // Kept for the headless check (E24 M8 T5c's check, design-m8 §8.33): its
+                    // start holds the turns grown, closed where they closed; their grafts hold
+                    // them until they came, as here.
+                    (None, false) => {
+                        replay.grow_turns(g, &added);
+                        hosted(&mut start).grafts = replay.grafts().clone();
+                    }
                 }
                 renew = true;
                 continue;

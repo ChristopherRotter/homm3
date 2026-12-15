@@ -84,6 +84,8 @@ struct Shared {
     gates: BTreeMap<u64, (Gate, Sender<(String, bool)>)>,
     seated: BTreeMap<u64, u32>,
     uploads: BTreeMap<u64, Upload>,
+    /// The protocol's `Ping`s heard, by connection (E24 M8 T5c's check: a seat's keep-alive).
+    pings: BTreeMap<u64, u32>,
 }
 
 /// The repository's root.
@@ -120,6 +122,7 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
         gates: BTreeMap::new(),
         seated: BTreeMap::new(),
         uploads: BTreeMap::new(),
+        pings: BTreeMap::new(),
     }));
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("ws://127.0.0.1:{}", listener.local_addr().unwrap().port());
@@ -191,6 +194,9 @@ fn gone(shared: &Mutex<Shared>, n: u64) {
 
 /// The client's `frame` on connection `n`, as the server's host takes it.
 fn receive(shared: &mut Shared, n: u64, frame: &[u8], welcome: &Welcome<'_>) {
+    if frame.starts_with(br#"{"Ping""#) {
+        *shared.pings.entry(n).or_default() += 1;
+    }
     let Some((gate, _)) = shared.gates.get_mut(&n) else {
         return;
     };
@@ -1041,6 +1047,12 @@ pub(crate) fn seated_pair(name: &str) -> (Online, Remote) {
 /// [`seated_pair`]'s with turns of `turn_ms` (E24 M8 T5c1; none unlimited): the host's clock is
 /// never read, so each turn's timer stands at its start.
 pub(crate) fn timed_pair(name: &str, turn_ms: Option<u64>) -> (Online, Remote) {
+    let (online, blue, _) = hosted_pair(name, turn_ms);
+    (online, blue)
+}
+
+/// [`timed_pair`]'s with what the host's connections share (E24 M8 T5c's check).
+fn hosted_pair(name: &str, turn_ms: Option<u64>) -> (Online, Remote, Arc<Mutex<Shared>>) {
     let (address, shared) = host();
     lock(&shared).clock = Clock {
         turn_ms,
@@ -1068,7 +1080,7 @@ pub(crate) fn timed_pair(name: &str, turn_ms: Option<u64>) -> (Online, Remote) {
         online.host().wait(SILENCE).unwrap();
         online.listen().unwrap();
     }
-    (online, blue)
+    (online, blue, shared)
 }
 
 /// `player`'s `query` asked of `online` without waiting until its answer comes (a few seconds at
@@ -1214,6 +1226,51 @@ fn the_chat_s_ping_comes_back_as_the_server_s_round_trip() {
     );
     // A pong of another nonce is not the chat's.
     assert!(blue.pinged().is_empty());
+}
+
+#[test]
+fn a_quiet_seat_keeps_its_connection_alive() {
+    // E24 M8 T5c's check (design-m8 §8.33): a seat that sent nothing for its interval sends the
+    // protocol's Ping at its next drain (a window's pass, a headless listen), then nothing until
+    // it was quiet that long again; the keep-alive's Pong is no round trip of the chat's. Without
+    // it a human idle in a window was closed `IdleTimeout` by the server after 300 s.
+    let (mut online, _blue, shared) = hosted_pair("keep-alive", None);
+    let pings = |shared: &Mutex<Shared>| lock(shared).pings.values().sum::<u32>();
+    // The pings heard come to `n` within a second.
+    let heard = |shared: &Mutex<Shared>, n| {
+        (0..200).any(|_| {
+            std::thread::sleep(Duration::from_millis(5));
+            pings(shared) == n
+        })
+    };
+    online.listen().unwrap();
+    assert_eq!(pings(&shared), 0, "the seat spoke a moment ago");
+    // Quiet for its interval: one keep-alive, the next drain none.
+    online.host().keep_alive_after(Duration::from_millis(30));
+    std::thread::sleep(Duration::from_millis(40));
+    online.listen().unwrap();
+    online.host().keep_alive_after(Duration::from_secs(3600));
+    online.listen().unwrap();
+    assert!(heard(&shared, 1), "one keep-alive");
+    // Its Pong read: no round trip of the chat's.
+    online.host().wait(SILENCE).unwrap();
+    online.listen().unwrap();
+    assert_eq!(
+        crate::play::Hosting::heard(&mut online).1,
+        Vec::<u32>::new()
+    );
+    // Quiet again: another.
+    online.host().keep_alive_after(Duration::from_millis(30));
+    std::thread::sleep(Duration::from_millis(40));
+    online.listen().unwrap();
+    online.host().keep_alive_after(Duration::from_secs(3600));
+    assert!(heard(&shared, 2), "a second keep-alive");
+    // A message of the seat's own ends its quiet.
+    crate::play::Hosting::say(&mut online, None, "here").unwrap();
+    online.host().keep_alive_after(Duration::from_secs(1));
+    online.listen().unwrap();
+    std::thread::sleep(Duration::from_millis(50));
+    assert_eq!(pings(&shared), 2, "the line was sent a moment ago");
 }
 
 #[test]
