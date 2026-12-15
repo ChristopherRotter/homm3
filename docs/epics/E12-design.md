@@ -1053,6 +1053,10 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   **`best(seers, at) -> Option<u8>`** (the best level among those that hold `at`: the hero, town
   and garrison popups' rule); `town::view::visions`, `in_visions` and `garrisons.rs`' use of them
   are replaced (§47).
+- *Built at T29a* (decision 70: T29 cut in two): the level and the reach as `h3_adventure::VisionsReach`
+  (`visions.rs`, a module of its own: `level_of`, `of`, `holds`; `Reach` is the pathfinding's
+  name), `h3_game::visions::seers` and `best` public; T29b switches the popups and drops the town
+  part's fields.
 - **Decision 20's way: one `cross-lane` task** (decision 64; T29, the adventure lane's pull
   request, label `cross-lane`): the new data, `visions.rs`, `town/view.rs` switched and the town
   part's three fields gone in one change, the town lane told in its inbox: one model of Visions at
