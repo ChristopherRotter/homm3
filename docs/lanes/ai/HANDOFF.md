@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** the T6e1 pull request (`ai/e31-t6e1`, `cross-lane`; its number in the newest session entry); watch it until it merges. #1669 and #1670 (T6d) merged 2026-12-15.
+- **Open pull requests:** #1676 (`ai/e31-t6e1`, T6e1, `cross-lane`); watch it until it merges. #1669 and #1670 (T6d) merged 2026-12-15.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v29 (E09 T79b, `cross-lane`), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 29 (E31 T6c2b: Town
@@ -63,7 +63,10 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   (another's army from its type), the boats, the explored layers, the viewer's flags and
   knowledge; `StaticMap::new` split without a behaviour change. Six tests (the three properties on
   the part's pairs); the new files at 100 %. No version moved. The adventure lane told (inbox,
-  with its trap).
+  with its trap). Bench against `master` 65b99d5: `build-gates-xl-144` +1.67 % with the channels'
+  check apart, +0.01 % with it a constant. Scoped verifies (adventure, ai; original data): all pass
+  but `check-lane` (`--cross-lane` ok) and `master`'s 4 coverage regions; the ai scope's
+  original-data step stopped (the adventure scope's passed). PR #1676; CI running at the end.
 
 ### 2026-12-15 — E31 T6d: the player's world designed; the checkpoint
 
