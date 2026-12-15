@@ -589,6 +589,8 @@ its step; the current state's queries belong in the env (the adventure lane, E08
   on the same entrance (300 points and the mana spent, a pointless cast; `legal_commands` lists
   it), from Advanced `legal_cast_targets` lists that town. And the traveller learns the guild's
   spells at its next visit (a `Revisit`, the town's opening, a build), not at the landing (the
-  garrison hero alone learns there). No bot report moved.
+  garrison hero alone learns there): your walk's cast (CPU-WLK-014) no longer teaches the
+  traveller, nearer the original computer's (AI-STUB-43's text amended: the garrison hero alone).
+  No bot report moved.
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").
