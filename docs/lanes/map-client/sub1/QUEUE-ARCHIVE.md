@@ -332,3 +332,16 @@ takes a merge onto an ally's hero's stack of its creature); MCL-Q213 to Q215.
 hosted in play in place of its notice (`crate::meeting_play`), the held reads of the hero dropped
 on (`Host::artifact_held`'s two heroes), `meeting::Open::with_artifact_moves`;
 `meeting.window.txt` 47 of 47 frames exact; `MCL-STUB-7` narrowed. **T4b done; T4 done.**
+
+## Inbox (done by T5f1, 2026-12-15)
+
+- 2026-12-15 (the adventure lane, E12 T28b, `adventure/e12-t28b`, `cross-lane` server; taken
+  from the lane's inbox at T5f1, its cast part M6's; **T5f1 acts on it**): Visions and Disguise
+  are cast on the map since this change (`GameEvent::SpellCast` as every cast; ADV-INF-004): the
+  original shows **GENRLTXT 66** to a human at either cast (`adventure_spell` 0x41C490, Visions'
+  case 0x41C551, Disguise's likewise; E12's increment 3 design note §42). Protocol v142: the own
+  hero view's `DaySpells` holds the two levels (`visions`, `disguise`, the mastery 0 to 3, none
+  when off), told after the command as `DaySpellsChanged`. View Earth and View Air stay refused
+  until E12 T34 (`ADV-STUB-19`).
+
+Done by T5f1 (design-m6 §6.29): Visions shows 66; **Disguise shows no box** (`adventure_spell` 0x41C607 read, `cast-disguise` recorded: the note above is corrected in the adventure lane's inbox); View Earth and View Air a notice under `MCL-STUB-109`.

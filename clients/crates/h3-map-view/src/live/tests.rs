@@ -734,6 +734,8 @@ fn a_live_parts_casts_read() {
                 revealed: Vec::new(),
                 scuttled: Vec::new(),
                 gate: None,
+                played: false,
+                points: None,
             },
             Cast {
                 at: 900,
@@ -746,6 +748,8 @@ fn a_live_parts_casts_read() {
                 revealed: Vec::new(),
                 scuttled: Vec::new(),
                 gate: None,
+                played: false,
+                points: None,
             },
             // E24 M6 T5d1: the box's GENRLTXT record.
             Cast {
@@ -759,6 +763,8 @@ fn a_live_parts_casts_read() {
                 revealed: Vec::new(),
                 scuttled: Vec::new(),
                 gate: None,
+                played: false,
+                points: None,
             },
             // E24 M6 T5d2b1: Town Portal's landing, the hero's tile and the reveal.
             Cast {
@@ -772,6 +778,8 @@ fn a_live_parts_casts_read() {
                 revealed: vec![pos(25, 23), Pos { x: 26, y: 23, z: 1 }],
                 scuttled: Vec::new(),
                 gate: None,
+                played: false,
+                points: None,
             },
             // E24 M6 T5e: Scuttle Boat's boat.
             Cast {
@@ -785,6 +793,8 @@ fn a_live_parts_casts_read() {
                 revealed: Vec::new(),
                 scuttled: vec![pos(18, 12)],
                 gate: None,
+                played: false,
+                points: None,
             },
             // E24 M6 T5e part B: Town Portal's town list, a record's name and a situation's own.
             Cast {
@@ -807,6 +817,8 @@ fn a_live_parts_casts_read() {
                         name: TownName::Own(String::from("Here")),
                     },
                 ]),
+                played: false,
+                points: None,
             },
         ]
     );
@@ -815,6 +827,7 @@ fn a_live_parts_casts_read() {
     for (from, to) in [
         ("at = 300", "at = -1"),
         ("spell = 0", "spell = 70"),
+        ("spell = 0", "spell = -2"),
         ("spent = 828", "spent = -2"),
         ("mana = 3", "mana = -1"),
         ("at = 300", ""),
@@ -853,6 +866,12 @@ fn a_live_parts_casts_read() {
     }
     assert_eq!(Cast::read(&toml::Value::Integer(1)), None);
     assert_eq!(Cast::read_all(&toml::Value::Integer(1)), None);
+    // E24 M6 T5f1: the book's close with no spell (the harness's -1).
+    let text = good.replace("spell = 0", "spell = -1");
+    let closed: toml::Value = text.parse::<toml::Table>().unwrap().into();
+    let closed = Cast::read(&closed).unwrap();
+    assert_eq!((closed.spell, closed.played), (crate::casts::CLOSED, false));
+    assert!(closed.spends_at(828) && !closed.spends_at(829));
 }
 
 #[test]

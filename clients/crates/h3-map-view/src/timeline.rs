@@ -152,7 +152,8 @@ use h3_ui::ui::Item;
 
 use crate::asks::{Fade, Reveal};
 use crate::casts::{
-    CastBox, DIMENSION_DOOR, FLY, SCUTTLE_BOAT, SUMMON_BOAT, TOWN_PORTAL, WATER_WALK,
+    CLOSED, CastBox, DIMENSION_DOOR, DISGUISE, FLY, SCUTTLE_BOAT, SUMMON_BOAT, TOWN_PORTAL,
+    VISIONS, WATER_WALK,
 };
 use crate::clock::{Chat, ChatLine, ClockArt, Line, Said};
 use crate::finds::{FindArt, Gain, HeroShown, Lists, pickup};
@@ -2469,6 +2470,10 @@ pub struct Loop {
     cast_boxes: Arc<Vec<Option<Arc<MessageBox>>>>,
     next_cast: usize,
     book: bool,
+    /// The hosted book closed by the host at this millisecond with its cast given (E24 M6 T5f1,
+    /// design-m6 §6.29: [`Loop::dialog_gone`]): closed after the loop's turn, as a recording's
+    /// click on its place ([`Loop::book_close`]).
+    book_closing: bool,
     /// A cast's target dialog open over the map (E24 M6 T5e, design-m6 §6.27: Dimension Door's,
     /// Scuttle Boat's).
     targeting: Option<Targeting>,
@@ -3316,6 +3321,7 @@ impl Loop {
             cast_boxes: Arc::new(start.cast_boxes.clone()),
             next_cast: 0,
             book: false,
+            book_closing: false,
             targeting: None,
             cast_gates: Arc::new(start.cast_gates.clone()),
             gating: None,
@@ -3615,6 +3621,17 @@ impl Loop {
         }
     }
 
+    /// The host's cast at the hosted book's close (E24 M6 T5f1, design-m6 §6.29): the engine's
+    /// answer turned into a cast as a recording's table gives it (`crate::casts::played`; its
+    /// `at` the close's millisecond, [`crate::casts::CLOSED`] for a close with no spell) and its
+    /// box laid out (none for a cast that shows none), after the known ones; given before the
+    /// close's [`Loop::close_book`], whose millisecond plays it ([`Loop::dialog_gone`]).
+    pub fn add_cast(&mut self, cast: Cast, laid: Option<Arc<MessageBox>>) {
+        Arc::make_mut(&mut self.casts).push(cast);
+        Arc::make_mut(&mut self.cast_boxes).push(laid);
+        Arc::make_mut(&mut self.cast_gates).push(None);
+    }
+
     /// The Thieves' Guild's window asked of the host (E24 M7 T6b4, design-m7 §7.44): in play with
     /// [`Hosted::thieves`], at a Den of Thieves' box's close; the map under it runs the tick alone
     /// until [`Loop::close_thieves`].
@@ -3685,6 +3702,15 @@ impl Loop {
         self.pointer = point;
         self.set_cursor(CURSOR_TYPE, 0);
         self.cursor.shown = true;
+        // The hosted book's close with its cast given (E24 M6 T5f1, design-m6 §6.29: a spell
+        // cast through the session, or the close with none): the book open until the loop's turn
+        // has run, then closed as a recording's click closes it ([`Loop::book_close`]), its
+        // drawing the recording's in place of the hosted dialogs' whole redraw.
+        if self.casts.get(self.next_cast).is_some_and(|c| c.at == t) {
+            self.book = true;
+            self.book_closing = true;
+            return Ok(());
+        }
         // A hero screen's dismissal (E24 M6 T3c1b): the hero dissolved off the map first, the rest
         // at the dissolve's end (a hero screen's close tells no box, chooses no hero, ends no
         // entry).
@@ -3990,6 +4016,11 @@ impl Loop {
         } else if !self.waiting(t)? {
             // (A hot seat's wait after its cover's OK holds the loop: E24 M5 T5.)
             self.turn_of_loop(t)?;
+        }
+        // The hosted book closed with its cast (E24 M6 T5f1, design-m6 §6.29): after the loop's
+        // turn, as a recording's click on its place.
+        if core::mem::take(&mut self.book_closing) {
+            self.book_close(t)?;
         }
         // A box opened by the loop's turn (a walk's end) emptied the queue then: the actions given
         // after it are not behind it (E24 M4 T4b1: `game-asks`' click and pointer at 1000 after
@@ -8158,14 +8189,28 @@ impl Loop {
     /// An action while the spell book is open (`spell_book_proc` 0x59D429 with the adventure
     /// bookmark; E24 M4 T2d3, *provisional*: the book is M5's): a click on a spell's place closes
     /// it with that spell and casts it, the next of [`Start::casts`], which must be given at the
-    /// click's millisecond; every other input is dropped, the mouse's point read.
+    /// click's millisecond; since E24 M6 T5f1 (design-m6 §6.29) a box key's press (Escape's,
+    /// Enter's) closes it with no spell when that cast is the book's close
+    /// ([`crate::casts::CLOSED`]); every other input is dropped, the mouse's point read.
     fn book_act(&mut self, t: u32, action: Action, fresh: bool) -> Result<(), Unplayable> {
         if fresh && let Some(at) = action.point() {
             self.pointer = at;
         }
-        if !matches!(action, Action::Click(_)) {
-            return Ok(());
+        let closes = self
+            .casts
+            .get(self.next_cast)
+            .is_some_and(|c| c.at == t && c.spell == CLOSED);
+        match action {
+            Action::Click(_) => self.book_close(t),
+            Action::BoxKey(_) if closes => self.book_close(t),
+            _ => Ok(()),
         }
+    }
+
+    /// The book closed at `t` by its answer, the next of [`Start::casts`], which must be given at
+    /// that millisecond (a recording's click or key, play's host's close: [`Loop::dialog_gone`]):
+    /// its spell cast ([`Loop::cast`]), or none ([`Loop::book_closed`]).
+    fn book_close(&mut self, t: u32) -> Result<(), Unplayable> {
         let cast = self
             .casts
             .get(self.next_cast)
@@ -8177,15 +8222,31 @@ impl Loop {
         // The book's last cursor stays until the cast's end: the default one's frame over its
         // place, where the mouse manager last drew it.
         [self.cursor.kind, self.cursor.frame] = [DEFAULT_CURSOR, self.rules.book];
+        if cast.spell == CLOSED {
+            return self.book_closed(t);
+        }
         self.cast(t, cast)
     }
 
+    /// The book closed with no spell (E24 M6 T5f1, design-m6 §6.29, *provisional*:
+    /// `adventure_cast_open` 0x41C3C4's jump to its end on the window manager's 0x7801): nothing
+    /// cast, nothing drawn but the screen under the book as it was (the map stood still), the
+    /// adventure cursor where the mouse manager last drew one (recorded: `cast-escape`'s arrow at
+    /// 300, as after Fly's cast), then the idle step, whose redraw has been due since the book
+    /// opened (recorded: the objects stepping at the close).
+    fn book_closed(&mut self, t: u32) -> Result<(), Unplayable> {
+        [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, self.rules.arrow];
+        self.idle_message(t);
+        Ok(())
+    }
+
     /// The spell the book answered cast (`adventure_cast_open` 0x41C3C4 on; E24 M6 T5d1,
-    /// design-m6 §6.23, *provisional*: the recording's facts, the engine's from T5f): a box
-    /// shown ([`Loop::cast_told`]: the ground's refusals, Fly's and Summon Boat's, since T5d2a
-    /// Town Portal's, design-m6 §6.24), else Summon Boat's boat ([`Loop::summon`]), Fly's and
-    /// Water Walk's level ([`Loop::cast_level`]), since T5d2b1 Town Portal's landing below
-    /// Advanced ([`Loop::relocate`], design-m6 §6.25).
+    /// design-m6 §6.23, *provisional*: the recording's facts; since E24 M6 T5f1, design-m6 §6.29,
+    /// in play the engine's, [`Loop::add_cast`]): a box shown ([`Loop::cast_told`]: the ground's
+    /// refusals, Fly's and Summon Boat's, since T5d2a Town Portal's, design-m6 §6.24, since T5f1
+    /// Visions' 66), else Summon Boat's boat ([`Loop::summon`]), Fly's and Water Walk's level
+    /// ([`Loop::cast_level`], since T5f1 Disguise's alike), since T5d2b1 Town Portal's landing
+    /// below Advanced ([`Loop::relocate`], design-m6 §6.25).
     fn cast(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
         // Town Portal's town list from Advanced (E24 M6 T5e part B, design-m6 §6.28).
         if cast.spell == TOWN_PORTAL && cast.gate.is_some() && cast.told.is_none() {
@@ -8210,7 +8271,7 @@ impl Loop {
         }
         match cast.spell {
             SUMMON_BOAT => self.summon(t, cast),
-            FLY | WATER_WALK => self.cast_level(t, &cast),
+            FLY | WATER_WALK | DISGUISE => self.cast_level(t, &cast),
             TOWN_PORTAL => self.relocate(t, cast),
             _ => Err(Unplayable::Spell(cast.spell)),
         }
@@ -8504,7 +8565,7 @@ impl Loop {
     /// actions given meanwhile and the loop's turn, whose idle redraw (due since 720) draws the
     /// view with the palettes as they stand (recorded: the lake's step of 800 shown at 864).
     fn scuttled(&mut self, t: u32, cast: &Cast, queued: Vec<Action>) -> Result<(), Unplayable> {
-        if cast.spent != Some(t) {
+        if !cast.spends_at(t) {
             return Err(Unplayable::Cast(t));
         }
         self.spend_mana(cast.mana);
@@ -8517,7 +8578,10 @@ impl Loop {
     /// (`message_box` 0x4F6570 with no picture). Its cost spent only at its close, and only for a
     /// failed draw ([`Loop::cast_closed`]); else refused ([`Unplayable::Cast`]).
     fn cast_told(&mut self, t: u32, cast: Cast, record: u16) -> Result<(), Unplayable> {
-        let shown = CastBox::of_record(record).filter(|_| cast.boats.is_empty());
+        // Visions' box is its spell's alone (E24 M6 T5f1); every other spell's no box of it.
+        let shown = CastBox::of_record(record)
+            .filter(|_| cast.boats.is_empty())
+            .filter(|&b| (b == CastBox::Visions) == (cast.spell == VISIONS));
         let Some(shown) = shown else {
             return Err(Unplayable::Spell(cast.spell));
         };
@@ -8529,6 +8593,13 @@ impl Loop {
             .flatten()
             .filter(|_| shown.charged() == cast.spent.is_some())
             .ok_or(Unplayable::Cast(t))?;
+        // Visions' sound before its box (E24 M6 T5f1, design-m6 §6.29: `adventure_spell`
+        // 0x41C549, the spell table's +0x4).
+        if shown == CastBox::Visions
+            && let Some(sound) = &mut self.sound
+        {
+            sound.effect(t, &self.rules.cast.visions);
+        }
         self.open_box(message, Told::Cast(Box::new(cast)));
         Ok(())
     }
@@ -8538,8 +8609,14 @@ impl Loop {
     /// `hero_spend_mana` 0x4D92D0 after the box: the facts' at the close's millisecond, else
     /// refused), then the opening's `status_window_choose` with 1, 1, 1 and the idle step.
     fn cast_closed(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
-        if let Some(spent) = cast.spent {
-            if spent != t {
+        // MCL-Q217 (b) (the user, 2026-12-11; E24 M6 T5f1): play sets the adventure cursor back
+        // at the box's close, where the original's leaves the book's last until the mouse moves
+        // ([`Bugs::Original`], the comparisons').
+        if self.rules.bugs == Bugs::Fixed {
+            self.set_cursor(CURSOR_TYPE, self.rules.arrow);
+        }
+        if cast.spent.is_some() {
+            if !cast.spends_at(t) {
                 return Err(Unplayable::Cast(t));
             }
             // Dimension Door's target of the wrong kind (GENRLTXT 71, E24 M6 T5e: 0x41D264 on):
@@ -8569,14 +8646,18 @@ impl Loop {
         if !cast.boats.is_empty() {
             return Err(Unplayable::Spell(cast.spell));
         }
-        if let Some(spent) = cast.spent {
-            if spent != t {
+        if cast.spent.is_some() {
+            if !cast.spends_at(t) {
                 return Err(Unplayable::Cast(t));
             }
             if let Some(sound) = &mut self.sound {
                 let art = &self.rules.cast;
-                let fly = cast.spell == FLY;
-                sound.effect(t, if fly { &art.fly } else { &art.water_walk });
+                let effect = match cast.spell {
+                    FLY => &art.fly,
+                    DISGUISE => &art.disguise,
+                    _ => &art.water_walk,
+                };
+                sound.effect(t, effect);
             }
             self.spend_mana(cast.mana);
         }
@@ -8724,7 +8805,7 @@ impl Loop {
     /// `status_window_choose` with 1, 1, 1), the adventure cursor; then the actions given
     /// meanwhile and the loop's turn, whose redraw has been due since the book opened.
     fn cast_end(&mut self, t: u32, cast: &Cast, queued: Vec<Action>) -> Result<(), Unplayable> {
-        if cast.spent != Some(t) {
+        if !cast.spends_at(t) {
             return Err(Unplayable::Cast(t));
         }
         self.step_objects(t);
@@ -8817,7 +8898,7 @@ impl Loop {
     /// refused; the hero list's slot drawn, [`Loop::spend_mana`]), `status_window_choose` with 1,
     /// 1, 1; then the actions given meanwhile and the loop's turn.
     fn relocated(&mut self, t: u32, cast: &Cast, queued: Vec<Action>) -> Result<(), Unplayable> {
-        if cast.spent != Some(t) {
+        if !cast.spends_at(t) {
             return Err(Unplayable::Cast(t));
         }
         let middle = self.middle();
@@ -8830,6 +8911,13 @@ impl Loop {
         self.column = None;
         self.moved();
         self.spend(t);
+        // Play's points after the landing, the engine's (E24 M6 T5f1): memory's in a recording.
+        if let (Some(points), Some(i)) = (cast.points, self.selected_hero())
+            && let Some(hero) = self.kingdom.heroes.get_mut(i)
+        {
+            hero.points = i32::try_from(points).unwrap_or(i32::MAX);
+            hero.movable = points > 0;
+        }
         self.spend_mana(cast.mana);
         self.choose(t, true);
         self.resume(t, queued)
