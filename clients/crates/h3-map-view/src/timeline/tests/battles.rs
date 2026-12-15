@@ -1224,6 +1224,65 @@ fn a_live_walk_s_battle_with_no_find_is_asked_at_its_end() {
 }
 
 #[test]
+fn a_battle_s_time_on_the_host_s_clock_moves_the_turn_s_timer_on() {
+    // E24 M8 T6a (design-m8 §8.35): a server's turn's timer runs on through the viewer's battle,
+    // which takes none of the map's time. Given with the battle's result, as the window gives it,
+    // the host's 40 s move the timer running at the walk's end on from its hand-over alone (its
+    // start and last warning as long before), its first warning, half a minute on, due at once;
+    // every change as the headless loop's of the start with the time told. Told for another
+    // battle, or with no timer running, nothing moves.
+    let east = Pos { x: 6, y: 5, z: 0 };
+    let mut start = live("battle-won", record_walk(east, Some(BATTLE)), Vec::new());
+    start.clock = Some(TurnClock {
+        limit: 60_000,
+        running: true,
+        tick: 0,
+        left: None,
+        sample: None,
+        expired: Vec::new(),
+        hosted: true,
+        expiries: Vec::new(),
+        lefts: Vec::new(),
+        ran: Vec::new(),
+    });
+    let mut replay =
+        Replay::new(rules(Bugs::Original), &start, stepped(Direction::East, &[])).unwrap();
+    let mut shown = vec![replay.at(0).unwrap()];
+    let mut given = start;
+    while let Some(c) = replay.after(shown.last().unwrap().t, 1_000).unwrap() {
+        if let Some(a) = replay.battle_asked().filter(|a| c.t >= a.at) {
+            replay.timer_ran(a.battle, 40_000);
+            replay.add_battle(a, None, None);
+            given.add_battle(a.battle, None, None);
+            given.clock.as_mut().unwrap().ran.push((a.battle, 40_000));
+            continue;
+        }
+        if c.t > 1_000 {
+            break;
+        }
+        shown.push(c);
+    }
+    let actions = replay.actions().clone();
+    assert!(as_headless(&shown, &given, &actions));
+    let l = run_start(&given, &actions, 1_000);
+    let [(at, BATTLE)] = l.battles()[..] else {
+        panic!("one battle: {:?}", l.battles());
+    };
+    assert_eq!(l.turn_timer.unwrap().start, -40_000);
+    assert!(l.warned.is_some() && !l.chat().is_empty());
+    let before = run_start(&given, &actions, at - 1);
+    assert_eq!(before.turn_timer.unwrap().start, 0);
+    let mut plain = given.clone();
+    plain.clock.as_mut().unwrap().ran = vec![(BATTLE + 1, 40_000)];
+    let l = run_start(&plain, &actions, 1_000);
+    assert_eq!(l.turn_timer.unwrap().start, 0);
+    assert!(l.warned.is_none() && l.chat().is_empty());
+    let mut idle = given;
+    idle.clock.as_mut().unwrap().running = false;
+    assert_eq!(run_start(&idle, &actions, 1_000).turn_timer, None);
+}
+
+#[test]
 fn a_live_answer_s_battle_asks_the_host_and_shows_the_answer_given() {
     // E24 M5 T6a: the mine's question hosted, its OK's answer the host's (a fight with no result
     // yet); at the battle whole (1310) the battle asked; given, the answer's boxes after it and

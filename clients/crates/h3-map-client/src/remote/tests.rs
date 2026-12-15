@@ -86,6 +86,26 @@ struct Shared {
     uploads: BTreeMap<u64, Upload>,
     /// The protocol's `Ping`s heard, by connection (E24 M8 T5c's check: a seat's keep-alive).
     pings: BTreeMap<u64, u32>,
+    /// Whether the games created take the host's computer for their battles' unowned sides (E24
+    /// M8 T6a: a battle against a map's monsters), as the server's; none unless a test asks.
+    computer: bool,
+}
+
+/// The host's computer for the battles' unowned sides (E24 M8 T6a), as the server's
+/// `ComputerBot`: the original's battle AI, all-seeing, from a stream of its own.
+#[derive(Debug)]
+struct BattleAi(h3_kernel::Rng);
+
+impl h3_protocol::session::Bot for BattleAi {
+    fn command(
+        &mut self,
+        state: &h3_battle::BattleState,
+        ruleset: &h3_content_battle::BattleRuleset,
+        side: h3_battle::BattleSide,
+        _legal: &h3_battle::LegalCommands,
+    ) -> h3_battle::Command {
+        h3_battle_ai::choose(state, ruleset, side, &mut self.0)
+    }
 }
 
 /// The repository's root.
@@ -123,6 +143,7 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
         seated: BTreeMap::new(),
         uploads: BTreeMap::new(),
         pings: BTreeMap::new(),
+        computer: false,
     }));
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("ws://127.0.0.1:{}", listener.local_addr().unwrap().port());
@@ -339,10 +360,14 @@ fn create(
         spectators: Spectators::NONE,
     };
     let token = |p: PlayerId| format!("token-{game}-{}", p.raw());
-    let session = GameSession::new(rules, &setup, 7, manifest(rules, identity), options, token)
+    let mut session = GameSession::new(rules, &setup, 7, manifest(rules, identity), options, token)
         .unwrap()
         .pictured(Arc::new(map_pictures(&raw).unwrap()))
         .unwrap();
+    if shared.computer {
+        let rng = h3_kernel::Rng::for_stream(7, h3_kernel::StreamId::AGENT);
+        session.computer(Box::new(BattleAi(rng)), 7, &mut Vec::new());
+    }
     shared.games.insert(game, session);
     (shared.played).insert(game, (bytes.to_vec(), setup, Vec::new()));
     out.push(reply(n, &ServerMessage::GameCreated { seq, game }));
@@ -1053,11 +1078,64 @@ pub(crate) fn timed_pair(name: &str, turn_ms: Option<u64>) -> (Online, Remote) {
 
 /// [`timed_pair`]'s with what the host's connections share (E24 M8 T5c's check).
 fn hosted_pair(name: &str, turn_ms: Option<u64>) -> (Online, Remote, Arc<Mutex<Shared>>) {
+    paired(name, (turn_ms, false), &Ask::Offer(OFFER.to_owned()))
+}
+
+/// [`timed_pair`]'s of a game of the map file `map` Red uploads (E24 M8 T6a: Red's battle
+/// against a map's monsters), with its host.
+pub(crate) fn uploaded_pair(
+    name: &str,
+    map: &Path,
+    turn_ms: Option<u64>,
+) -> (Online, Remote, Loopback) {
+    let ask = Ask::Upload {
+        map: std::fs::read(map).unwrap(),
+        rules: RULES.to_owned(),
+    };
+    let (online, blue, shared) = paired(name, (turn_ms, true), &ask);
+    (online, blue, Loopback(shared))
+}
+
+/// The loopback host of a test's pair (E24 M8 T6a).
+pub(crate) struct Loopback(Arc<Mutex<Shared>>);
+
+impl Loopback {
+    /// Game `game`'s clock read at the host's `now` (ms), its frames sent to the seats'
+    /// connections, its journal kept (E24 M8 T6a: the host reads no clock of its own; the first
+    /// reading counts nothing).
+    pub(crate) fn elapse(&self, game: u32, now: u64) {
+        let mut shared = lock(&self.0);
+        let mut sent = Vec::new();
+        let mut routed = Vec::new();
+        if let Some(session) = shared.games.get_mut(&game) {
+            session.elapse(now, &mut sent);
+            session.route(sent, &mut routed);
+            let entries: Vec<_> = session.drain_entries().collect();
+            if let Some((_, _, journal)) = shared.played.get_mut(&game) {
+                journal.extend(entries);
+            }
+        }
+        for o in routed {
+            if let Some((_, queue)) = shared.gates.get(&o.to.0) {
+                let _ = queue.send((o.frame, o.close));
+            }
+        }
+    }
+}
+
+/// A pair of seats of the game `ask` creates, as [`hosted_pair`]'s, with turns of `turn_ms`,
+/// the host's computer playing its battles' unowned sides where `computer`.
+fn paired(
+    name: &str,
+    (turn_ms, computer): (Option<u64>, bool),
+    ask: &Ask,
+) -> (Online, Remote, Arc<Mutex<Shared>>) {
     let (address, shared) = host();
     lock(&shared).clock = Clock {
         turn_ms,
         ..Clock::UNLIMITED
     };
+    lock(&shared).computer = computer;
     let dir = scratch(name);
     let pins = dir.join("pins.txt");
     let dial = |ask: &Ask, player| {
@@ -1072,7 +1150,7 @@ fn hosted_pair(name: &str, turn_ms: Option<u64>) -> (Online, Remote, Arc<Mutex<S
         };
         Remote::join(&dial, &mut Vec::new()).unwrap()
     };
-    let red = dial(&Ask::Offer(OFFER.to_owned()), 0);
+    let red = dial(ask, 0);
     hosts(&shared, 1);
     let blue = dial(&Ask::Join(1), 1);
     let mut online = red.seated();

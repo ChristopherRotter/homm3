@@ -2480,6 +2480,7 @@ impl<'a> Painter<'a> {
             hosted: false,
             expiries: Vec::new(),
             lefts: Vec::new(),
+            ran: Vec::new(),
         })
     }
 

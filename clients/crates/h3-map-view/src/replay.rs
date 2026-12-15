@@ -259,6 +259,13 @@ impl Replay {
         self.again_from(at.max(1));
     }
 
+    /// The host's turn's timer ran `ms` through the battle `battle` it hosted (E24 M8 T6a,
+    /// [`Loop::timer_ran`]): given before the battle's result ([`Replay::add_battle`]), which runs
+    /// the loop again from before its hand-over.
+    pub fn timer_ran(&mut self, battle: u32, ms: u32) {
+        self.each(|l| l.timer_ran(battle, ms));
+    }
+
     /// The host's session kept a message at `t` on another player's turn (E24 M8 T5b2c3c,
     /// [`Loop::keep`]): known to the loop from 0 on, it runs again from the latest change kept
     /// before `t`, a box the viewer opened closing there.

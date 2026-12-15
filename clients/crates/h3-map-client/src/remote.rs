@@ -412,17 +412,24 @@ impl Remote {
     /// The next message from the connection, waiting up to `within` (a ping waits on); an answer
     /// to a query sent without waiting is kept for [`Host::answers`] and waited past.
     fn read(&self, within: Duration) -> Result<ServerMessage, String> {
+        loop {
+            if let Some(message) = self.arrived(within)? {
+                return Ok(message);
+            }
+        }
+    }
+
+    /// The next message from the connection, waiting up to `within` (a ping waits on); none when
+    /// it was an answer to a query sent without waiting, kept for [`Host::answers`] (E24 M8 T6a:
+    /// [`Host::wait`] ends at it, so that a battle seat's targets are handed at the next pass).
+    fn arrived(&self, within: Duration) -> Result<Option<ServerMessage>, String> {
         let connection = self.link()?;
         loop {
             match connection.wait(within) {
                 None => return Err(format!("nothing from the server in {within:?}")),
                 Some(Incoming::Closed(why)) => return Err(why),
                 Some(Incoming::Heard) => {}
-                Some(Incoming::Message(message)) => {
-                    if let Some(message) = self.came(*message) {
-                        return Ok(message);
-                    }
-                }
+                Some(Incoming::Message(message)) => return Ok(self.came(*message)),
             }
         }
     }
@@ -747,10 +754,12 @@ impl Host for Remote {
         false
     }
 
-    /// Until something came that was not told yet; at once if something did.
+    /// Until something came that was not told yet, an answer to a query sent without waiting
+    /// among it (E24 M8 T6a: a battle seat's targets); at once if something did.
     fn wait(&self, within: Duration) -> Result<bool, String> {
-        if self.pending.borrow().is_empty() {
-            let message = self.read(within)?;
+        if self.pending.borrow().is_empty()
+            && let Some(message) = self.arrived(within)?
+        {
             self.pending.borrow_mut().push_back(message);
         }
         Ok(true)
