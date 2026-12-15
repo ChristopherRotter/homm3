@@ -220,6 +220,11 @@ struct Entry {
     /// events give them (`h3_map_view::town::visit::boxes`), here the recording's facts, by kind.
     #[serde(default)]
     visit: Vec<VisitEntry>,
+    /// The visit's boxes and level-ups a build from the hall shows (E24 M7 T7c1, design-m7
+    /// §7.59), as `visit` writes them: the recording's (the replay's engine game holds no
+    /// garrison hero, the harness's write).
+    #[serde(default)]
+    build_visit: Vec<VisitEntry>,
     /// The heroes' moves the original refused (E24 M7 T3b, design §7.22): in play the engine's
     /// refusal gives the box, here the recording's, by its kind.
     #[serde(default)]
@@ -293,6 +298,26 @@ fn visited(entry: &VisitEntry) -> Result<Visited, String> {
         "scholars" => Visited::Scholars(entry.points.ok_or("the Academy's box without points")?),
         other => return Err(format!("no visit's box `{other}`")),
     })
+}
+
+/// The visit's steps `entries` write (the opening's `visit`, a build's `build_visit`), each
+/// level-up's hero and level queued on `ups`.
+fn visit_steps(
+    entries: &[VisitEntry],
+    ups: &mut VecDeque<(u8, u8)>,
+    texts: &Catalogue,
+) -> Result<Vec<Visit>, String> {
+    let mut steps = Vec::new();
+    for entry in entries {
+        match level_of(entry)? {
+            Some(up) => {
+                ups.push_back(up);
+                steps.push(Visit::LevelUp);
+            }
+            None => steps.extend(town_play::boxes(&[visited(entry)?], texts)),
+        }
+    }
+    Ok(steps)
 }
 
 /// The sequences' file.
@@ -1050,17 +1075,7 @@ fn replay(options: &Options) -> Result<String, String> {
             steps.clone_from(&visiting.steps);
             engine_ups.clone_from(&visiting.levels);
         }
-        None => {
-            for visit in &entry.visit {
-                match level_of(visit)? {
-                    Some(up) => {
-                        ups.push_back(up);
-                        steps.push(Visit::LevelUp);
-                    }
-                    None => steps.extend(town_play::boxes(&[visited(visit)?], &texts)),
-                }
-            }
-        }
+        None => steps = visit_steps(&entry.visit, &mut ups, &texts)?,
     }
     screen.visit(steps);
     let mut kept_ups = levels::kept_levels(&timeline).into_iter();
@@ -1534,10 +1549,21 @@ fn replay(options: &Options) -> Result<String, String> {
                     let mut ours = played(&after, place, shown.len(), &mut notes)?;
                     let before = shown.last().ok_or("no facts shown")?;
                     ours.keep_panel(before);
+                    // The bars as before (E24 M7 T7c1): the engine's game holds no garrison hero
+                    // (the harness's write); with `--engine` play's.
+                    if !options.engine {
+                        ours.keep_bars(before);
+                    }
                     let music = kit.music(ours.faction).to_owned();
                     let link = chain.push((ours, music));
                     shown.push(&link.item.0);
                     screen.give(town_of(&mut kit, &link.item, &towns)?);
+                    // The build's visit (E24 M7 T7c1, design-m7 §7.59): the recording's boxes and
+                    // level-ups (its offers the kept dialogs'), as the opening's; with `--engine`
+                    // none (the engine's game holds no garrison hero; play's is T7c2's).
+                    if !options.engine {
+                        screen.build_visit(visit_steps(&entry.build_visit, &mut ups, &texts)?);
+                    }
                     continue;
                 }
                 let view = engine.view();

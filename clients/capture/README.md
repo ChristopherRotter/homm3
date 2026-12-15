@@ -2368,6 +2368,13 @@ treasury (its price paid on it at the question's Yes, the facts after it the nex
 A sequence's `visit` lists a level-up's dialog after its Academy box (`{ kind = "level", hero =
 <type>, level = <new> }`), its primary skill and offers the kept timeline's dialogs' in order
 (`town_frames::levels::kept_levels`: the recording's draws at the sequence's `seed`).
+Since E24 M7 T7c1 (design-m7 §7.59) a sequence's `build_visit` (the same entries) lists the
+visit's boxes and level-ups a build from the hall shows (`town_build_effects` inside the build's
+show: the garrison hero's, then the visitor's; the recording's own come by themselves): ours
+shows them over the show's first draw, the dissolve from the last one's close; the replay gives
+them at its `Ask::Build` without `--engine` (its engine game holds no garrison hero), its
+level-ups' offers the kept dialogs' after the opening's, and keeps the bars shown before the build
+(`TownShown::keep_bars`). `hall-build-scholars` and `hall-build-stables` hold one.
 
 Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
 the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,
