@@ -123,7 +123,7 @@ const PARTS: &[Part] = &[
     Part {
         name: "day, week and month",
         stubs: &[],
-        agree: |a, b| (a.day, a.week, a.month) == (b.day, b.week, b.month),
+        agree: |a, b| (a.day, &a.week, a.month) == (b.day, &b.week, b.month),
     },
     Part {
         name: "turns",
@@ -799,7 +799,7 @@ fn the_fold_keeps_the_calendar_the_turns_and_the_treasury() {
             GameEvent::WeekStarted {
                 week: 5,
                 kind: Week::Of {
-                    creatures: [Some(42), Some(43)],
+                    creatures: vec![Some(42), Some(43)],
                     bonus: 15,
                 },
             },
@@ -844,7 +844,7 @@ fn the_fold_keeps_the_calendar_the_turns_and_the_treasury() {
     );
     assert_eq!((v.day, v.month), (31, Month::Plague {}));
     let deity = Week::Of {
-        creatures: [Some(42), Some(43)],
+        creatures: vec![Some(42), Some(43)],
         bonus: 15,
     };
     assert_eq!(v.week, deity);
@@ -2432,7 +2432,7 @@ fn town_changed(town: u16, hall: Option<u8>) -> GameEvent {
         buildings: hall.map(|_| TownBuildings {
             built: WireU64(0b101),
             forbidden: WireU64(1 << 40),
-            available: [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
+            available: vec![5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
             portal: Some(Summoned {
                 creature: 12,
                 count: 3,
@@ -2531,7 +2531,7 @@ fn the_fold_replaces_a_towns_view_by_its_told_one() {
             buildings: Some(TownBuildings {
                 built: WireU64(0b101),
                 forbidden: WireU64(1 << 40),
-                available: [5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
+                available: vec![5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
                 portal: Some(Summoned {
                     creature: 12,
                     count: 3,

@@ -100,7 +100,7 @@ pub use capture::{capitol_limit, reveal};
 pub use command::{TownArmy, TownCommand, TownCommandError, TownHeroChange};
 pub use cover::{cover_radius, sight_radius};
 pub use garrison::{GarrisonWeek, garrison_week};
-pub use growth::{GrowthInputs, event_creatures, growth, index_creature};
+pub use growth::{GrowthInputs, event_creatures, growth};
 pub use guild::{
     GuildOffers, GuildSets, GuildSlots, MAX_GUILD_SLOTS, SpellSet, aurora_set, check_spell_book,
     draw_guild, guild_level, guild_offers, has_aurora, opening_gives, refills, shown, shown_slots,
@@ -118,17 +118,17 @@ pub use necromancy::necromancy_points;
 pub use owner::{OwnerBonuses, owner_bonuses};
 pub use pond::{PondDraw, draw_pond, has_pond};
 pub use portal::{has_portal, summon};
-pub use record::{CREATURE_INDEXES, MAX_AVAILABLE, Summoned, Town, TownEvent, TownStatic};
+pub use record::{MAX_AVAILABLE, Summoned, Town, TownEvent, TownStatic};
 pub use recruit::{
     RecruitError, RecruitSource, check_recruit, recruit, recruit_source, recruit_stock, recruiting,
 };
 pub use ruleset::{
     Building, BuildingDef, BuildingRoles, CreatureLine, CreatureLineDef, DefenderBonus, Dwelling,
-    GarrisonRow, GarrisonWeekParams, Horde, MAX_BUILDING_SLOTS, MAX_CREATURE_INDEXES,
-    MAX_CREATURE_LEVELS, MAX_LINES, MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS,
-    MAX_OWNER_BONUS, MAX_PUZZLE_PIECES, MAX_PUZZLE_TILES, MAX_STEPS, MAX_TOWN_NAMES, Puzzle,
-    PuzzleParams, PuzzlePiece, Reveal, TownCompileError, TownDef, TownOverride, TownPack,
-    TownParams, TownParamsDef, TownPatch, TownRecord, TownRuleset, VisitPrimary, WeekParams,
+    GarrisonRow, GarrisonWeekParams, Horde, MAX_BUILDING_SLOTS, MAX_CREATURE_INDEXES, MAX_LINES,
+    MAX_MERCHANTS_STOCK, MAX_NECROMANCY_BASIS_POINTS, MAX_OWNER_BONUS, MAX_PUZZLE_PIECES,
+    MAX_PUZZLE_TILES, MAX_STEPS, MAX_TOWN_NAMES, Puzzle, PuzzleParams, PuzzlePiece, Reveal,
+    TownCompileError, TownDef, TownOverride, TownPack, TownParams, TownParamsDef, TownPatch,
+    TownRecord, TownRuleset, VisitPrimary, WeekParams,
 };
 pub use service::{
     BoatSale, ServiceOffers, TransformerSale, UniversitySale, WarMachineSale, castle_gate_built,
@@ -144,7 +144,7 @@ pub use siege::{defender_bonus, fort_level, siege, siege_obstacles};
 pub use store::{MAX_TOWNS, TownFacts, Towns};
 pub use tavern::check_hire;
 pub use upgrade::{TownUpgrades, town_upgrades, upgrade_price};
-pub use view::has_tavern;
+pub use view::{Counts, has_tavern};
 pub use visit::{BuildingVisit, VisitGain, building_visit};
 pub use week::{
     MonthGrowth, WeekKind, building_week, draw_week, month, week_creatures, week_growth,

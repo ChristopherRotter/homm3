@@ -13,7 +13,7 @@ use h3_adventure::{Holds, ObjectSetup, Pos, Scenery, TileMask, TileSetup};
 use h3_content::{CreatureTypeId, ProfileDef, ResourceId, Ruleset, SpellId, TerrainId};
 use h3_contracts::{ArmyStack, FortLevel, PlayerId, TownId};
 use h3_towns::{
-    BuildingDef, BuildingId, BuildingRoles, BuildingsSetup, CREATURE_INDEXES, GarrisonCreature,
+    BuildingDef, BuildingId, BuildingRoles, BuildingsSetup, Counts, GarrisonCreature,
     GarrisonStack, SlotSet, TownCommand, TownFaction,
 };
 
@@ -159,7 +159,8 @@ fn a_viewer_sees_each_town_with_its_public_facts_and_its_own_with_the_owners() {
             buildings: Some(TownBuildingsView {
                 built: record.built(),
                 forbidden: record.forbidden(),
-                available: [0; CREATURE_INDEXES],
+                // E09 T91e: the part's indexes listed.
+                available: Counts::of(&[], rules.towns().indexes()),
                 portal: None,
                 guild: GuildSlots::EMPTY,
                 aurora: false,
