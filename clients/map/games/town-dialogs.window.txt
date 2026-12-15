@@ -1,0 +1,97 @@
+# E24 M7 T6d4 (design-m7 §7.54): M6's dialogs from the town screen's bars in play, on the town
+# set's `castle-upgrade` situation's map (Red's Castle Ashford with the Tavern, the Brotherhood of
+# the Sword and the dwellings of levels 1 and 7 in both states, its own garrison of 10 Pikemen, 2
+# Angels and 5 Archers, Red's hero on its entrance with 6 Angels and 5 Pikemen): write it with
+# `h3-map-view situation map/town/situations/castle-upgrade.toml --out <m>.h3m`, gzip it (`gzip
+# -c`), then `h3play.py run clients/map/games/town-dialogs.window.txt --map <m>.gz`. Ashford opened
+# from the town list; the visitor's portrait selected and clicked again: its hero screen (Dismiss
+# disabled), its Pikemen moved from slot 1 to slot 3 there (a management command through the
+# session), Escape: the town screen with the move on the lower bar; the right presses held: the
+# visitor's portrait's frame (its quick view at (320, 370)), the garrison's Archers (the creature
+# dialog with the town's morale, no buttons); the garrison's Pikemen's dialog: Upgrade (gold
+# alone), its question, Yes (`TownCommand::Upgrade`: Halberdiers, the resource bar's gold less
+# 150); the Angels' likewise (gold 4 000 and gems 4); the visitor's Angels' dialog, Upgrade
+# disabled (12 gems against 6 left), Enter; the town's Exit: the map. Points at scale 1 (the
+# recorded `hero-screen`'s and `castle-upgrade`'s): the town list's first slot (771, 228), the
+# visitor's portrait (270, 515), the hero screen's army slots 1 (174, 524) and 3 (306, 524), the
+# upper bar's slots at (334 + 62 k, 419), the lower bar's at (334 + 62 k, 515), the creature
+# dialog's Upgrade (217, 273), the town's Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot town-open
+# the visitor's portrait selected, clicked again: its hero screen, Dismiss disabled
+click 270 515
+wait 0.5
+click 270 515
+wait 1
+shot hero-screen
+# its Pikemen moved from slot 1 to slot 3
+click 174 524
+wait 0.5
+click 306 524
+wait 1
+shot hero-moved
+# Escape: the town screen, the lower bar with the move
+key Escape
+wait 1
+shot hero-closed
+# the visitor's portrait's frame held: its quick view at (320, 370)
+rdown 270 515
+wait 0.7
+shot quick-view
+rup
+wait 0.7
+# the garrison's Archers held: the creature dialog with the town, no buttons
+rdown 458 419
+wait 0.7
+shot held-archers
+rup
+wait 0.7
+shot held-gone
+# the Pikemen selected, clicked again: the creature dialog, Upgrade enabled
+click 334 419
+wait 0.5
+click 334 419
+wait 1
+shot pikemen-dialog
+# Upgrade: the question (gold 150)
+click 217 273
+wait 1
+shot pikemen-question
+# Yes (Enter): the Halberdiers, the resource bar's gold less 150
+key Return
+wait 1
+shot pikemen-upgraded
+# the Angels: Upgrade, the question (gold 4 000, gems 4), Yes
+click 396 419
+wait 0.5
+click 396 419
+wait 1
+click 217 273
+wait 1
+shot angels-question
+key Return
+wait 1
+shot angels-upgraded
+# the visitor's Angels: Upgrade disabled (12 gems against 6 left); Enter closes the dialog
+click 334 515
+wait 0.5
+click 334 515
+wait 1
+shot visitor-angels
+key Return
+wait 1
+shot visitor-closed
+# the town's Exit: the map
+click 760 555
+wait 1.5
+shot map-back
+quit
