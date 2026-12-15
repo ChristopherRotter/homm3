@@ -4,20 +4,41 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28a and T28b done (2026-12-15; T28 cut in two, decision 69), T29 below, T30 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28a and T28b done (2026-12-15; T28 cut in two, decision 69), T29a done (2026-12-15; T29 cut in two, decision 70), T29b below, T30 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T29 — Visions' reach** (`adventure/e12-t29`; design note §43, §47's levels, decision 64;
-T28b set the day levels, state hash v36). **Scope:** one model of Visions' reach (`visions.rs`: the
-day's level, 3 with a Visions creature of `AdventureRuleset::visions_creatures`, the core effect at
-the level × Power held to 1 to 99, at least `visions_min_radius`, dx² + dy² strictly below r² on the
-hero's level); the town lane's `town::view` on its `best` (TWN-VEW-003, ADV-GAR-006 by the
-day's level as well as the Rogue); the town part's `visions_factor`, `visions_min_radius`,
-`visions_creatures` and `[town_visions]` gone (town part v15, `h3-pack-towns`' reader; `cross-lane`
-town, decision 64); ADV-INF-005. §43's `pub struct Reach` needs another name (`h3_adventure::Reach`
-is the pathfinding's). **Depends on:** T28b. **Status:** ready; `cross-lane` town: confirm the scope,
-and a seam if it is big, with the user at its start.
+**E12 T29b — Visions' reach: the switch and the leave** (`adventure/e12-t29b`; design note §43,
+§47's levels, decisions 64 and 70; T29a built the model: `h3_adventure::VisionsReach`,
+`h3_game::visions::seers` and `best`). **Scope:** `town::view` and `garrisons.rs` read `seers` and
+`best(...) == Some(3)` for the top level (an Expert cast reaches towns and garrisons, a Basic or
+Advanced one none; the Rogue's reach unchanged in the original packs); `town::view::visions` and
+`in_visions` gone, the town view tests' Visions cases rewritten on the adventure part's data
+(`town/tests/view.rs`' `visions_rules`); the town part's `visions_factor`, `visions_min_radius`,
+`visions_creatures`, `TownPack::visions` and `[town_visions]` gone (`h3-towns`' params, compile,
+hash and fixtures; `h3-pack-towns`' reader and tests; `packs/base`, `ab`, `synthetic`,
+`synthetic-ext` `towns.toml`, the synthetic packs' factor 2 and least 4 moved to their adventure
+part as Visions' binding, `visions_min_radius` and `[adventure_visions]` where a test needs them):
+town part v15 (`TOWN_RULESET_HASH_VERSION`), the 183 goldens' `town_ruleset_hash` patched and
+verified; TWN-VEW-003, ADV-GAR-006 amended; the town lane's inbox told (its HANDOFF's versions).
+`cross-lane` town (decision 64: the switch and the leave in one pull request). **Depends on:**
+T29a. **Status:** ready.
 
 ## Inbox
+
+- 2026-12-15 (the ai lane, E31 T6e4b1, `ai/e31-t6e4b1`, `cross-lane` under AI-Q82 (1), AI-Q87;
+  **built in your crates; for your review, nothing to do**): the world's rows 31, 27 and 46
+  (`E31-design.md` §5, "Built at T6e4b1"). (1) `AdventureState::question_guards` now takes the
+  part, `question_guards(part, offer)`, and tells an artifact or a scroll by its object kind
+  (`ObjectKind::Artifact`, `Scroll`) instead of by what it carries: equivalent in every game
+  (`visit_artifact` takes an artifact that carries none off the map unasked), and a player's world,
+  whose artifacts carry none, keeps the question's guards; `h3_game::observe` passes the part.
+  (2) `WorldShown::offer` (the viewer's open offer; `GameState::world` passes it): the world keeps
+  at its object a guarded artifact's or scroll's named stack at its word's least count, a
+  monster's count from its price to join (`state/monsters.rs`' `join_count`, `join_price`'s
+  converse), a dwelling's guards from its `Guarded` question (`DwellingWeek::with_guards`).
+  (3) The world's seats' kinds: the viewer's own and a human's kept, another computer's 0.
+  (4) `GameState::world` sets every other player's heroes' points to their world's day maximum
+  (`start_turn` on the world). A change of what an open offer tells its visitor, or of how a
+  kind is shown, changes the world in the same change (the trap of T6e4a's entry below).
 
 - 2026-12-15 (the ai lane, E31 T6e4a, `ai/e31-t6e4a`, `cross-lane` under AI-Q82 (1), AI-Q86; **built
   in your crates; the part is yours from now on, one trap; one observation to act on when you

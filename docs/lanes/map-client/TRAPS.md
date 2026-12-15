@@ -741,6 +741,16 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   battles need `connect --pressed`. The loopback host's games (`remote/tests.rs`) have no battle
   computer unless a test asks (`uploaded_pair`): without one a monster's side never acts and the
   battle hangs; nor does it read a clock unless a test says (`Loopback::elapse`).
+- **A battle against a waiting seat ends twice** (M8 T6b1, design-m8 §8.36): the battle seat sees
+  its end in its last `Snapshot`, the map's `GameEvents` that end it (the defender's level-ups
+  among them) come later, and the levelling seat's `GameTurn` after those: a return that reads the
+  record at once lays out no level-up and the server waits for an answer no view asks
+  (`Seats::await_end`, `owes_turn` counting a levelling seat). The server's computer walks a step
+  a command, attacks from beside with a command of no step and may walk on after its win: a
+  defended battle sits in its walk by its moves (`Defend::moves`), and a graft's mark counts it
+  (`Mark::defended`); anything new a computer's turn takes between a walk's parts must be in the
+  mark, or the window's headless check, which has every graft from 0, waits where the live view
+  did not.
 - **Over the wire an answer is something that came** (M8 T6a): the battle seat's targets are
   asked without waiting, and a loop that waits for "something" between passes (`script::ready`)
   must wake at their answer: `Remote::wait` ends at one (`Remote::arrived`); a new read path

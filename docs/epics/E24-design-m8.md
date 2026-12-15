@@ -1867,3 +1867,143 @@ waiting); T4b's two battles over the wire again; `the_options_parse_one_game_and
 `a_battle_s_time_on_the_host_s_clock_moves_the_turn_s_timer_on` (given with the result as the
 window gives it: the timer moved from the hand-over alone, the first warning at once, every change
 the headless loop's; told for another battle, or with no timer running, nothing).
+
+### 8.36 The computer's attack on a waiting seat (M8 T6b1, 2026-12-15)
+
+**The cut** (the user, 2026-12-15): T6b in three, each its own pull request: T6b1 the server's
+computer attacking a waiting seat, its defended battle in the waiting window (this); T6b2 two
+humans' battle in both windows, with the battle's chess clocks; T6b3 a level-up's own time and the
+wait for another's (`MCL-STUB-37`). Here the defender's level-up after a won defence is asked
+untimed in the waiting view, as T6a's level-up shows.
+
+**What the original shows** (design §5.34; read here: `sub_4AEB50`). In a network game
+`covered_view_new_week` 0x4CA840 does nothing: no "under attack" box (GENRLTXT 48), no cover; the
+box and the cover are a hot seat's of two humans or more. `sub_4AEB50` 0x4AEB50 (the network branch
+of `adventure_battle` for a defender elsewhere, 0x4AD71F) fills a network message of type 1005
+(0x3ED, `sub_512C50`) with the two heroes' records (`hero_record_copy`), the two armies and a copy
+of the town, sends it (`sub_512D40`; `game_shutdown` 0x4F3690 should that fail) and draws nothing.
+The defender's handler of message 1005 (`network_message` 0x405E30, one of the messages kept while
+a dialog runs, §8.28) is not read: what the defender's machine shows before the battle is built
+as a one-human game's (no box, no cover: the map switched at the walk's end), *provisional*. Then
+as §5.34: the result window (the defender's victory or defeat, the battle client's), the return,
+the defender's level-ups, the beaten hero's leave, the computer's turn going on in view. Nothing
+odd found: no question raised.
+
+**Found** (the loopback tests and the runner's journal):
+
+- **The attack's place in the walk.** The record player laid a defended battle at its attacker's
+  walk's end (a recording's walk ends there). The server's computer walks one step a command and
+  attacks from beside with a command of no step (`1 move 1 7,5,0`, `1 move 1 6,5,0`, then
+  `1 move 1 5,5,0` onto Red's hero), and its hero, winning, walks on in the same turn: the record
+  reader puts those steps in the same walk, after the battle.
+- **The battle open when its walk is told.** The attacker's walk comes to the waiting view (a
+  graft, §8.20) with the battle begun; its end comes after the window hosted it. Every reading of
+  the record must lay the walk the same (`timeline::grows`), so its end is the host's, given after
+  the battle, as a walk's battle's result is (§8.35).
+- **The graft's mark and the battle.** The walk and the battle may come in one graft and the
+  walk's rest in a later one (the hero walking on): the headless check, from the start with every
+  graft, waited at the walk's mark for the later graft before the battle, where the live view had
+  begun it. A graft's mark counts the battle.
+- **The end after the battle seat's.** The battle seat sees the battle's end in its last
+  `Snapshot`; the map's `GameEvents` that end it (the defender's level-ups among them) come after
+  it: a return read at once laid out no level-up (a loopback test failed once in two), and the
+  server waited for an answer no view asked. The defender's `GameTurn` (it may answer its level-up
+  in another's turn) comes after those.
+- **The battle's `Snapshot` in a later read** than its `GameEvents` (§8.17): the session holds the
+  battle only once it came; the view hands it over at the walk's end.
+- **A battle over before the view hosts it** (the runner's first try: 5 Angels killed 50 Pikemen
+  in two attacks, the computer's whole turn and Red's next start told before the view reached the
+  walk's end): the view hosts it all the same (the battle client plays it from its kept messages
+  to the result window), Red's next turn after it. The runner's Red has two stacks since, so that
+  the server waits for Red's side.
+
+**Built** (the map client only; the agent's shape, *provisional*):
+
+- **The box-less defended battle** (h3-map-view): `timeline::Defend::told` an
+  `Option<Arc<MessageBox>>`, none a network game's: `Loop::defend_start` puts the walker back on
+  its tile (`adventure_hero_stop`, as the hot seat's), draws the view and switches at once
+  (`defend_switch` without the cover's lists and sound); the rest as the hot seat's
+  (`defended_after`, `defended_end`). `Defend::moves`: the battle once that many of the walk's
+  moves ended (its hero may walk on after it), checked before the walk's next step; none at the
+  walk's end (a recording's, as before). `AiTurn::defended` and `Mark::defended`: a graft's parts
+  begin after the walk's battle once it began. `grows` and `AiTurn::grow` take a battle told after
+  its walk (an attack of no step after the walk's last graft).
+- **The live end:** `Loop::add_defended`, `Start::add_defended`, `Replay::add_defended`,
+  `Hosted::defends` (`Hosted::defended`): the winner, the defender's level-ups (the host's to
+  answer), the heroes lost and the flags, given before the battle's result (`add_battle`, which
+  runs the replay again from before the hand-over); the attack under way and its switch take it,
+  an attack begun later (the replay's restart, the headless check) takes it at its start.
+- **The beaten hero leaves the view's list** (`Loop::leave_list`): a network game's defender
+  beaten on its own machine (`hero_leave_game` 0x4AE80F takes it off its owner's list, which the
+  lists' draw shows); its slot out at once, the selection and the one the viewer's turn ended with
+  moved past it. A hot seat's computer turn shows the last human's list, which holds no other's
+  hero: the recorded `seat-defend-*` unchanged.
+- **The record:** `engine::Defended::walk` (the attacker's walk it comes in: the turn's last walk
+  in sight, its hero's), `moves` (that walk's moves before it), `turn` (its turn's table).
+- **The laying:** `paint::live_turns(…, (heroes, online), …)`: a server's view lays each battle it
+  defends on its attacker's walk without its box and its end (`Painter::live_defends`); one with no
+  walk of its hero's last fails (`MCL-STUB-39`). `paint::live_defended`: its end from the record
+  once the battle returned (the level boxes the host's, the viewer's colours).
+- **The window:** a battle told with its walk (a graft) loads its first frame for the switch
+  (`first_live`); the battle handed over at the switch's whole as a walk's (`replay.battle_asked`,
+  `Session::battle`); at the return a defended battle's end laid out and given to the start and the
+  replay (no `fought_after`, no `close_levels`); its level-ups asked in the view, untimed (no timer
+  runs on another's turn), each next laid out from the record at an answer (the window's
+  `defending`); the computer's turn goes on as the host tells it (§8.20). Report lines: `<t> ms: a
+  battle against the viewer told (the record's events <n>)`, `<t> ms: the defended battle's end
+  laid out: won by <w>, <n> level-ups, <n> heroes off the map, <n> flags`, `<t> ms: the defender's
+  level-up to level <l> asked in the view, untimed`, `<t> ms: the defender's level-up to level <l>
+  taken, <n> more`, `<t> ms: the defended battle returned: the view waits on`.
+- **The session:** `Seats::await_opening` (`Viewed::waited`: a battle's start held until its
+  `Snapshot` says whose); `Seats::await_end` (`Viewed::returned`: the battle's ending events);
+  `owes_turn` counts a seat whose level-up holds the game in another's turn (its `GameTurn` awaited
+  at the return and after an answer). The level-up is the seat's own `Answer` (`Seats::turn` takes
+  the levelling seat; `Viewed::returned` does not block a waiting seat: it acts by no turn).
+- **The loopback host:** `uploaded_alone` (Red alone, Blue the computer's: the host's computer
+  plays Blue's turns and decisions, `h3_game::computer::choose`, and the battles' unowned sides).
+- `MCL-STUB-33` narrowed to T6b2's battle; `MCL-STUB-39` new; `MCL-STUB-37` T6b3's.
+
+**For `MCL-STUB-16` and `MCL-STUB-13`:** the box-less `Defend` serves `MCL-STUB-16` (the record
+player's hot-seat defender of a human's attack: no box and no cover there either, §5.34) once
+`paint::for_record` lays it from the record's `Defended` (`walk`, `moves`, `turn`, its end known
+from the record, `Defend::moves` placing it in the walk). `MCL-STUB-13` (the hot seat's computer
+attack in play) needs the box (a hot seat of two humans) and play's computer turns (`MCL-STUB-5`):
+the box-less variant does not serve it, but the live end (`add_defended`) and the window's
+hand-over of a defended battle do.
+
+**The runner** (`clients/map/games/defend.online.window.sh [--keep]`, its command file
+`defend.online.window.txt`, the situation `defend.online.toml`; `COMMANDS=` another file): a local
+`h3-server`, the turns untimed, the seeds pinned; Red's seat alone in a window under Xvfb (`connect
+--computer 1 --window --check --pressed`): Blue is the server's computer, the game runs with Red's
+join. Red's hero has two stacks of 60 Pikemen on (5, 5), Blue's 5 Angels three tiles east, each
+with a town far off. Day 1: End Turn at once; Blue's hero walks two steps and attacks from beside;
+the battle handed over in the waiting window at the walk's end (no box, no cover), Red's side
+pressed, lost; the map back, Red's hero's dissolve, the computer's turn going on (its hero walks on
+west, a hero hired out of sight); day 2: Red's turn in place (its town selected), quit.
+Expectations: every frame exact, the headless check the same, the battle told with its walk,
+hosted and closed, its end laid out (the attacker's win, one hero off the map, no level-up), the
+view waiting on after it, the viewer's next turn, the record the server's; the journal's End Turn
+of Red's once, Blue's walk and End Turn, Red's battle commands and the computer's for Blue.
+
+**Run** (the runner, with the final code): see the log, "M8 T6b1".
+
+**Tests** (h3-map-client, loopback): `the_server_s_computer_beats_the_waiting_seat_s_hero_over_the_wire`
+(Red's 50 Pikemen against Blue's 5 Angels: the battle held once its snapshot came, open, on the
+attacker's walk after its moves; fought through the view's session to Red's defeat; the return
+keeps the view waiting, no time and no decision; the record's end the attacker's win with Red's
+hero off; the view living on to Red's next turn; the record the server's);
+`the_waiting_seat_beats_the_server_s_computer_and_levels_up_untimed` (Blue's 10 Angels against
+Red's 15, the computer valuing a human's army at half: Red wins; the level-ups hold the game, each
+the seat's decision answered through its seat while it waits, no turn's time; laid out as the
+window lays them on the installation: the battle on the attacker's walk without its box and end,
+its end after it with the first level-up the host's; the view living on to Red's next turn; the
+record the server's). h3-map-view: `a_network_game_s_attack_switches_at_the_walk_s_end_without_a_box`
+(`ai-walk`'s computer attacks the waiting viewer: no box nor cover, the switch at the walk's end,
+the battle asked at its whole; the viewer's hero dissolved and out of its list; every change the
+headless loop's of the start with the host's facts), `…_attack_mid_walk_its_attacker_walking_on_from_a_later_graft`
+(the battle after the walk's first move, its rest grafted on after the return: live and from the
+start the same), `…_defender_wins_and_levels_up_for_the_host` (the hosted level-up asked at its OK,
+then the walker's leave), `…_attack_told_after_its_walk_and_its_end_given_alone` (a battle told in a
+later graft than its walk; an end given with no host or for another battle),
+`a_beaten_hero_leaves_its_list_its_selections_moved_past_it`; `tests/engine.rs`
+`a_record_s_battles_the_viewer_defends` (the walk, its moves and the turn).

@@ -65,6 +65,7 @@ mod system;
 mod team;
 mod town;
 mod treasury;
+pub mod visions;
 
 #[cfg(test)]
 mod tests;

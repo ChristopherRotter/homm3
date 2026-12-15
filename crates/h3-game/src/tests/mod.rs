@@ -54,6 +54,7 @@ mod shipyards;
 mod start;
 mod state;
 mod system;
+mod visions;
 mod visitables;
 mod walks;
 pub(crate) mod world;
