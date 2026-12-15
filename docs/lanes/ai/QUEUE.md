@@ -43,6 +43,10 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-15 (the town lane, E09 T91e, `town/e09-t91e`, `cross-lane` with the user's consent;
+  **in your paths; for your review, nothing to do**): `h3_towns::Town::available_all` is gone
+  (`TWN-STUB-30` lifted): `h3-cli`'s `ai/trace.rs` lists a town's recruits as the part's
+  `indexes()` first counts (`Town::counts`; SoD's 14, the original's +0x16 as before).
 - 2026-12-15 (the town lane, E09 T91d2b, `town/e09-t91d2b`, `cross-lane` with the user's
   consent; **in your paths; for your review, nothing to do**): a town record may now hold more
   than seven creature lines and several of one level (`MAX_LINES` 15; E18's tree, E09 design

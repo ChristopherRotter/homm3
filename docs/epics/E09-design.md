@@ -6413,6 +6413,23 @@ it. `TownEventSetup::creatures` is a `Vec` of the import's seven slots, `TownEve
 part's `lines()` (padded or cut at the setup); the writer keeps its own seven-slot format type.
 `MAX_CREATURE_LEVELS` now sizes only the view and the wire (`TWN-STUB-30`, T91e).
 
+**As built at T91e** (taken whole by the user; `cross-lane` server, map-client, ai, adventure):
+as designed, with these differences. `h3_towns::Counts` (`view.rs`: `from_fn`, `of`, `as_slice`,
+`get`, `len`; 32 counts and a length, `Copy`) carries the view's counts by the part's
+`indexes()` and the town screen's growth and its own `GrowthInputs`' lists (the Legion by
+`levels()`, the dwellings by `indexes()`; the screen's `NEUTRAL` gone). `WeekKind::steps` lists a
+building's week's creatures to the last present step, at least two: the hash's and the wire's one
+reading (the bytes unchanged). `CREATURE_INDEXES`, `MAX_CREATURE_LEVELS`, `Town::available_all`
+and the free `index_creature` are gone; `h3-cli`'s trace lists the part's indexes. The wire's
+`TownBuildings::available` and `Week::Of::creatures` are `Vec`s (`Week` no longer `Copy`):
+**protocol v141** (the next free; the town screen's lists were already lists at v139). The map
+client reads by the part's index: the fort's rows, its growths and the panel's cells at
+`index_of(level + 1, upgraded)` (the original's seven rows and building ids kept), an event's
+added creatures by line from the highest step, the hire's counts the view's list; the calendar's
+Deity row keeps its two creatures (the original's box), the wire's first two steps. The design's
+"array sized by SoD's 7 or 14" criterion holds outside the port tables and the clients' rows of
+the original's look.
+
 ### 170. The env, the protocol and the replays
 
 - **The env:** no new entry and no encoding move in the increment (action encoding **v30**
