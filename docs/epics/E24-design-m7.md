@@ -3291,3 +3291,44 @@ protocol change.
   `Switch { town: 1 }` and its answer, Exit) every frame read back exact, afresh and as the
   headless loop's; `clients/scripts/check.sh` whole (coverage: 0 missed regions, lines and
   functions); the scoped verify.
+
+### 7.57 A whole hot-seat game through the town screen, headless by a script (M7 T7a, 2026-12-15)
+
+T7 cut by the user at its start as M5's T7 (`docs/lanes/map-client/sub2/QUEUE.md`): T7a the game
+headless by `h3_map_client::script` (M5 T7a's, design §5.38), T7b the same game in play's window
+by hand; the build's visit (`MCL-STUB-205`, §7.55) its own task after T7b. No library code: a
+situation, a script and a test.
+
+- **The map** (`map/town/situations/game-play.toml`, written by `h3-map-view situation`): two
+  humans, each with a town whose screen has work every day: Red's Castle Ravensford (a Fort, the
+  Tavern, the Blacksmith, the Mage Guild's first level, the Guardhouse) and Castle Thornwick (a
+  village: the switch), Blue's Necropolis Gloomhallow (the same with the Skeleton Transformer and
+  the Cursed Temple). Red's Knight starts on Ravensford's entrance with no spell book and 990
+  points (a battle's level-up), Blue's Death Knight on Gloomhallow's with living Pikemen (the
+  Transformer); a Den of Thieves (the guild's window from the map: the Tavern's way is M6's) and
+  a savage stack of Pikemen that never flees, out of both players' first sight; a town event of
+  each owner's on days 3 and 4 (after the first day: `MCL-STUB-8`).
+- **The game** (`clients/map/games/town-game.txt`, to day 8, the user's choice): each line the
+  command the window's town screen gives (T7b plays the same lines by mouse and keys): `town
+  open` the town list's slot or a click on the town (a hero's entry opens the screen with no
+  command), `town switch` the screen's list, `town build` the hall's Build, `town recruit` and its
+  `answer hire buy` a dwelling's or the fort's row's hire (the dialog closed by the purchase,
+  MCL-Q308), `town book`, `town machine`, `town transform`, `town upgrade` the windows' and the
+  creature dialog's, `town heroes` the bars' portraits, `army move` and `army split` the bars'
+  stacks. No command for a notice (the market, the Tavern, the Shipyard, the University) or a
+  query (the hall's offer, the fort, the guild's window, the Thieves' Guild).
+- **What it keeps away** (until its task): a build with a hero in its town where the building is
+  visited (the Stables, the Mana Vortex, a building visited once, a Mage Guild's level:
+  `MCL-STUB-205`); the Castle Gate (`MCL-STUB-7`); a town event on the first day (`MCL-STUB-8`).
+- **Facts of the engine that shaped it:** a command's building is the faction record's index
+  (`h3_towns::BuildingId`: Castle's Citadel 7, Guardhouse 22; Necropolis' Citadel 8, Cursed
+  Temple 23), not the original's number; a new game's treasury is the difficulty's (20 000 gold,
+  20 wood and ore here), the situation's `resources` written only into the original's memory
+  by the harness; a walk reaches only tiles its player has seen (an unseen object two walks).
+- **Checked by the test** (`script::tests`, no installation needed but for the drawing check):
+  every line accepted, each seat's view the engine's `observe` after every line but while a
+  battle is held (the battle client's seat's then), the replay verified and pinned (100 commands,
+  day 8, 0xdbe31e594afbc0f8: T7b's window replay must equal it byte for byte), both records read
+  by the record player's reader, the views' pictures as told and, on the installation, drawn as
+  on the file. A change of the engine's rules or of play's input that moves the hash runs the
+  window file again (as Judgement Day's).
