@@ -30,7 +30,8 @@ in `QUEUE-ARCHIVE.md`).
     accepted, 0 refused, 1 battle); the replay verified, both records read, each seat's view the
     engine's after every line; `script::tests` pins its report and the final hash
     0xdbe31e594afbc0f8.
-  - **T7b** the same game in the window by hand (`town-game.window.txt` under Xvfb by
+  - **T7b** (kept whole by the user at its start, 2026-12-15; rejected: by days 1–4 and 5–8, by
+    player's turns) the same game in the window by hand (`town-game.window.txt` under Xvfb by
     `h3play.py`): each window opened from play, every frame read back exact, the window's replay
     the script's byte for byte, both records the same; the script re-made where the window
     cannot play a line (M5 T7b's way).
