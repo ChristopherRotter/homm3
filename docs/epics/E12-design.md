@@ -1270,7 +1270,7 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   5 or 65 to 69 (an artifact; never 93's Spell Scroll), 34 or 70 (a hero), 53 (a mine; 220 loads as
   53), 76 or 79 (a pile), 77 or 98 (a town) is drawn when the viewer explored it or its kind's flag
   is set; `view_world_symbol_draw` 0x5F73B0: the frame and the owner (neutral the last block),
-  never which hero, faction or amount. At Expert Earth `view_world_cell_draw` 0x5F82E0 (0x5F84C3)
+  never which hero, faction or amount. At Expert Earth `view_world_objects_pass` 0x5F82E0 (0x5F84C3)
   draws an unexplored cell's ground (its six sibling drawers not read). No function of the world
   view calls `reveal_disk`: **nothing lasts**. The cost after the screen. VCMI's `ViewWorldEffect`
   and the wiki agree (the kinds, the owners, unexplored only, no Spell Scrolls; survey §2.4).
@@ -1280,7 +1280,8 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   WorldView }`**, seen by the caster's owner alone: **`pub struct WorldView { sights:
   Vec<WorldSight>, terrain: Vec<(Pos, TerrainId)> }`**, **`pub struct WorldSight { pos: Pos, kind:
   SightKind, owner: Option<PlayerId> }`**, **`pub enum SightKind { Pile(ResourceId),
-  Mine(ResourceId), Artifact, Hero, Town }`**. By the mastery (0 and 1 alike): Earth the resource
+  Mine(ResourceId), Artifact, Hero, Town }`** (as built at T34a, below). By the mastery (0 and 1
+  alike): Earth the resource
   piles (`Resource`), from 2 the mines (`Mine`, `AbandonedMine`, with their owners), at 3 the
   ground of every tile; Air the artifacts (`Artifact`, not `Scroll`), from 2 the heroes on the map
   (their owners), at 3 the towns (their owners, none for a neutral one); each on an entrance tile
@@ -1292,10 +1293,38 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   included.
 - *Agent's call at the checkpoint* (not asked at ADV-Q75; by the user's faithfulness principle,
   decisions 60 and 61): Expert View Earth's ground is **what the original draws**: T34 reads the
-  six sibling drawers of 0x5F82E0 first (roads, rivers, the decorations?) and the event carries
-  what they draw, the terrain of each unexplored tile on both levels expected (the survey's line
-  and the wiki's "terrain"); `WorldView::terrain` widens and the security line (§50) with it if
-  the drawers show more.
+  six sibling drawers of 0x5F82E0 first.
+- **Read at T34a:** `view_world_draw` 0x5FC4C0 fills the area black, then draws pass after pass
+  over the view's cells: terrain 0x5FA1E0, river 0x5F9220, road 0x5F95B0, flat templates
+  0x5F9ED0, shadows 0x5F8BE0, bodies `view_world_objects_pass` 0x5F82E0, the fog's edges 0x5F9940
+  (only while the Expert flag is clear), the symbols 0x5F80E0. On a cell the viewer has not
+  explored, Expert Earth's flag draws its **terrain, river and road**, **every flat template** of
+  any class (plain, no owner's colour: the special grounds, Favorable Winds, the Whirlpool, the
+  holes, the Ore Pit's and Gem Pond's pictures) and the **decorations'** bodies and shadows
+  (`object_settings` +0xC); never a hero, a boat or another object's body there, and no fog
+  edges. The symbols read the tile's class (+0x1E) and subclass (+0x22), not
+  `tile_object_class` 0x4FCBD0: a hero or an empty boat on an entrance stands for the tile, so
+  a hero's symbol shows there (from Advanced Air) and never the object beneath (D-99, the reading
+  against VCMI's object list: agent's call, T35's review); an abandoned mine (53.7) indexes
+  `VWsymbol.def`'s frame 7 + 5 = 12, the wood pile's picture, in its owner's colour (A-73).
+- **Built at T34a (decisions 73 to 75; no reader until T34b):** **`AdventureState::world_view(part,
+  player, (effect, mastery)) -> WorldView`** (`state/world_view.rs`; an empty view for any other
+  effect): **`WorldView { sights, ground, flat }`**. `sights: Vec<WorldSight { pos, kind, owner }>`,
+  at most one a tile, in tile order: a hero on the map's tile gives `Hero` (from Advanced Air) and
+  nothing else; else the tile's object (`tile_index`, the visit's) of a shown kind unless an empty
+  boat lies there; **`SightKind { Pile(ResourceId), Mine(ResourceId), AbandonedMine, Artifact,
+  Hero, Town }`**: an abandoned mine a kind of its own, its owner, never its drawn resource
+  (decision 75, `ADV-QUIRK-87`: the client draws the original's wood-pile symbol). At Expert Earth
+  **`ground: Vec<WorldGround { pos, terrain, road, river }>`**, every tile the team has not
+  explored (decision 73), and **`flat: Vec<FlatObject { object_type, anchor, blocked, visitable,
+  drawn }>`**, in map order, each object still on the map whose type a pack marks flat
+  (`[adventure_flat] types`, decision 74: adventure part v36) with a tile the team has not
+  explored (the original draws each of its unexplored cells). The decorations stay pictures: the
+  session tells the scenery of the ground's tiles from the map's (T34b).
+- *For T34b:* the design's `AdventureEventKind::WorldViewed { view: WorldView }` cannot hold the
+  view: the event kind is `Copy` (T32's two events). T34b settles the shape: a head with one
+  event an entry, or the head alone and the view built where it is told (the cast changes
+  nothing the view reads but the caster's points).
 - **The wire and the clients:** the event in `wire::game` (server lane, `cross-lane`); the
   map-client lane's inbox: the world view screen from the event over the observation, the minimap
   once after with the mines, heroes and towns.
