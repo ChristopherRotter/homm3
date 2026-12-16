@@ -663,7 +663,7 @@ T21, accepted at ADV-Q75; to be built by T24 to T34 and audited by T35.
 GAM-SPL-001, ADV-SPL-008, `ADV-QUIRK-51`, `ADV-QUIRK-86` (the map client's sub-lane 1, MCL-Q220;
 design note `epics/E24-design-m6.md` §6.30).
 
-- **A cast's targets are asked** (`GameQuery::CastTargets { hero, spell }`, protocol v144):
+- **A cast's targets are asked** (`GameQuery::CastTargets { hero, spell }`, protocol v145):
   answered only for the asking player's own hero on the map in its turn with no decision open
   (`h3_game::legal_cast_targets`, the targets `apply` takes, and `h3_game::cast_target_refusal`,
   the cast's first refusal but its target's own); every other question an empty list and no
