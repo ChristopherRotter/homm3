@@ -561,6 +561,16 @@ cast-door-lands t00898 19ad1bca263c3915
 cast-door-lands t00931 17c3fb0e281abe53
 cast-door-lands t00964 3aa586c2ae418f4b
 cast-door-lands t01144 abe9bd8742464ba1
+cast-door-own t00000 f7ec2b2d5cd88f92
+cast-door-own t00100 4160100fb8e98b49
+cast-door-own t00300 8655fe0a4e65bc20
+cast-door-own t00361 99be1301ce9ef06c
+cast-door-own t00400 b2481a94c273aac3
+cast-door-own t00429 6841427aa9902278
+cast-door-own t00500 3009e41ee55a617f
+cast-door-own t00764 6e91ad235ed83794
+cast-door-own t00944 c845a40387feb4dd
+cast-door-own t01124 d21ea2c11425f3cd
 cast-door-tired t00000 0b545512ee5c46b8
 cast-door-tired t00100 efc9bc86cf55ee3f
 cast-door-tired t00300 3cc7cbe12e20bee5
