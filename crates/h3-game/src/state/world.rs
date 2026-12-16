@@ -448,6 +448,15 @@ fn index_of(adventure: &AdventureState, named: (Option<ObjectTypeId>, Pos)) -> O
         .map(|(at, _)| at)
 }
 
+impl GameState {
+    /// The index in this game of the object its player's `world` holds at `index`, the inverse of
+    /// the world's numbering by type and anchor ([`renumbered`]; E31 T6g: the fair player names a
+    /// map garrison by its world's index, the game by its own); `usize::MAX` for none.
+    pub(crate) fn index_from_world(&self, world: &Self, index: usize) -> usize {
+        renumbered(&world.adventure, &self.adventure, index)
+    }
+}
+
 /// The world's index of `game`'s object `old` (by its type and anchor: an object the decision
 /// names is one its viewer sees, so the world keeps it); `usize::MAX` for none.
 fn renumbered(game: &AdventureState, world: &AdventureState, old: usize) -> usize {
