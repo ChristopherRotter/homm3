@@ -93,6 +93,11 @@ fn the_door_s_target_is_asked_of_the_host_and_drawn_as_the_recordings_click() {
     // Asked again by the replay's runs, the same question; not answered, the dialog shows on.
     assert!(replay.at(800).is_ok());
     assert_eq!(replay.target_asked(), Some(asked));
+    // An answer in a place the loop holds no cast at changes nothing but the question.
+    let elsewhere = TargetAsked { cast: 9, ..asked };
+    let mut held = Loop::start(rules(Bugs::Original), &hosted(id).0).unwrap();
+    held.add_target(&elsewhere, answer(id, None), None);
+    assert_eq!((held.casts.len(), held.target_asked()), (0, None));
     replay.add_target(&asked, &answer(id, Some(targets)), None);
     assert_eq!(replay.target_asked(), None);
     let recorded = run_with(id, 964, Bugs::Original, |_| {});

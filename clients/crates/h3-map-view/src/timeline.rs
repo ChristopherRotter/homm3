@@ -8439,15 +8439,14 @@ impl Loop {
         let asked = self.target_asked.is_some();
         match action {
             Action::Click(_) | Action::Press(_) if targeting.accept && !asked => {
-                let tile = self.column.and_then(|[c, r]| {
-                    let x = u8::try_from(self.view.x.saturating_add(c)).ok()?;
-                    let y = u8::try_from(self.view.y.saturating_add(r)).ok()?;
-                    Some(Pos {
-                        x,
-                        y,
-                        z: self.view.z,
-                    })
-                });
+                // The cell taken (the mouse's move set it): a tile of the map.
+                let [c, r] = self.column.unwrap_or_default();
+                let byte = |v: i32| u8::try_from(v).unwrap_or(u8::MAX);
+                let tile = Pos {
+                    x: byte(self.view.x.saturating_add(c)),
+                    y: byte(self.view.y.saturating_add(r)),
+                    z: self.view.z,
+                };
                 match self.target_answer(t, (targeting.index, &targeting.cast), tile) {
                     Some(cast) => self.target_chosen(t, cast),
                     None => {
@@ -8473,7 +8472,7 @@ impl Loop {
         &mut self,
         t: u32,
         (index, cast): (usize, &Cast),
-        target: Option<Pos>,
+        target: Pos,
     ) -> Option<Box<Cast>> {
         if !cast.played || cast.answered {
             return Some(Box::new(cast.clone()));
@@ -8481,13 +8480,11 @@ impl Loop {
         if let Some(given) = self.casts.get(index).filter(|c| c.answered) {
             return Some(Box::new(given.clone()));
         }
-        if let Some(target) = target {
-            self.target_asked.get_or_insert(TargetAsked {
-                at: t,
-                cast: index,
-                target,
-            });
-        }
+        self.target_asked.get_or_insert(TargetAsked {
+            at: t,
+            cast: index,
+            target,
+        });
         None
     }
 
@@ -8671,9 +8668,11 @@ impl Loop {
                     self.drawn.gate = Some(Arc::clone(&gating.open));
                 }
                 TownGateAnswer::Ok(i) => {
+                    // The row chosen is one of the list's towns.
+                    let none = Pos { x: 0, y: 0, z: 0 };
                     let entrance = (gating.cast.gate.as_ref())
                         .and_then(|towns| towns.get(i))
-                        .map(|town| town.entrance);
+                        .map_or(none, |town| town.entrance);
                     return match self.target_answer(t, (gating.index, &gating.cast), entrance) {
                         Some(cast) => self.gate_chosen(t, *cast, i),
                         // The list as its OK left it until the answer.
