@@ -4724,9 +4724,13 @@ pub(crate) mod tests {
         }
         let mut told = vec![
             vec![GameEvent::TurnStarted { player: 0 }],
-            core::iter::once(GameEvent::BattleStarted { heroes, tile })
-                .chain(battle(fought.opening().unwrap_or_default()))
-                .collect(),
+            core::iter::once(GameEvent::BattleStarted {
+                heroes,
+                tile,
+                hidden: false,
+            })
+            .chain(battle(fought.opening().unwrap_or_default()))
+            .collect(),
         ];
         let commands: Vec<&[h3_protocol::wire::Event]> = fought.commands().collect();
         for (i, events) in commands.iter().enumerate() {

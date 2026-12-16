@@ -833,7 +833,12 @@ pub fn played(
                     match event {
                         // The viewer's walk began a battle (E24 M4 T5b1, design §5.20): its end
                         // hands the battle over; an answer's, the box it closes.
-                        GameEvent::BattleStarted { tile: at, heroes } => {
+                        // A hidden one's (v144) is stage 4's (design-m8 §8.39).
+                        GameEvent::BattleStarted {
+                            tile: at,
+                            heroes,
+                            hidden: _,
+                        } => {
                             // The visit's battle (E24 M4 T5b2): its end's events kept below.
                             if visiting && let Some(visit) = visits.last_mut() {
                                 visit.battle = Some(Battled {

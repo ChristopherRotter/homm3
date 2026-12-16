@@ -369,7 +369,7 @@ fn started(message: &ServerMessage) -> Option<Key> {
         return None;
     };
     events.iter().find_map(|e| match e {
-        GameEvent::BattleStarted { heroes, tile } => Some((*heroes, *tile)),
+        GameEvent::BattleStarted { heroes, tile, .. } => Some((*heroes, *tile)),
         _ => None,
     })
 }

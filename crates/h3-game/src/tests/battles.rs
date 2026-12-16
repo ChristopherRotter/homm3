@@ -899,7 +899,14 @@ fn quick_attack(rules: &GameRuleset, human: [bool; 2], quick: [bool; 2]) -> (boo
     let mut game = GameState::new(rules, &setup, 5).unwrap();
     for (player, on) in [RED, BLUE].into_iter().zip(quick) {
         let setting = GameCommand::QuickCombat { on };
-        apply(&mut game, rules, Actor::Player(player), setting, &mut Vec::new()).unwrap();
+        apply(
+            &mut game,
+            rules,
+            Actor::Player(player),
+            setting,
+            &mut Vec::new(),
+        )
+        .unwrap();
     }
     let mut events = Vec::new();
     apply(&mut game, rules, Actor::Player(RED), attack(), &mut events).unwrap();
@@ -943,7 +950,14 @@ fn a_battle_is_hidden_when_every_human_sides_player_has_quick_combat_on() {
     let (_, mut game) = quick_attack(&rules, [true, true], [true, true]);
     for player in [RED, BLUE] {
         let off = GameCommand::QuickCombat { on: false };
-        apply(&mut game, &rules, Actor::Player(player), off, &mut Vec::new()).unwrap();
+        apply(
+            &mut game,
+            &rules,
+            Actor::Player(player),
+            off,
+            &mut Vec::new(),
+        )
+        .unwrap();
     }
     assert!(game.battle(RED).unwrap().state().is_hidden());
 }
@@ -963,7 +977,10 @@ fn a_hidden_battle_of_human_sides_ends_by_the_simulation_past_round_30() {
         let legal = legal(hidden.battle(RED).unwrap().state(), &rules, side);
         // Defend, else the first command that does not leave (a machine's turn).
         let leaves = |c: &&GameCommand| {
-            matches!(c, GameCommand::Battle(Command::Retreat | Command::Surrender))
+            matches!(
+                c,
+                GameCommand::Battle(Command::Retreat | Command::Surrender)
+            )
         };
         let defend = GameCommand::Battle(Command::Defend);
         let command = if legal.contains(&defend) {
@@ -971,14 +988,32 @@ fn a_hidden_battle_of_human_sides_ends_by_the_simulation_past_round_30() {
         } else {
             legal.iter().find(|c| !leaves(c)).unwrap().clone()
         };
-        apply(&mut shown, &rules, Actor::Player(player), command.clone(), &mut Vec::new()).unwrap();
-        apply(&mut hidden, &rules, Actor::Player(player), command, &mut ended).unwrap();
+        apply(
+            &mut shown,
+            &rules,
+            Actor::Player(player),
+            command.clone(),
+            &mut Vec::new(),
+        )
+        .unwrap();
+        apply(
+            &mut hidden,
+            &rules,
+            Actor::Player(player),
+            command,
+            &mut ended,
+        )
+        .unwrap();
         if hidden.battle(RED).is_none() {
             break;
         }
     }
     assert_eq!(hidden.battle(RED), None);
-    assert!(ended.iter().any(|e| matches!(e, GameEvent::BattleEnded { .. })));
+    assert!(
+        ended
+            .iter()
+            .any(|e| matches!(e, GameEvent::BattleEnded { .. }))
+    );
     assert!(shown.battle(RED).is_some());
 }
 

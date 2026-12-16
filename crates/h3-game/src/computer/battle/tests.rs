@@ -170,7 +170,14 @@ fn a_battle_gives_each_sides_hero_its_facts_and_a_computer_side_the_leave_questi
     // Red taken over by a human (GAM-END-009): its hero's facts kept, its question gone.
     let mut state = game(&rules, (5_000, 3, true), true);
     let take_over = crate::GameCommand::System(crate::SystemCommand::TakeOver { player: RED });
-    crate::apply(&mut state, &rules, crate::Actor::System, take_over, &mut vec![]).unwrap();
+    crate::apply(
+        &mut state,
+        &rules,
+        crate::Actor::System,
+        take_over,
+        &mut vec![],
+    )
+    .unwrap();
     assert_eq!(state.human(RED), Some(true));
     let (facts, asked) = battle(&mut state, &rules);
     assert_eq!(facts, [red, blue]);

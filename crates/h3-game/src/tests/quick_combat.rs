@@ -68,7 +68,10 @@ fn quick_combat_is_refused_for_an_unknown_player_and_the_system_and_never_listed
     );
     let mut events = Vec::new();
     let system = apply(&mut state, &rules, Actor::System, ON, &mut events);
-    assert_eq!((system, events.len()), (Err(GameCommandError::NotForSystem), 0));
+    assert_eq!(
+        (system, events.len()),
+        (Err(GameCommandError::NotForSystem), 0)
+    );
     // A setting, not a move: no actor's legal commands list it, on or off.
     for on in [false, true] {
         for player in [RED, BLUE] {
