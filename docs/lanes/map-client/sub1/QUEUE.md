@@ -37,7 +37,9 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   `map-client/e24-m6-t6ab`, two parts: the Shipyard first).
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
   M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
-- **Depends on:** T1, T2 (done). **Status:** T6a and T6b in progress (2026-12-16); then T6c.
+- **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
+  §6.32; the log's "M6 T6a", "M6 T6b"; MCL-Q221 answered (a) and built); **next T6c** (the map
+  Tavern).
 
 ### E24 M6 T7 — a whole game
 

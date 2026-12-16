@@ -1555,8 +1555,11 @@ On `map-client/e24-m6-t6ab` after T6a (`master` merged in at 3cb54e8). One worke
 built, recorded, played and checked T6b (its first run lost to a VM restart before any commit;
 resumed from its reading). No engine change: the engine's `DecisionView::University`, its
 `SlotState`s, `UniversityAnswer` and protocol v88's `UniversitySeen` give every fact the dialog
-shows; one order of two refusals' texts differs (**MCL-Q221**, written with options; the
-client shows the engine's state).
+shows; one order of two refusals' texts differed (**MCL-Q221**, written with options; the
+client shows the engine's state). **MCL-Q221 answered (a) by the user** (the lead, after the
+worker): `h3_heroes::university_slot` tests the class's weight before the room, as the original
+(`cross-lane`, `h3-heroes`; HER-CHG-004 amended; the unit test's eight-skill case now `Barred`
+for a skill the class weighs 0); no rule's outcome changes (the engine tests only `Open`).
 
 - **Read** (design-m6 §6.32; `docs/exe/map.toml`): `university_dialog` 0x5EF500 whole (two
   pages of items, the flag's picture, the town's place (135, 206) and the map's centring by

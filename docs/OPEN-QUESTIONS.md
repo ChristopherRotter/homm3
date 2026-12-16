@@ -1034,21 +1034,6 @@ built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
 
-#### MCL-Q221 — A University's two refusals in the engine's order, not the original's (E24 M6 T6b, a reading)
-
-The original's `university_slot_state` 0x5F0790 and `university_slot_click` 0x5F0AC0 refuse a
-slot for a known skill, then for the hero's class's weight 0 (GENRLTXT 606, "cannot learn this
-skill"), then for eight skills (607, "cannot learn any more skills"); the engine's
-`h3_heroes::university_slot` (HER-CHG-004) tests the room before the class (`SlotState::NoRoom`
-before `Barred`). A hero of eight skills at a slot whose skill its class weighs 0 (Necromancy
-for most classes) is told 606 by the original and 607 by the client, which shows the engine's
-state (design-m6 §6.32). Nothing else differs: both refuse, the slot looks the same (the bars'
-frame 2). Options: (a) the engine's order changed to the original's (`h3-heroes`, the adventure
-lane's; no rule's outcome changes, a cross-lane consent); (b) keep it, a documented difference
-of text; (c) the client derives the class's weight itself (it does not hold the classes).
-**Recommended (a)**: one swapped test, the text then the original's. Blocks nothing (the
-recordings leave the case out).
-
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

@@ -2482,8 +2482,8 @@ T6's second window (T6a and T6b taken together, the University second). Read who
 vtable `university_dialog_vtable` 0x643BD8 whole, the map's call (`visit_object` 0x4AA4DE to
 0x4AA5D8) and `dialog_place` 0x5FF240; `university_skills` 0x405E10 and `university_setup`
 0x4C06F0 as E08 T55a2 read them (the four in the draw's order, the tile word's index into the
-game's universities). The engine agrees with every rule but one order of two refusals' texts
-(MCL-Q221, below).
+game's universities). The engine agreed with every rule but one order of two refusals' texts
+(MCL-Q221, below: changed to the original's).
 
 - **The window** (flags 0x12, a shadow): 465 × 388, built at (135, 206), **the town's place**
   (`town_university_open` 0x5D2DA0 runs it as built); the map's visit places it centred first
@@ -2552,11 +2552,13 @@ game's universities). The engine agrees with every rule but one order of two ref
   (type 20, subtype skill × 3 + 3: `secsk82.def`, the caption "Basic" and the name); the gold's
   `dialog_right_click` its right text GENRLTXT 243 (the resources' description); any other item
   nothing.
-- **Not the engine's order** (**MCL-Q221**): `h3_heroes::university_slot` tests the hero's room
+- **Not the engine's order** (**MCL-Q221**): `h3_heroes::university_slot` tested the hero's room
   (eight skills) before the class's weight, the original the weight first: a hero of eight skills
-  whose class weighs a slot's skill 0 is told 606 by the original and `NoRoom` (607) by the
+  whose class weighs a slot's skill 0 is told 606 by the original and was `NoRoom` (607) in the
   engine. Nothing else differs (both refuse it; the slot looks the same); the client shows the
-  engine's state's text.
+  engine's state's text. **Answered (a) by the user** (2026-12-16): the engine's order changed to
+  the original's in this task (`cross-lane`, `h3-heroes`: the class's weight, then the room;
+  HER-CHG-004 amended), so the client's text is now the original's.
 - **The town's** (for M7's T6e): `town_university_open` builds it with the flag 1 (the Conflux's
   picture) and Fire, Air, Water and Earth Magic, and runs it **at (135, 206)**, not centred; the
   resource bar drawn again at its close (the town screen's).
@@ -2586,7 +2588,8 @@ game's universities). The engine agrees with every rule but one order of two ref
   poor situation's engine at Normal's 20 000 gold (its `resources` were no difficulty's start):
   both fixed before the two kept runs.
 - **Not recorded:** the town's (`town_university_open`: the town screen's harness, M7's T6e), a
-  hero of eight skills at a slot its class weighs 0 (MCL-Q221: the engine says no room), a
+  hero of eight skills at a slot its class weighs 0 (MCL-Q221's case: the engine's order now the
+  original's, the unit test pins it), a
   press and a release apart over two items, Enter and Escape with the mouse holding a button, the
   turn's time expiring with the dialog open (`dialog_close_on_time_expired`).
 - **Built** (E24 M6 T6b, *provisional*, the agent's choices): **`h3_ui::university`** (common,
@@ -2617,5 +2620,5 @@ game's universities). The engine agrees with every rule but one order of two ref
   was the window's quit. Fixed: `Loop::box_keys` (the list or a target dialog open, as far as
   the loop ran; `Replay::box_keys`) joins the window's check (tests: `gates`, `targets`,
   `played_targets`).
-- **Left:** the town's dialog on the town screen (M7's T6e, `sub2/QUEUE.md`'s inbox), MCL-Q221,
-  the turn's time's close.
+- **Left:** the town's dialog on the town screen (M7's T6e, `sub2/QUEUE.md`'s inbox), MCL-Q221's
+  case recorded, the turn's time's close.

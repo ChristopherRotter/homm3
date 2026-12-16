@@ -19,9 +19,9 @@
 //! - **A right press:** its popup held over the dialog while the right button is
 //!   ([`Opening::Popup`]; Buy's with the skill's picture, `secsk82.def`'s frame (skill + 1) × 3
 //!   and its caption the level's name and the skill's).
-//! - **The slots' states** are the engine's (`h3_heroes::university_slot`), which refuses a full
-//!   hero's slot of a skill its class weighs 0 as no room where the original names the class
-//!   first (MCL-Q221).
+//! - **The slots' states** are the engine's (`h3_heroes::university_slot`), in the original's
+//!   order: a full hero's slot of a skill its class weighs 0 is barred, not without room
+//!   (MCL-Q221, answered (a): the engine's order changed in E24 M6 T6b).
 
 use alloc::format;
 use alloc::string::String;
