@@ -4193,15 +4193,10 @@ impl Loop {
         for (k, &action) in actions.iter().enumerate() {
             // During a battle's switch only its result's OK counts (*provisional*: the fades'
             // and the battle's own input the battle manager's); the mouse's point is read.
-            if let Some(switching) = &self.switching {
-                // A hidden battle's box over the map takes the input as any box (E24 M8 T6c).
-                if switching.phase == Phase::Hidden && self.boxed.is_some() {
-                    self.box_act(t, action, true)?;
-                    if core::mem::take(&mut self.flush) {
-                        break;
-                    }
-                    continue;
-                }
+            // A hidden battle's box over the map takes the input as any box (E24 M8 T6c).
+            if let Some(switching) = &self.switching
+                && !(switching.phase == Phase::Hidden && self.boxed.is_some())
+            {
                 self.pointer = action.point().unwrap_or(self.pointer);
                 if switching.phase == Phase::Battle
                     && matches!(action, Action::BoxKeyUp(Key::Ok) | Action::BattleClosed)

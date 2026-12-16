@@ -103,6 +103,10 @@ pub use h3_map_view::art::told::map_pictures;
 
 /// What the host tells the seats, in the order it told it.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "nearly every one is a frame, which the seats fold at once: boxing each costs more"
+)]
 pub enum Told {
     /// A frame for a player, decoded (W). Since E24 M8 T3e1 the only thing a host tells: a
     /// human's view after its battle is its frames' alone (the battle's survivors from its

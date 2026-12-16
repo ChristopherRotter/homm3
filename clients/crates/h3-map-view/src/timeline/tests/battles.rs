@@ -2064,10 +2064,7 @@ fn a_live_hidden_battle_shows_the_host_s_question_and_result_over_the_map() {
         }
     );
     assert_eq!(
-        (
-            shown[0].drawn.switch.clone(),
-            shown[0].drawn.message.clone()
-        ),
+        (shown[0].drawn.switch, shown[0].drawn.message.clone()),
         (None, None)
     );
     let boxes = hidden(200, [None, None], Some(500));
