@@ -130,6 +130,36 @@ class FakeMem(h3mem.Mem):
         return {"index": index, "name": "hero"}
 
 
+class ShipyardDialog(unittest.TestCase):
+    """E24 M6 T6a (docs/epics/E24-design-m6.md §6.31): a Shipyard's boat dialog over the map is
+    no message box (the timeline draws it from the find's facts)."""
+
+    class Memory(FakeMem):
+        def __init__(self, vtable):
+            super().__init__()
+            self.vtable = vtable
+
+        def dialog(self):
+            return {"at": 0x100, "vtable": self.vtable, "box": [235, 106, 329, 388]}
+
+        def manager_field(self, field):
+            return 0
+
+        def dialog_items(self):
+            return []
+
+        def dialog_pictures(self):
+            return []
+
+        def i32(self, address):
+            return 0
+
+    def test_the_boat_dialog_is_no_box(self):
+        self.assertIsNone(self.Memory(h3mem.SHIPYARD_VTABLE).message_box())
+        box = self.Memory(0x123456).message_box()
+        self.assertEqual(box["box"], [235, 106, 329, 388])
+
+
 class TownStills(unittest.TestCase):
     """E24 M7 T1b1 (docs/epics/E24-design-m7.md §7.12): the town screen's reads, its stills'
     digest and their list and situations."""

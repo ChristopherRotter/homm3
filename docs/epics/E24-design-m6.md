@@ -2402,3 +2402,52 @@ flags-0x10 switch on the DEF's type (an adventure DEF, 0x44: `def_draw_group_fla
   close; Build: `create_boat` at the town's boat spot for the viewing player, then
   `town_screen_show_build` with 20 (the ship) and the price taken, the bar drawn again. No owner,
   hero or spot test (the engine's `TownCommand::BuildBoat` checks them).
+- **Seen** (the recordings): the dialog shows in the step's millisecond (the hero's step at speed
+  4 and the visit in one), the cursor kept (none set), the map standing still under it (no
+  objects' step), the palettes' counters stepping on; the boat's frames at 180, 280, …: the map's
+  deadline due when it opened, then every 100 ms; the status line changes at the mouse's move's
+  millisecond (its text alone shown), the cursor at the next poll. Build's click (or Enter's key up)
+  closes it in that millisecond: the dialog's place (with its shadow) shown again and the resource
+  bar with the price taken (`600 screen 40,106,572,591`), the cursor of the tile under the mouse
+  then; the boat drawn at the view's next draw, the boat's last deadline plus 100 (680), the
+  objects' step 1 there. Cancel (Escape's key up or a click) the same without the bar. A neutral
+  one's flag: the minimap at the close, the view's flag at its next draw (as a mine's, §5.6).
+  The boxes open in the step's millisecond as a find's (the box's cursor), centred but 52's.
+- **Recorded** (each twice under Wine, the timelines the same, every frame of both runs exact
+  against the viewer, no masks; `seq-shipyard` and its four variants: Red's hero Mephala below the
+  entrance, Normal's resources written, the map explored but Blue's corner, a pond under Build and
+  Cancel so that the cursor after the close is the arrow over water, which no step's cost decides,
+  MCL-Q92): `shipyard-build` (38 lines, 15 screens: the pointer over Build at 400, its click at
+  600, the bar at 600, the boat at 680), `shipyard-cancel` (34, 14: the pointer over Cancel,
+  Escape at 600 and 660), `shipyard-hover` (53, 25: Build 300, Cancel 400, the boat 500 (empty),
+  the background 600, gold's picture 700 and off the dialog 800 (nothing shown: already empty),
+  Enter at 900 and 960 builds), `shipyard-right` (38, 17: the right button's press and release on
+  Build at 400 and 500 and on the boat at 600 and 700 answer nothing, Cancel's click at 800),
+  `shipyard-flag` (34, 14: a neutral Shipyard flagged Red's, Escape at 800 and 860), and the
+  boxes' (30 lines, 7 screens each, Enter at 800 and 860): `shipyard-poor` (900 gold: 330),
+  `shipyard-taken` (a boat on the tile: 52 at (208, 40)), `shipyard-blocked` (no lake: 135 with
+  Mephala's name). Two runs before the kept ones were not kept: the first's situations explored
+  only the start (the step's reveal, which the viewer does not draw in a recording, differed),
+  the second's had the pointer over grass at the close (the move cursor's cost, MCL-Q92).
+  **Not recorded:** a disabled Build (the map's visit tests the treasury first: the town's alone,
+  M7's T6e), ADVEVENT 189 (no selected hero: the click from the map with none), the click on an
+  own Shipyard from the map (mode 8, `BuildBoat`: neither the timeline nor play has it), 64 boats
+  in use, a town's dialog (the town screen's harness: M7's T6e).
+- **Built** (E24 M6 T6a, *provisional*, the agent's choices): **`h3_ui::shipyard`** (common,
+  additive): `ShipyardLayout` (the layout's `[shipyard]`: the assets and the boats by faction,
+  `boat`), `Shipyard` (the boat, its group 7's frame count, the price, Build enabled), `Texts`,
+  `layout` (the items in the executable's order; the boat an area that takes the mouse, drawn by
+  `Open::draws` as `Draw::Placed` group 7 last), `Open` (`press`, `moved`, `release`, `key`,
+  `key_up`, `hover`, `step`, `draws`; `Answer::Build`, `Cancel`), `STEP_MS`. **`h3_map_view::
+  shipyard`**: the keys `map.shipyard.*` (JKTEXT 13, 14; GENRLTXT 599, 600, 135, 52, 330),
+  `Visit` and `visit` (the boat tile from the word, taken, the treasury), `placed` (52's place),
+  `boat`, `paid`, `refusal`, `texts`, `dialog`. `asks::Ask::Shipyard` (`Ask::of` for class 87
+  from `Seen::boat` and `Seen::taken`: the dialog a question, the boxes no question; its flag
+  first; Build's `Reply` the boat (`Reply::boat`) and the price). The timeline: `Question::shipyard`
+  (the dialog in place of its box: `Loop::shipyard_open`, `shipyard_step` on the frame deadline,
+  `shipyard_act`: the hover, the buttons, Build the question's OK, Cancel its Cancel, the dialog
+  gone first), `Answer::boat` (put on its tile at the answer, `Loop::put_boats`, drawn at the
+  view's next draw), `Draw::shipyard` (painted over the map, `Painter::view`'s scene). The
+  adapter: `Seen`'s boat tile and holder from the live part, the dialog laid out
+  (`Painter::shipyard_dialog`: the boat's DEF decoded for its group's count), 52's box moved
+  (`box_placed`). The harness: `Mem.message_box` leaves the dialog out (`SHIPYARD_VTABLE`).
