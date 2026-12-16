@@ -3312,7 +3312,10 @@ protocol change.
   expected (12 the harness's written heroes, 4 its written treasury, 7 the visitor's random
   starting army, 4 MCL-Q38's list order, 2 MCL-STUB-207's build visit; three with two), none
   unexpected; `hall-build-vortex`, `hall-build-horde` now differ over the hall too (its kingdom
-  bar), `guild-book-poor` at its timeline (the engine's gold offers the book).
+  bar), `guild-book-poor` at its timeline (the engine's gold offers the book). Since T8's R4-4
+  42 exact: `upgrade-panel-right`, recorded on `castle-upgrade` (no written hero), compares play's
+  growth box (`GameQuery::TownScreen`'s, `Growth::with_map`), the hall's and the fort's icons' boxes
+  with the original's (`castle-panel-right` cannot: `castle-heroes`' heroes are the harness's).
 
 ### 7.57 A whole hot-seat game through the town screen, headless by a script (M7 T7a, 2026-12-15)
 

@@ -156,6 +156,30 @@ inputs = [
     { at = 4200, rrelease = [148, 475] },
 ]
 
+# The panel's held boxes on a situation with no written hero (E24 M7 T8, R4-4: `castle-panel-right`
+# runs on `castle-heroes`, whose heroes the harness writes, so `--engine` cannot compare play's
+# growth box there): Ashford's two cells (the Halberdiers' 14 and the Archangels' 1, a Fort adding
+# none), the second's text, the hall's and the fort's icons. Recorded twice (E24 M7 T8), drawn and
+# played exact.
+[[sequence]]
+id = "upgrade-panel-right"
+situation = "castle-upgrade"
+town = [20, 20]
+ms = 2300
+why = "Held right presses on a town the engine begins as the original: the first cell's growth box, the second cell's and its text's, the hall's and the fort's icons."
+inputs = [
+    { at = 400, rpress = [38, 475] },
+    { at = 700, rrelease = [38, 475] },
+    { at = 800, rpress = [93, 475] },
+    { at = 1100, rrelease = [93, 475] },
+    { at = 1200, rpress = [93, 501] },
+    { at = 1500, rrelease = [93, 501] },
+    { at = 1600, rpress = [99, 432] },
+    { at = 1900, rrelease = [99, 432] },
+    { at = 2000, rpress = [141, 432] },
+    { at = 2200, rrelease = [141, 432] },
+]
+
 # The eighth cell is mute (design §7.6): the Portal's creature in a Dungeon with all seven
 # dwellings; the seventh cell's hover and box beside it.
 [[sequence]]

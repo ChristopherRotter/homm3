@@ -1,0 +1,196 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 0 1 1 0 0 0 0 0 0 0 0 0 1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1
+0 hovered -1
+0 list 0 0
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 c0347010ab66d160
+150 top town 64372c
+150 counters 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0
+150 items 100:6:0 101:6:2 102:6:14 103:6:4 104:2:0 105:2:0 106:2:0 107:2:0 108:6:-1 109:6:-1 110:6:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:2:-1 123:2:1 124:6:-1 125:2:1 126:6:14 127:6:2 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:6:-1 134:6:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:0 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:2 156:4:0 157:4:0 158:6:0 159:6:0 160:6:-1 163:4:1 164:6:3 165:6:15 166:2:0 167:2:0 168:2:0 169:2:0 170:2:0 171:2:0 172:6:-1 173:6:-1 174:2:-1 175:2:-1 176:2:-1 177:2:-1 178:2:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 10
+150 label 109 2
+150 label 110 5
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 6
+150 label 134 5
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 500
+150 label 172 +14
+150 label 173 +1
+150 label 1001 20
+150 label 1002 10
+150 label 1003 20
+150 label 1004 10
+150 label 1005 10
+150 label 1006 10
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 c5945e3faa13fc26
+250 screen 0 0 800 600 beac68dc2c470600
+250 cursor 1 0 232 470
+250 due 300
+250 counters 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0
+300 screen 47 119 190 309 80ddc9712a055b72
+300 due 450
+300 counters 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0
+400 screen 54 204 454 571 c4043aa050401053
+400 top message 63db40
+400 cursor 0 0 38 475
+400 over 54 204 320 192
+400 over-item 1 6 -1 [GENRLTXT:590]
+400 over-item 200 6 -1
+400 over-item 201 6 -1
+400 over-item 202 6 -1
+400 over-item 203 6 -1
+400 over-item 204 6 -1
+400 over-item 205 6 -1
+400 over-item 206 6 -1
+400 over-item 207 6 -1
+400 over-item 208 6 -1
+400 over-item 209 6 -1
+400 over-item 210 6 -1
+400 over-item 211 6 -1
+400 over-item 212 6 -1
+400 over-item 213 6 -1
+400 over-item 30729 2 -1
+400 over-item 65535 6 -1
+400 over-picture twcrport.def 3 [CRTRAITS:3.1]
+700 screen 38 119 382 493 456085032a376c90
+700 top town 64372c
+700 cursor 1 0 38 475
+700 due 850
+700 counters 0 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 0 0 0
+700 item 151 6 -1 [GENRLTXT:589]
+800 screen 38 204 454 571 13e15e6521ec94be
+800 top message 63db40
+800 cursor 0 0 92 475
+800 over 109 204 320 192
+800 over-item 1 6 -1 [GENRLTXT:590]
+800 over-item 200 6 -1
+800 over-item 201 6 -1
+800 over-item 202 6 -1
+800 over-item 203 6 -1
+800 over-item 204 6 -1
+800 over-item 205 6 -1
+800 over-item 206 6 -1
+800 over-item 207 6 -1
+800 over-item 208 6 -1
+800 over-item 209 6 -1
+800 over-item 210 6 -1
+800 over-item 211 6 -1
+800 over-item 212 6 -1
+800 over-item 213 6 -1
+800 over-item 30729 2 -1
+800 over-item 65535 6 -1
+800 over-picture twcrport.def 15 [CRTRAITS:15.1]
+1100 screen 47 119 437 493 25acfa3d77ad2eaf
+1100 top town 64372c
+1100 cursor 1 0 92 475
+1100 due 1250
+1100 counters 0 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 7 0 0 0 0 0 0
+1200 screen 92 204 437 493 34770a519b14822e
+1200 top message 63db40
+1200 cursor 0 0 92 501
+1200 over 109 204 320 192
+1200 over-item 1 6 -1 [GENRLTXT:590]
+1200 over-item 200 6 -1
+1200 over-item 201 6 -1
+1200 over-item 202 6 -1
+1200 over-item 203 6 -1
+1200 over-item 204 6 -1
+1200 over-item 205 6 -1
+1200 over-item 206 6 -1
+1200 over-item 207 6 -1
+1200 over-item 208 6 -1
+1200 over-item 209 6 -1
+1200 over-item 210 6 -1
+1200 over-item 211 6 -1
+1200 over-item 212 6 -1
+1200 over-item 213 6 -1
+1200 over-item 30729 2 -1
+1200 over-item 65535 6 -1
+1200 over-picture twcrport.def 15 [CRTRAITS:15.1]
+1500 screen 48 119 437 519 fdc88f2cb34a2e85
+1500 top town 64372c
+1500 cursor 1 0 92 501
+1500 due 1650
+1500 counters 0 9 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 9 0 0 0 0 0 0
+1600 screen 92 140 568 571 cdad8d21f7bc0910
+1600 top message 63db40
+1600 cursor 0 0 98 432
+1600 over 240 140 320 320
+1600 over-item 1 6 -1 [other: 1 characters][ARRAYTXT:255] [GENRLTXT:593][other: 6 characters][ARRAYTXT:255] [GENRLTXT:593][other: 38 characters][GENRLTXT:142][other: 36 characters]
+1600 over-item 200 6 -1
+1600 over-item 201 6 -1
+1600 over-item 202 6 -1
+1600 over-item 203 6 -1
+1600 over-item 204 6 -1
+1600 over-item 205 6 -1
+1600 over-item 206 6 -1
+1600 over-item 207 6 -1
+1600 over-item 208 6 -1
+1600 over-item 209 6 -1
+1600 over-item 210 6 -1
+1600 over-item 211 6 -1
+1600 over-item 212 6 -1
+1600 over-item 213 6 -1
+1600 over-item 214 6 -1
+1600 over-item 215 6 -1
+1600 over-item 216 6 -1
+1600 over-item 217 6 -1
+1600 over-item 218 6 -1
+1600 over-item 219 6 -1
+1600 over-item 30729 2 -1
+1600 over-item 65535 6 -1
+1600 over-picture hallcstl.def 10 [ARRAYTXT:255] [GENRLTXT:593]
+1900 screen 48 119 568 466 60593556b973fbad
+1900 top town 64372c
+1900 cursor 1 0 98 432
+1900 due 2050
+1900 counters 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0
+1900 item 151 6 -1 [ARRAYTXT:255] [GENRLTXT:593]
+2000 screen 98 172 568 571 7d0f49f3858665b0
+2000 top message 63db40
+2000 cursor 0 0 140 432
+2000 over 240 172 320 256
+2000 over-item 1 6 -1 [other: 57 characters]
+2000 over-item 200 6 -1
+2000 over-item 201 6 -1
+2000 over-item 202 6 -1
+2000 over-item 203 6 -1
+2000 over-item 204 6 -1
+2000 over-item 205 6 -1
+2000 over-item 206 6 -1
+2000 over-item 207 6 -1
+2000 over-item 208 6 -1
+2000 over-item 209 6 -1
+2000 over-item 210 6 -1
+2000 over-item 211 6 -1
+2000 over-item 212 6 -1
+2000 over-item 213 6 -1
+2000 over-item 214 6 -1
+2000 over-item 215 6 -1
+2000 over-item 30729 2 -1
+2000 over-item 65535 6 -1
+2000 over-picture hallcstl.def 7 [other: 4 characters]
+2200 screen 47 119 568 450 ab8e218b485da233
+2200 top town 64372c
+2200 cursor 1 0 140 432
+2200 due 2350
+2200 counters 0 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0
+2200 item 151 6 -1 [other: 4 characters]

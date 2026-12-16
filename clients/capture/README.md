@@ -2399,7 +2399,9 @@ MCL-STUB-207's build visit; "; " between two). Each line ends in its outcome (`[
 `[expected: <reasons>]`, `[UNEXPECTED: …]`), the last lines count them (`played: <n> exact, <n>
 expected, <n> unexpected`) and list each reason's sequences; the function returns the count
 unexpected (the command's exit status): a sequence not exact without the key, exact with it (drop
-the key), or a reason not in the list. 41 exact and 26 expected at E24 M7 T8.
+the key), or a reason not in the list. 41 exact and 26 expected at E24 M7 T8 (R4-2); 42 exact
+since `upgrade-panel-right` (T8, R4-4: the panel's held boxes, play's growth box among them, on a
+situation without written heroes).
 
 Since E24 M7 T3b1 (design §7.22) a situation's hero with a `walk` onto a town's entrance may take
 `enter = true`: its last step goes on into the town's garrison (the game's own garrison hero, no
