@@ -121,7 +121,10 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
     anew; its streams come from a seed the policy draws from its stream. Properties: the viewer's
     observation of its world is its observation of the game; two games with one projection give
     one world, so one command; the world of a world is that world. `choose` stays the faithful
-    original.
+    original. **Its hosts** (E31 T6f2, AI-Q90) play one variant a game, every seat alike
+    (`h3_game::computer::Variant`): its battle sides and the neutral seat by the same variant's
+    battle seat (point 7); the server's handed-over colours in the variant its offer's computer
+    names (`Fair` the fair one, `AllSeeing` the faithful).
 
 ## Consequences
 
