@@ -1358,6 +1358,8 @@ impl<H: Host> Seats<H> {
             .collect();
         for &player in &differ {
             self.command(player, GameCommand::QuickCombat { on })?;
+            // Over the wire its turn told after the command's events, as after any command.
+            self.await_turn(player)?;
         }
         Ok(differ.len())
     }

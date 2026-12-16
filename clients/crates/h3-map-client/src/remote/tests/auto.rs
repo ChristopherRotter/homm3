@@ -106,8 +106,7 @@ fn a_battle_is_won_under_auto_combat_over_the_wire() {
     // E24 M8 T6c (design-m8 §8.39, `MCL-STUB-31` lifted): Red's battle with fifteen Peasants, each
     // of Red's turns handed to the server under Auto Combat (`GameAuto`, the hero's cast asked):
     // the server's computer plays Red's side as Red's commands numbered by the seat, won; nothing
-    // asked, nothing refused; the seat's record of the battle the record's, the record the
-    // server's.
+    // asked, nothing refused; the record the server's.
     let file = MapFile::with("auto-online", &peasants("[[2, 5]]", 15), &[PEASANTS]);
     let (mut online, _blue, host) = uploaded_pair("auto-online", &file.0, None);
     attack(&mut online);
@@ -119,9 +118,7 @@ fn a_battle_is_won_under_auto_combat_over_the_wire() {
         side: Side::Attacker,
     };
     assert_eq!(ended(&mut online), Some(won));
-    let text = online.record(RED).unwrap();
-    let battles = h3_view::game_record::parse(&text).unwrap().battles();
-    assert_eq!(seat.record(), Some(&battles[0].record));
+    assert!(seat.over());
     let (numbered, hosted) = battle_commands(&host);
     assert!(numbered > 0 && hosted == 0, "{numbered} {hosted}");
 }

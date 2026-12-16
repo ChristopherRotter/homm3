@@ -756,7 +756,7 @@ impl Host for Remote {
         let numbers = self.battle.borrow();
         numbers
             .iter()
-            .find(|&&(n, _)| n == seq)
+            .rfind(|&&(n, _)| n == seq)
             .map_or(seq, |&(_, own)| own)
     }
 
@@ -822,7 +822,11 @@ impl Host for Remote {
                     seq: Some(s),
                     question,
                     ..
-                } if *s == wire => Some(AutoPlayed::Asked(question_of(*question))),
+                } if *s == wire => {
+                    // The number not taken: the answer goes with it again, for its own seat's.
+                    self.battle.borrow_mut().retain(|&(n, _)| n != wire);
+                    Some(AutoPlayed::Asked(question_of(*question)))
+                }
                 _ => None,
             };
             self.tell(message, told)?;
