@@ -1410,7 +1410,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             hidden: false,
             seen_by,
         },
-        // E24 M8 T6c (v144): a hidden one.
+        // E24 M8 T6c (v146): a hidden one.
         GameEvent::BattleStarted {
             heroes: [Some(hero), None],
             tile: at,
@@ -1988,7 +1988,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         GameEvent::PlayerHandedOver { player: P0 },
         // E12 T9b (v124): the host's take-over, public.
         GameEvent::PlayerTakenOver { player: P0 },
-        // E24 M8 T6c (v144): player 0's Quick Combat, its own, off and on.
+        // E24 M8 T6c (v146): player 0's Quick Combat, its own, off and on.
         GameEvent::QuickCombatSet {
             player: P0,
             on: false,

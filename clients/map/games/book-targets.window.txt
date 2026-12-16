@@ -1,0 +1,89 @@
+# E24 M6 T5f2 (design-m6 §6.30): the casts with a target in play, on the book set's
+# `book-targets` situation (Red's Luna at (12, 14) with 100 spell points, Air Magic at Basic, Water
+# Magic at Expert and Earth Magic at Advanced, the book of Scuttle Boat, Town Portal and Dimension
+# Door; a lake east of her with an empty boat on (18, 13); Red's two towns far off): write its map
+# with `h3-map-view situation map/book/book-targets.toml --out <m>.h3m`, gzip it (`gzip -c`), then
+# `h3play.py run clients/map/games/book-targets.window.txt --map <m>.gz --drawn-cursor`. Each
+# target's dialog's cursor on the engine's targets (`GameQuery::CastTargets`, asked as the book
+# closes on the spell), each cast through the session at the target chosen and drawn as a
+# recording's: Scuttle Boat at Expert on the boat (sunk, its box dissolved); Dimension Door's
+# dialog cancelled by the right button (GENRLTXT 732, Enter); the door onto (13, 10) (the landing,
+# the view's corner (4, 2)); the door onto Luna's own tile (`ADV-QUIRK-86` under `faithful`: the
+# landing in place); the day's third door refused before its dialog (GENRLTXT 339 with her name,
+# Enter); Town Portal at Advanced: its list of Red's two towns, the second chosen and OK'd (the
+# landing on its entrance). Points at scale 1: the view's corner (3, 6), a tile (x, y) at
+# ((x - 3) * 32 + 20, (y - 6) * 32 + 20); Luna's book's places from its corner (90, 2): Scuttle
+# Boat (246, 123), Town Portal (332, 123), Dimension Door (246, 219); the list's second row
+# (300, 255), its OK (294, 482).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# Scuttle Boat at Expert: the scuttle's cursor over the boat, the click sinks it
+key c
+wait 1.5
+shot book
+click 246 123
+wait 1.5
+move 500 244
+wait 1
+shot s-cursor
+click 500 244
+wait 2
+shot s-sunk
+# Dimension Door: the dialog cancelled by the right button, 732
+key c
+wait 1.5
+click 246 219
+wait 1.5
+move 340 148
+wait 1
+shot d-cursor
+rclick 340 148
+wait 1.5
+shot d-cancel
+key Return
+wait 1
+# Dimension Door onto (13, 10): the landing
+key c
+wait 1.5
+click 246 219
+wait 1.5
+move 340 148
+wait 1
+click 340 148
+wait 2
+shot d-lands
+# Dimension Door onto Luna's own tile (13, 10), the view's corner (4, 2): the landing in place
+key c
+wait 1.5
+click 246 219
+wait 1.5
+move 308 276
+wait 1
+shot d-own-cursor
+click 308 276
+wait 2
+shot d-own
+# The day's third door at Basic: GENRLTXT 339 before the dialog, Enter
+key c
+wait 1.5
+click 246 219
+wait 1.5
+shot d-used
+key Return
+wait 1
+# Town Portal at Advanced: the list of Red's two towns, the second chosen, OK
+key c
+wait 1.5
+click 332 123
+wait 1.5
+shot p-list
+click 300 255
+wait 1
+click 294 482
+wait 2
+shot p-lands
+quit

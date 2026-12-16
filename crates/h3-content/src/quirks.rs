@@ -180,6 +180,7 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.town.capture_clears_for_human",
     "quirk.adventure.visions_popup_no_easy_raise",
     "quirk.adventure.disguise_to_allies",
+    "quirk.adventure.door_onto_own_tile",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -764,6 +765,15 @@ pub const VISIONS_POPUP_NO_EASY_RAISE: QuirkFlag = QuirkFlag(90);
 /// registered by E12 T23, read by the quick view from E12 T33 (ADV-INF-008).
 pub const DISGUISE_TO_ALLIES: QuirkFlag = QuirkFlag(91);
 
+/// ADV-QUIRK-86 (MCL-Q220, the user's (a), 2026-12-15; design note `E24-design-m6.md` §6.27,
+/// §6.30): the original's spell book lifts the caster off the map before Dimension Door's target
+/// dialog runs (`adventure_cast_open` 0x41C2F0's `hero_hide`), so `door_target_proc` 0x491900
+/// finds no hero on the caster's own tile and takes it: a click there lands the hero where it
+/// stands, charged as any landing (the movement points, the spell points, a cast of the day).
+/// Off: the caster's tile is not free (`NotFree`, refused as another hero's). Class
+/// `fix-optional`; registered by E24 M6 T5f2 (`shared/`), read by the door from E24 M6 T5f2.
+pub const DOOR_ONTO_OWN_TILE: QuirkFlag = QuirkFlag(92);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -806,7 +816,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 92);
+        assert_eq!(REGISTRY.len(), 93);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -856,6 +866,7 @@ mod tests {
                 "quirk.town.capture_clears_for_human",
                 "quirk.adventure.visions_popup_no_easy_raise",
                 "quirk.adventure.disguise_to_allies",
+                "quirk.adventure.door_onto_own_tile",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -906,6 +917,7 @@ mod tests {
                 CAPTURE_CLEARS_FOR_HUMAN,
                 VISIONS_POPUP_NO_EASY_RAISE,
                 DISGUISE_TO_ALLIES,
+                DOOR_ONTO_OWN_TILE,
             ]
             .map(Some)
         );
@@ -1109,7 +1121,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 92);
+        assert_eq!(REGISTRY.len(), 93);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -1123,7 +1135,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..92).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..93).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

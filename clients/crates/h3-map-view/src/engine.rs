@@ -87,6 +87,7 @@ pub mod visits;
 
 pub use after::town_after;
 pub use creatures::{Creatures, NONE};
+pub use panels::portal_towns;
 
 pub use played::{
     Battled, Command, Defended, Held, Leveled, OtherEnd, OtherStep, OtherTurn, OtherWalk, Played,

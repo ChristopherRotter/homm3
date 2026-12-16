@@ -31,12 +31,18 @@ const HERO: HeroId = HeroId::new(0);
 
 /// The core of [`core_pack`] with a level-5 air spell of the adventure category, `t:door`, and
 /// since E08 T143a two of level 1 and 2 with the original's chance by mastery, `t:summon` and
-/// `t:scuttle`, under `profile`: the pack's, or since E08 T143b `t:charged` (`ADV-QUIRK-55` on).
+/// `t:scuttle`, under `profile`: the pack's, or since E08 T143b `t:charged` (`ADV-QUIRK-55` on),
+/// since E24 M6 T5f2 `t:own_tile` (`ADV-QUIRK-86` on).
 fn cast_core(profile: &str) -> Ruleset {
     let mut pack = core_pack(false);
     pack.profiles.push(ProfileDef {
         key: key("t:charged"),
         quirks: vec![("quirk.adventure.door_failure_charged".to_string(), true)],
+    });
+    // E24 M6 T5f2: `ADV-QUIRK-86` on.
+    pack.profiles.push(ProfileDef {
+        key: key("t:own_tile"),
+        quirks: vec![("quirk.adventure.door_onto_own_tile".to_string(), true)],
     });
     for (k, level) in [("t:summon", 1), ("t:scuttle", 2)] {
         pack.spells.push(SpellDef {
@@ -637,6 +643,115 @@ fn dimension_door_s_wrong_target_is_refused_free_or_charged_under_adv_quirk_55()
     };
     assert_eq!(events[1], failed);
     assert_eq!(door_caster(&state), (start, points - 300, 35, 1));
+}
+
+// covers: GAM-SPL-001, ADV-SPL-008, ADV-SPL-009
+#[test]
+fn dimension_door_onto_the_caster_s_own_tile_lands_in_place_under_adv_quirk_86() {
+    // MCL-Q220 (a), the user, 2026-12-15 (E24 M6 T5f2, `cast-door-own`). Off (the pack's
+    // profile): the caster's tile is not free, refused, nothing spent, not listed. On
+    // (`t:own_tile`): listed, and the cast lands the hero where it stands, told as an arrival
+    // from its tile to it after `SpellCast`; the spell points, 300 movement points and the
+    // day's cast spent, as any landing.
+    let own = Pos::new(0, 0, 0);
+    let rules = cast_rules();
+    let mut state = door_game(&rules);
+    let door = (HERO, spell(&rules, "t:door"));
+    assert!(!legal_cast_targets(&state, &rules, Actor::Player(RED), door).contains(&own));
+    let before = state.state_hash();
+    assert_eq!(
+        play(&mut state, &rules, RED, cast(&rules, "t:door", Some(own))),
+        Err(GameCommandError::Cast(MapCastError::Adventure(
+            CastError::NotFree
+        )))
+    );
+    assert_eq!(state.state_hash(), before);
+
+    let rules = cast_rules_under("t:own_tile");
+    let mut state = door_game(&rules);
+    assert!(legal_cast_targets(&state, &rules, Actor::Player(RED), door).contains(&own));
+    let (start, points, ..) = door_caster(&state);
+    let events = play(&mut state, &rules, RED, cast(&rules, "t:door", Some(own))).unwrap();
+    assert!(matches!(
+        events[0],
+        GameEvent::SpellCast {
+            hero: HERO,
+            cost: 25,
+            ..
+        }
+    ));
+    assert!(
+        matches!(
+            events[1],
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::HeroTeleported {
+                    hero: HERO,
+                    from: Some(from),
+                    to: Some(to),
+                    ..
+                },
+                ..
+            }) if from == own && to == own
+        ),
+        "{events:?}"
+    );
+    assert_eq!(door_caster(&state), (start, points - 300, 35, 1));
+}
+
+// covers: GAM-SPL-001
+#[test]
+fn a_cast_with_a_target_is_refused_before_its_target_as_the_cast_would_be() {
+    // E24 M6 T5f2 (the map client's `GameQuery::CastTargets`): none while the cast's tests but
+    // the target's pass (its targets listed); else the first, in the cast's order: another's hero,
+    // a spell unknown, one that names no target (Fly), the cost, Cursed Ground, the door's casts
+    // of the day; none outside the actor's turn and for the system.
+    let rules = cast_rules();
+    let red = Actor::Player(RED);
+    let mut state = door_game(&rules);
+    let door = (HERO, spell(&rules, "t:door"));
+    assert_eq!(cast_target_refusal(&state, &rules, red, door), None);
+    assert!(!legal_cast_targets(&state, &rules, red, door).is_empty());
+    for (actor, asked) in [(Actor::Player(BLUE), door), (Actor::System, door)] {
+        assert_eq!(cast_target_refusal(&state, &rules, actor, asked), None);
+    }
+    let blue_s = (HeroId::new(1), door.1);
+    assert_eq!(
+        cast_target_refusal(&state, &rules, red, blue_s),
+        Some(MapCastError::NotYourHero(HeroId::new(1)))
+    );
+    let gate = spell(&rules, "t:gate");
+    assert_eq!(
+        cast_target_refusal(&state, &rules, red, (HERO, gate)),
+        Some(MapCastError::Unknown(gate))
+    );
+    let fly = game(&rules, &["t:gate"], 30, vec![]);
+    assert_eq!(
+        cast_target_refusal(&fly, &rules, red, (HERO, gate)),
+        Some(MapCastError::Target)
+    );
+    let poor = game(&rules, &["t:door"], 10, vec![]);
+    assert_eq!(
+        cast_target_refusal(&poor, &rules, red, door),
+        Some(MapCastError::SpellPoints)
+    );
+    let cursed = ground(&rules, "t:cursed_ground", Pos::new(0, 0, 0));
+    let cursed = game(&rules, &["t:door"], 30, vec![cursed]);
+    assert_eq!(
+        cast_target_refusal(&cursed, &rules, red, door),
+        Some(MapCastError::Ground)
+    );
+    play(
+        &mut state,
+        &rules,
+        RED,
+        cast(&rules, "t:door", Some(Pos::new(3, 1, 0))),
+    )
+    .unwrap();
+    assert_eq!(
+        cast_target_refusal(&state, &rules, red, door),
+        Some(MapCastError::Adventure(CastError::NoCastsLeft))
+    );
+    assert!(legal_cast_targets(&state, &rules, red, door).is_empty());
 }
 
 // covers: GAM-SPL-001, ADV-SPL-001, ADV-SPL-002, ADV-SPL-005, ADV-SPL-010

@@ -3054,38 +3054,40 @@ impl<'a> Painter<'a> {
     /// (`map.cast.portal-choose`), the background in the viewer's colours, open as its run leaves
     /// it (`h3_ui::town_gate::Open`); none for a cast that opens none.
     fn cast_gates(&mut self) -> Result<Vec<Option<Arc<TownGate>>>, String> {
-        let assets = self.assets;
-        let texts = &assets.tables.texts;
-        let layout = &assets.layout.town_gate;
         let casts = self.live.casts.clone();
         Ok(casts
             .iter()
-            .map(|cast| {
-                let towns = cast.gate.as_ref()?;
-                let gate = town_gate::Gate {
-                    caller: town_gate::Caller::TownPortal,
-                    title: texts.text(
-                        &format!("spell.{}", h3_map_view::casts::TOWN_PORTAL),
-                        &Args::new(),
-                    ),
-                    subtitle: texts.text("map.cast.portal-choose", &Args::new()),
-                    towns: towns
-                        .iter()
-                        .map(|town| town_gate::Town {
-                            name: match &town.name {
-                                h3_map_view::live::TownName::Record(r) => {
-                                    texts.text(&status::town_key(*r), &Args::new())
-                                }
-                                h3_map_view::live::TownName::Own(own) => own.clone(),
-                            },
-                            takes: true,
-                        })
-                        .collect(),
-                };
-                let window = town_gate::layout(layout, &gate, (town_gate::PLACE, self.live.viewer));
-                Some(Arc::new(TownGate::new(window, &gate, layout.bar.clone())))
-            })
+            .map(|cast| Some(self.cast_gate(cast.gate.as_ref()?)))
             .collect())
+    }
+
+    /// Town Portal's town list of `towns` laid out (E24 M6 T5e part B, design-m6 §6.28: the
+    /// recordings' `gate`; since E24 M6 T5f2 play's, `h3_map_view::casts::portal_list`).
+    pub(crate) fn cast_gate(&self, towns: &[h3_map_view::live::GateTown]) -> Arc<TownGate> {
+        let texts = &self.assets.tables.texts;
+        let layout = &self.assets.layout.town_gate;
+        let gate = town_gate::Gate {
+            caller: town_gate::Caller::TownPortal,
+            title: texts.text(
+                &format!("spell.{}", h3_map_view::casts::TOWN_PORTAL),
+                &Args::new(),
+            ),
+            subtitle: texts.text("map.cast.portal-choose", &Args::new()),
+            towns: towns
+                .iter()
+                .map(|town| town_gate::Town {
+                    name: match &town.name {
+                        h3_map_view::live::TownName::Record(r) => {
+                            texts.text(&status::town_key(*r), &Args::new())
+                        }
+                        h3_map_view::live::TownName::Own(own) => own.clone(),
+                    },
+                    takes: true,
+                })
+                .collect(),
+        };
+        let window = town_gate::layout(layout, &gate, (town_gate::PLACE, self.live.viewer));
+        Arc::new(TownGate::new(window, &gate, layout.bar.clone()))
     }
 
     /// The selected hero's name (E24 M4 T2a2 part B: an event's texts' `%s`): the status

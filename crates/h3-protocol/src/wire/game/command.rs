@@ -64,7 +64,7 @@ pub enum GameCommand {
         target: Option<Pos>,
     },
     /// Sets the actor's own Quick Combat setting, at any time while the game runs; never listed
-    /// among the legal commands (GAM-BAT-017; E24 M8 T6c, v144).
+    /// among the legal commands (GAM-BAT-017; E24 M8 T6c, v146).
     QuickCombat {
         /// Whether the setting is on.
         on: bool,

@@ -1027,7 +1027,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Sources: code reading (survey `docs/rules/surveys/E12-objects.md` §2.2, A-70); batch MOB-1's row 5 (`experiments/results/E12-batch-MOB-1e.md`, E12 T10: Easy, Diplomacy Basic, a monster at the boundary: Diplomacy counted, Easy's +1 not); VCMI (`CGCreature`'s popup asks `takenAction`); design note `E12-design.md` §44.
 - Flag: `quirk.adventure.visions_popup_no_easy_raise` (`VISIONS_POPUP_NO_EASY_RAISE`, `QuirkFlag(90)`; registered by E12 T23; read by the monster query from E12 T31, `h3_game::monster_glance`)
 - Defaults: faithful = on (the popup's answer without Easy's raise), strict-fixed = off (the visit's own answer)
-- Regression test: E12 T31's (the query both ways on Easy); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
+- Regression test: `on_easy_the_answer_leaves_out_the_visits_raise_under_the_quirk` (`crates/h3-adventure/src/state/tests/glance.rs`, E12 T31: the query both ways on Easy against the visit's offer); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
 - Decided by / date: the user 2026-12-06 (E12 decision 17, ADV-Q70); confirmed by batch MOB-1 (E12 T10); the flag registered by E12 T23 (2026-12-14)
 
 ### ADV-QUIRK-83 — Disguise also hides a hero's army from its owner's allies
@@ -1042,3 +1042,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = on (allies see the disguise, the team's army by slot withheld while disguised), strict-fixed = off (enemies only)
 - Regression test: E12 T33's (an ally's quick view both ways); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
 - Decided by / date: the user 2026-12-06 (E12 decision 16, ADV-Q70); confirmed by batch MOB-1 (E12 T10); the flag registered by E12 T23 (2026-12-14)
+
+### ADV-QUIRK-86 — Dimension Door takes the caster's own tile
+- Class: fix-optional (the user, 2026-12-15, MCL-Q220 (a): the original's under `faithful`, refused under `strict-fixed`)
+- Context / rules affected: adventure, ADV-SPL-008 (the door's target), ADV-SPL-009 (its effect), GAM-SPL-001 (the casts' targets, `legal_cast_targets`)
+- Original behavior: the spell book lifts the caster off the map before the cast (`adventure_cast_open` 0x41C2F0: `hero_hide` 0x4D76E0 clears its tile's hero bits), so Dimension Door's target dialog (`door_target_proc` 0x491900) finds neither the blocked bit nor the entrance bit on the caster's own tile and shows the door's cursor there; a click lands the hero where it stands through `hero_relocate` 0x41D930 (the view dissolved) and charges it as any landing: the movement points less 300 (200 at Expert), the spell points, one of the day's casts (`adventure_spell_cast` 0x41D090's tail; design note `E24-design-m6.md` §6.27, §6.30).
+- Intended/expected behavior: the caster's tile is not free (a hero stands there): the target is refused (`CastError::NotFree`), free, as another hero's tile.
+- Impact: gameplay, small: a pointless cast that costs the player its points, a spell's cost and a cast of the day; no exploit.
+- Community status: not documented.
+- Sources: code reading (E24 M6 T5e part A, design-m6 §6.27); observation: `cast-door-lands` (the door's cursor over Luna's own tile at 600, E24 M6 T5e) and `cast-door-own` (the click there lands her in place, the points 1760 to 1460 and the mana spent: E24 M6 T5f2, design-m6 §6.30).
+- Flag: `quirk.adventure.door_onto_own_tile` (`DOOR_ONTO_OWN_TILE`, `QuirkFlag(92)`; registered by E24 M6 T5f2's `shared/` change; read by the door from E24 M6 T5f2)
+- Defaults: faithful = on (the caster's tile a target, its cast a landing in place), strict-fixed = off (`CastError::NotFree`)
+- Regression test: `crates/h3-adventure/src/state/tests/door.rs`, `the_caster_s_own_tile_takes_the_door_under_adv_quirk_86_or_is_refused_without_it`; `crates/h3-game/src/tests/casts.rs`, `dimension_door_onto_the_caster_s_own_tile_lands_in_place_under_adv_quirk_86`; the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
+- Decided by / date: the user 2026-12-15 (MCL-Q220 (a), E24 M6 T5e part A's question); the flag registered and built by E24 M6 T5f2 (2026-12-15)

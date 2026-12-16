@@ -18,23 +18,28 @@ lane HANDOFF's (three sessions).
   T7b by hand (§7.58: `town-game.window.txt`), T7c the build's visit (T7c1 recorded and drawn,
   §7.59; T7c2 and T7c3 together, §7.60: play's host gives it, `MCL-STUB-205` lifted, the play
   game `town-build-visit`, the town game to **day 9**, final hash 0x706739a290168ae9, pinned by
-  `script::tests::the_town_game_plays_to_day_9…`). **Next: T8** (M7's closure: the reviewers,
-  the review list, the kit `m7a`, a hand test) and **T6e** (M6's market, Tavern, Shipyard and
-  University over the town screen once M6's T6 merges them; the user's call at T8's start
-  whether before or after it), each written in full and cut with the user at its start. Each
-  done task: `docs/epics/E24-log-m7.md`; the design: `E24-design-m7.md` (§7).
+  `script::tests::the_town_game_plays_to_day_9…`). **T8** (M7's closure; taken whole by the user
+  2026-12-16, T6e after it, M7 open until then): **the reviewers and their fixes done** 2026-12-16
+  (§7.62: four reviewers, 25 findings, six fixers; notes on `map-client/e24-m7-t8-review`, not
+  for merging). **Next: T8's checkpoint** (the kit `m7a` attached to that session's chat, the
+  user's hand test, M7's review list read with the user; the queue's T8 entry), then **T6e** (M6's
+  market, Tavern, Shipyard and University over the town screen once M6's T6 merges them; written
+  in full and cut with the user at its start). Each done task: `docs/epics/E24-log-m7.md`; the
+  design: `E24-design-m7.md` (§7).
 - **Beside it:** the lane (M8) and `map-client-sub1` (M6). The dialogs both screens show are
   M6's (both T0s): hosted here once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q313**, **MCL-STUB-206**;
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q313**, **MCL-STUB-208**;
   protocol **v142** (E12 T28b's `DaySpells`; the town screen's query and `Switch` since v139).
   Open: MCL-Q310 (the tactic line; the town lane's, its inbox told; (a) built at T6b3).
-  MCL-Q309 answered (b) and built by the town lane at E09 T92b; MCL-STUB-205 lifted at T7c2.
+  MCL-Q309 answered (b) and built by the town lane at E09 T92b; MCL-STUB-205 lifted at T7c2. Open stubs: `MCL-STUB-206` (the hall's kingdom bar's boxes), `-207` (the
+  replay's `--engine` build's visit), both T8's.
   MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T7c2 and T7c3's #1706 (`map-client/e24-m7-t7c2`, not cross-lane); watch it
-  until it merges, then correct this line. T7c1's #1699 merged.
+- **Open pull requests:** T8's #1710 (`map-client/e24-m7-t8`, not cross-lane); watch it until it
+  merges, then correct this line. The inbox's E09 T92d read-in (`TWN-STUB-23`) #1707 merged
+  2026-12-16 (`master` 0e7c7ee merged into T8's branch, the docs' conflicts both kept).
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
@@ -91,6 +96,15 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-16 (night), M7 T8's reviewers and fixes; `TWN-STUB-23`** (the user: T8 kept whole,
+  sub-agents used efficiently; T6e after T8; the inbox's `TWN-STUB-23` beside it; the originals
+  staged from the user's machine at the start; the baseline's light gates passed). The session
+  built `TWN-STUB-23` itself (#1707, CI green). Four reviewers one at a time (25 findings), six
+  fixers one at a time (all dealt with: fixed with tests, `MCL-STUB-206`, `-207`, the review
+  list); the VM and the server restarted several times, the agents resumed from their
+  transcripts. The gates, the kit `m7a` built and attached; the checkpoint next. No git ran in
+  the user's repo folder (only `original-data/` was connected, read-only).
+
 - **2026-12-15 (night), M7 T7c2 and T7c3** (offered cut in two; kept together by the user, the
   town game's line as Red's day 9, the user's pick; the originals staged at the start). #1699
   found merged; the VM restarted during the baseline (CI green on `master` f138751 stood for it).
@@ -109,11 +123,3 @@ lane HANDOFF's (three sessions).
   at the show's end after a visit), `Screen::build_visit`, the replay's `build_visit` and kept
   bars; check.sh whole, 67 drawn town sequences exact. Slip at the start: `git log`/`status`/
   `branch` ran in the user's repo folder **again** (no new lock).
-
-- **2026-12-15 (late afternoon to evening), M7 T7a and T7b** (T7 cut at its start by the user
-  as M5's T7, the four recommendations taken; T7b kept whole; the originals staged from the
-  user's machine at the start; the baseline `check.sh` green; the VM restarted once between).
-  T7a by the session: `game-play.toml`, `town-game.txt` written by trial against the engine's
-  refusals, the test with each seat's view the engine's after every line; #1688 merged. T7b by one worker: `town-game.window.txt` (721 lines), no script line re-made,
-  replay and records byte for byte; the worker's hover finding fixed and tested by the session.
-  `git status`/`log` ran in the user's repo folder at the start (checked later: no new lock).

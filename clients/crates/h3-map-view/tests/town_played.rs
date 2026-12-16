@@ -264,6 +264,13 @@ fn a_games_towns_as_the_screen_shows_them() {
     // The Rampart (E24 M7 T3a2): its Village Hall's companion piece (23) standing and built.
     let rampart = played::of(&o, (&list, 2, 0), &sources).unwrap();
     assert!(rampart.standing.contains(&23) && rampart.every_built.contains(&23));
+    // The panel's picture a fort's by the view's fort level (E24 M7 T8, R3-7: not the Fort's
+    // original id), as the list's.
+    let mut fortless = o.clone();
+    fortless.towns[0].fort = 0;
+    let bare = played::of(&fortless, (&list, 0, 0), &sources).unwrap();
+    assert_ne!(bare.panel.facts().picture, facts.picture);
+    assert_ne!(played::list(&fortless, &sources)[0].frame, list[0].frame);
 }
 
 #[test]
@@ -379,6 +386,7 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
     assert_eq!(town.garrison_hero.as_deref(), Some("Quillon"));
     assert_eq!(town.upper[0], [28, 20]);
     assert_eq!(town.visitor.as_deref(), Some("Rion"));
+    assert!(!town.visitor_ally);
     assert_eq!(town.lower.as_ref().unwrap()[..2], [[0, 15], [139, 5]]);
     // The Dungeon's Portal of Summoning (22) standing with a creature: a cell of its own, "+0".
     let dungeon = &mut o.towns[1];
@@ -393,6 +401,49 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
     assert_eq!(town.cells[0], Some(70));
     assert_eq!(town.panel.facts().portal, Some(70));
     assert_eq!(town.growths[0].unwrap().total, 0);
+}
+
+#[test]
+fn a_dwelling_beside_its_base_horde_stands_as_the_originals() {
+    // E24 M7 T8 (R4-1): `castle-horde`'s Griffin Tower (32) and Griffin Bastion (18) both
+    // standing, as the original's (`town-hire-horde-live.toml`), though the packs' base horde
+    // supersedes its dwelling; in the screen's facts, the hall's and the fort's.
+    let (map, mut o) = game();
+    let creatures = Creatures::new(rules());
+    let texts = texts();
+    let sources = sources(&map, &creatures, &texts);
+    let list = played::list(&o, &sources);
+    let castle = o.towns[0].faction;
+    let shown = o.towns[0].buildings.as_mut().unwrap();
+    shown.built.0 |= bit(castle, 32) | bit(castle, 18);
+    let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
+    assert_eq!(town.standing, [5, 7, 10, 18, 23, 30, 31, 32]);
+    assert_eq!(town.every_built, [5, 7, 10, 18, 30, 31, 32]);
+    let hall = played::hall(&o, (0, None), rules(), 0).unwrap();
+    assert_eq!(hall.standing, [5, 7, 10, 18, 30, 31, 32]);
+    let fort = played::fort(&o, (0, None), (rules(), battle()), 0).unwrap();
+    assert_eq!(fort.standing, hall.standing);
+    // Its hire: the engine refuses the tower it holds superseded (`NotStanding`), so through the
+    // buildings of its line and step by the record's roles (the Bastion), the Griffins either way.
+    let griffin = |b| played::recruiting(rules(), castle, b);
+    assert_eq!((griffin(32), griffin(18)), (vec![32, 18], vec![18, 32]));
+    assert_eq!((griffin(39), griffin(19)), (vec![39, 19], vec![19, 39]));
+    assert_eq!((griffin(5), griffin(99)), (vec![5], vec![99]));
+    assert_eq!(played::recruiting(rules(), 999, 32), [32]);
+    let tower = played::hire(&o, (0, &griffin(32)), rules()).unwrap();
+    assert_eq!(tower, played::hire(&o, (0, &[18]), rules()).unwrap());
+    assert_eq!(tower.creatures[0].creature, handle("base:griffin"));
+    // The upgraded Griffin Tower (39) and the upgraded Bastion (19): the upgraded horde alone
+    // stands of the four, as in both (`castle-all`).
+    let shown = o.towns[0].buildings.as_mut().unwrap();
+    shown.built.0 |= bit(castle, 39) | bit(castle, 19);
+    let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
+    assert_eq!(town.standing, [5, 7, 10, 19, 23, 30, 31]);
+    // The upgraded Guardhouse (37): its dwelling (30) superseded as before.
+    let shown = o.towns[0].buildings.as_mut().unwrap();
+    shown.built.0 |= bit(castle, 37);
+    let hall = played::hall(&o, (0, None), rules(), 0).unwrap();
+    assert_eq!(hall.standing, [5, 7, 10, 19, 31, 37]);
 }
 
 #[test]
@@ -976,6 +1027,71 @@ fn an_allys_town_at_its_visit_outside_the_list() {
             .unwrap()
             .own
     );
+}
+
+#[test]
+fn an_allys_hero_on_an_own_towns_entrance_is_its_visitor() {
+    // E24 M7 T8 (R3-3): an ally's hero on Red's Castle's entrance is its visitor, as the
+    // original's lower bar and the engine's `town_visitor` (any player's): its army the view's
+    // (`HeroInfo::army`), its bar another player's; the spell book's buyer (the engine's: the
+    // visitor, else the garrison hero) the ally's, whose details the view does not tell, so no
+    // offer, though Red's garrison hero wears none.
+    use h3_map_view::garrison::Bar;
+    use h3_protocol::wire::game::{ArmyStack, GarrisonHero};
+    let (map, mut o) = game();
+    let creatures = Creatures::new(rules());
+    let texts = texts();
+    let sources = sources(&map, &creatures, &texts);
+    let list = played::list(&o, &sources);
+    let red = (o.adventure.heroes.iter())
+        .find(|h| h.owner == 0)
+        .unwrap()
+        .clone();
+    let mut ally = red.clone();
+    (ally.id, ally.owner, ally.own) = (900, 1, None);
+    (ally.pos.x, ally.pos.y, ally.pos.level) = (14, 8, 0);
+    o.adventure.heroes.push(ally);
+    let mut info = o.heroes.iter().find(|h| h.id == red.id).unwrap().clone();
+    let pikemen = ArmyStack {
+        slot: 1,
+        creature: handle("base:pikeman"),
+        count: 7,
+    };
+    (info.id, info.details, info.army) = (900, None, Some(vec![pikemen]));
+    o.heroes.push(info);
+    o.adventure.garrison_heroes.push(GarrisonHero {
+        town: 0,
+        id: red.id,
+        own: red.own.clone().unwrap(),
+    });
+    (o.heroes.iter_mut())
+        .find(|h| h.id == red.id)
+        .and_then(|h| h.details.as_mut())
+        .unwrap()
+        .worn
+        .iter_mut()
+        .for_each(|w| *w = None);
+    o.treasury[6] = 500;
+    let heroes = played::heroes(&o, &list[0]);
+    assert_eq!(heroes, [Some(red.id), Some(900)]);
+    let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
+    assert!(town.visitor.is_some() && town.visitor_ally && !town.ally);
+    assert_eq!(town.lower.as_ref().unwrap()[..2], [[-1, 0], [0, 7]]);
+    let names: [String; 0] = [];
+    let hover = town.hover(&names);
+    assert!(hover.foreign(Bar::Lower) && !hover.foreign(Bar::Upper));
+    assert_eq!(played::book_offer(&o, heroes, rules()), None);
+    let (_, book) = played::guild(&o, (0, heroes), rules(), 0).unwrap();
+    assert_eq!(book, None);
+    // Without the ally the garrison hero's offer.
+    assert_eq!(
+        played::book_offer(&o, [Some(red.id), None], rules()),
+        Some(Book::Offered)
+    );
+    // The ally's hero without an army told: an empty lower bar; Red's own visitor's its own.
+    o.heroes.last_mut().unwrap().army = None;
+    let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
+    assert_eq!(town.lower, Some(vec![[-1, 0]; 7]));
 }
 
 #[test]

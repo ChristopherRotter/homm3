@@ -10,7 +10,7 @@
 
 use alloc::sync::Arc;
 
-use h3_content::{DOOR_FAILURE_CHARGED, DOOR_READS_HIDDEN, Ruleset};
+use h3_content::{DOOR_FAILURE_CHARGED, DOOR_ONTO_OWN_TILE, DOOR_READS_HIDDEN, Ruleset};
 use h3_contracts::{HeroId, PlayerId};
 use h3_heroes::HeroDetails;
 
@@ -39,7 +39,8 @@ impl AdventureState {
     /// missing cursor), and with `ADV-QUIRK-55` off an explored target of the wrong kind
     /// ([`CastError::WrongKind`]). With `ADV-QUIRK-51` off (strict-fixed) every hidden tile of the
     /// window is a target, so the refusals depend only on what the player knows; on (faithful) a
-    /// hidden tile is one when it is free, as the original's cursor tells (A-53).
+    /// hidden tile is one when it is free, as the original's cursor tells (A-53). With `ADV-QUIRK-86`
+    /// on the caster's own tile is free ([`Self::door_target`]).
     pub(super) fn check_door(
         &self,
         (core, part): (&Ruleset, &AdventureRuleset),
@@ -70,15 +71,29 @@ impl AdventureState {
     }
 
     /// [`Self::check_door`]'s tests of a target in the window (E08 T144a1: shared with
-    /// [`Self::cast_targets`]).
+    /// [`Self::cast_targets`]), the caster `on` an obstacle on its own tile only with
+    /// `ADV-QUIRK-86` off ([`Self::door_caster`]).
     pub(super) fn door_target(
         &self,
         rules: (&Ruleset, &AdventureRuleset),
         (player, on): (PlayerId, &HeroOnMap),
         target: Pos,
     ) -> Result<(), CastError> {
-        let heroed = |pos| self.heroes.iter().any(|hero| hero.pos == pos);
+        let caster = Self::door_caster(rules.0, on);
+        let heroed = |pos| self.door_heroed(pos, caster);
         self.door_target_of(rules, (player, on.boat.is_some()), target, heroed)
+    }
+
+    /// The caster the door's free test leaves out (ADV-SPL-008; `ADV-QUIRK-86`, MCL-Q220 (a), the
+    /// user, 2026-12-15): with the flag on the hero `on` itself, its own tile then free (the
+    /// original's book lifts it off the map before the target dialog runs: `adventure_cast_open`
+    /// 0x41C2F0's `hero_hide` clears its tile's hero bits, so `door_target_proc` 0x491900 takes
+    /// it); off none, the caster a hero on its tile as any other (`CastError::NotFree`).
+    // rule: ADV-SPL-008
+    pub(super) fn door_caster(core: &Ruleset, on: &HeroOnMap) -> Option<HeroId> {
+        core.quirks()
+            .is_enabled(DOOR_ONTO_OWN_TILE)
+            .then_some(on.id)
     }
 
     /// [`Self::door_target`] for a hero in a boat or not (`afloat`), with `heroed` telling the
@@ -111,9 +126,11 @@ impl AdventureState {
     /// 399); then a free target of the hero's kind (water for a hero in a boat, land for one on
     /// land) takes the hero, **the arrival** of a teleporter ([`Self::arrival`]: no guard's
     /// battle, no visit, the reveal by its scouting radius, its boat with it at sea, told as
-    /// [`crate::AdventureEventKind::HeroTeleported`]); any other fails. In both cases the hero's
-    /// movement points go down by `[params.spells]`' `door_points` at the mastery, at least to 0,
-    /// and its casts of the day by one (the original spends them after GENRLTXT 71 too, A-52).
+    /// [`crate::AdventureEventKind::HeroTeleported`]; with `ADV-QUIRK-86` on the caster's own tile
+    /// takes it where it stands, a `HeroTeleported` with from = to); any other fails. In both
+    /// cases the hero's movement points go down by `[params.spells]`' `door_points` at the
+    /// mastery, at least to 0, and its casts of the day by one (the original spends them after
+    /// GENRLTXT 71 too, A-52).
     ///
     /// # Errors
     ///
@@ -134,7 +151,8 @@ impl AdventureState {
         if !explored.get(target) && !core.quirks().is_enabled(DOOR_READS_HIDDEN) {
             reveal(explored, target, 0);
         }
-        let arrives = self.door_free(part, target) && self.door_fits(part, afloat, target);
+        let caster = Self::door_caster(core, &self.heroes[index]);
+        let arrives = self.door_free(part, target, caster) && self.door_fits(part, afloat, target);
         if arrives {
             self.arrival((core, part, heroes), (player, hero), (from, target), sink);
         }
@@ -155,12 +173,17 @@ impl AdventureState {
 
     /// Whether the door may put a hero on `pos` as the map stands (ADV-SPL-008; the original's
     /// map item's word +0xC with neither 0x100, blocked, nor 0x1000, an entrance): no object's
-    /// blocked tile and no rock, no object's visitable tile, no hero (in a boat or not) and no
-    /// empty boat there.
-    fn door_free(&self, part: &AdventureRuleset, pos: Pos) -> bool {
-        self.door_free_of(part, pos, |at| {
-            self.heroes.iter().any(|hero| hero.pos == at)
-        })
+    /// blocked tile and no rock, no object's visitable tile, no hero (in a boat or not) but
+    /// `caster` ([`Self::door_caster`]) and no empty boat there.
+    fn door_free(&self, part: &AdventureRuleset, pos: Pos, caster: Option<HeroId>) -> bool {
+        self.door_free_of(part, pos, |at| self.door_heroed(at, caster))
+    }
+
+    /// Whether a hero other than `caster`, in a boat or not, stands on `pos`.
+    fn door_heroed(&self, pos: Pos, caster: Option<HeroId>) -> bool {
+        self.heroes
+            .iter()
+            .any(|hero| hero.pos == pos && Some(hero.id) != caster)
     }
 
     /// [`Self::door_free`] with `heroed` telling the tiles a hero stands on.

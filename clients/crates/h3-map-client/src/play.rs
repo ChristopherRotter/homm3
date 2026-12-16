@@ -1242,8 +1242,15 @@ where
         }))
     }
 
-    fn cast(&mut self, now: u64, hero: u16, spell: u16) -> Result<window::Cast, String> {
-        // E24 M6 T5f1: a cast without a target, the engine's; its refusal kept as the engine's.
+    fn cast(
+        &mut self,
+        now: u64,
+        hero: u16,
+        spell: u16,
+        target: Option<WirePos>,
+    ) -> Result<window::Cast, String> {
+        // E24 M6 T5f1: a cast, the engine's; its refusal kept as the engine's. Since E24 M6 T5f2
+        // with the target chosen in its dialog or list.
         self.elapse(self.kept.clock(now))?;
         if let Some(why) = self.held_refusal() {
             return Ok(Err(Refusal::Other(why)));
@@ -1251,7 +1258,6 @@ where
         if !self.shows() {
             return Ok(Err(Refusal::Other("the turn's time ran out".into())));
         }
-        let target = None;
         let command = GameCommand::Cast {
             hero,
             spell,
@@ -1262,6 +1268,28 @@ where
             Some(GameReject::Cast { error }) => Err(Refusal::Cast(error)),
             Some(other) => Err(Refusal::Other(format!("{other:?}"))),
         })
+    }
+
+    fn cast_targets(&mut self, hero: u16, spell: u16) -> Result<Option<window::Targets>, String> {
+        // E24 M6 T5f2: the engine's targets and its refusal before them; asked without waiting as
+        // the book.
+        if let Some(why) = self.held_refusal() {
+            return Ok(Some(Err(Refusal::Other(why))));
+        }
+        if !self.shows() {
+            return Ok(Some(Err(Refusal::Other("the turn's time ran out".into()))));
+        }
+        let asked = self
+            .hot
+            .ask(self.player, GameQuery::CastTargets { hero, spell })?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::CastTargets {
+                refused: Some(reject),
+                ..
+            }) => Err(Refusal::Cast(reject)),
+            Some(GameAnswer::CastTargets { targets, .. }) => Ok(targets),
+            other => Err(Refusal::Other(format!("no targets answered: {other:?}"))),
+        }))
     }
 
     fn book_memory(&self) -> Option<BookMemory> {
@@ -2316,6 +2344,7 @@ pub(crate) mod tests {
 
     mod duel;
     mod level;
+    mod town;
 
     use h3_map_view::engine::parse;
     use h3_map_view::situation::Situation;
@@ -4089,8 +4118,8 @@ pub(crate) mod tests {
         assert!(screen.closed() && screen.book().is_none());
         drop(screen);
         // The cast button's again: the combat bookmark remembered, its own taken at all schools,
-        // page 0; Dimension Door paid (20 of 20): closed on it, told; since E24 M6 T5f1 its host
-        // casts nothing (MCL-STUB-107: a target's cast, M6 T5f2).
+        // page 0; Dimension Door paid (20 of 20): since E24 M6 T5f2 (design-m6 §6.30) its targets
+        // asked as the book closes on it, the in-process host's at once: closed on it, told.
         let mut book = crate::book_play::Hosted::open(&mut viewed, fixed, hero).unwrap();
         assert_eq!(shown(book.book()).as_deref(), Some("adventure 15 0"));
         for input in click([156, 313]) {
@@ -4101,32 +4130,53 @@ pub(crate) mod tests {
         assert!(
             lines
                 .iter()
-                .any(|l| l == "the spell book closed on spell 8"),
+                .any(|l| l.starts_with("the spell book closed on spell 8, ")),
             "{lines:?}"
         );
         let chosen = book.chosen();
         assert_eq!(chosen, Some((8, 1)));
+        let targets = book.targets();
+        let door_targets = targets.clone();
+        assert!(
+            matches!(&targets, Some(Ok(t)) if !t.is_empty()),
+            "{targets:?}"
+        );
         drop(book);
-        // E24 M6 T5f1 (design-m6 §6.29): what the close plays through the session.
-        let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), chosen).unwrap();
+        // E24 M6 T5f2: the door's dialog on the engine's targets, no fact until its target.
+        let played = (chosen, targets);
+        let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), played, &[]).unwrap();
+        let door = closed.cast.unwrap();
+        assert!(door.targets.as_ref().is_some_and(|t| !t.is_empty()) && !door.answered);
+        assert_eq!((door.spell, door.told, door.to), (8, None, None));
+        // E24 M6 T5f1 (design-m6 §6.29): what the close plays through the session; since T5f2 a
+        // spell with a target whose targets did not come closed with none.
         let none = h3_map_view::live::Cast::closed(300);
+        let played = (chosen, None);
+        let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), played, &[]).unwrap();
         assert_eq!(closed.cast.as_ref(), Some(&none));
-        assert_eq!(closed.lines, ["spell 8 not cast"]);
-        let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), None).unwrap();
-        assert_eq!((closed.cast, closed.lines), (Some(none), Vec::new()));
-        // View Earth: play's notice (MCL-STUB-109), nothing sent; Town Portal from Advanced not
-        // cast; a spell past the original's none.
-        let closed = crate::cast_play::closed(&mut viewed, 0, (400, hero), Some((3, 0))).unwrap();
-        assert!(closed.cast.is_none());
+        assert_eq!(closed.lines, ["spell 8: no targets came"]);
+        let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), (None, None), &[]);
+        assert_eq!(
+            closed.map(|c| (c.cast, c.lines)),
+            Ok((Some(none), Vec::new()))
+        );
+        // View Earth: play's notice (MCL-STUB-109), nothing sent; Town Portal from Advanced
+        // without its targets and a spell past the original's: the close with none.
+        let closed =
+            crate::cast_play::closed(&mut viewed, 0, (400, hero), (Some((3, 0)), None), &[]);
+        assert!(closed.unwrap().cast.is_none());
         for chosen in [(9, 2), (300, 0)] {
-            let closed = crate::cast_play::closed(&mut viewed, 0, (400, hero), Some(chosen));
+            let closed =
+                crate::cast_play::closed(&mut viewed, 0, (400, hero), (Some(chosen), None), &[]);
             assert_eq!(
                 closed.unwrap().cast.unwrap().spell,
                 h3_map_view::casts::CLOSED
             );
         }
         // Summon Boat on the grass: the engine's refusal, GENRLTXT 335's box, free.
-        let closed = crate::cast_play::closed(&mut viewed, 0, (500, hero), Some((0, 0))).unwrap();
+        let closed =
+            crate::cast_play::closed(&mut viewed, 0, (500, hero), (Some((0, 0)), None), &[])
+                .unwrap();
         let cast = closed.cast.unwrap();
         assert_eq!(
             (cast.told, cast.spent, cast.played),
@@ -4134,7 +4184,9 @@ pub(crate) mod tests {
         );
         // Visions cast: GENRLTXT 66, charged at its close; the caster's name its type's.
         let before = viewed.view().unwrap();
-        let closed = crate::cast_play::closed(&mut viewed, 0, (600, hero), Some((2, 0))).unwrap();
+        let closed =
+            crate::cast_play::closed(&mut viewed, 0, (600, hero), (Some((2, 0)), None), &[])
+                .unwrap();
         let cast = closed.cast.unwrap();
         assert_eq!(
             (cast.spell, cast.told, cast.spent),
@@ -4156,6 +4208,38 @@ pub(crate) mod tests {
         assert_eq!(
             crate::cast_play::hero_name(&after, u16::MAX, &catalogue),
             ""
+        );
+        // E24 M6 T5f2 (design-m6 §6.30): the door cast at its first target through the session
+        // after Visions spent its points: the engine's refusal (the spell points, the book's own)
+        // shows nothing, the dialog closed free, answered with no fact and its targets kept; its
+        // targets now the same refusal, before any target: the close with none.
+        let target = h3_map_view::casts::tiles(&door_targets.unwrap().unwrap()).unwrap()[0];
+        let asked = h3_map_view::reach::TargetAsked {
+            at: 700,
+            cast: 0,
+            target,
+        };
+        let (answered, said) =
+            crate::cast_play::chosen(&mut viewed, 0, (&asked, hero), &door).unwrap();
+        assert!(
+            answered.answered && answered.targets == door.targets,
+            "{said:?}"
+        );
+        assert_eq!(
+            (answered.told, answered.to, answered.spent),
+            (None, None, None)
+        );
+        assert!(said[0].contains("refused: SpellPoints"), "{said:?}");
+        let targets = viewed.cast_targets(hero, 8).unwrap();
+        assert!(
+            matches!(&targets, Some(Err(Refusal::Cast(_)))),
+            "{targets:?}"
+        );
+        let played = (Some((8, 1)), targets);
+        let closed = crate::cast_play::closed(&mut viewed, 0, (800, hero), played, &[]);
+        assert_eq!(
+            closed.unwrap().cast.unwrap().spell,
+            h3_map_view::casts::CLOSED
         );
         // On another player's turn (E24 M8 T5b2c3c, design-m8 §8.28): the screen with its book
         // open; the view's next turn kept (here the hot seat's: Red's day 2 after both End Turns,
@@ -4742,13 +4826,34 @@ pub(crate) mod tests {
         town.tick(400);
         let lines = town.report();
         assert!(!told(&lines, "the visit's"), "{lines:?}");
-        // The hall's building, the Academy's slot, Build (`hall-build-scholars`' points): the
-        // build's visit's two boxes and two level-ups, the garrison hero's first.
+        let (opening, slot) = town.panel_pictures();
+        // The hall's building; a right press on the Academy's slot holds its popup, no cursor
+        // drawn, its release the hall again; the slot's dialog, Escape its Cancel (E24 M7 T8,
+        // R2-2).
         click(&mut town, 500, (89, 266));
-        town.tick(700);
+        town.tick(600);
+        let right = |town: &mut dyn Dialog, now: u64, down: bool| {
+            let event = if down {
+                Event::Key(Key::RightButton)
+            } else {
+                Event::KeyUp(Key::RightButton)
+            };
+            town.input(&Input::Event(event, None), now);
+        };
+        town.input(&point((400, 280)), 600);
+        right(&mut town, 600, true);
+        assert!(town.hides_cursor());
+        right(&mut town, 650, false);
+        assert!(!town.hides_cursor());
         click(&mut town, 700, (400, 280));
+        key(&mut town, 750, Key::Escape);
+        let lines = town.report();
+        assert!(!told(&lines, "not modelled"), "{lines:?}");
+        // The Academy's slot, Build by Enter (`hall-build-scholars`' points but Build's click):
+        // the build's visit's two boxes and two level-ups, the garrison hero's first.
+        click(&mut town, 800, (400, 280));
         town.tick(900);
-        click(&mut town, 900, (279, 501));
+        key(&mut town, 900, Key::Return);
         town.tick(1000);
         let lines = town.report();
         assert!(told(&lines, "Build"), "{lines:?}");
@@ -4807,11 +4912,34 @@ pub(crate) mod tests {
             ),
             "{lines:?}"
         );
-        // The show's dissolve, its flash and the refresh after the visit.
-        for now in (1700..=3000).step_by(100) {
+        // The show's dissolve (8 steps of 66 ms from the box's close at 1600), its flash from
+        // 2128 (the Academy hovered by the show), a click at its first step + 50 ms: dropped, no
+        // notice of a building's window over the show (E24 M7 T8, R2-1); the show runs on, its
+        // refresh after the visit.
+        for now in [1700, 1800, 1900, 2000, 2100, 2128] {
+            town.tick(now);
+        }
+        click(&mut town, 2178, (400, 280));
+        let lines = town.report();
+        assert!(told(&lines, "an input during a build's show"), "{lines:?}");
+        assert!(!told(&lines, "its notice"), "{lines:?}");
+        for now in (2200..=3000).step_by(100) {
             town.tick(now);
         }
         town.draw(&mut pixels).unwrap();
+        assert!(town.report().is_empty());
+        // The panel's picture the load's after the build, its list slot the day's mark; a move
+        // of the garrison hero's first stack onto its last slot after it keeps them (E24 M7 T8,
+        // R3-5: until the next load).
+        let built = town.panel_pictures();
+        assert_eq!(built.0, opening);
+        assert_ne!(built.1, slot);
+        click(&mut town, 3100, (334, 419));
+        click(&mut town, 3200, (706, 419));
+        town.tick(3300);
+        let lines = town.report();
+        assert!(told(&lines, "Move") && told(&lines, "taken"), "{lines:?}");
+        assert_eq!(town.panel_pictures(), built);
         drop(town);
         assert_eq!(viewed.decision(), None);
         let after = viewed.view().unwrap();

@@ -63,10 +63,10 @@ mod event;
 mod manifest;
 mod query;
 
-pub use command::{command, command_to_engine, reject};
+pub use command::{cast_reject, command, command_to_engine, reject};
 pub use event::{events, scored};
 pub use manifest::{host_rules, key_tables, manifest, map_offer, offer_clock};
-pub use query::{answer, book_spell, moves, puzzle, town_screen};
+pub use query::{answer, book_spell, glance, moves, puzzle, town_screen};
 
 /// What `viewer` may know of the game, on the wire (`h3_game::observe`).
 pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameObservation {

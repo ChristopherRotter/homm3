@@ -12,6 +12,16 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
+- 2026-12-16 (the map-client lane, E24 M7 T8, `map-client/e24-m7-t8`, R4-1; **informational, a
+  question**): the original keeps a dwelling standing beside its base horde (the town's +0x150:
+  `clients/map/town/timelines/town-hire-horde-live.toml` has the Griffin Tower 32 and the Griffin
+  Bastion 18 both standing); the packs' base hordes (`horde = [n, 0]`, 11 records in `base` and
+  `ab`) `supersede` their dwelling, so `Town::standing` drops it. An upgraded horde takes its
+  dwellings down in both (`castle-all`). The client now keeps the dwelling standing where only a
+  base horde supersedes it (`h3_map_view::town::played::standing`); the engine is unchanged, so
+  its `recruit_source` still refuses the dwelling there (`NotStanding`; play hires through the
+  standing horde of its line and step instead). Should `Town::standing` (or the base hordes'
+  `supersedes`, which `h3_towns::build`'s offers also read, TWN-BLD-003) say so too?
 - 2026-11-04 (the client lane, E17 M6 T3c3, `client/e17-m6-t3c3`; **when you change
   `h3-towns`' or `h3-pack-towns`' public API**): the battle client's binary now compiles the packs'
   town part (`h3_pack_towns::compile`) and reads `TownRuleset::town`, `TownRecord::building` and

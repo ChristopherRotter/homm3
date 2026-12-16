@@ -265,7 +265,7 @@ pub(super) fn every_command() -> Vec<GameCommand> {
         spell: Handle::from_raw(8),
         target: Some(h3_adventure::Pos::new(12, 4, 1)),
     });
-    // E24 M8 T6c (v144): a player's Quick Combat, on and off.
+    // E24 M8 T6c (v146): a player's Quick Combat, on and off.
     commands.extend([true, false].map(|on| GameCommand::QuickCombat { on }));
     // E16 M5 T14 (v56): the system actor's own commands.
     let player = PlayerId::new(1);

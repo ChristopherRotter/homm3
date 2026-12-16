@@ -205,13 +205,13 @@ fn the_door_is_refused_without_points_casts_or_a_target_in_its_window() {
 #[test]
 fn the_door_is_refused_on_a_tile_that_is_not_free() {
     // The dialog's missing cursor, on explored tiles: an object's blocked tile, its visitable
-    // tile, rock, an empty boat, a monster, the caster's own tile (another hero's: the hidden
-    // targets' test).
+    // tile, rock, an empty boat, a monster (another hero's: the hidden targets' test; the
+    // caster's own under `ADV-QUIRK-86`: its own test).
     for faithful in [true, false] {
         let rules = rules(faithful);
         let mut state = door_world(&rules);
         let before = state.clone();
-        for target in [p(1, 0), p(2, 0), p(3, 0), p(5, 0), p(1, 1), p(0, 0)] {
+        for target in [p(1, 0), p(2, 0), p(3, 0), p(5, 0), p(1, 1)] {
             assert_eq!(
                 cast(&mut state, &rules, door(3, target)),
                 Err(CastError::NotFree),
@@ -278,6 +278,99 @@ fn the_door_relocates_the_hero_without_a_battle_or_a_visit() {
         panic!("{made:?}");
     };
     assert!(seen_to.contains(BLUE) && !seen_from.contains(BLUE));
+}
+
+// covers: ADV-SPL-008, ADV-SPL-009
+#[test]
+fn the_caster_s_own_tile_takes_the_door_under_adv_quirk_86_or_is_refused_without_it() {
+    // MCL-Q220 (a), the user, 2026-12-15 (E24 M6 T5f2, `cast-door-own`): the original's book
+    // lifts the caster, so its dialog takes the caster's own tile and the door lands it where it
+    // stands, charged as any landing (the points, a cast of the day; its arrival from its tile to
+    // it). Off (strict-fixed): refused as another hero's tile, free. A hero aboard lands in place
+    // on its boat's tile alike.
+    let red = Viewers::NONE.with(RED);
+    for faithful in [true, false] {
+        let rules = rules(faithful);
+        let mut state = door_world(&rules);
+        let before = state.clone();
+        let made = cast(&mut state, &rules, door(0, p(0, 0)));
+        if faithful {
+            assert_eq!(made, Ok((Ok(()), vec![teleported(p(0, 0), p(0, 0), red)])));
+            assert_eq!(caster(&state), (p(0, 0), POINTS - 300, 1));
+            assert_eq!(
+                cast(&mut state, &rules, door(0, p(0, 0))),
+                Err(CastError::NoCastsLeft)
+            );
+        } else {
+            assert_eq!(made, Err(CastError::NotFree));
+            assert_eq!(state, before);
+        }
+        let mut state = before;
+        state.put_aboard(HERO, 0);
+        let made = cast(&mut state, &rules, door(3, p(5, 0)));
+        if faithful {
+            assert_eq!(made, Ok((Ok(()), vec![teleported(p(5, 0), p(5, 0), red)])));
+            let hero = state.hero(HERO).unwrap();
+            assert_eq!(
+                (hero.pos, hero.boat, hero.movement),
+                (p(5, 0), Some(0), POINTS - 200)
+            );
+        } else {
+            assert_eq!(made, Err(CastError::NotFree));
+        }
+    }
+}
+
+// covers: ADV-SPL-007, TWN-TPT-001
+#[test]
+fn a_cast_s_tests_before_its_target_are_the_check_s() {
+    // E24 M6 T5f2 (the map client's target dialog): `check_cast_ready` refuses as `check_cast`
+    // does before the target, Dimension Door's points then casts of the day, Town Portal's points
+    // then towns; nothing for Scuttle Boat or another spell; another player's hero refused.
+    let rules = rules(true);
+    let parts = (&rules.0, &rules.1);
+    let mut state = door_world(&rules);
+    let ready =
+        |state: &AdventureState, player, cast| state.check_cast_ready(parts, (player, HERO), cast);
+    let scuttle = Cast {
+        effect: AdventureSpell::ScuttleBoat,
+        ..door(3, p(0, 0))
+    };
+    let fly = Cast {
+        effect: AdventureSpell::Fly,
+        ..scuttle
+    };
+    let portal = Cast {
+        effect: AdventureSpell::TownPortal,
+        ..scuttle
+    };
+    for cast in [door(3, p(0, 0)), scuttle, fly] {
+        assert_eq!(ready(&state, RED, cast), Ok(()));
+    }
+    // Town Portal's: the door's map has no town.
+    assert_eq!(ready(&state, RED, portal), Err(CastError::NoTown));
+    assert_eq!(
+        ready(&state, BLUE, scuttle),
+        Err(CastError::NotYourHero(HERO))
+    );
+    state.set_day_spells(
+        HERO,
+        DaySpells {
+            doors: 4,
+            ..DaySpells::NONE
+        },
+    );
+    assert_eq!(
+        ready(&state, RED, door(3, p(0, 0))),
+        Err(CastError::NoCastsLeft)
+    );
+    state.heroes[0].movement = 0;
+    assert_eq!(
+        ready(&state, RED, door(3, p(0, 0))),
+        Err(CastError::NoPoints)
+    );
+    assert_eq!(ready(&state, RED, portal), Err(CastError::NoPoints));
+    assert_eq!(ready(&state, RED, scuttle), Ok(()));
 }
 
 // covers: ADV-SPL-008, ADV-SPL-009
@@ -411,9 +504,11 @@ fn the_listed_targets_are_the_window_s_tiles_the_test_accepts() {
         let mut state = door_world(&rules);
         let doors = listed(&state, &rules, door(3, p(0, 0)));
         assert!(doors.contains(&p(2, 2)) && doors.contains(&p(9, 0)));
-        for outside in [p(0, 0), p(10, 0), p(0, 9)] {
+        for outside in [p(10, 0), p(0, 9)] {
             assert!(!doors.contains(&outside), "{outside:?}");
         }
+        // The caster's own tile under `ADV-QUIRK-86` (E24 M6 T5f2).
+        assert_eq!(doors.contains(&p(0, 0)), faithful);
         // A hidden blocked tile: read under `ADV-QUIRK-51`, a target without it.
         assert_eq!(doors.contains(&p(8, 0)), !faithful);
         assert!(listed(&state, &rules, scuttle).contains(&p(5, 0)));

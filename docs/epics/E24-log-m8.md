@@ -1294,7 +1294,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   0x4762F0); the setting's message 1009 (`system_options_run`, `network_send` 0x5545F0, the
   receiver 0x406283: the sender's record's +0xE4, nothing else). Decided: the player's setting
   and its command in `h3-game` (any time, not in `legal_commands`), the hidden rule GAM-BAT-017,
-  GAM-BAT-009 and -015 amended (the human sides' retreat facts); protocol v144's `GameAuto`,
+  GAM-BAT-009 and -015 amended (the human sides' retreat facts); protocol v146's `GameAuto`,
   `GameAutoAnswer`, `GameAsked`, `Bot::human`, the session's hidden step and its clocks; the
   client's `Remote::auto`, the setting sent where it differs, the hot seat's hidden battle, the
   window's question boxes and result window over the map; the runner `quick.online.window.sh`.
@@ -1314,7 +1314,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   it on (GAM-BAT-017 new; GAM-BAT-016 amended as its no-human case), decided before the tactics,
   which a hidden battle keeps (GAM-BAT-009 amended); every side with a hero gets its retreat facts
   (GAM-BAT-015 amended, MCL-Q111 (a'); CPU-ANS-011's summary noted). Game state hash v50; replay
-  format v41 (`<player> quick-combat on|off`); protocol v144 begun (the wire's mirrors: the
+  format v41 (`<player> quick-combat on|off`); protocol v146 begun (the wire's mirrors: the
   command, the event, the observation's field, `hidden` with serde's default, the fold); the
   session's bounds count the command against nothing (its bound is stage 3's). Tests:
   `tests/quick_combat.rs` (out of turn, unchanged, the projection and the observation, the hash,

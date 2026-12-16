@@ -12,92 +12,6 @@ battle's spell book and creature dialog moved into `h3-ui` (the client lane's), 
 added to the engine's view (the adventure and server lanes'). Each window replaces its notice
 (`MCL-STUB-7`, narrowed in the task that builds it).
 
-### E24 M6 T5 — the spell book and the casts on the map (cut at its start 2026-12-10)
-
-- **Scope:** the spell book moved from `h3_view::book` into `h3-ui` (`cross-lane` with the client
-  lane, consented at T0; the battle's use and captures unchanged) with its adventure spells and
-  the map's boxes; the casts (`GameCommand::Cast`, GAM-SPL-001; the inbox's E08 T142a, T143a and
-  T143b notes: Fly, Water Walk, Summon and Scuttle Boat, Dimension Door, their cursors under
-  `faithful`, `CastFailed`'s boxes, `DaySpellsChanged`; E09 T78's Town Portal) as the engine
-  casts them; read, recorded and compared. **The information spells** (Visions, Disguise, View
-  Earth, View Air: the user at the cut) are left to E12's increment 3, which binds them
-  (`ADV-STUB-19`): the book lists them, their click in play a notice under a stub (T5f); the
-  world view built when E12 binds them.
-- **The cut** (the user, 2026-12-10, the six offered; each may be cut again at its start):
-  - **T5a** the book moved into `h3-ui` (`h3_ui::book`, `BookLayout::checked`; the battle's
-    draws its own free functions): **done** 2026-12-10 (the log's "M6 T5a").
-  - **T5b** the book's facts in the engine's view: **done** 2026-12-10 (the user's choice: a
-    query asked as the book opens, `GameQuery::Book`, protocol v135;
-    `h3_game::GameState::book_spells`, GAM-SPL-002; the log's "M6 T5b").
-  - **T5c** the book on the map, cut in two by the user at its start (2026-12-10; three
-    offered; design §6.21):
-    - **T5c1** (**done** 2026-12-10, the log's "M6 T5c1") the book drawn as it opens from the
-      cast button (kind 1) and the hero screen's Spell Book (kind 2), with the remembered
-      bookmark, tab and page by kind; its turns, hover lines and keys (the map's table); its
-      boxes (GENRLTXT 207's; a spell's whole text with its picture in an OK box) and the right
-      button's held boxes (a place's text and picture; the others' `Help.txt`), recorded and
-      compared; a damage spell's damage the engine's (the user's choice: `BookSpell::damage`,
-      protocol v138, `cross-lane` into `h3-battle`, `h3-game`, `h3-protocol`; GAM-SPL-002).
-    - **T5c2** (**done** 2026-12-10, taken whole by the user, the log's "M6 T5c2") the book in
-      play through the `Host` seam's `GameQuery::Book`: the cast button and C, the hero screen's
-      Spell Book (`MCL-STUB-104` lifted); a cast closed and reported (`MCL-STUB-107`), one memory
-      per session (the battles' link `MCL-STUB-108`). **T5c done.**
-  - **T5d** (**done** 2026-12-15) the casts without a target recorded, cut in two by the user
-    at its start (2026-12-11; three offered; design §6.23):
-    - **T5d1** (**done** 2026-12-11: the log's "M6 T5d1", design §6.23) every case that shows
-      only the book's close and a box: Fly and Water Walk (their
-      casts, the boat's GENRLTXT 193 and Water Walk's charged cast afloat, the silent nothing of
-      a level on or Angel Wings and Boots of Levitation worn), Summon Boat's chance and refusals
-      on M4 T2d3's timeline (GENRLTXT 334, 335, 336 free, 337 charged), the ground's refusals
-      (Cursed Ground's 748 above level 1, an anti-magic garrison's 685); recorded and compared,
-      the outcome in the `[[cast]]` table, the engine's refusals and failures mapped to the same
-      boxes for T5f. With it the engine's fix (MCL-Q216, the user's: `cross-lane` into
-      `h3-game`): Summon Boat's 336 free, after its draw.
-    - **T5d2** (**done**) Town Portal below Advanced, cut in two by the user at its start (2026-12-11; two
-      offered; design §6.24):
-      - **T5d2a** (**done** 2026-12-11: the log's "M6 T5d2a", design §6.24) its four refusals,
-        each a free OK box after the book's close (GENRLTXT 126 the movement points, 125 no town
-        of the team, 136 in a boat, 124 the nearest town occupied); recorded and compared, the
-        engine's refusals mapped to the same boxes for T5f.
-      - **T5d2b done** the cast that lands, cut in two by the user at its start (2026-12-14; three
-        offered: the landing then the fix, the fix then the landing, whole):
-        - **T5d2b1 done** 2026-12-14 (the landing read, design §6.25; built; `cast-portal-lands`
-          exact; MCL-Q219 confirmed by a run not kept; the log's "M6 T5d2b1").
-        - **T5d2b2 done** 2026-12-15 (taken whole by the user; the engine's fixes MCL-Q218 (a)
-          and MCL-Q219 (a), `cross-lane`, the adventure, town and ai lanes' inboxes told;
-          `cast-portal-in-town` exact; `cast-portal-guild` not kept, design §6.26; the log's
-          "M6 T5d2b2").
-  - **T5e done** 2026-12-15 (taken whole by the user; the log's "M6 T5e (part A)" and "(part
-    B)"): the casts with a target recorded — Dimension Door's and Scuttle Boat's target dialogs
-    and cursors, 732, 71, 339, 126, 338 (eight recordings exact, design §6.27); Town Portal's
-    town list from Advanced, `h3_ui::town_gate` shared with the Castle Gate, the caster's own
-    town listed (four recordings exact, design §6.28).
-  - **T5f** the book and the casts in play through the session (`legal_cast_targets` for the
-    targets; `casts::portal_list` for Town Portal's list), the information spells' notice under
-    a stub, a window game; the adventure cursor set back at a cast box's close, the original's
-    book cursor behind `--bugs original` (MCL-Q217 (b), the user, 2026-12-11); the book's close
-    with no cast (Escape: the harness's `[[cast]]` with `spell = -1`, `live` to parse it; the
-    close redraws (288, 233) to (743, 292), design §6.26). **With it the engine's change of
-    MCL-Q220 (a)** (the user, 2026-12-15; `cross-lane` into the adventure lane's
-    `h3-adventure`, its inbox told then): Dimension Door's target on the caster's own tile
-    accepted under `faithful` (lands in place, charged as a landing), refused under
-    `strict-fixed` (`NotFree` today in every profile).
-    **Cut in two by the user at its start** (2026-12-15; four offered: two by target, three,
-    the engine's change first, whole):
-    - **T5f1 done** 2026-12-15 (design-m6 §6.29, the log's "M6 T5f1"): the casts without a
-      target through the session (`Session::cast`, `casts::played`, `Loop::add_cast`), Visions'
-      GENRLTXT 66 (Disguise shows none: the reading and `cast-disguise` agree, the adventure
-      lane told), View Earth and View Air a notice (`MCL-STUB-109`), MCL-Q217 (b), the book's
-      Escape close; `cast-visions`, `cast-disguise`, `cast-escape` exact twice;
-      `book-casts.window.txt` 178 of 178 frames exact; `MCL-STUB-107` narrowed.
-    - **T5f2** (**next**) the casts with a target in play: Dimension Door's and Scuttle Boat's target
-      dialogs with the engine's targets for the cursor (`legal_cast_targets`: a `Host` read, the
-      wire's asked at its start), Town Portal's town list from Advanced (`casts::portal_list`);
-      MCL-Q220 (a)'s engine change (`cross-lane`, above); a window game. `MCL-STUB-107` lifted.
-- **Acceptance:** the book and every adventure spell the engine casts played through it; their
-  recordings exact.
-- **Depends on:** T3 (done). **Status:** in progress (T5a to T5e and T5f1 done; next T5f2).
-
 ### E24 M6 T6 — the other visit windows
 
 - **Scope:** a Shipyard's boat (ADV-SHY-002, `AdventureCommand::BuildBoat`), a market
@@ -110,7 +24,7 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   compared. Likely cut at its start.
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
   M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
-- **Depends on:** T1, T2. **Status:** waiting.
+- **Depends on:** T1, T2 (done). **Status:** next (likely cut at its start).
 
 ### E24 M6 T7 — a whole game
 

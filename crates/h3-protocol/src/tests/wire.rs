@@ -284,6 +284,23 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 43,
             query: game::GameQuery::TownScreen { town: 2 },
         },
+        // E12 T31 (v144).
+        ClientMessage::GameQuery {
+            seq: 44,
+            query: game::GameQuery::Monster {
+                hero: 3,
+                at: game::Pos {
+                    x: 12,
+                    y: 7,
+                    level: 1,
+                },
+            },
+        },
+        // E24 M6 T5f2 (v145).
+        ClientMessage::GameQuery {
+            seq: 45,
+            query: game::GameQuery::CastTargets { hero: 3, spell: 8 },
+        },
     ];
     out.extend(
         commands()
@@ -1351,6 +1368,86 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             answer: game::GameAnswer::TownScreen {
                 town: 3,
                 screen: None,
+            },
+        },
+        // E12 T31 (v144): a monster by a hero's Visions, each answer, and none.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 46,
+            answer: game::GameAnswer::Monster {
+                hero: 3,
+                at: game::Pos {
+                    x: 12,
+                    y: 7,
+                    level: 1,
+                },
+                glance: Some(game::MonsterGlance {
+                    count: 23,
+                    answer: game::GlanceAnswer::JoinForGold { price: 2_300 },
+                }),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 47,
+            answer: game::GameAnswer::Monster {
+                hero: 3,
+                at: game::Pos {
+                    x: 0,
+                    y: 0,
+                    level: 0,
+                },
+                glance: Some(game::MonsterGlance {
+                    count: 1,
+                    answer: game::GlanceAnswer::Fight,
+                }),
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 48,
+            answer: game::GameAnswer::Monster {
+                hero: 4,
+                at: game::Pos {
+                    x: 2,
+                    y: 5,
+                    level: 0,
+                },
+                glance: None,
+            },
+        },
+        // E24 M6 T5f2 (v145): a door's targets, and a refusal before its target.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 49,
+            answer: game::GameAnswer::CastTargets {
+                hero: 3,
+                spell: 8,
+                targets: vec![
+                    game::Pos {
+                        x: 4,
+                        y: 5,
+                        level: 0,
+                    },
+                    game::Pos {
+                        x: 6,
+                        y: 5,
+                        level: 0,
+                    },
+                ],
+                refused: None,
+            },
+        },
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 50,
+            answer: game::GameAnswer::CastTargets {
+                hero: 3,
+                spell: 8,
+                targets: Vec::new(),
+                refused: Some(game::CastReject::Adventure {
+                    error: game::SpellReject::NoCastsLeft {},
+                }),
             },
         },
         // E16 M5 T22a: a player's message as a spectator sees it.

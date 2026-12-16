@@ -76,7 +76,7 @@ pub enum GameEvent {
         anchor: Pos,
         accepted: bool,
     },
-    /// A battle started: its heroes by side, attacker first, and its tile; since v144 (E24 M8
+    /// A battle started: its heroes by side, attacker first, and its tile; since v146 (E24 M8
     /// T6c, GAM-BAT-017) whether it is hidden (false where a record before it has none).
     BattleStarted {
         heroes: [Option<u16>; 2],
@@ -389,7 +389,7 @@ pub enum GameEvent {
     PlayerTakenOver {
         player: u8,
     },
-    // E24 M8 T6c (v144): a player's Quick Combat setting set (GAM-BAT-017), its own alone.
+    // E24 M8 T6c (v146): a player's Quick Combat setting set (GAM-BAT-017), its own alone.
     QuickCombatSet {
         player: u8,
         on: bool,

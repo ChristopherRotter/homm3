@@ -53,6 +53,9 @@ pub struct TownShown {
     /// Another player's town (an ally's at its visit, E24 M7 T4d2, design-m7 §7.30): its upper
     /// bar not the screen player's (the garrison logic's owner tests).
     pub ally: bool,
+    /// Its visitor another player's (an ally's on the screen player's own town's entrance, E24
+    /// M7 T8, R3-3): its lower bar not the screen player's.
+    pub visitor_ally: bool,
 }
 
 impl TownShown {
@@ -118,6 +121,7 @@ impl TownShown {
             },
             creatures: &self.creatures,
             ally: self.ally,
+            visitor_ally: self.visitor_ally,
         }
     }
 }

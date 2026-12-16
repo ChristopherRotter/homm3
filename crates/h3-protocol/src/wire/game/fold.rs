@@ -531,7 +531,7 @@ impl GameObservation {
                 self.days_without_town = Some(if ended { 6 } else { 7 });
             }
             GameEvent::DaysLeft { player: _, days } => self.days_without_town = Some(days),
-            // E24 M8 T6c (v144, GAM-BAT-017): the viewer's own setting, told to it alone.
+            // E24 M8 T6c (v146, GAM-BAT-017): the viewer's own setting, told to it alone.
             GameEvent::QuickCombatSet { player: _, on } => self.quick_combat = on,
             // E10 T4 (v92, GAM-END-003): the defeat at the fold's day, the check's; its turn's
             // end, its ownables' and its heroes' come as their own events.

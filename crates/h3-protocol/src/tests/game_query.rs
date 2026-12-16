@@ -13,10 +13,11 @@ use std::vec;
 use std::vec::Vec;
 
 use h3_adventure::{AdventureCommand as EngineAdventure, Reach};
+use h3_content::SpellId;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, GameCommand as EngineCommand, GameRuleset, GameState, NoopSink, apply, legal_moves,
-    legal_route,
+    legal_route, monster_glance,
 };
 
 use super::game_event::guild_wire;
@@ -25,12 +26,14 @@ use super::game_seats::{MAP, OPTIONS, end_turn, join, send, to, token};
 use super::game_session::duel;
 use super::wire::moves as tree;
 use crate::map;
-use crate::map::game::{answer, book_spell, events, manifest, moves, pos, puzzle, town_screen};
+use crate::map::game::{
+    answer, book_spell, cast_reject, events, glance, manifest, moves, pos, puzzle, town_screen,
+};
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    GameAnswer, GameEvent, GameQuery, GameReject, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile,
-    Route, TownOffer,
+    GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, MonsterGlance, Moves, Pos, Puzzle,
+    PuzzlePictures, PuzzleTile, Route, TownOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -152,6 +155,62 @@ fn a_heros_moves_on_the_wire_are_its_reach_before_every_move_of_the_golden_repla
     assert!(seen.tiles > 100_000, "{seen:?}");
     assert!(seen.passing > 0, "{seen:?}");
     assert!(seen.guarded > 0, "{seen:?}");
+}
+
+// covers: ADV-INF-006
+#[test]
+fn a_monster_on_the_wire_is_the_engines_glance_each_answer_by_its_kind() {
+    // E12 T31 (v144): the count and the answer as the engine gives them.
+    let engine = |answer| h3_game::MonsterGlance { count: 7, answer };
+    let wire = |answer| MonsterGlance { count: 7, answer };
+    let pairs = [
+        (h3_game::GlanceAnswer::Fight, GlanceAnswer::Fight),
+        (h3_game::GlanceAnswer::Flee, GlanceAnswer::Flee),
+        (h3_game::GlanceAnswer::Join, GlanceAnswer::Join),
+        (
+            h3_game::GlanceAnswer::JoinForGold { price: 140 },
+            GlanceAnswer::JoinForGold { price: 140 },
+        ),
+    ];
+    for (ours, theirs) in pairs {
+        assert_eq!(glance(engine(ours)), wire(theirs));
+    }
+}
+
+// covers: ADV-INF-006
+#[test]
+fn a_monster_query_answers_each_heros_owner_by_the_engine_at_the_start_of_the_golden_replays() {
+    // E12 T31 (v144): every hero's owner asks about every monster of the map by that hero, and
+    // another player by the same hero; the wire's answer is the engine's own.
+    let mut asked = 0;
+    golden(|name, rules, setup, replay| {
+        let state = replay.new_game(rules, setup).unwrap();
+        let adventure = state.adventure();
+        let monsters: Vec<_> = (adventure.map().objects().iter())
+            .filter(|object| object.monster.is_some())
+            .map(|object| object.anchor)
+            .collect();
+        for hero in adventure.heroes() {
+            for &at in &monsters {
+                for player in [hero.owner, PlayerId::new((hero.owner.raw() + 1) % 8)] {
+                    let engine =
+                        monster_glance(&state, rules, Actor::Player(player), (hero.id, at));
+                    let query = GameQuery::Monster {
+                        hero: hero.id.raw(),
+                        at: pos(at),
+                    };
+                    let expected = GameAnswer::Monster {
+                        hero: hero.id.raw(),
+                        at: pos(at),
+                        glance: engine.map(glance),
+                    };
+                    assert_eq!(answer(&state, rules, player, query), expected, "{name}");
+                    asked += 1;
+                }
+            }
+        }
+    });
+    assert!(asked > 1_000, "{asked}");
 }
 
 // covers: ADV-MOV-012
@@ -516,6 +575,49 @@ fn a_town_s_screen_is_the_engines_for_the_asking_player() {
     assert!(shown > 0 && none > 0, "{shown} {none}");
 }
 
+// covers: GAM-SPL-001
+#[test]
+fn a_hero_s_cast_targets_are_the_engines_for_the_asking_player() {
+    // E24 M6 T5f2 (v145): the targets a seat asks for are `h3_game::legal_cast_targets` for its
+    // player, on the wire by `pos`, with `h3_game::cast_target_refusal` by `cast_reject`; before
+    // each of the golden replays' first 30 commands, for every player, every hero and each spell
+    // the adventure part binds with a target (Scuttle Boat, Dimension Door, Town Portal).
+    let (mut listed, mut refused) = (0, 0);
+    golden(|name, rules, setup, replay| {
+        let mut state = replay.new_game(rules, setup).unwrap();
+        let spells: Vec<u16> = (0..u16::try_from(rules.core().spells().len()).unwrap())
+            .filter(|&spell| {
+                let effect = rules.adventure().adventure_spell(SpellId::from_raw(spell));
+                effect.is_some_and(|effect| effect.targets())
+            })
+            .collect();
+        for (actor, command) in replay.commands.iter().take(30) {
+            for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
+                for hero in 0..=u16::try_from(setup.heroes.len()).unwrap() {
+                    for &spell in &spells {
+                        let asked = (HeroId::new(hero), SpellId::from_raw(spell));
+                        let by = Actor::Player(player);
+                        let targets = h3_game::legal_cast_targets(&state, rules, by, asked);
+                        let refusal = h3_game::cast_target_refusal(&state, rules, by, asked);
+                        listed += usize::from(!targets.is_empty());
+                        refused += usize::from(refusal.is_some());
+                        let expected = GameAnswer::CastTargets {
+                            hero,
+                            spell,
+                            targets: targets.into_iter().map(pos).collect(),
+                            refused: refusal.map(cast_reject),
+                        };
+                        let query = GameQuery::CastTargets { hero, spell };
+                        assert_eq!(answer(&state, rules, player, query), expected, "{name}");
+                    }
+                }
+            }
+            apply(&mut state, rules, *actor, command.clone(), &mut NoopSink).unwrap();
+        }
+    });
+    assert!(listed > 0 && refused > 0, "{listed} {refused}");
+}
+
 #[test]
 fn a_town_screen_goes_by_its_parts() {
     // E09 T90a (v139): the ship, the growth by index and the inputs' parts as the engine's.
@@ -547,7 +649,7 @@ fn a_book_s_spell_goes_by_its_handle() {
     // E24 M6 T5b (v135): the spell's handle, the mastery and the cost as the engine's; since
     // v138 (E24 M6 T5c1) its damage too.
     let engine = h3_game::BookSpell {
-        spell: h3_content::SpellId::from_raw(17),
+        spell: SpellId::from_raw(17),
         mastery: 2,
         cost: 9,
         damage: Some(120),

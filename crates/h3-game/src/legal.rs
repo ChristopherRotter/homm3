@@ -14,7 +14,9 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::ops::RangeInclusive;
 
-use h3_adventure::{AdventureCommand, ArmyRef, ArmySlot, ChoiceKind, Pos, Reach, Route};
+use h3_adventure::{
+    AdventureCommand, ArmyRef, ArmySlot, ChoiceKind, MonsterGlance, Pos, Reach, Route,
+};
 use h3_battle::LegalCommands;
 use h3_content::{CreatureTypeId, Formation, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
@@ -25,7 +27,8 @@ use h3_heroes::{
 
 use crate::command::{
     Actor, AltarAnswer, Answer, ArenaChoice, ChestChoice, Consent, GameCommand, HillFortAnswer,
-    HireAnswer, MarketAnswer, SchoolChoice, SkillOffer, TavernAnswer, UniversityAnswer,
+    HireAnswer, MapCastError, MarketAnswer, SchoolChoice, SkillOffer, TavernAnswer,
+    UniversityAnswer,
 };
 use crate::manage::Manage;
 use crate::state::Together;
@@ -400,6 +403,32 @@ pub fn legal_route(
     )
 }
 
+/// What Visions shows `actor` of the wandering monster on `at` by its hero `hero` (E12 T31,
+/// ADV-INF-006; increment 3's design note §44, E12 decision 18: the original's popup reads the
+/// screen player's selected hero, which the state does not keep, so the viewer names it): the
+/// monster's count as it stands and its answer to the hero, under `ADV-QUIRK-82`
+/// ([`h3_adventure::AdventureState::monster_glance`]). `None`, every failure alike, for an actor
+/// that is no player, a hero not the actor's on the map, a tile without a monster the actor sees,
+/// or one the hero's Visions reach does not hold. A look, as the Book's, the Puzzle's and the
+/// Thieves' Guild's: at any time, outside the actor's turn and with a decision open too; it
+/// changes nothing.
+// rule: ADV-INF-006
+pub fn monster_glance(
+    state: &GameState,
+    rules: &GameRuleset,
+    actor: Actor,
+    (hero, at): (HeroId, Pos),
+) -> Option<MonsterGlance> {
+    let Actor::Player(player) = actor else {
+        return None;
+    };
+    state.adventure().monster_glance(
+        (rules.core(), rules.adventure(), state.heroes()),
+        player,
+        (hero, at),
+    )
+}
+
 /// Where `actor` may cast `spell`, Scuttle Boat or Dimension Door, by its hero `hero` now
 /// (GAM-SPL-001; E08 T144a1, E08 decision 422): the targets of the spell's window, in row order,
 /// each a `GameCommand::Cast { hero, spell, target: Some(target) }` that `apply` accepts (a
@@ -423,6 +452,31 @@ pub fn legal_cast_targets(
         return Vec::new();
     }
     state.cast_targets(rules, player, (hero, spell))
+}
+
+/// Why `actor`'s hero `hero` may not cast `spell`, a spell with a target (Scuttle Boat, Dimension
+/// Door, Town Portal from Advanced), whatever its target (GAM-SPL-001; E24 M6 T5f2, the map
+/// client's `GameQuery::CastTargets`, design note `E24-design-m6.md` §6.30): the first test of
+/// `apply`'s cast but the target's own that it fails, in the original's order (the ground's, the
+/// door's movement points and casts of the day, Town Portal's points, towns and boat: the
+/// refusals the original shows before its target dialog or its town list opens); a spell that
+/// names no target at the hero's mastery `MapCastError::Target`. None when they pass (then
+/// [`legal_cast_targets`] lists its targets, none for a Scuttle Boat with no boat in reach), and
+/// none when the actor's turn is not running or it has an open decision (no target either).
+// rule: GAM-SPL-001
+pub fn cast_target_refusal(
+    state: &GameState,
+    rules: &GameRuleset,
+    actor: Actor,
+    (hero, spell): (HeroId, SpellId),
+) -> Option<MapCastError> {
+    let Actor::Player(player) = actor else {
+        return None;
+    };
+    if state.check_ready(player).is_err() {
+        return None;
+    }
+    state.check_cast_ready(rules, player, (hero, spell)).err()
 }
 
 /// The management commands `actor` may give on its hero `hero` now but the splits (GAM-MAN-002;

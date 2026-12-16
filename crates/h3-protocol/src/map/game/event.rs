@@ -133,7 +133,7 @@ fn event(e: &EngineEvent) -> GameEvent {
             tile: pos(tile),
             hidden,
         },
-        // E24 M8 T6c (v144).
+        // E24 M8 T6c (v146).
         EngineEvent::QuickCombatSet { player, on } => GameEvent::QuickCombatSet {
             player: player.raw(),
             on,

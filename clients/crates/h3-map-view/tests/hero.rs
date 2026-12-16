@@ -27,7 +27,7 @@ use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation, GameCommand,
-    GameManifest, GameObservation, HeroLook, Loss, Manage, MapIdentity, OwnLook,
+    GameManifest, GameObservation, GarrisonHero, HeroLook, Loss, Manage, MapIdentity, OwnLook,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -448,6 +448,60 @@ view = [0, 0, 0]
     let state = GameState::new(rules, &setup, 7).unwrap();
     let view = observe(&state, rules, Viewer::Player(PlayerId::new(1)));
     view.towns.into_iter().next().unwrap()
+}
+
+#[test]
+fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
+    // E24 M7 T8 (R3-1): the town screen's upper portrait's hero, off the map in its town's
+    // garrison (`Adventure::garrison_heroes`, in no list): its screen as on the map but for the
+    // kingdom's list (the heroes on the map, the frame's row the first's) and its quick view;
+    // none for one whose info the view lacks.
+    let (view, manifest) = game();
+    let ranger = at(&view, 10, 10);
+    let knight = at(&view, 12, 10);
+    let mut held = view.clone();
+    let index = (held.adventure.heroes.iter())
+        .position(|h| h.id == ranger)
+        .unwrap();
+    let on_map = held.adventure.heroes.remove(index);
+    held.hero_list.retain(|&h| h != ranger);
+    let mut town = blank_town();
+    town.town = 7;
+    held.towns.push(town);
+    held.adventure.garrison_heroes.push(GarrisonHero {
+        town: 7,
+        id: ranger,
+        own: on_map.own.clone().unwrap(),
+    });
+    let shown = screen_of(&view, &manifest, ranger).unwrap();
+    let garrisoned = screen_of(&held, &manifest, ranger).unwrap();
+    assert_eq!(garrisoned.hero, ranger);
+    assert_eq!(garrisoned.owner, shown.owner);
+    assert_eq!(garrisoned.army, shown.army);
+    assert_eq!(
+        (garrisoned.primary, garrisoned.skills),
+        (shown.primary, shown.skills)
+    );
+    assert_eq!(garrisoned.list.len(), 1);
+    assert_eq!(garrisoned.place, 0);
+    assert_eq!(screen_of(&held, &manifest, knight).unwrap().place, 0);
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (large, _) = portraits();
+    assert_eq!(
+        hero::quick(&sources, &held, ranger, &large),
+        hero::quick(&sources, &view, ranger, &large)
+    );
+    assert!(hero::quick(&sources, &held, ranger, &large).is_some());
+    let mut lost = held.clone();
+    lost.heroes.retain(|h| h.id != ranger);
+    assert_eq!(screen_of(&lost, &manifest, ranger), None);
+    assert_eq!(hero::quick(&sources, &lost, ranger, &large), None);
 }
 
 #[test]

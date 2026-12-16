@@ -61,22 +61,21 @@ pub mod id {
     pub const BUY: u16 = 0x7802;
 }
 
-/// The Blacksmith of every faction.
+/// The Blacksmith of every faction (the box without a visitor names it, GENRLTXT 274: the
+/// original's text by its id, a Stronghold's Ballista Yard's too).
 pub const BLACKSMITH: u8 = 16;
-/// The Stronghold's Ballista Yard (its building 22), which sells as a Blacksmith does.
-const YARD: u8 = 22;
-/// The Stronghold.
-const STRONGHOLD: u8 = 6;
 /// The machine's standing group.
 const STANDING: u32 = 2;
 /// Gold's place in the core's resources (the original's order).
 pub(crate) const GOLD: u16 = 6;
 
-/// Whether a left click on `building` of a town of `faction` is the Blacksmith's (`town_screen_proc`
-/// 0x5D3935 and 0x5D3BB0): the Blacksmith, a Stronghold's Ballista Yard.
+/// Whether a left click on `building` of a town of the faction's `creatures` is the Blacksmith's
+/// (`town_screen_proc` 0x5D3935 and 0x5D3BB0: the Blacksmith, a Stronghold's Ballista Yard): since
+/// E24 M7 T8 (R2-4) a building of the record that sells a war machine
+/// ([`super::dwelling::TownCreatures::smiths`]).
 #[must_use]
-pub const fn sells(faction: u8, building: u8) -> bool {
-    building == BLACKSMITH || (building == YARD && faction == STRONGHOLD)
+pub fn sells(creatures: &super::dwelling::TownCreatures, building: u8) -> bool {
+    creatures.smiths.contains(&building)
 }
 
 /// The dialog's layout (`[smith]` of `clients/map/layouts/town.toml`).

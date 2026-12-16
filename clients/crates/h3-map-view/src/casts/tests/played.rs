@@ -415,3 +415,195 @@ fn the_book_s_close_with_no_spell_is_a_closed_cast() {
     );
     assert!(!closed.spends_at(450));
 }
+
+/// Red's hero at (10, 10) knowing Scuttle Boat, Dimension Door and Town Portal, Air and Earth
+/// Magic at Expert, 100 spell points, the lake's tile (11, 10) beside it, Red's town as `MAP`'s
+/// (E24 M6 T5f2).
+const DOORS: &str = r#"
+size = 36
+terrain = "grass"
+tiles = [{ at = [11, 10], terrain = "water", picture = 21 }]
+heroes = [
+    { at = [10, 10], class = 17, map_primary = [1, 1, 1, 10], spells = [1, 8, 9], map_secondary = [[15, 3], [17, 3]] },
+    { at = [32, 32], owner = 1, class = 9 },
+]
+towns = [{ at = [20, 33], faction = 0, owner = 0, buildings = "fort" }]
+hidden = [[12, 26, 35, 35]]
+view = [0, 0, 0]
+"#;
+
+/// The engine's game on `DOORS` and Red's view.
+fn doors() -> (GameState, GameObservation) {
+    doors_of(DOORS)
+}
+
+/// The engine's game on the situation `text` and Red's view.
+fn doors_of(text: &str) -> (GameState, GameObservation) {
+    let (map, extras) = Situation::parse(text)
+        .unwrap()
+        .build(&BTreeMap::new(), &templates())
+        .unwrap();
+    let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
+    let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
+    let setup = h3_map::import(&raw, rules()).unwrap();
+    let state = GameState::new(rules(), &setup, 7).unwrap();
+    let view = red(&state);
+    (state, view)
+}
+
+/// Red's hero `hero` casting the door at `(x, y)` from the dialog's cast given at 300
+/// ([`casts::targeting`]), answered as play's session answers it ([`casts::answered`]).
+fn door_at(state: &mut GameState, hero: u16, (x, y): (u16, u16)) -> Cast {
+    let before = red(state);
+    let asked = casts::targeting(
+        (casts::DIMENSION_DOOR, 300, mana(&before, hero)),
+        Some(vec![Pos { x: 1, y: 2, z: 0 }]),
+        None,
+    );
+    let command = GameCommand::Cast {
+        hero,
+        spell: u16::from(casts::DIMENSION_DOOR),
+        target: Some(wire(x, y)),
+    };
+    let mut told = Vec::new();
+    let done = h3_game::apply(
+        state,
+        rules(),
+        Actor::Player(PlayerId::new(0)),
+        command_to_engine(command).unwrap(),
+        &mut told,
+    );
+    let after = red(state);
+    match done {
+        Ok(()) => {
+            let told = events(&told, Viewer::Player(PlayerId::new(0)));
+            casts::answered(&asked, hero, Answered::Taken(&told), (&before, &after))
+        }
+        Err(error) => {
+            let GameReject::Cast { error } = reject(error) else {
+                panic!("{error:?}");
+            };
+            casts::answered(&asked, hero, Answered::Refused(&error), (&before, &after))
+        }
+    }
+}
+
+#[test]
+fn the_door_s_target_answers_its_landing_its_failure_or_nothing() {
+    // E24 M6 T5f2 (design-m6 §6.30): the dialog's cast carries the engine's targets and no fact;
+    // the door at a free tile lands there (`to`, the reveal, the engine's points after), onto the
+    // caster's own tile in place (`ADV-QUIRK-86` under `faithful`), on the lake fails (71,
+    // charged, its points too), and a cast the engine refuses with no box (the spell points)
+    // closes the dialog free; each answered with the dialog's targets.
+    let (mut state, view) = doors();
+    let hero = at(&view, 10, 10);
+    let asked = casts::targeting((casts::SCUTTLE_BOAT, 300, 7), Some(Vec::new()), None);
+    assert_eq!(
+        (asked.spell, asked.mana, asked.played, asked.answered),
+        (casts::SCUTTLE_BOAT, 7, true, false)
+    );
+    assert_eq!(
+        (asked.told, asked.to, asked.spent, asked.gate),
+        (None, None, None, None)
+    );
+    let landed = door_at(&mut state, hero, (14, 12));
+    assert!(landed.answered && landed.targets == Some(vec![Pos { x: 1, y: 2, z: 0 }]));
+    assert_eq!(landed.to, Some(Pos { x: 14, y: 12, z: 0 }));
+    assert_eq!((landed.told, landed.spent), (None, Some(300)));
+    assert!(landed.points.is_some() && !landed.revealed.is_empty());
+    let own = door_at(&mut state, hero, (14, 12));
+    assert_eq!(own.to, Some(Pos { x: 14, y: 12, z: 0 }));
+    let (mut state, _) = doors();
+    let failed = door_at(&mut state, hero, (11, 10));
+    assert_eq!(
+        (failed.told, failed.spent, failed.to),
+        (Some(71), Some(300), None)
+    );
+    assert!(failed.points.is_some());
+    let poor = DOORS.replace("[1, 1, 1, 10], spells", "[1, 1, 1, 0], spells");
+    let (mut poor, poor_view) = doors_of(&poor);
+    assert!(mana(&poor_view, hero) < 20);
+    let nothing = door_at(&mut poor, hero, (14, 12));
+    assert!(nothing.answered && nothing.targets.is_some());
+    assert_eq!(
+        (nothing.told, nothing.to, nothing.spent),
+        (None, None, None)
+    );
+    assert_eq!(nothing.spell, casts::DIMENSION_DOOR);
+}
+
+#[test]
+fn the_scuttled_boat_and_the_wire_s_targets_read_as_the_map_s() {
+    // E24 M6 T5f2: Scuttle Boat's sunk boat its tile; the engine's targets as the map's tiles,
+    // none past a byte.
+    let (state, view) = game();
+    let hero = at(&view, 10, 10);
+    let after = red(&state);
+    let sunk = adventure(AdventureEvent::BoatScuttled {
+        tile: wire(11, 10),
+        boat: 0,
+    });
+    let cast = taken((&view, &after), hero, casts::SCUTTLE_BOAT, vec![sunk]).unwrap();
+    assert_eq!(cast.scuttled, [Pos { x: 11, y: 10, z: 0 }]);
+    let bad = adventure(AdventureEvent::BoatScuttled {
+        tile: wire(11, 300),
+        boat: 0,
+    });
+    assert_eq!(
+        taken((&view, &after), hero, casts::SCUTTLE_BOAT, vec![bad]),
+        None
+    );
+    assert_eq!(
+        casts::tiles(&[wire(3, 4), wire(5, 6)]),
+        Some(vec![Pos { x: 3, y: 4, z: 0 }, Pos { x: 5, y: 6, z: 0 }])
+    );
+    assert_eq!(casts::tiles(&[wire(3, 400)]), None);
+}
+
+#[test]
+fn town_portal_s_list_names_the_view_s_towns_by_their_entrances() {
+    // E24 M6 T5f2 (design-m6 §6.30): `engine::portal_towns`: the view's Castle by its file's
+    // entrance (its anchor (20, 33) less two columns) and its listed name's record, as the
+    // list's destinations name them (`casts::portal_list`); a map's own name; no name, the
+    // client's pick; a town the file lacks at its anchor at that anchor; one past a byte left out.
+    let (map, extras) = Situation::parse(DOORS)
+        .unwrap()
+        .build(&BTreeMap::new(), &templates())
+        .unwrap();
+    let bytes = writer::write_with(&map, &extras).unwrap();
+    let art =
+        crate::art::MapArt::from_raw(&h3_map::parse(&bytes, &Limits::default()).unwrap()).unwrap();
+    let (_, mut view) = doors();
+    let towns = crate::engine::portal_towns(&view, &art, None);
+    let listed = view.towns[0].listed.unwrap();
+    let record = crate::status::listed_town(&listed);
+    let entrance = Pos { x: 18, y: 33, z: 0 };
+    assert_eq!(towns, [(entrance, crate::live::TownName::Record(record))]);
+    let named = casts::portal_list(&[entrance], &towns).unwrap();
+    assert_eq!(named[0].entrance, entrance);
+    let mut own = view.towns[0].clone();
+    own.listed = None;
+    own.name = String::from("Here");
+    let mut unnamed = own.clone();
+    unnamed.name = String::new();
+    unnamed.anchor = WirePos {
+        x: 5,
+        y: 6,
+        level: 0,
+    };
+    let mut far = unnamed.clone();
+    far.anchor.x = 300;
+    view.towns = vec![own, unnamed.clone(), far];
+    let towns = crate::engine::portal_towns(&view, &art, Some(7));
+    let pick = crate::picks::town_name(unnamed.faction, unnamed.town, Some(7));
+    assert_eq!(
+        towns,
+        [
+            (entrance, crate::live::TownName::Own(String::from("Here"))),
+            (
+                Pos { x: 5, y: 6, z: 0 },
+                crate::live::TownName::Record(pick)
+            ),
+        ]
+    );
+}

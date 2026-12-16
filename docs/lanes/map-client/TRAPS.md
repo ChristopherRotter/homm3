@@ -234,6 +234,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   found by its situation's anchor, never by its kept list place in the engine's view
   (`castle-hall`'s Ashford is the original's second, play's first); facts play builds after a
   change keep the screen's list (`TownShown::keep_panel`).
+- **The engine's standing set is not the original's** (E24 M7 T8, R4-1): `h3_towns::Town::standing`
+  drops a dwelling its base horde supersedes, the original keeps both standing; read the town's
+  standing set through `town::played::standing` (play, the replay, `town-window`), and hire
+  through `played::recruiting` (the engine refuses the dwelling, `NotStanding`). Which building
+  sells, transforms, summons or is a level's dwelling: the record's roles, never the original's
+  ids (`TownCreatures::smiths`, `transformer`).
 - **The wire's `object_type` is the rules' id** (E24 M7 T3a2): an event's object type
   (`TimedMarkChanged`, `NothingGained`) is the engine's `ObjectTypeId`, an index into the rules'
   object types, never the map's class (the Stables' 94): take it from the rules

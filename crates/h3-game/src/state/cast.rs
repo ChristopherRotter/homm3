@@ -68,22 +68,8 @@ impl GameState {
         (hero, spell, target): (HeroId, SpellId, Option<Pos>),
     ) -> Result<MapCast, MapCastError> {
         let (core, part) = (rules.core(), rules.adventure());
-        let (pos, details) = self.caster(player, hero)?;
-        let ground = self.ground_of(rules, pos);
-        if can_cast_on_map(details, core, spell) != Ok(true) {
-            return Err(MapCastError::Unknown(spell));
-        }
-        // E08 T144a1: the mastery and the cost as the listing derives them
-        // (`h3_heroes::map_spells`: `spell_masteries_on`'s and `map_spell_cost`'s answers).
-        let known = map_spells(details, core, &[spell], raise_of(ground));
-        let (mastery, cost) = known
-            .first()
-            .map_or((0, u16::MAX), |known| (known.mastery, known.cost));
-        // stub: ADV-STUB-19
-        let effect = part
-            .adventure_spell(spell)
-            .filter(|effect| effect.cast_on_map())
-            .ok_or(MapCastError::NotOnMap(spell))?;
+        let (pos, details, ground) = self.caster_on(rules, player, hero)?;
+        let (effect, mastery, cost) = Self::spell_known(rules, details, ground, spell)?;
         if effect.targets_at(mastery) != target.is_some() {
             return Err(MapCastError::Target);
         }
@@ -107,6 +93,81 @@ impl GameState {
             cost,
             jump: None,
         })
+    }
+
+    /// The test 1 of [`Self::check_cast`] (the hero `player`'s on the map), with its tile, its
+    /// details and the special ground under it.
+    fn caster_on<'r>(
+        &self,
+        rules: &'r GameRuleset,
+        player: PlayerId,
+        hero: HeroId,
+    ) -> Result<(Pos, &HeroDetails, Option<&'r Battlefield>), MapCastError> {
+        let (pos, details) = self.caster(player, hero)?;
+        Ok((pos, details, self.ground_of(rules, pos)))
+    }
+
+    /// The tests 2 and 3 of [`Self::check_cast`] of `spell` by a hero of `details` on `ground`:
+    /// the spell's behaviour, the hero's mastery and its cost there.
+    fn spell_known(
+        rules: &GameRuleset,
+        details: &HeroDetails,
+        ground: Option<&Battlefield>,
+        spell: SpellId,
+    ) -> Result<(AdventureSpell, u8, u16), MapCastError> {
+        let (core, part) = (rules.core(), rules.adventure());
+        if can_cast_on_map(details, core, spell) != Ok(true) {
+            return Err(MapCastError::Unknown(spell));
+        }
+        // E08 T144a1: the mastery and the cost as the listing derives them
+        // (`h3_heroes::map_spells`: `spell_masteries_on`'s and `map_spell_cost`'s answers).
+        let known = map_spells(details, core, &[spell], raise_of(ground));
+        let (mastery, cost) = known
+            .first()
+            .map_or((0, u16::MAX), |known| (known.mastery, known.cost));
+        // stub: ADV-STUB-19
+        let effect = part
+            .adventure_spell(spell)
+            .filter(|effect| effect.cast_on_map())
+            .ok_or(MapCastError::NotOnMap(spell))?;
+        Ok((effect, mastery, cost))
+    }
+
+    /// [`Self::check_cast`]'s tests of a cast of `spell` with a target by `player`'s hero `hero`
+    /// but the target's own (E24 M6 T5f2, design note `E24-design-m6.md` §6.30;
+    /// `crate::cast_target_refusal`): the tests 1 to 6 with a target (a spell that names none at
+    /// the hero's mastery [`MapCastError::Target`]), then the adventure's of the hero
+    /// ([`h3_adventure::AdventureState::check_cast_ready`]: Dimension Door's points and casts of
+    /// the day, Town Portal's points, towns and boat), in the original's order: what it refuses
+    /// before its target dialog or its town list opens. A human's (the original computer's Town
+    /// Portal, [`Self::check_jump`], names its own target).
+    ///
+    /// # Errors
+    ///
+    /// The [`MapCastError`] of the first such test the cast fails.
+    // rule: GAM-SPL-001
+    pub(crate) fn check_cast_ready(
+        &self,
+        rules: &GameRuleset,
+        player: PlayerId,
+        (hero, spell): (HeroId, SpellId),
+    ) -> Result<(), MapCastError> {
+        let (pos, details, ground) = self.caster_on(rules, player, hero)?;
+        let (effect, mastery, cost) = Self::spell_known(rules, details, ground, spell)?;
+        if !effect.targets_at(mastery) {
+            return Err(MapCastError::Target);
+        }
+        self.cast_frame(rules, (pos, details.mana, ground), (spell, cost))?;
+        let cast = Cast {
+            spell,
+            effect,
+            mastery,
+            target: None,
+        };
+        let parts = (rules.core(), rules.adventure());
+        self.adventure
+            .check_cast_ready(parts, (player, hero), cast)
+            .map_err(MapCastError::Adventure)
     }
 
     /// The original computer's Town Portal as [`Self::check_cast`] checks it after its tests 1

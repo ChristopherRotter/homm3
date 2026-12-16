@@ -574,13 +574,27 @@ pub mod wire;
 /// v142 a `GameEvents` there with each town event's `TownEventFired` alone, no timed event. Also
 /// (E09 T92b, MCL-Q309 (b) narrowed) `wire::game::GuildHero::hero`, the Thieves' Guild's best
 /// hero's id where the game's looks give it one of its own, else none.
-/// v144 (E24 M8 T6c, the map client lane, `cross-lane`; GAM-BAT-017, design-m8 §8.39): a player's
+/// v144 (E12 T31, the adventure lane, `cross-lane`; ADV-INF-006, E12's increment 3 design note
+/// §44): `wire::game::GameQuery::Monster` answered by `GameAnswer::Monster`
+/// (`wire::game::MonsterGlance`, `GlanceAnswer`): what Visions shows of a wandering monster by
+/// the player's hero (`h3_game::monster_glance`), its count and its answer to the hero, at any
+/// time; none, every failure alike, outside the hero's reach.
+/// v145 (E24 M6 T5f2, the map client lane's sub-lane 1, `cross-lane`; GAM-SPL-001, the user's
+/// choice of a query; E09 T92a and E12 T31 took v143 and
+/// v144): a cast's targets, `GameQuery::CastTargets` answered by
+/// `GameAnswer::CastTargets` (each target a `GameCommand::Cast` of the player's hero takes now,
+/// `h3_game::legal_cast_targets`, and the cast's first refusal but its target's own,
+/// `h3_game::cast_target_refusal`: the boxes the original shows before its target dialog or its
+/// town list opens), asked as the map's spell book closes on Scuttle Boat, Dimension Door or Town
+/// Portal from Advanced; never kept or told.
+/// v146 (E24 M8 T6c, the map client lane, `cross-lane`; GAM-BAT-017, design-m8 §8.39; E12 T31 and
+/// E24 M6 T5f2 took v144 and v145): a player's
 /// Quick Combat setting, `wire::game::GameCommand::QuickCombat` (its own, at any time while the
 /// game runs, never listed among the legal commands), its `GameEvent::QuickCombatSet` (its
 /// player's alone) and `GameObservation::quick_combat` (the viewer's own);
 /// `GameEvent::BattleStarted::hidden` (a battle no human watches: none or every human side's
-/// player with Quick Combat on; false where a record before v144 has none).
-pub const PROTOCOL_VERSION: u32 = 144;
+/// player with Quick Combat on; false where a record before v146 has none).
+pub const PROTOCOL_VERSION: u32 = 146;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

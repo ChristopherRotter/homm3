@@ -2357,7 +2357,7 @@ pub(super) fn every_game_part(
         battle: Some(h3_battle::observe(&state, &ruleset, BattleSide::Attacker)),
         // E10 T4 (v92): the viewer's days and a conquest's result.
         days_without_town: Some(3),
-        // E24 M8 T6c (v144): the viewer's Quick Combat on.
+        // E24 M8 T6c (v146): the viewer's Quick Combat on.
         quick_combat: true,
         result: Some(h3_game::GameResult {
             winner: Some(0),

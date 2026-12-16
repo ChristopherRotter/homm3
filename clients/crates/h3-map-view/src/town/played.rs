@@ -7,7 +7,8 @@
 //! - **The list** ([`list`]): the viewer's towns in the view's order (the map's town list's in
 //!   play, `MCL-Q38`'s stub), each named by the map or the client's draw (`crate::picks`).
 //! - **The buildings:** the view's `built` (bit `i` the faction's town record's building `i`) and
-//!   the standing ones the engine derives (`h3_towns::Town::standing`), each by its original id.
+//!   the standing ones the engine derives (`h3_towns::Town::standing`, a dwelling beside its base
+//!   horde kept standing as the original's: [`standing`]), each by its original id.
 //! - **The town screen's answer** (E24 M7's T90 read-in, design-m7 §7.56; E09 design §168,
 //!   protocol v139: `GameQuery::TownScreen`, the engine's `h3_game::town_screen`, MCL-Q300 and
 //!   MCL-Q303 answered): each town's the host asked ([`Sources::screens`]). **The ship** (the
@@ -18,8 +19,9 @@
 //!   `dwellings[index]`, the Grail's the rest. Without an answer (a server's not come yet) no ship
 //!   and the engine's `h3_towns::growth` with none of the map's inputs (`GrowthInputs`), as before.
 //! - **The heroes:** the garrison hero the view's own garrison hero of the town, the visitor the
-//!   viewer's hero on the town's entrance; each named by the map or its type, its portrait its
-//!   type's (*provisional*: a map hero's portrait of its own not read here).
+//!   hero on the town's entrance (the viewer's, or an ally's on the viewer's own town's, its army
+//!   the view's, since E24 M7 T8); each named by the map or its type, its portrait its type's
+//!   (*provisional*: a map hero's portrait of its own not read here).
 //!
 //! - **The hall** ([`hall`], E24 M7 T4d1, design-m7 §7.29): the buildings standing and ever built
 //!   as the town record's (not the screen's own pieces), the hall's offer the engine's
@@ -71,19 +73,12 @@ use crate::picks::town_name;
 use crate::status::{hero_key, listed_town, town_key};
 use crate::tables::ViewArt;
 
-/// The first level's dwelling (the original's id); the others follow, then their upgrades.
-const DWELLING: u8 = 30;
-/// The creature levels.
+/// The creature levels: the panel's seven cells (the original's layout), each the record's
+/// creature line from 1 (which building is a level's dwelling, its upgrade, the Silo, the Portal:
+/// the record's roles since E24 M7 T8, R3-7).
 const LEVELS: u8 = 7;
-/// The Fort (ever built: the list's picture a fort's).
-const FORT: u8 = 7;
-/// The Resource Silo.
-const SILO: u8 = 15;
-/// The Dungeon and its Portal of Summoning.
-const DUNGEON: u8 = 5;
-/// The Portal of Summoning.
-const PORTAL: u8 = 22;
-/// The ship (the original's building 20: no building of the engine's, T-27).
+/// The ship (the original's building 20, a piece of the town table's: no building of the
+/// engine's, T-27).
 const SHIP: u8 = 20;
 /// Gold's resource.
 const GOLD: u16 = 6;
@@ -232,9 +227,9 @@ impl<'o> Viewed<'o> {
         })
     }
 
-    /// The buildings standing, by their original ids.
+    /// The buildings standing as the original's ([`standing`]), by their original ids.
     fn standing(&self) -> Vec<u8> {
-        originals(self.engine.standing(self.record), self.record)
+        originals(standing(&self.engine, self.record), self.record)
     }
 
     /// The buildings ever built, by their original ids.
@@ -271,7 +266,7 @@ pub fn fort(
     let (rows, _) = fort::view_rows(
         (rules, tables),
         (&viewed.engine, viewed.shown, owned, screen),
-        (viewed.faction, &standing, &every_built),
+        (viewed.faction, &every_built),
     )
     .ok_or_else(|| format!("town {id}: the rules or the tables lack its creatures"))?;
     Ok(FortFacts {
@@ -318,10 +313,13 @@ pub fn guild(
 }
 
 /// The spell book's offer at a guild (`mage_guild_open`, design-m7 §7.31; the engine's
-/// `TownCommand::BuySpellBook`, TWN-GLD-007): to the visitor, else the garrison hero (`heroes`:
-/// the garrison hero, the visitor), when its details are the viewer's and it wears no spell book
-/// (a worn artifact, or one of a worn combination's parts, of the `spell_book` effect); offered
-/// when the treasury pays the rules' price, else the poor box. None without such a hero.
+/// `TownCommand::BuySpellBook`, TWN-GLD-007): to the visitor (any player's, as the engine's
+/// buyer: since E24 M7 T8, R3-3, an ally's), else the garrison hero (`heroes`: the garrison hero,
+/// the visitor), when its details are the viewer's and it wears no spell book (a worn artifact,
+/// or one of a worn combination's parts, of the `spell_book` effect); offered when the treasury
+/// pays the rules' price, else the poor box. None without such a hero, and for an ally's visitor,
+/// whose details the view does not tell (*provisional*, M7's review list: the original offers it
+/// the book).
 #[must_use]
 pub fn book_offer(
     observation: &GameObservation,
@@ -516,6 +514,28 @@ pub fn build_index(rules: &GameRuleset, faction: u16, building: u8) -> Option<u8
         .and_then(|at| u8::try_from(at).ok())
 }
 
+/// The original ids of the buildings that recruit at the creature line and step of the building of
+/// original id `building` in the town record of the faction handle `faction` of `rules` (by their
+/// `dwelling` or `horde` role: a dwelling's horde, a horde's dwelling), `building` first, the others
+/// in the record's order; `building` alone for one that recruits at none (E24 M7 T8, R3-7 and
+/// R4-1): a hire the engine refuses is tried again through the others, as a dwelling the client
+/// keeps standing beside its base horde ([`standing`]) and the engine's standing set drops.
+#[must_use]
+pub fn recruiting(rules: &GameRuleset, faction: u16, building: u8) -> Vec<u8> {
+    let buildings = (rules.towns().town(FactionId::from_raw(faction)))
+        .map_or(&[][..], |record| record.buildings.as_slice());
+    let level = |b: &h3_towns::Building| {
+        (b.roles.dwelling.map(|d| (d.line, d.step))).or(b.roles.horde.map(|h| (h.line, h.step)))
+    };
+    let of = (buildings.iter())
+        .find(|b| b.original_id == Some(building))
+        .and_then(level);
+    let twins = (buildings.iter())
+        .filter(|b| of.is_some() && level(b) == of && b.original_id != Some(building))
+        .filter_map(|b| b.original_id);
+    core::iter::once(building).chain(twins).collect()
+}
+
 /// The screen player's towns in its list's order (the module's documentation), each with its name,
 /// entrance and picture.
 #[must_use]
@@ -651,6 +671,52 @@ fn told(numbers: &[u16], index: usize) -> i32 {
     numbers.get(index).map_or(0, |&n| i32::from(n))
 }
 
+/// The buildings of `town` standing as the original's (the town's +0x150) by its faction's
+/// `record`: the engine's ([`h3_towns::Town::standing`]) with each dwelling put back that only a
+/// base horde (a `horde` role of step 0) supersedes (E24 M7 T8, R4-1). The original keeps the
+/// dwelling standing beside its base horde (`town-hire-horde-live.toml`: the Griffin Tower 32
+/// beside the Griffin Bastion 18), the packs' base hordes supersede it; an upgraded horde takes
+/// its dwellings down in both (`castle-all`). The town lane is asked whether the engine's should
+/// say so too (its inbox).
+#[must_use]
+pub fn standing(town: &h3_towns::Town, record: &TownRecord) -> BuildingSet {
+    let dwellings = (record.buildings.iter().enumerate())
+        .filter(|(_, b)| b.roles.dwelling.is_some())
+        .filter_map(|(at, _)| BuildingId::from_index(at))
+        .fold(BuildingSet::EMPTY, BuildingSet::with);
+    let built = town.built();
+    let superseded =
+        (built.iter())
+            .filter_map(|id| record.building(id))
+            .fold(BuildingSet::EMPTY, |set, b| {
+                let base_horde = b.roles.horde.is_some_and(|h| h.step == 0);
+                let kept = [BuildingSet::EMPTY, dwellings][usize::from(base_horde)];
+                set.union(b.supersedes.difference(kept))
+            });
+    built.difference(superseded)
+}
+
+/// Whether `built` holds a building of `record` of a role `roles` tells (E24 M7 T8, R3-7: a
+/// level's dwelling, its upgrade, the Silo by the record's roles, not the original's ids).
+fn holds(
+    record: &TownRecord,
+    built: BuildingSet,
+    roles: impl Fn(&h3_towns::BuildingRoles) -> bool,
+) -> bool {
+    (built.iter())
+        .filter_map(|id| record.building(id))
+        .any(|b| roles(&b.roles))
+}
+
+/// Whether `built` holds `record`'s dwelling of the creature line `line` (from 1) at `step`.
+fn dwelling_built(record: &TownRecord, built: BuildingSet, (line, step): (u8, u8)) -> bool {
+    holds(record, built, |roles| {
+        roles
+            .dwelling
+            .is_some_and(|d| (d.line, d.step) == (line, step))
+    })
+}
+
 /// The original ids of `set`'s buildings of `record`, ascending.
 fn originals(set: BuildingSet, record: &TownRecord) -> Vec<u8> {
     let mut ids: Vec<u8> = set
@@ -703,17 +769,17 @@ pub fn visiting(observation: &GameObservation, map: &MapArt, hero: u16) -> bool 
         .any(|t| entrance(map, t) == Some(at))
 }
 
-/// The viewer's hero on the town `listed`'s entrance (its visitor), none.
+/// The hero on the town `listed`'s entrance (its visitor), none: the viewer's, or since E24 M7 T8
+/// (R3-3) an ally's on the viewer's own town's (the original's lower bar; the engine's
+/// `town_visitor`, any player's, the spell book's buyer).
 fn visitor<'o>(observation: &'o GameObservation, listed: &Listed) -> Option<&'o MapHero> {
-    let viewer = observation.adventure.viewer;
     listed.entrance.and_then(|[x, y, level]| {
         observation.adventure.heroes.iter().find(|h| {
-            h.owner == viewer
-                && [
-                    i32::from(h.pos.x),
-                    i32::from(h.pos.y),
-                    i32::from(h.pos.level),
-                ] == [x, y, level]
+            [
+                i32::from(h.pos.x),
+                i32::from(h.pos.y),
+                i32::from(h.pos.level),
+            ] == [x, y, level]
         })
     })
 }
@@ -802,7 +868,7 @@ fn shown(
     // companions, `hall_companions`, ever built with their hall, which no record of the
     // engine's holds).
     let (mut standing, every_built) = opened(
-        originals(engine_town.standing(record), record),
+        originals(standing(&engine_town, record), record),
         originals(built, record),
         sources.town.faction(faction),
     );
@@ -831,11 +897,11 @@ fn shown(
     let mut cells = Vec::new();
     let mut growths = Vec::new();
     for level in 0..LEVELS {
-        if !every_built.contains(&(DWELLING + level)) {
+        if !dwelling_built(record, built, (level + 1, 0)) {
             levels.push(None);
             continue;
         }
-        let upgraded = every_built.contains(&(DWELLING + LEVELS + level));
+        let upgraded = dwelling_built(record, built, (level + 1, 1));
         // The part's index of the level's line and step (E09 T91e; SoD's the original's
         // `level - 1`, `+ 7`): a level the part lacks shows no creature and grows nothing.
         let index = part.index_of(level + 1, u8::from(upgraded));
@@ -879,10 +945,9 @@ fn shown(
             .map(|g| g.with_map(share_bp, legion)),
         );
     }
-    let portal = shown
-        .portal
-        .filter(|_| faction == DUNGEON && standing.contains(&PORTAL))
-        .map(|s| u32::from(sources.creatures.number(s.creature)));
+    // The Portal's cell where the view tells its creature (none while it holds nothing or stands
+    // not; E24 M7 T8, R2-4: no faction's code read).
+    let portal = (shown.portal).map(|s| u32::from(sources.creatures.number(s.creature)));
     if let Some(creature) = portal {
         cells.push(Some(creature));
         growths.push(Some(Growth {
@@ -918,7 +983,7 @@ fn shown(
         .towns
         .frame(KingdomTown {
             faction,
-            fort: every_built.contains(&FORT),
+            fort: town.fort > 0,
             built: town.built_today,
         })
         .saturating_sub(art.status.town_list);
@@ -943,7 +1008,13 @@ fn shown(
     let (lower_picture, lower, visitor_name) = match visitor {
         Some(h) => {
             let (name, portrait) = hero(observation, h.id, sources)?;
-            let stacks = h.own.as_ref().map_or(&[][..], |o| &o.army);
+            // An ally's army the view's (`HeroInfo::army`, GAM-TEM-004; E24 M7 T8, R3-3).
+            let allied = (observation.heroes.iter())
+                .find(|i| i.id == h.id)
+                .and_then(|i| i.army.as_deref());
+            let stacks = (h.own.as_ref().map(|o| &o.army[..]))
+                .or(allied)
+                .unwrap_or_default();
             (portrait, Some(army(stacks, sources.creatures)), Some(name))
         }
         None => (Picture::None, None, None),
@@ -983,7 +1054,7 @@ fn shown(
             buildings: mask,
             garrison: garrison_hero.is_some(),
             army: quick_army,
-            silo: if every_built.contains(&SILO) {
+            silo: if holds(record, built, |roles| roles.silo) {
                 quick::silo(rules, faction)
             } else {
                 Vec::new()
@@ -1011,5 +1082,6 @@ fn shown(
         standing,
         every_built,
         ally: town.owner != Some(viewer),
+        visitor_ally: visitor.is_some_and(|h| h.owner != viewer),
     })
 }

@@ -5,8 +5,11 @@
 //! battle's targets (the battle wire's [`Query`], for the side the player owns in its battle),
 //! since v74 (E09 T39b2) the Thieves' Guild (`h3_game::thieves_guild`), since v111 (F4,
 //! MCL-Q88) a hero's route to a tile past today's reach (`h3_game::legal_route`, [`Route`]) and
-//! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]) and since v139
-//! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]).
+//! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]), since v139
+//! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]), since v144 (E12
+//! T31) what Visions shows of a wandering monster by a hero (`h3_game::monster_glance`,
+//! [`MonsterGlance`]) and since v145 (E24 M6 T5f2) a cast's targets
+//! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -22,7 +25,7 @@ use alloc::vec::Vec;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Pos, TemplatePicture, ThievesGuild, TilePicture};
+use super::{CastReject, Pos, TemplatePicture, ThievesGuild, TilePicture};
 use crate::wire::{Query, Target, WireU64};
 
 /// A question about the whole game for the seat's player (E16 M5 T11, v50).
@@ -74,6 +77,26 @@ pub enum GameQuery {
     TownScreen {
         /// The town.
         town: u16,
+    },
+    /// What Visions shows of the wandering monster on `at` by the player's hero `hero`
+    /// (`h3_game::monster_glance`; ADV-INF-006, v144): asked as the client's right click on a
+    /// monster with that hero selected (the original's popup), at any time.
+    Monster {
+        /// The hero, the one the client has selected.
+        hero: u16,
+        /// The monster's tile.
+        at: Pos,
+    },
+    /// Where the player's hero `hero` may cast `spell` now, a spell with a target (Scuttle Boat,
+    /// Dimension Door, Town Portal from Advanced), or why not whatever its target
+    /// (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`; GAM-SPL-001, v145): asked
+    /// as the spell book closes on such a spell (E24 M6 T5f2), its target dialog's cursor or its
+    /// town list the targets.
+    CastTargets {
+        /// The hero.
+        hero: u16,
+        /// The spell, by handle.
+        spell: u16,
     },
 }
 
@@ -140,6 +163,68 @@ pub enum GameAnswer {
         /// Its screen's facts; none for a town the game does not have, and unless the player
         /// owns it or plays the ally's hero visiting it (`h3_game::town_screen`).
         screen: Option<TownScreen>,
+    },
+    /// A monster as Visions shows it (v144).
+    Monster {
+        /// The hero asked about.
+        hero: u16,
+        /// The tile asked about.
+        at: Pos,
+        /// The monster's count and answer to the hero; none, every failure alike, unless the hero
+        /// is the player's on the map, a monster the player sees stands on the tile and the hero's
+        /// Visions reach holds it (`h3_game::monster_glance`): the client then shows the ordinary
+        /// popup (the creature and its count's word).
+        glance: Option<MonsterGlance>,
+    },
+    /// A cast's targets (v145).
+    CastTargets {
+        /// The hero asked about.
+        hero: u16,
+        /// The spell asked about.
+        spell: u16,
+        /// Each tile a `GameCommand::Cast` with it as its target is taken at now (a charged
+        /// failure too), in the engine's order (the window's rows, Town Portal's towns in town
+        /// order); none when [`GameAnswer::CastTargets::refused`] names why, when the player's
+        /// turn is not running or it has an open decision, or with no target in reach (Scuttle
+        /// Boat's without an empty boat).
+        targets: Vec<Pos>,
+        /// The cast's first refusal but its target's own, whatever its target, in the original's
+        /// order (the ground's, the door's points and casts of the day, Town Portal's points,
+        /// towns and boat: the boxes the original shows before its dialog opens); none when its
+        /// tests pass, and outside the player's turn or with a decision open.
+        refused: Option<CastReject>,
+    },
+}
+
+/// What Visions shows of a wandering monster to one hero (E12 T31, v144; ADV-INF-006;
+/// `h3_game::MonsterGlance`): its count as it stands and its answer to the hero, the original's
+/// popup's lines.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MonsterGlance {
+    /// The monster's count as it stands.
+    pub count: u32,
+    /// Its answer to the hero.
+    pub answer: GlanceAnswer,
+}
+
+/// A wandering monster's answer to a hero as Visions shows it (E12 T31, v144; ADV-INF-006;
+/// `h3_game::GlanceAnswer`): the visit's first answer, before the army's room and the treasury
+/// count (in `faithful` on Easy without the visit's raise of Diplomacy, `ADV-QUIRK-82`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum GlanceAnswer {
+    /// It would fight.
+    Fight,
+    /// It would offer to flee.
+    Flee,
+    /// It would offer to join for free.
+    Join,
+    /// It would offer to join for its price.
+    JoinForGold {
+        /// The price in gold (the monsters' price resource): its creature's cost times its count,
+        /// 0 for a creature that costs none.
+        price: u32,
     },
 }
 
