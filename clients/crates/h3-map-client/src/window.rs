@@ -3215,10 +3215,10 @@ pub(crate) fn window(
                             host.closes.push((t, closing.clone()));
                             replay.close_town(t, Some(closing.clone()));
                             // The visit's level-ups shown over the screen (E24 M7 T6d4 part b,
-                            // design-m7 §7.55: an `Open`'s and a hero's entry's, answered there);
-                            // a level-up no dialog of the screen asked (a build's: its visit's
-                            // boxes not shown in play) the engine's default at the close.
-                            // stub: MCL-STUB-205 (a build's visit not shown in play)
+                            // design-m7 §7.55: an `Open`'s and a hero's entry's, since T7c2,
+                            // §7.60, a build's, answered there); a level-up no dialog of the
+                            // screen asked (one it could not lay out) the engine's default at the
+                            // close.
                             if !asked.waiting {
                                 close_levels(s, t, &mut lines)?;
                             }

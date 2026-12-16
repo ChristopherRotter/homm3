@@ -182,6 +182,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   written leaves an Enter on the town screen, Exit's key, and the recording ends there. The
   replay's engine game holds no garrison hero, so `build_visit` is the recording's and the facts
   after a build keep the bars shown before it (`TownShown::keep_bars`).
+  In play (since T7c2, design-m7 §7.60) the host lays the visit out from the build's events, the
+  garrison hero's first: a level-up's answer names no hero (the engine answers its first open
+  decision), so the dialogs must come in the engine's order (`buildings::by_both`: the garrison
+  hero, then the visitor), and a play game that wants both heroes puts the first into the
+  garrison by the bars, then walks the second in: a garrison hero is not in play's hero list (the
+  rows after it move up).
 - **A window the replay lays out from its engine game shows the engine's start, not the
   harness's writes** (E24 M7 T6d3, design-m7 §7.52): a situation's `army` (the engine draws the
   type's starting army), its walk (no visitor in the engine's town), its `garrison_hero` and the
@@ -830,7 +836,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   shot after each Enter before you trust a comment (M7 T6c4: Blue's day-1 timed event's box took
   the spare one; day 8's needed their own).
 - **The town game is pinned by its hash too, on CI** (E24 M7 T7a, T7b, design-m7 §7.57, §7.58):
-  `script::tests::the_town_game_plays_to_day_8…` writes `game-play`'s map from four template
+  `script::tests::the_town_game_plays_to_day_9…` writes `game-play`'s map from four template
   lines (no installation), so CI runs it; when its hash moves, run `town-game.window.txt` again
   (its `game.toml` the script's replay) and write the new hash in the test and both files'
   headers. Writing such a window file: a hire's dialog opens at 0 and Max takes the whole offer
