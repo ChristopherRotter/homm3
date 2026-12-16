@@ -36,10 +36,10 @@ pub use clock::{Duel, GameClock, OfferClock, Timer};
 pub use command::{
     AdventureCommand, AdventureReject, AltarAnswer, AltarReject, Answer, ArenaChoice, ArmyCommand,
     ArmyRef, ArmyReject, ArmySlot, ArtifactAt, ArtifactPlace, CastReject, ChestChoice,
-    CombineReject, Consent, GameCommand, GameReject, HillFortAnswer, HillFortReject, HireAnswer,
-    HireReject, Manage, ManageReject, MarketAnswer, MarketReject, MoveReject, SchoolChoice,
-    SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer, TavernReject, TownArmy,
-    TownCommand, TownHeroChange, TownReject, UniversityAnswer,
+    CombineReject, Consent, GameCommand, GameQuestion, GameReject, HillFortAnswer, HillFortReject,
+    HireAnswer, HireReject, Manage, ManageReject, MarketAnswer, MarketReject, MoveReject,
+    SchoolChoice, SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer, TavernReject,
+    TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
 };
 pub use event::{
     AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestText,

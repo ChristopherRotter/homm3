@@ -667,7 +667,8 @@ fn manage_back(error: w::ManageReject) -> ManageError {
     }
 }
 
-/// The engine's error of a rejection; none for the session's own (E16 M5 T8a, T8b, T18, M7 T2).
+/// The engine's error of a rejection; none for the session's own (E16 M5 T8a, T8b, T18, M7 T2,
+/// E24 M8 T6c).
 fn reject_back(reject: w::GameReject) -> Option<GameCommandError> {
     use GameCommandError as E;
     use w::GameReject as R;
@@ -682,7 +683,9 @@ fn reject_back(reject: w::GameReject) -> Option<GameCommandError> {
         | R::AlreadyStarted {}
         | R::NotOver {}
         | R::Unverified {}
-        | R::NoMapFile {} => return None,
+        | R::NoMapFile {}
+        | R::QuestionOpen {}
+        | R::NoQuestion {} => return None,
         R::UnknownPlayer { player } => E::UnknownPlayer(PlayerId::new(player)),
         R::NotYourTurn { player } => E::NotYourTurn(PlayerId::new(player)),
         R::DecisionOpen {} => E::DecisionOpen,
@@ -905,7 +908,7 @@ fn every_rejection_maps_back_and_round_trips() {
         serde_json::to_string(&held(1)).unwrap(),
         r#"{"WaitingForLevelUp":{}}"#
     );
-    // The session's own (E16 M5 T8a, T8b, T18, M7 T2) are no engine error's.
+    // The session's own (E16 M5 T8a, T8b, T18, M7 T2, E24 M8 T6c) are no engine error's.
     let own = [
         w::GameReject::NotSeated {},
         w::GameReject::NotStarted {},
@@ -918,6 +921,9 @@ fn every_rejection_maps_back_and_round_trips() {
         w::GameReject::NotOver {},
         w::GameReject::Unverified {},
         w::GameReject::NoMapFile {},
+        // E24 M8 T6c (v147): Auto Combat's question.
+        w::GameReject::QuestionOpen {},
+        w::GameReject::NoQuestion {},
     ];
     for code in own {
         round_trips(&code);

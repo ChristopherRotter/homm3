@@ -95,13 +95,14 @@ use h3_battle::{
     BattleSetup, BattleSide, BattleState, CommandError, LegalCommands, NoopSink, SetupError,
 };
 use h3_content_battle::BattleRuleset;
+use h3_contracts::RetreatFacts;
 
 pub mod game;
 
 use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
 use crate::map;
-use crate::wire::game::GameReject;
+use crate::wire::game::{GameQuestion, GameReject};
 use crate::wire::{
     ClientMessage, Command, GoodbyeReason, Manifest, Outcome, Phase, Points, Query, RecordHeader,
     Refusal, RejectCode, Seat, ServerMessage, Side,
@@ -128,7 +129,9 @@ pub struct Outbound {
 /// functions: `legal_commands`, `castable_spells`, `cast_targets`, `observe`); a whole game's
 /// computer, which plays the unowned battle sides (E16 M5 T10, `game::GameSession::computer`),
 /// reads the whole battle where its offer says so (`wire::game::Computer::AllSeeing`). A choice
-/// the engine rejects is replaced by the first legal command.
+/// the engine rejects is replaced by the first legal command. A whole game's computer also
+/// decides a human's side when the session plays it (E24 M8 T6c, design-m8 §8.39:
+/// [`Bot::human`]).
 pub trait Bot: fmt::Debug {
     /// The command for `side`.
     fn command(
@@ -138,6 +141,56 @@ pub trait Bot: fmt::Debug {
         side: BattleSide,
         legal: &LegalCommands,
     ) -> h3_battle::Command;
+
+    /// The command for `side`, a human's, as the original's computer decides it for a human's
+    /// side (E24 M8 T6c; design-m8 §8.39, MCL-Q98 (b)): Auto Combat's request
+    /// (`ClientMessage::GameAuto`), a hidden battle's turn (Quick Combat, GAM-BAT-017) and a
+    /// human side's run-out (MCL-Q111 (a')), `asking` which; or the question to ask its player
+    /// (Auto Combat's question at the retreat test's yes while the battle `may_ask`, the offer
+    /// after its OK). `facts` are the side's retreat facts, which the session computes when it
+    /// first decides for the side in the battle (`h3_game::GameState::battle_retreat_facts`; the
+    /// battle keeps a human side's at their default). The session tries a choice the engine
+    /// refuses as Auto Combat's (Defend, then the side's other legal commands but a retreat and a
+    /// surrender). By default the bot's own [`Bot::command`] (a battle's bot plays no human's side
+    /// for its player).
+    ///
+    /// # Errors
+    ///
+    /// The question to ask the side's player: its answer comes back as [`Asking::Answer`].
+    fn human(
+        &mut self,
+        state: &BattleState,
+        ruleset: &BattleRuleset,
+        (side, facts): (BattleSide, RetreatFacts),
+        legal: &LegalCommands,
+        asking: Asking,
+    ) -> Result<h3_battle::Command, GameQuestion> {
+        let _ = (facts, asking);
+        Ok(self.command(state, ruleset, side, legal))
+    }
+}
+
+/// What the session asks its computer for a human's side ([`Bot::human`]; E24 M8 T6c).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Asking {
+    /// The side's turn: with `cast` its hero's cast first (the client's Combat Auto Spells; a
+    /// hidden battle's always, 0x422E5E), then the retreat test, whose yes is the question while
+    /// `may_ask` (once a battle, the original's +0x1402F), else the stack's action.
+    Turn {
+        /// Whether the hero's cast is asked first.
+        cast: bool,
+        /// Whether Auto Combat's question may still be asked in the battle.
+        may_ask: bool,
+    },
+    /// The player's answer `ok` (OK, else Cancel) to `asked`, the question asked last: the
+    /// question's Cancel the stack's action, its OK the computer's leaving (the Retreat, or the
+    /// offer, asked in turn); the offer's OK the Surrender, its Cancel the Retreat.
+    Answer {
+        /// The question answered.
+        asked: GameQuestion,
+        /// OK, else Cancel.
+        ok: bool,
+    },
 }
 
 /// Who plays a side.
@@ -687,7 +740,9 @@ impl<'r> Session<'r> {
             ClientMessage::GameCommand { seq, .. }
             | ClientMessage::GameQuery { seq, .. }
             | ClientMessage::Resign { seq }
-            | ClientMessage::FetchMap { seq } => out.push(game_unseated(conn, seq)),
+            | ClientMessage::FetchMap { seq }
+            | ClientMessage::GameAuto { seq, .. }
+            | ClientMessage::GameAutoAnswer { seq, .. } => out.push(game_unseated(conn, seq)),
             // A whole game's chat (E24 M8 T5b2c4a): a battle has none, its line no number.
             ClientMessage::Say { .. } => out.push(game_unseated(conn, 0)),
             // The connection's (`crate::connection`: the hello, the ping, the account's) and the

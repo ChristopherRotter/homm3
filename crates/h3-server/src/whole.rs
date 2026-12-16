@@ -75,7 +75,8 @@ use std::{fmt, fs};
 
 use h3_battle::{BattleSide, BattleState, LegalCommands};
 use h3_content_battle::BattleRuleset;
-use h3_contracts::PlayerId;
+use h3_battle_ai::{Decision, Leaving, Sight};
+use h3_contracts::{PlayerId, RetreatFacts};
 use h3_game::computer::Variant;
 use h3_game::{GameRuleset, GameSetup, GameState};
 use h3_kernel::{Rng, StreamId};
@@ -84,9 +85,9 @@ use h3_protocol::session::game::{
     Clock, GameEntry, GameOptions, GameRestoreError, GameSession, MapPictures, MapTexts,
     ObjectText, Spectators, TextKind,
 };
-use h3_protocol::session::{Bot, ConnId, Outbound};
+use h3_protocol::session::{Asking, Bot, ConnId, Outbound};
 use h3_protocol::wire::game::{
-    Computer, MapGameInfo, MapIdentity, SeatedPlayer, TemplatePicture, TilePicture,
+    Computer, GameQuestion, MapGameInfo, MapIdentity, SeatedPlayer, TemplatePicture, TilePicture,
 };
 use h3_protocol::wire::{GoodbyeReason, Phase, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -357,7 +358,8 @@ fn latin1(bytes: &[u8]) -> String {
 }
 
 /// The server's computer for a whole game's unowned battle sides (E16 M5 T10): the original's
-/// battle AI as the offer names it, drawing from its own stream.
+/// battle AI as the offer names it, drawing from its own stream. Since E24 M8 T6c it decides a
+/// human's side too ([`Bot::human`]: Auto Combat's request, a hidden battle's turn, a run-out).
 #[derive(Debug)]
 pub(crate) struct ComputerBot {
     /// Fair or all-seeing.
@@ -377,6 +379,57 @@ impl Bot for ComputerBot {
         match self.kind {
             Computer::Fair => h3_battle_ai::choose_fair(state, ruleset, side, &mut self.rng),
             Computer::AllSeeing => h3_battle_ai::choose(state, ruleset, side, &mut self.rng),
+        }
+    }
+
+    /// The original's computer as of a human's side (E24 M8 T6c; design-m8 §8.39, the in-process
+    /// host's `Local::auto_choice` and `answered`, design §5.36): `h3_battle_ai::Decision::human`
+    /// on the whole battle whatever the offer's sight (MCL-Q98 (b): the original's Auto Combat is
+    /// all-seeing), with the side's retreat facts (MCL-Q111 as the user refined it). A turn: the
+    /// hero's cast when `cast` asks it, then the retreat test, whose yes is the question while the
+    /// battle `may_ask`, else the stack's action. An answer: the offer's OK the Surrender, its
+    /// Cancel the Retreat; the question's Cancel the stack's action, its OK the computer's leaving
+    /// (the Retreat, or the offer asked in turn).
+    fn human(
+        &mut self,
+        state: &BattleState,
+        ruleset: &BattleRuleset,
+        (side, facts): (BattleSide, RetreatFacts),
+        _: &LegalCommands,
+        asking: Asking,
+    ) -> Result<h3_battle::Command, GameQuestion> {
+        use h3_battle::Command;
+        let rng = &mut self.rng;
+        // The whole battle: a decision for every battle the engine holds.
+        let Some(decision) = Decision::new(state, ruleset, side, Sight::AllSeeing, rng) else {
+            return Ok(Command::Defend);
+        };
+        let decision = decision.human().facts(facts);
+        match asking {
+            Asking::Turn { cast, may_ask } => {
+                if cast && let Some(command) = decision.hero_cast(rng) {
+                    return Ok(command);
+                }
+                if decision.retreat_test(rng) && may_ask {
+                    return Err(GameQuestion::Retreat {});
+                }
+                Ok(decision.action(rng))
+            }
+            Asking::Answer {
+                asked: GameQuestion::Offer { .. },
+                ok,
+            } => Ok(if ok { Command::Surrender } else { Command::Retreat }),
+            Asking::Answer {
+                asked: GameQuestion::Retreat {},
+                ok: false,
+            } => Ok(decision.action(rng)),
+            Asking::Answer {
+                asked: GameQuestion::Retreat {},
+                ok: true,
+            } => Ok(match decision.leaving() {
+                Leaving::Retreat => Command::Retreat,
+                Leaving::Offer { price } => return Err(GameQuestion::Offer { price }),
+            }),
         }
     }
 }

@@ -603,7 +603,16 @@ pub mod wire;
 /// game runs, never listed among the legal commands), its `GameEvent::QuickCombatSet` (its
 /// player's alone) and `GameObservation::quick_combat` (the viewer's own);
 /// `GameEvent::BattleStarted::hidden` (a battle no human watches: none or every human side's
-/// player with Quick Combat on; false where a record before v147 has none).
+/// player with Quick Combat on; false where a record before v147 has none). Auto Combat over the
+/// wire (MCL-Q98 (b) refined): `ClientMessage::GameAuto` (the seat's battle turn decided by the
+/// server's computer as of a human's side, one action at a time, played as the seat's numbered
+/// command), `ClientMessage::GameAutoAnswer` (the open question's answer) and
+/// `ServerMessage::GameAsked` (`wire::game::GameQuestion`: Auto Combat's question or the offer
+/// with its price, numbered; in reply to a request, or of the server's own in a hidden battle,
+/// whose human sides the server plays as the players' commands); the session's rejections
+/// `GameReject::QuestionOpen` and `NoQuestion`, `NotHost` also for a host without a computer
+/// (`session::game`'s `auto`). A seat's Quick Combat settings are bounded per day as its map
+/// commands per turn (`TurnLimit`).
 pub const PROTOCOL_VERSION: u32 = 147;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
