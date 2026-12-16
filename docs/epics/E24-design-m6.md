@@ -2622,3 +2622,66 @@ game's universities). The engine agreed with every rule but one order of two ref
   `played_targets`).
 - **Left:** the town's dialog on the town screen (M7's T6e, `sub2/QUEUE.md`'s inbox), MCL-Q221's
   case recorded, the turn's time's close.
+
+## 6.33 The tavern's rumour (M6 T6c1a, read 2026-12-17)
+
+T6c1's first part (MCL-Q222: the rumour modelled in the engine before the tavern dialog is drawn).
+Read whole: `rumour_pick_map` 0x4CCFB0 and `rumour_pick_special` 0x4CD170 (both unnamed until
+now), with `rumour_pick_text` 0x4CCF20 and `rumours_load` 0x4B8410 as read for E24 M1 T4a; the
+two draws' sites (`new_game_rumour_roll` 0x4C0451, `week_rumour_roll` 0x4C8D48), the map read's
+rumours (`new_game_bans` 0x4C29B9 to 0x4C2AAE), the reset (`game_state_setup` 0x4CDF20: the text at 0x4CE3EB, the
+flags at 0x4CE477; the date 1/1/1 by `game_reset` 0x4BF225) and the dialog's use (0x5D7F7F).
+Sources: the code reading; VCMI (develop, `NewTurnProcessor::pickNewRumor` and its four pickers)
+agrees on the draw's shape and differs on two bugs (MCL-Q223); the wiki's Tavern page says only
+that rumours may tell the Grail's terrain and its level.
+
+- **One rumour for the game** (game +0x4E419, 300 bytes of text), every player's: drawn at the
+  new game (after `refresh_guard_flags`, before the Artifact Merchants' stock) and at **every
+  week's start** (`new_day_week_events`, unconditional, after the heroes' Stables bits and before
+  the neutral towns' garrisons). Nothing else redraws it. The tavern dialog shows it to a human
+  in GENRLTXT 217's frame ("After a generous tip…", `%s` the rumour); a computer never reads it.
+- **The roll:** `random_between(1, 100)` (the game's one generator): 1–32 a text rumour, 33–65 a
+  map's rumour, 66–100 a special one.
+- **A text rumour** (`rumour_pick_text`): 256 used flags (game +0x4E546, all clear at the new
+  game; all cleared when none is left), n = `random_between(1, unused)`, the n-th unused marked,
+  **row n shown** (row 0 never, rows repeat; 256 unused and n = 256 reads past the table and
+  crashes). `randtvrn.txt` has exactly 256 rows. **Fixed in both rulesets** (MCL-Q222, the
+  user's ruling): the marked flag's row is shown, no quirk flag; the crash with it.
+- **A map's rumour** (`rumour_pick_map`): a map without rumours takes a text rumour; else the
+  same pick over the map's rumours with their own used flags (the entry's +0x10, clear at the map
+  read), **without the skew** (the n-th unused is the one shown); its text (the map's, the name
+  never shown; empty possible). The copy is unbounded: a text of 300 bytes or more runs over the
+  text flags and the vector (state corruption: never copied in the engine).
+- **A special rumour** (`rumour_pick_special`), in order:
+  1. `random_between(1, 100)` below 80 **and** the day number above 1 (never at the new game):
+     up to 200 tries of `r = random_between(6, 9)`, the Thieves' Guild row r ranked over the
+     colours (`thieves_guild_row_value`, `thieves_guild_rank_sort`; a defeated colour −1); the
+     first try whose sorted row's first two values differ tells its first colour (clamped to 0–7)
+     with **GENRLTXT 209 + (r − 6)** (209 "%s has found the most obelisks.", 210 "… the most
+     artifacts.", 211 "… the most powerful forces.", 212 "… earns the most gold."), the name
+     `player_display_name`'s (the player's name, or the colour's for a default "Player" or
+     "Computer", first letter upper-cased). **Each text ranks the row after its statistic's**
+     (obelisks are row 5, artifacts 6, army 7, income 8): 209 names the artifacts' leader, 210
+     the army's, 211 the income's, and 212 a row 9 that `thieves_guild_row_value` never writes
+     (its nine cases end at 8), so the stack's stale values are ranked (MCL-Q223).
+  2. Otherwise (the roll 80 or more, day 1, or 200 ties) with a Grail buried (+0x1F696, cleared by
+     the dig) `random_between(1, 100)`: **1–50 its direction**, GENRLTXT 264 ("…in the %s regions
+     of the world.") on the surface or 265 ("…of the underworld.") below, with ArrayTxt's
+     directions (records 148–156: northern, northeastern, eastern, southeastern, southern,
+     southwestern, western, northwestern, central); **51–100 its terrain**, GENRLTXT 213 ("The
+     ultimate artifact may be found %s.") with the Grail tile's terrain's text (ArrayTxt 158–167
+     by terrain id, `rumour_terrain_texts` 0x6A5D24). The direction reads **only the column**:
+     x < 0.33 s northwestern (7), x > 0.66 s southeastern (3), else central (8), s the map's size
+     in f64 (exact in integers: 100 x < 33 s, 100 x > 66 s for every size, no product of an
+     original size being whole); the compiled row tests repeat the column's, so the branches to
+     southwestern, western and eastern are dead and the row is never read (MCL-Q223).
+  3. Without a Grail a text rumour.
+- **The game's one generator draws** at each step above (the roll, the pick, each leader try, the
+  Grail's roll), so the rumour's draws sit between the week's other draws in the original's order.
+
+**The model (waiting on MCL-Q223).** Planned: the rumour as a kind and its indices in the state
+(`Text { row }`, `Map { index }`, `Leader { statistic, player }`, `GrailDirection { direction,
+underground }`, `GrailTerrain { terrain }`; never text), the text rows' and the map's rumours'
+used flags, the text rows' count from data (ADR-0006), drawn at the new game and each week's
+start by the server-only stream of the week's draws; told in the player's own view while it may
+open a tavern (as the Thieves' Guild's, `thieves_guild`), `TWN-STUB-25` lifted.
