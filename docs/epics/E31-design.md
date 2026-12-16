@@ -288,6 +288,20 @@ a game over its budget, the static part (the fog's map and the seen objects' rec
 the host until the viewer's explored tiles or an object change, an optimisation that changes no
 choice.
 
+**Cut at T6g** (AI-Q91, `cross-lane`; no world changed, the property `h3-adventure`'s
+`state/tests/world_sight.rs`): the adventure part's `Sight` is two planes built once a world from
+`fog::Sight::of` (the tiles seen whole; the tiles near, explored or on the fringe), a footprint's
+tiles read from them a row of eight columns at a time (a blocker's cut, a typed object's test),
+the deep fog's loop row by row, and `Visits::remembered` looks the viewer's and its heroes' bits
+up once. On Myth and Legend (XL, Impossible, days 1 to 7, 3 557 worlds): 3.30 ms a world → 1.82
+(the planes) → 1.62 (the set bits) → 1.39 ms (the windows, the marks); of what is left (callgrind
+on days 1 and 2 before the windows) the game's observation is about half (its objects' test by
+`MapObject::tiles`' 48 offsets, the heroes' views) and `StaticMap::finish`'s hash about a tenth,
+neither the world's own code (a faster `TileMask::offsets` would move a dozen other workloads
+past their 2 % gates). The slowest game (that map, faithful profile, Impossible, fair) 307 ms a
+turn → 286 ms, under XL's 300; the sweep's numbers in `E31-log.md` T6g. The host's cache stays
+the next cut, not built.
+
 **Who builds, and the cut** (AI-Q82 (1), (4)): the ai lane, `cross-lane`, all three parts; each
 task tells the owning lane in its inbox, which then owns its part with a trap (a change of what a
 viewer may know changes the world in the same change). T6e1 the adventure map's world (the fog,

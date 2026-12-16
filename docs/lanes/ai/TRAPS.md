@@ -332,7 +332,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   object index (renumbered). A question's guards are told by the object's kind
   (`question_guards(part, offer)`), since a world's artifacts carry none. `h3-sim`'s
   `computer/tests.rs` checks properties 1 and 3 on five played fixture maps; `h3-game`'s coverage
-  counts only its own tests.
+  counts only its own tests. **Its cost** (E31 T6g: a world a fair command, so the fair variant's
+  turn is about half the world's on XL): the adventure part reads what the viewer sees from
+  `state/world.rs`' `Sight`, two planes built once a world, a footprint's tiles a row of eight
+  columns at a time (`world_sight.rs` holds them to the tile-by-tile reads); a new reader there
+  uses them, never `on_fringe` or a mask's 48 offsets per object. Measure a world with `h3 ai
+  computer --worlds true` on Myth and Legend at Impossible (XL) and callgrind's
+  `<h3_game::state::GameState>::world`; the slowest game's mean (that map, faithful profile,
+  Impossible) held 286 ms of XL's 300 at T6g. What is left is the game's observation (about half)
+  and `StaticMap::finish`'s hash: the next cut is the host's cache (`E31-design.md` §5).
 - The fair variant (E31 T6f1, `choose_fair`): the port is `play`, `choose` and `choose_fair` its two
   entries. The variant's fog is the planner's (`Planner::fog`, the faithful's default in
   `Planner::new`): a new search of the planning passes `self.fog`, and a new path to a planner
