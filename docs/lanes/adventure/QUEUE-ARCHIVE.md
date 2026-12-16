@@ -4,6 +4,22 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-16, E12 T33 done, `adventure/e12-t33`, the record `docs/epics/E12-log.md`.)* **E12 T33 — Disguise on the quick view** (`adventure/e12-t33`; design note §46, decisions 16 and
+62; D-97, A-71, A-72; ADV-INF-008). **Scope:** `glance.rs`' `shown_stacks((core, part), (army,
+disguise, faction), level)` applied in `quick_view` when the hero is disguised to the viewer
+(every other team's; an ally only under `ADV-QUIRK-83`, `fix-optional`, on in `faithful`; never
+the owner; level 0 stays nothing); the team's army by slot withheld while disguised to it
+(`HeroQuickView::army` none) **but in an open meeting** (GAM-TEM-003: the exchange screen shows
+the true army, and the wire's fold writes the meeting's head and stacks into the quick view's
+army, so the engine must keep it there while met, else the fold gate breaks); `ADV-QUIRK-84`
+(`preserve`) and the ledger row `ADV-QUIRK-85`. **The world** (`h3-game`'s `state/world.rs`,
+`quick_army`, T32): a disguised view's stacks are not the army (the best type, the count 0 from
+Expert): give `WorldShown::army` none there (the type's guess) or a rule of its own, and state
+property 1's gap (`tests/world.rs`' `comparable`); the ai lane's inbox told. Told by T32's
+`Glances` (a cast, the new day's clear): nothing more. The map-client lane's inbox: the owner's own
+quick view disguised (A-72). Tests: §46's list. **Depends on:** T32. **Status:** ready; one
+session.
+
 *(Moved 2026-12-15, E12 T29b done, `adventure/e12-t29b`, the record `docs/epics/E12-log.md`; the harvester too, `cross-lane` battle with the user's consent.)* **E12 T29b — Visions' reach: the switch and the leave** (`adventure/e12-t29b`; design note §43,
 §47's levels, decisions 64 and 70; T29a built the model: `h3_adventure::VisionsReach`,
 `h3_game::visions::seers` and `best`). **Scope:** `town::view` and `garrisons.rs` read `seers` and

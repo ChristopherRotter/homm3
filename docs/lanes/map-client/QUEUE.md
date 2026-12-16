@@ -102,6 +102,20 @@ or Auto Combat first): **three tasks**, each its own pull request.
 
 ## Inbox
 
+- 2026-12-16 (the adventure lane, E12 T33, `adventure/e12-t33`; **for you to use when you
+  choose; no protocol change**): Disguise on the hero quick view (ADV-INF-008). Another player's
+  disguised hero's `HeroInfo::quick` now carries its stacks disguised (every stack the army's most
+  valuable type, at Expert the owner's faction's best; from Advanced each count 0, at level 1 the
+  first word), to every other team and, under `ADV-QUIRK-83` (on in `faithful`), to the owner's
+  allies, whose army by slot is then withheld (`slots: false`) except while their open meeting
+  holds the hero (the view true then). Told by `HeroGlanced` as before (the cast, a recast, the
+  new day's clear). **A-72, `ADV-QUIRK-85`** (harmless, not reproduced): the original shows the
+  owner its own disguised hero's popup disguised too; the engine builds no quick view for the
+  owner. A faithful client may draw it with `h3_game::shown_stacks((core, part), (army,
+  disguise, faction), level)` from the own hero's army, its `DaySpells::disguise` (v142) and the
+  owner's faction (TWN-SET-001's resolved choice; read only at Expert, none for a player without
+  one), at the level the original's popup uses for the owner (2).
+
 - 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`, `cross-lane` with the user's
   consent; **changed in your crates (four reads), and for you to use when you choose**): the hero
   quick view, **protocol v146** (ADV-INF-007): another player's hero's right-click popup has its

@@ -12,7 +12,8 @@
 //! - **What the viewer is shown, from its observation:** the heroes' types and the armies the game
 //!   shows (an ally's, GAM-TEM-004; its meeting's, GAM-TEM-003; since E12 T32 every other
 //!   player's hero's as its quick view shows it, ADV-INF-007, [`quick_army`]; a fringe hero's,
-//!   level 0, guessed), each map garrison's and town's
+//!   level 0, guessed; since E12 T33 one whose view shows a count of 0, a disguise at Advanced
+//!   or better, ADV-INF-008, guessed too), each map garrison's and town's
 //!   level by its object index in this game, the window open to it (a hire window or a market's on
 //!   the map, the Artifact Merchants' at a town), each town's level of its view; since E31 T6e4b1
 //!   its open offer, whose facts the adventure part keeps at the object it names (row 27: a
@@ -58,7 +59,9 @@
 //! the popup's top level (T6e3: no hero id to keep it with); an open garrison exchange's view
 //! names its garrison by object index, which the world numbers anew; another player's hero's facts
 //! at its quick view's top level (E12 T32, ADV-INF-007: its primary skills, spell points, morale
-//! and luck derive from details the world guesses).
+//! and luck derive from details the world guesses); another player's hero disguised to the viewer
+//! (E12 T33, ADV-INF-008): its quick view's stacks and army by slot, since the world keeps no
+//! other player's day spells (its Disguise among them) and so shows the world's army as it is.
 
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
@@ -96,10 +99,14 @@ impl GameState {
         let levels = self.levels(&seen);
         let hero_type = |hero: HeroId| info(&seen, hero).map(|info| info.hero_type);
         // E12 T32: the army a quick view shows (ADV-INF-007); a fringe hero's level 0 shows
-        // none, so the world guesses it from its type.
+        // none, so the world guesses it from its type. E12 T33 (ADV-INF-008): a view showing a
+        // count of 0 shows a disguise at Advanced or better (a hero's stack is never empty), whose
+        // types may be false too: guessed likewise (the view's own fact, so two games the viewer
+        // tells apart by nothing give one world).
         let army = |hero: HeroId| {
             let quick = info(&seen, hero).and_then(|info| info.quick.as_ref());
-            (quick.filter(|quick| quick.level > 0)).map(|quick| quick_army(part, quick))
+            (quick.filter(|quick| quick.level > 0 && !shows_zero(quick)))
+                .map(|quick| quick_army(part, quick))
         };
         let garrison_level = |index: usize| {
             (levels.binary_search_by_key(&index, |&(at, _)| at)).map_or(0, |at| levels[at].1)
@@ -390,6 +397,12 @@ impl Calendar {
 /// `seen`'s hero of id `hero`, if it shows one.
 fn info(seen: &GameObservation, hero: HeroId) -> Option<&crate::observe::HeroInfo> {
     seen.heroes.iter().find(|info| info.id == hero)
+}
+
+/// Whether a quick view shows a stack's count as 0 (E12 T33, ADV-INF-008): only Disguise at
+/// Advanced or better does, at the view's top level.
+fn shows_zero(quick: &HeroQuickView) -> bool {
+    (quick.stacks.iter()).any(|stack| stack.count == Some(0))
 }
 
 /// The army another player's hero keeps in the world, as its quick view `quick` shows it

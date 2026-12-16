@@ -13,11 +13,20 @@
 //! changed, or of a hero it newly sees, as [`GameEvent::HeroGlanced`] and its stacks
 //! ([`GameEvent::HeroStackGlanced`]), replacing E10's `HeroStackSeen` and `TeamArmies` (decision
 //! 65: the team's army by slot is the quick view's, [`HeroQuickView::army`]).
+//!
+//! Since E12 T33 (ADV-INF-008; increment 3's design note §46, E12 decision 16) a disguised hero's
+//! view shows its stacks disguised ([`shown_stacks`]) to every viewer of another team and, under
+//! `ADV-QUIRK-83` (the original's: `hero_displayed_army` has no viewer test), to its owner's
+//! allies, who then lose its army by slot; never to its owner, whose views stay true
+//! (`ADV-QUIRK-85`). A cast and the new day's clear change the views: [`Glances`] tells them.
 
 use alloc::vec::Vec;
 use core::iter;
 
-use h3_adventure::{AdventureEvent, AdventureEventKind, HeroOnMap, Viewers, VisionsReach};
+use h3_adventure::{
+    AdventureEvent, AdventureEventKind, AdventureRuleset, HeroOnMap, Viewers, VisionsReach,
+};
+use h3_content::{CreatureFlag, CreatureTypeId, DISGUISE_TO_ALLIES, FactionId, Ruleset};
 use h3_contracts::{ArmyStack, HeroId, PlayerId};
 
 use crate::command::{GameEvent, Sink};
@@ -31,6 +40,14 @@ pub const QUICK_TOP: u8 = 2;
 /// Advanced's (a Basic cast's level 1 shows level 1; an Expert cast's or a Rogue's 3 shows
 /// [`QUICK_TOP`]).
 const VISIONS_TOP: u8 = 2;
+
+/// The Disguise level from which a disguised hero's stacks show the count 0 (ADV-INF-008;
+/// `hero_displayed_army` 0x52EAD0 at 0x52F12A: the hero's +0x10E against 2): Advanced's.
+const DISGUISE_COUNTS: u8 = 2;
+
+/// The Disguise level at which a disguised hero's stacks show its owner's faction's most valuable
+/// creature (ADV-INF-008; 0x52EFDF: +0x10E against 3): Expert's.
+const DISGUISE_FACTION: u8 = 3;
 
 /// Another player's hero as a viewer sees it on the map (ADV-INF-007; E12 T32, increment 3's design
 /// note §45; [`crate::HeroInfo::quick`]): by the viewer's level, from level 1 its stacks packed in
@@ -47,14 +64,16 @@ pub struct HeroQuickView {
     /// The stacks as the level shows them, in slot order, none at level 0: each its creature and
     /// its count's word (`h3_adventure::MonsterParams::count_word`, the monsters' words), at
     /// [`QUICK_TOP`] its count too (*agent's call:* the word kept there, as a town's garrison's top
-    /// level keeps it).
+    /// level keeps it); disguised where the hero is disguised to the viewer (ADV-INF-008,
+    /// [`shown_stacks`]).
     pub stacks: Vec<GarrisonStackView>,
     /// The hero's facts at [`QUICK_TOP`] (GAM-TEM-004 amended: the team's too); none at level 1,
     /// and for a hero whose details break the hero model ([`crate::hero_facts_of`]).
     pub facts: Option<QuickFacts>,
     /// The hero's army by slot, exact, for a viewer of its owner's team (GAM-TEM-004, E12
     /// decision 65; E10 T3b2's `HeroInfo::army`; GAM-TEM-003's meeting's ally's hero among them);
-    /// none for every other viewer.
+    /// none for every other viewer, and since E12 T33 none for an ally the hero is disguised to
+    /// (ADV-INF-008, under `ADV-QUIRK-83`).
     pub army: Option<Vec<ArmyStack>>,
 }
 
@@ -78,7 +97,9 @@ pub struct QuickFacts {
 /// `hero`'s quick view to `viewer`, a player that sees it and is not its owner (ADV-INF-007), with
 /// `seers` the viewer's own heroes' Visions reaches ([`crate::visions::seers`]). `facts` holds the
 /// hero's [`QuickFacts`] once a view at [`QUICK_TOP`] derived them, for the hero's other viewers.
-// rule: ADV-INF-007, GAM-TEM-004
+/// Since E12 T33 its stacks disguised where the hero is disguised to the viewer
+/// ([`disguise_to`], ADV-INF-008), the facts untouched, an ally's army by slot then withheld.
+// rule: ADV-INF-007, GAM-TEM-004, ADV-INF-008
 pub(crate) fn quick_view(
     (state, rules): (&GameState, &GameRuleset),
     hero: &HeroOnMap,
@@ -95,22 +116,121 @@ pub(crate) fn quick_view(
     } else {
         1
     };
-    let words = rules.adventure().params().monsters();
+    let disguise = disguise_to(state, rules, hero, (viewer, ours));
+    // The owner's chosen faction (TWN-SET-001), read at Expert alone.
+    let faction = (disguise == Some(DISGUISE_FACTION))
+        .then(|| state.player_tavern(hero.owner))
+        .flatten()
+        .and_then(|tavern| tavern.faction);
     HeroQuickView {
         level,
-        stacks: (hero.army.iter())
-            .take_while(|_| level > 0)
-            .map(|stack| GarrisonStackView {
-                creature: stack.creature,
-                count_word: Some(words.map_or(0, |w| w.count_word(stack.count))),
-                count: (level == QUICK_TOP).then_some(stack.count),
-            })
-            .collect(),
+        stacks: shown_stacks(
+            (rules.core(), rules.adventure()),
+            (&hero.army, disguise, faction),
+            level,
+        ),
         facts: (level == QUICK_TOP)
             .then(|| *facts.get_or_insert_with(|| quick_facts(state, rules, hero.id)))
             .flatten(),
-        army: (ours && level > 0).then(|| hero.army.clone()),
+        army: (ours && level > 0 && disguise.is_none()).then(|| hero.army.clone()),
     }
+}
+
+/// `hero`'s Disguise level as `viewer`, not its owner, sees it (ADV-INF-008; E12 T33, increment
+/// 3's design note §46): its day's level (`h3_adventure::DaySpells::disguise`) for a viewer of
+/// another team, and for one of its owner's team (`ours`) under `ADV-QUIRK-83` (the original's
+/// `hero_displayed_army` 0x52EAD0 tests no viewer) but while the viewer's open meeting holds it
+/// (GAM-TEM-003: the exchange screen shows the army as it is; *agent's call*, E12 T33: the view is
+/// true then, since a viewer's fold builds the army by slot from the view's stacks, and the
+/// original opens no popup over its exchange screen); none otherwise.
+// rule: ADV-INF-008
+// quirk: ADV-QUIRK-83
+pub(crate) fn disguise_to(
+    state: &GameState,
+    rules: &GameRuleset,
+    hero: &HeroOnMap,
+    (viewer, ours): (PlayerId, bool),
+) -> Option<u8> {
+    let level = state.adventure().day_spells(hero.id).disguise?;
+    let shown = !ours
+        || (rules.core().quirks().is_enabled(DISGUISE_TO_ALLIES)
+            && state.meeting_ally_of(viewer) != Some(hero.id));
+    shown.then_some(level)
+}
+
+/// The stacks a hero quick view at `level` shows of `army`, a hero's army by slot (ADV-INF-007,
+/// ADV-INF-008; `hero_displayed_army` 0x52EAD0 from 0x52EF5C; E12 T33, increment 3's design note
+/// §46), in slot order, none at level 0: each its creature and its count's word, at
+/// [`QUICK_TOP`] its count too. Disguised at `disguise` (the hero's Disguise level, none where the
+/// viewer sees it true): every stack shows the army's most valuable type below Expert and the
+/// most valuable creature of `faction`, the owner's chosen faction, at Expert
+/// ([`disguised_type`]); from Advanced every count shows 0 (at level 1 the word of 0, the first).
+/// The core's creatures are the game's (an RoE ruleset's are the RoE game's). Public for a client
+/// that draws its own hero's quick view as the original does (A-72, `ADV-QUIRK-85`: the engine's
+/// own views stay true).
+// rule: ADV-INF-007, ADV-INF-008
+#[must_use]
+pub fn shown_stacks(
+    (core, part): (&Ruleset, &AdventureRuleset),
+    (army, disguise, faction): (&[ArmyStack], Option<u8>, Option<FactionId>),
+    level: u8,
+) -> Vec<GarrisonStackView> {
+    if level == 0 || army.is_empty() {
+        return Vec::new();
+    }
+    let shown = disguise.and_then(|disguise| disguised_type(core, army, disguise, faction));
+    let hidden = disguise.is_some_and(|disguise| disguise >= DISGUISE_COUNTS);
+    let words = part.params().monsters();
+    (army.iter())
+        .map(|stack| {
+            let count = if hidden { 0 } else { stack.count };
+            GarrisonStackView {
+                creature: shown.unwrap_or(stack.creature),
+                count_word: Some(words.map_or(0, |w| w.count_word(count))),
+                count: (level == QUICK_TOP).then_some(count),
+            }
+        })
+        .collect()
+}
+
+/// The creature every stack of a non-empty `army` shows as under Disguise at `level`
+/// (ADV-INF-008), by the core's AI value (creature +0x40): below Expert the army's most valuable
+/// type, the first in slot order on a tie (0x52EF91's loop: a strict comparison, read at E12 T33;
+/// its empty slot weighed at creature −1's 12, `ADV-QUIRK-84`, preserve: the result is the
+/// non-empty stacks' while every creature is worth more); at Expert the most valuable creature
+/// of `faction` but the war machines, ids from the highest down and the first on a tie, so the
+/// highest id (0x52EFDF: the original's ids 144 down, 117 in an RoE game; the engine's order the
+/// original's with the war machines apart). A `faction` of none matches the factionless
+/// creatures (the owner's faction −1 against each creature's −1, read at E12 T33: the neutrals',
+/// not the army's). None where nothing matches: the true types (0x52F0C4).
+// quirk: ADV-QUIRK-84
+fn disguised_type(
+    core: &Ruleset,
+    army: &[ArmyStack],
+    level: u8,
+    faction: Option<FactionId>,
+) -> Option<CreatureTypeId> {
+    let value = |creature| core.creature(creature).map_or(0, |info| info.ai_value);
+    let better = |best, next| {
+        if value(next) > value(best) {
+            next
+        } else {
+            best
+        }
+    };
+    if level < DISGUISE_FACTION {
+        return (army.iter()).map(|stack| stack.creature).reduce(better);
+    }
+    let of_faction = |creature: &CreatureTypeId| {
+        core.creature(*creature).is_some_and(|info| {
+            info.faction == faction && !info.flags.contains(CreatureFlag::WarMachine)
+        })
+    };
+    (0..core.creature_count())
+        .rev()
+        .filter_map(CreatureTypeId::from_index)
+        .filter(of_faction)
+        .reduce(better)
 }
 
 /// `hero`'s [`QuickFacts`], a hero on the map: its owner's derivation ([`crate::hero_facts_of`])

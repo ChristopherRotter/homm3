@@ -34,6 +34,12 @@ const HERO: HeroId = HeroId::new(0);
 /// `t:scuttle`, under `profile`: the pack's, or since E08 T143b `t:charged` (`ADV-QUIRK-55` on),
 /// since E24 M6 T5f2 `t:own_tile` (`ADV-QUIRK-86` on).
 fn cast_core(profile: &str) -> Ruleset {
+    cast_core_with(profile, |_| {})
+}
+
+/// [`cast_core`] with its pack changed by `edit` before the compile (E12 T33: the creatures'
+/// values and factions, a profile of its own).
+pub(super) fn cast_core_with(profile: &str, edit: impl FnOnce(&mut ContentPack)) -> Ruleset {
     let mut pack = core_pack(false);
     pack.profiles.push(ProfileDef {
         key: key("t:charged"),
@@ -68,6 +74,7 @@ fn cast_core(profile: &str) -> Ruleset {
         effect: [1, 2, 3, 4],
         granted_by_name_only: false,
     });
+    edit(&mut pack);
     Ruleset::compile(&[pack], profile).unwrap()
 }
 
@@ -90,7 +97,14 @@ pub(super) fn cast_rules_with(
     profile: &str,
     bind: impl FnOnce(&mut [AdventureSpellDef]),
 ) -> GameRuleset {
-    let core = Arc::new(cast_core(profile));
+    cast_rules_on(Arc::new(cast_core(profile)), bind)
+}
+
+/// [`cast_rules_with`] over `core` (E12 T33: [`cast_core_with`]'s).
+pub(super) fn cast_rules_on(
+    core: Arc<Ruleset>,
+    bind: impl FnOnce(&mut [AdventureSpellDef]),
+) -> GameRuleset {
     let mut pack = adventure_pack(vec![88, 25], 2);
     pack.spells = vec![
         AdventureSpellDef {
