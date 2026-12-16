@@ -1482,3 +1482,19 @@ through the shared branch): the user's consent with the task.
   (339), Town Portal's list (the second town): **222 of 222 frames read back exact, 222 of 222
   changes the headless loop's, 257 of 257 made afresh the same** (the first two runs showed the
   click's frame before the answer: 3 changes; fixed).
+- **Master merged** twice more: 0692fda's successors (#1710, and #1712 E12 T31, which took protocol
+  v144: the query is **v145**; conflicts in `h3-protocol`'s query files and tests, `h3_game`'s
+  exports, `testing.rs`' flags and the server inbox, resolved); the faithful core hash with the
+  flag on master's 0xb2c741512b0dece8 (the shared branch re-patched after #1705).
+- **Checks:** clippy `-D warnings` on `h3-adventure`, `h3-game`, `h3-protocol`, `h3-content`,
+  `h3-harvest`, `h3-server` and the clients' workspace; tests of `h3-adventure` (833),
+  `h3-game` (1054), `h3-protocol` (284), `h3-server` (206), `h3-sim` (166), `h3-map-view` (987);
+  the 180 adventure replays and the three shipped verified (release `h3`); both bot reports
+  regenerated, unchanged but the `engine` line; `h3map.py drawn` in full (`cast-door-own` new and
+  recorded, every other situation and sequence the same, the scripted ones with the release
+  engine binaries); `verify-once.sh clients --base origin/master` verified (code 7a024293 on
+  9589f9e; earlier runs found rustfmt, a test session's `cast`, and six regions: fixed);
+  `check-lane --cross-lane` ok; the scoped verify with original data, every step passing but
+  `check-lane` (by design). Bench not run: the door's listing gains one flag test and one
+  comparison per hero in its window (`random-play-spells-36` untouched otherwise).
+- **Left:** design-m6 §6.30's "Left"; the shared pull request merges first.
