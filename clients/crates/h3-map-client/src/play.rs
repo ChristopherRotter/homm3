@@ -2316,6 +2316,7 @@ pub(crate) mod tests {
 
     mod duel;
     mod level;
+    mod town;
 
     use h3_map_view::engine::parse;
     use h3_map_view::situation::Situation;
@@ -4742,13 +4743,34 @@ pub(crate) mod tests {
         town.tick(400);
         let lines = town.report();
         assert!(!told(&lines, "the visit's"), "{lines:?}");
-        // The hall's building, the Academy's slot, Build (`hall-build-scholars`' points): the
-        // build's visit's two boxes and two level-ups, the garrison hero's first.
+        let (opening, slot) = town.panel_pictures();
+        // The hall's building; a right press on the Academy's slot holds its popup, no cursor
+        // drawn, its release the hall again; the slot's dialog, Escape its Cancel (E24 M7 T8,
+        // R2-2).
         click(&mut town, 500, (89, 266));
-        town.tick(700);
+        town.tick(600);
+        let right = |town: &mut dyn Dialog, now: u64, down: bool| {
+            let event = if down {
+                Event::Key(Key::RightButton)
+            } else {
+                Event::KeyUp(Key::RightButton)
+            };
+            town.input(&Input::Event(event, None), now);
+        };
+        town.input(&point((400, 280)), 600);
+        right(&mut town, 600, true);
+        assert!(town.hides_cursor());
+        right(&mut town, 650, false);
+        assert!(!town.hides_cursor());
         click(&mut town, 700, (400, 280));
+        key(&mut town, 750, Key::Escape);
+        let lines = town.report();
+        assert!(!told(&lines, "not modelled"), "{lines:?}");
+        // The Academy's slot, Build by Enter (`hall-build-scholars`' points but Build's click):
+        // the build's visit's two boxes and two level-ups, the garrison hero's first.
+        click(&mut town, 800, (400, 280));
         town.tick(900);
-        click(&mut town, 900, (279, 501));
+        key(&mut town, 900, Key::Return);
         town.tick(1000);
         let lines = town.report();
         assert!(told(&lines, "Build"), "{lines:?}");
@@ -4807,11 +4829,34 @@ pub(crate) mod tests {
             ),
             "{lines:?}"
         );
-        // The show's dissolve, its flash and the refresh after the visit.
-        for now in (1700..=3000).step_by(100) {
+        // The show's dissolve (8 steps of 66 ms from the box's close at 1600), its flash from
+        // 2128 (the Academy hovered by the show), a click at its first step + 50 ms: dropped, no
+        // notice of a building's window over the show (E24 M7 T8, R2-1); the show runs on, its
+        // refresh after the visit.
+        for now in [1700, 1800, 1900, 2000, 2100, 2128] {
+            town.tick(now);
+        }
+        click(&mut town, 2178, (400, 280));
+        let lines = town.report();
+        assert!(told(&lines, "an input during a build's show"), "{lines:?}");
+        assert!(!told(&lines, "its notice"), "{lines:?}");
+        for now in (2200..=3000).step_by(100) {
             town.tick(now);
         }
         town.draw(&mut pixels).unwrap();
+        assert!(town.report().is_empty());
+        // The panel's picture the load's after the build, its list slot the day's mark; a move
+        // of the garrison hero's first stack onto its last slot after it keeps them (E24 M7 T8,
+        // R3-5: until the next load).
+        let built = town.panel_pictures();
+        assert_eq!(built.0, opening);
+        assert_ne!(built.1, slot);
+        click(&mut town, 3100, (334, 419));
+        click(&mut town, 3200, (706, 419));
+        town.tick(3300);
+        let lines = town.report();
+        assert!(told(&lines, "Move") && told(&lines, "taken"), "{lines:?}");
+        assert_eq!(town.panel_pictures(), built);
         drop(town);
         assert_eq!(viewed.decision(), None);
         let after = viewed.view().unwrap();

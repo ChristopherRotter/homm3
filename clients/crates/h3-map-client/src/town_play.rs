@@ -12,9 +12,11 @@
 //!   resource bar the model's press; any other press taken at its release as a click (Exit, Split,
 //!   a bar's slot: the original acts there at the release); a press while an OK box shows its
 //!   OK (Enter); the keys Up, Down, Space, Enter and Escape. The right button only over the fort's
-//!   window and the guild (E24 M7 T5d2: a row's hire, a spell's held box) and since E24 M7 T6d4 on
-//!   the bars (below); the town screen's other held boxes are not reached in play
-//!   (*provisional*). A left click on a building of the view: its
+//!   window and the guild (E24 M7 T5d2: a row's hire, a spell's held box), since E24 M7 T6d4 on
+//!   the bars (below) and since E24 M7 T8 (R4-4) wherever the town screen holds its own box
+//!   (`Screen::right_own`: a building's description box or dwelling's popup, the hall's and the
+//!   fort's icons', the list's quick view, the resource bar's, a cell's growth box), each closed
+//!   by the release. A left click on a building of the view: its
 //!   window (below), a building of T6's its notice (`MCL-STUB-7`). An input the model refuses is
 //!   told in the report.
 //! - **A switch** (a slot's press, Up, Down): since E24 M7's T90 read-in (design-m7 §7.56;
@@ -342,9 +344,9 @@ impl Facts {
     }
 
     /// The tile of the shown town's visitor, the viewer's (`town_screen_open`'s `hero_select`
-    /// after the close), none without one.
+    /// after the close), none without one or for an ally's (E24 M7 T8, R3-3).
     pub fn visitor(&self, place: usize) -> Option<[i32; 3]> {
-        let town = self.towns.get(place)?;
+        let town = self.towns.get(place).filter(|t| !t.visitor_ally)?;
         town.visitor.as_ref()?;
         self.list.get(place)?.entrance
     }
@@ -556,7 +558,8 @@ impl<T> Chain<T> {
 pub(crate) struct Bars {
     /// The town.
     pub town: u16,
-    /// Its garrison hero and its visitor (the viewer's), by id.
+    /// Its garrison hero and its visitor (the viewer's, or an ally's on the viewer's own town's:
+    /// E24 M7 T8, R3-3), by id.
     pub heroes: [Option<u16>; 2],
 }
 
@@ -650,8 +653,8 @@ impl Bars {
                 },
             }),
             Ask::Command(command) => Some(command.clone()),
-            // The fort's window, the guild and a hire are not hosted in play yet (M7 T5d: the
-            // opening gives no windows' art, so a click on them asks nothing).
+            // The rest is answered in `Hosted::answer` (the hall, the windows, the hires, the
+            // purchases, the bars' dialogs) before a command is asked of the bars.
             Ask::Split { .. }
             | Ask::View { .. }
             | Ask::Hero(_)
@@ -1327,9 +1330,9 @@ pub(crate) struct Hosted<'f, 's> {
     press: Option<[i32; 2]>,
     /// The mouse as the window's events left it (E24 M7 T5d2: the right button's point).
     mouse: [i32; 2],
-    /// The key a press on a question's button gave (E24 M7 T5d1: Yes Enter, No Escape), its
-    /// release's.
-    asked: Option<Key>,
+    /// The key a press on a question's button gave (E24 M7 T5d1: Yes Enter, No Escape) and the
+    /// button, its release's over it (E24 M7 T8, R3-4).
+    asked: Option<(Key, u16)>,
     /// The model's close's millisecond, then the host's close.
     end: Option<u32>,
     closed: bool,
@@ -1574,12 +1577,11 @@ impl<'f, 's> Hosted<'f, 's> {
             }
         }
         let inputs: Vec<Timed> = input.map(|input| Timed { at, input }).into_iter().collect();
-        // The building under the mouse as the last move's hover found it (a press clears it).
-        let building = self.screen.hovered;
         if let Err(why) = self.screen.play(&inputs, at) {
-            // A building's window not built yet: its notice over the screen.
+            // A building's window not built yet: its notice over the screen; the model's own kind
+            // of refusal, never a click it drops (a build's show, a switch: E24 M7 T8, R2-1).
             // stub: MCL-STUB-7 (the town screen's buildings' windows a notice in play)
-            if matches!(input, Some(Input::Click(_))) && building.is_some() {
+            if why.window.is_some() {
                 let text = self.kit.texts.text(Notice::TownWindow.key(), &Args::new());
                 self.screen.tell(text);
                 self.lines
@@ -1936,14 +1938,14 @@ impl<'f, 's> Hosted<'f, 's> {
     }
 
     /// The hire of the original id `building` in the town shown, at the model's `at` and the host's
-    /// `now` (E24 M7 T5d2): `TownCommand::Recruit` through the session (a horde the engine refuses:
-    /// its creature level's dwelling, as the replay's), M6's recruit dialog laid out from the view
-    /// for the window the click opens; a refusal or a dialog that does not lay out told (the window
-    /// closed at once), an open hire then closed.
+    /// `now` (E24 M7 T5d2): `TownCommand::Recruit` through the session (one the engine refuses:
+    /// the other buildings of its creature line and step by the record's roles, `played::recruiting`,
+    /// since E24 M7 T8), M6's recruit dialog laid out from the view for the window the click opens;
+    /// a refusal or a dialog that does not lay out told (the window closed at once), an open hire
+    /// then closed.
     fn hire_open(&mut self, at: u32, building: u8, now: u64) {
         let place = self.shown();
-        let (Some(listed), Some(shown)) = (self.facts.list.get(place), self.facts.towns.get(place))
-        else {
+        let Some(listed) = self.facts.list.get(place) else {
             return;
         };
         let town = listed.town;
@@ -1951,15 +1953,18 @@ impl<'f, 's> Hosted<'f, 's> {
             .s
             .view()
             .and_then(|v| v.towns.iter().find(|t| t.town == town).map(|t| t.faction));
-        let horde = (shown.creatures.hordes.iter())
-            .find(|&&(h, _)| h == building)
-            .map(|&(_, index)| 30 + index % 7);
+        // The building, then those of its creature line and step by the record's roles (a horde's
+        // dwelling, a dwelling's horde: E24 M7 T8, R3-7, R4-1).
+        let buildings = faction.map_or_else(
+            || vec![building],
+            |f| played::recruiting(self.s.rules(), f, building),
+        );
         if self.fixed.waiting {
-            self.hire_waiting(at, (town, building, horde), now);
+            self.hire_waiting(at, (town, &buildings), now);
             return;
         }
         let mut taken = false;
-        for original in core::iter::once(building).chain(horde) {
+        for &original in &buildings {
             let index = faction.and_then(|f| played::build_index(self.s.rules(), f, original));
             let Some(index) = index else {
                 self.lines.push(format!(
@@ -2021,18 +2026,17 @@ impl<'f, 's> Hosted<'f, 's> {
         }
     }
 
-    /// The hire of the original id `building` (`horde`: its level's dwelling after it) in `town`
-    /// on another player's turn, at the model's `at` and the host's `now` (E24 M8 T5b2c3b,
+    /// The hire of the first of the original ids `buildings` that sells (`played::recruiting`'s) in
+    /// `town` on another player's turn, at the model's `at` and the host's `now` (E24 M8 T5b2c3b,
     /// design-m8 §8.27): no `Recruit` sent (a server refuses it off the player's turn), M6's
     /// recruit dialog laid out read-only from the view's hire (`played::hire`); a hire that does
     /// not read or lay out told (the window closed at once).
-    fn hire_waiting(&mut self, at: u32, (town, building, horde): (u16, u8, Option<u8>), now: u64) {
-        let buildings: Vec<u8> = core::iter::once(building).chain(horde).collect();
+    fn hire_waiting(&mut self, at: u32, (town, buildings): (u16, &[u8]), now: u64) {
         let hire = self
             .s
             .view()
             .ok_or_else(|| "the session gives no view".to_owned())
-            .and_then(|view| played::hire(&view, (town, &buildings), self.s.rules()));
+            .and_then(|view| played::hire(&view, (town, buildings), self.s.rules()));
         let fixed = recruit_play::Fixed {
             layout: self.fixed.layout,
             archives: self.kit.archives(),
@@ -2152,10 +2156,9 @@ impl<'f, 's> Hosted<'f, 's> {
                 self.smith(at, building);
                 return true;
             }
-            Ask::BuyMachine(building) => {
-                self.buy_machine(at, building, now);
-                return true;
-            }
+            // Buy's click played only when the engine took the purchase (E24 M7 T8, R3-2: else
+            // the dialog stays, no box, as a refused build's).
+            Ask::BuyMachine(building) => return self.buy_machine(at, building, now),
             Ask::Transformer(_) => {
                 self.transformer(at);
                 return true;
@@ -2398,11 +2401,12 @@ impl<'f, 's> Hosted<'f, 's> {
     /// `TownCommand::BuyWarMachine` of its index in the faction's record through the session (the
     /// engine gives the machine to the visitor and takes its price), the facts after it the view's,
     /// kept until the purchase's box closes (the town's resource bar drawn again then, 0x5D394F); a
-    /// refusal told.
-    fn buy_machine(&mut self, at: u32, building: u8, now: u64) {
+    /// refusal told. Whether the engine took it (E24 M7 T8, R3-2: else the screen drops Buy's
+    /// click, as [`Self::build`]'s refusal).
+    fn buy_machine(&mut self, at: u32, building: u8, now: u64) -> bool {
         let place = self.shown();
         let Some(town) = self.facts.list.get(place).map(|l| l.town) else {
-            return;
+            return false;
         };
         let faction = (self.s.view()).and_then(|view| {
             view.towns
@@ -2415,7 +2419,7 @@ impl<'f, 's> Hosted<'f, 's> {
             self.lines.push(format!(
                 "at {at} ms: the building {building}: not in the town's record"
             ));
-            return;
+            return false;
         };
         let command = GameCommand::Town {
             command: TownCommand::BuyWarMachine {
@@ -2428,22 +2432,23 @@ impl<'f, 's> Hosted<'f, 's> {
             Ok(Some(why)) => {
                 self.lines
                     .push(format!("at {at} ms: {command:?} refused: {why}"));
-                return;
+                return false;
             }
             Err(why) => {
                 self.lines.push(format!(
                     "at {at} ms: {command:?}: the session's error: {why}"
                 ));
-                return;
+                return false;
             }
         }
-        let after = self.facts_now(at, place);
+        let after = self.facts_after(at, place);
         match after {
             Ok(facts) => self.bar_after_box = Some(&self.chain.push(facts).item),
             Err(why) => self
                 .lines
                 .push(format!("at {at} ms: the facts after it: {why}")),
         }
+        true
     }
 
     /// The Skeleton Transformer's facts given to the screen (E24 M7 T6a4): the ruleset's targets
@@ -2540,7 +2545,7 @@ impl<'f, 's> Hosted<'f, 's> {
                 return true;
             }
         }
-        let after = self.facts_now(at, place);
+        let after = self.facts_after(at, place);
         match after {
             Ok(facts) => {
                 let link = self.chain.push(facts);
@@ -2622,16 +2627,11 @@ impl<'f, 's> Hosted<'f, 's> {
                 "at {at} ms: the build's visit's level-ups (hero, level): {ups:?}"
             ));
         }
-        let after = self.facts_now(at, place);
+        // `town_screen_refresh` leaves the picture as the load drew it, the list's slot the day's
+        // mark (E24 M7 T4c2).
+        let after = self.facts_after(at, place);
         match after {
-            Ok(mut facts) => {
-                // `town_screen_refresh` leaves the picture as the load drew it, the list's slot
-                // the day's mark (E24 M7 T4c2).
-                if let (Some(now), Some(before)) =
-                    (facts.towns.get_mut(place), self.facts.towns.get(place))
-                {
-                    now.keep_panel(before);
-                }
+            Ok(facts) => {
                 let link = self.chain.push(facts);
                 self.facts = &link.item;
                 match self.facts.town(&mut self.kit, place) {
@@ -2767,6 +2767,21 @@ impl<'f, 's> Hosted<'f, 's> {
         self.facts_with(place, &screens)
     }
 
+    /// The facts of the town at `place` after a change at the model's `at` ([`Self::facts_now`]):
+    /// the panel's picture and the list as the load drew them (`TownShown::keep_panel`: a build's
+    /// `town_screen_refresh` leaves them, E24 M7 T4c2, and nothing after it draws them again,
+    /// `town_garrison_click`'s end redrawing the bars alone, §7.22), until the next load, a
+    /// switch's (E24 M7 T8, R3-5; *provisional*, M7's review list: no recording has a change after
+    /// a build).
+    fn facts_after(&mut self, at: u32, place: usize) -> Result<Facts, String> {
+        let mut facts = self.facts_now(at, place)?;
+        if let (Some(now), Some(before)) = (facts.towns.get_mut(place), self.facts.towns.get(place))
+        {
+            now.keep_panel(before);
+        }
+        Ok(facts)
+    }
+
     /// The awaited town screen's facts asked again at the model's `at` (E24 M7's T90 read-in,
     /// design-m7 §7.56, *provisional*: a server's answer come after the load or a command): once
     /// it came and changed, the facts from the view with it (the panel's picture and list as the
@@ -2846,7 +2861,7 @@ impl<'f, 's> Hosted<'f, 's> {
     /// from the session's view as it is (both resource bars' treasury with them); whether they
     /// were (else told).
     fn give_after(&mut self, at: u32, place: usize) -> bool {
-        match self.facts_now(at, place) {
+        match self.facts_after(at, place) {
             Ok(facts) => {
                 let link = self.chain.push(facts);
                 self.facts = &link.item;
@@ -2943,8 +2958,8 @@ impl<'f, 's> Hosted<'f, 's> {
         })
     }
 
-    /// The model's input of the window's event, the press kept for its release.
-    fn input_of(&mut self, event: Event) -> Option<Input> {
+    /// The model's input of the window's event at the model's `t`, the press kept for its release.
+    fn input_of(&mut self, event: Event, t: u32) -> Option<Input> {
         let boxed = self.screen.popup.as_ref().is_some_and(|p| !p.held);
         if let Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. } = event {
             self.mouse = [x, y];
@@ -2960,17 +2975,34 @@ impl<'f, 's> Hosted<'f, 's> {
                 Input::Release([x, y])
             }),
             // A question's buttons (E24 M7 T5d1, the spell book's offer): Yes its Enter, No its
-            // Escape, a press elsewhere nothing (the model takes the question's keys alone).
+            // Escape, a press elsewhere nothing (the model takes the question's keys alone); the
+            // release acts over the button pressed alone (E24 M7 T8, R3-4: as
+            // `h3_ui::input::Buttons::release`), elsewhere it goes up without its action.
             Event::Click { down: true, at } if boxed && self.question() => {
                 self.asked = match self.question_button([at.0, at.1]) {
-                    Some(message::YES) => Some(Key::Return),
-                    Some(message::NO) => Some(Key::Escape),
+                    Some(button @ message::YES) => Some((Key::Return, button)),
+                    Some(button @ message::NO) => Some((Key::Escape, button)),
                     _ => None,
                 };
-                self.asked.map(Input::KeyDown)
+                self.asked.map(|(key, _)| Input::KeyDown(key))
             }
-            Event::Click { down: false, .. } if boxed && self.question() => {
-                self.asked.take().map(Input::KeyUp)
+            Event::Click {
+                down: false,
+                at: (x, y),
+            } if boxed && self.question() => {
+                let (key, button) = self.asked.take()?;
+                if self.question_button([x, y]) == Some(button) {
+                    return Some(Input::KeyUp(key));
+                }
+                let at = t.max(self.screen.now());
+                if let Err(why) = self.screen.play(&[], at) {
+                    self.lines.push(why.to_string());
+                }
+                self.screen.offer_released(at);
+                self.lines.push(format!(
+                    "at {at} ms: the question's button released away from it"
+                ));
+                None
             }
             Event::Click { down: true, .. } if boxed => Some(Input::KeyDown(Key::Return)),
             Event::Click { down: false, .. } if boxed => Some(Input::KeyUp(Key::Return)),
@@ -3026,16 +3058,29 @@ impl<'f, 's> Hosted<'f, 's> {
             Event::KeyUp(SdlKey::RightButton) if self.screen.window_open().is_some() => {
                 Some(Input::RightRelease(self.mouse))
             }
+            // The right button over the hall (E24 M7 T8, R2-2): a slot's building's dialog held as
+            // a popup until its release.
+            Event::Key(SdlKey::RightButton) if self.screen.hall_open().is_some() => {
+                Some(Input::RightPress(self.mouse))
+            }
+            Event::KeyUp(SdlKey::RightButton) if self.screen.hall_open().is_some() => {
+                Some(Input::RightRelease(self.mouse))
+            }
             // A right press on the bars (E24 M7 T6d4, design-m7 §7.54; `town_screen_bars_right`
             // 0x5D4060): a portrait's frame with its hero holds the hero's quick view, a slot with
-            // a stack its creature dialog with the town; the rest of the town screen's held boxes
-            // not taken in play (*provisional*). Its release closes what it holds.
+            // a stack its creature dialog with the town; since E24 M7 T8 (R4-4) the town screen's
+            // own held boxes too (`Screen::right_own`: a building's description box or dwelling's
+            // popup, the icons', the list's, the resource bar's, a cell's growth box). Its release
+            // closes what it holds.
             Event::Key(SdlKey::RightButton) if self.over.is_none() && self.level_up.is_none() => {
                 let input = Input::RightPress(self.mouse);
-                matches!(self.screen.ask(input), Some(Ask::Quick(_) | Ask::Held(_)))
-                    .then_some(input)
+                (matches!(self.screen.ask(input), Some(Ask::Quick(_) | Ask::Held(_)))
+                    || self.screen.right_own(self.mouse))
+                .then_some(input)
             }
-            Event::KeyUp(SdlKey::RightButton) if self.over.is_some() => {
+            Event::KeyUp(SdlKey::RightButton)
+                if self.over.is_some() || self.screen.popup.as_ref().is_some_and(|p| p.held) =>
+            {
                 Some(Input::RightRelease(self.mouse))
             }
             Event::Key(key) => key_of(key).map(Input::KeyDown),
@@ -3047,6 +3092,33 @@ impl<'f, 's> Hosted<'f, 's> {
     /// Whether the box over the screen is a question (E24 M7 T5d1: the spell book's offer).
     fn question(&self) -> bool {
         (self.screen.popup.as_ref()).is_some_and(|p| matches!(p.shows, Shows::Ask { .. }))
+    }
+
+    /// The panel's town picture of the town shown and its list slot's, as its newest facts hold
+    /// them (a test's).
+    #[cfg(test)]
+    pub(crate) fn panel_pictures(&self) -> (u32, Option<u32>) {
+        let panel = self.facts.towns[self.shown()].panel.facts();
+        let slot = (panel.list.place).and_then(|p| panel.list.frames.get(p).copied());
+        (panel.picture, slot)
+    }
+
+    /// The model of the screen (a test's: E24 M7 T8, R3-6).
+    #[cfg(test)]
+    pub(crate) const fn screen(&self) -> &Screen<'f> {
+        &self.screen
+    }
+
+    /// Whether facts after a purchase wait for its box's close (a test's: E24 M7 T8, R3-6).
+    #[cfg(test)]
+    pub(crate) const fn after_box(&self) -> bool {
+        self.bar_after_box.is_some()
+    }
+
+    /// The question's button at `point` (a test's: E24 M7 T8, R3-4).
+    #[cfg(test)]
+    pub(crate) fn question_at(&mut self, point: [i32; 2]) -> Option<u16> {
+        self.question_button(point)
     }
 
     /// The question's button at `point` (its Yes or No), none elsewhere or where its box does not
@@ -3109,7 +3181,7 @@ impl Dialog for Hosted<'_, '_> {
             }
             return;
         }
-        if let Some(given) = self.input_of(event) {
+        if let Some(given) = self.input_of(event, t) {
             self.play(t, Some(given), now);
         }
     }

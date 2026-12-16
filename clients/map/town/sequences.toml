@@ -8,6 +8,17 @@
 # (timelines/drawn.txt ours' frames): `drawn = false` one ours does not draw yet (since T2c2b a
 # selection, the switches and Space: T2c3's; since M7 T4c2 none: the hall's eight drawn; since
 # T5c2 none: the fort's, the guild's and the hires' twelve drawn).
+#
+# `engine` (E24 M7 T8, R4-2): why play's replay (`town-frames --engine`,
+# `h3map.played_town_sequences`) is known not to be the original's, "; " between two reasons, each
+# one of `h3map.TOWN_ENGINE_REASONS`: "the harness's written heroes" (a garrison hero or a walked
+# visitor with its army the harness writes into the original's game: no engine's map holds them),
+# "the harness's written treasury" (Red's `resources` no difficulty's start: the engine begins at
+# its own), "the visitor's random starting army" (a visitor given no army carries the game's random
+# one: the original's draw is not the engine's), "MCL-Q38's list order" (play's list is not the
+# original's: the kept place opens another town), "MCL-STUB-207's build visit" (the replay gives
+# no build's visit with `--engine`). The played run fails on a sequence not exact without the key,
+# and on one exact with it.
 
 [[sequence]]
 id = "dungeon-opening"
@@ -71,6 +82,7 @@ situation = "castle-heroes"
 town = [20, 20]
 ms = 3400
 why = "Each panel item's status text (design §7.8), the bars' (E09 T62's)."
+engine = "the harness's written heroes"
 inputs = [
     { at = 400, pointer = [99, 432] },
     { at = 480, pointer = [141, 432] },
@@ -120,6 +132,7 @@ situation = "castle-heroes"
 town = [20, 20]
 ms = 4400
 why = "Held right presses: the hall's and the fort's icons, a cell, its text, a list slot, the disabled up arrow, an amount, an area, the date, an empty cell."
+engine = "the harness's written heroes"
 inputs = [
     { at = 400, rpress = [99, 432] },
     { at = 700, rrelease = [99, 432] },
@@ -141,6 +154,30 @@ inputs = [
     { at = 3900, rrelease = [700, 587] },
     { at = 4000, rpress = [148, 475] },
     { at = 4200, rrelease = [148, 475] },
+]
+
+# The panel's held boxes on a situation with no written hero (E24 M7 T8, R4-4: `castle-panel-right`
+# runs on `castle-heroes`, whose heroes the harness writes, so `--engine` cannot compare play's
+# growth box there): Ashford's two cells (the Halberdiers' 14 and the Archangels' 1, a Fort adding
+# none), the second's text, the hall's and the fort's icons. Recorded twice (E24 M7 T8), drawn and
+# played exact.
+[[sequence]]
+id = "upgrade-panel-right"
+situation = "castle-upgrade"
+town = [20, 20]
+ms = 2300
+why = "Held right presses on a town the engine begins as the original: the first cell's growth box, the second cell's and its text's, the hall's and the fort's icons."
+inputs = [
+    { at = 400, rpress = [38, 475] },
+    { at = 700, rrelease = [38, 475] },
+    { at = 800, rpress = [93, 475] },
+    { at = 1100, rrelease = [93, 475] },
+    { at = 1200, rpress = [93, 501] },
+    { at = 1500, rrelease = [93, 501] },
+    { at = 1600, rpress = [99, 432] },
+    { at = 1900, rrelease = [99, 432] },
+    { at = 2000, rpress = [141, 432] },
+    { at = 2200, rrelease = [141, 432] },
 ]
 
 # The eighth cell is mute (design §7.6): the Portal's creature in a Dungeon with all seven
@@ -207,6 +244,7 @@ situation = "castle-heroes"
 town = [20, 20]
 ms = 1300
 why = "The garrison hero's first stack clicked (selected), Split hovered and clicked (the split mode)."
+engine = "the harness's written heroes"
 inputs = [
     { at = 400, click = [334, 419] },
     { at = 600, pointer = [768, 397] },
@@ -295,6 +333,7 @@ town = [20, 20]
 ms = 1200
 every = [[400, 450], [800, 850]]
 why = "Space pressed twice: the two heroes swapped and back."
+engine = "the harness's written heroes"
 inputs = [
     { at = 400, keydown = "space" },
     { at = 450, keyup = "space" },
@@ -313,6 +352,7 @@ ms = 1200
 music = true
 every = [[400, 1100]]
 why = "Exit clicked: the town screen ended, the visitor selected, the map back."
+engine = "the harness's written heroes"
 inputs = [
     { at = 400, click = [768, 559] },
 ]
@@ -352,6 +392,7 @@ situation = "castle-visit"
 town = [20, 20]
 ms = 1100
 why = "The opening's visit (E24 M7 T3a2, design §7.21): the garrison hero's Stables box (GENRLTXT 581) at the fade in's end, then the visitor's at the first's close; then the steps."
+engine = "the harness's written heroes"
 visit = [{ kind = "stables" }, { kind = "stables" }]
 inputs = [
     { at = 500, keydown = "Return" },
@@ -485,6 +526,7 @@ town = [20, 20]
 ms = 1600
 every = [[400, 450], [800, 850]]
 why = "Space twice with the game's own garrison hero (both fields read: §7.13's open point), then the visitor's portrait selected and the garrison hero's clicked (mode 9)."
+engine = "the harness's written heroes"
 inputs = [
     { at = 400, keydown = "space" },
     { at = 450, keyup = "space" },
@@ -537,6 +579,7 @@ situation = "castle-hall"
 town = [20, 20]
 ms = 1600
 why = "The hall opened by a click on the City Hall (12), the Tavern's slot hovered, closed by Exit's click; opened again, closed by Escape: the town screen refreshed each time."
+engine = "MCL-Q38's list order"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 600, pointer = [497, 72] },
@@ -552,6 +595,7 @@ situation = "castle-hall"
 town = [20, 20]
 ms = 1500
 why = "The Tavern's dialog from its slot, Build's and Cancel's hovers, Cancel (the hall again), Enter (Exit's key: the town screen)."
+engine = "MCL-Q38's list order"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 600, click = [497, 72] },
@@ -569,6 +613,7 @@ town = [20, 20]
 ms = 2500
 every = [[900, 2400]]
 why = "The Tavern built: Build pressed, the hall closed, the Tavern dissolved in (8 x 66 ms), its outline flashed (7 x 100 ms, Town Outlines on), the screen refreshed."
+engine = "MCL-Q38's list order"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 700, click = [497, 72] },
@@ -583,6 +628,7 @@ ms = 2500
 outlines = 0
 every = [[900, 2400]]
 why = "hall-build with Town Outlines off: the dissolve, the flash's steps without an outline."
+engine = "MCL-Q38's list order"
 inputs = [
     { at = 400, click = [108, 255] },
     { at = 700, click = [497, 72] },
@@ -622,6 +668,7 @@ town = [20, 20]
 ms = 2500
 every = [[900, 2400]]
 why = "The Dungeon's Mage Guild 5 built with the Mana Vortex standing: the Vortex's piece's counter + 10 before the dissolve."
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, click = [89, 266] },
     { at = 700, click = [303, 176] },
@@ -635,6 +682,7 @@ town = [20, 20]
 ms = 2500
 every = [[900, 2400]]
 why = "The upgraded Griffin Tower (39) built with the Griffin Bastion (18) standing: both turn into the upgraded Bastion (19), the piece shown."
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, click = [108, 282] },
     { at = 700, click = [497, 384] },
@@ -652,6 +700,7 @@ seed = 1
 ms = 3700
 every = [[900, 3600]]
 why = "The Academy of Battle Scholars built with a garrison hero and a visitor at level 1: each hero's Academy box (1 000 points) and level-up dialog (the left offer, OK) before the dissolve, the flash and the refresh."
+engine = "the harness's written heroes; MCL-STUB-207's build visit"
 build_visit = [
     { kind = "scholars", points = 1000 },
     { kind = "level", hero = 1, level = 2 },
@@ -681,6 +730,7 @@ town = [20, 20]
 ms = 3100
 every = [[900, 3000]]
 why = "The Stables built with a garrison hero and a visitor: each hero's Stables box before the dissolve, the flash and the refresh."
+engine = "the harness's written heroes; MCL-STUB-207's build visit"
 build_visit = [{ kind = "stables" }, { kind = "stables" }]
 inputs = [
     { at = 400, click = [108, 282] },
@@ -823,6 +873,7 @@ town = [20, 20]
 seed = 1
 ms = 1600
 why = "The visitor (no spell book) at the guild: GENRLTXT 215 with the book's picture, Yes by Enter: the book bought (500 gold), the window opened; Exit by Enter (the heroes learn, the screen refreshed)."
+engine = "the visitor's random starting army"
 inputs = [
     { at = 400, click = [752, 172] },
     { at = 700, keydown = "Return" },
@@ -838,6 +889,7 @@ town = [20, 20]
 seed = 1
 ms = 1200
 why = "The book's offer declined by Escape: no window, the town screen again."
+engine = "the visitor's random starting army"
 inputs = [
     { at = 400, click = [752, 172] },
     { at = 700, keydown = "Escape" },
@@ -851,6 +903,7 @@ town = [20, 20]
 seed = 1
 ms = 1200
 why = "Red with 400 gold: GENRLTXT 214 with the book's picture in an OK box (Enter), no window."
+engine = "the harness's written treasury; the visitor's random starting army"
 inputs = [
     { at = 400, click = [752, 172] },
     { at = 700, keydown = "Return" },
@@ -877,6 +930,7 @@ town = [20, 20]
 seed = 1
 ms = 1200
 why = "The Griffin Bastion (18) pressed: the hire of its level's index (the Griffins), closed by Close."
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, click = [126, 115] },
     { at = 700, click = [465, 345] },
@@ -895,6 +949,7 @@ town = [20, 20]
 seed = 1
 ms = 2000
 why = "The Blacksmith (16) with a visitor wearing no machine: the dialog, its hovers (Buy, Cancel, the machine: none), the machine stepping every 100 ms, a right press held (the Ballista's description), Buy: the purchase's OK box (Enter), the resource bar redrawn."
+engine = "the visitor's random starting army"
 inputs = [
     { at = 400, click = [306, 316] },
     { at = 600, pointer = [309, 433] },
@@ -914,6 +969,7 @@ town = [20, 20]
 seed = 1
 ms = 1300
 why = "The visitor wears a Ballista: Buy disabled (its hover, a click on it does nothing), Cancel."
+engine = "the visitor's random starting army"
 inputs = [
     { at = 400, click = [306, 316] },
     { at = 600, pointer = [309, 433] },
@@ -928,6 +984,7 @@ town = [20, 20]
 seed = 1
 ms = 1900
 why = "A Stronghold: the Ballista Yard (22) sells the Ballista (Cancel), its Blacksmith the Ammo Cart (Buy, the purchase's box)."
+engine = "the visitor's random starting army"
 inputs = [
     { at = 400, click = [648, 342] },
     { at = 600, pointer = [309, 433] },
@@ -1010,6 +1067,7 @@ town = [20, 20]
 seed = 1
 ms = 1300
 why = "The left press on the Silo and the Grail's building: each its description in an OK box (Enter)."
+engine = "the visitor's random starting army"
 inputs = [
     { at = 400, click = [506, 259] },
     { at = 600, keydown = "Return" },
@@ -1048,7 +1106,7 @@ inputs = [
 # M6's dialogs over the town screen (E24 M7 T6d2; design §7.50, §7.51): the hero screen from a
 # portrait (mode 4) and its close, the right presses on the bars (the hero quick view at
 # (320, 370), the held creature dialog with the town), the creature dialog's Upgrade and its
-# question, a visit's level-ups. Ours draws none of them yet (`drawn = false` until T6d3).
+# question, a visit's level-ups. Drawn since T6d3 (design §7.52, §7.53).
 
 [[sequence]]
 id = "hero-screen"
@@ -1057,6 +1115,7 @@ town = [20, 20]
 seed = 1
 ms = 2600
 why = "The visitor's portrait selected and clicked again: its hero screen (Dismiss disabled), a stack moved there, closed by Escape (the town screen after it, the bars with the move); the garrison hero's likewise, closed by Enter."
+engine = "the harness's written heroes"
 inputs = [
     { at = 400, click = [270, 515] },
     { at = 600, click = [270, 515] },
@@ -1077,6 +1136,7 @@ situation = "castle-heroes"
 town = [20, 20]
 ms = 2500
 why = "Held right presses: the visitor's portrait and the garrison hero's (the hero quick view at (320, 370)), a garrison hero's stack and a visitor's (the creature dialog held at (119, 20) with the town), an empty slot (nothing)."
+engine = "the harness's written heroes"
 inputs = [
     { at = 400, rpress = [270, 515] },
     { at = 700, rrelease = [270, 515] },
@@ -1144,6 +1204,7 @@ town = [20, 20]
 seed = 1
 ms = 1900
 why = "The opening's visit: the garrison hero's Mana Vortex and Academy boxes, its level-up dialog (the left offer, OK), the visitor's Academy box and level-up dialog, each over the town screen."
+engine = "the harness's written heroes"
 visit = [
     { kind = "vortex" },
     { kind = "scholars", points = 1000 },

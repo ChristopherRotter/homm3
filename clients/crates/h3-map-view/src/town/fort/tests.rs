@@ -13,6 +13,9 @@ use std::sync::OnceLock;
 
 use crate::town::panel::TownLayout;
 
+/// The Dungeon's Portal of Summoning (its record's building of the role `portal`).
+const PORTAL: u8 = 22;
+
 /// The repository's packs, Complete's content, the faithful profile.
 fn rules() -> &'static GameRuleset {
     static RULES: OnceLock<GameRuleset> = OnceLock::new();
@@ -184,6 +187,13 @@ fn a_portals_row_and_what_lacks() {
         ),
         (PORTAL, 0, Some(14), Some(0), true)
     );
+    // A Portal's creature told in a town whose record has no building of the role (E24 M7 T8,
+    // R2-4: the record's, no faction's code): no eighth row.
+    let castle = Town {
+        faction: 0,
+        ..dungeon
+    };
+    assert_eq!(super::rows(rules(), tables(), &castle).unwrap().len(), 7);
     // A faction the rules lack; a Portal's creature they lack; creatures the tables lack.
     assert_eq!(rules_lacking(9, None, tables()), None);
     let unknown = Some((Handle::from_raw(9_999), 1));

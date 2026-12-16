@@ -103,6 +103,7 @@ fn a_dwellings_or_a_hordes_creature() {
             })
             .collect(),
         hordes: vec![(18, 1), (19, 8)],
+        ..TownCreatures::default()
     };
     assert_eq!(creatures.of_building(30).unwrap().number, 0);
     assert_eq!(creatures.of_building(43).unwrap().number, 13);

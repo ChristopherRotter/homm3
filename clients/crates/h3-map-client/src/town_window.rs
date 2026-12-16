@@ -233,7 +233,7 @@ enum Window {
 pub(crate) fn fort_rows(
     sources: (&h3_game::GameRuleset, &h3_view::tables::Tables),
     (town, shown, owned): (&h3_towns::Town, &TownBuildings, bool),
-    facts: (u8, &[u8], &[u8]),
+    facts: (u8, &[u8]),
     screen: Option<&h3_protocol::wire::game::TownScreen>,
 ) -> Result<(Vec<fort::Row>, [i32; 2]), String> {
     fort::view_rows(sources, (town, shown, owned, screen), facts)
@@ -293,7 +293,11 @@ fn draw(options: &Options) -> Result<(), String> {
         .towns()
         .town(engine_town.faction())
         .ok_or("the rules have no record of the town's faction")?;
-    let standing = originals(town_record, engine_town.standing(town_record));
+    // As play reads it: a dwelling beside its base horde standing (E24 M7 T8, R4-1).
+    let standing = originals(
+        town_record,
+        h3_map_view::town::played::standing(&engine_town, town_record),
+    );
     let every_built = originals(town_record, engine_town.built());
     // The kept sets hold the screen's own pieces too (display pieces, the halls' companions), no
     // building of the engine's record: those compared alone.
@@ -353,7 +357,7 @@ fn draw(options: &Options) -> Result<(), String> {
             let (rows, ours) = fort_rows(
                 (&rules, &tables),
                 (&engine_town, &shown, town.owner.is_some()),
-                (kept.faction, &standing, &every_built),
+                (kept.faction, &every_built),
                 None,
             )?;
             let theirs = if kept.portal[0] < 0 {
