@@ -301,6 +301,11 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 45,
             query: game::GameQuery::CastTargets { hero: 3, spell: 8 },
         },
+        // E24 M6 T6c1a (v147).
+        ClientMessage::GameQuery {
+            seq: 46,
+            query: game::GameQuery::Rumour,
+        },
     ];
     out.extend(
         commands()
@@ -1450,6 +1455,36 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 }),
             },
         },
+        // E24 M6 T6c1a (v147): the tavern's rumour, each kind, and none.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 51,
+            answer: game::GameAnswer::Rumour { rumour: None },
+        },
+    ]);
+    out.extend(
+        [
+            game::Rumour::Text { row: 255 },
+            game::Rumour::Map { index: 3 },
+            game::Rumour::Leader {
+                statistic: game::LeaderStatistic::Income,
+                player: 1,
+            },
+            game::Rumour::GrailRegion {
+                region: 7,
+                underground: true,
+            },
+            game::Rumour::GrailTerrain { terrain: 2 },
+        ]
+        .map(|rumour| ServerMessage::GameAnswer {
+            n: 9,
+            seq: 52,
+            answer: game::GameAnswer::Rumour {
+                rumour: Some(rumour),
+            },
+        }),
+    );
+    out.extend([
         // E16 M5 T22a: a player's message as a spectator sees it.
         ServerMessage::GameWatched {
             n: 3,

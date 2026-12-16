@@ -597,7 +597,13 @@ pub mod wire;
 /// told after a command's other events to each viewer whose view changed or who newly sees the
 /// hero, replacing `GameEvent::HeroStackSeen`. A meeting's ally's hero's army (GAM-TEM-003) is
 /// the quick view's.
-pub const PROTOCOL_VERSION: u32 = 146;
+/// v147 (E24 M6 T6c1a, the map client lane's sub-lane 1, `cross-lane`; GAM-RUM-001 to -005,
+/// MCL-Q222, MCL-Q223; design note `E24-design-m6.md` §6.33): the tavern's rumour,
+/// `wire::game::GameQuery::Rumour` answered by `GameAnswer::Rumour` (`wire::game::Rumour`: a text
+/// rumour's row, a map's rumour's index, a statistic's single leader, the buried Grail's region and
+/// level or its tile's terrain; never text, never the tile), the game's one rumour told to a
+/// human player while its tavern may open (the Thieves' Guild's gate); never kept or told.
+pub const PROTOCOL_VERSION: u32 = 147;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

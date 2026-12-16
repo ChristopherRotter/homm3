@@ -155,6 +155,7 @@ fn static_layer_validates(m: &RawMap, rules: &GameRuleset) {
         roe: false,
         victory: h3_game::Victory::Standard,
         loss: h3_game::Loss::Standard,
+        rumours: 0,
     };
     setup.validate(rules).unwrap();
 }

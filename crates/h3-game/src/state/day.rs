@@ -65,8 +65,9 @@ impl GameState {
     ///    slot told to its player (TWN-TAV-002: `town::tavern::weekly`), then the adventure's week
     ///    step with the game's stream
     ///    (`h3_adventure::AdventureState::start_week`: the weekly objects refilled, the monsters
-    ///    grown; the map's dwellings read no week's kind, ADV-DWL-003), then the neutral towns'
-    ///    garrison week and the Portals of Summoning, both from the towns' stream (E09 T26b,
+    ///    grown; the map's dwellings read no week's kind, ADV-DWL-003), then since E24 M6 T6c1a the
+    ///    tavern's rumour from its own stream (GAM-RUM-001: `rumour::weekly`), then the neutral
+    ///    towns' garrison week and the Portals of Summoning, both from the towns' stream (E09 T26b,
     ///    TWN-GRO-006, TWN-GRO-007: `town::garrison`, `town::portal`);
     /// 3. on a month's first day (days 29, 57, …: every `month_weeks`-th week's), the month's
     ///    kind drawn from the game's stream ([`Self::draw_month`]: after a building's week its
@@ -96,6 +97,7 @@ impl GameState {
     // rule: GAM-TRN-002, GAM-CAL-001, GAM-CAL-002, GAM-CAL-003, TWN-BLD-004, TWN-GRO-002
     // rule: TWN-GRO-003, TWN-GRO-004, TWN-GRO-006, TWN-GRO-007, TWN-VEW-004, TWN-TAV-002
     // rule: TWN-TAV-005, TWN-GLD-008, TWN-GLD-009, TWN-STK-002, TWN-PND-001, TWN-COV-001
+    // rule: GAM-RUM-001
     pub(super) fn advance_day<S: Sink>(&mut self, rules: &GameRuleset, sink: &mut S) {
         let (core, part) = (rules.core(), rules.adventure());
         self.day = self.day.saturating_add(1);
@@ -142,6 +144,8 @@ impl GameState {
             town::tavern::weekly(self, rules, sink);
             self.adventure
                 .start_week(core, part, &mut self.rng, &mut AdventureSink(sink));
+            // E24 M6 T6c1a: the week's rumour, from its own stream (GAM-RUM-001).
+            crate::rumour::weekly(self, rules);
             town::garrison::garrison_weeks(self, rules, since / week_days);
             town::portal::weekly(self, rules);
             if month_start {

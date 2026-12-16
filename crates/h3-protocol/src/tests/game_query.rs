@@ -27,13 +27,14 @@ use super::game_session::duel;
 use super::wire::moves as tree;
 use crate::map;
 use crate::map::game::{
-    answer, book_spell, cast_reject, events, glance, manifest, moves, pos, puzzle, town_screen,
+    answer, book_spell, cast_reject, events, glance, manifest, moves, pos, puzzle, rumour,
+    town_screen,
 };
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, MonsterGlance, Moves, Pos, Puzzle,
-    PuzzlePictures, PuzzleTile, Route, TownOffer,
+    GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, LeaderStatistic, MonsterGlance,
+    Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour, TownOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -491,6 +492,92 @@ fn the_thieves_guild_is_the_engines_for_the_asking_player() {
         }
     });
     assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+// covers: GAM-RUM-005
+#[test]
+fn the_rumour_is_the_engines_for_the_asking_player() {
+    // E24 M6 T6c1a (v147): the rumour a seat asks for is `h3_game::rumour` for its player, on the
+    // wire by `rumour`; none outside the player's turn or without a Tavern, and none for a player
+    // not in the game; before each of the golden replays' first 30 commands.
+    let (mut shown, mut none) = (0, 0);
+    golden(|name, rules, setup, replay| {
+        let mut state = replay.new_game(rules, setup).unwrap();
+        for (actor, command) in replay.commands.iter().take(30) {
+            for player in (0..=u8::MAX).take(state.players() + 1).map(PlayerId::new) {
+                let engine = h3_game::rumour(&state, rules, player);
+                shown += usize::from(engine.is_some());
+                none += usize::from(engine.is_none());
+                let expected = GameAnswer::Rumour {
+                    rumour: engine.map(rumour),
+                };
+                let asked = answer(&state, rules, player, GameQuery::Rumour);
+                assert_eq!(asked, expected, "{name}");
+            }
+            apply(&mut state, rules, *actor, command.clone(), &mut NoopSink).unwrap();
+        }
+    });
+    assert!(shown > 0 && none > 0, "{shown} {none}");
+}
+
+// covers: GAM-RUM-001
+#[test]
+fn a_rumour_goes_by_its_kind_and_numbers() {
+    // E24 M6 T6c1a (v147): a player by its id, a region by its place in the names' order (from
+    // the north clockwise, the centre last), a terrain by its handle, a statistic by its name.
+    let engine = [
+        h3_game::Rumour::Text { row: 7 },
+        h3_game::Rumour::Map { index: 2 },
+        h3_game::Rumour::Leader {
+            statistic: h3_game::LeaderStatistic::Obelisks,
+            player: PlayerId::new(3),
+        },
+        h3_game::Rumour::Leader {
+            statistic: h3_game::LeaderStatistic::Artifacts,
+            player: PlayerId::new(0),
+        },
+        h3_game::Rumour::Leader {
+            statistic: h3_game::LeaderStatistic::Army,
+            player: PlayerId::new(1),
+        },
+        h3_game::Rumour::Leader {
+            statistic: h3_game::LeaderStatistic::Income,
+            player: PlayerId::new(2),
+        },
+        h3_game::Rumour::GrailRegion {
+            region: h3_game::Region::SouthWest,
+            underground: true,
+        },
+        h3_game::Rumour::GrailTerrain {
+            terrain: h3_content::TerrainId::from_raw(4),
+        },
+    ];
+    let wire = [
+        Rumour::Text { row: 7 },
+        Rumour::Map { index: 2 },
+        Rumour::Leader {
+            statistic: LeaderStatistic::Obelisks,
+            player: 3,
+        },
+        Rumour::Leader {
+            statistic: LeaderStatistic::Artifacts,
+            player: 0,
+        },
+        Rumour::Leader {
+            statistic: LeaderStatistic::Army,
+            player: 1,
+        },
+        Rumour::Leader {
+            statistic: LeaderStatistic::Income,
+            player: 2,
+        },
+        Rumour::GrailRegion {
+            region: 5,
+            underground: true,
+        },
+        Rumour::GrailTerrain { terrain: 4 },
+    ];
+    assert_eq!(engine.map(rumour), wire);
 }
 
 #[test]

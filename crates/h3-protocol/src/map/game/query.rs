@@ -2,7 +2,8 @@
 //! own queries for the seat's player ([`answer`]), a hero's reachable tiles packed as a path tree
 //! ([`moves`]). What leaves is the player's by construction: the engine answers a player's
 //! question about its own heroes, towns and battle side only, and since v74 the Thieves' Guild
-//! its Taverns open (every player's places and parts, as the original's window shows them).
+//! its Taverns open (every player's places and parts, as the original's window shows them), since
+//! v147 the tavern's rumour they tell.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec;
@@ -17,8 +18,9 @@ use super::{pos, thieves_guild};
 use crate::map::query as battle_query;
 use crate::wire::WireU64;
 use crate::wire::game::{
-    BookSpell, GameAnswer, GameQuery, GlanceAnswer, MonsterGlance, Moves, PUZZLE_COVERED,
-    PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, TownOffer, TownScreen,
+    BookSpell, GameAnswer, GameQuery, GlanceAnswer, LeaderStatistic, MonsterGlance, Moves,
+    PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour,
+    TownOffer, TownScreen,
 };
 
 /// The answer to `player`'s `query` now: its hero's moves (`h3_game::legal_moves`), its town's
@@ -28,7 +30,8 @@ use crate::wire::game::{
 /// map (`h3_game::puzzle`, v125), its hero's book (`h3_game::GameState::book_spells`, v135), its
 /// town's screen (`h3_game::town_screen`, v139), a monster by its hero's Visions
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
-/// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145).
+/// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
+/// (`h3_game::rumour`, v147).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -53,6 +56,10 @@ pub fn answer(
                 .and_then(|battle| battle.side_of(player).map(|side| (battle, side)))
                 .map(|(battle, side)| battle_query(battle.state(), rules.battle(), side, query))
                 .unwrap_or_default(),
+        },
+        // rule: GAM-RUM-005
+        GameQuery::Rumour => GameAnswer::Rumour {
+            rumour: h3_game::rumour(state, rules, player).map(rumour),
         },
         // rule: TWN-TAV-007
         GameQuery::ThievesGuild => GameAnswer::ThievesGuild {
@@ -153,6 +160,35 @@ pub fn book_spell(spell: &h3_game::BookSpell) -> BookSpell {
         mastery: spell.mastery,
         cost: spell.cost,
         damage: spell.damage,
+    }
+}
+
+/// The tavern's rumour on the wire ([`Rumour`], v147; E24 M6 T6c1a): the engine's, a player by
+/// its id, a region by its place in the names' order, a terrain by its handle.
+#[must_use]
+pub fn rumour(rumour: h3_game::Rumour) -> Rumour {
+    match rumour {
+        h3_game::Rumour::Text { row } => Rumour::Text { row },
+        h3_game::Rumour::Map { index } => Rumour::Map { index },
+        h3_game::Rumour::Leader { statistic, player } => Rumour::Leader {
+            statistic: match statistic {
+                h3_game::LeaderStatistic::Obelisks => LeaderStatistic::Obelisks,
+                h3_game::LeaderStatistic::Artifacts => LeaderStatistic::Artifacts,
+                h3_game::LeaderStatistic::Army => LeaderStatistic::Army,
+                h3_game::LeaderStatistic::Income => LeaderStatistic::Income,
+            },
+            player: player.raw(),
+        },
+        h3_game::Rumour::GrailRegion {
+            region,
+            underground,
+        } => Rumour::GrailRegion {
+            region: region.index(),
+            underground,
+        },
+        h3_game::Rumour::GrailTerrain { terrain } => Rumour::GrailTerrain {
+            terrain: terrain.raw(),
+        },
     }
 }
 

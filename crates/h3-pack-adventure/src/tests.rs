@@ -1868,6 +1868,7 @@ fn parses_every_field() {
             spells: None,
             start: None,
             obelisks: None,
+            rumours: None,
         })
     );
     assert_eq!(
@@ -2989,6 +2990,24 @@ fn the_base_pack_types_the_prison_and_the_market_of_time() {
     };
     assert_eq!(kind("neighbour", "prison = {}"), ObjectKindDef::Prison);
     assert_eq!(kind("enter", "empty = {}"), ObjectKindDef::Empty);
+}
+
+// covers: GAM-RUM-001
+#[test]
+fn the_base_pack_gives_the_rumours_parameters() {
+    // E24 M6 T6c1a (design-m6 §6.33): the original's numbers, the base pack's alone.
+    let (_, base) = compile(&ORIGINAL_PACKS[..1], PROFILE).unwrap();
+    let (_, sod) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
+    let expected = RumourParams {
+        texts: NonZeroU16::new(256).unwrap(),
+        odds: [32, 33, 35],
+        leader: 79,
+        leader_tries: NonZeroU8::new(200).unwrap(),
+        direction: 50,
+        regions: [33, 66],
+    };
+    assert_eq!(base.params().rumours(), Some(expected));
+    assert_eq!(sod.params().rumours(), Some(expected));
 }
 
 // covers: TWN-HBL-002

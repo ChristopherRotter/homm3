@@ -5,6 +5,7 @@
 //! factions next, [`super::build`], then the main towns' heroes, [`super::heroes`]).
 
 use alloc::collections::BTreeSet;
+use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -13,6 +14,7 @@ use h3_contracts::{ArmyStack, HeroId, PlayerId};
 use h3_kernel::{CanonicalHash, Rng, StateHasher};
 
 use super::{FactionChoice, needs_faction};
+use crate::rumour::Rumours;
 use crate::{GameRuleset, GameSetup, GameSetupError, GameState};
 
 /// Where a hero type stands in the pool (TWN-SET-005), as [`GameState::hero_status`] reads it
@@ -124,6 +126,10 @@ pub(crate) struct HeroPool {
     types: Vec<Entry>,
     records: Vec<Record>,
     players: Vec<PlayerTavern>,
+    /// The tavern's rumour's block (GAM-RUM-001; E24 M6 T6c1a, design note `E24-design-m6.md`
+    /// §6.33): kept here, the taverns' block, so that a fork costs nothing more; shared by the
+    /// pool's copies and written once a week. None without the rumours' parameters.
+    rumours: Option<Arc<Rumours>>,
 }
 
 impl HeroPool {
@@ -145,6 +151,7 @@ impl HeroPool {
             types: core.hero_types().iter().map(entry).collect(),
             records: vec![Record::default(); core.hero_types().len()],
             players: vec![PlayerTavern::default(); setup.players.len()],
+            rumours: None,
         };
         for &id in &setup.allowed_heroes {
             pool.set(id, HeroStatus::Free);
@@ -318,7 +325,7 @@ impl HeroPool {
     /// slots, offered with their away records (their armies, formations and tactics flags its
     /// tavern view shows, their points at the day's maximum, marked for its next turn start).
     /// Every other record and away record is none; `viewer`'s tavern part is as it is, every
-    /// other player's empty.
+    /// other player's empty; no rumour (GAM-RUM-001: its stream is the server's, no rule reads it).
     pub(crate) fn world(
         &self,
         viewer: PlayerId,
@@ -337,6 +344,8 @@ impl HeroPool {
                 .collect(),
             records: alloc::vec![Record::default(); self.records.len()],
             players: alloc::vec![PlayerTavern::default(); self.players.len()],
+            // E24 M6 T6c1a: no rumour (its stream is the server's; no rule reads it).
+            rumours: None,
         };
         for &(hero, hero_type, owner) in known {
             world.set_record(hero_type, hero);
@@ -491,6 +500,16 @@ impl HeroPool {
         self.players.get(player.index())
     }
 
+    /// The tavern's rumour's block (GAM-RUM-001), if the game has rumours.
+    pub(crate) fn rumours(&self) -> Option<&Rumours> {
+        self.rumours.as_deref()
+    }
+
+    /// Sets the tavern's rumour's block (the build's and each week's draw, GAM-RUM-001).
+    pub(crate) fn set_rumours(&mut self, rumours: Rumours) {
+        self.rumours = Some(Arc::new(rumours));
+    }
+
     /// `player`'s tavern part to change, if the player exists.
     pub(crate) fn tavern_mut(&mut self, player: PlayerId) -> Option<&mut PlayerTavern> {
         self.players.get_mut(player.index())
@@ -604,7 +623,8 @@ impl CanonicalHash for HeroPool {
     /// tight, its tactics flag, whether its points are stale and its record full, its army's
     /// length and each stack's slot, creature and count);
     /// since v33 the number of players, then each player's faction (0 none, 1 and its id), its two
-    /// slots (0 empty, 1 and the type) and their returning marks.
+    /// slots (0 empty, 1 and the type) and their returning marks; since v50 (E24 M6 T6c1a) the
+    /// rumour's block (0 none, else 1 and `Rumours`' encoding).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_len(self.types.len());
         for (entry, record) in self.types.iter().zip(&self.records) {
@@ -663,6 +683,14 @@ impl CanonicalHash for HeroPool {
                     }
                 }
                 h.write_bool(returning);
+            }
+        }
+        // v50 (E24 M6 T6c1a): the rumour's block.
+        match &self.rumours {
+            None => h.write_u8(0),
+            Some(rumours) => {
+                h.write_u8(1);
+                rumours.hash_into(h);
             }
         }
     }

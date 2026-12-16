@@ -146,7 +146,10 @@ pub use texts::{Texts, texts};
 /// `eye_of_the_magi`, `hut_of_the_magi`; subclass 0 alone, a subclass past 0 refused), no longer
 /// blockers: E12's listed classes gone (`ADV-STUB-24` closed), a class neither typed nor scenery
 /// refused.
-pub const MAP_IMPORT_VERSION: u32 = 40;
+/// v41 (E24 M6 T6c1a, the map-client sub-lane's, `cross-lane`; design note `E24-design-m6.md`
+/// §6.33; GAM-RUM-002): the map's tavern rumours' count (`GameSetup::rumours`), each told by its
+/// index (its name and text the client's).
+pub const MAP_IMPORT_VERSION: u32 = 41;
 
 /// Reads a map file as the game stores it (gzip-compressed) within `limits`.
 ///

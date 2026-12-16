@@ -33,6 +33,7 @@ use crate::market::{MarketParams, MarketParamsError};
 mod banks;
 mod objects;
 mod rewards;
+mod rumours;
 mod spells;
 mod starting;
 mod trades;
@@ -55,6 +56,7 @@ pub use rewards::{
     Chest, ChestDef, Find, FindContent, FindContentDef, FindDef, Gift, GiftDef, Gives, OnceBonus,
     Pyramid, PyramidDef, Turn, TurnDef,
 };
+pub use rumours::RumourParams;
 pub use spells::{AdventureSpell, AdventureSpellDef, PORTAL_CHOSEN_FROM, SpellParams};
 use spells::{Bindings, check_spells, compile_spells, compile_visions, hash_spells};
 pub use starting::{
@@ -225,6 +227,9 @@ pub struct AdventureParamsDef {
     /// survey `E09-travel-grail.md` §4). Required when the part has a type of kind
     /// [`ObjectKindDef::Obelisk`]; read by the numbering since E09 T80a.
     pub obelisks: Option<NonZeroU8>,
+    /// The tavern's rumours' parameters (GAM-RUM-001 to -004; E24 M6 T6c1a, design note
+    /// `E24-design-m6.md` §6.33); none: a game has no rumour.
+    pub rumours: Option<RumourParams>,
 }
 
 /// The market's parameters in a pack (`[params.market]`; E08 T132a2, increment 14's design note
@@ -649,6 +654,7 @@ pub struct AdventureParams {
     spells: Option<SpellParams>,
     start: Option<StartParams>,
     obelisks: Option<NonZeroU8>,
+    rumours: Option<RumourParams>,
 }
 
 /// The compiled [`BattleTerrainsDef`].
@@ -802,6 +808,12 @@ impl AdventureParams {
     /// whenever the part has an Obelisk.
     pub fn obelisks(&self) -> Option<u8> {
         self.obelisks.map(NonZeroU8::get)
+    }
+
+    /// The tavern's rumours' parameters, if the packs give them (GAM-RUM-001 to -004; E24 M6
+    /// T6c1a): without them a game has no rumour.
+    pub const fn rumours(&self) -> Option<RumourParams> {
+        self.rumours
     }
 }
 
@@ -1450,8 +1462,9 @@ impl CanonicalHash for AdventureRuleset {
     /// [`ObjectType`]'s, then last the market's parameters (0 for none, else 1 and
     /// [`MarketParams`]' hash) and the Altar's factions (their number, then each one's faction and
     /// whether its heroes sacrifice artifacts, creatures, by faction); since v31 (E12 T9) last
-    /// the scenery's merged ranges (their number, then each one's first and last class). The
-    /// core's hash is not part of it: replays record both.
+    /// the scenery's merged ranges (their number, then each one's first and last class); since
+    /// v36 (E24 M6 T6c1a) last the rumours' parameters (0 for none, else 1 and
+    /// [`RumourParams`]' hash). The core's hash is not part of it: replays record both.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_RULESET_HASH_VERSION);
         h.write_len(self.terrains.len());
@@ -1622,6 +1635,14 @@ impl CanonicalHash for AdventureRuleset {
         for &[first, last] in &self.scenery {
             h.write_u32(first);
             h.write_u32(last);
+        }
+        // v36 (E24 M6 T6c1a): the rumours' parameters.
+        match self.params.rumours {
+            None => h.write_u8(0),
+            Some(rumours) => {
+                h.write_u8(1);
+                rumours.hash_into(h);
+            }
         }
     }
 }
@@ -2083,6 +2104,7 @@ fn validate_params(
         def.dwellings
             .and_then(|dwellings| check_dwelling_params(dwellings, def.monsters.is_some()))
             .or_else(|| def.spells.as_ref().and_then(SpellParams::check))
+            .or_else(|| def.rumours.as_ref().and_then(RumourParams::check))
     };
     match reason {
         Some(reason) => Err(AdventureCompileError::InvalidParams(reason)),
@@ -2116,6 +2138,7 @@ fn validate_params(
             spells: def.spells,
             start,
             obelisks: def.obelisks,
+            rumours: def.rumours,
             months: def
                 .months
                 .zip(month_monster)

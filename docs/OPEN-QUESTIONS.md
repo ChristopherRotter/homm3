@@ -1034,33 +1034,6 @@ built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
 
-#### MCL-Q223 — The tavern's special rumours: two original bugs in what they tell (E24 M6 T6c1a, a reading)
-
-`rumour_pick_special` 0x4CD170 (design-m6 §6.33; one rumour in three, 66–100 of the week's roll)
-tells two kinds the original gets wrong; VCMI (develop, `pickStatisticRumor`, `pickGrailRumor`)
-tells both as intended, the wiki says nothing of either. **(1) The leader's rumour:** each try
-draws a Thieves' Guild row r = `random_between(6, 9)` and tells its single leader by GENRLTXT
-209 + (r − 6), one row past the text's statistic: "most obelisks" names the artifacts' leader,
-"most artifacts" the army's, "most powerful forces" the income's, and "earns the most gold" ranks
-a row 9 that `thieves_guild_row_value` 0x5DEE70 never writes (uninitialised stack values: no
-defined result). **(2) The Grail's direction** reads only the Grail's column (the row's tests
-compiled as the column's, their branches dead): the west third is always "northwestern", the east
-third "southeastern", the middle "central". Both tell a player a false fact about the game's
-state. Options for each: **(a) fixed in both rulesets**, no quirk flag (as MCL-Q222's text pick):
-(1) each text ranks its own statistic (obelisks row 5, artifacts 6, army 7, income 8), the draws
-unchanged (`random_between(6, 9)` read as the text's index, 200 tries, a single leader); (2) the
-column and the row each in thirds by the original's bounds (below 0.33 s, above 0.66 s), the
-nine names; **(b)** the original's under `faithful` behind a new quirk flag (fix-optional; a
-`shared/` registry change, the core ruleset hash moves), (a) under `strict-fixed`; for (1) the
-row-9 text then needs a defined stand-in under `faithful` too (the income's leader, as (a));
-**(c)** kept in both (for (1) the same stand-in). **Recommended (a) for both**: the original tells
-the wrong player and the wrong region, (1)'s fourth text has no defined value, and the user fixed
-the text pick's skew in both (MCL-Q222). **(3) To confirm:** the Grail's terrain rumour (GENRLTXT
-213, the Grail tile's terrain, 51–100 of the Grail's roll) is the original's too; E09 decision 284
-("the direction alone, never the tile") predates this reading: recommended told as the original
-(the terrain's id, never the tile). **Blocks** T6c1a's model (the reading is recorded:
-`docs/exe/map.toml`, design-m6 §6.33); nothing else.
-
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

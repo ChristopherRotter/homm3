@@ -406,6 +406,9 @@ pub fn import(map: &RawMap, rules: &GameRuleset) -> Result<GameSetup, ImportErro
         roe: map.header.version == Version::RoE,
         victory,
         loss,
+        // rule: GAM-RUM-002
+        // E24 M6 T6c1a: the map's rumours by count (the reader keeps at most 256).
+        rumours: u16::try_from(map.rumors.len()).unwrap_or(u16::MAX),
     };
     // rule: ADV-QST-009
     // E12 T19: a defeat-a-hero mission's target, a placed hero or a prisoner (§24).

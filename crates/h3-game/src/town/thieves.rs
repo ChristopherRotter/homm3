@@ -207,12 +207,21 @@ pub fn thieves_guild(
     rules: &GameRuleset,
     viewer: PlayerId,
 ) -> Option<ThievesGuildView> {
+    guild_level(state, rules, viewer).map(|level| thieves_guild_at(state, rules, level))
+}
+
+/// The level of the Thieves' Guild `viewer` may open now (TWN-TAV-007; [`thieves_guild`]'s gate,
+/// since E24 M6 T6c1a the tavern's rumour's too, GAM-RUM-005): while its turn runs, its towns with
+/// a standing Tavern counted to [`GUILD_LEVELS`] when it owns one, 0 when its open decision is a
+/// map Tavern's; none otherwise.
+// rule: TWN-TAV-007
+pub(crate) fn guild_level(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Option<u8> {
     if !state.is_acting(viewer) {
         return None;
     }
     let (adventure, towns) = (state.adventure(), state.towns());
     let level = tavern_count(adventure, towns, rules.towns(), viewer, GUILD_LEVELS);
-    (level > 0 || state.tavern(viewer).is_some()).then(|| thieves_guild_at(state, rules, level))
+    (level > 0 || state.tavern(viewer).is_some()).then_some(level)
 }
 
 /// The Thieves' Guild at `level` (TWN-TAV-007 to -009; a Den of Thieves' at [`DEN_LEVEL`]): the
@@ -313,7 +322,7 @@ fn power(core: &Ruleset, (hero, details): (&HeroOnMap, &HeroDetails)) -> u64 {
 /// `player`'s value in `row` (TWN-TAV-008; `thieves_guild_row_value` 0x5DEE70), each sum
 /// saturating (the original's 32-bit sums, which no game reaches).
 // rule: TWN-TAV-008
-pub(super) fn value(
+pub(crate) fn value(
     state: &GameState,
     rules: &GameRuleset,
     row: GuildRow,

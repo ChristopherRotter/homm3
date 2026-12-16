@@ -10,7 +10,7 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureEventKind, HeroOnMap, Pos, Viewers};
+use h3_adventure::{AdventureEventKind, AdventurePack, HeroOnMap, Pos, Viewers};
 use h3_content::{
     ArtifactTypeId, ContentPack, HeroTypeId, ProfileDef, ResourceId, Ruleset, SpellId,
     StartingStackDef,
@@ -55,9 +55,20 @@ fn rules_in(profile: (&str, bool), edit: impl FnOnce(&mut TownPack)) -> GameRule
 /// [`rules_in`] with the core pack edited by `core` before it compiles (E09 T39b1: the Thieves'
 /// Guild's resources, AI values and flag).
 fn rules_in_core(
+    profile: (&str, bool),
+    core: impl FnOnce(&mut ContentPack),
+    edit: impl FnOnce(&mut TownPack),
+) -> GameRuleset {
+    rules_in_parts(profile, core, edit, |_| {})
+}
+
+/// [`rules_in_core`] with the adventure pack edited by `part` after the hire tests' own edits (E24
+/// M6 T6c1a: the rumours' parameters, `rumour.rs`).
+fn rules_in_parts(
     (profile, slow): (&str, bool),
     core: impl FnOnce(&mut ContentPack),
     edit: impl FnOnce(&mut TownPack),
+    part: impl FnOnce(&mut AdventurePack),
 ) -> GameRuleset {
     let edit_core = core;
     let mut towns = town_pack(false);
@@ -106,6 +117,7 @@ fn rules_in_core(
         adventure.object_types.extend(map::inn_types());
         adventure.object_types.push(thieves::obelisk_type());
         adventure.params.as_mut().unwrap().obelisks = core::num::NonZeroU8::new(48);
+        part(adventure);
     })
 }
 
@@ -621,4 +633,5 @@ fn the_legal_commands_list_each_hire_that_passes_after_the_towns_recruitments() 
 mod dismiss;
 mod leave;
 mod map;
+mod rumour;
 mod thieves;
