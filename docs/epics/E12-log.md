@@ -1957,3 +1957,11 @@ and `ruleset/tests/information.rs` (2: the flat types compiled and hashed, the r
 `h3-pack-adventure`'s `the_base_and_sod_packs_name_the_flat_types` and its original-data example's
 check 10 (passes on the staged data: "the 16 flat types are SoD's flat templates outside the
 decorations").
+
+**Verify:** scoped with original data on 9e2fd37's code: all pass (test, determinism,
+`bench-check` (745 s), `doc-drift`, the original-data step with check 10) but `check-lane`
+(`--cross-lane` passes: ai 2, common 2) and coverage (`master`'s 4, `setup.rs:968`); a first run
+failed `check-arch` (a plain sort; `sort_by_unique_key` since) and died in its test step with a VM
+restart. `cargo check --workspace --all-targets` clean. Not benched apart: no gated workload casts
+the two spells (they stay refused). `master` ff823d0 (#1719, #1720) merged in cleanly; the exe
+map's check, `h3-heroes`' tests and the 183 goldens verified again on it.
