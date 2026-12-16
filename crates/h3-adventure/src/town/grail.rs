@@ -4,7 +4,9 @@
 //! [`AdventureState::place_grail`] after the Artifact Merchants' stock), written into the static
 //! map ([`StaticMap::grail`]) with its presence in the town lane's block of the state (buried
 //! until the dig, E09 T82). The place is never in a view, the owner's or a spectator's (decision
-//! 284): no projection reads it.
+//! 284): no projection reads it. Since E24 M6 T6c1a the tavern's rumour tells its region of the
+//! map's thirds and its level, or its tile's terrain, never the tile (GAM-RUM-004; MCL-Q223 (3)
+//! amends decision 284).
 //!
 //! In the original's order: a Grail object of radius 0 places it at its tile, no test, no draw; a
 //! map without a Grail object has none unless the static map numbered an Obelisk (TWN-OBL-001),
@@ -90,9 +92,8 @@ impl AdventureState {
 /// The Grail's place at the new game (TWN-GRL-001; `grail_place` 0x4C0870), drawn from `draws`:
 /// none without a Grail.
 // rule: TWN-GRL-001
-// stub: TWN-STUB-25
-// The tavern's rumour of the Grail's direction (the original's rumours read this place) waits for
-// the taverns' rumours.
+// E24 M6 T6c1a (`TWN-STUB-25` lifted): the tavern's rumour reads this place, telling its region
+// and level or its tile's terrain, never the tile (GAM-RUM-004; MCL-Q223 (3) amends decision 284).
 fn place(
     map: &StaticMap,
     part: &AdventureRuleset,

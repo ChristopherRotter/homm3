@@ -2679,9 +2679,56 @@ that rumours may tell the Grail's terrain and its level.
 - **The game's one generator draws** at each step above (the roll, the pick, each leader try, the
   Grail's roll), so the rumour's draws sit between the week's other draws in the original's order.
 
-**The model (waiting on MCL-Q223).** Planned: the rumour as a kind and its indices in the state
-(`Text { row }`, `Map { index }`, `Leader { statistic, player }`, `GrailDirection { direction,
-underground }`, `GrailTerrain { terrain }`; never text), the text rows' and the map's rumours'
-used flags, the text rows' count from data (ADR-0006), drawn at the new game and each week's
-start by the server-only stream of the week's draws; told in the player's own view while it may
-open a tavern (as the Thieves' Guild's, `thieves_guild`), `TWN-STUB-25` lifted.
+**The rulings** (the user, 2026-12-17): MCL-Q222, the text pick's skew and its crash fixed in
+both rulesets (the marked flag's row is told; no quirk flag); MCL-Q223 (1) each leader's text
+names its own statistic's leader, (2) the region from the column and the row, both fixed in both
+rulesets, no quirk flag; (3) the Grail's terrain told as the original, E09 decision 284 ("the
+direction alone, never the tile") amended: a rumour tells the region of the map's thirds and the
+level, or the tile's terrain, never a column, a row or a tile.
+
+**The model as built** (GAM-RUM-001 to -005; `crates/h3-game/src/rumour.rs`):
+
+- **Data** (ADR-0006): the adventure part's `[params.rumours]` (`h3_adventure::RumourParams`,
+  adventure ruleset part v36): `texts` 256, `odds` [32, 33, 35], `leader` 79, `leader_tries` 200,
+  `direction` 50, `regions` [33, 66]; none, no rumour (the test packs). The map's rumours by count,
+  `GameSetup::rumours` (map import v41; the client reads the texts from the map file).
+- **State:** `Rumours` (the rumours' stream, the rumour, a used flag per text row and per map
+  rumour) in **the hero pool's block** (`HeroPool::rumours`, an `Option<Arc>`): no fork cost (the
+  adventure TRAPS' field on `GameState`), written once a week, a pool copy one reference count.
+  Hashed at the pool's end (game state hash v50). A world (E31) has none (its stream is the
+  server's; no rule reads the rumour).
+- **The stream:** `StreamId::RUMOURS` (9, a `shared/` change, ADR-0017 point 4): no other draw
+  moves (the test `the_rumours_stream_moves_no_other_draw`), so the goldens' outcomes keep.
+- **When:** at the build after the start's tavern fill (`rumour::at_start`; day 1, so no leader)
+  and on every week's first day after the adventure's week step, before the neutral towns'
+  garrisons (`rumour::weekly`), the original's place in `new_day_week_events`.
+- **The draw:** the roll of 1 to the odds' sum; a text (`pick` over the text flags: when none is
+  unused all are cleared, n of 1 to the unused count, the n-th unused marked and told), a map's
+  (the same over the map's flags; none: a text), or a special one: a roll of 1 to 100 up to
+  `leader` and day above 1 tries up to `leader_tries` statistics drawn with equal chances, each
+  statistic's single leader read once (`leader`: the undefeated players' Thieves' Guild value of
+  its own row, `town::thieves::value`, a tie none); else with the Grail buried
+  (`AdventureState::grail_buried`) a roll of 1 to 100 up to `direction` tells `GrailRegion`
+  (`region`: 100 x < 33 width west, 100 x > 66 width east, rows by the height alike; exact on the
+  original's sizes, whose products are never whole), above it `GrailTerrain` (the tile's terrain);
+  else a text rumour.
+- **The kinds** (`h3_game::Rumour`, never text): `Text { row }`, `Map { index }`,
+  `Leader { statistic, player }` (`LeaderStatistic` in GENRLTXT 209 to 212's order),
+  `GrailRegion { region, underground }` (`Region` in ArrayTxt 148 to 156's order),
+  `GrailTerrain { terrain }`.
+- **The view:** a query, as the Thieves' Guild (`h3_game::rumour`; protocol v147's
+  `GameQuery::Rumour` answered by `GameAnswer::Rumour`): the rumour to a **human** player whose
+  tavern may open (its turn, a town with a standing Tavern or a map Tavern's decision:
+  `town::thieves::guild_level`, the guild's gate), none otherwise. Not in the observation (the
+  gate follows the turn, the towns and the decisions, which no event tells the fold), never told
+  by an event; the state the same whatever is asked. A computer player gets none (the original's
+  dialog shows it to a human, 0x5D7F7F; ADR-0023 point 7: the rules read `human` as the game has
+  it); the env's observation has none (no encoding moves: AI-Q3's batches are human seats, but
+  the env asks no query).
+- **What a client shows** (T6c1b): GENRLTXT 217's frame round the text: `Text` `randtvrn.txt`'s
+  row; `Map` the map's rumour `index`'s text (h3m's rumour list, its name never); `Leader`
+  GENRLTXT 209 + statistic with the player's display name (`player_display_name`: its name, a
+  default Player or Computer the colour's from `PlColors.txt`, first letter upper-cased);
+  `GrailRegion` GENRLTXT 264 (surface) or 265 (underground) with ArrayTxt 148 + region;
+  `GrailTerrain` GENRLTXT 213 with ArrayTxt 158 + the terrain's original id (the handle's).
+- `TWN-STUB-25` lifted; no stub added.

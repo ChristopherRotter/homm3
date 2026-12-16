@@ -8,6 +8,20 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Inbox
 
+- 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
+  user's consent, MCL-Q222, MCL-Q223; **built in your crates and docs; for your review, nothing
+  to do**): the tavern's rumour is in the engine (design-m6 §6.33; rules GAM-RUM-001 to -005 in
+  `game.toml`): `crates/h3-game/src/rumour.rs` (the draw at the build and each week's first day
+  from `StreamId::RUMOURS`, the kinds, `h3_game::rumour`, the query to a human player whose tavern
+  may open), `h3_adventure::RumourParams` (`[params.rumours]` in `packs/base/adventure.toml`),
+  `GameSetup::rumours` (the map's rumours by count, `h3_map`'s import), the call in
+  `state/day.rs` after the adventure's week step. Versions moved: **game state hash v50** (the
+  hero pool's rumour block), **map import v41**, **adventure ruleset part v36** (content hash in
+  the goldens' and the bots' headers re-recorded); the adventure state hash and replay format
+  unchanged. MCL-Q223 (3) amends E09 decision 284 (the Grail's region and level, or its terrain,
+  never its place). `TWN-STUB-25` (E12's) lifted. ADR-0017 points 2, 4, 9 and
+  `docs/06-security.md` in `shared/e24-m6-t6c1`.
+
 - 2026-12-16 (`map-client-sub1`, E24 M6 T6b, `map-client/e24-m6-t6ab`, `cross-lane` with the
   user's consent, MCL-Q221 (a); **built in your crate and docs; for your review, nothing to do**):
   `h3_heroes::university_slot` tests the class's weight before the room, as the original's
