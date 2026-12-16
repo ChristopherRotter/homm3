@@ -3301,6 +3301,18 @@ protocol change.
   `Switch { town: 1 }` and its answer, Exit) every frame read back exact, afresh and as the
   headless loop's; `clients/scripts/check.sh` whole (coverage: 0 missed regions, lines and
   functions); the scoped verify.
+- **Gated** (M7's closure, T8, R4-2 and R4-3): with `--engine` the hall's, the fort's, the guild's
+  book offer and the Blacksmith's facts are play's own (`played::hall` with the engine's
+  `TownOffer`, `fort`, `book_offer`, `smith` on Red's view; the guild's spells the kept, the
+  engine's draw not the original's) and the resource bars the view's treasury; a fact differing
+  from the kept part's fails the sequence (not the status bar's text, a switch's list top, nor the
+  creatures and the pond of a part kept before T2c2b), its notes told on a failure too; each
+  sequence known not to be the original's names why (`sequences.toml`'s `engine`:
+  `h3map.TOWN_ENGINE_REASONS`), and the run fails on any other outcome. Measured: 41 exact, 26
+  expected (12 the harness's written heroes, 4 its written treasury, 7 the visitor's random
+  starting army, 4 MCL-Q38's list order, 2 MCL-STUB-207's build visit; three with two), none
+  unexpected; `hall-build-vortex`, `hall-build-horde` now differ over the hall too (its kingdom
+  bar), `guild-book-poor` at its timeline (the engine's gold offers the book).
 
 ### 7.57 A whole hot-seat game through the town screen, headless by a script (M7 T7a, 2026-12-15)
 
