@@ -1603,8 +1603,12 @@ where
     /// E24 M5 T9b, its turn held by another human's level-up the view asks, `MCL-STUB-19`
     /// lifted), its seat's turns' starts as many as the view showed (E24 M5 T8, F1, R1-1).
     fn shows(&self) -> bool {
+        // Since E24 M8 T6b3 (design-m8 §8.38) a server's game waiting for another's level-up, and
+        // the turn told after a command of the server's own in the viewer's turn (the system's
+        // default answer of its level-up) not come yet.
         let held = self.hot.held_over(self.player).is_some() || self.level_waits();
-        (held || self.hot.turn() == Some(self.player)) && self.turns() == self.shown
+        let runs = self.hot.turn() == Some(self.player) || self.hot.owes(self.player);
+        (held || runs) && self.turns() == self.shown
     }
 
     /// Whether a server's game waits for another player's level-up while the viewer acts (E24 M8
@@ -2162,10 +2166,11 @@ pub(crate) fn online_viewed(
     // its targets asked without waiting, the turn's timer the server's (it runs on through a
     // battle against monsters); Auto Combat refused (`MCL-STUB-31`). Since E24 M8 T6b1 (design-m8
     // §8.36) the server's computer's attack on the waiting seat too (no box, no cover: a network
-    // game's; the defender's level-up asked untimed in the waiting view); since E24 M8 T6b2
-    // (design-m8 §8.37) two humans' battle in both windows: the attacker's turn's timer stopped
-    // through it and resumed after with its time left (SRV-Q32), each side's chess clock's
-    // warnings and run-out in its own battle's log (`window::SideClock`).
+    // game's; the defender's level-up asked in the waiting view); since E24 M8 T6b2 (design-m8
+    // §8.37) two humans' battle in both windows: the attacker's turn's timer stopped through it
+    // and resumed after with its time left (SRV-Q32), each side's chess clock's warnings and
+    // run-out in its own battle's log (`window::SideClock`); since E24 M8 T6b3 (design-m8 §8.38)
+    // a level-up's own time and the attacker's wait for the defender's (the wait's box).
     let (view, ok, end) = window::window(options, Source::Session(&mut viewed), host)?;
     let left = viewed.left.is_some();
     lines.push(format!("colour {colour}'s view:"));

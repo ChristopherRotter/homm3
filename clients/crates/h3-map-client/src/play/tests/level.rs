@@ -47,7 +47,8 @@ fn level_warnings(
 /// `viewed` ticked at `now` until its level-up's decision is gone (the server's default took it).
 fn answered_by_default(viewed: &mut Viewed<'_, crate::remote::Remote>, now: u64, level: u8) {
     for _ in 0..500 {
-        viewed.tick(now).unwrap();
+        // Its turn runs on whatever pieces the server's frames came in.
+        assert!(viewed.tick(now).unwrap());
         if !viewed.level_open(level) {
             break;
         }

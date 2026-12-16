@@ -620,8 +620,10 @@ pub(crate) trait Session {
     /// battle's defender that won, asked in the view since E24 M5 T9b: [`Session::held_level`]);
     /// whether the viewer's turn still runs (a battle's end may pass it on: a player left with
     /// no hero and no town). Its aftermath (a level-up's offer, the hero
-    /// lost) is the viewer's record's, as a walk's; a level-up after it is untimed (the session
-    /// stops the turn's timer while one holds the game, as the original's pause holds it).
+    /// lost) is the viewer's record's, as a walk's; a level-up after it runs on its own time over
+    /// a server (E24 M8 T6b3: [`Session::level_clock`]), the turn's timer held meanwhile
+    /// ([`Session::turn_held`]; the hot seat's session stops it, as the original's pause holds
+    /// it).
     ///
     /// # Errors
     /// The session's.
@@ -4519,7 +4521,8 @@ pub(crate) fn window(
             }
             // A battle the viewer defended (E24 M8 T6b1, design-m8 §8.36): its end laid out from
             // the record and given before the battle's result (the attack under way takes it),
-            // kept for the headless check; its level-ups the view's to ask, untimed.
+            // kept for the headless check; its level-ups the view's to ask, on their own time (E24
+            // M8 T6b3: their warnings and run-out by the window's pass, `level_pass`).
             let defended = start
                 .turns
                 .iter()
@@ -4551,7 +4554,7 @@ pub(crate) fn window(
                 ));
                 if levels_hold(end.levels.iter().map(|l| l.hosted)) {
                     lines.push(format!(
-                        "{t} ms: the defender's level-up to level {} asked in the view, untimed",
+                        "{t} ms: the defender's level-up to level {} asked in the view",
                         end.levels.first().map_or(0, |l| l.level)
                     ));
                     defending = Some(asked.battle);
