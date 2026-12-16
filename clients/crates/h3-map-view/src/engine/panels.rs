@@ -350,8 +350,8 @@ fn town_status(town: &Town, picks: Option<u64>, creatures: &Creatures) -> Table 
 
 /// The view's towns as Town Portal's list names them in play (E24 M6 T5f2, design-m6 §6.30,
 /// `crate::casts::portal_list`): each town's entrance (its file's object's, else its anchor) and
-/// its name as a table gives it ([`crate::status::town_name_value`]: a listed name's record, the
-/// map's text, else the client's pick by `picks`), in the view's order.
+/// its name as a table gives it (as [`crate::status::town_name_value`]: a listed name's record,
+/// the map's text, else the client's pick by `picks`), in the view's order; none past a byte.
 #[must_use]
 pub fn portal_towns(
     observation: &GameObservation,
@@ -368,14 +368,19 @@ pub fn portal_towns(
                 i64::from(a.y),
                 i64::from(a.level),
             ]);
-            let at = Pos {
-                x: u8::try_from(x).ok()?,
-                y: u8::try_from(y).ok()?,
-                z: u8::try_from(z).ok()?,
+            let byte = |v: i64| u8::try_from(v).ok();
+            let (Some(x), Some(y), Some(z)) = (byte(x), byte(y), byte(z)) else {
+                return None;
             };
-            let name = match town_name_value(town, picks) {
-                Value::String(own) => TownName::Own(own),
-                record => TownName::Record(u16::try_from(record.as_integer()?).ok()?),
+            let at = Pos { x, y, z };
+            let name = match &town.listed {
+                Some(listed) => TownName::Record(crate::status::listed_town(listed)),
+                None if town.name.is_empty() => TownName::Record(crate::picks::town_name(
+                    town.faction,
+                    town.town,
+                    picks,
+                )),
+                None => TownName::Own(town.name.clone()),
             };
             Some((at, name))
         })

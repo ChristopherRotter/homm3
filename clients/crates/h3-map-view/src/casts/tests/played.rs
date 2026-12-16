@@ -559,3 +559,48 @@ fn the_scuttled_boat_and_the_wire_s_targets_read_as_the_map_s() {
     );
     assert_eq!(casts::tiles(&[wire(3, 400)]), None);
 }
+
+#[test]
+fn town_portal_s_list_names_the_view_s_towns_by_their_entrances() {
+    // E24 M6 T5f2 (design-m6 §6.30): `engine::portal_towns`: the view's Castle by its file's
+    // entrance (its anchor (20, 33) less two columns) and its listed name's record, as the
+    // list's destinations name them (`casts::portal_list`); a map's own name; no name, the
+    // client's pick; a town the file lacks at its anchor at that anchor; one past a byte left out.
+    let (map, extras) = Situation::parse(DOORS)
+        .unwrap()
+        .build(&BTreeMap::new(), &templates())
+        .unwrap();
+    let bytes = writer::write_with(&map, &extras).unwrap();
+    let art = crate::art::MapArt::from_raw(&h3_map::parse(&bytes, &Limits::default()).unwrap())
+        .unwrap();
+    let (_, mut view) = doors();
+    let towns = crate::engine::portal_towns(&view, &art, None);
+    let listed = view.towns[0].listed.clone().unwrap();
+    let record = crate::status::listed_town(&listed);
+    let entrance = Pos { x: 18, y: 33, z: 0 };
+    assert_eq!(towns, [(entrance, crate::live::TownName::Record(record))]);
+    let named = casts::portal_list(&[entrance], &towns).unwrap();
+    assert_eq!(named[0].entrance, entrance);
+    let mut own = view.towns[0].clone();
+    own.listed = None;
+    own.name = String::from("Here");
+    let mut unnamed = own.clone();
+    unnamed.name = String::new();
+    unnamed.anchor = WirePos {
+        x: 5,
+        y: 6,
+        level: 0,
+    };
+    let mut far = unnamed.clone();
+    far.anchor.x = 300;
+    view.towns = vec![own, unnamed.clone(), far];
+    let towns = crate::engine::portal_towns(&view, &art, Some(7));
+    let pick = crate::picks::town_name(unnamed.faction, unnamed.town, Some(7));
+    assert_eq!(
+        towns,
+        [
+            (entrance, crate::live::TownName::Own(String::from("Here"))),
+            (Pos { x: 5, y: 6, z: 0 }, crate::live::TownName::Record(pick)),
+        ]
+    );
+}
