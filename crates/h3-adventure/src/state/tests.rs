@@ -929,6 +929,7 @@ mod factory;
 mod flight;
 mod freed;
 mod garrisons;
+mod glance;
 mod hill_fort;
 mod hiring;
 mod holds;

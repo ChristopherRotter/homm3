@@ -14,7 +14,9 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::ops::RangeInclusive;
 
-use h3_adventure::{AdventureCommand, ArmyRef, ArmySlot, ChoiceKind, Pos, Reach, Route};
+use h3_adventure::{
+    AdventureCommand, ArmyRef, ArmySlot, ChoiceKind, MonsterGlance, Pos, Reach, Route,
+};
 use h3_battle::LegalCommands;
 use h3_content::{CreatureTypeId, Formation, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
@@ -398,6 +400,32 @@ pub fn legal_route(
         state.heroes(),
         (hero, to),
         state.weekday(rules),
+    )
+}
+
+/// What Visions shows `actor` of the wandering monster on `at` by its hero `hero` (E12 T31,
+/// ADV-INF-006; increment 3's design note §44, E12 decision 18: the original's popup reads the
+/// screen player's selected hero, which the state does not keep, so the viewer names it): the
+/// monster's count as it stands and its answer to the hero, under `ADV-QUIRK-82`
+/// ([`h3_adventure::AdventureState::monster_glance`]). `None`, every failure alike, for an actor
+/// that is no player, a hero not the actor's on the map, a tile without a monster the actor sees,
+/// or one the hero's Visions reach does not hold. A look, as the Book's, the Puzzle's and the
+/// Thieves' Guild's: at any time, outside the actor's turn and with a decision open too; it
+/// changes nothing.
+// rule: ADV-INF-006
+pub fn monster_glance(
+    state: &GameState,
+    rules: &GameRuleset,
+    actor: Actor,
+    (hero, at): (HeroId, Pos),
+) -> Option<MonsterGlance> {
+    let Actor::Player(player) = actor else {
+        return None;
+    };
+    state.adventure().monster_glance(
+        (rules.core(), rules.adventure(), state.heroes()),
+        player,
+        (hero, at),
     )
 }
 

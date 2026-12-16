@@ -1,14 +1,18 @@
 //! Tests of the game's Visions reach (ADV-INF-005; E12 T29a, increment 3's design note §43):
 //! a viewer's seers, its own heroes with a level, and the best level among those that hold a
-//! tile; since E12 T29b the town and garrison popups' top level at Expert (§47).
+//! tile; since E12 T29b the town and garrison popups' top level at Expert (§47); since E12 T31
+//! the monster query (ADV-INF-006, §44).
 
-use h3_adventure::{AdventureSpell, Holds, ObjectSetup, Scenery, TileMask, VisionsReach};
+use h3_adventure::{
+    AdventureSpell, Holds, MonsterSetup, ObjectSetup, Scenery, TileMask, VisionsReach,
+};
 
 use super::casts::{cast, cast_rules_with, game, ground};
 use super::decisions::play;
 use super::*;
 use crate::garrisons::garrison_views;
 use crate::visions::{best, seers, top};
+use crate::{GlanceAnswer, MonsterGlance, monster_glance};
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
@@ -225,4 +229,58 @@ fn the_new_days_clear_of_an_expert_cast_tells_the_lower_view() {
     assert_eq!(garrisons_told(&events), [(RED, 0, vec![])]);
     let views = garrison_views(&state, &rules, RED);
     assert_eq!(views[0].garrison.level, 0);
+}
+
+/// Four gogs on (3, 0), blocking and visited there, of disposition 5 (aggression 3).
+fn gogs_on(rules: &GameRuleset) -> ObjectSetup {
+    ObjectSetup {
+        scenery: Scenery::default(),
+        anchor: Pos::new(3, 0, 0),
+        blocked: TileMask::from_bits(1),
+        visitable: TileMask::from_bits(1),
+        object_type: rules.adventure().object_type_by_key("t:monster"),
+        amount: None,
+        drawn: TileMask::default(),
+        monster: Some(MonsterSetup {
+            creature: Some(CreatureTypeId::from_raw(1)),
+            count: 4,
+            disposition: 5,
+            never_flees: false,
+            no_growth: false,
+            treasure: vec![],
+            artifact: None,
+        }),
+        guards: None,
+        holds: Holds::Nothing,
+        owner: None,
+    }
+}
+
+// covers: ADV-INF-006
+#[test]
+fn the_monster_query_answers_the_actor_by_its_hero_in_reach_at_any_time_and_changes_nothing() {
+    // E12 T31 (increment 3's design note §44, E12 decision 18): red's hero 0 on (0, 0) casts
+    // Visions (bound to `t:summon`) at None, whose reach holds the four gogs on (3, 0). The test
+    // core's creatures have no AI value (St 11): C = 11 on Normal, M = 3 above Sy + 2L + 1, so
+    // they would flee. A look, at any time: in blue's turn too; the state's hash unchanged.
+    let rules = visions_rules();
+    let at = Pos::new(3, 0, 0);
+    let mut state = game(&rules, &["t:summon"], 30, vec![gogs_on(&rules)]);
+    let asked = |state: &GameState, actor, hero| monster_glance(state, &rules, actor, (hero, at));
+    let red = Actor::Player(RED);
+    assert_eq!(asked(&state, red, HeroId::new(0)), None);
+    play(&mut state, &rules, RED, cast(&rules, "t:summon", None)).unwrap();
+    let shown = Some(MonsterGlance {
+        count: 4,
+        answer: GlanceAnswer::Flee,
+    });
+    let hash = state.state_hash();
+    assert_eq!(asked(&state, red, HeroId::new(0)), shown);
+    assert_eq!(state.state_hash(), hash);
+    // The system, blue by red's hero and blue by its own (no level): none alike.
+    assert_eq!(asked(&state, Actor::System, HeroId::new(0)), None);
+    assert_eq!(asked(&state, Actor::Player(BLUE), HeroId::new(0)), None);
+    assert_eq!(asked(&state, Actor::Player(BLUE), HeroId::new(1)), None);
+    play(&mut state, &rules, RED, GameCommand::EndTurn).unwrap();
+    assert_eq!(asked(&state, red, HeroId::new(0)), shown);
 }

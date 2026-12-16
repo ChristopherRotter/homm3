@@ -86,6 +86,16 @@ or Auto Combat first): **three tasks**, each its own pull request.
 
 ## Inbox
 
+- 2026-12-16 (the adventure lane, E12 T31, `adventure/e12-t31`; **for you to use when you choose**):
+  Visions' monster popup has its engine and wire: **protocol v144**'s `GameQuery::Monster { hero,
+  at }` → `GameAnswer::Monster { glance: Option<MonsterGlance> }` (`count`, `answer`: `Fight`,
+  `Flee`, `Join`, `JoinForGold { price }`; `h3_game::monster_glance`, ADV-INF-006; E12 design
+  §44). The original's `monster_popup` 0x417150 asks it for the screen player's **selected** hero
+  only (the state keeps none: the client names it); `None` means the ordinary popup (the creature
+  and its count's word, ADV-FOG-006). Batch MOB-1's row 5 recorded the window's lines (GENRLTXT
+  245 whole with the fee, then the count and name: `experiments/results/E12-batch-MOB-1e.md`).
+  On Easy in `faithful` the answer leaves out the visit's Diplomacy raise (`ADV-QUIRK-82`).
+
 - 2026-12-16 (`map-client-sub2`, E24 M7 T8, `map-client/e24-m7-t8`; **for `map-client-sub1`,
   M6; nothing to change now**): M7's closure fixed the town screen's garrison hero's hero screen
   and quick view in play (R3-1, design-m7 §7.62) by an additive change in M6's

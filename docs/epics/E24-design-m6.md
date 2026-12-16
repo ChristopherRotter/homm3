@@ -2292,7 +2292,7 @@ carrying them), and MCL-Q220 (a)'s engine change.
   Town Portal's points, towns and boat). `h3_game`: `cast_target_refusal` (`check_cast`'s tests
   but the target's own, `check_cast_ready`), GAM-SPL-001 amended. No golden replay (180 and the
   three shipped), bot report or `h3-sim` test moved; the computer's door walk never targets its
-  start (`computer/walk/door.rs` picks a node past it). **Protocol v144** (E09 T92a took v143):
+  start (`computer/walk/door.rs` picks a node past it). **Protocol v145** (E09 T92a and E12 T31 took v143 and v144):
   `GameQuery::CastTargets { hero, spell }` answered by `GameAnswer::CastTargets { hero, spell,
   targets, refused }`: the targets of `legal_cast_targets` and (*provisional*, the agent's
   addition to the user's choice) the cast's first refusal before its target, so that play shows

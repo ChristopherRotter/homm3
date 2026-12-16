@@ -17,7 +17,7 @@ use h3_content::SpellId;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, GameCommand as EngineCommand, GameRuleset, GameState, NoopSink, apply, legal_moves,
-    legal_route,
+    legal_route, monster_glance,
 };
 
 use super::game_event::guild_wire;
@@ -27,13 +27,13 @@ use super::game_session::duel;
 use super::wire::moves as tree;
 use crate::map;
 use crate::map::game::{
-    answer, book_spell, cast_reject, events, manifest, moves, pos, puzzle, town_screen,
+    answer, book_spell, cast_reject, events, glance, manifest, moves, pos, puzzle, town_screen,
 };
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    GameAnswer, GameEvent, GameQuery, GameReject, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile,
-    Route, TownOffer,
+    GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, MonsterGlance, Moves, Pos, Puzzle,
+    PuzzlePictures, PuzzleTile, Route, TownOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -155,6 +155,62 @@ fn a_heros_moves_on_the_wire_are_its_reach_before_every_move_of_the_golden_repla
     assert!(seen.tiles > 100_000, "{seen:?}");
     assert!(seen.passing > 0, "{seen:?}");
     assert!(seen.guarded > 0, "{seen:?}");
+}
+
+// covers: ADV-INF-006
+#[test]
+fn a_monster_on_the_wire_is_the_engines_glance_each_answer_by_its_kind() {
+    // E12 T31 (v144): the count and the answer as the engine gives them.
+    let engine = |answer| h3_game::MonsterGlance { count: 7, answer };
+    let wire = |answer| MonsterGlance { count: 7, answer };
+    let pairs = [
+        (h3_game::GlanceAnswer::Fight, GlanceAnswer::Fight),
+        (h3_game::GlanceAnswer::Flee, GlanceAnswer::Flee),
+        (h3_game::GlanceAnswer::Join, GlanceAnswer::Join),
+        (
+            h3_game::GlanceAnswer::JoinForGold { price: 140 },
+            GlanceAnswer::JoinForGold { price: 140 },
+        ),
+    ];
+    for (ours, theirs) in pairs {
+        assert_eq!(glance(engine(ours)), wire(theirs));
+    }
+}
+
+// covers: ADV-INF-006
+#[test]
+fn a_monster_query_answers_each_heros_owner_by_the_engine_at_the_start_of_the_golden_replays() {
+    // E12 T31 (v144): every hero's owner asks about every monster of the map by that hero, and
+    // another player by the same hero; the wire's answer is the engine's own.
+    let mut asked = 0;
+    golden(|name, rules, setup, replay| {
+        let state = replay.new_game(rules, setup).unwrap();
+        let adventure = state.adventure();
+        let monsters: Vec<_> = (adventure.map().objects().iter())
+            .filter(|object| object.monster.is_some())
+            .map(|object| object.anchor)
+            .collect();
+        for hero in adventure.heroes() {
+            for &at in &monsters {
+                for player in [hero.owner, PlayerId::new((hero.owner.raw() + 1) % 8)] {
+                    let engine =
+                        monster_glance(&state, rules, Actor::Player(player), (hero.id, at));
+                    let query = GameQuery::Monster {
+                        hero: hero.id.raw(),
+                        at: pos(at),
+                    };
+                    let expected = GameAnswer::Monster {
+                        hero: hero.id.raw(),
+                        at: pos(at),
+                        glance: engine.map(glance),
+                    };
+                    assert_eq!(answer(&state, rules, player, query), expected, "{name}");
+                    asked += 1;
+                }
+            }
+        }
+    });
+    assert!(asked > 1_000, "{asked}");
 }
 
 // covers: ADV-MOV-012
@@ -522,7 +578,7 @@ fn a_town_s_screen_is_the_engines_for_the_asking_player() {
 // covers: GAM-SPL-001
 #[test]
 fn a_hero_s_cast_targets_are_the_engines_for_the_asking_player() {
-    // E24 M6 T5f2 (v144): the targets a seat asks for are `h3_game::legal_cast_targets` for its
+    // E24 M6 T5f2 (v145): the targets a seat asks for are `h3_game::legal_cast_targets` for its
     // player, on the wire by `pos`, with `h3_game::cast_target_refusal` by `cast_reject`; before
     // each of the golden replays' first 30 commands, for every player, every hero and each spell
     // the adventure part binds with a target (Scuttle Boat, Dimension Door, Town Portal).

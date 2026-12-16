@@ -10,7 +10,7 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 - 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `map-client/e24-m6-t5f2`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): **protocol
-  v144** (E09 T92a took v143): `GameQuery::CastTargets { hero, spell }` answered by
+  v145** (E09 T92a and E12 T31 took v143 and v144): `GameQuery::CastTargets { hero, spell }` answered by
   `GameAnswer::CastTargets { hero, spell, targets, refused }` (`map/game/query.rs`: the targets
   of `h3_game::legal_cast_targets` by `pos`, the refusal before them of
   `h3_game::cast_target_refusal` by `cast_reject`, now public and re-exported from `map::game`),
@@ -19,6 +19,16 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   And by `shared/e24-m6-t5f2-door-quirk` (ADV-QUIRK-86 registered, which merges first):
   `h3-server`'s `tests/record.rs` pin of the faithful core hash (master's 0xd5626d0974be8038 →
   0xb2c741512b0dece8); `docs/06-security.md`'s "A cast's targets".
+
+- 2026-12-16 (the adventure lane, E12 T31, `adventure/e12-t31`, `cross-lane` with the user's
+  consent; **in your paths, for your review, nothing to do**): **protocol v144**:
+  `wire::game::GameQuery::Monster { hero, at }` answered by `GameAnswer::Monster { hero, at,
+  glance }` (`wire::game::MonsterGlance { count, answer }`, `GlanceAnswer { Fight, Flee, Join,
+  JoinForGold { price } }`; `map::game::glance`): what Visions shows of a wandering monster by the
+  player's hero (`h3_game::monster_glance`, ADV-INF-006), at any time; none, every failure alike.
+  Not recorded (queries are not), so no fold, golden or count pin moved. Tests: `game_query.rs`
+  (the mapping; the golden replays' start, every hero's owner and another player, the wire's
+  answer the engine's), `wire.rs` (the query and three answers round-trip).
 
 - 2026-12-15 (the adventure lane, E12 T30, `adventure/e12-t30`, `cross-lane` with the user's
   consent; **in your paths, for your review, nothing to do**): Visions' reach is told

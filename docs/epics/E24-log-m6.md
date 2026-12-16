@@ -1462,7 +1462,7 @@ through the shared branch): the user's consent with the task.
 - **Engine** (design-m6 §6.30): `h3_adventure`'s `door_caster` (the caster no obstacle on its own
   tile under the flag: the check, the listing, the effect), `check_cast_ready`; `h3_game`'s
   `cast_target_refusal`, `check_cast_ready` (`check_cast` split); ADV-SPL-008, GAM-SPL-001
-  amended. **Protocol v144** (E09 T92a took v143): `GameQuery::CastTargets` / `GameAnswer::CastTargets` (the targets
+  amended. **Protocol v145** (E09 T92a and E12 T31 took v143 and v144): `GameQuery::CastTargets` / `GameAnswer::CastTargets` (the targets
   and, the agent's addition, the refusal before them: the boxes before the dialog). No golden
   replay moved (the 180 and the three shipped verified), no bot report (regenerated: only the
   shared branch's `engine` line), `h3-sim`'s 165 tests unchanged; the computer's door walk never
