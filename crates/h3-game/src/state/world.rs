@@ -33,7 +33,8 @@
 //! - **The pool** (`HeroPool::world`): the types out of the map's game stay out, the world's heroes'
 //!   types taken by their owners, the viewer's tavern as it is, every other type free.
 //! - **The players:** their public facts; another player's turns without a town none (GAM-END-002
-//!   shows the viewer its own only); each treasury but the viewer's empty (row 25).
+//!   shows the viewer its own only) and its Quick Combat off (GAM-BAT-017, the viewer's own
+//!   only); each treasury but the viewer's empty (row 25).
 //! - **The decisions:** the viewer's own, the objects they name by index numbered as the world's
 //!   (a mine's army dialog, a Hill Fort's or an Altar's visit, a garrison's exchange, a hire window
 //!   or a market on the map), a battle as its side may know it (`OpenBattle::world`); every other
@@ -142,6 +143,8 @@ impl GameState {
                 .map(|(player, index)| PlayerState {
                     rng: Rng::for_stream(seed, StreamId::player(index)),
                     days_without_town: player.days_without_town.filter(|_| index == viewer.raw()),
+                    // GAM-BAT-017: another player's setting is its own (E24 M8 T6c).
+                    quick_combat: player.quick_combat && index == viewer.raw(),
                     ..player.clone()
                 })
                 .collect(),

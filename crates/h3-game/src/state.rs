@@ -94,6 +94,12 @@ struct PlayerState {
     /// Its starting bonus as given (E10 T15a, increment 3's design note §46): none without a
     /// choice. Public.
     bonus: Option<Bonus>,
+    /// Its Quick Combat setting (GAM-BAT-017; E24 M8 T6c, design-m8 §8.39: the original's player
+    /// record +0xE4, a network player's copy of the system options' setting): off at the start,
+    /// set by its own [`crate::GameCommand::QuickCombat`] at any time while the game runs; a
+    /// battle from the map whose every human side's player has it on is hidden. Its owner's
+    /// alone in the observation.
+    quick_combat: bool,
 }
 
 /// A pending decision (ADR-0017 point 6, GAM-DEC-001; E08 T14b): what its owners must answer
@@ -605,6 +611,7 @@ impl GameState {
                 days_without_town: None,
                 handicap: player.handicap,
                 bonus,
+                quick_combat: false,
             })
             .collect();
         // rule: GAM-VIC-001, GAM-VIC-002
@@ -1918,6 +1925,34 @@ impl GameState {
         self.players.get(player.index()).map(|p| p.human)
     }
 
+    /// A player's Quick Combat setting (GAM-BAT-017; E24 M8 T6c), if the player exists: its
+    /// owner's alone in the observation.
+    pub fn quick_combat(&self, player: PlayerId) -> Option<bool> {
+        self.players.get(player.index()).map(|p| p.quick_combat)
+    }
+
+    /// `QuickCombat`: sets `player`'s own Quick Combat setting (GAM-BAT-017; E24 M8 T6c,
+    /// design-m8 §8.39), at any time while the game runs: in another's turn, in a battle, under
+    /// another's level-up (a setting of the system options, not a move); an unchanged value is
+    /// accepted alike. Told to the player alone ([`GameEvent::QuickCombatSet`]).
+    ///
+    /// # Errors
+    ///
+    /// `UnknownPlayer`; the state is then unchanged.
+    // rule: GAM-BAT-017
+    pub(crate) fn set_quick_combat<S: Sink>(
+        &mut self,
+        player: PlayerId,
+        on: bool,
+        sink: &mut S,
+    ) -> Result<(), GameCommandError> {
+        let state = (self.players.get_mut(player.index()))
+            .ok_or(GameCommandError::UnknownPlayer(player))?;
+        state.quick_combat = on;
+        sink.emit(GameEvent::QuickCombatSet { player, on });
+        Ok(())
+    }
+
     /// A player's handicap (GAM-HCP-001, E10 T15a), if the player exists. Public (the original's
     /// scenario information shows every colour's; increment 3's design note §46).
     pub fn handicap(&self, player: PlayerId) -> Option<Handicap> {
@@ -2294,6 +2329,8 @@ impl CanonicalHash for GameState {
             // v41 (E10 T3a): its team.
             h.write_u8(player.team);
             h.write_bool(player.acting);
+            // v50 (E24 M8 T6c): its Quick Combat setting.
+            h.write_bool(player.quick_combat);
             // v43 (E10 T4): its defeat and its days without a town. E10 T15a (v45's encoding
             // extended, an unset player's unchanged): the days' byte's bit 1 marks a handicap,
             // bit 2 a drawn bonus, each after the days in that order.

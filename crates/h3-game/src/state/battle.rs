@@ -241,7 +241,11 @@ impl GameState {
     /// ADV-BNK-004), never by the tile, so a hero met on a bank's entrance fights an ordinary one.
     /// Since E31 T5f1 a battle with no human side is hidden (GAM-BAT-016,
     /// [`BattleState::hide`]): no human watches it, so past its 30th round the simulated combat
-    /// ends it, as the original ends a hidden battle (BAT-END-004).
+    /// ends it, as the original ends a hidden battle (BAT-END-004); since E24 M8 T6c also one
+    /// whose every human side's player has Quick Combat on (GAM-BAT-017), decided before the
+    /// tactics (a hidden battle keeps its phase, GAM-BAT-009) and told in
+    /// [`GameEvent::BattleStarted`]; and every side with a hero gets its retreat facts, a human
+    /// side's too (GAM-BAT-015, MCL-Q111 (a')).
     /// A setup the battle refuses cannot come
     /// from a valid game (the armies, the heroes and the parts were checked when they were built);
     /// it would start no battle.
@@ -281,6 +285,14 @@ impl GameState {
                 .and_then(|(resource, held)| held.get(usize::from(resource.raw())).copied())
                 .unwrap_or(0)
         };
+        // rule: GAM-BAT-010
+        let human = owners.map(|owner| owner.and_then(|owner| self.human(owner)) == Some(true));
+        // rule: GAM-BAT-016, GAM-BAT-017
+        // E24 M8 T6c: hidden when every human side's player has Quick Combat on (none with no
+        // human side), decided before the tactics and kept (`battle_is_hidden` 0x46A4A0).
+        let hidden = (0..2).all(|i| {
+            !human[i] || owners[i].and_then(|owner| self.quick_combat(owner)) == Some(true)
+        });
         let mut heroes = sides.map(|side| {
             side.and_then(|side| {
                 self.battle_hero(rules, side.hero).map(|mut hero| {
@@ -290,28 +302,31 @@ impl GameState {
                 })
             })
         });
-        deny_tactics(
-            &mut heroes,
-            sides.map(|side| side.is_none_or(|side| side.tactics)),
-        );
+        // rule: GAM-BAT-009
+        // E24 M8 T6c: the flag denies the phase only in a battle not hidden (0x462CE8).
+        if !hidden {
+            deny_tactics(
+                &mut heroes,
+                sides.map(|side| side.is_none_or(|side| side.tactics)),
+            );
+        }
         let war_machines = sides.map(|side| {
             side.and_then(|side| self.hero(side.hero))
                 .map(|details| war_machines(details, core))
                 .unwrap_or_default()
         });
         let funds = owners.map(|owner| owner.map_or(0, funds));
-        // rule: GAM-BAT-010
-        let human = owners.map(|owner| owner.and_then(|owner| self.human(owner)) == Some(true));
         // rule: GAM-BAT-012
         let colours = owners.map(|owner| owner.and_then(|owner| self.colour(owner)));
         // rule: GAM-BAT-015, GAM-VIC-009
-        // E31 T4c: a computer side's hero (its player not human) gets the facts of the original's
-        // retreat test and the leave question at its automatic Ballista's turn; every side the
-        // goal's hero wanted, whatever the flags or the side (E10 T10b2, `ai_retreat_test`
-        // 0x41E570).
+        // E31 T4c: a computer side's hero (its player not human) gets the leave question at its
+        // automatic Ballista's turn; since E24 M8 T6c (MCL-Q111 (a')) every side with a hero the
+        // facts of the original's retreat test, a human side's too (Auto Combat's question and
+        // its offer, a quick combat's); every side the goal's hero wanted, whatever the flags or
+        // the side (E10 T10b2, `ai_retreat_test` 0x41E570).
         let asked: [bool; 2] = core::array::from_fn(|i| sides[i].is_some() && !human[i]);
         let retreat: [RetreatFacts; 2] = core::array::from_fn(|i| {
-            let facts = sides[i].zip(owners[i]).filter(|_| asked[i]).map_or_else(
+            let facts = sides[i].zip(owners[i]).map_or_else(
                 RetreatFacts::default,
                 |(side, player)| {
                     let side = (player, side.owner, side.hero);
@@ -406,13 +421,14 @@ impl GameState {
         let Ok(mut state) = BattleState::start(rules.battle(), &setup, seed, &mut events) else {
             return;
         };
-        // rule: GAM-BAT-016
-        if !setup.human.contains(&true) {
+        // rule: GAM-BAT-016, GAM-BAT-017
+        if hidden {
             state.hide(&setup);
         }
         sink.emit(GameEvent::BattleStarted {
             heroes,
             tile: start.tile,
+            hidden,
             seen_by: owners_seeing(owners),
         });
         let mut battle_sink = BattleSink { sink, owners };

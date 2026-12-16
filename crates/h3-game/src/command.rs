@@ -80,6 +80,14 @@ pub enum GameCommand {
     /// A command of the system actor for a player ([`SystemCommand`]; ADR-0017 point 2, E16 M5
     /// T14): the system's alone, refused from a player (`SystemOnly`).
     System(SystemCommand),
+    /// Sets the actor's own Quick Combat setting (GAM-BAT-017; E24 M8 T6c, design-m8 §8.39): a
+    /// setting of the system options, accepted at any time while the game runs (in another's
+    /// turn, in a battle, under another's level-up) and never listed among the legal commands;
+    /// no player in the payload (ADR-0004). Refused from the system actor (`NotForSystem`).
+    QuickCombat {
+        /// Whether the setting is on.
+        on: bool,
+    },
 }
 
 /// An answer to a pending decision, typed by the decision's kind (ADR-0017 point 6; E08 decision
@@ -689,12 +697,15 @@ pub enum GameEvent {
         accepted: bool,
     },
     /// A battle on the map started (GAM-BAT-001, E08 T19a): its heroes by side (attacker first)
-    /// and the tile it is fought at. Seen by its owners.
+    /// and the tile it is fought at; since E24 M8 T6c whether it is hidden (GAM-BAT-017: no
+    /// human side, or every human side's player with Quick Combat on). Seen by its owners.
     BattleStarted {
         /// The heroes leading the sides, by side index.
         heroes: [Option<HeroId>; 2],
         /// The tile the battle is fought at: the defender's.
         tile: Pos,
+        /// Whether the battle is hidden (GAM-BAT-016, GAM-BAT-017).
+        hidden: bool,
         /// Its owners (the viewer alone in a projection).
         seen_by: Viewers,
     },
@@ -1384,6 +1395,14 @@ pub enum GameEvent {
         /// The result.
         result: GameResult,
     },
+    /// A player set its Quick Combat setting (GAM-BAT-017; E24 M8 T6c, design-m8 §8.39), changed
+    /// or not. Seen by the player.
+    QuickCombatSet {
+        /// The player.
+        player: PlayerId,
+        /// Whether the setting is on.
+        on: bool,
+    },
 }
 
 /// Receiver of the game's events.
@@ -1458,7 +1477,9 @@ impl<S: Sink> h3_adventure::Sink for AdventureSink<'_, S> {
 /// its own turn, GAM-END-003) the turn passes on at once, its changes told as an `EndTurn`'s are
 /// (the next turn's movement points). A command that ended the game tells
 /// [`GameEvent::GameOver`] last, after every other event and tell (E10 decision 31: an `EndTurn`
-/// whose turn start's check ended it too).
+/// whose turn start's check ended it too). Since E24 M8 T6c a player's
+/// [`GameCommand::QuickCombat`] passes the level-up's hold and checks no end (a setting: it
+/// changes nothing a check reads; GAM-BAT-017).
 // rule: GAM-DEC-002, GAM-DEC-007, GAM-SYS-002, GAM-TEM-004, GAM-END-006, GAM-END-007
 ///
 /// # Errors
@@ -1474,11 +1495,17 @@ pub fn apply<S: Sink>(
     if state.is_over() {
         return Err(GameCommandError::GameOver);
     }
-    state.check_held(held_as(actor, &command))?;
-    let checked = !matches!(
-        command,
-        GameCommand::EndTurn | GameCommand::System(SystemCommand::EndTurn { .. })
-    );
+    // rule: GAM-BAT-017
+    // E24 M8 T6c: a setting, accepted whatever holds the game; it ends nothing.
+    let setting = matches!(command, GameCommand::QuickCombat { .. });
+    if !setting {
+        state.check_held(held_as(actor, &command))?;
+    }
+    let checked = !setting
+        && !matches!(
+            command,
+            GameCommand::EndTurn | GameCommand::System(SystemCommand::EndTurn { .. })
+        );
     told(state, rules, sink, |state, sink| {
         run(state, rules, actor, command, sink)?;
         state.run_rests(rules, sink);
@@ -1603,6 +1630,7 @@ fn run<S: Sink>(
     match command {
         GameCommand::EndTurn => state.end_turn(rules, player, sink),
         GameCommand::System(_) => Err(GameCommandError::SystemOnly),
+        GameCommand::QuickCombat { on } => state.set_quick_combat(player, on, sink),
         GameCommand::Answer(answer) => state.answer(rules, player, answer, sink),
         GameCommand::Battle(command) => state.battle_command(rules, player, command, sink),
         GameCommand::Manage(command) => state.manage(rules, player, command, sink),

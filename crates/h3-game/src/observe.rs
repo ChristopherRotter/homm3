@@ -109,6 +109,9 @@ pub struct GameObservation {
     /// The turns the viewer's heroes have left to take a town (GAM-END-002; E10 T4, design note
     /// §8), if they are counting down: the viewer's own, never another player's.
     pub days_without_town: Option<u8>,
+    /// The viewer's Quick Combat setting (GAM-BAT-017; E24 M8 T6c, design-m8 §8.39): its own,
+    /// never another player's.
+    pub quick_combat: bool,
     /// The game's result, once it is over (GAM-END-004 to -007; E10 T4): public.
     pub result: Option<GameResult>,
     /// The scenario's victory and loss as the build settled them (GAM-VIC-001; E10 T10a2b,
@@ -672,6 +675,8 @@ pub fn observe(state: &GameState, rules: &GameRuleset, viewer: Viewer) -> GameOb
         }),
         // rule: GAM-END-002
         days_without_town: state.days_without_town(player),
+        // rule: GAM-BAT-017
+        quick_combat: state.quick_combat(player).unwrap_or(false),
         // rule: GAM-END-007
         result: state.result(),
         // rule: GAM-VIC-001
@@ -814,12 +819,14 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         GameEvent::BattleStarted {
             heroes,
             tile,
+            hidden,
             seen_by,
         } => seen_by
             .contains(player)
             .then_some(GameEvent::BattleStarted {
                 heroes,
                 tile,
+                hidden,
                 seen_by: alone,
             }),
         GameEvent::Battle { event, seen_by } => {
@@ -922,6 +929,8 @@ pub fn project(event: &GameEvent, viewer: Viewer) -> Option<GameEvent> {
         // rule: GAM-END-002
         | GameEvent::LastTownLost { player: owner }
         | GameEvent::DaysLeft { player: owner, .. }
+        // rule: GAM-BAT-017
+        | GameEvent::QuickCombatSet { player: owner, .. }
         | GameEvent::TimedEventFired { player: owner, .. } => (owner == player).then_some(*event),
         // rule: GAM-END-003, GAM-END-007, GAM-END-008, GAM-END-009
         GameEvent::PlayerDefeated { .. }

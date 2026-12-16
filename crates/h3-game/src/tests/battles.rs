@@ -188,6 +188,7 @@ fn a_visit_of_another_players_hero_opens_a_battle_both_own() {
     let mut told = vec![GameEvent::BattleStarted {
         heroes: [Some(RED_HERO), Some(BLUE_HERO)],
         tile: Pos::new(2, 2, 0),
+        hidden: false,
         seen_by: both,
     }];
     told.extend(started.iter().map(|&event| GameEvent::Battle {
