@@ -587,14 +587,24 @@ pub mod wire;
 /// `h3_game::cast_target_refusal`: the boxes the original shows before its target dialog or its
 /// town list opens), asked as the map's spell book closes on Scuttle Boat, Dimension Door or Town
 /// Portal from Advanced; never kept or told.
-/// v146 (E24 M8 T6c, the map client lane, `cross-lane`; GAM-BAT-017, design-m8 §8.39; E12 T31 and
-/// E24 M6 T5f2 took v144 and v145): a player's
+/// v146 (E12 T32, the adventure lane, `cross-lane`; ADV-INF-007, GAM-TEM-004 amended, E12's
+/// increment 3 design note §45, decision 65): the hero quick view, `wire::game::HeroQuickView`
+/// in `HeroInfo::quick` (another player's hero as the viewer's level shows it: its stacks packed
+/// with their words, at level 2 their counts and `wire::game::QuickFacts`, the hero's primary
+/// skills, spell points, morale and luck; for the owner's team its army by slot; level 0, nothing,
+/// on a tile the viewer has not explored), replacing
+/// `HeroInfo::army`; kept current by `GameEvent::HeroGlanced` and its `HeroStackGlanced` stacks,
+/// told after a command's other events to each viewer whose view changed or who newly sees the
+/// hero, replacing `GameEvent::HeroStackSeen`. A meeting's ally's hero's army (GAM-TEM-003) is
+/// the quick view's.
+/// v147 (E24 M8 T6c, the map client lane, `cross-lane`; GAM-BAT-017, design-m8 §8.39; E12 T31, E24 M6 T5f2 and
+/// E12 T32 took v144 to v146): a player's
 /// Quick Combat setting, `wire::game::GameCommand::QuickCombat` (its own, at any time while the
 /// game runs, never listed among the legal commands), its `GameEvent::QuickCombatSet` (its
 /// player's alone) and `GameObservation::quick_combat` (the viewer's own);
 /// `GameEvent::BattleStarted::hidden` (a battle no human watches: none or every human side's
-/// player with Quick Combat on; false where a record before v146 has none).
-pub const PROTOCOL_VERSION: u32 = 146;
+/// player with Quick Combat on; false where a record before v147 has none).
+pub const PROTOCOL_VERSION: u32 = 147;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

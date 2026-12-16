@@ -8,10 +8,12 @@
 //! h3 ai census <maps folder or file>... [--out <file>]
 //! h3 ai computer [--map fixtures/maps/e09-towns-36.h3m] [--games 4] [--days 28] [--seed 1]
 //!                [--difficulty 1] [--checked false|true] [--worlds false|true]
+//!                [--variant faithful|fair]
 //! h3 ai trace --map <h3m> [--days 3] [--seed 1] [--difficulty 1] [--out <file>]
 //! h3 ai sweep <maps folder or file>... [--days 28] [--profiles base:faithful,base:strict-fixed]
 //!             [--difficulties 0,1,2,3,4] [--seed 1] [--threads <cores>] [--out target/sweep]
 //!             [--checked false|true] [--hang-s 1800] [--battle-rounds 100]
+//!             [--variant faithful|fair]
 //! h3 ai sweep --summary [--out target/sweep]
 //! h3 ai eval [--set report-v1|neutral-v1|v0]
 //!            [--policies random,aggressor,greedy,system,system-all-seeing]
@@ -35,6 +37,7 @@ use std::path::PathBuf;
 
 use bench::BenchOptions;
 use h3_sim::EncounterTable;
+use h3_sim::computer::Variant;
 
 /// The AI commands' usage.
 pub const USAGE: &str = "usage:
@@ -44,14 +47,17 @@ pub const USAGE: &str = "usage:
   h3 ai census <maps folder or file>... [--out <file>]
   h3 ai computer [--map fixtures/maps/e09-towns-36.h3m] [--games 4] [--days 28] [--seed 1]
                  [--difficulty 1] [--checked false|true] [--worlds false|true]
-              (--worlds: each computer's command's player's world built and timed, E31 T6e4b2)
+                 [--variant faithful|fair]
+              (--worlds: each computer's command's player's world built and timed, E31 T6e4b2;
+              --variant: the computer player, the faithful original or the fair one, E31 T6f2)
   h3 ai trace --map <h3m> [--days 3] [--seed 1] [--difficulty 1] [--out <file>]
               (E31 T2k: the computer's trace, JSON lines; clients/capture/h3trace.py diffs it)
   h3 ai sweep <maps folder or file>... [--days 28]
               [--profiles base:faithful,base:strict-fixed] [--difficulties 0,1,2,3,4] [--seed 1]
               [--threads <cores>] [--out target/sweep] [--checked false|true] [--hang-s 1800]
-              [--battle-rounds 100]
-              (E31 T5e1: the computer on every map, resumable; its summary <out>/summary.md)
+              [--battle-rounds 100] [--variant faithful|fair]
+              (E31 T5e1: the computer on every map, resumable; its summary <out>/summary.md;
+              one variant a folder, T6f2)
   h3 ai sweep --summary [--out target/sweep]
   h3 ai ceiling [--set report-v1|neutral-v1] [--episodes <per kind, 100>]
                 [--opponents system,system-all-seeing] [--budget 8] [--worlds side|true]
@@ -119,6 +125,27 @@ impl Args {
 
     fn path(&self, name: &str, default: &str) -> PathBuf {
         PathBuf::from(self.get(name).unwrap_or(default))
+    }
+
+    /// `--variant`: the computer player's variant by its name ([`variant_name`]), the faithful
+    /// original by default (E31 T6f2).
+    fn variant(&self) -> Result<Variant, String> {
+        match self.get("variant") {
+            None => Ok(Variant::Faithful),
+            Some(name) => [Variant::Faithful, Variant::Fair]
+                .into_iter()
+                .find(|&variant| variant_name(variant) == name)
+                .ok_or_else(|| format!("--variant: `{name}` is neither faithful nor fair")),
+        }
+    }
+}
+
+/// The name of the computer player's `variant` (E31 T6f2): `--variant`'s word, a sweep result's
+/// `variant`.
+pub const fn variant_name(variant: Variant) -> &'static str {
+    match variant {
+        Variant::Faithful => "faithful",
+        Variant::Fair => "fair",
     }
 }
 
@@ -227,6 +254,7 @@ fn sweep(args: &Args) -> Result<(), String> {
         "hang-s",
         "battle-rounds",
         "summary",
+        "variant",
     ];
     if let Some((n, _)) = args
         .options
@@ -265,6 +293,7 @@ fn sweep(args: &Args) -> Result<(), String> {
             checked: args.num("checked", false)?,
             hang_s: args.num("hang-s", 1800)?,
             battle_rounds: args.num("battle-rounds", 100)?,
+            variant: args.variant()?,
         };
         let report = sweep::run(&options)?;
         eprintln!(
@@ -290,6 +319,7 @@ fn computer(args: &Args) -> Result<(), String> {
         "difficulty",
         "checked",
         "worlds",
+        "variant",
     ])?;
     let options = computer::ComputerOptions {
         map: args.path("map", "fixtures/maps/e09-towns-36.h3m"),
@@ -299,6 +329,7 @@ fn computer(args: &Args) -> Result<(), String> {
         difficulty: args.num("difficulty", 1)?,
         checked: args.num("checked", false)?,
         worlds: args.num("worlds", false)?,
+        variant: args.variant()?,
     };
     let report = computer::run(&options)?;
     let played = &report.played;

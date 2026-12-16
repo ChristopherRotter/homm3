@@ -110,8 +110,19 @@ pub(super) const fn artifact_move(
 }
 
 /// Applies `actor`'s `command` and returns its events but the days without a town (E10 T4:
-/// [`undated`]).
+/// [`undated`]) and the quick views told (E12 T32: [`unglanced`]).
 pub(super) fn run(
+    game: &mut GameState,
+    rules: &GameRuleset,
+    actor: Actor,
+    command: GameCommand,
+) -> Result<Vec<GameEvent>, GameCommandError> {
+    let mut events = Vec::new();
+    apply(game, rules, actor, command, &mut events).map(|()| unglanced(undated(events)))
+}
+
+/// [`run`] with the quick views told after the command kept (E12 T32: `tests::allies`).
+pub(super) fn run_glanced(
     game: &mut GameState,
     rules: &GameRuleset,
     actor: Actor,

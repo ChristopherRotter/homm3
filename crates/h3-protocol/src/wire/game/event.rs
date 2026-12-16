@@ -17,7 +17,7 @@ use super::{
     GameResult, HireSeen, HireTarget, MarketSeen, Month, Score, UniversitySeen, Week,
 };
 use super::{
-    GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill,
+    GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill, QuickFacts,
     TavernHeroHead, TavernPart, TownBuildings, VisitBonus,
 };
 use crate::wire::{Event, Outcome};
@@ -76,7 +76,7 @@ pub enum GameEvent {
         anchor: Pos,
         accepted: bool,
     },
-    /// A battle started: its heroes by side, attacker first, and its tile; since v146 (E24 M8
+    /// A battle started: its heroes by side, attacker first, and its tile; since v147 (E24 M8
     /// T6c, GAM-BAT-017) whether it is hidden (false where a record before it has none).
     BattleStarted {
         heroes: [Option<u16>; 2],
@@ -133,13 +133,21 @@ pub enum GameEvent {
         at: ArmySlot,
         stack: Option<ArmyStack>,
     },
-    // E10 T3b2 (v91): a slot of an ally's hero's army as the ally sees it (GAM-TEM-004), after the
-    // command's other events and before the owners' `MovementChanged`.
-    HeroStackSeen {
+    // E12 T32 (v146, ADV-INF-007): another player's hero's quick view as the viewer sees it, its
+    // stacks following, after the command's other events and before the owners'
+    // `MovementChanged` (E10 T3b2's `HeroStackSeen`, v91 to v145, replaced: GAM-TEM-004).
+    HeroGlanced {
         player: u8,
         hero: u16,
-        slot: u8,
-        stack: Option<ArmyStack>,
+        level: u8,
+        facts: Option<QuickFacts>,
+        slots: bool,
+    },
+    HeroStackGlanced {
+        player: u8,
+        hero: u16,
+        stack: GarrisonStack,
+        slot: Option<u8>,
     },
     FormationSet {
         player: u8,
@@ -389,7 +397,7 @@ pub enum GameEvent {
     PlayerTakenOver {
         player: u8,
     },
-    // E24 M8 T6c (v146): a player's Quick Combat setting set (GAM-BAT-017), its own alone.
+    // E24 M8 T6c (v147): a player's Quick Combat setting set (GAM-BAT-017), its own alone.
     QuickCombatSet {
         player: u8,
         on: bool,

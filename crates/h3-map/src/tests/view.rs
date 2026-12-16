@@ -12,9 +12,9 @@ use h3_content::HeroTypeId;
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_game::{
     Actor, ArmyRef, ArmySlot, DecisionView, GameCommand, GameEvent, GameObservation, GameRuleset,
-    GameState, GarrisonStackView, GarrisonView, HeroInfo, HiredPart, LevelUpView, MapGarrisonView,
-    OWNER_LEVEL, TAVERN_LEVELS, TavernHeroView, TavernPart, TownBuildingsView, TownOwnerView,
-    TownView, Viewer, apply, legal_commands, legal_moves, observe, project,
+    GameState, GarrisonStackView, GarrisonView, HeroInfo, HeroQuickView, HiredPart, LevelUpView,
+    MapGarrisonView, OWNER_LEVEL, TAVERN_LEVELS, TavernHeroView, TavernPart, TownBuildingsView,
+    TownOwnerView, TownView, Viewer, apply, legal_commands, legal_moves, observe, project,
 };
 use h3_heroes::{ArtifactPlace, HeroChange, HeroDetails, Position};
 use proptest::collection::vec;
@@ -891,8 +891,8 @@ fn check_same(
 ) -> Result<(), TestCaseError> {
     let seen = observe(a, rules, Viewer::Player(viewer));
     prop_assert_eq!(
-        without_tavern(seen.clone()),
-        without_tavern(observe(b, rules, Viewer::Player(viewer)))
+        without_glances(without_tavern(seen.clone())),
+        without_glances(without_tavern(observe(b, rules, Viewer::Player(viewer))))
     );
     let actor = Actor::Player(viewer);
     prop_assert_eq!(
@@ -936,6 +936,35 @@ fn untavern(told: Vec<GameEvent>) -> Vec<GameEvent> {
             !matches!(
                 e,
                 GameEvent::TavernOffered { .. } | GameEvent::TavernPartSeen { .. }
+            )
+        })
+        .collect()
+}
+
+/// The viewer's observation with each other player's hero's quick view at its level alone (E12
+/// T32, ADV-INF-007): its stacks show that hero's army's creatures and their counts' words, at
+/// level 2 the counts and the hero's facts, which the hygiene's variations change by design (the
+/// other players' armies, the seed's draws of starting armies, their experience); [`check_told`]
+/// checks the views against the events told, `h3-game`'s glance tests their values.
+fn without_glances(mut seen: GameObservation) -> GameObservation {
+    for quick in seen
+        .heroes
+        .iter_mut()
+        .filter_map(|info| info.quick.as_mut())
+    {
+        quick.stacks.clear();
+        quick.facts = None;
+    }
+    seen
+}
+
+/// The told events without the quick views (E12 T32; [`without_glances`]).
+fn unglanced(told: Vec<GameEvent>) -> Vec<GameEvent> {
+    told.into_iter()
+        .filter(|e| {
+            !matches!(
+                e,
+                GameEvent::HeroGlanced { .. } | GameEvent::HeroStackGlanced { .. }
             )
         })
         .collect()
@@ -1427,6 +1456,8 @@ fn check_told(
     let mut aboard: Vec<(HeroId, Option<u8>)> = Vec::new();
     let mut returned: Vec<HeroId> = Vec::new();
     let mut treasury = before.treasury.clone();
+    // E12 T32 (ADV-INF-007): the quick views told, by hero, each as its head and stacks made it.
+    let mut glanced: Vec<(HeroId, HeroQuickView)> = Vec::new();
     // E09 T84: the Obelisks' count (TWN-VEW-007), its v grown by the first visits told.
     let mut obelisks = before.obelisks;
     // E08 T85b: the timed events that fired at the viewer's turn start today, told by their
@@ -2387,22 +2418,47 @@ fn check_told(
                 prop_assert_eq!(player, viewer);
                 prop_assert!(matches!(decision, Some(Open::Meeting(_))));
             }
-            // E10 T3b2 (GAM-TEM-004): an ally's hero's army's slot, told to the ally, as its
-            // observation shows it after the command; none here either (the plans' players are
-            // each on a team of their own: the game's unit tests and `h3-protocol`'s fold test
-            // them).
-            GameEvent::HeroStackSeen {
+            // E12 T32 (ADV-INF-007, GAM-TEM-004): another player's hero's quick view, told to
+            // the viewer, its stacks following (E10 T3b2's `HeroStackSeen` replaced); checked
+            // against the observation after the command once all are told.
+            GameEvent::HeroGlanced {
                 player,
                 hero,
-                slot,
-                stack,
+                level,
+                facts,
+                slots,
             } => {
                 prop_assert_eq!(player, viewer);
-                let army = after.heroes.iter().find(|info| info.id == hero);
-                let shown = army
-                    .and_then(|info| info.army.as_ref())
-                    .and_then(|army| army.iter().find(|held| held.slot == slot).copied());
-                prop_assert_eq!(shown, stack, "{:?}", event);
+                glanced.retain(|&(seen, _)| seen != hero);
+                let view = HeroQuickView {
+                    level,
+                    stacks: Vec::new(),
+                    facts,
+                    army: slots.then(Vec::new),
+                };
+                glanced.push((hero, view));
+            }
+            GameEvent::HeroStackGlanced {
+                player,
+                hero,
+                stack,
+                slot,
+            } => {
+                prop_assert_eq!(player, viewer);
+                let view = glanced.last_mut().filter(|&&mut (seen, _)| seen == hero);
+                prop_assert!(view.is_some(), "{:?} without its head", event);
+                if let Some((_, view)) = view {
+                    view.stacks.push(stack);
+                    if let (Some(army), Some(slot)) = (view.army.as_mut(), slot) {
+                        let count = stack.count.unwrap_or_default();
+                        let creature = stack.creature;
+                        army.push(ArmyStack {
+                            slot,
+                            creature,
+                            count,
+                        });
+                    }
+                }
             }
             // E08 T62b1: one event per stack of the group at its opening, in slot order.
             GameEvent::ArmyDialogOpened {
@@ -2839,6 +2895,19 @@ fn check_told(
             prop_assert_eq!(hero.boat, boat, "{:?}", hero);
         } else if let Some(was) = was.filter(|_| !returned.contains(&hero.id)) {
             prop_assert_eq!(hero.boat, was, "{:?} changed boats untold", hero);
+        }
+    }
+    // E12 T32 (ADV-INF-007): another player's hero's quick view changes only as told, and a hero
+    // newly in the view (stepped into sight, hired, explored) is told its view.
+    for info in &after.heroes {
+        let told = glanced.iter().find(|&&(seen, _)| seen == info.id);
+        let was = before.heroes.iter().find(|was| was.id == info.id);
+        match (told, was) {
+            (Some((_, told)), _) => prop_assert_eq!(info.quick.as_ref(), Some(told)),
+            (None, Some(was)) => {
+                prop_assert_eq!(&info.quick, &was.quick, "{:?} changed untold", info.id);
+            }
+            (None, None) => prop_assert!(info.quick.is_none(), "{:?} shows untold", info.id),
         }
     }
     prop_assert_eq!(&after.treasury, &treasury);
@@ -3721,7 +3790,8 @@ proptest! {
     #![proptest_config(ProptestConfig { cases: 48, ..ProptestConfig::default() })]
 
     /// Observation hygiene: two games that differ only in what a viewer never sees (the seed,
-    /// the other players' armies and so their points, the tiles it never sees and what objects
+    /// the other players' armies and so their points (since E12 T32 but what their quick views
+    /// show, ADV-INF-007: [`without_glances`]), the tiles it never sees and what objects
     /// cover there, the objects' contents) show it the same observation, legal commands and moves
     /// after the same commands, accept or reject its own commands alike and tell it the same
     /// events, as long as the other players' commands have the same outcome in both ([`outcome`]:
@@ -3919,7 +3989,10 @@ proptest! {
                 // The other player's command did not do the same in both games.
                 break;
             }
-            let (ta, tb) = (untavern(told(&ea, viewer)), untavern(told(&eb, viewer)));
+            let (ta, tb) = (
+                unglanced(untavern(told(&ea, viewer))),
+                unglanced(untavern(told(&eb, viewer))),
+            );
             // E08 T96b1: what the viewer is shown of the dwellings and the camps, in both games
             // (the other's owners at load, armies and seed differ); (E09 T9b2b) and of the towns;
             // (E08 T106b2) and what it is told of the jumps.

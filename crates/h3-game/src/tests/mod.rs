@@ -23,6 +23,7 @@ mod exchanges;
 mod factory;
 mod facts;
 mod garrisons;
+pub(crate) mod glance;
 mod goals;
 mod handover;
 mod heroes;
@@ -155,6 +156,22 @@ pub(crate) fn undated(events: Vec<GameEvent>) -> Vec<GameEvent> {
             !matches!(
                 e,
                 GameEvent::LastTownLost { .. } | GameEvent::DaysLeft { .. }
+            )
+        })
+        .collect()
+}
+
+/// `events` but the quick views told after the command (E12 T32, ADV-INF-007:
+/// [`GameEvent::HeroGlanced`], [`GameEvent::HeroStackGlanced`]), which `tests::glance`,
+/// `tests::allies` and `h3-map`'s view properties check: [`setup`]'s two heroes stand in each
+/// other's sight, so a change to either's army or facts tells the other player its view.
+pub(crate) fn unglanced(events: Vec<GameEvent>) -> Vec<GameEvent> {
+    events
+        .into_iter()
+        .filter(|e| {
+            !matches!(
+                e,
+                GameEvent::HeroGlanced { .. } | GameEvent::HeroStackGlanced { .. }
             )
         })
         .collect()

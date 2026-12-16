@@ -47,11 +47,11 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   cost of the whole world measured, `h3 ai computer --worlds`; the adventure and town lanes told);
   T6f cut in two (AI-Q89): T6f1 done (`choose_fair`, CPU-TRN-007: the port on the world with the
   human's fog, the planner's `fog`; the world only for a player that plays; the property on a
-  fixture, the played maps and random towns, every fair command applied); **T6f2 next** (every
-  host's choice of variant in one `cross-lane` session: `h3_sim::computer::Host` with the fair
-  battle seat `h3_battle_ai::choose_fair`, the env, `h3 ai sweep` and `computer`, the server's
-  handed-over colours; a `Memory` carries no variant, so the host keeps them apart); T6g the close
-  (the sweep with the fair variant, the budget per map size, ADR-0030 point 13; T6e4b2 measured a
+  fixture, the played maps and random towns, every fair command applied); T6f2 done (AI-Q90:
+  whole, `cross-lane`; `h3_game::computer::Variant`, one variant a host with its battle and
+  neutral seats, the env, `h3 ai computer` and `sweep --variant`, the server's handed-over colours
+  in the offer's `Computer` variant); **T6g next**, the close (`h3 ai sweep --variant fair`, the
+  budget per map size, ADR-0030 point 13; T6e4b2 measured a
   world at 3.3 ms on XL, a mean turn past 300 ms: a fringe plane built once a world first, then the
   host's cache, `E31-design.md` §5 "The cost").
 
@@ -70,6 +70,19 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   `adventure/tests/hiring.rs` (replay format v41). Your sweep's battles (every colour a computer)
   and the RL batches' (both sides human) are unchanged: no battle's start computes a human side's
   facts.
+
+- 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`; **in your world's design, for
+  your review; nothing to do**): the hero quick view (ADV-INF-007) shows every viewer another
+  player's hero's creatures and their counts' words (level 1), and at level 2 (the team, or
+  Visions from Advanced) the counts and the hero's facts. The player's world follows it (its rule
+  that what a viewer may know changes it in the same change): `WorldShown::army` is now
+  `Option<Vec<ArmyStack>>`, the army the game shows (`h3-game`'s `state/world.rs` `quick_army`: the
+  team's as it stands, else the stacks packed from slot 0 at their counts or their words' least),
+  the type's guess only where none is shown (survey §5.2 row 11 as built). Property 1's new gap:
+  another player's hero's facts at level 2 (derived from guessed details). `h3-sim` untouched: the
+  env steps with a sink that keeps nothing, so no view is built there; `observe` builds one per
+  other player's hero seen. E12 T33 (Disguise) will change what the world can keep of a disguised
+  hero's view.
 
 - 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `cross-lane`, MCL-Q220 (a); **for your review,
   nothing to do**): under `faithful` `h3_game::legal_cast_targets` lists Dimension Door's caster's

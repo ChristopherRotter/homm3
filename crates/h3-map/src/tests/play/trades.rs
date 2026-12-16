@@ -983,6 +983,7 @@ pub(super) fn check_trade_listing(
             command.clone(),
             &mut events,
         );
+        unglance(&mut events);
         (probe, events, result)
     };
     for command in legal {
@@ -1394,6 +1395,7 @@ fn the_plans_trade_and_use_the_services() {
             let before = state.clone();
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             let player = player_of(&before, actor);
             let after = (&before, &state);
             if result.is_ok() {

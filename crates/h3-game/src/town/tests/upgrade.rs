@@ -204,7 +204,8 @@ fn a_stack_is_upgraded_whole_for_the_cost_difference_times_its_count() {
     );
     let movement = game.adventure().hero(RED_HERO).unwrap().movement;
     let before = game.state_hash();
-    // 4 imps into 4 ents for 4 × (80 − 50) gold, the count kept.
+    // 4 imps into 4 ents for 4 × (80 − 50) gold, the count kept (E12 T32: but the quick views
+    // told after the command, ADV-INF-007, blue seeing the hero).
     let events = run(
         &rules,
         &mut game,
@@ -213,7 +214,7 @@ fn a_stack_is_upgraded_whole_for_the_cost_difference_times_its_count() {
     )
     .unwrap();
     assert_eq!(
-        events,
+        crate::tests::unglanced(events),
         [
             paid(120),
             changed(ArmyRef::Hero(RED_HERO), 0, stack(0, ent, 4))

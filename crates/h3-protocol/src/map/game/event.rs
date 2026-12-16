@@ -21,7 +21,8 @@ use super::town_buildings;
 use super::{
     amount, army_stack, artifact, defeat_reason, fort_level, game_result, garrison_stack,
     guild_part, hire_seen, hire_target, hired_part, market_seen, meeting_part, month_kind, pos,
-    primary_skill, score_wire, tavern_head, tavern_part, university_seen, visit_bonus, week_kind,
+    primary_skill, quick_facts, score_wire, tavern_head, tavern_part, university_seen, visit_bonus,
+    week_kind,
 };
 use crate::map::{from_engine, outcome};
 use crate::wire::game::{
@@ -133,7 +134,7 @@ fn event(e: &EngineEvent) -> GameEvent {
             tile: pos(tile),
             hidden,
         },
-        // E24 M8 T6c (v146).
+        // E24 M8 T6c (v147).
         EngineEvent::QuickCombatSet { player, on } => GameEvent::QuickCombatSet {
             player: player.raw(),
             on,
@@ -220,17 +221,30 @@ fn event(e: &EngineEvent) -> GameEvent {
             at: slot(at),
             stack: stack.map(army_stack),
         },
-        // E10 T3b2 (v91).
-        EngineEvent::HeroStackSeen {
+        // E12 T32 (v146).
+        EngineEvent::HeroGlanced {
             player,
             hero,
-            slot,
-            stack,
-        } => GameEvent::HeroStackSeen {
+            level,
+            facts,
+            slots,
+        } => GameEvent::HeroGlanced {
             player: player.raw(),
             hero: hero.raw(),
+            level,
+            facts: facts.map(quick_facts),
+            slots,
+        },
+        EngineEvent::HeroStackGlanced {
+            player,
+            hero,
+            stack,
             slot,
-            stack: stack.map(army_stack),
+        } => GameEvent::HeroStackGlanced {
+            player: player.raw(),
+            hero: hero.raw(),
+            stack: garrison_stack(stack),
+            slot,
         },
         EngineEvent::FormationSet {
             player,

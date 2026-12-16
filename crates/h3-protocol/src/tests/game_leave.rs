@@ -13,6 +13,7 @@ use std::vec::Vec;
 
 use h3_battle::{BattleSide, LegalCommands};
 use h3_contracts::PlayerId;
+use h3_game::computer::Variant;
 use h3_game::{Actor, GameRuleset, GameSetup, SystemCommand};
 
 use super::game_clock::{Striker, pick};
@@ -72,7 +73,7 @@ fn hosted<'r>(
         send(&mut s, conn(player), join(player, None));
     }
     assert_eq!(s.phase(), Phase::Running);
-    s.computer(Box::new(Striker(7)), 0, &mut Vec::new());
+    s.computer(Box::new(Striker(7)), 0, Variant::Faithful, &mut Vec::new());
     s.drain_entries().for_each(drop);
     s
 }

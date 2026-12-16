@@ -311,8 +311,29 @@ fn info_back(h: &HeroInfo) -> h3_game::HeroInfo {
         id: HeroId::new(h.id),
         hero_type: Handle::from_raw(h.hero_type),
         details: h.details.as_ref().map(|d| Arc::new(details_back(d))),
-        army: h.army.as_deref().map(army_back),
+        quick: h.quick.as_ref().map(quick_back),
         facts: h.facts.as_ref().map(facts_back),
+    }
+}
+
+/// Another player's hero's quick view back in the engine's types (v146, E12 T32).
+fn quick_back(q: &HeroQuickView) -> h3_game::HeroQuickView {
+    h3_game::HeroQuickView {
+        level: q.level,
+        stacks: (q.stacks.iter())
+            .map(|s| GarrisonStackView {
+                creature: Handle::from_raw(s.creature),
+                count_word: s.count_word,
+                count: s.count,
+            })
+            .collect(),
+        facts: q.facts.map(|f| h3_game::QuickFacts {
+            primary: f.primary,
+            mana: f.mana,
+            morale: f.morale,
+            luck: f.luck,
+        }),
+        army: q.army.as_deref().map(army_back),
     }
 }
 
@@ -2284,7 +2305,7 @@ pub(super) fn every_game_part(
                 id: HeroId::new(4),
                 hero_type: Handle::from_raw(33),
                 details: Some(Arc::new(details)),
-                army: None,
+                quick: None,
                 // E24 M6 T1b1 (v108): its facts, every kind of morale and luck effect.
                 facts: Some(facts()),
             },
@@ -2292,7 +2313,30 @@ pub(super) fn every_game_part(
                 id: HeroId::new(9),
                 hero_type: Handle::from_raw(70),
                 details: None,
-                army: None,
+                // E12 T32 (v146): another player's hero's quick view at level 2, its facts and
+                // its stacks' words and counts.
+                quick: Some(h3_game::HeroQuickView {
+                    level: 2,
+                    stacks: vec![
+                        GarrisonStackView {
+                            creature: Handle::from_raw(5),
+                            count_word: Some(1),
+                            count: Some(7),
+                        },
+                        GarrisonStackView {
+                            creature: Handle::from_raw(9),
+                            count_word: Some(4),
+                            count: Some(60),
+                        },
+                    ],
+                    facts: Some(h3_game::QuickFacts {
+                        primary: [3, 1, 2, 4],
+                        mana: 40,
+                        morale: -2,
+                        luck: 4,
+                    }),
+                    army: None,
+                }),
                 facts: None,
             },
         ],
@@ -2357,7 +2401,7 @@ pub(super) fn every_game_part(
         battle: Some(h3_battle::observe(&state, &ruleset, BattleSide::Attacker)),
         // E10 T4 (v92): the viewer's days and a conquest's result.
         days_without_town: Some(3),
-        // E24 M8 T6c (v146): the viewer's Quick Combat on.
+        // E24 M8 T6c (v147): the viewer's Quick Combat on.
         quick_combat: true,
         result: Some(h3_game::GameResult {
             winner: Some(0),
@@ -2429,9 +2473,11 @@ fn every_part_of_the_game_maps_back_and_round_trips() {
         .find(|info| info.id == HeroId::new(9))
         .unwrap();
     met.details = own;
-    met.army = Some(stacks(2));
+    // Since v146 the meeting's ally's hero's army is its quick view's (GAM-TEM-004).
+    met.quick.as_mut().unwrap().army = Some(stacks(2));
     let wire = observation(&o);
-    assert_eq!(wire.heroes[1].army.as_ref().map(Vec::len), Some(2));
+    let army = wire.heroes[1].quick.as_ref().and_then(|q| q.army.as_ref());
+    assert_eq!(army.map(Vec::len), Some(2));
     in_tile_order(&mut o.adventure.objects);
     in_place_order(&mut o.garrisons);
     assert_eq!(inverse_game(&wire, o.battle.clone()), o);

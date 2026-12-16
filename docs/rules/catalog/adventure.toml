@@ -651,7 +651,7 @@ id       = "ADV-FOG-006"
 title    = "What a player sees of the heroes and the monsters"
 context  = "adventure"
 status   = "implemented"
-summary  = "A player sees its own heroes in full (tile, army, movement points left) and another player's hero only on a tile where it sees heroes (explored, or the fringe under ADV-QUIRK-1, ADV-FOG-005): its tile, owner and identity, not its army or its movement points (since E10 T3b2 a viewer of its owner's team, an ally, sees its army exact, each change told to it: GAM-TEM-004; never its movement points). What the original's right-click view shows of another player's hero is surveyed with the battle seam (increment 3). E08 T8b1. Of a hero in a boat (E08 T72) every viewer that sees it sees its boat's type (`HeroView::boat`: the original draws the hero's flag on it), never the boat's index, owner or captain; its owner also sees its day's maximum (`OwnHeroView::max_movement`). A wandering monster it sees (one of its tiles explored, or the fringe) shows its creature and the word of its count (as it stands: a battle's survivors once one leaves them), never the count, aggression, flags or treasure: the word is the number of the monsters' parameters' thresholds the count reaches, the original's few (1-4), several (5-9), pack (10-19), lots (20-49), horde (50-99), throng (100-249), swarm (250-499), zounds (500-999) and legion (1 000 and more). E08 T20a2a: `MonsterView`, the base pack's count_words. A change of the word after a battle it survived is told to the players that see it (`MonsterChanged`, E08 T20b3b1), as a removal is. A monster added in play shows as a placed one (E08 T83b2a), and a monster's fraction, the sixteenths its weekly growth left (increment 9's design note §10), never shows: its word follows its count (E08 T83b2b)."
+summary  = "A player sees its own heroes in full (tile, army, movement points left) and another player's hero only on a tile where it sees heroes (explored, or the fringe under ADV-QUIRK-1, ADV-FOG-005): its tile, owner and identity, not its army or its movement points (since E10 T3b2 a viewer of its owner's team, an ally, sees its army exact, each change told to it: GAM-TEM-004; never its movement points). Since E12 T32 its quick view (ADV-INF-007): its creatures and their counts' words, at level 2 the counts and the hero's facts. E08 T8b1. Of a hero in a boat (E08 T72) every viewer that sees it sees its boat's type (`HeroView::boat`: the original draws the hero's flag on it), never the boat's index, owner or captain; its owner also sees its day's maximum (`OwnHeroView::max_movement`). A wandering monster it sees (one of its tiles explored, or the fringe) shows its creature and the word of its count (as it stands: a battle's survivors once one leaves them), never the count, aggression, flags or treasure: the word is the number of the monsters' parameters' thresholds the count reaches, the original's few (1-4), several (5-9), pack (10-19), lots (20-49), horde (50-99), throng (100-249), swarm (250-499), zounds (500-999) and legion (1 000 and more). E08 T20a2a: `MonsterView`, the base pack's count_words. A change of the word after a battle it survived is told to the players that see it (`MonsterChanged`, E08 T20b3b1), as a removal is. A monster added in play shows as a placed one (E08 T83b2a), and a monster's fraction, the sixteenths its weekly growth left (increment 9's design note §10), never shows: its word follows its count (E08 T83b2b)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -5461,6 +5461,39 @@ numeric  = "integer"
   ref        = "E12 decisions 17, 18 and 61; E12's increment 3 design note section 44; ADV-QUIRK-82"
   confidence = "high"
   note       = "Regression tests: crates/h3-adventure/src/state/tests/glance.rs (each level and a Visions creature without a cast; the strict edge and another level; a monster unseen, on the fringe and explored; another viewer, a hero not on the map, no monster, off the map; each answer against the visit's offer with its price; the count and price as the monster stands; Easy with the quirk on and off); crates/h3-game/src/tests/visions.rs (the game's query: the actor, a look outside the turn, the state's hash unchanged); crates/h3-protocol/src/tests/game_query.rs (the wire's round trip)."
+
+[[rule]]
+id       = "ADV-INF-007"
+title    = "The hero quick view: another player's hero at the viewer's level"
+context  = "adventure"
+status   = "implemented"
+summary  = "A player sees each hero of another player that its observation shows (ADV-FOG-004, -005) with its quick view, the original's right-click popup (`HeroInfo::quick`, `h3_game::HeroQuickView`): at level 2 when the hero's owner is of the viewer's team or the best Visions level among the viewer's own heroes whose reach holds the hero's tile is 2 or more (ADV-INF-005: an Advanced or Expert cast, a Visions creature such as AB's Rogue; a cast at None or Basic gives level 1), else at level 1; at level 0, nothing, on a tile the viewer has not explored (the fringe, where ADV-QUIRK-1 draws the hero). From level 1 its stacks packed in slot order (how many and of which creatures, never their slots), each with its count's word (the monsters' words, ADV-FOG-006: below 5, 10, 20, 50, 100, 250, 500, 1000, else the ninth); at level 2 each stack's count too (the word kept) and the hero's facts (`QuickFacts`: its primary skills as the map reads them, its spell points, its morale and luck as the hero screen sums them, unclamped), never its details (experience, secondary skills, artifacts, spells) nor its movement points; for the owner's team its army by slot, exact (GAM-TEM-004, E12 decision 65). Its owner has none (its own views are the hero screen's). A command that changes a view or makes one tells each viewer its new view after the command's other events, before the owners' movement changes (`GameEvent::HeroGlanced`, then one `HeroStackGlanced` per stack, with its slot for the team), in hero id then player order, for a sink that keeps events: an army changed (a battle's losses, a join, a hire, a gift, a split), level 2's facts, the viewer's level (a Visions reach, the new day's clear) or its sight of the hero (a hero hired, freed or out of a garrison, stepped or jumped into sight, a tile explored; a hero told coming into its sight during the command again); a hero it no longer sees is told nothing (its view goes with it). *Agent's calls:* the word kept at level 2 (a town's garrison's top level keeps it); the view's head and stacks as two events (`GameEvent` is `Copy`; a town's view's shape); level 0 on the fringe, read at the build (E12 T32: `tile_click_path`'s explored test at 0x40A6A8). E12 T32 (`h3_game::glance`; protocol v146)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 2.2; E12's increment 3 design note section 45; docs/exe/map.toml): hero_popup 0x416590 read to 0x416726 (level 2 for a target owner of the viewing player's team, game +0x1F879, or the best hero_visions_level 0x4E5DE0 among the shown player's heroes whose hero_visions_reach 0x4E5E10 covers the target's tile at 2 or more, else 1), hero_displayed_army 0x52EAD0 with the level (level 1 the stacks packed into 0x682378's seven places with creature_quantity_word 0x44ADE0's words, level 2 0x52ECD0 the counts, the primary skills +0x476, the spell points +0x18, morale and luck); tile_click_path 0x40A5D0's right-button branch: the viewer's explored bit of tile_vision_word 0x4F79B0 (0x40A6A8, 1 << viewing_player) chooses object_popup_text 0x4137C0 for an unexplored tile before the class switch reaches hero_popup at 0x40A7B6 (E12 T32's slice)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "CGameInfoCallback::getHeroInfo and CGHeroInstance::hasVisions (survey E12-objects.md section 2.4): another player's hero shown in detail by Visions from Advanced, as the reading's level 2 from a Visions level of 2"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Visions: heroes from Advanced, towns at Expert, the Rogue as Expert (survey E12-objects.md section 2.4)"
+  url        = "https://heroes.thelazy.net/index.php/Visions"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 21 and 65; E12's increment 3 design note section 45; ADR-0016 point 6 (level 1's creatures and words)"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-game/src/tests/glance.rs (level 1 packed past the empty slots with the words at 4 and 5, 999 and 1000; level 2 to the team with the counts, facts and army; the Visions levels 0 to 3 and a reach that misses; an Expert cast's view told after the cast and the new day's clear; a step into sight told after HeroSighted, an explored hero told; level 0 on the fringe and its tell once explored; a sink that keeps nothing; the world's armies from the view); crates/h3-game/src/tests/allies.rs (the team's army by slot, its tells, an enemy's level 1); crates/h3-map/src/tests/view.rs (check_told: every view as told); crates/h3-protocol/src/tests/game_fold.rs, game_event.rs, game.rs (the wire's round trip and fold)."
 
 [[rule]]
 id       = "ADV-INF-012"

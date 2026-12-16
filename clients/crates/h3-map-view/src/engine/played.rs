@@ -833,7 +833,7 @@ pub fn played(
                     match event {
                         // The viewer's walk began a battle (E24 M4 T5b1, design §5.20): its end
                         // hands the battle over; an answer's, the box it closes.
-                        // A hidden one's (v146) is stage 4's (design-m8 §8.39).
+                        // A hidden one's (v147) is stage 4's (design-m8 §8.39).
                         GameEvent::BattleStarted {
                             tile: at,
                             heroes,

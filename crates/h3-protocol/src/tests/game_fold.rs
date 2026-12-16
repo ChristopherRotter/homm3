@@ -883,7 +883,7 @@ fn the_fold_keeps_a_take_over() {
     assert_eq!(v, view());
 }
 
-/// The viewer's Quick Combat (E24 M8 T6c, v146, GAM-BAT-017): its `QuickCombatSet` sets the view's
+/// The viewer's Quick Combat (E24 M8 T6c, v147, GAM-BAT-017): its `QuickCombatSet` sets the view's
 /// setting, on and off, nothing else changed.
 #[test]
 fn the_fold_keeps_the_viewers_quick_combat() {
@@ -1475,9 +1475,14 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
     use h3_kernel::handle::Handle;
 
     let mut v = view();
-    // Hero 9 (type 70) is not the viewer's: no details, no army.
+    // Hero 9 (type 70) is not the viewer's: no details, its quick view without an army (an
+    // enemy's in `every_game_part`; since v146 the meeting's army is the quick view's).
     let at = v.heroes.iter().position(|info| info.id == 9).unwrap();
-    assert_eq!((&v.heroes[at].details, &v.heroes[at].army), (&None, &None));
+    let held = |info: &HeroInfo| info.quick.as_ref().map(|quick| quick.army.clone());
+    assert_eq!(
+        (&v.heroes[at].details, held(&v.heroes[at])),
+        (&None, Some(None))
+    );
     let details = h3_heroes::HeroDetails {
         hero_type: Handle::from_raw(70),
         level: 3,
@@ -1521,7 +1526,7 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         .find(|info| info.id == hero)
         .unwrap();
     info.details = Some(Arc::new(details));
-    info.army = Some(army);
+    info.quick.as_mut().unwrap().army = Some(army);
     let expected = crate::map::game::observation(&shown).heroes[at].clone();
     assert_eq!(v.heroes[at], expected);
     assert_eq!(v.decision, Some(Decision::Meeting { heroes: [4, 9] }));
@@ -1550,7 +1555,7 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
         ],
     );
     let met = &v.heroes[at];
-    assert_eq!(met.army.as_ref().unwrap().last(), Some(&stack));
+    assert_eq!(held(met).flatten().unwrap().last(), Some(&stack));
     assert_eq!(met.details.as_ref().unwrap().spells, [10, 12]);
     // Its facts as the session tells them (v133).
     let facts = HeroFacts {
@@ -1589,11 +1594,11 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
     );
     assert_eq!((&ended.heroes[at].details, &ended.decision), (&None, &None));
     assert_eq!(ended.heroes[at].facts, None);
-    assert!(ended.heroes[at].army.is_some());
-    // Closed: no details; its army stays, an ally's (v91, GAM-TEM-004); the viewer's own hero
-    // keeps its details.
+    assert!(held(&ended.heroes[at]).flatten().is_some());
+    // Closed: no details; its army stays, an ally's (v91, GAM-TEM-004; since v146 in its quick
+    // view); the viewer's own hero keeps its details.
     fold(&mut v, &[GameEvent::DecisionClosed { player: 1 }]);
-    let shown = v.heroes[at].army.clone();
+    let shown = held(&v.heroes[at]).flatten();
     assert_eq!(
         (&v.heroes[at].details, shown.as_deref().map(<[_]>::len)),
         (&None, Some(2))
@@ -1612,60 +1617,122 @@ fn a_meeting_s_ally_hero_folds_its_parts_until_the_meeting_closes() {
     assert_eq!(v, before);
 }
 
-/// An ally's hero's army (E10 T3b2, GAM-TEM-004, v91) folds slot by slot as `observe` shows it:
-/// made at its first slot told, a slot filled, changed and emptied; a hero the viewer does not
-/// see changes nothing.
+/// Another player's hero's quick view (E12 T32, ADV-INF-007, v146) folds as `observe` shows it: its
+/// head replaces the view, each stack follows, with its slot into the army by slot for the team
+/// (GAM-TEM-004, E10 T3b2's `HeroStackSeen` replaced); a hero the viewer does not see, or one
+/// without a quick view (its own), changes nothing.
 #[test]
-fn an_ally_s_hero_s_army_folds_slot_by_slot() {
+fn another_player_s_hero_s_quick_view_folds_head_then_stacks() {
     let mut v = view();
     let at = v.heroes.iter().position(|info| info.id == 9).unwrap();
-    assert_eq!(v.heroes[at].army, None);
-    let stack = |slot, count| ArmyStack {
+    let stack = |count_word, count| GarrisonStack {
+        creature: 5,
+        count_word: Some(count_word),
+        count,
+    };
+    let head = |level, facts, slots| GameEvent::HeroGlanced {
+        player: 1,
+        hero: 9,
+        level,
+        facts,
+        slots,
+    };
+    let glanced = |stack, slot| GameEvent::HeroStackGlanced {
+        player: 1,
+        hero: 9,
+        stack,
+        slot,
+    };
+    let facts = QuickFacts {
+        primary: [2, 2, 1, 3],
+        mana: 12,
+        morale: 1,
+        luck: -1,
+    };
+    // The team's view: level 2, its facts, two stacks with their slots and counts.
+    fold(
+        &mut v,
+        &[
+            head(2, Some(facts), true),
+            glanced(stack(1, Some(5)), Some(1)),
+            glanced(stack(3, Some(25)), Some(4)),
+        ],
+    );
+    let army = |slot, count| ArmyStack {
         slot,
         creature: 5,
         count,
     };
-    let seen = |slot, stack| GameEvent::HeroStackSeen {
-        player: 1,
-        hero: 9,
-        slot,
-        stack,
+    let team = HeroQuickView {
+        level: 2,
+        stacks: vec![stack(1, Some(5)), stack(3, Some(25))],
+        facts: Some(facts),
+        army: Some(vec![army(1, 5), army(4, 25)]),
     };
+    assert_eq!(v.heroes[at].quick.as_ref(), Some(&team));
+    // An enemy's: level 1, the words alone, the view replaced whole.
     fold(
         &mut v,
-        &[
-            seen(3, Some(stack(3, 4))),
-            seen(1, Some(stack(1, 2))),
-            seen(3, Some(stack(3, 5))),
-        ],
+        &[head(1, None, false), glanced(stack(0, None), None)],
     );
-    assert_eq!(v.heroes[at].army, Some(vec![stack(1, 2), stack(3, 5)]));
-    fold(&mut v, &[seen(1, None)]);
-    assert_eq!(v.heroes[at].army, Some(vec![stack(3, 5)]));
-    // As the engine's event maps and folds.
-    let told = [h3_game::GameEvent::HeroStackSeen {
-        player: PlayerId::new(1),
-        hero: HeroId::new(9),
-        slot: 0,
-        stack: Some(h3_contracts::ArmyStack {
-            slot: 0,
-            creature: h3_kernel::handle::Handle::from_raw(5),
-            count: 7,
-        }),
-    }];
+    let enemy = HeroQuickView {
+        level: 1,
+        stacks: vec![stack(0, None)],
+        facts: None,
+        army: None,
+    };
+    assert_eq!(v.heroes[at].quick.as_ref(), Some(&enemy));
+    // As the engine's events map and fold, to their viewer alone.
+    let told = [
+        h3_game::GameEvent::HeroGlanced {
+            player: PlayerId::new(1),
+            hero: HeroId::new(9),
+            level: 2,
+            facts: None,
+            slots: true,
+        },
+        h3_game::GameEvent::HeroStackGlanced {
+            player: PlayerId::new(1),
+            hero: HeroId::new(9),
+            stack: h3_game::GarrisonStackView {
+                creature: h3_kernel::handle::Handle::from_raw(5),
+                count_word: Some(1),
+                count: Some(7),
+            },
+            slot: Some(0),
+        },
+    ];
     fold(&mut v, &events(&told, Viewer::Player(PlayerId::new(1))));
-    assert_eq!(v.heroes[at].army, Some(vec![stack(0, 7), stack(3, 5)]));
+    let quick = v.heroes[at].quick.as_ref().unwrap();
+    assert_eq!(
+        (quick.level, quick.army.as_deref()),
+        (2, Some(&[army(0, 7)][..]))
+    );
     assert_eq!(events(&told, Viewer::Player(PlayerId::new(0))), []);
+    // A hero the viewer does not see, and its own hero 4 without a quick view: nothing.
     let before = v.clone();
-    fold(
-        &mut v,
-        &[GameEvent::HeroStackSeen {
+    let unseen = [
+        GameEvent::HeroGlanced {
             player: 1,
             hero: 77,
-            slot: 0,
-            stack: None,
-        }],
-    );
+            level: 1,
+            facts: None,
+            slots: false,
+        },
+        GameEvent::HeroStackGlanced {
+            player: 1,
+            hero: 77,
+            stack: stack(0, None),
+            slot: None,
+        },
+        GameEvent::HeroStackGlanced {
+            player: 1,
+            hero: 4,
+            stack: stack(0, None),
+            slot: None,
+        },
+    ];
+    fold(&mut v, &unseen);
     assert_eq!(v, before);
 }
 
@@ -2817,7 +2884,7 @@ fn the_fold_adds_a_hero_come_into_sight_in_id_order() {
             id: 6,
             hero_type: 30,
             details: None,
-            army: None,
+            quick: None,
             facts: None,
         },
     );
@@ -3203,7 +3270,7 @@ fn a_reveal_puts_what_the_viewer_newly_sees_in_its_place() {
         id,
         hero_type,
         details: None,
-        army: None,
+        quick: None,
         facts: None,
     };
     let town = |id: u16| Town {

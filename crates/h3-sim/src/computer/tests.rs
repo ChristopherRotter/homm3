@@ -70,18 +70,20 @@ fn game(setup: &GameSetup, seed: u64) -> GameState {
 #[test]
 fn the_town_maps_computers_play_a_week_and_go_into_their_garrisons() {
     let setup = setup(1, 1);
-    let played = play(&FAITHFUL, game(&setup, 1), 1, 7, true).unwrap();
+    let played = play(&FAITHFUL, game(&setup, 1), 1, 7, true, Variant::Faithful).unwrap();
     assert_eq!(played.day, 8);
     // Blue's Yog stands on the Tower's entrance: done at once, it goes into the garrison.
     assert!(played.garrison_moves[0] > 0, "{played:?}");
     assert_eq!(played.turns, 14);
     // The same seed plays the same game; another seed's draws differ.
     assert_eq!(
-        play(&FAITHFUL, game(&setup, 1), 1, 7, false),
+        play(&FAITHFUL, game(&setup, 1), 1, 7, false, Variant::Faithful),
         Ok(played.clone())
     );
     assert_ne!(
-        play(&FAITHFUL, game(&setup, 2), 2, 7, false).unwrap().hash,
+        play(&FAITHFUL, game(&setup, 2), 2, 7, false, Variant::Faithful)
+            .unwrap()
+            .hash,
         played.hash
     );
 }
@@ -261,7 +263,7 @@ proptest! {
         // A building set the build refuses (a slot the faction lacks, the Grail's): not a town.
         prop_assume!(state.is_ok());
         let state = state.unwrap().endless();
-        let played = play(&FAITHFUL, state, seed, days, true);
+        let played = play(&FAITHFUL, state, seed, days, true, Variant::Faithful);
         prop_assert_eq!(played.map(|played| played.day), Ok(days + 1));
     }
 }
@@ -277,7 +279,7 @@ proptest! {
         seed in any::<u64>(),
         days in 1_u32..8,
     ) {
-        let played = play(&FAITHFUL, game(&setup(map, difficulty), seed), seed, days, true);
+        let played = play(&FAITHFUL, game(&setup(map, difficulty), seed), seed, days, true, Variant::Faithful);
         prop_assert_eq!(played.map(|played| played.day), Ok(days + 1));
     }
 }
@@ -304,7 +306,7 @@ fn a_level_up_a_build_opens_is_answered_before_the_builds_go_on() {
     ];
     let setup = random_towns(4, 0, &built, &garrisons, &gifts);
     let state = GameState::new(&FAITHFUL, &setup, 0).unwrap().endless();
-    let played = play(&FAITHFUL, state, 0, 1, true).unwrap();
+    let played = play(&FAITHFUL, state, 0, 1, true, Variant::Faithful).unwrap();
     assert_eq!(played.day, 2);
     assert!(played.answers > 0, "{played:?}");
 }
@@ -313,7 +315,12 @@ fn a_level_up_a_build_opens_is_answered_before_the_builds_go_on() {
 fn a_host_names_its_seats_and_restarts_fresh() {
     let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
     // A player the game does not have is none of its seats.
-    let host = Host::new(3, 2, &[Seat::Player(blue), Seat::Player(PlayerId::new(5))]);
+    let host = Host::new(
+        3,
+        2,
+        &[Seat::Player(blue), Seat::Player(PlayerId::new(5))],
+        Variant::Faithful,
+    );
     assert_eq!(host.seats().collect::<Vec<_>>(), [Seat::Player(blue)]);
     assert!(host.hosts(Seat::Player(blue)));
     assert!(!host.hosts(Seat::Player(red)) && !host.hosts(Seat::Neutral));
@@ -324,22 +331,33 @@ fn a_host_names_its_seats_and_restarts_fresh() {
     assert_eq!(counted.take_census(blue), Some(Census::default()));
     assert_eq!(counted.take_census(red), None);
     assert_eq!(counted.take_census(PlayerId::new(5)), None);
-    let every = Host::every(3, 2);
+    let every = Host::every(3, 2, Variant::Faithful);
     let seats = [Seat::Player(red), Seat::Player(blue), Seat::Neutral];
     assert_eq!(every.seats().collect::<Vec<_>>(), seats);
     assert_eq!(every.restarted(3), every);
     assert_ne!(every.restarted(4), every);
-    // A host of the town map's game plays `play`'s commands: a battle's first, then the players'.
+    // The variant (E31 T6f2) is the host's for its life: a restart keeps it.
+    let fair = Host::every(3, 2, Variant::Fair);
+    assert_eq!(
+        (every.variant(), fair.variant()),
+        (Variant::Faithful, Variant::Fair)
+    );
+    assert_ne!(fair, every);
+    assert_eq!(fair.restarted(4).variant(), Variant::Fair);
+    // A host of the town map's game plays `play`'s commands in its variant: a battle's first, then
+    // the players'.
     let setup = setup(1, 1);
-    let mut state = game(&setup, 1);
-    let mut host = Host::every(1, 2);
-    while state.day() <= 2 {
-        let (actor, command) = host.next(&state, &FAITHFUL).unwrap();
-        apply(&mut state, &FAITHFUL, actor, command, &mut NoopSink).unwrap();
+    for variant in [Variant::Faithful, Variant::Fair] {
+        let mut state = game(&setup, 1);
+        let mut host = Host::every(1, 2, variant);
+        while state.day() <= 2 {
+            let (actor, command) = host.next(&state, &FAITHFUL).unwrap();
+            apply(&mut state, &FAITHFUL, actor, command, &mut NoopSink).unwrap();
+        }
+        let played = play(&FAITHFUL, game(&setup, 1), 1, 2, false, variant).unwrap();
+        assert_eq!(state.state_hash(), played.hash, "{variant:?}");
+        assert_ne!(host, Host::every(1, 2, variant));
     }
-    let played = play(&FAITHFUL, game(&setup, 1), 1, 2, false).unwrap();
-    assert_eq!(state.state_hash(), played.hash);
-    assert_ne!(host, Host::every(1, 2));
 }
 
 /// E31 T5e2's finding 1 (T5f1, AI-Q66): a Psychic Elemental against two stacks of Wights, each
@@ -437,7 +455,7 @@ fn worlds_hold(state: &GameState, seed: u64, place: (usize, u32, usize)) {
 fn every_players_world_of_the_played_maps_shows_it_the_game_and_is_its_own() {
     for map in 0..MAPS.len() {
         let mut state = game(&setup(map, 1), 3);
-        let mut host = Host::every(3, state.players());
+        let mut host = Host::every(3, state.players(), Variant::Faithful);
         let mut commands = 0_usize;
         while state.day() <= 7 {
             let (actor, command) = host.battle(&state, &FAITHFUL).unwrap_or_else(|| {
@@ -463,12 +481,13 @@ fn every_players_world_of_the_played_maps_shows_it_the_game_and_is_its_own() {
 }
 
 /// `state` played to day `days` with every player the fair variant (`choose_fair`, E31 T6f1) and
-/// every battle side by the host's seat (a game of `seed`): every command applied (the game
-/// accepts each), and at each answer and every 7th command the game's own world (another seed),
-/// which shows the player the game, gives the same command, memory and stream (one projection,
-/// one command). `map` names the place in a failure.
-fn fair_days(mut state: GameState, seed: u64, days: u32, map: usize) {
-    let mut host = Host::every(seed, state.players());
+/// every battle side by a fair host's seat (`h3_battle_ai::choose_fair`, E31 T6f2; a game of
+/// `seed`): every command applied (the game accepts each), and at each answer and every 7th
+/// command the game's own world (another seed), which shows the player the game, gives the same
+/// command, memory and stream (one projection, one command). `map` names the place in a failure.
+/// Returns its final hash: the fair [`play`]'s game's (the first map's is checked against it).
+fn fair_days(mut state: GameState, seed: u64, days: u32, map: usize) -> u64 {
+    let mut host = Host::every(seed, state.players(), Variant::Fair);
     let mut commands = 0_usize;
     while state.day() <= days {
         let place = (map, state.day(), commands);
@@ -496,13 +515,19 @@ fn fair_days(mut state: GameState, seed: u64, days: u32, map: usize) {
             .unwrap_or_else(|e| panic!("{command:?} at {place:?}: {e:?}"));
         commands += 1;
     }
+    state.state_hash()
 }
 
 // covers: CPU-TRN-007
 #[test]
 fn the_fair_variant_plays_the_played_maps_a_week_and_one_projection_gives_one_command() {
     for map in 0..MAPS.len() {
-        fair_days(game(&setup(map, 1), 3), 3, 7, map);
+        let hash = fair_days(game(&setup(map, 1), 3), 3, 7, map);
+        // The fair host's game (E31 T6f2): `play`'s in the fair variant.
+        if map == 0 {
+            let played = play(&FAITHFUL, game(&setup(0, 1), 3), 3, 7, false, Variant::Fair);
+            assert_eq!(played.unwrap().hash, hash);
+        }
     }
 }
 

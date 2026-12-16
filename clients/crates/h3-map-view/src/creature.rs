@@ -213,7 +213,8 @@ pub(crate) fn own_army(view: &GameObservation, hero: u16) -> Option<&[ArmyStack]
         view.heroes
             .iter()
             .find(|h| h.id == hero)
-            .and_then(|h| h.army.as_deref())
+            .and_then(|h| h.quick.as_ref())
+            .and_then(|quick| quick.army.as_deref())
     };
     on_map
         .or_else(held)

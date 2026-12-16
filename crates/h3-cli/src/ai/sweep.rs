@@ -1,15 +1,17 @@
 //! `h3 ai sweep`: the original's computer player (E31; ADR-0030 point 3) over the shipped maps
 //! (E31 T5e1, AI-Q64): every map of the folders or files named, at each difficulty and profile
-//! asked, every player the computer (`h3_sim::computer::Host::every`, the faithful variant; since
-//! E31 T5f1 every colour also counts as a computer in the game, [`computers`]), each game to the
-//! end of a day limit, one game per worker thread at a time, in release.
+//! asked, every player the computer (`h3_sim::computer::Host::every` in the variant `--variant`
+//! names, the faithful original by default or the fair one since E31 T6f2; since E31 T5f1 every
+//! colour also counts as a computer in the game, [`computers`]), each game to the end of a day
+//! limit, one game per worker thread at a time, in release.
 //!
 //! **Resumable.** Each game's result is a file of its own, written whole once the game is done
 //! (`<out>/<profile>/d<difficulty>/<map>.toml`, the profile's `:` a `-`); a run plays only the
 //! games without one, so a stopped run (the VM's restart, the user's stop) goes on where it was. A
 //! game's marker (`<map>.toml.started`, its starts counted) is written before it plays and removed
 //! with its result: a game started twice without a result is recorded `lost` (it took its process
-//! down twice). A game still playing after `--hang-s` seconds is recorded `hung` and ends the run
+//! down twice). A folder holds one variant's games (each result names its variant): a run refuses
+//! a folder that holds the other's. A game still playing after `--hang-s` seconds is recorded `hung` and ends the run
 //! (its thread cannot be stopped; the next run goes on, the other started games again).
 //!
 //! **What a game counts** (increment 5's exit, the epic file): the commands the engine refused,
@@ -45,7 +47,7 @@ use h3_game::{
     Actor, GameCommand, GameEvent, GameRuleset, GameSetup, GameState, OpenBattle, Sink,
     SystemCommand, apply,
 };
-use h3_sim::computer::{Host, turn_bound};
+use h3_sim::computer::{Host, Variant, turn_bound};
 use serde::{Deserialize, Serialize};
 
 /// The profiles a sweep plays by default: the original's slips kept, and fixed (ADR-0030 point
@@ -76,6 +78,8 @@ pub struct SweepOptions {
     /// A battle command in a later round than this ends its game, `endless` (a hidden battle ends
     /// by the simulation after its 30th, `h3_battle::HIDDEN_ROUNDS`, BAT-END-004).
     pub battle_rounds: u16,
+    /// The computer player's variant (E31 T6f2): every seat's, its battles' too.
+    pub variant: Variant,
 }
 
 /// How a game ended.
@@ -110,6 +114,10 @@ pub struct GameResult {
     pub difficulty: u8,
     /// The game's seed.
     pub seed: u64,
+    /// The computer player's variant (`super::variant_name`; E31 T6f2: a result before it the
+    /// faithful's).
+    #[serde(default = "faithful")]
+    pub variant: String,
     /// The day limit.
     pub days: u32,
     /// The map's side in tiles (0 when it does not import).
@@ -169,6 +177,11 @@ pub struct GameResult {
     pub decisions_defaulted: BTreeMap<String, u64>,
 }
 
+/// The faithful variant's name: a result's `variant` before E31 T6f2.
+fn faithful() -> String {
+    String::from(super::variant_name(Variant::Faithful))
+}
+
 /// One game of a sweep: its map, profile and difficulty.
 #[derive(Debug, Clone)]
 struct Job {
@@ -201,6 +214,18 @@ enum Word {
 /// A profile that does not compile, a folder or file that cannot be written, or a game that hung
 /// (the run then ends with its other games unfinished).
 pub fn run(options: &SweepOptions) -> Result<SweepReport, String> {
+    let variant = super::variant_name(options.variant);
+    if let Some(other) = (results(&options.out)?.iter()).find(|result| result.variant != variant) {
+        return Err(format!(
+            "{} holds the {} variant's games ({} {} d{}): sweep the {variant} one into another \
+             folder",
+            options.out.display(),
+            other.variant,
+            other.map,
+            other.profile,
+            other.difficulty
+        ));
+    }
     let rules = (options.profiles.iter())
         .map(|profile| super::census::original_rules_of(profile).map(Arc::new))
         .collect::<Result<Vec<_>, _>>()?;
@@ -359,6 +384,7 @@ fn unplayed(job: &Job, profile: &str, options: &SweepOptions) -> GameResult {
         profile: profile.to_owned(),
         difficulty: job.difficulty,
         seed: options.seed + u64::from(job.difficulty),
+        variant: String::from(super::variant_name(options.variant)),
         days: options.days,
         size: 0,
         players: 0,
@@ -436,7 +462,7 @@ fn play(rules: &GameRuleset, setup: &GameSetup, options: &SweepOptions, result: 
     result.players = u8::try_from(state.players()).unwrap_or(u8::MAX);
     result.outcome = Outcome::Played;
     let mut game = Game {
-        host: Host::every(result.seed, state.players()),
+        host: Host::every(result.seed, state.players(), options.variant),
         turns: vec![(0, 0); state.players()],
         clock: None,
         forced: None,
@@ -798,8 +824,8 @@ impl Sums {
     }
 }
 
-/// The summary of `results` as Markdown: the totals, the problems' and defaults' first lines,
-/// the turn times by map size, then by map.
+/// The summary of `results` as Markdown: its variants (E31 T6f2), the totals, the problems' and
+/// defaults' first lines, the turn times by map size, then by map.
 pub fn summary(results: &[GameResult]) -> String {
     let mut total = Sums::default();
     let mut outcomes: BTreeMap<Outcome, u64> = BTreeMap::new();
@@ -817,7 +843,17 @@ pub fn summary(results: &[GameResult]) -> String {
             by_size.entry(result.size).or_default().add(result);
         }
     }
-    let mut text = String::from("# The computer player's sweep (`h3 ai sweep`)\n\n");
+    let mut variants: Vec<&str> = results.iter().map(|r| r.variant.as_str()).collect();
+    variants.sort_unstable();
+    variants.dedup();
+    let mut text = format!(
+        "# The computer player's sweep (`h3 ai sweep`, {})\n\n",
+        if variants.is_empty() {
+            String::from("no games")
+        } else {
+            format!("the {} variant", variants.join(" and "))
+        }
+    );
     let outcomes: Vec<String> = (outcomes.iter())
         .map(|(outcome, n)| format!("{outcome:?} {n}"))
         .collect();

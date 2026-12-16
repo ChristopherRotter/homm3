@@ -350,23 +350,24 @@ fn the_owner_is_told_the_hire_its_parts_and_the_slots_new_view() {
         .filter(|e| matches!(e, GameEvent::TownChanged { .. }))
         .collect();
     assert!(towns.is_empty(), "{towns:?}");
-    // Blue sees the hire (it sees the tile) without the slot, and nothing else of red's.
+    // Blue sees the hire (it sees the tile) without the slot, then (E12 T32, ADV-INF-007) the
+    // hero's quick view, and nothing else of red's.
     let blue: Vec<GameEvent> = events
         .iter()
         .filter_map(|e| project(e, Viewer::Player(BLUE)))
         .collect();
     assert!(seers(&game).contains(BLUE));
-    assert_eq!(
-        blue,
-        [GameEvent::HeroHired {
-            player: RED,
-            hero: id,
-            hero_type: details.hero_type,
-            slot: None,
-            pos: ENTRANCE,
-            seen_by: Viewers::NONE.with(BLUE),
-        }]
-    );
+    let view = crate::tests::glance::quick(&game, &rules, BLUE, id);
+    let mut expected = vec![GameEvent::HeroHired {
+        player: RED,
+        hero: id,
+        hero_type: details.hero_type,
+        slot: None,
+        pos: ENTRANCE,
+        seen_by: Viewers::NONE.with(BLUE),
+    }];
+    expected.extend(crate::tests::glance::glanced(BLUE, id, &view));
+    assert_eq!(blue, expected);
     let info = observe(&game, &rules, Viewer::Player(BLUE));
     let info = info.heroes.iter().find(|h| h.id == id).unwrap();
     assert_eq!(
