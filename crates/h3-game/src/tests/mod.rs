@@ -16,6 +16,7 @@ mod conditions;
 mod day;
 mod decisions;
 mod defeat;
+mod disguise;
 mod dwellings;
 mod end;
 mod events;

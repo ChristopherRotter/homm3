@@ -249,7 +249,7 @@ fn visions_game(rules: &GameRuleset, plains: bool) -> GameState {
 }
 
 /// `command` of `player` on `state`, every event kept.
-fn told(
+pub(super) fn told(
     state: &mut GameState,
     rules: &GameRuleset,
     player: PlayerId,
@@ -261,7 +261,7 @@ fn told(
 }
 
 /// Where `events` tell `player` its view of `hero`, after `glanced`'s events.
-fn told_at(events: &[GameEvent], player: PlayerId, hero: HeroId) -> Option<usize> {
+pub(super) fn told_at(events: &[GameEvent], player: PlayerId, hero: HeroId) -> Option<usize> {
     events.iter().position(|e| {
         matches!(*e, GameEvent::HeroGlanced { player: p, hero: h, .. } if p == player && h == hero)
     })

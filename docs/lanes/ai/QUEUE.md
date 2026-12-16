@@ -57,6 +57,21 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-16 (the adventure lane, E12 T33, `adventure/e12-t33`; **in your world's design, for
+  your review; nothing to do**): Disguise on the hero quick view (ADV-INF-008). A disguised hero's
+  view shows every viewer of another team (and its owner's allies under `ADV-QUIRK-83`, on in
+  `faithful`, their army by slot then withheld but in their open meeting) its stacks as the
+  army's most valuable type by AI value (at Expert the owner's faction's best, factionless for a
+  player without one), and from Advanced every count 0 (at level 1 the first word). The facts are
+  not disguised. The player's world (`state/world.rs`, ours since T6e4a): a view that shows a
+  count of 0 (only Disguise at Advanced or better does) gives `WorldShown::army` none, the type's
+  guess, decided from the view alone so that two games the viewer cannot tell apart still give one
+  world; every other disguised view is kept as shown (the viewer is deceived as a human is). The
+  world keeps no other player's day spells, so **property 1's new gap**: the stacks and army by
+  slot of a hero disguised to the viewer (`tests/world.rs`' `comparable` takes them,
+  `disguised_to`). Your policy reads what the view shows; if it should weigh a view showing
+  counts of 0 (a sure sign of Disguise) differently, that is yours.
+
 - 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`; **in your world's design, for
   your review; nothing to do**): the hero quick view (ADV-INF-007) shows every viewer another
   player's hero's creatures and their counts' words (level 1), and at level 2 (the team, or
