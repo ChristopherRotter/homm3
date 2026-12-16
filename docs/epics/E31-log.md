@@ -3804,3 +3804,47 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   (CPU-TRN-007's markers before its catalog entry). bench-check passes, `computer-turns-towns-36`
   +0.79 % (inside the sandbox's drift; `choose`'s games unchanged). `master` 0692fda merged in
   (clients only).
+
+## T6f2 — every host's choice of variant (2026-12-16, increment 6)
+
+- **Start.** A cloud clone at `master` dddaeaf (T6f1's #1708 merged); the PC's engine set staged
+  at the start; the setup's baseline ran only the light gates (the code verified on CI).
+  **AI-Q90:** T6f2 whole, one `cross-lane` pull request (server); the server's handed-over colours
+  in the offer's `Computer` variant (`Fair` the fair, `AllSeeing` the faithful; no wire change); a
+  fair host's neutral seat fair too.
+- **Built:**
+  - **`h3_game::computer::Variant`** (`mod.rs`, the ai lane's): `Faithful` (the default) or
+    `Fair`; `Variant::choose` is `choose`'s or `choose_fair`'s. One variant a host for a game's
+    life: a `Memory` carries no variant, so no memory passes between them.
+  - **`h3_sim::computer`**: `Host::new` and `every` take the variant, `restarted` keeps it,
+    `variant()` reads it; `next` asks `Variant::choose`; its battle seat and its neutral seat are
+    the variant's, `fight` (public: `h3_battle_ai::choose` or `choose_fair`). `play` and
+    `play_with` take the variant; `battle_command` (`h3 ai trace`) stays faithful. The env's seats:
+    `AdventureEnv::with_computers(seats, variant, seed)`. The original-data example plays the
+    faithful.
+  - **`h3 ai computer --variant faithful|fair`** (the gated workload stays faithful: its count is
+    `choose`'s) and **`h3 ai sweep --variant`**: each result names its variant (`variant`, a
+    result before T6f2 the faithful's), a run refuses a folder that holds the other's, the
+    summary's title names them.
+  - **The server** (`cross-lane`): `GameSession::computer(computer, seed, variant, out)` keeps the
+    variant (every colour's; the faithful before a host names one), `choose` asks it;
+    `h3-server`'s `whole::variant` maps the offer's `Computer` (`Fair` the fair, `AllSeeing` the
+    faithful) beside its battle bot, at each hosting (a restore's memories are its last
+    hosting's; the offer is the operator's). The lobby's `Computer` and the configuration's docs
+    say so; the wire is unchanged (no protocol version). `docs/06-security.md`'s whole-game line
+    and ADR-0030 point 14 amended in `shared/e31-t6f2`.
+- **Tests:** `h3-game`'s `fair.rs`: each variant chooses as its entry (command, memory, stream).
+  `h3-sim`: the host test's fair arm (a restart keeps the variant; a fair host's game on the town
+  map is `play`'s fair game); `fair_days` on a fair host (the fair battle seats; the first map's
+  game equal to the fair `play`'s); the env's every-seat test in both variants. `h3-cli`: the
+  computer's fair games to day 4 and `--variant`'s words; the sweep's fair game into another
+  folder is the fair `play`'s, the faithful's folder refused. `h3-protocol`'s `game_players.rs`:
+  the handed-over colour is played as the env's host of the same variant in both variants (the
+  other tests the faithful's). `h3-server`: the offer's setting's variants.
+- **Verify:** the ai scope with original data: all pass but `check-lane` (`--cross-lane` passes),
+  `master`'s 4 coverage regions (`setup.rs:968`) and the original-data step, its debug example (the
+  faithful play of the shipped maps, unchanged) stopped after 17 minutes as at T6f1; bench-check
+  passes, `computer-turns-towns-36` +0.79 % (as T6f1's: `choose`'s games unchanged). Beside it:
+  `h3-protocol`'s 286 and `h3-server`'s 206 tests, `cargo clippy --workspace --all-targets`, the
+  clients' clippy of `h3-map-client` (SDL's build packages installed first) and its 18 remote
+  tests. #1715 (`shared/e31-t6f2`) merged before; `master` 883af02 merged in.

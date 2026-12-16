@@ -20,6 +20,7 @@ use h3_heroes::{ArtifactPlace, Choice, HeroChange, PrimarySkill};
 use h3_towns::{BuildingId, TownCommand, TownCommandError};
 
 use crate::end::{DefeatReason, GameResult};
+use crate::glance::QuickFacts;
 use crate::manage::{Manage, ManageError, MeetingPart};
 use crate::observe::{HireSeen, MarketSeen};
 use crate::system::SystemCommand;
@@ -807,21 +808,41 @@ pub enum GameEvent {
         /// The stack there now (at `at.slot`); none: the slot is empty.
         stack: Option<ArmyStack>,
     },
-    /// A slot of a hero's army on the map as an ally of its owner sees it (GAM-TEM-004; E10
-    /// T3b2: [`crate::HeroInfo::army`]): told once a command, for a sink that keeps events, to
-    /// each ally of the owner that sees the hero, one per slot the command changed, in hero, slot
-    /// and player order (a hero not on the map before it: each of its stacks); after the
-    /// command's other events and before the owners' (`h3_adventure::OwnHeroes`, `MovementChanged`
-    /// first). Seen by `player`.
-    HeroStackSeen {
-        /// The player told: the ally.
+    /// Another player's hero's quick view as `player` sees it (ADV-INF-007, GAM-TEM-004; E12 T32,
+    /// increment 3's design note §45, replacing E10 T3b2's `HeroStackSeen` by decision 65:
+    /// [`crate::HeroInfo::quick`]), followed by a [`Self::HeroStackGlanced`] for each stack of the
+    /// view in order; its view after them is the told one (*agent's call:* the design's one event
+    /// as a head and its stacks, a town's view's shape, the events being `Copy`). Told once a
+    /// command, for a sink that keeps events, to each viewer whose view of a hero it sees the
+    /// command changed or newly made (a hero newly seen, or told coming into its sight), in hero
+    /// id then player order, after the command's other events and before the owners' movement
+    /// (`h3_adventure::OwnHeroes`, `MovementChanged` first). Seen by `player`.
+    HeroGlanced {
+        /// The player told: the viewer.
         player: PlayerId,
         /// The hero.
         hero: HeroId,
-        /// The slot.
-        slot: u8,
-        /// The stack there now (at `slot`); none: the slot is empty.
-        stack: Option<ArmyStack>,
+        /// The viewer's level (`HeroQuickView::level`).
+        level: u8,
+        /// The hero's facts at the top level (`HeroQuickView::facts`).
+        facts: Option<QuickFacts>,
+        /// Whether the viewer sees the army by slot (`HeroQuickView::army`, the owner's team):
+        /// then each [`Self::HeroStackGlanced`] gives its slot, and the army by slot is those
+        /// stacks with their slots and counts.
+        slots: bool,
+    },
+    /// A stack of another player's hero's quick view as `player`'s level shows it (ADV-INF-007;
+    /// E12 T32), told after the viewer's [`Self::HeroGlanced`], one per stack in slot order. Seen
+    /// by `player`.
+    HeroStackGlanced {
+        /// The player told: the viewer.
+        player: PlayerId,
+        /// The hero.
+        hero: HeroId,
+        /// The stack as the level shows it.
+        stack: GarrisonStackView,
+        /// Its slot, for a viewer that sees the army by slot (`HeroGlanced::slots`).
+        slot: Option<u8>,
     },
     /// A hero's formation was set (GAM-MAN-001, ADV-ARM-006; E08 T51a). Seen by the owner.
     FormationSet {
@@ -1448,9 +1469,9 @@ impl<S: Sink> h3_adventure::Sink for AdventureSink<'_, S> {
 /// and day's maximum that the command changed (`AdventureEventKind::MovementChanged`, to its
 /// owner; SRV-Q26 (b)) and since E08 T115a its battle bonuses and timed marks
 /// (`AdventureEventKind::BonusChanged`, `OnceMarkChanged`, `TimedMarkChanged`; `h3_adventure::
-/// OwnHeroes`), told after the slots of each hero's army that the command changed, to each ally
-/// of its owner that sees it (since E10 T3b2, [`GameEvent::HeroStackSeen`]; none in a game
-/// without teams). Since E10 T4 (design note §9, §13): once the game is over every command is
+/// OwnHeroes`), told after each viewer's quick views of other players' heroes that the command
+/// changed or newly made (since E12 T32, [`GameEvent::HeroGlanced`], ADV-INF-007: the team's
+/// armies by slot in them, E10 T3b2's `HeroStackSeen` before). Since E10 T4 (design note §9, §13): once the game is over every command is
 /// refused before anything else ([`GameCommandError::GameOver`], GAM-END-007); after every
 /// accepted command but `EndTurn` (a player's or the system's, whose turn end checks it), and
 /// whatever the sink, the game's end is checked (GAM-END-006, `GameState::check_end`) after
@@ -1505,8 +1526,9 @@ pub fn apply<S: Sink>(
 /// [`Sink::RECORDS`]; [`apply`]'s tells): since E12 T30 the views of towns and map garrisons whose
 /// top level its change of a viewer's Visions' reach flipped (`crate::visions::Moved`, but those
 /// `step` told already at that level: [`Watch`]), the allies' visits it starts or ends (E10 T3c2,
-/// TWN-VEW-004), the armies the owners' allies see (E10 T3b2, GAM-TEM-004), and the heroes'
-/// movement (SRV-Q26 (b)) and, since E08 T115a, their battle bonuses and timed marks.
+/// TWN-VEW-004), each viewer's quick views of other players' heroes it changed or newly made
+/// (since E12 T32, `crate::glance::Glances`, ADV-INF-007; the armies the owners' allies see,
+/// E10 T3b2's, GAM-TEM-004, among them), and the heroes' movement (SRV-Q26 (b)) and, since E08 T115a, their battle bonuses and timed marks.
 ///
 /// # Errors
 ///
@@ -1518,25 +1540,28 @@ fn told<S: Sink>(
     step: impl FnOnce(&mut GameState, &mut Watch<'_, S>) -> Result<(), GameCommandError>,
 ) -> Result<(), GameCommandError> {
     let own = S::RECORDS.then(|| state.adventure().own_heroes());
-    let team = S::RECORDS
-        .then(|| crate::team::TeamArmies::of(state))
-        .flatten();
+    let glances = S::RECORDS.then(|| crate::glance::Glances::of(state, rules));
     let visits = S::RECORDS.then(|| crate::town::Visits::of(state)).flatten();
     let moved = S::RECORDS.then(|| crate::visions::Moved::of(state, rules));
     let mut watch = Watch {
         sink,
         shown: crate::visions::Shown::default(),
+        sighted: crate::glance::Sighted::default(),
     };
     step(state, &mut watch)?;
-    let Watch { sink, shown } = watch;
+    let Watch {
+        sink,
+        shown,
+        sighted,
+    } = watch;
     if let Some(moved) = moved {
         moved.tell(state, rules, &shown, sink);
     }
     if let Some(visits) = visits {
         visits.tell(state, rules, sink);
     }
-    if let Some(team) = team {
-        team.tell(state, rules, sink);
+    if let Some(glances) = glances {
+        glances.tell(state, rules, &sighted, sink);
     }
     if let Some(own) = own {
         own.tell(state.adventure(), &mut AdventureSink(sink));
@@ -1547,12 +1572,15 @@ fn told<S: Sink>(
 /// [`told`]'s sink while its step runs (E12 T30): every event and battle passes on to the sink;
 /// for a sink that keeps events the views of towns and map garrisons told are noted
 /// (`crate::visions::Shown`), so that a view whose top level the step's change of Visions' reach
-/// flipped is not told again at the level the step told it.
+/// flipped is not told again at the level the step told it; since E12 T32 the heroes told coming
+/// into players' sight (`crate::glance::Sighted`), whose quick views are told again.
 pub(crate) struct Watch<'a, S> {
     /// The command's sink.
     sink: &'a mut S,
     /// The views told so far.
     shown: crate::visions::Shown,
+    /// The heroes told coming into players' sight so far (E12 T32, `crate::glance::Sighted`).
+    sighted: crate::glance::Sighted,
 }
 
 impl<S: Sink> Sink for Watch<'_, S> {
@@ -1562,6 +1590,7 @@ impl<S: Sink> Sink for Watch<'_, S> {
     fn emit(&mut self, event: GameEvent) {
         if S::RECORDS {
             self.shown.note(&event);
+            self.sighted.note(&event);
         }
         self.sink.emit(event);
     }

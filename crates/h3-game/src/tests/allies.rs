@@ -3,16 +3,17 @@
 //! hero's parts, which red's observation shows while it is open (the user's call at T3b's start);
 //! onto blue's hero only gifts, each told to blue too, every other command naming it refused
 //! with `AllyHero`, nothing changed; the listing holds the gifts alone; the Scholar's lessons told
-//! to each hero's owner. E10 T3b2: each ally's hero's army exact (GAM-TEM-004), and what a visit
-//! teaches the visitor's team (ADV-VIS-006).
+//! to each hero's owner. E10 T3b2: each ally's hero's army exact (GAM-TEM-004; since E12 T32 in its
+//! quick view, ADV-INF-007, `glance.rs`), and what a visit teaches the visitor's team (ADV-VIS-006).
 
 use h3_heroes::{ArtifactInstance, ArtifactPlace, Position, wearing};
 
 use super::decisions::{CLOSE, after_steps, move_hero};
 use super::exchanges::scholar_rules;
+use super::glance::{glanced, quick};
 use super::manage::{
     BLUE, BLUE_HERO, RED, RED_HERO, SECOND, army, art, artifact_move, imp, manage_rules,
-    manage_setup, refused, run, slot,
+    manage_setup, refused, run, run_glanced, slot,
 };
 use super::*;
 
@@ -107,10 +108,11 @@ fn a_step_toward_an_ally_s_hero_opens_the_visitor_s_meeting_with_that_hero_shown
     // as blue has them; blue its own as before.
     let seen = info(&game, &rules, RED, SECOND);
     assert_eq!(seen.details.as_deref(), game.hero(SECOND));
-    assert_eq!(seen.army, Some(vec![imp(0, 3)]));
+    let army = |seen: &HeroInfo| seen.quick.as_ref().and_then(|quick| quick.army.clone());
+    assert_eq!(army(&seen), Some(vec![imp(0, 3)]));
     let own = info(&game, &rules, BLUE, SECOND);
     assert_eq!(
-        (own.details.as_deref(), own.army),
+        (own.details.as_deref(), own.quick.as_ref()),
         (game.hero(SECOND), None)
     );
     assert!(own.facts.is_some());
@@ -131,7 +133,11 @@ fn a_step_toward_an_ally_s_hero_opens_the_visitor_s_meeting_with_that_hero_shown
     run(&mut game, &rules, RED_ACTOR, CLOSE).unwrap();
     let seen = info(&game, &rules, RED, SECOND);
     assert_eq!(
-        (seen.details, seen.army, seen.facts),
+        (
+            seen.details,
+            seen.quick.and_then(|quick| quick.army),
+            seen.facts
+        ),
         (None, Some(vec![imp(0, 3)]), None)
     );
     // A hero not on the map has none.
@@ -156,37 +162,33 @@ fn onto_an_ally_s_hero_in_a_meeting_only_gifts_pass_each_told_to_its_owner() {
     meet(&mut game, &rules);
     let told = |player, at, stack| GameEvent::StackChanged { player, at, stack };
     // Four of red's imps split into blue's empty slot 1: told to red, then blue's slot to blue;
-    // at the command's end each hero's changed slot to its owner's ally (GAM-TEM-004: red's slot
-    // 1 to blue, blue's hero's slot 1 to red again).
-    let seen = |player, hero, slot, stack| GameEvent::HeroStackSeen {
-        player,
-        hero,
-        slot,
-        stack: Some(stack),
-    };
+    // at the command's end each hero's changed quick view to its owner's ally (ADV-INF-007,
+    // GAM-TEM-004: red's hero's to blue, then blue's hero's to red again, by hero id).
     let split = ArmyCommand::Split {
         from: slot(RED_HERO, 1),
         to: slot(SECOND, 1),
         count: 4,
     };
-    let events = run(
+    let events = run_glanced(
         &mut game,
         &rules,
         RED_ACTOR,
         GameCommand::Manage(Manage::Army(split)),
     );
+    let mut expected = vec![
+        told(RED, slot(RED_HERO, 1), Some(imp(1, 5))),
+        told(RED, slot(SECOND, 1), Some(imp(1, 4))),
+        told(BLUE, slot(SECOND, 1), Some(imp(1, 4))),
+    ];
+    expected.extend(glanced(
+        BLUE,
+        RED_HERO,
+        &quick(&game, &rules, BLUE, RED_HERO),
+    ));
+    expected.extend(glanced(RED, SECOND, &quick(&game, &rules, RED, SECOND)));
+    assert_eq!(events.unwrap(), expected);
     assert_eq!(
-        events.unwrap(),
-        [
-            told(RED, slot(RED_HERO, 1), Some(imp(1, 5))),
-            told(RED, slot(SECOND, 1), Some(imp(1, 4))),
-            told(BLUE, slot(SECOND, 1), Some(imp(1, 4))),
-            seen(BLUE, RED_HERO, 1, imp(1, 5)),
-            seen(RED, SECOND, 1, imp(1, 4)),
-        ]
-    );
-    assert_eq!(
-        info(&game, &rules, RED, SECOND).army,
+        quick(&game, &rules, RED, SECOND).army,
         Some(vec![imp(0, 3), imp(1, 4)])
     );
     // Its facts follow the gift (E24 M6 T4b3a): the new stack's, as blue has them.
@@ -457,18 +459,18 @@ fn scholar_teaches_an_ally_s_hero_as_one_s_own_each_lesson_told_to_its_owner() {
     );
 }
 
-/// The heroes' armies `viewer` sees by id, but its own.
+/// The heroes' armies by slot `viewer` sees by id (its allies', in their quick views), but its own.
 fn armies(game: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Vec<(HeroId, ArmyStack)> {
     let seen = observe(game, rules, Viewer::Player(viewer)).heroes;
     let shown = seen
         .into_iter()
-        .filter_map(|info| Some((info.id, info.army?)));
+        .filter_map(|info| Some((info.id, info.quick?.army?)));
     shown
         .flat_map(|(id, army)| army.into_iter().map(move |stack| (id, stack)))
         .collect()
 }
 
-// covers: GAM-TEM-004, ADV-FOG-006
+// covers: GAM-TEM-004, ADV-FOG-006, ADV-INF-007
 #[test]
 fn a_player_sees_the_teams_and_each_ally_s_hero_s_army_exact_never_an_enemy_s() {
     let rules = manage_rules();
@@ -486,16 +488,24 @@ fn a_player_sees_the_teams_and_each_ally_s_hero_s_army_exact_never_an_enemy_s() 
     assert_eq!(teams(&apart, BLUE), [0, 1]);
     world::holds(&game, &rules);
     world::holds(&apart, &rules);
-    // Each sees the ally's heroes' armies exact, never their details; its own as before.
+    // Each sees the ally's heroes' armies exact in their quick views at the top level, never
+    // their details; its own as before, without a quick view.
     for (viewer, hero) in [(RED, SECOND), (RED, BLUE_HERO), (BLUE, RED_HERO)] {
         let seen = info(&game, &rules, viewer, hero);
         let on = game.adventure().hero(hero).unwrap();
-        assert_eq!((seen.army.as_ref(), seen.details), (Some(&on.army), None));
+        let quick = seen.quick.unwrap();
+        assert_eq!(
+            (quick.level, quick.army.as_ref()),
+            (QUICK_TOP, Some(&on.army))
+        );
+        assert_eq!(seen.details, None);
     }
-    assert_eq!(info(&game, &rules, RED, RED_HERO).army, None);
-    assert_eq!(info(&game, &rules, BLUE, SECOND).army, None);
-    // Another team's hero, seen beside red's: nothing of its army.
-    assert_eq!(info(&apart, &rules, RED, SECOND).army, None);
+    assert_eq!(info(&game, &rules, RED, RED_HERO).quick, None);
+    assert_eq!(info(&game, &rules, BLUE, SECOND).quick, None);
+    // Another team's hero, seen beside red's: its quick view at level 1, nothing of its army by
+    // slot.
+    let enemy = info(&apart, &rules, RED, SECOND).quick.unwrap();
+    assert_eq!((enemy.level, enemy.army, enemy.facts), (1, None, None));
     assert_eq!(armies(&apart, &rules, RED), []);
     // A reveal from nothing explored shows them as the observation does (none the viewer's own).
     let grid = game.adventure().explored(RED).unwrap();
@@ -506,77 +516,62 @@ fn a_player_sees_the_teams_and_each_ally_s_hero_s_army_exact_never_an_enemy_s() 
         reveal(&game, &rules, Viewer::Player(RED), &since).heroes,
         observed
     );
-    assert!(observed.iter().all(|info| info.army.is_some()));
+    assert!(
+        observed
+            .iter()
+            .all(|info| info.quick.as_ref().is_some_and(|q| q.army.is_some()))
+    );
     let shown = reveal(&apart, &rules, Viewer::Player(RED), &since).heroes;
-    assert!(!shown.is_empty() && shown.iter().all(|info| info.army.is_none()));
+    let armies = |info: &HeroInfo| info.quick.as_ref().map(|quick| quick.army.is_none());
+    assert!(!shown.is_empty() && shown.iter().all(|info| armies(info) == Some(true)));
 }
 
-// covers: GAM-TEM-004
+// covers: GAM-TEM-004, ADV-INF-007
 #[test]
-fn each_slot_a_command_changes_in_a_hero_s_army_is_told_to_its_owner_s_ally_alone() {
+fn a_command_that_changes_a_hero_s_army_tells_its_owner_s_ally_its_quick_view_alone() {
     let rules = manage_rules();
     let mut game = game(&rules);
-    let seen = |player, hero, slot, stack| GameEvent::HeroStackSeen {
-        player,
-        hero,
-        slot,
-        stack,
-    };
-    // Red splits two of its 9 imps into its slot 2: its own events, then each slot to blue.
+    // Red splits two of its 9 imps into its slot 2: its own events, then its hero's quick view to
+    // blue, its army by slot with it.
     let split = ArmyCommand::Split {
         from: slot(RED_HERO, 1),
         to: slot(RED_HERO, 2),
         count: 2,
     };
-    let events = run(&mut game, &rules, RED_ACTOR, army(split)).unwrap();
-    let told = [
-        seen(BLUE, RED_HERO, 1, Some(imp(1, 7))),
-        seen(BLUE, RED_HERO, 2, Some(imp(2, 2))),
-    ];
+    let events = run_glanced(&mut game, &rules, RED_ACTOR, army(split)).unwrap();
+    let view = quick(&game, &rules, BLUE, RED_HERO);
+    assert_eq!(view.army, Some(vec![imp(1, 7), imp(2, 2)]));
+    let told = glanced(BLUE, RED_HERO, &view);
     assert_eq!(events[2..], told);
+    let slots: Vec<Option<u8>> = (told.iter())
+        .filter_map(|event| match *event {
+            GameEvent::HeroStackGlanced { slot, .. } => Some(slot),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(slots, [Some(1), Some(2)]);
     for event in &told {
         assert_eq!(project(event, Viewer::Player(BLUE)), Some(*event));
         assert_eq!(project(event, Viewer::Player(RED)), None);
     }
-    let army_of = |game: &GameState, hero| info(game, &rules, BLUE, hero).army;
-    assert_eq!(army_of(&game, RED_HERO), Some(vec![imp(1, 7), imp(2, 2)]));
-    // Merged back, slot 2 is told empty.
+    // Merged back, the view is told again with the one stack.
     let merge = ArmyCommand::Move {
         from: slot(RED_HERO, 2),
         to: slot(RED_HERO, 1),
     };
-    let events = run(&mut game, &rules, RED_ACTOR, army(merge)).unwrap();
-    assert_eq!(
-        events[2..],
-        [
-            seen(BLUE, RED_HERO, 1, Some(imp(1, 9))),
-            seen(BLUE, RED_HERO, 2, None),
-        ]
-    );
-    // A hero not on the map before a command is told whole: with none before, each stack of each
-    // hero to each ally that sees it, in hero, slot and player order.
-    let mut whole = Vec::new();
-    team::TeamArmies::default().tell(&game, &rules, &mut whole);
-    let mut expected: Vec<GameEvent> = armies(&game, &rules, RED)
-        .into_iter()
-        .chain(armies(&game, &rules, BLUE))
-        .map(|(hero, stack)| {
-            let ally = if hero == RED_HERO { BLUE } else { RED };
-            seen(ally, hero, stack.slot, Some(stack))
-        })
-        .collect();
-    let _ = h3_kernel::order::sort_by_unique_key(&mut expected, |event| match *event {
-        GameEvent::HeroStackSeen { hero, slot, .. } => (hero, slot),
-        _ => (HeroId::new(u16::MAX), 0),
-    });
-    assert_eq!(whole, expected);
-    assert!(whole.contains(&seen(RED, SECOND, 0, Some(imp(0, 3)))));
-    assert!(whole.contains(&seen(BLUE, RED_HERO, 1, Some(imp(1, 9)))));
-    // Without teams nothing more is told.
+    let events = run_glanced(&mut game, &rules, RED_ACTOR, army(merge)).unwrap();
+    let view = quick(&game, &rules, BLUE, RED_HERO);
+    assert_eq!(view.army, Some(vec![imp(1, 9)]));
+    assert_eq!(events[2..], glanced(BLUE, RED_HERO, &view));
+    // Without teams the enemy beside it is told its view at level 1: the two stacks now, each with
+    // its word, no slots.
     let mut apart = GameState::new(&rules, &setup_of(&rules, false), 1).unwrap();
-    let events = run(&mut apart, &rules, RED_ACTOR, army(split)).unwrap();
-    assert_eq!(events.len(), 2);
-    assert!(team::TeamArmies::of(&apart).is_none());
+    let before = quick(&apart, &rules, BLUE, RED_HERO);
+    let events = run_glanced(&mut apart, &rules, RED_ACTOR, army(split)).unwrap();
+    let after = quick(&apart, &rules, BLUE, RED_HERO);
+    assert_eq!((before.level, after.level, &after.army), (1, 1, &None));
+    assert_eq!((before.stacks.len(), after.stacks.len()), (1, 2));
+    assert_eq!(events[2..], glanced(BLUE, RED_HERO, &after));
 }
 
 // covers: ADV-VIS-006

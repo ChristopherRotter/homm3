@@ -248,6 +248,38 @@ pub fn choose_fair(
     play(&world, rules, player, memory, (rng, SearchFog::Human))
 }
 
+/// Which computer player a host plays (E31 T6f2, AI-Q90; ADR-0030 points 2, 7 and 14): the
+/// faithful original ([`choose`], on the whole state) or the fair variant ([`choose_fair`], on its
+/// player's world). A host plays one variant for every seat of a game, its battle seat's included
+/// (point 7: `h3_battle_ai::choose` or `choose_fair`, an unowned side's too): a [`Memory`] carries
+/// no variant, so a host never hands one variant's memory to the other. The default is the
+/// faithful original.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Variant {
+    /// The original's computer on the whole state ([`choose`]).
+    #[default]
+    Faithful,
+    /// The original's computer on its player's world ([`choose_fair`]).
+    Fair,
+}
+
+impl Variant {
+    /// The variant's next command of `player`: [`choose`]'s or [`choose_fair`]'s.
+    pub fn choose(
+        self,
+        state: &GameState,
+        rules: &GameRuleset,
+        player: PlayerId,
+        memory: &mut Memory,
+        rng: &mut Rng,
+    ) -> Option<GameCommand> {
+        match self {
+            Self::Faithful => choose(state, rules, player, memory, rng),
+            Self::Fair => choose_fair(state, rules, player, memory, rng),
+        }
+    }
+}
+
 /// Whether [`play`] may give `player` a command in `state` with `memory`: no other player's
 /// level-up holds the game, and the player has a level-up, an errand of today in its memory, an
 /// open decision or its turn. It reads only what the player may know ([`choose_fair`]'s world is

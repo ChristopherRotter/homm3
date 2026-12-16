@@ -406,6 +406,7 @@ pub(super) fn check_portal_targets(
                 command.clone(),
                 &mut events,
             );
+            unglance(&mut events);
             prop_assert!(result.is_ok(), "{:?} rejected: {:?}", command, result);
             check_portal(rules, (state, &probe), &command, &events)?;
         }
@@ -790,6 +791,7 @@ fn the_plans_travel_and_find_the_grail() {
             let before = state.clone();
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             let player = player_of(&before, actor);
             let after = (&before, &state);
             if result.is_ok() {

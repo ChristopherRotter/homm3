@@ -10,7 +10,9 @@
 //!
 //! What the game's part keeps (survey §5.2's rows 4, 11's and 28's details, 19, 25, 27, 31, 39):
 //! - **What the viewer is shown, from its observation:** the heroes' types and the armies the game
-//!   shows (an ally's, GAM-TEM-004; its meeting's, GAM-TEM-003), each map garrison's and town's
+//!   shows (an ally's, GAM-TEM-004; its meeting's, GAM-TEM-003; since E12 T32 every other
+//!   player's hero's as its quick view shows it, ADV-INF-007, [`quick_army`]; a fringe hero's,
+//!   level 0, guessed), each map garrison's and town's
 //!   level by its object index in this game, the window open to it (a hire window or a market's on
 //!   the map, the Artifact Merchants' at a town), each town's level of its view; since E31 T6e4b1
 //!   its open offer, whose facts the adventure part keeps at the object it names (row 27: a
@@ -53,28 +55,31 @@
 //!
 //! **Property 1's gaps** (each stated by the tests): another player's town's garrison-hero mark at
 //! the popup's top level (T6e3: no hero id to keep it with); an open garrison exchange's view
-//! names its garrison by object index, which the world numbers anew.
+//! names its garrison by object index, which the world numbers anew; another player's hero's facts
+//! at its quick view's top level (E12 T32, ADV-INF-007: its primary skills, spell points, morale
+//! and luck derive from details the world guesses).
 
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    AdventureState, HireSource, MarketPlace, MarketScreen, Mission, ObjectTypeId, Pos, WorldShown,
+    AdventureRuleset, AdventureState, HireSource, MarketPlace, MarketScreen, Mission, ObjectTypeId,
+    Pos, WorldShown,
 };
 use h3_content::{HeroTypeId, Ruleset};
-use h3_contracts::{HeroId, PlayerId, TownId};
+use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactPlace, HeroDetails, Position};
 use h3_kernel::{Rng, StreamId};
 use h3_towns::TownShown;
 
 use super::{Calendar, Decision, GameState, Holder, NO_GRAIL_FINDER, PlayerState};
-use crate::TavernHeroView;
 use crate::conditions::{Conditions, Goal, Loss, Victory};
 use crate::observe::{DecisionView, GameObservation, MarketSeen, Viewer, observe, project};
 use crate::setup::{DEFAULT_EXPERIENCE, HeroDetailsSetup, hero_details};
 use crate::treasury::Treasuries;
 use crate::{GameEvent, GameRuleset};
+use crate::{HeroQuickView, TavernHeroView};
 
 mod grail;
 
@@ -89,7 +94,12 @@ impl GameState {
         let (core, part) = (rules.core(), rules.adventure());
         let levels = self.levels(&seen);
         let hero_type = |hero: HeroId| info(&seen, hero).map(|info| info.hero_type);
-        let army = |hero: HeroId| info(&seen, hero).is_some_and(|info| info.army.is_some());
+        // E12 T32: the army a quick view shows (ADV-INF-007); a fringe hero's level 0 shows
+        // none, so the world guesses it from its type.
+        let army = |hero: HeroId| {
+            let quick = info(&seen, hero).and_then(|info| info.quick.as_ref());
+            (quick.filter(|quick| quick.level > 0)).map(|quick| quick_army(part, quick))
+        };
         let garrison_level = |index: usize| {
             (levels.binary_search_by_key(&index, |&(at, _)| at)).map_or(0, |at| levels[at].1)
         };
@@ -377,6 +387,27 @@ impl Calendar {
 /// `seen`'s hero of id `hero`, if it shows one.
 fn info(seen: &GameObservation, hero: HeroId) -> Option<&crate::observe::HeroInfo> {
     seen.heroes.iter().find(|info| info.id == hero)
+}
+
+/// The army another player's hero keeps in the world, as its quick view `quick` shows it
+/// (ADV-INF-007; E12 T32, survey §5.2's row 11): the team's by slot as it stands (GAM-TEM-004),
+/// else its stacks packed from slot 0 at their counts at the top level and at the least count of
+/// their words at level 1 (`h3_adventure::MonsterParams::count_floor`, as a map garrison's).
+fn quick_army(part: &AdventureRuleset, quick: &HeroQuickView) -> Vec<ArmyStack> {
+    if let Some(army) = &quick.army {
+        return army.clone();
+    }
+    let words = part.params().monsters();
+    (quick.stacks.iter().zip(0..))
+        .map(|(stack, slot)| ArmyStack {
+            slot,
+            creature: stack.creature,
+            count: stack.count.unwrap_or_else(|| {
+                let word = stack.count_word.unwrap_or_default();
+                words.map_or(1, |words| words.count_floor(word))
+            }),
+        })
+        .collect()
 }
 
 /// Whether the Artifact Merchants' window is open to `seen`'s viewer: a town's market showing its

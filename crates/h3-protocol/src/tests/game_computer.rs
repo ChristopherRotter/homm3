@@ -13,6 +13,7 @@ use std::vec::Vec;
 use h3_battle::{BattleSide, BattleState, LegalCommands};
 use h3_content_battle::BattleRuleset;
 use h3_contracts::PlayerId;
+use h3_game::computer::Variant;
 use h3_game::{Actor, GameRuleset, GameSetup};
 use h3_sim::adventure::replay::Replay;
 
@@ -178,7 +179,12 @@ fn the_computer_plays_the_unowned_sides_as_the_in_process_host_would() {
     let mut twin = start.unwrap();
     let mut net = seated(&rules, &setup, replay.seed, true);
     let mut out = Vec::new();
-    net.computer(std::boxed::Box::new(Scripted::of(&replay, 0)), 0, &mut out);
+    net.computer(
+        std::boxed::Box::new(Scripted::of(&replay, 0)),
+        0,
+        Variant::Faithful,
+        &mut out,
+    );
     assert!(out.is_empty() && net.journal().accepted == 0);
     let players = twin.state().players();
     let (mut heard, mut told) = (vec![Vec::new(); players], vec![Vec::new(); players]);
@@ -235,7 +241,7 @@ fn the_computer_plays_the_unowned_sides_as_the_in_process_host_would() {
         &entries,
     );
     let mut back = reopened.unwrap();
-    back.computer(std::boxed::Box::new(Never), 0, &mut out);
+    back.computer(std::boxed::Box::new(Never), 0, Variant::Faithful, &mut out);
     assert!(out.is_empty() && back.drain_entries().next().is_none());
     same_journal(back.journal(), twin.journal(), &entries);
 }
@@ -256,7 +262,12 @@ fn a_rejected_choice_is_replaced_by_the_first_legal_command() {
     }
     let legal = opens.system_legal();
     assert!(!legal.is_empty());
-    s.computer(std::boxed::Box::new(Retreats::default()), 0, &mut out);
+    s.computer(
+        std::boxed::Box::new(Retreats::default()),
+        0,
+        Variant::Faithful,
+        &mut out,
+    );
     assert!(out.is_empty());
     s.drain_entries().for_each(drop);
     seat_command(&mut s, &replay, first - 1);
@@ -296,6 +307,7 @@ fn a_resumed_or_restored_game_gets_the_computers_answers() {
     back.computer(
         std::boxed::Box::new(Scripted::of(&replay, first)),
         0,
+        Variant::Faithful,
         &mut out,
     );
     assert!(out.is_empty());
@@ -317,6 +329,7 @@ fn a_resumed_or_restored_game_gets_the_computers_answers() {
     s.computer(
         std::boxed::Box::new(Scripted::of(&replay, first)),
         0,
+        Variant::Faithful,
         &mut out,
     );
     assert!(out.is_empty() && s.drain_entries().next().is_none());

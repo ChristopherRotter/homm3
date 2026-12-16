@@ -2,23 +2,30 @@
 //! town map `fixtures/maps/e09-towns-36.h3m` (Red and Blue, each with towns and heroes), made
 //! endless as `h3_sim::computer::play`'s games: every seat hosted plays `play`'s game; a computer
 //! seat plays between an outside seat's steps, its commands journaled; forks play on alike; a
-//! computer seat never steps from outside; a reset plays a computer's start, journaled.
+//! computer seat never steps from outside; a reset plays a computer's start, journaled. The seats
+//! play the variant the env names (E31 T6f2): the fair one's game is `play`'s fair game.
 
 use h3_game::NoopSink;
 
 use super::towns::town_setup;
 use super::*;
-use crate::computer::{Host, play};
+use crate::computer::{Host, Variant, play};
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
 
-/// The town map's env at difficulty 1 with `seats` its computer seats, endless, to day `days`.
+/// The town map's env at difficulty 1 with `seats` its faithful computer seats, endless, to day
+/// `days`.
 fn hosted(seed: u64, days: u32, seats: &[Seat]) -> AdventureEnv {
+    hosted_in(Variant::Faithful, seed, days, seats)
+}
+
+/// [`hosted`] with the seats in `variant`.
+fn hosted_in(variant: Variant, seed: u64, days: u32, seats: &[Seat]) -> AdventureEnv {
     AdventureEnv::new(FAITHFUL.clone(), town_setup(&FAITHFUL, 1), seed, days)
         .unwrap()
         .endless()
-        .with_computers(seats, seed)
+        .with_computers(seats, variant, seed)
         .unwrap()
 }
 
@@ -44,11 +51,19 @@ fn run(env: &mut AdventureEnv, seed: u64, told: &mut Told) -> Vec<Seat> {
     }
 }
 
-// covers: CPU-TRN-001
+// covers: CPU-TRN-001, CPU-TRN-007
 #[test]
 fn every_seat_hosted_plays_the_game_play_plays() {
+    for variant in [Variant::Faithful, Variant::Fair] {
+        every_seat_hosted_plays(variant);
+    }
+}
+
+/// [`every_seat_hosted_plays_the_game_play_plays`] in `variant`.
+fn every_seat_hosted_plays(variant: Variant) {
     let seats = [Seat::Player(RED), Seat::Player(BLUE), Seat::Neutral];
-    let env = hosted(5, 3, &seats);
+    let env = hosted_in(variant, 5, 3, &seats);
+    assert_eq!(env.host().map(Host::variant), Some(variant));
     // No outside seat: the env played the game to its day limit at its build.
     assert!(env.is_done());
     assert_eq!(env.to_move().next(), None);
@@ -69,9 +84,12 @@ fn every_seat_hosted_plays_the_game_play_plays() {
         player.human = false;
     }
     let state = GameState::new(&FAITHFUL, &setup, 5).unwrap().endless();
-    let played = play(&FAITHFUL, state, 5, 3, true).unwrap();
-    assert_eq!(env.state_hash(), played.hash);
-    assert_eq!(Host::every(5, 2).seats().collect::<Vec<_>>(), seats);
+    let played = play(&FAITHFUL, state, 5, 3, true, variant).unwrap();
+    assert_eq!(env.state_hash(), played.hash, "{variant:?}");
+    assert_eq!(
+        Host::every(5, 2, variant).seats().collect::<Vec<_>>(),
+        seats
+    );
 }
 
 // covers: CPU-TRN-001
@@ -138,7 +156,7 @@ fn a_computer_seat_never_steps_from_outside() {
     // A player the game does not have.
     let env = AdventureEnv::new(FAITHFUL.clone(), town_setup(&FAITHFUL, 1), 1, 2).unwrap();
     let error = env
-        .with_computers(&[Seat::Player(PlayerId::new(2))], 1)
+        .with_computers(&[Seat::Player(PlayerId::new(2))], Variant::Faithful, 1)
         .unwrap_err();
     assert_eq!(error, SeatsError::Player(PlayerId::new(2)));
     assert_eq!(error.to_string(), "no player 2 in the game");
@@ -147,7 +165,7 @@ fn a_computer_seat_never_steps_from_outside() {
     // No seats: every seat outside, as before.
     let plain = AdventureEnv::new(FAITHFUL.clone(), town_setup(&FAITHFUL, 1), 1, 2).unwrap();
     let hash = plain.state_hash();
-    let plain = plain.with_computers(&[], 1).unwrap();
+    let plain = plain.with_computers(&[], Variant::Faithful, 1).unwrap();
     assert_eq!((plain.host(), plain.state_hash()), (None, hash));
     assert_eq!(plain.to_move().next(), Some(Seat::Player(RED)));
 }

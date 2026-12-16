@@ -8,6 +8,29 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`, `cross-lane` with the user's
+  consent; **changed in your crates, for your review; nothing to build**): **protocol v146**, the
+  hero quick view (ADV-INF-007, GAM-TEM-004 amended): `wire::game::HeroQuickView` (`level` 0 to 2,
+  `stacks`, `facts: Option<QuickFacts>`, `army`) in `HeroInfo::quick`, replacing `HeroInfo::army`;
+  `GameEvent::HeroGlanced { player, hero, level, facts, slots }` and one `HeroStackGlanced {
+  player, hero, stack, slot }` per stack, replacing `HeroStackSeen`, told after a command's other
+  events to each viewer whose view changed or who newly sees the hero. The fold (`fold.rs`) skips
+  a hero the view does not hold yet (a newly explored one's view comes in its reveal); a meeting's
+  ally's army and a gift's `StackChanged` go into the quick view's army. `h3-server`'s 206 lib
+  tests and `h3-protocol`'s 286 pass (the golden replays through the session and the fold).
+
+- 2026-12-16 (the ai lane, E31 T6f2, `ai/e31-t6f2`, `cross-lane` with the user's consent, AI-Q90;
+  **changed in your crates, for your review; nothing to build**): the offer's `Computer` now also
+  names the handed-over colours' computer player: `Fair` (the default) the fair variant
+  (`h3_game::computer::choose_fair`, on its player's world), `AllSeeing` the faithful `choose`.
+  `GameSession::computer(computer, seed, variant, out)` takes it (`h3_game::computer::Variant`,
+  the faithful before a host names one); `h3-server`'s `whole::variant` maps the offer's kind
+  beside `ComputerBot`, at each hosting (a restore's journaled memories go on in the offer's
+  variant: an operator who switches an offer's computer between a stop and a restore hands them
+  over). No wire change, no protocol version; the lobby's `Computer`, the configuration's docs and
+  `docs/06-security.md`'s whole-game line say so. The protocol's tests pass the faithful variant
+  but `game_players.rs`' first, which runs both.
+
 - 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `map-client/e24-m6-t5f2`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): **protocol
   v145** (E09 T92a and E12 T31 took v143 and v144): `GameQuery::CastTargets { hero, spell }` answered by

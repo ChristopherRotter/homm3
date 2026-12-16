@@ -1,8 +1,9 @@
 //! `h3 ai computer`: the original's computer player (E31; ADR-0030) playing a map's games with
-//! every player the computer (`h3_sim::computer::play`), each game to a day limit. Its gated
-//! workload (`benches/ai/computer-turns-towns-36.toml`, ADR-0030 point 13) counts only inside
-//! `h3_game::computer::choose`, the policy's own cost (the game's steps and the battles' seats
-//! outside it).
+//! every player the computer (`h3_sim::computer::play`, in the variant `--variant` names: the
+//! faithful original by default, or the fair one, E31 T6f2), each game to a day limit. Its gated
+//! workload (`benches/ai/computer-turns-towns-36.toml`, ADR-0030 point 13) plays the faithful
+//! variant and counts only inside `h3_game::computer::choose`, the policy's own cost (the game's
+//! steps and the battles' seats outside it).
 
 use std::path::PathBuf;
 use std::time::Instant;
@@ -10,7 +11,7 @@ use std::time::Instant;
 use std::time::Duration;
 
 use h3_game::GameState;
-use h3_sim::computer::{Played, play_with};
+use h3_sim::computer::{Played, Variant, play_with};
 
 use super::census;
 
@@ -34,6 +35,8 @@ pub struct ComputerOptions {
     /// timed apart (E31 T6e4b2: the cost the fair variant adds; off for the benchmark, which
     /// counts only inside `choose`).
     pub worlds: bool,
+    /// The computer player's variant (E31 T6f2): every seat's, its battles' too.
+    pub variant: Variant,
 }
 
 /// The games' sums.
@@ -81,7 +84,8 @@ pub fn run(options: &ComputerOptions) -> Result<ComputerReport, String> {
                 worlds += 1;
             }
         };
-        let played = play_with(&rules, state, seed, options.days, options.checked, before)
+        let (days, checked) = (options.days, options.checked);
+        let played = play_with(&rules, state, seed, days, checked, options.variant, before)
             .map_err(|e| format!("game {seed}: {e:?}"))?;
         report.worlds += worlds;
         report.world_secs += building.as_secs_f64();

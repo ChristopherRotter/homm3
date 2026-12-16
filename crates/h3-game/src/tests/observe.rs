@@ -74,17 +74,27 @@ fn a_player_observes_the_public_facts_and_the_map_as_it_sees_it() {
 #[test]
 fn an_observation_does_not_depend_on_the_seed_where_the_viewer_cannot_see_it() {
     // The seed draws blue's starting army and both heroes' experience: red never sees blue's
-    // (nor blue's points, which the army sets), and its own hero's experience is the setup's
-    // here; blue sees its own.
+    // (nor blue's points, which the army sets) but its stacks' creatures and words (since E12
+    // T32, ADV-INF-007: its quick view at level 1, which the draw's stacks and counts move), and
+    // its own hero's experience is the setup's here; blue sees its own.
     let rules = rules();
     let mut fixed = setup();
     fixed.heroes[0].details.experience = Some(50);
     let red = |seed| {
-        observe(
+        let mut seen = observe(
             &GameState::new(&rules, &fixed, seed).unwrap(),
             &rules,
             Viewer::Player(RED),
-        )
+        );
+        for quick in seen
+            .heroes
+            .iter_mut()
+            .filter_map(|info| info.quick.as_mut())
+        {
+            assert_eq!(quick.level, 1);
+            quick.stacks.clear();
+        }
+        seen
     };
     let blue = |seed| {
         observe(

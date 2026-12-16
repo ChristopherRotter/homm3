@@ -366,7 +366,9 @@ fn create(
         .unwrap();
     if shared.computer {
         let rng = h3_kernel::Rng::for_stream(7, h3_kernel::StreamId::AGENT);
-        session.computer(Box::new(BattleAi(rng)), 7, &mut Vec::new());
+        // The handed-over colours' computer player the faithful one, as before E31 T6f2.
+        let faithful = h3_game::computer::Variant::Faithful;
+        session.computer(Box::new(BattleAi(rng)), 7, faithful, &mut Vec::new());
     }
     shared.games.insert(game, session);
     (shared.played).insert(game, (bytes.to_vec(), setup, Vec::new()));

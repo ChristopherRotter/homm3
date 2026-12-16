@@ -79,6 +79,26 @@ fn fair_turn(
 
 // covers: CPU-TRN-007
 #[test]
+fn a_variant_chooses_as_its_entry() {
+    type Entry =
+        fn(&GameState, &GameRuleset, PlayerId, &mut Memory, &mut Rng) -> Option<GameCommand>;
+    let (rules, state) = wide();
+    assert_eq!(Variant::default(), Variant::Faithful);
+    for (variant, entry) in [
+        (Variant::Faithful, choose as Entry),
+        (Variant::Fair, choose_fair),
+    ] {
+        let (mut memory, mut rng) = (Memory::new(), stream());
+        let (mut again, mut other) = (Memory::new(), stream());
+        let command = variant.choose(&state, &rules, RED, &mut memory, &mut rng);
+        assert!(command.is_some(), "{variant:?}");
+        assert_eq!(command, entry(&state, &rules, RED, &mut again, &mut other));
+        assert_eq!((&memory, &rng), (&again, &other), "{variant:?}");
+    }
+}
+
+// covers: CPU-TRN-007
+#[test]
 fn fair_turns_apply_command_by_command_and_one_projection_gives_one_command() {
     let (rules, mut state) = wide();
     let (mut red, mut blue) = (Memory::new(), Memory::new());
