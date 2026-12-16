@@ -307,7 +307,7 @@ fn far_setup() -> GameSetup {
     let mut setup = setup();
     setup.map.width = 14;
     setup.map.height = 3;
-    setup.map.tiles = vec![setup.map.tiles[0].clone(); 42];
+    setup.map.tiles = vec![setup.map.tiles[0]; 42];
     setup.heroes[0].pos = Pos::new(0, 1, 0);
     setup.heroes[1].pos = Pos::new(13, 1, 0);
     setup
@@ -339,6 +339,25 @@ fn a_hero_that_steps_into_a_viewer_s_sight_is_told_its_view_after_its_sighting()
     assert!(sighted.unwrap() < at);
     let glance = glanced(BLUE, HERO, &view);
     assert_eq!(events[at..at + glance.len()], glance[..]);
+    // A step out of blue's sight and back in one move: blue's view the same at both ends, told
+    // again after its sighting (blue's fold made the hero anew).
+    let (edge, back) = (Pos::new(7, 1, 0), Pos::new(8, 1, 0));
+    let explored = |pos| state.adventure().is_explored(BLUE, pos);
+    assert!(!explored(edge) && explored(back));
+    let again = told(&mut state, &rules, RED, move_hero(0, &[edge, back]));
+    assert_eq!(quick(&state, &rules, BLUE, HERO), view);
+    let sighted_again = again.iter().position(|e| {
+        matches!(
+            e,
+            GameEvent::Adventure(AdventureEvent {
+                kind: AdventureEventKind::HeroSighted { hero: HERO, .. },
+                ..
+            })
+        )
+    });
+    let at_again = told_at(&again, BLUE, HERO).unwrap();
+    assert!(sighted_again.unwrap() < at_again);
+    assert_eq!(again[at_again..at_again + glance.len()], glance[..]);
     // Red, which newly sees blue's hero by the tiles the walk explored, is told its view too
     // (its reveal holds it as well).
     let seen = quick(&state, &rules, RED, BLUES);

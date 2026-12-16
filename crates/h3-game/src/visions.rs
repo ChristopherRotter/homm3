@@ -9,7 +9,6 @@
 //!
 //! Public since T29a (*agent's call*): a client's or the computer's reading of the popups' rule.
 
-use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{AdventureState, ObjectTypeId, Pos, VisionsReach};
@@ -47,13 +46,12 @@ pub fn seers(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Vec<Vi
 /// Every viewer's seers at once, by player index ([`seers`]' of each player of the game): one pass
 /// over the heroes on the map (E12 T32: every viewer's hero quick views, `crate::glance`).
 pub(crate) fn every(state: &GameState, rules: &GameRuleset) -> Vec<Vec<VisionsReach>> {
-    let mut every = vec![Vec::new(); state.players()];
-    for (owner, reach) in reaches(state, rules) {
-        if let Some(seers) = every.get_mut(owner.index()) {
-            seers.push(reach);
-        }
-    }
-    every
+    let all: Vec<(PlayerId, VisionsReach)> = reaches(state, rules).collect();
+    let of = |player: usize| {
+        let owned = all.iter().filter(move |(owner, _)| owner.index() == player);
+        owned.map(|&(_, reach)| reach).collect()
+    };
+    (0..state.players()).map(of).collect()
 }
 
 /// The best Visions level among `seers` whose reach holds `at` ([`VisionsReach::holds`]), none

@@ -11,7 +11,8 @@
 //! What the game's part keeps (survey §5.2's rows 4, 11's and 28's details, 19, 25, 27, 31, 39):
 //! - **What the viewer is shown, from its observation:** the heroes' types and the armies the game
 //!   shows (an ally's, GAM-TEM-004; its meeting's, GAM-TEM-003; since E12 T32 every other
-//!   player's hero's as its quick view shows it, ADV-INF-007, [`quick_army`]), each map garrison's and town's
+//!   player's hero's as its quick view shows it, ADV-INF-007, [`quick_army`]; a fringe hero's,
+//!   level 0, guessed), each map garrison's and town's
 //!   level by its object index in this game, the window open to it (a hire window or a market's on
 //!   the map, the Artifact Merchants' at a town), each town's level of its view; since E31 T6e4b1
 //!   its open offer, whose facts the adventure part keeps at the object it names (row 27: a
@@ -93,9 +94,11 @@ impl GameState {
         let (core, part) = (rules.core(), rules.adventure());
         let levels = self.levels(&seen);
         let hero_type = |hero: HeroId| info(&seen, hero).map(|info| info.hero_type);
+        // E12 T32: the army a quick view shows (ADV-INF-007); a fringe hero's level 0 shows
+        // none, so the world guesses it from its type.
         let army = |hero: HeroId| {
             let quick = info(&seen, hero).and_then(|info| info.quick.as_ref());
-            quick.map(|quick| quick_army(part, quick))
+            (quick.filter(|quick| quick.level > 0)).map(|quick| quick_army(part, quick))
         };
         let garrison_level = |index: usize| {
             (levels.binary_search_by_key(&index, |&(at, _)| at)).map_or(0, |at| levels[at].1)

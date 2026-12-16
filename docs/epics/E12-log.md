@@ -1815,3 +1815,18 @@ read a command's own events (`play.rs`' `unglance` after each `apply` of the loo
 `h3-protocol`: the mapping both ways, the fold (head then stacks, an enemy's view replacing the
 team's, an unseen hero and an own hero skipped, the engine's events projected), the meeting's
 army in the quick view, every event kind (65).
+
+**Measured** (the design's "the bench once"): `random-play-duel-36`, the branch 1 302 103 366 Ir
+against `master`'s worktree 1 302 100 672 (+0.0002 %): the gated workloads step the env with a sink
+that keeps nothing, so no glance is built, and none calls `observe` (the `--observe 1` variant is
+wall time only); the server's recording sink builds `Glances` twice a command (every hero's
+viewers, a view each), off the reach and search loops.
+
+**Verify:** scoped with original data: all pass but `check-lane` (`--cross-lane` ok: adventure 30,
+map-client 5, server 9, town 7, common 5) and coverage, whose first run found three new gaps
+(fixed: a re-sighted hero's tell, now tested by a step out of blue's sight and back; `visions::
+every` without an unreachable branch; the world's type guess for a fringe hero's level 0, which
+also keeps a hero there from going armyless), re-run: `master`'s 4. `h3-protocol` 286, `h3-server`
+206, `h3-map` (the nine plan and view tests the change first broke), the clients' `h3-map-client`
+177 and `h3-map-view`'s `town_played` 17 pass; `cargo check --workspace --all-targets` and the
+clients' workspace clean.
