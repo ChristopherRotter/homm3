@@ -24,8 +24,8 @@ use h3_map_view::town::sequence::Book;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    ArmyRef, ArmySlot, GameCommand, GameObservation, MapIdentity, TownArmy, TownCommand, TownOffer,
-    TownScreen,
+    ArmyRef, ArmySlot, GameCommand, GameObservation, GarrisonStack, HeroQuickView, MapIdentity,
+    TownArmy, TownCommand, TownOffer, TownScreen,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
@@ -1057,7 +1057,18 @@ fn an_allys_hero_on_an_own_towns_entrance_is_its_visitor() {
         creature: handle("base:pikeman"),
         count: 7,
     };
-    (info.id, info.details, info.army) = (900, None, Some(vec![pikemen]));
+    // An ally's army by slot, in its quick view since protocol v146 (E12 T32, GAM-TEM-004).
+    let quick = HeroQuickView {
+        level: 2,
+        stacks: vec![GarrisonStack {
+            creature: pikemen.creature,
+            count_word: Some(0),
+            count: Some(7),
+        }],
+        facts: None,
+        army: Some(vec![pikemen]),
+    };
+    (info.id, info.details, info.quick) = (900, None, Some(quick));
     o.heroes.push(info);
     o.adventure.garrison_heroes.push(GarrisonHero {
         town: 0,
@@ -1089,7 +1100,7 @@ fn an_allys_hero_on_an_own_towns_entrance_is_its_visitor() {
         Some(Book::Offered)
     );
     // The ally's hero without an army told: an empty lower bar; Red's own visitor's its own.
-    o.heroes.last_mut().unwrap().army = None;
+    o.heroes.last_mut().unwrap().quick = None;
     let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
     assert_eq!(town.lower, Some(vec![[-1, 0]; 7]));
 }

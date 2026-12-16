@@ -553,7 +553,8 @@ pub(crate) fn listed(begun: &Begun, tables: &h3_view::tables::Tables, hero: u16)
         view.heroes
             .iter()
             .find(|h| h.id == hero)
-            .and_then(|h| h.army.as_deref())
+            .and_then(|h| h.quick.as_ref())
+            .and_then(|quick| quick.army.as_deref())
     };
     let army: &[ArmyStack] = view
         .adventure

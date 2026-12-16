@@ -52,7 +52,21 @@ const BLUES: HeroId = HeroId::new(1);
 /// The rules with seven army slots, the original's nine count words (the thresholds 5, 10, 20,
 /// 50, 100, 250, 500 and 1000: `creature_quantity_word` 0x44ADE0) and maps up to 16 tiles.
 fn glance_rules() -> GameRuleset {
-    let core = Arc::new(core(false));
+    glance_rules_with(Arc::new(core(false)))
+}
+
+/// [`glance_rules`] with the fog's fringe showing heroes (`ADV-QUIRK-1`, a profile of its own).
+fn fringe_rules() -> GameRuleset {
+    let mut pack = core_pack(false);
+    pack.profiles.push(ProfileDef {
+        key: key("t:fringe"),
+        quirks: vec![("quirk.adventure.fringe_shows_objects".to_string(), true)],
+    });
+    glance_rules_with(Arc::new(Ruleset::compile(&[pack], "t:fringe").unwrap()))
+}
+
+/// [`glance_rules`] over `core`.
+fn glance_rules_with(core: Arc<Ruleset>) -> GameRuleset {
     let mut pack = adventure_pack(vec![88, 25], 7);
     let params = pack.params.as_mut().unwrap();
     params.max_map_size = NonZeroU16::new(16).unwrap();
@@ -330,7 +344,45 @@ fn a_hero_that_steps_into_a_viewer_s_sight_is_told_its_view_after_its_sighting()
     let seen = quick(&state, &rules, RED, BLUES);
     let at = told_at(&events, RED, BLUES).unwrap();
     assert_eq!(seen.level, 1);
-    assert_eq!(events[at..=at + seen.stacks.len()], glanced(RED, BLUES, &seen)[..]);
+    assert_eq!(
+        events[at..=at + seen.stacks.len()],
+        glanced(RED, BLUES, &seen)[..]
+    );
+}
+
+// covers: ADV-INF-007, ADV-FOG-005
+#[test]
+fn a_hero_on_a_tile_the_viewer_has_not_explored_shows_it_no_quick_view() {
+    // `tile_click_path`'s explored test (0x40A6A8: the viewer's bit of `tile_vision_word`) sends
+    // a right-click on an unexplored tile to `object_popup_text` 0x4137C0: blue's hero on red's
+    // fringe, drawn there under `ADV-QUIRK-1`, shows red level 0, nothing; once red explores its
+    // tile, level 1, told after the step.
+    let rules = fringe_rules();
+    let mut setup = far_setup();
+    // The first tile east of red's hero that red has not explored: on its fringe.
+    let probe = GameState::new(&rules, &setup, 7).unwrap();
+    let x = (1..14).find(|&x| !probe.adventure().is_explored(RED, Pos::new(x, 1, 0)));
+    let fringe = Pos::new(x.unwrap(), 1, 0);
+    setup.heroes[1].pos = fringe;
+    let mut state = GameState::new(&rules, &setup, 7).unwrap();
+    assert!(!state.adventure().is_explored(RED, fringe));
+    let nothing = HeroQuickView {
+        level: 0,
+        stacks: vec![],
+        facts: None,
+        army: None,
+    };
+    assert_eq!(quick(&state, &rules, RED, BLUES), nothing);
+    world::holds(&state, &rules);
+    let events = told(&mut state, &rules, RED, move_hero(0, &[Pos::new(1, 1, 0)]));
+    assert!(state.adventure().is_explored(RED, fringe));
+    let view = quick(&state, &rules, RED, BLUES);
+    assert_eq!(view.level, 1);
+    let at = told_at(&events, RED, BLUES).unwrap();
+    assert_eq!(
+        events[at..=at + view.stacks.len()],
+        glanced(RED, BLUES, &view)[..]
+    );
 }
 
 /// A sink that keeps its events but says it does not record (`Sink::RECORDS`).

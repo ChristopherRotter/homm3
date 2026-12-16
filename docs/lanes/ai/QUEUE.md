@@ -57,6 +57,19 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`; **in your world's design, for
+  your review; nothing to do**): the hero quick view (ADV-INF-007) shows every viewer another
+  player's hero's creatures and their counts' words (level 1), and at level 2 (the team, or
+  Visions from Advanced) the counts and the hero's facts. The player's world follows it (its rule
+  that what a viewer may know changes it in the same change): `WorldShown::army` is now
+  `Option<Vec<ArmyStack>>`, the army the game shows (`h3-game`'s `state/world.rs` `quick_army`: the
+  team's as it stands, else the stacks packed from slot 0 at their counts or their words' least),
+  the type's guess only where none is shown (survey §5.2 row 11 as built). Property 1's new gap:
+  another player's hero's facts at level 2 (derived from guessed details). `h3-sim` untouched: the
+  env steps with a sink that keeps nothing, so no view is built there; `observe` builds one per
+  other player's hero seen. E12 T33 (Disguise) will change what the world can keep of a disguised
+  hero's view.
+
 - 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `cross-lane`, MCL-Q220 (a); **for your review,
   nothing to do**): under `faithful` `h3_game::legal_cast_targets` lists Dimension Door's caster's
   own tile (ADV-QUIRK-86), so the env's door masks (`h3-sim/src/adventure/action.rs`) hold it;

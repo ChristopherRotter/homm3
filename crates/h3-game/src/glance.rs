@@ -3,7 +3,10 @@
 //! original's hero popup (`hero_popup` 0x416590, `hero_displayed_army` 0x52EAD0). At
 //! [`QUICK_TOP`] for the owner's team or a viewer one of whose own heroes sees the hero's tile by
 //! Visions at Advanced or better ([`crate::visions::best`]: an Advanced or Expert cast, a Visions
-//! creature), else at level 1 ([`HeroQuickView`]). The owner's own views are the hero screen's
+//! creature), else at level 1 ([`HeroQuickView`]); at level 0, nothing, on a tile the viewer has
+//! not explored (the fringe, where `ADV-QUIRK-1` draws the hero: `tile_click_path`'s explored
+//! test at 0x40A6A8 sends the right-click to `object_popup_text` 0x4137C0, never `hero_popup`;
+//! the slice read at E12 T32). The owner's own views are the hero screen's
 //! (`h3_adventure::OwnHeroView`, [`crate::HeroInfo::details`] and `facts`).
 //!
 //! Told after a command ([`Glances`]): each viewer's view of each hero it sees that the command
@@ -30,18 +33,21 @@ pub const QUICK_TOP: u8 = 2;
 const VISIONS_TOP: u8 = 2;
 
 /// Another player's hero as a viewer sees it on the map (ADV-INF-007; E12 T32, increment 3's design
-/// note §45; [`crate::HeroInfo::quick`]): by the viewer's level, its stacks packed in slot order
-/// (how many and of which creatures, never their slots: `hero_displayed_army` 0x52EAD0's seven
-/// places) with each one's size word (`creature_quantity_word` 0x44ADE0), at [`QUICK_TOP`] also its
-/// count and the hero's [`QuickFacts`]; for the owner's team its army by slot too.
+/// note §45; [`crate::HeroInfo::quick`]): by the viewer's level, from level 1 its stacks packed in
+/// slot order (how many and of which creatures, never their slots: `hero_displayed_army`
+/// 0x52EAD0's seven places) with each one's size word (`creature_quantity_word` 0x44ADE0), at
+/// [`QUICK_TOP`] also its count and the hero's [`QuickFacts`]; nothing at level 0, not even whether
+/// its army is empty; for the owner's team its army by slot too.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeroQuickView {
-    /// The viewer's level: [`QUICK_TOP`] for the owner's team or a viewer one of whose own heroes
-    /// sees the hero's tile by Visions at Advanced or better (`crate::visions::best`), else 1.
+    /// The viewer's level: 0 on a tile it has not explored (the fringe, `ADV-QUIRK-1`); else
+    /// [`QUICK_TOP`] for the owner's team or a viewer one of whose own heroes sees the hero's tile
+    /// by Visions at Advanced or better (`crate::visions::best`), else 1.
     pub level: u8,
-    /// The stacks as the level shows them, in slot order: each its creature and its count's word
-    /// (`h3_adventure::MonsterParams::count_word`, the monsters' words), at [`QUICK_TOP`] its
-    /// count too (*agent's call:* the word kept there, as a town's garrison's top level keeps it).
+    /// The stacks as the level shows them, in slot order, none at level 0: each its creature and
+    /// its count's word (`h3_adventure::MonsterParams::count_word`, the monsters' words), at
+    /// [`QUICK_TOP`] its count too (*agent's call:* the word kept there, as a town's garrison's top
+    /// level keeps it).
     pub stacks: Vec<GarrisonStackView>,
     /// The hero's facts at [`QUICK_TOP`] (GAM-TEM-004 amended: the team's too); none at level 1,
     /// and for a hero whose details break the hero model ([`crate::hero_facts_of`]).
@@ -79,13 +85,21 @@ pub(crate) fn quick_view(
     (viewer, seers): (PlayerId, &[VisionsReach]),
     facts: &mut Option<Option<QuickFacts>>,
 ) -> HeroQuickView {
-    let ours = state.adventure().allied(hero.owner, viewer);
+    let adventure = state.adventure();
+    let ours = adventure.allied(hero.owner, viewer);
     let seen = crate::visions::best(seers, hero.pos).is_some_and(|level| level >= VISIONS_TOP);
-    let level = if ours || seen { QUICK_TOP } else { 1 };
+    let level = if !adventure.is_explored(viewer, hero.pos) {
+        0
+    } else if ours || seen {
+        QUICK_TOP
+    } else {
+        1
+    };
     let words = rules.adventure().params().monsters();
     HeroQuickView {
         level,
         stacks: (hero.army.iter())
+            .take_while(|_| level > 0)
             .map(|stack| GarrisonStackView {
                 creature: stack.creature,
                 count_word: Some(words.map_or(0, |w| w.count_word(stack.count))),
@@ -95,7 +109,7 @@ pub(crate) fn quick_view(
         facts: (level == QUICK_TOP)
             .then(|| *facts.get_or_insert_with(|| quick_facts(state, rules, hero.id)))
             .flatten(),
-        army: ours.then(|| hero.army.clone()),
+        army: (ours && level > 0).then(|| hero.army.clone()),
     }
 }
 

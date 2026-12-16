@@ -2476,8 +2476,9 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `HillFortOpened`; T141a: `PrisonerFreed`, `PrisonerPartSeen`, `PrisonFull`,
     // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`;
     // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`; T6a:
-    // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`).
-    assert_eq!(distinct.len(), 64, "{distinct:?}");
+    // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`; E12 T32: `HeroGlanced`
+    // and `HeroStackGlanced` in `HeroStackSeen`'s place).
+    assert_eq!(distinct.len(), 65, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);

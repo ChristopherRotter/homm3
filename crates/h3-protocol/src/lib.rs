@@ -591,7 +591,8 @@ pub mod wire;
 /// increment 3 design note §45, decision 65): the hero quick view, `wire::game::HeroQuickView`
 /// in `HeroInfo::quick` (another player's hero as the viewer's level shows it: its stacks packed
 /// with their words, at level 2 their counts and `wire::game::QuickFacts`, the hero's primary
-/// skills, spell points, morale and luck; for the owner's team its army by slot), replacing
+/// skills, spell points, morale and luck; for the owner's team its army by slot; level 0, nothing,
+/// on a tile the viewer has not explored), replacing
 /// `HeroInfo::army`; kept current by `GameEvent::HeroGlanced` and its `HeroStackGlanced` stacks,
 /// told after a command's other events to each viewer whose view changed or who newly sees the
 /// hero, replacing `GameEvent::HeroStackSeen`. A meeting's ally's hero's army (GAM-TEM-003) is

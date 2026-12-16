@@ -1771,11 +1771,12 @@ pub struct HeroInfo {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HeroQuickView {
-    /// The viewer's level: 2 for the owner's team or a viewer one of whose own heroes sees the
-    /// hero's tile by Visions at Advanced or better, else 1.
+    /// The viewer's level: 0 on a tile it has not explored (the fringe: nothing shown); else 2
+    /// for the owner's team or a viewer one of whose own heroes sees the hero's tile by Visions at
+    /// Advanced or better, else 1.
     pub level: u8,
-    /// The stacks as the level shows them, in slot order: each its creature and its count's word,
-    /// at level 2 its count too.
+    /// The stacks as the level shows them, in slot order, none at level 0: each its creature and
+    /// its count's word, at level 2 its count too.
     pub stacks: Vec<GarrisonStack>,
     /// The hero's facts at level 2.
     pub facts: Option<QuickFacts>,
