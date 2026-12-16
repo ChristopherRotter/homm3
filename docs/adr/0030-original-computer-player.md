@@ -105,7 +105,10 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
     every shipped map to day 28 at any difficulty in either profile. Increment 5's sweep held it
     (the slowest games' means 37, 138, 179 and 256 ms, the worst turn 831 ms; E31 log T5i); the
     sweep checks it again at each later increment's close, and an optimisation is due only where a
-    game is over. An optimisation never changes a choice. `h3_game::computer::POLICY_VERSION` is bumped with
+    game is over. Increment 6's held it for both variants (E31 log T6g, AI-Q93: 1 600 games each;
+    the fair one's slowest 40, 154, 111 and 280 ms, the worst turn 722 ms; the faithful one's 48,
+    113, 150 and 232 ms, the worst 701 ms; Good to Go, S, between 48 and 51 ms from run to run,
+    watched). An optimisation never changes a choice. `h3_game::computer::POLICY_VERSION` is bumped with
     every change of a choice and joins the lane's engine identity.
 14. **The fair variant** (increment 6; its world amended at T6d, AI-Q82): `choose_fair`, with
     `choose`'s signature, runs this port on its player's world, unchanged but for its searches'
@@ -124,7 +127,12 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
     original. **Its hosts** (E31 T6f2, AI-Q90) play one variant a game, every seat alike
     (`h3_game::computer::Variant`): its battle sides and the neutral seat by the same variant's
     battle seat (point 7); the server's handed-over colours in the variant its offer's computer
-    names (`Fair` the fair one, `AllSeeing` the faithful).
+    names (`Fair` the fair one, `AllSeeing` the faithful). **Between the world and the game**
+    (E31 T6g, AI-Q91): a fair command names an object by the game's index (the world's objects
+    are numbered anew: `choose_fair` maps a map garrison's back by type and anchor, the only
+    object index a command holds), and a structure a rule computes from the whole map keeps the
+    game's result restricted to what the world keeps, never the rule run anew on the kept part (a
+    kept Subterranean Gate leads where the game's does, else nowhere).
 
 ## Consequences
 
