@@ -10,7 +10,7 @@ use h3_adventure::search::marks::CASTLE_GATE;
 use h3_adventure::search::{GatePurse, GateTown};
 use h3_adventure::{Pos, SearchAsks};
 use h3_content::{ResourceId, TerrainId};
-use h3_contracts::{PlayerId, TownId};
+use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_towns::{BuildingDef, BuildingRoles, BuildingsSetup, SlotSet, TownCommand};
 
 use super::{Gates, Threat};
@@ -270,5 +270,39 @@ impl Gates {
             towns: vec![None; count],
             cost: Vec::new(),
         }
+    }
+}
+
+// covers: CPU-PLN-010
+#[test]
+fn a_town_the_hero_left_by_a_free_jump_is_closed_to_its_planning() {
+    // E31 T6g (AI-Q93): the turn's towns its hero left by a free jump close their gates in its own
+    // planning, the gate it would leave from or arrive at alike; another hero's leave nothing.
+    let rules = gate_rules(1000, false);
+    let both = gate_game_with(&rules, (true, true), (RED, 0), walled);
+    let case = Case::new(&both, &rules);
+    let jumps = |left: &[TownId], by_red: bool| {
+        Reads::of(&case).red((&both, &rules), |planner| {
+            let hero = planner.on_map().id;
+            let by = if by_red {
+                hero
+            } else {
+                HeroId::new(hero.raw() + 1)
+            };
+            let gated: Vec<(HeroId, TownId)> = left.iter().map(|&town| (by, town)).collect();
+            let planner = Planner {
+                gated: &gated,
+                ..*planner
+            };
+            let search = planner.search(1000, planner.asking(None)).unwrap();
+            search
+                .node(T1_ENTRANCE)
+                .is_some_and(|node| node.marks & CASTLE_GATE != 0)
+        })
+    };
+    assert!(jumps(&[], true));
+    for left in [T0, T1] {
+        assert!(!jumps(&[left], true), "{left:?}");
+        assert!(jumps(&[left], false), "{left:?}");
     }
 }

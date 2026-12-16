@@ -185,6 +185,7 @@ fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
             errand: None,
             fold: None,
             marks: Marks::default(),
+            gated: Vec::new(),
         }
     );
     assert_eq!(choose(&game, &rules, RED, &mut red, &mut stream()), None);
@@ -457,6 +458,7 @@ fn the_weakest_hero_by_its_primary_skills_plays_first_a_tie_to_the_earlier_in_th
             errand: None,
             fold: None,
             marks: Marks::default(),
+            gated: Vec::new(),
         },
         |_| true,
     );
@@ -595,6 +597,7 @@ fn a_battle_is_the_battle_seats_and_a_level_up_is_answered_while_it_holds_the_ga
         errand: Some(errand::Errand::of(errand::Routine::Formation(formation))),
         fold: None,
         marks: Marks::default(),
+        gated: Vec::new(),
     });
     let kept = busy.clone();
     assert_eq!(
@@ -720,6 +723,7 @@ fn turn_strategy() -> impl Strategy<Value = Turn> {
             errand: None,
             fold: None,
             marks: Marks::default(),
+            gated: Vec::new(),
         })
 }
 
@@ -794,7 +798,7 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [20, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [21, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
@@ -812,11 +816,15 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
             kept: vec![TownId::new(3)],
             next: vec![TownId::new(1), TownId::new(0x0203)],
         },
+        gated: vec![
+            (HeroId::new(2), TownId::new(1)),
+            (HeroId::new(2), TownId::new(0x0304)),
+        ],
     };
     let full = planned(turn.clone(), &sample_plans());
     let bytes = full.encode();
     let frame: [u8; 26] = [
-        20, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
+        21, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     // ... the artifacts' mean, the Grail target (its tag, column, row and level) and the Obelisk
     // count it was computed at (CPU-STA-009), the heroes' values ...
@@ -827,9 +835,11 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2,
     ];
     // No selection, no overlay, no walk, no errand, no fold (CPU-WLK-001, -010, -011; CPU-TRN-006;
-    // CPU-TWN-006); the kept marks, today's and the next day's (CPU-TWN-011).
-    let after: [u8; 22] = [
-        0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 3, 0, 2, 0, 0, 0, 1, 0, 3, 2,
+    // CPU-TWN-006); the kept marks, today's and the next day's (CPU-TWN-011); the towns a hero
+    // left by a free gate jump (E31 T6g).
+    let after: [u8; 34] = [
+        0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 3, 0, 2, 0, 0, 0, 1, 0, 3, 2, 2, 0, 0, 0, 2, 0, 1, 0,
+        2, 0, 4, 3,
     ];
     let plans: [u8; 24] = [
         2, 0, 0, 0, 1, 0, 2, 1, 3, 0, 1, 5, 4, 1, 3, 2, 4, 0, 5, 0, 0, 0, 0, 0,
@@ -848,7 +858,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     // Every shorter prefix, a longer one and each value out of its range are refused: the tags,
     // the pass, the flag, the visited hero's tag and alone flag, the done heroes' order, the rate's
     // row (0 and 11), the Grail target's tag, a threat of 0, a town's count of 0, the next day's
-    // marks' order, a must-go of 2 and the plans' heroes' order.
+    // marks' order, the gate-left towns' order, a must-go of 2 and the plans' heroes' order.
     let malformed = Err(MemoryError::Malformed);
     for end in 0..bytes.len() {
         assert_eq!(Memory::decode(&bytes[..end]), malformed, "{end}");
@@ -856,7 +866,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut longer = bytes.clone();
     longer.push(0);
     assert_eq!(Memory::decode(&longer), malformed);
-    let edits: [(usize, &[u8]); 15] = [
+    let edits: [(usize, &[u8]); 16] = [
         (4, &[2]),
         (9, &[7]),
         (10, &[2]),
@@ -870,8 +880,9 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         (110, &[0, 0, 0, 0]),
         (120, &[0]),
         (141, &[1, 0]),
-        (156, &[2]),
-        (157, &[1, 0]),
+        (153, &[0, 0]),
+        (168, &[2]),
+        (169, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();
@@ -911,7 +922,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 20);
+    assert_eq!(MEMORY_ENCODING_VERSION, 21);
     // A fold of the start: its searches and its place.
     let folding = holding(Turn {
         pass: Pass::Start,
@@ -946,6 +957,7 @@ fn a_new_turn_clears_the_must_goes_and_drops_the_plans_of_heroes_not_owned() {
         errand: None,
         fold: None,
         marks: Marks::default(),
+        gated: Vec::new(),
     };
     let mut memory = planned(day(1), &sample_plans());
     // The same day's turn goes on: the plans stay.
@@ -1069,6 +1081,7 @@ fn a_garrison_heros_level_up_is_its_owners_choice_on_its_last_record() {
         errand: None,
         fold: None,
         marks: Marks::default(),
+        gated: Vec::new(),
     });
     let on_map = held.adventure().garrisoned(defender).unwrap().1;
     let fighter = fight::Fighter {
