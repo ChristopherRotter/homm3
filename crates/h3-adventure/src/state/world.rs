@@ -78,7 +78,7 @@ use contents::{
 
 use super::{AdventureState, Boat, Boats, HeroOnMap, MapObject, Resolved, StaticMap, StaticTile};
 use crate::command::Offer;
-use crate::fog::on_fringe;
+use crate::fog;
 use crate::persistent::{BitGrid, Table};
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId};
 use crate::setup::{HUMAN_KIND, Holds, Pos, Scenery, TileMask};
@@ -146,10 +146,11 @@ impl AdventureState {
         viewer: PlayerId,
         shown: &WorldShown<'_>,
     ) -> Self {
-        let sight = Sight {
-            explored: self.explored(viewer),
-            shows_objects: core.quirks().is_enabled(FRINGE_SHOWS_OBJECTS),
-        };
+        let sight = Sight::new(
+            self.explored(viewer),
+            (self.map.width, self.map.height, self.map.levels),
+            core.quirks().is_enabled(FRINGE_SHOWS_OBJECTS),
+        );
         let seer = Viewer {
             core,
             part,
@@ -242,15 +243,19 @@ impl AdventureState {
     fn world_map(
         &self,
         viewer: &Viewer<'_>,
-        sight: &Sight<'_>,
+        sight: &Sight,
     ) -> (StaticMap, Vec<Option<usize>>, Table<Vec<ArmyStack>>) {
         let (core, part) = (viewer.core, viewer.part);
         let map = &*self.map;
         let mut tiles = Vec::with_capacity(map.tiles.len());
         let mut coast = alloc::vec![0; map.coast.len()];
-        for (index, tile) in map.tiles.iter().enumerate() {
-            let pos = map.pos_of(index);
-            if sight.explored(pos) || sight.fringe(pos) {
+        let width = usize::from(map.width);
+        let rows = map.tiles.chunks_exact(width).zip(sight.near_rows());
+        for (index, tile, near) in rows.enumerate().flat_map(|(row, (tiles, words))| {
+            (tiles.iter().enumerate())
+                .map(move |(x, tile)| (row * width + x, tile, words[x / 64] >> (x % 64) & 1 == 1))
+        }) {
+            if near {
                 tiles.push(StaticTile {
                     terrain: tile.terrain,
                     road: tile.road,
@@ -278,11 +283,13 @@ impl AdventureState {
             .filter(|hero| hero.owner == viewer.player)
             .map(|hero| hero.id)
             .collect();
+        let remembered = self
+            .visits()
+            .map(|visits| visits.remembered(viewer.player, &own));
         let remembers = |index: usize| {
-            self.visits().is_some_and(|visits| {
-                visits.knows(viewer.player, index)
-                    || own.iter().any(|&hero| visits.is_marked(hero, index))
-            })
+            remembered
+                .as_ref()
+                .is_some_and(|remembered| remembered(index))
         };
         let mut objects = Vec::new();
         let mut old_of = Vec::new();
@@ -293,14 +300,14 @@ impl AdventureState {
             let kept = if self.is_removed(index) || object.event().is_some() {
                 None
             } else if object.object_type.is_some() {
-                let sees = |pos| sight.sees(pos, object.monster.is_some());
-                (object.tiles(map).any(sees) || remembers(index)).then(|| {
+                let seen = sight.sees(object, object.monster.is_some());
+                (seen != 0 || remembers(index)).then(|| {
                     let (world, army) = self.world_object(viewer, index, object);
                     left.extend(army.map(|army| (index, army)));
                     world
                 })
             } else {
-                cut(object, map, |pos| sight.shows(pos))
+                cut(object, sight.sees(object, false))
             };
             let Some(kept) = kept else { continue };
             if let Some(town) = map.town_id(index) {
@@ -359,7 +366,7 @@ impl AdventureState {
         &self,
         core: &Ruleset,
         part: &AdventureRuleset,
-        (viewer, sight): (PlayerId, &Sight<'_>),
+        (viewer, sight): (PlayerId, &Sight),
         shown: &WorldShown<'_>,
     ) -> (Vec<HeroOnMap>, Option<Boats>) {
         let mut heroes: Vec<HeroOnMap> = (self.heroes.iter())
@@ -407,51 +414,129 @@ pub(crate) fn guessed_army(hero_type: &HeroType, slots: u8) -> Vec<ArmyStack> {
         .collect()
 }
 
-/// What a viewer sees of the tiles: its explored layer (none for a viewer not of the game) and
-/// whether the fringe shows objects and heroes (`ADV-QUIRK-1`).
-struct Sight<'a> {
-    explored: Option<&'a BitGrid>,
-    shows_objects: bool,
+/// What a viewer sees of the tiles, as two planes of words built once a world (E31 T6g: the
+/// fringe read tile by tile was 61 % of an XL world's cost, an object's 48 offsets tested one by
+/// one a quarter of the rest): the tiles it sees whole (explored, or on the fringe under
+/// `ADV-QUIRK-1`; ADV-FOG-004, ADV-FOG-005) and the tiles near it (explored or on the fringe). Both
+/// empty for a viewer not of the game.
+pub(in crate::state) struct Sight {
+    /// Words a row (the width divided by 64, rounded up) and rows a level.
+    stride: usize,
+    height: u16,
+    /// The tiles seen whole: their blocked and visitable marks, the heroes and boats there.
+    shown: Vec<u64>,
+    /// The tiles seen whole or on the fringe: their ground, a wandering monster's tiles.
+    near: Vec<u64>,
 }
 
-impl Sight<'_> {
-    /// Whether the viewer explored `pos`.
-    fn explored(&self, pos: Pos) -> bool {
-        self.explored.is_some_and(|explored| explored.get(pos))
+impl Sight {
+    /// The sight of a viewer who explored `explored` ([`fog::Sight::of`]) on a map of these
+    /// dimensions (none explored: a viewer not of the game), its fringe shown whole when
+    /// `shows_objects` (`ADV-QUIRK-1`).
+    pub(in crate::state) fn new(
+        explored: Option<&BitGrid>,
+        (width, height, levels): (u16, u16, u8),
+        shows_objects: bool,
+    ) -> Self {
+        let planes =
+            explored.map_or_else(|| fog::Sight::none(width, height, levels), fog::Sight::of);
+        let near = (planes.explored.iter().zip(&planes.fringe))
+            .map(|(explored, fringe)| explored | fringe)
+            .collect();
+        let shown = if shows_objects {
+            Clone::clone(&near)
+        } else {
+            planes.explored
+        };
+        Self {
+            stride: planes.stride,
+            height,
+            shown,
+            near,
+        }
     }
 
-    /// Whether `pos` is on the viewer's fringe (ADV-FOG-005).
-    fn fringe(&self, pos: Pos) -> bool {
-        self.explored
-            .is_some_and(|explored| on_fringe(explored, pos))
+    /// The first word of row `y` of `level`'s plane.
+    fn row(&self, y: u16, level: u8) -> usize {
+        (usize::from(level) * usize::from(self.height) + usize::from(y)) * self.stride
     }
 
-    /// Whether the viewer sees `pos` whole: explored, or on the fringe under `ADV-QUIRK-1`
-    /// (ADV-FOG-004, ADV-FOG-005): its blocked and visitable marks, the heroes and boats there.
-    fn shows(&self, pos: Pos) -> bool {
-        self.explored(pos) || (self.shows_objects && self.fringe(pos))
+    /// Whether `pos`, a tile of the map, is set in `plane`.
+    fn has(&self, plane: &[u64], pos: Pos) -> bool {
+        plane[self.row(pos.y, pos.level) + usize::from(pos.x / 64)] >> (pos.x % 64) & 1 == 1
     }
 
-    /// Whether the viewer sees an object's tile `pos`: shown whole, or a wandering monster's on
-    /// the fringe in either profile (E08 decision 40).
-    fn sees(&self, pos: Pos, monster: bool) -> bool {
-        self.shows(pos) || (monster && self.fringe(pos))
+    /// Whether the viewer sees `pos`, a tile of the map, whole: its blocked and visitable marks,
+    /// the heroes and boats there.
+    pub(in crate::state) fn shows(&self, pos: Pos) -> bool {
+        self.has(&self.shown, pos)
+    }
+
+    /// The rows of the tiles near the viewer, explored or on its fringe (their ground kept), in the
+    /// map's order of tiles (level by level, row by row): `stride` words a row, the tile of column
+    /// `x` as bit `x % 64` of word `x / 64`.
+    fn near_rows(&self) -> impl Iterator<Item = &[u64]> {
+        self.near.chunks_exact(self.stride)
+    }
+
+    /// The tiles of `object`'s footprint (its blocked, visitable and drawn tiles) the viewer sees,
+    /// as a [`TileMask`]'s bits: seen whole, or on the fringe for a wandering monster's (in either
+    /// profile, E08 decision 40). A tile off the map is not seen.
+    pub(in crate::state) fn sees(&self, object: &MapObject, monster: bool) -> u64 {
+        let plane = if monster { &self.near } else { &self.shown };
+        let footprint = object.blocked.bits() | object.visitable.bits() | object.drawn.bits();
+        self.window(plane, object.anchor, footprint)
+    }
+
+    /// The tiles of `footprint`, a [`TileMask`]'s bits from `anchor`, set in `plane`, as its bits
+    /// (bit `row × COLUMNS + column` the tile `column` left of the anchor and `row` above it), read
+    /// a row of eight columns at a time up to the footprint's last row; a tile off the map (left
+    /// or above it, or past its width or height, as an anchor past the right or bottom edge has)
+    /// is clear.
+    fn window(&self, plane: &[u64], anchor: Pos, footprint: u64) -> u64 {
+        let columns = u32::from(TileMask::COLUMNS);
+        let mut bits = 0;
+        for row in 0..TileMask::ROWS {
+            let shift = u32::from(row) * columns;
+            let Some(y) = anchor
+                .y
+                .checked_sub(u16::from(row))
+                .filter(|_| footprint >> shift != 0)
+            else {
+                break;
+            };
+            if y >= self.height {
+                continue;
+            }
+            let at = self.row(y, anchor.level);
+            let words = &plane[at..at + self.stride];
+            // The eight columns anchor.x - 7 ..= anchor.x, the lowest first: bit k the column
+            // 7 - k left of the anchor, so reversed. Bits past the width are clear in the plane.
+            let low = i32::from(anchor.x) - i32::from(TileMask::COLUMNS - 1);
+            let eight = if low < 0 {
+                words[0] << low.unsigned_abs()
+            } else {
+                let (word, bit) = (low.unsigned_abs() / 64, low.unsigned_abs() % 64);
+                let next = |w: usize| words.get(w).copied().unwrap_or(0);
+                let word = usize::try_from(word).unwrap_or(usize::MAX);
+                let high = if bit > 64 - columns {
+                    next(word.saturating_add(1)) << (64 - bit)
+                } else {
+                    0
+                };
+                next(word) >> bit | high
+            };
+            let eight = u8::try_from(eight & 0xFF).unwrap_or(0).reverse_bits();
+            bits |= u64::from(eight) << shift;
+        }
+        bits & footprint
     }
 }
 
-/// `object`, a blocker, cut to its tiles on `map` that `shows` holds; none when none is.
-fn cut(object: &MapObject, map: &StaticMap, shows: impl Fn(Pos) -> bool) -> Option<MapObject> {
-    let keep = |mask: TileMask| {
-        let bits = (mask.offsets())
-            .filter(|&(column, row)| {
-                map.offset_pos(object.anchor, column, row)
-                    .is_some_and(&shows)
-            })
-            .fold(0, |bits, (column, row)| {
-                bits | 1 << (u32::from(row) * u32::from(TileMask::COLUMNS) + u32::from(column))
-            });
-        TileMask::from_bits(bits)
-    };
+/// `object`, a blocker, cut to its tiles the viewer sees whole (`shown`, its footprint's bits
+/// [`Sight::sees`] gives); none when none is.
+fn cut(object: &MapObject, shown: u64) -> Option<MapObject> {
+    let keep = |mask: TileMask| TileMask::from_bits(mask.bits() & shown);
     let (blocked, visitable) = (keep(object.blocked), keep(object.visitable));
     (blocked.bits() | visitable.bits() != 0).then(|| MapObject {
         blocked,

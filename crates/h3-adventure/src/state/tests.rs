@@ -965,4 +965,5 @@ mod walk;
 mod weekly;
 mod world;
 mod world_contents;
+mod world_sight;
 mod world_towns;
