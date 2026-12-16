@@ -1391,7 +1391,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   (`bounds.rs`, `Counted::Setting`): a seat's `QuickCombat` commands in one day of the game
   against `per_turn` (`[limits] commands_per_turn`), `TurnLimit` beyond (the server's docs and
   `server.example.toml`). Tests: `h3-protocol`'s `tests/game_auto.rs` (8: a request played as the
-  seat's numbered command to the battle's end with the facts given, a resend, a restore with a
+  seat's numbered command to the battle's end with the facts given, a refused choice replaced by Defend, a resend, a restore with a
   computer that must not be asked; the refusals; the question alone, `QuestionOpen` for a request
   and a battle command, another seat's `NoQuestion`, told again at a join without a battle turn,
   the Cancel's action numbered and `may_ask` false after it, `Stale`; the OK's Retreat, the offer
@@ -1402,10 +1402,15 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   answered `Answer { Retreat, false }` then only `Turn { cast: true, may_ask: false }`, every
   command the system's, never a retreat or a surrender; the settings' bound by day, an unknown
   player the engine's), the wire's lists (`tests/wire.rs`: the round trips and the JSON form;
-  `tests/game_command.rs`: the session's two new codes); `h3-server`'s `tests/whole_auto.rs`
+  `tests/game_command.rs`: the session's two new codes; `tests/session.rs`: a battle's seat
+  refused both, `NotSeated`); `h3-server`'s `tests/whole_auto.rs`
   (`ComputerBot::human` as `Decision::human`: on `taverns-surrenders-s1`'s second battle with a
   keeper's facts the question, the action without it with the same draws, the default facts
   asking none, the Cancel's action, the OK's Retreat, the offer's two answers).
+  Checks: `verify --scope server --with-original-data` passes every step but `check-lane` (a
+  `cross-lane` branch; `check-lane --cross-lane` ok), `h3-protocol`'s coverage 100 %, the
+  `session-random-play-full` bench within its gate; clippy, the workspace's and the clients'
+  `cargo check --all-targets` clean.
   *Agent's calls* (§8.39 amended): `GameAsked` numbered and recorded (the record player's box;
   the design named no `n`); an open offer's run-out answers its Cancel too, the Retreat (the
   human said OK to leaving; MCL-Q110 (a) read literally, *provisional*); a request all of whose
