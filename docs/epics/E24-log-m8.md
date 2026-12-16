@@ -1332,4 +1332,6 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `PlayerState`'s field, its clone out of `AdventureEnv::fork` +1.8 M net; `fork-sea-xl-144` and
   `fork-meeting-xl-144` +0.46 % on master). Left: stage 3 (the session's hidden step, `GameAuto`,
   the run-out by `Decision::human`, the command's bound), stage 4 (the client; the pinned client
-  hashes: `judgement_day` in `h3-map-client`'s `script::tests` and the window files move with v50).
+  hashes moved by v50 alone, the commands and days the same: `h3-map-client`'s `script::tests`
+  `judgement_day_s_game_…` now `0x7bc8_3803_7422_29d9` and `the_town_game_plays_to_day_9_…`
+  `0xc68e_e8ae_3f9c_aef2`, their window files to run again; every other client test passes).
