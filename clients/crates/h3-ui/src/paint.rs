@@ -67,7 +67,7 @@ pub fn names(draw: &Draw) -> Vec<&str> {
         }
         Draw::Darken { .. } | Draw::Keyed { .. } => Vec::new(),
         Draw::Fill { palette, .. } => alloc::vec![palette.as_str()],
-        Draw::Creature { def, .. } => alloc::vec![def.as_str()],
+        Draw::Creature { def, .. } | Draw::Placed { def, .. } => alloc::vec![def.as_str()],
         Draw::Shared { def, frames, .. } => alloc::vec![def.as_str(), frames.as_str()],
     }
 }
@@ -280,6 +280,28 @@ pub fn draw(
                 [*x, *y, size[0], size[1]],
             );
         }
+        Draw::Placed {
+            def,
+            group,
+            frame,
+            x,
+            y,
+        } => {
+            let (sprite, shown) = placed_frame(assets, def, (*group, *frame))?;
+            let at = Placement {
+                x: *x,
+                y: *y,
+                mirrored: false,
+            };
+            let palette = ScreenPalette::new(&sprite.def.palette, screen.format());
+            draw_frame(
+                screen,
+                shown,
+                &palette,
+                at,
+                Drawer::Shadowed { colour: None },
+            );
+        }
         Draw::Part {
             item,
             text,
@@ -377,6 +399,22 @@ pub fn creature_frame<'a>(
     Ok((sprite, shown, at))
 }
 
+/// A placed creature's DEF and its frame `frame` of group `group` ([`Draw::Placed`]; E24 M8 T6b3).
+///
+/// # Errors
+/// The DEF's name when `assets` lacks it, or the frame.
+fn placed_frame<'a>(
+    assets: &'a impl Assets,
+    def: &str,
+    (group, frame): (u32, u32),
+) -> Result<(&'a Sprite, &'a Frame), String> {
+    let sprite = assets.sprite(def).ok_or_else(|| String::from(def))?;
+    let shown = sprite
+        .frame(group, frame)
+        .ok_or_else(|| alloc::format!("{def}: group {group} frame {frame}"))?;
+    Ok((sprite, shown))
+}
+
 /// The creature's canvas row that lies on its item's bottom (0x4EABCE: the item's height less
 /// 0x113).
 pub const CREATURE_ROW: i32 = 275;
@@ -472,6 +510,22 @@ pub fn reach(draw: &Draw, assets: &impl Assets) -> Option<[i32; 4]> {
             // Cut to its item's box.
             creature_frame(assets, def, (*group, *frame), [*x, *y], *size).ok()?;
             Some(rect(*x, *y, *size))
+        }
+        // Its frame's drawn part, from its canvas's corner.
+        Draw::Placed {
+            def,
+            group,
+            frame,
+            x,
+            y,
+        } => {
+            let (_, shown) = placed_frame(assets, def, (*group, *frame)).ok()?;
+            let size = [side(shown.width), side(shown.height)];
+            Some(rect(
+                x.saturating_add(shown.left),
+                y.saturating_add(shown.top),
+                size,
+            ))
         }
     }
 }

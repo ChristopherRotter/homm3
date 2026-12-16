@@ -4,23 +4,22 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28a and T28b done (2026-12-15; T28 cut in two, decision 69), T29a and T29b done (2026-12-15; T29 cut in two, decision 70), T30 below, T31 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28a and T28b done (2026-12-15; T28 cut in two, decision 69), T29a and T29b done (2026-12-15; T29 cut in two, decision 70), T30 done (2026-12-15), T31 below, T32 to T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
-**E12 T30 — Visions' reach told** (`adventure/e12-t30`; design note §47's "The reach told",
-decision 64's model; T29b switched the popups to `h3_game::visions::top`). **Scope:**
-`visions::Moved::of(state, rules)` before every command for a sink that keeps events (each
-viewer's `seers`; empty, and nothing more, where no hero holds Visions); after it the same, and
-for each viewer whose list changed, each explored town and map garrison not of its team whose
-`top` flipped and which the command's own `Told` did not tell: its view after (`TownChanged`,
-`GarrisonChanged`). The causes: a step, a cast, a Visions creature joining or leaving, the Power
-changing, a defeat, the new day's clear. `TWN-STUB-13` closed (`command.rs`' "Not told" lines,
-`town::view` and `garrisons.rs`' stubs); the server's fold test without its Visions exemption
-(SRV-Q26; `cross-lane` server, town, their inboxes told). Tests: §47's list (an Expert cast beside
-an enemy town tells its top-level view, a Basic cast nothing; a step out of reach; the new day's
-clear; a Rogue lost in another player's battle; a map garrison alike; one tell for a town built
-and brought into reach by one command; an ally's town never; a sink that keeps nothing computes
-nothing). Measure the `random-play-*` and `day-start-*` workloads against `master` (a pass over
-the heroes before and after every command). **Depends on:** T29b. **Status:** ready.
+**E12 T31 — the monster query** (`adventure/e12-t31`; design note §44, decisions 17, 18 and 61;
+A-70, batch MOB-1's row 5). **Scope:** `h3_game::monster_glance(state, rules, actor, (hero, at))
+-> Option<MonsterGlance>` (`legal.rs`, beside `legal_route`; `MonsterGlance { count, answer }`,
+`GlanceAnswer { Fight, Flee, Join, JoinForGold { price } }`), validated against the state and the
+trusted actor (a player; `hero` its hero on the map; a wandering monster on `at` that the actor
+sees; the hero's Visions reach holds `at`, `h3_adventure::VisionsReach`); `None` for every failure
+alike; changes nothing. The answer by the visit's temper (`answer.rs`'s `Temper::new`, the
+monster's count as it stands) with the Easy raise of a human's Diplomacy left out under
+`ADV-QUIRK-82` (`fix-optional`, on in `faithful`); the price the core's gold cost × the count. The
+wire's `GameQuery::Monster { hero, at }` → `GameAnswer::Monster` (`cross-lane` server, as F4's
+route); ADV-INF-006. Tests: §44's list (each level 0 to 3, a Rogue without a cast; the strict
+edge; another level; not the actor's hero; an unseen monster; no monster; each answer at its
+threshold and the price; Easy with the flag on and off; the state's hash unchanged; the wire's
+round trip). **Depends on:** T29a, T23. **Status:** ready.
 
 ## Inbox
 

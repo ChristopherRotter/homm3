@@ -736,14 +736,26 @@ impl<H: Host> Seats<H> {
         Ok(())
     }
 
+    /// Whether `player`'s seat acts by its view and waits for the `GameTurn` the server tells after
+    /// the events it was told (E24 M8 T6b3, design-m8 §8.38: a server's command of its own in the
+    /// player's turn, the system's default answer of its level-up, whose events and turn may come
+    /// in two reads): its turn runs on.
+    #[must_use]
+    pub fn owes(&self, player: PlayerId) -> bool {
+        self.owes_turn(player)
+    }
+
     /// Whether `player`'s seat still acts by its view outside a battle and has no `GameTurn` yet
     /// (E24 M8 T5b2a): over the wire a command's events come before it. Since E24 M8 T6b1 a
     /// seat whose level-up holds the game in another player's turn acts by it too (a defender's
-    /// after its battle's end, its next one after an answer).
+    /// after its battle's end, its next one after an answer). Since E24 M8 T6b3 (design-m8 §8.38)
+    /// not a seat whose game waits for another player's level-up (its clock's `waits`): the server
+    /// tells it no turn until that level-up is answered.
     fn owes_turn(&self, player: PlayerId) -> bool {
         let acting = |s: &Seat| {
             let me = s.view.as_ref().and_then(|v| v.players.get(player.index()));
-            s.legal.is_none() && (me.is_some_and(|p| p.acting) || s.levelling())
+            let waits = s.clock.is_some_and(|c| c.waits);
+            s.legal.is_none() && !waits && (me.is_some_and(|p| p.acting) || s.levelling())
         };
         !self.host.whole()
             && self.fight.is_none()

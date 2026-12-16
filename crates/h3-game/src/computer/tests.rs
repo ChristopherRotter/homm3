@@ -30,6 +30,8 @@ use super::*;
 use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
 use crate::{Actor, Answer, GameCommandError, GameEvent, GameSetup, HeroArmy, Manage, apply};
 
+mod fair;
+
 /// The flag of the original computer's slips (AI-QUIRK-1, ADR-0030 point 10).
 const SLIPS: &str = "quirk.computer.original_ai_slips";
 
@@ -496,7 +498,7 @@ fn battle() -> (GameRuleset, GameState) {
     (rules, game)
 }
 
-// covers: CPU-TRN-001
+// covers: CPU-TRN-001, CPU-TRN-007
 #[test]
 fn a_battle_is_the_battle_seats_and_a_level_up_is_answered_while_it_holds_the_game() {
     let (rules, game) = battle();
@@ -505,6 +507,10 @@ fn a_battle_is_the_battle_seats_and_a_level_up_is_answered_while_it_holds_the_ga
         let mut memory = Memory::new();
         assert_eq!(
             choose(&game, &rules, player, &mut memory, &mut stream()),
+            None
+        );
+        assert_eq!(
+            choose_fair(&game, &rules, player, &mut memory, &mut stream()),
             None
         );
         assert_eq!(memory, Memory::new());
@@ -550,11 +556,20 @@ fn a_battle_is_the_battle_seats_and_a_level_up_is_answered_while_it_holds_the_ga
     assert_eq!(held.waiting_for(), Some(BLUE));
     let mut memory = Memory::new();
     assert_eq!(choose(&held, &rules, RED, &mut memory, &mut stream()), None);
+    // The fair variant builds red no world meanwhile (E31 T6f1): its stream is left as it was.
+    let mut drawn = stream();
+    assert_eq!(
+        choose_fair(&held, &rules, RED, &mut memory, &mut drawn),
+        None
+    );
+    assert_eq!(drawn, stream());
     let answer = choose(&held, &rules, BLUE, &mut memory, &mut stream()).unwrap();
     assert_eq!(
         answer,
         GameCommand::Answer(default_answer(&held, &rules, BLUE).unwrap())
     );
+    let fair = choose_fair(&held, &rules, BLUE, &mut Memory::new(), &mut stream());
+    assert_eq!(fair.as_ref(), Some(&answer));
     assert!(matches!(answer, GameCommand::Answer(Answer::LevelUp(_))));
     // Counted in the census (E31 T5e1), once: the memory holds no turn.
     let census = Census {

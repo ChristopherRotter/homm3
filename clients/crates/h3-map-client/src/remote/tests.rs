@@ -1078,7 +1078,11 @@ pub(crate) fn timed_pair(name: &str, turn_ms: Option<u64>) -> (Online, Remote) {
 
 /// [`timed_pair`]'s with what the host's connections share (E24 M8 T5c's check).
 fn hosted_pair(name: &str, turn_ms: Option<u64>) -> (Online, Remote, Arc<Mutex<Shared>>) {
-    paired(name, (turn_ms, false), &Ask::Offer(OFFER.to_owned()))
+    let clock = Clock {
+        turn_ms,
+        ..Clock::UNLIMITED
+    };
+    paired(name, (clock, false), &Ask::Offer(OFFER.to_owned()))
 }
 
 /// [`timed_pair`]'s of a game of the map file `map` Red uploads (E24 M8 T6a: Red's battle
@@ -1088,11 +1092,20 @@ pub(crate) fn uploaded_pair(
     map: &Path,
     turn_ms: Option<u64>,
 ) -> (Online, Remote, Loopback) {
+    let clock = Clock {
+        turn_ms,
+        ..Clock::UNLIMITED
+    };
+    uploaded_clocked(name, map, clock)
+}
+
+/// [`uploaded_pair`]'s with the host's whole `clock` (E24 M8 T6b3: a level-up's time).
+pub(crate) fn uploaded_clocked(name: &str, map: &Path, clock: Clock) -> (Online, Remote, Loopback) {
     let ask = Ask::Upload {
         map: std::fs::read(map).unwrap(),
         rules: RULES.to_owned(),
     };
-    let (online, blue, shared) = paired(name, (turn_ms, true), &ask);
+    let (online, blue, shared) = paired(name, (clock, true), &ask);
     (online, blue, Loopback(shared))
 }
 
@@ -1101,12 +1114,18 @@ pub(crate) fn uploaded_pair(
 /// host's computer plays Blue's turns and decisions (`h3_game::computer::choose`, as the server's
 /// whole game) and the battles' unowned sides; the turns untimed.
 pub(crate) fn uploaded_alone(name: &str, map: &Path) -> (Online, Loopback) {
+    uploaded_alone_clocked(name, map, Clock::UNLIMITED)
+}
+
+/// [`uploaded_alone`]'s with the host's `clock` (E24 M8 T6b3: a level-up's time).
+pub(crate) fn uploaded_alone_clocked(name: &str, map: &Path, clock: Clock) -> (Online, Loopback) {
     let ask = Ask::Upload {
         map: std::fs::read(map).unwrap(),
         rules: RULES.to_owned(),
     };
     let (address, shared) = host();
     lock(&shared).computer = true;
+    lock(&shared).clock = clock;
     let pins = scratch(name).join("pins.txt");
     let dial = Dial {
         address: &address,
@@ -1152,18 +1171,15 @@ impl Loopback {
     }
 }
 
-/// A pair of seats of the game `ask` creates, as [`hosted_pair`]'s, with turns of `turn_ms`,
+/// A pair of seats of the game `ask` creates, as [`hosted_pair`]'s, on the host's `clock`,
 /// the host's computer playing its battles' unowned sides where `computer`.
 fn paired(
     name: &str,
-    (turn_ms, computer): (Option<u64>, bool),
+    (clock, computer): (Clock, bool),
     ask: &Ask,
 ) -> (Online, Remote, Arc<Mutex<Shared>>) {
     let (address, shared) = host();
-    lock(&shared).clock = Clock {
-        turn_ms,
-        ..Clock::UNLIMITED
-    };
+    lock(&shared).clock = clock;
     lock(&shared).computer = computer;
     let dir = scratch(name);
     let pins = dir.join("pins.txt");

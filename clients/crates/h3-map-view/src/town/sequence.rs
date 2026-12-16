@@ -84,6 +84,19 @@ const LAST_AREA: u16 = 1015;
 const RESOURCES: [&str; 8] = [
     "wood", "mercury", "ore", "sulfur", "crystal", "gems", "gold", "date",
 ];
+/// Whether the town screen's own procedure holds a box at a right press on the panel's or the
+/// resource bar's `item` (`town_screen_proc`'s right press, design §7.8; E24 M7 T8, R4-4): the
+/// hall's and the fort's icons, the town list's slots and arrows, the resource bar's amounts, date
+/// and areas, a cell or its text (an empty one, the eighth or the fort's icon without a Fort show
+/// nothing).
+const fn right_item(item: u16) -> bool {
+    matches!(
+        item,
+        id::HALL | id::FORT | id::UP | id::DOWN | AMOUNTS..=LAST_AREA
+    ) || (item >= id::SLOTS && item < id::SLOTS + LIST_SLOTS)
+        || (item >= id::CELLS && item < id::GROWTHS + CELLS)
+}
+
 /// Its busy frame (the opening's, `town_screen_open`).
 pub const BUSY: u32 = 1;
 /// Its arrow (the map's pointer).
@@ -142,6 +155,10 @@ pub struct Unmodelled {
     pub at: u32,
     /// What it would do.
     pub what: String,
+    /// The building of a left click on the town's view that opens a window not built yet (its
+    /// own kind of refusal: play tells its notice, `MCL-STUB-7`); none for every other refusal
+    /// (a click during a build's show or a switch among them: E24 M7 T8, R2-1).
+    pub window: Option<u8>,
 }
 
 impl fmt::Display for Unmodelled {
@@ -595,10 +612,7 @@ impl<'a> Screen<'a> {
             };
             garrison::frames(bar, side.army, selection, shown);
         }
-        // Split enabled for a stack of the current player's bar alone (`town_garrison_click`'s
-        // select, 0x5D4C91: E24 M7 T4d2, an ally's upper bar's stack leaves it disabled).
-        let own = |bar: Bar| !(bar == Bar::Upper && self.opening.town.facts.ally);
-        if self.selected.is_some_and(|(bar, _)| own(bar)) {
+        if self.split_enabled() {
             shown.states.entry(id::SPLIT).or_default().disabled = false;
         }
         // A hire over the screen disables its Exit while it runs (E24 M7 T5c2: state 14, the
@@ -612,6 +626,14 @@ impl<'a> Screen<'a> {
             let below = top + usize::from(LIST_SLOTS) < self.opening.towns;
             shown.states.entry(id::DOWN).or_default().disabled = !below;
         }
+    }
+
+    /// Whether Split is enabled: a stack of the current player's bar selected
+    /// (`town_garrison_click`'s select, 0x5D4C91: E24 M7 T4d2, an ally's upper bar's stack leaves
+    /// it disabled).
+    fn split_enabled(&self) -> bool {
+        let facts = &self.opening.town.facts;
+        self.selected.is_some_and(|(bar, _)| !facts.foreign(bar))
     }
 
     /// Plays every millisecond up to `until` (inclusive), the `inputs` at theirs: the mouse poll
@@ -696,7 +718,7 @@ impl<'a> Screen<'a> {
     /// The place of the town list a switch by `input` now shows (§7.13, §7.19; E24 M7 T3a: play
     /// gives that town's facts first, [`Self::give`]): a left press or click on another town's
     /// slot, Up's release above the first town, Down's release below the last; none for any other
-    /// input, during a switch or under a box.
+    /// input, during a switch, under a box or a window, or with an arrow held.
     #[must_use]
     pub fn switch_place(&self, input: Input) -> Option<usize> {
         self.switch_target(input).map(|(place, _)| place)
@@ -808,11 +830,17 @@ impl<'a> Screen<'a> {
 
     /// The place and the list's top a switch by `input` shows ([`Self::switch_place`]).
     fn switch_target(&self, input: Input) -> Option<(usize, usize)> {
-        // The hall and a build's show take every input (E24 M7 T4d1: play asks no switch there).
+        // The hall and a build's show take every input (E24 M7 T4d1: play asks no switch there);
+        // so do a window over the screen (the fort's, the guild, the Blacksmith's, the
+        // Transformer, the host's) and a held arrow's own loop (§7.19, its keys dropped): a
+        // switch asked there would never be played, or never end (E24 M7 T8: R1-1, R1-2).
         if self.switch.is_some()
             || self.popup.is_some()
             || self.hall.is_some()
             || self.show.is_some()
+            || self.opened.is_some()
+            || self.window.is_some()
+            || self.pressed.is_some()
         {
             return None;
         }
@@ -895,11 +923,17 @@ impl<'a> Screen<'a> {
         }
     }
 
-    /// A switch's load at `t` (its input's 150): the new town's panel shown, its view drawn (its
-    /// pieces stepped), its music asked for, the hover's text under the mouse (§7.13: a slot's
-    /// "View %s", else empty).
+    /// A switch's load at `t` (its input's 150): the new town's panel shown with nothing selected,
+    /// its view drawn (its pieces stepped), its music asked for, the hover's text under the mouse
+    /// (§7.13: a slot's "View %s", else empty).
     fn loaded(&mut self, t: u32) {
         self.taken += 1;
+        // The bars built again with nothing selected (E24 M7 T8, R1-3: `town_screen_load` after
+        // `town_screen_bars`, 0x5C6D17 to 0x5C6D35: the selected bar +0x12C and place +0x130 and
+        // the target's +0x134, +0x138 cleared; Split 0x9A disabled: [`Self::over`]). The split
+        // mode +0x1C4 is written neither there nor at the switch's input: kept.
+        self.selected = None;
+        self.portrait = None;
         self.draw_view();
         self.music_line();
         self.hover(t, self.pointer);
@@ -940,7 +974,18 @@ impl<'a> Screen<'a> {
         let unmodelled = |what: &str| Unmodelled {
             at: t,
             what: String::from(what),
+            window: None,
         };
+        // Until the opening's busy cursor ends and during a switch the mouse's moves are not
+        // hovered, the point alone kept (E24 M7 T8, R1-4): `town_screen_init` flushes the load's
+        // input (§7.9; the fade in's screens have an empty status bar and no outline, §7.16),
+        // a switch's moves are dropped (its load hovers at the mouse, its cursor comes back there).
+        if let Input::Pointer(point) = input
+            && (t < SHOWN || self.switch.is_some())
+        {
+            self.pointer = point;
+            return Ok(());
+        }
         if self.switch.is_some() {
             return Err(unmodelled("an input during a switch"));
         }
@@ -1000,15 +1045,21 @@ impl<'a> Screen<'a> {
                                     // The Marketplace on another's turn (E24 M8 T5b2c3b,
                                     // 0x5D388A: a human current player's alone): nothing.
                                     None if self.waiting && building == Some(MARKETPLACE) => {}
-                                    None => return Err(unmodelled("a left click there")),
+                                    None => {
+                                        return Err(Unmodelled {
+                                            window: building,
+                                            ..unmodelled("a left click there")
+                                        });
+                                    }
                                 },
                             }
                         }
                     },
                     Under::Item(id::EXIT) => self.close(t),
-                    // A disabled Split takes nothing; an enabled one's release the split mode.
+                    // A disabled Split takes nothing (an ally's stack selected too: E24 M7 T8,
+                    // R1-5); an enabled one's release the split mode.
                     Under::Item(id::SPLIT) => {
-                        if self.selected.is_some() && !self.split {
+                        if self.split_enabled() && !self.split {
                             self.split = true;
                             self.line("split", String::from("1"));
                         }
@@ -1111,6 +1162,9 @@ impl<'a> Screen<'a> {
                     self.hide(t);
                 }
             }
+            // A held arrow's own loop drops the keys (§7.19; `h3_ui::input`'s rule: nothing while
+            // something is held; E24 M7 T8, R1-1: no switch, Space nor Exit under it).
+            Input::KeyDown(_) | Input::KeyUp(_) if self.pressed.is_some() => {}
             // The book's offer (E24 M7 T5c2): Yes (or the poor box's OK) at Enter's release, No
             // at Escape's.
             Input::KeyUp(Key::Return)
@@ -1202,6 +1256,7 @@ impl<'a> Screen<'a> {
             .ok_or_else(|| Unmodelled {
                 at: t,
                 what: format!("a switch to the town {place} without its facts"),
+                window: None,
             })?;
         // The new town the screen's at once (its panel shown from the load: [`Self::taken`]; the
         // old view's last draw stays on the screen).
@@ -1287,7 +1342,7 @@ impl<'a> Screen<'a> {
     fn left_box(&self, building: u8) -> Option<Popup> {
         let o = &self.opening;
         let facts = &o.town.facts;
-        if smith::sells(facts.faction, building) && facts.visitor.hero.is_none() {
+        if smith::sells(facts.creatures, building) && facts.visitor.hero.is_none() {
             let name = describe::name(facts.faction, smith::BLACKSMITH, o.texts);
             let text = o
                 .texts
@@ -1498,6 +1553,26 @@ impl<'a> Screen<'a> {
         )
     }
 
+    /// Whether a right press at `point` is the town screen's own held box (E24 M7 T8, R4-4: play's
+    /// host passes it on, the bars' being [`Self::ask`]'s): over the view (its building's
+    /// description box or dwelling's popup, nothing where none shows) or over an item of
+    /// [`right_item`]'s, with nothing over the screen (no window, box, switch, build's show, hall,
+    /// fort's window or guild).
+    #[must_use]
+    pub fn right_own(&self, point: [i32; 2]) -> bool {
+        let free = self.window.is_none()
+            && self.popup.is_none()
+            && self.switch.is_none()
+            && self.show.is_none()
+            && self.hall.is_none()
+            && self.opened.is_none();
+        free && match self.under(point) {
+            Under::View => true,
+            Under::Item(item) => right_item(item),
+            Under::Nothing => false,
+        }
+    }
+
     /// The hover at `point` (the move's message), the list's slots by its top now; over a bar's
     /// slot the garrison logic's text and mode ([`Self::bar_hover`]), over Split its text with the
     /// selected stack.
@@ -1594,7 +1669,7 @@ impl<'a> Screen<'a> {
         let held = self.named(target);
         let held = held.as_ref().map(Self::lend);
         let source = self.selected.and_then(|s| self.named(s).map(|n| (s, n)));
-        let foreign = |bar: Bar| facts.ally && bar == Bar::Upper;
+        let foreign = |bar: Bar| facts.foreign(bar);
         let other = |held: Option<&Named<'_>>| {
             let (text, mode) = self.hints.other(target.0, held);
             (Some(text), mode)

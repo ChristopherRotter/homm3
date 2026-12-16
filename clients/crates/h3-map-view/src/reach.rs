@@ -224,6 +224,15 @@ pub struct Hosted {
     /// afresh, the window's headless check, holds each grown turn's parts until they came, as the
     /// live loop did, and takes the next turn only once its graft came.
     pub grafts: timeline::Grafts,
+    /// The viewer's hosted level-ups the server answered by its default at their time's run-out
+    /// (E24 M8 T6b3, design-m8 §8.38): each by its hero and level as [`Hosted::levels`], with the
+    /// millisecond the host told it at and the offer the server's choice took; the dialog open
+    /// then closes with it, no box ([`crate::timeline::Loop::level_out`]).
+    pub outs: Vec<((usize, u8), u32, usize)>,
+    /// The waits for another player's level-up the host ended (E24 M8 T6b3): each by the battle
+    /// whose defender levelled ([`timeline::Fight::defender_wait`]) and the millisecond it ended
+    /// at ([`crate::timeline::Loop::wait_end`]).
+    pub waited: Vec<(u32, u32)>,
 }
 
 /// A hosted dialog's close as the host tells it (E27 M5 T2b1, CLT-Q182 (b); since E27 M5 T7,

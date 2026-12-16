@@ -4064,11 +4064,15 @@ def played_town_sequences(base, only):
     facts and the visit's boxes taken from an engine game of its situation (`h3-map-view
     town-frames <id> --engine`: Red's `Open` played, the facts from Red's view after it as play
     builds them, the boxes from the events Red was told), its inputs the recording's; each frame
-    against the recorded screen in effect then, as `drawn_town_sequences` compares ours. The
-    report names the facts of play's that are not the kept live part's. Returns the count not
-    exact."""
+    against the recorded screen in effect then, as `drawn_town_sequences` compares ours. Since E24
+    M7 T8 (R4-2) gated: a sequence is exact when the viewer replays it, every frame is exact and no
+    fact of play's differs from the kept part's (the replay's `facts` notes, told on its error's
+    `notes:` line too); its `engine` key in sequences.toml names why play's is known not to be the
+    original's (`played_town_reasons`), "; " between two. Prints each sequence's outcome, then the
+    counts and each reason with its sequences. Returns the count of unexpected outcomes: a sequence
+    not exact without an `engine` key, or exact with one (its key to drop)."""
     entries = tomllib.loads((TOWN / "sequences.toml").read_text())["sequence"]
-    failed = 0
+    exact, expected, unexpected = 0, {}, []
     for e in entries:
         ident = e["id"]
         if only is not None and ident != only:
@@ -4083,23 +4087,70 @@ def played_town_sequences(base, only):
         try:
             said = run(MAP_VIEW, "town-frames", ident, "--engine", "--out", out)
         except (RuntimeError, OSError) as err:
-            print(f"town-frames {ident} --engine: the viewer failed ({last_lines(err)})",
-                  flush=True)
-            failed += 1
-            continue
-        timeline = (TOWN_TIMELINES / f"{ident}.txt").read_text().splitlines()
-        screens = [(int(p[0]), p[6]) for p in (line.split() for line in timeline)
-                   if len(p) == 7 and p[1] == "screen"]
-        frames = sorted((out / "ours").glob("t*.png"))
-        wrong = [int(f.stem[1:]) for f in frames
-                 if town_digest(h3cap.png565(f)) != town_screen_at(screens, int(f.stem[1:]))]
-        verdict = (f"{len(frames)} screens exact" if not wrong else
-                   f"{len(wrong)} of {len(frames)} screens not the original's: {wrong[:8]}")
-        failed += bool(wrong)
-        notes = said.strip().split("; ", 2)[2:] if isinstance(said, str) else []
-        print(f"town-frames {ident} --engine: {verdict}" + "".join(f"; {n}" for n in notes),
-              flush=True)
-    return failed
+            said = str(err).strip().split(f"town-frames {ident}: ", 1)[-1]
+            lines = [line.strip() for line in said.splitlines()]
+            noted = [line.removeprefix("notes: ") for line in lines if line.startswith("notes: ")]
+            failure = " | ".join([line for line in lines if not line.startswith("notes: ")][-3:])
+            verdict, notes, same = f"the viewer failed ({failure})", noted, False
+        else:
+            timeline = (TOWN_TIMELINES / f"{ident}.txt").read_text().splitlines()
+            screens = [(int(p[0]), p[6]) for p in (line.split() for line in timeline)
+                       if len(p) == 7 and p[1] == "screen"]
+            frames = sorted((out / "ours").glob("t*.png"))
+            wrong = [int(f.stem[1:]) for f in frames
+                     if town_digest(h3cap.png565(f)) != town_screen_at(screens, int(f.stem[1:]))]
+            verdict = (f"{len(frames)} screens exact" if not wrong else
+                       f"{len(wrong)} of {len(frames)} screens not the original's: {wrong[:8]}")
+            notes = said.strip().split("; ", 2)[2:] if isinstance(said, str) else []
+            facts = any(n.startswith("facts ") for n in "; ".join(notes).split("; "))
+            same = not wrong and not facts
+        reasons = played_town_reasons(e)
+        unknown = [r for r in reasons if r not in TOWN_ENGINE_REASONS]
+        if unknown:
+            unexpected.append(ident)
+            outcome = f"UNEXPECTED: no such reason {unknown}"
+        elif same and not reasons:
+            exact += 1
+            outcome = "exact"
+        elif same:
+            unexpected.append(ident)
+            outcome = "UNEXPECTED: exact, its `engine` to drop"
+        elif reasons:
+            for reason in reasons:
+                expected.setdefault(reason, []).append(ident)
+            outcome = "expected: " + "; ".join(reasons)
+        else:
+            unexpected.append(ident)
+            outcome = "UNEXPECTED: not exact"
+        print(f"town-frames {ident} --engine: {verdict}" + "".join(f"; {n}" for n in notes)
+              + f" [{outcome}]", flush=True)
+    failing = len({i for ids in expected.values() for i in ids})
+    print(f"played: {exact} exact, {failing} expected, {len(unexpected)} unexpected"
+          + (f" ({', '.join(unexpected)})" if unexpected else ""), flush=True)
+    for reason in sorted(expected):
+        print(f"  {reason}: {', '.join(expected[reason])}", flush=True)
+    return len(unexpected)
+
+
+# Why `town-frames --engine` is known not to replay a town sequence as the original did (E24 M7
+# T8, R4-2: a sequence's `engine` key in sequences.toml, whose header tells each): the facts the
+# harness writes into the original's game that no engine's game of the situation holds, and play's
+# known gaps by their question's or stub's id.
+TOWN_ENGINE_REASONS = (
+    "the harness's written heroes",
+    "the harness's written treasury",
+    "the visitor's random starting army",
+    "MCL-Q38's list order",
+    "MCL-STUB-207's build visit",
+)
+
+
+def played_town_reasons(entry):
+    """The reasons a town sequence's `engine` key gives (E24 M7 T8, R4-2): why `town-frames
+    --engine` is known not to replay it as the original did (TOWN_ENGINE_REASONS), "; " between
+    two; none without the key."""
+    why = entry.get("engine", "")
+    return [reason.strip() for reason in why.split(";") if reason.strip()]
 
 
 # The town screen's sequences (E24 M7 T1b2a; docs/epics/E24-design-m7.md §7.13; the runbook's
@@ -4118,7 +4169,8 @@ TOWN_KEYS = ("Up", "Down", "space", "Return", "Escape")
 # themselves: `town_visit_buildings` at `town_screen_init`'s end); `build_visit` (E24 M7 T7c1) a
 # build's from the hall (`town_build_effects` inside the build's show), ours alone too.
 TOWN_SEQUENCE_KEYS = {"id", "situation", "town", "ms", "why", "inputs", "outlines", "every",
-                      "music", "drawn", "visit", "build_visit", "refused", "seed", "generator"}
+                      "music", "drawn", "visit", "build_visit", "refused", "seed", "generator",
+                      "engine"}
 TOWN_SEQUENCE_LIMIT = 20_000
 # Every millisecond's screen is dumped until the opening is over (the fades change the screen
 # with nothing in memory: design §7.9); after it only where the state read or an input says the
@@ -4141,8 +4193,9 @@ def town_sequence_inputs(entry):
     (T2c1) true or false, false for a sequence ours does not draw yet (`drawn` passes it by);
     `seed` (E24 M7 T5b) the new game's, a whole number (the fort's creatures' draws); `generator`
     (E24 M7 T5c2) ours alone, the original's generator's state at the fort's window (searched from
-    its recorded draws: design §7.34), below 2**32, passed by here; each
-    input one of TOWN_INPUTS at a
+    its recorded draws: design §7.34), below 2**32, passed by here; `engine` (E24 M7 T8) ours
+    alone, why play's replay is known not to be the original's (`played_town_reasons`), passed by
+    here; each input one of TOWN_INPUTS at a
     millisecond from 1 to `ms`, in order of time, a key one of TOWN_KEYS released only once
     pressed and not pressed again while down, each button likewise (a click is the left's), a
     point inside the screen. Returns the options [(address, value)] and the inputs by time

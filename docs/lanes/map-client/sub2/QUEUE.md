@@ -9,29 +9,23 @@ the `in progress` mark: `docs/08-work-process.md`, "Queues and long runs"; the s
 T1 to T7 done (the log's "M7 T1a1" to "M7 T7c2 and T7c3"; design §7.1 to §7.60; T5's, T6's and
 T7's entries in `QUEUE-ARCHIVE.md`).
 
-### E24 M7 T6e and T8 (outline; each written in full and cut with the user at its start)
+### E24 M7 T6e and T8 (T8 taken whole 2026-12-16; T6e written in full and cut at its start)
 
 - **T6e** M6's market, Tavern, Shipyard and University over the town screen, once M6's T6 merges
   them (the user, 2026-12-09; their notices meanwhile, T7 played without them), gated on another
   player's turn as the inbox's 2026-12-11 entry reads; with the Castle Gate (`MCL-STUB-7`, the
   inbox's 2026-12-15 entry) if the user wants it then. Before T8 or after it: the user's call at
   T8's start.
-- **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test.
+- **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test (taken whole by
+  the user 2026-12-16; T6e after it). **The reviewers and their fixes done** 2026-12-16 (the
+  log's "M7 T8", design §7.62). **Next, the checkpoint:** the kit `m7a` (built from T8's branch
+  for Windows, attached to that session's chat: `m7a.cmd`, `m7a-notes.txt`, `m7a/`), the user's
+  hand test (the user's rule: a reported issue reproduced in the sandbox and its fix verified
+  there before another kit), M7's review list read with the user (the epic's "**M7's**": every
+  item *provisional* until accepted), the inbox's MCL-Q309 hand test (a renamed map hero as a
+  guild column's best) if a map gives one; the findings cut with the user.
 
 ## Inbox
-
-- 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`; taken from the lane's inbox; **for you to
-  act on when you choose**):
-  `TWN-STUB-23` is lifted: a stack of a town's visitor or garrison hero whose specialty upgrades
-  its creature (Gelu's Archers, Marksmen, Wood Elves, Grand Elves into Sharpshooters; Dracon's
-  Monks, Zealots, Mages, Arch Mages into Enchanters; HER-ADV-010) may name the specialty's target in
-  `TownCommand::Upgrade` (no wire change, protocol unchanged), whatever the town's faction and
-  dwellings, and the legal listing names it after the town's. The original's town screen, which
-  passes the row's hero, offers the specialty's target in place of the town's (survey
-  `E09-hero-buildings.md` §8.2 point 4; batch TWN-7's TWN-7-9), its Kingdom Overview the town's.
-  `h3-map-view`'s `creature::upgrade` (the town screen's offer) reads the town's alone and its doc
-  still names the stub: pass the row's hero's details and take `h3_towns::upgrade_targets(...)[0]`
-  (the specialty's) where it is `Some`, else the town's.
 
 - 2026-12-15 (the town lane, E09 T92b, `town/e09-t92`, `cross-lane`; MCL-Q309 (b) narrowed,
   answered; **built for you, docs left**): protocol **v143** (no new bump). The guild's

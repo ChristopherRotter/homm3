@@ -23,8 +23,9 @@
 //!   close ([`Screen::window_closed`]) the click's end, its question's box ([`Screen::window_asks`])
 //!   the box's cursor, the creature dialog's idle tick (`h3_ui::stats::STEP_MS`, 0x5F4FFE: the
 //!   frames' deadline `frame_deadline` 0x698998, shared, set 100 ms on at its opening and moved on
-//!   by its ticks: recorded, `castle-dismiss`'s `600 due 700`; its creature's steps not drawn,
-//!   *provisional*), the cursor the creature dialog sets ([`Screen::window_cursor`]:
+//!   by its ticks: recorded, `castle-dismiss`'s `600 due 700`; its creature stepped and drawn by
+//!   the host when that deadline moves, `dialog_creature_step` 0x4EB060: E24 M7 T6d4, design-m7
+//!   §7.54), the cursor the creature dialog sets ([`Screen::window_cursor`]:
 //!   `crdeflt.def`'s frame 1 over an item, 0 elsewhere, `h3_ui::stats::Modal::cursor`) kept after
 //!   it (recorded: `castle-dismiss`).
 //! - **The hero screen** (mode 4; E24 M7 T6d3, design-m7 §7.52): asked of the host, which lays
@@ -245,9 +246,9 @@ impl Screen<'_> {
                 Under::Item(item) => self.right_held(item),
                 Under::View | Under::Nothing => None,
             },
-            Input::KeyUp(Key::Space) => {
-                (self.both() && !self.waiting).then_some(Ask::Heroes(Heroes::Swap))
-            }
+            // Not under a held arrow, whose loop drops the key (E24 M7 T8, R1-1).
+            Input::KeyUp(Key::Space) => (self.both() && !self.waiting && self.pressed.is_none())
+                .then_some(Ask::Heroes(Heroes::Swap)),
             _ => None,
         }
     }
@@ -506,7 +507,9 @@ impl Screen<'_> {
         let facts = &self.opening.town.facts;
         if let Some(selected) = self.portrait {
             let heroes = (facts.garrison.hero, facts.visitor.hero);
-            return match self.hints.heroes((selected, bar), heroes, facts.ally) {
+            // The two heroes not one owner's (E24 M7 T8, R3-3: an ally's visitor too).
+            let allied = facts.ally || facts.visitor_ally;
+            return match self.hints.heroes((selected, bar), heroes, allied) {
                 Some((text, mode)) => (Some(text), mode),
                 None => (None, Mode::None),
             };
@@ -607,6 +610,7 @@ impl Screen<'_> {
         let mut next = self.after.pop_front().ok_or_else(|| Unmodelled {
             at: t,
             what: format!("{what} without the facts after it"),
+            window: None,
         })?;
         let town = &mut self.opening.town;
         core::mem::swap(&mut next.view, &mut town.view);

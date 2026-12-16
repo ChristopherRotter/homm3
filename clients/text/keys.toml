@@ -2221,6 +2221,12 @@ original = [{ at = "GENRLTXT:630", printf = ["minutes"] }]
 id = "map.clock.expired"
 original = [{ at = "GENRLTXT:202" }]
 
+# A network game's wait for another player's level-up (E24 M8 T6b3, design-m8 §8.38:
+# `network_wait_run` 0x556BA0's text, over a creature walking in place).
+[[key]]
+id = "map.wait.level-up"
+original = [{ at = "GENRLTXT:472" }]
+
 # The screen chat's other lines (E24 M8 T5b2c4b, design-m8 §8.30): a player's (`chat_send`
 # 0x5547C0, `chat_received` 0x554A20), another human's turn (`network_message`'s 1016), the ping
 # (`chat_send`'s word and lines; its answer the server's round trip, MCL-Q106 (b)).

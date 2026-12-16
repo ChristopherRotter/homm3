@@ -20,6 +20,14 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   `h3-server`'s `tests/record.rs` pin of the faithful core hash (master's 0xd5626d0974be8038 →
   0xb2c741512b0dece8); `docs/06-security.md`'s "A cast's targets".
 
+- 2026-12-15 (the adventure lane, E12 T30, `adventure/e12-t30`, `cross-lane` with the user's
+  consent; **in your paths, for your review, nothing to do**): Visions' reach is told
+  (`h3_game::visions::Moved`: after a command, each viewer's `TownChanged`/`GarrisonChanged` whose
+  top level the change of its Visions' reach flipped, unless the command told it at that level).
+  `TWN-STUB-13` is lifted: `tests/game_fold.rs` drops `VISIONS` from the "garrisons" and "town
+  owner facts" parts (the gate passes over the golden replays without it), `wire/game/fold.rs`'s
+  module doc and two comments say so. No wire type, version or count pin moved.
+
 - 2026-12-15 (the town lane, E09 T92's audit, `town/e09-t92`; **a red `master` run, for you to look
   at**): CI on `master` d89d94b (#1679's merge) failed in `gates` at `h3-server`'s
   `tests::bounds::a_restored_game_past_a_lowered_limit_is_void` (`bounds.rs:79`); the runs from
