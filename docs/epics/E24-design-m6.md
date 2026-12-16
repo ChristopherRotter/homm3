@@ -2463,8 +2463,9 @@ flags-0x10 switch on the DEF's type (an adventure DEF, 0x44: `def_draw_group_fla
   (`OfferRefused`) its box (`visits::shown`'s Shipyard). **Played:**
   `clients/map/games/shipyard.window.txt` on `seq-shipyard`'s map (`--drawn-cursor`): the dialog,
   Escape (declined), the dialog again with Build's status line, Build (the boat on (4, 6), 19 000
-  gold and 10 wood), down and up again (52's box at (208, 40), Enter): **159 of 159 frames read
-  back exact, 179 of 179 made afresh the same, 159 of 159 changes the headless loop's**.
+  gold and 10 wood), down and up again (52's box at (208, 40), Enter): **157 of 157 frames read
+  back exact, 178 of 178 made afresh the same, 157 of 157 changes the headless loop's** (the
+  final build's run; an earlier one 159 of 159).
 - **Left:** the click on an own Shipyard from the map (click mode 8, `shipyard_use_case`:
   `AdventureCommand::BuildBoat`; the cursor drawn, the click neither recorded nor played),
   ADVEVENT 189, a record's accepted boat in the record player (no dialog: its boat at the walk's

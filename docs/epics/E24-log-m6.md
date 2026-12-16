@@ -1532,8 +1532,19 @@ and checked T6a. No engine change: the engine's `OfferKind::Boat`, `ShipyardBloc
   grass at the close: MCL-Q92's cost). **Not recorded:** a disabled Build (the town's alone),
   ADVEVENT 189, the click on an own Shipyard (mode 8), 64 boats, a town's dialog (M7's T6e).
 - **Played:** `clients/map/games/shipyard.window.txt` (`--drawn-cursor`): Escape declines, Build
-  builds, the boat tile then taken shows 52: 159 of 159 frames read back exact, 179 of 179 made
-  afresh the same, 159 of 159 changes the headless loop's (the first run quit at the dialog's
+  builds, the boat tile then taken shows 52: 157 of 157 frames read back exact, 178 of 178 made
+  afresh the same, 157 of 157 changes the headless loop's (the first run quit at the dialog's
   Escape: the window took it for quit; fixed).
 - **Told:** `sub2/QUEUE.md`'s inbox (for M7's T6e: the module, the town's run). `MCL-STUB-7`
   narrowed in `docs/stubs.toml`.
+- **Checks:** the tests of `h3-ui` (177), `h3-map-view` (999 and its integration tests) and
+  `h3-map-client`; the harness's Python tests (`test_h3map`, 90); `h3map.py drawn` in full (the
+  eight new recorded, every other situation and sequence the same, the scripted ones with the
+  debug engine binaries) and again for the eight on the final build (the same);
+  `verify-once.sh clients --base origin/master`: `verify-once: clients verified (sandbox) code
+  2f294758070b15129b4078003365c62aa67c61c7 on bf9097ffa4e5a3fc5de6dec1ef54846159652273` (an earlier
+  run found three regions: the dialog's step's unreachable branch and the answer's other events;
+  fixed); `check-lane` (map-client 65 files, common 11, not cross-lane); `verify --scope
+  map-client --with-original-data` with no failing step (exit 2 by design); `exe.py check` and
+  `cited` (0 not covered).
+- **Left:** design-m6 §6.31's "Left"; T6b (the University) next on this branch.
