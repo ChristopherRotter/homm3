@@ -222,7 +222,8 @@ CI runs the full verify on every pull request whose code it has not verified yet
 user, as before. The client lanes (client, map-client) and the server lane have a checkpoint per milestone,
 under an autonomy contract in their HANDOFF with three tiers: *agent decides* (marked provisional), *queue for the
 milestone review*, *stop the line* (seams and contracts, heavy dependencies, licence, anything
-touching another lane). A fresh reviewer agent checks each milestone before the user does.
+touching another lane). A fresh reviewer agent checks each milestone before the user does; a
+client milestone closes only with its sounds' rows done ("Sounds" below).
 
 **Hand tests** (the user, 2026-12-05, after E24 M5 needed five): a kit for the user's machine is the
 last resort and kept to a minimum. Its sheet asks only for what cannot be checked in the sandbox, in
@@ -231,6 +232,24 @@ hero that can cast where a cast is asked). An issue the user reported is reprodu
 first (a test, a recording, a run under Xvfb or Wine) and its fix verified the same way before the
 next kit; one that cannot be reproduced there is reported so, with what was tried, before a kit is
 built for it.
+
+**Sounds** (the user, 2026-12-16, after E24 M7's hand test found presses, builds and the level-up
+silent: no task, review or kit had listed sounds). Three rules for the client lanes:
+
+- **The ledger** `docs/exe/sounds.toml` (common; `05-testing.md`, "Sounds"): a client task that
+  builds or changes a screen, window, dialog or visit sets its rows' status (`built` with where,
+  `stub` with its id) in the same pull request and runs `scripts/exe.py sounds --check
+  docs/exe/sounds.toml`. A `missing` row is a bug in its owner's `QUEUE.md`; a milestone closes
+  only with the check passing and no `missing` row of its own area (built or stubbed first).
+- **A "Sounds:" line** in every client task's section of the epic's design file: the samples and
+  music its screens play, by the ledger's rows (or "none", with the reading that says so). The task
+  is done only when those rows are `built` or `stub`. A hand-test kit lists the sounds each part
+  should play.
+- **The press sample is standard:** every DEF button of every client dialog plays `button.wav` at
+  volume 64 where the original's `button_press` 0x456860 does (the mouse down on it, the mouse
+  back onto it while held, its hotkey down), through `h3-ui`'s standard button (E24 M7 T8b). A new
+  dialog gets it by using that button, never by code of its own; a host's dialog trait gives no
+  silent default for its samples.
 
 **Sub-lanes** (the user, 2026-12-04, first for E24's M6 and M7). With the user's consent a lane
 runs independent milestones or increments in parallel on **temporary sub-lanes**, named
