@@ -1958,7 +1958,7 @@ and `ruleset/tests/information.rs` (2: the flat types compiled and hashed, the r
 check 10 (passes on the staged data: "the 16 flat types are SoD's flat templates outside the
 decorations").
 
-**Verify:** scoped with original data on 9e2fd37's code: all pass (test, determinism,
+**Verify:** scoped with original data on 1d6fa5b's code: all pass (test, determinism,
 `bench-check` (745 s), `doc-drift`, the original-data step with check 10) but `check-lane`
 (`--cross-lane` passes: ai 2, common 2) and coverage (`master`'s 4, `setup.rs:968`); a first run
 failed `check-arch` (a plain sort; `sort_by_unique_key` since) and died in its test step with a VM
