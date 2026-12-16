@@ -91,6 +91,12 @@ pub struct AdventureLayout {
     /// Town Portal's town list from Advanced (E24 M6 T5e part B, design-m6 §6.28:
     /// `town_gate_dialog_create` 0x5C1AB0, shared with the town screen's Castle Gate).
     pub town_gate: h3_ui::town_gate::GateLayout,
+    /// A Shipyard's boat dialog (E24 M6 T6a, design-m6 §6.31: `shipyard_dialog_create` 0x5D1EF0,
+    /// shared with the town screen's Shipyard).
+    pub shipyard: h3_ui::shipyard::ShipyardLayout,
+    /// A University's dialog (E24 M6 T6b, design-m6 §6.32: `university_dialog` 0x5EF500, shared
+    /// with the town screen's Magic University).
+    pub university: h3_ui::university::UniversityLayout,
     /// The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_create`
     /// 0x5541A0 at 0x401FEA, the adventure dialog's item 38): its box, font, colour and alignment;
     /// its picture the status bar's (`AdRollvr.pcx`). None: no edit drawn.
@@ -349,6 +355,45 @@ impl AdventureLayout {
             (g.bar.track.as_str(), ".PCX"),
             (g.ok.as_str(), ".DEF"),
             (g.cancel.as_str(), ".DEF"),
+        ]);
+        // A Shipyard's boat dialog (E24 M6 T6a), its boats by faction.
+        let s = &self.shipyard;
+        out.extend([
+            (s.picture.as_str(), ".PCX"),
+            (s.backdrop.as_str(), ".PCX"),
+            (s.title_font.as_str(), ".FNT"),
+            (s.cost_font.as_str(), ".FNT"),
+            (s.font.as_str(), ".FNT"),
+            (s.font_palette.as_str(), ".PAL"),
+            (s.resources.as_str(), ".DEF"),
+            (s.status.as_str(), ".PCX"),
+            (s.build.as_str(), ".DEF"),
+            (s.cancel.as_str(), ".DEF"),
+        ]);
+        out.extend(
+            (s.boats.iter())
+                .filter(|b| !b.is_empty())
+                .map(|b| (b.as_str(), ".DEF")),
+        );
+        // A University's dialog (E24 M6 T6b).
+        let u = &self.university;
+        out.extend([
+            (u.background.as_str(), ".PCX"),
+            (u.purchase.as_str(), ".PCX"),
+            (u.building.as_str(), ".PCX"),
+            (u.town_building.as_str(), ".DEF"),
+            (u.title_font.as_str(), ".FNT"),
+            (u.font.as_str(), ".FNT"),
+            (u.font_palette.as_str(), ".PAL"),
+            (u.skills.as_str(), ".DEF"),
+            (u.bars.as_str(), ".DEF"),
+            (u.resources.as_str(), ".DEF"),
+            (u.ok_box.as_str(), ".PCX"),
+            (u.buy_box.as_str(), ".PCX"),
+            (u.ok.as_str(), ".DEF"),
+            (u.buy.as_str(), ".DEF"),
+            (u.cancel.as_str(), ".DEF"),
+            (u.pictures.as_str(), ".DEF"),
         ]);
         // The message box's (E24 M4 T1a).
         let m = &self.message;

@@ -6681,11 +6681,13 @@ fn every_offer_and_choice_is_asked_or_noticed_on_any_object() {
             offer(OfferKind::SearchPyramid {}),
             Box::new(notice(Notice::Visit)),
         ),
+        // A boat elsewhere than on a Shipyard: a visit's notice since E24 M6 T6a (below, its
+        // dialog on one).
         (
             offer(OfferKind::Boat {
                 price: gold.clone(),
             }),
-            Box::new(notice(Notice::Shipyard)),
+            Box::new(notice(Notice::Visit)),
         ),
         // A hire's question asked on its sources alone since E24 M6 T2b (below), a visit's
         // notice elsewhere.
@@ -6781,6 +6783,143 @@ fn every_offer_and_choice_is_asked_or_noticed_on_any_object() {
 }
 
 #[test]
+fn a_live_shipyard_s_dialog_and_its_boxes() {
+    // E24 M6 T6a (design-m6 §6.31): a Shipyard's boat offer its dialog at the offer's price, its
+    // boat tile the answer's `BoatBuilt`; a visit blocked (no tile, the tile taken) or refused
+    // (the treasury short) its box, answered by its OK.
+    use h3_map_view::asks::Ask;
+    use h3_map_view::engine::visits::{self, Answered, Told};
+    use h3_map_view::shipyard::Visit;
+    use h3_protocol::wire::game::{
+        AdventureEvent, Amount, Answer, Consent, Decision, GameEvent, Offer, OfferKind,
+        Pos as WirePos, ShipyardBlock,
+    };
+    let anchor = WirePos {
+        x: 7,
+        y: 7,
+        level: 0,
+    };
+    let price = vec![
+        Amount {
+            resource: 6,
+            amount: 1000,
+        },
+        Amount {
+            resource: 0,
+            amount: 10,
+        },
+        Amount {
+            resource: 5,
+            amount: 3,
+        },
+    ];
+    let boat = Decision::Offer {
+        offer: Offer {
+            hero: 0,
+            object_type: 1,
+            anchor,
+            kind: OfferKind::Boat { price },
+        },
+    };
+    let asked = |tile| Ask::Shipyard {
+        visit: Visit::Dialog { tile },
+        flag: false,
+        hero: "Rion".to_owned(),
+        price: [1000, 10],
+    };
+    assert_eq!(
+        visits::opened(&boat, [87, 0], None, "Rion"),
+        Some(asked(None))
+    );
+    let visit = |answers: Vec<(Answer, Vec<GameEvent>)>, events: Vec<GameEvent>| engine::Visit {
+        at: h3_map::model::Pos { x: 6, y: 7, z: 0 },
+        walk: 0,
+        hero: 0,
+        hero_type: None,
+        held: engine::Held::default(),
+        levels: Vec::new(),
+        flag: None,
+        events,
+        answers,
+        revealed: Vec::new(),
+        battle: None,
+    };
+    let told = |v: &engine::Visit| match visits::live(v, &boat, ([87, 0], None), "Rion") {
+        Some(Told::Ask { ask, answered, .. }) => Some((ask, answered)),
+        _ => None,
+    };
+    assert_eq!(
+        told(&visit(Vec::new(), Vec::new())),
+        Some((asked(None), Answered::Open))
+    );
+    let accept = Answer::Offer {
+        consent: Consent::Accept,
+    };
+    let built = GameEvent::Adventure {
+        event: AdventureEvent::BoatBuilt {
+            tile: WirePos {
+                x: 4,
+                y: 6,
+                level: 0,
+            },
+            boat_type: 1,
+        },
+    };
+    let tile = h3_map::model::Pos { x: 4, y: 6, z: 0 };
+    let answered = GameEvent::OfferAnswered {
+        player: 0,
+        object_type: 1,
+        anchor,
+        accepted: true,
+    };
+    assert_eq!(
+        told(&visit(vec![(accept, vec![answered, built])], Vec::new())),
+        Some((asked(Some(tile)), Answered::Yes))
+    );
+    let decline = Answer::Offer {
+        consent: Consent::Decline,
+    };
+    assert_eq!(
+        told(&visit(vec![(decline, Vec::new())], Vec::new())),
+        Some((asked(None), Answered::No))
+    );
+    // A visit that builds no boat: its box, the record's events.
+    let blocked = |reason| GameEvent::Adventure {
+        event: AdventureEvent::ShipyardBlocked {
+            object_type: 1,
+            anchor,
+            reason,
+        },
+    };
+    let refused = GameEvent::OfferRefused {
+        player: 0,
+        hero: 0,
+        object_type: 1,
+        anchor,
+    };
+    for (event, shown) in [
+        (blocked(ShipyardBlock::NoTile), Visit::Blocked),
+        (blocked(ShipyardBlock::Taken), Visit::Taken),
+        (refused, Visit::Poor),
+    ] {
+        let Some(Told::Ask {
+            ask: Ask::Shipyard { visit, hero, .. },
+            answered: Answered::Yes,
+            ..
+        }) = visits::told(&visit(Vec::new(), vec![event]), [87, 0], "Rion")
+        else {
+            panic!("a Shipyard's box");
+        };
+        assert_eq!((visit, hero.as_str()), (shown, "Rion"));
+    }
+    // Nothing told: nothing shown.
+    assert_eq!(
+        visits::told(&visit(Vec::new(), Vec::new()), [87, 0], "Rion"),
+        None
+    );
+}
+
+#[test]
 fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
     // E24 M5 T4c (design §5.28): a boat's, a hire's, a window's notice, whatever the object, its
     // every answer its OK's; laid out from beside where the object blocks its tile, a meeting's on
@@ -6807,8 +6946,8 @@ fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
     let boat = offer(OfferKind::Boat { price: Vec::new() });
     let meeting = Decision::Meeting { heroes: [0, 1] };
     for (decision, class, notice) in [
-        (&boat, 79, Notice::Shipyard),
-        (&boat, 54, Notice::Shipyard),
+        (&boat, 79, Notice::Visit),
+        (&boat, 54, Notice::Visit),
         (&meeting, 0, Notice::Meeting),
     ] {
         assert_eq!(
@@ -6837,7 +6976,7 @@ fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
         Some(Told::Ask { ask, answered, .. }) => Some((ask, answered)),
         _ => None,
     };
-    let shipyard = Ask::Notice(Notice::Shipyard);
+    let shipyard = Ask::Notice(Notice::Visit);
     assert_eq!(
         told(&visit(0, Vec::new()), &boat),
         Some((shipyard.clone(), Answered::Open))
@@ -6871,7 +7010,7 @@ fn a_live_visit_s_notice_of_a_decision_the_view_does_not_ask() {
             Laid {
                 told:
                     Told::Ask {
-                        ask: Ask::Notice(Notice::Shipyard),
+                        ask: Ask::Notice(Notice::Visit),
                         answered: Answered::Open,
                         ..
                     },

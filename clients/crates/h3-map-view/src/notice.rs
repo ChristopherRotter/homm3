@@ -7,7 +7,8 @@
 //! - **A decision the view does not ask** ([`Notice::of`]): the engine's window a visit or an
 //!   answer opens (a hire dialog, a University, a market, an Altar of Sacrifice, a Hill Fort, a map
 //!   Tavern, a meeting, an army dialog, a garrison's exchange) and the offers the view does not
-//!   build (a Shipyard's boat; since E24 M6 T2b the hire questions are asked): its notice, whose OK
+//!   build (since E24 M6 T2b the hire questions are asked, since E24 M6 T6a a Shipyard's boat: its
+//!   dialog, `crate::shipyard`): its notice, whose OK
 //!   closes the decision through the host with its closing answer ([`closing`]: the offer
 //!   declined, the window left or closed), so play goes on. Since E24 M5 T6e1 (design §5.37) a
 //!   guarded object's and a dwelling's guards' fight is no notice: the view asks its question
@@ -25,7 +26,7 @@
 
 use h3_protocol::wire::game::{
     AltarAnswer, Answer, ArenaChoice, ChestChoice, ChoiceKind, Consent, Decision, HillFortAnswer,
-    HireAnswer, MarketAnswer, OfferKind, SchoolChoice, TavernAnswer, UniversityAnswer,
+    HireAnswer, MarketAnswer, SchoolChoice, TavernAnswer, UniversityAnswer,
 };
 
 /// A screen or window play does not build (the module's documentation), by its notice.
@@ -47,9 +48,8 @@ pub enum Notice {
     /// A hire dialog (GAM-DEC-008): since E24 M6 T2b play hosts the recruit dialog in its place
     /// (`Question::window`), the notice a fallback where it does not lay out.
     Recruit,
-    /// A Shipyard's boat (ADV-SHY-002).
-    Shipyard,
-    /// A University (GAM-DEC-006).
+    /// A University (GAM-DEC-006): since E24 M6 T6b play hosts its dialog in its place
+    /// (`Question::window`, `crate::university`), the notice a fallback where it does not lay out.
     University,
     /// A market (GAM-DEC-011).
     Market,
@@ -80,7 +80,7 @@ pub enum Notice {
 
 /// The string catalogue's keys the notices show (the map client's own texts, `clients/text/map/`),
 /// in [`Notice::ALL`]'s order.
-pub const KEYS: [&str; 19] = [
+pub const KEYS: [&str; 18] = [
     "map.stub.hero",
     "map.stub.town",
     "map.stub.book",
@@ -88,7 +88,6 @@ pub const KEYS: [&str; 19] = [
     "map.stub.quests",
     "map.stub.adventure",
     "map.stub.recruit",
-    "map.stub.shipyard",
     "map.stub.university",
     "map.stub.market",
     "map.stub.altar",
@@ -104,7 +103,7 @@ pub const KEYS: [&str; 19] = [
 
 impl Notice {
     /// Every notice, in its keys' order ([`KEYS`]).
-    pub const ALL: [Self; 19] = [
+    pub const ALL: [Self; 18] = [
         Self::Hero,
         Self::Town,
         Self::Book,
@@ -112,7 +111,6 @@ impl Notice {
         Self::Quests,
         Self::Adventure,
         Self::Recruit,
-        Self::Shipyard,
         Self::University,
         Self::Market,
         Self::Altar,
@@ -144,19 +142,18 @@ impl Notice {
         KEYS[self as usize]
     }
 
-    /// The notice of `decision` where the view does not ask it: a Shipyard's boat (since E24 M6
-    /// T2b no hire question: the view asks it, `crate::engine::visits::opened`), and every window
-    /// but a level-up's (the hire dialog's play hosts in its place, `Question::window`); none for a question or choice the view asks
+    /// The notice of `decision` where the view does not ask it: every window but a level-up's (the
+    /// hire dialog's play hosts in its place, `Question::window`); since E24 M6 T2b no hire
+    /// question and since E24 M6 T6a no Shipyard's boat (the view asks them,
+    /// `crate::engine::visits::opened`; a boat elsewhere than on a Shipyard is a visit's notice);
+    /// none for a question or choice the view asks
     /// (`crate::engine::visits::opened`: since E24 M5 T6e1 a guarded object's, a mine's, a bank's
     /// and a dwelling's guards' fight too; since E24 M5 T8 one it does not ask on its object is
     /// [`Notice::Visit`], by the object's class) and a level-up (its dialog's).
     #[must_use]
     pub const fn of(decision: &Decision) -> Option<Self> {
         Some(match decision {
-            Decision::Offer { offer } => match offer.kind {
-                OfferKind::Boat { .. } => Self::Shipyard,
-                _ => return None,
-            },
+            Decision::Offer { .. } => return None,
             // A walk in progress (protocol v112, F5) is the walk's own: no notice.
             Decision::LevelUp { .. } | Decision::Choice { .. } | Decision::Walk { .. } => {
                 return None;

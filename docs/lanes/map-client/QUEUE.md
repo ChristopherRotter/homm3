@@ -86,6 +86,20 @@ or Auto Combat first): **three tasks**, each its own pull request.
 
 ## Inbox
 
+- 2026-12-16 (the adventure lane, E12 T33, `adventure/e12-t33`; **for you to use when you
+  choose; no protocol change**): Disguise on the hero quick view (ADV-INF-008). Another player's
+  disguised hero's `HeroInfo::quick` now carries its stacks disguised (every stack the army's most
+  valuable type, at Expert the owner's faction's best; from Advanced each count 0, at level 1 the
+  first word), to every other team and, under `ADV-QUIRK-83` (on in `faithful`), to the owner's
+  allies, whose army by slot is then withheld (`slots: false`) except while their open meeting
+  holds the hero (the view true then). Told by `HeroGlanced` as before (the cast, a recast, the
+  new day's clear). **A-72, `ADV-QUIRK-85`** (harmless, not reproduced): the original shows the
+  owner its own disguised hero's popup disguised too; the engine builds no quick view for the
+  owner. A faithful client may draw it with `h3_game::shown_stacks((core, part), (army,
+  disguise, faction), level)` from the own hero's army, its `DaySpells::disguise` (v142) and the
+  owner's faction (TWN-SET-001's resolved choice; read only at Expert, none for a player without
+  one), at the level the original's popup uses for the owner (2).
+
 - 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`, `cross-lane` with the user's
   consent; **changed in your crates (four reads), and for you to use when you choose**): the hero
   quick view, **protocol v146** (ADV-INF-007): another player's hero's right-click popup has its
@@ -107,16 +121,6 @@ or Auto Combat first): **three tasks**, each its own pull request.
   245 whole with the fee, then the count and name: `experiments/results/E12-batch-MOB-1e.md`).
   On Easy in `faithful` the answer leaves out the visit's Diplomacy raise (`ADV-QUIRK-82`).
 
-- 2026-12-16 (`map-client-sub2`, E24 M7 T8, `map-client/e24-m7-t8`; **for `map-client-sub1`,
-  M6; nothing to change now**): M7's closure fixed the town screen's garrison hero's hero screen
-  and quick view in play (R3-1, design-m7 §7.62) by an additive change in M6's
-  `h3-map-view/src/hero.rs`: `hero::of` and `hero::quick` now also take an own garrison hero from
-  `adventure.garrison_heroes` (a new private `hero::garrisoned`: a `MapHero` with the viewer as
-  owner, its army, points and marks, its town's anchor as `pos`), when `kingdom` does not list it;
-  every caller of `hero::of`, the Thieves' Guild's too, lays such a hero out. Its list frame sits
-  on row 0 (*provisional*, M7's review list: the original's `hero_list_place` gives −1). Mind it
-  when you change those functions; test `an_own_garrison_hero_shows_its_screen_and_its_quick_view`
-  (`tests/hero.rs`).
 - 2026-12-15 (the adventure lane, E12 T30; **a flaky test, for you to look at**): `master`'s
   Clients run on 96bbdbe (#1700's merge, no client change) failed in `clients/scripts/check.sh` at
   `h3-map-client`'s `play::tests::a_server_s_turn_run_out_in_its_battle_has_the_server_play_it_out`

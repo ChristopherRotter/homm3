@@ -1,0 +1,23 @@
+# A neutral Shipyard's visit (E24 M6 T6a; clients/map/sequences.toml `shipyard-flag`;
+# design-m6 §6.31): `seq-shipyard` with the Shipyard neutral: the visit flags it Red's first
+# (`set_shipyard_owner` 0x4C6A30: the hero lifted and put back, radius 3 revealed), then opens
+# the dialog.
+size = 36
+terrain = "grass"
+patches = [
+    { terrain = "water", from = [2, 2], to = [10, 6] },
+    { terrain = "water", from = [3, 12], to = [14, 13] },
+]
+heroes = [
+    { at = [6, 8], class = 2 },
+    { at = [20, 9], class = 5 },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [20, 14], faction = 0, owner = 0, buildings = "fort", name = "Shoreham" }]
+view = [0, 0, 0]
+hidden = [[24, 24, 35, 35]]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [20, 9] }
+reselect = [6, 8]
+objects = [{ def = "AVXshyd0.def", at = [7, 7] }]

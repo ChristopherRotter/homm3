@@ -37,10 +37,13 @@ pub enum SlotState {
 }
 
 /// The state of a University's slot of `skill` for the hero (HER-CHG-004; survey §6.8, D-36):
-/// known, no room (eight skills), barred (its class's level-up weight of the skill is 0; a skill
-/// the ruleset lacks has none), else open, bought at Basic ([`HeroChange::RaiseSkill`] at level
+/// known, barred (its class's level-up weight of the skill is 0; a skill the ruleset lacks has
+/// none), no room (eight skills), else open, bought at Basic ([`HeroChange::RaiseSkill`] at level
 /// 1; the price is the adventure's). The original's `university_slot_state` (0x5F0790) disables
-/// a slot for any of the three; the slots are evaluated again after each purchase.
+/// a slot for any of the three and `university_slot_click` (0x5F0AC0) tells why, both in this
+/// order: a hero of eight skills at a skill its class weighs 0 is barred (GENRLTXT 606), not
+/// without room (607; MCL-Q221, E24 M6 T6b: the room was tested first until then). The slots are
+/// evaluated again after each purchase.
 pub fn university_slot(details: &HeroDetails, ruleset: &Ruleset, skill: SkillId) -> SlotState {
     // rule: HER-CHG-004
     let weight = ruleset
@@ -50,10 +53,10 @@ pub fn university_slot(details: &HeroDetails, ruleset: &Ruleset, skill: SkillId)
         .map_or(0, |&(_, weight)| weight);
     if knows(details, skill) {
         SlotState::Known
-    } else if !has_room(details) {
-        SlotState::NoRoom
     } else if weight == 0 {
         SlotState::Barred
+    } else if !has_room(details) {
+        SlotState::NoRoom
     } else {
         SlotState::Open
     }

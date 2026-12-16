@@ -494,7 +494,15 @@ fn the_walks_frames_are_m2_t3bs() {
             "chat-typing",
             "seat-human-hero",
             "seat-human-town",
-            "seat-walk-in-sight"
+            "seat-walk-in-sight",
+            "shipyard-build",
+            "shipyard-cancel",
+            "shipyard-hover",
+            "shipyard-right",
+            "shipyard-flag",
+            "shipyard-poor",
+            "shipyard-taken",
+            "shipyard-blocked"
         ]
     );
 }
@@ -3284,6 +3292,7 @@ mod played;
 mod played_targets;
 mod replies;
 mod seats;
+mod shipyards;
 mod targets;
 mod turns;
 mod visits;

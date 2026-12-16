@@ -1191,10 +1191,22 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   from its own army and `DaySpells::disguise` (the map-client lane's inbox): the owner learns or
   loses nothing either way. Not chosen: under `ADV-QUIRK-83` too (the owner's view gains the
   disguised stacks); no row.
-- *Agent's call:* Expert Disguise for a player without a faction (not read, survey §2.2): the
-  army's best type, Advanced's rule; the build reads 0x52EFDF's branch and amends if it differs.
-- *Agent's call:* a tie between two stack types at 0 to 2: the first in slot order (a strict
-  comparison assumed); the build confirms at 0x52EF91.
+- ~~*Agent's call:* Expert Disguise for a player without a faction: the army's best type~~.
+  **Read at T33** (0x52EFDF to 0x52F098): each creature's faction (creature +0x0, the four
+  elementals' forced to −1 in an RoE game) is compared with the owner's (game +0x1F6B0, −1 for an
+  owner below 0), so an owner of faction −1 gets the most valuable factionless creature (SoD's
+  Azure Dragon, RoE's Diamond Golem), the war machines past the loop's ids; none matched leaves
+  the true types (0x52F0C4). Built so.
+- *Agent's call:* a tie between two stack types at 0 to 2: the first in slot order. **Confirmed at
+  T33**: the first slot's type starts the best, a later one replaces it only when worth more
+  (`jle` at 0x52EFC5).
+- *Agent's calls at T33* (provisional, the user told; T35's review): an ally in an open meeting
+  with the disguised hero (GAM-TEM-003) sees its view true (stacks and army), since a viewer's
+  fold builds the army by slot from the view's stacks and the original opens no popup over its
+  exchange screen (no protocol change); the player's world (E31) guesses the army of a hero whose
+  view shows a count of 0 from its type (the view's own fact, so property 2 holds), takes every
+  other disguised view as shown, and states property 1's gap (the world keeps no other player's
+  Disguise).
 - **Status** at its build: `verified` (the reading and MOB-1-4).
 - **Tests:** each Disguise level (off, 0, 1, 2, 3) at quick view levels 1 and 2; an ally with the
   flag on (disguised, the army by slot withheld) and off (true); an enemy always; the owner's views

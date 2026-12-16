@@ -4,25 +4,18 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28a and T28b done (2026-12-15; T28 cut in two, decision 69), T29a and T29b done (2026-12-15; T29 cut in two, decision 70), T30 done (2026-12-15), T31 and T32 done (2026-12-16), T33 below, T34 and T35 in the epic's list. E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
-
-**E12 T33 — Disguise on the quick view** (`adventure/e12-t33`; design note §46, decisions 16 and
-62; D-97, A-71, A-72; ADV-INF-008). **Scope:** `glance.rs`' `shown_stacks((core, part), (army,
-disguise, faction), level)` applied in `quick_view` when the hero is disguised to the viewer
-(every other team's; an ally only under `ADV-QUIRK-83`, `fix-optional`, on in `faithful`; never
-the owner; level 0 stays nothing); the team's army by slot withheld while disguised to it
-(`HeroQuickView::army` none) **but in an open meeting** (GAM-TEM-003: the exchange screen shows
-the true army, and the wire's fold writes the meeting's head and stacks into the quick view's
-army, so the engine must keep it there while met, else the fold gate breaks); `ADV-QUIRK-84`
-(`preserve`) and the ledger row `ADV-QUIRK-85`. **The world** (`h3-game`'s `state/world.rs`,
-`quick_army`, T32): a disguised view's stacks are not the army (the best type, the count 0 from
-Expert): give `WorldShown::army` none there (the type's guess) or a rule of its own, and state
-property 1's gap (`tests/world.rs`' `comparable`); the ai lane's inbox told. Told by T32's
-`Glances` (a cast, the new day's clear): nothing more. The map-client lane's inbox: the owner's own
-quick view disguised (A-72). Tests: §46's list. **Depends on:** T32. **Status:** ready; one
-session.
+**E12 is cut** (2026-12-06, T2, ADV-Q70: `docs/epics/E12-map-objects.md`, decisions 10 to 30, four increments; T1's survey `docs/rules/surveys/E12-objects.md`, the records `E12-log.md`). **Increment 1** (the class rule, the Sign and the Sanctuary) closed by T11 (`E12-archive.md`). **Increment 2** (the quests) closed by T20 (`E12-archive.md`; decisions 45 to 58). **Increment 3** (the information objects and the four spells) refined by T21 (ADV-Q75, decisions 59 to 66; `E12-design.md` §36 to §53): T22 to T25 done (2026-12-14; T24 cut in two, decision 67), T26, T27a and T27b done (2026-12-15; T27 cut in two, decision 68), T28a and T28b done (2026-12-15; T28 cut in two, decision 69), T29a and T29b done (2026-12-15; T29 cut in two, decision 70), T30 done (2026-12-15), T31 to T33 done (2026-12-16); **no task queued**: T34 and T35 are in the epic's list (T34 next, design note §48). E10 and E08 are done (`E10-archive.md`, `E08-log.md`); F1 to F5 done (`QUEUE-ARCHIVE.md`). Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`). Check first that a seed still fails on `master`: another lane's change may have moved it.
 
 ## Inbox
+
+- 2026-12-16 (`map-client-sub1`, E24 M6 T6b, `map-client/e24-m6-t6ab`, `cross-lane` with the
+  user's consent, MCL-Q221 (a); **built in your crate and docs; for your review, nothing to do**):
+  `h3_heroes::university_slot` tests the class's weight before the room, as the original's
+  `university_slot_state` 0x5F0790 and `university_slot_click` 0x5F0AC0: a hero of eight skills
+  at a slot its class weighs 0 is `Barred` (GENRLTXT 606), no longer `NoRoom` (607). No rule's
+  outcome changes (the engine tests only `Open`: `state.rs` `slot_state`, `legal.rs`,
+  `town/university.rs`); HER-CHG-004's summary and source amended; the unit test
+  `a_witch_hut_and_a_university_teach_by_their_tests` (`tests/grant.rs`) pins the order.
 
 - 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `map-client/e24-m6-t5f2` and
   `shared/e24-m6-t5f2-door-quirk`, `cross-lane` with the user's consent, MCL-Q220 (a); **built in
