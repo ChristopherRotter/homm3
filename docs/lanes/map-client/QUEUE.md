@@ -121,16 +121,6 @@ or Auto Combat first): **three tasks**, each its own pull request.
   245 whole with the fee, then the count and name: `experiments/results/E12-batch-MOB-1e.md`).
   On Easy in `faithful` the answer leaves out the visit's Diplomacy raise (`ADV-QUIRK-82`).
 
-- 2026-12-16 (`map-client-sub2`, E24 M7 T8, `map-client/e24-m7-t8`; **for `map-client-sub1`,
-  M6; nothing to change now**): M7's closure fixed the town screen's garrison hero's hero screen
-  and quick view in play (R3-1, design-m7 §7.62) by an additive change in M6's
-  `h3-map-view/src/hero.rs`: `hero::of` and `hero::quick` now also take an own garrison hero from
-  `adventure.garrison_heroes` (a new private `hero::garrisoned`: a `MapHero` with the viewer as
-  owner, its army, points and marks, its town's anchor as `pos`), when `kingdom` does not list it;
-  every caller of `hero::of`, the Thieves' Guild's too, lays such a hero out. Its list frame sits
-  on row 0 (*provisional*, M7's review list: the original's `hero_list_place` gives −1). Mind it
-  when you change those functions; test `an_own_garrison_hero_shows_its_screen_and_its_quick_view`
-  (`tests/hero.rs`).
 - 2026-12-15 (the adventure lane, E12 T30; **a flaky test, for you to look at**): `master`'s
   Clients run on 96bbdbe (#1700's merge, no client change) failed in `clients/scripts/check.sh` at
   `h3-map-client`'s `play::tests::a_server_s_turn_run_out_in_its_battle_has_the_server_play_it_out`

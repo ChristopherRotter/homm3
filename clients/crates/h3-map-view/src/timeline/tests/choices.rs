@@ -167,6 +167,7 @@ fn choice(id: &str) -> Found {
         flag: None,
         ask: Some(Question {
             window: false,
+            shipyard: None,
             hosted: None,
             asked: chosen(style, chest.then_some("or")),
             chooses: true,

@@ -194,6 +194,8 @@ const TREE: u32 = 102;
 const PYRAMID: u32 = 63;
 const TOMB: u32 = 108;
 const DWELLING: u32 = 17;
+/// A Shipyard (E24 M6 T6a).
+const SHIPYARD: u32 = crate::hover::SHIPYARD;
 
 /// A bank's word's looted bit (25, `visit_creature_bank` 0x4A15A0).
 const LOOTED: u32 = 25;
@@ -266,6 +268,11 @@ pub struct Seen {
     pub key: bool,
     /// Pandora's Box's rewards (its message in [`Seen::message`]).
     pub rewards: Option<Rewards>,
+    /// A Shipyard's boat tile (E24 M6 T6a: its tile's word's bytes 1 and 2 on its level,
+    /// [`crate::shipyard::boat_tile`]), none without one.
+    pub boat: Option<Pos>,
+    /// A Shipyard's boat tile holds a boat or a hero (E24 M6 T6a).
+    pub taken: bool,
 }
 
 /// The visiting player's facts a question reads (*provisional*: the live part's at 0).
@@ -374,6 +381,9 @@ pub struct Reply {
     /// A Cancel's answer marks the find answered as an OK's does (part B: the Arena's, which
     /// gives the Attack: MCL-Q33).
     pub marks: bool,
+    /// The boat it puts on the map (E24 M6 T6a: a Shipyard's Build), drawn at the view's next
+    /// draw.
+    pub boat: Option<crate::live::LiveBoat>,
 }
 
 /// What an answer reveals to the viewer (E24 M5 T4c, design §5.29, *provisional*): a recording's
@@ -609,6 +619,21 @@ pub enum Ask {
     /// E24 M6 T2b, design §6.4, *provisional*: not recorded): its OK the host's accept, the hire
     /// dialog the engine opens then play's (`crate::recruit`).
     Recruit(Recruit),
+    /// A Shipyard's visit (E24 M6 T6a, design-m6 §6.31, *provisional*: `visit_shipyard`
+    /// 0x49E2E0): flagged the visitor's first when not its team's, then its boat dialog (its
+    /// Build the boat built and the price taken, [`Ask::yes`]; its Cancel nothing) or the box of
+    /// why it builds none (no question: [`Ask::asks`]), the hero named in 135's.
+    Shipyard {
+        /// What it shows.
+        visit: crate::shipyard::Visit,
+        /// The visitor's flag raised first.
+        flag: bool,
+        /// The selected hero's name.
+        hero: String,
+        /// The price, gold and wood (a recording's the original's fixed one, play's the
+        /// engine's offer's).
+        price: [u32; 2],
+    },
 }
 
 /// Whose hire a [`Ask::Recruit`] asks.
@@ -691,6 +716,18 @@ impl Ask {
                     .and_then(|w| u16::try_from((w >> 13) & 0x3FF).ok()),
                 morale: art.tomb_morale,
             },
+            // E24 M6 T6a (design-m6 §6.31): a Shipyard of another team flagged the visitor's
+            // first, then what its boat tile and the visitor's treasury allow.
+            SHIPYARD => {
+                let team = |c: u8| visitor.teams.get(usize::from(c)).copied();
+                let ours = seen.owner.is_some_and(|o| team(o) == team(visitor.colour));
+                Self::Shipyard {
+                    visit: crate::shipyard::visit(seen.boat, seen.taken, &visitor.resources),
+                    flag: !ours,
+                    hero: visitor.hero.clone(),
+                    price: crate::shipyard::PRICE,
+                }
+            }
             DWELLING => {
                 let (creature, growth) = seen.dwelling?;
                 let level = art.level(creature);
@@ -824,7 +861,8 @@ impl Ask {
     }
 
     /// Whether its box is a question (style 2, its OK and Cancel); a looted bank's and the Tree's
-    /// visited and too poor ones are an OK's alone (style 1), as a notice's (E24 M5 T4c).
+    /// visited and too poor ones are an OK's alone (style 1), as a notice's (E24 M5 T4c), and
+    /// since E24 M6 T6a a Shipyard's that builds no boat (its dialog a question).
     #[must_use]
     pub const fn asks(&self) -> bool {
         !matches!(
@@ -833,6 +871,12 @@ impl Ask {
                 | Self::Tree { visited: true, .. }
                 | Self::Tree { poor: true, .. }
                 | Self::Notice(_)
+                | Self::Shipyard {
+                    visit: crate::shipyard::Visit::Blocked
+                        | crate::shipyard::Visit::Taken
+                        | crate::shipyard::Visit::Poor,
+                    ..
+                }
         )
     }
 
@@ -852,6 +896,7 @@ impl Ask {
                 | Self::Maps { .. }
                 | Self::OpenBox { .. }
                 | Self::Notice(_)
+                | Self::Shipyard { .. }
         )
     }
 
@@ -873,10 +918,15 @@ impl Ask {
     }
 
     /// Whether the visit makes the object the visitor's before it asks (E24 M4 T2d1, design §5.6:
-    /// a dwelling of another team without guards, `set_dwelling_owner` 0x4C67B0).
+    /// a dwelling of another team without guards, `set_dwelling_owner` 0x4C67B0; since E24 M6
+    /// T6a a Shipyard not of the visitor's team, `set_shipyard_owner` 0x4C6A30, before its box
+    /// or its dialog).
     #[must_use]
     pub const fn flags(&self) -> bool {
-        matches!(self, Self::Hire { flag: true, .. })
+        matches!(
+            self,
+            Self::Hire { flag: true, .. } | Self::Shipyard { flag: true, .. }
+        )
     }
 
     /// Its box's style (part B): a chest's 7, the Arena's and a School's 10 (their pictures
@@ -1062,6 +1112,10 @@ impl Ask {
                 }
             }
             Self::Notice(notice) => plain(notice.key()),
+            // E24 M6 T6a: a refusal's box (the dialog's none: it lays out no box).
+            Self::Shipyard { visit, hero, .. } => {
+                alone(crate::shipyard::refusal(*visit, hero, texts).unwrap_or_default())
+            }
         }
     }
 
@@ -1209,6 +1263,20 @@ impl Ask {
                 })
             }
             Self::Chest { .. } | Self::Arena(_) | Self::School { .. } => self.chosen(0),
+            // E24 M6 T6a (design-m6 §6.31): the dialog's Build, the boat put on its tile and the
+            // price taken (`visit_shipyard` 0x49E5C6 on: shown at the visit's end).
+            Self::Shipyard {
+                visit: crate::shipyard::Visit::Dialog { tile },
+                price,
+                ..
+            } => Some(Reply {
+                gain: Gain {
+                    resources: crate::shipyard::paid(*price),
+                    ..Gain::default()
+                },
+                boat: tile.map(crate::shipyard::boat),
+                ..Reply::default()
+            }),
             _ => None,
         }
     }

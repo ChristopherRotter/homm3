@@ -18,6 +18,7 @@ Quicksand test). The prose stays; the map indexes it.
 | `docs/exe/map.toml` | Our readings: functions, notable sites inside them, tables, globals. One line per entry, sorted by address | common: any lane, in the pull request of its reading |
 | `docs/exe/structs.toml` | Record layouts we read (the battle stack, the battle manager, hex records, objects, the static tables' records) | common |
 | `docs/exe/h3api.toml` | H3API's names and layouts ported onto this build. **Generated, guesses**; never edited by hand | shared |
+| `docs/exe/sounds.toml` | The sound ledger (below): every call site that plays a sample or asks for music, its owner and its status in the clients | common |
 | `docs/exe/hota-map.toml` | What HotA 1.8.1's `HotA.dll` patches, one line per patched function of this build (its `h3hota.exe` start, name, area, patches by kind, handlers). **Generated** by `docs/lanes/hota/tools/hota_hooks.sh`; HotA runs on `h3hota.exe` (SoD 3.2's layout), not this build (`docs/rules/surveys/E34-installation.md`) | shared |
 | `scripts/exe.py` | The reading tool (below) | shared |
 | `scripts/exe_h3api.py` | The H3API port (`exe.py port-h3api`) | shared |
@@ -122,6 +123,25 @@ equivalent, as before):
 point to the doc sections (and rule ids) that hold the detail. **Structs** (`structs.toml`):
 `[[struct]]` with `name`, `size`, `summary`, optional `refs`, `h3api`, then
 `fields = [ { offset, name, type, summary, confidence, refs? }, … ]`, sorted by offset.
+
+## The sound ledger
+
+`docs/exe/sounds.toml` lists every call site of the executable that plays a sample or asks for
+music (156 on 2026-12-16): its function, its sound, when it plays, the lane and milestone whose
+screen shows it, and its status in the clients (`built` with the file, `stub` with its id,
+`missing`: a built screen that stays silent, a bug; `later`: the screen not built yet). It exists
+because the clients' tasks never listed their sounds (E24 M7's hand test). Its header says which
+functions count as players and which (stops, waits, volumes, loads) do not.
+
+```sh
+scripts/exe.py sounds                                 # every site, its function, a constant sound
+scripts/exe.py sounds --check docs/exe/sounds.toml    # exit 1: a site not in the ledger, or a row
+                                                      # that is no site (a skeleton row printed)
+```
+
+A client task's "Sounds:" line names the ledger's sites of its screens, and the task sets their
+status. A new reading that finds a player function (a wrapper whose callers decide the event)
+adds it to `SOUND_PLAYERS` in `scripts/exe.py` and its sites to the ledger.
 
 ## Confidence and reliability
 
