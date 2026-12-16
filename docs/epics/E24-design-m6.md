@@ -2426,9 +2426,11 @@ flags-0x10 switch on the DEF's type (an adventure DEF, 0x44: `def_draw_group_fla
   `shipyard-flag` (34, 14: a neutral Shipyard flagged Red's, Escape at 800 and 860), and the
   boxes' (30 lines, 7 screens each, Enter at 800 and 860): `shipyard-poor` (900 gold: 330),
   `shipyard-taken` (a boat on the tile: 52 at (208, 40)), `shipyard-blocked` (no lake: 135 with
-  Mephala's name). Two runs before the kept ones were not kept: the first's situations explored
-  only the start (the step's reveal, which the viewer does not draw in a recording, differed),
-  the second's had the pointer over grass at the close (the move cursor's cost, MCL-Q92).
+  Mephala's name). Two runs before them not kept: both situations explored only the start (the
+  step's reveal, which the viewer does not draw in a recording, differed: a ring at the fog's
+  edge) and the first's left the pointer over grass at the close (the move cursor, which a step's
+  cost decides: MCL-Q92); the kept run's first viewer missed only the new sequences' points line
+  (the timelines copied in, `frames --reuse` exact), the second run as recorded and exact.
   **Not recorded:** a disabled Build (the map's visit tests the treasury first: the town's alone,
   M7's T6e), ADVEVENT 189 (no selected hero: the click from the map with none), the click on an
   own Shipyard from the map (mode 8, `BuildBoat`: neither the timeline nor play has it), 64 boats
@@ -2451,3 +2453,19 @@ flags-0x10 switch on the DEF's type (an adventure DEF, 0x44: `def_draw_group_fla
   adapter: `Seen`'s boat tile and holder from the live part, the dialog laid out
   (`Painter::shipyard_dialog`: the boat's DEF decoded for its group's count), 52's box moved
   (`box_placed`). The harness: `Mem.message_box` leaves the dialog out (`SHIPYARD_VTABLE`).
+- **In play** (`Notice::Shipyard` gone; `MCL-STUB-7` narrowed): the engine's `OfferKind::Boat` on a
+  Shipyard's entrance is `Ask::Shipyard`'s dialog (`engine::visits::opened`, at the offer's
+  price, its boat tile not known before the answer), asked as the visit's hosted question: Build
+  the offer accepted (`wire_answer`'s `Consent::Accept`) and the answer laid from the record
+  (`visits::live`: the `BoatBuilt`'s tile, the boat put there in place of the record's told one,
+  the price as the gain), Cancel declined, nothing shown; Enter and Escape the dialog's in the
+  window (as a box's, not quit). A visit the engine blocks (`ShipyardBlocked`) or refuses
+  (`OfferRefused`) its box (`visits::shown`'s Shipyard). **Played:**
+  `clients/map/games/shipyard.window.txt` on `seq-shipyard`'s map (`--drawn-cursor`): the dialog,
+  Escape (declined), the dialog again with Build's status line, Build (the boat on (4, 6), 19 000
+  gold and 10 wood), down and up again (52's box at (208, 40), Enter): **159 of 159 frames read
+  back exact, 179 of 179 made afresh the same, 159 of 159 changes the headless loop's**.
+- **Left:** the click on an own Shipyard from the map (click mode 8, `shipyard_use_case`:
+  `AdventureCommand::BuildBoat`; the cursor drawn, the click neither recorded nor played),
+  ADVEVENT 189, a record's accepted boat in the record player (no dialog: its boat at the walk's
+  end, as before), and the town's dialog and disabled Build (M7's T6e, `sub2/QUEUE.md`'s inbox).

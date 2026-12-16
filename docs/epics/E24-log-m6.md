@@ -1502,3 +1502,38 @@ through the shared branch): the user's consent with the task.
   caster's own tile under `faithful`, so the games change course. Re-baselined at 5 484 705 463
   (+2.16 % on `master`), the reason in the workload's description.
 - **Left:** design-m6 §6.30's "Left"; the shared pull request merges first.
+
+### M6 T6a — a Shipyard's boat dialog, read, drawn, recorded and in play (2026-12-16)
+
+On `map-client/e24-m6-t6ab` (T6a and T6b taken together by the user, one branch, the Shipyard
+first), `master` at dddaeaf (883af02 merged in). One worker agent read, built, recorded, played
+and checked T6a. No engine change: the engine's `OfferKind::Boat`, `ShipyardBlocked`,
+`OfferRefused`, `BoatBuilt` and ADV-SHY-001 to -003 agree with every rule read; no question.
+
+- **Read** (design-m6 §6.31; `docs/exe/map.toml`): `shipyard_dialog_create` 0x5D1EF0 whole (its
+  items, the boat's group 7 on an adventure DEF, Build's two disabled states),
+  `shipyard_dialog_proc` 0x5D25A0 (new: the status line's hover, the boat's 100 ms steps on the
+  map's frame deadline, no right button), `visit_shipyard` 0x49E2E0 again (52's box at (208, 40),
+  the 64 boats' test reached only with another class's entrance on the tile), `town_screen_proc`'s
+  case 6 (the town's run, for M7), `dialog_def_draw`'s type switch.
+- **Built** (design-m6 §6.31 "Built", *provisional*): `h3_ui::shipyard` (common, additive) and
+  its layout `[shipyard]`; `h3_map_view::shipyard` (the keys `map.shipyard.*`, the visit's facts,
+  the boxes, 52's place); `asks::Ask::Shipyard` (`Seen::boat`, `Seen::taken`, `Reply::boat`); the
+  timeline's `Question::shipyard`, `Answer::boat`, `Draw::shipyard` and `Loop::shipyard_open`,
+  `shipyard_step`, `shipyard_act`; the adapter's dialog and 52's box (`box_placed`); play:
+  `visits::opened`'s and `live`'s Shipyard, `visits::shown`'s boxes, the window's Enter and Escape
+  to the dialog; `Notice::Shipyard` and its own key `map.stub.shipyard` gone; the harness leaves
+  the dialog out of `Mem.message_box` (`SHIPYARD_VTABLE`, its test `ShipyardDialog`).
+- **Recorded** (each twice under Wine, every frame exact, no masks; `seq-shipyard` and four
+  variants): `shipyard-build` (38 lines, 15 screens), `shipyard-cancel` (34, 14),
+  `shipyard-hover` (53, 25), `shipyard-right` (38, 17), `shipyard-flag` (34, 14),
+  `shipyard-poor` (30, 7), `shipyard-taken` (30, 7), `shipyard-blocked` (30, 7). Two earlier runs
+  not kept (situations explored only from the start: the step's reveal differed; the pointer over
+  grass at the close: MCL-Q92's cost). **Not recorded:** a disabled Build (the town's alone),
+  ADVEVENT 189, the click on an own Shipyard (mode 8), 64 boats, a town's dialog (M7's T6e).
+- **Played:** `clients/map/games/shipyard.window.txt` (`--drawn-cursor`): Escape declines, Build
+  builds, the boat tile then taken shows 52: 159 of 159 frames read back exact, 179 of 179 made
+  afresh the same, 159 of 159 changes the headless loop's (the first run quit at the dialog's
+  Escape: the window took it for quit; fixed).
+- **Told:** `sub2/QUEUE.md`'s inbox (for M7's T6e: the module, the town's run). `MCL-STUB-7`
+  narrowed in `docs/stubs.toml`.
