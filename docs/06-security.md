@@ -658,6 +658,23 @@ T21, accepted at ADV-Q75; to be built by T24 to T34 and audited by T35.
 - **The import** (Untrusted files) refuses a subclass past 0 of the three classes by the host,
   before any player (`ImportError::Subclass`).
 
+### A cast's targets (E24 M6 T5f2)
+
+GAM-SPL-001, ADV-SPL-008, `ADV-QUIRK-51`, `ADV-QUIRK-86` (the map client's sub-lane 1, MCL-Q220;
+design note `epics/E24-design-m6.md` §6.30).
+
+- **A cast's targets are asked** (`GameQuery::CastTargets { hero, spell }`, protocol v145):
+  answered only for the asking player's own hero on the map in its turn with no decision open
+  (`h3_game::legal_cast_targets`, the targets `apply` takes, and `h3_game::cast_target_refusal`,
+  the cast's first refusal but its target's own); every other question an empty list and no
+  refusal. Dimension Door's targets under `faithful` read the window's hidden tiles' truth
+  (`ADV-QUIRK-51`: the original's cursor does, A-53), as the env's masks already do; under
+  `strict-fixed` every hidden tile of the window is a target. A query changes nothing and draws
+  nothing.
+- **The caster's own tile** takes Dimension Door under `faithful` (`ADV-QUIRK-86`): a landing in
+  place, charged as any; refused under `strict-fixed`. No exploit: the cast spends the points, a
+  spell's cost and a cast of the day, and moves nothing.
+
 ## Denial of service and resource limits
 
 - Bounded command size and count per turn; bounded work per command (path search limits, list lengths).
