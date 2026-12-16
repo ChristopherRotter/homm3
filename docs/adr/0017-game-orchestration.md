@@ -592,8 +592,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    a hero's morale and luck with the bonuses (point 10, `facts::hero_morale_and_luck`); **the
    Thieves' Guild's row 5** (`GuildRow::Obelisks`, `TWN-STUB-17` lifted): each player's team's
    marks, a defeated player −1, ranked as the other rows, shown from 3 taverns. **Never the
-   Grail's place.** The tavern's rumour of its direction waits with the taverns' rumours
-   (`TWN-STUB-25`). Every viewer's changed view told; the fold gate maps the new events.
+   Grail's place.** The tavern's rumour of its region waits with the taverns' rumours
+   (`TWN-STUB-25`; lifted by E24 M6 T6c1a, below). Every viewer's changed view told; the fold gate
+   maps the new events.
    From increment 12 the observation adds to each **map garrison** a viewer sees (by object: type
    and anchor) its army at the viewer's level, which the game derives as a town's garrison's (the
    owner's team, a hero with Visions at level 3 within reach of the entrance, else the viewer's
@@ -672,6 +673,17 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
      level; E12 decision 61).
    - **View Earth and View Air** are told by one adventure event to the caster's owner
      (`WorldViewed`), mapped to the wire as every event; no view keeps them.
+   **E24 M6 T6c1a** (the map-client sub-lane's, `cross-lane`; GAM-RUM-005; MCL-Q222, MCL-Q223;
+   design note `E24-design-m6.md` §6.33): **the tavern's rumour is a query**, as the Thieves'
+   Guild: `h3_game::rumour(state, rules, viewer)` answers the game's one rumour (its kind and what
+   it names, never text) to a **human** player whose tavern may open (its turn, a town with a
+   standing Tavern or a map Tavern's decision: the guild's gate), none otherwise (a computer
+   player's none: the original's dialog shows it to a human; point 2's viewers read `human` as
+   the game has it). Not in the observation and told by no event (the gate follows the turn, the
+   towns and the decisions); nothing written, nothing drawn; the env's observation has none. On
+   the wire `GameQuery::Rumour` and `GameAnswer::Rumour`. A Grail rumour tells the region of the
+   map's thirds and the level, or the tile's terrain, **never the place** (MCL-Q223 (3) amends E09
+   decision 284's "the direction alone").
 3. **Turn groups.** A day is a schedule: an ordered list of turn groups, each a set of players
    who act together. A group's turn starts with each context's start-of-turn step for its
    players and ends when each of them has ended its turn or left the game. After the last group
@@ -1022,6 +1034,15 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    towns' names are the setup stream's **last draws**, after the Grail's place: each unnamed town
    in `TownId` order (a faction's names not given yet, uniform; past its list, another faction with
    names left, uniform); no earlier draw of the build moves.
+   **E24 M6 T6c1a** (the map-client sub-lane's, `cross-lane`; GAM-RUM-001 to -004; design note
+   `E24-design-m6.md` §6.33) draws **the tavern's rumour** from **the rumours' stream**
+   (`StreamId::RUMOURS`, a new named kernel stream, a `shared/` change; no existing draw moves, so
+   the replays' outcomes keep but for the new state): when the game is built (after the start's
+   tavern fill) and on every week's first day (after the adventure's week step, before the
+   neutral towns' garrisons): the kind's roll, a text's or a map's rumour's pick, a special
+   rumour's roll, its leader's tries (one statistic each) and the Grail's roll, by the adventure
+   part's `[params.rumours]`. The stream lives with the rumour in the hero pool's block (no fork
+   cost), hashed with it; a world (E31) has none.
 5. **Seeds are server-only** (E08 decision 9). The master seed and the stream positions are
    authoritative state: in the state hash (which never reaches a client either), never in an
    observation or event, never seeded from client data; the observation-hygiene and
@@ -1700,6 +1721,11 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    (T88: the town's name); the protocol +1 at T88, T90 and the tree's T91e (the server lane's, each
    the next at merge); the adventure replay format **v40** (T90: `town switch <town>`); the action
    encoding unchanged (v30).
+   **E24 M6 T6c1a** (the map-client sub-lane's, `cross-lane`; design note `E24-design-m6.md`
+   §6.33): the game state hash **v50** (the hero pool's rumour block), the map import **v41** (the
+   map's rumours by count), the adventure ruleset part **v36** (`[params.rumours]`), the protocol
+   **v147** (the server lane's: `GameQuery::Rumour`); the adventure state hash, the replay format
+   and the action encoding unchanged.
 10. **Gains and costs cross by outcome.** A context's `apply` returns an outcome: the resources
     its command gains for the actor and the offers it opens, each with its price. The context
     never sees a treasury. The game adds the gains after the context applied (gains cannot fail,
@@ -2747,3 +2773,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   T28 to T34, rewritten as built by the audit (T35).
 - 2026-12-15 (E09 T92 `shared/`; E09 decision 336): the town's upgrade lists a hero's type-6
   specialty's target too (E09 T92d, `TWN-STUB-23` lifted; away from a town `TWN-STUB-32`).
+- 2026-12-17 (E24 M6 T6c1 `shared/`; MCL-Q222, MCL-Q223): points 2, 4 and 9 for the tavern's
+  rumour: a query to a human player whose tavern may open, drawn at the build and each week from
+  the rumours' stream (`StreamId::RUMOURS`), the versions; built by E24 M6 T6c1a (design note
+  `E24-design-m6.md` §6.33).
