@@ -3478,3 +3478,24 @@ build's visit as the replay host has since T7c1 (§7.59); the model is unchanged
   `script::tests`' town game pinned to day 9. The play games `town-build`, `town-fort` (builds
   without a visit) and `town-levels` (the opening's and an entry's level-ups) again: every frame
   read back exact, afresh and as the headless loop's.
+
+### 7.61 A specialist's Upgrade on the town's bars (the inbox's E09 T92d read-in, 2026-12-16)
+
+The town lane lifted `TWN-STUB-23` (E09 T92d): a stack of a town's garrison hero or visitor whose
+specialty upgrades its creature (HER-ADV-010: Gelu's Archers, Marksmen, Wood Elves and Grand Elves
+into Sharpshooters; Dracon's Monks, Zealots, Mages and Arch Mages into Enchanters) may name the
+specialty's target in `TownCommand::Upgrade`, whatever the town's faction and dwellings; the
+original's town screen passes the row's hero to `creature_dialog` (0x4C6D5B to 0x4C6DEB) and offers
+the specialty's target in place of the town's (survey `E09-hero-buildings.md` §8.2 point 4).
+
+- **Built:** `creature::upgrade` (§7.53's offer) asks `h3_towns::upgrade_targets` with the row's
+  hero (`Whose::InTown`; the town's own garrison none) and offers its first, the specialty's, where
+  it is `Some`, else the town's; the price, the enabled state and the command as before. The hero's
+  details are made from the view's `HeroInfo` (its type, its level and experience where given, the
+  rest empty: `h3_heroes::upgrade_specialty` reads the type's specialty alone), *the agent's call*;
+  a hero the view does not list is offered the town's.
+- **Not recorded:** no recording of a specialist's Upgrade (its box, question and pictures are the
+  town's Upgrade's, §7.51 to §7.53, with the specialty's creature and price).
+- **Test:** `town_played`'s `a_specialists_stack_is_offered_its_specialtys_target` (Gelu's
+  Archers in a Castle with and without the Marksmen's dwelling, his Marksmen, his Sharpshooters
+  and Pikemen, another hero's Archers, a hero the view does not list).

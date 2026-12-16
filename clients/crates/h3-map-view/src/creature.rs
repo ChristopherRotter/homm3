@@ -813,8 +813,14 @@ impl Upgrade {
 /// ever built), its price (`h3_towns::upgrade_price`) enabled while `treasury` (wood to gold)
 /// holds it, its command naming `army` (the upper bar's or the visitor's). None for a stack of
 /// another army than a town bar's ([`Whose::InTown`], [`Whose::Garrison`]), an empty slot, a town
-/// whose buildings the view does not show, a creature the town does not upgrade. A specialist's
-/// own creature (Gelu's, Dracon's) is not the town's (`TWN-STUB-23`).
+/// whose buildings the view does not show, a creature neither the town nor the row's hero
+/// upgrades. A hero's stack ([`Whose::InTown`]: the garrison hero's or the visitor's) whose
+/// specialty upgrades its creature (HER-ADV-010: Gelu's Archers and Wood Elves and their upgrades
+/// into Sharpshooters, Dracon's Monks and Mages and theirs into Enchanters) is offered the
+/// specialty's target in place of the town's, whatever the town's faction and dwellings, as the
+/// original's town screen, which passes the row's hero (`creature_dialog` 0x4C6D5B to 0x4C6DEB;
+/// the town lane's E09 T92d, `h3_towns::upgrade_targets`, `TWN-STUB-23` lifted): the engine's
+/// `TownCommand::Upgrade` takes it.
 #[must_use]
 pub fn upgrade(
     sources: &Sources<'_>,
@@ -842,7 +848,14 @@ pub fn upgrade(
     );
     let rules = sources.rules;
     let creature = Handle::from_raw(stack.creature);
-    let target = h3_towns::town_upgrades(&record, rules.towns()).target(creature)?;
+    let upgrades = h3_towns::town_upgrades(&record, rules.towns());
+    let hero = match at.whose {
+        Whose::InTown(hero, _) => specialist(view, hero),
+        _ => None,
+    };
+    let [specialty, town_target] =
+        h3_towns::upgrade_targets(&upgrades, hero.as_ref(), rules.core(), creature);
+    let target = specialty.or(town_target)?;
     let price: Vec<(u16, u32)> =
         h3_towns::upgrade_price(rules.core(), (creature, target), stack.count)
             .map(|(resource, amount)| (resource.raw(), amount))
@@ -864,6 +877,30 @@ pub fn upgrade(
                 target: target.raw(),
             },
         },
+    })
+}
+
+/// Own hero `hero`'s details as the engine's specialty reads them
+/// (`h3_heroes::upgrade_specialty`: the hero type's specialty alone), from the view's
+/// `HeroInfo`: its type and, where the view gives them, its level and experience; the rest
+/// empty, read by nothing here. None for a hero the view does not list.
+fn specialist(view: &GameObservation, hero: u16) -> Option<h3_heroes::HeroDetails> {
+    let info = view.heroes.iter().find(|h| h.id == hero)?;
+    let (level, experience) = info
+        .details
+        .as_ref()
+        .map_or((1, 0), |d| (d.level, d.experience));
+    Some(h3_heroes::HeroDetails {
+        hero_type: Handle::from_raw(info.hero_type),
+        level,
+        experience,
+        offered: h3_heroes::OfferLevels::default(),
+        primary: [0; 4],
+        skills: Vec::new(),
+        worn: Vec::new(),
+        backpack: Vec::new(),
+        spells: Vec::new(),
+        mana: 0,
     })
 }
 
