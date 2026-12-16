@@ -1301,3 +1301,5 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   New: `MCL-Q110` (a deadline's question retreats; building (a): a run-out answers Cancel),
   `MCL-Q111` (the human sides' retreat facts; building (a')), `MCL-Q112` (a quick combat's frames
   over the wire; building (a)).
+  The user answered all three the same day as recommended: MCL-Q110 (a), MCL-Q111 (a'), MCL-Q112
+  (a) (moved to `QUESTIONS-ANSWERED.md`).

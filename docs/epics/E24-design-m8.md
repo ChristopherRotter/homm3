@@ -2347,7 +2347,7 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   hidden }` tells the owners.
 - **The tactics** (GAM-BAT-009 amended): the flag denies the phase only in a battle not hidden
   (0x462CE8); a hidden battle's phase runs, its human side's placed by the host's computer.
-- **The human sides' retreat facts** (GAM-BAT-015 amended; MCL-Q111, building (a')): built for
+- **The human sides' retreat facts** (GAM-BAT-015 amended; MCL-Q111 (a'), the user's): built for
   every side with a hero. E31 T4c built them for a computer's side alone, and the default never
   retreats, so the question and the offer would never come in a game (§5.36). `leave_question`
   (the computer's question at its Ballista's turn) stays the computer sides'.
@@ -2390,15 +2390,15 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   question goes to the seat as `GameAsked { seq: None, question }` and holds the battle until the
   seat answers (`GameAutoAnswer` with its own next number). Two humans alike, each asked its own.
   None without a computer (the in-process host plays it).
-- **The frames** (*provisional*, MCL-Q112, building (a)): a hidden battle's commands tell their
+- **The frames** (*provisional*, MCL-Q112 (a), the user's): a hidden battle's commands tell their
   frames as every command's (the battle's `Snapshot`s and events to its owners). "Only the result
   or the retreat question reach the client" (MCL-Q98) is taken as what the player is shown and
   asked: the frames give the result window its armies and keep the seat's record whole, as the
   original's machine runs the hidden battle itself.
 - **The clocks:** a battle holds the turn's timer as before; the side's battle clock runs while
   the seat decides its request or answers a question, the host's own decisions taking no time. A
-  question still open when its side's time runs out is answered as its Cancel (MCL-Q110, building
-  (a)), then the run-out's step as before. **A human side's run-out** (step 3) is the computer's
+  question still open when its side's time runs out is answered as its Cancel (MCL-Q110 (a), the user's
+  ), then the run-out's step as before. **A human side's run-out** (step 3) is the computer's
   as of a human's side without the question (`human(Turn { cast: true, may_ask: false })`,
   MCL-Q111 (a')): never a retreat or a surrender the human did not answer for (the user's rule for
   Auto Combat's refusals, 2026-12-02). A handed-over colour's sides stay the computer's own (E31
