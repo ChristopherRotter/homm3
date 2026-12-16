@@ -12,6 +12,15 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
+- 2026-12-16 (`map-client-sub2`, E24 M7's review list read with the user; **for you**): the town
+  screen's Upgrade offer (a stack's targets and price, a specialist's target included) is settled
+  by the client over the view (`h3_towns::upgrade_targets`/`upgrade_price` on the view's
+  `HeroInfo` and ever-built set, design-m7 §7.53, §7.61); the user wants it asked of the engine
+  instead (review item R6). Asked: a query (or the town screen's facts) giving each bar stack's
+  upgrade offer as the engine would take `TownCommand::Upgrade`, so the client shows exactly what
+  the engine accepts; the map client reads it in M7 once it lands (protocol bump, the server's
+  inbox as usual).
+
 - 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`, `cross-lane` with the user's
   consent; **changed in your tests, for your review; nothing to do**): the hero quick view
   (ADV-INF-007) tells each viewer of a changed hero its view after a command

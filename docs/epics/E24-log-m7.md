@@ -1546,3 +1546,46 @@ gates passed (CI green on `master`); the VM and the session's server restarted s
   session's chat), the user's hand test, M7's review list read with the user; then T6e once M6's
   T6 merges M6's four windows.
 
+
+### M7 T8's checkpoint — the hand test of kit `m7a`, the review list (2026-12-16, evening)
+
+- **The hand test:** the user ran `m7a` parts 1 to 6 (notes and log on the user's machine,
+  `clients/out/win/m7a-notes.txt`, `m7a.txt`, the records `m7a-out/`): parts 3 (the Upgrade and the
+  growth boxes), 4 (level-ups) and 5 (an ally's town) good; part 1 (the town game), 2 (a build's
+  visit) and 6 (the shell) gave the findings of design §7.63, the most of them sounds ("all button
+  click sounds in all dialogs are missing … the development process must catch those things").
+- **Asked:** the user chose a lighter process for sounds (the ledger, the standard press sample, a
+  "Sounds:" line per client task: shared #1719, `docs/08-work-process.md` "Sounds"), M7 open until
+  a kit `m7b` passes, and the review list read now: the structural items, R1 (no book for an ally's
+  visitor) and R2 (the Transformer at Cancel) accepted; R3 to R9 to fix (design §7.63 says how
+  each turned out). Then: "distribute the work across subagents as much as possible, you do the
+  finalization" (T8b below).
+- **Triage:** each finding read from the original or the recordings by two read-only agents (the
+  map's clicks, the dead clicks, the turn's selection, the bars, the Den, a refused hire; the
+  hover's delay, the resource bar, a switch's fade, an event's box over the cover, the event's
+  buildings, the visits, the facing and sleep, `MCL-STUB-8`); the other lanes' findings into
+  their inboxes (the lane: the minimap's drag, three adventure sound rows; `map-client-sub1`: the
+  hero screen's right click with an artifact held; the client lane: the shell's music at a focus
+  loss, a battle sound row; the town lane: R6's query).
+- **Next:** T8b.
+
+### M7 T8b — the hand test's fixes (2026-12-16 to 17)
+
+On `map-client/e24-m7-t8b`, from 3cb54e8 (`master` with E12 T32's #1717). The originals staged
+from the user's machine; the setup's light gates passed (CI's fingerprint on `master`). One
+agent at a time built, beside read-only agents (the ledger's, the process docs', two readers);
+the session wrote the docs.
+
+- **Built** (design §7.63): c859e0b the press sample of every map dialog (`h3_ui::press`,
+  `Dialog::sounds()` without its default); b4a317a the town's `buildtwn`, the Transformer's death
+  sound, the level-up's `nwherolv` over the town screen, the music at the close (no request); f84465e
+  the map's clicks on an own town and its entrance's hero (`tile_click_path`), a turn's first
+  selection (`Kingdom::turn_selection`); 3de33ff play's wake at a dialog's deadline
+  (`Dialog::due()`), the screen's dead clicks silent, the empty Portal's box; 992d614 a hero out
+  of the garrison faces right and keeps its sleep, an event's Shipyard by the boat spot, the
+  Portal's hire from the view.
+- **Checked:** 52 drawn adventure sequences unchanged (the turns', the computers', the games', the
+  battles', the hot seat's); `town-build` and `town-windows` by hand exact (73 and 76 frames
+  shown where 40 and 42 were); `town-heroes` exact but its `back-two` shot (Orrin faces right:
+  its header's words corrected); the town game's final hash 0x706739a290168ae9 unchanged, every
+  frame exact; `dungeon-portal`'s Portal hire by a one-off run.

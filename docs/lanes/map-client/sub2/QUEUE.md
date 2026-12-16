@@ -18,12 +18,25 @@ T7's entries in `QUEUE-ARCHIVE.md`).
   T8's start.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test (taken whole by
   the user 2026-12-16; T6e after it). **The reviewers and their fixes done** 2026-12-16 (the
-  log's "M7 T8", design §7.62). **Next, the checkpoint:** the kit `m7a` (built from T8's branch
-  for Windows, attached to that session's chat: `m7a.cmd`, `m7a-notes.txt`, `m7a/`), the user's
-  hand test (the user's rule: a reported issue reproduced in the sandbox and its fix verified
-  there before another kit), M7's review list read with the user (the epic's "**M7's**": every
-  item *provisional* until accepted), the inbox's MCL-Q309 hand test (a renamed map hero as a
-  guild column's best) if a map gives one; the findings cut with the user.
+  log's "M7 T8", design §7.62). **The checkpoint done** 2026-12-16 evening: the user's hand test
+  of `m7a` (parts 3 to 5 good), M7's review list read with the user (the structural items, R1 and
+  R2 accepted; R3 to R9 to fix), the findings triaged (design §7.63); **M7 stays open until a
+  kit `m7b` passes** (the user). **T8b** (the findings' fixes, the user: "distribute the work
+  across subagents") **done** 2026-12-16/17 on `map-client/e24-m7-t8b` (the log's "M7 T8b"): the
+  press sample of every map dialog, the town's `buildtwn`, the Transformer's and the level-up's
+  samples, the music at the close, the map's clicks on an own town and its entrance's hero, a
+  turn's first selection, play's wake at the town's deadline, the screen's dead clicks, the
+  Portal's hire, a hero out of the garrison, an event's Shipyard. **Left of T8:**
+  - **R6** the Upgrade's offer asked of the engine (the user's choice at the review list): waits
+    for the town lane's query (its inbox, 2026-12-16), then read in.
+  - **R8 (a)**, open and minor: a visit's boxes at an opening go to the hero's owner, the Vortex's
+    to the town's (the original's "human here"); ours the viewer's own hero's alone: they differ
+    with an ally's hero only (design-m7 §7.63).
+  - **The kit `m7b`** (Windows, from this branch once merged): parts as `m7a`'s plus each part's
+    sounds listed (`docs/08-work-process.md`, "Sounds"), the MCL-Q309 check (a renamed map hero
+    as a Thieves' Guild column's best), the hover's outline (K2) and a switch's darkening (K6)
+    compared side by side in the original (part 6), the first day's boxes; the user's hand test;
+    M7 closes when it passes and T6e is done.
 
 ## Inbox
 
