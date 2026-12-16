@@ -1,8 +1,9 @@
-//! A handed-over colour played by the host's computer player (E31 T5d1; ADR-0030 points 2, 5,
-//! 8): with the host's computer and its seed, the colour's turns and decisions are the original's
-//! computer player's (`h3_game::computer::choose`), each command journaled as the colour's
-//! player's and the same as the env's host (`h3_sim::computer::Host`) gives on the same state
-//! from the same seat's stream; its memory is journaled at the end of each call that asked it and
+//! A handed-over colour played by the host's computer player (E31 T5d1, T6f2; ADR-0030 points 2,
+//! 5, 8, 14): with the host's computer, its seed and its variant, the colour's turns and decisions
+//! are the original's computer player's in that variant (`h3_game::computer::Variant::choose`),
+//! each command journaled as the colour's player's and the same as the env's host
+//! (`h3_sim::computer::Host`) of the same variant gives on the same state from the same seat's
+//! stream; its memory is journaled at the end of each call that asked it and
 //! left nothing due, at a pause and at the host's stop (a turn its call's bound cut), and a
 //! restore plays on from the last (one that does not decode a fresh memory; one of a player the
 //! game does not have diverges). A colour the setup builds as the computer's (E24 M8 T4b: its
@@ -13,7 +14,7 @@ use std::vec;
 use std::vec::Vec;
 
 use h3_contracts::PlayerId;
-use h3_game::computer::Memory;
+use h3_game::computer::{Memory, Variant};
 use h3_game::{Actor, GameRuleset, GameSetup, GameState, NoopSink, SystemCommand};
 use h3_sim::adventure::Seat;
 use h3_sim::computer::Host;
@@ -56,14 +57,24 @@ fn computer_built(computer: usize) -> (&'static GameRuleset, GameSetup) {
 }
 
 /// The duel's game of connections, both seats held, the host's computer handed over with
-/// [`SEED`]; then player 1 resigns, its colour the computer's: the session and its entries.
+/// [`SEED`], the faithful variant; then player 1 resigns, its colour the computer's: the session
+/// and its entries.
 fn handed_over<'r>(rules: &'r GameRuleset, setup: &GameSetup) -> (GameSession<'r>, Vec<GameEntry>) {
+    handed_over_in(rules, setup, Variant::Faithful)
+}
+
+/// [`handed_over`] with the host's computer player in `variant` (E31 T6f2).
+fn handed_over_in<'r>(
+    rules: &'r GameRuleset,
+    setup: &GameSetup,
+    variant: Variant,
+) -> (GameSession<'r>, Vec<GameEntry>) {
     let mut s = GameSession::new(rules, setup, SEED, manifest(rules, MAP), OPTIONS, token).unwrap();
     for player in 0..2 {
         send(&mut s, conn(player), join(player, None));
     }
     assert_eq!(s.phase(), Phase::Running);
-    s.computer(Box::new(Striker(7)), SEED, &mut Vec::new());
+    s.computer(Box::new(Striker(7)), SEED, variant, &mut Vec::new());
     send(&mut s, conn(1), ClientMessage::Resign { seq: 1 });
     assert_eq!(s.state().human(P1), Some(false));
     let entries = s.drain_entries().collect();
@@ -132,8 +143,16 @@ fn last_memory(entries: &[GameEntry], player: PlayerId) -> Memory {
 
 #[test]
 fn a_handed_over_colour_is_played_as_the_envs_host_plays_it_its_memory_kept() {
+    for variant in [Variant::Faithful, Variant::Fair] {
+        played_as_the_envs_host(variant);
+    }
+}
+
+/// [`a_handed_over_colour_is_played_as_the_envs_host_plays_it_its_memory_kept`] in `variant`: the
+/// env's host of the same variant gives each command.
+fn played_as_the_envs_host(variant: Variant) {
     let (rules, setup) = humans();
-    let (mut s, mut entries) = handed_over(rules, &setup);
+    let (mut s, mut entries) = handed_over_in(rules, &setup, variant);
     entries.extend(play_to(&mut s, rules, 4));
     let played = commands(&entries);
     // The colour's turns are its computer player's: its own `EndTurn`s, never the system's, and
@@ -151,11 +170,11 @@ fn a_handed_over_colour_is_played_as_the_envs_host_plays_it_its_memory_kept() {
     // Each of its commands is the env's host's on the same state from the seat's stream under
     // the same seed (the env's host draws them from the game's).
     let mut state = GameState::new(rules, &setup, SEED).unwrap();
-    let mut host = Host::new(SEED, state.players(), &[Seat::Player(P1)]);
+    let mut host = Host::new(SEED, state.players(), &[Seat::Player(P1)], variant);
     for (at, (actor, command)) in played.into_iter().enumerate() {
         if actor == Actor::Player(P1) {
             let hosted = host.next(&state, rules);
-            assert_eq!(hosted, Some((actor, command.clone())), "command {at}");
+            assert_eq!(hosted, Some((actor, command.clone())), "{variant:?} {at}");
         }
         h3_game::apply(&mut state, rules, actor, command, &mut NoopSink).unwrap();
     }
@@ -206,7 +225,12 @@ fn a_restore_plays_on_from_the_last_memory_kept() {
     assert_eq!(s.memory(P1), Some(&kept));
     // It plays on: the computer handed over (a fresh stream, the host's secret at each hosting)
     // plays the colour's next turns as its own.
-    back.computer(Box::new(Striker(7)), SEED + 1, &mut Vec::new());
+    back.computer(
+        Box::new(Striker(7)),
+        SEED + 1,
+        Variant::Faithful,
+        &mut Vec::new(),
+    );
     send(&mut back, conn(0), join(0, Some("token-0")));
     back.drain_entries().for_each(drop);
     let on = commands(&play_to(&mut back, rules, 3));
@@ -280,7 +304,12 @@ fn a_colour_built_as_the_computers_has_no_seat_and_its_computer_player_plays_it_
     let mut s =
         GameSession::new(rules, &setup, SEED, manifest(rules, MAP), OPTIONS, token).unwrap();
     // The host hands its computer over before any join, as the server's thread does.
-    s.computer(Box::new(Striker(7)), SEED, &mut Vec::new());
+    s.computer(
+        Box::new(Striker(7)),
+        SEED,
+        Variant::Faithful,
+        &mut Vec::new(),
+    );
     // The computer's starting resources (GAM-RES-002), the human's another row.
     assert_ne!(s.state().treasury(P0), s.state().treasury(P1));
     assert_eq!(s.open_seats(), [0]);
@@ -305,7 +334,12 @@ fn a_colour_built_as_the_computers_has_no_seat_and_its_computer_player_plays_it_
     let ended = (Actor::Player(P1), h3_game::GameCommand::EndTurn);
     assert!(played.iter().filter(|c| **c == ended).count() >= 2);
     let mut state = GameState::new(rules, &setup, SEED).unwrap();
-    let mut host = Host::new(SEED, state.players(), &[Seat::Player(P1)]);
+    let mut host = Host::new(
+        SEED,
+        state.players(),
+        &[Seat::Player(P1)],
+        Variant::Faithful,
+    );
     for (at, (actor, command)) in played.into_iter().enumerate() {
         if actor == Actor::Player(P1) {
             assert_eq!(
@@ -324,7 +358,12 @@ fn a_colour_built_as_the_computers_that_acts_first_plays_at_the_start() {
     let (rules, setup) = computer_built(0);
     let mut s =
         GameSession::new(rules, &setup, SEED, manifest(rules, MAP), OPTIONS, token).unwrap();
-    s.computer(Box::new(Striker(7)), SEED, &mut Vec::new());
+    s.computer(
+        Box::new(Striker(7)),
+        SEED,
+        Variant::Faithful,
+        &mut Vec::new(),
+    );
     assert_eq!(s.open_seats(), [1]);
     // Player 1's join starts the game: the computer plays player 0's first turn to its end at
     // once, then player 1 may act, told so last.

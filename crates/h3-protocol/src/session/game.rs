@@ -152,8 +152,10 @@
 //!   `Back` when the seat is taken again), so a restore keeps it. A handed-over player's seat is
 //!   refused `HandedOver` to its own claim, gets no `GameTurn`, and the host's computer plays it
 //!   (`computer_plays`): its battle sides, and since E31 T5d1 its turns and decisions by the
-//!   original's computer player (`h3_game::computer::choose`), each command journaled as the
-//!   colour's player's (a restore re-runs it and asks no computer); without the host's computer
+//!   original's computer player in the variant the host names (since E31 T6f2, AI-Q90: the
+//!   offer's `Computer`, the fair `h3_game::computer::choose_fair` for `Fair`, the faithful
+//!   `choose` for `AllSeeing`), each command journaled as the colour's player's (a restore re-runs
+//!   it and asks no computer); without the host's computer
 //!   its turns end at once and its decisions take their defaults. The computer player's memory
 //!   is journaled ([`GameEntry::Memory`]) when a call that asked it ends with nothing due, at a
 //!   pause and at the host's stop, and a restore plays on from the last (ADR-0030 point 5); its
@@ -193,7 +195,7 @@ use alloc::vec::Vec;
 use h3_adventure::Pos;
 use h3_battle::{BattleSide, LegalCommands};
 use h3_contracts::{HeroId, PlayerId};
-use h3_game::computer::{Memory, choose};
+use h3_game::computer::{Memory, Variant};
 use h3_game::{
     Actor, BitGrid, FactsInputs, GameCommandError, GameRuleset, GameSetup, GameSetupError,
     GameState, NoopSink, OpenBattle, Sink, SystemCommand, Viewer as EngineViewer,
@@ -679,6 +681,8 @@ pub struct GameSession<'r> {
     /// By player index, what the host's computer holds of each colour (E31 T5d1): a handed-over
     /// colour's turns and decisions are its.
     minds: Vec<Mind>,
+    /// The computer player's variant, the host's ([`Self::computer`]; E31 T6f2): every colour's.
+    variant: Variant,
     /// The game's timers (E16 M5 T16).
     clock: clock::Timers,
     /// The players' commands counted against the host's bounds (E16 M5 T18), and the system's in
@@ -1095,6 +1099,7 @@ impl<'r> GameSession<'r> {
             rules,
             viewers: vec![viewer; state.players()],
             minds: (0..state.players()).map(|_| mind()).collect(),
+            variant: Variant::Faithful,
             state,
             manifest,
             game: options.game,
@@ -1955,15 +1960,25 @@ impl<'r> GameSession<'r> {
     /// connections'): it is asked for the side's command whenever one is to act in the running
     /// game, each command applied and journaled as the system actor's and told as
     /// [`GameSession::system`]'s. With it the host's computer plays the handed-over colours' turns
-    /// and decisions (E31 T5d1; ADR-0030 points 2, 8): the original's computer player
-    /// (`h3_game::computer::choose`), each colour from the stream of its seat under `seed`
-    /// ([`StreamId::seat`] of its index; the host's secret, as the battle computer's), each
-    /// command journaled as the colour's player's; their battle sides stay `computer`'s. It plays
+    /// and decisions (E31 T5d1; ADR-0030 points 2, 8): the original's computer player in `variant`
+    /// (E31 T6f2, AI-Q90; ADR-0030 point 14: `h3_game::computer::Variant::choose`, the host's for
+    /// every colour, as `computer` is the same variant's battle seat), each colour from the stream
+    /// of its seat under `seed` ([`StreamId::seat`] of its index; the host's secret, as the battle
+    /// computer's), each command journaled as the colour's player's; their battle sides stay
+    /// `computer`'s. A memory carries no variant: the host names one variant for a game's life (a
+    /// restore's memories are its last hosting's). It plays
     /// at once if one is to act now: a restored game whose journal a crash cut between a seat's
     /// command and the computer's answers ([`GameSession::reopen`] re-runs the journal and asks no
     /// computer), its frames to `out` as [`GameSession::handle`]'s, its entries to drain.
-    pub fn computer(&mut self, computer: Box<dyn Bot + Send>, seed: u64, out: &mut Vec<Outbound>) {
+    pub fn computer(
+        &mut self,
+        computer: Box<dyn Bot + Send>,
+        seed: u64,
+        variant: Variant,
+        out: &mut Vec<Outbound>,
+    ) {
         self.computer = Some(computer);
+        self.variant = variant;
         for (index, mind) in (0..=u8::MAX).zip(&mut self.minds) {
             mind.stream = Some(Rng::for_stream(seed, StreamId::seat(index)));
         }
@@ -2082,16 +2097,17 @@ impl<'r> GameSession<'r> {
     }
 
     /// The next command of the host's computer player for the handed-over colour `player` (E31
-    /// T5d1; ADR-0030 point 2): `h3_game::computer::choose` on its memory and its seat's stream, as
-    /// the colour's player's; none before the host gave its seed ([`Self::computer`]) or when the
-    /// computer has none. Its memory may change: it is kept at the end of the call ([`Self::keep`]).
+    /// T5d1, T6f2; ADR-0030 point 2): the host's variant's (`h3_game::computer::Variant::choose`)
+    /// on its memory and its seat's stream, as the colour's player's; none before the host gave
+    /// its seed ([`Self::computer`]) or when the computer has none. Its memory may change: it is
+    /// kept at the end of the call ([`Self::keep`]).
     fn choose(&mut self, player: PlayerId) -> Option<(Actor, h3_game::GameCommand)> {
-        let (state, rules) = (&self.state, self.rules);
+        let (state, rules, variant) = (&self.state, self.rules, self.variant);
         let mind = self.minds.get_mut(player.index());
         let chosen = mind.and_then(|mind| {
             let stream = mind.stream.as_mut()?;
             mind.kept = false;
-            choose(state, rules, player, &mut mind.memory, stream)
+            variant.choose(state, rules, player, &mut mind.memory, stream)
         });
         chosen.map(|command| (Actor::Player(player), command))
     }

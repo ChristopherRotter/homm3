@@ -98,7 +98,9 @@ first; the towns up to the highest seen id; T6e in four tasks (T6e4 in two, AI-Q
 two, AI-Q87). **At T6e4b2 (AI-Q88):** the Grail where the puzzle does not single out a placement
 on a fit whose view shows nothing the player knows; dug only where the player is shown it as its
 own. **At T6f (AI-Q89):** T6f cut in two: T6f1 `choose_fair` and its property, T6f2 every host's
-choice (the ai lane's and the server's, `cross-lane`).
+choice (the ai lane's and the server's, `cross-lane`). **At T6f2 (AI-Q90):** whole; one variant a
+host, its battle and neutral seats too; the server's by the offer's `Computer` (`Fair` the fair
+variant, `AllSeeing` the faithful), no wire change.
 
 | Task | Content |
 |---|---|
@@ -188,6 +190,11 @@ choice (the ai lane's and the server's, `cross-lane`).
   player's world with the human's fog (the planner's `fog`), the world built only when the port
   would play, its seed from a copy of the stream; the property on a fixture's turns, the five
   played maps and random towns, every fair command applied (`E31-log.md` T6f1).
+- **T6f2** (2026-12-16, AI-Q90: whole, `cross-lane` with the server lane): every host's choice,
+  `h3_game::computer::Variant` (faithful or fair, `Variant::choose`): `h3_sim::computer::Host`
+  (one variant a host, its battle and neutral seats by `fight`), `play`, the env's seats, `h3 ai
+  computer` and `sweep` (`--variant`, one variant a results folder), the server's handed-over
+  colours in the offer's `Computer`'s variant (`GameSession::computer`) (`E31-log.md` T6f2).
 
 ## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
 

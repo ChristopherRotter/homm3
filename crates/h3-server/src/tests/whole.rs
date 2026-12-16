@@ -17,6 +17,7 @@ use std::collections::BTreeMap;
 use std::fs;
 
 use h3_contracts::PlayerId;
+use h3_game::computer::Variant;
 use h3_protocol::map::game::manifest;
 use h3_protocol::session::game::{Allowance, Clock, GameEntry, GameOptions, GameSession};
 use h3_protocol::wire::game::{
@@ -207,6 +208,9 @@ fn a_map_offer_is_configured() {
         &base,
     );
     assert_eq!(all.unwrap().maps[0].computer, config::Computer::AllSeeing);
+    // E31 T6f2 (AI-Q90): the same setting names the handed-over colours' computer player.
+    let variants = [Computer::Fair, Computer::AllSeeing].map(whole::variant);
+    assert_eq!(variants, [Variant::Fair, Variant::Faithful]);
     let refused = |text: &str| Config::parse(&format!("[content]\npacks = \"p\"\n{text}"), &base);
     assert!(refused(&format!("{map}{map}")).is_err(), "a taken id");
     let offer = "[[offer]]\nid = \"m\"\nscenario = \"s.toml\"\n";
