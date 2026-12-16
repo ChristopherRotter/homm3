@@ -150,28 +150,27 @@ fn the_ally_s_hero_keeps_its_gains_as_its_owner_s_or_leaves_for_the_capture() {
     let creatures = |stacks: &[ArmyStack]| stacks.iter().map(|s| (s.slot, s.creature)).collect();
     let both: (Vec<_>, Vec<_>) = (creatures(&kept), creatures(&army));
     assert_eq!(both.0, both.1);
-    // Its losses told to its owner's ally, blue, as its other changes (GAM-TEM-004): each slot
-    // the battle changed.
-    let lost: Vec<_> = army
-        .iter()
-        .zip(&kept)
-        .filter(|(was, is)| was != is)
-        .map(|(_, is)| (BLUE, is.slot, Some(*is)))
-        .collect();
-    assert!(!lost.is_empty());
+    // Its losses told to its owner's ally, blue, as its other changes (GAM-TEM-004; since E12 T32
+    // in its quick view, ADV-INF-007): the army by slot the battle left.
+    let lost = army.iter().zip(&kept).filter(|(was, is)| was != is);
+    assert!(lost.count() > 0);
     let seen: Vec<_> = fought
         .iter()
         .filter_map(|event| match *event {
-            GameEvent::HeroStackSeen {
-                player,
+            GameEvent::HeroStackGlanced {
+                player: BLUE,
                 hero: BLUE_HERO,
-                slot,
                 stack,
-            } => Some((player, slot, stack)),
+                slot: Some(slot),
+            } => Some(ArmyStack {
+                slot,
+                creature: stack.creature,
+                count: stack.count.unwrap_or_default(),
+            }),
             _ => None,
         })
         .collect();
-    assert_eq!(seen, lost);
+    assert_eq!(seen, kept);
     assert_eq!(experience(&events), [GREEN]);
     assert!(game.level_up(BLUE).is_none());
     while game.level_up(GREEN).is_some() {

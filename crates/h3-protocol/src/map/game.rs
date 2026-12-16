@@ -26,13 +26,13 @@ use h3_game::{
     AltarView, DecisionView, GameRuleset, GameState, GarrisonStackView, GarrisonView,
     GuardsSeen as EngineGuardsSeen, GuildHero as EngineGuildHero, GuildPart as EngineGuildPart,
     GuildPlayer as EngineGuildPlayer, GuildRow as EngineGuildRow, HeroFacts as EngineFacts,
-    HeroInfo as EngineInfo, HillFortView, HireCreature as EngineCreature, HireSeen as EngineSeen,
-    HireView, HiredPart as EngineHiredPart, LevelUpView, MapGarrisonView,
-    MarketScreen as EngineScreen, MarketSeen as EngineMarketSeen, MarketView,
-    MeetingPart as EngineMeetingPart, MonthKind, PlayerView, SlotState as EngineSlot,
-    TavernHero as EngineTavernHero, TavernHeroView as EngineTavernView,
-    TavernPart as EngineTavernPart, ThievesGuildView, TownBuildingsView, TownOwnerView, TownView,
-    Viewer, WeekKind,
+    HeroInfo as EngineInfo, HeroQuickView as EngineQuick, HillFortView,
+    HireCreature as EngineCreature, HireSeen as EngineSeen, HireView, HiredPart as EngineHiredPart,
+    LevelUpView, MapGarrisonView, MarketScreen as EngineScreen, MarketSeen as EngineMarketSeen,
+    MarketView, MeetingPart as EngineMeetingPart, MonthKind, PlayerView,
+    QuickFacts as EngineQuickFacts, SlotState as EngineSlot, TavernHero as EngineTavernHero,
+    TavernHeroView as EngineTavernView, TavernPart as EngineTavernPart, ThievesGuildView,
+    TownBuildingsView, TownOwnerView, TownView, Viewer, WeekKind,
 };
 use h3_heroes::{
     ArtifactInstance, HeroDetails as EngineDetails, HeroReward, OfferLevels as EngineLevels,
@@ -47,15 +47,16 @@ use crate::wire::game::{
     Defeat, DefeatReason, DetailsTold, EndReason, Formation, GameObservation, GameResult,
     GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind, Guards, GuardsSeen,
     GuildHero, GuildPart, GuildPlayer, GuildRanking, GuildRow, Handicap, HeroDetails, HeroFacts,
-    HeroInfo, HeroLook, HeroLooks, HillFortRow, HillFortState, HillFortWindow, Hire, HireCreature,
-    HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp, ListedName,
-    Loss, LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen, MarketWindow,
-    MeetingPart, Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind, OfferLevels,
-    OwnLook, OwnMapHero, Pictures, Player, Pos, PrimarySkill, QuestLogEntry, QuestMission,
-    QuestMonster, ResourceChange, ResourceLot, RevealedArea, RevealedView, Reward, SaleLots, Score,
-    SkillLevel, SlotState, StackFacts, StartBonus, StockEntry, Summoned, TavernHero,
-    TavernHeroHead, TavernPart, ThievesGuild, Tile, Town, TownBuildings, TownOwnerFacts, TradeLot,
-    TypeLook, UniversitySeen, UniversityVisit, Victory, VisitBonus, Week,
+    HeroInfo, HeroLook, HeroLooks, HeroQuickView, HillFortRow, HillFortState, HillFortWindow, Hire,
+    HireCreature, HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp,
+    ListedName, Loss, LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen,
+    MarketWindow, MeetingPart, Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind,
+    OfferLevels, OwnLook, OwnMapHero, Pictures, Player, Pos, PrimarySkill, QuestLogEntry,
+    QuestMission, QuestMonster, QuickFacts, ResourceChange, ResourceLot, RevealedArea,
+    RevealedView, Reward, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
+    StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
+    TownBuildings, TownOwnerFacts, TradeLot, TypeLook, UniversitySeen, UniversityVisit, Victory,
+    VisitBonus, Week,
 };
 
 mod command;
@@ -1097,17 +1098,50 @@ fn hero_info(h: &EngineInfo) -> HeroInfo {
         id,
         hero_type,
         details,
-        army,
+        quick,
         facts,
     } = h;
     HeroInfo {
         id: id.raw(),
         hero_type: hero_type.raw(),
         details: details.as_deref().map(hero_details),
+        quick: quick.as_ref().map(quick_view),
+        facts: facts.as_ref().map(hero_facts),
+    }
+}
+
+/// Another player's hero's quick view on the wire (protocol v146, E12 T32, ADV-INF-007).
+fn quick_view(q: &EngineQuick) -> HeroQuickView {
+    let EngineQuick {
+        level,
+        stacks,
+        facts,
+        army,
+    } = q;
+    HeroQuickView {
+        level: *level,
+        stacks: stacks.iter().copied().map(garrison_stack).collect(),
+        facts: facts.map(quick_facts),
         army: army
             .as_ref()
             .map(|army| army.iter().copied().map(army_stack).collect()),
-        facts: facts.as_ref().map(hero_facts),
+    }
+}
+
+/// A hero's facts on its quick view's top level, on the wire (protocol v146, E12 T32).
+pub(crate) const fn quick_facts(
+    EngineQuickFacts {
+        primary,
+        mana,
+        morale,
+        luck,
+    }: EngineQuickFacts,
+) -> QuickFacts {
+    QuickFacts {
+        primary,
+        mana,
+        morale,
+        luck,
     }
 }
 

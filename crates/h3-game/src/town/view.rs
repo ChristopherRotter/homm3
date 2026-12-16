@@ -495,8 +495,9 @@ impl Told {
 /// that hero's player, in `TownId` order. Taken before a command ([`Self::of`]) and told after it
 /// ([`Self::tell`], `crate::apply`), so that a visit's start and end (a step onto or off the
 /// entrance, a hero's loss, any removal) tell the visiting player its view, its buildings given
-/// or taken (as `crate::team::TeamArmies` for the allies' armies). A change during the visit is
-/// told by the change's own [`Told`], which asks every player's view.
+/// or taken (as `crate::glance::Glances`, E10 T3b2's `TeamArmies` before, for the allies'
+/// armies). A change during the visit is told by the change's own [`Told`], which asks every
+/// player's view.
 #[derive(Debug, Default)]
 pub(crate) struct Visits(Vec<(TownId, PlayerId)>);
 

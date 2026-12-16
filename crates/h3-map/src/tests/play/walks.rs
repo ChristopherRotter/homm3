@@ -61,6 +61,7 @@ fn applied(
     events: &mut Vec<GameEvent>,
 ) -> Result<(), TestCaseError> {
     let result = apply(state, rules, actor, command.clone(), events);
+    unglance(events);
     prop_assert!(result.is_ok(), "{:?}: {:?}", command, result);
     Ok(())
 }
@@ -171,6 +172,7 @@ fn the_plans_moves_walk_and_stop_as_they_move() {
             let before = state.clone();
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             let (Ok(()), Actor::Player(player), Some((hero, path))) =
                 (result, actor, as_move(&command))
             else {

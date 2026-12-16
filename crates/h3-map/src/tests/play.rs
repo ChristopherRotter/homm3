@@ -5534,6 +5534,18 @@ fn play(
     (state, events, hashes)
 }
 
+/// Drops the quick views a command told after its other events (E12 T32, ADV-INF-007:
+/// `HeroGlanced` and its `HeroStackGlanced` stacks), which `view.rs`' `check_told` checks against
+/// each viewer's observation: the plans' oracles read the command's own events.
+pub(super) fn unglance(events: &mut Vec<GameEvent>) {
+    events.retain(|e| {
+        !matches!(
+            e,
+            GameEvent::HeroGlanced { .. } | GameEvent::HeroStackGlanced { .. }
+        )
+    });
+}
+
 fn fail(message: String) -> TestCaseError {
     TestCaseError::fail(message)
 }
@@ -5843,6 +5855,7 @@ fn check_hire(
             command,
             &mut events,
         );
+        unglance(&mut events);
         (probe, events, result)
     };
     let hash = state.state_hash();
@@ -6266,6 +6279,7 @@ fn check_legal(
         let mut probe = state.clone();
         let mut events = Vec::new();
         let result = apply(&mut probe, rules, Actor::Player(actor), CLOSE, &mut events);
+        unglance(&mut events);
         prop_assert!(result.is_ok(), "Close rejected: {:?}", result);
         // The meeting or the army dialog closes, the dialog's group lost stack by stack
         // (GAM-DEC-003, GAM-DEC-004); what follows comes from the visit's held rests and may open
@@ -6361,6 +6375,7 @@ fn check_legal(
             command.clone(),
             &mut events,
         );
+        unglance(&mut events);
         prop_assert!(result.is_ok(), "legal {:?} rejected: {:?}", command, result);
         let start = state.adventure().hero(hero).unwrap().pos;
         let (at, visited) = landing(state, start, path, &events)?;
@@ -6518,6 +6533,7 @@ fn check_casts(
             command.clone(),
             &mut events,
         );
+        unglance(&mut events);
         prop_assert!(result.is_ok(), "legal {:?} rejected: {:?}", command, result);
         let Some(&GameEvent::SpellCast {
             player,
@@ -6625,6 +6641,7 @@ fn check_digs(
             command.clone(),
             &mut events,
         );
+        unglance(&mut events);
         prop_assert!(result.is_ok(), "legal {:?} rejected: {:?}", command, result);
         let (b, a) = (state.adventure(), probe.adventure());
         let was = b.hero(hero).unwrap();
@@ -6707,6 +6724,7 @@ fn check_revisits(
             command.clone(),
             &mut events,
         );
+        unglance(&mut events);
         prop_assert!(result.is_ok(), "legal {:?} rejected: {:?}", command, result);
         let stepped = events.iter().any(|e| {
             matches!(
@@ -7241,6 +7259,7 @@ fn check_build_boat(
             command.clone(),
             &mut events,
         );
+        unglance(&mut events);
         if !legal.contains(&command) {
             prop_assert!(result.is_err(), "unlisted {:?} accepted", command);
             prop_assert_eq!(&probe, state);
@@ -7746,6 +7765,7 @@ fn check_map_hire(
             command.clone(),
             &mut events,
         );
+        unglance(&mut events);
         if !legal.contains(&command) {
             prop_assert!(result.is_err(), "unlisted {:?} applied", command);
             prop_assert_eq!(probe.state_hash(), state.state_hash());
@@ -7792,6 +7812,7 @@ fn check_map_hire(
     let mut events = Vec::new();
     let close = GameCommand::Answer(Answer::Tavern(TavernAnswer::Close));
     let result = apply(&mut probe, rules, Actor::Player(actor), close, &mut events);
+    unglance(&mut events);
     prop_assert!(result.is_ok(), "Close rejected: {:?}", result);
     prop_assert!(probe.tavern(actor).is_none());
     prop_assert_eq!(probe.adventure().heroes(), was.heroes());
@@ -8714,6 +8735,7 @@ fn check_town_builds(
             command.clone(),
             &mut events,
         );
+        unglance(&mut events);
         // E10 T4: the check after an accepted command (GAM-END-006) may set a player's days
         // without a town (`LastTownLost`, left out here) or defeat one (a probe the end's tests',
         // `h3_game`'s `tests::end`).
@@ -11734,6 +11756,7 @@ fn check_dismissals(state: &GameState, rules: &GameRuleset) -> Result<(), TestCa
         let (mut probe, mut events) = (state.clone(), Vec::new());
         let command = GameCommand::Manage(dismiss);
         let result = apply(&mut probe, rules, player, command.clone(), &mut events);
+        unglance(&mut events);
         if listed {
             prop_assert!(result.is_ok(), "listed {:?} refused: {:?}", command, result);
             continue;
@@ -12208,6 +12231,7 @@ fn check_guild_refusals(
         for command in commands.map(GameCommand::Town) {
             let (mut probe, mut events) = (state.clone(), Vec::new());
             let result = apply(&mut probe, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             prop_assert!(result.is_err(), "{:?}'s {:?} accepted", actor, command);
             prop_assert_eq!(&probe, state);
             if !hashed {
@@ -15289,6 +15313,7 @@ proptest! {
             check_guild_refusals(&state, rules, hash)?;
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             if result.is_err() {
                 // Atomicity: a rejected command changes nothing and emits nothing.
                 prop_assert_eq!(&state, &before);
@@ -15856,6 +15881,7 @@ fn the_plans_fly_and_walk_on_water() {
             let before = state.clone();
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             moved.count((rules, strict), &before, (&command, &events), &result);
         }
     }
@@ -16065,6 +16091,7 @@ fn the_plans_visit_every_kind_and_answer_every_decision() {
             let before = state.clone();
             let mut events = Vec::new();
             if apply(&mut state, rules, actor, command.clone(), &mut events).is_ok() {
+                unglance(&mut events);
                 rewarded.count(rules, &before, &command, &events);
                 count_timed(&before, &events, &mut timed);
             }
@@ -16189,6 +16216,7 @@ fn the_plans_meet_and_manage() {
             let before = state.clone();
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             managed.count(&command, result.is_ok(), &events);
             if let (Ok(()), GameCommand::Manage(manage)) = (result, &command) {
                 let player = player_of(&before, actor);
@@ -16406,6 +16434,7 @@ fn the_plans_sail() {
             let before = state.clone();
             let mut events = Vec::new();
             if apply(&mut state, rules, actor, command.clone(), &mut events).is_ok() {
+                unglance(&mut events);
                 sailed.count(rules, (&before, &state), &command, &events);
             }
         }
@@ -16581,6 +16610,7 @@ fn the_plans_flag_guard_build_and_grow() {
             let before = state.clone();
             let mut events = Vec::new();
             if apply(&mut state, rules, actor, command.clone(), &mut events).is_ok() {
+                unglance(&mut events);
                 owned.count(rules, (&before, &state), &command, &events);
             }
         }
@@ -16779,6 +16809,7 @@ fn the_plans_visit_dwellings_and_hire() {
             let before = state.clone();
             let mut events = Vec::new();
             if apply(&mut state, rules, actor, command.clone(), &mut events).is_ok() {
+                unglance(&mut events);
                 hired.count(rules, (&before, &state), (&command, &events), &kinds);
             }
         }
@@ -16924,6 +16955,7 @@ fn the_plans_visit_dwellings_from_a_boat() {
             let before = state.clone();
             let mut events = Vec::new();
             if apply(&mut state, rules, actor, command.clone(), &mut events).is_ok() {
+                unglance(&mut events);
                 afloat.count(rules, (&before, &state), &command, &events);
             }
         }
@@ -17174,6 +17206,7 @@ fn the_plans_capture_and_besiege_towns() {
             let before = state.clone();
             let mut events = Vec::new();
             if apply(&mut state, rules, actor, command.clone(), &mut events).is_ok() {
+                unglance(&mut events);
                 besieged.count(rules, (&before, &state), &command, &events);
             }
         }
@@ -17373,6 +17406,7 @@ fn the_plans_jump_through_teleporters() {
             let before = state.clone();
             let mut events = Vec::new();
             if apply(&mut state, rules, actor, command.clone(), &mut events).is_ok() {
+                unglance(&mut events);
                 let player = player_of(&before, actor);
                 let visit = check_jumps(
                     rules,
@@ -17682,6 +17716,7 @@ fn the_plans_cross_fight_and_exchange_at_garrisons() {
             let before = state.clone();
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             let player = player_of(&before, actor);
             // The oracles the garrisons meet, after every accepted command.
             if result.is_ok() {
@@ -17923,6 +17958,7 @@ fn the_plans_visit_the_bonus_visitables() {
             let before = state.clone();
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             let player = player_of(&before, actor);
             // The oracles the bonus visitables meet, after every accepted command.
             if result.is_ok() {
@@ -18177,6 +18213,7 @@ fn the_plans_visit_and_fight_the_banks() {
             let before = state.clone();
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             let player = player_of(&before, actor);
             // The oracles the creature banks meet, after every accepted command.
             if result.is_ok() {
@@ -18352,6 +18389,7 @@ fn the_plans_hire_at_map_taverns() {
             let before = state.clone();
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             let player = player_of(&before, actor);
             if result.is_ok() {
                 let after = (&before, &state);

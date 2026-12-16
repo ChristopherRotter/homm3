@@ -1745,3 +1745,90 @@ hero's owner and another player ask about every monster by it, the wire's answer
 
 **Not measured** (*agent's call*): no hot path changed (the visit's temper gets the same
 comparison from its caller; the query runs on no step, legal list or observation).
+
+### T32, the hero quick view (2026-12-16, `adventure/e12-t32`, `cross-lane` server, town, map-client)
+
+Decisions 21, 65 and 71; increment 3's design note §45; GAM-TEM-004 amended. Taken whole by the
+user (decision 71; three cuts offered). Baseline: `master` dddaeaf (#1714; the setup found its code
+verified, light gates only).
+
+**The engine** (`h3-game/src/glance.rs`, new): `HeroQuickView { level, stacks, facts, army }` and
+`QuickFacts { primary, mana, morale, luck }`, public with `QUICK_TOP` (2). `quick_view` per hero
+and viewer: level 0 on a tile the viewer has not explored, else 2 for the owner's team or a best
+Visions level of 2 or more among the viewer's own heroes holding the tile (`visions::best`), else
+1; from level 1 the stacks packed in slot order, each with its word (the monsters' words), at 2
+its count too (the word kept, *agent's call*: a town garrison's top level keeps it) and the facts
+(`hero_facts_of`'s primary, morale and luck, the hero's spell points; derived once per hero for
+its viewers); the army by slot for the team. `HeroInfo::army` replaced by `HeroInfo::quick` (none
+for the owner and a garrison hero; the meeting's ally's hero's army is its quick view's,
+GAM-TEM-003 holding since the met hero is always an ally's). `observe` and `reveal` build it
+through `hero_infos` (the viewer's seers once, lazily). **Told:** `GameEvent::HeroGlanced
+{ player, hero, level, facts, slots }` and one `HeroStackGlanced { player, hero, stack, slot }`
+per stack (*agent's call:* the design's one event as a head and its stacks, `GameEvent` being
+`Copy`; a town's view's shape). `Glances::of` before a command and `tell` after (`command::told`,
+`TeamArmies`' place, for a recording sink only): every viewer's views by hero id then player
+(`visions::every`: every viewer's seers in one pass; `AdventureState::viewers_of`, replacing the
+unused `allies_seeing`), a view told when changed, newly made or its hero told coming into the
+viewer's sight during the command (`glance::Sighted`, noted by the step's `Watch` beside
+`visions::Shown`: the fold remakes such a hero's info without its view). `team.rs` and
+`HeroStackSeen` gone (decision 65).
+
+**The fringe (the design's agent's call, settled by the slice at the build):** `tile_click_path`
+0x40A6A8 sets its branch flag from the viewer's bit of `tile_vision_word` 0x4F79B0 (1 <<
+`viewing_player`), and an unexplored tile, the fringe included, goes to `object_popup_text`
+0x4137C0 before the class switch reaches `hero_popup` at 0x40A7B6: a hero drawn on the fringe under
+`ADV-QUIRK-1` shows no quick view. Built as the view's level 0 (no stacks, facts or army), so a
+hero passing between the fringe and an explored tile is told as any change.
+
+**The player's world** (E31's, `state/world.rs` both crates; its rule that a change of what a
+viewer may know changes it in the same change): `WorldShown::army` now gives the army the game
+shows (`Option<Vec<ArmyStack>>`), from the quick view: the team's by slot as it stands, else the
+stacks packed from slot 0 at their counts (level 2) or their words' least (level 1, as a map
+garrison's), a fringe hero's none; the guess from the type only where the game shows nothing.
+Property 1's new gap: another player's hero's facts at level 2 (derived from details the world
+guesses); `tests/world.rs`' `comparable` clears them. The ai lane's inbox told.
+
+**The wire** (`cross-lane` server): `wire::game::HeroQuickView`, `QuickFacts`; `HeroInfo::quick`
+replacing `army`; `GameEvent::HeroGlanced` and `HeroStackGlanced` replacing `HeroStackSeen`; the
+fold (a hero the view does not hold yet skipped: a newly explored one's view comes with its
+reveal; the meeting's head and stacks and a gift's `StackChanged` into the quick view's army);
+protocol **v146**. The clients' four reads of an ally's army (`h3-map-client`'s `army.rs`,
+`h3-map-view`'s `hero.rs`, `creature.rs`, `town/played.rs`) moved to the quick view
+(`cross-lane` map-client).
+
+**Tests:** `h3-game`'s `tests/glance.rs` (new): level 1 packed past the empty slots with the words
+at 4 and 5, 999 and 1000, none to the owner, the world's army from the view; level 2 to the team
+with the counts, facts and army; the Visions levels 0 to 3 by synthetic reaches and one that
+misses, the facts derived once; an Expert cast's view told after its events and the new day's
+clear at level 1, a cast at None (level 0 reach) telling nothing; a step into blue's sight told
+after `HeroSighted`, red's newly explored view of blue's hero told; the fringe's level 0 and its
+tell once explored (a test profile with `ADV-QUIRK-1`); a sink that keeps nothing. `allies.rs`'
+GAM-TEM-004 tests rewritten to the view (`run_glanced`). The shared helpers `play` and `run` drop
+the glances (`unglanced`, beside `undated`: the fixture's two heroes see each other), and the
+prison and four town tests (hire, learn, transform, upgrade; `cross-lane` town) likewise or with
+the glance expected (`siege/ally.rs`, `upgrade/ally.rs`, `hire.rs`). `tests/observe.rs`' seed test
+clears the views' stacks (a starting army's draw now shows). `h3-map`: `check_told` builds each
+told view and checks every hero's view after a command (changed only as told, a newly shown one
+told); the hygiene property leaves the views' stacks and facts and the glances out of its
+comparison (`without_glances`, `unglanced`: the varied armies show by design); the plans' oracles
+read a command's own events (`play.rs`' `unglance` after each `apply` of the loops and probes).
+`h3-protocol`: the mapping both ways, the fold (head then stacks, an enemy's view replacing the
+team's, an unseen hero and an own hero skipped, the engine's events projected), the meeting's
+army in the quick view, every event kind (65).
+
+**Measured** (the design's "the bench once"): `random-play-duel-36`, the branch 1 302 103 366 Ir
+against `master`'s worktree 1 302 100 672 (+0.0002 %): the gated workloads step the env with a sink
+that keeps nothing, so no glance is built, and none calls `observe` (the `--observe 1` variant is
+wall time only); the server's recording sink builds `Glances` twice a command (every hero's
+viewers, a view each), off the reach and search loops.
+
+**Verify:** scoped with original data: all pass but `check-lane` (`--cross-lane` ok: adventure 30,
+map-client 5, server 9, town 7, common 5) and coverage, whose first run found three new gaps
+(fixed: a re-sighted hero's tell, now tested by a step out of blue's sight and back; `visions::
+every` without an unreachable branch; the world's type guess for a fringe hero's level 0, which
+also keeps a hero there from going armyless), re-run: `master`'s 4. `h3-protocol` 286, `h3-server`
+206, `h3-map` (the nine plan and view tests the change first broke), the clients' `h3-map-client`
+177 and `h3-map-view`'s `town_played` 17 pass; `cargo check --workspace --all-targets` and the
+clients' workspace clean. CI's first run on the pull request: Clients green, its full coverage one
+region in `h3-protocol`'s fold (the meeting head's `if let` on the ally's quick view, whose else no
+test reaches; the lane's trap: a combinator), fixed.

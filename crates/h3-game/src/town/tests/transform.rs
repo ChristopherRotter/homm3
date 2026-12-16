@@ -157,8 +157,9 @@ fn the_visitor_transforms_a_whole_stack_into_its_target_for_free() {
     // The gogs become imps, the count kept, beside the imps of slot 1 (nothing merged), in one
     // command (`TWN-QUIRK-23`: no holding army to lose).
     let events = run(&rules, &mut game, RED, transform(T0, TownArmy::Visitor, 0)).unwrap();
+    // E12 T32: but the quick views told after the command (ADV-INF-007, blue seeing the hero).
     assert_eq!(
-        events,
+        crate::tests::unglanced(events),
         [changed(ArmyRef::Hero(RED_HERO), 0, stack(0, imp, 4))]
     );
     assert_ne!(game.state_hash(), before);

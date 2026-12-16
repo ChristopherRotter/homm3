@@ -941,7 +941,8 @@ pub fn met(
         .iter()
         .find(|h| h.id == hero && h.owner != view.adventure.viewer);
     let info = view.heroes.iter().find(|x| x.id == hero);
-    let army = info.and_then(|info| info.army.as_deref());
+    // An ally's army by slot, in its quick view since protocol v146 (E12 T32, GAM-TEM-004).
+    let army = (info.and_then(|info| info.quick.as_ref())).and_then(|quick| quick.army.as_deref());
     let ((map_hero, info), army) = map_hero.zip(info).zip(army)?;
     let whose = Whose {
         hero: (map_hero, info),
