@@ -1342,12 +1342,17 @@ id       = "GAM-BAT-009"
 title    = "A hero's tactics flag off denies its side the tactics phase"
 context  = "game"
 status   = "verified"
-summary  = "When the game builds a battle's setup (GAM-BAT-001), each hero's Tactics is the hero model's (BAT-TAC-001: the side whose hero has the greater level places its army, equal levels cancel), unless the side with the greater level is a hero on the map whose tactics flag is off (ADV-ARM-006): then both heroes' Tactics go as 0, so neither side gets the phase. A side without a hero on the map (a monster, guards) has no flag. Every player's hero's flag counts (the engine has no computer player; the original reads a human side's only). The battle's observation shows both levels as 0 in such a battle. E08 T51a: `deny_tactics` in `state/battle.rs`, `Combatant::tactics`."
+summary  = "When the game builds a battle's setup (GAM-BAT-001), each hero's Tactics is the hero model's (BAT-TAC-001: the side whose hero has the greater level places its army, equal levels cancel), unless the side with the greater level is a hero on the map whose tactics flag is off (ADV-ARM-006): then both heroes' Tactics go as 0, so neither side gets the phase. A side without a hero on the map (a monster, guards) has no flag. Every player's hero's flag counts (the engine has no computer player; the original reads a human side's only). The battle's observation shows both levels as 0 in such a battle. Since E24 M8 T6c the flag denies the phase only in a battle not hidden (GAM-BAT-017, decided before it): a hidden battle keeps every phase, its human side's stacks placed by its host's computer (design-m8 section 8.39). E08 T51a: `deny_tactics` in `state/battle.rs`, `Combatant::tactics`."
 numeric  = "integer"
 
   [[rule.source]]
   kind       = "original-data"
   ref        = "Heroes3.exe code reading (survey E08-army.md section 4): battle_start (0x462C2C to 0x462D0D) opens the tactics phase for the side whose hero's Tactics (+0xDC) is the higher, then clears it again when that side's player is human and its hero's flag bit 1 (+0x48) is clear (0x462D07)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 M8 T6c, design-m8 section 8.39): battle_start's clearing of a human phase side's phase (0x462C76 to 0x462D0D) runs only in a battle not hidden, battle_is_hidden 0x46A4A0's test inline at 0x462CE8; a hidden battle's phase is the computer's (its turn 0x422060, its end round_start_tactics_end 0x475EF0)"
   confidence = "high"
 
   [[rule.source]]
@@ -1474,10 +1479,10 @@ quirks   = ["ADV-QUIRK-46"]
 
 [[rule]]
 id       = "GAM-BAT-015"
-title    = "A battle on the map: a computer side's retreat facts and its leave question"
+title    = "A battle on the map: each hero side's retreat facts and a computer side's leave question"
 context  = "game"
 status   = "implemented"
-summary  = "A battle from the map gives each side with a hero whose player does not count as human (GAM-BAT-010) the facts of the original's retreat test (BattleSetup.retreat, ADR-0027 point 14: the hero's experience, its artifacts' worth and a Tavern town of its own owner other than the battle's; the computer's numbers, CPU-ANS-011, computed from the state at the battle, ADR-0030 points 5 and 6) and marks it for the leave question (BattleSetup.leave_question, BAT-Q65 (b): at its automatic Ballista's turn it may leave the battle or let the machine act, BAT-WAR-009), as the original's computer runs its retreat test there; a human side keeps the default facts (which never retreat) and stays unmarked until its client asks the question (CLT-Q63 (a)). The side's player is the town owner's in a siege an ally's visitor defends (TWN-SIE-001). The victory condition's hero is wanted on any side (GAM-VIC-009). Hosts that play such a player by other means than the original's computer answer the handed turn (the adventure env answers it itself, Automatic asked no more, AI-Q53). E31 T4c: GameState::start_battle (ADV-STUB-9 lifted)."
+summary  = "A battle from the map gives each side with a hero whose player does not count as human (GAM-BAT-010) the facts of the original's retreat test (BattleSetup.retreat, ADR-0027 point 14: the hero's experience, its artifacts' worth and a Tavern town of its own owner other than the battle's; the computer's numbers, CPU-ANS-011, computed from the state at the battle, ADR-0030 points 5 and 6) and marks it for the leave question (BattleSetup.leave_question, BAT-Q65 (b): at its automatic Ballista's turn it may leave the battle or let the machine act, BAT-WAR-009), as the original's computer runs its retreat test there; a human side stays unmarked until its client asks the question (CLT-Q63 (a)). Since E24 M8 T6c (MCL-Q111 (a')) every side with a hero gets the facts, a human side's too (until then the default, which never retreats): the original's computer weighs a retreat for a human's side under Auto Combat and in a quick combat (ai_battle_action 0x477EE0's question GENRLTXT 414 and offer GENRLTXT 130; GAM-BAT-017), which its host asks the player. The side's player is the town owner's in a siege an ally's visitor defends (TWN-SIE-001). The victory condition's hero is wanted on any side (GAM-VIC-009). Hosts that play such a player by other means than the original's computer answer the handed turn (the adventure env answers it itself, Automatic asked no more, AI-Q53). E31 T4c: GameState::start_battle (ADV-STUB-9 lifted)."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1487,7 +1492,7 @@ numeric  = "integer"
 
   [[rule.source]]
   kind       = "design"
-  ref        = "E08 decision 123 (the facts read only for a computer player's hero); BAT-Q65 (b) and ADR-0013 point 7 (the setup marks the sides whose controller answers); E31's epic, increment 4's T4c (AI-Q52: ADV-STUB-9 lifted by the ai lane, cross-lane); AI-Q53 (the env's answer)"
+  ref        = "E08 decision 123 (the facts read only for a computer player's hero); BAT-Q65 (b) and ADR-0013 point 7 (the setup marks the sides whose controller answers); E31's epic, increment 4's T4c (AI-Q52: ADV-STUB-9 lifted by the ai lane, cross-lane); AI-Q53 (the env's answer); MCL-Q111 (a') (the user, 2026-12-16, E24 M8 T6c: the facts for every side with a hero; design-m8 section 8.39)"
   confidence = "high"
 
 [[rule]]
@@ -1495,7 +1500,7 @@ id       = "GAM-BAT-016"
 title    = "A battle on the map with no human side is hidden"
 context  = "game"
 status   = "implemented"
-summary  = "A battle from the map whose sides' players both do not count as human (GAM-BAT-010: a computer's side, a neutral side, a monster's, guards') is marked hidden at its start (BattleState::hide with its setup), as the original treats a battle no human watches (battle_is_hidden 0x46A4A0, Quick Combat): past its 30th round the simulated combat ends it (BAT-END-004). A battle with a human side is not, nor any battle the game does not start (the env's battles, the tests'). The original fights no battle with no human side at all (ai_quick_battle 0x4270C0, the survey's section 3.6 row 1, not built: every such battle is fought, ADR-0030 point 7), so the mark is the engine's choice for those battles (AI-Q66), the original's rule for hidden ones."
+summary  = "A battle from the map whose sides' players both do not count as human (GAM-BAT-010: a computer's side, a neutral side, a monster's, guards') is marked hidden at its start (BattleState::hide with its setup), as the original treats a battle no human watches (battle_is_hidden 0x46A4A0, Quick Combat): past its 30th round the simulated combat ends it (BAT-END-004). A battle with a human side is hidden only by GAM-BAT-017 (since E24 M8 T6c: every human side's player with Quick Combat on), of which this rule is the case with no human side; no battle the game does not start is (the env's battles, the tests'). The original fights no battle with no human side at all (ai_quick_battle 0x4270C0, the survey's section 3.6 row 1, not built: every such battle is fought, ADR-0030 point 7), so the mark is the engine's choice for those battles (AI-Q66), the original's rule for hidden ones."
 numeric  = "integer"
 
   [[rule.source]]
@@ -1514,6 +1519,24 @@ numeric  = "integer"
   url        = "https://groups.google.com/d/msg/comp.sys.ibm.pc.games.strategic/_50Bsv0SEjE/LMVlK_9CiksJ"
   retrieved  = "2026-12-09"
   confidence = "medium"
+
+[[rule]]
+id       = "GAM-BAT-017"
+title    = "A battle on the map is hidden when every human side's player has Quick Combat on"
+context  = "game"
+status   = "implemented"
+summary  = "Each player has a Quick Combat setting (PlayerState::quick_combat, off at the start; hashed), which its own command GameCommand::QuickCombat { on } sets at any time while the game runs: in another's turn, in a battle, under another's level-up (a setting of the system options, past the level-up's hold), an unchanged value accepted alike; refused for an unknown player (UnknownPlayer), from the system actor (NotForSystem) and after the game's end (GameOver, GAM-END-007); never listed among the legal commands (a setting, not a move). Its event QuickCombatSet and the observation's quick_combat are its player's alone (a player's world keeps its own, never another's). A battle from the map is hidden at its start (BattleState::hide, BAT-END-004) when every side whose player counts as human (GAM-BAT-010) has it on: both of two human sides, the one human side's own; with no human side always (GAM-BAT-016). That is the original's battle_is_hidden 0x46A4A0 with a network game's copies of each player's setting (the player record's +0xE4, sent as message 1009); a hot seat's single machine setting is every human's, which its host sets for each (design-m8 section 8.39), so one rule gives both. Decided before the setup's tactics (a hidden battle keeps its phase, GAM-BAT-009) and kept: a change during the battle does not touch it. BattleStarted tells it (hidden). The setup's human flags stay as they are (GAM-BAT-010), and a hidden battle's human side is still its owner's to command: its host plays it by the computer (the server lane's session, the in-process host; E24 M8 T6c stages 3 and 4). E24 M8 T6c: GameState::set_quick_combat, start_battle."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 M8 T6c, design-m8 section 8.39, docs/exe/map.toml): battle_is_hidden 0x46A4A0 reads each human side's player record +0xE4 in a network game's battle of two humans, the machine's own Quick Combat otherwise; system_options_run 0x5B30B0 copies a changed setting into the screen player's +0xE4 and sends message 1009 (network_send 0x5545F0), game_main sends it at a network game's start (0x4EFE03), network_message's case 1009 (0x406283) stores it in the sender's record and does nothing else; battle_start's tactics test 0x462CE8 and stack_automatic 0x474BF0 read battle_is_hidden"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "design-m8 section 8.39 (the user's cut of E24 M8 T6c, 2026-12-16: Quick Combat as the original's mark, the player's setting in the game's state, in both hosts); MCL-Q110 (a), MCL-Q111 (a'), MCL-Q112 (a) (the user, 2026-12-16); ADR-0004 (the actor's own setting, no player in the payload)"
+  confidence = "high"
 
 [[rule]]
 id       = "GAM-SYS-001"
