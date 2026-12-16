@@ -1505,26 +1505,27 @@ fn replay(options: &Options) -> Result<String, String> {
                     }
                     _ => {}
                 }
+                // The hall's marks and Build's charge on the treasury as the screen shows it, each
+                // purchase's charge in (E24 M7 T8, R4-5).
                 if let Ask::Hall = ask {
                     let record = record.as_ref().ok_or("no record of the town's faction")?;
-                    let treasury = treasury.ok_or("no treasury kept")?;
+                    let treasury = treasury_now.ok_or("no treasury kept")?;
                     let town = (entry.town, faction);
                     screen.give_hall(engine.hall(town, &treasury, water, record)?);
                     continue;
                 }
                 if let Ask::Build(building) = ask {
                     let command = engine.build(entry.town, building)?;
+                    let before = engine.treasury();
                     if let Some(why) = engine.apply(command)? {
                         notes.push(format!("at {t} ms the engine refused the build: {why}"));
                         continue;
                     }
-                    let mut paid = treasury.ok_or("no treasury kept")?;
-                    let cost = record.as_ref().and_then(|r| r.entry(building));
-                    for &(resource, amount) in cost.map(|e| e.cost.as_slice()).unwrap_or_default() {
-                        if let Some(have) = paid.get_mut(usize::from(resource)) {
-                            *have -= i32::try_from(amount).unwrap_or(i32::MAX);
-                        }
-                    }
+                    let paid = windows::paid(
+                        treasury_now.ok_or("no treasury kept")?,
+                        (before, engine.treasury()),
+                    );
+                    treasury_now = Some(paid);
                     let paid_shown = panels::resource_bar_of(
                         &layout,
                         0,
