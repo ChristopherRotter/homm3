@@ -1898,3 +1898,9 @@ factionless best (the Diamond Golem) and Castle's).
 **Measured:** not benched: `quick_view` runs only in `observe` and a recording sink's `Glances`,
 which no gated workload builds (T32's measurement: +0.0002 % with the same paths); CI's bench gate
 stands for it.
+
+**Verify:** scoped with original data: all pass but `fmt` (fixed, re-checked) and coverage
+(`master`'s 4, `setup.rs:968`'s Catapult wear); `bench-check` passed (898 s), determinism and
+the original-data step too. `h3-protocol` 286 and `h3-server` 206 pass (the fold gate with the
+meeting's true view); `cargo check --workspace --all-targets` clean. `check-lane` passes (the
+lane's paths, the ai and map-client inboxes, `docs/exe/map.toml`): not `cross-lane`.
