@@ -60,13 +60,15 @@ impl Default for ClockArt {
     }
 }
 
-/// The string catalogue's keys the clock shows (`clients/text/keys.toml`).
-pub const KEYS: [&str; 5] = [
+/// The string catalogue's keys the clock shows (`clients/text/keys.toml`); since E24 M8 T6b3 the
+/// wait's for another player's level-up (`crate::timeline::WaitBox`, laid out by the host).
+pub const KEYS: [&str; 6] = [
     "map.clock.system",
     "map.clock.seconds",
     "map.clock.minute",
     "map.clock.minutes",
     "map.clock.expired",
+    "map.wait.level-up",
 ];
 
 /// The map client's own keys the clock shows (`clients/text/map/keys.toml`): a battle's chess

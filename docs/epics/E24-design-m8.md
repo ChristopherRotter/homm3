@@ -2124,3 +2124,152 @@ h3-map-view: `a_battle_clock_s_points_are_the_turn_timer_s_schedule_from_its_bas
 `a_battle_clock_s_lines_are_the_system_s_mark_and_their_text`. h3-view:
 `a_host_s_line_enters_the_log_as_it_is`; h3-battle-client: `a_host_s_line_enters_the_log_at_its_time`
 (on the installation).
+
+### 8.38 A level-up's own time and the wait for another's (M8 T6b3, 2026-12-15)
+
+**The cut** (the user, 2026-12-15): T6b3 kept whole, one pull request (offered: two, the own
+level-up's time then the wait for another's; whole). **The own level-up's time** (the user's
+choice of three: chat warnings, nothing shown, a visible countdown): warnings in the adventure
+screen's chat by the turn timer's schedule and texts from the level-up's time (the server's
+`GameClock::level_up`; its default 60 s: "30 seconds", then 9 … 1 seconds), the dialog closed at
+its run-out with the computer's choice (the server's default answer) and no box, in the seat's own
+turn and as a waiting defender; the turn's timer stopped while it holds (the server's). **The wait
+for another's level-up** (`GameClock::waits`; the user's choice of three: as the original's, a
+chat line, the wait cursor): as the original's, read at the task's start; had it shown nothing,
+the commands held silently.
+
+**What the original shows** (survey `E16-timer-survey.md` §3, §6, §7; read here, `docs/exe/map.toml`):
+
+- **The own level-up** runs on the turn's time, with the turn's warnings in the chat, and closes
+  at the turn's end with 9999, the computer's choice (`level_up_dialog_proc` 0x4F9780,
+  `ai_level_up_choice` 0x52BBD0): no box of its own. A network game's defender's dialog at its
+  own machine has 15 s (0x4F895A); the server's level-up time stands in for both (SRV-Q31, SRV-Q33).
+- **The wait** (`adventure_battle` 0x4AE3DA, read): in a network game whose defender won with its
+  owner not human on this machine, the attacker's machine, after its own level-ups and before the
+  outcomes (a lost attacker's leave, 0x4AE6AC), builds a wait dialog (`network_wait_dialog`
+  0x556AB0: the network message dialog's base, flags 0x12, a network handler pushed) and runs it
+  (`network_wait_run` 0x556BA0) for the owner: the game's generator seeded with the clock and a
+  creature drawn by `random_between(0, 111)`, again while it is 54 or 55 (the Devils); GENRLTXT 472
+  ("Waiting for remote player to pick level increase....") in the medium font over the creature's
+  battle DEF (the creature table's +0xC), run modal. Its layout (`network_text_layout` 0x490A90,
+  `network_wait_layout` 0x554C30, `network_wait_def_box` 0x554B30): the text's lines at 344 wide,
+  the box its widest line rounded up to 64 plus 40 wide, the text plus 40 high; the DEF's group 0
+  frames' box under it, 20 between (a wider DEF widens the box to it plus 40), 20 under it;
+  centred on 800 × 600; its frame (`dialog_frame_build` 0x48FF00, the size rounded up to 64) in the
+  viewing player's colours at its first draw (`network_wait_redraw` 0x554E90), the text at (20, 40)
+  (`network_text_dialog_build` 0x490820), the creature drawn shadowed (`network_wait_creature`
+  0x554CF0). At each pass of its procedure (`network_wait_proc` 0x556C20) the creature steps to
+  its group 0's next frame every 200 ms (`network_wait_step` 0x554E10; its clock 0 at the start,
+  so it steps as it opens): a creature walking in place; `adventure_tick` runs (the turn's timer
+  is paused through the whole battle's aftermath, 0x4AD4AC to 0x4AE942, so the wait never counts
+  against the turn, as the server's `waits`); the owner's message 1011 (the hero's level-up's
+  result, sent at 0x4AE3D3) closes it; an owner that drops has the hero levelled by the computer
+  on the attacker's machine (0x4AE405). No cursor of its own, no chat line, no input.
+- **An oddity:** the creature's draw reseeds the game's own generator from the clock on the
+  attacker's machine alone (`MCL-Q109`; no effect here: the server owns the game's draws). Built
+  as the original's meanwhile: a creature drawn from the window's clock among the same 110.
+
+**The shape** (the map client; *provisional* where marked):
+
+- **The turn's timer held** (h3-map-view, the loop's facts kept for the headless check:
+  `TurnClock::holds`, `Loop::timer_hold`, `Loop::timer_resume`): the window gives a hold when the
+  server's clock says the viewer's turn's timer stopped while a level-up holds the game (its own
+  `level_up`, or `waits`) and the view shows its turn (`Session::turn_held`), and a resume with
+  the server's time left once it runs again (`Session::turn_left`); the loop's timer gives no
+  warning while held, and its start and last warning move on alike at the resume (as
+  `turn_timer_resume` 0x557DF0 moves them by the pause's length).
+- **The own level-up's warnings** (`Session::level_clock`: the told time less what ran since it
+  was read, the listed `OfferClock::level_up_ms` its base): polled at each pass by T6b2's
+  `clock::DuelWarnings` (the turn timer's schedule from the level-up's time: a minute's "30
+  seconds", 9 … 1; the runner's 20 s 9 … 1), each a line heard by the chat (`Replay::hear`,
+  `ChatStart::heard`) with the warning's sound (`timeover.wav`: a heard `Said::Warning` sounds as
+  the turn timer's). The chat draws them at the map's next draw (a box or a dialog draws no chat,
+  §5.32), so a level-up's warnings show at its close, as the turn's under a dialog; the sound at
+  their time.
+- **The run-out** (`Loop::level_out`, `Hosted::outs`; `Loop::level_open`): an open hosted
+  level-up's dialog whose decision is no longer the seat's (`Session::level_open`: the server's
+  default took it) is laid out as an answered one (`window::laid_after`: the levels after it from
+  the record, the offer the record's `LevelGained` took) and closed by the host at that
+  millisecond with the server's offer chosen (its OK's close, no box), the next level's dialog
+  after it. In the seat's own turn and as a waiting defender alike. An OK clicked after the
+  server's default took the level-up sends nothing (laid out as the run-out).
+- **The wait** (`timeline::WaitBox`, `Fight::defender_wait`, `Told::Wait`, `Loop::wait_end`,
+  `Hosted::waited`; the box laid out by `Painter::wait_box` from the reading above, the creature by
+  `window::wait_creature`, the text the catalogue's `map.wait.level-up`, GENRLTXT 472): at the
+  return of a battle that left the game waiting for the defender's level-up (`Session::level_wait`:
+  the clock's `waits` while the viewer acts, a server's only: a hot seat asks the other's
+  level-up in the view, §5.42) the find's fight takes the wait's box, shown after the defender's
+  levels and before the loser's leave; the creature steps through its group 0 every 200 ms
+  (`WAIT_STEP`); no input closes it; the window ends it once the server's clock no longer says
+  the game waits. **The commands held:** the box is modal; play's view refuses every command of
+  the viewer's meanwhile without sending it (`held_refusal`: "the game waits for another
+  player's level-up").
+
+**Found:**
+
+- **The attacker's view broke at the return** (the first loopback test): the server tells a
+  waiting seat no `GameTurn` until the level-up is answered, so `Seats::await_turn` waited a
+  silence for one and failed ("nothing from the server in 60s"), and the view counted the turn as
+  passed (`turn()` none). A seat whose clock says `waits` owes no turn (`owes_turn`), and the view
+  shows its turn held (`Viewed::shows`, `level_waits`).
+- **The hot seat's seats tell `waits` too** (the in-process session's clock): another human's
+  level-up there is asked in the view (§5.42), so the wait is a server's alone.
+- **The run-out's turn came in two reads** (the runner's second try): the server's default answer
+  is a command of its own in the viewer's turn; its events cleared the seat's `legal` and its
+  `GameTurn` came in a later read, so a pass between them took the turn for passed (the expiry's
+  box, then an End Turn of the view's at its close). A seat that acts and owes its `GameTurn`
+  shows its turn (`Seats::owes`, `Viewed::shows`).
+- **The wait's creature drawn by the dialog's creature drawer** (the runner's third try: drawn
+  above the box) centres group 2 across an item's box and cuts it at the canvas's row 275, which
+  a few creatures' moving frames pass (the Griffins', 281 and 294; the Gold Dragon's, 279): the
+  wait's creature is drawn at its canvas's corner, not cut (`h3_ui::ui::Draw::Placed`: a creature
+  DEF item of no size; h3-ui is common to the client lanes).
+- **The defended battle needs its attacker's walk in sight** (the runner's first try, a hero
+  attacking from beside with no step: `MCL-STUB-39` in Blue's window): the runner's second hero
+  steps first.
+- The server tells the clocks after each command's events (`GameSession`'s refresh), so the wait
+  is known at the battle's return.
+
+**Built:** h3-map-view: `TurnClock::holds`, `Loop::timer_hold`, `Loop::timer_resume` (a held
+`TurnTimer`); a heard warning's sound; `timeline::WaitBox`, `WAIT_STEP`, `Fight::defender_wait`,
+`Told::Wait`, `timeline/hold.rs` (`Loop::level_out`, `wait_end`, `level_open`, `wait_open`, the
+host's closes, the wait's steps); `Hosted::outs`, `Hosted::waited`; the replay's wrappers;
+`clock::KEYS`'s `map.wait.level-up`. h3-ui: `ui::Draw::Placed`. h3-map-client: `Session::level_clock`, `turn_held`,
+`level_wait`, `level_open`; play's (`Hosting::level_base`, `level_waits`, the wait's refusal);
+`Seats::owes_turn`, `Seats::owes`; the window's `level_pass`, `laid_after`, `wait_creature`, the run-out and the
+wait's box at the return; `Painter::wait_box`; the loopback host's whole clock
+(`uploaded_clocked`, `uploaded_alone_clocked`). The defended battle's report line drops
+"untimed". `MCL-STUB-37` lifted; `MCL-Q109` new.
+
+**The runner** (`clients/map/games/levelup.online.window.sh [--keep]`, its command file
+`levelup.online.window.txt`, the situation `levelup.online.toml`; `COMMANDS=`, `BLUE_SECONDS=`):
+a local `h3-server` with 1-minute turns and a level-up's time of **20 s** (`[[host_rules]]
+level_up_ms = 20000`, short for a quick run; the server's default 60 s), the seeds pinned; Red's
+seat in a window under Xvfb by its keys, its battles pressed (`--pressed`), Blue's in a window on
+a second display (`--pressed`). Red's first hero (990 experience, twenty Archangels) steps onto
+fifteen Peasants: the battle pressed, its level-up held; Red idles: the nine warnings and the
+run-out closing the dialog with the server's choice. Red's second hero (a Peasant) steps east and
+attacks Blue's (an Angel, 999 experience): Blue's Angel wins; Blue's level-up in its waiting
+window, idle: its nine warnings and its run-out; meanwhile Red's window shows the wait's box,
+its turn's timer held. End Turn; Blue's turn runs out; day 2 Red quits. Expectations: both
+windows' checks whole, each its nine warnings and its run-out, Red's two battles, the wait shown
+and ended, the turn's timer held twice and running again twice with more than 30 s left; Blue's
+battle on Red's walk with its level-up; the journal: Red's three steps, the system's two default
+answers, nothing but the battle's commands between Red's attack and the system's answer of
+Blue's level-up, one End Turn of Red's, none of Blue's; both records the server's.
+
+**Run:** see the log, "M8 T6b3".
+
+**Tests** (h3-map-client, loopback): `play::tests::level::the_own_level_up_s_time_warns_and_runs_out_the_turn_s_timer_held`
+(T6a's battle against a thousand Peasants under a minute's turns and level-ups: the turn's timer
+held with its 11 s; the level-up's clock warns "30 seconds", 9 and 1 as the view counts it down;
+the host's clock past it, the server's default takes it, an offer in the record; the timer runs
+again with its 11 s; the record the server's), `…::the_attacker_waits_through_the_defender_s_level_up_run_out`
+(Red's Peasant attacks Blue's Angel after a step, both human: Red's turn held, not passed, End
+Turn refused in the view, its timer held with 51 s; Blue's waiting view, T6b2's defender, warns
+and its level-up runs out by the server's default; Red's timer runs again with its 51 s, End Turn
+taken; both records the server's). h3-map-view: `a_network_game_s_wait_for_the_defender_s_level_up_holds_the_loser_s_leave`,
+`a_hosted_level_up_run_out_closes_with_the_server_s_offer`, `the_host_holds_the_turn_s_timer_and_places_it_after`,
+`a_warning_from_outside_sounds_as_the_turn_timer_s`, `the_replay_takes_the_host_s_holds_and_closes`.
+h3-ui: `a_placed_creature_is_drawn_at_its_canvas_uncut`, `a_creature_def_item_draws_its_group_and_frame_as_shown`
+(one of no size placed).
