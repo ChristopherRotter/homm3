@@ -57,6 +57,13 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `cross-lane`, MCL-Q220 (a); **for your review,
+  nothing to do**): under `faithful` `h3_game::legal_cast_targets` lists Dimension Door's caster's
+  own tile (ADV-QUIRK-86), so the env's door masks (`h3-sim/src/adventure/action.rs`) hold it;
+  `computer/walk/door.rs` never targets its start. The faithful core hash moved with the flag
+  (`shared/e24-m6-t5f2-door-quirk`): both bot reports' `engine` line patched, regenerated on the
+  branch with nothing else moved; `h3-sim`'s tests pass unchanged.
+
 - 2026-12-15 (the town lane, E09 T91f; **for your CT-99 (L8), nothing now**): E18's town tree is
   complete (T91a to T91f; the survey's CT-104 marked done by E09's builds in your paths). For the
   encounter sampler from the part's lines: `TownRuleset::lines()`, `steps()`, `index_of`,

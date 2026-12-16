@@ -31,13 +31,14 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_game::GameRuleset;
+use h3_map::model::Pos;
 use h3_protocol::wire::game::{ArmyStack, GameObservation, HeroInfo, HeroLooks, MapHero, Town};
 use toml::{Table, Value};
 
 use super::{Creatures, int, row};
 use crate::art::MapArt;
 use crate::finds::HeroShown;
-use crate::live::TOWN_CLASS;
+use crate::live::{TOWN_CLASS, TownName};
 use crate::status::town_name_value;
 
 /// A random town's class: its template's entrance is a town's.
@@ -345,6 +346,43 @@ fn town_status(town: &Town, picks: Option<u64>, creatures: &Creatures) -> Table 
         .sum::<i64>();
     t.insert("income".into(), Value::Integer(gold));
     t
+}
+
+/// The view's towns as Town Portal's list names them in play (E24 M6 T5f2, design-m6 §6.30,
+/// `crate::casts::portal_list`): each town's entrance (its file's object's, else its anchor) and
+/// its name as a table gives it (as [`crate::status::town_name_value`]: a listed name's record,
+/// the map's text, else the client's pick by `picks`), in the view's order; none past a byte.
+#[must_use]
+pub fn portal_towns(
+    observation: &GameObservation,
+    art: &MapArt,
+    picks: Option<u64>,
+) -> Vec<(Pos, TownName)> {
+    observation
+        .towns
+        .iter()
+        .filter_map(|town| {
+            let a = town.anchor;
+            let [x, y, z] = town_entrance(art, town).unwrap_or([
+                i64::from(a.x),
+                i64::from(a.y),
+                i64::from(a.level),
+            ]);
+            let byte = |v: i64| u8::try_from(v).ok();
+            let (Some(x), Some(y), Some(z)) = (byte(x), byte(y), byte(z)) else {
+                return None;
+            };
+            let at = Pos { x, y, z };
+            let name = match &town.listed {
+                Some(listed) => TownName::Record(crate::status::listed_town(listed)),
+                None if town.name.is_empty() => {
+                    TownName::Record(crate::picks::town_name(town.faction, town.town, picks))
+                }
+                None => TownName::Own(town.name.clone()),
+            };
+            Some((at, name))
+        })
+        .collect()
 }
 
 /// A town's entrance: its file's object at its anchor's first visitable cell.

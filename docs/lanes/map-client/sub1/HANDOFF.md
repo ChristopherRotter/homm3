@@ -60,10 +60,15 @@ lane HANDOFF's (three sessions).
   Air a notice `MCL-STUB-109`; MCL-Q217 (b) built (`Bugs::Fixed` sets the adventure cursor, the
   comparisons keep the original's); the book's Escape close; `cast-visions`, `cast-disguise`,
   `cast-escape` exact; `book-casts.window.txt` 178 of 178 frames exact; `MCL-STUB-107` narrowed;
-  design §6.29). **Next: T5f2** (the casts with a target in play: the door's and the scuttle's
-  dialogs with the engine's targets, how they reach a server's client asked at its start; Town
-  Portal's list from Advanced; the engine's change of MCL-Q220 (a), `cross-lane`: Dimension Door
-  onto the caster's own tile under `faithful`; a window game; `MCL-STUB-107` lifted).
+  design §6.29). **T5f2 done** 2026-12-16 (taken whole by the user: the casts with a target in
+  play; the targets by `GameQuery::CastTargets`, the user's choice, protocol v145, its answer
+  with the refusal the original shows before the dialog, `cross-lane` server; MCL-Q220 (a)'s
+  engine change, `ADV-QUIRK-86` registered by the shared #1713, `cross-lane` adventure; the
+  door's and the scuttle's dialogs and Town Portal's list from Advanced in play;
+  `cast-door-own` exact; `book-targets.window.txt` 222 of 222 frames exact; `MCL-STUB-107`
+  lifted; design §6.30): **T5 done.** **Next: T6** (the other visit windows: a Shipyard, a
+  market, an Altar of Sacrifice, a Hill Fort, a University, a map Tavern; likely cut at its
+  start with the user).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -73,11 +78,22 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T5f1's (`map-client/e24-m6-t5f1`, not `cross-lane`): watch it until
-  it merges. T5e's #1696 merged 2026-12-15.
+- **Open pull requests:** the shared #1713 (`shared/e24-m6-t5f2-door-quirk`, `cross-lane`: the
+  flag and the re-hash) **merges first**, then T5f2's (`map-client/e24-m6-t5f2`, `cross-lane`:
+  adventure, server, battle, ai; it contains #1713's branch). Watch both until they merge.
 
 ## Recent sessions
 
+- **2026-12-15 night to 12-16, M6 T5f2** (the PC's originals staged first, then offline; #1702
+  had merged; the clients baseline from 23:05). **Taken whole by the user** (four offered:
+  three, two by spell, the engine first, whole); the targets by a new `GameQuery` (three
+  offered: the query, a `Host` read with the wire stubbed, the book's answer). One worker agent
+  built it; the session's server stopped after 1 h 40 min overnight (the engine, play, the
+  recording and the window game pushed; the docs on disk) and the worker was resumed from its
+  transcript at 09:15 (about 3 h more, two `master` merges: the protocol v143 and v144 taken
+  meanwhile, v145 kept). The quirk flag's registry is shared: a `shared/` pull request (#1713)
+  beside the lane's. A slip at the start: `git log` and `status` ran in the user's repo folder
+  (no lock left: checked at once).
 - **2026-12-15 evening, M6 T5f1** (the PC's originals staged first, then offline; #1696 had
   merged; the clients baseline verified on f33eb08, light gates only; the VM restarted once at
   the start, nothing lost; Wine set up). T5f cut in two by the user (four offered: two by
@@ -94,11 +110,3 @@ lane HANDOFF's (three sessions).
   after about 1 h (VM restarted ~15:55, its commits pushed, its coverage fix on disk) and
   resumed from its transcript at 18:36 (about 40 min more). A slip at the start: `git status`,
   `log` and `branch` ran in the user's repo folder (no lock left: checked at once).
-- **2026-12-14 night to 12-15, M6 T5d2b2** (the PC's originals staged first, then offline;
-  #1657 had merged; the clients baseline already verified on dff60b7, light gates only; Wine set
-  up). Taken whole by the user (three offered: whole, cut by fix, engine first). One worker
-  agent built it; the session's server stopped after 48 minutes overnight (the engine's commits
-  pushed, the rest kept on disk) and the worker was resumed from its transcript next morning
-  (about 2.6 h more). `cast-portal-guild` dropped (the agent's choice: the book's close with no
-  cast is unbuilt and no screen is kept while the book shows). A slip at the start: `git log` and
-  `status` ran in the user's repo folder (no lock left).

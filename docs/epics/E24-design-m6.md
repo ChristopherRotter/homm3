@@ -2261,3 +2261,85 @@ list from Advanced, MCL-Q220 (a)'s engine change; `MCL-STUB-107` narrowed to the
   seat's `play`, the server's connection behind the same seam; not played over the wire here);
   Summon Boat's failed draw (337) and Disguise in play covered by the tests alone
   (`casts::tests::played`, `play::tests`), the window game's seed drawing 336.
+
+## 6.30 The casts with a target in play (M6 T5f2, 2026-12-15)
+
+T5f's second half (§6.29's cut), **taken whole by the user** at its start (four offered: three,
+two by spell, the engine first, whole): Dimension Door's and Scuttle Boat's dialogs and Town
+Portal's list from Advanced in play on the engine's targets, **asked by a query** (the user's
+choice of three: a new `GameQuery`, a `Host` read with the wire stubbed, the book's answer
+carrying them), and MCL-Q220 (a)'s engine change.
+
+- **Read:** nothing new of the executable; §6.27's reading of the door's dialog (the lifted
+  caster's tile free) and §6.28's list stand. **Recorded** (each twice under Wine, the timelines
+  and `[[cast]]` tables the same, every frame exact against the viewer, no masks):
+  `cast-door-own` (`seq-cast-door`; 32 lines, 10 screens): the door's cursor over Luna's own tile
+  (12, 14) at 400 (its point at 429), the click at 500 lands her where she stands through
+  `hero_relocate` (the view dissolved, the corner unchanged (3, 6)), at 764 the points 1760 to
+  1460 and the mana 30 to 5, the cursor of the tile under the mouse (frame 2) then; the
+  `[[cast]]`'s `to` her own tile. The first run's viewer missed the points' line (a new
+  sequence has no recorded points: the timeline copied in, `frames --reuse` exact).
+- **The engine** (`cross-lane`, the user's consent; MCL-Q220 (a)): **`ADV-QUIRK-86`**
+  (`quirk.adventure.door_onto_own_tile`, `QuirkFlag(92)`, fix-optional: on in `faithful`, off in
+  `strict-fixed`), registered by the separate `shared/e24-m6-t5f2-door-quirk` (`h3-content` is a
+  shared path; the battle lane's `packs/base/core.toml` and `h3-harvest`'s profile text; the
+  faithful core hash 0xd5626d0974be8038 (master's after E09 T92) → 0xb2c741512b0dece8: the 176 adventure replays'
+  `ruleset_hash`, `h3-server`'s record test, the bot reports' `engine` line; `docs/06-security.md`'s
+  "A cast's targets"), which must merge first. `h3_adventure`: the door's free test leaves the
+  caster out under the flag (`door_caster`: its check, its listing `cast_targets`, its effect, an
+  arrival from its tile to it, charged as any landing), ADV-SPL-008 amended; and
+  `check_cast_ready` (the hero's tests before a target: the door's points and casts of the day,
+  Town Portal's points, towns and boat). `h3_game`: `cast_target_refusal` (`check_cast`'s tests
+  but the target's own, `check_cast_ready`), GAM-SPL-001 amended. No golden replay (180 and the
+  three shipped), bot report or `h3-sim` test moved; the computer's door walk never targets its
+  start (`computer/walk/door.rs` picks a node past it). **Protocol v145** (E09 T92a and E12 T31 took v143 and v144):
+  `GameQuery::CastTargets { hero, spell }` answered by `GameAnswer::CastTargets { hero, spell,
+  targets, refused }`: the targets of `legal_cast_targets` and (*provisional*, the agent's
+  addition to the user's choice) the cast's first refusal before its target, so that play shows
+  the boxes the original shows before its dialog (126, 339, 748, 685; Town Portal's 126, 125,
+  136): the engine refuses a spell with a target sent without one (`MapCastError::Target`) before
+  those tests, and an empty list does not say which.
+- **Built** (E24 M6 T5f2, *provisional*, the agent's choices):
+  - **The book's close waits for the targets** (`crate::book_play`): a place's press on Dimension
+    Door, Scuttle Boat or Town Portal from Advanced asks `Session::cast_targets`
+    (`GameQuery::CastTargets`, asked without waiting); the book closes on the spell once they
+    came, at once in-process; a server's answer later: **the book shown meanwhile, its inputs
+    dropped**, the host polling it (`Dialog::waits`) — *provisional* (a server's wait is not
+    the original's; a cursor or a hint for it not drawn).
+  - **The routing** (`crate::cast_play::closed`): the engine's refusal before the target its box
+    (`casts::refused`, free; none: the close with no spell), else the cast given to the loop
+    with no fact (`casts::targeting`): the door's or the scuttle's with the engine's targets
+    (`Cast::targets`, the dialog's cursor: `Loop::target_takes` reads them in place of the map's
+    test, so the own tile is a target under `faithful` alone), its cancel's 732 laid out with
+    it; Town Portal's with its list (`casts::portal_list` over `engine::portal_towns`: the
+    view's towns by their file's entrances, named as a table names them; the list laid out by
+    `Painter::cast_gate`, given with the cast: `Loop::add_cast`'s `gate`).
+  - **The choice asked of the host** (`Loop::target_asked`, `TargetAsked`): a click on a tile
+    the dialog takes, the list's OK, with the cast unanswered, asks its answer and changes
+    nothing; the dialog or the list stays, its closes (another click, the right button, Escape,
+    Cancel) dropped until the answer — *provisional* (over a server the dialog waits; in-process
+    the answer comes in the click's pass); the host casts at the target (`Session::cast` with
+    it, `crate::cast_play::chosen`) and gives the engine's answer in the cast's place
+    (`casts::answered`, `Loop::add_target`, `Replay::add_target`: the loop run again from the
+    choice, the cast kept in `start` too): the door's landing (`HeroTeleported`, the reveal, the
+    engine's points, `Cast::points`), its 71 (charged, its points too), the scuttled boat
+    (`BoatScuttled`), 338; a refusal with no box of the original's (the spell points, the host's
+    words) closes the dialog free with no fact — *provisional* (the original has no such case).
+    The window answers a target asked before a change at or after it is shown, and makes its
+    frame anew after the answer. **The cancel** asks nothing: the door's and the scuttle's 732
+    (free, the door's minimap first), the list's nothing.
+  - `MCL-STUB-107` lifted (its entry and markers removed).
+- **Played:** `clients/map/games/book-targets.window.txt` on `map/book/book-targets.toml`'s map
+  with `--drawn-cursor` (Luna at (12, 14) with 100 spell points, Air Magic at Basic, Water Magic
+  at Expert, Earth Magic at Advanced, the book of Scuttle Boat, Town Portal and Dimension Door;
+  a lake with an empty boat on (18, 13); Red's two towns): Scuttle Boat on the boat (sunk, its
+  box dissolved), the door's dialog cancelled by the right button (732), the door onto (13, 10)
+  (the landing), the door onto her own tile (`ADV-QUIRK-86`: the landing in place), the day's
+  third door refused before its dialog (339 with her name), Town Portal's list of the two towns,
+  the second chosen and OK'd (the landing on (28, 6)). **222 of 222 frames read back exact, 222 of
+  222 changes the headless loop's, 257 of 257 made afresh the same** (the first runs found the
+  window showing the click's frame before the answer: fixed above).
+- **Left:** a server's window game with a cast with a target (the query and the cast go through
+  the `Host` seam, not played over the wire here); the door from a boat and onto a boat's tile
+  (the engine's: tested, not recorded); Scuttle Boat's failed draw (338) and the door's 71 in
+  play by the tests alone; an empty Town Portal list (every town visited: only Cancel).

@@ -12,6 +12,15 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `shared/e24-m6-t5f2-door-quirk`, `cross-lane`,
+  MCL-Q220 (a); **in your paths; for your review, nothing to do**): one fix-optional quirk flag,
+  `quirk.adventure.door_onto_own_tile` (`DOOR_ONTO_OWN_TILE`, `QuirkFlag(92)`, ADV-QUIRK-86), the
+  registry's 93 positions, on in `faithful`, off in `strict-fixed`, read by the door
+  (`map-client/e24-m6-t5f2`); moved `faithful`'s core hash (master's 0xd5626d0974be8038 →
+  0xb2c741512b0dece8); `strict-fixed`'s, the synthetic pack's and every part hash unchanged. In
+  your paths: `h3-harvest`'s profile text and `packs/base/core.toml`'s two profiles (the flags,
+  the comments' `ADV-QUIRK-86`); your battle replays compile the synthetic pack, untouched.
+
 - 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`, `cross-lane` with the user's consent;
   **in your paths; for your review, nothing to do**): a new hero effect kind `creature_upgrade`
   (`HeroEffect::CreatureUpgrade { from, to }`, a specialty's only, `MAX_UPGRADE_SOURCES` 8; pack

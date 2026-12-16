@@ -27,7 +27,8 @@ use h3_heroes::{
 
 use crate::command::{
     Actor, AltarAnswer, Answer, ArenaChoice, ChestChoice, Consent, GameCommand, HillFortAnswer,
-    HireAnswer, MarketAnswer, SchoolChoice, SkillOffer, TavernAnswer, UniversityAnswer,
+    HireAnswer, MapCastError, MarketAnswer, SchoolChoice, SkillOffer, TavernAnswer,
+    UniversityAnswer,
 };
 use crate::manage::Manage;
 use crate::state::Together;
@@ -451,6 +452,31 @@ pub fn legal_cast_targets(
         return Vec::new();
     }
     state.cast_targets(rules, player, (hero, spell))
+}
+
+/// Why `actor`'s hero `hero` may not cast `spell`, a spell with a target (Scuttle Boat, Dimension
+/// Door, Town Portal from Advanced), whatever its target (GAM-SPL-001; E24 M6 T5f2, the map
+/// client's `GameQuery::CastTargets`, design note `E24-design-m6.md` §6.30): the first test of
+/// `apply`'s cast but the target's own that it fails, in the original's order (the ground's, the
+/// door's movement points and casts of the day, Town Portal's points, towns and boat: the
+/// refusals the original shows before its target dialog or its town list opens); a spell that
+/// names no target at the hero's mastery `MapCastError::Target`. None when they pass (then
+/// [`legal_cast_targets`] lists its targets, none for a Scuttle Boat with no boat in reach), and
+/// none when the actor's turn is not running or it has an open decision (no target either).
+// rule: GAM-SPL-001
+pub fn cast_target_refusal(
+    state: &GameState,
+    rules: &GameRuleset,
+    actor: Actor,
+    (hero, spell): (HeroId, SpellId),
+) -> Option<MapCastError> {
+    let Actor::Player(player) = actor else {
+        return None;
+    };
+    if state.check_ready(player).is_err() {
+        return None;
+    }
+    state.check_cast_ready(rules, player, (hero, spell)).err()
 }
 
 /// The management commands `actor` may give on its hero `hero` now but the splits (GAM-MAN-002;

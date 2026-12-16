@@ -154,8 +154,8 @@ pub use h3_towns::{
 /// T68b its `pond`'s week.
 pub use h3_towns::{Counts, GuildSlots, PondDraw, Summoned};
 pub use legal::{
-    default_answer, hire_range, legal_cast_targets, legal_commands, legal_management, legal_moves,
-    legal_route, legal_town_management, monster_glance, split_range,
+    cast_target_refusal, default_answer, hire_range, legal_cast_targets, legal_commands,
+    legal_management, legal_moves, legal_route, legal_town_management, monster_glance, split_range,
 };
 pub use looks::{HeroLook, HeroLooks};
 pub use manage::{Manage, ManageError, MeetingPart};

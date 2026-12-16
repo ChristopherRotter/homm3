@@ -172,7 +172,8 @@ use crate::panels;
 use crate::picks::Picks;
 use crate::reach::{
     AnswerAsked, AnswerKey, BattleAsked, BookAsked, Closing, Fought, HeroAsked, Hosted, LevelAsked,
-    Pick, Reach, RevisitAsked, Stand, ThievesAsked, TownAfter, TownAsked, TownOpened, WalkAsked,
+    Pick, Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAfter, TownAsked, TownOpened,
+    WalkAsked,
 };
 use crate::scene::ViewAt;
 use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};
@@ -2508,6 +2509,8 @@ pub struct Loop {
     /// T5e part B, design-m6 §6.28).
     cast_gates: Arc<Vec<Option<Arc<TownGate>>>>,
     gating: Option<Gating>,
+    /// Play's cast at the target chosen asked of the host (E24 M6 T5f2, [`Loop::target_asked`]).
+    target_asked: Option<TargetAsked>,
     /// The engine's walks ([`Start::moves`]), the next one's place among them, the one under way
     /// and its step, the tiles the walks explored and the step off the record found in this
     /// millisecond (E24 M4 T4a2).
@@ -2986,18 +2989,23 @@ enum Then {
 }
 
 /// A cast's target dialog over the map (E24 M6 T5e, design-m6 §6.27: `door_target_proc`
-/// 0x491900, `scuttle_target_proc` 0x491D00): the cast, the recording's facts, and whether the
-/// cell the mouse last moved to takes it (the window manager's +0x38: −1 as it opens).
+/// 0x491900, `scuttle_target_proc` 0x491D00): the cast's place among the loop's casts (since E24
+/// M6 T5f2: play's answer given there, [`Loop::add_target`]), the cast, the recording's facts,
+/// and whether the cell the mouse last moved to takes it (the window manager's +0x38: −1 as it
+/// opens).
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Targeting {
+    index: usize,
     cast: Box<Cast>,
     accept: bool,
 }
 
-/// Town Portal's town list open over the map (E24 M6 T5e part B, design-m6 §6.28): the cast, the
-/// recording's facts, and the dialog as last drawn.
+/// Town Portal's town list open over the map (E24 M6 T5e part B, design-m6 §6.28): the cast's
+/// place among the loop's casts (E24 M6 T5f2), the cast, the recording's facts, and the dialog as
+/// last drawn.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Gating {
+    index: usize,
     cast: Box<Cast>,
     open: Arc<TownGate>,
 }
@@ -3373,6 +3381,7 @@ impl Loop {
             book_closing: false,
             targeting: None,
             cast_gates: Arc::new(start.cast_gates.clone()),
+            target_asked: None,
             gating: None,
             moves: start.moves.clone().map(Arc::new),
             host: start.host.clone().map(Arc::new),
@@ -3677,12 +3686,41 @@ impl Loop {
     /// The host's cast at the hosted book's close (E24 M6 T5f1, design-m6 §6.29): the engine's
     /// answer turned into a cast as a recording's table gives it (`crate::casts::played`; its
     /// `at` the close's millisecond, [`crate::casts::CLOSED`] for a close with no spell) and its
-    /// box laid out (none for a cast that shows none), after the known ones; given before the
-    /// close's [`Loop::close_book`], whose millisecond plays it ([`Loop::dialog_gone`]).
-    pub fn add_cast(&mut self, cast: Cast, laid: Option<Arc<MessageBox>>) {
+    /// box laid out (none for a cast that shows none), since E24 M6 T5f2 (design-m6 §6.30) a cast
+    /// with a target's (`crate::casts::targeting`: the dialog's cancel's 732) and Town Portal's
+    /// list laid out (`gate`), after the known ones; given before the close's
+    /// [`Loop::close_book`], whose millisecond plays it ([`Loop::dialog_gone`]).
+    pub fn add_cast(
+        &mut self,
+        cast: Cast,
+        laid: Option<Arc<MessageBox>>,
+        gate: Option<Arc<TownGate>>,
+    ) {
         Arc::make_mut(&mut self.casts).push(cast);
         Arc::make_mut(&mut self.cast_boxes).push(laid);
-        Arc::make_mut(&mut self.cast_gates).push(None);
+        Arc::make_mut(&mut self.cast_gates).push(gate);
+    }
+
+    /// Play's cast at the target chosen in its dialog or Town Portal's list asked of the host (E24
+    /// M6 T5f2, design-m6 §6.30): a click on a tile the dialog takes, the list's OK, for a cast
+    /// the host gave with no answer (`crate::casts::targeting`); the dialog stays, the click
+    /// changes nothing, until [`Loop::add_target`].
+    #[must_use]
+    pub const fn target_asked(&self) -> Option<TargetAsked> {
+        self.target_asked
+    }
+
+    /// The host's answer to the target `asked` (E24 M6 T5f2: `crate::casts::answered`, the
+    /// engine's facts of the cast at that target) and its box laid out (71, 338; none for a
+    /// landing or a sunk boat), in the cast's place; the question cleared.
+    pub fn add_target(&mut self, asked: &TargetAsked, cast: Cast, laid: Option<Arc<MessageBox>>) {
+        if let Some(at) = Arc::make_mut(&mut self.casts).get_mut(asked.cast) {
+            *at = cast;
+        }
+        if let Some(at) = Arc::make_mut(&mut self.cast_boxes).get_mut(asked.cast) {
+            *at = laid;
+        }
+        self.target_asked = None;
     }
 
     /// The Thieves' Guild's window asked of the host (E24 M7 T6b4, design-m7 §7.44): in play with
@@ -8356,6 +8394,7 @@ impl Loop {
     /// (recorded: the objects' step at 300, the next one strictly past the deadline, at 361).
     fn target_open(&mut self, t: u32, cast: Cast) {
         self.targeting = Some(Targeting {
+            index: self.next_cast.saturating_sub(1),
             cast: Box::new(cast),
             accept: false,
         });
@@ -8396,11 +8435,27 @@ impl Loop {
         {
             self.target_moved(&mut targeting, at);
         }
+        // Play's target asked of the host (E24 M6 T5f2): the dialog's closes wait for its answer.
+        let asked = self.target_asked.is_some();
         match action {
-            Action::Click(_) | Action::Press(_) if targeting.accept => {
-                self.target_chosen(t, targeting.cast)
+            Action::Click(_) | Action::Press(_) if targeting.accept && !asked => {
+                // The cell taken (the mouse's move set it): a tile of the map.
+                let [c, r] = self.column.unwrap_or_default();
+                let byte = |v: i32| u8::try_from(v).unwrap_or(u8::MAX);
+                let tile = Pos {
+                    x: byte(self.view.x.saturating_add(c)),
+                    y: byte(self.view.y.saturating_add(r)),
+                    z: self.view.z,
+                };
+                match self.target_answer(t, (targeting.index, &targeting.cast), tile) {
+                    Some(cast) => self.target_chosen(t, cast),
+                    None => {
+                        self.targeting = Some(targeting);
+                        Ok(())
+                    }
+                }
             }
-            Action::RightPress | Action::BoxKey(Key::Cancel) => {
+            Action::RightPress | Action::BoxKey(Key::Cancel) if !asked => {
                 self.target_cancelled(t, *targeting.cast)
             }
             _ => {
@@ -8408,6 +8463,29 @@ impl Loop {
                 Ok(())
             }
         }
+    }
+
+    /// The cast the choice of `target` at `t` closes the dialog or list with (E24 M6 T5f2,
+    /// design-m6 §6.30): a recording's own; play's the host's answer in the cast's place `index`
+    /// once given ([`Loop::add_target`]), else none, the target asked of the host (once).
+    fn target_answer(
+        &mut self,
+        t: u32,
+        (index, cast): (usize, &Cast),
+        target: Pos,
+    ) -> Option<Box<Cast>> {
+        if !cast.played || cast.answered {
+            return Some(Box::new(cast.clone()));
+        }
+        if let Some(given) = self.casts.get(index).filter(|c| c.answered) {
+            return Some(Box::new(given.clone()));
+        }
+        self.target_asked.get_or_insert(TargetAsked {
+            at: t,
+            cast: index,
+            target,
+        });
+        None
     }
 
     /// The target dialog's mouse move to `at` (`door_target_proc` 0x4919C3 on): the cursor's
@@ -8426,7 +8504,7 @@ impl Loop {
         self.column = Some(column);
         let tile = self.rules.tile_at(self.view, at);
         let spell = targeting.cast.spell;
-        targeting.accept = self.target_takes(spell, tile);
+        targeting.accept = self.target_takes(&targeting.cast, tile);
         let frame = match (targeting.accept, spell) {
             (false, _) => self.rules.arrow,
             (true, SCUTTLE_BOAT) => self.rules.cast.scuttle_cursor,
@@ -8435,12 +8513,20 @@ impl Loop {
         [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, frame];
     }
 
-    /// Whether the target dialog of `spell` takes the tile `at` (no fog test, no owner test):
+    /// Whether the target dialog of `cast` takes the tile `at` (no fog test, no owner test):
     /// Scuttle Boat an empty boat there (class 8 with the entrance bit), Dimension Door a tile
     /// with neither an object's blocked bit (0x100) nor an entrance (0x1000: an object's visit,
     /// a hero standing there, an empty boat), the lifted caster's own tile free (`hero_hide`
-    /// cleared it); off the map nothing (*provisional*: the original reads past it).
-    fn target_takes(&self, spell: u8, [x, y, z]: [i32; 3]) -> bool {
+    /// cleared it); off the map nothing (*provisional*: the original reads past it). In play
+    /// (E24 M6 T5f2, design-m6 §6.30) the engine's targets ([`Cast::targets`]: `ADV-QUIRK-86`'s
+    /// own tile under `faithful` alone).
+    fn target_takes(&self, cast: &Cast, [x, y, z]: [i32; 3]) -> bool {
+        if let Some(targets) = &cast.targets {
+            return targets
+                .iter()
+                .any(|p| [i32::from(p.x), i32::from(p.y), i32::from(p.z)] == [x, y, z]);
+        }
+        let spell = cast.spell;
         let empty_boat = self
             .boats
             .empty
@@ -8476,6 +8562,11 @@ impl Loop {
                 self.cast_told(t, *cast, 338)
             }
             Some(_) => Err(Unplayable::Spell(cast.spell)),
+            // Play's answer showing nothing (E24 M6 T5f2: a refusal with no box of the
+            // original's): the dialog closed free, as Town Portal's list's cancel.
+            None if cast.played && cast.to.is_none() && cast.scuttled.is_empty() => {
+                self.cast_closed(t, &cast)
+            }
             None if cast.spell == DIMENSION_DOOR => {
                 let at = cast.to.map(|p| [i32::from(p.x), i32::from(p.y)]);
                 if at.is_none() || at != tile {
@@ -8489,7 +8580,12 @@ impl Loop {
 
     /// The target dialog closed cancelled (GENRLTXT 732, free): Dimension Door's minimap drawn
     /// first (`minimap_redraw` 0x41D312), Scuttle Boat's not; the facts' box 732, else refused.
-    fn target_cancelled(&mut self, t: u32, cast: Cast) -> Result<(), Unplayable> {
+    fn target_cancelled(&mut self, t: u32, mut cast: Cast) -> Result<(), Unplayable> {
+        // Play's cancel (E24 M6 T5f2): nothing reaches the engine, the box laid out with the cast
+        // ([`Loop::add_cast`]).
+        if cast.played && !cast.answered {
+            cast.told = Some(CastBox::Cancelled.record());
+        }
         if cast.told != Some(CastBox::Cancelled.record()) {
             return Err(Unplayable::Cast(t));
         }
@@ -8515,6 +8611,7 @@ impl Loop {
             .ok_or(Unplayable::Spell(cast.spell))?;
         self.drawn.gate = Some(Arc::clone(&open));
         self.gating = Some(Gating {
+            index: self.next_cast.saturating_sub(1),
             cast: Box::new(cast),
             open,
         });
@@ -8564,7 +8661,29 @@ impl Loop {
                     gating.open = Arc::new(open);
                     self.drawn.gate = Some(Arc::clone(&gating.open));
                 }
-                TownGateAnswer::Ok(i) => return self.gate_chosen(t, *gating.cast, i),
+                // Play's choice asked of the host (E24 M6 T5f2): until its answer the list's
+                // closes change nothing but its buttons.
+                TownGateAnswer::Ok(_) | TownGateAnswer::Cancel if self.target_asked.is_some() => {
+                    gating.open = Arc::new(open);
+                    self.drawn.gate = Some(Arc::clone(&gating.open));
+                }
+                TownGateAnswer::Ok(i) => {
+                    // The row chosen is one of the list's towns.
+                    let none = Pos { x: 0, y: 0, z: 0 };
+                    let entrance = (gating.cast.gate.as_ref())
+                        .and_then(|towns| towns.get(i))
+                        .map_or(none, |town| town.entrance);
+                    return match self.target_answer(t, (gating.index, &gating.cast), entrance) {
+                        Some(cast) => self.gate_chosen(t, *cast, i),
+                        // The list as its OK left it until the answer.
+                        None => {
+                            gating.open = Arc::new(open);
+                            self.drawn.gate = Some(Arc::clone(&gating.open));
+                            self.gating = Some(gating);
+                            Ok(())
+                        }
+                    };
+                }
                 TownGateAnswer::Cancel => return self.gate_cancelled(t, &gating.cast),
             }
         }
@@ -8697,6 +8816,7 @@ impl Loop {
             if cast.spell == DIMENSION_DOOR {
                 self.draw_minimap();
                 self.spend(t);
+                self.cast_points(cast);
             }
             self.spend_mana(cast.mana);
         }
@@ -8983,16 +9103,22 @@ impl Loop {
         self.column = None;
         self.moved();
         self.spend(t);
-        // Play's points after the landing, the engine's (E24 M6 T5f1): memory's in a recording.
+        self.cast_points(cast);
+        self.spend_mana(cast.mana);
+        self.choose(t, true);
+        self.resume(t, queued)
+    }
+
+    /// Play's movement points of the selected hero after `cast`, the engine's ([`Cast::points`]:
+    /// E24 M6 T5f1's landing, since E24 M6 T5f2 Dimension Door's failure too); memory's in a
+    /// recording.
+    fn cast_points(&mut self, cast: &Cast) {
         if let (Some(points), Some(i)) = (cast.points, self.selected_hero())
             && let Some(hero) = self.kingdom.heroes.get_mut(i)
         {
             hero.points = i32::try_from(points).unwrap_or(i32::MAX);
             hero.movable = points > 0;
         }
-        self.spend_mana(cast.mana);
-        self.choose(t, true);
-        self.resume(t, queued)
     }
 
     /// The underground's command (`adventure_command` 0x409F6B; E24 M3 T6b2, design §4.14): on

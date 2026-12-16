@@ -25,6 +25,22 @@ start, e.g. (a) the view in the observation (the level, the stacks, the facts; n
 
 ## Inbox
 
+- 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `map-client/e24-m6-t5f2` and
+  `shared/e24-m6-t5f2-door-quirk`, `cross-lane` with the user's consent, MCL-Q220 (a); **built in
+  your crates and docs; for your review, nothing to do**): **ADV-QUIRK-86**
+  (`quirk.adventure.door_onto_own_tile`, `QuirkFlag(92)`, fix-optional, the ledger's entry):
+  Dimension Door's target on the caster's own tile accepted under `faithful` (a landing in place,
+  charged as any: the points, the cost, the day's door), refused under `strict-fixed`
+  (`NotFree`): `state/door.rs`' `door_caster` in the check, the listing (`spells.rs`
+  `cast_targets`) and the effect; `AdventureState::check_cast_ready` (the hero's tests before a
+  target; `portal_ready` now `pub(super)`); `h3_game::cast_target_refusal` and
+  `GameState::check_cast_ready` (with `caster_on` and `spell_known`, `check_cast`'s tests 1 to 3
+  shared, over E09 T92c's computer Town Portal); ADV-SPL-008 and GAM-SPL-001 amended; tests in
+  `state/tests/door.rs`, `tests/casts.rs`, and the test faithful profile (`testing.rs`) with the
+  flag. The faithful core hash with the flag 0xb2c741512b0dece8 (the shared branch patched the
+  176 replays' `ruleset_hash`); no checkpoint or final hash moved (the 180 and the three shipped
+  verified). Your ids: ADV-QUIRK next 87.
+
 - 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`, `cross-lane` with the user's consent;
   **in your paths; for your review, nothing to do**): Gelu's and Dracon's upgrade specialty (the
   core's new hero effect `creature_upgrade`, pack format v56, core ruleset hash v56: `faithful`'s

@@ -30,11 +30,12 @@ use core::iter;
 use crate::clock::{ChatLine, Said};
 use crate::finds::HeroShown;
 use h3_ui::message::MessageBox;
+use h3_ui::town_gate::Open as TownGate;
 
 use crate::live::{Buttons, Cast, Stack};
 use crate::reach::{
     AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, LevelAsked, Reach,
-    RevisitAsked, Stand, ThievesAsked, TownAsked, WalkAsked,
+    RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
 };
 use crate::sound::Cue;
 use crate::timeline::{
@@ -458,10 +459,30 @@ impl Replay {
         }
     }
 
-    /// The host's cast at the hosted book's close (E24 M6 T5f1, [`Loop::add_cast`]) given to every
-    /// loop kept, before its [`Replay::close_book`], which runs the loop again.
-    pub fn add_cast(&mut self, cast: &Cast, laid: Option<&Arc<MessageBox>>) {
-        self.each(|l| l.add_cast(cast.clone(), laid.cloned()));
+    /// The host's cast at the hosted book's close (E24 M6 T5f1, [`Loop::add_cast`]; since E24 M6
+    /// T5f2 with Town Portal's list laid out) given to every loop kept, before its
+    /// [`Replay::close_book`], which runs the loop again.
+    pub fn add_cast(
+        &mut self,
+        cast: &Cast,
+        laid: Option<&Arc<MessageBox>>,
+        gate: Option<&Arc<TownGate>>,
+    ) {
+        self.each(|l| l.add_cast(cast.clone(), laid.cloned(), gate.cloned()));
+    }
+
+    /// Play's cast at a target chosen asked of the host as far as the loop ran (E24 M6 T5f2,
+    /// [`Loop::target_asked`]).
+    #[must_use]
+    pub fn target_asked(&self) -> Option<TargetAsked> {
+        self.l.target_asked()
+    }
+
+    /// The host's answer to the target `asked` (E24 M6 T5f2, [`Loop::add_target`]) given to every
+    /// loop kept, the loop run again from before the choice.
+    pub fn add_target(&mut self, asked: &TargetAsked, cast: &Cast, laid: Option<&Arc<MessageBox>>) {
+        self.each(|l| l.add_target(asked, cast.clone(), laid.cloned()));
+        self.again_from(asked.at.max(1));
     }
 
     /// The Thieves' Guild's window asked of the host as far as the loop ran (E24 M7 T6b4,

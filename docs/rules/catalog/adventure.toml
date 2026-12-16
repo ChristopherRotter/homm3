@@ -5701,9 +5701,9 @@ id       = "ADV-SPL-008"
 title    = "Dimension Door's target: a free tile in the 9 x 8 window"
 context  = "adventure"
 status   = "verified"
-summary  = "The target lies in the window around the caster (`[params.spells]` `target_range`: at most 9 columns and 8 rows away, on its level, on the map; A-54's tenth row fixed, ADV-QUIRK-56), else `CastError::OutOfWindow`. It must be free: no object's blocked tile and no rock, no object's visitable tile, no hero (in a boat or not) and no empty boat, as the map stands (`NotFree`, the dialog's missing cursor); with ADV-QUIRK-55 off an explored target of the wrong kind (land from a boat, water from land) is refused too (`WrongKind`). Hidden tiles by ADV-QUIRK-51: on (faithful) a hidden tile's freedom is read as an explored one's, its truth read (A-53: no cursor on a hidden tree, `NotFree`), its kind only at the cast (a hidden tile of the wrong kind fails charged whatever ADV-QUIRK-55 says); off (strict-fixed) every hidden tile of the window is a target, so the refusals depend only on what the player knows (ADV-SPL-009 tests it at the cast). E08 T143b: `AdventureState::in_window`, `check_door`, `door_free`."
+summary  = "The target lies in the window around the caster (`[params.spells]` `target_range`: at most 9 columns and 8 rows away, on its level, on the map; A-54's tenth row fixed, ADV-QUIRK-56), else `CastError::OutOfWindow`. It must be free: no object's blocked tile and no rock, no object's visitable tile, no hero (in a boat or not) and no empty boat, as the map stands (`NotFree`, the dialog's missing cursor); with ADV-QUIRK-55 off an explored target of the wrong kind (land from a boat, water from land) is refused too (`WrongKind`). Hidden tiles by ADV-QUIRK-51: on (faithful) a hidden tile's freedom is read as an explored one's, its truth read (A-53: no cursor on a hidden tree, `NotFree`), its kind only at the cast (a hidden tile of the wrong kind fails charged whatever ADV-QUIRK-55 says); off (strict-fixed) every hidden tile of the window is a target, so the refusals depend only on what the player knows (ADV-SPL-009 tests it at the cast). E08 T143b: `AdventureState::in_window`, `check_door`, `door_free`. The caster's own tile by ADV-QUIRK-86 (MCL-Q220 (a), the user, 2026-12-15; E24 M6 T5f2): on (faithful) the caster is no obstacle there, its tile free (the original's book lifts it before the dialog: `hero_hide`), the cast a landing in place (ADV-SPL-009) charged as any; off (strict-fixed) `NotFree`. E24 M6 T5f2: `door_caster`."
 numeric  = "integer"
-quirks   = ["ADV-QUIRK-51", "ADV-QUIRK-55", "ADV-QUIRK-56"]
+quirks   = ["ADV-QUIRK-51", "ADV-QUIRK-55", "ADV-QUIRK-56", "ADV-QUIRK-86"]
 
   [[rule.source]]
   kind       = "original-data"
@@ -5728,6 +5728,13 @@ quirks   = ["ADV-QUIRK-51", "ADV-QUIRK-55", "ADV-QUIRK-56"]
   kind       = "design"
   ref        = "E08-design.md increment 15's sections 10.5 and 11.2 (decisions 399, 401, 403: the hidden targets, the 9 x 8 window, the wrong kind refused on the fixed side)"
   confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "clients/map/timelines/cast-door-lands.txt (E24 M6 T5e: the door's cursor 41 over Luna's own lifted tile at 600) and cast-door-own.txt (E24 M6 T5f2: the click there lands her in place, the view dissolved, the points less 300 and the cost spent); reading door_target_proc 0x491900 after adventure_cast_open 0x41C2F0's hero_hide (design note E24-design-m6.md sections 6.27, 6.30)"
+  retrieved  = "2026-12-16"
+  confidence = "high"
+  note       = "ADV-QUIRK-86. Regression tests: crates/h3-adventure/src/state/tests/door.rs, the_caster_s_own_tile_takes_the_door_under_adv_quirk_86_or_is_refused_without_it; crates/h3-game/src/tests/casts.rs, dimension_door_onto_the_caster_s_own_tile_lands_in_place_under_adv_quirk_86."
 
 [[rule]]
 id       = "ADV-SPL-009"

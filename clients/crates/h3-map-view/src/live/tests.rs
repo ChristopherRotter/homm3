@@ -736,6 +736,8 @@ fn a_live_parts_casts_read() {
                 gate: None,
                 played: false,
                 points: None,
+                targets: None,
+                answered: false,
             },
             Cast {
                 at: 900,
@@ -750,6 +752,8 @@ fn a_live_parts_casts_read() {
                 gate: None,
                 played: false,
                 points: None,
+                targets: None,
+                answered: false,
             },
             // E24 M6 T5d1: the box's GENRLTXT record.
             Cast {
@@ -765,6 +769,8 @@ fn a_live_parts_casts_read() {
                 gate: None,
                 played: false,
                 points: None,
+                targets: None,
+                answered: false,
             },
             // E24 M6 T5d2b1: Town Portal's landing, the hero's tile and the reveal.
             Cast {
@@ -780,6 +786,8 @@ fn a_live_parts_casts_read() {
                 gate: None,
                 played: false,
                 points: None,
+                targets: None,
+                answered: false,
             },
             // E24 M6 T5e: Scuttle Boat's boat.
             Cast {
@@ -795,6 +803,8 @@ fn a_live_parts_casts_read() {
                 gate: None,
                 played: false,
                 points: None,
+                targets: None,
+                answered: false,
             },
             // E24 M6 T5e part B: Town Portal's town list, a record's name and a situation's own.
             Cast {
@@ -819,6 +829,8 @@ fn a_live_parts_casts_read() {
                 ]),
                 played: false,
                 points: None,
+                targets: None,
+                answered: false,
             },
         ]
     );

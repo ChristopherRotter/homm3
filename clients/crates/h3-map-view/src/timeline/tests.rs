@@ -463,6 +463,7 @@ fn the_walks_frames_are_m2_t3bs() {
             "cast-portal-lands",
             "cast-portal-in-town",
             "cast-door-lands",
+            "cast-door-own",
             "cast-door-cancel",
             "cast-door-water",
             "cast-door-used",
@@ -3273,6 +3274,7 @@ mod levels;
 mod moves;
 mod notices;
 mod played;
+mod played_targets;
 mod replies;
 mod seats;
 mod targets;

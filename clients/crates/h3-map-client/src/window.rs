@@ -266,6 +266,11 @@ pub(crate) enum Source<'a> {
 /// told of it, or why it was refused.
 pub(crate) type Cast = Result<Vec<GameEvent>, Refusal>;
 
+/// The targets of play's cast with a target (E24 M6 T5f2, [`Session::cast_targets`]): the
+/// engine's targets, or why the cast is refused whatever its target (the engine's refusal before
+/// it, `GameAnswer::CastTargets::refused`; the host's words).
+pub(crate) type Targets = Result<Vec<WirePos>, Refusal>;
+
 /// Why play's cast was refused (E24 M6 T5f1): the engine's `GameReject::Cast`, or another
 /// refusal in words (the host's: the turn's time ran out, a level-up holds the game; another of
 /// the engine's).
@@ -573,15 +578,34 @@ pub(crate) trait Session {
     fn book(&mut self, _hero: u16) -> Result<Option<Option<Vec<BookSpell>>>, String> {
         Ok(Some(None))
     }
-    /// The viewer's hero `hero` casts the spell `spell` with no target (`GameCommand::Cast`, E24
-    /// M6 T5f1, design-m6 §6.29: the hosted book's close on Fly, Water Walk, Summon Boat, Town
-    /// Portal below Advanced, Visions, Disguise) at the host's clock `now` (as
-    /// [`Session::walk`]'s): the events the viewer was told of it, or why it was refused.
+    /// The viewer's hero `hero` casts the spell `spell` at `target` (`GameCommand::Cast`, E24 M6
+    /// T5f1, design-m6 §6.29: the hosted book's close on Fly, Water Walk, Summon Boat, Town Portal
+    /// below Advanced, Visions, Disguise, no target; since E24 M6 T5f2, design-m6 §6.30, the
+    /// target chosen in Dimension Door's or Scuttle Boat's dialog or Town Portal's list) at the
+    /// host's clock `now` (as [`Session::walk`]'s): the events the viewer was told of it, or why
+    /// it was refused.
     ///
     /// # Errors
     /// The session's; none taken (each source but play's).
-    fn cast(&mut self, _now: u64, _hero: u16, _spell: u16) -> Result<Cast, String> {
+    fn cast(
+        &mut self,
+        _now: u64,
+        _hero: u16,
+        _spell: u16,
+        _target: Option<WirePos>,
+    ) -> Result<Cast, String> {
         Err("no cast is played here".into())
+    }
+    /// Where the viewer's hero `hero` may cast `spell` now, a spell with a target, or why not
+    /// (`GameQuery::CastTargets`, E24 M6 T5f2, design-m6 §6.30: asked as the hosted book closes
+    /// on Dimension Door, Scuttle Boat or Town Portal from Advanced); the host's words where its
+    /// turn's time ran out or a level-up holds the game. Asked without waiting, as
+    /// [`Session::book`]: none while its answer has not come.
+    ///
+    /// # Errors
+    /// The session's.
+    fn cast_targets(&mut self, _hero: u16, _spell: u16) -> Result<Option<Targets>, String> {
+        Ok(Some(Err(Refusal::Other("no cast is played here".into()))))
     }
     /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
     /// §6.22: the original's one 0x684B40, shared by the cast button's book and the hero
@@ -1788,6 +1812,9 @@ pub(crate) fn window(
     let mut revisits = 0;
     // The seed of the client's own picks in play (E24 M5 T4b, the hot seat's).
     let mut picks = None;
+    // Play's casts with a target given to the loop and their casters (E24 M6 T5f2): the cast's
+    // place among `start.casts` and the hero, for its target's answer.
+    let mut cast_heroes: Vec<(usize, u16)> = Vec::new();
     // The game's first day's sound (E24 M5 T9b), played at the view's 0 after the start's cues.
     let mut first_day: Option<String> = None;
     // The game's manifest in play (E24 M6 T1c2's army dialog's keys).
@@ -3481,6 +3508,7 @@ pub(crate) fn window(
                     let run = dialogs::host(&mut *win, &mut dialog, map, mouse, stop, &mut serve)?;
                     lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
                     let chosen = dialog.chosen();
+                    let targets = dialog.targets();
                     drop(dialog);
                     lines.push(format!(
                         "{t} ms: the spell book hosted, {} frames shown, {}",
@@ -3502,7 +3530,16 @@ pub(crate) fn window(
                     // cast, its box laid out; View Earth's and View Air's notice; else the close
                     // with no spell.
                     let hero = hero.unwrap_or_default();
-                    let played = cast_play::closed(&mut *s, host_ms(win), (at, hero), chosen)?;
+                    // Town Portal's list's towns (E24 M6 T5f2): the view's, by their entrances.
+                    let towns = match s.view() {
+                        Some(view) => {
+                            h3_map_view::engine::portal_towns(&view, painter.art(), picks)
+                        }
+                        None => Vec::new(),
+                    };
+                    let chosen = (chosen, targets);
+                    let played =
+                        cast_play::closed(&mut *s, host_ms(win), (at, hero), chosen, &towns)?;
                     lines.extend(played.lines.iter().map(|l| format!("{at} ms: {l}")));
                     let told = match &played.cast {
                         Some(_) => None,
@@ -3513,8 +3550,12 @@ pub(crate) fn window(
                             .cloned(),
                     };
                     if let Some(cast) = &played.cast {
-                        let laid = match cast.told.and_then(h3_map_view::casts::CastBox::of_record)
-                        {
+                        // A cast with a target's dialog (E24 M6 T5f2): its cancel's 732 laid out.
+                        let shown = match cast.targets {
+                            Some(_) => Some(h3_map_view::casts::CastBox::Cancelled),
+                            None => cast.told.and_then(h3_map_view::casts::CastBox::of_record),
+                        };
+                        let laid = match shown {
                             Some(shown) => {
                                 let view = s.view().ok_or("the session gives no view")?;
                                 let name = cast_play::hero_name(&view, hero, &tables.texts);
@@ -3522,6 +3563,11 @@ pub(crate) fn window(
                             }
                             None => None,
                         };
+                        // Town Portal's list (E24 M6 T5f2) laid out with its towns.
+                        let gate = cast.gate.as_deref().map(|towns| painter.cast_gate(towns));
+                        if cast.targets.is_some() || gate.is_some() {
+                            cast_heroes.push((start.casts.len(), hero));
+                        }
                         // Town Portal's landing's reveal (`crate::paint::live_told`): what the
                         // view was told since drawn, grafted on as after a walk.
                         if !cast.revealed.is_empty() {
@@ -3535,8 +3581,8 @@ pub(crate) fn window(
                         }
                         start.casts.push(cast.clone());
                         start.cast_boxes.push(laid.clone());
-                        start.cast_gates.push(None);
-                        replay.add_cast(cast, laid.as_ref());
+                        start.cast_gates.push(gate.clone());
+                        replay.add_cast(cast, laid.as_ref(), gate.as_ref());
                     }
                     let closing = Closing {
                         at,
@@ -3561,6 +3607,50 @@ pub(crate) fn window(
                     replay.close_book(t, None);
                 }
             }
+            continue;
+        }
+        // Play's cast at a target chosen (E24 M6 T5f2, design-m6 §6.30, `crate::cast_play`): the
+        // dialog's click on a tile it takes or Town Portal's list's OK cast through the session,
+        // the engine's answer the loop's facts in the cast's place (kept in `start` too), its box
+        // laid out (71, 338 with the caster's name), a landing's reveal grafted as after the
+        // book's close; the loop runs again from the choice.
+        if let Some(s) = session.as_deref_mut()
+            && let Some(asked) = replay.target_asked()
+            && asked.at <= clock.ms(win.ticks_ns())
+        {
+            let hero = cast_heroes.iter().find(|(i, _)| *i == asked.cast);
+            let (Some(cast), Some(&(_, hero))) = (start.casts.get(asked.cast).cloned(), hero)
+            else {
+                return Err(format!("{} ms: a target asked of no cast given", asked.at));
+            };
+            let (cast, said) = cast_play::chosen(&mut *s, host_ms(win), (&asked, hero), &cast)?;
+            lines.extend(said.iter().map(|l| format!("{} ms: {l}", asked.at)));
+            let laid = match cast.told.and_then(h3_map_view::casts::CastBox::of_record) {
+                Some(shown) => {
+                    let view = s.view().ok_or("the session gives no view")?;
+                    let name = cast_play::hero_name(&view, hero, &tables.texts);
+                    Some(painter.plain(&shown.text(&tables.texts, &name))?)
+                }
+                None => None,
+            };
+            if !cast.revealed.is_empty() {
+                let label = format!("play: colour {}'s view", s.colour());
+                let (record, live) = s.record()?;
+                paint::live_told(&mut painter, (record, s.rules(), live), label)?;
+                if let Some(grown) = painter.grown()? {
+                    start.tell(&grown);
+                    replay.tell(&grown);
+                }
+            }
+            if let (Some(kept), Some(boxed)) = (
+                start.casts.get_mut(asked.cast),
+                start.cast_boxes.get_mut(asked.cast),
+            ) {
+                kept.clone_from(&cast);
+                boxed.clone_from(&laid);
+            }
+            replay.add_target(&asked, &cast, laid.as_ref());
+            renew = true;
             continue;
         }
         // A Den of Thieves' window asked (E24 M7 T6b4, design-m7 §7.44; `MCL-STUB-7` narrowed): at
@@ -4797,8 +4887,8 @@ pub(crate) fn window(
         // A later change may be due already: the latest is shown instead; if it shows what shows,
         // nothing new is presented (a redraw still is).
         let held_due = hold.is_none_or(|(due, _)| win.ticks_ns() >= due);
-        // A question the loop's run to the clock asks the host (E24 M5 T4a: a walk, a reach) is
-        // answered before a change at or after it is shown.
+        // A question the loop's run to the clock asks the host (E24 M5 T4a: a walk, a reach;
+        // since E24 M6 T5f2 a cast's target) is answered before a change at or after it is shown.
         if session.is_some() && next.as_ref().is_some_and(|f| f.change.t <= ms) {
             replay.at(ms).map_err(unplayable)?;
             if replay.walk_asked().is_some()
@@ -4806,6 +4896,7 @@ pub(crate) fn window(
                 || replay.answer_asked().is_some()
                 || replay.level_asked().is_some()
                 || replay.revisit_asked().is_some()
+                || replay.target_asked().is_some()
             {
                 renew = true;
                 continue;

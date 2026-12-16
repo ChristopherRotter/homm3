@@ -93,7 +93,7 @@ impl AdventureState {
     /// ([`CastError::NoPoints`], GENRLTXT 126), then without a town of its owner's team
     /// ([`CastError::NoTown`], 125), then in a boat ([`CastError::InBoat`], 136).
     // rule: TWN-TPT-001
-    fn portal_ready(
+    pub(super) fn portal_ready(
         &self,
         part: &AdventureRuleset,
         (player, on): (PlayerId, &HeroOnMap),

@@ -8,6 +8,18 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `map-client/e24-m6-t5f2`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): **protocol
+  v145** (E09 T92a and E12 T31 took v143 and v144): `GameQuery::CastTargets { hero, spell }` answered by
+  `GameAnswer::CastTargets { hero, spell, targets, refused }` (`map/game/query.rs`: the targets
+  of `h3_game::legal_cast_targets` by `pos`, the refusal before them of
+  `h3_game::cast_target_refusal` by `cast_reject`, now public and re-exported from `map::game`),
+  asked as the map's spell book closes on Scuttle Boat, Dimension Door or Town Portal from
+  Advanced; wire, mutation and query tests (`a_hero_s_cast_targets_are_the_engines_for_the_asking_player`).
+  And by `shared/e24-m6-t5f2-door-quirk` (ADV-QUIRK-86 registered, which merges first):
+  `h3-server`'s `tests/record.rs` pin of the faithful core hash (master's 0xd5626d0974be8038 →
+  0xb2c741512b0dece8); `docs/06-security.md`'s "A cast's targets".
+
 - 2026-12-16 (the adventure lane, E12 T31, `adventure/e12-t31`, `cross-lane` with the user's
   consent; **in your paths, for your review, nothing to do**): **protocol v144**:
   `wire::game::GameQuery::Monster { hero, at }` answered by `GameAnswer::Monster { hero, at,

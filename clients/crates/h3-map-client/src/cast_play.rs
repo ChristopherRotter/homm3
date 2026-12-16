@@ -10,24 +10,44 @@
 //!   spell points), every fact the engine's.
 //! - **View Earth and View Air:** the engine refuses both until E12 T34 (`ADV-STUB-19`): play's
 //!   notice (`Notice::World`, `MCL-STUB-109`), nothing sent.
-//! - **Dimension Door, Scuttle Boat and Town Portal from Advanced** (their targets: M6 T5f2):
-//!   closed, nothing cast (`MCL-STUB-107`).
+//! - **Dimension Door, Scuttle Boat and Town Portal from Advanced** (E24 M6 T5f2, design-m6
+//!   §6.30, *provisional*): the engine's targets asked as the book closes on them
+//!   (`Session::cast_targets`, `GameQuery::CastTargets`; the book's close waits for them,
+//!   `crate::book_play`); the engine's refusal before them its box (126, 339, the ground's: 748,
+//!   685; Town Portal's 125, 136), else the door's or the scuttle's dialog on the targets, or Town
+//!   Portal's list of them (`h3_map_view::casts::portal_list`), given to the loop with no fact
+//!   (`h3_map_view::casts::targeting`); the target chosen there cast through the session
+//!   ([`chosen`]: the engine's answer the loop's facts, `h3_map_view::casts::answered`); a cancel
+//!   nothing sent (the dialog's 732, the list's nothing).
 //! - **The book's close with no spell** (its close, Escape, Enter) and a cast the session refuses
 //!   in words (the turn's time ran out, a level-up holds the game) or whose answer shows nothing:
 //!   the close with no spell (`h3_map_view::casts::CLOSED`), drawn as a recording's.
 
+use h3_map::model::Pos;
 use h3_map_view::casts::{
     self, Answered, DIMENSION_DOOR, SCUTTLE_BOAT, TOWN_PORTAL, VIEW_AIR, VIEW_EARTH,
 };
-use h3_map_view::live::Cast;
+use h3_map_view::live::{Cast, TownName};
+use h3_map_view::reach::TargetAsked;
 use h3_map_view::status;
-use h3_protocol::wire::game::GameObservation;
+use h3_protocol::wire::game::{GameObservation, Pos as WirePos};
 use h3_ui::text::{Args, Catalogue};
 
-use crate::window::{Refusal, Session};
+use crate::window::{Refusal, Session, Targets};
 
 /// Town Portal's mastery from which it asks for a town (Advanced: its town list, M6 T5f2).
 const ADVANCED: u8 = 2;
+
+/// Whether the original's `spell` at `mastery` casts at a target play's dialog or list chooses
+/// (E24 M6 T5f2): Dimension Door, Scuttle Boat, Town Portal from Advanced; its targets asked as
+/// the book closes on it (`crate::book_play`).
+pub(crate) fn targeted(spell: u16, mastery: u8) -> bool {
+    match u8::try_from(spell) {
+        Ok(DIMENSION_DOOR | SCUTTLE_BOAT) => true,
+        Ok(TOWN_PORTAL) => mastery >= ADVANCED,
+        _ => false,
+    }
+}
 
 /// What the hosted book's close plays: the cast given to the loop (none: View Earth's and View
 /// Air's notice instead), the lines it tells play's report.
@@ -51,7 +71,9 @@ impl Closed {
 
 /// The hosted book's close at the map's millisecond `at` on `chosen` (the spell and the hero's
 /// mastery of it there; none: closed with none) for the viewer's hero `hero`, played through the
-/// session `s` at the host's clock `now` (the module's documentation).
+/// session `s` at the host's clock `now` (the module's documentation); a spell with a target
+/// with its `targets` as the book's close asked them, Town Portal's list's towns named by `towns`
+/// (`h3_map_view::engine::portal_towns`).
 ///
 /// # Errors
 /// The session's; no view.
@@ -59,7 +81,8 @@ pub(crate) fn closed(
     s: &mut dyn Session,
     now: u64,
     (at, hero): (u32, u16),
-    chosen: Option<(u16, u8)>,
+    (chosen, targets): (Option<(u16, u8)>, Option<Targets>),
+    towns: &[(Pos, TownName)],
 ) -> Result<Closed, String> {
     let Some((spell, mastery)) = chosen else {
         return Ok(Closed::none(at, Vec::new()));
@@ -80,17 +103,15 @@ pub(crate) fn closed(
             });
         }
         DIMENSION_DOOR | SCUTTLE_BOAT => {
-            // stub: MCL-STUB-107 (the casts with a target close the book, cast nothing)
-            return Ok(Closed::none(at, vec![format!("spell {spell} not cast")]));
+            return dialog(&*s, (original, at, hero), targets, None);
         }
         TOWN_PORTAL if mastery >= ADVANCED => {
-            // stub: MCL-STUB-107 (Town Portal's town list from Advanced)
-            return Ok(Closed::none(at, vec![format!("spell {spell} not cast")]));
+            return dialog(&*s, (original, at, hero), targets, Some(towns));
         }
         _ => {}
     }
     let before = s.view().ok_or("the session gives no view")?;
-    let answer = s.cast(now, hero, spell)?;
+    let answer = s.cast(now, hero, spell, None)?;
     let after = s.view().ok_or("the session gives no view")?;
     let (answered, line) = match &answer {
         Ok(events) => (
@@ -117,6 +138,118 @@ pub(crate) fn closed(
             None => Closed::none(at, vec![format!("{line}; nothing shown")]),
         },
     )
+}
+
+/// The hosted book's close at `at` on the original's `spell` with a target for the viewer's hero
+/// `hero` (E24 M6 T5f2, design-m6 §6.30): the engine's refusal before its target its box (or the
+/// close with none where the original shows none), else the cast that opens its dialog on the
+/// engine's `targets` or, with `towns`, Town Portal's list of them; the close with none where no
+/// targets came or a destination is none of the view's towns.
+fn dialog(
+    s: &dyn Session,
+    (spell, at, hero): (u8, u32, u16),
+    targets: Option<Targets>,
+    towns: Option<&[(Pos, TownName)]>,
+) -> Result<Closed, String> {
+    let view = s.view().ok_or("the session gives no view")?;
+    let targets = match targets {
+        None => {
+            return Ok(Closed::none(
+                at,
+                vec![format!("spell {spell}: no targets came")],
+            ));
+        }
+        Some(Err(Refusal::Other(why))) => {
+            return Ok(Closed::none(
+                at,
+                vec![format!("spell {spell} refused: {why}")],
+            ));
+        }
+        Some(Err(Refusal::Cast(reject))) => {
+            let line = format!("spell {spell} refused before its target: {reject:?}");
+            let answered = Answered::Refused(&reject);
+            return Ok(
+                match casts::played((spell, at, hero), answered, (&view, &view)) {
+                    Some(cast) => Closed {
+                        cast: Some(cast),
+                        lines: vec![line],
+                    },
+                    None => Closed::none(at, vec![format!("{line}; nothing shown")]),
+                },
+            );
+        }
+        Some(Ok(targets)) => targets,
+    };
+    let Some(tiles) = casts::tiles(&targets) else {
+        return Ok(Closed::none(
+            at,
+            vec![format!("spell {spell}: a target off the map")],
+        ));
+    };
+    let mana = (view.heroes.iter())
+        .find(|h| h.id == hero)
+        .and_then(|h| h.details.as_ref())
+        .map_or(0, |d| i32::from(d.mana));
+    let count = tiles.len();
+    let cast = match towns {
+        None => casts::targeting((spell, at, mana), Some(tiles), None),
+        Some(towns) => {
+            let Some(gate) = casts::portal_list(&tiles, towns) else {
+                let line = format!("spell {spell}: a destination none of the view's towns");
+                return Ok(Closed::none(at, vec![line]));
+            };
+            casts::targeting((spell, at, mana), None, Some(gate))
+        }
+    };
+    Ok(Closed {
+        cast: Some(cast),
+        lines: vec![format!("spell {spell}: its targets asked, {count} given")],
+    })
+}
+
+/// The target `asked` chosen in the dialog or list of the cast `cast` (given at the book's close,
+/// [`dialog`]) for the viewer's hero `hero`, cast through the session `s` at the host's clock
+/// `now` (E24 M6 T5f2, design-m6 §6.30): the engine's answer as the loop's facts
+/// (`h3_map_view::casts::answered`; a refusal in words closes it free), the lines it tells.
+///
+/// # Errors
+/// The session's; no view.
+pub(crate) fn chosen(
+    s: &mut dyn Session,
+    now: u64,
+    (asked, hero): (&TargetAsked, u16),
+    cast: &Cast,
+) -> Result<(Cast, Vec<String>), String> {
+    let before = s.view().ok_or("the session gives no view")?;
+    let at = asked.target;
+    let target = WirePos {
+        x: u16::from(at.x),
+        y: u16::from(at.y),
+        level: at.z,
+    };
+    let spell = cast.spell;
+    let answer = s.cast(now, hero, u16::from(spell), Some(target))?;
+    let after = s.view().ok_or("the session gives no view")?;
+    let tile = (at.x, at.y, at.z);
+    let (answered, line) = match &answer {
+        Ok(events) => (
+            Answered::Taken(events),
+            format!(
+                "spell {spell} cast at {tile:?}, {} events told",
+                events.len()
+            ),
+        ),
+        Err(Refusal::Cast(reject)) => (
+            Answered::Refused(reject),
+            format!("spell {spell} at {tile:?} refused: {reject:?}"),
+        ),
+        Err(Refusal::Other(why)) => (
+            Answered::Taken(&[]),
+            format!("spell {spell} at {tile:?} refused: {why}"),
+        ),
+    };
+    let cast = casts::answered(cast, hero, answered, (&before, &after));
+    Ok((cast, vec![line]))
 }
 
 /// The viewer's hero `hero`'s name in `view` as a cast's box writes it (GENRLTXT 334, 337): its

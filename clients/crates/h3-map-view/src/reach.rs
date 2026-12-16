@@ -450,6 +450,20 @@ pub struct BookAsked {
     pub place: usize,
 }
 
+/// Play's cast at the target chosen in its dialog or Town Portal's list, asked of the host (E24 M6
+/// T5f2, design-m6 §6.30, `crate::timeline::Loop::target_asked`): the choice's millisecond (the
+/// click's, the list's OK's), the cast's place among the loop's casts and the target (the tile
+/// clicked, the town's entrance).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TargetAsked {
+    /// The choice's millisecond.
+    pub at: u32,
+    /// The cast's place among the loop's casts (`crate::timeline::Start::casts`).
+    pub cast: usize,
+    /// The target.
+    pub target: Pos,
+}
+
 /// The town screen asked of the host (E24 M7 T3a, `crate::timeline::Loop::town_asked`): its
 /// millisecond and what opened it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

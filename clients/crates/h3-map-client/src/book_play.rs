@@ -20,7 +20,10 @@
 //!   closes the book as the original's does, the report naming the spell; since E24 M6 T5f1
 //!   (design-m6 §6.29) its host casts it through the session ([`Hosted::chosen`],
 //!   `crate::cast_play`). One over the limit GENRLTXT 207's OK box; on the combat bookmark the
-//!   spell's whole text with its picture (design-m6 §6.21).
+//!   spell's whole text with its picture (design-m6 §6.21). Since E24 M6 T5f2 (design-m6 §6.30,
+//!   *provisional*) a spell with a target (Dimension Door, Scuttle Boat, Town Portal from
+//!   Advanced) closes it once its targets came (`Session::cast_targets`, [`Hosted::targets`]): at
+//!   once in-process; a server's answer later, the book shown meanwhile and its inputs dropped.
 //! - **The memory** (`h3_ui::book::Memory`, the original's 0x684B40): the session's
 //!   (`Session::book_memory`, one per play session), given back at the close (`keep_book`) for
 //!   the next book on the map, the cast button's or a hero screen's; the battles' book keeps its
@@ -47,7 +50,7 @@ use h3_ui::message::Key as BoxKey;
 use crate::army_play::decode;
 use crate::dialogs::{Closed, Dialog, Input};
 use crate::hero_play::Fixed;
-use crate::window::Session;
+use crate::window::{Session, Targets};
 
 /// The original's scan code of the window's `key` (`ctrl` held) for a spell book by the table
 /// `keys`: while an OK box shows over it (`boxed`) the box's OK (Enter's) or Cancel (Escape's) in
@@ -147,6 +150,10 @@ pub(crate) struct Hosted<'s, 'a> {
     lines: Vec<String>,
     spells: Vec<BookSpell>,
     chosen: Option<u16>,
+    /// The engine's targets of the spell chosen with a target (E24 M6 T5f2, design-m6 §6.30:
+    /// `Session::cast_targets`), asked as the book closes on it; the close waits for them.
+    targets: Option<Targets>,
+    awaiting: bool,
 }
 
 impl<'s, 'a> Hosted<'s, 'a> {
@@ -175,6 +182,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
             lines: vec![format!("the spell book of hero {hero} asked")],
             spells: Vec::new(),
             chosen: None,
+            targets: None,
+            awaiting: false,
         };
         hosted.ask()?;
         Ok(hosted)
@@ -291,15 +300,54 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 return Ok(());
             }
             Answer::Cast(spell) => {
+                self.chosen = Some(spell);
+                // E24 M6 T5f2: a spell with a target closes the book once its targets came.
+                if let Some((spell, mastery)) = self.chosen()
+                    && crate::cast_play::targeted(spell, mastery)
+                {
+                    self.lines.push(format!(
+                        "the spell book chose spell {spell}, its targets asked"
+                    ));
+                    self.awaiting = true;
+                    return self.ask_targets();
+                }
                 self.lines
                     .push(format!("the spell book closed on spell {spell}"));
-                self.chosen = Some(spell);
                 self.close();
                 return Ok(());
             }
         }
         self.changed = true;
         decode_book(&mut self.batch, &self.fixed, book)
+    }
+
+    /// The targets of the spell chosen asked of the session (E24 M6 T5f2): the book closed on it
+    /// when they came (at once in-process; a server's later, the book shown meanwhile, its inputs
+    /// dropped: *provisional*).
+    fn ask_targets(&mut self) -> Result<(), String> {
+        let Some(spell) = self.chosen else {
+            return Ok(());
+        };
+        let Some(targets) = self.s.cast_targets(self.hero, spell)? else {
+            return Ok(());
+        };
+        self.lines.push(match &targets {
+            Ok(tiles) => format!(
+                "the spell book closed on spell {spell}, {} targets",
+                tiles.len()
+            ),
+            Err(why) => format!("the spell book closed on spell {spell}, refused: {why:?}"),
+        });
+        self.targets = Some(targets);
+        self.awaiting = false;
+        self.close();
+        Ok(())
+    }
+
+    /// The engine's targets of the spell the book closed on, a spell with a target (E24 M6 T5f2);
+    /// none for another.
+    pub(crate) fn targets(&mut self) -> Option<Targets> {
+        self.targets.take()
     }
 
     /// The spell the book closed on and the hero's mastery of it there as the engine's book gave
@@ -326,7 +374,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
 
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, _now: u64) {
-        if self.closed {
+        if self.closed || self.awaiting {
             return;
         }
         if let Err(why) = self.take(input) {
@@ -335,19 +383,26 @@ impl Dialog for Hosted<'_, '_> {
         }
     }
 
-    /// The facts asked again while they have not come (a server's).
+    /// The facts asked again while they have not come (a server's); since E24 M6 T5f2 the chosen
+    /// spell's targets alike.
     fn tick(&mut self, _now: u64) {
-        if self.closed || self.book.is_some() {
+        let asked = if self.closed {
             return;
-        }
-        if let Err(why) = self.ask() {
+        } else if self.awaiting {
+            self.ask_targets()
+        } else if self.book.is_none() {
+            self.ask()
+        } else {
+            return;
+        };
+        if let Err(why) = asked {
             self.lines.push(format!("the spell book closed: {why}"));
             self.close();
         }
     }
 
     fn waits(&self) -> bool {
-        !self.closed && self.book.is_none()
+        !self.closed && (self.book.is_none() || self.awaiting)
     }
 
     fn changed(&self) -> bool {

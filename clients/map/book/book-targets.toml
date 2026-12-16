@@ -1,0 +1,19 @@
+# The casts with a target in play (E24 M6 T5f2; docs/epics/E24-design-m6.md §6.30;
+# `clients/map/games/book-targets.window.txt`): Red's Elementalist (class 17) at (12, 14) with
+# Knowledge 10 (100 spell points), Air Magic at Basic (two doors a day), Water Magic at Expert
+# (Scuttle Boat's chance 100) and Earth Magic at Advanced (Town Portal's list), the book of
+# Scuttle Boat, Dimension Door and Town Portal; a lake east of her with an empty boat on (18, 13)
+# (`seq-cast-scuttle`'s); Red's two towns, at (6, 30) and (30, 6); Blue's hero in the far corner.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [17, 11], to = [21, 18] }]
+heroes = [
+    { at = [12, 14], class = 17, map_primary = [1, 1, 1, 10], spells = [1, 8, 9], map_secondary = [[15, 1], [16, 3], [17, 2]] },
+    { at = [33, 33], owner = 1, class = 9 },
+]
+towns = [
+    { at = [6, 30], faction = 0, owner = 0, buildings = "fort" },
+    { at = [30, 6], faction = 0, owner = 0, buildings = "fort" },
+]
+boats = [{ at = [18, 13], kind = 1 }]
+view = [3, 6, 0]

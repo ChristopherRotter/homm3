@@ -1443,3 +1443,62 @@ checked it (about 3.5 h; the session's clients baseline verified on f33eb08 firs
   with no failing step.
 - **Left:** T5f2 (`MCL-STUB-107`); the view of the world (`MCL-STUB-109`, E12 T34); a server's
   window game with a cast; Summon Boat's failed draw (337) and Disguise in play by the tests alone.
+
+### M6 T5f2 — the casts with a target in play (2026-12-15)
+
+On `map-client/e24-m6-t5f2`, `master` at 5f78f3b (the task's docs commit a3e60e5 on top), merged with 0692fda (#1703, #1705: E09 T92 took protocol v143 and moved the faithful core hash, conflicts in `h3_game`'s `check_cast` and the version note resolved; #1706). The session's server stopped once (the VM restarted, nothing lost).
+**Taken whole by the user** at its start (four offered: three, two by spell, the engine first,
+whole); the targets by a new `GameQuery::CastTargets` (the user's choice of three). One worker
+agent built, recorded, played and checked it (the session's clients baseline verified first).
+`cross-lane` (the adventure and server lanes' crates; the battle lane's packs and `h3-harvest`
+through the shared branch): the user's consent with the task.
+
+- **Shared first:** `shared/e24-m6-t5f2-door-quirk` (42ae9f2, c501709, master merged in 71a172b,
+  4b7bbc4; `h3-content` is a shared path): **ADV-QUIRK-86** `quirk.adventure.door_onto_own_tile` (`QuirkFlag(92)`, the registry's
+  93) in both profiles of `packs/base/core.toml` and `h3-harvest`'s text, the ledger's entry;
+  the faithful core hash 0xd5626d0974be8038 (master's after E09 T92) → 0xb2c741512b0dece8 (176 replay headers,
+  `h3-server`'s record test, both bot reports' `engine` line); `docs/06-security.md`'s "A cast's
+  targets". Merged into the task's branch; **its pull request must merge first.**
+- **Engine** (design-m6 §6.30): `h3_adventure`'s `door_caster` (the caster no obstacle on its own
+  tile under the flag: the check, the listing, the effect), `check_cast_ready`; `h3_game`'s
+  `cast_target_refusal`, `check_cast_ready` (`check_cast` split); ADV-SPL-008, GAM-SPL-001
+  amended. **Protocol v145** (E09 T92a and E12 T31 took v143 and v144): `GameQuery::CastTargets` / `GameAnswer::CastTargets` (the targets
+  and, the agent's addition, the refusal before them: the boxes before the dialog). No golden
+  replay moved (the 180 and the three shipped verified), no bot report (regenerated: only the
+  shared branch's `engine` line), `h3-sim`'s 165 tests unchanged; the computer's door walk never
+  targets its start.
+- **Recorded:** `cast-door-own` (32 lines, 10 screens, exact twice: the landing in place, the
+  points 1760 to 1460, the mana 30 to 5); the first run's viewer lacked the points' line (no
+  recorded timeline yet), `frames --reuse` exact once it was copied in.
+- **Built** (design-m6 §6.30 "Built", *provisional*): the book's close waiting for the targets
+  (`book_play`), `cast_play`'s routing and `chosen`, `Session::cast_targets` and the cast's
+  target; `casts::targeting`, `answered`, `tiles`, `Cast::targets` and `answered`, the timeline's
+  target asks (`Loop::target_asked`, `add_target`, `Replay::add_target`, `TargetAsked`), the
+  cursor on the engine's targets, the cancel's 732 asking nothing, the list from
+  `engine::portal_towns` laid out by `Painter::cast_gate`; the window answering a target before
+  a change at or after it is shown. `MCL-STUB-107` lifted.
+- **Played:** `clients/map/games/book-targets.window.txt` on `map/book/book-targets.toml` with
+  `--drawn-cursor`: the scuttle (sunk), the door's cancel (732), landing, own tile and refusal
+  (339), Town Portal's list (the second town): **222 of 222 frames read back exact, 222 of 222
+  changes the headless loop's, 257 of 257 made afresh the same** (the first two runs showed the
+  click's frame before the answer: 3 changes; fixed).
+- **Master merged** twice more: 0692fda's successors (#1710, and #1712 E12 T31, which took protocol
+  v144: the query is **v145**; conflicts in `h3-protocol`'s query files and tests, `h3_game`'s
+  exports, `testing.rs`' flags and the server inbox, resolved); the faithful core hash with the
+  flag on master's 0xb2c741512b0dece8 (the shared branch re-patched after #1705).
+- **Checks:** clippy `-D warnings` on `h3-adventure`, `h3-game`, `h3-protocol`, `h3-content`,
+  `h3-harvest`, `h3-server` and the clients' workspace; tests of `h3-adventure` (833),
+  `h3-game` (1054), `h3-protocol` (284), `h3-server` (206), `h3-sim` (166), `h3-map-view` (987);
+  the 180 adventure replays and the three shipped verified (release `h3`); both bot reports
+  regenerated, unchanged but the `engine` line; `h3map.py drawn` in full (`cast-door-own` new and
+  recorded, every other situation and sequence the same, the scripted ones with the release
+  engine binaries); `verify-once.sh clients --base origin/master` verified (code 7a024293 on
+  9589f9e; earlier runs found rustfmt, a test session's `cast`, and six regions: fixed);
+  `check-lane --cross-lane` ok; the scoped verify with original data, every step passing but
+  `check-lane` (by design). Bench: CI's `bench-check` failed on `random-play-spells-36` (+2.87 %, `master` +0.70 %);
+  measured by the lead against `master` 09eb603 in the sandbox: the same functions at the same cost
+  per call (`search` 211.8 K Ir a call on both; its calls 13 777 → 14 166, `walking_step`'s
+  +3.8 %, `cast_targets`' calls −2.9 %, the door's code +2 M Ir): the random agent draws the
+  caster's own tile under `faithful`, so the games change course. Re-baselined at 5 484 705 463
+  (+2.16 % on `master`), the reason in the workload's description.
+- **Left:** design-m6 §6.30's "Left"; the shared pull request merges first.
