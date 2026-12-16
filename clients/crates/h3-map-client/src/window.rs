@@ -91,6 +91,7 @@ use crate::recruit_play;
 use crate::thieves_play;
 use crate::town_play;
 use crate::town_screen::Kit;
+use crate::university_play;
 
 /// How far past a change the window looks for the next one before it waits for input only.
 const LOOK_AHEAD_MS: u32 = 600_000;
@@ -1059,6 +1060,8 @@ enum HostedWindow {
     Recruit(u16),
     /// The meeting (`crate::meeting_play`), with its visitor.
     Meeting(u16),
+    /// The University's dialog (`crate::university_play`), with its student (E24 M6 T6b).
+    University(u16),
 }
 
 impl HostedWindow {
@@ -1068,6 +1071,7 @@ impl HostedWindow {
             Self::Army(_) => "army",
             Self::Recruit(_) => "recruit",
             Self::Meeting(_) => "meeting",
+            Self::University(_) => "University",
         }
     }
 
@@ -1075,7 +1079,10 @@ impl HostedWindow {
     /// close).
     const fn hero(self) -> u16 {
         match self {
-            Self::Army(hero) | Self::Recruit(hero) | Self::Meeting(hero) => hero,
+            Self::Army(hero)
+            | Self::Recruit(hero)
+            | Self::Meeting(hero)
+            | Self::University(hero) => hero,
         }
     }
 }
@@ -3915,6 +3922,12 @@ pub(crate) fn window(
                 {
                     Some(HostedWindow::Meeting(heroes[0]))
                 }
+                // A University (E24 M6 T6b, design-m6 §6.32), with its student.
+                Some((_, Decision::University { visit, .. }))
+                    if matches!(s.decision(), Some(Decision::University { .. })) =>
+                {
+                    Some(HostedWindow::University(visit.hero))
+                }
                 _ => None,
             };
             let army_hero = window.map(HostedWindow::hero);
@@ -3994,6 +4007,18 @@ pub(crate) fn window(
                             keys: &keys,
                         };
                         meeting_play::Hosted::open(&mut *s, fixed)
+                            .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                    }
+                    // A University's dialog (E24 M6 T6b).
+                    HostedWindow::University(_) => {
+                        let fixed = university_play::Fixed {
+                            layout: &layout,
+                            archives: &archives,
+                            catalogue: &tables.texts,
+                            player,
+                            bugs: options.bugs,
+                        };
+                        university_play::Hosted::open(&mut *s, fixed)
                             .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                     }
                 };
@@ -4078,10 +4103,18 @@ pub(crate) fn window(
                 }
             }
             // The recruit dialog's own answers closed the hire (its Cancel's close, a single
-            // creature's purchase): no closing answer after it.
+            // creature's purchase): no closing answer after it; so did the University's OK (E24
+            // M6 T6b: `UniversityAnswer::Leave`).
             answered = answered
-                && matches!(window, Some(HostedWindow::Recruit(_)))
-                && !matches!(s.decision(), Some(Decision::Hire { .. }));
+                && match window {
+                    Some(HostedWindow::Recruit(_)) => {
+                        !matches!(s.decision(), Some(Decision::Hire { .. }))
+                    }
+                    Some(HostedWindow::University(_)) => {
+                        !matches!(s.decision(), Some(Decision::University { .. }))
+                    }
+                    _ => false,
+                };
             // Shown as a notice (E24 M5 T8, F3, R3-1): asked where the visit's find is told.
             let at = start.finds.get(key.find).map(|f| f.at);
             let noticed = |d: &Decision| {

@@ -861,11 +861,18 @@ fn asked_on(
 /// Whether play hosts `ask`'s window in place of its notice (`Question::window`; `MCL-STUB-7`
 /// narrowed): the army dialog (E24 M6 T1c2, `crate::army_play`), since E24 M6 T2b the recruit
 /// dialog (`crate::recruit_play`), since E24 M6 T4a a garrison's exchange (the army dialog's),
-/// since E24 M6 T4b4 the meeting (`crate::meeting_play`).
+/// since E24 M6 T4b4 the meeting (`crate::meeting_play`), since E24 M6 T6b a University's dialog
+/// (`crate::university_play`).
 const fn hosts_window(ask: &Ask) -> bool {
     matches!(
         ask,
-        Ask::Notice(Notice::Army | Notice::Garrison | Notice::Recruit | Notice::Meeting)
+        Ask::Notice(
+            Notice::Army
+                | Notice::Garrison
+                | Notice::Recruit
+                | Notice::Meeting
+                | Notice::University
+        )
     )
 }
 
@@ -5354,6 +5361,7 @@ mod tests {
                 (Notice::Army, true),
                 (Notice::Garrison, true),
                 (Notice::Recruit, true),
+                (Notice::University, true),
                 (Notice::Visit, false),
                 (Notice::Hero, false),
             ] {

@@ -67,4 +67,5 @@ mod town_play;
 mod town_screen;
 pub mod town_window;
 pub mod university;
+mod university_play;
 pub mod window;

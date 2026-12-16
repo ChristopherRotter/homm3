@@ -1,5 +1,5 @@
-# The map's University (E24 M6 T6b; docs/epics/E24-design-m6.md §6.32): Red's Wizard with 1 500 gold (Eagle Eye at
-# Basic; the class weighs Resistance 0) below the entrance (10, 9) of a University anchored at
+# The map's University (E24 M6 T6b; docs/epics/E24-design-m6.md §6.32): Red's Wizard with no gold
+# (Impossible's start, so the engine's too; Eagle Eye at Basic; the class weighs Resistance 0) below the entrance (10, 9) of a University anchored at
 # (11, 9), whose four skills the engine draws (Resistance, Eagle Eye, Ballistics, Artillery: the
 # harness writes them into the original's); a town of Red's out of the way, Blue's hero far off.
 size = 36
@@ -11,7 +11,7 @@ heroes = [
 towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
 objects = [{ def = "AVSuniv0.def", at = [11, 9] }]
 bonus = "gold"
-resources = [20, 10, 20, 10, 10, 10, 1500]
+resources = [0, 0, 0, 0, 0, 0, 0]
 select = { town = [24, 24] }
 reselect = [10, 10]
 view = [0, 0, 0]

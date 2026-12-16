@@ -226,6 +226,8 @@ pub struct Open {
     /// The visit it shows.
     pub visit: UniversityVisit,
     child: Option<Child>,
+    /// The mouse as the inputs left it.
+    mouse: [i32; 2],
 }
 
 /// The dialog of the engine's open University in `view` laid out with `layout`, its texts
@@ -249,6 +251,7 @@ pub fn open(
         dialog: ui::Open::new(window, &university, &shown),
         visit: visit.clone(),
         child: None,
+        mouse: [0, 0],
     })
 }
 
@@ -326,6 +329,8 @@ impl Open {
         let slots: Vec<Slot> = slots.iter().map(|&s| slot(s)).collect();
         self.dialog.learnt(&slots, gold(view));
         self.visit = visit.clone();
+        // Buy's click ends as a move at its point (recorded: `learn`'s line emptied).
+        self.dialog.hover(self.mouse);
         After::Shown
     }
 
@@ -356,6 +361,7 @@ impl Open {
             Outcome::Closed(_) => {
                 self.child = None;
                 self.dialog.forget_hover();
+                self.dialog.hover(self.mouse);
                 Answer::Changed
             }
         }
@@ -364,6 +370,7 @@ impl Open {
     /// The mouse moved to `point`: the box's button follows it; else the dialog's status line
     /// names the item under it and its button held follows it. Whether anything changed.
     pub fn moved(&mut self, point: [i32; 2]) -> bool {
+        self.mouse = point;
         match &mut self.child {
             Some(Child::Box(open)) => open.moved(point) != Outcome::Nothing,
             Some(Child::Held(_)) => false,
@@ -375,19 +382,27 @@ impl Open {
         }
     }
 
-    /// The left button pressed at `point`: the box's, else the dialog's.
+    /// The left button pressed at `point`: the box's, else the dialog's, its event a move there
+    /// too after it (recorded: `purchase`, an icon's press, the line emptied over the purchase's
+    /// background).
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
+        self.mouse = point;
         match &mut self.child {
             Some(Child::Box(open)) => {
                 let outcome = open.press(point);
                 self.box_outcome(outcome)
             }
             Some(Child::Held(_)) => Answer::Nothing,
-            None => Self::answer(self.dialog.press(point)),
+            None => {
+                let answer = Self::answer(self.dialog.press(point));
+                let hovered = self.dialog.hover(point);
+                Self::or_changed(answer, hovered)
+            }
         }
     }
 
-    /// The left button released: the box's, else the dialog's (Buy's purchase, OK's leave).
+    /// The left button released: the box's, else the dialog's (Buy's purchase, OK's leave), its
+    /// event a move at the mouse too after it (recorded: `cancel`, the line emptied).
     pub fn release(&mut self) -> Answer {
         match &mut self.child {
             Some(Child::Box(open)) => {
@@ -395,7 +410,19 @@ impl Open {
                 self.box_outcome(outcome)
             }
             Some(Child::Held(_)) => Answer::Nothing,
-            None => Self::answer(self.dialog.release()),
+            None => {
+                let answer = Self::answer(self.dialog.release());
+                let hovered = self.dialog.hover(self.mouse);
+                Self::or_changed(answer, hovered)
+            }
+        }
+    }
+
+    /// `answer`, or a change when it is nothing and the status line was written.
+    fn or_changed(answer: Answer, hovered: bool) -> Answer {
+        match answer {
+            Answer::Nothing if hovered => Answer::Changed,
+            other => other,
         }
     }
 
