@@ -381,8 +381,10 @@ fn a_move_between_the_bars_teaches_only_with_a_visitor_left_and_a_new_day_nothin
     let events = run(&rules, &mut game, RED, heroes(TownHeroChange::Enter)).unwrap();
     assert_eq!(taught(&events), []);
     assert_eq!(game.adventure().town_hero(T0).unwrap().id, RED_HERO);
-    // Out again: the visitor learns, after the move's events.
+    // Out again: the visitor learns, after the move's events (E12 T32: but the quick views told
+    // after the command, ADV-INF-007, blue seeing the hero come out).
     let events = run(&rules, &mut game, RED, heroes(TownHeroChange::Leave)).unwrap();
+    let events = crate::tests::unglanced(events);
     assert_eq!(taught(&events), [(RED, RED_HERO, slot)]);
     assert!(matches!(events.last(), Some(GameEvent::HeroChanged { .. })));
     assert_eq!(spells(&game, RED_HERO), [&before[..], &[slot]].concat());

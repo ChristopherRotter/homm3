@@ -1008,10 +1008,12 @@ fn shown(
     let (lower_picture, lower, visitor_name) = match visitor {
         Some(h) => {
             let (name, portrait) = hero(observation, h.id, sources)?;
-            // An ally's army the view's (`HeroInfo::army`, GAM-TEM-004; E24 M7 T8, R3-3).
+            // An ally's army the view's (`HeroInfo::army`, GAM-TEM-004; E24 M7 T8, R3-3; since
+            // protocol v146 its quick view's, E12 T32).
             let allied = (observation.heroes.iter())
                 .find(|i| i.id == h.id)
-                .and_then(|i| i.army.as_deref());
+                .and_then(|i| i.quick.as_ref())
+                .and_then(|quick| quick.army.as_deref());
             let stacks = (h.own.as_ref().map(|o| &o.army[..]))
                 .or(allied)
                 .unwrap_or_default();

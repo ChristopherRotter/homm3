@@ -12,6 +12,16 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
+- 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`, `cross-lane` with the user's
+  consent; **changed in your tests, for your review; nothing to do**): the hero quick view
+  (ADV-INF-007) tells each viewer of a changed hero its view after a command
+  (`GameEvent::HeroGlanced` and its `HeroStackGlanced` stacks), replacing `HeroStackSeen`. Your
+  exact-event tests where blue sees red's hero changed: `town/tests/hire.rs` (blue's events now
+  end with the hired hero's view), `learn.rs`, `transform.rs`, `upgrade.rs`
+  (`crate::tests::unglanced`), `upgrade/ally.rs` (the ally's view expected) and `siege/ally.rs`
+  (the losses told as the ally's army in the view); `town/view.rs`' one doc mention of
+  `TeamArmies` now names `crate::glance::Glances`.
+
 - 2026-12-16 (the map-client lane, E24 M7 T8, `map-client/e24-m7-t8`, R4-1; **informational, a
   question**): the original keeps a dwelling standing beside its base horde (the town's +0x150:
   `clients/map/town/timelines/town-hire-horde-live.toml` has the Griffin Tower 32 and the Griffin

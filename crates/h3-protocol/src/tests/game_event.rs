@@ -841,16 +841,38 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             at: slot_back(at),
             stack: stack.map(stack_back),
         },
-        G::HeroStackSeen {
+        G::HeroGlanced {
             player,
             hero,
-            slot,
-            stack,
-        } => GameEvent::HeroStackSeen {
+            level,
+            facts,
+            slots,
+        } => GameEvent::HeroGlanced {
             player: p(player),
             hero: id(hero),
+            level,
+            facts: facts.map(|f| h3_game::QuickFacts {
+                primary: f.primary,
+                mana: f.mana,
+                morale: f.morale,
+                luck: f.luck,
+            }),
+            slots,
+        },
+        G::HeroStackGlanced {
+            player,
+            hero,
+            stack,
             slot,
-            stack: stack.map(stack_back),
+        } => GameEvent::HeroStackGlanced {
+            player: p(player),
+            hero: id(hero),
+            stack: GarrisonStackView {
+                creature: Handle::from_raw(stack.creature),
+                count_word: stack.count_word,
+                count: stack.count,
+            },
+            slot,
         },
         G::FormationSet {
             player,
@@ -1460,18 +1482,46 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             },
             stack: Some(stack),
         },
-        // E10 T3b2 (v91): an ally's hero's slot, filled and emptied.
-        GameEvent::HeroStackSeen {
+        // E12 T32 (v146): another player's hero's quick view, at level 2 with its facts and its
+        // army by slot, and at level 1 without; a stack with its slot and one without.
+        GameEvent::HeroGlanced {
             player: P0,
             hero,
-            slot: 2,
-            stack: Some(stack),
+            level: 2,
+            facts: Some(h3_game::QuickFacts {
+                primary: [1, 2, 3, 4],
+                mana: 17,
+                morale: -3,
+                luck: 5,
+            }),
+            slots: true,
         },
-        GameEvent::HeroStackSeen {
+        GameEvent::HeroStackGlanced {
             player: P0,
             hero,
-            slot: 4,
-            stack: None,
+            stack: GarrisonStackView {
+                creature: stack.creature,
+                count_word: Some(3),
+                count: Some(30),
+            },
+            slot: Some(2),
+        },
+        GameEvent::HeroGlanced {
+            player: P0,
+            hero,
+            level: 1,
+            facts: None,
+            slots: false,
+        },
+        GameEvent::HeroStackGlanced {
+            player: P0,
+            hero,
+            stack: GarrisonStackView {
+                creature: stack.creature,
+                count_word: Some(0),
+                count: None,
+            },
+            slot: None,
         },
         GameEvent::FormationSet {
             player: P0,
@@ -2426,8 +2476,9 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `HillFortOpened`; T141a: `PrisonerFreed`, `PrisonerPartSeen`, `PrisonFull`,
     // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`;
     // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`; T6a:
-    // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`).
-    assert_eq!(distinct.len(), 64, "{distinct:?}");
+    // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`; E12 T32: `HeroGlanced`
+    // and `HeroStackGlanced` in `HeroStackSeen`'s place).
+    assert_eq!(distinct.len(), 65, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);

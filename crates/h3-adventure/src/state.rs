@@ -3754,18 +3754,14 @@ impl AdventureState {
         self.explored.len() < usize::from(self.players)
     }
 
-    /// The allies of `hero`'s owner that see it on the map (GAM-TEM-004, E10 T3b2): its owner's
-    /// team but the owner, each where it sees heroes ([`Self::viewers`]: ADV-FOG-004, -005).
-    // rule: GAM-TEM-004
-    pub fn allies_seeing(&self, core: &Ruleset, hero: &HeroOnMap) -> Viewers {
-        let owner = hero.owner;
-        let seen = self.viewers(core, owner, hero.pos);
-        (0..self.players)
-            .map(PlayerId::new)
-            .filter(|&player| {
-                player != owner && self.allied(player, owner) && seen.contains(player)
-            })
-            .fold(Viewers::NONE, Viewers::with)
+    /// The players that see `hero` on the map, as their observations show it (ADV-FOG-004,
+    /// ADV-FOG-005, ADV-FOG-006; [`Self::viewers`]): its owner, every player that has explored its
+    /// tile and, under `ADV-QUIRK-1`, every player with it on its fringe. Since E12 T32 the hero
+    /// quick view's viewers (ADV-INF-007, `h3_game`'s glances); until then its owner's allies
+    /// among them (`allies_seeing`, E10 T3b2, GAM-TEM-004).
+    // rule: ADV-FOG-004, ADV-FOG-005
+    pub fn viewers_of(&self, core: &Ruleset, hero: &HeroOnMap) -> Viewers {
+        self.viewers(core, hero.owner, hero.pos)
     }
 
     /// Each player of the game with its team's explored layer (GAM-TEM-002, E10 T3a), in player

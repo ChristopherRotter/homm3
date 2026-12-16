@@ -21,8 +21,9 @@
 //!   place; an unseen one below it is a placeholder with no place on the map (the part's first
 //!   town type, no tile, no owner, no garrison, no hero); none past it.
 //! - **The heroes:** the viewer's own whole, every other it sees (ADV-FOG-006) with its tile,
-//!   owner, identity and boat, its army guessed from its type ([`guessed_army`]) unless the game
-//!   shows it (an ally's, its meeting's: [`WorldShown::army`], E31 T6e4a), its formation
+//!   owner, identity and boat, its army as the game shows it ([`WorldShown::army`]: an ally's,
+//!   its meeting's, E31 T6e4a; since E12 T32 its quick view's, ADV-INF-007), else guessed from
+//!   its type ([`guessed_army`]), its formation
 //!   loose, no tactics, no marks, no day spells; an unseen one is absent. Their boats and the
 //!   empty boats the viewer sees (ADV-FOG-008), numbered anew, an empty boat with no owner or
 //!   captain but the viewer's own.
@@ -90,10 +91,12 @@ pub struct WorldShown<'a> {
     /// A hero's type (public: its looks), whose starting troops make another player's hero's army
     /// in the world ([`guessed_army`]; none for a hero without a type).
     pub hero_type: &'a dyn Fn(HeroId) -> Option<HeroTypeId>,
-    /// Whether the game shows the viewer another player's hero's army, which the world then keeps
-    /// as it stands (E31 T6e4a: an ally's, GAM-TEM-004; its open meeting's other hero's,
-    /// GAM-TEM-003); every other's is guessed.
-    pub army: &'a dyn Fn(HeroId) -> bool,
+    /// The army the game shows the viewer of another player's hero, which the world then keeps
+    /// (E31 T6e4a: an ally's as it stands, GAM-TEM-004, its open meeting's other hero's among
+    /// them, GAM-TEM-003; since E12 T32 every hero's its quick view shows, ADV-INF-007: its stacks
+    /// packed from slot 0 at their counts or at their words' least, `h3_game`'s world); none: the
+    /// world guesses it ([`guessed_army`]).
+    pub army: &'a dyn Fn(HeroId) -> Option<Vec<ArmyStack>>,
     /// The level at which the viewer sees the army of the map garrison or the town at an object
     /// index (`h3_game::MapGarrisonView`'s and `TownView`'s, TWN-VEW-002, -003, ADV-GAR-006: 3 to
     /// its owner's team or by Visions, else by its Taverns up to 2), 0 where the game shows it
@@ -360,7 +363,7 @@ impl AdventureState {
     }
 
     /// The world's heroes and boats (the module's documentation): the viewer's heroes and those
-    /// it sees, another player's with its guessed army (the one the game shows it kept), loose, without tactics and listed in id
+    /// it sees, another player's with the army the game shows it (else a guess), loose, without tactics and listed in id
     /// order among its owner's; the boats they are in and the empty ones it sees.
     fn world_heroes(
         &self,
@@ -387,11 +390,11 @@ impl AdventureState {
                     .filter(|h| h.owner == hero.owner)
                     .count();
                 let hero = &mut heroes[at];
-                if !(shown.army)(hero.id) {
-                    hero.army = (shown.hero_type)(hero.id)
+                hero.army = (shown.army)(hero.id).unwrap_or_else(|| {
+                    (shown.hero_type)(hero.id)
                         .and_then(|ty| core.hero_type(ty))
-                        .map_or_else(Vec::new, |ty| guessed_army(ty, slots));
-                }
+                        .map_or_else(Vec::new, |ty| guessed_army(ty, slots))
+                });
                 hero.formation = Formation::Loose;
                 hero.tactics = false;
                 hero.listed = u32::try_from(listed).unwrap_or(u32::MAX);

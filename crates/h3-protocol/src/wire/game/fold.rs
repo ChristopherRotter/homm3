@@ -38,10 +38,10 @@ use super::{
     Adventure, AdventureEvent, AdventureReveal, Amount, ArmyRef, ArmySlot, ArmyStack, ArmyTold,
     Artifact, ArtifactPlace, Boat, Bonuses, DaySpells, Decision, Defeat, DetailsTold, FactsTold,
     GameEvent, GameObservation, GameReveal, Garrison, GarrisonHero, GarrisonStack, Guards,
-    HeroChange, HeroDetails, HeroInfo, HiredPart, Known, KnownObject, KnownPart, LevelUp, LostView,
-    MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef, OfferLevels, OwnMapHero,
-    Pictures, Pos, PrimarySkill, QuestLogEntry, RevealedArea, RevealedView, SkillLevel, TavernHero,
-    TavernPart, Tile, TilePicture, Town, TownOwnerFacts,
+    HeroChange, HeroDetails, HeroInfo, HeroQuickView, HiredPart, Known, KnownObject, KnownPart,
+    LevelUp, LostView, MapGarrison, MapHero, MeetingPart, Monster, Object, ObjectRef, OfferLevels,
+    OwnMapHero, Pictures, Pos, PrimarySkill, QuestLogEntry, RevealedArea, RevealedView, SkillLevel,
+    TavernHero, TavernPart, Tile, TilePicture, Town, TownOwnerFacts,
 };
 use crate::wire::WireU64;
 
@@ -217,16 +217,35 @@ impl GameObservation {
                 at,
                 stack,
             } => self.set_stack(at, stack),
-            // E10 T3b2 (v91, GAM-TEM-004): an ally's hero's army, made at its first slot told (a
-            // hero hired or freed in sight comes without it).
-            GameEvent::HeroStackSeen {
+            // E12 T32 (v146, ADV-INF-007): another player's hero's quick view, its stacks following;
+            // a hero the view does not hold yet (newly explored: its reveal comes after the
+            // events, with the view) is skipped. Replaces E10 T3b2's `HeroStackSeen` (GAM-TEM-004:
+            // the team's army by slot is the view's).
+            GameEvent::HeroGlanced {
                 player: _,
                 hero,
-                slot,
-                stack,
+                level,
+                facts,
+                slots,
             } => {
                 if let Some(info) = self.heroes.iter_mut().find(|info| info.id == hero) {
-                    set_slot(info.army.get_or_insert_with(Vec::new), slot, stack);
+                    info.quick = Some(HeroQuickView {
+                        level,
+                        stacks: Vec::new(),
+                        facts,
+                        army: slots.then(Vec::new),
+                    });
+                }
+            }
+            GameEvent::HeroStackGlanced {
+                player: _,
+                hero,
+                stack,
+                slot,
+            } => {
+                let info = self.heroes.iter_mut().find(|info| info.id == hero);
+                if let Some(quick) = info.and_then(|info| info.quick.as_mut()) {
+                    quick.see(stack, slot);
                 }
             }
             GameEvent::FormationSet {
@@ -608,11 +627,12 @@ impl GameObservation {
                 };
                 put(&mut self.adventure.heroes, seen, |seen| seen.id);
                 if let Some(hero_type) = hero_type {
+                    // Its quick view comes after the command's events (`HeroGlanced`).
                     let info = HeroInfo {
                         id: hero,
                         hero_type,
                         details: None,
-                        army: None,
+                        quick: None,
                         facts: None,
                     };
                     put(&mut self.heroes, info, |info| info.id);
@@ -1220,7 +1240,8 @@ impl GameObservation {
                 id,
                 hero_type,
                 details,
-                army: None,
+                // Another player's hero's view comes after the command's events (`HeroGlanced`).
+                quick: None,
                 // A hero's facts are the engine's (GAM-HER-004): a hired or freed hero's come
                 // with the command's `GameFacts` (E24 M8 T3c, [`Self::facts_told`]).
                 facts: None,
@@ -1371,11 +1392,11 @@ impl GameObservation {
                     spells: Vec::new(),
                     mana,
                 });
-                info.army = Some(Vec::new());
+                // Since v146 the army is the ally's hero's quick view's (GAM-TEM-004).
+                (info.quick.iter_mut()).for_each(|quick| quick.army = Some(Vec::new()));
             }
-            MeetingPart::Stack { stack } => info
-                .army
-                .iter_mut()
+            MeetingPart::Stack { stack } => (info.quick.iter_mut())
+                .filter_map(|quick| quick.army.as_mut())
                 .for_each(|army| set_slot(army, stack.slot, Some(stack))),
             MeetingPart::Skill { skill } => info
                 .details
@@ -1401,7 +1422,8 @@ impl GameObservation {
                 .heroes
                 .iter_mut()
                 .find(|info| info.id == hero)
-                .and_then(|info| info.army.as_mut()),
+                .and_then(|info| info.quick.as_mut())
+                .and_then(|quick| quick.army.as_mut()),
             ArmyRef::Hero { hero } => self.own_mut(hero).map(|own| &mut own.army),
             ArmyRef::Group {} => match &mut self.decision {
                 Some(Decision::ArmyDialog { group, .. }) => Some(group),
@@ -1477,6 +1499,22 @@ impl TavernHero {
             TavernPart::Stack { stack } => self.army.push(stack),
             TavernPart::Skill { skill } => self.skills.push(skill),
             TavernPart::Artifact { place, artifact } => self.artifacts.push((place, artifact)),
+        }
+    }
+}
+
+impl HeroQuickView {
+    /// Adds a stack as the viewer's level shows it, after the ones before it
+    /// (`HeroStackGlanced`, v146): to the army by slot too, with its slot and count, for a viewer
+    /// that sees it so.
+    fn see(&mut self, stack: GarrisonStack, slot: Option<u8>) {
+        self.stacks.push(stack);
+        if let (Some(army), Some(slot)) = (self.army.as_mut(), slot) {
+            army.push(ArmyStack {
+                slot,
+                creature: stack.creature,
+                count: stack.count.unwrap_or_default(),
+            });
         }
     }
 }

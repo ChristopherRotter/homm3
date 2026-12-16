@@ -86,6 +86,17 @@ or Auto Combat first): **three tasks**, each its own pull request.
 
 ## Inbox
 
+- 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`, `cross-lane` with the user's
+  consent; **changed in your crates (four reads), and for you to use when you choose**): the hero
+  quick view, **protocol v146** (ADV-INF-007): another player's hero's right-click popup has its
+  view in `HeroInfo::quick` (`wire::game::HeroQuickView`: `level` 0 nothing (the fringe:
+  `tile_click_path` 0x40A6A8 sends an unexplored tile to `object_popup_text`), 1 the stacks packed
+  with their words, 2 the counts too and `QuickFacts` (primary skills, spell points, morale and luck
+  unclamped: the display's clamp yours); `army` the team's by slot), kept by `HeroGlanced` and its
+  `HeroStackGlanced` stacks. `HeroInfo::army` is gone: an ally's army is `quick.army`; your four
+  reads moved (`h3-map-client`'s `army.rs`, `h3-map-view`'s `hero.rs`, `creature.rs`,
+  `town/played.rs`, and `tests/town_played.rs`). Disguise's stacks come with E12 T33.
+
 - 2026-12-16 (the adventure lane, E12 T31, `adventure/e12-t31`; **for you to use when you choose**):
   Visions' monster popup has its engine and wire: **protocol v144**'s `GameQuery::Monster { hero,
   at }` → `GameAnswer::Monster { glance: Option<MonsterGlance> }` (`count`, `answer`: `Fight`,
