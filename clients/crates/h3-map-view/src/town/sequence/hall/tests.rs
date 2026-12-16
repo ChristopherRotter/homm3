@@ -631,8 +631,8 @@ fn the_dungeon_s_fifth_guild_steps_its_vortex_on_by_ten() {
 fn an_upgraded_dwelling_beside_its_base_horde_shows_the_upgraded_horde() {
     let f = Fixture::new();
     let creatures = TownCreatures {
-        creatures: Vec::new(),
         hordes: vec![(18, 2), (19, 9)],
+        ..TownCreatures::default()
     };
     let shown = |standing: &'static [u8]| {
         let mut town = town_of(0, &[18], standing);

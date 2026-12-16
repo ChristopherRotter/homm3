@@ -115,7 +115,9 @@ pub struct Creature {
 
 /// A faction's town creatures from the engine's ruleset (`town_creatures` 0x6747B4 at faction ×
 /// 14) and its hordes' hire levels (`horde1_hire_levels` 0x68A364, `horde2_hire_levels`
-/// 0x68A378: the building and the index it grows at).
+/// 0x68A378: the building and the index it grows at); since E24 M7 T8 (R2-4) the buildings a
+/// click opens a town-only window of, by the record's roles (`town_screen_proc`'s cases by the
+/// original's ids, 0x5D3935, 0x5D3BB0).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TownCreatures {
     /// The creatures by index (0 to 6 the levels, 7 to 13 their upgrades), none a level the
@@ -123,6 +125,11 @@ pub struct TownCreatures {
     pub creatures: Vec<Option<Creature>>,
     /// The hordes: (building, index).
     pub hordes: Vec<(u8, u8)>,
+    /// The buildings that sell a war machine (the record's `war_machine`: the Blacksmith, a
+    /// Stronghold's Ballista Yard), by original id in the record's order.
+    pub smiths: Vec<u8>,
+    /// The Skeleton Transformer (the record's `transformer` role), by original id.
+    pub transformer: Option<u8>,
 }
 
 impl TownCreatures {
@@ -179,7 +186,19 @@ impl TownCreatures {
                 b.original_id.map(|id| (id, index))
             })
             .collect();
-        Some(Self { creatures, hordes })
+        let smiths = (record.buildings.iter())
+            .filter(|b| b.war_machine.is_some())
+            .filter_map(|b| b.original_id)
+            .collect();
+        let transformer = (record.buildings.iter())
+            .find(|b| b.roles.transformer)
+            .and_then(|b| b.original_id);
+        Some(Self {
+            creatures,
+            hordes,
+            smiths,
+            transformer,
+        })
     }
 
     /// The creature at `index`.

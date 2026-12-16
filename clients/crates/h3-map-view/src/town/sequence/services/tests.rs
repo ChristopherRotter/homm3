@@ -52,7 +52,9 @@ struct Fixture {
     texts: Catalogue,
     panel: Dialog,
     bar: Dialog,
-    creatures: TownCreatures,
+    /// The Castle's, the Stronghold's and the Necropolis's roles (E24 M7 T8, R2-4: the records'
+    /// smiths and Transformer).
+    creatures: [TownCreatures; 3],
 }
 
 impl Fixture {
@@ -73,10 +75,13 @@ impl Fixture {
             },
             panel: panel(),
             bar: bar(),
-            creatures: TownCreatures {
-                creatures: Vec::new(),
-                hordes: Vec::new(),
-            },
+            creatures: [(vec![16], None), (vec![16, 22], None), (vec![16], Some(22))].map(
+                |(smiths, transformer)| TownCreatures {
+                    smiths,
+                    transformer,
+                    ..TownCreatures::default()
+                },
+            ),
         }
     }
 
@@ -142,8 +147,13 @@ fn town<'a>(f: &'a Fixture, faction: u8, (visitor, garrison): (Army<'a>, Army<'a
                 hero: visitor.map(|_| "Orrin"),
                 army: visitor,
             },
-            creatures: &f.creatures,
+            creatures: &f.creatures[match faction {
+                6 => 1,
+                4 => 2,
+                _ => 0,
+            }],
             ally: false,
+            visitor_ally: false,
         },
         growths: &[],
         pond: [0, -1],

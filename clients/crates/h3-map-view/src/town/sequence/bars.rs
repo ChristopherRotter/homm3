@@ -507,7 +507,9 @@ impl Screen<'_> {
         let facts = &self.opening.town.facts;
         if let Some(selected) = self.portrait {
             let heroes = (facts.garrison.hero, facts.visitor.hero);
-            return match self.hints.heroes((selected, bar), heroes, facts.ally) {
+            // The two heroes not one owner's (E24 M7 T8, R3-3: an ally's visitor too).
+            let allied = facts.ally || facts.visitor_ally;
+            return match self.hints.heroes((selected, bar), heroes, allied) {
                 Some((text, mode)) => (Some(text), mode),
                 None => (None, Mode::None),
             };

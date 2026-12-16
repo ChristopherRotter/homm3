@@ -46,8 +46,8 @@ impl Fixture {
             panel: panel(),
             bar: bar(),
             hordes: TownCreatures {
-                creatures: Vec::new(),
                 hordes: vec![(18, 2)],
+                ..TownCreatures::default()
             },
         }
     }
@@ -122,6 +122,7 @@ fn screen<'a>(f: &'a Fixture, windows: bool) -> Screen<'a> {
             visitor: side,
             creatures: &f.hordes,
             ally: false,
+            visitor_ally: false,
         },
         growths: &[],
         pond: [0, -1],
@@ -449,6 +450,7 @@ fn screen_with_after(f: &Fixture) -> Screen<'_> {
             visitor: side,
             creatures: &f.hordes,
             ally: false,
+            visitor_ally: false,
         },
         growths: &[],
         pond: [0, -1],
@@ -686,17 +688,32 @@ fn the_facts_lend_themselves() {
     assert_eq!(fort.facts().rows.len(), 3);
     let guild = guild_facts(false);
     assert_eq!(guild.facts().spell(0, 1), Some(54));
-    assert_eq!(view_ask(9, (0, false, Bar::Lower), &[]), Some(Ask::Fort));
-    assert_eq!(view_ask(4, (0, false, Bar::Lower), &[]), Some(Ask::Guild));
+    let none = TownCreatures::default();
+    let ask = |building, creatures| view_ask(building, (false, Bar::Lower), creatures);
+    assert_eq!(ask(9, &none), Some(Ask::Fort));
+    assert_eq!(ask(4, &none), Some(Ask::Guild));
+    assert_eq!(ask(43, &none), Some(Ask::Hire(43)));
+    let hordes = TownCreatures {
+        hordes: vec![(19, 2)],
+        ..TownCreatures::default()
+    };
+    assert_eq!(ask(19, &hordes), Some(Ask::Hire(19)));
+    assert_eq!(ask(10, &none), None);
+    // The Blacksmith and the Transformer by the record's roles (E24 M7 T8, R2-4): a record whose
+    // building 16 sells no machine opens no Blacksmith, a 22 not its Transformer nothing.
+    assert_eq!(ask(16, &none), None);
+    assert_eq!(ask(22, &none), None);
+    let roles = TownCreatures {
+        smiths: vec![16],
+        transformer: Some(22),
+        ..TownCreatures::default()
+    };
     assert_eq!(
-        view_ask(43, (0, false, Bar::Lower), &[]),
-        Some(Ask::Hire(43))
+        view_ask(16, (true, Bar::Lower), &roles),
+        Some(Ask::Smith(16))
     );
-    assert_eq!(
-        view_ask(19, (0, false, Bar::Lower), &[(19, 2)]),
-        Some(Ask::Hire(19))
-    );
-    assert_eq!(view_ask(10, (0, false, Bar::Lower), &[]), None);
+    assert_eq!(ask(16, &roles), None);
+    assert_eq!(ask(22, &roles), Some(Ask::Transformer(Bar::Lower)));
 }
 
 #[test]

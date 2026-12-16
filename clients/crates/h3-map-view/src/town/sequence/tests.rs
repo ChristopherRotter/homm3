@@ -66,6 +66,8 @@ pub(super) fn view(standing: &[u8]) -> View {
 static NO_CREATURES: TownCreatures = TownCreatures {
     creatures: Vec::new(),
     hordes: Vec::new(),
+    smiths: Vec::new(),
+    transformer: None,
 };
 
 pub(super) fn zone(_: &str) -> Option<Zone<'static>> {
@@ -127,6 +129,7 @@ pub(super) fn town<'a>(view: View, map: ClickMap, standing: &'a [u8]) -> Town<'a
             },
             creatures: &NO_CREATURES,
             ally: false,
+            visitor_ally: false,
         },
         growths: &[],
         pond: [0, -1],
@@ -774,6 +777,7 @@ fn a_dwellings_popup_and_its_hover_naming_its_creature() {
     let creatures = TownCreatures {
         creatures,
         hordes: vec![(18, 3)],
+        ..TownCreatures::default()
     };
     let mut opening = opened(&[18, 30], true, (&p, &b, &t)).opening;
     let view = dwellings_view();
@@ -960,6 +964,74 @@ fn an_allys_upper_bar_takes_the_visitors_stacks_into_its_empty_slots_alone() {
     assert_eq!(
         hints.heroes((Bar::Upper, Bar::Lower), (Some("Valeska"), None), true),
         Some((String::from("Move Valeska"), Mode::Out))
+    );
+}
+
+#[test]
+fn an_allys_visitor_s_lower_bar_takes_the_same_owner_tests() {
+    // E24 M7 T8 (R3-3; design-m7 §7.30's owner tests): the viewer's own town with an ally's hero
+    // on its entrance, its lower bar another player's. The garrison's Griffins selected (Split
+    // enabled): the ally's stacks the select's texts (the same creature not merged), its empty
+    // slot the move's; the ally's stack selected leaves Split disabled, every other slot the
+    // hover with nothing selected; no hero's move between the two owners.
+    let (p, b, t) = (panel(), bar(), bar_texts());
+    let opening = || {
+        let mut opening = opened(&[9], true, (&p, &b, &t)).opening;
+        opening.town.facts.garrison = side("Valeska", &GARRISON);
+        opening.town.facts.visitor = side("Ryland", &VISITOR);
+        opening.town.facts.visitor_ally = true;
+        opening
+    };
+    let mut screen = Screen::open(opening());
+    let status = |screen: &mut Screen<'_>, at: u32, input: Input| {
+        screen.play(&[timed(at, input)], at).unwrap();
+        screen.status.clone()
+    };
+    assert_eq!(
+        status(&mut screen, 400, Input::Click([334, 419])),
+        "View Griffins"
+    );
+    let mut shown = Shown::default();
+    screen.over(&mut shown);
+    assert!(!shown.state(id::SPLIT).disabled);
+    assert_eq!(
+        status(&mut screen, 420, Input::Pointer([334, 515])),
+        "Select Pikemen (visiting)"
+    );
+    assert_eq!(screen.mode, Mode::Select);
+    assert_eq!(
+        status(&mut screen, 440, Input::Pointer([458, 515])),
+        "Select Griffins (visiting)"
+    );
+    assert_eq!(
+        status(&mut screen, 460, Input::Pointer([396, 515])),
+        "Move Griffins"
+    );
+    assert_eq!(screen.mode, Mode::Move);
+    assert_eq!(
+        status(&mut screen, 480, Input::Click([458, 515])),
+        "View Griffins"
+    );
+    assert_eq!(screen.selected, Some((Bar::Lower, 2)));
+    let mut shown = Shown::default();
+    screen.over(&mut shown);
+    assert!(!shown.states.contains_key(&id::SPLIT));
+    assert_eq!(
+        status(&mut screen, 500, Input::Pointer([520, 419])),
+        "Select Swordsmen (in garrison)"
+    );
+    assert_eq!(
+        status(&mut screen, 520, Input::Pointer([396, 419])),
+        "Empty"
+    );
+    assert_eq!(screen.mode, Mode::None);
+    // The portraits: the ally's visitor selected, the garrison hero's the allied heroes' text.
+    let mut portraits = Screen::open(opening());
+    status(&mut portraits, 400, Input::Click([270, 515]));
+    assert_eq!(portraits.portrait, Some(Bar::Lower));
+    assert_eq!(
+        status(&mut portraits, 420, Input::Pointer([270, 419])),
+        "Cannot move allied heroes to garrison."
     );
 }
 

@@ -342,9 +342,9 @@ impl Facts {
     }
 
     /// The tile of the shown town's visitor, the viewer's (`town_screen_open`'s `hero_select`
-    /// after the close), none without one.
+    /// after the close), none without one or for an ally's (E24 M7 T8, R3-3).
     pub fn visitor(&self, place: usize) -> Option<[i32; 3]> {
-        let town = self.towns.get(place)?;
+        let town = self.towns.get(place).filter(|t| !t.visitor_ally)?;
         town.visitor.as_ref()?;
         self.list.get(place)?.entrance
     }
@@ -556,7 +556,8 @@ impl<T> Chain<T> {
 pub(crate) struct Bars {
     /// The town.
     pub town: u16,
-    /// Its garrison hero and its visitor (the viewer's), by id.
+    /// Its garrison hero and its visitor (the viewer's, or an ally's on the viewer's own town's:
+    /// E24 M7 T8, R3-3), by id.
     pub heroes: [Option<u16>; 2],
 }
 

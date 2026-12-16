@@ -19,8 +19,9 @@
 //!   `dwellings[index]`, the Grail's the rest. Without an answer (a server's not come yet) no ship
 //!   and the engine's `h3_towns::growth` with none of the map's inputs (`GrowthInputs`), as before.
 //! - **The heroes:** the garrison hero the view's own garrison hero of the town, the visitor the
-//!   viewer's hero on the town's entrance; each named by the map or its type, its portrait its
-//!   type's (*provisional*: a map hero's portrait of its own not read here).
+//!   hero on the town's entrance (the viewer's, or an ally's on the viewer's own town's, its army
+//!   the view's, since E24 M7 T8); each named by the map or its type, its portrait its type's
+//!   (*provisional*: a map hero's portrait of its own not read here).
 //!
 //! - **The hall** ([`hall`], E24 M7 T4d1, design-m7 §7.29): the buildings standing and ever built
 //!   as the town record's (not the screen's own pieces), the hall's offer the engine's
@@ -72,19 +73,12 @@ use crate::picks::town_name;
 use crate::status::{hero_key, listed_town, town_key};
 use crate::tables::ViewArt;
 
-/// The first level's dwelling (the original's id); the others follow, then their upgrades.
-const DWELLING: u8 = 30;
-/// The creature levels.
+/// The creature levels: the panel's seven cells (the original's layout), each the record's
+/// creature line from 1 (which building is a level's dwelling, its upgrade, the Silo, the Portal:
+/// the record's roles since E24 M7 T8, R3-7).
 const LEVELS: u8 = 7;
-/// The Fort (ever built: the list's picture a fort's).
-const FORT: u8 = 7;
-/// The Resource Silo.
-const SILO: u8 = 15;
-/// The Dungeon and its Portal of Summoning.
-const DUNGEON: u8 = 5;
-/// The Portal of Summoning.
-const PORTAL: u8 = 22;
-/// The ship (the original's building 20: no building of the engine's, T-27).
+/// The ship (the original's building 20, a piece of the town table's: no building of the
+/// engine's, T-27).
 const SHIP: u8 = 20;
 /// Gold's resource.
 const GOLD: u16 = 6;
@@ -272,7 +266,7 @@ pub fn fort(
     let (rows, _) = fort::view_rows(
         (rules, tables),
         (&viewed.engine, viewed.shown, owned, screen),
-        (viewed.faction, &standing, &every_built),
+        (viewed.faction, &every_built),
     )
     .ok_or_else(|| format!("town {id}: the rules or the tables lack its creatures"))?;
     Ok(FortFacts {
@@ -319,10 +313,13 @@ pub fn guild(
 }
 
 /// The spell book's offer at a guild (`mage_guild_open`, design-m7 §7.31; the engine's
-/// `TownCommand::BuySpellBook`, TWN-GLD-007): to the visitor, else the garrison hero (`heroes`:
-/// the garrison hero, the visitor), when its details are the viewer's and it wears no spell book
-/// (a worn artifact, or one of a worn combination's parts, of the `spell_book` effect); offered
-/// when the treasury pays the rules' price, else the poor box. None without such a hero.
+/// `TownCommand::BuySpellBook`, TWN-GLD-007): to the visitor (any player's, as the engine's
+/// buyer: since E24 M7 T8, R3-3, an ally's), else the garrison hero (`heroes`: the garrison hero,
+/// the visitor), when its details are the viewer's and it wears no spell book (a worn artifact,
+/// or one of a worn combination's parts, of the `spell_book` effect); offered when the treasury
+/// pays the rules' price, else the poor box. None without such a hero, and for an ally's visitor,
+/// whose details the view does not tell (*provisional*, M7's review list: the original offers it
+/// the book).
 #[must_use]
 pub fn book_offer(
     observation: &GameObservation,
@@ -699,6 +696,27 @@ pub fn standing(town: &h3_towns::Town, record: &TownRecord) -> BuildingSet {
     built.difference(superseded)
 }
 
+/// Whether `built` holds a building of `record` of a role `roles` tells (E24 M7 T8, R3-7: a
+/// level's dwelling, its upgrade, the Silo by the record's roles, not the original's ids).
+fn holds(
+    record: &TownRecord,
+    built: BuildingSet,
+    roles: impl Fn(&h3_towns::BuildingRoles) -> bool,
+) -> bool {
+    (built.iter())
+        .filter_map(|id| record.building(id))
+        .any(|b| roles(&b.roles))
+}
+
+/// Whether `built` holds `record`'s dwelling of the creature line `line` (from 1) at `step`.
+fn dwelling_built(record: &TownRecord, built: BuildingSet, (line, step): (u8, u8)) -> bool {
+    holds(record, built, |roles| {
+        roles
+            .dwelling
+            .is_some_and(|d| (d.line, d.step) == (line, step))
+    })
+}
+
 /// The original ids of `set`'s buildings of `record`, ascending.
 fn originals(set: BuildingSet, record: &TownRecord) -> Vec<u8> {
     let mut ids: Vec<u8> = set
@@ -751,17 +769,17 @@ pub fn visiting(observation: &GameObservation, map: &MapArt, hero: u16) -> bool 
         .any(|t| entrance(map, t) == Some(at))
 }
 
-/// The viewer's hero on the town `listed`'s entrance (its visitor), none.
+/// The hero on the town `listed`'s entrance (its visitor), none: the viewer's, or since E24 M7 T8
+/// (R3-3) an ally's on the viewer's own town's (the original's lower bar; the engine's
+/// `town_visitor`, any player's, the spell book's buyer).
 fn visitor<'o>(observation: &'o GameObservation, listed: &Listed) -> Option<&'o MapHero> {
-    let viewer = observation.adventure.viewer;
     listed.entrance.and_then(|[x, y, level]| {
         observation.adventure.heroes.iter().find(|h| {
-            h.owner == viewer
-                && [
-                    i32::from(h.pos.x),
-                    i32::from(h.pos.y),
-                    i32::from(h.pos.level),
-                ] == [x, y, level]
+            [
+                i32::from(h.pos.x),
+                i32::from(h.pos.y),
+                i32::from(h.pos.level),
+            ] == [x, y, level]
         })
     })
 }
@@ -879,11 +897,11 @@ fn shown(
     let mut cells = Vec::new();
     let mut growths = Vec::new();
     for level in 0..LEVELS {
-        if !every_built.contains(&(DWELLING + level)) {
+        if !dwelling_built(record, built, (level + 1, 0)) {
             levels.push(None);
             continue;
         }
-        let upgraded = every_built.contains(&(DWELLING + LEVELS + level));
+        let upgraded = dwelling_built(record, built, (level + 1, 1));
         // The part's index of the level's line and step (E09 T91e; SoD's the original's
         // `level - 1`, `+ 7`): a level the part lacks shows no creature and grows nothing.
         let index = part.index_of(level + 1, u8::from(upgraded));
@@ -927,10 +945,9 @@ fn shown(
             .map(|g| g.with_map(share_bp, legion)),
         );
     }
-    let portal = shown
-        .portal
-        .filter(|_| faction == DUNGEON && standing.contains(&PORTAL))
-        .map(|s| u32::from(sources.creatures.number(s.creature)));
+    // The Portal's cell where the view tells its creature (none while it holds nothing or stands
+    // not; E24 M7 T8, R2-4: no faction's code read).
+    let portal = (shown.portal).map(|s| u32::from(sources.creatures.number(s.creature)));
     if let Some(creature) = portal {
         cells.push(Some(creature));
         growths.push(Some(Growth {
@@ -966,7 +983,7 @@ fn shown(
         .towns
         .frame(KingdomTown {
             faction,
-            fort: every_built.contains(&FORT),
+            fort: town.fort > 0,
             built: town.built_today,
         })
         .saturating_sub(art.status.town_list);
@@ -991,7 +1008,13 @@ fn shown(
     let (lower_picture, lower, visitor_name) = match visitor {
         Some(h) => {
             let (name, portrait) = hero(observation, h.id, sources)?;
-            let stacks = h.own.as_ref().map_or(&[][..], |o| &o.army);
+            // An ally's army the view's (`HeroInfo::army`, GAM-TEM-004; E24 M7 T8, R3-3).
+            let allied = (observation.heroes.iter())
+                .find(|i| i.id == h.id)
+                .and_then(|i| i.army.as_deref());
+            let stacks = (h.own.as_ref().map(|o| &o.army[..]))
+                .or(allied)
+                .unwrap_or_default();
             (portrait, Some(army(stacks, sources.creatures)), Some(name))
         }
         None => (Picture::None, None, None),
@@ -1031,7 +1054,7 @@ fn shown(
             buildings: mask,
             garrison: garrison_hero.is_some(),
             army: quick_army,
-            silo: if every_built.contains(&SILO) {
+            silo: if holds(record, built, |roles| roles.silo) {
                 quick::silo(rules, faction)
             } else {
                 Vec::new()
@@ -1059,5 +1082,6 @@ fn shown(
         standing,
         every_built,
         ally: town.owner != Some(viewer),
+        visitor_ally: visitor.is_some_and(|h| h.owner != viewer),
     })
 }

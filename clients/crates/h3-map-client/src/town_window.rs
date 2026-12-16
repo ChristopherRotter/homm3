@@ -233,7 +233,7 @@ enum Window {
 pub(crate) fn fort_rows(
     sources: (&h3_game::GameRuleset, &h3_view::tables::Tables),
     (town, shown, owned): (&h3_towns::Town, &TownBuildings, bool),
-    facts: (u8, &[u8], &[u8]),
+    facts: (u8, &[u8]),
     screen: Option<&h3_protocol::wire::game::TownScreen>,
 ) -> Result<(Vec<fort::Row>, [i32; 2]), String> {
     fort::view_rows(sources, (town, shown, owned, screen), facts)
@@ -357,7 +357,7 @@ fn draw(options: &Options) -> Result<(), String> {
             let (rows, ours) = fort_rows(
                 (&rules, &tables),
                 (&engine_town, &shown, town.owner.is_some()),
-                (kept.faction, &standing, &every_built),
+                (kept.faction, &every_built),
                 None,
             )?;
             let theirs = if kept.portal[0] < 0 {

@@ -619,8 +619,8 @@ impl<'a> Screen<'a> {
     /// (`town_garrison_click`'s select, 0x5D4C91: E24 M7 T4d2, an ally's upper bar's stack leaves
     /// it disabled).
     fn split_enabled(&self) -> bool {
-        let own = |bar: Bar| !(bar == Bar::Upper && self.opening.town.facts.ally);
-        self.selected.is_some_and(|(bar, _)| own(bar))
+        let facts = &self.opening.town.facts;
+        self.selected.is_some_and(|(bar, _)| !facts.foreign(bar))
     }
 
     /// Plays every millisecond up to `until` (inclusive), the `inputs` at theirs: the mouse poll
@@ -1329,7 +1329,7 @@ impl<'a> Screen<'a> {
     fn left_box(&self, building: u8) -> Option<Popup> {
         let o = &self.opening;
         let facts = &o.town.facts;
-        if smith::sells(facts.faction, building) && facts.visitor.hero.is_none() {
+        if smith::sells(facts.creatures, building) && facts.visitor.hero.is_none() {
             let name = describe::name(facts.faction, smith::BLACKSMITH, o.texts);
             let text = o
                 .texts
@@ -1636,7 +1636,7 @@ impl<'a> Screen<'a> {
         let held = self.named(target);
         let held = held.as_ref().map(Self::lend);
         let source = self.selected.and_then(|s| self.named(s).map(|n| (s, n)));
-        let foreign = |bar: Bar| facts.ally && bar == Bar::Upper;
+        let foreign = |bar: Bar| facts.foreign(bar);
         let other = |held: Option<&Named<'_>>| {
             let (text, mode) = self.hints.other(target.0, held);
             (Some(text), mode)

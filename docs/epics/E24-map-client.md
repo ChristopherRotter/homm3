@@ -758,6 +758,14 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   keep the panel's picture and the list as the load drew them (`TownShown::keep_panel`,
   `town_play`'s `facts_after`) until the next load, a switch's (`town_garrison_click`'s end
   redraws the bars alone); no recording has a change after a build.
+- An ally's hero visiting the viewer's own town in play (M7 T8, R3-3, *provisional*, not
+  recorded; design §7.30, §7.35): the hero on the entrance, any player's, is the visitor (the
+  lower bar, its army the view's `HeroInfo::army`, the bar another player's for §7.30's owner
+  tests, `TownShown::visitor_ally`), so the spell book's buyer is the engine's (the visitor, else
+  the garrison hero); the view tells no details of an ally's hero, so no book is offered to it
+  (the original offers it the book: its spell book and the treasury against the price), nor to
+  the garrison hero then; its portrait's hero screen does not lay out (play's is the viewer's,
+  M6's: told, the window closed at once); the close selects no hero for it.
 
 **M8's** (queued for its closure, T9):
 

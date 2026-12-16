@@ -230,7 +230,7 @@ impl Engine {
             .and_then(|t| t.buildings.as_ref())
             .ok_or("the town's buildings are not Red's to see")?;
         let owned = seen.is_some_and(|t| t.owner.is_some());
-        let standing = town_window::originals(record, town.standing(record));
+        let standing = town_window::originals(record, played::standing(town, record));
         let every_built = town_window::originals(record, town.built());
         let (state, rules) = (&self.begun.state, &self.begun.rules);
         let screen = h3_game::town_screen(state, rules, RED, TownId::new(raw))
@@ -238,7 +238,7 @@ impl Engine {
         let (rows, _) = town_window::fort_rows(
             (&self.begun.rules, tables),
             (town, shown, owned),
-            (faction, &standing, &every_built),
+            (faction, &every_built),
             screen.as_ref(),
         )?;
         let frames = rows
