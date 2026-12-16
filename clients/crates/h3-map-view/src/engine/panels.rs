@@ -375,11 +375,9 @@ pub fn portal_towns(
             let at = Pos { x, y, z };
             let name = match &town.listed {
                 Some(listed) => TownName::Record(crate::status::listed_town(listed)),
-                None if town.name.is_empty() => TownName::Record(crate::picks::town_name(
-                    town.faction,
-                    town.town,
-                    picks,
-                )),
+                None if town.name.is_empty() => {
+                    TownName::Record(crate::picks::town_name(town.faction, town.town, picks))
+                }
                 None => TownName::Own(town.name.clone()),
             };
             Some((at, name))

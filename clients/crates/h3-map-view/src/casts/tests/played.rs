@@ -571,8 +571,8 @@ fn town_portal_s_list_names_the_view_s_towns_by_their_entrances() {
         .build(&BTreeMap::new(), &templates())
         .unwrap();
     let bytes = writer::write_with(&map, &extras).unwrap();
-    let art = crate::art::MapArt::from_raw(&h3_map::parse(&bytes, &Limits::default()).unwrap())
-        .unwrap();
+    let art =
+        crate::art::MapArt::from_raw(&h3_map::parse(&bytes, &Limits::default()).unwrap()).unwrap();
     let (_, mut view) = doors();
     let towns = crate::engine::portal_towns(&view, &art, None);
     let listed = view.towns[0].listed.clone().unwrap();
@@ -600,7 +600,10 @@ fn town_portal_s_list_names_the_view_s_towns_by_their_entrances() {
         towns,
         [
             (entrance, crate::live::TownName::Own(String::from("Here"))),
-            (Pos { x: 5, y: 6, z: 0 }, crate::live::TownName::Record(pick)),
+            (
+                Pos { x: 5, y: 6, z: 0 },
+                crate::live::TownName::Record(pick)
+            ),
         ]
     );
 }
