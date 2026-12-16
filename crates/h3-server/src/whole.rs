@@ -36,7 +36,10 @@
 //! know; the battle lane's 2026-11-02 note), all-seeing where the offer says so (`choose`). Its
 //! stream is the game's secret, drawn from the OS when the thread hosts the game, new or
 //! restored: never journaled, as its commands are (the system actor's), so a restore re-runs them
-//! and asks no computer, and a policy's new version voids no game.
+//! and asks no computer, and a policy's new version voids no game. The same setting names the
+//! computer player of the handed-over colours (E31 T6f2, AI-Q90; [`variant`]): the fair variant
+//! for `Fair` (`h3_game::computer::choose_fair`), the faithful original for `AllSeeing`
+//! (`choose`), each with the same kind's battle seat.
 //!
 //! The clock (E16 M5 T17): each offer times its games (`config::MapOffer::clock`, shown in the
 //! lobby), a game's clock kept in its journal's first line for its life. The thread reads the
@@ -73,6 +76,7 @@ use std::{fmt, fs};
 use h3_battle::{BattleSide, BattleState, LegalCommands};
 use h3_content_battle::BattleRuleset;
 use h3_contracts::PlayerId;
+use h3_game::computer::Variant;
 use h3_game::{GameRuleset, GameSetup, GameState};
 use h3_kernel::{Rng, StreamId};
 use h3_protocol::map::game::{manifest, map_offer};
@@ -217,6 +221,17 @@ pub(crate) const fn computer(kind: config::Computer) -> Computer {
     match kind {
         config::Computer::Fair => Computer::Fair,
         config::Computer::AllSeeing => Computer::AllSeeing,
+    }
+}
+
+/// The computer player's variant for the handed-over colours under the offer's computer `kind`
+/// (E31 T6f2, AI-Q90; ADR-0030 point 14): the fair one on its player's world for `Fair`, the
+/// faithful original for `AllSeeing`, as its battle seat ([`ComputerBot`]) reads its side's world
+/// or the whole battle.
+pub(crate) const fn variant(kind: Computer) -> Variant {
+    match kind {
+        Computer::Fair => Variant::Fair,
+        Computer::AllSeeing => Variant::Faithful,
     }
 }
 
@@ -769,8 +784,9 @@ impl Hosting for Prepared {
         // whose journal a crash cut between a stretch's end and its hand-over.
         session.hand_over_after(self.grace);
         // The handed-over colours' turns are the computer player's (E31 T5d1): each from its
-        // seat's stream under the same secret seed.
-        session.computer(Box::new(computer), self.computer_seed, &mut out);
+        // seat's stream under the same secret seed, in the offer's variant (T6f2).
+        let kind = variant(computer.kind);
+        session.computer(Box::new(computer), self.computer_seed, kind, &mut out);
         // The game's clock (E16 M5 T17): the milliseconds since this thread hosts it, read before
         // every call; its first reading counts nothing (a restore's downtime never counts). The
         // thread wakes at the session's deadline, on a timer of its own.

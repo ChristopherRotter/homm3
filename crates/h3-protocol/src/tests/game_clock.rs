@@ -13,6 +13,7 @@ use std::vec::Vec;
 use h3_battle::{BattleSide, BattleState, Command, LegalCommands};
 use h3_content_battle::BattleRuleset;
 use h3_contracts::PlayerId;
+use h3_game::computer::Variant;
 use h3_game::{Actor, GameRuleset, GameSetup, GameState, SystemCommand, legal_commands};
 use h3_sim::adventure::replay::Replay;
 
@@ -360,7 +361,7 @@ fn hosted<'r>(rules: &'r GameRuleset, setup: &GameSetup, replay: &Replay) -> Gam
     }
     assert!(s.started());
     let mut out = Vec::new();
-    s.computer(Box::new(Striker(7)), 0, &mut out);
+    s.computer(Box::new(Striker(7)), 0, Variant::Faithful, &mut out);
     let mut frames = Vec::new();
     s.elapse(0, &mut frames);
     s.drain_entries().for_each(drop);

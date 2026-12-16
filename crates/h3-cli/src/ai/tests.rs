@@ -647,6 +647,7 @@ fn the_neutral_set_attacks_the_system_actor() {
 #[test]
 fn the_computer_plays_the_town_maps_games_the_same_whether_checked_or_not() {
     use super::computer::{ComputerOptions, run};
+    use h3_sim::computer::Variant;
     let options = ComputerOptions {
         map: root().join("fixtures/maps/e09-towns-36.h3m"),
         games: 2,
@@ -655,6 +656,7 @@ fn the_computer_plays_the_town_maps_games_the_same_whether_checked_or_not() {
         difficulty: 2,
         checked: true,
         worlds: false,
+        variant: Variant::Faithful,
     };
     let checked = run(&options).unwrap();
     let unchecked = run(&ComputerOptions {
@@ -668,6 +670,13 @@ fn the_computer_plays_the_town_maps_games_the_same_whether_checked_or_not() {
     // E31 T6e4b2: a world before each computer's command, the games unchanged.
     let commands = checked.played.commands - checked.played.battle_commands;
     assert_eq!((checked.worlds, unchecked.worlds), (0, commands));
+    // E31 T6f2: the fair variant's games, checked, to the same day.
+    let fair = run(&ComputerOptions {
+        variant: Variant::Fair,
+        ..options.clone()
+    })
+    .unwrap();
+    assert_eq!(fair.played.day, 4);
     let map = root().join("fixtures/maps/e09-towns-36.h3m");
     let map = map.to_str().unwrap();
     let words = |w: &[&str]| w.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
@@ -675,6 +684,10 @@ fn the_computer_plays_the_town_maps_games_the_same_whether_checked_or_not() {
         "computer", "--map", map, "--games", "1", "--days", "1", "--worlds", "true",
     ]))
     .unwrap();
+    let fair = ["computer", "--map", map, "--games", "1", "--days", "1"];
+    main(&words(&[&fair[..], &["--variant", "fair"]].concat())).unwrap();
+    let wrong = main(&words(&[&fair[..], &["--variant", "fairest"]].concat())).unwrap_err();
+    assert!(wrong.contains("neither faithful nor fair"), "{wrong}");
     assert!(main(&words(&["computer", "--map", "nowhere.h3m"])).is_err());
     assert!(main(&words(&["computer", "--wrong", "1"])).is_err());
 }
@@ -685,6 +698,7 @@ fn the_computer_plays_the_town_maps_games_the_same_whether_checked_or_not() {
 #[test]
 fn the_sweep_plays_games_resumes_and_sums_them() {
     use super::sweep::{Outcome, SweepOptions, map_files, results, run, summary};
+    use h3_sim::computer::Variant;
     let out = std::env::temp_dir().join(format!("h3-ai-sweep-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&out);
     let map = root().join("fixtures/maps/e09-towns-36.h3m");
@@ -699,12 +713,14 @@ fn the_sweep_plays_games_resumes_and_sums_them() {
         checked: true,
         hang_s: 600,
         battle_rounds: 100,
+        variant: Variant::Faithful,
     };
     let report = run(&options).unwrap();
     assert_eq!((report.played, report.skipped), (1, 0));
     let found = results(&out).unwrap();
     assert_eq!(found.len(), 1);
     let game = &found[0];
+    assert_eq!(game.variant, "faithful");
     assert_eq!(
         (game.outcome, game.day, game.size),
         (Outcome::Played, 3, 36)
@@ -725,9 +741,34 @@ fn the_sweep_plays_games_resumes_and_sums_them() {
     let state = h3_game::GameState::new(&rules, &setup, 2)
         .unwrap()
         .endless();
-    let played = h3_sim::computer::play(&rules, state, 2, 2, false).unwrap();
+    let played = h3_sim::computer::play(&rules, state.clone(), 2, 2, false, Variant::Faithful);
+    let played = played.unwrap();
     assert_eq!(game.hash, format!("{:#018x}", played.hash));
     assert_eq!((game.turns, game.commands), (played.turns, played.commands));
+    // E31 T6f2: one variant a folder; the fair variant's sweep elsewhere plays the fair `play`'s
+    // game, its result named so.
+    let fair = SweepOptions {
+        variant: Variant::Fair,
+        ..options.clone()
+    };
+    assert!(
+        run(&fair)
+            .unwrap_err()
+            .contains("holds the faithful variant's games")
+    );
+    let fair_out = std::env::temp_dir().join(format!("h3-ai-sweep-fair-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&fair_out);
+    let fair = SweepOptions {
+        out: fair_out.clone(),
+        ..fair
+    };
+    assert_eq!(run(&fair).unwrap().played, 1);
+    let fair_game = &results(&fair_out).unwrap()[0];
+    let played = h3_sim::computer::play(&rules, state, 2, 2, false, Variant::Fair).unwrap();
+    assert_eq!(fair_game.variant, "fair");
+    assert_eq!(fair_game.hash, format!("{:#018x}", played.hash));
+    assert!(summary(&[fair_game.clone()]).contains("(`h3 ai sweep`, the fair variant)"));
+    let _ = std::fs::remove_dir_all(&fair_out);
     // Again: nothing to play. A game started twice without a result is lost; a file that is no
     // map is unplayable.
     assert_eq!(run(&options).unwrap().skipped, 1);
@@ -810,6 +851,7 @@ fn a_battle_past_the_sweeps_bound_ends_its_game() {
         checked: false,
         hang_s: 600,
         battle_rounds: 0,
+        variant: h3_sim::computer::Variant::Faithful,
     };
     assert_eq!(run(&options).unwrap().played, 1);
     let found = results(&out).unwrap();

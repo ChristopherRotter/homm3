@@ -12,9 +12,10 @@
 //!
 //! **The computer seats** (E31 T5c, AI-Q62; ADR-0030 point 2): the seats the env's setup names
 //! ([`AdventureEnv::with_computers`]) are its own, played by a [`Host`] of the original's computer
-//! (faithful; for evaluation, never training: E31 decision 3): its players count as computers
-//! (`human` false) and are played by `h3_game::computer::choose` with their memories and streams,
-//! their battle sides and, when named, the neutral seat by the original's battle AI. A step and a
+//! in the variant the caller names (faithful or fair, E31 T6f2; for evaluation, never training: E31
+//! decision 3): its players count as computers (`human` false) and are played by the variant's
+//! entry (`h3_game::computer::Variant::choose`) with their memories and streams, their battle sides
+//! and, when named, the neutral seat by the variant's battle seat. A step and a
 //! reset play them until an outside seat is to move or the episode is over (their commands are the
 //! step's: its events, its journal); they are never to move from outside.
 
@@ -29,7 +30,7 @@ use h3_game::{
 };
 
 use super::action::{self, Action, BuildingMask, EntryMask, Phase, Seat};
-use crate::computer::Host;
+use crate::computer::{Host, Variant};
 
 /// What a journaled step tells of each command it applied ([`AdventureEnv::step_journaled`]):
 /// the state after it, its actor and the command.
@@ -244,14 +245,16 @@ impl AdventureEnv {
         })
     }
 
-    /// The env's computer seats (E31 T5c, AI-Q62; ADR-0030 point 2): `seats` played by the env as
-    /// the original's computer (faithful), for evaluation only (E31 decision 3). Each named
-    /// player counts as a computer (`PlayerSetup::human` false: GAM-BAT-010, its starting
-    /// resources, the computer's difficulty) and is played by `h3_game::computer::choose` with its
-    /// memory and the stream of its seat under the game's seed, its battle sides by the
-    /// original's battle AI (`h3_battle_ai::choose`, ADR-0030 point 7); the neutral seat, when
-    /// named, plays a battle's unowned side by the same as the system actor, their streams drawn
-    /// from the game's seed. The game is built again with them and `seed` (a reset's: the env keeps
+    /// The env's computer seats (E31 T5c, AI-Q62, T6f2; ADR-0030 points 2, 14): `seats` played by
+    /// the env as the original's computer in `variant` (the faithful original or the fair variant,
+    /// every seat alike: [`Host`]), for evaluation only (E31 decision 3). Each named player counts
+    /// as a computer (`PlayerSetup::human` false: GAM-BAT-010, its starting resources, the
+    /// computer's difficulty) and is played by the variant's entry
+    /// (`h3_game::computer::Variant::choose`) with its memory and the stream of its seat under the
+    /// game's seed, its battle sides by the variant's battle seat (`h3_battle_ai::choose` or
+    /// `choose_fair`, ADR-0030 point 7: `crate::computer::fight`); the neutral seat, when named,
+    /// plays a battle's unowned side by the same as the system actor, their streams drawn from the
+    /// game's seed. The game is built again with them and `seed` (a reset's: the env keeps
     /// no seed; endless when the env is: call [`Self::endless`] first), and so is every reset's: the seats play until an outside seat is to move or the episode is
     /// over, at the game's start and after each step. They are never to move from outside
     /// ([`Self::to_move`]; a step of theirs is [`StepError::Hosted`]). No seats: every seat outside,
@@ -260,7 +263,12 @@ impl AdventureEnv {
     /// # Errors
     ///
     /// A [`SeatsError`]: a player the game does not have, or the setup's error.
-    pub fn with_computers(mut self, seats: &[Seat], seed: u64) -> Result<Self, SeatsError> {
+    pub fn with_computers(
+        mut self,
+        seats: &[Seat],
+        variant: Variant,
+        seed: u64,
+    ) -> Result<Self, SeatsError> {
         let players = self.shared.setup.players.len();
         if let Some(player) = seats
             .iter()
@@ -280,7 +288,7 @@ impl AdventureEnv {
         Arc::make_mut(&mut self.shared).setup = setup;
         self.computers = (!seats.is_empty()).then(|| {
             Arc::new(Computers {
-                host: Some(Host::new(seed, players, seats)),
+                host: Some(Host::new(seed, players, seats, variant)),
                 fault: None,
             })
         });

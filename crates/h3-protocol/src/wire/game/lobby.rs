@@ -41,7 +41,8 @@ pub struct MapOffer {
     pub ruleset_hash: WireU64,
     /// The map's file.
     pub map: MapIdentity,
-    /// The computer that plays its games' unowned battle sides (E16 M5 T10, v49).
+    /// The computer that plays its games' unowned battle sides (E16 M5 T10, v49) and, since E31
+    /// T6f2, the colours handed over to it ([`Computer`]).
     pub computer: Computer,
     /// How its games are timed (E16 M5 T17, v60).
     pub clock: OfferClock,
@@ -70,7 +71,7 @@ pub struct HostRules {
     pub options: Vec<GameOption>,
     /// The core ruleset's content hash (the manifest's).
     pub ruleset_hash: WireU64,
-    /// The computer that plays its games' unowned battle sides.
+    /// The computer that plays its games' unowned battle sides and handed-over colours.
     pub computer: Computer,
     /// How its games are timed.
     pub clock: OfferClock,
@@ -78,7 +79,10 @@ pub struct HostRules {
 
 /// The server's computer that plays a whole game's unowned battle sides (E16 M5 T10): a
 /// wandering monster's, a guarded object's guards; the original's battle AI (ADR-0027), its
-/// commands the system actor's (`h3_game::Actor::System`), journaled as such.
+/// commands the system actor's (`h3_game::Actor::System`), journaled as such. Since E31 T6f2
+/// (AI-Q90) it also names the computer player of the colours handed over to the computer (their
+/// turns, decisions and battles): the fair variant for `Fair` (`h3_game::computer::choose_fair`),
+/// the faithful original for `AllSeeing` (`choose`); the wire is unchanged.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Computer {
     /// On its side's world of the battle: it reads only what its side may know
