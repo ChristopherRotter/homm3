@@ -1592,3 +1592,14 @@ client shows the engine's state).
   in `timeline::tests::gates`, `targets`, `played_targets`).
 - **Told:** `sub2/QUEUE.md`'s inbox (for M7's T6e: the module, the town's run). `MCL-STUB-7`
   narrowed in `docs/stubs.toml`. MCL-Q221 in `docs/OPEN-QUESTIONS.md`.
+- **Checks:** the tests of `h3-ui` (261), `h3-map-view` (999 and `tests/university.rs`) and
+  `h3-map-client`; the harness's Python tests (`test_h3map`, 92: the set's list and
+  `write_university`); `h3map.py drawn` in full (56 situations and the sequences, the thirty new
+  among them, 0 not the same) and `university --drawn`; `verify-once.sh clients --base
+  origin/master`: `verify-once: clients verified (sandbox) code
+  34e9b37549656140b91d9699acb90e540d6c6bc1 on 457f9197d96517e5b7c3f6a59de8b67d61270162` (two
+  earlier runs found four regions, a dead early return and the module's draws and moves without
+  a child, then a format); `check-lane` (map-client 81 files, common 16, not cross-lane); `verify
+  --scope map-client --with-original-data` with no failing step (exit 2 by design); `exe.py
+  check` and `cited` (0 not covered).
+- **Left:** design-m6 §6.32's "Left"; T6c (the map Tavern) next.

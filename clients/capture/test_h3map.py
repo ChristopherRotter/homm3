@@ -130,6 +130,47 @@ class FakeMem(h3mem.Mem):
         return {"index": index, "name": "hero"}
 
 
+class UniversitySet(unittest.TestCase):
+    """E24 M6 T6b (docs/epics/E24-design-m6.md §6.32): the University's recordings' list and
+    the engine's four skills written into the original's University."""
+
+    def test_the_set_holds_thirty_and_refuses_an_unknown_input(self):
+        entries = h3map.university_entries()
+        self.assertEqual(len(entries), 30)
+        self.assertTrue(all(e["step"] == "up" for e in entries))
+        bad = [{"id": "x", "situation": "s", "step": "up", "inputs": ["fly:1"]}]
+        with mock.patch.object(h3map.tomllib, "loads", return_value={"dialog": bad}):
+            with self.assertRaises(ValueError):
+                h3map.university_entries()
+
+    def test_the_skills_go_to_the_index_the_entrance_word_names(self):
+        class Memory(FakeMem):
+            def __init__(self):
+                super().__init__()
+                self.writes = []
+
+            def object_at(self, x, y, z=0):
+                return {"tile": [x - 1, y, z]}
+
+            def game(self):
+                return 0x1000
+
+            def i32(self, address):
+                return 36
+
+            def u32(self, address):
+                # The tile's word: index 2 in bits 13 to 24; the universities' array at 0x9000.
+                return 0x9000 if address == 0x1000 + h3mem.UNIVERSITIES else 2 << 13
+
+            def write_bytes(self, address, data):
+                self.writes.append((address, data))
+
+        mem = Memory()
+        mem.write_university(11, 9, 0, skills=[26, 11, 10, 20])
+        self.assertEqual(mem.writes,
+                         [(0x9000 + 32, struct.pack("<4i", 26, 11, 10, 20))])
+
+
 class ShipyardDialog(unittest.TestCase):
     """E24 M6 T6a (docs/epics/E24-design-m6.md §6.31): a Shipyard's boat dialog over the map is
     no message box (the timeline draws it from the find's facts)."""
