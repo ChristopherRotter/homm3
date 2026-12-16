@@ -272,8 +272,18 @@ impl Session for Late<'_, '_> {
         self.inner.book(hero)
     }
 
-    fn cast(&mut self, now: u64, hero: u16, spell: u16) -> Result<window::Cast, String> {
-        self.inner.cast(now, hero, spell)
+    fn cast(
+        &mut self,
+        now: u64,
+        hero: u16,
+        spell: u16,
+        target: Option<WirePos>,
+    ) -> Result<window::Cast, String> {
+        self.inner.cast(now, hero, spell, target)
+    }
+
+    fn cast_targets(&mut self, hero: u16, spell: u16) -> Result<Option<window::Targets>, String> {
+        self.inner.cast_targets(hero, spell)
     }
 
     fn book_memory(&self) -> Option<BookMemory> {
