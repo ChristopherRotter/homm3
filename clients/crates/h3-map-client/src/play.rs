@@ -330,6 +330,11 @@ fn played(
         settings: dialogs.as_deref().map(Dialogs::settings),
         ..Kept::default()
     };
+    // The machine's Quick Combat for every human at the start or a load (E24 M8 T6c, design-m8
+    // §8.39: a hot seat's battles hidden by the machine's setting, as the original's).
+    if let Some(settings) = kept.settings {
+        hot.quick_combat(settings.quick_combat)?;
+    }
     if humans.len() > 1 {
         kept.hold(started / 1_000_000);
     }
@@ -1400,11 +1405,15 @@ where
         Ok(Box::new(Watched::new(dialog, read)))
     }
 
-    fn dialog_closed(&mut self, closed: Closed) -> Option<End> {
+    fn dialog_closed(&mut self, closed: Closed) -> Result<Option<End>, String> {
         if let Some(dialogs) = self.dialogs.as_deref() {
-            self.kept.settings = Some(dialogs.settings());
+            let settings = dialogs.settings();
+            self.kept.settings = Some(settings);
+            // A changed Quick Combat sent (E24 M8 T6c, design-m8 §8.39: `system_options_run`
+            // 0x5B30B0 sends a network game's at its change), where the views hold another.
+            self.hot.quick_combat(settings.quick_combat)?;
         }
-        ended(closed, || self.hot.restart_of(self.game))
+        Ok(ended(closed, || self.hot.restart_of(self.game)))
     }
 
     fn settings(&self) -> Option<Settings> {
@@ -2166,6 +2175,11 @@ pub(crate) fn online_viewed(
         clocked: (clocked, window.ticks_ns() / 1_000_000),
         ..Kept::default()
     };
+    // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
+    // design-m8 §8.39: `game_main` 0x4EFE03 sends it at a network game's start), where it differs.
+    if let Some(settings) = kept.settings {
+        online.quick_combat(settings.quick_combat)?;
+    }
     let mut viewed = Viewed {
         shown: online.seat(player).map_or(0, hot_seat::Seat::turns),
         hot: &mut *online,
@@ -2192,7 +2206,8 @@ pub(crate) fn online_viewed(
     };
     // The seat's own battle in its turn is hosted as the hot seat's (E24 M8 T6a, design-m8 §8.35):
     // its targets asked without waiting, the turn's timer the server's (it runs on through a
-    // battle against monsters); Auto Combat refused (`MCL-STUB-31`). Since E24 M8 T6b1 (design-m8
+    // battle against monsters); Auto Combat over the wire since E24 M8 T6c (design-m8 §8.39, `MCL-STUB-31`
+    // lifted). Since E24 M8 T6b1 (design-m8
     // §8.36) the server's computer's attack on the waiting seat too (no box, no cover: a network
     // game's; the defender's level-up asked in the waiting view); since E24 M8 T6b2 (design-m8
     // §8.37) two humans' battle in both windows: the attacker's turn's timer stopped through it
@@ -2778,19 +2793,19 @@ pub(crate) mod tests {
         assert_eq!(viewed.settings(), Some(Settings::default()));
         let closed = viewed.system_options(1_000).unwrap().closed().unwrap();
         assert_eq!(closed, Closed::Save);
-        assert_eq!(viewed.dialog_closed(closed), None);
+        assert_eq!(viewed.dialog_closed(closed), Ok(None));
         assert_eq!(viewed.settings().map(|s| s.walk_speed), Some(4));
         let closed = viewed.save(2_000).unwrap().closed().unwrap();
-        assert_eq!(viewed.dialog_closed(closed), None);
+        assert_eq!(viewed.dialog_closed(closed), Ok(None));
         // The game saved (E27 M5 T7, B2): back to the map, its box play's.
-        assert_eq!(viewed.dialog_closed(Closed::Saved("saved".into())), None);
+        assert_eq!(viewed.dialog_closed(Closed::Saved("saved".into())), Ok(None));
         for (closed, end) in [
             (Closed::Load, End::Load),
             (Closed::MainMenu, End::MainMenu),
             (Closed::Quit, End::Quit),
             (Closed::Restart, End::Restart(Box::new(restarted))),
         ] {
-            assert_eq!(viewed.dialog_closed(closed), Some(end));
+            assert_eq!(viewed.dialog_closed(closed), Ok(Some(end)));
         }
         drop(viewed);
         assert_eq!(
@@ -2821,7 +2836,7 @@ pub(crate) mod tests {
         };
         assert!(!bare.dialogs());
         assert!(bare.system_options(0).is_err() && bare.save(0).is_err());
-        assert_eq!(bare.dialog_closed(Closed::Return), None);
+        assert_eq!(bare.dialog_closed(Closed::Return), Ok(None));
         assert_eq!(bare.settings(), None);
     }
 

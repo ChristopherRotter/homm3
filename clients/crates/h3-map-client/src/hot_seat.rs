@@ -100,7 +100,8 @@ use h3_map_view::hero::Held;
 use h3_protocol::codec;
 use h3_protocol::wire::game::{
     AdventureEvent, ArmyStack, Decision, GameAnswer, GameClock, GameCommand, GameEvent,
-    GameObservation, GameQuery, GameRecordHeader, GameReject, GameResult, HeroFacts, Pos,
+    GameObservation, GameQuery, GameQuestion, GameRecordHeader, GameReject, GameResult, HeroFacts,
+    Pos,
 };
 use h3_protocol::wire::{Query, ServerMessage, Side};
 use h3_sim::adventure::replay::Replay;
@@ -358,6 +359,14 @@ pub(crate) fn number(message: &ServerMessage) -> Option<u32> {
         // E24 M8 T6c (v147): Auto Combat's question, numbered.
         | ServerMessage::GameAsked { n, .. } => Some(*n),
         _ => None,
+    }
+}
+
+/// The battle client's question of the wire's (E24 M8 T6c).
+pub(crate) const fn question_of(question: GameQuestion) -> Question {
+    match question {
+        GameQuestion::Retreat {} => Question::Retreat,
+        GameQuestion::Offer { price } => Question::Offer { price },
     }
 }
 
@@ -969,7 +978,7 @@ impl<H: Host> Seats<H> {
         auto: Auto,
     ) -> Result<Vec<GameReject>, String> {
         let mut told = Vec::new();
-        let played = self.host.auto(player, seq, auto, &mut told);
+        let played = self.host.auto(player, Some(seq), auto, &mut told);
         self.deliver(told)?;
         self.auto_played(seat, seq, played)
     }
@@ -996,7 +1005,65 @@ impl<H: Host> Seats<H> {
                 Ok(Vec::new())
             }
             AutoPlayed::Played(refused) => Ok(refused),
+            AutoPlayed::Refused(code) => Ok(vec![code]),
         }
+    }
+
+    /// `question` asked of the human `player` in its hidden battle (E24 M8 T6c, design-m8 §8.39:
+    /// the host's [`Told::Asked`], a server's `GameAsked` with no number): kept as the battle's
+    /// asked last, for [`Seats::answer_hidden`]; told again (a join's) it stays one.
+    fn hidden_asked(&mut self, player: PlayerId, question: Question) {
+        if let Some(fight) = self.fight.as_mut().filter(|f| f.holds(player)) {
+            fight.asked = Some(question);
+        }
+    }
+
+    /// The question or offer the human `player`'s hidden battle waits on (E24 M8 T6c, design-m8
+    /// §8.39: Quick Combat's battle, its human sides the host's, the retreat test's yes asked of
+    /// the human): its box over the map; none while none is asked.
+    #[must_use]
+    pub fn hidden_question(&self, player: PlayerId) -> Option<Question> {
+        let fight = self.fight.as_ref().filter(|f| f.holds(player))?;
+        fight.asked
+    }
+
+    /// The human `player`'s answer `ok` (its OK, else its Cancel) to its hidden battle's question
+    /// or offer (E24 M8 T6c, design-m8 §8.39): played by the host ([`Host::auto`]'s
+    /// [`Auto::Answer`], numbered by the host: over the wire the seat's next number), its frames
+    /// folded, an offer asked in turn kept as the next question, then the host's own steps (the
+    /// in-process host plays the battle on to its end or its next question). Nothing without a
+    /// question asked.
+    ///
+    /// # Errors
+    /// The engine takes none of the player's battle commands; a frame does not read or fold; the
+    /// connection dropped.
+    pub fn answer_hidden(&mut self, player: PlayerId, ok: bool) -> Result<(), String> {
+        let Some(asked) = self
+            .fight
+            .as_mut()
+            .filter(|f| f.holds(player))
+            .and_then(|f| f.asked.take())
+        else {
+            return Ok(());
+        };
+        let mut told = Vec::new();
+        let played = self
+            .host
+            .auto(player, None, Auto::Answer { asked, ok }, &mut told);
+        self.deliver(told)?;
+        if let AutoPlayed::Asked(question) = played? {
+            self.hidden_asked(player, question);
+        }
+        self.settle()
+    }
+
+    /// Whether the human `player`'s battle held is over (E24 M8 T6c: a hidden battle's end, which
+    /// no battle seat shows): its `BattleEnded` folded.
+    #[must_use]
+    pub fn fight_over(&self, player: PlayerId) -> bool {
+        self.fight
+            .as_ref()
+            .is_some_and(|f| f.holds(player) && !f.open)
     }
 
     /// The human's battle handed back (E24 M5 T6a): its messages kept no longer; the human whose
@@ -1273,6 +1340,26 @@ impl<H: Host> Seats<H> {
         Ok((GameRecord { header, messages }, live))
     }
 
+    /// The machine's Quick Combat setting `on` (play's `Settings::quick_combat`, E24 M8 T6c,
+    /// design-m8 §8.39: the original's mark, `system_options_run` 0x5B30B0 and `game_main`
+    /// 0x4EFE03) sent for each human seat here whose view holds another (`GameCommand::
+    /// QuickCombat`, numbered by the host, legal at any time): a hot seat's every human, so that
+    /// its battles are hidden by the machine's setting; a server's seat its own player. How many
+    /// were sent.
+    ///
+    /// # Errors
+    /// The game rejects it; a frame does not read or fold; the connection dropped.
+    pub fn quick_combat(&mut self, on: bool) -> Result<usize, String> {
+        let differ: Vec<PlayerId> = (self.seats.iter())
+            .filter(|s| s.human && s.view.as_ref().is_some_and(|v| v.quick_combat != on))
+            .map(|s| s.player)
+            .collect();
+        for &player in &differ {
+            self.command(player, GameCommand::QuickCombat { on })?;
+        }
+        Ok(differ.len())
+    }
+
     /// `player`'s `command`, numbered by the host, played and its frames folded.
     ///
     /// # Errors
@@ -1311,7 +1398,26 @@ impl<H: Host> Seats<H> {
     /// # Errors
     /// A frame is not a player of the game's; it does not fold.
     fn deliver(&mut self, told: Vec<Told>) -> Result<(), String> {
-        for Told::Frame(to, message) in told {
+        for told in told {
+            let (to, message) = match told {
+                Told::Frame(to, message) => (to, message),
+                // The in-process host's question in a hidden battle (E24 M8 T6c): the battle's
+                // asked last, for the human's answer.
+                Told::Asked { player, question } => {
+                    self.hidden_asked(player, question);
+                    continue;
+                }
+            };
+            // A server's own question in a hidden battle (E24 M8 T6c, `GameAsked` with no
+            // number; told again after a join): the same.
+            if let ServerMessage::GameAsked {
+                seq: None,
+                question,
+                ..
+            } = &message
+            {
+                self.hidden_asked(to, question_of(*question));
+            }
             let seat = self.seats.get(to.index());
             let seat = seat.ok_or_else(|| format!("a frame for player {}, no seat", to.index()))?;
             if seat.human {

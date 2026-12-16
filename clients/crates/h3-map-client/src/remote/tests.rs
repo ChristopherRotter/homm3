@@ -694,7 +694,14 @@ fn a_seat_s_calls_go_over_the_wire_its_query_answered_its_rejection_told() {
         cast: false,
         may_ask: true,
     };
-    assert!(blue.auto(PlayerId::new(1), 1, turn, &mut told).is_err());
+    // Auto Combat over the wire (E24 M8 T6c): a server without a computer refuses it, the
+    // refusal taking the seat's next number, the battle seat's own kept for it.
+    assert_eq!(
+        blue.auto(PlayerId::new(1), Some(1), turn, &mut told),
+        Ok(AutoPlayed::Refused(GameReject::NotHost {}))
+    );
+    assert_eq!((blue.seq.get(), blue.seat_number(3)), (3, 1));
+    assert!(blue.auto(PlayerId::new(0), None, turn, &mut told).is_err());
     assert_eq!(blue.deadline(), None);
     assert!(blue.elapse(0, &mut told).is_ok());
     // Red's seat: its turn runs; its hero's moves answered over the wire, nothing for Blue's.
@@ -1052,8 +1059,8 @@ pub(crate) fn blue_turn(blue: &mut Remote) -> bool {
     for _ in 0..200 {
         blue.wait(SILENCE).unwrap();
         blue.settle(&mut told).unwrap();
-        let started = told.iter().any(|Told::Frame(_, m)| match m {
-            ServerMessage::GameEvents { events, .. } => events
+        let started = told.iter().any(|t| match t {
+            Told::Frame(_, ServerMessage::GameEvents { events, .. }) => events
                 .iter()
                 .any(|e| matches!(e, GameEvent::TurnStarted { player: 1 })),
             _ => false,

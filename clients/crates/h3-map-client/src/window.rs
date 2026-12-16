@@ -729,10 +729,14 @@ pub(crate) trait Session {
     fn save(&mut self, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
         Err("no dialogs are lent".into())
     }
-    /// A hosted dialog closed as `closed` (E27 M5 T1b): the host's settings read again; play's
-    /// end where it ends play, none to go on.
-    fn dialog_closed(&mut self, _closed: Closed) -> Option<End> {
-        None
+    /// A hosted dialog closed as `closed` (E27 M5 T1b): the host's settings read again (since E24
+    /// M8 T6c a changed Quick Combat sent, design-m8 §8.39); play's end where it ends play, none to
+    /// go on.
+    ///
+    /// # Errors
+    /// The game rejects the setting; the connection dropped.
+    fn dialog_closed(&mut self, _closed: Closed) -> Result<Option<End>, String> {
+        Ok(None)
     }
     /// The host's settings as last read (E27 M5 T1b); none without its dialogs. Their effects
     /// on the map are not built (the map client's).
@@ -2954,9 +2958,10 @@ pub(crate) fn window(
             let closed_at = closing.as_ref().map(|c| c.at);
             replay.close_dialog(t, closing);
             let settings = s.settings();
-            let end_of = (run.as_ref())
-                .and_then(|r| r.closed.clone())
-                .and_then(|c| s.dialog_closed(c));
+            let end_of = match run.as_ref().and_then(|r| r.closed.clone()) {
+                Some(closed) => s.dialog_closed(closed)?,
+                None => None,
+            };
             if s.settings() != settings {
                 lines.push(format!(
                     "{t} ms: the host's settings changed: {:?}",

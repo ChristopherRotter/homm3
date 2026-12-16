@@ -39,10 +39,19 @@
 //!   to everyone or whispered to one player), the other players' lines kept as they come
 //!   ([`Remote::heard`]); unnumbered, so neither told the seat nor in its record.
 //!
+//! - **Auto Combat** (E24 M8 T6c, design-m8 §8.39, protocol v147; `MCL-STUB-31` lifted): the
+//!   battle seat's request (`GameAuto { seq, cast }`, its `may_ask` the server's own) and its
+//!   question's answer (`GameAutoAnswer { seq, ok }`) numbered in the seat's one sequence as a
+//!   battle seat's command; answered as a command is (`GameAccepted` and its events), or by the
+//!   question (`GameAsked` with its number, which takes none), or refused (`QuestionOpen`,
+//!   `NoQuestion`, `NotHost`, a command's). A hidden battle's own question (`GameAsked` with no
+//!   number, told again after a join) is a frame the seats keep (`Seats::hidden_question`), its
+//!   answer the seat's next number.
+//!
 //! *Provisional* (T4a, T4b, agent decisions): the names; one wait ([`SILENCE`]) for every answer;
-//! Auto Combat refused (`MCL-STUB-31`, MCL-Q98, T6c); the other players' seats with a colour of
-//! their index until a view tells it; the client's picks from the game's number and the seat
-//! (design §8.2).
+//! the other players' seats with a colour of their index until a view tells it; the client's picks
+//! from the game's number and the seat (design §8.2). T6c's: a refusal of Auto Combat's but
+//! `NoBattle` told the seat as its turn's (`AutoPlayed::Refused`), `NoBattle` nothing.
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -64,7 +73,7 @@ use h3_view::remote::{Client, Content, Note};
 
 use crate::held::Read;
 use crate::host::{Auto, AutoPlayed, Host, Told};
-use crate::hot_seat::{Seat, Seats, number};
+use crate::hot_seat::{Seat, Seats, number, question_of};
 
 #[cfg(test)]
 pub(crate) mod tests;
@@ -771,15 +780,59 @@ impl Host for Remote {
         None
     }
 
+    /// `GameAuto` or `GameAutoAnswer` (E24 M8 T6c, design-m8 §8.39), numbered as the seat's next
+    /// (taken by its acceptance or rejection; a question takes none, as the server's), a battle
+    /// seat's own number kept for its answer ([`Host::seat_number`]); answered once its acceptance's
+    /// events came, its question or its rejection.
     fn auto(
         &mut self,
-        _player: PlayerId,
-        _seq: u32,
-        _auto: Auto,
-        _told: &mut Vec<Told>,
+        player: PlayerId,
+        seq: Option<u32>,
+        auto: Auto,
+        told: &mut Vec<Told>,
     ) -> Result<AutoPlayed, String> {
-        // stub: MCL-STUB-31 (Auto Combat over the wire: MCL-Q98, E24 M8 T6c).
-        Err("Auto Combat over the wire: MCL-Q98, E24 M8 T6".to_owned())
+        self.own(player)?;
+        let wire = self.seq.get().saturating_add(1);
+        if let Some(own) = seq {
+            self.battle.borrow_mut().push((wire, own));
+        }
+        let message = match auto {
+            Auto::Turn { cast, .. } => ClientMessage::GameAuto { seq: wire, cast },
+            Auto::Answer { ok, .. } => ClientMessage::GameAutoAnswer { seq: wire, ok },
+        };
+        self.put(message)?;
+        let mut accepted = false;
+        loop {
+            let message = self.take(SILENCE)?;
+            let events = accepted && matches!(message, ServerMessage::GameEvents { .. });
+            let answer = match &message {
+                ServerMessage::GameAccepted { seq: s, .. } if *s == wire => {
+                    self.seq.set(wire);
+                    accepted = true;
+                    None
+                }
+                ServerMessage::GameRejected { seq: s, code, .. } if *s == wire => {
+                    self.seq.set(wire);
+                    Some(match code {
+                        GameReject::NoBattle {} => AutoPlayed::Nothing,
+                        code => AutoPlayed::Refused(*code),
+                    })
+                }
+                ServerMessage::GameAsked {
+                    seq: Some(s),
+                    question,
+                    ..
+                } if *s == wire => Some(AutoPlayed::Asked(question_of(*question))),
+                _ => None,
+            };
+            self.tell(message, told)?;
+            if let Some(answer) = answer {
+                return Ok(answer);
+            }
+            if events {
+                return Ok(AutoPlayed::Played(Vec::new()));
+            }
+        }
     }
 }
 
