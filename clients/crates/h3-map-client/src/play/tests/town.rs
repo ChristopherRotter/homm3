@@ -1,0 +1,636 @@
+//! Play's town screen over a session whose answers come late or that refuses its commands (E24 M7
+//! T8, R3-6): the in-process host answers `TownScreen` and `TownOffer` at once and refuses nothing
+//! the screen offers, so a server's late answer, the hall's click held for its offer and the
+//! engine's refusals run here over [`Late`], a session over play's `Viewed`. On the installation's
+//! archives (skipped without them).
+
+use std::cell::Cell;
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+
+use h3_battle_client::game_seat::GameSeat;
+use h3_formats::lod::LodArchive;
+use h3_game::GameRuleset;
+use h3_map_view::clock::{ChatLine, Said};
+use h3_map_view::engine::{GameRecord, Leveled, Live};
+use h3_map_view::hero::Held;
+use h3_map_view::keys::Keys;
+use h3_map_view::layout::AdventureLayout;
+use h3_map_view::reach::TownOpened;
+use h3_map_view::situation::Situation;
+use h3_map_view::tables::ViewArt;
+use h3_map_view::timeline::Typed;
+use h3_map_view::town::Table;
+use h3_map_view::town::panel::TownLayout;
+use h3_protocol::wire::game::{
+    Answer, ArmyStack, BookSpell, Decision, GameCommand, GameEvent, GameManifest, GameObservation,
+    HeroFacts, Moves, Pos as WirePos, TownCommand, TownOffer, TownScreen,
+};
+use h3_render::Bugs;
+use h3_sdl::{Event, Key};
+use h3_ui::book::Memory as BookMemory;
+use h3_ui::text::Catalogue;
+
+use super::{BUILD_VISIT_PLAY, MapFile, SHIP_PLAY, red_view};
+use crate::dialogs::{Closed, Dialog, Input, Settings};
+use crate::files;
+use crate::held::Read;
+use crate::hot_seat::{self, HotSeat};
+use crate::paint::Seated;
+use crate::play::{End, Kept, begin};
+use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources, opened_town};
+use crate::town_screen::Kit;
+use crate::window::{self, Ended, KeptMessage, Session, SideClock};
+
+/// `castle-smith` (E24 M7 T6a2): Ashford's Blacksmith with a visitor wearing no war machine.
+const CASTLE_SMITH: &str = include_str!("../../../../../map/town/situations/castle-smith.toml");
+
+/// Which management commands a [`Late`] session refuses.
+type Refuses = fn(&GameCommand) -> bool;
+
+/// What a [`Late`] session answers late or refuses, set by the test while the town screen holds
+/// the session.
+#[derive(Default)]
+struct Plan {
+    /// The town screen's facts' asks still answered none, one each.
+    screens: Cell<u32>,
+    /// The hall's offer's asks still answered none, one each.
+    offers: Cell<u32>,
+    /// The town screen's facts' asks made.
+    asked: Cell<u32>,
+    /// The management commands refused (in the host's words, as a server's).
+    refused: Cell<Option<Refuses>>,
+}
+
+/// A session over another (play's `Viewed`) whose town screen's facts and hall's offer come late
+/// and whose management refuses as its [`Plan`] says, else the other's.
+struct Late<'s, 'p> {
+    inner: &'s mut dyn Session,
+    plan: &'p Plan,
+}
+
+/// One late answer less of `late`: whether it was late.
+fn late(late: &Cell<u32>) -> bool {
+    let left = late.get();
+    late.set(left.saturating_sub(1));
+    left > 0
+}
+
+impl Session for Late<'_, '_> {
+    fn map(&self) -> &Path {
+        self.inner.map()
+    }
+
+    fn sod(&self) -> bool {
+        self.inner.sod()
+    }
+
+    fn rules(&self) -> &GameRuleset {
+        self.inner.rules()
+    }
+
+    fn colour(&self) -> u8 {
+        self.inner.colour()
+    }
+
+    fn record(&self) -> Result<(GameRecord, Live), String> {
+        self.inner.record()
+    }
+
+    fn end_turn(&mut self, now: u64) -> Result<Ended, String> {
+        self.inner.end_turn(now)
+    }
+
+    fn waited(&mut self, now: u64) -> Result<Ended, String> {
+        self.inner.waited(now)
+    }
+
+    fn waits(&self) -> bool {
+        self.inner.waits()
+    }
+
+    fn kept(&mut self, now: u64) -> Result<Option<KeptMessage>, String> {
+        self.inner.kept(now)
+    }
+
+    fn dropped(&mut self, now: u64) -> Result<Vec<String>, String> {
+        self.inner.dropped(now)
+    }
+
+    fn tick(&mut self, now: u64) -> Result<bool, String> {
+        self.inner.tick(now)
+    }
+
+    fn leave(&mut self, facings: Vec<(u16, u8)>) {
+        self.inner.leave(facings);
+    }
+
+    fn moves(&mut self, hero: u16) -> Result<Option<Option<Moves>>, String> {
+        self.inner.moves(hero)
+    }
+
+    fn walk(&mut self, now: u64, hero: u16, path: Vec<WirePos>) -> Result<Option<String>, String> {
+        self.inner.walk(now, hero, path)
+    }
+
+    fn decision(&self) -> Option<Decision> {
+        self.inner.decision()
+    }
+
+    fn answer(&mut self, now: u64, answer: Answer) -> Result<Option<String>, String> {
+        self.inner.answer(now, answer)
+    }
+
+    fn revisit(&mut self, now: u64, hero: u16) -> Result<Option<String>, String> {
+        self.inner.revisit(now, hero)
+    }
+
+    fn answer_default(&mut self) -> Result<bool, String> {
+        self.inner.answer_default()
+    }
+
+    fn held_level(&self) -> Option<(Leveled, u8)> {
+        self.inner.held_level()
+    }
+
+    fn seated(&self) -> Option<&Seated> {
+        self.inner.seated()
+    }
+
+    fn first_day(&self) -> bool {
+        self.inner.first_day()
+    }
+
+    fn clock(&self) -> Option<(u32, Option<u32>)> {
+        self.inner.clock()
+    }
+
+    fn warning_sample(&mut self, read: &mut dyn FnMut() -> Option<u32>) -> Option<u32> {
+        self.inner.warning_sample(read)
+    }
+
+    fn chat(&mut self, now: u64) -> Vec<ChatLine> {
+        self.inner.chat(now)
+    }
+
+    fn keep_chat(&mut self, lines: Vec<ChatLine>, ms: u32, now: u64) {
+        self.inner.keep_chat(lines, ms, now);
+    }
+
+    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+        self.inner.chat_samples(read)
+    }
+
+    fn humans(&self) -> Vec<u8> {
+        self.inner.humans()
+    }
+
+    fn say(&mut self, typed: &Typed) -> Result<(), String> {
+        self.inner.say(typed)
+    }
+
+    fn heard(&mut self) -> Vec<Said> {
+        self.inner.heard()
+    }
+
+    fn started(&mut self, now: u64) {
+        self.inner.started(now);
+    }
+
+    fn turn_left(&mut self, now: u64) -> Option<u32> {
+        self.inner.turn_left(now)
+    }
+
+    fn battle(&mut self, now: u64) -> Option<GameSeat> {
+        self.inner.battle(now)
+    }
+
+    fn army(&self, hero: u16) -> Option<Vec<ArmyStack>> {
+        self.inner.army(hero)
+    }
+
+    fn view(&self) -> Option<GameObservation> {
+        self.inner.view()
+    }
+
+    fn facts(&self, hero: u16) -> Option<HeroFacts> {
+        self.inner.facts(hero)
+    }
+
+    fn artifact_moves(&self) -> bool {
+        self.inner.artifact_moves()
+    }
+
+    fn artifact_held(&self, heroes: (u16, u16), held: &Held) -> Option<Read> {
+        self.inner.artifact_held(heroes, held)
+    }
+
+    fn combinations(&self) -> BTreeSet<u32> {
+        self.inner.combinations()
+    }
+
+    fn remember(&mut self, combinations: BTreeSet<u32>) {
+        self.inner.remember(combinations);
+    }
+
+    fn manage(&mut self, now: u64, command: GameCommand) -> Result<Option<String>, String> {
+        if self
+            .plan
+            .refused
+            .get()
+            .is_some_and(|refused| refused(&command))
+        {
+            return Ok(Some("the test's host refuses it".into()));
+        }
+        self.inner.manage(now, command)
+    }
+
+    fn town(&mut self, now: u64, command: TownCommand) -> Result<Option<String>, String> {
+        self.inner.town(now, command)
+    }
+
+    fn offer(&mut self, town: u16) -> Result<Option<Option<TownOffer>>, String> {
+        if late(&self.plan.offers) {
+            return Ok(None);
+        }
+        self.inner.offer(town)
+    }
+
+    fn town_screen(&mut self, town: u16) -> Result<Option<Option<TownScreen>>, String> {
+        self.plan.asked.set(self.plan.asked.get() + 1);
+        if late(&self.plan.screens) {
+            return Ok(None);
+        }
+        self.inner.town_screen(town)
+    }
+
+    fn book(&mut self, hero: u16) -> Result<Option<Option<Vec<BookSpell>>>, String> {
+        self.inner.book(hero)
+    }
+
+    fn cast(&mut self, now: u64, hero: u16, spell: u16) -> Result<window::Cast, String> {
+        self.inner.cast(now, hero, spell)
+    }
+
+    fn book_memory(&self) -> Option<BookMemory> {
+        self.inner.book_memory()
+    }
+
+    fn keep_book(&mut self, memory: BookMemory) {
+        self.inner.keep_book(memory);
+    }
+
+    fn last_events(&self) -> Vec<GameEvent> {
+        self.inner.last_events()
+    }
+
+    fn opening(&mut self) -> Option<GameSeat> {
+        self.inner.opening()
+    }
+
+    fn serve(&mut self, seat: &mut GameSeat) -> Result<Vec<String>, String> {
+        self.inner.serve(seat)
+    }
+
+    fn returned(&mut self, now: u64) -> Result<bool, String> {
+        self.inner.returned(now)
+    }
+
+    fn battle_ran(&mut self, now: u64) -> Option<u32> {
+        self.inner.battle_ran(now)
+    }
+
+    fn side_clock(&mut self, now: u64, attacker: bool) -> Option<SideClock> {
+        self.inner.side_clock(now, attacker)
+    }
+
+    fn dialogs(&self) -> bool {
+        self.inner.dialogs()
+    }
+
+    fn online(&self) -> bool {
+        self.inner.online()
+    }
+
+    fn system_options(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        self.inner.system_options(now)
+    }
+
+    fn save(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        self.inner.save(now)
+    }
+
+    fn dialog_closed(&mut self, closed: Closed) -> Option<End> {
+        self.inner.dialog_closed(closed)
+    }
+
+    fn settings(&self) -> Option<Settings> {
+        self.inner.settings()
+    }
+}
+
+/// What play's town screen is drawn with (the installation's and the client's data).
+struct Drawn<'a> {
+    layout: &'a AdventureLayout,
+    tables: &'a ViewArt,
+    battle: &'a h3_view::tables::Tables,
+    archives: &'a [LodArchive<'a>],
+    texts: &'a Catalogue,
+    keys: &'a Keys,
+    town: &'a (Table, TownLayout),
+    rules: &'a GameRuleset,
+    map: &'a h3_map_view::art::MapArt,
+    manifest: &'a GameManifest,
+}
+
+impl Drawn<'_> {
+    /// Play's sources with the town screen's answers `screens`.
+    fn sources<'s>(&'s self, screens: &'s [(u16, TownScreen)]) -> Sources<'s> {
+        Sources {
+            layout: self.layout,
+            tables: self.tables,
+            texts: self.texts,
+            town: self.town,
+            battle: self.battle,
+            map: self.map,
+            rules: self.rules,
+            picks: None,
+            bugs: Bugs::Original,
+            screens,
+        }
+    }
+
+    /// The facts of Red's first town in `s`'s view with the answers `screens`, their chain, kit
+    /// and halls.
+    fn opened(
+        &self,
+        s: &dyn Session,
+        screens: &[(u16, TownScreen)],
+    ) -> (Chain<Facts>, Kit<'_>, Halls) {
+        let view = s.view().unwrap();
+        let facts = Facts::of(&view, TownOpened::Listed(0), &self.sources(screens), 0).unwrap();
+        let mut kit = Kit::new(
+            self.town.clone(),
+            (self.layout, self.tables, self.texts),
+            self.archives,
+        )
+        .unwrap();
+        let halls = Halls::of(&facts, self.rules, &mut kit).unwrap();
+        (Chain::new(facts), kit, halls)
+    }
+
+    /// What the screen lays its windows out with besides the session's, its halls `halls`.
+    fn fixed<'f>(&'f self, halls: &'f Halls) -> Fixed<'f> {
+        Fixed {
+            layout: self.layout,
+            tables: self.tables,
+            texts: self.texts,
+            town: self.town,
+            battle: self.battle,
+            map: self.map,
+            manifest: self.manifest,
+            picks: None,
+            bugs: Bugs::Original,
+            colour: 0,
+            halls,
+            waiting: false,
+            keys: self.keys,
+        }
+    }
+}
+
+/// Red's game on the situation `text` (its map written as `name`) begun in play's hot seat with
+/// what the screen is drawn with, given to `test` with Red's view; nothing without the
+/// installation.
+fn with_town(text: &str, name: &str, test: impl FnOnce(&Drawn<'_>, &mut dyn Session)) {
+    let install = files::default_install();
+    if !install.join("Data").exists() {
+        return;
+    }
+    let dir = files::default_map();
+    let layout = files::load_layout(&dir).unwrap();
+    let map_tables = files::load_tables(&dir).unwrap();
+    let battle =
+        h3_battle_client::assets::load(&dir.join("../assets"), h3_battle_client::assets::ALL)
+            .unwrap();
+    let lods = files::read_archives(&install).unwrap();
+    let archives = files::parse_archives(&lods).unwrap();
+    let texts = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+    let keys = Keys::original();
+    let town = (
+        crate::town::load_table(&dir).unwrap(),
+        crate::town::load_town_layout(&dir).unwrap(),
+    );
+    let rules = h3_battle_client::maps::rules().unwrap();
+    let situation = Situation::parse(text).unwrap();
+    let templates = files::templates(&archives).unwrap();
+    let bytes = crate::situation::map_bytes(&situation, &install, &templates).unwrap();
+    let temp = std::env::temp_dir().join(format!("h3-map-client-late-{}", std::process::id()));
+    fs::create_dir_all(&temp).unwrap();
+    let file = MapFile(temp.join(format!("{name}.h3m")));
+    fs::write(&file.0, h3_map::writer::gzip(&bytes)).unwrap();
+    let (_, raw) = crate::paint::read_map(&file.0).unwrap();
+    let map = h3_map_view::art::MapArt::from_raw(&raw).unwrap();
+    let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+    let mut hot = HotSeat::start(&game, &rules).unwrap();
+    let mut kept = Kept::default();
+    let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+    let manifest = viewed.record().unwrap().0.header.manifest;
+    let drawn = Drawn {
+        layout: &layout,
+        tables: &map_tables.map,
+        battle: &battle,
+        archives: &archives,
+        texts: &texts,
+        keys: &keys,
+        town: &town,
+        rules: &rules,
+        map: &map,
+        manifest: &manifest,
+    };
+    test(&drawn, &mut viewed);
+}
+
+/// Red's `Open` of its first town in `s`: the town.
+fn open_first(drawn: &Drawn<'_>, s: &mut dyn Session) -> u16 {
+    let opened = TownOpened::Listed(0);
+    let town = opened_town(&s.view().unwrap(), opened, &drawn.sources(&[])).unwrap();
+    assert_eq!(s.town(0, TownCommand::Open { town }).unwrap(), None);
+    town
+}
+
+/// The mouse at `at` (the window's event).
+fn point(at: (i32, i32)) -> Input {
+    Input::Event(Event::Pointer(Some(at)), None)
+}
+
+/// A left click at `at` at the host's `now`: the mouse there, the button's press and release.
+fn click(town: &mut dyn Dialog, now: u64, at: (i32, i32)) {
+    town.input(&point(at), now);
+    for down in [true, false] {
+        town.input(&Input::Event(Event::Click { down, at }, None), now);
+    }
+}
+
+/// The key `k` pressed and released at the host's `now`.
+fn key(town: &mut dyn Dialog, now: u64, k: Key) {
+    town.input(&Input::Event(Event::Key(k), None), now);
+    town.input(&Input::Event(Event::KeyUp(k), None), now);
+}
+
+/// Whether one of `lines` holds `text`.
+fn told(lines: &[String], text: &str) -> bool {
+    lines.iter().any(|l| l.contains(text))
+}
+
+/// The mouse's point.
+const AT: (u64, [i32; 2]) = (0, [233, 470]);
+
+#[test]
+fn a_late_town_screen_answer_renews_the_screen_but_not_during_a_switch() {
+    // `ship-play`'s Ashford opened without its screen's facts (a server's answer not come): asked
+    // at each pass, the ship's line once it came; then Down's switch to Briarwood, its answer
+    // late at the switch's facts: not asked again while the switch runs, its line after it.
+    with_town(SHIP_PLAY, "late-ship", |drawn, viewed| {
+        let ashford = open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let briarwood = chain.item.list[1].town;
+        let plan = Plan::default();
+        plan.screens.set(2);
+        let mut late = Late {
+            inner: viewed,
+            plan: &plan,
+        };
+        let given = (&mut late as &mut dyn Session, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        let ship = format!("town {ashford}'s screen: ship true");
+        for now in [400, 450] {
+            town.tick(now);
+            let lines = town.report();
+            assert!(!told(&lines, "'s screen:"), "{lines:?}");
+        }
+        town.tick(500);
+        let lines = town.report();
+        assert!(told(&lines, &ship), "{lines:?}");
+        assert_eq!(plan.asked.get(), 3);
+        // Down: the switch's facts asked once, late.
+        plan.screens.set(1);
+        key(&mut town, 600, Key::Down);
+        assert!(town.screen().switching());
+        let lines = town.report();
+        assert!(told(&lines, "Switch {"), "{lines:?}");
+        assert!(!told(&lines, "'s screen:"), "{lines:?}");
+        assert_eq!(plan.asked.get(), 4);
+        let mut now = 600;
+        while town.screen().switching() {
+            now += 20;
+            town.tick(now);
+            assert_eq!(plan.asked.get(), 4, "asked during the switch at {now}");
+        }
+        assert!(!told(&town.report(), "'s screen:"));
+        town.tick(now + 20);
+        let lines = town.report();
+        let screen = format!("town {briarwood}'s screen: ship false");
+        assert!(told(&lines, &screen), "{lines:?}");
+    });
+}
+
+#[test]
+fn the_halls_click_waits_for_its_offer_and_a_refused_build_keeps_its_dialog() {
+    // `build-visit-play`'s Fenhollow: the hall's click with its offer late: a key in between drops
+    // it (no hall when the offer comes); clicked again, the hall opens once the offer came. The
+    // Academy's dialog, Build by Enter refused by the host: the dialog stays, no visit.
+    with_town(BUILD_VISIT_PLAY, "late-hall", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let plan = Plan::default();
+        let mut late = Late {
+            inner: viewed,
+            plan: &plan,
+        };
+        let given = (&mut late as &mut dyn Session, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        town.report();
+        let hall = (89, 266);
+        plan.offers.set(1);
+        click(&mut town, 500, hall);
+        assert!(town.screen().hall_open().is_none());
+        town.input(&Input::Event(Event::Key(Key::Space), None), 550);
+        town.tick(600);
+        let lines = town.report();
+        assert!(told(&lines, "the hall's click dropped"), "{lines:?}");
+        assert!(town.screen().hall_open().is_none());
+        // Again, its offer late twice: held at the next pass, opened at the one after.
+        plan.offers.set(2);
+        click(&mut town, 700, hall);
+        town.tick(800);
+        assert!(town.screen().hall_open().is_none());
+        town.tick(900);
+        let lines = town.report();
+        assert!(told(&lines, "the hall of town"), "{lines:?}");
+        assert!(town.screen().hall_open().is_some());
+        // The Academy's slot, its dialog; Build refused.
+        click(&mut town, 1_000, (400, 280));
+        town.tick(1_100);
+        assert!(town.screen().hall_open().is_some_and(|(_, b)| b.is_some()));
+        plan.refused.set(Some(|c| {
+            matches!(
+                c,
+                GameCommand::Town {
+                    command: TownCommand::Build { .. }
+                }
+            )
+        }));
+        key(&mut town, 1_200, Key::Return);
+        town.tick(1_300);
+        let lines = town.report();
+        assert!(
+            told(&lines, "Build") && told(&lines, "refused"),
+            "{lines:?}"
+        );
+        assert!(!told(&lines, "the build's visit"), "{lines:?}");
+        assert!(town.screen().hall_open().is_some_and(|(_, b)| b.is_some()));
+    });
+}
+
+#[test]
+fn a_refused_war_machine_shows_no_box() {
+    // E24 M7 T8 (R3-2): `castle-smith`'s Blacksmith, Buy refused by the host: no purchase's box,
+    // the dialog still open, no facts waiting for a box.
+    with_town(CASTLE_SMITH, "late-smith", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let plan = Plan::default();
+        plan.refused.set(Some(|c| {
+            matches!(
+                c,
+                GameCommand::Town {
+                    command: TownCommand::BuyWarMachine { .. }
+                }
+            )
+        }));
+        let mut late = Late {
+            inner: viewed,
+            plan: &plan,
+        };
+        let given = (&mut late as &mut dyn Session, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        click(&mut town, 400, (306, 316));
+        town.tick(600);
+        let lines = town.report();
+        assert!(told(&lines, "Buy true"), "{lines:?}");
+        click(&mut town, 700, (309, 433));
+        town.tick(800);
+        let lines = town.report();
+        assert!(
+            told(&lines, "BuyWarMachine") && told(&lines, "refused"),
+            "{lines:?}"
+        );
+        assert!(town.screen().window_open().is_some());
+        assert!(town.screen().popup.is_none());
+        assert!(!town.after_box());
+    });
+}

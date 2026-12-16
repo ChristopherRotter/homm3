@@ -2154,10 +2154,9 @@ impl<'f, 's> Hosted<'f, 's> {
                 self.smith(at, building);
                 return true;
             }
-            Ask::BuyMachine(building) => {
-                self.buy_machine(at, building, now);
-                return true;
-            }
+            // Buy's click played only when the engine took the purchase (E24 M7 T8, R3-2: else
+            // the dialog stays, no box, as a refused build's).
+            Ask::BuyMachine(building) => return self.buy_machine(at, building, now),
             Ask::Transformer(_) => {
                 self.transformer(at);
                 return true;
@@ -2400,11 +2399,12 @@ impl<'f, 's> Hosted<'f, 's> {
     /// `TownCommand::BuyWarMachine` of its index in the faction's record through the session (the
     /// engine gives the machine to the visitor and takes its price), the facts after it the view's,
     /// kept until the purchase's box closes (the town's resource bar drawn again then, 0x5D394F); a
-    /// refusal told.
-    fn buy_machine(&mut self, at: u32, building: u8, now: u64) {
+    /// refusal told. Whether the engine took it (E24 M7 T8, R3-2: else the screen drops Buy's
+    /// click, as [`Self::build`]'s refusal).
+    fn buy_machine(&mut self, at: u32, building: u8, now: u64) -> bool {
         let place = self.shown();
         let Some(town) = self.facts.list.get(place).map(|l| l.town) else {
-            return;
+            return false;
         };
         let faction = (self.s.view()).and_then(|view| {
             view.towns
@@ -2417,7 +2417,7 @@ impl<'f, 's> Hosted<'f, 's> {
             self.lines.push(format!(
                 "at {at} ms: the building {building}: not in the town's record"
             ));
-            return;
+            return false;
         };
         let command = GameCommand::Town {
             command: TownCommand::BuyWarMachine {
@@ -2430,13 +2430,13 @@ impl<'f, 's> Hosted<'f, 's> {
             Ok(Some(why)) => {
                 self.lines
                     .push(format!("at {at} ms: {command:?} refused: {why}"));
-                return;
+                return false;
             }
             Err(why) => {
                 self.lines.push(format!(
                     "at {at} ms: {command:?}: the session's error: {why}"
                 ));
-                return;
+                return false;
             }
         }
         let after = self.facts_after(at, place);
@@ -2446,6 +2446,7 @@ impl<'f, 's> Hosted<'f, 's> {
                 .lines
                 .push(format!("at {at} ms: the facts after it: {why}")),
         }
+        true
     }
 
     /// The Skeleton Transformer's facts given to the screen (E24 M7 T6a4): the ruleset's targets
@@ -3076,6 +3077,18 @@ impl<'f, 's> Hosted<'f, 's> {
         let panel = self.facts.towns[self.shown()].panel.facts();
         let slot = (panel.list.place).and_then(|p| panel.list.frames.get(p).copied());
         (panel.picture, slot)
+    }
+
+    /// The model of the screen (a test's: E24 M7 T8, R3-6).
+    #[cfg(test)]
+    pub(crate) const fn screen(&self) -> &Screen<'f> {
+        &self.screen
+    }
+
+    /// Whether facts after a purchase wait for its box's close (a test's: E24 M7 T8, R3-6).
+    #[cfg(test)]
+    pub(crate) const fn after_box(&self) -> bool {
+        self.bar_after_box.is_some()
     }
 
     /// The question's button at `point` (its Yes or No), none elsewhere or where its box does not

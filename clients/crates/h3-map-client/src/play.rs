@@ -2238,6 +2238,7 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod duel;
+    mod town;
 
     use h3_map_view::engine::parse;
     use h3_map_view::situation::Situation;
