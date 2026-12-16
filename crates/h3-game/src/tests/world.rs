@@ -17,15 +17,20 @@ pub(crate) const WORLD_SEED: u64 = 0x05EE_D0F3_071D;
 /// `seen` with property 1's stated gaps cleared (`state/world.rs`): another player's town's
 /// garrison-hero mark at the popup's top level (T6e3), an open exchange's garrison index (the world
 /// numbers the objects anew), another player's hero's facts at its quick view's top level (E12
-/// T32, ADV-INF-007: derived from details the world guesses).
-fn comparable(mut seen: GameObservation) -> GameObservation {
+/// T32, ADV-INF-007: derived from details the world guesses), and the stacks and army by slot of
+/// the quick views of `disguised`, the heroes disguised to the viewer in the game (E12 T33,
+/// ADV-INF-008: the world keeps no other player's Disguise).
+fn comparable(mut seen: GameObservation, disguised: &[HeroId]) -> GameObservation {
     let viewer = seen.viewer;
-    for quick in seen
-        .heroes
-        .iter_mut()
-        .filter_map(|info| info.quick.as_mut())
-    {
-        quick.facts = None;
+    for info in &mut seen.heroes {
+        let hidden = disguised.contains(&info.id);
+        if let Some(quick) = &mut info.quick {
+            quick.facts = None;
+            if hidden {
+                quick.stacks.clear();
+                quick.army = None;
+            }
+        }
     }
     for town in (seen.towns.iter_mut()).filter(|town| town.owner != Some(viewer)) {
         if let Some(facts) = &mut town.owner_facts {
@@ -43,7 +48,10 @@ fn comparable(mut seen: GameObservation) -> GameObservation {
 pub(crate) fn holds(state: &GameState, rules: &GameRuleset) {
     for player in (0..=u8::MAX).take(state.players()).map(PlayerId::new) {
         let world = state.world(rules, player, WORLD_SEED);
-        let seen = |state: &GameState| comparable(observe(state, rules, Viewer::Player(player)));
+        let disguised = disguised_to(state, rules, player);
+        let seen = |state: &GameState| {
+            comparable(observe(state, rules, Viewer::Player(player)), &disguised)
+        };
         assert_eq!(
             seen(&world),
             seen(state),
@@ -55,6 +63,20 @@ pub(crate) fn holds(state: &GameState, rules: &GameRuleset) {
             "{player:?}'s world of its world is another"
         );
     }
+}
+
+/// The heroes on `state`'s map disguised to `viewer`, another player's (E12 T33, ADV-INF-008:
+/// `crate::glance::disguise_to`).
+fn disguised_to(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Vec<HeroId> {
+    let adventure = state.adventure();
+    (adventure.heroes().iter())
+        .filter(|hero| hero.owner != viewer)
+        .filter(|hero| {
+            let ours = adventure.allied(hero.owner, viewer);
+            crate::glance::disguise_to(state, rules, hero, (viewer, ours)).is_some()
+        })
+        .map(|hero| hero.id)
+        .collect()
 }
 
 const RED: PlayerId = PlayerId::new(0);
