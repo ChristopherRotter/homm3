@@ -13,6 +13,7 @@ mod banks_xl_map;
 mod bonuses_map;
 mod builds_map;
 mod conditions;
+mod disguise;
 mod dwellings;
 mod dwellings_map;
 mod dwellings_xl_map;
