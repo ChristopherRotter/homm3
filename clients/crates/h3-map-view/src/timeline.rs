@@ -1158,6 +1158,11 @@ pub struct TurnClock {
     /// The host's turn's time each battle it hosted took, by the battle's number (the window's
     /// headless check, each as a [`Loop::timer_ran`]; E24 M8 T6a, design-m8 §8.35).
     pub ran: Vec<(u32, u32)>,
+    /// The host's holds of the turn's timer known from the start, in order, each at its
+    /// millisecond: a hold (none) or a resume with the time left then (the window's headless
+    /// check, each as a [`Loop::timer_hold`] or [`Loop::timer_resume`]; E24 M8 T6b3, design-m8
+    /// §8.38).
+    pub holds: Vec<(u32, Option<u32>)>,
 }
 
 /// The screen chat at the loop's 0 (E24 M8 T5b2c4b, design-m8 §8.30, *provisional*).
@@ -1446,7 +1451,29 @@ pub struct Fight {
     /// engine holds, those after it given as each is answered ([`Loop::add_level`]). None in a
     /// record's (its viewer's own are [`Found::levels`]).
     pub defender_levels: Vec<LevelBox>,
+    /// A network game's wait for the defending human's level-up after it (E24 M8 T6b3, design-m8
+    /// §8.38: the defender's won, its level-up at its owner's machine, `adventure_battle`
+    /// 0x4AE3DA): its box shown at the map's return before the loser's leave, until the host ends
+    /// the wait ([`Loop::wait_end`]). None elsewhere.
+    pub defender_wait: Option<WaitBox>,
 }
+
+/// The box of a network game's wait for another player's level-up (E24 M8 T6b3, design-m8
+/// §8.38, *provisional*: `network_wait_dialog` 0x556AB0 run by `network_wait_run` 0x556BA0, laid
+/// out by the host): GENRLTXT 472 over a creature's DEF, which steps through its group 0's frames
+/// every [`WAIT_STEP`] ms (`network_wait_step` 0x554E10), the first step as it opens.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WaitBox {
+    /// The box (a framed dialog with no button).
+    pub dialog: Arc<MessageBox>,
+    /// The creature's DEF item's id.
+    pub creature: u16,
+    /// Its group 0's frames.
+    pub frames: u32,
+}
+
+/// The time between the wait's creature's frames (E24 M8 T6b3: 0x554E26's 200 ms).
+pub const WAIT_STEP: u32 = 200;
 
 /// Another player's side a walk's battle is fought against from beside (E24 M5 T6c, design
 /// §5.34, *provisional*: a human's attack in a hot seat, read and recorded; `adventure_battle`
@@ -2564,6 +2591,9 @@ pub struct Loop {
     lefts: Vec<(u32, u32)>,
     /// The host's turn's time each battle took, by the battle's number ([`Loop::timer_ran`]).
     ran: Vec<(u32, u32)>,
+    /// The host's holds and resumes of the turn's timer, in order ([`Loop::timer_hold`],
+    /// [`Loop::timer_resume`]).
+    holds: Vec<(u32, Option<u32>)>,
 }
 
 /// The turn timer running (E24 M5 T5 part five: `turn_timer` 0x69D630's +4, +0 and +0xC, in the
@@ -2574,6 +2604,8 @@ struct TurnTimer {
     last: i64,
     next: u32,
     at: u32,
+    /// Held by the host (E24 M8 T6b3, design-m8 §8.38: a level-up holds the game): no warning.
+    held: bool,
 }
 
 /// An uncovered human's turn whose start waits for the boxes before its redraw (E24 M7 T6c3b,
@@ -2790,6 +2822,19 @@ struct Boxed {
     /// deadline left in a timed turn, `message_box_build` 0x4F6990; the expiry's own), at which
     /// it closes by itself (9999: its caller's else).
     deadline: Option<u32>,
+}
+
+/// A wait's box under way (E24 M8 T6b3, [`Told::Wait`]): its battle (the host's key), the
+/// monster a draw takes off after the loser's leave, the creature's item, its frames, the one
+/// shown and when the next is due.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Waiting {
+    battle: u32,
+    monster: Option<usize>,
+    creature: u16,
+    frames: u32,
+    frame: u32,
+    next: u32,
 }
 
 /// Level-ups under way (E24 M4 T2c, design §5.5): the dialog open, those after it, what they
@@ -3107,6 +3152,10 @@ enum Told {
     /// failure's; its close spends a failed draw's cost, then the cast's end
     /// ([`Loop::cast_closed`]).
     Cast(Box<Cast>),
+    /// A network game's wait for another player's level-up after the viewer's battle (E24 M8
+    /// T6b3, design-m8 §8.38: [`WaitBox`]): no input closes it; the host's end of the wait does
+    /// ([`Loop::wait_end`]), the loser's leave after it.
+    Wait(Box<Waiting>),
     /// Any other (a find told again): its close goes to the idle step.
     Plain,
     /// A hosted dialog's box after its close (E27 M5 T7, decision 116, B2: Save's GENRLTXT 351,
@@ -3383,6 +3432,10 @@ impl Loop {
                 .clock
                 .as_ref()
                 .map_or_else(Vec::new, |c| c.ran.clone()),
+            holds: start
+                .clock
+                .as_ref()
+                .map_or_else(Vec::new, |c| c.holds.clone()),
             rules,
         };
         // A timed turn running at 0 (E24 M5 T5 part five: a sequence's, restarted then).
@@ -3997,6 +4050,8 @@ impl Loop {
         self.within.clear();
         // The chat's lines from outside the loop due now (E24 M8 T5b2c4b).
         self.heard_now(t);
+        // The host's holds of the turn's timer due now (E24 M8 T6b3).
+        self.timer_holds(t);
         // The loop's turn and a walk's wait alike run the tick (0x4ED490: the poll, the palettes).
         self.tick(t);
         // A hosted dialog closed at `t` (E27 M5 T2b1): the screen drawn whole, the arrow.
@@ -4114,6 +4169,11 @@ impl Loop {
     /// waits; at its end the next turn, then the manager's next message, the redraws due since run
     /// then), a walk's wait or its end, else the idle message.
     fn turn_of_loop(&mut self, t: u32) -> Result<(), Unplayable> {
+        // A box the host closes (E24 M8 T6b3, design-m8 §8.38): a hosted level-up the server
+        // answered at its time's run-out, a wait for another's level-up ended.
+        if self.host_closes(t) {
+            return self.close_box(t, boxes::OK);
+        }
         // A box timed out by the turn's clock (E24 M5 T5 part five, design §5.32).
         match self.box_timeout(t) {
             Ok(false) => {}
@@ -6300,6 +6360,8 @@ impl Loop {
             self.kingdom.status = Some(status.clone());
             Arc::make_mut(&mut self.drawn.kingdom).status = Some(status);
         }
+        // A wait's creature steps (E24 M8 T6b3).
+        self.wait_step(t);
     }
 
     /// An action while a message box is open (its modal loop; E17 design §7.19): the mouse's
@@ -6424,6 +6486,11 @@ impl Loop {
                 return self.turn_change(t);
             }
             Told::Cast(cast) => return self.cast_closed(t, &cast),
+            // The wait ended by the host (E24 M8 T6b3): the loser's leave.
+            Told::Wait(waiting) => {
+                self.lost(t, waiting.monster);
+                return Ok(());
+            }
             Told::Event => {
                 // The start's redraws due since run in that millisecond (recorded:
                 // `seat-timed-event`'s objects stepped at 5 160, the box's close). The queue the
@@ -7789,7 +7856,12 @@ impl Loop {
                 if let Some(After::Lost(monster)) =
                     self.defender_level_up(t, hero, fight.defender_levels, after)
                 {
-                    self.lost(t, monster);
+                    // A network game's wait for them (E24 M8 T6b3, design-m8 §8.38: 0x4AE3DA, its
+                    // box before the outcomes' 0x4AE6AC).
+                    match fight.defender_wait {
+                        Some(wait) => self.open_wait(t, (fight.battle, monster), &wait),
+                        None => self.lost(t, monster),
+                    }
                 }
             }
             _ => {
@@ -11285,6 +11357,7 @@ mod chat;
 mod clock;
 mod defend;
 mod hand;
+mod hold;
 
 #[cfg(test)]
 pub(crate) mod tests;

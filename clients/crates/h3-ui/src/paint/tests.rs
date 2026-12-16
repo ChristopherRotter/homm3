@@ -918,6 +918,33 @@ fn a_creature_is_centred_by_group_2_and_cut_to_its_box() {
 }
 
 #[test]
+fn a_placed_creature_is_drawn_at_its_canvas_uncut() {
+    // E24 M8 T6b3 (`network_wait_creature` 0x554CF0): group 1's frame (left 3, top 270) by the
+    // shadowed drawer from the canvas's corner at (−3, −270), nothing cut; its reach the frame's
+    // drawn part; a missing DEF or frame.
+    let mut s = store();
+    s.sprites.insert("c.def".into(), creature());
+    let placed = |def: &str, group: u32| Draw::Placed {
+        def: def.into(),
+        group,
+        frame: 0,
+        x: -3,
+        y: -270,
+    };
+    assert_eq!(names(&placed("c.def", 1)), ["c.def"]);
+    let mut out = Screen::new(4, 1, FORMAT).unwrap();
+    draw(&mut out, &placed("c.def", 1), &s, Bugs::Fixed).unwrap();
+    assert_eq!(out.pixels(), [FORMAT.pack(RED), FORMAT.pack(WHITE), 0, 0]);
+    assert_eq!(reach(&placed("c.def", 1), &s), Some([0, 0, 2, 1]));
+    assert_eq!(
+        draw(&mut out, &placed("no.def", 1), &s, Bugs::Fixed),
+        Err("no.def".to_string())
+    );
+    assert_eq!(reach(&placed("no.def", 1), &s), None);
+    assert!(draw(&mut out, &placed("c.def", 5), &s, Bugs::Fixed).is_err());
+}
+
+#[test]
 fn a_shared_frame_is_the_other_defs_in_the_items_colours() {
     // E17 M6 T2a1, CLT-Q36: frame 1 of `b.def` (its pixels [224, 0-run]) in `p.def`'s colours
     // (224 green): the run skipped, as a button's; a frame past the group draws its first.

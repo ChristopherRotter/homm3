@@ -268,6 +268,49 @@ impl Replay {
         self.each(|l| l.timer_ran(battle, ms));
     }
 
+    /// The host stopped the turn's timer at `t` (E24 M8 T6b3, [`Loop::timer_hold`]): known to the
+    /// loop from 0 on, it runs again from the latest change kept before `t`.
+    pub fn timer_hold(&mut self, t: u32) {
+        self.each(|l| l.timer_hold(t));
+        self.again_from(t.max(1));
+    }
+
+    /// The host's turn's timer ran again at `t` with `left` ms left (E24 M8 T6b3,
+    /// [`Loop::timer_resume`]): known to the loop from 0 on, it runs again from the latest change
+    /// kept before `t`.
+    pub fn timer_resume(&mut self, t: u32, left: u32) {
+        self.each(|l| l.timer_resume(t, left));
+        self.again_from(t.max(1));
+    }
+
+    /// The viewer's hosted level-up `key` answered by the server's default at `t` with `offer`
+    /// (E24 M8 T6b3, [`Loop::level_out`]), given with its next levels ([`Replay::add_level`],
+    /// which runs the loop again from before it).
+    pub fn level_out(&mut self, t: u32, key: (usize, u8), offer: usize) {
+        self.each(|l| l.level_out(t, key, offer));
+    }
+
+    /// The host's end of the wait after the battle `battle` at `t` (E24 M8 T6b3,
+    /// [`Loop::wait_end`]): known to the loop from 0 on, it runs again from the latest change kept
+    /// before `t`.
+    pub fn wait_end(&mut self, battle: u32, t: u32) {
+        self.each(|l| l.wait_end(battle, t));
+        self.again_from(t.max(1));
+    }
+
+    /// The open level-up's dialog the host is to answer as far as the loop ran (E24 M8 T6b3,
+    /// [`Loop::level_open`]).
+    #[must_use]
+    pub fn level_open(&self) -> Option<(usize, u8)> {
+        self.l.level_open()
+    }
+
+    /// The battle whose wait shows as far as the loop ran (E24 M8 T6b3, [`Loop::wait_open`]).
+    #[must_use]
+    pub fn wait_open(&self) -> Option<u32> {
+        self.l.wait_open()
+    }
+
     /// The host's session kept a message at `t` on another player's turn (E24 M8 T5b2c3c,
     /// [`Loop::keep`]): known to the loop from 0 on, it runs again from the latest change kept
     /// before `t`, a box the viewer opened closing there.

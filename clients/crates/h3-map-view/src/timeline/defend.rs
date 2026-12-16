@@ -186,6 +186,7 @@ impl Loop {
             army: None,
             defender: None,
             defender_levels: Vec::new(),
+            defender_wait: None,
         };
         self.cursor.shown = false;
         self.switched.push(fight.battle);

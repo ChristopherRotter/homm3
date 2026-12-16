@@ -498,8 +498,10 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   and no cover as the original's network game; design-m8 §8.36); **T6b2 done** (two humans'
   battle in both windows, the attacker's turn timer stopped through it, each side's chess clock
   shown as warnings in its battle's log, `cross-lane`: the battle client's host line; design-m8
-  §8.37); next **T6b3** (a level-up's own time, `MCL-STUB-37`), then T6c (Auto Combat over the
-  wire, `cross-lane`).
+  §8.37); **T6b3 done** (a level-up's own time, its warnings in the chat and its run-out the
+  server's default, and the wait for another's as the original's: its box; the turn's timer held
+  through both; `MCL-STUB-37` lifted; design-m8 §8.38); next T6c (Auto Combat over the wire,
+  `cross-lane`).
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -812,3 +814,11 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   run-out ("Your time has expired.  The computer plays your side."); no visible clock, the other
   side's not shown. And the server's turn timer resumed at the battle's end, the result window's
   time counted (the original's pause holds through it).
+- A level-up's own time and the wait for another's (M8 T6b3, *provisional*; design-m8 §8.38):
+  the level-up's warnings are the turn timer's texts ("… remaining in your turn") by its
+  schedule from the server's level-up time (the user's choice; the original's dialog runs on the
+  turn's time, its warnings the turn's), heard by the chat at their time and shown at the map's
+  next draw; its run-out closes the dialog with the server's offer and no box. The wait's box is
+  built from a reading alone (no recording of a network game): its layout, its creature's walk
+  every 200 ms drawn at its canvas and not cut (h3-ui's `Draw::Placed`, a common crate's
+  addition), the creature drawn from the window's clock (MCL-Q109).
