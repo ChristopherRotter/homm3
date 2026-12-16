@@ -68,7 +68,23 @@ or Auto Combat first): **three tasks**, each its own pull request.
     another's as the original's (`adventure_battle` 0x4AE3DA: GENRLTXT 472 over a creature
     walking in place), the turn's timer held through both; the runner `levelup.online.window.sh`.
 - **T6c:** Auto Combat over the wire (MCL-Q98, `MCL-STUB-31`; `cross-lane`: the server's part,
-  then the client's).
+  then the client's). **Kept whole by the user** at its start (2026-12-16; offered: two (Auto
+  Combat end to end, then Quick Combat), three (the server's part, the window's, Quick Combat),
+  whole), one `cross-lane` pull request (`map-client/e24-m8-t6c`). Its shape, the user's:
+  - **Auto Combat in a shown battle** as MCL-Q98 (b) refined: the seat's per-turn request and its
+    question's answer over the wire, the server deciding as the original's computer for a human's
+    side (all-seeing, the hero's cast, the retreat question, the offer), journaled as the player's
+    commands (the server lane's wire and session).
+  - **Quick Combat** (the system options' setting, `option_quick_combat` 0x69877C) **as the
+    original's mark**: the player's setting in the game's state (a command, the state hash, the
+    replays re-recorded; `cross-lane` into `h3-game`, the adventure lane's), a battle hidden by
+    the original's rule (`battle_is_hidden` 0x46A4A0: two humans' battle in a network game when
+    both players' copies are on, else the setting), so GAM-BAT-016's round-30 end (BAT-END-004)
+    holds for it; the human's side played by the host to the end, only the result or the retreat
+    question reaching the client (MCL-Q98).
+  - **In both hosts**: over the wire (the server plays the hidden battle) and in the hot seat (the
+    in-process host), the setting sent as the original's network game sends it (`play_run`,
+    `system_options_run` 0x5B30B0: message 0x3F1).
 
 - The epic's M8 scope: a seat's battles over the wire, two humans' among them; the exit's
   Judgement Day has both (`judgement-day.online.txt`: Blue's Griffins on day 4, Red against Blue
