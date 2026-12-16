@@ -269,7 +269,10 @@ at level 0 looks free, an unvisited Seer's Hut is worth its floor and an unvisit
 never opens, a placed artifact is worth the least, an unknown bank is its first level,
 start-sized enemy armies underestimate the threats, the merchants and a closed Black Market are
 never bought from; another team's town is its standard set with what it shows (no Castle Gate,
-no dwelling past the second, no guild spells), its garrison hero dropped.
+no dwelling past the second, no guild spells), its garrison hero dropped; a dwelling the player
+emptied shows its week's start again, so a fair hero may step off and back to hire, bounded by its
+points (T6g's first sweep: Sangraal's Thief Allied, 8 times in a turn); a boat may plan a landing
+on an event's tile, which the engine refuses (AI-STUB-45, AI-Q92).
 
 **The cost.** A world a call: the static map rebuilt for the viewer (XL 41 472 tiles and its
 objects), the towns, the heroes. **Measured at T6e4b2** (`h3 ai computer --worlds true`: the

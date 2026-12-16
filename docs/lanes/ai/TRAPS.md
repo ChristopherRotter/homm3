@@ -340,7 +340,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   computer --worlds true` on Myth and Legend at Impossible (XL) and callgrind's
   `<h3_game::state::GameState>::world`; the slowest game's mean (that map, faithful profile,
   Impossible) held 286 ms of XL's 300 at T6g. What is left is the game's observation (about half)
-  and `StaticMap::finish`'s hash: the next cut is the host's cache (`E31-design.md` §5).
+  and `StaticMap::finish`'s hash: the next cut is the host's cache (`E31-design.md` §5). **The
+  world against the game** (T6g's sweep): a fair command naming an object by the world's index is
+  mapped to the game's in `choose_fair` (`in_game`: `ArmyRef::MapGarrison`, the only one today; a
+  new command field holding an object index joins it); a world's derived structure that a rule
+  computes from the whole map (the Subterranean Gates' pairs) keeps the game's result restricted
+  to what the world keeps, never the rule run anew on the kept part (`Channels::with_gate_pairs`:
+  re-paired gates sent a hero through one gate 771 times). The sweep finds both: read its
+  `longest_turn` and refusals first.
 - The fair variant (E31 T6f1, `choose_fair`): the port is `play`, `choose` and `choose_fair` its two
   entries. The variant's fog is the planner's (`Planner::fog`, the faithful's default in
   `Planner::new`): a new search of the planning passes `self.fog`, and a new path to a planner
