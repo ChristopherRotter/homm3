@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 
 use h3_protocol::wire::game::{
     AltarWindow, Amount, Choice, ChoiceKind, HillFortState, HillFortWindow, Hire, HireSeen,
-    HireTarget, LevelUp, MarketSeen, MarketWindow, ObjectRef, Offer, Pos, PrimarySkill,
+    HireTarget, LevelUp, MarketSeen, MarketWindow, ObjectRef, Offer, OfferKind, Pos, PrimarySkill,
     UniversitySeen, UniversityVisit,
 };
 

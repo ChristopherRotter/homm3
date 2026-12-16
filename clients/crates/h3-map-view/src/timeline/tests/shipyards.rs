@@ -194,7 +194,15 @@ fn cancel_builds_nothing_and_the_right_button_nothing() {
     // A click's press on Cancel and a move off it: nothing clicked.
     let mut l = run_to("shipyard-right", 300);
     l.run(301, &[Action::Press(ON_CANCEL)]).unwrap();
-    assert!(shown(&l).unwrap().window.message.shown.state(CANCEL).pressed);
+    assert!(
+        shown(&l)
+            .unwrap()
+            .window
+            .message
+            .shown
+            .state(CANCEL)
+            .pressed
+    );
     l.run(302, &[Action::Pointer(ON_BUILD)]).unwrap();
     l.run(303, &[Action::Release(ON_BUILD)]).unwrap();
     assert!(shown(&l).is_some());
@@ -215,20 +223,13 @@ fn a_neutral_shipyard_flagged_before_its_dialog() {
 fn a_hosted_dialogs_answer_is_the_hosts() {
     // Live (E24 M5 T4b): Build's answer asked of the host, the dialog gone; nothing shown until
     // it is given.
-    let (mut start, actions, ..) = sailing("shipyard-build");
-    let mut found = found("shipyard-build");
-    if let Some(question) = &mut found.ask {
-        question.yes = None;
-        question.no = None;
-        question.hosted = Some(0);
+    let mut l = run_to("shipyard-build", 500);
+    if let Some(shipyarding) = &mut l.shipyarding {
+        shipyarding.question.yes = None;
+        shipyarding.question.hosted = Some(0);
     }
-    start.finds = vec![found];
-    start.host = Some(Hosted::default());
-    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
-    for t in 1..=600 {
-        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
-            .unwrap();
-    }
+    l.host = Some(Arc::new(Hosted::default()));
+    l.run(600, &[Action::Click(ON_BUILD)]).unwrap();
     assert!(shown(&l).is_none());
     assert_eq!(
         l.answer_asked().map(|a| a.asked),

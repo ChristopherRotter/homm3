@@ -6898,7 +6898,10 @@ fn a_live_shipyard_s_dialog_and_its_boxes() {
         assert_eq!((visit, hero.as_str()), (shown, "Rion"));
     }
     // Nothing told: nothing shown.
-    assert_eq!(visits::told(&visit(Vec::new(), Vec::new()), [87, 0], "Rion"), None);
+    assert_eq!(
+        visits::told(&visit(Vec::new(), Vec::new()), [87, 0], "Rion"),
+        None
+    );
 }
 
 #[test]

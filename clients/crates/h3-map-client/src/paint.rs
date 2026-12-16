@@ -62,8 +62,8 @@ use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
 use h3_ui::cursor::{Cursor as Sprite, Image};
 use h3_ui::message::{self, MessageBox, Picture, Style};
-use h3_ui::text::{Args, Catalogue};
 use h3_ui::shipyard::Open as ShipyardOpen;
+use h3_ui::text::{Args, Catalogue};
 use h3_ui::town_gate::{self, Open as TownGate};
 use h3_ui::ui::Item;
 use h3_view::shell::start::faded;
@@ -4009,7 +4009,8 @@ impl<'a> Painter<'a> {
             .then(|| tile.word.and_then(|w| shipyard::boat_tile(w, pos.z)))
             .flatten();
         let taken = boat.is_some_and(|at| {
-            self.live.boats.iter().any(|b| b.at == at) || self.live.heroes.iter().any(|h| h.at == at)
+            self.live.boats.iter().any(|b| b.at == at)
+                || self.live.heroes.iter().any(|h| h.at == at)
         });
         let seen = Seen {
             class: [tile.class, tile.subclass],

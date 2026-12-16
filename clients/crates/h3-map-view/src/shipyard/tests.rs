@@ -30,7 +30,10 @@ fn the_visit_by_its_facts() {
     let rich = [20, 10, 20, 10, 10, 10, 20000];
     assert_eq!(visit(None, false, &rich), Visit::Blocked);
     assert_eq!(visit(Some(TILE), true, &rich), Visit::Taken);
-    assert_eq!(visit(Some(TILE), false, &rich), Visit::Dialog { tile: Some(TILE) });
+    assert_eq!(
+        visit(Some(TILE), false, &rich),
+        Visit::Dialog { tile: Some(TILE) }
+    );
     let mut poor = rich;
     poor[6] = 999;
     assert_eq!(visit(Some(TILE), false, &poor), Visit::Poor);
@@ -63,7 +66,10 @@ fn the_taken_box_stands_off_the_middle() {
 #[test]
 fn the_boxes_and_the_dialogs_texts() {
     let texts = texts();
-    assert_eq!(refusal(Visit::Blocked, "Orrin", &texts).unwrap(), "135 Orrin");
+    assert_eq!(
+        refusal(Visit::Blocked, "Orrin", &texts).unwrap(),
+        "135 Orrin"
+    );
     assert_eq!(refusal(Visit::Taken, "Orrin", &texts).unwrap(), "52");
     assert_eq!(refusal(Visit::Poor, "Orrin", &texts).unwrap(), "330");
     assert_eq!(refusal(Visit::Dialog { tile: None }, "Orrin", &texts), None);

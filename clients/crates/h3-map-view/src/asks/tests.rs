@@ -1107,7 +1107,10 @@ fn a_shipyards_dialog_or_its_box() {
         hero: String::new(),
         price: PRICE,
     };
-    assert_eq!(unknown.yes(&tables().map.finds, &texts()).unwrap().boat, None);
+    assert_eq!(
+        unknown.yes(&tables().map.finds, &texts()).unwrap().boat,
+        None
+    );
     // A neutral one and another team's: flagged first.
     for owner in [None, Some(1)] {
         assert!(ask(&shipyard(owner, Some(tile), false)).unwrap().flags());

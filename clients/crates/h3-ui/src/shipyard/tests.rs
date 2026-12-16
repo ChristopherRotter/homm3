@@ -17,10 +17,20 @@ fn look() -> ShipyardLayout {
         status: String::from("StatBar.pcx"),
         build: String::from("iBUY30.def"),
         cancel: String::from("iCancel.def"),
-        boats: ["AB02_.def", "", "", "", "AB01_.def", "", "", "AB03_.def", "AB01_.def"]
-            .into_iter()
-            .map(String::from)
-            .collect(),
+        boats: [
+            "AB02_.def",
+            "",
+            "",
+            "",
+            "AB01_.def",
+            "",
+            "",
+            "AB03_.def",
+            "AB01_.def",
+        ]
+        .into_iter()
+        .map(String::from)
+        .collect(),
     }
 }
 
@@ -42,7 +52,7 @@ fn shipyard(build: bool) -> Shipyard {
     }
 }
 
-fn open(build: bool) -> Open {
+fn opened(build: bool) -> Open {
     let shipyard = shipyard(build);
     Open::new(
         layout(&look(), &shipyard, &texts(), (PLACE, 2)),
@@ -70,13 +80,10 @@ fn the_boat_by_faction() {
 
 #[test]
 fn the_items_in_the_executables_order() {
-    let open = open(true);
+    let open = opened(true);
     let message = &open.window.message;
     let ids: Vec<u16> = message.dialog.items.iter().map(Item::id).collect();
-    assert_eq!(
-        ids,
-        [0, 1, 2, 3, 4, ICON, ICON, 5, 6, 7, 8, BUILD, CANCEL]
-    );
+    assert_eq!(ids, [0, 1, 2, 3, 4, ICON, ICON, 5, 6, 7, 8, BUILD, CANCEL]);
     assert_eq!(message.dialog.place, PLACE);
     assert_eq!(message.dialog.shadow, Some(SIZE));
     assert_eq!(message.shown.texts[&GOLD], "1000");
@@ -91,7 +98,7 @@ fn the_items_in_the_executables_order() {
 
 #[test]
 fn the_boat_drawn_last_in_its_group() {
-    let open = open(true);
+    let open = opened(true);
     let draws = open.draws("PLAYERS.PAL");
     assert_eq!(
         draws.last(),
@@ -105,13 +112,22 @@ fn the_boat_drawn_last_in_its_group() {
     );
     let mut none = shipyard(true);
     none.boat = None;
-    let open = Open::new(layout(&look(), &none, &texts(), (PLACE, 2)), &none, &texts());
-    assert!(!open.draws("PLAYERS.PAL").iter().any(|d| matches!(d, Draw::Placed { .. })));
+    let open = Open::new(
+        layout(&look(), &none, &texts(), (PLACE, 2)),
+        &none,
+        &texts(),
+    );
+    assert!(
+        !open
+            .draws("PLAYERS.PAL")
+            .iter()
+            .any(|d| matches!(d, Draw::Placed { .. }))
+    );
 }
 
 #[test]
 fn the_boat_steps_through_its_frames() {
-    let mut open = open(true);
+    let mut open = opened(true);
     for frame in 1..8 {
         assert!(open.step());
         assert_eq!(open.frame(), frame);
@@ -121,14 +137,18 @@ fn the_boat_steps_through_its_frames() {
     // A DEF of 7 groups or fewer: always frame 0.
     let mut none = shipyard(true);
     none.frames = 0;
-    let mut open = Open::new(layout(&look(), &none, &texts(), (PLACE, 2)), &none, &texts());
+    let mut open = Open::new(
+        layout(&look(), &none, &texts(), (PLACE, 2)),
+        &none,
+        &texts(),
+    );
     assert!(!open.step());
     assert_eq!(open.frame(), 0);
 }
 
 #[test]
 fn the_status_line_names_build_and_cancel() {
-    let mut open = open(true);
+    let mut open = opened(true);
     assert!(open.hover(on([10, 10])));
     assert_eq!(open.status(), "");
     // The same item again: nothing.
@@ -147,7 +167,7 @@ fn the_status_line_names_build_and_cancel() {
 
 #[test]
 fn a_disabled_build_takes_no_hover_and_no_press() {
-    let mut open = open(false);
+    let mut open = opened(false);
     assert!(!open.builds());
     assert!(open.hover(on(ON_BUILD)));
     assert_eq!(open.status(), "");
@@ -157,7 +177,7 @@ fn a_disabled_build_takes_no_hover_and_no_press() {
 
 #[test]
 fn build_and_cancel_close_it() {
-    let mut open = open(true);
+    let mut open = opened(true);
     assert_eq!(open.press(on(ON_BUILD)), Answer::Changed);
     // Held: no hover.
     assert!(!open.hover(on(ON_CANCEL)));
@@ -165,15 +185,15 @@ fn build_and_cancel_close_it() {
     assert_eq!(open.moved(on(ON_BUILD)), Answer::Changed);
     assert_eq!(open.release(), Answer::Build);
 
-    let mut open = super::tests::open(true);
+    let mut open = opened(true);
     assert_eq!(open.press(on(ON_CANCEL)), Answer::Changed);
     assert_eq!(open.release(), Answer::Cancel);
 
-    let mut open = super::tests::open(true);
+    let mut open = opened(true);
     assert_eq!(open.key(Key::Ok, "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), Answer::Build);
 
-    let mut open = super::tests::open(true);
+    let mut open = opened(true);
     assert_eq!(open.key(Key::Cancel, "Escape"), Answer::Changed);
     assert_eq!(open.key_up("Escape"), Answer::Cancel);
     assert_eq!(open.release(), Answer::Nothing);

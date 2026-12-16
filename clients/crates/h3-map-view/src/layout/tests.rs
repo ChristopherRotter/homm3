@@ -431,6 +431,10 @@ fn loads_a_layout_and_places_its_tiles() {
     assert_eq!(
         names,
         [
+            // Since E24 M6 T6a the Shipyard's boat dialog's.
+            "AB01_.DEF",
+            "AB02_.DEF",
+            "AB03_.DEF",
             "ADROLLVR.PCX",
             "ADSTATHR.PCX",
             "ADSTATOT.PCX",
@@ -453,6 +457,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "IAM005.DEF",
             "IAM010.DEF",
             "IAM011.DEF",
+            "IBUY30.DEF",
             "ICANCEL.DEF",
             "IOKAY.DEF",
             "ITGFLAGS.DEF",
@@ -462,12 +467,16 @@ fn loads_a_layout_and_places_its_tiles() {
             "MEDFONT.FNT",
             "OVBUTN2.DEF",
             "PLAYERS.PAL",
+            "RESOURCE.DEF",
             "SECSKILL.DEF",
             "SLIDERV.PCX",
             "SMALFONT.FNT",
             "SPELLSCR.DEF",
+            "STATBAR.PCX",
             "TPGATE.PCX",
             "TPGATES.PCX",
+            "TPSHIP.PCX",
+            "TPSHIPBK.PCX",
         ]
     );
 }
