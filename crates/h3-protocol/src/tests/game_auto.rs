@@ -42,7 +42,8 @@ type Log = Arc<Mutex<Vec<(BattleSide, RetreatFacts, Asking)>>>;
 /// The tests' computer: a striker's commands (`game_clock::pick`) for every side and, for a
 /// human's side where `asks`, the original's questions: Auto Combat's question at a turn that may
 /// ask, after its OK the offer for `offer` (none: the Retreat), the offer's OK the Surrender and
-/// its Cancel the Retreat. Each `human` call is kept in its log.
+/// its Cancel the Retreat; a turn without the hero's cast asked ends a tactics phase there is
+/// none of (a choice the engine refuses). Each `human` call is kept in its log.
 #[derive(Debug)]
 struct Asker {
     asks: bool,
@@ -73,6 +74,7 @@ impl Bot for Asker {
         self.log.lock().unwrap().push((side, facts, asking));
         match asking {
             Asking::Turn { may_ask: true, .. } if self.asks => Err(GameQuestion::Retreat {}),
+            Asking::Turn { cast: false, .. } => Ok(Command::EndTactics),
             Asking::Answer {
                 asked: GameQuestion::Retreat {},
                 ok: true,
@@ -269,6 +271,16 @@ fn a_request_is_played_as_the_seats_numbered_command_and_restored_without_the_co
         seq += 1;
         assert!(seq < 400, "the battle ends");
     }
+    // A choice the engine refuses is replaced by Defend (the in-process host's `tried`).
+    let (bot, _) = asker(false, None);
+    let mut refused = hosted(&rules, &setup, &replay, OPTIONS, Some(bot));
+    seat(&mut refused, &replay, 0);
+    let request = ClientMessage::GameAuto {
+        seq: 1,
+        cast: false,
+    };
+    let defend = command(&h3_game::GameCommand::Battle(Command::Defend));
+    assert_eq!(accepted(&told(&mut refused, P0, request), 1), defend);
     let entries: Vec<GameEntry> = s.drain_entries().collect();
     let numbered = entries.iter().filter(|e| {
         matches!(e, GameEntry::Numbered(player, n, h3_game::GameCommand::Battle(_)) if *player == P0 && *n >= 100)
@@ -532,6 +544,7 @@ fn settle(s: &mut GameSession<'_>, out: &mut Vec<GameOutbound>) {
     }
 }
 
+// covers: GAM-BAT-017
 #[test]
 fn a_hidden_battle_is_played_by_the_host_as_the_players_commands() {
     let (rules, setup, replay) = one(HEROES);
@@ -597,6 +610,7 @@ fn a_hidden_battle_is_played_by_the_host_as_the_players_commands() {
     assert_eq!(back.state().state_hash(), s.state().state_hash());
 }
 
+// covers: GAM-BAT-017
 #[test]
 fn a_hidden_battles_question_holds_it_until_its_seat_answers_each_human_asked() {
     let (rules, setup, replay) = one(HEROES);

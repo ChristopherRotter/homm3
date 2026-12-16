@@ -1359,3 +1359,76 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   300 025, +0.46 %; +1.83 % on the file, stage 2's −5.1 % not measured again). The 58 golden
   adventure replays with a human hero's battle re-recorded from their commands (hash lines alone;
   the other 125 unchanged).
+- **Stage 3, the wire and the server** (`cross-lane`: server's `h3-protocol` and `h3-server`;
+  the map client's `h3-map-client` `hot_seat::number`, one arm; design-m8 §8.39, "As built
+  (stage 3)"). `master` 3cb54e8 merged first: #1717 took protocol v146, T6c's wire is **v147**
+  (master's paragraph kept, T6c's after it; the ai lane's inbox kept both entries; game state
+  hash v50 unchanged, master's 49 left as it was; `h3-game` 1 077, `h3-protocol` 287, `h3-server`
+  206 tests passed on the merge, no replay moved). The wire: `ClientMessage::GameAuto { seq,
+  cast }`, `GameAutoAnswer { seq, ok }`, `ServerMessage::GameAsked { n, seq: Option<u32>,
+  question }` (`wire::game::GameQuestion::{Retreat {}, Offer { price }}`), `GameReject::
+  QuestionOpen {}`, `NoQuestion {}` (`NotHost {}` existed, SetSpectators': reused, its doc
+  amended). `session::Bot::human(state, ruleset, (side, facts), legal, asking) ->
+  Result<Command, GameQuestion>` (`session::Asking::{Turn { cast, may_ask }, Answer { asked, ok
+  }}`), by default `Ok(self.command(..))`; `h3-server`'s `ComputerBot::human`:
+  `Decision::new(.., Sight::AllSeeing, ..).human().facts(facts)` whatever the offer's sight, the
+  in-process host's `auto_choice` and `answered`. `session/game/auto.rs` (new): `Kept` by player
+  (the battle, its facts from `battle_retreat_facts` at the host's first decision there, the
+  default without a hero; `may_ask`; the open question with its message's number), dropped after
+  every accepted command whose battle is no longer the player's or whose player is no human (the
+  hand-over drops a question); `GameAuto` and `GameAutoAnswer` (`seat_auto`: unseated, resend,
+  `NotStarted`, `NotHost`, `NoBattle` or `NoQuestion`, the question's gate, `NotYourSide`, then
+  the choice tried as `tried` orders it: Defend, the side's legal commands but a retreat and a
+  surrender, each by `apply_engine`, the bounds checked; the first accepted is the seat's
+  numbered command); `GameSession::hidden` (`drive`'s step 4, after the run-outs: a hidden
+  battle's human side to act without an open question, in a game with a computer, decided `Turn {
+  cast: true, may_ask }` and played as `Actor::Player`, journaled `GameEntry::Command`; a question
+  told `GameAsked { seq: None }`, no command, the drive goes on); `auto::run_out` (step 3 for a
+  human's side with a computer: an open question's `Answer { asked, ok: false }`, `may_ask`
+  cleared, else `Turn { cast: true, may_ask: false }`; Defend first should a computer ask);
+  `GameAsked` told again after a join's snapshot; `GameTurn` withheld from a side the host plays
+  or whose question is open; a seat's battle command then `QuestionOpen`. The settings' bound
+  (`bounds.rs`, `Counted::Setting`): a seat's `QuickCombat` commands in one day of the game
+  against `per_turn` (`[limits] commands_per_turn`), `TurnLimit` beyond (the server's docs and
+  `server.example.toml`). Tests: `h3-protocol`'s `tests/game_auto.rs` (8: a request played as the
+  seat's numbered command to the battle's end with the facts given, a resend, a restore with a
+  computer that must not be asked; the refusals; the question alone, `QuestionOpen` for a request
+  and a battle command, another seat's `NoQuestion`, told again at a join without a battle turn,
+  the Cancel's action numbered and `may_ask` false after it, `Stale`; the OK's Retreat, the offer
+  asked in reply to the answer and its OK's Surrender; a hidden battle of two humans played to its
+  end as their commands, `BattleStarted::hidden`, the battle's snapshots, no battle turn, both
+  settings out of turn journaled, a restore; its question holding the battle across a clock
+  reading, another seat's `NoQuestion`, each human asked once; a question's chess-clock run-out
+  answered `Answer { Retreat, false }` then only `Turn { cast: true, may_ask: false }`, every
+  command the system's, never a retreat or a surrender; the settings' bound by day, an unknown
+  player the engine's), the wire's lists (`tests/wire.rs`: the round trips and the JSON form;
+  `tests/game_command.rs`: the session's two new codes); `h3-server`'s `tests/whole_auto.rs`
+  (`ComputerBot::human` as `Decision::human`: on `taverns-surrenders-s1`'s second battle with a
+  keeper's facts the question, the action without it with the same draws, the default facts
+  asking none, the Cancel's action, the OK's Retreat, the offer's two answers).
+  *Agent's calls* (§8.39 amended): `GameAsked` numbered and recorded (the record player's box;
+  the design named no `n`); an open offer's run-out answers its Cancel too, the Retreat (the
+  human said OK to leaving; MCL-Q110 (a) read literally, *provisional*); a request all of whose
+  tries are refused tells the last refusal (none expected: Defend is legal for a side to act).
+  Left for stage 4: `Remote::auto` sends `GameAuto { seq, cast }` and `GameAutoAnswer { seq, ok
+  }`, reads `GameAccepted` and `GameAsked { n, seq, question }` (mapped to `h3_battle_client::
+  live::Question`), a hidden battle's `GameAsked { seq: None }` (its answer the seat's next
+  number), the question told again after a join; the rejections `QuestionOpen`, `NoQuestion`,
+  `NotHost`; the client's Quick Combat setting sent as `GameCommand::QuickCombat`.
+  **For the shared/ pull request** (`docs/06-security.md`, "Hosted games", after "The leaving
+  seat"): "- **Auto Combat and the hidden battle** (E24 M8 T6c, protocol v147; `session::game`'s
+  `auto`, `h3-server`'s `ComputerBot::human`): a seat's `GameAuto` names no side and no player:
+  the server's computer decides the seat's own side, to act, as the original's computer as of a
+  human's side (all-seeing, from the game's secret stream, never journaled), and plays it as the
+  seat's numbered command, validated as any (the bounds, the engine); its question (`GameAsked`)
+  is the session's to keep, answered only by that seat's `GameAutoAnswer` (another seat's, or none
+  open: `NoQuestion`), never by a payload's question or price; a refused choice is replaced by
+  Defend or another legal command, never by a retreat or a surrender the human did not answer
+  for. A hidden battle's human sides (Quick Combat) are played by the server as their players'
+  commands (journaled, re-run by a restore without the computer), its question holding the
+  battle until the seat answers or its time runs out (answered as its Cancel); a human side whose
+  time ran out is played without the question. Tests: `h3-protocol`'s `tests/game_auto.rs`,
+  `h3-server`'s `tests/whole_auto.rs`." And in "The whole game's time and bounds", after "a
+  Hill Fort's upgrades, a hire dialog's and a University's purchases; leaving the window, as every
+  other answer, never)": "; since E24 M8 T6c (protocol v147) a seat's Quick Combat settings in one
+  day of the game too (sent out of its turn as well)".

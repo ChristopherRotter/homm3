@@ -2428,6 +2428,21 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   T5d1); the hand-over drops an open question.
 - `wire::game::fold` takes `QuickCombatSet` and `BattleStarted::hidden` (serde default false);
   `docs/06-security.md`'s command list gains the two messages.
+- **As built (stage 3), where it differs** (`session/game/auto.rs`; the log's stage 3):
+  `NotHost {}` is the existing code (SetSpectators'), reused. `GameAsked { n, seq, question }` is
+  numbered and recorded (the record player shows the box), told again after a join's snapshot.
+  `Bot::human(state, ruleset, (side, facts), legal, asking)` takes the side's legal commands
+  (`session::Asking`); the session keeps the facts per player and battle from its first decision
+  there (`battle_retreat_facts`, the default without a hero) and drops them, `may_ask` and an
+  open question with the battle or at the player's hand-over. The hidden step is `drive`'s step
+  4, after the run-outs (a side whose time ran out is the run-out's), as `GameSession::hidden`;
+  step 3 decides a human's side by `auto::run_out` (an open question's `Answer { asked, ok:
+  false }`, then `Turn { cast: true, may_ask: false }`): an open offer's run-out is its Cancel too,
+  the Retreat (the human answered OK to leaving; *provisional*). A side the host plays or whose
+  question is open gets no `GameTurn`; the seat's battle commands are refused `QuestionOpen`
+  then. `QuickCombat`'s bound: a seat's settings in one day of the game against `per_turn`
+  (`[limits] commands_per_turn`), `TurnLimit` beyond. `docs/06-security.md`'s lines are proposed
+  in the log for the shared pull request.
 
 **The client** (stage 4):
 

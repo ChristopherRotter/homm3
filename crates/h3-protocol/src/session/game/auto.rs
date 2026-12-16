@@ -177,9 +177,9 @@ impl GameSession<'_> {
         question: GameQuestion,
         out: &mut Vec<GameOutbound>,
     ) {
-        if let Some(kept) = &mut self.autos[player.index()] {
-            kept.open = Some((seq, question));
-        }
+        // Kept: the decision that asked it made it.
+        let kept = self.autos[player.index()].iter_mut();
+        kept.for_each(|kept| kept.open = Some((seq, question)));
         let message = |n| ServerMessage::GameAsked { n, seq, question };
         self.viewers[player.index()].post(player, message, out);
     }
