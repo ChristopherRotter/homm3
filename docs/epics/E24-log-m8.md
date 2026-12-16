@@ -1335,3 +1335,27 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   hashes moved by v50 alone, the commands and days the same: `h3-map-client`'s `script::tests`
   `judgement_day_s_game_…` now `0x7bc8_3803_7422_29d9` and `the_town_game_plays_to_day_9_…`
   `0xc68e_e8ae_3f9c_aef2`, their window files to run again; every other client test passes).
+- **Stage 2b, the facts at the host's decision** (the user, 2026-12-16, refining MCL-Q111;
+  `cross-lane`: adventure, battle, ai's docs). Stage 2's facts at every battle's start cost about
+  540 000 Ir a battle with a human hero, and every RL battle (the batches mark both sides human)
+  paid for facts nothing there reads. `start_battle` back to `master`'s rule (a computer side's
+  facts and question, `wanted` every side's); `GameState::battle_retreat_facts(&self, rules,
+  player) -> Option<RetreatFacts>` (the side `player` owns in its battle: its hero's facts as the
+  start computes a computer side's, a siege's town found by the battle's tile as `end_battle`
+  finds it, `wanted` the battle's own; no state added); `h3_battle_ai::Decision::facts(self,
+  RetreatFacts) -> Self` (the retreat test, the stack's and the hero's cast's, reads them in place
+  of the battle's; `retreat::Asker` carries the `human` flag and the facts). Tests: the query (a
+  computer side's facts the battle's own, a human side's battle default and its hero's by the
+  query, a siege's town left out, a take-over's side neither), the decision (`tests/retreat.rs`:
+  with the battle's default no question; with the facts the question and the offer, the same
+  answers and draws as a battle keeping them, the hero's cast's too). GAM-BAT-015's and
+  CPU-ANS-011's amendments rewritten, BAT-AI-024 names the builder; design-m8 §8.39 (as built 2b;
+  `Bot::human` and `Local::auto_choice` pass the facts), MCL-Q111's refinement, the inbox notes
+  (the town lane's dropped: its test is `master`'s again). `master` 883af0277 merged: T6c's wire
+  is protocol v146 (E12 T31 and E24 M6 T5f2 took v144 and v145), three inboxes kept both entries.
+  Bench (`master` 883af0277 in the sandbox): `siege-towns-36` back to `master`'s baseline, 3 155
+  141 Ir against `master`'s 3 154 983 (+0.005 %); the twelve `random-play-*` within 0.005 % of
+  `master`; `fork-xl-144` back to `master`'s baseline too (390 100 025 Ir against `master`'s 388
+  300 025, +0.46 %; +1.83 % on the file, stage 2's −5.1 % not measured again). The 58 golden
+  adventure replays with a human hero's battle re-recorded from their commands (hash lines alone;
+  the other 125 unchanged).
