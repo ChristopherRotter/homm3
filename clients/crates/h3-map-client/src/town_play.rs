@@ -1935,14 +1935,14 @@ impl<'f, 's> Hosted<'f, 's> {
     }
 
     /// The hire of the original id `building` in the town shown, at the model's `at` and the host's
-    /// `now` (E24 M7 T5d2): `TownCommand::Recruit` through the session (a horde the engine refuses:
-    /// its creature level's dwelling, as the replay's), M6's recruit dialog laid out from the view
-    /// for the window the click opens; a refusal or a dialog that does not lay out told (the window
-    /// closed at once), an open hire then closed.
+    /// `now` (E24 M7 T5d2): `TownCommand::Recruit` through the session (one the engine refuses:
+    /// the other buildings of its creature line and step by the record's roles, `played::recruiting`,
+    /// since E24 M7 T8), M6's recruit dialog laid out from the view for the window the click opens;
+    /// a refusal or a dialog that does not lay out told (the window closed at once), an open hire
+    /// then closed.
     fn hire_open(&mut self, at: u32, building: u8, now: u64) {
         let place = self.shown();
-        let (Some(listed), Some(shown)) = (self.facts.list.get(place), self.facts.towns.get(place))
-        else {
+        let Some(listed) = self.facts.list.get(place) else {
             return;
         };
         let town = listed.town;
@@ -1950,15 +1950,18 @@ impl<'f, 's> Hosted<'f, 's> {
             .s
             .view()
             .and_then(|v| v.towns.iter().find(|t| t.town == town).map(|t| t.faction));
-        let horde = (shown.creatures.hordes.iter())
-            .find(|&&(h, _)| h == building)
-            .map(|&(_, index)| 30 + index % 7);
+        // The building, then those of its creature line and step by the record's roles (a horde's
+        // dwelling, a dwelling's horde: E24 M7 T8, R3-7, R4-1).
+        let buildings = faction.map_or_else(
+            || vec![building],
+            |f| played::recruiting(self.s.rules(), f, building),
+        );
         if self.fixed.waiting {
-            self.hire_waiting(at, (town, building, horde), now);
+            self.hire_waiting(at, (town, &buildings), now);
             return;
         }
         let mut taken = false;
-        for original in core::iter::once(building).chain(horde) {
+        for &original in &buildings {
             let index = faction.and_then(|f| played::build_index(self.s.rules(), f, original));
             let Some(index) = index else {
                 self.lines.push(format!(
@@ -2020,18 +2023,17 @@ impl<'f, 's> Hosted<'f, 's> {
         }
     }
 
-    /// The hire of the original id `building` (`horde`: its level's dwelling after it) in `town`
-    /// on another player's turn, at the model's `at` and the host's `now` (E24 M8 T5b2c3b,
+    /// The hire of the first of the original ids `buildings` that sells (`played::recruiting`'s) in
+    /// `town` on another player's turn, at the model's `at` and the host's `now` (E24 M8 T5b2c3b,
     /// design-m8 §8.27): no `Recruit` sent (a server refuses it off the player's turn), M6's
     /// recruit dialog laid out read-only from the view's hire (`played::hire`); a hire that does
     /// not read or lay out told (the window closed at once).
-    fn hire_waiting(&mut self, at: u32, (town, building, horde): (u16, u8, Option<u8>), now: u64) {
-        let buildings: Vec<u8> = core::iter::once(building).chain(horde).collect();
+    fn hire_waiting(&mut self, at: u32, (town, buildings): (u16, &[u8]), now: u64) {
         let hire = self
             .s
             .view()
             .ok_or_else(|| "the session gives no view".to_owned())
-            .and_then(|view| played::hire(&view, (town, &buildings), self.s.rules()));
+            .and_then(|view| played::hire(&view, (town, buildings), self.s.rules()));
         let fixed = recruit_play::Fixed {
             layout: self.fixed.layout,
             archives: self.kit.archives(),

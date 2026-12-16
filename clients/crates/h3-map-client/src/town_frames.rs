@@ -659,7 +659,7 @@ impl Engine {
         Ok(HallFacts {
             faction,
             viewer: 0,
-            standing: originals(town.standing(town_record)),
+            standing: originals(h3_map_view::town::played::standing(town, town_record)),
             every_built: originals(town.built()),
             built_today,
             possible: originals(offer.possible),
@@ -1408,18 +1408,10 @@ fn replay(options: &Options) -> Result<String, String> {
                         continue;
                     }
                     Ask::Hire(building) => {
-                        let horde = chain
-                            .item
-                            .0
-                            .creatures
-                            .hordes
-                            .iter()
-                            .find(|&&(h, _)| h == building)
-                            .map(|&(_, index)| 30 + index % 7);
                         let opened = engine.hire(
                             (entry.town, building),
                             (&layout, &mut kit, &battle_tables, &texts),
-                            (horde, screen.generator()),
+                            screen.generator(),
                         )?;
                         pending_hire = Some(opened);
                         continue;

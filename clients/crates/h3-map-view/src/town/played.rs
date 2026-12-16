@@ -7,7 +7,8 @@
 //! - **The list** ([`list`]): the viewer's towns in the view's order (the map's town list's in
 //!   play, `MCL-Q38`'s stub), each named by the map or the client's draw (`crate::picks`).
 //! - **The buildings:** the view's `built` (bit `i` the faction's town record's building `i`) and
-//!   the standing ones the engine derives (`h3_towns::Town::standing`), each by its original id.
+//!   the standing ones the engine derives (`h3_towns::Town::standing`, a dwelling beside its base
+//!   horde kept standing as the original's: [`standing`]), each by its original id.
 //! - **The town screen's answer** (E24 M7's T90 read-in, design-m7 §7.56; E09 design §168,
 //!   protocol v139: `GameQuery::TownScreen`, the engine's `h3_game::town_screen`, MCL-Q300 and
 //!   MCL-Q303 answered): each town's the host asked ([`Sources::screens`]). **The ship** (the
@@ -232,9 +233,9 @@ impl<'o> Viewed<'o> {
         })
     }
 
-    /// The buildings standing, by their original ids.
+    /// The buildings standing as the original's ([`standing`]), by their original ids.
     fn standing(&self) -> Vec<u8> {
-        originals(self.engine.standing(self.record), self.record)
+        originals(standing(&self.engine, self.record), self.record)
     }
 
     /// The buildings ever built, by their original ids.
@@ -516,6 +517,28 @@ pub fn build_index(rules: &GameRuleset, faction: u16, building: u8) -> Option<u8
         .and_then(|at| u8::try_from(at).ok())
 }
 
+/// The original ids of the buildings that recruit at the creature line and step of the building of
+/// original id `building` in the town record of the faction handle `faction` of `rules` (by their
+/// `dwelling` or `horde` role: a dwelling's horde, a horde's dwelling), `building` first, the others
+/// in the record's order; `building` alone for one that recruits at none (E24 M7 T8, R3-7 and
+/// R4-1): a hire the engine refuses is tried again through the others, as a dwelling the client
+/// keeps standing beside its base horde ([`standing`]) and the engine's standing set drops.
+#[must_use]
+pub fn recruiting(rules: &GameRuleset, faction: u16, building: u8) -> Vec<u8> {
+    let buildings = (rules.towns().town(FactionId::from_raw(faction)))
+        .map_or(&[][..], |record| record.buildings.as_slice());
+    let level = |b: &h3_towns::Building| {
+        (b.roles.dwelling.map(|d| (d.line, d.step))).or(b.roles.horde.map(|h| (h.line, h.step)))
+    };
+    let of = (buildings.iter())
+        .find(|b| b.original_id == Some(building))
+        .and_then(level);
+    let twins = (buildings.iter())
+        .filter(|b| of.is_some() && level(b) == of && b.original_id != Some(building))
+        .filter_map(|b| b.original_id);
+    core::iter::once(building).chain(twins).collect()
+}
+
 /// The screen player's towns in its list's order (the module's documentation), each with its name,
 /// entrance and picture.
 #[must_use]
@@ -649,6 +672,31 @@ pub(crate) fn set_of(bits: u64) -> BuildingSet {
 /// wire's vectors), 0 past their end.
 fn told(numbers: &[u16], index: usize) -> i32 {
     numbers.get(index).map_or(0, |&n| i32::from(n))
+}
+
+/// The buildings of `town` standing as the original's (the town's +0x150) by its faction's
+/// `record`: the engine's ([`h3_towns::Town::standing`]) with each dwelling put back that only a
+/// base horde (a `horde` role of step 0) supersedes (E24 M7 T8, R4-1). The original keeps the
+/// dwelling standing beside its base horde (`town-hire-horde-live.toml`: the Griffin Tower 32
+/// beside the Griffin Bastion 18), the packs' base hordes supersede it; an upgraded horde takes
+/// its dwellings down in both (`castle-all`). The town lane is asked whether the engine's should
+/// say so too (its inbox).
+#[must_use]
+pub fn standing(town: &h3_towns::Town, record: &TownRecord) -> BuildingSet {
+    let dwellings = (record.buildings.iter().enumerate())
+        .filter(|(_, b)| b.roles.dwelling.is_some())
+        .filter_map(|(at, _)| BuildingId::from_index(at))
+        .fold(BuildingSet::EMPTY, BuildingSet::with);
+    let built = town.built();
+    let superseded =
+        (built.iter())
+            .filter_map(|id| record.building(id))
+            .fold(BuildingSet::EMPTY, |set, b| {
+                let base_horde = b.roles.horde.is_some_and(|h| h.step == 0);
+                let kept = [BuildingSet::EMPTY, dwellings][usize::from(base_horde)];
+                set.union(b.supersedes.difference(kept))
+            });
+    built.difference(superseded)
 }
 
 /// The original ids of `set`'s buildings of `record`, ascending.
@@ -802,7 +850,7 @@ fn shown(
     // companions, `hall_companions`, ever built with their hall, which no record of the
     // engine's holds).
     let (mut standing, every_built) = opened(
-        originals(engine_town.standing(record), record),
+        originals(standing(&engine_town, record), record),
         originals(built, record),
         sources.town.faction(faction),
     );

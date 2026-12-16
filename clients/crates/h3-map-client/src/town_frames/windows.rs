@@ -308,9 +308,9 @@ impl Engine {
     }
 
     /// The hire of the original's `building` in the town at `anchor` (`TownCommand::Recruit` of
-    /// its index in the record; a horde's its creature level's dwelling when the engine refuses the
-    /// horde) laid out as the recruit dialog with `sources`' tables, its cards' creatures stepped
-    /// from `seed`.
+    /// its index in the record; one the engine refuses: the other buildings of its creature line
+    /// and step, play's `played::recruiting`, since E24 M7 T8) laid out as the recruit dialog with
+    /// `sources`' tables, its cards' creatures stepped from `seed`.
     pub(super) fn hire(
         &mut self,
         (anchor, building): ([u8; 2], u8),
@@ -320,10 +320,11 @@ impl Engine {
             &h3_view::tables::Tables,
             &h3_ui::text::Catalogue,
         ),
-        (horde_dwelling, seed): (Option<u8>, u32),
+        seed: u32,
     ) -> Result<Hire, String> {
         let mut refused = None;
-        for original in std::iter::once(building).chain(horde_dwelling) {
+        let faction = self.town_parts(anchor)?.3.faction.raw();
+        for original in played::recruiting(&self.begun.rules, faction, building) {
             let (raw, _, _, record) = self.town_parts(anchor)?;
             let index = (record.buildings.iter())
                 .position(|b| b.original_id == Some(original))

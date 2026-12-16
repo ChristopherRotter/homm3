@@ -293,7 +293,11 @@ fn draw(options: &Options) -> Result<(), String> {
         .towns()
         .town(engine_town.faction())
         .ok_or("the rules have no record of the town's faction")?;
-    let standing = originals(town_record, engine_town.standing(town_record));
+    // As play reads it: a dwelling beside its base horde standing (E24 M7 T8, R4-1).
+    let standing = originals(
+        town_record,
+        h3_map_view::town::played::standing(&engine_town, town_record),
+    );
     let every_built = originals(town_record, engine_town.built());
     // The kept sets hold the screen's own pieces too (display pieces, the halls' companions), no
     // building of the engine's record: those compared alone.

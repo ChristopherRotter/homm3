@@ -396,6 +396,49 @@ fn a_garrison_hero_a_visitor_an_upgrade_a_portal_a_pond_and_a_silo() {
 }
 
 #[test]
+fn a_dwelling_beside_its_base_horde_stands_as_the_originals() {
+    // E24 M7 T8 (R4-1): `castle-horde`'s Griffin Tower (32) and Griffin Bastion (18) both
+    // standing, as the original's (`town-hire-horde-live.toml`), though the packs' base horde
+    // supersedes its dwelling; in the screen's facts, the hall's and the fort's.
+    let (map, mut o) = game();
+    let creatures = Creatures::new(rules());
+    let texts = texts();
+    let sources = sources(&map, &creatures, &texts);
+    let list = played::list(&o, &sources);
+    let castle = o.towns[0].faction;
+    let shown = o.towns[0].buildings.as_mut().unwrap();
+    shown.built.0 |= bit(castle, 32) | bit(castle, 18);
+    let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
+    assert_eq!(town.standing, [5, 7, 10, 18, 23, 30, 31, 32]);
+    assert_eq!(town.every_built, [5, 7, 10, 18, 30, 31, 32]);
+    let hall = played::hall(&o, (0, None), rules(), 0).unwrap();
+    assert_eq!(hall.standing, [5, 7, 10, 18, 30, 31, 32]);
+    let fort = played::fort(&o, (0, None), (rules(), battle()), 0).unwrap();
+    assert_eq!(fort.standing, hall.standing);
+    // Its hire: the engine refuses the tower it holds superseded (`NotStanding`), so through the
+    // buildings of its line and step by the record's roles (the Bastion), the Griffins either way.
+    let griffin = |b| played::recruiting(rules(), castle, b);
+    assert_eq!((griffin(32), griffin(18)), (vec![32, 18], vec![18, 32]));
+    assert_eq!((griffin(39), griffin(19)), (vec![39, 19], vec![19, 39]));
+    assert_eq!((griffin(5), griffin(99)), (vec![5], vec![99]));
+    assert_eq!(played::recruiting(rules(), 999, 32), [32]);
+    let tower = played::hire(&o, (0, &griffin(32)), rules()).unwrap();
+    assert_eq!(tower, played::hire(&o, (0, &[18]), rules()).unwrap());
+    assert_eq!(tower.creatures[0].creature, handle("base:griffin"));
+    // The upgraded Griffin Tower (39) and the upgraded Bastion (19): the upgraded horde alone
+    // stands of the four, as in both (`castle-all`).
+    let shown = o.towns[0].buildings.as_mut().unwrap();
+    shown.built.0 |= bit(castle, 39) | bit(castle, 19);
+    let town = played::of(&o, (&list, 0, 0), &sources).unwrap();
+    assert_eq!(town.standing, [5, 7, 10, 19, 23, 30, 31]);
+    // The upgraded Guardhouse (37): its dwelling (30) superseded as before.
+    let shown = o.towns[0].buildings.as_mut().unwrap();
+    shown.built.0 |= bit(castle, 37);
+    let hall = played::hall(&o, (0, None), rules(), 0).unwrap();
+    assert_eq!(hall.standing, [5, 7, 10, 19, 31, 37]);
+}
+
+#[test]
 fn the_halls_facts_from_the_view_and_the_offer() {
     // E24 M7 T4d1 (design-m7 §7.29): the record's buildings (no display piece), the offer's sets by
     // original id, the owner's Capitol (the Dungeon's), the boat spot the view's (none inland).
