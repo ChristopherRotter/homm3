@@ -23,10 +23,10 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   merged 2026-12-16.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 30 (E09 T92c, the town
-  lane's: the computer's Town Portal under AI-QUIRK-1; 29 E31 T6c2b) and memory encoding v20
-  (`MEMORY_ENCODING_VERSION`, T6b: the upgrades' and the building's stages, the upgrade step)
-  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q91, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-45 (-27
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 31 (E31 T6g: the
+  fixed side's free Castle Gate jump bounded; 30 E09 T92c, the town lane's) and memory encoding v21
+  (`MEMORY_ENCODING_VERSION`, T6g: the turn's towns left by a free gate jump)
+  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q94, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-46 (-27
   the battle lane's #1292);
   CPU-SIM-014, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-029,
   CPU-OBJ-016, CPU-PTH-010, CPU-PLN-012, CPU-WLK-015, CPU-TRN-008, CPU-TRD-006, CPU-ANS-014; the
@@ -34,29 +34,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
   `E31-archive.md`, the survey `docs/rules/surveys/E31-computer-player.md`, the design note
-  `E31-design.md`; **ADR-0030** accepted 2026-11-25, AI-Q32). Increments 1 to 5 closed
-  (2026-11-24 AI-Q31, 2026-12-01 AI-Q45, 2026-12-03 AI-Q51, 2026-12-07 AI-Q59, 2026-12-10 AI-Q76;
-  scopes, task lists and each task's line in `E31-archive.md`). Increment 5 played whole games:
-  the host and the env's seats (`h3_sim::computer::Host`), the server's handed-over colours, the
-  sweep `h3 ai sweep` (1 600 games to day 28 without a problem), the Grail, trace T-B equal on
-  days 1 to 7, the budget per map size (ADR-0030 point 13: each game's mean turn at most 50, 160,
-  200 and 300 ms on S, M, L and XL, no turn over 1 s). **Increment 6** (the fair variant)
-  refined 2026-12-10 (AI-Q77: T6a to T6g, the stubs first, then the world's design, the world,
-  `choose_fair`, the close); T6a to T6d done (T6c cut by layer, AI-Q78; T6c2 by feature,
-  AI-Q79; T6c2b's Town Portal by the engine's cast, AI-Q80; T6d the world's design, AI-Q82:
-  `E31-design.md` §5, the ai lane builds it `cross-lane`, plain guesses first, T6e in four);
-  T6e1 done (AI-Q83: `AdventureState::world`, `h3_adventure`'s `state/world.rs`); T6e2 done
-  (AI-Q84: the objects' contents and guards, `state/world/contents.rs`; `WorldShown` the caller's;
-  row 27 to T6e4); T6e3 done (AI-Q85: the towns' part, `h3_towns`' `Towns::world` and `TownShown`
-  the caller's, the adventure part's towns); T6e4 cut in two (AI-Q86): T6e4a done (the assembly,
-  `GameState::world` in `h3_game`'s `state/world.rs`, the game's own fields, the properties);
-  T6e4b cut in two (AI-Q87): T6e4b1 done (another hero's points, row 31; the kinds, row 46, new;
-  the open question, row 27, its property-1 gap closed); T6e4b2 done (AI-Q88: the Grail, rows 4
-  and 19, `h3_game`'s `state/world/grail.rs`; the unseen Obelisks counted; the cost measured,
-  `h3 ai computer --worlds`); T6f cut in two (AI-Q89): T6f1 done (`choose_fair`, CPU-TRN-007:
-  the port on the world with the human's fog); T6f2 done (AI-Q90: `h3_game::computer::Variant`,
-  one variant a host, the server's the offer's `Computer`); **next T6g** (the close: the sweep
-  with the fair variant, the budget per size; the queue).
+  `E31-design.md`; **ADR-0030** accepted 2026-11-25, AI-Q32). Increments 1 to 6 closed
+  (2026-11-24 AI-Q31, 2026-12-01 AI-Q45, 2026-12-03 AI-Q51, 2026-12-07 AI-Q59, 2026-12-10 AI-Q76,
+  2026-12-16 AI-Q93; scopes, task lists and each task's line in `E31-archive.md`). Increment 5
+  played whole games (the host and the env's seats `h3_sim::computer::Host`, the server's
+  handed-over colours, the sweep `h3 ai sweep`, the Grail, trace T-B, the budget per map size in
+  ADR-0030 point 13: each game's mean turn at most 50, 160, 200 and 300 ms on S, M, L and XL, no
+  turn over 1 s). Increment 6 built the fair variant: the player's world (`GameState::world`,
+  survey §5.2's 46 hidden reads, `E31-design.md` §5), `choose_fair` on it with the human's fog,
+  every host's choice (`h3_game::computer::Variant`), the world's cost cut; T6g swept both
+  variants (1 600 games each to day 28: the fair one with AI-STUB-45 alone, the budget held).
+  **Next: increment 7** (fair against faithful head to head, the closure), to refine at its start
+  (the epic file's carried items).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 

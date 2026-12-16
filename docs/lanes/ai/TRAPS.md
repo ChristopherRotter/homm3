@@ -73,7 +73,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   threat fold's searches too) and once per other own town of each such passage: the answers are
   one table a search (T6c2a: `plan::Gates::of`, read at the first ask through the `Asks`'
   `OnceCell`; the threat fold's `Gates::built` once a fold or danger map, its asks `plan::Threat`),
-  never the town state per ask. The threat searches' asks are no longer `NoAsks`, whose constant
+  never the town state per ask. **A free jump** (the fixed side: the engine's Castle Gate costs no
+  points without AI-QUIRK-1, priced 0 by the search) can repeat without end: the walk records the
+  town it leaves (`Turn::gated`, E31 T6g, AI-Q93) and the hero's `Gates::of` reads it closed for
+  the turn (`Gates::closing`); a new free move (a jump, a teleporter) needs the same bound. The
+  threat searches' asks are no longer `NoAsks`, whose constant
   `None` let the compiler drop the search's team test before the ask: that test now costs about
   47 M Ir on `computer-turns-towns-36` (+0.2 %), on any map. A gate's marks live in the cells only:
   the pop clears them before the expansion, so the walk reads them off the path's nodes. Town
@@ -339,7 +343,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   uses them, never `on_fringe` or a mask's 48 offsets per object. Measure a world with `h3 ai
   computer --worlds true` on Myth and Legend at Impossible (XL) and callgrind's
   `<h3_game::state::GameState>::world`; the slowest game's mean (that map, faithful profile,
-  Impossible) held 286 ms of XL's 300 at T6g. What is left is the game's observation (about half)
+  Impossible) held 280 ms of XL's 300 in T6g's sweep. What is left is the game's observation (about half)
   and `StaticMap::finish`'s hash: the next cut is the host's cache (`E31-design.md` §5). **The
   world against the game** (T6g's sweep): a fair command naming an object by the world's index is
   mapped to the game's in `choose_fair` (`in_game`: `ArmyRef::MapGarrison`, the only one today; a

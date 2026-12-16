@@ -3848,3 +3848,133 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   `h3-protocol`'s 286 and `h3-server`'s 206 tests, `cargo clippy --workspace --all-targets`, the
   clients' clippy of `h3-map-client` (SDL's build packages installed first) and its 18 remote
   tests. #1715 (`shared/e31-t6f2`) merged before; `master` 883af02 merged in.
+
+## T6g — the close: the world's cost, the sweeps, the budget, the exit (2026-12-16, increment 6)
+
+- **Start.** A cloud clone at `master` d1d5849 (T6f2's #1716 merged); the PC's engine set staged at
+  the start; the setup's baseline ran only the light gates (the code verified on CI). **AI-Q91:**
+  T6g whole, sub-agents used efficiently (two, read-only or throwaway: the exit's audit and the
+  loop's diagnosis); the world's cost cut `cross-lane` in `h3-adventure` (the adventure lane told).
+  `master` 3cb54e8 (#1717, E12 T32's quick view, which touched both world builders) merged in
+  before the sweeps.
+- **The world's cost** (`E31-design.md` §5, "Cut at T6g"; no world changed): `h3-adventure`'s
+  `state/world.rs` `Sight` is two planes built once a world from `fog::Sight::of` (the tiles seen
+  whole; the tiles near, explored or on the fringe) in place of `on_fringe` read at each tile and
+  each object's tile; `Sight::sees(object, monster)` reads a footprint's window a row of eight
+  columns at a time up to its last row (a blocker's `cut` and a typed object's test from the
+  bits, in place of 48 offsets an object); the deep fog's tile loop reads the near plane row by
+  row; `Visits::remembered(player, heroes)` looks the player's and its heroes' bits up once for
+  every object the world does not see. Measured on Myth and Legend (XL, Impossible, days 1 to 7,
+  `h3 ai computer --worlds true`, 3 557 worlds, the games equal): 3.30 ms a world (`master`) →
+  1.82 (the planes) → 1.62 (the set bits) → 1.39 ms. What is left (callgrind on days 1 and 2,
+  884 worlds, before the windows: about 13.9 M Ir a world) is the game's observation, about half
+  (its objects' test through `MapObject::tiles`' 48 offsets 27 %, the heroes' views), and
+  `StaticMap::finish`'s hash about a tenth: neither the world's own code, and a faster
+  `TileMask::offsets` would move a dozen other lanes' workloads past their 2 % gates. The slowest
+  game (Myth and Legend, faithful profile, Impossible, fair) 307 ms a turn → 286 ms in a sweep of
+  its two profiles; the fair games equal to `master`'s (`h3 ai computer --variant fair`, the same
+  command counts).
+- **The first fair sweep** (on the cost cut alone, every shipped map, both profiles, five
+  difficulties, to day 28): 1 600 games played; problems in 45: (1) **44 refused a map garrison's
+  army command** (`DecisionOpen`; Manifest Destiny and Unholy Quest from day 1, hundreds a game,
+  each dropping its errand): the world numbers its objects anew, and the fair player named the
+  open exchange's garrison by the world's index. Fixed: `choose_fair` maps the command to the
+  game's (`in_game`: `ArmyRef::MapGarrison`, the only object index a command holds, by the
+  object's type and anchor, `GameState::index_from_world`, the inverse of the world's
+  `renumbered`); an errand's steps keep the world's index, stable while its exchange is open. (2)
+  **One turn of 2 358 commands** (Sangraal's Thief Allied, strict-fixed, Expert, player 1 on days
+  16, 20, 23 and 26; 11.6 s, the game's mean 214 ms, over M's 160): a sub-agent's diagnosis (a
+  throwaway harness, the game's hash reproduced): the world paired the Subterranean Gates it keeps
+  anew (`channels::build`'s nearest pairing over the kept ones), so its search sent hero 12
+  through the gate at (45, 28, 1) toward a pair the game does not have; the engine took it to the
+  game's pair and the next world said the same, 771 round trips of `Revisit`, bounded only by the
+  port's own count of points (`choose` on the same states goes through once). Fixed:
+  `Channels::with_gate_pairs`, a kept gate's pair the game's where the world keeps it, else none
+  (as an unseen monolith's exit). (3) **One refused landing** (Myth and Legend, faithful profile,
+  Impossible, day 20, hero 4 onto (80, 86), `Landing`): an event lies there (class 26), which no
+  world keeps; **AI-Q92:** AI-STUB-45, the world marking the tiles a landing refuses in increment
+  7. A second, bounded cycle seen in the diagnosis (a hero stepping off and back onto a dwelling to
+  hire, 8 times, 32 commands: the world shows an emptied dwelling's week start again) joins the
+  design note's guesses that change the play. Its times ran beside the session's builds, so they
+  are not the budget's.
+- **Tests:** `h3-adventure`'s `state/tests/world_sight.rs`: the property (96 cases) that the
+  sight's planes and windows read what the tile-by-tile reads read, on maps 1 to 140 wide on two
+  levels and anchors past every edge, in either profile, a monster or not (two mutations of the
+  window caught); a viewer of no tiles sees nothing; a kept gate leads where the game's does or
+  nowhere (ADV-TEL-002; fails without the fix). `h3-game`'s `computer/tests/fair.rs`: a fair
+  command names a map garrison by the game's index (each army command's slots; fails without the
+  translation); `plan/gates/tests.rs`: a town the hero left by a free jump is closed to its
+  planning, either end of the jump, another hero's leaving nothing; the walk's gate test records
+  the town on the fixed side alone; the memory's encodings with the new list (its order refused).
+- **The sweeps** (AI-Q92: both variants; `h3 ai sweep original-data/install/Maps --days 28
+  --profiles base:faithful,base:strict-fixed --difficulties 0,1,2,3,4 --threads 2 --hang-s 300
+  --variant <v>` in release on the final code, each alone on the two CPUs): **The fair variant:** 1 600 games (a run of 57 minutes, 3 424 s, the longest game 63 s;
+  its strict-fixed 800 played again on the final code, the faithful profile's standing, their
+  hashes equal on the final binary), every game played to the end of day 28; **one problem**, AI-STUB-45's
+  landing (Myth and Legend, faithful profile, Impossible, day 20, as in the first sweep); no
+  other refusal, stall, turn past its bound, battle past `--battle-rounds`, battle ended by the
+  simulation, defaulted level-up or decision, dropped errand. Faithful profile 104 160 computer
+  turns, 3 609 902 commands (664 429 answers, 261 274 battle commands), the longest turn 280
+  frame commands (Back For Revenge, Expert); strict-fixed 104 160 turns, 3 525 578 commands
+  (675 027 answers, 238 433 battle commands), the longest 167 (Caught in the Middle, Expert).
+
+  | size | maps | faithful mean | strict-fixed mean | slowest game's mean | worst turn |
+  |---|---|---|---|---|---|
+  | S (36) | 32 | 12.6 ms | 11.7 ms | 39.7 ms (Dungeon Keeper, faithful, Hard) | 178 ms (Good to Go, strict-fixed, Impossible, day 5) |
+  | M (72) | 71 | 29.5 ms | 27.0 ms | 153.9 ms (Hoard(Allies), faithful, Impossible) | 407 ms (the same game, day 20) |
+  | L (108) | 38 | 34.9 ms | 32.8 ms | 110.7 ms (The Gauntlet, faithful, Impossible) | 313 ms (Meeting in Muzgob(Allies), strict-fixed, Impossible, day 27) |
+  | XL (144) | 19 | 68.6 ms | 64.8 ms | 280.0 ms (Myth and Legend, faithful, Impossible) | 722 ms (the same game, day 16) |
+
+  The fair player's turns cost less than the faithful's of increment 5 on the larger maps (M 37.6,
+  L 56.1, XL 98.2 ms at T5i): it plans over the objects it knows; its slowest games are the ones
+  with the most worlds a turn.
+  **The faithful variant:** 1 600 games, every one played to the end of day 28 without a
+  problem on the final code (its first run, before the gate fix, had one hang, below; the faithful
+  profile's 800 games stand from it, their hashes equal on the final binary; the strict-fixed
+  800 played again; the longest game 52 s). Faithful profile 104 160 turns, 4 489 488 commands
+  (294 717 answers, 794 066 battle commands), the longest turn 314 (Merchant Princes, Expert);
+  strict-fixed 104 160 turns, 4 453 910 commands (293 136 answers, 777 791 battle commands), the
+  longest 204 (A Viking We Shall Go Allied, Impossible).
+
+  | size | maps | faithful mean | strict-fixed mean | slowest game's mean | worst turn |
+  |---|---|---|---|---|---|
+  | S (36) | 32 | 10.8 ms | 10.2 ms | 47.6 ms (Good to Go, strict-fixed, Impossible) | 656 ms (the same game, day 9) |
+  | M (72) | 71 | 32.3 ms | 30.4 ms | 112.9 ms (Hoard, faithful, Impossible) | 460 ms (Hold the middle, faithful, Impossible, day 28) |
+  | L (108) | 38 | 48.4 ms | 46.9 ms | 150.2 ms (Noahs Ark, strict-fixed, Impossible) | 701 ms (Peaceful Ending - Allied, faithful, Impossible, day 27) |
+  | XL (144) | 19 | 85.8 ms | 83.3 ms | 232.0 ms (Myth and Legend, strict-fixed, Impossible) | 647 ms (War of the Mighty, faithful, Impossible, day 25) |
+
+  The faithful's turns cost less than at T5i on M to XL (37.6, 56.1 and 98.2 ms there) and more
+  on Good to Go: 36.7 ms at T5i, 50.7 ms in the first run (in the sweep's pairing with another
+  map's game), 49.2 and 49.5 again beside its faithful twin, 48.6 on `master` d1d5849's binary,
+  47.6 in the final run: at S's 50 ms since increment 6's town travel (AI-Q93: held, watched).
+- **The faithful's hang** (the first run: A Warm and Familiar Place, strict-fixed, Expert, still
+  playing after 300 s; on `master` d1d5849's binary too): a sub-agent's diagnosis (an instrumented
+  throwaway build and a first-parent bisect): `choose` returns, but red's turn on day 19 never
+  ends: hero 2 (1 952 points) jumps between its towns 1 and 0 through the Castle Gate, about
+  19 600 jumps in 20 s, the points unchanged, since without AI-QUIRK-1 the engine's jump is free
+  (TWN-CGT-002's fixed side, priced 0 by the search, CPU-PTH-008). At town 0, threatened by one
+  enemy hero, the candidates are the enemy heroes within the points (`plan/reach.rs`), the one
+  at (21, 18, 1) reached through the gate; at town 1 the threatened town 0 is a candidate at cost
+  0 worth MUST/2 (`towns.rs`), so it jumps back; the host's turn bound (30 846 599 commands) would
+  end it after about four hours. In since T6c2a (0024f52d, the walk's jump), shown from E12
+  T27a (0919a50a, the import typing the Eye, Hut and Cover of the Magi changed the game's course);
+  under AI-QUIRK-1 each jump costs 100 points and it stops after about 19. **AI-Q93:** fixed
+  narrowly: `Turn::gated` (memory v21), the walk records the town a free jump leaves
+  (`walk/gate.rs`, without AI-QUIRK-1 alone), the hero's planning reads that town's gate closed
+  for the rest of the turn (`Gates::closing`, `Planner::gated`); `POLICY_VERSION` 31; the faithful
+  profile's games unchanged. The game now plays to day 28 in both variants and profiles.
+- **The budget** (ADR-0030 point 13): **held**: every game's mean turn within its size's budget in both variants, no turn over 1 s
+  (the fair one's slowest 39.7, 153.9, 110.7 and 280.0 ms, the worst turn 722 ms; the faithful
+  one's 47.6, 112.9, 150.2 and 232.0 ms, the worst 701 ms). No optimisation due; the next close's
+  sweep reads Good to Go (S) and Hoard(Allies) (M, fair, 96 % of its budget) first.
+- **The exit's audit** (a sub-agent, read-only, beside the first sweep): survey §5.2's 46 rows
+  each with its replacement in `E31-design.md` §5 and its sign in the code; none missing. The 18
+  registered AI stubs each with its `where` and marker; the five lifted in increment 6 (-40, -36,
+  -19, -34, -22) neither registered nor marked; no lifting condition met (AI-STUB-44's waits on
+  increment 7's head-to-head, the market guess's measure). Fixed: `h3-adventure`'s `search.rs`
+  still said the computer answers neither town jump (`AI-STUB-22`); survey row 30 still named
+  AI-STUB-43 open (lifted at E09 T92c); the AI stubs listed under the town's and the rmg's blocks
+  of `docs/stubs.toml` now under their own. The exit's three conditions: one projection, one
+  command (T6f1's property on the fixture, the played maps and random towns); increment 5's games pass with the fair variant (its sweep's one problem AI-STUB-45's, AI-Q92); the
+  budget per size held.
+- **Verify:** (in progress)

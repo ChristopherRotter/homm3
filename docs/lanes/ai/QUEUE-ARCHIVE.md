@@ -1690,3 +1690,67 @@ At E31 T3c (2026-12-02), done (the build choice keys on the ids):
   the engine's alone, never in a view or the observation (decision 284), so a port of the
   computer's `puzzle_map_compute` that reads the true place reads it there. The adventure state
   hash v33 (your replays: hash lines only). The dig follows at T82, with the note you asked for.
+
+- 2026-12-16 (E31 T6g, the session that closed increment 6; AI-Q93), the queue's entry as it stood:
+
+- **E31 increment 6** (the fair variant; refined 2026-12-10, AI-Q77: the epic file's
+  "Increment 6", the record `E31-log.md` T6a, T6b), one session each, in this order: T6a done
+  (#1634: AI-STUB-40, -36); T6b done (#1639: AI-STUB-19, -34); T6c cut by layer (AI-Q78): T6c1
+  done (the search's Castle Gate and Town Portal, `cross-lane`, the asks by default none);
+  T6c2 cut by feature (AI-Q79): T6c2a done (the Castle Gate: the answers, the threat fold's built
+  gates, the walk's purchases and jump, `POLICY_VERSION` 28); T6c2b done (AI-Q80: Town Portal by
+  the engine's cast, the answer narrowed, AI-STUB-22 lifted, AI-STUB-43 and the town lane's
+  inbox; AI-Q81: the inbox's war machine, §5.5 #89 fixed; `POLICY_VERSION` 29); T6d done (AI-Q82:
+  the world's design, `E31-design.md` §5; built by the ai lane `cross-lane`, plain guesses first,
+  the towns up to the highest seen id; ADR-0030 point 14 amended, #1669); T6e cut in four (the
+  epic's table): T6e1 done (AI-Q83: whole; `AdventureState::world`, `h3_adventure`'s
+  `state/world.rs`, the objects' contents the game's until T6e2; the adventure lane told), T6e2
+  done (AI-Q84: whole; `state/world/contents.rs`, `WorldShown` the caller's, survey §5.2 rows 41 to
+  45 new, row 27 to T6e4; the adventure and town lanes told), T6e3 done (AI-Q85: whole;
+  `h3_towns`' `Towns::world` and `TownShown`, the towns' arms of the adventure part; the town and
+  adventure lanes told), T6e4 cut in two (AI-Q86): T6e4a done (#1693; the assembly: `GameState::world`, `h3_game`'s
+  `state/world.rs`; the parts given the game's observation, `WorldShown::army` new; the game's
+  fields replaced, `HeroPool::world`; the properties; the adventure and town lanes told), T6e4b
+  cut in two (AI-Q87): T6e4b1 done (#1698; another hero's points, row 31; the kinds, row 46; the open
+  question, row 27, its property gap closed; the adventure lane told), T6e4b2 done (AI-Q88: whole;
+  the Grail, rows 4 and 19, with its pairs; the Obelisks the world does not keep counted; the
+  cost of the whole world measured, `h3 ai computer --worlds`; the adventure and town lanes told);
+  T6f cut in two (AI-Q89): T6f1 done (`choose_fair`, CPU-TRN-007: the port on the world with the
+  human's fog, the planner's `fog`; the world only for a player that plays; the property on a
+  fixture, the played maps and random towns, every fair command applied); T6f2 done (AI-Q90:
+  whole, `cross-lane`; `h3_game::computer::Variant`, one variant a host with its battle and
+  neutral seats, the env, `h3 ai computer` and `sweep --variant`, the server's handed-over colours
+  in the offer's `Computer` variant); **T6g next**, the close (`h3 ai sweep --variant fair`, the
+  budget per map size, ADR-0030 point 13; T6e4b2 measured a
+  world at 3.3 ms on XL, a mean turn past 300 ms: a fringe plane built once a world first, then the
+  host's cache, `E31-design.md` §5 "The cost").
+
+- 2026-12-16 (E31 T6g: reviewed, the world's guesses as the notes say; both sweeps ran on the merged code):
+
+- 2026-12-16 (the adventure lane, E12 T33, `adventure/e12-t33`; **in your world's design, for
+  your review; nothing to do**): Disguise on the hero quick view (ADV-INF-008). A disguised hero's
+  view shows every viewer of another team (and its owner's allies under `ADV-QUIRK-83`, on in
+  `faithful`, their army by slot then withheld but in their open meeting) its stacks as the
+  army's most valuable type by AI value (at Expert the owner's faction's best, factionless for a
+  player without one), and from Advanced every count 0 (at level 1 the first word). The facts are
+  not disguised. The player's world (`state/world.rs`, ours since T6e4a): a view that shows a
+  count of 0 (only Disguise at Advanced or better does) gives `WorldShown::army` none, the type's
+  guess, decided from the view alone so that two games the viewer cannot tell apart still give one
+  world; every other disguised view is kept as shown (the viewer is deceived as a human is). The
+  world keeps no other player's day spells, so **property 1's new gap**: the stacks and army by
+  slot of a hero disguised to the viewer (`tests/world.rs`' `comparable` takes them,
+  `disguised_to`). Your policy reads what the view shows; if it should weigh a view showing
+  counts of 0 (a sure sign of Disguise) differently, that is yours.
+
+- 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`; **in your world's design, for
+  your review; nothing to do**): the hero quick view (ADV-INF-007) shows every viewer another
+  player's hero's creatures and their counts' words (level 1), and at level 2 (the team, or
+  Visions from Advanced) the counts and the hero's facts. The player's world follows it (its rule
+  that what a viewer may know changes it in the same change): `WorldShown::army` is now
+  `Option<Vec<ArmyStack>>`, the army the game shows (`h3-game`'s `state/world.rs` `quick_army`: the
+  team's as it stands, else the stacks packed from slot 0 at their counts or their words' least),
+  the type's guess only where none is shown (survey §5.2 row 11 as built). Property 1's new gap:
+  another player's hero's facts at level 2 (derived from guessed details). `h3-sim` untouched: the
+  env steps with a sink that keeps nothing, so no view is built there; `observe` builds one per
+  other player's hero seen. E12 T33 (Disguise) will change what the world can keep of a disguised
+  hero's view.
