@@ -8664,26 +8664,28 @@ impl Loop {
                     gating.open = Arc::new(open);
                     self.drawn.gate = Some(Arc::clone(&gating.open));
                 }
-                // Play's choice asked of the host first (E24 M6 T5f2), the list kept meanwhile.
+                // Play's choice asked of the host (E24 M6 T5f2): until its answer the list's
+                // closes change nothing but its buttons.
+                TownGateAnswer::Ok(_) | TownGateAnswer::Cancel if self.target_asked.is_some() => {
+                    gating.open = Arc::new(open);
+                    self.drawn.gate = Some(Arc::clone(&gating.open));
+                }
                 TownGateAnswer::Ok(i) => {
                     let entrance = (gating.cast.gate.as_ref())
                         .and_then(|towns| towns.get(i))
                         .map(|town| town.entrance);
-                    if self.target_asked.is_some() {
-                        break;
-                    }
                     return match self.target_answer(t, (gating.index, &gating.cast), entrance) {
                         Some(cast) => self.gate_chosen(t, *cast, i),
+                        // The list as its OK left it until the answer.
                         None => {
+                            gating.open = Arc::new(open);
+                            self.drawn.gate = Some(Arc::clone(&gating.open));
                             self.gating = Some(gating);
                             Ok(())
                         }
                     };
                 }
-                TownGateAnswer::Cancel if self.target_asked.is_none() => {
-                    return self.gate_cancelled(t, &gating.cast);
-                }
-                TownGateAnswer::Cancel => break,
+                TownGateAnswer::Cancel => return self.gate_cancelled(t, &gating.cast),
             }
         }
         self.gating = Some(gating);

@@ -180,9 +180,9 @@ fn town_portal_s_choice_is_asked_and_its_cancel_is_free() {
     let asked = replay.target_asked().unwrap();
     assert_eq!((asked.at, asked.target), (500, tile(28, 20)));
     assert!(replay.at(560).unwrap().drawn.gate.is_some());
-    // While its answer has not come the list's OK and its Cancel (Enter's, Escape's) change
+    // While its answer has not come the list's Cancel and its OK (Escape's, Enter's) change
     // nothing.
-    for (t, key) in [(600, Key::Ok), (650, Key::Cancel)] {
+    for (t, key) in [(600, Key::Cancel), (650, Key::Ok)] {
         replay.give(t, Action::BoxKey(key));
         replay.give(t + 10, Action::BoxKeyUp(key));
     }
