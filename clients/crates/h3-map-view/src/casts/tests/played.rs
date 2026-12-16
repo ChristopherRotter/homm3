@@ -575,7 +575,7 @@ fn town_portal_s_list_names_the_view_s_towns_by_their_entrances() {
         crate::art::MapArt::from_raw(&h3_map::parse(&bytes, &Limits::default()).unwrap()).unwrap();
     let (_, mut view) = doors();
     let towns = crate::engine::portal_towns(&view, &art, None);
-    let listed = view.towns[0].listed.clone().unwrap();
+    let listed = view.towns[0].listed.unwrap();
     let record = crate::status::listed_town(&listed);
     let entrance = Pos { x: 18, y: 33, z: 0 };
     assert_eq!(towns, [(entrance, crate::live::TownName::Record(record))]);
