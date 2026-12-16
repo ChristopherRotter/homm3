@@ -30,6 +30,7 @@ use h3_protocol::wire::game::{
 use h3_render::Bugs;
 use h3_sdl::{Event, Key};
 use h3_ui::book::Memory as BookMemory;
+use h3_ui::message;
 use h3_ui::text::Catalogue;
 
 use super::{BUILD_VISIT_PLAY, MapFile, SHIP_PLAY, red_view};
@@ -45,6 +46,8 @@ use crate::window::{self, Ended, KeptMessage, Session, SideClock};
 
 /// `castle-smith` (E24 M7 T6a2): Ashford's Blacksmith with a visitor wearing no war machine.
 const CASTLE_SMITH: &str = include_str!("../../../../../map/town/situations/castle-smith.toml");
+/// `castle-book` (E24 M7 T5b): Ashford's Mage Guild with a visitor without a spell book.
+const CASTLE_BOOK: &str = include_str!("../../../../../map/town/situations/castle-book.toml");
 
 /// Which management commands a [`Late`] session refuses.
 type Refuses = fn(&GameCommand) -> bool;
@@ -632,5 +635,56 @@ fn a_refused_war_machine_shows_no_box() {
         assert!(town.screen().window_open().is_some());
         assert!(town.screen().popup.is_none());
         assert!(!town.after_box());
+    });
+}
+
+#[test]
+fn the_books_question_acts_on_a_release_over_its_button_alone() {
+    // E24 M7 T8 (R3-4): `castle-book`'s guild, its book's question: Yes pressed, the mouse released
+    // away from it: no purchase, the question kept, Yes drawn up; pressed and released on Yes: the
+    // book bought, the guild opened.
+    with_town(CASTLE_BOOK, "book-release", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let plan = Plan::default();
+        let mut late = Late {
+            inner: viewed,
+            plan: &plan,
+        };
+        let given = (&mut late as &mut dyn Session, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        click(&mut town, 450, (752, 172));
+        town.tick(500);
+        assert!(town.screen().popup.is_some());
+        let yes = (200..600)
+            .step_by(8)
+            .flat_map(|x| (150..500).step_by(8).map(move |y| (x, y)))
+            .find(|&(x, y)| town.question_at([x, y]) == Some(message::YES))
+            .unwrap();
+        let away = (100, 100);
+        let button = |town: &mut Hosted<'_, '_>, now: u64, down: bool, at: (i32, i32)| {
+            town.input(&point(at), now);
+            town.input(&Input::Event(Event::Click { down, at }, None), now);
+        };
+        button(&mut town, 600, true, yes);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| p.ok));
+        button(&mut town, 700, false, away);
+        town.tick(800);
+        let lines = town.report();
+        assert!(told(&lines, "released away"), "{lines:?}");
+        assert!(!told(&lines, "BuySpellBook"), "{lines:?}");
+        assert!(town.screen().popup.as_ref().is_some_and(|p| !p.ok));
+        assert!(town.screen().window_open().is_none());
+        // Pressed and released on Yes: bought, the guild.
+        button(&mut town, 900, true, yes);
+        button(&mut town, 950, false, yes);
+        town.tick(1_000);
+        let lines = town.report();
+        assert!(
+            told(&lines, "BuySpellBook") && told(&lines, "taken"),
+            "{lines:?}"
+        );
+        assert!(town.screen().window_open().is_some());
     });
 }

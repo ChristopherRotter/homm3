@@ -1328,9 +1328,9 @@ pub(crate) struct Hosted<'f, 's> {
     press: Option<[i32; 2]>,
     /// The mouse as the window's events left it (E24 M7 T5d2: the right button's point).
     mouse: [i32; 2],
-    /// The key a press on a question's button gave (E24 M7 T5d1: Yes Enter, No Escape), its
-    /// release's.
-    asked: Option<Key>,
+    /// The key a press on a question's button gave (E24 M7 T5d1: Yes Enter, No Escape) and the
+    /// button, its release's over it (E24 M7 T8, R3-4).
+    asked: Option<(Key, u16)>,
     /// The model's close's millisecond, then the host's close.
     end: Option<u32>,
     closed: bool,
@@ -2956,8 +2956,8 @@ impl<'f, 's> Hosted<'f, 's> {
         })
     }
 
-    /// The model's input of the window's event, the press kept for its release.
-    fn input_of(&mut self, event: Event) -> Option<Input> {
+    /// The model's input of the window's event at the model's `t`, the press kept for its release.
+    fn input_of(&mut self, event: Event, t: u32) -> Option<Input> {
         let boxed = self.screen.popup.as_ref().is_some_and(|p| !p.held);
         if let Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. } = event {
             self.mouse = [x, y];
@@ -2973,17 +2973,34 @@ impl<'f, 's> Hosted<'f, 's> {
                 Input::Release([x, y])
             }),
             // A question's buttons (E24 M7 T5d1, the spell book's offer): Yes its Enter, No its
-            // Escape, a press elsewhere nothing (the model takes the question's keys alone).
+            // Escape, a press elsewhere nothing (the model takes the question's keys alone); the
+            // release acts over the button pressed alone (E24 M7 T8, R3-4: as
+            // `h3_ui::input::Buttons::release`), elsewhere it goes up without its action.
             Event::Click { down: true, at } if boxed && self.question() => {
                 self.asked = match self.question_button([at.0, at.1]) {
-                    Some(message::YES) => Some(Key::Return),
-                    Some(message::NO) => Some(Key::Escape),
+                    Some(button @ message::YES) => Some((Key::Return, button)),
+                    Some(button @ message::NO) => Some((Key::Escape, button)),
                     _ => None,
                 };
-                self.asked.map(Input::KeyDown)
+                self.asked.map(|(key, _)| Input::KeyDown(key))
             }
-            Event::Click { down: false, .. } if boxed && self.question() => {
-                self.asked.take().map(Input::KeyUp)
+            Event::Click {
+                down: false,
+                at: (x, y),
+            } if boxed && self.question() => {
+                let (key, button) = self.asked.take()?;
+                if self.question_button([x, y]) == Some(button) {
+                    return Some(Input::KeyUp(key));
+                }
+                let at = t.max(self.screen.now());
+                if let Err(why) = self.screen.play(&[], at) {
+                    self.lines.push(why.to_string());
+                }
+                self.screen.offer_released(at);
+                self.lines.push(format!(
+                    "at {at} ms: the question's button released away from it"
+                ));
+                None
             }
             Event::Click { down: true, .. } if boxed => Some(Input::KeyDown(Key::Return)),
             Event::Click { down: false, .. } if boxed => Some(Input::KeyUp(Key::Return)),
@@ -3091,6 +3108,12 @@ impl<'f, 's> Hosted<'f, 's> {
         self.bar_after_box.is_some()
     }
 
+    /// The question's button at `point` (a test's: E24 M7 T8, R3-4).
+    #[cfg(test)]
+    pub(crate) fn question_at(&mut self, point: [i32; 2]) -> Option<u16> {
+        self.question_button(point)
+    }
+
     /// The question's button at `point` (its Yes or No), none elsewhere or where its box does not
     /// lay out (told).
     fn question_button(&mut self, point: [i32; 2]) -> Option<u16> {
@@ -3151,7 +3174,7 @@ impl Dialog for Hosted<'_, '_> {
             }
             return;
         }
-        if let Some(given) = self.input_of(event) {
+        if let Some(given) = self.input_of(event, t) {
             self.play(t, Some(given), now);
         }
     }

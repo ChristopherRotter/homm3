@@ -493,6 +493,24 @@ impl<'a> Screen<'a> {
         self.hover_moved(t);
     }
 
+    /// The book's offer's button the mouse pressed released away from it at `t` (E24 M7 T8, R3-4:
+    /// the host's, whose box knows its buttons; as `h3_ui::input::Buttons::release`, a DEF button
+    /// held goes up without its click): Yes and No drawn up, the question kept (Enter's release
+    /// then buys nothing); nothing without the question.
+    pub fn offer_released(&mut self, t: u32) {
+        let Some(Popup {
+            shows: Shows::Ask { no, .. },
+            ok,
+            ..
+        }) = &mut self.popup
+        else {
+            return;
+        };
+        *ok = false;
+        *no = false;
+        self.changed(t);
+    }
+
     /// The fort's window of `facts` opened at `t` with `kit` (`fort_dialog_create`, shown at once):
     /// the deadline 100 ms on, each row's creature standing (group 2, frame 0).
     fn open_fort(&mut self, t: u32, kit: WindowKit<'a>, facts: FortFacts) {

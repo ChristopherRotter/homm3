@@ -649,6 +649,39 @@ fn the_books_offer_no_and_the_poor_box_open_nothing() {
 }
 
 #[test]
+fn the_books_offer_released_away_from_its_button_does_nothing() {
+    // E24 M7 T8 (R3-4): Yes (Enter's press) and No (Escape's) drawn up by the host's release away
+    // from them: the question kept, Enter's release no purchase, Escape's nothing; pressed again,
+    // Yes buys. Without the question nothing.
+    let f = Fixture::new();
+    let mut s = screen(&f, true);
+    s.offer_released(290);
+    assert!(s.popup.is_none());
+    s.give_window(Given::Guild(guild_facts(false), Some(Book::Offered)));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    play(&mut s, 310, Input::KeyDown(Key::Return)).unwrap();
+    play(&mut s, 315, Input::KeyDown(Key::Escape)).unwrap();
+    s.offer_released(320);
+    let popup = s.popup.as_ref().unwrap();
+    assert!(!popup.ok && matches!(popup.shows, Shows::Ask { no: false, .. }));
+    assert_eq!(s.changes().last(), Some(&320));
+    assert_eq!(s.ask(Input::KeyUp(Key::Return)), None);
+    play(&mut s, 335, Input::KeyUp(Key::Escape)).unwrap();
+    assert!(s.popup.is_some() && s.window_open().is_none());
+    play(&mut s, 340, Input::KeyDown(Key::Return)).unwrap();
+    assert_eq!(s.ask(Input::KeyUp(Key::Return)), Some(Ask::BuyBook));
+    play(&mut s, 350, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.window_open().is_some());
+    // An OK box (the poor's) is no question: its OK stays pressed.
+    let mut s = screen(&f, true);
+    s.give_window(Given::Guild(guild_facts(false), Some(Book::Poor)));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    play(&mut s, 310, Input::KeyDown(Key::Return)).unwrap();
+    s.offer_released(320);
+    assert!(s.popup.as_ref().unwrap().ok);
+}
+
+#[test]
 fn on_another_players_turn_no_book_is_offered() {
     // E24 M8 T5b2c3b (`mage_guild_open` 0x5CE5E6: a human current player's offer alone): the
     // guild opens at once, its facts kept.
