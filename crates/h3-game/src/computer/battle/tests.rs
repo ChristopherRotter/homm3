@@ -152,19 +152,29 @@ fn battle(state: &mut GameState, rules: &GameRuleset) -> ([RetreatFacts; 2], [bo
 
 // covers: GAM-BAT-015
 #[test]
-fn a_battle_gives_each_computer_sides_hero_its_facts_and_the_leave_question() {
+fn a_battle_gives_each_sides_hero_its_facts_and_a_computer_side_the_leave_question() {
     let rules = rules(2_001);
     let mut state = game(&rules, (5_000, 3, true), true);
     let red = facts_of(&state, &rules, None);
     let (facts, asked) = battle(&mut state, &rules);
-    assert_eq!(facts, [red, RetreatFacts::default()]);
+    assert_eq!(facts[0], red);
     assert_eq!(asked, [true, false]);
-    // Blue a computer too: its hero's facts (no Tavern in its towns) and the question.
+    // E24 M8 T6c (MCL-Q111 (a')): blue's human side has its hero's facts too (no Tavern in its
+    // towns), not the default; a computer's blue the same facts, and the question.
+    let blue = facts[1];
+    assert!(!blue.tavern && blue.experience > 0);
     let mut state = game(&rules, (5_000, 3, true), false);
     let (facts, asked) = battle(&mut state, &rules);
-    assert_eq!(facts[0], red);
-    assert!(!facts[1].tavern);
+    assert_eq!(facts, [red, blue]);
     assert_eq!(asked, [true, true]);
+    // Red taken over by a human (GAM-END-009): its hero's facts kept, its question gone.
+    let mut state = game(&rules, (5_000, 3, true), true);
+    let take_over = crate::GameCommand::System(crate::SystemCommand::TakeOver { player: RED });
+    crate::apply(&mut state, &rules, crate::Actor::System, take_over, &mut vec![]).unwrap();
+    assert_eq!(state.human(RED), Some(true));
+    let (facts, asked) = battle(&mut state, &rules);
+    assert_eq!(facts, [red, blue]);
+    assert_eq!(asked, [false, false]);
 }
 
 // The attacker's split (CPU-ANS-012), on the artifact values' rules (the imp worth 10, the gog

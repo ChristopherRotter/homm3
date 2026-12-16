@@ -634,6 +634,16 @@ fn the_split_query_gives_one_armys_counts_in_the_players_turn() {
 /// Red's Tactics `levels.0` hero attacking blue's of `levels.1`, each flag set by its owner in
 /// its turn first (`flags`): the battle's tactics phase's side, and both sides' Tactics.
 fn tactics_battle(levels: (u8, u8), flags: (bool, bool)) -> (Option<BattleSide>, [u8; 2]) {
+    tactics_battle_with(levels, flags, false)
+}
+
+/// [`tactics_battle`] with both human players' Quick Combat `quick` (GAM-BAT-017: on, the battle
+/// is hidden).
+fn tactics_battle_with(
+    levels: (u8, u8),
+    flags: (bool, bool),
+    quick: bool,
+) -> (Option<BattleSide>, [u8; 2]) {
     let rules = manage_rules();
     let tactics = rules.core().skill_by_key("t:tactics").unwrap();
     let mut setup = setup();
@@ -643,6 +653,8 @@ fn tactics_battle(levels: (u8, u8), flags: (bool, bool)) -> (Option<BattleSide>,
     let mut game = GameState::new(&rules, &setup, 3).unwrap();
     // Red sets its flag, blue its own in its turn; the next day red attacks.
     for (player, hero, on) in [(RED, RED_HERO, flags.0), (BLUE, BLUE_HERO, flags.1)] {
+        let setting = GameCommand::QuickCombat { on: quick };
+        run(&mut game, &rules, Actor::Player(player), setting).unwrap();
         let flag = GameCommand::Manage(Manage::Tactics { hero, on });
         run(&mut game, &rules, Actor::Player(player), flag).unwrap();
         run(
@@ -659,6 +671,7 @@ fn tactics_battle(levels: (u8, u8), flags: (bool, bool)) -> (Option<BattleSide>,
     });
     run(&mut game, &rules, Actor::Player(RED), attack).unwrap();
     let battle = game.battle(RED).unwrap().state();
+    assert_eq!(battle.is_hidden(), quick);
     let seen = |side| observe_battle(battle, rules.battle(), side);
     let level = |side| seen(side).own_hero.map_or(0, |hero| hero.tactics);
     (
@@ -667,7 +680,7 @@ fn tactics_battle(levels: (u8, u8), flags: (bool, bool)) -> (Option<BattleSide>,
     )
 }
 
-// covers: GAM-BAT-009, BAT-TAC-001
+// covers: GAM-BAT-009, BAT-TAC-001, GAM-BAT-017
 #[test]
 fn a_flag_off_denies_the_tactics_phase_its_side_would_get() {
     let attacker = Some(BattleSide::Attacker);
@@ -681,6 +694,11 @@ fn a_flag_off_denies_the_tactics_phase_its_side_would_get() {
     // The other side's flag does not matter, nor a flag where the levels cancel.
     assert_eq!(tactics_battle((2, 1), (true, false)), (attacker, [2, 1]));
     assert_eq!(tactics_battle((2, 2), (false, false)), (None, [2, 2]));
+    // E24 M8 T6c: a hidden battle (GAM-BAT-017) keeps the phase the flag denies in a shown one
+    // (0x462CE8).
+    let hidden = |levels, flags| tactics_battle_with(levels, flags, true);
+    assert_eq!(hidden((2, 1), (false, true)), (attacker, [2, 1]));
+    assert_eq!(hidden((1, 3), (true, false)), (defender, [1, 3]));
 }
 
 // covers: GAM-HER-004

@@ -224,18 +224,18 @@ fn expected_setup(
         siege: Some(h3_towns::siege(record, rules.towns())),
         ..BattleSetup::default()
     };
-    // E31 T4c (GAM-BAT-015): a computer side's hero's retreat facts (its own owner's taverns) and
-    // its leave question.
+    // E31 T4c (GAM-BAT-015): a computer side's leave question; since E24 M8 T6c (MCL-Q111 (a'))
+    // every side's hero's retreat facts (its own owner's taverns).
     let defending = match &start.defender {
         Defender::Hero(side) => owner.map(|owner| (owner, side.hero)),
         _ => None,
     };
     for (i, side) in [Some((RED, HERO)), defending].into_iter().enumerate() {
-        if let Some((player, hero)) = side.filter(|&(player, _)| !human(Some(player))) {
+        if let Some((player, hero)) = side {
             let own = before.adventure().hero(hero).map_or(player, |h| h.owner);
             let side = (player, own, hero);
             setup.retreat[i] = crate::computer::retreat_facts(before, rules, side, start.town);
-            setup.leave_question[i] = true;
+            setup.leave_question[i] = !human(Some(player));
         }
     }
     let mut stream = before.stream(RED);
