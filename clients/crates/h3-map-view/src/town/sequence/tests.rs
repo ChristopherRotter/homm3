@@ -1776,3 +1776,53 @@ fn the_visits_level_ups_between_its_boxes() {
     screen.window_closed(901, false).unwrap();
     assert!(at(&screen, 901).is_empty());
 }
+
+#[test]
+fn the_screen_s_buttons_report_their_press_sample_once_a_disabled_one_none() {
+    // E24 M7 T8b (`h3_ui::press`): Exit's press taken at its release (`Screen::down`) its
+    // `button.wav` once the screen shows, none before; a disabled Split's and the view's none; an
+    // enabled arrow's press its own, a disabled one's none; Exit by its key once per key down; a
+    // box's OK by Enter.
+    let (p, b, t) = (panel(), bar(), box_texts());
+    let centre = |id: u16| {
+        let ([x, y], [w, h]) = p.item(id).and_then(Item::area).unwrap();
+        [p.place[0] + x + w / 2, p.place[1] + y + h / 2]
+    };
+    let exit = [768, 559];
+    let mut screen = listed(&[], (&p, &b, &t));
+    assert!(!screen.down(exit));
+    screen.play(&[], 1000).unwrap();
+    assert!(!screen.down(centre(id::SPLIT)));
+    assert!(!screen.down([100, 100]));
+    assert!(screen.sounds().is_empty());
+    assert!(screen.down(exit));
+    assert_eq!(screen.sounds(), [h3_ui::press::SAMPLE]);
+    assert!(screen.sounds().is_empty());
+    let inputs = [
+        timed(1100, Input::Press([768, 422])),
+        timed(1300, Input::Release([768, 422])),
+        timed(1400, Input::KeyDown(Key::Return)),
+        timed(1410, Input::KeyDown(Key::Return)),
+    ];
+    screen.play(&inputs, 1300).unwrap();
+    assert_eq!(screen.sounds(), [h3_ui::press::SAMPLE]);
+    screen.play(&inputs, 1500).unwrap();
+    assert_eq!(screen.sounds(), [h3_ui::press::SAMPLE]);
+    // Down at the list's end disabled: no press, no sample.
+    let mut screen = listed(&[], (&p, &b, &t));
+    let err = screen
+        .play(&[timed(1100, Input::Press([768, 534]))], 1100)
+        .unwrap_err();
+    assert_eq!(err.what, "a left press there");
+    assert!(screen.sounds().is_empty());
+    // An amount's OK box: its OK by Enter's key down, once.
+    let mut screen = listed(&[], (&p, &b, &t));
+    screen.play(&[], 1000).unwrap();
+    screen.tell(String::from("told"));
+    let inputs = [
+        timed(1100, Input::KeyDown(Key::Return)),
+        timed(1110, Input::KeyDown(Key::Return)),
+    ];
+    screen.play(&inputs, 1200).unwrap();
+    assert_eq!(screen.sounds(), [h3_ui::press::SAMPLE]);
+}

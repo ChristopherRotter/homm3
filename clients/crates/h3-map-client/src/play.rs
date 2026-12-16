@@ -2698,6 +2698,9 @@ pub(crate) mod tests {
         fn changed(&self) -> bool {
             false
         }
+        fn sounds(&mut self) -> Vec<String> {
+            Vec::new()
+        }
         fn draw(&mut self, _screen: &mut h3_render::screen::Screen) -> Result<(), String> {
             Ok(())
         }
@@ -3744,6 +3747,9 @@ pub(crate) mod tests {
         fn input(&mut self, _input: &Input, _now: u64) {}
         fn changed(&self) -> bool {
             false
+        }
+        fn sounds(&mut self) -> Vec<String> {
+            Vec::new()
         }
         fn draw(&mut self, _screen: &mut h3_render::screen::Screen) -> Result<(), String> {
             Ok(())

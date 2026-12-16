@@ -770,3 +770,35 @@ fn the_screen_s_end_drops_a_show_waiting_for_its_visit() {
     assert_eq!(s.closed, Some(351));
     assert!(s.built.is_none() && !s.showing());
 }
+
+#[test]
+fn the_hall_s_buttons_report_their_press_sample_a_greyed_build_none() {
+    // E24 M7 T8b (`h3_ui::press`): play's press taken at its release (`Screen::down`): the hall's
+    // Exit its `button.wav`; over a building's dialog a greyed Build none, Cancel its own; under a
+    // right press's popup none; by their keys once per key down.
+    let f = Fixture::new();
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 5], &[12]), Vec::new()),
+        Some(f.kit(0)),
+    );
+    s.give_hall(facts(0, &[5], false));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    assert!(s.down(EXIT) && !s.down(BACKGROUND));
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    play(&mut s, 310, Input::Click(TAVERN)).unwrap();
+    assert!(!s.down(BUILD) && s.down(CANCEL));
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    play(&mut s, 320, Input::KeyDown(Key::Return)).unwrap();
+    assert!(s.sounds().is_empty());
+    play(&mut s, 330, Input::KeyDown(Key::Escape)).unwrap();
+    play(&mut s, 335, Input::KeyDown(Key::Escape)).unwrap();
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    play(&mut s, 340, Input::KeyUp(Key::Escape)).unwrap();
+    play(&mut s, 350, Input::RightPress(TAVERN)).unwrap();
+    assert!(s.hall_held() && !s.down(CANCEL) && !s.down(EXIT));
+    play(&mut s, 360, Input::RightRelease(TAVERN)).unwrap();
+    play(&mut s, 370, Input::KeyDown(Key::Escape)).unwrap();
+    play(&mut s, 375, Input::KeyDown(Key::Escape)).unwrap();
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+}

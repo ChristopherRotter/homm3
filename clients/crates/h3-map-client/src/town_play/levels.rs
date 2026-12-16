@@ -247,6 +247,12 @@ impl Shown {
         }
     }
 
+    /// The press samples its OK started since they were last taken (E24 M7 T8b, `h3_ui::press`;
+    /// none while it is disabled), taken.
+    pub(crate) fn sounds(&mut self) -> Vec<String> {
+        self.open.sounds()
+    }
+
     /// A left press at `point`: an offer's choice, else the box's press.
     fn press(&mut self, point: [i32; 2]) -> Outcome {
         let message = &mut self.open.message;

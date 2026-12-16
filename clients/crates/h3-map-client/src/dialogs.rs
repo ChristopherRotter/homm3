@@ -265,10 +265,9 @@ pub trait Dialog {
 
     /// The samples its inputs started since it was last asked, by their WAVs' names (E27 M5
     /// T2b2: a press's `button.wav`), each played once by play as its own buttons' press
-    /// (`Cue::Effect`). None by default.
-    fn sounds(&mut self) -> Vec<String> {
-        Vec::new()
-    }
+    /// (`Cue::Effect`). No default (E24 M7 T8b, the hand test of kit m7a: no map dialog played its
+    /// buttons' press): each dialog states its own, a map dialog its model's (`h3_ui::press`).
+    fn sounds(&mut self) -> Vec<String>;
 
     /// Whether the cursor shows its busy frame (E24 M7 T3a: the town screen's load, `cradvntr.def`
     /// frame 1). The arrow by default.
@@ -507,6 +506,15 @@ pub(crate) fn compose(
 pub(crate) type Serve<'a> =
     dyn FnMut(&mut Replay, u32, Vec<Cue>, &[bool]) -> Result<(), String> + 'a;
 
+/// The cues a pass's inputs started in `dialog`, taken: its samples (a button's press sample,
+/// `h3_ui::press`) each an effect played once as play's own buttons' press (E27 M5 T2b2; every
+/// map dialog's since E24 M7 T8b), then the music it asked for.
+pub(crate) fn cues(dialog: &mut dyn Dialog) -> Vec<Cue> {
+    (dialog.sounds().into_iter().map(Cue::Effect))
+        .chain(dialog.music().map(Cue::Music))
+        .collect()
+}
+
 /// The focus's `changes` of a wait followed from `focused` (the main loop's rule, E24 M3 T7's
 /// review F4-8): each change that moves it told (`tell`), in order, a loss and a regain both.
 pub(crate) fn follow_focus(changes: &[bool], focused: &mut bool, mut tell: impl FnMut(bool)) {
@@ -621,9 +629,7 @@ pub(crate) fn host(
         let inputs = merged(events, win.scans(), win.typed());
         let host_ms = win.ticks_ns() / 1_000_000;
         let taken = take(dialog, inputs, host_ms, &mut mouse, frame);
-        let pressed: Vec<Cue> = (dialog.sounds().into_iter().map(Cue::Effect))
-            .chain(dialog.music().map(Cue::Music))
-            .collect();
+        let pressed = cues(dialog);
         if !pressed.is_empty() {
             sound(replay, clock.ms(win.ticks_ns()), pressed, &focus)?;
             focus.clear();

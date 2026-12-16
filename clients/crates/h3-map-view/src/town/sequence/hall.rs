@@ -245,6 +245,19 @@ impl<'a> Screen<'a> {
             .map(|open| (&open.hall, open.build.as_ref().map(|(b, _)| b)))
     }
 
+    /// Whether a left press at `point` puts an enabled DEF button of the hall down (E24 M7 T8b,
+    /// [`Screen::down`]): its building's dialog's Build (none while disabled) or Cancel over it,
+    /// else its Exit; none under a right press's popup. None while no hall shows.
+    pub(super) fn hall_down(&self, point: [i32; 2]) -> Option<bool> {
+        let open = self.hall.as_ref()?;
+        let (dialog, shown) = match &open.build {
+            _ if open.popup => return Some(false),
+            Some((build, _)) => (&build.dialog, &build.shown),
+            None => (&open.hall.dialog, &open.hall.shown),
+        };
+        Some(h3_ui::input::button_down(dialog, shown, point).is_some())
+    }
+
     /// Whether a building's dialog over the hall is a right press's popup, held (no cursor drawn:
     /// the still `build-popup`'s, design-m7 §7.26).
     #[must_use]
@@ -416,12 +429,18 @@ impl<'a> Screen<'a> {
                             _ => enabled(build).then_some(build::id::BUILD),
                         };
                         if let Some(button) = button {
+                            if open.key.is_none() {
+                                self.samples.press();
+                            }
                             open.key = Some(button);
                             build.shown.states.entry(button).or_default().pressed = true;
                             self.changed(t);
                         }
                     }
                     None => {
+                        if !open.exit {
+                            self.samples.press();
+                        }
                         open.exit = true;
                         let state = open.hall.shown.states.entry(hall::id::EXIT).or_default();
                         state.pressed = true;

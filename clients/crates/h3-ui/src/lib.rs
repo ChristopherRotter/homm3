@@ -4,7 +4,8 @@
 //! window, [`cursor`] the game's mouse cursor with [`sprite`], the decoded DEF it draws; [`ui`] the
 //! dialog items a screen is made of and their draw items, [`paint`] their drawers (E24 M3 T2a);
 //! [`edit`] a dialog's edit field (its text, caret and keys), [`input`] a dialog's press, hold and release of its buttons, boxes and bars, one implementation
-//! for the battle's dialogs and the shell's (E27 M2 T3a, decision 20); [`text`] the string
+//! for the battle's dialogs and the shell's (E27 M2 T3a, decision 20), [`press`] the DEF buttons'
+//! press sample the map's dialog models report (E24 M7 T8b); [`text`] the string
 //! catalogue and its language packs; [`keys`] the table of what each key does, generic over a viewer's commands;
 //! [`music`] the original's music thread for a window's music stream; [`message`] the message box
 //! (E24 M4 T1a; since E24 M6 T1a both viewers' one, `h3_view::message` its re-export);
@@ -44,6 +45,7 @@ pub mod keys;
 pub mod message;
 pub mod music;
 pub mod paint;
+pub mod press;
 pub mod recruit;
 pub mod scrollbar;
 pub mod split;

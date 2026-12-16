@@ -698,6 +698,9 @@ impl<'a> Screen<'a> {
                 Input::Pointer(_) => {}
                 Input::RightRelease(_) if held => self.window_box_gone(t, top),
                 Input::KeyDown(Key::Return | Key::Escape) if !held => {
+                    if !ok {
+                        self.samples.press();
+                    }
                     self.popup = self.popup.take().map(|p| Popup { ok: true, ..p });
                     self.changed(t);
                 }
@@ -718,6 +721,9 @@ impl<'a> Screen<'a> {
             Input::KeyDown(key @ (Key::Return | Key::Escape)) => {
                 if let Some(button) = key_button(&opened, key == Key::Escape) {
                     let (shown, held) = held_of(&mut opened);
+                    if held.is_none() {
+                        self.samples.press();
+                    }
                     *held = Some(button);
                     shown.states.entry(button).or_default().pressed = true;
                     self.changed(t);

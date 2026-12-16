@@ -19,6 +19,7 @@ use h3_map_view::keys::Keys;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::reach::TownOpened;
 use h3_map_view::situation::Situation;
+use h3_map_view::sound::Cue;
 use h3_map_view::tables::ViewArt;
 use h3_map_view::timeline::Typed;
 use h3_map_view::town::Table;
@@ -771,5 +772,38 @@ fn the_garrison_heros_portrait_opens_its_hero_screen_and_holds_its_quick_view() 
         let lines = town.report();
         assert!(told(&lines, "Quick(Upper)"), "{lines:?}");
         assert!(!told(&lines, "not laid out"), "{lines:?}");
+    });
+}
+
+#[test]
+fn a_button_s_press_reaches_play_s_cues_once_at_the_press() {
+    // E24 M7 T8b (`h3_ui::press`; the hand test of kit m7a: no map dialog's button sounded):
+    // `build-visit-play`'s Fenhollow, its Exit pressed: its `button.wav` play's effect cue
+    // (`dialogs::cues`, as the host turns it), once, at the press (its click the release's); the
+    // release none.
+    with_town(BUILD_VISIT_PLAY, "press-sample", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        // The faction's music asked at the load: taken first.
+        let effects = |town: &mut Hosted<'_, '_>| {
+            crate::dialogs::cues(town)
+                .into_iter()
+                .filter(|c| matches!(c, Cue::Effect(_)))
+                .collect::<Vec<_>>()
+        };
+        assert!(effects(&mut town).is_empty());
+        let button = |town: &mut Hosted<'_, '_>, now: u64, down: bool, at: (i32, i32)| {
+            town.input(&point(at), now);
+            town.input(&Input::Event(Event::Click { down, at }, None), now);
+        };
+        let exit = (768, 559);
+        button(&mut town, 450, true, exit);
+        assert_eq!(effects(&mut town), [Cue::Effect("button.wav".into())]);
+        assert!(effects(&mut town).is_empty());
+        button(&mut town, 500, false, exit);
+        assert!(effects(&mut town).is_empty());
     });
 }

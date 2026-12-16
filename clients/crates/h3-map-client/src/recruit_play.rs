@@ -83,7 +83,9 @@ pub(crate) struct Fixed<'a> {
 /// pictures' sizes, the cards' steps and their deadline (its own clock's, or the host's frames'
 /// deadline last stepped at), the mouse as the inputs left it, whether its drawing changed,
 /// whether its source is a town's (its dialog closes after a purchase) and a purchase was taken,
-/// how it closed and the lines it tells play's report.
+/// how it closed, the lines it tells play's report and the press samples its inputs started not
+/// taken yet (E24 M7 T8b: taken from the model after each input, so a window closed by a later
+/// one keeps its press's).
 pub(crate) struct Recruit<'a> {
     fixed: Fixed<'a>,
     open: Open,
@@ -101,6 +103,7 @@ pub(crate) struct Recruit<'a> {
     closed: Option<Closed>,
     /// The lines for play's report.
     pub lines: Vec<String>,
+    heard: Vec<String>,
 }
 
 /// The recruit dialog hosted over play's map: the session its answers go through and the dialog
@@ -211,6 +214,7 @@ impl<'a> Recruit<'a> {
             waiting,
             closed: None,
             lines: Vec::new(),
+            heard: Vec::new(),
         };
         hosted.decode_shown()?;
         hosted.steps = hosted.card_steps(now);
@@ -413,6 +417,15 @@ impl<'a> Recruit<'a> {
             self.lines.push(format!("the recruit dialog closed: {why}"));
             self.closed = Some(Closed::Return);
         }
+        self.heard.extend(self.open.sounds());
+    }
+
+    /// The press samples its inputs started since they were last asked (E24 M7 T8b, the model's:
+    /// `h3_map_view::recruit::Open::sounds`), taken.
+    pub(crate) fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = core::mem::take(&mut self.heard);
+        sounds.extend(self.open.sounds());
+        sounds
     }
 
     /// Each card's creature stepped (none while a window shows over the dialog: its loop runs no
@@ -550,6 +563,10 @@ impl Dialog for Hosted<'_, '_> {
 
     fn hides_cursor(&self) -> bool {
         self.recruit.hides_cursor()
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        self.recruit.sounds()
     }
 
     fn closed(&self) -> Option<Closed> {

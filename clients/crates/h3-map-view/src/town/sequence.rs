@@ -28,6 +28,8 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use h3_render::Bugs;
+use h3_ui::input::button_down;
+use h3_ui::press::Samples;
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Draw, Item, Shown};
 
@@ -427,6 +429,8 @@ pub struct Screen<'a> {
     lines: Vec<(u32, String, String)>,
     /// The milliseconds at which what the screen shows changed.
     changes: Vec<u32>,
+    /// The press samples its buttons started, not taken yet (E24 M7 T8b, [`Self::sounds`]).
+    samples: Samples,
 }
 
 impl<'a> Screen<'a> {
@@ -488,6 +492,7 @@ impl<'a> Screen<'a> {
             waiting: false,
             lines: Vec::new(),
             changes: Vec::new(),
+            samples: Samples::default(),
         };
         screen.line("due", format!("{}", LOAD));
         screen.line("counters", screen.counters());
@@ -1083,6 +1088,7 @@ impl<'a> Screen<'a> {
                 match self.under(point) {
                     Under::Item(item @ (id::UP | id::DOWN)) if self.arrow_enabled(item) => {
                         self.pressed = Some(item);
+                        self.samples.press();
                         self.changed(t);
                     }
                     Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
@@ -1182,6 +1188,9 @@ impl<'a> Screen<'a> {
                     ..
                 }) = &mut self.popup
                 {
+                    if !*no {
+                        self.samples.press();
+                    }
                     *no = true;
                     self.changed(t);
                 }
@@ -1199,6 +1208,9 @@ impl<'a> Screen<'a> {
                 }
             }
             Input::KeyDown(Key::Return) if self.popup.as_ref().is_some_and(|p| !p.held) => {
+                if self.popup.as_ref().is_some_and(|p| !p.ok) {
+                    self.samples.press();
+                }
                 self.popup = self.popup.take().map(|p| Popup { ok: true, ..p });
                 self.changed(t);
             }
@@ -1206,6 +1218,9 @@ impl<'a> Screen<'a> {
                 self.hide(t);
             }
             Input::KeyDown(Key::Return | Key::Escape) if self.popup.is_none() => {
+                if !self.exit_pressed {
+                    self.samples.press();
+                }
                 self.exit_pressed = true;
                 self.line(&format!("item {}", id::EXIT), String::from("7 4"));
                 self.changed(t);
@@ -1571,6 +1586,46 @@ impl<'a> Screen<'a> {
             Under::Item(item) => right_item(item),
             Under::Nothing => false,
         }
+    }
+
+    /// A left press at `point` that play takes at its release as a click (E24 M7 T8b): the press
+    /// sample (`h3_ui::press`, `button_press` 0x456860) when an enabled DEF button of the topmost
+    /// is there: the hall's building dialog's Build or Cancel, else the hall's Exit; a window's
+    /// (the fort's and the guild's Exit, the Blacksmith's Buy and Cancel, the Transformer's); else
+    /// the screen's Exit or an enabled Split. Nothing else changes (the model draws no button the
+    /// mouse holds) and nothing under a box, a window of the host's, a switch, a build's show or
+    /// before the opening's end. Whether one was. The town list's arrows go down at the model's
+    /// own press ([`Input::Press`]), every button by its key at its key's.
+    pub fn down(&mut self, point: [i32; 2]) -> bool {
+        let free = self.now >= SHOWN
+            && self.closed.is_none()
+            && self.window.is_none()
+            && self.popup.is_none()
+            && self.switch.is_none()
+            && self.show.is_none();
+        let down = free
+            && match self.hall_down(point) {
+                Some(down) => down,
+                None => match self.window_open() {
+                    Some(shown) => button_down(shown.dialog, shown.shown, point).is_some(),
+                    None => match self.under(point) {
+                        Under::Item(id::EXIT) => true,
+                        Under::Item(id::SPLIT) => self.split_enabled(),
+                        _ => false,
+                    },
+                },
+            };
+        if down {
+            self.samples.press();
+        }
+        down
+    }
+
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
+    /// `h3_ui::press`: [`Self::down`]'s, an enabled arrow's press, a button's key, a box's OK, Yes
+    /// and No by their keys), taken. A window of the host's over it keeps its own.
+    pub fn sounds(&mut self) -> Vec<String> {
+        self.samples.take()
     }
 
     /// The hover at `point` (the move's message), the list's slots by its top now; over a bar's

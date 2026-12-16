@@ -894,6 +894,12 @@ impl Modal {
         true
     }
 
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
+    /// [`message::Open::sounds`]), taken.
+    pub fn sounds(&mut self) -> Vec<String> {
+        self.open.sounds()
+    }
+
     /// The left button pressed at `point`: the OK or the cast button goes down (the DEF button's
     /// press, E17 M6 T2a2b1 for the cast button); its release over it closes the dialog with its
     /// id ([`OK`]: 0x7802; [`CAST`]: 301, `creature_cast_button_proc` 0x5F5030, after which

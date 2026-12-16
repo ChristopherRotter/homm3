@@ -880,6 +880,15 @@ impl Over {
         self.step_child(memory, input)
     }
 
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b: M6's
+    /// dialog's, `army::Child::sounds`; a quick view has none), taken.
+    pub fn sounds(&mut self) -> Vec<String> {
+        match self {
+            Self::Child(child) => child.sounds(),
+            Self::Quick(_) => Vec::new(),
+        }
+    }
+
     /// The default cursor's frame the creature dialog set, none before it set one (or for the
     /// split dialog, which sets none).
     pub fn cursor(&self) -> Option<u32> {
@@ -1337,6 +1346,8 @@ pub(crate) struct Hosted<'f, 's> {
     end: Option<u32>,
     closed: bool,
     lines: Vec<String>,
+    /// The press samples the inputs started, not taken yet (E24 M7 T8b, [`Self::hear`]).
+    heard: Vec<String>,
 }
 
 /// What play's town screen lays its moves' facts and windows out with besides the session's rules
@@ -1491,6 +1502,7 @@ impl<'f, 's> Hosted<'f, 's> {
             end: None,
             closed: false,
             lines,
+            heard: Vec::new(),
         })
     }
 
@@ -3015,6 +3027,8 @@ impl<'f, 's> Hosted<'f, 's> {
                 || self.screen.showing()
                 || self.screen.window_open().is_some() =>
             {
+                // A button there down now: its press sample (E24 M7 T8b), its click the release's.
+                self.screen.down([x, y]);
                 self.press = Some([x, y]);
                 None
             }
@@ -3038,6 +3052,8 @@ impl<'f, 's> Hosted<'f, 's> {
                 if pressed {
                     Some(Input::Press([x, y]))
                 } else {
+                    // Exit or Split down now: its press sample (E24 M7 T8b).
+                    self.screen.down([x, y]);
                     self.press = Some([x, y]);
                     None
                 }
@@ -3140,26 +3156,9 @@ impl<'f, 's> Hosted<'f, 's> {
         self.remains.as_ref().map_or(0, |(draws, _)| draws.len())
     }
 
-    /// The report's lines since they were last taken.
-    pub fn take_lines(&mut self) -> Vec<String> {
-        core::mem::take(&mut self.lines)
-    }
-}
-
-/// The town screen's key of the window's `key`.
-fn key_of(key: SdlKey) -> Option<Key> {
-    match key {
-        SdlKey::Up => Some(Key::Up),
-        SdlKey::Down => Some(Key::Down),
-        SdlKey::Space => Some(Key::Space),
-        SdlKey::Return => Some(Key::Return),
-        SdlKey::Escape => Some(Key::Escape),
-        _ => None,
-    }
-}
-
-impl Dialog for Hosted<'_, '_> {
-    fn input(&mut self, input: &Given, now: u64) {
+    /// The window's `input` at the host's `now` (the module's documentation): the hire's or the
+    /// portrait's hero screen's while one shows, else the model's as [`Self::input_of`] gives it.
+    fn given(&mut self, input: &Given, now: u64) {
         let t = self.ms(now);
         // A hire over the screen takes every input (E24 M7 T5d2), typed digits too.
         if self.hire.is_some() && self.end.is_none() {
@@ -3184,6 +3183,50 @@ impl Dialog for Hosted<'_, '_> {
         if let Some(given) = self.input_of(event, t) {
             self.play(t, Some(given), now);
         }
+    }
+
+    /// The press samples the input just given started, taken from the models while what showed
+    /// them still shows (E24 M7 T8b: a window closed by a later input keeps its press's): the
+    /// screen's (`Screen::sounds`), the window's over it, the level-up's, the hire's, the
+    /// portrait's hero screen's.
+    fn hear(&mut self) {
+        self.heard.extend(self.screen.sounds());
+        if let Some(over) = &mut self.over {
+            self.heard.extend(over.sounds());
+        }
+        if let Some((_, shown)) = &mut self.level_up {
+            self.heard.extend(shown.sounds());
+        }
+        if let Some(hire) = &mut self.hire {
+            self.heard.extend(hire.sounds());
+        }
+        if let Some(hero) = &mut self.hero {
+            self.heard.extend(hero.sounds());
+        }
+    }
+
+    /// The report's lines since they were last taken.
+    pub fn take_lines(&mut self) -> Vec<String> {
+        core::mem::take(&mut self.lines)
+    }
+}
+
+/// The town screen's key of the window's `key`.
+fn key_of(key: SdlKey) -> Option<Key> {
+    match key {
+        SdlKey::Up => Some(Key::Up),
+        SdlKey::Down => Some(Key::Down),
+        SdlKey::Space => Some(Key::Space),
+        SdlKey::Return => Some(Key::Return),
+        SdlKey::Escape => Some(Key::Escape),
+        _ => None,
+    }
+}
+
+impl Dialog for Hosted<'_, '_> {
+    fn input(&mut self, input: &Given, now: u64) {
+        self.given(input, now);
+        self.hear();
     }
 
     fn tick(&mut self, now: u64) {
@@ -3311,6 +3354,11 @@ impl Dialog for Hosted<'_, '_> {
 
     fn music(&mut self) -> Option<String> {
         self.music.take()
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        self.hear();
+        core::mem::take(&mut self.heard)
     }
 
     fn report(&mut self) -> Vec<String> {

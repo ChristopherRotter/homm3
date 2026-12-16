@@ -15,14 +15,18 @@ use h3_map_view::creature::Sources;
 use h3_map_view::engine;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::situation::Situation;
-use h3_map_view::split;
+use h3_map_view::{army, creature, hero, split};
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyRef, ArmySlot, ArmyStack, GameCommand, GameManifest, GameObservation, Manage,
     MapIdentity,
 };
+use h3_render::Bugs;
+use h3_ui::edit::{RETURN, Scan};
+use h3_ui::message;
 use h3_ui::split::{Answer, STATUS, TITLE};
+use h3_ui::stats::{Hints, Memory, Modal};
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_view::tables::{self, Tables};
@@ -253,4 +257,96 @@ fn the_ok_answers_with_the_engines_command() {
     assert_eq!(dialog.dialog.press(ok), Answer::Changed);
     assert_eq!(dialog.dialog.release(), Answer::Ok([10, 3]));
     assert!(split::open(&sources, &view, (id, 0, 0).into(), (&layout.split, 0)).is_none());
+}
+
+#[test]
+fn a_button_down_reports_its_press_sample_once() {
+    // E24 M7 T8b (`h3_ui::press`): the OK's and the Cancel's press their `button.wav` each, taken
+    // once; a press off them (on the bar's edge) none; Enter the OK's.
+    let (mut view, manifest) = game();
+    set_army(
+        &mut view,
+        &[(0, "base:pikeman", 10), (2, "base:pikeman", 3)],
+    );
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let layout = layout();
+    let id = hero(&view);
+    let mut dialog = split::open(&sources, &view, (id, 0, 2).into(), (&layout.split, 0)).unwrap();
+    dialog.dialog.press([0, 0]);
+    assert!(dialog.dialog.sounds().is_empty());
+    dialog.dialog.press([177 + 52, 20 + 279]);
+    assert_eq!(dialog.dialog.sounds(), ["button.wav"]);
+    dialog.dialog.release();
+    dialog.dialog.press([177 + 246, 20 + 278]);
+    dialog.dialog.release();
+    dialog.dialog.key(Scan::plain(RETURN), "Return");
+    assert_eq!(dialog.dialog.sounds(), ["button.wav", "button.wav"]);
+    assert!(dialog.dialog.sounds().is_empty());
+}
+
+#[test]
+fn the_windows_over_a_screen_report_their_buttons_press_samples_a_held_one_none() {
+    // E24 M7 T8b (`h3_ui::press`): what shows over the hero screen (and the meeting) and over the
+    // army dialog gives its buttons' samples (`Child::sounds`): a box's, the creature dialog's, the
+    // split dialog's, each OK pressed once; a held one has no buttons.
+    let (mut view, manifest) = game();
+    set_army(
+        &mut view,
+        &[(0, "base:pikeman", 10), (2, "base:pikeman", 3)],
+    );
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let layout = layout();
+    let id = hero(&view);
+    let split = || split::open(&sources, &view, (id, 0, 2).into(), (&layout.split, 0)).unwrap();
+    let ok = [177 + 52, 20 + 279];
+    let laid = split().dialog.window.message;
+    let boxed = || {
+        let mut open = message::Open::new(laid.clone());
+        open.press(ok);
+        open
+    };
+    let creature = || {
+        let modal = Modal::new(
+            laid.clone(),
+            Hints::default(),
+            &mut Memory::new(Bugs::Fixed),
+        );
+        let mut open = creature::Open::new(modal, laid.clone(), (id, 0).into());
+        open.press(ok);
+        open
+    };
+    let split = || {
+        let mut open = split();
+        open.dialog.press(ok);
+        open
+    };
+    for (mut child, want) in [
+        (hero::Child::Told(boxed()), 1),
+        (hero::Child::Held(laid.clone()), 0),
+        (hero::Child::Creature(Box::new(creature())), 1),
+        (hero::Child::Split(Box::new(split())), 1),
+    ] {
+        assert_eq!(child.sounds(), vec!["button.wav"; want]);
+        assert!(child.sounds().is_empty());
+    }
+    for (mut child, want) in [
+        (army::Child::Creature(creature()), 1),
+        (army::Child::Held(creature()), 0),
+        (army::Child::Split(split()), 1),
+        (army::Child::Notice(boxed()), 1),
+    ] {
+        assert_eq!(child.sounds(), vec!["button.wav"; want]);
+    }
 }

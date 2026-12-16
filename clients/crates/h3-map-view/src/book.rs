@@ -21,6 +21,7 @@
 
 use alloc::collections::BTreeMap;
 use alloc::format;
+use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -289,6 +290,16 @@ impl Book {
             Some(Over::Told(open)) => open.moved(point) != BoxOutcome::Nothing,
             Some(Over::Held(_)) => false,
             None => self.open.hover(memory, (&self.layout, texts), point),
+        }
+    }
+
+    /// The press samples its OK box's OK started since they were last taken (E24 M7 T8b,
+    /// `h3_ui::press`), taken; the book's own items (its corners, bookmarks, tabs, places and
+    /// close) are DEF pictures and areas, no DEF button: none of theirs.
+    pub fn sounds(&mut self) -> Vec<String> {
+        match &mut self.over {
+            Some(Over::Told(open)) => open.sounds(),
+            _ => Vec::new(),
         }
     }
 

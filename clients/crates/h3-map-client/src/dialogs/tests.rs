@@ -30,6 +30,10 @@ impl Dialog for Probe {
         Ok(())
     }
 
+    fn sounds(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+
     fn closed(&self) -> Option<Closed> {
         self.closes
             .clone()
@@ -163,6 +167,9 @@ fn the_window_s_close_quits_and_nothing_follows_the_dialog_s_close() {
         fn draw(&mut self, _screen: &mut Screen) -> Result<(), String> {
             Ok(())
         }
+        fn sounds(&mut self) -> Vec<String> {
+            Vec::new()
+        }
         fn closed(&self) -> Option<Closed> {
             None
         }
@@ -273,4 +280,37 @@ fn the_graphics_options_read_from_the_settings_file_s_table() {
     // A folder where the file should be: does not read, the default's, told.
     assert_eq!(Graphics::read_file(&dir).1.len(), 1);
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_dialog_s_samples_are_play_s_effect_cues_then_its_music() {
+    // E24 M7 T8b: what the host plays after a pass's inputs (`cues`): each sample an effect, once.
+    struct Pressed(Vec<String>, Option<String>);
+    impl Dialog for Pressed {
+        fn input(&mut self, _input: &Input, _now: u64) {}
+        fn changed(&self) -> bool {
+            false
+        }
+        fn draw(&mut self, _screen: &mut Screen) -> Result<(), String> {
+            Ok(())
+        }
+        fn sounds(&mut self) -> Vec<String> {
+            core::mem::take(&mut self.0)
+        }
+        fn music(&mut self) -> Option<String> {
+            self.1.take()
+        }
+        fn closed(&self) -> Option<Closed> {
+            None
+        }
+    }
+    let mut dialog = Pressed(vec!["button.wav".into()], Some("town.mp3".into()));
+    assert_eq!(
+        cues(&mut dialog),
+        [
+            Cue::Effect("button.wav".into()),
+            Cue::Music("town.mp3".into())
+        ]
+    );
+    assert!(cues(&mut dialog).is_empty());
 }

@@ -1174,6 +1174,17 @@ impl Open {
         self.child.as_mut()
     }
 
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
+    /// `h3_ui::press`): the screen's own (its OK, each side's quests, Split and backpack arrows;
+    /// none for a disabled one),
+    /// then what shows over it (`hero::Child::sounds`), taken. Its host takes them after each
+    /// input: a window over it goes at its button's release.
+    pub fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = self.window.sounds();
+        sounds.extend(self.child.iter_mut().flat_map(Child::sounds));
+        sounds
+    }
+
     /// The selected stack (its side and slot) and the split mode (`swap_split_mode` 0x6A3D08).
     #[must_use]
     pub const fn selection(&self) -> (Option<(usize, u8)>, bool) {
