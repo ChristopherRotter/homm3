@@ -1040,8 +1040,34 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Sources: code reading (survey `docs/rules/surveys/E12-objects.md` §2.2, D-97); batch MOB-1's row 4 (`experiments/results/E12-batch-MOB-1d.md`, E12 T10: hot seat, red and blue allied, red's Disguise at Advanced: blue saw every stack as the best type, counts 0); VCMI; the wiki; design note `E12-design.md` §46.
 - Flag: `quirk.adventure.disguise_to_allies` (`DISGUISE_TO_ALLIES`, `QuirkFlag(91)`; registered by E12 T23; read by the quick view from E12 T33, `glance.rs`' `shown_stacks`)
 - Defaults: faithful = on (allies see the disguise, the team's army by slot withheld while disguised), strict-fixed = off (enemies only)
-- Regression test: E12 T33's (an ally's quick view both ways); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
-- Decided by / date: the user 2026-12-06 (E12 decision 16, ADV-Q70); confirmed by batch MOB-1 (E12 T10); the flag registered by E12 T23 (2026-12-14)
+- Regression test: `crates/h3-game/src/tests/disguise.rs`, `an_ally_sees_the_disguise_without_the_army_by_slot_under_adv_quirk_83_and_true_without_it` (both ways, E12 T33) and `an_ally_s_open_meeting_with_the_disguised_hero_shows_it_true_until_it_closes` (the meeting's true view, E12 T33's agent's call); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
+- Decided by / date: the user 2026-12-06 (E12 decision 16, ADV-Q70); confirmed by batch MOB-1 (E12 T10); the flag registered by E12 T23 (2026-12-14), read from E12 T33 (2026-12-16)
+
+### ADV-QUIRK-84 — Disguise's best-type loop weighs an empty slot as creature −1
+- Class: preserve, no flag (the survey's class, E12 increment 3's design note §46; A-71)
+- Context / rules affected: adventure, ADV-INF-008 (Disguise on the quick view; E12 T33)
+- Original behavior: below Expert, `hero_displayed_army` 0x52EAD0's loop over the seven slots (0x52EF91 to 0x52EFD8) tests the slot's index against −1 (0x52EF95) where it means the slot's type, so an empty slot (type −1) is compared as creature −1, whose AI value (+0x40) is a static 12; the first slot's type, empty or not, starts the best.
+- Intended/expected behavior: the best type over the non-empty stacks, the first in slot order on a tie (the loop's strict comparison): the original's result while every creature is worth more than 12.
+- Impact: none: every shipped creature is worth more than 12 (the least SoD's Peasant, 15), so an empty slot never wins and the result is the engine's.
+- Community status: not documented.
+- Sources: code reading (survey `docs/rules/surveys/E12-objects.md` §2.2, A-71; the loop read again at E12 T33); design note `E12-design.md` §46.
+- Flag: none (the result is the original's for every shipped pack)
+- Defaults: the original's result in every profile
+- Regression test: `crates/h3-map/src/tests/disguise.rs`, `every_shipped_creature_is_worth_more_than_an_empty_slot_s_12` (the RoE and SoD rulesets; the least the Peasant's 15); `crates/h3-game/src/tests/disguise.rs`, `each_disguise_level_shows_its_stacks_at_both_view_levels` (the tie to the first slot)
+- Decided by / date: the survey's class (E12 T1), kept by increment 3's design note §46 (accepted at ADV-Q75, 2026-12-11); built by E12 T33 (2026-12-16)
+
+### ADV-QUIRK-85 — The owner sees its own hero's quick view disguised
+- Class: harmless, not reproduced (no flag; E12 decision 62, ADV-Q75 (4): the user's choice, as recommended)
+- Context / rules affected: adventure, ADV-INF-008 (Disguise on the quick view; E12 T33), ADV-INF-007
+- Original behavior: `hero_displayed_army` 0x52EAD0 tests no viewer, so the owner's right-click popup of its own disguised hero shows the disguised types and counts too (A-72; batch MOB-1's row 4, its control: red saw its own hero disguised).
+- Intended/expected behavior: the owner's views of its own heroes stay true (`OwnHeroView`, the hero screen's army, which the original shows true too); the engine builds no quick view for the owner. A faithful client may draw its own hero's quick view disguised from its army, `DaySpells::disguise` and its faction (`h3_game::shown_stacks`; the map-client lane's inbox, E12 T33).
+- Impact: none: the owner learns or loses nothing either way (it knows its army from the hero screen).
+- Community status: not documented (the survey's "the owner keeps its true army" was the engine's choice; A-72).
+- Sources: code reading (survey `docs/rules/surveys/E12-objects.md` §2.2, §6.2); batch MOB-1's row 4 (`experiments/results/E12-batch-MOB-1d.md`, E12 T10); design note `E12-design.md` §46.
+- Flag: none (not reproduced)
+- Defaults: the engine's rule in every profile
+- Regression test: `crates/h3-game/src/tests/disguise.rs`, `an_enemy_sees_a_disguised_hero_as_its_army_s_best_type_until_the_new_day` (the owner's own views true while an enemy's is disguised)
+- Decided by / date: the user 2026-12-11 (ADV-Q75 (4), E12 decision 62); recorded by E12 T33 (2026-12-16)
 
 ### ADV-QUIRK-86 — Dimension Door takes the caster's own tile
 - Class: fix-optional (the user, 2026-12-15, MCL-Q220 (a): the original's under `faithful`, refused under `strict-fixed`)

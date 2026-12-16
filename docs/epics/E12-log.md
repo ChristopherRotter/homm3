@@ -1832,3 +1832,75 @@ also keeps a hero there from going armyless), re-run: `master`'s 4. `h3-protocol
 clients' workspace clean. CI's first run on the pull request: Clients green, its full coverage one
 region in `h3-protocol`'s fold (the meeting head's `if let` on the ally's quick view, whose else no
 test reaches; the lane's trap: a combinator), fixed.
+
+### T33, Disguise on the quick view (2026-12-16, `adventure/e12-t33`, not `cross-lane`)
+
+Decisions 16 and 62; increment 3's design note §46 (amended: the two readings, the two agent's
+calls); ADV-INF-008 new, ADV-INF-007 and GAM-TEM-004 amended. Taken whole (the queue's one
+session; the user told the plan and the two calls below at the start). Baseline: `master` 3cb54e8
+(#1717 merged before the session; CI and Clients green; the setup found its code verified, light
+gates only).
+
+**The reading** (0x52EF5C to 0x52F140, `scripts/exe.py`; `docs/exe/map.toml`'s entry amended): the
+tie below Expert is the first slot's (the first slot's type starts the best, `jle` at 0x52EFC5
+keeps it on equal value): the design's call confirmed. Expert compares each creature's faction
+(creature +0x0, 112 to 115 forced to −1 when map_kind is 0) with game +0x1F6B0 of the hero's owner
+(+0x22, −1 for an owner below 0), ids from 144 (117) down, the first on a tie: so an owner of
+faction −1 gets the most valuable **factionless** creature, not the army's best (the design's call
+amended); nothing matched keeps the true types (0x52F0C4). The count part: +0x10E against 2
+(0x52F12A), off being −1.
+
+**The engine** (`h3-game/src/glance.rs`): `shown_stacks((core, part), (army, disguise, faction),
+level)` (public, for a client that draws its own hero's view as the original, A-72): none at level
+0 or for an empty army; below Expert every stack the army's best by `ai_value` (`reduce` with a
+strict comparison: the first in slot order); at Expert the best creature of the faction but the
+war machines, from the highest id down, the highest id on a tie (the engine's ids keep the
+original's order apart from the three war machines, which sit between RoE's 117 and AB's
+creatures); from Advanced the count 0 (its word the first). `disguise_to` (crate): the hero's
+`DaySpells::disguise` for a viewer of another team, for an ally under `ADV-QUIRK-83`
+(`DISGUISE_TO_ALLIES`) but while the viewer's open meeting holds the hero
+(`GameState::meeting_ally_of`); `quick_view` takes the stacks from `shown_stacks`, keeps the level
+and the facts, withholds the army by slot while disguised, reads the owner's faction
+(`player_tavern(owner).faction`) only at Expert. No new event: a cast, a recast and the new day's
+clear change the views, which T32's `Glances` tells.
+
+**Agent's calls** (provisional, told to the user at the start; T35's review): (1) **an ally in an
+open meeting sees the disguised hero true** (stacks and army): the wire's `HeroStackGlanced`
+pairs each stack with the army's slot and the fold rebuilds the army by slot from the stacks'
+creatures and counts, so a disguised view keeping the met army would fold a false army (the
+queue's "keep the army while met" alone breaks the fold gate); the original opens no popup over
+its exchange screen, so nothing faithful is lost, and no protocol change. Not chosen: a wire
+field for the met army apart from the view (protocol v147, `cross-lane` server). (2) **The
+player's world** (`state/world.rs`): a view showing a count of 0 (only Disguise from Advanced, at
+the top level) gives `WorldShown::army` none, the type's guess; decided from the view alone, so
+two games the viewer cannot tell apart give one world (a test of the hero's true Disguise would
+break that); every other disguised view is taken as shown (deceived as a human). Property 1's new
+gap: the stacks and army by slot of a hero disguised to the viewer, since the world keeps no other
+player's day spells (`tests/world.rs`' `comparable` takes the list, `disguised_to`).
+
+**`ADV-QUIRK-84`** (preserve) and **`ADV-QUIRK-85`** (harmless, not reproduced) in the ledger;
+83's regression tests named. Inboxes: the ai lane (the world's rule, the gap), the map-client
+lane (the disguised views, A-72 with `shown_stacks`).
+
+**Tests:** `h3-game`'s `tests/disguise.rs` (new, 5): each Disguise level at view levels 1 and 2
+(off, 0, 1, 2, 3 with a faction and without, the cart a war machine left out, level 0, an empty
+army, the tie both ways); an enemy's view after a cast at None told, the owner's views true, the
+world's army as shown, the new day's clear told; Expert on Magic Plains for a factionless owner
+(the casts' rules have no town record, so no faction choice: the faction's best is the first
+test's) with the counts 0 and a lower recast told; an ally under the flag (disguised, the army
+withheld, the facts the hero's) and without it (true); an open meeting's true view told after the
+meeting's parts and its close's disguised view. `casts.rs`' fixture takes a core edit
+(`cast_core_with`, `cast_rules_on`). `h3-map`'s `tests/disguise.rs` (new, 2): every non-war-machine
+creature of the RoE and SoD rulesets worth more than 12 (SoD's least the Peasant's 15); Expert's
+creature there (Castle the Archangel, Conflux the Phoenix, none the Azure Dragon in SoD, RoE's
+factionless best (the Diamond Golem) and Castle's).
+
+**Measured:** not benched: `quick_view` runs only in `observe` and a recording sink's `Glances`,
+which no gated workload builds (T32's measurement: +0.0002 % with the same paths); CI's bench gate
+stands for it.
+
+**Verify:** scoped with original data: all pass but `fmt` (fixed, re-checked) and coverage
+(`master`'s 4, `setup.rs:968`'s Catapult wear); `bench-check` passed (898 s), determinism and
+the original-data step too. `h3-protocol` 286 and `h3-server` 206 pass (the fold gate with the
+meeting's true view); `cargo check --workspace --all-targets` clean. `check-lane` passes (the
+lane's paths, the ai and map-client inboxes, `docs/exe/map.toml`): not `cross-lane`.
