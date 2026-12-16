@@ -15,6 +15,7 @@ use alloc::vec::Vec;
 
 use h3_content::{ResourceId, TerrainId};
 use h3_contracts::PlayerId;
+use h3_kernel::order::sort_by_unique_key;
 
 use super::AdventureState;
 use crate::persistent::BitGrid;
@@ -171,7 +172,9 @@ impl AdventureState {
             sights.push(WorldSight { pos, kind, owner });
         }
         // One sight a tile, so the tile is a unique key.
-        sights.sort_unstable_by_key(|sight| (sight.pos.level, sight.pos.y, sight.pos.x));
+        let _ = sort_by_unique_key(&mut sights, |sight| {
+            (sight.pos.level, sight.pos.y, sight.pos.x)
+        });
         let expert_earth = effect == AdventureSpell::ViewEarth && mastery >= EXPERT;
         let (ground, flat) = if expert_earth {
             (self.ground(explored), self.flat(part, &hidden))
