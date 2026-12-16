@@ -42,8 +42,21 @@ use crate::paint::Painter;
 use crate::window::Session;
 
 /// What the result window is laid out with besides the battle (the battle client's): its asset
-/// tables and its layout.
-type Sources<'s> = (&'s Tables, &'s BattleLayout);
+/// tables, its layout and its catalogue ([`catalogue`]).
+pub(crate) type Sources<'s> = (&'s Tables, &'s BattleLayout, &'s Catalogue);
+
+/// The battle client's catalogue (`h3_battle_client::log::catalogue`: its keys over its asset
+/// `tables`, its own pack, the original's of `install`'s archives and executable), whose words the
+/// boxes and the result window take: the map's own catalogue holds none of the battle's keys
+/// (E24 M8 T6c stage 4b: the result window over the map showed its keys).
+///
+/// # Errors
+/// An archive or the executable missing; a key the tables do not give.
+pub(crate) fn catalogue(tables: &Tables, install: &Path) -> Result<Catalogue, String> {
+    let archives = h3_battle_client::lods::Lods::open(install)?;
+    let exe = h3_battle_client::text::executable(install)?;
+    h3_battle_client::log::catalogue(tables, &archives, &exe)
+}
 
 /// The battle client's layout from the client workspace (`layouts/battle.toml`).
 ///
@@ -79,7 +92,8 @@ fn end_of(battle: &GameBattle) -> Option<&Observation> {
 }
 
 /// `question`'s box over the map (E24 M8 T6c): its text the battle client's (the hero its side's
-/// in `battle`'s first snapshot, its name through `catalogue`), laid out by `painter`, at `at`;
+/// in `battle`'s first snapshot, its name through the battle client's `catalogue`), laid out by
+/// `painter`, at `at`;
 /// `answer` the record's.
 ///
 /// # Errors
@@ -116,7 +130,7 @@ fn question(
 /// A file of it is in no archive or does not decode.
 fn result(
     painter: &mut Painter<'_>,
-    (tables, layout): Sources<'_>,
+    (tables, layout, catalogue): Sources<'_>,
     (battle, rules): (&GameBattle, Option<&GameRuleset>),
     at: u32,
 ) -> Result<Option<HiddenResult>, String> {
@@ -133,7 +147,7 @@ fn result(
         manifest: &battle.record.header.manifest,
         tables,
         ruleset: rules.map(GameRuleset::battle),
-        catalogue: &assets.tables.texts,
+        catalogue,
         layout,
         bugs: assets.bugs,
     };
@@ -156,7 +170,7 @@ fn result(
 /// The host's; the box does not lay out; the record does not read.
 pub(crate) fn pass(
     s: &mut dyn Session,
-    painter: &mut Painter<'_>,
+    (painter, catalogue): (&mut Painter<'_>, &Catalogue),
     (start, replay): (&mut Start, &mut Replay),
     asked: BattleAsked,
     ms: u32,
@@ -182,7 +196,6 @@ pub(crate) fn pass(
     {
         let (record, _) = s.record()?;
         let fought = battle_of(&record.header, &record.messages, battle);
-        let catalogue = &painter.assets().tables.texts;
         let ask = question(painter, (asked_now, fought.as_ref()), catalogue, (ms, None))?;
         replay.hidden_ask(battle, &ask);
         start.add_hidden_ask(battle, &ask);
@@ -225,7 +238,7 @@ pub(crate) fn fought(
 pub(crate) fn record(
     painter: &mut Painter<'_>,
     start: &mut Start,
-    path: &Path,
+    (path, install): (&Path, &Path),
 ) -> Result<(), String> {
     let mut fights: Vec<&mut Fight> = Vec::new();
     for found in &mut start.finds {
@@ -251,10 +264,11 @@ pub(crate) fn record(
         h3_battle_client::assets::ALL,
     )?;
     let layout = layout()?;
+    let texts = catalogue(&tables, install)?;
     for fight in fights {
         fight.hidden = Some(record_boxes(
             painter,
-            (&tables, &layout),
+            (&tables, &layout, &texts),
             &record,
             fight.battle,
         )?);
@@ -262,7 +276,7 @@ pub(crate) fn record(
     for defend in &mut defends {
         defend.hidden = Some(record_boxes(
             painter,
-            (&tables, &layout),
+            (&tables, &layout, &texts),
             &record,
             defend.battle,
         )?);
@@ -323,7 +337,7 @@ fn record_boxes(
         Some(Outcome::Surrender { side }) => surrendered && Some(side) == viewer,
         _ => false,
     };
-    let catalogue = &painter.assets().tables.texts;
+    let catalogue = sources.2;
     let mut asks = Vec::new();
     for (k, &q) in asked.iter().enumerate() {
         let next_offer = matches!(asked.get(k + 1), Some(Question::Offer { .. }));

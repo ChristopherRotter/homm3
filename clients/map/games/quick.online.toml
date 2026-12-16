@@ -1,12 +1,16 @@
 # E24 M8 T6c (design-m8 §8.39): the map of `quick.online.window.sh` (a situation's, written by
-# `h3-map-view situation`). Red's hero on (5, 5) with five Archers between two savage stacks of 15
-# Peasants that never flee (each `seq-battle-won`'s: the power's ratio about 3, the Archers shoot
-# them before they reach them): (5, 4) fought on day 1 under Auto Combat in the battle window, (5, 6)
-# on day 2 with Quick Combat on, hidden. Red's town out of the way, Blue's hero far off.
+# `h3-map-view situation`). Red's hero on (5, 5) with five Archers and 2000 experience (the
+# retreat test asks of a hero with at least that much, BAT-AI-024; its levels the game's at the
+# start), beside three savage stacks that never flee: 15 Peasants on (5, 4) (each `seq-battle-won`'s:
+# the power's ratio about 3, the Archers shoot them before they reach them) fought on day 1 under
+# Auto Combat in the battle window, 15 Peasants on (5, 6) on day 2 with Quick Combat on (hidden,
+# won), 50 Royal Griffins on (6, 5) on day 3 (hidden; the odds overwhelming: the server's computer
+# asks Red whether to retreat, its OK the Retreat; no offer against monsters). Red's town (16,
+# 12) its Tavern's (the standard set's), Blue's hero far off.
 size = 36
 terrain = "grass"
 heroes = [
-    { at = [5, 5], class = 2, map_army = [[2, 5]] },
+    { at = [5, 5], class = 2, map_army = [[2, 5]], experience = 2000 },
     { at = [32, 32], owner = 1 },
 ]
 towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
@@ -21,3 +25,8 @@ monster = { count = 15, disposition = 4, never_flees = true }
 def = "AVWpeas.def"
 at = [5, 6]
 monster = { count = 15, disposition = 4, never_flees = true }
+
+[[objects]]
+def = "AVWgrix0.def"
+at = [6, 5]
+monster = { count = 50, disposition = 4, never_flees = true }

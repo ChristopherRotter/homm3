@@ -7,8 +7,10 @@
 # window's OK clicked; End Turn. Day 2: Quick Combat turned on at the view's first pass of the day
 # (`--quick-combat 2`: a seat's window lends no system options); the step south onto the other 15
 # Peasants: a hidden battle, no battle hosted, the server plays Red's side as its own commands,
-# the result window over the map, its OK clicked; End Turn. Day 3: quit (Escape: the window's
-# report, its check and the record's).
+# the result window over the map, its OK clicked; End Turn. Day 3: the step east onto the 50
+# Royal Griffins: a hidden battle whose question the server asks Red (the box over the map), its
+# OK the Retreat, the result window over the map; End Turn; quit (Escape: the window's report, its
+# check and the record's).
 #
 # The window opens black while the server waits for Blue's seat: the view's frame (its gold at
 # (5, 5)) is awaited first, and again after a battle (the map back). The days are awaited by the
@@ -36,7 +38,7 @@ shot day1-after-battle
 key e
 wait 1.5
 key Return
-# day 2, colour 0: Quick Combat on at the day's first pass; the step south: a hidden battle
+# day 2, colour 0: Quick Combat on at the day's first pass; the step south: a hidden battle won
 await 774 584 ffffff 120
 wait 3
 key Down
@@ -49,8 +51,22 @@ shot day2-after-battle
 key e
 wait 1.5
 key Return
-# day 3, colour 0: Red's turn again; quit
+# day 3, colour 0: the step east onto the Royal Griffins: a hidden battle whose question (GENRLTXT
+# 414 over the map, its Cancel's symbol (441, 349) `ffefbd`) is answered OK (Enter): the Retreat,
+# the result window over the map; End Turn (no hero left: no reminder); quit
 await 774 587 ffffff 120
 wait 2
-shot day3
+key Right
+await 441 349 ffefbd 60
+wait 1
+shot day3-asked
+key Return
+await 582 542 e7cb6b 60
+wait 1
+shot day3-result
+click 582 542
+wait 2
+shot day3-after-battle
+key e
+wait 3
 quit

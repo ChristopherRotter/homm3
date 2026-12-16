@@ -105,6 +105,7 @@ fn play(options: &Options) -> Result<String, String> {
         path: &options.record,
         map: &options.record_map,
         packs: &options.packs,
+        install: &options.install,
     };
     let (setup, end) = paint::for_record(&assets, record, window::RECORD_LIMIT)?;
     let paint::Setup {

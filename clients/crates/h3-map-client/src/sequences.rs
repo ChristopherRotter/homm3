@@ -227,6 +227,7 @@ impl Context<'_> {
             path,
             map,
             packs: &options.packs,
+            install: &options.install,
         });
         let setup = paint::for_sequence(
             self.assets,

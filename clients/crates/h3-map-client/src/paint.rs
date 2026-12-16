@@ -129,6 +129,9 @@ pub struct Record<'p> {
     pub path: &'p Path,
     pub map: &'p Path,
     pub packs: &'p Path,
+    /// The installation, whose texts a hidden battle's boxes take (E24 M8 T6c,
+    /// `crate::hidden::catalogue`).
+    pub install: &'p Path,
 }
 
 /// What a sequence takes from a record (E24 M4 T4a2): its start and turns' tables, applied after
@@ -565,9 +568,9 @@ pub fn for_record<'a>(
     limit: u32,
 ) -> Result<(Setup<'a>, u32), String> {
     let (bytes, raw) = read_map(record.map)?;
-    let path = record.path;
+    let (path, install) = (record.path, record.install);
     let played = played(assets, &raw, &bytes, record)?;
-    for_played(assets, &raw, &played, (limit, path))
+    for_played(assets, &raw, &played, (limit, (path, install)))
 }
 
 /// A live start (E24 M5 T3b, the hot seat's view of a human: `engine::live`; T2b's start a record
@@ -1137,7 +1140,7 @@ fn for_played<'a>(
     assets: &'a Assets<'a>,
     raw: &RawMap,
     played: &Played,
-    (limit, record): (u32, &Path),
+    (limit, record): (u32, (&Path, &Path)),
 ) -> Result<(Setup<'a>, u32), String> {
     let (mut painter, mut start) = played_start(assets, Drawing::File(raw), played)?;
     // Its hidden battles' boxes from the record (E24 M8 T6c, design-m8 §8.39), before the record

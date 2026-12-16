@@ -11,7 +11,9 @@
 # Combat turned on at the view's first pass (`--quick-combat 2`, *provisional*: a seat's window
 # lends no system options), the battle against the other 15 Peasants hidden: nothing hosted, the
 # server plays Red's side (its commands unnumbered, the host's), the result window over the map;
-# day 3 quit.
+# day 3: the hidden battle against 50 Royal Griffins, the server's computer asking Red whether to
+# retreat (`GameAsked` with no number, the box over the map), its OK the Retreat (Red's numbered
+# command), the result window over the map; End Turn and quit.
 #
 #   clients/map/games/quick.online.window.sh [--keep]
 #
@@ -19,14 +21,15 @@
 # xdotool, Xvfb and ImageMagick (as `h3play.py`); builds `h3-server` (the root's workspace) and
 # `h3-map-view` (the clients', release: the window's frames are read back as they are made). PORT=
 # the server's port (7979), SECONDS_RUN= the window's seconds (`--check`, 300), DAYS= Blue's day
-# limit (3), COMMANDS= another command file.
+# limit (3: it leaves at day 4), COMMANDS= another command file.
 #
 # The expectations: each seat ends well (Red's window's check held: every frame read back exact,
 # every frame made afresh the same, the headless loop's check of the whole view the same); Red's
-# report holds day 1's battle hosted and closed, Quick Combat sent on day 2, day 2's hidden
-# battle's end with nothing hosted; the server's journal holds Red's two steps, its two End Turns,
-# its Quick Combat on as its numbered command, day 1's battle commands numbered as Red's (Auto
-# Combat's) and day 2's unnumbered (the host's), none the system's; each seat's record is the
+# report holds day 1's battle hosted and closed, Quick Combat sent on day 2, two hidden battles'
+# ends with nothing hosted, day 3's question and its OK; the server's journal holds Red's three
+# steps, its three End Turns, its Quick Combat on as its numbered command, day 1's battle
+# commands numbered as Red's (Auto Combat's), day 2's unnumbered (the host's), day 3's Retreat
+# numbered (the answer's), none the system's; each seat's record is the
 # server's from its first message (checked by each client against the server's at its end, byte
 # for byte). It prints both reports and ends 0 when all came; --keep keeps the scratch directory
 # (the server's log and journal, `data/whole/1.journal`; Red's report and its screens under
@@ -124,32 +127,37 @@ count() {
     [ "$(grep -cE -- "$2" "$1")" = "$3" ] \
         || { echo "not $3 in $(basename "$1"): $2" >&2; failed=1; }
 }
-# Red's window: its check whole, day 1's battle hosted and closed, the setting sent, day 2's
-# hidden battle with nothing hosted, its record.
+# Red's window: its check whole, day 1's battle hosted and closed, the setting sent, two hidden
+# battles with nothing hosted, day 3's question and its answer, its record.
 expect "$report" "read back: ([0-9]+) of \\1 frames exact"
 expect "$report" "afresh: ([0-9]+) of \\1 frames made as the same frame"
 expect "$report" "headless: ([0-9]+) of \\1 changes shown as the headless loop's\$"
 count "$report" " ms: the battle hosted, [0-9]+ frames shown, closed: " 1
 count "$report" " ms: day 2: Quick Combat on \\(1 sent\\)\$" 1
-count "$report" " ms: the hidden battle's end came at [0-9]+ ms, nothing hosted\$" 1
+count "$report" " ms: the hidden battle's end came at [0-9]+ ms, nothing hosted\$" 2
+count "$report" " ms: the hidden battle asks Retreat over the map\$" 1
+count "$report" " ms: the hidden battle's question 0 answered OK\$" 1
 expect "$report" "^the seat's record: the server's, messages 1 to [0-9]+\$"
 expect "$work/blue.txt" "^the seat's record: the server's, messages 1 to [0-9]+\$"
-# Red's commands as the server took them (its journal): its two steps, its two End Turns, its
-# Quick Combat numbered; day 1's battle commands numbered as Red's (Auto Combat's `GameAuto`),
-# day 2's unnumbered (the host's hidden battle); none the system's.
+# Red's commands as the server took them (its journal): its three steps, its three End Turns,
+# its Quick Combat numbered; day 1's battle commands numbered as Red's (Auto Combat's
+# `GameAuto`), day 2's unnumbered (the host's hidden battle), day 3's Retreat numbered (the
+# question's OK, `GameAutoAnswer`); none the system's.
 journal=$work/data/whole/1.journal
-for command in "0 move 0 5,4,0" "0 move 0 5,6,0"; do
+for command in "0 move 0 5,4,0" "0 move 0 5,6,0" "0 move 0 6,5,0"; do
     grep -qF -- "\"command\":\"$command\"" "$journal" \
         || { echo "missing in the journal: $command" >&2; failed=1; }
 done
-[ "$(grep -cF '"command":"0 end-turn"' "$journal")" = 2 ] \
-    || { echo "the journal: not two End Turns of Red's" >&2; failed=1; }
+[ "$(grep -cF '"command":"0 end-turn"' "$journal")" = 3 ] \
+    || { echo "the journal: not three End Turns of Red's" >&2; failed=1; }
 grep -qE '"Numbered":\{"seq":[0-9]+,"command":"0 quick-combat on"' "$journal" \
     || { echo "the journal: no Quick Combat of Red's numbered" >&2; failed=1; }
 grep -qE '"Numbered":\{"seq":[0-9]+,"command":"0 battle ' "$journal" \
     || { echo "the journal: no numbered battle command of Red's (day 1)" >&2; failed=1; }
 grep -qF '"Command":{"command":"0 battle ' "$journal" \
     || { echo "the journal: no unnumbered battle command of Red's (day 2)" >&2; failed=1; }
+grep -qE '"Numbered":\{"seq":[0-9]+,"command":"0 battle retreat"' "$journal" \
+    || { echo "the journal: no numbered Retreat of Red's (day 3)" >&2; failed=1; }
 [ "$(grep -cF '"command":"system for 0 battle ' "$journal")" = 0 ] \
     || { echo "the journal: a battle command of the system's for Red" >&2; failed=1; }
 exit "$failed"

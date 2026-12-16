@@ -1425,7 +1425,12 @@ fn load_keys(path: Option<&Path>) -> Result<(Keys, String), String> {
 /// `<map>/situations/`; and what it is.
 fn set_up<'a>(assets: &'a Assets<'a>, options: &Options) -> Result<(Setup<'a>, String), String> {
     if let Some((path, map, packs)) = &options.record {
-        let record = paint::Record { path, map, packs };
+        let record = paint::Record {
+            path,
+            map,
+            packs,
+            install: &options.install,
+        };
         let (setup, end) = paint::for_record(assets, record, RECORD_LIMIT)?;
         let what = format!(
             "the record {} ({} inputs to its end at {end} ms)",
@@ -1958,6 +1963,14 @@ pub(crate) fn window(
                 h3_battle_client::assets::ALL,
             )?;
             Some((battle_tables, manifest))
+        }
+        _ => None,
+    };
+    // A hidden battle's boxes' words in play (E24 M8 T6c): the battle client's catalogue, read at
+    // the start with its tables.
+    let hidden_texts = match (&army_sources, &result_layout) {
+        (Some((battle_tables, _)), Some(_)) => {
+            Some(crate::hidden::catalogue(battle_tables, &options.install)?)
         }
         _ => None,
     };
@@ -4486,15 +4499,17 @@ pub(crate) fn window(
         // asked laid out over the map (`hidden::pass`, the frames made ahead made again); once
         // over, its return as a shown battle's below, its result window over the map in place of
         // the switch.
-        let hidden_over = match (session.as_deref_mut(), replay.battle_asked()) {
-            (Some(s), Some(asked)) if asked.hidden && asked.at <= ms && pending.is_empty() => {
+        let hidden_over = match (session.as_deref_mut(), replay.battle_asked(), &hidden_texts) {
+            (Some(s), Some(asked), Some(texts))
+                if asked.hidden && asked.at <= ms && pending.is_empty() =>
+            {
                 let before = (
                     replay.hidden_asked(),
                     start.host.as_ref().map(|h| h.hidden.len()),
                 );
                 let over = crate::hidden::pass(
                     s,
-                    &mut painter,
+                    (&mut painter, texts),
                     (&mut start, &mut replay),
                     asked,
                     ms,
@@ -4678,9 +4693,9 @@ pub(crate) fn window(
             let runs = s.returned(host_ms(win))?;
             // A hidden battle's result window over the map (E24 M8 T6c, design-m8 §8.39): laid out
             // from its first and last snapshot in the record, shown from now.
-            let hidden = match (&army_sources, &result_layout, asked.hidden) {
-                (Some((battle_tables, _)), Some(layout), true) => {
-                    let sources = (battle_tables, layout);
+            let hidden = match (&army_sources, &result_layout, &hidden_texts, asked.hidden) {
+                (Some((battle_tables, _)), Some(layout), Some(texts), true) => {
+                    let sources = (battle_tables, layout, texts);
                     crate::hidden::fought(s, &mut painter, sources, asked.battle, ms)?
                 }
                 _ => None,
