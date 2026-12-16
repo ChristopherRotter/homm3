@@ -3,7 +3,8 @@
 use std::error::Error;
 
 use h3_adventure::{
-    Chest, Find, FindContent, Gift, Gives, KEY_COLOURS, ObjectKind, Pickup, Pyramid, TileMask, Turn,
+    Chest, Find, FindContent, Gift, Gives, KEY_COLOURS, ObjectKind, ObjectTypeId, Pickup, Pyramid,
+    TileMask, Turn,
 };
 use h3_content::{ResourceId, SkillId};
 
@@ -3366,6 +3367,73 @@ fn the_base_pack_binds_the_adventure_spells() {
     }
     assert!(matches!(
         parse("[[spell]]\nspell = \"a:b:c\"\neffect = \"fly\"\n"),
+        Err(AdventurePackError::Key(_))
+    ));
+}
+
+// covers: ADV-INF-010
+#[test]
+fn the_base_and_sod_packs_name_the_flat_types() {
+    // E12 T34a (decision 74): base's six (the special grounds of RoE, the Ore Pit, the Gem Pond,
+    // the Whirlpool, the hole), sod's ten special grounds, ab none (the original-data step checks
+    // them against SoD's Objects.txt).
+    let base_flat = [
+        "base:cursed_ground",
+        "base:magic_plains",
+        "base:ore_pit",
+        "base:gem_pond",
+        "base:whirlpool",
+        "base:hole",
+    ];
+    let sod_flat = [
+        "sod:clover_field",
+        "sod:cursed_ground",
+        "sod:evil_fog",
+        "sod:favorable_winds",
+        "sod:fiery_fields",
+        "sod:holy_ground",
+        "sod:lucid_pools",
+        "sod:magic_clouds",
+        "sod:magic_plains",
+        "sod:rocklands",
+    ];
+    let (_, base) = compile(&ORIGINAL_PACKS[..1], PROFILE).unwrap();
+    let (_, sod) = compile(&ORIGINAL_PACKS, PROFILE).unwrap();
+    fn flat(part: &AdventureRuleset) -> Vec<&str> {
+        let mut keys: Vec<&str> = (part.object_types().iter().enumerate())
+            .filter(|&(index, _)| {
+                ObjectTypeId::from_index(index).is_some_and(|id| part.is_flat(id))
+            })
+            .map(|(_, ty)| ty.key.as_str())
+            .collect();
+        keys.sort_unstable();
+        keys
+    }
+    let sorted = |keys: &[&'static str]| {
+        let mut keys = keys.to_vec();
+        keys.sort_unstable();
+        keys
+    };
+    assert_eq!(flat(&base), sorted(&base_flat));
+    assert_eq!(
+        flat(&sod),
+        sorted(&[&base_flat[..], &sod_flat[..]].concat())
+    );
+    let pack = parse("[adventure_flat]\ntypes = [\"pond\", \"q:hole\"]\n").unwrap();
+    assert_eq!(pack.flat, [key_of("p:pond"), key_of("q:hole")]);
+    assert!(parse("").unwrap().flat.is_empty());
+    for text in [
+        "[adventure_flat]\ntypes = \"pond\"\n",
+        "[adventure_flat]\nbogus = 1\n",
+        "[adventure_flat]\n",
+    ] {
+        assert!(
+            matches!(parse(text), Err(AdventurePackError::Syntax(_))),
+            "{text}"
+        );
+    }
+    assert!(matches!(
+        parse("[adventure_flat]\ntypes = [\"a:b:c\"]\n"),
         Err(AdventurePackError::Key(_))
     ));
 }

@@ -1311,8 +1311,8 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   player, (effect, mastery)) -> WorldView`** (`state/world_view.rs`; an empty view for any other
   effect): **`WorldView { sights, ground, flat }`**. `sights: Vec<WorldSight { pos, kind, owner }>`,
   at most one a tile, in tile order: a hero on the map's tile gives `Hero` (from Advanced Air) and
-  nothing else; else the tile's object (`tile_index`, the visit's) of a shown kind unless an empty
-  boat lies there; **`SightKind { Pile(ResourceId), Mine(ResourceId), AbandonedMine, Artifact,
+  nothing else; else the tile's object (`tile_index`, the visit's) of a shown kind (an empty
+  boat never lies on an entrance: the setup refuses one there, no move leaves one); **`SightKind { Pile(ResourceId), Mine(ResourceId), AbandonedMine, Artifact,
   Hero, Town }`**: an abandoned mine a kind of its own, its owner, never its drawn resource
   (decision 75, `ADV-QUIRK-87`: the client draws the original's wood-pile symbol). At Expert Earth
   **`ground: Vec<WorldGround { pos, terrain, road, river }>`**, every tile the team has not

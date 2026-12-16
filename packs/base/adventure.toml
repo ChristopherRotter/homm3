@@ -10,6 +10,16 @@
 # typed test comes first.
 scenery = [[114, 161], [165, 211]]
 
+# ADV-INF-010 (E12 T34a, decision 74; increment 3's design note §48): the object types whose
+# pictures lie flat on the ground, which Expert View Earth shows on unexplored tiles. Code reading:
+# view_world_flat_pass 0x5F9ED0 draws a cell's flat templates, any class, on an unexplored cell
+# when view_world_terrain is set. Original data: SoD's Objects.txt, the templates' last column:
+# every template of classes 21, 46, 111 and of class 53's subclasses 2 and 5 flat; the hole's
+# (124) 7 of 8, its class a decoration that 0x5F82E0 draws there anyway. Checked by
+# h3-pack-adventure's original-data step.
+[adventure_flat]
+types = ["cursed_ground", "magic_plains", "ore_pit", "gem_pond", "whirlpool", "hole"]
+
 [params]
 # ADV-MOV-004: a step on terrain native to every creature of the army costs as on dirt. Wiki
 # (Movement): "the penalty is removed"; VCMI 1.7.5 lib/GameConstants.h BASE_MOVEMENT_COST = 100.

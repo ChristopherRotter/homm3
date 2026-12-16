@@ -66,7 +66,7 @@ epic   = "E31"
 [[stub]]
 id     = "ADV-STUB-19"
 where  = "crates/h3-game/src/state/cast.rs::GameState::check_cast"
-reason = "View Earth and View Air (the original's adventure_spell cases 3 and 5) are bound in the adventure part since v35 (E12 T28a) but `AdventureSpell::cast_on_map` keeps them out of the casts: a cast of one is refused as not cast on the map (`MapCastError::NotOnMap`) and neither is listed, until their views land (E12 T34); Visions and Disguise are cast since E12 T28b (their day levels) (E08 decision 406; E12's increment 3 design note sections 42 and 48)"
+reason = "View Earth and View Air (the original's adventure_spell cases 3 and 5) are bound in the adventure part since v35 (E12 T28a) but `AdventureSpell::cast_on_map` keeps them out of the casts: a cast of one is refused as not cast on the map (`MapCastError::NotOnMap`) and neither is listed, until their cast tells the view (E12 T34b; the view itself is built since E12 T34a, `AdventureState::world_view`); Visions and Disguise are cast since E12 T28b (their day levels) (E08 decision 406; E12's increment 3 design note sections 42 and 48)"
 epic   = "E12"
 
 # --- server (SRV-STUB-<n>) ---
