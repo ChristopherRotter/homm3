@@ -7,16 +7,17 @@
 //! carries yet stays as it was, each a gap for the adventure and town lanes (SRV-Q26, SRV-Q27):
 //! a reveal's tiles, objects, heroes and towns; an object or boat coming into sight without a
 //! reveal; two changes told to nobody who sees them; the views of an
-//! offer, a choice, a University, a hire dialog, a market, an Altar and a Hill Fort; a town's or a map garrison's view moved by a
-//! Visions holder's reach; and the values the rules derive (where an added artifact or joined creatures land, a
+//! offer, a choice, a University, a hire dialog, a market, an Altar and a Hill Fort; and the
+//! values the rules derive (where an added artifact or joined creatures land, a
 //! capped gain, what a new owner's team sees of an object). The
 //! battle is its snapshots' (SRV-Q27 (1)): its events are the battle client's, and the fold only
 //! ends it.
 //!
-//! Each gap is a stub (`SRV-STUB-4`, `-6`, `-10`, `-11` and the town lane's `TWN-STUB-13`,
-//! `docs/stubs.toml`, marked where its event is folded), lifted when its lane's events carry it
-//! (`SRV-STUB-2`, a hero's movement points, by `MovementChanged`; `SRV-STUB-3`, a hero coming
-//! into sight, by `HeroSighted`, E24 M5 T11b) or the session tells it after a command (E24 M8 T3:
+//! Each gap is a stub (`SRV-STUB-4`, `-6`, `-10`, `-11`, `docs/stubs.toml`, marked where its
+//! event is folded), lifted when its lane's events carry it (`SRV-STUB-2`, a hero's movement
+//! points, by `MovementChanged`; `SRV-STUB-3`, a hero coming into sight, by `HeroSighted`, E24 M5
+//! T11b; the town lane's `TWN-STUB-13`, a view a Visions holder's reach moved, by `TownChanged`
+//! and `GarrisonChanged`, E12 T30) or the session tells it after a command (E24 M8 T3:
 //! the decision views, `SRV-STUB-5`, by `GameDecision`; an own hero's army, `-9`, by
 //! `GameArmies`; its details, `-7`, `-8` and `-6`'s own heroes' part, by `GameDetails`; its quest
 //! log, which no event changes, by `GameQuests`, E12 T17). A
@@ -318,8 +319,8 @@ impl GameObservation {
             // Told after its dialog closed, with its group.
             GameEvent::GroupLost { .. } => {}
             // The viewer's whole view of the town but its anchor, faction and name; its stacks
-            // and its income lines follow (E09 T18b2a). A change of a Visions holder's reach is
-            // not told (stub: TWN-STUB-13).
+            // and its income lines follow (E09 T18b2a); since E12 T30 also after a change of a
+            // Visions holder's reach.
             GameEvent::TownChanged {
                 player: _,
                 town,
@@ -476,8 +477,8 @@ impl GameObservation {
             // client makes it with `ThievesGuild::see`).
             GameEvent::ThievesGuildSeen { .. } | GameEvent::GuildPartSeen { .. } => {}
             // The viewer's whole view of a map garrison, its stacks following (E08 T114b,
-            // ADV-GAR-006): put in its place, a garrison the viewer did not see yet too. A change
-            // of a Visions holder's reach is not told (stub: TWN-STUB-13).
+            // ADV-GAR-006): put in its place, a garrison the viewer did not see yet too; since E12
+            // T30 also after a change of a Visions holder's reach.
             GameEvent::GarrisonChanged {
                 player: _,
                 object_type,

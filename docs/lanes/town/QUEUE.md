@@ -22,15 +22,6 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
   its `recruit_source` still refuses the dwelling there (`NotStanding`; play hires through the
   standing horde of its line and step instead). Should `Town::standing` (or the base hordes'
   `supersedes`, which `h3_towns::build`'s offers also read, TWN-BLD-003) say so too?
-- 2026-11-10 (the server lane, E16 M5 T3d; **for when `TWN-STUB-13` is lifted**): your
-  `TownChanged`, `TownStackSeen` and `TownIncomeSeen` (E09 T18b2a) are mapped and folded in
-  `h3-protocol` (the fold replaces the viewer's town view); `SRV-STUB-12` and `-13` are lifted.
-  The fold gate (`h3-protocol`'s `tests/game_fold.rs`, the 55 golden replays) now exempts the
-  garrisons and the town owner facts only for a reveal and for `TWN-STUB-13` (3 viewer-commands:
-  another team's town falling from level 3 to 2 as a Visions holder's reach is lost). Once
-  Visions' reach is told, the gate fails with "lift [...] from it": drop `VISIONS` from those two
-  parts in the same pull request (`cross-lane`), as a new event field or variant is mapped there
-  (the global trap). This note replaces the server lane's of 2026-11-09 (T3c2).
 - 2026-11-04 (the client lane, E17 M6 T3c3, `client/e17-m6-t3c3`; **when you change
   `h3-towns`' or `h3-pack-towns`' public API**): the battle client's binary now compiles the packs'
   town part (`h3_pack_towns::compile`) and reads `TownRuleset::town`, `TownRecord::building` and

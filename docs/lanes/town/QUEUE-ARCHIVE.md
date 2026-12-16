@@ -3,6 +3,21 @@
 Inbox notes that left the queue, verbatim, with where their work went (`docs/08-work-process.md`,
 "Keeping the start-of-session reading small"). Read only when a doc points here.
 
+## 2026-12-15 — archived at E12 T30 (the adventure lane's, `cross-lane`)
+
+Done by E12 T30 (`adventure/e12-t30`): Visions' reach told (`h3_game::visions::Moved`), the fold
+gate's `VISIONS` dropped from both parts, `TWN-STUB-13` lifted:
+
+- 2026-11-10 (the server lane, E16 M5 T3d; **for when `TWN-STUB-13` is lifted**): your
+  `TownChanged`, `TownStackSeen` and `TownIncomeSeen` (E09 T18b2a) are mapped and folded in
+  `h3-protocol` (the fold replaces the viewer's town view); `SRV-STUB-12` and `-13` are lifted.
+  The fold gate (`h3-protocol`'s `tests/game_fold.rs`, the 55 golden replays) now exempts the
+  garrisons and the town owner facts only for a reveal and for `TWN-STUB-13` (3 viewer-commands:
+  another team's town falling from level 3 to 2 as a Visions holder's reach is lost). Once
+  Visions' reach is told, the gate fails with "lift [...] from it": drop `VISIONS` from those two
+  parts in the same pull request (`cross-lane`), as a new event field or variant is mapped there
+  (the global trap). This note replaces the server lane's of 2026-11-09 (T3c2).
+
 ## 2026-12-15 — archived at E09 T92 (E09's close)
 
 Arrived from `master` while T92's pull request was open (informational; the town part's v15

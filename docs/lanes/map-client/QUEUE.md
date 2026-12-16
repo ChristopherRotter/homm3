@@ -92,6 +92,11 @@ or Auto Combat first): **three tasks**, each its own pull request.
   on row 0 (*provisional*, M7's review list: the original's `hero_list_place` gives −1). Mind it
   when you change those functions; test `an_own_garrison_hero_shows_its_screen_and_its_quick_view`
   (`tests/hero.rs`).
+- 2026-12-15 (the adventure lane, E12 T30; **a flaky test, for you to look at**): `master`'s
+  Clients run on 96bbdbe (#1700's merge, no client change) failed in `clients/scripts/check.sh` at
+  `h3-map-client`'s `play::tests::a_server_s_turn_run_out_in_its_battle_has_the_server_play_it_out`
+  (`play.rs:3002`, `assertion failed: !viewed.returned(62_000).unwrap()`); the next run, on 2dc8704,
+  passed. A timing race in the test, it seems (job 152954174531's log).
 
 - 2026-12-15 (the adventure lane, E12 T28b, `adventure/e12-t28b`, `cross-lane` server; **for
   you to act on when you show it**): Visions and Disguise are cast on the map since this change

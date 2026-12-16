@@ -1653,3 +1653,51 @@ reach, the other level, none; a real cast beside blue's map garrison (`t:summon`
 (the bound spell's Expert effect, `visions_min_radius`, `visions_creatures`, the day's level 3).
 `h3-towns`' and `h3-pack-towns`' Visions cases gone or moved to the Transformer's dragons (the
 parameters' need); the harvester's. TWN-VEW-003 and ADV-GAR-006 amended, ADV-INF-005's "no reader".
+
+### T30, Visions' reach told (2026-12-15, `adventure/e12-t30`)
+
+Decision 64's model; increment 3's design note §47, "The reach told". Taken whole by the user (a
+cut engine-then-server was offered); `cross-lane` town (`town/view.rs`, its tests, its trap, its
+inbox note done) and server (the fold gate, the fold's comments). Baseline: `master` 2dc8704 (the
+town lane's #1705; CI and Clients green on it, the setup's baseline stopped).
+
+**The engine:** `h3_game::visions::Moved` (every hero's reach with its owner, one pass over the
+heroes, `seers` now its filter) taken before `apply`'s step and again after it, in `told`, for a
+sink that keeps events only. `Moved::tell`: nothing more when the two passes agree (the common
+case: both empty); else, for each viewer whose reaches changed, in player order, each town (in
+`TownId` order) and then each map garrison (in object order) not of its team whose top level
+(`top` from the entrance) flipped: its view now, told as `Told` tells it
+(`town::view::tell_views`, `garrisons::tell_views`; an unexplored one left out). **The step's own
+tells kept out** (the user's choice between a watch and allowing a repeat): the step runs on
+`command::Watch`, a sink that passes every event and battle on and notes each `TownChanged` and
+`GarrisonChanged` with whether its level was the top one (`visions::Shown`); a flip whose last told
+view has the level it has now is not told again (*agent's call*: the level, not the view). The
+step's sink type is `Watch<S>` (the lane's trap). `garrisons::garrisons` renamed `indices`
+(`pub(crate)`). `TWN-STUB-13` lifted: its lines in `command.rs` (`TownChanged`'s and
+`GarrisonChanged`'s docs), `town/view.rs` and `garrisons.rs`; its registry entry; TWN-VEW-001's and
+ADV-GAR-006's catalog lines.
+
+**The server:** `h3-protocol`'s fold gate drops `VISIONS` from "garrisons" and "town owner facts":
+it passes over the golden replays' 50 539 viewer-commands without it (the 3 viewer-commands the
+stub covered are told now). `wire/game/fold.rs`' module doc and two comments. No wire type,
+version or pin moved; `h3-protocol` 283 and `h3-server` 206 tests pass.
+
+**Tests:** `town/tests/view/visions.rs` (new, a child of the town view tests: their
+`visions_rules`, `seer`, `map_garrison`): a step within a gog's reach tells nothing, out of it the
+town's and the garrison's lower views (the whole `TownChanged`), back the top ones (the counts, the
+income); a seer lost to blue's attack (the battle played out) tells red's lower views in the
+battle's last command; the dedupe as a unit test of `Moved::tell` with a noted view (at the new
+level nothing more, at the old one again; another viewer's or town's note does not count; no
+command both builds and moves a reach); an ally's town and garrison never (a third team keeps the
+game going); a sink that keeps nothing (`RECORDS` false) is told nothing. `tests/visions.rs`: an
+Expert cast tells blue's garrison's top view after the cast's events, a cast at None nothing; the
+new day's clear tells the lower view in blue's end of day 1. `h3-map`'s `check_told` lost both
+Visions exemptions (a view not told must equal the one before).
+
+**Checks:** bench against `master` 2dc8704 (`target/wt-master`, `bench-check --lane adventure`):
+the five `day-start-*` +0.013 to +0.045 %, the twelve `random-play-*` within ±0.006 %, every
+other workload within ±0.13 % (`legal-trades-36` −0.13 %): the env's games use `NoopSink`, so
+`Moved` and the watch's notes compile away. Scoped verify with original data: all pass but
+`check-lane` (`--cross-lane` ok), coverage (`master`'s 4 and `garrisons::tell_views`' `if let`,
+made a chain) and clippy (a test's `clone` of a `Copy` setup), both fixed and re-run.
+`docs/06-security.md`'s "Visions' reach is not told yet" line is a `shared/` path: T35 rewrites it.
