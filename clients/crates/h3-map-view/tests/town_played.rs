@@ -829,6 +829,97 @@ fn the_upgrade_a_towns_bars_offer() {
     assert_eq!(priced(Vec::new()).pictures(), [(6, 0)]);
 }
 
+/// A specialist's stack on a town's bars (the town lane's E09 T92d, `TWN-STUB-23` lifted;
+/// HER-ADV-010): the row's hero's specialty's target in place of the town's, whatever the town's
+/// dwellings, an upgrade of its creature too; another hero's stack the town's; the specialist's
+/// other creatures the town's.
+#[test]
+fn a_specialists_stack_is_offered_its_specialtys_target() {
+    let (_, mut view) = game();
+    let identity = MapIdentity {
+        content_hash: WireU64(0),
+        import_version: MAP_IMPORT_VERSION,
+    };
+    let manifest = manifest(rules(), identity);
+    let catalogue = texts();
+    let sources = creature::Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: battle(),
+        catalogue: &catalogue,
+    };
+    let castle = view.towns.iter().position(|t| t.faction == 0).unwrap();
+    let town = view.towns[castle].town;
+    let faction = view.towns[castle].faction;
+    let on_map = (view.adventure.heroes.iter())
+        .position(|h| (h.pos.x, h.pos.y) == (8, 10))
+        .unwrap();
+    let hero = view.adventure.heroes[on_map].id;
+    let info = view.heroes.iter().position(|h| h.id == hero).unwrap();
+    let own_type = view.heroes[info].hero_type;
+    let gelu = rules().core().hero_type_by_key("ab:gelu").unwrap().raw();
+    let (archer, marksman, sharpshooter) = (
+        handle("base:archer"),
+        handle("base:marksman"),
+        handle("ab:sharpshooter"),
+    );
+    let lower = TownArmy::Visitor {};
+    let rich = [0, 0, 0, 0, 0, 0, 10_000];
+    let offer = |view: &GameObservation, slot: u8| {
+        let at = At {
+            whose: Whose::InTown(hero, town),
+            slot,
+        };
+        creature::upgrade(&sources, view, (at, lower), &rich).map(|up| (up.target, up.price))
+    };
+    let army = |view: &mut GameObservation, creature: u16| {
+        let own = view.adventure.heroes[on_map].own.as_mut().unwrap();
+        own.army[0].creature = creature;
+        own.army[0].count = 10;
+    };
+    // Gelu's Archers in a Castle without the Archers' upgraded dwelling: Sharpshooters, the
+    // price the difference times the count, the command naming them.
+    view.heroes[info].hero_type = gelu;
+    army(&mut view, archer);
+    assert_eq!(offer(&view, 0), Some((sharpshooter, vec![(6, 3_000)])));
+    let at = At {
+        whose: Whose::InTown(hero, town),
+        slot: 0,
+    };
+    let up = creature::upgrade(&sources, &view, (at, lower), &rich).unwrap();
+    assert_eq!(
+        up.command,
+        GameCommand::Town {
+            command: TownCommand::Upgrade {
+                town,
+                army: lower,
+                slot: 0,
+                target: sharpshooter,
+            },
+        }
+    );
+    // With the dwelling built: still the specialty's, in place of the town's Marksmen.
+    view.towns[castle].buildings.as_mut().unwrap().built.0 |= bit(faction, 38);
+    assert_eq!(offer(&view, 0), Some((sharpshooter, vec![(6, 3_000)])));
+    // Gelu's Marksmen (an Archer's upgrade): Sharpshooters too.
+    army(&mut view, marksman);
+    assert_eq!(offer(&view, 0), Some((sharpshooter, vec![(6, 2_500)])));
+    // His Sharpshooters: nothing (never the target itself).
+    army(&mut view, sharpshooter);
+    assert_eq!(offer(&view, 0), None);
+    // His Pikemen: the town's alone (no Halberdiers' dwelling: nothing).
+    army(&mut view, handle("base:pikeman"));
+    assert_eq!(offer(&view, 0), None);
+    // Another hero's Archers: the town's Marksmen.
+    view.heroes[info].hero_type = own_type;
+    army(&mut view, archer);
+    assert_eq!(offer(&view, 0), Some((marksman, vec![(6, 500)])));
+    // A hero the view does not list: the town's.
+    let mut unlisted = view.clone();
+    unlisted.heroes.retain(|h| h.id != hero);
+    assert_eq!(offer(&unlisted, 0), Some((marksman, vec![(6, 500)])));
+}
+
 /// The army the Thieves' Guild copied (E24 M7 T6b3): a town's garrison's or a hero's stack with
 /// neither a hero nor a town passed, the numbers the creature's own as the group's.
 #[test]

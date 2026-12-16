@@ -3,6 +3,23 @@
 Done tasks of `map-client-sub2`, moved verbatim from `QUEUE.md` by the session that finished them
 (`docs/08-work-process.md`, "Keeping the start-of-session reading small"). Newest first.
 
+## The inbox's finished items (moved 2026-12-16, the inbox's E09 T92d read-in)
+
+- 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`; taken from the lane's inbox; **for you to
+  act on when you choose**):
+  `TWN-STUB-23` is lifted: a stack of a town's visitor or garrison hero whose specialty upgrades
+  its creature (Gelu's Archers, Marksmen, Wood Elves, Grand Elves into Sharpshooters; Dracon's
+  Monks, Zealots, Mages, Arch Mages into Enchanters; HER-ADV-010) may name the specialty's target in
+  `TownCommand::Upgrade` (no wire change, protocol unchanged), whatever the town's faction and
+  dwellings, and the legal listing names it after the town's. The original's town screen, which
+  passes the row's hero, offers the specialty's target in place of the town's (survey
+  `E09-hero-buildings.md` §8.2 point 4; batch TWN-7's TWN-7-9), its Kingdom Overview the town's.
+  `h3-map-view`'s `creature::upgrade` (the town screen's offer) reads the town's alone and its doc
+  still names the stub: pass the row's hero's details and take `h3_towns::upgrade_targets(...)[0]`
+  (the specialty's) where it is `Some`, else the town's.
+  **Done** 2026-12-16 (`map-client/e24-m7-twn-stub-23`; the log's "M7 E09 T92d read-in", design-m7
+  §7.61): `creature::upgrade` offers `h3_towns::upgrade_targets`' first with the row's hero.
+
 ### E24 M7 T7 — a whole hot-seat game through the town screen (cut at its start 2026-12-15) — done 2026-12-15
 
 - **Scope:** a whole two-human hot-seat game whose turns go through the town screen: both towns
