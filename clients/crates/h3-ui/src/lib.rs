@@ -13,7 +13,8 @@
 //! its Dismiss and Upgrade, the map's); [`book`] the hero's spell book (E17 M5 T3a, moved from
 //! `h3_view::book` at E24 M6 T5a: the battle's and, with its adventure spells, the map's);
 //! [`shipyard`] a Shipyard's boat dialog (E24 M6 T6a: the map's and, from a town's Shipyard, the
-//! town screen's). What is one viewer's alone
+//! town screen's); [`university`] a University's dialog (E24 M6 T6b: the map's and a Conflux's
+//! Magic University's). What is one viewer's alone
 //! (the battle's hexes and layouts, the map's tiles) stays in that viewer.
 //!
 //! Pure: no I/O, clock, threads or globals, `no_std` + `alloc`; time is an input. The header below
@@ -54,3 +55,4 @@ pub mod stats;
 pub mod text;
 pub mod town_gate;
 pub mod ui;
+pub mod university;
