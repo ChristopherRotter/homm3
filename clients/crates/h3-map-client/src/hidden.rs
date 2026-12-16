@@ -1,0 +1,336 @@
+//! A hidden battle in the map's window (E24 M8 T6c, `docs/epics/E24-design-m8.md` §8.39,
+//! *provisional*): Quick Combat's battle (GAM-BAT-017) shows no battle screen: no battle hosted,
+//! no battle sound, no fade, no combat music; its boxes over the map
+//! (`h3_map_view::timeline::Hidden`).
+//!
+//! - **A question** (Auto Combat's, asked of the human whose side the host plays): GENRLTXT 414
+//!   with the hero's name, or the offer's 130 with the price and the gold's picture
+//!   (`h3_battle_client::boxes::question`'s texts, the hero its side's in the battle's first
+//!   snapshot), style 2 in the viewer's colours ([`question`]). Live the window lays each out as
+//!   the host tells it and plays the human's answer ([`pass`]).
+//! - **The result window** over the map, not darkened (`battle_end` 0x47780F skips only the
+//!   darkening): the battle client's (`h3_battle_client::results::window`) laid out from the
+//!   battle's first and last `Snapshot` and its result (`results::served`), with its tune
+//!   ([`result`]); the clip's slot bare (*provisional*: no clip over the map).
+//! - **A record's** hidden battles ([`record`]): their questions the record's `GameAsked` with no
+//!   number between the battle's start and its end, each with the answer the record shows
+//!   (the next question an offer, the battle's leaving), and their result windows, all at once
+//!   (the record player gives the answers, `h3_map_view::director`).
+//!
+//! An adapter: it reads files.
+
+use std::fs;
+use std::path::Path;
+use std::sync::Arc;
+
+use h3_battle_client::live::Question;
+use h3_battle_client::{boxes, results};
+use h3_game::GameRuleset;
+use h3_map_view::engine::GameRecord;
+use h3_map_view::reach::BattleAsked;
+use h3_map_view::replay::Replay;
+use h3_map_view::timeline::{Fight, Hidden, HiddenAsk, HiddenResult, Start};
+use h3_protocol::wire::game::GameRecordHeader;
+use h3_protocol::wire::{Observation, Outcome, ServerMessage};
+use h3_ui::text::Catalogue;
+use h3_view::game_record::GameBattle;
+use h3_view::layout::BattleLayout;
+use h3_view::tables::Tables;
+
+use crate::hot_seat::question_of;
+use crate::paint::Painter;
+use crate::window::Session;
+
+/// What the result window is laid out with besides the battle (the battle client's): its asset
+/// tables and its layout.
+type Sources<'s> = (&'s Tables, &'s BattleLayout);
+
+/// The battle client's layout from the client workspace (`layouts/battle.toml`).
+///
+/// # Errors
+/// The file is not found or does not parse.
+pub(crate) fn layout() -> Result<BattleLayout, String> {
+    let path = (h3_battle_client::assets::clients_dir())
+        .join("layouts")
+        .join("battle.toml");
+    let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    h3_view::layout::parse_battle(&text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// The battle of the whole game's record (`header`, `messages`) the `GameEvents` numbered `n`
+/// began: the first to open after it.
+fn battle_of(header: &GameRecordHeader, messages: &[ServerMessage], n: u32) -> Option<GameBattle> {
+    let game = h3_view::game_record::GameRecord {
+        header: header.clone(),
+        messages: messages.to_vec(),
+    };
+    game.battles().into_iter().find(|b| b.at.opened > n)
+}
+
+/// The battle as it ended in `battle`'s record: its last snapshot (the one before its
+/// `GameEnded`, else the last).
+fn end_of(battle: &GameBattle) -> Option<&Observation> {
+    battle.record.ended().or_else(|| {
+        battle.record.messages.iter().rev().find_map(|m| match m {
+            ServerMessage::Snapshot { observation, .. } => Some(observation),
+            _ => None,
+        })
+    })
+}
+
+/// `question`'s box over the map (E24 M8 T6c): its text the battle client's (the hero its side's
+/// in `battle`'s first snapshot, its name through `catalogue`), laid out by `painter`, at `at`;
+/// `answer` the record's.
+///
+/// # Errors
+/// The box's fonts or the gold's DEF are not decoded.
+fn question(
+    painter: &mut Painter<'_>,
+    (question, battle): (Question, Option<&GameBattle>),
+    catalogue: &Catalogue,
+    (at, answer): (u32, Option<bool>),
+) -> Result<HiddenAsk, String> {
+    let text = battle
+        .and_then(|b| {
+            let own = b.record.first_snapshot()?;
+            let types = &b.record.header.manifest.keys.hero_types;
+            Some(boxes::question(question, own, types, catalogue, ("", [0, 0])).0)
+        })
+        .unwrap_or_default();
+    let price = match question {
+        Question::Offer { price } => Some(price),
+        Question::Retreat => None,
+    };
+    Ok(HiddenAsk {
+        at,
+        dialog: painter.hidden_question(&text, price)?,
+        answer,
+    })
+}
+
+/// `battle`'s result window over the map at `at` (E24 M8 T6c): the battle client's, laid out from
+/// its first and last snapshot and its result, the creatures' values by `rules`' (none: not
+/// known here), in the viewer's colours, its files decoded; none before its end.
+///
+/// # Errors
+/// A file of it is in no archive or does not decode.
+fn result(
+    painter: &mut Painter<'_>,
+    (tables, layout): Sources<'_>,
+    (battle, rules): (&GameBattle, Option<&GameRuleset>),
+    at: u32,
+) -> Result<Option<HiddenResult>, String> {
+    let (Some(opening), Some(end), Some((_, outcome))) = (
+        battle.record.first_snapshot(),
+        end_of(battle),
+        battle.at.ended,
+    ) else {
+        return Ok(None);
+    };
+    let outcome = results::served(opening, (end, Some(end)), outcome);
+    let assets = painter.assets();
+    let laid = results::Sources {
+        manifest: &battle.record.header.manifest,
+        tables,
+        ruleset: rules.map(GameRuleset::battle),
+        catalogue: &assets.tables.texts,
+        layout,
+        bugs: assets.bugs,
+    };
+    let (window, tune) = results::window(&laid, opening, &outcome, painter.viewer());
+    painter.decode_dialog(&window)?;
+    Ok(Some(HiddenResult {
+        at,
+        dialog: Arc::new(window),
+        track: tune.file().to_owned(),
+    }))
+}
+
+/// A pass of the window over the hidden battle `asked` at the map's millisecond `ms` (E24 M8
+/// T6c, live): the human's answer the map gave played by the host (`Session::answer_hidden`, kept
+/// with the host's facts); a question the host asked and the map was not told laid out and told
+/// it (`Replay::hidden_ask`); whether the battle is over (its result then laid out at the return,
+/// [`fought`]). The session's frames are read by the window's tick.
+///
+/// # Errors
+/// The host's; the box does not lay out; the record does not read.
+pub(crate) fn pass(
+    s: &mut dyn Session,
+    painter: &mut Painter<'_>,
+    (start, replay): (&mut Start, &mut Replay),
+    asked: BattleAsked,
+    ms: u32,
+    lines: &mut Vec<String>,
+) -> Result<bool, String> {
+    let battle = asked.battle;
+    if let Some(answer) = replay.hidden_asked().filter(|a| a.battle == battle) {
+        s.answer_hidden(answer.ok)?;
+        replay.add_hidden_answer(&answer);
+        start.add_hidden_answer(&answer);
+        lines.push(format!(
+            "{ms} ms: the hidden battle's question {} answered {}",
+            answer.k,
+            if answer.ok { "OK" } else { "Cancel" }
+        ));
+    }
+    let counted = |facts: &[(u32, usize)]| facts.iter().filter(|&&(b, _)| b == battle).count();
+    let host = start.host.as_ref();
+    let told = host.map_or(0, |h| h.hidden.iter().filter(|(b, _)| *b == battle).count());
+    let answered = host.map_or(0, |h| counted(&h.hidden_answers));
+    if told == answered
+        && let Some(asked_now) = s.hidden_question()
+    {
+        let (record, _) = s.record()?;
+        let fought = battle_of(&record.header, &record.messages, battle);
+        let catalogue = &painter.assets().tables.texts;
+        let ask = question(painter, (asked_now, fought.as_ref()), catalogue, (ms, None))?;
+        replay.hidden_ask(battle, &ask);
+        start.add_hidden_ask(battle, &ask);
+        lines.push(format!(
+            "{ms} ms: the hidden battle asks {asked_now:?} over the map"
+        ));
+    }
+    Ok(s.fight_over())
+}
+
+/// The result window of the hidden battle `battle` the session's record ended, at the map's `ms`
+/// (E24 M8 T6c, live: [`result`] with play's rules); none before its end.
+///
+/// # Errors
+/// The record does not read; a file of the window is in no archive or does not decode.
+pub(crate) fn fought(
+    s: &dyn Session,
+    painter: &mut Painter<'_>,
+    sources: Sources<'_>,
+    battle: u32,
+    ms: u32,
+) -> Result<Option<Hidden>, String> {
+    let (record, _) = s.record()?;
+    let Some(fought) = battle_of(&record.header, &record.messages, battle) else {
+        return Ok(None);
+    };
+    let result = result(painter, sources, (&fought, Some(s.rules())), ms)?;
+    Ok(Some(Hidden {
+        asks: Vec::new(),
+        result,
+    }))
+}
+
+/// A whole game's record's hidden battles' boxes laid into `start` (E24 M8 T6c, the record
+/// player's): each hidden fight's (a find's, an answer's, a defended walk's) questions and result
+/// window from the record at `path` ([`record_boxes`]), at once.
+///
+/// # Errors
+/// The record or the battle client's sources do not read; a box does not lay out.
+pub(crate) fn record(
+    painter: &mut Painter<'_>,
+    start: &mut Start,
+    path: &Path,
+) -> Result<(), String> {
+    let mut fights: Vec<&mut Fight> = Vec::new();
+    for found in &mut start.finds {
+        fights.extend(found.fight.as_mut());
+        if let Some(asked) = &mut found.ask {
+            asked_fights(asked, &mut fights);
+        }
+    }
+    let mut defends: Vec<_> = (start.turns.iter_mut())
+        .flat_map(|t| t.walks.iter_mut())
+        .filter_map(|w| w.defend.as_mut())
+        .filter(|d| d.hidden.is_some())
+        .collect();
+    fights.retain(|f| f.hidden.is_some());
+    if fights.is_empty() && defends.is_empty() {
+        return Ok(());
+    }
+    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let record = h3_map_view::engine::parse(&text).map_err(|e| format!("{}: {e:?}", path.display()))?;
+    let tables = h3_battle_client::assets::load(
+        &h3_battle_client::assets::clients_dir().join("assets"),
+        h3_battle_client::assets::ALL,
+    )?;
+    let layout = layout()?;
+    for fight in fights {
+        fight.hidden = Some(record_boxes(painter, (&tables, &layout), &record, fight.battle)?);
+    }
+    for defend in &mut defends {
+        defend.hidden = Some(record_boxes(painter, (&tables, &layout), &record, defend.battle)?);
+    }
+    Ok(())
+}
+
+/// The fights `asked`'s answers begin (its OK's, its Cancel's, its second's and the questions
+/// they ask next), added to `fights`.
+fn asked_fights<'q>(
+    asked: &'q mut h3_map_view::timeline::Question,
+    fights: &mut Vec<&'q mut Fight>,
+) {
+    let h3_map_view::timeline::Question {
+        yes, no, second, ..
+    } = asked;
+    for answer in [yes, no, second].into_iter().flatten() {
+        fights.extend(answer.fight.as_mut());
+        if let Some(then) = &mut answer.then {
+            asked_fights(then, fights);
+        }
+    }
+}
+
+/// The hidden battle `n`'s boxes as the whole game's `record` shows them (E24 M8 T6c): its
+/// questions (the `GameAsked` with no number between its start and its end), each answered as the
+/// record shows (a retreat's question OK where the offer follows it or the viewer's side left
+/// after it, an offer's where it surrendered), and its result window, all at 0.
+///
+/// # Errors
+/// A box does not lay out.
+fn record_boxes(
+    painter: &mut Painter<'_>,
+    sources: Sources<'_>,
+    record: &GameRecord,
+    n: u32,
+) -> Result<Hidden, String> {
+    let fought = battle_of(&record.header, &record.messages, n);
+    let ended = fought.as_ref().and_then(|b| b.at.ended);
+    let until = ended.map_or(u32::MAX, |(e, _)| e);
+    let asked: Vec<Question> = (record.messages.iter())
+        .filter_map(|m| match m {
+            ServerMessage::GameAsked {
+                n: at,
+                seq: None,
+                question,
+            } if *at > n && *at < until => Some(question_of(*question)),
+            _ => None,
+        })
+        .collect();
+    let viewer = fought
+        .as_ref()
+        .and_then(|b| b.record.first_snapshot())
+        .map(|o| o.viewer);
+    // The viewer's side left the battle so (a retreat, else a surrender).
+    let left = |surrendered: bool| match ended.map(|(_, o)| o) {
+        Some(Outcome::Retreat { side }) => !surrendered && Some(side) == viewer,
+        Some(Outcome::Surrender { side }) => surrendered && Some(side) == viewer,
+        _ => false,
+    };
+    let catalogue = &painter.assets().tables.texts;
+    let mut asks = Vec::new();
+    for (k, &q) in asked.iter().enumerate() {
+        let next_offer = matches!(asked.get(k + 1), Some(Question::Offer { .. }));
+        let last = k + 1 == asked.len();
+        let answer = match q {
+            Question::Retreat => next_offer || (last && left(false)),
+            Question::Offer { .. } => left(true),
+        };
+        asks.push(question(
+            painter,
+            (q, fought.as_ref()),
+            catalogue,
+            (0, Some(answer)),
+        )?);
+    }
+    let result = match &fought {
+        Some(fought) => result(painter, sources, (fought, None), 0)?,
+        None => None,
+    };
+    Ok(Hidden { asks, result })
+}

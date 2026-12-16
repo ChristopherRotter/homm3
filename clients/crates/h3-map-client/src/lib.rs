@@ -41,6 +41,7 @@ pub mod gate;
 pub mod hall;
 pub mod held;
 pub mod hero;
+mod hidden;
 mod hero_play;
 pub mod host;
 pub mod hot_seat;

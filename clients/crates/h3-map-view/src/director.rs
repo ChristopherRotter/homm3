@@ -23,6 +23,8 @@
 //! - **A command of a screen the map has not** ([`Command::Other`]: a town's, a hero's, an
 //!   army's; M5's): nothing shown, its events folded with the others'.
 //!
+//! - **A hidden battle's question** (E24 M8 T6c, design-m8 §8.39): the record's answer's key, its
+//!   OK Enter, its Cancel Escape (`Loop::hidden_key`); its result window Enter.
 //! - **A battle an answer began** ([`Command::Battle`], E24 M4 T5b1, design §5.20): handed over
 //!   where the answer's box closes (its key's release), or where the answer was passed over with
 //!   no box open ([`Directed::battles`]; a walk's battle is the map's own, at the walk's end:
@@ -130,6 +132,13 @@ pub fn direct(
         };
         let at = t.saturating_add(1);
         if map.boxed() {
+            // A hidden battle's question (E24 M8 T6c, design-m8 §8.39): the record's answer, its
+            // key pressed and released.
+            if let Some(key) = map.hidden_key() {
+                give(at, Action::BoxKey(key));
+                give(at.saturating_add(pace.hold), Action::BoxKeyUp(key));
+                continue;
+            }
             // A box that takes an answer takes the record's next one, the commands before it that
             // the map does not show passed over (R2-4: an army dialog's after a reward's
             // creatures with no room, its close; a screen's).

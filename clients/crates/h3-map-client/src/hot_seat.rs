@@ -768,8 +768,10 @@ impl<H: Host> Seats<H> {
             let waits = s.clock.is_some_and(|c| c.waits);
             s.legal.is_none() && !waits && (me.is_some_and(|p| p.acting) || s.levelling())
         };
+        // A battle over counts as none (E24 M8 T6c: a hidden battle's end, the view's pass reading
+        // on before its return).
         !self.host.whole()
-            && self.fight.is_none()
+            && self.fight.as_ref().is_none_or(|f| !f.open)
             && self.opening[player.index()].is_none()
             && self.seat(player).is_some_and(acting)
     }

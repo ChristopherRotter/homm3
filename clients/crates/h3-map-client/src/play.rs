@@ -1405,6 +1405,18 @@ where
         Ok(Box::new(Watched::new(dialog, read)))
     }
 
+    fn hidden_question(&self) -> Option<h3_battle_client::live::Question> {
+        self.hot.hidden_question(self.player)
+    }
+
+    fn answer_hidden(&mut self, ok: bool) -> Result<(), String> {
+        self.hot.answer_hidden(self.player, ok)
+    }
+
+    fn fight_over(&self) -> bool {
+        self.hot.fight_over(self.player)
+    }
+
     fn dialog_closed(&mut self, closed: Closed) -> Result<Option<End>, String> {
         if let Some(dialogs) = self.dialogs.as_deref() {
             let settings = dialogs.settings();

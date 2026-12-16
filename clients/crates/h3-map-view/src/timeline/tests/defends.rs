@@ -106,6 +106,7 @@ fn attacked(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) 
             lost: lost.clone(),
             flags: flags.clone(),
             moves: None,
+            hidden: None,
         });
     }
     (start, actions, ms, timeline)
@@ -333,6 +334,7 @@ fn network(moves: Option<usize>) -> (Start, BTreeMap<u32, Vec<Action>>, Defend) 
         lost: Vec::new(),
         flags: Vec::new(),
         moves,
+        hidden: None,
     };
     start.turns[0].walks[0].defend = Some(marker.clone());
     let end = Defend {
@@ -434,7 +436,8 @@ fn a_network_game_s_attack_switches_at_the_walk_s_end_without_a_box() {
         [BattleAsked {
             at: 1910,
             battle: NETWORK,
-            switch: true
+            switch: true,
+            hidden: false,
         }]
     );
     assert!(shown.iter().all(|c| c.drawn.cover.is_none()));

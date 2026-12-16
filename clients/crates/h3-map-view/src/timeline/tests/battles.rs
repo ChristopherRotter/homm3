@@ -63,6 +63,7 @@ fn fight(winner: i32, after: AfterBattle) -> Fight {
         defender: None,
         defender_levels: Vec::new(),
         defender_wait: None,
+        hidden: None,
     }
 }
 
@@ -697,6 +698,7 @@ fn what_a_battle_s_end_leaves() {
             find: 1,
             fight: fight(0, after),
             rest: None,
+            answered: 0,
         };
         l.after_battle(2, switching).unwrap();
         assert!(l.dissolving.is_none() && l.boxed.is_none(), "{after:?}");
@@ -1073,6 +1075,7 @@ fn a_live_fight_from_beside_asks_the_host_where_it_shows_whole() {
         at: 350,
         battle: BATTLE,
         switch: true,
+        hidden: false,
     };
     assert_eq!(l.battle_asked(), Some(ask));
     assert_eq!(l.drawn().switch, switch(Some(BATTLE), 0, false));
@@ -1334,7 +1337,8 @@ fn a_live_answer_s_battle_asks_the_host_and_shows_the_answer_given() {
         [BattleAsked {
             at: 1310,
             battle: BATTLE,
-            switch: true
+            switch: true,
+            hidden: false,
         }]
     );
     assert!(as_headless(&shown, &start, &actions));
@@ -1654,6 +1658,7 @@ fn a_guards_battle_s_rest_waits_for_the_winner_s_level_ups() {
         find: 0,
         fight: fight(0, AfterBattle::Boxes),
         rest: Some(Box::new(stale.clone())),
+        answered: 0,
     });
     l.add_rest(9, &renewed);
     assert_eq!(

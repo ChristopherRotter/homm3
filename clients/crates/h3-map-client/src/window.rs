@@ -729,6 +729,24 @@ pub(crate) trait Session {
     fn save(&mut self, _now: u64) -> Result<Box<dyn Dialog + '_>, String> {
         Err("no dialogs are lent".into())
     }
+    /// The question or offer the viewer's hidden battle waits on (E24 M8 T6c, design-m8 §8.39:
+    /// `Seats::hidden_question`); none without one.
+    fn hidden_question(&self) -> Option<h3_battle_client::live::Question> {
+        None
+    }
+    /// The viewer's answer `ok` to its hidden battle's question, played by the host (E24 M8 T6c,
+    /// `Seats::answer_hidden`).
+    ///
+    /// # Errors
+    /// No hidden battle is held; the host's.
+    fn answer_hidden(&mut self, _ok: bool) -> Result<(), String> {
+        Err("no hidden battle is held".into())
+    }
+    /// Whether the viewer's battle held is over (E24 M8 T6c: a hidden battle's end, which no
+    /// battle seat shows).
+    fn fight_over(&self) -> bool {
+        false
+    }
     /// A hosted dialog closed as `closed` (E27 M5 T1b): the host's settings read again (since E24
     /// M8 T6c a changed Quick Combat sent, design-m8 §8.39); play's end where it ends play, none to
     /// go on.
@@ -1927,6 +1945,12 @@ pub(crate) fn window(
     // The army dialog's sources in play (E24 M6 T1c2, `crate::army_play`): the battle's asset
     // tables (the creatures' DEFs and original numbers) and the game's manifest (its keys),
     // read at the start: no freeze at its opening.
+    // A hidden battle's result window's layout in play (E24 M8 T6c, `crate::hidden`), with the
+    // army dialog's battle tables below.
+    let result_layout = match &session {
+        Some(_) => Some(crate::hidden::layout()?),
+        None => None,
+    };
     let army_sources = match (&session, manifest) {
         (Some(_), Some(manifest)) => {
             let battle_tables = h3_battle_client::assets::load(
@@ -2792,7 +2816,9 @@ pub(crate) fn window(
                 let defended = added
                     .iter()
                     .flat_map(|n| &n.walks)
-                    .filter_map(|w| w.defend.as_ref().map(|d| d.battle))
+                    // A hidden one shows no battle (E24 M8 T6c): nothing loaded.
+                    .filter_map(|w| w.defend.as_ref().filter(|d| d.hidden.is_none()))
+                    .map(|d| d.battle)
                     .find(|n| !defends.contains(n));
                 if let (Some(n), Some(list)) = (defended, &live_battles) {
                     lines.push(format!(
@@ -3855,7 +3881,13 @@ pub(crate) fn window(
             ));
             // A battle the walk began (E24 M5 T6a, design §5.33): its first frame, which its
             // switch fades in; the battle handed over where the map does (`replay.battle_asked`).
-            if let (Some(n), Some(list)) = (added.iter().find_map(|m| m.battle), &live_battles) {
+            // A hidden one shows none (E24 M8 T6c): nothing loaded.
+            let hidden = |n: u32| {
+                (found.iter())
+                    .any(|f| f.fight.as_ref().is_some_and(|f| f.battle == n && f.hidden.is_some()))
+            };
+            let began = added.iter().find_map(|m| m.battle).filter(|&n| !hidden(n));
+            if let (Some(n), Some(list)) = (began, &live_battles) {
                 lines.push(format!("{t} ms: the walk began a battle"));
                 load_began = Some(report.late_us.len());
                 loading = first_live(s, (list, audio.as_mut()), n);
@@ -4205,7 +4237,8 @@ pub(crate) fn window(
             }
             // A battle the answer began (E24 M5 T6a, design §5.33): its first frame, which its
             // switch at the box's close fades in.
-            if let (Some(fight), Some(list)) = (&shown.fight, &live_battles) {
+            let fight = shown.fight.as_ref().filter(|f| f.hidden.is_none());
+            if let (Some(fight), Some(list)) = (fight, &live_battles) {
                 lines.push(format!("{t} ms: the answer began a battle"));
                 load_began = Some(report.late_us.len());
                 loading = first_live(s, (list, audio.as_mut()), fight.battle);
@@ -4445,6 +4478,30 @@ pub(crate) fn window(
             texture.held = None;
         }
         let mut presented = false;
+        // A hidden battle of the viewer's (E24 M8 T6c, design-m8 §8.39, *provisional*): no battle
+        // hosted; at each pass the human's answer the map gave played and a question the host
+        // asked laid out over the map (`hidden::pass`, the frames made ahead made again); once
+        // over, its return as a shown battle's below, its result window over the map in place of
+        // the switch.
+        let hidden_over = match (session.as_deref_mut(), replay.battle_asked()) {
+            (Some(s), Some(asked)) if asked.hidden && asked.at <= ms && pending.is_empty() => {
+                let before = (replay.hidden_asked(), start.host.as_ref().map(|h| h.hidden.len()));
+                let over = crate::hidden::pass(
+                    s,
+                    &mut painter,
+                    (&mut start, &mut replay),
+                    asked,
+                    ms,
+                    &mut lines,
+                )?;
+                let after = (replay.hidden_asked(), start.host.as_ref().map(|h| h.hidden.len()));
+                if before != after {
+                    maker.recycle(next.take());
+                }
+                over
+            }
+            _ => false,
+        };
         // A battle of the viewer's in play the map hands over (E24 M5 T6a, design §5.33,
         // *provisional*): where the record player hands a record's over (a walk's end's plain cut,
         // a switch's battle whole), before the map's frame at that millisecond, the session's seat
@@ -4461,8 +4518,27 @@ pub(crate) fn window(
             && asked.at <= ms
             && pending.is_empty()
             && next.as_ref().is_none_or(|f| f.change.t >= asked.at)
+            && (!asked.hidden || hidden_over)
         {
             let t = asked.at;
+            let paused = clock.paused();
+            // The viewer's side's chess clock in a battle against another player's side (E24 M8
+            // T6b2, design-m8 §8.37, *provisional*: the original has no battle clock): its
+            // warnings by the turn timer's schedule from the allowance's base and its run-out,
+            // written into the battle's log with the warning's sample (the map's chat is frozen
+            // through a battle).
+            let mut duel: Option<clock::DuelWarnings> = None;
+            // A hidden battle (E24 M8 T6c): nothing hosted, its end come.
+            let (sound, shown) = if asked.hidden {
+                let shown = battles::Shown {
+                    frames: 0,
+                    outcome: Some("hidden".to_owned()),
+                    quit: false,
+                    last: None,
+                    pointer: None,
+                };
+                (None, shown)
+            } else {
             let Some(seat) = s.battle(host_ms(win)) else {
                 return Err(format!(
                     "{t} ms: the map handed over a battle the session does not hold (the record's \
@@ -4470,7 +4546,6 @@ pub(crate) fn window(
                     asked.battle
                 ));
             };
-            let paused = clock.paused();
             let sound = audio.as_mut().and_then(|(library, player)| {
                 if paused {
                     player.pause(false);
@@ -4483,12 +4558,6 @@ pub(crate) fn window(
                 drawn_cursor: !look.hardware,
                 stop_ns: stop_ns.map(|s| started.saturating_add(s)),
             };
-            // The viewer's side's chess clock in a battle against another player's side (E24 M8
-            // T6b2, design-m8 §8.37, *provisional*: the original has no battle clock): its
-            // warnings by the turn timer's schedule from the allowance's base and its run-out,
-            // written into the battle's log with the warning's sample (the map's chat is frozen
-            // through a battle).
-            let mut duel: Option<clock::DuelWarnings> = None;
             let warning = audio
                 .as_ref()
                 .and_then(|(library, _)| library.sample(&tables.map.clock.sound).cloned());
@@ -4524,7 +4593,7 @@ pub(crate) fn window(
                 .take()
                 .filter(|(n, _)| *n == asked.battle)
                 .map(|(_, a)| a);
-            let (sound, shown) = battles::host_game(
+            battles::host_game(
                 &mut *win,
                 list,
                 (seat, loaded),
@@ -4532,7 +4601,8 @@ pub(crate) fn window(
                 (sound, run),
                 warning.as_ref(),
                 &mut lines,
-            )?;
+            )?
+            };
             // A plain cut's return (a battle no find tells) plays the loops and the map's track
             // again (E24 M5 T6a, design §5.24, §5.33); a switch's the map's return does.
             if let (Some((library, player)), Some(sound)) = (&mut *audio, sound) {
@@ -4551,6 +4621,11 @@ pub(crate) fn window(
             }
             // With the mouse it hands back (E24 M5 T11a: the map's cursor after a battle, none
             // outside the window).
+            if asked.hidden {
+                lines.push(format!(
+                    "{t} ms: the hidden battle's end came at {ms} ms, nothing hosted"
+                ));
+            } else {
             lines.push(format!(
                 "{t} ms: the battle hosted, {} frames shown, {}, the mouse at {}",
                 shown.frames,
@@ -4578,6 +4653,7 @@ pub(crate) fn window(
                     "hidden"
                 }
             ));
+            }
             cursor_after = look.hardware();
             // The window quit, or an unattended run's end, during it: the engine's battle stays
             // open, play ends.
@@ -4589,6 +4665,15 @@ pub(crate) fn window(
                 break 'run;
             }
             let runs = s.returned(host_ms(win))?;
+            // A hidden battle's result window over the map (E24 M8 T6c, design-m8 §8.39): laid out
+            // from its first and last snapshot in the record, shown from now.
+            let hidden = match (&army_sources, &result_layout, asked.hidden) {
+                (Some((battle_tables, _)), Some(layout), true) => {
+                    let sources = (battle_tables, layout);
+                    crate::hidden::fought(s, &mut painter, sources, asked.battle, ms)?
+                }
+                _ => None,
+            };
             // The turn's time the battle took on a server's clock (E24 M8 T6a, design-m8 §8.35:
             // it runs on through a battle against monsters, SRV-Q31): the view's timer moved on
             // by it at the hand-over, kept for the headless check as the host's other facts. A
@@ -4626,7 +4711,7 @@ pub(crate) fn window(
             if defended {
                 let label = format!("play: colour {}'s view", s.colour());
                 let (record, live) = s.record()?;
-                let end = paint::live_defended(
+                let mut end = paint::live_defended(
                     &mut painter,
                     (record, s.rules(), live),
                     asked.battle,
@@ -4647,6 +4732,10 @@ pub(crate) fn window(
                     end.lost.len(),
                     end.flags.len()
                 ));
+                // A hidden one's result window over the waiting view (E24 M8 T6c).
+                if let (Some(mine), Some(given)) = (&mut end.hidden, &hidden) {
+                    mine.result.clone_from(&given.result);
+                }
                 if levels_hold(end.levels.iter().map(|l| l.hosted)) {
                     lines.push(format!(
                         "{t} ms: the defender's level-up to level {} asked in the view",
@@ -4662,6 +4751,12 @@ pub(crate) fn window(
             } else {
                 fought_after(&mut painter, s, (&start, &mut opened), asked.battle)?
             };
+            // A hidden one's result window over the map (E24 M8 T6c).
+            if let Some(fought) = &mut fought
+                && let (Some(mine), Some(given)) = (&mut fought.fight.hidden, &hidden)
+            {
+                mine.result.clone_from(&given.result);
+            }
             // A defending human's level-up it left holding the game (E24 M5 T9b, design §5.42,
             // `MCL-STUB-19` lifted): asked at the map's return before the loser's leave, its box
             // the find's fight's; with no find of the battle, `close_levels` below answers it.
@@ -4740,7 +4835,7 @@ pub(crate) fn window(
                 replay.tell(&grown);
             }
             replay.add_battle(asked, fought.as_ref(), army);
-            if asked.switch {
+            if asked.switch && !asked.hidden {
                 // Its last frame, which the switch's fade out fades.
                 if let Some(last) = &shown.last {
                     painter.battle_frame(asked.battle, true, last.clone());
@@ -4755,8 +4850,11 @@ pub(crate) fn window(
                 player.focus(library, has_focus, &mut lines);
             }
             focused = has_focus;
-            mouse = Some(mouse_after(shown.pointer, look.frame));
-            mouse_again = true;
+            // A hidden battle's mouse the map's still (E24 M8 T6c).
+            if !asked.hidden {
+                mouse = Some(mouse_after(shown.pointer, look.frame));
+                mouse_again = true;
+            }
             // The battle's end passed the turn on (a player left with no hero and no town). Over
             // a server (E24 M8 T6a, design-m8 §8.35) the view lives on: a turn whose time ran out
             // in the battle (the server's computer played it out) shows the expiry's box at the

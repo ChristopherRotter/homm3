@@ -1,0 +1,83 @@
+//! A hidden battle's boxes over the map (E24 M8 T6c, `docs/epics/E24-design-m8.md` §8.39,
+//! *provisional*): Quick Combat's battle (GAM-BAT-017) shows no battle screen; Auto Combat's
+//! questions the host tells as it plays the human's side ([`Loop::hidden_ask`]), each answered
+//! in its box and played by the host ([`Loop::hidden_asked`], [`Loop::add_hidden_answer`]), then
+//! the result window over the map ([`super::Hidden`]). A record's questions come with the record's
+//! answers, which the record player gives ([`Loop::hidden_key`]).
+
+use alloc::sync::Arc;
+
+use h3_ui::message::Key;
+
+use super::{Boxed, HiddenAsk, Loop, Phase, Start, Told};
+use crate::reach::HiddenAsked;
+
+impl Loop {
+    /// The host's question `ask` in the hidden battle `battle` (E24 M8 T6c): known to the loop from
+    /// 0 on (the battle's switch takes it, [`Loop::switch_out`]), and given to the switch under way
+    /// for it; its box opens at its millisecond once the one before it closed.
+    pub fn hidden_ask(&mut self, battle: u32, ask: &HiddenAsk) {
+        if let Some(host) = &mut self.host {
+            Arc::make_mut(host).hidden.push((battle, ask.clone()));
+        }
+        if let Some(switching) = &mut self.switching
+            && switching.phase == Phase::Hidden
+            && switching.fight.battle == battle
+            && let Some(hidden) = &mut switching.fight.hidden
+        {
+            hidden.asks.push(ask.clone());
+        }
+    }
+
+    /// The human's answer to a hidden battle's question that the host is to play (E24 M8 T6c):
+    /// its box closed, the answer not given yet ([`Loop::add_hidden_answer`]); none else.
+    #[must_use]
+    pub const fn hidden_asked(&self) -> Option<HiddenAsked> {
+        self.hidden_asked
+    }
+
+    /// The answer `asked` played by the host (E24 M8 T6c): listed with its facts (the loop run
+    /// again asks it no more), the question cleared.
+    pub fn add_hidden_answer(&mut self, asked: &HiddenAsked) {
+        if let Some(host) = &mut self.host {
+            Arc::make_mut(host)
+                .hidden_answers
+                .push((asked.battle, asked.k));
+        }
+        self.hidden_asked = None;
+    }
+
+    /// The key a record's answer presses in the open hidden battle's question (E24 M8 T6c: the
+    /// record player's, `crate::director`): Enter for its OK, Escape for its Cancel; none for
+    /// another box or a question without the record's answer.
+    #[must_use]
+    pub fn hidden_key(&self) -> Option<Key> {
+        let Some(Boxed {
+            told: Told::Hidden(k),
+            ..
+        }) = &self.boxed
+        else {
+            return None;
+        };
+        let hidden = self.switching.as_ref()?.fight.hidden.as_ref()?;
+        let answer = hidden.asks.get(*k)?.answer?;
+        Some(if answer { Key::Ok } else { Key::Cancel })
+    }
+}
+
+impl Start {
+    /// The host's question `ask` in the hidden battle `battle` (E24 M8 T6c,
+    /// [`Loop::hidden_ask`]), kept with the host's facts: the window's headless check plays it as
+    /// the loop played it.
+    pub fn add_hidden_ask(&mut self, battle: u32, ask: &HiddenAsk) {
+        let host = self.host.get_or_insert_default();
+        host.hidden.push((battle, ask.clone()));
+    }
+
+    /// The answer `asked` played by the host (E24 M8 T6c, [`Loop::add_hidden_answer`]), kept with
+    /// the host's facts.
+    pub fn add_hidden_answer(&mut self, asked: &HiddenAsked) {
+        let host = self.host.get_or_insert_default();
+        host.hidden_answers.push((asked.battle, asked.k));
+    }
+}

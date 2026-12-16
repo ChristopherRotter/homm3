@@ -629,6 +629,14 @@ impl Sound {
         self.cues.push((t, Cue::Cover(name.into())));
     }
 
+    /// A hidden battle's result's tune `track` (E24 M8 T6c, design-m8 §8.39: `battle_end`'s
+    /// `play_music` with the window over the map): asked as any track, the terrain's asked again
+    /// at the walk's end ([`Sound::again`]).
+    pub fn tune(&mut self, t: u32, track: &str) {
+        self.asked = Some(track.into());
+        self.cues.push((t, Cue::Music(track.into())));
+    }
+
     /// The cover's sound ended at its wait's end (E24 M5 T9b, design §5.42).
     pub fn cover_end(&mut self, t: u32) {
         self.cues.push((t, Cue::CoverEnd));

@@ -171,9 +171,9 @@ use crate::notice::Notice;
 use crate::panels;
 use crate::picks::Picks;
 use crate::reach::{
-    AnswerAsked, AnswerKey, BattleAsked, BookAsked, Closing, Fought, HeroAsked, Hosted, LevelAsked,
-    Pick, Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAfter, TownAsked, TownOpened,
-    WalkAsked,
+    AnswerAsked, AnswerKey, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, Hosted,
+    LevelAsked, Pick, Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAfter, TownAsked,
+    TownOpened, WalkAsked,
 };
 use crate::scene::ViewAt;
 use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};
@@ -1457,6 +1457,50 @@ pub struct Fight {
     /// 0x4AE3DA): its box shown at the map's return before the loser's leave, until the host ends
     /// the wait ([`Loop::wait_end`]). None elsewhere.
     pub defender_wait: Option<WaitBox>,
+    /// Hidden (E24 M8 T6c, design-m8 §8.39: Quick Combat, GAM-BAT-017): its boxes over the map in
+    /// place of the battle's switch ([`Hidden`]). None: shown.
+    pub hidden: Option<Hidden>,
+}
+
+/// A hidden battle's boxes over the map (E24 M8 T6c, design-m8 §8.39, *provisional*: Quick
+/// Combat; `battle_start` 0x462A78 to 0x46308C plays no battle sound, no fade and no combat music,
+/// `battle_end` 0x47780F skips only the darkening): no switch, the map as the walk left it, the
+/// mouse not looked at; Auto Combat's questions one after another over the map (each the host's
+/// box: GENRLTXT 414 with the hero's name, or 130 with the price and its gold, style 2), then the
+/// result window over the map with its tune, its OK the map's return as after a shown battle's
+/// fade in.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Hidden {
+    /// The questions asked, in order (live, the host's as it tells them: [`Loop::hidden_ask`]).
+    pub asks: Vec<HiddenAsk>,
+    /// The result window; none until the host gives it (live: [`Loop::add_battle`]).
+    pub result: Option<HiddenResult>,
+}
+
+/// A hidden battle's question over the map (E24 M8 T6c, [`Hidden`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HiddenAsk {
+    /// When it was asked (live, the host's millisecond; a record's 0: at once): its box opens
+    /// then, once the one before it closed.
+    pub at: u32,
+    /// The box (OK and Cancel).
+    pub dialog: Arc<MessageBox>,
+    /// The record's answer (its OK, else its Cancel) the record player gives
+    /// ([`Loop::hidden_key`]); none live (the human's).
+    pub answer: Option<bool>,
+}
+
+/// A hidden battle's result window over the map (E24 M8 T6c, [`Hidden`]: `battle_result_dialog`
+/// 0x4702D0 not darkened).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HiddenResult {
+    /// When the battle's end came (live, the host's millisecond; a record's 0): the window opens
+    /// then, once the last question closed.
+    pub at: u32,
+    /// The window (its OK).
+    pub dialog: Arc<MessageBox>,
+    /// Its tune's track (`Cue::Music`).
+    pub track: String,
 }
 
 /// The box of a network game's wait for another player's level-up (E24 M8 T6b3, design-m8
@@ -1962,6 +2006,9 @@ pub struct Defend {
     /// it; [`Steps::ends`]): begun once that many of them ended. None: at the walk's end (a
     /// recording's).
     pub moves: Option<usize>,
+    /// Hidden (E24 M8 T6c, design-m8 §8.39: the waiting human's Quick Combat): its boxes over
+    /// the waiting view in place of the switch ([`Hidden`]: live, its result the host's end's).
+    pub hidden: Option<Hidden>,
 }
 
 /// A computer's move's end (E24 M4 T6, the reviewer's R1-3, R1-5, *provisional*: a record's, one
@@ -2531,6 +2578,8 @@ pub struct Loop {
     /// The battle asked of the host where the map hands it over (E24 M5 T6a,
     /// [`Loop::battle_asked`]).
     battle_asked: Option<BattleAsked>,
+    /// A hidden battle's answer the host is to play (E24 M8 T6c, [`Loop::hidden_asked`]).
+    hidden_asked: Option<HiddenAsked>,
     /// The client's own picks in play (E24 M5 T4b, [`Hosted::picks`]); none: in turn.
     picks: Option<Picks>,
     /// The host's answers and level-ups' offers taken so far (E24 M5 T4b: a stand's).
@@ -2918,6 +2967,8 @@ struct Switching {
     fight: Fight,
     /// The answer that began it, its boxes shown after it (E24 M4 T5b2: a mine's guards').
     rest: Option<Box<Answer>>,
+    /// A hidden battle's questions answered so far (E24 M8 T6c, [`Phase::Hidden`]).
+    answered: usize,
 }
 
 /// A battle's switch's phases (E24 M4 T5b2, design §5.19, §5.21).
@@ -2936,6 +2987,9 @@ enum Phase {
     /// The map back (`manager_run` 0x4B0C70: the whole screen drawn, the mouse-over again) and
     /// faded in from the black.
     Map,
+    /// A hidden battle (E24 M8 T6c, design-m8 §8.39, [`Hidden`]): no fade; its boxes over the map,
+    /// the last the result window, whose OK returns to the map.
+    Hidden,
 }
 
 /// What follows a dissolve's end (E24 M4 T2d2).
@@ -3171,6 +3225,12 @@ enum Told {
     /// recorded, `scn-save`'s `map-2` shows the tile's hint with no move; the code not read), then
     /// the idle step.
     Hosted,
+    /// A hidden battle's question `k` (E24 M8 T6c, [`HiddenAsk`]): its close the answer, the host's
+    /// to play ([`Loop::hidden_asked`]), then the next box.
+    Hidden(usize),
+    /// A hidden battle's result window (E24 M8 T6c, [`HiddenResult`]): its close the map's return
+    /// ([`Loop::after_battle`]).
+    HiddenResult,
 }
 
 impl Loop {
@@ -3391,6 +3451,7 @@ impl Loop {
             level_asked: None,
             revisit_asked: None,
             battle_asked: None,
+            hidden_asked: None,
             picks: start.host.as_ref().and_then(|h| h.picks).map(Picks::new),
             answers_taken: 0,
             reach_asked: None,
@@ -3995,7 +4056,14 @@ impl Loop {
         if let (Some(switching), Some(fought)) = (&mut self.switching, fought)
             && switching.fight.battle == battle
         {
+            // A hidden one's questions told so far kept (E24 M8 T6c: the host gives its result).
+            let asks = (switching.fight.hidden.take()).map(|h| h.asks);
             switching.fight = fought.fight.clone();
+            if let (Some(hidden), Some(asks)) = (&mut switching.fight.hidden, asks)
+                && hidden.asks.is_empty()
+            {
+                hidden.asks = asks;
+            }
             if let (Some(rest), Some(answer)) = (&mut switching.rest, &fought.answer) {
                 **rest = answer.clone();
             }
@@ -4021,6 +4089,10 @@ impl Loop {
             && switching.fight.battle == end.battle
         {
             switching.fight.winner = end.winner;
+            // A hidden one's result window (E24 M8 T6c).
+            if let (Some(mine), Some(given)) = (&mut switching.fight.hidden, &end.hidden) {
+                mine.result.clone_from(&given.result);
+            }
         }
     }
 
@@ -4123,6 +4195,14 @@ impl Loop {
             // During a battle's switch only its result's OK counts (*provisional*: the fades'
             // and the battle's own input the battle manager's); the mouse's point is read.
             if let Some(switching) = &self.switching {
+                // A hidden battle's box over the map takes the input as any box (E24 M8 T6c).
+                if switching.phase == Phase::Hidden && self.boxed.is_some() {
+                    self.box_act(t, action, true)?;
+                    if core::mem::take(&mut self.flush) {
+                        break;
+                    }
+                    continue;
+                }
                 self.pointer = action.point().unwrap_or(self.pointer);
                 if switching.phase == Phase::Battle
                     && matches!(action, Action::BoxKeyUp(Key::Ok) | Action::BattleClosed)
@@ -6524,6 +6604,17 @@ impl Loop {
                 return self.turn_change(t);
             }
             Told::Cast(cast) => return self.cast_closed(t, &cast),
+            // A hidden battle's question answered, its result window closed (E24 M8 T6c).
+            Told::Hidden(k) => {
+                self.hidden_closed(t, k, id == boxes::YES);
+                return Ok(());
+            }
+            Told::HiddenResult => {
+                return (self.switching.take())
+                    .map(|switching| self.after_battle(t, switching))
+                    .transpose()
+                    .map(|_| ());
+            }
             // The wait ended by the host (E24 M8 T6b3): the loser's leave.
             Told::Wait(waiting) => {
                 self.lost(t, waiting.monster);
@@ -7583,6 +7674,7 @@ impl Loop {
             at: t,
             battle,
             switch,
+            hidden: false,
         };
         ask_battle(self.host.as_deref(), &mut self.battle_asked, asked);
         clock::ran_through(&self.ran, self.turn_timer.as_mut(), battle);
@@ -7616,6 +7708,14 @@ impl Loop {
     /// *provisional*): the busy cursor, the screen as it shows faded out from now
     /// ([`Loop::switch_step`]), the battle listed as handed over by the switch.
     fn switch_out(&mut self, t: u32, i: usize, fight: Fight, rest: Option<Box<Answer>>) {
+        // A hidden battle (E24 M8 T6c, design-m8 §8.39): no fade, nothing drawn; handed over to
+        // the host at once (live: its questions and its result told back), its boxes over the map
+        // ([`Loop::hidden_step`]).
+        if fight.hidden.is_some() {
+            let again = self.asks_again(i);
+            self.hidden_out(t, (i, again), fight, rest);
+            return;
+        }
         self.set_cursor(DEFAULT_CURSOR, self.rules.busy);
         self.cursor.shown = false;
         self.switched.push(fight.battle);
@@ -7627,6 +7727,7 @@ impl Loop {
             find: i,
             fight,
             rest,
+            answered: 0,
         });
     }
 
@@ -7641,6 +7742,10 @@ impl Loop {
         let Some(switching) = &self.switching else {
             return Ok(());
         };
+        if switching.phase == Phase::Hidden {
+            self.hidden_step(t);
+            return Ok(());
+        }
         let since = t.saturating_sub(switching.start);
         let steps = since / FADE_MS;
         if since == 0 || since % FADE_MS != 0 {
@@ -7686,7 +7791,7 @@ impl Loop {
                 self.battle_over(t, n, true);
                 self.rephase(t, Phase::Battle);
             }
-            Phase::Battle => {}
+            Phase::Battle | Phase::Hidden => {}
             Phase::Back if steps < 3 => {
                 self.drawn.switch = Some(Switch {
                     battle,
@@ -7751,6 +7856,96 @@ impl Loop {
             switching.phase = phase;
             switching.start = t;
         }
+    }
+
+    /// A hidden battle begun at `t` by find `i`'s visit (or a defended one's, E24 M8 T6b1) with
+    /// `fight` (E24 M8 T6c, design-m8 §8.39, [`Phase::Hidden`]): no fade and nothing drawn, the
+    /// battle handed over to the host at once (live: its questions told back, its result given),
+    /// the questions it told already its; the walk's end asks the terrain's music `again` after
+    /// it.
+    fn hidden_out(
+        &mut self,
+        t: u32,
+        (i, again): (usize, bool),
+        mut fight: Fight,
+        rest: Option<Box<Answer>>,
+    ) {
+        let battle = fight.battle;
+        if let Some(hidden) = &mut fight.hidden {
+            let told = self.host.as_deref().map(|h| &h.hidden);
+            hidden.asks.extend(
+                (told.into_iter().flatten())
+                    .filter(|(b, _)| *b == battle)
+                    .map(|(_, ask)| ask.clone()),
+            );
+        }
+        self.again = again;
+        self.switching = Some(Switching {
+            phase: Phase::Hidden,
+            start: t,
+            before: Arc::new(self.drawn.clone()),
+            find: i,
+            fight,
+            rest,
+            answered: 0,
+        });
+        let asked = BattleAsked {
+            at: t,
+            battle,
+            switch: true,
+            hidden: true,
+        };
+        ask_battle(self.host.as_deref(), &mut self.battle_asked, asked);
+        clock::ran_through(&self.ran, self.turn_timer.as_mut(), battle);
+        self.hidden_step(t);
+    }
+
+    /// A hidden battle's turn at `t` (E24 M8 T6c, design-m8 §8.39, [`Phase::Hidden`]): while no
+    /// box is open, its next question once asked opens over the map (the host's millisecond, a
+    /// record's at once), else its result window once given and due, with its tune (`Cue::Music`:
+    /// `battle_end`'s, the music's terrain asked again at the walk's end, [`Loop::music_again`]).
+    fn hidden_step(&mut self, t: u32) {
+        let Some(switching) = &self.switching else {
+            return;
+        };
+        let Some(hidden) = switching.fight.hidden.as_ref().filter(|_| self.boxed.is_none()) else {
+            return;
+        };
+        if let Some(ask) = hidden.asks.get(switching.answered) {
+            if ask.at <= t {
+                let (dialog, k) = (ask.dialog.clone(), switching.answered);
+                self.open_box(dialog, Told::Hidden(k));
+            }
+            return;
+        }
+        if let Some(result) = hidden.result.as_ref().filter(|r| r.at <= t) {
+            let (dialog, track) = (result.dialog.clone(), result.track.clone());
+            if let Some(sound) = &mut self.sound {
+                sound.tune(t, &track);
+            }
+            self.open_box(dialog, Told::HiddenResult);
+        }
+    }
+
+    /// A hidden battle's question `k` closed at `t` with its OK where `ok` (E24 M8 T6c): live, the
+    /// answer the host's to play unless it played it ([`Loop::hidden_asked`]); the next box then.
+    fn hidden_closed(&mut self, t: u32, k: usize, ok: bool) {
+        let Some(switching) = &mut self.switching else {
+            return;
+        };
+        switching.answered = k + 1;
+        let battle = switching.fight.battle;
+        if let Some(host) = self.host.as_deref()
+            && !host.hidden_answers.contains(&(battle, k))
+        {
+            self.hidden_asked = Some(HiddenAsked {
+                at: t,
+                battle,
+                k,
+                ok,
+            });
+        }
+        self.hidden_step(t);
     }
 
     /// The battle's result window's OK at `t` (E24 M4 T5b2): its fade out from now.
@@ -10239,6 +10434,7 @@ impl Loop {
                     at: t,
                     battle: n,
                     switch: false,
+                    hidden: false,
                 };
                 ask_battle(self.host.as_deref(), &mut self.battle_asked, asked);
                 clock::ran_through(&self.ran, self.turn_timer.as_mut(), n);
@@ -11483,6 +11679,7 @@ mod chat;
 mod clock;
 mod defend;
 mod hand;
+mod hidden;
 mod hold;
 
 #[cfg(test)]
