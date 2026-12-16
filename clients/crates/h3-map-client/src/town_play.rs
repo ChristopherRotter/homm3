@@ -650,8 +650,8 @@ impl Bars {
                 },
             }),
             Ask::Command(command) => Some(command.clone()),
-            // The fort's window, the guild and a hire are not hosted in play yet (M7 T5d: the
-            // opening gives no windows' art, so a click on them asks nothing).
+            // The rest is answered in `Hosted::answer` (the hall, the windows, the hires, the
+            // purchases, the bars' dialogs) before a command is asked of the bars.
             Ask::Split { .. }
             | Ask::View { .. }
             | Ask::Hero(_)

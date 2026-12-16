@@ -663,7 +663,8 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   `[faction.hall]` (slots, the faction's chain steps, `guild_top`, `name_dx`), the layout's
   `[hall]`, `[kingdom_bar]` and `[build]` (the cost's places by count; the cost items' ids 100 and
   110 on, the client's: the original's share 65535); `hall::Facts` by original id; the stills'
-  facts the engine's but the treasury, the day's mark and the water (the kept part's).
+  facts the engine's but the treasury and the day's mark (the kept part's; the water the engine's
+  view's since T4d1, §7.29).
 - The hall over the town screen and the build's show (M7 T4c2, *provisional*; design §7.28): the
   opening's `HallKit` and the host's `HallFacts` (`Ask::Hall`, `Ask::Build`), the show's `Display`
   (the dissolve's eighths over the screen at its start), a flashed outline's name
@@ -677,8 +678,8 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
 - The hires in play (M7 T5d2, *provisional*; design §7.36): M6's recruit dialog split from its
   session (`recruit_play::Recruit`, the map's `Hosted` around it) and hosted by the town screen,
   its cards stepped at the screen's shared deadline from the viewer's own generator seeded by the
-  time; a town's dialog closed after a purchase by the client's `Close` (MCL-Q308 (a), (b)
-  recommended); a horde's `Recruit` tried before its level's dwelling (the replay's order); a
+  time; a town's dialog closed after a purchase by the engine (MCL-Q308, the T90 read-in §7.56:
+  the client's `Close` dropped); a horde's `Recruit` tried before its level's dwelling (the replay's order); a
   refused `Recruit` or a dialog that does not lay out told in the report only (the window closed
   at once, no box); the right button taken over the fort's window and the guild alone (the town
   screen's held boxes still not in play); `h3play.py`'s `rclick`.
@@ -699,8 +700,8 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   ever-built set (no engine query); a disabled Upgrade's remnant to the next frame step, and in
   play a disabled Dismiss's on another player's turn alike (not recorded there); a hero's next
   level after an answer shown in the same window, a level given at once laid out from the view
-  after the command; `close_levels`' default kept for what nothing hosts (a build's visit,
-  `MCL-STUB-205`; a screen that did not open).
+  after the command; `close_levels`' default kept only for a level-up the screen could not lay
+  out and for a screen that did not open (a build's visit hosted since T7c2, §7.60).
 - The town screen's facts asked (the inbox's E09 T90 read-in, *provisional*; design §7.56): a
   server's late answer kept apart and the shown town renewed when it came changed (`Screen::renew`,
   not during a switch or under a purchase's box); the ship after a Shipyard's build from the answer
@@ -723,6 +724,21 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   (`Screen::visit_next`; a move during the show itself still hovers at its end, none recorded);
   the replay's facts after a build keep the bars shown before it (`TownShown::keep_bars`: a build
   moves no hero and no creature).
+- The town-only windows drawn (M7 T6a3, *provisional*, not recorded; design §7.39): the
+  Blacksmith's Enter (Buy, none while disabled) and Escape (Cancel) pressing at the key, acting
+  at its release (`services::smith_key`); a right press on a Transformer's button its Help.txt
+  text held, centred (`Transformer::help`); the creature type's dialog modal on the selected
+  stack.
+- The town events' boxes (M7 T6c3a, *provisional*; design §7.47, `town::events::EventTowns`): the
+  town's boat spot not read, so an event's Shipyard is never built; the Grail's building never
+  forbidden; a standard set's level-2 dwelling not drawn (the situations' sets are chosen ones).
+- The town events' boxes in a single game (M7 T6c3b, *provisional*; design §7.48): at a single
+  game's start its first hero, else its first town, selected where none is (as a hot seat's
+  cover's; `next_hero_find` not followed); the first box adding no resources when the facts were
+  read under it (`Told::Before`, `turn-town-visit`'s adds none).
+- The town events' boxes in play (M7 T6c4, *provisional*; design §7.49): `Painter::played_starts`
+  laying them out as a recording's, a single game's before its start's redraw with no window or
+  facing read (the window the turns before left); play's computers' turns out of sight draw none.
 - The hall's popup and its building's dialog's keys (M7 T8, R2-2, *provisional*, not recorded;
   design §7.25, §7.28): a right press on a slot holds its dialog as the still `build-popup`'s
   (no cursor), every input dropped until the release, which shows the hall again with its hover
