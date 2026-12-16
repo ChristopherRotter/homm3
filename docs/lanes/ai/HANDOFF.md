@@ -18,7 +18,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** the T6f2 one (`ai/e31-t6f2`, `cross-lane`: server, map-client); watch it
+- **Open pull requests:** #1716 (`ai/e31-t6f2`, T6f2, `cross-lane`: server, map-client); watch it
   until it merges. #1715 (`shared/e31-t6f2`, ADR-0030 point 14, 06-security) and #1708 (T6f1)
   merged 2026-12-16.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
@@ -79,7 +79,7 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   original data): all pass but `check-lane` (`--cross-lane` ok), `master`'s 4 coverage regions and
   the original-data example (stopped after 17 minutes); bench-check passes (+0.79 %); the
   protocol's 286 and the server's 206 tests, workspace clippy, the map client's clippy and remote
-  tests pass. #1715 (shared) merged; the server lane told.
+  tests pass. #1715 (shared) merged; PR #1716; the server lane told.
 
 ### 2026-12-15 — E31 T6f1: `choose_fair`
 
