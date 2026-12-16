@@ -608,6 +608,7 @@ impl Screen<'_> {
         let mut next = self.after.pop_front().ok_or_else(|| Unmodelled {
             at: t,
             what: format!("{what} without the facts after it"),
+            window: None,
         })?;
         let town = &mut self.opening.town;
         core::mem::swap(&mut next.view, &mut town.view);

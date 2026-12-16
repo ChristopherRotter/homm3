@@ -1574,12 +1574,11 @@ impl<'f, 's> Hosted<'f, 's> {
             }
         }
         let inputs: Vec<Timed> = input.map(|input| Timed { at, input }).into_iter().collect();
-        // The building under the mouse as the last move's hover found it (a press clears it).
-        let building = self.screen.hovered;
         if let Err(why) = self.screen.play(&inputs, at) {
-            // A building's window not built yet: its notice over the screen.
+            // A building's window not built yet: its notice over the screen; the model's own kind
+            // of refusal, never a click it drops (a build's show, a switch: E24 M7 T8, R2-1).
             // stub: MCL-STUB-7 (the town screen's buildings' windows a notice in play)
-            if matches!(input, Some(Input::Click(_))) && building.is_some() {
+            if why.window.is_some() {
                 let text = self.kit.texts.text(Notice::TownWindow.key(), &Args::new());
                 self.screen.tell(text);
                 self.lines

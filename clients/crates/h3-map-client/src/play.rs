@@ -4729,11 +4729,22 @@ pub(crate) mod tests {
             ),
             "{lines:?}"
         );
-        // The show's dissolve, its flash and the refresh after the visit.
-        for now in (1700..=3000).step_by(100) {
+        // The show's dissolve (8 steps of 66 ms from the box's close at 1600), its flash from
+        // 2128 (the Academy hovered by the show), a click at its first step + 50 ms: dropped, no
+        // notice of a building's window over the show (E24 M7 T8, R2-1); the show runs on, its
+        // refresh after the visit.
+        for now in [1700, 1800, 1900, 2000, 2100, 2128] {
+            town.tick(now);
+        }
+        click(&mut town, 2178, (400, 280));
+        let lines = town.report();
+        assert!(told(&lines, "an input during a build's show"), "{lines:?}");
+        assert!(!told(&lines, "its notice"), "{lines:?}");
+        for now in (2200..=3000).step_by(100) {
             town.tick(now);
         }
         town.draw(&mut pixels).unwrap();
+        assert!(town.report().is_empty());
         drop(town);
         assert_eq!(viewed.decision(), None);
         let after = viewed.view().unwrap();

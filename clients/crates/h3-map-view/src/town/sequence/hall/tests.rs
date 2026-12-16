@@ -294,9 +294,10 @@ fn no_hall_where_its_art_or_its_building_is_missing() {
     // Without the hall's art the click on the hall's building is not modelled (play's notice).
     let mut s = screen(&f, (town_of(0, &[12], &[12]), Vec::new()), None);
     assert_eq!(s.ask(Input::Click(FIRST)), None);
+    let refused = play(&mut s, 300, Input::Click(FIRST)).unwrap_err();
     assert_eq!(
-        play(&mut s, 300, Input::Click(FIRST)).unwrap_err().what,
-        "a left click there"
+        (refused.what.as_str(), refused.window),
+        ("a left click there", Some(12))
     );
     // Play gives the art of each town's faction (E24 M7 T4d1): the hall then asked, then none again.
     s.give_hall_kit(Some(f.kit(0)));
@@ -309,9 +310,10 @@ fn no_hall_where_its_art_or_its_building_is_missing() {
     assert_eq!(s.ask(Input::Click([700, 300])), None);
     assert_eq!(s.ask(Input::Click([-1, -1])), None);
     let mut s = screen(&f, (town_of(0, &[5], &[5]), Vec::new()), Some(f.kit(0)));
+    let refused = play(&mut s, 300, Input::Click([-1, -1])).unwrap_err();
     assert_eq!(
-        play(&mut s, 300, Input::Click([-1, -1])).unwrap_err().what,
-        "a left click there"
+        (refused.what.as_str(), refused.window),
+        ("a left click there", None)
     );
 }
 
@@ -372,6 +374,15 @@ fn a_building_s_dialog_its_cancel_and_its_build_then_the_show() {
         d,
         Draw::Picture { picture, .. } if *picture == outline
     )));
+    // A click during the flash, the Tavern hovered by the show: dropped, never the refusal of a
+    // building's window not built (play's notice, E24 M7 T8, R2-1); the show runs on.
+    assert_eq!(s.hovered, Some(5));
+    let refused = play(&mut s, 928, Input::Click([130, 40])).unwrap_err();
+    assert_eq!(
+        (refused.what.as_str(), refused.window),
+        ("an input during a build's show", None)
+    );
+    assert!(s.popup.is_none() && s.showing());
     s.play(&[], 978).unwrap();
     assert!(s.drawn.iter().any(|d| matches!(
         d,

@@ -277,6 +277,7 @@ impl<'a> Screen<'a> {
         let facts = self.hall_facts.take().ok_or_else(|| Unmodelled {
             at: t,
             what: String::from("the hall without its facts"),
+            window: None,
         })?;
         let hall = Hall::open(
             kit.layout,
@@ -312,6 +313,7 @@ impl<'a> Screen<'a> {
         let refused = |what: &str| Unmodelled {
             at: t,
             what: String::from(what),
+            window: None,
         };
         match input {
             Input::Pointer(point) => {
@@ -446,6 +448,7 @@ impl<'a> Screen<'a> {
         let next = self.after.pop_front().ok_or_else(|| Unmodelled {
             at: t,
             what: String::from("a build without the facts after it"),
+            window: None,
         })?;
         let faction = self.opening.town.facts.faction;
         let union = UNION_FACTIONS.contains(&faction) && HALLS.contains(&building);
@@ -453,6 +456,7 @@ impl<'a> Screen<'a> {
         let rect = self.rect_of(sizes, building).ok_or_else(|| Unmodelled {
             at: t,
             what: format!("the show of the building {building} without its piece"),
+            window: None,
         })?;
         let companion = union.then(|| self.rect_of(sizes, building + COMPANION));
         let (rect, step) = match companion.flatten() {

@@ -142,6 +142,10 @@ pub struct Unmodelled {
     pub at: u32,
     /// What it would do.
     pub what: String,
+    /// The building of a left click on the town's view that opens a window not built yet (its
+    /// own kind of refusal: play tells its notice, `MCL-STUB-7`); none for every other refusal
+    /// (a click during a build's show or a switch among them: E24 M7 T8, R2-1).
+    pub window: Option<u8>,
 }
 
 impl fmt::Display for Unmodelled {
@@ -957,6 +961,7 @@ impl<'a> Screen<'a> {
         let unmodelled = |what: &str| Unmodelled {
             at: t,
             what: String::from(what),
+            window: None,
         };
         // Until the opening's busy cursor ends and during a switch the mouse's moves are not
         // hovered, the point alone kept (E24 M7 T8, R1-4): `town_screen_init` flushes the load's
@@ -1027,7 +1032,12 @@ impl<'a> Screen<'a> {
                                     // The Marketplace on another's turn (E24 M8 T5b2c3b,
                                     // 0x5D388A: a human current player's alone): nothing.
                                     None if self.waiting && building == Some(MARKETPLACE) => {}
-                                    None => return Err(unmodelled("a left click there")),
+                                    None => {
+                                        return Err(Unmodelled {
+                                            window: building,
+                                            ..unmodelled("a left click there")
+                                        });
+                                    }
                                 },
                             }
                         }
@@ -1233,6 +1243,7 @@ impl<'a> Screen<'a> {
             .ok_or_else(|| Unmodelled {
                 at: t,
                 what: format!("a switch to the town {place} without its facts"),
+                window: None,
             })?;
         // The new town the screen's at once (its panel shown from the load: [`Self::taken`]; the
         // old view's last draw stays on the screen).

@@ -467,6 +467,7 @@ impl<'a> Screen<'a> {
             _ => Err(Unmodelled {
                 at: t,
                 what: String::from("a window without its facts"),
+                window: None,
             }),
         }
     }
@@ -663,6 +664,7 @@ impl<'a> Screen<'a> {
         let refused = |what: &str| Unmodelled {
             at: t,
             what: String::from(what),
+            window: None,
         };
         if let Input::Pointer(point)
         | Input::Click(point)
