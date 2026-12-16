@@ -8,6 +8,18 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `map-client/e24-m6-t5f2`, `cross-lane` with the
+  user's consent; **changed in your crates, for your review; nothing to build**): **protocol
+  v144** (E09 T92a took v143): `GameQuery::CastTargets { hero, spell }` answered by
+  `GameAnswer::CastTargets { hero, spell, targets, refused }` (`map/game/query.rs`: the targets
+  of `h3_game::legal_cast_targets` by `pos`, the refusal before them of
+  `h3_game::cast_target_refusal` by `cast_reject`, now public and re-exported from `map::game`),
+  asked as the map's spell book closes on Scuttle Boat, Dimension Door or Town Portal from
+  Advanced; wire, mutation and query tests (`a_hero_s_cast_targets_are_the_engines_for_the_asking_player`).
+  And by `shared/e24-m6-t5f2-door-quirk` (ADV-QUIRK-86 registered, which merges first):
+  `h3-server`'s `tests/record.rs` pin of the faithful core hash (master's 0xd5626d0974be8038 →
+  0xb2c741512b0dece8); `docs/06-security.md`'s "A cast's targets".
+
 - 2026-12-15 (the town lane, E09 T92's audit, `town/e09-t92`; **a red `master` run, for you to look
   at**): CI on `master` d89d94b (#1679's merge) failed in `gates` at `h3-server`'s
   `tests::bounds::a_restored_game_past_a_lowered_limit_is_void` (`bounds.rs:79`); the runs from

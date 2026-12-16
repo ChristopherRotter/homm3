@@ -1446,17 +1446,17 @@ checked it (about 3.5 h; the session's clients baseline verified on f33eb08 firs
 
 ### M6 T5f2 — the casts with a target in play (2026-12-15)
 
-On `map-client/e24-m6-t5f2`, `master` at 5f78f3b (the task's docs commit a3e60e5 on top).
+On `map-client/e24-m6-t5f2`, `master` at 5f78f3b (the task's docs commit a3e60e5 on top), merged with 0692fda (#1703, #1705: E09 T92 took protocol v143 and moved the faithful core hash, conflicts in `h3_game`'s `check_cast` and the version note resolved; #1706). The session's server stopped once (the VM restarted, nothing lost).
 **Taken whole by the user** at its start (four offered: three, two by spell, the engine first,
 whole); the targets by a new `GameQuery::CastTargets` (the user's choice of three). One worker
 agent built, recorded, played and checked it (the session's clients baseline verified first).
 `cross-lane` (the adventure and server lanes' crates; the battle lane's packs and `h3-harvest`
 through the shared branch): the user's consent with the task.
 
-- **Shared first:** `shared/e24-m6-t5f2-door-quirk` (42ae9f2, c501709; `h3-content` is a shared
-  path): **ADV-QUIRK-86** `quirk.adventure.door_onto_own_tile` (`QuirkFlag(92)`, the registry's
+- **Shared first:** `shared/e24-m6-t5f2-door-quirk` (42ae9f2, c501709, master merged in 71a172b,
+  4b7bbc4; `h3-content` is a shared path): **ADV-QUIRK-86** `quirk.adventure.door_onto_own_tile` (`QuirkFlag(92)`, the registry's
   93) in both profiles of `packs/base/core.toml` and `h3-harvest`'s text, the ledger's entry;
-  the faithful core hash 0xd0974f1504391ae2 → 0x00dc732f2fcad512 (176 replay headers,
+  the faithful core hash 0xd5626d0974be8038 (master's after E09 T92) → 0xb2c741512b0dece8 (176 replay headers,
   `h3-server`'s record test, both bot reports' `engine` line); `docs/06-security.md`'s "A cast's
   targets". Merged into the task's branch; **its pull request must merge first.**
 - **Engine** (design-m6 §6.30): `h3_adventure`'s `door_caster` (the caster no obstacle on its own

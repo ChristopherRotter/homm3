@@ -2283,7 +2283,7 @@ carrying them), and MCL-Q220 (a)'s engine change.
   (`quirk.adventure.door_onto_own_tile`, `QuirkFlag(92)`, fix-optional: on in `faithful`, off in
   `strict-fixed`), registered by the separate `shared/e24-m6-t5f2-door-quirk` (`h3-content` is a
   shared path; the battle lane's `packs/base/core.toml` and `h3-harvest`'s profile text; the
-  faithful core hash 0xd0974f1504391ae2 → 0x00dc732f2fcad512: the 176 adventure replays'
+  faithful core hash 0xd5626d0974be8038 (master's after E09 T92) → 0xb2c741512b0dece8: the 176 adventure replays'
   `ruleset_hash`, `h3-server`'s record test, the bot reports' `engine` line; `docs/06-security.md`'s
   "A cast's targets"), which must merge first. `h3_adventure`: the door's free test leaves the
   caster out under the flag (`door_caster`: its check, its listing `cast_targets`, its effect, an
