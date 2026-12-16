@@ -1081,3 +1081,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = on (the caster's tile a target, its cast a landing in place), strict-fixed = off (`CastError::NotFree`)
 - Regression test: `crates/h3-adventure/src/state/tests/door.rs`, `the_caster_s_own_tile_takes_the_door_under_adv_quirk_86_or_is_refused_without_it`; `crates/h3-game/src/tests/casts.rs`, `dimension_door_onto_the_caster_s_own_tile_lands_in_place_under_adv_quirk_86`; the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
 - Decided by / date: the user 2026-12-15 (MCL-Q220 (a), E24 M6 T5e part A's question); the flag registered and built by E24 M6 T5f2 (2026-12-15)
+
+### ADV-QUIRK-87 — The world view draws an abandoned mine as a wood pile
+- Class: harmless, the picture reproduced by the client, not the information (no flag; E12 decision 75, the user's choice, as recommended)
+- Context / rules affected: adventure, ADV-INF-010 (View Earth's world view; E12 T34a)
+- Original behavior: `view_world_symbol` 0x5F80E0 draws a mine (class 53) from Advanced View Earth with `VWsymbol.def`'s frame subclass + 5 (the seven mines' 5 to 11); an abandoned mine keeps subclass 7 (`load_abandoned_mine_body` 0x501130 keeps its drawn resource in its mine record only), so it takes frame 12, the wood pile's symbol, in its owner's colour block (A-73). A neutral abandoned mine looks exactly like a wood pile there, though Basic View Earth (piles only) does not draw it.
+- Intended/expected behavior: the engine's sight names the abandoned mine (`SightKind::AbandonedMine`) with its owner, never its drawn resource (hidden from other teams, ADV-OWN-003); a faithful client draws the original's picture for it, the wood pile's symbol in its owner's colour (the map-client lane's inbox, E12 T34b).
+- Impact: none on play: a player who looks learns, at most, that a wood-pile symbol absent at Basic is an abandoned mine.
+- Community status: not documented.
+- Sources: code reading (`view_world_symbol` 0x5F80E0, the tile's subclass +0x22; `docs/exe/map.toml`), original data (`VWsymbol.def` in `H3sprite.lod`: 19 frames a colour, `VwSymWoo.pcx` at 12); design note `E12-design.md` §48.
+- Flag: none (the client's picture)
+- Defaults: the engine's rule in every profile
+- Regression test: `crates/h3-adventure/src/state/tests/world_view.rs`, `an_abandoned_mine_is_a_sight_of_its_own_with_its_owner_never_its_resource`
+- Decided by / date: the user 2026-12-16 (E12 decision 75); recorded by E12 T34a (2026-12-17)

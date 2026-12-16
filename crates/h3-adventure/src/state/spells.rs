@@ -525,7 +525,7 @@ impl AdventureState {
     ///   a lower one lowers (the original's cast writes the level, VCMI's `INDEPENDENT_MAX` not
     ///   followed); no event of their own (told after the command as `DaySpellsChanged`).
     /// - **View Earth** and **View Air** (E12 T28a): nothing (the game refuses their casts until
-    ///   their views at E12 T34, `ADV-STUB-19`; increment 3's design note §48).
+    ///   their views at E12 T34b, `ADV-STUB-19`; increment 3's design note §48).
     ///
     /// # Errors
     ///
@@ -562,7 +562,7 @@ impl AdventureState {
             AdventureSpell::Visions => spells.visions = Some(cast.mastery),
             AdventureSpell::Disguise => spells.disguise = Some(cast.mastery),
             // Increment 3's design note §48: View Earth and View Air change no adventure state
-            // (the game's view; the game refuses their casts until E12 T34).
+            // (the game's view; the game refuses their casts until E12 T34b).
             // stub: ADV-STUB-19
             AdventureSpell::ViewEarth | AdventureSpell::ViewAir => return Ok(()),
         }
