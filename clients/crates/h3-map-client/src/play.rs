@@ -4829,6 +4829,17 @@ pub(crate) mod tests {
             }
         };
         let told = |lines: &[String], text: &str| lines.iter().any(|l| l.contains(text));
+        // The samples the inputs started as play's cues take them (E24 M7 T8b,
+        // `dialogs::cues`): the effects' names.
+        let effects = |town: &mut dyn Dialog| -> Vec<String> {
+            (crate::dialogs::cues(town).into_iter())
+                .filter_map(|c| match c {
+                    h3_map_view::sound::Cue::Effect(name) => Some(name),
+                    _ => None,
+                })
+                .collect()
+        };
+        let (press, level, build) = ("button.wav", "nwherolv.wav", "buildtwn.wav");
         town.tick(400);
         let lines = town.report();
         assert!(!told(&lines, "the visit's"), "{lines:?}");
@@ -4859,8 +4870,10 @@ pub(crate) mod tests {
         // the build's visit's two boxes and two level-ups, the garrison hero's first.
         click(&mut town, 800, (400, 280));
         town.tick(900);
+        effects(&mut town);
         key(&mut town, 900, Key::Return);
         town.tick(1000);
+        assert_eq!(effects(&mut town), [press]);
         let lines = town.report();
         assert!(told(&lines, "Build"), "{lines:?}");
         assert!(told(&lines, "taken"), "{lines:?}");
@@ -4877,8 +4890,10 @@ pub(crate) mod tests {
         );
         town.draw(&mut pixels).unwrap();
         // The garrison hero's box closed: its level-up, the left offer, Enter: its decision
-        // answered, the visitor's the engine's next.
+        // answered, the visitor's the engine's next. Each level-up's `nwherolv` as it shows
+        // (`hero_level_up` 0x4DAA2B), after the box's OK's press.
         key(&mut town, 1100, Key::Return);
+        assert_eq!(effects(&mut town), [press, level]);
         let lines = town.report();
         assert!(
             told(
@@ -4889,6 +4904,7 @@ pub(crate) mod tests {
         );
         click(&mut town, 1200, (351, 413));
         key(&mut town, 1300, Key::Return);
+        assert_eq!(effects(&mut town), [press]);
         let lines = town.report();
         assert!(
             told(
@@ -4899,6 +4915,7 @@ pub(crate) mod tests {
         );
         // The visitor's box, its level-up, the right offer, Enter: no decision left.
         key(&mut town, 1400, Key::Return);
+        assert_eq!(effects(&mut town), [press, level]);
         let lines = town.report();
         assert!(
             told(
@@ -4910,6 +4927,8 @@ pub(crate) mod tests {
         click(&mut town, 1500, (449, 413));
         town.draw(&mut pixels).unwrap();
         key(&mut town, 1600, Key::Return);
+        // The show begun at the last close: its `buildtwn` (0x5D6D35), once.
+        assert_eq!(effects(&mut town), [press, build]);
         let lines = town.report();
         assert!(
             told(
@@ -4934,6 +4953,7 @@ pub(crate) mod tests {
         }
         town.draw(&mut pixels).unwrap();
         assert!(town.report().is_empty());
+        assert!(effects(&mut town).is_empty());
         // The panel's picture the load's after the build, its list slot the day's mark; a move
         // of the garrison hero's first stack onto its last slot after it keeps them (E24 M7 T8,
         // R3-5: until the next load).

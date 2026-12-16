@@ -2045,7 +2045,16 @@ pub(crate) fn window(
         audio: None,
         back: lent_sound,
     };
-    audio.audio = match (&tables.sound, options.mute) {
+    // With the town screen play's, its samples too (E24 M7 T8b: a build's `buildtwn`, the
+    // Transformer's death sounds).
+    let town_rules = (tables.sound.as_ref()).map(|rules| {
+        let mut rules = rules.clone();
+        if let (Some(_), Some((battle_tables, _))) = (&town_tables, &army_sources) {
+            rules.effects.extend(town_play::samples(battle_tables));
+        }
+        rules
+    });
+    audio.audio = match (&town_rules, options.mute) {
         (Some(rules), false) => match Library::load(&options.install, rules, &mut lines)
             .and_then(|library| Ok((library, audio.player(options.bugs)?)))
         {
@@ -2947,6 +2956,7 @@ pub(crate) fn window(
                 told,
                 select: None,
                 after: None,
+                music: None,
             });
             let host = hosted(&mut start);
             host.closed.push(t);
@@ -3007,8 +3017,8 @@ pub(crate) fn window(
         // town's slot or a town of the viewer's clicked on the map. Its `Open` through the session
         // (`TownCommand::Open`: the visit's buildings, the learning), then the screen hosted over
         // the map, still under it (`crate::town_play`, `crate::dialogs::host`), its facts the
-        // engine's view's; then told closed (the map drawn whole there, the visitor chosen), the
-        // map's track asked for again and the map faded in.
+        // engine's view's; then told closed (the map drawn whole there, the visitor chosen, the
+        // town's track playing on: E24 M7 T8b) and the map faded in.
         if let Some(s) = session.as_deref_mut()
             && let Some(asked) = replay.town_asked()
             && asked.at <= clock.ms(win.ticks_ns())
@@ -3126,11 +3136,6 @@ pub(crate) fn window(
                     );
                     match opened {
                         Ok(mut dialog) => {
-                            // The map's track, asked for again after the close (*provisional*:
-                            // the map's own request at its return not read, §7.13).
-                            let map_track = audio
-                                .as_ref()
-                                .and_then(|(_, player)| player.playing().map(str::to_owned));
                             let map = dialogs::Map {
                                 painter: &mut painter,
                                 replay: &mut replay,
@@ -3174,6 +3179,7 @@ pub(crate) fn window(
                                 dialog.report().into_iter().map(|l| format!("{t} ms: {l}")),
                             );
                             let visitor = dialog.visitor();
+                            let track = dialog.track().map(str::to_owned);
                             drop(dialog);
                             lines.push(format!(
                                 "{t} ms: the town screen hosted, {} frames shown, {}",
@@ -3189,11 +3195,12 @@ pub(crate) fn window(
                                 end = End::Quit;
                                 break 'run;
                             }
-                            if let (Some(track), Some((library, player))) = (map_track, &mut *audio)
-                            {
-                                let ms = clock.ms(win.ticks_ns());
-                                player.cue(library, ms, &sound::Cue::Music(track), &mut lines);
-                            }
+                            // No track asked at the close (E24 M7 T8b, the hand test of kit m7a:
+                            // the map's track asked here cleared the music's queue, the town's
+                            // track silent until the fade in's end, then fading out): the town's
+                            // plays on over the map (`town_screen_done`, `manager_run` ask none)
+                            // until the map asks for its own (`Closing::music`, the visitor's
+                            // selection on another terrain, the walk's end's request).
                             // What the screen's moves changed on the map (E24 M7 T3b2b, design-m7
                             // §7.24): the engine's views at the opening and now, told at every
                             // close (the original's close updates the map whole after any town
@@ -3236,6 +3243,7 @@ pub(crate) fn window(
                                 told: None,
                                 select: visitor.filter(|_| !asked.waiting),
                                 after,
+                                music: track,
                             };
                             let host = hosted(&mut start);
                             host.closed.push(t);
@@ -3416,6 +3424,7 @@ pub(crate) fn window(
                         told: None,
                         select: None,
                         after,
+                        music: None,
                     };
                     let host = hosted(&mut start);
                     host.closed.push(t);
@@ -3590,6 +3599,7 @@ pub(crate) fn window(
                         told,
                         select: None,
                         after: None,
+                        music: None,
                     };
                     let host = hosted(&mut start);
                     host.closed.push(t);
@@ -3737,6 +3747,7 @@ pub(crate) fn window(
                         told: None,
                         select: None,
                         after: None,
+                        music: None,
                     };
                     let host = hosted(&mut start);
                     host.closed.push(t);
@@ -3757,6 +3768,7 @@ pub(crate) fn window(
                         told: None,
                         select: None,
                         after: None,
+                        music: None,
                     };
                     let host = hosted(&mut start);
                     host.closed.push(t);
@@ -4059,6 +4071,7 @@ pub(crate) fn window(
                             told: None,
                             select: None,
                             after: None,
+                            music: None,
                         };
                         let host = hosted(&mut start);
                         host.closed.push(t);

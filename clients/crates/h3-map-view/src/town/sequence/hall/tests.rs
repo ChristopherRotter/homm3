@@ -802,3 +802,26 @@ fn the_hall_s_buttons_report_their_press_sample_a_greyed_build_none() {
     play(&mut s, 375, Input::KeyDown(Key::Escape)).unwrap();
     assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
 }
+
+#[test]
+fn a_build_s_show_plays_buildtwn_as_its_dissolve_begins() {
+    // E24 M7 T8b (`town_screen_show_build` 0x5D6D35: `buildtwn.82M` after the second draw, before
+    // the dissolve): at Build's click without a visit; with one, at its last close, not before.
+    let f = Fixture::new();
+    let mut s = tavern_open(&f);
+    assert!(s.sounds().is_empty());
+    play(&mut s, 350, Input::Click(BUILD)).unwrap();
+    assert!(s.showing());
+    assert_eq!(s.sounds(), [BUILD_SAMPLE]);
+    s.play(&[], 1578).unwrap();
+    assert!(!s.showing() && s.sounds().is_empty());
+    let mut s = tavern_open(&f);
+    s.build_visit(vec![Visit::Box("stables".to_string(), None)]);
+    play(&mut s, 350, Input::Click(BUILD)).unwrap();
+    assert!(s.sounds().is_empty());
+    play(&mut s, 400, Input::KeyDown(Key::Return)).unwrap();
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    play(&mut s, 401, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.showing());
+    assert_eq!(s.sounds(), [BUILD_SAMPLE]);
+}

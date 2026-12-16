@@ -166,6 +166,7 @@ fn the_town_screen_hosted_asked_by_its_slot_and_closed_with_its_visitor_chosen()
         told: None,
         select: Some([i32::from(hero.x), i32::from(hero.y), i32::from(hero.z)]),
         after: None,
+        music: None,
     };
     l.close_town(4, Some(closing.clone()));
     assert_eq!(l.town_asked(), None);
@@ -198,6 +199,7 @@ fn the_town_screen_hosted_asked_by_its_slot_and_closed_with_its_visitor_chosen()
             told: None,
             select: Some([0, 0, 1]),
             after: None,
+            music: None,
         }),
     );
     l.run(8, &[]).unwrap();
@@ -273,6 +275,7 @@ fn the_hero_screen_hosted_asked_by_its_slot_and_closed() {
         told: None,
         select: None,
         after: None,
+        music: None,
     };
     l.close_hero(1, Some(closing.clone()));
     assert_eq!(l.hero_asked(), None);
@@ -365,6 +368,7 @@ fn the_cast_button_asks_the_hosted_spell_book_and_its_close_ends_it() {
         told: None,
         select: None,
         after: None,
+        music: None,
     };
     l.close_book(1, Some(closing.clone()));
     assert_eq!(l.book_asked(), None);

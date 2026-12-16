@@ -189,6 +189,18 @@ pub(crate) struct Sources<'a> {
     pub screens: &'a [(u16, TownScreen)],
 }
 
+/// The samples play's town screen starts that the map's sound rules do not name (E24 M7 T8b), for
+/// the window's sound to decode with the map's: a build's show's `buildtwn`
+/// ([`sequence::BUILD_SAMPLE`]) and each creature's death sound in the battle's asset tables
+/// `battle` (the Transformer's conversion's, [`played::deaths`]). A level-up's `nwherolv` and the
+/// press samples are the map's own.
+pub(crate) fn samples(battle: &h3_view::tables::Tables) -> Vec<String> {
+    let deaths = played::deaths(battle).into_values();
+    core::iter::once(String::from(sequence::BUILD_SAMPLE))
+        .chain(deaths)
+        .collect()
+}
+
 /// The viewer's amounts (wood, mercury, ore, sulfur, crystal, gems, gold) and the date in `view`
 /// as the resource bars show them, its month and week by `rules`' calendar (E24 M7 T3a; since
 /// T6b4 the Thieves' Guild's kingdom bar's too, `crate::thieves_play`).
@@ -1335,6 +1347,8 @@ pub(crate) struct Hosted<'f, 's> {
     read: usize,
     /// The music asked for, not yet given to the host.
     music: Option<String>,
+    /// The music asked for last (E24 M7 T8b: the close's, [`Self::track`]).
+    track: Option<String>,
     /// A left press the model takes at the release (a click).
     press: Option<[i32; 2]>,
     /// The mouse as the window's events left it (E24 M7 T5d2: the right button's point).
@@ -1496,6 +1510,7 @@ impl<'f, 's> Hosted<'f, 's> {
             last: None,
             read: 0,
             music: None,
+            track: None,
             press: None,
             mouse: pointer,
             asked: None,
@@ -1727,9 +1742,11 @@ impl<'f, 's> Hosted<'f, 's> {
             }
             levels::Done::Closed => {}
         }
-        let Some((level, shown)) = self.level_up.take() else {
+        let Some((level, mut shown)) = self.level_up.take() else {
             return;
         };
+        // Its samples not taken yet go with it (E24 M7 T8b: a click's press, taken at once).
+        self.heard.extend(shown.sounds());
         if level.asks {
             let offer = shown.offer();
             let answer = WireAnswer::LevelUp { offer };
@@ -2111,6 +2128,7 @@ impl<'f, 's> Hosted<'f, 's> {
         for (_, kind, value) in &self.screen.lines()[self.read..] {
             if kind == "music" {
                 self.music = value.split(' ').next().map(str::to_owned);
+                self.track.clone_from(&self.music);
             }
         }
         self.read = self.screen.lines().len();
@@ -2890,6 +2908,12 @@ impl<'f, 's> Hosted<'f, 's> {
                 .push(format!("at {at} ms: the facts after it: {why}")),
         }
         false
+    }
+
+    /// The music track its loads asked for last (E24 M7 T8b: the faction's of the town shown
+    /// last), for the close: it plays on over the map (`h3_map_view::reach::Closing::music`).
+    pub fn track(&self) -> Option<&str> {
+        self.track.as_deref()
     }
 
     /// The tile of the visitor of the town shown last (the newest facts'), for the close's

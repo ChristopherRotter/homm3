@@ -3790,6 +3790,13 @@ impl Loop {
             closing.select,
             closing.after.clone(),
         );
+        // The track the dialog asked for (E24 M7 T8b: the town screen's): the map's requests
+        // compare with it from now. The close asks none of its own: the town's track plays on
+        // over the map (`town_screen_done`, `manager_run`) until the visitor's selection on
+        // another terrain or the walk's end asks for the terrain's ([`Sound::window_music`]).
+        if let (Some(track), Some(sound)) = (&closing.music, &mut self.sound) {
+            sound.window_music(track);
+        }
         self.pointer = point;
         self.set_cursor(CURSOR_TYPE, 0);
         self.cursor.shown = true;
@@ -3838,9 +3845,19 @@ impl Loop {
         if let Some((_, i)) = self.entered.filter(|(at, _)| *at == asked) {
             self.entered = None;
             let finds = Arc::clone(&self.finds);
-            return finds
+            let done = finds
                 .get(i)
                 .map_or(Ok(()), |found| self.found_done(t, i, found));
+            // A click's walk's end after its visit (E24 M7 T8b: `hero_move_loop`'s request of
+            // the terrain's track, 0x408153, after the town's visit at 0x4080E9): the town's
+            // track fades out for it. A key's step asked before its visit (0x40908D), Space's
+            // visit asks none: the town's track plays on.
+            if self.by == By::Walk
+                && let Some(sound) = &mut self.sound
+            {
+                sound.walk_music(t);
+            }
+            return done;
         }
         Ok(())
     }
@@ -6841,17 +6858,31 @@ impl Loop {
     /// ([`Loop::visit_beside`]). Since E24 M4 T2b2 a find with a question asks it after its first
     /// boxes at every visit, until its OK is taken; then it tells nothing.
     fn tell_find(&mut self, t: u32) -> bool {
-        let Some(at) = self.hero.map(|h| h.at) else {
-            return false;
-        };
-        // A record's find is its walk's end's (E24 M4 T6, R2-1): the walk just ended.
-        let walk = self.last_move;
-        let Some(i) = self.finds.iter().position(|f| {
-            f.at == at && f.blocks.is_none() && f.walk.is_none_or(|w| Some(w) == walk)
-        }) else {
+        let Some(i) = self.find_here() else {
             return false;
         };
         self.tell_found(t, i)
+    }
+
+    /// The find on the selected hero's tile its walk's end tells ([`Loop::tell_find`]), none.
+    fn find_here(&self) -> Option<usize> {
+        let at = self.hero.map(|h| h.at)?;
+        // A record's find is its walk's end's (E24 M4 T6, R2-1): the walk just ended.
+        let walk = self.last_move;
+        self.finds.iter().position(|f| {
+            f.at == at && f.blocks.is_none() && f.walk.is_none_or(|w| Some(w) == walk)
+        })
+    }
+
+    /// Whether the walk's end enters a town of the viewer's whose screen the host takes (E24 M7
+    /// T8b, [`Loop::tell_found`]'s entry): its close's visit end asks for the terrain's track
+    /// ([`Loop::dialog_gone`]).
+    fn entering(&self) -> bool {
+        self.host.as_ref().is_some_and(|h| h.towns)
+            && self
+                .find_here()
+                .and_then(|i| self.finds.get(i))
+                .is_some_and(|f| f.town.is_some())
     }
 
     /// Find `i` told on the selected hero's tile ([`Loop::tell_find`]'s; since E24 M5 T4b Space's
@@ -10315,6 +10346,19 @@ impl Loop {
         }
         // After a battle the visit began, the terrain's music again (E24 M5 T6a, MCL-Q47).
         self.music_again(t);
+        // Where a window's track plays since (E24 M7 T8b: a town screen's, closed with no
+        // request), the walk's end's own request of the terrain's (0x408153; a key's step's,
+        // 0x40908D): the window's track fades out for it. A click's walk onto a town's entrance
+        // asks it after the screen's close ([`Loop::dialog_gone`]). *Provisional:* a click's
+        // walk asks before the visit of its last tile, the original's after it.
+        let asks = match self.by {
+            By::Walk => !self.entering(),
+            By::Key => true,
+            By::Space => false,
+        };
+        if asks && let Some(sound) = &mut self.sound {
+            sound.walk_music(t);
+        }
     }
 
     /// Whether the selected hero can still move (its [`crate::live::KingdomHero::movable`]); none

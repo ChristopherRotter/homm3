@@ -46,7 +46,7 @@ mod services;
 mod windows;
 
 pub use bars::{Ask, Heroes, Window};
-pub use hall::{Display, HallFacts, HallKit};
+pub use hall::{BUILD_SAMPLE, Display, HallFacts, HallKit};
 pub use services::{SmithFacts, TransformerFacts};
 pub use windows::{Book, FortFacts, Given, GuildFacts, KEYS as BOOK_KEYS, WindowKit};
 
@@ -431,6 +431,9 @@ pub struct Screen<'a> {
     changes: Vec<u32>,
     /// The press samples its buttons started, not taken yet (E24 M7 T8b, [`Self::sounds`]).
     samples: Samples,
+    /// The other samples it started, not taken yet (E24 M7 T8b: a build's show's `buildtwn`, the
+    /// Transformer's conversion's death sound), by their WAVs' names.
+    started: Vec<String>,
 }
 
 impl<'a> Screen<'a> {
@@ -493,6 +496,7 @@ impl<'a> Screen<'a> {
             lines: Vec::new(),
             changes: Vec::new(),
             samples: Samples::default(),
+            started: Vec::new(),
         };
         screen.line("due", format!("{}", LOAD));
         screen.line("counters", screen.counters());
@@ -1621,11 +1625,15 @@ impl<'a> Screen<'a> {
         down
     }
 
-    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
-    /// `h3_ui::press`: [`Self::down`]'s, an enabled arrow's press, a button's key, a box's OK, Yes
-    /// and No by their keys), taken. A window of the host's over it keeps its own.
+    /// The samples it started since they were last taken, by their WAVs' names, each played
+    /// once: its buttons' press samples (E24 M7 T8b, `h3_ui::press`: [`Self::down`]'s, an enabled
+    /// arrow's press, a button's key, a box's OK, Yes and No by their keys), then a build's show's
+    /// `buildtwn` ([`BUILD_SAMPLE`]) and the Transformer's conversion's death sound
+    /// ([`TransformerFacts::deaths`]); taken. A window of the host's over it keeps its own.
     pub fn sounds(&mut self) -> Vec<String> {
-        self.samples.take()
+        let mut sounds = self.samples.take();
+        sounds.append(&mut self.started);
+        sounds
     }
 
     /// The hover at `point` (the move's message), the list's slots by its top now; over a bar's

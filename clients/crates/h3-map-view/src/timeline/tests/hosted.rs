@@ -933,6 +933,7 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
         told: None,
         select: None,
         after: None,
+        music: None,
     };
     r.close_dialog(asked.at, Some(closing));
     r.add_answer(asked, &Answer::default(), &[]);
@@ -1067,6 +1068,7 @@ fn a_heros_entry_into_a_town_asks_the_hosted_town_screen_its_close_ends_the_visi
         told: None,
         select: None,
         after: None,
+        music: None,
     };
     l.close_town(asked.at, Some(closing.clone()));
     for t in 901..=950 {
@@ -1173,6 +1175,7 @@ fn a_den_of_thieves_box_asks_the_hosted_guild_its_close_ends_the_visit() {
         told: None,
         select: None,
         after: None,
+        music: None,
     };
     l.close_thieves(901, Some(closing.clone()));
     assert!(l.thieves_asked().is_none());
@@ -1232,6 +1235,7 @@ fn an_entrys_close_tells_what_its_visits_rest_cannot_play() {
         told: None,
         select: None,
         after: None,
+        music: None,
     };
     l.host = Some(Arc::new(Hosted {
         towns: true,
@@ -1474,6 +1478,7 @@ fn town_closed(start: &Start, after: TownAfter, select: Option<[i32; 3]>) -> Loo
         told: None,
         select,
         after: Some(Arc::new(after)),
+        music: None,
     };
     l.host = Some(Arc::new(Hosted {
         towns: true,
@@ -1497,6 +1502,7 @@ fn hero_closed(start: &Start, after: &TownAfter, to: u32) -> Loop {
         told: None,
         select: None,
         after: Some(Arc::new(after.clone())),
+        music: None,
     };
     l.host = Some(Arc::new(Hosted {
         heroes: true,
@@ -1896,6 +1902,7 @@ fn towns_closed(start: &Start, first: TownAfter, second: TownAfter) -> Loop {
         told: None,
         select: None,
         after: Some(Arc::new(after)),
+        music: None,
     };
     l.host = Some(Arc::new(Hosted {
         towns: true,
@@ -1971,4 +1978,136 @@ fn a_hero_back_out_of_the_garrison_faces_as_it_last_stood() {
     };
     let l = towns_closed(&bare, TownAfter::default(), second);
     assert_eq!(l.heroes[3].facing, Direction::East);
+}
+
+/// `walking_start`'s live start over all grass with sound, the host taking the town screen, a
+/// click's walk east onto (21, 17), whose find is a town's entry with `town`.
+fn sounded_entry(town: bool) -> Start {
+    let mut start = walking_start(3, Vec::new());
+    start.live = true;
+    start.heroes = start.hero.into_iter().collect();
+    start.index = Some(0);
+    start.moves = Some(vec![east_walk()]);
+    start.host = Some(Hosted {
+        reaches: [0, 1].map(|walks| (stand(walks), east_reach())).to_vec(),
+        towns: true,
+        ..Hosted::default()
+    });
+    start.kingdom.heroes = vec![KingdomHero {
+        points: 1560,
+        ..KingdomHero::default()
+    }];
+    start.kingdom.selected = Selected::Hero(0);
+    let grass = crate::sound::tests::tiles(36, |_, _| 2, |_, _| None);
+    start.sound = Some(crate::sound::tests::sound(grass));
+    start.finds = vec![Found {
+        marked: None,
+        at: at(21, 17),
+        first: Vec::new(),
+        again: None,
+        gain: Gain::default(),
+        found: None,
+        taken: None,
+        event: false,
+        lists: Lists::Kept,
+        blocks: None,
+        ask: None,
+        flag: None,
+        fight: None,
+        walk: Some(0),
+        levels: Vec::new(),
+        town: town.then_some(7),
+        thieves: None,
+    }];
+    start
+}
+
+/// The music's cues of `l` taken (`Cue::Music`'s and `Cue::Again`'s lines).
+fn music_lines(l: &mut Loop) -> Vec<String> {
+    (l.take_cues().iter())
+        .filter(|(_, c)| matches!(c, Cue::Music(_) | Cue::Again(_)))
+        .map(|(t, c)| crate::sound::line(*t, c))
+        .collect()
+}
+
+#[test]
+fn a_town_s_track_plays_on_after_its_close_until_the_map_asks_for_its_own() {
+    // E24 M7 T8b (the hand test of kit m7a: the town's track cut at the close, silent a moment,
+    // back, then the map's): the close asks no track (`town_screen_done`, `manager_run`). A
+    // click's walk onto a town's entrance while a town's track plays (an earlier screen's):
+    // nothing at the walk's end before the screen; the screen closed with its track
+    // (`Closing::music`): the terrain's track asked again once, at the visit's end after the
+    // close (0x408153), the visitor's selection on the same terrain none.
+    let walk = |l: &mut Loop| {
+        let click = Action::Click(tile(21, 17));
+        l.run(1, &[click]).unwrap();
+        l.run(2, &[click]).unwrap();
+        for t in 3..=900 {
+            l.run(t, &[]).unwrap();
+        }
+    };
+    let mut l = Loop::start(rules(Bugs::Fixed), &sounded_entry(true)).unwrap();
+    assert_eq!(music_lines(&mut l), ["0 music Grass"]);
+    l.sound.as_mut().unwrap().window_music("Rampart");
+    walk(&mut l);
+    let asked = l.town_asked().unwrap();
+    assert!(music_lines(&mut l).is_empty());
+    let closing = Closing {
+        at: 950,
+        point: [700, 300],
+        told: None,
+        select: Some([21, 17, 0]),
+        after: None,
+        music: Some("CstleTown".into()),
+    };
+    l.close_town(asked.at, Some(closing));
+    for t in 901..=1500 {
+        l.run(t, &[]).unwrap();
+    }
+    assert!(l.entered.is_none());
+    assert_eq!(music_lines(&mut l), ["950 music-again Grass"]);
+    // The walk's end onto a plain tile while a town's track plays asks for the terrain's at once
+    // (a key's step's too, 0x40908D); with the terrain's playing, a repeat: none.
+    let mut l = Loop::start(rules(Bugs::Fixed), &sounded_entry(false)).unwrap();
+    l.take_cues();
+    l.sound.as_mut().unwrap().window_music("CstleTown");
+    walk(&mut l);
+    let asked: Vec<String> = music_lines(&mut l);
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    assert!(asked[0].ends_with(" music-again Grass"), "{asked:?}");
+    let mut l = Loop::start(rules(Bugs::Fixed), &sounded_entry(false)).unwrap();
+    l.take_cues();
+    walk(&mut l);
+    assert!(music_lines(&mut l).is_empty());
+}
+
+#[test]
+fn a_town_screen_closed_without_an_entry_asks_no_track() {
+    // E24 M7 T8b: a screen the list opened, closed with its track and no visitor: no request at
+    // or after the close (the town's track plays on); the map's next walk's end asks the
+    // terrain's.
+    let mut start = sounded_entry(false);
+    start.host = Some(Hosted {
+        towns: true,
+        closed: vec![10],
+        closes: vec![(
+            10,
+            Closing {
+                at: 20,
+                point: PARK,
+                told: None,
+                select: None,
+                after: None,
+                music: Some("CstleTown".into()),
+            },
+        )],
+        ..start.host.unwrap_or_default()
+    });
+    let mut l = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    for t in 1..=600 {
+        l.run(t, &[]).unwrap();
+    }
+    assert_eq!(music_lines(&mut l), ["0 music Grass"]);
+    l.sound.as_mut().unwrap().walk_music(601);
+    assert_eq!(music_lines(&mut l), ["601 music-again Grass"]);
 }
