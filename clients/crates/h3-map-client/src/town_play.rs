@@ -17,8 +17,10 @@
 //!   (`Screen::right_own`: a building's description box or dwelling's popup, the hall's and the
 //!   fort's icons', the list's quick view, the resource bar's, a cell's growth box), each closed
 //!   by the release. A left click on a building of the view: its
-//!   window (below), a building of T6's its notice (`MCL-STUB-7`). An input the model refuses is
-//!   told in the report.
+//!   window (below), a building of T6's its notice (`MCL-STUB-7`); since E24 M7 T8b (K9) one that
+//!   opens nothing in the original, an item it does nothing on (the panel's picture, the icons,
+//!   the cells, a disabled arrow, no item) nothing, silently, and an empty Portal of Summoning
+//!   its box (R4, TCOMMAND 30). An input the model refuses is told in the report.
 //! - **A switch** (a slot's press, Up, Down): since E24 M7's T90 read-in (design-m7 §7.56;
 //!   MCL-Q304, E09 decision 328) `TownCommand::Switch` sent for the new town through the session
 //!   (with a visitor there the visitor, then the garrison hero, learn the guild's spells: the
@@ -39,6 +41,11 @@
 //!   player's turn too (a query).
 //! - **The closing** (Exit's click, Enter's or Escape's release): the town faded out (½ at +50,
 //!   ¼ at +100), then the host's [`Dialog::closed`] at +150, the map faded in by play.
+//! - **The pace** (E24 M7 T8b, K2): [`Dialog::due`] tells the host the next of these marks and
+//!   of the model's own (`Screen::next_due`: its frame steps, a switch's and a build's show's
+//!   steps, its windows' ticks), so that its wait for input ends there: the hover's outline at
+//!   the frame step after the move, the frames 150 ms apart and every fade's step shown with the
+//!   mouse at rest (the host woke only at an input or 250 ms on before).
 //! - **The hall** (E24 M7 T4d1, design-m7 §7.29; `MCL-STUB-7` narrowed): a left click on the
 //!   hall's building asks the session for the hall's offer (`Session::offer`,
 //!   `GameQuery::TownOffer`) and gives the screen the hall's facts from the view and the offer
@@ -1339,6 +1346,9 @@ pub(crate) struct Hosted<'f, 's> {
     screen: Screen<'f>,
     /// The host's millisecond of the opening (the model's 0).
     began: u64,
+    /// The model's millisecond the host's passes reached last (E24 M7 T8b, K2: the closing's
+    /// fade out steps by it, the model's clock stopped at its end).
+    passed: u32,
     /// The model's millisecond last drawn, and the fade last drawn.
     drawn: Option<(u32, u8)>,
     /// The town's screen last composed (the closing's fade out shows it).
@@ -1506,6 +1516,7 @@ impl<'f, 's> Hosted<'f, 's> {
             kit,
             screen,
             began: now,
+            passed: 0,
             drawn: None,
             last: None,
             read: 0,
@@ -2979,6 +2990,12 @@ impl<'f, 's> Hosted<'f, 's> {
         Ok(pixels)
     }
 
+    /// The model's millisecond the screen shows: its own, past its end the host's passes' (E24 M7
+    /// T8b, K2: the closing's fade out by them).
+    fn shown_ms(&self) -> u32 {
+        self.screen.now().max(self.passed)
+    }
+
     fn fade(&self, t: u32) -> Option<u8> {
         if let Some(end) = self.end {
             return Some(match t.saturating_sub(end) {
@@ -3184,6 +3201,7 @@ impl<'f, 's> Hosted<'f, 's> {
     /// portrait's hero screen's while one shows, else the model's as [`Self::input_of`] gives it.
     fn given(&mut self, input: &Given, now: u64) {
         let t = self.ms(now);
+        self.passed = self.passed.max(t);
         // A hire over the screen takes every input (E24 M7 T5d2), typed digits too.
         if self.hire.is_some() && self.end.is_none() {
             self.hire_input(t, input, now);
@@ -3255,6 +3273,7 @@ impl Dialog for Hosted<'_, '_> {
 
     fn tick(&mut self, now: u64) {
         let t = self.ms(now);
+        self.passed = self.passed.max(t);
         // A town screen's facts come late (E24 M7's T90 read-in: a server's).
         if self.end.is_none() {
             self.poll_screen(t);
@@ -3291,7 +3310,7 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn changed(&self) -> bool {
-        let t = self.screen.now();
+        let t = self.shown_ms();
         let change = self.screen.changes().last().copied().unwrap_or(0);
         let fade = self.fade(t).unwrap_or(0);
         self.drawn
@@ -3301,7 +3320,7 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn draw(&mut self, screen: &mut Pixels) -> Result<(), String> {
-        let t = self.screen.now();
+        let t = self.shown_ms();
         let fade = self.fade(t);
         match (self.end, fade) {
             // The map faded out under the busy cursor.
@@ -3343,6 +3362,29 @@ impl Dialog for Hosted<'_, '_> {
 
     fn waits(&self) -> bool {
         self.held.is_some() || self.hero.as_ref().is_some_and(HeroScreen::waits)
+    }
+
+    // The next of the map's fade out's steps at the opening, the model's own (its frame steps, its
+    // fades, its windows' ticks: `Screen::next_due`) and the closing's fade out's steps (E24 M7
+    // T8b, K2); none once closed.
+    fn due(&self) -> Option<u64> {
+        if self.closed {
+            return None;
+        }
+        let t = self.shown_ms();
+        let next = match self.end {
+            Some(end) => [CLOSE_HALF, CLOSE_QUARTER, CLOSE_END]
+                .into_iter()
+                .map(|mark| end + mark)
+                .find(|&mark| mark > t),
+            None => [MAP_HALF, MAP_QUARTER]
+                .into_iter()
+                .find(|&mark| mark > t)
+                .into_iter()
+                .chain(self.screen.next_due())
+                .min(),
+        };
+        next.map(|ms| self.began.saturating_add(u64::from(ms)))
     }
 
     // A portrait's hero screen's cursor its own (E24 M7 T6d4: M6's, as over the map).

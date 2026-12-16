@@ -309,12 +309,10 @@ fn no_hall_where_its_art_or_its_building_is_missing() {
     assert_eq!(s.ask(Input::Click(FIRST)), None);
     assert_eq!(s.ask(Input::Click([700, 300])), None);
     assert_eq!(s.ask(Input::Click([-1, -1])), None);
+    // No item there: nothing, no refusal (E24 M7 T8b, K9).
     let mut s = screen(&f, (town_of(0, &[5], &[5]), Vec::new()), Some(f.kit(0)));
-    let refused = play(&mut s, 300, Input::Click([-1, -1])).unwrap_err();
-    assert_eq!(
-        (refused.what.as_str(), refused.window),
-        ("a left click there", None)
-    );
+    play(&mut s, 300, Input::Click([-1, -1])).unwrap();
+    assert_eq!((s.popup.as_ref(), s.window()), (None, None));
 }
 
 #[test]

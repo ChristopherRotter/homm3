@@ -687,6 +687,23 @@ impl<'a> Screen<'a> {
         Some([piece.x, piece.y, piece.x + w, piece.y + h])
     }
 
+    /// The first millisecond from `next` on at which the build's show changes what shows (E24 M7
+    /// T8b, K2: [`Screen::next_due`]): its dissolve's next step, from the dissolve's end the
+    /// flash's next step (its last the restore); none without a show.
+    pub(super) fn show_due(&self, next: u32) -> Option<u32> {
+        let show = self.show.as_ref()?;
+        let dissolve = DISSOLVE_STEPS * show.step;
+        let since = next.saturating_sub(show.at).max(1);
+        Some(
+            show.at
+                + if since <= dissolve {
+                    since.div_ceil(show.step) * show.step
+                } else {
+                    dissolve + (since - dissolve).div_ceil(FLASH_MS) * FLASH_MS
+                },
+        )
+    }
+
     /// The millisecond `t` of the show `show` (after its inputs): the dissolve's steps shown; from its end the
     /// flash's steps (the building shown the hovered one, the outline's colour `game.pal`'s 128
     /// to 134, every piece drawn); then the restore (the colour back, every piece drawn), nothing

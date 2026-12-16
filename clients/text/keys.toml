@@ -1682,6 +1682,12 @@ id = "map.town.smith-bought"
 args = { name = "text" }
 original = [{ at = "TCOMMAND:31", printf = ["name"] }]
 
+# A left click on a Portal of Summoning that holds nothing (E24 M7 T8b, R4: `town_portal_hire`
+# 0x5D2A0C): its OK box (style 1, no picture), no hire dialog.
+[[key]]
+id = "map.town.portal-empty"
+original = [{ at = "TCOMMAND:30" }]
+
 # The Skeleton Transformer's dialog (E24 M7 T6a3, `transformer_dialog_create` 0x5654F0; design-m7
 # §7.37): its labels (GENRLTXT 486 to 489), a slot's hints (482 the given side's, 490 to 492 the
 # holding side's) and its buttons' hints and right-click texts (Help.txt 590 to 592).

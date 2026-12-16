@@ -154,6 +154,7 @@ fn town<'a>(f: &'a Fixture, faction: u8, (visitor, garrison): (Army<'a>, Army<'a
             }],
             ally: false,
             visitor_ally: false,
+            portal: None,
         },
         growths: &[],
         pond: [0, -1],

@@ -19,8 +19,8 @@
 //! - **The cards' creatures** (the procedure's idle tick, `dialog_creature_step` 0x4EB060, a war
 //!   machine's 0x4EB250): each stepped (`h3_ui::stats::Steps`, the viewer's own generator) once
 //!   the host's clock reaches the frame deadline, which then moves to the later of now and itself
-//!   plus 100 ms; none while a window shows over the dialog (its loop runs no procedure of the
-//!   dialog's). The creature dialog's own creature stands (*provisional*, as the army dialog's).
+//!   plus 100 ms (since E24 M7 T8b the host wakes for it, [`Dialog::due`]); none while a window
+//!   shows over the dialog (its loop runs no procedure of the dialog's). The creature dialog's own creature stands (*provisional*, as the army dialog's).
 //! - **The cursor** (`dialogs::host`'s arrow): the default cursor's under the no-room box (a
 //!   message box), none under the held creature dialog (*provisional*: as a held popup's).
 //!
@@ -454,6 +454,14 @@ impl<'a> Recruit<'a> {
         self.deadline = Some(now.max(deadline.saturating_add(u64::from(STEP_MS))));
     }
 
+    /// The host's millisecond its own clock steps the cards next (E24 M7 T8b, K2: the map's host
+    /// wakes for it): its frame deadline, none over the town screen (the screen's deadline is),
+    /// while a window shows over it (its loop runs no procedure of the dialog's) or once closed.
+    pub(crate) fn due(&self) -> Option<u64> {
+        self.deadline
+            .filter(|_| self.open.child().is_none() && self.closed.is_none())
+    }
+
     /// The host's frames' `deadline` now (E24 M7 T5d2: over the town screen, its shared deadline,
     /// which the dialog's tick moves on): the cards stepped when it moved since last told (the
     /// first telling only kept: the cards stand at the opening); whether they were.
@@ -539,6 +547,10 @@ impl Dialog for Hosted<'_, '_> {
 
     fn tick(&mut self, now: u64) {
         self.recruit.tick(now);
+    }
+
+    fn due(&self) -> Option<u64> {
+        self.recruit.due()
     }
 
     fn changed(&self) -> bool {

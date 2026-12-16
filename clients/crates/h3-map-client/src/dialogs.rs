@@ -227,6 +227,14 @@ pub trait Dialog {
         false
     }
 
+    /// The host's millisecond (the window's clock, as `now`) of its next change by its own clock
+    /// (E24 M7 T8b, K2: the town screen's frame step, a fade's step, the recruit dialog's cards):
+    /// the host's wait for input ends there, so that its tick comes at it, not up to [`WAIT_MS`]
+    /// later. None by default: it changes only at an input.
+    fn due(&self) -> Option<u64> {
+        None
+    }
+
     /// Whether its drawing changed since it was last drawn.
     fn changed(&self) -> bool;
 
@@ -616,14 +624,8 @@ pub(crate) fn host(
             (shown, again) = (Some(change.t), false);
         }
         win.set_text_input(dialog.types());
-        let timeout = next
-            .and_then(|t| clock.until(now, t))
-            .map_or(WAIT_MS, |ns| {
-                u32::try_from(ns / 1_000_000)
-                    .unwrap_or(WAIT_MS)
-                    .min(WAIT_MS)
-            })
-            .min(if dialog.waits() { POLL_MS } else { WAIT_MS });
+        let due = (dialog.due()).map(|ms| ms.saturating_mul(1_000_000).saturating_sub(now));
+        let timeout = wait_ms(next.and_then(|t| clock.until(now, t)), due, dialog.waits());
         let events = win.wait(timeout);
         focus.extend_from_slice(win.focus_changes());
         let inputs = merged(events, win.scans(), win.typed());
@@ -647,6 +649,18 @@ pub(crate) fn host(
     }
     run.pointer = mouse;
     Ok(run)
+}
+
+/// The host's wait for input, ms (E24 M7 T8b, K2): until the map's next change (`map`, ns from
+/// now) or the dialog's own ([`Dialog::due`], `due` ns from now, rounded up: its tick comes at it
+/// or after, never before), whichever comes first, at most [`WAIT_MS`] ([`POLL_MS`] while the
+/// dialog `waits`).
+pub(crate) fn wait_ms(map: Option<u64>, due: Option<u64>, waits: bool) -> u32 {
+    let longest = if waits { POLL_MS } else { WAIT_MS };
+    let ms = |ns: u64| u32::try_from(ns).unwrap_or(u32::MAX);
+    let map = map.map_or(longest, |ns| ms(ns / 1_000_000));
+    let due = due.map_or(longest, |ns| ms(ns.div_ceil(1_000_000)));
+    map.min(due).min(longest)
 }
 
 #[cfg(test)]

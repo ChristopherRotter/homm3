@@ -807,3 +807,253 @@ fn a_button_s_press_reaches_play_s_cues_once_at_the_press() {
         assert!(effects(&mut town).is_empty());
     });
 }
+
+/// `castle-mixed` (E24 M7 T5b): Ashford with a Fort and its dwellings in every state, no hero in
+/// it; its upgraded Guardhouse at (336, 120) (`town-hire.window.txt`'s).
+const CASTLE_MIXED: &str = include_str!("../../../../../map/town/situations/castle-mixed.toml");
+
+/// Ashford with a Fort, its Tavern and its Guardhouse, its garrison full of seven other creatures
+/// (Archers, Marksmen, Griffins, Swordsmen, Monks, Cavaliers, Angels): a hire there has no room.
+const FULL_GARRISON: &str = r#"
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [5, 5] }, { at = [5, 8] }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 0, owner = 0, buildings = "fort", name = "Ashford", bits = [
+    6, 22], garrison = [[2, 5], [3, 1], [4, 3], [6, 2], [8, 1], [10, 1], [12, 1]] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }
+"#;
+
+/// A point of the view's part `[x0, y0, x1, y1]` where `town` hovers `building` (the mouse moved
+/// over it at the host's `now`, 4 pixels apart), none where none does.
+fn over(
+    town: &mut Hosted<'_, '_>,
+    now: u64,
+    building: u8,
+    [x0, y0, x1, y1]: [i32; 4],
+) -> Option<(i32, i32)> {
+    (y0..y1)
+        .step_by(4)
+        .flat_map(|y| (x0..x1).step_by(4).map(move |x| (x, y)))
+        .find(|&at| {
+            town.input(&point(at), now);
+            town.screen().hovered == Some(building)
+        })
+}
+
+/// The host's next pass over `town` after its `now` with the mouse at rest and the map still
+/// (`dialogs::host`'s wait, [`crate::dialogs::wait_ms`]): its time, the town ticked then, and
+/// whether it was drawn (its drawing changed).
+fn pass(town: &mut Hosted<'_, '_>, now: u64, frame: &mut h3_render::screen::Screen) -> (u64, bool) {
+    let due = town.due().map(|ms| ms.saturating_sub(now) * 1_000_000);
+    let at = now + u64::from(crate::dialogs::wait_ms(None, due, town.waits()));
+    town.tick(at);
+    let drawn = town.changed();
+    if drawn {
+        town.draw(frame).unwrap();
+    }
+    (at, drawn)
+}
+
+/// Whether the town's view as last drawn by the model holds a building's outline (a picture
+/// past its background).
+fn outlined(town: &Hosted<'_, '_>) -> bool {
+    let pictures = (town.screen().drawn.iter())
+        .filter(|d| matches!(d, h3_ui::ui::Draw::Picture { .. }))
+        .count();
+    pictures > 1
+}
+
+#[test]
+fn the_host_wakes_at_the_town_screen_s_deadlines_its_outline_at_the_step_after_the_move() {
+    // E24 M7 T8b (K2; `castle-hover`: the outline at the frame step after the move, 0 to 150 ms
+    // later): with the mouse at rest the host's passes come at the town's own changes, each one
+    // drawn: the map's fade out's steps, the load, the fade in's step and end, then the frame
+    // steps 150 ms apart. The mouse onto the upgraded Guardhouse at 620: hovered at once, its
+    // outline drawn at the step due at 750 (not at the 250 ms wait's 870); off it at 960: gone at
+    // 1050. Escape at 1100 (its release the model's 1101): the closing's fade out's two steps
+    // drawn 50 ms apart, the close (the host's, nothing more drawn) 50 after them.
+    with_town(CASTLE_MIXED, "due-outline", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        let mut frame =
+            h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+        let mut now = 0;
+        let mut passes = Vec::new();
+        while now < 600 {
+            let (at, drew) = pass(&mut town, now, &mut frame);
+            assert!(drew, "a pass at {at} drew nothing");
+            passes.push(at);
+            now = at;
+        }
+        assert_eq!(passes, [50, 100, 150, 200, 250, 300, 450, 600]);
+        town.input(&point((336, 120)), 620);
+        assert!(town.screen().hovered.is_some());
+        assert!(!outlined(&town));
+        assert_eq!(pass(&mut town, 620, &mut frame), (750, true));
+        assert!(outlined(&town));
+        assert_eq!(pass(&mut town, 750, &mut frame), (900, true));
+        assert!(outlined(&town));
+        town.input(&point((600, 500)), 960);
+        assert_eq!(town.screen().hovered, None);
+        assert_eq!(pass(&mut town, 960, &mut frame), (1_050, true));
+        assert!(!outlined(&town));
+        key(&mut town, 1_100, Key::Escape);
+        let lines = town.report();
+        assert!(told(&lines, "the town screen closed"), "{lines:?}");
+        let mut now = 1_100;
+        let mut passes = Vec::new();
+        while town.closed().is_none() {
+            let (at, drew) = pass(&mut town, now, &mut frame);
+            passes.push((at - 1_100, drew));
+            now = at;
+            assert!(passes.len() < 10);
+        }
+        assert_eq!(passes, [(51, true), (101, true), (151, false)]);
+    });
+}
+
+#[test]
+fn the_town_screen_s_dead_clicks_are_silent_a_window_not_built_its_notice() {
+    // E24 M7 T8b (K9): `castle-mixed`'s Ashford, the only town of its list: a click on the panel's
+    // picture, the hall's icon, a cell, the status bar and a press on the disabled Up: no line
+    // that the model refused them, no box; the Tavern's click (its window not built yet): its
+    // notice.
+    with_town(CASTLE_MIXED, "dead-clicks", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let mut now = 500;
+        for at in [(20, 400), (99, 432), (38, 475), (400, 563), (768, 422)] {
+            click(&mut town, now, at);
+            town.tick(now + 50);
+            assert_eq!(town.screen().popup, None, "{at:?}");
+            now += 100;
+        }
+        let lines = town.report();
+        assert!(!told(&lines, "not modelled"), "{lines:?}");
+        assert!(!told(&lines, "its notice"), "{lines:?}");
+        let tavern = over(&mut town, now, 5, [0, 230, 160, 374]).unwrap();
+        click(&mut town, now + 100, tavern);
+        town.tick(now + 200);
+        let lines = town.report();
+        assert!(told(&lines, "a building's window, its notice"), "{lines:?}");
+        assert!(town.screen().popup.is_some());
+    });
+}
+
+#[test]
+fn a_hire_without_room_shows_its_box_over_the_dialog_kept_open() {
+    // E24 M7 T8b (R4; `recruit_dialog_proc`'s purchase, `army_can_take` false): Ashford's garrison
+    // full of seven other creatures, its Guardhouse's hire: Max and Recruit refused by the engine
+    // (`HireReject::NoRoom`): the no-room box (GENRLTXT 18, a town's) over the dialog, which stays
+    // open; the box's OK by Enter, the dialog still open, nothing bought.
+    with_town(FULL_GARRISON, "full-garrison", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let guardhouse = over(&mut town, 400, 30, [304, 92, 420, 220]).unwrap();
+        click(&mut town, 1_500, guardhouse);
+        town.tick(1_600);
+        let lines = town.report();
+        assert!(told(&lines, "the recruit dialog opened"), "{lines:?}");
+        let hire = Some(h3_map_view::town::sequence::Window::Hire);
+        assert_eq!(town.screen().window(), hire);
+        click(&mut town, 1_700, (309, 345));
+        click(&mut town, 1_800, (387, 345));
+        town.tick(1_900);
+        let lines = town.report();
+        assert!(told(&lines, "refused: Hire { error: NoRoom"), "{lines:?}");
+        assert!(
+            told(&lines, "the recruit dialog opened NoRoom"),
+            "{lines:?}"
+        );
+        assert!(!told(&lines, "not laid out"), "{lines:?}");
+        assert!(!told(&lines, "the hire closed"), "{lines:?}");
+        assert_eq!(town.screen().window(), hire);
+        key(&mut town, 2_000, Key::Return);
+        town.tick(2_100);
+        let lines = town.report();
+        assert!(!told(&lines, "the hire closed"), "{lines:?}");
+        assert_eq!(town.screen().window(), hire);
+    });
+}
+
+#[test]
+fn an_empty_portal_shows_its_box_and_another_refused_hire_only_its_line() {
+    // E24 M7 T8b (R4; `town_portal_hire` 0x5D2A0C): `build-visit-play`'s Fenhollow, its Portal of
+    // Summoning holding nothing: its click shows TCOMMAND 30 in an OK box, no hire asked, no
+    // window; its OK by Enter. `castle-mixed`'s Guardhouse with the host refusing the hire's
+    // opening (one the original cannot reach): its report line, no box, no window.
+    with_town(BUILD_VISIT_PLAY, "empty-portal", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let portal = over(&mut town, 400, 22, [687, 177, 800, 374]).unwrap();
+        click(&mut town, 1_500, portal);
+        town.tick(1_600);
+        let lines = town.report();
+        assert!(!told(&lines, "Recruit"), "{lines:?}");
+        assert!(!told(&lines, "its notice"), "{lines:?}");
+        let text = drawn.texts.text(
+            h3_map_view::town::sequence::PORTAL_EMPTY,
+            &h3_ui::text::Args::new(),
+        );
+        assert!(!text.is_empty() && !text.contains("portal-empty"), "{text}");
+        let popup = town.screen().popup.clone().unwrap();
+        assert!(!popup.held);
+        assert_eq!(
+            popup.shows,
+            h3_map_view::town::sequence::Shows::Message {
+                text,
+                picture: None,
+                at: [-1, -1]
+            }
+        );
+        assert_eq!(town.screen().window(), None);
+        key(&mut town, 1_700, Key::Return);
+        town.tick(1_800);
+        assert_eq!(town.screen().popup, None);
+    });
+    with_town(CASTLE_MIXED, "refused-hire", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let plan = Plan::default();
+        plan.refused.set(Some(|c| {
+            matches!(
+                c,
+                GameCommand::Town {
+                    command: TownCommand::Recruit { .. }
+                }
+            )
+        }));
+        let mut late = Late {
+            inner: viewed,
+            plan: &plan,
+        };
+        let given = (&mut late as &mut dyn Session, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        click(&mut town, 500, (336, 120));
+        town.tick(600);
+        let lines = town.report();
+        assert!(
+            told(&lines, "Recruit") && told(&lines, "refused: the test's host refuses it"),
+            "{lines:?}"
+        );
+        assert!(!told(&lines, "the recruit dialog opened"), "{lines:?}");
+        assert_eq!(town.screen().popup, None);
+        assert_eq!(town.screen().window(), None);
+    });
+}
