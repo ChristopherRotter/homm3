@@ -234,11 +234,13 @@ fn its_answers_are_the_engine_s() {
     assert_eq!(open.key(scan(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), Answer::Changed);
     assert!(open.child().is_none());
+    assert!(open.draws("PLAYERS.PAL").len() > 20);
     // Nothing to answer: a right press and release on a bar's text, a press there after another
     // item's hover (its event a move: the line written).
     assert_eq!(open.right_press(at([30, 215])), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Nothing);
     assert!(open.moved(at([164, 240])));
+    assert!(!open.moved(at([165, 240])), "the same item: nothing written");
     assert_eq!(open.press(at([30, 215])), Answer::Changed);
     assert_eq!(open.release(), Answer::Nothing);
     // A learnable slot's purchase: Buy the engine's command.

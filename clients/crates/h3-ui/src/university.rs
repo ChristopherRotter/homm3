@@ -607,9 +607,8 @@ impl Open {
         let Some(id) = self.under(point, false).and_then(|i| self.id_at(i)) else {
             return Answer::Nothing;
         };
-        if let Some((slot, skill)) = Self::slot_of(id).and_then(|s| Some((s, self.skills.get(s)?)))
-        {
-            let skill = skill.clone();
+        let chosen = Self::slot_of(id).and_then(|s| self.skills.get(s).map(|k| (s, k.clone())));
+        if let Some((slot, skill)) = chosen {
             return self.choose(slot, &skill);
         }
         if !matches!(id, OK | BUY | CANCEL) {
