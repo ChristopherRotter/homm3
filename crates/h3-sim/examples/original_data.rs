@@ -12,7 +12,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use h3_game::{GameRuleset, GameState};
-use h3_sim::computer::{Played, play};
+use h3_sim::computer::{Played, Variant, play};
 
 /// The maps played for four weeks.
 const MONTH: [&str; 5] = [
@@ -59,7 +59,7 @@ fn played(rules: &GameRuleset, bytes: &[u8], difficulty: u8, days: u32) -> Resul
     let state = GameState::new(rules, &setup, seed)
         .map_err(|e| format!("build: {e}"))?
         .endless();
-    play(rules, state, seed, days, true).map_err(|e| format!("play: {e:?}"))
+    play(rules, state, seed, days, true, Variant::Faithful).map_err(|e| format!("play: {e:?}"))
 }
 
 fn main() -> ExitCode {

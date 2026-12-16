@@ -240,6 +240,13 @@ them apart, T6f2). Checked: on the planning fixture's three days and on its own 
 (another treasury), one command, memory and stream; on the five played maps for a week and on
 random towns, every player fair, every command applied and the game's own world giving it again.
 
+**Built at T6f2** (AI-Q90; `h3_game::computer::Variant`): every host plays one variant for a game's
+life, every seat it hosts alike: a player's commands by `Variant::choose`, its battle sides and the
+neutral seat by the variant's battle seat (`h3_sim::computer::fight`: `h3_battle_ai::choose` or
+`choose_fair`). The hosts: `h3_sim::computer::Host` (`play`, the env's seats, `h3 ai computer` and
+`sweep` with `--variant`) and the server's game session, whose variant is the offer's `Computer`
+(`Fair` the fair, `AllSeeing` the faithful), named at each hosting.
+
 **The streams.** The world's master seed and its streams (the game's, the towns', the taverns')
 come from `seed`. The port reads none of them (its draws are the caller's, ADR-0030 point 8:
 checked at T6d): they matter for the hygiene (no server-only stream in a world) and for guesses

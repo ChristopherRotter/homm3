@@ -47,11 +47,11 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   cost of the whole world measured, `h3 ai computer --worlds`; the adventure and town lanes told);
   T6f cut in two (AI-Q89): T6f1 done (`choose_fair`, CPU-TRN-007: the port on the world with the
   human's fog, the planner's `fog`; the world only for a player that plays; the property on a
-  fixture, the played maps and random towns, every fair command applied); **T6f2 next** (every
-  host's choice of variant in one `cross-lane` session: `h3_sim::computer::Host` with the fair
-  battle seat `h3_battle_ai::choose_fair`, the env, `h3 ai sweep` and `computer`, the server's
-  handed-over colours; a `Memory` carries no variant, so the host keeps them apart); T6g the close
-  (the sweep with the fair variant, the budget per map size, ADR-0030 point 13; T6e4b2 measured a
+  fixture, the played maps and random towns, every fair command applied); T6f2 done (AI-Q90:
+  whole, `cross-lane`; `h3_game::computer::Variant`, one variant a host with its battle and
+  neutral seats, the env, `h3 ai computer` and `sweep --variant`, the server's handed-over colours
+  in the offer's `Computer` variant); **T6g next**, the close (`h3 ai sweep --variant fair`, the
+  budget per map size, ADR-0030 point 13; T6e4b2 measured a
   world at 3.3 ms on XL, a mean turn past 300 ms: a fringe plane built once a world first, then the
   host's cache, `E31-design.md` §5 "The cost").
 

@@ -168,14 +168,17 @@ pub enum BotKind {
 }
 
 /// The computer that plays a whole game's unowned battle sides (E16 M5 T10; provisional): the
-/// original's battle AI, fair or all-seeing (`h3_protocol::wire::game::Computer`).
+/// original's battle AI, fair or all-seeing (`h3_protocol::wire::game::Computer`); since E31 T6f2
+/// (AI-Q90) also the computer player of the colours handed over to it, in the same kind's variant
+/// (fair: `h3_game::computer::choose_fair`; all-seeing: the faithful `choose`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Computer {
-    /// On its side's world (`h3_battle_ai::choose_fair`).
+    /// On its side's world (`h3_battle_ai::choose_fair`; a colour's player's world,
+    /// `choose_fair`).
     #[default]
     Fair,
-    /// On the whole battle (`h3_battle_ai::choose`).
+    /// On the whole battle (`h3_battle_ai::choose`; the whole game, the faithful `choose`).
     AllSeeing,
 }
 
