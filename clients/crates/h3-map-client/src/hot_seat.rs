@@ -341,6 +341,7 @@ pub(crate) fn number(message: &ServerMessage) -> Option<u32> {
     match message {
         ServerMessage::GameSnapshot { n, .. }
         | ServerMessage::GameEvents { n, .. }
+        | ServerMessage::GameStartEvents { n, .. }
         | ServerMessage::GameReveal { n, .. }
         | ServerMessage::GameDecision { n, .. }
         | ServerMessage::GameFacts { n, .. }

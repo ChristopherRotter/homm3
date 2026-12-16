@@ -2,8 +2,9 @@
 //! §12 and §17; survey `E09-towns.md` §12, the original's map picture, hint and right-click
 //! popup): every town a tile of which the viewer has explored, linked from its object on the
 //! adventure map ([`h3_adventure::ObjectView::town`]), with its public facts, its garrison by the
-//! viewer's level and, for its owner's team or a viewer whose hero sees it by a Rogue's Visions
-//! (E09 T8c2), the facts of the popup's top level (`docs/06-security.md`, "Towns"). Since E09
+//! viewer's level and, for its owner's team or a viewer whose hero sees it by Visions at Expert
+//! (E09 T8c2 a Rogue's; since E12 T29b an Expert cast's too, [`crate::visions::top`]), the facts
+//! of the popup's top level (`docs/06-security.md`, "Towns"). Since E09
 //! T18b2a the day's mark to every viewer and the buildings to the owner (TWN-VEW-004), and each
 //! viewer's changed views told ([`Told`], SRV-Q26: a server keeps a viewer's views by events).
 //! Since E09 T47b the owner's guild ([`TownBuildingsView::guild`], `aurora`, `vortex`). Since E10
@@ -14,13 +15,14 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureObservation, AdventureState, Pos, Viewers};
+use h3_adventure::{AdventureObservation, AdventureState, Pos, Viewers, VisionsReach};
 use h3_content::{CreatureTypeId, FactionId, ResourceId};
 use h3_contracts::{ArmyStack, FortLevel, PlayerId, TownId};
 use h3_towns::{BuildingSet, Counts, GuildSlots, PondDraw, Summoned, TownRuleset, Towns};
 
 use super::command::ally_visitor;
 use crate::command::{GameEvent, Sink};
+use crate::visions::{seers, top};
 use crate::{GameRuleset, GameState};
 
 /// The garrison's level of a viewer of the town's owner's team or whose hero sees it by Visions
@@ -213,7 +215,7 @@ struct Seer<'a> {
     rules: &'a GameRuleset,
     viewer: PlayerId,
     taverns: Option<u8>,
-    seers: Option<Vec<(Pos, u64)>>,
+    seers: Option<Vec<VisionsReach>>,
 }
 
 impl<'a> Seer<'a> {
@@ -229,8 +231,8 @@ impl<'a> Seer<'a> {
 
     /// The viewer's view of `town` if it has explored a tile of it (`explored`), else none
     /// (TWN-VEW-001). Its garrison's level is [`OWNER_LEVEL`] for a town of the viewer's team (a
-    /// neutral town is nobody's) or one whose entrance a hero of the viewer's sees by Visions
-    /// ([`visions`]), else the number of the viewer's own towns with a standing Tavern
+    /// neutral town is nobody's) or one whose entrance a hero of the viewer's sees by Visions at
+    /// Expert ([`top`], E12 T29b), else the number of the viewer's own towns with a standing Tavern
     /// (`h3_towns::has_tavern`), at most [`TAVERN_LEVELS`]; the garrison by slot is the owner's
     /// team's only; the buildings the owner's and, since E10 T3c2, an ally's visitor's player's
     /// (TWN-VEW-004).
@@ -250,10 +252,10 @@ impl<'a> Seer<'a> {
         // rule: TWN-VEW-003
         let top = ours
             || object.entrance(map).is_some_and(|entrance| {
-                let seers = self
+                let reaches = self
                     .seers
-                    .get_or_insert_with(|| visions(state, rules, viewer));
-                in_visions(seers, entrance)
+                    .get_or_insert_with(|| seers(state, rules, viewer));
+                top(reaches, entrance)
             });
         // rule: TWN-VEW-002, TWN-VEW-003
         let level = if top {
@@ -307,41 +309,6 @@ impl<'a> Seer<'a> {
     }
 }
 
-/// The tiles of `viewer`'s heroes that see towns by Visions, each with the square of its radius
-/// (TWN-VEW-003; survey `E09-towns.md` §12.3): the heroes on the map whose army holds a creature
-/// of the town part's Visions creatures (the original's `hero_visions_level` 0x4E5DE0, raised to
-/// expert by a Rogue; Visions itself is not cast yet), the radius the part's Visions factor times
-/// the hero's Power (`h3_heroes::power`), at least the part's least radius
-/// (`hero_visions_reach` 0x4E5E10). Only the viewer's own heroes, as the original's popup asks.
-// rule: TWN-VEW-003
-pub(crate) fn visions(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Vec<(Pos, u64)> {
-    let heroes = state.adventure().heroes();
-    rules
-        .towns()
-        .params()
-        .into_iter()
-        .flat_map(|params| {
-            heroes
-                .iter()
-                .filter(move |hero| {
-                    hero.owner == viewer
-                        && hero
-                            .army
-                            .iter()
-                            .any(|stack| params.visions_creatures.contains(&stack.creature))
-                })
-                .map(move |hero| {
-                    let power = state
-                        .hero(hero.id)
-                        .map_or(0, |details| h3_heroes::power(details, rules.core()));
-                    let radius = (u64::from(params.visions_factor) * u64::from(power))
-                        .max(u64::from(params.visions_min_radius));
-                    (hero.pos, radius * radius)
-                })
-        })
-        .collect()
-}
-
 /// The players that see `town`'s garrison hero (E09 T31, decision 101): those whose view of it
 /// ([`Seer::view`]) is at TWN-VEW-003's top level, its owner's team (a neutral town's nobody) and
 /// a player one of whose heroes sees its entrance by Visions, among those that have explored a
@@ -363,18 +330,6 @@ pub(crate) fn named<S: Sink>(state: &GameState, rules: &GameRuleset, town: TownI
             view.is_some_and(|view| view.owner_facts.is_some())
         })
         .fold(Viewers::NONE, Viewers::with)
-}
-
-/// Whether one of `seers` ([`visions`]) sees the town whose entrance is `entrance` (TWN-VEW-003;
-/// `hero_visions_reach` 0x4E5E10, from the town's entrance as `town_popup` 0x4167A0 passes it):
-/// on its level, the squared distance below the squared radius.
-// rule: TWN-VEW-003
-pub(crate) fn in_visions(seers: &[(Pos, u64)], entrance: Pos) -> bool {
-    seers.iter().any(|&(pos, reach)| {
-        let dx = u64::from(pos.x.abs_diff(entrance.x));
-        let dy = u64::from(pos.y.abs_diff(entrance.y));
-        pos.level == entrance.level && dx * dx + dy * dy < reach
-    })
 }
 
 /// The number of `viewer`'s own towns with a standing Tavern, at most [`TAVERN_LEVELS`]

@@ -1,0 +1,21 @@
+# E24 M7 T7c2 (design-m7 §7.60): play's map for a build's visit over the town screen
+# (`map/games/town-build-visit.window.txt`, `play::tests`' build's visit): `hall-build-scholars`'
+# Red's Dungeon Fenhollow without the Mana Vortex (the map's bit 18) and the Academy of Battle
+# Scholars (20), so neither the opening nor an entry shows a visit, a hero of Red's at level 1
+# (50 points) on its entrance from the map's start and one below the entrance (the garrison hero
+# is the original harness's write alone: play's game puts the first into the garrison by the
+# bars, then walks the second in); a hero of Blue's. The Academy built from the hall then gives
+# each hero 1 000 points, a level with two offers, the engine's decision: the garrison hero's box
+# and level-up, then the visitor's, before the build's show.
+size = 36
+terrain = "grass"
+patches = [{ terrain = "water", from = [12, 22], to = [26, 28] }]
+explored = "start"
+view = [8, 12, 0]
+heroes = [{ at = [18, 20], experience = 50 }, { at = [18, 21], experience = 50 }, { at = [33, 5], owner = 1 }]
+towns = [{ at = [20, 20], faction = 5, owner = 0, buildings = "capitol", name = "Fenhollow", bits = [
+    6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+    30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [18, 21] }

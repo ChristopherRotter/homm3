@@ -1,8 +1,11 @@
 //! The travel to a town in the game (E09 T78; the town epic's design note §144): Town Portal's
 //! arrival (TWN-TPT-003), after the adventure relocated the hero onto the town's entrance and the
 //! game spent its spell points; since E09 T79a the Castle Gate's (TWN-CGT-001, §145), after the
-//! adventure moved the source's visitor onto the destination's entrance.
+//! adventure moved the source's visitor onto the destination's entrance. Since E09 T92c the
+//! original computer's Town Portal in its own form (TWN-TPT-004, `TWN-QUIRK-38`, under AI-QUIRK-1's
+//! flag; [`computer_portal`]): no arrival here at all.
 
+use h3_content::ORIGINAL_COMPUTER_SLIPS;
 use h3_contracts::{HeroId, PlayerId, TownId};
 
 use super::{buildings, guild};
@@ -35,6 +38,21 @@ pub(crate) fn portal_arrival<S: Sink>(
         guild::learn_garrison(state, rules, town, sink);
         state.moment(rules, Moment::Entered { town, hero }, player);
     });
+}
+
+/// Whether `player`'s Town Portal takes the original computer's form (TWN-TPT-004; E09 T92c,
+/// `TWN-QUIRK-38`, as the Castle Gate's `town::gate::Form`): its `PlayerSetup::human` false
+/// ([`GameState::human`]; never the seat's controller) and AI-QUIRK-1's
+/// `quirk.computer.original_ai_slips` on (`faithful`; no flag of its own, decision 323). The caster
+/// is always the player's own hero (GAM-SPL-001's first test), as the original's walk moves its
+/// own. In that form the cast is the walk's jump (`ai_hero_walk` 0x4304DD..0x430539, `hero_relocate`
+/// 0x41D930, not the human's `hero_relocate_spell` 0x41D360): no points minimum, no ground test,
+/// the owner's own towns (below Advanced the nearest on the hero's level), the points and the cost
+/// at the mastery on the destination's tile, and **no arrival** (no guild learning, no goal 10 test,
+/// no visit: [`portal_arrival`] is the human's alone). Else the human's cast (TWN-TPT-001 to -003).
+// rule: TWN-TPT-004
+pub(crate) fn computer_portal(state: &GameState, rules: &GameRuleset, player: PlayerId) -> bool {
+    state.human(player) == Some(false) && rules.core().quirks().is_enabled(ORIGINAL_COMPUTER_SLIPS)
 }
 
 /// The Castle Gate's arrival of `owner`'s hero `hero` at `town` in the game (TWN-CGT-001; design

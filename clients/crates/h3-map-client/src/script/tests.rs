@@ -421,7 +421,7 @@ const GAME_PLAY_TEMPLATES: [&str; 4] = [
 ];
 
 #[test]
-fn the_town_game_plays_to_day_8_each_view_the_engine_s_and_is_the_engine_s_replay() {
+fn the_town_game_plays_to_day_9_each_view_the_engine_s_and_is_the_engine_s_replay() {
     // E24 M7 T7a (design-m7 §7.57; the user's cut of T7 at its start: the game headless by a
     // script here, in the window by hand T7b): the whole two-human game of
     // `clients/map/games/town-game.txt` on `game-play`'s map, every line the town screen's
@@ -429,6 +429,8 @@ fn the_town_game_plays_to_day_8_each_view_the_engine_s_and_is_the_engine_s_repla
     // engine's projection after every line, the replay verified and its final hash pinned (the
     // window game's, T7b), each human's record read by the record player's reader, each view's
     // pictures as told; on the installation's archives each human's game drawn as on the file.
+    // Since E24 M7 T7c3 (design-m7 §7.60) Red's day 9 too: the Stables built with the Knight in
+    // Ravensford (a build's visit).
     let rules = h3_battle_client::maps::rules().unwrap();
     let file = MapFile::with("town-game", GAME_PLAY, &GAME_PLAY_TEMPLATES);
     let game = begin(&file.0, None, (0, UNLIMITED), &rules).unwrap();
@@ -451,7 +453,7 @@ fn the_town_game_plays_to_day_8_each_view_the_engine_s_and_is_the_engine_s_repla
     let played = run.finish(&hot, lines.len());
     assert_eq!(
         played.lines.last().unwrap(),
-        "96 lines: 98 commands accepted, 0 refused, 1 battles; day 8"
+        "99 lines: 101 commands accepted, 0 refused, 1 battles; day 9"
     );
     let report = &played.lines[..played.lines.len() - 1];
     assert!(report.iter().all(|l| !l.contains("refused")), "{report:?}");
@@ -459,7 +461,7 @@ fn the_town_game_plays_to_day_8_each_view_the_engine_s_and_is_the_engine_s_repla
     // change of the engine's rules or of play's input), the window file is run again.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (100, 8, 0x4cca_9feb_9f31_1c8d)
+        (103, 9, 0x7067_39a2_9016_8ae9)
     );
     let bytes = std::fs::read(&file.0).unwrap();
     for k in 0..2 {

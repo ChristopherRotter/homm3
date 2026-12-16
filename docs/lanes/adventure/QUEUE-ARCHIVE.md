@@ -4,6 +4,22 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+*(Moved 2026-12-15, E12 T29b done, `adventure/e12-t29b`, the record `docs/epics/E12-log.md`; the harvester too, `cross-lane` battle with the user's consent.)* **E12 T29b — Visions' reach: the switch and the leave** (`adventure/e12-t29b`; design note §43,
+§47's levels, decisions 64 and 70; T29a built the model: `h3_adventure::VisionsReach`,
+`h3_game::visions::seers` and `best`). **Scope:** `town::view` and `garrisons.rs` read `seers` and
+`best(...) == Some(3)` for the top level (an Expert cast reaches towns and garrisons, a Basic or
+Advanced one none; the Rogue's reach unchanged in the original packs); `town::view::visions` and
+`in_visions` gone, the town view tests' Visions cases rewritten on the adventure part's data
+(`town/tests/view.rs`' `visions_rules`); the town part's `visions_factor`, `visions_min_radius`,
+`visions_creatures`, `TownPack::visions` and `[town_visions]` gone (`h3-towns`' params, compile,
+hash and fixtures; `h3-pack-towns`' reader and tests; `packs/base`, `ab`, `synthetic`,
+`synthetic-ext` `towns.toml`, the synthetic packs' factor 2 and least 4 moved to their adventure
+part as Visions' binding, `visions_min_radius` and `[adventure_visions]` where a test needs them):
+town part v15 (`TOWN_RULESET_HASH_VERSION`), the 183 goldens' `town_ruleset_hash` patched and
+verified; TWN-VEW-003, ADV-GAR-006 amended; the town lane's inbox told (its HANDOFF's versions).
+`cross-lane` town (decision 64: the switch and the leave in one pull request). **Depends on:**
+T29a. **Status:** ready.
+
 *(Moved 2026-12-15, E12 T28b done, `adventure/e12-t28b`, the record `docs/epics/E12-log.md`; T28a's entry was T28's, rewritten as this one at decision 69.)* **E12 T28b — the day levels** (`adventure/e12-t28b`; design note §42, decision 69: T28a bound the
 four, part v35, and the env's ten casts, v31). **Scope:** `DaySpells`' `visions` and `disguise`
 (adventure state hash v36); Visions' and Disguise's casts (`apply_cast` sets the levels at the

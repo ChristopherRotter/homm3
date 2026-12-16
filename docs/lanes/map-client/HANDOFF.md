@@ -18,13 +18,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   drop and re-join, the runner `clients/map/games/judgement-day.online.window.sh`, Red's window
   by mouse and keys against a headless Blue on a local server); **T6** (battles over
   the wire) cut in three by the user (2026-12-15, the queue): **T6a done** (the seat's own
-  battle in the window, §8.35; its runner `clients/map/games/battle.online.window.sh`, `connect
-  --pressed`); **T6b** cut in three by the user (2026-12-15, the queue): **T6b1 done** (the
-  server's computer attacks a waiting seat: the box-less defended battle, §8.36; its runner
-  `clients/map/games/defend.online.window.sh`); **next T6b2** (two humans' battle in both
-  windows, the chess clocks: **ask the user at its start how they show**, the original has no
-  clock in battles), then T6b3 (a level-up's time, `MCL-STUB-37`); then T6c (Auto Combat,
-  MCL-Q98, `MCL-STUB-31`, `cross-lane`). `SRV-STUB-10` deferred by the
+  battle, §8.35; runner `battle.online.window.sh`, `connect --pressed`); **T6b** cut in three
+  (2026-12-15): **T6b1 done** (the computer's attack on a waiting seat, §8.36; runner
+  `defend.online.window.sh`), **T6b2 done** (two humans' battle in both windows, the chess
+  clocks as warnings in each side's battle's log, §8.37; runner `duel.online.window.sh`;
+  `cross-lane`: `Hosted::say`); **next T6b3** (a level-up's time, `MCL-STUB-37`); then T6c
+  (Auto Combat, MCL-Q98, `MCL-STUB-31`, `cross-lane`). `SRV-STUB-10` deferred by the
   user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
@@ -41,11 +40,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (T5b2c4), Q98 (T3's cut: the server plays Auto Combat one action at a time; T6).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
   `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
-  `-33` (two humans' battle in the windows, T6b2), `-36` (the chat's cheat codes, line check and
+  `-36` (the chat's cheat codes, line check and
   wrapped lines' count), `-37` (a level-up's time over the wire in the window, T6b3), `-38` (a
   window's re-join after the server cut the seat's record), `-39` (an attack on the waiting seat
   with no walk in sight to lay it on). Next ids **MCL-Q109**, **MCL-STUB-40**.
-- **Open pull requests** (2026-12-15): **#1697** T6b1's (`map-client/e24-m8-t6b1`, the map client only):
+- **Open pull requests** (2026-12-15): T6b2's #1703 (`map-client/e24-m8-t6b2`, `cross-lane`):
   watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
@@ -72,6 +71,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-15 night, E24 M8 T6b2** (kept whole by the user; the warnings-only shape the user's;
+  `cross-lane` consented). Two humans' battle in both windows (§8.37): the attacker's turn timer
+  stopped through it, a clock told in a battle stamped by its host pass (`side_clock`), a side's
+  warnings and run-out in its battle's log (`clock::DuelWarnings`, `Hosted::say`); a run-out the
+  server never tells taken from the battle seat's record. Built by one worker; T6a's runner run
+  again found its day-2 line timing-bound (a passed-on turn now takes its whole rest).
+
 - **2026-12-15 evening, E24 M8 T6b1** (T6b cut in three by the user; the original data staged
   at the start, the PC left after). The server's computer attacking a waiting seat (§8.36): in a
   network game no box and no cover (§5.34; `sub_4AEB50` read: it only sends message 1005); the
@@ -81,14 +87,9 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   Built by one worker; `drawn` all the same; the new runner passed (94 frames exact). A ninth
   slip at the start: `git log`/`status` in the user's folder (no lock left).
 
-- **2026-12-15, E24 M8 T6a** (T6 cut in three by the user; the PC away at the start, back
-  mid-session: the original data staged then). The seat's own battle in the window over the wire
-  (§8.35): a server's battle holds no clock, the time it took moves the view's timer on; a turn
+- **2026-12-15, E24 M8 T6a** (T6 cut in three by the user). The seat's own battle in the window
+  over the wire (§8.35): a server's battle holds no clock, the time it took moves the view's timer on; a turn
   run out in it lives on (the server's computer plays it out, the expiry's box); the return waits
   for its `GameTurn`; the targets asked without waiting. `connect --pressed` (an unattended
   window's battles were by hand) and the runner `battle.online.window.sh`: passed (every frame
   exact, both records the server's). Next T6b.
-
-- **2026-12-15, E24 M8 T5c3** (kept whole by the user). The runner
-  `judgement-day.online.window.sh`: Red's seat in a window under Xvfb by keys and clicks against a
-  headless Blue in 1-minute turns (the drop, the expiry, the chat heard). Passed. **T5 done**.

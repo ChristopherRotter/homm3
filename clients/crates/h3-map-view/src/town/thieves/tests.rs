@@ -1,7 +1,7 @@
 use super::*;
 use alloc::string::ToString;
 use alloc::vec;
-use h3_protocol::wire::game::{HeroLook, TypeLook};
+use h3_protocol::wire::game::{HeroLook, OwnLook, TypeLook};
 use h3_ui::text::pack::Pack;
 use h3_ui::ui::{Area, Button, Text};
 
@@ -266,13 +266,13 @@ fn a_right_press() {
 }
 
 #[test]
-fn a_best_heros_look_by_its_type() {
+fn a_best_heros_look_by_its_id_else_its_type() {
     let portraits: Vec<String> = (0..20).map(|k| format!("hps{k:03}.pcx")).collect();
     let texts = texts();
     let mut looks = HeroLooks::default();
     // The type's own.
     assert_eq!(
-        hero_look(&looks, 16, &portraits, &texts),
+        hero_look(&looks, (None, 16), &portraits, &texts),
         Some(("hps016.pcx".to_string(), "Ryland".to_string()))
     );
     // The map's look of the type.
@@ -284,11 +284,34 @@ fn a_best_heros_look_by_its_type() {
         },
     });
     assert_eq!(
-        hero_look(&looks, 16, &portraits, &texts),
+        hero_look(&looks, (None, 16), &portraits, &texts),
+        Some(("hps003.pcx".to_string(), "Bold".to_string()))
+    );
+    // E09 T92b (MCL-Q309 (b)): the guild names a hero with a look of its own by its id; its own
+    // portrait over the type's look, the type's look's name where its own gives none.
+    looks.heroes.push(OwnLook {
+        hero: 2,
+        look: HeroLook {
+            name: None,
+            portrait: Some(11),
+        },
+    });
+    assert_eq!(
+        hero_look(&looks, (Some(2), 16), &portraits, &texts),
+        Some(("hps011.pcx".to_string(), "Bold".to_string()))
+    );
+    looks.heroes[0].look.name = Some("Ser Bob".to_string());
+    assert_eq!(
+        hero_look(&looks, (Some(2), 16), &portraits, &texts),
+        Some(("hps011.pcx".to_string(), "Ser Bob".to_string()))
+    );
+    // Another hero of the type: the type's look.
+    assert_eq!(
+        hero_look(&looks, (Some(5), 16), &portraits, &texts),
         Some(("hps003.pcx".to_string(), "Bold".to_string()))
     );
     // A portrait past the list: none.
-    assert_eq!(hero_look(&looks, 40, &portraits, &texts), None);
+    assert_eq!(hero_look(&looks, (None, 40), &portraits, &texts), None);
 }
 
 #[test]

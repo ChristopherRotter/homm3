@@ -734,8 +734,9 @@ different creatures or statistics.
 | `whirlpool_protection` | — | since v51 (E08 T102; read from E08 T103a, `h3_heroes::whirlpool_protection`): a Whirlpool's visit takes nothing from the hero's army; any source, a worn artifact type or a part of a worn combination (the Sea Captain's Hat, so the Admiral's Hat through its part: `hero_wears_artifact` 0x4D91F0 with 123; HER-ADV-009, ADV-TEL-006) |
 | `town_growth` | `level` (1..=8: an engine capacity since E09 T91a, SoD's 1 to 7), `amount` (≥ 1) | since v52 (E09 T24; read from E09 increment 3's growth): creatures a week added to the growth of a town's creature `level` while the hero is that town's garrison hero or visitor; each worn artifact type once, a worn combination's parts too; one per level in a list (the Legs, Loins, Torso, Arms and Head of Legion: +5, +4, +3, +2, +1 at levels 2 to 6; `town_legion_growth` 0x5BF900; TWN-GRO-001) |
 | `owner_town_growth` | `bp` (1..=10 000) | since v52 (E09 T24): every town of the hero's owner grows by this share of its base and castle's growth a week; the highest of the owner's heroes on the map and in its towns' garrisons (the Statue of Legion 5 000; `player_hero_wears_artifact` 0x4BACB0; TWN-GRO-001) |
+| `creature_upgrade` | `from` (1 to 8 creatures), `to` (a creature) | since v56 (E09 T92d; read by `h3_heroes::upgrade_specialty`): specialty: a stack of the hero's army whose creature is one of `from` or a direct upgrade of one of them may be upgraded into `to` (never `to` itself), at a town for the cost difference times the count (TWN-UPG-001, HER-ADV-010); at most one in a list; the harvest gives it from the specialty table's type-6 rows (Gelu: `["base:archer", "base:wood_elf"]` into `"sharpshooter"`; Dracon: `["base:monk", "base:mage"]` into `"enchanter"`) |
 
-The three `*_specialty` kinds are allowed in a hero's `specialty` only.
+The three `*_specialty` kinds and `creature_upgrade` are allowed in a hero's `specialty` only.
 
 **Artifacts** (format v3, E04a T3b; `h3_content::ArtifactType`, ADR-0013 §3). A slot is a *kind*
 of equipment position with a count; an artifact fits any position of its slot.

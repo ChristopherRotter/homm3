@@ -1733,3 +1733,36 @@ numeric  = "integer"
   ref        = "experiments/results/E08-batch-11a.md E11-13 (the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, hot seat, Easy, 2026-11-06; survey E08-teleporters.md section 15): a hero wearing the Sea Captain's Hat and E11-18's hero wearing the Admiral's Hat each kept ten Pikemen through a Whirlpool, with no message"
   retrieved  = "2026-11-07"
   confidence = "high"
+
+[[rule]]
+id       = "HER-ADV-010"
+title    = "A hero's upgrade specialty"
+context  = "heroes"
+status   = "verified"
+summary  = "A hero whose specialty is a creature_upgrade effect (pack format v56, E09 T92d; the original's specialty type 6) upgrades a stack of its army whose creature is one of the effect's creatures (from, 1 to 8) or a direct upgrade of one of them (Ruleset::upgrades) into the effect's target (to), never the target itself (h3_heroes::upgrade_specialty, the effect's CompiledHeroEffect::upgrade_target). The harvest gives it to the AB pack's two specialists from the specialty table's row: Gelu, the Archer and the Wood Elf (so the Marksman and the Grand Elf too) into the Sharpshooter; Dracon, the Monk and the Mage (so the Zealot and the Arch Mage too) into the Enchanter. The specialty alone counts (the kind is a specialty's only, at most one in a list: no skill or artifact gives it); the battle hero reads nothing of it. Where the upgrade is offered and its price are the town's: TWN-UPG-001 (a town's visitor's or garrison hero's stack, whatever the town's faction and dwellings, for the cost difference times the count); away from a town (the original's hero screen) TWN-STUB-32. Tests: h3-content an_upgrade_specialty_names_its_creatures_and_target, h3-heroes an_upgrade_specialty_upgrades_its_creatures_and_their_upgrades, h3-towns a_specialists_stack_names_its_specialtys_target_first_then_the_towns, h3-game a_specialists_stack_may_name_its_specialtys_target."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T92d; survey E09-hero-buildings.md section 8.2 point 4; docs/exe/map.toml 0x4C6C50, 0x679C80, 0x47B1A0): creature_dialog 0x4C6D66 reads the hero's specialty record (hero_specialty_pointer 0x679C80, 40 bytes by the hero's type +0x1A); for type 6 the stack's creature equal to +0x4, to creature_upgrade(+0x4), to +0x14 or to creature_upgrade(+0x14) takes +0x18 as the upgrade's target (0x4C6D7C to 0x4C6DE8; in game version 0 the elementals 112 to 115 have no upgrade); the table 0x678420's type-6 rows are 147 Dracon (8, 34, 136) and 148 Gelu (2, 18, 137), the harvest's SpecialtyRecord id and upgrades"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "experiments/results/E09-batch-7e.md and E09-batch-7e-run2.md, batch TWN-7 row TWN-7-9 (the capture harness under Wine, 2026-12-01, E09 T64): Gelu's Archers become Sharpshooters in the town screen, Marksmen from the Kingdom Overview, which passes no hero"
+  retrieved  = "2026-12-01"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Heroes 3 wiki, Gelu (survey E09-hero-buildings.md section 12): the specialty's upgrade into Sharpshooters and its prices"
+  url        = "https://heroes.thelazy.net/index.php/Gelu"
+  retrieved  = "2026-12-01"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "VCMI 1.7.5, as read by survey E09-hero-buildings.md section 12 (CGTownInstance::fillUpgradeInfo): a specialty's and the town's targets both offered, the player picks; the specialty's anywhere"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-01"
+  confidence = "medium"

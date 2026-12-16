@@ -1,0 +1,18 @@
+# E24 M8 T6b2 (design-m8 §8.37): the map of `duel.online.window.sh` (a situation's, written by
+# `h3-map-view situation`). Red's hero on (5, 5) with two Angels, Blue's two tiles east on (7, 5)
+# with twenty Pikemen, both seats human: Red steps east, then attacks from beside (two keys' steps:
+# a walk in sight of Blue's waiting view, the battle after it). The Angels act first; Red's window
+# idles, so its chess clock runs out and the server's computer plays its Angels, which beat the
+# Pikemen (Blue's turns pressed in its window). Each with a town far off (a player left with
+# neither is out of the game).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, map_army = [[12, 2]] },
+    { at = [7, 5], owner = 1, map_army = [[0, 20]] },
+]
+towns = [
+    { at = [25, 30], faction = 0, owner = 0, buildings = "fort" },
+    { at = [31, 12], faction = 0, owner = 1, buildings = "fort" },
+]
+view = [0, 0, 0]

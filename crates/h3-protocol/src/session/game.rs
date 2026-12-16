@@ -109,10 +109,14 @@
 //!   (`GameAnswer`) carries the number of the player's last message and takes none: it is not
 //!   recorded, as `Record`. A query before the start or while paused is rejected `NotStarted`, as
 //!   a command.
-//! - **The start's events** (E16 M5 T11, as a battle's start's, CLT-Q20). When the game starts
-//!   (in-process at [`GameSession::start`], for connections at the join that holds the last seat),
-//!   each player whose town events fired at its turn start inside the build gets them in one
-//!   `GameEvents` after its `GameSnapshot`, before the turns; a restore and a re-taken seat never.
+//! - **The start's events** (E16 M5 T11, as a battle's start's, CLT-Q20; whole since E09 T92a,
+//!   MCL-Q311 (a)). When the game starts (in-process at [`GameSession::start`], for connections at
+//!   the join that holds the last seat), what the first group's day-1 turn start told inside the
+//!   build (`h3_game::GameState::start_events`: its timed and town events with their changes,
+//!   builds and views) goes to every viewer as it may see it, as a later turn start's, in one
+//!   `GameStartEvents` (v143) after its `GameSnapshot`, which already shows what they made (told,
+//!   not folded), before the turns, to a viewer that may see any; a restore and a re-taken seat
+//!   never.
 //! - **The clock** (E16 M5 T16; SRV-Q31, SRV-Q32; [`clock`]'s own text). The host passes in its
 //!   clock ([`GameSession::elapse`], before every other call) and wakes the session at its next
 //!   deadline ([`GameSession::deadline`]); the options say how it runs ([`GameOptions::clock`]):
@@ -1141,29 +1145,27 @@ impl<'r> GameSession<'r> {
         self.turns(out);
     }
 
-    /// The game's start's events (E16 M5 T11, as a battle's start's, CLT-Q20): each player whose
-    /// town events fired at its turn start inside the build (day 1's of the first group's
-    /// players, for the towns they owned at the start: `h3_game::GameState::town_events_at_start`,
-    /// whose turn starts there with no sink) gets them, in the order they fired, in one
-    /// `GameEvents`, after its `GameSnapshot` (which shows what they made) and before any turn.
-    /// Only the game's start tells them, once: a restore and a re-taken seat never do. Whether a
-    /// player gets one depends on its own events alone (the owner's, `docs/06-security.md`).
+    /// The game's start's events (E16 M5 T11, as a battle's start's, CLT-Q20; whole since E09
+    /// T92a, MCL-Q311 (a)): what the first group's turn start told inside the build, whose turn
+    /// starts there with no sink (`h3_game::GameState::start_events`: day 1's timed and town
+    /// events with the treasury's changes, the builds, their views and visits, the creatures'
+    /// views, but its `TurnStarted`, which the turn under way tells), goes to every viewer as a
+    /// later turn start's does ([`told_events`]), in the order it fired, in one `GameStartEvents`
+    /// (v143; until v142 each town event's `TownEventFired` alone in a `GameEvents`), after its
+    /// `GameSnapshot`, which shows what they made (told, not folded), and before any turn; a
+    /// viewer that may see none of it gets none. Only the game's start tells them, once: a restore and a re-taken seat
+    /// never do. Whether a viewer gets one depends on what it may see alone
+    /// (`docs/06-security.md`).
     fn opening(&mut self, out: &mut Vec<GameOutbound>) {
+        let start = self.state.start_events();
         for (player, viewer) in players().zip(&mut self.viewers) {
-            let fired = self.state.town_events_at_start(player);
-            let fired: Vec<_> = (fired.into_iter())
-                .map(|(town, event)| h3_game::GameEvent::TownEventFired {
+            let events = told_events(&self.state, self.painter.as_ref(), start, player);
+            if !events.is_empty() {
+                viewer.post(
                     player,
-                    town,
-                    event,
-                })
-                .collect();
-            if !fired.is_empty() {
-                let mut events = map::game::events(&fired, EngineViewer::Player(player));
-                if let Some(painter) = &self.painter {
-                    painter.texts.events(&mut events);
-                }
-                viewer.post(player, |n| ServerMessage::GameEvents { n, events }, out);
+                    |n| ServerMessage::GameStartEvents { n, events },
+                    out,
+                );
             }
         }
     }
@@ -2462,13 +2464,7 @@ impl<'r> GameSession<'r> {
         let Told { events, ended, .. } = told;
         for (player, viewer) in players().zip(&mut self.viewers) {
             let engine_viewer = EngineViewer::Player(player);
-            // E10 T10c (v100): the viewer's score with the game's end.
-            let score = self.state.score(player);
-            let mut events = map::game::scored(map::game::events(&events, engine_viewer), score);
-            // The map's texts the events show (E24 M8 T3b, MCL-Q62 (a)).
-            if let Some(painter) = &self.painter {
-                painter.texts.events(&mut events);
-            }
+            let events = told_events(&self.state, self.painter.as_ref(), &events, player);
             let started = events
                 .iter()
                 .any(|e| matches!(e, GameEvent::BattleStarted { .. }));
@@ -2679,6 +2675,23 @@ fn own_facts(
         .filter(|info| Some(info.id) != met)
         .filter_map(|info| info.facts.clone().map(|facts| (info.id, facts)))
         .collect()
+}
+
+/// The engine's `events` as `player`'s `GameEvents` tells them: as it may see them
+/// (`map::game::events`), its score with the game's end (E10 T10c, v100) and the map's texts they
+/// show (E24 M8 T3b, MCL-Q62 (a)); a command's and the game's start's alike (E09 T92a).
+fn told_events(
+    state: &GameState,
+    painter: Option<&Painter>,
+    events: &[h3_game::GameEvent],
+    player: PlayerId,
+) -> Vec<GameEvent> {
+    let projected = map::game::events(events, EngineViewer::Player(player));
+    let mut events = map::game::scored(projected, state.score(player));
+    if let Some(painter) = painter {
+        painter.texts.events(&mut events);
+    }
+    events
 }
 
 /// `player`'s battle, its first open decision's, with the side it owns there (it owns one: the

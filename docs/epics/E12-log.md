@@ -1613,3 +1613,43 @@ catalog (`implemented`).
 **Checks:** the scoped verify with original data: all pass (bench-check included: the new module
 leaves the reach loops' workloads inside the gate) but coverage, `master`'s 4 regions
 (`h3-game`'s `setup.rs` line 968); none in the new code. CI green on `master` 8f35677.
+
+### T29b, Visions' reach: the switch and the leave (2026-12-15, `adventure/e12-t29b`)
+
+Decisions 20, 64 and 70; increment 3's design note §43 (the town part's leave) and §47 (the
+levels). `cross-lane` town (decision 64) and battle (`h3-harvest`, asked at the start: the
+user's consent, "same pull request"): the base and AB `towns.toml` are the harvester's, and the
+local original-data step re-harvests and compares.
+
+**The switch:** `h3_game::visions::top(seers, at)` (`pub(crate)`, beside `best`: `best == Some(3)`,
+the level named once); `town::view`'s and `garrisons.rs`' `Seer` keep `Option<Vec<VisionsReach>>`
+from `visions::seers` (computed once per viewer, only when a view needs it, as before) and ask
+`top` from the entrance. `town::view::visions` and `in_visions` gone. An Expert cast now reaches
+towns and map garrisons; a Basic or Advanced one holds tiles but shows nothing more; the Rogue's
+reach is unchanged in the original packs (Visions' effect at Expert 3 × Power, at least 3, as the
+town part's factor and least radius were).
+
+**The leave:** `TownParams::visions_factor`, `visions_min_radius`, `visions_creatures`,
+`TownParamsDef`'s two, `TownPack::visions`, the compile's loop and its "named twice" refusal,
+`MissingParams` for Visions creatures alone; the hash (town part **v15**,
+`TOWN_RULESET_HASH_VERSION`; its pins in `ruleset/tests.rs` re-pinned); `h3-pack-towns`' reader
+(`[town_visions]` and the two params now refused as unknown); `packs/base`, `ab`, `synthetic`,
+`synthetic-ext` `towns.toml`. `h3-harvest`: `Towns::visions` and `TownVisions`, the gap-fill's
+`[towns.visions]` and its source `exe-town-visions` (an unused source is refused), `towns.rs`'
+`visions` and the AB pack's description line; a re-harvest from the installation matches the
+committed `towns.toml` byte for byte. The synthetic packs' factor 2 and least 4 were not moved to
+their adventure part: no test needs them (the queue's "where a test needs them"; their adventure
+packs bind no spell). The goldens' `town_ruleset_hash` 0xed238c762afb4af9 → **0xfb958b4a7a88cfd7**
+(183 headers; `h3 adventure verify` passes every one, no checkpoint moved).
+
+**Tests:** `town/tests/view.rs`' `visions_rules(expert, least)` binds Visions on the adventure part
+(a core spell `t:sight` of effects 1, 1, 2, `expert`; `[params.spells]`' `visions_min_radius`; the
+gog as `pack.visions`): the five Visions cases' outcomes unchanged; the `in_visions` case gone
+(`VisionsReach::holds`, T29a's tests). `tests/visions.rs`: `top` over levels 0 to 3, a mix, out of
+reach, the other level, none; a real cast beside blue's map garrison (`t:summon` bound to Visions;
+`casts.rs`' `ground` made `pub(super)`): at None its reach holds the entrance and the view stays at
+0, on Magic Plains at Expert the top level with the counts, never the army by slot nor the flag.
+`h3-map`'s property oracle of the town views (`check_town_views`) rewritten on the adventure part
+(the bound spell's Expert effect, `visions_min_radius`, `visions_creatures`, the day's level 3).
+`h3-towns`' and `h3-pack-towns`' Visions cases gone or moved to the Transformer's dragons (the
+parameters' need); the harvester's. TWN-VEW-003 and ADV-GAR-006 amended, ADV-INF-005's "no reader".

@@ -20,6 +20,9 @@
       "garrison": "{Garrison}\n\nExchanging troops with the garrison is not available yet.",
       "visit": "{Visit}\n\nThis visit's question is not available yet. Its default answer is taken.",
       "world": "{View of the World}\n\nViewing the world is not available yet. No spell is cast."
+    },
+    "clock": {
+      "battle-expired": "Your time has expired.  The computer plays your side."
     }
   }
 }

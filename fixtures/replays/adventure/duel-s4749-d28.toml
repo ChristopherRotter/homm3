@@ -1548,9 +1548,9 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x00dc732f2fcad512"
+ruleset_hash = "0xd5626d0974be8038"
 adventure_ruleset_hash = "0x809c12f5d665748d"
-town_ruleset_hash = "0xed238c762afb4af9"
+town_ruleset_hash = "0xfb958b4a7a88cfd7"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"

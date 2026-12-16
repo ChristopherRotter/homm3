@@ -30,8 +30,6 @@
 //!   { chance = 33, count = [8, 15] }, { chance = 33, count = [5, 7] }, # count's bounds,
 //!   { chance = 20, count = [3, 5] },  { chance = 13, count = [1, 3] } ] # 1 <= least <= most
 //! capitol_demoted_to = "city_hall" # TWN-CAP-002: the key of a hall-3 building of every record
-//! visions_factor = 3               # TWN-VEW-003 (E09 T8c2): Visions' expert factor, tiles per
-//! visions_min_radius = 3           # point of Power, and its least radius
 //! week_creature_chance = [1, 4]    # TWN-GRO-002 (E09 T25a): a week of a creature with this
 //!                                  # chance, 1 <= numerator <= denominator
 //! week_creature_bonus = 5          # TWN-GRO-003: what its creature's dwellings grow more
@@ -79,10 +77,6 @@
 //!                                  # its tiles
 //! castle_gate_computer_points = 100 # TWN-CGT-002 (E09 T88): what the original computer's
 //!                                  # Castle Gate jump takes of its visitor's movement points
-//!
-//! [town_visions]                   # optional, in any pack (E09 T8c2): creatures that give
-//! creatures = ["rogue"]            # their hero Visions at its expert level for the towns
-//!                                  # (TWN-VEW-003), of the closure, each named by one pack
 //!
 //! [town_transformer]               # optional, in any pack (E09 T56): creatures that become
 //! dragons = ["green_dragon", "gold_dragon"] # `transformer_dragons_into` at the Skeleton
@@ -210,7 +204,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use h3_content::{ArtifactClass, ContentKey, KeyError, PackManifest, Ruleset};
+use h3_content::{ArtifactClass, ContentKey, KeyError, PackManifest, Ruleset, RulesetSetup};
 use h3_pack::PackError;
 use h3_towns::{
     BuildingDef, BuildingRoles, CreatureLineDef, DefenderBonus, Dwelling, GarrisonRow,
@@ -295,7 +289,6 @@ impl From<TownCompileError> for TownPackError {
 #[serde(deny_unknown_fields)]
 struct TownsFile {
     town_params: Option<ParamsDto>,
-    town_visions: Option<VisionsDto>,
     town_transformer: Option<TransformerDto>,
     #[serde(default)]
     town: Vec<TownDto>,
@@ -313,8 +306,6 @@ struct ParamsDto {
     level_2_dwelling_chance: u8,
     neutral_garrison: [GarrisonDto; 4],
     capitol_demoted_to: String,
-    visions_factor: u8,
-    visions_min_radius: u8,
     week_creature_chance: [u16; 2],
     week_creature_bonus: u16,
     garrison_week: GarrisonWeekDto,
@@ -385,12 +376,6 @@ struct GarrisonWeekDto {
     weights: Vec<u8>,
     weeks: u8,
     upgrade: u8,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct VisionsDto {
-    creatures: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -782,8 +767,6 @@ pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, Town
                     count: row.count,
                 }),
                 capitol_demoted_to: p.capitol_demoted_to,
-                visions_factor: p.visions_factor,
-                visions_min_radius: p.visions_min_radius,
                 week: WeekParams {
                     creature_chance: p.week_creature_chance,
                     creature_bonus: p.week_creature_bonus,
@@ -820,10 +803,6 @@ pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, Town
             })
         })
         .transpose()?;
-    let visions = references(
-        pack,
-        &file.town_visions.map_or_else(Vec::new, |v| v.creatures),
-    )?;
     let transformer_dragons = references(
         pack,
         &file.town_transformer.map_or_else(Vec::new, |t| t.dragons),
@@ -859,29 +838,55 @@ pub fn parse_towns(manifest: &PackManifest, text: &str) -> Result<TownPack, Town
         params,
         towns,
         overrides,
-        visions,
         transformer_dragons,
     })
 }
 
 /// Compiles the core packs and the town part from `(core.toml, towns.toml)` texts in load order
-/// (`""` for a pack folder without a `towns.toml`), with the profile `profile`.
+/// (`""` for a pack folder without a `towns.toml`), with the profile `profile` alone (no
+/// ranking, every game option at its default): [`compile_setup`] with packs without an options
+/// file. The original packs declare no options and depend on each other in a chain, so a
+/// profile is all their games choose (E18's O1).
 ///
 /// # Errors
 ///
-/// [`TownPackError::Core`] if a core pack does not parse or the core does not compile, the
-/// parse errors of [`parse_towns`], [`TownPackError::Compile`] if the town packs do not compile.
+/// As [`compile_setup`].
 pub fn compile(packs: &[(&str, &str)], profile: &str) -> Result<TownRuleset, TownPackError> {
+    let texts: Vec<[&str; 3]> = packs
+        .iter()
+        .map(|&(core, towns)| [core, "", towns])
+        .collect();
+    compile_setup(&texts, &RulesetSetup::new(profile))
+}
+
+/// Compiles the core packs and the town part from `[core.toml, options.toml, towns.toml]` texts
+/// in load order (`""` for a pack folder without an options file or a `towns.toml`) with a game's
+/// ruleset `setup` (E18 T4: the profile, the packs' ranking and the game options): the core once
+/// with the setup, then the town part on it (R01; E18 T6's inbox item (b), E09 T92).
+///
+/// # Errors
+///
+/// [`TownPackError::Core`] if a core pack or its options do not parse or the core does not
+/// compile with the setup, the parse errors of [`parse_towns`], [`TownPackError::Compile`] if the
+/// town packs do not compile.
+pub fn compile_setup(
+    packs: &[[&str; 3]],
+    setup: &RulesetSetup,
+) -> Result<TownRuleset, TownPackError> {
     let core_packs = packs
         .iter()
-        .map(|(core, _)| h3_pack::parse_pack(core))
-        .collect::<Result<Vec<_>, _>>()?;
+        .map(|&[core, options, _]| {
+            let mut pack = h3_pack::parse_pack(core)?;
+            pack.options = h3_pack::parse_options(options)?;
+            Ok(pack)
+        })
+        .collect::<Result<Vec<_>, PackError>>()?;
     let towns = core_packs
         .iter()
         .zip(packs)
-        .map(|(core, (_, text))| parse_towns(&core.manifest, text))
+        .map(|(core, [_, _, text])| parse_towns(&core.manifest, text))
         .collect::<Result<Vec<_>, _>>()?;
-    let core = Ruleset::compile(&core_packs, profile).map_err(PackError::from)?;
+    let core = Ruleset::compile_setup(&core_packs, setup).map_err(PackError::from)?;
     Ok(TownRuleset::compile(&core, &towns)?)
 }
 

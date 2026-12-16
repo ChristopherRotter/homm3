@@ -2588,3 +2588,49 @@ fn a_portal_the_engine_refuses_or_sends_elsewhere_ends_the_walk_with_no_points()
     // A node off any town's entrance.
     refused(&portal_game(&rules, 2, |_| {}), p(0, 1));
 }
+
+// covers: CPU-WLK-014, TWN-TPT-004
+#[test]
+fn with_the_slips_the_walk_jumps_where_the_human_s_cast_would_not() {
+    // E09 T92c: under AI-QUIRK-1's flag a computer red's cast is the original computer's jump
+    // (TWN-TPT-004): below Advanced beside T1 with blue an ally, to red's own T0 (the human's
+    // would go to T1); from Advanced short of 300 points, with what is left (at least 0).
+    use crate::computer::plan::portal::tests::{
+        BESIDE_T1, RED as OWNER, T0_ENTRANCE, T1_ENTRANCE, portal, portal_game, portal_rules_with,
+    };
+    let rules = portal_rules_with(true);
+    let jumps = |state: &mut GameState, to: Pos, target: Option<Pos>| {
+        let (mut turn, mut plans) = (turn(), Plans::default());
+        let cast = call((state, &rules), (&mut turn, &mut plans), portal_walk(to));
+        assert_eq!(cast, portal_cast(&rules, target));
+        let end = after((state, &rules), (&mut turn, &mut plans), cast);
+        assert_eq!((end, turn.spent), (Resumed::Over(HERO), vec![]));
+        let hero = state.adventure().hero(HERO).unwrap();
+        (hero.pos, hero.movement)
+    };
+    let mut allied = portal_game(&rules, 1, |s| {
+        s.heroes[0].pos = BESIDE_T1;
+        s.players[1].team = 0;
+    });
+    let points = allied.adventure().hero(HERO).unwrap().movement;
+    assert_eq!(
+        jumps(&mut allied, T0_ENTRANCE, None),
+        (T0_ENTRANCE, points - 300)
+    );
+    let mut tired = portal_game(&rules, 2, |s| s.map.objects[1].owner = Some(OWNER));
+    let mut to = T0_ENTRANCE;
+    while tired.adventure().hero(HERO).unwrap().movement >= 300 {
+        let cast = GameCommand::Cast {
+            hero: HERO,
+            spell: portal(&rules),
+            target: Some(to),
+        };
+        fixture::play(&mut tired, &rules, cast);
+        to = if to == T0_ENTRANCE {
+            T1_ENTRANCE
+        } else {
+            T0_ENTRANCE
+        };
+    }
+    assert_eq!(jumps(&mut tired, to, Some(to)), (to, 0));
+}

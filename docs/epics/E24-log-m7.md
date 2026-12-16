@@ -1461,3 +1461,31 @@ TRAPS), `setup.sh`, the release build, a ballast watcher.
   without a visit's tests unchanged.
 - **Gates:** `h3-map-view`'s tests, clippy (`-D warnings`), fmt, `clients/scripts/check.sh` whole
   (coverage: no line or region missed); the map-client scope's verify `--with-original-data`.
+
+### M7 T7c2 and T7c3 — a build's visit in play and the town game's day 9 (2026-12-15)
+
+On `map-client/e24-m7-t7c2`, from f138751 (`master` with T7c1's #1699). The original data staged
+from the user's machine at the start; the VM restarted during the setup's baseline (CI green on
+`master` f138751 stood for it); `xdotool` and `x11-utils` for `h3play.py`, the release build.
+
+- **Asked at the start** (the user): offered T7c2 now and T7c3 later, **kept together**; the town
+  game's line **appended as Red's day 9** (offered: that, or the Stables in place of day 8's City
+  Hall).
+- **Built** (design §7.60): `Hosted::build` lays out the build's visit from the command's events
+  (`levels::visiting`, the town's bars' heroes), queues its level-ups and gives the model its
+  steps (`Screen::build_visit`); `MCL-STUB-205` lifted (the marker in `window.rs`, the block in
+  `docs/stubs.toml`). The engine's order (garrison hero, then visitor; an answer the first open
+  decision's) read and recorded in the TRAPS.
+- **Found:** a garrison hero is not in play's hero list (the play game's second hero is the first
+  row); Red has no wood on day 9, so the Stables were refused: Red's day-3 town event gives 15
+  wood (was 5), *the session's call*, no line of days 1 to 8 changed.
+- **Play games:** `town-build-visit` new (`build-visit-play`; 90 of 90 frames read back exact,
+  112 afresh, 93 headless; both heroes' boxes and level-ups, each answered); `town-game` run again
+  whole to day 9 (17 views, 51 counts exact; replay and records the script's byte for byte, final
+  hash 0x706739a290168ae9); `town-build`, `town-fort` and `town-levels` again, exact.
+- **Tests:** `play::tests::play_s_town_screen_hosts_a_build_s_visit` (new);
+  `script::tests::the_town_game_plays_to_day_9_each_view_the_engine_s_and_is_the_engine_s_replay`
+  (renamed from day 8: 99 lines, 101 commands accepted, 103 in the replay).
+- **Gates:** `clients/scripts/check.sh` whole (fmt, clippy, tests, deny, coverage: no line or
+  region missed); the map-client scope's verify `--with-original-data` (no step failed).
+- **T7 done**; next T8 (M7's closure), with M6's four windows (T6e) once M6's T6 merges them.

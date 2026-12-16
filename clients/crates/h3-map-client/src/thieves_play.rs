@@ -7,7 +7,7 @@
 //! - **The facts** ([`facts`]): the guild the visit's events told (`ThievesGuildSeen` and its
 //!   parts, `h3_map_view::engine::visits::thieves`: the level, the rows' places, the players in the
 //!   game and each one's best hero and best creature), the players' colours and human marks, the
-//!   hero types' looks (MCL-Q309 (a)) and the viewer's colour from the engine's view; the kingdom
+//!   heroes' looks (MCL-Q309 (b)) and the viewer's colour from the engine's view; the kingdom
 //!   bar's amounts and date the view's (`crate::town_play::kingdom_bar`). A Tavern's guild (the
 //!   session's `GameQuery::ThievesGuild` at the viewer's tavern count, asked as the hall's offer)
 //!   opens the same window ([`Hosted::open`]) once M6 hosts the tavern dialog (its button 11).
@@ -78,9 +78,9 @@ fn original(fixed: &Fixed<'_>, handle: u16) -> Option<u16> {
 
 /// The window's facts of `guild` in `view` (the module's documentation): the columns, the players
 /// the guild shows in colour order (each its colour and human mark the view's), each its best hero
-/// by its type's look (`small` the small portraits, MCL-Q309 (a)) and skills, its tactic line
-/// (MCL-Q310 (a)) and its best creature's original number (`original`); each row's places by
-/// column; the level the guild's; the viewer the view's colour. Beside them each column's best
+/// by its look (`small` the small portraits; its own where the guild names it, MCL-Q309 (b)) and
+/// skills, its tactic line (MCL-Q310 (a)) and its best creature's original number (`original`);
+/// each row's places by column; the level the guild's; the viewer the view's colour. Beside them each column's best
 /// hero's type (the own column's right press finds the hero by it).
 ///
 /// # Errors
@@ -113,7 +113,7 @@ pub(crate) fn facts(
         let hero = match shown.hero {
             Some(h) => {
                 let (portrait, name) =
-                    thieves::hero_look(&view.hero_looks, h.hero_type, small, texts)
+                    thieves::hero_look(&view.hero_looks, (h.hero, h.hero_type), small, texts)
                         .ok_or_else(|| format!("no portrait of hero type {}", h.hero_type))?;
                 Some(Hero {
                     portrait,

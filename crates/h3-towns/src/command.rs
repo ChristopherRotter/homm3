@@ -14,7 +14,8 @@
 //! for the hero the command names ([`crate::check_university`], TWN-UNI-001); since E09 T59b2 a
 //! stack of one of the town's armies is transformed at the Skeleton Transformer
 //! ([`crate::check_transformer`], TWN-TRF-001); since E09 T70 a stack of one of the town's armies
-//! is upgraded into the town's upgrade of its creature ([`crate::town_upgrades`], TWN-UPG-001);
+//! is upgraded into the town's upgrade of its creature ([`crate::town_upgrades`], TWN-UPG-001),
+//! since E09 T92d a hero's stack into its specialty's target too ([`crate::upgrade_targets`]);
 //! since E09 T90b the town screen switches to another town, its heroes learning the guild's
 //! spells where a visitor stands (TWN-GLD-005). A refused command changes nothing.
 
@@ -162,7 +163,9 @@ pub enum TownCommand {
     /// player's own town or the visitor's army of a town of its team whose visitor is the
     /// player's (an ally's visitor pays itself, survey §8.3). No visit, no movement points, no
     /// mark, any number a turn; no field trusted: `target` is checked against the town's
-    /// ([`crate::TownUpgrades::target`]), never read as a price.
+    /// ([`crate::TownUpgrades::target`]) and, for a stack of a hero's army, since E09 T92d its
+    /// specialty's ([`crate::upgrade_targets`], HER-ADV-010: Gelu's, Dracon's), never read as a
+    /// price.
     Upgrade {
         /// The town.
         town: TownId,
@@ -248,7 +251,7 @@ pub enum TownHeroChange {
 /// transformation [`crate::check_transformer`] [`Self::NoTransformer`], then the game
 /// [`Self::NoVisitor`], [`Self::UnknownSlot`], [`Self::EmptySlot`], [`Self::NothingToTransform`]
 /// (E09 T59b2, TWN-TRF-001); for an upgrade the game [`Self::NotOwner`] (the army),
-/// [`Self::EmptySlot`], then [`crate::TownUpgrades::target`] [`Self::NoUpgrade`] (E09 T70,
+/// [`Self::EmptySlot`], then [`crate::upgrade_targets`] [`Self::NoUpgrade`] (E09 T70, T92d;
 /// TWN-UPG-001); for the Castle Gate [`crate::check_castle_gate`] [`Self::NoGate`], then the
 /// game [`Self::NoVisitor`], [`Self::NotOwner`] (the visitor's, `TWN-QUIRK-29`'s flag off),
 /// [`Self::Target`] (E09 T79a, TWN-CGT-001).

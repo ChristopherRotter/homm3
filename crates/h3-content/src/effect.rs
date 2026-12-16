@@ -29,6 +29,10 @@ pub const MAX_EFFECTS: usize = 16;
 /// Most factions in one `alignment_group` effect.
 pub const MAX_ALIGNMENT_FACTIONS: usize = 16;
 
+/// Most creatures a `creature_upgrade` effect upgrades from (E09 T92d; the original's specialty
+/// table holds two, each with its upgrade).
+pub const MAX_UPGRADE_SOURCES: usize = 8;
+
 /// Highest secondary-skill level (Expert); levels are 1 (Basic) to 3 (Expert).
 pub const MAX_SKILL_LEVEL: u8 = 3;
 
@@ -753,6 +757,21 @@ pub enum HeroEffect<C, K, S, F, L, R> {
         /// The share in basis points (1..=10 000).
         bp: u16,
     },
+    /// Specialty: a stack of the hero's army whose creature is one of `from` or one of their
+    /// direct upgrades ([`Ruleset::upgrades`]) may be upgraded into `to` (pack format v56, E09 T92d;
+    /// TWN-UPG-001, HER-ADV-010): the original's specialty of type 6, Gelu's (Archers and Wood
+    /// Elves into Sharpshooters) and Dracon's (Monks and Mages into Enchanters). The specialty
+    /// table 0x679C80's row holds the two creatures (+0x4, +0x14) and the target (+0x18);
+    /// `creature_dialog` 0x4C6D5B to 0x4C6DEB tests the stack's creature against each and its
+    /// `creature_upgrade` 0x47B1A0. Where the upgrade is offered and its price are the town's
+    /// (TWN-UPG-001).
+    CreatureUpgrade {
+        /// The creatures it upgrades from, each with its direct upgrades (1 to
+        /// [`MAX_UPGRADE_SOURCES`]).
+        from: Vec<C>,
+        /// The creature it upgrades into.
+        to: C,
+    },
 }
 
 /// The creature levels of [`HeroEffect::TownGrowth`]: an engine capacity (ADR-0031 point 7, E18's
@@ -783,7 +802,7 @@ pub type CompiledHeroEffect =
 
 impl<C, K, S, F, L, R> HeroEffect<C, K, S, F, L, R> {
     /// Pack names, indexed by [`HeroEffect::code`].
-    pub const NAMES: [&'static str; 63] = [
+    pub const NAMES: [&'static str; 64] = [
         "morale",
         "luck",
         "ranged_damage",
@@ -847,6 +866,7 @@ impl<C, K, S, F, L, R> HeroEffect<C, K, S, F, L, R> {
         "whirlpool_protection",
         "town_growth",
         "owner_town_growth",
+        "creature_upgrade",
     ];
 
     /// Stable code of the variant (canonical hash, duplicate checks).
@@ -915,6 +935,7 @@ impl<C, K, S, F, L, R> HeroEffect<C, K, S, F, L, R> {
             Self::WhirlpoolProtection => 60,
             Self::TownGrowth { .. } => 61,
             Self::OwnerTownGrowth { .. } => 62,
+            Self::CreatureUpgrade { .. } => 63,
         }
     }
 
@@ -934,6 +955,7 @@ impl<C, K, S, F, L, R> HeroEffect<C, K, S, F, L, R> {
             Self::SkillSpecialty { .. }
                 | Self::CreatureSpecialty { .. }
                 | Self::SpellSpecialty { .. }
+                | Self::CreatureUpgrade { .. }
         )
     }
 
@@ -1131,6 +1153,10 @@ impl<C, K, S, F, L, R> HeroEffect<C, K, S, F, L, R> {
                 amount: *amount,
             },
             Self::OwnerTownGrowth { bp } => HeroEffect::OwnerTownGrowth { bp: *bp },
+            Self::CreatureUpgrade { from, to } => HeroEffect::CreatureUpgrade {
+                from: from.iter().map(&mut creature).collect::<Result<_, _>>()?,
+                to: creature(to)?,
+            },
         })
     }
 
@@ -1268,6 +1294,11 @@ impl<C, K, S, F, L, R> HeroEffect<C, K, S, F, L, R> {
             Self::TownGrowth { amount: 0, .. } => Some("town_growth amount must be at least 1"),
             Self::OwnerTownGrowth { bp } if !(1..=FULL_BP).contains(bp) => {
                 Some("owner_town_growth bp must be 1..=10000")
+            }
+            Self::CreatureUpgrade { from, .. }
+                if !(1..=MAX_UPGRADE_SOURCES).contains(&from.len()) =>
+            {
+                Some("creature_upgrade needs 1..=8 creatures to upgrade from")
             }
             _ => None,
         }
@@ -1549,11 +1580,35 @@ impl CanonicalHash for CompiledHeroEffect {
                 h.write_u16(*amount);
             }
             Self::OwnerTownGrowth { bp } => h.write_u16(*bp),
+            Self::CreatureUpgrade { from, to } => {
+                from.hash_into(h);
+                to.hash_into(h);
+            }
             Self::Raises { priority, creature } => {
                 h.write_u8(*priority);
                 creature.hash_into(h);
             }
         }
+    }
+}
+
+impl CompiledHeroEffect {
+    /// The creature a [`HeroEffect::CreatureUpgrade`] upgrades a stack of `creature` into (E09
+    /// T92d; TWN-UPG-001, HER-ADV-010): its `to` where `creature` is one of its `from` or a direct
+    /// upgrade of one of them ([`Ruleset::upgrades`]; the original's test 0x4C6D7C to 0x4C6DE8
+    /// with `creature_upgrade` 0x47B1A0), never `to` itself; none for another kind or creature.
+    #[must_use]
+    pub fn upgrade_target(
+        &self,
+        ruleset: &Ruleset,
+        creature: CreatureTypeId,
+    ) -> Option<CreatureTypeId> {
+        let Self::CreatureUpgrade { from, to } = self else {
+            return None;
+        };
+        let upgrades =
+            |&base: &CreatureTypeId| base == creature || ruleset.upgrades(base).contains(&creature);
+        (creature != *to && from.iter().any(upgrades)).then_some(*to)
     }
 }
 
@@ -1710,6 +1765,10 @@ mod tests {
                 amount: 5,
             },
             E::OwnerTownGrowth { bp: 5000 },
+            E::CreatureUpgrade {
+                from: std::vec![2, 18],
+                to: 137,
+            },
         ]
     }
 
@@ -1720,17 +1779,23 @@ mod tests {
             assert_eq!(usize::from(e.code()), i);
             assert_eq!(e.name(), E::NAMES[i]);
             assert_eq!(e.parameter_error(), None, "{e:?}");
-            assert_eq!(e.is_specialty(), (10..=12).contains(&e.code()), "{e:?}");
+            let specialty = (10..=12).contains(&e.code()) || e.code() == 63;
+            assert_eq!(e.is_specialty(), specialty, "{e:?}");
         }
         let (old, new) = all.split_at(13);
+        // E09 T92d: the last kind, `creature_upgrade`, a specialty's only.
+        let (new, upgrade) = new.split_at(new.len() - 1);
         assert_eq!(list_error(old, true), None);
+        assert_eq!(list_error(upgrade, true), None);
         for chunk in new.chunks(MAX_EFFECTS) {
             assert_eq!(list_error(chunk, false), None);
         }
-        assert_eq!(
-            list_error(old, false),
-            Some("specialty effects are allowed in a hero's specialty only")
-        );
+        for specialty in [old, upgrade] {
+            assert_eq!(
+                list_error(specialty, false),
+                Some("specialty effects are allowed in a hero's specialty only")
+            );
+        }
         let mut twice = std::vec![all[2].clone(), all[2].clone()];
         assert_eq!(list_error(&twice, false), Some("an effect is listed twice"));
         // Creature stats collide only for the same creatures and statistic.
@@ -2084,6 +2149,14 @@ mod tests {
             },
             E::OwnerTownGrowth { bp: 0 },
             E::OwnerTownGrowth { bp: 10_001 },
+            E::CreatureUpgrade {
+                from: std::vec![],
+                to: 1,
+            },
+            E::CreatureUpgrade {
+                from: std::vec![0; MAX_UPGRADE_SOURCES + 1],
+                to: 1,
+            },
         ];
         for e in bad {
             assert!(e.parameter_error().is_some(), "{e:?}");
@@ -2259,6 +2332,21 @@ mod tests {
             .try_map(plus, plus, plus, fail, plus, plus),
             Err(())
         );
+        // E09 T92d: an upgrade's creatures, each mapped.
+        let upgrade = E::CreatureUpgrade {
+            from: std::vec![2, 18],
+            to: 37,
+        };
+        assert_eq!(
+            upgrade.try_map(plus, plus, plus, plus, plus, plus),
+            Ok(HeroEffect::CreatureUpgrade {
+                from: std::vec![102, 118],
+                to: 137
+            })
+        );
+        assert_eq!(upgrade.try_map(fail, plus, plus, plus, plus, plus), Err(()));
+        let past = |v: &u8| if *v == 37 { Err(()) } else { Ok(u16::from(*v)) };
+        assert_eq!(upgrade.try_map(past, plus, plus, plus, plus, plus), Err(()));
         // Every creature-selecting kind fails with its creature reference.
         let creature = CreatureSelector::Creature(1);
         let selecting = [

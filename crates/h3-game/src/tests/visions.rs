@@ -1,13 +1,14 @@
 //! Tests of the game's Visions reach (ADV-INF-005; E12 T29a, increment 3's design note §43):
 //! a viewer's seers, its own heroes with a level, and the best level among those that hold a
-//! tile.
+//! tile; since E12 T29b the town and garrison popups' top level at Expert (§47).
 
-use h3_adventure::{AdventureSpell, VisionsReach};
+use h3_adventure::{AdventureSpell, Holds, ObjectSetup, Scenery, TileMask, VisionsReach};
 
-use super::casts::{cast, cast_rules_with, game};
+use super::casts::{cast, cast_rules_with, game, ground};
 use super::decisions::play;
 use super::*;
-use crate::visions::{best, seers};
+use crate::garrisons::garrison_views;
+use crate::visions::{best, seers, top};
 
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
@@ -56,4 +57,81 @@ fn the_best_level_is_the_highest_among_the_reaches_that_hold_the_tile() {
     assert_eq!(at(7), None);
     assert_eq!(best(&seers, Pos::new(0, 0, 1)), None);
     assert_eq!(best(&[], Pos::new(0, 0, 0)), None);
+}
+
+// covers: TWN-VEW-003, ADV-GAR-006
+#[test]
+fn the_popups_top_level_is_the_best_level_at_expert() {
+    // E12 T29b (increment 3's design note §47): `town_popup` 0x4167A0 at 0x416E63 and
+    // `garrison_popup` 0x416F80 set the top level for Visions at 3 within reach of the entrance;
+    // a lower level holding it shows nothing more.
+    let reach = |level| VisionsReach {
+        pos: Pos::new(0, 0, 0),
+        level,
+        square: 4,
+    };
+    let at = Pos::new(1, 0, 0);
+    assert!(top(&[reach(3)], at));
+    assert!(top(&[reach(1), reach(3), reach(2)], at));
+    for level in 0..3 {
+        assert!(!top(&[reach(level)], at), "{level}");
+    }
+    // Expert out of reach (2 away: 4 is not below 4), on another level, or nobody.
+    assert!(!top(&[reach(3)], Pos::new(2, 0, 0)));
+    assert!(!top(&[reach(3)], Pos::new(1, 0, 1)));
+    assert!(!top(&[], at));
+}
+
+// covers: ADV-GAR-006, ADV-INF-005
+#[test]
+fn an_expert_cast_shows_a_map_garrison_at_the_top_level_and_a_lower_one_not() {
+    // E12 T29b: Visions bound to `t:summon`; red's hero on (0, 0) casts it at None (level 0,
+    // whose reach holds the garrison's entrance) or on Magic Plains at Expert (air raised): only
+    // the Expert cast shows blue's garrison at the top level, the counts, never the army by slot
+    // nor the flag; red has no Tavern, so level 0 otherwise.
+    let rules = cast_rules_with("t:faithful", |spells| {
+        spells[2].effect = AdventureSpell::Visions;
+    });
+    let garrison = ObjectSetup {
+        scenery: Scenery::default(),
+        anchor: Pos::new(2, 0, 0),
+        blocked: TileMask::from_bits(1),
+        visitable: TileMask::from_bits(1),
+        object_type: rules.adventure().object_type_by_key("t:garrison"),
+        amount: None,
+        drawn: TileMask::default(),
+        monster: None,
+        guards: None,
+        holds: Holds::Garrison {
+            army: vec![ArmyStack {
+                slot: 0,
+                creature: IMP,
+                count: 12,
+            }],
+            removable: true,
+        },
+        owner: Some(BLUE),
+    };
+    let plains = ground(&rules, "t:plains_ground", Pos::new(0, 0, 0));
+    for (objects, level) in [
+        (vec![garrison.clone()], 0),
+        (vec![plains, garrison], OWNER_LEVEL),
+    ] {
+        let mut state = game(&rules, &["t:summon"], 30, objects);
+        let view = |state: &GameState| garrison_views(state, &rules, RED).remove(0);
+        assert_eq!(view(&state).garrison.level, 0);
+        play(&mut state, &rules, RED, cast(&rules, "t:summon", None)).unwrap();
+        let reach = seers(&state, &rules, RED);
+        assert!(best(&reach, Pos::new(2, 0, 0)).is_some());
+        let seen = view(&state);
+        assert_eq!(seen.garrison.level, level);
+        let counts: Vec<_> = seen.garrison.stacks.iter().map(|s| s.count).collect();
+        let expected = if level == OWNER_LEVEL {
+            vec![Some(12)]
+        } else {
+            vec![]
+        };
+        assert_eq!(counts, expected);
+        assert!(seen.garrison.army.is_none() && seen.removable.is_none());
+    }
 }
