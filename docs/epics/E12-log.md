@@ -1904,3 +1904,56 @@ stands for it.
 the original-data step too. `h3-protocol` 286 and `h3-server` 206 pass (the fold gate with the
 meeting's true view); `cargo check --workspace --all-targets` clean. `check-lane` passes (the
 lane's paths, the ai and map-client inboxes, `docs/exe/map.toml`): not `cross-lane`.
+
+### T34a, the world view's reading and model (2026-12-16 and -17, `adventure/e12-t34a`, `cross-lane` ai)
+
+Decisions 19, 72 to 75; increment 3's design note §48 (amended: the reading, the model as built,
+the event's shape left to T34b); ADV-INF-010 and -011 new; `ADV-QUIRK-87`; A-73, D-99 in the
+survey's §6.2. T34 cut in three by the user (decision 72). Baseline: `master` 033b30f (#1718
+merged before the session; the setup found its code verified by CI, light gates only).
+
+**The reading** (`scripts/exe.py`; seven entries in `docs/exe/map.toml`): `view_world_draw`
+0x5FC4C0 (read whole) fills the area black and runs its passes over every cell in turn: terrain
+0x5FA1E0, river 0x5F9220, road 0x5F95B0, flat templates 0x5F9ED0, shadows 0x5F8BE0, bodies
+0x5F82E0 (renamed `view_world_objects_pass`), the fog's edges 0x5F9940 only while
+`view_world_terrain` is clear, then the symbols. Each pass tests the viewer's explored bit, then
+the Expert flag: terrain, river, road and every flat template of any class draw on an unexplored
+cell; the bodies and shadows only of a decoration class (`object_settings` +0xC); heroes, boats
+and the lifted hero only on an explored cell. The symbols read the tile's class and subclass
+(+0x1E, +0x22), not `tile_object_class`: a hero or a boat on an entrance stands for the tile
+(D-99, the reading against VCMI's object list), and an abandoned mine's subclass 7 + 5 is
+`VWsymbol.def`'s frame 12, the wood pile's (A-73; the DEF's 171 frames read from `H3sprite.lod`).
+SoD's `Objects.txt`: the flat templates of typed classes are 21, 46, 53.2, 53.5, 111, 124 (7 of
+8; its class a decoration) and 222 to 231, every template of each.
+
+**Asked at the start** (two questions, then one): Expert Earth's ground: the user chose the ground
+and the flat typed objects (decision 73, against the ground alone); flatness per type in the packs
+(decision 74, recommended, after the agent told the per-template cost it had not named at first:
+state hash v37 and every golden); an abandoned mine a kind of its own (decision 75, recommended).
+
+**The engine:** `h3_adventure::AdventureState::world_view(part, player, (effect, mastery)) ->
+WorldView` (`state/world_view.rs`, new): `sights` (`WorldSight { pos, kind, owner }`, at most one
+a tile in tile order: the heroes on the map, then each object of a shown kind on its entrance when
+it is the tile's object (`tile_index`) and no hero stands there; `SightKind::{Pile, Mine,
+AbandonedMine, Artifact, Hero, Town}`), at Expert Earth `ground` (`WorldGround { pos, terrain,
+road, river }` for every tile the team has not explored) and `flat` (`FlatObject { object_type,
+anchor, blocked, visitable, drawn }` for each object still on the map of a flat type with an
+unexplored tile, in map order). An empty boat needs no test: the setup refuses one on an entrance
+and no move leaves one there. The part's `[adventure_flat] types` (`AdventurePack::flat`,
+`AdventureRuleset::is_flat`; refused unknown, outside the closure or named twice): base the six,
+sod the ten; **adventure part v36**, content hash `0x4a1e0dd1a4355b3c` (was `0x809c12f5d665748d`).
+No reader: the cast stays refused (`ADV-STUB-19`, its text narrowed to T34b). The design's
+`AdventureEventKind::WorldViewed { view }` cannot hold the view (`Copy`): T34b's shape.
+
+**Replays and bots:** the 183 goldens' `adventure_ruleset_hash` patched, all verified with
+`h3 adventure verify` (no checkpoint moved); the bots tables' `engine.adventure` patched
+(`python/records/bots-report-v1.json`, `bots-neutral-v1.json`; `cross-lane` ai with the user's
+consent), both regenerated in release and equal.
+
+**Tests:** `h3-adventure`'s `state/tests/world_view.rs` (new, 5: each mastery of both spells, the
+owners, a hero on blue's mine's entrance, the abandoned mine, Expert's ground with a road, a river
+and the underground's terrain, a flat object half explored, another effect and blue's own view)
+and `ruleset/tests/information.rs` (2: the flat types compiled and hashed, the refusals);
+`h3-pack-adventure`'s `the_base_and_sod_packs_name_the_flat_types` and its original-data example's
+check 10 (passes on the staged data: "the 16 flat types are SoD's flat templates outside the
+decorations").

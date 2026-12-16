@@ -1345,6 +1345,7 @@ lane that bumps one first moves the number, never the change (the build takes th
 | core ruleset hash | the registry's 91st and 92nd positions (proposed keys): `quirk.adventure.visions_popup_no_easy_raise` (`QuirkFlag(90)`, `ADV-QUIRK-82`) and `quirk.adventure.disguise_to_allies` (`QuirkFlag(91)`, `ADV-QUIRK-83`), both on in `faithful`, off in `strict-fixed`: `faithful` re-hashed (an off flag sets no bit: `strict-fixed`'s hash stays), v55 kept (no encoding change, as T13b) | T23 |
 | adventure part | v34: the kinds `EyeOfTheMagi`, `HutOfTheMagi { radius }`, `CoverOfDarkness { radius }` (tags 57 to 59) and the base pack's three types | T24 |
 | adventure part | v35: the four bindings (codes 6 to 9), `[params.spells] visions_min_radius`, `[adventure_visions]` (`visions_creatures`) | T28 |
+| adventure part | v36: `[adventure_flat] types`, the flat object types (decision 74) | T34a |
 | adventure state hash | v36: `DaySpells`' `visions` and `disguise` | T28 |
 | map import | v40: 15, 27 and 37 typed at subclass 0, `LISTED_BLOCKERS` gone | T27 |
 | town part | v15: `visions_factor`, `visions_min_radius`, `visions_creatures` and `[town_visions]` gone (decision 64, `cross-lane` town) | T29 |
