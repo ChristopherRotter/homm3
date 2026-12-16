@@ -766,6 +766,16 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   (the original offers it the book: its spell book and the treasury against the price), nor to
   the garrison hero then; its portrait's hero screen does not lay out (play's is the viewer's,
   M6's: told, the window closed at once); the close selects no hero for it.
+- The garrison hero's hero screen and quick view in play (M7 T8, R3-1, *provisional*, not
+  recorded; design §7.54): M6's `hero::of` and `hero::quick` take an own garrison hero from
+  `Adventure::garrison_heroes` (its own army, points and marks; no tile: its town's anchor,
+  unused), its kingdom's list the heroes on the map (GAM-HER-003: no garrison hero in it); the
+  original's `hero_list_place` gives −1 for it, so `hero_screen_list_slot` moves the frame 138 to
+  no row: its row where `hero_screen_create` puts it, not read (ours the first row's, as an ally's
+  met hero's). Every caller of `hero::of` lays a garrison hero out so (the Thieves' Guild's own
+  best hero too). M6's functions touched (sub-lane `map-client-sub1`): `hero::of`, `hero::quick`,
+  the new private `hero::garrisoned`; host test
+  `play::tests::town::the_garrison_heros_portrait_opens_its_hero_screen_and_holds_its_quick_view`.
 
 **M8's** (queued for its closure, T9):
 

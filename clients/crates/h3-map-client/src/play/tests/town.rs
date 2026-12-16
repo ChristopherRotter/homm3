@@ -25,7 +25,7 @@ use h3_map_view::town::Table;
 use h3_map_view::town::panel::TownLayout;
 use h3_protocol::wire::game::{
     Answer, ArmyStack, BookSpell, Decision, GameCommand, GameEvent, GameManifest, GameObservation,
-    HeroFacts, Moves, Pos as WirePos, TownCommand, TownOffer, TownScreen,
+    HeroFacts, Moves, Pos as WirePos, TownCommand, TownHeroChange, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Event, Key};
@@ -686,5 +686,43 @@ fn the_books_question_acts_on_a_release_over_its_button_alone() {
             "{lines:?}"
         );
         assert!(town.screen().window_open().is_some());
+    });
+}
+
+#[test]
+fn the_garrison_heros_portrait_opens_its_hero_screen_and_holds_its_quick_view() {
+    // E24 M7 T8 (R3-1): `build-visit-play`'s Fenhollow, its visitor put into the garrison by the
+    // bars' command (`TownHeroChange::Enter`): the upper portrait selected and clicked again opens
+    // its hero screen (Escape closes it); a right press on it holds its quick view.
+    with_town(BUILD_VISIT_PLAY, "garrison-hero", |drawn, viewed| {
+        let town = open_first(drawn, viewed);
+        let enter = TownCommand::Heroes {
+            town,
+            change: TownHeroChange::Enter {},
+        };
+        assert_eq!(viewed.town(0, enter).unwrap(), None);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let garrison = chain.item.heroes[0].unwrap();
+        assert!(chain.item.heroes[1].is_none());
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let portrait = (270, 419);
+        click(&mut town, 500, portrait);
+        click(&mut town, 600, portrait);
+        let lines = town.report();
+        let opened = format!("the hero screen of hero {garrison} opened");
+        assert!(told(&lines, &opened), "{lines:?}");
+        key(&mut town, 700, Key::Escape);
+        let lines = town.report();
+        assert!(told(&lines, "the hero screen closed"), "{lines:?}");
+        town.input(&point(portrait), 800);
+        town.input(&Input::Event(Event::Key(Key::RightButton), None), 800);
+        assert!(town.hides_cursor());
+        town.input(&Input::Event(Event::KeyUp(Key::RightButton), None), 900);
+        assert!(!town.hides_cursor());
+        let lines = town.report();
+        assert!(told(&lines, "Quick(Upper)"), "{lines:?}");
+        assert!(!told(&lines, "not laid out"), "{lines:?}");
     });
 }

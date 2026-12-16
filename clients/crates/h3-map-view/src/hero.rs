@@ -61,7 +61,7 @@ use h3_content::ArtifactSlotId;
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{
     ArmyStack, ArtifactPlace, Formation, GameObservation, HeroDetails, HeroInfo, Loss, MapHero,
-    OwnMapHero,
+    OwnMapHero, Pos,
 };
 use h3_ui::message::MessageBox;
 use h3_ui::stats::{HeroList, describe};
@@ -820,7 +820,8 @@ fn shown_primary(primary: [u8; 4]) -> [u8; 4] {
 
 /// The quick view of own hero `hero` on the map in `view` as the kingdom's list shows it (E24 M7
 /// T6d3, design-m7 §7.52: the town screen's portraits' right press, `hero_displayed_army` 0x52EAD0
-/// at level 2), its portrait by `large`; none for a hero not the viewer's on the map, or as the
+/// at level 2), its portrait by `large`; since E24 M7 T8 (R3-1) an own garrison hero's too
+/// ([`garrisoned`]); none for a hero not the viewer's on the map nor in its garrisons, or as the
 /// list's.
 #[must_use]
 pub fn quick(
@@ -829,8 +830,34 @@ pub fn quick(
     hero: u16,
     large: &[String],
 ) -> Option<Quick> {
-    let listed = kingdom(view).into_iter().find(|(h, _)| h.id == hero)?;
+    let garrisoned = garrisoned(view, hero);
+    let listed = kingdom(view).into_iter().find(|(h, _)| h.id == hero);
+    let listed = listed.or_else(|| garrisoned.as_ref().map(|(h, info)| (h, *info)))?;
     quick_of(sources, view, listed, large)
+}
+
+/// The viewer's garrison hero `hero` in `view` as a hero on the map (E24 M7 T8, R3-1: the town
+/// screen's upper portrait's hero screen and quick view; off the map, `Adventure::garrison_heroes`,
+/// in no list of heroes, GAM-HER-003): its own army, points and marks, its town's anchor for the
+/// tile it has not (unused by the screen); none for a hero not in the viewer's garrisons or whose
+/// info the view lacks.
+fn garrisoned(view: &GameObservation, hero: u16) -> Option<(MapHero, &HeroInfo)> {
+    let held = (view.adventure.garrison_heroes.iter()).find(|g| g.id == hero);
+    let info = view.heroes.iter().find(|x| x.id == hero);
+    let (held, info) = held.zip(info)?;
+    let anchor = (view.towns.iter().find(|t| t.town == held.town)).map(|t| t.anchor);
+    let map_hero = MapHero {
+        id: hero,
+        owner: view.adventure.viewer,
+        pos: anchor.unwrap_or(Pos {
+            x: 0,
+            y: 0,
+            level: 0,
+        }),
+        boat: None,
+        own: Some(held.own.clone()),
+    };
+    Some((map_hero, info))
 }
 
 /// The id of the viewer's hero at `place` in the kingdom's list of `view` (E24 M6 T3c1b: the hero
@@ -865,8 +892,11 @@ fn kingdom(view: &GameObservation) -> Vec<(&MapHero, &HeroInfo)> {
 /// What the screen shows of own hero `hero` on the map in `view`: its details, facts and army,
 /// its look, its class and slots by the rules, its names by the catalogue, its portraits by
 /// `portraits`; `visiting` the hero stands on a town's entrance as its visitor (the map's art
-/// tells it: the host's). None for a hero not on the map or not the viewer's, without details or
-/// facts, or with a portrait, creature or slot the tables or rules lack.
+/// tells it: the host's). Since E24 M7 T8 (R3-1) an own garrison hero's too ([`garrisoned`]: the
+/// town screen's upper portrait), in no place of the list (the original's `hero_list_place` −1
+/// moves the frame to no row: the first row's, *provisional*). None for a hero not the viewer's on
+/// the map nor in its garrisons, without details or facts, or with a portrait, creature or slot
+/// the tables or rules lack.
 #[must_use]
 pub fn of(
     sources: &Sources<'_>,
@@ -875,8 +905,11 @@ pub fn of(
     (layout, portraits, visiting): (&HeroLayout, Portraits<'_>, bool),
 ) -> Option<Screen> {
     let heroes = kingdom(view);
-    let place = heroes.iter().position(|(h, _)| h.id == hero)?;
-    let (map_hero, info) = heroes[place];
+    let garrisoned = garrisoned(view, hero);
+    let listed =
+        (heroes.iter().position(|(h, _)| h.id == hero)).map(|place| (heroes[place], place));
+    let held = || garrisoned.as_ref().map(|(h, info)| ((h, *info), 0));
+    let ((map_hero, info), place) = listed.or_else(held)?;
     let own = map_hero.own.as_ref()?;
     let whose = Whose {
         hero: (map_hero, info),
