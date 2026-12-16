@@ -1194,6 +1194,7 @@ fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
         expiries: Vec::new(),
         lefts: Vec::new(),
         ran: Vec::new(),
+        holds: Vec::new(),
     });
     if let Status::Turn(status) = &mut start.turns[0].turn.status {
         status.value = 0;
@@ -1272,6 +1273,7 @@ fn a_timed_human_after_a_computer_s_turn_in_sight_is_timed_from_its_start() {
         expiries: Vec::new(),
         lefts: Vec::new(),
         ran: Vec::new(),
+        holds: Vec::new(),
     });
     let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
     assert_eq!(l.timer_at(), Some(0));

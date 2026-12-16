@@ -374,6 +374,11 @@ impl Memory {
         self.turn.as_mut().filter(|turn| turn.day == day)
     }
 
+    /// Whether the memory holds an errand of the turn of `day` ([`super::choose_fair`]'s test).
+    pub(super) fn errand_on(&self, day: u32) -> bool {
+        (self.turn.as_ref()).is_some_and(|turn| turn.day == day && turn.errand.is_some())
+    }
+
     /// The record of the turn of `day` and the heroes' kept plans, while the memory holds that
     /// turn (the answers' reads, E31 T4a).
     pub(super) fn record_of(&self, day: u32) -> Option<(&Record, &Plans)> {

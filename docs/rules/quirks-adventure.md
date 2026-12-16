@@ -1027,7 +1027,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Sources: code reading (survey `docs/rules/surveys/E12-objects.md` §2.2, A-70); batch MOB-1's row 5 (`experiments/results/E12-batch-MOB-1e.md`, E12 T10: Easy, Diplomacy Basic, a monster at the boundary: Diplomacy counted, Easy's +1 not); VCMI (`CGCreature`'s popup asks `takenAction`); design note `E12-design.md` §44.
 - Flag: `quirk.adventure.visions_popup_no_easy_raise` (`VISIONS_POPUP_NO_EASY_RAISE`, `QuirkFlag(90)`; registered by E12 T23; read by the monster query from E12 T31, `h3_game::monster_glance`)
 - Defaults: faithful = on (the popup's answer without Easy's raise), strict-fixed = off (the visit's own answer)
-- Regression test: E12 T31's (the query both ways on Easy); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
+- Regression test: `on_easy_the_answer_leaves_out_the_visits_raise_under_the_quirk` (`crates/h3-adventure/src/state/tests/glance.rs`, E12 T31: the query both ways on Easy against the visit's offer); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
 - Decided by / date: the user 2026-12-06 (E12 decision 17, ADV-Q70); confirmed by batch MOB-1 (E12 T10); the flag registered by E12 T23 (2026-12-14)
 
 ### ADV-QUIRK-83 — Disguise also hides a hero's army from its owner's allies

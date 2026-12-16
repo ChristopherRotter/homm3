@@ -852,6 +852,18 @@ the view's middle on it). The viewer does nothing there (`Action::BoxKey` with n
 read and build it, a task of its own (a reading and a recording; the window's Enter then the map's
 too); (b) leave it as the viewer's own. **Recommended (a)**. Blocks nothing.
 
+#### MCL-Q109 — The wait for another's level-up reseeds the game's generator from the clock (E24 M8 T6b3, a reading)
+
+A network game's attacker waiting for the defender's level-up (`adventure_battle` 0x4AE3DA, design-m8
+§8.38) shows GENRLTXT 472 over a creature walking in place, drawn by `network_wait_run` 0x556BA0
+from the game's own generator after `set_random_seed(clock_ms)`: `random_between(0, 111)`, again
+while it is 54 or 55 (the Devils). It reseeds the generator the game's draws use on that machine
+alone (the defender's is not), an original oddity of no effect here (the server owns every game
+draw); the creature is the client's own pick. Options: (a) as built: drawn from the window's own
+clock among the same 110 creatures, a different one each run (the window's check keeps it); (b) a
+pick from the client's seeded picks (`Hosted::picks`: the same creature for the same game); (c) one
+fixed creature. **Built (a)**, as the original's meanwhile. **Recommended (a)**. Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

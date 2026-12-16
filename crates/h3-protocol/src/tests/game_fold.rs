@@ -77,10 +77,6 @@ fn towns<T: PartialEq>(
     pairs(&a.towns, &b.towns, |t| t.town).all(|(x, y)| f(x) == f(y))
 }
 
-/// The town lane's stub of a Visions holder's reach (E09 T18b2a): a viewer's level of another
-/// team's town moves with no `TownChanged`, its garrison and its owner facts with it.
-const VISIONS: &str = "TWN-STUB-13";
-
 /// The hero's details but for the parts of their own (spell points, artifacts, offered levels).
 fn rest(details: &HeroDetails) -> HeroDetails {
     HeroDetails {
@@ -394,17 +390,17 @@ const PARTS: &[Part] = &[
     },
     Part {
         name: "garrisons",
-        stubs: &[VISIONS],
+        stubs: &[],
         agree: |a, b| towns(a, b, |t| t.garrison.clone()),
     },
     Part {
         name: "town owner facts",
-        stubs: &[VISIONS],
+        stubs: &[],
         agree: |a, b| towns(a, b, |t| t.owner_facts.clone()),
     },
     // E08 T114b, T116a (ADV-GAR-006): the garrisons replays hold map garrisons, and both parts
-    // agree over them; a Visions holder's reach (`TWN-STUB-13`) joins the second once a replay
-    // shows it.
+    // agree over them; a Visions holder's reach too since E12 T30 (`TWN-STUB-13` lifted: a view
+    // whose top level it flips is told).
     Part {
         name: "map garrisons in sight",
         stubs: &[],

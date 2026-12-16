@@ -538,6 +538,13 @@ pub(crate) trait Hosting {
         None
     }
 
+    /// A level-up's time while it holds the game, ms, as the game's clock was listed (E24 M8
+    /// T6b3, design-m8 §8.38: `OfferClock::level_up_ms`); none in a hot seat, untimed, or not
+    /// listed.
+    fn level_base(&self) -> Option<u32> {
+        None
+    }
+
     /// The other players' chat lines come and the pings answered since the last call (E24 M8
     /// T5b2c4b): none in a hot seat.
     fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
@@ -596,6 +603,10 @@ impl Hosting for crate::remote::Online {
 
     fn battle_base(&self) -> Option<u32> {
         self.host().clock().map(|c| c.battle_ms)
+    }
+
+    fn level_base(&self) -> Option<u32> {
+        self.host().clock().and_then(|c| c.level_up_ms)
     }
 
     fn dropped(&mut self, lines: &mut Vec<String>) -> Result<bool, String> {
@@ -1080,6 +1091,47 @@ where
         Some(before.saturating_sub(after))
     }
 
+    fn level_clock(&mut self, now: u64) -> Option<window::SideClock> {
+        // Its time left as told, less what ran since play first read it (E24 M8 T6b3, design-m8
+        // §8.38; restarted by the server at each answer, a new telling).
+        let at = self.kept.clock(now);
+        self.stamp(at);
+        let timer = self.hot.seat(self.player)?.clock?.level_up?;
+        let since = at.saturating_sub(self.kept.clocked.1);
+        let ran = if timer.running {
+            u32::try_from(since).unwrap_or(u32::MAX)
+        } else {
+            0
+        };
+        Some(window::SideClock {
+            base: self.hot.level_base().unwrap_or(timer.left_ms),
+            left: timer.left_ms.saturating_sub(ran),
+            running: timer.running,
+        })
+    }
+
+    fn turn_held(&mut self) -> bool {
+        // The server stops the turn's timer while a level-up holds the game (E24 M8 T6b3), the
+        // viewer's own or another's whose wait the view shows.
+        let clock = self.hot.seat(self.player).and_then(|s| s.clock);
+        let held = clock.is_some_and(|c| {
+            let stopped = c.turn.is_some_and(|t| !t.running);
+            stopped && (c.level_up.is_some() || c.waits)
+        });
+        held && self.hot.online() && self.shows()
+    }
+
+    fn level_wait(&self) -> bool {
+        self.level_waits()
+    }
+
+    fn level_open(&self, level: u8) -> bool {
+        matches!(
+            self.hot.decision(self.player),
+            Some(Decision::LevelUp { level_up }) if level_up.level == level
+        )
+    }
+
     fn side_clock(&mut self, now: u64, attacker: bool) -> Option<window::SideClock> {
         if !self.hot.online() {
             return None;
@@ -1551,14 +1603,38 @@ where
     /// E24 M5 T9b, its turn held by another human's level-up the view asks, `MCL-STUB-19`
     /// lifted), its seat's turns' starts as many as the view showed (E24 M5 T8, F1, R1-1).
     fn shows(&self) -> bool {
-        let held = self.hot.held_over(self.player).is_some();
-        (held || self.hot.turn() == Some(self.player)) && self.turns() == self.shown
+        // Since E24 M8 T6b3 (design-m8 §8.38) a server's game waiting for another's level-up, and
+        // the turn told after a command of the server's own in the viewer's turn (the system's
+        // default answer of its level-up) not come yet.
+        let held = self.hot.held_over(self.player).is_some() || self.level_waits();
+        let runs = self.hot.turn() == Some(self.player) || self.hot.owes(self.player);
+        (held || runs) && self.turns() == self.shown
+    }
+
+    /// Whether a server's game waits for another player's level-up while the viewer acts (E24 M8
+    /// T6b3, design-m8 §8.38: its clock's `waits`; the server tells the seat no turn and takes no
+    /// command of its meanwhile): its turn held, not passed.
+    fn level_waits(&self) -> bool {
+        let waits = self
+            .hot
+            .seat(self.player)
+            .is_some_and(|s| s.clock.is_some_and(|c| c.waits));
+        let acting = self
+            .players()
+            .get(self.player.index())
+            .is_some_and(|p| p.acting);
+        // A hot seat asks another human's level-up in the view instead (E24 M5 T9b).
+        waits && acting && self.hot.online()
     }
 
     /// Why the viewer's own command is refused while another human's level-up holds the game in
     /// its turn (E24 M5 T9b: the game's rule, GAM-DEC-002; the view's dialog is modal, so none is
-    /// expected); none else.
+    /// expected); since E24 M8 T6b3 while a server's game waits for another player's level-up
+    /// (the commands held: none sent, the wait's box modal); none else.
     fn held_refusal(&self) -> Option<String> {
+        if self.level_waits() {
+            return Some("the game waits for another player's level-up".to_owned());
+        }
         let other = self.hot.held_over(self.player)?;
         let colour = self.hot.seat(other).map_or(other.raw(), |s| s.colour);
         Some(format!("colour {colour}'s level-up holds the game"))
@@ -2050,9 +2126,9 @@ pub(crate) fn online_viewed(
     let told = online.seat(player).map_or(0, hot_seat::Seat::told);
     let humans = humans(online, player);
     // The game's turns as the lobby listed them (E24 M8 T5c1, design-m8 §8.31): the server's
-    // clock in the view, its warnings, its expiry's box. A level-up's own time and the waits for
-    // another's not shown yet.
-    // stub: MCL-STUB-37 (a level-up's time over the wire in the window: E24 M8 T6b)
+    // clock in the view, its warnings, its expiry's box. Since E24 M8 T6b3 (design-m8 §8.38,
+    // `MCL-STUB-37` lifted) a level-up's own time (its warnings in the chat, its run-out the
+    // server's default) and the wait for another's (its box), the turn's timer held through both.
     let limit = online.host().turn_ms();
     // The seat's clock as read before the view (E24 M8 T5c1): its time left counted from now, the
     // window's clock (the view's setup counts).
@@ -2090,10 +2166,11 @@ pub(crate) fn online_viewed(
     // its targets asked without waiting, the turn's timer the server's (it runs on through a
     // battle against monsters); Auto Combat refused (`MCL-STUB-31`). Since E24 M8 T6b1 (design-m8
     // §8.36) the server's computer's attack on the waiting seat too (no box, no cover: a network
-    // game's; the defender's level-up asked untimed in the waiting view); since E24 M8 T6b2
-    // (design-m8 §8.37) two humans' battle in both windows: the attacker's turn's timer stopped
-    // through it and resumed after with its time left (SRV-Q32), each side's chess clock's
-    // warnings and run-out in its own battle's log (`window::SideClock`).
+    // game's; the defender's level-up asked in the waiting view); since E24 M8 T6b2 (design-m8
+    // §8.37) two humans' battle in both windows: the attacker's turn's timer stopped through it
+    // and resumed after with its time left (SRV-Q32), each side's chess clock's warnings and
+    // run-out in its own battle's log (`window::SideClock`); since E24 M8 T6b3 (design-m8 §8.38)
+    // a level-up's own time and the attacker's wait for the defender's (the wait's box).
     let (view, ok, end) = window::window(options, Source::Session(&mut viewed), host)?;
     let left = viewed.left.is_some();
     lines.push(format!("colour {colour}'s view:"));
@@ -2238,6 +2315,8 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod duel;
+    mod level;
+    mod town;
 
     use h3_map_view::engine::parse;
     use h3_map_view::situation::Situation;
@@ -4664,13 +4743,34 @@ pub(crate) mod tests {
         town.tick(400);
         let lines = town.report();
         assert!(!told(&lines, "the visit's"), "{lines:?}");
-        // The hall's building, the Academy's slot, Build (`hall-build-scholars`' points): the
-        // build's visit's two boxes and two level-ups, the garrison hero's first.
+        let (opening, slot) = town.panel_pictures();
+        // The hall's building; a right press on the Academy's slot holds its popup, no cursor
+        // drawn, its release the hall again; the slot's dialog, Escape its Cancel (E24 M7 T8,
+        // R2-2).
         click(&mut town, 500, (89, 266));
-        town.tick(700);
+        town.tick(600);
+        let right = |town: &mut dyn Dialog, now: u64, down: bool| {
+            let event = if down {
+                Event::Key(Key::RightButton)
+            } else {
+                Event::KeyUp(Key::RightButton)
+            };
+            town.input(&Input::Event(event, None), now);
+        };
+        town.input(&point((400, 280)), 600);
+        right(&mut town, 600, true);
+        assert!(town.hides_cursor());
+        right(&mut town, 650, false);
+        assert!(!town.hides_cursor());
         click(&mut town, 700, (400, 280));
+        key(&mut town, 750, Key::Escape);
+        let lines = town.report();
+        assert!(!told(&lines, "not modelled"), "{lines:?}");
+        // The Academy's slot, Build by Enter (`hall-build-scholars`' points but Build's click):
+        // the build's visit's two boxes and two level-ups, the garrison hero's first.
+        click(&mut town, 800, (400, 280));
         town.tick(900);
-        click(&mut town, 900, (279, 501));
+        key(&mut town, 900, Key::Return);
         town.tick(1000);
         let lines = town.report();
         assert!(told(&lines, "Build"), "{lines:?}");
@@ -4729,11 +4829,34 @@ pub(crate) mod tests {
             ),
             "{lines:?}"
         );
-        // The show's dissolve, its flash and the refresh after the visit.
-        for now in (1700..=3000).step_by(100) {
+        // The show's dissolve (8 steps of 66 ms from the box's close at 1600), its flash from
+        // 2128 (the Academy hovered by the show), a click at its first step + 50 ms: dropped, no
+        // notice of a building's window over the show (E24 M7 T8, R2-1); the show runs on, its
+        // refresh after the visit.
+        for now in [1700, 1800, 1900, 2000, 2100, 2128] {
+            town.tick(now);
+        }
+        click(&mut town, 2178, (400, 280));
+        let lines = town.report();
+        assert!(told(&lines, "an input during a build's show"), "{lines:?}");
+        assert!(!told(&lines, "its notice"), "{lines:?}");
+        for now in (2200..=3000).step_by(100) {
             town.tick(now);
         }
         town.draw(&mut pixels).unwrap();
+        assert!(town.report().is_empty());
+        // The panel's picture the load's after the build, its list slot the day's mark; a move
+        // of the garrison hero's first stack onto its last slot after it keeps them (E24 M7 T8,
+        // R3-5: until the next load).
+        let built = town.panel_pictures();
+        assert_eq!(built.0, opening);
+        assert_ne!(built.1, slot);
+        click(&mut town, 3100, (334, 419));
+        click(&mut town, 3200, (706, 419));
+        town.tick(3300);
+        let lines = town.report();
+        assert!(told(&lines, "Move") && told(&lines, "taken"), "{lines:?}");
+        assert_eq!(town.panel_pictures(), built);
         drop(town);
         assert_eq!(viewed.decision(), None);
         let after = viewed.view().unwrap();

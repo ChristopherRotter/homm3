@@ -62,6 +62,7 @@ fn fight(winner: i32, after: AfterBattle) -> Fight {
         army: None,
         defender: None,
         defender_levels: Vec::new(),
+        defender_wait: None,
     }
 }
 
@@ -1248,6 +1249,7 @@ fn a_battle_s_time_on_the_host_s_clock_moves_the_turn_s_timer_on() {
         expiries: Vec::new(),
         lefts: Vec::new(),
         ran: Vec::new(),
+        holds: Vec::new(),
     });
     let mut replay =
         Replay::new(rules(Bugs::Original), &start, stepped(Direction::East, &[])).unwrap();
@@ -1726,6 +1728,7 @@ fn a_defending_human_s_level_ups_come_before_the_loser_leaves() {
     let lost = |levels: Vec<LevelBox>| Fight {
         defender: Some(Defender::Hero),
         defender_levels: levels,
+        defender_wait: None,
         ..fight(1, AfterBattle::Lost)
     };
     let (mut start, mut actions, ..) = humans("seat-human-hero");
@@ -1780,4 +1783,146 @@ fn a_defending_human_s_level_ups_come_before_the_loser_leaves() {
     let l = hosted(vec![((1, 2), Vec::new())]);
     assert_eq!(l.level_asked(), None);
     assert!(!l.boxed() && l.drawn().left == [0]);
+}
+
+#[test]
+fn a_network_game_s_wait_for_the_defender_s_level_up_holds_the_loser_s_leave() {
+    // E24 M8 T6b3 (design-m8 §8.38; `adventure_battle` 0x4AE3DA before the outcomes): `seat-human-
+    // hero` lost by Red, the defender's level-up at its own machine. At the fade in's end (1 310)
+    // the wait's box over the map, Red's hero still on it, its creature's first step as it opens
+    // and one every 200 ms, round its frames; the host's end of the wait at 1 900 closes it, Red's
+    // hero leaving then. An end told before it opens closes it at once; with no host nothing ends
+    // it.
+    let wait = WaitBox {
+        dialog: laid("Waiting.", Style::Ok),
+        creature: 7,
+        frames: 3,
+    };
+    let (mut start, mut actions, ..) = humans("seat-human-hero");
+    actions.retain(|&t, _| t < 1310);
+    start.finds[0].fight = Some(Fight {
+        defender: Some(Defender::Hero),
+        defender_wait: Some(wait),
+        ..fight(1, AfterBattle::Lost)
+    });
+    let frame = |l: &Loop| {
+        let message = l.drawn().message.as_ref();
+        message.and_then(|m| m.shown.frames.get(&7).copied())
+    };
+    let mut l = run_start(&start, &actions, 1310);
+    assert_eq!((l.wait_open(), frame(&l)), (Some(BATTLE), Some(1)));
+    assert!(l.drawn().left.is_empty());
+    let mut steps = Vec::new();
+    for t in 1311..=1710 {
+        l.run(t, &[]).unwrap();
+        steps.push(frame(&l));
+    }
+    assert_eq!(
+        (steps[198], steps[199], steps[398], steps[399]),
+        (Some(1), Some(2), Some(2), Some(0))
+    );
+    // No host: its end kept nowhere, the box stays.
+    let mut alone = l.clone();
+    alone.wait_end(BATTLE, 1_800);
+    alone.level_out(1_800, (1, 2), 0);
+    for t in 1711..=1900 {
+        alone.run(t, &[]).unwrap();
+    }
+    assert_eq!(alone.wait_open(), Some(BATTLE));
+    // The host's end at 1 900: closed then, the loser's leave.
+    l.host = Some(Arc::new(Hosted::default()));
+    l.wait_end(BATTLE + 1, 1_850);
+    l.wait_end(BATTLE, 1_900);
+    for t in 1711..=1899 {
+        l.run(t, &[]).unwrap();
+    }
+    assert_eq!(l.wait_open(), Some(BATTLE));
+    l.run(1900, &[]).unwrap();
+    assert_eq!((l.wait_open(), l.boxed()), (None, false));
+    assert_eq!(l.drawn().left, [0]);
+    // Told before it opens (a host from 1 309): closed at the next millisecond.
+    let mut l = run_start(&start, &actions, 1309);
+    let host = Hosted {
+        waited: vec![(BATTLE, 1_000)],
+        ..Hosted::default()
+    };
+    l.host = Some(Arc::new(host));
+    l.run(1310, &[]).unwrap();
+    l.run(1311, &[]).unwrap();
+    assert_eq!((l.wait_open(), l.drawn().left.as_slice()), (None, &[0][..]));
+}
+
+#[test]
+fn a_hosted_level_up_run_out_closes_with_the_server_s_offer() {
+    // E24 M8 T6b3 (design-m8 §8.38; `level_up_dialog_proc` 0x4F9780's 9999, the computer's
+    // choice): `seat-human-hero`'s defending hero's hosted level-up open at 1 310, the host's to
+    // answer; the server's default took it at 1 400 (its offer, no level after it): the dialog
+    // closes then with no click, the loser's leave after it. One of another level, or told later,
+    // leaves it open; a record's (not hosted), one asked or one whose next is given is not the
+    // host's to answer.
+    let (mut start, mut actions, ..) = humans("seat-human-hero");
+    actions.retain(|&t, _| t < 1310);
+    let lost = |level: LevelBox| Fight {
+        defender: Some(Defender::Hero),
+        defender_levels: vec![level],
+        ..fight(1, AfterBattle::Lost)
+    };
+    start.finds[0].fight = Some(lost(hosted_level()));
+    let hosted = |host: Hosted, until: u32| {
+        let mut l = run_start(&start, &actions, 1309);
+        l.host = Some(Arc::new(host));
+        for t in 1310..=until {
+            l.run(t, &[]).unwrap();
+        }
+        l
+    };
+    let l = hosted(Hosted::default(), 1310);
+    assert_eq!(l.level_open(), Some((1, 2)));
+    let out = |outs: Vec<((usize, u8), u32, usize)>| {
+        let mut l = hosted(Hosted::default(), 1399);
+        for (key, at, offer) in outs {
+            l.level_out(at, key, offer);
+        }
+        let asked = LevelAsked {
+            at: 1400,
+            hero: 1,
+            level: 2,
+            offer: 0,
+        };
+        l.add_level(&asked, &[], None);
+        assert_eq!(l.level_open(), None);
+        l.run(1400, &[]).unwrap();
+        l
+    };
+    let l = out(vec![((1, 2), 1400, 0)]);
+    assert!(!l.boxed() && l.drawn().left == [0]);
+    let l = out(vec![((1, 3), 1400, 0), ((1, 2), 1500, 0)]);
+    assert!(l.boxed() && l.drawn().left.is_empty());
+    // Its next given: not the host's to answer any more.
+    let given = Hosted {
+        levels: vec![((1, 2), Vec::new())],
+        ..Hosted::default()
+    };
+    assert_eq!(hosted(given, 1310).level_open(), None);
+    // Asked: neither.
+    let mut asking = actions.clone();
+    asking.insert(1400, vec![Action::BoxKey(Key::Ok)]);
+    asking.insert(1460, vec![Action::BoxKeyUp(Key::Ok)]);
+    let mut l = run_start(&start, &asking, 1309);
+    l.host = Some(Arc::new(Hosted::default()));
+    for t in 1310..=1460 {
+        l.run(t, asking.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert!(l.level_asked().is_some() && l.level_open().is_none());
+    // A record's: not hosted.
+    let mut record = start.clone();
+    record.finds[0].fight = Some(lost(LevelBox {
+        hosted: false,
+        ..hosted_level()
+    }));
+    let mut l = run_start(&record, &actions, 1309);
+    l.host = Some(Arc::new(Hosted::default()));
+    l.run(1310, &[]).unwrap();
+    assert!(l.boxed() && l.level_open().is_none());
 }

@@ -574,6 +574,25 @@ leaves a quarter of the previewed kills.
 
 ## Notices from other lanes and finished items, newest first
 
+- 2026-12-15 (the town lane, E09 T92c, `town/e09-t92`, `cross-lane` with the user's consent;
+  **in your paths; for your review, nothing to do but the trap**): your inbox note of E31 T6c2b
+  (AI-Q80) is built: under AI-QUIRK-1's flag a computer player's Town Portal is the original
+  computer's jump (TWN-TPT-004, `TWN-QUIRK-38`; `h3_game`'s `town::travel::computer_portal`,
+  `GameState::check_jump`, `h3_adventure`'s `check_computer_portal`, `computer_portal_targets`,
+  `computer_portal`): no points minimum, no ground test, the owner's own towns (below Advanced the
+  nearest on the hero's level; none if any hero, the caster included, stands on it), the points
+  and the cost at the mastery on the destination, no learning, no goal test; the book's
+  spell-point test and the boat's refusal kept (your plan's cost + 20 and boat test always pass
+  them). `plan/portal.rs`' `answer` is the search's in that form (`refused` the fixed side's
+  alone), `destination` takes the rules and follows the form; `walk/portal.rs` reads it.
+  **`AI-STUB-43` lifted**, `POLICY_VERSION` 30; CPU-PLN-011 and CPU-WLK-014 amended; tests
+  `with_the_slips_a_computer_s_jump_is_the_search_s_wherever_it_lands`,
+  `with_the_slips_the_walk_jumps_where_the_human_s_cast_would_not` (`portal_rules_with`). No
+  golden replay or bot report moved; `computer-turns-towns-36` not re-measured (no search loop
+  touched). Yours: `TRAPS.md`'s trap on Town Portal's answer (`AI-STUB-43`) now holds for the fixed
+  side only; a change of TWN-TPT-004 must move `answer` and `destination` with it.
+  Acted on at E31 T6f1 (2026-12-15): the trap amended in `TRAPS.md`.
+
 - 2026-12-14 (the adventure lane, E12 T24a, `adventure/e12-t24a`, `cross-lane` with the user's
   consent, E12 decision 67; **in your paths; for your review, nothing to do**): three new kinds,
   `ObjectKind::EyeOfTheMagi`, `HutOfTheMagi { radius }`, `CoverOfDarkness { radius }` (adventure

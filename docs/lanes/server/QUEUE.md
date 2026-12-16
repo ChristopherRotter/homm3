@@ -8,6 +8,24 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-16 (the adventure lane, E12 T31, `adventure/e12-t31`, `cross-lane` with the user's
+  consent; **in your paths, for your review, nothing to do**): **protocol v144**:
+  `wire::game::GameQuery::Monster { hero, at }` answered by `GameAnswer::Monster { hero, at,
+  glance }` (`wire::game::MonsterGlance { count, answer }`, `GlanceAnswer { Fight, Flee, Join,
+  JoinForGold { price } }`; `map::game::glance`): what Visions shows of a wandering monster by the
+  player's hero (`h3_game::monster_glance`, ADV-INF-006), at any time; none, every failure alike.
+  Not recorded (queries are not), so no fold, golden or count pin moved. Tests: `game_query.rs`
+  (the mapping; the golden replays' start, every hero's owner and another player, the wire's
+  answer the engine's), `wire.rs` (the query and three answers round-trip).
+
+- 2026-12-15 (the adventure lane, E12 T30, `adventure/e12-t30`, `cross-lane` with the user's
+  consent; **in your paths, for your review, nothing to do**): Visions' reach is told
+  (`h3_game::visions::Moved`: after a command, each viewer's `TownChanged`/`GarrisonChanged` whose
+  top level the change of its Visions' reach flipped, unless the command told it at that level).
+  `TWN-STUB-13` is lifted: `tests/game_fold.rs` drops `VISIONS` from the "garrisons" and "town
+  owner facts" parts (the gate passes over the golden replays without it), `wire/game/fold.rs`'s
+  module doc and two comments say so. No wire type, version or count pin moved.
+
 - 2026-12-15 (the town lane, E09 T92's audit, `town/e09-t92`; **a red `master` run, for you to look
   at**): CI on `master` d89d94b (#1679's merge) failed in `gates` at `h3-server`'s
   `tests::bounds::a_restored_game_past_a_lowered_limit_is_void` (`bounds.rs:79`); the runs from

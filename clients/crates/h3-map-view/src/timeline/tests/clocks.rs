@@ -330,3 +330,77 @@ fn the_replay_takes_the_host_s_time_left() {
     replay.at(10_100).unwrap();
     assert_eq!(replay.chat().len(), 1);
 }
+
+#[test]
+fn the_host_holds_the_turn_s_timer_and_places_it_after() {
+    // E24 M8 T6b3 (design-m8 §8.38): `seat-clock`'s minute from 0 held by the host at 5 000 (a
+    // level-up holds the game): its 30 s warning not given while it holds; run again at 40 001
+    // with 50 s left, its start placed 10 s before and its last warning as far on: the 30 s one at
+    // the first poll past 60 001. A hold told twice kept once, a resume told again replaced; known
+    // from the start the same, more than the limit left the limit's.
+    let (mut start, ..) = seated("seat-clock");
+    let mut l = run_to(&start, &BTreeMap::new(), 4_999);
+    l.timer_hold(5_000);
+    l.timer_hold(5_000);
+    run_on(&mut l, 5_000, 40_000);
+    assert!(l.chat().is_empty());
+    l.timer_resume(40_001, 45_000);
+    l.timer_resume(40_001, 50_000);
+    assert_eq!(l.holds, [(5_000, None), (40_001, Some(50_000))]);
+    run_on(&mut l, 40_001, 60_000);
+    assert_eq!(l.turn_timer.unwrap().start, 30_001);
+    assert!(l.chat().is_empty());
+    run_on(&mut l, 60_001, 60_100);
+    let said: Vec<Said> = l.chat().into_iter().map(|c| c.said).collect();
+    assert_eq!(said, [Said::Warning(Warning::Seconds(30))]);
+    if let Some(clock) = &mut start.clock {
+        clock.holds = vec![(5_000, None), (40_001, Some(90_000))];
+    }
+    let known = run_to(&start, &BTreeMap::new(), 40_001);
+    assert_eq!(known.turn_timer.unwrap().start, 40_001);
+    assert!(known.chat().is_empty());
+}
+
+#[test]
+fn a_warning_from_outside_sounds_as_the_turn_timer_s() {
+    // E24 M8 T6b3: a level-up's warning the window hears plays `timeover.wav` as the turn timer's,
+    // none while the last one's sample plays.
+    let (mut start, ..) = seated("seat-clock");
+    if let Some(clock) = &mut start.clock {
+        clock.sample = Some(2_000);
+    }
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for (t, s) in [(100, 9), (1_000, 8), (2_200, 7)] {
+        l.hear(t, Said::Warning(Warning::Seconds(s)));
+    }
+    run_on(&mut l, 1, 2_300);
+    let at: Vec<u32> = (l.take_cues().into_iter())
+        .filter(|(_, c)| *c == Cue::Effect("timeover.wav".into()))
+        .map(|(t, _)| t)
+        .collect();
+    assert_eq!(at, [100, 2_200]);
+    assert_eq!(l.chat().len(), 3);
+}
+
+#[test]
+fn the_replay_takes_the_host_s_holds_and_closes() {
+    // E24 M8 T6b3: the hold at 4 000 and the resume at 40 001 with 50 s left told while the
+    // replay runs: its first warning past 60 001; a level-up's run-out and a wait's end with
+    // nothing open to close change nothing.
+    let (mut start, ..) = seated("seat-clock");
+    if let Some(clock) = &mut start.clock {
+        clock.hosted = true;
+    }
+    let mut replay =
+        crate::replay::Replay::new(rules(Bugs::Original), &start, BTreeMap::new()).unwrap();
+    replay.at(5_000).unwrap();
+    replay.timer_hold(4_000);
+    replay.at(40_000).unwrap();
+    assert!(replay.chat().is_empty());
+    replay.timer_resume(40_001, 50_000);
+    replay.at(60_100).unwrap();
+    assert_eq!(replay.chat().len(), 1);
+    replay.level_out(60_100, (0, 2), 0);
+    replay.wait_end(9, 60_100);
+    assert_eq!((replay.level_open(), replay.wait_open()), (None, None));
+}

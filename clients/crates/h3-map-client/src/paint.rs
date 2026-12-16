@@ -972,6 +972,7 @@ pub(crate) fn answer_fight(
         army,
         defender: None,
         defender_levels: Vec::new(),
+        defender_wait: None,
     })
 }
 
@@ -2601,6 +2602,7 @@ impl<'a> Painter<'a> {
             expiries: Vec::new(),
             lefts: Vec::new(),
             ran: Vec::new(),
+            holds: Vec::new(),
         })
     }
 
@@ -2879,6 +2881,125 @@ impl<'a> Painter<'a> {
         self.told(&Told {
             text: text.to_owned(),
             pictures: Vec::new(),
+        })
+    }
+
+    /// The box of a network game's wait for another player's level-up (E24 M8 T6b3, design-m8
+    /// §8.38, *provisional*: no recording; read): `network_wait_run` 0x556BA0's text (GENRLTXT
+    /// 472) in the message's font over the battle DEF `def`'s group 0, laid out as
+    /// `network_wait_layout` 0x554C30 lays it (`network_text_layout` 0x490A90: the text's lines at
+    /// 344 wide, the box its widest line rounded up to 64 plus 40 wide and the text plus 40 high;
+    /// the DEF's frames' box (`network_wait_def_box` 0x554B30) under it, 20 between, the box
+    /// widened to it plus 40 where it is wider, 20 under it), centred on the screen; its frame
+    /// (`dialog_frame_build` 0x48FF00, the size rounded up to 64) in the viewer's colours (its
+    /// first draw, 0x554E90), the text at (20, 40), the creature as `network_wait_creature`
+    /// 0x554CF0 draws it (shadowed, at its canvas's corner, not cut: a creature's DEF item of no
+    /// size). Its DEF and font decoded.
+    ///
+    /// # Errors
+    /// A file is not found or does not decode; the DEF has no group 0.
+    pub(crate) fn wait_box(&mut self, def: &str) -> Result<timeline::WaitBox, String> {
+        use h3_render::text::{line_count, widest_line, wrapped_width};
+        use h3_ui::ui::{Def, Dialog, Label};
+        /// The text's width (0x490A9C's 0x158) and the items' ids (*provisional*).
+        const WIDTH: i64 = 344;
+        const TEXT: u16 = 1;
+        const CREATURE: u16 = 2;
+        let assets = self.assets;
+        let layout = &assets.layout.message;
+        let names = [&layout.background, &layout.frame, &layout.font, def];
+        self.add(names.map(|n| n.to_ascii_uppercase()))?;
+        let text = assets.tables.texts.text("map.wait.level-up", &Args::new());
+        let font = self
+            .batch
+            .font(&layout.font.to_ascii_uppercase())
+            .ok_or("the wait's font is not decoded")?;
+        let bytes = h3_ui::text::encode_1252(&text).0;
+        let lines = line_count(font, &bytes, WIDTH, assets.bugs);
+        let mut text_w = widest_line(font, &bytes);
+        if text_w > WIDTH {
+            text_w = wrapped_width(font, &bytes, WIDTH);
+        }
+        let mut w = ((text_w + 63) & !63) + 40;
+        let h = i64::from(font.height) * lines + 40;
+        // The group 0's frames' box from the first's margins (0x554B30).
+        let sprite = self
+            .batch
+            .sprite(&def.to_ascii_uppercase())
+            .ok_or_else(|| format!("{def}: not decoded"))?;
+        let frames: Vec<_> = (0..).map_while(|i| sprite.frame(0, i)).collect();
+        let first = frames.first().ok_or_else(|| format!("{def}: no group 0"))?;
+        let (mut left, mut top, mut right, mut bottom) = (999_i64, 999_i64, 0_i64, 0_i64);
+        for f in &frames {
+            let x = i64::from(f.left) - i64::from(first.left);
+            let y = i64::from(f.top) - i64::from(first.top);
+            left = left.min(x);
+            top = top.min(y);
+            right = right.max(x + i64::from(f.width));
+            bottom = bottom.max(y + i64::from(f.height));
+        }
+        let (dw, dh) = (right - left, bottom - top);
+        if dw > w {
+            w = dw + 40;
+        }
+        let def_at = [(w - dw) / 2, h + 20 - top];
+        let h = def_at[1] + dh + 20;
+        let place = [(800 - w) / 2, (600 - h) / 2];
+        let size = [(w + 63) & !63, (h + 63) & !63];
+        let i32_of = |v: i64| i32::try_from(v).unwrap_or(i32::MAX);
+        let mut items = message::frame((&layout.background, &layout.frame), size);
+        let viewer = self.live.viewer;
+        let players = items
+            .iter()
+            .filter_map(|item| match item {
+                Item::Def(d) => Some((d.id, viewer)),
+                _ => None,
+            })
+            .collect();
+        items.push(Item::Label(Label {
+            id: TEXT,
+            at: [20, 40],
+            size: [i32_of(w - 40), i32_of(h - 40)],
+            font: layout.font.clone(),
+            font_palette: layout.font_palette.clone(),
+            colour: 1,
+            align: 1,
+            hint: None,
+            repeat: None,
+        }));
+        items.push(Item::Def(Def {
+            id: CREATURE,
+            def: Some(def.to_owned()),
+            at: [
+                i32_of(def_at[0] - i64::from(first.left)),
+                i32_of(def_at[1] - i64::from(first.top)),
+            ],
+            // Of no size: drawn at its canvas's corner, not cut (`h3_ui::ui::Draw::Placed`).
+            size: [0, 0],
+            frame: 0,
+            mirrored: false,
+            group: 0,
+            creature: true,
+            frames_of: None,
+            repeat: None,
+        }));
+        let shown = h3_ui::ui::Shown {
+            texts: BTreeMap::from([(TEXT, text)]),
+            players,
+            ..h3_ui::ui::Shown::default()
+        };
+        let dialog = MessageBox {
+            dialog: Dialog {
+                place: place.map(i32_of),
+                shadow: Some(size.map(i32_of)),
+                items,
+            },
+            shown,
+        };
+        Ok(timeline::WaitBox {
+            dialog: Arc::new(dialog),
+            creature: CREATURE,
+            frames: u32::try_from(frames.len()).unwrap_or(u32::MAX),
         })
     }
 
@@ -3334,6 +3455,7 @@ impl<'a> Painter<'a> {
                         army,
                         defender,
                         defender_levels: Vec::new(),
+                        defender_wait: None,
                     });
                 }
                 // A neutral mine's guards fought after their question (E24 M4 T5b2, design §5.21):
@@ -3385,6 +3507,7 @@ impl<'a> Painter<'a> {
                             army,
                             defender: None,
                             defender_levels: Vec::new(),
+                            defender_wait: None,
                         }),
                         flag: flag.map(|colour| (o, colour)),
                         found: None,

@@ -152,6 +152,23 @@ pub enum Draw {
         /// The item's width and height, which the frame is cut to.
         size: [i32; 2],
     },
+    /// A creature's DEF drawn at its caller's place (E24 M8 T6b3, `docs/epics/E24-design-m8.md`
+    /// §8.38: the network wait dialog's creature, `network_wait_creature` 0x554CF0 through
+    /// `def_draw_shadowed` 0x47BD60): frame `frame` of group `group` by the shadowed drawer
+    /// without an outline (0x47C9E0), in the DEF's own colours, its canvas's top-left corner at
+    /// (`x`, `y`), not cut. A creature DEF item of no size draws so, its `at` the canvas's corner.
+    Placed {
+        /// The DEF.
+        def: String,
+        /// Its group.
+        group: u32,
+        /// Its frame in the group.
+        frame: u32,
+        /// The canvas's left edge.
+        x: i32,
+        /// The canvas's top edge.
+        y: i32,
+    },
     /// A text drawn whole into a 16-bit picture of its own and a part of that picture copied
     /// onto the screen, the picture's fill skipped (E27 M4 T2: the credits' scroll,
     /// `credits_screen` 0x4EDDA0): a picture of the item's size filled with the 16-bit colour
@@ -522,7 +539,8 @@ pub struct Def {
     /// holds).
     #[serde(default)]
     pub group: u32,
-    /// Drawn as a creature (the flags 0x12, [`Draw::Creature`]; E17 M6 T2a1), not as an
+    /// Drawn as a creature (the flags 0x12, [`Draw::Creature`]; E17 M6 T2a1; since E24 M8 T6b3
+    /// one of no size at its canvas's corner, [`Draw::Placed`]), not as an
     /// interface DEF (0x10).
     #[serde(default)]
     pub creature: bool,
@@ -810,14 +828,26 @@ impl Dialog {
             }
             Item::Def(d) if d.creature => {
                 let [x, y] = place(d.at);
-                let def = shown.defs.get(&d.id).or(d.def.as_ref())?;
-                Some(Draw::Creature {
-                    def: def.clone(),
-                    group: d.group,
-                    frame: shown.frames.get(&d.id).copied().unwrap_or(d.frame),
-                    x,
-                    y,
-                    size: d.size,
+                let def = shown.defs.get(&d.id).or(d.def.as_ref())?.clone();
+                let frame = shown.frames.get(&d.id).copied().unwrap_or(d.frame);
+                let group = d.group;
+                Some(if d.size == [0, 0] {
+                    Draw::Placed {
+                        def,
+                        group,
+                        frame,
+                        x,
+                        y,
+                    }
+                } else {
+                    Draw::Creature {
+                        def,
+                        group,
+                        frame,
+                        x,
+                        y,
+                        size: d.size,
+                    }
                 })
             }
             Item::Def(

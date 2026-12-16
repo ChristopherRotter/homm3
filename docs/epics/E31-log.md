@@ -3761,3 +3761,46 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   check --workspace --all-targets` pass.
 - No version moved; no rule's behaviour in a game changed. The adventure and town lanes told
   (inboxes).
+
+## T6f1 — `choose_fair`: the port on the player's world (2026-12-15, increment 6)
+
+- **Start.** A cloud clone at `master` 5f78f3b (T6e4b2's #1701 merged); the PC's engine set
+  staged at the start; the setup's baseline stopped once `master` moved to 2dc8704 (the town
+  lane's E09 close, #1705: `POLICY_VERSION` 30, the computer's Town Portal under AI-QUIRK-1), the
+  branch cut from it. **AI-Q89:** T6f cut in two, T6f1 `choose_fair` and its property, T6f2 every
+  host's choice (the ai lane's and the server's, one `cross-lane` session).
+- **Built** (the ai lane's `h3_game::computer` alone; CPU-TRN-007 new):
+  - **`choose_fair`** (`mod.rs`), `choose`'s signature: `choose`'s body is now `play`, taking the
+    variant's fog; `choose` plays the game with `SearchFog::Computer`, `choose_fair` the player's
+    world (`GameState::world`) with `SearchFog::Human`, the world's seed from a copy of the stream
+    (`rng.clone().next_u64()`, as `h3_battle_ai::choose_fair`: the policy's draws in `choose`'s
+    order). **No world for a player that does not play:** `plays` repeats `play`'s gates on the
+    game (no other player's level-up holds it; the player acts, has a decision or a level-up, or
+    its memory holds an errand of the day, `Memory::errand_on`), facts the player knows, so a host
+    that asks each player in turn builds one world a command.
+  - **The fog** is the planner's (`Planner::fog`, the faithful's in `Planner::new`), passed from
+    `play` through `turn::step`, the hire's `Hiring` (the prospects' search), the walk's `Ctx` (the
+    replans) and `hero_turn`, `search_and_walk`, `planning` to the three planning searches
+    (`plan/reach.rs`' hero search and claims, `plan/field.rs`). The threat searches
+    (`plan/danger.rs`, `start.rs`) run mode 3, which has no fog test (`h3_adventure`'s
+    `SearchFog`), and keep `Computer` for both variants (commented). No choice of `choose`
+    changed: `POLICY_VERSION` stays 30, the memory's encoding v20 (a `Memory` carries no variant;
+    T6f2's hosts keep them apart).
+- **Tests:** `h3-game`'s `computer/tests/fair.rs` (new): the planning fixture's 12 × 12 town game
+  (`plan::tests::wide_town`'s) played three days by red and blue fair, every command applied, each
+  call equal on the game's own world and on a pair with the other's treasury moved (command,
+  memory, stream); red's hero walks on day 1; in blue's turn red's call gives none and draws
+  nothing. The level-up test: while blue's level-up holds the game red's fair call gives none and
+  draws nothing, blue's answers as the faithful's; in a battle none. `plan/tests.rs`: with the
+  human's fog no unexplored tile is a candidate, where the computer's fog lists some. `h3-sim`'s
+  `computer/tests.rs`: `fair_days` (every player fair, the host's battle seat, the game's own world
+  at each answer and every 7th command giving the same command, memory and stream, every command
+  applied) on the five played maps for a week, and a proptest on random towns (12 cases, as the
+  faithful's: buildings, garrisons, treasuries, difficulty).
+- **Verify:** the ai scope with original data: all pass but `master`'s 4 coverage regions
+  (`setup.rs:968`; every line of the change covered by `h3-game`'s own tests) and the original-data
+  step, its debug example (`h3-sim`'s `original_data`, the faithful's play of the shipped maps)
+  stopped after 20 minutes as at T6c2b and T6e1; `check-rules` failed on its first run only
+  (CPU-TRN-007's markers before its catalog entry). bench-check passes, `computer-turns-towns-36`
+  +0.79 % (inside the sandbox's drift; `choose`'s games unchanged). `master` 0692fda merged in
+  (clients only).

@@ -2,12 +2,14 @@
 //! the fort's and the guild's facts the engine's as the stills take them
 //! (`crate::town_window`), the guild's spells a kept guild still's of the sequence's situation
 //! and seed (the original's start drew them: the engine's generator does not repeat it), the
-//! book's offer by the engine's hero and the kept treasury; a hire the engine's
-//! `TownCommand::Recruit` laid out as M6's recruit dialog ([`Hire`], driven by the sequence's
-//! inputs, its cards stepped at the screen's ticks; a town's dialog closed after a purchase by the
-//! engine's decision as the original's, MCL-Q308, E09 T87). *Provisional* (the agent's): the hire's
-//! cards' generator, the model's
-//! state at the hire's opening (no card of the recordings draws a group).
+//! book's offer by the engine's hero and the kept treasury (since E24 M7 T8, R4-3, with `--engine`
+//! the fort's, the guild's with its book's offer and the Blacksmith's play's own, `played::fort`,
+//! `guild` and `smith` on the engine's view of Red, the guild's spells still the kept); a hire the
+//! engine's `TownCommand::Recruit` laid out as M6's recruit dialog ([`Hire`], driven by the
+//! sequence's inputs, its cards stepped at the screen's ticks; a town's dialog closed after a
+//! purchase by the engine's decision as the original's, MCL-Q308, E09 T87). *Provisional* (the
+//! agent's): the hire's cards' generator, the model's state at the hire's opening (no card of the
+//! recordings draws a group).
 
 use std::fs;
 use std::path::Path;
@@ -230,7 +232,7 @@ impl Engine {
             .and_then(|t| t.buildings.as_ref())
             .ok_or("the town's buildings are not Red's to see")?;
         let owned = seen.is_some_and(|t| t.owner.is_some());
-        let standing = town_window::originals(record, town.standing(record));
+        let standing = town_window::originals(record, played::standing(town, record));
         let every_built = town_window::originals(record, town.built());
         let (state, rules) = (&self.begun.state, &self.begun.rules);
         let screen = h3_game::town_screen(state, rules, RED, TownId::new(raw))
@@ -238,7 +240,7 @@ impl Engine {
         let (rows, _) = town_window::fort_rows(
             (&self.begun.rules, tables),
             (town, shown, owned),
-            (faction, &standing, &every_built),
+            (faction, &every_built),
             screen.as_ref(),
         )?;
         let frames = rows
@@ -269,11 +271,7 @@ impl Engine {
             .and_then(|t| t.buildings.as_ref())
             .ok_or("the town's buildings are not Red's to see")?;
         let engine: Vec<usize> = shown.guild.iter().map(Vec::len).collect();
-        if counts.get(..engine.len()) != Some(&engine[..]) {
-            return Err(format!(
-                "the engine's guild is not the original's: counts {engine:?} (kept {counts:?})"
-            ));
-        }
+        kept_counts(&engine, counts)?;
         let slots = guild::slots(&self.begun.rules, town).ok_or("the rules have no guild")?;
         // The book's offer: the engine's purchase tried on a copy (no hero, or one with a book,
         // refuses before the price).
@@ -308,9 +306,9 @@ impl Engine {
     }
 
     /// The hire of the original's `building` in the town at `anchor` (`TownCommand::Recruit` of
-    /// its index in the record; a horde's its creature level's dwelling when the engine refuses the
-    /// horde) laid out as the recruit dialog with `sources`' tables, its cards' creatures stepped
-    /// from `seed`.
+    /// its index in the record; one the engine refuses: the other buildings of its creature line
+    /// and step, play's `played::recruiting`, since E24 M7 T8) laid out as the recruit dialog with
+    /// `sources`' tables, its cards' creatures stepped from `seed`.
     pub(super) fn hire(
         &mut self,
         (anchor, building): ([u8; 2], u8),
@@ -320,10 +318,11 @@ impl Engine {
             &h3_view::tables::Tables,
             &h3_ui::text::Catalogue,
         ),
-        (horde_dwelling, seed): (Option<u8>, u32),
+        seed: u32,
     ) -> Result<Hire, String> {
         let mut refused = None;
-        for original in std::iter::once(building).chain(horde_dwelling) {
+        let faction = self.town_parts(anchor)?.3.faction.raw();
+        for original in played::recruiting(&self.begun.rules, faction, building) {
             let (raw, _, _, record) = self.town_parts(anchor)?;
             let index = (record.buildings.iter())
                 .position(|b| b.original_id == Some(original))
@@ -441,6 +440,86 @@ impl Engine {
         })
     }
 
+    /// The garrison hero and the visitor of the town at `anchor` as play reads them (E24 M7 T8,
+    /// R4-3: `played::heroes` on the town's entry in play's list, built with `given` and `battle`):
+    /// the guild's and the Blacksmith's buyers with `--engine`.
+    pub(super) fn heroes(
+        &self,
+        anchor: [u8; 2],
+        given: (
+            &h3_map_view::layout::AdventureLayout,
+            &h3_map_view::tables::ViewArt,
+            &h3_ui::text::Catalogue,
+        ),
+        battle: &h3_view::tables::Tables,
+    ) -> Result<[Option<u16>; 2], String> {
+        let raw = self.town_at(anchor)?;
+        let facts = self.facts(given, battle)?;
+        let listed = (facts.list.iter())
+            .find(|l| l.town == raw)
+            .ok_or("the opened town not in play's list")?;
+        Ok(played::heroes(&self.view(), listed))
+    }
+
+    /// The fort's facts of the town at `anchor` as play builds them (E24 M7 T8, R4-3, `--engine`:
+    /// `played::fort` on Red's view, the growths the engine's town screen's answer's, as play's
+    /// host's `fort`), each row's creature's DEF's groups decoded by `kit`.
+    pub(super) fn played_fort(
+        &self,
+        anchor: [u8; 2],
+        tables: &h3_view::tables::Tables,
+        kit: &mut Kit<'_>,
+    ) -> Result<FortFacts, String> {
+        let raw = self.town_at(anchor)?;
+        let screens = self.screens();
+        let screen = (screens.iter()).find(|&&(t, _)| t == raw).map(|(_, s)| s);
+        let sources = (&self.begun.rules, tables);
+        let mut facts = played::fort(&self.view(), (raw, screen), sources, 0)?;
+        facts.frames = (facts.rows.iter())
+            .map(|row| kit.groups(&row.creature.def))
+            .collect::<Result<_, _>>()?;
+        Ok(facts)
+    }
+
+    /// The guild's facts of the town at `anchor` and the book's offer as play builds them (E24 M7
+    /// T8, R4-3, `--engine`: `played::guild` on Red's view for the town's `heroes`, its offer
+    /// `played::book_offer`'s by the view's treasury), the spells the kept ones (`spells`: the
+    /// original's start drew them, the engine's generator does not repeat it; the counts checked
+    /// against the view's).
+    pub(super) fn played_guild(
+        &self,
+        anchor: [u8; 2],
+        (counts, spells): (&[usize], Vec<Vec<u16>>),
+        heroes: [Option<u16>; 2],
+    ) -> Result<(GuildFacts, Option<Book>), String> {
+        let raw = self.town_at(anchor)?;
+        let (mut facts, book) = played::guild(&self.view(), (raw, heroes), &self.begun.rules, 0)?;
+        let engine: Vec<usize> = facts.spells.iter().map(Vec::len).collect();
+        kept_counts(&engine, counts)?;
+        facts.spells = spells;
+        Ok((facts, book))
+    }
+
+    /// The Blacksmith's facts of the building of original id `building` in the town at `anchor` as
+    /// play builds them (E24 M7 T8, R4-3, `--engine`: `played::smith` on Red's view for the town's
+    /// `visitor`, Buy by play's own test), its machine's standing group's frames decoded by `kit`.
+    pub(super) fn played_smith(
+        &self,
+        (anchor, building): ([u8; 2], u8),
+        visitor: Option<u16>,
+        (tables, kit): (&h3_view::tables::Tables, &mut Kit<'_>),
+    ) -> Result<SmithFacts, String> {
+        let raw = self.town_at(anchor)?;
+        let sources = (&self.begun.rules, tables);
+        let mut facts = played::smith(&self.view(), (raw, visitor, building), sources, 0)?;
+        facts.frames = kit
+            .groups(&facts.machine.def)?
+            .get(&2)
+            .copied()
+            .unwrap_or(1);
+        Ok(facts)
+    }
+
     /// The Skeleton Transformer's facts (E24 M7 T6a3): its targets the engine's town part's
     /// (`TownParams`' Transformer's: TWN-TRF-001), numbered by the battle's asset tables `tables`
     /// (since T6a4 play's, `played::transformer`).
@@ -483,6 +562,17 @@ impl Engine {
         let raw = self.town_at(anchor)?;
         self.apply(book(raw))
     }
+}
+
+/// The engine's guild's spells' counts by level `engine` checked against the kept `counts` (the
+/// kept spells stand for the engine's only where the counts agree).
+fn kept_counts(engine: &[usize], counts: &[usize]) -> Result<(), String> {
+    if counts.get(..engine.len()) == Some(engine) {
+        return Ok(());
+    }
+    Err(format!(
+        "the engine's guild is not the original's: counts {engine:?} (kept {counts:?})"
+    ))
 }
 
 /// The spell book's purchase at the town `raw`.

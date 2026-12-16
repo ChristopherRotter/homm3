@@ -2364,7 +2364,8 @@ engine game (begun at the first window's ask, without `--engine`) takes the kept
 harness wrote into the original's game (the first kept part's bars' armies by hero type, the kept
 hero screens' experience: `town_frames::heroes::kept_setup`) and the bars' heroes by the kept
 part's types; with `--engine` play's. The creature dialog's Upgrade is offered against the kept
-treasury (its price paid on it at the question's Yes, the facts after it the next kept live part).
+treasury (its price paid on it at the question's Yes, the facts after it the next kept live part;
+with `--engine` since T8 the view's treasury and play's facts).
 A sequence's `visit` lists a level-up's dialog after its Academy box (`{ kind = "level", hero =
 <type>, level = <new> }`), its primary skill and offers the kept timeline's dialogs' in order
 (`town_frames::levels::kept_levels`: the recording's draws at the sequence's `seed`).
@@ -2379,15 +2380,28 @@ level-ups' offers the kept dialogs' after the opening's, and keeps the bars show
 Since E24 M7 T3a2 (`docs/epics/E24-design-m7.md` §7.21) a sequence's `visit` lists the boxes of
 the visit of the town's buildings ours shows at the opening (`kind` `vortex`, `stables`, `attack`,
 `defense`, `power`, `knowledge`, `scholars` with its `points`; the recording's own come by
-themselves), and **play's facts are compared with the recordings**: `python3 -c "import h3map;
-h3map.played_town_sequences(h3map.CLIENTS / 'out/played/town-frames', None)"` (an id for `None`:
-that sequence alone; seconds, no Wine) replays each by ours with `--engine`
+themselves), and **play's facts are compared with the recordings**: `python3 -c "import h3map,
+sys; sys.exit(h3map.played_town_sequences(h3map.CLIENTS / 'out/played/town-frames', None))"` (an
+id for `None`: that sequence alone; seconds, no Wine) replays each by ours with `--engine`
 (`h3-map-view town-frames <id> --engine --out <dir>`: the situation begun by the engine, Red's
 `Open` played, the facts from Red's view as play builds them and the boxes from its events, the
-recording's inputs) and compares every frame with the recorded screen; it names the facts of
-play's that are not the kept live part's (both written whole beside the frames,
-`facts-play-<place>.txt` and `facts-kept-<place>.txt`). A situation whose heroes the harness
-writes (`garrison_hero`, a walked visitor) has facts no engine's map holds.
+recording's inputs; since E24 M7 T8 the hall's, the fort's, the guild's book offer and the
+Blacksmith's facts play's own, `played::hall`, `fort`, `book_offer`, `smith`, and the resource
+bars the view's treasury, the guild's spells still the kept) and compares every frame with the
+recorded screen; it names the facts of play's that are not the kept live part's (both written
+whole beside the frames, `facts-play-<place>-<n>.txt` and `facts-kept-<place>-<n>.txt`; not the
+status bar's text, a switch's list top, nor a part kept before T2c2b's creatures and pond), also
+when the replay fails (its error's `notes:` line). Since E24 M7 T8 the run is gated: a sequence is
+exact when every frame is and no fact differs; a sequence's `engine` key in `sequences.toml` names
+why play's is known not to be the original's (`h3map.TOWN_ENGINE_REASONS`: the harness's written
+heroes, its written treasury, the visitor's random starting army, MCL-Q38's list order,
+MCL-STUB-207's build visit; "; " between two). Each line ends in its outcome (`[exact]`,
+`[expected: <reasons>]`, `[UNEXPECTED: …]`), the last lines count them (`played: <n> exact, <n>
+expected, <n> unexpected`) and list each reason's sequences; the function returns the count
+unexpected (the command's exit status): a sequence not exact without the key, exact with it (drop
+the key), or a reason not in the list. 41 exact and 26 expected at E24 M7 T8 (R4-2); 42 exact
+since `upgrade-panel-right` (T8, R4-4: the panel's held boxes, play's growth box among them, on a
+situation without written heroes).
 
 Since E24 M7 T3b1 (design §7.22) a situation's hero with a `walk` onto a town's entrance may take
 `enter = true`: its last step goes on into the town's garrison (the game's own garrison hero, no

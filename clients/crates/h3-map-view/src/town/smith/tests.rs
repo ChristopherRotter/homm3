@@ -83,11 +83,21 @@ fn centre(smith: &Smith, id: u16) -> [i32; 2] {
 
 #[test]
 fn the_blacksmith_and_a_stronghold_s_ballista_yard_sell() {
-    assert!(sells(0, 16));
-    assert!(sells(6, 16));
-    assert!(sells(6, 22));
-    assert!(!sells(0, 22));
-    assert!(!sells(6, 15));
+    // By the record's `war_machine` (E24 M7 T8, R2-4); the Transformer by its role.
+    use crate::town::dwelling::TownCreatures;
+    let of = |faction| TownCreatures::of(rules(), tables(), faction).unwrap();
+    let (castle, stronghold, necropolis) = (of(0), of(6), of(4));
+    assert!(sells(&castle, 16));
+    assert!(sells(&stronghold, 16));
+    assert!(sells(&stronghold, 22));
+    assert!(!sells(&castle, 22));
+    assert!(!sells(&stronghold, 15));
+    assert!(!sells(&TownCreatures::default(), 16));
+    assert_eq!(
+        (castle.transformer, necropolis.transformer),
+        (None, Some(22))
+    );
+    assert!(sells(&necropolis, 16) && !sells(&necropolis, 22));
 }
 
 #[test]

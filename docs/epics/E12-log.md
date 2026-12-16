@@ -1653,3 +1653,95 @@ reach, the other level, none; a real cast beside blue's map garrison (`t:summon`
 (the bound spell's Expert effect, `visions_min_radius`, `visions_creatures`, the day's level 3).
 `h3-towns`' and `h3-pack-towns`' Visions cases gone or moved to the Transformer's dragons (the
 parameters' need); the harvester's. TWN-VEW-003 and ADV-GAR-006 amended, ADV-INF-005's "no reader".
+
+### T30, Visions' reach told (2026-12-15, `adventure/e12-t30`)
+
+Decision 64's model; increment 3's design note §47, "The reach told". Taken whole by the user (a
+cut engine-then-server was offered); `cross-lane` town (`town/view.rs`, its tests, its trap, its
+inbox note done) and server (the fold gate, the fold's comments). Baseline: `master` 2dc8704 (the
+town lane's #1705; CI and Clients green on it, the setup's baseline stopped).
+
+**The engine:** `h3_game::visions::Moved` (every hero's reach with its owner, one pass over the
+heroes, `seers` now its filter) taken before `apply`'s step and again after it, in `told`, for a
+sink that keeps events only. `Moved::tell`: nothing more when the two passes agree (the common
+case: both empty); else, for each viewer whose reaches changed, in player order, each town (in
+`TownId` order) and then each map garrison (in object order) not of its team whose top level
+(`top` from the entrance) flipped: its view now, told as `Told` tells it
+(`town::view::tell_views`, `garrisons::tell_views`; an unexplored one left out). **The step's own
+tells kept out** (the user's choice between a watch and allowing a repeat): the step runs on
+`command::Watch`, a sink that passes every event and battle on and notes each `TownChanged` and
+`GarrisonChanged` with whether its level was the top one (`visions::Shown`); a flip whose last told
+view has the level it has now is not told again (*agent's call*: the level, not the view). The
+step's sink type is `Watch<S>` (the lane's trap). `garrisons::garrisons` renamed `indices`
+(`pub(crate)`). `TWN-STUB-13` lifted: its lines in `command.rs` (`TownChanged`'s and
+`GarrisonChanged`'s docs), `town/view.rs` and `garrisons.rs`; its registry entry; TWN-VEW-001's and
+ADV-GAR-006's catalog lines.
+
+**The server:** `h3-protocol`'s fold gate drops `VISIONS` from "garrisons" and "town owner facts":
+it passes over the golden replays' 50 539 viewer-commands without it (the 3 viewer-commands the
+stub covered are told now). `wire/game/fold.rs`' module doc and two comments. No wire type,
+version or pin moved; `h3-protocol` 283 and `h3-server` 206 tests pass.
+
+**Tests:** `town/tests/view/visions.rs` (new, a child of the town view tests: their
+`visions_rules`, `seer`, `map_garrison`): a step within a gog's reach tells nothing, out of it the
+town's and the garrison's lower views (the whole `TownChanged`), back the top ones (the counts, the
+income); a seer lost to blue's attack (the battle played out) tells red's lower views in the
+battle's last command; the dedupe as a unit test of `Moved::tell` with a noted view (at the new
+level nothing more, at the old one again; another viewer's or town's note does not count; no
+command both builds and moves a reach); an ally's town and garrison never (a third team keeps the
+game going); a sink that keeps nothing (`RECORDS` false) is told nothing. `tests/visions.rs`: an
+Expert cast tells blue's garrison's top view after the cast's events, a cast at None nothing; the
+new day's clear tells the lower view in blue's end of day 1. `h3-map`'s `check_told` lost both
+Visions exemptions (a view not told must equal the one before).
+
+**Checks:** bench against `master` 2dc8704 (`target/wt-master`, `bench-check --lane adventure`):
+the five `day-start-*` +0.013 to +0.045 %, the twelve `random-play-*` within ±0.006 %, every
+other workload within ±0.13 % (`legal-trades-36` −0.13 %): the env's games use `NoopSink`, so
+`Moved` and the watch's notes compile away. Scoped verify with original data: all pass but
+`check-lane` (`--cross-lane` ok), coverage (`master`'s 4 and `garrisons::tell_views`' `if let`,
+made a chain) and clippy (a test's `clone` of a `Copy` setup), both fixed and re-run.
+`docs/06-security.md`'s "Visions' reach is not told yet" line is a `shared/` path: T35 rewrites it.
+
+### T31, the monster query (2026-12-16, `adventure/e12-t31`, `cross-lane` server)
+
+Decisions 17, 18 and 61; increment 3's design note §44; A-70, batch MOB-1's row 5. Taken whole
+(the seam engine-then-wire named to the user, not needed: the server forwards queries untouched).
+Baseline: `master` 8213ccd (#1709, T30; CI and Clients green on it; the setup verified it, light
+gates only).
+
+**The engine:** `h3_adventure::AdventureState::monster_glance((core, part, heroes), viewer, (hero,
+at))` in `state/monsters.rs` beside the visit's `answer_to`: the hero `viewer`'s on the map; the
+object a step onto `at` meets (`tile_index`) a monster (`wanderer`: its count as it stands); seen
+as the observation shows a monster (a tile of it explored or on the fringe, `fog::on_fringe`: E08
+decision 40, so a fringe monster is shown in either profile); `VisionsReach::of(..).holds(at)`;
+then the visit's `Temper::new(..).first()` mapped (`Pursue` → `Flee`), the price `join_price`'s
+amount (0 when the creature costs none of the price resource). `Temper::new` takes the Easy raise
+as a flag (`easy_raise`; the visit passes `difficulty == 0`, the query that and not
+`VISIONS_POPUP_NO_EASY_RAISE`): the quirk read where the other adventure quirks are, in the
+adventure (*agent's call*). The types `MonsterGlance { count, answer }` and `GlanceAnswer { Fight,
+Flee, Join, JoinForGold { price } }` live in `h3_adventure` beside it and `h3_game` re-exports them
+(the design note's `h3_game::` names hold; *agent's call*). `h3_game::monster_glance(state, rules,
+actor, (hero, at))` in `legal.rs` beside `legal_route`: a player actor, else none; no turn or
+decision check (a look). The test pack's `faithful` lists `ADV-QUIRK-82`'s flag (`testing.rs`).
+
+**The wire** (`cross-lane` server): `GameQuery::Monster { hero, at }` answered by
+`GameAnswer::Monster { hero, at, glance: Option<MonsterGlance> }` (`wire::game::MonsterGlance`,
+`GlanceAnswer`; `map::game::glance`); protocol **v144**. Not recorded (queries are not), so no fold
+or golden moved.
+
+**Tests:** `h3-adventure`'s `state/tests/glance.rs` (new; `answers.rs`' fixtures `pub(super)`, its
+core edit now `priced`): each level 0 to 3 by a cast and the wolf as the Rogue without one, none
+without; radius 3 strictly, either side, and the other level (explored by hand); a monster unseen
+(Power 10, radius 30), on the fringe, explored; another viewer, a hero not on the map, no monster,
+off the map; each answer against the visit's offer on Normal (fight, join, flee, never flees,
+insulted, for 200 gold); the count and price as a battle left it (4 pikemen, 80 gold) and a
+gnoll's price 0; Easy both ways (MOB-1-5's case: the popup's fight where the visit joins, for gold
+where it joins). `h3-game`'s `tests/visions.rs`: through a cast of `t:summon` bound to Visions, the
+four gogs (no AI value: St 11) would flee; none before the cast, for the system, blue by red's hero
+and blue's own hero; the state's hash unchanged; still answered in blue's turn. `h3-protocol`'s
+`tests/game_query.rs`: the mapping of each answer; at the start of the 180 golden replays every
+hero's owner and another player ask about every monster by it, the wire's answer the engine's;
+`tests/wire.rs`: the query and three answers (for gold, fight, none) round-trip.
+
+**Not measured** (*agent's call*): no hot path changed (the visit's temper gets the same
+comparison from its caller; the query runs on no step, legal list or observation).

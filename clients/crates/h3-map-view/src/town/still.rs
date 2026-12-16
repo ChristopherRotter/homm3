@@ -243,6 +243,7 @@ impl Still {
             quick,
             panel,
             ally: false,
+            visitor_ally: false,
         }
     }
 

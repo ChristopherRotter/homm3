@@ -1230,3 +1230,49 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   and T6b1's `defend.online.window.sh` (95 frames exact, the record 1 to 62).
 - **Tests:** design §8.37. Clippy (the four crates, all targets) and fmt; h3-view's,
   h3-battle-client's, h3-map-view's and h3-map-client's tests; `h3drive.py drawn`.
+
+### M8 T6b3 — a level-up's own time and the wait for another's (2026-12-16)
+
+- **The cut:** kept whole by the user, one pull request (offered: two, whole); the shapes the
+  user's: the own level-up's warnings in the adventure screen's chat (offered: chat warnings,
+  nothing shown, a visible countdown), the wait as the original's (offered: as the original's, a
+  chat line, the wait cursor). `master` 2dc8704 at the start, 0692fda (#1706) merged in.
+- **Read** (design §8.38; `docs/exe/map.toml`, ten new entries): `adventure_battle` 0x4AE3DA, the
+  attacker's machine's wait for a network defender's level-up: `network_wait_dialog` 0x556AB0,
+  `network_wait_run` 0x556BA0 (GENRLTXT 472 over a creature drawn from the clock-seeded game
+  generator, `random_between(0, 111)` but 54 and 55), its layout (0x490A90, 0x554C30, 0x554B30),
+  draw (0x490820, 0x554E90, 0x554CF0), step (0x554E10: every 200 ms) and procedure (0x556C20:
+  message 1011 closes it). `MCL-Q109` (the generator reseeded from the clock), built as the
+  original's meanwhile.
+- **Built** (design §8.38): the loop's turn's timer held and placed (`TurnClock::holds`,
+  `Loop::timer_hold`, `timer_resume`), a heard warning's sound, the wait's box (`WaitBox`,
+  `Fight::defender_wait`, `Told::Wait`, `WAIT_STEP`), the host's closes (`timeline/hold.rs`:
+  `level_out`, `wait_end`, `level_open`, `wait_open`), `Hosted::outs`, `waited` (h3-map-view);
+  `ui::Draw::Placed` (h3-ui); `Session::level_clock`, `turn_held`, `level_wait`, `level_open`, the
+  window's `level_pass`, `laid_after`, `wait_creature`, `Painter::wait_box`, `Seats::owes`,
+  `owes_turn` without a waiting seat, play's wait refusal (h3-map-client); the catalogue's
+  `map.wait.level-up` (GENRLTXT 472). `MCL-STUB-37` lifted.
+- **Found:** the attacker's view broke at the return (no `GameTurn` while the game waits:
+  `await_turn` failed after a silence, the turn taken for passed); the hot seat's seats tell
+  `waits` too; a defended battle needs its attacker's walk in sight (`MCL-STUB-39`: the runner's
+  first try); the run-out's events and its `GameTurn` in two reads took the turn for passed (the
+  runner's second try: the expiry's box, then an End Turn of the view's); the dialog's creature
+  drawer cut and misplaced the wait's creature (the runner's third try).
+- **The runner** `clients/map/games/levelup.online.window.sh` (design §8.38): 1-minute turns, a
+  level-up's time of 20 s (`level_up_ms = 20000`, the server's default 60 s), both seats in
+  windows, pressed. Passed (the final code's run): Red 604 frames read back exact, 623 made afresh
+  the same, the headless check the same (606 changes); the Peasants' battle hosted at 3 927 ms
+  (128 frames), the turn's timer held then; the level-up's nine warnings from 11 347 ms ("9
+  seconds") to 19 411 ms ("1 second"); its run-out at 21 548 ms closing the dialog with the
+  server's offer 1, the timer running again with 47 692 ms left; the duel hosted at 33 478 ms (65
+  frames, the defender's victory), 35 784 ms left at the return, the wait's box shown then
+  (`cpliza.def`), the timer held; the wait ended at 49 544 ms, the timer running again with its
+  35 784 ms; End Turn at 60 593 ms; record messages 1 to 46. Blue 879 frames exact, 889 afresh,
+  881 changes; the battle told on Red's walk at 42 503 ms, hosted at 42 753 ms (67 frames), its
+  end laid out (won by 1, one level-up, one hero off), the level-up asked; its nine warnings from
+  48 628 ms to 56 624 ms, its run-out at 58 632 ms (offer 0); its turn run out at 130 000 ms;
+  record 1 to 30. The journal: Red's three steps, its battle and the system's for the Peasants,
+  the system's two default answers, Blue's one battle command between Red's attack and the
+  system's answer of Blue's level-up, Red's End Turn, Blue's ended by the server.
+- **Tests:** design §8.38. Clippy (the map client's crates and h3-ui, all targets) and fmt;
+  h3-ui's, h3-map-view's and h3-map-client's tests; h3-map-view's lines and regions 100 %.

@@ -136,7 +136,12 @@ impl Loop {
     /// 0x553AA0): shown at the view's next draw; its sound (chat.wav for a player's, sysmsg.wav
     /// for a system line) unless the chat's last sample still plays.
     fn say(&mut self, t: u32, said: Said) {
-        let (sound, sample) = if said.system() {
+        // A level-up's warning from outside (E24 M8 T6b3, design-m8 §8.38) sounds as the turn
+        // timer's (`timeover.wav`, `Loop::poll_timer`).
+        let (sound, sample) = if let Said::Warning(_) = said {
+            let sample = self.clock.as_ref().and_then(|c| c.sample);
+            (self.rules.clock.sound.clone(), sample)
+        } else if said.system() {
             (self.rules.clock.system.clone(), self.chat_samples[1])
         } else {
             (self.rules.clock.chat.clone(), self.chat_samples[0])

@@ -191,6 +191,21 @@ pub struct Facts<'a> {
     /// Another player's town (an ally's at its visit, E24 M7 T4d2, design-m7 §7.30): the upper
     /// bar not the screen player's, the garrison logic's owner tests.
     pub ally: bool,
+    /// The visitor another player's (an ally's on the screen player's own town's entrance, E24 M7
+    /// T8, R3-3): the lower bar not the screen player's, the same owner tests.
+    pub visitor_ally: bool,
+}
+
+impl Facts<'_> {
+    /// Whether `bar` is another player's than the screen player's (the owner tests of
+    /// `town_garrison_hover` 0x5C7400 and `town_hero_hover` 0x5C7250, design-m7 §7.30).
+    #[must_use]
+    pub const fn foreign(&self, bar: Bar) -> bool {
+        match bar {
+            Bar::Upper => self.ally,
+            Bar::Lower => self.visitor_ally,
+        }
+    }
 }
 
 /// What the item under the mouse is (`town_screen_hover`'s message's item, as the dialog finds

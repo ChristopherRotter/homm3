@@ -39,6 +39,7 @@ use super::{ADVENTURE, ARROW, drawn_at};
 use super::{Ask, Cursor, DEFAULT, Input, Key, Picture, Popup, Screen, Shows, Unmodelled, Window};
 use crate::finds::{ARTIFACT, SPELL};
 use crate::garrison::Bar;
+use crate::town::dwelling::TownCreatures;
 use crate::town::fort::{self, Fort, FortLayout, Row};
 use crate::town::guild::{self, Guild, GuildLayout, LEVELS};
 use crate::town::smith::{self, SmithLayout};
@@ -52,10 +53,6 @@ const FORTS: RangeInclusive<u8> = 7..=9;
 const GUILDS: RangeInclusive<u8> = 0..=4;
 /// The dwellings, the seven and their upgrades: a left click on one opens its hire.
 const DWELLINGS: RangeInclusive<u8> = 30..=43;
-/// The Necropolis.
-const NECROPOLIS: u8 = 4;
-/// A Necropolis's Skeleton Transformer.
-const TRANSFORMER: u8 = 22;
 /// The fort's frame clock's period (`fort_dialog_proc`, §7.31).
 pub const FORT_STEP_MS: u32 = 100;
 /// The string catalogue's keys of the book's offer (`clients/text/keys.toml`): GENRLTXT 215's
@@ -273,25 +270,29 @@ fn exit_disabled(shown: &mut h3_ui::ui::Shown, disabled: bool) {
     shown.states.entry(fort::id::EXIT).or_default().disabled = disabled;
 }
 
-/// What a click on `building` of the view of a town of `faction` asks with the windows' art given
-/// (none: not modelled here): the fort's facts, the guild's, a dwelling's or a horde's hire (a horde
-/// of `hordes`: (horde, creature index)); since E24 M7 T6a3 the Blacksmith's with a `visitor` (none
-/// without: its box, [`super::Screen::left_box`]) and the Skeleton Transformer's for the army of
-/// the bar `given`.
+/// What a click on `building` of the view of a town of the faction's `creatures` asks with the
+/// windows' art given (none: not modelled here): the fort's facts, the guild's, a dwelling's or a
+/// horde's hire (a horde of `creatures.hordes`: (horde, creature index)); since E24 M7 T6a3 the
+/// Blacksmith's with a `visitor` (none without: its box, [`super::Screen::left_box`]) and the
+/// Skeleton Transformer's for the army of the bar `given`, since T8 (R2-4) each by the record's
+/// roles (`creatures.smiths`, `creatures.transformer`). The forts, the guilds and the dwellings
+/// stay the original's ids (`town_screen_proc`'s cases), the same in every faction: the town
+/// table's pieces are by them.
 pub(super) fn view_ask(
     building: u8,
-    (faction, visitor, given): (u8, bool, Bar),
-    hordes: &[(u8, u8)],
+    (visitor, given): (bool, Bar),
+    creatures: &TownCreatures,
 ) -> Option<Ask> {
-    if smith::sells(faction, building) {
+    if smith::sells(creatures, building) {
         visitor.then_some(Ask::Smith(building))
-    } else if building == TRANSFORMER && faction == NECROPOLIS {
+    } else if creatures.transformer == Some(building) {
         Some(Ask::Transformer(given))
     } else if FORTS.contains(&building) {
         Some(Ask::Fort)
     } else if GUILDS.contains(&building) {
         Some(Ask::Guild)
-    } else if DWELLINGS.contains(&building) || hordes.iter().any(|&(h, _)| h == building) {
+    } else if DWELLINGS.contains(&building) || creatures.hordes.iter().any(|&(h, _)| h == building)
+    {
         Some(Ask::Hire(building))
     } else {
         None
@@ -392,12 +393,7 @@ impl<'a> Screen<'a> {
         let kit = self.opening.windows?;
         let visitor = facts.visitor.hero.is_some();
         let given = self.transformer_bar();
-        view_ask(
-            building,
-            (facts.faction, visitor, given),
-            &facts.creatures.hordes,
-        )
-        .map(|ask| (kit, ask))
+        view_ask(building, (visitor, given), facts.creatures).map(|ask| (kit, ask))
     }
 
     /// A left click at `t` on `building` of the view (the click's hover and press run first): the
@@ -467,6 +463,7 @@ impl<'a> Screen<'a> {
             _ => Err(Unmodelled {
                 at: t,
                 what: String::from("a window without its facts"),
+                window: None,
             }),
         }
     }
@@ -494,6 +491,24 @@ impl<'a> Screen<'a> {
         self.cursor_line(t);
         self.draw_view();
         self.hover_moved(t);
+    }
+
+    /// The book's offer's button the mouse pressed released away from it at `t` (E24 M7 T8, R3-4:
+    /// the host's, whose box knows its buttons; as `h3_ui::input::Buttons::release`, a DEF button
+    /// held goes up without its click): Yes and No drawn up, the question kept (Enter's release
+    /// then buys nothing); nothing without the question.
+    pub fn offer_released(&mut self, t: u32) {
+        let Some(Popup {
+            shows: Shows::Ask { no, .. },
+            ok,
+            ..
+        }) = &mut self.popup
+        else {
+            return;
+        };
+        *ok = false;
+        *no = false;
+        self.changed(t);
     }
 
     /// The fort's window of `facts` opened at `t` with `kit` (`fort_dialog_create`, shown at once):
@@ -663,6 +678,7 @@ impl<'a> Screen<'a> {
         let refused = |what: &str| Unmodelled {
             at: t,
             what: String::from(what),
+            window: None,
         };
         if let Input::Pointer(point)
         | Input::Click(point)

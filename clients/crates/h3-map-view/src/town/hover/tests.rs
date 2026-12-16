@@ -187,6 +187,7 @@ fn facts<'a>(standing: &'a [u8], towns: &'a [String]) -> Facts<'a> {
         },
         creatures: &CREATURES,
         ally: false,
+        visitor_ally: false,
     }
 }
 
@@ -195,6 +196,8 @@ fn facts<'a>(standing: &'a [u8], towns: &'a [String]) -> Facts<'a> {
 static CREATURES: TownCreatures = TownCreatures {
     creatures: Vec::new(),
     hordes: Vec::new(),
+    smiths: Vec::new(),
+    transformer: None,
 };
 
 fn creatures() -> TownCreatures {
@@ -209,6 +212,7 @@ fn creatures() -> TownCreatures {
     TownCreatures {
         creatures: vec![creature(0), creature(2)],
         hordes: vec![(18, 1), (19, 7)],
+        ..TownCreatures::default()
     }
 }
 

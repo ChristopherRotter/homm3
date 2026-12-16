@@ -42,10 +42,10 @@ tasks in `sub1/QUEUE.md` and `sub2/QUEUE.md` (the epic's "The parallel plan"); t
 M8 (M5's follow-ups done 2026-12-05; MCL-Q97 (b), the user's addition, done 2026-12-05). **M8** refined with the user
 at T0 (2026-12-05): its scope, decisions, exit and task cut in the epic's M8 section. T1 cut in two by
 the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with T2a (the ADR draft,
-accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c cut in four by the user at its start (2026-12-10; below): T5b2c1 and T5b2c2 (kept whole by the user) done 2026-12-10, T5b2c3 cut in three by the user at its start (2026-12-10; below): T5b2c3a done 2026-12-10, T5b2c3b and T5b2c3c (each kept whole by the user) done 2026-12-11: T5b2c3 done; T5b2c4 cut in two by the user at its start (2026-12-14): T5b2c4a done 2026-12-14, T5b2c4b (kept whole by the user) done 2026-12-14: T5b done (its entry in `QUEUE-ARCHIVE.md`); T5c cut in three by the user at its start (2026-12-14; below): T5c1 done 2026-12-14, T5c2 (kept whole by the user) done 2026-12-15, the agent's addition T5c's check done 2026-12-15, T5c3 (kept whole by the user) done 2026-12-15: **T5 done** (its entry in `QUEUE-ARCHIVE.md`); T6 (battles over the wire) cut in three by the user at its start (2026-12-15; below): T6a done 2026-12-15, T6b cut in three by the user at its start (2026-12-15; below): T6b1 done 2026-12-15. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
+accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c cut in four by the user at its start (2026-12-10; below): T5b2c1 and T5b2c2 (kept whole by the user) done 2026-12-10, T5b2c3 cut in three by the user at its start (2026-12-10; below): T5b2c3a done 2026-12-10, T5b2c3b and T5b2c3c (each kept whole by the user) done 2026-12-11: T5b2c3 done; T5b2c4 cut in two by the user at its start (2026-12-14): T5b2c4a done 2026-12-14, T5b2c4b (kept whole by the user) done 2026-12-14: T5b done (its entry in `QUEUE-ARCHIVE.md`); T5c cut in three by the user at its start (2026-12-14; below): T5c1 done 2026-12-14, T5c2 (kept whole by the user) done 2026-12-15, the agent's addition T5c's check done 2026-12-15, T5c3 (kept whole by the user) done 2026-12-15: **T5 done** (its entry in `QUEUE-ARCHIVE.md`); T6 (battles over the wire) cut in three by the user at its start (2026-12-15; below): T6a done 2026-12-15, T6b cut in three by the user at its start (2026-12-15; below): T6b1 done 2026-12-15, T6b2 done 2026-12-15, T6b3 done 2026-12-16: **T6b done**. Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
-### E24 M8 T6 — battles over the wire (T6a, T6b1, T6b2 done; next T6b3)
+### E24 M8 T6 — battles over the wire (T6a, T6b done; next T6c)
 
 **The cut** (the user at T6's start, 2026-12-15; offered: three tasks, the window's battles whole,
 or Auto Combat first): **three tasks**, each its own pull request.
@@ -62,7 +62,11 @@ or Auto Combat first): **three tasks**, each its own pull request.
     `MCL-STUB-33` lifted; `cross-lane`): two humans' battle in both windows, the attacker's turn
     timer stopped through it, the chess clocks as warnings in each side's battle's log (the user's
     choice); the runner `duel.online.window.sh`.
-  - **T6b3** (next): a level-up's own time and the wait for another's (`MCL-STUB-37`).
+  - **T6b3 done** 2026-12-16 (kept whole by the user; design-m8 §8.38, the log's "M8 T6b3";
+    `MCL-STUB-37` lifted, `MCL-Q109` new): a level-up's own time (its warnings in the chat, its
+    run-out the server's default, in the seat's turn and as a waiting defender) and the wait for
+    another's as the original's (`adventure_battle` 0x4AE3DA: GENRLTXT 472 over a creature
+    walking in place), the turn's timer held through both; the runner `levelup.online.window.sh`.
 - **T6c:** Auto Combat over the wire (MCL-Q98, `MCL-STUB-31`; `cross-lane`: the server's part,
   then the client's).
 
@@ -81,6 +85,32 @@ or Auto Combat first): **three tasks**, each its own pull request.
   battles' run once built.
 
 ## Inbox
+
+- 2026-12-16 (the adventure lane, E12 T31, `adventure/e12-t31`; **for you to use when you choose**):
+  Visions' monster popup has its engine and wire: **protocol v144**'s `GameQuery::Monster { hero,
+  at }` → `GameAnswer::Monster { glance: Option<MonsterGlance> }` (`count`, `answer`: `Fight`,
+  `Flee`, `Join`, `JoinForGold { price }`; `h3_game::monster_glance`, ADV-INF-006; E12 design
+  §44). The original's `monster_popup` 0x417150 asks it for the screen player's **selected** hero
+  only (the state keeps none: the client names it); `None` means the ordinary popup (the creature
+  and its count's word, ADV-FOG-006). Batch MOB-1's row 5 recorded the window's lines (GENRLTXT
+  245 whole with the fee, then the count and name: `experiments/results/E12-batch-MOB-1e.md`).
+  On Easy in `faithful` the answer leaves out the visit's Diplomacy raise (`ADV-QUIRK-82`).
+
+- 2026-12-16 (`map-client-sub2`, E24 M7 T8, `map-client/e24-m7-t8`; **for `map-client-sub1`,
+  M6; nothing to change now**): M7's closure fixed the town screen's garrison hero's hero screen
+  and quick view in play (R3-1, design-m7 §7.62) by an additive change in M6's
+  `h3-map-view/src/hero.rs`: `hero::of` and `hero::quick` now also take an own garrison hero from
+  `adventure.garrison_heroes` (a new private `hero::garrisoned`: a `MapHero` with the viewer as
+  owner, its army, points and marks, its town's anchor as `pos`), when `kingdom` does not list it;
+  every caller of `hero::of`, the Thieves' Guild's too, lays such a hero out. Its list frame sits
+  on row 0 (*provisional*, M7's review list: the original's `hero_list_place` gives −1). Mind it
+  when you change those functions; test `an_own_garrison_hero_shows_its_screen_and_its_quick_view`
+  (`tests/hero.rs`).
+- 2026-12-15 (the adventure lane, E12 T30; **a flaky test, for you to look at**): `master`'s
+  Clients run on 96bbdbe (#1700's merge, no client change) failed in `clients/scripts/check.sh` at
+  `h3-map-client`'s `play::tests::a_server_s_turn_run_out_in_its_battle_has_the_server_play_it_out`
+  (`play.rs:3002`, `assertion failed: !viewed.returned(62_000).unwrap()`); the next run, on 2dc8704,
+  passed. A timing race in the test, it seems (job 152954174531's log).
 
 - 2026-12-15 (the adventure lane, E12 T28b, `adventure/e12-t28b`, `cross-lane` server; **for
   you to act on when you show it**): Visions and Disguise are cast on the map since this change

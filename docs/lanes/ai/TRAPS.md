@@ -77,10 +77,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `None` let the compiler drop the search's team test before the ask: that test now costs about
   47 M Ir on `computer-turns-towns-36` (+0.2 %), on any map. A gate's marks live in the cells only:
   the pop clears them before the expansion, so the walk reads them off the path's nodes. Town
-  Portal's answer (T6c2b, `plan/portal.rs`) is the engine's cast's, the human's, narrowed
-  (`AI-STUB-43`): a change to TWN-TPT-001 or -002 (the ground, the destination below Advanced)
-  must move `portal::refused` and `portal::destination` with it, or the walk zeroes heroes the
-  plan sent there (no refusal, but a hero that waits every day).
+  Portal's answer (T6c2b, `plan/portal.rs`; E09 T92c): with AI-QUIRK-1 the original computer's
+  jump (TWN-TPT-004, `town::travel::computer_portal`), so a change of TWN-TPT-004 must move
+  `portal::answer` and `portal::destination` with it; without it (the fixed side alone) the
+  engine's cast's, the human's: a change to TWN-TPT-001 or -002 (the ground, the destination below
+  Advanced) must move `portal::refused` and `portal::destination` with it, or the walk zeroes
+  heroes the plan sent there (no refusal, but a hero that waits every day).
 - The walk (E31 T2j, `computer::walk`) issues `MoveHero` over stretches that end only where the
   engine stands a hero (`ADV-MOV-009`; since F4 and E31 T5b every place of the search, a flight's
   up off an object not visited from above too), and a move the engine
@@ -331,6 +333,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (`question_guards(part, offer)`), since a world's artifacts carry none. `h3-sim`'s
   `computer/tests.rs` checks properties 1 and 3 on five played fixture maps; `h3-game`'s coverage
   counts only its own tests.
+- The fair variant (E31 T6f1, `choose_fair`): the port is `play`, `choose` and `choose_fair` its two
+  entries. The variant's fog is the planner's (`Planner::fog`, the faithful's default in
+  `Planner::new`): a new search of the planning passes `self.fog`, and a new path to a planner
+  (beside the turn's frame, the hire's `Hiring`, the walk's `Ctx`) carries the fog from the call,
+  or the fair variant plans with the computer's fog unseen (a mode-3 threat search has no fog
+  test). `plays` repeats `play`'s gates on the game so that a world is built only for a player
+  that plays: a new gate of `play` goes into `plays` too. A `Memory` carries no variant: a host
+  keeps each variant's memories apart (T6f2). `h3-sim`'s `fair_days` plays a game with every player
+  fair (the properties at each answer and every 7th command).
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

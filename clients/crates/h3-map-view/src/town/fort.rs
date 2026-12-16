@@ -94,10 +94,9 @@ pub mod id {
 pub const ROWS: usize = 8;
 /// The creature levels.
 const LEVELS: u8 = 7;
-/// The first dwelling; the seven follow, then their upgrades.
+/// The first dwelling; the seven follow, then their upgrades (`fort_dialog_fill`'s reading of the
+/// ever-built set by the original's ids, the rows' layout).
 const DWELLING: u8 = 30;
-/// The Portal of Summoning (the eighth row's building).
-pub const PORTAL: u8 = 22;
 /// The Fort, the Citadel and the Castle (the title the standing one's).
 const FORT: u8 = 7;
 /// The Citadel.
@@ -232,8 +231,8 @@ pub struct Town<'a> {
     pub available: &'a [i32],
     /// The week's growth by index (`town_dwelling_growth` 0x5BFB60).
     pub growths: &'a [i32],
-    /// The Portal's creature and count when it makes the eighth row (a Dungeon's standing Portal
-    /// holding a creature).
+    /// The Portal's creature and count when it makes the eighth row (a standing Portal holding a
+    /// creature).
     pub portal: Option<(CreatureTypeId, i32)>,
 }
 
@@ -267,9 +266,13 @@ pub fn rows(rules: &GameRuleset, tables: &Tables, town: &Town<'_>) -> Option<Vec
             portal: false,
         });
     }
-    if let Some((handle, count)) = town.portal {
+    // The Portal's building the record's of its role (E24 M7 T8, R2-4: the Dungeon's 22).
+    let summons = (record.buildings.iter())
+        .find(|b| b.roles.portal)
+        .and_then(|b| b.original_id);
+    if let Some(((handle, count), building)) = town.portal.zip(summons) {
         rows.push(Row {
-            building: PORTAL,
+            building,
             creature: Creature::of(rules, tables, handle)?,
             count: Some(count),
             growth: Some(0),
@@ -311,28 +314,23 @@ pub fn told(screen: &TownScreen) -> Vec<i32> {
     screen.growth.iter().map(|&n| i32::from(n)).collect()
 }
 
-/// The Dungeon's original code (its Portal of Summoning makes the eighth row).
-const DUNGEON: u8 = 5;
-
 /// The rows of the engine's `town` as its owner's view `shown` tells them (E24 M7 T5c1, T5c2: the
 /// stills' and the sequences'; since T5d1 play's, `super::played::fort`): the counts the view's,
 /// the growths the town screen's answer `screen`'s ([`told`], since E24 M7's T90 read-in), without
-/// one the engine's ([`growths`] of an `owned` town), the Portal's row for a Dungeon (the
-/// original's `faction`) with its Portal standing (in `standing`, the original ids) holding a
-/// creature; with the Portal's creature's original number and its count (`[-1, 0]` without), for
-/// the comparison with a kept part's. None where [`rows`] has none.
+/// one the engine's ([`growths`] of an `owned` town), the Portal's row where the view tells its
+/// Portal's creature (none while it holds nothing or stands not: since E24 M7 T8, R2-4, no
+/// faction's code read) in a town of the original's `faction`; with the Portal's creature's
+/// original number and its count (`[-1, 0]` without), for the comparison with a kept part's.
+/// None where [`rows`] has none.
 #[must_use]
 pub fn view_rows(
     (rules, tables): (&GameRuleset, &Tables),
     (town, shown, owned, screen): (&h3_towns::Town, &TownBuildings, bool, Option<&TownScreen>),
-    (faction, standing, every_built): (u8, &[u8], &[u8]),
+    (faction, every_built): (u8, &[u8]),
 ) -> Option<(Vec<Row>, [i32; 2])> {
     let available: Vec<i32> = shown.available.iter().map(|&n| i32::from(n)).collect();
     let growths = screen.map_or_else(|| growths(rules, town, owned), told);
-    let portal = (faction == DUNGEON && standing.contains(&PORTAL))
-        .then_some(shown.portal)
-        .flatten()
-        .map(|s| (CreatureTypeId::from_raw(s.creature), i32::from(s.count)));
+    let portal = (shown.portal).map(|s| (CreatureTypeId::from_raw(s.creature), i32::from(s.count)));
     let number =
         portal.and_then(|(handle, _)| Creature::of(rules, tables, handle).map(|c| c.number));
     let facts_town = Town {

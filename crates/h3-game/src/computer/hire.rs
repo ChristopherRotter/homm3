@@ -14,7 +14,7 @@ use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
 
 use h3_adventure::search::marks::REACHED;
-use h3_adventure::{HeroOnMap, Pos, SearchMode, SearchNode};
+use h3_adventure::{HeroOnMap, Pos, SearchFog, SearchMode, SearchNode};
 use h3_content::ResourceId;
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, HeroDetails};
@@ -62,6 +62,8 @@ pub(super) struct Hiring<'h> {
     pub(super) player: PlayerId,
     pub(super) turn: &'h Turn,
     pub(super) plans: &'h Plans,
+    /// The variant's fog of the prospects' searches ([`Planner::fog`]).
+    pub(super) fog: SearchFog,
 }
 
 /// A tavern offer (player +0x28, +0x2C): its slot, its hero's record and details and what it
@@ -354,6 +356,7 @@ fn prospects(hiring: &Hiring<'_>, offer: &Offered<'_>, town: TownId) -> i32 {
         spent: &turn.spent,
         kept: &turn.marks.kept,
         fixed_cost: true,
+        fog: hiring.fog,
         ..Planner::new((state, rules), &valued, (&turn.record, &danger, false))
     };
     let asking = planner.asking(None);

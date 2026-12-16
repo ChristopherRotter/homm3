@@ -30,7 +30,7 @@ pub(super) mod tests;
 use alloc::vec::Vec;
 
 use h3_adventure::{
-    ComputerSearch, HeroOnMap, ObjectKind, Pos, SearchJumps, SearchMode, SearchNode,
+    ComputerSearch, HeroOnMap, ObjectKind, Pos, SearchFog, SearchJumps, SearchMode, SearchNode,
 };
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::Rng;
@@ -164,11 +164,16 @@ pub(super) struct Planner<'a> {
     /// The towns whose day's mark the policy keeps (CPU-TWN-011): the gates' buy test reads them
     /// ([`Gates::of`]).
     pub(super) kept: &'a [TownId],
+    /// Its searches' fog (ADR-0030 point 14, AI-Q41): the faithful variant's
+    /// [`SearchFog::Computer`] (the original computer's test), the fair one's
+    /// [`SearchFog::Human`] (it plans as a human; [`super::choose_fair`]).
+    pub(super) fog: SearchFog,
 }
 
 impl<'a> Planner<'a> {
     /// The planner of `hero` (its values' reads `valued`) with the record, the danger map and the
-    /// turn's flag; the search loop's mode, no boat marks, no overlay, no kept marks.
+    /// turn's flag; the search loop's mode, no boat marks, no overlay, no kept marks, the faithful
+    /// variant's fog.
     pub(super) fn new(
         (state, rules): (&'a GameState, &'a GameRuleset),
         valued: &'a Valued<'a>,
@@ -189,6 +194,7 @@ impl<'a> Planner<'a> {
             spent: &[],
             fixed_cost: false,
             kept: &[],
+            fog: SearchFog::Computer,
         }
     }
 

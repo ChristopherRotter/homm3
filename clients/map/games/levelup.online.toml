@@ -1,0 +1,25 @@
+# E24 M8 T6b3 (design-m8 §8.38): the map of `levelup.online.window.sh` (a situation's, written by
+# `h3-map-view situation`). Red's first hero on (5, 5) with twenty Archangels and 990 experience,
+# fifteen savage Peasants a step north (their 15 experience its level 2); Red's second hero on
+# (9, 10) with a Peasant, Blue's hero two steps east of it on (11, 10) with an Angel and 999
+# experience (the Peasant's and the beaten hero's experience its level 2), both seats human: Red's
+# second hero steps east, then attacks Blue's from beside (a walk in sight of Blue's waiting view,
+# the battle after it) and loses (Blue's Angel strikes first). Each with a town far off (a
+# player left with neither is out of the game).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, map_army = [[13, 20]], experience = 990 },
+    { at = [9, 10], class = 2, map_army = [[0, 1]] },
+    { at = [11, 10], owner = 1, map_army = [[12, 1]], experience = 999 },
+]
+towns = [
+    { at = [25, 30], faction = 0, owner = 0, buildings = "fort" },
+    { at = [31, 12], faction = 0, owner = 1, buildings = "fort" },
+]
+view = [0, 0, 0]
+
+[[objects]]
+def = "AVWpeas.def"
+at = [5, 4]
+monster = { count = 15, disposition = 4, never_flees = true }

@@ -114,6 +114,7 @@ fn hire_on(state: &GameState, rules: &GameRuleset, turn: &Turn) -> Option<Hire> 
         player: RED,
         turn,
         plans: &plans,
+        fog: SearchFog::Computer,
     };
     choice(&hiring)
 }
@@ -245,6 +246,7 @@ fn worth_of(state: &GameState, rules: &GameRuleset, slot: u8) -> i32 {
         player: RED,
         turn: &turn,
         plans: &plans,
+        fog: SearchFog::Computer,
     };
     let offer = hiring.offered(slot).unwrap();
     let weights = even().weights(rules);
@@ -287,6 +289,7 @@ fn the_bar_and_the_towns_score_with_the_taverns_cost_and_the_prospects() {
         player: RED,
         turn: &turn,
         plans: &plans,
+        fog: SearchFog::Computer,
     };
     let offer = hiring.offered(0).unwrap();
     let t1 = TownId::new(1);
@@ -412,6 +415,7 @@ fn the_prospects_play_the_hire_on_the_policys_copies() {
         player: RED,
         turn: &turn,
         plans: &plans,
+        fog: SearchFog::Computer,
     };
     let offer = hiring.offered(0).unwrap();
     // From T0's entrance: blue's T1 and blue's hero; red's hero reached (n = 2, M = 0: no

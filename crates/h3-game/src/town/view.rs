@@ -208,6 +208,21 @@ pub(crate) fn views_of(
         .collect()
 }
 
+/// Tells `viewer` its views of `towns` ([`views_of`]'s, each as [`Told`] tells it), in their
+/// order: the towns whose top level a change of Visions' reach flipped (E12 T30, increment 3's
+/// design note §47; `crate::visions::Moved`). A town it has not explored is left out.
+pub(crate) fn tell_views<S: Sink>(
+    state: &GameState,
+    rules: &GameRuleset,
+    viewer: PlayerId,
+    towns: &[TownId],
+    sink: &mut S,
+) {
+    for view in views_of(state, rules, viewer, towns) {
+        tell(viewer, &view, sink);
+    }
+}
+
 /// A viewer's views of the towns of a game, what they read of the viewer computed once and only
 /// when a view needs it: its towns' Taverns and its heroes' Visions (TWN-VEW-002, -003).
 struct Seer<'a> {
@@ -400,9 +415,10 @@ pub(crate) fn garrison_view(
 /// change made (E09 T18b2a; SRV-Q26: a server keeps a viewer's views current by events alone, the
 /// server lane's design note `E16-design.md` §14). A change that may move a town's view (a build,
 /// a capture, a siege's merge, a garrison's battle, the day's start) takes the views before it
-/// ([`Self::before`]) and tells the changed ones after it ([`Self::tell`]). Not told: a view
-/// that Visions' reach changes (`TWN-STUB-13`), and a town the viewer comes to see by exploring
-/// (SRV-Q26's query for newly seen tiles). Since E08 T114b it holds the map garrisons' views of
+/// ([`Self::before`]) and tells the changed ones after it ([`Self::tell`]); a view that Visions'
+/// reach changes is told after the command since E12 T30 (`crate::visions::Moved`, `TWN-STUB-13`
+/// lifted). Not told: a town the viewer comes to see by exploring (SRV-Q26's query for newly seen
+/// tiles). Since E08 T114b it holds the map garrisons' views of
 /// the players of `every` too ([`crate::garrisons::Told`], ADV-GAR-006: the same levels), told
 /// after the towns'.
 #[derive(Debug, Default)]
@@ -453,8 +469,6 @@ impl Told {
     /// differs from the one before and the viewer sees the town ([`tell`]), in the same order;
     /// then the map garrisons' (E08 T114b, [`crate::garrisons::Told::tell`]).
     pub(crate) fn tell<S: Sink>(self, state: &GameState, rules: &GameRuleset, sink: &mut S) {
-        // stub: TWN-STUB-13 (a change of Visions' reach, a hero's step or army or Power, is not
-        // told: only these changes are)
         // E08 T114b: nothing for a sink that keeps nothing (its `before` held nothing either), so
         // the day's start of a `NoopSink` pays no call (`bench-check`: day-start-builds-36).
         if !S::RECORDS {

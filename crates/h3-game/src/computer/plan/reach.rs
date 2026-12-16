@@ -11,7 +11,7 @@ use core::cell::OnceCell;
 
 use h3_adventure::search::{GatePurse, GateTown};
 use h3_adventure::{
-    AdventureSpell, ComputerSearch, MarketScreen, ObjectKind, Passage, Pos, SearchAsks, SearchFog,
+    AdventureSpell, ComputerSearch, MarketScreen, ObjectKind, Passage, Pos, SearchAsks,
     SearchJumps, SearchMode, SearchStart,
 };
 use h3_content::SpellId;
@@ -428,7 +428,7 @@ impl Planner<'_> {
             bound: u32::try_from(budget).unwrap_or(0),
             points: hero.movement,
             mode: self.mode,
-            fog: SearchFog::Computer,
+            fog: self.fog,
             window: None,
             jumps: self.jumps,
             open: false,
@@ -481,7 +481,7 @@ impl Planner<'_> {
                 bound: other.max_movement,
                 points: other.max_movement,
                 mode: SearchMode::Claims,
-                fog: SearchFog::Computer,
+                fog: self.fog,
                 window: None,
                 jumps: SearchJumps::default(),
                 open: false,

@@ -7,7 +7,7 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_content::{CreatureTypeId, ResourceId, Ruleset};
+use h3_content::{CreatureTypeId, ResourceId, Ruleset, VISIONS_POPUP_NO_EASY_RAISE};
 use h3_contracts::{ArmyStack, HeroId, PlayerId};
 use h3_heroes::HeroDetails;
 
@@ -17,8 +17,39 @@ use crate::command::{
     AdventureEvent, AdventureEventKind, AdventureOutcome, Defender, Moments, NoRoom, Offer,
     OfferKind, Sink, Viewers,
 };
+use crate::fog::on_fringe;
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId};
 use crate::setup::Pos;
+use crate::visions::VisionsReach;
+
+/// What Visions shows of a wandering monster to one hero (ADV-INF-006, E12 T31; increment 3's
+/// design note §44; the original's `monster_popup` 0x417150): the monster's count as it stands
+/// and its answer to the hero ([`AdventureState::monster_glance`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MonsterGlance {
+    /// The monster's count as it stands: the creatures a battle left on it, else the map's.
+    pub count: u32,
+    /// Its answer to the hero.
+    pub answer: GlanceAnswer,
+}
+
+/// A wandering monster's answer to a hero as Visions shows it (ADV-INF-006): the visit's first
+/// answer (ADV-MON-007), before the visit's room and treasury tests.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GlanceAnswer {
+    /// It would fight.
+    Fight,
+    /// It would offer to flee.
+    Flee,
+    /// It would offer to join for free.
+    Join,
+    /// It would offer to join for its price.
+    JoinForGold {
+        /// The price in the monsters' price resource (gold): its creature's cost in it times its
+        /// count, saturating; 0 for a creature that costs none of it.
+        price: u32,
+    },
+}
 
 /// The room `army` has for a group of `count` `creature`s, as the original's `army_add_stack`
 /// (0x44ACE0) finds it, with a stack's most creatures (ADV-ARM-007, E08 decision 115): its first
@@ -191,7 +222,12 @@ impl AdventureState {
         let details = heroes
             .get(usize::from(hero.raw()))
             .map(|details| &**details);
-        let temper = Temper::new(core, (&visitor.army, details), monster, self.difficulty);
+        let temper = Temper::new(
+            core,
+            (&visitor.army, details),
+            monster,
+            self.difficulty == 0,
+        );
         Some((step(temper), monster))
     }
 
@@ -205,6 +241,57 @@ impl AdventureState {
             count: self.count_of(index, monster),
             aggression: monster.aggression,
             never_flees: monster.never_flees,
+        })
+    }
+
+    /// What Visions shows `viewer` of the wandering monster on `at` by its hero `hero`
+    /// (ADV-INF-006, E12 T31; increment 3's design note §44, E12 decisions 17 and 18; the
+    /// original's `monster_popup` 0x417150, for the screen player's selected hero): the monster's
+    /// count as it stands and its first answer to the hero by the visit's temper ([`Temper`],
+    /// ADV-MON-007: the hero's army and details, the game's difficulty), without the visit's Easy
+    /// raise of Diplomacy under `ADV-QUIRK-82` (A-70), a price to join its creature's cost in the
+    /// monsters' price resource times the count. None, every failure alike, unless `hero` is
+    /// `viewer`'s on the map, a monster is the object a step onto `at` meets, `viewer` sees it as
+    /// its observation shows a monster (a tile of it explored or on the viewer's fringe:
+    /// ADV-FOG-006, E08 decision 40) and the hero's Visions reach holds `at` ([`VisionsReach`],
+    /// ADV-INF-005). A look: it changes nothing, and asks neither the army's room nor the
+    /// treasury.
+    // rule: ADV-INF-006
+    pub fn monster_glance(
+        &self,
+        (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
+        viewer: PlayerId,
+        (hero, at): (HeroId, Pos),
+    ) -> Option<MonsterGlance> {
+        let seer = self.hero(hero).filter(|seer| seer.owner == viewer)?;
+        let index = self.tile_index(at)?;
+        let monster = self.wanderer(index)?;
+        let seen = self.explored(viewer).is_some_and(|explored| {
+            self.object_at(index)
+                .tiles(&self.map)
+                .any(|pos| explored.get(pos) || on_fringe(explored, pos))
+        });
+        seen.then_some(())?;
+        VisionsReach::of((core, part), self, heroes, seer).filter(|reach| reach.holds(at))?;
+        let details = heroes
+            .get(usize::from(hero.raw()))
+            .map(|details| &**details);
+        let easy_raise =
+            self.difficulty == 0 && !core.quirks().is_enabled(VISIONS_POPUP_NO_EASY_RAISE);
+        let temper = Temper::new(core, (&seer.army, details), monster, easy_raise);
+        let answer = match temper.first() {
+            Answer::Fight => GlanceAnswer::Fight,
+            Answer::Pursue => GlanceAnswer::Flee,
+            Answer::Join => GlanceAnswer::Join,
+            Answer::JoinForGold => GlanceAnswer::JoinForGold {
+                price: join_price(core, part, monster)
+                    .first()
+                    .map_or(0, |&(_, amount)| amount),
+            },
+        };
+        Some(MonsterGlance {
+            count: monster.count,
+            answer,
         })
     }
 

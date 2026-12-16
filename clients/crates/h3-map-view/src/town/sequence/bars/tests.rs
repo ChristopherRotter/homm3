@@ -626,3 +626,77 @@ fn the_right_presses_on_the_bars_hold_the_hosts_windows() {
     play(&mut screen, 300, Input::RightPress(UPPER));
     assert_eq!(screen.window(), None);
 }
+
+/// Split's button.
+const SPLIT_BUTTON: [i32; 2] = [768, 397];
+
+/// Two towns, the first shown with both heroes, `before` played from 300 on (20 ms apart), then
+/// Down's release at 400: a switch to the second, its heroes the other way round.
+fn switched<'a>(
+    before: &[Input],
+    (panel, bar, texts): (
+        &'a h3_ui::ui::Dialog,
+        &'a h3_ui::ui::Dialog,
+        &'a h3_ui::text::Catalogue,
+    ),
+) -> Screen<'a> {
+    let bars = (side("Valeska", &GARRISON), side("Ryland", &VISITOR));
+    let mut opening = heroes(bars, Vec::new(), (panel, bar, texts)).opening;
+    opening.towns = 2;
+    opening.town.place = Some(0);
+    let mut next = after(side("Ryland", &VISITOR), side("Valeska", &GARRISON));
+    next.place = Some(1);
+    opening.after = vec![next];
+    let mut screen = Screen::open(opening);
+    for (n, input) in (0..).zip(before) {
+        play(&mut screen, 300 + 20 * n, *input);
+    }
+    play(&mut screen, 400, Input::KeyUp(Key::Down));
+    screen
+}
+
+#[test]
+fn a_switch_loads_the_new_towns_bars_with_nothing_selected() {
+    // E24 M7 T8 (R1-3): `town_screen_load` builds the bars again and clears the selection
+    // (0x5C6D17 to 0x5C6D35) and disables Split, at a switch's load as at the opening's; the
+    // split mode +0x1C4 it leaves. Town B shows no frame and Split disabled, and its clicks ask no
+    // move of a stack or a hero never selected there.
+    let (p, b, t) = (panel(), bar(), texts());
+    // A stack selected: kept until the load (the old screen fades out with its frame).
+    let mut screen = switched(&[Input::Click(slot(Bar::Upper, 0))], (&p, &b, &t));
+    assert!(screen.switching());
+    screen.play(&[], 549).unwrap();
+    assert_eq!(screen.selected, Some((Bar::Upper, 0)));
+    screen.play(&[], 550).unwrap();
+    assert_eq!((screen.selected, screen.portrait), (None, None));
+    let mut shown = Shown::default();
+    screen.over(&mut shown);
+    assert!(!shown.states.contains_key(&id::SPLIT));
+    assert!((0x73..0x7A).chain(0x8C..0x93).all(|id| !state(&shown, id)));
+    screen.play(&[], 700).unwrap();
+    assert!(!screen.switching());
+    assert_eq!(screen.ask(Input::Click(slot(Bar::Upper, 1))), None);
+    play(&mut screen, 720, Input::Pointer(slot(Bar::Upper, 2)));
+    assert_eq!(screen.status, "Select Griffins (in garrison)");
+    // A portrait selected: none from the load; B's other portrait asks no heroes' move.
+    let mut screen = switched(&[Input::Click(LOWER)], (&p, &b, &t));
+    assert_eq!(screen.portrait, Some(Bar::Lower));
+    screen.play(&[], 700).unwrap();
+    assert_eq!(screen.portrait, None);
+    assert_eq!(screen.ask(Input::Click(UPPER)), None);
+    // Split's mode on: kept (no `split 0`), no frame drawn without a selection.
+    let before = [
+        Input::Click(slot(Bar::Upper, 0)),
+        Input::Click(SPLIT_BUTTON),
+    ];
+    let mut screen = switched(&before, (&p, &b, &t));
+    assert!(screen.split);
+    screen.play(&[], 700).unwrap();
+    assert_eq!((screen.selected, screen.split), (None, true));
+    let split = |(at, kind, _): &(u32, String, String)| *at > 320 && kind == "split";
+    assert!(!screen.lines().iter().any(split));
+    let mut shown = Shown::default();
+    screen.over(&mut shown);
+    assert!((0x73..0x7A).chain(0x8C..0x93).all(|id| !state(&shown, id)));
+    assert!(!shown.states.contains_key(&id::SPLIT));
+}

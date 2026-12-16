@@ -153,6 +153,14 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (`h3-game`'s `tests::moved`; `after_steps` and `capture.rs`' `step` do already; `h3-map`'s
   `landing` reads none, `check_told` checks each against the observation), and a new kind of
   change to a hero's points needs nothing more: the diff tells it.
+- Visions' reach told (E12 T30): `h3_game::apply`'s `told` runs the step on `command::Watch`
+  (the step's sink type is `Watch<S>`, which notes the town and garrison views told) and then tells
+  each view whose top level a viewer's Visions' reach flipped (`visions::Moved`: every hero's reach
+  before and after, a sink that keeps events only), unless the step told it at that level. A test
+  of a command's exact events with a Visions holder (a Rogue, an Expert cast) sees `TownChanged` or
+  `GarrisonChanged` after the command's own events, before the visits', armies' and
+  `MovementChanged`. A new cause of a reach change needs nothing more (the diff tells it); a new
+  write of a town's or garrison's own view still takes its `Told`.
 - A new part of what a viewer sees (2026-11-11, SRV-Q26 (a)): `AdventureState::reveal` answers
   what `observe` shows through the grid now and not through an older one; a part `observe` adds
   whose visibility the tiles decide goes into `reveal` too (its tests' oracle observes the same

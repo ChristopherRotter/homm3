@@ -1229,6 +1229,19 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   already (`Told`).
 - **The server:** its fold test's exemption of a Visions change (SRV-Q26, `TWN-STUB-13`'s reason)
   goes (the server lane's, `cross-lane`, its inbox).
+- *Built at T30* (taken whole, the user): `visions::Moved` (every hero's reach with its owner, one
+  pass; before and after `apply`'s step, in its `told`, for a sink that keeps events) and
+  `Moved::tell` (viewers in player order, the towns of each, then the garrisons of each, as
+  `Told`); the flip asked from the entrance, a town or garrison of the viewer's team left out.
+  "Which the command's own `Told` did not tell" (the user's choice of two): the step runs on
+  `command::Watch`, a sink that passes everything on and notes each `TownChanged` and
+  `GarrisonChanged` with whether its level was the top one (`visions::Shown`); a flip whose last
+  told view has the level it has now is not told again (*agent's call*: the level, not the whole
+  view, since a told view is the viewer's whole view at the time). `h3-map`'s told-views property
+  (`check_told`) lost its Visions exemption too. The tests' "a town built and brought into reach
+  by one command" is a unit test of `Moved::tell` with a noted view (no command both builds and
+  moves a reach); the "Rogue lost in another player's battle" is the seer's loss to blue's
+  attack.
 - **Tests:** an Expert cast beside an enemy town tells its top-level view, a Basic cast nothing; a
   step out of reach tells the lower view; the new day's clear tells it; a Rogue lost in another
   player's battle; a map garrison alike; a town built and brought into reach by one command told

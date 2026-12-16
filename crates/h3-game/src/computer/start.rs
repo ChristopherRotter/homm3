@@ -214,6 +214,7 @@ pub(super) fn reaches(state: &GameState, rules: &GameRuleset, player: PlayerId) 
                     bound: points,
                     points,
                     mode: SearchMode::Threat,
+                    // Mode 3 has no fog test: both variants' threats alike (`SearchFog`).
                     fog: SearchFog::Computer,
                     window: None,
                     jumps: SearchJumps::default(),
