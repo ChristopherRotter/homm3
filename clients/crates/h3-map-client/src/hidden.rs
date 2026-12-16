@@ -11,7 +11,8 @@
 //! - **The result window** over the map, not darkened (`battle_end` 0x47780F skips only the
 //!   darkening): the battle client's (`h3_battle_client::results::window`) laid out from the
 //!   battle's first and last `Snapshot` and its result (`results::served`), with its tune
-//!   ([`result`]); the clip's slot bare (*provisional*: no clip over the map).
+//!   ([`result`]), its words the battle client's catalogue ([`catalogue`]); the clip's slot
+//!   bare (`MCL-STUB-41`: the original plays the clip there, E24 M8 T6c's reference).
 //! - **A record's** hidden battles ([`record`]): their questions the record's `GameAsked` with no
 //!   number between the battle's start and its end, each with the answer the record shows
 //!   (the next question an offer, the battle's leaving), and their result windows, all at once
@@ -151,6 +152,7 @@ fn result(
         layout,
         bugs: assets.bugs,
     };
+    // stub: MCL-STUB-41 (the result window over the map plays no clip: the original's does)
     let (window, tune) = results::window(&laid, opening, &outcome, painter.viewer());
     painter.decode_dialog(&window)?;
     Ok(Some(HiddenResult {

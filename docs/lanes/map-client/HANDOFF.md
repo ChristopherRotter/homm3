@@ -13,20 +13,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   needs"; the scripted ones need `h3` and `h3-server` in the root's `target/debug`). **Hand
   tests** (the user, 2026-12-05): kept to a minimum; a reported issue reproduced and its fix
   verified here before another kit. **M8** (live play against the server; the epic's M8 section,
-  design `E24-design-m8.md`, log `E24-log-m8.md`): **T1** to **T5 done** (design-m8 §8.2 to
-  §8.34; T5: the view on a connection, the others' turns live, the chat, the server's clock, a
-  drop and re-join, the runner `clients/map/games/judgement-day.online.window.sh`, Red's window
-  by mouse and keys against a headless Blue on a local server); **T6** (battles over
-  the wire) cut in three by the user (2026-12-15, the queue): **T6a done** (the seat's own
-  battle, §8.35; runner `battle.online.window.sh`, `connect --pressed`); **T6b** cut in three
-  (2026-12-15): **T6b1 done** (the computer's attack on a waiting seat, §8.36; runner
-  `defend.online.window.sh`), **T6b2 done** (two humans' battle in both windows, the chess
-  clocks as warnings in each side's battle's log, §8.37; runner `duel.online.window.sh`;
-  `cross-lane`: `Hosted::say`), **T6b3 done** (a level-up's own time as chat warnings, its
-  run-out closing the dialog with the server's default; the turn's timer held through any
-  level-up; the attacker's wait box for the defender's level-up, GENRLTXT 472, as the original's;
-  §8.38; runner `levelup.online.window.sh`); **next T6c** (Auto Combat, MCL-Q98, `MCL-STUB-31`,
-  `cross-lane`). `SRV-STUB-10` deferred by the
+  design `E24-design-m8.md`, log `E24-log-m8.md`): **T1** to **T6 done** (design-m8 §8.2 to
+  §8.39; their runners in `clients/map/games/*.online.window.sh`, Red's window by mouse and keys
+  against a headless or windowed Blue on a local server; T6c: Auto Combat over the wire and
+  Quick Combat's hidden battle, protocol v147, game state hash v50, `connect --quick-combat
+  <day>`, `play --quick-combat`); **next T7** (the entry: Host, Join, Search, the network scenario
+  screen; cut with the user at its start). `SRV-STUB-10` deferred by the
   user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
@@ -37,19 +29,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q63, Q64, Q67 to Q74, Q76 to Q83,
-  Q85 to Q88, Q92, Q93, Q95, Q96, Q100, Q105, Q108 (Enter on the map), Q109 (the wait box's
-  creature drawn from a generator re-seeded by the clock; none blocks); MCL-Q87
-  and Q88 asked of the engine lanes.
-  Answered lately: Q106 (b) and Q107 (c) (T5b2c4b), Q103 (a) and Q104 (b) (T5b2c3), Q102 (a)
-  (T5b2c4), Q98 (T3's cut: the server plays Auto Combat one action at a time; T6).
+  Q85 to Q88, Q92, Q93, Q95, Q96, Q100, Q105, Q108 (Enter on the map), Q109 (none blocks); MCL-Q87
+  and Q88 asked of the engine lanes. Answered lately: Q110 (a), Q111 (a') refined, Q112 (a)
+  (T6c), Q98 (T6).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
-  `-26`, `-31` (Auto Combat over the wire only since T4b), `-32` (a re-join inside a battle, T8),
+  `-26`, `-32` (a re-join inside a battle, T8),
   `-36` (the chat's cheat codes, line check and
   wrapped lines' count), `-38` (a window's re-join after the server cut the seat's record),
-  `-39` (an attack on the waiting seat with no walk in sight to lay it on); `-37` lifted by T6b3.
-  Next ids **MCL-Q110**, **MCL-STUB-40**.
-- **Open pull requests** (2026-12-16): T6b3's (`map-client/e24-m8-t6b3`, not `cross-lane`):
-  watch it until it merges.
+  `-39` (an attack on the waiting seat with no walk in sight to lay it on), `-40` (a hot seat's
+  hidden question in no record), `-41` (no clip in the result window over the map); `-31` lifted
+  by T6c. Next ids **MCL-Q113**, **MCL-STUB-42**.
+- **Open pull requests** (2026-12-17): T6c's (`map-client/e24-m8-t6c`, `cross-lane`; its
+  `shared/` lines for `docs/06-security.md` in the log's stage 3): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -75,6 +66,13 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-16 to 17, E24 M8 T6c** (kept whole; the shape and MCL-Q110 to Q112 the user's; MCL-Q111
+  refined into stage 2b). Built in four stages by workers (the engine, the wire and the server,
+  the client, the runs): Auto Combat's request and question over the wire, Quick Combat as the
+  player's setting, a hidden battle played by its host with its boxes over the map. The runner
+  found the boxes in the map's catalogue (fixed: the battle client's); the reference found the
+  original's clip in the result window over the map (`MCL-STUB-41`).
+
 - **2026-12-16, E24 M8 T6b3** (kept whole; the shape the user's). The wait read (0x4AE3DA,
   0x556AB0: GENRLTXT 472 over a random creature; MCL-Q109); the level-up's warnings and run-out,
   the timer held (`timeline/hold.rs`), the wait box (`h3-ui` `Draw::Placed`, additive). Built by
@@ -87,8 +85,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   warnings and run-out in its battle's log (`clock::DuelWarnings`, `Hosted::say`); a run-out the
   server never tells taken from the battle seat's record. Built by one worker; T6a's runner run
   again found its day-2 line timing-bound (a passed-on turn now takes its whole rest).
-
-- **2026-12-15 evening, E24 M8 T6b1** (T6b cut in three by the user). The server's computer
-  attacking a waiting seat (§8.36): no box and no cover over the wire (§5.34); the battle laid on
-  its attacker's walk (`Defend::moves`), its end the host's (`add_defended`). Built by one
-  worker; the runner passed. A ninth slip: `git log`/`status` in the user's folder (no lock).

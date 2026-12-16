@@ -2496,6 +2496,18 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   `Seats::owes_turn` counts a battle over as none (the window reads on through a hidden battle's
   end before its return). `h3-map-view play` and `connect --window` lend no dialogs: only a
   shell's sends a changed setting.
+- **As built (stage 4b), where it differs** (the log's stage 4b): the runners turn the setting on
+  by switches, *provisional*: `connect --quick-combat <day>` (at the drop's moment, the view's
+  first pass at the day outside its battle: `Online::quick_combat_due`) and `play --quick-combat`
+  (every human from the start). The boxes' and the result window's words are the battle client's
+  catalogue (`hidden::catalogue`: the map's holds none of the battle's keys), read at the
+  window's start. The runner `quick.online.window.sh` turns Quick Combat on at day 2's first
+  pass (not by the system options on day 1), is untimed, and adds a third day: a hidden battle
+  against 50 Royal Griffins whose retreat question the server asks (the hero given 2000
+  experience, BAT-AI-024's floor), its OK the Retreat; the offer needs an enemy hero (none in a
+  battle against monsters). The reference: the original's result window over the map is ours
+  pixel for pixel but the clip's slot, where the original plays the clip (`MCL-STUB-41`); a hot
+  seat's hidden question stays out of its record (`MCL-STUB-40`).
 
 **The tests** (by stage):
 

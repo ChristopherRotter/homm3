@@ -500,8 +500,13 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   shown as warnings in its battle's log, `cross-lane`: the battle client's host line; design-m8
   §8.37); **T6b3 done** (a level-up's own time, its warnings in the chat and its run-out the
   server's default, and the wait for another's as the original's: its box; the turn's timer held
-  through both; `MCL-STUB-37` lifted; design-m8 §8.38); next T6c (Auto Combat over the wire,
-  `cross-lane`).
+  through both; `MCL-STUB-37` lifted; design-m8 §8.38); **T6c done** 2026-12-17 (kept whole by
+  the user, `cross-lane`: Auto Combat over the wire, the server deciding for a human's side as the
+  original's computer with its retreat question; Quick Combat as the original's mark, the
+  player's setting in the game's state, a hidden battle played by its host in both hosts, its
+  boxes and result window over the map; protocol v147, game state hash v50; `MCL-STUB-31`
+  lifted, `-40`, `-41` new; runner `quick.online.window.sh`; design-m8 §8.39): **T6 done**; next
+  T7 (the entry, cut with the user at its start).
 
 ### The parallel plan (the user, 2026-12-04)
 

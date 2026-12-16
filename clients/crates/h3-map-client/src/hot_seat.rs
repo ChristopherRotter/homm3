@@ -1407,6 +1407,7 @@ impl<H: Host> Seats<H> {
                 Told::Frame(to, message) => (to, message),
                 // The in-process host's question in a hidden battle (E24 M8 T6c): the battle's
                 // asked last, for the human's answer.
+                // stub: MCL-STUB-40 (a hot seat's hidden question is no frame: its record holds none)
                 Told::Asked { player, question } => {
                     self.hidden_asked(player, question);
                     continue;

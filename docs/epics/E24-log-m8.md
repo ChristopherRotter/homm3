@@ -1474,3 +1474,45 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   and a record's boxes run in no test (no window, no installation in the unit tests);
   `h3-map-view play` and `connect --window` lend no dialogs, so a runner sets Quick Combat only
   through the shell's (or a flag 4b adds).
+- **Stage 4b, the window runs, the reference, the checks** (design-m8 §8.39, "As built (stage
+  4b)"). `master` 033b30f merged first (E12 T33's Disguise on the quick view: no protocol or hash
+  change; the ai lane's inbox kept both entries; `h3-game` 1 082 tests passed, `h3-map`'s
+  Disguise tests). **The switches** (*provisional*; a seat's window and `play` lend no system
+  options): `connect --quick-combat <day>` (`Remote::plan_quick_combat`,
+  `Online::quick_combat_due`: at the drop's moment, the view's first pass at the day outside its
+  battle, `Seats::quick_combat(true)` as the system options' close sends a change; the line
+  `day <d>: Quick Combat on (<n> sent)`) and `play --quick-combat` (every human from the start);
+  `h3play.py run --quick-combat`. **A fix the runner found:** the hidden battle's result window
+  and question box showed the battle client's keys (`result.title`, `hero.base:mephala`): the
+  map's catalogue holds none of the battle's keys; `hidden::catalogue` builds the battle client's
+  (`h3_battle_client::log::catalogue` over its tables, the installation's archives and
+  executable), read at the window's start with the battle tables (`hidden_texts`) and by a
+  record's boxes (`paint::Record::install`). **The runner** `clients/map/games/quick.online.window.sh`
+  (`quick.online.toml`, `.window.txt`; untimed; Blue headless to day 3) **passed**: Red's window
+  168 of 168 frames read back exact, 194 of 194 afresh, 170 of 170 changes the headless loop's;
+  both records the server's (Red messages 1 to 55, Blue 1 to 31). Day 1: the battle hosted, A at
+  Red's first turn (the Auto Combat button's pixel awaited), the server's computer playing Red's
+  side to the victory as its numbered commands (`0 battle shoot 1 49`, `0 battle shoot 2 148`,
+  seq 2 and 3); day 2: `0 quick-combat on` numbered (seq 5), the step onto 15 Peasants hidden:
+  nothing hosted, Red's battle commands unnumbered (the host's), the result window over the map;
+  day 3: the step onto 50 Royal Griffins hidden, **the question reached**: the hero given 2000
+  experience (the retreat test's floor, BAT-AI-024; its Tavern town the standard set's), the
+  server asked Red at its first stack's action (GENRLTXT 414 over the map: "Mephala feels that
+  the odds are overwhelming"), the OK the Retreat as Red's numbered command (seq 9), the result
+  window (the retreat's text, 3 Archers lost). **The offer** is not reached in a real game
+  cheaply: against monsters the OK retreats at once (no surrender to a side without a hero); it
+  needs an enemy hero, a battle of Red against Blue's hero with Red's Quick Combat on (both
+  humans' settings for a hidden one), left to the session tests (`tests/game_auto.rs`,
+  `remote::tests::auto`). **The hot seat** under Xvfb (`quick.window.txt` on `seq-battle-won`'s
+  map, `--humans 0 --quick-combat`): the hidden battle won, its result window over the map; 57 of
+  57 frames exact, 63 afresh, 59 of 59 headless; the replay `0 quick-combat on` first.
+  `MCL-STUB-40` (a hot seat's hidden question is no frame, so its record holds none) registered.
+  **The reference** (the harness's new sequence option `quick_combat`, `h3mem.QUICK_COMBAT`
+  0x69877C; the sequence `battle-won-quick`: `seq-battle-won`, `hero_speed` 4, seed 7, Up at 100,
+  Enter at 900, 1 600 ms, run by `h3map.py frames --only battle-won-quick --sequences <file>
+  --no-check`, not in `sequences.toml`): the original shows no battle, its result window over the
+  map from 300 ms, not darkened. Against the hot seat's shot (5-6-5): every pixel the same but
+  the clip's slot (30 717 pixels: the original plays the victory clip there, a change every 66
+  ms from 300 to 833 ms) and the original's cursor at (700, 300) (88). `MCL-STUB-41` (the clip
+  over the map) registered.
+  RESULTS_4B
