@@ -574,7 +574,12 @@ pub mod wire;
 /// v142 a `GameEvents` there with each town event's `TownEventFired` alone, no timed event. Also
 /// (E09 T92b, MCL-Q309 (b) narrowed) `wire::game::GuildHero::hero`, the Thieves' Guild's best
 /// hero's id where the game's looks give it one of its own, else none.
-pub const PROTOCOL_VERSION: u32 = 143;
+/// v144 (E12 T31, the adventure lane, `cross-lane`; ADV-INF-006, E12's increment 3 design note
+/// §44): `wire::game::GameQuery::Monster` answered by `GameAnswer::Monster`
+/// (`wire::game::MonsterGlance`, `GlanceAnswer`): what Visions shows of a wandering monster by
+/// the player's hero (`h3_game::monster_glance`), its count and its answer to the hero, at any
+/// time; none, every failure alike, outside the hero's reach.
+pub const PROTOCOL_VERSION: u32 = 144;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same
