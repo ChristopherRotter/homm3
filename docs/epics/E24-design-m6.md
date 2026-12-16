@@ -2470,3 +2470,93 @@ flags-0x10 switch on the DEF's type (an adventure DEF, 0x44: `def_draw_group_fla
   `AdventureCommand::BuildBoat`; the cursor drawn, the click neither recorded nor played),
   ADVEVENT 189, a record's accepted boat in the record player (no dialog: its boat at the walk's
   end, as before), and the town's dialog and disabled Build (M7's T6e, `sub2/QUEUE.md`'s inbox).
+
+## 6.32 The University's dialog (M6 T6b, read 2026-12-16)
+
+T6's second window (T6a and T6b taken together, the University second). Read whole:
+`university_dialog` 0x5EF500 (its drawing, read in part at E09 T52), its run
+`university_dialog_run` 0x5F0A20, `university_slot_state` 0x5F0790, `university_slot_click`
+0x5F0AC0, `university_learn` 0x5F0F60 (Buy's callback), `university_cancel` 0x5F0E00,
+`university_ok` 0x5F0EF0, the icons' press `university_skill_item_click` 0x5EF490 (their vtable
+`university_skill_item_vtable` 0x643BA0), the hint `university_dialog_hint` 0x5F0DC0, the
+vtable `university_dialog_vtable` 0x643BD8 whole, the map's call (`visit_object` 0x4AA4DE to
+0x4AA5D8) and `dialog_place` 0x5FF240; `university_skills` 0x405E10 and `university_setup`
+0x4C06F0 as E08 T55a2 read them (the four in the draw's order, the tile word's index into the
+game's universities). The engine agrees with every rule but one order of two refusals' texts
+(MCL-Q221, below).
+
+- **The window** (flags 0x12, a shadow): 465 × 388, built at (135, 206), **the town's place**
+  (`town_university_open` 0x5D2DA0 runs it as built); the map's visit places it centred first
+  (`dialog_place` with −1, −1: **(167, 106)**), the arrow cursor set and shown (`mouse_set_cursor`
+  0, 1). **One window, two pages** of items, each item in the whole list (+0x30) and in its
+  page's (+0xD8 the skills', +0xE8 the purchase's); a page hidden by 0x200/6 with 6 (the state's
+  bits 2 and 4 cleared: not drawn, taking no mouse and no key) and shown by 0x200/5 with 6. The
+  run shows the skills' page (`university_dialog_run`). Ids from 100, in the executable's order:
+  - **The skills' page:** 100 `univers1.pcx` (0, 0) whole, **in the viewing player's colours**;
+    101 GENRLTXT 603 "University" (21, 16, 422, 20) in `medfont.fnt` colour 7; 102 the flag's
+    picture: 0 (the map's) `univbldg.pcx` at (175, 36), 114 × 80, 1 (the Conflux's)
+    `hallelem.def` frame 21 at (157, 41), 150 × 70 (the flag picks nothing else); 103 GENRLTXT
+    604 (the clerk's words) (27, 129, 410, 70) in `smalfont.fnt` colour 1; for each slot i
+    (0 to 3; `university_slot_icons` 0x643B80, `university_slot_bars` 0x643B60) the skill's icon
+    `SecSkill.def` 44 × 44 at (54, 234), (158, 234), (261, 234), (365, 234) (ids 104 + 3i), its
+    name bar `Univcolr.def` 100 × 18 at (26 + 104i, 212) (105 + 3i) and its level bar 70 below
+    (106 + 3i), then the skill's name over the name bar and `skill_level_names`' first ("Basic",
+    whatever the state) over the level bar, `smalfont.fnt` colour 1, both id −1;
+    `box64x30.pcx` (199, 312), 66 × 32 (id −1); **116 OK** `iOkay.def` (200, 313), 64 × 30,
+    **Escape and Enter**. Every text centred (alignment 1).
+  - **The purchase's page:** 117 `univers2.pcx` (0, 0) whole, its own colours; 118 the skill's
+    name (179, 27, 100, 16); 119 its icon (210, 50), 44 × 44; 120 "Basic" (179, 97, 100, 16); 121
+    the tuition (28, 133, 409, 67); 122 `resource.def` frame 6 (gold) (216, 208), 32 × 32; 123
+    "2000" (the executable's `%d` of 2 000) (196, 259, 69, 17); `box64x32.pcx` (147, 299), 66 ×
+    34 (−1); **124 Buy** `iBuy30.def` (148, 300), 64 × 32, **no hotkey**; `box64x32.pcx` (251,
+    299) (−1); **125 Cancel** `iCancel.def` (252, 300), 64 × 32, **Escape**; all
+    `smalfont.fnt` colour 1.
+  - **126 the status line** (8, 362, 448, 18), `smalfont.fnt` colour 1, empty; in neither page
+    (always shown, the newest item).
+- **A slot's state** (`university_slot_state`, at the run, after a purchase and after Cancel):
+  the icon's frame (skill + 1) × 3 (the skill at Basic) and its **hint** (the status line's
+  text, no right text); the bars' frame **0 known** (GENRLTXT 605 "already knows"), **2** for
+  the hero's class's weight 0 (606 "cannot learn") or **eight skills** (607 "cannot learn any
+  more", `+0x101 == 8`), else **1 learnable** with 608 "%s %s will cost %d gold" (Basic, the name,
+  2 000), **in that order**. The gold is not tested: a learnable slot looks the same without it.
+- **The hover** (no procedure of its own: `transformer_dialog_proc` 0x5666F0's base, and the
+  default `dialog_mouse_move` does nothing, the vtable's +0x34 giving no status item): the items'
+  own (`dialog_item_message` type 4) name the newest item whose box holds the point and whose
+  state has the flag 2 (a hidden page's take none; a text, a picture, a bar and the status line
+  itself take it), a button disabled with 0x20 (Buy without the gold) **passing it on to the
+  items under it** (`def_button_message` 0x45669C); only on entering another item
+  (`hovered_item` 0x6AAC68) `university_dialog_hint`: its hint (the icons' state texts, OK's
+  Help.txt 632 "Leave the university", Buy's GENRLTXT 610 "Purchase %s" with the name, Cancel's
+  Help.txt 631 "Cancel", the gold's GENRLTXT 626 "Gold", else none: empty) into the status line
+  and **the dialog redrawn whole and shown**. **Off every item nothing** (the line keeps its text).
+- **A left press on an icon** (`university_skill_item_click` with (1, 0) **at the press**,
+  `dialog_def_message` 0x4EA8CE; the bars and the names take none): the purchase's own icon
+  nothing; a slot's `university_slot_click`: known, the class's 0, eight skills (the same order)
+  its text in **a box of style 1** (an OK, no picture, centred), the dialog under it as it was;
+  learnable: the skills' page hidden, the purchase's shown, the chosen skill (+0xD4), the tuition
+  GENRLTXT 609 (Basic, the name, 2 000, a quoted line) and the name written, its icon's state,
+  **Buy disabled** (its `enable` with 0: state 0x20, frame 2) unless **the hero's owner** holds
+  2 000 gold, Buy's hint 610 with the name, the dialog redrawn whole; **the status line kept**.
+- **Buy** (`university_learn`, its click: the release over it): 2 000 gold from the hero's owner
+  (no test: the enabling is it), `hero_learn_secondary_skill` (skill, 1), the purchase's page
+  hidden and the skills' shown, the four slots' states again, the dialog redrawn whole; the
+  resource bar not drawn (the visit's end draws it). **Cancel** (its click or Escape) the same
+  without the purchase. **OK** (its click, Escape or Enter on the skills' page) ends the dialog;
+  the map's visit then sets the team's kind mark (no tile mark), the town's draws the resource
+  bar again. A key reaches only a shown button: **Enter on the purchase's page does nothing**.
+- **The right button:** an icon (either page) a **popup** (style 4, held while the button is,
+  no picture) of the skill's **Basic description** (the skill texts' +4); OK's Help.txt 632's
+  right text "Leave the university", Cancel's 631's "Return to skill selection" (the buttons'
+  callbacks, 0xE); Buy's (disabled too: a button's right press tests no disabled bit) 633's
+  right text "Learn %s %s for %d gold." (Basic, the name, 2 000) **with the skill's picture**
+  (type 20, subtype skill × 3 + 3: `secsk82.def`, the caption "Basic" and the name); the gold's
+  `dialog_right_click` its right text GENRLTXT 243 (the resources' description); any other item
+  nothing.
+- **Not the engine's order** (**MCL-Q221**): `h3_heroes::university_slot` tests the hero's room
+  (eight skills) before the class's weight, the original the weight first: a hero of eight skills
+  whose class weighs a slot's skill 0 is told 606 by the original and `NoRoom` (607) by the
+  engine. Nothing else differs (both refuse it; the slot looks the same); the client shows the
+  engine's state's text.
+- **The town's** (for M7's T6e): `town_university_open` builds it with the flag 1 (the Conflux's
+  picture) and Fire, Air, Water and Earth Magic, and runs it **at (135, 206)**, not centred; the
+  resource bar drawn again at its close (the town screen's).
