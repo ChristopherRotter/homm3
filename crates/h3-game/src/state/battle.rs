@@ -326,13 +326,11 @@ impl GameState {
         // the side (E10 T10b2, `ai_retreat_test` 0x41E570).
         let asked: [bool; 2] = core::array::from_fn(|i| sides[i].is_some() && !human[i]);
         let retreat: [RetreatFacts; 2] = core::array::from_fn(|i| {
-            let facts =
-                sides[i]
-                    .zip(owners[i])
-                    .map_or_else(RetreatFacts::default, |(side, player)| {
-                        let side = (player, side.owner, side.hero);
-                        crate::computer::retreat_facts(self, rules, side, start.town)
-                    });
+            let side = sides[i].zip(owners[i]);
+            let facts = side.map_or_else(RetreatFacts::default, |(side, player)| {
+                let side = (player, side.owner, side.hero);
+                crate::computer::retreat_facts(self, rules, side, start.town)
+            });
             RetreatFacts {
                 wanted: sides[i].is_some_and(|side| wanted == Some(side.hero)),
                 ..facts
