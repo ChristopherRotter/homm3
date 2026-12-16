@@ -161,7 +161,10 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         },
         // E24 M8 T6c (v147): Auto Combat's request, with and without the hero's cast, and the
         // question's answers.
-        ClientMessage::GameAuto { seq: 19, cast: true },
+        ClientMessage::GameAuto {
+            seq: 19,
+            cast: true,
+        },
         ClientMessage::GameAuto {
             seq: 20,
             cast: false,

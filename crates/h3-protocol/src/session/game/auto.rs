@@ -83,7 +83,13 @@ impl GameSession<'_> {
 
     /// `GameAutoAnswer` from connection `conn`: its seat's open question answered `ok` (the
     /// module's question).
-    pub(super) fn auto_answer(&mut self, conn: ConnId, seq: u32, ok: bool, out: &mut Vec<Outbound>) {
+    pub(super) fn auto_answer(
+        &mut self,
+        conn: ConnId,
+        seq: u32,
+        ok: bool,
+        out: &mut Vec<Outbound>,
+    ) {
         let asking = |kept: &mut Kept| {
             let (_, asked) = kept.open.take().ok_or(GameReject::NoQuestion {})?;
             // The question's Cancel: no question again in the battle.
@@ -147,12 +153,17 @@ impl GameSession<'_> {
         let Some((battle, side)) = own_battle(&self.state, player) else {
             return Err(none);
         };
+        let (state, rules) = (&self.state, self.rules);
+        let kept = kept(
+            &mut self.autos[player.index()],
+            (battle, state, rules),
+            player,
+        );
+        // An open question's side is to act: the answer's gate comes first.
+        let asking = asking(kept)?;
         if battle.state().side_to_act() != Some(side) {
             return Err(GameReject::NotYourSide {});
         }
-        let (state, rules) = (&self.state, self.rules);
-        let kept = kept(&mut self.autos[player.index()], (battle, state, rules), player);
-        let asking = asking(kept)?;
         let (choice, legal) = decide(computer, (battle, rules), (side, kept.facts), asking);
         Ok(choice.map(|choice| tried(choice, &legal)))
     }
@@ -192,7 +203,11 @@ impl GameSession<'_> {
             hosted.then_some((player, battle, side))
         });
         let (player, battle, side) = to_act?;
-        let kept = kept(&mut self.autos[player.index()], (battle, state, rules), player);
+        let kept = kept(
+            &mut self.autos[player.index()],
+            (battle, state, rules),
+            player,
+        );
         let asking = Asking::Turn {
             cast: true,
             may_ask: kept.may_ask,
@@ -308,6 +323,10 @@ fn decide(
 /// a surrender, so that no turn waits on a refusal and no leaving the human did not answer for
 /// takes the choice's place.
 fn tried(choice: Command, legal: &LegalCommands) -> Vec<Command> {
-    let staying = (legal.iter().copied()).filter(|c| !matches!(c, Command::Retreat | Command::Surrender));
-    [choice, Command::Defend].into_iter().chain(staying).collect()
+    let staying =
+        (legal.iter().copied()).filter(|c| !matches!(c, Command::Retreat | Command::Surrender));
+    [choice, Command::Defend]
+        .into_iter()
+        .chain(staying)
+        .collect()
 }

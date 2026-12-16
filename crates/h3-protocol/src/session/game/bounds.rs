@@ -191,7 +191,11 @@ impl Counts {
             }
             Some(Counted::Setting(player)) => {
                 let (count, day) = (&mut self.settings[player.index()], state.day());
-                let spent = if count.day == Some(day) { count.spent } else { 0 };
+                let spent = if count.day == Some(day) {
+                    count.spent
+                } else {
+                    0
+                };
                 *count = TurnCount {
                     day: Some(day),
                     spent: spent.saturating_add(1),

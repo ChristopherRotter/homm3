@@ -74,8 +74,8 @@ use std::time::Duration;
 use std::{fmt, fs};
 
 use h3_battle::{BattleSide, BattleState, LegalCommands};
-use h3_content_battle::BattleRuleset;
 use h3_battle_ai::{Decision, Leaving, Sight};
+use h3_content_battle::BattleRuleset;
 use h3_contracts::{PlayerId, RetreatFacts};
 use h3_game::computer::Variant;
 use h3_game::{GameRuleset, GameSetup, GameState};
@@ -418,7 +418,11 @@ impl Bot for ComputerBot {
             Asking::Answer {
                 asked: GameQuestion::Offer { .. },
                 ok,
-            } => Ok(if ok { Command::Surrender } else { Command::Retreat }),
+            } => Ok(if ok {
+                Command::Surrender
+            } else {
+                Command::Retreat
+            }),
             Asking::Answer {
                 asked: GameQuestion::Retreat {},
                 ok: false,
