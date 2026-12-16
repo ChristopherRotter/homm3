@@ -224,12 +224,22 @@ fn only_a_monster_the_viewer_sees_on_the_tile_by_its_own_hero_is_shown() {
     s.explored_mut(RED).0.set(far, true);
     assert!(glance(&rules, &s, &heroes, (RED, far)).is_some());
     // Another viewer's query by red's hero, a hero not on the map, a tile without a monster (an
-    // explored one, in reach) and a tile off the map: none alike.
+    // explored one, in reach), a tile with another object visited there and a tile off the map:
+    // none alike.
     assert_eq!(glance(&rules, &s, &heroes, (BLUE, far)), None);
     let other = s.monster_glance((&rules.0, &rules.1, &heroes), RED, (HeroId::new(7), far));
     assert_eq!(other, None);
     assert_eq!(glance(&rules, &s, &heroes, (RED, NEAR)), None);
     assert_eq!(glance(&rules, &s, &heroes, (RED, Pos::new(12, 0, 0))), None);
+    let pile = ObjectSetup {
+        anchor: NEAR,
+        object_type: Some(GOLD_PILE),
+        monster: None,
+        ..monster_at(0, 0, PIKEMAN, 1)
+    };
+    let s = state(&rules, vec![pile], &[(PEASANT, 100), (WOLF, 1)], 1);
+    assert_eq!(s.tile_index(NEAR), Some(0));
+    assert_eq!(glance(&rules, &s, &heroes, (RED, NEAR)), None);
 }
 
 // covers: ADV-INF-006, ADV-MON-007

@@ -266,11 +266,12 @@ impl AdventureState {
         let seer = self.hero(hero).filter(|seer| seer.owner == viewer)?;
         let index = self.tile_index(at)?;
         let monster = self.wanderer(index)?;
-        let explored = self.explored(viewer)?;
-        self.object_at(index)
-            .tiles(&self.map)
-            .any(|pos| explored.get(pos) || on_fringe(explored, pos))
-            .then_some(())?;
+        let seen = self.explored(viewer).is_some_and(|explored| {
+            self.object_at(index)
+                .tiles(&self.map)
+                .any(|pos| explored.get(pos) || on_fringe(explored, pos))
+        });
+        seen.then_some(())?;
         VisionsReach::of((core, part), self, heroes, seer).filter(|reach| reach.holds(at))?;
         let details = heroes
             .get(usize::from(hero.raw()))
