@@ -1495,6 +1495,10 @@ through the shared branch): the user's consent with the task.
   engine binaries); `verify-once.sh clients --base origin/master` verified (code 7a024293 on
   9589f9e; earlier runs found rustfmt, a test session's `cast`, and six regions: fixed);
   `check-lane --cross-lane` ok; the scoped verify with original data, every step passing but
-  `check-lane` (by design). Bench not run: the door's listing gains one flag test and one
-  comparison per hero in its window (`random-play-spells-36` untouched otherwise).
+  `check-lane` (by design). Bench: CI's `bench-check` failed on `random-play-spells-36` (+2.87 %, `master` +0.70 %);
+  measured by the lead against `master` 09eb603 in the sandbox: the same functions at the same cost
+  per call (`search` 211.8 K Ir a call on both; its calls 13 777 → 14 166, `walking_step`'s
+  +3.8 %, `cast_targets`' calls −2.9 %, the door's code +2 M Ir): the random agent draws the
+  caster's own tile under `faithful`, so the games change course. Re-baselined at 5 484 705 463
+  (+2.16 % on `master`), the reason in the workload's description.
 - **Left:** design-m6 §6.30's "Left"; the shared pull request merges first.
