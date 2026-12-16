@@ -3643,6 +3643,18 @@ section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
 - **An event's Shipyard** (R5): the recordings' model `EventTowns` asks the engine's game for each
   town's boat spot (`town_boat_spot` 0x5C0C90; play already the engine's); the Grail's forbidding
   changes no event's box; the level-2 dwelling's roll seed 0, no recording on it.
+- **The game's first day's boxes** (`MCL-STUB-8` lifted; the town lane's E09 T92a
+  `GameStartEvents`): play's record reads them unfolded; the view before them rebuilt
+  (`town::fired::before_start`: the treasury less the gains plus the losses, the day's timed
+  events and the events' builds taken off) for `town::fired::of`, kept as `Played::opening_fired`;
+  `Painter::opening_starts` lays them out with their sum taken off the start's resources (no gain
+  counted twice): a hot seat's on the opening's cover after the start's redraw (`seat-town-start`,
+  `seat-start` exact), a single game's at 0 after the redraw (`Start::opening`, *provisional*: not
+  recorded). *Provisional:* a town event that adds creatures and builds nothing: the counts before
+  it the setup's (the client's TWN-GRO-005; the start sends no view before them: the town lane
+  asked); the start sends no Stables mark for a town's visitor, so a day-1 Stables gives no box
+  (the town lane asked). Judgement Day's window file takes Red's day-1 box with one Enter
+  (0xc41d50f53810521c unchanged).
 - **Open (R8 (a), minor):** at an opening the original gives the Vortex's box to the town's owner
   and the other visit boxes to the hero's owner, each when that player is "human here" (every
   human in a hot seat); ours the viewer's own hero's alone (§7.21): they differ with an ally's

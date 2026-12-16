@@ -100,7 +100,8 @@ or Auto Combat first): **three tasks**, each its own pull request.
   that can move, else town 0); 52 drawn adventure sequences unchanged. The trait `Dialog` (play's
   hosted dialogs) has `sounds()` without a default (each dialog its model's samples; the press
   sample `h3_ui::press`, `docs/08-work-process.md` "Sounds") and a new `due()` the host's wait
-  honours (a dialog with its own clock: else play wakes every 250 ms). Your M8 dialogs get both. (3) **For you** (the sound ledger `docs/exe/sounds.toml`, shared
+  honours (a dialog with its own clock: else play wakes every 250 ms). Your M8 dialogs get both. Your `MCL-STUB-8` is lifted (play shows the game's first day's
+  boxes from `GameStartEvents`, design-m7 §7.63; M8's review list's hand-over item names it). (3) **For you** (the sound ledger `docs/exe/sounds.toml`, shared
   #1719): three `missing` rows of the adventure map: `visit_and_update` 0x4AAB70 (the last track
   asked again after a visit, `music_resume`), `computer_turn_music` 0x4C6FB6 (an AITheme after a
   battle in a computer's turn) and `music_volume_tail` 0x599650 (the terrain's track started when

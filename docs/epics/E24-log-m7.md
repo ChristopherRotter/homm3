@@ -1583,9 +1583,13 @@ the session wrote the docs.
   selection (`Kingdom::turn_selection`); 3de33ff play's wake at a dialog's deadline
   (`Dialog::due()`), the screen's dead clicks silent, the empty Portal's box; 992d614 a hero out
   of the garrison faces right and keeps its sleep, an event's Shipyard by the boat spot, the
-  Portal's hire from the view.
+  Portal's hire from the view; b5f67e4 the game's first day's boxes from `GameStartEvents`
+  (`MCL-STUB-8` lifted, the sub-lane's inbox entry of E09 T92a done).
 - **Checked:** 52 drawn adventure sequences unchanged (the turns', the computers', the games', the
   battles', the hot seat's); `town-build` and `town-windows` by hand exact (73 and 76 frames
   shown where 40 and 42 were); `town-heroes` exact but its `back-two` shot (Orrin faces right:
   its header's words corrected); the town game's final hash 0x706739a290168ae9 unchanged, every
-  frame exact; `dungeon-portal`'s Portal hire by a one-off run.
+  frame exact; `dungeon-portal`'s Portal hire by a one-off run; `seat-town-start`, `seat-start`
+  drawn exact, `town-events` and `town-events-seat` by hand exact, the `seq-seat-town-start` map by
+  hand (a hot seat and a single game: gold 20 000 to 20 100 to 20 600, no gain twice), Judgement
+  Day's window file with one Enter more (every view exact, 128 commands, day 8, 0xc41d50f53810521c).

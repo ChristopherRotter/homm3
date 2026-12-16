@@ -19,7 +19,11 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
   instead (review item R6). Asked: a query (or the town screen's facts) giving each bar stack's
   upgrade offer as the engine would take `TownCommand::Upgrade`, so the client shows exactly what
   the engine accepts; the map client reads it in M7 once it lands (protocol bump, the server's
-  inbox as usual).
+  inbox as usual). Two more from the first day's boxes (E24 M7 T8b, `MCL-STUB-8` lifted on
+  `GameStartEvents`, design-m7 §7.63): a town event that adds creatures and builds nothing leaves
+  the client no view of the counts before it (it re-implements TWN-GRO-005 from the setup's: a
+  `TownChanged` before, or the counts added, would do), and the start sends no Stables mark for a
+  town's visitor (a day-1 Stables' box cannot be laid out).
 
 - 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`, `cross-lane` with the user's
   consent; **changed in your tests, for your review; nothing to do**): the hero quick view
