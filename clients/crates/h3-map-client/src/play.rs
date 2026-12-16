@@ -4664,6 +4664,7 @@ pub(crate) mod tests {
         town.tick(400);
         let lines = town.report();
         assert!(!told(&lines, "the visit's"), "{lines:?}");
+        let (opening, slot) = town.panel_pictures();
         // The hall's building; a right press on the Academy's slot holds its popup, no cursor
         // drawn, its release the hall again; the slot's dialog, Escape its Cancel (E24 M7 T8,
         // R2-2).
@@ -4765,6 +4766,18 @@ pub(crate) mod tests {
         }
         town.draw(&mut pixels).unwrap();
         assert!(town.report().is_empty());
+        // The panel's picture the load's after the build, its list slot the day's mark; a move
+        // of the garrison hero's first stack onto its last slot after it keeps them (E24 M7 T8,
+        // R3-5: until the next load).
+        let built = town.panel_pictures();
+        assert_eq!(built.0, opening);
+        assert_ne!(built.1, slot);
+        click(&mut town, 3100, (334, 419));
+        click(&mut town, 3200, (706, 419));
+        town.tick(3300);
+        let lines = town.report();
+        assert!(told(&lines, "Move") && told(&lines, "taken"), "{lines:?}");
+        assert_eq!(town.panel_pictures(), built);
         drop(town);
         assert_eq!(viewed.decision(), None);
         let after = viewed.view().unwrap();

@@ -2438,7 +2438,7 @@ impl<'f, 's> Hosted<'f, 's> {
                 return;
             }
         }
-        let after = self.facts_now(at, place);
+        let after = self.facts_after(at, place);
         match after {
             Ok(facts) => self.bar_after_box = Some(&self.chain.push(facts).item),
             Err(why) => self
@@ -2541,7 +2541,7 @@ impl<'f, 's> Hosted<'f, 's> {
                 return true;
             }
         }
-        let after = self.facts_now(at, place);
+        let after = self.facts_after(at, place);
         match after {
             Ok(facts) => {
                 let link = self.chain.push(facts);
@@ -2623,16 +2623,11 @@ impl<'f, 's> Hosted<'f, 's> {
                 "at {at} ms: the build's visit's level-ups (hero, level): {ups:?}"
             ));
         }
-        let after = self.facts_now(at, place);
+        // `town_screen_refresh` leaves the picture as the load drew it, the list's slot the day's
+        // mark (E24 M7 T4c2).
+        let after = self.facts_after(at, place);
         match after {
-            Ok(mut facts) => {
-                // `town_screen_refresh` leaves the picture as the load drew it, the list's slot
-                // the day's mark (E24 M7 T4c2).
-                if let (Some(now), Some(before)) =
-                    (facts.towns.get_mut(place), self.facts.towns.get(place))
-                {
-                    now.keep_panel(before);
-                }
+            Ok(facts) => {
                 let link = self.chain.push(facts);
                 self.facts = &link.item;
                 match self.facts.town(&mut self.kit, place) {
@@ -2768,6 +2763,21 @@ impl<'f, 's> Hosted<'f, 's> {
         self.facts_with(place, &screens)
     }
 
+    /// The facts of the town at `place` after a change at the model's `at` ([`Self::facts_now`]):
+    /// the panel's picture and the list as the load drew them (`TownShown::keep_panel`: a build's
+    /// `town_screen_refresh` leaves them, E24 M7 T4c2, and nothing after it draws them again,
+    /// `town_garrison_click`'s end redrawing the bars alone, §7.22), until the next load, a
+    /// switch's (E24 M7 T8, R3-5; *provisional*, M7's review list: no recording has a change after
+    /// a build).
+    fn facts_after(&mut self, at: u32, place: usize) -> Result<Facts, String> {
+        let mut facts = self.facts_now(at, place)?;
+        if let (Some(now), Some(before)) = (facts.towns.get_mut(place), self.facts.towns.get(place))
+        {
+            now.keep_panel(before);
+        }
+        Ok(facts)
+    }
+
     /// The awaited town screen's facts asked again at the model's `at` (E24 M7's T90 read-in,
     /// design-m7 §7.56, *provisional*: a server's answer come after the load or a command): once
     /// it came and changed, the facts from the view with it (the panel's picture and list as the
@@ -2847,7 +2857,7 @@ impl<'f, 's> Hosted<'f, 's> {
     /// from the session's view as it is (both resource bars' treasury with them); whether they
     /// were (else told).
     fn give_after(&mut self, at: u32, place: usize) -> bool {
-        match self.facts_now(at, place) {
+        match self.facts_after(at, place) {
             Ok(facts) => {
                 let link = self.chain.push(facts);
                 self.facts = &link.item;
@@ -3056,6 +3066,15 @@ impl<'f, 's> Hosted<'f, 's> {
     /// Whether the box over the screen is a question (E24 M7 T5d1: the spell book's offer).
     fn question(&self) -> bool {
         (self.screen.popup.as_ref()).is_some_and(|p| matches!(p.shows, Shows::Ask { .. }))
+    }
+
+    /// The panel's town picture of the town shown and its list slot's, as its newest facts hold
+    /// them (a test's).
+    #[cfg(test)]
+    pub(crate) fn panel_pictures(&self) -> (u32, Option<u32>) {
+        let panel = self.facts.towns[self.shown()].panel.facts();
+        let slot = (panel.list.place).and_then(|p| panel.list.frames.get(p).copied());
+        (panel.picture, slot)
     }
 
     /// The question's button at `point` (its Yes or No), none elsewhere or where its box does not

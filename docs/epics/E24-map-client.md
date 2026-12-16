@@ -752,6 +752,12 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   sites), the model drawing its frames with any stack selected, so a select after a switch or a
   portrait's select in that mode draws them where the original's select draws its place alone
   (`garrison_bar_redraw` with −1, 0x5D4C79; not recorded).
+- The panel's picture after a build in play (M7 T8, R3-5, *provisional*, not recorded; design
+  §7.22, §7.28): every change's facts after a build (a bar's move, Upgrade, Dismiss, a split, a
+  hire's close, the hero screen's close, the Transformer, the spell book, the Blacksmith's box)
+  keep the panel's picture and the list as the load drew them (`TownShown::keep_panel`,
+  `town_play`'s `facts_after`) until the next load, a switch's (`town_garrison_click`'s end
+  redraws the bars alone); no recording has a change after a build.
 
 **M8's** (queued for its closure, T9):
 

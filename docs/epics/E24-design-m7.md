@@ -3293,7 +3293,9 @@ protocol change.
   failed sequence prints none of its facts' notes, so the compared facts' growths, parts and
   standing sets were seen equal to the kept parts' only in the sequences that reached their notes
   (M7's closure found `town-hire-horde`'s and `hall-build-horde`'s failures to be a standing set
-  differing, R4-1; no recorded sequence has a ship; `castle-ship` is a still, matched by the play
+  differing, R4-1, fixed by `played::standing`: both then reach their frames and differ only in
+  the resource bar's amounts, the harness's written treasury; no recorded sequence has a ship;
+  `castle-ship` is a still, matched by the play
   test); play's 21 town games (the new
   `clients/map/games/town-ship.window.txt`: Ashford's screen with the ship, Down's
   `Switch { town: 1 }` and its answer, Exit) every frame read back exact, afresh and as the
