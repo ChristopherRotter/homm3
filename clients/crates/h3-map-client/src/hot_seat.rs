@@ -3675,4 +3675,89 @@ pub(crate) mod tests {
         }
         panic!("the battle did not end");
     }
+
+    #[test]
+    fn a_hidden_battle_is_played_by_the_host_to_its_result() {
+        // E24 M8 T6c (design-m8 §8.39; GAM-BAT-017): the machine's Quick Combat sent for Red (once:
+        // the view holds it after), Red's walk onto the Peasants begins a hidden battle, which the
+        // host plays to its end in the walk's settle as Auto Combat's turns (the hero's cast asked,
+        // the facts of Red's side): no battle seat needed, no question; the battle won, its record
+        // Red's commands', the Peasants gone, the views the engine's; the setting off again sent.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::with("hidden", &peasants("[[2, 5]]", 15), &[PEASANTS]);
+        let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        assert_eq!(hot.quick_combat(false), Ok(0));
+        assert_eq!(hot.quick_combat(true), Ok(1));
+        assert_eq!(hot.quick_combat(true), Ok(0));
+        let (ours, at) = hero(&hot, red);
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
+        assert!(hot.fight_over(red));
+        assert_eq!(hot.hidden_question(red), None);
+        let text = hot.record(red).unwrap();
+        let record = h3_view::game_record::parse(&text).unwrap();
+        let hidden = record.messages.iter().any(|m| {
+            matches!(m, ServerMessage::GameEvents { events, .. }
+                if events.iter().any(|e| matches!(e, GameEvent::BattleStarted { hidden: true, .. })))
+        });
+        assert!(hidden, "{text}");
+        let battles = record.battles();
+        let won = h3_protocol::wire::Outcome::Victory {
+            side: Side::Attacker,
+        };
+        assert_eq!(battles[0].at.ended.map(|(_, r)| r), Some(won));
+        assert!(!text.contains("GameRejected"));
+        assert_eq!(monsters(&hot, red), []);
+        views_are_the_engine_s(&hot, &rules);
+        assert_eq!(hot.returned(), Some(red));
+        assert_eq!(hot.quick_combat(false), Ok(1));
+        let view = hot.seat(red).unwrap().view.as_ref().unwrap();
+        assert!(!view.quick_combat);
+    }
+
+    #[test]
+    fn a_hidden_battle_s_question_waits_for_the_human_s_answer() {
+        // E24 M8 T6c (design-m8 §8.39): a lone Pikeman against fifty Peasants in a hidden battle,
+        // the retreat test's yes put in by hand while the battle may ask: the settle stops at the
+        // question, told the seats (`Told::Asked`), the battle waiting. Its Cancel asks no more and
+        // the host plays the battle on to the hero's loss; its OK the computer's leaving, a
+        // monster's battle's Retreat. Either way the hero leaves the map, the Peasants stay.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::with("hidden-leave", &peasants("[[0, 1]]", 50), &[PEASANTS]);
+        for ok in [false, true] {
+            let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+            let mut hot = HotSeat::start(&game, &rules).unwrap();
+            hot.host_mut().yes = true;
+            let red = PlayerId::new(0);
+            // Both humans' (a hot seat's machine setting).
+            assert_eq!(hot.quick_combat(true), Ok(2));
+            let (ours, at) = hero(&hot, red);
+            let north = WirePos { y: at.y - 1, ..at };
+            assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
+            assert_eq!(hot.hidden_question(red), Some(Question::Retreat));
+            assert!(!hot.fight_over(red));
+            // Asked again: nothing more played (the side waits for its answer).
+            hot.listen().unwrap();
+            assert_eq!(hot.hidden_question(red), Some(Question::Retreat));
+            hot.answer_hidden(red, ok).unwrap();
+            assert_eq!(hot.hidden_question(red), None, "answered {ok}");
+            assert!(hot.fight_over(red));
+            // Nothing asked: nothing to answer.
+            hot.answer_hidden(red, ok).unwrap();
+            let text = hot.record(red).unwrap();
+            let battles = h3_view::game_record::parse(&text).unwrap().battles();
+            let retreated = h3_protocol::wire::Outcome::Retreat {
+                side: Side::Attacker,
+            };
+            let result = battles[0].at.ended.map(|(_, result)| result);
+            assert_eq!(result == Some(retreated), ok, "{result:?}");
+            let view = hot.seat(red).unwrap().view.as_ref().unwrap();
+            assert!(!view.hero_list.contains(&ours), "{:?}", view.hero_list);
+            assert_eq!(monsters(&hot, red), [north]);
+            views_are_the_engine_s(&hot, &rules);
+            assert_eq!(hot.returned(), Some(red));
+        }
+    }
 }

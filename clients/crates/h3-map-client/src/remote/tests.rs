@@ -23,11 +23,15 @@ use h3_protocol::session::ConnId;
 use h3_protocol::session::game::{
     Clock, CommandBounds, GameEntry, GameOptions, GameSession, Spectators,
 };
-use h3_protocol::wire::game::{Answer, ChestChoice, Computer, GameEvent, MapIdentity};
+use h3_protocol::wire::game::{
+    Answer, ChestChoice, Computer, GameEvent, GameQuestion, MapIdentity,
+};
 use h3_protocol::wire::{GameOption, PackRef, Phase, Refusal, WireU64};
 use tungstenite::Message;
 
 use super::*;
+
+mod auto;
 use crate::connect::{self, Done, Game, Options};
 use crate::host::map_pictures;
 
@@ -89,6 +93,9 @@ struct Shared {
     /// Whether the games created take the host's computer for their battles' unowned sides (E24
     /// M8 T6a: a battle against a map's monsters), as the server's; none unless a test asks.
     computer: bool,
+    /// Whether that computer asks Auto Combat's question of a human's side (E24 M8 T6c,
+    /// [`Asker`]).
+    asking: bool,
 }
 
 /// The host's computer for the battles' unowned sides (E24 M8 T6a), as the server's
@@ -105,6 +112,53 @@ impl h3_protocol::session::Bot for BattleAi {
         _legal: &h3_battle::LegalCommands,
     ) -> h3_battle::Command {
         h3_battle_ai::choose(state, ruleset, side, &mut self.0)
+    }
+}
+
+/// The host's computer asking Auto Combat's question (E24 M8 T6c: the server's yes put in by a
+/// test's bot): the battle AI's choice, but for a human's side its retreat test's yes while the
+/// battle may ask, the question's OK the offer of 100 gold, the offer's OK the Surrender and its
+/// Cancel the Retreat; else the stack's Defend.
+#[derive(Debug)]
+struct Asker(BattleAi);
+
+impl h3_protocol::session::Bot for Asker {
+    fn command(
+        &mut self,
+        state: &h3_battle::BattleState,
+        ruleset: &h3_content_battle::BattleRuleset,
+        side: h3_battle::BattleSide,
+        legal: &h3_battle::LegalCommands,
+    ) -> h3_battle::Command {
+        self.0.command(state, ruleset, side, legal)
+    }
+
+    fn human(
+        &mut self,
+        _state: &h3_battle::BattleState,
+        _ruleset: &h3_content_battle::BattleRuleset,
+        _: (h3_battle::BattleSide, h3_contracts::RetreatFacts),
+        _legal: &h3_battle::LegalCommands,
+        asking: h3_protocol::session::Asking,
+    ) -> Result<h3_battle::Command, GameQuestion> {
+        use h3_protocol::session::Asking;
+        match asking {
+            Asking::Turn { may_ask: true, .. } => Err(GameQuestion::Retreat {}),
+            Asking::Answer {
+                asked: GameQuestion::Retreat {},
+                ok: true,
+            } => Err(GameQuestion::Offer { price: 100 }),
+            Asking::Answer {
+                asked: GameQuestion::Offer { .. },
+                ok,
+            } => Ok(if ok {
+                h3_battle::Command::Surrender
+            } else {
+                h3_battle::Command::Retreat
+            }),
+            // Else the stack defends: never a leaving the human did not answer for.
+            _ => Ok(h3_battle::Command::Defend),
+        }
     }
 }
 
@@ -144,6 +198,7 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
         uploads: BTreeMap::new(),
         pings: BTreeMap::new(),
         computer: false,
+        asking: false,
     }));
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("ws://127.0.0.1:{}", listener.local_addr().unwrap().port());
@@ -368,7 +423,12 @@ fn create(
         let rng = h3_kernel::Rng::for_stream(7, h3_kernel::StreamId::AGENT);
         // The handed-over colours' computer player the faithful one, as before E31 T6f2.
         let faithful = h3_game::computer::Variant::Faithful;
-        session.computer(Box::new(BattleAi(rng)), 7, faithful, &mut Vec::new());
+        let bot: Box<dyn h3_protocol::session::Bot + Send> = if shared.asking {
+            Box::new(Asker(BattleAi(rng)))
+        } else {
+            Box::new(BattleAi(rng))
+        };
+        session.computer(bot, 7, faithful, &mut Vec::new());
     }
     shared.games.insert(game, session);
     (shared.played).insert(game, (bytes.to_vec(), setup, Vec::new()));
@@ -1091,7 +1151,7 @@ fn hosted_pair(name: &str, turn_ms: Option<u64>) -> (Online, Remote, Arc<Mutex<S
         turn_ms,
         ..Clock::UNLIMITED
     };
-    paired(name, (clock, false), &Ask::Offer(OFFER.to_owned()))
+    paired(name, (clock, false, false), &Ask::Offer(OFFER.to_owned()))
 }
 
 /// [`timed_pair`]'s of a game of the map file `map` Red uploads (E24 M8 T6a: Red's battle
@@ -1110,11 +1170,22 @@ pub(crate) fn uploaded_pair(
 
 /// [`uploaded_pair`]'s with the host's whole `clock` (E24 M8 T6b3: a level-up's time).
 pub(crate) fn uploaded_clocked(name: &str, map: &Path, clock: Clock) -> (Online, Remote, Loopback) {
+    uploaded_with(name, map, (clock, false))
+}
+
+/// [`uploaded_pair`]'s, untimed, its computer asking Auto Combat's question of a human's side
+/// (E24 M8 T6c, [`Asker`]).
+pub(crate) fn uploaded_asking(name: &str, map: &Path) -> (Online, Remote, Loopback) {
+    uploaded_with(name, map, (Clock::UNLIMITED, true))
+}
+
+/// [`uploaded_clocked`]'s, its computer [`Asker`] where `asking`.
+fn uploaded_with(name: &str, map: &Path, (clock, asking): (Clock, bool)) -> (Online, Remote, Loopback) {
     let ask = Ask::Upload {
         map: std::fs::read(map).unwrap(),
         rules: RULES.to_owned(),
     };
-    let (online, blue, shared) = paired(name, (clock, true), &ask);
+    let (online, blue, shared) = paired(name, (clock, true, asking), &ask);
     (online, blue, Loopback(shared))
 }
 
@@ -1157,6 +1228,12 @@ pub(crate) fn uploaded_alone_clocked(name: &str, map: &Path, clock: Clock) -> (O
 pub(crate) struct Loopback(Arc<Mutex<Shared>>);
 
 impl Loopback {
+    /// Game `game`'s journal so far (E24 M8 T6c: whose commands the host played).
+    pub(crate) fn journal(&self, game: u32) -> Vec<GameEntry> {
+        let shared = lock(&self.0);
+        shared.played.get(&game).map(|p| p.2.clone()).unwrap_or_default()
+    }
+
     /// Game `game`'s clock read at the host's `now` (ms), its frames sent to the seats'
     /// connections, its journal kept (E24 M8 T6a: the host reads no clock of its own; the first
     /// reading counts nothing).
@@ -1184,12 +1261,13 @@ impl Loopback {
 /// the host's computer playing its battles' unowned sides where `computer`.
 fn paired(
     name: &str,
-    (clock, computer): (Clock, bool),
+    (clock, computer, asking): (Clock, bool, bool),
     ask: &Ask,
 ) -> (Online, Remote, Arc<Mutex<Shared>>) {
     let (address, shared) = host();
     lock(&shared).clock = clock;
     lock(&shared).computer = computer;
+    lock(&shared).asking = asking;
     let dir = scratch(name);
     let pins = dir.join("pins.txt");
     let dial = |ask: &Ask, player| {

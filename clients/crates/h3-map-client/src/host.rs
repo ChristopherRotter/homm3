@@ -327,6 +327,10 @@ pub struct Local<'r> {
     raw: RawMap,
     /// What it keeps of each human's side in its open battle, by player (E24 M8 T6c, [`Kept`]).
     kept: Vec<Option<Kept>>,
+    /// The tests' yes of the retreat test in a hidden battle while it may ask (E24 M8 T6c: a
+    /// game's sides rarely retreat; the M5 T6d tests' yes put in by hand alike).
+    #[cfg(test)]
+    pub(crate) yes: bool,
 }
 
 impl std::fmt::Debug for Local<'_> {
@@ -411,6 +415,8 @@ impl<'r> Local<'r> {
             session,
             rules,
             kept: vec![None; players.len()],
+            #[cfg(test)]
+            yes: false,
             players,
             seq: 0,
             sides: Rng::for_stream(game.seed, StreamId::AGENT),
@@ -810,7 +816,13 @@ impl<'r> Local<'r> {
             return Ok(false);
         };
         let may_ask = self.kept(player).is_none_or(|k| k.may_ask);
-        match self.auto_choice(player, true, may_ask) {
+        let choice = self.auto_choice(player, true, may_ask);
+        #[cfg(test)]
+        let choice = match choice {
+            Some(Ok(_)) if self.yes && may_ask => Some(Err(Question::Retreat)),
+            choice => choice,
+        };
+        match choice {
             Some(Ok(command)) => {
                 self.seq += 1;
                 let seq = self.seq;
