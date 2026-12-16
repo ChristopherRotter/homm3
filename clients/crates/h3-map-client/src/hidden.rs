@@ -244,17 +244,28 @@ pub(crate) fn record(
         return Ok(());
     }
     let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let record = h3_map_view::engine::parse(&text).map_err(|e| format!("{}: {e:?}", path.display()))?;
+    let record =
+        h3_map_view::engine::parse(&text).map_err(|e| format!("{}: {e:?}", path.display()))?;
     let tables = h3_battle_client::assets::load(
         &h3_battle_client::assets::clients_dir().join("assets"),
         h3_battle_client::assets::ALL,
     )?;
     let layout = layout()?;
     for fight in fights {
-        fight.hidden = Some(record_boxes(painter, (&tables, &layout), &record, fight.battle)?);
+        fight.hidden = Some(record_boxes(
+            painter,
+            (&tables, &layout),
+            &record,
+            fight.battle,
+        )?);
     }
     for defend in &mut defends {
-        defend.hidden = Some(record_boxes(painter, (&tables, &layout), &record, defend.battle)?);
+        defend.hidden = Some(record_boxes(
+            painter,
+            (&tables, &layout),
+            &record,
+            defend.battle,
+        )?);
     }
     Ok(())
 }

@@ -1946,7 +1946,10 @@ fn hidden(asked: u32, answers: [Option<bool>; 2], ended: Option<u32>) -> Hidden 
         answer,
     };
     Hidden {
-        asks: vec![ask("Retreat?", answers[0]), ask("Save the army?", answers[1])],
+        asks: vec![
+            ask("Retreat?", answers[0]),
+            ask("Save the army?", answers[1]),
+        ],
         result: ended.map(|at| HiddenResult {
             at,
             dialog: laid("Victory.", Style::Ok),
@@ -2060,7 +2063,13 @@ fn a_live_hidden_battle_shows_the_host_s_question_and_result_over_the_map() {
             hidden: true,
         }
     );
-    assert_eq!((shown[0].drawn.switch.clone(), shown[0].drawn.message.clone()), (None, None));
+    assert_eq!(
+        (
+            shown[0].drawn.switch.clone(),
+            shown[0].drawn.message.clone()
+        ),
+        (None, None)
+    );
     let boxes = hidden(200, [None, None], Some(500));
     let ask = boxes.asks[0].clone();
     replay.hidden_ask(BATTLE, &ask);

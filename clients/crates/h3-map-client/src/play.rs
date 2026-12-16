@@ -2813,12 +2813,19 @@ pub(crate) mod tests {
         // T6c, design-m8 §8.39): every human's of the hot seat.
         let humans = viewed.hot.seats().iter().filter(|s| s.human);
         assert!(humans.clone().count() > 0);
-        assert!(humans.clone().all(|s| s.view.as_ref().is_some_and(|v| v.quick_combat)));
+        assert!(
+            humans
+                .clone()
+                .all(|s| s.view.as_ref().is_some_and(|v| v.quick_combat))
+        );
         let sent = humans.count();
         let closed = viewed.save(2_000).unwrap().closed().unwrap();
         assert_eq!(viewed.dialog_closed(closed), Ok(None));
         // The game saved (E27 M5 T7, B2): back to the map, its box play's.
-        assert_eq!(viewed.dialog_closed(Closed::Saved("saved".into())), Ok(None));
+        assert_eq!(
+            viewed.dialog_closed(Closed::Saved("saved".into())),
+            Ok(None)
+        );
         for (closed, end) in [
             (Closed::Load, End::Load),
             (Closed::MainMenu, End::MainMenu),
@@ -2830,7 +2837,10 @@ pub(crate) mod tests {
         drop(viewed);
         assert_eq!(
             host.opened,
-            [("system options", 3, 1_000, 0), ("save", 3, 2_000, 1 + sent)]
+            [
+                ("system options", 3, 1_000, 0),
+                ("save", 3, 2_000, 1 + sent)
+            ]
         );
         // Without the host's dialogs: none to open, the settings none.
         let mut kept = Kept::default();

@@ -171,9 +171,9 @@ use crate::notice::Notice;
 use crate::panels;
 use crate::picks::Picks;
 use crate::reach::{
-    AnswerAsked, AnswerKey, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, Hosted,
-    LevelAsked, Pick, Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAfter, TownAsked,
-    TownOpened, WalkAsked,
+    AnswerAsked, AnswerKey, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked,
+    Hosted, LevelAsked, Pick, Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAfter,
+    TownAsked, TownOpened, WalkAsked,
 };
 use crate::scene::ViewAt;
 use crate::sequence::{DEFAULT_COMPUTER_SPEED, DEFAULT_HERO_SPEED, DEFAULT_SCROLL_SPEED};

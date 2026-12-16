@@ -1180,7 +1180,11 @@ pub(crate) fn uploaded_asking(name: &str, map: &Path) -> (Online, Remote, Loopba
 }
 
 /// [`uploaded_clocked`]'s, its computer [`Asker`] where `asking`.
-fn uploaded_with(name: &str, map: &Path, (clock, asking): (Clock, bool)) -> (Online, Remote, Loopback) {
+fn uploaded_with(
+    name: &str,
+    map: &Path,
+    (clock, asking): (Clock, bool),
+) -> (Online, Remote, Loopback) {
     let ask = Ask::Upload {
         map: std::fs::read(map).unwrap(),
         rules: RULES.to_owned(),
@@ -1231,7 +1235,11 @@ impl Loopback {
     /// Game `game`'s journal so far (E24 M8 T6c: whose commands the host played).
     pub(crate) fn journal(&self, game: u32) -> Vec<GameEntry> {
         let shared = lock(&self.0);
-        shared.played.get(&game).map(|p| p.2.clone()).unwrap_or_default()
+        shared
+            .played
+            .get(&game)
+            .map(|p| p.2.clone())
+            .unwrap_or_default()
     }
 
     /// Game `game`'s clock read at the host's `now` (ms), its frames sent to the seats'

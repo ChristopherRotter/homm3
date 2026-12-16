@@ -50,8 +50,8 @@ use h3_map_view::tables::Tables;
 use h3_map_view::timeline::{
     ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Before, Boats, Boxes, ChatStart,
     Computer, Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events,
-    FADE_BLACK, Fight, Found, Grown, HandOver, Hero, Hidden, LevelBox, Move, NextTurn, Owners, Pictures,
-    Question, Rules, Start, Switch, TownBoxes, TurnClock, Walked,
+    FADE_BLACK, Fight, Found, Grown, HandOver, Hero, Hidden, LevelBox, Move, NextTurn, Owners,
+    Pictures, Question, Rules, Start, Switch, TownBoxes, TurnClock, Walked,
 };
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;

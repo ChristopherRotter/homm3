@@ -1437,3 +1437,40 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   Hill Fort's upgrades, a hire dialog's and a University's purchases; leaving the window, as every
   other answer, never)": "; since E24 M8 T6c (protocol v147) a seat's Quick Combat settings in one
   day of the game too (sent out of its turn as well)".
+- **Stage 4a, the client's build and its tests** (`h3-map-client`, `h3-map-view`; design-m8
+  §8.39, "As built (stage 4a)"). `Remote::auto` (`MCL-STUB-31` lifted, its stub entry gone):
+  `GameAuto`/`GameAutoAnswer` numbered as the seat's next, taken by the acceptance or the
+  rejection, a `GameAsked` in reply taking none (the battle seat's own number kept for the reused
+  one: `seat_number` the latest); `NoBattle` gives `AutoPlayed::Nothing`, any other refusal the
+  new `AutoPlayed::Refused` (told the seat as its turn's). `Host::auto`'s number optional (none:
+  the host's, a hidden battle's answer). `Local`: `Kept` per human in its open battle (the facts
+  from `battle_retreat_facts` at the first decision, `may_ask`, the open question; dropped by the
+  settle), `auto_choice`/`answered` with `.facts(..)`, the settle's hidden step after `sides`
+  (`Local::hidden`: Auto Combat's turn with the cast, a question stopping it as `Told::Asked`).
+  `Seats`: `quick_combat(on)` (each human seat whose view differs, its turn awaited after),
+  `hidden_question`, `answer_hidden`, `fight_over`; a server's `GameAsked { seq: None }` kept as
+  the fight's question; a battle over counts as none for `owes_turn`. Play: the setting sent at
+  play's start (a hot seat's every human, a server's seat after its first observation) and at
+  the system options' close (`Session::dialog_closed` now fallible). `h3-map-view`: `Fight::hidden`
+  and `Defend::hidden` (`Hidden`: its questions and its result window with their milliseconds),
+  `Phase::Hidden` (`Loop::hidden_out`: no fade, the battle asked of the host at once,
+  `BattleAsked::hidden`, nothing in `battles`), its boxes over the map one after another
+  (`Told::Hidden`, `Told::HiddenResult`; the result's tune `Sound::tune`), `Loop::hidden_ask`,
+  `hidden_asked`, `add_hidden_answer`, `hidden_key` (the record player's key, `director`). The
+  window (`crate::hidden`): a pass per frame while a hidden battle is asked (the answer played, a
+  question laid out from the battle's first snapshot's hero, `boxes::question`'s text, the gold
+  `message_box_picture` 6), its end through the shown battle's return with nothing hosted (no
+  sound lent, no `BattleClosed`, the mouse kept), the result window laid out by
+  `h3_battle_client::results::window` from the battle's first and last snapshot
+  (`layouts/battle.toml` read at play's start); a record's boxes laid from the record before
+  the director runs (`hidden::record`). Tests: `h3-map-view` (a record's boxes and keys with the
+  tune, the host's live question and result as the headless loop's, the defended one's result
+  over the waiting view), `hot_seat` (a hidden battle played to its win, the question's Cancel
+  and OK), `remote::tests::auto` (Auto Combat won, the question's Cancel and the offer, the
+  setting, a hidden battle won with no seat, its question and offer answered; the loopback's
+  `Asker`), play's dialogs test (the setting at the close). `script::tests`' two pinned hashes
+  re-pinned: only the hash moved (`0x7bc8_3803_7422_29d9`, `0xc68e_e8ae_3f9c_aef2`, the commands
+  and days the same). Left for 4b: the runners and the reference; `crate::hidden`'s window code
+  and a record's boxes run in no test (no window, no installation in the unit tests);
+  `h3-map-view play` and `connect --window` lend no dialogs, so a runner sets Quick Combat only
+  through the shell's (or a flag 4b adds).

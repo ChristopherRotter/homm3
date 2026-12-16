@@ -3883,8 +3883,11 @@ pub(crate) fn window(
             // switch fades in; the battle handed over where the map does (`replay.battle_asked`).
             // A hidden one shows none (E24 M8 T6c): nothing loaded.
             let hidden = |n: u32| {
-                (found.iter())
-                    .any(|f| f.fight.as_ref().is_some_and(|f| f.battle == n && f.hidden.is_some()))
+                (found.iter()).any(|f| {
+                    f.fight
+                        .as_ref()
+                        .is_some_and(|f| f.battle == n && f.hidden.is_some())
+                })
             };
             let began = added.iter().find_map(|m| m.battle).filter(|&n| !hidden(n));
             if let (Some(n), Some(list)) = (began, &live_battles) {
@@ -4485,7 +4488,10 @@ pub(crate) fn window(
         // the switch.
         let hidden_over = match (session.as_deref_mut(), replay.battle_asked()) {
             (Some(s), Some(asked)) if asked.hidden && asked.at <= ms && pending.is_empty() => {
-                let before = (replay.hidden_asked(), start.host.as_ref().map(|h| h.hidden.len()));
+                let before = (
+                    replay.hidden_asked(),
+                    start.host.as_ref().map(|h| h.hidden.len()),
+                );
                 let over = crate::hidden::pass(
                     s,
                     &mut painter,
@@ -4494,7 +4500,10 @@ pub(crate) fn window(
                     ms,
                     &mut lines,
                 )?;
-                let after = (replay.hidden_asked(), start.host.as_ref().map(|h| h.hidden.len()));
+                let after = (
+                    replay.hidden_asked(),
+                    start.host.as_ref().map(|h| h.hidden.len()),
+                );
                 if before != after {
                     maker.recycle(next.take());
                 }
@@ -4539,69 +4548,71 @@ pub(crate) fn window(
                 };
                 (None, shown)
             } else {
-            let Some(seat) = s.battle(host_ms(win)) else {
-                return Err(format!(
-                    "{t} ms: the map handed over a battle the session does not hold (the record's \
+                let Some(seat) = s.battle(host_ms(win)) else {
+                    return Err(format!(
+                        "{t} ms: the map handed over a battle the session does not hold (the record's \
                      events {})",
-                    asked.battle
-                ));
-            };
-            let sound = audio.as_mut().and_then(|(library, player)| {
-                if paused {
-                    player.pause(false);
-                }
-                player.lend(library, &mut lines)
-            });
-            let run = battles::Run {
-                unattended,
-                by_hand: options.by_hand,
-                drawn_cursor: !look.hardware,
-                stop_ns: stop_ns.map(|s| started.saturating_add(s)),
-            };
-            let warning = audio
-                .as_ref()
-                .and_then(|(library, _)| library.sample(&tables.map.clock.sound).cloned());
-            let texts = &tables.texts;
-            let mut serve = |seat: &mut GameSeat, now: u64| -> Result<battles::Served, String> {
-                let refused = s.serve(seat)?;
-                let attacker = seat.seat() == h3_protocol::wire::Seat::Attacker;
-                let mut said = Vec::new();
-                if let Some(side) = s.side_clock(now, attacker) {
-                    let warnings = duel.get_or_insert_with(|| clock::DuelWarnings::new(side.base));
-                    if let Some(line) = warnings.poll(side.left, side.running) {
-                        said.push(clock::duel_text(texts, line));
+                        asked.battle
+                    ));
+                };
+                let sound = audio.as_mut().and_then(|(library, player)| {
+                    if paused {
+                        player.pause(false);
                     }
-                }
-                Ok(battles::Served { refused, said })
-            };
-            // The frames shown since its load began, and the latest of them (M5's follow-up,
-            // design §5.56: no freeze for loading content).
-            if let Some(from) = load_began.take() {
-                let since = report.late_us.get(from..).unwrap_or_default();
-                lines.push(format!(
+                    player.lend(library, &mut lines)
+                });
+                let run = battles::Run {
+                    unattended,
+                    by_hand: options.by_hand,
+                    drawn_cursor: !look.hardware,
+                    stop_ns: stop_ns.map(|s| started.saturating_add(s)),
+                };
+                let warning = audio
+                    .as_ref()
+                    .and_then(|(library, _)| library.sample(&tables.map.clock.sound).cloned());
+                let texts = &tables.texts;
+                let mut serve =
+                    |seat: &mut GameSeat, now: u64| -> Result<battles::Served, String> {
+                        let refused = s.serve(seat)?;
+                        let attacker = seat.seat() == h3_protocol::wire::Seat::Attacker;
+                        let mut said = Vec::new();
+                        if let Some(side) = s.side_clock(now, attacker) {
+                            let warnings =
+                                duel.get_or_insert_with(|| clock::DuelWarnings::new(side.base));
+                            if let Some(line) = warnings.poll(side.left, side.running) {
+                                said.push(clock::duel_text(texts, line));
+                            }
+                        }
+                        Ok(battles::Served { refused, said })
+                    };
+                // The frames shown since its load began, and the latest of them (M5's follow-up,
+                // design §5.56: no freeze for loading content).
+                if let Some(from) = load_began.take() {
+                    let since = report.late_us.get(from..).unwrap_or_default();
+                    lines.push(format!(
                     "{t} ms: since the battle's load began {} frames shown, the latest {} µs late",
                     since.len(),
                     since.iter().max().copied().unwrap_or(0)
                 ));
-            }
-            // What its first frame loaded (E24 M5 T12b), if it is this battle's; a load not done
-            // yet waited for (M5's follow-up, design §5.56).
-            if let Some(load) = loading.take() {
-                ahead = loaded(load, t, &mut painter, &mut lines)?;
-            }
-            let loaded = ahead
-                .take()
-                .filter(|(n, _)| *n == asked.battle)
-                .map(|(_, a)| a);
-            battles::host_game(
-                &mut *win,
-                list,
-                (seat, loaded),
-                &mut serve,
-                (sound, run),
-                warning.as_ref(),
-                &mut lines,
-            )?
+                }
+                // What its first frame loaded (E24 M5 T12b), if it is this battle's; a load not done
+                // yet waited for (M5's follow-up, design §5.56).
+                if let Some(load) = loading.take() {
+                    ahead = loaded(load, t, &mut painter, &mut lines)?;
+                }
+                let loaded = ahead
+                    .take()
+                    .filter(|(n, _)| *n == asked.battle)
+                    .map(|(_, a)| a);
+                battles::host_game(
+                    &mut *win,
+                    list,
+                    (seat, loaded),
+                    &mut serve,
+                    (sound, run),
+                    warning.as_ref(),
+                    &mut lines,
+                )?
             };
             // A plain cut's return (a battle no find tells) plays the loops and the map's track
             // again (E24 M5 T6a, design §5.24, §5.33); a switch's the map's return does.
@@ -4626,33 +4637,33 @@ pub(crate) fn window(
                     "{t} ms: the hidden battle's end came at {ms} ms, nothing hosted"
                 ));
             } else {
-            lines.push(format!(
-                "{t} ms: the battle hosted, {} frames shown, {}, the mouse at {}",
-                shown.frames,
-                shown
-                    .outcome
-                    .as_ref()
-                    .map_or_else(|| "not closed".to_owned(), |o| format!("closed: {o}")),
-                shown
-                    .pointer
-                    .map_or_else(|| "none".to_owned(), |(x, y)| format!("{x}, {y}"))
-            ));
-            // The system's cursor as the battle left it (E24 M5 T12c: the map's cursor unseen
-            // after a battle on Windows, not reproduced): the first map frame after it tells the
-            // map's again.
-            lines.push(format!(
-                "{t} ms: the battle left the hardware cursor {}, {}",
-                if win.hardware_cursor() {
-                    "made"
-                } else {
-                    "none"
-                },
-                if win.cursor_visible() {
-                    "shown"
-                } else {
-                    "hidden"
-                }
-            ));
+                lines.push(format!(
+                    "{t} ms: the battle hosted, {} frames shown, {}, the mouse at {}",
+                    shown.frames,
+                    shown
+                        .outcome
+                        .as_ref()
+                        .map_or_else(|| "not closed".to_owned(), |o| format!("closed: {o}")),
+                    shown
+                        .pointer
+                        .map_or_else(|| "none".to_owned(), |(x, y)| format!("{x}, {y}"))
+                ));
+                // The system's cursor as the battle left it (E24 M5 T12c: the map's cursor unseen
+                // after a battle on Windows, not reproduced): the first map frame after it tells the
+                // map's again.
+                lines.push(format!(
+                    "{t} ms: the battle left the hardware cursor {}, {}",
+                    if win.hardware_cursor() {
+                        "made"
+                    } else {
+                        "none"
+                    },
+                    if win.cursor_visible() {
+                        "shown"
+                    } else {
+                        "hidden"
+                    }
+                ));
             }
             cursor_after = look.hardware();
             // The window quit, or an unattended run's end, during it: the engine's battle stays

@@ -16,9 +16,9 @@ use h3_protocol::wire::game::{GameEvent, GameQuestion, Pos as WirePos};
 use h3_protocol::wire::{Outcome, ServerMessage, Side};
 
 use super::{Loopback, uploaded_asking, uploaded_pair};
+use crate::host::Host as _;
 use crate::hot_seat::tests::{hero, walk};
 use crate::play::tests::{MapFile, PEASANTS, peasants};
-use crate::host::Host as _;
 use crate::remote::Online;
 
 /// The seat's player: Red.
@@ -168,11 +168,20 @@ fn the_quick_combat_setting_goes_over_the_wire_where_it_differs() {
     assert_eq!(online.quick_combat(false), Ok(0));
     assert_eq!(online.quick_combat(true), Ok(1));
     assert_eq!(online.quick_combat(true), Ok(0));
-    assert!(online.seat(RED).unwrap().view.as_ref().unwrap().quick_combat);
+    assert!(
+        online
+            .seat(RED)
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap()
+            .quick_combat
+    );
     let set = |on| EngineCommand::QuickCombat { on };
     let journal = host.journal(1);
     let numbered = |c: &EngineCommand| {
-        (journal.iter()).any(|e| matches!(e, GameEntry::Numbered(p, _, command) if *p == RED && command == c))
+        (journal.iter())
+            .any(|e| matches!(e, GameEntry::Numbered(p, _, command) if *p == RED && command == c))
     };
     assert!(numbered(&set(true)) && !numbered(&set(false)));
 }

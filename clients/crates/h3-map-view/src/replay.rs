@@ -34,8 +34,8 @@ use h3_ui::town_gate::Open as TownGate;
 
 use crate::live::{Buttons, Cast, Stack};
 use crate::reach::{
-    AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked, Reach,
-    RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
+    AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
+    Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
 };
 use crate::sound::Cue;
 use crate::timeline::{

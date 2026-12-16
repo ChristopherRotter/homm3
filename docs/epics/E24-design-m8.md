@@ -2484,6 +2484,19 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   `BattleStarted`'s field in `h3-view`'s `game_record` and in `h3-battle-client`'s test literals
   (mechanical; named in the pull request).
 
+- **As built (stage 4a), where it differs** (the log's stage 4a): `Host::auto`'s number is
+  optional (none: the host numbers it, a hidden battle's answer; over the wire the seat's next);
+  a refusal other than `NoBattle` is `AutoPlayed::Refused` (told the battle seat, its turn its own
+  again), `NoBattle` nothing. A question's text is the battle client's (`boxes::question`: the
+  hero's type's name from the battle's first snapshot), its box the map's (`message_box_picture`
+  6 for the gold); the boxes open with the message box's default cursor and the result window
+  shows no clip (*provisional*). A hot seat's hidden question is no frame (`Told::Asked`), so a
+  hot seat's record holds none; the record player answers a server's record's questions as the
+  record shows them (an offer after the question its OK; the battle's leaving), *provisional*.
+  `Seats::owes_turn` counts a battle over as none (the window reads on through a hidden battle's
+  end before its return). `h3-map-view play` and `connect --window` lend no dialogs: only a
+  shell's sends a changed setting.
+
 **The tests** (by stage):
 
 - **Engine:** the command accepted out of turn, in a battle, under another's level-up and
