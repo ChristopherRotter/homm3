@@ -1,16 +1,17 @@
-//! Tests of a player's world's sight (E31 T6g, `world.rs`'s `Sight`): its planes and its windows
-//! read a row of eight columns at a time give what the tile-by-tile reads gave before them (the
-//! explored layer, the fringe of ADV-FOG-005, ADV-FOG-004's tiles seen whole under `ADV-QUIRK-1`,
-//! E08 decision 40's monster on the fringe), on maps of every width around a word's and anchors
-//! past every edge.
+//! Tests of a player's world's sight and gates (E31 T6g, `world.rs`): the sight's planes and its
+//! windows read a row of eight columns at a time give what the tile-by-tile reads gave before them
+//! (the explored layer, the fringe of ADV-FOG-005, ADV-FOG-004's tiles seen whole under
+//! `ADV-QUIRK-1`, E08 decision 40's monster on the fringe), on maps of every width around a word's
+//! and anchors past every edge; a kept Subterranean Gate leads where the game's does or nowhere.
 
 use proptest::prelude::*;
 
-use super::world::{heroes, owned, setup_with, world_rules};
+use super::teleporters::{at, teleporter_rules};
+use super::world::{SHOWN, heroes, owned, setup_with, world_rules};
 use super::*;
-use crate::fog::on_fringe;
+use crate::fog::{on_fringe, reveal};
 use crate::persistent::BitGrid;
-use crate::setup::TileMask;
+use crate::setup::{Holds, TileMask};
 use crate::state::world::Sight;
 
 /// Whether the tile-by-tile reads saw `pos` ([`Sight::sees`]'s model): explored, or on the
@@ -119,4 +120,50 @@ fn a_sight_without_explored_tiles_sees_nothing() {
     };
     assert!(!sight.shows(Pos::new(66, 3, 0)));
     assert_eq!(sight.sees(&object, true), 0);
+}
+
+// covers: ADV-TEL-002
+#[test]
+fn a_kept_gate_leads_where_the_games_does_or_nowhere() {
+    // The game pairs A (0, 0) with B below it and C (5, 0) with D below it (the walk's order: A
+    // takes the nearest on another level). Red sees A and D alone: paired anew they would lead to
+    // each other; in red's world each leads nowhere. Seen with its pair, a gate keeps it.
+    let rules = teleporter_rules();
+    let mut setup = crate::testing::world(&["gggggggg"; 8], 2, vec![]);
+    let gate = |anchor| ObjectSetup {
+        scenery: Default::default(),
+        anchor,
+        blocked: TileMask::from_bits(1),
+        visitable: TileMask::from_bits(1),
+        object_type: rules.1.object_type_by_key("t:underground_gate"),
+        amount: None,
+        drawn: TileMask::default(),
+        monster: None,
+        guards: None,
+        holds: Holds::Nothing,
+        owner: None,
+    };
+    let (a, b, c, d) = (at(0, 0, 0), at(0, 0, 1), at(5, 0, 0), at(5, 0, 1));
+    setup
+        .map
+        .objects
+        .extend([gate(a), gate(c), gate(b), gate(d)]);
+    let red = PlayerId::new(0);
+    let mut state = crate::testing::started(&rules, &setup).unwrap();
+    let pairs = state.map.channels();
+    assert_eq!((pairs.gate_pair(a), pairs.gate_pair(c)), (Some(b), Some(d)));
+    let sees = |state: &mut AdventureState, tile| reveal(state.explored_mut(red).0, tile, 0);
+    sees(&mut state, a);
+    sees(&mut state, d);
+    let world = state.world(&rules.0, &rules.1, red, &SHOWN);
+    let kept = world.map.channels();
+    assert_eq!(kept.gates().len(), 2);
+    assert_eq!((kept.gate_pair(a), kept.gate_pair(d)), (None, None));
+    sees(&mut state, b);
+    let world = state.world(&rules.0, &rules.1, red, &SHOWN);
+    let kept = world.map.channels();
+    assert_eq!(
+        (kept.gate_pair(a), kept.gate_pair(b), kept.gate_pair(d)),
+        (Some(b), Some(a), None)
+    );
 }

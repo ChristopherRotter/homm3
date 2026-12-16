@@ -16,7 +16,8 @@
 //!   a wandering monster's in either profile), whole, and since E31 T6e2 each it knows or one of
 //!   its heroes marked (its observation names them, seen or not); each blocker cut to the tiles the viewer
 //!   sees whole. Every per-object table moves with them; the guard flags, the teleporters' channels
-//!   and the static lists are computed again on what stays (an unseen monolith's exit is none).
+//!   and the static lists are computed again on what stays (an unseen monolith's exit is none; a
+//!   kept Subterranean Gate's pair the game's where the world keeps it, else none: E31 T6g).
 //! - **The towns' slots** (AI-Q82 (3)): every `TownId` up to the highest the viewer sees keeps its
 //!   place; an unseen one below it is a placeholder with no place on the map (the part's first
 //!   town type, no tile, no owner, no garrison, no hero); none past it.
@@ -300,6 +301,7 @@ impl AdventureState {
         let mut towns = 0;
         let all = map.objects.iter().chain(self.added_objects());
         for (index, object) in all.enumerate() {
+            // stub: AI-STUB-45 (no event kept: a fair hero may land a boat on an event's tile)
             let kept = if self.is_removed(index) || object.event().is_some() {
                 None
             } else if object.object_type.is_some() {
@@ -356,8 +358,12 @@ impl AdventureState {
         world.grail = viewer.shown.grail.map(|(at, _)| at);
         world.unseen_obelisks = map.obelisk_count().saturating_sub(world.obelisk_count());
         // Without the surfaces' check: a kept teleporter's visitable tile may lie under the deep
-        // fog, and the build checked the game's.
-        world.channels = super::channels::build::<false>(&world, part).unwrap_or_default();
+        // fog, and the build checked the game's. A kept gate leads where the game's does if the
+        // world keeps that gate too, else nowhere (E31 T6g: the kept gates paired anew sent a fair
+        // hero back and forth through one gate, the engine taking it to the game's pair).
+        world.channels = super::channels::build::<false>(&world, part)
+            .unwrap_or_default()
+            .with_gate_pairs(|tile| self.map.channels().gate_pair(tile));
         world.finish(part);
         (world, old_of, left_table(left))
     }
