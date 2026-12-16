@@ -222,7 +222,8 @@ struct Entry {
     visit: Vec<VisitEntry>,
     /// The visit's boxes and level-ups a build from the hall shows (E24 M7 T7c1, design-m7
     /// §7.59), as `visit` writes them: the recording's (the replay's engine game holds no
-    /// garrison hero, the harness's write).
+    /// garrison hero, the harness's write). With `--engine` the replay gives no build's visit
+    /// (its gap, `MCL-STUB-207`): play's (since T7c2, §7.60) is compared with no recording.
     #[serde(default)]
     build_visit: Vec<VisitEntry>,
     /// The heroes' moves the original refused (E24 M7 T3b, design §7.22): in play the engine's
@@ -1559,8 +1560,11 @@ fn replay(options: &Options) -> Result<String, String> {
                     shown.push(&link.item.0);
                     screen.give(town_of(&mut kit, &link.item, &towns)?);
                     // The build's visit (E24 M7 T7c1, design-m7 §7.59): the recording's boxes and
-                    // level-ups (its offers the kept dialogs'), as the opening's; with `--engine`
-                    // none (the engine's game holds no garrison hero; play's is T7c2's).
+                    // level-ups (its offers the kept dialogs'), as the opening's. With `--engine`
+                    // none, the replay's gap: its engine game holds the garrison hero on the map
+                    // (the harness's write), so play's `levels::visiting` on the build's events
+                    // would give the visitor's alone; the sequences stop at the first box's key.
+                    // stub: MCL-STUB-207 (the replay's build's visit with `--engine`)
                     if !options.engine {
                         screen.build_visit(visit_steps(&entry.build_visit, &mut ups, &texts)?);
                     }

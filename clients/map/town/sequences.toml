@@ -1048,7 +1048,7 @@ inputs = [
 # M6's dialogs over the town screen (E24 M7 T6d2; design §7.50, §7.51): the hero screen from a
 # portrait (mode 4) and its close, the right presses on the bars (the hero quick view at
 # (320, 370), the held creature dialog with the town), the creature dialog's Upgrade and its
-# question, a visit's level-ups. Ours draws none of them yet (`drawn = false` until T6d3).
+# question, a visit's level-ups. Drawn since T6d3 (design §7.52, §7.53).
 
 [[sequence]]
 id = "hero-screen"

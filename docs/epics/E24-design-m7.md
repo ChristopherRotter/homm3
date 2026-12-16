@@ -3288,10 +3288,13 @@ protocol change.
   another player's turn no `Switch`).
 - **Measured** (2026-12-15): the drawn town sequences 65 exact, the same digests;
   `played_town_sequences` 41 of 65 exact, line for line as the branch's base's (54ebd1b, built
-  apart): the 24 others the known kinds (the harness's written heroes, the status line, the hall's
-  opening, `dungeon-levels`' visit, §7.55), and none of the compared facts' growths, parts or
-  standing sets differs from the kept parts' (no recorded sequence has a ship; `castle-ship` is a
-  still, matched by the play test); play's 21 town games (the new
+  apart): the 24 others taken for the known kinds (the harness's written heroes, the status line,
+  the hall's opening, `dungeon-levels`' visit, §7.55) with no list of the expected failures; a
+  failed sequence prints none of its facts' notes, so the compared facts' growths, parts and
+  standing sets were seen equal to the kept parts' only in the sequences that reached their notes
+  (M7's closure found `town-hire-horde`'s and `hall-build-horde`'s failures to be a standing set
+  differing, R4-1; no recorded sequence has a ship; `castle-ship` is a still, matched by the play
+  test); play's 21 town games (the new
   `clients/map/games/town-ship.window.txt`: Ashford's screen with the ship, Down's
   `Switch { town: 1 }` and its answer, Exit) every frame read back exact, afresh and as the
   headless loop's; `clients/scripts/check.sh` whole (coverage: 0 missed regions, lines and
