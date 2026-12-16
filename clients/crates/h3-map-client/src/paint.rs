@@ -2893,7 +2893,8 @@ impl<'a> Painter<'a> {
     /// widened to it plus 40 where it is wider, 20 under it), centred on the screen; its frame
     /// (`dialog_frame_build` 0x48FF00, the size rounded up to 64) in the viewer's colours (its
     /// first draw, 0x554E90), the text at (20, 40), the creature as `network_wait_creature`
-    /// 0x554CF0 draws it (shadowed: a creature's DEF item). Its DEF and font decoded.
+    /// 0x554CF0 draws it (shadowed, at its canvas's corner, not cut: a creature's DEF item of no
+    /// size). Its DEF and font decoded.
     ///
     /// # Errors
     /// A file is not found or does not decode; the DEF has no group 0.
@@ -2973,7 +2974,8 @@ impl<'a> Painter<'a> {
                 i32_of(def_at[0] - i64::from(first.left)),
                 i32_of(def_at[1] - i64::from(first.top)),
             ],
-            size: [i32_of(dw), i32_of(dh)],
+            // Of no size: drawn at its canvas's corner, not cut (`h3_ui::ui::Draw::Placed`).
+            size: [0, 0],
             frame: 0,
             mirrored: false,
             group: 0,

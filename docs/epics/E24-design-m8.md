@@ -2214,6 +2214,16 @@ the commands held silently.
   shows its turn held (`Viewed::shows`, `level_waits`).
 - **The hot seat's seats tell `waits` too** (the in-process session's clock): another human's
   level-up there is asked in the view (§5.42), so the wait is a server's alone.
+- **The run-out's turn came in two reads** (the runner's second try): the server's default answer
+  is a command of its own in the viewer's turn; its events cleared the seat's `legal` and its
+  `GameTurn` came in a later read, so a pass between them took the turn for passed (the expiry's
+  box, then an End Turn of the view's at its close). A seat that acts and owes its `GameTurn`
+  shows its turn (`Seats::owes`, `Viewed::shows`).
+- **The wait's creature drawn by the dialog's creature drawer** (the runner's third try: drawn
+  above the box) centres group 2 across an item's box and cuts it at the canvas's row 275, which
+  a few creatures' moving frames pass (the Griffins', 281 and 294; the Gold Dragon's, 279): the
+  wait's creature is drawn at its canvas's corner, not cut (`h3_ui::ui::Draw::Placed`: a creature
+  DEF item of no size; h3-ui is common to the client lanes).
 - **The defended battle needs its attacker's walk in sight** (the runner's first try, a hero
   attacking from beside with no step: `MCL-STUB-39` in Blue's window): the runner's second hero
   steps first.
@@ -2224,9 +2234,9 @@ the commands held silently.
 `TurnTimer`); a heard warning's sound; `timeline::WaitBox`, `WAIT_STEP`, `Fight::defender_wait`,
 `Told::Wait`, `timeline/hold.rs` (`Loop::level_out`, `wait_end`, `level_open`, `wait_open`, the
 host's closes, the wait's steps); `Hosted::outs`, `Hosted::waited`; the replay's wrappers;
-`clock::KEYS`'s `map.wait.level-up`. h3-map-client: `Session::level_clock`, `turn_held`,
+`clock::KEYS`'s `map.wait.level-up`. h3-ui: `ui::Draw::Placed`. h3-map-client: `Session::level_clock`, `turn_held`,
 `level_wait`, `level_open`; play's (`Hosting::level_base`, `level_waits`, the wait's refusal);
-`Seats::owes_turn`; the window's `level_pass`, `laid_after`, `wait_creature`, the run-out and the
+`Seats::owes_turn`, `Seats::owes`; the window's `level_pass`, `laid_after`, `wait_creature`, the run-out and the
 wait's box at the return; `Painter::wait_box`; the loopback host's whole clock
 (`uploaded_clocked`, `uploaded_alone_clocked`). The defended battle's report line drops
 "untimed". `MCL-STUB-37` lifted; `MCL-Q109` new.
@@ -2261,3 +2271,5 @@ and its level-up runs out by the server's default; Red's timer runs again with i
 taken; both records the server's). h3-map-view: `a_network_game_s_wait_for_the_defender_s_level_up_holds_the_loser_s_leave`,
 `a_hosted_level_up_run_out_closes_with_the_server_s_offer`, `the_host_holds_the_turn_s_timer_and_places_it_after`,
 `a_warning_from_outside_sounds_as_the_turn_timer_s`, `the_replay_takes_the_host_s_holds_and_closes`.
+h3-ui: `a_placed_creature_is_drawn_at_its_canvas_uncut`, `a_creature_def_item_draws_its_group_and_frame_as_shown`
+(one of no size placed).

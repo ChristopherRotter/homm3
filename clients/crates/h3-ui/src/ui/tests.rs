@@ -522,6 +522,30 @@ creature = true
     assert_eq!(d.draws(&shown, "P.pal"), [creature(2, 0)]);
     shown.frames.insert(201, 3);
     assert_eq!(d.draws(&shown, "P.pal"), [creature(2, 3)]);
+    // E24 M8 T6b3: one of no size placed at its canvas's corner, not in a box.
+    let placed: Dialog = toml::from_str(
+        r#"
+place = [10, 20]
+
+[[items]]
+kind = "def"
+id = 203
+def = "CGARGO.def"
+at = [-150, -100]
+size = [0, 0]
+creature = true
+"#,
+    )
+    .unwrap();
+    shown.frames.insert(203, 4);
+    let at = Draw::Placed {
+        def: "CGARGO.def".to_string(),
+        group: 0,
+        frame: 4,
+        x: -140,
+        y: -80,
+    };
+    assert_eq!(placed.draws(&shown, "P.pal"), [at]);
 }
 
 #[test]
