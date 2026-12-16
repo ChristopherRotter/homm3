@@ -6857,8 +6857,14 @@ fn a_live_shipyard_s_dialog_and_its_boxes() {
         },
     };
     let tile = h3_map::model::Pos { x: 4, y: 6, z: 0 };
+    let answered = GameEvent::OfferAnswered {
+        player: 0,
+        object_type: 1,
+        anchor,
+        accepted: true,
+    };
     assert_eq!(
-        told(&visit(vec![(accept, vec![built])], Vec::new())),
+        told(&visit(vec![(accept, vec![answered, built])], Vec::new())),
         Some((asked(Some(tile)), Answered::Yes))
     );
     let decline = Answer::Offer {

@@ -4355,8 +4355,8 @@ impl Loop {
         }
         // A Shipyard's boat dialog's (E24 M6 T6a, design-m6 §6.31): the map stands still, the
         // boat steps at the frame deadline.
-        if self.shipyarding.is_some() {
-            self.shipyard_step(t);
+        if let Some(shipyarding) = self.shipyarding.take() {
+            self.shipyard_step(t, shipyarding);
             return;
         }
         // The mouse holding a button down runs the button's loop: the tick only (0x45641C); so
@@ -8785,21 +8785,18 @@ impl Loop {
     /// under it (recorded:
     /// `shipyard-build`'s boat at 180, 280, …, 580, the view's next step at 680 after the close at
     /// 600).
-    fn shipyard_step(&mut self, t: u32) {
-        if t < self.frame_at {
-            return;
-        }
-        let late = t - self.frame_at;
-        self.frame_at = self
-            .frame_at
-            .saturating_add(h3_ui::shipyard::STEP_MS.max(late));
-        if let Some(shipyarding) = &mut self.shipyarding {
+    fn shipyard_step(&mut self, t: u32, mut shipyarding: Shipyarding) {
+        if t >= self.frame_at {
+            let late = t - self.frame_at;
+            self.frame_at = self
+                .frame_at
+                .saturating_add(h3_ui::shipyard::STEP_MS.max(late));
             let mut open = (*shipyarding.open).clone();
-            if open.step() {
-                shipyarding.open = Arc::new(open);
-                self.drawn.shipyard = Some(Arc::clone(&shipyarding.open));
-            }
+            open.step();
+            shipyarding.open = Arc::new(open);
+            self.drawn.shipyard = Some(Arc::clone(&shipyarding.open));
         }
+        self.shipyarding = Some(shipyarding);
     }
 
     /// An action while a Shipyard's boat dialog shows (its modal loop, design-m6 §6.31): the
