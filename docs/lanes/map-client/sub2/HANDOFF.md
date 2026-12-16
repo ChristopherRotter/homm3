@@ -37,7 +37,7 @@ lane HANDOFF's (three sessions).
   MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T8's #1708 (`map-client/e24-m7-t8`, not cross-lane) and the inbox's
+- **Open pull requests:** T8's #1710 (`map-client/e24-m7-t8`, not cross-lane) and the inbox's
   E09 T92d read-in (`TWN-STUB-23`) #1707 (`map-client/e24-m7-twn-stub-23`, not cross-lane;
   CI green); watch both until they merge (each appends a design section, §7.61 and §7.62, and
   touches the epic's M7 lines: the second to merge takes `master` in, both kept), then correct
