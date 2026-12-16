@@ -34,6 +34,8 @@ use crate::{
     TownView, Viewer, apply, observe, project, reveal,
 };
 
+mod visions;
+
 const RED: PlayerId = PlayerId::new(0);
 const BLUE: PlayerId = PlayerId::new(1);
 const T0: TownId = TownId::new(0);

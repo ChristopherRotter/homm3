@@ -1041,7 +1041,10 @@ pub enum GameEvent {
     /// `TownCaptured` and `TilesRevealed`: the owner, the day's mark, the Capitol's limit, the
     /// garrison emptied, a Tavern's two owners' levels), a siege's merge (after its
     /// `StackChanged`), a garrison's battle (after its `BattleEnded`), the day's start (the marks
-    /// cleared). Not told: a change of Visions' reach (`TWN-STUB-13`). Seen by `player`.
+    /// cleared); since E12 T30 after a command whose change of the viewer's Visions' reach
+    /// flipped the town's top level (TWN-VEW-003: a step, a cast, a Visions creature joining or
+    /// leaving, the Power, a defeat, the new day's clear), after the command's events, but where
+    /// the command told it already at that level (`TWN-STUB-13` lifted). Seen by `player`.
     TownChanged {
         /// The player told: the viewer.
         player: PlayerId,
@@ -1271,7 +1274,8 @@ pub enum GameEvent {
     /// exchange's army command (after its `StackChanged`), its capture (after its `ObjectFlagged`
     /// and `TilesRevealed`, before its `ExchangeOpened`: every viewer's), and a change of a
     /// viewer's level by its Taverns (a Tavern's build, a town's capture: after the towns'
-    /// `TownChanged`). Not told: a change of Visions' reach (`TWN-STUB-13`). Seen by `player`.
+    /// `TownChanged`), and since E12 T30 a change of the viewer's Visions' reach that flipped its
+    /// top level, as a town's (after the towns' told for it). Seen by `player`.
     GarrisonChanged {
         /// The player told: the viewer.
         player: PlayerId,
@@ -1498,7 +1502,9 @@ pub fn apply<S: Sink>(
 }
 
 /// Runs `step` and tells what it changed that the events do not (a sink that keeps events alone,
-/// [`Sink::RECORDS`]; [`apply`]'s tells): the allies' visits it starts or ends (E10 T3c2,
+/// [`Sink::RECORDS`]; [`apply`]'s tells): since E12 T30 the views of towns and map garrisons whose
+/// top level its change of a viewer's Visions' reach flipped (`crate::visions::Moved`, but those
+/// `step` told already at that level: [`Watch`]), the allies' visits it starts or ends (E10 T3c2,
 /// TWN-VEW-004), the armies the owners' allies see (E10 T3b2, GAM-TEM-004), and the heroes'
 /// movement (SRV-Q26 (b)) and, since E08 T115a, their battle bonuses and timed marks.
 ///
@@ -1509,14 +1515,23 @@ fn told<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,
     sink: &mut S,
-    step: impl FnOnce(&mut GameState, &mut S) -> Result<(), GameCommandError>,
+    step: impl FnOnce(&mut GameState, &mut Watch<'_, S>) -> Result<(), GameCommandError>,
 ) -> Result<(), GameCommandError> {
     let own = S::RECORDS.then(|| state.adventure().own_heroes());
     let team = S::RECORDS
         .then(|| crate::team::TeamArmies::of(state))
         .flatten();
     let visits = S::RECORDS.then(|| crate::town::Visits::of(state)).flatten();
-    step(state, sink)?;
+    let moved = S::RECORDS.then(|| crate::visions::Moved::of(state, rules));
+    let mut watch = Watch {
+        sink,
+        shown: crate::visions::Shown::default(),
+    };
+    step(state, &mut watch)?;
+    let Watch { sink, shown } = watch;
+    if let Some(moved) = moved {
+        moved.tell(state, rules, &shown, sink);
+    }
     if let Some(visits) = visits {
         visits.tell(state, rules, sink);
     }
@@ -1527,6 +1542,34 @@ fn told<S: Sink>(
         own.tell(state.adventure(), &mut AdventureSink(sink));
     }
     Ok(())
+}
+
+/// [`told`]'s sink while its step runs (E12 T30): every event and battle passes on to the sink;
+/// for a sink that keeps events the views of towns and map garrisons told are noted
+/// (`crate::visions::Shown`), so that a view whose top level the step's change of Visions' reach
+/// flipped is not told again at the level the step told it.
+pub(crate) struct Watch<'a, S> {
+    /// The command's sink.
+    sink: &'a mut S,
+    /// The views told so far.
+    shown: crate::visions::Shown,
+}
+
+impl<S: Sink> Sink for Watch<'_, S> {
+    const RECORDS: bool = S::RECORDS;
+
+    #[inline]
+    fn emit(&mut self, event: GameEvent) {
+        if S::RECORDS {
+            self.shown.note(&event);
+        }
+        self.sink.emit(event);
+    }
+
+    #[inline]
+    fn battle_ended(&mut self, battle: &OpenBattle) {
+        self.sink.battle_ended(battle);
+    }
 }
 
 /// The actor the game's hold judges `actor`'s `command` by: a system command for a player as

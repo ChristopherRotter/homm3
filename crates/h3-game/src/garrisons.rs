@@ -50,7 +50,7 @@ pub(crate) fn garrison_views(
 ) -> Vec<MapGarrisonView> {
     let adventure = state.adventure();
     let mut seer = Seer::new(state, rules, viewer);
-    garrisons(state)
+    indices(state)
         .filter_map(|index| seer.view(index, |pos| adventure.is_explored(viewer, pos)))
         .collect()
 }
@@ -72,7 +72,7 @@ pub(crate) fn revealed(
         (now.width(), now.height(), now.levels()) == (since.width(), since.height(), since.levels())
     });
     let mut seer = Seer::new(state, rules, viewer);
-    garrisons(state)
+    indices(state)
         .filter(|&index| !fits || !map.objects()[index].tiles(map).any(|pos| since.get(pos)))
         .filter_map(|index| seer.view(index, |pos| adventure.is_explored(viewer, pos)))
         .collect()
@@ -96,7 +96,7 @@ pub(crate) fn lost_garrisons(
     let Some(now) = (adventure.explored(viewer)).filter(|now| fits(now) && *now != since) else {
         return Vec::new();
     };
-    garrisons(state)
+    indices(state)
         .filter_map(|index| {
             let object = &map.objects()[index];
             let saw = object.tiles(map).any(|pos| since.get(pos));
@@ -112,7 +112,7 @@ pub(crate) fn lost_garrisons(
 /// The object indices of the map's garrisons, in object order: the ownable objects holding a
 /// garrison (`h3_adventure::Holds::Garrison`, whose removable flag is answered). The map's own
 /// objects only: none is added in play.
-fn garrisons(state: &GameState) -> impl Iterator<Item = usize> + '_ {
+pub(crate) fn indices(state: &GameState) -> impl Iterator<Item = usize> + '_ {
     let adventure = state.adventure();
     adventure
         .map()
@@ -192,9 +192,10 @@ impl<'a> Seer<'a> {
 /// move a garrison's view (its battle's end, an exchange's command, a Tavern's build or a town's
 /// capture, which move its viewers' levels) takes the views before it ([`Self::before`]) and
 /// tells the changed ones after it ([`Self::tell`]); a capture, which changes the garrison's owner
-/// for every viewer, tells each viewer's view after it ([`tell_all`]). Not told: a view that
-/// Visions' reach changes (`TWN-STUB-13`, as a town's), and a garrison the viewer comes to see by
-/// exploring ([`revealed`]).
+/// for every viewer, tells each viewer's view after it ([`tell_all`]); a view that Visions' reach
+/// changes is told after the command since E12 T30 ([`tell_views`], `crate::visions::Moved`,
+/// `TWN-STUB-13` lifted, as a town's). Not told: a garrison the viewer comes to see by exploring
+/// ([`revealed`]).
 #[derive(Debug, Default)]
 pub(crate) struct Told(Vec<(PlayerId, Vec<Seen>)>);
 
@@ -223,7 +224,7 @@ impl Told {
                 .map(|viewer| {
                     let all = every.contains(&viewer);
                     let mut seer = Seer::new(state, rules, viewer);
-                    let views = self::garrisons(state)
+                    let views = indices(state)
                         .filter(|index| all || garrisons.contains(index))
                         .map(|index| {
                             let explored = |pos| adventure.is_explored(viewer, pos);
@@ -240,8 +241,6 @@ impl Told {
     /// it differs from the one before and the viewer sees the garrison ([`tell`]), in the same
     /// order.
     pub(crate) fn tell<S: Sink>(self, state: &GameState, rules: &GameRuleset, sink: &mut S) {
-        // stub: TWN-STUB-13 (a change of Visions' reach, a hero's step or army or Power, is not
-        // told for a map garrison either: only these changes are)
         let adventure = state.adventure();
         for (viewer, views) in self.0 {
             let mut seer = Seer::new(state, rules, viewer);
@@ -277,6 +276,27 @@ pub(crate) fn tell_all<S: Sink>(
             view.map(|view| (viewer, view))
         });
     for (viewer, view) in views {
+        tell(viewer, &view, sink);
+    }
+}
+
+/// Tells `viewer` its view of each map garrison at the object indices `garrisons` it sees (an
+/// explored tile; the others are left out), in their order: the garrisons whose top level a
+/// change of Visions' reach flipped (ADV-GAR-006; E12 T30, increment 3's design note §47;
+/// `crate::visions::Moved`).
+pub(crate) fn tell_views<S: Sink>(
+    state: &GameState,
+    rules: &GameRuleset,
+    viewer: PlayerId,
+    garrisons: &[usize],
+    sink: &mut S,
+) {
+    let adventure = state.adventure();
+    let mut seer = Seer::new(state, rules, viewer);
+    let views = garrisons
+        .iter()
+        .filter_map(|&index| seer.view(index, |pos| adventure.is_explored(viewer, pos)));
+    for view in views {
         tell(viewer, &view, sink);
     }
 }

@@ -430,7 +430,8 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
   record, garrison or owner, or of what a viewer's level counts (its Taverns), takes
   `Told::before` of the touched towns (and of every town by the players whose Taverns it may
   count) before the write and `Told::tell` after it; the plans' told-views property folds the
-  views strictly and fails on an untold change (Visions' reach is `TWN-STUB-13`'s, exempt).
+  views strictly and fails on an untold change (since E12 T30 Visions' reach too: `h3_game::apply`
+  tells a view whose top level a command's change of the reach flipped, `visions::Moved`).
   `Told` reads nothing for a sink that keeps nothing: test a hook with a `Vec` sink. Since E09
   T28b2 a town's garrison view is its upper bar: a write of a garrison hero's army (an army
   command naming it, its battle's end, its Necromancy) is a write of its town's view
