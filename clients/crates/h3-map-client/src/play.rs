@@ -4664,13 +4664,33 @@ pub(crate) mod tests {
         town.tick(400);
         let lines = town.report();
         assert!(!told(&lines, "the visit's"), "{lines:?}");
-        // The hall's building, the Academy's slot, Build (`hall-build-scholars`' points): the
-        // build's visit's two boxes and two level-ups, the garrison hero's first.
+        // The hall's building; a right press on the Academy's slot holds its popup, no cursor
+        // drawn, its release the hall again; the slot's dialog, Escape its Cancel (E24 M7 T8,
+        // R2-2).
         click(&mut town, 500, (89, 266));
-        town.tick(700);
+        town.tick(600);
+        let right = |town: &mut dyn Dialog, now: u64, down: bool| {
+            let event = if down {
+                Event::Key(Key::RightButton)
+            } else {
+                Event::KeyUp(Key::RightButton)
+            };
+            town.input(&Input::Event(event, None), now);
+        };
+        town.input(&point((400, 280)), 600);
+        right(&mut town, 600, true);
+        assert!(town.hides_cursor());
+        right(&mut town, 650, false);
+        assert!(!town.hides_cursor());
         click(&mut town, 700, (400, 280));
+        key(&mut town, 750, Key::Escape);
+        let lines = town.report();
+        assert!(!told(&lines, "not modelled"), "{lines:?}");
+        // The Academy's slot, Build by Enter (`hall-build-scholars`' points but Build's click):
+        // the build's visit's two boxes and two level-ups, the garrison hero's first.
+        click(&mut town, 800, (400, 280));
         town.tick(900);
-        click(&mut town, 900, (279, 501));
+        key(&mut town, 900, Key::Return);
         town.tick(1000);
         let lines = town.report();
         assert!(told(&lines, "Build"), "{lines:?}");

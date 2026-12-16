@@ -3025,6 +3025,14 @@ impl<'f, 's> Hosted<'f, 's> {
             Event::KeyUp(SdlKey::RightButton) if self.screen.window_open().is_some() => {
                 Some(Input::RightRelease(self.mouse))
             }
+            // The right button over the hall (E24 M7 T8, R2-2): a slot's building's dialog held as
+            // a popup until its release.
+            Event::Key(SdlKey::RightButton) if self.screen.hall_open().is_some() => {
+                Some(Input::RightPress(self.mouse))
+            }
+            Event::KeyUp(SdlKey::RightButton) if self.screen.hall_open().is_some() => {
+                Some(Input::RightRelease(self.mouse))
+            }
             // A right press on the bars (E24 M7 T6d4, design-m7 §7.54; `town_screen_bars_right`
             // 0x5D4060): a portrait's frame with its hero holds the hero's quick view, a slot with
             // a stack its creature dialog with the town; the rest of the town screen's held boxes

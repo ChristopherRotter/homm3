@@ -1457,7 +1457,10 @@ the original's in effect then, and every number its timeline holds), no `drawn =
   was refused as `OfferedAs(19)`, and 19 requires 39: never buildable. Only a horde is offered as
   its upgraded horde now (TWN-BLD-003); the adventure replays and the bot reports unchanged.
 - **Not drawn yet:** the hall in play (T4d); a right press in the hall (the popup; recorded as a
-  still only), the kingdom bar's boxes, the dialog's keys.
+  still only), the kingdom bar's boxes, the dialog's keys. *Since T8 (R2-2):* the popup (held until
+  the right button's release, the hall's hover at the mouse then, no cursor) and the dialog's keys
+  (Enter presses an enabled Build, Escape Cancel, each acting at the release, as the Blacksmith's)
+  are modelled and played, provisional (M7's review list); the kingdom bar's boxes `MCL-STUB-206`.
 
 ### 7.29 The hall in play (M7 T4d1, 2026-12-08)
 

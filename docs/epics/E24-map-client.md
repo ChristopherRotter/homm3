@@ -723,6 +723,11 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
   (`Screen::visit_next`; a move during the show itself still hovers at its end, none recorded);
   the replay's facts after a build keep the bars shown before it (`TownShown::keep_bars`: a build
   moves no hero and no creature).
+- The hall's popup and its building's dialog's keys (M7 T8, R2-2, *provisional*, not recorded;
+  design §7.25, §7.28): a right press on a slot holds its dialog as the still `build-popup`'s
+  (no cursor), every input dropped until the release, which shows the hall again with its hover
+  at the mouse; Enter presses an enabled Build, Escape Cancel, each acting at its key's release
+  (the Blacksmith's pair); the kingdom bar's boxes over the hall not modelled (`MCL-STUB-206`).
 - The town screen's closure fixes (M7 T8, *provisional*; design §7.9, §7.16, §7.19): the keys
   dropped while an arrow is held (`h3_ui::input`'s rule; the original's loop not read for keys);
   a switch's mouse moves dropped, their point kept (the load's hover at the mouse; whether the

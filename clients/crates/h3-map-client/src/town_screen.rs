@@ -431,7 +431,8 @@ impl<'a> Kit<'a> {
     /// The cursor `screen` shows and where (its x as the original draws it): none during a fade,
     /// a switch, a held box (`popup_run_held` hides the mouse), a held creature dialog (E24 M7
     /// T6a3: a creature type's over the Transformer; T6d3: a bar's stack's) or a bar's hero's held
-    /// quick view (T6d3); a message box's own over an OK box; else the busy or the arrow frame of
+    /// quick view (T6d3), the hall's slot's popup (E24 M7 T8, R2-2); a message box's own over an
+    /// OK box; else the busy or the arrow frame of
     /// `cradvntr.def`.
     #[must_use]
     pub fn cursor(&self, screen: &Screen<'_>) -> Option<(&Cursor, [i32; 2])> {
@@ -440,6 +441,7 @@ impl<'a> Kit<'a> {
             || screen.fading_out().is_some()
             || screen.switching()
             || screen.popup.as_ref().is_some_and(|p| p.held)
+            || screen.hall_held()
             || matches!(
                 screen.window(),
                 Some(sequence::Window::Held | sequence::Window::Quick)
