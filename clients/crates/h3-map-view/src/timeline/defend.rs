@@ -205,6 +205,7 @@ impl Loop {
             find: NO_FIND,
             fight,
             rest: None,
+            hidden: super::Hidden::default(),
             answered: 0,
         });
     }

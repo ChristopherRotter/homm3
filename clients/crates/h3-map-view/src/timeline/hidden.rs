@@ -23,9 +23,8 @@ impl Loop {
         if let Some(switching) = &mut self.switching
             && switching.phase == Phase::Hidden
             && switching.fight.battle == battle
-            && let Some(hidden) = &mut switching.fight.hidden
         {
-            hidden.asks.push(ask.clone());
+            switching.hidden.asks.push(ask.clone());
         }
     }
 
@@ -59,9 +58,11 @@ impl Loop {
         else {
             return None;
         };
-        let hidden = self.switching.as_ref()?.fight.hidden.as_ref()?;
-        let answer = hidden.asks.get(*k)?.answer?;
-        Some(if answer { Key::Ok } else { Key::Cancel })
+        let ask = (self.switching.as_ref()).and_then(|s| s.hidden.asks.get(*k));
+        ask.and_then(|a| a.answer).map(|ok| match ok {
+            true => Key::Ok,
+            false => Key::Cancel,
+        })
     }
 }
 

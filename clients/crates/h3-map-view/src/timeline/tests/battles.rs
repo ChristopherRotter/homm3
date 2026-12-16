@@ -698,6 +698,7 @@ fn what_a_battle_s_end_leaves() {
             find: 1,
             fight: fight(0, after),
             rest: None,
+            hidden: Hidden::default(),
             answered: 0,
         };
         l.after_battle(2, switching).unwrap();
@@ -1658,6 +1659,7 @@ fn a_guards_battle_s_rest_waits_for_the_winner_s_level_ups() {
         find: 0,
         fight: fight(0, AfterBattle::Boxes),
         rest: Some(Box::new(stale.clone())),
+        hidden: Hidden::default(),
         answered: 0,
     });
     l.add_rest(9, &renewed);
@@ -1930,4 +1932,181 @@ fn a_hosted_level_up_run_out_closes_with_the_server_s_offer() {
     l.host = Some(Arc::new(Hosted::default()));
     l.run(1310, &[]).unwrap();
     assert!(l.boxed() && l.level_open().is_none());
+}
+
+use crate::reach::HiddenAsked;
+use h3_ui::message::Key;
+
+/// A hidden battle's boxes (E24 M8 T6c): a retreat's question and an offer, answered `answers`,
+/// at `asked`, then the result window at `ended` with the win's tune.
+fn hidden(asked: u32, answers: [Option<bool>; 2], ended: Option<u32>) -> Hidden {
+    let ask = |text: &str, answer| HiddenAsk {
+        at: asked,
+        dialog: laid(text, Style::OkCancel),
+        answer,
+    };
+    Hidden {
+        asks: vec![ask("Retreat?", answers[0]), ask("Save the army?", answers[1])],
+        result: ended.map(|at| HiddenResult {
+            at,
+            dialog: laid("Victory.", Style::Ok),
+            track: "win battle".into(),
+        }),
+    }
+}
+
+#[test]
+fn a_record_s_hidden_battle_shows_its_boxes_over_the_map_then_its_result() {
+    // E24 M8 T6c (design-m8 §8.39): the record's walk onto the Peasants begins a hidden battle (the
+    // viewer's Quick Combat): no switch and no battle handed over; at the walk's end its boxes over
+    // the map as the walk left it, one after another, each answered by the record player with the
+    // record's key (the retreat's OK, the offer's Cancel), the result window last with its tune;
+    // its OK the map's return as after a shown battle's fade in, the Peasants taken off.
+    let mut start = as_record("battle-won", vec![record_walk(AT, Some(BATTLE))]);
+    start.sound = Some(crate::sound::tests::sound(crate::sound::tests::tiles(
+        36,
+        |_, _| 2,
+        |_, _| None,
+    )));
+    let boxes = hidden(0, [Some(true), Some(false)], Some(0));
+    start.finds[0].fight = Some(Fight {
+        hidden: Some(boxes.clone()),
+        ..fight(0, AfterBattle::Taken)
+    });
+    let walk = Command::Walk { hero: 1, to: AT };
+    let (d, l) = directed(&start, &[walk]);
+    assert!(l.battles().is_empty() && d.battles.is_empty());
+    let keys: Vec<Key> = (d.actions.values().flatten())
+        .filter_map(|a| match a {
+            Action::BoxKey(key) => Some(*key),
+            Action::BattleClosed => panic!("a hidden battle closed: {:?}", d.actions),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(keys, [Key::Ok, Key::Cancel, Key::Ok]);
+    assert!(l.switching.is_none() && l.boxed.is_none() && l.idle());
+    assert!(l.drawn().gone.contains(&OBJECT));
+    // Step by step: each box over the map, never a switch; the tune at the result's opening.
+    let pressed: Vec<u32> = (d.actions.iter())
+        .filter(|(_, a)| a.iter().any(|a| matches!(a, Action::BoxKey(_))))
+        .map(|(&t, _)| t)
+        .collect();
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let mut cues = Vec::new();
+    let mut seen = Vec::new();
+    for t in 1..=d.end {
+        l.run(t, d.actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+        cues.extend(l.take_cues());
+        assert_eq!(l.drawn().switch, None, "{t}");
+        if pressed.contains(&(t + 1)) {
+            seen.push((l.drawn().message.clone(), l.hidden_key()));
+        }
+    }
+    let dialogs = [&boxes.asks[0].dialog, &boxes.asks[1].dialog];
+    let result = &boxes.result.as_ref().unwrap().dialog;
+    assert_eq!(
+        seen,
+        [
+            (Some(dialogs[0].clone()), Some(Key::Ok)),
+            (Some(dialogs[1].clone()), Some(Key::Cancel)),
+            (Some(result.clone()), None),
+        ]
+    );
+    assert!(
+        cues.iter()
+            .any(|(_, c)| *c == Cue::Music("win battle".into())),
+        "{cues:?}"
+    );
+    // No host: nothing asked of one, nothing kept.
+    assert_eq!((l.battle_asked(), l.hidden_asked()), (None, None));
+    let asked = HiddenAsked {
+        at: 1,
+        battle: BATTLE,
+        k: 0,
+        ok: true,
+    };
+    l.hidden_ask(BATTLE, &boxes.asks[0]);
+    l.add_hidden_answer(&asked);
+    assert!(l.host.is_none() && l.hidden_key().is_none());
+}
+
+#[test]
+fn a_live_hidden_battle_shows_the_host_s_question_and_result_over_the_map() {
+    // E24 M8 T6c (design-m8 §8.39): live, the key's step onto the Peasants a hidden battle's: at
+    // its visit (100) no switch, the battle asked of the host at once (hidden), the map standing
+    // still. The host's question told at 200 opens over the map then; its OK at 300 is the answer
+    // the host plays (asked once: the loop run again asks it no more). The result given with its
+    // window at 500 opens then; its OK the Peasants taken off. Every change as the headless
+    // loop's of the start with the host's facts (the window's check).
+    let found = Found {
+        fight: Some(Fight {
+            hidden: Some(Hidden::default()),
+            ..fight(-1, AfterBattle::Stays)
+        }),
+        ..battled("battle-won")
+    };
+    let mut start = live("battle-won", record_walk(AT, Some(BATTLE)), vec![found]);
+    let actions = stepped(Direction::North, &[]);
+    let mut replay = Replay::new(rules(Bugs::Original), &start, actions).unwrap();
+    let mut shown = vec![replay.at(150).unwrap()];
+    let asked = replay.battle_asked().unwrap();
+    assert_eq!(
+        asked,
+        BattleAsked {
+            at: 100,
+            battle: BATTLE,
+            switch: true,
+            hidden: true,
+        }
+    );
+    assert_eq!((shown[0].drawn.switch.clone(), shown[0].drawn.message.clone()), (None, None));
+    let boxes = hidden(200, [None, None], Some(500));
+    let ask = boxes.asks[0].clone();
+    replay.hidden_ask(BATTLE, &ask);
+    start.add_hidden_ask(BATTLE, &ask);
+    shown.push(replay.at(199).unwrap());
+    assert_eq!(shown[1].drawn.message, None);
+    shown.push(replay.at(250).unwrap());
+    assert_eq!(shown[2].drawn.message, Some(ask.dialog.clone()));
+    replay.give(300, Action::BoxKey(Key::Ok));
+    replay.give(360, Action::BoxKeyUp(Key::Ok));
+    shown.push(replay.at(400).unwrap());
+    let answered = replay.hidden_asked().unwrap();
+    assert_eq!(
+        (answered.battle, answered.k, answered.ok),
+        (BATTLE, 0, true)
+    );
+    assert_eq!(shown[3].drawn.message, None);
+    replay.add_hidden_answer(&answered);
+    start.add_hidden_answer(&answered);
+    assert_eq!(replay.hidden_asked(), None);
+    // The result given: the battle over, its window over the map at 500.
+    let won = Fought {
+        fight: Fight {
+            hidden: Some(Hidden {
+                asks: Vec::new(),
+                result: boxes.result.clone(),
+            }),
+            ..fight(0, AfterBattle::Taken)
+        },
+        ..given(0, AfterBattle::Taken, None)
+    };
+    start.add_battle(BATTLE, Some(&won), None);
+    replay.add_battle(asked, Some(&won), None);
+    assert_eq!(replay.battle_asked(), None);
+    assert_eq!(replay.hidden_asked(), None);
+    shown.push(replay.at(499).unwrap());
+    assert_eq!(shown[4].drawn.message, None);
+    shown.push(replay.at(550).unwrap());
+    let result = boxes.result.as_ref().unwrap().dialog.clone();
+    assert_eq!(shown[5].drawn.message, Some(result));
+    replay.give(600, Action::BoxKey(Key::Ok));
+    replay.give(660, Action::BoxKeyUp(Key::Ok));
+    shown.push(replay.at(1_600).unwrap());
+    let actions = replay.actions().clone();
+    assert!(as_headless(&shown, &start, &actions));
+    let l = run_start(&start, &actions, 1_600);
+    assert!(l.drawn().gone.contains(&OBJECT));
+    assert!(l.switching.is_none() && l.battles().is_empty());
 }

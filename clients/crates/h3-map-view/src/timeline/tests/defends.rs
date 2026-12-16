@@ -9,7 +9,7 @@ use super::seats::seated_by;
 use super::turns::laid;
 use super::*;
 
-use h3_ui::message::Style;
+use h3_ui::message::{Key, Style};
 
 use crate::live::{ChosenHero, HeroStatus, Turn};
 use crate::reach::{BattleAsked, Hosted};
@@ -607,4 +607,68 @@ fn a_beaten_hero_leaves_its_list_its_selections_moved_past_it() {
     let before = l.clone();
     l.leave_list(7);
     assert_eq!(l.chosen, before.chosen);
+}
+
+#[test]
+fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
+    // E24 M8 T6c (design-m8 §8.39): the waiting viewer's Quick Combat hides the computer's attack:
+    // at its walk's end (1660) no box, no cover and no switch, the battle asked of the host at
+    // once (hidden), the map standing still. Its end given after it with its result window at
+    // 2000, which opens over the waiting view then; its OK the map's side of the battle's end as
+    // after a shown one (the viewer's hero gone, the computer's turn on to the viewer's next
+    // day). Every change as the headless loop's of the start with the host's facts.
+    let (mut start, actions, end) = network(None);
+    if let Some(defend) = &mut start.turns[0].walks[0].defend {
+        defend.hidden = Some(Hidden::default());
+    }
+    let window = laid("Defeat.", Style::Ok);
+    let end = Defend {
+        hidden: Some(Hidden {
+            asks: Vec::new(),
+            result: Some(HiddenResult {
+                at: 2_000,
+                dialog: window.clone(),
+                track: "losecombat".into(),
+            }),
+        }),
+        ..end
+    };
+    let mut replay = Replay::new(rules(Bugs::Original), &start, actions).unwrap();
+    let mut shown: Vec<Change> = vec![replay.at(1_700).unwrap()];
+    let asked = replay.battle_asked().unwrap();
+    assert_eq!(
+        asked,
+        BattleAsked {
+            at: 1660,
+            battle: NETWORK,
+            switch: true,
+            hidden: true,
+        }
+    );
+    assert_eq!(shown[0].drawn.switch, None);
+    assert!(shown[0].drawn.cover.is_none());
+    start.add_defended(&end);
+    replay.add_defended(&end);
+    start.add_battle(NETWORK, None, None);
+    replay.add_battle(asked, None, None);
+    shown.push(replay.at(1_999).unwrap());
+    assert_eq!(shown[1].drawn.message, None);
+    shown.push(replay.at(2_050).unwrap());
+    assert_eq!(shown[2].drawn.message, Some(window));
+    replay.give(2_100, Action::BoxKey(Key::Ok));
+    replay.give(2_160, Action::BoxKeyUp(Key::Ok));
+    shown.push(replay.at(8_000).unwrap());
+    let actions = replay.actions().clone();
+    assert!(as_headless(&shown, &start, &actions));
+    let mut l = attacked_to(&start, &actions, 2_160);
+    assert!(l.switching.is_none() && l.battles().is_empty());
+    let mut t = 2_160;
+    while l.dissolving.is_none() {
+        t += 1;
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert_eq!(l.drawn().left, [0]);
+    let l = attacked_to(&start, &actions, 8_000);
+    assert!(l.ai.is_none() && l.next_turn == 2);
 }

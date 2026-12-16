@@ -2967,7 +2967,9 @@ struct Switching {
     fight: Fight,
     /// The answer that began it, its boxes shown after it (E24 M4 T5b2: a mine's guards').
     rest: Option<Box<Answer>>,
-    /// A hidden battle's questions answered so far (E24 M8 T6c, [`Phase::Hidden`]).
+    /// A hidden battle's boxes (E24 M8 T6c, [`Phase::Hidden`]: the fight's, the host's questions
+    /// told added) and its questions answered so far; a shown battle's none.
+    hidden: Hidden,
     answered: usize,
 }
 
@@ -4056,13 +4058,10 @@ impl Loop {
         if let (Some(switching), Some(fought)) = (&mut self.switching, fought)
             && switching.fight.battle == battle
         {
-            // A hidden one's questions told so far kept (E24 M8 T6c: the host gives its result).
-            let asks = (switching.fight.hidden.take()).map(|h| h.asks);
             switching.fight = fought.fight.clone();
-            if let (Some(hidden), Some(asks)) = (&mut switching.fight.hidden, asks)
-                && hidden.asks.is_empty()
-            {
-                hidden.asks = asks;
+            // A hidden one's result window (E24 M8 T6c), its questions told so far kept.
+            if let Some(given) = switching.fight.hidden.take() {
+                switching.hidden.result = given.result;
             }
             if let (Some(rest), Some(answer)) = (&mut switching.rest, &fought.answer) {
                 **rest = answer.clone();
@@ -4090,8 +4089,8 @@ impl Loop {
         {
             switching.fight.winner = end.winner;
             // A hidden one's result window (E24 M8 T6c).
-            if let (Some(mine), Some(given)) = (&mut switching.fight.hidden, &end.hidden) {
-                mine.result.clone_from(&given.result);
+            if let Some(given) = &end.hidden {
+                switching.hidden.result.clone_from(&given.result);
             }
         }
     }
@@ -7727,6 +7726,7 @@ impl Loop {
             find: i,
             fight,
             rest,
+            hidden: Hidden::default(),
             answered: 0,
         });
     }
@@ -7871,14 +7871,13 @@ impl Loop {
         rest: Option<Box<Answer>>,
     ) {
         let battle = fight.battle;
-        if let Some(hidden) = &mut fight.hidden {
-            let told = self.host.as_deref().map(|h| &h.hidden);
-            hidden.asks.extend(
-                (told.into_iter().flatten())
-                    .filter(|(b, _)| *b == battle)
-                    .map(|(_, ask)| ask.clone()),
-            );
-        }
+        let mut hidden = fight.hidden.take().unwrap_or_default();
+        let told = self.host.as_deref().map(|h| &h.hidden);
+        hidden.asks.extend(
+            (told.into_iter().flatten())
+                .filter(|(b, _)| *b == battle)
+                .map(|(_, ask)| ask.clone()),
+        );
         self.again = again;
         self.switching = Some(Switching {
             phase: Phase::Hidden,
@@ -7887,6 +7886,7 @@ impl Loop {
             find: i,
             fight,
             rest,
+            hidden,
             answered: 0,
         });
         let asked = BattleAsked {
@@ -7905,39 +7905,34 @@ impl Loop {
     /// record's at once), else its result window once given and due, with its tune (`Cue::Music`:
     /// `battle_end`'s, the music's terrain asked again at the walk's end, [`Loop::music_again`]).
     fn hidden_step(&mut self, t: u32) {
-        let Some(switching) = &self.switching else {
+        let Some(switching) = self.switching.as_ref().filter(|_| self.boxed.is_none()) else {
             return;
         };
-        let Some(hidden) = switching.fight.hidden.as_ref().filter(|_| self.boxed.is_none()) else {
+        let (k, hidden) = (switching.answered, &switching.hidden);
+        let opened = match hidden.asks.get(k) {
+            Some(ask) => (ask.at <= t).then(|| (ask.dialog.clone(), Told::Hidden(k), None)),
+            None => (hidden.result.as_ref())
+                .filter(|r| r.at <= t)
+                .map(|r| (r.dialog.clone(), Told::HiddenResult, Some(r.track.clone()))),
+        };
+        let Some((dialog, told, track)) = opened else {
             return;
         };
-        if let Some(ask) = hidden.asks.get(switching.answered) {
-            if ask.at <= t {
-                let (dialog, k) = (ask.dialog.clone(), switching.answered);
-                self.open_box(dialog, Told::Hidden(k));
-            }
-            return;
+        if let (Some(sound), Some(track)) = (&mut self.sound, &track) {
+            sound.tune(t, track);
         }
-        if let Some(result) = hidden.result.as_ref().filter(|r| r.at <= t) {
-            let (dialog, track) = (result.dialog.clone(), result.track.clone());
-            if let Some(sound) = &mut self.sound {
-                sound.tune(t, &track);
-            }
-            self.open_box(dialog, Told::HiddenResult);
-        }
+        self.open_box(dialog, told);
     }
 
     /// A hidden battle's question `k` closed at `t` with its OK where `ok` (E24 M8 T6c): live, the
     /// answer the host's to play unless it played it ([`Loop::hidden_asked`]); the next box then.
     fn hidden_closed(&mut self, t: u32, k: usize, ok: bool) {
-        let Some(switching) = &mut self.switching else {
-            return;
-        };
-        switching.answered = k + 1;
-        let battle = switching.fight.battle;
-        if let Some(host) = self.host.as_deref()
-            && !host.hidden_answers.contains(&(battle, k))
-        {
+        let battle = self.switching.as_mut().map_or(0, |switching| {
+            switching.answered = k + 1;
+            switching.fight.battle
+        });
+        let given = (self.host.as_deref()).is_none_or(|h| h.hidden_answers.contains(&(battle, k)));
+        if !given {
             self.hidden_asked = Some(HiddenAsked {
                 at: t,
                 battle,
