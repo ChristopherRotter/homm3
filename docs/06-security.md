@@ -424,9 +424,12 @@ TWN-PUZ-001, -002, TWN-GRL-001, TWN-DIG-001, TWN-GRB-001, -002, TWN-VEW-007). Th
 T77 to T83 implement it, each with its view tests; the fold gate checks that every change is told.
 
 - **The Grail's place is never sent** (decision 284): the static map holds it server-side; no
-  view, observation, protocol message or record carries its tile or level, the owner's, an
-  ally's or a spectator's; the puzzle never draws its mark, even with every piece uncovered or
-  after the dig. A dig tells `Dug { hero, found }` to the viewers that see the tile and `found`
+  view, observation, protocol message or record carries its tile, the owner's, an ally's or a
+  spectator's; the puzzle never draws its mark, even with every piece uncovered or after the
+  dig. Since E24 M6 T6c1a (GAM-RUM-004; MCL-Q223 (3) amends decision 284) the tavern's rumour, a
+  query to a human player whose tavern may open (GAM-RUM-005), tells the buried Grail's region of
+  the map's thirds and whether it lies underground, or its tile's terrain, as the original's
+  taverns do; never a column, a row or a tile. A dig tells `Dug { hero, found }` to the viewers that see the tile and `found`
   to the hero's team alone, so a failed dig tells others nothing of where the Grail is not.
 - **The puzzle is masked and view-local:** a projection built per viewer from its own team's
   obelisk marks, never stored and never a draw (the state is the same whether or how often a
