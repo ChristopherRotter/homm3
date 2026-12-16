@@ -190,6 +190,9 @@ pub struct Remote {
     /// The day its view reaches when the connection is dropped and the seat re-taken (E24 M8
     /// T4c, the window's since T5c2: [`Online::dropped`]); none: never.
     drop: Option<u32>,
+    /// The day its view reaches when the machine's Quick Combat is turned on (E24 M8 T6c,
+    /// `connect --quick-combat`: [`Online::quick_combat_due`]); none: never.
+    quick: Option<u32>,
 }
 
 /// Where and how a seat was dialed (E24 M8 T5c2, *provisional*): the address, the hello's name
@@ -249,6 +252,7 @@ impl Remote {
                 pins: dial.pins.to_owned(),
             },
             drop: None,
+            quick: None,
         })
     }
 
@@ -257,6 +261,14 @@ impl Remote {
     /// new connection dialed as this one was ([`Online::dropped`]); none: never.
     pub const fn plan_drop(&mut self, day: Option<u32>) {
         self.drop = day;
+    }
+
+    /// The machine's Quick Combat planned to be turned on once the seat's view shows `day` (E24 M8
+    /// T6c, design-m8 §8.39, `connect --quick-combat`, *provisional*: a seat's window lends no
+    /// system options, so a runner turns the setting on so; [`Online::quick_combat_due`]); none:
+    /// never.
+    pub const fn plan_quick_combat(&mut self, day: Option<u32>) {
+        self.quick = day;
     }
 
     /// The connection dropped and the seat re-taken by its token over a new one (E24 M8 T4c):
@@ -633,6 +645,8 @@ impl Online {
     /// # Errors
     /// [`Remote::rejoin`]'s.
     pub fn dropped(&mut self, lines: &mut Vec<String>) -> Result<bool, String> {
+        // The setting planned comes at the same moment (E24 M8 T6c).
+        self.quick_combat_due(lines)?;
         let player = self.host().player();
         let view = self.seat(player).and_then(|s| s.view.as_ref());
         let today = view.map_or(0, |v| v.day);
@@ -660,6 +674,27 @@ impl Online {
             pins: &pins,
         };
         remote.rejoin(&dial, lines)?;
+        Ok(true)
+    }
+
+    /// The machine's Quick Combat turned on once the seat's view reaches the day planned
+    /// ([`Remote::plan_quick_combat`], E24 M8 T6c, design-m8 §8.39), outside a battle of its:
+    /// sent as the system options' close sends a change (`Seats::quick_combat`, the command
+    /// journaled as the seat's); whether it was due (the plan then spent).
+    ///
+    /// # Errors
+    /// The game rejects it; the connection dropped.
+    pub fn quick_combat_due(&mut self, lines: &mut Vec<String>) -> Result<bool, String> {
+        let player = self.host().player();
+        let view = self.seat(player).and_then(|s| s.view.as_ref());
+        let today = view.map_or(0, |v| v.day);
+        let fights = self.fighting() == Some(player);
+        if fights || self.host().quick.is_none_or(|day| today < day) {
+            return Ok(false);
+        }
+        self.host_mut().quick = None;
+        let sent = self.quick_combat(true)?;
+        lines.push(format!("day {today}: Quick Combat on ({sent} sent)"));
         Ok(true)
     }
 }

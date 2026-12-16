@@ -1,0 +1,23 @@
+# E24 M8 T6c (design-m8 §8.39): the map of `quick.online.window.sh` (a situation's, written by
+# `h3-map-view situation`). Red's hero on (5, 5) with five Archers between two savage stacks of 15
+# Peasants that never flee (each `seq-battle-won`'s: the power's ratio about 3, the Archers shoot
+# them before they reach them): (5, 4) fought on day 1 under Auto Combat in the battle window, (5, 6)
+# on day 2 with Quick Combat on, hidden. Red's town out of the way, Blue's hero far off.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [5, 5], class = 2, map_army = [[2, 5]] },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
+view = [0, 0, 0]
+
+[[objects]]
+def = "AVWpeas.def"
+at = [5, 4]
+monster = { count = 15, disposition = 4, never_flees = true }
+
+[[objects]]
+def = "AVWpeas.def"
+at = [5, 6]
+monster = { count = 15, disposition = 4, never_flees = true }

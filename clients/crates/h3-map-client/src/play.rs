@@ -1803,13 +1803,16 @@ pub struct Options {
     /// Where each view's cues are written (E24 M5 T6a: the window's `--cues`, the view's number
     /// in play appended, `<file>.0`, `<file>.1`, …).
     cues: Option<PathBuf>,
+    /// The machine's Quick Combat on from the start (E24 M8 T6c, `--quick-combat`,
+    /// *provisional*: play lends no system options; the hot seat's battles hidden).
+    quick_combat: bool,
 }
 
 impl Options {
     /// Parses `<map.h3m> [--seed <n>] [--humans <c>,...] [--duration <record>] [--keys <file>]
     /// [--scale <n>] [--mute] [--bugs fixed|original] [--install <dir>] [--map <dir>] [--check <s>
     /// | --measure <s> | --turns <n> | --script <file>] [--by-hand] [--drawn-cursor] [--records
-    /// <dir>] [--replay <file>] [--cues <file>]`.
+    /// <dir>] [--replay <file>] [--cues <file>] [--quick-combat]`.
     ///
     /// # Errors
     /// An unknown option, a bad value, no map file.
@@ -1819,7 +1822,7 @@ impl Options {
             (None, Bugs::Fixed, None, None, None);
         let (mut duration, mut turns, mut records) = (hot_seat::UNLIMITED, None, None);
         let (mut cues, mut script, mut replay, mut by_hand) = (None, None, None, false);
-        let mut drawn_cursor = false;
+        let (mut drawn_cursor, mut quick_combat) = (false, false);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -1856,6 +1859,7 @@ impl Options {
                 "--mute" => mute = true,
                 "--by-hand" => by_hand = true,
                 "--drawn-cursor" => drawn_cursor = true,
+                "--quick-combat" => quick_combat = true,
                 "--bugs" => {
                     bugs = match value()?.as_str() {
                         "fixed" => Bugs::Fixed,
@@ -1906,6 +1910,7 @@ impl Options {
             replay,
             records,
             cues,
+            quick_combat,
         })
     }
 }
@@ -1998,6 +2003,10 @@ fn play_command(options: &Options) -> Result<(Vec<String>, bool, End), String> {
         &rules,
     )?;
     let mut hot = HotSeat::start(&game, &rules)?;
+    // The machine's Quick Combat for every human from the start (E24 M8 T6c), as a lent dialog's.
+    if options.quick_combat {
+        hot.quick_combat(true)?;
+    }
     let played = match (options.turns, &options.script) {
         (Some(turns), _) => headless(&mut hot, turns).map(|lines| (lines, true, End::MainMenu)),
         (None, Some(file)) => fs::read_to_string(file)
@@ -2602,6 +2611,10 @@ pub(crate) mod tests {
         assert!(!o.drawn_cursor);
         let o = Options::parse(&args(&["m.h3m", "--check", "60", "--drawn-cursor"])).unwrap();
         assert!(o.drawn_cursor);
+        // E24 M8 T6c: the machine's Quick Combat on from the start.
+        assert!(!o.quick_combat);
+        let o = Options::parse(&args(&["m.h3m", "--check", "60", "--quick-combat"])).unwrap();
+        assert!(o.quick_combat);
         assert_eq!(
             Options::parse(&args(&["m.h3m", "--by-hand"])),
             Err("play: --by-hand is for an unattended run (--check or --measure)".into())

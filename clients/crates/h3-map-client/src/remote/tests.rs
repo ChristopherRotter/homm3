@@ -576,6 +576,7 @@ fn options(address: &str, game: Game, player: u8, dir: &Path, days: u32) -> Opti
         script: None,
         drop: None,
         record: None,
+        quick_combat: None,
         window: None,
     }
 }
@@ -1645,6 +1646,10 @@ fn the_options_parse_one_game_and_a_player() {
     let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1 --window --drop 2"));
     let parsed = parsed.unwrap();
     assert_eq!((parsed.drop, parsed.window.is_some()), (Some(2), true));
+    // E24 M8 T6c: the machine's Quick Combat on at a day (a window's or not).
+    let parsed = Options::parse(&args("ws://h:1 --game 1 --player 1 --window --quick-combat 2"));
+    let parsed = parsed.unwrap();
+    assert_eq!((parsed.quick_combat, parsed.window.is_some()), (Some(2), true));
     assert_eq!(
         Options::parse(&args("ws://h:1 --game 1 --player 1"))
             .unwrap()

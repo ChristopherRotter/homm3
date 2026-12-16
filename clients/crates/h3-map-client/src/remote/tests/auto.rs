@@ -166,7 +166,15 @@ fn the_quick_combat_setting_goes_over_the_wire_where_it_differs() {
     let file = MapFile::with("quick-online", &peasants("[[2, 5]]", 15), &[PEASANTS]);
     let (mut online, _blue, host) = uploaded_pair("quick-online", &file.0, None);
     assert_eq!(online.quick_combat(false), Ok(0));
-    assert_eq!(online.quick_combat(true), Ok(1));
+    // `connect --quick-combat <day>` (a runner's): not before its day, then once, at the drop's
+    // moment.
+    let mut lines = Vec::new();
+    online.host_mut().plan_quick_combat(Some(2));
+    assert_eq!(online.quick_combat_due(&mut lines), Ok(false));
+    online.host_mut().plan_quick_combat(Some(1));
+    assert_eq!(online.dropped(&mut lines), Ok(false));
+    assert_eq!(lines, ["day 1: Quick Combat on (1 sent)"]);
+    assert_eq!(online.quick_combat_due(&mut lines), Ok(false));
     assert_eq!(online.quick_combat(true), Ok(0));
     assert!(
         online
