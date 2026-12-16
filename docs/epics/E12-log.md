@@ -1829,4 +1829,6 @@ every` without an unreachable branch; the world's type guess for a fringe hero's
 also keeps a hero there from going armyless), re-run: `master`'s 4. `h3-protocol` 286, `h3-server`
 206, `h3-map` (the nine plan and view tests the change first broke), the clients' `h3-map-client`
 177 and `h3-map-view`'s `town_played` 17 pass; `cargo check --workspace --all-targets` and the
-clients' workspace clean.
+clients' workspace clean. CI's first run on the pull request: Clients green, its full coverage one
+region in `h3-protocol`'s fold (the meeting head's `if let` on the ally's quick view, whose else no
+test reaches; the lane's trap: a combinator), fixed.

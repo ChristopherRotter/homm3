@@ -1393,9 +1393,7 @@ impl GameObservation {
                     mana,
                 });
                 // Since v146 the army is the ally's hero's quick view's (GAM-TEM-004).
-                if let Some(quick) = info.quick.as_mut() {
-                    quick.army = Some(Vec::new());
-                }
+                (info.quick.iter_mut()).for_each(|quick| quick.army = Some(Vec::new()));
             }
             MeetingPart::Stack { stack } => (info.quick.iter_mut())
                 .filter_map(|quick| quick.army.as_mut())
