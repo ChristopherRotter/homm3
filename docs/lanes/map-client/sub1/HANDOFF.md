@@ -83,11 +83,22 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** **#1720** (`map-client/e24-m6-t6ab`, T6a and T6b, label `cross-lane`:
-  MCL-Q221 (a) in `h3-heroes`). Watch it until it merges, then correct this line.
+- **Open pull requests:** none (#1720, T6a and T6b, merged 2026-12-16, `master` ff823d0).
 
 ## Recent sessions
 
+- **2026-12-17 night, M6 T6c1 — in progress** (the PC's originals staged first, plus a one-clip
+  `original-data/tavern-videos.vid` cut from the user's `VIDEO.VID`: `TAVERN.BIK`, 876 388
+  bytes, sha256 0b7321cc…; Wine's `VIDEO.VID` joins it by `H3_VIDEOS`). #1720 found merged
+  (`master` ff823d0; the clients baseline verified there, light gates; the VM restarted once).
+  T6c cut with the user (MCL-Q222, the queue's T6 entry): T6c1 with the rumours modelled in the
+  engine first, both parts this session; the skewed text pick fixed in both rulesets. Branch
+  `map-client/e24-m6-t6c1`. Plan: one worker for T6c1a (the engine's rumours, `cross-lane`
+  adventure and server), then one for T6c1b (the dialog). If the server stops, resume the worker
+  with `SendMessage` to its id. A slip at the start: `git log` and `status` ran in the user's
+  repo folder (no new lock: checked at once). To do at the close: the server lane's inbox told
+  of the flaky `h3-server` test `tests::clock::a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_timer_stopped`
+  (#1720's first CI run).
 - **2026-12-16 afternoon to night, M6 T6a and T6b** (the PC's originals staged first, then
   offline; #1714 had merged, `master` dddaeaf; the clients baseline verified there; Wine set up).
   T6 cut by window with the user (four offered for the session); **the Shipyard and the
@@ -112,11 +123,3 @@ lane HANDOFF's (three sessions).
   meanwhile, v145 kept). The quirk flag's registry is shared: a `shared/` pull request (#1713)
   beside the lane's. A slip at the start: `git log` and `status` ran in the user's repo folder
   (no lock left: checked at once).
-- **2026-12-15 evening, M6 T5f1** (the PC's originals staged first, then offline; #1696 had
-  merged; the clients baseline verified on f33eb08, light gates only; the VM restarted once at
-  the start, nothing lost; Wine set up). T5f cut in two by the user (four offered: two by
-  target, three, the engine's change first, whole). One worker agent built, recorded and checked
-  T5f1 (about 2.5 h, 366 tool uses); no question. It found the E12 T28b inbox note wrong about
-  Disguise (no box: the reading and `cast-disguise` agree; the adventure lane told). A slip at
-  the start: `git log` and `status` ran in the user's repo folder (no lock left: checked at
-  once).
