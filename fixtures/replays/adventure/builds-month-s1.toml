@@ -58,38 +58,38 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x573343f88e27eb40",
-    "0x2b2d0d1d195eb736",
-    "0x6a399ea8cd53af69",
-    "0xc7f9144bda8576ae",
-    "0xdb66d88b7249b0cd",
-    "0xa5ebdbf1fb2340e1",
-    "0x2faeb37b1f23f583",
-    "0x9cc06d3e18a5690e",
-    "0x3d5c0b43da4ea379",
-    "0xa2083c6280d3a34c",
-    "0x7b8881c5f7ec9617",
-    "0xd1c1b99103e6e1a9",
-    "0x3a4b194c0090ae1c",
-    "0xc90cfa48e972dbe1",
-    "0x548837aee3d74fb5",
-    "0x1ecb827a12f8441d",
-    "0x7994df3eaed7eec2",
-    "0xfe872b09bd4d6d1f",
-    "0x9f5f81819489d895",
-    "0x8026f1ce4545b4c1",
-    "0x4afd2406fe146c40",
-    "0x871aa1debb9bc508",
-    "0x4d6873ed0036b2c7",
-    "0x5c88c6b105af78b4",
-    "0xd5529ffb1408607e",
-    "0x8ecd7871ae6ca3e2",
-    "0xc9017415df1a3275",
-    "0x41a6af8764bd32eb",
+    "0x74401f2ed4c30487",
+    "0x641c126376f98649",
+    "0x2caa09e5bfb631ee",
+    "0xbec8794677ffdca5",
+    "0xbb626c9e27188b0e",
+    "0x3992e254de80ef72",
+    "0x977d3fb5adee91d0",
+    "0x1e916fe36fd3345f",
+    "0xcbe7503c86d93fe0",
+    "0xe70f12aebcb54429",
+    "0x4cae35aed90dc1fa",
+    "0xe68666355abb1048",
+    "0x9b4b118f16ebdd8d",
+    "0x4857c80f6bec1214",
+    "0x78c00b903920b1fa",
+    "0xb159cd41e1fa8356",
+    "0x2531bfb682ea6ac9",
+    "0xeeba0ab3ec960154",
+    "0x9291e78d931833fe",
+    "0x2bac15d70a1e96fe",
+    "0x263ea8c409f70b13",
+    "0xab11c804e54a43ed",
+    "0x47273070eed29ada",
+    "0x98f753d1ae49c051",
+    "0xac9a91fc556c5583",
+    "0x54872707d425cb3b",
+    "0x04d091aa75459c3c",
+    "0xceefd38929c775c6",
 ]
 
 [replay]
-format = 40
+format = 41
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -115,7 +115,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 49
+game_state_hash_version = 50
 adventure_state_hash_version = 36
 checkpoint_every = 2
 
@@ -126,7 +126,7 @@ import_version = 40
 
 [result]
 day = 29
-final_hash = "0x451994282f75718a"
+final_hash = "0x2662e37af559edc1"
 
 [[players]]
 colour = 0

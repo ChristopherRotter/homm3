@@ -11,20 +11,20 @@ commands = [
     "0 answer market leave",
 ]
 checkpoints = [
-    "0x419608f7c78d6e2e",
-    "0x0352c3da1ea25792",
-    "0xca8263fac40f8069",
-    "0xe9c1533e967a7f9e",
-    "0x6b7864a41ac0f2c2",
-    "0x8eb497f72784cacb",
-    "0x967b6686ae7943a7",
-    "0x8160cc6b4970dd93",
-    "0xd07480f689021796",
-    "0x8160cc6b4970dd93",
+    "0xcb46e5fb1f512203",
+    "0xf0fcd6b8743af211",
+    "0x7b5ef8e9ee19fa86",
+    "0x9a91776fab7a9ecf",
+    "0x96426d9426934a8f",
+    "0xf8fc31b837c4f298",
+    "0x4d0697e85a15d358",
+    "0x2e50387e3901d3f6",
+    "0x0c9899349d0001ef",
+    "0x2e50387e3901d3f6",
 ]
 
 [replay]
-format = 40
+format = 41
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -50,7 +50,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 49
+game_state_hash_version = 50
 adventure_state_hash_version = 36
 checkpoint_every = 1
 
@@ -61,7 +61,7 @@ import_version = 40
 
 [result]
 day = 2
-final_hash = "0x8160cc6b4970dd93"
+final_hash = "0x2e50387e3901d3f6"
 
 [[players]]
 colour = 0
