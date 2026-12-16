@@ -1,0 +1,1590 @@
+# The sound ledger of Heroes3.exe (docs/exe/README.md, "The sound ledger"): every call site that
+# plays a sample or asks for music, the lane whose screen shows it, and whether the client plays it.
+#
+# A site is a call of play_sample 0x59A210, play_sound_file 0x59A470, play_sound_async 0x59A590,
+# play_music 0x59ACB0, music_track_play 0x59A1E0, music_resume 0x59AC00, stack_play_sound 0x43D540
+# or visit_sound 0x4AB410 made outside those functions (a wrapper's callers are the sites). Every
+# sample plays through play_sample (the only AIL_start_sample but sample_control's, which only the
+# volume calls use), every track through music_thread from play_music or music_resume. Not sites:
+# the stops and waits (stop_sample, stack_stop_sound, effects_stop_all, music_fade_out,
+# wait_for_sample, sample_wait), the volume and focus controls (sample_control,
+# music_volume_apply, sound_focus_lost and _regained), the loads (wav_load) and the videos' own
+# sound tracks (Smacker, Bink).
+#
+# Regenerate: `scripts/exe.py sounds` lists every site with its function and, where the argument is
+# a constant, its sound. Check: `scripts/exe.py sounds --check docs/exe/sounds.toml` exits 1 when a
+# site is not here or a row is no site, and prints a skeleton row for each new site.
+#
+# Fields: va; function (map.toml's name, sub_XXXXXX unnamed); sample (the WAV or track, else the
+# table, format or caller that names it); what (when it plays); area; owner (whose screen shows it:
+# the battle = client (E17), the shell = client (E27), the adventure map = map-client (E24 M2 to
+# M5, M8 the network), the hero screens, the spell book and the casts = map-client-sub1 (E24 M6),
+# the town screen and its windows = map-client-sub2 (E24 M7); none for a computer-only path);
+# status, one of:
+#   built    the client plays it at that event; `where` names the file
+#   stub     its screen is a registered stub; `stub` names it (docs/stubs.toml)
+#   missing  a built screen shows the event and plays nothing: a bug; `where` says what was found
+#   later    its screen is not built yet; `later` names the epic or milestone
+# A client task's mandatory "Sounds:" line names the sites of its screens; the task moves them to
+# built. Statuses read 2026-12-16 by grepping clients/ for each sample and site; the rows marked
+# "generic" rest on the client's common find path, not checked for that object.
+
+[[site]]
+va = 0x40780B
+function = "adventure_manager_exit"
+sample = "track -1 (nothing)"
+what = "the adventure screen left for a battle: plays nothing, the map's track goes on until the combat music"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-client/src/battles.rs (the host's track kept into the battle)"
+
+[[site]]
+va = 0x407D03
+function = "hero_move_loop"
+sample = "step sound (horse%02d.wav by terrain, horse10 flying or at sea)"
+what = "a hero's walk starts"
+area = "adventure"
+owner = "map-client (E24 M2)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Cue::Step)"
+
+[[site]]
+va = 0x408153
+function = "hero_move_loop"
+sample = "terrain track (terrain_music_tracks)"
+what = "a hero's walk ends (also after a battle inside it)"
+area = "adventure"
+owner = "map-client (E24 M2)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::walk_end, Sound::again)"
+
+[[site]]
+va = 0x40872B
+function = "hero_move_loop"
+sample = "terrain track (terrain_music_tracks)"
+what = "a hero's walk ends on hero_move_loop's case 7"
+area = "adventure"
+owner = "map-client (E24 M2)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::walk_end)"
+
+[[site]]
+va = 0x408935
+function = "adventure_manager_procedure"
+sample = "terrain track (terrain_music_tracks)"
+what = "a network game: the idle step asks for the terrain music again 6 s after a turn's start"
+area = "network"
+owner = "map-client (E24 M8)"
+status = "later"
+later = "E24 M8"
+
+[[site]]
+va = 0x40908D
+function = "adventure_key_down"
+sample = "terrain track (terrain_music_tracks)"
+what = "a direction key's step ends"
+area = "adventure"
+owner = "map-client (E24 M5)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (the key's step, MCL-Q47)"
+
+[[site]]
+va = 0x40EF1E
+function = "hero_dig"
+sample = "DIGSOUND.82M"
+what = "a hero digs"
+area = "adventure"
+owner = "map-client (E24)"
+status = "stub"
+stub = "MCL-STUB-7"
+
+[[site]]
+va = 0x40F000
+function = "hero_dig"
+sample = "UltimateArtifact.wav"
+what = "the Grail dug up"
+area = "adventure"
+owner = "map-client (E24)"
+status = "stub"
+stub = "MCL-STUB-7"
+
+[[site]]
+va = 0x40F0C7
+function = "hero_dig"
+sample = "terrain track (terrain_music_tracks)"
+what = "after a dig's boxes"
+area = "adventure"
+owner = "map-client (E24)"
+status = "stub"
+stub = "MCL-STUB-7"
+
+[[site]]
+va = 0x417AF8
+function = "town_select"
+sample = "terrain track (terrain_music_tracks)"
+what = "a town selected: the view centred on it"
+area = "adventure"
+owner = "map-client (E24 M3)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::select)"
+
+[[site]]
+va = 0x41812D
+function = "hero_select"
+sample = "terrain track (terrain_music_tracks)"
+what = "a hero selected: the view centred on it"
+area = "adventure"
+owner = "map-client (E24 M2)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::select)"
+
+[[site]]
+va = 0x418D61
+function = "ambient_sound_visit"
+sample = "ambient loop (ambient_loop_names)"
+what = "an object's ambient loop within 3 tiles of the view's middle starts"
+area = "adventure"
+owner = "map-client (E24 M2)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Cue::Loop)"
+
+[[site]]
+va = 0x419C18
+function = "adventure_view_enter"
+sample = "terrain track (terrain_music_tracks)"
+what = "the map's screen entered (a game's start, a return)"
+area = "adventure"
+owner = "map-client (E24 M2)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::start)"
+
+[[site]]
+va = 0x419D04
+function = "network_turn_window"
+sample = "SysMsg.wav"
+what = "a network game's \"your turn\" window"
+area = "network"
+owner = "map-client (E24 M8)"
+status = "later"
+later = "E24 M8"
+
+[[site]]
+va = 0x419DC8
+function = "network_turn_window"
+sample = "SysMsg.wav"
+what = "a network game's \"your turn\" window, its other path"
+area = "network"
+owner = "map-client (E24 M8)"
+status = "later"
+later = "E24 M8"
+
+[[site]]
+va = 0x41A874
+function = "puzzle_map_show"
+sample = "Obelisk.wav"
+what = "the puzzle map opens"
+area = "adventure"
+owner = "map-client (E24)"
+status = "stub"
+stub = "MCL-STUB-7"
+
+[[site]]
+va = 0x41AA69
+function = "puzzle_map_show"
+sample = "terrain track (terrain_music_tracks)"
+what = "the puzzle map closes"
+area = "adventure"
+owner = "map-client (E24)"
+status = "stub"
+stub = "MCL-STUB-7"
+
+[[site]]
+va = 0x41C549
+function = "adventure_spell"
+sample = "Visions.wav (the spell table's sound)"
+what = "Visions cast on the map"
+area = "spellbook"
+owner = "map-client-sub1 (E24 M6)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (the cast's effect: rules.cast.visions)"
+
+[[site]]
+va = 0x41C5D4
+function = "adventure_spell"
+sample = "view.wav"
+what = "View Earth cast"
+area = "spellbook"
+owner = "map-client-sub1 (E24 M6)"
+status = "stub"
+stub = "MCL-STUB-109"
+
+[[site]]
+va = 0x41C63A
+function = "adventure_spell"
+sample = "Disguise.wav (the spell table's sound)"
+what = "Disguise cast"
+area = "spellbook"
+owner = "map-client-sub1 (E24 M6)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (cast_level: rules.cast.disguise)"
+
+[[site]]
+va = 0x41C685
+function = "adventure_spell"
+sample = "view.wav"
+what = "View Air cast"
+area = "spellbook"
+owner = "map-client-sub1 (E24 M6)"
+status = "stub"
+stub = "MCL-STUB-109"
+
+[[site]]
+va = 0x41C75F
+function = "adventure_spell"
+sample = "FlySpell.wav (the spell table's sound)"
+what = "Fly cast"
+area = "spellbook"
+owner = "map-client-sub1 (E24 M6)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (cast_level: rules.cast.fly)"
+
+[[site]]
+va = 0x41C7F6
+function = "adventure_spell"
+sample = "WatrWalk.wav (the spell table's sound)"
+what = "Water Walk cast"
+area = "spellbook"
+owner = "map-client-sub1 (E24 M6)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (cast_level: rules.cast.water_walk)"
+
+[[site]]
+va = 0x41CCAF
+function = "summon_boat_cast"
+sample = "SummBoat.wav (the spell table's sound)"
+what = "Summon Boat cast"
+area = "spellbook"
+owner = "map-client-sub1 (E24 M6)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (rules.cast.summon_boat)"
+
+[[site]]
+va = 0x41CF9F
+function = "scuttle_boat_cast"
+sample = "ScutBoat.wav (the spell table's sound)"
+what = "Scuttle Boat cast"
+area = "spellbook"
+owner = "map-client-sub1 (E24 M6)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (rules.cast.scuttle_boat)"
+
+[[site]]
+va = 0x41DA33
+function = "hero_relocate"
+sample = "its caller's (Telptout.wav for Dimension Door and Town Portal)"
+what = "a hero put on another tile (the Whirlpool and the gates pass none)"
+area = "spellbook"
+owner = "map-client-sub1 (E24 M6)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::relocated: rules.cast.dimension_door, town_portal)"
+
+[[site]]
+va = 0x41DD3B
+function = "hero_relocate"
+sample = "terrain track (terrain_music_tracks)"
+what = "a hero put on another tile: the new terrain's music"
+area = "adventure"
+owner = "map-client (E24 M3)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::relocated: Sound::select)"
+
+[[site]]
+va = 0x43F1AC
+function = "walk_step"
+sample = "the stack's move sound"
+what = "a battle stack's walk step"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Move)"
+
+[[site]]
+va = 0x43F1E0
+function = "walk_step"
+sample = "the stack's move sound"
+what = "a battle stack's walk step"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Move)"
+
+[[site]]
+va = 0x43F278
+function = "walk_step"
+sample = "the stack's move sound"
+what = "a battle stack's walk step"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Move)"
+
+[[site]]
+va = 0x43F435
+function = "shot_animation"
+sample = "the stack's shot sound"
+what = "a shot's animation"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Shot)"
+
+[[site]]
+va = 0x43F97E
+function = "stack_shot"
+sample = "goodluck.82m"
+what = "good luck on a shot"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' luck_sound)"
+
+[[site]]
+va = 0x43FA50
+function = "stack_shot"
+sample = "Fireball's sound (the spell table's, spell 21)"
+what = "the Magogs' shot"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (the spell's sound)"
+
+[[site]]
+va = 0x43FE3F
+function = "stack_shot"
+sample = "Death Cloud's sound (the spell table's, spell 76)"
+what = "the Liches' shot"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (the spell's sound)"
+
+[[site]]
+va = 0x440B5A
+function = "fire_shield_damage_striker"
+sample = "Fire Shield's sound (the spell table's)"
+what = "Fire Shield strikes the attacker back"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs"
+
+[[site]]
+va = 0x440E6D
+function = "striker_effects"
+sample = "DrainLif.wav"
+what = "the Vampire Lords' Life Drain"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' drain_sound)"
+
+[[site]]
+va = 0x441126
+function = "striker_effects"
+sample = "Death Stare's sound (the spell table's)"
+what = "the Mighty Gorgons' Death Stare"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Spell)"
+
+[[site]]
+va = 0x4412FF
+function = "striker_effects"
+sample = "LightBlt.wav"
+what = "the Thunderbirds' bolt"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' thunderbolt_sound)"
+
+[[site]]
+va = 0x44151A
+function = "striker_effects"
+sample = "acid's sound (the spell table's)"
+what = "the Rust Dragons' acid"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Spell)"
+
+[[site]]
+va = 0x441860
+function = "melee_strike"
+sample = "goodluck.82m"
+what = "good luck on a melee strike"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' luck_sound)"
+
+[[site]]
+va = 0x4421CD
+function = "stack_walk"
+sample = "the stack's move sound"
+what = "a battle stack's walk"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Move)"
+
+[[site]]
+va = 0x443B23
+function = "damage_stage1_with_luck"
+sample = "Deathblo.wav"
+what = "the Dread Knights' Death Blow"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' death_blow_sound)"
+
+[[site]]
+va = 0x446220
+function = "wall_shot_animate"
+sample = "the shooter's shot sound"
+what = "a wall shot"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs"
+
+[[site]]
+va = 0x4462C8
+function = "wall_shot_animate"
+sample = "WallHit.82m or WallMiss.82m"
+what = "a wall shot lands"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' wall_sounds)"
+
+[[site]]
+va = 0x446F37
+function = "stack_turn_start"
+sample = "Regener.wav"
+what = "a stack regenerates at its turn's start"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs"
+
+[[site]]
+va = 0x4472CA
+function = "stack_round_start"
+sample = "Poison.wav"
+what = "poison at a round's start"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs"
+
+[[site]]
+va = 0x44822B
+function = "enchanter_cast"
+sample = "the stack's shot sound"
+what = "the Enchanters' cast"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Shot)"
+
+[[site]]
+va = 0x4484DD
+function = "creature_cast_action"
+sample = "the stack's shot sound"
+what = "a creature's cast"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Shot)"
+
+[[site]]
+va = 0x448599
+function = "creature_cast_action"
+sample = "Resurect.wav"
+what = "the Archangels' resurrection"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim/raise.rs"
+
+[[site]]
+va = 0x450FA8
+function = "status_date_create"
+sample = "newday.wav"
+what = "the status window's date panel at a day's start"
+area = "adventure"
+owner = "map-client (E24 M3)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (rules.date.sound)"
+
+[[site]]
+va = 0x4568B8
+function = "button_press"
+sample = "button.wav (button_sample, volume 64, once, category 3)"
+what = "a DEF button pressed (the mouse down on it, moved back onto it while held, its hotkey down): every dialog's buttons"
+area = "dialogs"
+owner = "map-client (E24 M6, M7: the central press sample)"
+status = "missing"
+where = "played by the battle client (h3-battle-client/src/window.rs), the shell (h3-view/src/shell/system.rs Did::button_sound) and the adventure panel (h3-map-view/src/sound.rs Sound::press); not by the map client's hosted dialogs (h3-map-client/src/dialogs.rs: Dialog::sounds empty by default, only play.rs gives one): hero screens, spell book, town screen and its windows, message boxes"
+
+[[site]]
+va = 0x4574B2
+function = "sub_4574A0"
+sample = "MainMenu"
+what = "the campaign selection screen"
+area = "shell"
+owner = "client (E27)"
+status = "later"
+later = "E27 (campaigns)"
+
+[[site]]
+va = 0x45B009
+function = "sub_45AFB0"
+sample = "terrain track (terrain_music_tracks)"
+what = "a game started after a scenario or campaign screen: the music's volume restored, the terrain's track"
+area = "shell"
+owner = "map-client (E24 M2)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::start)"
+
+[[site]]
+va = 0x45F2D2
+function = "sub_45F2C0"
+sample = "MainMenu"
+what = "back to the menus after a game or a campaign screen"
+area = "shell"
+owner = "client (E27)"
+status = "built"
+where = "clients/crates/h3-view/src/shell/menu.rs"
+
+[[site]]
+va = 0x462B0A
+function = "battle_start"
+sample = "battle%02d.wav (BATTLE00 to 07)"
+what = "a battle's opening"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/sound.rs (Opening)"
+
+[[site]]
+va = 0x463085
+function = "battle_start"
+sample = "combat%02d (COMBAT01 to 04)"
+what = "the battle's music after its start sound"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/sound.rs (Opening)"
+
+[[site]]
+va = 0x464A71
+function = "good_morale_roll"
+sample = "GoodMrle.wav"
+what = "good morale"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' good_morale_sound)"
+
+[[site]]
+va = 0x464C89
+function = "bad_morale_check"
+sample = "BadMrle.wav"
+what = "bad morale"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' bad_morale_sound)"
+
+[[site]]
+va = 0x464E98
+function = "fear_check"
+sample = "Fear.wav"
+what = "the Azure Dragons' Fear"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' fear_sound)"
+
+[[site]]
+va = 0x46562B
+function = "stack_activation"
+sample = "ManaDrai.wav"
+what = "the Wraiths' mana drain"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' mana_drain_sound)"
+
+[[site]]
+va = 0x465C6D
+function = "turret_shot"
+sample = "%sshot.82m (the shooter creature's)"
+what = "an arrow tower's shot"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (a turret's shot)"
+
+[[site]]
+va = 0x46723B
+function = "gate_open"
+sample = "drawbrg.82m"
+what = "the siege gate opens"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' siege_sounds)"
+
+[[site]]
+va = 0x4673D2
+function = "gate_close"
+sample = "drawbrg.82m"
+what = "the siege gate closes"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' siege_sounds)"
+
+[[site]]
+va = 0x468F8D
+function = "strike_animation"
+sample = "the stack's defend sound"
+what = "a defending stack struck"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Defend)"
+
+[[site]]
+va = 0x469599
+function = "phoenix_rebirth_check"
+sample = "Resurrection's sound (the spell table's, spell 38)"
+what = "a Phoenix reborn"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim/raise.rs"
+
+[[site]]
+va = 0x469EF3
+function = "moat_damage"
+sample = "the stack's move sound"
+what = "a walker goes on after the moat's damage"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Move)"
+
+[[site]]
+va = 0x46FE10
+function = "combat_options_proc"
+sample = "button.wav (button_sample, volume 64)"
+what = "a left press on the combat options' items 225 to 238"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-battle-client/src/audio.rs (the options' press sample)"
+
+[[site]]
+va = 0x4771E8
+function = "eagle_eye_message"
+sample = "pickup%02d.82M (1 to 7)"
+what = "a box of Eagle Eye's message opens"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/eagle_eye.rs"
+
+[[site]]
+va = 0x477391
+function = "captured_artifacts_message"
+sample = "pickup%02d.82M (1 to 7)"
+what = "a box of the captured artifacts' message opens"
+area = "battle"
+owner = "client (E17)"
+status = "later"
+later = "E17 M6 T5e (deferred)"
+
+[[site]]
+va = 0x477905
+function = "battle_end"
+sample = "the result's tune (battle_end_tunes)"
+what = "a battle's end, the winner's side shown"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/sound.rs (end_tune)"
+
+[[site]]
+va = 0x4779B4
+function = "battle_end"
+sample = "the result's tune (battle_end_tunes)"
+what = "a battle's end, the other path"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/sound.rs (end_tune)"
+
+[[site]]
+va = 0x478C4B
+function = "first_aid_tent_action"
+sample = "Regener.wav"
+what = "the First Aid Tent heals"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' heal_sound)"
+
+[[site]]
+va = 0x47FFB0
+function = "view_moving_hero_step"
+sample = "step sound (step_sound_next)"
+what = "the walking hero's frame wraps to 0 with a new step sound queued"
+area = "adventure"
+owner = "map-client (E24 M2)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Cue::Step)"
+
+[[site]]
+va = 0x4812F1
+function = "hero_move_step"
+sample = "terrain track (terrain_music_tracks)"
+what = "a hero's step onto another terrain"
+area = "adventure"
+owner = "map-client (E24 M2)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::step_end)"
+
+[[site]]
+va = 0x4813B0
+function = "hero_move_step"
+sample = "step sound (manager +0x360 by terrain, +0x388 at sea or flying)"
+what = "a step's end at the hero's frame 0"
+area = "adventure"
+owner = "map-client (E24 M2)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::step_end)"
+
+[[site]]
+va = 0x488EF7
+function = "sub_488EE0"
+sample = "a campaign's track (variable)"
+what = "a campaign screen's music"
+area = "shell"
+owner = "client (E27)"
+status = "later"
+later = "E27 (campaigns)"
+
+[[site]]
+va = 0x48934C
+function = "sub_488FB0"
+sample = "the prologue's narration (a WAV by name)"
+what = "a campaign's prologue or epilogue with its video"
+area = "shell"
+owner = "client (E27)"
+status = "later"
+later = "E27 (campaigns)"
+
+[[site]]
+va = 0x4893C6
+function = "sub_488FB0"
+sample = "the prologue's track (variable), at half the music volume"
+what = "a campaign's prologue or epilogue"
+area = "shell"
+owner = "client (E27)"
+status = "later"
+later = "E27 (campaigns)"
+
+[[site]]
+va = 0x49E22E
+function = "artifact_pickup_remove"
+sample = "pickup%02d.82M or killfade.82M"
+what = "a plain artifact's pickup: the object removed"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x49E752
+function = "hero_lands_from_boat"
+sample = "killfade.82M"
+what = "a hero lands from a boat"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::lose, Fade::Killfade)"
+
+[[site]]
+va = 0x49E9AD
+function = "artifact_pickup_condition_take"
+sample = "pickup%02d.82M"
+what = "an artifact taken under its condition"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x49ECBB
+function = "artifact_pickup_condition_fight"
+sample = "pickup%02d.82M"
+what = "an artifact taken after its guards' fight"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x49EF77
+function = "artifact_pickup_condition_pay"
+sample = "pickup%02d.82M"
+what = "an artifact bought"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x49F743
+function = "visit_guarded_artifact"
+sample = "pickup%02d.82M"
+what = "a guarded artifact taken"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x4A0E49
+function = "visit_pandora_box"
+sample = "pickup%02d.82M"
+what = "Pandora's Box opened"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x4A1214
+function = "visit_campfire"
+sample = "pickup%02d.82M"
+what = "a campfire taken"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x4A23DD
+function = "visit_flotsam"
+sample = "pickup%02d.82M"
+what = "flotsam taken"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup; generic, this class not checked)"
+
+[[site]]
+va = 0x4A4165
+function = "visit_prison"
+sample = "pickup%02d.82M"
+what = "a prison's hero freed"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup; generic, this class not checked)"
+
+[[site]]
+va = 0x4A49A4
+function = "visit_guarded_resource"
+sample = "pickup%02d.82M"
+what = "a guarded resource pile taken"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x4A4B5C
+function = "visit_guarded_resource"
+sample = "pickup%02d.82M"
+what = "a guarded resource pile taken, its other path"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x4A4D3A
+function = "visit_resource_pile"
+sample = "pickup%02d.82M"
+what = "a resource pile taken"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x4A4F91
+function = "visit_scholar"
+sample = "pickup%02d.82M"
+what = "a scholar visited"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x4A5208
+function = "visit_sea_chest"
+sample = "pickup%02d.82M"
+what = "a sea chest taken"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup; generic, this class not checked)"
+
+[[site]]
+va = 0x4A53E8
+function = "visit_shipwreck_survivor"
+sample = "pickup%02d.82M"
+what = "a shipwreck survivor taken"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x4A5E16
+function = "visit_guarded_scroll"
+sample = "pickup%02d.82M"
+what = "a guarded spell scroll taken"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x4A601B
+function = "visit_spell_scroll"
+sample = "pickup%02d.82M"
+what = "a spell scroll taken"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x4A6685
+function = "visit_treasure_chest"
+sample = "pickup%02d.82M"
+what = "a treasure chest taken"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup)"
+
+[[site]]
+va = 0x4A6D67
+function = "monster_fight"
+sample = "killfade.82M"
+what = "a beaten wandering monster removed"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::lose, Fade::Killfade)"
+
+[[site]]
+va = 0x4A6F59
+function = "monster_flee_offer"
+sample = "killfade.82M"
+what = "a wandering monster flees"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/asks.rs (Offer::Flee; Fade::Killfade)"
+
+[[site]]
+va = 0x4A71C7
+function = "monster_join_free"
+sample = "killfade.82M"
+what = "a wandering monster joins for free"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/asks.rs (Offer::Join; Fade::Killfade)"
+
+[[site]]
+va = 0x4A753B
+function = "monster_join_for_gold"
+sample = "killfade.82M"
+what = "a wandering monster joins for gold"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/asks.rs (Offer::Gold; Fade::Killfade)"
+
+[[site]]
+va = 0x4A9C02
+function = "visit_object"
+sample = "pickup%02d.82M"
+what = "an object visit_object removes after its message (its pickups' tail; an Ocean Bottle's)"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (a find's object taken: Loop::take, Fade::Pickup; generic, this class not checked)"
+
+[[site]]
+va = 0x4AAAE7
+function = "visit_and_update"
+sample = "by class (visit_sound's switch: Mystery, Expernce, Morale, Luck, flagmine, ...)"
+what = "a human's visit, before the visit's boxes"
+area = "adventure"
+owner = "map-client (E24 M5)"
+status = "built"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::visit_object; the tables' [map.sound] visits)"
+
+[[site]]
+va = 0x4AAB70
+function = "visit_and_update"
+sample = "the last track asked (music_resume)"
+what = "a human's visit's end: the music asked for again when its stream stands closed (usually nothing)"
+area = "adventure"
+owner = "map-client (E24 M5)"
+status = "missing"
+where = "not found in the client"
+
+[[site]]
+va = 0x4AC9DB
+function = "battle_aftermath"
+sample = "killfade.82M or pickup%02d.82M"
+what = "a defeated hero leaves the map after a battle"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::lose, Fade::Killfade)"
+
+[[site]]
+va = 0x4ACC29
+function = "hero_loss_effect"
+sample = "killfade.82M or pickup%02d.82M"
+what = "a hero's loss shown (a boat boarded or left, a hero gone)"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::lose, Fade::Killfade)"
+
+[[site]]
+va = 0x4AE56B
+function = "adventure_battle"
+sample = "pickup%02d.82M"
+what = "Necromancy's raised creatures after a won battle, before their box"
+area = "adventure"
+owner = "map-client (E24 M5)"
+status = "later"
+later = "E24 (the raised creatures' box not built)"
+
+[[site]]
+va = 0x4B4BDC
+function = "stack_flight_animation"
+sample = "the stack's start sound"
+what = "a flight starts"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/sound.rs (Sound::Start)"
+
+[[site]]
+va = 0x4B4BF2
+function = "stack_flight_animation"
+sample = "the stack's move sound"
+what = "a flight"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Move)"
+
+[[site]]
+va = 0x4B4E3F
+function = "stack_flight_animation"
+sample = "the stack's end sound"
+what = "a flight ends"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/sound.rs (Sound::End)"
+
+[[site]]
+va = 0x4B4F8E
+function = "stack_teleport_animation"
+sample = "the stack's start sound"
+what = "a teleporting move starts"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/sound.rs (Sound::Start)"
+
+[[site]]
+va = 0x4B4FCF
+function = "stack_teleport_animation"
+sample = "the stack's end sound"
+what = "a teleporting move ends"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/sound.rs (Sound::End)"
+
+[[site]]
+va = 0x4C6F76
+function = "sub_4C6F40"
+sample = "AITheme%d (0 to 2)"
+what = "a network game: another player's turn"
+area = "network"
+owner = "map-client (E24 M8)"
+status = "later"
+later = "E24 M8"
+
+[[site]]
+va = 0x4C6FB6
+function = "computer_turn_music"
+sample = "AITheme%d (0 to 2)"
+what = "the map after a battle in a computer's turn"
+area = "adventure"
+owner = "map-client (E24 M5)"
+status = "missing"
+where = "not found: the client asks an AITheme only at the computer's start (timeline.rs, rules.turn.computer)"
+
+[[site]]
+va = 0x4C7542
+function = "next_player_turn"
+sample = "AITheme%d (0 to 2)"
+what = "a computer player's turn starts"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (Sound::computer, rules.turn.computer)"
+
+[[site]]
+va = 0x4CA8D7
+function = "covered_view_new_week"
+sample = "NewWeek.wav"
+what = "a hot seat's cover"
+area = "adventure"
+owner = "map-client (E24 M5)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline/hand.rs (rules.turn.cover)"
+
+[[site]]
+va = 0x4CB062
+function = "network_game_send"
+sample = "terrain track (variable)"
+what = "a network game's save sent"
+area = "network"
+owner = "map-client (E24 M8)"
+status = "later"
+later = "E24 M8"
+
+[[site]]
+va = 0x4CBDD3
+function = "network_game_receive"
+sample = "terrain track (variable)"
+what = "a network game's save received"
+area = "network"
+owner = "map-client (E24 M8)"
+status = "later"
+later = "E24 M8"
+
+[[site]]
+va = 0x4CC716
+function = "network_game_receive"
+sample = "terrain track (variable)"
+what = "a network game's save received, its end"
+area = "network"
+owner = "map-client (E24 M8)"
+status = "later"
+later = "E24 M8"
+
+[[site]]
+va = 0x4CCD64
+function = "player_turn_start"
+sample = "newweek.wav or newmonth.wav"
+what = "the week's message at a human's turn start"
+area = "adventure"
+owner = "map-client (E24 M4)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (turn::sound)"
+
+[[site]]
+va = 0x4D5922
+function = "game_type_menu_run"
+sample = "MainMenu"
+what = "the game type menu"
+area = "shell"
+owner = "client (E27)"
+status = "built"
+where = "clients/crates/h3-view/src/shell/menu.rs"
+
+[[site]]
+va = 0x4DAA2B
+function = "hero_level_up"
+sample = "nwherolv.82m"
+what = "a hero's level-up, before its dialog (on the map or over the town screen)"
+area = "hero"
+owner = "map-client-sub2 (E24 M7)"
+status = "missing"
+where = "played on the map (h3-map-view/src/timeline.rs Loop::open_level); not over the town screen (h3-map-client/src/town_play/levels.rs, a visit's level-ups)"
+
+[[site]]
+va = 0x4EE2E3
+function = "scenario_lose_screen"
+sample = "UltimateLose"
+what = "the scenario lost screen"
+area = "shell"
+owner = "client (E27)"
+status = "built"
+where = "clients/crates/h3-view/src/shell/lost.rs"
+
+[[site]]
+va = 0x4EFE65
+function = "game_main"
+sample = "newday.wav"
+what = "a game's first day"
+area = "adventure"
+owner = "map-client (E24 M3)"
+status = "built"
+where = "clients/crates/h3-map-client/src/window.rs (the first day's effect)"
+
+[[site]]
+va = 0x4EFF26
+function = "game_main"
+sample = "Win Scenario"
+what = "a scenario won (game_main)"
+area = "shell"
+owner = "client (E27)"
+status = "built"
+where = "clients/crates/h3-view/src/shell/won.rs"
+
+[[site]]
+va = 0x4F420F
+function = "scenario_win_screen"
+sample = "Win Scenario"
+what = "the scenario won screen"
+area = "shell"
+owner = "client (E27)"
+status = "built"
+where = "clients/crates/h3-view/src/shell/won.rs"
+
+[[site]]
+va = 0x4F7E23
+function = "window_procedure"
+sample = "the last track asked (music_resume)"
+what = "the game's window regains the focus"
+area = "shell"
+owner = "map-client (E24 M2)"
+status = "built"
+where = "clients/crates/h3-map-client/src/audio.rs (Player::focus); h3-battle-client/src/audio.rs"
+
+[[site]]
+va = 0x4FB6F2
+function = "main_menu_run"
+sample = "MainMenu"
+what = "the main menu"
+area = "shell"
+owner = "client (E27)"
+status = "built"
+where = "clients/crates/h3-view/src/shell/menu.rs"
+
+[[site]]
+va = 0x553941
+function = "chat_add_line"
+sample = "chat.wav"
+what = "a player's chat line"
+area = "network"
+owner = "map-client (E24 M5)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline/chat.rs"
+
+[[site]]
+va = 0x553A7C
+function = "chat_system_message"
+sample = "timeover.wav, else chat.wav"
+what = "a system message in the chat (the turn timer's warnings)"
+area = "network"
+owner = "map-client (E24 M5)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline/clock.rs, timeline/chat.rs"
+
+[[site]]
+va = 0x553B46
+function = "chat_message"
+sample = "sysmsg.wav, else chat.wav"
+what = "a system line in the chat (\"It's %s's turn.\")"
+area = "network"
+owner = "map-client (E24 M8)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline/chat.rs (rules' chat system)"
+
+[[site]]
+va = 0x553C02
+function = "sub_553B60"
+sample = "playexit.wav, else chat.wav"
+what = "a network player left"
+area = "network"
+owner = "map-client (E24 M8)"
+status = "later"
+later = "E24 M8"
+
+[[site]]
+va = 0x553CD2
+function = "sub_553C30"
+sample = "playcome.wav, else chat.wav"
+what = "a network player joined (the scenario screen)"
+area = "network"
+owner = "map-client (E24 M8)"
+status = "later"
+later = "E24 M8"
+
+[[site]]
+va = 0x566CE9
+function = "transformer_convert"
+sample = "%skill.82M (the creature's death sound)"
+what = "the Skeleton Transformer converts a stack"
+area = "town"
+owner = "map-client-sub2 (E24 M7)"
+status = "missing"
+where = "not found in the client"
+
+[[site]]
+va = 0x59961D
+function = "music_volume_tail"
+sample = "combat%02d (1 to 4)"
+what = "the music volume raised from 0 in a battle: a new track"
+area = "battle"
+owner = "client (E17)"
+status = "missing"
+where = "not found: the client keeps one stream and sets its volume (h3-battle-client/src/audio.rs)"
+
+[[site]]
+va = 0x599650
+function = "music_volume_tail"
+sample = "terrain track (music_track_names)"
+what = "the music volume raised from 0 on the map: the hero's terrain's track"
+area = "adventure"
+owner = "map-client (E24)"
+status = "missing"
+where = "not found in the client"
+
+[[site]]
+va = 0x59FC63
+function = "land_mine_trigger"
+sample = "landkill.wav"
+what = "a Land Mine blows"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' siege_sounds)"
+
+[[site]]
+va = 0x59FCAB
+function = "land_mine_trigger"
+sample = "the stack's move sound"
+what = "a walker goes on after a Land Mine"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Move)"
+
+[[site]]
+va = 0x59FDC9
+function = "fire_wall_trigger"
+sample = "the stack's move sound"
+what = "a walker goes on after a Fire Wall"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Move)"
+
+[[site]]
+va = 0x5A0331
+function = "cast_spell"
+sample = "the spell's sound (the spell table's)"
+what = "a spell cast in battle"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (the tables' spell sound)"
+
+[[site]]
+va = 0x5A040A
+function = "cast_spell"
+sample = "the spell's object sound"
+what = "a spell's object placed on the field (the tables' object_sound)"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Cue Object)"
+
+[[site]]
+va = 0x5A0624
+function = "cast_spell"
+sample = "the spell's object sound"
+what = "a spell's object placed, the other path (Land Mine's, 0x5A061A)"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Cue Object)"
+
+[[site]]
+va = 0x5A0AB0
+function = "cast_spell"
+sample = "IceRayEx.wav"
+what = "Ice Bolt strikes"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' ice_bolt_sound)"
+
+[[site]]
+va = 0x5A1F9D
+function = "cast_spell"
+sample = "MagicRes.wav"
+what = "a spell resisted"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (tables' resist_sound)"
+
+[[site]]
+va = 0x5A26EA
+function = "cast_spell"
+sample = "MagChDrn.wav"
+what = "the Familiars' channel drains"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim/channel.rs"
+
+[[site]]
+va = 0x5A2713
+function = "cast_spell"
+sample = "MagChFil.wav"
+what = "the Familiars' channel fills"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim/channel.rs"
+
+[[site]]
+va = 0x5A4E64
+function = "mass_damage_handler"
+sample = "the stack's wince sound"
+what = "a mass damage spell's targets"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Wince)"
+
+[[site]]
+va = 0x5A6960
+function = "mass_spell_animation"
+sample = "the stack's wince sound"
+what = "a mass spell's animation on its targets"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs (Sound::Wince)"
+
+[[site]]
+va = 0x5A73A8
+function = "pit_lord_raise_demons"
+sample = "Resurect.wav"
+what = "the Pit Lords raise Demons"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim/raise.rs"
+
+[[site]]
+va = 0x5A7E66
+function = "earthquake"
+sample = "WallHit.82m"
+what = "Earthquake hits a wall"
+area = "battle"
+owner = "client (E17)"
+status = "built"
+where = "clients/crates/h3-view/src/anim.rs"
+
+[[site]]
+va = 0x5B36F0
+function = "system_options_proc"
+sample = "button.wav (button_sample, volume 64)"
+what = "a left press on the system options' boxes 235 to 242"
+area = "shell"
+owner = "client (E27)"
+status = "built"
+where = "clients/crates/h3-view/src/shell/system.rs (Did::box_sound)"
+
+[[site]]
+va = 0x5C6CFA
+function = "town_screen_load"
+sample = "the faction's track (town_music_names)"
+what = "a town's screen loads"
+area = "town"
+owner = "map-client-sub2 (E24 M7)"
+status = "built"
+where = "clients/crates/h3-map-client/src/town_play.rs (Dialog::music)"
+
+[[site]]
+va = 0x5D6D35
+function = "town_screen_show_build"
+sample = "buildtwn.82M"
+what = "a building built: shown on the town screen"
+area = "town"
+owner = "map-client-sub2 (E24 M7)"
+status = "missing"
+where = "not found in the client (h3-map-view/src/town/sequence/hall.rs shows the build silent)"
+
+[[site]]
+va = 0x5D6E19
+function = "town_screen_show_build"
+sample = "buildtwn.82M"
+what = "a building built: the halls' companion pieces' path"
+area = "town"
+owner = "map-client-sub2 (E24 M7)"
+status = "missing"
+where = "not found in the client"
+
+[[site]]
+va = 0x5D83D1
+function = "town_tavern_click"
+sample = "buildtwn.82M"
+what = "a hero hired in a town's tavern appears"
+area = "town"
+owner = "map-client-sub2 (E24 M7)"
+status = "stub"
+stub = "MCL-STUB-7"
+
+[[site]]
+va = 0x5FCB55
+function = "puzzle_opening_proc"
+sample = "terrain track (terrain_music_tracks)"
+what = "the puzzle map from the adventure options closes"
+area = "adventure"
+owner = "map-client (E24)"
+status = "stub"
+stub = "MCL-STUB-7"
