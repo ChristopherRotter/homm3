@@ -16,8 +16,8 @@ use super::{pos, thieves_guild};
 use crate::map::query as battle_query;
 use crate::wire::WireU64;
 use crate::wire::game::{
-    BookSpell, GameAnswer, GameQuery, Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos,
-    Puzzle, PuzzlePictures, Route, TownOffer, TownScreen,
+    BookSpell, GameAnswer, GameQuery, GlanceAnswer, MonsterGlance, Moves, PUZZLE_COVERED,
+    PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, TownOffer, TownScreen,
 };
 
 /// The answer to `player`'s `query` now: its hero's moves (`h3_game::legal_moves`), its town's
@@ -25,7 +25,8 @@ use crate::wire::game::{
 /// battle's [`crate::map::query`]; none without a battle of its own), its Thieves' Guild
 /// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111), its puzzle
 /// map (`h3_game::puzzle`, v125), its hero's book (`h3_game::GameState::book_spells`, v135), its
-/// town's screen (`h3_game::town_screen`, v139).
+/// town's screen (`h3_game::town_screen`, v139), a monster by its hero's Visions
+/// (`h3_game::monster_glance`, v144).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -82,6 +83,31 @@ pub fn answer(
             town,
             screen: h3_game::town_screen(state, rules, player, TownId::new(town))
                 .map(|view| town_screen(&view)),
+        },
+        // rule: ADV-INF-006
+        GameQuery::Monster { hero, at } => {
+            let Pos { x, y, level } = at;
+            let asked = (HeroId::new(hero), h3_adventure::Pos::new(x, y, level));
+            GameAnswer::Monster {
+                hero,
+                at,
+                glance: h3_game::monster_glance(state, rules, Actor::Player(player), asked)
+                    .map(glance),
+            }
+        }
+    }
+}
+
+/// What Visions shows of a monster on the wire ([`MonsterGlance`], v144; E12 T31): the engine's.
+#[must_use]
+pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
+    MonsterGlance {
+        count: glance.count,
+        answer: match glance.answer {
+            h3_game::GlanceAnswer::Fight => GlanceAnswer::Fight,
+            h3_game::GlanceAnswer::Flee => GlanceAnswer::Flee,
+            h3_game::GlanceAnswer::Join => GlanceAnswer::Join,
+            h3_game::GlanceAnswer::JoinForGold { price } => GlanceAnswer::JoinForGold { price },
         },
     }
 }

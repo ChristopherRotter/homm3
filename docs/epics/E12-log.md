@@ -1701,3 +1701,47 @@ other workload within ±0.13 % (`legal-trades-36` −0.13 %): the env's games us
 `check-lane` (`--cross-lane` ok), coverage (`master`'s 4 and `garrisons::tell_views`' `if let`,
 made a chain) and clippy (a test's `clone` of a `Copy` setup), both fixed and re-run.
 `docs/06-security.md`'s "Visions' reach is not told yet" line is a `shared/` path: T35 rewrites it.
+
+### T31, the monster query (2026-12-16, `adventure/e12-t31`, `cross-lane` server)
+
+Decisions 17, 18 and 61; increment 3's design note §44; A-70, batch MOB-1's row 5. Taken whole
+(the seam engine-then-wire named to the user, not needed: the server forwards queries untouched).
+Baseline: `master` 8213ccd (#1709, T30; CI and Clients green on it; the setup verified it, light
+gates only).
+
+**The engine:** `h3_adventure::AdventureState::monster_glance((core, part, heroes), viewer, (hero,
+at))` in `state/monsters.rs` beside the visit's `answer_to`: the hero `viewer`'s on the map; the
+object a step onto `at` meets (`tile_index`) a monster (`wanderer`: its count as it stands); seen
+as the observation shows a monster (a tile of it explored or on the fringe, `fog::on_fringe`: E08
+decision 40, so a fringe monster is shown in either profile); `VisionsReach::of(..).holds(at)`;
+then the visit's `Temper::new(..).first()` mapped (`Pursue` → `Flee`), the price `join_price`'s
+amount (0 when the creature costs none of the price resource). `Temper::new` takes the Easy raise
+as a flag (`easy_raise`; the visit passes `difficulty == 0`, the query that and not
+`VISIONS_POPUP_NO_EASY_RAISE`): the quirk read where the other adventure quirks are, in the
+adventure (*agent's call*). The types `MonsterGlance { count, answer }` and `GlanceAnswer { Fight,
+Flee, Join, JoinForGold { price } }` live in `h3_adventure` beside it and `h3_game` re-exports them
+(the design note's `h3_game::` names hold; *agent's call*). `h3_game::monster_glance(state, rules,
+actor, (hero, at))` in `legal.rs` beside `legal_route`: a player actor, else none; no turn or
+decision check (a look). The test pack's `faithful` lists `ADV-QUIRK-82`'s flag (`testing.rs`).
+
+**The wire** (`cross-lane` server): `GameQuery::Monster { hero, at }` answered by
+`GameAnswer::Monster { hero, at, glance: Option<MonsterGlance> }` (`wire::game::MonsterGlance`,
+`GlanceAnswer`; `map::game::glance`); protocol **v144**. Not recorded (queries are not), so no fold
+or golden moved.
+
+**Tests:** `h3-adventure`'s `state/tests/glance.rs` (new; `answers.rs`' fixtures `pub(super)`, its
+core edit now `priced`): each level 0 to 3 by a cast and the wolf as the Rogue without one, none
+without; radius 3 strictly, either side, and the other level (explored by hand); a monster unseen
+(Power 10, radius 30), on the fringe, explored; another viewer, a hero not on the map, no monster,
+off the map; each answer against the visit's offer on Normal (fight, join, flee, never flees,
+insulted, for 200 gold); the count and price as a battle left it (4 pikemen, 80 gold) and a
+gnoll's price 0; Easy both ways (MOB-1-5's case: the popup's fight where the visit joins, for gold
+where it joins). `h3-game`'s `tests/visions.rs`: through a cast of `t:summon` bound to Visions, the
+four gogs (no AI value: St 11) would flee; none before the cast, for the system, blue by red's hero
+and blue's own hero; the state's hash unchanged; still answered in blue's turn. `h3-protocol`'s
+`tests/game_query.rs`: the mapping of each answer; at the start of the 180 golden replays every
+hero's owner and another player ask about every monster by it, the wire's answer the engine's;
+`tests/wire.rs`: the query and three answers (for gold, fight, none) round-trip.
+
+**Not measured** (*agent's call*): no hot path changed (the visit's temper gets the same
+comparison from its caller; the query runs on no step, legal list or observation).
