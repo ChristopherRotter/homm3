@@ -84,6 +84,19 @@ const LAST_AREA: u16 = 1015;
 const RESOURCES: [&str; 8] = [
     "wood", "mercury", "ore", "sulfur", "crystal", "gems", "gold", "date",
 ];
+/// Whether the town screen's own procedure holds a box at a right press on the panel's or the
+/// resource bar's `item` (`town_screen_proc`'s right press, design §7.8; E24 M7 T8, R4-4): the
+/// hall's and the fort's icons, the town list's slots and arrows, the resource bar's amounts, date
+/// and areas, a cell or its text (an empty one, the eighth or the fort's icon without a Fort show
+/// nothing).
+const fn right_item(item: u16) -> bool {
+    matches!(
+        item,
+        id::HALL | id::FORT | id::UP | id::DOWN | AMOUNTS..=LAST_AREA
+    ) || (item >= id::SLOTS && item < id::SLOTS + LIST_SLOTS)
+        || (item >= id::CELLS && item < id::GROWTHS + CELLS)
+}
+
 /// Its busy frame (the opening's, `town_screen_open`).
 pub const BUSY: u32 = 1;
 /// Its arrow (the map's pointer).
@@ -1538,6 +1551,26 @@ impl<'a> Screen<'a> {
             self.opening.towns,
             point,
         )
+    }
+
+    /// Whether a right press at `point` is the town screen's own held box (E24 M7 T8, R4-4: play's
+    /// host passes it on, the bars' being [`Self::ask`]'s): over the view (its building's
+    /// description box or dwelling's popup, nothing where none shows) or over an item of
+    /// [`right_item`]'s, with nothing over the screen (no window, box, switch, build's show, hall,
+    /// fort's window or guild).
+    #[must_use]
+    pub fn right_own(&self, point: [i32; 2]) -> bool {
+        let free = self.window.is_none()
+            && self.popup.is_none()
+            && self.switch.is_none()
+            && self.show.is_none()
+            && self.hall.is_none()
+            && self.opened.is_none();
+        free && match self.under(point) {
+            Under::View => true,
+            Under::Item(item) => right_item(item),
+            Under::Nothing => false,
+        }
     }
 
     /// The hover at `point` (the move's message), the list's slots by its top now; over a bar's

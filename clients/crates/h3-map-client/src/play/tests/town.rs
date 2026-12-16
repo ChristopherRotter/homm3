@@ -690,6 +690,43 @@ fn the_books_question_acts_on_a_release_over_its_button_alone() {
 }
 
 #[test]
+fn the_town_screens_own_right_presses_hold_their_boxes() {
+    // E24 M7 T8 (R4-4): `build-visit-play`'s Fenhollow: a right press on the hall's icon, a cell,
+    // the resource bar's amount and the list's slot holds the screen's own box (the cursor hidden,
+    // the frame drawn), its release closes it; one on Exit is not taken (the model refuses it).
+    with_town(BUILD_VISIT_PLAY, "right-boxes", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let mut frame =
+            h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+        let mut now = 500;
+        for at in [(99, 432), (38, 475), (65, 587), (768, 446)] {
+            town.input(&point(at), now);
+            town.input(&Input::Event(Event::Key(Key::RightButton), None), now);
+            let held = town.screen().popup.as_ref().is_some_and(|p| p.held);
+            assert!(held, "{at:?}");
+            assert!(town.hides_cursor(), "{at:?}");
+            town.draw(&mut frame).unwrap();
+            town.input(
+                &Input::Event(Event::KeyUp(Key::RightButton), None),
+                now + 100,
+            );
+            assert_eq!(town.screen().popup, None, "{at:?}");
+            assert!(!town.hides_cursor(), "{at:?}");
+            now += 200;
+        }
+        town.input(&point((760, 555)), now);
+        town.input(&Input::Event(Event::Key(Key::RightButton), None), now);
+        assert_eq!(town.screen().popup, None);
+        let lines = town.report();
+        assert!(!told(&lines, "not modelled"), "{lines:?}");
+    });
+}
+
+#[test]
 fn the_garrison_heros_portrait_opens_its_hero_screen_and_holds_its_quick_view() {
     // E24 M7 T8 (R3-1): `build-visit-play`'s Fenhollow, its visitor put into the garrison by the
     // bars' command (`TownHeroChange::Enter`): the upper portrait selected and clicked again opens

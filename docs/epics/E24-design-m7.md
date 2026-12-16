@@ -3066,7 +3066,7 @@ Play's host (`town_play::Hosted`) now does what the model and the replay host do
   and splits, the artifacts, the Spell Book through the session, Quest Log.
 - **The right presses** (`input_of`): the right button on the town screen is taken when its ask is
   `Ask::Quick` or `Ask::Held` (the town screen's other held boxes still not taken in play,
-  *provisional* as before): the quick view by `Bars::quick` at `QUICK_AT` (`Over::Quick`), the
+  *provisional* as before; taken since T8, R4-4: §7.58): the quick view by `Bars::quick` at `QUICK_AT` (`Over::Quick`), the
   stack's creature dialog with the town by `Bars::child` (`Child::Held`: no buttons, the town's
   morale and luck); each closed by the right button's release, no command. The window laid out
   for an ask (`Hosted::pending`) is an `Over` now.
@@ -3374,6 +3374,20 @@ game's too (a move of it runs the window file again, as Judgement Day's).
   minimap's first when the tile is past the view); `auto` the battle panel's Auto Combat;
   `answer level-up first` the first offer and Enter. The market's, the Tavern's, the
   Shipyard's and the University's notices are not opened (no command either way).
+- **What opens without a command** (E24 M7 T8, R4-4): on Red's day 8, after the hires, each held
+  by a right press, shot, released: the upgraded Guardhouse's popup (Halberdiers, 13 available,
+  75 gold), the Blacksmith's description box, the first cell's growth box (Weekly Halberdier
+  growth is 21, Basic growth 14, Citadel +7), the hall's icon's box (the City Hall's), the
+  fort's (the Citadel's), the resource bar's wood amount (its help), the screen's list's second
+  slot (Thornwick's quick view); then the visitor's portrait clicked twice (Orrin's hero screen,
+  Dismiss disabled), Escape. On day 9, after the build, the Stables clicked (a building that
+  opens nothing: its description in an OK box), Enter. Play took none of the right presses until
+  then (`input_of` passed the bars' alone): since T8 it passes every right press the screen holds
+  a box of its own for (`Screen::right_own`: the view, the hall's and the fort's icons, the list's
+  slots and arrows, the resource bar, a cell or its text, with nothing over the screen; the
+  model's other right presses, Exit's or the name's, are still not modelled), and the release
+  while a held box shows. The replay and both records stayed the script's byte for byte; every
+  view's frames read back exact (17 views, 1 364 frames).
 - **The pointer over the hero list** (fixed here): the hover's facts list the viewer's heroes in
   the panels' order (the view's hero list, GAM-HER-003; at a new game their types'), so the
   status bar names the slot's drawn hero after a town's heroes' moves reorder the engine's list.

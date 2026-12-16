@@ -734,6 +734,54 @@ fn a_list_slots_quick_view_held() {
     assert!(!at(&screen, 2300).iter().any(|l| l.starts_with("cursor")));
 }
 
+#[test]
+fn the_right_presses_the_screen_holds_as_its_own_play() {
+    let (p, b, t) = (panel(), bar(), box_texts());
+    let growths = [grown(0, 14), None, None, None, None, None, None, None];
+    let screen = listed(&growths, (&p, &b, &t));
+    // The view, the hall's and the fort's icons, a list slot, an arrow, an amount, the date, an
+    // area, a cell, its text, an empty cell: each the screen's own, each played.
+    for point in [
+        [300, 300],
+        [99, 432],
+        [141, 432],
+        [768, 446],
+        [768, 422],
+        [65, 587],
+        [700, 587],
+        [520, 587],
+        [38, 475],
+        [38, 501],
+        [93, 475],
+    ] {
+        assert!(screen.right_own(point), "{point:?}");
+        let mut played = listed(&growths, (&p, &b, &t));
+        let held = [
+            timed(400, Input::RightPress(point)),
+            timed(700, Input::RightRelease(point)),
+        ];
+        played.play(&held, 700).unwrap();
+        assert_eq!(played.popup, None, "{point:?}");
+    }
+    // Exit and a bar's portrait (the bars' are `ask`'s), off every item: not its own; Exit's the
+    // model refuses.
+    assert!(!screen.right_own([760, 555]));
+    assert!(!screen.right_own([270, 515]));
+    assert!(!screen.right_own([-10, -10]));
+    let mut exit = listed(&growths, (&p, &b, &t));
+    assert!(
+        exit.play(&[timed(400, Input::RightPress([760, 555]))], 400)
+            .is_err()
+    );
+    // A box over the screen: none.
+    let mut boxed = listed(&growths, (&p, &b, &t));
+    boxed
+        .play(&[timed(400, Input::RightPress([38, 475]))], 400)
+        .unwrap();
+    assert!(boxed.popup.is_some());
+    assert!(!boxed.right_own([38, 475]));
+}
+
 /// A view of a dwelling (30) and a horde (18), each a piece whose zone is every pixel of 4 × 2,
 /// at (10, 20) and (30, 20).
 fn dwellings_view() -> View {

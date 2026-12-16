@@ -12,9 +12,11 @@
 //!   resource bar the model's press; any other press taken at its release as a click (Exit, Split,
 //!   a bar's slot: the original acts there at the release); a press while an OK box shows its
 //!   OK (Enter); the keys Up, Down, Space, Enter and Escape. The right button only over the fort's
-//!   window and the guild (E24 M7 T5d2: a row's hire, a spell's held box) and since E24 M7 T6d4 on
-//!   the bars (below); the town screen's other held boxes are not reached in play
-//!   (*provisional*). A left click on a building of the view: its
+//!   window and the guild (E24 M7 T5d2: a row's hire, a spell's held box), since E24 M7 T6d4 on
+//!   the bars (below) and since E24 M7 T8 (R4-4) wherever the town screen holds its own box
+//!   (`Screen::right_own`: a building's description box or dwelling's popup, the hall's and the
+//!   fort's icons', the list's quick view, the resource bar's, a cell's growth box), each closed
+//!   by the release. A left click on a building of the view: its
 //!   window (below), a building of T6's its notice (`MCL-STUB-7`). An input the model refuses is
 //!   told in the report.
 //! - **A switch** (a slot's press, Up, Down): since E24 M7's T90 read-in (design-m7 §7.56;
@@ -3066,14 +3068,19 @@ impl<'f, 's> Hosted<'f, 's> {
             }
             // A right press on the bars (E24 M7 T6d4, design-m7 §7.54; `town_screen_bars_right`
             // 0x5D4060): a portrait's frame with its hero holds the hero's quick view, a slot with
-            // a stack its creature dialog with the town; the rest of the town screen's held boxes
-            // not taken in play (*provisional*). Its release closes what it holds.
+            // a stack its creature dialog with the town; since E24 M7 T8 (R4-4) the town screen's
+            // own held boxes too (`Screen::right_own`: a building's description box or dwelling's
+            // popup, the icons', the list's, the resource bar's, a cell's growth box). Its release
+            // closes what it holds.
             Event::Key(SdlKey::RightButton) if self.over.is_none() && self.level_up.is_none() => {
                 let input = Input::RightPress(self.mouse);
-                matches!(self.screen.ask(input), Some(Ask::Quick(_) | Ask::Held(_)))
-                    .then_some(input)
+                (matches!(self.screen.ask(input), Some(Ask::Quick(_) | Ask::Held(_)))
+                    || self.screen.right_own(self.mouse))
+                .then_some(input)
             }
-            Event::KeyUp(SdlKey::RightButton) if self.over.is_some() => {
+            Event::KeyUp(SdlKey::RightButton)
+                if self.over.is_some() || self.screen.popup.as_ref().is_some_and(|p| p.held) =>
+            {
                 Some(Input::RightRelease(self.mouse))
             }
             Event::Key(key) => key_of(key).map(Input::KeyDown),
