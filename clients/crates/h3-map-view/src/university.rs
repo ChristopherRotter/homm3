@@ -1,0 +1,488 @@
+//! A University's dialog (E24 M6 T6b, `docs/epics/E24-design-m6.md` §6.32: `university_dialog`
+//! 0x5EF500, which `h3_ui::university` draws and runs): what it shows of the engine's open
+//! University (`Decision::University`, GAM-DEC-006; [`of`]: its skills in the draw's order, each
+//! slot's state for the hero, the price in gold and the viewer's gold, its texts through the
+//! catalogue) and the dialog open ([`open`]: the map's centred, a town's Magic University at the
+//! town's place with the Conflux's building, the viewing player's colours). One builder for both
+//! places the engine names (`UniversitySeen`): a University on the map and a town's (the town
+//! screen's, M7).
+//!
+//! The dialog's answers are the engine's: [`Open`] runs it with what shows over it ([`Child`]),
+//! each input answering what its host does next ([`Answer`]):
+//!
+//! - **Buy:** the engine's `UniversityAnswer::Buy` of the chosen slot ([`Answer::Command`]); the
+//!   host sends it and gives the dialog the engine's view after it ([`Open::after`]): the skills'
+//!   page again with the slots' states and the treasury the view tells (the original's
+//!   `university_learn` 0x5F0F60 evaluates the four again).
+//! - **OK:** the engine's `UniversityAnswer::Leave`: the decision closed, the dialog with it.
+//! - **A refused slot's press:** its text in an OK box over the dialog ([`Opening::Refused`]).
+//! - **A right press:** its popup held over the dialog while the right button is
+//!   ([`Opening::Popup`]; Buy's with the skill's picture, `secsk82.def`'s frame (skill + 1) × 3
+//!   and its caption the level's name and the skill's).
+//! - **The slots' states** are the engine's (`h3_heroes::university_slot`), which refuses a full
+//!   hero's slot of a skill its class weighs 0 as no room where the original names the class
+//!   first (MCL-Q221).
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use h3_assets::fnt::Font;
+use h3_protocol::wire::game::{
+    Answer as WireAnswer, Decision, GameCommand, GameObservation, SlotState, UniversityAnswer,
+    UniversitySeen, UniversityVisit,
+};
+use h3_render::Bugs;
+use h3_ui::edit::{ESCAPE, RETURN, Scan};
+use h3_ui::message::{self, Key, MessageBox, MessageLayout, Outcome, Style};
+use h3_ui::text::{Args, Catalogue};
+use h3_ui::university::{self as ui, Skill, Slot, Texts, University, UniversityLayout};
+
+/// The string catalogue's keys the dialog shows texts by (`clients/text/keys.toml`).
+pub const KEYS: [&str; 15] = [
+    TITLE,
+    CLERK,
+    KNOWN,
+    BARRED,
+    NO_ROOM,
+    COST,
+    TUITION,
+    PURCHASE,
+    GOLD,
+    RESOURCES,
+    HINT_CANCEL,
+    HELP_CANCEL,
+    HINT_OK,
+    HELP_OK,
+    LEARN,
+];
+const TITLE: &str = "map.university.title";
+const CLERK: &str = "map.university.clerk";
+const KNOWN: &str = "map.university.known";
+const BARRED: &str = "map.university.barred";
+const NO_ROOM: &str = "map.university.no-room";
+const COST: &str = "map.university.cost";
+const TUITION: &str = "map.university.tuition";
+const PURCHASE: &str = "map.university.purchase";
+const GOLD: &str = "map.university.gold";
+const RESOURCES: &str = "map.university.resources";
+const HINT_CANCEL: &str = "map.university.hint.cancel";
+const HELP_CANCEL: &str = "map.university.help.cancel";
+const HINT_OK: &str = "map.university.hint.ok";
+const HELP_OK: &str = "map.university.help.ok";
+const LEARN: &str = "map.university.learn";
+/// The resource whose price the dialog shows and tests (gold, the treasury's seventh).
+const GOLD_RESOURCE: u16 = 6;
+/// The level the dialog sells (Basic: `skill_level_names`' first, `skill-level.0`).
+const BASIC: &str = "skill-level.0";
+
+/// The engine's open University in `view`: its visit and each slot's state.
+#[must_use]
+pub fn university(view: &GameObservation) -> Option<(&UniversityVisit, &[SlotState])> {
+    match &view.decision {
+        Some(Decision::University { visit, slots }) => Some((visit, slots)),
+        _ => None,
+    }
+}
+
+/// The dialog's state of the engine's `state`.
+#[must_use]
+pub const fn slot(state: SlotState) -> Slot {
+    match state {
+        SlotState::Known => Slot::Known,
+        SlotState::NoRoom => Slot::NoRoom,
+        SlotState::Barred => Slot::Barred,
+        SlotState::Open => Slot::Open,
+    }
+}
+
+/// The price in gold of `visit`'s skills (the original's 2 000; none 0).
+#[must_use]
+pub fn price(visit: &UniversityVisit) -> u32 {
+    (visit.price.iter())
+        .filter(|a| a.resource == GOLD_RESOURCE)
+        .map(|a| a.amount)
+        .sum()
+}
+
+/// The viewer's gold in `view`.
+#[must_use]
+pub fn gold(view: &GameObservation) -> u32 {
+    view.treasury
+        .get(usize::from(GOLD_RESOURCE))
+        .copied()
+        .unwrap_or(0)
+}
+
+/// What the dialog shows of `visit` with its `slots` and the payer's `gold`, its texts through
+/// `texts`: each skill by its handle (the original's number), its name and Basic description,
+/// the cost, tuition, Buy's hint and right press formatted with Basic and the price.
+#[must_use]
+pub fn of(
+    texts: &Catalogue,
+    (visit, slots): (&UniversityVisit, &[SlotState]),
+    gold: u32,
+) -> (University, Texts) {
+    let price = price(visit);
+    let level = texts.text(BASIC, &Args::new());
+    let skills = (visit.skills.iter())
+        .zip(slots)
+        .take(ui::SLOTS)
+        .map(|(&number, &state)| {
+            let name = texts.text(&format!("secondary-skill.{number}"), &Args::new());
+            let priced = Args::new()
+                .text("level", &level)
+                .text("skill", &name)
+                .number("price", i64::from(price));
+            Skill {
+                number,
+                slot: slot(state),
+                description: texts.text(
+                    &format!("secondary-skill-text.{number}"),
+                    &Args::new().context("basic"),
+                ),
+                cost: texts.text(COST, &priced),
+                tuition: texts.text(TUITION, &priced),
+                purchase: texts.text(PURCHASE, &Args::new().text("skill", &name)),
+                learn: texts.text(LEARN, &priced),
+                name,
+            }
+        })
+        .collect();
+    let plain = |key: &str| texts.text(key, &Args::new());
+    let shown = Texts {
+        title: plain(TITLE),
+        clerk: plain(CLERK),
+        known: plain(KNOWN),
+        barred: plain(BARRED),
+        no_room: plain(NO_ROOM),
+        price: format!("{price}"),
+        ok: [plain(HINT_OK), plain(HELP_OK)],
+        cancel: [plain(HINT_CANCEL), plain(HELP_CANCEL)],
+        gold: [plain(GOLD), plain(RESOURCES)],
+        level,
+    };
+    let university = University {
+        skills,
+        price,
+        gold,
+        town: matches!(visit.place, UniversitySeen::Town { .. }),
+    };
+    (university, shown)
+}
+
+/// What the host lays out over the dialog and gives back with [`Open::give`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Opening {
+    /// A refused slot's text in a box of style 1 (an OK, no picture, centred).
+    Refused(String),
+    /// A right press's popup (style 4, held while the right button is): its text, and the slot
+    /// whose skill's picture shows under it (Buy's).
+    Popup {
+        /// The text.
+        text: String,
+        /// The slot.
+        skill: Option<usize>,
+    },
+}
+
+/// What shows over the dialog while it runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Child {
+    /// A refused slot's box (its OK).
+    Box(message::Open),
+    /// A popup held by the right button.
+    Held(MessageBox),
+}
+
+/// What an input did to the dialog, for its host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Answer {
+    /// Nothing.
+    Nothing,
+    /// The dialog changed: draw it again.
+    Changed,
+    /// Lay this out over the dialog and give it back ([`Open::give`]).
+    Open(Opening),
+    /// The engine's answer the host sends (a purchase, the leave), then gives the dialog the
+    /// engine's view ([`Open::after`]).
+    Command(GameCommand),
+}
+
+/// What the engine's view after a command left of the dialog ([`Open::after`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum After {
+    /// Still open: the skills' page again.
+    Shown,
+    /// Closed (the engine's decision closed).
+    Closed,
+}
+
+/// The University's dialog open: the dialog, the visit it answers and what shows over it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Open {
+    /// The dialog, its host's to drive (`h3_ui::university::Open`).
+    pub dialog: ui::Open,
+    /// The visit it shows.
+    pub visit: UniversityVisit,
+    child: Option<Child>,
+}
+
+/// The dialog of the engine's open University in `view` laid out with `layout`, its texts
+/// through `texts`, at its place (the map's centred, a town's at its own) in the colours of
+/// `player` (the viewing player's). None without an open University.
+#[must_use]
+pub fn open(
+    texts: &Catalogue,
+    view: &GameObservation,
+    (layout, player): (&UniversityLayout, u8),
+) -> Option<Open> {
+    let (visit, slots) = university(view)?;
+    let (university, shown) = of(texts, (visit, slots), gold(view));
+    let place = if university.town {
+        ui::TOWN_PLACE
+    } else {
+        ui::PLACE
+    };
+    let window = ui::layout(layout, &university, &shown, (place, player));
+    Some(Open {
+        dialog: ui::Open::new(window, &university, &shown),
+        visit: visit.clone(),
+        child: None,
+    })
+}
+
+/// What a box over the dialog is laid out with: the message box's layout and fonts (`medium`,
+/// `small`), the skills' pictures of Buy's popup (`secsk82.def`) and their size, the viewing
+/// player (the frame's colours) and the profile.
+#[derive(Debug, Clone, Copy)]
+pub struct Kit<'a> {
+    /// The message box's layout.
+    pub message: &'a MessageLayout,
+    /// Its fonts.
+    pub fonts: (&'a Font, &'a Font),
+    /// The skills' pictures' DEF and its size.
+    pub picture: (&'a str, [i32; 2]),
+    /// The viewing player.
+    pub player: u8,
+    /// The profile.
+    pub bugs: Bugs,
+}
+
+/// The box of `opening` over `open` laid out with `kit`: a refused slot's OK box, a popup (Buy's
+/// with the skill's picture, its frame the skill's at Basic and its caption the level's name and
+/// the skill's).
+#[must_use]
+pub fn child(open: &Open, kit: &Kit<'_>, opening: &Opening) -> Child {
+    let laid = |text: &str, style: Style, picture: Option<&message::Picture>| {
+        message::layout(
+            kit.message,
+            kit.fonts,
+            text,
+            style,
+            picture,
+            (kit.player, kit.bugs),
+        )
+    };
+    match opening {
+        Opening::Refused(text) => Child::Box(message::Open::new(laid(text, Style::Ok, None))),
+        Opening::Popup { text, skill } => {
+            let level = (open.dialog.window.shown.texts.get(&ui::LEVEL)).map_or("", String::as_str);
+            let picture =
+                skill
+                    .and_then(|s| open.dialog.skills().get(s))
+                    .map(|s| message::Picture {
+                        def: String::from(kit.picture.0),
+                        frame: s.icon(),
+                        size: kit.picture.1,
+                        caption: format!("{level} {}", s.name),
+                    });
+            Child::Held(laid(text, Style::Popup, picture.as_ref()))
+        }
+    }
+}
+
+impl Open {
+    /// What shows over the dialog, if anything.
+    #[must_use]
+    pub const fn child(&self) -> Option<&Child> {
+        self.child.as_ref()
+    }
+
+    /// `child`, laid out by the host for the [`Answer::Open`] it was asked: shown over the dialog
+    /// until it closes.
+    pub fn give(&mut self, child: Child) -> Answer {
+        self.child = Some(child);
+        Answer::Changed
+    }
+
+    /// The engine's view `view` after the host sent the [`Answer::Command`] (taken or refused
+    /// alike): the University still open shows the skills' page again with the view's slots and
+    /// gold; closed, the dialog closes.
+    pub fn after(&mut self, view: &GameObservation) -> After {
+        let Some((visit, slots)) = university(view) else {
+            return After::Closed;
+        };
+        let slots: Vec<Slot> = slots.iter().map(|&s| slot(s)).collect();
+        self.dialog.learnt(&slots, gold(view));
+        self.visit = visit.clone();
+        After::Shown
+    }
+
+    /// The dialog's answer `answer` as the host's.
+    fn answer(answer: ui::Answer) -> Answer {
+        let command = |answer: UniversityAnswer| {
+            Answer::Command(GameCommand::Answer {
+                answer: WireAnswer::University { answer },
+            })
+        };
+        match answer {
+            ui::Answer::Nothing => Answer::Nothing,
+            ui::Answer::Changed => Answer::Changed,
+            ui::Answer::Refused(text) => Answer::Open(Opening::Refused(text)),
+            ui::Answer::Popup { text, skill } => Answer::Open(Opening::Popup { text, skill }),
+            ui::Answer::Learn(slot) => command(UniversityAnswer::Buy {
+                slot: u8::try_from(slot).unwrap_or(u8::MAX),
+            }),
+            ui::Answer::Leave => command(UniversityAnswer::Leave {}),
+        }
+    }
+
+    /// The box's `outcome`: closed, it goes (the item the mouse last entered forgotten).
+    fn box_outcome(&mut self, outcome: Outcome) -> Answer {
+        match outcome {
+            Outcome::Nothing => Answer::Nothing,
+            Outcome::Changed => Answer::Changed,
+            Outcome::Closed(_) => {
+                self.child = None;
+                self.dialog.forget_hover();
+                Answer::Changed
+            }
+        }
+    }
+
+    /// The mouse moved to `point`: the box's button follows it; else the dialog's status line
+    /// names the item under it and its button held follows it. Whether anything changed.
+    pub fn moved(&mut self, point: [i32; 2]) -> bool {
+        match &mut self.child {
+            Some(Child::Box(open)) => open.moved(point) != Outcome::Nothing,
+            Some(Child::Held(_)) => false,
+            None => {
+                let hovered = self.dialog.hover(point);
+                let answer = self.dialog.moved(point);
+                hovered || answer != ui::Answer::Nothing
+            }
+        }
+    }
+
+    /// The left button pressed at `point`: the box's, else the dialog's.
+    pub fn press(&mut self, point: [i32; 2]) -> Answer {
+        match &mut self.child {
+            Some(Child::Box(open)) => {
+                let outcome = open.press(point);
+                self.box_outcome(outcome)
+            }
+            Some(Child::Held(_)) => Answer::Nothing,
+            None => Self::answer(self.dialog.press(point)),
+        }
+    }
+
+    /// The left button released: the box's, else the dialog's (Buy's purchase, OK's leave).
+    pub fn release(&mut self) -> Answer {
+        match &mut self.child {
+            Some(Child::Box(open)) => {
+                let outcome = open.release();
+                self.box_outcome(outcome)
+            }
+            Some(Child::Held(_)) => Answer::Nothing,
+            None => Self::answer(self.dialog.release()),
+        }
+    }
+
+    /// The right button pressed at `point`: its item's popup (nothing while something shows over
+    /// the dialog).
+    pub fn right_press(&mut self, point: [i32; 2]) -> Answer {
+        if self.child.is_some() {
+            return Answer::Nothing;
+        }
+        Self::answer(self.dialog.right_press(point))
+    }
+
+    /// The right button released: the popup it held closes; else a button the mouse holds ends
+    /// its loop.
+    pub fn right_release(&mut self) -> Answer {
+        match &self.child {
+            Some(Child::Held(_)) => {
+                self.child = None;
+                Answer::Changed
+            }
+            Some(Child::Box(_)) => Answer::Nothing,
+            None => Self::answer(self.dialog.right_release()),
+        }
+    }
+
+    /// A key down by the original's scan code `scan` (`by` the key whose release clicks): Enter
+    /// and Escape the box's OK; else the dialog's (OK's on the skills' page, Cancel's Escape on the
+    /// purchase's).
+    pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
+        let key = match scan.code {
+            RETURN => Key::Ok,
+            ESCAPE => Key::Cancel,
+            _ => return Answer::Nothing,
+        };
+        match &mut self.child {
+            Some(Child::Box(open)) => {
+                let outcome = open.key(Key::Ok, by);
+                self.box_outcome(outcome)
+            }
+            Some(Child::Held(_)) => Answer::Nothing,
+            None => Self::answer(self.dialog.key(key, by)),
+        }
+    }
+
+    /// A key up (`by`): the button its key held clicks.
+    pub fn key_up(&mut self, by: &str) -> Answer {
+        match &mut self.child {
+            Some(Child::Box(open)) => {
+                let outcome = open.key_up(by);
+                self.box_outcome(outcome)
+            }
+            Some(Child::Held(_)) => Answer::Nothing,
+            None => Self::answer(self.dialog.key_up(by)),
+        }
+    }
+
+    /// The draw list: the dialog's (in `players`' colours), then what shows over it.
+    #[must_use]
+    pub fn draws(&self, players: &str) -> Vec<h3_ui::ui::Draw> {
+        let mut draws = self.dialog.draws(players);
+        let over = match &self.child {
+            Some(Child::Box(open)) => Some(&open.message),
+            Some(Child::Held(message)) => Some(message),
+            None => None,
+        };
+        if let Some(message) = over {
+            draws.extend(message.dialog.draws(&message.shown, players));
+        }
+        draws
+    }
+
+    /// The boxes shown, the dialog's first, then what shows over it.
+    #[must_use]
+    pub fn boxes(&self) -> Vec<[i32; 4]> {
+        let [x, y] = self.dialog.window.dialog.place;
+        let [w, h] = ui::SIZE;
+        let mut boxes = alloc::vec![[x, y, w, h]];
+        let over = match &self.child {
+            Some(Child::Box(open)) => Some(&open.message),
+            Some(Child::Held(message)) => Some(message),
+            None => None,
+        };
+        if let Some(message) = over {
+            let [x, y] = message.dialog.place;
+            let [w, h] = message.dialog.shadow.unwrap_or_default();
+            boxes.push([x, y, w, h]);
+        }
+        boxes
+    }
+}

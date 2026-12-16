@@ -354,6 +354,23 @@ build = "iBUY30.def"
 cancel = "iCancel.def"
 boats = ["AB02_.def", "", "", "", "AB01_.def", "", "", "AB03_.def", "AB01_.def"]
 
+[university]
+background = "univers1.pcx"
+purchase = "univers2.pcx"
+building = "univbldg.pcx"
+town_building = "hallelem.def"
+title_font = "medfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+skills = "SecSkill.def"
+bars = "Univcolr.def"
+resources = "resource.def"
+ok_box = "box64x30.pcx"
+buy_box = "box64x32.pcx"
+ok = "iOkay.def"
+buy = "iBuy30.def"
+cancel = "iCancel.def"
+
 [book]
 schools = ["air", "fire", "water", "earth"]
 ribbons = ["SPLEVA.def", "SPLEVF.def", "SPLEVW.def", "SPLEVE.def"]
@@ -445,12 +462,15 @@ fn loads_a_layout_and_places_its_tiles() {
             "ARESBAR.PCX",
             "BIGFONT.FNT",
             "BOX64X30.PCX",
+            // Since E24 M6 T6b the University's dialog's.
+            "BOX64X32.PCX",
             "CRADVNTR.DEF",
             "CRDEFLT.DEF",
             "CREST58.DEF",
             "DIALGBOX.DEF",
             "DIBOXBCK.PCX",
             "GAME.PAL",
+            "HALLELEM.DEF",
             "HALLINFR.DEF",
             "IAM002.DEF",
             "IAM003.DEF",
@@ -477,6 +497,10 @@ fn loads_a_layout_and_places_its_tiles() {
             "TPGATES.PCX",
             "TPSHIP.PCX",
             "TPSHIPBK.PCX",
+            "UNIVBLDG.PCX",
+            "UNIVCOLR.DEF",
+            "UNIVERS1.PCX",
+            "UNIVERS2.PCX",
         ]
     );
 }

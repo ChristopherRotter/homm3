@@ -2390,6 +2390,76 @@ original = [{ at = "GENRLTXT:52" }]
 id = "map.shipyard.poor"
 original = [{ at = "GENRLTXT:330" }]
 
+# A University's dialog (E24 M6 T6b, docs/epics/E24-design-m6.md §6.32; `university_dialog`
+# 0x5EF500 and its functions): the title and the clerk's words; a slot's state (its icon's hint and
+# a refused slot's box: known, the class's weight 0, eight skills; a learnable one's cost with the
+# level's name, the skill's and the price); the purchase's tuition (a quoted line) and Buy's hint;
+# gold's hint and right press; OK's and Cancel's hints and right presses (Help.txt 632 and 631)
+# and Buy's right press (633's second text).
+[[key]]
+id = "map.university.title"
+original = [{ at = "GENRLTXT:603" }]
+
+[[key]]
+id = "map.university.clerk"
+original = [{ at = "GENRLTXT:604" }]
+
+[[key]]
+id = "map.university.known"
+original = [{ at = "GENRLTXT:605" }]
+
+[[key]]
+id = "map.university.barred"
+original = [{ at = "GENRLTXT:606" }]
+
+[[key]]
+id = "map.university.no-room"
+original = [{ at = "GENRLTXT:607" }]
+
+[[key]]
+id = "map.university.cost"
+args = { level = "text", skill = "text", price = "number" }
+original = [{ at = "GENRLTXT:608", printf = ["level", "skill", "price"] }]
+
+[[key]]
+id = "map.university.tuition"
+args = { level = "text", skill = "text", price = "number" }
+original = [{ at = "GENRLTXT:609", printf = ["level", "skill", "price"] }]
+
+[[key]]
+id = "map.university.purchase"
+args = { skill = "text" }
+original = [{ at = "GENRLTXT:610", printf = ["skill"] }]
+
+[[key]]
+id = "map.university.gold"
+original = [{ at = "GENRLTXT:626" }]
+
+[[key]]
+id = "map.university.resources"
+original = [{ at = "GENRLTXT:243" }]
+
+[[key]]
+id = "map.university.hint.cancel"
+original = [{ at = "HELP:631" }]
+
+[[key]]
+id = "map.university.help.cancel"
+original = [{ at = "HELP:631:1" }]
+
+[[key]]
+id = "map.university.hint.ok"
+original = [{ at = "HELP:632" }]
+
+[[key]]
+id = "map.university.help.ok"
+original = [{ at = "HELP:632:1" }]
+
+[[key]]
+id = "map.university.learn"
+args = { level = "text", skill = "text", price = "number" }
+original = [{ at = "HELP:633:1", printf = ["level", "skill", "price"] }]
+
 # Visions cast (E24 M6 T5f1, design-m6 §6.29; `adventure_spell` 0x41C551 on: an OK box with no
 # picture to a human after the spell's sound, the cost spent at its close).
 [[key]]
