@@ -1034,6 +1034,13 @@ pub struct Start {
     /// The screen chat at the loop's 0 (E24 M8 T5b2c4b, design-m8 §8.30; before it a timed
     /// turn's): its lines, its sounds' lengths, the human players.
     pub chat: ChatStart,
+    /// The game's first day's boxes in a single human's game (E24 M7 T8b, `MCL-STUB-8` lifted,
+    /// *provisional*: no recording of a single game's first day): the map's timed events' and
+    /// the town events' the game's start fired (`game_main` 0x4EFE70, 0x4EFE7B after the first
+    /// `newday.wav`), opened at 0 after the start's redraw as a hot seat's opening opens its
+    /// cover's ([`Told::Started`], recorded: `seat-town-start`), each adding its resources as it
+    /// opens. Empty: none (a hot seat's go to its opening's [`Cover::events`]).
+    pub opening: Events,
 }
 
 /// What play's view was told since its start was set up (E24 M8 T2b3b2, *provisional*): the
@@ -3508,6 +3515,13 @@ impl Loop {
         l.moved();
         l.tick(0);
         l.idle_message(0);
+        // A single game's first day's boxes after the start's redraw (E24 M7 T8b, *provisional*).
+        let mut opened = (start.opening.iter())
+            .map(|(message, resources)| (Arc::clone(message), Told::Started(*resources)));
+        if let Some((message, told)) = opened.next() {
+            l.open_box(message, told);
+        }
+        l.waiting.extend(opened);
         // A record that starts in another player's turn (E24 M4 T6, the reviewer's R1-1): its
         // first turn played at once, as after End Turn.
         if start.turns.first().is_some_and(|n| n.first) {
