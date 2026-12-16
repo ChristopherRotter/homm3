@@ -422,7 +422,11 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   town game's line, together (the user; **done** 2026-12-15: the log's "M7 T7c2 and T7c3",
   design §7.60; `MCL-STUB-205` lifted, `build-visit-play`, `town-build-visit`, the town game to
   day 9): **T7 done**;
-  T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test). Done tasks in
+  T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test; taken whole by the
+  user at its start 2026-12-16, sub-agents used efficiently; T6e after it, M7 open until then):
+  the reviewers and their fixes **done** 2026-12-16 (the log's "M7 T8", design §7.62: four
+  reviewers, 25 findings, six fixers; `MCL-STUB-206`, `-207`), the checkpoint next (the kit
+  `m7a`, the hand test, the review list read with the user). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
   and opens each window through play, every command the engine's; no client table for a fact
