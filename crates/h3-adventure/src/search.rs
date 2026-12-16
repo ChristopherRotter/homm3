@@ -27,8 +27,8 @@
 //! [`SearchMode::Plan`] by the caller's answer ([`SearchAsks::quest_guard`]). Since E31 T6c1
 //! (AI-Q78) the town travel: the Castle Gate from mode [`SearchMode::Threat`] (CPU-PTH-008,
 //! [`SearchAsks::castle_gate`]) and mode [`SearchMode::Plan`]'s Town Portal (CPU-PTH-009,
-//! [`SearchJumps::portal`]), each as the caller answers; the computer answers neither yet
-//! (`AI-STUB-22`).
+//! [`SearchJumps::portal`]), each as the caller answers; the computer answers the Castle Gate
+//! since E31 T6c2a and Town Portal since T6c2b (`AI-STUB-22` lifted).
 
 use alloc::sync::Arc;
 use alloc::vec;
