@@ -313,17 +313,17 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x2dd30e28a4fef57c",
-    "0xa3eb3992d67e395e",
-    "0x628ff47f58f85bf2",
-    "0x86b930b6ff85d7ed",
-    "0x5bcfa92187441d91",
-    "0xef2a60ccd9a30d93",
-    "0x8b9f4c2868cc8a1d",
-    "0x90ffd814c8ff5b0c",
-    "0xfcc8ccfa5f4db58a",
-    "0x3b258d417ad93d3b",
-    "0x214eccd2dc6c706a",
+    "0x84dccd79cfe38599",
+    "0xaaeb1e7f3b55c585",
+    "0x19358c7e5ceba1cc",
+    "0xa20a0a519c200799",
+    "0x3953f478bfbadf04",
+    "0x533a4ee25daf6135",
+    "0x67a64cbc2bd8537a",
+    "0x5f3dfa3a1698f925",
+    "0xdc1393d4ba1aee0f",
+    "0x03b6b6b09124576b",
+    "0x2185e3cae43c3fd3",
     "0x19e00da27c226a89",
 ]
 

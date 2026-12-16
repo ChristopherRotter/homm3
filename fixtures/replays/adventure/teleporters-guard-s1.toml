@@ -9,7 +9,7 @@ commands = [
     "0 end-turn",
     "1 end-turn",
 ]
-checkpoints = ["0x75fccad8e060ff0f"]
+checkpoints = ["0xc453f92d44d7b761"]
 
 [replay]
 format = 41
