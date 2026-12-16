@@ -2397,8 +2397,8 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   original's machine runs the hidden battle itself.
 - **The clocks:** a battle holds the turn's timer as before; the side's battle clock runs while
   the seat decides its request or answers a question, the host's own decisions taking no time. A
-  question still open when its side's time runs out is answered as its Cancel (MCL-Q110 (a), the user's
-  ), then the run-out's step as before. **A human side's run-out** (step 3) is the computer's
+  question still open when its side's time runs out is answered as its Cancel (MCL-Q110 (a), the
+  user's), then the run-out's step as before. **A human side's run-out** (step 3) is the computer's
   as of a human's side without the question (`human(Turn { cast: true, may_ask: false })`,
   MCL-Q111 (a')): never a retreat or a surrender the human did not answer for (the user's rule for
   Auto Combat's refusals, 2026-12-02). A handed-over colour's sides stay the computer's own (E31
