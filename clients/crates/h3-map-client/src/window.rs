@@ -2381,10 +2381,11 @@ pub(crate) fn window(
                 }
                 Event::Key(k) => k,
             };
-            // A message box's keys while one shows (E24 M4 T1a: Escape its Cancel, not quit).
-            let boxed = shown
-                .as_ref()
-                .is_some_and(|f| f.change.drawn.message.is_some());
+            // A message box's keys while one shows (E24 M4 T1a: Escape its Cancel, not quit);
+            // since E24 M6 T6a a Shipyard's boat dialog's (Enter its Build, Escape its Cancel).
+            let boxed = shown.as_ref().is_some_and(|f| {
+                f.change.drawn.message.is_some() || f.change.drawn.shipyard.is_some()
+            });
             let Some((repeat, command)) = held.down(&keys, key, Context::typing(boxed, chatting))
             else {
                 continue;
