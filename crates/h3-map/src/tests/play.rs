@@ -4876,7 +4876,8 @@ fn as_move(command: &GameCommand) -> Option<(HeroId, &[TilePos])> {
         | GameCommand::Manage(_)
         | GameCommand::Town(_)
         | GameCommand::Cast { .. }
-        | GameCommand::System(_) => None,
+        | GameCommand::System(_)
+        | GameCommand::QuickCombat { .. } => None,
     }
 }
 

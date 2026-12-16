@@ -153,7 +153,11 @@ impl Counts {
             GameCommand::Battle(_) => {
                 Counted::Battle(player, own_battle(state, player).map(BattleKey::of)?)
             }
-            GameCommand::EndTurn | GameCommand::Answer(_) | GameCommand::System(_) => return None,
+            // E24 M8 T6c: a setting counts against nothing (the session's bound on it, stage 3).
+            GameCommand::EndTurn
+            | GameCommand::Answer(_)
+            | GameCommand::System(_)
+            | GameCommand::QuickCombat { .. } => return None,
         })
     }
 
@@ -252,7 +256,10 @@ impl Counts {
             GameCommand::Battle(_) => self
                 .battle_out(player)
                 .then_some(GameReject::BattleLimit {}),
-            GameCommand::EndTurn | GameCommand::Answer(_) | GameCommand::System(_) => None,
+            GameCommand::EndTurn
+            | GameCommand::Answer(_)
+            | GameCommand::System(_)
+            | GameCommand::QuickCombat { .. } => None,
         }
     }
 }

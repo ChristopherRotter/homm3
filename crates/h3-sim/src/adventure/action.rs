@@ -1727,13 +1727,15 @@ fn tileless_entry(command: &GameCommand, hire: &[CreatureTypeId]) -> Option<usiz
         // town's build takes a tile ([`command_entry`]'s, E09 T19c1); the system's own commands
         // (E16 M5 T14) are the host's, never listed for a seat. A cast on the map (E08 T142a)
         // takes its hero's slot ([`command_entry`]'s, E08 T144a2), and so does the Castle Gate,
-        // its visitor's (E09 T79b), and a hero's dig its own (E09 T82b).
+        // its visitor's (E09 T79b), and a hero's dig its own (E09 T82b). A player's Quick Combat
+        // (E24 M8 T6c, GAM-BAT-017) is a setting, never listed.
         GameCommand::Adventure(_)
         | GameCommand::Battle(_)
         | GameCommand::Manage(_)
         | GameCommand::Town(_)
         | GameCommand::Cast { .. }
-        | GameCommand::System(_) => None,
+        | GameCommand::System(_)
+        | GameCommand::QuickCombat { .. } => None,
     }
 }
 

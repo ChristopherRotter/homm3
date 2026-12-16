@@ -574,7 +574,13 @@ pub mod wire;
 /// v142 a `GameEvents` there with each town event's `TownEventFired` alone, no timed event. Also
 /// (E09 T92b, MCL-Q309 (b) narrowed) `wire::game::GuildHero::hero`, the Thieves' Guild's best
 /// hero's id where the game's looks give it one of its own, else none.
-pub const PROTOCOL_VERSION: u32 = 143;
+/// v144 (E24 M8 T6c, the map client lane, `cross-lane`; GAM-BAT-017, design-m8 §8.39): a player's
+/// Quick Combat setting, `wire::game::GameCommand::QuickCombat` (its own, at any time while the
+/// game runs, never listed among the legal commands), its `GameEvent::QuickCombatSet` (its
+/// player's alone) and `GameObservation::quick_combat` (the viewer's own);
+/// `GameEvent::BattleStarted::hidden` (a battle no human watches: none or every human side's
+/// player with Quick Combat on; false where a record before v144 has none).
+pub const PROTOCOL_VERSION: u32 = 144;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

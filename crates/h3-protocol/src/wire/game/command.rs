@@ -63,6 +63,12 @@ pub enum GameCommand {
         /// The target tile, for Scuttle Boat and Dimension Door.
         target: Option<Pos>,
     },
+    /// Sets the actor's own Quick Combat setting, at any time while the game runs; never listed
+    /// among the legal commands (GAM-BAT-017; E24 M8 T6c, v144).
+    QuickCombat {
+        /// Whether the setting is on.
+        on: bool,
+    },
 }
 
 /// The system actor's own command for a player (`h3_game::SystemCommand`; E16 M5 T14, v56).

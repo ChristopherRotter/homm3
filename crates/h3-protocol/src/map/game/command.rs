@@ -146,6 +146,8 @@ pub fn command(command: &EngineCommand) -> GameCommand {
             spell: spell.raw(),
             target: target.map(pos),
         },
+        // E24 M8 T6c (v144).
+        EngineCommand::QuickCombat { on } => GameCommand::QuickCombat { on: *on },
         // E16 M5 T14 (v56): the system actor's own commands, the host's.
         EngineCommand::System(c) => GameCommand::System {
             command: match *c {
@@ -500,6 +502,8 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
                 },
             })
         }
+        // E24 M8 T6c (v144).
+        GameCommand::QuickCombat { on } => EngineCommand::QuickCombat { on },
         // E16 M5 T14 (v56): the engine refuses it from a seat (`SystemOnly`).
         GameCommand::System { command } => EngineCommand::System(match command {
             SystemCommand::EndTurn { player } => EngineSystem::EndTurn {

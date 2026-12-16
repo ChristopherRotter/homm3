@@ -1203,6 +1203,7 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
             GameEvent::BattleStarted {
                 heroes: [Some(4), None],
                 tile: a,
+                hidden: false,
             },
             GameEvent::Battle {
                 event: crate::wire::Event::RoundStarted { round: 2 },

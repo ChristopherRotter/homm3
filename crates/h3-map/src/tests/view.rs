@@ -2651,6 +2651,10 @@ fn check_told(
             // E10 T6a (GAM-END-008), E12 T9b (GAM-END-009): the host's hand-over and take-over
             // change no piece; the plans issue none.
             GameEvent::PlayerHandedOver { .. } | GameEvent::PlayerTakenOver { .. } => {}
+            // E24 M8 T6c (GAM-BAT-017): a player's setting, its own; the plans issue none.
+            GameEvent::QuickCombatSet { player, .. } => {
+                prop_assert_eq!(player, viewer);
+            }
             GameEvent::GameOver { .. } => {
                 acting.iter_mut().for_each(|acts| *acts = false);
                 started = false;
