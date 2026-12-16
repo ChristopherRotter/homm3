@@ -18,16 +18,16 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1701 (`ai/e31-t6e4b2`, T6e4b2, `cross-lane`: adventure, town); watch it until it merges. #1698 (T6e4b1) merged 2026-12-15.
+- **Open pull requests:** #1708 (`ai/e31-t6f1`, T6f1); watch it until it merges. #1701 (T6e4b2) merged 2026-12-15.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 29 (E31 T6c2b: Town
-  Portal, the exchange's war machine; 28 T6c2a's Castle Gate) and memory encoding v20
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 30 (E09 T92c, the town
+  lane's: the computer's Town Portal under AI-QUIRK-1; 29 E31 T6c2b) and memory encoding v20
   (`MEMORY_ENCODING_VERSION`, T6b: the upgrades' and the building's stages, the upgrade step)
-  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q89, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-45 (-27
+  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q90, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-45 (-27
   the battle lane's #1292);
   CPU-SIM-014, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-029,
-  CPU-OBJ-016, CPU-PTH-010, CPU-PLN-012, CPU-WLK-015, CPU-TRN-007, CPU-TRD-006, CPU-ANS-014; the
+  CPU-OBJ-016, CPU-PTH-010, CPU-PLN-012, CPU-WLK-015, CPU-TRN-008, CPU-TRD-006, CPU-ANS-014; the
   survey's §5.5 #90, §5.2 #47.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
@@ -51,7 +51,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   T6e4b cut in two (AI-Q87): T6e4b1 done (another hero's points, row 31; the kinds, row 46, new;
   the open question, row 27, its property-1 gap closed); T6e4b2 done (AI-Q88: the Grail, rows 4
   and 19, `h3_game`'s `state/world/grail.rs`; the unseen Obelisks counted; the cost measured,
-  `h3 ai computer --worlds`); **next T6f** (`choose_fair` and the hosts' choice; the queue).
+  `h3 ai computer --worlds`); T6f cut in two (AI-Q89): T6f1 done (`choose_fair`, CPU-TRN-007:
+  the port on the world with the human's fog); **next T6f2** (every host's choice, one
+  `cross-lane` session; the queue).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -60,6 +62,20 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-15 — E31 T6f1: `choose_fair`
+
+- A cloud clone at `master` 5f78f3b; the PC's engine set staged; the setup's baseline stopped when
+  `master` moved (2dc8704, the town lane's E09 close: `POLICY_VERSION` 30), the branch cut there.
+  AI-Q89: T6f cut in two. `choose_fair` (CPU-TRN-007): `choose`'s port (`play`) on the player's
+  world with the human's fog (the planner's `fog`, through the frame, the hire and the walk; the
+  threat searches have none), the world only for a player that plays (`plays`), its seed from a
+  copy of the stream. Tests: `h3-game`'s `computer/tests/fair.rs` (three fair days, the world and a
+  pair giving one command), the fog's candidates, the level-up test; `h3-sim`'s `fair_days` on the
+  five maps for a week and on random towns, every command applied. No version moved. The inbox's
+  E09 T92c note acted on (the Town Portal trap). Scoped verify (ai, original data): all pass but
+  `master`'s 4 coverage regions and the original-data example (stopped after 20 minutes, as at
+  T6c2b); bench-check passes (`computer-turns-towns-36` +0.79 %). PR #1708.
 
 ### 2026-12-15 — E31 T6e4b2: the Grail in the world, the world's cost
 
@@ -85,17 +101,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   artifact's named stack, a join's count from its price, a dwelling's guards); `question_guards`
   tells an artifact by its kind (property 3 broke without it), property 1's row-27 gap closed. No
   version moved. Scoped verify (adventure, original data): all pass but `check-lane` (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check passes; `h3-sim`'s tests and the workspace's check pass. PR #1698. The adventure lane told.
-
-### 2026-12-15 — E31 T6e4a: the game's part of the world, the assembly
-
-- A cloud clone at `master` 16902f4; the PC's engine set staged; the setup's baseline lost to a VM
-  restart (`master`'s CI green on 16902f4 stands in). AI-Q86: T6e4 cut in two, `cross-lane`
-  (adventure, town). `GameState::world` (`h3_game`'s `state/world.rs`): the parts given what the
-  game's observation shows (`WorldShown::army` new), the game's fields replaced (streams,
-  treasuries, decisions renumbered or dropped, the battle determinized, the hero store to the
-  highest id kept, `HeroPool::world`, the calendar). A worker sub-agent covered every branch with
-  `h3-game`'s own tests (`holds` at each open decision) and found one bug (fixed); `h3-sim`'s test
-  holds the properties on five played maps. Found: `DecisionView::Exchange` leaks an object index
-  (adventure lane's inbox). No version moved. Scoped verify (adventure, original data): all pass but `check-lane`
-  (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check passes (each workload within
-  +0.2 %); `h3-sim`'s and `h3-towns`' tests and the workspace's clippy pass. PR #1693.

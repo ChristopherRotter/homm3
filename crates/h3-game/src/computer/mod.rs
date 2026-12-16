@@ -83,6 +83,7 @@ mod walk;
 #[cfg(test)]
 mod tests;
 
+use h3_adventure::SearchFog;
 use h3_contracts::PlayerId;
 use h3_kernel::Rng;
 
@@ -204,7 +205,8 @@ pub const POLICY_VERSION: u32 = 30;
 /// next command of the turn's frame (`ai_player_turn` 0x525E80, CPU-TRN-002), the last `EndTurn`;
 /// `None` outside its turn. One call, one command: the host applies it as the player's and calls
 /// again. Every command is one `apply` accepts (point 3; the property tests assert it); the same
-/// state, memory and stream give the same command and memory.
+/// state, memory and stream give the same command and memory. The faithful variant: it reads
+/// the whole state, its searches with the original computer's fog ([`SearchFog::Computer`]).
 // rule: CPU-TRN-001
 // Never inlined: the gated benchmark counts the instructions inside it (ADR-0030 point 13).
 #[inline(never)]
@@ -214,6 +216,57 @@ pub fn choose(
     player: PlayerId,
     memory: &mut Memory,
     rng: &mut Rng,
+) -> Option<GameCommand> {
+    play(state, rules, player, memory, (rng, SearchFog::Computer))
+}
+
+/// The fair variant's next command of `player` (ADR-0030 point 14; CPU-TRN-007), with
+/// [`choose`]'s signature: [`choose`]'s port run on `player`'s world of the game
+/// ([`GameState::world`]: everything the player may not know replaced by the projection's fact or
+/// a plain guess), its searches with the human's fog ([`SearchFog::Human`]: it plans as a human,
+/// AI-Q41). The world is built only when [`choose`] would play (none while another player's
+/// level-up holds the game, nor outside the player's turn without a level-up, a decision or an
+/// errand of its own: what the player may know), its seed drawn from a copy of `rng`, so the
+/// policy's own draws keep [`choose`]'s order (as `h3_battle_ai::choose_fair`'s world, E26). Two
+/// games that show `player` one projection give one world, so one command and one memory; its
+/// memory only ever sees worlds, and a host never hands it to [`choose`] or the other way round.
+/// Its battles are the host's battle seat's, `h3_battle_ai::choose_fair` (point 7).
+// rule: CPU-TRN-007
+// Never inlined, as `choose`: the world's cost is part of a command's (ADR-0030 point 13).
+#[inline(never)]
+pub fn choose_fair(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    memory: &mut Memory,
+    rng: &mut Rng,
+) -> Option<GameCommand> {
+    if !plays(state, player, memory) {
+        return None;
+    }
+    let world = state.world(rules, player, rng.clone().next_u64());
+    play(&world, rules, player, memory, (rng, SearchFog::Human))
+}
+
+/// Whether [`play`] may give `player` a command in `state` with `memory`: no other player's
+/// level-up holds the game, and the player has a level-up, an errand of today in its memory, an
+/// open decision or its turn. It reads only what the player may know ([`choose_fair`]'s world is
+/// built only then).
+fn plays(state: &GameState, player: PlayerId, memory: &Memory) -> bool {
+    !state.waiting_for().is_some_and(|owner| owner != player)
+        && (state.is_acting(player)
+            || state.has_decision(player)
+            || state.level_up(player).is_some()
+            || memory.errand_on(state.day()))
+}
+
+/// [`choose`]'s port on `state` with the variant's fog `fog`.
+fn play(
+    state: &GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    memory: &mut Memory,
+    (rng, fog): (&mut Rng, SearchFog),
 ) -> Option<GameCommand> {
     if state.waiting_for().is_some_and(|owner| owner != player) {
         return None;
@@ -259,5 +312,5 @@ pub fn choose(
     }
     state
         .is_acting(player)
-        .then(|| turn::step(state, rules, player, memory, rng))
+        .then(|| turn::step(state, rules, player, memory, (rng, fog)))
 }

@@ -36,7 +36,7 @@ use h3_adventure::search::marks::{
     BOAT, CASTLE_GATE, FLY, PLACE, STOP, TOWN_PORTAL, VISIT_HERE, WATER_WALK,
 };
 use h3_adventure::{
-    AdventureCommand, AdventureCommandError, AdventureSpell, HeroOnMap, Pos, SearchMode,
+    AdventureCommand, AdventureCommandError, AdventureSpell, HeroOnMap, Pos, SearchFog, SearchMode,
 };
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_kernel::Rng;
@@ -197,6 +197,8 @@ pub(super) struct Ctx<'c> {
     pub(super) turn: &'c mut Turn,
     pub(super) plans: &'c mut Plans,
     pub(super) rng: &'c mut Rng,
+    /// The variant's fog of the replans' searches ([`super::plan::Planner::fog`]).
+    pub(super) fog: SearchFog,
 }
 
 impl Ctx<'_> {
@@ -657,7 +659,7 @@ impl Walk {
     // rule: CPU-WLK-008
     fn replan(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap) {
         let was = self.destination.pos;
-        let marks = (&self.marks[..], SearchMode::Replan);
+        let marks = (&self.marks[..], SearchMode::Replan, ctx.fog);
         let (destination, score) = (&mut self.destination, &mut self.score);
         let search = planning(ctx.state, ctx.rules, ctx.turn, hero, marks, |planner| {
             let run = (destination, score);

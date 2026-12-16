@@ -225,6 +225,21 @@ adventure part keeps both as the caller's (`WorldShown::grail`); its static map 
 numbered Obelisks it does not keep (property 1 broke on any map with an unseen Obelisk: the
 observation's count of them is public).
 
+**Built at T6f1** (AI-Q89: T6f cut in two; `h3_game::computer::choose_fair`, CPU-TRN-007):
+`choose`'s port (`play`) on the player's world, `GameState::world(rules, player, seed)` with the
+seed drawn from a copy of the stream (the policy's own draws in `choose`'s order, as
+`h3_battle_ai::choose_fair`'s). The world is built only when the port would play (`plays`: no
+other player's level-up holds the game, and the player acts, has a decision or a level-up, or
+its memory holds an errand of the day; facts the player knows), so a host asking every player in
+turn pays one world per command, not per player. The fog is the planner's (`Planner::fog`), passed
+from `choose` (`Computer`) or `choose_fair` (`Human`) through the turn's frame, the hire's
+prospects and the walk's replans to the three planning searches (`plan/reach.rs` twice,
+`plan/field.rs`); the threat searches (`plan/danger.rs`, `start.rs`) run mode 3, which has no fog
+test, and pass `Computer` for both. Its memory is a plain `Memory` (no variant mark: the host keeps
+them apart, T6f2). Checked: on the planning fixture's three days and on its own world and a pair
+(another treasury), one command, memory and stream; on the five played maps for a week and on
+random towns, every player fair, every command applied and the game's own world giving it again.
+
 **The streams.** The world's master seed and its streams (the game's, the towns', the taverns')
 come from `seed`. The port reads none of them (its draws are the caller's, ADR-0030 point 8:
 checked at T6d): they matter for the hygiene (no server-only stream in a world) and for guesses
@@ -237,7 +252,7 @@ measured, better ones later):
 | Rows | What | Replacement | Part |
 |---|---|---|---|
 | 30 | Town Portal's narrowed destination | F: every town of the team is seen (the team's explored layer) | none needed |
-| 6, 7, 23 | The candidates, the fog test, the prospects' search | the fog (built at T6e1), with the fair switch (`SearchFog::Human`) | ai (T6f) |
+| 6, 7, 23 | The candidates, the fog test, the prospects' search | the fog (built at T6e1), with the fair switch (`SearchFog::Human`) | ai (built at T6f1) |
 | 26 | A computer ally's plans | its plans recomputed on the world's ally (its towns, heroes and empty treasury built) | none needed |
 
 The difficulty and the players' `human` flags are public (setup facts; the difficulty has no field
@@ -278,4 +293,5 @@ presence), `GameState::world` and the three properties, passing the adventure pa
 `TownShown` (each town's level of its view), the cost measured; cut in two at its start (AI-Q86):
 T6e4a the assembly and the game's own fields, T6e4b the Grail, row 31's points, row 27 and the
 cost, itself cut in two (AI-Q87): T6e4b1 rows 31, 27 and 46, T6e4b2 the Grail and the cost. Then
-T6f `choose_fair` with the fog switch and the hosts' choice, T6g the close.
+T6f `choose_fair` with the fog switch and the hosts' choice (cut in two, AI-Q89: T6f1
+`choose_fair` and its property, T6f2 the hosts), T6g the close.
