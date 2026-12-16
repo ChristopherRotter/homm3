@@ -56,13 +56,14 @@ use h3_map_view::timeline::{
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
 use h3_map_view::town::visit;
-use h3_map_view::{clock, engine, status, timeline, turn};
+use h3_map_view::{clock, engine, shipyard, status, timeline, turn};
 use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
 use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
 use h3_ui::cursor::{Cursor as Sprite, Image};
 use h3_ui::message::{self, MessageBox, Picture, Style};
 use h3_ui::text::{Args, Catalogue};
+use h3_ui::shipyard::Open as ShipyardOpen;
 use h3_ui::town_gate::{self, Open as TownGate};
 use h3_ui::ui::Item;
 use h3_view::shell::start::faded;
@@ -866,6 +867,20 @@ const fn hosts_window(ask: &Ask) -> bool {
         ask,
         Ask::Notice(Notice::Army | Notice::Garrison | Notice::Recruit | Notice::Meeting)
     )
+}
+
+/// `shown`, `ask`'s box, at its own place where it has one (E24 M6 T6a: a Shipyard's boat tile
+/// taken, GENRLTXT 52 at (208, 40), `h3_map_view::shipyard::placed`), else as laid out (centred).
+fn box_placed(ask: &Ask, shown: Arc<MessageBox>) -> Arc<MessageBox> {
+    let Ask::Shipyard { visit, .. } = ask else {
+        return shown;
+    };
+    let Some(at) = shipyard::placed(*visit) else {
+        return shown;
+    };
+    let mut moved = (*shown).clone();
+    moved.dialog.place = at;
+    Arc::new(moved)
 }
 
 /// Whether `decision` is a wandering monster's offer (to join, for gold or free, or to flee),
@@ -3513,6 +3528,7 @@ impl<'a> Painter<'a> {
                         }),
                         flag: flag.map(|colour| (o, colour)),
                         found: None,
+                        boat: None,
                     });
                     found.ask = Some(question);
                 }
@@ -3988,6 +4004,13 @@ impl<'a> Painter<'a> {
             diplomacy: self.diplomacy,
             hero: self.hero_name(),
         };
+        // A Shipyard's boat tile and what stands there (E24 M6 T6a, design-m6 §6.31).
+        let boat = (tile.class == hover::SHIPYARD)
+            .then(|| tile.word.and_then(|w| shipyard::boat_tile(w, pos.z)))
+            .flatten();
+        let taken = boat.is_some_and(|at| {
+            self.live.boats.iter().any(|b| b.at == at) || self.live.heroes.iter().any(|h| h.at == at)
+        });
         let seen = Seen {
             class: [tile.class, tile.subclass],
             word: tile.word,
@@ -3998,12 +4021,14 @@ impl<'a> Painter<'a> {
             monster,
             key,
             rewards,
+            boat,
+            taken,
         };
         let Some(ask) = Ask::of(&seen, &visitor, &tables.map.asks) else {
             return Ok(None);
         };
         if !ask.asks() {
-            let shown = self.told(&ask.told(&tables.texts))?;
+            let shown = box_placed(&ask, self.told(&ask.told(&tables.texts))?);
             return Ok(Some(Found {
                 marked: None,
                 at: pos,
@@ -4016,7 +4041,8 @@ impl<'a> Painter<'a> {
                 lists: Lists::Kept,
                 blocks: None,
                 ask: None,
-                flag: None,
+                // A Shipyard of another team's flag before its box (E24 M6 T6a).
+                flag: ask.flags().then_some((o, self.live.viewer)),
                 fight: None,
                 walk: None,
                 levels: Vec::new(),
@@ -4071,7 +4097,7 @@ impl<'a> Painter<'a> {
             style if style.chooses() => {
                 self.choice(&told, style, ask.or(&tables.texts).as_deref())?
             }
-            style => self.told_in(&told, style)?,
+            style => box_placed(ask, self.told_in(&told, style)?),
         };
         let yes = match ask.yes(&tables.map.finds, &tables.texts) {
             Some(reply) => Some(self.answer(reply, o)?),
@@ -4094,7 +4120,41 @@ impl<'a> Painter<'a> {
             no,
             attacker: ask.attacker(),
             second,
+            shipyard: self.shipyard_dialog(ask)?,
         })
+    }
+
+    /// A Shipyard's boat dialog laid out and open as its run starts (E24 M6 T6a, design-m6
+    /// §6.31: `h3_ui::shipyard` with the map's facts, `h3_map_view::shipyard::dialog`, the boat's
+    /// frames its DEF's in its group, the background in the viewer's colours); none for another
+    /// question.
+    ///
+    /// # Errors
+    /// The boat's DEF in no archive.
+    fn shipyard_dialog(&mut self, ask: &Ask) -> Result<Option<Arc<ShipyardOpen>>, String> {
+        let Ask::Shipyard {
+            visit: shipyard::Visit::Dialog { .. },
+            price,
+            ..
+        } = ask
+        else {
+            return Ok(None);
+        };
+        let layout = &self.assets.layout.shipyard;
+        let mut frames = 0;
+        if let Some(def) = layout.boat(shipyard::FACTION) {
+            let name = def.to_ascii_uppercase();
+            self.add([name.clone()])?;
+            frames = (self.batch.sprite(&name).into_iter())
+                .flat_map(|sprite| &sprite.def.groups)
+                .find(|g| g.id == h3_ui::shipyard::BOAT_GROUP)
+                .map_or(0, |g| u32::try_from(g.frames.len()).unwrap_or(0));
+        }
+        let facts = shipyard::dialog(layout, frames, *price);
+        let texts = shipyard::texts(&self.assets.tables.texts);
+        let at = (h3_ui::shipyard::PLACE, self.live.viewer);
+        let window = h3_ui::shipyard::layout(layout, &facts, &texts, at);
+        Ok(Some(Arc::new(ShipyardOpen::new(window, &facts, &texts))))
     }
 
     /// A choice's box (E24 M4 T2b2 part B, design §5.4): `told`'s text and pictures in a box of
@@ -4151,6 +4211,7 @@ impl<'a> Painter<'a> {
             fight: None,
             flag: None,
             found: None,
+            boat: reply.boat,
         })
     }
 
@@ -4437,6 +4498,14 @@ impl<'a> Painter<'a> {
         // its bar.
         if let Some(gate) = &draw.gate {
             let draws = gate.draws(&assets.layout.player_palette);
+            scene
+                .draws
+                .extend(draws.into_iter().map(scene::Draw::Dialog));
+        }
+        // A Shipyard's boat dialog (E24 M6 T6a, design-m6 §6.31): its shadow, its items and its
+        // boat.
+        if let Some(shipyard) = &draw.shipyard {
+            let draws = shipyard.draws(&assets.layout.player_palette);
             scene
                 .draws
                 .extend(draws.into_iter().map(scene::Draw::Dialog));

@@ -3277,6 +3277,7 @@ mod played;
 mod played_targets;
 mod replies;
 mod seats;
+mod shipyards;
 mod targets;
 mod turns;
 mod visits;

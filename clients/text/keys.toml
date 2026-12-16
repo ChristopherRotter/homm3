@@ -2356,6 +2356,40 @@ original = [{ at = "GENRLTXT:732" }]
 id = "map.cast.portal-choose"
 original = [{ at = "GENRLTXT:687" }]
 
+# A Shipyard's boat dialog (E24 M6 T6a, design-m6 §6.31: `shipyard_dialog_create` 0x5D1EF0): its
+# static texts of kind 12 (the title and the cost's label, JKTEXT's records 13 and 14), its status
+# line over Build and over Cancel (its procedure 0x5D25A0: GENRLTXT 599, 600); and the visit's
+# boxes (`visit_shipyard` 0x49E2E0, OK boxes with no picture): no boat tile (135, the selected
+# hero's name), the boat tile taken (52), the treasury short of the price (330).
+[[key]]
+id = "map.shipyard.title"
+original = [{ at = "JKTEXT:13" }]
+
+[[key]]
+id = "map.shipyard.cost"
+original = [{ at = "JKTEXT:14" }]
+
+[[key]]
+id = "map.shipyard.build"
+original = [{ at = "GENRLTXT:599" }]
+
+[[key]]
+id = "map.shipyard.cancel"
+original = [{ at = "GENRLTXT:600" }]
+
+[[key]]
+id = "map.shipyard.blocked"
+args = { name = "text" }
+original = [{ at = "GENRLTXT:135", printf = ["name"] }]
+
+[[key]]
+id = "map.shipyard.taken"
+original = [{ at = "GENRLTXT:52" }]
+
+[[key]]
+id = "map.shipyard.poor"
+original = [{ at = "GENRLTXT:330" }]
+
 # Visions cast (E24 M6 T5f1, design-m6 §6.29; `adventure_spell` 0x41C551 on: an OK box with no
 # picture to a human after the spell's sound, the cost spent at its close).
 [[key]]

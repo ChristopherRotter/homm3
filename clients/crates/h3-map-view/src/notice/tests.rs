@@ -107,10 +107,11 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
     ]);
     all.extend([
         (
+            // Asked since E24 M6 T6a (`crate::engine::visits::opened`: its dialog): no notice.
             offer(OfferKind::Boat {
                 price: gold.clone(),
             }),
-            Some(Notice::Shipyard),
+            None,
             decline,
         ),
         (

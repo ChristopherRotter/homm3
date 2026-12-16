@@ -569,6 +569,10 @@ TOWN_GATE_VTABLE, TOWN_GATE_TOWNS, TOWN_GATE_SCROLL, TOWN_GATE_SELECTED = (
 TOWN_GATE_ROWS, TOWN_GATE_FIRST_ROW, TOWN_GATE_MAX = 9, 4, 256
 DOOR_TARGET_VTABLE, SCUTTLE_TARGET_VTABLE, VIEW_CELL, CAST_BUTTON = 0x63DB9C, 0x63DBD8, 0xEC, 8
 TARGET_VTABLES = {DOOR_TARGET_VTABLE: "door", SCUTTLE_TARGET_VTABLE: "scuttle"}
+# E24 M6 T6a (design-m6 §6.31): a Shipyard's boat dialog (shipyard_dialog_create 0x5D1EF0, its
+# vtable 0x643908, the open one at shipyard_dialog_pointer 0x6AA9B0): its boat's frame the DEF
+# item's +0x34 (item 6, stepped by its procedure at the frame deadline, dialog_def_set_frame).
+SHIPYARD_VTABLE, SHIPYARD_DIALOG, SHIPYARD_BOAT, DEF_FRAME = 0x643908, 0x6AA9B0, 6, 0x34
 DOORS_CAST, FLY_LEVEL, WATER_WALK_LEVEL = 0x10D, 0x112, 0x116
 MOVE_HERO, NEXT_HERO, QUEST_LOG = 7, 11, 5
 # A path arrow's frame: 0 none, 1 to 25 a move today (green), 26 to 50 a later one (red).
@@ -1966,11 +1970,12 @@ class Mem:
         level-up dialog too (`level_up_box`), since E24 M4 T2d3 under the spell book
         (`spell_book`), since E24 M6 T5e under a cast's target dialog (TARGET_VTABLES: an 800 x
         600 dialog of one area, no box) and Town Portal's town list (TOWN_GATE_VTABLE: `town_gate`,
-        its rows' texts no box's)."""
+        its rows' texts no box's), since E24 M6 T6a under a Shipyard's boat dialog (SHIPYARD_VTABLE:
+        `shipyard`)."""
         shown = self.dialog()
         if (shown is None or shown["at"] == self.manager_field(ADVENTURE_DIALOG)
                 or shown["vtable"] in (LEVEL_UP_VTABLE, SPELL_BOOK_VTABLE, TOWN_GATE_VTABLE,
-                                       *TARGET_VTABLES)):
+                                       SHIPYARD_VTABLE, *TARGET_VTABLES)):
             return None
         items = self.dialog_items()
         return {"box": shown["box"],

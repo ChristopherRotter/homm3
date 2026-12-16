@@ -27,6 +27,27 @@ T7's entries in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-16 (`map-client-sub1`, E24 M6 T6a, `map-client/e24-m6-t6ab`; **for your T6e**): a
+  Shipyard's boat dialog is `h3_ui::shipyard` (design-m6 §6.31; `shipyard_dialog_create`
+  0x5D1EF0, its procedure `shipyard_dialog_proc` 0x5D25A0): its layout `[shipyard]` in
+  `clients/map/layouts/adventure.toml` (`AdventureLayout::shipyard`, read with the recruit
+  dialog's), the boat by faction `ShipyardLayout::boat` (Castle `AB02_.def`, Necropolis and
+  Conflux `AB01_.def`, Fortress `AB03_.def`, none else), the facts `Shipyard { boat, frames (its
+  group 7's count), price (gold, wood), build }`, the texts `Texts` (the keys `map.shipyard.title`,
+  `.cost`, `.build`, `.cancel`: `h3_map_view::shipyard::texts`), `layout(…, (PLACE, viewer))`,
+  `Open` (`press`, `moved`, `release`, `key`, `key_up`, `hover` for the status line, `step` at each
+  frame deadline, on by `STEP_MS` 100, `draws` with the boat; `Answer::Build`, `Cancel`). The
+  town's (`town_screen_proc` 0x5D36B4, read): a left click on building 6 with 64 boats in use
+  GENRLTXT 52 at (208, 40) (`map.shipyard.taken`, the map's placement:
+  `h3_map_view::shipyard::placed`), else the dialog with the town's faction and **no treasury test
+  first** (the map's is the visit's): Build disabled when the viewing player has less than the
+  price (`build: false`; the only way the disabled Build shows; and on another player's turn, the
+  inbox's 2026-12-11 entry), the town's Exit set aside while it runs (0x200/5 and 6 with 0x4008 to
+  0x7800 around it); at its close `resource_bar_redraw`, and Build `TownCommand::BuildBoat`: the
+  boat on the town's boat spot, `town_screen_show_build` with 20 (the ship's build) and the price;
+  no hero, owner or spot test. Recorded from the map only (eight sequences, design-m6 §6.31):
+  the town's is yours to record with the town screen's harness.
+
 - 2026-12-15 (the town lane, E09 T92b, `town/e09-t92`, `cross-lane`; MCL-Q309 (b) narrowed,
   answered; **built for you, docs left**): protocol **v143** (no new bump). The guild's
   `GuildHero::hero` is the best hero's id where `hero_looks.heroes` gives it a look of its own,

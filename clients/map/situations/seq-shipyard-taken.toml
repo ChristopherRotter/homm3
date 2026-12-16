@@ -1,0 +1,23 @@
+# A Shipyard's boat tile taken (E24 M6 T6a; clients/map/sequences.toml `shipyard-taken`;
+# design-m6 §6.31): `seq-shipyard` with an empty boat on the boat tile (4, 6): the visit shows
+# GENRLTXT 52 (`visit_shipyard` 0x49E516: a boat's or a hero's entrance there), no dialog.
+size = 36
+terrain = "grass"
+patches = [
+    { terrain = "water", from = [2, 2], to = [10, 6] },
+    { terrain = "water", from = [3, 12], to = [14, 13] },
+]
+heroes = [
+    { at = [6, 8], class = 2 },
+    { at = [20, 9], class = 5 },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [20, 14], faction = 0, owner = 0, buildings = "fort", name = "Shoreham" }]
+boats = [{ at = [4, 6], kind = 1 }]
+view = [0, 0, 0]
+hidden = [[24, 24, 35, 35]]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [20, 9] }
+reselect = [6, 8]
+objects = [{ def = "AVXshyd0.def", at = [7, 7], owner = 0 }]

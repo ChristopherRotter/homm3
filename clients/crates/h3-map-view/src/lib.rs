@@ -89,6 +89,7 @@ pub mod recruit;
 pub mod replay;
 pub mod scene;
 pub mod sequence;
+pub mod shipyard;
 pub mod situation;
 pub mod sound;
 pub mod split;

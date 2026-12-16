@@ -1638,3 +1638,21 @@ building = "hallinfr.def"
 bar = { id = 14, at = [277, 120], size = [16, 258], def = "OvButn2.def", track = "sliderV.pcx", button = 16, step = 9 }
 ok = "iOkay.def"
 cancel = "iCancel.def"
+# A Shipyard's boat dialog (E24 M6 T6a, `docs/epics/E24-design-m6.md` §6.31:
+# `shipyard_dialog_create` 0x5D1EF0, shared with the town screen's Shipyard; `h3_ui::shipyard` lays
+# it out): its background in the viewing player's colours, the boat's backdrop, the title's, the
+# cost's label's and the amounts' fonts, the resources' pictures (gold's frame 6, wood's 0), the
+# status line's picture, Build and Cancel, the boat by faction (`shipyard_boat_pictures`
+# 0x68A340, factions 0 to 8: the map's Shipyard always faction 0's).
+[shipyard]
+picture = "TPShip.pcx"
+backdrop = "tpshipbk.pcx"
+title_font = "bigfont.fnt"
+cost_font = "medfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+resources = "resource.def"
+status = "StatBar.pcx"
+build = "iBUY30.def"
+cancel = "iCancel.def"
+boats = ["AB02_.def", "", "", "", "AB01_.def", "", "", "AB03_.def", "AB01_.def"]

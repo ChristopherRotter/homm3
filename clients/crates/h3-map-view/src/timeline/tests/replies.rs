@@ -90,6 +90,7 @@ fn joined(stack: Stack, gold: i32) -> Answer {
 fn flight(attacker: u32) -> Question {
     Question {
         window: false,
+        shipyard: None,
         hosted: None,
         asked: laid("Flee?", Style::OkCancel),
         chooses: false,
@@ -185,6 +186,7 @@ fn question(id: &str) -> Found {
         flag: None,
         ask: Some(Question {
             window: false,
+            shipyard: None,
             hosted: None,
             asked: laid("Will you?", Style::OkCancel),
             chooses: false,

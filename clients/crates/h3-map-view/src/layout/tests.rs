@@ -341,6 +341,19 @@ bar = { id = 14, at = [277, 120], size = [16, 258], def = "OvButn2.def", track =
 ok = "iOkay.def"
 cancel = "iCancel.def"
 
+[shipyard]
+picture = "TPShip.pcx"
+backdrop = "tpshipbk.pcx"
+title_font = "bigfont.fnt"
+cost_font = "medfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+resources = "resource.def"
+status = "StatBar.pcx"
+build = "iBUY30.def"
+cancel = "iCancel.def"
+boats = ["AB02_.def", "", "", "", "AB01_.def", "", "", "AB03_.def", "AB01_.def"]
+
 [book]
 schools = ["air", "fire", "water", "earth"]
 ribbons = ["SPLEVA.def", "SPLEVF.def", "SPLEVW.def", "SPLEVE.def"]

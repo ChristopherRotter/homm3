@@ -2343,3 +2343,62 @@ carrying them), and MCL-Q220 (a)'s engine change.
   the `Host` seam, not played over the wire here); the door from a boat and onto a boat's tile
   (the engine's: tested, not recorded); Scuttle Boat's failed draw (338) and the door's 71 in
   play by the tests alone; an empty Town Portal list (every town visited: only Cancel).
+
+## 6.31 A Shipyard's boat dialog (M6 T6a, read 2026-12-16)
+
+T6's first window (the user's cut at T6's start: by window, the four the town shares first; T6a
+and T6b taken together, the Shipyard first). Read whole: `shipyard_dialog_create` 0x5D1EF0 (its
+drawing read in part at E08 T79a), its procedure `shipyard_dialog_proc` 0x5D25A0 (the vtable
+0x643908's +0x24), `shipyard_dialog` 0x5D2720 (the map's run), `visit_shipyard` 0x49E2E0 again,
+`town_screen_proc`'s case 6 (0x5D36B4 to 0x5D3858: the town's run), `dialog_def_draw` 0x4EAB40's
+flags-0x10 switch on the DEF's type (an adventure DEF, 0x44: `def_draw_group_flagged`).
+`shipyard_cursor` 0x40E7D0 and `shipyard_use_case` 0x4085A8 (the click on an own Shipyard, mode
+8) stand as E08 T77a2 read them. The engine agrees with every rule here (ADV-SHY-001 to -003,
+`OfferKind::Boat`, `ShipyardBlocked`, `OfferRefused`, `BuildBoat`): no question.
+
+- **The visit** (`visit_shipyard`, a human's): `mobilize_hero` (1, 0, 0); a Shipyard not of the
+  current player's team flagged first (`set_shipyard_owner`: the hero lifted and put back, radius
+  3 revealed, the flag in memory); then by the boat tile (the Shipyard tile's word, bytes 1 and 2,
+  0xFF none): none, ADVEVENT 189 with no selected hero, else GENRLTXT 135 with the selected hero's
+  name; a boat's or a hero's entrance there GENRLTXT 52 — **its box at (208, 40)**, the message
+  box's x and y given (0x49E53E; every other box centred); another class's entrance there the same
+  at 64 boats in use (`boats_in_use`), else on (the map never has one: the 64 test is never
+  reached on a free tile, so at 64 boats the dialog opens and `create_boat`'s −1 pays nothing,
+  silently: the engine has no bound, `ADV-QUIRK-32`); below 1 000 gold or 10 wood GENRLTXT 330;
+  else the dialog with faction 0 (`AB02_.def`, whatever the Shipyard). Each box is an OK box with
+  no picture. Build (the window manager's +0x38 0x7802): `create_boat` (the tile, the current
+  player, not quiet, kind 1, facing 2), then 1 000 gold and 10 wood taken; nothing drawn here (the
+  visit's end draws the resource bar, the view's next draw the boat).
+- **The dialog** (`shipyard_dialog_create`, its argument the faction): at (235, 106), 329 × 388
+  with a shadow (flags 0x12), as the Blacksmith's; `TPShip.pcx` whole (id 0) in the viewing
+  player's colours (the others keep their own: the Blacksmith's finding, design-m7 §7.39); the
+  title (0, 15, 329, 30) in `bigfont.fnt` colour 7 centred (id 1) and the cost's label (0, 210,
+  329, 30) in `medfont.fnt` colour 1 centred (id 2), their texts the static texts of kind 12
+  written after the create (JKTEXT 13 "Build A New Ship" and 14 "Resource cost:"); the amounts
+  "1000" (84, 285) and "10" (179, 285), 66 × 20, `smalfont.fnt` colour 1 centred (ids 3, 4: the
+  executable's own strings); `resource.def` frames 6 (gold) at (101, 245) and 0 (wood) at (196,
+  245), 32 × 32, both id −1; `tpshipbk.pcx` (100, 69), 128 × 96 (id 5); the boat (id 6) at (116,
+  85), 96 × 64: the faction's DEF (`shipyard_boat_pictures` 0x68A340: Castle `AB02_`, Necropolis
+  and Conflux `AB01_`, Fortress `AB03_`, the others none), frame 0 of **group 7**, flags 0x10 on
+  an adventure DEF (type 0x44): `def_draw_group_flagged`, its encoding-3 frames drawn with no
+  shadow and no flag colour; `StatBar.pcx` (8, 363, 312, 17, id 7) and its text (id 8,
+  `smalfont.fnt` colour 1 centred); Build `iBUY30.def` (42, 312) and Cancel `iCancel.def` (224,
+  312), 64 × 30, Enter's and Escape's hotkeys, both closing it. **Build disabled** for a current
+  player not human (its `enable` with 0) and when the *viewing* player has below 1 000 gold or 10
+  wood (0x200/5 with 0x1000, then 0x200/6 with 2: drawn in its frame 2 and taking no mouse); no
+  message. The map's visit tests the treasury first, so the map's dialog never shows it disabled:
+  only the town's does (and another player's turn's).
+- **The procedure:** `dialog_proc_base` first (the buttons' presses, hotkeys and close); a mouse
+  move: the item under the mouse (any item taking it, the background and the resource pictures
+  too; −1 none) against the window manager's +0x3C, on a change kept there and the status line's
+  text Build's GENRLTXT 599 "Build ship", Cancel's 600 "Don't build ship", any other the empty
+  text, items 7 and 8 drawn and their rectangle shown; every other message at the frame deadline
+  (the map's `frame_deadline`, which the map does not step while the dialog runs) the deadline on
+  by the later of **100 ms** (the map's own is 180) and the lateness, the boat's frame on by one
+  modulo group 7's count, the dialog drawn whole. **No right button**: nothing answers it.
+- **The town's** (`town_screen_proc` case 6, for M7's T6e): the town's Exit set aside (0x200/5
+  with 0x4008 to 0x7800) while it runs; 64 boats in use GENRLTXT 52 at (208, 40) as the map's;
+  else the dialog with the town's faction, no treasury test first; `resource_bar_redraw` at its
+  close; Build: `create_boat` at the town's boat spot for the viewing player, then
+  `town_screen_show_build` with 20 (the ship) and the price taken, the bar drawn again. No owner,
+  hero or spot test (the engine's `TownCommand::BuildBoat` checks them).

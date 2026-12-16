@@ -1857,7 +1857,7 @@ pub(super) fn seen_heroes(
 }
 
 /// A wire tile as the map's position; none past a byte.
-fn tile(x: u16, y: u16, level: u8) -> Option<Pos> {
+pub(super) fn tile(x: u16, y: u16, level: u8) -> Option<Pos> {
     match (u8::try_from(x), u8::try_from(y)) {
         (Ok(x), Ok(y)) => Some(Pos { x, y, z: level }),
         _ => None,

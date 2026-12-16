@@ -33,7 +33,8 @@ fn texts() -> Catalogue {
         r#""maps-land": "LAND", "maps-underground": "TUNNELS", "open-box": "OPEN?", "#,
         r#""or": "or", "chest": "CHEST", "arena": "ARENA", "school": "SCHOOL", "#,
         r#""school-war": "WAR" }, "#,
-        r#""find": { "reward-treasure": "{{hero}}: treasure." } }, "#,
+        r#""find": { "reward-treasure": "{{hero}}: treasure." }, "#,
+        r#""shipyard": { "blocked": "{{name}}: no ways.", "taken": "TAKEN", "poor": "POOR" } }, "#,
         r#""creature": { "0_one": "Pikeman", "0_other": "Pikemen", "8_one": "Monk", "#,
         r#""8_other": "Monks", "139_one": "Peasant", "139_other": "Peasants" }, "#,
         r#""artifact": { "70": "Equestrian's Gloves" }, "#,
@@ -1064,5 +1065,68 @@ fn the_other_hire_questions_tell_their_sources() {
             "its Cancel ends the visit"
         );
         assert!(ask.second().is_none());
+    }
+}
+
+/// A Shipyard's visit (E24 M6 T6a, design-m6 §6.31): flagged first when not Red's team's, then
+/// its boat dialog (Build the boat on its tile and the price taken, Cancel nothing) or the box of
+/// no boat tile, the tile taken or the treasury short.
+#[test]
+fn a_shipyards_dialog_or_its_box() {
+    use crate::shipyard::{PRICE, Visit};
+    let tile = Pos { x: 4, y: 6, z: 0 };
+    let shipyard = |owner: Option<u8>, boat: Option<Pos>, taken: bool| Seen {
+        owner,
+        boat,
+        taken,
+        ..seen(87, 0, 0xFF06_0400)
+    };
+    let Some(dialog) = ask(&shipyard(Some(0), Some(tile), false)) else {
+        panic!("a Shipyard's question");
+    };
+    assert_eq!(
+        dialog,
+        Ask::Shipyard {
+            visit: Visit::Dialog { tile: Some(tile) },
+            flag: false,
+            hero: "Mephala".to_string(),
+            price: PRICE,
+        }
+    );
+    assert!(dialog.asks() && !dialog.chooses() && !dialog.beside() && !dialog.flags());
+    let yes = dialog.yes(&tables().map.finds, &texts()).unwrap();
+    assert_eq!(yes.gain.resources, [-10, 0, 0, 0, 0, 0, -1000]);
+    assert_eq!(yes.boat, Some(crate::shipyard::boat(tile)));
+    assert!(yes.boxes.is_empty());
+    assert_eq!(dialog.no(), Some(Reply::default()));
+    assert_eq!(dialog.told(&texts()).text, "");
+    // Not known where (play before its answer): no boat.
+    let unknown = Ask::Shipyard {
+        visit: Visit::Dialog { tile: None },
+        flag: false,
+        hero: String::new(),
+        price: PRICE,
+    };
+    assert_eq!(unknown.yes(&tables().map.finds, &texts()).unwrap().boat, None);
+    // A neutral one and another team's: flagged first.
+    for owner in [None, Some(1)] {
+        assert!(ask(&shipyard(owner, Some(tile), false)).unwrap().flags());
+    }
+    // The boxes: no question, their texts.
+    let mut poor = red();
+    poor.resources[6] = 999;
+    for (asked, text) in [
+        (ask(&shipyard(Some(0), None, false)), "Mephala: no ways."),
+        (ask(&shipyard(Some(0), Some(tile), true)), "TAKEN"),
+        (
+            Ask::of(&shipyard(Some(0), Some(tile), false), &poor, &art()),
+            "POOR",
+        ),
+    ] {
+        let asked = asked.unwrap();
+        assert!(!asked.asks());
+        assert_eq!(asked.style(), Style::Ok);
+        assert_eq!(asked.told(&texts()).text, text);
+        assert_eq!(asked.yes(&tables().map.finds, &texts()), None);
     }
 }

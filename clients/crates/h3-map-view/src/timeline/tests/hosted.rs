@@ -648,6 +648,7 @@ fn a_replay_asks_the_host_its_answers_and_plays_them_again_from_before() {
         blocks: None,
         ask: Some(Question {
             window: false,
+            shipyard: None,
             hosted: Some(0),
             asked: laid("OPEN?", Style::OkCancel),
             chooses: false,
@@ -781,6 +782,7 @@ fn play_s_status_takes_the_engine_s_facts_after_its_replies() {
         blocks: None,
         ask: Some(Question {
             window: false,
+            shipyard: None,
             hosted: Some(0),
             asked: laid("OPEN?", Style::OkCancel),
             chooses: false,
@@ -893,6 +895,7 @@ fn a_window_s_question_asks_its_answer_at_once_with_no_box() {
         blocks: None,
         ask: Some(Question {
             window: true,
+            shipyard: None,
             hosted: Some(0),
             asked: laid("OPEN?", Style::OkCancel),
             chooses: false,
