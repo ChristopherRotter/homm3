@@ -240,7 +240,10 @@ fn its_answers_are_the_engine_s() {
     assert_eq!(open.right_press(at([30, 215])), Answer::Nothing);
     assert_eq!(open.right_release(), Answer::Nothing);
     assert!(open.moved(at([164, 240])));
-    assert!(!open.moved(at([165, 240])), "the same item: nothing written");
+    assert!(
+        !open.moved(at([165, 240])),
+        "the same item: nothing written"
+    );
     assert_eq!(open.press(at([30, 215])), Answer::Changed);
     assert_eq!(open.release(), Answer::Nothing);
     // A learnable slot's purchase: Buy the engine's command.
