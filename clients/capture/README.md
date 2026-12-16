@@ -2555,6 +2555,36 @@ and writes them into the original's game after the staging (`h3mem.write_camp`: 
 tile's word and subclass). Ours plays Recruit as the engine's `HireAnswer::Buy` and Cancel as its
 `Close` in-process, each listed (`command`, `refused`, `opened`).
 
+**The University** (E24 M6 T6b, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.32): from
+`clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py university [--only <id>] [--out <dir>] [--record] [--drawn]   # map/university/set.toml
+```
+
+A recording (`map/university/set.toml`: its id, a situation of that folder with Red's one hero
+below a University's entrance; `step`, the arrow key that steps it on; `inputs`; `pointer`;
+`differing`; `closed`) runs ours first for the engine's four skills (`h3-map-view university`'s
+first line, `university <n> ...`: the engine draws its own at the map's start) and writes them
+into the original's University (`h3mem.write_university`: the entrance tile word's bits 13 to 24
+index the game's universities, game +0x4E3CC's array); then it is staged as a still, the pointer
+parked (790, 595), the hero stepped by the key, the clock frozen once the dialog shows (its
+vtable 0x643BD8); then each input (`hover`, `click`, `press`, `rpress` a spot: `ok`, `buy`,
+`cancel`, `gold`, `chosen` the purchase's icon, `background`, `box` the OK of a box over the
+dialog, `icon:<i>` a slot's icon, or `x,y` from the dialog's corner; `release`, `rrelease`; `key`
+`enter` or `escape`), the frozen clock stepped 20 × 10 ms after each, `pointer` as the army
+dialog's. Open: the boxes (the dialog's first, then a refused slot's box or a held popup) must be
+ours' and the pixels inside them differ by `differing`. `closed = true`: the hero's skills
+(`<number>:<level>` in its list's order) and the treasury after compared with ours' (`skills hero`,
+`treasury`), its digest those lines'. Ours: `h3-map-view university` (the situation's map begun
+by the engine in-process at the difficulty whose start its `resources` are, the hero stepped by
+the engine's `MoveHero`, the engine's University in Red's colours, the same inputs, Buy and OK the
+engine's `UniversityAnswer`s in-process; alone on black, the original's profile). `--record` and
+`--drawn` as the army dialog's. A recording takes about 75 seconds. The situations pick a hero
+whose class and skills give the engine's four the states wanted (the University's draw does not
+move with the hero), and the poor one Impossible's zeros (the engine's treasury then the
+original's).
+
 **The hero screen** (E24 M6 T3b1, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.6): from
 `clients/`, after `cargo build --release -p h3-map-client`,
 

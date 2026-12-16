@@ -48,7 +48,8 @@ pub enum Notice {
     /// A hire dialog (GAM-DEC-008): since E24 M6 T2b play hosts the recruit dialog in its place
     /// (`Question::window`), the notice a fallback where it does not lay out.
     Recruit,
-    /// A University (GAM-DEC-006).
+    /// A University (GAM-DEC-006): since E24 M6 T6b play hosts its dialog in its place
+    /// (`Question::window`, `crate::university`), the notice a fallback where it does not lay out.
     University,
     /// A market (GAM-DEC-011).
     Market,

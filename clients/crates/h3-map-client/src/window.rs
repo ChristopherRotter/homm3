@@ -2389,10 +2389,13 @@ pub(crate) fn window(
                 Event::Key(k) => k,
             };
             // A message box's keys while one shows (E24 M4 T1a: Escape its Cancel, not quit);
-            // since E24 M6 T6a a Shipyard's boat dialog's (Enter its Build, Escape its Cancel).
-            let boxed = shown.as_ref().is_some_and(|f| {
-                f.change.drawn.message.is_some() || f.change.drawn.shipyard.is_some()
-            });
+            // since E24 M6 T6a a Shipyard's boat dialog's (Enter its Build, Escape its Cancel);
+            // since E24 M6 T6b's side check Town Portal's town list's and a cast's target
+            // dialog's (`Replay::box_keys`: Escape quit play there before).
+            let boxed = replay.box_keys()
+                || shown.as_ref().is_some_and(|f| {
+                    f.change.drawn.message.is_some() || f.change.drawn.shipyard.is_some()
+                });
             let Some((repeat, command)) = held.down(&keys, key, Context::typing(boxed, chatting))
             else {
                 continue;

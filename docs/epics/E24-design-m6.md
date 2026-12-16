@@ -2560,3 +2560,62 @@ game's universities). The engine agrees with every rule but one order of two ref
 - **The town's** (for M7's T6e): `town_university_open` builds it with the flag 1 (the Conflux's
   picture) and Fire, Air, Water and Earth Magic, and runs it **at (135, 206)**, not centred; the
   resource bar drawn again at its close (the town screen's).
+- **Seen** (the recordings): the dialog as it opens with no item entered (the status line empty)
+  and the arrow cursor; the hover as read (a bar's text and the background empty, the line kept
+  off every item); **a button's or an icon's press and release are moves too**: after an
+  icon's press the purchase's page shows with the line emptied by the item now under the mouse
+  (its background), after Cancel's, Buy's and a box's OK the skills' page's item there (recorded:
+  `purchase`, `cancel`, `learn`, `refused-closed`; ours re-hovers the point after each press and
+  release, and after the engine's answer to Buy); a disabled Buy (no gold) is drawn in its frame
+  2 and passes the hover on to its box; the right press's popups centred, Buy's with the skill's
+  picture and "Basic" and the name under it.
+- **Recorded** (`h3map.py university`, the runbook's "The University"; `clients/map/university/`,
+  each twice, every box exact, 0 pixels differing): the engine's four skills of the map
+  (Resistance, Eagle Eye, Ballistics, Artillery) written into the original's University; a
+  Wizard with Eagle Eye (Resistance refused by the class, Eagle Eye known, the others
+  learnable), a Knight of eight skills (all four 607), the Wizard with no gold (Impossible's
+  start, the engine's too). Thirty recordings: `open`; the hovers `hover-barred`, `-known`,
+  `-open`, `-ok`, `-bar`; the refused slots' boxes `refused-barred`, `-known`, `-full` and
+  `refused-closed` (the box's OK); the purchase's page `purchase` and its hovers
+  `purchase-buy`, `-gold`, `-cancel`, `-chosen`, `purchase-enter` (Enter nothing); `cancel`,
+  `cancel-escape`; `learn`, `learn-two` (both learnable skills in one visit); `learn-closed`
+  and `leave-escape` (closed: the hero's skills and the treasury after, 2 000 gold paid); `poor`
+  and `poor-buy` (Buy disabled, its hover passed on); the right presses `right-icon`, `-ok`,
+  `-buy` (with the picture), `-poor-buy`, `-cancel`, `-gold`. A first run found the status line
+  after a click (ours kept the hover's text: the press and release as moves, above) and the
+  poor situation's engine at Normal's 20 000 gold (its `resources` were no difficulty's start):
+  both fixed before the two kept runs.
+- **Not recorded:** the town's (`town_university_open`: the town screen's harness, M7's T6e), a
+  hero of eight skills at a slot its class weighs 0 (MCL-Q221: the engine says no room), a
+  press and a release apart over two items, Enter and Escape with the mouse holding a button, the
+  turn's time expiring with the dialog open (`dialog_close_on_time_expired`).
+- **Built** (E24 M6 T6b, *provisional*, the agent's choices): **`h3_ui::university`** (common,
+  additive): `UniversityLayout` (the layout's `[university]`, with `secsk82.def` for Buy's
+  popup), `Slot`, `Skill` (its texts the host's, formatted), `University` (the skills, the
+  price, the payer's gold, the town's flag), `Texts`, `layout` (both pages' items in the
+  executable's order; the executable's −1 items ours distinct, `NAMES`, `BOXES`), `Open` (`hover`
+  by the newest shown item a disabled button passing it on, `press` an icon's at the press, a
+  button's on the input of `h3_ui::input` over the shown page alone, `release`, `right_press`,
+  `right_release`, `key` (Escape OK's or Cancel's by the page, Enter OK's on the skills' page),
+  `key_up`, `let_go`, `learnt` the slots and the gold again, `forget_hover`; `Answer::Refused`,
+  `Popup`, `Learn`, `Leave`), `PLACE`, `TOWN_PLACE`. **`h3_map_view::university`**: the keys
+  `map.university.*` (GENRLTXT 603 to 610, 626, 243; Help.txt 631 to 633), `university` (the
+  view's decision), `slot`, `price`, `gold`, `of` (the engine's skills by their handles, the
+  original's numbers, their names and Basic descriptions through the catalogue), `open` (the
+  map's centred, a town's at its place with the Conflux's building), `Kit`, `child` (a refused
+  slot's OK box, a popup with Buy's picture), `Open` (its child, the engine's commands,
+  `after`, the press's and release's move). `h3-map-view university` (the harness's ours).
+- **In play** (`MCL-STUB-7` narrowed): the engine's `Decision::University` on the map is hosted
+  over the map in place of its notice (`crate::university_play`, `HostedWindow::University`,
+  `paint::hosts_window`): Buy the session's `UniversityAnswer::Buy` (the dialog given the view
+  after it: the slots and the treasury), OK its `Leave` (the decision closed, no closing answer
+  after it), a refused slot's box, the popups held by the right button; `Notice::University`
+  stays the fallback.
+- **The side check** (lesson 4 of T6a): play routed Enter and Escape to a dialog over the map
+  only for a message box and the Shipyard's dialog (`drawn.message`, `drawn.shipyard`): over
+  Town Portal's town list and a cast's target dialog (Dimension Door's, Scuttle Boat's) Escape
+  was the window's quit. Fixed: `Loop::box_keys` (the list or a target dialog open, as far as
+  the loop ran; `Replay::box_keys`) joins the window's check (tests: `gates`, `targets`,
+  `played_targets`).
+- **Left:** the town's dialog on the town screen (M7's T6e, `sub2/QUEUE.md`'s inbox), MCL-Q221,
+  the turn's time's close.

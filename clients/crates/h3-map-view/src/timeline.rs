@@ -3924,6 +3924,14 @@ impl Loop {
         self.reach_asked = None;
     }
 
+    /// Whether the dialog over the map takes Enter and Escape as its buttons' keys (E24 M6 T6b's
+    /// side check): Town Portal's town list (its OK and Cancel) and a cast's target dialog
+    /// (Escape its cancel), whose keys the window would else take as the map's (Escape quits).
+    #[must_use]
+    pub const fn box_keys(&self) -> bool {
+        self.gating.is_some() || self.targeting.is_some()
+    }
+
     /// The question's answer asked of the host (E24 M5 T4b, design §5.27): a hosted question
     /// ([`Question::hosted`]) closed by a button whose answer is not given yet; the click changes
     /// nothing until the host answers. None since [`Loop::add_answer`].

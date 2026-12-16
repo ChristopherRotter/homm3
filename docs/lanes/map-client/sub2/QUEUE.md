@@ -27,6 +27,22 @@ T7's entries in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-16 (`map-client-sub1`, E24 M6 T6b, `map-client/e24-m6-t6ab`; **for your T6e**): a
+  University's dialog is `h3_ui::university` (design-m6 §6.32; `university_dialog` 0x5EF500 and
+  its functions), run from the engine's `Decision::University` by `h3_map_view::university`
+  (`open` from the view: a `UniversitySeen::Town` lays out **at `TOWN_PLACE` (135, 206)**, not
+  centred, with the Conflux's building `hallelem.def` frame 21; `Kit` and `child` for a refused
+  slot's OK box and the right presses' popups, Buy's with `secsk82.def`; `Open::after` the
+  engine's view after Buy) and hosted by `crate::university_play::University` (session-less, as
+  `recruit_play::Recruit`: `open(s, Fixed)`, `input(s, input, now)`, `draws`, `boxed`,
+  `hides_cursor`, `closed`); its layout `[university]` (`AdventureLayout::university`). The
+  town's (`town_university_open` 0x5D2DA0, E09-trades §6.2): a left press on building 21 of a
+  Conflux; the student the visitor, else the garrison hero, the garrison hero when an upper-bar
+  stack is selected; no hero: building 21's description in an OK box, no dialog; then the
+  dialog with the flag 1 and Fire, Air, Water and Earth Magic (the engine opens it with
+  `TownCommand::University { town, hero }`, the student yours to name: TWN-UNI-001), the resource bar drawn again at its close.
+  Recorded from the map only (thirty, `clients/map/university/`): the town's is yours to record.
+
 - 2026-12-16 (`map-client-sub1`, E24 M6 T6a, `map-client/e24-m6-t6ab`; **for your T6e**): a
   Shipyard's boat dialog is `h3_ui::shipyard` (design-m6 §6.31; `shipyard_dialog_create`
   0x5D1EF0, its procedure `shipyard_dialog_proc` 0x5D25A0): its layout `[shipyard]` in

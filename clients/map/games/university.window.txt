@@ -1,0 +1,64 @@
+# E24 M6 T6b (design-m6 §6.32): a University's dialog in play, on the University set's
+# `university-wizard` situation (Red's Wizard with Eagle Eye below the entrance (10, 9) of a
+# University anchored at (11, 9); the engine's four skills Resistance, Eagle Eye, Ballistics and
+# Artillery): write its map with `h3-map-view situation map/university/university-wizard.toml
+# --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run clients/map/games/university.window.txt
+# --map <m>.gz --drawn-cursor`. Up onto the entrance: the engine's `Decision::University` hosted
+# over the map; Ballistics' hint, its purchase page, Cancel; its purchase page again, Buy: the
+# engine's `UniversityAnswer::Buy` (the skills' page with Ballistics known); Resistance's press:
+# 606's box, closed by Enter; the right button held on Artillery: its description; OK: the
+# engine's `Leave`, 2 000 gold paid on the resource bar. Down and Up again: Ballistics known;
+# Escape leaves. Points at scale 1 (the dialog at (167, 106)): Resistance (243, 362), Ballistics
+# (450, 362), Artillery (554, 362), OK (399, 434), Buy (347, 422), Cancel (451, 422).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# Up onto the University: its dialog
+key Up
+wait 1.5
+shot dialog
+move 450 362
+wait 1
+shot hover
+# Ballistics' purchase page, then Cancel
+click 450 362
+wait 1
+shot purchase
+click 451 422
+wait 1
+shot cancelled
+# Its purchase page again, Buy
+click 450 362
+wait 1
+click 347 422
+wait 1.5
+shot learnt
+# Resistance refused: 606's box, Enter
+click 243 362
+wait 1
+shot refused
+key Return
+wait 1
+# Artillery's description held
+rdown 554 362
+wait 1
+shot described
+rup
+wait 1
+# OK: left, the gold paid
+click 399 434
+wait 1.5
+shot left
+# Down and Up again: Ballistics known; Escape leaves
+key Down
+wait 1.5
+key Up
+wait 1.5
+shot again
+key Escape
+wait 1.5
+shot after
+quit
