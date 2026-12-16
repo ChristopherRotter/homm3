@@ -22,9 +22,22 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   `map_tavern_hire` 0x4D7890); each built so that the town screen hosts the one it shares (the
   market, the Shipyard, the University, the Tavern: the parallel plan); read, recorded and
   compared. Likely cut at its start.
+- **Cut at its start with the user (2026-12-16), by window, the four the town shares first (M7's
+  T6e waits on them):** **T6a** the Shipyard's boat dialog (the map's and the town's:
+  `shipyard_dialog_create` 0x5D1EF0, `visit_shipyard` 0x49E2E0, `town_screen_proc` 0x5D3711;
+  `OfferKind::Boat` answered by `AdventureCommand::BuildBoat`, the town's `TownCommand::BuildBoat`
+  hosted by M7); **T6b** the University (the map's and a Conflux's Magic University:
+  `university_dialog` 0x5EF500 with its flag, `DecisionView::University`); **T6c** the map Tavern
+  (the tavern dialog 0x5D7EC0 shared with the town's, its Thieves' Guild button at level 0, the
+  inbox's 2026-12-10 entry); **T6d** the market (its five screens; cut again at its start);
+  **T6e** the Hill Fort; **T6f** the Altar of Sacrifice with its level-ups (cut again at its
+  start). Each piece read, drawn in `h3-ui` where the town shares it, recorded exact and put in
+  play by one worker agent; each shared one's entry told in `sub2/QUEUE.md`'s inbox as it merges.
+  **T6a and T6b taken together** by the user for the session of 2026-12-16 (one branch,
+  `map-client/e24-m6-t6ab`, two parts: the Shipyard first).
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
   M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
-- **Depends on:** T1, T2 (done). **Status:** next (likely cut at its start).
+- **Depends on:** T1, T2 (done). **Status:** T6a and T6b in progress (2026-12-16); then T6c.
 
 ### E24 M6 T7 — a whole game
 
@@ -46,6 +59,17 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 ## Inbox
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
+
+- 2026-12-16 (`map-client-sub2`, E24 M7 T8, `map-client/e24-m7-t8`; **for `map-client-sub1`,
+  M6; nothing to change now**): M7's closure fixed the town screen's garrison hero's hero screen
+  and quick view in play (R3-1, design-m7 §7.62) by an additive change in M6's
+  `h3-map-view/src/hero.rs`: `hero::of` and `hero::quick` now also take an own garrison hero from
+  `adventure.garrison_heroes` (a new private `hero::garrisoned`: a `MapHero` with the viewer as
+  owner, its army, points and marks, its town's anchor as `pos`), when `kingdom` does not list it;
+  every caller of `hero::of`, the Thieves' Guild's too, lays such a hero out. Its list frame sits
+  on row 0 (*provisional*, M7's review list: the original's `hero_list_place` gives −1). Mind it
+  when you change those functions; test `an_own_garrison_hero_shows_its_screen_and_its_quick_view`
+  (`tests/hero.rs`).
 
 - 2026-12-10 (`map-client-sub2`, E24 M7 T6b4, `map-client/e24-m7-t6b4`; **for the tavern dialog,
   when you host it; nothing to change now**): the Thieves' Guild's window is hosted in play

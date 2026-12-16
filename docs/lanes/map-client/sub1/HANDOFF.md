@@ -66,9 +66,11 @@ lane HANDOFF's (three sessions).
   engine change, `ADV-QUIRK-86` registered by the shared #1713, `cross-lane` adventure; the
   door's and the scuttle's dialogs and Town Portal's list from Advanced in play;
   `cast-door-own` exact; `book-targets.window.txt` 222 of 222 frames exact; `MCL-STUB-107`
-  lifted; design §6.30): **T5 done.** **Next: T6** (the other visit windows: a Shipyard, a
-  market, an Altar of Sacrifice, a Hill Fort, a University, a map Tavern; likely cut at its
-  start with the user).
+  lifted; design §6.30): **T5 done.** **T6** (the other visit windows) **cut at its start with
+  the user** 2026-12-16 by window, the four the town shares first (the queue's T6): T6a the
+  Shipyard's boat dialog, T6b the University, T6c the map Tavern, T6d the market, T6e the Hill
+  Fort, T6f the Altar of Sacrifice. **T6a and T6b in progress** (taken together by the user, one
+  branch `map-client/e24-m6-t6ab`, the Shipyard first); then T6c.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -78,12 +80,18 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the shared #1713 (`shared/e24-m6-t5f2-door-quirk`, `cross-lane`: the
-  flag and the re-hash) **merges first**, then T5f2's (`map-client/e24-m6-t5f2`, `cross-lane`:
-  adventure, server, battle, ai; it contains #1713's branch). Watch both until they merge.
+- **Open pull requests:** none (T5f2's #1714 and the shared #1713 merged 2026-12-16).
 
 ## Recent sessions
 
+- **2026-12-16 afternoon, M6 T6a and T6b, in progress** (the PC's originals staged first, then
+  offline; #1714 had merged, `master` dddaeaf; the clients baseline verified there, light gates;
+  Wine set up). T6 cut by window with the user (four offered for the session: the Shipyard and
+  the University, the Shipyard alone, the Shipyard and the Hill Fort, another cut); **the
+  Shipyard and the University taken together**. Plan: one worker agent per part (part A the
+  Shipyard, part B the University), each pushing after every commit; the lead opens the pull
+  request and writes the closing docs. A slip at the start: `git log`, `status` and `branch` ran
+  in the user's repo folder (no lock left: checked at once).
 - **2026-12-15 night to 12-16, M6 T5f2** (the PC's originals staged first, then offline; #1702
   had merged; the clients baseline from 23:05). **Taken whole by the user** (four offered:
   three, two by spell, the engine first, whole); the targets by a new `GameQuery` (three
@@ -102,11 +110,3 @@ lane HANDOFF's (three sessions).
   Disguise (no box: the reading and `cast-disguise` agree; the adventure lane told). A slip at
   the start: `git log` and `status` ran in the user's repo folder (no lock left: checked at
   once).
-- **2026-12-15, M6 T5e** (the PC's originals staged first, then offline; #1677 had merged; the
-  clients baseline verified on 60c9b42, Wine set up beside it). T5e offered cut at its seam (a:
-  the target dialogs, b: Town Portal's town list); **the user took it whole**. Two worker
-  agents, one per part: part A about 2.5 h (308 tool uses), its recording found MCL-Q220 (the
-  door onto the caster's own tile), answered (a) by the user; part B stopped by a server stop
-  after about 1 h (VM restarted ~15:55, its commits pushed, its coverage fix on disk) and
-  resumed from its transcript at 18:36 (about 40 min more). A slip at the start: `git status`,
-  `log` and `branch` ran in the user's repo folder (no lock left: checked at once).
