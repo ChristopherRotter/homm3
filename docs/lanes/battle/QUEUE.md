@@ -12,6 +12,13 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-16 (the map-client lane, E24 M8 T6c stage 2, `map-client/e24-m8-t6c`, `cross-lane`;
+  **when you next touch BAT-END-004**; design-m8 §8.39): the game now hides a battle also when every
+  human side's player has Quick Combat on (GAM-BAT-017; GAM-BAT-016 its no-human case), a human
+  side fought to its end by its host's computer. BAT-END-004's summary ("the game marks a battle
+  with no human side, GAM-BAT-016") and `h3-battle`'s `hidden.rs` doc of `BattleState::hide` say
+  the earlier rule: name GAM-BAT-017 there. Nothing else in your crates changed.
+
 - 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`, `cross-lane` with the user's consent;
   **in your paths; for your review, nothing to do**): a new hero effect kind `creature_upgrade`
   (`HeroEffect::CreatureUpgrade { from, to }`, a specialty's only, `MAX_UPGRADE_SOURCES` 8; pack

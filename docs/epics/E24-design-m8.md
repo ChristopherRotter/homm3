@@ -2355,6 +2355,14 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   the player itself, `installation.md` §7.67). BAT-END-004's summary ("a human's side … fought to
   its end") is the battle lane's: an inbox note at the build. The replays and bot reports are
   re-recorded (the hash; the facts enter the battle's state).
+- **As built (stage 2), where it differs:** the wire's mirrors came with the engine, since
+  `h3-protocol`'s maps are exhaustive both ways (protocol v144 begun): `wire::game::GameCommand::
+  QuickCombat { on }`, `GameEvent::QuickCombatSet { player, on }`, `GameObservation::quick_combat`,
+  `GameEvent::BattleStarted::hidden` (serde default false) and the fold of the event (the view's
+  setting); the session's bounds count the command against nothing (`session/game/bounds.rs`:
+  its bound, a setting a seat may send out of turn, is stage 3's). The replay format v41 writes it
+  `<player> quick-combat on|off`. The clients' matches take `hidden` mechanically (`hidden: _`,
+  `..`, `false` in the tests' literals).
 
 **The wire and the server** (stage 3; `cross-lane`, the server lane's; protocol v144):
 

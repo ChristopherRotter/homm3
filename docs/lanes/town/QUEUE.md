@@ -12,6 +12,11 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
+- 2026-12-16 (the map-client lane, E24 M8 T6c stage 2, `map-client/e24-m8-t6c`, `cross-lane`;
+  **in your paths; for your review, nothing to do**; design-m8 §8.39): `town/tests/siege.rs`'
+  `expected_setup` gives every side with a hero its retreat facts (MCL-Q111 (a'), GAM-BAT-015
+  amended: a human side's too), the leave question still a computer side's alone.
+
 - 2026-11-04 (the client lane, E17 M6 T3c3, `client/e17-m6-t3c3`; **when you change
   `h3-towns`' or `h3-pack-towns`' public API**): the battle client's binary now compiles the packs'
   town part (`h3_pack_towns::compile`) and reads `TownRuleset::town`, `TownRecord::building` and

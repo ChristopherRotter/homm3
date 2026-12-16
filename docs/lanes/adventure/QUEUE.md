@@ -23,6 +23,21 @@ round trip). **Depends on:** T29a, T23. **Status:** ready.
 
 ## Inbox
 
+- 2026-12-16 (the map-client lane, E24 M8 T6c stage 2, `map-client/e24-m8-t6c`, `cross-lane`
+  with the user's consent; **in your paths; for your review, nothing to do**; the pull request to
+  come, design-m8 §8.39): Quick Combat in the game's state. `h3-game`: `PlayerState::quick_combat`
+  (off at the start; `GameState::quick_combat`), `GameCommand::QuickCombat { on }` (the actor's
+  own, at any time while the game runs: past the level-up's hold, no end check; `UnknownPlayer`,
+  `NotForSystem`, `GameOver`; never in `legal_commands`), `GameEvent::QuickCombatSet` and
+  `GameObservation::quick_combat` (its owner's alone; a world keeps the viewer's own),
+  `GameEvent::BattleStarted::hidden`. `start_battle`: hidden when every human side's player has it
+  on (GAM-BAT-017 new; GAM-BAT-016 its no-human case), decided before the tactics, which a hidden
+  battle keeps (GAM-BAT-009 amended); every side with a hero gets its retreat facts, a human
+  side's too (GAM-BAT-015 amended, MCL-Q111 (a')). Game state hash v50; replay format v41
+  (`<player> quick-combat on|off`, `h3-files`, `h3-sim`'s `replay.rs`); the 183 golden replays
+  re-recorded (hash lines and versions alone), `h3-server`'s `tests/record.rs` pin; protocol v144's
+  mirrors. Bench: `siege-towns-36` re-baselined (the human sides' facts, `retreat_facts`).
+
 - 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`, `cross-lane` with the user's consent;
   **in your paths; for your review, nothing to do**): Gelu's and Dracon's upgrade specialty (the
   core's new hero effect `creature_upgrade`, pack format v56, core ruleset hash v56: `faithful`'s

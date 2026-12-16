@@ -57,6 +57,17 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-16 (the map-client lane, E24 M8 T6c stage 2, `map-client/e24-m8-t6c`, `cross-lane`
+  with the user's consent; **in your paths; for your review, nothing to do**; the pull request to
+  come, design-m8 §8.39): `h3-game`'s `start_battle` now gives every side with a hero its retreat
+  facts (`computer::retreat_facts`, a human side's too: MCL-Q111 (a'), GAM-BAT-015 amended, CPU-ANS-011's
+  summary noted), the leave question still a computer side's alone; a battle is also hidden when
+  every human side's player has Quick Combat on (GAM-BAT-017). In your paths: `computer/battle.rs`'
+  docs, its test (`a_battle_gives_each_sides_hero_its_facts_and_a_computer_side_the_leave_question`:
+  a human's facts, a take-over's), `h3-sim`'s `adventure/action.rs` (`GameCommand::QuickCombat`, a
+  setting, no entry) and `adventure/tests/hiring.rs` (replay format v41). Your sweep's battles (every
+  colour a computer) are unchanged; a battle with a human hero costs its facts (`start::valued`).
+
 - 2026-12-15 (the town lane, E09 T91f; **for your CT-99 (L8), nothing now**): E18's town tree is
   complete (T91a to T91f; the survey's CT-104 marked done by E09's builds in your paths). For the
   encounter sampler from the part's lines: `TownRuleset::lines()`, `steps()`, `index_of`,
