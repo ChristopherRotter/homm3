@@ -7,9 +7,9 @@
 # entry: the town screen), goes into the garrison, out and in again by the portraits; Exit: off
 # the map and the hero list, none selected. The second hero walks in: swapped by the portraits,
 # back by Space, swapped again by Space; Exit: the second hero off the map, Orrin on the entrance
-# again (as he last stood), at the list's end and chosen; then Orrin walks two tiles south (the
-# engine's hero by the map's). Each move the engine's command, the map after each close the
-# engine's view. Points at scale 1: the view's middle (304, 280), the hero list's first slot
+# again (facing right since E24 M7 T8b, as `hero_place` puts him), at the list's end and chosen;
+# then Orrin walks two tiles south (the engine's hero by the map's). Each move the engine's
+# command, the map after each close the engine's view. Points at scale 1: the view's middle (304, 280), the hero list's first slot
 # (641, 228), the portraits (270, 419) and (270, 515), Exit (760, 555).
 
 # the cover's box ("Red's turn.")

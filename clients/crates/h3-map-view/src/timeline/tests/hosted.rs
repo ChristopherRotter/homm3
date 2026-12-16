@@ -1852,7 +1852,8 @@ fn without_the_mouse_over_s_facts_a_town_s_moves_know_no_hero() {
 #[test]
 fn a_sleeping_hero_stays_asleep_through_the_close() {
     // E24 M7 T3b2b: the engine keeps no sleep, so the view's rows after the screen are all awake:
-    // B, asleep before and standing still, keeps its sleep; a hero come out has none.
+    // B, asleep before and standing still, keeps its sleep; a hero come out this view never drew
+    // go in has none.
     let mut start = town_start();
     start.kingdom.heroes = vec![
         row(0),
@@ -1892,6 +1893,62 @@ fn a_sleeping_hero_stays_asleep_through_the_close() {
     assert_eq!(l.kingdom.heroes[1].points, 6);
 }
 
+#[test]
+fn a_hero_asleep_into_the_garrison_comes_out_asleep() {
+    // E24 M7 T8b (readings R9 (b)): no garrison move writes the hero's sleep (+0x11C), so B
+    // (record 20, asleep) into the garrison at one close and out again at the next comes out
+    // asleep, A beside it awake.
+    let mut start = town_start();
+    start.kingdom.heroes = vec![
+        row(5),
+        KingdomHero {
+            asleep: true,
+            ..row(6)
+        },
+    ];
+    let out = SeenHero {
+        hero: LiveHero {
+            at: at(3, 3),
+            class: 7,
+            owner: 0,
+            facing: Facing::Right,
+            boat: None,
+        },
+        id: 20,
+        own_name: true,
+    };
+    let second = TownAfter {
+        came: vec![out],
+        heroes: vec![
+            (16, row(5), hero_status(16, false, 10)),
+            (20, row(6), hero_status(20, true, 20)),
+        ],
+        ..TownAfter::default()
+    };
+    let l = towns_closed(&start, b_in(), second);
+    assert_eq!(l.left, [1]);
+    assert_eq!(l.slept, [1]);
+    assert_eq!(l.chosen.heroes[1].as_ref().unwrap().hero, 3);
+    let asleep: Vec<bool> = l.kingdom.heroes.iter().map(|h| h.asleep).collect();
+    assert_eq!(asleep, [false, true]);
+    // The first close alone: B off the list, its sleep kept with it.
+    let l = town_closed(&start, b_in(), None);
+    assert_eq!(
+        (l.left.as_slice(), l.slept.as_slice()),
+        (&[1][..], &[1][..])
+    );
+    assert!(l.kingdom.heroes.iter().all(|h| !h.asleep));
+}
+
+/// [`a_hero_asleep_into_the_garrison_comes_out_asleep`]'s first close: B (record 20) gone in.
+fn b_in() -> TownAfter {
+    TownAfter {
+        gone: vec![20],
+        heroes: vec![(16, row(5), hero_status(16, false, 10))],
+        ..TownAfter::default()
+    }
+}
+
 /// `start`'s loop with two town screens closed: asked at 10 and closed at 20 with `first`, asked
 /// at 30 and closed at 40 with `second`; run to the second close.
 fn towns_closed(start: &Start, first: TownAfter, second: TownAfter) -> Loop {
@@ -1917,11 +1974,11 @@ fn towns_closed(start: &Start, first: TownAfter, second: TownAfter) -> Loop {
 }
 
 #[test]
-fn a_hero_back_out_of_the_garrison_faces_as_it_last_stood() {
-    // E24 M7 T3b2b: A (record 16, selected, its walk's last step north) into the garrison at one
-    // close and out again onto its entrance at the next: a new map hero there facing north as A
-    // last stood (the view names no facing), not right as a reveal's; one never drawn here faces
-    // as told.
+fn a_hero_back_out_of_the_garrison_faces_right() {
+    // E24 M7 T3b2b, since T8b (readings R9 (b)): A (record 16, selected, its walk's last step
+    // north) into the garrison at one close and out again onto its entrance at the next: a new
+    // map hero there facing right as the view tells (`hero_place` 0x4D7900 writes +0x47 = 2
+    // unconditionally), not north as A last stood; one never drawn here faces as told too.
     let mut start = town_start();
     start.hero = Some(Hero {
         at: at(4, 3),
@@ -1965,8 +2022,10 @@ fn a_hero_back_out_of_the_garrison_faces_as_it_last_stood() {
     assert_eq!(l.left, [0]);
     assert_eq!(l.heroes.len(), 4);
     assert_eq!(l.heroes[0].facing, Direction::North);
-    assert_eq!(l.heroes[3].facing, Direction::North);
+    assert_eq!(l.heroes[3].facing, Direction::East);
     assert_eq!(l.chosen.heroes[1].as_ref().unwrap().hero, 3);
+    // It went in awake: it comes out awake.
+    assert!(l.kingdom.heroes.iter().all(|h| !h.asleep));
     // Without the mouse-over's facts no hero is known gone: the come one faces as told.
     let mut bare = town_start();
     bare.hover = None;

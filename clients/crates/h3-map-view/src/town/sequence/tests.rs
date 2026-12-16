@@ -2002,10 +2002,11 @@ fn the_view_s_buildings_that_open_nothing_are_silent_a_window_not_built_its_noti
 }
 
 #[test]
-fn an_empty_portal_of_summoning_shows_its_box_a_summoning_one_its_window() {
+fn an_empty_portal_of_summoning_shows_its_box_a_summoning_one_its_hire() {
     // E24 M7 T8b (R4, `town_portal_hire` 0x5D2A0C): a Dungeon's Portal holding nothing, clicked:
     // TCOMMAND 30 in an OK box, centred, no picture, no window; its OK by Enter. Holding a
-    // creature: its hire, the host's window (play's notice from the view).
+    // creature: its hire (`town_screen_proc` 0x5D3BDC), the host's window as a dwelling's, with
+    // the windows' art (none: the host's window not modelled here, play's notice).
     let (p, b) = (panel(), bar());
     let json = r#"{ "map.town.portal-empty": "No creatures to summon" }"#;
     let t = Catalogue {
@@ -2028,13 +2029,48 @@ fn an_empty_portal_of_summoning_shows_its_box_a_summoning_one_its_window() {
     ];
     screen.play(&keys, 600).unwrap();
     assert_eq!(screen.popup, None);
-    let mut opening = of_pieces(5, &[22], (&p, &b, &t)).opening;
-    opening.town.facts.portal = Some(73);
-    let mut screen = Screen::open(opening);
+    let layout = TownLayout::parse(include_str!("../../../../../map/layouts/town.toml")).unwrap();
+    let kit = WindowKit {
+        fort: &layout.fort,
+        guild: &layout.guild,
+        icons: "hallcstl.def",
+        kingdom: &layout.kingdom_bar,
+        smith: &layout.smith,
+        transformer: &layout.transformer,
+        creature_frame: layout.creature_frame,
+    };
+    fn portal<'a>(
+        holds: Option<u32>,
+        windows: Option<WindowKit<'a>>,
+        art: (&'a Dialog, &'a Dialog, &'a Catalogue),
+    ) -> Screen<'a> {
+        let mut opening = of_pieces(5, &[22], art).opening;
+        opening.town.facts.portal = holds;
+        opening.windows = windows;
+        let mut screen = Screen::open(opening);
+        screen.play(&[], 399).unwrap();
+        screen
+    }
+    let art = (&p, &b, &t);
+    let mut screen = portal(Some(73), None, art);
     let err = screen
         .play(&[timed(400, Input::Click(piece(0)))], 400)
         .unwrap_err();
     assert_eq!(err.window, Some(22));
+    let mut screen = portal(Some(73), Some(kit), art);
+    assert_eq!(screen.ask(Input::Click(piece(0))), Some(Ask::Hire(22)));
+    screen
+        .play(&[timed(400, Input::Click(piece(0)))], 400)
+        .unwrap();
+    assert_eq!(screen.popup, None);
+    assert_eq!(screen.window(), Some(Window::Hire));
+    // An empty one with the art: its box still, no hire.
+    let mut screen = portal(None, Some(kit), art);
+    assert_eq!(screen.ask(Input::Click(piece(0))), None);
+    screen
+        .play(&[timed(400, Input::Click(piece(0)))], 400)
+        .unwrap();
+    assert!(screen.popup.is_some() && screen.window().is_none());
 }
 
 #[test]

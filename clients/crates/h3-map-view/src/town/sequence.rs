@@ -1463,7 +1463,7 @@ impl<'a> Screen<'a> {
         let facts = &o.town.facts;
         // A Dungeon's Portal of Summoning that holds nothing (E24 M7 T8b, R4: `town_portal_hire`
         // 0x5D2A0C, TCOMMAND 30 in an OK box, no dialog); one that holds a creature opens its
-        // hire, a window of the host's not built from the view yet.
+        // hire ([`Screen::windows_at`]).
         if facts.faction == DUNGEON && building == PORTAL && facts.portal.is_none() {
             return Some(Popup::centred(
                 false,

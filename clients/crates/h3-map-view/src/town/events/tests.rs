@@ -27,6 +27,11 @@ fn rules() -> &'static GameRuleset {
 
 /// The map of a situation's `towns` (a Castle's and a Rampart's templates for towns with events).
 fn map(towns: &str) -> RawMap {
+    map_with(towns, "")
+}
+
+/// [`map`] with the situation's terrain `patches` (E24 M7 T8b: water for a boat spot).
+fn map_with(towns: &str, patches: &str) -> RawMap {
     let template = |def: &str, subclass: u32| {
         ObjectTemplate::from_objects_txt(&format!(
             "{def} {} {} 111111111 111111111 98 {subclass} 0 0",
@@ -37,8 +42,8 @@ fn map(towns: &str) -> RawMap {
     };
     let templates = [template("avccast0.def", 0), template("avcramp0.def", 1)];
     let (map, extras) = Situation::parse(&format!(
-        "size = 36\nterrain = \"grass\"\nview = [0, 0, 0]\nheroes = [{{ at = [4, 4] }}, \
-         {{ at = [30, 30], owner = 1 }}]\ntowns = [{towns}]\n"
+        "size = 36\nterrain = \"grass\"\nview = [0, 0, 0]\npatches = [{patches}]\n\
+         heroes = [{{ at = [4, 4] }}, {{ at = [30, 30], owner = 1 }}]\ntowns = [{towns}]\n"
     ))
     .unwrap()
     .build(&BTreeMap::new(), &templates)
@@ -238,6 +243,52 @@ fn a_building_an_earlier_event_built_is_not_built_again() {
     let boxes: Vec<usize> = told.iter().map(|b| b.told.pictures.len()).collect();
     assert_eq!(boxes, vec![0, 1, 0]);
     assert!(told[0].told.text.is_empty() && told[2].told.text.is_empty());
+}
+
+#[test]
+fn an_event_s_shipyard_is_built_where_the_town_has_a_boat_spot() {
+    // E24 M7 T8b (readings R5; `town_events_apply` 0x5BFEB0, `town_boat_spot` 0x5C0C90): two of
+    // Blue's Castles with an event building the Shipyard (bit 16, building 6), the first by the
+    // water (the tile two rows below its entrance and a column left of it is water: the test
+    // template's entrance is its top-left tile, (19, 26)), the second inland: the first's box
+    // names the Shipyard, the second shows none (the Shipyard taken out).
+    let event = "events = [{ players = [1], day = 1, bits = [16] }]";
+    let raw = map_with(
+        &format!(
+            "{{ at = [26, 31], faction = 0, owner = 1, buildings = \"fort\", bits = [3], {event} }}, \
+             {{ at = [12, 20], faction = 0, owner = 1, buildings = \"fort\", bits = [3], {event} }}"
+        ),
+        "{ terrain = \"water\", from = [10, 28], to = [18, 35] }",
+    );
+    let rules = rules();
+    let mut towns = EventTowns::of(&raw, rules, &|_| None);
+    let water: Vec<bool> = towns.towns.iter().map(|t| t.water).collect();
+    assert_eq!(water, vec![true, false]);
+    let (owner, texts) = (owner(&raw), named());
+    let start = Start {
+        colour: 1,
+        day: 1,
+        owner: &owner,
+        name: &|order| format!("T{order}"),
+        visits: &|_, _| Vec::new(),
+    };
+    let told = towns.fire(rules, &Creatures::new(rules), &start, &mut [0; 7], &texts);
+    let shown: Vec<(&str, Vec<i32>)> = (told.iter())
+        .map(|b| {
+            (
+                b.told.text.as_str(),
+                b.told.pictures.iter().map(|p| p.1).collect(),
+            )
+        })
+        .collect();
+    assert_eq!(shown.len(), 3, "{shown:?}");
+    assert_eq!(shown[1].1, vec![6]);
+    assert!(shown[1].0.starts_with("T0: "), "{shown:?}");
+    assert!(shown[2].0.is_empty() && shown[2].1.is_empty(), "{shown:?}");
+    // A map whose game does not build (no player): no town has a spot.
+    let mut setup = h3_map::import(&raw, rules).unwrap();
+    setup.players.clear();
+    assert!(boat_spots(&setup, rules).is_empty());
 }
 
 #[test]

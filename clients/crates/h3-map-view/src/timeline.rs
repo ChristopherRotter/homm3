@@ -2453,6 +2453,9 @@ pub struct Loop {
     /// The heroes off the map (E24 M4 T5b2: a battle lost; since E24 M4 T6, R1-5, another
     /// player's hero lost in sight), by their indexes among the map's heroes.
     left: Vec<usize>,
+    /// The heroes of [`Loop::left`] that went into a garrison asleep (E24 M7 T8b: the hero's
+    /// +0x11C, which no garrison move writes; [`Loop::town_after`]), by the same indexes.
+    slept: Vec<usize>,
     /// The kingdom's slots of the heroes battles took off the map, in order (E24 M4 T6:
     /// [`Loop::slots_left`]).
     slots_left: Vec<usize>,
@@ -3369,6 +3372,7 @@ impl Loop {
             by: By::Walk,
             again: false,
             left: Vec::new(),
+            slept: Vec::new(),
             slots_left: Vec::new(),
             flush: false,
             computer_pixels,
@@ -6223,17 +6227,16 @@ impl Loop {
         by_facts.or_else(|| self.chosen_hero(i).map(|c| c.hero))
     }
 
-    /// The facing of the map hero of record index `id` that went into a garrison (E24 M7 T3b2b,
-    /// [`Loop::town_after`]): as it last stood here; none for one this view never drew.
-    fn left_facing(&self, id: u8) -> Option<Facing> {
+    /// The map hero of record index `id` that went into a garrison last (E24 M7 T8b,
+    /// [`Loop::town_after`]), by its index among the map's heroes; none for one this view never
+    /// drew go in, or without the mouse-over's facts.
+    fn left_hero(&self, id: u8) -> Option<usize> {
         let facts = &self.hover.as_ref()?.facts().heroes;
-        let hero = self
-            .left
+        self.left
             .iter()
             .rev()
-            .find(|&&i| facts.get(i).is_some_and(|h| h.0 == id))?;
-        let number = usize::try_from(self.heroes[*hero].facing.number()).unwrap_or(0);
-        Facing::ALL.get(number).copied()
+            .find(|&&i| facts.get(i).is_some_and(|h| h.0 == id))
+            .copied()
     }
 
     /// The map hero (its index among the map's heroes) of record index `id` standing on the map by
@@ -6250,14 +6253,17 @@ impl Loop {
     /// mouse-over (`hero_hide` 0x4D76E0), the selection cleared when it was one of them
     /// (`town_visitor_to_garrison` 0x4B9FC0: the player's +0x4 −1, the manager's +0x1EC and
     /// +0x20C 0, the hero no longer lifted); the heroes come out of one added after the map's heroes
-    /// as a reveal's ([`Loop::see`]: `hero_place` 0x4D7900 shows them on the entrance), since E24
-    /// M7 T3b2b one this view drew before it went in facing as it last stood (the hero's own
-    /// facing: the engine's view names none, MCL-Q58). The lists
+    /// as a reveal's ([`Loop::see`]: `hero_place` 0x4D7900 shows them on the entrance), facing
+    /// right as the view tells (since E24 M7 T8b: `hero_place` writes +0x47 = 2 unconditionally at
+    /// 0x4D79A1, whatever the hero faced when it went in). The lists
     /// as the engine's view has them after (`hero_place` appends; a hero gone closes the list up):
     /// each slot's choice by its map hero with its status window, the path a choice of the same
     /// map hero kept (none for one come out), since E24 M7 T3b2b a row of the same map hero still
-    /// asleep (the hero's +0x11C, which the engine does not keep: *provisional*, none of the moves
-    /// read to write it), the selected hero's slot where the list moved it, the
+    /// asleep (the hero's +0x11C, which the engine does not keep), since E24 M7 T8b a hero come
+    /// out asleep when it went in asleep (no garrison move writes +0x11C:
+    /// `town_visitor_to_garrison` 0x4B9FC0, `town_garrison_to_visitor` 0x5BE390,
+    /// `town_swap_heroes` 0x5BE450, `hero_place`), the selected hero's slot where the list moved
+    /// it, the
     /// hero list's first slot kept (`hero_list_update` with −1); the towns' status windows; since
     /// E24 M7 T4d2 (design-m7 §7.30) the town list's rows (a build's day's mark, a Fort's
     /// portrait), the towns' new pictures (a first fort level's or the Capitol's,
@@ -6274,13 +6280,20 @@ impl Loop {
             .iter()
             .filter_map(|&id| self.standing_hero(id))
             .collect();
+        let asleep = self.asleep_heroes();
         for &index in &gone {
+            if asleep.contains(&index) {
+                self.slept.push(index);
+            }
             self.leave(index);
         }
+        let mut came_asleep = Vec::new();
         for seen in &after.came {
-            let mut seen = *seen;
-            seen.hero.facing = self.left_facing(seen.id).unwrap_or(seen.hero.facing);
-            self.see(&seen);
+            let went = self.left_hero(seen.id);
+            let index = self.see(seen);
+            if went.is_some_and(|went| self.slept.contains(&went)) {
+                came_asleep.push(index);
+            }
         }
         for (row, now) in self.kingdom.towns.iter_mut().zip(&after.rows) {
             *row = *now;
@@ -6292,10 +6305,21 @@ impl Loop {
             self.kingdom.resources = resources;
             Arc::make_mut(&mut self.drawn.kingdom).resources = resources;
         }
-        self.relist(after);
+        self.relist(after, &came_asleep);
         self.choose(t, true);
         self.asked = 0;
         self.draw_minimap();
+    }
+
+    /// The map heroes (their indexes among the map's heroes) whose kingdom row is asleep.
+    fn asleep_heroes(&self) -> Vec<usize> {
+        self.chosen
+            .heroes
+            .iter()
+            .zip(&self.kingdom.heroes)
+            .filter(|(_, row)| row.asleep)
+            .filter_map(|(c, _)| c.as_ref().map(|c| c.hero))
+            .collect()
     }
 
     /// The map hero `index` off the map, the mouse-over and the selection (a town screen's
@@ -6305,8 +6329,9 @@ impl Loop {
     fn leave(&mut self, index: usize) {
         self.left.push(index);
         if self.index == Some(index) {
-            // Where it last stood and faced kept with the map's heroes (E24 M7 T3b2b: it may
-            // come out again, [`Loop::left_facing`]).
+            // Where it last stood and faced kept with the map's heroes, as a choice's change
+            // keeps it ([`Loop::keep_hero`]): the host's [`Loop::heroes`] and the mouse-over's
+            // places read them.
             for (h, hero) in self.heroes.get_mut(index).into_iter().zip(self.hero) {
                 *h = hero;
             }
@@ -6329,10 +6354,10 @@ impl Loop {
 
     /// The kingdom's lists as `after` has them (a screen's moves: [`Loop::town_after`]): each
     /// hero slot's choice by its map hero with its status window, the path of the same map hero
-    /// kept, a row of the same map hero still asleep, the selected hero's slot where the list
-    /// moved it (none when it left), the mouse-over's list; the towns' status windows; the
-    /// selection's window.
-    fn relist(&mut self, after: &TownAfter) {
+    /// kept, a row of the same map hero still asleep (and of the map heroes `slept`: come out of a
+    /// garrison asleep), the selected hero's slot where the list moved it (none when it left), the
+    /// mouse-over's list; the towns' status windows; the selection's window.
+    fn relist(&mut self, after: &TownAfter, slept: &[usize]) {
         let indexes: Vec<(u8, Option<usize>)> = after
             .heroes
             .iter()
@@ -6360,10 +6385,11 @@ impl Loop {
             .collect();
         let rows = core::mem::take(&mut self.kingdom.heroes);
         let asleep = |hero: usize| {
-            before
-                .iter()
-                .zip(&rows)
-                .any(|(c, row)| row.asleep && c.as_ref().is_some_and(|c| c.hero == hero))
+            slept.contains(&hero)
+                || before
+                    .iter()
+                    .zip(&rows)
+                    .any(|(c, row)| row.asleep && c.as_ref().is_some_and(|c| c.hero == hero))
         };
         self.kingdom.heroes = after
             .heroes
@@ -8164,7 +8190,7 @@ impl Loop {
     /// runs over the view as it is.
     fn dismissed(&mut self, t: u32, after: Arc<TownAfter>) {
         let index = after.dismissed.and_then(|id| self.standing_hero(id));
-        self.relist(&after);
+        self.relist(&after, &[]);
         self.draw_lists();
         self.draw(t);
         if let Some(index) = index {
