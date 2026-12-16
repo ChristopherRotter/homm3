@@ -1279,7 +1279,9 @@ where
         if !self.shows() {
             return Ok(Some(Err(Refusal::Other("the turn's time ran out".into()))));
         }
-        let asked = self.hot.ask(self.player, GameQuery::CastTargets { hero, spell })?;
+        let asked = self
+            .hot
+            .ask(self.player, GameQuery::CastTargets { hero, spell })?;
         Ok(asked.map(|answer| match answer {
             Some(GameAnswer::CastTargets {
                 refused: Some(reject),
@@ -4135,7 +4137,10 @@ pub(crate) mod tests {
         assert_eq!(chosen, Some((8, 1)));
         let targets = book.targets();
         let door_targets = targets.clone();
-        assert!(matches!(&targets, Some(Ok(t)) if !t.is_empty()), "{targets:?}");
+        assert!(
+            matches!(&targets, Some(Ok(t)) if !t.is_empty()),
+            "{targets:?}"
+        );
         drop(book);
         // E24 M6 T5f2: the door's dialog on the engine's targets, no fact until its target.
         let played = (chosen, targets);
@@ -4151,10 +4156,14 @@ pub(crate) mod tests {
         assert_eq!(closed.cast.as_ref(), Some(&none));
         assert_eq!(closed.lines, ["spell 8: no targets came"]);
         let closed = crate::cast_play::closed(&mut viewed, 0, (300, hero), (None, None), &[]);
-        assert_eq!(closed.map(|c| (c.cast, c.lines)), Ok((Some(none), Vec::new())));
+        assert_eq!(
+            closed.map(|c| (c.cast, c.lines)),
+            Ok((Some(none), Vec::new()))
+        );
         // View Earth: play's notice (MCL-STUB-109), nothing sent; Town Portal from Advanced
         // without its targets and a spell past the original's: the close with none.
-        let closed = crate::cast_play::closed(&mut viewed, 0, (400, hero), (Some((3, 0)), None), &[]);
+        let closed =
+            crate::cast_play::closed(&mut viewed, 0, (400, hero), (Some((3, 0)), None), &[]);
         assert!(closed.unwrap().cast.is_none());
         for chosen in [(9, 2), (300, 0)] {
             let closed =
@@ -4166,7 +4175,8 @@ pub(crate) mod tests {
         }
         // Summon Boat on the grass: the engine's refusal, GENRLTXT 335's box, free.
         let closed =
-            crate::cast_play::closed(&mut viewed, 0, (500, hero), (Some((0, 0)), None), &[]).unwrap();
+            crate::cast_play::closed(&mut viewed, 0, (500, hero), (Some((0, 0)), None), &[])
+                .unwrap();
         let cast = closed.cast.unwrap();
         assert_eq!(
             (cast.told, cast.spent, cast.played),
@@ -4175,7 +4185,8 @@ pub(crate) mod tests {
         // Visions cast: GENRLTXT 66, charged at its close; the caster's name its type's.
         let before = viewed.view().unwrap();
         let closed =
-            crate::cast_play::closed(&mut viewed, 0, (600, hero), (Some((2, 0)), None), &[]).unwrap();
+            crate::cast_play::closed(&mut viewed, 0, (600, hero), (Some((2, 0)), None), &[])
+                .unwrap();
         let cast = closed.cast.unwrap();
         assert_eq!(
             (cast.spell, cast.told, cast.spent),
@@ -4210,11 +4221,20 @@ pub(crate) mod tests {
         };
         let (answered, said) =
             crate::cast_play::chosen(&mut viewed, 0, (&asked, hero), &door).unwrap();
-        assert!(answered.answered && answered.targets == door.targets, "{said:?}");
-        assert_eq!((answered.told, answered.to, answered.spent), (None, None, None));
+        assert!(
+            answered.answered && answered.targets == door.targets,
+            "{said:?}"
+        );
+        assert_eq!(
+            (answered.told, answered.to, answered.spent),
+            (None, None, None)
+        );
         assert!(said[0].contains("refused: SpellPoints"), "{said:?}");
         let targets = viewed.cast_targets(hero, 8).unwrap();
-        assert!(matches!(&targets, Some(Err(Refusal::Cast(_)))), "{targets:?}");
+        assert!(
+            matches!(&targets, Some(Err(Refusal::Cast(_)))),
+            "{targets:?}"
+        );
         let played = (Some((8, 1)), targets);
         let closed = crate::cast_play::closed(&mut viewed, 0, (800, hero), played, &[]);
         assert_eq!(

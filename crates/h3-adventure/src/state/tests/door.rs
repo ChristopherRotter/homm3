@@ -311,7 +311,10 @@ fn the_caster_s_own_tile_takes_the_door_under_adv_quirk_86_or_is_refused_without
         if faithful {
             assert_eq!(made, Ok((Ok(()), vec![teleported(p(5, 0), p(5, 0), red)])));
             let hero = state.hero(HERO).unwrap();
-            assert_eq!((hero.pos, hero.boat, hero.movement), (p(5, 0), Some(0), POINTS - 200));
+            assert_eq!(
+                (hero.pos, hero.boat, hero.movement),
+                (p(5, 0), Some(0), POINTS - 200)
+            );
         } else {
             assert_eq!(made, Err(CastError::NotFree));
         }
@@ -327,9 +330,8 @@ fn a_cast_s_tests_before_its_target_are_the_check_s() {
     let rules = rules(true);
     let parts = (&rules.0, &rules.1);
     let mut state = door_world(&rules);
-    let ready = |state: &AdventureState, player, cast| {
-        state.check_cast_ready(parts, (player, HERO), cast)
-    };
+    let ready =
+        |state: &AdventureState, player, cast| state.check_cast_ready(parts, (player, HERO), cast);
     let scuttle = Cast {
         effect: AdventureSpell::ScuttleBoat,
         ..door(3, p(0, 0))
@@ -358,9 +360,15 @@ fn a_cast_s_tests_before_its_target_are_the_check_s() {
             ..DaySpells::NONE
         },
     );
-    assert_eq!(ready(&state, RED, door(3, p(0, 0))), Err(CastError::NoCastsLeft));
+    assert_eq!(
+        ready(&state, RED, door(3, p(0, 0))),
+        Err(CastError::NoCastsLeft)
+    );
     state.heroes[0].movement = 0;
-    assert_eq!(ready(&state, RED, door(3, p(0, 0))), Err(CastError::NoPoints));
+    assert_eq!(
+        ready(&state, RED, door(3, p(0, 0))),
+        Err(CastError::NoPoints)
+    );
     assert_eq!(ready(&state, RED, portal), Err(CastError::NoPoints));
     assert_eq!(ready(&state, RED, scuttle), Ok(()));
 }

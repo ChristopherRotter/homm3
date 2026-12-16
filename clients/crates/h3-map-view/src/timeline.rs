@@ -8442,7 +8442,11 @@ impl Loop {
                 let tile = self.column.and_then(|[c, r]| {
                     let x = u8::try_from(self.view.x.saturating_add(c)).ok()?;
                     let y = u8::try_from(self.view.y.saturating_add(r)).ok()?;
-                    Some(Pos { x, y, z: self.view.z })
+                    Some(Pos {
+                        x,
+                        y,
+                        z: self.view.z,
+                    })
                 });
                 match self.target_answer(t, (targeting.index, &targeting.cast), tile) {
                     Some(cast) => self.target_chosen(t, cast),

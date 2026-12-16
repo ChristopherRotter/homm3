@@ -672,7 +672,14 @@ fn dimension_door_onto_the_caster_s_own_tile_lands_in_place_under_adv_quirk_86()
     assert!(legal_cast_targets(&state, &rules, Actor::Player(RED), door).contains(&own));
     let (start, points, ..) = door_caster(&state);
     let events = play(&mut state, &rules, RED, cast(&rules, "t:door", Some(own))).unwrap();
-    assert!(matches!(events[0], GameEvent::SpellCast { hero: HERO, cost: 25, .. }));
+    assert!(matches!(
+        events[0],
+        GameEvent::SpellCast {
+            hero: HERO,
+            cost: 25,
+            ..
+        }
+    ));
     assert!(
         matches!(
             events[1],
@@ -733,7 +740,13 @@ fn a_cast_with_a_target_is_refused_before_its_target_as_the_cast_would_be() {
         cast_target_refusal(&cursed, &rules, red, door),
         Some(MapCastError::Ground)
     );
-    play(&mut state, &rules, RED, cast(&rules, "t:door", Some(Pos::new(3, 1, 0)))).unwrap();
+    play(
+        &mut state,
+        &rules,
+        RED,
+        cast(&rules, "t:door", Some(Pos::new(3, 1, 0))),
+    )
+    .unwrap();
     assert_eq!(
         cast_target_refusal(&state, &rules, red, door),
         Some(MapCastError::Adventure(CastError::NoCastsLeft))

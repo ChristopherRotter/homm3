@@ -153,25 +153,38 @@ fn dialog(
 ) -> Result<Closed, String> {
     let view = s.view().ok_or("the session gives no view")?;
     let targets = match targets {
-        None => return Ok(Closed::none(at, vec![format!("spell {spell}: no targets came")])),
+        None => {
+            return Ok(Closed::none(
+                at,
+                vec![format!("spell {spell}: no targets came")],
+            ));
+        }
         Some(Err(Refusal::Other(why))) => {
-            return Ok(Closed::none(at, vec![format!("spell {spell} refused: {why}")]));
+            return Ok(Closed::none(
+                at,
+                vec![format!("spell {spell} refused: {why}")],
+            ));
         }
         Some(Err(Refusal::Cast(reject))) => {
             let line = format!("spell {spell} refused before its target: {reject:?}");
             let answered = Answered::Refused(&reject);
-            return Ok(match casts::played((spell, at, hero), answered, (&view, &view)) {
-                Some(cast) => Closed {
-                    cast: Some(cast),
-                    lines: vec![line],
+            return Ok(
+                match casts::played((spell, at, hero), answered, (&view, &view)) {
+                    Some(cast) => Closed {
+                        cast: Some(cast),
+                        lines: vec![line],
+                    },
+                    None => Closed::none(at, vec![format!("{line}; nothing shown")]),
                 },
-                None => Closed::none(at, vec![format!("{line}; nothing shown")]),
-            });
+            );
         }
         Some(Ok(targets)) => targets,
     };
     let Some(tiles) = casts::tiles(&targets) else {
-        return Ok(Closed::none(at, vec![format!("spell {spell}: a target off the map")]));
+        return Ok(Closed::none(
+            at,
+            vec![format!("spell {spell}: a target off the map")],
+        ));
     };
     let mana = (view.heroes.iter())
         .find(|h| h.id == hero)
@@ -221,7 +234,10 @@ pub(crate) fn chosen(
     let (answered, line) = match &answer {
         Ok(events) => (
             Answered::Taken(events),
-            format!("spell {spell} cast at {tile:?}, {} events told", events.len()),
+            format!(
+                "spell {spell} cast at {tile:?}, {} events told",
+                events.len()
+            ),
         ),
         Err(Refusal::Cast(reject)) => (
             Answered::Refused(reject),

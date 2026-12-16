@@ -3532,11 +3532,14 @@ pub(crate) fn window(
                     let hero = hero.unwrap_or_default();
                     // Town Portal's list's towns (E24 M6 T5f2): the view's, by their entrances.
                     let towns = match s.view() {
-                        Some(view) => h3_map_view::engine::portal_towns(&view, painter.art(), picks),
+                        Some(view) => {
+                            h3_map_view::engine::portal_towns(&view, painter.art(), picks)
+                        }
                         None => Vec::new(),
                     };
                     let chosen = (chosen, targets);
-                    let played = cast_play::closed(&mut *s, host_ms(win), (at, hero), chosen, &towns)?;
+                    let played =
+                        cast_play::closed(&mut *s, host_ms(win), (at, hero), chosen, &towns)?;
                     lines.extend(played.lines.iter().map(|l| format!("{at} ms: {l}")));
                     let told = match &played.cast {
                         Some(_) => None,
@@ -3616,7 +3619,8 @@ pub(crate) fn window(
             && asked.at <= clock.ms(win.ticks_ns())
         {
             let hero = cast_heroes.iter().find(|(i, _)| *i == asked.cast);
-            let (Some(cast), Some(&(_, hero))) = (start.casts.get(asked.cast).cloned(), hero) else {
+            let (Some(cast), Some(&(_, hero))) = (start.casts.get(asked.cast).cloned(), hero)
+            else {
                 return Err(format!("{} ms: a target asked of no cast given", asked.at));
             };
             let (cast, said) = cast_play::chosen(&mut *s, host_ms(win), (&asked, hero), &cast)?;

@@ -152,8 +152,7 @@ impl AdventureState {
             reveal(explored, target, 0);
         }
         let caster = Self::door_caster(core, &self.heroes[index]);
-        let arrives =
-            self.door_free(part, target, caster) && self.door_fits(part, afloat, target);
+        let arrives = self.door_free(part, target, caster) && self.door_fits(part, afloat, target);
         if arrives {
             self.arrival((core, part, heroes), (player, hero), (from, target), sink);
         }

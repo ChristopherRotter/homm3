@@ -305,8 +305,9 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 if let Some((spell, mastery)) = self.chosen()
                     && crate::cast_play::targeted(spell, mastery)
                 {
-                    self.lines
-                        .push(format!("the spell book chose spell {spell}, its targets asked"));
+                    self.lines.push(format!(
+                        "the spell book chose spell {spell}, its targets asked"
+                    ));
                     self.awaiting = true;
                     return self.ask_targets();
                 }
@@ -331,7 +332,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
             return Ok(());
         };
         self.lines.push(match &targets {
-            Ok(tiles) => format!("the spell book closed on spell {spell}, {} targets", tiles.len()),
+            Ok(tiles) => format!(
+                "the spell book closed on spell {spell}, {} targets",
+                tiles.len()
+            ),
             Err(why) => format!("the spell book closed on spell {spell}, refused: {why:?}"),
         });
         self.targets = Some(targets);

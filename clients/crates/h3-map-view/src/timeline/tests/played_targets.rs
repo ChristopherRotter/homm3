@@ -19,7 +19,11 @@ use super::turns::laid;
 /// `id` played through the replay as play's window plays it: C asks the book at 160, the host
 /// gives `cast` (its box `laid`, its list `gate`) and closes the book at its millisecond, the
 /// recording's inputs after that millisecond given as they come.
-fn replayed(id: &str, cast: &Cast, (laid, gate): (Option<Arc<MessageBox>>, Option<Arc<TownGate>>)) -> Replay {
+fn replayed(
+    id: &str,
+    cast: &Cast,
+    (laid, gate): (Option<Arc<MessageBox>>, Option<Arc<TownGate>>),
+) -> Replay {
     let (start, actions) = hosted(id);
     let mut replay = Replay::new(rules(Bugs::Original), &start, BTreeMap::new()).unwrap();
     for (t, given) in actions.range(..=160) {
@@ -54,7 +58,11 @@ fn answer(id: &str, targets: Option<Vec<Pos>>) -> Cast {
 /// The door's dialog's cast at the book's close at 300: the recording's spell points, `targets`.
 fn door(id: &str, targets: Vec<Pos>) -> Cast {
     let (start, ..) = casting(id);
-    casts::targeting((DIMENSION_DOOR, 300, start.casts[0].mana), Some(targets), None)
+    casts::targeting(
+        (DIMENSION_DOOR, 300, start.casts[0].mana),
+        Some(targets),
+        None,
+    )
 }
 
 #[test]
@@ -90,7 +98,11 @@ fn the_door_s_target_is_asked_of_the_host_and_drawn_as_the_recordings_click() {
     let recorded = run_with(id, 964, Bugs::Original, |_| {});
     assert_eq!(&replay.at(964).unwrap().drawn, recorded.drawn());
     // The caster's own tile among the targets (`ADV-QUIRK-86` on): the door's cursor over it.
-    let mut replay = replayed(id, &door(id, vec![tile(12, 14), tile(13, 10)]), (None, None));
+    let mut replay = replayed(
+        id,
+        &door(id, vec![tile(12, 14), tile(13, 10)]),
+        (None, None),
+    );
     let own = replay.at(650).unwrap().cursor;
     assert_eq!([own.kind, own.frame], [CURSOR_TYPE, 41]);
 }
@@ -146,7 +158,10 @@ fn an_answer_with_nothing_to_show_closes_the_dialog_free() {
     bare.to = None;
     let refused = run_with(id, 699, Bugs::Original, |s| s.casts[0] = bare.clone());
     let mut l = refused;
-    assert_eq!(l.run(700, &[Action::Click([340, 148])]), Err(Unplayable::Cast(700)));
+    assert_eq!(
+        l.run(700, &[Action::Click([340, 148])]),
+        Err(Unplayable::Cast(700))
+    );
 }
 
 #[test]

@@ -120,7 +120,8 @@ static QUERIES: LazyLock<Vec<Vec<u8>>> = LazyLock::new(|| {
     // E24 M6 T5b (v135): every hero's book.
     let books = (0..24).map(|hero| GameQuery::Book { hero });
     // E24 M6 T5f2 (v144): every hero's targets of the three spells with a target.
-    let targets = (0..24).flat_map(|hero| [1, 8, 9].map(|spell| GameQuery::CastTargets { hero, spell }));
+    let targets =
+        (0..24).flat_map(|hero| [1, 8, 9].map(|spell| GameQuery::CastTargets { hero, spell }));
     let towns = (0..8).map(|town| GameQuery::TownOffer { town });
     let target = Target::Stack { stack: 3 };
     let battle = [

@@ -502,7 +502,10 @@ fn the_door_s_target_answers_its_landing_its_failure_or_nothing() {
         (asked.spell, asked.mana, asked.played, asked.answered),
         (casts::SCUTTLE_BOAT, 7, true, false)
     );
-    assert_eq!((asked.told, asked.to, asked.spent, asked.gate), (None, None, None, None));
+    assert_eq!(
+        (asked.told, asked.to, asked.spent, asked.gate),
+        (None, None, None, None)
+    );
     let landed = door_at(&mut state, hero, (14, 12));
     assert!(landed.answered && landed.targets == Some(vec![Pos { x: 1, y: 2, z: 0 }]));
     assert_eq!(landed.to, Some(Pos { x: 14, y: 12, z: 0 }));
@@ -512,14 +515,20 @@ fn the_door_s_target_answers_its_landing_its_failure_or_nothing() {
     assert_eq!(own.to, Some(Pos { x: 14, y: 12, z: 0 }));
     let (mut state, _) = doors();
     let failed = door_at(&mut state, hero, (11, 10));
-    assert_eq!((failed.told, failed.spent, failed.to), (Some(71), Some(300), None));
+    assert_eq!(
+        (failed.told, failed.spent, failed.to),
+        (Some(71), Some(300), None)
+    );
     assert!(failed.points.is_some());
     let poor = DOORS.replace("[1, 1, 1, 10], spells", "[1, 1, 1, 0], spells");
     let (mut poor, poor_view) = doors_of(&poor);
     assert!(mana(&poor_view, hero) < 20);
     let nothing = door_at(&mut poor, hero, (14, 12));
     assert!(nothing.answered && nothing.targets.is_some());
-    assert_eq!((nothing.told, nothing.to, nothing.spent), (None, None, None));
+    assert_eq!(
+        (nothing.told, nothing.to, nothing.spent),
+        (None, None, None)
+    );
     assert_eq!(nothing.spell, casts::DIMENSION_DOOR);
 }
 
@@ -540,7 +549,10 @@ fn the_scuttled_boat_and_the_wire_s_targets_read_as_the_map_s() {
         tile: wire(11, 300),
         boat: 0,
     });
-    assert_eq!(taken((&view, &after), hero, casts::SCUTTLE_BOAT, vec![bad]), None);
+    assert_eq!(
+        taken((&view, &after), hero, casts::SCUTTLE_BOAT, vec![bad]),
+        None
+    );
     assert_eq!(
         casts::tiles(&[wire(3, 4), wire(5, 6)]),
         Some(vec![Pos { x: 3, y: 4, z: 0 }, Pos { x: 5, y: 6, z: 0 }])
