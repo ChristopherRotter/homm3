@@ -1548,3 +1548,47 @@ and checked T6a. No engine change: the engine's `OfferKind::Boat`, `ShipyardBloc
   map-client --with-original-data` with no failing step (exit 2 by design); `exe.py check` and
   `cited` (0 not covered).
 - **Left:** design-m6 §6.31's "Left"; T6b (the University) next on this branch.
+
+### M6 T6b — the University's dialog, read, drawn, recorded and in play (2026-12-16)
+
+On `map-client/e24-m6-t6ab` after T6a (`master` merged in at 3cb54e8). One worker agent read,
+built, recorded, played and checked T6b (its first run lost to a VM restart before any commit;
+resumed from its reading). No engine change: the engine's `DecisionView::University`, its
+`SlotState`s, `UniversityAnswer` and protocol v88's `UniversitySeen` give every fact the dialog
+shows; one order of two refusals' texts differs (**MCL-Q221**, written with options; the
+client shows the engine's state).
+
+- **Read** (design-m6 §6.32; `docs/exe/map.toml`): `university_dialog` 0x5EF500 whole (two
+  pages of items, the flag's picture, the town's place (135, 206) and the map's centring by
+  `dialog_place` 0x5FF240), `university_dialog_run` 0x5F0A20, `university_slot_state`,
+  `university_slot_click` and `university_learn` again, `university_cancel` 0x5F0E00,
+  `university_ok` 0x5F0EF0, the icons' `university_skill_item_click` 0x5EF490 (their vtable
+  0x643BA0), `university_dialog_hint` 0x5F0DC0, the vtable 0x643BD8 whole, the slots' tables
+  0x643B60 and 0x643B80, Help.txt's records 631 to 634 (`university_hints` 0x6A7DD8); the
+  DEF button's hover and press skipped while disabled (0x20) and passed on.
+- **Built** (design-m6 §6.32 "Built", *provisional*): `h3_ui::university` (common, additive) and
+  its layout `[university]`; `h3_map_view::university` (the keys `map.university.*`, the
+  engine's University laid out, its boxes and answers, a press's and a release's move);
+  `h3-map-view university`; play's `crate::university_play` (`HostedWindow::University`,
+  `paint::hosts_window`); the harness's `h3map.py university` and `h3mem.write_university`.
+- **Recorded** (each twice under Wine, every box exact, 0 pixels differing;
+  `clients/map/university/`, three situations): thirty recordings (design-m6 §6.32
+  "Recorded"), among them two closing ones compared by the hero's skills and the treasury
+  (`learn-closed`, `leave-escape`). The first run differed in ten: the status line after a
+  click (the original's press and release are moves: ours now re-hovers) and the poor
+  situation's engine at Normal's gold (Impossible's zeros since); both fixed before the two kept
+  runs. **Not recorded:** the town's (M7's T6e), MCL-Q221's case, the turn's time.
+- **Played:** `clients/map/games/university.window.txt` (`--drawn-cursor`, on
+  `university-wizard`'s map; play's game draws its own four skills): Fire Magic's hint, its
+  purchase page, Cancel, Buy (the engine's `Buy`), Necromancy's 606 box, Mysticism's
+  description held, OK (the engine's `Leave`, 18 000 gold on the bar), the University again,
+  Escape: **61 of 61 frames read back exact, 72 of 72 made afresh the same, 61 of 61 changes
+  the headless loop's**. A first run ended at the purchase page (`univers2.pcx` not decoded:
+  the hosted dialog now decodes both pages as it opens) and a second clicked by the wrong
+  skills (the command's game and play's draw differently: the script follows play's).
+- **The side check** (T6a's lesson 4): over Town Portal's town list and a cast's target dialog
+  Escape was play's quit (the window took the box keys for a message box and the Shipyard's
+  dialog alone). Fixed: `Loop::box_keys` and `Replay::box_keys` join the window's check (tests
+  in `timeline::tests::gates`, `targets`, `played_targets`).
+- **Told:** `sub2/QUEUE.md`'s inbox (for M7's T6e: the module, the town's run). `MCL-STUB-7`
+  narrowed in `docs/stubs.toml`. MCL-Q221 in `docs/OPEN-QUESTIONS.md`.
