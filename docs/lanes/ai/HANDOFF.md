@@ -18,9 +18,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1715 (`shared/e31-t6f2`, docs: ADR-0030 point 14, 06-security; merges
-  first) and the T6f2 one (`ai/e31-t6f2`, `cross-lane`: server); watch both until they merge.
-  #1708 (T6f1) merged 2026-12-16.
+- **Open pull requests:** the T6f2 one (`ai/e31-t6f2`, `cross-lane`: server, map-client); watch it
+  until it merges. #1715 (`shared/e31-t6f2`, ADR-0030 point 14, 06-security) and #1708 (T6f1)
+  merged 2026-12-16.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 30 (E09 T92c, the town
@@ -75,8 +75,11 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   host (`fight`: its battle and neutral seats), `play`, the env's `with_computers(seats, variant,
   seed)`, `h3 ai computer` and `sweep --variant` (one variant a folder); `GameSession::computer`
   takes the variant, `h3-server`'s `whole::variant` from the offer. No version moved. Tests in
-  both variants (the host, the env, the CLI, the protocol's handed-over colour). #1715 (shared);
-  the server lane told.
+  both variants (the host, the env, the CLI, the protocol's handed-over colour). Scoped verify (ai,
+  original data): all pass but `check-lane` (`--cross-lane` ok), `master`'s 4 coverage regions and
+  the original-data example (stopped after 17 minutes); bench-check passes (+0.79 %); the
+  protocol's 286 and the server's 206 tests, workspace clippy, the map client's clippy and remote
+  tests pass. #1715 (shared) merged; the server lane told.
 
 ### 2026-12-15 — E31 T6f1: `choose_fair`
 

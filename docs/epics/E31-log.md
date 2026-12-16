@@ -3841,3 +3841,10 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   folder is the fair `play`'s, the faithful's folder refused. `h3-protocol`'s `game_players.rs`:
   the handed-over colour is played as the env's host of the same variant in both variants (the
   other tests the faithful's). `h3-server`: the offer's setting's variants.
+- **Verify:** the ai scope with original data: all pass but `check-lane` (`--cross-lane` passes),
+  `master`'s 4 coverage regions (`setup.rs:968`) and the original-data step, its debug example (the
+  faithful play of the shipped maps, unchanged) stopped after 17 minutes as at T6f1; bench-check
+  passes, `computer-turns-towns-36` +0.79 % (as T6f1's: `choose`'s games unchanged). Beside it:
+  `h3-protocol`'s 286 and `h3-server`'s 206 tests, `cargo clippy --workspace --all-targets`, the
+  clients' clippy of `h3-map-client` (SDL's build packages installed first) and its 18 remote
+  tests. #1715 (`shared/e31-t6f2`) merged before; `master` 883af02 merged in.
