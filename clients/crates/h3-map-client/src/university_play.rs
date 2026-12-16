@@ -8,8 +8,9 @@
 //! slots and the treasury, or closed with the engine's decision); a refused slot's box over it
 //! (its OK), a right press's popup held while the right button is.
 //!
-//! - **No freeze for loading content** (the epic's decision): the dialog's own assets, the message
-//!   box's fonts and the skills' pictures are decoded as it opens, before its first frame.
+//! - **No freeze for loading content** (the epic's decision): the dialog's own assets (both
+//!   pages': the purchase's hidden as it opens), the message box's fonts and the skills' pictures
+//!   are decoded as it opens, before its first frame.
 //! - **Input** (the window's, in the frame's coordinates): the pointer's moves, the left button's
 //!   press and release, the right button's (`Key::RightButton`), Enter and Escape as the
 //!   original's scan codes.
@@ -103,10 +104,22 @@ impl<'a> University<'a> {
         .ok_or_else(|| format!("no University in the view: {:?}", view.decision))?;
         let mut batch = Batch::default();
         let layout = fixed.layout;
+        // Both pages' assets as it opens (the purchase's page hidden then: its presses draw it).
+        let u = &layout.university;
         for name in [
             &layout.message.font,
             &layout.message.caption_font,
-            &layout.university.pictures,
+            &u.background,
+            &u.purchase,
+            &u.skills,
+            &u.bars,
+            &u.resources,
+            &u.ok_box,
+            &u.buy_box,
+            &u.ok,
+            &u.buy,
+            &u.cancel,
+            &u.pictures,
         ] {
             decode(&mut batch, fixed.archives, name)?;
         }

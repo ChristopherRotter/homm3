@@ -230,9 +230,17 @@ fn its_answers_are_the_engine_s() {
     let [x, y, w, h] = open.boxes()[1];
     let _ = open.moved([x + w / 2, y + h - 30]);
     assert_eq!(open.press([0, 0]), Answer::Nothing);
+    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(scan(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.key_up("Return"), Answer::Changed);
     assert!(open.child().is_none());
+    // Nothing to answer: a right press and release on a bar's text, a press there after another
+    // item's hover (its event a move: the line written).
+    assert_eq!(open.right_press(at([30, 215])), Answer::Nothing);
+    assert_eq!(open.right_release(), Answer::Nothing);
+    assert!(open.moved(at([164, 240])));
+    assert_eq!(open.press(at([30, 215])), Answer::Changed);
+    assert_eq!(open.release(), Answer::Nothing);
     // A learnable slot's purchase: Buy the engine's command.
     assert_eq!(open.press(at([60, 240])), Answer::Changed);
     assert_eq!(open.dialog.chosen(), Some(0));
@@ -247,6 +255,8 @@ fn its_answers_are_the_engine_s() {
     };
     assert!(held.dialog.items.len() > 2);
     assert_eq!(open.give(child), Answer::Changed);
+    assert_eq!(open.boxes().len(), 2);
+    assert!(open.draws("PLAYERS.PAL").len() > 20);
     assert!(!open.moved(at([160, 315])));
     assert_eq!(open.press(at([160, 315])), Answer::Nothing);
     assert_eq!(open.release(), Answer::Nothing);
