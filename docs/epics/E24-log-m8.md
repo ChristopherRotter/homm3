@@ -1303,3 +1303,33 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   over the wire; building (a)).
   The user answered all three the same day as recommended: MCL-Q110 (a), MCL-Q111 (a'), MCL-Q112
   (a) (moved to `QUESTIONS-ANSWERED.md`).
+- **Stage 2, the engine** (`cross-lane`: adventure, ai, town's tests, server's `h3-protocol` and
+  `h3-server`, the clients' matches; design-m8 §8.39, "As built (stage 2)"). `h3-game`:
+  `PlayerState::quick_combat` (off; `GameState::quick_combat`, `set_quick_combat`),
+  `GameCommand::QuickCombat { on }` (the actor's own at any time while the game runs: `apply`
+  passes the level-up's hold and checks no end for it; `UnknownPlayer`, `NotForSystem`,
+  `GameOver`; never in `legal_commands`), `GameEvent::QuickCombatSet` (its player's alone),
+  `GameObservation::quick_combat` (the viewer's own; a world keeps the viewer's alone),
+  `GameEvent::BattleStarted::hidden`. `start_battle`: hidden when every human side's player has
+  it on (GAM-BAT-017 new; GAM-BAT-016 amended as its no-human case), decided before the tactics,
+  which a hidden battle keeps (GAM-BAT-009 amended); every side with a hero gets its retreat facts
+  (GAM-BAT-015 amended, MCL-Q111 (a'); CPU-ANS-011's summary noted). Game state hash v50; replay
+  format v41 (`<player> quick-combat on|off`); protocol v144 begun (the wire's mirrors: the
+  command, the event, the observation's field, `hidden` with serde's default, the fold); the
+  session's bounds count the command against nothing (its bound is stage 3's). Tests:
+  `tests/quick_combat.rs` (out of turn, unchanged, the projection and the observation, the hash,
+  the world; refused for an unknown player and the system, never listed), the level-up's hold
+  (`level_ups.rs`), the game's end (`end.rs`), the hidden rule's table and its kept mark, a hidden
+  battle of two humans ended by the simulation past round 30 beside the same battle shown going
+  on (`battles.rs`), the phase kept in a hidden battle (`manage.rs`), the human sides' facts and a
+  take-over's (`computer/battle/tests.rs`), the wire's mapping and fold (`h3-protocol`), the
+  replay text (`h3-files`). The 183 golden adventure replays re-recorded from their commands (hash
+  lines and versions alone), `h3-server`'s `tests/record.rs` pin. Bench (master `dddaeaf22`
+  measured in the sandbox): `siege-towns-36` re-baselined, +274 % on master (3 154 983 → 11 792
+  549 Ir: `computer::retreat_facts` 73 % of the siege's step, about 540 000 Ir a battle with a
+  human hero, `start::valued`'s record of the player), the `random-play-*` workloads under +0.9 %;
+  `fork-xl-144` re-baselined, −5.1 % on master (glibc's `_int_free` and `_int_malloc` −21.6 M after
+  `PlayerState`'s field, its clone out of `AdventureEnv::fork` +1.8 M net; `fork-sea-xl-144` and
+  `fork-meeting-xl-144` +0.46 % on master). Left: stage 3 (the session's hidden step, `GameAuto`,
+  the run-out by `Decision::human`, the command's bound), stage 4 (the client; the pinned client
+  hashes: `judgement_day` in `h3-map-client`'s `script::tests` and the window files move with v50).
