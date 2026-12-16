@@ -221,6 +221,24 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   and its first step after the close comes from them (`castle-dismiss`' counters). A window with
   its own tick (the recruit dialog, the hall's) is checked against a recording's `due` lines
   before its model is trusted.
+- **A map dialog's own clock runs on the map's frame deadline** (E24 M6 T6a, design-m6 §6.31):
+  the Shipyard's boat (group 7) steps every 100 ms on the map's `frame_deadline`, while the map
+  itself steps every 180 ms; the map's first step after the dialog's close comes at the
+  dialog's last deadline plus 100. Read a new dialog's period from its procedure before modelling
+  the steps around it.
+- **A modal dialog drawn by the timeline must join play's box keys** (E24 M6 T6a, T6b): play
+  hands Enter and Escape to a dialog only through the window's check (`drawn.message`,
+  `drawn.shipyard`, and since T6b `Loop::box_keys`/`Replay::box_keys`); a dialog left out of it
+  has Escape quit play (T6b found it so over Town Portal's town list and the casts' target
+  dialogs, fixed). Add each new modal dialog there, with a test in `timeline::tests::gates`.
+- **A walking sequence with `explored = "start"` differs by a ring at the fog's edge** (E24 M6
+  T6a): the viewer draws no step's reveal in a recording; use an explored map with `hidden`
+  rectangles for a sequence that walks.
+- **A dialog closed with the pointer over the map shows the move cursor** (E24 M6 T6a): its shape
+  depends on a step cost the live part does not have (MCL-Q92); put water (or another spot of a
+  fixed cursor) under the closing click.
+- **The release `h3-map-view` reads `keys.toml` at run time** (E24 M6 T6a): a key removed or renamed
+  mid-recording breaks the recording's renders; rebuild and re-record after a key change.
 - **A cross-lane engine fix needs the engine's bench gate before its PR** (E24 M7 T4c2, #1523):
   `clients/scripts/check.sh` and the scoped map-client verify never run `bench-check`, so an
   `h3-towns` change merged with four adventure workloads past the gate. Run `cargo xtask

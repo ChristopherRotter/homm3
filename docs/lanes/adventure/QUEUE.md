@@ -8,6 +8,15 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Inbox
 
+- 2026-12-16 (`map-client-sub1`, E24 M6 T6b, `map-client/e24-m6-t6ab`, `cross-lane` with the
+  user's consent, MCL-Q221 (a); **built in your crate and docs; for your review, nothing to do**):
+  `h3_heroes::university_slot` tests the class's weight before the room, as the original's
+  `university_slot_state` 0x5F0790 and `university_slot_click` 0x5F0AC0: a hero of eight skills
+  at a slot its class weighs 0 is `Barred` (GENRLTXT 606), no longer `NoRoom` (607). No rule's
+  outcome changes (the engine tests only `Open`: `state.rs` `slot_state`, `legal.rs`,
+  `town/university.rs`); HER-CHG-004's summary and source amended; the unit test
+  `a_witch_hut_and_a_university_teach_by_their_tests` (`tests/grant.rs`) pins the order.
+
 - 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `map-client/e24-m6-t5f2` and
   `shared/e24-m6-t5f2-door-quirk`, `cross-lane` with the user's consent, MCL-Q220 (a); **built in
   your crates and docs; for your review, nothing to do**): **ADV-QUIRK-86**

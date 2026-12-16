@@ -1502,3 +1502,107 @@ through the shared branch): the user's consent with the task.
   caster's own tile under `faithful`, so the games change course. Re-baselined at 5 484 705 463
   (+2.16 % on `master`), the reason in the workload's description.
 - **Left:** design-m6 §6.30's "Left"; the shared pull request merges first.
+
+### M6 T6a — a Shipyard's boat dialog, read, drawn, recorded and in play (2026-12-16)
+
+On `map-client/e24-m6-t6ab` (T6a and T6b taken together by the user, one branch, the Shipyard
+first), `master` at dddaeaf (883af02 merged in). One worker agent read, built, recorded, played
+and checked T6a. No engine change: the engine's `OfferKind::Boat`, `ShipyardBlocked`,
+`OfferRefused`, `BoatBuilt` and ADV-SHY-001 to -003 agree with every rule read; no question.
+
+- **Read** (design-m6 §6.31; `docs/exe/map.toml`): `shipyard_dialog_create` 0x5D1EF0 whole (its
+  items, the boat's group 7 on an adventure DEF, Build's two disabled states),
+  `shipyard_dialog_proc` 0x5D25A0 (new: the status line's hover, the boat's 100 ms steps on the
+  map's frame deadline, no right button), `visit_shipyard` 0x49E2E0 again (52's box at (208, 40),
+  the 64 boats' test reached only with another class's entrance on the tile), `town_screen_proc`'s
+  case 6 (the town's run, for M7), `dialog_def_draw`'s type switch.
+- **Built** (design-m6 §6.31 "Built", *provisional*): `h3_ui::shipyard` (common, additive) and
+  its layout `[shipyard]`; `h3_map_view::shipyard` (the keys `map.shipyard.*`, the visit's facts,
+  the boxes, 52's place); `asks::Ask::Shipyard` (`Seen::boat`, `Seen::taken`, `Reply::boat`); the
+  timeline's `Question::shipyard`, `Answer::boat`, `Draw::shipyard` and `Loop::shipyard_open`,
+  `shipyard_step`, `shipyard_act`; the adapter's dialog and 52's box (`box_placed`); play:
+  `visits::opened`'s and `live`'s Shipyard, `visits::shown`'s boxes, the window's Enter and Escape
+  to the dialog; `Notice::Shipyard` and its own key `map.stub.shipyard` gone; the harness leaves
+  the dialog out of `Mem.message_box` (`SHIPYARD_VTABLE`, its test `ShipyardDialog`).
+- **Recorded** (each twice under Wine, every frame exact, no masks; `seq-shipyard` and four
+  variants): `shipyard-build` (38 lines, 15 screens), `shipyard-cancel` (34, 14),
+  `shipyard-hover` (53, 25), `shipyard-right` (38, 17), `shipyard-flag` (34, 14),
+  `shipyard-poor` (30, 7), `shipyard-taken` (30, 7), `shipyard-blocked` (30, 7). Two earlier runs
+  not kept (situations explored only from the start: the step's reveal differed; the pointer over
+  grass at the close: MCL-Q92's cost). **Not recorded:** a disabled Build (the town's alone),
+  ADVEVENT 189, the click on an own Shipyard (mode 8), 64 boats, a town's dialog (M7's T6e).
+- **Played:** `clients/map/games/shipyard.window.txt` (`--drawn-cursor`): Escape declines, Build
+  builds, the boat tile then taken shows 52: 157 of 157 frames read back exact, 178 of 178 made
+  afresh the same, 157 of 157 changes the headless loop's (the first run quit at the dialog's
+  Escape: the window took it for quit; fixed).
+- **Told:** `sub2/QUEUE.md`'s inbox (for M7's T6e: the module, the town's run). `MCL-STUB-7`
+  narrowed in `docs/stubs.toml`.
+- **Checks:** the tests of `h3-ui` (177), `h3-map-view` (999 and its integration tests) and
+  `h3-map-client`; the harness's Python tests (`test_h3map`, 90); `h3map.py drawn` in full (the
+  eight new recorded, every other situation and sequence the same, the scripted ones with the
+  debug engine binaries) and again for the eight on the final build (the same);
+  `verify-once.sh clients --base origin/master`: `verify-once: clients verified (sandbox) code
+  2f294758070b15129b4078003365c62aa67c61c7 on bf9097ffa4e5a3fc5de6dec1ef54846159652273` (an earlier
+  run found three regions: the dialog's step's unreachable branch and the answer's other events;
+  fixed); `check-lane` (map-client 65 files, common 11, not cross-lane); `verify --scope
+  map-client --with-original-data` with no failing step (exit 2 by design); `exe.py check` and
+  `cited` (0 not covered).
+- **Left:** design-m6 §6.31's "Left"; T6b (the University) next on this branch.
+
+### M6 T6b — the University's dialog, read, drawn, recorded and in play (2026-12-16)
+
+On `map-client/e24-m6-t6ab` after T6a (`master` merged in at 3cb54e8). One worker agent read,
+built, recorded, played and checked T6b (its first run lost to a VM restart before any commit;
+resumed from its reading). No engine change: the engine's `DecisionView::University`, its
+`SlotState`s, `UniversityAnswer` and protocol v88's `UniversitySeen` give every fact the dialog
+shows; one order of two refusals' texts differed (**MCL-Q221**, written with options; the
+client shows the engine's state). **MCL-Q221 answered (a) by the user** (the lead, after the
+worker): `h3_heroes::university_slot` tests the class's weight before the room, as the original
+(`cross-lane`, `h3-heroes`; HER-CHG-004 amended; the unit test's eight-skill case now `Barred`
+for a skill the class weighs 0); no rule's outcome changes (the engine tests only `Open`).
+
+- **Read** (design-m6 §6.32; `docs/exe/map.toml`): `university_dialog` 0x5EF500 whole (two
+  pages of items, the flag's picture, the town's place (135, 206) and the map's centring by
+  `dialog_place` 0x5FF240), `university_dialog_run` 0x5F0A20, `university_slot_state`,
+  `university_slot_click` and `university_learn` again, `university_cancel` 0x5F0E00,
+  `university_ok` 0x5F0EF0, the icons' `university_skill_item_click` 0x5EF490 (their vtable
+  0x643BA0), `university_dialog_hint` 0x5F0DC0, the vtable 0x643BD8 whole, the slots' tables
+  0x643B60 and 0x643B80, Help.txt's records 631 to 634 (`university_hints` 0x6A7DD8); the
+  DEF button's hover and press skipped while disabled (0x20) and passed on.
+- **Built** (design-m6 §6.32 "Built", *provisional*): `h3_ui::university` (common, additive) and
+  its layout `[university]`; `h3_map_view::university` (the keys `map.university.*`, the
+  engine's University laid out, its boxes and answers, a press's and a release's move);
+  `h3-map-view university`; play's `crate::university_play` (`HostedWindow::University`,
+  `paint::hosts_window`); the harness's `h3map.py university` and `h3mem.write_university`.
+- **Recorded** (each twice under Wine, every box exact, 0 pixels differing;
+  `clients/map/university/`, three situations): thirty recordings (design-m6 §6.32
+  "Recorded"), among them two closing ones compared by the hero's skills and the treasury
+  (`learn-closed`, `leave-escape`). The first run differed in ten: the status line after a
+  click (the original's press and release are moves: ours now re-hovers) and the poor
+  situation's engine at Normal's gold (Impossible's zeros since); both fixed before the two kept
+  runs. **Not recorded:** the town's (M7's T6e), MCL-Q221's case, the turn's time.
+- **Played:** `clients/map/games/university.window.txt` (`--drawn-cursor`, on
+  `university-wizard`'s map; play's game draws its own four skills): Fire Magic's hint, its
+  purchase page, Cancel, Buy (the engine's `Buy`), Necromancy's 606 box, Mysticism's
+  description held, OK (the engine's `Leave`, 18 000 gold on the bar), the University again,
+  Escape: **61 of 61 frames read back exact, 72 of 72 made afresh the same, 61 of 61 changes
+  the headless loop's**. A first run ended at the purchase page (`univers2.pcx` not decoded:
+  the hosted dialog now decodes both pages as it opens) and a second clicked by the wrong
+  skills (the command's game and play's draw differently: the script follows play's).
+- **The side check** (T6a's lesson 4): over Town Portal's town list and a cast's target dialog
+  Escape was play's quit (the window took the box keys for a message box and the Shipyard's
+  dialog alone). Fixed: `Loop::box_keys` and `Replay::box_keys` join the window's check (tests
+  in `timeline::tests::gates`, `targets`, `played_targets`).
+- **Told:** `sub2/QUEUE.md`'s inbox (for M7's T6e: the module, the town's run). `MCL-STUB-7`
+  narrowed in `docs/stubs.toml`. MCL-Q221 in `docs/OPEN-QUESTIONS.md`.
+- **Checks:** the tests of `h3-ui` (261), `h3-map-view` (999 and `tests/university.rs`) and
+  `h3-map-client`; the harness's Python tests (`test_h3map`, 92: the set's list and
+  `write_university`); `h3map.py drawn` in full (56 situations and the sequences, the thirty new
+  among them, 0 not the same) and `university --drawn`; `verify-once.sh clients --base
+  origin/master`: `verify-once: clients verified (sandbox) code
+  34e9b37549656140b91d9699acb90e540d6c6bc1 on 457f9197d96517e5b7c3f6a59de8b67d61270162` (two
+  earlier runs found four regions, a dead early return and the module's draws and moves without
+  a child, then a format); `check-lane` (map-client 81 files, common 16, not cross-lane); `verify
+  --scope map-client --with-original-data` with no failing step (exit 2 by design); `exe.py
+  check` and `cited` (0 not covered).
+- **Left:** design-m6 §6.32's "Left"; T6c (the map Tavern) next.

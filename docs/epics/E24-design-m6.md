@@ -2343,3 +2343,282 @@ carrying them), and MCL-Q220 (a)'s engine change.
   the `Host` seam, not played over the wire here); the door from a boat and onto a boat's tile
   (the engine's: tested, not recorded); Scuttle Boat's failed draw (338) and the door's 71 in
   play by the tests alone; an empty Town Portal list (every town visited: only Cancel).
+
+## 6.31 A Shipyard's boat dialog (M6 T6a, read 2026-12-16)
+
+T6's first window (the user's cut at T6's start: by window, the four the town shares first; T6a
+and T6b taken together, the Shipyard first). Read whole: `shipyard_dialog_create` 0x5D1EF0 (its
+drawing read in part at E08 T79a), its procedure `shipyard_dialog_proc` 0x5D25A0 (the vtable
+0x643908's +0x24), `shipyard_dialog` 0x5D2720 (the map's run), `visit_shipyard` 0x49E2E0 again,
+`town_screen_proc`'s case 6 (0x5D36B4 to 0x5D3858: the town's run), `dialog_def_draw` 0x4EAB40's
+flags-0x10 switch on the DEF's type (an adventure DEF, 0x44: `def_draw_group_flagged`).
+`shipyard_cursor` 0x40E7D0 and `shipyard_use_case` 0x4085A8 (the click on an own Shipyard, mode
+8) stand as E08 T77a2 read them. The engine agrees with every rule here (ADV-SHY-001 to -003,
+`OfferKind::Boat`, `ShipyardBlocked`, `OfferRefused`, `BuildBoat`): no question.
+
+- **The visit** (`visit_shipyard`, a human's): `mobilize_hero` (1, 0, 0); a Shipyard not of the
+  current player's team flagged first (`set_shipyard_owner`: the hero lifted and put back, radius
+  3 revealed, the flag in memory); then by the boat tile (the Shipyard tile's word, bytes 1 and 2,
+  0xFF none): none, ADVEVENT 189 with no selected hero, else GENRLTXT 135 with the selected hero's
+  name; a boat's or a hero's entrance there GENRLTXT 52 — **its box at (208, 40)**, the message
+  box's x and y given (0x49E53E; every other box centred); another class's entrance there the same
+  at 64 boats in use (`boats_in_use`), else on (the map never has one: the 64 test is never
+  reached on a free tile, so at 64 boats the dialog opens and `create_boat`'s −1 pays nothing,
+  silently: the engine has no bound, `ADV-QUIRK-32`); below 1 000 gold or 10 wood GENRLTXT 330;
+  else the dialog with faction 0 (`AB02_.def`, whatever the Shipyard). Each box is an OK box with
+  no picture. Build (the window manager's +0x38 0x7802): `create_boat` (the tile, the current
+  player, not quiet, kind 1, facing 2), then 1 000 gold and 10 wood taken; nothing drawn here (the
+  visit's end draws the resource bar, the view's next draw the boat).
+- **The dialog** (`shipyard_dialog_create`, its argument the faction): at (235, 106), 329 × 388
+  with a shadow (flags 0x12), as the Blacksmith's; `TPShip.pcx` whole (id 0) in the viewing
+  player's colours (the others keep their own: the Blacksmith's finding, design-m7 §7.39); the
+  title (0, 15, 329, 30) in `bigfont.fnt` colour 7 centred (id 1) and the cost's label (0, 210,
+  329, 30) in `medfont.fnt` colour 1 centred (id 2), their texts the static texts of kind 12
+  written after the create (JKTEXT 13 "Build A New Ship" and 14 "Resource cost:"); the amounts
+  "1000" (84, 285) and "10" (179, 285), 66 × 20, `smalfont.fnt` colour 1 centred (ids 3, 4: the
+  executable's own strings); `resource.def` frames 6 (gold) at (101, 245) and 0 (wood) at (196,
+  245), 32 × 32, both id −1; `tpshipbk.pcx` (100, 69), 128 × 96 (id 5); the boat (id 6) at (116,
+  85), 96 × 64: the faction's DEF (`shipyard_boat_pictures` 0x68A340: Castle `AB02_`, Necropolis
+  and Conflux `AB01_`, Fortress `AB03_`, the others none), frame 0 of **group 7**, flags 0x10 on
+  an adventure DEF (type 0x44): `def_draw_group_flagged`, its encoding-3 frames drawn with no
+  shadow and no flag colour; `StatBar.pcx` (8, 363, 312, 17, id 7) and its text (id 8,
+  `smalfont.fnt` colour 1 centred); Build `iBUY30.def` (42, 312) and Cancel `iCancel.def` (224,
+  312), 64 × 30, Enter's and Escape's hotkeys, both closing it. **Build disabled** for a current
+  player not human (its `enable` with 0) and when the *viewing* player has below 1 000 gold or 10
+  wood (0x200/5 with 0x1000, then 0x200/6 with 2: drawn in its frame 2 and taking no mouse); no
+  message. The map's visit tests the treasury first, so the map's dialog never shows it disabled:
+  only the town's does (and another player's turn's).
+- **The procedure:** `dialog_proc_base` first (the buttons' presses, hotkeys and close); a mouse
+  move: the item under the mouse (any item taking it, the background and the resource pictures
+  too; −1 none) against the window manager's +0x3C, on a change kept there and the status line's
+  text Build's GENRLTXT 599 "Build ship", Cancel's 600 "Don't build ship", any other the empty
+  text, items 7 and 8 drawn and their rectangle shown; every other message at the frame deadline
+  (the map's `frame_deadline`, which the map does not step while the dialog runs) the deadline on
+  by the later of **100 ms** (the map's own is 180) and the lateness, the boat's frame on by one
+  modulo group 7's count, the dialog drawn whole. **No right button**: nothing answers it.
+- **The town's** (`town_screen_proc` case 6, for M7's T6e): the town's Exit set aside (0x200/5
+  with 0x4008 to 0x7800) while it runs; 64 boats in use GENRLTXT 52 at (208, 40) as the map's;
+  else the dialog with the town's faction, no treasury test first; `resource_bar_redraw` at its
+  close; Build: `create_boat` at the town's boat spot for the viewing player, then
+  `town_screen_show_build` with 20 (the ship) and the price taken, the bar drawn again. No owner,
+  hero or spot test (the engine's `TownCommand::BuildBoat` checks them).
+- **Seen** (the recordings): the dialog shows in the step's millisecond (the hero's step at speed
+  4 and the visit in one), the cursor kept (none set), the map standing still under it (no
+  objects' step), the palettes' counters stepping on; the boat's frames at 180, 280, …: the map's
+  deadline due when it opened, then every 100 ms; the status line changes at the mouse's move's
+  millisecond (its text alone shown), the cursor at the next poll. Build's click (or Enter's key up)
+  closes it in that millisecond: the dialog's place (with its shadow) shown again and the resource
+  bar with the price taken (`600 screen 40,106,572,591`), the cursor of the tile under the mouse
+  then; the boat drawn at the view's next draw, the boat's last deadline plus 100 (680), the
+  objects' step 1 there. Cancel (Escape's key up or a click) the same without the bar. A neutral
+  one's flag: the minimap at the close, the view's flag at its next draw (as a mine's, §5.6).
+  The boxes open in the step's millisecond as a find's (the box's cursor), centred but 52's.
+- **Recorded** (each twice under Wine, the timelines the same, every frame of both runs exact
+  against the viewer, no masks; `seq-shipyard` and its four variants: Red's hero Mephala below the
+  entrance, Normal's resources written, the map explored but Blue's corner, a pond under Build and
+  Cancel so that the cursor after the close is the arrow over water, which no step's cost decides,
+  MCL-Q92): `shipyard-build` (38 lines, 15 screens: the pointer over Build at 400, its click at
+  600, the bar at 600, the boat at 680), `shipyard-cancel` (34, 14: the pointer over Cancel,
+  Escape at 600 and 660), `shipyard-hover` (53, 25: Build 300, Cancel 400, the boat 500 (empty),
+  the background 600, gold's picture 700 and off the dialog 800 (nothing shown: already empty),
+  Enter at 900 and 960 builds), `shipyard-right` (38, 17: the right button's press and release on
+  Build at 400 and 500 and on the boat at 600 and 700 answer nothing, Cancel's click at 800),
+  `shipyard-flag` (34, 14: a neutral Shipyard flagged Red's, Escape at 800 and 860), and the
+  boxes' (30 lines, 7 screens each, Enter at 800 and 860): `shipyard-poor` (900 gold: 330),
+  `shipyard-taken` (a boat on the tile: 52 at (208, 40)), `shipyard-blocked` (no lake: 135 with
+  Mephala's name). Two runs before them not kept: both situations explored only the start (the
+  step's reveal, which the viewer does not draw in a recording, differed: a ring at the fog's
+  edge) and the first's left the pointer over grass at the close (the move cursor, which a step's
+  cost decides: MCL-Q92); the kept run's first viewer missed only the new sequences' points line
+  (the timelines copied in, `frames --reuse` exact), the second run as recorded and exact.
+  **Not recorded:** a disabled Build (the map's visit tests the treasury first: the town's alone,
+  M7's T6e), ADVEVENT 189 (no selected hero: the click from the map with none), the click on an
+  own Shipyard from the map (mode 8, `BuildBoat`: neither the timeline nor play has it), 64 boats
+  in use, a town's dialog (the town screen's harness: M7's T6e).
+- **Built** (E24 M6 T6a, *provisional*, the agent's choices): **`h3_ui::shipyard`** (common,
+  additive): `ShipyardLayout` (the layout's `[shipyard]`: the assets and the boats by faction,
+  `boat`), `Shipyard` (the boat, its group 7's frame count, the price, Build enabled), `Texts`,
+  `layout` (the items in the executable's order; the boat an area that takes the mouse, drawn by
+  `Open::draws` as `Draw::Placed` group 7 last), `Open` (`press`, `moved`, `release`, `key`,
+  `key_up`, `hover`, `step`, `draws`; `Answer::Build`, `Cancel`), `STEP_MS`. **`h3_map_view::
+  shipyard`**: the keys `map.shipyard.*` (JKTEXT 13, 14; GENRLTXT 599, 600, 135, 52, 330),
+  `Visit` and `visit` (the boat tile from the word, taken, the treasury), `placed` (52's place),
+  `boat`, `paid`, `refusal`, `texts`, `dialog`. `asks::Ask::Shipyard` (`Ask::of` for class 87
+  from `Seen::boat` and `Seen::taken`: the dialog a question, the boxes no question; its flag
+  first; Build's `Reply` the boat (`Reply::boat`) and the price). The timeline: `Question::shipyard`
+  (the dialog in place of its box: `Loop::shipyard_open`, `shipyard_step` on the frame deadline,
+  `shipyard_act`: the hover, the buttons, Build the question's OK, Cancel its Cancel, the dialog
+  gone first), `Answer::boat` (put on its tile at the answer, `Loop::put_boats`, drawn at the
+  view's next draw), `Draw::shipyard` (painted over the map, `Painter::view`'s scene). The
+  adapter: `Seen`'s boat tile and holder from the live part, the dialog laid out
+  (`Painter::shipyard_dialog`: the boat's DEF decoded for its group's count), 52's box moved
+  (`box_placed`). The harness: `Mem.message_box` leaves the dialog out (`SHIPYARD_VTABLE`).
+- **In play** (`Notice::Shipyard` gone; `MCL-STUB-7` narrowed): the engine's `OfferKind::Boat` on a
+  Shipyard's entrance is `Ask::Shipyard`'s dialog (`engine::visits::opened`, at the offer's
+  price, its boat tile not known before the answer), asked as the visit's hosted question: Build
+  the offer accepted (`wire_answer`'s `Consent::Accept`) and the answer laid from the record
+  (`visits::live`: the `BoatBuilt`'s tile, the boat put there in place of the record's told one,
+  the price as the gain), Cancel declined, nothing shown; Enter and Escape the dialog's in the
+  window (as a box's, not quit). A visit the engine blocks (`ShipyardBlocked`) or refuses
+  (`OfferRefused`) its box (`visits::shown`'s Shipyard). **Played:**
+  `clients/map/games/shipyard.window.txt` on `seq-shipyard`'s map (`--drawn-cursor`): the dialog,
+  Escape (declined), the dialog again with Build's status line, Build (the boat on (4, 6), 19 000
+  gold and 10 wood), down and up again (52's box at (208, 40), Enter): **157 of 157 frames read
+  back exact, 178 of 178 made afresh the same, 157 of 157 changes the headless loop's** (the
+  final build's run; an earlier one 159 of 159).
+- **Left:** the click on an own Shipyard from the map (click mode 8, `shipyard_use_case`:
+  `AdventureCommand::BuildBoat`; the cursor drawn, the click neither recorded nor played),
+  ADVEVENT 189, a record's accepted boat in the record player (no dialog: its boat at the walk's
+  end, as before), and the town's dialog and disabled Build (M7's T6e, `sub2/QUEUE.md`'s inbox).
+
+## 6.32 The University's dialog (M6 T6b, read 2026-12-16)
+
+T6's second window (T6a and T6b taken together, the University second). Read whole:
+`university_dialog` 0x5EF500 (its drawing, read in part at E09 T52), its run
+`university_dialog_run` 0x5F0A20, `university_slot_state` 0x5F0790, `university_slot_click`
+0x5F0AC0, `university_learn` 0x5F0F60 (Buy's callback), `university_cancel` 0x5F0E00,
+`university_ok` 0x5F0EF0, the icons' press `university_skill_item_click` 0x5EF490 (their vtable
+`university_skill_item_vtable` 0x643BA0), the hint `university_dialog_hint` 0x5F0DC0, the
+vtable `university_dialog_vtable` 0x643BD8 whole, the map's call (`visit_object` 0x4AA4DE to
+0x4AA5D8) and `dialog_place` 0x5FF240; `university_skills` 0x405E10 and `university_setup`
+0x4C06F0 as E08 T55a2 read them (the four in the draw's order, the tile word's index into the
+game's universities). The engine agreed with every rule but one order of two refusals' texts
+(MCL-Q221, below: changed to the original's).
+
+- **The window** (flags 0x12, a shadow): 465 × 388, built at (135, 206), **the town's place**
+  (`town_university_open` 0x5D2DA0 runs it as built); the map's visit places it centred first
+  (`dialog_place` with −1, −1: **(167, 106)**), the arrow cursor set and shown (`mouse_set_cursor`
+  0, 1). **One window, two pages** of items, each item in the whole list (+0x30) and in its
+  page's (+0xD8 the skills', +0xE8 the purchase's); a page hidden by 0x200/6 with 6 (the state's
+  bits 2 and 4 cleared: not drawn, taking no mouse and no key) and shown by 0x200/5 with 6. The
+  run shows the skills' page (`university_dialog_run`). Ids from 100, in the executable's order:
+  - **The skills' page:** 100 `univers1.pcx` (0, 0) whole, **in the viewing player's colours**;
+    101 GENRLTXT 603 "University" (21, 16, 422, 20) in `medfont.fnt` colour 7; 102 the flag's
+    picture: 0 (the map's) `univbldg.pcx` at (175, 36), 114 × 80, 1 (the Conflux's)
+    `hallelem.def` frame 21 at (157, 41), 150 × 70 (the flag picks nothing else); 103 GENRLTXT
+    604 (the clerk's words) (27, 129, 410, 70) in `smalfont.fnt` colour 1; for each slot i
+    (0 to 3; `university_slot_icons` 0x643B80, `university_slot_bars` 0x643B60) the skill's icon
+    `SecSkill.def` 44 × 44 at (54, 234), (158, 234), (261, 234), (365, 234) (ids 104 + 3i), its
+    name bar `Univcolr.def` 100 × 18 at (26 + 104i, 212) (105 + 3i) and its level bar 70 below
+    (106 + 3i), then the skill's name over the name bar and `skill_level_names`' first ("Basic",
+    whatever the state) over the level bar, `smalfont.fnt` colour 1, both id −1;
+    `box64x30.pcx` (199, 312), 66 × 32 (id −1); **116 OK** `iOkay.def` (200, 313), 64 × 30,
+    **Escape and Enter**. Every text centred (alignment 1).
+  - **The purchase's page:** 117 `univers2.pcx` (0, 0) whole, its own colours; 118 the skill's
+    name (179, 27, 100, 16); 119 its icon (210, 50), 44 × 44; 120 "Basic" (179, 97, 100, 16); 121
+    the tuition (28, 133, 409, 67); 122 `resource.def` frame 6 (gold) (216, 208), 32 × 32; 123
+    "2000" (the executable's `%d` of 2 000) (196, 259, 69, 17); `box64x32.pcx` (147, 299), 66 ×
+    34 (−1); **124 Buy** `iBuy30.def` (148, 300), 64 × 32, **no hotkey**; `box64x32.pcx` (251,
+    299) (−1); **125 Cancel** `iCancel.def` (252, 300), 64 × 32, **Escape**; all
+    `smalfont.fnt` colour 1.
+  - **126 the status line** (8, 362, 448, 18), `smalfont.fnt` colour 1, empty; in neither page
+    (always shown, the newest item).
+- **A slot's state** (`university_slot_state`, at the run, after a purchase and after Cancel):
+  the icon's frame (skill + 1) × 3 (the skill at Basic) and its **hint** (the status line's
+  text, no right text); the bars' frame **0 known** (GENRLTXT 605 "already knows"), **2** for
+  the hero's class's weight 0 (606 "cannot learn") or **eight skills** (607 "cannot learn any
+  more", `+0x101 == 8`), else **1 learnable** with 608 "%s %s will cost %d gold" (Basic, the name,
+  2 000), **in that order**. The gold is not tested: a learnable slot looks the same without it.
+- **The hover** (no procedure of its own: `transformer_dialog_proc` 0x5666F0's base, and the
+  default `dialog_mouse_move` does nothing, the vtable's +0x34 giving no status item): the items'
+  own (`dialog_item_message` type 4) name the newest item whose box holds the point and whose
+  state has the flag 2 (a hidden page's take none; a text, a picture, a bar and the status line
+  itself take it), a button disabled with 0x20 (Buy without the gold) **passing it on to the
+  items under it** (`def_button_message` 0x45669C); only on entering another item
+  (`hovered_item` 0x6AAC68) `university_dialog_hint`: its hint (the icons' state texts, OK's
+  Help.txt 632 "Leave the university", Buy's GENRLTXT 610 "Purchase %s" with the name, Cancel's
+  Help.txt 631 "Cancel", the gold's GENRLTXT 626 "Gold", else none: empty) into the status line
+  and **the dialog redrawn whole and shown**. **Off every item nothing** (the line keeps its text).
+- **A left press on an icon** (`university_skill_item_click` with (1, 0) **at the press**,
+  `dialog_def_message` 0x4EA8CE; the bars and the names take none): the purchase's own icon
+  nothing; a slot's `university_slot_click`: known, the class's 0, eight skills (the same order)
+  its text in **a box of style 1** (an OK, no picture, centred), the dialog under it as it was;
+  learnable: the skills' page hidden, the purchase's shown, the chosen skill (+0xD4), the tuition
+  GENRLTXT 609 (Basic, the name, 2 000, a quoted line) and the name written, its icon's state,
+  **Buy disabled** (its `enable` with 0: state 0x20, frame 2) unless **the hero's owner** holds
+  2 000 gold, Buy's hint 610 with the name, the dialog redrawn whole; **the status line kept**.
+- **Buy** (`university_learn`, its click: the release over it): 2 000 gold from the hero's owner
+  (no test: the enabling is it), `hero_learn_secondary_skill` (skill, 1), the purchase's page
+  hidden and the skills' shown, the four slots' states again, the dialog redrawn whole; the
+  resource bar not drawn (the visit's end draws it). **Cancel** (its click or Escape) the same
+  without the purchase. **OK** (its click, Escape or Enter on the skills' page) ends the dialog;
+  the map's visit then sets the team's kind mark (no tile mark), the town's draws the resource
+  bar again. A key reaches only a shown button: **Enter on the purchase's page does nothing**.
+- **The right button:** an icon (either page) a **popup** (style 4, held while the button is,
+  no picture) of the skill's **Basic description** (the skill texts' +4); OK's Help.txt 632's
+  right text "Leave the university", Cancel's 631's "Return to skill selection" (the buttons'
+  callbacks, 0xE); Buy's (disabled too: a button's right press tests no disabled bit) 633's
+  right text "Learn %s %s for %d gold." (Basic, the name, 2 000) **with the skill's picture**
+  (type 20, subtype skill × 3 + 3: `secsk82.def`, the caption "Basic" and the name); the gold's
+  `dialog_right_click` its right text GENRLTXT 243 (the resources' description); any other item
+  nothing.
+- **Not the engine's order** (**MCL-Q221**): `h3_heroes::university_slot` tested the hero's room
+  (eight skills) before the class's weight, the original the weight first: a hero of eight skills
+  whose class weighs a slot's skill 0 is told 606 by the original and was `NoRoom` (607) in the
+  engine. Nothing else differs (both refuse it; the slot looks the same); the client shows the
+  engine's state's text. **Answered (a) by the user** (2026-12-16): the engine's order changed to
+  the original's in this task (`cross-lane`, `h3-heroes`: the class's weight, then the room;
+  HER-CHG-004 amended), so the client's text is now the original's.
+- **The town's** (for M7's T6e): `town_university_open` builds it with the flag 1 (the Conflux's
+  picture) and Fire, Air, Water and Earth Magic, and runs it **at (135, 206)**, not centred; the
+  resource bar drawn again at its close (the town screen's).
+- **Seen** (the recordings): the dialog as it opens with no item entered (the status line empty)
+  and the arrow cursor; the hover as read (a bar's text and the background empty, the line kept
+  off every item); **a button's or an icon's press and release are moves too**: after an
+  icon's press the purchase's page shows with the line emptied by the item now under the mouse
+  (its background), after Cancel's, Buy's and a box's OK the skills' page's item there (recorded:
+  `purchase`, `cancel`, `learn`, `refused-closed`; ours re-hovers the point after each press and
+  release, and after the engine's answer to Buy); a disabled Buy (no gold) is drawn in its frame
+  2 and passes the hover on to its box; the right press's popups centred, Buy's with the skill's
+  picture and "Basic" and the name under it.
+- **Recorded** (`h3map.py university`, the runbook's "The University"; `clients/map/university/`,
+  each twice, every box exact, 0 pixels differing): the engine's four skills of the map
+  (Resistance, Eagle Eye, Ballistics, Artillery) written into the original's University; a
+  Wizard with Eagle Eye (Resistance refused by the class, Eagle Eye known, the others
+  learnable), a Knight of eight skills (all four 607), the Wizard with no gold (Impossible's
+  start, the engine's too). Thirty recordings: `open`; the hovers `hover-barred`, `-known`,
+  `-open`, `-ok`, `-bar`; the refused slots' boxes `refused-barred`, `-known`, `-full` and
+  `refused-closed` (the box's OK); the purchase's page `purchase` and its hovers
+  `purchase-buy`, `-gold`, `-cancel`, `-chosen`, `purchase-enter` (Enter nothing); `cancel`,
+  `cancel-escape`; `learn`, `learn-two` (both learnable skills in one visit); `learn-closed`
+  and `leave-escape` (closed: the hero's skills and the treasury after, 2 000 gold paid); `poor`
+  and `poor-buy` (Buy disabled, its hover passed on); the right presses `right-icon`, `-ok`,
+  `-buy` (with the picture), `-poor-buy`, `-cancel`, `-gold`. A first run found the status line
+  after a click (ours kept the hover's text: the press and release as moves, above) and the
+  poor situation's engine at Normal's 20 000 gold (its `resources` were no difficulty's start):
+  both fixed before the two kept runs.
+- **Not recorded:** the town's (`town_university_open`: the town screen's harness, M7's T6e), a
+  hero of eight skills at a slot its class weighs 0 (MCL-Q221's case: the engine's order now the
+  original's, the unit test pins it), a
+  press and a release apart over two items, Enter and Escape with the mouse holding a button, the
+  turn's time expiring with the dialog open (`dialog_close_on_time_expired`).
+- **Built** (E24 M6 T6b, *provisional*, the agent's choices): **`h3_ui::university`** (common,
+  additive): `UniversityLayout` (the layout's `[university]`, with `secsk82.def` for Buy's
+  popup), `Slot`, `Skill` (its texts the host's, formatted), `University` (the skills, the
+  price, the payer's gold, the town's flag), `Texts`, `layout` (both pages' items in the
+  executable's order; the executable's −1 items ours distinct, `NAMES`, `BOXES`), `Open` (`hover`
+  by the newest shown item a disabled button passing it on, `press` an icon's at the press, a
+  button's on the input of `h3_ui::input` over the shown page alone, `release`, `right_press`,
+  `right_release`, `key` (Escape OK's or Cancel's by the page, Enter OK's on the skills' page),
+  `key_up`, `let_go`, `learnt` the slots and the gold again, `forget_hover`; `Answer::Refused`,
+  `Popup`, `Learn`, `Leave`), `PLACE`, `TOWN_PLACE`. **`h3_map_view::university`**: the keys
+  `map.university.*` (GENRLTXT 603 to 610, 626, 243; Help.txt 631 to 633), `university` (the
+  view's decision), `slot`, `price`, `gold`, `of` (the engine's skills by their handles, the
+  original's numbers, their names and Basic descriptions through the catalogue), `open` (the
+  map's centred, a town's at its place with the Conflux's building), `Kit`, `child` (a refused
+  slot's OK box, a popup with Buy's picture), `Open` (its child, the engine's commands,
+  `after`, the press's and release's move). `h3-map-view university` (the harness's ours).
+- **In play** (`MCL-STUB-7` narrowed): the engine's `Decision::University` on the map is hosted
+  over the map in place of its notice (`crate::university_play`, `HostedWindow::University`,
+  `paint::hosts_window`): Buy the session's `UniversityAnswer::Buy` (the dialog given the view
+  after it: the slots and the treasury), OK its `Leave` (the decision closed, no closing answer
+  after it), a refused slot's box, the popups held by the right button; `Notice::University`
+  stays the fallback.
+- **The side check** (lesson 4 of T6a): play routed Enter and Escape to a dialog over the map
+  only for a message box and the Shipyard's dialog (`drawn.message`, `drawn.shipyard`): over
+  Town Portal's town list and a cast's target dialog (Dimension Door's, Scuttle Boat's) Escape
+  was the window's quit. Fixed: `Loop::box_keys` (the list or a target dialog open, as far as
+  the loop ran; `Replay::box_keys`) joins the window's check (tests: `gates`, `targets`,
+  `played_targets`).
+- **Left:** the town's dialog on the town screen (M7's T6e, `sub2/QUEUE.md`'s inbox), MCL-Q221's
+  case recorded, the turn's time's close.

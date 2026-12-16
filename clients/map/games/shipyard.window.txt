@@ -1,0 +1,45 @@
+# E24 M6 T6a (design-m6 §6.31): a map Shipyard's boat dialog in play, on the map set's
+# `seq-shipyard` situation (Red's own Shipyard, its anchor (7, 7) and entrance (6, 7), its boat
+# tile (4, 6) on the lake; Red's hero below the entrance): write its map with
+# `h3-map-view situation map/situations/seq-shipyard.toml --out <m>.h3m`, gzip it (`gzip -c`), then
+# `h3play.py run clients/map/games/shipyard.window.txt --map <m>.gz --drawn-cursor`. Up onto the
+# entrance: the offer (`OfferKind::Boat`) asked as the dialog over the map (the boat stepped every
+# 100 ms), Escape: declined, nothing built. Down and Up again: the dialog; the pointer over Build
+# (GENRLTXT 599 in its status line), Build clicked: the offer accepted through the session, the
+# dialog gone, the price on the resource bar, the boat on its tile at the view's next draw. Down
+# and Up again: the boat tile taken (`ShipyardBlocked`), GENRLTXT 52's box at (208, 40), closed by
+# Enter. Points at scale 1: Build (309, 433), Cancel (491, 433).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# Up onto the Shipyard: its dialog; Escape declines it
+key Up
+wait 1.5
+shot dialog
+key Escape
+wait 1.5
+shot declined
+# Down and Up again: the dialog, Build's status line, Build: the boat built, the price paid
+key Down
+wait 1.5
+key Up
+wait 1.5
+move 309 433
+wait 1
+shot build-hover
+click 309 433
+wait 1.5
+shot built
+# Down and Up again: the boat tile taken, GENRLTXT 52 at (208, 40)
+key Down
+wait 1.5
+key Up
+wait 1.5
+shot taken
+key Return
+wait 1.5
+shot after
+quit

@@ -60,6 +60,8 @@ fn the_list_opens_at_the_books_click_the_map_standing_still() {
     let l = run_to("cast-portal-list", 300);
     let gate = shown(&l).unwrap();
     assert!(l.gating.is_some() && !l.book && l.boxed.is_none());
+    // Its Enter and Escape the list's, not the window's (E24 M6 T6b's side check).
+    assert!(l.box_keys());
     assert_eq!(gate.selected(), None);
     assert!(gate.window.message.shown.state(town_gate::OK).disabled);
     assert_eq!(

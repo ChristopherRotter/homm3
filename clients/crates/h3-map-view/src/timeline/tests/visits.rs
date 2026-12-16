@@ -158,6 +158,7 @@ fn a_box_declined_from_beside_then_opened() {
     let asked = laid("Open it?", Style::OkCancel);
     let question = |yes: Option<Answer>, no: Option<Answer>| Question {
         window: false,
+        shipyard: None,
         hosted: None,
         asked: Arc::clone(&asked),
         chooses: false,
@@ -280,6 +281,7 @@ fn choice(style: Style) -> Found {
         first: Vec::new(),
         ask: Some(Question {
             window: false,
+            shipyard: None,
             hosted: None,
             asked: chosen(style, None),
             chooses: false,
@@ -429,6 +431,7 @@ fn the_record_player_keeps_an_answer_for_its_question() {
     let mut start = record_start();
     let question = Question {
         window: false,
+        shipyard: None,
         hosted: None,
         asked: laid("Open it?", Style::OkCancel),
         chooses: false,

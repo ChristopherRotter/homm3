@@ -147,6 +147,7 @@ use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_ui::edit::{Caret, Edit};
 use h3_ui::message::{self as boxes, Key, MessageBox, Open, Outcome};
+use h3_ui::shipyard::{Answer as ShipyardAnswer, Open as ShipyardOpen};
 use h3_ui::town_gate::{Answer as TownGateAnswer, Open as TownGate};
 use h3_ui::ui::Item;
 
@@ -1689,6 +1690,10 @@ pub struct Question {
     /// asked of the host at once ([`Loop::answer_asked`]), the map standing still under the
     /// host's window until the answer ([`Loop::close_dialog`] then, as a hosted dialog's close).
     pub window: bool,
+    /// A Shipyard's boat dialog in place of its box (E24 M6 T6a, design-m6 §6.31: laid out and
+    /// open as its run starts, `h3_ui::shipyard`): its Build the question's OK, its Cancel its
+    /// Cancel; the map standing still under it, its boat stepped at the frame deadline.
+    pub shipyard: Option<Arc<ShipyardOpen>>,
 }
 
 /// What a question's answer shows (E24 M4 T2b2 part A1): its boxes one after another, each with
@@ -1729,6 +1734,9 @@ pub struct Answer {
     /// Kind 6 asked at its end, before its object is taken (E24 M5 T6e2, design §5.37: a guarded
     /// pile's take after its guards' battle, as its plain visit's [`Found::found`]).
     pub found: Option<FoundStatus>,
+    /// The boat it puts on the map (E24 M6 T6a, design-m6 §6.31: a Shipyard's Build), drawn at the
+    /// view's next draw.
+    pub boat: Option<LiveBoat>,
 }
 
 /// The viewer's boxes of a turn without a town (E24 M4 T2a2, design §5.3): the warning at its
@@ -2172,6 +2180,9 @@ pub struct Draw {
     /// Town Portal's town list over the map (E24 M6 T5e part B, design-m6 §6.28: its rows, its
     /// bar and its buttons as last drawn); none without one.
     pub gate: Option<Arc<TownGate>>,
+    /// A Shipyard's boat dialog over the map (E24 M6 T6a, design-m6 §6.31: its status line, its
+    /// boat's frame and its buttons as last drawn); none without one.
+    pub shipyard: Option<Arc<ShipyardOpen>>,
 }
 
 /// What a battle's switch shows (E24 M4 T5b2, design §5.21, *provisional*: the host draws it,
@@ -2509,6 +2520,9 @@ pub struct Loop {
     /// T5e part B, design-m6 §6.28).
     cast_gates: Arc<Vec<Option<Arc<TownGate>>>>,
     gating: Option<Gating>,
+    /// A Shipyard's boat dialog open over the map with its question (E24 M6 T6a, design-m6
+    /// §6.31).
+    shipyarding: Option<Shipyarding>,
     /// Play's cast at the target chosen asked of the host (E24 M6 T5f2, [`Loop::target_asked`]).
     target_asked: Option<TargetAsked>,
     /// The engine's walks ([`Start::moves`]), the next one's place among them, the one under way
@@ -3010,6 +3024,15 @@ struct Gating {
     open: Arc<TownGate>,
 }
 
+/// A Shipyard's boat dialog open over the map (E24 M6 T6a, design-m6 §6.31): the find whose
+/// question it is, the question, and the dialog as last drawn.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Shipyarding {
+    find: usize,
+    question: Box<Question>,
+    open: Arc<ShipyardOpen>,
+}
+
 /// A step onto a boat held by its dissolve (E24 M4 T2d2): the walk, the boat's tile and whether
 /// the step is one draw.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3273,6 +3296,7 @@ impl Loop {
                 ),
                 edit: None,
                 gate: None,
+                shipyard: None,
             },
             hero: start.hero,
             lifted: false,
@@ -3383,6 +3407,7 @@ impl Loop {
             cast_gates: Arc::new(start.cast_gates.clone()),
             target_asked: None,
             gating: None,
+            shipyarding: None,
             moves: start.moves.clone().map(Arc::new),
             host: start.host.clone().map(Arc::new),
             walk_asked: None,
@@ -3899,6 +3924,14 @@ impl Loop {
         self.reach_asked = None;
     }
 
+    /// Whether the dialog over the map takes Enter and Escape as its buttons' keys (E24 M6 T6b's
+    /// side check): Town Portal's town list (its OK and Cancel) and a cast's target dialog
+    /// (Escape its cancel), whose keys the window would else take as the map's (Escape quits).
+    #[must_use]
+    pub const fn box_keys(&self) -> bool {
+        self.gating.is_some() || self.targeting.is_some()
+    }
+
     /// The question's answer asked of the host (E24 M5 T4b, design §5.27): a hosted question
     /// ([`Question::hosted`]) closed by a button whose answer is not given yet; the click changes
     /// nothing until the host answers. None since [`Loop::add_answer`].
@@ -4328,6 +4361,12 @@ impl Loop {
         if self.gating.is_some() {
             return;
         }
+        // A Shipyard's boat dialog's (E24 M6 T6a, design-m6 §6.31): the map stands still, the
+        // boat steps at the frame deadline.
+        if let Some(shipyarding) = self.shipyarding.take() {
+            self.shipyard_step(t, shipyarding);
+            return;
+        }
         // The mouse holding a button down runs the button's loop: the tick only (0x45641C); so
         // does the minimap's (0x40A344, E24 M3 T6b2).
         if self.held.is_some() || self.dragging.is_some() {
@@ -4377,6 +4416,9 @@ impl Loop {
         }
         if let Some(gating) = self.gating.take() {
             return self.gate_act(t, gating, action, fresh);
+        }
+        if let Some(shipyarding) = self.shipyarding.take() {
+            return self.shipyard_act(t, shipyarding, action, fresh);
         }
         if self.held.is_some() || self.dragging.is_some() {
             return self.holding(t, action, fresh);
@@ -6970,6 +7012,11 @@ impl Loop {
             self.window_open = self.answer_asked.is_some();
             return;
         }
+        // A Shipyard's boat dialog (E24 M6 T6a, design-m6 §6.31): no box, the dialog.
+        if let Some(open) = question.shipyard.clone() {
+            self.shipyard_open(i, question, open);
+            return;
+        }
         let asked = Arc::clone(&question.asked);
         self.open_box(asked, Told::Asked(i, Box::new(question)));
     }
@@ -7048,6 +7095,12 @@ impl Loop {
             return Ok(());
         }
         self.gain(answer.gain);
+        // Its boat (E24 M6 T6a, design-m6 §6.31: a Shipyard's Build, `create_boat` 0x4BB250's
+        // `hero_show`): drawn at the view's next draw (recorded, `shipyard-build`'s at 680), in
+        // place of a boat a record tells there too.
+        if let Some(boat) = answer.boat.take() {
+            self.put_boats(&[boat]);
+        }
         // Its flag past its boxes (E24 M4 T5b2: a guarded mine's, `set_mine_owner` 0x4C66E0
         // after MINEEVNT's box): drawn at the view's next draw.
         self.raise(answer.flag.take());
@@ -8718,6 +8771,104 @@ impl Loop {
             return Err(Unplayable::Cast(t));
         }
         self.cast_closed(t, cast)
+    }
+
+    /// Find `i`'s Shipyard's boat dialog opened over the map in place of its `question`'s box
+    /// (E24 M6 T6a, design-m6 §6.31: `shipyard_dialog` 0x5D2720's create and modal run, `open`
+    /// as its run starts): drawn and shown, the cursor as it was (recorded: none set), the input
+    /// queue emptied, the map standing still under it.
+    fn shipyard_open(&mut self, i: usize, question: Question, open: Arc<ShipyardOpen>) {
+        self.drawn.shipyard = Some(Arc::clone(&open));
+        self.shipyarding = Some(Shipyarding {
+            find: i,
+            question: Box::new(question),
+            open,
+        });
+        self.flush = true;
+    }
+
+    /// The boat dialog's procedure's other messages (0x5D25C3, design-m6 §6.31): at the frame
+    /// deadline the boat's next frame, the dialog drawn again, the deadline on by the later of
+    /// 100 ms (not the map's 180) and the lateness; the map's own deadline, so no objects' step
+    /// under it (recorded:
+    /// `shipyard-build`'s boat at 180, 280, …, 580, the view's next step at 680 after the close at
+    /// 600).
+    fn shipyard_step(&mut self, t: u32, mut shipyarding: Shipyarding) {
+        if t >= self.frame_at {
+            let late = t - self.frame_at;
+            self.frame_at = self
+                .frame_at
+                .saturating_add(h3_ui::shipyard::STEP_MS.max(late));
+            let mut open = (*shipyarding.open).clone();
+            open.step();
+            shipyarding.open = Arc::new(open);
+            self.drawn.shipyard = Some(Arc::clone(&shipyarding.open));
+        }
+        self.shipyarding = Some(shipyarding);
+    }
+
+    /// An action while a Shipyard's boat dialog shows (its modal loop, design-m6 §6.31): the
+    /// mouse's moves name the item under it in the status line (`h3_ui::shipyard::Open::hover`)
+    /// and move a held button on or off; its presses and releases and its keys (Enter Build,
+    /// Escape Cancel) go to its buttons, a button pressed drawn with its sound. Build answers the
+    /// question's OK, Cancel its Cancel ([`Loop::answer`]), the dialog gone first (live, an answer
+    /// the host has not given asked of it, as a hosted box's). Every other message (the right
+    /// button's among them: the procedure has none) is dropped.
+    fn shipyard_act(
+        &mut self,
+        t: u32,
+        mut shipyarding: Shipyarding,
+        action: Action,
+        fresh: bool,
+    ) -> Result<(), Unplayable> {
+        if fresh && let Some(at) = action.point() {
+            self.pointer = at;
+        }
+        // A click a press and a release, each a button's press with its sound.
+        let halves = match action {
+            Action::Click(at) => vec![Action::Press(at), Action::Release(at)],
+            other => vec![other],
+        };
+        for half in halves {
+            let mut open = (*shipyarding.open).clone();
+            let before = pressed(&open.window);
+            // The mouse's move first (the procedure's kind 4): the status line.
+            let hovered = half.point().is_some_and(|at| open.hover(at));
+            let answer = match half {
+                Action::Press(at) => open.press(at),
+                Action::Release(_) => open.release(),
+                Action::Pointer(at) => open.moved(at),
+                Action::BoxKey(key) => open.key(key, key_name(key)),
+                Action::BoxKeyUp(key) => open.key_up(key_name(key)),
+                _ => ShipyardAnswer::Nothing,
+            };
+            let now = pressed(&open.window);
+            if now.is_some() && now != before {
+                self.press_sound(t);
+            }
+            let id = match answer {
+                ShipyardAnswer::Build => boxes::OK,
+                ShipyardAnswer::Cancel => boxes::CANCEL,
+                ShipyardAnswer::Changed => {
+                    shipyarding.open = Arc::new(open);
+                    self.drawn.shipyard = Some(Arc::clone(&shipyarding.open));
+                    continue;
+                }
+                ShipyardAnswer::Nothing => {
+                    if hovered {
+                        shipyarding.open = Arc::new(open);
+                        self.drawn.shipyard = Some(Arc::clone(&shipyarding.open));
+                    }
+                    continue;
+                }
+            };
+            // The dialog gone, then its answer (live, one the host has not given yet asked of it,
+            // as a hosted box's: nothing shown until it is given).
+            self.drawn.shipyard = None;
+            return self.answer(t, shipyarding.find, *shipyarding.question, id);
+        }
+        self.shipyarding = Some(shipyarding);
+        Ok(())
     }
 
     /// Scuttle Boat's boat sunk (`scuttle_boat_cast` 0x41CEEA on; design-m6 §6.27,
@@ -10989,6 +11140,7 @@ impl Loop {
             chat: self.chat_draw(t),
             edit: self.edit.clone(),
             gate: self.drawn.gate.take(),
+            shipyard: self.drawn.shipyard.take(),
         };
         self.choose(t, false);
     }
