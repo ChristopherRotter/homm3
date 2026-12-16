@@ -56,7 +56,7 @@ use h3_map_view::finds::HeroShown;
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
 use h3_map_view::live::{Stack, Status};
 use h3_map_view::notice::{self, Notice};
-use h3_map_view::reach::{Closing, Fought, Hosted, Pick, Reach, TownOpened};
+use h3_map_view::reach::{Closing, Fought, Hosted, LevelAsked, Pick, Reach, TownOpened};
 use h3_map_view::replay::{Change, Replay};
 use h3_map_view::sequence::Sequences;
 use h3_map_view::sound;
@@ -620,8 +620,10 @@ pub(crate) trait Session {
     /// battle's defender that won, asked in the view since E24 M5 T9b: [`Session::held_level`]);
     /// whether the viewer's turn still runs (a battle's end may pass it on: a player left with
     /// no hero and no town). Its aftermath (a level-up's offer, the hero
-    /// lost) is the viewer's record's, as a walk's; a level-up after it is untimed (the session
-    /// stops the turn's timer while one holds the game, as the original's pause holds it).
+    /// lost) is the viewer's record's, as a walk's; a level-up after it runs on its own time over
+    /// a server (E24 M8 T6b3: [`Session::level_clock`]), the turn's timer held meanwhile
+    /// ([`Session::turn_held`]; the hot seat's session stops it, as the original's pause holds
+    /// it).
     ///
     /// # Errors
     /// The session's.
@@ -647,6 +649,34 @@ pub(crate) trait Session {
     /// server (each source but play's over one).
     fn side_clock(&mut self, _now: u64, _attacker: bool) -> Option<SideClock> {
         None
+    }
+    /// The viewer's own level-up's time at the host's `now` (ms) while it holds the game (E24 M8
+    /// T6b3, design-m8 §8.38: the server's `GameClock::level_up`): its base (the listed level-up
+    /// time), the time left (as told, less what ran since it was read), whether it runs; the
+    /// window polls its warnings into the chat by the turn timer's schedule. None while none of
+    /// the viewer's holds the game, or the game does not time it (each source but a server's).
+    fn level_clock(&mut self, _now: u64) -> Option<SideClock> {
+        None
+    }
+    /// Whether the viewer's turn's timer is held by a level-up that holds the game while its turn
+    /// runs (E24 M8 T6b3: its own, or another player's it waits for; the server stops every other
+    /// timer meanwhile): the view's timer held too, placed by the server's time left after it
+    /// ([`Session::turn_left`]). Never by default.
+    fn turn_held(&mut self) -> bool {
+        false
+    }
+    /// Whether the game waits for another player's level-up in the viewer's turn (E24 M8 T6b3:
+    /// the server's `GameClock::waits`, no command of the viewer's taken meanwhile): the wait's
+    /// box at the return of the battle that began it ([`timeline::Fight::defender_wait`]), the
+    /// commands held. Never by default.
+    fn level_wait(&self) -> bool {
+        false
+    }
+    /// Whether the viewer's level-up to `level` is still its open decision (E24 M8 T6b3): a hosted
+    /// level-up's dialog open once it is not was answered by the server's default at its time's
+    /// run-out. Always by default.
+    fn level_open(&self, _level: u8) -> bool {
+        true
     }
     /// Whether the host's dialogs are lent (E27 M5 T1b, decision 79: play's with the shell's):
     /// the System Options button asks for them (`Hosted::dialogs`). None by default.
@@ -804,6 +834,119 @@ pub(crate) fn close_levels(
         ));
     }
     Ok(())
+}
+
+/// The battle DEF of the creature a network game's wait for another player's level-up shows
+/// (E24 M8 T6b3, design-m8 §8.38, MCL-Q109 as the original's meanwhile: `network_wait_run`
+/// 0x556BA0 seeds the game's generator with the clock and draws `random_between(0, 111)` again
+/// while it is 54 or 55, the Devils), drawn from the window's clock `ticks_ns` among the same
+/// creatures of the battle's asset tables `tables`; none where they lack it.
+fn wait_creature(tables: &h3_view::tables::Tables, ticks_ns: u64) -> Option<String> {
+    let drawn = (ticks_ns / 1_000_000) % 110;
+    let original = u16::try_from(if drawn >= 54 { drawn + 2 } else { drawn }).ok()?;
+    (tables.creatures.values())
+        .find(|c| c.original == original)
+        .map(|c| c.def.clone())
+}
+
+/// A pass of the window over a server's game for the level-ups that hold it (E24 M8 T6b3,
+/// design-m8 §8.38) at the map's `t` and the host's `host`: the turn's timer held (`held`: it was)
+/// while one holds the game and placed by the server's time left once it runs again; the viewer's
+/// own level-up's warnings (`warned`, made at its first reading from the listed time) said into
+/// the chat; a wait for another's ended once the server's clock no longer says it waits. Each
+/// fact given to the replay and kept in `start` for the headless check; whether the timer is held
+/// now and the report's lines.
+fn level_pass(
+    s: &mut dyn Session,
+    replay: &mut Replay,
+    start: &mut Start,
+    (t, host): (u32, u64),
+    (held, warned, texts): (
+        bool,
+        &mut Option<clock::DuelWarnings>,
+        &h3_ui::text::Catalogue,
+    ),
+) -> (bool, Vec<String>) {
+    let mut lines = Vec::new();
+    let holds = s.turn_held();
+    if holds && !held {
+        replay.timer_hold(t);
+        if let Some(turn) = start.clock.as_mut() {
+            turn.holds.push((t, None));
+        }
+        lines.push(format!("{t} ms: the turn's timer held by a level-up"));
+    } else if !holds
+        && held
+        && let Some(left) = s.turn_left(host)
+    {
+        replay.timer_resume(t, left);
+        if let Some(turn) = start.clock.as_mut() {
+            turn.holds.push((t, Some(left)));
+        }
+        lines.push(format!(
+            "{t} ms: the turn's timer runs again, {left} ms left"
+        ));
+    }
+    match s.level_clock(host) {
+        Some(c) => {
+            let warnings = warned.get_or_insert_with(|| clock::DuelWarnings::new(c.base));
+            if let Some(clock::DuelSaid::Warning(w)) = warnings.poll(c.left, c.running) {
+                let said = Said::Warning(w);
+                lines.push(format!(
+                    "{t} ms: the level-up's warning in the chat: {}",
+                    clock::text(texts, w)
+                ));
+                replay.hear(t, &said);
+                start.chat.heard.push((t, said));
+            }
+        }
+        None => *warned = None,
+    }
+    if let Some(battle) = replay.wait_open()
+        && !s.level_wait()
+    {
+        replay.wait_end(battle, t);
+        hosted(start).waited.push((battle, t));
+        lines.push(format!(
+            "{t} ms: the wait for another player's level-up ended (the battle's events {battle})"
+        ));
+    }
+    (holds, lines)
+}
+
+/// The levels laid out after the viewer's level-up to `level` once the engine took its answer
+/// (E24 M5 T4b; since E24 M8 T6b1 a defended battle's, `defending`; since E24 M8 T6b3 the server's
+/// default at its time's run-out too): the record laid out again, the levels after it in the
+/// defended battle's end or the visit's find, and the offer the record's answer took.
+///
+/// # Errors
+/// The record does not lay out.
+fn laid_after(
+    painter: &mut Painter<'_>,
+    s: &mut dyn Session,
+    (start, opened, defending): (&Start, &[(usize, Decision)], Option<u32>),
+    level: u8,
+) -> Result<(Vec<LevelBox>, Option<usize>), String> {
+    let label = format!("play: colour {}'s view", s.colour());
+    let (record, live) = s.record()?;
+    let levels = match defending {
+        Some(battle) => paint::live_defended(painter, (record, s.rules(), live), battle, label)?
+            .map(|d| d.levels)
+            .unwrap_or_default(),
+        None => {
+            let hover = start.hover.as_deref();
+            let (_, finds) =
+                paint::live_walks(painter, (record, s.rules(), live), (hover, opened), label)?;
+            (finds.into_iter().rev())
+                .find(|f| f.levels.iter().any(|l| l.level == level))
+                .map(|f| f.levels)
+                .unwrap_or_default()
+        }
+    };
+    let k = levels.iter().position(|l| l.level == level);
+    let chosen = k.and_then(|k| levels[k].chosen);
+    let next = k.map(|k| levels[k + 1..].to_vec()).unwrap_or_default();
+    Ok((next, chosen))
 }
 
 /// Another human's level-up holding the game in the viewer's turn (E24 M5 T9b, design §5.42,
@@ -1933,6 +2076,9 @@ pub(crate) fn window(
     // The last timer's start a host's time left was told for (E24 M8 T5c1): a replay run again
     // from before it gives an earlier start again, which keeps what it was told.
     let mut placed: Option<u32> = None;
+    // A level-up's own time and the wait for another's over a server (E24 M8 T6b3): whether the
+    // turn's timer is held by one, and the viewer's own level-up's warnings.
+    let (mut level_held, mut level_warned) = (false, None::<clock::DuelWarnings>);
     let read = options.run.is_some_and(|(_, read)| read);
     let mut maker = Maker {
         check: read,
@@ -2052,6 +2198,55 @@ pub(crate) fn window(
                 if let Some(turn) = start.clock.as_mut() {
                     turn.lefts.push((at, left));
                 }
+                renew = true;
+            }
+        }
+        // A level-up holding a server's game (E24 M8 T6b3, design-m8 §8.38).
+        if let Some(s) = session.as_deref_mut().filter(|s| s.online()) {
+            let t = clock
+                .ms(now)
+                .max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let held = (level_held, &mut level_warned, &tables.texts);
+            let (holds, said) = level_pass(s, &mut replay, &mut start, (t, host_ms(win)), held);
+            level_held = holds;
+            renew |= !said.is_empty();
+            lines.extend(said);
+            // Its run-out: the open hosted level-up the server answered by its default, laid out
+            // as an answer (its offer the server's) and closed with it, no box.
+            if replay.level_asked().is_none()
+                && let Some((hero, level)) = replay.level_open()
+                && !s.level_open(level)
+            {
+                let (next, chosen) =
+                    laid_after(&mut painter, s, (&start, &opened, defending), level)?;
+                let offer = chosen.unwrap_or(0);
+                lines.push(format!(
+                    "{t} ms: the level-up to level {level} run out: the server's choice, offer {offer}, \
+                     {} more",
+                    next.len()
+                ));
+                if defending.is_some() && !levels_hold(next.iter().map(|l| l.hosted)) {
+                    defending = None;
+                }
+                let asked = LevelAsked {
+                    at: t,
+                    hero,
+                    level,
+                    offer,
+                };
+                let id = ids.iter().find(|&&(_, i)| i == hero).map(|&(id, _)| id);
+                let status = status_of(s, id);
+                let host = hosted(&mut start);
+                host.outs.push(((hero, level), t, offer));
+                host.levels.push(((hero, level), next.clone()));
+                host.shown
+                    .extend(status.map(|status| ((hero, level), status)));
+                if let Some(grown) = painter.grown()? {
+                    start.tell(&grown);
+                    replay.tell(&grown);
+                }
+                replay.level_out(t, (hero, level), offer);
+                replay.add_level(&asked, &next, status);
                 renew = true;
             }
         }
@@ -3947,13 +4142,19 @@ pub(crate) fn window(
             // Another human's (E24 M5 T9b, `MCL-STUB-19` lifted: a defending human's after a two
             // humans' battle), answered through its seat: its next the engine's next decision.
             let held = s.held_level().map(|(_, colour)| colour);
-            let refused = s.answer(host_ms(win), WireAnswer::LevelUp { offer })?;
-            let next = match (refused, held, defending) {
-                (Some(why), ..) => {
+            // The server's default took it first at its time's run-out (E24 M8 T6b3): not sent.
+            let late = s.online() && held.is_none() && !s.level_open(asked.level);
+            let refused = if late {
+                Some("its time ran out: the server's default took it".to_owned())
+            } else {
+                s.answer(host_ms(win), WireAnswer::LevelUp { offer })?
+            };
+            let next = match (refused, held) {
+                (Some(why), _) if !late => {
                     lines.push(format!("{t} ms: the level-up's offer refused: {why}"));
                     Vec::new()
                 }
-                (None, Some(colour), _) => {
+                (_, Some(colour)) => {
                     let next = held_boxes(&mut painter, s)?;
                     lines.push(format!(
                         "{t} ms: colour {colour}'s level-up to level {} taken, {} more",
@@ -3963,53 +4164,27 @@ pub(crate) fn window(
                     next
                 }
                 // A defended battle's (E24 M8 T6b1): its end's level-ups laid out again, those
-                // after the one answered.
-                (None, None, Some(battle)) => {
-                    let label = format!("play: colour {}'s view", s.colour());
-                    let (record, live) = s.record()?;
-                    let end = paint::live_defended(
-                        &mut painter,
-                        (record, s.rules(), live),
-                        battle,
-                        label,
-                    )?;
-                    let levels = end.map(|d| d.levels).unwrap_or_default();
-                    let next: Vec<LevelBox> = levels
-                        .iter()
-                        .position(|l| l.level == asked.level)
-                        .map(|k| levels[k + 1..].to_vec())
-                        .unwrap_or_default();
-                    if !levels_hold(next.iter().map(|l| l.hosted)) {
+                // after the one answered; else the visit's find's.
+                (_, None) => {
+                    let (next, _) =
+                        laid_after(&mut painter, s, (&start, &opened, defending), asked.level)?;
+                    let whose = if defending.is_some() {
+                        "the defender's "
+                    } else {
+                        "the "
+                    };
+                    if defending.is_some() && !levels_hold(next.iter().map(|l| l.hosted)) {
                         defending = None;
                     }
                     lines.push(format!(
-                        "{t} ms: the defender's level-up to level {} taken, {} more",
+                        "{t} ms: {whose}level-up to level {} taken, {} more{}",
                         asked.level,
-                        next.len()
-                    ));
-                    next
-                }
-                (None, None, None) => {
-                    let label = format!("play: colour {}'s view", s.colour());
-                    let (record, live) = s.record()?;
-                    let (_, finds) = paint::live_walks(
-                        &mut painter,
-                        (record, s.rules(), live),
-                        (start.hover.as_deref(), &opened),
-                        label,
-                    )?;
-                    let next: Vec<LevelBox> = finds
-                        .iter()
-                        .rev()
-                        .find_map(|f| {
-                            let k = f.levels.iter().position(|l| l.level == asked.level)?;
-                            Some(f.levels[k + 1..].to_vec())
-                        })
-                        .unwrap_or_default();
-                    lines.push(format!(
-                        "{t} ms: the level-up to level {} taken, {} more",
-                        asked.level,
-                        next.len()
+                        next.len(),
+                        if late {
+                            " (the server's default at its time's run-out)"
+                        } else {
+                            ""
+                        }
                     ));
                     next
                 }
@@ -4346,7 +4521,8 @@ pub(crate) fn window(
             }
             // A battle the viewer defended (E24 M8 T6b1, design-m8 §8.36): its end laid out from
             // the record and given before the battle's result (the attack under way takes it),
-            // kept for the headless check; its level-ups the view's to ask, untimed.
+            // kept for the headless check; its level-ups the view's to ask, on their own time (E24
+            // M8 T6b3: their warnings and run-out by the window's pass, `level_pass`).
             let defended = start
                 .turns
                 .iter()
@@ -4378,7 +4554,7 @@ pub(crate) fn window(
                 ));
                 if levels_hold(end.levels.iter().map(|l| l.hosted)) {
                     lines.push(format!(
-                        "{t} ms: the defender's level-up to level {} asked in the view, untimed",
+                        "{t} ms: the defender's level-up to level {} asked in the view",
                         end.levels.first().map_or(0, |l| l.level)
                     ));
                     defending = Some(asked.battle);
@@ -4400,6 +4576,20 @@ pub(crate) fn window(
                     lines.push(format!(
                         "{t} ms: colour {colour}'s level-up to level {} asked in the view",
                         leveled.up.level
+                    ));
+                }
+                // A network game's wait for the defending human's level-up (E24 M8 T6b3,
+                // design-m8 §8.38: `adventure_battle` 0x4AE3DA): its box at the return, before
+                // the loser's leave, over a creature drawn as the original draws it (MCL-Q109),
+                // until the server's clock no longer says the game waits.
+                if s.level_wait()
+                    && let Some((battle_tables, _)) = &army_sources
+                    && let Some(def) = wait_creature(battle_tables, win.ticks_ns())
+                {
+                    fought.fight.defender_wait = Some(painter.wait_box(&def)?);
+                    lines.push(format!(
+                        "{t} ms: the wait for another player's level-up shown (its creature's \
+                         {def})"
                     ));
                 }
             }

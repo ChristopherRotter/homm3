@@ -1457,7 +1457,10 @@ the original's in effect then, and every number its timeline holds), no `drawn =
   was refused as `OfferedAs(19)`, and 19 requires 39: never buildable. Only a horde is offered as
   its upgraded horde now (TWN-BLD-003); the adventure replays and the bot reports unchanged.
 - **Not drawn yet:** the hall in play (T4d); a right press in the hall (the popup; recorded as a
-  still only), the kingdom bar's boxes, the dialog's keys.
+  still only), the kingdom bar's boxes, the dialog's keys. *Since T8 (R2-2):* the popup (held until
+  the right button's release, the hall's hover at the mouse then, no cursor) and the dialog's keys
+  (Enter presses an enabled Build, Escape Cancel, each acting at the release, as the Blacksmith's)
+  are modelled and played, provisional (M7's review list); the kingdom bar's boxes `MCL-STUB-206`.
 
 ### 7.29 The hall in play (M7 T4d1, 2026-12-08)
 
@@ -3063,7 +3066,7 @@ Play's host (`town_play::Hosted`) now does what the model and the replay host do
   and splits, the artifacts, the Spell Book through the session, Quest Log.
 - **The right presses** (`input_of`): the right button on the town screen is taken when its ask is
   `Ask::Quick` or `Ask::Held` (the town screen's other held boxes still not taken in play,
-  *provisional* as before): the quick view by `Bars::quick` at `QUICK_AT` (`Over::Quick`), the
+  *provisional* as before; taken since T8, R4-4: §7.58): the quick view by `Bars::quick` at `QUICK_AT` (`Over::Quick`), the
   stack's creature dialog with the town by `Bars::child` (`Child::Held`: no buttons, the town's
   morale and luck); each closed by the right button's release, no command. The window laid out
   for an ask (`Hosted::pending`) is an `Over` now.
@@ -3285,14 +3288,34 @@ protocol change.
   another player's turn no `Switch`).
 - **Measured** (2026-12-15): the drawn town sequences 65 exact, the same digests;
   `played_town_sequences` 41 of 65 exact, line for line as the branch's base's (54ebd1b, built
-  apart): the 24 others the known kinds (the harness's written heroes, the status line, the hall's
-  opening, `dungeon-levels`' visit, §7.55), and none of the compared facts' growths, parts or
-  standing sets differs from the kept parts' (no recorded sequence has a ship; `castle-ship` is a
-  still, matched by the play test); play's 21 town games (the new
+  apart): the 24 others taken for the known kinds (the harness's written heroes, the status line,
+  the hall's opening, `dungeon-levels`' visit, §7.55) with no list of the expected failures; a
+  failed sequence prints none of its facts' notes, so the compared facts' growths, parts and
+  standing sets were seen equal to the kept parts' only in the sequences that reached their notes
+  (M7's closure found `town-hire-horde`'s and `hall-build-horde`'s failures to be a standing set
+  differing, R4-1, fixed by `played::standing`: both then reach their frames and differ only in
+  the resource bar's amounts, the harness's written treasury; no recorded sequence has a ship;
+  `castle-ship` is a still, matched by the play
+  test); play's 21 town games (the new
   `clients/map/games/town-ship.window.txt`: Ashford's screen with the ship, Down's
   `Switch { town: 1 }` and its answer, Exit) every frame read back exact, afresh and as the
   headless loop's; `clients/scripts/check.sh` whole (coverage: 0 missed regions, lines and
   functions); the scoped verify.
+- **Gated** (M7's closure, T8, R4-2 and R4-3): with `--engine` the hall's, the fort's, the guild's
+  book offer and the Blacksmith's facts are play's own (`played::hall` with the engine's
+  `TownOffer`, `fort`, `book_offer`, `smith` on Red's view; the guild's spells the kept, the
+  engine's draw not the original's) and the resource bars the view's treasury; a fact differing
+  from the kept part's fails the sequence (not the status bar's text, a switch's list top, nor the
+  creatures and the pond of a part kept before T2c2b), its notes told on a failure too; each
+  sequence known not to be the original's names why (`sequences.toml`'s `engine`:
+  `h3map.TOWN_ENGINE_REASONS`), and the run fails on any other outcome. Measured: 41 exact, 26
+  expected (12 the harness's written heroes, 4 its written treasury, 7 the visitor's random
+  starting army, 4 MCL-Q38's list order, 2 MCL-STUB-207's build visit; three with two), none
+  unexpected; `hall-build-vortex`, `hall-build-horde` now differ over the hall too (its kingdom
+  bar), `guild-book-poor` at its timeline (the engine's gold offers the book). Since T8's R4-4
+  42 exact: `upgrade-panel-right`, recorded on `castle-upgrade` (no written hero), compares play's
+  growth box (`GameQuery::TownScreen`'s, `Growth::with_map`), the hall's and the fort's icons' boxes
+  with the original's (`castle-panel-right` cannot: `castle-heroes`' heroes are the harness's).
 
 ### 7.57 A whole hot-seat game through the town screen, headless by a script (M7 T7a, 2026-12-15)
 
@@ -3354,6 +3377,20 @@ game's too (a move of it runs the window file again, as Judgement Day's).
   minimap's first when the tile is past the view); `auto` the battle panel's Auto Combat;
   `answer level-up first` the first offer and Enter. The market's, the Tavern's, the
   Shipyard's and the University's notices are not opened (no command either way).
+- **What opens without a command** (E24 M7 T8, R4-4): on Red's day 8, after the hires, each held
+  by a right press, shot, released: the upgraded Guardhouse's popup (Halberdiers, 13 available,
+  75 gold), the Blacksmith's description box, the first cell's growth box (Weekly Halberdier
+  growth is 21, Basic growth 14, Citadel +7), the hall's icon's box (the City Hall's), the
+  fort's (the Citadel's), the resource bar's wood amount (its help), the screen's list's second
+  slot (Thornwick's quick view); then the visitor's portrait clicked twice (Orrin's hero screen,
+  Dismiss disabled), Escape. On day 9, after the build, the Stables clicked (a building that
+  opens nothing: its description in an OK box), Enter. Play took none of the right presses until
+  then (`input_of` passed the bars' alone): since T8 it passes every right press the screen holds
+  a box of its own for (`Screen::right_own`: the view, the hall's and the fort's icons, the list's
+  slots and arrows, the resource bar, a cell or its text, with nothing over the screen; the
+  model's other right presses, Exit's or the name's, are still not modelled), and the release
+  while a held box shows. The replay and both records stayed the script's byte for byte; every
+  view's frames read back exact (17 views, 1 364 frames).
 - **The pointer over the hero list** (fixed here): the hover's facts list the viewer's heroes in
   the panels' order (the view's hero list, GAM-HER-003; at a new game their types'), so the
   status bar names the slot's drawn hero after a town's heroes' moves reorder the engine's list.
@@ -3499,3 +3536,50 @@ the specialty's target in place of the town's (survey `E09-hero-buildings.md` §
 - **Test:** `town_played`'s `a_specialists_stack_is_offered_its_specialtys_target` (Gelu's
   Archers in a Castle with and without the Marksmen's dwelling, his Marksmen, his Sharpshooters
   and Pikemen, another hero's Archers, a hero the view does not list).
+
+### 7.62 M7's closure: the review and its fixes (M7 T8, 2026-12-16)
+
+Four fresh reviewers read M7's code at 0692fda, one area each (R1 the screen's model, R2 the
+windows' model, R3 play's host, R4 the replay, the harness, the data and the games): 25 findings,
+15 of them bugs; six fixers took them one at a time. Their notes and reports are on
+`map-client/e24-m7-t8-review` (`docs/lanes/map-client/review-m7/`, not for merging). What changed,
+by section (each amended where it applies):
+
+- **The screen** (§7.16, §7.19): no switch while a list arrow is held or a window, the fort, the
+  guild, the Blacksmith or the Transformer, is open (a switch could start that the model never
+  ended, or send `Switch` and queue facts no switch took); the held arrow drops the keys; a
+  switch's load clears the selection and the selected portrait (`town_screen_load` 0x5C6D17 to
+  0x5C6D35), the split mode kept (no write there); the mouse's moves before the busy cursor's end
+  and during a switch move the pointer alone; Split's click by its drawing's own-bar test.
+- **The hall** (§7.28): the building's dialog's Enter and Escape (Build and Cancel at the key's
+  release), a slot's popup held by the right button (*provisional*: not recorded); a building's
+  window's notice by the model's own kind of refusal, never during a build's show or a switch; the
+  kingdom bar's boxes `MCL-STUB-206`.
+- **Play's facts** (§7.56): a dwelling beside its base horde stands, as the original's (the packs'
+  base hordes supersede their dwellings; the town lane asked, its inbox 2026-12-16), its hire
+  through the horde of its line and step; the Blacksmith, the Transformer, the Portal, the
+  dwellings and the Silo by the faction record's roles, the fort by the view; an ally's hero on an
+  own town's entrance is the visitor (§7.30's owner tests), the book's buyer the engine's (none
+  offered for an ally's hero: the view gives no details); after a build the panel's picture and
+  list stay the load's until the next load (*provisional*).
+- **The host** (§7.54, §7.58): a refused `BuyWarMachine` drops Buy's click (no "purchased" box);
+  the book's question acts on a release over the pressed button alone; the garrison hero's hero
+  screen and quick view open from the upper portrait (M6's `hero::of`, `hero::quick` take an own
+  garrison hero, its list frame on row 0, *provisional*); the screen's own right presses are
+  passed in play (`Screen::right_own`: a building's description or a dwelling's popup, the
+  icons', the list's quick view, the resource bar's, a cell's growth box), where only the bars'
+  were.
+- **The replay and the harness:** `--engine` builds the hall's, the fort's, the guild's and the
+  Blacksmith's facts and the resource bars with play's own functions on the engine's view; the
+  replay's hall and Build on the treasury as the screen shows it; `played_town_sequences` gated by
+  each sequence's `engine` reason in `sequences.toml` (42 exact, 26 expected, 0 unexpected; the
+  notes on a failure too); the replay's missing build's visit `MCL-STUB-207`; a new recording,
+  `upgrade-panel-right` (`castle-upgrade`: no written heroes), so that play's growth box is
+  compared with the original's.
+- **Tests:** play's host over a session whose town screen's facts and hall's offer come late and
+  whose management refuses (`play::tests::town`); the town game by hand opens each right press's
+  box, the hero screen and a building's description, no command added (replay and records byte
+  for byte the script's, 0x706739a290168ae9).
+- **M7's review list:** items for T3a2, T3b1, T6a3, T6c3a, T6c3b, T6c4, T7c1 and T8's own calls;
+  T4c1's, T5d2's and T6d's corrected.
+

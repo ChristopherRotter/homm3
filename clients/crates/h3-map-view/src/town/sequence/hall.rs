@@ -139,6 +139,12 @@ pub(super) struct Open<'a> {
     facts: HallFacts,
     /// Exit held by its key (it acts at the release).
     exit: bool,
+    /// The building's dialog's button held by its key (Build by Enter, Cancel by Escape: the
+    /// dialog's 0x7802 and 0x7801; it acts at the release, E24 M7 T8, R2-2).
+    key: Option<u16>,
+    /// The building's dialog is a right press's popup (`popup_run_held`): held until the right
+    /// button's release (E24 M7 T8, R2-2).
+    popup: bool,
 }
 
 /// A build's show under way.
@@ -184,18 +190,25 @@ pub enum Display {
     },
 }
 
-/// What `input` asks over the hall `open`: Build's click, enabled, the building built.
+/// What `input` asks over the hall `open`: Build's click, enabled, or the release of the key
+/// that pressed it (Enter), the building built; nothing under a popup.
 pub(super) fn ask(open: &Open<'_>, input: Input) -> Option<Ask> {
-    let (build, building) = open.build.as_ref()?;
-    let Input::Click(point) = input else {
-        return None;
+    let (build, building) = open.build.as_ref().filter(|_| !open.popup)?;
+    let builds = match input {
+        Input::Click(point) => enabled(build) && on(&build.dialog, build::id::BUILD, point),
+        Input::KeyUp(Key::Return | Key::Escape) => open.key == Some(build::id::BUILD),
+        _ => false,
     };
-    let disabled = build
+    builds.then_some(Ask::Build(*building))
+}
+
+/// Whether the dialog `build`'s Build is enabled.
+fn enabled(build: &Build) -> bool {
+    !build
         .shown
         .states
         .get(&build::id::BUILD)
-        .is_some_and(|s| s.disabled);
-    (!disabled && on(&build.dialog, build::id::BUILD, point)).then_some(Ask::Build(*building))
+        .is_some_and(|s| s.disabled)
 }
 
 /// Whether `point` is on the item `id` of `dialog`.
@@ -230,6 +243,13 @@ impl<'a> Screen<'a> {
         self.hall
             .as_ref()
             .map(|open| (&open.hall, open.build.as_ref().map(|(b, _)| b)))
+    }
+
+    /// Whether a building's dialog over the hall is a right press's popup, held (no cursor drawn:
+    /// the still `build-popup`'s, design-m7 §7.26).
+    #[must_use]
+    pub fn hall_held(&self) -> bool {
+        self.hall.as_ref().is_some_and(|open| open.popup)
     }
 
     /// How the view reaches the screen now: a build's show's dissolve and flash its rectangle,
@@ -277,6 +297,7 @@ impl<'a> Screen<'a> {
         let facts = self.hall_facts.take().ok_or_else(|| Unmodelled {
             at: t,
             what: String::from("the hall without its facts"),
+            window: None,
         })?;
         let hall = Hall::open(
             kit.layout,
@@ -290,6 +311,8 @@ impl<'a> Screen<'a> {
             build: None,
             facts,
             exit: false,
+            key: None,
+            popup: false,
         });
         self.line("top", String::from("hall"));
         self.changed(t);
@@ -298,21 +321,38 @@ impl<'a> Screen<'a> {
 
     /// An input at `t` over the hall `open` (`hall_dialog_proc` 0x461AB0, `build_dialog_proc`
     /// 0x5D6810): the mouse's moves its hover; a click its hover first, then on a slot its
-    /// building's dialog, on Exit the hall's end; Enter or Escape Exit pressed, the hall's end at
-    /// the release. In a building's dialog the moves its hover, a click on Build (enabled) the
-    /// build, on Cancel the hall again with its hover at the mouse. The rest is not modelled. The
-    /// hall stays open unless the input ends it.
+    /// building's dialog, on Exit the hall's end; a right press its hover first, then on a slot
+    /// its building's dialog held as a popup (§7.25, the still `build-popup`'s), every input
+    /// dropped until the right button's release, which shows the hall again with its hover at the
+    /// mouse; Enter or Escape Exit pressed, the hall's end at the release. In a building's dialog
+    /// the moves its hover, a click on Build (enabled) the build, on Cancel the hall again with its
+    /// hover at the mouse; Enter presses Build (enabled), Escape Cancel, each acting at its key's
+    /// release (E24 M7 T8, R2-2: the popup's and the keys' timing *provisional*, not recorded).
+    /// The kingdom bar's boxes are not modelled (`MCL-STUB-206`), nor the rest. The hall stays
+    /// open unless the input ends it.
     pub(super) fn hall_input(
         &mut self,
         t: u32,
         input: Input,
         mut open: Open<'a>,
     ) -> Result<(), Unmodelled> {
-        let (kit, texts) = (open.kit, self.opening.texts);
+        let kit = open.kit;
         let refused = |what: &str| Unmodelled {
             at: t,
             what: String::from(what),
+            window: None,
         };
+        // A slot's popup held by the right button (`popup_run_held`): its release the hall again,
+        // every other input dropped (the held loop), the mouse's point kept.
+        if open.popup {
+            match input {
+                Input::RightRelease(point) => self.hall_again(t, &mut open, point),
+                Input::Pointer(point) => self.pointer = point,
+                _ => {}
+            }
+            self.hall = Some(open);
+            return Ok(());
+        }
         match input {
             Input::Pointer(point) => {
                 self.pointer = point;
@@ -324,11 +364,7 @@ impl<'a> Screen<'a> {
                 match (ask(&open, input), &open.build) {
                     (Some(Ask::Build(building)), _) => return self.build(t, building, kit),
                     (_, Some((build, _))) if on(&build.dialog, build::id::CANCEL, point) => {
-                        open.build = None;
-                        open.hall
-                            .hover((kit.kingdom, point), &open.facts.facts(), texts);
-                        self.line("top", String::from("hall"));
-                        self.changed(t);
+                        self.hall_again(t, &mut open, point);
                     }
                     _ => {}
                 }
@@ -343,39 +379,67 @@ impl<'a> Screen<'a> {
                     }
                     Some(item) if (hall::id::AMOUNTS..=hall::id::LAST_AREA).contains(&item) => {
                         self.hall = Some(open);
+                        // stub: MCL-STUB-206 (the hall's kingdom bar's boxes)
                         return Err(refused("a left click on the hall's resource bar"));
                     }
                     item => {
                         if let Some(building) = item.and_then(|i| open.hall.building(i)) {
-                            let missing = kit.record.missing(building, &open.facts.every_built);
-                            let empty = Entry::default();
-                            let shows = Shows {
-                                building,
-                                entry: kit.record.entry(building).unwrap_or(&empty),
-                                missing: &missing,
-                                popup: false,
-                            };
-                            let dialog = Build::open(
-                                kit.build,
-                                (kit.icons, kit.font),
-                                &open.facts.facts(),
-                                shows,
-                                texts,
-                            );
-                            open.build = Some((dialog, building));
-                            self.line("top", String::from("build"));
-                            self.changed(t);
+                            self.build_dialog(t, &mut open, building, false);
                         }
                     }
                 }
             }
-            Input::KeyDown(Key::Return | Key::Escape) if open.build.is_none() => {
-                open.exit = true;
-                let state = open.hall.shown.states.entry(hall::id::EXIT).or_default();
-                state.pressed = true;
-                self.changed(t);
+            Input::RightPress(point) if open.build.is_none() => {
+                self.pointer = point;
+                self.hall_hover(t, &mut open, point);
+                match open.hall.under(kit.kingdom, point) {
+                    Some(item) if (hall::id::AMOUNTS..=hall::id::LAST_AREA).contains(&item) => {
+                        self.hall = Some(open);
+                        // stub: MCL-STUB-206 (the hall's kingdom bar's boxes)
+                        return Err(refused("a right press on the hall's resource bar"));
+                    }
+                    item => {
+                        if let Some(building) = item.and_then(|i| open.hall.building(i)) {
+                            self.build_dialog(t, &mut open, building, true);
+                        }
+                    }
+                }
             }
-            Input::KeyUp(Key::Return | Key::Escape) if open.build.is_none() && open.exit => {
+            // A right release with nothing held.
+            Input::RightRelease(point) => self.pointer = point,
+            Input::KeyDown(key @ (Key::Return | Key::Escape)) => {
+                match open.build.as_mut() {
+                    // Enter presses Build (none while it is disabled), Escape Cancel.
+                    Some((build, _)) => {
+                        let button = match key {
+                            Key::Escape => Some(build::id::CANCEL),
+                            _ => enabled(build).then_some(build::id::BUILD),
+                        };
+                        if let Some(button) = button {
+                            open.key = Some(button);
+                            build.shown.states.entry(button).or_default().pressed = true;
+                            self.changed(t);
+                        }
+                    }
+                    None => {
+                        open.exit = true;
+                        let state = open.hall.shown.states.entry(hall::id::EXIT).or_default();
+                        state.pressed = true;
+                        self.changed(t);
+                    }
+                }
+            }
+            Input::KeyUp(Key::Return | Key::Escape) if open.build.is_some() => {
+                match (open.key.take(), &open.build) {
+                    (Some(build::id::BUILD), Some((_, building))) => {
+                        let building = *building;
+                        return self.build(t, building, kit);
+                    }
+                    (Some(_), _) => self.hall_again(t, &mut open, self.pointer),
+                    (None, _) => {}
+                }
+            }
+            Input::KeyUp(Key::Return | Key::Escape) if open.exit => {
                 self.end_hall(t);
                 return Ok(());
             }
@@ -401,6 +465,45 @@ impl<'a> Screen<'a> {
         if changed {
             self.changed(t);
         }
+    }
+
+    /// The dialog of `building` opened at `t` over the hall `open` (`build_dialog_run`), a right
+    /// press's popup (`popup`: Build, Cancel and their boxes hidden, held) or modal.
+    fn build_dialog(&mut self, t: u32, open: &mut Open<'a>, building: u8, popup: bool) {
+        let kit = open.kit;
+        let missing = kit.record.missing(building, &open.facts.every_built);
+        let empty = Entry::default();
+        let shows = Shows {
+            building,
+            entry: kit.record.entry(building).unwrap_or(&empty),
+            missing: &missing,
+            popup,
+        };
+        let dialog = Build::open(
+            kit.build,
+            (kit.icons, kit.font),
+            &open.facts.facts(),
+            shows,
+            self.opening.texts,
+        );
+        open.build = Some((dialog, building));
+        open.popup = popup;
+        self.line("top", String::from("build"));
+        self.changed(t);
+    }
+
+    /// The building's dialog gone at `t` (Cancel, its key's release or the popup's release): the
+    /// hall again, its hover at `point`.
+    fn hall_again(&mut self, t: u32, open: &mut Open<'a>, point: [i32; 2]) {
+        open.build = None;
+        open.popup = false;
+        open.hall.hover(
+            (open.kit.kingdom, point),
+            &open.facts.facts(),
+            self.opening.texts,
+        );
+        self.line("top", String::from("hall"));
+        self.changed(t);
     }
 
     /// The hall's end at `t` without a build (`town_hall_run`'s end): the town screen refreshed,
@@ -446,6 +549,7 @@ impl<'a> Screen<'a> {
         let next = self.after.pop_front().ok_or_else(|| Unmodelled {
             at: t,
             what: String::from("a build without the facts after it"),
+            window: None,
         })?;
         let faction = self.opening.town.facts.faction;
         let union = UNION_FACTIONS.contains(&faction) && HALLS.contains(&building);
@@ -453,6 +557,7 @@ impl<'a> Screen<'a> {
         let rect = self.rect_of(sizes, building).ok_or_else(|| Unmodelled {
             at: t,
             what: format!("the show of the building {building} without its piece"),
+            window: None,
         })?;
         let companion = union.then(|| self.rect_of(sizes, building + COMPANION));
         let (rect, step) = match companion.flatten() {

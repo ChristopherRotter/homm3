@@ -46,8 +46,8 @@ impl Fixture {
             panel: panel(),
             bar: bar(),
             hordes: TownCreatures {
-                creatures: Vec::new(),
                 hordes: vec![(18, 2)],
+                ..TownCreatures::default()
             },
         }
     }
@@ -122,6 +122,7 @@ fn screen<'a>(f: &'a Fixture, windows: bool) -> Screen<'a> {
             visitor: side,
             creatures: &f.hordes,
             ally: false,
+            visitor_ally: false,
         },
         growths: &[],
         pond: [0, -1],
@@ -449,6 +450,7 @@ fn screen_with_after(f: &Fixture) -> Screen<'_> {
             visitor: side,
             creatures: &f.hordes,
             ally: false,
+            visitor_ally: false,
         },
         growths: &[],
         pond: [0, -1],
@@ -557,6 +559,25 @@ fn the_guild_opens_hovers_and_shows_a_spells_boxes() {
 }
 
 #[test]
+fn no_switch_is_asked_under_the_guild_or_the_fort() {
+    // E24 M7 T8 (R1-2): the window takes Down's release and a list slot's click under it; a
+    // switch asked there would commit play to a town (its `Switch`, its facts given) the model
+    // never shows.
+    let f = Fixture::new();
+    let mut s = screen(&f, true);
+    let slot = [768, 446];
+    assert_eq!(s.switch_place(Input::KeyUp(Key::Down)), Some(0));
+    assert_eq!(s.switch_place(Input::Click(slot)), Some(0));
+    s.give_window(Given::Guild(guild_facts(false), None));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    assert!(s.window_open().is_some());
+    assert_eq!(s.switch_place(Input::KeyUp(Key::Down)), None);
+    assert_eq!(s.switch_place(Input::Click(slot)), None);
+    let s = fort_opened(&f);
+    assert_eq!(s.switch_place(Input::KeyUp(Key::Down)), None);
+}
+
+#[test]
 fn the_auroras_guild_shows_its_text_for_every_scroll() {
     let f = Fixture::new();
     let mut s = screen(&f, true);
@@ -628,6 +649,39 @@ fn the_books_offer_no_and_the_poor_box_open_nothing() {
 }
 
 #[test]
+fn the_books_offer_released_away_from_its_button_does_nothing() {
+    // E24 M7 T8 (R3-4): Yes (Enter's press) and No (Escape's) drawn up by the host's release away
+    // from them: the question kept, Enter's release no purchase, Escape's nothing; pressed again,
+    // Yes buys. Without the question nothing.
+    let f = Fixture::new();
+    let mut s = screen(&f, true);
+    s.offer_released(290);
+    assert!(s.popup.is_none());
+    s.give_window(Given::Guild(guild_facts(false), Some(Book::Offered)));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    play(&mut s, 310, Input::KeyDown(Key::Return)).unwrap();
+    play(&mut s, 315, Input::KeyDown(Key::Escape)).unwrap();
+    s.offer_released(320);
+    let popup = s.popup.as_ref().unwrap();
+    assert!(!popup.ok && matches!(popup.shows, Shows::Ask { no: false, .. }));
+    assert_eq!(s.changes().last(), Some(&320));
+    assert_eq!(s.ask(Input::KeyUp(Key::Return)), None);
+    play(&mut s, 335, Input::KeyUp(Key::Escape)).unwrap();
+    assert!(s.popup.is_some() && s.window_open().is_none());
+    play(&mut s, 340, Input::KeyDown(Key::Return)).unwrap();
+    assert_eq!(s.ask(Input::KeyUp(Key::Return)), Some(Ask::BuyBook));
+    play(&mut s, 350, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.window_open().is_some());
+    // An OK box (the poor's) is no question: its OK stays pressed.
+    let mut s = screen(&f, true);
+    s.give_window(Given::Guild(guild_facts(false), Some(Book::Poor)));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    play(&mut s, 310, Input::KeyDown(Key::Return)).unwrap();
+    s.offer_released(320);
+    assert!(s.popup.as_ref().unwrap().ok);
+}
+
+#[test]
 fn on_another_players_turn_no_book_is_offered() {
     // E24 M8 T5b2c3b (`mage_guild_open` 0x5CE5E6: a human current player's offer alone): the
     // guild opens at once, its facts kept.
@@ -667,17 +721,32 @@ fn the_facts_lend_themselves() {
     assert_eq!(fort.facts().rows.len(), 3);
     let guild = guild_facts(false);
     assert_eq!(guild.facts().spell(0, 1), Some(54));
-    assert_eq!(view_ask(9, (0, false, Bar::Lower), &[]), Some(Ask::Fort));
-    assert_eq!(view_ask(4, (0, false, Bar::Lower), &[]), Some(Ask::Guild));
+    let none = TownCreatures::default();
+    let ask = |building, creatures| view_ask(building, (false, Bar::Lower), creatures);
+    assert_eq!(ask(9, &none), Some(Ask::Fort));
+    assert_eq!(ask(4, &none), Some(Ask::Guild));
+    assert_eq!(ask(43, &none), Some(Ask::Hire(43)));
+    let hordes = TownCreatures {
+        hordes: vec![(19, 2)],
+        ..TownCreatures::default()
+    };
+    assert_eq!(ask(19, &hordes), Some(Ask::Hire(19)));
+    assert_eq!(ask(10, &none), None);
+    // The Blacksmith and the Transformer by the record's roles (E24 M7 T8, R2-4): a record whose
+    // building 16 sells no machine opens no Blacksmith, a 22 not its Transformer nothing.
+    assert_eq!(ask(16, &none), None);
+    assert_eq!(ask(22, &none), None);
+    let roles = TownCreatures {
+        smiths: vec![16],
+        transformer: Some(22),
+        ..TownCreatures::default()
+    };
     assert_eq!(
-        view_ask(43, (0, false, Bar::Lower), &[]),
-        Some(Ask::Hire(43))
+        view_ask(16, (true, Bar::Lower), &roles),
+        Some(Ask::Smith(16))
     );
-    assert_eq!(
-        view_ask(19, (0, false, Bar::Lower), &[(19, 2)]),
-        Some(Ask::Hire(19))
-    );
-    assert_eq!(view_ask(10, (0, false, Bar::Lower), &[]), None);
+    assert_eq!(ask(16, &roles), None);
+    assert_eq!(ask(22, &roles), Some(Ask::Transformer(Bar::Lower)));
 }
 
 #[test]

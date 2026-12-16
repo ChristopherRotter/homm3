@@ -294,9 +294,10 @@ fn no_hall_where_its_art_or_its_building_is_missing() {
     // Without the hall's art the click on the hall's building is not modelled (play's notice).
     let mut s = screen(&f, (town_of(0, &[12], &[12]), Vec::new()), None);
     assert_eq!(s.ask(Input::Click(FIRST)), None);
+    let refused = play(&mut s, 300, Input::Click(FIRST)).unwrap_err();
     assert_eq!(
-        play(&mut s, 300, Input::Click(FIRST)).unwrap_err().what,
-        "a left click there"
+        (refused.what.as_str(), refused.window),
+        ("a left click there", Some(12))
     );
     // Play gives the art of each town's faction (E24 M7 T4d1): the hall then asked, then none again.
     s.give_hall_kit(Some(f.kit(0)));
@@ -309,9 +310,10 @@ fn no_hall_where_its_art_or_its_building_is_missing() {
     assert_eq!(s.ask(Input::Click([700, 300])), None);
     assert_eq!(s.ask(Input::Click([-1, -1])), None);
     let mut s = screen(&f, (town_of(0, &[5], &[5]), Vec::new()), Some(f.kit(0)));
+    let refused = play(&mut s, 300, Input::Click([-1, -1])).unwrap_err();
     assert_eq!(
-        play(&mut s, 300, Input::Click([-1, -1])).unwrap_err().what,
-        "a left click there"
+        (refused.what.as_str(), refused.window),
+        ("a left click there", None)
     );
 }
 
@@ -333,8 +335,8 @@ fn a_building_s_dialog_its_cancel_and_its_build_then_the_show() {
     assert_eq!(s.changes().last(), Some(&320));
     play(&mut s, 325, Input::Click([300, 200])).unwrap();
     assert!(at(&s, 325).is_empty());
-    // A key over the dialog is not modelled.
-    assert!(play(&mut s, 326, Input::KeyDown(Key::Escape)).is_err());
+    // A key not the dialog's is not modelled.
+    assert!(play(&mut s, 326, Input::KeyDown(Key::Space)).is_err());
     // Cancel: the hall again, its hover at the mouse.
     play(&mut s, 330, Input::Click(CANCEL)).unwrap();
     assert!(at(&s, 330).contains(&"top hall".to_string()));
@@ -372,6 +374,15 @@ fn a_building_s_dialog_its_cancel_and_its_build_then_the_show() {
         d,
         Draw::Picture { picture, .. } if *picture == outline
     )));
+    // A click during the flash, the Tavern hovered by the show: dropped, never the refusal of a
+    // building's window not built (play's notice, E24 M7 T8, R2-1); the show runs on.
+    assert_eq!(s.hovered, Some(5));
+    let refused = play(&mut s, 928, Input::Click([130, 40])).unwrap_err();
+    assert_eq!(
+        (refused.what.as_str(), refused.window),
+        ("an input during a build's show", None)
+    );
+    assert!(s.popup.is_none() && s.showing());
     s.play(&[], 978).unwrap();
     assert!(s.drawn.iter().any(|d| matches!(
         d,
@@ -388,6 +399,119 @@ fn a_building_s_dialog_its_cancel_and_its_build_then_the_show() {
     let lines = at(&s, 1578);
     assert!(lines.contains(&"hovered -1".to_string()));
     assert!(lines.contains(&"due 1728".to_string()));
+}
+
+#[test]
+fn a_building_s_dialog_s_keys_press_cancel_and_build_acting_at_the_release() {
+    // E24 M7 T8 (R2-2; design-m7 §7.25: Build 0x7802 Enter's, Cancel 0x7801 Escape's, as the
+    // Blacksmith's pair): the key presses its button, the release acts.
+    let f = Fixture::new();
+    let after = town_of(0, &[12, 5], &[12, 5]);
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 5], &[12]), vec![after]),
+        Some(f.kit(0)),
+    );
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    play(&mut s, 310, Input::Click(TAVERN)).unwrap();
+    let pressed = |s: &Screen<'_>, id: u16| {
+        let (_, build) = s.hall_open().unwrap();
+        build
+            .unwrap()
+            .shown
+            .states
+            .get(&id)
+            .is_some_and(|s| s.pressed)
+    };
+    // A release with no key held does nothing.
+    play(&mut s, 315, Input::KeyUp(Key::Escape)).unwrap();
+    assert!(s.hall_open().is_some_and(|(_, build)| build.is_some()));
+    // Escape: Cancel pressed; its release the hall again, its hover at the mouse.
+    play(&mut s, 320, Input::KeyDown(Key::Escape)).unwrap();
+    assert!(pressed(&s, build::id::CANCEL));
+    assert_eq!(s.changes().last(), Some(&320));
+    assert_eq!(s.ask(Input::KeyUp(Key::Escape)), None);
+    play(&mut s, 330, Input::KeyUp(Key::Escape)).unwrap();
+    assert!(s.hall_open().is_some_and(|(_, build)| build.is_none()));
+    assert!(at(&s, 330).contains(&"top hall".to_string()));
+    assert!(!status(&s).is_empty());
+    // Enter: Build pressed; its release asks the build, then the show.
+    play(&mut s, 340, Input::Click(TAVERN)).unwrap();
+    play(&mut s, 350, Input::KeyDown(Key::Return)).unwrap();
+    assert!(pressed(&s, build::id::BUILD));
+    assert_eq!(s.ask(Input::KeyUp(Key::Return)), Some(Ask::Build(5)));
+    play(&mut s, 360, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.hall_open().is_none() && s.showing());
+    // Build disabled (not paid): Enter presses nothing, asks nothing; Escape still cancels.
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 5], &[12]), Vec::new()),
+        Some(f.kit(0)),
+    );
+    s.give_hall(facts(0, &[5], false));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    play(&mut s, 310, Input::Click(TAVERN)).unwrap();
+    play(&mut s, 320, Input::KeyDown(Key::Return)).unwrap();
+    assert!(!pressed(&s, build::id::BUILD));
+    assert_eq!(s.changes().last(), Some(&310));
+    assert_eq!(s.ask(Input::KeyUp(Key::Return)), None);
+    play(&mut s, 330, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.hall_open().is_some_and(|(_, build)| build.is_some()));
+    play(&mut s, 340, Input::KeyDown(Key::Escape)).unwrap();
+    play(&mut s, 350, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.hall_open().is_some_and(|(_, build)| build.is_none()));
+}
+
+#[test]
+fn a_right_press_on_a_slot_holds_its_building_s_popup_until_the_release() {
+    // E24 M7 T8 (R2-2; design-m7 §7.25, the still `build-popup`): the slot's dialog without
+    // Build, Cancel and their boxes, no cursor drawn, every input dropped until the release.
+    let f = Fixture::new();
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 5], &[12]), Vec::new()),
+        Some(f.kit(0)),
+    );
+    s.give_hall(facts(0, &[5], true));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    assert!(!s.hall_held());
+    play(&mut s, 310, Input::RightPress(TAVERN)).unwrap();
+    assert!(s.hall_held());
+    assert_eq!(at(&s, 310).last(), Some(&"top build".to_string()));
+    let (_, build) = s.hall_open().unwrap();
+    let shown = &build.unwrap().shown;
+    for item in [build::id::BUILD, build::id::CANCEL] {
+        assert!(shown.states[&item].hidden);
+    }
+    // Held: nothing asked, a click, a key and a move dropped (the point kept).
+    assert_eq!(s.ask(Input::Click(BUILD)), None);
+    for (t, input) in [
+        (320, Input::Click(BUILD)),
+        (325, Input::KeyDown(Key::Return)),
+        (340, Input::KeyUp(Key::Return)),
+        (350, Input::Pointer(VILLAGE)),
+    ] {
+        play(&mut s, t, input).unwrap();
+        assert!(s.hall_held() && !s.showing());
+        assert!(!s.changes().contains(&t));
+    }
+    // The release: the hall again, its hover at the mouse.
+    play(&mut s, 400, Input::RightRelease(VILLAGE)).unwrap();
+    assert!(!s.hall_held());
+    assert!(s.hall_open().is_some_and(|(_, build)| build.is_none()));
+    assert!(at(&s, 400).contains(&"top hall".to_string()));
+    assert_eq!(s.changes().last(), Some(&400));
+    // A right press on the background shows nothing, its release nothing either; on the kingdom
+    // bar not modelled (MCL-STUB-206), nor over a modal dialog.
+    play(&mut s, 410, Input::RightPress(BACKGROUND)).unwrap();
+    play(&mut s, 420, Input::RightRelease(BACKGROUND)).unwrap();
+    assert!(s.hall_open().is_some_and(|(_, build)| build.is_none()));
+    let refused = play(&mut s, 430, Input::RightPress(AMOUNT)).unwrap_err();
+    assert_eq!(refused.what, "a right press on the hall's resource bar");
+    play(&mut s, 440, Input::Click(TAVERN)).unwrap();
+    assert!(play(&mut s, 450, Input::RightPress(TAVERN)).is_err());
+    assert!(!s.hall_held());
 }
 
 #[test]
@@ -507,8 +631,8 @@ fn the_dungeon_s_fifth_guild_steps_its_vortex_on_by_ten() {
 fn an_upgraded_dwelling_beside_its_base_horde_shows_the_upgraded_horde() {
     let f = Fixture::new();
     let creatures = TownCreatures {
-        creatures: Vec::new(),
         hordes: vec![(18, 2), (19, 9)],
+        ..TownCreatures::default()
     };
     let shown = |standing: &'static [u8]| {
         let mut town = town_of(0, &[18], standing);

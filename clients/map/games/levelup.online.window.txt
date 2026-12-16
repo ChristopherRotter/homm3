@@ -1,0 +1,53 @@
+# E24 M8 T6b3 (design-m8 §8.38): Red's seat of `levelup.online.window.sh`, played in its window by
+# its keys (`clients/capture/h3play.py run --connect`: `h3-map-view connect --window --check
+# --pressed` under Xvfb, its battles' turns and result windows pressed), against Blue's seat in a
+# window of its own (pressed), the game's turns 1 minute each, a level-up's time 20 s, on the map
+# of `levelup.online.toml`. Day 1: a key's step north onto the Peasants: the battle (pressed), its
+# level-up held: Red idles, its warnings in the chat (9 … 1 seconds), its run-out closing the
+# dialog with the server's choice; the next hero (H), a key's step east and a second onto Blue's hero: the
+# battle in both windows, lost; the wait for Blue's level-up (its box) until Blue's level-up runs
+# out in its window; End Turn. Blue's turn runs out in its window. Day 2: quit (Escape: the
+# window's report, its check and the record's).
+#
+# The window opens black while the server waits for Blue's seat: the view's frame (its gold at
+# (5, 5)) is awaited first, and again after each battle (the map back). Day 2 is awaited by the
+# status bar's date: a pixel of its last digit white only on day 2 (774, 584).
+
+# day 1, colour 0: the view opens at Red's turn, no cover (a seat's own window)
+await 5 5 ad9252 300
+wait 2
+# 0 move 0 5,4,0 (a key's step onto the Peasants: the battle, pressed)
+key Up
+wait 4
+shot battle
+await 5 5 ad9252 90
+wait 2
+shot level-up
+# Red idles: the level-up's warnings from 9 s left, its run-out at 20 s
+wait 22
+shot level-up-run-out
+# the next hero, a key's step east (0 move 1 10,10,0), a second onto Blue's hero (0 move 1
+# 11,10,0): the battle in both windows (Blue's box-less, on Red's walk)
+key h
+wait 1.5
+key Right
+wait 2
+key Right
+wait 4
+shot duel
+await 5 5 ad9252 90
+wait 2
+shot wait
+# the wait for Blue's level-up until it runs out in Blue's window
+wait 22
+shot wait-over
+# 0 end-turn (E, then Enter for the move reminder's question)
+key e
+wait 1.5
+key Return
+# Blue's turn (its window idle on the map): its minute runs out, its expiry's box closes itself
+# day 2, colour 0: Red's turn again; quit
+await 774 584 ffffff 150
+wait 2
+shot day2
+quit

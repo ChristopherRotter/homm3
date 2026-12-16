@@ -101,3 +101,60 @@ fn every_sequence_parses() {
     }
     assert!(sequences.sequence.iter().any(|e| e.outlines == Some(0)));
 }
+
+/// The first kept town of the sequence `id` as the replay builds it from the map's own data (its
+/// situation's town and Red's list; no growths, no Silo, no creatures: the rules' alone).
+fn kept_town(id: &str) -> TownShown {
+    let map = files::default_map();
+    let set = map.join("town");
+    let sequences: Sequences =
+        toml::from_str(&fs::read_to_string(set.join("sequences.toml")).unwrap()).unwrap();
+    let entry = sequences.sequence.iter().find(|e| e.id == id).unwrap();
+    let path = set
+        .join("situations")
+        .join(format!("{}.toml", entry.situation));
+    let situation = Situation::parse(&fs::read_to_string(path).unwrap()).unwrap();
+    let red: Vec<&TownSpec> = (situation.towns.iter())
+        .filter(|t| t.owner == Some(0))
+        .collect();
+    let spec = (situation.towns.iter())
+        .find(|t| t.at == entry.town)
+        .unwrap();
+    let still = stills(&set.join("timelines"), id).unwrap().remove(0);
+    let tables = files::load_tables(&map).unwrap();
+    let panel = still.panel(spec, &red, &tables.map).unwrap();
+    let quick = still.quick_view(&panel, Vec::new());
+    still.shown(
+        panel,
+        (Vec::new(), quick),
+        TownCreatures::default(),
+        [None, None],
+    )
+}
+
+/// E24 M7 T8 (R4-2): play's facts against a kept part leave out what the part does not hold: the
+/// creatures available and the pond of a part kept before T2c2b, a switch's list top (the
+/// screen's own); every other fact told.
+#[test]
+fn plays_facts_are_compared_with_what_the_kept_part_holds() {
+    let old = kept_town("castle-hover");
+    assert!(old.recruits.is_empty());
+    let mut ours = old.clone();
+    ours.recruits = vec![1; 14];
+    ours.pond = [500, 6];
+    assert!(differing(&ours, &old, true).is_empty());
+    ours.standing.push(99);
+    assert_eq!(differing(&ours, &old, true), ["standing"]);
+
+    let kept = kept_town("town-hire");
+    assert!(!kept.recruits.is_empty());
+    let mut ours = kept.clone();
+    ours.recruits[0] += 1;
+    ours.pond = [500, 6];
+    assert_eq!(differing(&ours, &kept, false), ["pond", "recruits"]);
+    let mut ours = kept.clone();
+    ours.top += 1;
+    assert_eq!(differing(&ours, &kept, true), ["top"]);
+    assert!(differing(&ours, &kept, false).is_empty());
+    assert!(differing(&kept, &kept, true).is_empty());
+}

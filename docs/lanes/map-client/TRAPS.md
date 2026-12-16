@@ -234,6 +234,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   found by its situation's anchor, never by its kept list place in the engine's view
   (`castle-hall`'s Ashford is the original's second, play's first); facts play builds after a
   change keep the screen's list (`TownShown::keep_panel`).
+- **The engine's standing set is not the original's** (E24 M7 T8, R4-1): `h3_towns::Town::standing`
+  drops a dwelling its base horde supersedes, the original keeps both standing; read the town's
+  standing set through `town::played::standing` (play, the replay, `town-window`), and hire
+  through `played::recruiting` (the engine refuses the dwelling, `NotStanding`). Which building
+  sells, transforms, summons or is a level's dwelling: the record's roles, never the original's
+  ids (`TownCreatures::smiths`, `transformer`).
 - **The wire's `object_type` is the rules' id** (E24 M7 T3a2): an event's object type
   (`TimedMarkChanged`, `NothingGained`) is the engine's `ObjectTypeId`, an index into the rules'
   object types, never the map's class (the Stables' 94): take it from the rules
@@ -774,6 +780,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   duel; the view takes an action told while the side's turn waited, no command sent, for the
   computer's (`Kept::duel`, `Viewed::serve`). A test that idles a side waits for its turn shown
   (its targets answered: `GameSeat::turn`) first.
+- **A level-up holding a server's game leaves the seat without a turn** (M8 T6b3, design-m8
+  §8.38): while another player's level-up holds it the server tells the waiting seat no `GameTurn`
+  (its clock's `waits`), and after a command of the server's own in the seat's turn (the system's
+  default answer at a level-up's run-out) the events clear the seat's `legal` before its
+  `GameTurn` comes, maybe in a later read. Code that takes `Seats::turn()` none for a turn passed
+  (the window's expiry) counts `Seats::owes` and the clock's `waits` as the turn held;
+  `await_turn` never waits for a waiting seat's turn (it fails after a silence).
 - **Over the wire an answer is something that came** (M8 T6a): the battle seat's targets are
   asked without waiting, and a loop that waits for "something" between passes (`script::ready`)
   must wake at their answer: `Remote::wait` ends at one (`Remote::arrived`); a new read path

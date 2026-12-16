@@ -1503,3 +1503,46 @@ lane's inbox entry of 2026-12-15 (E09 T92d, `TWN-STUB-23` lifted).
 - **Test:** `a_specialists_stack_is_offered_its_specialtys_target` (`h3-map-view`'s
   `town_played`).
 - **Gates:** `h3-map-view`'s tests, clippy, fmt, the coverage of `creature.rs`.
+
+### M7 T8 — M7's closure: the reviewers and their fixes (2026-12-16)
+
+On `map-client/e24-m7-t8`, from 0692fda (`master` with T7c2 and T7c3's #1706; it did not move
+during the session). The originals staged from the user's machine at the start; the setup's light
+gates passed (CI green on `master`); the VM and the session's server restarted several times
+(the agents resumed from their transcripts, nothing lost).
+
+- **Asked at the start** (the user): T8 not cut (offered: the reviewers now, their fixes and the
+  checkpoint later), sub-agents used efficiently; T6e after T8, M7 staying open until it (offered:
+  T6e out of M7, or waiting for M6's T6 first); the inbox's `TWN-STUB-23` beside it in its own
+  pull request (#1707, the log's "M7 E09 T92d read-in").
+- **Reviewed** (one fresh reviewer at a time, reading only, on a worktree of 0692fda): R1 the
+  screen's model (7 findings), R2 the windows' model (4), R3 play's host (8), R4 the replay, the
+  harness, the data and the games (6): 25 findings, 15 bugs. Notes and reports on
+  `map-client/e24-m7-t8-review` (`docs/lanes/map-client/review-m7/`, not for merging).
+- **Fixed** by six fixers, one at a time, each finding with a test or a reason (design §7.62):
+  - F1 (R1): the switch under a held arrow or an open window, the switch's selection, the moves
+    during the load and a switch, Split's click in an ally's town; review-list items.
+  - F2 (R2-1 to R2-3, R3-8, R4-6): the notice by the model's refusal kind, the hall's dialog keys
+    and slot popup, `MCL-STUB-206` (the hall's kingdom bar), `MCL-STUB-207` (the replay's build's
+    visit), stale lines.
+  - F3 (R4-1, R2-4, R3-7, R3-3, R3-5): a dwelling beside its base horde (the town lane's inbox
+    asked), the record's roles over the client's numbers, an ally's visitor and the book's buyer,
+    the panel's picture kept; a trap in the lane's `TRAPS.md`.
+  - F4 (R3-1, R3-2, R3-4, R3-6, R4-5): the host's test session (late answers, refusals), a
+    refused machine's purchase, the question's release, the garrison hero's screen and quick view
+    (M6's `hero::of`, `hero::quick`: the lane's inbox tells `map-client-sub1`), the replay's
+    treasury.
+  - F5 (R4-2, R4-3): `--engine` with play's windows' facts, the played run gated by reasons.
+  - F6 (R4-4): play's own right presses on the town screen (found by the town game's new points:
+    play passed only the bars'), the town game by hand opening them, the hero screen and a
+    description; `upgrade-panel-right` recorded under Wine (twice: new, then ok).
+- **Numbers:** the town's drawn sequences 68 of 68 exact and the same (67 before the new one);
+  `played_town_sequences` 42 exact, 26 expected, 0 unexpected (41 exact and 26 not, ungated,
+  before); the town game by hand 17 views, 1 364 of 1 364 frames read back exact, replay and
+  records the script's byte for byte.
+- **Gates:** `clients/scripts/check.sh` whole and the map-client scope's verify
+  `--with-original-data` (the numbers in the pull request).
+- **Next:** T8's checkpoint: the kit `m7a` (built for Windows from this branch, attached to the
+  session's chat), the user's hand test, M7's review list read with the user; then T6e once M6's
+  T6 merges M6's four windows.
+

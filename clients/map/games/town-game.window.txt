@@ -9,7 +9,10 @@
 # since E24 M7 T7c3's day 9, design-m7 §7.60; to day 8 0x4cca9feb9f311c8d since E12 T28b's
 # adventure state hash v36, 0xdbe31e594afbc0f8 before), both players' records too; every
 # view's frames read back exact. Each comment names the
-# script's command its lines give (the script's header names the window's way to each).
+# script's command its lines give (the script's header names the window's way to each), or "no
+# command" for what the window opens without one (since E24 M7 T8, R4-4: on Red's day 8 the right
+# presses' held boxes and popup, the hero screen from a portrait clicked twice; on day 9 a
+# building's description from a left click).
 #
 # The points are the window's at scale 1. The map: the selected hero's tile at (304, 280), a tile
 # (dx, dy) from it at (304 + 32 dx, 280 + 32 dy); a walk two clicks (the path, then the walk) and
@@ -22,9 +25,11 @@
 # i (768, 437 + 32 i); the bars' portraits (270, 419) and (270, 515), the upper bar's slot i
 # (334 + 62 i, 419), the lower's (334 + 62 i, 515), Split (768, 397), the split dialog's right
 # arrow (447, 222) and OK (229, 299); the creature dialog's Upgrade (217, 273), its question's Yes
-# Enter. The buildings, Castle's: the hall (108, 255), the fort (697, 128), the guild (760, 220),
-# the Blacksmith (306, 316), the Guardhouse (330, 140; upgraded also 336, 120), the Archers' Tower
-# (420, 150);
+# Enter; the panel's hall's and fort's icons (99, 432) and (141, 432), its first cell (38, 475),
+# the resource bar's wood amount (65, 587), each held by a right press. The buildings, Castle's:
+# the hall (108, 255), the fort (697, 128), the guild (760, 220), the Blacksmith (306, 316), the
+# Guardhouse (330, 140; upgraded also 336, 120), the Archers' Tower (420, 150), the Stables
+# (464, 221);
 # Necropolis': the hall (520, 110), the Transformer (292, 290), the Cursed Temple (150, 250), the
 # Graveyard (560, 260). The hall's slot (column c, row r) at (109 + 97 c, 72 + 104 r), Build
 # (279, 501), the Castle's Stables' slot (303, 280); the guild's question's Yes (358, 413), the
@@ -663,6 +668,55 @@ click 445 304
 click 445 304
 click 387 345
 wait 1
+# no command (E24 M7 T8, R4-4): what a right press holds open, each held, shot, released: the
+# upgraded Guardhouse's popup (its Halberdiers), the Blacksmith's description box, the first
+# cell's growth box (the Halberdiers', the Citadel's bonus), the hall's icon's box (the City
+# Hall's), the fort's (the Citadel's), the resource bar's (the wood's amount), the screen's
+# list's second slot (Thornwick's quick view)
+rdown 336 120
+wait 0.7
+shot day8-dwelling
+rup
+wait 0.7
+rdown 306 316
+wait 0.7
+shot day8-building
+rup
+wait 0.7
+rdown 38 475
+wait 0.7
+shot day8-growth
+rup
+wait 0.7
+rdown 99 432
+wait 0.7
+shot day8-hall-icon
+rup
+wait 0.7
+rdown 141 432
+wait 0.7
+shot day8-fort-icon
+rup
+wait 0.7
+rdown 65 587
+wait 0.7
+shot day8-resource
+rup
+wait 0.7
+rdown 768 469
+wait 0.7
+shot day8-list
+rup
+wait 0.7
+# no command: the visitor's portrait selected, clicked again: the Knight's hero screen; Escape
+click 270 515
+wait 0.5
+click 270 515
+wait 1
+shot day8-hero-screen
+key Escape
+wait 1
+shot day8-hero-closed
 click 760 555
 wait 1.5
 # 0 end-turn (E; the move reminder's question, Enter: Blue's cover)
@@ -749,6 +803,14 @@ shot day9-stables-box
 key Return
 wait 2.5
 shot day9-built
+# no command (E24 M7 T8, R4-4): the Stables clicked, a building that opens nothing: their
+# description in an OK box; Enter
+click 464 221
+wait 1
+shot day9-stables-describe
+key Return
+wait 1
+shot day9-stables-closed
 # the town's Exit, then play's end (Escape: the records and the replay written)
 click 760 555
 wait 1.5

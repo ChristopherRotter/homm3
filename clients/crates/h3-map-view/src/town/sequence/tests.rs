@@ -66,6 +66,8 @@ pub(super) fn view(standing: &[u8]) -> View {
 static NO_CREATURES: TownCreatures = TownCreatures {
     creatures: Vec::new(),
     hordes: Vec::new(),
+    smiths: Vec::new(),
+    transformer: None,
 };
 
 pub(super) fn zone(_: &str) -> Option<Zone<'static>> {
@@ -127,6 +129,7 @@ pub(super) fn town<'a>(view: View, map: ClickMap, standing: &'a [u8]) -> Town<'a
             },
             creatures: &NO_CREATURES,
             ally: false,
+            visitor_ally: false,
         },
         growths: &[],
         pond: [0, -1],
@@ -232,6 +235,46 @@ fn the_hover_its_outline_and_the_cursor_at_the_poll() {
     assert!(!screen.changes().contains(&480));
     assert!(!screen.changes().contains(&520));
     assert!(outlines(&screen).is_empty());
+}
+
+#[test]
+fn the_mouses_moves_during_the_load_and_a_switch_keep_its_point_alone() {
+    // E24 M7 T8 (R1-4): the opening's load flushes its input (§7.9), so a move before the busy
+    // cursor's end hovers nothing: the fade in's screens have an empty status bar and no outline
+    // (§7.16); the cursor comes back at the mouse.
+    let (p, b, t) = (panel(), bar(), texts());
+    let mut screen = opened(&[9, 13], true, (&p, &b, &t));
+    let inputs = [pointer(100, [11, 21]), pointer(300, [11, 21])];
+    screen.play(&inputs, 200).unwrap();
+    assert_eq!((screen.status.as_str(), screen.hovered), ("", None));
+    assert!(outlines(&screen).is_empty());
+    assert!(at(&screen, 100).is_empty());
+    screen.play(&inputs, 299).unwrap();
+    assert_eq!(
+        at(&screen, 250),
+        ["cursor 1 0 10 21", "due 300", "counters 2 0"]
+    );
+    assert_eq!(screen.status, "");
+    // The next move hovers.
+    screen.play(&inputs, 300).unwrap();
+    assert_eq!(screen.status, "Castle");
+    // A switch's moves: no refusal, no hover; its load hovers at the mouse, its cursor comes back
+    // there.
+    let (t, names) = (
+        bar_texts(),
+        ["Ashford", "Briarwood", "Coldpeak"].map(String::from),
+    );
+    let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);
+    let inputs = [timed(400, Input::Click([768, 446])), pointer(500, [11, 21])];
+    screen.play(&inputs, 549).unwrap();
+    assert_eq!(
+        (screen.status.as_str(), screen.hovered),
+        ("View Ashford", None)
+    );
+    screen.play(&inputs, 550).unwrap();
+    assert_eq!(screen.hovered, Some(9));
+    screen.play(&inputs, 650).unwrap();
+    assert_eq!(at(&screen, 650)[0], "cursor 1 0 10 21");
 }
 
 #[test]
@@ -691,6 +734,54 @@ fn a_list_slots_quick_view_held() {
     assert!(!at(&screen, 2300).iter().any(|l| l.starts_with("cursor")));
 }
 
+#[test]
+fn the_right_presses_the_screen_holds_as_its_own_play() {
+    let (p, b, t) = (panel(), bar(), box_texts());
+    let growths = [grown(0, 14), None, None, None, None, None, None, None];
+    let screen = listed(&growths, (&p, &b, &t));
+    // The view, the hall's and the fort's icons, a list slot, an arrow, an amount, the date, an
+    // area, a cell, its text, an empty cell: each the screen's own, each played.
+    for point in [
+        [300, 300],
+        [99, 432],
+        [141, 432],
+        [768, 446],
+        [768, 422],
+        [65, 587],
+        [700, 587],
+        [520, 587],
+        [38, 475],
+        [38, 501],
+        [93, 475],
+    ] {
+        assert!(screen.right_own(point), "{point:?}");
+        let mut played = listed(&growths, (&p, &b, &t));
+        let held = [
+            timed(400, Input::RightPress(point)),
+            timed(700, Input::RightRelease(point)),
+        ];
+        played.play(&held, 700).unwrap();
+        assert_eq!(played.popup, None, "{point:?}");
+    }
+    // Exit and a bar's portrait (the bars' are `ask`'s), off every item: not its own; Exit's the
+    // model refuses.
+    assert!(!screen.right_own([760, 555]));
+    assert!(!screen.right_own([270, 515]));
+    assert!(!screen.right_own([-10, -10]));
+    let mut exit = listed(&growths, (&p, &b, &t));
+    assert!(
+        exit.play(&[timed(400, Input::RightPress([760, 555]))], 400)
+            .is_err()
+    );
+    // A box over the screen: none.
+    let mut boxed = listed(&growths, (&p, &b, &t));
+    boxed
+        .play(&[timed(400, Input::RightPress([38, 475]))], 400)
+        .unwrap();
+    assert!(boxed.popup.is_some());
+    assert!(!boxed.right_own([38, 475]));
+}
+
 /// A view of a dwelling (30) and a horde (18), each a piece whose zone is every pixel of 4 × 2,
 /// at (10, 20) and (30, 20).
 fn dwellings_view() -> View {
@@ -734,6 +825,7 @@ fn a_dwellings_popup_and_its_hover_naming_its_creature() {
     let creatures = TownCreatures {
         creatures,
         hordes: vec![(18, 3)],
+        ..TownCreatures::default()
     };
     let mut opening = opened(&[18, 30], true, (&p, &b, &t)).opening;
     let view = dwellings_view();
@@ -889,6 +981,12 @@ fn an_allys_upper_bar_takes_the_visitors_stacks_into_its_empty_slots_alone() {
     let mut shown = Shown::default();
     screen.over(&mut shown);
     assert!(!shown.states.contains_key(&id::SPLIT));
+    // Split disabled takes no click: no split mode, no `split 1` (E24 M7 T8, R1-5).
+    screen
+        .play(&[timed(490, Input::Click([768, 397]))], 490)
+        .unwrap();
+    assert!(!screen.split);
+    assert!(!at(&screen, 490).contains(&"split 1".to_string()));
     assert_eq!(
         status(&mut screen, 500, Input::Pointer([334, 515])),
         "Select Pikemen (visiting)"
@@ -914,6 +1012,74 @@ fn an_allys_upper_bar_takes_the_visitors_stacks_into_its_empty_slots_alone() {
     assert_eq!(
         hints.heroes((Bar::Upper, Bar::Lower), (Some("Valeska"), None), true),
         Some((String::from("Move Valeska"), Mode::Out))
+    );
+}
+
+#[test]
+fn an_allys_visitor_s_lower_bar_takes_the_same_owner_tests() {
+    // E24 M7 T8 (R3-3; design-m7 §7.30's owner tests): the viewer's own town with an ally's hero
+    // on its entrance, its lower bar another player's. The garrison's Griffins selected (Split
+    // enabled): the ally's stacks the select's texts (the same creature not merged), its empty
+    // slot the move's; the ally's stack selected leaves Split disabled, every other slot the
+    // hover with nothing selected; no hero's move between the two owners.
+    let (p, b, t) = (panel(), bar(), bar_texts());
+    let opening = || {
+        let mut opening = opened(&[9], true, (&p, &b, &t)).opening;
+        opening.town.facts.garrison = side("Valeska", &GARRISON);
+        opening.town.facts.visitor = side("Ryland", &VISITOR);
+        opening.town.facts.visitor_ally = true;
+        opening
+    };
+    let mut screen = Screen::open(opening());
+    let status = |screen: &mut Screen<'_>, at: u32, input: Input| {
+        screen.play(&[timed(at, input)], at).unwrap();
+        screen.status.clone()
+    };
+    assert_eq!(
+        status(&mut screen, 400, Input::Click([334, 419])),
+        "View Griffins"
+    );
+    let mut shown = Shown::default();
+    screen.over(&mut shown);
+    assert!(!shown.state(id::SPLIT).disabled);
+    assert_eq!(
+        status(&mut screen, 420, Input::Pointer([334, 515])),
+        "Select Pikemen (visiting)"
+    );
+    assert_eq!(screen.mode, Mode::Select);
+    assert_eq!(
+        status(&mut screen, 440, Input::Pointer([458, 515])),
+        "Select Griffins (visiting)"
+    );
+    assert_eq!(
+        status(&mut screen, 460, Input::Pointer([396, 515])),
+        "Move Griffins"
+    );
+    assert_eq!(screen.mode, Mode::Move);
+    assert_eq!(
+        status(&mut screen, 480, Input::Click([458, 515])),
+        "View Griffins"
+    );
+    assert_eq!(screen.selected, Some((Bar::Lower, 2)));
+    let mut shown = Shown::default();
+    screen.over(&mut shown);
+    assert!(!shown.states.contains_key(&id::SPLIT));
+    assert_eq!(
+        status(&mut screen, 500, Input::Pointer([520, 419])),
+        "Select Swordsmen (in garrison)"
+    );
+    assert_eq!(
+        status(&mut screen, 520, Input::Pointer([396, 419])),
+        "Empty"
+    );
+    assert_eq!(screen.mode, Mode::None);
+    // The portraits: the ally's visitor selected, the garrison hero's the allied heroes' text.
+    let mut portraits = Screen::open(opening());
+    status(&mut portraits, 400, Input::Click([270, 515]));
+    assert_eq!(portraits.portrait, Some(Bar::Lower));
+    assert_eq!(
+        status(&mut portraits, 420, Input::Pointer([270, 419])),
+        "Cannot move allied heroes to garrison."
     );
 }
 
@@ -984,10 +1150,13 @@ fn a_stack_selected_its_moves_named_then_splits_mode() {
         status(&mut screen, 900, Input::Pointer([396, 515])),
         "Split army"
     );
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), Some(0));
     screen
         .play(&[timed(1000, Input::Click([396, 515]))], 1000)
         .unwrap();
     assert_eq!(screen.window(), Some(Window::Split));
+    // The host's window takes Down's release: no switch asked under it (E24 M7 T8, R1-2).
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), None);
 }
 
 #[test]
@@ -1138,6 +1307,61 @@ fn space_swaps_the_heroes_by_the_facts_after_it() {
     assert!(shown.state(id::EXIT).pressed);
 }
 
+#[test]
+fn a_held_arrows_loop_drops_the_keys_and_asks_no_switch() {
+    // E24 M7 T8 (R1-1): the second of four towns with both heroes, the next town's facts given,
+    // Down held by the left button. Its loop drops the keys: Down's release switches nothing
+    // (the switch's fades would wait for the release, which play drops during a switch), Space
+    // asks no swap, Enter presses no Exit; a slot's click asks nothing; the release scrolls.
+    let (p, b, t) = (panel(), bar(), bar_texts());
+    let names = ["A", "B", "C", "D"].map(String::from);
+    let bars = (side("Valeska", &GARRISON), side("Ryland", &VISITOR));
+    let next = {
+        let view = view(&[9]);
+        let map = ClickMap::build(&view, &zone).unwrap();
+        let mut town = town(view, map, &[9]);
+        town.place = Some(2);
+        town
+    };
+    let mut opening = heroes(bars, vec![next], (&p, &b, &t)).opening;
+    opening.towns = 4;
+    opening.town.place = Some(1);
+    opening.town.facts.towns = &names;
+    let mut screen = Screen::open(opening);
+    screen.play(&[], 399).unwrap();
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), Some(2));
+    assert_eq!(
+        screen.ask(Input::KeyUp(Key::Space)),
+        Some(Ask::Heroes(Heroes::Swap))
+    );
+    let inputs = [
+        timed(400, Input::Press([768, 534])),
+        timed(450, Input::KeyDown(Key::Down)),
+        timed(500, Input::KeyUp(Key::Down)),
+        timed(520, Input::KeyUp(Key::Space)),
+        timed(550, Input::KeyDown(Key::Return)),
+        timed(600, Input::KeyUp(Key::Return)),
+        timed(700, Input::Release([768, 534])),
+    ];
+    screen.play(&inputs, 400).unwrap();
+    assert_eq!(screen.pressed, Some(id::DOWN));
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), None);
+    assert_eq!(screen.switch_place(Input::Click([768, 446])), None);
+    assert_eq!(screen.ask(Input::KeyUp(Key::Space)), None);
+    screen.play(&inputs, 699).unwrap();
+    assert!(!screen.switching());
+    assert!(!screen.exit_pressed);
+    assert_eq!((screen.closed, screen.taken()), (None, 0));
+    let mut shown = Shown::default();
+    screen.over(&mut shown);
+    assert!(!shown.state(id::EXIT).pressed);
+    // The release: the scroll and the late steps; a switch by Down's release again after it.
+    screen.play(&inputs, 700).unwrap();
+    assert_eq!((screen.pressed, screen.list()), (None, (1, Some(1))));
+    assert!(at(&screen, 700).iter().any(|l| l.starts_with("due ")));
+    assert_eq!(screen.switch_place(Input::KeyUp(Key::Down)), Some(2));
+}
+
 /// The screen of the second of three towns (its place 1) with the towns at `after`'s places
 /// after it, the music told.
 fn listed_three<'a>(
@@ -1237,7 +1461,7 @@ fn a_slots_press_switches_with_the_fades_the_load_and_the_late_step() {
     let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);
     let during = [
         timed(400, Input::Press([768, 446])),
-        timed(500, Input::Pointer([1, 1])),
+        timed(500, Input::Press([1, 1])),
     ];
     let err = screen.play(&during, 500).unwrap_err();
     assert_eq!(

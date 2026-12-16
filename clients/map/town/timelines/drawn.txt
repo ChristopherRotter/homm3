@@ -1300,3 +1300,17 @@ transformer-garrison t900 94881420823b72ba
 transformer-garrison t924 c9fb7b3180a013c1
 transformer-garrison t1050 825b6593f2d629b9
 transformer-garrison t1200 85537479ddc655f3
+upgrade-panel-right t150 c0347010ab66d160
+upgrade-panel-right t200 c5945e3faa13fc26
+upgrade-panel-right t250 beac68dc2c470600
+upgrade-panel-right t300 80ddc9712a055b72
+upgrade-panel-right t400 c4043aa050401053
+upgrade-panel-right t700 456085032a376c90
+upgrade-panel-right t800 13e15e6521ec94be
+upgrade-panel-right t1100 25acfa3d77ad2eaf
+upgrade-panel-right t1200 34770a519b14822e
+upgrade-panel-right t1500 fdc88f2cb34a2e85
+upgrade-panel-right t1600 cdad8d21f7bc0910
+upgrade-panel-right t1900 60593556b973fbad
+upgrade-panel-right t2000 7d0f49f3858665b0
+upgrade-panel-right t2200 ab8e218b485da233
