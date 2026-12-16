@@ -66,6 +66,17 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 
 ## Recent sessions
 
+### 2026-12-16 — E31 T6g: the close of increment 6 (in progress)
+
+- A cloud clone at `master` d1d5849 (#1716 merged); the PC's engine set staged; the setup's baseline
+  ran the light gates only. AI-Q91: T6g whole, `cross-lane` (adventure). The world's cost cut
+  (`h3-adventure`'s `state/world.rs` `Sight`: two planes built once a world, a footprint's window a
+  row of eight columns at a time; `Visits::remembered`): an XL world 3.30 → 1.39 ms, no world or
+  game changed (the property `world_sight.rs`; the fair games equal to `master`'s). `master` 3cb54e8
+  (#1717) merged in. **In progress:** the fair sweep (`/home/claude/sweep/fair`, resumable with the
+  same command, `E31-log.md` T6g), then the scoped verifies (ai, adventure), the exit's audit, the
+  checkpoint (the user), the close (archive, README and ADR-0030 point 13 in `shared/`).
+
 ### 2026-12-16 — E31 T6f2: every host's choice of variant
 
 - A cloud clone at `master` dddaeaf (#1708 merged); the PC's engine set staged; the setup's
@@ -94,18 +105,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   E09 T92c note acted on (the Town Portal trap). Scoped verify (ai, original data): all pass but
   `master`'s 4 coverage regions and the original-data example (stopped after 20 minutes, as at
   T6c2b); bench-check passes (`computer-turns-towns-36` +0.79 %). PR #1708.
-
-### 2026-12-15 — E31 T6e4b2: the Grail in the world, the world's cost
-
-- A cloud clone at `master` 11faddd (T6e4b1's #1698 merged); the PC's engine set staged; the
-  setup's baseline verified at once. AI-Q88: T6e4b2 whole; the Grail where the puzzle does not
-  single out a placement on a fit whose view shows nothing known; dug only where the viewer is
-  shown it as its own. The world's Grail from the viewer's puzzle and observation
-  (`state/world/grail.rs`, `WorldShown::grail`), the finder the viewer's; found: property 1 broke
-  on any map with an unseen Obelisk (the world's count): the static map counts them now. `h3 ai
-  computer --worlds` (`h3_sim::computer::play_with`) times a world a computer's command: 0.075 ms
-  on the town map (about 28 % of `choose`'s count), 3.3 ms on XL (a mean turn past 300 ms; the
-  fringe test 61 %: for T6g).
-  No version moved. Checks: the adventure scope's verify with original data, all pass but
-  `check-lane` (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check passes; `h3-sim`'s
-  tests, `h3-cli`'s computer test and the workspace's check pass. PR #1701. The adventure and town lanes told.
