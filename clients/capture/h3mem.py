@@ -573,6 +573,11 @@ TARGET_VTABLES = {DOOR_TARGET_VTABLE: "door", SCUTTLE_TARGET_VTABLE: "scuttle"}
 # vtable 0x643908, the open one at shipyard_dialog_pointer 0x6AA9B0): its boat's frame the DEF
 # item's +0x34 (item 6, stepped by its procedure at the frame deadline, dialog_def_set_frame).
 SHIPYARD_VTABLE, SHIPYARD_DIALOG, SHIPYARD_BOAT, DEF_FRAME = 0x643908, 0x6AA9B0, 6, 0x34
+# E24 M6 T6b (design-m6 §6.32): the University's dialog (university_dialog 0x5EF500, its vtable
+# 0x643BD8) and the game's universities' four skills each (university_skills 0x405E10: the array
+# at game +0x4E3CC's pointer, 16 bytes a University, its index the entrance tile word's bits 13
+# to 24).
+UNIVERSITY_DIALOG, UNIVERSITIES, UNIVERSITY_SIZE = 0x643BD8, 0x4E3CC, 16
 DOORS_CAST, FLY_LEVEL, WATER_WALK_LEVEL = 0x10D, 0x112, 0x116
 MOVE_HERO, NEXT_HERO, QUEST_LOG = 7, 11, 5
 # A path arrow's frame: 0 none, 1 to 25 a move today (green), 26 to 50 a later one (red).
@@ -2973,6 +2978,19 @@ class Mem:
         at = self.u32(game + TILES) + TILE_SIZE * ((tile[2] * side + tile[1]) * side + tile[0])
         self.write_u32(at, count)
         self.write_bytes(at + 0x22, struct.pack("<h", creature))
+
+    def write_university(self, x, y, z=0, skills=()):
+        """Writes a University's four skills (E24 M6 T6b: the engine's, drawn at the map's start)
+        for the object anchored at (x, y, z): its entrance tile's word's bits 13 to 24 index the
+        game's universities (UNIVERSITIES, UNIVERSITY_SIZE bytes each), as `university_skills`
+        0x405E10 reads them."""
+        tile = self.object_at(x, y, z)["tile"]
+        game = self.game()
+        side = self.i32(game + MAP_SIDE)
+        at = self.u32(game + TILES) + TILE_SIZE * ((tile[2] * side + tile[1]) * side + tile[0])
+        index = (self.u32(at) >> 13) & 0xFFF
+        self.write_bytes(self.u32(game + UNIVERSITIES) + UNIVERSITY_SIZE * index,
+                         struct.pack("<4i", *skills))
 
     def recruit_manager(self, dialog):
         """The hire dialog's manager object (the vtable 0x640C70) for the topmost dialog at

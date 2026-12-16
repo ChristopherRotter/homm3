@@ -370,6 +370,7 @@ buy_box = "box64x32.pcx"
 ok = "iOkay.def"
 buy = "iBuy30.def"
 cancel = "iCancel.def"
+pictures = "secsk82.def"
 
 [book]
 schools = ["air", "fire", "water", "earth"]
@@ -488,6 +489,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "OVBUTN2.DEF",
             "PLAYERS.PAL",
             "RESOURCE.DEF",
+            "SECSK82.DEF",
             "SECSKILL.DEF",
             "SLIDERV.PCX",
             "SMALFONT.FNT",

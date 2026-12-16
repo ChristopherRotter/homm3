@@ -135,6 +135,8 @@ pub struct UniversityLayout {
     pub buy: String,
     /// Cancel (`iCancel.def`).
     pub cancel: String,
+    /// The skills' pictures of Buy's right press (`secsk82.def`: `message_box`'s type 20).
+    pub pictures: String,
 }
 
 /// A slot's state for the hero (`university_slot_state` 0x5F0790): its bars' frame and its

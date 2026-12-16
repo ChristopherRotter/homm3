@@ -1660,7 +1660,8 @@ boats = ["AB02_.def", "", "", "", "AB01_.def", "", "", "AB03_.def", "AB01_.def"]
 # 0x5EF500, shared with the town screen's Magic University; `h3_ui::university` lays it out): its
 # two pages' backgrounds (the skills' in the viewing player's colours), the map's and the town's
 # building (`hallelem.def` frame 21), the fonts, the skills' icons and the slots' bars, the
-# resources' pictures (gold's frame 6), the buttons' boxes, OK, Buy and Cancel.
+# resources' pictures (gold's frame 6), the buttons' boxes, OK, Buy and Cancel, the skills'
+# pictures of Buy's right press (`message_box`'s type 20).
 [university]
 background = "univers1.pcx"
 purchase = "univers2.pcx"
@@ -1677,3 +1678,4 @@ buy_box = "box64x32.pcx"
 ok = "iOkay.def"
 buy = "iBuy30.def"
 cancel = "iCancel.def"
+pictures = "secsk82.def"

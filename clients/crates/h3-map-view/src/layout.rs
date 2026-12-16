@@ -393,6 +393,7 @@ impl AdventureLayout {
             (u.ok.as_str(), ".DEF"),
             (u.buy.as_str(), ".DEF"),
             (u.cancel.as_str(), ".DEF"),
+            (u.pictures.as_str(), ".DEF"),
         ]);
         // The message box's (E24 M4 T1a).
         let m = &self.message;

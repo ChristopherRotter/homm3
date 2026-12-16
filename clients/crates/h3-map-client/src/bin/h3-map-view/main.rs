@@ -6,7 +6,8 @@ use std::process::ExitCode;
 
 use h3_map_client::{
     army, book, connect, creature, gate, hall, hero, meeting, play, records, recruit, render,
-    sequences, situation, split, thieves_window, town, town_frames, town_window, window,
+    sequences, situation, split, thieves_window, town, town_frames, town_window, university,
+    window,
 };
 
 const USAGE: &str = "\
@@ -136,6 +137,15 @@ commands:
           recruit, cancel, amount, card:<i>, left, right, background, or <x>,<y>),
           type:<characters>, key:<backspace|home|end|enter|escape|m>. Open: alone on a black
           screen, the original's profile, its box and what it holds printed; an answer printed.
+  university <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
+          [--input <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the map's University dialog (E24 M6 T6b) the engine opens when Red's hero <k>
+          (default 0) of the situation's map begun with the repository's packs steps one tile
+          onto a University, after the inputs in their order: hover:<spot>, click:<spot>,
+          press:<spot>, rpress:<spot>, release, rrelease (a spot ok, buy, cancel, gold, chosen,
+          icon:<i>, background, box, or <x>,<y>), key:<enter|escape>; the engine's four skills
+          first. Open: alone on a black screen, the original's profile, its boxes, page and
+          status line printed; closed: the hero's skills and the treasury.
   hero <situation.toml> --out <png> [--hero <k>] [--input <input>]... [--shown <group>,<frame>]
        [--pointer <x>,<y>] [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the map's hero screen (E24 M6 T3b1) of Red's hero <k> (default 0) of the
@@ -355,6 +365,15 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some((command, rest)) if command == "university" => {
+            match university::Options::parse(rest) {
+                Ok(options) => university::run(&options),
+                Err(message) => {
+                    eprintln!("{message}");
+                    ExitCode::from(2)
+                }
+            }
+        }
         Some((command, rest)) if command == "split" => match split::Options::parse(rest) {
             Ok(options) => split::run(&options),
             Err(message) => {

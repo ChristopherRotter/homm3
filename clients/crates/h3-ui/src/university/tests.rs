@@ -28,6 +28,7 @@ fn look() -> UniversityLayout {
         ok: s("iOkay.def"),
         buy: s("iBuy30.def"),
         cancel: s("iCancel.def"),
+        pictures: s("secsk82.def"),
     }
 }
 
