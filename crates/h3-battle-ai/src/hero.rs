@@ -26,7 +26,7 @@ use h3_kernel::arith::X87;
 
 use crate::casts::{self, Scanner, Spell};
 use crate::order;
-use crate::retreat;
+use crate::retreat::{self, Asker};
 use crate::spells::{Candidate, Kind, SpellContext, has_spell};
 
 /// The choice's draw (0x43CA60: `random(75, 100)`), per spell with a value.
@@ -42,8 +42,9 @@ const CASTS: i32 = 7;
 /// with the test's answer ([`choose`]). With BAT-QUIRK-25 (survey slip 26) the choice reads what
 /// the test's predictions left, when it got that far ([`SpellContext::after_retreat`]). The
 /// policy plays any side as the computer's: the original's tests for a human side are not asked
-/// (ADR-0027 point 8), but with `human` the retreat test is asked as for a human's side
-/// ([`retreat::asked`]: [`crate::Decision::human`]'s). The spells in `refused` are left out of
+/// (ADR-0027 point 8), but with `asker`'s `human` the retreat test is asked as for a human's side
+/// ([`retreat::asked`]: [`crate::Decision::human`]'s), with its facts when given
+/// ([`crate::Decision::facts`]). The spells in `refused` are left out of
 /// the choice: the fair actor's casts the battle refused (E26's checkpoint; the original's
 /// all-seeing computer leaves none out). With the cast its spell.
 // rule: BAT-AI-017
@@ -51,7 +52,7 @@ pub(crate) fn cast(
     state: &BattleState,
     ruleset: &BattleRuleset,
     (id, side): (StackId, BattleSide),
-    (human, refused): (bool, &[SpellId]),
+    (asker, refused): (Asker, &[SpellId]),
     rng: &mut Rng,
 ) -> Option<(SpellId, Command)> {
     let hero = state.hero(side)?;
@@ -65,7 +66,7 @@ pub(crate) fn cast(
     let ctx = computer::context(state, ruleset, side);
     let mut sc = SpellContext::new(state, ruleset, (&ctx, side), rng);
     let slips = ruleset.quirks().is_enabled(ORIGINAL_AI_SLIPS);
-    let answer = retreat::asked(state, ruleset, (side, human), rng, slips);
+    let answer = retreat::asked(state, ruleset, (side, asker), rng, slips);
     if let Some(predicted) = answer.predicted {
         sc.after_retreat(&predicted);
     }

@@ -2,9 +2,10 @@
 //! ADR-0030 point 7): what the original's retreat test reads of a computer side's hero beyond the
 //! battle (`ai_retreat_test` 0x41E570: its experience, its artifacts' worth, a town of its owner
 //! with a Tavern to hire it again; [`retreat_facts`], CPU-ANS-011), which the game's battle setup
-//! takes for such a side, and since E24 M8 T6c for a human's side too (`BattleSetup.retreat`,
-//! GAM-BAT-015, MCL-Q111 (a'): Auto Combat's question; the battle part's retreat test,
-//! BAT-AI-001, reads them); and the attacker's split before a battle with a human side
+//! takes for such a side (`BattleSetup.retreat`, GAM-BAT-015; the battle part's retreat test,
+//! BAT-AI-001, reads them), and since E24 M8 T6c a host for a human's side when it decides for
+//! it (`GameState::battle_retreat_facts`, MCL-Q111 as the user refined it: Auto Combat's
+//! question, a quick combat's); and the attacker's split before a battle with a human side
 //! (`ai_battle_army_split` 0x42DB20 with `ai_army_split_into_free_slots` 0x42DD70; [`split`],
 //! [`before_attack`], CPU-ANS-012), which the original makes inside the battle's start and a
 //! human makes in the hero screen before the attacking move: the walk gives it as an errand of
@@ -32,8 +33,8 @@ use crate::{GameRuleset, GameState};
 mod tests;
 
 /// The facts of the retreat test for `hero`, the hero of a side (a computer's; since E24 M8 T6c a
-/// human's too, GAM-BAT-015) whose player is `player`
-/// (the side's: in a siege an ally's visitor defends, the town's owner) and whose own owner is
+/// human's too, for its host: `GameState::battle_retreat_facts`) whose player is `player` (the
+/// side's: in a siege an ally's visitor defends, the town's owner) and whose own owner is
 /// `owner`, in a battle at `town` when it is a siege (`ai_retreat_test` 0x41E570 at 0x41E626 to
 /// 0x41E6E2 and 0x41E739 to 0x41E81E; CPU-ANS-011), all but the victory condition's, which the
 /// game sets for every side (GAM-VIC-009):

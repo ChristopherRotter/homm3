@@ -20,6 +20,7 @@
 use h3_battle::computer::{self, Planned};
 use h3_battle::{BattleSide, BattleState, StackFlags, StackId, StackTraits};
 use h3_content_battle::BattleRuleset;
+use h3_contracts::RetreatFacts;
 use h3_kernel::Rng;
 use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, X87};
 
@@ -73,18 +74,32 @@ pub(crate) fn test(
     rng: &mut Rng,
     slips: bool,
 ) -> Answer {
-    asked(state, ruleset, (side, false), rng, slips)
+    asked(state, ruleset, (side, Asker::default()), rng, slips)
 }
 
-/// [`test`] for `side` as the original asks it of a side whose player is `human` (the side's
-/// +0x54A4, 0x41E590): such a side skips the Easy and Normal gate and its draw. The policy plays
-/// every side as the computer's (ADR-0027 point 8, [`test`]); [`crate::Decision::human`] asks it
-/// as the original does for a human's side the computer plays under Auto Combat (E17 M6 T5b2).
+/// Whom the retreat test is asked for (E24 M8 T6c): a side whose player is `human` or not (the
+/// side's +0x54A4, [`crate::Decision::human`]), with the side's retreat `facts` when the caller
+/// gives them ([`crate::Decision::facts`]), else the battle's ([`computer::retreat_facts`]).
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Asker {
+    /// The side's player is human.
+    pub(crate) human: bool,
+    /// The side's retreat facts in place of the battle's.
+    pub(crate) facts: Option<RetreatFacts>,
+}
+
+/// [`test`] for `side` as the original asks it of a side whose player is human (the side's
+/// +0x54A4, 0x41E590; [`Asker::human`]): such a side skips the Easy and Normal gate and its draw.
+/// The policy plays every side as the computer's (ADR-0027 point 8, [`test`]);
+/// [`crate::Decision::human`] asks it as the original does for a human's side the computer plays
+/// under Auto Combat (E17 M6 T5b2). The facts are [`Asker::facts`] when given (a human side's,
+/// which the game's battle keeps at their default: its host computes them, E24 M8 T6c), else the
+/// battle's.
 // rule: BAT-AI-024
 pub(crate) fn asked(
     state: &BattleState,
     ruleset: &BattleRuleset,
-    (side, human): (BattleSide, bool),
+    (side, asker): (BattleSide, Asker),
     rng: &mut Rng,
     slips: bool,
 ) -> Answer {
@@ -93,13 +108,15 @@ pub(crate) fn asked(
         return no;
     }
     let difficulty = computer::difficulty(state);
-    if !human
+    if !asker.human
         && (difficulty == 0
             || (difficulty == NORMAL && rng.range_inclusive(DRAW.0, DRAW.1) <= NO_AT_MOST))
     {
         return no;
     }
-    let facts = computer::retreat_facts(state, side);
+    let facts = asker
+        .facts
+        .unwrap_or_else(|| computer::retreat_facts(state, side));
     if !state.may_retreat(side) || facts.wanted || !facts.tavern {
         return no;
     }
