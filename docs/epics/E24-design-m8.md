@@ -2347,10 +2347,12 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   hidden }` tells the owners.
 - **The tactics** (GAM-BAT-009 amended): the flag denies the phase only in a battle not hidden
   (0x462CE8); a hidden battle's phase runs, its human side's placed by the host's computer.
-- **The human sides' retreat facts** (GAM-BAT-015 amended; MCL-Q111 (a'), the user's): built for
-  every side with a hero. E31 T4c built them for a computer's side alone, and the default never
-  retreats, so the question and the offer would never come in a game (§5.36). `leave_question`
-  (the computer's question at its Ballista's turn) stays the computer sides'.
+- **The human sides' retreat facts** (GAM-BAT-015 amended; MCL-Q111 (a'), the user's, refined by
+  the user the same day, stage 2b): E31 T4c built them for a computer's side alone, and the
+  default never retreats, so the question and the offer would never come in a game (§5.36). The
+  battle keeps them so; a host computes a human side's when it decides for it, from the game's
+  state (nothing they read changes during a battle), and passes them to the decision (below).
+  `leave_question` (the computer's question at its Ballista's turn) stays the computer sides'.
 - Unchanged: `BattleSetup::human` stays set for a hidden battle's human sides (the rules that read
   the player itself, `installation.md` §7.67). BAT-END-004's summary ("a human's side … fought to
   its end") is the battle lane's: an inbox note at the build. The replays and bot reports are
@@ -2363,6 +2365,17 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   its bound, a setting a seat may send out of turn, is stage 3's). The replay format v41 writes it
   `<player> quick-combat on|off`. The clients' matches take `hidden` mechanically (`hidden: _`,
   `..`, `false` in the tests' literals).
+- **As built (stage 2b), the facts** (the user, 2026-12-16: stage 2 built them at every battle's
+  start for every side with a hero, about 540 000 Ir a battle with a human hero, `start::valued`'s
+  record of the player, +274 % on `siege-towns-36`, and the RL batches mark both sides human, so
+  every RL battle paid for facts nothing there reads): the start computes a computer side's alone
+  again (`wanted` every side's), as before T6c. `GameState::battle_retreat_facts(&self, rules,
+  player) -> Option<RetreatFacts>` gives the facts of the side `player` owns in its battle (its
+  hero's, as the start computes a computer side's: the side's player, the hero's owner, a
+  siege's town found by the battle's tile as `end_battle` finds it; `wanted` the battle's own;
+  none without a battle or a hero on the side). The battle lane's `h3_battle_ai::Decision::facts(
+  self, RetreatFacts) -> Self` (`cross-lane`) makes the retreat test (the stack's and the hero's
+  cast's) read them in place of the battle's. A host may keep them for the battle.
 
 **The wire and the server** (stage 3; `cross-lane`, the server lane's; protocol v144):
 
@@ -2382,11 +2395,13 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   each played as the seat's command numbered `seq`. `NoQuestion {}` without one.
 - **`ServerMessage::GameAsked { seq, question }`** with `GameQuestion::Retreat {}` or `Offer {
   price }` (the hero's name is the seat's own view's).
-- **The computer for a human's side:** `Bot::human(state, ruleset, side, asking) -> Result<Command,
-  GameQuestion>`, `asking` either `Turn { cast, may_ask }` or `Answer { asked, ok }`; a default
-  method (the battle session's `RandomBot` keeps its own command). `ComputerBot` implements it as
+- **The computer for a human's side:** `Bot::human(state, ruleset, (side, facts), asking) ->
+  Result<Command, GameQuestion>`, `asking` either `Turn { cast, may_ask }` or `Answer { asked, ok
+  }`; a default method (the battle session's `RandomBot` keeps its own command). `ComputerBot` implements it as
   `Local::auto_choice` and `answered` decide (§5.36): `h3_battle_ai::Decision::new(..,
-  Sight::AllSeeing, ..).human()` from its stream (the game's secret `StreamId::AGENT`, never
+  Sight::AllSeeing, ..).human().facts(facts)`, `facts` the session's
+  `GameState::battle_retreat_facts` for the side's player (stage 2b: `Bot::human` sees the battle
+  alone), from its stream (the game's secret `StreamId::AGENT`, never
   journaled), all-seeing whatever the offer's sight for the unowned sides (MCL-Q98 (b)). A refused
   choice is replaced as `tried` orders it (§5.42: Defend, then the legal commands but the
   leavings). The two copies of the decision (the server's, the in-process host's) stay apart:
@@ -2429,6 +2444,10 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   the original's; a connection for its own player at the start of its play (each join's first
   snapshot, as `play_run`) and at each change (as `system_options_run`). Not checked against
   `legal` (not listed there).
+- **The facts** (stage 2b): `Local::auto_choice` and `answered` give the decision the side's
+  retreat facts, `.human().facts(..)` from `GameState::battle_retreat_facts` for the player (Auto
+  Combat in a shown battle and the hidden battle's turns alike); the host may keep them for the
+  battle.
 - **The hot seat's hidden battle** (`Local::settle`, after `sides`): a hidden battle's human side
   to act is played as Auto Combat's turn with the cast asked (`auto_choice(player, true,
   may_ask)`, `auto_played`), `may_ask` the host's per battle; a question stops the settle and is

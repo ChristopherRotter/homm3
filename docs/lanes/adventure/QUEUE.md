@@ -32,11 +32,13 @@ round trip). **Depends on:** T29a, T23. **Status:** ready.
   `GameObservation::quick_combat` (its owner's alone; a world keeps the viewer's own),
   `GameEvent::BattleStarted::hidden`. `start_battle`: hidden when every human side's player has it
   on (GAM-BAT-017 new; GAM-BAT-016 its no-human case), decided before the tactics, which a hidden
-  battle keeps (GAM-BAT-009 amended); every side with a hero gets its retreat facts, a human
-  side's too (GAM-BAT-015 amended, MCL-Q111 (a')). Game state hash v50; replay format v41
+  battle keeps (GAM-BAT-009 amended); a computer side's retreat facts as before, a human side's
+  computed by its host at its decision with the new `GameState::battle_retreat_facts` (GAM-BAT-015
+  amended, MCL-Q111 as the user refined it, stage 2b). Game state hash v50; replay format v41
   (`<player> quick-combat on|off`, `h3-files`, `h3-sim`'s `replay.rs`); the 183 golden replays
   re-recorded (hash lines and versions alone), `h3-server`'s `tests/record.rs` pin; protocol v144's
-  mirrors. Bench: `siege-towns-36` re-baselined (the human sides' facts, `retreat_facts`).
+  mirrors. Bench: `siege-towns-36` back to `master`'s baseline (stage 2b: no human side's facts
+  at a battle's start).
 
 - 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`, `cross-lane` with the user's consent;
   **in your paths; for your review, nothing to do**): Gelu's and Dracon's upgrade specialty (the
