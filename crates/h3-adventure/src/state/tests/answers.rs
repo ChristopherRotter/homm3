@@ -25,39 +25,43 @@ const DIPLOMACY: SkillId = SkillId::from_raw(0);
 
 type Rules = (Ruleset, AdventureRuleset);
 
-/// [`crate::testing::movement_rules`] (faithful, seven slots) with AI values and costs: the
-/// pikeman 100 for 20 gold, the gnoll 50 for 3 wood, the peasant 10 for 5 gold, the wolf 0;
-/// five more creatures `t:c0` to `t:c4` to fill an army; Diplomacy's join bonus 1, 2, 3.
+/// [`crate::testing::movement_rules`] (faithful, seven slots) with [`priced`]'s creatures and
+/// Diplomacy.
 fn rules() -> Rules {
-    movement_rules_edited(true, 16, |core: &mut ContentPack| {
-        let set = |c: &mut CreatureDef, ai_value, cost: Vec<(&str, u32)>| {
-            c.info.ai_value = ai_value;
-            c.info.cost = cost.into_iter().map(|(k, a)| (key(k), a)).collect();
-        };
-        set(&mut core.creatures[0], 100, vec![("t:gold", 20)]);
-        set(&mut core.creatures[1], 50, vec![("t:wood", 3)]);
-        set(&mut core.creatures[2], 10, vec![("t:gold", 5)]);
-        for i in 0..5 {
-            core.creatures.push(CreatureDef {
-                key: key(&format!("t:c{i}")),
-                speed: 5,
-                info: CreatureInfoDef {
-                    ai_value: 1,
-                    ..CreatureInfoDef::default()
-                },
-            });
-        }
-        core.skills.push(SecondarySkillDef {
-            key: key("t:diplomacy"),
-            name: "Diplomacy".into(),
-            levels: [1, 2, 3].map(|level| vec![HeroEffectDef::JoinBonus { level }]),
+    movement_rules_edited(true, 16, priced)
+}
+
+/// The core's AI values and costs: the pikeman 100 for 20 gold, the gnoll 50 for 3 wood, the
+/// peasant 10 for 5 gold, the wolf 0; five more creatures `t:c0` to `t:c4` to fill an army;
+/// Diplomacy's join bonus 1, 2, 3 (E12 T31: the monster query's tests too).
+pub(super) fn priced(core: &mut ContentPack) {
+    let set = |c: &mut CreatureDef, ai_value, cost: Vec<(&str, u32)>| {
+        c.info.ai_value = ai_value;
+        c.info.cost = cost.into_iter().map(|(k, a)| (key(k), a)).collect();
+    };
+    set(&mut core.creatures[0], 100, vec![("t:gold", 20)]);
+    set(&mut core.creatures[1], 50, vec![("t:wood", 3)]);
+    set(&mut core.creatures[2], 10, vec![("t:gold", 5)]);
+    for i in 0..5 {
+        core.creatures.push(CreatureDef {
+            key: key(&format!("t:c{i}")),
+            speed: 5,
+            info: CreatureInfoDef {
+                ai_value: 1,
+                ..CreatureInfoDef::default()
+            },
         });
-    })
+    }
+    core.skills.push(SecondarySkillDef {
+        key: key("t:diplomacy"),
+        name: "Diplomacy".into(),
+        levels: [1, 2, 3].map(|level| vec![HeroEffectDef::JoinBonus { level }]),
+    });
 }
 
 /// A monster of `count` `creature` at `(x, y)`, blocking and visited there, with a treasure of
 /// 500 gold.
-fn monster_at(x: u16, y: u16, creature: CreatureTypeId, count: u32) -> ObjectSetup {
+pub(super) fn monster_at(x: u16, y: u16, creature: CreatureTypeId, count: u32) -> ObjectSetup {
     ObjectSetup {
         scenery: Default::default(),
         anchor: Pos::new(x, y, 0),
@@ -108,19 +112,19 @@ fn state(
 
 /// Sets the aggression of the monster at object index `index` (drawn by its disposition when
 /// the game was built).
-fn set_aggression(state: &mut AdventureState, index: usize, aggression: i8) {
+pub(super) fn set_aggression(state: &mut AdventureState, index: usize, aggression: i8) {
     let map = Arc::make_mut(&mut state.map);
     map.objects[index].monster.as_mut().unwrap().aggression = aggression;
 }
 
 /// Sets whether the monster at object index `index` never flees.
-fn set_never_flees(state: &mut AdventureState, index: usize) {
+pub(super) fn set_never_flees(state: &mut AdventureState, index: usize) {
     let map = Arc::make_mut(&mut state.map);
     map.objects[index].monster.as_mut().unwrap().never_flees = true;
 }
 
 /// Details with Diplomacy at `level` (none for 0).
-fn diplomat(level: u8) -> Arc<HeroDetails> {
+pub(super) fn diplomat(level: u8) -> Arc<HeroDetails> {
     Arc::new(HeroDetails {
         hero_type: HeroTypeId::from_raw(0),
         level: 1,
@@ -139,12 +143,12 @@ fn diplomat(level: u8) -> Arc<HeroDetails> {
 }
 
 /// The store of [`HERO`] with these details (the store is by id: hero 0's details unused).
-fn store(details: Arc<HeroDetails>) -> Vec<Arc<HeroDetails>> {
+pub(super) fn store(details: Arc<HeroDetails>) -> Vec<Arc<HeroDetails>> {
     vec![diplomat(0), details]
 }
 
 /// Moves [`HERO`] along `path` with the store `heroes`: the outcome and the events.
-fn walk(
+pub(super) fn walk(
     rules: &Rules,
     state: &mut AdventureState,
     heroes: &[Arc<HeroDetails>],

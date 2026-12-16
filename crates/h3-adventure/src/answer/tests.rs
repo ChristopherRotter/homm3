@@ -213,7 +213,7 @@ fn the_temper_adds_the_step_the_sympathy_and_diplomacy_one_higher_on_easy() {
             &core,
             (&army(stacks), details),
             wanderer(PIKEMAN, 10, 5),
-            difficulty,
+            difficulty == 0,
         )
     };
     // Power 1 230 against a strength of 1 000: St 0; Sy 2; no Diplomacy (Normal).
@@ -242,7 +242,7 @@ fn the_temper_adds_the_step_the_sympathy_and_diplomacy_one_higher_on_easy() {
     // A peasant against 1 000: St −3, Sy 0, L 2.
     assert_eq!(temper(&[(PEASANT, 1)], Some(&advanced), 4).charisma, -1);
     // A monster of strength 0 counts as r ≥ 7.
-    let stones = Temper::new(&core, (&army(&[]), None), wanderer(STONE, 4, 1), 1);
+    let stones = Temper::new(&core, (&army(&[]), None), wanderer(STONE, 4, 1), false);
     assert_eq!(stones.charisma, 11);
 }
 

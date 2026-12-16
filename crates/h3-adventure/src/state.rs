@@ -188,6 +188,7 @@ pub use markets::{
     ArtifactSale, ArtifactSaleOffer, MarketOffers, MarketPurchase, MarketWindow, Sale, SaleOffer,
     StockEntry, TradeOffer,
 };
+pub use monsters::{GlanceAnswer, MonsterGlance};
 pub(crate) use monsters::{Room, join_at, room};
 pub(crate) use occupancy::{Added, Occupancy};
 pub(crate) use passage::{Fog, Mode, Node, Side};

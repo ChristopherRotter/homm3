@@ -48,20 +48,21 @@ pub(crate) struct Wanderer {
 
 impl Temper {
     /// The temper of `monster` toward a hero with `army` and `details` (none: Attack, Defense
-    /// and Diplomacy 0), in a game of difficulty `difficulty` (ADV-MON-007; survey §3.1, the
-    /// executable's 0x4A7740): St from the ratio r of the hero's power ([`power`]) to the
-    /// monster's strength (its creature's AI value times its count), both stored as floats and
-    /// divided in single precision: 11 from r ≥ 7, ⌊2r − 2⌋ from r ≥ 1, −1 above 0.5, −2 above
-    /// 0.333, else −3 (D-8: −2 at exactly 0.5; a monster of strength 0 counts as r ≥ 7); Sy
-    /// ([`sympathy`]); L the hero's join bonus (`h3_heroes::join_bonus`: Diplomacy), one higher
-    /// on Easy, the difficulty 0, at most 3 (D-10: every player's, where the original raises a
-    /// human player's only).
+    /// and Diplomacy 0) (ADV-MON-007; survey §3.1, the executable's 0x4A7740): St from the ratio
+    /// r of the hero's power ([`power`]) to the monster's strength (its creature's AI value times
+    /// its count), both stored as floats and divided in single precision: 11 from r ≥ 7,
+    /// ⌊2r − 2⌋ from r ≥ 1, −1 above 0.5, −2 above 0.333, else −3 (D-8: −2 at exactly 0.5; a
+    /// monster of strength 0 counts as r ≥ 7); Sy ([`sympathy`]); L the hero's join bonus
+    /// (`h3_heroes::join_bonus`: Diplomacy), one higher, at most 3, when `easy_raise`: the visit
+    /// raises it on Easy, the difficulty 0 (D-10: every player's, where the original raises a
+    /// human player's only); since E12 T31 Visions' answer leaves it out under `ADV-QUIRK-82`
+    /// (ADV-INF-006, [`crate::AdventureState::monster_glance`]).
     // rule: ADV-MON-007
     pub(crate) fn new(
         core: &Ruleset,
         (army, details): (&[ArmyStack], Option<&HeroDetails>),
         monster: Wanderer,
-        difficulty: u8,
+        easy_raise: bool,
     ) -> Self {
         let strength = u64::from(ai_value(core, monster.creature)) * u64::from(monster.count);
         let ratio = X87::int(power(core, army, details))
@@ -71,7 +72,7 @@ impl Temper {
         let step = ratio.map_or(11, strength_step);
         let sympathy = sympathy(core, army, monster.creature);
         let bonus = details.map_or(0, |details| join_bonus(details, core));
-        let diplomacy = if difficulty == 0 {
+        let diplomacy = if easy_raise {
             bonus.saturating_add(1).min(MAX_JOIN_BONUS)
         } else {
             bonus

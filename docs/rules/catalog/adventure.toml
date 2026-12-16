@@ -5432,6 +5432,37 @@ numeric  = "integer"
   note       = "Regression tests: crates/h3-adventure/src/visions/tests.rs (the level by the cast and the creature, the radius by the effect, the Power and the least radius, the tiles held strictly on the hero's level); crates/h3-game/src/tests/visions.rs (a viewer's seers, its own heroes with a level; the best level among the reaches that hold a tile)."
 
 [[rule]]
+id       = "ADV-INF-006"
+title    = "Visions' monster query: the count and the answer to one hero"
+context  = "adventure"
+status   = "implemented"
+summary  = "A player asks, naming one of its heroes on the map (the hero its client has selected; the state keeps none, E12 decision 18), what Visions shows of the wandering monster on a tile: the monster's count as it stands (the creatures a battle left on it, else the map's) and its answer to that hero, the visit's first (ADV-MON-007: fight, flee, join, or join for a price, the creature's cost in the monsters' price resource times the count, 0 for a creature that costs none of it), before the visit's room and treasury tests. The answer reads the hero's army and details and the game's difficulty as the visit does, but without the visit's Easy raise of Diplomacy under `ADV-QUIRK-82` (`fix-optional`, on in `faithful`: on Easy the popup may say fight or for gold where the visit offers to join; off, the visit's own answer). Answered only when the hero is the player's on the map, the object a step onto the tile meets is a monster the player sees (a tile of it explored or on its fringe, as its observation shows a monster: ADV-FOG-006, E08 decision 40) and the hero's Visions reach holds the tile (ADV-INF-005: a level from the day's cast or a Visions creature, strictly inside, on the hero's level); otherwise nothing, every failure alike. A look: at any time, outside the player's turn and with a decision open too, and it changes nothing. Another viewer sees the monster's creature and count word only (ADV-FOG-006). E12 T31: `h3_game::monster_glance` (`AdventureState::monster_glance`, `MonsterGlance`, `GlanceAnswer`); on the wire `GameQuery::Monster` answered by `GameAnswer::Monster` (`h3-protocol` v144)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 2.2, A-70; E12's increment 3 design note section 44): monster_popup 0x417150, read to 0x41733F: only the screen player's selected hero (game_screen_player +4) with a Visions level (hero_visions_level 0x4E5DE0) and the monster in its reach (hero_visions_reach 0x4E5E10) shows the exact count and the answer by monster_visit_decision 0x4A7740's thresholds (the aggression against the power step, monster_popup_power_step 0x4A76C0, plus Diplomacy plus sympathy; join free at most Diplomacy + sympathy + 1, for gold at most 2 x Diplomacy + sympathy + 1, flee unless it never flees or equals the sum), the price the creature's gold cost times the count, without the visit's Easy raise of a human's Diplomacy (+1 at 0x4A787E)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "observation"
+  ref        = "Batch MOB-1's row 5 (experiments/results/E12-batch-MOB-1e.md, MOB-1-5b, E12 T10): Easy, a hero with Basic Diplomacy and 5 Angels after a cast of Visions, 20 Goblins of aggression 3: the popup offers the join for gold (800) where the visit then asks the free join (ADVEVENT 86, no gold paid): Diplomacy counted, Easy's +1 not"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "CGCreature's popup asks its visit's function (takenAction), which lacks the Easy raise (D-10): the answer the visit's own (survey E12-objects.md section 2.4)"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 17, 18 and 61; E12's increment 3 design note section 44; ADV-QUIRK-82"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/glance.rs (each level and a Visions creature without a cast; the strict edge and another level; a monster unseen, on the fringe and explored; another viewer, a hero not on the map, no monster, off the map; each answer against the visit's offer with its price; the count and price as the monster stands; Easy with the quirk on and off); crates/h3-game/src/tests/visions.rs (the game's query: the actor, a look outside the turn, the state's hash unchanged); crates/h3-protocol/src/tests/game_query.rs (the wire's round trip)."
+
+[[rule]]
 id       = "ADV-INF-012"
 title    = "The information objects' kinds: the Eye of the Magi, the Hut of the Magi, the Cover of Darkness"
 context  = "adventure"
