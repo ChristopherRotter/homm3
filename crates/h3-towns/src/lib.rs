@@ -35,7 +35,7 @@
 //! learns there ([`teaches`]; E09 T48a), the spell points a town gives ([`refills`], [`vortex`];
 //! E09 T49a1). Increment 7: the Lighthouse's towns ([`has_lighthouse`]; E09 T68c), the Necromancy's
 //! towns part ([`necromancy_points`]; E09 T69a), the creature upgrade ([`town_upgrades`],
-//! [`upgrade_price`]; E09 T70). Increment 8: the puzzle map's arithmetic, the count, the ranks
+//! [`upgrade_price`]; E09 T70; a specialty's target, [`upgrade_targets`], E09 T92d). Increment 8: the puzzle map's arithmetic, the count, the ranks
 //! and their pieces, the view's origin and its shown tiles ([`PuzzleParams::uncovered`],
 //! [`PuzzleParams::ranks`], [`Puzzle::pieces`], [`PuzzleParams::origin`],
 //! [`PuzzleParams::shown`]; E09 T81a). Increment 9: the town's name, drawn at the game's build
@@ -144,7 +144,7 @@ pub use setup::{
 pub use siege::{defender_bonus, fort_level, siege, siege_obstacles};
 pub use store::{MAX_TOWNS, TownFacts, Towns};
 pub use tavern::check_hire;
-pub use upgrade::{TownUpgrades, town_upgrades, upgrade_price};
+pub use upgrade::{TownUpgrades, town_upgrades, upgrade_price, upgrade_targets};
 pub use view::{Counts, has_tavern};
 pub use visit::{BuildingVisit, VisitGain, building_visit};
 pub use week::{
@@ -190,5 +190,7 @@ pub const TOWN_STATE_HASH_VERSION: u32 = 6;
 /// `castle_gate`, `owner_morale` and `owner_luck` (TWN-HBL-002, design §142). v13 (E31 T5h,
 /// `cross-lane`, AI-Q74): each record's puzzle's covered tiles (TWN-HBL-002, CPU-STA-009). v14
 /// (E09 T88): the Castle Gate's computer points in the parameters (TWN-CGT-002, design §166) and
-/// each record's names (TWN-NAM-001, design §162).
-pub const TOWN_RULESET_HASH_VERSION: u32 = 14;
+/// each record's names (TWN-NAM-001, design §162). v15 (E12 T29b, `cross-lane`, E12 decisions 20
+/// and 64): without Visions' factor, least radius and creatures, the adventure part's since E12
+/// T28a (ADV-INF-005; E12's increment 3 design note §43).
+pub const TOWN_RULESET_HASH_VERSION: u32 = 15;

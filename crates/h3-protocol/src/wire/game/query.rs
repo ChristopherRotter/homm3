@@ -6,7 +6,7 @@
 //! since v74 (E09 T39b2) the Thieves' Guild (`h3_game::thieves_guild`), since v111 (F4,
 //! MCL-Q88) a hero's route to a tile past today's reach (`h3_game::legal_route`, [`Route`]) and
 //! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]), since v139
-//! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]) and since v143 (E24
+//! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]) and since v144 (E24
 //! M6 T5f2) a cast's targets (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
@@ -78,7 +78,7 @@ pub enum GameQuery {
     },
     /// Where the player's hero `hero` may cast `spell` now, a spell with a target (Scuttle Boat,
     /// Dimension Door, Town Portal from Advanced), or why not whatever its target
-    /// (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`; GAM-SPL-001, v143): asked
+    /// (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`; GAM-SPL-001, v144): asked
     /// as the spell book closes on such a spell (E24 M6 T5f2), its target dialog's cursor or its
     /// town list the targets.
     CastTargets {
@@ -153,7 +153,7 @@ pub enum GameAnswer {
         /// owns it or plays the ally's hero visiting it (`h3_game::town_screen`).
         screen: Option<TownScreen>,
     },
-    /// A cast's targets (v143).
+    /// A cast's targets (v144).
     CastTargets {
         /// The hero asked about.
         hero: u16,

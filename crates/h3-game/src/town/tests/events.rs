@@ -428,3 +428,79 @@ fn day_1_s_town_events_fire_inside_the_build() {
     .unwrap();
     assert!(later.town_events_at_start(RED).is_empty());
 }
+
+// covers: TWN-EVT-001, TWN-EVT-002, TWN-EVT-003, GAM-CAL-004
+#[test]
+fn day_1_s_start_events_are_kept_whole_as_a_later_turn_start_tells_them() {
+    let rules = priced();
+    // E09 T92a (MCL-Q311 (a)): red's town event and a map's timed event for both players on
+    // `day`, blue's town event too.
+    let on = |day: u16| {
+        let mut setup = with_events(&rules, vec![event(&[RED], day, 0, 1000, &[SILO_SLOT])]);
+        setup.towns[1].events = vec![event(&[BLUE], day, 0, 300, &[])];
+        setup.events = vec![TimedEventSetup {
+            players: vec![RED, BLUE],
+            human: true,
+            computer: false,
+            first_day: day,
+            interval: 0,
+            resources: vec![(GOLD, 100)],
+            message: 3,
+        }];
+        setup
+    };
+    let game = GameState::new(&rules, &on(1), 7).unwrap();
+    let kept = game.start_events();
+    // Day 2's turn start of the same events tells them with a sink: the same, after its
+    // `TurnStarted`, which the build keeps not.
+    let mut later = GameState::new(&rules, &on(2), 7).unwrap();
+    assert!(later.start_events().is_empty());
+    end(&rules, &mut later, RED);
+    let events = end(&rules, &mut later, BLUE);
+    let start = events
+        .iter()
+        .position(|e| *e == GameEvent::TurnStarted { player: RED })
+        .unwrap();
+    assert_eq!(kept, &events[start + 1..]);
+    // In the order they fired: the map's event after its gain, the town's after its gain, then
+    // its build with the views it told.
+    let gained = |amount| GameEvent::ResourceGained {
+        player: RED,
+        resource: GOLD,
+        amount,
+    };
+    assert_eq!(
+        kept[..4],
+        [
+            gained(100),
+            GameEvent::TimedEventFired {
+                player: RED,
+                event: 3,
+            },
+            gained(1000),
+            GameEvent::TownEventFired {
+                player: RED,
+                town: T0,
+                event: 0,
+            },
+        ]
+    );
+    assert_eq!(
+        kept[4],
+        GameEvent::TownBuilt {
+            player: RED,
+            town: T0,
+            building: building(SILO),
+            event: Some(0),
+        }
+    );
+    assert!((kept[5..].iter()).any(|e| matches!(e, GameEvent::TownChanged { player: RED, .. })));
+    // The first group's (red's) alone, each its owner's: blue's fire at its own turn start.
+    assert!((kept.iter()).all(|e| project(e, Viewer::Player(RED)) == Some(*e)));
+    assert!((kept.iter()).all(|e| project(e, Viewer::Player(BLUE)).is_none()));
+    // A fork keeps them; each world its viewer's projection.
+    assert_eq!(game.clone().start_events(), kept);
+    let world = |viewer| game.world(&rules, viewer, crate::tests::world::WORLD_SEED);
+    assert_eq!(world(RED).start_events(), kept);
+    assert!(world(BLUE).start_events().is_empty());
+}

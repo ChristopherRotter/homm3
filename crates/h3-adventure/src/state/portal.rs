@@ -3,7 +3,10 @@
 //! `E09-travel-grail.md` §2, read whole, its second look confirming every claim). The game
 //! checks the spell book's points, the ground and an anti-magic garrison first (GAM-SPL-001), and
 //! after the arrival makes the garrison hero's learning (the traveller learns at its next visit,
-//! MCL-Q219) and goal 10's moment. Nothing is drawn.
+//! MCL-Q219) and goal 10's moment. Nothing is drawn. Since E09 T92c the original computer's jump
+//! in its own form (TWN-TPT-004, `TWN-QUIRK-38`, under AI-QUIRK-1's flag; the game chooses the
+//! form): [`AdventureState::check_computer_portal`], [`AdventureState::computer_portal_targets`],
+//! [`AdventureState::computer_portal`].
 
 use alloc::sync::Arc;
 
@@ -32,14 +35,27 @@ impl AdventureState {
     /// player of its team owns (its own and its allies', never a neutral one) that is visited from
     /// a tile ([`crate::StaticMap::town_entrance`]; every town of a map is).
     fn team_towns(&self, player: PlayerId) -> impl Iterator<Item = (TownId, Pos)> + '_ {
+        self.towns_where(move |owner| self.allied(owner, player))
+    }
+
+    /// The towns `player` owns with their entrances, in town order (TWN-TPT-004: the original
+    /// computer's jump goes to its owner's own towns alone, `pathfinder_town_portal` 0x56B0EA's
+    /// player's town list, `TownId` order as the search's).
+    fn own_towns(&self, player: PlayerId) -> impl Iterator<Item = (TownId, Pos)> + '_ {
+        self.towns_where(move |owner| owner == player)
+    }
+
+    /// The towns whose owner `owns` accepts (never a neutral one), with their entrances, in town
+    /// order.
+    fn towns_where<'s>(
+        &'s self,
+        owns: impl Fn(PlayerId) -> bool + 's,
+    ) -> impl Iterator<Item = (TownId, Pos)> + 's {
         let map = &self.map;
         (0..=u16::MAX)
             .map(TownId::new)
             .zip(map.towns())
-            .filter(move |&(_, &index)| {
-                self.owner(index)
-                    .is_some_and(|owner| self.allied(owner, player))
-            })
+            .filter(move |&(_, &index)| self.owner(index).is_some_and(&owns))
             .filter_map(|(town, _)| map.town_entrance(town).map(|entrance| (town, entrance)))
     }
 
@@ -186,5 +202,119 @@ impl AdventureState {
         self.arrival((core, part, heroes), (player, hero), (from, to), sink);
         let on = &mut self.heroes[index];
         on.movement = on.movement.saturating_sub(portal_points(part, cast));
+    }
+
+    /// The original computer's Town Portal's tests for `player`'s hero `hero` (TWN-TPT-004,
+    /// `TWN-QUIRK-38`; the walk's `hero_relocate` 0x41D930 at 0x4304EF, its plan's
+    /// `pathfinder_town_portal` 0x56B050), the cast's mastery `mastery` on the hero's tile and its
+    /// target `target` as the game checked their shape (TWN-TPT-002: a target from Advanced). Its
+    /// destination, the town and its entrance, when they pass; in order, each refusal free:
+    ///
+    /// 1. the hero one of `player`'s on the map ([`CastError::NotYourHero`]);
+    /// 2. a town `player` owns ([`CastError::NoTown`]; an ally's town is none, 0x56B0EA);
+    /// 3. the hero in no boat ([`CastError::InBoat`]: the plan jumps from no boat node, 0x56B0A8,
+    ///    and a relocation would leave the boat; the human's test kept);
+    /// 4. from Advanced the target the entrance of a town `player` owns, on either level
+    ///    ([`CastError::NotDestination`]); below Advanced the town `player` owns whose entrance is
+    ///    on the hero's level and nearest its tile by dx² + dy², the first in town order on a tie
+    ///    (0x56B18F..0x56B23E; [`CastError::NoTown`] for none on the level);
+    /// 5. no hero on that entrance, **the caster included** ([`CastError::Occupied`]: the plan's
+    ///    town without a visitor, 0x56B0EA and 0x56B251; below Advanced no other town tried).
+    ///
+    /// **No points minimum** (the walk takes the points at least 0, 0x430520..0x430539) and no
+    /// ground test (the game's: Cursed Ground and an anti-magic garrison refuse no such jump).
+    ///
+    /// # Errors
+    ///
+    /// The [`CastError`] of the first test the jump fails.
+    // rule: TWN-TPT-004
+    pub fn check_computer_portal(
+        &self,
+        (player, hero): (PlayerId, HeroId),
+        (mastery, target): (u8, Option<Pos>),
+    ) -> Result<(TownId, Pos), CastError> {
+        let on = self.computer_ready((player, hero))?;
+        let mut towns = self.own_towns(player);
+        let found = if AdventureSpell::TownPortal.targets_at(mastery) {
+            towns
+                .find(|&(_, entrance)| Some(entrance) == target)
+                .ok_or(CastError::NotDestination)
+        } else {
+            let from = on.pos;
+            let distance = |entrance: Pos| {
+                let (dx, dy) = (entrance.x.abs_diff(from.x), entrance.y.abs_diff(from.y));
+                u64::from(dx) * u64::from(dx) + u64::from(dy) * u64::from(dy)
+            };
+            // The key ends in the unique `TownId`.
+            towns
+                .filter(|&(_, entrance)| entrance.level == from.level)
+                .min_by_key(|&(town, entrance)| (distance(entrance), town))
+                .ok_or(CastError::NoTown)
+        };
+        let destination = found?;
+        if self.heroes.iter().any(|other| other.pos == destination.1) {
+            return Err(CastError::Occupied);
+        }
+        Ok(destination)
+    }
+
+    /// [`Self::check_computer_portal`]'s tests of the hero (shared with
+    /// [`Self::computer_portal_targets`]): the hero `player`'s on the map, a town `player` owns,
+    /// the hero in no boat; the hero when they pass.
+    fn computer_ready(&self, (player, hero): (PlayerId, HeroId)) -> Result<&HeroOnMap, CastError> {
+        let on = self
+            .hero(hero)
+            .filter(|on| on.owner == player)
+            .ok_or(CastError::NotYourHero(hero))?;
+        if self.own_towns(player).next().is_none() {
+            return Err(CastError::NoTown);
+        }
+        if on.boat.is_some() {
+            return Err(CastError::InBoat);
+        }
+        Ok(on)
+    }
+
+    /// The destinations of the original computer's Town Portal from Advanced for `player`'s hero
+    /// `hero` (TWN-TPT-004; the game's listing in that form): when [`Self::check_computer_portal`]'s
+    /// tests of the hero pass, the entrance of each town `player` owns on which no hero stands (the
+    /// caster included), in town order (the plan's, 0x56B0EA..0x56B184), each given to `found`;
+    /// exactly the targets that check accepts from Advanced.
+    // rule: TWN-TPT-004
+    pub fn computer_portal_targets(
+        &self,
+        (player, hero): (PlayerId, HeroId),
+        found: impl FnMut(Pos),
+    ) {
+        if self.computer_ready((player, hero)).is_ok() {
+            self.own_towns(player)
+                .map(|(_, entrance)| entrance)
+                .filter(|&entrance| self.heroes.iter().all(|other| other.pos != entrance))
+                .for_each(found);
+        }
+    }
+
+    /// The original computer's Town Portal jump of `hero` onto the entrance `to` that
+    /// [`Self::check_computer_portal`] found (TWN-TPT-004; `ai_hero_walk` 0x4304DD..0x430539):
+    /// a teleporter's **arrival** ([`Self::arrival`]: no guard, no visit, the reveal by its
+    /// scouting radius for its owner's team, told as [`crate::AdventureEventKind::HeroTeleported`])
+    /// with `hero_relocate` 0x41D930's, so that the hero is the town's visitor; then its movement
+    /// points less `points` (the game's: `[params.spells]`' `portal_points` at the mastery on the
+    /// **destination's** tile, 0x43051B), at least 0 (no minimum), the day's maximum untouched.
+    /// Nothing is told of the points here (the command's `MovementChanged`); no learning, no visit
+    /// and no goal test anywhere (those are the human's cast's, TWN-TPT-003). A hero the map lacks
+    /// changes nothing.
+    // rule: TWN-TPT-004
+    pub fn computer_portal<S: Sink>(
+        &mut self,
+        rules: (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
+        (hero, to, points): (HeroId, Pos, u32),
+        sink: &mut S,
+    ) {
+        if let Some((owner, from)) = self.hero(hero).map(|on| (on.owner, on.pos)) {
+            self.arrival(rules, (owner, hero), (from, to), sink);
+            (self.hero_mut(hero).into_iter())
+                .for_each(|on| on.movement = on.movement.saturating_sub(points));
+        }
     }
 }

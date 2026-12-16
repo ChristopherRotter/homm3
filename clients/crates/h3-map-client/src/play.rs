@@ -58,6 +58,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_battle_client::audio::HostSound;
+use h3_battle_client::battle::Remote as _;
 use h3_battle_client::game_seat::GameSeat;
 use h3_content::{FactionId, HeroTypeId};
 use h3_contracts::{HeroId, PlayerId};
@@ -530,6 +531,13 @@ pub(crate) trait Hosting {
         Ok(())
     }
 
+    /// Each side's time at a battle's start against another player's side, ms, as the game's
+    /// clock was listed (E24 M8 T6b2: the allowance's base, SRV-Q32); none in a hot seat, or not
+    /// listed.
+    fn battle_base(&self) -> Option<u32> {
+        None
+    }
+
     /// The other players' chat lines come and the pings answered since the last call (E24 M8
     /// T5b2c4b): none in a hot seat.
     fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
@@ -584,6 +592,10 @@ impl Hosting for crate::remote::Online {
 
     fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
         (self.host().heard(), self.host().pinged())
+    }
+
+    fn battle_base(&self) -> Option<u32> {
+        self.host().clock().map(|c| c.battle_ms)
     }
 
     fn dropped(&mut self, lines: &mut Vec<String>) -> Result<bool, String> {
@@ -666,6 +678,12 @@ struct Kept {
     /// A server's turn's time left when the viewer's battle was handed over (E24 M8 T6a,
     /// design-m8 §8.35: [`window::Session::battle_ran`]), until its return was told.
     battle_left: Option<u32>,
+    /// The viewer's battle since its hand-over (E24 M8 T6b2, design-m8 §8.37): whether its chess
+    /// clocks were told (a battle against another player's side), and whether the server's
+    /// computer played the viewer's side (an action told while its turn waited, no command sent:
+    /// its clock ran out, SRV-Q32; the battle's end may come in the same read, its clocks then
+    /// told none, [`window::Session::side_clock`]).
+    duel: (bool, bool),
 }
 
 impl Kept {
@@ -1033,8 +1051,11 @@ where
         if self.hot.online() {
             // A server's turn's timer runs on through the viewer's battle (E24 M8 T6a, design-m8
             // §8.35; SRV-Q31: against monsters, its end the computer's): the session's clock not
-            // held, the time left at the hand-over kept for the return.
+            // held, the time left at the hand-over kept for the return (against another player's
+            // side stopped, E24 M8 T6b2: its time left as told). The battle's run-out sides told
+            // from here ([`window::Session::side_clock`]).
             self.kept.battle_left = self.turn_left(now);
+            self.kept.duel = (false, false);
         } else {
             // MCL-Q75 (b): the battle pauses the turn's timer (E24 M5 T6a, design §5.33).
             self.kept.hold(now);
@@ -1043,11 +1064,60 @@ where
     }
 
     fn battle_ran(&mut self, now: u64) -> Option<u32> {
-        // E24 M8 T6a: the server's time left at the hand-over less its time left now; none where
-        // the turn's timer no longer runs (its end passed the turn on).
+        // E24 M8 T6a: the server's time left at the hand-over less its time left now. A battle
+        // against another player's side stopped it (E24 M8 T6b2, SRV-Q32): only the time since
+        // the server resumed it at the battle's end (stamped as read, `side_clock`, or now if the
+        // return read it).
+        self.stamp(self.kept.clock(now));
         let before = self.kept.battle_left.take()?;
+        // The turn passed on in the battle (its time ran out there): the battle took all it had
+        // left, whatever later turn's clock came by the return (E24 M8 T6b2: T6a's runner found
+        // its day 3's).
+        if !self.shows() {
+            return Some(before);
+        }
         let after = self.turn_left(now)?;
         Some(before.saturating_sub(after))
+    }
+
+    fn side_clock(&mut self, now: u64, attacker: bool) -> Option<window::SideClock> {
+        if !self.hot.online() {
+            return None;
+        }
+        // A clock told during the battle stamped as read now (E24 M8 T6b2): each duel's after a
+        // command, the turn's resumed at its end, whose time left counts from here.
+        let at = self.kept.clock(now);
+        self.stamp(at);
+        let base = self.hot.battle_base();
+        let duel = self.hot.seat(self.player)?.clock.and_then(|c| c.battle);
+        let (told, played) = &mut self.kept.duel;
+        *told |= duel.is_some();
+        // The server's computer played the side: its clock ran out, whatever was told after it
+        // (the battle's end, in the same read: no duel told then).
+        if *told && *played {
+            return Some(window::SideClock {
+                base: base.unwrap_or(0),
+                left: 0,
+                running: false,
+            });
+        }
+        let duel = duel?;
+        let timer = if attacker {
+            duel.attacker
+        } else {
+            duel.defender
+        };
+        let since = at.saturating_sub(self.kept.clocked.1);
+        let ran = if timer.running {
+            u32::try_from(since).unwrap_or(u32::MAX)
+        } else {
+            0
+        };
+        Some(window::SideClock {
+            base: base.unwrap_or(timer.left_ms),
+            left: timer.left_ms.saturating_sub(ran),
+            running: timer.running,
+        })
     }
 
     fn army(&self, hero: u16) -> Option<Vec<ArmyStack>> {
@@ -1188,7 +1258,13 @@ where
     }
 
     fn serve(&mut self, seat: &mut GameSeat) -> Result<Vec<String>, String> {
+        // The viewer's side's turn waiting with no command sent (E24 M8 T6b2): an action told
+        // meanwhile is the server's computer's for the side (its chess clock ran out).
+        let waiting = self.hot.online() && seat.turn().is_some();
+        let actions = |seat: &GameSeat| seat.record().map_or(0, |r| r.commands().count());
+        let before = actions(seat);
         let refused = self.hot.serve(seat)?;
+        self.kept.duel.1 |= waiting && actions(seat) > before;
         Ok(refused.iter().map(|why| format!("{why:?}")).collect())
     }
 
@@ -1555,7 +1631,16 @@ where
             .then(|| self.hot.leave(self.player, Vec::new()))
             .flatten();
         self.hot.elapse(at)?;
-        // The seat's clock told anew (E24 M8 T5c1): when play first read it.
+        self.stamp(at);
+        if !self.shows() && self.hot.turn() == Some(self.player) {
+            self.ran_out = self.ran_out.take().or(before);
+        }
+        Ok(())
+    }
+
+    /// The seat's clock told anew since play last stamped it, stamped at the session's `at` (E24 M8
+    /// T5c1: its time left counts down from when play first read it).
+    fn stamp(&mut self, at: u64) {
         let clocked = self
             .hot
             .seat(self.player)
@@ -1563,10 +1648,6 @@ where
         if clocked != self.kept.clocked.0 {
             self.kept.clocked = (clocked, at);
         }
-        if !self.shows() && self.hot.turn() == Some(self.player) {
-            self.ran_out = self.ran_out.take().or(before);
-        }
-        Ok(())
     }
 
     /// The viewer's `command` at the host's `now` (E24 M5 T8, F1, R2-6): the session's clock read
@@ -2035,9 +2116,10 @@ pub(crate) fn online_viewed(
     // its targets asked without waiting, the turn's timer the server's (it runs on through a
     // battle against monsters); Auto Combat refused (`MCL-STUB-31`). Since E24 M8 T6b1 (design-m8
     // §8.36) the server's computer's attack on the waiting seat too (no box, no cover: a network
-    // game's; the defender's level-up asked untimed in the waiting view). Two humans' battle is
-    // T6b2's.
-    // stub: MCL-STUB-33 (two humans' battle in both windows over the wire: E24 M8 T6b2)
+    // game's; the defender's level-up asked untimed in the waiting view); since E24 M8 T6b2
+    // (design-m8 §8.37) two humans' battle in both windows: the attacker's turn's timer stopped
+    // through it and resumed after with its time left (SRV-Q32), each side's chess clock's
+    // warnings and run-out in its own battle's log (`window::SideClock`).
     let (view, ok, end) = window::window(options, Source::Session(&mut viewed), host)?;
     let left = viewed.left.is_some();
     lines.push(format!("colour {colour}'s view:"));
@@ -2180,6 +2262,8 @@ pub fn write_records(hot: &HotSeat<'_>, map: &Path, dir: &Path) -> Result<Vec<St
 #[cfg(test)]
 pub(crate) mod tests {
     use std::collections::BTreeMap;
+
+    mod duel;
 
     use h3_map_view::engine::parse;
     use h3_map_view::situation::Situation;
@@ -3026,6 +3110,8 @@ pub(crate) mod tests {
         }
         assert!(seat.over());
         assert!(!viewed.returned(62_000).unwrap());
+        // The battle took all the turn had left at the hand-over (E24 M8 T6b2).
+        assert_eq!(viewed.battle_ran(62_000), Some(51_000));
         assert_eq!(viewed.battle_ran(62_000), None);
         assert_eq!(viewed.decision(), None);
         assert!(!viewed.tick(62_100).unwrap());
@@ -4500,6 +4586,227 @@ pub(crate) mod tests {
             .and_then(|h| h.details.as_ref())
             .map(|d| d.level);
         assert_eq!(level, Some(2));
+    }
+
+    /// `clients/map/town/situations/build-visit-play.toml` (E24 M7 T7c2): Red's Dungeon Fenhollow
+    /// without the Mana Vortex and the Academy of Battle Scholars, Red's hero at level 1 (50
+    /// points) on its entrance and another below it.
+    const BUILD_VISIT_PLAY: &str =
+        include_str!("../../../map/town/situations/build-visit-play.toml");
+
+    #[test]
+    fn play_s_town_screen_hosts_a_build_s_visit() {
+        // E24 M7 T7c2 (design-m7 §7.60): the first hero put into Fenhollow's garrison, the second
+        // walked onto its entrance, the town opened: the Academy built from the hall visits it,
+        // the garrison hero's box and level-up then the visitor's from the build's events, each
+        // level-up answering the engine's decision of its hero through the session, then the
+        // build's show; no decision left at the screen's close. On the installation's archives
+        // (skipped without them).
+        use crate::dialogs::{Dialog, Input};
+        use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources, opened_town};
+        use crate::town_screen::Kit;
+        use h3_map_view::reach::TownOpened;
+        use h3_protocol::wire::game::{TownCommand, TownHeroChange};
+        use h3_sdl::{Event, Key};
+        use window::Session as _;
+        let install = files::default_install();
+        if !install.join("Data").exists() {
+            return;
+        }
+        let dir = files::default_map();
+        let layout = files::load_layout(&dir).unwrap();
+        let map_tables = files::load_tables(&dir).unwrap();
+        let tables =
+            h3_battle_client::assets::load(&dir.join("../assets"), h3_battle_client::assets::ALL)
+                .unwrap();
+        let lods = files::read_archives(&install).unwrap();
+        let archives = files::parse_archives(&lods).unwrap();
+        let catalogue = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+        let keys = h3_map_view::keys::Keys::original();
+        let town_tables = (
+            crate::town::load_table(&dir).unwrap(),
+            crate::town::load_town_layout(&dir).unwrap(),
+        );
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let situation = Situation::parse(BUILD_VISIT_PLAY).unwrap();
+        let templates = files::templates(&archives).unwrap();
+        let bytes = crate::situation::map_bytes(&situation, &install, &templates).unwrap();
+        let temp =
+            std::env::temp_dir().join(format!("h3-map-client-play-build-{}", std::process::id()));
+        fs::create_dir_all(&temp).unwrap();
+        let file = MapFile(temp.join("town-build-visit.h3m"));
+        fs::write(&file.0, h3_map::writer::gzip(&bytes)).unwrap();
+        let (_, raw) = crate::paint::read_map(&file.0).unwrap();
+        let art = h3_map_view::art::MapArt::from_raw(&raw).unwrap();
+        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let mut kept = Kept::default();
+        let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+        let manifest = viewed.record().unwrap().0.header.manifest;
+        let sources = Sources {
+            layout: &layout,
+            tables: &map_tables.map,
+            texts: &catalogue,
+            town: &town_tables,
+            battle: &tables,
+            map: &art,
+            rules: &rules,
+            picks: None,
+            bugs: Bugs::Original,
+            screens: &[],
+        };
+        // Red's `Open` of its town (no visit: neither the Vortex nor the Academy stands), its
+        // visitor into the garrison, the other hero's walk onto the entrance, the town opened
+        // again.
+        let opened = TownOpened::Listed(0);
+        let town = opened_town(&viewed.view().unwrap(), opened, &sources).unwrap();
+        assert_eq!(viewed.town(0, TownCommand::Open { town }).unwrap(), None);
+        assert_eq!(viewed.decision(), None);
+        let view = viewed.view().unwrap();
+        let garrison = Facts::of(&view, opened, &sources, 0).unwrap().heroes[1].unwrap();
+        let entrance = (view.adventure.heroes.iter())
+            .find(|h| h.id == garrison)
+            .unwrap()
+            .pos;
+        let enter = TownCommand::Heroes {
+            town,
+            change: TownHeroChange::Enter {},
+        };
+        assert_eq!(viewed.town(0, enter).unwrap(), None);
+        let visitor = (viewed.view().unwrap().adventure.heroes.iter())
+            .find(|h| h.owner == 0 && h.id != garrison)
+            .unwrap()
+            .id;
+        assert_eq!(viewed.walk(100, visitor, vec![entrance]).unwrap(), None);
+        assert_eq!(viewed.town(0, TownCommand::Open { town }).unwrap(), None);
+        let events = viewed.last_events();
+        let view = viewed.view().unwrap();
+        let facts = Facts::of(&view, opened, &sources, 0).unwrap();
+        assert_eq!(facts.heroes, [Some(garrison), Some(visitor)]);
+        let mut kit = Kit::new(
+            town_tables.clone(),
+            (&layout, &map_tables.map, &catalogue),
+            &archives,
+        )
+        .unwrap();
+        let halls = Halls::of(&facts, &rules, &mut kit).unwrap();
+        let chain = Chain::new(facts);
+        let fixed = Fixed {
+            layout: &layout,
+            tables: &map_tables.map,
+            texts: &catalogue,
+            town: &town_tables,
+            battle: &tables,
+            map: &art,
+            manifest: &manifest,
+            picks: None,
+            bugs: Bugs::Original,
+            colour: 0,
+            halls: &halls,
+            waiting: false,
+            keys: &keys,
+        };
+        let s: &mut dyn window::Session = &mut viewed;
+        let at = (0, [233, 470]);
+        let mut town =
+            Hosted::open(&chain, kit, (s, fixed), at, (true, Bugs::Original), &events).unwrap();
+        let mut pixels =
+            h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+        let point = |at: (i32, i32)| Input::Event(Event::Pointer(Some(at)), None);
+        let key = |town: &mut dyn Dialog, now: u64, k: Key| {
+            town.input(&Input::Event(Event::Key(k), None), now);
+            town.input(&Input::Event(Event::KeyUp(k), None), now);
+        };
+        let click = |town: &mut dyn Dialog, now: u64, at: (i32, i32)| {
+            town.input(&point(at), now);
+            for down in [true, false] {
+                town.input(&Input::Event(Event::Click { down, at }, None), now);
+            }
+        };
+        let told = |lines: &[String], text: &str| lines.iter().any(|l| l.contains(text));
+        town.tick(400);
+        let lines = town.report();
+        assert!(!told(&lines, "the visit's"), "{lines:?}");
+        // The hall's building, the Academy's slot, Build (`hall-build-scholars`' points): the
+        // build's visit's two boxes and two level-ups, the garrison hero's first.
+        click(&mut town, 500, (89, 266));
+        town.tick(700);
+        click(&mut town, 700, (400, 280));
+        town.tick(900);
+        click(&mut town, 900, (279, 501));
+        town.tick(1000);
+        let lines = town.report();
+        assert!(told(&lines, "Build"), "{lines:?}");
+        assert!(told(&lines, "taken"), "{lines:?}");
+        assert!(
+            told(&lines, "the build's visit's boxes") && told(&lines, "Scholars(1000)"),
+            "{lines:?}"
+        );
+        assert!(
+            told(
+                &lines,
+                &format!("level-ups (hero, level): [({garrison}, 2), ({visitor}, 2)]")
+            ),
+            "{lines:?}"
+        );
+        town.draw(&mut pixels).unwrap();
+        // The garrison hero's box closed: its level-up, the left offer, Enter: its decision
+        // answered, the visitor's the engine's next.
+        key(&mut town, 1100, Key::Return);
+        let lines = town.report();
+        assert!(
+            told(
+                &lines,
+                &format!("hero {garrison}'s level-up to level 2 shown")
+            ),
+            "{lines:?}"
+        );
+        click(&mut town, 1200, (351, 413));
+        key(&mut town, 1300, Key::Return);
+        let lines = town.report();
+        assert!(
+            told(
+                &lines,
+                &format!("hero {garrison}'s level-up to level 2 taken: First")
+            ),
+            "{lines:?}"
+        );
+        // The visitor's box, its level-up, the right offer, Enter: no decision left.
+        key(&mut town, 1400, Key::Return);
+        let lines = town.report();
+        assert!(
+            told(
+                &lines,
+                &format!("hero {visitor}'s level-up to level 2 shown")
+            ),
+            "{lines:?}"
+        );
+        click(&mut town, 1500, (449, 413));
+        town.draw(&mut pixels).unwrap();
+        key(&mut town, 1600, Key::Return);
+        let lines = town.report();
+        assert!(
+            told(
+                &lines,
+                &format!("hero {visitor}'s level-up to level 2 taken: Second")
+            ),
+            "{lines:?}"
+        );
+        // The show's dissolve, its flash and the refresh after the visit.
+        for now in (1700..=3000).step_by(100) {
+            town.tick(now);
+        }
+        town.draw(&mut pixels).unwrap();
+        drop(town);
+        assert_eq!(viewed.decision(), None);
+        let after = viewed.view().unwrap();
+        for hero in [garrison, visitor] {
+            let level = (after.heroes.iter())
+                .find(|h| h.id == hero)
+                .and_then(|h| h.details.as_ref())
+                .map(|d| d.level);
+            assert_eq!(level, Some(2), "hero {hero}");
+        }
     }
 
     /// `ship-play` (E24 M7's T90 read-in: `castle-ship`'s Red's Castle Ashford with every building

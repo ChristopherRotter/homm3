@@ -7,7 +7,7 @@ fn texts() -> Catalogue {
     let json = concat!(
         r#"{ "map": { "clock": { "system": "<S>:", "seconds_one": "1 second.", "#,
         r#""seconds_other": "{{count}} seconds.", "minute": "1 minute.", "#,
-        r#""minutes": "{{minutes}} minutes.", "expired": "Out." }, "#,
+        r#""minutes": "{{minutes}} minutes.", "expired": "Out.", "battle-expired": "Gone." }, "#,
         r#""chat": { "line": "{{name}}: {{text}}", "to": "{{name}}: ({{word}}:{{to}}) {{text}}", "#,
         r#""whisper-to": "whisper to", "whispered": "({{word}}) {{text}}", "whisper": "whisper", "#,
         r#""unknown": "???", "turn": "It's {{name}}'s turn.", "pinging": "pinging everyone...", "#,
@@ -40,6 +40,72 @@ fn the_warnings_follow_the_survey_s_schedule() {
     assert_eq!(next(179_941, 240_000), 120_000);
     assert_eq!(next(674_941, 900_000), 450_000);
     assert_eq!(next(224_941, 900_000), 164_941);
+}
+
+#[test]
+fn a_battle_clock_s_points_are_the_turn_timer_s_schedule_from_its_base() {
+    // E24 M8 T6b2 (design-m8 §8.37): each warning just after its point, by the time left.
+    let ones: Vec<u32> = (2..=10).rev().map(|s| s * 1_000).collect();
+    let with = |head: &[u32]| [head, &ones].concat();
+    assert_eq!(points(60_000), with(&[30_000]));
+    assert_eq!(points(30_000), with(&[15_000]));
+    assert_eq!(points(120_000), with(&[90_000, 60_000]));
+    assert_eq!(points(180_000), with(&[135_000, 45_000]));
+    assert_eq!(points(240_000), with(&[180_000, 60_000]));
+    assert_eq!(points(360_000), with(&[270_000, 90_000, 60_000]));
+    assert_eq!(points(4_000), vec![2_000]);
+    assert_eq!(points(1_000), vec![500]);
+}
+
+#[test]
+fn a_battle_clock_warns_past_each_point_again_after_an_increment_and_once_at_its_end() {
+    // E24 M8 T6b2: three minutes read every 400 ms while running: 2.2 minutes, 44 seconds, then 9
+    // to 1 second; stopped, nothing; the increment back above 10 s arms 10 s to 2 s again; the
+    // run-out once the server told the clock stopped at 0 (its running 0 the reader's), nothing
+    // after it.
+    let mut duel = DuelWarnings::new(180_000);
+    let mut said = Vec::new();
+    let mut read = |duel: &mut DuelWarnings, left: u32, running: bool| {
+        if let Some(s) = duel.poll(left, running) {
+            said.push((left, s));
+        }
+    };
+    for left in (5_100..=180_000).rev().step_by(400) {
+        read(&mut duel, left, true);
+    }
+    read(&mut duel, 5_100, false);
+    read(&mut duel, 15_000, false);
+    for left in (0..=15_000).rev().step_by(400) {
+        read(&mut duel, left, true);
+    }
+    read(&mut duel, 0, false);
+    read(&mut duel, 0, false);
+    read(&mut duel, 10_000, true);
+    let seconds = |s| DuelSaid::Warning(Warning::Seconds(s));
+    let shown: Vec<DuelSaid> = said.iter().map(|&(_, s)| s).collect();
+    let mut want = vec![DuelSaid::Warning(Warning::Minutes(22)), seconds(44)];
+    want.extend((5..=9).rev().map(seconds));
+    want.extend((1..=9).rev().map(seconds));
+    want.push(DuelSaid::Out);
+    assert_eq!(shown, want);
+    assert_eq!(said[0].0, 134_800);
+    assert_eq!(said.last().unwrap().0, 0);
+}
+
+#[test]
+fn a_battle_clock_s_lines_are_the_system_s_mark_and_their_text() {
+    let texts = texts();
+    let nine = DuelSaid::Warning(Warning::Seconds(9));
+    assert_eq!(duel_text(&texts, nine), "<S>:9 seconds.");
+    assert_eq!(duel_text(&texts, DuelSaid::Out), "<S>:Gone.");
+    // One reading past several points warns once; a running 0 is no run-out.
+    let mut duel = DuelWarnings::new(60_000);
+    assert_eq!(
+        duel.poll(3_500, true),
+        Some(DuelSaid::Warning(Warning::Seconds(3)))
+    );
+    assert_eq!(duel.poll(0, true), None);
+    assert_eq!(duel.poll(0, false), Some(DuelSaid::Out));
 }
 
 #[test]

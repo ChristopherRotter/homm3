@@ -2,7 +2,9 @@
 //! (`plan::tests::jump_rules`: no town, `t:portal` bound, Cursed Ground) for the spell's test, the
 //! price and the ground; the town fixture's (`town::tests`: a 4 × 4 map, red's T0 on (1, 1),
 //! blue's T1 on (3, 0), red's hero on (0, 0)) with `t:portal` bound as Town Portal for the
-//! nearest town below Advanced (the walk's node: `walk::tests`).
+//! nearest town below Advanced (the walk's node: `walk::tests`). Without AI-QUIRK-1's flag (or
+//! for a human seat) the answer is narrowed to the human's cast; with it (E09 T92c, TWN-TPT-004)
+//! it is the search's own.
 
 use alloc::vec;
 use core::num::NonZeroU16;
@@ -35,9 +37,19 @@ pub(in crate::computer) const BESIDE_T1: Pos = Pos::new(3, 1, 0);
 
 /// The town fixture's rules with `t:portal` (an adventure spell of air, level 4, 3 spell points,
 /// 2 at Expert) bound as Town Portal with the original's points (300, 200 at Expert) and
-/// `t:air_magic` (the air school's mastery, 1 to 3).
+/// `t:air_magic` (the air school's mastery, 1 to 3); AI-QUIRK-1's flag off (the fixed side: the
+/// engine's cast the human's).
 pub(in crate::computer) fn portal_rules() -> GameRuleset {
+    portal_rules_with(false)
+}
+
+/// [`portal_rules`] with AI-QUIRK-1's flag on when `slips` (`computer::tests::with_slips`): a
+/// computer red's cast the original computer's jump (TWN-TPT-004, E09 T92c).
+pub(in crate::computer) fn portal_rules_with(slips: bool) -> GameRuleset {
     let mut core = crate::town::tests::towns_core_pack(false);
+    if slips {
+        crate::computer::tests::with_slips(&mut core);
+    }
     core.spells.push(SpellDef {
         key: key("t:portal"),
         name: "Portal".into(),
@@ -168,16 +180,22 @@ fn town_portal_is_a_jump_castable_as_the_search_tests_it_priced_by_its_mastery()
     // From Advanced 300 points too; at Expert 200, for 2 + 20 spell points.
     assert_eq!(portal_of(&state, &rules, knows(23, 2)), offered(2, 300));
     assert_eq!(portal_of(&state, &rules, knows(22, 3)), offered(3, 200));
-    // On Cursed Ground (spells to level 1; the portal's 4) the engine's cast is refused whatever
-    // the points, where the original's walk jumps: none at any mastery (AI-Q80).
+    // On Cursed Ground (spells to level 1; the portal's 4) a human red's cast is refused whatever
+    // the points, where the original's walk jumps: none at any mastery (AI-Q80). A computer red's
+    // is the walk's jump under AI-QUIRK-1's flag (TWN-TPT-004): offered.
     let mut cursed = setup();
     cursed
         .map
         .objects
         .push(ground(&rules, "t:cursed_ground", Pos::new(0, 0, 0)));
+    let mut computer = cursed.clone();
     let cursed = GameState::new(&rules, &cursed, 7).unwrap();
     assert_eq!(portal_of(&cursed, &rules, knows(23, 0)), None);
     assert_eq!(portal_of(&cursed, &rules, knows(22, 3)), None);
+    computer.players[0].human = false;
+    let computer = GameState::new(&rules, &computer, 7).unwrap();
+    assert_eq!(portal_of(&computer, &rules, knows(23, 0)), offered(0, 300));
+    assert_eq!(portal_of(&computer, &rules, knows(22, 3)), offered(3, 200));
 }
 
 // covers: CPU-PLN-011
@@ -198,7 +216,7 @@ fn below_advanced_the_jump_is_offered_where_the_engine_s_nearest_town_is_the_sea
     let own = portal_game(&rules, 0, |_| {});
     assert_eq!(at(&own, 0), offered(0));
     assert_eq!(
-        destination(&own, RED, Pos::new(0, 0, 0)),
+        destination(&own, &rules, RED, Pos::new(0, 0, 0)),
         Some((T0, T0_ENTRANCE))
     );
     // Beside blue's T1, an enemy's town: T0 still the engine's.
@@ -211,11 +229,11 @@ fn below_advanced_the_jump_is_offered_where_the_engine_s_nearest_town_is_the_sea
         s.players[1].team = 0;
     });
     assert_eq!(
-        destination(&allied, RED, BESIDE_T1),
+        destination(&allied, &rules, RED, BESIDE_T1),
         Some((T1, T1_ENTRANCE))
     );
     assert_eq!(
-        destination(&allied, BLUE, BESIDE_T1),
+        destination(&allied, &rules, BLUE, BESIDE_T1),
         Some((T1, T1_ENTRANCE))
     );
     assert_eq!(at(&allied, 1), None);
@@ -227,7 +245,10 @@ fn below_advanced_the_jump_is_offered_where_the_engine_s_nearest_town_is_the_sea
         s.heroes[0].pos = BESIDE_T1;
     });
     let under = Pos::new(3, 0, 1);
-    assert_eq!(destination(&below, RED, BESIDE_T1), Some((T1, under)));
+    assert_eq!(
+        destination(&below, &rules, RED, BESIDE_T1),
+        Some((T1, under))
+    );
     assert_eq!(at(&below, 0), None);
     assert_eq!(
         at(&below, 3),
@@ -242,8 +263,56 @@ fn below_advanced_the_jump_is_offered_where_the_engine_s_nearest_town_is_the_sea
         s.heroes[0].pos = Pos::new(2, 1, 0);
     });
     assert_eq!(
-        destination(&both, RED, Pos::new(2, 1, 0)),
+        destination(&both, &rules, RED, Pos::new(2, 1, 0)),
         Some((T0, T0_ENTRANCE))
     );
     assert_eq!(at(&both, 0), offered(0));
+}
+
+// covers: CPU-PLN-011, TWN-TPT-004
+#[test]
+fn with_the_slips_a_computer_s_jump_is_the_search_s_wherever_it_lands() {
+    // E09 T92c: under AI-QUIRK-1's flag the engine's cast for a computer red is the original
+    // computer's jump to its own nearest town on the hero's level: every jump the search offers.
+    // The cases the fixed side leaves out (an ally's town nearer, red's town on the other level
+    // nearer) are offered, the engine's destination the search's T0; a human red keeps the human's.
+    let rules = portal_rules_with(true);
+    let at = |state: &GameState, mastery: u8| {
+        let hero = state.adventure().hero(HERO).unwrap();
+        answer(state, &rules, hero, (portal(&rules), mastery))
+    };
+    let offered = |mastery| {
+        Some(SearchPortal {
+            mastery,
+            price: 300,
+        })
+    };
+    let allied = portal_game(&rules, 0, |s| {
+        s.heroes[0].pos = BESIDE_T1;
+        s.players[1].team = 0;
+    });
+    assert_eq!(at(&allied, 1), offered(1));
+    assert_eq!(
+        destination(&allied, &rules, RED, BESIDE_T1),
+        Some((T0, T0_ENTRANCE))
+    );
+    let below = portal_game(&rules, 0, |s| {
+        two_levels(s);
+        s.heroes[0].pos = BESIDE_T1;
+    });
+    assert_eq!(at(&below, 0), offered(0));
+    assert_eq!(
+        destination(&below, &rules, RED, BESIDE_T1),
+        Some((T0, T0_ENTRANCE))
+    );
+    let human = portal_game(&rules, 0, |s| {
+        s.heroes[0].pos = BESIDE_T1;
+        s.players[1].team = 0;
+        s.players[0].human = true;
+    });
+    assert_eq!(at(&human, 1), None);
+    assert_eq!(
+        destination(&human, &rules, RED, BESIDE_T1),
+        Some((T1, T1_ENTRANCE))
+    );
 }

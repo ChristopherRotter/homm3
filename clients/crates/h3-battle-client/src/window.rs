@@ -75,6 +75,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use h3_assets::wav::Pcm;
 use h3_battle_ai::Sight;
 use h3_protocol::wire::{Command, Target};
 use h3_render::Bugs;
@@ -2135,6 +2136,30 @@ impl<'g> Hosted<'g> {
                 self.next = Some(frame_at(&mut self.battle, latest)?);
                 self.shown = None;
             }
+        }
+        Ok(())
+    }
+
+    /// A line the host writes into the battle's log at the host's time `ticks_ns` (E24 M8 T6b2,
+    /// the map client lane's request, *provisional*: a network battle's chess clock's warnings;
+    /// the original's battle writes none), an entry as the battle's own lines are, and `sample`
+    /// played once with it where the battle plays sound (at the file's volume, through the
+    /// effects' setting). Called after [`Hosted::before`] in a pass: its [`Hosted::after`] makes
+    /// the frame again.
+    ///
+    /// # Errors
+    /// The panel's.
+    pub fn say(
+        &mut self,
+        line: &str,
+        sample: Option<&Pcm>,
+        ticks_ns: &dyn Fn() -> u64,
+    ) -> Result<(), String> {
+        let at = self.clock.ms(ticks_ns());
+        self.battle.host_line(at, line)?;
+        self.pass.book_changed = true;
+        if let (Some(p), Some(clip)) = (self.player.as_mut(), sample) {
+            p.sample(clip, h3_view::sound::FILE_VOLUME);
         }
         Ok(())
     }

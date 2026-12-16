@@ -589,6 +589,7 @@ skills = [{ skill = "base:wisdom", level = 2 }]
 spell_book = true
 spells = ["base:haste"]
 army = [{ creature = "enchanter", count = [6, 6] }, { creature = "enchanter", count = [3, 3] }, { creature = "enchanter", count = [1, 1] }]
+specialty = [{ kind = "creature_upgrade", from = ["base:monk", "base:mage"], to = "enchanter" }]
 
 [[hero]]
 id = "gelu"  # original id 148
@@ -596,6 +597,7 @@ name = "Gelu"
 class = "base:ranger"
 skills = [{ skill = "base:leadership", level = 1 }, { skill = "base:archery", level = 1 }]
 army = [{ creature = "sharpshooter", count = [6, 6] }, { creature = "sharpshooter", count = [3, 3] }, { creature = "sharpshooter", count = [1, 1] }]
+specialty = [{ kind = "creature_upgrade", from = ["base:archer", "base:wood_elf"], to = "sharpshooter" }]
 
 [[hero]]
 id = "kilgor"  # original id 149

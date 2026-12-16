@@ -61,6 +61,16 @@ pub(super) fn rules_with(
     more: impl FnOnce(&mut Vec<BuildingDef>),
     adventure: impl FnOnce(&mut AdventurePack),
 ) -> GameRuleset {
+    rules_with_fields(edit, more, adventure, |_| {})
+}
+
+/// [`rules_with`] with `fields` made to the battle pack last (E09 T92c: Town Portal's grounds).
+pub(super) fn rules_with_fields(
+    edit: impl FnOnce(&mut ContentPack),
+    more: impl FnOnce(&mut Vec<BuildingDef>),
+    adventure: impl FnOnce(&mut AdventurePack),
+    fields: impl FnOnce(&mut h3_content_battle::BattlePack),
+) -> GameRuleset {
     let (mut core, mut towns) = super::guild::guild_packs();
     for ty in &mut core.heroes {
         ty.spell_book = true;
@@ -100,12 +110,12 @@ pub(super) fn rules_with(
     towns.towns[0].tavern = vec![(key("t:knight"), 3), (key("t:cleric"), 2)];
     towns.params.as_mut().unwrap().guild_slots = [1; 5];
     edit(&mut core);
-    super::rules_edited(
+    super::rules_edited_with(
         Ruleset::compile(&[core], "t:faithful").unwrap(),
         &towns,
-        false,
-        4,
+        (false, 4),
         adventure,
+        fields,
     )
 }
 

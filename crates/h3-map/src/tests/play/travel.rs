@@ -229,6 +229,13 @@ fn is_portal(rules: &GameRuleset, spell: h3_content::SpellId) -> bool {
 /// where they stood; no town visit: the towns' records, the caster's visit marks and town marks,
 /// its primary skills, experience and spells (MCL-Q219: no learning at the arrival) unchanged
 /// (TD-32), unless the check after the command defeated a player. Any other command passes.
+///
+/// Since E09 T92c (TWN-TPT-004) a caster whose player is a computer under AI-QUIRK-1's flag jumps
+/// in the original computer's form: the destination a town of its player's own, below Advanced
+/// the nearest on the caster's level; no hero on its entrance, the caster included; the points
+/// and the cost at the mastery on the destination (the caster's book there, GAM-SPL-002, after the
+/// jump), the points at least 0 whatever they were; and no hero's spells changed (no garrison
+/// hero's learning either).
 pub(super) fn check_portal(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
@@ -256,14 +263,22 @@ pub(super) fn check_portal(
     let was = b.hero(hero).unwrap();
     prop_assert_eq!(target.is_some(), mastery >= CHOSEN_FROM, "{:?}", command);
     prop_assert!(was.boat.is_none());
+    let computer = before.human(was.owner) == Some(false)
+        && (rules.core().quirks()).is_enabled(h3_content::ORIGINAL_COMPUTER_SLIPS);
     let map = b.map();
     let towns: Vec<(TownId, TilePos)> = (0..map.towns().len())
         .filter_map(|place| {
             let owner = b.owner(map.towns()[place])?;
             let town = town_id(place);
             let entrance = map.town_entrance(town)?;
-            b.allied(owner, was.owner).then_some((town, entrance))
+            let mine = if computer {
+                owner == was.owner
+            } else {
+                b.allied(owner, was.owner)
+            };
+            mine.then_some((town, entrance))
         })
+        .filter(|&(_, entrance)| !computer || target.is_some() || entrance.level == was.pos.level)
         .collect();
     let distance = |pos: TilePos| {
         let (dx, dy) = (
@@ -284,17 +299,29 @@ pub(super) fn check_portal(
     let Some(&(town, to)) = chosen else {
         return Err(fail(format!("{command:?}: no team town in {towns:?}")));
     };
-    // MCL-Q218: the caster is no obstacle to its own town.
+    // MCL-Q218: the caster is no obstacle to its own town; the computer's is (TWN-TPT-004).
     prop_assert!(
-        b.heroes().iter().all(|on| on.pos != to || on.id == hero),
+        b.heroes()
+            .iter()
+            .all(|on| on.pos != to || (on.id == hero && !computer)),
         "{:?} occupied",
         to
     );
+    // TWN-TPT-004: the computer's points and cost at the mastery on the destination.
+    let there = if computer {
+        let book = after
+            .book_spells(rules, was.owner, hero)
+            .unwrap_or_default();
+        let known = book.iter().find(|known| known.spell == spell);
+        known.map_or(mastery, |known| known.mastery)
+    } else {
+        mastery
+    };
     let points = rules
         .adventure()
         .params()
         .spells()
-        .map_or(0, |p| p.portal_points[usize::from(mastery.min(3))]);
+        .map_or(0, |p| p.portal_points[usize::from(there.min(3))]);
     let is = a.hero(hero).unwrap();
     prop_assert_eq!(
         (is.pos, is.movement, is.max_movement),
@@ -304,7 +331,7 @@ pub(super) fn check_portal(
     let price = rules
         .core()
         .spell(spell)
-        .map_or(1, |s| s.cost[usize::from(mastery.min(3))].max(1));
+        .map_or(1, |s| s.cost[usize::from(there.min(3))].max(1));
     prop_assert_eq!(cost, price);
     let mana = |game: &GameState| game.hero(hero).map(|d| d.mana);
     prop_assert_eq!(mana(after), mana(before).map(|m| m.saturating_sub(price)));
@@ -339,6 +366,13 @@ pub(super) fn check_portal(
         (d1.primary, d1.experience, &d1.spells),
         (d0.primary, d0.experience, &d0.spells)
     );
+    // TWN-TPT-004: no garrison hero learns either.
+    if computer {
+        for (_, on) in b.town_heroes() {
+            let spells = |game: &GameState| game.hero(on.id).map(|d| d.spells.clone());
+            prop_assert_eq!(spells(after), spells(before), "{:?}", on.id);
+        }
+    }
     Ok(())
 }
 

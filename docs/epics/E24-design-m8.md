@@ -2007,3 +2007,120 @@ then the walker's leave), `…_attack_told_after_its_walk_and_its_end_given_alon
 later graft than its walk; an end given with no host or for another battle),
 `a_beaten_hero_leaves_its_list_its_selections_moved_past_it`; `tests/engine.rs`
 `a_record_s_battles_the_viewer_defends` (the walk, its moves and the turn).
+
+### 8.37 Two humans' battle in both windows, the battle's clocks (M8 T6b2, 2026-12-15)
+
+**The cut** (the user, 2026-12-15): T6b2 kept whole, one pull request: two humans' battle over the
+wire in both windows (the attacker's in its turn, the defender's waiting through T6b1's path), the
+attacker's turn timer stopped through it (SRV-Q32), and the battle's chess clocks shown as
+**warnings only** (the user's choice of three: warnings only, a visible clock, nothing shown). The
+battle client's part (a line the host writes into a live battle's log, with a sample) is the
+client lane's code: `cross-lane`, with the user's consent; the warnings' schedule stays this lane's.
+
+**What the original shows** (survey `E16-timer-survey.md` §3, §6; design §5.32). **No battle
+clock**: the turn's timer stops for every battle, against monsters or another human, its time given
+back; the network game's only timeouts in a battle are its boxes' 15 s. The turn timer's warnings
+(`turn_timer_poll` 0x557AF0) go into the screen chat as "<SYSTEM>:" (GENRLTXT 54) and GENRLTXT 627,
+628 or 630 by the time left, with `timeover.wav`; the chat is frozen through a battle
+(`chat_freeze` 0x554050). Its expiry's text (GENRLTXT 202) moves on to the next turn: none of the
+original's texts says a battle's time ran out. Nothing read anew: no question raised.
+
+**The shape** (*provisional*; M8's review list: a deviation, the original has no battle clock;
+SRV-Q31, SRV-Q32). Each window warns for **its own side's** clock only (`GameClock::battle`), by the
+turn timer's schedule with the allowance's base as the limit (`clock::points`: the first warning a
+quarter of the base on, half of a base of a minute or less, then `next` from each point, each
+warning just after its point): with the server's default 3 minutes 2.2 minutes, 44 seconds, 9 … 1
+seconds (the queue's "1.5 minutes, 59 seconds" is the 2-minute schedule's); with the runner's 30 s
+14, 9 … 1 seconds. The same texts and the warning's sound, written into **the battle's log** (the
+host's line, after the battle's own lines at that time; two entries show, a long line wraps into
+the next). A warning comes each time the clock falls past a point since the last reading (one
+however many it passed; an increment that lifts it above a point passed arms that point again:
+`clock::DuelWarnings`). **One line when the side's clock ran out**: "<SYSTEM>:" and the client's own
+text (`map.clock.battle-expired` in `clients/text/map/`: "Your time has expired.  The computer plays
+your side."); the server's computer then plays the side (its moves come as in T6a's run-out). The
+other side's clock is not shown; no visible clock.
+
+**Found:**
+
+- **The attacker's turn timer through the battle** (SRV-Q32): T6a's path (`battle_left` at the
+  hand-over, `battle_ran` at the return) holds, the duel's clock telling the turn stopped at the
+  hand-over. But during a battle the window calls no `tick`: a clock told then was never stamped,
+  so the turn's resumed clock counted from the stamp before the battle and the battle's whole time
+  was taken off the turn. Each clock told in a battle is stamped as the host pass reads it
+  (`Session::side_clock`), and at the return (`battle_ran`).
+- **The server resumes the turn's timer at the battle's end**, when the engine closes it, not at the
+  result window's OK: the time the result window is up counts (the runner's first try: 26 s of it
+  with a slow OK). The original's pause holds through the result window and the winner's level-up
+  (survey §6). The server lane's (SRV-Q32's shape), not changed here; the window shows the
+  server's: `battle_ran` gives the time since the battle's end.
+- **A run-out the server never tells.** The server's computer plays the side at once; when that
+  command ends the battle, the clock told after it has no duel, and no clock ever said the side was
+  at 0 (the loopback test: Blue's Pikemen's one strike for the system, then Red's Angels' win). The
+  view takes an action told while the side's turn waited with no command sent for the server's
+  computer's (`Kept::duel`: from the battle seat's record in `Viewed::serve`), so the run-out's
+  line comes whatever the clocks said after it.
+- **A turn that passed on in its battle** (T6a's runner, run again here: its day 2's battle line
+  missing): `battle_ran` read the turn's clock at the return, which by then could be the viewer's
+  next turn's (day 3's, the battle shown long after the server's end): no time taken. Since, a
+  turn passed on in its battle took all it had left at the hand-over.
+- The defender's waiting window over another human's attack needed nothing new: T6b1's box-less
+  path took Red's walk as another human's live turn (§8.20's grafts), the battle after the walk's
+  moves.
+
+**Built** (the map client; the battle client's and `h3-view`'s parts `cross-lane`):
+
+- **h3-map-view:** `clock::points`, `clock::DuelWarnings` (`new(base)`, `poll(left, running)`),
+  `clock::DuelSaid` (a warning or the run-out), `clock::duel_text`, `clock::OWN_KEYS` (the run-out's
+  key, the client's own).
+- **The battle client** (`h3-battle-client`, the client lane's): `Hosted::say(line, sample,
+  ticks_ns)` (a line the host writes into the live battle's log at the battle's time, the sample
+  played once on the battle's effects at the file's volume), `Battle::host_line` (the host's lines
+  kept by time, inserted after the log's entries at their time, the panel made again),
+  `Player::sample`; **`h3-view`**: `battle_log::Logged::Line(String)` (a host's line, added as it
+  is).
+- **The window:** `window::Session::side_clock(now, attacker)` → `SideClock { base, left, running }`
+  (the viewer's side's clock: the told time less what ran since it was read; the base the lobby's
+  `OfferClock::battle_ms`, `Hosting::battle_base`); at each host pass of a hosted battle
+  (`battles::host_game`'s serve, now at the host's time and giving `Served { refused, said }`) the
+  side's clock is read and its warnings polled, each line said after the pass's start
+  (`Hosted::say`) with the map's `timeover.wav` (`audio::Library::sample`), a report line `battle:
+  <ms> ms in, a line in the log: <text>`. At the return of a battle whose clocks were told, `<t> ms:
+  the turn's timer stopped through the battle against another player's side: <left> ms left at the
+  return, <ms> ms of it run since the battle's end`.
+- **Play's view:** `Viewed::side_clock`, `Viewed::stamp` (factored out of `elapse`),
+  `Kept::duel`; `battle_ran` stamps first and gives a passed-on turn's whole rest. `MCL-STUB-33`
+  lifted; `MCL-STUB-32` (a re-join inside a battle) stays; a level-up after a duel stays untimed in
+  the window (`MCL-STUB-37`, T6b3).
+
+**The runner** (`clients/map/games/duel.online.window.sh [--keep]`, its command file
+`duel.online.window.txt`, the situation `duel.online.toml`; `COMMANDS=`, `BLUE_SECONDS=`): a local
+`h3-server` with 1-minute turns and a battle clock of 30 s plus 10 s a command (`[[host_rules]]
+battle_ms`, `battle_increment_ms`), the seeds pinned; Red's seat in a window under Xvfb by its keys
+(h3play.py's display, its battle by hand: no presser), Blue's in a window on a second Xvfb display
+(`--pressed`: its turns and its result window's OK pressed, nothing else). Red's hero with 2 Angels
+on (5, 5), Blue's with 20 Pikemen on (7, 5). Day 1: a key's step east, a second onto Blue's hero:
+the battle in both windows; Red idles, its clock warns and runs out, the server's computer plays
+the Angels against Blue's pressed Pikemen; the result window's OK (awaited by a pixel of its frame);
+the map back; End Turn. Blue's turn runs out in its window (the expiry's box). Day 2: Red quits.
+Expectations: both windows' checks whole, the battle hosted and closed in each, Red's ten warnings
+and its run-out's line in its log (Blue's none), Red's turn timer resumed with more than 40 s left
+and no battle's time taken, Blue's battle told on Red's walk with its end laid out, both records the
+server's; the journal: Red's two steps, its battle played by the server's computer alone, Blue's own
+battle command, one End Turn of Red's, Blue's ended by the server.
+
+**Run:** see the log, "M8 T6b2".
+
+**Tests** (h3-map-client, loopback): `play::tests::duel::two_humans_battle_in_both_views_the_idle_side_warned_then_played_out`
+(Red's 2 Angels attack Blue's 20 Pikemen after two steps, both seats human, a minute's turns: Red's
+turn timer stopped with 51 s left; Blue's waiting view holds the battle on Red's walk; Red plays at
+once, Blue idles: its clock read as the window reads it warns 2.2 minutes, 44, 9 and 1 seconds as
+Blue's view counts it down, then the host's clock runs it out and the server's computer plays
+Blue's one strike, which ends the battle: the run-out said once all the same; Red's timer resumed
+with its 51 s whole, nothing taken; Blue's record the attacker's win with Blue's hero off; Blue's
+view waits on to its turn; both records the server's); T6a's
+`a_server_s_turn_run_out_in_its_battle_has_the_server_play_it_out` now takes the turn's whole rest.
+h3-map-view: `a_battle_clock_s_points_are_the_turn_timer_s_schedule_from_its_base`,
+`a_battle_clock_warns_past_each_point_again_after_an_increment_and_once_at_its_end`,
+`a_battle_clock_s_lines_are_the_system_s_mark_and_their_text`. h3-view:
+`a_host_s_line_enters_the_log_as_it_is`; h3-battle-client: `a_host_s_line_enters_the_log_at_its_time`
+(on the installation).

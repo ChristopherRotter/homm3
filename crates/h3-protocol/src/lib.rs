@@ -565,14 +565,23 @@ pub mod wire;
 /// v142 (E12 T28b, the adventure lane, `cross-lane`; ADV-INF-004, E12's increment 3 design note
 /// §42): `wire::game::DaySpells::visions` and `disguise`, the levels a hero's Visions and Disguise
 /// casts set for the day, in the own hero view and its `DaySpellsChanged`, its owner's alone.
-/// v143 (E24 M6 T5f2, the map client lane's sub-lane 1, `cross-lane`; GAM-SPL-001, the user's
-/// choice of a query): a cast's targets, `GameQuery::CastTargets` answered by
+/// v143 (E09 T92a, the town lane, `cross-lane`; MCL-Q311 (a)): `ServerMessage::GameStartEvents`,
+/// the game's start's events whole: the first group's day-1 turn start inside the build
+/// (`h3_game::GameState::start_events`), each viewer as it may see it, as a later turn start's
+/// `GameEvents` tells it (the treasury's changes, `TimedEventFired` and `TownEventFired` with their
+/// texts, each town event's `TownBuilt` with its views and visits, the creatures' views), after the
+/// `GameSnapshot`, before the turns; told, not folded (the snapshot shows what they made). Until
+/// v142 a `GameEvents` there with each town event's `TownEventFired` alone, no timed event. Also
+/// (E09 T92b, MCL-Q309 (b) narrowed) `wire::game::GuildHero::hero`, the Thieves' Guild's best
+/// hero's id where the game's looks give it one of its own, else none.
+/// v144 (E24 M6 T5f2, the map client lane's sub-lane 1, `cross-lane`; GAM-SPL-001, the user's
+/// choice of a query; E09 T92a took v143): a cast's targets, `GameQuery::CastTargets` answered by
 /// `GameAnswer::CastTargets` (each target a `GameCommand::Cast` of the player's hero takes now,
 /// `h3_game::legal_cast_targets`, and the cast's first refusal but its target's own,
 /// `h3_game::cast_target_refusal`: the boxes the original shows before its target dialog or its
 /// town list opens), asked as the map's spell book closes on Scuttle Boat, Dimension Door or Town
 /// Portal from Advanced; never kept or told.
-pub const PROTOCOL_VERSION: u32 = 143;
+pub const PROTOCOL_VERSION: u32 = 144;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

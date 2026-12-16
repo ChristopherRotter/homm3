@@ -276,13 +276,6 @@ epic   = "E16"
 # reason = "A seat of a server's whole game re-takes its seat after a drop only outside a battle of its (E24 M8 T4c, design-m8 section 8.18): `h3-map-view connect --drop` waits for the battle's end. Inside one, the battle seat in hand would be handed the missed frames and the fresh snapshot (which then holds the battle's view) untested, and a client that kept nothing, or whose record the server cut past the battle's start, holds no battle seat at all (no `BattleStarted` folded). Lifted by E24 M8 T8 (drops, leaving seats, the game's end)"
 # epic   = "E24"
 
-# MCL-STUB-33, a comment for the same reason; its marker `// stub: MCL-STUB-33` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-33"
-# where  = "clients/crates/h3-map-client/src/play.rs::online_viewed"
-# reason = "The window's battles over the wire (E24 M8 T5a, design-m8 section 8.19; the user at T5's start: T6's, a stub meanwhile): since E24 M8 T6a (design-m8 section 8.35) the seat's own battle in its turn in `h3-map-view connect --window` is hosted as the hot seat's (`Seats::battle`, `serve`; its targets asked without waiting, the turn's timer the server's, running on through a battle against monsters), Auto Combat refused (MCL-STUB-31); since E24 M8 T6b1 (design-m8 section 8.36) the server's computer's attack on the waiting seat too (no box and no cover, a network game's; its end laid out after the battle, the defender's level-up asked untimed in the waiting view); two humans' battle in both windows (another human's attack on the waiting seat, the battle's chess clocks) not tried. Lifted by E24 M8 T6b2"
-# epic   = "E24"
-
 # MCL-STUB-36, a comment for the same reason; its marker `// stub: MCL-STUB-36` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-36"
@@ -294,7 +287,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-37"
 # where  = "clients/crates/h3-map-client/src/play.rs::online_viewed"
-# reason = "A server's clock in the window (E24 M8 T5c1, design-m8 section 8.31) shows the turn's timer and its expiry; a level-up's own time (`GameClock::level_up`: at 0 the server answers it by its default) and the game waiting for another player's level-up (`GameClock::waits`) are not shown: level-ups come mostly from battles, whose window over the wire is E24 M8 T6's (`MCL-STUB-33`). Lifted by T6b3 (the cut of T6b, 2026-12-15; since T6a the seat's own battle runs in the window: its level-up shows untimed, as a hot seat's; since T6b1 a waiting defender's too)"
+# reason = "A server's clock in the window (E24 M8 T5c1, design-m8 section 8.31) shows the turn's timer and its expiry; a level-up's own time (`GameClock::level_up`: at 0 the server answers it by its default) and the game waiting for another player's level-up (`GameClock::waits`) are not shown: level-ups come mostly from battles, whose window over the wire is E24 M8 T6's (every battle over the wire in the window since T6b2). Lifted by T6b3 (the cut of T6b, 2026-12-15; since T6a the seat's own battle runs in the window: its level-up shows untimed, as a hot seat's; since T6b1 a waiting defender's too)"
 # epic   = "E24"
 
 # MCL-STUB-38, a comment for the same reason; its marker `// stub: MCL-STUB-38` is in the code.
@@ -359,50 +352,37 @@ epic   = "E16"
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-200.
 
-# MCL-STUB-205, a comment for the same reason; its marker `// stub: MCL-STUB-205` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-205"
-# where  = "clients/crates/h3-map-client/src/window.rs::window"
-# reason = "A build's visit is not shown in play (E24 M7 T6d4 part b, design-m7 section 7.55; since T7c1, section 7.59, the model's build show runs one when its host gives it, `Screen::build_visit`, and the replay gives the recording's, but play's host gives none): the engine's `TownCommand::Build` with heroes in the town has them visit the building just built (`town_build_effects` 0x5BF1B1 to 0x5BF1F6: the Mana Vortex's and the Stables' boxes, the building visited once's with the Academy of Battle Scholars' experience and its level-ups, the garrison hero's then the visitor's), which the original shows during the build's show (its step 2, before the dissolve), but play's town screen shows none of its boxes, and a level-up it opens refuses the town screen's later town commands and bars' moves (`DecisionOpen`) until the screen's close takes the engine's default (`close_levels`). Lifted when play's host gives the model the build's visit from the engine's events of `TownCommand::Build` (its boxes and level-ups, `Visit::Box`, `Visit::LevelUp`, through `Screen::build_visit`; E24 M7 T7c2)"
-# epic   = "E24"
-
 # --- town (TWN-STUB-<n>) ---
 
 [[stub]]
 id     = "TWN-STUB-8"
 where  = "crates/h3-game/src/town/siege.rs::siege_setup"
-reason = "A walled town whose faction's record draws natural obstacles in a siege (TWN-SIE-005, h3_towns::siege_obstacles: the base pack's Stronghold with a Citadel or a Castle, as RoE and AB play it; the SoD pack's override clears it, so the full pack set never meets it) gets none (E09 T8b1): the battle's generator (generate_setup_obstacles) places none at a town with a fort, and generate_battlefield_obstacles knows no walls, while the original's placement (0x466010) keeps every obstacle hex off a blocked hex (the walls) and, under RoE or AB rules in a Stronghold with a Citadel or a Castle, keeps the anchor plus the type's width below its row's wall hex less 2 (0x466147 to 0x466194, read 2026-11-15; docs/formats/installation.md section 7.27). Lifted by a siege-aware draw in h3-battle (the battle lane's queue, for E11)"
-epic   = "E09"
+reason = "A walled town whose faction's record draws natural obstacles in a siege (TWN-SIE-005, h3_towns::siege_obstacles: the base pack's Stronghold with a Citadel or a Castle, as RoE and AB play it; the SoD pack's override clears it, so the full pack set never meets it) gets none (E09 T8b1): the battle's generator (generate_setup_obstacles) places none at a town with a fort, and generate_battlefield_obstacles knows no walls, while the original's placement (0x466010) keeps every obstacle hex off a blocked hex (the walls) and, under RoE or AB rules in a Stronghold with a Citadel or a Castle, keeps the anchor plus the type's width below its row's wall hex less 2 (0x466147 to 0x466194, read 2026-11-15; docs/formats/installation.md section 7.27). Lifted by a siege-aware draw in h3-battle (the battle lane's queue, for E11). Handed on to E11 at E09's close (E09 T92, decision 335)"
+epic   = "E11"
 
 [[stub]]
 id     = "TWN-STUB-13"
 where  = "crates/h3-game/src/town/view.rs::Told"
-reason = "A change of Visions' reach is not told (E09 T18b2a; SRV-Q26: a server keeps a viewer's town views by events alone): a viewer one of whose heroes has a Visions creature sees another team's town within its radius at the popup's top level (TWN-VEW-003), so the hero's step, a change of its army or Power, or its loss in another player's battle moves that viewer's view of a town (its garrison's counts, the hall, the income) with no TownChanged, which the game tells after a build, a capture, a siege's merge, a garrison's battle and the day's start only. Since E08 T114b (the adventure lane's, `cross-lane`) the same for a map garrison's view (ADV-GAR-006: its army's counts, `crates/h3-game/src/garrisons.rs::Told`) with no GarrisonChanged, told after its battle's end, an exchange's command, its capture and a Tavern's build or a town's capture only. Telling it means comparing each Visions holder's reach before and after every command. Lifted when Visions' reach is told (increment 5 casts Visions on the map; the server lane's fold test exempts it until then)"
-epic   = "E09"
+reason = "A change of Visions' reach is not told (E09 T18b2a; SRV-Q26: a server keeps a viewer's town views by events alone): a viewer one of whose heroes has a Visions creature sees another team's town within its radius at the popup's top level (TWN-VEW-003), so the hero's step, a change of its army or Power, or its loss in another player's battle moves that viewer's view of a town (its garrison's counts, the hall, the income) with no TownChanged, which the game tells after a build, a capture, a siege's merge, a garrison's battle and the day's start only. Since E08 T114b (the adventure lane's, `cross-lane`) the same for a map garrison's view (ADV-GAR-006: its army's counts, `crates/h3-game/src/garrisons.rs::Told`) with no GarrisonChanged, told after its battle's end, an exchange's command, its capture and a Tavern's build or a town's capture only. Telling it means comparing each Visions holder's reach before and after every command. Lifted when Visions' reach is told (increment 5 casts Visions on the map; the server lane's fold test exempts it until then). Handed on to E12 at E09's close (E09 T92, decision 335)"
+epic   = "E12"
 
 [[stub]]
 id     = "TWN-STUB-18"
 where  = "crates/h3-game/src/town/thieves.rs::thieves_guild_at"
-reason = "The Thieves' Guild shows no player's tactic from level 3 (TWN-TAV-009; E09 T39b1, design note E09-design.md section 73): the original's thieves_guild_fill 0x5DDA10 shows player +0x34, ai_type (a computer's drawn at the new game, 3 for a human), as a line of text. The computer's play is E13's; lifted there"
-epic   = "E09"
-
-[[stub]]
-id     = "TWN-STUB-23"
-where  = "crates/h3-towns/src/upgrade.rs::TownUpgrades::target"
-reason = "A hero's specialty of type 6 (Gelu's, Dracon's: the specialty table 0x679C80) replaces the town's upgrade target in the town screen when the creature or its town upgrade is one of the specialty's (creature_dialog 0x4C6DE8; survey E09-hero-buildings.md section 8.2; batch TWN-7's TWN-7-9: Gelu's Archers become Sharpshooters in the town screen, Marksmen from the Kingdom Overview, which passes no hero). The packs give no type-6 specialty yet, so TownCommand::Upgrade (TWN-UPG-001; E09 T70) accepts the town's target alone. Lifted when a pack gives the specialty: the command's target then the town's or, with a hero of the row (the visitor, the garrison hero), its specialty's, the price the cost difference to the target chosen"
-epic   = "E09"
+reason = "The Thieves' Guild shows no player's tactic from level 3 (TWN-TAV-009; E09 T39b1, design note E09-design.md section 73): the original's thieves_guild_fill 0x5DDA10 shows player +0x34, ai_type (a computer's drawn at the new game, 3 for a human), as a line of text. The computer's play is E13's; lifted there. Handed on to E31 at E09's close (E09 T92, decision 335)"
+epic   = "E31"
 
 [[stub]]
 id     = "TWN-STUB-25"
 where  = "crates/h3-adventure/src/town/grail.rs::place"
-reason = "The tavern's rumour of the Grail's direction (the town epic's design note E09-design.md sections 141 and 155; survey E09-travel-grail.md section 14: sub_4CD170, not read): the original's taverns tell, among their rumours, the direction of the Grail's place (TWN-GRL-001, E09 T80b: StaticMap::grail). No lane models the taverns' rumours; lifted with them, the rumour then the direction alone, never the tile (decision 284)"
-epic   = "E09"
+reason = "The tavern's rumour of the Grail's direction (the town epic's design note E09-design.md sections 141 and 155; survey E09-travel-grail.md section 14: sub_4CD170, not read): the original's taverns tell, among their rumours, the direction of the Grail's place (TWN-GRL-001, E09 T80b: StaticMap::grail). No lane models the taverns' rumours; lifted with them, the rumour then the direction alone, never the tile (decision 284). Handed on to E12 at E09's close (E09 T92, decision 335)"
+epic   = "E12"
 
 [[stub]]
 id     = "TWN-STUB-26"
 where  = "crates/h3-protocol/src/session/game/pictures.rs::Painter::puzzle"
-reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles and its anchor (E09 T81b2, decision 306: the user, for now), as the session's regular view tells its scenery once a tile is seen (Painter::scenery, E24 M8 T2b2). The original places an object on every tile of its picture's width x height (the .msk's: placement 0x505B20, E24-design.md section 2.1) and draws a body piece only in the colour mask's cells and a shadow only in the shadow mask's (section 2.2), so a tree's crown over a passable tile counts there and an empty cell does not. The user: to be made exact as the original, here and in the regular view (the map-client lane's inbox, 2026-12-08). The map's file holds no .msk: the host must give the session each template's size and two masks; a tile in sight then tells the decoration with a body or shadow cell on it"
-epic   = "E09"
+reason = "A puzzle's decoration counts as on a tile in sight by its masks' tiles and its anchor (E09 T81b2, decision 306: the user, for now), as the session's regular view tells its scenery once a tile is seen (Painter::scenery, E24 M8 T2b2). The original places an object on every tile of its picture's width x height (the .msk's: placement 0x505B20, E24-design.md section 2.1) and draws a body piece only in the colour mask's cells and a shadow only in the shadow mask's (section 2.2), so a tree's crown over a passable tile counts there and an empty cell does not. The user: to be made exact as the original, here and in the regular view (the map-client lane's inbox, 2026-12-08). The map's file holds no .msk: the host must give the session each template's size and two masks; a tile in sight then tells the decoration with a body or shadow cell on it. Handed on to E24 at E09's close (E09 T92, decision 335)"
+epic   = "E24"
 
 [[stub]]
 id     = "TWN-STUB-28"
@@ -415,6 +395,12 @@ id     = "TWN-STUB-29"
 where  = "crates/h3-towns/src/growth.rs::growing"
 reason = "A creature line's steps past the first upgrade are a chain (E09 T91d2a, design note E09-design.md section 169, E18's L3): each step an upgrade of the one before and above it, so a line grows and sells at its highest ever-built step, its higher step's dwelling takes the lower steps' counts and the upgrade goes into it; the garrison week (TWN-GRO-006) draws and lowers the line's base and step 1 alone and its 5 % turns a base into step 1, and a map's random garrison stack 'upgraded' is step 1 (TWN-SET-004). HotA's Sea Dog may be a branch beside the Corsair rather than its chain's next step, which needs a supersede relation of its own: E34 decides (its survey's L3)"
 epic   = "E34"
+
+[[stub]]
+id     = "TWN-STUB-32"
+where  = "crates/h3-game/src/town/upgrade.rs::upgrade"
+reason = "A hero's upgrade specialty away from a town (E09 T92d, TWN-UPG-001, HER-ADV-010): the original's creature dialog offers a type-6 specialty's upgrade (Gelu's, Dracon's) also where its caller passes the hero and no town (survey E09-hero-buildings.md section 8.1: the hero screen, hero_screen_proc 0x4DDA3F, also opened from a town; the heroes' meeting, swap_army_click 0x5AF459; the Kingdom Overview's heroes page 0x51F02A; the Garrison object 0x5D4D21), so a specialist upgrades its stacks anywhere, at any time of its turn, for the cost difference (creature_dialog 0x4C6D5B to 0x4C6DEB, upgrade_cost 0x54E750). The engine names the upgrade only as a town command (TownCommand::Upgrade at a town's visitor or garrison hero, the specialty's target accepted since E09 T92d) and has no upgrade command on the adventure map; lifted with the hero screen's commands (E12): an adventure command naming the hero and its slot, the specialty's target alone, the same price"
+epic   = "E12"
 
 [[stub]]
 id     = "AI-STUB-1"
@@ -445,8 +431,8 @@ epic   = "E31"
 [[stub]]
 id     = "AI-STUB-17"
 where  = "crates/h3-game/src/computer/artifacts.rs::room"
-reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 (the Necropolis' Amplifier and Soul Prison since E09 T69a, HER-NEC-001, TWN-NEC-001). Narrowed by E09 T83b: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) have the Castle's and Rampart's Grail structures' +2 (TWN-GRB-002, h3_game's town::grail::owner_bonuses), as the engine's battles"
-epic   = "E09"
+reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 (the Necropolis' Amplifier and Soul Prison since E09 T69a, HER-NEC-001, TWN-NEC-001). Narrowed by E09 T83b: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) have the Castle's and Rampart's Grail structures' +2 (TWN-GRB-002, h3_game's town::grail::owner_bonuses), as the engine's battles. Handed on to E31 at E09's close (E09 T92, decision 335)"
+epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-21"
@@ -468,8 +454,8 @@ epic   = "E12"
 [[stub]]
 id     = "AI-STUB-27"
 where  = "crates/h3-sim/src/adventure/tests/towns.rs::the_env_plays_the_town_map_to_its_end_of_days"
-reason = "Disabled by the user (2026-12-01, the battle lane's #1292): the test needs one random 21-day game on the town map that meets every feature at once (an undefended capture, a siege with the garrison merged into a visitor and one without, a siege won and one lost, a war machine bought, ...). #1288's battle fixes moved its seed 128's games (no undefended capture, no siege won), red on master since a39bc45, and no seed of 1 to 4 400 meets them all (the merged siege about 0.7 % of games). To be restructured by the ai lane so that it does not rest on a rare seed (scripted or targeted setups per feature, or several seeds each asserting what it meets)"
-epic   = "E09"
+reason = "Disabled by the user (2026-12-01, the battle lane's #1292): the test needs one random 21-day game on the town map that meets every feature at once (an undefended capture, a siege with the garrison merged into a visitor and one without, a siege won and one lost, a war machine bought, ...). #1288's battle fixes moved its seed 128's games (no undefended capture, no siege won), red on master since a39bc45, and no seed of 1 to 4 400 meets them all (the merged siege about 0.7 % of games). To be restructured by the ai lane so that it does not rest on a rare seed (scripted or targeted setups per feature, or several seeds each asserting what it meets). Handed on to E31 at E09's close (E09 T92, decision 335)"
+epic   = "E31"
 
 [[stub]]
 id     = "AI-STUB-28"
@@ -518,12 +504,6 @@ id     = "AI-STUB-42"
 where  = "crates/h3-game/src/computer/plan.rs::Planner::at"
 reason = "The original's computer player (E31 T5h): the planning reads the map with its hero lifted off its tile (ai_hero_turn 0x5261F0's hero_select 0x417B20 at 0x52634C for a hero that is not the player's selected one, player +4; each walk step's mobilize_hero 0x4175E0), so a Grail target on its own tile is not near (CPU-PLN-006). The original shows the selected hero again at a stop (adventure_hero_stop 0x417680: visit_object 0x4A92B4, the battles, ai_town_visit 0x52596B, the first pass's end 0x525FC3) and does not lift it again before its next step when its own turn follows (0x526320: the selected hero is not selected again); the second pass's end clears the selected hero (0x5260F9). The port keeps no selected hero: it reads the hero lifted through every planning of its turn. Closed by keeping the selected hero and its lift in the memory's turn"
 epic   = "E31"
-
-[[stub]]
-id     = "AI-STUB-43"
-where  = "crates/h3-game/src/computer/plan/portal.rs::answer"
-reason = "The original's computer player (E31 T6c2b, AI-Q80): its walk's Town Portal (ai_hero_walk 0x42FEE0 at 0x4304DD: hero_relocate 0x41D930, the mana, the points less 300, 200 at Expert, at least 0) is not the human's cast the engine has (TWN-TPT-001 to -003, hero_relocate_spell 0x41D360): it tests no points (the engine refuses below 300 or 200), no ground (Cursed Ground and an anti-magic garrison refuse the engine's), below Advanced jumps to the owner's nearest town on the hero's level (the engine's: the team's nearest, the level ignored), and neither learns the town's guild nor tests the transport goal at the arrival. The computer casts the engine's spell: its answer leaves out the jumps that cast always refuses or sends elsewhere (the ground; below Advanced a nearest town not the search's), a walk short of the points waits a day (CPU-WLK-014), the town's garrison hero learns at the arrival (since E24 M6 T5d2b2 not the traveller, MCL-Q219: the human's cast as the original's). Lifted when the town lane copies the computer's form (its inbox, 2026-12-14; as TWN-CGT-002's Castle Gate under AI-QUIRK-1's flag), or closed if it decides not to (the fixed sides then stand)"
-epic   = "E09"
 
 [[stub]]
 id     = "AI-STUB-44"

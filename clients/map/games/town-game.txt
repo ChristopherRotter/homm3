@@ -7,8 +7,8 @@
 # Cleric (hero 1) a few tiles off, Castle Thornwick (town 1) far off; Blue (player 1) Necropolis
 # Gloomhallow (town 2) with its Death Knight (hero 2) on the entrance; a Den of Thieves at
 # (13, 12), a savage stack of Pikemen beside (12, 16). The game's seed 0, the turn's duration
-# unlimited. Played to day 8: Red's turns of days 1 to 8, Blue's of days 1 to 8, the script
-# ending in Blue's day 8.
+# unlimited. Played to day 9: Red's turns of days 1 to 8, Blue's of days 1 to 8, then Red's
+# day 9 (E24 M7 T7c3), the script ending in its build.
 #
 #   h3-map-view play <m>.h3m.gz --script clients/map/games/town-game.txt
 #     [--records <dir>] [--replay <file>]
@@ -25,15 +25,15 @@
 # towns built in every day, hires at the dwellings of levels 1 and 2, the spell book and the
 # Ballista bought, the Transformer's work, an Upgrade in each town, the heroes' moves (enter,
 # swap, leave), a switch each way, the town events' boxes (Red's on day 3, Blue's on day 4), the
-# Den's Thieves' Guild (day 1), a battle's level-up (day 2), the new week's hires (day 8). No
-# build has a hero in its town where the building is visited (the Stables, the Mana Vortex, the
-# buildings visited once, a Mage Guild's level: a build's visit is `MCL-STUB-205`'s). The
-# market, the Tavern, the Shipyard and the University keep their notice (M6's windows): no
-# command. Each human finds objects its start did not show (Red the Den and the Pikemen, Blue
-# the Den): a walk ends at the edge of what its player has seen, as a click can (two walks
-# then). The game's report ends `96 lines: 98 commands accepted, 0 refused, 1 battles; day 8`;
-# its replay (100 commands with the battle's, final hash 0x4cca9feb9f311c8d since E12 T28b's
-# adventure state hash v36; 0xdbe31e594afbc0f8 before) verifies (`h3 adventure verify`) and is
+# Den's Thieves' Guild (day 1), a battle's level-up (day 2), the new week's hires (day 8), and
+# since T7c3 a build's visit (day 9: the Stables built with the Knight in Ravensford; its wood
+# Red's day-3 town event's, 15 since T7c3). The market, the Tavern, the Shipyard and the
+# University keep their notice (M6's windows): no command. Each human finds objects its start
+# did not show (Red the Den and the Pikemen, Blue the Den): a walk ends at the edge of what its
+# player has seen, as a click can (two walks then). The game's report ends `99 lines: 101
+# commands accepted, 0 refused, 1 battles; day 9`; its replay (103 commands with the battle's,
+# final hash 0x706739a290168ae9 since T7c3; to day 8 0x4cca9feb9f311c8d since E12 T28b's
+# adventure state hash v36, 0xdbe31e594afbc0f8 before) verifies (`h3 adventure verify`) and is
 # pinned by `script::tests` (the window game's, T7b).
 
 # day 1, Red: Ravensford opened from its slot (the Knight its visitor), the Citadel, the spell
@@ -178,3 +178,10 @@
 1 answer hire buy 57 12
 1 town recruit 2 24
 1 answer hire buy 58 8
+1 end-turn
+
+# day 9, Red (E24 M7 T7c3, design-m7 §7.60: a build's visit): Ravensford opened (the Knight its
+# visitor since day 8, no garrison hero), the Stables built: the Knight visits them during the
+# build's show (their box, GENRLTXT 581).
+0 town open 0
+0 town build 0 19

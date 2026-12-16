@@ -38,6 +38,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use h3_assets::wav::Pcm;
 use h3_battle_client::audio::{HostSound, Library};
 use h3_battle_client::battle::{Ground, Source};
 use h3_battle_client::game_seat::GameSeat;
@@ -291,7 +292,7 @@ pub fn host(
             return Ok((not.sound, Shown::default()));
         }
     };
-    let shown = pass(win, &mut hosted, run, lines, None);
+    let shown = pass(win, &mut hosted, run, lines, (None, None));
     let sound = hosted.take_sound();
     lines.extend(hosted.take_unsaved());
     let mut shown = shown?;
@@ -301,11 +302,23 @@ pub fn host(
     Ok((sound, shown))
 }
 
+/// What a host pass of the viewer's battle gave (E24 M8 T6b2): the engine's refusals of the
+/// seat's commands, and the lines the host writes into the battle's log (its side's chess clock's
+/// warnings and run-out).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Served {
+    /// The engine's refusals, worded.
+    pub refused: Vec<String>,
+    /// The lines for the battle's log.
+    pub said: Vec<String>,
+}
+
 /// Runs the viewer's battle in play (E24 M5 T6a, design §5.33) in `win` from the session's `seat`
 /// to its closed result window (or the window's quit, or an unattended run's end), as [`host`]
-/// runs a record's: `serve` (the session's host pass, `window::Session::serve`) before each of
-/// its passes, the engine's refusals of the seat's commands noted in `lines`; the sound handed
-/// back and how it went.
+/// runs a record's: `serve` (the session's host pass, `window::Session::serve`, at the host's
+/// time in ms) before each of its passes, the engine's refusals of the seat's commands noted in
+/// `lines`, the lines it gives written into the battle's log with the `sample` (E24 M8 T6b2,
+/// `Hosted::say`) and noted; the sound handed back and how it went.
 ///
 /// # Errors
 /// The battle does not load or start (the engine's battle stays open: play cannot go on), a
@@ -314,8 +327,9 @@ pub fn host_game(
     win: &mut Window,
     battles: &mut Battles,
     (seat, ahead): (GameSeat, Option<Ahead>),
-    serve: &mut dyn FnMut(&mut GameSeat) -> Result<Vec<String>, String>,
+    serve: &mut dyn FnMut(&mut GameSeat, u64) -> Result<Served, String>,
     (sound, run): (Option<HostSound>, Run),
+    sample: Option<&Pcm>,
     lines: &mut Vec<String>,
 ) -> Result<(Option<HostSound>, Shown), String> {
     let settings = battles.settings_now(lines);
@@ -354,17 +368,17 @@ pub fn host_game(
         .start(setup, &|| win.ticks_ns(), lines)
         .map_err(|not| format!("the battle does not start: {}", not.error))?;
     let mut refused = Vec::new();
-    let mut served = || -> Result<(), String> {
-        if let Some(seat) = ground.game_seat() {
-            let why = serve(&mut seat.borrow_mut())?;
-            refused.extend(
-                why.into_iter()
-                    .map(|w| format!("battle: the engine refused {w}")),
-            );
-        }
-        Ok(())
+    let mut served = |now: u64| -> Result<Vec<String>, String> {
+        let Some(seat) = ground.game_seat() else {
+            return Ok(Vec::new());
+        };
+        let served = serve(&mut seat.borrow_mut(), now)?;
+        refused.extend(
+            (served.refused.into_iter()).map(|w| format!("battle: the engine refused {w}")),
+        );
+        Ok(served.said)
     };
-    let shown = pass(win, &mut hosted, run, lines, Some(&mut served));
+    let shown = pass(win, &mut hosted, run, lines, (Some(&mut served), sample));
     lines.append(&mut refused);
     let sound = hosted.take_sound();
     lines.extend(hosted.take_unsaved());
@@ -375,15 +389,20 @@ pub fn host_game(
     Ok((sound, shown))
 }
 
+/// A live battle's host pass at the host's time in ms ([`pass`]): the lines for the battle's log.
+type HostPass<'a> = dyn FnMut(u64) -> Result<Vec<String>, String> + 'a;
+
 /// The host's passes (E17 design §13.2's order, `h3-view window`'s loop) until the battle's
 /// screen closes, the window quits or an unattended run ends; since E24 M5 T6a a live battle's
-/// host pass `serve` before each (its wait no longer than [`SERVE_MS`]).
+/// host pass `serve` before each (its wait no longer than [`SERVE_MS`]), since E24 M8 T6b2 at the
+/// host's time in ms, the lines it gives written into the battle's log after the pass's start
+/// with the `sample` (`Hosted::say`) and noted.
 fn pass(
     win: &mut Window,
     hosted: &mut Hosted<'_>,
     run: Run,
     lines: &mut Vec<String>,
-    mut serve: Option<&mut dyn FnMut() -> Result<(), String>>,
+    (mut serve, sample): (Option<&mut HostPass<'_>>, Option<&Pcm>),
 ) -> Result<Shown, String> {
     let mut shown = Shown::default();
     let mut drawn_cursor = run.drawn_cursor;
@@ -419,13 +438,21 @@ fn pass(
             return Ok(shown);
         }
         let mut timeout = hosted.timeout(now);
+        let mut said = Vec::new();
         if let Some(serve) = serve.as_mut() {
-            serve()?;
+            said = serve(now / 1_000_000)?;
             timeout = timeout.min(SERVE_MS);
         }
         let mut redraw = false;
         if hosted.before(&|| win.ticks_ns(), lines)? == Flow::Again {
             continue;
+        }
+        for line in said {
+            hosted.say(&line, sample, &|| win.ticks_ns())?;
+            lines.push(format!(
+                "battle: {} ms in, a line in the log: {line}",
+                since(win.ticks_ns())
+            ));
         }
         let events = win.wait(timeout);
         for &has_focus in win.focus_changes() {

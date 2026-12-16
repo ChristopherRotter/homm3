@@ -27,7 +27,7 @@ use crate::wire::game::{
 /// (`h3_game::thieves_guild`, v74), its hero's route (`h3_game::legal_route`, v111), its puzzle
 /// map (`h3_game::puzzle`, v125), its hero's book (`h3_game::GameState::book_spells`, v135), its
 /// town's screen (`h3_game::town_screen`, v139), its hero's targets for a spell
-/// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v143).
+/// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v144).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,

@@ -6337,7 +6337,8 @@ T91e) if it runs past half a context.
 `level`/`upgraded`, or array sized by SoD's 7 or 14 left in the town paths, the views, the wire and
 their consumers; only the engine capacities (32 indexes, 15 lines, 4 steps, 8 growth levels) and the SoD
 format's port tables (import, writer, harvest, the computer's original ids). (2) Every hash
-byte-equal: town state v5, town part v12, game state v48; every golden replay passes untouched,
+byte-equal: town state v5, town part v12, game state v48 (as built: v6, v14, v49, moved by T88
+and E31 T5h before the tree; T91a to T91f moved none, T92's audit); every golden replay passes untouched,
 the pinned hash tests unchanged. (3) Synthetic records prove an 8th line (through `TownPatch` if
 CT-75 (a)), two lines of one level and a 3-step chain: compile, growth, week, month, events, hire,
 upgrade, view and wire. (4) The bench inside +2 %. (5) The import's tables one per edition, no
@@ -6582,6 +6583,10 @@ stops at its seam (the user's directive at T86: a couple of small tasks or one b
 10. The inbox: only the standing notes (the server's `TWN-STUB-13`, the client lane's API note);
     every other lane told; E09 closed in the README and `BACKLOG.md`.
 
+
+*As audited at T92 (2026-12-15):* the ten criteria and §169's seven hold; the gaps were
+bookkeeping (stubs still on E09, done inbox notes, unrecorded CI) and E18 T6's item (b), all
+closed at T92 with the inbox's leftovers built (T92a to T92d); `E09-log.md`, T92.
 ### 176. Risks and open points
 
 - **Many `cross-lane` tasks in the adventure lane's crates:** merges in order, a second rehash when

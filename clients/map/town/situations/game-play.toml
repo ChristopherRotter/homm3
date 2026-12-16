@@ -22,7 +22,7 @@ heroes = [
 ]
 towns = [
     { at = [8, 8], faction = 0, owner = 0, buildings = "fort", name = "Ravensford", bits = [6, 7, 11, 22], events = [
-        { message = "The townsfolk bring gifts.", resources = [5, 0, 5, 0, 0, 0, 1000], players = [0], day = 3, bits = [25], creatures = [6, 4, 0, 0, 0, 0, 0] },
+        { message = "The townsfolk bring gifts.", resources = [15, 0, 5, 0, 0, 0, 1000], players = [0], day = 3, bits = [25], creatures = [6, 4, 0, 0, 0, 0, 0] },
     ] },
     { at = [8, 28], faction = 0, owner = 0, buildings = "village", name = "Thornwick" },
     { at = [28, 8], faction = 4, owner = 1, buildings = "fort", name = "Gloomhallow", bits = [6, 7, 11, 20, 22], events = [

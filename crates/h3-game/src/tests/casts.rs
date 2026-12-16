@@ -166,7 +166,7 @@ fn spell(rules: &GameRuleset, k: &str) -> SpellId {
 }
 
 /// A ground of type `k` lying on `tile`.
-fn ground(rules: &GameRuleset, k: &str, tile: Pos) -> ObjectSetup {
+pub(super) fn ground(rules: &GameRuleset, k: &str, tile: Pos) -> ObjectSetup {
     ObjectSetup {
         anchor: tile,
         blocked: TileMask::default(),

@@ -3936,13 +3936,6 @@ url = "docs/rules/surveys/E09-growth.md"
 retrieved = "2026-11-11"
 
 [[source]]
-id = "exe-town-visions"
-kind = "original-data"
-ref = "Heroes3.exe code reading (docs/rules/surveys/E09-towns.md 12.3): hero_visions_level 0x4E5DE0 raises a hero's Visions level to 3 (expert) when its army holds creature 143 (the Rogue); hero_visions_reach 0x4E5E10 takes the radius as Visions' (spell 2's) effect for that level, 3 at expert (SPTRAITS.TXT), times the hero's Power held to 1-99, at least 3, and is true on the hero's level with the squared distance below the radius's square; town_popup 0x4167A0 measures from the town's entrance (its record's +0x5) and shows the top level"
-url = "docs/rules/surveys/E09-towns.md"
-retrieved = "2026-11-06"
-
-[[source]]
 id = "exe-hero-price"
 kind = "original-data"
 ref = "Heroes3.exe code reading (docs/rules/surveys/E09-tavern.md 3; E09-design.md 60): a hero's price at a tavern is hero_price 0x67814C, 2 500 gold, which the town's hire (town_tavern_hire 0x5C12E0), the map Tavern's (map_tavern_hire 0x4D7890) and the tavern dialog read, the same for every edition and difficulty"
@@ -4170,14 +4163,6 @@ computer_points = 100
 [towns.guild]
 sources = ["exe-thieves-guild"]
 resources = [[6], [0, 2], [1, 3, 4, 5]]
-
-# Visions for the towns (TWN-VEW-003, E09 T8c2): its expert factor and least radius go into the
-# [town_params], the creatures that give it into their own pack's [town_visions] (the Rogue, AB's).
-[towns.visions]
-sources = ["exe-town-visions"]
-factor = 3
-min_radius = 3
-creatures = [143]
 
 # The moat from a Citadel and a walled siege's natural obstacles (E09 decisions 14 and 20): the
 # base and ab records as RoE and AB play them, the sod pack's overrides as SoD does (a Tower's

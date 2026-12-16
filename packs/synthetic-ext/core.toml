@@ -55,6 +55,12 @@ target = "synthetic:brute"
 growth = 8
 cost = { "synthetic:coin" = 110, "synthetic:shard" = 1 }
 
+# Pack format v56 (E09 T92d): a hero's upgrade specialty (as AB's Gelu's and Dracon's), Edda's in
+# place of her speed, so that the two packs use every effect kind.
+[[hero_override]]
+target = "synthetic:edda"
+specialty = [{ kind = "creature_upgrade", from = ["synthetic:brute"], to = "lurker" }]
+
 # Artifacts (E04a T3b): one more charm position, and a combination that needs all three.
 [[artifact_slot_override]]
 target = "synthetic:charm"

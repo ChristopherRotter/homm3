@@ -10,7 +10,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{AdventureCommand, ArmyRef, ArmySlot, Pos};
-use h3_content::{CreatureTypeId, ResourceId};
+use h3_content::{CreatureTypeId, HeroEffect, ResourceId};
 use h3_contracts::{ArmyStack, PlayerId, TownId};
 use h3_towns::{
     BuildingDef, BuildingRoles, Dwelling, GarrisonCreature, GarrisonStack, TownArmy, TownCommand,
@@ -36,6 +36,28 @@ fn rules() -> GameRuleset {
 
 /// [`rules`] with a stack's most creatures `most` where given (the part's otherwise).
 fn rules_with_stacks(most: Option<u32>) -> GameRuleset {
+    rules_with(most, |_| {})
+}
+
+/// [`rules`] with red's hero's type `t:orrin` an upgrade specialist (E09 T92d, HER-ADV-010): the
+/// imp and its upgrade the ent into the elf (70 gold).
+fn specialist_rules() -> GameRuleset {
+    rules_with(None, |core| {
+        for creature in &mut core.creatures {
+            if creature.key.as_str() == "t:elf" {
+                creature.info.cost = vec![(key("t:gold"), 70)];
+            }
+        }
+        let orrin = core.heroes.iter_mut().find(|h| h.key.as_str() == "t:orrin");
+        orrin.unwrap().specialty = vec![HeroEffect::CreatureUpgrade {
+            from: vec![key("t:imp")],
+            to: key("t:elf"),
+        }];
+    })
+}
+
+/// [`rules_with_stacks`] with the core pack edited by `edit` last.
+fn rules_with(most: Option<u32>, edit: impl FnOnce(&mut h3_content::ContentPack)) -> GameRuleset {
     let mut core = towns_core_pack(true);
     for creature in &mut core.creatures {
         match creature.key.as_str() {
@@ -44,6 +66,7 @@ fn rules_with_stacks(most: Option<u32>) -> GameRuleset {
             _ => {}
         }
     }
+    edit(&mut core);
     let core = h3_content::Ruleset::compile(&[core], "t:faithful").unwrap();
     let mut towns = town_pack(true);
     towns.towns[0].creatures[0].creatures.push(key("t:ent"));
@@ -354,6 +377,56 @@ fn the_upper_bar_is_the_garrison_heros_army_where_one_stands() {
             )
         ]
     );
+}
+
+// covers: TWN-UPG-001, HER-ADV-010
+/// E09 T92d: a stack of a hero whose specialty upgrades its creature (Gelu's in the original,
+/// survey §8.2 point 4) may name the specialty's target as well as the town's, whatever the town
+/// builds, for the cost difference to the target named; the town's own garrison (no hero) the
+/// town's alone; the listing names the specialty's after the town's, at a price held.
+#[test]
+fn a_specialists_stack_may_name_its_specialtys_target() {
+    let rules = specialist_rules();
+    let [ent, elf] = ["t:ent", "t:elf"].map(|k| creature(&rules, k));
+    let (visitor, garrison) = (TownArmy::Visitor, TownArmy::Garrison);
+    let mut game = built(&rules, &[UPGRADED_SLOT], 4);
+    assert_eq!(
+        listed(&rules, &game),
+        [
+            upgrade(T0, visitor, 0, ent),
+            upgrade(T0, garrison, 2, ent),
+            upgrade(T0, visitor, 0, elf),
+        ]
+    );
+    let no_upgrade = GameCommandError::Town(TownCommandError::NoUpgrade);
+    let garrisons = upgrade(T0, garrison, 2, elf);
+    refused(&rules, &mut game, (RED, garrisons), no_upgrade);
+    // The specialty's target: (70 - 50) gold times the count.
+    let events = run(&rules, &mut game, RED, upgrade(T0, visitor, 0, elf)).unwrap();
+    let elves = stack(0, elf, 4);
+    assert_eq!(
+        events[..2],
+        [paid(80), changed(ArmyRef::Hero(RED_HERO), 0, elves)]
+    );
+    assert_eq!(army(&game)[0], elves);
+    // The town's upgrade first, then the specialty's from it (a direct upgrade of the imp): the
+    // ent's 80 gold above the elf's, nothing to pay.
+    let mut game = built(&rules, &[UPGRADED_SLOT], 4);
+    run(&rules, &mut game, RED, upgrade(T0, visitor, 0, ent)).unwrap();
+    assert!(listed(&rules, &game).contains(&upgrade(T0, visitor, 0, elf)));
+    let events = run(&rules, &mut game, RED, upgrade(T0, visitor, 0, elf)).unwrap();
+    assert_eq!(events[0], changed(ArmyRef::Hero(RED_HERO), 0, elves));
+    // No dwelling built: the specialty's alone; a price red cannot pay: none.
+    let mut game = built(&rules, &[], 4);
+    assert_eq!(listed(&rules, &game), [upgrade(T0, visitor, 0, elf)]);
+    refused(
+        &rules,
+        &mut game,
+        (RED, upgrade(T0, visitor, 0, ent)),
+        no_upgrade,
+    );
+    let game = built(&rules, &[], 600);
+    assert!(listed(&rules, &game).is_empty());
 }
 
 mod ally;

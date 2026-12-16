@@ -19,7 +19,7 @@ use super::*;
 use crate::town::thieves::{places, thieves_guild_at, value};
 use crate::{
     DEN_LEVEL, GUILD_LEVELS, GuildRanking, GuildRow, HeroArmy, HeroArtifactsSetup,
-    HeroDetailsSetup, thieves_guild,
+    HeroDetailsSetup, HeroLook, thieves_guild,
 };
 
 /// The core's edit: the profile `t:guild` with `TWN-QUIRK-13`'s flag on, the imp's and the gog's
@@ -332,6 +332,44 @@ fn the_best_hero_is_the_first_of_the_greatest_power_above_0() {
     let game = self::game(&worthless, &towns_setup(&worthless), 5000);
     let red = thieves_guild_at(&game, &worthless, DEN_LEVEL).players[0];
     assert_eq!((red.hero, red.creature), (None, None));
+}
+
+// covers: TWN-TAV-009
+#[test]
+fn the_best_hero_is_named_by_its_id_only_with_a_look_of_its_own() {
+    // E09 T92b (MCL-Q309 (b), narrowed): red's map hero the map renames and repaints is named by
+    // its id, a viewer's way to its own look (GAM-HER-006); blue's, whose look is its type's (here
+    // the map's look of the type), by its type alone: its id would tell when its record was made.
+    let rules = guild_rules("t:faithful");
+    let imp = creature(&rules, "t:imp");
+    let mut setup = towns_setup(&rules);
+    let look = |name: &str, portrait| HeroLook {
+        name: Some(name.to_string()),
+        portrait: Some(portrait),
+    };
+    setup.heroes[0].details.look = look("Bold", 3);
+    setup.heroes[1].army = HeroArmy::Custom(vec![stack(0, imp, 1)]);
+    let blue_type = setup.heroes[1].hero_type.unwrap();
+    setup.hero_looks = vec![(blue_type, look("Sage", 5))];
+    let game = game(&rules, &setup, 5000);
+    assert_eq!(game.hero_looks().heroes.len(), 1);
+    for level in [1, DEN_LEVEL] {
+        let view = thieves_guild_at(&game, &rules, level);
+        let red = view.players[0].hero.unwrap();
+        assert_eq!(
+            (red.hero, red.hero_type),
+            (
+                Some(HeroId::new(0)),
+                game.hero(HeroId::new(0)).unwrap().hero_type
+            )
+        );
+        let blue = view.players[1].hero.unwrap();
+        assert_eq!((blue.hero, blue.hero_type), (None, blue_type));
+    }
+    // Without a look of its own, red's best hero is its type alone too.
+    let game = self::game(&rules, &towns_setup(&rules), 5000);
+    let red = thieves_guild_at(&game, &rules, 1).players[0].hero.unwrap();
+    assert_eq!(red.hero, None);
 }
 
 // covers: TWN-TAV-009

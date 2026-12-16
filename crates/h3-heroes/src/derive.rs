@@ -455,6 +455,26 @@ pub fn join_bonus(details: &HeroDetails, ruleset: &Ruleset) -> u8 {
         .min(MAX_JOIN_BONUS)
 }
 
+/// The hero's upgrade specialty (HER-ADV-010, E09 T92d): its specialty's `creature_upgrade`
+/// effect (at most one in a list), whose [`CompiledHeroEffect::upgrade_target`] is the creature a
+/// stack of its army becomes: the effect's target where the stack's creature is one of its
+/// creatures or their direct upgrades (Gelu's Archers, Marksmen, Wood Elves and Grand Elves into
+/// Sharpshooters, Dracon's Monks, Zealots, Mages and Arch Mages into Enchanters), never the target
+/// itself; none for a hero without one. The original reads the hero's specialty record alone
+/// (`creature_dialog` 0x4C6D66: `hero_specialty_pointer` 0x679C80 by the hero's type, +0x1A), no
+/// skill or artifact; where the upgrade is offered and its price are the town's (TWN-UPG-001).
+#[must_use]
+#[inline]
+pub fn upgrade_specialty<'a>(
+    details: &HeroDetails,
+    ruleset: &'a Ruleset,
+) -> Option<&'a CompiledHeroEffect> {
+    // rule: HER-ADV-010
+    specialty(details, ruleset)
+        .iter()
+        .find(|effect| matches!(effect, HeroEffect::CreatureUpgrade { .. }))
+}
+
 /// The experience a hero gains from `base` points (HER-EXP-001, E08 T19a2a): `base` grown by the
 /// sum of the `experience_gain` values of [`grown_effects`] (Learning, grown by a Learning
 /// specialty: 5 % of itself per level), rounded down, at most `u32::MAX`; with quirk Q-0005 the
@@ -1224,6 +1244,7 @@ fn sourced_artifact_effects<'a>(
 }
 
 /// The specialty of the hero's type.
+#[inline]
 pub(crate) fn specialty<'a>(
     details: &HeroDetails,
     ruleset: &'a Ruleset,
