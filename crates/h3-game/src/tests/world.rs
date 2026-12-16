@@ -16,9 +16,17 @@ pub(crate) const WORLD_SEED: u64 = 0x05EE_D0F3_071D;
 
 /// `seen` with property 1's stated gaps cleared (`state/world.rs`): another player's town's
 /// garrison-hero mark at the popup's top level (T6e3), an open exchange's garrison index (the world
-/// numbers the objects anew).
+/// numbers the objects anew), another player's hero's facts at its quick view's top level (E12
+/// T32, ADV-INF-007: derived from details the world guesses).
 fn comparable(mut seen: GameObservation) -> GameObservation {
     let viewer = seen.viewer;
+    for quick in seen
+        .heroes
+        .iter_mut()
+        .filter_map(|info| info.quick.as_mut())
+    {
+        quick.facts = None;
+    }
     for town in (seen.towns.iter_mut()).filter(|town| town.owner != Some(viewer)) {
         if let Some(facts) = &mut town.owner_facts {
             facts.garrison_hero = false;

@@ -2,12 +2,14 @@
 //! decisions 20 and 70): the reaches of a viewer's heroes ([`seers`]) and the best level among
 //! those that hold a tile ([`best`]), the popups' rule. The town and garrison popups read them
 //! since E12 T29b (TWN-VEW-003, ADV-GAR-006: [`top`], [`best`] at Expert; design note §47), the
-//! hero popups from E12 T31 (ADV-INF-006). The reach itself is the adventure's
+//! hero popups from E12 T31 (ADV-INF-006) and the hero quick view from E12 T32 (ADV-INF-007:
+//! `every`, `crate::glance`). The reach itself is the adventure's
 //! ([`VisionsReach`]). Since E12 T30 a change of the reach is told ([`Moved`], §47's "The reach
 //! told"): each view whose top level it flipped.
 //!
 //! Public since T29a (*agent's call*): a client's or the computer's reading of the popups' rule.
 
+use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::{AdventureState, ObjectTypeId, Pos, VisionsReach};
@@ -40,6 +42,18 @@ pub fn seers(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> Vec<Vi
         .filter(|&(owner, _)| owner == viewer)
         .map(|(_, reach)| reach)
         .collect()
+}
+
+/// Every viewer's seers at once, by player index ([`seers`]' of each player of the game): one pass
+/// over the heroes on the map (E12 T32: every viewer's hero quick views, `crate::glance`).
+pub(crate) fn every(state: &GameState, rules: &GameRuleset) -> Vec<Vec<VisionsReach>> {
+    let mut every = vec![Vec::new(); state.players()];
+    for (owner, reach) in reaches(state, rules) {
+        if let Some(seers) = every.get_mut(owner.index()) {
+            seers.push(reach);
+        }
+    }
+    every
 }
 
 /// The best Visions level among `seers` whose reach holds `at` ([`VisionsReach::holds`]), none

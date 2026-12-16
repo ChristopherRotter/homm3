@@ -1751,11 +1751,12 @@ pub struct HeroInfo {
     /// Its details, for its owner only; since v89 also for the visitor's owner while its meeting
     /// with this hero, an ally's, is open (GAM-TEM-003).
     pub details: Option<HeroDetails>,
-    /// Its army by slot, exact, for a viewer of its owner's team that is not its owner (v91,
-    /// GAM-TEM-004; kept current by `GameEvent::HeroStackSeen`); in v89 for the visitor's owner
-    /// while its meeting with this hero, an ally's, was open (GAM-TEM-003); none otherwise (an own
-    /// hero's is [`MapHero::own`]'s).
-    pub army: Option<Vec<ArmyStack>>,
+    /// Its quick view, for a viewer that is not its owner (v146, E12 T32, ADV-INF-007:
+    /// `h3_game::HeroQuickView`; kept current by `GameEvent::HeroGlanced` and its stacks), with
+    /// its army by slot for a viewer of its owner's team (GAM-TEM-004: v91 to v145 `army`, kept
+    /// current by `HeroStackSeen`; in v89 the open meeting's ally's hero's, GAM-TEM-003); none for
+    /// its owner (an own hero's army is [`MapHero::own`]'s).
+    pub quick: Option<HeroQuickView>,
     /// Its facts, for its owner only (v108, GAM-HER-004: `h3_game::HeroFacts`): what the creature
     /// dialog on the map shows; kept current by `ServerMessage::GameFacts` (v127, E24 M8 T3c;
     /// [`GameObservation::facts_told`]). Since v133 also for the visitor's owner while its meeting
@@ -1763,6 +1764,38 @@ pub struct HeroInfo {
     /// `h3_game::hero_facts_of`), told by a `GameFacts` after its opening and ended by its close
     /// (as its details).
     pub facts: Option<HeroFacts>,
+}
+
+/// Another player's hero as a viewer sees it on the map (v146, E12 T32, ADV-INF-007;
+/// `h3_game::HeroQuickView`): the original's hero popup at the viewer's level.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HeroQuickView {
+    /// The viewer's level: 2 for the owner's team or a viewer one of whose own heroes sees the
+    /// hero's tile by Visions at Advanced or better, else 1.
+    pub level: u8,
+    /// The stacks as the level shows them, in slot order: each its creature and its count's word,
+    /// at level 2 its count too.
+    pub stacks: Vec<GarrisonStack>,
+    /// The hero's facts at level 2.
+    pub facts: Option<QuickFacts>,
+    /// The hero's army by slot, exact, for a viewer of its owner's team only (GAM-TEM-004).
+    pub army: Option<Vec<ArmyStack>>,
+}
+
+/// A hero's facts on its quick view's level 2 (v146, E12 T32, ADV-INF-007;
+/// `h3_game::QuickFacts`): never its details.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QuickFacts {
+    /// Its primary skills as the map reads them, attack, defense, power and knowledge.
+    pub primary: [u8; 4],
+    /// Its spell points now.
+    pub mana: u16,
+    /// Its own morale, not clamped.
+    pub morale: i8,
+    /// Its own luck, not clamped.
+    pub luck: i8,
 }
 
 /// A hero's look the map gives it (v114, GAM-HER-006, E24 M6 T3a; `h3_game::HeroLook`): its own

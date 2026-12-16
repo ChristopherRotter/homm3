@@ -53,20 +53,16 @@ fn an_ally_s_visitor_upgrades_its_own_army_at_the_host_s_dwellings_and_pays_itse
         upgrade(T1, TownArmy::Visitor, 0, ent),
     )
     .unwrap();
-    // The ally sees the changed stack of red's hero (GAM-TEM-004's `HeroStackSeen`).
-    assert_eq!(
-        events,
-        [
-            paid(120),
-            changed(ArmyRef::Hero(RED_HERO), 0, stack(0, ent, 4)),
-            GameEvent::HeroStackSeen {
-                player: BLUE,
-                hero: RED_HERO,
-                slot: 0,
-                stack: Some(stack(0, ent, 4)),
-            }
-        ]
-    );
+    // The ally sees red's hero's changed quick view, its army by slot (GAM-TEM-004; since E12 T32
+    // ADV-INF-007's `HeroGlanced`).
+    let view = crate::tests::glance::quick(&game, &rules, BLUE, RED_HERO);
+    assert_eq!(view.army, Some(vec![stack(0, ent, 4)]));
+    let mut expected = vec![
+        paid(120),
+        changed(ArmyRef::Hero(RED_HERO), 0, stack(0, ent, 4)),
+    ];
+    expected.extend(crate::tests::glance::glanced(BLUE, RED_HERO, &view));
+    assert_eq!(events, expected);
     assert_eq!(gold(&game), 10_000 - 120);
     assert_eq!(game.treasury(BLUE).unwrap(), &blue[..]);
 }

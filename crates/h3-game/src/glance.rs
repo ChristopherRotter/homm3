@@ -1,0 +1,221 @@
+//! The hero quick view (ADV-INF-007; E12 T32, increment 3's design note §45, E12 decisions 21 and
+//! 65; GAM-TEM-004 amended): what a viewer sees of another player's hero on the map, the
+//! original's hero popup (`hero_popup` 0x416590, `hero_displayed_army` 0x52EAD0). At
+//! [`QUICK_TOP`] for the owner's team or a viewer one of whose own heroes sees the hero's tile by
+//! Visions at Advanced or better ([`crate::visions::best`]: an Advanced or Expert cast, a Visions
+//! creature), else at level 1 ([`HeroQuickView`]). The owner's own views are the hero screen's
+//! (`h3_adventure::OwnHeroView`, [`crate::HeroInfo::details`] and `facts`).
+//!
+//! Told after a command ([`Glances`]): each viewer's view of each hero it sees that the command
+//! changed, or of a hero it newly sees, as [`GameEvent::HeroGlanced`] and its stacks
+//! ([`GameEvent::HeroStackGlanced`]), replacing E10's `HeroStackSeen` and `TeamArmies` (decision
+//! 65: the team's army by slot is the quick view's, [`HeroQuickView::army`]).
+
+use alloc::vec::Vec;
+use core::iter;
+
+use h3_adventure::{AdventureEvent, AdventureEventKind, HeroOnMap, Viewers, VisionsReach};
+use h3_contracts::{ArmyStack, HeroId, PlayerId};
+
+use crate::command::{GameEvent, Sink};
+use crate::{GameRuleset, GameState, GarrisonStackView};
+
+/// The hero quick view's top level (ADV-INF-007; the original's level 2, `hero_popup` 0x416590
+/// at 0x4166BB): each stack's count, the primary skills, the spell points, morale and luck.
+pub const QUICK_TOP: u8 = 2;
+
+/// The Visions level from which a viewer's hero shows another player's hero at [`QUICK_TOP`]:
+/// Advanced's (a Basic cast's level 1 shows level 1; an Expert cast's or a Rogue's 3 shows
+/// [`QUICK_TOP`]).
+const VISIONS_TOP: u8 = 2;
+
+/// Another player's hero as a viewer sees it on the map (ADV-INF-007; E12 T32, increment 3's design
+/// note §45; [`crate::HeroInfo::quick`]): by the viewer's level, its stacks packed in slot order
+/// (how many and of which creatures, never their slots: `hero_displayed_army` 0x52EAD0's seven
+/// places) with each one's size word (`creature_quantity_word` 0x44ADE0), at [`QUICK_TOP`] also its
+/// count and the hero's [`QuickFacts`]; for the owner's team its army by slot too.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeroQuickView {
+    /// The viewer's level: [`QUICK_TOP`] for the owner's team or a viewer one of whose own heroes
+    /// sees the hero's tile by Visions at Advanced or better (`crate::visions::best`), else 1.
+    pub level: u8,
+    /// The stacks as the level shows them, in slot order: each its creature and its count's word
+    /// (`h3_adventure::MonsterParams::count_word`, the monsters' words), at [`QUICK_TOP`] its
+    /// count too (*agent's call:* the word kept there, as a town's garrison's top level keeps it).
+    pub stacks: Vec<GarrisonStackView>,
+    /// The hero's facts at [`QUICK_TOP`] (GAM-TEM-004 amended: the team's too); none at level 1,
+    /// and for a hero whose details break the hero model ([`crate::hero_facts_of`]).
+    pub facts: Option<QuickFacts>,
+    /// The hero's army by slot, exact, for a viewer of its owner's team (GAM-TEM-004, E12
+    /// decision 65; E10 T3b2's `HeroInfo::army`; GAM-TEM-003's meeting's ally's hero among them);
+    /// none for every other viewer.
+    pub army: Option<Vec<ArmyStack>>,
+}
+
+/// A hero's facts on its quick view's top level (ADV-INF-007, `hero_popup` 0x416590's level 2:
+/// the hero's +0x476 to +0x479 and +0x18; GAM-TEM-004 amended): what the popup shows, never the
+/// hero's details (experience, secondary skills, artifacts, spells).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QuickFacts {
+    /// Its primary skills as the map reads them, attack, defense, power and knowledge
+    /// ([`crate::HeroFacts::primary`]).
+    pub primary: [u8; 4],
+    /// Its spell points now.
+    pub mana: u16,
+    /// Its own morale, not clamped ([`crate::HeroFacts::morale`]: the hero screen's sum; the
+    /// display's clamp the client's).
+    pub morale: i8,
+    /// Its own luck, not clamped ([`crate::HeroFacts::luck`]).
+    pub luck: i8,
+}
+
+/// `hero`'s quick view to `viewer`, a player that sees it and is not its owner (ADV-INF-007), with
+/// `seers` the viewer's own heroes' Visions reaches ([`crate::visions::seers`]). `facts` holds the
+/// hero's [`QuickFacts`] once a view at [`QUICK_TOP`] derived them, for the hero's other viewers.
+// rule: ADV-INF-007, GAM-TEM-004
+pub(crate) fn quick_view(
+    (state, rules): (&GameState, &GameRuleset),
+    hero: &HeroOnMap,
+    (viewer, seers): (PlayerId, &[VisionsReach]),
+    facts: &mut Option<Option<QuickFacts>>,
+) -> HeroQuickView {
+    let ours = state.adventure().allied(hero.owner, viewer);
+    let seen = crate::visions::best(seers, hero.pos).is_some_and(|level| level >= VISIONS_TOP);
+    let level = if ours || seen { QUICK_TOP } else { 1 };
+    let words = rules.adventure().params().monsters();
+    HeroQuickView {
+        level,
+        stacks: (hero.army.iter())
+            .map(|stack| GarrisonStackView {
+                creature: stack.creature,
+                count_word: Some(words.map_or(0, |w| w.count_word(stack.count))),
+                count: (level == QUICK_TOP).then_some(stack.count),
+            })
+            .collect(),
+        facts: (level == QUICK_TOP)
+            .then(|| *facts.get_or_insert_with(|| quick_facts(state, rules, hero.id)))
+            .flatten(),
+        army: ours.then(|| hero.army.clone()),
+    }
+}
+
+/// `hero`'s [`QuickFacts`], a hero on the map: its owner's derivation ([`crate::hero_facts_of`])
+/// and its spell points; none where its details break the hero model.
+fn quick_facts(state: &GameState, rules: &GameRuleset, hero: HeroId) -> Option<QuickFacts> {
+    crate::hero_facts_of(state, rules, hero).map(|facts| QuickFacts {
+        primary: facts.primary,
+        mana: state.hero(hero).map_or(0, |details| details.mana),
+        morale: facts.morale,
+        luck: facts.luck,
+    })
+}
+
+/// Every viewer's quick view of every hero on the map it sees and does not own, by hero id then
+/// player (ADV-INF-007): the viewers as [`h3_adventure::AdventureState::viewers_of`] (explored, or
+/// the fringe under `ADV-QUIRK-1`: the heroes their observations show).
+fn every(state: &GameState, rules: &GameRuleset) -> Vec<(HeroId, PlayerId, HeroQuickView)> {
+    let adventure = state.adventure();
+    let seers = crate::visions::every(state, rules);
+    let mut every = Vec::new();
+    for hero in adventure.heroes() {
+        let seen_by = adventure.viewers_of(rules.core(), hero);
+        let mut facts = None;
+        let viewers = (0..adventure.players()).map(PlayerId::new);
+        for (viewer, seers) in viewers.zip(&seers) {
+            if viewer != hero.owner && seen_by.contains(viewer) {
+                let view = quick_view((state, rules), hero, (viewer, seers), &mut facts);
+                every.push((hero.id, viewer, view));
+            }
+        }
+    }
+    // A hero's id is unique on the map (ADR-0003 §9), a viewer once a hero.
+    let _ = h3_kernel::order::sort_by_unique_key(&mut every, |&(hero, viewer, _)| (hero, viewer));
+    every
+}
+
+/// Every viewer's quick views before a command ([`Self::of`]), kept to tell each viewer the views
+/// the command changed ([`Self::tell`]; E12 T32, increment 3's design note §45; SRV-Q26: a server
+/// keeps a viewer's views by events alone). The changes: an army (a battle's losses, a join, a
+/// hire, a gift), level 2's facts (a level, an artifact, a cast, the day), the viewer's level (a
+/// Visions reach, ADV-INF-005) and its sight (a hero newly seen: hired, freed, out of a garrison,
+/// stepped or jumped into sight, or explored). Taken and told by `crate::command::apply` for a sink
+/// that keeps events only.
+#[derive(Debug)]
+pub(crate) struct Glances(Vec<(HeroId, PlayerId, HeroQuickView)>);
+
+impl Glances {
+    /// Every viewer's quick views now.
+    pub(crate) fn of(state: &GameState, rules: &GameRuleset) -> Self {
+        Self(every(state, rules))
+    }
+
+    /// Tells each viewer each quick view it has now that differs from these or that it did not
+    /// have (a hero it newly sees), or of a hero whose coming into its sight the command told
+    /// (`sighted`: its fold made the hero's view anew), by hero id then player
+    /// ([`GameEvent::HeroGlanced`] and its stacks). A hero the viewer no longer sees is told
+    /// nothing: its view went with the hero's.
+    // rule: ADV-INF-007, GAM-TEM-004
+    pub(crate) fn tell<S: Sink>(
+        self,
+        state: &GameState,
+        rules: &GameRuleset,
+        sighted: &Sighted,
+        sink: &mut S,
+    ) {
+        for (hero, viewer, view) in every(state, rules) {
+            let was = (self.0)
+                .binary_search_by_key(&(hero, viewer), |&(hero, viewer, _)| (hero, viewer))
+                .ok()
+                .map(|at| &self.0[at].2);
+            if was != Some(&view) || sighted.saw(hero, viewer) {
+                tell(viewer, hero, &view, sink);
+            }
+        }
+    }
+}
+
+/// Tells `viewer` its quick view `view` of `hero`: [`GameEvent::HeroGlanced`], then a
+/// [`GameEvent::HeroStackGlanced`] for each of its stacks in order, with its slot for a viewer
+/// that sees the army by slot (the army's stacks are the view's, in its order).
+fn tell<S: Sink>(viewer: PlayerId, hero: HeroId, view: &HeroQuickView, sink: &mut S) {
+    sink.emit(GameEvent::HeroGlanced {
+        player: viewer,
+        hero,
+        level: view.level,
+        facts: view.facts,
+        slots: view.army.is_some(),
+    });
+    let slots = (view.army.iter().flatten()).map(|stack| Some(stack.slot));
+    for (&stack, slot) in view.stacks.iter().zip(slots.chain(iter::repeat(None))) {
+        sink.emit(GameEvent::HeroStackGlanced {
+            player: viewer,
+            hero,
+            stack,
+            slot,
+        });
+    }
+}
+
+/// The heroes a command told coming into players' sight while it ran (`HeroSighted`, with the
+/// players told), noted by `crate::command`'s watch: a viewer's fold made each such hero's view
+/// anew, without its quick view, so [`Glances::tell`] tells it whatever it was before.
+#[derive(Debug, Default)]
+pub(crate) struct Sighted(Vec<(HeroId, Viewers)>);
+
+impl Sighted {
+    /// Notes `event` where it tells a hero coming into players' sight.
+    pub(crate) fn note(&mut self, event: &GameEvent) {
+        if let GameEvent::Adventure(AdventureEvent {
+            kind: AdventureEventKind::HeroSighted { hero, .. },
+            seen_by,
+        }) = *event
+        {
+            self.0.push((hero, seen_by));
+        }
+    }
+
+    /// Whether the command told `viewer` that `hero` came into its sight.
+    fn saw(&self, hero: HeroId, viewer: PlayerId) -> bool {
+        (self.0.iter()).any(|&(seen, by)| seen == hero && by.contains(viewer))
+    }
+}

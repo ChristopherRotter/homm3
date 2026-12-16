@@ -448,6 +448,7 @@ fn the_plans_use_the_towns_services() {
             let before = state.clone();
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             let player = player_of(&before, actor);
             let after = (&before, &state);
             if result.is_ok() {
@@ -614,6 +615,7 @@ fn the_plans_use_the_hero_buildings() {
             let before = state.clone();
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             let player = player_of(&before, actor);
             let after = (&before, &state);
             if result.is_ok() {

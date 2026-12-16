@@ -56,8 +56,8 @@ pub(super) fn game(rules: &GameRuleset, difficulty: u8) -> GameState {
     GameState::new(rules, &setup, 7).unwrap()
 }
 
-/// `command` of `player`, its events but the days without a town (E10 T4: [`undated`]); a
-/// rejected command must leave the state as it was.
+/// `command` of `player`, its events but the days without a town (E10 T4: [`undated`]) and the
+/// quick views told (E12 T32: [`unglanced`]); a rejected command must leave the state as it was.
 pub(super) fn play(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -71,7 +71,7 @@ pub(super) fn play(
         assert!(events.is_empty(), "a rejected command emitted events");
         assert_eq!(state, &before, "a rejected command changed the state");
     }
-    result.map(|()| undated(events))
+    result.map(|()| unglanced(undated(events)))
 }
 
 /// The events after a move's steps, but its movement points' change, told last

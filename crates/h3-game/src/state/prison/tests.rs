@@ -69,12 +69,15 @@ fn game_events(events: &[GameEvent]) -> Vec<&GameEvent> {
     events
         .iter()
         .filter(|e| {
-            // E10 T4: nor the days without a town (`crate::tests::undated`).
+            // E10 T4: nor the days without a town (`crate::tests::undated`); E12 T32: nor the
+            // quick views told (`crate::tests::unglanced`: blue sees the freed hero).
             !matches!(
                 e,
                 GameEvent::Adventure(_)
                     | GameEvent::LastTownLost { .. }
                     | GameEvent::DaysLeft { .. }
+                    | GameEvent::HeroGlanced { .. }
+                    | GameEvent::HeroStackGlanced { .. }
             )
         })
         .collect()

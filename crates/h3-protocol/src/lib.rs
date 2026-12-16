@@ -587,7 +587,16 @@ pub mod wire;
 /// `h3_game::cast_target_refusal`: the boxes the original shows before its target dialog or its
 /// town list opens), asked as the map's spell book closes on Scuttle Boat, Dimension Door or Town
 /// Portal from Advanced; never kept or told.
-pub const PROTOCOL_VERSION: u32 = 145;
+/// v146 (E12 T32, the adventure lane, `cross-lane`; ADV-INF-007, GAM-TEM-004 amended, E12's
+/// increment 3 design note §45, decision 65): the hero quick view, `wire::game::HeroQuickView`
+/// in `HeroInfo::quick` (another player's hero as the viewer's level shows it: its stacks packed
+/// with their words, at level 2 their counts and `wire::game::QuickFacts`, the hero's primary
+/// skills, spell points, morale and luck; for the owner's team its army by slot), replacing
+/// `HeroInfo::army`; kept current by `GameEvent::HeroGlanced` and its `HeroStackGlanced` stacks,
+/// told after a command's other events to each viewer whose view changed or who newly sees the
+/// hero, replacing `GameEvent::HeroStackSeen`. A meeting's ally's hero's army (GAM-TEM-003) is
+/// the quick view's.
+pub const PROTOCOL_VERSION: u32 = 146;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -272,6 +272,7 @@ fn the_plans_cast_on_the_map() {
             let before = state.clone();
             let mut events = Vec::new();
             let result = apply(&mut state, rules, actor, command.clone(), &mut events);
+            unglance(&mut events);
             if result.is_err() {
                 assert_eq!(state, before);
                 met.refused += usize::from(matches!(command, GameCommand::Cast { .. }));

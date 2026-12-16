@@ -42,8 +42,8 @@ fn sir(_: HeroId) -> Option<HeroTypeId> {
 }
 
 /// No other player's army shown.
-const fn no_army(_: HeroId) -> bool {
-    false
+const fn no_army(_: HeroId) -> Option<Vec<ArmyStack>> {
+    None
 }
 
 /// No map garrison's army shown.
@@ -524,18 +524,20 @@ fn another_players_hero_has_its_types_starting_army_in_a_world() {
             },
         );
         assert!(typeless.hero(HeroId::new(2)).unwrap().army.is_empty());
-        // An army the game shows (an ally's, a meeting's) is kept; its formation is not.
+        // An army the game shows (an ally's, a meeting's; since E12 T32 its quick view's) is
+        // kept; its formation is not.
+        let army = vec![stack(0, PEASANT, 50)];
         let shown = state.world(
             &rules.0,
             &rules.1,
             RED,
             &WorldShown {
-                army: &|hero| hero == HeroId::new(2),
+                army: &|hero| (hero == HeroId::new(2)).then(|| army.clone()),
                 ..SHOWN
             },
         );
         let blue = shown.hero(HeroId::new(2)).unwrap();
-        assert_eq!(blue.army, state.hero(HeroId::new(2)).unwrap().army);
+        assert_eq!(blue.army, army);
         assert_eq!((blue.formation, blue.tactics), (Formation::Loose, false));
     }
 }
