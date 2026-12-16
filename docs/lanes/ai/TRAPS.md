@@ -340,8 +340,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   or the fair variant plans with the computer's fog unseen (a mode-3 threat search has no fog
   test). `plays` repeats `play`'s gates on the game so that a world is built only for a player
   that plays: a new gate of `play` goes into `plays` too. A `Memory` carries no variant: a host
-  keeps each variant's memories apart (T6f2). `h3-sim`'s `fair_days` plays a game with every player
-  fair (the properties at each answer and every 7th command).
+  plays one `Variant` for its life (T6f2: `Host::new`'s, kept by `restarted`; the server session's
+  from `GameSession::computer`, the offer's `Computer`), its battle and neutral seats the same
+  variant's (`h3_sim::computer::fight`); a new host or seat takes the variant from its caller,
+  never a default. `h3-sim`'s `fair_days` plays a game with every player fair on a fair host (the
+  properties at each answer and every 7th command).
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

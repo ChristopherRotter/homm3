@@ -767,7 +767,8 @@ fn the_sweep_plays_games_resumes_and_sums_them() {
     let played = h3_sim::computer::play(&rules, state, 2, 2, false, Variant::Fair).unwrap();
     assert_eq!(fair_game.variant, "fair");
     assert_eq!(fair_game.hash, format!("{:#018x}", played.hash));
-    assert!(summary(&[fair_game.clone()]).contains("(`h3 ai sweep`, the fair variant)"));
+    let text = summary(std::slice::from_ref(fair_game));
+    assert!(text.contains("(`h3 ai sweep`, the fair variant)"), "{text}");
     let _ = std::fs::remove_dir_all(&fair_out);
     // Again: nothing to play. A game started twice without a result is lost; a file that is no
     // map is unplayable.

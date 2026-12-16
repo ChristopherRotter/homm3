@@ -8,6 +8,18 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-16 (the ai lane, E31 T6f2, `ai/e31-t6f2`, `cross-lane` with the user's consent, AI-Q90;
+  **changed in your crates, for your review; nothing to build**): the offer's `Computer` now also
+  names the handed-over colours' computer player: `Fair` (the default) the fair variant
+  (`h3_game::computer::choose_fair`, on its player's world), `AllSeeing` the faithful `choose`.
+  `GameSession::computer(computer, seed, variant, out)` takes it (`h3_game::computer::Variant`,
+  the faithful before a host names one); `h3-server`'s `whole::variant` maps the offer's kind
+  beside `ComputerBot`, at each hosting (a restore's journaled memories go on in the offer's
+  variant: an operator who switches an offer's computer between a stop and a restore hands them
+  over). No wire change, no protocol version; the lobby's `Computer`, the configuration's docs and
+  `docs/06-security.md`'s whole-game line say so. The protocol's tests pass the faithful variant
+  but `game_players.rs`' first, which runs both.
+
 - 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `map-client/e24-m6-t5f2`, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): **protocol
   v145** (E09 T92a and E12 T31 took v143 and v144): `GameQuery::CastTargets { hero, spell }` answered by

@@ -18,13 +18,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1708 (`ai/e31-t6f1`, T6f1); watch it until it merges. #1701 (T6e4b2) merged 2026-12-15.
+- **Open pull requests:** #1715 (`shared/e31-t6f2`, docs: ADR-0030 point 14, 06-security; merges
+  first) and the T6f2 one (`ai/e31-t6f2`, `cross-lane`: server); watch both until they merge.
+  #1708 (T6f1) merged 2026-12-16.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 30 (E09 T92c, the town
   lane's: the computer's Town Portal under AI-QUIRK-1; 29 E31 T6c2b) and memory encoding v20
   (`MEMORY_ENCODING_VERSION`, T6b: the upgrades' and the building's stages, the upgrade step)
-  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q90, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-45 (-27
+  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q91, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-45 (-27
   the battle lane's #1292);
   CPU-SIM-014, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-029,
   CPU-OBJ-016, CPU-PTH-010, CPU-PLN-012, CPU-WLK-015, CPU-TRN-008, CPU-TRD-006, CPU-ANS-014; the
@@ -52,8 +54,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   the open question, row 27, its property-1 gap closed); T6e4b2 done (AI-Q88: the Grail, rows 4
   and 19, `h3_game`'s `state/world/grail.rs`; the unseen Obelisks counted; the cost measured,
   `h3 ai computer --worlds`); T6f cut in two (AI-Q89): T6f1 done (`choose_fair`, CPU-TRN-007:
-  the port on the world with the human's fog); **next T6f2** (every host's choice, one
-  `cross-lane` session; the queue).
+  the port on the world with the human's fog); T6f2 done (AI-Q90: `h3_game::computer::Variant`,
+  one variant a host, the server's the offer's `Computer`); **next T6g** (the close: the sweep
+  with the fair variant, the budget per size; the queue).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -62,6 +65,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-16 — E31 T6f2: every host's choice of variant
+
+- A cloud clone at `master` dddaeaf (#1708 merged); the PC's engine set staged; the setup's
+  baseline ran the light gates only. AI-Q90: whole, `cross-lane` (server); the server's
+  handed-over colours in the offer's `Computer` variant; a fair host's neutral seat fair.
+  `h3_game::computer::Variant` (`choose`, `choose_fair`); `h3_sim::computer::Host` one variant a
+  host (`fight`: its battle and neutral seats), `play`, the env's `with_computers(seats, variant,
+  seed)`, `h3 ai computer` and `sweep --variant` (one variant a folder); `GameSession::computer`
+  takes the variant, `h3-server`'s `whole::variant` from the offer. No version moved. Tests in
+  both variants (the host, the env, the CLI, the protocol's handed-over colour). #1715 (shared);
+  the server lane told.
 
 ### 2026-12-15 — E31 T6f1: `choose_fair`
 
@@ -91,13 +106,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   No version moved. Checks: the adventure scope's verify with original data, all pass but
   `check-lane` (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check passes; `h3-sim`'s
   tests, `h3-cli`'s computer test and the workspace's check pass. PR #1701. The adventure and town lanes told.
-
-### 2026-12-15 — E31 T6e4b1: another hero's points, the kinds, an open question
-
-- A cloud clone at `master` 8f35677; the PC's engine set staged; the setup's baseline verified at
-  once. AI-Q87: T6e4b cut in two, `cross-lane` (adventure). Row 31: another player's heroes'
-  points their world's day maximum (`start_turn` on the world). Row 46 (new): another computer's
-  kind 0. Row 27: `WorldShown::offer`, the open question's facts kept at its object (a guarded
-  artifact's named stack, a join's count from its price, a dwelling's guards); `question_guards`
-  tells an artifact by its kind (property 3 broke without it), property 1's row-27 gap closed. No
-  version moved. Scoped verify (adventure, original data): all pass but `check-lane` (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check passes; `h3-sim`'s tests and the workspace's check pass. PR #1698. The adventure lane told.
