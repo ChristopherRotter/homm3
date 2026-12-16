@@ -3062,6 +3062,22 @@ enum Reached {
     Asked,
 }
 
+/// What a click on the view takes with no hero of the viewer's selected on the tile's level
+/// (`tile_click_path` 0x40A5D0 from 0x40AA25, both turns: [`Loop::unselected_at`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Taken {
+    /// The viewer's hero at this place of its list standing on the tile (class 34 on top).
+    Hero(usize),
+    /// The viewer's town at this place of its list, not the selected one (class 98).
+    Town(usize),
+    /// The selected town's own cell: its object (the map's order), its screen.
+    Screen(usize),
+}
+
+/// A town's body cell clicked with a hero selected on its level (`hero_move_loop`'s mode 5,
+/// [`Hover::cursor`]'s action there): the town selected (0x4084DB).
+const TOWN_BODY: hover::Action = 5;
+
 /// A dissolve's steps (`screen_dissolve` 0x602DC0: eight, the blend's eighths).
 const DISSOLVE_STEPS: u32 = 8;
 
@@ -3070,9 +3086,6 @@ const DISSOLVE_DONE: u8 = 8;
 
 /// Kind 6, a resource found (the status window's kind a pile's visit asks).
 const KIND_FOUND: u8 = 6;
-
-/// A town's class (as the game loads it; E24 M5 T4c: a click on a town of the viewer's).
-const TOWN_CLASS: u32 = 98;
 
 /// The buttons disabled on a turn not the viewer's (`covered_view_redraw` 0x4CA5B0's items 6, 7,
 /// 8 and 12: sleep, move hero, cast a spell, End Turn; the layout's `[panels]` `computer` draws
@@ -4607,16 +4620,15 @@ impl Loop {
     /// its not-here flag, E24 M8 T5b2b; E24 M8 T5b2c1): a tile the viewer explored alone; the
     /// viewer's selected hero's own tile its hero screen (E24 M8 T5b2c3a: [`Loop::hero_screen`],
     /// its changes disabled); with a hero selected on the tile's level nothing else (no path but
-    /// on the viewer's own turn); without one, or on another level, a hero of the viewer's
-    /// selected ([`Loop::wait_choose_hero`]), the selected town its town screen (E24 M8 T5b2c3b:
-    /// [`Loop::town_screen`], its changes disabled), another town of
-    /// the viewer's selected ([`Loop::wait_choose_town`]; *provisional*: an ally's town, which
-    /// `town_select` takes too, has no place in the viewer's list).
+    /// on the viewer's own turn); without one, or on another level, as [`Loop::unselected_at`]
+    /// gives it: a hero of the viewer's selected ([`Loop::wait_choose_hero`]), the selected town
+    /// its town screen (E24 M8 T5b2c3b: [`Loop::town_screen`], its changes disabled), another
+    /// town of the viewer's selected ([`Loop::wait_choose_town`]).
     fn wait_click(&mut self, t: u32, at: [i32; 2]) -> Result<(), Unplayable> {
         let tile = self.rules.tile_at(self.view, at);
-        let Some(hover) = self.hover.clone().filter(|h| h.explored(tile)) else {
+        if !self.hover.as_ref().is_some_and(|h| h.explored(tile)) {
             return Ok(());
-        };
+        }
         let here = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)] == tile;
         let own = self.selected_hero().zip(self.own_hero_at());
         if let Some((place, _)) = own.filter(|&(_, at)| here(at)) {
@@ -4625,36 +4637,57 @@ impl Loop {
         if own.is_some_and(|(_, at)| i32::from(at.z) == tile[2]) {
             return Ok(());
         }
+        match self.unselected_at(tile, self.viewer) {
+            Some(Taken::Hero(i)) => self.wait_choose_hero(t, i),
+            Some(Taken::Town(i)) => self.wait_choose_town(t, i),
+            // The selected town's own screen (E24 M8 T5b2c3b), its changes disabled.
+            Some(Taken::Screen(object)) => {
+                return self.town_screen(t, TownOpened::Map(object), Unplayable::OverView(at));
+            }
+            None => {}
+        }
+        Ok(())
+    }
+
+    /// What a click on `tile` takes with no hero of the viewer's selected on its level
+    /// (`tile_click_path` 0x40AA25 on, both turns: E24 M8 T5b2c1, E24 M7 T8b), on a tile the
+    /// viewer explored. A hero on top (class 34; a lifted hero records none): one of the viewer's
+    /// list (`owner`'s) its selection (0x40AA9A), any other nothing. Else any recorded cell of a
+    /// town of the viewer's (class 98: its entrance or its body) the selected town's screen
+    /// (0x40AAC4), another town's selection (0x40AB53; *provisional*: an ally's town, which
+    /// `town_select` takes too, has no place in the viewer's list, and a town whose place the
+    /// choices do not give is none). Nothing else.
+    fn unselected_at(&self, tile: [i32; 3], owner: u8) -> Option<Taken> {
+        let hover = self.hover.as_ref().filter(|h| h.explored(tile))?;
+        let here = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)] == tile;
+        // Where the loop has the map's heroes (the selected one's walk too).
+        let heroes = self.heroes();
         let standing = |i: usize| {
             self.map_hero(i)
-                .and_then(|j| self.heroes.get(j))
+                .and_then(|j| heroes.get(j))
                 .is_some_and(|h| here(h.at))
         };
         if let Some(i) = (0..self.kingdom.heroes.len()).find(|&i| standing(i)) {
-            self.wait_choose_hero(t, i);
-            return Ok(());
+            return Some(Taken::Hero(i));
         }
-        let Some(door) = hover.town_door(tile, self.viewer) else {
-            return Ok(());
-        };
-        let at_door = |c: &Option<ChosenTown>| {
+        let on_top = hover.current(tile, self.selection());
+        if on_top.is_some_and(|c| c.class == crate::live::HERO_CLASS) {
+            return None;
+        }
+        let town = self.town_place(hover.town_door(tile, owner)?)?;
+        if self.kingdom.selected != Selected::Town(town) {
+            return Some(Taken::Town(town));
+        }
+        hover.base(tile).and_then(|b| b.object).map(Taken::Screen)
+    }
+
+    /// The place in the viewer's town list of its town whose entrance is `door`, by the place its
+    /// choice gives ([`Chosen::towns`]); none for a town whose choice is not known.
+    fn town_place(&self, door: [i32; 3]) -> Option<usize> {
+        self.chosen.towns.iter().position(|c| {
             c.as_ref()
                 .is_some_and(|c| [i32::from(c.at.x), i32::from(c.at.y), i32::from(c.at.z)] == door)
-        };
-        let other = self.chosen.towns.iter().position(at_door);
-        if let Some(i) = other.filter(|&i| self.kingdom.selected != Selected::Town(i)) {
-            self.wait_choose_town(t, i);
-            return Ok(());
-        }
-        // The selected town's own screen (E24 M8 T5b2c3b), its changes disabled.
-        match hover
-            .base(tile)
-            .and_then(|b| b.object)
-            .filter(|_| other.is_some())
-        {
-            Some(object) => self.town_screen(t, TownOpened::Map(object), Unplayable::OverView(at)),
-            None => Ok(()),
-        }
+        })
     }
 
     /// A hero list's slot clicked on another player's turn (`adventure_click` 0x409829 by its
@@ -9777,31 +9810,48 @@ impl Loop {
         self.walk_off(t, true, direction, next, VecDeque::new());
     }
 
-    /// A click on the view (the press on its area, E24 M3 T6b1): on the path's destination the
-    /// hero walks the path, on another tile the path there is shown (`make_hero_path` 0x418DD0,
-    /// which draws the view). Live, a click on a tile no path leads to is only the pointer's
-    /// move. With the hot seat's host (E24 M5 T4a) the paths are the engine's reach where the
-    /// hero stands, asked of it first.
+    /// A click on the view (the press on its area, E24 M3 T6b1; since E24 M7 T8b by
+    /// `tile_click_path` 0x40A5D0's left branch): with no hero selected on the tile's level
+    /// [`Loop::unselected_click`]; with one, its own tile its hero screen, a town's body cell of
+    /// the player's its selection (the mouse's move's mode 5), the path's destination the hero's
+    /// walk along the path, another tile the path there shown (`make_hero_path` 0x418DD0, which
+    /// draws the view). Live, a click on a tile no path leads to is only the pointer's move. With
+    /// the hot seat's host (E24 M5 T4a) the paths are the engine's reach where the hero stands,
+    /// asked of it first.
     fn click(&mut self, t: u32, at: [i32; 2]) -> Result<(), Unplayable> {
         let tile = self.rules.tile_at(self.view, at);
-        // In play the selected hero's or town's screen clicked on the map: its notice (E24 M5 T4c).
+        let here = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)] == tile;
+        // No hero selected, or one on another level (0x40AA25, E24 M7 T8b): a hero or a town
+        // selected, the selected town's screen.
+        if !self.hero.is_some_and(|h| i32::from(h.at.z) == tile[2]) {
+            return self.unselected_click(t, at, tile);
+        }
+        // In play the selected hero's screen clicked on its tile (0x40A8F0): its notice (E24 M5
+        // T4c), since E24 M6 T3c1b the hero screen hosted where the host takes it.
         // stub: MCL-STUB-7 (the screens of M6 and M7 a notice in play)
-        if let Some((notice, object)) = self.screen_at(tile) {
-            // Since E24 M7 T3a the town screen hosted where the host takes it.
-            if let (Notice::Town, Some(object)) = (notice, object)
-                && self.host.as_ref().is_some_and(|h| h.towns)
-            {
-                return self.town_screen(t, TownOpened::Map(object), Unplayable::OverView(at));
-            }
-            // Since E24 M6 T3c1b the hero screen hosted where the host takes it.
-            if let (Notice::Hero, Some(place)) = (notice, self.selected_hero())
+        if self.hero.is_some_and(|h| here(h.at)) {
+            if let Some(place) = self.selected_hero()
                 && self.host.as_ref().is_some_and(|h| h.heroes)
             {
                 return self.hero_screen(t, place, Unplayable::OverView(at));
             }
-            if self.notice(notice) {
+            if self.notice(Notice::Hero) {
                 return Ok(());
             }
+        }
+        // A town's body cell of the player's (the mouse's move's mode 5, `hero_move_loop` from
+        // 0x40AACB: no path ends on a blocked cell, so before the reach is asked) its selection
+        // (0x4084DB, `town_select`; E24 M7 T8b; *provisional* as [`Loop::unselected_at`]: an
+        // ally's town none).
+        if self.action == TOWN_BODY
+            && let Some(i) = self
+                .hover
+                .as_ref()
+                .and_then(|h| h.town_door(tile, self.player))
+                .and_then(|door| self.town_place(door))
+        {
+            self.choose_own_town(t, i);
+            return Ok(());
         }
         let pos = |a: &Arrow| [i32::from(a.at.x), i32::from(a.at.y), i32::from(a.at.z)];
         if self.path.last().is_some_and(|(_, a)| pos(a) == tile) {
@@ -9840,20 +9890,45 @@ impl Loop {
         Ok(())
     }
 
-    /// The screen a click on `tile` opens (E24 M5 T4c, *provisional*: `adventure_click` not read):
-    /// the selected hero's on its tile (M6's hero screen), a town of the viewer's while a town is
-    /// selected (M7's town screen); none else.
-    fn screen_at(&self, tile: [i32; 3]) -> Option<(Notice, Option<usize>)> {
-        let here = |p: Pos| [i32::from(p.x), i32::from(p.y), i32::from(p.z)] == tile;
-        if self.hero.is_some_and(|h| here(h.at)) {
-            return Some((Notice::Hero, None));
+    /// A click on the view on the player's own turn with no hero selected on the tile's level
+    /// (`tile_click_path` 0x40AA25 on, E24 M7 T8b; [`Loop::unselected_at`]): a hero of the
+    /// player's standing there selected ([`Loop::choose_hero`]; the selected one its screen), the
+    /// selected town's cell its town screen ([`Loop::town_screen`]), another town of the player's
+    /// selected ([`Loop::choose_own_town`]); nothing else (a recording's refused, live the
+    /// pointer's move). A hero whose choice the live part does not give is refused in a recording.
+    fn unselected_click(&mut self, t: u32, at: [i32; 2], tile: [i32; 3]) -> Result<(), Unplayable> {
+        match self.unselected_at(tile, self.player) {
+            Some(Taken::Hero(i)) if self.kingdom.selected == Selected::Hero(i) => {
+                self.hero_screen(t, i, Unplayable::OverView(at))
+            }
+            Some(Taken::Hero(i)) => {
+                let Some(chosen) = self.chosen_hero(i).cloned() else {
+                    return self.unbuilt(Unplayable::OverView(at));
+                };
+                self.keep_path();
+                self.choose_hero(t, i, chosen);
+                Ok(())
+            }
+            Some(Taken::Town(i)) => {
+                self.choose_own_town(t, i);
+                Ok(())
+            }
+            Some(Taken::Screen(object)) => {
+                self.town_screen(t, TownOpened::Map(object), Unplayable::OverView(at))
+            }
+            None => self.refused(Unplayable::NoPath(tile)),
         }
-        let town = self
-            .hover
-            .as_ref()
-            .and_then(|h| h.base(tile))
-            .filter(|t| t.class == TOWN_CLASS && t.owner == Some(self.player))?;
-        matches!(self.kingdom.selected, Selected::Town(_)).then_some((Notice::Town, town.object))
+    }
+
+    /// The player's town `i` selected from the map (`town_select` 0x417830 with 0, 1: from
+    /// `tile_click_path` 0x40AB53 and `hero_move_loop`'s mode 5): the selected hero's path and
+    /// tile kept first ([`Loop::keep_path`]), then [`Loop::choose_town`] (a town whose choice the
+    /// live part gives: [`Loop::town_place`]).
+    fn choose_own_town(&mut self, t: u32, i: usize) {
+        if let Some(chosen) = self.chosen.towns.get(i).cloned().flatten() {
+            self.keep_path();
+            self.choose_town(t, i, chosen);
+        }
     }
 
     /// The town screen opened at `t` by `opened` (E24 M7 T3a, design §7.20): with a host that

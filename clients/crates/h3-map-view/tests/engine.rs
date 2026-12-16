@@ -1865,6 +1865,15 @@ fn a_record_s_walks_and_turns() {
             "day {day}"
         );
         assert!(!t.contains_key("realm") && !t.contains_key("chosen"));
+        // Its start's selection (E24 M7 T8b): the first hero that can move.
+        let kingdom = table(&t["kingdom"]);
+        let movable = kingdom["heroes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|r| numbers(r)[1] == 1);
+        assert_eq!(movable, Some(0));
+        assert_eq!(numbers(&kingdom["selected"]), [1, 0]);
     }
     // The walker's points at its turn's start the new day's (E24 M4 T4b2: told after
     // `TurnStarted`), never the walk's leftover.

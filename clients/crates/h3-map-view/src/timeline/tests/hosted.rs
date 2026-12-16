@@ -13,7 +13,7 @@ use super::turns::laid;
 use crate::finds::HeroShown;
 use crate::hover::frame;
 use crate::levels::{self, LevelUp, Offer};
-use crate::live::{Drawn, HeroStatus, KingdomHero, KingdomTown, Status};
+use crate::live::{Drawn, HeroStatus, KingdomHero, KingdomTown, Status, TOWN_CLASS};
 use crate::reach::{
     AnswerAsked, AnswerKey, Closing, Hosted, LevelAsked, Pick, Reach, RevisitAsked, Stand,
     TownAfter, WalkAsked,
@@ -1431,7 +1431,7 @@ fn town_status(count: i32) -> crate::live::TownStatus {
 /// `hovering`'s live start (E24 M7 T3b2a) with the mouse-over's three heroes among the loop's: Red's
 /// A (record 16, at (4, 3), its path one arrow) and B (20, at (7, 3), its own name) in Red's list
 /// with A selected, Blue's C (32, at (3, 2)); Red's town chosen at (3, 2).
-fn town_start() -> Start {
+pub(super) fn town_start() -> Start {
     let mut start = hovering_start(true);
     start.heroes = [(4, 3), (7, 3), (3, 2)]
         .map(|(x, y)| Hero {

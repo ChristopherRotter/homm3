@@ -97,13 +97,16 @@ fn the_selected_hero_or_a_town_of_the_viewers_clicked_on_the_map() {
     l.run(1, &[Action::Click(on(4, 3))]).unwrap();
     assert!(shows(&l, 1, Notice::Hero));
     enter(&mut l, 2);
-    // A hero selected: the town is a click's path, not its screen.
+    // A hero selected: the town's body its selection (none whose choice is known here), not
+    // its screen.
     l.run(3, &[Action::Click(on(2, 2))]).unwrap();
     assert!(l.boxed.is_none());
-    // A town selected: a town of the viewer's its screen's notice; another's nothing.
+    // The town selected (since E24 M7 T8b known by its choice's place): its click its screen's
+    // notice; another's nothing.
     let mut town = start.clone();
     town.hero = None;
     town.kingdom.selected = Selected::Town(0);
+    town.chosen.towns = hosted::town_start().chosen.towns;
     let mut l = Loop::start(r.clone(), &town).unwrap();
     l.run(1, &[Action::Click(on(2, 4))]).unwrap();
     assert!(l.boxed.is_none());
@@ -224,6 +227,7 @@ fn a_town_of_the_viewers_clicked_on_the_map_asks_the_hosted_town_screen() {
     start.host = Some(towns());
     start.hero = None;
     start.kingdom.selected = Selected::Town(0);
+    start.chosen.towns = hosted::town_start().chosen.towns;
     let r = rules(Bugs::Fixed);
     let mut l = Loop::start(r, &start).unwrap();
     l.run(1, &[Action::Click(on(2, 4))]).unwrap();

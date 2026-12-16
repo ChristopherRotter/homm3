@@ -423,8 +423,8 @@ pub struct AnswerKey {
 pub enum TownOpened {
     /// The selected town's slot in the kingdom's town list (its place there).
     Listed(usize),
-    /// A town of the viewer's clicked on the map while a town is selected (its object, the
-    /// map's order).
+    /// The selected town clicked on the map, any of its cells (its object, the map's order;
+    /// `tile_click_path` 0x40AAC4 with no hero selected on the tile's level, E24 M7 T8b).
     Map(usize),
     /// A hero's walk into a town of the viewer's (E24 M7 T3a2, its object): the visit ran its
     /// buildings and the learning, so no `Open` is sent.

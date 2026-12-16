@@ -3261,6 +3261,7 @@ mod boats;
 mod casts;
 mod chat;
 mod choices;
+mod clicks;
 mod clocks;
 mod computers;
 mod defends;

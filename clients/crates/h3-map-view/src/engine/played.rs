@@ -1724,6 +1724,14 @@ fn turn(
     panels::insert(&mut table, observation, picks, art, numbered);
     table.remove("realm");
     table.remove("chosen");
+    // Its start's selection (`player_turn_start` 0x4CCA94, E24 M7 T8b): the first hero that can
+    // move (none sleeps: the engine has no sleep), else the first town, else none.
+    if let Some(Value::Table(kingdom)) = table.get_mut("kingdom")
+        && let Some(read) = crate::live::Kingdom::read(&Value::Table(kingdom.clone()))
+    {
+        let selected = read.turn_selection().row().map(int);
+        kingdom.insert("selected".to_string(), row(&selected));
+    }
     let colour = observation
         .players
         .get(usize::from(observation.adventure.viewer))

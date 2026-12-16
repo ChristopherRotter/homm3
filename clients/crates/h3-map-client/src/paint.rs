@@ -2195,9 +2195,9 @@ impl<'a> Painter<'a> {
     /// ([`Painter::hand_box`]); each
     /// human's turn of `turns` covered ([`Cover`]: its `[[seat]]`'s view and selection's window, a
     /// computer's turn since the human before, the map's timed events for it that day), its heroes
-    /// mapped to the map's ([`NextTurn::list`]) and its first hero (else its first town) selected
-    /// where the turn's facts hold none (the cover's memory: its start chooses, 0x4CCAB4 not read;
-    /// the recordings' first hero); with `opening` the game's first turn played covered at 0
+    /// mapped to the map's ([`NextTurn::list`]) and selected as its start selects
+    /// (`player_turn_start` 0x4CCA94 after the cover, whatever the facts read under it hold, E24
+    /// M7 T8b: `Kingdom::turn_selection`); with `opening` the game's first turn played covered at 0
     /// ([`NextTurn::first`]: the live part's own kingdom and selection).
     fn hot_seat(
         &mut self,
@@ -2261,18 +2261,7 @@ impl<'a> Painter<'a> {
                 .iter()
                 .position(|s| s.at == at && s.shown == player);
             let selection = seat.and_then(|k| live.seats.get(k)?.selection.clone());
-            let kingdom = &next.turn.kingdom;
-            if kingdom.selected == Selected::None {
-                next.turn.kingdom.selected = if kingdom.heroes.is_empty() {
-                    if kingdom.towns.is_empty() {
-                        Selected::None
-                    } else {
-                        Selected::Town(0)
-                    }
-                } else {
-                    Selected::Hero(0)
-                };
-            }
+            next.turn.kingdom.selected = next.turn.kingdom.turn_selection();
             if next.list.is_none() && player != live.viewer {
                 next.list = Some(colour_heroes(live, &next.turn.kingdom, player));
             }
