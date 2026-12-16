@@ -1358,12 +1358,15 @@ def map_timeline(states):
 # E24 M4 T1b1: `computer_speed` (Computer Walk Speed, 2 to 5; the harness's settings keep 3, the
 # first run's) and `blackout` (Blackout Computer, 0 or 1), a computer player's turn's options
 # (design §5.2), each written alone (the system options set Blackout with speed 5).
+# E24 M8 T6c: `quick_combat`, Quick Combat's setting (1: the human's battle hidden, its result
+# window over the map; design-m8 §8.39's reference).
 OPTIONS = {"scroll_speed": (h3mem.SCROLL_SPEED, range(0, 3)),
            "hero_speed": (h3mem.WALK_SPEED, range(1, 5)),
            "points": (None, range(0, 4000)),
            "move_reminder": (h3mem.MOVE_REMINDER, range(0, 2)),
            "computer_speed": (h3mem.COMPUTER_WALK_SPEED, range(2, 6)),
-           "blackout": (h3mem.BLACKOUT_COMPUTER, range(0, 2))}
+           "blackout": (h3mem.BLACKOUT_COMPUTER, range(0, 2)),
+           "quick_combat": (h3mem.QUICK_COMBAT, range(0, 2))}
 # A sequence's inputs (T1a2), each at a millisecond of the sequence: a key pressed or released
 # (xdotool's names, X keysyms, `ctrl+` holding the Control key with it: `ctrl+Up` presses both,
 # releases both) and the pointer moved to a point of the screen (800 x 600); since T1b a left
