@@ -1276,3 +1276,28 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   system's answer of Blue's level-up, Red's End Turn, Blue's ended by the server.
 - **Tests:** design §8.38. Clippy (the map client's crates and h3-ui, all targets) and fmt;
   h3-ui's, h3-map-view's and h3-map-client's tests; h3-map-view's lines and regions 100 %.
+
+### M8 T6c — Auto Combat over the wire; Quick Combat as the original's mark (2026-12-16)
+
+- **The cut:** kept whole by the user, one `cross-lane` pull request (offered: two, three,
+  whole); the shape the user's (the queue). `master` 4f9cbdf at the start. Built in four stages
+  (*provisional*): the reading and design, the engine, the wire and the server, the client.
+- **Stage 1, the reading and the design** (design-m8 §8.39; `docs/exe/map.toml`: six entries
+  amended, two new). Read: a hidden battle's every stack plays itself (`stack_automatic`
+  0x474BF0, `active_stack_automatic` 0x474BA0, the computer's action 0x477EE0); a human's hero is
+  cast for whatever Combat Auto Spells (`ai_hero_cast_turn` 0x422E5E); the question and the offer
+  are asked of a human's side by its player alone (0x477F1F), each answer tested one way
+  (0x477FBF, 0x4781F5: a deadline's 9999 retreats); the tactics flag clears a human's phase only
+  in a shown battle (`battle_start` 0x462C76 to 0x462D0D); no sound, fade or music
+  (0x462A78, 0x462F63), the result window over the map (`battle_end` 0x47780F), the aftermath
+  unchanged; `battle_is_hidden`'s 158 sites classed (rules: the above and `battle_winner`
+  0x4762F0); the setting's message 1009 (`system_options_run`, `network_send` 0x5545F0, the
+  receiver 0x406283: the sender's record's +0xE4, nothing else). Decided: the player's setting
+  and its command in `h3-game` (any time, not in `legal_commands`), the hidden rule GAM-BAT-017,
+  GAM-BAT-009 and -015 amended (the human sides' retreat facts); protocol v144's `GameAuto`,
+  `GameAutoAnswer`, `GameAsked`, `Bot::human`, the session's hidden step and its clocks; the
+  client's `Remote::auto`, the setting sent where it differs, the hot seat's hidden battle, the
+  window's question boxes and result window over the map; the runner `quick.online.window.sh`.
+  New: `MCL-Q110` (a deadline's question retreats; building (a): a run-out answers Cancel),
+  `MCL-Q111` (the human sides' retreat facts; building (a')), `MCL-Q112` (a quick combat's frames
+  over the wire; building (a)).

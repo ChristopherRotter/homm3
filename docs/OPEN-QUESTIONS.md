@@ -864,6 +864,55 @@ clock among the same 110 creatures, a different one each run (the window's check
 pick from the client's seeded picks (`Hosted::picks`: the same creature for the same game); (c) one
 fixed creature. **Built (a)**, as the original's meanwhile. **Recommended (a)**. Blocks nothing.
 
+#### MCL-Q110 — Auto Combat's question closed by a deadline goes on to the retreat (E24 M8 T6c, a reading)
+
+`ai_battle_action` 0x477EE0 tests the answer to Auto Combat's question (GENRLTXT 414) for its
+Cancel alone (0x477FBF) and the offer's (GENRLTXT 130) for its OK alone (0x4781F5). A network
+game's box closed by its deadline returns 9999 (`dialog_default_proc` 0x4F0FC0), so the question
+then goes on as its OK, to the leaving, and the offer's deadline retreats: a timed-out question
+costs the army. In the original the deadline rarely reaches it (the turn's timer is paused in a
+battle: a box opened with under 15 s of the turn left, or a network flag; survey
+`E16-timer-survey.md` §5, §6); a box with no deadline at a turn's end is answered by its style, the
+question's Cancel (0x4F09D3). Over the wire the side's battle clock (T6b2) can run out while the
+question is open, under Auto Combat or in a quick combat (design-m8 §8.39). Options: (a) the
+run-out answers Cancel: the side fights on and is asked no more (the box's own answer at a turn's
+end); (b) as the deadline's: the leaving (a Retreat, or the offer, whose run-out retreats); (c)
+the question dropped and the run-out's step alone (the computer plays the side; asked again later).
+**Building (a)** meanwhile (the server's battle clock stands for a turn's end; the original's battle
+has no clock). **Recommended (a)**. Blocks nothing.
+
+#### MCL-Q111 — A human side's retreat facts: Auto Combat's question in a game, and a run-out's leaving (E24 M8 T6c)
+
+The original's computer weighs a retreat for a human's side too (`ai_retreat_test` 0x41E570,
+without the Easy and Normal gate, BAT-AI-024) from its hero's experience, artifacts and a tavern
+(`RetreatFacts`). E31 T4c built those facts for a computer's side alone (GAM-BAT-015); a human
+side's are the default, which never retreats, so under Auto Combat and in a quick combat the
+question and the offer never come in a game (design §5.36 built and tested them with the yes put
+in by hand). With the facts, the server's run-out of a human's side (`GameSession`'s step 3: the
+computer's own policy, `h3_battle_ai::choose`) could also retreat or surrender a human's army on a
+clock. Options: (a) the facts for every side with a hero, the run-out unchanged (it may leave as
+the computer's policy decides); (a') the facts for every side with a hero, and a human side's
+run-out played as Auto Combat's turn without the question (`Decision::human`: never a leaving the
+human did not answer for, the user's rule for Auto Combat's refused choice of 2026-12-02); (b) as
+now: the facts a computer's alone, the question and the offer only in tests. (a) and (a') move
+every battle's state with a human hero (the hash; the replays are re-recorded with T6c's anyway).
+**Building (a')** meanwhile (the original's facts; the run-out has none: the battle has no clock
+there, survey `E16-timer-survey.md` §6). **Recommended (a')**. Blocks nothing.
+
+#### MCL-Q112 — A quick combat's frames over the wire (E24 M8 T6c)
+
+MCL-Q98's answer: "a quick combat from the map: only the result or the retreat question reach the
+client". The server plays a hidden battle's human side itself (design-m8 §8.39); each of its
+commands tells its frames as every command's (the battle's `Snapshot`s and events to its owners).
+Options: (a) the frames as every command's; the window shows none of the battle, only the question
+and the result window, whose armies come from the battle's first and last `Snapshot`, and the
+seat's record stays whole (as the original's machine runs the hidden battle itself); (b) the
+battle's own events and snapshots withheld from its owners, the result's armies sent in the
+battle's end (a field of `BattleEnded` or a message of its own), the record without the battle; (c)
+(a) now, batched later (one frame for the commands of one drive). **Building (a)** meanwhile.
+**Recommended (a)**: the reading of "reach the client" as what the player is shown and asked.
+Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
