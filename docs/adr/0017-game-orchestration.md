@@ -1722,10 +1722,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    the next at merge); the adventure replay format **v40** (T90: `town switch <town>`); the action
    encoding unchanged (v30).
    **E24 M6 T6c1a** (the map-client sub-lane's, `cross-lane`; design note `E24-design-m6.md`
-   §6.33): the game state hash **v50** (the hero pool's rumour block), the map import **v41** (the
+   §6.33): the game state hash **v51** (the hero pool's rumour block; E24 M8 T6c took v50), the map import **v41** (the
    map's rumours by count), the adventure ruleset part **v37** (`[params.rumours]`; E12 T34a took
-   v36), the protocol **v148** (the server lane's: `GameQuery::Rumour`; E12 T34b took v147); the
-   adventure state hash,
+   v36), the protocol **v149** (the server lane's: `GameQuery::Rumour`; E12 T34b took v147, E24 M8
+   T6c v148); the adventure state hash,
    the replay format and the action encoding unchanged.
 10. **Gains and costs cross by outcome.** A context's `apply` returns an outcome: the resources
     its command gains for the actor and the offers it opens, each with its price. The context
