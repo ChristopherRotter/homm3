@@ -2,7 +2,7 @@
 # player's mouse and keys: `h3play.py run clients/map/games/judgement-day.window.txt` (the
 # harness's `clients/capture/h3play.py`: `h3-map-view play` under Xvfb with --check and
 # --by-hand; the runbook, "A game by hand in play"). Its replay is the script's, byte for byte
-# (128 commands, day 8, final hash HASHPIN: the script's, moved on `master` by E24 M8
+# (128 commands, day 8, final hash 0x7bc83803742229d9: the script's, moved on `master` by E24 M8
 # T3a's time, by E12 T14a's state hash v34, by E09 T88's v49, by E12 T28b's v36 and by E24 M8
 # T6c's v50; the window's run checked it again at E24 M6 T3c2b1, M8 T4c, M8 T5b2c1, M7 T8b and M8
 # T6c); every view's frames read
