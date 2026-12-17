@@ -14,9 +14,9 @@
 id = "open"
 situation = "tavern-red"
 step = "up"
-shots = [0, 131, 132, 198, 199, 265, 999]
+shots = [0, 132, 133, 199, 200, 265, 266, 1000]
 differing = 0
-why = "As it opens: the title, the rumour framed, the engine's two offers (the first selected), the price, Recruit enabled; the clip's frame 0 to 131 ms, frame 1 from 132, 2 from 199, 3 from 265, 14 at 999 (the clip's clock a millisecond ahead of the dialog's opening)."
+why = "As it opens: the title, the rumour framed, the engine's two offers (the first selected), the price, Recruit enabled; the clip's frame 0 to 132 ms, frame 1 from 133, 2 from 200, 3 from 266, 14 at 1000."
 
 [[dialog]]
 id = "hints"
@@ -126,7 +126,7 @@ why = "The second offer missing: its portrait not shown, its hint none."
 id = "wrap"
 situation = "tavern-red"
 step = "up"
-shots = [4998, 4999, 5064, 5065, 5132]
+shots = [4999, 5000, 5065, 5066, 5133]
 differing = 0
-why = "The clip's last frame at 4999 and its first again at 5065 (it circles)."
+why = "The clip's last frame at 5000 and its first again at 5066 (it circles)."
 

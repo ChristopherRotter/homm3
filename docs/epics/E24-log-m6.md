@@ -1645,3 +1645,42 @@ server and town lanes' paths (the user's consent).
   `h3-server` (206; `tests/record.rs`' army-dialog hashes moved) and `h3-sim` (168); `h3
   adventure verify` over the 183 goldens (the three shipped maps' with the original data);
   `exe.py check` and `cited`. No `clients/` code changed.
+
+### M6 T6c1b — the tavern dialog, read, drawn and recorded (2026-12-17)
+
+On `map-client/e24-m6-t6c1` after T6c1a (`master` merged in at c662baf: #1726's `StreamId::RUMOURS`
+and sub2's M7 T8b, the press samples). One worker agent read, built, recorded and checked it (its
+first run stopped by a VM restart after its first commit; resumed from the disk). Play is T6c2's.
+
+- **Read** (design-m6 §6.34; `docs/exe/map.toml`, `structs.toml`): `tavern_dialog` 0x5D7EC0 whole,
+  its constructor `tavern_dialog_create` 0x5D70B0, its procedure `tavern_dialog_proc` 0x5D7B30 whole
+  (until now read at its guild's button), `tavern_dialog_hint` again (its redraw without the
+  screen), the vtable's `tavern_dialog_delete` 0x5D7880, `tavern_dialog_show` 0x5D7E20 (the clip)
+  and `tavern_dialog_hide` 0x5D7E70; the site 0x5D80D0 (the second portrait's slip); TvrnInfo's
+  table 0x6A5E40; the dialog's fields +0x60, +0x64, +0x6C. Probed under Wine before the build: the
+  clip's frames by the millisecond, its pause and resume around a held hero screen, the hover off
+  the dialog, a missing offer.
+- **MCL-Q224** (the hints written but never shown until a whole redraw) and **MCL-Q225** (the
+  second offer's portrait not given after a missing first), asked with options, both built either
+  way (`Bugs::Original` the recordings', `Bugs::Fixed`): play's to settle in T6c2.
+- **Built** (design-m6 §6.34 "Built", *provisional*): `h3_ui::tavern` (common, additive: the
+  layout, the selection, the hints and the screen's line, the presses, the hotkeys, the clip's
+  clock, the press samples); `h3_map_view::tavern` (the keys `map.tavern.*` and the families
+  `tavern-rumour`, `rumour-region`, `rumour-terrain`; the offers, the rumour's five kinds,
+  Recruit's refusals with the town's visitor as a parameter, a tavern hero's facts) and
+  `hero::tavern` (the view-only held screen, `Screen::view_only`); `h3-map-view tavern`; the
+  layout's `[tavern]`; the harness's `h3map.py tavern`, its runbook section and Python tests
+  (`TavernSet`); `TVRNINFO` in the battle client's tables test.
+- **Recorded** (each twice under Wine, every shot exact; `clients/map/tavern/`, three situations):
+  thirteen recordings, 51 shots (design-m6 §6.34 "Recorded"); text rumours alone (the original's
+  own, given to ours). The first runs found the dialog read on top a millisecond after the
+  clip began (the harness sets the opening by the clip's first change since), the original's
+  cursor left drawn at earlier points (masked), and ours' right release redrawing with no held
+  screen (fixed); then the two kept runs. **Not recorded:** the town's Tavern (sub2's, its inbox told), a rumour of another
+  kind, the guild's button (play's), a computer's dialog.
+- **Sounds:** none of the dialog's own; its buttons' press through `h3_ui::press`
+  (`button_press`'s row names the tavern); `scripts/exe.py sounds --check` passes.
+- **Told:** `sub2/QUEUE.md`'s inbox (the town's Tavern: the module, `visitor`, the rumour's
+  query, the guild at the viewer's tavern count). MCL-Q224, MCL-Q225 in `docs/OPEN-QUESTIONS.md`.
+- **Checks:** CHECKS_PLACEHOLDER
+- **Left:** design-m6 §6.34's "Left"; T6c2 (play) next.

@@ -171,6 +171,73 @@ class UniversitySet(unittest.TestCase):
                          [(0x9000 + 32, struct.pack("<4i", 26, 11, 10, 20))])
 
 
+class TavernSet(unittest.TestCase):
+    """E24 M6 T6c1b (docs/epics/E24-design-m6.md §6.34): the tavern's recordings' list, the
+    engine's offers read from ours and written into the original's, ours' shots and the cursor's
+    masks."""
+
+    def test_the_set_holds_thirteen_and_refuses_a_bad_entry(self):
+        entries = h3map.tavern_entries()
+        self.assertEqual(len(entries), 13)
+        self.assertTrue(all(e["step"] == "up" and e["shots"] for e in entries))
+        for bad in ({"inputs": ["1:fly:recruit"]}, {"inputs": ["5:hover:recruit", "1:release"]},
+                    {"inputs": ["1:release:x"]}, {"inputs": ["1:key:f1"]},
+                    {"inputs": ["x:hover:recruit"]}, {"shots": [2, 1]}, {"missing": 2},
+                    {"shots": []}, {"what": 1}):
+            entry = {"id": "x", "situation": "s", "step": "up", "shots": [1], **bad}
+            with mock.patch.object(h3map.tomllib, "loads", return_value={"dialog": [entry]}):
+                with self.assertRaises(ValueError, msg=bad):
+                    h3map.tavern_entries()
+
+    def test_ours_offers_and_shots_are_read(self):
+        lines = ["offer 0 95 54 20 0:70:40", "offer 1 none", "rumour None",
+                 "shot 10", "box 202 48 395 504", "box 64 7 672 586", "status a\\nb",
+                 "screen ", "frame 0", "selected 0", "answer cancel", "shot 20 closed"]
+        self.assertEqual(h3map.tavern_offers(lines), [(95, 54, 20, [[0, 70, 40]]), None])
+        self.assertEqual(h3map.tavern_shots(lines),
+                         {10: ([[202, 48, 395, 504], [64, 7, 672, 586]], "a\nb"), 20: None})
+
+    def test_the_offers_go_to_red_s_slots_and_records(self):
+        class Memory(FakeMem):
+            def __init__(self):
+                super().__init__()
+                self.calls = []
+
+            def write_experience(self, index, experience):
+                self.calls.append(("experience", index, experience))
+
+            def write_mana(self, index, mana):
+                self.calls.append(("mana", index, mana))
+
+            def hero_record(self, index):
+                return 0x100 * index
+
+            def write_army(self, at, army):
+                self.calls.append(("army", at, army))
+
+        mem = Memory()
+        h3map.tavern_write_offers(mem, [(3, 50, 10, [[1, 70, 4]]), (5, 60, 20, [])], 1)
+        base = h3mem.PLAYERS + h3mem.PLAYER_OFFERS
+        self.assertEqual(bytes(mem.bytes[base + i] for i in range(8)),
+                         struct.pack("<2i", 3, -1))
+        empty = [[-1, 0]] * 7
+        self.assertEqual(mem.calls, [
+            ("experience", 3, 50), ("mana", 3, 10),
+            ("army", 0x300 + h3mem.ARMY, [[-1, 0], [70, 4]] + empty[2:]),
+            ("experience", 5, 60), ("mana", 5, 20), ("army", 0x500 + h3mem.ARMY, empty)])
+
+    def test_the_cursor_s_squares_are_every_point_visited(self):
+        entry = {"inputs": ["10:hover:recruit", "20:click:offer:1", "30:hover:790,595",
+                            "40:hover:recruit", "50:hover:12,34"]}
+        self.assertEqual(h3map.tavern_pointers(entry, 5), [])
+        self.assertEqual(h3map.tavern_pointers(entry, 45), [(522, 430), (393, 379)])
+        self.assertEqual(h3map.tavern_pointers(entry, 60),
+                         [(522, 430), (393, 379), (12, 34)])
+        screen = h3map.np.ones((600, 800), dtype=h3map.np.uint16)
+        masked = h3map.tavern_masked(screen, [(100, 100)])
+        self.assertEqual(int((masked == 0).sum()), h3map.SPLIT_CURSOR ** 2)
+
+
 class ShipyardDialog(unittest.TestCase):
     """E24 M6 T6a (docs/epics/E24-design-m6.md §6.31): a Shipyard's boat dialog over the map is
     no message box (the timeline draws it from the find's facts)."""
@@ -1178,7 +1245,7 @@ class SplitDialogs(unittest.TestCase):
     def test_the_cursor_s_square_is_masked(self):
         import numpy as np
 
-        screen = np.ones((600, 800), dtype=np.uint16)
+        screen = h3map.np.ones((600, 800), dtype=h3map.np.uint16)
         self.assertIs(h3map.split_masked(screen, None), screen)
         masked = h3map.split_masked(screen, [100, 50])
         self.assertEqual(int((masked == 0).sum()), 48 * 48)

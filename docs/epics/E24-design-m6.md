@@ -2789,9 +2789,8 @@ shows.
   dialog, the clips paused (E24 M7 T6b1). No double click; no right-click text on any item.
 - **The clip** (`tavern_dialog_show`: `video_play_in_dialog` with the 6th entry at the screen's
   (272, 104), 256 × 120, 75 frames at 15 a second, playing on; then `dialog_show`, one decode at
-  the show): **frame 0 from the opening, frame k from ⌊1000 (k + 1) / 15⌋ − 1 ms** (132, 199,
-  265, …, 74 at 4999, 0 again at 5065: the clip's clock a millisecond ahead of the dialog's first
-  millisecond, as the harness sees it), circling; paused at a right press (the frame kept), and
+  the show): **frame 0 from the opening, frame k from ⌊1000 (k + 1) / 15⌋ ms** (133, 200, 266,
+  …, 74 at 5000, 0 again at 5066), circling; paused at a right press (the frame kept), and
   at the release **its next frame at once, the rest a period apart from there** (measured: the
   probe's and `popup`). A whole redraw while the clip shows its first frame decodes it once more
   (`video_redraw`'s test): not modelled, as the result window's (`h3_view::clip`).
@@ -2801,3 +2800,62 @@ shows.
   (`button_press` 0x4568B8's row, built: `h3_ui::tavern::Open::sounds`); the town's hire's
   `buildtwn.82M` (`town_tavern_click` 0x5D83D1) M7's, its row's stub unchanged. The ledger's
   check passes.
+- **Seen** (the recordings): the dialog shows in the step's millisecond (hero speed 4), as read;
+  the hover changes the dialog's status line (read from memory) and nothing on the screen until a
+  portrait's press or a held screen's end redraws it whole; off the dialog the line's text is
+  emptied (the item pair changed: none's hint); a right press on Recruit, the price or Cancel and
+  its release nothing; a held hero screen covers the dialog whole (its own box compared), the
+  clip paused under it; the original's cursor may stay drawn where the pointer was while the
+  clock stands (masked at every point visited).
+- **Recorded** (`h3map.py tavern`, the runbook's "The tavern"; `clients/map/tavern/`, three
+  situations, Red's Knight below a Tavern anchored at (11, 9): Normal's gold, Impossible's none,
+  eight heroes on the map; the engine's two offers written into the original's tavern and their
+  records; the original's own text rumour given to ours): thirteen recordings, 51 shots, each
+  twice (the second with `--record`), every shot exact (0 pixels differing inside its boxes, the
+  status line the same, the closings the same): `open` (0 to 1000: the clip's frames 1 to 3 at their
+  first milliseconds and the one before, 14 at 1000), `hints` (Recruit's, the second offer's Select, the guild's, the
+  price's, Cancel's, none on the title and off the dialog; the screen's line empty), `select` (the
+  second offer pressed: its frame, description and Select on the screen; Recruit's hint its; the
+  first again), `popup` (the second offer's right press at 230: its view-only screen held to 700,
+  then the clip's next frame at once), `right-other` (Recruit, the price, Cancel: nothing),
+  `cancel`, `escape`, `enter` (closed: Cancel, Cancel, Recruit 0), `poor` (Recruit in its frame 2,
+  its refusal's hint, Enter and its click nothing), `full` (eight heroes' hint), `missing-first`
+  (neither portrait, MCL-Q225; Recruit's hint none; a press on the missing one), `missing-second`,
+  `wrap` (frame 74 at 5000, 0 at 5066). The first runs not kept: the dialog read on top a
+  millisecond after the clip began in most (the game held at the step's millisecond: the clip
+  then a millisecond early against the shots; since, the opening is set by the clip's first
+  change, 133 ms after it), the cursor left drawn at an earlier point (masked since), a right
+  release redrawing with no held screen (ours fixed). **Not recorded:** the town's Tavern (its
+  opening the town screen's; sub2's M7), a rumour of another kind, the guild's button (play's), a
+  double click (no handler), a computer's dialog.
+- **Built** (E24 M6 T6c1b, *provisional*, the agent's choices): **`h3_ui::tavern`** (common,
+  additive): `TavernLayout` (the layout's `[tavern]`, the clip's name with it), `Offer`, `Refusal`,
+  `Tavern`, `Texts`, `Clip` (frames and rate), `layout` (the items in the executable's order; the
+  second portrait's slip in `Bugs::Original`), `Open` (`hover` by the newest item holding the point,
+  hidden ones too, off every item none; the screen's line `on_screen` kept apart from the dialog's
+  `status` but in `Bugs::Fixed`; `press` a portrait's at the press, a button's through
+  `h3_ui::input`; `right_press` a present offer's `Answer::Held`, `right_release` its whole
+  redraw; `key` by the original's scan codes (`HOTKEYS`); `frame`, `pause`, `resume` the clip's
+  clock; `clip_picture`; `sounds` the press samples; `draws` with the clip's frame last as a
+  24-bit picture at (272, 104); `Answer::Recruit`, `Thieves`, `Cancel`), `PLACE`, `CLIP_AT`.
+  **`h3_map_view::tavern`**: the keys `map.tavern.*` (JKTEXT 37, 38; GENRLTXT 216, 217, 209 to
+  213, 264, 265; TvrnInfo 0 to 7) and the families `tavern-rumour` (RandTvrn), `rumour-region`
+  (ArrayTxt 148), `rumour-terrain` (ArrayTxt 158); `price`, `refusal` (the gold, the rules' most
+  heroes, the town's `visitor`), `description` (the one-artifact cut), `offer` (the view's
+  `tavern`: the look's name and portrait, the class, the counted artifacts), `rumour` (the five
+  kinds; the terrain's handle by its key), `framed`, `texts`, `of`, `open`, and `facts` (a tavern
+  hero's primary skills, own morale and luck and most spell points derived from its view by the
+  engine's `h3_heroes` and `h3_game::facts` functions, no bonuses: *provisional*, the view gives
+  a tavern hero no facts). **`h3_map_view::hero::tavern`** and `Screen::view_only` (the held
+  view-only screen: no list nor its frame, the crest `NO_OWNER` 8, Dismiss off, the hero's own
+  formation and tactics). **`h3-map-view tavern`** (`h3_map_client::tavern`: the situation begun by
+  the engine, the hero stepped on, the engine's offers and rumour printed, `--rumour` and
+  `--missing`, timed inputs and shots, the clip read from `Data/Video.vid` or the repository's
+  `original-data/tavern-videos.vid`). The harness's `h3map.py tavern`. `TVRNINFO` joins the battle
+  client's test of the catalogue's tables (`h3-battle-client/src/text.rs`).
+- **Left:** play (T6c2: the map Tavern's `Decision::Tavern` hosted in place of its notice,
+  `MCL-STUB-7` kept; Recruit the engine's `TavernAnswer::Hire`, Cancel its `Close`; the guild's
+  button at level 0; the profile per MCL-Q224 and MCL-Q225); the town's Tavern (M7, sub2's inbox);
+  a rumour of another kind than a text's recorded (the situations' maps have none of their own;
+  a leader's needs a later week: unit-tested only); the whole redraw at the clip's first frame;
+  the guild's button pressed (its window is play's, T6c2).

@@ -6397,6 +6397,13 @@ TAVERN_RUMOUR, TAVERN_STATUS, TAVERN_HERO_VTABLE = 0x4E419, 14, 0x63EAE8
 TAVERN_STEP_MS = 1
 # The seconds an input is given to reach the game at the frozen clock before the clock steps on.
 TAVERN_INPUT_WAIT = 0.4
+# The clock reads a step of the opening waits for (the sequences' 500: the step's millisecond
+# done, its loading included).
+TAVERN_OPEN_READS = 500
+# Where the clip's first change is looked for, in milliseconds after the dialog showed (frame 1
+# at the opening's 133; the dialog shows in the clip's first millisecond or its second), and the
+# earliest input (after it).
+TAVERN_CLIP_FIRST, TAVERN_FIRST_INPUT = (130, 136), 140
 
 
 def tavern_input(text):
@@ -6419,7 +6426,7 @@ def tavern_entries(only=None):
                 at, verb, arg = tavern_input(step)
             except ValueError:
                 raise ValueError(f"{e['id']}: `{step}` is no input") from None
-            if (verb not in TAVERN_VERBS or at < last
+            if (verb not in TAVERN_VERBS or at < max(last, TAVERN_FIRST_INPUT)
                     or (verb in ("release", "rrelease")) != (arg == "")
                     or (verb == "key" and arg not in TAVERN_KEYS)):
                 raise ValueError(f"{e['id']}: `{step}` is no input (or out of order)")
@@ -6497,8 +6504,9 @@ def tavern_capture(entry, out, offers):
     """One recording (E24 M6 T6c1b): the situation staged, the engine's `offers` written into
     Red's tavern (the entry's `missing` slot emptied), the pointer parked and the clock frozen,
     Red's one hero stepped by the arrow key onto the Tavern's entrance one millisecond at a time
-    until the dialog shows (its vtable 0x643980: the opening's 0); then each input and shot at its
-    millisecond after it, the frozen clock stepped there by at most TAVERN_STEP_MS. Returns the
+    until the dialog shows (its vtable 0x643980), the clip's first change found (the opening's 0
+    its 133 ms before); then each input and shot at its millisecond after the opening, the
+    frozen clock stepped there one millisecond at a time. Returns the
     rumour as ours takes it and its text, each shot's screen (dumped, `t<ms>.npy`), top box (the
     held hero screen's, else the dialog's; None once closed), status line and pointer, and the
     top dialog's vtable after the last input."""
@@ -6516,11 +6524,10 @@ def tavern_capture(entry, out, offers):
         key = ARMY_STEPS[entry["step"]]
         h3drive.run("xdotool", "keydown", key)
         for _ in range(3000):
-            game.clock("step 1")
-            # The step's millisecond done before the test: the dialog read a step late would put
-            # the opening's 0 a millisecond late (`open`'s first runs: the clip a millisecond
-            # early).
-            time.sleep(0.15)
+            # The step's millisecond done before the test (its modal loop reading the clock: the
+            # dialog's assets load first): read a step late, the opening's 0 was a millisecond
+            # late (the clip a millisecond early in most of the first runs).
+            game.clock("step 1", settle_reads=TAVERN_OPEN_READS)
             if (mem.dialog() or {}).get("vtable") == h3adv.TAVERN_VTABLE:
                 break
         else:
@@ -6528,22 +6535,48 @@ def tavern_capture(entry, out, offers):
         h3drive.run("xdotool", "keyup", key)
         time.sleep(TAVERN_INPUT_WAIT)
         rumour = tavern_rumour(mem)
+
+        def shot(at, cap=None):
+            top = mem.dialog() or {}
+            cap = game.settled() if cap is None else cap
+            np.save(out / f"t{at}.npy", cap)
+            box = top.get("box") if top.get("vtable") in (h3adv.TAVERN_VTABLE,
+                                                         TAVERN_HERO_VTABLE) else None
+            status = tavern_status(mem) if top.get("vtable") == h3adv.TAVERN_VTABLE else None
+            shots[at] = (cap, box, status, list(visited))
+
+        # The clip's first change found (frame 1 at the opening's 133): the opening's 0 is the
+        # clip's start, which the dialog's showing may follow by a millisecond (the game held at
+        # the step's millisecond after the clip began: the dialog read a millisecond late).
+        visited, first = [], game.settled()
+        dumps, now = {0: first}, 0
+        clip = (slice(104, 224), slice(272, 528))
+        while True:
+            game.clock("step 1")
+            now += 1
+            if now < TAVERN_CLIP_FIRST[0]:
+                continue
+            dumps[now] = game.settled()
+            if not np.array_equal(dumps[now][clip], first[clip]):
+                break
+            if now >= TAVERN_CLIP_FIRST[1]:
+                raise RuntimeError(f"{entry['id']}: the clip did not change by {now} ms")
+        offset = now - 133
+        print(f"{entry['id']}: the clip's frame 1 at {now} ms after the dialog showed", flush=True)
+        for at in entry["shots"]:
+            if at + offset <= now:
+                shot(at, dumps.get(max(at + offset, 0), first))
         events = sorted([(tavern_input(i)[0], 0, i) for i in entry.get("inputs", [])]
-                        + [(s, 1, None) for s in entry["shots"]], key=lambda e: e[:2])
-        now, pointer, visited = 0, None, []
+                        + [(s, 1, None) for s in entry["shots"] if s + offset > now],
+                        key=lambda e: e[:2])
+        pointer = None
         for at, _, step in events:
-            while now < at:
-                d = min(at - now, TAVERN_STEP_MS)
+            while now < at + offset:
+                d = min(at + offset - now, TAVERN_STEP_MS)
                 game.clock(f"step {d}")
                 now += d
             if step is None:
-                top = mem.dialog() or {}
-                cap = game.settled()
-                np.save(out / f"t{at}.npy", cap)
-                box = top.get("box") if top.get("vtable") in (h3adv.TAVERN_VTABLE,
-                                                             TAVERN_HERO_VTABLE) else None
-                status = tavern_status(mem) if top.get("vtable") == h3adv.TAVERN_VTABLE else None
-                shots[at] = (cap, box, status, list(visited))
+                shot(at)
                 continue
             _, verb, arg = tavern_input(step)
             if verb in ("hover", "click", "press", "rpress"):

@@ -2599,9 +2599,11 @@ opening; `shots`; `missing`; `differing`; `closed`) runs ours first for the engi
 `missing` makes one -1) and their heroes' records (experience, spell points, army: the original's
 own draw differs); then it is staged as a still, hero speed 4 written, the pointer parked (790,
 595) and the clock frozen; the arrow key held and the clock stepped one millisecond at a time
-(each step's millisecond waited out before the test) until the dialog shows (its vtable 0x643980:
-the opening's 0). Each input and shot then at its millisecond, the clock stepped there **one
-millisecond at a time** (the game's own clock's pace: the clip's frames come at their own
+(each step waits for 500 clock reads) until the dialog shows (its vtable 0x643980); then the
+clip's first change is found by the millisecond (130 to 136 ms on): the opening's 0 is 133 ms
+before it (the dialog may show a millisecond after the clip began: the game held at the step's
+millisecond, read a step late in most first runs). Each input (from 140 ms) and shot then at its
+millisecond after the opening, the clock stepped there **one millisecond at a time** (the game's own clock's pace: the clip's frames come at their own
 millisecond), an input given 0.4 s at the frozen clock before the next step. A shot dumps the
 screen (`t<ms>.npy`) and reads the top dialog (the tavern's box, or a held hero screen's, vtable
 0x63EAE8) and the status line's item 14 (the dialog's text, which the screen need not show:

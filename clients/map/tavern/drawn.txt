@@ -1,0 +1,16 @@
+# Ours of each tavern recording (h3map.py tavern --record): the digest of each shot's
+# pixels inside its boxes (the cursor's squares at the points visited masked) and status line,
+# a closed shot's word, and the closing answer; `<id> <sha256, 16 digits>`.
+cancel 33885e179eb08487
+enter a0d4ed398925bbb7
+escape 33885e179eb08487
+full c9e27b4f4efb1723
+hints b625fb5e7a9b1b79
+missing-first 07122ea8283f416e
+missing-second b716d54bbc3d5d58
+open c4406b2db7361301
+poor aa9a8ebe1b736951
+popup fac5b507283b174e
+right-other a4d587f56373b072
+select ec052da236240b63
+wrap 37989b2d2ef8c629

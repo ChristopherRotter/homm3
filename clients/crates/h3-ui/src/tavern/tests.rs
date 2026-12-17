@@ -296,21 +296,21 @@ fn the_hotkeys() {
 #[test]
 fn the_clips_clock() {
     let mut open = both();
-    // Frame 0 from the opening, frame k from ⌊1000 (k + 1) / 15⌋ − 1 (measured: 132, 199, 265).
+    // Frame 0 from the opening, frame k from ⌊1000 (k + 1) / 15⌋ (measured: 133, 200, 266).
     for (since, frame) in [
         (0, 0),
-        (131, 0),
-        (132, 1),
-        (198, 1),
-        (199, 2),
-        (264, 2),
-        (265, 3),
-        (999, 14),
-        (4999, 74),
-        (5064, 74),
-        (5065, 0),
-        (5132, 1),
-        (5199, 2),
+        (132, 0),
+        (133, 1),
+        (199, 1),
+        (200, 2),
+        (265, 2),
+        (266, 3),
+        (1000, 14),
+        (5000, 74),
+        (5065, 74),
+        (5066, 0),
+        (5133, 1),
+        (5200, 2),
     ] {
         assert_eq!(open.frame(since), frame, "{since}");
     }
@@ -376,7 +376,7 @@ fn the_clips_clock() {
 #[test]
 fn the_clip_drawn_last_at_its_place() {
     let open = both();
-    let draws = open.draws("PLAYERS.PAL", 199);
+    let draws = open.draws("PLAYERS.PAL", 200);
     assert_eq!(
         draws.last(),
         Some(&Draw::Picture {

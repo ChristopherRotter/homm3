@@ -42,12 +42,11 @@
 //!   its held flag, the clip paused while it shows); then the dialog redrawn whole and shown.
 //!   Every other right press nothing (no item has a right-click text).
 //! - **The clip** (`TAVERN.BIK`, the clip table's 6th entry, at the screen's (272, 104), played on
-//!   and circling; [`Clip`]): frame 0 from the opening, frame k ≥ 1 from ⌊1000 (k + 1) / rate⌋ − 1
+//!   and circling; [`Clip`]): frame 0 from the opening, frame k ≥ 1 from ⌊1000 (k + 1) / rate⌋
 //!   ms after it (one decode at the show before the first tick: `video_play_in_dialog` then
-//!   `dialog_show`'s `video_redraw_any`; the clip's clock started the millisecond before the
-//!   dialog's first: measured, `open`, `wrap`), the clip's last frame followed by its first
-//!   again; paused while a held hero screen shows and, resumed, its next frame at once and the
-//!   rest a period apart from there (measured, `popup`; design §6.34).
+//!   `dialog_show`'s `video_redraw_any`; measured, `open`, `wrap`), the clip's last frame followed
+//!   by its first again; paused while a held hero screen shows and, resumed, its next frame at
+//!   once and the rest a period apart from there (measured, `popup`; design §6.34).
 
 use alloc::format;
 use alloc::string::String;
@@ -426,21 +425,12 @@ impl Open {
             input: Input::new(bugs),
             hovered: None,
             clip,
-            clock: if bugs == Bugs::Original {
-                // One decode at the show before the first tick, the clip's clock started the
-                // millisecond before the dialog's first (measured).
-                Clock {
-                    base: -1,
-                    first: -1,
-                    paused: None,
-                }
-            } else {
-                // Frame 0 its one period as every other (as `h3_view::clip`'s CLT-Q31).
-                Clock {
-                    base: 0,
-                    first: 0,
-                    paused: None,
-                }
+            clock: Clock {
+                base: 0,
+                // One decode at the show before the first tick (the original's); frame 0 its
+                // one period as every other (the fixed profile, as `h3_view::clip`'s CLT-Q31).
+                first: if bugs == Bugs::Original { -1 } else { 0 },
+                paused: None,
             },
             clip_name: String::from(name),
             texts: texts.clone(),
