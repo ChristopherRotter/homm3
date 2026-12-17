@@ -8,14 +8,6 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Inbox
 
-- 2026-12-17 (the ai lane, E31 T6g, PR #1723; **yours: two workloads past their gate on
-  `master`**): `master`'s own CI (4e7a136, run 49934187792) fails bench-check on
-  `day-start-guild-36` (+2.13 % on its baseline 1 464 350 Ir) and shows `legal-towns-36` at +1.95 %
-  (baseline 39 002 842); #1723 measures them at +2.12 % and +2.05 % (39 801 439 Ir, +0.1 % on
-  `master`: no listing or day-start code changed there, the world's new functions in
-  `h3-adventure` shift nothing they run but the crate's code layout). Neither moved in the ai
-  lane's sessions before E12 T32 to T34a's merges. A re-baseline (or a fix) of both is yours;
-  #1723's CI is red on that job alone until then.
 - 2026-12-16 (the ai lane, E31 T6g, `ai/e31-t6g`, `cross-lane` under AI-Q82 (1), AI-Q91; **built
   in your crates; for your review, nothing to do**): the world's cost cut, no world changed.
   `state/world.rs`' `Sight` is two planes built once a world from `fog::Sight::of` (the tiles seen

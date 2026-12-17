@@ -21,7 +21,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 - **Open pull requests:** #1723 (`ai/e31-t6g`, T6g, `cross-lane`: adventure); watch it until it
   merges. Its CI: every job green but bench-check's `day-start-guild-36` (+2.12 %) and
   `legal-towns-36` (+2.05 %), adventure workloads already past or at their gate on `master`'s own
-  CI (+2.13 %, +1.95 %); the adventure lane told (its inbox) to re-baseline. #1722 (`shared/e31-t6g`, the README's E31 row, ADR-0030 points 13 and 14) and #1716
+  CI (+2.13 %, +1.95 %), re-baselined by the adventure lane's #1725 (E12 T34b): once it merges,
+  merge `master` into the branch and push (CI then green). #1722 (`shared/e31-t6g`, the README's E31 row, ADR-0030 points 13 and 14) and #1716
   (T6f2) merged 2026-12-16.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
