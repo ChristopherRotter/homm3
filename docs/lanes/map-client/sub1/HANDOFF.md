@@ -103,8 +103,8 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** none (T6c2a's #1732 merged 2026-12-17; T6c1's #1731 and the shared
-  #1726, #1729, #1730 merged before it).
+- **Open pull requests:** T6c2b's **#1733** (`map-client/e24-m6-t6c2b`, not `cross-lane`): watch
+  it until it merges, then correct this line (T6c2a's #1732 merged 2026-12-17).
 
 ## Recent sessions
 
