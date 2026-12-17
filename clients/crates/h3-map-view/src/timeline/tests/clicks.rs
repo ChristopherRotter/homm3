@@ -114,9 +114,16 @@ fn a_town_of_the_player_s_clicked_on_the_map_is_selected_then_opened() {
     // Blue's hero on the entrance (a hero on top, not the player's): nothing.
     let mut blue = clicking(Selected::None);
     blue.heroes[2].at = Pos { x: 3, y: 2, z: 0 };
-    let mut l = Loop::start(r, &blue).unwrap();
+    let mut l = Loop::start(r.clone(), &blue).unwrap();
     l.run(1, &[Action::Click(on(3, 2))]).unwrap();
     assert_eq!(l.kingdom.selected, Selected::None);
+    assert_eq!(l.town_asked(), None);
+    // A town whose choice the live part does not give: its click nothing, the hero's path kept.
+    let mut unchosen = clicking(Selected::Hero(0));
+    unchosen.chosen.towns[0] = None;
+    let mut l = Loop::start(r, &unchosen).unwrap();
+    l.run(1, &[Action::Click(body)]).unwrap();
+    assert_eq!(l.kingdom.selected, Selected::Hero(0));
     assert_eq!(l.town_asked(), None);
 }
 

@@ -2144,6 +2144,24 @@ fn a_town_s_track_plays_on_after_its_close_until_the_map_asks_for_its_own() {
 }
 
 #[test]
+fn the_end_of_space_s_visit_asks_no_track() {
+    // E24 M7 T8b (MCL-Q47: Space's visit never asks for the terrain's music, 0x408E65; a click's
+    // walk's end and a key's step do): the step's end with the loop's last move Space's, a town's
+    // track playing: no request.
+    let mut l = Loop::start(rules(Bugs::Fixed), &sounded_entry(false)).unwrap();
+    l.take_cues();
+    l.sound.as_mut().unwrap().window_music("CstleTown");
+    let click = Action::Click(tile(21, 17));
+    l.run(1, &[click]).unwrap();
+    l.run(2, &[click]).unwrap();
+    l.by = By::Space;
+    for t in 3..=900 {
+        l.run(t, &[]).unwrap();
+    }
+    assert!(music_lines(&mut l).is_empty());
+}
+
+#[test]
 fn a_town_screen_closed_without_an_entry_asks_no_track() {
     // E24 M7 T8b: a screen the list opened, closed with its track and no visitor: no request at
     // or after the close (the town's track plays on); the map's next walk's end asks the

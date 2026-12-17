@@ -490,7 +490,7 @@ pub fn transformer(
 #[must_use]
 pub fn deaths(tables: &Tables) -> BTreeMap<u16, String> {
     (tables.creatures.values())
-        .filter_map(|c| Some((c.original, format!("{}.wav", c.sounds.death.as_ref()?))))
+        .filter_map(|c| (c.sounds.death.as_ref()).map(|d| (c.original, format!("{d}.wav"))))
         .collect()
 }
 

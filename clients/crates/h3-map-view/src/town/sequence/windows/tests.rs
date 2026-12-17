@@ -399,6 +399,23 @@ fn a_rows_press_asks_its_hire_and_a_purchase_counts_at_the_next_step() {
 }
 
 #[test]
+fn over_a_window_the_next_due_is_its_tick_or_none() {
+    // E24 M7 T8b (K2, `Screen::next_due`): the fort's own deadline, a hire's idle tick over it
+    // (the shared deadline); the guild, which draws no clock, none.
+    let f = Fixture::new();
+    let mut s = fort_opened(&f);
+    assert_eq!(s.next_due(), Some(400));
+    let row = centre(&dialog(&s), fort::id::AREA);
+    play(&mut s, 310, Input::RightPress(row)).unwrap();
+    assert_eq!(s.window(), Some(Window::Hire));
+    assert_eq!(s.next_due(), Some(410));
+    let mut s = screen(&f, true);
+    s.give_window(Given::Guild(guild_facts(false), None));
+    play(&mut s, 300, Input::Click(ON[1])).unwrap();
+    assert_eq!(s.next_due(), None);
+}
+
+#[test]
 fn a_purchase_over_the_fort_takes_the_towns_facts_and_the_rows_count() {
     let f = Fixture::new();
     let mut s = screen_with_after(&f);
@@ -533,8 +550,13 @@ fn the_guild_opens_hovers_and_shows_a_spells_boxes() {
     assert_eq!(at(&s, 610), ["top message", "cursor 0 0 262 475"]);
     play(&mut s, 615, Input::Pointer(spell)).unwrap();
     assert!(play(&mut s, 616, Input::Click(spell)).is_err());
+    s.sounds();
     play(&mut s, 620, Input::KeyDown(Key::Return)).unwrap();
     assert!(s.popup.as_ref().is_some_and(|p| p.ok));
+    // Its OK's press sample once (E24 M7 T8b): the key's repeat while it is down none.
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    play(&mut s, 625, Input::KeyDown(Key::Return)).unwrap();
+    assert!(s.sounds().is_empty());
     play(&mut s, 630, Input::KeyUp(Key::Return)).unwrap();
     assert!(s.popup.is_none());
     assert_eq!(at(&s, 630), ["top guild", "cursor 1 0 262 475"]);
@@ -630,6 +652,10 @@ fn the_books_offer_no_and_the_poor_box_open_nothing() {
         &s.popup.as_ref().unwrap().shows,
         Shows::Ask { no: true, .. }
     ));
+    // No's press sample once (E24 M7 T8b): the key's repeat while it is down none.
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    play(&mut s, 315, Input::KeyDown(Key::Escape)).unwrap();
+    assert!(s.sounds().is_empty());
     play(&mut s, 320, Input::KeyUp(Key::Escape)).unwrap();
     assert!(s.popup.is_none() && s.window_open().is_none());
     let lines = at(&s, 320);

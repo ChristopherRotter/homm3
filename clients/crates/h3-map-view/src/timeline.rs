@@ -10116,10 +10116,11 @@ impl Loop {
     /// tile kept first ([`Loop::keep_path`]), then [`Loop::choose_town`] (a town whose choice the
     /// live part gives: [`Loop::town_place`]).
     fn choose_own_town(&mut self, t: u32, i: usize) {
-        if let Some(chosen) = self.chosen.towns.get(i).cloned().flatten() {
+        let chosen = self.chosen.towns.get(i).cloned().flatten();
+        chosen.into_iter().for_each(|chosen| {
             self.keep_path();
             self.choose_town(t, i, chosen);
-        }
+        });
     }
 
     /// The town screen opened at `t` by `opened` (E24 M7 T3a, design §7.20): with a host that

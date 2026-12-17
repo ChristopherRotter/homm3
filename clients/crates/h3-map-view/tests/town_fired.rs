@@ -139,3 +139,58 @@ fn a_day_s_timed_and_town_events_as_the_engine_tells_them() {
     // Level 1's Pikemen, level 4's to its upgraded dwelling (Crusaders), level 3's lost.
     assert_eq!(town.added, [(0, 5), (7, 2)]);
 }
+
+#[test]
+fn the_view_before_the_start_s_events_counts_a_town_s_setup() {
+    // E24 M7 T8b (MCL-STUB-8 lifted, `fired::before_start`): a town whose first view told has no
+    // build before it takes its ever-built dwellings' setup counts, an upgraded one's line moved
+    // to it (TWN-GRO-005 read again); a second view of it, a view of a town without buildings, a
+    // town not in the view and a timed event not today's change nothing.
+    let (_, state) = game(MAP);
+    let mut after = observe(&state, rules(), Viewer::Player(RED));
+    let castle = after.towns.iter_mut().find(|t| t.town == 0).unwrap();
+    let buildings = castle.buildings.as_mut().unwrap();
+    // The Guardhouse and its upgrade ever built (by their handles, 22 and 29: the original's 30
+    // and 37).
+    buildings.built.0 |= 1 << 22 | 1 << 29;
+    buildings.available.iter_mut().for_each(|a| *a = 99);
+    let told = Some(buildings.clone());
+    let mut blind = castle.clone();
+    blind.town = 9;
+    blind.buildings = None;
+    after.towns.push(blind);
+    let changed = |town: u16| GameEvent::TownChanged {
+        player: 0,
+        town,
+        owner: Some(0),
+        fort: 0,
+        capitol: false,
+        built_today: false,
+        level: 0,
+        slots: false,
+        hall: None,
+        garrison_hero: false,
+        buildings: told.clone(),
+    };
+    let today = after.events_today.clone();
+    let start = [
+        GameEvent::TimedEventFired {
+            player: 0,
+            event: 77,
+            text: None,
+        },
+        changed(0),
+        changed(0),
+        changed(9),
+        changed(12),
+    ];
+    let before = fired::before_start(&after, &start, rules());
+    assert_eq!(before.events_today, today);
+    let view = |town: u16| before.towns.iter().find(|t| t.town == town).unwrap();
+    let available = &view(0).buildings.as_ref().unwrap().available;
+    // The Pikemen's growth at the Halberdiers' index (line 1's upgrade, 7), the base's 0.
+    assert_eq!((available[0], available[7]), (0, 14), "{available:?}");
+    assert_eq!(available.len(), 14);
+    assert!(view(9).buildings.is_none());
+    assert_eq!(before.towns.len(), after.towns.len());
+}

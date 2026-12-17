@@ -271,14 +271,11 @@ fn setup_counts(rules: &GameRuleset, record: &TownRecord, built: u64) -> Vec<u16
             .filter(move |d| (d.step != 0) == upgraded)
     };
     for d in dwellings(false) {
-        let growth = (part.index_of(d.line, d.step))
-            .map(|i| (i, part.index_creature(record, i)))
-            .map(|(i, c)| (i, c.and_then(|c| rules.core().creature(c))));
-        if let Some((i, creature)) = growth
-            && let Some(count) = counts.get_mut(i)
-        {
-            *count = creature.map_or(0, |c| c.growth);
-        }
+        let index = part.index_of(d.line, d.step);
+        let creature = index.and_then(|i| part.index_creature(record, i));
+        let growth = (creature.and_then(|c| rules.core().creature(c))).map_or(0, |c| c.growth);
+        let at = index.and_then(|i| counts.get_mut(i));
+        at.into_iter().for_each(|c| *c = growth);
     }
     for d in dwellings(true) {
         let lower = (0..d.step).filter_map(|step| part.index_of(d.line, step));

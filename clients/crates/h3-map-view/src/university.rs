@@ -19,6 +19,9 @@
 //! - **A right press:** its popup held over the dialog while the right button is
 //!   ([`Opening::Popup`]; Buy's with the skill's picture, `secsk82.def`'s frame (skill + 1) × 3
 //!   and its caption the level's name and the skill's).
+//! - **The press sample** (E24 M7 T8b, `h3_ui::press`): the dialog's OK, Buy and Cancel and the
+//!   refused slot's box's OK give theirs ([`Open::sounds`]); none for a disabled Buy, none for a
+//!   slot's icon (a picture) nor for the held popup (no button).
 //! - **The slots' states** are the engine's (`h3_heroes::university_slot`), in the original's
 //!   order: a full hero's slot of a skill its class weighs 0 is barred, not without room
 //!   (MCL-Q221, answered (a): the engine's order changed in E24 M6 T6b).
@@ -477,6 +480,18 @@ impl Open {
             Some(Child::Held(_)) => Answer::Nothing,
             None => Self::answer(self.dialog.key_up(by)),
         }
+    }
+
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
+    /// `h3_ui::press`): the dialog's own (OK, Buy, Cancel; none for a disabled one), then the
+    /// refused slot's box's OK, taken. Its host takes them after each input: the box goes at its
+    /// button's release.
+    pub fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = self.dialog.sounds();
+        if let Some(Child::Box(open)) = &mut self.child {
+            sounds.extend(open.sounds());
+        }
+        sounds
     }
 
     /// The draw list: the dialog's (in `players`' colours), then what shows over it.

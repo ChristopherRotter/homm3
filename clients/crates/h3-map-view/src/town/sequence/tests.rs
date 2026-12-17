@@ -1493,6 +1493,24 @@ fn a_slots_press_switches_with_the_fades_the_load_and_the_late_step() {
 }
 
 #[test]
+fn an_enabled_arrows_click_as_one_input_is_not_modelled() {
+    // E24 M7 T8b (K9): an enabled arrow takes its press and its release apart (its own loop, a
+    // disabled one nothing); a click as one input on it is refused.
+    let (p, b, t) = (panel(), bar(), bar_texts());
+    let names = ["A", "B", "C", "D", "E"].map(String::from);
+    let mut screen = listed_three(&[3, 2, 1], (5, 2, Some(4)), (&p, &b, &t), &names);
+    screen.play(&[], 300).unwrap();
+    let up = taking(&p, id::UP, (&p, &b)).unwrap();
+    let err = screen
+        .play(&[timed(310, Input::Click(up))], 310)
+        .unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "at 310 ms: a left click there is not modelled yet"
+    );
+}
+
+#[test]
 fn up_and_down_switch_at_their_release_the_lists_top_with_them() {
     let (p, b, t) = (panel(), bar(), bar_texts());
     let names = ["A", "B", "C", "D", "E"].map(String::from);

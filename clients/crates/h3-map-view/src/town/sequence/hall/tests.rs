@@ -823,3 +823,30 @@ fn a_build_s_show_plays_buildtwn_as_its_dissolve_begins() {
     assert!(s.showing());
     assert_eq!(s.sounds(), [BUILD_SAMPLE]);
 }
+
+#[test]
+fn a_build_s_show_is_due_at_each_dissolve_step_then_each_flash_step() {
+    // E24 M7 T8b (K2, `Screen::show_due` through `Screen::next_due`): from Build's click at 350
+    // the dissolve's eight steps 66 ms apart, then the flash's seven 100 ms apart (its last the
+    // restore), each played with no input until the show ends; a late play's next the step after
+    // it.
+    let f = Fixture::new();
+    let mut s = tavern_open(&f);
+    assert_eq!(s.show_due(350), None, "no show");
+    play(&mut s, 350, Input::Click(BUILD)).unwrap();
+    let mut dues = Vec::new();
+    while s.showing() && dues.len() < 40 {
+        let due = s.next_due().unwrap();
+        s.play(&[], due).unwrap();
+        dues.push(due);
+    }
+    let dissolve = (1..=8).map(|k| 350 + 66 * k);
+    let flash = (1..=7).map(|k| 350 + 528 + 100 * k);
+    assert_eq!(dues, dissolve.chain(flash).collect::<Vec<u32>>());
+    let mut s = tavern_open(&f);
+    play(&mut s, 350, Input::Click(BUILD)).unwrap();
+    s.play(&[], 400).unwrap();
+    assert_eq!(s.next_due(), Some(416));
+    s.play(&[], 900).unwrap();
+    assert_eq!(s.next_due(), Some(978));
+}

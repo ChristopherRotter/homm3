@@ -107,3 +107,21 @@ fn a_left_click_describes_the_buildings_that_open_nothing() {
     // Anything else (the Tavern, a dwelling) opens its own.
     assert!(!left(0, 5) && !left(0, 30));
 }
+
+#[test]
+fn a_left_click_on_the_ship_the_companions_and_some_22s_and_23s_does_nothing() {
+    // E24 M7 T8b (K9, `town_screen_proc` 0x5D3240's cases straight to its end 0x5D4217): the ship
+    // and the halls' companions of every faction, the Conflux's 22, the 23 of the Castle, the
+    // Rampart, the Necropolis, the Fortress and the Conflux; not the others'.
+    for building in [20, 27, 28, 29] {
+        assert!(left_nothing(0, building), "{building}");
+    }
+    assert!(left_nothing(8, 22) && !left_nothing(1, 22));
+    for faction in [0, 1, 4, 7, 8] {
+        assert!(left_nothing(faction, 23), "{faction}");
+    }
+    for faction in [2, 3, 5, 6] {
+        assert!(!left_nothing(faction, 23), "{faction}");
+    }
+    assert!(!left_nothing(0, 5));
+}
