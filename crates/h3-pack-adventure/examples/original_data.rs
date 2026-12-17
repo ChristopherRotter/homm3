@@ -44,8 +44,12 @@
 //! upgrade the town table's upgraded one (`creature_is_unupgraded`, `creature_upgrade`); the Altar
 //! and the Hill Fort set the kind mark (check 6). Since E12 T9 the scenery (E12's increment 1
 //! design note §8; ADV-OBJ-012): the original packs' `scenery` classes equal the executable's
-//! decoration classes (`object_classes_decoration`, 95 `i32`s), none named twice there. Fails with
-//! the mismatches of the first check that has any.
+//! decoration classes (`object_classes_decoration`, 95 `i32`s), none named twice there. Since E12
+//! T34a the flat types (E12 decision 74; ADV-INF-010): every typed class and subclass with a flat
+//! template in SoD's `Objects.txt` (its last column) outside the decorations is one of
+//! [`FLAT_TYPES`], each of whose templates is flat unless its class is a decoration (the hole), and
+//! the original packs' flat types are exactly [`FLAT_TYPES`]' types. Fails with the mismatches of
+//! the first check that has any.
 //!
 //! `cargo run -p h3-pack-adventure --example original_data -- original-data/install`
 //!
@@ -58,7 +62,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_adventure::{
-    AdventureRuleset, BankLevel, BankQuestion, MonolithWay, ObjectKind, ObjectType, Visit,
+    AdventureRuleset, BankLevel, BankQuestion, MonolithWay, ObjectKind, ObjectType, ObjectTypeId,
+    Visit,
 };
 use h3_content::{CreatureTypeId, ResourceId, Ruleset};
 use h3_pack_adventure::{ORIGINAL_PACKS, compile};
@@ -89,6 +94,28 @@ const NEVER: [u32; 5] = [7, 13, 16, 47, 51];
 const OBJECT_CLASSES_NOT_ENTERED: u32 = 0x0063_AA58;
 /// The executable's 42 classes (u32) whose objects may be entered from above.
 const OBJECT_CLASSES_FROM_ABOVE: u32 = 0x0063_AB00;
+/// The typed classes and subclasses whose pictures lie flat (E12 T34a, decision 74) with their
+/// types, the map import's (`h3_map`'s `codes::object_type`): the special grounds, the Ore Pit and
+/// the Gem Pond, the Whirlpool and the hole.
+const FLAT_TYPES: [(u32, u32, &str); 16] = [
+    (21, 0, "base:cursed_ground"),
+    (46, 0, "base:magic_plains"),
+    (53, 2, "base:ore_pit"),
+    (53, 5, "base:gem_pond"),
+    (111, 0, "base:whirlpool"),
+    (124, 0, "base:hole"),
+    (222, 0, "sod:clover_field"),
+    (223, 0, "sod:cursed_ground"),
+    (224, 0, "sod:evil_fog"),
+    (225, 0, "sod:favorable_winds"),
+    (226, 0, "sod:fiery_fields"),
+    (227, 0, "sod:holy_ground"),
+    (228, 0, "sod:lucid_pools"),
+    (229, 0, "sod:magic_clouds"),
+    (230, 0, "sod:magic_plains"),
+    (231, 0, "sod:rocklands"),
+];
+
 /// The executable's 95 classes (u32) whose settings get the decoration flag +0xC
 /// (`object_classes_decoration`, set by `object_settings_init` 0x41B500; E12 T9).
 const OBJECT_CLASSES_DECORATION: u32 = 0x0063_A854;
@@ -533,16 +560,73 @@ fn check(files: &[PathBuf; 8]) -> Result<String, Vec<String>> {
     )?;
     let scenery = scenery(&part, &decoration)?;
 
+    // 10. The flat types (E12 T34a).
+    let flat = flat(&part, &sod_objects, &decoration)?;
+
     Ok(format!(
         "{} dwelling types match {} CrGen1 + {} CrGen4 rows, their Objects.txt footprints and \
          the executable's creatures; the {} factions' random dwelling tables match the \
          original's derivation ({} outcomes); {teleporters}; {bonuses}; {banks}; {trades}; \
-         {scenery}",
+         {scenery}; {flat}",
         types.len(),
         rows[0].1.len(),
         rows[1].1.len(),
         FACTIONS.len(),
         outcomes.len()
+    ))
+}
+
+/// Check 10 (E12 T34a, decision 74; ADV-INF-010): the flat types against SoD's `Objects.txt`
+/// (`objects`: a template's class, subclass and flat flag, fields 5, 6 and 8) and the executable's
+/// decoration classes (`decoration`), which Expert View Earth draws anyway.
+fn flat(
+    part: &AdventureRuleset,
+    objects: &[String],
+    decoration: &[i32],
+) -> Result<String, Vec<String>> {
+    let decoration = |class: u32| decoration.iter().any(|&d| u32::try_from(d) == Ok(class));
+    let mut templates: BTreeMap<Class, (usize, usize)> = BTreeMap::new();
+    for line in objects {
+        let fields = line.split_whitespace().collect::<Vec<_>>();
+        let field = |i: usize| fields.get(i).and_then(|f| f.parse::<u32>().ok());
+        if let (Some(class), Some(sub), Some(flat)) = (field(5), field(6), field(8)) {
+            let entry = templates.entry((class, sub)).or_default();
+            entry.0 += 1;
+            entry.1 += usize::from(flat == 1);
+        }
+    }
+    let mut mismatches = Vec::new();
+    let listed = |class, sub| FLAT_TYPES.iter().any(|&(c, s, _)| (c, s) == (class, sub));
+    for (&(class, sub), &(_, flat)) in &templates {
+        if flat > 0 && !decoration(class) && !listed(class, sub) {
+            mismatches.push(format!(
+                "class {class} subclass {sub} has a flat template but no flat type"
+            ));
+        }
+    }
+    for &(class, sub, key) in &FLAT_TYPES {
+        let (all, flat) = templates.get(&(class, sub)).copied().unwrap_or_default();
+        if all == 0 || (flat < all && !decoration(class)) {
+            mismatches.push(format!(
+                "class {class} subclass {sub} ({key}): {flat} of its {all} templates flat"
+            ));
+        }
+    }
+    let marked: BTreeSet<&str> = (part.object_types().iter().enumerate())
+        .filter(|&(index, _)| ObjectTypeId::from_index(index).is_some_and(|id| part.is_flat(id)))
+        .map(|(_, ty)| ty.key.as_str())
+        .collect();
+    let expected: BTreeSet<&str> = FLAT_TYPES.iter().map(|&(_, _, key)| key).collect();
+    for key in expected.difference(&marked) {
+        mismatches.push(format!("{key} lies flat but the packs do not mark it"));
+    }
+    for key in marked.difference(&expected) {
+        mismatches.push(format!("{key} is marked flat but does not lie flat"));
+    }
+    done(mismatches)?;
+    Ok(format!(
+        "the {} flat types are SoD's flat templates outside the decorations",
+        marked.len()
     ))
 }
 
@@ -1272,7 +1356,7 @@ fn creature_key(core: &Ruleset, c: CreatureTypeId) -> String {
 }
 
 /// An object type's key, for messages.
-fn type_key(part: &AdventureRuleset, id: h3_adventure::ObjectTypeId) -> String {
+fn type_key(part: &AdventureRuleset, id: ObjectTypeId) -> String {
     part.object_type(id)
         .map_or_else(|| format!("{id:?}"), |t| t.key.as_str().to_owned())
 }

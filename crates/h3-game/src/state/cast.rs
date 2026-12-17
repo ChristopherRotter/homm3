@@ -38,7 +38,7 @@ impl GameState {
     ///    worn scrolls included, no book test, D-79);
     /// 3. a behaviour the adventure part binds to the spell
     ///    ([`h3_adventure::AdventureRuleset::adventure_spell`]) and the game casts (View Earth
-    ///    and View Air, bound since E12 T28a, not until their views land at E12 T34; Visions and
+    ///    and View Air, bound since E12 T28a, not until their views land at E12 T34b; Visions and
     ///    Disguise since E12 T28b: `h3_adventure::AdventureSpell::cast_on_map`);
     /// 4. a target exactly for Scuttle Boat and Dimension Door and, since E09 T78, for Town
     ///    Portal from Advanced (its town's entrance; `h3_adventure::AdventureSpell::targets_at` at
