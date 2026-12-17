@@ -1477,7 +1477,13 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Stage 4b, the window runs, the reference, the checks** (design-m8 §8.39, "As built (stage
   4b)"). `master` 033b30f merged first (E12 T33's Disguise on the quick view: no protocol or hash
   change; the ai lane's inbox kept both entries; `h3-game` 1 082 tests passed, `h3-map`'s
-  Disguise tests). **The switches** (*provisional*; a seat's window and `play` lend no system
+  Disguise tests), and after the window runs `master` fd9addd (#1723 and others): E12 T34b took
+  protocol v147, so **T6c's wire is v148** (master's paragraph kept, T6c's after it, v148 wherever
+  T6c names its version, the `shared/` lines below included); the game state hash v50 and the
+  client's two pinned hashes unchanged (`script::tests`); the inboxes kept both entries (the ai
+  lane's without E12 T32's and T33's, which `master` archived), `QUESTIONS-ANSWERED.md` both;
+  `judgement-day.window.txt` took `master`'s M7 T8b Enter (Red's day-1 box) and T6c's pin;
+  `h3-protocol` 297, `h3-server` 207 tests, the adventure replays and `script::tests` passed. **The switches** (*provisional*; a seat's window and `play` lend no system
   options): `connect --quick-combat <day>` (`Remote::plan_quick_combat`,
   `Online::quick_combat_due`: at the drop's moment, the view's first pass at the day outside its
   battle, `Seats::quick_combat(true)` as the system options' close sends a change; the line
