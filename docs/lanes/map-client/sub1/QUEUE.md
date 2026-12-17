@@ -67,8 +67,10 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   the held view-only hero screen, Recruit → `TavernAnswer::Hire`, Cancel → `Close`, the press
   samples, the fixed profile for MCL-Q224 and MCL-Q225, a window game, `MCL-STUB-7` narrowed,
   sub2 told; **the guild's button a tracked stub** (`MCL-STUB-110`: pressed, nothing opens).
-  **T6c2b (in progress** 2026-12-17, branch `map-client/e24-m6-t6c2b`, with the inbox's
-  2026-12-16 reading (1)**)** the guild's button at level 0: a `Session` query for `GameQuery::ThievesGuild`
+  **T6c2b** (branch `map-client/e24-m6-t6c2b`, **done** 2026-12-17: design §6.36, the log's
+  "M6 T6c2b", the level-0 still exact twice, `tavern.window.txt` exact; with the inbox's
+  2026-12-16 reading, MCL-Q226 (a): the original's right press with an artifact held kept) the
+  guild's button at level 0: a `Session` query for `GameQuery::ThievesGuild`
   asked as `Session::offer` is, sub2's `thieves_play::Hosted` over the dialog with the clip
   paused (`videos_pause`, `videos_resume`), the level-0 still recorded from a map Tavern
   (`h3map.py thieves`, the inbox's 2026-12-10 entry), the window game extended, `MCL-STUB-110`
@@ -77,8 +79,9 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
 - **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
   §6.32; the log's "M6 T6a", "M6 T6b"; MCL-Q221 answered (a) and built); **T6c1 done**
-  2026-12-17 (design §6.33, §6.34); **T6c2 cut** (2026-12-17): **T6c2a done** 2026-12-17
-  (design §6.35); **next T6c2b** (the guild's button at level 0).
+  2026-12-17 (design §6.33, §6.34); **T6c2 done** 2026-12-17 (T6c2a, T6c2b; design §6.35,
+  §6.36): **T6c done**; **next T6d** (the market: its five screens, cut again at its start with
+  the user).
 
 ### E24 M6 T7 — a whole game
 

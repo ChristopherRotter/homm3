@@ -87,14 +87,18 @@ lane HANDOFF's (three sessions).
   `TAVERN.BIK` on its clock, the held view-only hero screen, Recruit → `TavernAnswer::Hire` with
   the hired hero told to the map through `Closing::after`, Cancel → `Close`, the fixed profile
   for MCL-Q224 and MCL-Q225; the guild's button `MCL-STUB-110`; `tavern.window.txt` exact; design
-  §6.35). **Next: T6c2b** (the guild's button at level 0: the queue's entry). The sandbox needs `original-data/tavern-videos.vid` (on the user's PC: `TAVERN.BIK`
-  alone, cut from their `VIDEO.VID`) staged, and `H3_VIDEOS` naming it beside the battle and
-  shell archives for Wine's setup.
+  §6.35). **T6c2b done** 2026-12-17 (the guild's button at level 0: `Session::thieves_guild` by
+  `GameQuery::ThievesGuild`, sub2's guild window made session-less (`thieves_play::Guild`) and
+  hosted over the dialog with the clip paused, the level-0 still from a map Tavern exact twice,
+  `MCL-STUB-110` lifted, `tavern.window.txt` exact; design §6.36): **T6c done.** With it the
+  inbox's reading of a right press with an artifact held in the hero screen: the original does not
+  abort the move, **MCL-Q226 answered (a): kept** (design §6.12). **Next: T6d** (the market: its
+  five screens, GAM-DEC-011, the inbox's E09 T58b note; cut again at its start with the user).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q226**, **MCL-STUB-111**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q227**, **MCL-STUB-111**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
@@ -104,14 +108,16 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
-- **2026-12-17 night, M6 T6c2b** (from 19:09; **in progress**). The PC's originals staged first
-  (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1732
-  found merged (`master` eb31408); the clients baseline verified there (light gates); Wine set up
-  with the three video archives. Taken: T6c2b with the inbox's small reading (sub2's 2026-12-16
-  entry (1), a right click in the hero screen with an artifact held). Branch
-  `map-client/e24-m6-t6c2b`. A slip at the start: `git log`, `status` and `branch` in the user's
-  repo folder (no new lock: checked at once).
-
+- **2026-12-17 night, M6 T6c2b** (from 19:09 to ~21:00). The PC's originals staged first (the
+  usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1732 found
+  merged (`master` eb31408); the clients baseline verified there (light gates); Wine set up with
+  the three video archives. Taken without a cut (two small tasks): T6c2b and the inbox's
+  right-click reading. One worker built T6c2b (~45 min, no question; design §6.36, the log's
+  "M6 T6c2b"): the brief's `tavern-red` turned out to give Red a Tavern (a standard town set,
+  TWN-SET-003: level 1), so the window game moved onto the still's situation (a trap). A narrow
+  reading agent confirmed the original's right press with an artifact held; MCL-Q226 answered (a)
+  by the user, the test tightened by the lead. A slip at the start: `git log`, `status` and
+  `branch` in the user's repo folder (no new lock: checked at once).
 - **2026-12-17 evening, M6 T6c2a** (from 15:57 to ~17:20). The PC's originals staged
   first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`);
   #1730 and #1731 found merged (`master` d30eef7, CI green); the clients baseline verified there

@@ -1808,5 +1808,15 @@ while the viewer's open decision is a map Tavern's and it owns no Tavern.
   cb1268235dcf37795fbdd92b5d7d7d87b061c217 on 7c8c0be49746c1646325bcc2e0e4c5ae38256003`
   (coverage 100 %); `check-lane` ok (map-client 15 files, common 7, not cross-lane); `verify
   --scope map-client --with-original-data` with no failing step (exit 2 by design).
+- **The inbox's reading (MCL-Q226, by the lead with a reading agent):** sub2's 2026-12-16 entry
+  (1), the user's hand test of kit `m7a` ("a right click with an artifact held should probably
+  abort"): `hero_screen_proc` read again at every right press with `held_artifact` set (design-m6
+  §6.12, `map.toml`): the original does not abort; ours was the same. **Answered (a) by the user:
+  the original's kept.** The test `with_an_artifact_held_the_other_presses_take_nothing` now
+  asserts the artifact still held after a right press and release, a kingdom row's quick view and
+  a press on no item. Both inbox entries taken moved to `QUEUE-ARCHIVE.md`.
+- **After the reading's test** (the lead): `verify-once.sh clients --base origin/master` again,
+  the full run: `verify-once: clients verified (sandbox) code
+  f07b6572b02bc6df17f2a36ed37a748264f49db5 on 5f6ed5694c8e80907bf78847907c54d901e56bee`.
 - **Left:** design-m6 §6.36's "Left" (the return to the dialog recorded against the original; the
   town's Tavern, M7).
