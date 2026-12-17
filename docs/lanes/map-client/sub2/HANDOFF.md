@@ -99,7 +99,10 @@ lane HANDOFF's (three sessions).
   hand test triaged (design §7.63), the review list read with the user, a lighter sound process
   chosen (shared #1719: the ledger, the press sample, a Sounds line); "distribute the work across
   subagents": two read-only readers, the ledger's and the docs' agents, five fixers one at a time
-  (the log's "M7 T8b"); the session the docs and gates. IN PROGRESS: STUB8_PLACEHOLDER
+  (the log's "M7 T8b"); `MCL-STUB-8` lifted besides; after `master`'s merge (#1719, #1720) the
+  University's and the Shipyard's press samples and the ledger's five rows built. Gates: check.sh
+  whole (coverage 100 %), the scoped verify `--with-original-data` passed, `exe.py sounds
+  --check`. Next: the kit `m7b`.
 
 - **2026-12-16 (night), M7 T8's reviewers and fixes; `TWN-STUB-23`** (the user: T8 kept whole,
   sub-agents used efficiently; T6e after T8; the inbox's `TWN-STUB-23` beside it; the originals

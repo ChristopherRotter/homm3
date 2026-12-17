@@ -1593,3 +1593,11 @@ the session wrote the docs.
   drawn exact, `town-events` and `town-events-seat` by hand exact, the `seq-seat-town-start` map by
   hand (a hot seat and a single game: gold 20 000 to 20 100 to 20 600, no gain twice), Judgement
   Day's window file with one Enter more (every view exact, 128 commands, day 8, 0xc41d50f53810521c).
+- **After `master`'s merge** (#1719 the ledger, #1720 M6's Shipyard and University in play):
+  c4d1f78 the University's buttons' press sample (`Dialog::sounds()` required: the merge did not
+  build until then), the Shipyard's tested; the ledger's rows 0x4568B8, 0x4DAA2B, 0x566CE9,
+  0x5D6D35, 0x5D6E19 `built`; 0x68C3E4 (`buildtwn.82M`) in the address map.
+- **Gates:** `clients/scripts/check.sh` whole (coverage 100 %: tests added for the branch's own
+  regions), the map-client scope's verify `--with-original-data` (no failing step),
+  `exe.py sounds --check` (156 sites).
+- **Next:** the kit `m7b` and the user's hand test; R6 once the town lane's query lands; T6e.
