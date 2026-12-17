@@ -39,8 +39,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-39` (an attack on the waiting seat with no walk in sight to lay it on), `-40` (a hot seat's
   hidden question in no record), `-41` (no clip in the result window over the map); `-31` lifted
   by T6c. Next ids **MCL-Q113**, **MCL-STUB-42**.
-- **Open pull requests** (2026-12-17): T6c's (`map-client/e24-m8-t6c`, `cross-lane`; its
-  `shared/` lines for `docs/06-security.md` in the log's stage 3): watch it until it merges.
+- **Open pull requests** (2026-12-17): **#1728** T6c's (`map-client/e24-m8-t6c`, `cross-lane`)
+  and **#1727** its `shared/` lines in `docs/06-security.md` (merge first, or with it): watch
+  both until they merge.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
