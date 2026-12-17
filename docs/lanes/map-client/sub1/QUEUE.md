@@ -67,7 +67,8 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   the held view-only hero screen, Recruit → `TavernAnswer::Hire`, Cancel → `Close`, the press
   samples, the fixed profile for MCL-Q224 and MCL-Q225, a window game, `MCL-STUB-7` narrowed,
   sub2 told; **the guild's button a tracked stub** (`MCL-STUB-110`: pressed, nothing opens).
-  **T6c2b (next)** the guild's button at level 0: a `Session` query for `GameQuery::ThievesGuild`
+  **T6c2b (in progress** 2026-12-17, branch `map-client/e24-m6-t6c2b`, with the inbox's
+  2026-12-16 reading (1)**)** the guild's button at level 0: a `Session` query for `GameQuery::ThievesGuild`
   asked as `Session::offer` is, sub2's `thieves_play::Hosted` over the dialog with the clip
   paused (`videos_pause`, `videos_resume`), the level-0 still recorded from a map Tavern
   (`h3map.py thieves`, the inbox's 2026-12-10 entry), the window game extended, `MCL-STUB-110`

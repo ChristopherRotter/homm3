@@ -99,11 +99,18 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the lane's T6c2a (`map-client/e24-m6-t6c2a`, not `cross-lane`): watch
-  it until it merges, then correct this line (T6c1's #1731 and the shared #1726, #1729, #1730
-  merged 2026-12-17).
+- **Open pull requests:** none (T6c2a's #1732 merged 2026-12-17; T6c1's #1731 and the shared
+  #1726, #1729, #1730 merged before it).
 
 ## Recent sessions
+
+- **2026-12-17 night, M6 T6c2b** (from 19:09; **in progress**). The PC's originals staged first
+  (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1732
+  found merged (`master` eb31408); the clients baseline verified there (light gates); Wine set up
+  with the three video archives. Taken: T6c2b with the inbox's small reading (sub2's 2026-12-16
+  entry (1), a right click in the hero screen with an artifact held). Branch
+  `map-client/e24-m6-t6c2b`. A slip at the start: `git log`, `status` and `branch` in the user's
+  repo folder (no new lock: checked at once).
 
 - **2026-12-17 evening, M6 T6c2a** (from 15:57 to ~17:20). The PC's originals staged
   first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`);
@@ -128,17 +135,3 @@ lane HANDOFF's (three sessions).
   and #1730. The disk filled once (incremental dirs and `llvm-cov-target` deleted). A slip at the
   start: `git log` and `status` in the user's repo folder (no new lock). The server lane's inbox
   told of the flaky clock test (#1720's CI).
-- **2026-12-16 afternoon to night, M6 T6a and T6b** (the PC's originals staged first, then
-  offline; #1714 had merged, `master` dddaeaf; the clients baseline verified there; Wine set up).
-  T6 cut by window with the user (four offered for the session); **the Shipyard and the
-  University taken together**, one worker each. Part A (~3.5 h): `h3_ui::shipyard`, eight
-  recordings exact, `shipyard.window.txt` 157 of 157; Build disabled shows only in the town's.
-  Part B: the server stopped twice (VM restarts at ~17:36 and ~21:30), the worker resumed once
-  with `SendMessage`; it pushed its last commit and `master`'s merge before the second stop, its
-  report lost (the log's "M6 T6b" holds the record): `h3_ui::university`, thirty recordings
-  exact, `university.window.txt` 61 of 61; the side check: Escape over Town Portal's list and
-  the target dialogs was play's quit, fixed. **MCL-Q221** (the University's two refusals' order)
-  answered (a) here by the user: the lead changed `h3_heroes::university_slot` (`cross-lane`,
-  the adventure inbox told). The disk filled twice (`clients/target/llvm-cov-target` and the
-  `incremental` dirs deleted each time). A slip at the start: `git log`, `status` and `branch`
-  ran in the user's repo folder (no lock left: checked at once).
