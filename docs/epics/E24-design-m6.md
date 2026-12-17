@@ -2732,3 +2732,72 @@ level, or the tile's terrain, never a column, a row or a tile.
   `GrailRegion` GENRLTXT 264 (surface) or 265 (underground) with ArrayTxt 148 + region;
   `GrailTerrain` GENRLTXT 213 with ArrayTxt 158 + the terrain's original id (the handle's).
 - `TWN-STUB-25` lifted; no stub added.
+
+## 6.34 The tavern dialog (M6 T6c1b, read 2026-12-17)
+
+T6c1's second part (MCL-Q222: the dialog on the engine's rumour of part A, §6.33). Read whole:
+`tavern_dialog` 0x5D7EC0, its constructor `tavern_dialog_create` 0x5D70B0, its procedure
+`tavern_dialog_proc` 0x5D7B30, `tavern_dialog_hint` 0x5D7920 again, its vtable 0x643980 (+0
+`tavern_dialog_delete` 0x5D7880, +4 `tavern_dialog_show` 0x5D7E20, +8 `tavern_dialog_hide`
+0x5D7E70), the clip table's 6th entry (`Tavern`, no loop), `dialog_redraw` 0x5FF020 and
+`video_redraw_any` 0x597740 for the clip's redraws; `map_tavern_visit` 0x5D7E90 and
+`town_tavern_click` 0x5D82B0 as E09 T32 read them. Measured under Wine where the reading leaves
+it open (the clip's clock, its pause; the hover off the dialog). No engine change: the view's
+`tavern` (TWN-TAV-002, protocol v70) and part A's `GameQuery::Rumour` give every fact the dialog
+shows.
+
+- **The window** (both callers', not centred): at (202, 48), 395 × 504 with a shadow (flags 0x12);
+  items in the executable's order (their draw's): `TPTavern.pcx` whole (id 0) in the viewing
+  player's colours (0x200/0xD with `game_screen_player`), `TPTavDes.pcx` (29, 372, 234, 36, id 10),
+  `TPTavRol.pcx` (7, 478, 381, 19, id 13), `TPTavSel.pcx` (70, 297) and (160, 297), 62 × 68 (ids 8,
+  9: the selection frames, drawn under the portraits); the texts JKTEXT's "Tavern" (id 1: 0, 20,
+  395, 30) and "Heroes for Hire" (id 3: 29, 271, 233, 30) in `bigfont.fnt` colour 7 (the static
+  texts of kind 22), the rumour (id 2: 35, 188, 326, 80), the price (id 4: 273, 320, 94, 20:
+  `hero_price` by `%d`), the description (id 7: 29, 372, 234, 40) and the status line (id 14: 7,
+  478, 381, 20) in `smalfont.fnt` colour 1, all centred; the portraits (ids 5, 6: (72, 299) and
+  (162, 299), 58 × 64, each the hero table's large portrait +0x34); the price's area (id 15: 272,
+  285, 96, 54); Recruit `TPTav01.def` (id 12: 272, 355, 96, 54, Enter), the Thieves' Guild
+  `TPTav02.def` (id 11: 22, 428, 64, 30, T) and Cancel `iCancel.def` (id 0x7800: 310, 428, 64, 30,
+  Escape, closing).
+- **The facts:** the rumour framed by GENRLTXT 217 for a human (part A's kinds, §6.33's "What a
+  client shows"); the first present offer selected (0x6AA628) with its frame shown and the
+  other's hidden, its description GENRLTXT 216 (name, level, class, its worn artifacts but the
+  spell book and the war machines plus its carried ones: `hero_worn_count`,
+  `hero_backpack_count`; for exactly one the text's last two characters made ".", the
+  executable's own cut of "artifacts."); a missing offer's frame hidden and no portrait; **after
+  a missing first, the second's portrait not given either** (0x5D80D0: the message's subtype is
+  still the price's text; MCL-Q225). Recruit disabled (0x200/5 with 0x1000: its frame 2) for gold
+  below the price, no offer selected, 8 heroes on the map or, in a town's tavern
+  (`tavern_from_map` clear), a visitor in the town, fixed at the opening; hidden for a computer.
+- **The hover** (0x5D7DC6: the items' dispatch, then the hint when the item pair differs from the
+  dialog's +0x64/+0x68): the newest item holding the point names it (the hidden frames and the
+  disabled Recruit too); off the dialog the hint of none (empty: measured). `tavern_dialog_hint`
+  writes the text and redraws items 13 and 14 **without the screen**: the screen's line is the
+  one the last whole redraw showed (MCL-Q224). The hints: an offer's "Select %s" (TvrnInfo 4; none
+  for a missing one), the guild's (5), the price's (6), Cancel's (7), Recruit's for a human its
+  refusal (0 gold, 1 with 8 at exactly eight heroes, 2 a town's visitor) or "Recruit %s the %s"
+  (3) of the offer in the dialog's **slot +0x60** (0 at the opening whatever is selected, the last
+  portrait pressed), none for a missing one; every other item none.
+- **The presses** (`tavern_dialog_proc`): a portrait pressed by either button (0x200/0xC or 0xE,
+  at the press): the slot taken; a present offer selected (frames, description); the right button
+  then holds the offer's **view-only hero screen** (`hero_screen_show` with no dismissal and its
+  held flag, `hero_screen_view_only` set by the dialog: the kingdom's list and its frame hidden,
+  the crest of no player's, Dismiss off), the clips paused around it; then (every such press) the
+  clip started again when none runs and the dialog redrawn whole and shown. Recruit's click (or
+  Enter) the window manager's +0x38 12 (the hire, `map_tavern_hire` or `town_tavern_hire`, the
+  caller's), Cancel's (or Escape) 0x7800; the guild's (or T) `thieves_guild_new` with −1 over the
+  dialog, the clips paused (E24 M7 T6b1). No double click; no right-click text on any item.
+- **The clip** (`tavern_dialog_show`: `video_play_in_dialog` with the 6th entry at the screen's
+  (272, 104), 256 × 120, 75 frames at 15 a second, playing on; then `dialog_show`, one decode at
+  the show): **frame 0 from the opening, frame k from ⌊1000 (k + 1) / 15⌋ − 1 ms** (132, 199,
+  265, …, 74 at 4999, 0 again at 5065: the clip's clock a millisecond ahead of the dialog's first
+  millisecond, as the harness sees it), circling; paused at a right press (the frame kept), and
+  at the release **its next frame at once, the rest a period apart from there** (measured: the
+  probe's and `popup`). A whole redraw while the clip shows its first frame decodes it once more
+  (`video_redraw`'s test): not modelled, as the result window's (`h3_view::clip`).
+- **Sounds:** none of the dialog's own (`scripts/exe.py sounds`: no site in `tavern_dialog`, its
+  procedure, hint, show or hide, nor in `visit_object`'s case 95, `map_tavern_visit` or
+  `map_tavern_hire`); its three buttons' press `button.wav` through `h3_ui::press`
+  (`button_press` 0x4568B8's row, built: `h3_ui::tavern::Open::sounds`); the town's hire's
+  `buildtwn.82M` (`town_tavern_click` 0x5D83D1) M7's, its row's stub unchanged. The ledger's
+  check passes.

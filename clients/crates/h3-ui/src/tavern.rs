@@ -42,11 +42,12 @@
 //!   its held flag, the clip paused while it shows); then the dialog redrawn whole and shown.
 //!   Every other right press nothing (no item has a right-click text).
 //! - **The clip** (`TAVERN.BIK`, the clip table's 6th entry, at the screen's (272, 104), played on
-//!   and circling; [`Clip`]): frame 0 from the opening, frame k ≥ 1 from ⌊1000 (k + 1) / rate⌋
-//!   ms (one decode at the show before the first tick: `video_play_in_dialog` then `dialog_show`'s
-//!   `video_redraw_any`), the clip's last frame followed by its first again; paused while a held
-//!   hero screen shows and, resumed, its next frame at once and the rest a period apart from there
-//!   (measured: `tavern-video`, design §6.34).
+//!   and circling; [`Clip`]): frame 0 from the opening, frame k ≥ 1 from ⌊1000 (k + 1) / rate⌋ − 1
+//!   ms after it (one decode at the show before the first tick: `video_play_in_dialog` then
+//!   `dialog_show`'s `video_redraw_any`; the clip's clock started the millisecond before the
+//!   dialog's first: measured, `open`, `wrap`), the clip's last frame followed by its first
+//!   again; paused while a held hero screen shows and, resumed, its next frame at once and the
+//!   rest a period apart from there (measured, `popup`; design §6.34).
 
 use alloc::format;
 use alloc::string::String;
@@ -57,6 +58,7 @@ use serde::Deserialize;
 
 use crate::input::Input;
 use crate::message::MessageBox;
+use crate::press::Samples;
 use crate::ui::{Area, Button, Dialog, Draw, Frames, Item, Label, Picture, Shown, State};
 
 /// The background (`TPTavern.pcx`), in the viewing player's colours.
@@ -212,7 +214,7 @@ impl Clip {
 /// 0), or held at a frame while paused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Clock {
-    base: u32,
+    base: i64,
     first: i64,
     paused: Option<usize>,
 }
@@ -397,6 +399,9 @@ pub struct Open {
     clip_name: String,
     texts: Texts,
     bugs: Bugs,
+    samples: Samples,
+    /// A held hero screen shows over the dialog (an offer's right press, until the release).
+    holding: bool,
 }
 
 impl Open {
@@ -421,17 +426,35 @@ impl Open {
             input: Input::new(bugs),
             hovered: None,
             clip,
-            clock: Clock {
-                base: 0,
-                // One decode at the show before the first tick (the original's); frame 0 its
-                // one period as every other (the fixed profile, as `h3_view::clip`'s CLT-Q31).
-                first: if bugs == Bugs::Original { -1 } else { 0 },
-                paused: None,
+            clock: if bugs == Bugs::Original {
+                // One decode at the show before the first tick, the clip's clock started the
+                // millisecond before the dialog's first (measured).
+                Clock {
+                    base: -1,
+                    first: -1,
+                    paused: None,
+                }
+            } else {
+                // Frame 0 its one period as every other (as `h3_view::clip`'s CLT-Q31).
+                Clock {
+                    base: 0,
+                    first: 0,
+                    paused: None,
+                }
             },
             clip_name: String::from(name),
             texts: texts.clone(),
             bugs,
+            samples: Samples::default(),
+            holding: false,
         }
+    }
+
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
+    /// [`crate::press`]: Recruit's, the guild's, Cancel's as each goes down by the mouse or its
+    /// key; none for a disabled one), taken.
+    pub fn sounds(&mut self) -> Vec<String> {
+        self.samples.take()
     }
 
     /// The selected offer's slot, none without one.
@@ -476,7 +499,8 @@ impl Open {
             return 0;
         }
         let k = self.clock.paused.unwrap_or_else(|| {
-            let p = self.clip.due(since.saturating_sub(self.clock.base));
+            let since = u32::try_from(i64::from(since) - self.clock.base).unwrap_or(0);
+            let p = self.clip.due(since);
             usize::try_from(self.clock.first.saturating_add(p).max(0)).unwrap_or(0)
         });
         k % self.clip.frames
@@ -495,7 +519,7 @@ impl Open {
     pub fn resume(&mut self, since: u32) {
         if let Some(k) = self.clock.paused.take() {
             self.clock = Clock {
-                base: since,
+                base: i64::from(since),
                 first: i64::try_from(k).unwrap_or(0).saturating_add(1),
                 paused: None,
             };
@@ -596,6 +620,7 @@ impl Open {
         let did = self
             .input
             .press(&self.window.dialog, &mut self.window.shown, point);
+        self.samples.did(&did);
         Self::changed(did.changed)
     }
 
@@ -635,6 +660,7 @@ impl Open {
         let did = self
             .input
             .moved(&self.window.dialog, &mut self.window.shown, point);
+        self.samples.did(&did);
         Self::changed(did.changed)
     }
 
@@ -660,18 +686,23 @@ impl Open {
         };
         self.choose(slot);
         if self.offers[slot].is_some() {
+            self.holding = true;
             Answer::Held(slot)
         } else {
             Answer::Changed
         }
     }
 
-    /// The held hero screen gone at the right button's release: the dialog redrawn whole and
-    /// shown (0x5D7DB1); a button the mouse holds is released as by the left one.
+    /// The right button released: a held hero screen gone, the dialog redrawn whole and shown
+    /// (0x5D7DB1, after `hero_screen_show` returns); a button the mouse holds released as by the
+    /// left one; else nothing (recorded: `right-other`).
     pub fn right_release(&mut self) -> Answer {
         if self.input.holds_button() {
             let did = self.input.right_release(&mut self.window.shown);
             return self.clicked(did.clicked, did.changed);
+        }
+        if !core::mem::take(&mut self.holding) {
+            return Answer::Nothing;
         }
         self.shown_whole();
         Answer::Changed
@@ -691,6 +722,7 @@ impl Open {
             return Answer::Nothing;
         }
         let did = self.input.key(&mut self.window.shown, id, by);
+        self.samples.did(&did);
         Self::changed(did.changed)
     }
 

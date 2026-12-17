@@ -150,6 +150,10 @@ fn recruit_refused_and_a_computers_hidden() {
     assert_eq!(poor.status(), "poor");
     assert_eq!(poor.press(on(ON_RECRUIT)), Answer::Nothing);
     assert_eq!(poor.key(0x1C, "Return"), Answer::Nothing);
+    assert!(
+        poor.sounds().is_empty(),
+        "a disabled button presses nothing"
+    );
     for (refusal, text) in [(Refusal::Full, "full 8"), (Refusal::Visitor, "visitor")] {
         let mut open = opened(
             &tavern([Some("A"), Some("B")], Some(refusal)),
@@ -237,7 +241,10 @@ fn the_right_press_holds_a_present_offer_and_nothing_else() {
     assert_eq!(open.right_release(), Answer::Changed);
     assert_eq!(open.on_screen(), "Select B");
     for at in [ON_RECRUIT, ON_CANCEL, ON_GOLD, ON_TITLE] {
+        open.hover(on(at));
         assert_eq!(open.right_press(on(at)), Answer::Nothing, "{at:?}");
+        assert_eq!(open.right_release(), Answer::Nothing, "{at:?}: no redraw");
+        assert_eq!(open.on_screen(), "Select B");
     }
     assert_eq!(open.right_press([5, 5]), Answer::Nothing);
     // Held by the mouse, a button drops the right press; the right release lets it go.
@@ -255,6 +262,12 @@ fn the_buttons_click_at_their_release() {
     assert_eq!(open.press(on(ON_CANCEL)), Answer::Nothing, "held");
     assert_eq!(open.moved(on(ON_TITLE)), Answer::Changed);
     assert_eq!(open.moved(on(ON_RECRUIT)), Answer::Changed);
+    assert_eq!(
+        open.sounds(),
+        [crate::press::SAMPLE; 2],
+        "down, then back over it"
+    );
+    assert!(open.sounds().is_empty());
     assert_eq!(open.release(), Answer::Recruit(0));
     assert_eq!(open.press(on(ON_THIEVES)), Answer::Changed);
     assert_eq!(open.release(), Answer::Thieves);
@@ -269,6 +282,7 @@ fn the_buttons_click_at_their_release() {
 fn the_hotkeys() {
     let mut open = both();
     assert_eq!(open.key(0x1C, "Return"), Answer::Changed);
+    assert_eq!(open.sounds(), [crate::press::SAMPLE]);
     assert_eq!(open.key(0x01, "Escape"), Answer::Nothing, "held");
     assert_eq!(open.key_up("Return"), Answer::Recruit(0));
     assert_eq!(open.key(0x14, "t"), Answer::Changed);
@@ -282,20 +296,21 @@ fn the_hotkeys() {
 #[test]
 fn the_clips_clock() {
     let mut open = both();
-    // Frame 0 from the opening, frame k from ⌊1000 (k + 1) / 15⌋ (measured: 133, 200, 266).
+    // Frame 0 from the opening, frame k from ⌊1000 (k + 1) / 15⌋ − 1 (measured: 132, 199, 265).
     for (since, frame) in [
         (0, 0),
-        (132, 0),
-        (133, 1),
-        (199, 1),
-        (200, 2),
-        (266, 3),
-        (1000, 14),
-        (5000, 74),
-        (5065, 74),
-        (5066, 0),
-        (5133, 1),
-        (5200, 2),
+        (131, 0),
+        (132, 1),
+        (198, 1),
+        (199, 2),
+        (264, 2),
+        (265, 3),
+        (999, 14),
+        (4999, 74),
+        (5064, 74),
+        (5065, 0),
+        (5132, 1),
+        (5199, 2),
     ] {
         assert_eq!(open.frame(since), frame, "{since}");
     }
@@ -361,7 +376,7 @@ fn the_clips_clock() {
 #[test]
 fn the_clip_drawn_last_at_its_place() {
     let open = both();
-    let draws = open.draws("PLAYERS.PAL", 200);
+    let draws = open.draws("PLAYERS.PAL", 199);
     assert_eq!(
         draws.last(),
         Some(&Draw::Picture {

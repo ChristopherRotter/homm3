@@ -1821,3 +1821,14 @@ fields = [
   { offset = 0x74, name = "selected", type = "i32", summary = "the selected entry, -1 at the start; a click on a row (items 4 to 12) sets it to the scroll + the row and enables OK 0x7802 when the current player is human here (town_gate_dialog_proc 0x5C2840); observed under Wine (batch TWN-8a)", confidence = "read", refs = ["rules/surveys/E09-travel-grail.md §2"] },
   { offset = 0x78, name = "caller", type = "u8", summary = "the create's argument (E24 M6 T5e part B): 1 Town Portal's (hero_relocate_spell 0x41D55B: the spell's name and GENRLTXT 687 as texts 1 and 2, SpellScr.def frame 9 as item 3, every town listed taking the hero), 0 the Castle Gate's (town_castle_gate 0x5D84B8: no texts at the create, the static texts of kind 0x18 written after it, hallinfr.def frame 22; a row's town takes the hero only with building 22 built); town_gate_dialog_row 0x5C26D7 reads it", confidence = "read", refs = ["epics/E24-design-m6.md §6.28"] },
 ]
+
+[[struct]]
+name = "tavern_dialog"
+size = 0x70
+summary = "The tavern dialog (tavern_dialog_create 0x5D70B0, vtable 0x643980; E24 M6 T6c1b): a dialog with three fields of its own and its status item."
+refs = ["epics/E24-design-m6.md §6.34"]
+fields = [
+  { offset = 0x60, name = "slot", type = "i32", summary = "the offer's slot pressed last (0 or 1), 0 at the opening whatever is selected (tavern_dialog_proc 0x5D7C66); Recruit's hint reads it (tavern_dialog_hint 0x5D7A5D)", confidence = "read", refs = ["epics/E24-design-m6.md §6.34"] },
+  { offset = 0x64, name = "hovered", type = "i32[2]", summary = "the last mouse move's item pair (the message's +8 and +0xC after the items' dispatch); a move with another pair calls the hint (tavern_dialog_proc 0x5D7DD2)", confidence = "read", refs = ["epics/E24-design-m6.md §6.34"] },
+  { offset = 0x6C, name = "status", type = "dialog_item*", summary = "the status line's text item, id 14 (tavern_dialog_create 0x5D7502; tavern_dialog_hint sets its text)", confidence = "read", refs = ["epics/E24-design-m6.md §6.34"] },
+]

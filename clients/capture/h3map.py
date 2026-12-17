@@ -198,9 +198,9 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       frozen, Red's one hero stepped by the arrow key onto a Tavern's entrance one millisecond
       at a time until the dialog shows; then the entry's inputs and shots at their milliseconds
       after the opening (`h3-map-view tavern`'s inputs; a spot an item's name or `x,y` on the
-      screen). Each shot compared with ours inside its boxes (the cursor's square at the pointer
-      masked) and by the status line as the dialog holds it; ours given the original's rumour.
-      `ok`, `CHANGED`, `new`; `--record` and `--drawn` as recruit's (with rumours.txt). <dir>
+      screen). Each shot compared with ours inside its boxes (the cursor's squares at the points
+      visited masked) and by the status line as the dialog holds it; ours given the original's
+      rumour. `ok`, `CHANGED`, `new`; `--record` and `--drawn` as recruit's (with rumours.txt). <dir>
       defaults to clients/out/tavern.
   h3map.py hero [--only <id>] [--out <dir>] [--record] [--drawn]
       the map's hero screen as it opens (E24 M6 T3b1; clients/map/hero/set.toml; the runbook's
@@ -6392,9 +6392,9 @@ TAVERN_KEY_NAMES = {"id", "situation", "step", "inputs", "shots", "missing", "di
 # The game's rumour (game +0x4E419, 300 bytes; design-m6 §6.33), the status line's item and the
 # held hero screen's vtable (`hero_screen_show` 0x4E1800's window, held from the dialog).
 TAVERN_RUMOUR, TAVERN_STATUS, TAVERN_HERO_VTABLE = 0x4E419, 14, 0x63EAE8
-# The frozen clock's longest step between two events: below the clip's period (66 ms), so that the
-# clip decodes each frame at its own millisecond (design-m6 §6.34).
-TAVERN_STEP_MS = 40
+# The frozen clock's step between two events: one millisecond, as the game's own clock runs
+# (design-m6 §6.34).
+TAVERN_STEP_MS = 1
 # The seconds an input is given to reach the game at the frozen clock before the clock steps on.
 TAVERN_INPUT_WAIT = 0.4
 
@@ -6517,6 +6517,10 @@ def tavern_capture(entry, out, offers):
         h3drive.run("xdotool", "keydown", key)
         for _ in range(3000):
             game.clock("step 1")
+            # The step's millisecond done before the test: the dialog read a step late would put
+            # the opening's 0 a millisecond late (`open`'s first runs: the clip a millisecond
+            # early).
+            time.sleep(0.15)
             if (mem.dialog() or {}).get("vtable") == h3adv.TAVERN_VTABLE:
                 break
         else:
@@ -6526,7 +6530,7 @@ def tavern_capture(entry, out, offers):
         rumour = tavern_rumour(mem)
         events = sorted([(tavern_input(i)[0], 0, i) for i in entry.get("inputs", [])]
                         + [(s, 1, None) for s in entry["shots"]], key=lambda e: e[:2])
-        now, pointer = 0, None
+        now, pointer, visited = 0, None, []
         for at, _, step in events:
             while now < at:
                 d = min(at - now, TAVERN_STEP_MS)
@@ -6539,11 +6543,13 @@ def tavern_capture(entry, out, offers):
                 box = top.get("box") if top.get("vtable") in (h3adv.TAVERN_VTABLE,
                                                              TAVERN_HERO_VTABLE) else None
                 status = tavern_status(mem) if top.get("vtable") == h3adv.TAVERN_VTABLE else None
-                shots[at] = (cap, box, status, pointer)
+                shots[at] = (cap, box, status, list(visited))
                 continue
             _, verb, arg = tavern_input(step)
             if verb in ("hover", "click", "press", "rpress"):
                 pointer = tavern_point(mem, arg)
+                if pointer not in visited and pointer != CREATURE_PARK:
+                    visited.append(pointer)
                 game.move(*pointer)
                 time.sleep(0.2)
                 if verb == "click":
@@ -6598,8 +6604,8 @@ def tavern_shots(lines):
 
 
 def tavern_digest(out, entry, lines):
-    """The digest of ours: each shot's pixels inside its boxes (the cursor's square at its pointer
-    masked), its status line, or `closed`, in the shots' order; and the closing answer."""
+    """The digest of ours: each shot's pixels inside its boxes (the cursor's squares at the points
+    visited masked), its status line, or `closed`, in the shots' order; and the closing answer."""
     h = hashlib.sha256()
     ours = tavern_shots(lines)
     for at in entry["shots"]:
@@ -6610,23 +6616,32 @@ def tavern_digest(out, entry, lines):
         boxes, status = shot
         screen = h3cap.png565(out / f"ours-{at}.png")
         h.update(f"{at} {status}\n".encode())
-        h.update(creature_digest(split_masked(screen, tavern_pointer(entry, at)), boxes).encode())
+        h.update(creature_digest(tavern_masked(screen, tavern_pointers(entry, at)), boxes).encode())
     h.update(("\n".join(line for line in lines if line.startswith("answer "))).encode())
     return h.hexdigest()[:16]
 
 
-def tavern_pointer(entry, at):
-    """The pointer an entry's inputs left at `at`: the last spot moved to (None: parked off the
-    dialog, or a named spot whose point ours' lines do not say: masked only by its screen
-    point)."""
-    pointer = None
+def tavern_pointers(entry, at):
+    """The points an entry's inputs moved the pointer to up to `at`, the park's left out: the
+    cursor's squares masked (the original's cursor may stay drawn where the pointer was while the
+    clock stands: `hints`' first run)."""
+    visited = []
     for step in entry.get("inputs", []):
         t, verb, arg = tavern_input(step)
         if t > at:
             break
         if verb in ("hover", "click", "press", "rpress"):
-            pointer = TAVERN_POINTS.get(arg) or tuple(int(v) for v in arg.split(","))
-    return None if pointer == CREATURE_PARK else pointer
+            point = TAVERN_POINTS.get(arg) or tuple(int(v) for v in arg.split(","))
+            if point not in visited and point != CREATURE_PARK:
+                visited.append(point)
+    return visited
+
+
+def tavern_masked(screen, points):
+    """`screen` with the cursor's square at each of `points` made 0."""
+    for point in points:
+        screen = split_masked(screen, point)
+    return screen
 
 
 # The items' centres on the screen (the dialog at (202, 48); `tavern_dialog_create` 0x5D70B0's
@@ -6647,7 +6662,7 @@ def tavern_drawn_digests():
 
 def write_tavern_digests(digests):
     lines = ["# Ours of each tavern recording (h3map.py tavern --record): the digest of each shot's",
-             "# pixels inside its boxes (the cursor's square at the pointer masked) and status line,",
+             "# pixels inside its boxes (the cursor's squares at the points visited masked) and status line,",
              "# a closed shot's word, and the closing answer; `<id> <sha256, 16 digits>`."]
     lines += [f"{ident} {digest}" for ident, digest in sorted(digests.items())]
     (TAVERN / "drawn.txt").write_text("\n".join(lines) + "\n")
@@ -6715,7 +6730,7 @@ def tavern_compare(e, out, rumour, shots, after, lines):
     ours = tavern_shots(lines)
     notes, ok = [], True
     for at in e["shots"]:
-        cap, box, status, pointer = shots[at]
+        cap, box, status, points = shots[at]
         mine = ours.get(at, "missing")
         if box is None or mine is None or mine == "missing":
             same = box is None and mine is None
@@ -6727,7 +6742,7 @@ def tavern_compare(e, out, rumour, shots, after, lines):
         inside = np.zeros(cap.shape, dtype=bool)
         for x, y, w, h in boxes:
             inside[y:y + h, x:x + w] = True
-        differ = (split_masked(cap, pointer) != split_masked(screen, pointer)) & inside
+        differ = (tavern_masked(cap, points) != tavern_masked(screen, points)) & inside
         n = int(differ.sum())
         where = ""
         if n:

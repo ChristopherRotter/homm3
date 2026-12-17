@@ -2585,6 +2585,35 @@ whose class and skills give the engine's four the states wanted (the University'
 move with the hero), and the poor one Impossible's zeros (the engine's treasury then the
 original's).
 
+**The tavern** (E24 M6 T6c1b, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.34): from
+`clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py tavern [--only <id>] [--out <dir>] [--record] [--drawn]   # map/tavern/set.toml
+```
+
+A recording (`map/tavern/set.toml`: its id, a situation of that folder with Red's hero below a
+map Tavern's entrance; `step`; `inputs`, each `<ms>:<verb>[:<spot>]` at its millisecond after the
+opening; `shots`; `missing`; `differing`; `closed`) runs ours first for the engine's two offers
+(`h3-map-view tavern`'s `offer` lines) and writes them into Red's tavern (player +0x28, +0x2C;
+`missing` makes one -1) and their heroes' records (experience, spell points, army: the original's
+own draw differs); then it is staged as a still, hero speed 4 written, the pointer parked (790,
+595) and the clock frozen; the arrow key held and the clock stepped one millisecond at a time
+(each step's millisecond waited out before the test) until the dialog shows (its vtable 0x643980:
+the opening's 0). Each input and shot then at its millisecond, the clock stepped there **one
+millisecond at a time** (the game's own clock's pace: the clip's frames come at their own
+millisecond), an input given 0.4 s at the frozen clock before the next step. A shot dumps the
+screen (`t<ms>.npy`) and reads the top dialog (the tavern's box, or a held hero screen's, vtable
+0x63EAE8) and the status line's item 14 (the dialog's text, which the screen need not show:
+MCL-Q224). The original's rumour (game +0x4E419) is found among RandTvrn.txt's rows and given to
+ours (`--rumour text:<row>`); a rumour of another kind fails the recording (the situations' maps
+have no rumours of their own; a leader's needs a later week). Compared: each shot's boxes and the
+pixels inside them (the cursor's squares at every point the pointer visited masked: the original's
+cursor may stay drawn where the pointer was while the clock stands), its status line; the closing
+by the top dialog against ours' `answer`. `--record` writes ours' digests (`drawn.txt`) and the
+rumours given (`rumours.txt`); `--drawn` ours alone against them, without Wine (`drawn` runs it
+too). A recording takes about a minute (two for `wrap`, five seconds of steps).
+
 **The hero screen** (E24 M6 T3b1, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.6): from
 `clients/`, after `cargo build --release -p h3-map-client`,
 
