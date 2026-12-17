@@ -412,13 +412,25 @@ class ThievesStills(unittest.TestCase):
             # The computers' tactics are the new game's draws: every still has its seed.
             self.assertIn("seed", e, e["id"])
             red = [h for h in sit["heroes"] if h.get("owner", 0) == 0]
-            if e["opens"] == "den":
+            if e["opens"] in ("den", "map-tavern"):
                 self.assertEqual(len(red), 1, e["id"])
-                dens = [o for o in sit["objects"] if o["def"].lower() == "avxdent.def"]
                 x, y = red[0]["at"]
                 dx, dy = {"left": (-1, 0), "right": (1, 0), "up": (0, -1),
                           "down": (0, 1)}[e["step"]]
+            if e["opens"] == "den":
+                dens = [o for o in sit["objects"] if o["def"].lower() == "avxdent.def"]
                 self.assertEqual([d["at"] for d in dens], [[x + dx, y + dy]], e["id"])
+            elif e["opens"] == "map-tavern":
+                # E24 M6 T6c2b: the step onto a map Tavern's entrance (one left of its anchor);
+                # Red's towns without a Tavern (an owned town's standard set has one), so the
+                # window shows level 0.
+                taverns = [o for o in sit["objects"] if o["def"].lower() == "avxtvrn0.def"]
+                self.assertEqual([[t["at"][0] - 1, t["at"][1]] for t in taverns],
+                                 [[x + dx, y + dy]], e["id"])
+                for town in sit.get("towns", []):
+                    if town.get("owner") == 0:
+                        self.assertNotIn(town["buildings"], ("village", "fort"), e["id"])
+                        self.assertNotIn(6, town.get("bits", []), e["id"])
             else:
                 towns = {tuple(t["at"]): t for t in sit["towns"]}
                 self.assertEqual(towns[tuple(e["town"])].get("owner"), 0, e["id"])
@@ -426,6 +438,8 @@ class ThievesStills(unittest.TestCase):
     def test_a_thieves_still_s_mistakes_are_refused(self):
         den = {"id": "t", "situation": "den-four", "opens": "den", "step": "left", "seed": 1}
         tavern = {"id": "t", "situation": "thieves-tavern-1", "opens": "tavern", "town": [6, 6]}
+        mapped = {"id": "t", "situation": "thieves-map-tavern", "opens": "map-tavern",
+                  "step": "up", "seed": 1}
         for wrong in ({"opens": "map"}, {"step": "nowhere"}, {"town": [6, 6]}, {"hover": []},
                       {"right": True}, {"press_opens": "hire"},
                       {"press": [1, 1], "press_opens": "hire"},
@@ -437,6 +451,12 @@ class ThievesStills(unittest.TestCase):
             h3map.check_thieves_entry({**tavern, "step": "left"})
         with self.assertRaises(ValueError):
             h3map.check_thieves_entry({k: v for k, v in tavern.items() if k != "town"})
+        for wrong in ({"step": "nowhere"}, {"town": [6, 6]}):
+            with self.assertRaises(ValueError, msg=wrong):
+                h3map.check_thieves_entry({**mapped, **wrong})
+        with self.assertRaises(ValueError):
+            h3map.check_thieves_entry({k: v for k, v in mapped.items() if k != "step"})
+        h3map.check_thieves_entry(mapped)
         h3map.check_thieves_entry({**den, "press": [300, 404], "right": True,
                                    "press_opens": "message"})
         h3map.check_thieves_entry(tavern)

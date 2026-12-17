@@ -109,6 +109,7 @@ thieves-den-four-hero 6f358fe176896ff2
 thieves-den-four-name a6f148f9c7f68622
 thieves-den-four-other bff8df5ab4ce9515
 thieves-den-four-skill 7cf27b17ead8f43b
+thieves-map-tavern 61d41c0eef657614
 thieves-tavern-1 e10a60042f69c174
 thieves-tavern-2 606b8439e4a137b4
 thieves-tavern-3 3209598104e8be68

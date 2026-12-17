@@ -3591,7 +3591,10 @@ def run_window(rest, kind):
 # opened from the map's Den of Thieves (`opens = "den"`: Red's one hero stepped onto it by an arrow
 # key, `step`, ADVEVENT 142's box closed by Enter: the window at 99) or from a town's Tavern
 # (`opens = "tavern"`: the town at `town` opened as a fort's still opens it, its Tavern clicked
-# where the hover names it and the tavern dialog's button 11: the window at Red's taverns' count).
+# where the hover names it and the tavern dialog's button 11: the window at Red's taverns' count);
+# since E24 M6 T6c2b (docs/epics/E24-design-m6.md §6.36) from a map Tavern (`opens =
+# "map-tavern"`: Red's one hero stepped onto its entrance by `step`, the tavern dialog's button 11:
+# the window at Red's taverns' count too, which a map Tavern does not add to).
 # `seed` the new game's (the computers' tactics are its draws). Its status item 41; its park over
 # the window's resource bar (the hover empty). Its texts labelled with the services' set
 # (JKTEXT's records, ArrayTxt's tactics and skills' descriptions, the names).
@@ -3600,7 +3603,7 @@ THIEVES_STATUS, THIEVES_PARK, THIEVES_BUTTON = 41, (400, 590), 11
 # The players out of the game (game +0x1F636 by colour, a byte each: thieves_guild_fill hides
 # their columns; an absent colour is out).
 THIEVES_OUT_OF_GAME = 0x1F636
-THIEVES_OPENS = ("den", "tavern")
+THIEVES_OPENS = ("den", "tavern", "map-tavern")
 # What a press over the window may open (`press_opens`): nothing (another player's column, a
 # left press), a skill's description held (`message`), the own best hero's screen held (`hero`),
 # the own best creature's dialog held (`creature`).
@@ -3610,20 +3613,21 @@ THIEVES_KEYS = {"id", "situation", "opens", "step", "town", "seed", "hovers", "p
 
 
 def check_thieves_entry(entry):
-    """A Thieves' Guild still's mistakes refused (E24 M7 T6b2): an unknown key, `opens` neither
-    `den` nor `tavern`, a Den without its `step` (an arrow) or with a `town`, a Tavern without its
-    `town` or with a `step`, `right` or `press_opens` without `press`, a `press_opens` the window
-    cannot open, `pointer` with `right` (the held press holds the pointer), a point off the
-    screen."""
+    """A Thieves' Guild still's mistakes refused (E24 M7 T6b2): an unknown key, `opens` not one
+    of THIEVES_OPENS, a Den or a map Tavern without its `step` (an arrow) or with a `town`, a
+    town's Tavern without its `town` or with a `step`, `right` or `press_opens` without `press`, a
+    `press_opens` the window cannot open, `pointer` with `right` (the held press holds the
+    pointer), a point off the screen."""
     unknown = set(entry) - THIEVES_KEYS
     if unknown:
         raise ValueError(f"{entry.get('id')}: unknown keys {sorted(unknown)}")
     opens = entry.get("opens")
     if opens not in THIEVES_OPENS:
-        raise ValueError(f"{entry.get('id')}: `opens` is `den` or `tavern`")
-    if opens == "den" and (entry.get("step") not in ARMY_STEPS or "town" in entry):
-        raise ValueError(f"{entry['id']}: a Den takes a `step` ({', '.join(ARMY_STEPS)}), no "
-                         "`town`")
+        raise ValueError(f"{entry.get('id')}: `opens` is one of {', '.join(THIEVES_OPENS)}")
+    if opens in ("den", "map-tavern") and (entry.get("step") not in ARMY_STEPS
+                                           or "town" in entry):
+        raise ValueError(f"{entry['id']}: a Den or a map Tavern takes a `step` "
+                         f"({', '.join(ARMY_STEPS)}), no `town`")
     if opens == "tavern" and ("town" not in entry or "step" in entry):
         raise ValueError(f"{entry['id']}: a Tavern takes its `town`, no `step`")
     if ("right" in entry or "press_opens" in entry) and "press" not in entry:
@@ -3673,13 +3677,19 @@ def thieves_guild_parts(guild):
 def thieves_open_tavern(game, mem):
     """E24 M7 T6b2: on the town screen, the shown Tavern (5, or the Castle's Brotherhood 22 over
     it) clicked where its hover names it (`h3adv.hovered_point`), the tavern dialog waited for,
-    then its Thieves' Guild button (11) clicked at its box's middle."""
+    then its Thieves' Guild button (11) clicked at its box's middle (`thieves_guild_button`)."""
     shown = [i for i in mem.dialog_items() if i["id"] in h3adv.TAVERN_BUILDINGS
              and i["state"] & 0x6 == 0x6]
     if len(shown) != 1:
         raise RuntimeError(f"the town screen shows {len(shown)} Taverns")
     point = h3adv.hovered_point(game, mem, shown[0]["id"], shown[0]["box"])
     h3adv.town_click(game, mem, point, "tavern", f"the Tavern {shown[0]['id']} (at {point})")
+    thieves_guild_button(game, mem)
+
+
+def thieves_guild_button(game, mem):
+    """E24 M7 T6b2 (since E24 M6 T6c2b apart, the map Tavern's way too): the tavern dialog's
+    Thieves' Guild button (11) clicked at its box's middle, the pointer parked."""
     button = next((i for i in mem.dialog_items() if i["id"] == THIEVES_BUTTON), None)
     if button is None:
         raise RuntimeError("the tavern dialog has no Thieves' Guild button")
@@ -3705,17 +3715,22 @@ def thieves_capture(entry, out, keep=False):
     try:
         own = ([t["name"] for t in sit.get("towns", []) if "name" in t]
                + [h["name"] for h in sit.get("heroes", []) if "name" in h])
-        if entry["opens"] == "den":
+        if entry["opens"] in ("den", "map-tavern"):
             player = mem.player(mem.current_player())
             if len(player["heroes"]) != 1:
                 raise ValueError(f"{entry['id']}: Red has {len(player['heroes'])} heroes, not one")
             game.move(*h3adv.PARK)
             game.key(ARMY_STEPS[entry["step"]], 0.5)
-            h3adv.wait_for(lambda: h3adv.screen_kind(mem) == "message",
-                           lambda: f"{entry['id']}: the Den's box ({h3adv.screen_kind(mem)})",
+            shows = "message" if entry["opens"] == "den" else "tavern"
+            h3adv.wait_for(lambda: h3adv.screen_kind(mem) == shows,
+                           lambda: f"{entry['id']}: the {shows} ({h3adv.screen_kind(mem)})",
                            limit=15.0)
             time.sleep(0.5)
-            game.key("Return", 0.5)
+            if entry["opens"] == "den":
+                game.key("Return", 0.5)
+            else:
+                # E24 M6 T6c2b: the map Tavern's dialog, its button 11 (its clip running).
+                thieves_guild_button(game, mem)
         else:
             x, y = entry["town"]
             town = mem.town_at(x - 2, y, 0)

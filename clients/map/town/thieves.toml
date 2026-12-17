@@ -3,7 +3,10 @@
 # stages its situation (`situations/<situation>.toml`) with the new game's `seed` (the computers'
 # tactics are its draws) and opens the window from the Den of Thieves (`opens = "den"`, Red's one
 # hero's arrow `step` onto it; the window at 99) or from the Tavern of Red's town anchored at
-# `town` (`opens = "tavern"`, its tavern dialog's button; the window at Red's Taverns' count).
+# `town` (`opens = "tavern"`, its tavern dialog's button; the window at Red's Taverns' count) or,
+# since E24 M6 T6c2b (design-m6 §6.36), from a map Tavern (`opens = "map-tavern"`, Red's one
+# hero's arrow `step` onto its entrance, the tavern dialog's button: the window at Red's Taverns'
+# count too, 0 without one, a map Tavern counting nothing; ours drawn from the engine's guild).
 # `hovers` read the status line at each point; `press` presses there (`right`: the right button,
 # held), `press_opens` what it opens (`thieves` nothing, `message` a skill's description held,
 # `hero` the own best hero's screen held, `creature` the own best creature's dialog held); the
@@ -113,3 +116,14 @@ situation = "thieves-tavern-4"
 opens = "tavern"
 town = [6, 6]
 seed = 1
+
+[[still]]
+id = "map-tavern"
+digest = "61d41c0eef657614"
+situation = "thieves-map-tavern"
+opens = "map-tavern"
+step = "up"
+seed = 1
+# Level 0 (no Tavern of Red's): the first row's first flag, the second row's, an empty column's
+# place, Exit.
+hovers = [[277, 50], [277, 82], [500, 200], [771, 576]]
