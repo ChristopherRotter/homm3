@@ -5,6 +5,7 @@
 //! applies to the game. **No world outside its turn:** another player's turn, or another player's
 //! level-up holding the game, gives none and draws nothing.
 
+use h3_adventure::{Holds, ObjectSetup, TileMask};
 use h3_content::ResourceId;
 use h3_kernel::StreamId;
 
@@ -117,4 +118,110 @@ fn fair_turns_apply_command_by_command_and_one_projection_gives_one_command() {
         assert_eq!((&red, &red_rng), (&kept, &at));
         fair_turn(&mut state, &rules, BLUE, (&mut blue, &mut blue_rng));
     }
+}
+
+/// An empty map garrison of the test part's `t:garrison` at `anchor`, `owner`'s or neutral,
+/// entered there.
+fn garrison(rules: &GameRuleset, anchor: Pos, owner: Option<PlayerId>) -> ObjectSetup {
+    ObjectSetup {
+        scenery: Default::default(),
+        anchor,
+        blocked: TileMask::from_bits(1),
+        visitable: TileMask::from_bits(1),
+        object_type: rules.adventure().object_type_by_key("t:garrison"),
+        amount: None,
+        drawn: TileMask::default(),
+        monster: None,
+        guards: None,
+        holds: Holds::Garrison {
+            army: vec![],
+            removable: true,
+        },
+        owner,
+    }
+}
+
+/// The index of the object anchored at `anchor` in `state`.
+fn object_at(state: &GameState, anchor: Pos) -> u32 {
+    let at = (0..)
+        .map_while(|at| {
+            state
+                .adventure()
+                .object(at)
+                .map(|object| (at, object.anchor))
+        })
+        .find(|&(_, object)| object == anchor)
+        .map(|(at, _)| at)
+        .unwrap();
+    u32::try_from(at).unwrap()
+}
+
+// covers: CPU-TRN-007
+#[test]
+fn a_fair_command_names_a_map_garrison_by_the_games_index() {
+    // E31 T6g's sweep: the world numbers its objects anew, so red's garrison beside its hero has a
+    // lower index in red's world when a neutral one red never saw comes before it; the command chosen
+    // on the world names it by the game's index, each army command's slots alike.
+    let (rules, _) = wide();
+    let (far, near) = (Pos::new(11, 1, 0), Pos::new(2, 0, 0));
+    let state = towns::tests::game(&rules, 0, |s| {
+        let grass = s.map.tiles[0];
+        s.map.width = 12;
+        s.map.height = 12;
+        s.map.tiles = vec![grass; 144];
+        s.heroes[0].pos = Pos::new(0, 0, 0);
+        s.heroes[1].pos = Pos::new(11, 11, 0);
+        s.map.objects.push(garrison(&rules, far, None));
+        s.map.objects.push(garrison(&rules, near, Some(RED)));
+    });
+    let world = state.world(&rules, RED, WORLD_SEED);
+    let (game_at, world_at) = (object_at(&state, near), object_at(&world, near));
+    assert!(world_at < game_at, "{world_at} {game_at}");
+    let garrison = |at| ArmySlot {
+        army: ArmyRef::MapGarrison(at),
+        slot: 0,
+    };
+    let hero = ArmySlot {
+        army: ArmyRef::Hero(HeroId::new(0)),
+        slot: 1,
+    };
+    let army = |command| GameCommand::Manage(Manage::Army(command));
+    for (chosen, played) in [
+        (
+            ArmyCommand::Move {
+                from: hero,
+                to: garrison(world_at),
+            },
+            ArmyCommand::Move {
+                from: hero,
+                to: garrison(game_at),
+            },
+        ),
+        (
+            ArmyCommand::Split {
+                from: garrison(world_at),
+                to: hero,
+                count: 1,
+            },
+            ArmyCommand::Split {
+                from: garrison(game_at),
+                to: hero,
+                count: 1,
+            },
+        ),
+        (
+            ArmyCommand::Dismiss {
+                at: garrison(world_at),
+            },
+            ArmyCommand::Dismiss {
+                at: garrison(game_at),
+            },
+        ),
+    ] {
+        assert_eq!(in_game(army(chosen), &state, &world), army(played));
+    }
+    assert_eq!(
+        in_game(GameCommand::EndTurn, &state, &world),
+        GameCommand::EndTurn
+    );
 }

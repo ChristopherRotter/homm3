@@ -59,6 +59,25 @@ pub struct Channels {
 }
 
 impl Channels {
+    /// These channels with each gate entry's pair `pair`'s where that pair is an entry of these
+    /// too, else none (E31 T6g: a player's world keeps the game's pair of each gate it keeps,
+    /// never its kept gates paired anew, which [`pair_gates`] pairs otherwise than the map's all).
+    pub(super) fn with_gate_pairs(mut self, pair: impl Fn(Pos) -> Option<Pos>) -> Self {
+        let order = |tile: Pos| (tile.level, tile.y, tile.x);
+        let kept = |tile: Pos| {
+            (self.gates)
+                .binary_search_by_key(&order(tile), |gate| order(gate.tile))
+                .is_ok()
+        };
+        let pairs: Vec<Option<Pos>> = (self.gates.iter())
+            .map(|gate| pair(gate.tile).filter(|&other| kept(other)))
+            .collect();
+        for (gate, pair) in self.gates.iter_mut().zip(pairs) {
+            gate.pair = pair;
+        }
+        self
+    }
+
     /// Whether the map holds no teleporter's entry.
     pub fn is_empty(&self) -> bool {
         self.exits.is_empty()

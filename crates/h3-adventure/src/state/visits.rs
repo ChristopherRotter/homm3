@@ -98,6 +98,24 @@ impl Visits {
         }
     }
 
+    /// Whether `player` knows what a visit left on the object at an index or one of `heroes` has
+    /// marked it ([`Self::knows`], [`Self::is_marked`]), the player's and the heroes' bits looked
+    /// up once (E31 T6g: a player's world asks it of every object it does not see).
+    pub(crate) fn remembered<'a>(
+        &'a self,
+        player: PlayerId,
+        heroes: &[HeroId],
+    ) -> impl Fn(usize) -> bool + 'a {
+        let known = self.known.get(usize::from(player.raw()));
+        let marks: Vec<&ObjectBits> = (heroes.iter())
+            .filter_map(|hero| self.marks.get(hero))
+            .collect();
+        move |index| {
+            known.is_some_and(|known| known.get(index))
+                || marks.iter().any(|marks| marks.get(index))
+        }
+    }
+
     /// Whether `player` knows what a visit left on the object at `index` (a player not in the
     /// game knows nothing).
     pub fn knows(&self, player: PlayerId, index: usize) -> bool {

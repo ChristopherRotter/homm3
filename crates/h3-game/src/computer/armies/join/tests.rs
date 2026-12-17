@@ -62,6 +62,7 @@ fn memory(state: &GameState) -> Memory {
         errand: None,
         fold: None,
         marks: Marks::default(),
+        gated: Vec::new(),
     };
     let mut memory = Memory::new();
     let _ = memory.turn_of(state.day(), |_| turn, |_| true);

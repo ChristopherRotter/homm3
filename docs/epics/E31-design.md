@@ -269,7 +269,10 @@ at level 0 looks free, an unvisited Seer's Hut is worth its floor and an unvisit
 never opens, a placed artifact is worth the least, an unknown bank is its first level,
 start-sized enemy armies underestimate the threats, the merchants and a closed Black Market are
 never bought from; another team's town is its standard set with what it shows (no Castle Gate,
-no dwelling past the second, no guild spells), its garrison hero dropped.
+no dwelling past the second, no guild spells), its garrison hero dropped; a dwelling the player
+emptied shows its week's start again, so a fair hero may step off and back to hire, bounded by its
+points (T6g's first sweep: Sangraal's Thief Allied, 8 times in a turn); a boat may plan a landing
+on an event's tile, which the engine refuses (AI-STUB-45, AI-Q92).
 
 **The cost.** A world a call: the static map rebuilt for the viewer (XL 41 472 tiles and its
 objects), the towns, the heroes. **Measured at T6e4b2** (`h3 ai computer --worlds true`: the
@@ -287,6 +290,20 @@ built once a world (as the observation builds its own) is the first cut; if T6g'
 a game over its budget, the static part (the fog's map and the seen objects' records) is cached by
 the host until the viewer's explored tiles or an object change, an optimisation that changes no
 choice.
+
+**Cut at T6g** (AI-Q91, `cross-lane`; no world changed, the property `h3-adventure`'s
+`state/tests/world_sight.rs`): the adventure part's `Sight` is two planes built once a world from
+`fog::Sight::of` (the tiles seen whole; the tiles near, explored or on the fringe), a footprint's
+tiles read from them a row of eight columns at a time (a blocker's cut, a typed object's test),
+the deep fog's loop row by row, and `Visits::remembered` looks the viewer's and its heroes' bits
+up once. On Myth and Legend (XL, Impossible, days 1 to 7, 3 557 worlds): 3.30 ms a world → 1.82
+(the planes) → 1.62 (the set bits) → 1.39 ms (the windows, the marks); of what is left (callgrind
+on days 1 and 2 before the windows) the game's observation is about half (its objects' test by
+`MapObject::tiles`' 48 offsets, the heroes' views) and `StaticMap::finish`'s hash about a tenth,
+neither the world's own code (a faster `TileMask::offsets` would move a dozen other workloads
+past their 2 % gates). The slowest game (that map, faithful profile, Impossible, fair) 307 ms a
+turn → 286 ms, under XL's 300; the sweep's numbers in `E31-log.md` T6g. The host's cache stays
+the next cut, not built.
 
 **Who builds, and the cut** (AI-Q82 (1), (4)): the ai lane, `cross-lane`, all three parts; each
 task tells the owning lane in its inbox, which then owns its part with a trap (a change of what a
