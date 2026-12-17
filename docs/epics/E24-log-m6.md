@@ -1799,6 +1799,14 @@ while the viewer's open decision is a map Tavern's and it owns no Tavern.
   `button_press` row names the hosting.
 - **Told:** `sub2/QUEUE.md`'s inbox (the session-less `Guild`, the town's Tavern's guild with the
   dialog). `MCL-STUB-110` lifted and `MCL-STUB-7` narrowed in `docs/stubs.toml`.
-- **Checks:** VERIFY-PLACEHOLDER
+- **Checks:** `cargo fmt`, the clippy of `h3-ui` and `h3-map-client` (`-D warnings`); the tests of
+  `h3-ui` (277: `a_window_closed_over_it_redraws_it_whole`) and `h3-map-client` (200: play's
+  server seat asking the guild); `test_h3map.py` (96: `ThievesStills` with the map Tavern's
+  entries); `h3map.py drawn --only thieves-map-tavern` (`exact`, `same`); `h3map.py drawn` in full
+  not run (no other still's drawing changed); `scripts/exe.py sounds --check`;
+  `verify-once.sh clients --base origin/master`: `verify-once: clients verified (sandbox) code
+  cb1268235dcf37795fbdd92b5d7d7d87b061c217 on 7c8c0be49746c1646325bcc2e0e4c5ae38256003`
+  (coverage 100 %); `check-lane` ok (map-client 15 files, common 7, not cross-lane); `verify
+  --scope map-client --with-original-data` with no failing step (exit 2 by design).
 - **Left:** design-m6 §6.36's "Left" (the return to the dialog recorded against the original; the
   town's Tavern, M7).
