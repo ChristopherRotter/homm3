@@ -14,9 +14,7 @@ lane HANDOFF's (three sessions).
   `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7). **T8** (M7's closure): the
   reviewers and their fixes (§7.62), the checkpoint (kit `m7a`'s hand test, the review list read
   with the user) and **T8b** its fixes (§7.63, sub-agents one at a time, the session the docs)
-  **done** 2026-12-16/17. **Next:** watch T8b's PR and the shared #1719 (the sound ledger; it
-  merges first, then T8b sets the ledger's five town and press rows `built`: see "Open pull
-  requests"); then the kit **`m7b`** and the user's hand test (the queue's T8 entry: each part's
+  **done** 2026-12-16/17 (#1724). **Next:** watch #1724; the kit **`m7b`** and the user's hand test (the queue's T8 entry: each part's
   sounds listed, MCL-Q309, K2 and K6 in the original); **R6** once the town lane's Upgrade query
   lands; then **T6e** (M6's four windows, once M6's T6 merges them). M7 closes when `m7b` passes
   and T6e is done (the user, 2026-12-16).
@@ -34,9 +32,8 @@ lane HANDOFF's (three sessions).
   MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T8b's (`map-client/e24-m7-t8b`, not cross-lane; its number in the
-  newest session entry) and the shared #1719 (`shared/e24-sound-process`, green); watch both until
-  they merge, #1719 first, then correct this line. T8's #1710 and `TWN-STUB-23`'s #1707 merged
+- **Open pull requests:** T8b's **#1724** (`map-client/e24-m7-t8b`, not cross-lane); watch it
+  until it merges, then correct this line. The shared #1719 (the sound ledger) merged 2026-12-17. T8's #1710 and `TWN-STUB-23`'s #1707 merged
   2026-12-16.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
