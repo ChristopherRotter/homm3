@@ -191,6 +191,17 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       square masked when kept); closed: the hero's skills and the treasury after. `ok`,
       `CHANGED`, `new`; `--record` and `--drawn` as recruit's. <dir> defaults to
       clients/out/university.
+  h3map.py tavern [--only <id>] [--out <dir>] [--record] [--drawn]
+      the map's tavern dialog (E24 M6 T6c1b; clients/map/tavern/set.toml; the runbook's "The
+      tavern"): each recording's situation staged, the engine's two offers (ours' first lines)
+      written into Red's tavern and their heroes' records (`missing` emptying one), the clock
+      frozen, Red's one hero stepped by the arrow key onto a Tavern's entrance one millisecond
+      at a time until the dialog shows; then the entry's inputs and shots at their milliseconds
+      after the opening (`h3-map-view tavern`'s inputs; a spot an item's name or `x,y` on the
+      screen). Each shot compared with ours inside its boxes (the cursor's squares at the points
+      visited masked) and by the status line as the dialog holds it; ours given the original's
+      rumour. `ok`, `CHANGED`, `new`; `--record` and `--drawn` as recruit's (with rumours.txt). <dir>
+      defaults to clients/out/tavern.
   h3map.py hero [--only <id>] [--out <dir>] [--record] [--drawn]
       the map's hero screen as it opens (E24 M6 T3b1; clients/map/hero/set.toml; the runbook's
       "The hero screen"): each recording's situation staged, Red's hero `hero` (default 0)
@@ -2648,6 +2659,9 @@ def run_drawn(rest):
         un_failed, un_broken = drawn_university(base / "university", record)
         failed += un_failed
         broken += un_broken
+        tv_failed, tv_broken = drawn_tavern(base / "tavern", record)
+        failed += tv_failed
+        broken += tv_broken
         he_failed, he_broken = drawn_hero(base / "hero", record)
         failed += he_failed
         broken += he_broken
@@ -6363,6 +6377,485 @@ def run_university(rest):
         write_university_digests(digests)
     return 1 if failed else 0
 
+# The tavern dialog of a map Tavern (E24 M6 T6c1b, `map-client-sub1`; docs/epics/E24-design-m6.md
+# §6.34; the runbook's "The tavern"): its recordings' list and situations, the digests of ours,
+# the captures' folder (local).
+TAVERN = CLIENTS / "map/tavern"
+OUT_TAVERN = CLIENTS / "out/tavern"
+# Its items by the inputs' names (h3-map-view tavern's): Recruit, the Thieves' Guild, Cancel, the
+# price's area, the offers' portraits, the title, the rumour, "Heroes for Hire", the description,
+# the background.
+TAVERN_ITEMS = {"recruit": 12, "thieves": 11, "cancel": 0x7800, "gold": 15, "offer:0": 5,
+                "offer:1": 6, "title": 1, "rumour": 2, "heroes": 3, "description": 7,
+                "background": 0}
+TAVERN_KEYS = {"enter": "Return", "escape": "Escape", "t": "t"}
+TAVERN_VERBS = ("hover", "click", "press", "rpress", "release", "rrelease", "key")
+TAVERN_KEY_NAMES = {"id", "situation", "step", "inputs", "shots", "missing", "differing",
+                    "closed", "why"}
+# The game's rumour (game +0x4E419, 300 bytes; design-m6 §6.33), the status line's item and the
+# held hero screen's vtable (`hero_screen_show` 0x4E1800's window, held from the dialog).
+TAVERN_RUMOUR, TAVERN_STATUS, TAVERN_HERO_VTABLE = 0x4E419, 14, 0x63EAE8
+# The frozen clock's step between two events: one millisecond, as the game's own clock runs
+# (design-m6 §6.34).
+TAVERN_STEP_MS = 1
+# The seconds an input is given to reach the game at the frozen clock before the clock steps on.
+TAVERN_INPUT_WAIT = 0.4
+# The clock reads a step of the opening waits for (the sequences' 500: the step's millisecond
+# done, its loading included).
+TAVERN_OPEN_READS = 500
+# Where the clip's first change is looked for, in milliseconds after the dialog showed (frame 1
+# at the opening's 133; the dialog shows in the clip's first millisecond or its second), and the
+# earliest input (after it).
+TAVERN_CLIP_FIRST, TAVERN_FIRST_INPUT = (130, 136), 140
+
+
+def tavern_input(text):
+    """An input `<ms>:<verb>[:<spot>]` as (ms, verb, spot or key)."""
+    at, _, rest = text.partition(":")
+    verb, _, arg = rest.partition(":")
+    return int(at), verb, arg
+
+
+def tavern_entries(only=None):
+    """The recordings of clients/map/tavern/set.toml (or the one `only`), checked."""
+    entries = tomllib.loads((TAVERN / "set.toml").read_text())["dialog"]
+    for e in entries:
+        extra = set(e) - TAVERN_KEY_NAMES
+        if extra or e["step"] not in ARMY_STEPS or not e.get("shots"):
+            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)}, no such step or no shots")
+        last = 0
+        for step in e.get("inputs", []):
+            try:
+                at, verb, arg = tavern_input(step)
+            except ValueError:
+                raise ValueError(f"{e['id']}: `{step}` is no input") from None
+            if (verb not in TAVERN_VERBS or at < max(last, TAVERN_FIRST_INPUT)
+                    or (verb in ("release", "rrelease")) != (arg == "")
+                    or (verb == "key" and arg not in TAVERN_KEYS)):
+                raise ValueError(f"{e['id']}: `{step}` is no input (or out of order)")
+            last = at
+        if sorted(e["shots"]) != e["shots"] or e.get("missing", 0) not in (0, 1):
+            raise ValueError(f"{e['id']}: shots out of order, or `missing` not 0 or 1")
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no tavern recording `{only}` in clients/map/tavern/set.toml")
+    return entries
+
+
+def tavern_point(mem, spot):
+    """The screen's point of an input's `spot`: an item's centre by name, or `x,y` on the
+    screen."""
+    if spot in TAVERN_ITEMS:
+        return h3adv.item_centre(mem, TAVERN_ITEMS[spot])
+    x, y = (int(v) for v in spot.split(","))
+    return x, y
+
+
+def tavern_offers(lines):
+    """The engine's offers of ours' first lines (`offer <slot> <type> <experience> <mana>
+    <slot>:<creature>:<count>...`, `offer <slot> none`): by slot, None or (type, experience,
+    mana, the army's [slot, creature, count])."""
+    offers = [None, None]
+    for line in lines:
+        words = line.split()
+        if words[:1] != ["offer"] or words[2:3] == ["none"]:
+            continue
+        army = [[int(v) for v in s.split(":")] for s in words[5:]]
+        offers[int(words[1])] = (int(words[2]), int(words[3]), int(words[4]), army)
+    return offers
+
+
+def tavern_write_offers(mem, offers, missing):
+    """The engine's `offers` written into Red's tavern and their heroes' records (their own draw
+    differs): each slot's type (-1 for none and for the entry's `missing` slot), each hero's
+    experience, spell points and army."""
+    base = mem.game() + h3mem.PLAYERS + h3mem.PLAYER_OFFERS
+    for slot, offer in enumerate(offers):
+        kind = -1 if offer is None or slot == missing else offer[0]
+        mem.write_bytes(base + 4 * slot, struct.pack("<i", kind))
+        if offer is None:
+            continue
+        kind, experience, mana, army = offer
+        mem.write_experience(kind, experience)
+        mem.write_mana(kind, mana)
+        slots = [[-1, 0] for _ in range(7)]
+        for at, creature, count in army:
+            slots[at] = [creature, count]
+        mem.write_army(mem.hero_record(kind) + h3mem.ARMY, slots)
+
+
+def tavern_rumour(mem):
+    """The original's rumour as ours takes it: `text:<row>` of RandTvrn.txt's rows, `none` for
+    none; its text."""
+    raw = mem.read(mem.game() + TAVERN_RUMOUR, 300).split(b"\0")[0].decode("cp1252")
+    if not raw:
+        return "none", raw
+    rows = [r[0] if r else "" for r in h3lod.table("RANDTVRN.TXT")]
+    if raw not in rows:
+        raise RuntimeError(f"the rumour {raw!r} is no text rumour")
+    return f"text:{rows.index(raw)}", raw
+
+
+def tavern_status(mem):
+    """The status line's text as the dialog holds it (item 14's; '' for none)."""
+    item = next((i for i in mem.dialog_items() if i["id"] == TAVERN_STATUS), None)
+    return (item or {}).get("text") or ""
+
+
+def tavern_capture(entry, out, offers):
+    """One recording (E24 M6 T6c1b): the situation staged, the engine's `offers` written into
+    Red's tavern (the entry's `missing` slot emptied), the pointer parked and the clock frozen,
+    Red's one hero stepped by the arrow key onto the Tavern's entrance one millisecond at a time
+    until the dialog shows (its vtable 0x643980), the clip's first change found (the opening's 0
+    its 133 ms before); then each input and shot at its millisecond after the opening, the
+    frozen clock stepped there one millisecond at a time. Returns the
+    rumour as ours takes it and its text, each shot's screen (dumped, `t<ms>.npy`), top box (the
+    held hero screen's, else the dialog's; None once closed), status line and pointer, and the
+    top dialog's vtable after the last input."""
+    game, mem, _, _ = stage(TAVERN / f"{entry['situation']}.toml", out)
+    shots, buttons = {}, []
+    try:
+        player = mem.player(mem.current_player())
+        if not player["heroes"]:
+            raise ValueError(f"{entry['id']}: Red has no hero")
+        tavern_write_offers(mem, offers, entry.get("missing"))
+        mem.write_u32(h3mem.WALK_SPEED, 4)
+        game.move(*CREATURE_PARK)
+        time.sleep(0.3)
+        game.clock("freeze")
+        key = ARMY_STEPS[entry["step"]]
+        h3drive.run("xdotool", "keydown", key)
+        for _ in range(3000):
+            # The step's millisecond done before the test (its modal loop reading the clock: the
+            # dialog's assets load first): read a step late, the opening's 0 was a millisecond
+            # late (the clip a millisecond early in most of the first runs).
+            game.clock("step 1", settle_reads=TAVERN_OPEN_READS)
+            if (mem.dialog() or {}).get("vtable") == h3adv.TAVERN_VTABLE:
+                break
+        else:
+            raise RuntimeError(f"{entry['id']}: no tavern dialog ({mem.dialog()})")
+        h3drive.run("xdotool", "keyup", key)
+        time.sleep(TAVERN_INPUT_WAIT)
+        rumour = tavern_rumour(mem)
+
+        def shot(at, cap=None):
+            top = mem.dialog() or {}
+            cap = game.settled() if cap is None else cap
+            np.save(out / f"t{at}.npy", cap)
+            box = top.get("box") if top.get("vtable") in (h3adv.TAVERN_VTABLE,
+                                                         TAVERN_HERO_VTABLE) else None
+            status = tavern_status(mem) if top.get("vtable") == h3adv.TAVERN_VTABLE else None
+            shots[at] = (cap, box, status, list(visited))
+
+        # The clip's first change found (frame 1 at the opening's 133): the opening's 0 is the
+        # clip's start, which the dialog's showing may follow by a millisecond (the game held at
+        # the step's millisecond after the clip began: the dialog read a millisecond late).
+        visited, first = [], game.settled()
+        dumps, now = {0: first}, 0
+        clip = (slice(104, 224), slice(272, 528))
+        while True:
+            game.clock("step 1")
+            now += 1
+            if now < TAVERN_CLIP_FIRST[0]:
+                continue
+            dumps[now] = game.settled()
+            if not np.array_equal(dumps[now][clip], first[clip]):
+                break
+            if now >= TAVERN_CLIP_FIRST[1]:
+                raise RuntimeError(f"{entry['id']}: the clip did not change by {now} ms")
+        offset = now - 133
+        print(f"{entry['id']}: the clip's frame 1 at {now} ms after the dialog showed", flush=True)
+        for at in entry["shots"]:
+            if at + offset <= now:
+                shot(at, dumps.get(max(at + offset, 0), first))
+        events = sorted([(tavern_input(i)[0], 0, i) for i in entry.get("inputs", [])]
+                        + [(s, 1, None) for s in entry["shots"] if s + offset > now],
+                        key=lambda e: e[:2])
+        pointer = None
+        for at, _, step in events:
+            while now < at + offset:
+                d = min(at + offset - now, TAVERN_STEP_MS)
+                game.clock(f"step {d}")
+                now += d
+            if step is None:
+                shot(at)
+                continue
+            _, verb, arg = tavern_input(step)
+            if verb in ("hover", "click", "press", "rpress"):
+                pointer = tavern_point(mem, arg)
+                if pointer not in visited and pointer != CREATURE_PARK:
+                    visited.append(pointer)
+                game.move(*pointer)
+                time.sleep(0.2)
+                if verb == "click":
+                    h3drive.run("xdotool", "click", "1")
+                elif verb in ("press", "rpress"):
+                    button = "1" if verb == "press" else "3"
+                    h3drive.run("xdotool", "mousedown", button)
+                    buttons.append(button)
+            elif verb in ("release", "rrelease"):
+                button = "1" if verb == "release" else "3"
+                h3drive.run("xdotool", "mouseup", button)
+                buttons.remove(button)
+            else:
+                h3drive.run("xdotool", "key", TAVERN_KEYS[arg])
+            time.sleep(TAVERN_INPUT_WAIT)
+        after = (mem.dialog() or {}).get("vtable")
+    finally:
+        for button in buttons:
+            h3drive.run("xdotool", "mouseup", button)
+        game.stop()
+    return rumour, shots, after
+
+
+def tavern_ours(entry, rumour, out):
+    """Ours of `entry` (`h3-map-view tavern`, from the engine's view) into `out/ours-<ms>.png`,
+    the original's `rumour` given: its lines."""
+    args = [str(TAVERN / f"{entry['situation']}.toml"), "--step", entry["step"],
+            "--out", str(out), "--rumour", rumour]
+    if "missing" in entry:
+        args += ["--missing", str(entry["missing"])]
+    for step in entry.get("inputs", []):
+        args += ["--input", step]
+    for shot in entry["shots"]:
+        args += ["--shot", str(shot)]
+    return run(MAP_VIEW, "tavern", *args).splitlines()
+
+
+def tavern_shots(lines):
+    """Ours' shots by millisecond: (boxes, status line) or None once closed."""
+    shots, current = {}, None
+    for line in lines:
+        words = line.split(" ", 2)
+        if words[0] == "shot":
+            current = int(words[1])
+            shots[current] = None if words[2:] == ["closed"] else ([], None)
+        elif words[0] == "box" and shots.get(current):
+            shots[current][0].append([int(v) for v in line.split()[1:]])
+        elif words[0] == "status" and shots.get(current):
+            text = line[len("status "):].replace("\\n", "\n")
+            shots[current] = (shots[current][0], text)
+    return shots
+
+
+def tavern_digest(out, entry, lines):
+    """The digest of ours: each shot's pixels inside its boxes (the cursor's squares at the points
+    visited masked), its status line, or `closed`, in the shots' order; and the closing answer."""
+    h = hashlib.sha256()
+    ours = tavern_shots(lines)
+    for at in entry["shots"]:
+        shot = ours.get(at)
+        if shot is None:
+            h.update(f"{at} closed\n".encode())
+            continue
+        boxes, status = shot
+        screen = h3cap.png565(out / f"ours-{at}.png")
+        h.update(f"{at} {status}\n".encode())
+        h.update(creature_digest(tavern_masked(screen, tavern_pointers(entry, at)), boxes).encode())
+    h.update(("\n".join(line for line in lines if line.startswith("answer "))).encode())
+    return h.hexdigest()[:16]
+
+
+def tavern_pointers(entry, at):
+    """The points an entry's inputs moved the pointer to up to `at`, the park's left out: the
+    cursor's squares masked (the original's cursor may stay drawn where the pointer was while the
+    clock stands: `hints`' first run)."""
+    visited = []
+    for step in entry.get("inputs", []):
+        t, verb, arg = tavern_input(step)
+        if t > at:
+            break
+        if verb in ("hover", "click", "press", "rpress"):
+            point = TAVERN_POINTS.get(arg) or tuple(int(v) for v in arg.split(","))
+            if point not in visited and point != CREATURE_PARK:
+                visited.append(point)
+    return visited
+
+
+def tavern_masked(screen, points):
+    """`screen` with the cursor's square at each of `points` made 0."""
+    for point in points:
+        screen = split_masked(screen, point)
+    return screen
+
+
+# The items' centres on the screen (the dialog at (202, 48); `tavern_dialog_create` 0x5D70B0's
+# places): the inputs' named spots, for the masks of ours alone.
+TAVERN_POINTS = {"recruit": (522, 430), "thieves": (256, 491), "cancel": (544, 491),
+                 "gold": (522, 360), "offer:0": (303, 379), "offer:1": (393, 379),
+                 "title": (399, 83), "rumour": (400, 276), "heroes": (347, 334),
+                 "description": (348, 440), "background": (399, 300)}
+
+
+def tavern_drawn_digests():
+    path = TAVERN / "drawn.txt"
+    if not path.exists():
+        return {}
+    return dict(line.split() for line in path.read_text().splitlines()
+                if line and not line.startswith("#"))
+
+
+def write_tavern_digests(digests):
+    lines = ["# Ours of each tavern recording (h3map.py tavern --record): the digest of each shot's",
+             "# pixels inside its boxes (the cursor's squares at the points visited masked) and status line,",
+             "# a closed shot's word, and the closing answer; `<id> <sha256, 16 digits>`."]
+    lines += [f"{ident} {digest}" for ident, digest in sorted(digests.items())]
+    (TAVERN / "drawn.txt").write_text("\n".join(lines) + "\n")
+
+
+def tavern_rumour_of(entry):
+    """The rumour a recording's ours is given once recorded: the one kept in drawn's rumours."""
+    path = TAVERN / "rumours.txt"
+    if not path.exists():
+        return None
+    kept = dict(line.split() for line in path.read_text().splitlines()
+                if line and not line.startswith("#"))
+    return kept.get(entry["id"])
+
+
+def write_tavern_rumours(rumours):
+    lines = ["# The original's rumour of each tavern recording as ours takes it (h3map.py tavern",
+             "# --record): `<id> <text:<row> | none>`."]
+    lines += [f"{ident} {r}" for ident, r in sorted(rumours.items())]
+    (TAVERN / "rumours.txt").write_text("\n".join(lines) + "\n")
+
+
+def tavern_drawn_one(e, kept, rumour, out):
+    """Ours of entry `e` against its kept digest: `same` or `CHANGED`."""
+    lines = tavern_ours(e, rumour, out)
+    digest = tavern_digest(out, e, lines)
+    return ("same" if digest == kept else "CHANGED"), digest
+
+
+def drawn_tavern(base, record):
+    """`drawn` over the tavern's recordings (E24 M6 T6c1b): each drawn by ours with its kept
+    rumour, its digest against the one kept; with `record` the digests written again. Returns the
+    count not the same and the count not drawn."""
+    digests = tavern_drawn_digests()
+    failed = broken = 0
+    for e in tavern_entries():
+        kept, rumour = digests.get(e["id"]), tavern_rumour_of(e)
+        if kept is None or rumour is None:
+            print(f"tavern {e['id']}: not recorded (`tavern --only {e['id']} --record`)",
+                  flush=True)
+            failed += 1
+            broken += 1
+            continue
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            verdict, digest = tavern_drawn_one(e, kept, rumour, out)
+        except (RuntimeError, OSError) as err:
+            print(f"tavern {e['id']}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        failed += verdict != "same"
+        print(f"tavern {e['id']}: {verdict}", flush=True)
+        digests[e["id"]] = digest
+    if record and not broken:
+        write_tavern_digests(digests)
+    return failed, broken
+
+
+def tavern_compare(e, out, rumour, shots, after, lines):
+    """The original's shots against ours': the boxes the same, the pixels inside them (the cursor's
+    square at the pointer masked) differing by none, the status lines the same, a closed shot
+    closed in both; the closing answer's and the top dialog after. Returns (verdict text, ok)."""
+    ours = tavern_shots(lines)
+    notes, ok = [], True
+    for at in e["shots"]:
+        cap, box, status, points = shots[at]
+        mine = ours.get(at, "missing")
+        if box is None or mine is None or mine == "missing":
+            same = box is None and mine is None
+            ok &= same
+            notes.append(f"{at}: {'closed' if same else f'original {box}, ours {mine}'}")
+            continue
+        boxes, ours_status = mine
+        screen = h3cap.png565(out / f"ours-{at}.png")
+        inside = np.zeros(cap.shape, dtype=bool)
+        for x, y, w, h in boxes:
+            inside[y:y + h, x:x + w] = True
+        differ = (tavern_masked(cap, points) != tavern_masked(screen, points)) & inside
+        n = int(differ.sum())
+        where = ""
+        if n:
+            ys, xs = np.nonzero(differ)
+            where = f" in ({xs.min()}, {ys.min()}) to ({xs.max()}, {ys.max()})"
+        same = boxes[-1] == list(box) and (status is None or status == ours_status)
+        ok &= same and n == e.get("differing", 0)
+        notes.append(f"{at}: {n} differing{where}"
+                     f"{'' if same else f', box {box} status {status!r} (ours {boxes} {ours_status!r})'}")
+    answered = any(line.startswith("answer ") for line in lines)
+    closed = after != h3adv.TAVERN_VTABLE
+    if closed != answered or (e.get("closed") is not None) != closed:
+        ok = False
+        notes.append(f"closed {closed}, ours' answer {answered}, expected {e.get('closed')}")
+    return "; ".join(notes), ok
+
+
+def run_tavern(rest):
+    """`tavern` (E24 M6 T6c1b): every recording of clients/map/tavern/set.toml (or one) shown in
+    the original (the engine's offers written into Red's tavern first) and drawn by ours with the
+    original's rumour: each shot's boxes, pixels and status line, a closing. With `--record`
+    ours' digests (drawn.txt) and the rumours (rumours.txt) written; with `--drawn` ours alone
+    against drawn.txt (no Wine)."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_TAVERN
+    drawn_only, record = "--drawn" in rest, "--record" in rest
+    digests, failed = tavern_drawn_digests(), 0
+    rumours = {}
+    path = TAVERN / "rumours.txt"
+    if path.exists():
+        rumours = dict(line.split() for line in path.read_text().splitlines()
+                       if line and not line.startswith("#"))
+    for e in tavern_entries(only):
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            if drawn_only:
+                kept, rumour = digests.get(e["id"]), rumours.get(e["id"])
+                if kept is None or rumour is None:
+                    print(f"{e['id']}: not recorded (`tavern --only {e['id']} --record`)",
+                          flush=True)
+                    failed += 1
+                    continue
+                verdict, _ = tavern_drawn_one(e, kept, rumour, out)
+                failed += verdict != "same"
+                print(f"{e['id']}: {verdict}", flush=True)
+                continue
+            offers = tavern_offers(tavern_ours({**e, "inputs": [], "shots": []}, "none", out))
+            for attempt in (1, 2):
+                try:
+                    (rumour, text), shots, after = tavern_capture(e, out, offers)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+            lines = tavern_ours(e, rumour, out)
+        except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
+            failed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        notes, ok = tavern_compare(e, out, rumour, shots, after, lines)
+        recorded = e.get("differing")
+        verdict = "new" if recorded is None else "ok" if ok else "CHANGED"
+        failed += verdict != "ok"
+        print(f"{e['id']}: the rumour {rumour} ({text!r}); {notes}", flush=True)
+        print(f"{e['id']}: {verdict}", flush=True)
+        if record and ok:
+            digests[e["id"]] = tavern_digest(out, e, lines)
+            rumours[e["id"]] = rumour
+    if record:
+        write_tavern_digests(digests)
+        write_tavern_rumours(rumours)
+    return 1 if failed else 0
+
+
 # The map's hero screen as it opens (E24 M6 T3b1, `map-client-sub1`; docs/epics/E24-design-m6.md
 # §6.6; the runbook's "The hero screen"): its recordings' list and situations, the digests of
 # ours, the captures' folder (local).
@@ -7569,6 +8062,8 @@ def main(args):
         return run_recruit(args[1:])
     if args[:1] == ["university"]:
         return run_university(args[1:])
+    if args[:1] == ["tavern"]:
+        return run_tavern(args[1:])
     if args[:1] == ["hero"]:
         return run_hero(args[1:])
     if args[:1] == ["meeting"]:

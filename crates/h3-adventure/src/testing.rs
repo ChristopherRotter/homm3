@@ -348,6 +348,7 @@ pub(crate) fn rules() -> (Ruleset, AdventureRuleset) {
             spells: None,
             start: None,
             obelisks: None,
+            rumours: None,
         }),
         starting_resources: starting_resources(),
         ..AdventurePack::new(manifest("t", &[]))
@@ -651,6 +652,7 @@ pub(crate) fn movement_rules_with(
             spells: None,
             start: None,
             obelisks: None,
+            rumours: None,
         }),
         starting_resources: starting_resources(),
         ..AdventurePack::new(manifest("t", &[]))

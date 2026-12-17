@@ -2466,6 +2466,90 @@ id = "map.university.learn"
 args = { level = "text", skill = "text", price = "number" }
 original = [{ at = "HELP:633:1", printf = ["level", "skill", "price"] }]
 
+# The tavern dialog (E24 M6 T6c1b, design-m6 §6.34; `tavern_dialog` 0x5D7EC0 and its hint
+# `tavern_dialog_hint` 0x5D7920): the title and the heroes' label (JKTEXT's records the static
+# texts of kind 22 give items 1 and 3), the selected offer's description (GENRLTXT 216, the
+# executable's "." for one artifact made in the code), the rumour's frame (217), the status line's
+# texts (TvrnInfo.txt's eight records, 0x6A5E40 to 0x6A5E5C), and the rumours' own texts: a
+# leader's (209 to 212), the Grail's region (264 on the surface, 265 below) and terrain (213).
+[[key]]
+id = "map.tavern.title"
+original = [{ at = "JKTEXT:37" }]
+
+[[key]]
+id = "map.tavern.heroes"
+original = [{ at = "JKTEXT:38" }]
+
+[[key]]
+id = "map.tavern.description"
+args = { name = "text", level = "number", class = "text", artifacts = "number" }
+original = [{ at = "GENRLTXT:216", printf = ["name", "level", "class", "artifacts"] }]
+
+[[key]]
+id = "map.tavern.rumour"
+args = { rumour = "text" }
+original = [{ at = "GENRLTXT:217", printf = ["rumour"] }]
+
+[[key]]
+id = "map.tavern.poor"
+original = [{ at = "TVRNINFO:0" }]
+
+[[key]]
+id = "map.tavern.full"
+args = { heroes = "number" }
+original = [{ at = "TVRNINFO:1", printf = ["heroes"] }]
+
+[[key]]
+id = "map.tavern.visitor"
+original = [{ at = "TVRNINFO:2" }]
+
+[[key]]
+id = "map.tavern.recruit"
+args = { name = "text", class = "text" }
+original = [{ at = "TVRNINFO:3", printf = ["name", "class"] }]
+
+[[key]]
+id = "map.tavern.select"
+args = { name = "text" }
+original = [{ at = "TVRNINFO:4", printf = ["name"] }]
+
+[[key]]
+id = "map.tavern.thieves"
+original = [{ at = "TVRNINFO:5" }]
+
+[[key]]
+id = "map.tavern.gold"
+original = [{ at = "TVRNINFO:6" }]
+
+[[key]]
+id = "map.tavern.cancel"
+original = [{ at = "TVRNINFO:7" }]
+
+[[key]]
+id = "map.tavern.leader"
+args = { player = "text" }
+contexts = ["obelisks", "artifacts", "army", "income"]
+original = [
+    { form = "obelisks", at = "GENRLTXT:209", printf = ["player"] },
+    { form = "artifacts", at = "GENRLTXT:210", printf = ["player"] },
+    { form = "army", at = "GENRLTXT:211", printf = ["player"] },
+    { form = "income", at = "GENRLTXT:212", printf = ["player"] },
+]
+
+[[key]]
+id = "map.tavern.grail-region"
+args = { region = "text" }
+contexts = ["surface", "underground"]
+original = [
+    { form = "surface", at = "GENRLTXT:264", printf = ["region"] },
+    { form = "underground", at = "GENRLTXT:265", printf = ["region"] },
+]
+
+[[key]]
+id = "map.tavern.grail-terrain"
+args = { terrain = "text" }
+original = [{ at = "GENRLTXT:213", printf = ["terrain"] }]
+
 # Visions cast (E24 M6 T5f1, design-m6 §6.29; `adventure_spell` 0x41C551 on: an OK box with no
 # picture to a human after the spell's sound, the cost spent at its close).
 [[key]]
@@ -5122,6 +5206,39 @@ optional = true
 id = "mine-event"
 table = "MINEEVNT"
 first = 0
+column = 0
+optional = true
+
+# A text rumour (RandTvrn.txt's 256 records, `rumours_load` 0x4B8410's table 0x696D9C; E24 M6
+# T6c1b, design-m6 §6.34): `rumour::Rumour::Text`'s row, `tavern-rumour.<row>`. Only the map
+# viewer lists it.
+[[family]]
+id = "tavern-rumour"
+table = "RANDTVRN"
+first = 0
+count = 256
+column = 0
+optional = true
+
+# The Grail's region a rumour tells (ARRAYTXT.TXT's records 148 to 156, `rumour_pick_special`
+# 0x4CD170; E24 M6 T6c1a, design-m6 §6.33): north, clockwise to north-west, then the centre,
+# `rumour-region.<n>`. Only the map viewer lists it.
+[[family]]
+id = "rumour-region"
+table = "ARRAYTXT"
+first = 148
+count = 9
+column = 0
+optional = true
+
+# The Grail's tile's terrain a rumour tells (ARRAYTXT.TXT's records 158 to 167 by the terrain's
+# original id, `rumour_terrain_texts` 0x6A5D24), `rumour-terrain.<id>`. Only the map viewer lists
+# it.
+[[family]]
+id = "rumour-terrain"
+table = "ARRAYTXT"
+first = 158
+count = 10
 column = 0
 optional = true
 

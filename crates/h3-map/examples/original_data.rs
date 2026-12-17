@@ -1048,6 +1048,7 @@ fn check(
         roe: false,
         victory: Victory::Standard,
         loss: Loss::Standard,
+        rumours: 0,
     };
     let built = GameState::new(rules, &setup, SEED)
         .map_err(|e| format!("static layer: {}", refusal(rules, &setup, e, &mut peaks.6)))?;

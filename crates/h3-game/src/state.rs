@@ -493,7 +493,9 @@ impl GameState {
     /// [`Self::loss`]; the victory's artifact kept out of the draws above, GAM-VIC-016), a stream
     /// and the treasuries of those starts (GAM-RES-002), sequential
     /// play (GAM-TRN-001) on day 1 (GAM-CAL-001), day 1's start-of-day step and the first group's
-    /// turn started, so the first day starts as every later one (ADR-0017 point 3).
+    /// turn started, so the first day starts as every later one (ADR-0017 point 3). Since E24 M6
+    /// T6c1a the game's first rumour after the start's tavern fill, from the rumours' own stream
+    /// (GAM-RUM-001).
     ///
     /// # Errors
     ///
@@ -663,6 +665,8 @@ impl GameState {
             })
             .collect();
         town::tavern::at_start(&mut state, rules, &undrawn);
+        // E24 M6 T6c1a: the game's first rumour, from its own stream (GAM-RUM-001).
+        crate::rumour::at_start(&mut state, rules, setup, seed);
         let mut start = StartSink(Vec::new());
         // rule: GAM-END-006
         // E10 T4: the game's first turn runs no check (A-57, `ADV-QUIRK-61`: the original's
@@ -2173,6 +2177,18 @@ impl GameState {
     /// The hero pool (TWN-SET-005, E09 T7b1).
     pub(crate) fn pool(&self) -> &HeroPool {
         &self.pool
+    }
+
+    /// The tavern's rumour's block (GAM-RUM-001; E24 M6 T6c1a), kept in the pool's: none without
+    /// the rumours' parameters.
+    pub(crate) fn rumours(&self) -> Option<&crate::rumour::Rumours> {
+        self.pool.rumours()
+    }
+
+    /// Sets the tavern's rumour's block (the build's and each week's draw, GAM-RUM-001): the pool
+    /// copied first when a fork shares it.
+    pub(crate) fn set_rumours(&mut self, rumours: crate::rumour::Rumours) {
+        Arc::make_mut(&mut self.pool).set_rumours(rumours);
     }
 
     /// What the taverns write (E09 T37a, TWN-TAV-002): the pool, the store of heroes, the level

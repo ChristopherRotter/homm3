@@ -59,6 +59,7 @@ mod looks;
 mod manage;
 mod observe;
 mod ruleset;
+mod rumour;
 mod setup;
 mod start;
 mod state;
@@ -166,6 +167,7 @@ pub use observe::{
     MarketView, PlayerView, Viewer, decision, observe, project, reveal,
 };
 pub use ruleset::{GameRuleset, RulesetMismatch};
+pub use rumour::{LeaderStatistic, Region, Rumour, rumour};
 pub use setup::{
     Bonus, BonusChoice, DEFAULT_DIFFICULTY, GameHeroSetup, GamePrisonerSetup, GameSetup,
     GameSetupError, Handicap, HeroArmy, HeroArtifactsSetup, HeroDetailsSetup, PlayerSetup,
@@ -266,5 +268,8 @@ pub use town::{FactionChoice, FactionSet, MainTown, PlayerStart};
 /// the Grail's place; E09 design §162). v50 (E24 M8 T6c, the map-client lane's, `cross-lane`;
 /// GAM-BAT-017, GAM-BAT-015 amended): each player's Quick Combat setting after its acting flag;
 /// the encoding of the battles is unchanged, their content is not (a hidden battle's mark, a human
-/// side's retreat facts).
-pub const GAME_STATE_HASH_VERSION: u32 = 50;
+/// side's retreat facts). v51 (E24 M6 T6c1a, the map-client sub-lane's, `cross-lane`;
+/// design note `E24-design-m6.md` §6.33; GAM-RUM-001, -002): the hero pool's
+/// encoding ends with the tavern's rumour's block (0 none, else 1, the rumours' stream, the rumour's
+/// tag and what it names, the text rows' and the map's rumours' used flags).
+pub const GAME_STATE_HASH_VERSION: u32 = 51;

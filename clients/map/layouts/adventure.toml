@@ -1679,3 +1679,20 @@ ok = "iOkay.def"
 buy = "iBuy30.def"
 cancel = "iCancel.def"
 pictures = "secsk82.def"
+
+# The tavern dialog (E24 M6 T6c1b, design-m6 §6.34: `tavern_dialog_create` 0x5D70B0, shared with
+# the town screen's Tavern): its background, the description's and the status line's, the
+# selection frame, the fonts, Recruit, the Thieves' Guild and Cancel, the clip (the clip table's
+# 6th entry, `Tavern`, with the lookup's `.bik`).
+[tavern]
+background = "TPTavern.pcx"
+description = "TPTavDes.pcx"
+status = "TPTavRol.pcx"
+frame = "TPTavSel.pcx"
+title_font = "bigfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+recruit = "TPTav01.def"
+thieves = "TPTav02.def"
+cancel = "iCancel.def"
+clip = "Tavern.bik"

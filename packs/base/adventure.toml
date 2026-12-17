@@ -96,6 +96,21 @@ flag_radius = 3
 # shipped map has more than 25). Read by the numbering since E09 T80a.
 obelisks = 48
 
+# GAM-RUM-001 to -004 (E24 M6 T6c1a; design note E24-design-m6.md section 6.33; MCL-Q222, MCL-Q223):
+# the tavern's rumour, drawn at the new game and every week (new_game_rumour_roll 0x4C0451,
+# week_rumour_roll 0x4C8D48: 1 to 100, below 33 a text, below 66 the map's, else a special one).
+# rumours_load 0x4B8410 keeps randtvrn.txt's first 256 rows (the install's file has 256); a special
+# rumour tries a leader below 80 of 100 from day 2, 200 times (rumour_pick_special 0x4CD170), else
+# tells the Grail's direction up to 50 of 100, else its terrain; the regions are the map's thirds
+# by 0.33 and 0.66 of its size (0x4CD590, read for the row too: MCL-Q223 (2)).
+[params.rumours]
+texts = 256
+odds = [32, 33, 35]
+leader = 79
+leader_tries = 200
+direction = 50
+regions = [33, 66]
+
 # GAM-BAT-001 (E08 T19a): where a battle on the map is fought, by the defender's tile, in the
 # original's order (survey E04c-battlefields.md section 4, code 0x4FCE20, installation.md
 # section 7.26): underground on subterranean ground; else on a coast tile (the map's flag 0x40,

@@ -1,0 +1,15 @@
+# The original's rumour of each tavern recording as ours takes it (h3map.py tavern
+# --record): `<id> <text:<row> | none>`.
+cancel text:4
+enter text:42
+escape text:22
+full text:66
+hints text:149
+missing-first text:52
+missing-second text:150
+open text:67
+poor text:16
+popup text:79
+right-other text:53
+select text:36
+wrap text:48

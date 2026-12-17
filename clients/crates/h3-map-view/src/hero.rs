@@ -60,8 +60,8 @@ use alloc::vec::Vec;
 use h3_content::ArtifactSlotId;
 use h3_kernel::Handle;
 use h3_protocol::wire::game::{
-    ArmyStack, ArtifactPlace, Formation, GameObservation, HeroDetails, HeroInfo, Loss, MapHero,
-    OwnMapHero, Pos,
+    ArmyStack, ArtifactPlace, Formation, GameObservation, HeroDetails, HeroFacts, HeroInfo, Loss,
+    MapHero, OfferLevels, OwnMapHero, Pos,
 };
 use h3_ui::message::MessageBox;
 use h3_ui::stats::{HeroList, describe};
@@ -504,6 +504,9 @@ pub struct Screen {
     /// (MCL-Q103 (a), the user: the original's take no test of the turn). The host's ([`of`]
     /// gives none).
     pub waiting: bool,
+    /// The view-only screen (`hero_screen_view_only` 0x6AA9D8; E24 M6 T6c1b, design-m6 §6.34: a
+    /// tavern hero's, [`tavern`]): the kingdom's list and its frame hidden.
+    pub view_only: bool,
 }
 
 /// Why the backpack refuses the artifact held on the cursor (`backpack_refusal_text` 0x4E2ED0;
@@ -1125,7 +1128,88 @@ fn screen(
         refusal: None,
         dropped: [None; POSITIONS],
         waiting: false,
+        view_only: false,
     })
+}
+
+/// The crest's frame of a hero of no player's (`hero_screen_refresh` 0x4E1A50: the owner's colour,
+/// 8 for none): a tavern hero's.
+pub const NO_OWNER: u8 = 8;
+
+/// What the held view-only screen shows of the viewer's tavern hero in `slot` of `view` with its
+/// `facts` (E24 M6 T6c1b, design-m6 §6.34: `tavern_dialog_proc` 0x5D7D7D, `hero_screen_show` with
+/// its held flag while `hero_screen_view_only` is set): as [`of`] shows an own hero's but for what
+/// a tavern hero is (TWN-TAV-002, the view's `tavern`): no kingdom's list nor quick views, the crest
+/// of no player's, Dismiss off, its own formation and tactics flag; its worn artifacts by position
+/// and the backpack's first places the view gives, the backpack's length its `carried`. None for
+/// an empty slot, or as [`of`].
+#[must_use]
+pub fn tavern(
+    sources: &Sources<'_>,
+    view: &GameObservation,
+    (slot, facts): (usize, HeroFacts),
+    (layout, portraits): (&HeroLayout, Portraits<'_>),
+) -> Option<Screen> {
+    let offer = view.tavern.get(slot)?.as_ref()?;
+    let head = &offer.hero;
+    let positions = h3_heroes::positions(sources.rules.core()).len();
+    let mut worn = alloc::vec![None; positions];
+    let mut backpack = Vec::new();
+    for (place, artifact) in &offer.artifacts {
+        match *place {
+            ArtifactPlace::Worn { position } => {
+                *worn.get_mut(usize::from(position))? = Some(*artifact);
+            }
+            ArtifactPlace::Backpack { .. } => backpack.push(*artifact),
+        }
+    }
+    let info = HeroInfo {
+        id: head.id,
+        hero_type: head.hero_type,
+        details: Some(HeroDetails {
+            hero_type: head.hero_type,
+            level: head.level,
+            experience: head.experience,
+            offered: OfferLevels {
+                wisdom: 0,
+                school: 0,
+            },
+            primary: head.primary,
+            skills: offer.skills.clone(),
+            worn,
+            backpack,
+            spells: Vec::new(),
+            mana: head.mana,
+        }),
+        quick: None,
+        facts: Some(facts),
+    };
+    let map_hero = MapHero {
+        id: head.id,
+        owner: view.adventure.viewer,
+        pos: Pos {
+            x: 0,
+            y: 0,
+            level: 0,
+        },
+        boat: None,
+        own: None,
+    };
+    let whose = Whose {
+        hero: (&map_hero, &info),
+        army: &offer.army,
+        own: None,
+        kingdom: &[],
+        place: 0,
+    };
+    let mut screen = screen(sources, view, whose, (layout, portraits, false))?;
+    screen.owner = NO_OWNER;
+    screen.tight = head.formation == Formation::Tight;
+    screen.tactics = head.tactics;
+    screen.more = usize::from(head.carried) > PLACES;
+    screen.carried = usize::from(head.carried);
+    screen.view_only = true;
+    Some(screen)
 }
 
 /// The screen laid out as the executable builds it (`sub_4DE710`) and the refresh fills it, its
@@ -1381,6 +1465,9 @@ fn shown(
     }
     for k in screen.list.len()..LISTED {
         shown.states.insert(LIST + i(k), hidden);
+    }
+    if screen.view_only {
+        shown.states.insert(LIST_FRAME, hidden);
     }
     for s in 0..SLOTS {
         shown.states.insert(FRAMES + i(s), hidden);

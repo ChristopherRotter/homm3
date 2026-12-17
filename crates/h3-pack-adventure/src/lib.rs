@@ -89,6 +89,14 @@
 //! artifact = "treasure"            # bounds; the bonus Artifact's class (not special); the percent
 //! handicaps = [85, 70]             # a handicap keeps, Mild's then Severe's, each 1 to 100
 //!
+//! [params.rumours]                 # E24 M6 T6c1a (GAM-RUM-001 to -004; design-m6 §6.33):
+//! texts = 256                      # optional, none: no rumour; the text rumours' rows (from 1),
+//! odds = [32, 33, 35]              # the weights of a text, a map's and a special rumour (their
+//! leader = 79                      # sum from 1), a special rumour's chance in percent of a
+//! leader_tries = 200               # leader's tries (from 1) from day 2, a Grail's rumour's of
+//! direction = 50                   # its direction (else its terrain), the regions' bounds in
+//! regions = [33, 66]               # hundredths of the width and height (first <= second <= 100)
+//!
 //! [params.spells]                  # E08 T142a (increment 15's design note §3): required when
 //! door_points = [300, 300, 300, 200] # the part binds summon_boat, scuttle_boat,
 //! portal_points = [300, 300, 300, 200] # dimension_door, town_portal or visions; the door's
@@ -325,8 +333,8 @@ use h3_adventure::{
     FindContentDef, FindDef, GiftDef, Gives, HillFort, Market, MarketParamsDef, MarketScreen,
     MonolithWay, MonsterParamsDef, MonthParamsDef, ObjectKindDef, ObjectTypeDef, OnceBonus,
     Passage, PickupDef, PrimarySkill, PyramidDef, RandomDwellingDef, RiverDef, RoadDef,
-    SpellParams, StartParamsDef, StartingResourcesDef, TerrainMovementDef, TerrainWalkerDef,
-    TurnDef, Visit, WarMachineFactoryDef,
+    RumourParams, SpellParams, StartParamsDef, StartingResourcesDef, TerrainMovementDef,
+    TerrainWalkerDef, TurnDef, Visit, WarMachineFactoryDef,
 };
 use h3_content::{ArtifactClass, ContentKey, KeyError, PackManifest, Ruleset};
 use h3_pack::PackError;
@@ -608,6 +616,19 @@ struct ParamsDto {
     start: Option<StartParamsDto>,
     #[serde(default)]
     obelisks: Option<NonZeroU8>,
+    #[serde(default)]
+    rumours: Option<RumoursDto>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RumoursDto {
+    texts: NonZeroU16,
+    odds: [u8; 3],
+    leader: u8,
+    leader_tries: NonZeroU8,
+    direction: u8,
+    regions: [u8; 2],
 }
 
 #[derive(Deserialize)]
@@ -1959,6 +1980,14 @@ pub fn parse_adventure(
                     }),
                     start,
                     obelisks: p.obelisks,
+                    rumours: p.rumours.map(|r| RumourParams {
+                        texts: r.texts,
+                        odds: r.odds,
+                        leader: r.leader,
+                        leader_tries: r.leader_tries,
+                        direction: r.direction,
+                        regions: r.regions,
+                    }),
                 })
             })
             .transpose()?,

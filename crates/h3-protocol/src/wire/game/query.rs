@@ -8,8 +8,9 @@
 //! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]), since v139
 //! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]), since v144 (E12
 //! T31) what Visions shows of a wandering monster by a hero (`h3_game::monster_glance`,
-//! [`MonsterGlance`]) and since v145 (E24 M6 T5f2) a cast's targets
-//! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`).
+//! [`MonsterGlance`]), since v145 (E24 M6 T5f2) a cast's targets
+//! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
+//! the tavern's rumour (`h3_game::rumour`, [`Rumour`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
 //! it would have left there, and the path to it as its node's chain of steps, the paths' common
@@ -98,6 +99,10 @@ pub enum GameQuery {
         /// The spell, by handle.
         spell: u16,
     },
+    /// The tavern's rumour as the player is told it now (`h3_game::rumour`; GAM-RUM-005, v149):
+    /// asked as a tavern dialog opens (a town's Tavern, a map Tavern's visit), as the Thieves'
+    /// Guild.
+    Rumour,
 }
 
 /// The answer to a [`GameQuery`] (E16 M5 T11, v50), by the question's kind.
@@ -194,6 +199,68 @@ pub enum GameAnswer {
         /// tests pass, and outside the player's turn or with a decision open.
         refused: Option<CastReject>,
     },
+    /// The tavern's rumour (v149).
+    Rumour {
+        /// The game's rumour, the same for every player; none unless the player is human, its
+        /// turn runs and it owns a town with a standing Tavern or its open decision is a map
+        /// Tavern's (the Thieves' Guild's gate), and none in a game without rumours
+        /// (`h3_game::rumour`).
+        rumour: Option<Rumour>,
+    },
+}
+
+/// The tavern's rumour (E24 M6 T6c1a, v149; GAM-RUM-001 to -005; `h3_game::Rumour`): its kind and
+/// what it names, never text. A client shows it in GENRLTXT 217's frame: a text rumour
+/// `randtvrn.txt`'s row, a map's rumour the map's own text, a leader GENRLTXT 209 to 212 with the
+/// player's name, the Grail's region GENRLTXT 264 or 265 with ArrayTxt's direction, its terrain
+/// GENRLTXT 213 with ArrayTxt's terrain text (design note `E24-design-m6.md` §6.33).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Rumour {
+    /// A text rumour: `randtvrn.txt`'s row, from 0.
+    Text {
+        /// The row.
+        row: u16,
+    },
+    /// The map's own rumour: its index in the map's list, from 0 (its text, never its name).
+    Map {
+        /// The index.
+        index: u16,
+    },
+    /// The single leader of a statistic: GENRLTXT 209 to 212 with the player's display name.
+    Leader {
+        /// The statistic.
+        statistic: LeaderStatistic,
+        /// The player leading it.
+        player: u8,
+    },
+    /// The buried Grail's region of its level: GENRLTXT 264 on the surface, 265 below, with
+    /// ArrayTxt's record 148 + the region.
+    GrailRegion {
+        /// The region, 0 north to 7 north-west clockwise, 8 the centre (ArrayTxt's order).
+        region: u8,
+        /// Whether the Grail lies below the surface.
+        underground: bool,
+    },
+    /// The buried Grail's tile's terrain: GENRLTXT 213 with ArrayTxt's record 158 + the terrain's
+    /// original id.
+    GrailTerrain {
+        /// The terrain's handle.
+        terrain: u16,
+    },
+}
+
+/// A statistic a leader's rumour names (v149; `h3_game::LeaderStatistic`), in the texts' order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LeaderStatistic {
+    /// The most Obelisks found (GENRLTXT 209).
+    Obelisks,
+    /// The most artifacts (GENRLTXT 210).
+    Artifacts,
+    /// The most powerful forces (GENRLTXT 211).
+    Army,
+    /// The most gold earned (GENRLTXT 212).
+    Income,
 }
 
 /// What Visions shows of a wandering monster to one hero (E12 T31, v144; ADV-INF-006;

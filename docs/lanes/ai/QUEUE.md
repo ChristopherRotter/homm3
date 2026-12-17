@@ -32,6 +32,15 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
+  user's consent; **changed in your paths, for your review; nothing to do**): the tavern's rumour
+  (design-m6 §6.33; GAM-RUM-001 to -005). In your paths: `crates/h3-cli/src/ai/census.rs`
+  (`GameSetup::rumours: 0` in its literal) and the two bot reports' `engine.adventure` line
+  (`0x37cafd4eb7bf5ecf`, the adventure part v37; nothing else moved). The env's observation and
+  action encoding are unchanged: the rumour is a query to a human player whose tavern may open,
+  drawn from its own stream (`StreamId::RUMOURS`), so no game's course moves; a world
+  (`GameState::world`) holds no rumour.
+
 - 2026-12-17 (the adventure lane, E12 T34b, `adventure/e12-t34b`, `cross-lane` with the user's
   consent; **changed in your crate, for your review; nothing to build**): View Earth and View Air
   are cast (ADV-INF-010, -011; `ADV-STUB-19` closed): the env's cast codes 7 and 9 (encoding v31)

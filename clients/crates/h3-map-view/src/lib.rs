@@ -95,6 +95,7 @@ pub mod sound;
 pub mod split;
 pub mod status;
 pub mod tables;
+pub mod tavern;
 pub mod timeline;
 pub mod town;
 pub mod turn;

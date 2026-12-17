@@ -2622,3 +2622,240 @@ game's universities). The engine agreed with every rule but one order of two ref
   `played_targets`).
 - **Left:** the town's dialog on the town screen (M7's T6e, `sub2/QUEUE.md`'s inbox), MCL-Q221's
   case recorded, the turn's time's close.
+
+## 6.33 The tavern's rumour (M6 T6c1a, read 2026-12-17)
+
+T6c1's first part (MCL-Q222: the rumour modelled in the engine before the tavern dialog is drawn).
+Read whole: `rumour_pick_map` 0x4CCFB0 and `rumour_pick_special` 0x4CD170 (both unnamed until
+now), with `rumour_pick_text` 0x4CCF20 and `rumours_load` 0x4B8410 as read for E24 M1 T4a; the
+two draws' sites (`new_game_rumour_roll` 0x4C0451, `week_rumour_roll` 0x4C8D48), the map read's
+rumours (`new_game_bans` 0x4C29B9 to 0x4C2AAE), the reset (`game_state_setup` 0x4CDF20: the text at 0x4CE3EB, the
+flags at 0x4CE477; the date 1/1/1 by `game_reset` 0x4BF225) and the dialog's use (0x5D7F7F).
+Sources: the code reading; VCMI (develop, `NewTurnProcessor::pickNewRumor` and its four pickers)
+agrees on the draw's shape and differs on two bugs (MCL-Q223); the wiki's Tavern page says only
+that rumours may tell the Grail's terrain and its level.
+
+- **One rumour for the game** (game +0x4E419, 300 bytes of text), every player's: drawn at the
+  new game (after `refresh_guard_flags`, before the Artifact Merchants' stock) and at **every
+  week's start** (`new_day_week_events`, unconditional, after the heroes' Stables bits and before
+  the neutral towns' garrisons). Nothing else redraws it. The tavern dialog shows it to a human
+  in GENRLTXT 217's frame ("After a generous tip…", `%s` the rumour); a computer never reads it.
+- **The roll:** `random_between(1, 100)` (the game's one generator): 1–32 a text rumour, 33–65 a
+  map's rumour, 66–100 a special one.
+- **A text rumour** (`rumour_pick_text`): 256 used flags (game +0x4E546, all clear at the new
+  game; all cleared when none is left), n = `random_between(1, unused)`, the n-th unused marked,
+  **row n shown** (row 0 never, rows repeat; 256 unused and n = 256 reads past the table and
+  crashes). `randtvrn.txt` has exactly 256 rows. **Fixed in both rulesets** (MCL-Q222, the
+  user's ruling): the marked flag's row is shown, no quirk flag; the crash with it.
+- **A map's rumour** (`rumour_pick_map`): a map without rumours takes a text rumour; else the
+  same pick over the map's rumours with their own used flags (the entry's +0x10, clear at the map
+  read), **without the skew** (the n-th unused is the one shown); its text (the map's, the name
+  never shown; empty possible). The copy is unbounded: a text of 300 bytes or more runs over the
+  text flags and the vector (state corruption: never copied in the engine).
+- **A special rumour** (`rumour_pick_special`), in order:
+  1. `random_between(1, 100)` below 80 **and** the day number above 1 (never at the new game):
+     up to 200 tries of `r = random_between(6, 9)`, the Thieves' Guild row r ranked over the
+     colours (`thieves_guild_row_value`, `thieves_guild_rank_sort`; a defeated colour −1); the
+     first try whose sorted row's first two values differ tells its first colour (clamped to 0–7)
+     with **GENRLTXT 209 + (r − 6)** (209 "%s has found the most obelisks.", 210 "… the most
+     artifacts.", 211 "… the most powerful forces.", 212 "… earns the most gold."), the name
+     `player_display_name`'s (the player's name, or the colour's for a default "Player" or
+     "Computer", first letter upper-cased). **Each text ranks the row after its statistic's**
+     (obelisks are row 5, artifacts 6, army 7, income 8): 209 names the artifacts' leader, 210
+     the army's, 211 the income's, and 212 a row 9 that `thieves_guild_row_value` never writes
+     (its nine cases end at 8), so the stack's stale values are ranked (MCL-Q223).
+  2. Otherwise (the roll 80 or more, day 1, or 200 ties) with a Grail buried (+0x1F696, cleared by
+     the dig) `random_between(1, 100)`: **1–50 its direction**, GENRLTXT 264 ("…in the %s regions
+     of the world.") on the surface or 265 ("…of the underworld.") below, with ArrayTxt's
+     directions (records 148–156: northern, northeastern, eastern, southeastern, southern,
+     southwestern, western, northwestern, central); **51–100 its terrain**, GENRLTXT 213 ("The
+     ultimate artifact may be found %s.") with the Grail tile's terrain's text (ArrayTxt 158–167
+     by terrain id, `rumour_terrain_texts` 0x6A5D24). The direction reads **only the column**:
+     x < 0.33 s northwestern (7), x > 0.66 s southeastern (3), else central (8), s the map's size
+     in f64 (exact in integers: 100 x < 33 s, 100 x > 66 s for every size, no product of an
+     original size being whole); the compiled row tests repeat the column's, so the branches to
+     southwestern, western and eastern are dead and the row is never read (MCL-Q223).
+  3. Without a Grail a text rumour.
+- **The game's one generator draws** at each step above (the roll, the pick, each leader try, the
+  Grail's roll), so the rumour's draws sit between the week's other draws in the original's order.
+
+**The rulings** (the user, 2026-12-17): MCL-Q222, the text pick's skew and its crash fixed in
+both rulesets (the marked flag's row is told; no quirk flag); MCL-Q223 (1) each leader's text
+names its own statistic's leader, (2) the region from the column and the row, both fixed in both
+rulesets, no quirk flag; (3) the Grail's terrain told as the original, E09 decision 284 ("the
+direction alone, never the tile") amended: a rumour tells the region of the map's thirds and the
+level, or the tile's terrain, never a column, a row or a tile.
+
+**The model as built** (GAM-RUM-001 to -005; `crates/h3-game/src/rumour.rs`):
+
+- **Data** (ADR-0006): the adventure part's `[params.rumours]` (`h3_adventure::RumourParams`,
+  adventure ruleset part v37): `texts` 256, `odds` [32, 33, 35], `leader` 79, `leader_tries` 200,
+  `direction` 50, `regions` [33, 66]; none, no rumour (the test packs). The map's rumours by count,
+  `GameSetup::rumours` (map import v41; the client reads the texts from the map file).
+- **State:** `Rumours` (the rumours' stream, the rumour, a used flag per text row and per map
+  rumour) in **the hero pool's block** (`HeroPool::rumours`, an `Option<Arc>`): no fork cost (the
+  adventure TRAPS' field on `GameState`), written once a week, a pool copy one reference count.
+  Hashed at the pool's end (game state hash v51). A world (E31) has none (its stream is the
+  server's; no rule reads the rumour).
+- **The stream:** `StreamId::RUMOURS` (9, a `shared/` change, ADR-0017 point 4): no other draw
+  moves (the test `the_rumours_stream_moves_no_other_draw`), so the goldens' outcomes keep.
+- **When:** at the build after the start's tavern fill (`rumour::at_start`; day 1, so no leader)
+  and on every week's first day after the adventure's week step, before the neutral towns'
+  garrisons (`rumour::weekly`), the original's place in `new_day_week_events`.
+- **The draw:** the roll of 1 to the odds' sum; a text (`pick` over the text flags: when none is
+  unused all are cleared, n of 1 to the unused count, the n-th unused marked and told), a map's
+  (the same over the map's flags; none: a text), or a special one: a roll of 1 to 100 up to
+  `leader` and day above 1 tries up to `leader_tries` statistics drawn with equal chances, each
+  statistic's single leader read once (`leader`: the undefeated players' Thieves' Guild value of
+  its own row, `town::thieves::value`, a tie none); else with the Grail buried
+  (`AdventureState::grail_buried`) a roll of 1 to 100 up to `direction` tells `GrailRegion`
+  (`region`: 100 x < 33 width west, 100 x > 66 width east, rows by the height alike; exact on the
+  original's sizes, whose products are never whole), above it `GrailTerrain` (the tile's terrain);
+  else a text rumour.
+- **The kinds** (`h3_game::Rumour`, never text): `Text { row }`, `Map { index }`,
+  `Leader { statistic, player }` (`LeaderStatistic` in GENRLTXT 209 to 212's order),
+  `GrailRegion { region, underground }` (`Region` in ArrayTxt 148 to 156's order),
+  `GrailTerrain { terrain }`.
+- **The view:** a query, as the Thieves' Guild (`h3_game::rumour`; protocol v149's
+  `GameQuery::Rumour` answered by `GameAnswer::Rumour`): the rumour to a **human** player whose
+  tavern may open (its turn, a town with a standing Tavern or a map Tavern's decision:
+  `town::thieves::guild_level`, the guild's gate), none otherwise. Not in the observation (the
+  gate follows the turn, the towns and the decisions, which no event tells the fold), never told
+  by an event; the state the same whatever is asked. A computer player gets none (the original's
+  dialog shows it to a human, 0x5D7F7F; ADR-0023 point 7: the rules read `human` as the game has
+  it); the env's observation has none (no encoding moves: AI-Q3's batches are human seats, but
+  the env asks no query).
+- **What a client shows** (T6c1b): GENRLTXT 217's frame round the text: `Text` `randtvrn.txt`'s
+  row; `Map` the map's rumour `index`'s text (h3m's rumour list, its name never); `Leader`
+  GENRLTXT 209 + statistic with the player's display name (`player_display_name`: its name, a
+  default Player or Computer the colour's from `PlColors.txt`, first letter upper-cased);
+  `GrailRegion` GENRLTXT 264 (surface) or 265 (underground) with ArrayTxt 148 + region;
+  `GrailTerrain` GENRLTXT 213 with ArrayTxt 158 + the terrain's original id (the handle's).
+- `TWN-STUB-25` lifted; no stub added.
+
+## 6.34 The tavern dialog (M6 T6c1b, read 2026-12-17)
+
+T6c1's second part (MCL-Q222: the dialog on the engine's rumour of part A, §6.33). Read whole:
+`tavern_dialog` 0x5D7EC0, its constructor `tavern_dialog_create` 0x5D70B0, its procedure
+`tavern_dialog_proc` 0x5D7B30, `tavern_dialog_hint` 0x5D7920 again, its vtable 0x643980 (+0
+`tavern_dialog_delete` 0x5D7880, +4 `tavern_dialog_show` 0x5D7E20, +8 `tavern_dialog_hide`
+0x5D7E70), the clip table's 6th entry (`Tavern`, no loop), `dialog_redraw` 0x5FF020 and
+`video_redraw_any` 0x597740 for the clip's redraws; `map_tavern_visit` 0x5D7E90 and
+`town_tavern_click` 0x5D82B0 as E09 T32 read them. Measured under Wine where the reading leaves
+it open (the clip's clock, its pause; the hover off the dialog). No engine change: the view's
+`tavern` (TWN-TAV-002, protocol v70) and part A's `GameQuery::Rumour` give every fact the dialog
+shows.
+
+- **The window** (both callers', not centred): at (202, 48), 395 × 504 with a shadow (flags 0x12);
+  items in the executable's order (their draw's): `TPTavern.pcx` whole (id 0) in the viewing
+  player's colours (0x200/0xD with `game_screen_player`), `TPTavDes.pcx` (29, 372, 234, 36, id 10),
+  `TPTavRol.pcx` (7, 478, 381, 19, id 13), `TPTavSel.pcx` (70, 297) and (160, 297), 62 × 68 (ids 8,
+  9: the selection frames, drawn under the portraits); the texts JKTEXT's "Tavern" (id 1: 0, 20,
+  395, 30) and "Heroes for Hire" (id 3: 29, 271, 233, 30) in `bigfont.fnt` colour 7 (the static
+  texts of kind 22), the rumour (id 2: 35, 188, 326, 80), the price (id 4: 273, 320, 94, 20:
+  `hero_price` by `%d`), the description (id 7: 29, 372, 234, 40) and the status line (id 14: 7,
+  478, 381, 20) in `smalfont.fnt` colour 1, all centred; the portraits (ids 5, 6: (72, 299) and
+  (162, 299), 58 × 64, each the hero table's large portrait +0x34); the price's area (id 15: 272,
+  285, 96, 54); Recruit `TPTav01.def` (id 12: 272, 355, 96, 54, Enter), the Thieves' Guild
+  `TPTav02.def` (id 11: 22, 428, 64, 30, T) and Cancel `iCancel.def` (id 0x7800: 310, 428, 64, 30,
+  Escape, closing).
+- **The facts:** the rumour framed by GENRLTXT 217 for a human (part A's kinds, §6.33's "What a
+  client shows"); the first present offer selected (0x6AA628) with its frame shown and the
+  other's hidden, its description GENRLTXT 216 (name, level, class, its worn artifacts but the
+  spell book and the war machines plus its carried ones: `hero_worn_count`,
+  `hero_backpack_count`; for exactly one the text's last two characters made ".", the
+  executable's own cut of "artifacts."); a missing offer's frame hidden and no portrait; **after
+  a missing first, the second's portrait not given either** (0x5D80D0: the message's subtype is
+  still the price's text; MCL-Q225). Recruit disabled (0x200/5 with 0x1000: its frame 2) for gold
+  below the price, no offer selected, 8 heroes on the map or, in a town's tavern
+  (`tavern_from_map` clear), a visitor in the town, fixed at the opening; hidden for a computer.
+- **The hover** (0x5D7DC6: the items' dispatch, then the hint when the item pair differs from the
+  dialog's +0x64/+0x68): the newest item holding the point names it (the hidden frames and the
+  disabled Recruit too); off the dialog the hint of none (empty: measured). `tavern_dialog_hint`
+  writes the text and redraws items 13 and 14 **without the screen**: the screen's line is the
+  one the last whole redraw showed (MCL-Q224). The hints: an offer's "Select %s" (TvrnInfo 4; none
+  for a missing one), the guild's (5), the price's (6), Cancel's (7), Recruit's for a human its
+  refusal (0 gold, 1 with 8 at exactly eight heroes, 2 a town's visitor) or "Recruit %s the %s"
+  (3) of the offer in the dialog's **slot +0x60** (0 at the opening whatever is selected, the last
+  portrait pressed), none for a missing one; every other item none.
+- **The presses** (`tavern_dialog_proc`): a portrait pressed by either button (0x200/0xC or 0xE,
+  at the press): the slot taken; a present offer selected (frames, description); the right button
+  then holds the offer's **view-only hero screen** (`hero_screen_show` with no dismissal and its
+  held flag, `hero_screen_view_only` set by the dialog: the kingdom's list and its frame hidden,
+  the crest of no player's, Dismiss off), the clips paused around it; then (every such press) the
+  clip started again when none runs and the dialog redrawn whole and shown. Recruit's click (or
+  Enter) the window manager's +0x38 12 (the hire, `map_tavern_hire` or `town_tavern_hire`, the
+  caller's), Cancel's (or Escape) 0x7800; the guild's (or T) `thieves_guild_new` with −1 over the
+  dialog, the clips paused (E24 M7 T6b1). No double click; no right-click text on any item.
+- **The clip** (`tavern_dialog_show`: `video_play_in_dialog` with the 6th entry at the screen's
+  (272, 104), 256 × 120, 75 frames at 15 a second, playing on; then `dialog_show`, one decode at
+  the show): **frame 0 from the opening, frame k from ⌊1000 (k + 1) / 15⌋ ms** (133, 200, 266,
+  …, 74 at 5000, 0 again at 5066), circling; paused at a right press (the frame kept), and
+  at the release **its next frame at once, the rest a period apart from there** (measured: the
+  probe's and `popup`). A whole redraw while the clip shows its first frame decodes it once more
+  (`video_redraw`'s test): not modelled, as the result window's (`h3_view::clip`).
+- **Sounds:** none of the dialog's own (`scripts/exe.py sounds`: no site in `tavern_dialog`, its
+  procedure, hint, show or hide, nor in `visit_object`'s case 95, `map_tavern_visit` or
+  `map_tavern_hire`); its three buttons' press `button.wav` through `h3_ui::press`
+  (`button_press` 0x4568B8's row, built: `h3_ui::tavern::Open::sounds`); the town's hire's
+  `buildtwn.82M` (`town_tavern_click` 0x5D83D1) M7's, its row's stub unchanged. The ledger's
+  check passes.
+- **Seen** (the recordings): the dialog shows in the step's millisecond (hero speed 4), as read;
+  the hover changes the dialog's status line (read from memory) and nothing on the screen until a
+  portrait's press or a held screen's end redraws it whole; off the dialog the line's text is
+  emptied (the item pair changed: none's hint); a right press on Recruit, the price or Cancel and
+  its release nothing; a held hero screen covers the dialog whole (its own box compared), the
+  clip paused under it; the original's cursor may stay drawn where the pointer was while the
+  clock stands (masked at every point visited).
+- **Recorded** (`h3map.py tavern`, the runbook's "The tavern"; `clients/map/tavern/`, three
+  situations, Red's Knight below a Tavern anchored at (11, 9): Normal's gold, Impossible's none,
+  eight heroes on the map; the engine's two offers written into the original's tavern and their
+  records; the original's own text rumour given to ours): thirteen recordings, 51 shots, each
+  twice (the second with `--record`), every shot exact (0 pixels differing inside its boxes, the
+  status line the same, the closings the same): `open` (0 to 1000: the clip's frames 1 to 3 at their
+  first milliseconds and the one before, 14 at 1000), `hints` (Recruit's, the second offer's Select, the guild's, the
+  price's, Cancel's, none on the title and off the dialog; the screen's line empty), `select` (the
+  second offer pressed: its frame, description and Select on the screen; Recruit's hint its; the
+  first again), `popup` (the second offer's right press at 230: its view-only screen held to 700,
+  then the clip's next frame at once), `right-other` (Recruit, the price, Cancel: nothing),
+  `cancel`, `escape`, `enter` (closed: Cancel, Cancel, Recruit 0), `poor` (Recruit in its frame 2,
+  its refusal's hint, Enter and its click nothing), `full` (eight heroes' hint), `missing-first`
+  (neither portrait, MCL-Q225; Recruit's hint none; a press on the missing one), `missing-second`,
+  `wrap` (frame 74 at 5000, 0 at 5066). The first runs not kept: the dialog read on top a
+  millisecond after the clip began in most (the game held at the step's millisecond: the clip
+  then a millisecond early against the shots; since, the opening is set by the clip's first
+  change, 133 ms after it), the cursor left drawn at an earlier point (masked since), a right
+  release redrawing with no held screen (ours fixed). **Not recorded:** the town's Tavern (its
+  opening the town screen's; sub2's M7), a rumour of another kind, the guild's button (play's), a
+  double click (no handler), a computer's dialog.
+- **Built** (E24 M6 T6c1b, *provisional*, the agent's choices): **`h3_ui::tavern`** (common,
+  additive): `TavernLayout` (the layout's `[tavern]`, the clip's name with it), `Offer`, `Refusal`,
+  `Tavern`, `Texts`, `Clip` (frames and rate), `layout` (the items in the executable's order; the
+  second portrait's slip in `Bugs::Original`), `Open` (`hover` by the newest item holding the point,
+  hidden ones too, off every item none; the screen's line `on_screen` kept apart from the dialog's
+  `status` but in `Bugs::Fixed`; `press` a portrait's at the press, a button's through
+  `h3_ui::input`; `right_press` a present offer's `Answer::Held`, `right_release` its whole
+  redraw; `key` by the original's scan codes (`HOTKEYS`); `frame`, `pause`, `resume` the clip's
+  clock; `clip_picture`; `sounds` the press samples; `draws` with the clip's frame last as a
+  24-bit picture at (272, 104); `Answer::Recruit`, `Thieves`, `Cancel`), `PLACE`, `CLIP_AT`.
+  **`h3_map_view::tavern`**: the keys `map.tavern.*` (JKTEXT 37, 38; GENRLTXT 216, 217, 209 to
+  213, 264, 265; TvrnInfo 0 to 7) and the families `tavern-rumour` (RandTvrn), `rumour-region`
+  (ArrayTxt 148), `rumour-terrain` (ArrayTxt 158); `price`, `refusal` (the gold, the rules' most
+  heroes, the town's `visitor`), `description` (the one-artifact cut), `offer` (the view's
+  `tavern`: the look's name and portrait, the class, the counted artifacts), `rumour` (the five
+  kinds; the terrain's handle by its key), `framed`, `texts`, `of`, `open`, and `facts` (a tavern
+  hero's primary skills, own morale and luck and most spell points derived from its view by the
+  engine's `h3_heroes` and `h3_game::facts` functions, no bonuses: *provisional*, the view gives
+  a tavern hero no facts). **`h3_map_view::hero::tavern`** and `Screen::view_only` (the held
+  view-only screen: no list nor its frame, the crest `NO_OWNER` 8, Dismiss off, the hero's own
+  formation and tactics). **`h3-map-view tavern`** (`h3_map_client::tavern`: the situation begun by
+  the engine, the hero stepped on, the engine's offers and rumour printed, `--rumour` and
+  `--missing`, timed inputs and shots, the clip read from `Data/Video.vid` or the repository's
+  `original-data/tavern-videos.vid`). The harness's `h3map.py tavern`. `TVRNINFO` joins the battle
+  client's test of the catalogue's tables (`h3-battle-client/src/text.rs`).
+- **Left:** play (T6c2: the map Tavern's `Decision::Tavern` hosted in place of its notice,
+  `MCL-STUB-7` kept; Recruit the engine's `TavernAnswer::Hire`, Cancel its `Close`; the guild's
+  button at level 0; the profile per MCL-Q224 and MCL-Q225); the town's Tavern (M7, sub2's inbox);
+  a rumour of another kind than a text's recorded (the situations' maps have none of their own;
+  a leader's needs a later week: unit-tested only); the whole redraw at the clip's first frame;
+  the guild's button pressed (its window is play's, T6c2).

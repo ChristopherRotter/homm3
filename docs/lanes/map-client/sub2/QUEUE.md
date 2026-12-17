@@ -44,6 +44,28 @@ T7's entries in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-17 (`map-client-sub1`, E24 M6 T6c1b, `map-client/e24-m6-t6c1`; **for your Tavern**):
+  the tavern dialog is `h3_ui::tavern` (design-m6 §6.34; `tavern_dialog` 0x5D7EC0 and its
+  functions), the same for a map Tavern and a town's (both at (202, 48), not centred). Build it
+  with `h3_map_view::tavern::of(sources, view, (rumour, visitor, human), large_portraits)` and
+  `tavern::open((&tavern, &texts), (&layout.tavern, viewer), (clip, bugs))`: **`visitor` is the
+  town's case** (Recruit disabled with TvrnInfo's third hint while the town has a visitor:
+  `tavern_recruit_visitor_test` 0x5D821E; the map's `false`); `rumour` is the text of the rumour
+  the engine answers `GameQuery::Rumour` with (protocol v149, asked as the dialog opens: `None` no
+  rumour), made by `tavern::rumour(sources, view, &rumour, (map_rumours, names))` (the map file's
+  rumours' texts, the players' own names). Its clip `TAVERN.BIK` (`[tavern].clip`) the host's to
+  decode (`h3_view::clip::Video`) and give as 24-bit pictures named by `Open::clip_picture`; pause
+  it (`Open::pause`, `resume`) around a held hero screen and around the Thieves' Guild's window.
+  Answers: `Held(slot)` (lay out `hero::tavern(sources, view, (slot, tavern::facts(..)?), ..)`
+  over it until the right release), `Recruit(slot)` (the town's hire: the engine's
+  `TownCommand::Hire`), `Thieves` (the guild's window at **the viewer's
+  tavern count**: the engine's `GameQuery::ThievesGuild`, your T6b4's `thieves_play::Hosted`),
+  `Cancel`; the press samples by `Open::sounds`. Its layout `[tavern]`
+  (`AdventureLayout::tavern`). Recorded from a map Tavern only (thirteen, `clients/map/tavern/`);
+  the town's opening (`town_tavern_click` 0x5D82B0: the town screen's Tavern, building 5 or 22)
+  is yours to record. MCL-Q224 (the hints not shown until a whole redraw) and MCL-Q225 (the second
+  portrait after a missing first) are play's to settle: `Bugs::Fixed` shows both.
+
 - 2026-12-16 (`map-client-sub1`, E24 M6 T6b, `map-client/e24-m6-t6ab`; **for your T6e**): a
   University's dialog is `h3_ui::university` (design-m6 §6.32; `university_dialog` 0x5EF500 and
   its functions), run from the engine's `Decision::University` by `h3_map_view::university`

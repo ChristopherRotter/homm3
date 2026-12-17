@@ -313,18 +313,18 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x84dccd79cfe38599",
-    "0xaaeb1e7f3b55c585",
-    "0x19358c7e5ceba1cc",
-    "0xa20a0a519c200799",
-    "0x3953f478bfbadf04",
-    "0x533a4ee25daf6135",
-    "0x67a64cbc2bd8537a",
-    "0x5f3dfa3a1698f925",
-    "0xdc1393d4ba1aee0f",
-    "0x03b6b6b09124576b",
-    "0x2185e3cae43c3fd3",
-    "0x19e00da27c226a89",
+    "0xf78d31ca52517645",
+    "0x99e26e3c2108b1b1",
+    "0x59cec135a14ba514",
+    "0x04af4304a3f683b9",
+    "0xbc5c7ce190de905c",
+    "0xda115ef4f42bb2b9",
+    "0xc5c09cd1841df6ae",
+    "0x7d6917427ca027c1",
+    "0x6385afee85d27397",
+    "0xf54483c677a5ab63",
+    "0xce242603ee04e8c3",
+    "0x31d669e42af6ab1b",
 ]
 
 [replay]
@@ -349,24 +349,24 @@ packs = [
 ]
 profile = "base:faithful"
 ruleset_hash = "0xb2c741512b0dece8"
-adventure_ruleset_hash = "0x4a1e0dd1a4355b3c"
+adventure_ruleset_hash = "0x37cafd4eb7bf5ecf"
 town_ruleset_hash = "0xfb958b4a7a88cfd7"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 50
+game_state_hash_version = 51
 adventure_state_hash_version = 36
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-duel-36.h3m"
 hash = "0x5918efa3271a85e0"
-import_version = 40
+import_version = 41
 
 [result]
 day = 8
-final_hash = "0xdd83908df2404d93"
+final_hash = "0x49752b587e337f7b"
 
 [[players]]
 colour = 0

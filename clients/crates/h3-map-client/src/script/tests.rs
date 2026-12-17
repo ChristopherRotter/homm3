@@ -388,9 +388,11 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // T8b: the window file's run repeated (an Enter for Red's day-1 box added), the same hash.
     // E24 M8 T6c: moved by the game state hash v50 alone (the players' Quick Combat), the
     // commands and the day the same; the window file's run repeated.
+    // E24 M6 T6c1a: moved by the game state hash v51 (the tavern's rumours in the hero pool's
+    // block, their own stream: the same game), pinned from the script's replay.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (128, 8, 0x7bc8_3803_7422_29d9)
+        (128, 8, 0x128a_19a1_85a1_a65c)
     );
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {
@@ -462,9 +464,11 @@ fn the_town_game_plays_to_day_9_each_view_the_engine_s_and_is_the_engine_s_repla
     // The game itself pinned: the replay's final hash, the window game's (T7b). When it moves (a
     // change of the engine's rules or of play's input), the window file is run again. E24 M8 T6c:
     // moved by the game state hash v50 alone, the commands and the day the same.
+    // E24 M6 T6c1a: moved by the game state hash v51 (the tavern's rumours: the same game),
+    // pinned from the script's replay.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (103, 9, 0xc68e_e8ae_3f9c_aef2)
+        (103, 9, 0x86a2_c66e_bb55_fabd)
     );
     let bytes = std::fs::read(&file.0).unwrap();
     for k in 0..2 {

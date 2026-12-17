@@ -12,6 +12,19 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
+- 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
+  user's consent, MCL-Q222, MCL-Q223; **built in your paths; for your review, nothing to do**):
+  the tavern's rumour (design-m6 §6.33; GAM-RUM-001 to -005). In your paths:
+  `town/pool.rs` (`HeroPool::rumours`, an `Option<Arc<Rumours>>` block hashed at the pool's end,
+  none in a world), `town/thieves.rs` (`value` now `pub(crate)`; `guild_level`, the guild's gate
+  split out of `thieves_guild` and shared with the rumour's), `town/tests/hire.rs`
+  (`rules_in_parts`, an adventure edit) and the new `town/tests/hire/rumour.rs`,
+  `h3-adventure/src/town/grail.rs` (`TWN-STUB-25` lifted, its marker gone). **E09 decision 284
+  amended** by MCL-Q223 (3) (the user): the tavern's rumour tells the buried Grail's region of
+  the map's thirds and its level, or its tile's terrain, as the original; never its tile (the
+  amendment noted in `E09-archive.md`, ADR-0017 point 2 and `docs/06-security.md` in
+  `shared/e24-m6-t6c1`).
+
 - 2026-12-16 (`map-client-sub2`, E24 M7's review list read with the user; **for you**): the town
   screen's Upgrade offer (a stack's targets and price, a specialist's target included) is settled
   by the client over the view (`h3_towns::upgrade_targets`/`upgrade_price` on the view's

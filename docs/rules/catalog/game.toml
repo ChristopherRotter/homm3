@@ -2902,3 +2902,132 @@ numeric  = "float"
   ref        = "experiments/results/E10-batch-GAM-3e.md and -run2.md, GAM-3-6 and -7 (stamp 1362ecde; the capture harness, Complete 4.0 Heroes3.exe under Wine without HD, 2026-12-05; scored in survey E10-bonus.md section 6.1): a computer's town's 500 gold 375 on Easy, 625 on Expert, 750 on Impossible (1 000 -> 1 500 after its Town Hall); the human's 500 unscaled"
   retrieved  = "2026-12-05"
   confidence = "high"
+
+[[rule]]
+id       = "GAM-RUM-001"
+title    = "The tavern's rumour: when and how it is drawn"
+context  = "game"
+status   = "implemented"
+summary  = "A game holds one tavern rumour, the same for every player, drawn when the game is built (after the start's tavern fill; day 1) and on every week's first day (after the adventure's week step, before the neutral towns' garrisons), from the rumours' own stream (StreamId::RUMOURS: no other draw moves; server-only, the stream never in a view or a world), by the adventure part's [params.rumours] (none: no rumour). A roll of 1 to the odds' sum (the base pack's 32, 33, 35: the original's 1 to 100, below 33 and below 66): up to the first weight a text rumour, up to the second a map's rumour (a text rumour for a map without rumours), else a special rumour (GAM-RUM-003, -004; a text rumour when it tells none). The state keeps the rumour as its kind and what it names, never text (Text { row }, Map { index }, Leader { statistic, player }, GrailRegion { region, underground }, GrailTerrain { terrain }), with the text rows' and the map's rumours' used flags, in the taverns' block (the hero pool's: no fork cost); the game state hash v51 hashes it after the pool. E24 M6 T6c1a (design note E24-design-m6.md section 6.33): h3_game's rumour::at_start, rumour::weekly; h3_adventure::RumourParams (adventure ruleset part v37)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 M6 T6c1a; design note E24-design-m6.md section 6.33; docs/exe/map.toml 0x4C0451, 0x4C8D48, 0x4CDF20): new_game_heroes draws random_between(1, 100) after refresh_guard_flags and before the merchants' stock, new_day_week_events at every week's start unconditionally; below 33 rumour_pick_text, below 66 rumour_pick_map, else rumour_pick_special; one text at game +0x4E419 for every player, the flags cleared at the new game's setup"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "NewTurnProcessor::pickNewRumor (develop): one rumour for the game each week, generic 32 %, map 32 %, statistic 30 %, grail 6 %, a generic rumour when the kind tells none; no statistic on the first turn"
+  url        = "https://github.com/vcmi/vcmi/blob/develop/server/processors/NewTurnProcessor.cpp"
+  retrieved  = "2026-12-17"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Tavern: rumours are shown below the Tavern's video; map makers add their own; default rumours may reveal the Grail's terrain and its level"
+  url        = "https://heroes.thelazy.net/index.php/Tavern"
+  retrieved  = "2026-12-17"
+  confidence = "medium"
+
+[[rule]]
+id       = "GAM-RUM-002"
+title    = "A text rumour's and a map's rumour's pick"
+context  = "game"
+status   = "implemented"
+summary  = "A text rumour picks among the part's text rows (the base pack's 256: randtvrn.txt's rows rumours_load keeps), a map's rumour among the map's own rumours (GameSetup::rumours, the map's list by count, map import v41; the client reads the map's text, never its name), each with its own used flags: when no entry is unused every flag is cleared first; then n is drawn from 1 to the unused count, the n-th unused is marked and it is the one told (Text { row } from 0, Map { index } from 0). So each entry comes once in a round of as many draws as entries. MCL-Q222 (the user, 2026-12-17): the original's text pick marks the n-th unused but shows row n (row 0 never, rows repeat, and with all 256 unused a draw of 256 reads past the table and crashes): fixed in both rulesets, no quirk flag; the map's pick never had the skew. The original's unbounded copy of a map rumour's text over the flags (a text of 300 bytes or more) does not arise (the engine copies no text)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 M1 T4a, E24 M6 T6c1a; docs/exe/map.toml 0x4CCF20, 0x4CCFB0, 0x4B8410, 0x4C29B9): rumour_pick_text counts the unused of 256 flags (all cleared when none), draws random_between(1, count), marks the n-th unused and copies row n; rumour_pick_map does the same over the map's rumours (entry +0x10) and copies the marked one's text, a map without rumours taking a text rumour; randtvrn.txt holds 256 rows"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "NewTurnProcessor::pickUnusedItem (develop): a random item not used since the pool was last exhausted, the used set cleared when none is left; pickMapRumor over the map's rumours, pickGenericRumor over randtvrn's"
+  url        = "https://github.com/vcmi/vcmi/blob/develop/server/processors/NewTurnProcessor.cpp"
+  retrieved  = "2026-12-17"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "MCL-Q222 (the user, 2026-12-17): the skewed text pick and its crash fixed in both rulesets (docs/lanes/map-client/sub1/QUEUE.md, the T6 entry; design note E24-design-m6.md section 6.33)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-RUM-003"
+title    = "A special rumour's leader of a statistic"
+context  = "game"
+status   = "implemented"
+summary  = "A special rumour first rolls 1 to 100: up to the part's leader chance (the base pack's 79: the original's below 80) and from the game's second day it tries a leader up to the part's tries (200) times, each drawing one of four statistics with equal chances and telling its single leader: the player still in the game whose Thieves' Guild value of the statistic's own row (TWN-TAV-008) is above every other's; a tie for the highest gives none and the next try draws again (each statistic read once: no try changes the state). The statistics in the texts' order: the most Obelisks (GENRLTXT 209, the guild's Obelisks row), the most artifacts (210, its artifacts row, under TWN-QUIRK-13 as the guild), the most powerful forces (211, its army row), the most gold earned (212, its income row). Leader { statistic, player }; the client names the player as the original (its name, or its colour's for a default Player or Computer, the first letter upper-cased). When every try ties, or the roll is above the chance, or on day 1, the Grail's rumour (GAM-RUM-004). MCL-Q223 (1) (the user, 2026-12-17): the original ranks each text by the next row (209 the artifacts' leader, 210 the army's, 211 the income's, 212 a row 9 its value function never writes: uninitialised values); fixed in both rulesets, no quirk flag."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 M6 T6c1a; docs/exe/map.toml 0x4CD170, 0x4CD1C9, 0x5DEE70, 0x5DF160, 0x4BADB0): rumour_pick_special's random_between(1, 100) below 80 and the day number above 1; up to 200 tries of random_between(6, 9), the row ranked over the colours (a defeated one -1), the first whose sorted first two values differ telling its first colour by GENRLTXT 203 + the row"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "NewTurnProcessor::pickStatisticRumor (develop): the leaders of obelisks, artifacts, army and income from the thieves' guild's statistics, a tied first place telling no leader, one of the candidates drawn"
+  url        = "https://github.com/vcmi/vcmi/blob/develop/server/processors/NewTurnProcessor.cpp"
+  retrieved  = "2026-12-17"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "MCL-Q223 (1) (the user, 2026-12-17): each text names the leader of its own statistic, fixed in both rulesets (docs/lanes/map-client/QUESTIONS-ANSWERED.md)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-RUM-004"
+title    = "A special rumour of the buried Grail"
+context  = "game"
+status   = "implemented"
+summary  = "Without a leader (GAM-RUM-003), while the Grail lies buried (TWN-GRL-001, until the dig, TWN-DIG-001), a roll of 1 to 100 up to the part's direction chance (the base pack's 50) tells the Grail's region of its level, above it its tile's terrain; without a buried Grail a text rumour. The region: its column below regions[0] hundredths of the map's width (33) lies in the west, above regions[1] (66) in the east, else the middle; its row likewise by the height in the north, the south or the middle; the nine regions in ArrayTxt's directions' order (records 148 to 156: north, north-east, east, south-east, south, south-west, west, north-west, the centre), the level as underground (GENRLTXT 264 on the surface, 265 below). The terrain: the tile's terrain (GENRLTXT 213 with ArrayTxt's records 158 to 167 by the original's terrain). Never the tile: a rumour names neither a column, a row nor a tile (MCL-Q223 (3), the user, 2026-12-17: the terrain told as the original, amending E09 decision 284's 'the direction alone'). MCL-Q223 (2): the original's region reads the column alone (its row tests compiled as the column's: north-west, the centre or south-east whatever the row); fixed in both rulesets, no quirk flag: the column and the row in thirds by the original's bounds (0.33 and 0.66 of the size, exact as 100 x < 33 s and 100 x > 66 s on the original's sizes)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E24 M6 T6c1a; docs/exe/map.toml 0x4CD590, 0x6A5C48, 0x6A5D24): with grail_present (+0x1F696) random_between(1, 100) up to 50 the direction by the Grail's column against 0.33 and 0.66 of the map size (direction_names 7, 3 or 8) with GENRLTXT 264 or 265 by its level, above 50 GENRLTXT 213 with the Grail tile's terrain's text; without a Grail rumour_pick_text"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "NewTurnProcessor::pickGrailRumor (develop): the Grail's terrain or its region of a 3 x 3 grid by column and row (x * 3 / width, y * 3 / height) with its layer's text; none for a dug Grail"
+  url        = "https://github.com/vcmi/vcmi/blob/develop/server/processors/NewTurnProcessor.cpp"
+  retrieved  = "2026-12-17"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Tavern: default rumours may reveal the terrain in which the Grail is buried and whether it is in the underground layer"
+  url        = "https://heroes.thelazy.net/index.php/Tavern"
+  retrieved  = "2026-12-17"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "MCL-Q223 (2) and (3) (the user, 2026-12-17): the 3 x 3 region fixed in both rulesets; the terrain told as the original, never the tile (docs/lanes/map-client/QUESTIONS-ANSWERED.md)"
+  confidence = "high"
+
+[[rule]]
+id       = "GAM-RUM-005"
+title    = "Who is told the tavern's rumour"
+context  = "game"
+status   = "implemented"
+summary  = "A player is told the game's rumour (h3_game::rumour, protocol v149's GameQuery::Rumour) while it is a human player whose tavern may open: its turn runs and it owns a town with a standing Tavern, or its open decision is a map Tavern's (the Thieves' Guild's gate, TWN-TAV-007); none otherwise, none for a computer player (the original's tavern dialog shows the rumour to a human only), and none in a game without rumours. A query, as the guild: never stored in the observation, never told by an event, and the state the same whether or how often a player asks; the env's observation has no rumour. The client shows it in GENRLTXT 217's frame."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E09 T32, E24 M6 T6c1a; docs/exe/map.toml 0x5D7EC0): tavern_dialog formats game +0x4E419 in GENRLTXT 217 when player_is_human_both (0x5D7F7F); a computer's dialog shows none"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "Tavern: rumours are visible below the Tavern's video when a player enters a Tavern"
+  url        = "https://heroes.thelazy.net/index.php/Tavern"
+  retrieved  = "2026-12-17"
+  confidence = "medium"

@@ -1,0 +1,24 @@
+# The map's Tavern (E24 M6 T6c1b; docs/epics/E24-design-m6.md §6.34): tavern-red's map with eight
+# heroes of Red's on it (Recruit disabled, TvrnInfo's second record with 8), the seven others in a
+# row far from the Tavern.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, map_army = [[0, 12]] },
+    { at = [2, 28], class = 1, map_army = [[0, 1]] },
+    { at = [4, 28], class = 2, map_army = [[0, 1]] },
+    { at = [6, 28], class = 3, map_army = [[0, 1]] },
+    { at = [8, 28], class = 4, map_army = [[0, 1]] },
+    { at = [10, 28], class = 5, map_army = [[0, 1]] },
+    { at = [12, 28], class = 6, map_army = [[0, 1]] },
+    { at = [14, 28], class = 7, map_army = [[0, 1]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXtvrn0.def", at = [11, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [10, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

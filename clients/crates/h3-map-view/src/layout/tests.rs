@@ -372,6 +372,19 @@ buy = "iBuy30.def"
 cancel = "iCancel.def"
 pictures = "secsk82.def"
 
+[tavern]
+background = "TPTavern.pcx"
+description = "TPTavDes.pcx"
+status = "TPTavRol.pcx"
+frame = "TPTavSel.pcx"
+title_font = "bigfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+recruit = "TPTav01.def"
+thieves = "TPTav02.def"
+cancel = "iCancel.def"
+clip = "Tavern.bik"
+
 [book]
 schools = ["air", "fire", "water", "earth"]
 ribbons = ["SPLEVA.def", "SPLEVF.def", "SPLEVW.def", "SPLEVE.def"]
@@ -499,6 +512,13 @@ fn loads_a_layout_and_places_its_tiles() {
             "TPGATES.PCX",
             "TPSHIP.PCX",
             "TPSHIPBK.PCX",
+            // Since E24 M6 T6c1b the tavern dialog's.
+            "TPTAV01.DEF",
+            "TPTAV02.DEF",
+            "TPTAVDES.PCX",
+            "TPTAVERN.PCX",
+            "TPTAVROL.PCX",
+            "TPTAVSEL.PCX",
             "UNIVBLDG.PCX",
             "UNIVCOLR.DEF",
             "UNIVERS1.PCX",

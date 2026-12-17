@@ -8,6 +8,24 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-17 (`map-client-sub1`, E24 M6 T6c1; **for your attention**): a flaky `h3-server` test.
+  `tests::clock::a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_timer_stopped`
+  (`clock.rs:358`, `fought >= allowance.base_ms`) failed CI's `gates` once on #1720 (2026-12-16)
+  while `master` passed it on the same engine code; the job's re-run passed. A timing race, as read
+  by the lead: the defender's 1 s chess clock starts at the server's battle open, the test's
+  stopwatch only after it is told, so `fought` can come out short. Make the test measure from the
+  server's own start (or give it a tolerance).
+- 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
+  user's consent; **built in your crate; for your review, nothing to do**): **protocol v149**,
+  the tavern's rumour as a query beside the Thieves' Guild: `wire::game::GameQuery::Rumour`
+  answered by `GameAnswer::Rumour` (`wire::game::Rumour`: `Text { row }`, `Map { index }`,
+  `Leader { statistic, player }`, `GrailRegion { region, underground }`, `GrailTerrain { terrain }`;
+  `LeaderStatistic`), mapped by `map::game::rumour` from `h3_game::rumour` (GAM-RUM-005: a human
+  player whose tavern may open, else none). Not in the observation, no event, no fold change.
+  Tests: `tests/game_query.rs` (`the_rumour_is_the_engines_for_the_asking_player` over the
+  goldens, `a_rumour_goes_by_its_kind_and_numbers`), `tests/wire.rs`' lists. `h3-server` needs no
+  change.
+
 - 2026-12-17 (the adventure lane, E12 T34b, `adventure/e12-t34b`, `cross-lane` with the user's
   consent; **changed in your crate, for your review; nothing to build**): **protocol v147**,
   View Earth's and View Air's world view (ADV-INF-010, -011; E12 decision 76):

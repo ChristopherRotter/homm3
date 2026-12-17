@@ -111,6 +111,7 @@ fn params() -> AdventureParamsDef {
         spells: None,
         start: None,
         obelisks: None,
+        rumours: None,
     }
 }
 
@@ -423,6 +424,13 @@ fn the_hash_is_stable_and_sees_every_part() {
         }),
         edit(|p| {
             pack(p, "u").terrain_walkers = vec![walker("t:imp", "t:grass", "u:swamp")];
+        }),
+        // E24 M6 T6c1a (v37): the rumours' parameters, and each of them.
+        edit(|p| pack(p, "t").params.as_mut().unwrap().rumours = Some(rumours())),
+        edit(|p| {
+            let mut changed = rumours();
+            changed.regions = [33, 67];
+            pack(p, "t").params.as_mut().unwrap().rumours = Some(changed);
         }),
     ];
     for (i, packs) in changes.iter().enumerate() {
@@ -1014,6 +1022,47 @@ fn every_core_terrain_has_movement_data_once() {
             pack: "v".into()
         }
     );
+}
+
+/// The base pack's rumours' parameters (E24 M6 T6c1a).
+fn rumours() -> RumourParams {
+    RumourParams {
+        texts: cost(256),
+        odds: [32, 33, 35],
+        leader: 79,
+        leader_tries: NonZeroU8::new(200).unwrap(),
+        direction: 50,
+        regions: [33, 66],
+    }
+}
+
+// covers: GAM-RUM-001
+#[test]
+fn the_rumours_parameters_need_odds_chances_and_ordered_regions() {
+    let compiled = |edit_rumours: fn(&mut RumourParams)| {
+        let mut rumours = rumours();
+        edit_rumours(&mut rumours);
+        AdventureRuleset::compile(
+            &core(),
+            &edit(|p| pack(p, "t").params.as_mut().unwrap().rumours = Some(rumours)),
+        )
+        .map(|part| part.params().rumours())
+    };
+    assert_eq!(compiled(|_| {}), Ok(Some(rumours())));
+    let invalid = |reason| Err(AdventureCompileError::InvalidParams(reason));
+    assert_eq!(
+        compiled(|r| r.odds = [0; 3]),
+        invalid("rumours.odds sum to 0")
+    );
+    let chance = invalid("a rumours chance is above 100");
+    assert_eq!(compiled(|r| r.leader = 101), chance);
+    assert_eq!(compiled(|r| r.direction = 101), chance);
+    let regions = invalid("rumours.regions are not first <= second <= 100");
+    assert_eq!(compiled(|r| r.regions = [67, 66]), regions);
+    assert_eq!(compiled(|r| r.regions = [33, 101]), regions);
+    // Without them: no rumour.
+    let none = AdventureRuleset::compile(&core(), &packs()).map(|part| part.params().rumours());
+    assert_eq!(none, Ok(None));
 }
 
 #[test]

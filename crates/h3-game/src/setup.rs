@@ -292,6 +292,10 @@ pub struct GameSetup {
     /// setup [`Loss::Standard`]; settled and kept by the state since E10 T10a2
     /// ([`GameState::loss`]).
     pub loss: Loss,
+    /// The map's own tavern rumours, by count (GAM-RUM-002; E24 M6 T6c1a, design note
+    /// `E24-design-m6.md` §6.33; map import v41): a map's rumour is told by its index in the map's
+    /// list, its text the client's (as a timed event's message). 0 for a hand-built setup.
+    pub rumours: u16,
 }
 
 /// A timed event as the map gives it (GAM-CAL-004, E08 T83a; survey `E08-economy.md` §11): on its

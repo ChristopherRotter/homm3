@@ -54,6 +54,7 @@ pub mod shipyard;
 pub mod split;
 pub mod sprite;
 pub mod stats;
+pub mod tavern;
 pub mod text;
 pub mod town_gate;
 pub mod ui;

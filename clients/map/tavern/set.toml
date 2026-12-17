@@ -1,0 +1,132 @@
+# The map's tavern dialog (E24 M6 T6c1b; docs/epics/E24-design-m6.md §6.34; the runbook's "The
+# tavern"): each a situation of this folder (Red's hero stepped by `step` onto a Tavern's entrance,
+# the engine's two offers written into the original's first, `missing` emptying one), then `inputs`
+# at their milliseconds after the opening (`h3-map-view tavern`'s: `<ms>:hover`, `click`, `press`,
+# `rpress` a spot, an item's name (`recruit`, `thieves`, `cancel`, `gold`, `offer:<0|1>`, `title`,
+# `rumour`, `heroes`, `description`, `background`) or `x,y` on the screen; `<ms>:release`,
+# `rrelease`; `<ms>:key:<enter|escape|t>`) and `shots` (the screen compared at those milliseconds,
+# inside the dialog's box or a held hero screen's, the cursor's square at the pointer masked, and
+# the status line as the dialog holds it). `differing` the pixels ours draws otherwise; `closed`
+# the answer that closes it. drawn.txt holds ours' digests, rumours.txt the original's rumour as
+# ours took it (`--record`).
+
+[[dialog]]
+id = "open"
+situation = "tavern-red"
+step = "up"
+shots = [0, 132, 133, 199, 200, 265, 266, 1000]
+differing = 0
+why = "As it opens: the title, the rumour framed, the engine's two offers (the first selected), the price, Recruit enabled; the clip's frame 0 to 132 ms, frame 1 from 133, 2 from 200, 3 from 266, 14 at 1000."
+
+[[dialog]]
+id = "hints"
+situation = "tavern-red"
+step = "up"
+inputs = ["150:hover:recruit", "250:hover:offer:1", "350:hover:thieves", "450:hover:gold", "550:hover:cancel", "650:hover:title", "750:hover:790,595"]
+shots = [160, 260, 360, 460, 560, 660, 760]
+differing = 0
+why = "Each item's hint written into the status line (Recruit's the first offer's, the second offer's Select, the guild's, the price's, Cancel's, none, none off the dialog), the screen's line left empty (no whole redraw)."
+
+[[dialog]]
+id = "select"
+situation = "tavern-red"
+step = "up"
+inputs = ["150:hover:offer:1", "300:click:offer:1", "400:hover:recruit", "500:click:offer:0", "600:hover:790,595"]
+shots = [160, 310, 410, 510, 610]
+differing = 0
+why = "The second offer pressed: its frame and description, its Select on the screen at the whole redraw; Recruit's hint its; the first again."
+
+[[dialog]]
+id = "popup"
+situation = "tavern-red"
+step = "up"
+inputs = ["230:rpress:offer:1", "700:rrelease", "1000:hover:790,595"]
+shots = [240, 600, 701, 766, 900, 1010]
+differing = 0
+why = "The second offer's right press mid-period: selected, its view-only hero screen held (the clip paused at its frame 2); released at 700: the dialog whole again with Select on the screen, the clip's frame 3 at once and the next a period apart."
+
+[[dialog]]
+id = "right-other"
+situation = "tavern-red"
+step = "up"
+inputs = ["300:rpress:recruit", "350:rrelease", "400:rpress:gold", "450:rrelease", "500:rpress:cancel", "550:rrelease", "600:hover:790,595"]
+shots = [310, 410, 510, 610]
+differing = 0
+why = "A right press on Recruit, the price and Cancel: nothing (no item has a right-click text)."
+
+[[dialog]]
+id = "cancel"
+situation = "tavern-red"
+step = "up"
+inputs = ["300:click:cancel"]
+shots = [310]
+differing = 0
+closed = "cancel"
+why = "Cancel's click closes it."
+
+[[dialog]]
+id = "escape"
+situation = "tavern-red"
+step = "up"
+inputs = ["300:key:escape"]
+shots = [310]
+differing = 0
+closed = "cancel"
+why = "Escape closes it."
+
+[[dialog]]
+id = "enter"
+situation = "tavern-red"
+step = "up"
+inputs = ["300:key:enter"]
+shots = [310]
+differing = 0
+closed = "recruit 0"
+why = "Enter is Recruit's: the selected offer hired, the dialog closed (the hire is play's, T6c2)."
+
+[[dialog]]
+id = "poor"
+situation = "tavern-poor"
+step = "up"
+inputs = ["150:hover:recruit", "300:key:enter", "400:click:recruit"]
+shots = [0, 160, 310, 410]
+differing = 0
+why = "No gold: Recruit disabled (its frame 2), its hint TvrnInfo's first; Enter and a click nothing."
+
+[[dialog]]
+id = "full"
+situation = "tavern-full"
+step = "up"
+inputs = ["150:hover:recruit"]
+shots = [0, 160]
+differing = 0
+why = "Eight heroes on the map: Recruit disabled, its hint TvrnInfo's second with 8."
+
+[[dialog]]
+id = "missing-first"
+situation = "tavern-red"
+step = "up"
+missing = 0
+inputs = ["150:hover:recruit", "300:click:offer:0", "400:click:offer:1", "500:hover:790,595"]
+shots = [0, 160, 310, 410, 510]
+differing = 0
+why = "The first offer missing: neither portrait shown (the second's not given either, 0x5D80D0), the second selected; Recruit's hint none (the slot 0); a press on the missing one takes the slot alone."
+
+[[dialog]]
+id = "missing-second"
+situation = "tavern-red"
+step = "up"
+missing = 1
+inputs = ["150:hover:offer:1"]
+shots = [0, 160]
+differing = 0
+why = "The second offer missing: its portrait not shown, its hint none."
+
+[[dialog]]
+id = "wrap"
+situation = "tavern-red"
+step = "up"
+shots = [4999, 5000, 5065, 5066, 5133]
+differing = 0
+why = "The clip's last frame at 5000 and its first again at 5066 (it circles)."
+

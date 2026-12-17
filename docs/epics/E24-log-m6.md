@@ -1606,3 +1606,112 @@ for a skill the class weighs 0); no rule's outcome changes (the engine tests onl
   --scope map-client --with-original-data` with no failing step (exit 2 by design); `exe.py
   check` and `cited` (0 not covered).
 - **Left:** design-m6 §6.32's "Left"; T6c (the map Tavern) next.
+
+### M6 T6c1a — the tavern's rumour in the engine (2026-12-17)
+
+On `map-client/e24-m6-t6c1` (`master` merged in at 9a4fbab and 19fce5d: E12 T34a took the adventure
+part v36, the rumours' v37), T6c1's first part (MCL-Q222: the rumour modelled in the engine before
+the dialog). One worker agent read, asked, built and checked it, `cross-lane` into the adventure,
+server and town lanes' paths (the user's consent).
+
+- **Read** (design-m6 §6.33; `docs/exe/map.toml`, `structs.toml`): `rumour_pick_map` 0x4CCFB0
+  and `rumour_pick_special` 0x4CD170 whole (both unnamed until now), the two draws' sites
+  (`new_game_rumour_roll` 0x4C0451, `week_rumour_roll` 0x4C8D48), the map read's rumours
+  (0x4C29B9), the reset (`game_state_setup` 0x4CDF20, inferred), `rumour_terrain_texts`
+  0x6A5D24, the game's `rumour`, `rumour_texts_used` and `map_rumours` fields. Compared with
+  VCMI (develop's `NewTurnProcessor`) and the wiki's Tavern page.
+- **MCL-Q223** (asked, answered the same day by the user): the leader's texts rank the row after
+  their statistic (the fourth an unwritten row) and the Grail's direction reads the column alone:
+  both **fixed in both rulesets**, no quirk flag; the Grail's terrain told as the original (E09
+  decision 284 amended). MCL-Q222's text pick fixed in both as ruled.
+- **Built** (GAM-RUM-001 to -005): `h3_game::rumour` (`Rumour`, `LeaderStatistic`, `Region`,
+  the draw at the build and each week's first day, `rumour` the query), `Rumours` in the hero
+  pool's block, `h3_adventure::RumourParams` (`[params.rumours]`, the base pack's numbers),
+  `GameSetup::rumours` (the import), `GameQuery::Rumour` and `GameAnswer::Rumour` on the wire;
+  `StreamId::RUMOURS` (9) in `shared/e24-m6-t6c1` (merged into the branch so that it builds), with
+  ADR-0017 points 2, 4, 9 and `docs/06-security.md`. `TWN-STUB-25` lifted; no stub added.
+- **Versions:** protocol v149, game state hash v51, map import v41, adventure ruleset part v37
+  (content hash `0x37cafd4eb7bf5ecf`); 183 adventure goldens re-recorded (only hash and version
+  lines moved) and the two bot reports' engine line. **Bench:** `day-start-towns-36` +8.17 %
+  and `month-start-builds-36` +3.98 % against master in the same sandbox, re-baselined (the
+  week's rumour, a leader's guild values); `day-start-xl-144` +1.88 %, `random-play-economy-36`
+  +0.02 %.
+- **Told:** the adventure, server and town lanes' inboxes (2026-12-17).
+- **Checks:** `cargo fmt`, workspace clippy (`-D warnings`); `verify --scope adventure --summary`
+  with no failing step but `check-lane` (cross-lane by design) and coverage's four regions of
+  `master`'s own `setup.rs` (the adventure TRAPS' known gap; a first run's `rumour.rs` return
+  region fixed); `check-lane --cross-lane` ok; the bench gate over all 46 adventure workloads
+  (four re-baselined, above; every other inside +2 %); the tests of `h3-protocol` (288),
+  `h3-server` (206; `tests/record.rs`' army-dialog hashes moved) and `h3-sim` (168); `h3
+  adventure verify` over the 183 goldens (the three shipped maps' with the original data);
+  `exe.py check` and `cited`. No `clients/` code changed.
+
+### M6 T6c1b — the tavern dialog, read, drawn and recorded (2026-12-17)
+
+On `map-client/e24-m6-t6c1` after T6c1a (`master` merged in at c662baf: #1726's `StreamId::RUMOURS`
+and sub2's M7 T8b, the press samples). One worker agent read, built, recorded and checked it (its
+first run stopped by a VM restart after its first commit; resumed from the disk). Play is T6c2's.
+
+- **Read** (design-m6 §6.34; `docs/exe/map.toml`, `structs.toml`): `tavern_dialog` 0x5D7EC0 whole,
+  its constructor `tavern_dialog_create` 0x5D70B0, its procedure `tavern_dialog_proc` 0x5D7B30 whole
+  (until now read at its guild's button), `tavern_dialog_hint` again (its redraw without the
+  screen), the vtable's `tavern_dialog_delete` 0x5D7880, `tavern_dialog_show` 0x5D7E20 (the clip)
+  and `tavern_dialog_hide` 0x5D7E70; the site 0x5D80D0 (the second portrait's slip); TvrnInfo's
+  table 0x6A5E40; the dialog's fields +0x60, +0x64, +0x6C. Probed under Wine before the build: the
+  clip's frames by the millisecond, its pause and resume around a held hero screen, the hover off
+  the dialog, a missing offer.
+- **MCL-Q224** (the hints written but never shown until a whole redraw) and **MCL-Q225** (the
+  second offer's portrait not given after a missing first), asked with options, both built either
+  way (`Bugs::Original` the recordings', `Bugs::Fixed`): play's to settle in T6c2.
+- **Built** (design-m6 §6.34 "Built", *provisional*): `h3_ui::tavern` (common, additive: the
+  layout, the selection, the hints and the screen's line, the presses, the hotkeys, the clip's
+  clock, the press samples); `h3_map_view::tavern` (the keys `map.tavern.*` and the families
+  `tavern-rumour`, `rumour-region`, `rumour-terrain`; the offers, the rumour's five kinds,
+  Recruit's refusals with the town's visitor as a parameter, a tavern hero's facts) and
+  `hero::tavern` (the view-only held screen, `Screen::view_only`); `h3-map-view tavern`; the
+  layout's `[tavern]`; the harness's `h3map.py tavern`, its runbook section and Python tests
+  (`TavernSet`); `TVRNINFO` in the battle client's tables test.
+- **Recorded** (each twice under Wine, every shot exact; `clients/map/tavern/`, three situations):
+  thirteen recordings, 51 shots (design-m6 §6.34 "Recorded"); text rumours alone (the original's
+  own, given to ours). The first runs found the dialog read on top a millisecond after the
+  clip began (the harness sets the opening by the clip's first change since), the original's
+  cursor left drawn at earlier points (masked), and ours' right release redrawing with no held
+  screen (fixed); then the two kept runs. **Not recorded:** the town's Tavern (sub2's, its inbox told), a rumour of another
+  kind, the guild's button (play's), a computer's dialog.
+- **Sounds:** none of the dialog's own; its buttons' press through `h3_ui::press`
+  (`button_press`'s row names the tavern); `scripts/exe.py sounds --check` passes.
+- **Told:** `sub2/QUEUE.md`'s inbox (the town's Tavern: the module, `visitor`, the rumour's
+  query, the guild at the viewer's tavern count). MCL-Q224, MCL-Q225 in `docs/OPEN-QUESTIONS.md`.
+- **Checks:** `cargo fmt`, the client workspace's clippy (`-D warnings`); the tests of `h3-ui` (the
+  tavern's 10), `h3-map-view` (`tests/tavern.rs`, 4; the layout's and the hero screen's tests
+  updated) and `h3-map-client` (the texts' keys; the two scripted games' hashes moved by T6c1a's
+  game state hash v50, the same games, pinned from the replays); the harness's Python tests
+  (`TavernSet`, 4); `h3map.py tavern` twice (13 of 13 `ok`, 51 shots exact) and `--drawn` (13
+  `same`); `h3map.py drawn` in full (every situation, still, window and sequence the same but the
+  20 scripted sequences, not drawn without the engine's binaries in the sandbox);
+  `verify-once.sh clients --base origin/master`: `verify-once: clients verified (sandbox) code
+  7e188cab5a5387cc8e55f3d781e8b07c58251a83 on c6bcbb5aa841a7b9c7cab25a0f62d55904fb49ef` (an
+  earlier run found the hero test's screen without `view_only`, a test's clippy, the texts' and
+  layout's tests and the scripted hashes, then six regions); `check-lane --cross-lane` ok (the
+  client lane's one file: `TVRNINFO` in the battle client's tables test); `verify --scope
+  map-client --with-original-data` with no failing step but `check-lane` (by design) after
+  `check-exe-map`'s two cited addresses were mapped (`rumour_texts` 0x696D9C,
+  `tavern_selected_hero` 0x6AA628); `exe.py check`, `cited` (0 not covered) and `sounds --check`.
+- **M6 T6c1 merges (2026-12-17):** `master` fd9addd7 (E12 T34b took protocol v147) and then
+  97987a4c (E24 M8 T6c took protocol v148 and game state hash v50): the rumour's query is
+  **protocol v149**, its hero pool block **game state hash v51** (ADR-0017 point 9's line is the
+  shared lane's); the inboxes kept on both sides. The 183 adventure goldens re-recorded from their
+  commands (only hash and version lines moved; all 183 `h3 adventure verify` ok), `h3-server`'s
+  `tests/record.rs` pins and `h3-map-client`'s two scripted games' hashes re-pinned (the same
+  commands and days); the bot reports unchanged. Bench: `day-start-towns-36` re-baselined at
+  3 639 407 (+8.58 % on `master` fd9addd7's 3 351 935 in the same sandbox: the week's rumour,
+  `rumour::weekly` 7.62 % inclusive, every other counted function the same code); after the
+  second merge 3 638 862 (+8.58 % on 97987a4c's 3 351 399); the other 49 workloads inside the
+  gate (`fork-xl-144` +1.83 % equals `master`'s own count). Checks: `cargo fmt` and clippy
+  (`-D warnings`, root and `clients/`), the tests of `h3-protocol` (299), `h3-server` (207),
+  `h3-game` (1096), `h3-sim` (168); `sounds --check` (the tavern's press samples by
+  `h3_ui::press::Samples`, M7 T8b's convention); `verify-once.sh clients --base origin/master`:
+  `verify-once: clients verified (sandbox) code dca4ff7c7f72997c66a7a8d6710809918d69e6d6 on
+  05b1f913a87f225c2c4824d219d8a42b5356b52c`; `check-lane --cross-lane` ok; `verify --scope
+  map-client --with-original-data` with no failing step but `check-lane` (by design).
+- **Left:** design-m6 §6.34's "Left"; T6c2 (play) next.
