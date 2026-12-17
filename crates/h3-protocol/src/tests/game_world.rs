@@ -269,3 +269,44 @@ fn a_world_view_is_told_its_caster_s_owner_with_the_map_s_pictures_of_its_ground
 const fn anchor_of(p: Pos) -> EnginePos {
     EnginePos::new(p.x, p.y, p.level)
 }
+
+// covers: ADV-INF-010, ADV-INF-011
+#[test]
+fn every_sight_kind_and_owner_maps_to_the_wire() {
+    use h3_adventure::{SightKind as Kind, WorldSight as Sight, WorldView as View};
+    let (rules, setup, replay) = one("duel-s3560-d28");
+    let state = replay.new_game(&rules, &setup).unwrap();
+    let ore = h3_kernel::handle::Handle::from_raw(2);
+    let kinds = [
+        Kind::Pile(ore),
+        Kind::Mine(ore),
+        Kind::AbandonedMine,
+        Kind::Artifact,
+        Kind::Hero,
+        Kind::Town,
+    ];
+    let sights = (0u16..).zip(kinds).map(|(x, kind)| Sight {
+        pos: EnginePos::new(x, 0, 0),
+        kind,
+        owner: (x % 2 == 0).then(|| PlayerId::new(1)),
+    });
+    let engine = View {
+        sights: sights.collect(),
+        ground: Vec::new(),
+        flat: Vec::new(),
+    };
+    let view = world_view(&engine, state.adventure().map());
+    let told: Vec<(u16, SightKind, Option<u8>)> = (view.sights.iter())
+        .map(|s| (s.pos.x, s.kind, s.owner))
+        .collect();
+    let expected = [
+        (0, SightKind::Pile { resource: 2 }, Some(1)),
+        (1, SightKind::Mine { resource: 2 }, None),
+        (2, SightKind::AbandonedMine, Some(1)),
+        (3, SightKind::Artifact, None),
+        (4, SightKind::Hero, Some(1)),
+        (5, SightKind::Town, None),
+    ];
+    assert_eq!(told, expected);
+    assert!(view.grounds.is_empty() && view.ground.is_empty() && view.flat.is_empty());
+}

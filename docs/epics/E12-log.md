@@ -2035,4 +2035,6 @@ between `SpellCast` and `HeroChanged`, again at a second cast, projected to the 
 file out of sight; the view equals the engine's packed, the ground exactly Red's unexplored tiles
 with their terrain, the pictures the map's records, the decoration and the flat objects in the
 map's order with the map's templates; View Air twice with no ground; Blue told nothing; a session
-without pictures) and `game_event.rs`' round trip; `h3-map` `view.rs`' told checks take the event.
+without pictures; and every sight kind and owner mapped, which CI's coverage asked for on #1725's
+first run: the duel's unexplored tiles hold no mine, artifact or town) and `game_event.rs`' round
+trip; `h3-map` `view.rs`' told checks take the event.
