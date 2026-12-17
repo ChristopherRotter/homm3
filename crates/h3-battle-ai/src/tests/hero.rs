@@ -16,6 +16,7 @@ use super::{
     ruleset_as, setup, spell,
 };
 use crate::hero::{self, Hero, Valued};
+use crate::retreat::Asker;
 use crate::spells::{Candidate, SpellContext};
 
 const ATTACKER: BattleSide = BattleSide::Attacker;
@@ -48,7 +49,7 @@ pub(super) fn cast(state: &BattleState, r: &BattleRuleset) -> Option<Command> {
         state,
         r,
         (state.active().unwrap(), side),
-        (false, &[]),
+        (Asker::default(), &[]),
         &mut Rng::from_seed(5),
     )
     .map(|(_, cast)| cast)

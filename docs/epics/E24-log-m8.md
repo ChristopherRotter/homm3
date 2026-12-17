@@ -1276,3 +1276,263 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   system's answer of Blue's level-up, Red's End Turn, Blue's ended by the server.
 - **Tests:** design §8.38. Clippy (the map client's crates and h3-ui, all targets) and fmt;
   h3-ui's, h3-map-view's and h3-map-client's tests; h3-map-view's lines and regions 100 %.
+
+### M8 T6c — Auto Combat over the wire; Quick Combat as the original's mark (2026-12-16)
+
+- **The cut:** kept whole by the user, one `cross-lane` pull request (offered: two, three,
+  whole); the shape the user's (the queue). `master` 4f9cbdf at the start. Built in four stages
+  (*provisional*): the reading and design, the engine, the wire and the server, the client.
+- **Stage 1, the reading and the design** (design-m8 §8.39; `docs/exe/map.toml`: six entries
+  amended, two new). Read: a hidden battle's every stack plays itself (`stack_automatic`
+  0x474BF0, `active_stack_automatic` 0x474BA0, the computer's action 0x477EE0); a human's hero is
+  cast for whatever Combat Auto Spells (`ai_hero_cast_turn` 0x422E5E); the question and the offer
+  are asked of a human's side by its player alone (0x477F1F), each answer tested one way
+  (0x477FBF, 0x4781F5: a deadline's 9999 retreats); the tactics flag clears a human's phase only
+  in a shown battle (`battle_start` 0x462C76 to 0x462D0D); no sound, fade or music
+  (0x462A78, 0x462F63), the result window over the map (`battle_end` 0x47780F), the aftermath
+  unchanged; `battle_is_hidden`'s 158 sites classed (rules: the above and `battle_winner`
+  0x4762F0); the setting's message 1009 (`system_options_run`, `network_send` 0x5545F0, the
+  receiver 0x406283: the sender's record's +0xE4, nothing else). Decided: the player's setting
+  and its command in `h3-game` (any time, not in `legal_commands`), the hidden rule GAM-BAT-017,
+  GAM-BAT-009 and -015 amended (the human sides' retreat facts); protocol v146's `GameAuto`,
+  `GameAutoAnswer`, `GameAsked`, `Bot::human`, the session's hidden step and its clocks; the
+  client's `Remote::auto`, the setting sent where it differs, the hot seat's hidden battle, the
+  window's question boxes and result window over the map; the runner `quick.online.window.sh`.
+  New: `MCL-Q110` (a deadline's question retreats; building (a): a run-out answers Cancel),
+  `MCL-Q111` (the human sides' retreat facts; building (a')), `MCL-Q112` (a quick combat's frames
+  over the wire; building (a)).
+  The user answered all three the same day as recommended: MCL-Q110 (a), MCL-Q111 (a'), MCL-Q112
+  (a) (moved to `QUESTIONS-ANSWERED.md`).
+- **Stage 2, the engine** (`cross-lane`: adventure, ai, town's tests, server's `h3-protocol` and
+  `h3-server`, the clients' matches; design-m8 §8.39, "As built (stage 2)"). `h3-game`:
+  `PlayerState::quick_combat` (off; `GameState::quick_combat`, `set_quick_combat`),
+  `GameCommand::QuickCombat { on }` (the actor's own at any time while the game runs: `apply`
+  passes the level-up's hold and checks no end for it; `UnknownPlayer`, `NotForSystem`,
+  `GameOver`; never in `legal_commands`), `GameEvent::QuickCombatSet` (its player's alone),
+  `GameObservation::quick_combat` (the viewer's own; a world keeps the viewer's alone),
+  `GameEvent::BattleStarted::hidden`. `start_battle`: hidden when every human side's player has
+  it on (GAM-BAT-017 new; GAM-BAT-016 amended as its no-human case), decided before the tactics,
+  which a hidden battle keeps (GAM-BAT-009 amended); every side with a hero gets its retreat facts
+  (GAM-BAT-015 amended, MCL-Q111 (a'); CPU-ANS-011's summary noted). Game state hash v50; replay
+  format v41 (`<player> quick-combat on|off`); protocol v146 begun (the wire's mirrors: the
+  command, the event, the observation's field, `hidden` with serde's default, the fold); the
+  session's bounds count the command against nothing (its bound is stage 3's). Tests:
+  `tests/quick_combat.rs` (out of turn, unchanged, the projection and the observation, the hash,
+  the world; refused for an unknown player and the system, never listed), the level-up's hold
+  (`level_ups.rs`), the game's end (`end.rs`), the hidden rule's table and its kept mark, a hidden
+  battle of two humans ended by the simulation past round 30 beside the same battle shown going
+  on (`battles.rs`), the phase kept in a hidden battle (`manage.rs`), the human sides' facts and a
+  take-over's (`computer/battle/tests.rs`), the wire's mapping and fold (`h3-protocol`), the
+  replay text (`h3-files`). The 183 golden adventure replays re-recorded from their commands (hash
+  lines and versions alone), `h3-server`'s `tests/record.rs` pin. Bench (master `dddaeaf22`
+  measured in the sandbox): `siege-towns-36` re-baselined, +274 % on master (3 154 983 → 11 792
+  549 Ir: `computer::retreat_facts` 73 % of the siege's step, about 540 000 Ir a battle with a
+  human hero, `start::valued`'s record of the player), the `random-play-*` workloads under +0.9 %;
+  `fork-xl-144` re-baselined, −5.1 % on master (glibc's `_int_free` and `_int_malloc` −21.6 M after
+  `PlayerState`'s field, its clone out of `AdventureEnv::fork` +1.8 M net; `fork-sea-xl-144` and
+  `fork-meeting-xl-144` +0.46 % on master). Left: stage 3 (the session's hidden step, `GameAuto`,
+  the run-out by `Decision::human`, the command's bound), stage 4 (the client; the pinned client
+  hashes moved by v50 alone, the commands and days the same: `h3-map-client`'s `script::tests`
+  `judgement_day_s_game_…` now `0x7bc8_3803_7422_29d9` and `the_town_game_plays_to_day_9_…`
+  `0xc68e_e8ae_3f9c_aef2`, their window files to run again; every other client test passes).
+- **Stage 2b, the facts at the host's decision** (the user, 2026-12-16, refining MCL-Q111;
+  `cross-lane`: adventure, battle, ai's docs). Stage 2's facts at every battle's start cost about
+  540 000 Ir a battle with a human hero, and every RL battle (the batches mark both sides human)
+  paid for facts nothing there reads. `start_battle` back to `master`'s rule (a computer side's
+  facts and question, `wanted` every side's); `GameState::battle_retreat_facts(&self, rules,
+  player) -> Option<RetreatFacts>` (the side `player` owns in its battle: its hero's facts as the
+  start computes a computer side's, a siege's town found by the battle's tile as `end_battle`
+  finds it, `wanted` the battle's own; no state added); `h3_battle_ai::Decision::facts(self,
+  RetreatFacts) -> Self` (the retreat test, the stack's and the hero's cast's, reads them in place
+  of the battle's; `retreat::Asker` carries the `human` flag and the facts). Tests: the query (a
+  computer side's facts the battle's own, a human side's battle default and its hero's by the
+  query, a siege's town left out, a take-over's side neither), the decision (`tests/retreat.rs`:
+  with the battle's default no question; with the facts the question and the offer, the same
+  answers and draws as a battle keeping them, the hero's cast's too). GAM-BAT-015's and
+  CPU-ANS-011's amendments rewritten, BAT-AI-024 names the builder; design-m8 §8.39 (as built 2b;
+  `Bot::human` and `Local::auto_choice` pass the facts), MCL-Q111's refinement, the inbox notes
+  (the town lane's dropped: its test is `master`'s again). `master` 883af0277 merged: T6c's wire
+  is protocol v146 (E12 T31 and E24 M6 T5f2 took v144 and v145), three inboxes kept both entries.
+  Bench (`master` 883af0277 in the sandbox): `siege-towns-36` back to `master`'s baseline, 3 155
+  141 Ir against `master`'s 3 154 983 (+0.005 %); the twelve `random-play-*` within 0.005 % of
+  `master`; `fork-xl-144` back to `master`'s baseline too (390 100 025 Ir against `master`'s 388
+  300 025, +0.46 %; +1.83 % on the file, stage 2's −5.1 % not measured again). The 58 golden
+  adventure replays with a human hero's battle re-recorded from their commands (hash lines alone;
+  the other 125 unchanged).
+- **Stage 3, the wire and the server** (`cross-lane`: server's `h3-protocol` and `h3-server`;
+  the map client's `h3-map-client` `hot_seat::number`, one arm; design-m8 §8.39, "As built
+  (stage 3)"). `master` 3cb54e8 merged first: #1717 took protocol v146, T6c's wire is **v147**
+  (master's paragraph kept, T6c's after it; the ai lane's inbox kept both entries; game state
+  hash v50 unchanged, master's 49 left as it was; `h3-game` 1 077, `h3-protocol` 287, `h3-server`
+  206 tests passed on the merge, no replay moved). The wire: `ClientMessage::GameAuto { seq,
+  cast }`, `GameAutoAnswer { seq, ok }`, `ServerMessage::GameAsked { n, seq: Option<u32>,
+  question }` (`wire::game::GameQuestion::{Retreat {}, Offer { price }}`), `GameReject::
+  QuestionOpen {}`, `NoQuestion {}` (`NotHost {}` existed, SetSpectators': reused, its doc
+  amended). `session::Bot::human(state, ruleset, (side, facts), legal, asking) ->
+  Result<Command, GameQuestion>` (`session::Asking::{Turn { cast, may_ask }, Answer { asked, ok
+  }}`), by default `Ok(self.command(..))`; `h3-server`'s `ComputerBot::human`:
+  `Decision::new(.., Sight::AllSeeing, ..).human().facts(facts)` whatever the offer's sight, the
+  in-process host's `auto_choice` and `answered`. `session/game/auto.rs` (new): `Kept` by player
+  (the battle, its facts from `battle_retreat_facts` at the host's first decision there, the
+  default without a hero; `may_ask`; the open question with its message's number), dropped after
+  every accepted command whose battle is no longer the player's or whose player is no human (the
+  hand-over drops a question); `GameAuto` and `GameAutoAnswer` (`seat_auto`: unseated, resend,
+  `NotStarted`, `NotHost`, `NoBattle` or `NoQuestion`, the question's gate, `NotYourSide`, then
+  the choice tried as `tried` orders it: Defend, the side's legal commands but a retreat and a
+  surrender, each by `apply_engine`, the bounds checked; the first accepted is the seat's
+  numbered command); `GameSession::hidden` (`drive`'s step 4, after the run-outs: a hidden
+  battle's human side to act without an open question, in a game with a computer, decided `Turn {
+  cast: true, may_ask }` and played as `Actor::Player`, journaled `GameEntry::Command`; a question
+  told `GameAsked { seq: None }`, no command, the drive goes on); `auto::run_out` (step 3 for a
+  human's side with a computer: an open question's `Answer { asked, ok: false }`, `may_ask`
+  cleared, else `Turn { cast: true, may_ask: false }`; Defend first should a computer ask);
+  `GameAsked` told again after a join's snapshot; `GameTurn` withheld from a side the host plays
+  or whose question is open; a seat's battle command then `QuestionOpen`. The settings' bound
+  (`bounds.rs`, `Counted::Setting`): a seat's `QuickCombat` commands in one day of the game
+  against `per_turn` (`[limits] commands_per_turn`), `TurnLimit` beyond (the server's docs and
+  `server.example.toml`). Tests: `h3-protocol`'s `tests/game_auto.rs` (8: a request played as the
+  seat's numbered command to the battle's end with the facts given, a refused choice replaced by Defend, a resend, a restore with a
+  computer that must not be asked; the refusals; the question alone, `QuestionOpen` for a request
+  and a battle command, another seat's `NoQuestion`, told again at a join without a battle turn,
+  the Cancel's action numbered and `may_ask` false after it, `Stale`; the OK's Retreat, the offer
+  asked in reply to the answer and its OK's Surrender; a hidden battle of two humans played to its
+  end as their commands, `BattleStarted::hidden`, the battle's snapshots, no battle turn, both
+  settings out of turn journaled, a restore; its question holding the battle across a clock
+  reading, another seat's `NoQuestion`, each human asked once; a question's chess-clock run-out
+  answered `Answer { Retreat, false }` then only `Turn { cast: true, may_ask: false }`, every
+  command the system's, never a retreat or a surrender; the settings' bound by day, an unknown
+  player the engine's), the wire's lists (`tests/wire.rs`: the round trips and the JSON form;
+  `tests/game_command.rs`: the session's two new codes; `tests/session.rs`: a battle's seat
+  refused both, `NotSeated`); `h3-server`'s `tests/whole_auto.rs`
+  (`ComputerBot::human` as `Decision::human`: on `taverns-surrenders-s1`'s second battle with a
+  keeper's facts the question, the action without it with the same draws, the default facts
+  asking none, the Cancel's action, the OK's Retreat, the offer's two answers).
+  Checks: `verify --scope server --with-original-data` passes every step but `check-lane` (a
+  `cross-lane` branch; `check-lane --cross-lane` ok), `h3-protocol`'s coverage 100 %, the
+  `session-random-play-full` bench within its gate; clippy, the workspace's and the clients'
+  `cargo check --all-targets` clean.
+  *Agent's calls* (§8.39 amended): `GameAsked` numbered and recorded (the record player's box;
+  the design named no `n`); an open offer's run-out answers its Cancel too, the Retreat (the
+  human said OK to leaving; MCL-Q110 (a) read literally, *provisional*); a request all of whose
+  tries are refused tells the last refusal (none expected: Defend is legal for a side to act).
+  Left for stage 4: `Remote::auto` sends `GameAuto { seq, cast }` and `GameAutoAnswer { seq, ok
+  }`, reads `GameAccepted` and `GameAsked { n, seq, question }` (mapped to `h3_battle_client::
+  live::Question`), a hidden battle's `GameAsked { seq: None }` (its answer the seat's next
+  number), the question told again after a join; the rejections `QuestionOpen`, `NoQuestion`,
+  `NotHost`; the client's Quick Combat setting sent as `GameCommand::QuickCombat`.
+  **For the shared/ pull request** (`docs/06-security.md`, "Hosted games", after "The leaving
+  seat"): "- **Auto Combat and the hidden battle** (E24 M8 T6c, protocol v148; `session::game`'s
+  `auto`, `h3-server`'s `ComputerBot::human`): a seat's `GameAuto` names no side and no player:
+  the server's computer decides the seat's own side, to act, as the original's computer as of a
+  human's side (all-seeing, from the game's secret stream, never journaled), and plays it as the
+  seat's numbered command, validated as any (the bounds, the engine); its question (`GameAsked`)
+  is the session's to keep, answered only by that seat's `GameAutoAnswer` (another seat's, or none
+  open: `NoQuestion`), never by a payload's question or price; a refused choice is replaced by
+  Defend or another legal command, never by a retreat or a surrender the human did not answer
+  for. A hidden battle's human sides (Quick Combat) are played by the server as their players'
+  commands (journaled, re-run by a restore without the computer), its question holding the
+  battle until the seat answers or its time runs out (answered as its Cancel); a human side whose
+  time ran out is played without the question. Tests: `h3-protocol`'s `tests/game_auto.rs`,
+  `h3-server`'s `tests/whole_auto.rs`." And in "The whole game's time and bounds", after "a
+  Hill Fort's upgrades, a hire dialog's and a University's purchases; leaving the window, as every
+  other answer, never)": "; since E24 M8 T6c (protocol v148) a seat's Quick Combat settings in one
+  day of the game too (sent out of its turn as well)".
+- **Stage 4a, the client's build and its tests** (`h3-map-client`, `h3-map-view`; design-m8
+  §8.39, "As built (stage 4a)"). `Remote::auto` (`MCL-STUB-31` lifted, its stub entry gone):
+  `GameAuto`/`GameAutoAnswer` numbered as the seat's next, taken by the acceptance or the
+  rejection, a `GameAsked` in reply taking none (the battle seat's own number kept for the reused
+  one: `seat_number` the latest); `NoBattle` gives `AutoPlayed::Nothing`, any other refusal the
+  new `AutoPlayed::Refused` (told the seat as its turn's). `Host::auto`'s number optional (none:
+  the host's, a hidden battle's answer). `Local`: `Kept` per human in its open battle (the facts
+  from `battle_retreat_facts` at the first decision, `may_ask`, the open question; dropped by the
+  settle), `auto_choice`/`answered` with `.facts(..)`, the settle's hidden step after `sides`
+  (`Local::hidden`: Auto Combat's turn with the cast, a question stopping it as `Told::Asked`).
+  `Seats`: `quick_combat(on)` (each human seat whose view differs, its turn awaited after),
+  `hidden_question`, `answer_hidden`, `fight_over`; a server's `GameAsked { seq: None }` kept as
+  the fight's question; a battle over counts as none for `owes_turn`. Play: the setting sent at
+  play's start (a hot seat's every human, a server's seat after its first observation) and at
+  the system options' close (`Session::dialog_closed` now fallible). `h3-map-view`: `Fight::hidden`
+  and `Defend::hidden` (`Hidden`: its questions and its result window with their milliseconds),
+  `Phase::Hidden` (`Loop::hidden_out`: no fade, the battle asked of the host at once,
+  `BattleAsked::hidden`, nothing in `battles`), its boxes over the map one after another
+  (`Told::Hidden`, `Told::HiddenResult`; the result's tune `Sound::tune`), `Loop::hidden_ask`,
+  `hidden_asked`, `add_hidden_answer`, `hidden_key` (the record player's key, `director`). The
+  window (`crate::hidden`): a pass per frame while a hidden battle is asked (the answer played, a
+  question laid out from the battle's first snapshot's hero, `boxes::question`'s text, the gold
+  `message_box_picture` 6), its end through the shown battle's return with nothing hosted (no
+  sound lent, no `BattleClosed`, the mouse kept), the result window laid out by
+  `h3_battle_client::results::window` from the battle's first and last snapshot
+  (`layouts/battle.toml` read at play's start); a record's boxes laid from the record before
+  the director runs (`hidden::record`). Tests: `h3-map-view` (a record's boxes and keys with the
+  tune, the host's live question and result as the headless loop's, the defended one's result
+  over the waiting view), `hot_seat` (a hidden battle played to its win, the question's Cancel
+  and OK), `remote::tests::auto` (Auto Combat won, the question's Cancel and the offer, the
+  setting, a hidden battle won with no seat, its question and offer answered; the loopback's
+  `Asker`), play's dialogs test (the setting at the close). `script::tests`' two pinned hashes
+  re-pinned: only the hash moved (`0x7bc8_3803_7422_29d9`, `0xc68e_e8ae_3f9c_aef2`, the commands
+  and days the same). Left for 4b: the runners and the reference; `crate::hidden`'s window code
+  and a record's boxes run in no test (no window, no installation in the unit tests);
+  `h3-map-view play` and `connect --window` lend no dialogs, so a runner sets Quick Combat only
+  through the shell's (or a flag 4b adds).
+- **Stage 4b, the window runs, the reference, the checks** (design-m8 §8.39, "As built (stage
+  4b)"). `master` 033b30f merged first (E12 T33's Disguise on the quick view: no protocol or hash
+  change; the ai lane's inbox kept both entries; `h3-game` 1 082 tests passed, `h3-map`'s
+  Disguise tests), and after the window runs `master` fd9addd (#1723 and others): E12 T34b took
+  protocol v147, so **T6c's wire is v148** (master's paragraph kept, T6c's after it, v148 wherever
+  T6c names its version, the `shared/` lines below included); the game state hash v50 and the
+  client's two pinned hashes unchanged (`script::tests`); the inboxes kept both entries (the ai
+  lane's without E12 T32's and T33's, which `master` archived), `QUESTIONS-ANSWERED.md` both;
+  `judgement-day.window.txt` took `master`'s M7 T8b Enter (Red's day-1 box) and T6c's pin;
+  `h3-protocol` 297, `h3-server` 207 tests, the adventure replays and `script::tests` passed. **The switches** (*provisional*; a seat's window and `play` lend no system
+  options): `connect --quick-combat <day>` (`Remote::plan_quick_combat`,
+  `Online::quick_combat_due`: at the drop's moment, the view's first pass at the day outside its
+  battle, `Seats::quick_combat(true)` as the system options' close sends a change; the line
+  `day <d>: Quick Combat on (<n> sent)`) and `play --quick-combat` (every human from the start);
+  `h3play.py run --quick-combat`. **A fix the runner found:** the hidden battle's result window
+  and question box showed the battle client's keys (`result.title`, `hero.base:mephala`): the
+  map's catalogue holds none of the battle's keys; `hidden::catalogue` builds the battle client's
+  (`h3_battle_client::log::catalogue` over its tables, the installation's archives and
+  executable), read at the window's start with the battle tables (`hidden_texts`) and by a
+  record's boxes (`paint::Record::install`). **The runner** `clients/map/games/quick.online.window.sh`
+  (`quick.online.toml`, `.window.txt`; untimed; Blue headless to day 3) **passed**, again after
+  `master` fd9addd's merge: Red's window 170 of 170 frames read back exact, 195 of 195 afresh, 172
+  of 172 changes the headless loop's; both records the server's (Red messages 1 to 55, Blue 1 to
+  31). Day 1: the battle hosted, A at
+  Red's first turn (the Auto Combat button's pixel awaited), the server's computer playing Red's
+  side to the victory as its numbered commands (`0 battle shoot 1 49`, `0 battle shoot 2 148`,
+  seq 2 and 3); day 2: `0 quick-combat on` numbered (seq 5), the step onto 15 Peasants hidden:
+  nothing hosted, Red's battle commands unnumbered (the host's), the result window over the map;
+  day 3: the step onto 50 Royal Griffins hidden, **the question reached**: the hero given 2000
+  experience (the retreat test's floor, BAT-AI-024; its Tavern town the standard set's), the
+  server asked Red at its first stack's action (GENRLTXT 414 over the map: "Mephala feels that
+  the odds are overwhelming"), the OK the Retreat as Red's numbered command (seq 9), the result
+  window (the retreat's text, 3 Archers lost). **The offer** is not reached in a real game
+  cheaply: against monsters the OK retreats at once (no surrender to a side without a hero); it
+  needs an enemy hero, a battle of Red against Blue's hero with Red's Quick Combat on (both
+  humans' settings for a hidden one), left to the session tests (`tests/game_auto.rs`,
+  `remote::tests::auto`). **The hot seat** under Xvfb (`quick.window.txt` on `seq-battle-won`'s
+  map, `--humans 0 --quick-combat`): the hidden battle won, its result window over the map; 57 of
+  57 frames exact, 63 afresh, 59 of 59 headless; the replay `0 quick-combat on` first.
+  `MCL-STUB-40` (a hot seat's hidden question is no frame, so its record holds none) registered.
+  **The reference** (the harness's new sequence option `quick_combat`, `h3mem.QUICK_COMBAT`
+  0x69877C; the sequence `battle-won-quick`: `seq-battle-won`, `hero_speed` 4, seed 7, Up at 100,
+  Enter at 900, 1 600 ms, run by `h3map.py frames --only battle-won-quick --sequences <file>
+  --no-check`, not in `sequences.toml`): the original shows no battle, its result window over the
+  map from 300 ms, not darkened. Against the hot seat's shot (5-6-5): every pixel the same but
+  the clip's slot (30 717 pixels: the original plays the victory clip there, a change every 66
+  ms from 300 to 833 ms) and the original's cursor at (700, 300) (88). `MCL-STUB-41` (the clip
+  over the map) registered.
+  **The window files** (the hash moved by v50 alone): `judgement-day.window.txt` run again before
+  and after `master` fd9addd's merge (its M7 T8b Enter taken): 128 commands, day 8,
+  0x7bc83803742229d9 (`script::tests`' pin), each of the 16 views read back exact, afresh and
+  the headless loop's; `town-game.window.txt` run again: 103 commands, day 9, 0xc68ee8ae3f9caef2,
+  17 views of 17; their headers and their scripts' re-pinned. The first judgement-day run after a
+  VM restart fell out of step from its start (the window's first view 35 s late, the LODs read
+  from a cold disk cache); with the cache warm it passed (`TRAPS.md`). **The checks:**
+  `scripts/verify-once.sh clients --base origin/master` all gates passed (`clients verified
+  (sandbox) code a54505d7833746be43d46e1f5969b04901e1aea2 on d79a481afa98505fef6db8904123ddb059588dc0`;
+  after a `cargo fmt` of `remote/tests.rs`); coverage 100 % of lines, regions and functions over
+  the covered crates (`engine/played.rs` 1044 and 1046 covered: no gap); `h3map.py drawn`: 56
+  situations and the sequences, 0 not the same; `cargo xtask check-lane --cross-lane` ok; the
+  scoped verify with the original data passed every step but `check-lane` (a `cross-lane` branch,
+  by design).

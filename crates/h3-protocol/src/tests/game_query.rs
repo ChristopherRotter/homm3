@@ -497,7 +497,7 @@ fn the_thieves_guild_is_the_engines_for_the_asking_player() {
 // covers: GAM-RUM-005
 #[test]
 fn the_rumour_is_the_engines_for_the_asking_player() {
-    // E24 M6 T6c1a (v148): the rumour a seat asks for is `h3_game::rumour` for its player, on the
+    // E24 M6 T6c1a (v149): the rumour a seat asks for is `h3_game::rumour` for its player, on the
     // wire by `rumour`; none outside the player's turn or without a Tavern, and none for a player
     // not in the game; before each of the golden replays' first 30 commands.
     let (mut shown, mut none) = (0, 0);
@@ -523,7 +523,7 @@ fn the_rumour_is_the_engines_for_the_asking_player() {
 // covers: GAM-RUM-001
 #[test]
 fn a_rumour_goes_by_its_kind_and_numbers() {
-    // E24 M6 T6c1a (v148): a player by its id, a region by its place in the names' order (from
+    // E24 M6 T6c1a (v149): a player by its id, a region by its place in the names' order (from
     // the north clockwise, the centre last), a terrain by its handle, a statistic by its name.
     let engine = [
         h3_game::Rumour::Text { row: 7 },

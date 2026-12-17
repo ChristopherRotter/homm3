@@ -100,7 +100,8 @@ use h3_map_view::hero::Held;
 use h3_protocol::codec;
 use h3_protocol::wire::game::{
     AdventureEvent, ArmyStack, Decision, GameAnswer, GameClock, GameCommand, GameEvent,
-    GameObservation, GameQuery, GameRecordHeader, GameReject, GameResult, HeroFacts, Pos,
+    GameObservation, GameQuery, GameQuestion, GameRecordHeader, GameReject, GameResult, HeroFacts,
+    Pos,
 };
 use h3_protocol::wire::{Query, ServerMessage, Side};
 use h3_sim::adventure::replay::Replay;
@@ -354,8 +355,18 @@ pub(crate) fn number(message: &ServerMessage) -> Option<u32> {
         | ServerMessage::GameClock { n, .. }
         | ServerMessage::Snapshot { n, .. }
         | ServerMessage::GamePauseAsked { n, .. }
-        | ServerMessage::GameSpectators { n, .. } => Some(*n),
+        | ServerMessage::GameSpectators { n, .. }
+        // E24 M8 T6c (v148): Auto Combat's question, numbered.
+        | ServerMessage::GameAsked { n, .. } => Some(*n),
         _ => None,
+    }
+}
+
+/// The battle client's question of the wire's (E24 M8 T6c).
+pub(crate) const fn question_of(question: GameQuestion) -> Question {
+    match question {
+        GameQuestion::Retreat {} => Question::Retreat,
+        GameQuestion::Offer { price } => Question::Offer { price },
     }
 }
 
@@ -369,7 +380,7 @@ fn started(message: &ServerMessage) -> Option<Key> {
         return None;
     };
     events.iter().find_map(|e| match e {
-        GameEvent::BattleStarted { heroes, tile } => Some((*heroes, *tile)),
+        GameEvent::BattleStarted { heroes, tile, .. } => Some((*heroes, *tile)),
         _ => None,
     })
 }
@@ -757,8 +768,10 @@ impl<H: Host> Seats<H> {
             let waits = s.clock.is_some_and(|c| c.waits);
             s.legal.is_none() && !waits && (me.is_some_and(|p| p.acting) || s.levelling())
         };
+        // A battle over counts as none (E24 M8 T6c: a hidden battle's end, the view's pass reading
+        // on before its return).
         !self.host.whole()
-            && self.fight.is_none()
+            && self.fight.as_ref().is_none_or(|f| !f.open)
             && self.opening[player.index()].is_none()
             && self.seat(player).is_some_and(acting)
     }
@@ -967,7 +980,7 @@ impl<H: Host> Seats<H> {
         auto: Auto,
     ) -> Result<Vec<GameReject>, String> {
         let mut told = Vec::new();
-        let played = self.host.auto(player, seq, auto, &mut told);
+        let played = self.host.auto(player, Some(seq), auto, &mut told);
         self.deliver(told)?;
         self.auto_played(seat, seq, played)
     }
@@ -994,7 +1007,65 @@ impl<H: Host> Seats<H> {
                 Ok(Vec::new())
             }
             AutoPlayed::Played(refused) => Ok(refused),
+            AutoPlayed::Refused(code) => Ok(vec![code]),
         }
+    }
+
+    /// `question` asked of the human `player` in its hidden battle (E24 M8 T6c, design-m8 §8.39:
+    /// the host's [`Told::Asked`], a server's `GameAsked` with no number): kept as the battle's
+    /// asked last, for [`Seats::answer_hidden`]; told again (a join's) it stays one.
+    fn hidden_asked(&mut self, player: PlayerId, question: Question) {
+        if let Some(fight) = self.fight.as_mut().filter(|f| f.holds(player)) {
+            fight.asked = Some(question);
+        }
+    }
+
+    /// The question or offer the human `player`'s hidden battle waits on (E24 M8 T6c, design-m8
+    /// §8.39: Quick Combat's battle, its human sides the host's, the retreat test's yes asked of
+    /// the human): its box over the map; none while none is asked.
+    #[must_use]
+    pub fn hidden_question(&self, player: PlayerId) -> Option<Question> {
+        let fight = self.fight.as_ref().filter(|f| f.holds(player))?;
+        fight.asked
+    }
+
+    /// The human `player`'s answer `ok` (its OK, else its Cancel) to its hidden battle's question
+    /// or offer (E24 M8 T6c, design-m8 §8.39): played by the host ([`Host::auto`]'s
+    /// [`Auto::Answer`], numbered by the host: over the wire the seat's next number), its frames
+    /// folded, an offer asked in turn kept as the next question, then the host's own steps (the
+    /// in-process host plays the battle on to its end or its next question). Nothing without a
+    /// question asked.
+    ///
+    /// # Errors
+    /// The engine takes none of the player's battle commands; a frame does not read or fold; the
+    /// connection dropped.
+    pub fn answer_hidden(&mut self, player: PlayerId, ok: bool) -> Result<(), String> {
+        let Some(asked) = self
+            .fight
+            .as_mut()
+            .filter(|f| f.holds(player))
+            .and_then(|f| f.asked.take())
+        else {
+            return Ok(());
+        };
+        let mut told = Vec::new();
+        let played = self
+            .host
+            .auto(player, None, Auto::Answer { asked, ok }, &mut told);
+        self.deliver(told)?;
+        if let AutoPlayed::Asked(question) = played? {
+            self.hidden_asked(player, question);
+        }
+        self.settle()
+    }
+
+    /// Whether the human `player`'s battle held is over (E24 M8 T6c: a hidden battle's end, which
+    /// no battle seat shows): its `BattleEnded` folded.
+    #[must_use]
+    pub fn fight_over(&self, player: PlayerId) -> bool {
+        self.fight
+            .as_ref()
+            .is_some_and(|f| f.holds(player) && !f.open)
     }
 
     /// The human's battle handed back (E24 M5 T6a): its messages kept no longer; the human whose
@@ -1271,6 +1342,28 @@ impl<H: Host> Seats<H> {
         Ok((GameRecord { header, messages }, live))
     }
 
+    /// The machine's Quick Combat setting `on` (play's `Settings::quick_combat`, E24 M8 T6c,
+    /// design-m8 §8.39: the original's mark, `system_options_run` 0x5B30B0 and `game_main`
+    /// 0x4EFE03) sent for each human seat here whose view holds another (`GameCommand::
+    /// QuickCombat`, numbered by the host, legal at any time): a hot seat's every human, so that
+    /// its battles are hidden by the machine's setting; a server's seat its own player. How many
+    /// were sent.
+    ///
+    /// # Errors
+    /// The game rejects it; a frame does not read or fold; the connection dropped.
+    pub fn quick_combat(&mut self, on: bool) -> Result<usize, String> {
+        let differ: Vec<PlayerId> = (self.seats.iter())
+            .filter(|s| s.human && s.view.as_ref().is_some_and(|v| v.quick_combat != on))
+            .map(|s| s.player)
+            .collect();
+        for &player in &differ {
+            self.command(player, GameCommand::QuickCombat { on })?;
+            // Over the wire its turn told after the command's events, as after any command.
+            self.await_turn(player)?;
+        }
+        Ok(differ.len())
+    }
+
     /// `player`'s `command`, numbered by the host, played and its frames folded.
     ///
     /// # Errors
@@ -1309,7 +1402,27 @@ impl<H: Host> Seats<H> {
     /// # Errors
     /// A frame is not a player of the game's; it does not fold.
     fn deliver(&mut self, told: Vec<Told>) -> Result<(), String> {
-        for Told::Frame(to, message) in told {
+        for told in told {
+            let (to, message) = match told {
+                Told::Frame(to, message) => (to, message),
+                // The in-process host's question in a hidden battle (E24 M8 T6c): the battle's
+                // asked last, for the human's answer.
+                // stub: MCL-STUB-40 (a hot seat's hidden question is no frame: its record holds none)
+                Told::Asked { player, question } => {
+                    self.hidden_asked(player, question);
+                    continue;
+                }
+            };
+            // A server's own question in a hidden battle (E24 M8 T6c, `GameAsked` with no
+            // number; told again after a join): the same.
+            if let ServerMessage::GameAsked {
+                seq: None,
+                question,
+                ..
+            } = &message
+            {
+                self.hidden_asked(to, question_of(*question));
+            }
             let seat = self.seats.get(to.index());
             let seat = seat.ok_or_else(|| format!("a frame for player {}, no seat", to.index()))?;
             if seat.human {
@@ -3564,5 +3677,90 @@ pub(crate) mod tests {
             }
         }
         panic!("the battle did not end");
+    }
+
+    #[test]
+    fn a_hidden_battle_is_played_by_the_host_to_its_result() {
+        // E24 M8 T6c (design-m8 §8.39; GAM-BAT-017): the machine's Quick Combat sent for Red (once:
+        // the view holds it after), Red's walk onto the Peasants begins a hidden battle, which the
+        // host plays to its end in the walk's settle as Auto Combat's turns (the hero's cast asked,
+        // the facts of Red's side): no battle seat needed, no question; the battle won, its record
+        // Red's commands', the Peasants gone, the views the engine's; the setting off again sent.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::with("hidden", &peasants("[[2, 5]]", 15), &[PEASANTS]);
+        let game = begin(&file.0, Some(&[0]), (4, UNLIMITED), &rules).unwrap();
+        let mut hot = HotSeat::start(&game, &rules).unwrap();
+        let red = PlayerId::new(0);
+        assert_eq!(hot.quick_combat(false), Ok(0));
+        assert_eq!(hot.quick_combat(true), Ok(1));
+        assert_eq!(hot.quick_combat(true), Ok(0));
+        let (ours, at) = hero(&hot, red);
+        let north = WirePos { y: at.y - 1, ..at };
+        assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
+        assert!(hot.fight_over(red));
+        assert_eq!(hot.hidden_question(red), None);
+        let text = hot.record(red).unwrap();
+        let record = h3_view::game_record::parse(&text).unwrap();
+        let hidden = record.messages.iter().any(|m| {
+            matches!(m, ServerMessage::GameEvents { events, .. }
+                if events.iter().any(|e| matches!(e, GameEvent::BattleStarted { hidden: true, .. })))
+        });
+        assert!(hidden, "{text}");
+        let battles = record.battles();
+        let won = h3_protocol::wire::Outcome::Victory {
+            side: Side::Attacker,
+        };
+        assert_eq!(battles[0].at.ended.map(|(_, r)| r), Some(won));
+        assert!(!text.contains("GameRejected"));
+        assert_eq!(monsters(&hot, red), []);
+        views_are_the_engine_s(&hot, &rules);
+        assert_eq!(hot.returned(), Some(red));
+        assert_eq!(hot.quick_combat(false), Ok(1));
+        let view = hot.seat(red).unwrap().view.as_ref().unwrap();
+        assert!(!view.quick_combat);
+    }
+
+    #[test]
+    fn a_hidden_battle_s_question_waits_for_the_human_s_answer() {
+        // E24 M8 T6c (design-m8 §8.39): a lone Pikeman against fifty Peasants in a hidden battle,
+        // the retreat test's yes put in by hand while the battle may ask: the settle stops at the
+        // question, told the seats (`Told::Asked`), the battle waiting. Its Cancel asks no more and
+        // the host plays the battle on to the hero's loss; its OK the computer's leaving, a
+        // monster's battle's Retreat. Either way the hero leaves the map, the Peasants stay.
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let file = MapFile::with("hidden-leave", &peasants("[[0, 1]]", 50), &[PEASANTS]);
+        for ok in [false, true] {
+            let game = begin(&file.0, None, (4, UNLIMITED), &rules).unwrap();
+            let mut hot = HotSeat::start(&game, &rules).unwrap();
+            hot.host_mut().yes = true;
+            let red = PlayerId::new(0);
+            // Both humans' (a hot seat's machine setting).
+            assert_eq!(hot.quick_combat(true), Ok(2));
+            let (ours, at) = hero(&hot, red);
+            let north = WirePos { y: at.y - 1, ..at };
+            assert_eq!(hot.play(red, walk(ours, vec![north])).unwrap(), None);
+            assert_eq!(hot.hidden_question(red), Some(Question::Retreat));
+            assert!(!hot.fight_over(red));
+            // Asked again: nothing more played (the side waits for its answer).
+            hot.listen().unwrap();
+            assert_eq!(hot.hidden_question(red), Some(Question::Retreat));
+            hot.answer_hidden(red, ok).unwrap();
+            assert_eq!(hot.hidden_question(red), None, "answered {ok}");
+            assert!(hot.fight_over(red));
+            // Nothing asked: nothing to answer.
+            hot.answer_hidden(red, ok).unwrap();
+            let text = hot.record(red).unwrap();
+            let battles = h3_view::game_record::parse(&text).unwrap().battles();
+            let retreated = h3_protocol::wire::Outcome::Retreat {
+                side: Side::Attacker,
+            };
+            let result = battles[0].at.ended.map(|(_, result)| result);
+            assert_eq!(result == Some(retreated), ok, "{result:?}");
+            let view = hot.seat(red).unwrap().view.as_ref().unwrap();
+            assert!(!view.hero_list.contains(&ours), "{:?}", view.hero_list);
+            assert_eq!(monsters(&hot, red), [north]);
+            views_are_the_engine_s(&hot, &rules);
+            assert_eq!(hot.returned(), Some(red));
+        }
     }
 }

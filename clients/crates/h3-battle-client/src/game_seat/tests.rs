@@ -349,6 +349,7 @@ fn a_seat_follows_the_battle_opened_last_and_once_loaded_stays_on_it() {
         events: vec![GameEvent::BattleStarted {
             heroes: [Some(hero), None],
             tile,
+            hidden: false,
         }],
     };
     let snapshot = |n| ServerMessage::Snapshot {

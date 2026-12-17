@@ -404,6 +404,9 @@ pub struct Battled {
     /// told it (E24 M8 T3d, `SRV-STUB-9` lifted: its survivors, the creatures its rest joined);
     /// none where the record told none (the army as it was; a record before protocol v129).
     pub army: Option<[Option<Stack>; 7]>,
+    /// Hidden (E24 M8 T6c, design-m8 §8.39: Quick Combat, its `BattleStarted`'s `hidden`, protocol
+    /// v148): no battle screen, its boxes over the map.
+    pub hidden: bool,
 }
 
 /// A battle the viewer defends (E24 M5 T6c, design §5.34, *provisional*): another player's hero
@@ -443,6 +446,9 @@ pub struct Defended {
     /// Its turn's `[[turn]]` table's place among [`Played::turns`] (its [`OtherTurn::turn`];
     /// E24 M8 T6b1).
     pub turn: usize,
+    /// Hidden (E24 M8 T6c, design-m8 §8.39: its `BattleStarted`'s `hidden`, the defending
+    /// human's Quick Combat): no battle screen, its result over the waiting view.
+    pub hidden: bool,
 }
 
 /// One of the viewer's heroes' level-ups in a record (E24 M4 T4b1, *provisional*): its dialog's
@@ -838,8 +844,13 @@ pub fn played(
                     }
                     match event {
                         // The viewer's walk began a battle (E24 M4 T5b1, design §5.20): its end
-                        // hands the battle over; an answer's, the box it closes.
-                        GameEvent::BattleStarted { tile: at, heroes } => {
+                        // hands the battle over; an answer's, the box it closes. Since E24 M8
+                        // T6c (design-m8 §8.39) a hidden one's boxes over the map.
+                        GameEvent::BattleStarted {
+                            tile: at,
+                            heroes,
+                            hidden,
+                        } => {
                             // The visit's battle (E24 M4 T5b2): its end's events kept below.
                             if visiting && let Some(visit) = visits.last_mut() {
                                 visit.battle = Some(Battled {
@@ -849,6 +860,7 @@ pub fn played(
                                     guards: None,
                                     defender: heroes[1],
                                     army: None,
+                                    hidden: *hidden,
                                 });
                                 fighting = Some(visits.len() - 1);
                             }
@@ -876,6 +888,7 @@ pub fn played(
                                     walk,
                                     moves,
                                     turn: turns.len(),
+                                    hidden: *hidden,
                                 });
                             } else if core::mem::take(&mut answering) {
                                 commands.push(Command::Battle(*n));

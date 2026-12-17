@@ -605,13 +605,29 @@ pub mod wire;
 /// `wire::game::WorldPictures`, when the host gave them), the caster's owner's alone after the
 /// cast's `SpellCast`. The engine's event holds no view: the session builds it from the game
 /// after the command. Kept by nobody (a fold changes nothing).
-/// v148 (E24 M6 T6c1a, the map client lane's sub-lane 1, `cross-lane`; GAM-RUM-001 to -005,
+/// v148 (E24 M8 T6c, the map client lane, `cross-lane`; GAM-BAT-017, design-m8 §8.39; E12 T31, E24 M6 T5f2,
+/// E12 T32 and E12 T34b took v144 to v147): a player's
+/// Quick Combat setting, `wire::game::GameCommand::QuickCombat` (its own, at any time while the
+/// game runs, never listed among the legal commands), its `GameEvent::QuickCombatSet` (its
+/// player's alone) and `GameObservation::quick_combat` (the viewer's own);
+/// `GameEvent::BattleStarted::hidden` (a battle no human watches: none or every human side's
+/// player with Quick Combat on; false where a record before v148 has none). Auto Combat over the
+/// wire (MCL-Q98 (b) refined): `ClientMessage::GameAuto` (the seat's battle turn decided by the
+/// server's computer as of a human's side, one action at a time, played as the seat's numbered
+/// command), `ClientMessage::GameAutoAnswer` (the open question's answer) and
+/// `ServerMessage::GameAsked` (`wire::game::GameQuestion`: Auto Combat's question or the offer
+/// with its price, numbered; in reply to a request, or of the server's own in a hidden battle,
+/// whose human sides the server plays as the players' commands); the session's rejections
+/// `GameReject::QuestionOpen` and `NoQuestion`, `NotHost` also for a host without a computer
+/// (`session::game`'s `auto`). A seat's Quick Combat settings are bounded per day as its map
+/// commands per turn (`TurnLimit`).
+/// v149 (E24 M6 T6c1a, the map client lane's sub-lane 1, `cross-lane`; GAM-RUM-001 to -005,
 /// MCL-Q222, MCL-Q223; design note `E24-design-m6.md` §6.33): the tavern's rumour,
 /// `wire::game::GameQuery::Rumour` answered by `GameAnswer::Rumour` (`wire::game::Rumour`: a text
 /// rumour's row, a map's rumour's index, a statistic's single leader, the buried Grail's region and
 /// level or its tile's terrain; never text, never the tile), the game's one rumour told to a
 /// human player while its tavern may open (the Thieves' Guild's gate); never kept or told.
-pub const PROTOCOL_VERSION: u32 = 148;
+pub const PROTOCOL_VERSION: u32 = 149;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

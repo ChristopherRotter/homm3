@@ -9,7 +9,7 @@
 //! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]), since v144 (E12
 //! T31) what Visions shows of a wandering monster by a hero (`h3_game::monster_glance`,
 //! [`MonsterGlance`]), since v145 (E24 M6 T5f2) a cast's targets
-//! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v148 (E24 M6 T6c1a)
+//! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
 //! the tavern's rumour (`h3_game::rumour`, [`Rumour`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
@@ -99,7 +99,7 @@ pub enum GameQuery {
         /// The spell, by handle.
         spell: u16,
     },
-    /// The tavern's rumour as the player is told it now (`h3_game::rumour`; GAM-RUM-005, v148):
+    /// The tavern's rumour as the player is told it now (`h3_game::rumour`; GAM-RUM-005, v149):
     /// asked as a tavern dialog opens (a town's Tavern, a map Tavern's visit), as the Thieves'
     /// Guild.
     Rumour,
@@ -199,7 +199,7 @@ pub enum GameAnswer {
         /// tests pass, and outside the player's turn or with a decision open.
         refused: Option<CastReject>,
     },
-    /// The tavern's rumour (v148).
+    /// The tavern's rumour (v149).
     Rumour {
         /// The game's rumour, the same for every player; none unless the player is human, its
         /// turn runs and it owns a town with a standing Tavern or its open decision is a map
@@ -209,7 +209,7 @@ pub enum GameAnswer {
     },
 }
 
-/// The tavern's rumour (E24 M6 T6c1a, v148; GAM-RUM-001 to -005; `h3_game::Rumour`): its kind and
+/// The tavern's rumour (E24 M6 T6c1a, v149; GAM-RUM-001 to -005; `h3_game::Rumour`): its kind and
 /// what it names, never text. A client shows it in GENRLTXT 217's frame: a text rumour
 /// `randtvrn.txt`'s row, a map's rumour the map's own text, a leader GENRLTXT 209 to 212 with the
 /// player's name, the Grail's region GENRLTXT 264 or 265 with ArrayTxt's direction, its terrain
@@ -250,7 +250,7 @@ pub enum Rumour {
     },
 }
 
-/// A statistic a leader's rumour names (v148; `h3_game::LeaderStatistic`), in the texts' order.
+/// A statistic a leader's rumour names (v149; `h3_game::LeaderStatistic`), in the texts' order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LeaderStatistic {
     /// The most Obelisks found (GENRLTXT 209).

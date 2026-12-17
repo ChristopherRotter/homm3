@@ -9,7 +9,7 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 ## Inbox
 
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
-  user's consent; **built in your crate; for your review, nothing to do**): **protocol v148**,
+  user's consent; **built in your crate; for your review, nothing to do**): **protocol v149**,
   the tavern's rumour as a query beside the Thieves' Guild: `wire::game::GameQuery::Rumour`
   answered by `GameAnswer::Rumour` (`wire::game::Rumour`: `Text { row }`, `Map { index }`,
   `Leader { statistic, player }`, `GrailRegion { region, underground }`, `GrailTerrain { terrain }`;
@@ -30,6 +30,26 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   nobody, as the puzzle's). `map::game::world_view` packs the ground as the pictures are packed
   (`pack_pictures` now generic). The fold changes nothing. Tests: `tests/game_world.rs` (new),
   `game_event.rs`' round trip. `docs/06-security.md`'s line for it is T35's (`shared/`).
+
+- 2026-12-16 (the map-client lane, E24 M8 T6c stages 2 and 3, `map-client/e24-m8-t6c`,
+  `cross-lane` with the user's consent; **changed in your crates, for your review; nothing to
+  build**; the pull request to come, design-m8 §8.39): **protocol v148** (master's v146 kept).
+  Quick Combat as the original's mark (GAM-BAT-017): `GameCommand::QuickCombat { on }` (a seat's
+  setting at any time, out of its turn too, never in `GameTurn`), `GameEvent::QuickCombatSet`,
+  `GameObservation::quick_combat`, `BattleStarted::hidden`, their mappings and fold; a day's
+  settings counted against `[limits] commands_per_turn` (`bounds.rs`' `Counted::Setting`,
+  `TurnLimit`). Auto Combat over the wire (MCL-Q98 (b) refined): `ClientMessage::GameAuto { seq,
+  cast }` and `GameAutoAnswer { seq, ok }`, `ServerMessage::GameAsked { n, seq, question }`
+  (`wire::game::GameQuestion`), `GameReject::QuestionOpen` and `NoQuestion` (`NotHost` reused);
+  `Bot::human` (a default method: `RandomBot` unchanged; `Asking`), implemented by `whole.rs`'
+  `ComputerBot` (`h3_battle_ai::Decision::human`, all-seeing, with the facts the session gives);
+  `session/game/auto.rs`: the seat's request played as its numbered command, the question kept by
+  the session, a hidden battle's human sides played by the host as the players' commands
+  (`drive`'s new step 4), a human side's run-out by `Bot::human` without the question (MCL-Q111
+  (a')), an open question answered as its Cancel at a run-out (MCL-Q110 (a)). Tests:
+  `h3-protocol`'s `tests/game_auto.rs`, `h3-server`'s `tests/whole_auto.rs`. Proposed lines for
+  `docs/06-security.md` in `E24-log-m8.md`'s "M8 T6c" (stage 3), for the shared pull request.
+
 - 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`, `cross-lane` with the user's
   consent; **changed in your crates, for your review; nothing to build**): **protocol v146**, the
   hero quick view (ADV-INF-007, GAM-TEM-004 amended): `wire::game::HeroQuickView` (`level` 0 to 2,

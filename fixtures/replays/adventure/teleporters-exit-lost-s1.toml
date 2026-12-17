@@ -12,12 +12,12 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0xd0fe2573c2a23f61",
-    "0x6b922e24e789516f",
+    "0xbe1dc4a827f24f56",
+    "0x7809e753ae1b4e4e",
 ]
 
 [replay]
-format = 40
+format = 41
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -43,7 +43,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 50
+game_state_hash_version = 51
 adventure_state_hash_version = 36
 checkpoint_every = 5
 
@@ -54,7 +54,7 @@ import_version = 41
 
 [result]
 day = 3
-final_hash = "0xad6b7f2783db4c88"
+final_hash = "0x0254b89b93bd9df3"
 
 [[players]]
 colour = 0

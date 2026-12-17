@@ -1449,6 +1449,7 @@ fn inverse_game(
         tavern: g.tavern.each_ref().map(|t| t.as_ref().map(tavern_back)),
         battle,
         days_without_town: g.days_without_town,
+        quick_combat: g.quick_combat,
         result: g.result.map(|r| h3_game::GameResult {
             winner: r.winner,
             why: end_reason_back(r.why),
@@ -2400,6 +2401,8 @@ pub(super) fn every_game_part(
         battle: Some(h3_battle::observe(&state, &ruleset, BattleSide::Attacker)),
         // E10 T4 (v92): the viewer's days and a conquest's result.
         days_without_town: Some(3),
+        // E24 M8 T6c (v148): the viewer's Quick Combat on.
+        quick_combat: true,
         result: Some(h3_game::GameResult {
             winner: Some(0),
             why: h3_game::EndReason::Conquest,
@@ -2565,6 +2568,7 @@ fn the_games_end_maps_back_and_round_trips() {
         let mut o = h3_game::GameObservation {
             battle: None,
             days_without_town: days,
+            quick_combat: false,
             result,
             ..every_game_part(None, MonthKind::Normal)
         };

@@ -128,10 +128,17 @@ fn event(e: &EngineEvent) -> GameEvent {
         EngineEvent::BattleStarted {
             heroes,
             tile,
+            hidden,
             seen_by: _,
         } => GameEvent::BattleStarted {
             heroes: heroes.map(|h| h.map(|h| h.raw())),
             tile: pos(tile),
+            hidden,
+        },
+        // E24 M8 T6c (v148).
+        EngineEvent::QuickCombatSet { player, on } => GameEvent::QuickCombatSet {
+            player: player.raw(),
+            on,
         },
         EngineEvent::Battle { event, seen_by: _ } => GameEvent::Battle {
             event: from_engine::event(&event.kind),

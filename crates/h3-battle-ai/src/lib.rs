@@ -111,6 +111,7 @@ use h3_content_battle::BattleRuleset;
 use h3_kernel::Rng;
 
 pub use decision::{Decision, Sight};
+use retreat::Asker;
 pub use retreat::Leaving;
 
 /// The policy's behaviour version (ADR-0027 point 12): bumped with every change of a choice, so
@@ -188,7 +189,7 @@ fn fair(
     if let Some(phase) = world.tactics() {
         return tactics::turn(world, ruleset, (id, side, phase), rng);
     }
-    hero_cast((world, state), ruleset, (id, side), false, rng)
+    hero_cast((world, state), ruleset, (id, side), Asker::default(), rng)
         .unwrap_or_else(|| action((world, state), ruleset, (id, side), rng, true))
 }
 
@@ -215,14 +216,14 @@ pub fn unchecked(
     if let Some(phase) = state.tactics() {
         return tactics::turn(state, ruleset, (id, side, phase), rng);
     }
-    if let Some((_, cast)) = hero::cast(state, ruleset, (id, side), (false, &[]), rng) {
+    if let Some((_, cast)) = hero::cast(state, ruleset, (id, side), (Asker::default(), &[]), rng) {
         return cast;
     }
     stack(state, ruleset, (id, side), rng, (true, true))
 }
 
 /// The hero's cast of `side` at its stack `id`'s turn decided on `seen` ([`hero::cast`], with
-/// `human` as [`Decision::human`]'s), chosen again without its spell while the battle `state`
+/// `asker` as [`Decision::human`] and [`Decision::facts`] set it), chosen again without its spell while the battle `state`
 /// refuses it (E26's checkpoint: on the fair world, which guesses the other hero's spell
 /// defences); none when no cast is left. On the battle itself (`seen` is `state`) the first
 /// choice, which the engine accepts (the property tests).
@@ -230,13 +231,13 @@ fn hero_cast(
     (seen, state): (&BattleState, &BattleState),
     ruleset: &BattleRuleset,
     (id, side): (StackId, BattleSide),
-    human: bool,
+    asker: Asker,
     rng: &mut Rng,
 ) -> Option<Command> {
     // Each round leaves one spell more out, so the book ends it.
     let mut refused: Vec<SpellId> = Vec::new();
     loop {
-        let (spell, cast) = hero::cast(seen, ruleset, (id, side), (human, &refused), rng)?;
+        let (spell, cast) = hero::cast(seen, ruleset, (id, side), (asker, &refused), rng)?;
         if h3_battle::validate(state, ruleset, side, cast).is_ok() {
             return Some(cast);
         }

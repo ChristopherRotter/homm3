@@ -3,7 +3,7 @@
 //! ([`moves`]). What leaves is the player's by construction: the engine answers a player's
 //! question about its own heroes, towns and battle side only, and since v74 the Thieves' Guild
 //! its Taverns open (every player's places and parts, as the original's window shows them), since
-//! v148 the tavern's rumour they tell.
+//! v149 the tavern's rumour they tell.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec;
@@ -31,7 +31,7 @@ use crate::wire::game::{
 /// town's screen (`h3_game::town_screen`, v139), a monster by its hero's Visions
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
 /// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
-/// (`h3_game::rumour`, v148).
+/// (`h3_game::rumour`, v149).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -163,7 +163,7 @@ pub fn book_spell(spell: &h3_game::BookSpell) -> BookSpell {
     }
 }
 
-/// The tavern's rumour on the wire ([`Rumour`], v148; E24 M6 T6c1a): the engine's, a player by
+/// The tavern's rumour on the wire ([`Rumour`], v149; E24 M6 T6c1a): the engine's, a player by
 /// its id, a region by its place in the names' order, a terrain by its handle.
 #[must_use]
 pub fn rumour(rumour: h3_game::Rumour) -> Rumour {

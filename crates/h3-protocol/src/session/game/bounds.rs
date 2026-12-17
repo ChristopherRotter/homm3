@@ -15,6 +15,10 @@
 //!   [`CommandBounds::per_battle`] its side is the computer's for the rest of the battle, as a
 //!   side whose chess clock ran out (the system's journaled steps, `GameSession::drive`), and its
 //!   own battle commands are rejected `BattleLimit`.
+//! - **A day's settings** (E24 M8 T6c): a player's Quick Combat settings (`QuickCombat`, which
+//!   it sends at any time, in another's turn too), counted afresh each day of the game. Past
+//!   [`CommandBounds::per_turn`] they are rejected `TurnLimit`, so that a seat's settings cannot
+//!   grow the journal more than its map commands while the others wait.
 //! - **The system's commands in a battle** (E16 M5 T20, SRV-Q35; 2b's reviewer's finding 3): the
 //!   system actor's accepted battle commands in one battle, an unowned side's and those it plays
 //!   for players (a side past its clock or its bound), counted afresh in each battle. A battle both
@@ -48,7 +52,8 @@ use crate::wire::game::GameReject;
 /// The host's bounds on a seat's commands (E16 M5 T18), the module's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CommandBounds {
-    /// A player's map commands in its running turn; past it they are rejected `TurnLimit`.
+    /// A player's map commands in its running turn, and its settings in a day (E24 M8 T6c);
+    /// past it they are rejected `TurnLimit`.
     pub per_turn: u32,
     /// A player's commands in one of its battles; past it the computer plays its side.
     pub per_battle: u32,
@@ -87,6 +92,7 @@ impl CommandBounds {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Counted {
     Map(PlayerId),
+    Setting(PlayerId),
     Battle(PlayerId, BattleKey),
     System(BattleKey),
 }
@@ -104,6 +110,8 @@ pub(super) struct Counts {
     bounds: CommandBounds,
     /// By player index.
     turns: Vec<TurnCount>,
+    /// By player index: its settings in a day (E24 M8 T6c), the day by its number.
+    settings: Vec<TurnCount>,
     /// By player index: its open battle's key and its commands there.
     battles: Vec<Option<(BattleKey, u32)>>,
     /// The battle the system commanded last, while it is open, and its commands there.
@@ -125,6 +133,13 @@ impl Counts {
                 };
                 players
             ],
+            settings: vec![
+                TurnCount {
+                    day: None,
+                    spent: 0
+                };
+                players
+            ],
             battles: vec![None; players],
             system: None,
             void: false,
@@ -132,9 +147,9 @@ impl Counts {
     }
 
     /// What `actor`'s `command` counts against if the engine accepts it, in `state` before it: a
-    /// player's map command its turn's, its battle command its battle's, the system's battle
-    /// command (an unowned side's, a player's side's) the system's in that battle; nothing else
-    /// counts.
+    /// player's map command its turn's, its battle command its battle's, its setting its day's
+    /// (E24 M8 T6c), the system's battle command (an unowned side's, a player's side's) the
+    /// system's in that battle; nothing else counts.
     pub(super) fn of(state: &GameState, actor: Actor, command: &GameCommand) -> Option<Counted> {
         let Actor::Player(player) = actor else {
             let battle = match command {
@@ -153,6 +168,7 @@ impl Counts {
             GameCommand::Battle(_) => {
                 Counted::Battle(player, own_battle(state, player).map(BattleKey::of)?)
             }
+            GameCommand::QuickCombat { .. } => Counted::Setting(player),
             GameCommand::EndTurn | GameCommand::Answer(_) | GameCommand::System(_) => return None,
         })
     }
@@ -172,6 +188,18 @@ impl Counts {
             Some(Counted::Map(player)) => {
                 let spent = &mut self.turns[player.index()].spent;
                 *spent = spent.saturating_add(1);
+            }
+            Some(Counted::Setting(player)) => {
+                let (count, day) = (&mut self.settings[player.index()], state.day());
+                let spent = if count.day == Some(day) {
+                    count.spent
+                } else {
+                    0
+                };
+                *count = TurnCount {
+                    day: Some(day),
+                    spent: spent.saturating_add(1),
+                };
             }
             Some(Counted::Battle(player, key)) => {
                 let battle = &mut self.battles[player.index()];
@@ -252,6 +280,12 @@ impl Counts {
             GameCommand::Battle(_) => self
                 .battle_out(player)
                 .then_some(GameReject::BattleLimit {}),
+            // A day's settings (E24 M8 T6c), counted afresh each day.
+            GameCommand::QuickCombat { .. } => {
+                let count = self.settings.get(player.index())?;
+                let full = count.day == Some(state.day()) && count.spent >= self.bounds.per_turn;
+                full.then_some(GameReject::TurnLimit {})
+            }
             GameCommand::EndTurn | GameCommand::Answer(_) | GameCommand::System(_) => None,
         }
     }

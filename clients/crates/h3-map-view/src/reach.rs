@@ -234,6 +234,12 @@ pub struct Hosted {
     /// whose defender levelled ([`timeline::Fight::defender_wait`]) and the millisecond it ended
     /// at ([`crate::timeline::Loop::wait_end`]).
     pub waited: Vec<(u32, u32)>,
+    /// The questions hidden battles asked, as the host told them (E24 M8 T6c, design-m8 §8.39:
+    /// [`crate::timeline::Loop::hidden_ask`]), each by its battle, in order.
+    pub hidden: Vec<(u32, timeline::HiddenAsk)>,
+    /// The answers to them the host played (E24 M8 T6c: [`crate::timeline::Loop::add_hidden_answer`]),
+    /// each by its battle and the question's place among its battle's.
+    pub hidden_answers: Vec<(u32, usize)>,
 }
 
 /// A hosted dialog's close as the host tells it (E27 M5 T2b1, CLT-Q182 (b); since E27 M5 T7,
@@ -541,6 +547,23 @@ pub struct BattleAsked {
     pub battle: u32,
     /// A switch hands it over (else a plain cut).
     pub switch: bool,
+    /// Hidden (E24 M8 T6c, design-m8 §8.39: Quick Combat): no battle to host, the host's play of
+    /// it told as its questions ([`crate::timeline::Loop::hidden_ask`]) and its result.
+    pub hidden: bool,
+}
+
+/// The human's answer to a hidden battle's question that the host is to play (E24 M8 T6c,
+/// design-m8 §8.39; [`crate::timeline::Loop::hidden_asked`]): its box's close.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HiddenAsked {
+    /// The close's millisecond.
+    pub at: u32,
+    /// The battle.
+    pub battle: u32,
+    /// The question's place among the battle's.
+    pub k: usize,
+    /// Its OK (else its Cancel).
+    pub ok: bool,
 }
 
 /// A battle's result as the host gives it (E24 M5 T6a, design §5.33): the visit's fight as the

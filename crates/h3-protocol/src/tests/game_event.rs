@@ -766,9 +766,14 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
             anchor: pos_back(anchor),
             accepted,
         },
-        G::BattleStarted { heroes: h, tile } => GameEvent::BattleStarted {
+        G::BattleStarted {
+            heroes: h,
+            tile,
+            hidden,
+        } => GameEvent::BattleStarted {
             heroes: heroes(h),
             tile: pos_back(tile),
+            hidden,
             seen_by: alone,
         },
         G::Battle { event } => {
@@ -1330,6 +1335,10 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
         },
         G::PlayerHandedOver { player } => GameEvent::PlayerHandedOver { player: p(player) },
         G::PlayerTakenOver { player } => GameEvent::PlayerTakenOver { player: p(player) },
+        G::QuickCombatSet { player, on } => GameEvent::QuickCombatSet {
+            player: p(player),
+            on,
+        },
     }
 }
 
@@ -1434,6 +1443,14 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         GameEvent::BattleStarted {
             heroes: [Some(hero), None],
             tile: at,
+            hidden: false,
+            seen_by,
+        },
+        // E24 M8 T6c (v148): a hidden one.
+        GameEvent::BattleStarted {
+            heroes: [Some(hero), None],
+            tile: at,
+            hidden: true,
             seen_by,
         },
         GameEvent::Battle {
@@ -2035,6 +2052,15 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         GameEvent::PlayerHandedOver { player: P0 },
         // E12 T9b (v124): the host's take-over, public.
         GameEvent::PlayerTakenOver { player: P0 },
+        // E24 M8 T6c (v148): player 0's Quick Combat, its own, off and on.
+        GameEvent::QuickCombatSet {
+            player: P0,
+            on: false,
+        },
+        GameEvent::QuickCombatSet {
+            player: P0,
+            on: true,
+        },
     ]);
     events.extend(
         [
@@ -2502,8 +2528,8 @@ fn every_event_maps_back_for_its_viewers_and_round_trips() {
     // `PrisonEmptied`; T142a: `SpellCast`; T143a: `CastFailed`; E10 T3b1: `MeetingPartSeen`;
     // T3b2: `HeroStackSeen`; T4: `LastTownLost`, `DaysLeft`, `PlayerDefeated`, `GameOver`; T6a:
     // `PlayerHandedOver`; F5: `WalkOpened`; E12 T9b: `PlayerTakenOver`; E12 T32: `HeroGlanced`
-    // and `HeroStackGlanced` in `HeroStackSeen`'s place).
-    assert_eq!(distinct.len(), 65, "{distinct:?}");
+    // and `HeroStackGlanced` in `HeroStackSeen`'s place; E24 M8 T6c: `QuickCombatSet`).
+    assert_eq!(distinct.len(), 66, "{distinct:?}");
     for viewer in [P0, P1] {
         let wire = events(&all, Viewer::Player(viewer));
         check(&all, viewer, &wire);

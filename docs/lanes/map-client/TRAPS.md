@@ -818,6 +818,25 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `GameTurn` comes, maybe in a later read. Code that takes `Seats::turn()` none for a turn passed
   (the window's expiry) counts `Seats::owes` and the clock's `waits` as the turn held;
   `await_turn` never waits for a waiting seat's turn (it fails after a silence).
+- **The battle client's boxes over the map take the battle client's catalogue** (M8 T6c, design-m8
+  §8.39): the map's catalogue (`crate::texts::catalogue`) holds none of the battle client's keys,
+  so a battle client's dialog laid out over the map (a hidden battle's question, its result
+  window) through it shows the keys themselves (`result.title`, `hero.base:mephala`); it takes
+  `hidden::catalogue`'s (read at the window's start, not at the battle's end). A runner that
+  wants Auto Combat's retreat question needs the retreat test's yes (BAT-AI-024): a hero with
+  2000 experience or 1000 in artifacts, a Tavern town of its own, the gold for the price and 2500
+  more, a loss predicted and the odds below the threshold; the offer needs an enemy hero (against
+  monsters the OK retreats at once).
+- **A window file's first run after a VM restart falls out of step** (M8 T6c): `h3play.py` times
+  its lines from the window's appearance, and a cold disk cache delays play's first view by half
+  a minute (the LODs read cold), so the early inputs go to a window still loading and the game
+  goes another way (a different replay, play ended by a stray Escape). Read the installation's
+  `Data` once first (`cat original-data/install/Data/* > /dev/null`) or run again.
+- **An untimed server game's headless seat waits for ever after the window quits** (M8 T6c): the
+  plain player leaves only once its view's day passes `--days`, so a window that quits in its own
+  turn before that day starts leaves it waiting until the server's idle timeout (`goodbye:
+  IdleTimeout`, 300 s, a failed seat); the window ends its last day's turn before it quits (a
+  timed game's turns run out by themselves).
 - **Over the wire an answer is something that came** (M8 T6a): the battle seat's targets are
   asked without waiting, and a loop that waits for "something" between passes (`script::ready`)
   must wake at their answer: `Remote::wait` ends at one (`Remote::arrived`); a new read path

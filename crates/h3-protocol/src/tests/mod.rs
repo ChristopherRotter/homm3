@@ -9,6 +9,7 @@ mod card;
 mod codec;
 mod connection;
 mod game;
+mod game_auto;
 mod game_bounds;
 mod game_chat;
 mod game_clock;

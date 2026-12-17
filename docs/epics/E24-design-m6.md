@@ -2695,7 +2695,7 @@ level, or the tile's terrain, never a column, a row or a tile.
 - **State:** `Rumours` (the rumours' stream, the rumour, a used flag per text row and per map
   rumour) in **the hero pool's block** (`HeroPool::rumours`, an `Option<Arc>`): no fork cost (the
   adventure TRAPS' field on `GameState`), written once a week, a pool copy one reference count.
-  Hashed at the pool's end (game state hash v50). A world (E31) has none (its stream is the
+  Hashed at the pool's end (game state hash v51). A world (E31) has none (its stream is the
   server's; no rule reads the rumour).
 - **The stream:** `StreamId::RUMOURS` (9, a `shared/` change, ADR-0017 point 4): no other draw
   moves (the test `the_rumours_stream_moves_no_other_draw`), so the goldens' outcomes keep.
@@ -2716,7 +2716,7 @@ level, or the tile's terrain, never a column, a row or a tile.
   `Leader { statistic, player }` (`LeaderStatistic` in GENRLTXT 209 to 212's order),
   `GrailRegion { region, underground }` (`Region` in ArrayTxt 148 to 156's order),
   `GrailTerrain { terrain }`.
-- **The view:** a query, as the Thieves' Guild (`h3_game::rumour`; protocol v148's
+- **The view:** a query, as the Thieves' Guild (`h3_game::rumour`; protocol v149's
   `GameQuery::Rumour` answered by `GameAnswer::Rumour`): the rumour to a **human** player whose
   tavern may open (its turn, a town with a standing Tavern or a map Tavern's decision:
   `town::thieves::guild_level`, the guild's gate), none otherwise. Not in the observation (the

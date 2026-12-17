@@ -62,7 +62,8 @@
 //! v38 `system for <player> take-over`, the host's take-over of a computer's colour, E12 T9b
 //! (GAM-END-009); v39 `dig <hero>`, a hero's dig on its tile, E09 T82 (TWN-DIG-001); v40 `town
 //! switch <town>`, a town screen's switch to the town, its heroes learning the guild's spells
-//! where a visitor stands, E09 T90b (TWN-GLD-005)):
+//! where a visitor stands, E09 T90b (TWN-GLD-005); v41 `<player> quick-combat on|off`, a player's
+//! Quick Combat setting, E24 M8 T6c (GAM-BAT-017)):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -440,7 +441,8 @@ fn parse_hex64(s: &str) -> Result<u64> {
 /// University (format v30, E09 T59b1) by its town and hero; a town's transformation (format v31,
 /// E09 T59b2) by its town, army and slot; the host's hand-over (format v33, E10 T6a) by `for`, its
 /// player and `hand-over`; a town's Castle Gate (format v37, E09 T79a) by its town and target; a
-/// dig (format v39, E09 T82) by its hero.
+/// dig (format v39, E09 T82) by its hero; a player's Quick Combat setting (format v41, E24 M8
+/// T6c) by `quick-combat` and `on` or `off`.
 pub fn format_command(actor: Actor, command: &GameCommand) -> String {
     let player = match actor {
         Actor::Player(player) => player.raw().to_string(),
@@ -565,6 +567,10 @@ pub fn format_command(actor: Actor, command: &GameCommand) -> String {
         // Format v40 (E09 T90b).
         GameCommand::Town(TownCommand::Switch { town }) => {
             format!("{player} town switch {}", town.raw())
+        }
+        // Format v41 (E24 M8 T6c, GAM-BAT-017).
+        GameCommand::QuickCombat { on } => {
+            format!("{player} quick-combat {}", if *on { "on" } else { "off" })
         }
         // Format v26 (E08 T142a).
         GameCommand::Cast {
@@ -1034,6 +1040,14 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
                 .ok_or_else(bad)?;
             GameCommand::Adventure(AdventureCommand::Revisit { hero })
         }
+        // Format v41 (E24 M8 T6c): a player's Quick Combat setting.
+        Some("quick-combat") => GameCommand::QuickCombat {
+            on: match words.next() {
+                Some("on") => true,
+                Some("off") => false,
+                _ => return Err(bad()),
+            },
+        },
         // Format v39 (E09 T82): a hero's dig on its tile.
         Some("dig") => {
             let hero = words

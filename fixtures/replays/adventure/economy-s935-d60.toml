@@ -924,46 +924,46 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x7a087689f6c8fb1d",
-    "0x44a675f93a8dd845",
-    "0x92f54beb9cd018f3",
-    "0x2d51aa3cdb159c2f",
-    "0xda6be7ecadcc44c8",
-    "0x9a25d4f2dad98820",
-    "0xaf9f8181e57962df",
-    "0xfb7bcd987057e2c9",
-    "0x54b0161bb9899d34",
-    "0xd5a55f0294a9a916",
-    "0x47f1af993d92e585",
-    "0xea53f9f03df0ca08",
-    "0xb0f2ef80414aff4d",
-    "0x58913ffb58efd551",
-    "0x870481cef052dccf",
-    "0x9a2601ddd96bc844",
-    "0x983007a345db9eeb",
-    "0x0322810d55ff7c74",
-    "0x16a03d2ba18e84cc",
-    "0xd47ec74e27cfe42d",
-    "0xe847b47ab684d110",
-    "0xeda6207ddd0df8db",
-    "0xcaa25c9d38f08e69",
-    "0xaef195852dad6b21",
-    "0x6b70349d7321815c",
-    "0xfb95f7b1266c2c47",
-    "0x2729f88303658f89",
-    "0x3f036a7cded79193",
-    "0xbdb8a77907ad9053",
-    "0x13a77d6bedfacd7c",
-    "0x707cd9349a10d284",
-    "0x1e94bbe957533a61",
-    "0xc6fc2609057199ce",
-    "0x6f381da396638f86",
-    "0x1936b372b2d07d12",
-    "0x4f88a1d97e81422e",
+    "0xf0b60e39ab110aca",
+    "0x59114758efd25736",
+    "0x047b20559cd2a09c",
+    "0xda753c6a87521b48",
+    "0x68fcac5cbecc1cff",
+    "0x6147777d969054c3",
+    "0x4e8272208b0e292c",
+    "0xaa3411d1cb0833f2",
+    "0x93a1bd7fc988b8a3",
+    "0xd99137c1b061df29",
+    "0x7b6db0d76bca9222",
+    "0x12603c13a3a09041",
+    "0xb3a51168e85ef45a",
+    "0xc109cfe48a3e4c5a",
+    "0xa18c846fe66269c4",
+    "0x801bdb912c584acb",
+    "0x2790762d2b8d0d52",
+    "0xd2ecafaf503baf6b",
+    "0x39f3e067ffe7dd9f",
+    "0x55a4116fd19be3a0",
+    "0x53d07dd3808fdfd5",
+    "0x7ff1e56cf4d989ca",
+    "0x98a8ec3016b1cf8e",
+    "0x653b5b9283dc066a",
+    "0xde6b2673a281eda3",
+    "0x3f2cfd04c8dd85be",
+    "0x5df34a89e5c2367c",
+    "0x8d9d59a9b3f40dd0",
+    "0x1f4f265bac2ae06e",
+    "0x9e131dd2f642c245",
+    "0xcaa7680687c2ff9d",
+    "0xe7f711e8040fc4e8",
+    "0xc19e3ce04acdfd3b",
+    "0x9d4c56535fc95617",
+    "0xa6be3bd01e0aff4b",
+    "0xb6256bc68ea7f19b",
 ]
 
 [replay]
-format = 40
+format = 41
 engine = "0.1.0"
 seed = "935"
 difficulty = 1
@@ -990,7 +990,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 50
+game_state_hash_version = 51
 adventure_state_hash_version = 36
 checkpoint_every = 25
 
@@ -1001,7 +1001,7 @@ import_version = 41
 
 [result]
 day = 61
-final_hash = "0x09173b0366d2755a"
+final_hash = "0x83c3540e3e2f9f03"
 
 [[players]]
 colour = 0

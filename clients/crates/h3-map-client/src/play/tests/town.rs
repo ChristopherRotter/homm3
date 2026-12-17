@@ -335,7 +335,7 @@ impl Session for Late<'_, '_> {
         self.inner.save(now)
     }
 
-    fn dialog_closed(&mut self, closed: Closed) -> Option<End> {
+    fn dialog_closed(&mut self, closed: Closed) -> Result<Option<End>, String> {
         self.inner.dialog_closed(closed)
     }
 

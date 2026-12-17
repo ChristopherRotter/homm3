@@ -85,9 +85,10 @@ use super::rollout::choose;
 /// TWN-CGT-001); version 38 (E12 T9b): the host's take-over of a computer's colour
 /// (`h3_game::SystemCommand::TakeOver` by its player, GAM-END-009); version 39 (E09 T82): a hero's
 /// dig (`h3_adventure::AdventureCommand::Dig` by its hero, TWN-DIG-001); version 40 (E09 T90b): a
-/// town screen's switch (`h3_towns::TownCommand::Switch` by its town, TWN-GLD-005). A replay of
-/// another version is refused ([`ReplayHeader::check`]).
-pub const REPLAY_FORMAT_VERSION: u32 = 40;
+/// town screen's switch (`h3_towns::TownCommand::Switch` by its town, TWN-GLD-005); version 41
+/// (E24 M8 T6c): a player's Quick Combat setting (`h3_game::GameCommand::QuickCombat`,
+/// GAM-BAT-017). A replay of another version is refused ([`ReplayHeader::check`]).
+pub const REPLAY_FORMAT_VERSION: u32 = 41;
 
 /// Identity of the rules and algorithms a replay depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]

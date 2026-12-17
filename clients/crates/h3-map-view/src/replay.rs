@@ -34,13 +34,13 @@ use h3_ui::town_gate::Open as TownGate;
 
 use crate::live::{Buttons, Cast, Stack};
 use crate::reach::{
-    AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, LevelAsked, Reach,
-    RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
+    AnswerAsked, BattleAsked, BookAsked, Closing, Fought, HeroAsked, HiddenAsked, LevelAsked,
+    Reach, RevisitAsked, Stand, TargetAsked, ThievesAsked, TownAsked, WalkAsked,
 };
 use crate::sound::Cue;
 use crate::timeline::{
-    Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, LevelBox, Loop, Move,
-    NextTurn, Rules, Start, Typed, Unplayable,
+    Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, LevelBox, Loop,
+    Move, NextTurn, Rules, Start, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -612,6 +612,26 @@ impl Replay {
     ) {
         self.each(|l| l.add_battle(asked.battle, fought, army));
         self.again_from(asked.at.max(1));
+    }
+
+    /// The host's question `ask` in the hidden battle `battle` (E24 M8 T6c, [`Loop::hidden_ask`]):
+    /// known to the loop from 0 on, it runs again from the latest change kept before its
+    /// millisecond.
+    pub fn hidden_ask(&mut self, battle: u32, ask: &HiddenAsk) {
+        self.each(|l| l.hidden_ask(battle, ask));
+        self.again_from(ask.at.max(1));
+    }
+
+    /// The hidden battle's answer the host is to play as far as the loop ran (E24 M8 T6c,
+    /// [`Loop::hidden_asked`]).
+    #[must_use]
+    pub const fn hidden_asked(&self) -> Option<HiddenAsked> {
+        self.l.hidden_asked()
+    }
+
+    /// The answer `asked` played by the host (E24 M8 T6c, [`Loop::add_hidden_answer`]).
+    pub fn add_hidden_answer(&mut self, asked: &HiddenAsked) {
+        self.each(|l| l.add_hidden_answer(asked));
     }
 
     /// The end of a battle the viewer defended given by the host (E24 M8 T6b1, [`Loop::add_defended`]),

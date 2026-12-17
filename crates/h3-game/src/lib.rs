@@ -265,8 +265,11 @@ pub use town::{FactionChoice, FactionSet, MainTown, PlayerStart};
 /// unchanged, the store of heroes' content is not. v49 (E09 T88, the town lane's, `cross-lane`;
 /// TWN-NAM-001): the store of towns' encoding v6, each town's name as the map's text or its place
 /// in a record's list, an unnamed town's drawn at the build (the setup stream's last draws, after
-/// the Grail's place; E09 design §162). v50 (E24 M6 T6c1a, the map-client sub-lane's,
-/// `cross-lane`; design note `E24-design-m6.md` §6.33; GAM-RUM-001, -002): the hero pool's
+/// the Grail's place; E09 design §162). v50 (E24 M8 T6c, the map-client lane's, `cross-lane`;
+/// GAM-BAT-017, GAM-BAT-015 amended): each player's Quick Combat setting after its acting flag;
+/// the encoding of the battles is unchanged, their content is not (a hidden battle's mark, a human
+/// side's retreat facts). v51 (E24 M6 T6c1a, the map-client sub-lane's, `cross-lane`;
+/// design note `E24-design-m6.md` §6.33; GAM-RUM-001, -002): the hero pool's
 /// encoding ends with the tavern's rumour's block (0 none, else 1, the rumours' stream, the rumour's
 /// tag and what it names, the text rows' and the map's rumours' used flags).
-pub const GAME_STATE_HASH_VERSION: u32 = 50;
+pub const GAME_STATE_HASH_VERSION: u32 = 51;

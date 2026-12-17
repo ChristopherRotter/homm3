@@ -3199,6 +3199,7 @@ fn a_record_s_battles_the_viewer_defends() {
             events(vec![GameEvent::BattleStarted {
                 heroes: [Some(red), None],
                 tile: pos(11, 10),
+                hidden: false,
             }]),
             accepted(GameCommand::EndTurn {}),
             events(vec![
@@ -3213,6 +3214,7 @@ fn a_record_s_battles_the_viewer_defends() {
                 GameEvent::BattleStarted {
                     heroes: [Some(blue), Some(red)],
                     tile: pos(10, 10),
+                    hidden: false,
                 },
             ]),
             // A batch of it without its end.
@@ -3250,6 +3252,7 @@ fn a_record_s_battles_the_viewer_defends() {
             events(vec![GameEvent::BattleStarted {
                 heroes: [Some(blue), None],
                 tile: pos(300, 10),
+                hidden: false,
             }]),
             events(vec![
                 ended(Side::Defender),
@@ -3284,6 +3287,7 @@ fn a_record_s_battles_the_viewer_defends() {
             events(vec![GameEvent::BattleStarted {
                 heroes: [Some(blue), Some(red)],
                 tile: pos(10, 10),
+                hidden: false,
             }]),
         ],
     );
@@ -3305,6 +3309,7 @@ fn a_record_s_battles_the_viewer_defends() {
                 walk: Some(0),
                 moves: 2,
                 turn: 0,
+                hidden: false,
             },
             Defended {
                 player: 1,
@@ -3318,6 +3323,7 @@ fn a_record_s_battles_the_viewer_defends() {
                 walk: Some(0),
                 moves: 2,
                 turn: 0,
+                hidden: false,
             },
             Defended {
                 player: 1,
@@ -3331,6 +3337,7 @@ fn a_record_s_battles_the_viewer_defends() {
                 walk: None,
                 moves: 0,
                 turn: 0,
+                hidden: false,
             },
         ]
     );
@@ -4292,6 +4299,7 @@ fn what_a_record_s_box_tells() {
         guards: None,
         defender: None,
         army: None,
+        hidden: false,
     });
     let Some(Told::Ask {
         ask: Ask::OpenBox { rewards, .. },
@@ -4442,6 +4450,7 @@ fn a_record_s_visits_laid_out_each_on_its_own() {
             guards: None,
             defender: None,
             army: None,
+            hidden: false,
         });
     }
     visits[1].levels = vec![0, 1];
@@ -4832,6 +4841,7 @@ fn a_record_s_flags_in_their_owners_colours() {
             events(vec![GameEvent::BattleStarted {
                 heroes: [Some(red), None],
                 tile: pos(7, 4),
+                hidden: false,
             }]),
             accepted(GameCommand::Battle {
                 command: BattleCommand::Defend {},
@@ -5653,6 +5663,7 @@ fn a_record_s_battles() {
     let started = |x, y| GameEvent::BattleStarted {
         heroes: [Some(red), None],
         tile: pos(x, y),
+        hidden: false,
     };
     let record = text(
         &g.header,
@@ -5728,6 +5739,7 @@ fn a_visit_s_battle_in_a_record() {
     let started = GameEvent::BattleStarted {
         heroes: [Some(red), Some(7)],
         tile,
+        hidden: false,
     };
     let ended = GameEvent::BattleEnded {
         heroes: [Some(red), None],
@@ -5824,6 +5836,7 @@ fn a_visit_s_battle_in_a_record() {
             guards: None,
             defender: Some(7),
             army: Some(army),
+            hidden: false,
         })
     );
     assert_eq!(visit.flag, Some(0));
@@ -5888,6 +5901,7 @@ fn what_a_record_s_battles_tell() {
             guards: None,
             defender: None,
             army: None,
+            hidden: false,
         }),
     };
     let fight =
@@ -7443,6 +7457,7 @@ fn a_live_visit_s_guards_question() {
     let started = GameEvent::BattleStarted {
         heroes: [Some(0), None],
         tile: anchor,
+        hidden: false,
     };
     let fought = visit(
         vec![(accept, vec![started])],
@@ -7453,6 +7468,7 @@ fn a_live_visit_s_guards_question() {
             guards: None,
             defender: None,
             army: None,
+            hidden: false,
         }),
     );
     let [
@@ -7482,6 +7498,7 @@ fn a_live_visit_s_guards_question() {
             beaten: false,
             captured: None,
             army: None,
+            hidden: false,
         })
     );
 }
@@ -7508,6 +7525,7 @@ fn a_record_s_guards_question_as_play_s() {
     let started = GameEvent::BattleStarted {
         heroes: [Some(0), None],
         tile: anchor,
+        hidden: false,
     };
     let won = GameEvent::BattleEnded {
         heroes: [Some(0), None],
@@ -7534,6 +7552,7 @@ fn a_record_s_guards_question_as_play_s() {
             guards,
             defender: None,
             army: None,
+            hidden: false,
         }),
     };
     let fought = visit(
@@ -8260,6 +8279,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
     let started = GameEvent::BattleStarted {
         heroes: [Some(0), None],
         tile: anchor,
+        hidden: false,
     };
     let visit = |ended: Vec<GameEvent>, answers: Vec<(Answer, Vec<GameEvent>)>| engine::Visit {
         at,
@@ -8279,6 +8299,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
             guards: None,
             defender: None,
             army: None,
+            hidden: false,
         }),
     };
     let text = std::fs::read_to_string(
@@ -8304,6 +8325,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
         beaten: false,
         captured: None,
         army: None,
+        hidden: false,
     };
     // Not ended: live its fight with no result, from beside or where the walk stopped.
     let open = visit(Vec::new(), Vec::new());
@@ -8347,6 +8369,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
             guards: None,
             defender: None,
             army: None,
+            hidden: false,
         }),
         ..answered.clone()
     };
@@ -8368,6 +8391,7 @@ fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
             vec![GameEvent::BattleStarted {
                 heroes: [Some(0), None],
                 tile: anchor,
+                hidden: false,
             }],
         )],
     );
@@ -8461,6 +8485,7 @@ fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
             guards: None,
             defender: None,
             army: None,
+            hidden: false,
         }),
     };
     let text = std::fs::read_to_string(
@@ -8493,6 +8518,7 @@ fn a_battle_against_another_player_s_hero_or_town_is_its_fight() {
         beaten,
         captured,
         army: None,
+        hidden: false,
     };
     // Live before the battle's end: its fight with no result.
     for placed in [hero, town] {
@@ -8633,6 +8659,7 @@ fn what_a_won_guards_battle_leaves() {
             guards: None,
             defender: None,
             army: None,
+            hidden: false,
         }),
     };
     let fought = |ended: Vec<GameEvent>| visit(vec![(accept, Vec::new())], ended);

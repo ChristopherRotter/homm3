@@ -118,6 +118,15 @@ fn an_artifact_is_worth_its_value_to_the_player_or_half_its_cost_the_larger() {
 /// The battle of red's hero against blue's on `state`: the setup's retreat facts and leave
 /// question of each side, by side.
 fn battle(state: &mut GameState, rules: &GameRuleset) -> ([RetreatFacts; 2], [bool; 2]) {
+    fought(state, rules, None)
+}
+
+/// [`battle`], a siege of `town` at its entrance when one is given.
+fn fought(
+    state: &mut GameState,
+    rules: &GameRuleset,
+    town: Option<TownId>,
+) -> ([RetreatFacts; 2], [bool; 2]) {
     let adventure = state.adventure();
     let combatant = |owner: PlayerId| {
         let hero = adventure
@@ -134,15 +143,19 @@ fn battle(state: &mut GameState, rules: &GameRuleset) -> ([RetreatFacts; 2], [bo
         }
     };
     let blue = combatant(BLUE);
+    let map = adventure.map();
+    let entrance = |town| map.objects()[map.town_object(town).unwrap()].entrance(map);
     let start = BattleStart {
         attacker: combatant(RED),
-        tile: adventure.hero(blue.hero).unwrap().pos,
+        tile: town
+            .map_or_else(|| adventure.hero(blue.hero).map(|h| h.pos), entrance)
+            .unwrap(),
         defender: Defender::Hero(blue),
         terrain: h3_content::TerrainId::from_raw(0),
         battlefield: None,
         background: 0,
         attacker_ground: None,
-        town: None,
+        town,
     };
     state.start_battle(rules, RED, start, &mut vec![]);
     let battle = state.battle(RED).unwrap().state();
@@ -165,6 +178,56 @@ fn a_battle_gives_each_computer_sides_hero_its_facts_and_the_leave_question() {
     assert_eq!(facts[0], red);
     assert!(!facts[1].tavern);
     assert_eq!(asked, [true, true]);
+    // Red taken over by a human (GAM-END-009): neither its facts nor its question.
+    let mut state = game(&rules, (5_000, 3, true), true);
+    let take_over = crate::GameCommand::System(crate::SystemCommand::TakeOver { player: RED });
+    crate::apply(
+        &mut state,
+        &rules,
+        crate::Actor::System,
+        take_over,
+        &mut vec![],
+    )
+    .unwrap();
+    assert_eq!(state.human(RED), Some(true));
+    let (facts, asked) = battle(&mut state, &rules);
+    assert_eq!(facts, [RetreatFacts::default(); 2]);
+    assert_eq!(asked, [false, false]);
+}
+
+// covers: GAM-BAT-015
+#[test]
+fn a_human_sides_facts_are_computed_for_its_host_at_its_decision() {
+    // E24 M8 T6c (MCL-Q111 as the user refined it): the battle keeps a human side's default;
+    // the query gives its hero's facts as the start gives a computer side's.
+    let rules = rules(2_001);
+    let mut state = game(&rules, (5_000, 3, true), true);
+    assert_eq!(state.battle_retreat_facts(&rules, BLUE), None);
+    let red = facts_of(&state, &rules, None);
+    let (facts, _) = battle(&mut state, &rules);
+    assert_eq!(facts[1], RetreatFacts::default());
+    let blue = state.battle_retreat_facts(&rules, BLUE).unwrap();
+    assert!(!blue.tavern && blue.experience > 0);
+    assert_eq!(state.battle_retreat_facts(&rules, RED), Some(red));
+    // Blue a computer: the query's facts are those its battle keeps.
+    let mut state = game(&rules, (5_000, 3, true), false);
+    let (facts, _) = battle(&mut state, &rules);
+    assert_eq!(facts[1], blue);
+    assert_eq!(state.battle_retreat_facts(&rules, BLUE), Some(blue));
+    // A siege of blue's T1 with a Tavern: the battle's town is no town to be hired again from.
+    let state = |rules: &GameRuleset| {
+        on_day(rules, 1, (0, 0), |s| {
+            players(1)(s);
+            s.towns[1].buildings = built(&[0, 1, 2, 5, 22, 30, 31]);
+        })
+    };
+    let mut open = state(&rules);
+    battle(&mut open, &rules);
+    assert!(open.battle_retreat_facts(&rules, BLUE).unwrap().tavern);
+    let mut siege = state(&rules);
+    fought(&mut siege, &rules, Some(T1));
+    assert!(h3_battle::computer::siege(siege.battle(BLUE).unwrap().state()).is_some());
+    assert!(!siege.battle_retreat_facts(&rules, BLUE).unwrap().tavern);
 }
 
 // The attacker's split (CPU-ANS-012), on the artifact values' rules (the imp worth 10, the gog

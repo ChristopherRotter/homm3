@@ -836,43 +836,43 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x49a71117d76878b5",
-    "0xcdb04ac5e87fd043",
-    "0x0c6ae9e5116c1d98",
-    "0x003655e7ae192d48",
-    "0x36b81e62228c0ecb",
-    "0x2266cdaea03bacea",
-    "0xa08c29a0fdab784e",
-    "0xfbe5cd13911ffb61",
-    "0x2ca71c64249d4e01",
-    "0x6efdae8d4c80ea3d",
-    "0xf8c56831cb40dc78",
-    "0x84cf5281192234bb",
-    "0x248a08bca4d93b7e",
-    "0x98f81196dad608c8",
-    "0x6e2848466c0c1bea",
-    "0x8b49ad9b43d89cd8",
-    "0x12c6955ab2b5c6ac",
-    "0x2c6902b31a059328",
-    "0x07ccbc31f042dae5",
-    "0x4c14d6254b8386b4",
-    "0x829fce1730cd7a62",
-    "0xb8ed4ff268351920",
-    "0x4223a5bcb5e48b08",
-    "0x660d1fb4afba5452",
-    "0x5cbb6373394144e9",
-    "0x35e8a3c9c6076a15",
-    "0x1531f50c1aedc7a6",
-    "0x34658cbaf94b7a9c",
-    "0x8569ff30c631bddd",
-    "0xf40420faff766fb9",
-    "0xce829321658f5cca",
-    "0x2b662cfdbf00b0b1",
-    "0xa2f6c262faa5e989",
+    "0x7b12655012565990",
+    "0xcccd0270e8300378",
+    "0x2de959d166398d7f",
+    "0xe2ec0dc02524fc7f",
+    "0xab4bdb282423696c",
+    "0x2ff66eed6f32024b",
+    "0x2adad77fc3099b33",
+    "0xc054d1ded3d5ddb0",
+    "0x2a6c78502be6ef54",
+    "0x0e11aa1f930d9538",
+    "0x1168568ce9f1e341",
+    "0x4d01a6367aad3eb6",
+    "0x911332671ebbe5dd",
+    "0x41b30f2b694243a1",
+    "0x157844c1f91e6963",
+    "0xe4e48d1160487745",
+    "0xf7196705f8d6920d",
+    "0x33d76f362585c115",
+    "0xe9ab29f3655a0804",
+    "0xd543b98229fe8d31",
+    "0xb438aa720bc72d3d",
+    "0x64d0cfdef331951f",
+    "0x2b468bfa83bdc277",
+    "0x76ca34fe74230f41",
+    "0x000adb767168f1aa",
+    "0xa1184fccf2571be6",
+    "0x9093fd986fd8a1c5",
+    "0xfd3bc5c87c779ff7",
+    "0x372d47bcf6b2165a",
+    "0x5f703d705be2cd0a",
+    "0xfc7a5184d941c599",
+    "0xb2c5074210a3bf6a",
+    "0x90cb020bb4510142",
 ]
 
 [replay]
-format = 40
+format = 41
 engine = "0.1.0"
 seed = "645"
 difficulty = 1
@@ -899,7 +899,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 50
+game_state_hash_version = 51
 adventure_state_hash_version = 36
 checkpoint_every = 25
 
@@ -910,7 +910,7 @@ import_version = 41
 
 [result]
 day = 29
-final_hash = "0x172e65f788a6925f"
+final_hash = "0x6de3f1e66fae464a"
 
 [[players]]
 colour = 0

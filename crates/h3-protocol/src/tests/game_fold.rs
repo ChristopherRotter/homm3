@@ -883,6 +883,22 @@ fn the_fold_keeps_a_take_over() {
     assert_eq!(v, view());
 }
 
+/// The viewer's Quick Combat (E24 M8 T6c, v148, GAM-BAT-017): its `QuickCombatSet` sets the view's
+/// setting, on and off, nothing else changed.
+#[test]
+fn the_fold_keeps_the_viewers_quick_combat() {
+    let mut v = view();
+    v.quick_combat = false;
+    let before = v.clone();
+    let set = |on| GameEvent::QuickCombatSet { player: 1, on };
+    fold(&mut v, &[set(true)]);
+    let mut on = before.clone();
+    on.quick_combat = true;
+    assert_eq!(v, on);
+    fold(&mut v, &[set(false)]);
+    assert_eq!(v, before);
+}
+
 /// The game's end (E10 T4, v92): the viewer's days without a town (GAM-END-002) set by
 /// `LastTownLost` and `DaysLeft`, counted down at its turn's end and ended by its capture of a
 /// town; a defeat (GAM-END-003) at the fold's day, after which its turn's end counts nothing down;
@@ -1203,6 +1219,7 @@ fn the_fold_leaves_the_view_for_messages_and_what_no_event_carries() {
             GameEvent::BattleStarted {
                 heroes: [Some(4), None],
                 tile: a,
+                hidden: false,
             },
             GameEvent::Battle {
                 event: crate::wire::Event::RoundStarted { round: 2 },

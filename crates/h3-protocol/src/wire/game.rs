@@ -37,10 +37,10 @@ pub use clock::{Duel, GameClock, OfferClock, Timer};
 pub use command::{
     AdventureCommand, AdventureReject, AltarAnswer, AltarReject, Answer, ArenaChoice, ArmyCommand,
     ArmyRef, ArmyReject, ArmySlot, ArtifactAt, ArtifactPlace, CastReject, ChestChoice,
-    CombineReject, Consent, GameCommand, GameReject, HillFortAnswer, HillFortReject, HireAnswer,
-    HireReject, Manage, ManageReject, MarketAnswer, MarketReject, MoveReject, SchoolChoice,
-    SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer, TavernReject, TownArmy,
-    TownCommand, TownHeroChange, TownReject, UniversityAnswer,
+    CombineReject, Consent, GameCommand, GameQuestion, GameReject, HillFortAnswer, HillFortReject,
+    HireAnswer, HireReject, Manage, ManageReject, MarketAnswer, MarketReject, MoveReject,
+    SchoolChoice, SkillOffer, SpellReject, StandReject, SystemCommand, TavernAnswer, TavernReject,
+    TownArmy, TownCommand, TownHeroChange, TownReject, UniversityAnswer,
 };
 pub use event::{
     AdventureEvent, CastFailure, GameEvent, HeroChange, KnownPart, NothingWhy, QuestText,
@@ -677,6 +677,9 @@ pub struct GameObservation {
     /// The turns the viewer's heroes have left to take a town, if they are counting down
     /// (GAM-END-002; v92, E10 T4): the viewer's own, never another player's.
     pub days_without_town: Option<u8>,
+    /// The viewer's Quick Combat setting (GAM-BAT-017; v148, E24 M8 T6c): its own, never another
+    /// player's; its `GameEvent::QuickCombatSet` sets it.
+    pub quick_combat: bool,
     /// The game's result, once it is over (GAM-END-004 to -007; v92, E10 T4): public.
     pub result: Option<GameResult>,
     /// The scenario's victory and loss as the build settled them (GAM-VIC-001; v95, E10 T10a2b):

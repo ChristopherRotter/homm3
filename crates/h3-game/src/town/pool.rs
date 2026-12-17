@@ -623,7 +623,7 @@ impl CanonicalHash for HeroPool {
     /// tight, its tactics flag, whether its points are stale and its record full, its army's
     /// length and each stack's slot, creature and count);
     /// since v33 the number of players, then each player's faction (0 none, 1 and its id), its two
-    /// slots (0 empty, 1 and the type) and their returning marks; since v50 (E24 M6 T6c1a) the
+    /// slots (0 empty, 1 and the type) and their returning marks; since v51 (E24 M6 T6c1a) the
     /// rumour's block (0 none, else 1 and `Rumours`' encoding).
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_len(self.types.len());
@@ -685,7 +685,7 @@ impl CanonicalHash for HeroPool {
                 h.write_bool(returning);
             }
         }
-        // v50 (E24 M6 T6c1a): the rumour's block.
+        // v51 (E24 M6 T6c1a): the rumour's block.
         match &self.rumours {
             None => h.write_u8(0),
             Some(rumours) => {

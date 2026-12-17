@@ -15,12 +15,29 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
   from `StreamId::RUMOURS`, the kinds, `h3_game::rumour`, the query to a human player whose tavern
   may open), `h3_adventure::RumourParams` (`[params.rumours]` in `packs/base/adventure.toml`),
   `GameSetup::rumours` (the map's rumours by count, `h3_map`'s import), the call in
-  `state/day.rs` after the adventure's week step. Versions moved: **game state hash v50** (the
+  `state/day.rs` after the adventure's week step. Versions moved: **game state hash v51** (the
   hero pool's rumour block), **map import v41**, **adventure ruleset part v37** (content hash in
   the goldens' and the bots' headers re-recorded); the adventure state hash and replay format
   unchanged. MCL-Q223 (3) amends E09 decision 284 (the Grail's region and level, or its terrain,
   never its place). `TWN-STUB-25` (E12's) lifted. ADR-0017 points 2, 4, 9 and
   `docs/06-security.md` in `shared/e24-m6-t6c1`.
+
+- 2026-12-16 (the map-client lane, E24 M8 T6c stage 2, `map-client/e24-m8-t6c`, `cross-lane`
+  with the user's consent; **in your paths; for your review, nothing to do**; the pull request to
+  come, design-m8 §8.39): Quick Combat in the game's state. `h3-game`: `PlayerState::quick_combat`
+  (off at the start; `GameState::quick_combat`), `GameCommand::QuickCombat { on }` (the actor's
+  own, at any time while the game runs: past the level-up's hold, no end check; `UnknownPlayer`,
+  `NotForSystem`, `GameOver`; never in `legal_commands`), `GameEvent::QuickCombatSet` and
+  `GameObservation::quick_combat` (its owner's alone; a world keeps the viewer's own),
+  `GameEvent::BattleStarted::hidden`. `start_battle`: hidden when every human side's player has it
+  on (GAM-BAT-017 new; GAM-BAT-016 its no-human case), decided before the tactics, which a hidden
+  battle keeps (GAM-BAT-009 amended); a computer side's retreat facts as before, a human side's
+  computed by its host at its decision with the new `GameState::battle_retreat_facts` (GAM-BAT-015
+  amended, MCL-Q111 as the user refined it, stage 2b). Game state hash v50; replay format v41
+  (`<player> quick-combat on|off`, `h3-files`, `h3-sim`'s `replay.rs`); the 183 golden replays
+  re-recorded (hash lines and versions alone), `h3-server`'s `tests/record.rs` pin; protocol v146's
+  mirrors. Bench: `siege-towns-36` back to `master`'s baseline (stage 2b: no human side's facts
+  at a battle's start).
 
 - 2026-12-16 (the ai lane, E31 T6g, `ai/e31-t6g`, `cross-lane` under AI-Q82 (1), AI-Q91; **built
   in your crates; for your review, nothing to do**): the world's cost cut, no world changed.

@@ -330,6 +330,11 @@ fn played(
         settings: dialogs.as_deref().map(Dialogs::settings),
         ..Kept::default()
     };
+    // The machine's Quick Combat for every human at the start or a load (E24 M8 T6c, design-m8
+    // §8.39: a hot seat's battles hidden by the machine's setting, as the original's).
+    if let Some(settings) = kept.settings {
+        hot.quick_combat(settings.quick_combat)?;
+    }
     if humans.len() > 1 {
         kept.hold(started / 1_000_000);
     }
@@ -1400,11 +1405,27 @@ where
         Ok(Box::new(Watched::new(dialog, read)))
     }
 
-    fn dialog_closed(&mut self, closed: Closed) -> Option<End> {
+    fn hidden_question(&self) -> Option<h3_battle_client::live::Question> {
+        self.hot.hidden_question(self.player)
+    }
+
+    fn answer_hidden(&mut self, ok: bool) -> Result<(), String> {
+        self.hot.answer_hidden(self.player, ok)
+    }
+
+    fn fight_over(&self) -> bool {
+        self.hot.fight_over(self.player)
+    }
+
+    fn dialog_closed(&mut self, closed: Closed) -> Result<Option<End>, String> {
         if let Some(dialogs) = self.dialogs.as_deref() {
-            self.kept.settings = Some(dialogs.settings());
+            let settings = dialogs.settings();
+            self.kept.settings = Some(settings);
+            // A changed Quick Combat sent (E24 M8 T6c, design-m8 §8.39: `system_options_run`
+            // 0x5B30B0 sends a network game's at its change), where the views hold another.
+            self.hot.quick_combat(settings.quick_combat)?;
         }
-        ended(closed, || self.hot.restart_of(self.game))
+        Ok(ended(closed, || self.hot.restart_of(self.game)))
     }
 
     fn settings(&self) -> Option<Settings> {
@@ -1782,13 +1803,16 @@ pub struct Options {
     /// Where each view's cues are written (E24 M5 T6a: the window's `--cues`, the view's number
     /// in play appended, `<file>.0`, `<file>.1`, …).
     cues: Option<PathBuf>,
+    /// The machine's Quick Combat on from the start (E24 M8 T6c, `--quick-combat`,
+    /// *provisional*: play lends no system options; the hot seat's battles hidden).
+    quick_combat: bool,
 }
 
 impl Options {
     /// Parses `<map.h3m> [--seed <n>] [--humans <c>,...] [--duration <record>] [--keys <file>]
     /// [--scale <n>] [--mute] [--bugs fixed|original] [--install <dir>] [--map <dir>] [--check <s>
     /// | --measure <s> | --turns <n> | --script <file>] [--by-hand] [--drawn-cursor] [--records
-    /// <dir>] [--replay <file>] [--cues <file>]`.
+    /// <dir>] [--replay <file>] [--cues <file>] [--quick-combat]`.
     ///
     /// # Errors
     /// An unknown option, a bad value, no map file.
@@ -1798,7 +1822,7 @@ impl Options {
             (None, Bugs::Fixed, None, None, None);
         let (mut duration, mut turns, mut records) = (hot_seat::UNLIMITED, None, None);
         let (mut cues, mut script, mut replay, mut by_hand) = (None, None, None, false);
-        let mut drawn_cursor = false;
+        let (mut drawn_cursor, mut quick_combat) = (false, false);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             let mut value = || {
@@ -1835,6 +1859,7 @@ impl Options {
                 "--mute" => mute = true,
                 "--by-hand" => by_hand = true,
                 "--drawn-cursor" => drawn_cursor = true,
+                "--quick-combat" => quick_combat = true,
                 "--bugs" => {
                     bugs = match value()?.as_str() {
                         "fixed" => Bugs::Fixed,
@@ -1885,6 +1910,7 @@ impl Options {
             replay,
             records,
             cues,
+            quick_combat,
         })
     }
 }
@@ -1977,6 +2003,10 @@ fn play_command(options: &Options) -> Result<(Vec<String>, bool, End), String> {
         &rules,
     )?;
     let mut hot = HotSeat::start(&game, &rules)?;
+    // The machine's Quick Combat for every human from the start (E24 M8 T6c), as a lent dialog's.
+    if options.quick_combat {
+        hot.quick_combat(true)?;
+    }
     let played = match (options.turns, &options.script) {
         (Some(turns), _) => headless(&mut hot, turns).map(|lines| (lines, true, End::MainMenu)),
         (None, Some(file)) => fs::read_to_string(file)
@@ -2166,6 +2196,11 @@ pub(crate) fn online_viewed(
         clocked: (clocked, window.ticks_ns() / 1_000_000),
         ..Kept::default()
     };
+    // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
+    // design-m8 §8.39: `game_main` 0x4EFE03 sends it at a network game's start), where it differs.
+    if let Some(settings) = kept.settings {
+        online.quick_combat(settings.quick_combat)?;
+    }
     let mut viewed = Viewed {
         shown: online.seat(player).map_or(0, hot_seat::Seat::turns),
         hot: &mut *online,
@@ -2192,7 +2227,8 @@ pub(crate) fn online_viewed(
     };
     // The seat's own battle in its turn is hosted as the hot seat's (E24 M8 T6a, design-m8 §8.35):
     // its targets asked without waiting, the turn's timer the server's (it runs on through a
-    // battle against monsters); Auto Combat refused (`MCL-STUB-31`). Since E24 M8 T6b1 (design-m8
+    // battle against monsters); Auto Combat over the wire since E24 M8 T6c (design-m8 §8.39, `MCL-STUB-31`
+    // lifted). Since E24 M8 T6b1 (design-m8
     // §8.36) the server's computer's attack on the waiting seat too (no box, no cover: a network
     // game's; the defender's level-up asked in the waiting view); since E24 M8 T6b2 (design-m8
     // §8.37) two humans' battle in both windows: the attacker's turn's timer stopped through it
@@ -2575,6 +2611,10 @@ pub(crate) mod tests {
         assert!(!o.drawn_cursor);
         let o = Options::parse(&args(&["m.h3m", "--check", "60", "--drawn-cursor"])).unwrap();
         assert!(o.drawn_cursor);
+        // E24 M8 T6c: the machine's Quick Combat on from the start.
+        assert!(!o.quick_combat);
+        let o = Options::parse(&args(&["m.h3m", "--check", "60", "--quick-combat"])).unwrap();
+        assert!(o.quick_combat);
         assert_eq!(
             Options::parse(&args(&["m.h3m", "--by-hand"])),
             Err("play: --by-hand is for an unattended run (--check or --measure)".into())
@@ -2716,6 +2756,8 @@ pub(crate) mod tests {
         fn system_options(&mut self, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
             self.opened.push(("system options", colour, now, 0));
             self.settings.walk_speed = 4;
+            // E24 M8 T6c: Quick Combat on, sent for the humans at the close.
+            self.settings.quick_combat = true;
             Ok(Box::new(Shut(Closed::Save)))
         }
         fn save(
@@ -2781,24 +2823,40 @@ pub(crate) mod tests {
         assert_eq!(viewed.settings(), Some(Settings::default()));
         let closed = viewed.system_options(1_000).unwrap().closed().unwrap();
         assert_eq!(closed, Closed::Save);
-        assert_eq!(viewed.dialog_closed(closed), None);
+        assert_eq!(viewed.dialog_closed(closed), Ok(None));
         assert_eq!(viewed.settings().map(|s| s.walk_speed), Some(4));
+        // The setting changed in the system options sent where the views hold another (E24 M8
+        // T6c, design-m8 §8.39): every human's of the hot seat.
+        let humans = viewed.hot.seats().iter().filter(|s| s.human);
+        assert!(humans.clone().count() > 0);
+        assert!(
+            humans
+                .clone()
+                .all(|s| s.view.as_ref().is_some_and(|v| v.quick_combat))
+        );
+        let sent = humans.count();
         let closed = viewed.save(2_000).unwrap().closed().unwrap();
-        assert_eq!(viewed.dialog_closed(closed), None);
+        assert_eq!(viewed.dialog_closed(closed), Ok(None));
         // The game saved (E27 M5 T7, B2): back to the map, its box play's.
-        assert_eq!(viewed.dialog_closed(Closed::Saved("saved".into())), None);
+        assert_eq!(
+            viewed.dialog_closed(Closed::Saved("saved".into())),
+            Ok(None)
+        );
         for (closed, end) in [
             (Closed::Load, End::Load),
             (Closed::MainMenu, End::MainMenu),
             (Closed::Quit, End::Quit),
             (Closed::Restart, End::Restart(Box::new(restarted))),
         ] {
-            assert_eq!(viewed.dialog_closed(closed), Some(end));
+            assert_eq!(viewed.dialog_closed(closed), Ok(Some(end)));
         }
         drop(viewed);
         assert_eq!(
             host.opened,
-            [("system options", 3, 1_000, 0), ("save", 3, 2_000, 1)]
+            [
+                ("system options", 3, 1_000, 0),
+                ("save", 3, 2_000, 1 + sent)
+            ]
         );
         // Without the host's dialogs: none to open, the settings none.
         let mut kept = Kept::default();
@@ -2824,7 +2882,7 @@ pub(crate) mod tests {
         };
         assert!(!bare.dialogs());
         assert!(bare.system_options(0).is_err() && bare.save(0).is_err());
-        assert_eq!(bare.dialog_closed(Closed::Return), None);
+        assert_eq!(bare.dialog_closed(Closed::Return), Ok(None));
         assert_eq!(bare.settings(), None);
     }
 

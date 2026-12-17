@@ -2324,3 +2324,62 @@ Done in `map-client/e24-m8-t5b2c1`: `hot_seat::number` numbers `GameQuests` and 
   and anchor, the deadline, a hut's reward) are the facts a default quest text and the quest log
   window need (`quest_log_open` 0x52E430; the items' texts `quest_log_item_text` 0x52E270, not
   read: yours). Nothing sends it until a map holds a quest (T19).
+
+## E24 M8 T6, as queued (done 2026-12-17; design-m8 §8.35 to §8.39)
+
+### E24 M8 T6 — battles over the wire (T6a, T6b, T6c done)
+
+**The cut** (the user at T6's start, 2026-12-15; offered: three tasks, the window's battles whole,
+or Auto Combat first): **three tasks**, each its own pull request.
+
+- **T6a done** (2026-12-15, `map-client/e24-m8-t6a`; design-m8 §8.35, log "M8 T6a"): the seat's
+  own battle in the window against monsters in its turn, the turn's timer the server's, a turn
+  run out in the battle; `connect --pressed`; the runner `battle.online.window.sh`.
+- **T6b** cut in three by the user at its start (2026-12-15; offered: three, two (every battle in
+  the waiting window, then the clocks), whole), each its own pull request:
+  - **T6b1 done** 2026-12-15 (design-m8 §8.36, the log's "M8 T6b1"; `MCL-STUB-39`): the
+    server's computer attacks a waiting seat, the box-less defended battle in the waiting window; the runner
+    `defend.online.window.sh`.
+  - **T6b2 done** 2026-12-15 (kept whole by the user; design-m8 §8.37, the log's "M8 T6b2";
+    `MCL-STUB-33` lifted; `cross-lane`): two humans' battle in both windows, the attacker's turn
+    timer stopped through it, the chess clocks as warnings in each side's battle's log (the user's
+    choice); the runner `duel.online.window.sh`.
+  - **T6b3 done** 2026-12-16 (kept whole by the user; design-m8 §8.38, the log's "M8 T6b3";
+    `MCL-STUB-37` lifted, `MCL-Q109` new): a level-up's own time (its warnings in the chat, its
+    run-out the server's default, in the seat's turn and as a waiting defender) and the wait for
+    another's as the original's (`adventure_battle` 0x4AE3DA: GENRLTXT 472 over a creature
+    walking in place), the turn's timer held through both; the runner `levelup.online.window.sh`.
+- **T6c done** 2026-12-17 (design-m8 §8.39, the log's "M8 T6c"; `MCL-STUB-31` lifted,
+  `MCL-STUB-40`, `-41` new; `cross-lane`): Auto Combat over the wire (MCL-Q98, `MCL-STUB-31`;
+  `cross-lane`: the server's part, then the client's); the runner `quick.online.window.sh`, the
+  hot seat's `quick.window.txt`. **Kept whole by the user** at its start (2026-12-16; offered: two (Auto
+  Combat end to end, then Quick Combat), three (the server's part, the window's, Quick Combat),
+  whole), one `cross-lane` pull request (`map-client/e24-m8-t6c`). Its shape, the user's:
+  - **Auto Combat in a shown battle** as MCL-Q98 (b) refined: the seat's per-turn request and its
+    question's answer over the wire, the server deciding as the original's computer for a human's
+    side (all-seeing, the hero's cast, the retreat question, the offer), journaled as the player's
+    commands (the server lane's wire and session).
+  - **Quick Combat** (the system options' setting, `option_quick_combat` 0x69877C) **as the
+    original's mark**: the player's setting in the game's state (a command, the state hash, the
+    replays re-recorded; `cross-lane` into `h3-game`, the adventure lane's), a battle hidden by
+    the original's rule (`battle_is_hidden` 0x46A4A0: two humans' battle in a network game when
+    both players' copies are on, else the setting), so GAM-BAT-016's round-30 end (BAT-END-004)
+    holds for it; the human's side played by the host to the end, only the result or the retreat
+    question reaching the client (MCL-Q98).
+  - **In both hosts**: over the wire (the server plays the hidden battle) and in the hot seat (the
+    in-process host), the setting sent as the original's network game sends it (`play_run`,
+    `system_options_run` 0x5B30B0: message 0x3F1).
+
+- The epic's M8 scope: a seat's battles over the wire, two humans' among them; the exit's
+  Judgement Day has both (`judgement-day.online.txt`: Blue's Griffins on day 4, Red against Blue
+  on day 8, Red against Purple's hero). Headless they run since T4b (`connect --script`, each
+  side's lines or its plain player); **the window's** since T6a, T6b1 and T6b2 (the seat's own,
+  the server's computer's attack on a waiting seat, two humans' in both windows).
+- **Auto Combat over the wire** (MCL-Q98, the user at T3's cut): the server plays it one action at
+  a time so that the client can interrupt it; a quick combat from the map tells only the result or
+  the retreat question (`MCL-STUB-31`: the connection's host refuses Auto Combat meanwhile;
+  `cross-lane`: the server lane's wire and session).
+- **A level-up's own time** in the window (`MCL-STUB-37`, from T5c1: `GameClock::level_up`, the
+  waits for another's level-up not shown).
+- The runner (`judgement-day.online.window.sh`, design-m8 §8.34) is the place to add the window's
+  battles' run once built.

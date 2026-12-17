@@ -176,6 +176,7 @@ impl Loop {
             self.drawn.cover = self.covered;
             self.draw_lists();
         }
+        let hidden = (self.defending.as_ref()).and_then(|d| d.defend.hidden.clone());
         let fight = Fight {
             attacker: 0,
             battle,
@@ -187,7 +188,13 @@ impl Loop {
             defender: None,
             defender_levels: Vec::new(),
             defender_wait: None,
+            hidden,
         };
+        // A hidden one (E24 M8 T6c, design-m8 §8.39): its boxes over the waiting view.
+        if fight.hidden.is_some() {
+            self.hidden_out(t, (NO_FIND, false), fight, None);
+            return;
+        }
         self.cursor.shown = false;
         self.switched.push(fight.battle);
         self.again = false;
@@ -198,6 +205,8 @@ impl Loop {
             find: NO_FIND,
             fight,
             rest: None,
+            hidden: super::Hidden::default(),
+            answered: 0,
         });
     }
 

@@ -13,9 +13,10 @@
 
 use h3_battle::{BattleSide, BattleState, Command, StackTraits};
 use h3_content_battle::BattleRuleset;
+use h3_contracts::RetreatFacts;
 use h3_kernel::Rng;
 
-use crate::retreat::{self, Leaving};
+use crate::retreat::{self, Asker, Leaving};
 use crate::{acting, action, checked, hero_cast, tactics};
 
 /// Which battle the computer decides on (ADR-0027 point 4 as amended).
@@ -40,8 +41,9 @@ pub struct Decision<'a> {
     side: BattleSide,
     /// The side's world ([`Sight::Fair`]), else none: the battle itself.
     world: Option<BattleState>,
-    /// The side is a human's that the computer plays ([`Decision::human`]).
-    human: bool,
+    /// The side is a human's that the computer plays ([`Decision::human`]), with the retreat
+    /// facts its caller gave ([`Decision::facts`]).
+    asker: Asker,
 }
 
 impl<'a> Decision<'a> {
@@ -66,7 +68,7 @@ impl<'a> Decision<'a> {
             ruleset,
             side,
             world,
-            human: false,
+            asker: Asker::default(),
         })
     }
 
@@ -78,7 +80,20 @@ impl<'a> Decision<'a> {
     /// 8).
     #[must_use]
     pub fn human(mut self) -> Self {
-        self.human = true;
+        self.asker.human = true;
+        self
+    }
+
+    /// The decision with `facts` as the side's retreat facts (`BattleSetup.retreat`, ADR-0027
+    /// point 14), which the retreat test reads ([`Decision::retreat_test`], the hero's cast's) in
+    /// place of those the battle keeps (`h3_battle::computer::retreat_facts`). The game's battle
+    /// keeps a human's side's at their default, which never retreats (GAM-BAT-015); its hosts
+    /// compute them when they decide for such a side, under Auto Combat or in a quick combat
+    /// (`h3_game::GameState::battle_retreat_facts`; E24 M8 T6c, MCL-Q111 as the user refined it),
+    /// and give them here with [`Decision::human`], so the original's question and offer can come.
+    #[must_use]
+    pub fn facts(mut self, facts: RetreatFacts) -> Self {
+        self.asker.facts = Some(facts);
         self
     }
 
@@ -101,7 +116,7 @@ impl<'a> Decision<'a> {
             (seen, self.state),
             self.ruleset,
             (id, self.side),
-            self.human,
+            self.asker,
             rng,
         )
     }
@@ -122,7 +137,7 @@ impl<'a> Decision<'a> {
                 let me = &seen.stacks()[id.index()];
                 !me.is_catapult() && !me.has(StackTraits::FIRST_AID)
             })
-            && retreat::asked(seen, self.ruleset, (self.side, self.human), rng, false).retreat
+            && retreat::asked(seen, self.ruleset, (self.side, self.asker), rng, false).retreat
     }
 
     /// What the computer does for the side after the retreat test's yes (0x477FEE to 0x47828E;
@@ -130,7 +145,7 @@ impl<'a> Decision<'a> {
     /// human's side, the offer to save the army for the battle's surrender price. No draws.
     // rule: BAT-AI-026
     pub fn leaving(&self) -> Leaving {
-        retreat::leaving(self.seen(), self.ruleset, (self.side, self.human))
+        retreat::leaving(self.seen(), self.ruleset, (self.side, self.asker.human))
     }
 
     /// The active stack's action without the hero's cast and the retreat test (0x4221F0 and the

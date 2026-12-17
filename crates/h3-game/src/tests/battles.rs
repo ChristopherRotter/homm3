@@ -188,6 +188,7 @@ fn a_visit_of_another_players_hero_opens_a_battle_both_own() {
     let mut told = vec![GameEvent::BattleStarted {
         heroes: [Some(RED_HERO), Some(BLUE_HERO)],
         tile: Pos::new(2, 2, 0),
+        hidden: false,
         seen_by: both,
     }];
     told.extend(started.iter().map(|&event| GameEvent::Battle {
@@ -888,6 +889,134 @@ fn a_battle_with_no_human_side_is_hidden() {
     let mut started = BattleState::start(rules.battle(), &expected, seed, &mut Vec::new()).unwrap();
     started.hide(&expected);
     assert_eq!(battle, &started);
+}
+
+/// [`three_players`] with red's and blue's human flags `human` and Quick Combat settings `quick`
+/// (each player's own command, GAM-BAT-017), after red's attack: whether `BattleStarted` told
+/// the battle hidden, and the game.
+fn quick_attack(rules: &GameRuleset, human: [bool; 2], quick: [bool; 2]) -> (bool, GameState) {
+    let mut setup = three_players();
+    setup.players[0].human = human[0];
+    setup.players[1].human = human[1];
+    let mut game = GameState::new(rules, &setup, 5).unwrap();
+    for (player, on) in [RED, BLUE].into_iter().zip(quick) {
+        let setting = GameCommand::QuickCombat { on };
+        apply(
+            &mut game,
+            rules,
+            Actor::Player(player),
+            setting,
+            &mut Vec::new(),
+        )
+        .unwrap();
+    }
+    let mut events = Vec::new();
+    apply(&mut game, rules, Actor::Player(RED), attack(), &mut events).unwrap();
+    let told = events.iter().find_map(|event| match *event {
+        GameEvent::BattleStarted { hidden, .. } => Some(hidden),
+        _ => None,
+    });
+    let hidden = told.unwrap();
+    assert_eq!(game.battle(RED).unwrap().state().is_hidden(), hidden);
+    (hidden, game)
+}
+
+/// GAM-BAT-017 (E24 M8 T6c, design-m8 §8.39): the hidden rule's table. A battle from the map is
+/// hidden when every human side's player has Quick Combat on: none with no human side
+/// (GAM-BAT-016), a computer's setting read for nothing; `BattleStarted` tells it, the battle's
+/// state keeps it, and a change during the battle does not touch it.
+// covers: GAM-BAT-017, GAM-BAT-016
+#[test]
+fn a_battle_is_hidden_when_every_human_sides_player_has_quick_combat_on() {
+    let rules = rules();
+    let table = [
+        // No human side, whatever the settings.
+        ([false, false], [false, false], true),
+        ([false, false], [true, true], true),
+        // One human side: its own setting, the computer's read for nothing.
+        ([true, false], [false, true], false),
+        ([true, false], [true, false], true),
+        ([false, true], [true, false], false),
+        ([false, true], [false, true], true),
+        // Two human sides: both on, else shown.
+        ([true, true], [true, true], true),
+        ([true, true], [true, false], false),
+        ([true, true], [false, true], false),
+        ([true, true], [false, false], false),
+    ];
+    for (human, quick, expected) in table {
+        let (hidden, _) = quick_attack(&rules, human, quick);
+        assert_eq!(hidden, expected, "{human:?} {quick:?}");
+    }
+    // Decided at the start: both settings off in the battle, it stays hidden.
+    let (_, mut game) = quick_attack(&rules, [true, true], [true, true]);
+    for player in [RED, BLUE] {
+        let off = GameCommand::QuickCombat { on: false };
+        apply(
+            &mut game,
+            &rules,
+            Actor::Player(player),
+            off,
+            &mut Vec::new(),
+        )
+        .unwrap();
+    }
+    assert!(game.battle(RED).unwrap().state().is_hidden());
+}
+
+/// GAM-BAT-017 with BAT-END-004 (E24 M8 T6c): a hidden battle of two human sides, played by their
+/// owners with no blow struck, is ended by the simulation past its 30th round; the same battle
+/// shown goes on.
+// covers: GAM-BAT-017
+#[test]
+fn a_hidden_battle_of_human_sides_ends_by_the_simulation_past_round_30() {
+    let rules = rules();
+    let (_, mut hidden) = quick_attack(&rules, [true, true], [true, true]);
+    let (_, mut shown) = quick_attack(&rules, [true, true], [false, false]);
+    let mut ended = Vec::new();
+    for _ in 0..1_000 {
+        let (player, side) = to_act(&hidden);
+        let legal = legal(hidden.battle(RED).unwrap().state(), &rules, side);
+        // Defend, else the first command that does not leave (a machine's turn).
+        let leaves = |c: &&GameCommand| {
+            matches!(
+                c,
+                GameCommand::Battle(Command::Retreat | Command::Surrender)
+            )
+        };
+        let defend = GameCommand::Battle(Command::Defend);
+        let command = if legal.contains(&defend) {
+            defend
+        } else {
+            legal.iter().find(|c| !leaves(c)).unwrap().clone()
+        };
+        apply(
+            &mut shown,
+            &rules,
+            Actor::Player(player),
+            command.clone(),
+            &mut Vec::new(),
+        )
+        .unwrap();
+        apply(
+            &mut hidden,
+            &rules,
+            Actor::Player(player),
+            command,
+            &mut ended,
+        )
+        .unwrap();
+        if hidden.battle(RED).is_none() {
+            break;
+        }
+    }
+    assert_eq!(hidden.battle(RED), None);
+    assert!(
+        ended
+            .iter()
+            .any(|e| matches!(e, GameEvent::BattleEnded { .. }))
+    );
+    assert!(shown.battle(RED).is_some());
 }
 
 // covers: GAM-BAT-001
