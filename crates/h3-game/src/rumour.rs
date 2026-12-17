@@ -283,8 +283,7 @@ fn pick(used: &mut [bool], draws: &mut Rng) -> Option<u16> {
 
 /// A special rumour (GAM-RUM-003, -004; the original's `rumour_pick_special`): a roll of 1 to 100
 /// up to the leader's chance from the game's second day tries the leaders (GAM-RUM-003); else, or
-/// when every try found none, with the Grail buried a roll of 1 to 100 up to the direction's
-/// chance tells its region, above it its terrain (GAM-RUM-004); else none.
+/// when every try found none, the Grail's rumour ([`grail_rumour`]).
 // rule: GAM-RUM-003, GAM-RUM-004
 fn special_rumour(
     state: &GameState,
@@ -293,12 +292,20 @@ fn special_rumour(
     draws: &mut Rng,
 ) -> Option<Rumour> {
     let roll = draws.range_inclusive(1, PERCENT);
-    if roll <= u32::from(params.leader) && state.day() > 1 {
-        let tries = params.leader_tries.get();
-        if let Some(rumour) = try_leaders(tries, draws, |s| leader(state, rules, s)) {
-            return Some(rumour);
-        }
-    }
+    // No try (and no draw) above the chance or on day 1.
+    let tries = if roll <= u32::from(params.leader) && state.day() > 1 {
+        params.leader_tries.get()
+    } else {
+        0
+    };
+    try_leaders(tries, draws, |s| leader(state, rules, s))
+        .or_else(|| grail_rumour(state, params, draws))
+}
+
+/// The Grail's rumour (GAM-RUM-004): with the Grail buried a roll of 1 to 100 up to the
+/// direction's chance tells its region, above it its tile's terrain; none without a buried Grail.
+// rule: GAM-RUM-004
+fn grail_rumour(state: &GameState, params: RumourParams, draws: &mut Rng) -> Option<Rumour> {
     let adventure = state.adventure();
     let map = adventure.map();
     let place = map.grail().filter(|_| adventure.grail_buried())?;

@@ -1606,3 +1606,33 @@ for a skill the class weighs 0); no rule's outcome changes (the engine tests onl
   --scope map-client --with-original-data` with no failing step (exit 2 by design); `exe.py
   check` and `cited` (0 not covered).
 - **Left:** design-m6 §6.32's "Left"; T6c (the map Tavern) next.
+
+### M6 T6c1a — the tavern's rumour in the engine (2026-12-17)
+
+On `map-client/e24-m6-t6c1` (`master` merged in at 9a4fbab), T6c1's first part (MCL-Q222: the
+rumour modelled in the engine before the dialog). One worker agent read, asked, built and
+checked it, `cross-lane` into the adventure, server and town lanes' paths (the user's consent).
+
+- **Read** (design-m6 §6.33; `docs/exe/map.toml`, `structs.toml`): `rumour_pick_map` 0x4CCFB0
+  and `rumour_pick_special` 0x4CD170 whole (both unnamed until now), the two draws' sites
+  (`new_game_rumour_roll` 0x4C0451, `week_rumour_roll` 0x4C8D48), the map read's rumours
+  (0x4C29B9), the reset (`game_state_setup` 0x4CDF20, inferred), `rumour_terrain_texts`
+  0x6A5D24, the game's `rumour`, `rumour_texts_used` and `map_rumours` fields. Compared with
+  VCMI (develop's `NewTurnProcessor`) and the wiki's Tavern page.
+- **MCL-Q223** (asked, answered the same day by the user): the leader's texts rank the row after
+  their statistic (the fourth an unwritten row) and the Grail's direction reads the column alone:
+  both **fixed in both rulesets**, no quirk flag; the Grail's terrain told as the original (E09
+  decision 284 amended). MCL-Q222's text pick fixed in both as ruled.
+- **Built** (GAM-RUM-001 to -005): `h3_game::rumour` (`Rumour`, `LeaderStatistic`, `Region`,
+  the draw at the build and each week's first day, `rumour` the query), `Rumours` in the hero
+  pool's block, `h3_adventure::RumourParams` (`[params.rumours]`, the base pack's numbers),
+  `GameSetup::rumours` (the import), `GameQuery::Rumour` and `GameAnswer::Rumour` on the wire;
+  `StreamId::RUMOURS` (9) in `shared/e24-m6-t6c1` (merged into the branch so that it builds), with
+  ADR-0017 points 2, 4, 9 and `docs/06-security.md`. `TWN-STUB-25` lifted; no stub added.
+- **Versions:** protocol v147, game state hash v50, map import v41, adventure ruleset part v36
+  (content hash `0x198d4093ad637472`); 183 adventure goldens re-recorded (only hash and version
+  lines moved) and the two bot reports' engine line. **Bench:** `day-start-towns-36` +8.17 %
+  and `month-start-builds-36` +3.98 % against master in the same sandbox, re-baselined (the
+  week's rumour, a leader's guild values); `day-start-xl-144` +1.88 %, `random-play-economy-36`
+  +0.02 %.
+- **Told:** the adventure, server and town lanes' inboxes (2026-12-17).
