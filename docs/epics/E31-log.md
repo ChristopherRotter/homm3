@@ -3977,4 +3977,13 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   of `docs/stubs.toml` now under their own. The exit's three conditions: one projection, one
   command (T6f1's property on the fixture, the played maps and random towns); increment 5's games pass with the fair variant (its sweep's one problem AI-STUB-45's, AI-Q92); the
   budget per size held.
-- **Verify:** (in progress)
+- **Verify** (in pieces: the cloud environment restarted twice during it): the ai scope: fmt,
+  clippy, the checks, test (520 s), determinism (448 s), ffi-smoke, doc-drift pass; coverage
+  only `master`'s 4 regions (`setup.rs:968`; the first run also found `Gates::closing`'s branch
+  for a town with no gate, covered since); `check-lane` passes with `--cross-lane`; bench-check
+  `computer-turns-towns-36` +0.79 % (as T6f1's and T6f2's: `choose`'s games unchanged; the four
+  `batch-*` workloads measure the battle crates, unchanged). The adventure scope with original
+  data: test (454 s), original-data (133 s), determinism pass, coverage only `master`'s 4 regions
+  (the world's new code covered); its bench workloads build no world (CI runs them).
+  `cargo clippy --workspace --all-targets` and `h3-cli`'s tests pass. `master` 033b30f merged in
+  before the strict-fixed halves were played again.

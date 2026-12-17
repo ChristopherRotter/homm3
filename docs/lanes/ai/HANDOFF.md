@@ -55,19 +55,19 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 
 ## Recent sessions
 
-### 2026-12-16 — E31 T6g: the close of increment 6 (in progress)
+### 2026-12-16 — E31 T6g: the close of increment 6
 
 - A cloud clone at `master` d1d5849; the PC's engine set staged. AI-Q91: T6g whole, `cross-lane`
-  (adventure). The world's cost cut (an XL world 3.30 → 1.39 ms, no world changed). The first fair
-  sweep found two world bugs, fixed: a garrison named by the world's index (`in_game`), the gates
-  paired anew (`Channels::with_gate_pairs`); AI-Q92: AI-STUB-45 (a landing on an event's tile), both
-  variants swept. The faithful sweep found a hang (a free Castle Gate ping-pong without
-  AI-QUIRK-1, on `master` too); AI-Q93: fixed narrowly (`Turn::gated`, `POLICY_VERSION` 31, memory
-  v21), Good to Go at S's 50 ms held, increment 6 to close. `master` 033b30f merged in (the
-  faithful-profile halves' hashes unchanged). **In progress:** both variants' strict-fixed halves
-  again (`/home/claude/sweep/rerun-strict.sh`); then the scoped verifies (ai, adventure), the
-  close (archive, README and ADR-0030 points 13 and 14 in `shared/`), the log (draft
-  `/home/claude/t6g-log-draft.md`).
+  (adventure), sub-agents for the audit and two diagnoses. The world's cost cut (an XL world
+  3.30 → 1.39 ms, no world changed). The first fair sweep's world bugs fixed (a garrison named by
+  the game's index, `in_game`; the kept gates' pairs the game's, `Channels::with_gate_pairs`);
+  AI-Q92: AI-STUB-45 (a landing on an event's tile), both variants swept. The faithful sweep's
+  hang (a free Castle Gate ping-pong without AI-QUIRK-1, on `master` too) fixed (AI-Q93:
+  `Turn::gated`, `POLICY_VERSION` 31, memory v21). Both sweeps on the final code: 1 600 games each
+  to day 28, the fair one with AI-STUB-45 alone, the faithful one clean; the budget held (Good to
+  Go at S's 50 ms watched). Increment 6 closed (archive, the README and ADR-0030 points 13 and 14
+  in `shared/e31-t6g`). Verify in pieces (two VM restarts): all pass but `check-lane`
+  (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check +0.79 %.
 
 ### 2026-12-16 — E31 T6f2: every host's choice of variant
 

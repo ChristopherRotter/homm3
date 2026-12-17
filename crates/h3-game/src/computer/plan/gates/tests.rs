@@ -300,7 +300,8 @@ fn a_town_the_hero_left_by_a_free_jump_is_closed_to_its_planning() {
                 .is_some_and(|node| node.marks & CASTLE_GATE != 0)
         })
     };
-    assert!(jumps(&[], true));
+    // A town with no gate in the list (an id past the map's) closes nothing.
+    assert!(jumps(&[], true) && jumps(&[TownId::new(9)], true));
     for left in [T0, T1] {
         assert!(!jumps(&[left], true), "{left:?}");
         assert!(jumps(&[left], false), "{left:?}");
