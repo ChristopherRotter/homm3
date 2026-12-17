@@ -1,0 +1,16 @@
+# The map's Tavern (E24 M6 T6c1b; docs/epics/E24-design-m6.md §6.34): tavern-red's map at
+# Impossible's start (no gold: Recruit disabled, TvrnInfo's first record).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, map_army = [[0, 12]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXtvrn0.def", at = [11, 9] }]
+bonus = "gold"
+resources = [0, 0, 0, 0, 0, 0, 0]
+select = { town = [24, 24] }
+reselect = [10, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]
