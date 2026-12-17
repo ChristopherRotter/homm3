@@ -69,8 +69,8 @@ use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
-    GameObservation, GameQuery, GameReject, HeroFacts, Moves, Pos as WirePos, Rumour, TownCommand,
-    TownOffer, TownScreen,
+    GameObservation, GameQuery, GameReject, HeroFacts, Moves, Pos as WirePos, Rumour, ThievesGuild,
+    TownCommand, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, Window};
@@ -1303,6 +1303,17 @@ where
         let asked = self.hot.ask(self.player, GameQuery::Rumour)?;
         Ok(asked.map(|answer| match answer {
             Some(GameAnswer::Rumour { rumour }) => rumour,
+            _ => None,
+        }))
+    }
+
+    fn thieves_guild(&mut self) -> Result<Option<Option<ThievesGuild>>, String> {
+        // E24 M6 T6c2b: the Thieves' Guild from a map Tavern's dialog, the engine's
+        // (`h3_game::thieves_guild`: level 0 while the decision is a map Tavern's and the viewer
+        // owns no Tavern, TWN-TAV-007); asked without waiting as the rumour.
+        let asked = self.hot.ask(self.player, GameQuery::ThievesGuild)?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::ThievesGuild { guild }) => guild,
             _ => None,
         }))
     }
@@ -3729,6 +3740,17 @@ pub(crate) mod tests {
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
         assert!(rumour.is_some());
+        // The Thieves' Guild (E24 M6 T6c2b) likewise.
+        assert_eq!(viewed.thieves_guild().unwrap(), None);
+        let mut guild = None;
+        for _ in 0..500 {
+            guild = viewed.thieves_guild().unwrap();
+            if guild.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(guild.is_some());
         // End Turn: Blue's turn runs, the view waits (its turn passed by design).
         assert_eq!(viewed.end_turn(1_000).unwrap(), Ended::Waits);
         assert!(viewed.tick(1_100).unwrap());

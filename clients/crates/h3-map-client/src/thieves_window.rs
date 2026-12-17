@@ -19,11 +19,19 @@
 //! Then drawn in the original's profile: the window, the kingdom's resource bar, what the press
 //! opened, the map's arrow at the kept pointer (none while a press is held). *Provisional* (the
 //! agent's): the command's form.
+//!
+//! A still opened from a map Tavern (E24 M6 T6c2b, design-m6 §6.36: `opens = "map-tavern"`, the
+//! level 0 a map Tavern gives, whose rows the map alone decides) is drawn from the engine's guild:
+//! the still's situation begun by the engine, Red's hero stepped onto the Tavern (the engine's
+//! `Decision::Tavern`) and the engine's answer to `GameQuery::ThievesGuild` made the window's facts
+//! (`crate::thieves_play::facts`, play's), which must show the kept part's level, columns and
+//! places.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use h3_contracts::PlayerId;
 use h3_formats::lod::LodArchive;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::{FORMAT, compose};
@@ -34,7 +42,8 @@ use h3_map_view::live::Date;
 use h3_map_view::panels;
 use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::town::thieves::{self, Column, Facts, Hero, Shows, Tactic, Thieves};
-use h3_protocol::wire::game::HeroLooks;
+use h3_protocol::map::game::answer;
+use h3_protocol::wire::game::{GameAnswer, GameQuery, HeroLooks};
 use h3_render::Bugs;
 use h3_ui::cursor::Cursor;
 use h3_ui::message::{self, MessageBox, Style};
@@ -43,6 +52,7 @@ use h3_ui::text::Catalogue;
 use h3_ui::ui::Item;
 use serde::Deserialize;
 
+use crate::army;
 use crate::creature::{Begun, begin};
 use crate::files;
 use crate::hall::differences;
@@ -145,6 +155,9 @@ struct Entry {
     id: String,
     situation: String,
     opens: String,
+    /// Red's hero's step onto the Den or the map Tavern (E24 M6 T6c2b: the engine's too).
+    #[serde(default)]
+    step: Option<String>,
     #[serde(default)]
     hovers: Vec<[i32; 2]>,
     #[serde(default)]
@@ -262,6 +275,55 @@ fn facts(
         columns,
         rows,
     })
+}
+
+/// The window's facts of the engine's guild at the map Tavern of the still's `situation` (E24 M6
+/// T6c2b, the module's documentation): the situation begun by the engine, Red's hero stepped by
+/// `step` onto the Tavern, the engine's answer to `GameQuery::ThievesGuild` made facts by play's
+/// `thieves_play::facts` (`small` the small portraits; the creatures' original numbers by the
+/// battle's asset tables), checked against the `kept` part's: the level, the columns' colours and
+/// each row's places.
+fn engine_facts(
+    options: &Options,
+    (situation, step): (&Path, &str),
+    kept: &Facts,
+    (small, catalogue): (&[String], &Catalogue),
+) -> Result<Facts, String> {
+    let mut begun: Begun = begin(situation, (&options.install, &options.packs), 0)?;
+    army::stepped(&mut begun, army::step(step)?)?;
+    let red = PlayerId::new(0);
+    let guild = match answer(&begun.state, &begun.rules, red, GameQuery::ThievesGuild) {
+        GameAnswer::ThievesGuild { guild: Some(guild) } => guild,
+        other => {
+            return Err(format!(
+                "the engine opens no Thieves' Guild there: {other:?}"
+            ));
+        }
+    };
+    let tables = h3_battle_client::assets::load(
+        &options.map.join("../assets"),
+        h3_battle_client::assets::ALL,
+    )?;
+    let original = |handle: u16| {
+        let key = begun.manifest.keys.creatures.get(usize::from(handle))?;
+        tables.creatures.get(key).map(|e| e.original)
+    };
+    let (facts, _) =
+        crate::thieves_play::facts(&guild, &begun.view, (small, catalogue), &original)?;
+    let colours = |f: &Facts| f.columns.iter().map(|c| c.colour).collect::<Vec<_>>();
+    if (facts.level, colours(&facts), &facts.rows) != (kept.level, colours(kept), &kept.rows) {
+        return Err(format!(
+            "the engine's guild (level {}, columns {:?}, rows {:?}) is not the original's (level \
+             {}, columns {:?}, rows {:?})",
+            facts.level,
+            colours(&facts),
+            facts.rows,
+            kept.level,
+            colours(kept),
+            kept.rows
+        ));
+    }
+    Ok(facts)
 }
 
 /// The differences of the window's items, in their order, from the kept ones (the bar's left
@@ -475,11 +537,20 @@ fn draw(options: &Options) -> Result<(), String> {
         batch.add(&name, &data).map_err(|e| e.to_string())
     };
     let small = &map_tables.map.lists.portraits;
-    let facts = facts(
+    let mut facts = facts(
         &kept,
         entry.opens == "den",
         (&HeroLooks::default(), small, &catalogue),
     )?;
+    // A map Tavern's still: the engine's guild (E24 M6 T6c2b).
+    if entry.opens == "map-tavern" {
+        let situation = (set_dir.join("situations")).join(format!("{}.toml", entry.situation));
+        let step = entry
+            .step
+            .as_deref()
+            .ok_or("a map Tavern's still without its step")?;
+        facts = engine_facts(options, (&situation, step), &facts, (small, &catalogue))?;
+    }
     let bar = &layout.kingdom_bar;
     let point = |p: [i32; 2]| (bar, p);
     let mut window = Thieves::open(&layout.thieves, (&facts, layout.creature_frame), &catalogue);

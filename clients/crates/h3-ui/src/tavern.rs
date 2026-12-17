@@ -605,6 +605,13 @@ impl Open {
         self.hovered = None;
     }
 
+    /// The dialog redrawn whole and shown by its host (E24 M6 T6c2b: the Thieves' Guild's window
+    /// over it closed, the screen it covered drawn again; *provisional*, not recorded): the status
+    /// line's text reaches the screen, the item last entered kept (the dialog's own +0x64/+0x68).
+    pub fn redrawn(&mut self) {
+        self.shown_whole();
+    }
+
     /// The dialog redrawn whole and shown (`dialog_redraw` with the screen): the status line's
     /// text reaches the screen.
     fn shown_whole(&mut self) {

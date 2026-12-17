@@ -23,6 +23,9 @@
 //!
 //! - **The press sample** (E24 M7 T8b, `h3_ui::press`): Exit's (`button.wav`) as it goes down, by
 //!   the mouse (again as the mouse comes back over it) or by Enter.
+//! - **Over another dialog** (E24 M6 T6c2b, design-m6 §6.36): [`Guild`] holds no session (each
+//!   call lends it), so the map Tavern's dialog (`crate::tavern_play`) hosts it over itself from
+//!   its button 11, as the town's Tavern may (M7); [`Hosted`] is it over the map with its session.
 //!
 //! *Provisional* (the agent's): the window opens and closes without a fade (none recorded); the
 //! facts' errors (a player or a hero type the view does not hold) close the window, told in play's
@@ -184,13 +187,13 @@ pub(crate) fn creature_at(
         })
 }
 
-/// The window open over the map: the session it reads the view of, what it is drawn with, its
-/// facts and each column's best hero's type, the window and the kingdom bar's texts, Exit's input,
-/// the assets it decoded, what a right press holds over it, whether the right button is down, the
+/// The window without the session it reads the view of (each call lends it, so another dialog
+/// hosts it over itself: the map Tavern's, E24 M6 T6c2b): what it is drawn with, its facts and
+/// each column's best hero's type, the window and the kingdom bar's texts, Exit's input, the
+/// assets it decoded, what a right press holds over it, whether the right button is down, the
 /// mouse as the inputs left it, whether its drawing changed, whether it closed, the lines it tells
 /// play's report, Exit's press samples not taken yet.
-pub(crate) struct Hosted<'s, 'a> {
-    s: &'s dyn Session,
+pub(crate) struct Guild<'a> {
     fixed: Fixed<'a>,
     facts: Facts,
     types: Vec<Option<u16>>,
@@ -207,14 +210,35 @@ pub(crate) struct Hosted<'s, 'a> {
     samples: Samples,
 }
 
+/// The window open over the map: the session it reads the view of and the window ([`Guild`]).
+pub(crate) struct Hosted<'s, 'a> {
+    s: &'s dyn Session,
+    guild: Guild<'a>,
+}
+
 impl<'s, 'a> Hosted<'s, 'a> {
-    /// The window of `guild` (a Den's, or a Tavern's) in the session's view, laid out with `fixed`
-    /// and its assets decoded (before its first frame).
+    /// The window of `guild` (a Den's) in the session's view `s` over the map ([`Guild::open`]).
+    ///
+    /// # Errors
+    /// As [`Guild::open`].
+    pub(crate) fn open(
+        s: &'s dyn Session,
+        fixed: Fixed<'a>,
+        guild: &ThievesGuild,
+    ) -> Result<Self, String> {
+        let guild = Guild::open(s, fixed, guild)?;
+        Ok(Self { s, guild })
+    }
+}
+
+impl<'a> Guild<'a> {
+    /// The window of `guild` (a Den's, or a Tavern's) in the session's view `s`, laid out with
+    /// `fixed` and its assets decoded (before its first frame).
     ///
     /// # Errors
     /// No view, facts not in it ([`facts`]), or an asset that does not decode.
     pub(crate) fn open(
-        s: &'s dyn Session,
+        s: &dyn Session,
         fixed: Fixed<'a>,
         guild: &ThievesGuild,
     ) -> Result<Self, String> {
@@ -243,7 +267,6 @@ impl<'s, 'a> Hosted<'s, 'a> {
             decode(&mut batch, fixed.archives, name)?;
         }
         let mut opened = Self {
-            s,
             fixed,
             facts,
             types,
@@ -296,8 +319,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
 
     /// What a right press `shows` holds over the window: a skill's description in a box held
     /// (style 4), the viewer's own best hero's screen (no Dismiss) or its own best creature's
-    /// dialog (held at (119, 20), the army the fill copied), from the session's view.
-    fn over(&mut self, shows: Shows) -> Result<MessageBox, String> {
+    /// dialog (held at (119, 20), the army the fill copied), from the session `s`'s view.
+    fn over(&mut self, s: &dyn Session, shows: Shows) -> Result<MessageBox, String> {
         let fixed = self.fixed;
         let layout = fixed.layout;
         if let Shows::Skill(skill) = shows {
@@ -316,10 +339,10 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 (fixed.player, fixed.bugs),
             ));
         }
-        let view = self.s.view().ok_or("the session gives no view")?;
+        let view = s.view().ok_or("the session gives no view")?;
         let sources = Sources {
             manifest: fixed.manifest,
-            rules: self.s.rules(),
+            rules: s.rules(),
             tables: fixed.tables,
             catalogue: fixed.catalogue,
         };
@@ -373,8 +396,8 @@ impl<'s, 'a> Hosted<'s, 'a> {
         Ok(open.modal.open.message)
     }
 
-    /// `input` (the module's documentation).
-    fn take(&mut self, input: &Input) -> Result<(), String> {
+    /// `input` (the module's documentation), a right press's answer read from the session `s`.
+    fn take(&mut self, s: &dyn Session, input: &Input) -> Result<(), String> {
         let bar = &self.fixed.town.kingdom_bar;
         let texts = self.fixed.catalogue;
         let shown = &mut self.window.shown;
@@ -409,7 +432,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
                     return Ok(());
                 }
                 if let Some(shows) = self.window.press((bar, self.mouse), &self.facts) {
-                    let over = self.over(shows)?;
+                    let over = self.over(s, shows)?;
                     self.held = Some(over);
                     let draws = self.draws();
                     self.decode(&draws)?;
@@ -440,29 +463,35 @@ impl<'s, 'a> Hosted<'s, 'a> {
         }
         Ok(())
     }
-}
 
-impl Dialog for Hosted<'_, '_> {
-    fn input(&mut self, input: &Input, _now: u64) {
+    /// `input`, a right press's answer read from the session `s` (an error told, the window
+    /// closed); nothing once closed.
+    pub(crate) fn input(&mut self, s: &dyn Session, input: &Input) {
         if self.closed {
             return;
         }
-        if let Err(why) = self.take(input) {
+        if let Err(why) = self.take(s, input) {
             self.lines.push(format!("the Thieves' Guild closed: {why}"));
             self.closed = true;
             self.changed = true;
         }
     }
 
-    fn changed(&self) -> bool {
+    /// Whether its drawing changed since it was last drawn.
+    pub(crate) const fn changed(&self) -> bool {
         self.changed
     }
 
-    fn report(&mut self) -> Vec<String> {
+    /// The lines for play's report since they were last taken.
+    pub(crate) fn report(&mut self) -> Vec<String> {
         self.lines.drain(..).collect()
     }
 
-    fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
+    /// Drawn over `screen` with its own decoded assets, its change taken.
+    ///
+    /// # Errors
+    /// A draw's asset is not decoded.
+    pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
         for draw in self.draws() {
             h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
         }
@@ -470,15 +499,48 @@ impl Dialog for Hosted<'_, '_> {
         Ok(())
     }
 
-    fn hides_cursor(&self) -> bool {
+    /// Whether the cursor hides: while a right press holds what it opened.
+    pub(crate) const fn hides_cursor(&self) -> bool {
         self.held.is_some()
     }
 
-    fn sounds(&mut self) -> Vec<String> {
+    /// Exit's press samples since they were last taken.
+    pub(crate) fn sounds(&mut self) -> Vec<String> {
         self.samples.take()
     }
 
+    /// Whether it closed (Exit, or an error told).
+    pub(crate) const fn closed(&self) -> bool {
+        self.closed
+    }
+}
+
+impl Dialog for Hosted<'_, '_> {
+    fn input(&mut self, input: &Input, _now: u64) {
+        self.guild.input(self.s, input);
+    }
+
+    fn changed(&self) -> bool {
+        self.guild.changed()
+    }
+
+    fn report(&mut self) -> Vec<String> {
+        self.guild.report()
+    }
+
+    fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
+        self.guild.draw(screen)
+    }
+
+    fn hides_cursor(&self) -> bool {
+        self.guild.hides_cursor()
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        self.guild.sounds()
+    }
+
     fn closed(&self) -> Option<Closed> {
-        self.closed.then_some(Closed::Return)
+        self.guild.closed().then_some(Closed::Return)
     }
 }

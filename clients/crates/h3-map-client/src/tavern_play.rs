@@ -25,12 +25,20 @@
 //! - **Input** (the window's, in the frame's coordinates): the pointer's moves (the hover, the
 //!   held button following the mouse), the left button's press and release, the right button's
 //!   (`Key::RightButton`), Enter, Escape and T as the original's scan codes (`h3_ui::tavern::HOTKEYS`);
-//!   nothing but the right button's release while a hero screen is held.
-//! - **The Thieves' Guild's button** (and T): pressed and clicked, it opens nothing
-//!   (`MCL-STUB-110`, lifted by T6c2b).
+//!   nothing but the right button's release while a hero screen is held; every input the Thieves'
+//!   Guild's while it shows, none while it is asked.
+//! - **The Thieves' Guild** (E24 M6 T6c2b, design-m6 §6.36; `MCL-STUB-110` lifted): its button's
+//!   click (or T: `thieves_guild_new` with −1, the viewer's tavern count, 0x5D7BE0) asks the
+//!   session for the guild (`Session::thieves_guild`, `GameQuery::ThievesGuild`, asked without
+//!   waiting as the rumour: the engine's at the viewer's tavern count, level 0 where it owns no
+//!   Tavern); once it came, M7's window (`crate::thieves_play::Guild`) opens over the dialog, the
+//!   clip paused (`videos_pause` 0x5977A0) until its Exit, its hover, Exit and right presses its
+//!   own (a skill's description, the own best hero's screen, the own best creature's dialog); at
+//!   its close the clip resumed (`videos_resume` 0x597850: its next frame at once) and the dialog
+//!   redrawn whole. None answered: told in play's report, nothing opens.
 //! - **The press sample** (E24 M7 T8b): the model's (`h3_ui::tavern::Open::sounds`: Recruit's, the
-//!   guild's and Cancel's as each goes down), taken after each input and played by play as its own
-//!   buttons' (`Dialog::sounds`).
+//!   guild's and Cancel's as each goes down) and the guild's window's (Exit's), taken after each
+//!   input and played by play as its own buttons' (`Dialog::sounds`).
 //! - **The profile** (MCL-Q224, MCL-Q225 answered (b) for play): play's, [`Bugs::Fixed`] by
 //!   default: each hint shown at once, the second offer's portrait drawn after a missing first.
 //! - **Over the town screen** (M7, a town's Tavern): [`Tavern`] holds no session (each call lends
@@ -39,7 +47,12 @@
 //!
 //! *Provisional* (the agent's): a refusal of the hire is told in play's report and the dialog
 //! stays open (the engine's decision still open); the session's error closes the dialog (told);
-//! the cursor stays the arrow over a held hero screen.
+//! the cursor stays the arrow over a held hero screen. Since T6c2b (not recorded against the
+//! original: the guild's window at level 0 is, as a still): the clip paused once the guild's
+//! answer came (the original's window is built at once), the guild's window given the mouse's
+//! point as its first input (as play's host gives a hosted dialog's), the dialog redrawn whole at
+//! the guild's close (its status line's text then on the screen; the item last entered kept, the
+//! dialog's own +0x64/+0x68), a window that fails to open told, the dialog left as it was.
 
 use std::path::PathBuf;
 
@@ -51,6 +64,7 @@ use h3_map_view::layout::AdventureLayout;
 use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_map_view::tavern;
+use h3_map_view::town::panel::TownLayout;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, Decision, GameManifest, GameObservation, Rumour, TavernAnswer,
 };
@@ -66,18 +80,21 @@ use h3_view::tables::Tables;
 
 use crate::dialogs::{Closed, Dialog, Input};
 use crate::files;
+use crate::thieves_play::{self, Guild};
 use crate::window::Session;
 
 /// The Thieves' Guild's hotkey, T's scan code (`h3_ui::tavern::HOTKEYS`).
 const T: u16 = 0x14;
 
-/// What the hosted dialog is laid out and drawn with: the map client's layout and archives, the
-/// battle's asset tables (a tavern hero's creatures on its held screen), the view's art (the
-/// heroes' portraits), the catalogue, the game's manifest, the video archives the clip is looked
-/// up in, the map's kind (SoD's or before: the held screen's), the viewer's colour and the
+/// What the hosted dialog is laid out and drawn with: the map client's layout and the town's (the
+/// Thieves' Guild's window and its kingdom bar, E24 M6 T6c2b), the archives, the battle's asset
+/// tables (a tavern hero's creatures on its held screen, the guild's creatures), the view's art
+/// (the heroes' portraits), the catalogue, the game's manifest, the video archives the clip is
+/// looked up in, the map's kind (SoD's or before: the held screens'), the viewer's colour and the
 /// profile.
 pub(crate) struct Fixed<'a> {
     pub layout: &'a AdventureLayout,
+    pub town: &'a TownLayout,
     pub archives: &'a [LodArchive<'a>],
     pub tables: &'a Tables,
     pub art: &'a ViewArt,
@@ -98,14 +115,22 @@ struct Shown {
     frame: usize,
 }
 
+/// The Thieves' Guild over the dialog (E24 M6 T6c2b): asked of the session, its answer not come
+/// yet, or its window open.
+enum Thieves<'a> {
+    Asked,
+    Open(Box<Guild<'a>>),
+}
+
 /// The map Tavern's dialog without the session its answers go through (each call lends it, so the
-/// town screen hosts it too): the dialog once its rumour came, the assets it decoded, its clip,
-/// the mouse as the inputs left it, the host's last millisecond, whether its drawing changed, how
-/// it closed, the lines it tells play's report and the press samples its inputs started not taken
-/// yet.
+/// town screen hosts it too): the dialog once its rumour came, the Thieves' Guild over it, the
+/// assets it decoded, its clip, the mouse as the inputs left it, the host's last millisecond,
+/// whether its drawing changed, how it closed, the lines it tells play's report and the press
+/// samples its inputs started not taken yet.
 pub(crate) struct Tavern<'a> {
     fixed: Fixed<'a>,
     shown: Option<Shown>,
+    thieves: Option<Thieves<'a>>,
     batch: Batch,
     video: Option<Video>,
     mouse: Option<[i32; 2]>,
@@ -174,6 +199,7 @@ impl<'a> Tavern<'a> {
         Self {
             fixed,
             shown: None,
+            thieves: None,
             batch: Batch::default(),
             video: None,
             mouse: None,
@@ -274,6 +300,88 @@ impl<'a> Tavern<'a> {
         }
     }
 
+    /// The guild's window's fixed parts: the dialog's.
+    const fn guild_fixed(&self) -> thieves_play::Fixed<'a> {
+        let f = &self.fixed;
+        thieves_play::Fixed {
+            layout: f.layout,
+            town: f.town,
+            archives: f.archives,
+            tables: f.tables,
+            art: f.art,
+            catalogue: f.catalogue,
+            manifest: f.manifest,
+            sod: f.sod,
+            player: f.player,
+            bugs: f.bugs,
+        }
+    }
+
+    /// The Thieves' Guild asked of the session `s` at the host's `now` (module doc): once its
+    /// answer came, its window opened over the dialog with the mouse's point, the clip paused;
+    /// none answered or a window that does not open told, nothing over the dialog; nothing while
+    /// its answer has not come.
+    ///
+    /// # Errors
+    /// The session's.
+    fn ask_guild(&mut self, s: &mut dyn Session, now: u64) -> Result<(), String> {
+        if !matches!(self.thieves, Some(Thieves::Asked)) {
+            return Ok(());
+        }
+        let Some(answer) = s.thieves_guild()? else {
+            return Ok(());
+        };
+        self.thieves = None;
+        let Some(guild) = answer else {
+            self.lines
+                .push("the tavern dialog's Thieves' Guild: none answered, nothing opens".into());
+            return Ok(());
+        };
+        let mut window = match Guild::open(&*s, self.guild_fixed(), &guild) {
+            Ok(window) => window,
+            Err(why) => {
+                self.lines.push(format!(
+                    "the tavern dialog's Thieves' Guild not opened: {why}"
+                ));
+                return Ok(());
+            }
+        };
+        if let Some([x, y]) = self.mouse {
+            window.input(&*s, &Input::Event(Event::Pointer(Some((x, y))), None));
+        }
+        let since = self.since(now);
+        if let Some(shown) = &mut self.shown {
+            shown.open.pause(since);
+        }
+        self.lines.extend(window.report());
+        self.thieves = Some(Thieves::Open(Box::new(window)));
+        self.changed = true;
+        Ok(())
+    }
+
+    /// `input` given to the guild's window over the dialog (none while it is asked), its right
+    /// presses read from the session `s`; at its close (Exit) the clip resumed at the host's `now`
+    /// and the dialog redrawn whole, the window's lines and samples kept.
+    fn guild_input(&mut self, s: &dyn Session, input: &Input, now: u64) {
+        let Some(Thieves::Open(window)) = &mut self.thieves else {
+            return;
+        };
+        window.input(s, input);
+        self.changed |= window.changed();
+        if !window.closed() {
+            return;
+        }
+        self.lines.extend(window.report());
+        self.heard.extend(window.sounds());
+        self.thieves = None;
+        let since = self.since(now);
+        if let Some(shown) = &mut self.shown {
+            shown.open.resume(since);
+            shown.open.redrawn();
+        }
+        self.changed = true;
+    }
+
     /// The draws at the host's last millisecond: the dialog's, then the held hero screen's.
     fn draw_list(&self) -> Vec<h3_ui::ui::Draw> {
         let Some(shown) = &self.shown else {
@@ -333,7 +441,8 @@ impl<'a> Tavern<'a> {
 
     /// `answer` played through at the host's `now`: a hero screen held over the dialog (the clip
     /// paused), a hire or the close answered by the session `s` (the dialog closed with the
-    /// engine's decision), the guild's button nothing.
+    /// engine's decision), the Thieves' Guild asked (its window opened over the dialog once it
+    /// came).
     fn play(&mut self, s: &mut dyn Session, answer: Answer, now: u64) -> Result<(), String> {
         let since = self.since(now);
         let wire = match answer {
@@ -353,12 +462,12 @@ impl<'a> Tavern<'a> {
                 self.changed = true;
                 return self.decode_shown();
             }
-            // stub: MCL-STUB-110 (the Thieves' Guild's button opens nothing until T6c2b)
             Answer::Thieves => {
                 self.lines
-                    .push("the tavern dialog's Thieves' Guild: not opened (MCL-STUB-110)".into());
+                    .push("the tavern dialog's Thieves' Guild asked".into());
+                self.thieves = Some(Thieves::Asked);
                 self.changed = true;
-                return Ok(());
+                return self.ask_guild(s, now);
             }
             Answer::Recruit(slot) => TavernAnswer::Hire {
                 slot: u8::try_from(slot).unwrap_or(u8::MAX),
@@ -385,6 +494,11 @@ impl<'a> Tavern<'a> {
             *input
         {
             self.mouse = Some([x, y]);
+        }
+        // The Thieves' Guild's window takes the inputs while it shows; none while it is asked.
+        if self.thieves.is_some() {
+            self.guild_input(&*s, input, now);
+            return Ok(());
         }
         let since = self.since(now);
         let Some(shown) = &mut self.shown else {
@@ -455,14 +569,15 @@ impl<'a> Tavern<'a> {
         }
     }
 
-    /// The host's time `now` without an input: the rumour asked again while it has not come; the
-    /// clip's frame followed (a new one changes the drawing).
+    /// The host's time `now` without an input: the rumour and the Thieves' Guild asked again
+    /// while their answers have not come; the clip's frame followed (a new one changes the
+    /// drawing).
     pub(crate) fn tick(&mut self, s: &mut dyn Session, now: u64) {
         if self.closed.is_some() {
             return;
         }
         self.now = now;
-        if let Err(why) = self.ask(s, now) {
+        if let Err(why) = self.ask(s, now).and_then(|()| self.ask_guild(s, now)) {
             self.lines.push(format!("the tavern dialog closed: {why}"));
             self.closed = Some(Closed::Return);
             return;
@@ -475,9 +590,10 @@ impl<'a> Tavern<'a> {
         }
     }
 
-    /// Whether it waits for the session's rumour (a server's).
+    /// Whether it waits for the session's rumour or its Thieves' Guild (a server's).
     pub(crate) fn waits(&self) -> bool {
-        self.closed.is_none() && self.shown.is_none()
+        self.closed.is_none()
+            && (self.shown.is_none() || matches!(self.thieves, Some(Thieves::Asked)))
     }
 
     /// The host's millisecond of the clip's next frame; none while paused or without a clip.
@@ -488,22 +604,33 @@ impl<'a> Tavern<'a> {
     }
 
     /// The press samples its inputs started since they were last asked (the model's:
-    /// `h3_ui::tavern::Open::sounds`), taken.
+    /// `h3_ui::tavern::Open::sounds`; the guild's window's), taken.
     pub(crate) fn sounds(&mut self) -> Vec<String> {
         let mut sounds = core::mem::take(&mut self.heard);
         if let Some(shown) = &mut self.shown {
             sounds.extend(shown.open.sounds());
         }
+        if let Some(Thieves::Open(window)) = &mut self.thieves {
+            sounds.extend(window.sounds());
+        }
         sounds
     }
 
-    /// Whether its drawing changed since it was last drawn.
-    pub(crate) const fn changed(&self) -> bool {
-        self.changed
+    /// Whether its drawing changed since it was last drawn (the guild's window's too).
+    pub(crate) fn changed(&self) -> bool {
+        self.changed || matches!(&self.thieves, Some(Thieves::Open(w)) if w.changed())
     }
 
-    /// The lines for play's report since they were last taken.
+    /// Whether the cursor hides: while the guild's window hides it (a right press held).
+    pub(crate) fn hides_cursor(&self) -> bool {
+        matches!(&self.thieves, Some(Thieves::Open(w)) if w.hides_cursor())
+    }
+
+    /// The lines for play's report since they were last taken (the guild's window's too).
     pub(crate) fn report(&mut self) -> Vec<String> {
+        if let Some(Thieves::Open(window)) = &mut self.thieves {
+            self.lines.extend(window.report());
+        }
         self.lines.drain(..).collect()
     }
 
@@ -524,6 +651,9 @@ impl<'a> Tavern<'a> {
         }
         if let Some(shown) = &mut self.shown {
             shown.frame = frame;
+        }
+        if let Some(Thieves::Open(window)) = &mut self.thieves {
+            window.draw(screen)?;
         }
         Ok(())
     }
@@ -575,6 +705,10 @@ impl Dialog for Hosted<'_, '_> {
 
     fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
         self.tavern.draw(screen)
+    }
+
+    fn hides_cursor(&self) -> bool {
+        self.tavern.hides_cursor()
     }
 
     fn sounds(&mut self) -> Vec<String> {
