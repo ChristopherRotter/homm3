@@ -2295,6 +2295,7 @@ fn with_an_artifact_held_the_other_presses_take_nothing() {
     let mut without = a_screen();
     without.worn[0] = None;
     without.artifacts[0] = None;
+    without.quick = (0..2).map(|_| quick()).collect();
     given(&mut open, without);
     let message = open.window.message.clone();
     // The right button over an artifact, a primary skill or the portrait: nothing.
@@ -2316,6 +2317,11 @@ fn with_an_artifact_held_the_other_presses_take_nothing() {
     // A kingdom row's left press: nothing; its right one its quick view.
     let row = centre(&message, LIST);
     assert_eq!(open.press(row, (false, false), &texts), Answer::Nothing);
+    assert_eq!(
+        open.press(row, (true, false), &texts),
+        Answer::Open(Opening::Quick(0))
+    );
+    assert_eq!(open.right_release(), Answer::Nothing);
     // The army's right press and a button's still show theirs.
     assert!(matches!(
         open.press(centre(&message, FRAMES), (true, false), &texts),
@@ -2325,6 +2331,12 @@ fn with_an_artifact_held_the_other_presses_take_nothing() {
         open.press(centre(&message, TIGHT), (true, false), &texts),
         Answer::Open(Opening::Told(_, Style::Popup))
     ));
+    // A right press on no item and its release: nothing either. No right press or release puts
+    // the held artifact back (MCL-Q226: the original's kept in play, hero_screen_proc 0x4DD5C9).
+    let nowhere = [message.dialog.place[0] + 1, message.dialog.place[1] + 1];
+    assert_eq!(open.press(nowhere, (true, false), &texts), Answer::Nothing);
+    assert_eq!(open.right_release(), Answer::Nothing);
+    assert_eq!(open.held().map(|h| h.place), Some(worn(0)));
     // Without the artifacts' moves a worn or carried press picks nothing up.
     let mut still = opened(a_screen());
     for id in [WORN, BACKPACK] {
