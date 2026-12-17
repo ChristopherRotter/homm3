@@ -97,6 +97,9 @@ pub struct AdventureLayout {
     /// A University's dialog (E24 M6 T6b, design-m6 §6.32: `university_dialog` 0x5EF500, shared
     /// with the town screen's Magic University).
     pub university: h3_ui::university::UniversityLayout,
+    /// The tavern dialog (E24 M6 T6c1b, design-m6 §6.34: `tavern_dialog_create` 0x5D70B0, shared
+    /// with the town screen's Tavern).
+    pub tavern: h3_ui::tavern::TavernLayout,
     /// The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_create`
     /// 0x5541A0 at 0x401FEA, the adventure dialog's item 38): its box, font, colour and alignment;
     /// its picture the status bar's (`AdRollvr.pcx`). None: no edit drawn.
@@ -394,6 +397,20 @@ impl AdventureLayout {
             (u.buy.as_str(), ".DEF"),
             (u.cancel.as_str(), ".DEF"),
             (u.pictures.as_str(), ".DEF"),
+        ]);
+        // The tavern dialog (E24 M6 T6c1b); its clip is the host's (a video archive's).
+        let t = &self.tavern;
+        out.extend([
+            (t.background.as_str(), ".PCX"),
+            (t.description.as_str(), ".PCX"),
+            (t.status.as_str(), ".PCX"),
+            (t.frame.as_str(), ".PCX"),
+            (t.title_font.as_str(), ".FNT"),
+            (t.font.as_str(), ".FNT"),
+            (t.font_palette.as_str(), ".PAL"),
+            (t.recruit.as_str(), ".DEF"),
+            (t.thieves.as_str(), ".DEF"),
+            (t.cancel.as_str(), ".DEF"),
         ]);
         // The message box's (E24 M4 T1a).
         let m = &self.message;

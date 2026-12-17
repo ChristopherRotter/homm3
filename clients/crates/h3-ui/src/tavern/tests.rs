@@ -184,7 +184,10 @@ fn the_hints_reach_the_screen_at_a_whole_redraw() {
         assert_eq!(open.on_screen(), "", "not shown");
     }
     assert!(!open.hover(on(ON_FRAME)), "the same item");
-    assert!(!open.hover([10, 10]), "off the dialog");
+    open.hover(on(ON_CANCEL));
+    assert!(open.hover([10, 10]), "off the dialog");
+    assert_eq!(open.status(), "");
+    assert!(!open.hover([12, 10]), "still off it");
     open.hover(on(ON_SECOND));
     assert_eq!(open.press(on(ON_SECOND)), Answer::Changed);
     assert_eq!(open.on_screen(), "Select B");

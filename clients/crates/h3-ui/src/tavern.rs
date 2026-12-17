@@ -29,7 +29,8 @@
 //! - **The hover** (the items' own: the newest item holding the point names it,
 //!   `dialog_item_message` type 4, the hidden frames and the disabled Recruit too) writes
 //!   `tavern_dialog_hint`'s text into the status line **without showing it** (`dialog_redraw` with
-//!   0 for the screen, items 13 and 14): the screen shows the line as the last whole redraw left it
+//!   0 for the screen, items 13 and 14; leaving every item writes none): the screen shows the line
+//!   as the last whole redraw left it
 //!   ([`Bugs::Original`]; [`Bugs::Fixed`] shows it at once). The hints: an offer's "Select %s"
 //!   (none for a missing one), the Thieves' Guild's, the price's, Cancel's, and Recruit's: its
 //!   refusal (gold, then exactly eight heroes, then a town's visitor), else "Recruit %s the %s" of
@@ -389,7 +390,8 @@ pub struct Open {
     /// The status line as the screen shows it.
     on_screen: String,
     input: Input,
-    hovered: Option<usize>,
+    /// The item the mouse last entered (none: off every item), none before the first move.
+    hovered: Option<Option<usize>>,
     clip: Clip,
     clock: Clock,
     clip_name: String,
@@ -540,22 +542,20 @@ impl Open {
     }
 
     /// The mouse moved to `point` (the items' own type 4, `tavern_dialog_hint` 0x5D7920): on
-    /// entering another item than the last, its hint into the status line, shown at once only
-    /// in the fixed profile (module doc); nothing off every item or while the mouse holds a
-    /// button. Whether the line was written.
+    /// entering another item than the last, or leaving every item, its hint (none off every item:
+    /// measured, `hints`) into the status line, shown at once only in the fixed profile (module
+    /// doc); nothing while the mouse holds a button. Whether the line was written.
     pub fn hover(&mut self, point: [i32; 2]) -> bool {
         if self.input.holds_button() {
             return false;
         }
-        let Some(index) = self.under(point) else {
-            return false;
-        };
+        let index = self.under(point);
         if self.hovered == Some(index) {
             return false;
         }
         self.hovered = Some(index);
-        let text = self
-            .id_at(index)
+        let text = index
+            .and_then(|i| self.id_at(i))
             .map_or_else(String::new, |id| self.hint(id));
         if self.bugs == Bugs::Fixed {
             self.on_screen.clone_from(&text);

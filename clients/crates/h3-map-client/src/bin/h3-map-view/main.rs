@@ -6,8 +6,8 @@ use std::process::ExitCode;
 
 use h3_map_client::{
     army, book, connect, creature, gate, hall, hero, meeting, play, records, recruit, render,
-    sequences, situation, split, thieves_window, town, town_frames, town_window, university,
-    window,
+    sequences, situation, split, tavern, thieves_window, town, town_frames, town_window,
+    university, window,
 };
 
 const USAGE: &str = "\
@@ -146,6 +146,19 @@ commands:
           icon:<i>, background, box, or <x>,<y>), key:<enter|escape>; the engine's four skills
           first. Open: alone on a black screen, the original's profile, its boxes, page and
           status line printed; closed: the hero's skills and the treasury.
+  tavern <situation.toml> --step <up|down|left|right> --out <dir> [--hero <k>]
+         [--input <ms>:<input>]... [--shot <ms>]... [--missing <0|1>] [--rumour <rumour>]
+         [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the tavern dialog (E24 M6 T6c1b) the engine opens when Red's hero <k> (default 0)
+          of the situation's map begun with the repository's packs steps one tile onto a map
+          Tavern, its inputs at their milliseconds after the opening: hover:<spot>, click:<spot>,
+          press:<spot>, rpress:<spot>, release, rrelease (a spot recruit, thieves, cancel, gold,
+          offer:<0|1>, title, rumour, heroes, description, background, or <x>,<y>),
+          key:<enter|escape|t>; an offer emptied (--missing), the rumour given (none, text:<row>,
+          map:<i>, leader:<statistic>:<player>, region:<r>:<surface|underground>,
+          terrain:<handle>) else the engine's. The engine's offers and rumour first; each shot
+          alone on a black screen in <dir>/ours-<ms>.png, the original's profile, its boxes,
+          status line (held and shown), clip frame and selection printed; an answer printed.
   hero <situation.toml> --out <png> [--hero <k>] [--input <input>]... [--shown <group>,<frame>]
        [--pointer <x>,<y>] [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the map's hero screen (E24 M6 T3b1) of Red's hero <k> (default 0) of the
@@ -360,6 +373,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "recruit" => match recruit::Options::parse(rest) {
             Ok(options) => recruit::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "tavern" => match tavern::Options::parse(rest) {
+            Ok(options) => tavern::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)
