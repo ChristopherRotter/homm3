@@ -1682,5 +1682,19 @@ first run stopped by a VM restart after its first commit; resumed from the disk)
   (`button_press`'s row names the tavern); `scripts/exe.py sounds --check` passes.
 - **Told:** `sub2/QUEUE.md`'s inbox (the town's Tavern: the module, `visitor`, the rumour's
   query, the guild at the viewer's tavern count). MCL-Q224, MCL-Q225 in `docs/OPEN-QUESTIONS.md`.
-- **Checks:** CHECKS_PLACEHOLDER
+- **Checks:** `cargo fmt`, the client workspace's clippy (`-D warnings`); the tests of `h3-ui` (the
+  tavern's 10), `h3-map-view` (`tests/tavern.rs`, 4; the layout's and the hero screen's tests
+  updated) and `h3-map-client` (the texts' keys; the two scripted games' hashes moved by T6c1a's
+  game state hash v50, the same games, pinned from the replays); the harness's Python tests
+  (`TavernSet`, 4); `h3map.py tavern` twice (13 of 13 `ok`, 51 shots exact) and `--drawn` (13
+  `same`); `h3map.py drawn` in full (every situation, still, window and sequence the same but the
+  20 scripted sequences, not drawn without the engine's binaries in the sandbox);
+  `verify-once.sh clients --base origin/master`: `verify-once: clients verified (sandbox) code
+  7e188cab5a5387cc8e55f3d781e8b07c58251a83 on c6bcbb5aa841a7b9c7cab25a0f62d55904fb49ef` (an
+  earlier run found the hero test's screen without `view_only`, a test's clippy, the texts' and
+  layout's tests and the scripted hashes, then six regions); `check-lane --cross-lane` ok (the
+  client lane's one file: `TVRNINFO` in the battle client's tables test); `verify --scope
+  map-client --with-original-data` with no failing step but `check-lane` (by design) after
+  `check-exe-map`'s two cited addresses were mapped (`rumour_texts` 0x696D9C,
+  `tavern_selected_hero` 0x6AA628); `exe.py check`, `cited` (0 not covered) and `sounds --check`.
 - **Left:** design-m6 §6.34's "Left"; T6c2 (play) next.
