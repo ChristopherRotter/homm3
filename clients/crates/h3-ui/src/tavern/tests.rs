@@ -374,6 +374,56 @@ fn the_clips_clock() {
 }
 
 #[test]
+fn the_clips_next_change() {
+    let mut open = both();
+    // Frame 1 from 133 (frame 0 twice: the original's start), then a period apart; 0 again at
+    // 5066.
+    for (since, next) in [(0, 133), (132, 133), (133, 200), (266, 333), (5000, 5066)] {
+        assert_eq!(open.next_change(since), Some(next), "{since}");
+    }
+    for since in [0, 132, 133, 199, 266, 5000, 5065] {
+        let next = open.next_change(since).unwrap();
+        assert_eq!(open.frame(next - 1), open.frame(since), "{since}");
+        assert_ne!(open.frame(next), open.frame(since), "{since}");
+    }
+    // Paused: none; resumed at 5731 (its next frame at once): the next a period on, 5797.
+    open.pause(5230);
+    assert_eq!(open.next_change(5600), None);
+    open.resume(5731);
+    assert_eq!(open.next_change(5731), Some(5797));
+    assert_eq!(open.next_change(5797), Some(5864));
+    let fixed = opened(&tavern([Some("A"), None], None), Bugs::Fixed);
+    assert_eq!(fixed.next_change(0), Some(66));
+    let with = |clip: Clip| {
+        let tavern = tavern([Some("A"), None], None);
+        let window = layout(&look(), &tavern, &texts(), (0, Bugs::Original));
+        Open::new(
+            window,
+            &tavern,
+            &texts(),
+            (clip, "Tavern.bik", Bugs::Original),
+        )
+    };
+    for clip in [
+        Clip::default(),
+        Clip {
+            frames: 1,
+            rate: [15, 1],
+        },
+        Clip {
+            frames: 3,
+            rate: [0, 1],
+        },
+        Clip {
+            frames: 3,
+            rate: [15, 0],
+        },
+    ] {
+        assert_eq!(with(clip).next_change(100), None, "{clip:?}");
+    }
+}
+
+#[test]
 fn the_clip_drawn_last_at_its_place() {
     let open = both();
     let draws = open.draws("PLAYERS.PAL", 200);

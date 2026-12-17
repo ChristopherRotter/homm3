@@ -516,6 +516,27 @@ impl Open {
         }
     }
 
+    /// When the clip's frame on the screen next changes after `since` ms after the opening, in ms
+    /// after the opening (E24 M6 T6c2a: play's host wakes there, `Dialog::due`): the next decode
+    /// that shows another frame, frame k ≥ 1 of a run from ⌊1000 q den / num⌋ ms after the run's
+    /// start for its q-th decode ([`Open::frame`]'s clock); none without frames, with a single
+    /// frame or a rate of 0, or while paused.
+    #[must_use]
+    pub fn next_change(&self, since: u32) -> Option<u32> {
+        let [num, den] = self.clip.rate.map(u64::from);
+        if self.clip.frames < 2 || num == 0 || den == 0 || self.clock.paused.is_some() {
+            return None;
+        }
+        let since = u32::try_from(i64::from(since) - self.clock.base).unwrap_or(0);
+        let p = self.clip.due(since);
+        // Frame 0 stands until the run's first frame past it (the original's start: its first
+        // decode shows frame 0 again).
+        let q = p.saturating_add(1).max(1 - self.clock.first);
+        let at = u64::try_from(q).unwrap_or(0) * 1000 * den / num;
+        let at = i64::try_from(at).unwrap_or(i64::MAX);
+        u32::try_from(self.clock.base.saturating_add(at)).ok()
+    }
+
     /// The newest item whose box holds `point` (on the screen), hidden ones too (each item takes
     /// the mouse: its state's bit 2): its place in the window's items.
     fn under(&self, point: [i32; 2]) -> Option<usize> {

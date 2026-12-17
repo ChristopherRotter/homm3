@@ -227,6 +227,17 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A hosted dialog states its samples** (E24 M7 T8b): `Dialog::sounds()` has no default; a
   model's buttons give the press sample through `h3_ui::press` (`docs/08-work-process.md`,
   "Sounds"); its rows in `docs/exe/sounds.toml` set in the same pull request.
+- **A hosted dialog's draw gets no time** (E24 M6 T6c2a, design-m6 §6.35): `Dialog::draw` has no
+  `now`; a dialog with a clip or a clock keeps the last time `input` and `tick` gave it and names
+  its next change through `due` (the tavern's `Open::next_change`), or its frames stand still.
+- **A hosted dialog keeps the session borrowed until its block ends** (E24 M6 T6c2a): the
+  `Result<Box<dyn Dialog + '_>>` of a hosted dialog's opening holds the session; when its close
+  must read the session (the view after a hire), host it in a block of its own in `window.rs`
+  (`HostedWindow::Tavern`).
+- **A hero that appears mid-turn reaches the loop only through a hosted close** (E24 M6 T6c2a):
+  the live part never adds a hero from the record; a hire's hero is given by the close's
+  `Closing::after` (`engine::town_after`, as a town screen's come-out) with `note_come_out` for its
+  walks, or it is drawn but cannot move.
 - **The town screen's close asks for no music** (E24 M7 T8b, design-m7 §7.63): the town's track
   plays on over the map until a hero's selection on another terrain, a click's walk's end or a
   key's step asks; asking for the map's track at the close emptied the music's queue (m7a's cut).

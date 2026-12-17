@@ -69,7 +69,7 @@ use h3_map_view::engine::{self, GameRecord, Leveled, Live};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
-    GameObservation, GameQuery, GameReject, HeroFacts, Moves, Pos as WirePos, TownCommand,
+    GameObservation, GameQuery, GameReject, HeroFacts, Moves, Pos as WirePos, Rumour, TownCommand,
     TownOffer, TownScreen,
 };
 use h3_render::Bugs;
@@ -1294,6 +1294,16 @@ where
             }) => Err(Refusal::Cast(reject)),
             Some(GameAnswer::CastTargets { targets, .. }) => Ok(targets),
             other => Err(Refusal::Other(format!("no targets answered: {other:?}"))),
+        }))
+    }
+
+    fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
+        // E24 M6 T6c2a: the tavern's rumour, the engine's (`h3_game::rumour`); asked without
+        // waiting as the book.
+        let asked = self.hot.ask(self.player, GameQuery::Rumour)?;
+        Ok(asked.map(|answer| match answer {
+            Some(GameAnswer::Rumour { rumour }) => rumour,
+            _ => None,
         }))
     }
 
@@ -3708,6 +3718,17 @@ pub(crate) mod tests {
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
         assert!(matches!(book, Some(Some(_))), "{book:?}");
+        // The tavern's rumour (E24 M6 T6c2a) likewise.
+        assert_eq!(viewed.rumour().unwrap(), None);
+        let mut rumour = None;
+        for _ in 0..500 {
+            rumour = viewed.rumour().unwrap();
+            if rumour.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(rumour.is_some());
         // End Turn: Blue's turn runs, the view waits (its turn passed by design).
         assert_eq!(viewed.end_turn(1_000).unwrap(), Ended::Waits);
         assert!(viewed.tick(1_100).unwrap());

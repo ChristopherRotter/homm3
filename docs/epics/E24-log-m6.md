@@ -1715,3 +1715,48 @@ first run stopped by a VM restart after its first commit; resumed from the disk)
   05b1f913a87f225c2c4824d219d8a42b5356b52c`; `check-lane --cross-lane` ok; `verify --scope
   map-client --with-original-data` with no failing step but `check-lane` (by design).
 - **Left:** design-m6 §6.34's "Left"; T6c2 (play) next.
+
+### M6 T6c2a — the map Tavern's dialog in play (2026-12-17)
+
+On `map-client/e24-m6-t6c2a` (`master` d30eef7, the user's cut of T6c2 at the guild's button).
+One worker agent built, played and checked it; the lead opens the pull request and writes the
+closing docs. No engine change: the view's `tavern`, `GameQuery::Rumour` (protocol v149) and
+`TavernAnswer` give every fact and command; no new recording of the original (the dialog's are
+T6c1b's).
+
+- **Built** (design-m6 §6.35, *provisional* where marked): play's `crate::tavern_play`
+  (`Fixed`, `Tavern` without a session, `Hosted`: the rumour asked as it opens, the dialog opened
+  once it came; `TAVERN.BIK` decoded whole and drawn frame by frame on §6.34's clock, the host
+  woken at its next frame by `Dialog::due`; an offer's view-only hero screen held over it with the
+  clip paused; Recruit the session's `TavernAnswer::Hire` of the selected offer, Cancel and Escape
+  its `Close`; the guild's button and T nothing, **`MCL-STUB-110`**); `HostedWindow::Tavern` in
+  `window.rs`'s answer path (hosted in a block of its own, so that the close reads the session
+  after it) with the hire told to the map at the close as a town screen's heroes come out
+  (`Closing::after` = `engine::town_after`, `come_out`, `note_come_out`); `paint::hosts_window`
+  takes `Notice::Tavern`; `Session::rumour` (`GameQuery::Rumour`, asked without waiting; play's
+  `Viewed`); `h3_ui::tavern::Open::next_change` (common, additive: the clip's next frame);
+  `crate::tavern`'s clip helpers shared (`archives_of`, `clip_bytes`, `picture`). Play's profile
+  (`Bugs::Fixed` by default) shows MCL-Q224's and MCL-Q225's fixed behaviour; the recordings keep
+  `Bugs::Original`.
+- **Played:** `clients/map/games/tavern.window.txt` (`--drawn-cursor`, on `tavern-red`'s map;
+  play's offers Synca and Alkin, the text rumour 93): the dialog and its clip, Recruit's and the
+  guild's hints at once, the guild's click and T nothing, Cancel; again: the second offer
+  selected, the first's hero screen held and released, Enter: Synca hired onto the Tavern's
+  entrance, two heroes listed, 17 500 gold. Two runs, the same game (final hash
+  0x5c02d11e241b6b07): **55 of 55 frames read back exact, 64 of 64 made afresh the same, 55 of
+  55 changes the headless loop's** (the second 54, 63, 54 of as many).
+- **Sounds:** none of the dialog's own (§6.34's reading); Recruit's, the guild's and Cancel's
+  press `button.wav` through `h3_ui::press` (`Open::sounds`, `Dialog::sounds`); the ledger's
+  `button_press` row names the hosting; `buildtwn.82M` (a town's hire) M7's, its stub unchanged.
+- **Told:** `sub2/QUEUE.md`'s inbox (the session-less `Tavern`, the town's case M7's).
+  `MCL-STUB-7` narrowed and `MCL-STUB-110` registered in `docs/stubs.toml`.
+- **Checks:** `cargo fmt`, the client workspace's clippy (`-D warnings`); the tests of `h3-ui`
+  (the tavern's 11: `the_clips_next_change`), `h3-map-client` (`paint::`'s `hosts_window` cases,
+  play's server seat asking the rumour, `tavern_play`); `h3map.py tavern --drawn` (13 `same`: the
+  harness's clip helpers shared); `h3map.py drawn` in full not run (play's hosting is live only,
+  no recording's drawing changed); `scripts/exe.py sounds --check` and `check`;
+  `verify-once.sh clients --base origin/master`: `verify-once: clients verified (sandbox) code
+  36798dd429fa78961e0bb60f3feedda85cefeb93 on bc38fe29a929b0e0a81b187d0f44f700d845508a`
+  (coverage 100 %); `check-lane` ok (map-client 12 files, common 4, not cross-lane); `verify
+  --scope map-client --with-original-data` with no failing step (exit 2 by design).
+- **Left:** design-m6 §6.35's "Left"; T6c2b (the guild's button at level 0, `MCL-STUB-110`) next.

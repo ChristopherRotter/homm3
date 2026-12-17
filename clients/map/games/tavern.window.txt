@@ -1,0 +1,66 @@
+# E24 M6 T6c2a (design-m6 §6.35): a map Tavern's dialog in play, on the tavern set's `tavern-red`
+# situation (Red's Knight below the entrance (10, 9) of a Tavern anchored at (11, 9), Normal's
+# 20 000 gold; play's game draws its own two offers and rumour): write its map with `h3-map-view
+# situation map/tavern/tavern-red.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/tavern.window.txt --map <m>.gz --drawn-cursor`. Up toward the entrance: the
+# engine's `Decision::Tavern` hosted over the map, its rumour asked (`GameQuery::Rumour`), its clip
+# running; Recruit's and the guild's hints shown at once (play's fixed profile, MCL-Q224); the
+# guild's button and T open nothing (MCL-STUB-110); Cancel: the engine's `Close`. Up again: the
+# second offer selected, the first's view-only hero screen held by the right button (the clip
+# paused), released; Enter: the engine's `Hire` of the first offer,
+# the hired hero on the Tavern's visitable tile, two heroes in the list, 17 500 gold on the bar.
+# Points at scale 1 (the dialog at (202, 48)): the portraits (303, 379) and (393, 379), Recruit
+# (522, 430), the guild (256, 491), Cancel (544, 491), the price (522, 360).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# Up toward the Tavern: its dialog, the clip running
+key Up
+wait 1.5
+shot dialog
+wait 0.5
+shot clip
+# Recruit's hint, the guild's (shown at once)
+move 522 430
+wait 1
+shot hover-recruit
+move 256 491
+wait 1
+shot hover-thieves
+# The guild's button and T: nothing opens (MCL-STUB-110)
+click 256 491
+wait 1
+key t
+wait 1
+shot thieves
+# Cancel: closed
+click 544 491
+wait 1.5
+shot cancelled
+# Up again: the second offer selected
+key Up
+wait 1.5
+move 393 379
+wait 1
+click 393 379
+wait 1
+shot selected
+# The first offer's view-only hero screen held, then released
+rdown 303 379
+wait 1
+shot held
+rup
+wait 1
+shot released
+# Enter: the first offer hired
+key Return
+wait 1.5
+shot hired
+# The map after the hire: the hired hero on the Tavern's entrance, the list's two heroes
+move 700 300
+wait 1
+shot after
+quit
