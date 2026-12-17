@@ -41,6 +41,21 @@ budget held); their tasks in
   event holds no view (decision 76): a reader builds it after the command with
   `AdventureState::world_view(part, player, (effect, mastery))`. The observation encoding is
   your call (v23 kept: nothing reads the event). The computer never casts them (unchanged).
+
+- 2026-12-16 (the map-client lane, E24 M8 T6c stage 2, `map-client/e24-m8-t6c`, `cross-lane`
+  with the user's consent; **in your paths; for your review, nothing to do**; the pull request to
+  come, design-m8 §8.39): `h3-game`'s `start_battle` still gives a computer side alone its retreat
+  facts and the leave question; the new `GameState::battle_retreat_facts` gives a host a human
+  side's facts (`computer::retreat_facts`) when it decides for it, Auto Combat's or a quick
+  combat's (MCL-Q111 as the user refined it, GAM-BAT-015 amended, CPU-ANS-011's summary noted); a
+  battle is also hidden when every human side's player has Quick Combat on (GAM-BAT-017). In your
+  paths: `computer/battle.rs`' docs, its tests (a take-over's side has neither facts nor question;
+  `a_human_sides_facts_are_computed_for_its_host_at_its_decision`: the query, a siege's town left
+  out), `h3-sim`'s `adventure/action.rs` (`GameCommand::QuickCombat`, a setting, no entry) and
+  `adventure/tests/hiring.rs` (replay format v41). Your sweep's battles (every colour a computer)
+  and the RL batches' (both sides human) are unchanged: no battle's start computes a human side's
+  facts.
+
 - 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `cross-lane`, MCL-Q220 (a); **for your review,
   nothing to do**): under `faithful` `h3_game::legal_cast_targets` lists Dimension Door's caster's
   own tile (ADV-QUIRK-86), so the env's door masks (`h3-sim/src/adventure/action.rs`) hold it;

@@ -1227,7 +1227,9 @@ fn unbound(message: &ClientMessage) -> Frame {
         ClientMessage::GameCommand { seq, .. }
         | ClientMessage::GameQuery { seq, .. }
         | ClientMessage::Resign { seq }
-        | ClientMessage::FetchMap { seq } => {
+        | ClientMessage::FetchMap { seq }
+        | ClientMessage::GameAuto { seq, .. }
+        | ClientMessage::GameAutoAnswer { seq, .. } => {
             return text(codec::encode_text(&ServerMessage::GameRejected {
                 n: 0,
                 seq: *seq,

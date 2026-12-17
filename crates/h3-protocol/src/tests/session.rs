@@ -526,6 +526,20 @@ fn a_whole_games_messages_are_no_battles() {
             code: crate::wire::game::GameReject::NotSeated {}
         }]
     );
+    // A whole game's Auto Combat too (E24 M8 T6c): a battle's seat decides its own.
+    for message in [
+        ClientMessage::GameAuto { seq: 7, cast: true },
+        ClientMessage::GameAutoAnswer { seq: 7, ok: false },
+    ] {
+        assert_eq!(
+            to(&send(&mut s, A, message), A),
+            [ServerMessage::GameRejected {
+                n: 0,
+                seq: 7,
+                code: crate::wire::game::GameReject::NotSeated {}
+            }]
+        );
+    }
     // A whole game's chat line too (E24 M8 T5b2c4a): a battle has no chat, a line no number.
     let line = ClientMessage::Say {
         to: None,

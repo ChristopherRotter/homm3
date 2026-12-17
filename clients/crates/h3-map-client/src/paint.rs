@@ -50,8 +50,8 @@ use h3_map_view::tables::Tables;
 use h3_map_view::timeline::{
     ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Before, Boats, Boxes, ChatStart,
     Computer, Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events,
-    FADE_BLACK, Fight, Found, Grown, HandOver, Hero, LevelBox, Move, NextTurn, Owners, Pictures,
-    Question, Rules, Start, Switch, TownBoxes, TurnClock, Walked,
+    FADE_BLACK, Fight, Found, Grown, HandOver, Hero, Hidden, LevelBox, Move, NextTurn, Owners,
+    Pictures, Question, Rules, Start, Switch, TownBoxes, TurnClock, Walked,
 };
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
@@ -130,6 +130,9 @@ pub struct Record<'p> {
     pub path: &'p Path,
     pub map: &'p Path,
     pub packs: &'p Path,
+    /// The installation, whose texts a hidden battle's boxes take (E24 M8 T6c,
+    /// `crate::hidden::catalogue`).
+    pub install: &'p Path,
 }
 
 /// What a sequence takes from a record (E24 M4 T4a2): its start and turns' tables, applied after
@@ -581,8 +584,9 @@ pub fn for_record<'a>(
     limit: u32,
 ) -> Result<(Setup<'a>, u32), String> {
     let (bytes, raw) = read_map(record.map)?;
+    let (path, install) = (record.path, record.install);
     let played = played(assets, &raw, &bytes, record)?;
-    for_played(assets, &raw, &played, limit)
+    for_played(assets, &raw, &played, (limit, (path, install)))
 }
 
 /// A live start (E24 M5 T3b, the hot seat's view of a human: `engine::live`; T2b's start a record
@@ -742,6 +746,8 @@ pub fn live_defended(
         lost: defended.lost.clone(),
         flags,
         moves: Some(defended.moves),
+        // A hidden one's result window the host's (E24 M8 T6c, `crate::hidden`).
+        hidden: defended.hidden.then(Hidden::default),
     }))
 }
 
@@ -990,6 +996,7 @@ pub(crate) fn answer_fight(
         lost,
         experience,
         army,
+        hidden,
         ..
     }) = engine::visits::answer_fight(visit, nth)
     else {
@@ -1012,6 +1019,8 @@ pub(crate) fn answer_fight(
         defender: None,
         defender_levels: Vec::new(),
         defender_wait: None,
+        // Its boxes over the map, the host's live (E24 M8 T6c, design-m8 §8.39).
+        hidden: hidden.then(Hidden::default),
     })
 }
 
@@ -1164,15 +1173,18 @@ pub(crate) fn read_map(file: &Path) -> Result<(Vec<u8>, RawMap), String> {
     Ok((bytes, raw))
 }
 
-/// A record's start and walks (`played`, on the map `raw`) set up to play, its commands directed
-/// until `limit` ms.
+/// A record's start and walks (`played`, on the map `raw`) set up to play, its hidden battles'
+/// boxes from the record's file `record` (E24 M8 T6c), its commands directed until `limit` ms.
 fn for_played<'a>(
     assets: &'a Assets<'a>,
     raw: &RawMap,
     played: &Played,
-    limit: u32,
+    (limit, record): (u32, (&Path, &Path)),
 ) -> Result<(Setup<'a>, u32), String> {
-    let (painter, start) = played_start(assets, Drawing::File(raw), played)?;
+    let (mut painter, mut start) = played_start(assets, Drawing::File(raw), played)?;
+    // Its hidden battles' boxes from the record (E24 M8 T6c, design-m8 §8.39), before the record
+    // player's answers are directed.
+    crate::hidden::record(&mut painter, &mut start, record)?;
     let rules = Rules::new(assets.tables, assets.layout, assets.bugs);
     let heroes = turn::record_heroes(&played.shown, &painter.live.heroes);
     let directed = director::direct(
@@ -2424,6 +2436,8 @@ impl<'a> Painter<'a> {
                 lost: battle.lost.clone(),
                 flags,
                 moves: None,
+                // A hidden one's boxes the record's (E24 M8 T6c, `crate::hidden::record`).
+                hidden: battle.hidden.then(Hidden::default),
             };
             if let Some(walk) = turns[k].walks.last_mut() {
                 walk.defend = Some(defend);
@@ -2463,6 +2477,7 @@ impl<'a> Painter<'a> {
                 lost: Vec::new(),
                 flags: Vec::new(),
                 moves: Some(battle.moves),
+                hidden: battle.hidden.then(Hidden::default),
             });
         }
         Ok(())
@@ -2941,6 +2956,55 @@ impl<'a> Painter<'a> {
             text: text.to_owned(),
             pictures: Vec::new(),
         })
+    }
+
+    /// A hidden battle's question `text` over the map (E24 M8 T6c, design-m8 §8.39: Auto Combat's
+    /// GENRLTXT 414, or the offer's 130 with the gold's picture of its `price`), style 2 (OK and
+    /// Cancel) framed in the viewer's colours, as a find's question is laid out.
+    ///
+    /// # Errors
+    /// The box's fonts or the gold's DEF are not decoded.
+    pub(crate) fn hidden_question(
+        &mut self,
+        text: &str,
+        price: Option<u32>,
+    ) -> Result<Arc<MessageBox>, String> {
+        let gold = |price: u32| (6, i32::try_from(price).unwrap_or(i32::MAX));
+        let told = Told {
+            text: text.to_owned(),
+            pictures: price.map(gold).into_iter().collect(),
+        };
+        self.told_in(&told, Style::OkCancel)
+    }
+
+    /// The pictures, DEFs and fonts of `dialog`'s items decoded (E24 M8 T6c: a hidden battle's
+    /// result window over the map, laid out by the battle client's rules).
+    ///
+    /// # Errors
+    /// A file is in no archive or does not decode.
+    pub(crate) fn decode_dialog(&mut self, dialog: &MessageBox) -> Result<(), String> {
+        let names: Vec<String> = (dialog.dialog.items.iter())
+            .filter_map(|item| match item {
+                Item::Picture(p) => Some(p.picture.clone()),
+                Item::Def(d) => d.def.clone(),
+                Item::Button(b) => Some(b.def.clone()),
+                Item::Label(l) => Some(l.font.clone()),
+                _ => None,
+            })
+            .filter(|n| !n.is_empty())
+            .map(|n| n.to_ascii_uppercase())
+            .collect();
+        self.add(names)
+    }
+
+    /// The viewer's colour (E24 M8 T6c: a hidden battle's result window's frame).
+    pub(crate) const fn viewer(&self) -> u8 {
+        self.live.viewer
+    }
+
+    /// The assets it draws with (E24 M8 T6c: a hidden battle's texts).
+    pub(crate) const fn assets(&self) -> &'a Assets<'a> {
+        self.assets
     }
 
     /// The box of a network game's wait for another player's level-up (E24 M8 T6b3, design-m8
@@ -3458,6 +3522,7 @@ impl<'a> Painter<'a> {
                     beaten,
                     captured,
                     army,
+                    hidden,
                 } => {
                     // Another player's hero (placed on no object: by the battle's defender since
                     // E24 M5 T8, F5, R5-1) or town (E24 M5 T6c, design §5.34): nothing drawn
@@ -3517,6 +3582,9 @@ impl<'a> Painter<'a> {
                         defender,
                         defender_levels: Vec::new(),
                         defender_wait: None,
+                        // Its boxes over the map (E24 M8 T6c, design-m8 §8.39): live the host's,
+                        // a record's laid out from it (`crate::hidden::record`).
+                        hidden: hidden.then(Hidden::default),
                     });
                 }
                 // A neutral mine's guards fought after their question (E24 M4 T5b2, design §5.21):
@@ -3535,6 +3603,7 @@ impl<'a> Painter<'a> {
                     resource,
                     experience,
                     army,
+                    hidden,
                 } => {
                     // Another player's mine's guards (ADVEVENT 187, E24 M5 T6e3): its flag the
                     // view's, as play's.
@@ -3569,6 +3638,7 @@ impl<'a> Painter<'a> {
                             defender: None,
                             defender_levels: Vec::new(),
                             defender_wait: None,
+                            hidden: hidden.then(Hidden::default),
                         }),
                         flag: flag.map(|colour| (o, colour)),
                         found: None,
@@ -5473,6 +5543,7 @@ mod tests {
                     guards: None,
                     defender,
                     army: None,
+                    hidden: false,
                 }),
                 ..visit(pos(x), Vec::new())
             };

@@ -317,7 +317,12 @@ impl Battles {
         let mut told = Vec::new();
         for event in events {
             match event {
-                GameEvent::BattleStarted { heroes, tile } => {
+                // E24 M8 T6c (v148): a hidden battle's record is kept alike (MCL-Q112 (a)).
+                GameEvent::BattleStarted {
+                    heroes,
+                    tile,
+                    hidden: _,
+                } => {
                     if let Some(battle) = self.open.take() {
                         self.done.push(battle);
                     }

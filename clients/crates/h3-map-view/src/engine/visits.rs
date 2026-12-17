@@ -238,6 +238,8 @@ pub enum Told {
         /// The visit's hero's army after it as the record told it (E24 M8 T3d:
         /// [`Battled::army`]); none: as it was.
         army: Option<[Option<Stack>; 7]>,
+        /// Hidden (E24 M8 T6c, [`Battled::hidden`]).
+        hidden: bool,
     },
     /// A neutral mine's guards' question accepted and their battle (E24 M4 T5b2, design §5.21):
     /// the battle, its winner, the colour of the flag raised after it (the record's
@@ -260,6 +262,8 @@ pub enum Told {
         /// The visit's hero's army after it as the record told it (E24 M8 T3d:
         /// [`Battled::army`]); none: as it was.
         army: Option<[Option<Stack>; 7]>,
+        /// Hidden (E24 M8 T6c, [`Battled::hidden`]).
+        hidden: bool,
     },
     /// A flag raised and nothing else built (E24 M4 T6, the reviewers' R3-4, *provisional*): a
     /// dwelling whose hire is declined, not free or of class 20, a Shipyard, an abandoned mine, a
@@ -867,6 +871,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             resource: u8::try_from(subclass).unwrap_or(u8::MAX),
             experience: gain(&battle.ended).experience,
             army: battle.army,
+            hidden: battle.hidden,
         });
     }
     let flag = visit.flag;
@@ -1801,6 +1806,7 @@ fn fight_of(battle: &Battled, hero: u16, faction: u32) -> Told {
         beaten: removes(Some(false)),
         captured: captured(ended, faction),
         army: battle.army,
+        hidden: battle.hidden,
     }
 }
 

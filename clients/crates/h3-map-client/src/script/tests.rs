@@ -386,9 +386,11 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // T5b2c1: the window file's run repeated, the same hash. E12 T28b: moved by the adventure
     // state hash v36 (the Visions and Disguise levels), pinned from the script's replay; E24 M7
     // T8b: the window file's run repeated (an Enter for Red's day-1 box added), the same hash.
+    // E24 M8 T6c: moved by the game state hash v50 alone (the players' Quick Combat), the
+    // commands and the day the same; the window file's run repeated.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (128, 8, 0xc41d_50f5_3810_521c)
+        (128, 8, 0x7bc8_3803_7422_29d9)
     );
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {
@@ -458,10 +460,11 @@ fn the_town_game_plays_to_day_9_each_view_the_engine_s_and_is_the_engine_s_repla
     let report = &played.lines[..played.lines.len() - 1];
     assert!(report.iter().all(|l| !l.contains("refused")), "{report:?}");
     // The game itself pinned: the replay's final hash, the window game's (T7b). When it moves (a
-    // change of the engine's rules or of play's input), the window file is run again.
+    // change of the engine's rules or of play's input), the window file is run again. E24 M8 T6c:
+    // moved by the game state hash v50 alone, the commands and the day the same.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (103, 9, 0x7067_39a2_9016_8ae9)
+        (103, 9, 0xc68e_e8ae_3f9c_aef2)
     );
     let bytes = std::fs::read(&file.0).unwrap();
     for k in 0..2 {

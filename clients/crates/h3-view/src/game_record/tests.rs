@@ -171,6 +171,7 @@ fn a_battle_comes_out_as_a_seat_s_record_of_it() {
                 GameEvent::BattleStarted {
                     heroes: [Some(0), None],
                     tile: TILE,
+                    hidden: false,
                 },
                 battle(turn.clone()),
             ],
@@ -332,6 +333,7 @@ fn a_start_is_its_snapshot_s_only_when_right_before_it() {
     let started = GameEvent::BattleStarted {
         heroes: [Some(1), Some(2)],
         tile: TILE,
+        hidden: false,
     };
     let battles = game(vec![
         events(1, vec![started.clone(), battle(Event::Waited { stack: 1 })]),
@@ -371,6 +373,7 @@ fn a_battle_may_end_in_the_message_that_starts_it() {
                 GameEvent::BattleStarted {
                     heroes: [Some(0), None],
                     tile: TILE,
+                    hidden: false,
                 },
                 battle(Event::TurnStarted { stack: 0 }),
                 GameEvent::BattleEnded {
@@ -398,6 +401,7 @@ fn a_start_while_a_battle_is_open_ends_that_one_unended() {
     let started = |hero| GameEvent::BattleStarted {
         heroes: [Some(hero), None],
         tile: TILE,
+        hidden: false,
     };
     let battles = game(vec![
         events(1, vec![started(0)]),
@@ -468,6 +472,7 @@ fn game_snapshot(n: u32, battle: Option<Observation>) -> ServerMessage {
             tavern: [None, None],
             battle,
             days_without_town: None,
+            quick_combat: false,
             result: None,
             conditions: Conditions {
                 victory: Victory::Standard {},
@@ -560,6 +565,7 @@ fn a_snapshot_right_after_a_battle_s_end_is_that_battle_s_last() {
     let started = |hero| GameEvent::BattleStarted {
         heroes: [Some(hero), None],
         tile: TILE,
+        hidden: false,
     };
     let ended = GameEvent::BattleEnded {
         heroes: [Some(0), None],
@@ -616,6 +622,7 @@ fn the_battles_done_before_the_one_opened_last_may_be_dropped() {
     let started = GameEvent::BattleStarted {
         heroes: [Some(2), None],
         tile: TILE,
+        hidden: false,
     };
     let ended = GameEvent::BattleEnded {
         heroes: [Some(2), None],
@@ -665,6 +672,7 @@ fn the_battles_read_one_message_at_a_time_as_a_record_s_all() {
     let started = GameEvent::BattleStarted {
         heroes: [Some(2), None],
         tile: TILE,
+        hidden: false,
     };
     let ended = GameEvent::BattleEnded {
         heroes: [Some(2), None],

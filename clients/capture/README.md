@@ -1750,6 +1750,11 @@ current `player`, its `kingdom` as the panels show it, the `status` window shown
 `month` as `[kind, name or creature]`, `Mem.calendar`), the facts the viewer's End Turn draws the
 next day from (`turn-*`; Part B: the engine's events).
 
+**Quick Combat** (E24 M8 T6c, design-m8 §8.39): a sequence's `quick_combat` (0 or 1,
+`h3mem.QUICK_COMBAT` 0x69877C), written as the other options: the human's battle hidden, its
+result window over the map (T6c's reference, `battle-won-quick`, the log's "M8 T6c" stage 4b; no
+`battle` plan: no battle screen shows).
+
 **A computer player's turn** (E24 M4 T1b1, design §5.2): a sequence's `computer_speed` (2 to 5,
 Computer Walk Speed, `h3mem.COMPUTER_WALK_SPEED` 0x698758; the harness's settings keep the first
 run's 3) and `blackout` (0 or 1, Blackout Computer, 0x698790), each written alone with the other
@@ -2045,7 +2050,9 @@ open, shot in between; a `move` meanwhile moves with the button held), `move x y
 byte for byte (`h3 adventure verify` on it). The screens' games beside it (`*.window.txt`) each
 name in their header the situation whose map they play and how to write it; among them
 `book.window.txt` (E24 M6 T5c2: the spell book in play, the cast button's and the hero screen's,
-on `map/book/book-poor.toml`'s map with `--drawn-cursor`). To write one: `run … --keep` plays the file so far
+on `map/book/book-poor.toml`'s map with `--drawn-cursor`; E24 M8 T6c's `quick.window.txt`,
+Quick Combat's hidden battle in the hot seat, with `--quick-combat`: play's machine has the
+setting on from the start, play lending no system options). To write one: `run … --keep` plays the file so far
 and leaves play running, `h3play.py do <line> --append <file>` plays and keeps the next line,
 `h3play.py shot <name>` looks; `h3play.py stop` ends both. Without `--keep` the run stops play
 and the display itself, after play's end or a line that fails (E24 M5 T8), and exits with play's
@@ -2079,7 +2086,11 @@ hand under `--check` (the window's mouse and keys) unless the connect arguments 
 (E24 M8 T6a: the battle client's presser plays the seat's turns and closes the result, as play's):
 `clients/map/games/battle.online.window.sh [--keep]` (Red's two battles against Peasants on the map
 of `battle.online.toml`, the second begun late so that the server's minute runs out in it; the map
-back awaited by the view's frame again).
+back awaited by the view's frame again). E24 M8 T6c's `clients/map/games/quick.online.window.sh
+[--keep]`: Auto Combat by the battle's A (the enabled button's pixel awaited), Quick Combat turned
+on by `connect --quick-combat <day>` (the seat's window lends no system options), two hidden
+battles' result windows over the map and a retreat question's box (its Cancel's symbol awaited)
+answered by Enter.
 
 **The town screen's stills** (E24 M7 T1b1, the map client's sub-lane `map-client-sub2`;
 `docs/epics/E24-design-m7.md` §7.12): from `clients/`, after `cargo build --release -p

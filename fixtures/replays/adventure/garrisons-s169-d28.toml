@@ -754,40 +754,40 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x9f94ee2d8d9de9f8",
-    "0x0725c2a304c19d4a",
-    "0xa2f77e766c65a044",
-    "0xe19f615d6973da0a",
-    "0x2981f388076b6012",
-    "0x10ef040be3921917",
-    "0xd421b570c8908f4e",
-    "0xb453ee700b2f6b16",
-    "0xf22ec501ed7e0b83",
-    "0x3a946bd2c7145339",
-    "0xcc200b7ac992b6e0",
-    "0x671ac033840cdaff",
-    "0xf0dddfc638231949",
-    "0x43481b9d5db5c484",
-    "0x944d4327602807d8",
-    "0x6a68ab981bc1e413",
-    "0x6ec83fb03f52d236",
-    "0x8db1daee262c0e60",
-    "0xff62422183eb45f7",
-    "0x6fedc9521e69b4cb",
-    "0xab5cf4df4dcb09e3",
-    "0x3ed3f0eee596efea",
-    "0x447ad1bb256d7b13",
-    "0xd2a259bca8dad57d",
-    "0xbe9e44b69fb9cb21",
-    "0xd0020f7952feb91e",
-    "0x95a0d5c9f002cfed",
-    "0xe0204dca64449b72",
-    "0xb7133d8faf07bcea",
-    "0x64085453ea7bb776",
+    "0xbe18ad71cb597885",
+    "0x48c674a1e8249041",
+    "0x346da316f7b0c4d1",
+    "0x4267a081969cb369",
+    "0xbb7f1922129c884d",
+    "0xd8f794daffd33a70",
+    "0xd82eda03f4ac90a5",
+    "0xfc9b280361d4e401",
+    "0x1cfbb986f7d58b80",
+    "0x51696aa0efed2466",
+    "0xc96c285cc9637727",
+    "0x4017bf695b34794c",
+    "0x7549d68837db89d2",
+    "0xb4b6fcfe001d80f3",
+    "0x2a85f51e610cfebb",
+    "0x9048c1ab8626771c",
+    "0x60c814e925a7b655",
+    "0xdf8b557cff8f6647",
+    "0xfd6a682e3058c510",
+    "0xe605bc8964208068",
+    "0x0ed70856ad31cc5c",
+    "0x2115fbaabcd2584d",
+    "0xe654a4a3ce315d18",
+    "0x3273dbd396890776",
+    "0xac2732d9621c2c60",
+    "0x6dd7f91721a9db29",
+    "0xe9f468d173423550",
+    "0x23e27921682b532d",
+    "0x310e81de06228463",
+    "0x72bf55a8e778c7eb",
 ]
 
 [replay]
-format = 40
+format = 41
 engine = "0.1.0"
 seed = "169"
 difficulty = 1
@@ -814,7 +814,7 @@ rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 49
+game_state_hash_version = 50
 adventure_state_hash_version = 36
 checkpoint_every = 25
 
@@ -825,7 +825,7 @@ import_version = 40
 
 [result]
 day = 29
-final_hash = "0x5f2c003bbe5588f8"
+final_hash = "0x5aee2aad90784fc1"
 
 [[players]]
 colour = 0

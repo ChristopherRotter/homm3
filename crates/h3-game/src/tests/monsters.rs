@@ -344,6 +344,7 @@ fn a_monster_fights_split_by_its_tile_and_the_system_plays_its_side() {
         GameEvent::BattleStarted {
             heroes: [Some(HeroId::new(0)), None],
             tile: at,
+            hidden: false,
             seen_by: Viewers::NONE.with(RED),
         }
     );

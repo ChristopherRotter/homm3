@@ -363,6 +363,13 @@ fn a_defender_that_wins_holds_the_game_until_it_answers_outside_its_turn() {
     for command in [GameCommand::EndTurn, step.clone(), FIRST, flag] {
         assert_eq!(play(&mut state, &rules, RED, command), held);
     }
+    // E24 M8 T6c (GAM-BAT-017): but a player's Quick Combat, a setting, passes the hold.
+    for player in [RED, BLUE] {
+        let set = GameEvent::QuickCombatSet { player, on: true };
+        let on = GameCommand::QuickCombat { on: true };
+        assert_eq!(play(&mut state, &rules, player, on), Ok(vec![set]));
+    }
+    assert_eq!(state.waiting_for(), Some(BLUE));
     assert_eq!(legal_management(&state, &rules, red, HeroId::new(2)), []);
     let wait = GameCommand::Battle(h3_battle::Command::Wait);
     let mut events = Vec::new();

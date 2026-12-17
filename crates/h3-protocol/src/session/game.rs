@@ -160,6 +160,13 @@
 //!   is journaled ([`GameEntry::Memory`]) when a call that asked it ends with nothing due, at a
 //!   pause and at the host's stop, and a restore plays on from the last (ADR-0030 point 5); its
 //!   stream is the host's secret, drawn afresh at each hosting as the battle computer's.
+//! - **Auto Combat and the hidden battle** (E24 M8 T6c; [`auto`]'s own text). A seat's `GameAuto`
+//!   has the host's computer decide its battle side as of a human's side ([`Bot::human`]), played
+//!   as the seat's numbered command or asking Auto Combat's question (`GameAsked`), which
+//!   `GameAutoAnswer` answers; a hidden battle's human sides (Quick Combat, GAM-BAT-017) are the
+//!   computer's to play as their players' commands, its question holding the battle until the
+//!   seat's answer; a human side's run-out is played without the question (MCL-Q111 (a')), an
+//!   open question answered as its Cancel (MCL-Q110 (a)).
 //! - **Not here yet:** a battle's `ProposePause`, `AnswerPause` (no whole game is ranked),
 //!   ignored here; its `Query` too (a whole game's is `GameQuery::Battle`).
 //!
@@ -207,6 +214,7 @@ use super::{
     reply, unseated,
 };
 
+mod auto;
 mod bounds;
 mod chat;
 mod clock;
@@ -711,6 +719,9 @@ pub struct GameSession<'r> {
     /// The map's pictures the viewers are told (E24 M8 T2b2, [`Self::pictured`]); none: the
     /// host gave none.
     painter: Option<Painter>,
+    /// By player index, its human side's Auto Combat in its open battle, as the host's computer
+    /// decides it (E24 M8 T6c, [`auto`]): the retreat facts, `may_ask`, the open question.
+    autos: Vec<Option<auto::Kept>>,
 }
 
 /// The most system steps one [`GameSession::drive`] takes (E16 M5 T20, *provisional*): the rest
@@ -1099,6 +1110,7 @@ impl<'r> GameSession<'r> {
             rules,
             viewers: vec![viewer; state.players()],
             minds: (0..state.players()).map(|_| mind()).collect(),
+            autos: vec![None; state.players()],
             variant: Variant::Faithful,
             state,
             manifest,
@@ -1235,6 +1247,8 @@ impl<'r> GameSession<'r> {
             ClientMessage::Resign { seq } => self.resign(conn, seq, out),
             ClientMessage::SetSpectators { seq, open } => self.set_spectators(conn, seq, open, out),
             ClientMessage::Say { to, text } => self.say(conn, to, text, out),
+            ClientMessage::GameAuto { seq, cast } => self.auto(conn, seq, cast, out),
+            ClientMessage::GameAutoAnswer { seq, ok } => self.auto_answer(conn, seq, ok, out),
             ClientMessage::Leave {} => {
                 self.disconnected(conn);
                 out.push(goodbye(conn, GoodbyeReason::Left));
@@ -1433,6 +1447,8 @@ impl<'r> GameSession<'r> {
         }
         self.snapshot(player, &mut frames);
         if self.started {
+            // Its open question, which its side waits for (E24 M8 T6c).
+            self.retell(player, &mut frames);
             // A resumed game may be the computer's to play (E16 M5 T10), or the system's (T16);
             // their commands' turns are every player's, the joiner's too.
             if !self.drive(&mut frames) {
@@ -1480,7 +1496,12 @@ impl<'r> GameSession<'r> {
         };
         let mut frames = Vec::new();
         if !self.resend(player, seq, &mut frames) {
-            let applied = self.apply(Origin::Seat(player, seq), command);
+            // A battle side whose question is open waits for its answer (E24 M8 T6c).
+            let applied = if matches!(command, GameCommand::Battle { .. }) && self.waits(player) {
+                Err(GameReject::QuestionOpen {})
+            } else {
+                self.apply(Origin::Seat(player, seq), command)
+            };
             // A rejection is told to the player in the frames; it changed nothing.
             let _rejected = self.answer(player, seq, applied, &mut frames);
         }
@@ -2000,14 +2021,19 @@ impl<'r> GameSession<'r> {
     ///    in-process host plays the system actor itself).
     /// 3. A battle side to act that is the computer's, a player's whose turn or chess clock ran
     ///    out or whose commands in the battle reached the host's bound (E16 M5 T18): by the
-    ///    computer, or Defend (else the first legal command) without one.
-    /// 4. A player whose turn ran out and who fights no battle: its first open decision's
+    ///    computer, or Defend (else the first legal command) without one; a human's side as of a
+    ///    human's (E24 M8 T6c, `auto::run_out`: its open question answered as its Cancel, else
+    ///    without the question; never a leaving the human did not answer for).
+    /// 4. A hidden battle's human side to act without an open question, in a game with a
+    ///    computer (E24 M8 T6c, GAM-BAT-017; [`Self::hidden`]): the computer's command as the
+    ///    player's, or its question told (no command; the battle waits for the answer).
+    /// 5. A player whose turn ran out and who fights no battle: its first open decision's
     ///    default answer, or its turn's end when it has none.
     ///
-    /// In steps 1 and 4 a handed-over colour (`computer_plays`) is the host's computer player's
+    /// In steps 1 and 5 a handed-over colour (`computer_plays`) is the host's computer player's
     /// first (E31 T5d1), whatever its timers: its command as the colour's player's, then the
     /// system's step should the engine refuse it or the computer have none (ADR-0030 point 3:
-    /// never on the shipped maps), so that the game never waits for it; a step 4 for it while its
+    /// never on the shipped maps), so that the game never waits for it; a step 5 for it while its
     /// turn runs.
     ///
     /// A battle choice the engine rejects is replaced by the side's first legal command it
@@ -2023,11 +2049,14 @@ impl<'r> GameSession<'r> {
                 self.more = true;
                 break;
             }
-            let Some(candidates) = self.due() else {
+            let Some(candidates) = self.due(out) else {
                 break;
             };
-            moved = (candidates.into_iter()).any(|command| self.act(command, out));
-            played |= moved;
+            // None: a hidden battle's question was asked (E24 M8 T6c), no command; the rest goes
+            // on.
+            let asked = candidates.is_empty();
+            moved = asked || (candidates.into_iter()).any(|command| self.act(command, out));
+            played |= moved && !asked;
             steps += 1;
         }
         // A call cut at its bound goes on at once (`deadline`): its memories kept at the end.
@@ -2040,7 +2069,7 @@ impl<'r> GameSession<'r> {
     /// The system's next due step (the order [`Self::drive`] gives): its commands, the first the
     /// engine accepts to be applied (a battle's: the computer's choice, then the side's legal
     /// commands).
-    fn due(&mut self) -> Option<Vec<(Actor, h3_game::GameCommand)>> {
+    fn due(&mut self, out: &mut Vec<GameOutbound>) -> Option<Vec<(Actor, h3_game::GameCommand)>> {
         let system = |command| (Actor::System, h3_game::GameCommand::System(command));
         if let Some(owner) = self.state.waiting_for() {
             let computer = self.computer_plays(owner);
@@ -2077,13 +2106,25 @@ impl<'r> GameSession<'r> {
                     || self.counts.battle_out(player)
                     || self.computer_plays(player))
             {
-                let computer = self.computer.as_mut();
-                let choices = choices(computer, battle, self.rules, side);
+                // A human's side as of a human's (E24 M8 T6c; MCL-Q110 (a), MCL-Q111 (a')).
+                let human = state.human(player) == Some(true);
+                let choices = match self.computer.as_mut() {
+                    Some(computer) if human => {
+                        let kept = &mut self.autos[player.index()];
+                        auto::run_out(computer, kept, (battle, side), (state, self.rules), player)
+                    }
+                    computer => choices(computer, battle, self.rules, side),
+                };
                 let command = |command| SystemCommand::Battle { player, command };
                 let commands = (choices.into_iter()).map(|c| system(command(c)));
                 return Some(commands.collect());
             }
         }
+        // A hidden battle's human side (E24 M8 T6c, GAM-BAT-017).
+        if let Some(hidden) = self.hidden(out) {
+            return Some(hidden);
+        }
+        let state = &self.state;
         let mut out = players.filter(|player| {
             self.clock.turn_out(state, *player)
                 || (self.computer_plays(*player) && state.is_acting(*player))
@@ -2411,6 +2452,16 @@ impl<'r> GameSession<'r> {
             return Err(GameReject::NotStarted {});
         }
         let command = map::game::command_to_engine(command)?;
+        self.apply_engine(origin, command)
+    }
+
+    /// The engine's `command` from `origin` applied and journaled as [`Self::apply`]'s, the
+    /// host's bounds checked first.
+    fn apply_engine(
+        &mut self,
+        origin: Origin,
+        command: h3_game::GameCommand,
+    ) -> Result<(GameCommand, Told<'r>), GameReject> {
         // The host's bounds on a seat's commands (E16 M5 T18).
         if let Actor::Player(player) = origin.actor()
             && let Some(code) = self.counts.refuses(&self.state, player, &command)
@@ -2456,6 +2507,7 @@ impl<'r> GameSession<'r> {
         self.flush();
         self.clock.sync(&self.state, commanded);
         self.counts.sync(&self.state, counted);
+        self.sync_autos();
         for seat in self.taken_mut() {
             seat.asked = false;
         }
@@ -2621,7 +2673,9 @@ impl<'r> GameSession<'r> {
     fn legal(&self, player: PlayerId) -> Option<(Vec<GameCommand>, Vec<u16>)> {
         let (state, counts) = (&self.state, &self.counts);
         // A colour handed over is the computer's (E16 M7 T3).
+        // A side the host plays, or one waiting for its question's answer (E24 M8 T6c).
         if self.computer_plays(player)
+            || self.hosted(player)
             || own_battle(state, player).is_some_and(|(battle, side)| {
                 self.clock.turn_out(state, player) || self.clock.side_out(battle, side)
             })

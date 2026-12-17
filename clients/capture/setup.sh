@@ -36,8 +36,9 @@ export WINEDLLOVERRIDES="mscoree,mshtml="
 unset TMPDIR
 
 # 1. Packages: 32-bit Wine, the virtual display and input (xset turns its key repeat off: E24 M2
-# T1a2), mingw-w64 for the forwarder.
-if ! command -v wine > /dev/null || ! command -v Xvfb > /dev/null || ! command -v xset > /dev/null; then
+# T1a2; xdpyinfo is h3play.py's display check, E24 M8 T6c), mingw-w64 for the forwarder.
+if ! command -v wine > /dev/null || ! command -v Xvfb > /dev/null || ! command -v xset > /dev/null \
+    || ! command -v xdpyinfo > /dev/null; then
     # Another apt first (scripts/sandbox-setup.sh's, in the background): adding i386 between its
     # update and its install failed that install (2026-10-20), so wait for it to end.
     while pgrep -x apt-get > /dev/null || pgrep -x dpkg > /dev/null; do
@@ -46,8 +47,8 @@ if ! command -v wine > /dev/null || ! command -v Xvfb > /dev/null || ! command -
     dpkg --add-architecture i386
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-        wine wine32:i386 wine64 xvfb xdotool x11-apps x11-xserver-utils imagemagick python3-numpy \
-        gcc-mingw-w64-i686 binutils-mingw-w64-i686 > /dev/null
+        wine wine32:i386 wine64 xvfb xdotool x11-apps x11-utils x11-xserver-utils imagemagick \
+        python3-numpy gcc-mingw-w64-i686 binutils-mingw-w64-i686 > /dev/null
 fi
 
 # 2. The run directory: a copy, so the game may write its saves and settings there.

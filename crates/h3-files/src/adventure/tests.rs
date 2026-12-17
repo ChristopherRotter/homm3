@@ -431,6 +431,17 @@ fn commands_round_trip_through_their_text() {
             }),
             "0 dig 3",
         ),
+        // Format v41 (E24 M8 T6c): a player's Quick Combat setting.
+        (
+            PlayerId::new(1),
+            GameCommand::QuickCombat { on: true },
+            "1 quick-combat on",
+        ),
+        (
+            PlayerId::new(0),
+            GameCommand::QuickCombat { on: false },
+            "0 quick-combat off",
+        ),
         // Format v3 (E08 T19b1): a battle command, the battle replays' text without the side.
         (
             PlayerId::new(1),
@@ -659,6 +670,9 @@ fn commands_round_trip_through_their_text() {
         "0 dig h1",
         "0 dig 70000",
         "0 dig 1 2",
+        "0 quick-combat",
+        "0 quick-combat yes",
+        "0 quick-combat on now",
         "0 town",
         "0 town build",
         "0 town build 2",

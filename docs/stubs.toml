@@ -249,13 +249,6 @@ epic   = "E16"
 # reason = "A computer colour's attack on a human of a hot seat (the defended battle) is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so none attacks, and the host refuses such a battle with an error. Narrowed by E24 M5 T8 (F1, R1-3): a human's attack on a computer's hero, town or garrison is played, the computer's side by the host's battle AI as that player's commands, its level-up answered with the engine's default. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
-# MCL-STUB-31, a comment for the same reason; its marker `// stub: MCL-STUB-31` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-31"
-# where  = "clients/crates/h3-map-client/src/remote.rs::Remote::auto"
-# reason = "A seat of a server's whole game (E24 M8 T4a, design-m8 section 8.16) asks no Auto Combat over the wire: its requests are refused by the connection's host (`Host::auto`, MCL-Q98: the server plays it, T6). Narrowed by E24 M8 T4b (design-m8 section 8.17): a battle seat's commands go over the wire, numbered in the seat's one sequence, their answers handed to the battle seat with its own numbers (`Host::seat_number`). Lifted by E24 M8 T6c (Auto Combat over the wire; T6 cut in three by the user, 2026-12-15)"
-# epic   = "E24"
-
 # MCL-STUB-32, a comment for the same reason; its marker `// stub: MCL-STUB-32` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-32"
@@ -282,6 +275,20 @@ epic   = "E16"
 # id     = "MCL-STUB-39"
 # where  = "clients/crates/h3-map-client/src/paint.rs::Painter::live_defends"
 # reason = "A battle the waiting viewer defends over a server (E24 M8 T6b1, design-m8 section 8.36) is laid on its attacker's walk: the record's turn's last walk in sight, its hero's (`engine::Defended::walk`). An attack whose hero is not the last to walk in sight (an attack from beside with no step after another hero walked, or by a hero the viewer never saw, MCL-Q53 (c)) has no walk to lay it on: the window's play ends with an error naming this stub (the session holds the battle, which no view would hand over). Lifted with a walk of no step laid for its hero (`timeline::Steps` with no step and the battle), when a game needs it"
+# epic   = "E24"
+
+# MCL-STUB-40, a comment for the same reason; its marker `// stub: MCL-STUB-40` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-40"
+# where  = "clients/crates/h3-map-client/src/hot_seat.rs::Seats::deliver"
+# reason = "A hot seat's hidden battle (E24 M8 T6c, design-m8 section 8.39, Quick Combat) asks its question by the in-process host's `Told::Asked`, which is no frame of the player's record (a server's `GameAsked` with no number is): the window shows the box and plays the answer, but a hot seat's record holds neither, so its record player shows the battle's result window alone. Lifted with a record message for the in-process host's question (the server's `GameAsked` with no number), when a hot seat's record must replay one"
+# epic   = "E24"
+
+# MCL-STUB-41, a comment for the same reason; its marker `// stub: MCL-STUB-41` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-41"
+# where  = "clients/crates/h3-map-client/src/hidden.rs::result"
+# reason = "A hidden battle's result window over the map (E24 M8 T6c, design-m8 section 8.39) leaves its clip's slot bare. The original plays the victory or defeat clip there as after a shown battle (the reference: seq-battle-won's attack with Quick Combat on, recorded by the harness at E24 M8 T6c stage 4b, its screen changing in the slot every 66 ms from 300 ms; outside the slot and the cursor the window and the map behind it exact against ours). Lifted with the battle client's clip played in the slot over the map"
 # epic   = "E24"
 
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---

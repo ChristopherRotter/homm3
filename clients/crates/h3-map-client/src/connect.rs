@@ -21,6 +21,10 @@
 //! Since E24 M8 T5c2 the window's seat drops and re-takes its seat too (`--drop`, the seat's own:
 //! [`remote::Online::dropped`]), its view living on through it.
 //!
+//! Since E24 M8 T6c the machine's Quick Combat may be turned on once the view reaches a day
+//! (`--quick-combat`, at the drop's moment: [`remote::Online::quick_combat_due`]), as the system
+//! options' close sends a change (a seat's window lends none).
+//!
 //! *Provisional* (T4a to T5a, agent decisions): the flags, the plain player (a test's player), the
 //! day limit (the session ends once its view's day is past it, its turn or not), the drop's moment
 //! (the first pass outside a battle of its view at the day, before a script's line or the plain
@@ -89,6 +93,9 @@ pub struct Options {
     pub drop: Option<u32>,
     /// Where the seat's record is written at the end (E24 M8 T4c).
     pub record: Option<PathBuf>,
+    /// The day its view reaches when the machine's Quick Combat is turned on (E24 M8 T6c,
+    /// `--quick-combat`, *provisional*: the seat's system options are not lent).
+    pub quick_combat: Option<u32>,
     /// The seat played by hand in a window (E24 M8 T5a, `--window`), with its options.
     pub window: Option<Windowed>,
 }
@@ -97,7 +104,7 @@ impl Options {
     /// Parses `<ws://… | wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
     /// --player <index> [--computer <index>]… [--token <t>] [--name <display>] [--pins <file>]
     /// [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>] [--record <file>]
-    /// [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>] [--mute] [--bugs
+    /// [--quick-combat <day>] [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>] [--mute] [--bugs
     /// fixed|original] [--check <s> | --measure <s>] [--drawn-cursor] [--pressed]]`.
     ///
     /// # Errors
@@ -108,7 +115,7 @@ impl Options {
             (false, None, None, None, None);
         let (mut mute, mut bugs, mut run, mut drawn_cursor, mut windowed) =
             (false, Bugs::Fixed, None, false, false);
-        let mut pressed = false;
+        let (mut pressed, mut quick_combat) = (false, None);
         let (mut address, mut upload, mut rules, mut offer, mut game) =
             (None, None, None, None, None);
         let (mut player, mut token, mut name, mut pins, mut packs, mut days) =
@@ -148,6 +155,7 @@ impl Options {
                 "--days" => days = Some(number(value()?)?),
                 "--drop" => drop = Some(number(value()?)?),
                 "--record" => record = Some(PathBuf::from(value()?)),
+                "--quick-combat" => quick_combat = Some(number(value()?)?),
                 "--window" => window = true,
                 // `play`'s window flags (E24 M8 T5a).
                 "--install" => install = Some(PathBuf::from(value()?)),
@@ -220,6 +228,7 @@ impl Options {
             script,
             drop,
             record,
+            quick_combat,
             window,
         })
     }
@@ -319,6 +328,8 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     let mut remote = Remote::join(&dial, lines)?;
     // The drop (E24 M8 T4c; the window's since T5c2), once.
     remote.plan_drop(options.drop);
+    // The machine's Quick Combat turned on at its day (E24 M8 T6c), as the drop's moment.
+    remote.plan_quick_combat(options.quick_combat);
     let token = remote.token().map(str::to_owned);
     if let Some(token) = &token {
         lines.push(format!("the seat's token: {token}"));

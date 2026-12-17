@@ -50,7 +50,8 @@
 //! failed_logins_per_address = 10     # a minute; beyond, the address's logins close
 //! account_changes_per_address = 20   # an hour: registrations, re-keys, renames, preferences
 //! commands_per_game = 10000          # a game that reaches it without an end is void
-//! commands_per_turn = 1000           # a whole game's seat: its map commands in one of its turns
+//! commands_per_turn = 1000           # a whole game's seat: its map commands in one of its turns,
+//!                                    # and its Quick Combat settings in one day
 //! commands_per_battle = 4000         # a whole game's seat: its commands in one of its battles
 //! system_commands_per_battle = 10000 # the server's in one battle of a whole game; reached: void
 //! whole_grace_ms = 300000            # a whole game's seat away longer is the computer's (0: never)
@@ -768,6 +769,8 @@ pub struct Limits {
     /// A whole game's seat's map commands in one of its turns (E16 M5 T18): beyond them they are
     /// rejected, but the seat may still end its turn, answer its decisions and fight its battles.
     /// With the turn timer it bounds what one player's free commands add to the game's journal.
+    /// Since E24 M8 T6c it bounds a seat's Quick Combat settings in one day of the game too
+    /// (sent at any time, out of its turn too).
     pub commands_per_turn: u32,
     /// A whole game's seat's commands in one of its battles (E16 M5 T18): beyond them the
     /// server's computer plays its side for the rest of the battle.

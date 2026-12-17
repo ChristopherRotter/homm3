@@ -1771,6 +1771,37 @@ pub enum ClientMessage {
         /// The line.
         text: String,
     },
+    /// Auto Combat's request for the seat's battle turn (E24 M8 T6c, v148; design-m8 §8.39,
+    /// MCL-Q98 (b) refined: one action at a time): the server's computer decides the seat's side,
+    /// a human's, as the original's computer as of a human's side (`h3_battle_ai::Decision::human`,
+    /// all-seeing, with the side's retreat facts), with `cast` (the client's Combat Auto Spells) its
+    /// hero's cast first, and the retreat test, whose yes asks Auto Combat's question while the
+    /// battle may still ask it (once a battle, the server's). A command is played as the seat's
+    /// command numbered `seq` (`GameAccepted`, its frames; journaled as the seat's numbered
+    /// command); a question is told `GameAsked` with `seq` and takes no number. `GameRejected` as a
+    /// command's (`NotSeated`, a resend's, `NotStarted`, `GameOver`), `NotHost` on a server without
+    /// a computer, `QuestionOpen` while the seat's question is open, `NoBattle` without the seat's
+    /// battle, `NotYourSide` while its side is not to act, and the engine's and the bounds' for
+    /// every command it tried (the computer's choice; refused, Defend, then the side's other legal
+    /// commands but a retreat and a surrender).
+    GameAuto {
+        /// The client's sequence number.
+        seq: u32,
+        /// Whether the hero's cast is asked first (the client's Combat Auto Spells).
+        cast: bool,
+    },
+    /// The answer to the seat's open question (`GameAsked`; E24 M8 T6c, v148): `ok` its OK. The
+    /// question's Cancel plays the side's action and asks no more in the battle; its OK the
+    /// computer's leaving (the Retreat, or the offer, asked in turn with `GameAsked`); the offer's
+    /// OK the Surrender, its Cancel the Retreat. Each played as the seat's command numbered `seq`,
+    /// as `GameAuto`'s; `NoQuestion` without an open question (the server keeps what it asked,
+    /// never anything the client wrote), and a command's rejections.
+    GameAutoAnswer {
+        /// The client's sequence number.
+        seq: u32,
+        /// The answer: OK, else Cancel.
+        ok: bool,
+    },
 }
 
 /// The most characters of a chat line (E24 M8 T5b2c4a): the original's chat edit's room, 127
@@ -2511,6 +2542,20 @@ pub enum ServerMessage {
         whisper: bool,
         /// The line.
         text: String,
+    },
+    /// The server's computer asks the player's side, a human's, Auto Combat's question or its
+    /// offer (E24 M8 T6c, v148; design-m8 §8.39): in reply to the seat's `GameAuto` or
+    /// `GameAutoAnswer` numbered `seq`, or of its own in a hidden battle (Quick Combat,
+    /// GAM-BAT-017: the server plays its human sides; `seq` none), whose side waits for the answer
+    /// (`GameAutoAnswer`). Numbered and recorded; told again after a join's snapshot while it is
+    /// open. A side's time running out answers it as its Cancel (MCL-Q110 (a)).
+    GameAsked {
+        /// The viewer's message number.
+        n: u32,
+        /// The number of the seat's message it answers; none for a hidden battle's.
+        seq: Option<u32>,
+        /// The question.
+        question: game::GameQuestion,
     },
 }
 

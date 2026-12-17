@@ -76,10 +76,13 @@ pub enum GameEvent {
         anchor: Pos,
         accepted: bool,
     },
-    /// A battle started: its heroes by side, attacker first, and its tile.
+    /// A battle started: its heroes by side, attacker first, and its tile; since v148 (E24 M8
+    /// T6c, GAM-BAT-017) whether it is hidden (false where a record before it has none).
     BattleStarted {
         heroes: [Option<u16>; 2],
         tile: Pos,
+        #[serde(default)]
+        hidden: bool,
     },
     Battle {
         event: Event,
@@ -393,6 +396,11 @@ pub enum GameEvent {
     // E12 T9b (v124): a computer's colour made human by the host (GAM-END-009, public).
     PlayerTakenOver {
         player: u8,
+    },
+    // E24 M8 T6c (v148): a player's Quick Combat setting set (GAM-BAT-017), its own alone.
+    QuickCombatSet {
+        player: u8,
+        on: bool,
     },
 }
 

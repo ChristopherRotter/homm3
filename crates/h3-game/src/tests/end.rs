@@ -714,6 +714,8 @@ fn after_the_end_every_command_is_refused_and_nothing_is_legal() {
             GameCommand::System(SystemCommand::Answer { player: BLUE }),
         ),
         (Actor::System, GameCommand::Battle(Command::Defend)),
+        // E24 M8 T6c (GAM-BAT-017): a setting too.
+        (Actor::Player(BLUE), GameCommand::QuickCombat { on: true }),
     ];
     for (actor, command) in commands {
         assert_eq!(

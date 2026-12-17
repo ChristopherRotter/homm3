@@ -159,6 +159,18 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             to: Some(2),
             text: "Ally?".to_string(),
         },
+        // E24 M8 T6c (v148): Auto Combat's request, with and without the hero's cast, and the
+        // question's answers.
+        ClientMessage::GameAuto {
+            seq: 19,
+            cast: true,
+        },
+        ClientMessage::GameAuto {
+            seq: 20,
+            cast: false,
+        },
+        ClientMessage::GameAutoAnswer { seq: 21, ok: true },
+        ClientMessage::GameAutoAnswer { seq: 22, ok: false },
         ClientMessage::Login {
             seq: 18,
             login: "ann".to_string(),
@@ -1469,6 +1481,23 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             whisper: true,
             text: "Ally?".to_string(),
         },
+        // E24 M8 T6c (v148): Auto Combat's question in reply to a request, a hidden battle's
+        // own, and the offer.
+        ServerMessage::GameAsked {
+            n: 5,
+            seq: Some(19),
+            question: game::GameQuestion::Retreat {},
+        },
+        ServerMessage::GameAsked {
+            n: 6,
+            seq: None,
+            question: game::GameQuestion::Retreat {},
+        },
+        ServerMessage::GameAsked {
+            n: 7,
+            seq: Some(21),
+            question: game::GameQuestion::Offer { price: 1_250 },
+        },
     ]);
     out
 }
@@ -1591,6 +1620,24 @@ fn the_json_is_serdes_default_enum_form() {
         })
         .unwrap(),
         r#"{"Said":{"from":1,"whisper":true,"text":"hi"}}"#
+    );
+    // E24 M8 T6c (v148): Auto Combat over the wire.
+    assert_eq!(
+        text(&ClientMessage::GameAuto { seq: 4, cast: true }),
+        r#"{"GameAuto":{"seq":4,"cast":true}}"#
+    );
+    assert_eq!(
+        text(&ClientMessage::GameAutoAnswer { seq: 5, ok: false }),
+        r#"{"GameAutoAnswer":{"seq":5,"ok":false}}"#
+    );
+    assert_eq!(
+        serde_json::to_string(&ServerMessage::GameAsked {
+            n: 9,
+            seq: None,
+            question: game::GameQuestion::Offer { price: 500 }
+        })
+        .unwrap(),
+        r#"{"GameAsked":{"n":9,"seq":null,"question":{"Offer":{"price":500}}}}"#
     );
     assert_eq!(
         text(&ClientMessage::Query {

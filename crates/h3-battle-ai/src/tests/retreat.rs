@@ -20,7 +20,7 @@ use super::{
     priced, ruleset, ruleset_as, setup, spell,
 };
 use crate::predict::Overwrite;
-use crate::retreat::{self, Answer, below, scaled, strengths, threshold};
+use crate::retreat::{self, Answer, Asker, below, scaled, strengths, threshold};
 use crate::spells::SpellContext;
 use crate::{Decision, Leaving, Sight};
 
@@ -149,7 +149,13 @@ fn a_human_side_is_asked_without_the_easy_and_normal_gate() {
         let human = retreat::asked(
             &normal,
             &r,
-            (ATTACKER, true),
+            (
+                ATTACKER,
+                Asker {
+                    human: true,
+                    facts: None,
+                },
+            ),
             &mut Rng::from_seed(seed),
             false,
         );
@@ -239,6 +245,51 @@ fn a_human_side_worth_saving_is_offered_the_surrender() {
         decision(&state, &unpriced, ATTACKER, true).leaving(),
         Leaving::Retreat
     );
+}
+
+/// A human's side whose battle keeps the default facts (the game's, GAM-BAT-015: no Tavern, so
+/// never a retreat) is asked the question and offered the surrender with the facts its host
+/// gives (`Decision::facts`; E24 M8 T6c), which stand in for the battle's exactly: the same
+/// answers and draws as a battle that keeps them, the hero's cast's test too.
+// covers: BAT-AI-024, BAT-AI-026, BAT-AI-017
+#[test]
+fn a_human_side_given_its_facts_is_asked_where_the_battles_default_never_is() {
+    let r = priced();
+    let state = |facts| {
+        let mut s = led((&[(IMP, 60)], &[(GOG, 200)]), facts, 5500, 2);
+        s.heroes[1] = Some(hero(0));
+        BattleState::new(&r, &s, 1).unwrap()
+    };
+    let (default, keeping) = (state(RetreatFacts::default()), state(KEEPER));
+    let human = decision(&default, &r, ATTACKER, true);
+    assert!(!human.retreat_test(&mut Rng::from_seed(1)));
+    let given = human.facts(KEEPER);
+    let (mut a, mut b) = (Rng::from_seed(1), Rng::from_seed(1));
+    assert!(given.retreat_test(&mut a));
+    assert!(decision(&keeping, &r, ATTACKER, true).retreat_test(&mut b));
+    assert_eq!(a, b);
+    assert_eq!(given.leaving(), Leaving::Offer { price: 3000 });
+    // The hero's cast asks the test with the given facts: on Easy its damage spell in retreat.
+    let cast = |facts, given: Option<RetreatFacts>| {
+        let mut s = led((&[(IMP, 1)], &[(GOG, 20)]), facts, 10_000, 0);
+        s.heroes[0] = Some(hero_with(&r, &["bolt"], 1, 50));
+        let state = BattleState::new(&r, &s, 1).unwrap();
+        let d = decision(&state, &r, ATTACKER, true);
+        let d = match given {
+            Some(facts) => d.facts(facts),
+            None => d,
+        };
+        let mut rng = Rng::from_seed(1);
+        (d.hero_cast(&mut rng), rng)
+    };
+    let kept = cast(KEEPER, None);
+    assert!(matches!(kept.0, Some(Command::Cast { spell: s, .. }) if s == spell(&r, "bolt")));
+    assert_eq!(cast(RetreatFacts::default(), Some(KEEPER)), kept);
+    // A computer's side reads given facts alike: the default's, no retreat (on Hard).
+    let computer = decision(&keeping, &r, ATTACKER, false);
+    assert!(computer.retreat_test(&mut Rng::from_seed(1)));
+    let computer = computer.facts(RetreatFacts::default());
+    assert!(!computer.retreat_test(&mut Rng::from_seed(1)));
 }
 
 // covers: BAT-AI-024

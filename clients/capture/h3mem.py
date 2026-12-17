@@ -596,6 +596,9 @@ SCROLL_SPEED, WALK_SPEED, SCROLL_TIME = 0x69878C, 0x69875C, 0x691674
 # `adventure_command` 0x409D31), the week's and the month's kinds and their names or creatures as
 # the new day drew them (`player_turn_start`'s message, 0x4CCB08).
 MOVE_REMINDER = 0x698778
+# Quick Combat (E24 M8 T6c, design-m8 §8.39: `battle_is_hidden`'s setting, settings_names
+# 0x63FF74's, 0 or 1 as the registry holds it): a battle of the human's not shown.
+QUICK_COMBAT = 0x69877C
 # A computer player's turn (E24 M4 T1b1, design §5.2): Computer Walk Speed (2 to 5, the walk's
 # speed for a player not human: hero_walk_animation 0x480421) and Blackout Computer (1: the
 # enemy's moves not shown; settings_names 0x63FF7C, 0x63FFA8), each as the registry holds it.

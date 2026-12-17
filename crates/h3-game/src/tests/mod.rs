@@ -47,6 +47,7 @@ mod observe;
 mod quest_log;
 mod quest_records;
 mod quests;
+mod quick_combat;
 mod records;
 mod rests;
 mod revisits;

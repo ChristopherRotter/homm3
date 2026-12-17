@@ -19,9 +19,13 @@
 //!   lifted, `HotSeat::decision`; a hero's facts since T3c from its `GameFacts`, `MCL-STUB-100`
 //!   lifted, `HotSeat::facts`; a hero's army since T3d from its `GameArmies`, `SRV-STUB-9`
 //!   lifted, `HotSeat::army`; a hero's details since T3e1 from its `GameDetails`, `SRV-STUB-7`,
-//!   `-8` lifted, so that a seat's view after its battle's end is its frames' alone): Auto Combat
-//!   ([`Host::auto`], MCL-Q98), the hero screen's reads while an artifact is held on its cursor
+//!   `-8` lifted, so that a seat's view after its battle's end is its frames' alone): the hero
+//!   screen's reads while an artifact is held on its cursor
 //!   ([`Host::artifact_held`], `MCL-STUB-106`; E24 M6 T3c2b2).
+//! - **Auto Combat** ([`Host::auto`], E24 M5 T6d; over the wire since E24 M8 T6c, design-m8
+//!   §8.39: `GameAuto`, `GameAutoAnswer`, `GameAsked`): the in-process host decides itself, as it
+//!   plays a hidden battle's human sides (Quick Combat, GAM-BAT-017: [`Host::settle`]), a question
+//!   there told the seats ([`Told::Asked`]).
 //! - **S**, the hot seat's own (one screen for several humans, no counterpart over a server):
 //!   [`Local`]'s own methods, outside the trait: another human's level-up answered by its default
 //!   ([`Local::answer_default`]), the starts as drawn and Restart's setup ([`Local::drawn`],
@@ -40,7 +44,7 @@ use std::sync::Arc;
 
 use h3_battle_ai::{Decision as Choice, Leaving, Sight};
 use h3_battle_client::live::Question;
-use h3_contracts::PlayerId;
+use h3_contracts::{PlayerId, RetreatFacts};
 use h3_game::{GameRuleset, GameSetup};
 use h3_kernel::{Rng, StreamId};
 use h3_map::RawMap;
@@ -99,16 +103,30 @@ pub use h3_map_view::art::told::map_pictures;
 
 /// What the host tells the seats, in the order it told it.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "nearly every one is a frame, which the seats fold at once: boxing each costs more"
+)]
 pub enum Told {
     /// A frame for a player, decoded (W). Since E24 M8 T3e1 the only thing a host tells: a
     /// human's view after its battle is its frames' alone (the battle's survivors from its
     /// `GameArmies`, its spoils and level-ups from its `GameDetails`), where the in-process host
     /// told the engine's projection after it (`Told::Ended`, E24 M5 T6a to M8 T3d).
     Frame(PlayerId, ServerMessage),
+    /// Auto Combat's question or offer to `player` in its hidden battle (E24 M8 T6c, design-m8
+    /// §8.39: the in-process host plays a hidden battle's human sides, [`Local::settle`]): its
+    /// side waits for the answer ([`Host::auto`]'s [`Auto::Answer`]). Over the wire the server's
+    /// `GameAsked` with no number tells it, a frame.
+    Asked {
+        /// The player asked.
+        player: PlayerId,
+        /// The question.
+        question: Question,
+    },
 }
 
-/// Auto Combat's request for a human's battle side (E24 M5 T6d, design §5.36; G: no wire for it,
-/// MCL-Q98).
+/// Auto Combat's request for a human's battle side (E24 M5 T6d, design §5.36; over the wire
+/// since E24 M8 T6c, design-m8 §8.39: `GameAuto`, `GameAutoAnswer`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Auto {
     /// Its turn: with `cast` its hero's cast first; `may_ask` whether Auto Combat's question may
@@ -139,6 +157,10 @@ pub enum AutoPlayed {
     /// A command played as the player's with the request's number: the engine's refusals of the
     /// commands tried before it, in order.
     Played(Vec<GameReject>),
+    /// The request refused, told the player as its rejection (E24 M8 T6c: over the wire the
+    /// server's `QuestionOpen`, `NoQuestion`, `NotHost`, `NotYourSide`, a command's): nothing
+    /// played, the seat's turn its own again.
+    Refused(GameReject),
 }
 
 /// The game's host as a seat's client sees it (E24 M8 T1b): a seat's command or query in, frames
@@ -246,16 +268,19 @@ pub trait Host {
     /// Nothing came within `within`, a ping neither; the connection ended.
     fn wait(&self, within: std::time::Duration) -> Result<bool, String>;
 
-    /// Auto Combat's request `auto` for `player`'s side, numbered `seq` (G: E24 M5 T6d; no wire
-    /// for it, MCL-Q98): its command played as the player's with that number, its frames to
-    /// `told`, or a question to ask.
+    /// Auto Combat's request `auto` for `player`'s side, numbered `seq` (a battle seat's own,
+    /// E24 M5 T6d; none: by the host, a hidden battle's answer, E24 M8 T6c): its command played
+    /// as the player's with that number, its frames to `told`, or a question to ask. Over the
+    /// wire (E24 M8 T6c, design-m8 §8.39) `GameAuto` and `GameAutoAnswer`, numbered in the seat's
+    /// one sequence.
     ///
     /// # Errors
-    /// The engine takes none of the player's battle commands; a frame does not read.
+    /// The engine takes none of the player's battle commands; a frame does not read; over the
+    /// wire the connection dropped.
     fn auto(
         &mut self,
         player: PlayerId,
-        seq: u32,
+        seq: Option<u32>,
         auto: Auto,
         told: &mut Vec<Told>,
     ) -> Result<AutoPlayed, String>;
@@ -269,6 +294,19 @@ struct Party {
     colour: u8,
     human: bool,
     legal: Option<Vec<GameCommand>>,
+}
+
+/// What the in-process host keeps of a human's side in the player's open battle (E24 M8 T6c,
+/// design-m8 §8.39, *provisional*: the server's `session::game::auto`'s): the side's retreat facts
+/// (`GameState::battle_retreat_facts` at the host's first decision there: nothing they read
+/// changes during a battle; the default without a hero), whether a hidden battle may still ask
+/// Auto Combat's question (the original's +0x1402F; a shown battle's is its seat's), the question
+/// open. Dropped once the player has no battle ([`Local::settle`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Kept {
+    facts: RetreatFacts,
+    may_ask: bool,
+    open: Option<Question>,
 }
 
 /// The game hosted in-process (E24 M5 T3a; the host side since E24 M8 T1b): `h3-protocol`'s
@@ -291,6 +329,12 @@ pub struct Local<'r> {
     /// The map file as read (E24 M8 T2b3b2: the host's; its pictures and since E24 M8 T3b its
     /// texts given to the session, `MCL-STUB-28` lifted; its edition the hero screen's).
     raw: RawMap,
+    /// What it keeps of each human's side in its open battle, by player (E24 M8 T6c, [`Kept`]).
+    kept: Vec<Option<Kept>>,
+    /// The tests' yes of the retreat test in a hidden battle while it may ask (E24 M8 T6c: a
+    /// game's sides rarely retreat; the M5 T6d tests' yes put in by hand alike).
+    #[cfg(test)]
+    pub(crate) yes: bool,
 }
 
 impl std::fmt::Debug for Local<'_> {
@@ -348,7 +392,7 @@ impl<'r> Local<'r> {
             commands: CommandBounds::NONE,
             spectators: Spectators::NONE,
         };
-        let players = (game.setup.players.iter())
+        let players: Vec<Party> = (game.setup.players.iter())
             .map(|setup| Party {
                 colour: setup.colour,
                 human: setup.human,
@@ -374,6 +418,9 @@ impl<'r> Local<'r> {
         let mut local = Self {
             session,
             rules,
+            kept: vec![None; players.len()],
+            #[cfg(test)]
+            yes: false,
             players,
             seq: 0,
             sides: Rng::for_stream(game.seed, StreamId::AGENT),
@@ -656,17 +703,19 @@ impl<'r> Local<'r> {
     /// Auto Combat's choice for `player`'s side, a human's, at its turn (E24 M5 T6d, design §5.36;
     /// as `h3_battle_client::live::Live` decides for a battle fought there, E17 design §12.18,
     /// §12.19): the original's computer's decision as of a human's side
-    /// (`h3_battle_ai::Decision::human`), seeing the whole battle as the unowned side's does
-    /// (`Sight::AllSeeing`), from the host's stream: with `cast` its hero's cast first (none:
-    /// the hero cast this round, cannot or decides not to); then the retreat test, whose yes asks
-    /// the human Auto Combat's question while the battle `may_ask` (once a battle); else the
-    /// stack's action. None without the player's battle.
+    /// (`h3_battle_ai::Decision::human`), with the side's retreat facts (E24 M8 T6c, design-m8
+    /// §8.39: [`Kept`]), seeing the whole battle as the unowned side's does (`Sight::AllSeeing`),
+    /// from the host's stream: with `cast` its hero's cast first (none: the hero cast this round,
+    /// cannot or decides not to); then the retreat test, whose yes asks the human Auto Combat's
+    /// question while the battle `may_ask` (once a battle); else the stack's action. None without
+    /// the player's battle.
     fn auto_choice(
         &mut self,
         player: PlayerId,
         cast: bool,
         may_ask: bool,
     ) -> Option<Result<Command, Question>> {
+        let facts = self.kept(player)?.facts;
         let state = self.session.state();
         let battle = state.battle(player)?;
         let side = battle.side_of(player)?;
@@ -677,7 +726,8 @@ impl<'r> Local<'r> {
             Sight::AllSeeing,
             &self.sides,
         )?
-        .human();
+        .human()
+        .facts(facts);
         if cast && let Some(command) = decision.hero_cast(&mut self.sides) {
             return Some(Ok(h3_protocol::map::command(command)));
         }
@@ -691,9 +741,9 @@ impl<'r> Local<'r> {
 
     /// The human `player`'s answer `ok` to `asked`, the question or offer asked last (E24 M5 T6d;
     /// as `Live::answer`, 0x477F56 to 0x47828E): the question's Cancel gives the stack's action
-    /// (the decision made again; the seat clears its `may_ask`); its OK the computer's leaving
-    /// (`Decision::leaving`): the Retreat, or the offer, asked in turn; the offer's OK the
-    /// Surrender, its Cancel the Retreat. None without the player's battle.
+    /// (the decision made again, with the side's retreat facts; the seat clears its `may_ask`); its
+    /// OK the computer's leaving (`Decision::leaving`): the Retreat, or the offer, asked in turn;
+    /// the offer's OK the Surrender, its Cancel the Retreat. None without the player's battle.
     fn answered(
         &mut self,
         player: PlayerId,
@@ -705,6 +755,7 @@ impl<'r> Local<'r> {
             (Question::Offer { .. }, false) => return Some(Ok(Command::Retreat {})),
             (Question::Retreat, _) => {}
         }
+        let facts = self.kept(player)?.facts;
         let state = self.session.state();
         let battle = state.battle(player)?;
         let side = battle.side_of(player)?;
@@ -715,7 +766,8 @@ impl<'r> Local<'r> {
             Sight::AllSeeing,
             &self.sides,
         )?
-        .human();
+        .human()
+        .facts(facts);
         if !ok {
             return Some(Ok(h3_protocol::map::command(
                 decision.action(&mut self.sides),
@@ -725,6 +777,71 @@ impl<'r> Local<'r> {
             Leaving::Retreat => Ok(Command::Retreat {}),
             Leaving::Offer { price } => Err(Question::Offer { price }),
         })
+    }
+
+    /// What the host keeps of `player`'s side in its open battle ([`Kept`]), made at the first
+    /// call there: its retreat facts then (`GameState::battle_retreat_facts`, the default without
+    /// a hero on the side). None without the player's battle.
+    fn kept(&mut self, player: PlayerId) -> Option<&mut Kept> {
+        let state = self.session.state();
+        state.battle(player)?;
+        let slot = self.kept.get_mut(player.index())?;
+        Some(slot.get_or_insert_with(|| Kept {
+            facts: (state.battle_retreat_facts(self.rules, player)).unwrap_or_default(),
+            may_ask: true,
+            open: None,
+        }))
+    }
+
+    /// A hidden battle's human sides played by the host (E24 M8 T6c, design-m8 §8.39; Quick
+    /// Combat, GAM-BAT-017: the original's computer plays every stack of a hidden battle,
+    /// `stack_automatic` 0x474BF0), after the other sides' ([`Local::sides`]): each human's side to
+    /// act with no question open decided as Auto Combat's turn with the hero's cast asked
+    /// (0x422E5E) and the battle's `may_ask` ([`Local::auto_choice`]), played as the player's
+    /// command with the host's next number ([`Local::auto_played`]); a question opens and is told
+    /// ([`Told::Asked`]), the battle waiting for its answer. Whether a side was played (none: no
+    /// such side is to act, or one asked).
+    ///
+    /// # Errors
+    /// The engine takes none of the player's battle commands; a frame does not read.
+    fn hidden(&mut self, told: &mut Vec<Told>) -> Result<bool, String> {
+        let state = self.session.state();
+        let found = (self.players.iter().zip(0_u8..)).find_map(|(party, index)| {
+            let player = PlayerId::new(index);
+            let battle = state.battle(player)?;
+            let acts = party.human
+                && battle.state().is_hidden()
+                && battle.owner_to_act() == Some(player)
+                && !(self.kept.get(player.index()))
+                    .is_some_and(|k| k.is_some_and(|k| k.open.is_some()));
+            acts.then_some(player)
+        });
+        let Some(player) = found else {
+            return Ok(false);
+        };
+        let may_ask = self.kept(player).is_none_or(|k| k.may_ask);
+        let choice = self.auto_choice(player, true, may_ask);
+        #[cfg(test)]
+        let choice = match choice {
+            Some(Ok(_)) if self.yes && may_ask => Some(Err(Question::Retreat)),
+            choice => choice,
+        };
+        match choice {
+            Some(Ok(command)) => {
+                self.seq += 1;
+                let seq = self.seq;
+                self.auto_played(player, seq, command, told)?;
+                Ok(true)
+            }
+            Some(Err(question)) => {
+                if let Some(kept) = self.kept(player) {
+                    kept.open = Some(question);
+                }
+                told.push(Told::Asked { player, question });
+                Ok(false)
+            }
+            None => Ok(false),
+        }
     }
 
     /// Auto Combat's `command` played as `player`'s with the number `seq` (E24 M5 T6d), its frames
@@ -835,7 +952,26 @@ impl Host for Local<'_> {
 
     fn settle(&mut self, told: &mut Vec<Told>) -> Result<(), String> {
         self.duels()?;
+        // A hidden battle's human sides after the others' (E24 M8 T6c): each of its commands may
+        // give the other side its turn again.
         self.sides(told)?;
+        let mut played = 0;
+        while self.hidden(told)? {
+            self.sides(told)?;
+            played += 1;
+            if played > SIDE_STEPS {
+                return Err(format!(
+                    "a hidden battle's human side still acts after {SIDE_STEPS} commands"
+                ));
+            }
+        }
+        // What it kept of a battle over (E24 M8 T6c, [`Kept`]).
+        let state = self.session.state();
+        for (index, kept) in (0_u8..).zip(&mut self.kept) {
+            if state.battle(PlayerId::new(index)).is_none() {
+                *kept = None;
+            }
+        }
         self.computers(told)
     }
 
@@ -870,20 +1006,38 @@ impl Host for Local<'_> {
     fn auto(
         &mut self,
         player: PlayerId,
-        seq: u32,
+        seq: Option<u32>,
         auto: Auto,
         told: &mut Vec<Told>,
     ) -> Result<AutoPlayed, String> {
         let choice = match auto {
             Auto::Turn { cast, may_ask } => self.auto_choice(player, cast, may_ask),
-            Auto::Answer { asked, ok } => self.answered(player, asked, ok),
+            Auto::Answer { asked, ok } => {
+                // The question answered: none open; its Cancel asks no more in a hidden battle
+                // (a shown battle's seat keeps its own, E24 M5 T6d).
+                if let Some(kept) = self.kept(player) {
+                    kept.open = None;
+                    kept.may_ask &= ok || asked != Question::Retreat;
+                }
+                self.answered(player, asked, ok)
+            }
         };
         match choice {
             None => Ok(AutoPlayed::Nothing),
-            Some(Err(question)) => Ok(AutoPlayed::Asked(question)),
-            Some(Ok(command)) => self
-                .auto_played(player, seq, command, told)
-                .map(AutoPlayed::Played),
+            Some(Err(question)) => {
+                if let Some(kept) = self.kept(player) {
+                    kept.open = Some(question);
+                }
+                Ok(AutoPlayed::Asked(question))
+            }
+            Some(Ok(command)) => {
+                let seq = seq.unwrap_or_else(|| {
+                    self.seq += 1;
+                    self.seq
+                });
+                self.auto_played(player, seq, command, told)
+                    .map(AutoPlayed::Played)
+            }
         }
     }
 }

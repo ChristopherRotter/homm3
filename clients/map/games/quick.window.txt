@@ -1,0 +1,23 @@
+# E24 M8 T6c (design-m8 §8.39): Quick Combat's hidden battle in the hot seat (play's in-process
+# host), on `seq-battle-won`'s situation (Red's hero on (5, 5) with five Archers, the 15 savage
+# Peasants on (5, 4)): write its map with `h3-map-view situation map/situations/seq-battle-won.toml
+# --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run clients/map/games/quick.window.txt --map
+# <m>.gz --humans 0 --quick-combat` (a single game of Red's; the machine's Quick Combat on from the
+# start: play lends no system options). A key's step north onto the Peasants: a hidden battle (no
+# battle hosted, no fade, no sound), the in-process host plays Red's side as Auto Combat's turns
+# with the cast, the result window over the map, not darkened; its OK (582, 542, `e7cb6b` once
+# shown) clicked: the Peasants taken off the map. Quit (Escape: the report, the check, the
+# records and the replay with `0 quick-combat on`).
+
+# day 1, Red's single game: the view opens at Red's turn (no cover)
+wait 3
+shot start
+# 0 move 0 5,4,0 (a key's step north onto the Peasants: the hidden battle)
+key Up
+await 582 542 e7cb6b 60
+wait 1
+shot result
+click 582 542
+wait 2
+shot after
+quit
