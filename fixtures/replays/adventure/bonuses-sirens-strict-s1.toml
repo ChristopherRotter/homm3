@@ -48,7 +48,7 @@ packs = [
 ]
 profile = "base:strict-fixed"
 ruleset_hash = "0xaadc57c6b5f4bd81"
-adventure_ruleset_hash = "0x809c12f5d665748d"
+adventure_ruleset_hash = "0x4a1e0dd1a4355b3c"
 town_ruleset_hash = "0xfb958b4a7a88cfd7"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1

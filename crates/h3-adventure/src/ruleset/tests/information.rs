@@ -2,7 +2,8 @@
 //! Eye of the Magi without a parameter, the Hut of the Magi and the Cover of Darkness with a
 //! radius of at least 1, each entered and not visited from above; in the hash (part v34, tags 57
 //! to 59). Since E12 T24b the Eye's visit is a message's effect (the Sign's) and the Hut's its
-//! own; since E12 T25 the Cover's (its message, then the game's hide).
+//! own; since E12 T25 the Cover's (its message, then the game's hide). Since E12 T34a the flat
+//! object types (`[adventure_flat]`, decision 74; part v36), which Expert View Earth shows.
 
 use super::*;
 
@@ -102,5 +103,65 @@ fn the_information_objects_kinds_and_radii_are_in_the_hash() {
         for b in &hashes[i + 1..] {
             assert_ne!(a, b);
         }
+    }
+}
+
+/// [`packs`] with `t` naming `t_flat` and `u` naming `u_flat` flat.
+fn flat_packs(t_flat: &[&str], u_flat: &[&str]) -> Vec<AdventurePack> {
+    edit(|p| {
+        pack(p, "t").flat = t_flat.iter().map(|&k| key(k)).collect();
+        pack(p, "u").flat = u_flat.iter().map(|&k| key(k)).collect();
+    })
+}
+
+// covers: ADV-INF-010
+#[test]
+fn the_packs_flat_types_are_flat_and_in_the_hash() {
+    // E12 T34a (decision 74): a pack names flat types of its dependency closure; the others are
+    // not flat; the list is in the hash, whichever pack names a type.
+    let part = compile(&flat_packs(
+        &["t:gold_pile"],
+        &["u:gem_pile", "t:wood_pile"],
+    ))
+    .unwrap();
+    let id = |k: &str| part.object_type_by_key(k).unwrap();
+    for k in ["t:gold_pile", "u:gem_pile", "t:wood_pile"] {
+        assert!(part.is_flat(id(k)), "{k}");
+    }
+    assert!(!part.is_flat(id("t:any_pile")));
+    let hash = |t: &[&str], u: &[&str]| compile(&flat_packs(t, u)).unwrap().content_hash();
+    let none = compile(&packs()).unwrap().content_hash();
+    let one = hash(&["t:gold_pile"], &[]);
+    assert_ne!(none, one);
+    assert_ne!(one, hash(&["t:wood_pile"], &[]));
+    assert_eq!(one, hash(&[], &["t:gold_pile"]));
+    assert_eq!(
+        part.content_hash(),
+        hash(&["t:wood_pile"], &["t:gold_pile", "u:gem_pile"])
+    );
+}
+
+// covers: ADV-INF-010
+#[test]
+fn a_flat_type_unknown_outside_the_closure_or_named_twice_is_refused() {
+    assert_eq!(
+        compile_err(&flat_packs(&["t:nothing"], &[])),
+        AdventureCompileError::UnknownObjectType("t:nothing".into())
+    );
+    assert_eq!(
+        compile_err(&flat_packs(&["u:gem_pile"], &[])),
+        AdventureCompileError::ReferenceOutsideDependencies {
+            key: "u:gem_pile".into(),
+            pack: "t".into(),
+        }
+    );
+    for (t, u) in [
+        (&["t:gold_pile", "t:gold_pile"][..], &[][..]),
+        (&["t:gold_pile"], &["t:gold_pile"]),
+    ] {
+        assert_eq!(
+            compile_err(&flat_packs(t, u)),
+            AdventureCompileError::InvalidParams("a flat object type is named twice")
+        );
     }
 }

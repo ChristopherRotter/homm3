@@ -966,3 +966,4 @@ mod weekly;
 mod world;
 mod world_contents;
 mod world_towns;
+mod world_view;
