@@ -1609,9 +1609,10 @@ for a skill the class weighs 0); no rule's outcome changes (the engine tests onl
 
 ### M6 T6c1a — the tavern's rumour in the engine (2026-12-17)
 
-On `map-client/e24-m6-t6c1` (`master` merged in at 9a4fbab), T6c1's first part (MCL-Q222: the
-rumour modelled in the engine before the dialog). One worker agent read, asked, built and
-checked it, `cross-lane` into the adventure, server and town lanes' paths (the user's consent).
+On `map-client/e24-m6-t6c1` (`master` merged in at 9a4fbab and 19fce5d: E12 T34a took the adventure
+part v36, the rumours' v37), T6c1's first part (MCL-Q222: the rumour modelled in the engine before
+the dialog). One worker agent read, asked, built and checked it, `cross-lane` into the adventure,
+server and town lanes' paths (the user's consent).
 
 - **Read** (design-m6 §6.33; `docs/exe/map.toml`, `structs.toml`): `rumour_pick_map` 0x4CCFB0
   and `rumour_pick_special` 0x4CD170 whole (both unnamed until now), the two draws' sites
@@ -1630,7 +1631,7 @@ checked it, `cross-lane` into the adventure, server and town lanes' paths (the u
   `StreamId::RUMOURS` (9) in `shared/e24-m6-t6c1` (merged into the branch so that it builds), with
   ADR-0017 points 2, 4, 9 and `docs/06-security.md`. `TWN-STUB-25` lifted; no stub added.
 - **Versions:** protocol v147, game state hash v50, map import v41, adventure ruleset part v37
-  (content hash `0x198d4093ad637472`); 183 adventure goldens re-recorded (only hash and version
+  (content hash `0x37cafd4eb7bf5ecf`); 183 adventure goldens re-recorded (only hash and version
   lines moved) and the two bot reports' engine line. **Bench:** `day-start-towns-36` +8.17 %
   and `month-start-builds-36` +3.98 % against master in the same sandbox, re-baselined (the
   week's rumour, a leader's guild values); `day-start-xl-144` +1.88 %, `random-play-economy-36`
