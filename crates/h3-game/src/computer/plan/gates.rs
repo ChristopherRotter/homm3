@@ -76,6 +76,19 @@ impl Gates {
         })
     }
 
+    /// These gates with each of `towns` closed (E31 T6g, AI-Q93: the towns the hero left by a
+    /// free jump this turn on the fixed side, so that its jumps end; the original's jump costs 100
+    /// points, which ends them).
+    // rule: CPU-PLN-010
+    pub(in crate::computer) fn closing(mut self, towns: impl Iterator<Item = TownId>) -> Self {
+        for town in towns {
+            if let Some(gate) = self.towns.get_mut(town.index()).and_then(Option::as_mut) {
+                *gate = GateTown::Closed;
+            }
+        }
+        self
+    }
+
     /// The towns' gates, `unbuilt` answering for a gate never built (the town, its record and
     /// the gate's building), with the first gated town's cost.
     fn read(

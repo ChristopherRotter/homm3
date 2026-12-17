@@ -255,8 +255,8 @@
 //! Disguise, View Air: `h3_adventure::AdventureSpell`'s codes 6 to 9, bound since the adventure
 //! part v35) their cast codes: [`CAST_SPELLS`] 6 → 10, so every entry from [`TOWN_MARKET`] on moves
 //! by 32. None takes a tile (tile 0 alone, as Fly's); each is legal where `legal_commands` lists
-//! the hero's cast, which it does not while the game refuses the four (`ADV-STUB-19`: Visions'
-//! and Disguise's casts from E12 T28b, View Earth's and View Air's from T34).
+//! the hero's cast (Visions' and Disguise's since E12 T28b, View Earth's and View Air's since
+//! E12 T34b).
 
 use h3_adventure::{
     ALTAR_SLOTS, AdventureCommand, AdventureSpell, AltarPlaces, MarketParams, Pos, Reach,

@@ -2994,7 +2994,7 @@ id       = "GAM-RUM-005"
 title    = "Who is told the tavern's rumour"
 context  = "game"
 status   = "implemented"
-summary  = "A player is told the game's rumour (h3_game::rumour, protocol v147's GameQuery::Rumour) while it is a human player whose tavern may open: its turn runs and it owns a town with a standing Tavern, or its open decision is a map Tavern's (the Thieves' Guild's gate, TWN-TAV-007); none otherwise, none for a computer player (the original's tavern dialog shows the rumour to a human only), and none in a game without rumours. A query, as the guild: never stored in the observation, never told by an event, and the state the same whether or how often a player asks; the env's observation has no rumour. The client shows it in GENRLTXT 217's frame."
+summary  = "A player is told the game's rumour (h3_game::rumour, protocol v148's GameQuery::Rumour) while it is a human player whose tavern may open: its turn runs and it owns a town with a standing Tavern, or its open decision is a map Tavern's (the Thieves' Guild's gate, TWN-TAV-007); none otherwise, none for a computer player (the original's tavern dialog shows the rumour to a human only), and none in a game without rumours. A query, as the guild: never stored in the observation, never told by an event, and the state the same whether or how often a player asks; the env's observation has no rumour. The client shows it in GENRLTXT 217's frame."
 numeric  = "integer"
 
   [[rule.source]]

@@ -1630,7 +1630,7 @@ server and town lanes' paths (the user's consent).
   `GameSetup::rumours` (the import), `GameQuery::Rumour` and `GameAnswer::Rumour` on the wire;
   `StreamId::RUMOURS` (9) in `shared/e24-m6-t6c1` (merged into the branch so that it builds), with
   ADR-0017 points 2, 4, 9 and `docs/06-security.md`. `TWN-STUB-25` lifted; no stub added.
-- **Versions:** protocol v147, game state hash v50, map import v41, adventure ruleset part v37
+- **Versions:** protocol v148, game state hash v50, map import v41, adventure ruleset part v37
   (content hash `0x37cafd4eb7bf5ecf`); 183 adventure goldens re-recorded (only hash and version
   lines moved) and the two bot reports' engine line. **Bench:** `day-start-towns-36` +8.17 %
   and `month-start-builds-36` +3.98 % against master in the same sandbox, re-baselined (the

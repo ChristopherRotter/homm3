@@ -87,6 +87,7 @@ fn turn() -> Turn {
         errand: None,
         fold: None,
         marks: Marks::default(),
+        gated: Vec::new(),
     }
 }
 
@@ -2026,7 +2027,8 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
         ..turn()
     })
     .encode();
-    // From the end, past the marks' two counts (8): the plans' count (4), the fold's tag (5), the errand's tag (6), the phase
+    // From the end, past the marks' two counts and the gate-left towns' count (12): the plans'
+    // count (4), the fold's tag (5), the errand's tag (6), the phase
     // (7), the marks (15), the reveal's tag (27), the score (4), the must-go (32), near (33), the
     // cost and value (8), the destination's tag (42), the budget (4), the first step's flag (47);
     // a move's last (13), ending (12) and boat flag (7; its day maximum 8 to 11, E31 T4e2).
@@ -2043,7 +2045,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     ];
     for (bytes, back, value) in edits {
         let mut edited = bytes.to_vec();
-        let at = edited.len() - back - 8;
+        let at = edited.len() - back - 12;
         edited[at] = value;
         assert_eq!(Memory::decode(&edited), malformed, "{back}");
     }
@@ -2421,6 +2423,9 @@ fn a_gate_node_jumps_to_its_town_for_the_computer_s_100_points_and_ends_the_walk
         // human's free jump, as the plan prices it (survey §5.5 #58's fixed side).
         assert_eq!((hero.pos, hero.movement), (T1_ENTRANCE, points - taken));
         assert_eq!((end, turn.spent), (Resumed::Over(HERO), vec![]));
+        // The free jump's town is closed in the hero's gate answers for the turn (E31 T6g).
+        let left = if slips { vec![] } else { vec![(HERO, T0)] };
+        assert_eq!(turn.gated, left);
     }
 }
 

@@ -22,6 +22,22 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
   never its place). `TWN-STUB-25` (E12's) lifted. ADR-0017 points 2, 4, 9 and
   `docs/06-security.md` in `shared/e24-m6-t6c1`.
 
+- 2026-12-16 (the ai lane, E31 T6g, `ai/e31-t6g`, `cross-lane` under AI-Q82 (1), AI-Q91; **built
+  in your crates; for your review, nothing to do**): the world's cost cut, no world changed.
+  `state/world.rs`' `Sight` is two planes built once a world from `fog::Sight::of` (the tiles seen
+  whole, the tiles near: explored or on the fringe) in place of `on_fringe` read at each tile;
+  `Sight::sees(object, monster)` reads a footprint's window a row of eight columns at a time (the
+  `cut` of a blocker and a typed object's test from its bits); the deep fog's tile loop reads the
+  near plane row by row. `Visits::remembered(player, heroes)` (new) looks the player's and the
+  heroes' bits up once for every object a world does not see. The property
+  `state/tests/world_sight.rs` holds the planes and windows to the tile-by-tile reads. An XL world
+  3.30 ms → 1.39 ms (Myth and Legend, Impossible); what is left is the game's observation (about
+  half) and `StaticMap::finish`'s hash. A change of what a viewer sees keeps `Sight` in step.
+  **And a fix in your world (found by T6g's sweep):** `channels::build` paired the kept
+  Subterranean Gates anew, which sent a fair hero through one gate 771 times; now
+  `Channels::with_gate_pairs` keeps each kept gate's game pair where the world keeps it, else none
+  (`state/tests/world_sight.rs`; ADV-TEL-002). A structure a rule computes from the whole map keeps
+  the game's result restricted to what the world keeps (ADR-0030 point 14 as amended).
 - 2026-12-16 (`map-client-sub1`, E24 M6 T6b, `map-client/e24-m6-t6ab`, `cross-lane` with the
   user's consent, MCL-Q221 (a); **built in your crate and docs; for your review, nothing to do**):
   `h3_heroes::university_slot` tests the class's weight before the room, as the original's

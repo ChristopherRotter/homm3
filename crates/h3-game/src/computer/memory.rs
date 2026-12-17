@@ -62,8 +62,9 @@ use super::walk::Walk;
 /// two heroes' exchange stages (tags 23 and 24, each with the garrison hero, u16); v20 (T6b): the
 /// visit's upgrades (tag 25, its position u8) and visiting building (tag 26) stages, a purchase's
 /// merchants after (0xFD), the steps' upgrade (tag 21: the town u16, the slot u8, the creature
-/// u16).
-pub const MEMORY_ENCODING_VERSION: u32 = 20;
+/// u16); v21 (T6g, AI-Q93): the turn's towns its heroes left by a free Castle Gate jump (after the
+/// marks: the count, each hero u16 and town u16 in ascending order).
+pub const MEMORY_ENCODING_VERSION: u32 = 21;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -179,6 +180,11 @@ pub(super) struct Turn {
     pub(super) fold: Option<Fold>,
     /// The day's marks the policy keeps (CPU-TWN-011, `super::build::marks`).
     pub(super) marks: Marks,
+    /// The towns each hero left by a free Castle Gate jump this turn (the fixed side, E31 T6g,
+    /// AI-Q93: without AI-QUIRK-1 the jump costs no points), by hero and town in ascending order:
+    /// closed in the hero's planning's gate answers for the rest of the turn
+    /// (`plan::gates::Gates::closing`), so that its jumps end.
+    pub(super) gated: Vec<(HeroId, TownId)>,
 }
 
 /// The day's marks the policy keeps for a computer-only team below Hard (CPU-TWN-011): the
@@ -272,6 +278,13 @@ impl Turn {
             .asleep
             .binary_search(&hero)
             .map_err(|at| self.asleep.insert(at, hero));
+    }
+
+    /// `hero` left `town` by a free Castle Gate jump ([`Self::gated`]).
+    pub(super) fn left_by_gate(&mut self, hero: HeroId, town: TownId) {
+        let _ = (self.gated)
+            .binary_search(&(hero, town))
+            .map_err(|at| self.gated.insert(at, (hero, town)));
     }
 
     /// `hero`'s points as the policy reads them ([`points`]).
@@ -635,6 +648,12 @@ impl Reader<'_> {
             kept: towns()?,
             next: towns()?,
         };
+        let gated = self.ascending(|reader| {
+            let hero = reader.hero()?;
+            let town = reader.take().map(u16::from_le_bytes)?;
+            Some(((hero, TownId::new(town)), ()))
+        })?;
+        let gated = gated.into_iter().map(|(left, ())| left).collect();
         Some(Turn {
             day,
             pass,
@@ -649,6 +668,7 @@ impl Reader<'_> {
             errand,
             fold,
             marks,
+            gated,
         })
     }
 
@@ -860,5 +880,10 @@ fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
         towns
             .iter()
             .for_each(|town| out.extend_from_slice(&town.raw().to_le_bytes()));
+    }
+    write_count(out, turn.gated.len());
+    for (hero, town) in &turn.gated {
+        out.extend_from_slice(&hero.raw().to_le_bytes());
+        out.extend_from_slice(&town.raw().to_le_bytes());
     }
 }

@@ -83,7 +83,7 @@ mod walk;
 #[cfg(test)]
 mod tests;
 
-use h3_adventure::SearchFog;
+use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot, SearchFog};
 use h3_contracts::PlayerId;
 use h3_kernel::Rng;
 
@@ -91,7 +91,7 @@ pub(crate) use battle::retreat_facts;
 pub use memory::{MEMORY_ENCODING_VERSION, Memory, MemoryError};
 pub use trace::{Census, TraceEvent, TraceHero, TracePlan, TraceSearch, TraceStart};
 
-use crate::{GameCommand, GameRuleset, GameState, default_answer};
+use crate::{GameCommand, GameRuleset, GameState, Manage, default_answer};
 
 /// Whether `rules` keep the original computer's slips (AI-QUIRK-1,
 /// `quirk.computer.original_ai_slips`; ADR-0030 point 10): on in `faithful`, each slip as read; off
@@ -185,8 +185,10 @@ fn slips(rules: &GameRuleset) -> bool {
 /// jump (TWN-TPT-004), so the planning's searches jump wherever the search offers it (Cursed
 /// Ground and an anti-magic garrison's tile, below Advanced the owner's nearest town on the level,
 /// short of the points) and the walk casts it there (CPU-PLN-011, CPU-WLK-014; AI-STUB-43
-/// lifted); without it as before.
-pub const POLICY_VERSION: u32 = 30;
+/// lifted); without it as before; v31 (E31 T6g, AI-Q93): without AI-QUIRK-1 (the free jump) a
+/// town a hero left by the Castle Gate is closed in its gate answers for the rest of the turn, so
+/// that two towns no longer trade it back and forth for ever (CPU-PLN-010, CPU-WLK-013).
+pub const POLICY_VERSION: u32 = 31;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
@@ -246,6 +248,42 @@ pub fn choose_fair(
     }
     let world = state.world(rules, player, rng.clone().next_u64());
     play(&world, rules, player, memory, (rng, SearchFog::Human))
+        .map(|command| in_game(command, state, &world))
+}
+
+/// `command`, chosen on `game`'s player's `world`, as the game's (E31 T6g): a map garrison it
+/// names by the world's object index (the world numbers its objects anew; `ArmyRef::MapGarrison`
+/// is the only object index a command holds) named by the game's, the object of the same type and
+/// anchor. An errand's steps name the world's index too, which stays while its exchange is open.
+fn in_game(command: GameCommand, game: &GameState, world: &GameState) -> GameCommand {
+    let army = |army: ArmyRef| match army {
+        ArmyRef::MapGarrison(at) => {
+            let at = game.index_from_world(world, usize::try_from(at).unwrap_or(usize::MAX));
+            ArmyRef::MapGarrison(u32::try_from(at).unwrap_or(u32::MAX))
+        }
+        army => army,
+    };
+    let slot = |slot: ArmySlot| ArmySlot {
+        army: army(slot.army),
+        slot: slot.slot,
+    };
+    match command {
+        GameCommand::Manage(Manage::Army(command)) => {
+            GameCommand::Manage(Manage::Army(match command {
+                ArmyCommand::Move { from, to } => ArmyCommand::Move {
+                    from: slot(from),
+                    to: slot(to),
+                },
+                ArmyCommand::Split { from, to, count } => ArmyCommand::Split {
+                    from: slot(from),
+                    to: slot(to),
+                    count,
+                },
+                ArmyCommand::Dismiss { at } => ArmyCommand::Dismiss { at: slot(at) },
+            }))
+        }
+        command => command,
+    }
 }
 
 /// Which computer player a host plays (E31 T6f2, AI-Q90; ADR-0030 points 2, 7 and 14): the

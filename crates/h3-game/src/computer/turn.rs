@@ -246,6 +246,7 @@ pub(super) fn start(
             kept,
             next: Vec::new(),
         },
+        gated: Vec::new(),
     }
 }
 
@@ -770,6 +771,7 @@ pub(super) fn planning<T>(
             fog,
             spent: &turn.spent,
             kept: &turn.marks.kept,
+            gated: &turn.gated,
             ..Planner::new((state, rules), &valued, (record, danger, turn.flag))
         };
         f(&planner)

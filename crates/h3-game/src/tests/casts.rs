@@ -1083,15 +1083,15 @@ fn listed_casts(state: &GameState, rules: &GameRuleset) -> Vec<GameCommand> {
     accepted
 }
 
-// covers: GAM-SPL-001, ADV-SPL-001, ADV-INF-004
+// covers: GAM-SPL-001, ADV-SPL-001, ADV-INF-004, ADV-INF-010, ADV-INF-011
 #[test]
-fn visions_and_disguise_are_cast_and_listed_and_the_views_refused() {
-    // E12 T28a, T28b (increment 3's design note §42; ADV-STUB-19): bound to `t:summon` and
-    // `t:scuttle`, Visions and Disguise are listed and cast without a target (refused with one,
-    // changing nothing), each setting its level at the mastery for its cost, told to its owner
-    // alone after the cost as Fly's; View Earth and View Air bound there instead are refused as
-    // not cast on the map, with or without a target, after the hero's own tests and changing
-    // nothing, and neither is listed (the hero's Fly is).
+fn the_four_information_spells_are_cast_and_listed() {
+    // E12 T28a, T28b (increment 3's design note §42): bound to `t:summon` and `t:scuttle`,
+    // Visions and Disguise are listed and cast without a target (refused with one, changing
+    // nothing), each setting its level at the mastery for its cost, told to its owner alone
+    // after the cost as Fly's. Since E12 T34b (§48, decision 76) View Earth and View Air bound
+    // there instead likewise, setting no level: each tells `WorldViewed` to its caster's owner
+    // alone between its `SpellCast` and its cost's `HeroChanged`, again at every cast.
     let rules = cast_rules_with("t:faithful", |spells| {
         spells[2].effect = AdventureSpell::Visions;
         spells[3].effect = AdventureSpell::Disguise;
@@ -1134,32 +1134,50 @@ fn visions_and_disguise_are_cast_and_listed_and_the_views_refused() {
         );
         assert_eq!(state.adventure().day_spells(HERO), spells);
     }
-    // The views: refused, unlisted.
+    // The views: listed, cast, told.
     let rules = cast_rules_with("t:faithful", |spells| {
         spells[2].effect = AdventureSpell::ViewEarth;
         spells[3].effect = AdventureSpell::ViewAir;
     });
     let mut state = game(&rules, &known, 30, vec![]);
+    let listed = listed_casts(&state, &rules);
+    assert_eq!(listed.len(), 3);
+    for k in known {
+        assert!(listed.contains(&cast(&rules, k, None)), "{k}");
+    }
     let before = state.clone();
     for k in ["t:summon", "t:scuttle"] {
-        for target in [None, Some(Pos::new(1, 1, 0))] {
-            assert_eq!(
-                play(&mut state, &rules, RED, cast(&rules, k, target)),
-                Err(GameCommandError::Cast(MapCastError::NotOnMap(spell(
-                    &rules, k
-                ))))
-            );
-        }
-        let mut unknown = game(&rules, &["t:gate"], 30, vec![]);
+        let aimed = cast(&rules, k, Some(Pos::new(1, 1, 0)));
         assert_eq!(
-            play(&mut unknown, &rules, RED, cast(&rules, k, None)),
-            Err(GameCommandError::Cast(MapCastError::Unknown(spell(
-                &rules, k
-            ))))
+            play(&mut state, &rules, RED, aimed),
+            Err(GameCommandError::Cast(MapCastError::Target))
         );
     }
     assert_eq!(state, before);
-    assert_eq!(listed_casts(&state, &rules), [cast(&rules, "t:gate", None)]);
+    let views = [
+        ("t:summon", AdventureSpell::ViewEarth),
+        ("t:scuttle", AdventureSpell::ViewAir),
+        ("t:summon", AdventureSpell::ViewEarth),
+    ];
+    for (k, effect) in views {
+        let mana_before = mana(&state);
+        let events = play(&mut state, &rules, RED, cast(&rules, k, None)).unwrap();
+        let viewed = GameEvent::Adventure(AdventureEvent {
+            kind: AdventureEventKind::WorldViewed {
+                hero: HERO,
+                effect,
+                mastery: 0,
+            },
+            seen_by: Viewers::NONE.with(RED),
+        });
+        assert!(matches!(events[0], GameEvent::SpellCast { mastery: 0, .. }));
+        assert_eq!(events[1], viewed);
+        assert!(matches!(events[2], GameEvent::HeroChanged { .. }));
+        assert!(mana(&state) < mana_before);
+        assert_eq!(project(&viewed, Viewer::Player(RED)), Some(viewed));
+        assert_eq!(project(&viewed, Viewer::Player(BLUE)), None);
+        assert_eq!(state.adventure().day_spells(HERO), DaySpells::NONE);
+    }
 }
 
 // covers: GAM-SPL-001

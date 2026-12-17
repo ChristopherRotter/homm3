@@ -51,7 +51,7 @@ T7's entries in `QUEUE-ARCHIVE.md`).
   `tavern::open((&tavern, &texts), (&layout.tavern, viewer), (clip, bugs))`: **`visitor` is the
   town's case** (Recruit disabled with TvrnInfo's third hint while the town has a visitor:
   `tavern_recruit_visitor_test` 0x5D821E; the map's `false`); `rumour` is the text of the rumour
-  the engine answers `GameQuery::Rumour` with (protocol v147, asked as the dialog opens: `None` no
+  the engine answers `GameQuery::Rumour` with (protocol v148, asked as the dialog opens: `None` no
   rumour), made by `tavern::rumour(sources, view, &rumour, (map_rumours, names))` (the map file's
   rumours' texts, the players' own names). Its clip `TAVERN.BIK` (`[tavern].clip`) the host's to
   decode (`h3_view::clip::Video`) and give as 24-bit pictures named by `Open::clip_picture`; pause

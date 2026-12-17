@@ -1321,13 +1321,21 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   (`[adventure_flat] types`, decision 74: adventure part v36) with a tile the team has not
   explored (the original draws each of its unexplored cells). The decorations stay pictures: the
   session tells the scenery of the ground's tiles from the map's (T34b).
-- *For T34b:* the design's `AdventureEventKind::WorldViewed { view: WorldView }` cannot hold the
-  view: the event kind is `Copy` (T32's two events). T34b settles the shape: a head with one
-  event an entry, or the head alone and the view built where it is told (the cast changes
-  nothing the view reads but the caster's points).
-- **The wire and the clients:** the event in `wire::game` (server lane, `cross-lane`); the
-  map-client lane's inbox: the world view screen from the event over the observation, the minimap
-  once after with the mines, heroes and towns.
+- **Built at T34b (decisions 76, 77):** the cast is listed and accepted without a target at its
+  cost (`AdventureSpell::cast_on_map` gone: all ten cast); `apply_cast` changes no state and emits
+  **`AdventureEventKind::WorldViewed { hero, effect, mastery }`** to the caster's owner alone,
+  between the cast's `SpellCast` and its cost's `HeroChanged`, at every cast. The event holds no
+  view (`Copy`): the session builds it after the command (`session::game::viewed`, in
+  `told_events`: `world_view` of the viewer, the effect and the mastery; the cast changes nothing
+  it reads) into the wire's `AdventureEvent::WorldViewed { hero, spell: WorldSpell, mastery, view:
+  WorldView }` (**protocol v147**; `wire::game::world`): the sights; at Expert Earth the ground
+  packed over the map's tiles (`grounds`, `ground`) and the flat objects; and
+  **`WorldPictures`** from the host's map (`Painter::world`, kept by nobody as the puzzle's): each
+  shown tile's record whole, then the decoration with a tile shown (its masks' and its anchor's,
+  `TWN-STUB-26`) and each flat object of the file, in the map's order with their templates. A
+  fold changes nothing.
+- **The clients:** the map-client lane's inbox: the world view screen from the event over the
+  observation (lifting `MCL-STUB-109`), the minimap once after with the mines, heroes and towns.
 - **Tests:** each spell at each mastery names exactly its kinds (Earth 0/1, 2, 3; Air 0/1, 2, 3); an
   explored entrance left out; a Spell Scroll never; the owners (a neutral town none, a pile none);
   an Abandoned Mine's resource; both levels; the order; the state's hash unchanged; the event to the

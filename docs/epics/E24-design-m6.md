@@ -2716,7 +2716,7 @@ level, or the tile's terrain, never a column, a row or a tile.
   `Leader { statistic, player }` (`LeaderStatistic` in GENRLTXT 209 to 212's order),
   `GrailRegion { region, underground }` (`Region` in ArrayTxt 148 to 156's order),
   `GrailTerrain { terrain }`.
-- **The view:** a query, as the Thieves' Guild (`h3_game::rumour`; protocol v147's
+- **The view:** a query, as the Thieves' Guild (`h3_game::rumour`; protocol v148's
   `GameQuery::Rumour` answered by `GameAnswer::Rumour`): the rumour to a **human** player whose
   tavern may open (its turn, a town with a standing Tavern or a map Tavern's decision:
   `town::thieves::guild_level`, the guild's gate), none otherwise. Not in the observation (the

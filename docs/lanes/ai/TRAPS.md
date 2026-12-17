@@ -73,7 +73,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   threat fold's searches too) and once per other own town of each such passage: the answers are
   one table a search (T6c2a: `plan::Gates::of`, read at the first ask through the `Asks`'
   `OnceCell`; the threat fold's `Gates::built` once a fold or danger map, its asks `plan::Threat`),
-  never the town state per ask. The threat searches' asks are no longer `NoAsks`, whose constant
+  never the town state per ask. **A free jump** (the fixed side: the engine's Castle Gate costs no
+  points without AI-QUIRK-1, priced 0 by the search) can repeat without end: the walk records the
+  town it leaves (`Turn::gated`, E31 T6g, AI-Q93) and the hero's `Gates::of` reads it closed for
+  the turn (`Gates::closing`); a new free move (a jump, a teleporter) needs the same bound. The
+  threat searches' asks are no longer `NoAsks`, whose constant
   `None` let the compiler drop the search's team test before the ask: that test now costs about
   47 M Ir on `computer-turns-towns-36` (+0.2 %), on any map. A gate's marks live in the cells only:
   the pop clears them before the expansion, so the walk reads them off the path's nodes. Town
@@ -332,7 +336,22 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   object index (renumbered). A question's guards are told by the object's kind
   (`question_guards(part, offer)`), since a world's artifacts carry none. `h3-sim`'s
   `computer/tests.rs` checks properties 1 and 3 on five played fixture maps; `h3-game`'s coverage
-  counts only its own tests.
+  counts only its own tests. **Its cost** (E31 T6g: a world a fair command, so the fair variant's
+  turn is about half the world's on XL): the adventure part reads what the viewer sees from
+  `state/world.rs`' `Sight`, two planes built once a world, a footprint's tiles a row of eight
+  columns at a time (`world_sight.rs` holds them to the tile-by-tile reads); a new reader there
+  uses them, never `on_fringe` or a mask's 48 offsets per object. Measure a world with `h3 ai
+  computer --worlds true` on Myth and Legend at Impossible (XL) and callgrind's
+  `<h3_game::state::GameState>::world`; the slowest game's mean (that map, faithful profile,
+  Impossible) held 280 ms of XL's 300 in T6g's sweep. What is left is the game's observation (about half)
+  and `StaticMap::finish`'s hash: the next cut is the host's cache (`E31-design.md` §5). **The
+  world against the game** (T6g's sweep): a fair command naming an object by the world's index is
+  mapped to the game's in `choose_fair` (`in_game`: `ArmyRef::MapGarrison`, the only one today; a
+  new command field holding an object index joins it); a world's derived structure that a rule
+  computes from the whole map (the Subterranean Gates' pairs) keeps the game's result restricted
+  to what the world keeps, never the rule run anew on the kept part (`Channels::with_gate_pairs`:
+  re-paired gates sent a hero through one gate 771 times). The sweep finds both: read its
+  `longest_turn` and refusals first.
 - The fair variant (E31 T6f1, `choose_fair`): the port is `play`, `choose` and `choose_fair` its two
   entries. The variant's fog is the planner's (`Planner::fog`, the faithful's default in
   `Planner::new`): a new search of the planning passes `self.fog`, and a new path to a planner

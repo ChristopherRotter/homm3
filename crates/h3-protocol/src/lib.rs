@@ -597,13 +597,21 @@ pub mod wire;
 /// told after a command's other events to each viewer whose view changed or who newly sees the
 /// hero, replacing `GameEvent::HeroStackSeen`. A meeting's ally's hero's army (GAM-TEM-003) is
 /// the quick view's.
-/// v147 (E24 M6 T6c1a, the map client lane's sub-lane 1, `cross-lane`; GAM-RUM-001 to -005,
+/// v147 (E12 T34b, the adventure lane, `cross-lane`; ADV-INF-010, ADV-INF-011, E12's increment 3
+/// design note §48, decisions 73 to 76): View Earth and View Air cast, `AdventureEvent::WorldViewed`
+/// (the spell, `wire::game::WorldSpell`, its mastery and the view, `wire::game::WorldView`: the
+/// symbols of the tiles the viewer's team has not explored, at Expert View Earth their ground
+/// packed over the map's tiles and the flat objects, with the map's pictures of that ground,
+/// `wire::game::WorldPictures`, when the host gave them), the caster's owner's alone after the
+/// cast's `SpellCast`. The engine's event holds no view: the session builds it from the game
+/// after the command. Kept by nobody (a fold changes nothing).
+/// v148 (E24 M6 T6c1a, the map client lane's sub-lane 1, `cross-lane`; GAM-RUM-001 to -005,
 /// MCL-Q222, MCL-Q223; design note `E24-design-m6.md` §6.33): the tavern's rumour,
 /// `wire::game::GameQuery::Rumour` answered by `GameAnswer::Rumour` (`wire::game::Rumour`: a text
 /// rumour's row, a map's rumour's index, a statistic's single leader, the buried Grail's region and
 /// level or its tile's terrain; never text, never the tile), the game's one rumour told to a
 /// human player while its tavern may open (the Thieves' Guild's gate); never kept or told.
-pub const PROTOCOL_VERSION: u32 = 147;
+pub const PROTOCOL_VERSION: u32 = 148;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

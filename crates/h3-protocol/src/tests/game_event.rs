@@ -9,7 +9,8 @@ use std::vec;
 use std::vec::Vec;
 
 use h3_adventure::{
-    AdventureEvent, AdventureEventKind as K, KnownPart, QuestText, ShipyardBlock, Viewers,
+    AdventureEvent, AdventureEventKind as K, AdventureSpell, KnownPart, QuestText, ShipyardBlock,
+    Viewers,
 };
 use h3_battle::BattleSide;
 use h3_content::Formation as EngineFormation;
@@ -561,6 +562,19 @@ fn adventure_back(e: w::AdventureEvent, alone: Viewers) -> K {
                 Viewers::NONE
             },
         },
+        A::WorldViewed {
+            hero,
+            spell,
+            mastery,
+            view,
+        } => {
+            assert_eq!(view, w::WorldView::default());
+            K::WorldViewed {
+                hero: id(hero),
+                effect: crate::map::game::world_effect(spell),
+                mastery,
+            }
+        }
     }
 }
 
@@ -2403,6 +2417,17 @@ pub(super) fn every_event() -> Vec<GameEvent> {
             boat_type: 0,
         },
         K::BoatScuttled { tile: at, boat: 1 },
+        // E12 T34b (v147): each spell's world view (its view the session's: empty here).
+        K::WorldViewed {
+            hero,
+            effect: AdventureSpell::ViewEarth,
+            mastery: 3,
+        },
+        K::WorldViewed {
+            hero,
+            effect: AdventureSpell::ViewAir,
+            mastery: 0,
+        },
         // E24 M5 T11b (v104): a hero come into sight, with its type and in a boat, and without
         // either.
         K::HeroSighted {

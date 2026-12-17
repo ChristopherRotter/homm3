@@ -63,12 +63,6 @@ where  = "crates/h3-game/src/legal.rs::default_answer"
 reason = "The system actor's default answer to a level-up (ADR-0017 point 6) is the original's choice (HER-LVL-006) with the hero's army counted (h3_heroes::counted_worth, since E31 T4b) and the map's terrain shares: the original's flag-set path when the dialog's time runs out (an owned hero) also reads the computer player's per-hero values (+0x47E, +0x486: hero_reset's defaults for a hero no computer's turn valued), its owner's gold weight (the start-up record's zeros for a colour no computer played) and the schools' values (ai_school_value 0x524D20), which the default leaves at the flag-clear path's (survey E08-progression.md section 10.4, ADV-Q17, decision 60; ADR-0030 point 6); a computer player's own level-ups take its policy's choice (CPU-SKL-004)"
 epic   = "E31"
 
-[[stub]]
-id     = "ADV-STUB-19"
-where  = "crates/h3-game/src/state/cast.rs::GameState::check_cast"
-reason = "View Earth and View Air (the original's adventure_spell cases 3 and 5) are bound in the adventure part since v35 (E12 T28a) but `AdventureSpell::cast_on_map` keeps them out of the casts: a cast of one is refused as not cast on the map (`MapCastError::NotOnMap`) and neither is listed, until their cast tells the view (E12 T34b; the view itself is built since E12 T34a, `AdventureState::world_view`); Visions and Disguise are cast since E12 T28b (their day levels) (E08 decision 406; E12's increment 3 design note sections 42 and 48)"
-epic   = "E12"
-
 # --- server (SRV-STUB-<n>) ---
 
 [[stub]]
@@ -390,6 +384,8 @@ where  = "crates/h3-game/src/town/upgrade.rs::upgrade"
 reason = "A hero's upgrade specialty away from a town (E09 T92d, TWN-UPG-001, HER-ADV-010): the original's creature dialog offers a type-6 specialty's upgrade (Gelu's, Dracon's) also where its caller passes the hero and no town (survey E09-hero-buildings.md section 8.1: the hero screen, hero_screen_proc 0x4DDA3F, also opened from a town; the heroes' meeting, swap_army_click 0x5AF459; the Kingdom Overview's heroes page 0x51F02A; the Garrison object 0x5D4D21), so a specialist upgrades its stacks anywhere, at any time of its turn, for the cost difference (creature_dialog 0x4C6D5B to 0x4C6DEB, upgrade_cost 0x54E750). The engine names the upgrade only as a town command (TownCommand::Upgrade at a town's visitor or garrison hero, the specialty's target accepted since E09 T92d) and has no upgrade command on the adventure map; lifted with the hero screen's commands (E12): an adventure command naming the hero and its slot, the specialty's target alone, the same price"
 epic   = "E12"
 
+# --- ai (AI-STUB-<n>) ---
+
 [[stub]]
 id     = "AI-STUB-1"
 where  = "crates/h3-battle/src/world.rs::determinized"
@@ -413,8 +409,6 @@ id     = "AI-STUB-8"
 where  = "crates/h3-game/src/computer/fight.rs::fight"
 reason = "The original's computer player (E31 T2c, AI-Q34): the fight estimate's own factor (ai_army_fight_sim 0x427330) is the hero's +0x47A, which hero_reset 0x4D8720 draws once per hero (the class's Aggression of HCTRAITS.TXT, 0.8 to 1.2, times random_between(75, 100) / random_between(100, 125)); the class value is not harvested and no hero holds the draw: 1.0 until the harvest (a core field, the battle lane's harvester; their inboxes) and the policy's Memory drawing each hero's value from the caller's stream"
 epic   = "E31"
-
-# --- rmg (RMG-STUB-<n>) ---
 
 [[stub]]
 id     = "AI-STUB-17"
@@ -498,3 +492,11 @@ id     = "AI-STUB-44"
 where  = "crates/h3-adventure/src/state/world/contents.rs::world_resolved"
 reason = "The original's computer player's fair variant (E31 T6e2, AI-Q84; ADR-0030 point 14, survey §5.2 rows 22 and 35): the player's world holds the Artifact Merchants' and a Black Market's stock only while their window is open to the player (`WorldShown::merchants`, `WorldShown::window`), each entry empty otherwise; the port values a Black Market and buys at the merchants before any window opens (CPU-OBJ-011's market value, CPU-TWN-022), so a fair computer never buys there. Lifted when the fair variant opens the window before it decides (the window's stock then in its world), or closed if the measurement (E31 T6g, increment 7's head-to-head) keeps the guess"
 epic   = "E31"
+
+[[stub]]
+id     = "AI-STUB-45"
+where  = "crates/h3-adventure/src/state/world.rs::world_map"
+reason = "The original's computer player's fair variant (E31 T6g, AI-Q92; ADR-0030 point 14): a player's world keeps no event (the player may not know one), so the fair player may plan a boat's landing on a coast tile an event lies on, which the engine refuses (ADV-SEA-003, D-42) and the host ends that turn; the original shows a human the tile unreachable by its path. Once in T6g's first fair sweep (Myth and Legend, faithful profile, Impossible, day 20). Lifted when the world marks the coast tiles a landing refuses (the path's fact, not the event), increment 7"
+epic   = "E31"
+
+# --- rmg (RMG-STUB-<n>) ---

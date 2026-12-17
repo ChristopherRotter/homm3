@@ -301,7 +301,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 45,
             query: game::GameQuery::CastTargets { hero: 3, spell: 8 },
         },
-        // E24 M6 T6c1a (v147).
+        // E24 M6 T6c1a (v148).
         ClientMessage::GameQuery {
             seq: 46,
             query: game::GameQuery::Rumour,
@@ -1455,7 +1455,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 }),
             },
         },
-        // E24 M6 T6c1a (v147): the tavern's rumour, each kind, and none.
+        // E24 M6 T6c1a (v148): the tavern's rumour, each kind, and none.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 51,

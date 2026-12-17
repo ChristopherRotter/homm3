@@ -330,12 +330,16 @@ impl<'p, 'a> Asks<'p, 'a> {
     }
 
     /// The towns' gates as the planner's player reads them now ([`Gates::of`] with the policy's
-    /// kept marks), read at the first ask.
+    /// kept marks), less those the hero left by a free jump this turn ([`Gates::closing`]), read
+    /// at the first ask.
     fn gates(&self) -> &Gates {
         self.gates.get_or_init(|| {
             let planner = self.planner;
             let (state, rules) = (planner.state, planner.rules);
-            Gates::of(state, rules, planner.player(), planner.kept)
+            let hero = planner.on_map().id;
+            let left =
+                (planner.gated.iter()).filter_map(|&(by, town)| (by == hero).then_some(town));
+            Gates::of(state, rules, planner.player(), planner.kept).closing(left)
         })
     }
 }
