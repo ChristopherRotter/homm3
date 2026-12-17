@@ -2020,7 +2020,12 @@ command's `PlayerDefeated`.
 `h3_sim`'s `rollout::choose`). The random games draw the casts, so they changed course; the
 listing's own cost (`h3_heroes::map_spells` and its `castable` vector for each hero who knows
 one of the two) is the rule's, as E08 T144a1's and E09 T82a's. The eight re-baselined with the
-reason in their descriptions; the other workloads within the gate.
+reason in their descriptions; the other workloads within the gate. CI's runner then counted
+`day-start-guild-36` at 1 466 849 (+2.22 % on the sandbox's count, red on #1725's first run) and
+`day-start-towns-36` at +1.99 %: the runner's heap on these small malloc-heavy steps (`master`
+4e7a136 is red on CI the same way, 1 495 527 where the sandbox counts 1 465 484). Both set at the
+midpoint of the sandbox's and CI's counts on the same code (1 450 930 and 3 360 530): both within
+1.1 % either way.
 
 **Tests:** `h3-adventure` `boat_spells.rs` (the four on land and afloat: the views' event and its
 projection), `ruleset/tests/spells.rs` (the sources list all four); `h3-game` `casts.rs`
