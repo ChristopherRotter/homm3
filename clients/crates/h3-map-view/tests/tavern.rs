@@ -354,13 +354,7 @@ fn a_tavern_heros_facts_and_view_only_screen() {
                 sources,
                 &view,
                 (0, facts.clone()),
-                (
-                    &hero_layout(),
-                    Portraits {
-                        large: &large.to_vec(),
-                        small: &small.to_vec(),
-                    },
-                ),
+                (&hero_layout(), Portraits { large, small }),
             )
         };
         let screen = portraits(&large(), &small()).unwrap();

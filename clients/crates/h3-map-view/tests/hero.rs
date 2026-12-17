@@ -722,6 +722,7 @@ fn a_screen() -> Screen {
         refusal: None,
         dropped: [None; hero::POSITIONS],
         waiting: false,
+        view_only: false,
     }
 }
 
