@@ -63,12 +63,6 @@ where  = "crates/h3-game/src/legal.rs::default_answer"
 reason = "The system actor's default answer to a level-up (ADR-0017 point 6) is the original's choice (HER-LVL-006) with the hero's army counted (h3_heroes::counted_worth, since E31 T4b) and the map's terrain shares: the original's flag-set path when the dialog's time runs out (an owned hero) also reads the computer player's per-hero values (+0x47E, +0x486: hero_reset's defaults for a hero no computer's turn valued), its owner's gold weight (the start-up record's zeros for a colour no computer played) and the schools' values (ai_school_value 0x524D20), which the default leaves at the flag-clear path's (survey E08-progression.md section 10.4, ADV-Q17, decision 60; ADR-0030 point 6); a computer player's own level-ups take its policy's choice (CPU-SKL-004)"
 epic   = "E31"
 
-[[stub]]
-id     = "ADV-STUB-19"
-where  = "crates/h3-game/src/state/cast.rs::GameState::check_cast"
-reason = "View Earth and View Air (the original's adventure_spell cases 3 and 5) are bound in the adventure part since v35 (E12 T28a) but `AdventureSpell::cast_on_map` keeps them out of the casts: a cast of one is refused as not cast on the map (`MapCastError::NotOnMap`) and neither is listed, until their cast tells the view (E12 T34b; the view itself is built since E12 T34a, `AdventureState::world_view`); Visions and Disguise are cast since E12 T28b (their day levels) (E08 decision 406; E12's increment 3 design note sections 42 and 48)"
-epic   = "E12"
-
 # --- server (SRV-STUB-<n>) ---
 
 [[stub]]

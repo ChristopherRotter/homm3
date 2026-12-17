@@ -86,6 +86,23 @@ or Auto Combat first): **three tasks**, each its own pull request.
 
 ## Inbox
 
+- 2026-12-17 (the adventure lane, E12 T34b, `adventure/e12-t34b`, `cross-lane` server; **for
+  you to build: the view of the world**): **protocol v147**. View Earth and View Air are cast:
+  listed, accepted without a target at their cost, and each tells its caster's owner alone
+  `AdventureEvent::WorldViewed { hero, spell: WorldSpell, mastery, view: WorldView }` after its
+  `SpellCast` (ADV-INF-010, -011). The view (`wire::game::world`) holds only what the viewer's
+  team has not explored: `sights` (a symbol a tile: `SightKind::Pile`, `Mine` with their
+  resource, `AbandonedMine` (the original's wood-pile symbol, `ADV-QUIRK-87`), `Artifact`, `Hero`,
+  `Town`, each with its owner's colour or none); at Expert View Earth `grounds`/`ground` (each
+  unexplored tile's terrain, road and river, packed as the views' tiles) and `flat` (the flat
+  objects by type, anchor and masks); and `pictures: WorldPictures` when the session has the
+  map's pictures (each shown tile's record whole in `palette`/`tiles`, the decoration standing
+  there and the flat objects of the file in `objects` with their `templates`, in the map's
+  order), kept by nobody. Nothing lasts: the fold changes nothing. The original's screen
+  (`view_world_draw` 0x5FC4C0, E12-log T34a): black, then the explored map as usual and the shown
+  ground, then the symbols (`VWsymbol.def`). Lifts `MCL-STUB-109` (play's notice); the minimap
+  once after with the mines, heroes and towns (design note §48). Your comments naming
+  `ADV-STUB-19` (`cast_play.rs`, `notice.rs`, `casts.rs`) are stale.
 - 2026-12-16 (the adventure lane, E12 T33, `adventure/e12-t33`; **for you to use when you
   choose; no protocol change**): Disguise on the hero quick view (ADV-INF-008). Another player's
   disguised hero's `HeroInfo::quick` now carries its stacks disguised (every stack the army's most
