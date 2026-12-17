@@ -165,6 +165,9 @@ pub struct Played {
     /// Since E24 M7 T6c4: what each of the viewer's turns' starts fired, by its place among the
     /// turn tables (`engine::Played::fired`); play's boxes ([`Painter::played_starts`]).
     pub fired: Vec<(usize, Vec<Fired>)>,
+    /// Since E24 M7 T8b: what the game's start fired (`engine::Played::opening_fired`); play's
+    /// first day's boxes ([`Painter::opening_starts`]).
+    pub opening: Vec<Fired>,
 }
 
 /// The record's start (`engine::start`) with its turns' starts as the `turn` tables, and its
@@ -228,6 +231,7 @@ pub fn played_of(
         names: game.names,
         told: game.told,
         fired: game.fired,
+        opening: game.opening_fired,
     })
 }
 
@@ -501,6 +505,7 @@ pub fn for_sequence<'a>(
         casts: painter.live.casts.clone(),
         cast_boxes: painter.cast_boxes()?,
         cast_gates: painter.cast_gates()?,
+        opening: Vec::new(),
         // The boats and the water (E24 M4 T2d2): the live part's, the map's.
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
@@ -518,6 +523,16 @@ pub fn for_sequence<'a>(
         recorded,
         battles: Vec::new(),
     })
+}
+
+/// `resources` less what each of `events`' boxes adds as it opens (E24 M7 T6c4, T8b: a record's
+/// treasury is the one after them).
+fn less_added(resources: &mut [i32; 7], events: &Events) {
+    for (_, added) in events {
+        for (have, add) in resources.iter_mut().zip(added) {
+            *have = have.saturating_sub(*add);
+        }
+    }
 }
 
 /// A computer's `walk` judged by another human's `explored` tiles (E24 M5 T6c, design §5.34: a hot
@@ -598,8 +613,10 @@ pub fn for_live<'a>(
         end: played.told.as_ref().unwrap_or(&told),
     };
     let (mut painter, mut start) = played_start(assets, drawing, &played)?;
-    // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49).
+    // Its turns' starts' boxes (E24 M7 T6c4, design-m7 §7.49), and the game's first day's (T8b).
     (painter.played_starts(&mut start.turns, &played.fired))
+        .map_err(|e| format!("{}: {e}", played.label))?;
+    (painter.opening_starts(&mut start, &played.opening))
         .map_err(|e| format!("{}: {e}", played.label))?;
     let heroes = turn::record_heroes(&played.shown, &painter.live.heroes);
     let setup = Setup {
@@ -1299,6 +1316,7 @@ fn played_start<'a>(
         casts: Vec::new(),
         cast_boxes: Vec::new(),
         cast_gates: Vec::new(),
+        opening: Vec::new(),
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
         moves: Some(played.moves.clone()),
@@ -1396,6 +1414,7 @@ pub fn for_situation<'a>(
         casts: Vec::new(),
         cast_boxes: Vec::new(),
         cast_gates: Vec::new(),
+        opening: Vec::new(),
         boats: Boats::of(&painter.live),
         water: water(&painter.art),
         moves: None,
@@ -2217,9 +2236,9 @@ impl<'a> Painter<'a> {
     /// ([`Painter::hand_box`]); each
     /// human's turn of `turns` covered ([`Cover`]: its `[[seat]]`'s view and selection's window, a
     /// computer's turn since the human before, the map's timed events for it that day), its heroes
-    /// mapped to the map's ([`NextTurn::list`]) and its first hero (else its first town) selected
-    /// where the turn's facts hold none (the cover's memory: its start chooses, 0x4CCAB4 not read;
-    /// the recordings' first hero); with `opening` the game's first turn played covered at 0
+    /// mapped to the map's ([`NextTurn::list`]) and selected as its start selects
+    /// (`player_turn_start` 0x4CCA94 after the cover, whatever the facts read under it hold, E24
+    /// M7 T8b: `Kingdom::turn_selection`); with `opening` the game's first turn played covered at 0
     /// ([`NextTurn::first`]: the live part's own kingdom and selection).
     fn hot_seat(
         &mut self,
@@ -2283,18 +2302,7 @@ impl<'a> Painter<'a> {
                 .iter()
                 .position(|s| s.at == at && s.shown == player);
             let selection = seat.and_then(|k| live.seats.get(k)?.selection.clone());
-            let kingdom = &next.turn.kingdom;
-            if kingdom.selected == Selected::None {
-                next.turn.kingdom.selected = if kingdom.heroes.is_empty() {
-                    if kingdom.towns.is_empty() {
-                        Selected::None
-                    } else {
-                        Selected::Town(0)
-                    }
-                } else {
-                    Selected::Hero(0)
-                };
-            }
+            next.turn.kingdom.selected = next.turn.kingdom.turn_selection();
             if next.list.is_none() && player != live.viewer {
                 next.list = Some(colour_heroes(live, &next.turn.kingdom, player));
             }
@@ -2509,13 +2517,15 @@ impl<'a> Painter<'a> {
     /// Wine wait as `wait_for_sample` 0x59A4C0 reads). Since E24 M7 T6c4 (design-m7 §7.49,
     /// `MCL-STUB-8` narrowed to the first day) the cover takes the boxes of the map's timed
     /// events and the town events its turn's start fired ([`Painter::played_starts`]); a
-    /// replay's cover none, its events the viewer's start's after the replay, uncovered; the
-    /// game's first day's not told (`MCL-STUB-8`). A view whose record since holds another's turn first (another human's
-    /// walks in its sight: MCL-Q97 (b), the user 2026-12-05; design §5.50, *provisional*) is
-    /// covered before it ([`Cover::replay`]: the cover made of the live part as the game's start
-    /// is, the viewer's box), that turn and the rest played after the wait, the viewer's start
-    /// uncovered after them; a human's turn shown so has kind 5's value 0 (its sand and glass
-    /// hidden, `status_other_turn_step` 0x4536F0's human branch).
+    /// replay's cover none, its events the viewer's start's after the replay, uncovered. Since
+    /// E24 M7 T8b (`MCL-STUB-8` lifted) the game's start's cover takes the first day's
+    /// ([`Painter::opening_starts`], [`Start::opening`]), opened after the start's redraw
+    /// (recorded: `seat-town-start`). A view whose record since holds another's turn first
+    /// (another human's walks in its sight: MCL-Q97 (b), the user 2026-12-05; design §5.50,
+    /// *provisional*) is covered before it ([`Cover::replay`]: the cover made of the live part as
+    /// the game's start is, the viewer's box), that turn and the rest played after the wait, the
+    /// viewer's start uncovered after them; a human's turn shown so has kind 5's value 0 (its sand
+    /// and glass hidden, `status_other_turn_step` 0x4536F0's human branch).
     ///
     /// # Errors
     /// A box that does not lay out.
@@ -2565,9 +2575,12 @@ impl<'a> Painter<'a> {
                     ..cover
                 });
             }
+            // The game's start: its first day's boxes its cover's, after the start's redraw
+            // (E24 M7 T8b), the start's resources before them.
             None => {
-                // stub: MCL-STUB-8 (the game's first day's boxes in play)
-                let opening = self.opening(cover);
+                let events = core::mem::take(&mut start.opening);
+                let mut opening = self.opening(Cover { events, ..cover });
+                opening.turn.kingdom.resources = start.kingdom.resources;
                 start.turns.insert(0, opening);
             }
         }
@@ -2781,31 +2794,55 @@ impl<'a> Painter<'a> {
         turns: &mut [NextTurn],
         fired: &[(usize, Vec<Fired>)],
     ) -> Result<(), String> {
-        let viewer = self.live.viewer;
         for (place, fired) in fired {
-            let texts = &self.assets.tables.texts;
-            let mut boxes = Vec::new();
-            for one in fired {
-                match one {
-                    Fired::Timed { text, change } => boxes.extend(
-                        (event_told(text, *change, texts).into_iter())
-                            .map(|told| town_events::EventBox::own(told, *change)),
-                    ),
-                    Fired::Town(town) => boxes.extend(town_events::of_fired(town, texts)),
-                }
-            }
-            let events = self.event_boxes(viewer, boxes)?;
+            let events = self.fired_boxes(fired)?;
             let Some(next) = turns.get_mut(*place).filter(|_| !events.is_empty()) else {
                 continue;
             };
-            for (_, resources) in &events {
-                for (have, add) in next.turn.kingdom.resources.iter_mut().zip(resources) {
-                    *have = have.saturating_sub(*add);
-                }
-            }
+            less_added(&mut next.turn.kingdom.resources, &events);
             next.before.get_or_insert_with(Before::default).events = events;
         }
         Ok(())
+    }
+
+    /// The game's first day's boxes in play (E24 M7 T8b, `MCL-STUB-8` lifted; design-m7 §7.49):
+    /// those of the map's timed events and the town events the game's start fired for the
+    /// viewer (`fired`, `engine::Played::opening_fired`: the record's `GameStartEvents`), laid
+    /// out as a later start's ([`Painter::played_starts`]) and opened after the start's redraw
+    /// (`game_main` 0x4EFE70, 0x4EFE7B after the first `newday.wav`): [`Start::opening`], a single
+    /// game's at 0 (*provisional*: no recording of one), a hot seat's moved onto its opening's
+    /// cover by [`Painter::play_seat`] (recorded: `seat-town-start`, the boxes after the cover's
+    /// wait and the start's redraw). The snapshot holds the treasury after them (told, not
+    /// folded), so `start`'s kingdom less what they add, each adding its own as it opens.
+    ///
+    /// # Errors
+    /// A box that does not lay out.
+    pub fn opening_starts(&mut self, start: &mut Start, fired: &[Fired]) -> Result<(), String> {
+        let events = self.fired_boxes(fired)?;
+        less_added(&mut start.kingdom.resources, &events);
+        start.opening = events;
+        Ok(())
+    }
+
+    /// The boxes of the events a turn's start fired (`fired`, E24 M7 T6c4): a timed event's as
+    /// [`Painter::timed_events`]' (from the change made, MCL-Q86's floor, not the resources
+    /// asked), a town event's as [`town_events::of_fired`]', framed in the viewer's colours.
+    ///
+    /// # Errors
+    /// A box that does not lay out.
+    fn fired_boxes(&mut self, fired: &[Fired]) -> Result<Events, String> {
+        let texts = &self.assets.tables.texts;
+        let mut boxes = Vec::new();
+        for one in fired {
+            match one {
+                Fired::Timed { text, change } => boxes.extend(
+                    (event_told(text, *change, texts).into_iter())
+                        .map(|told| town_events::EventBox::own(told, *change)),
+                ),
+                Fired::Town(town) => boxes.extend(town_events::of_fired(town, texts)),
+            }
+        }
+        self.event_boxes(self.live.viewer, boxes)
     }
 
     /// The turn start's boxes `told` laid out for `colour`'s human (E24 M7 T6c3), each with the

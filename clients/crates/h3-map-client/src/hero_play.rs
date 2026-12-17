@@ -185,7 +185,9 @@ fn shown(
 /// and the mouse as the inputs left them (Ctrl too, the spell book's keys), the hero shown, whether
 /// the spell book's facts are asked, whether its drawing changed, whether it closed and the hero
 /// the engine dismissed at its close, whether a command was played in it (E24 M7 T6d4: the town
-/// screen's facts after it at its close), the lines it tells play's report.
+/// screen's facts after it at its close), the lines it tells play's report, the press samples its
+/// inputs started not taken yet (E24 M7 T8b: taken from the model after each input, so a window
+/// closed by a later one keeps its press's).
 pub(crate) struct HeroScreen<'a> {
     fixed: Fixed<'a>,
     open: Open,
@@ -202,6 +204,7 @@ pub(crate) struct HeroScreen<'a> {
     dismissed: Option<u16>,
     moved: bool,
     lines: Vec<String>,
+    heard: Vec<String>,
 }
 
 impl<'a> HeroScreen<'a> {
@@ -269,6 +272,7 @@ impl<'a> HeroScreen<'a> {
             dismissed: None,
             moved: false,
             lines: vec![format!("the hero screen of hero {hero} opened")],
+            heard: Vec::new(),
         };
         opened.decode_shown()?;
         Ok(opened)
@@ -629,6 +633,15 @@ impl<'a> HeroScreen<'a> {
         if let Err(why) = self.take(s, input, now) {
             self.failed(s, &why);
         }
+        self.heard.extend(self.open.sounds());
+    }
+
+    /// The press samples its inputs started since they were last asked (E24 M7 T8b, the model's:
+    /// `h3_map_view::hero::Open::sounds`), taken.
+    pub(crate) fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = core::mem::take(&mut self.heard);
+        sounds.extend(self.open.sounds());
+        sounds
     }
 
     /// Whether its drawing changed since it was last drawn.
@@ -785,6 +798,10 @@ impl Dialog for Hosted<'_, '_> {
 
     fn artifact(&self) -> Option<u32> {
         self.screen.artifact()
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        self.screen.sounds()
     }
 
     fn closed(&self) -> Option<Closed> {

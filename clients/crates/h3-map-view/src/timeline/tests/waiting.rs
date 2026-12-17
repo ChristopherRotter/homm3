@@ -231,6 +231,7 @@ fn another_s_turn_asks_the_selected_hero_s_screen_by_its_tile_and_its_slot() {
         told: None,
         select: None,
         after: None,
+        music: None,
     };
     l.close_hero(4, Some(closing(6)));
     l.run(6, &[]).unwrap();
@@ -275,6 +276,7 @@ fn another_s_turn_asks_the_selected_town_s_screen_by_its_tile_and_its_slot() {
         told: None,
         select: None,
         after: None,
+        music: None,
     };
     l.close_town(4, Some(closing(6)));
     l.run(6, &[]).unwrap();

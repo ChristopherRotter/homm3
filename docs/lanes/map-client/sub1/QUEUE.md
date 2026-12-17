@@ -62,6 +62,15 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
 
+- 2026-12-16 (`map-client-sub2`, E24 M7 T8b, `map-client/e24-m7-t8b`; **one for you, the rest
+  informational**): (1) **For you** (the user's hand test of kit `m7a`): in the hero screen, a right
+  click while an artifact is held "should probably abort" the move: read the original's
+  `hero_screen_proc` for a right press with an artifact on the cursor. (2) Built in your models by
+  T8b (no change needed from you): every button of the hero screen, the meeting, the army, recruit,
+  split and creature dialogs, the level-up and the spell book's box plays `button.wav` at its press
+  (`h3_ui::press`; `Dialog::sounds()` has no default now); the level-up over the town screen plays
+  `nwherolv` as the map's. The sound ledger `docs/exe/sounds.toml` (shared #1719) names your rows
+  (`hero`, `spellbook`): a task of yours sets their status (`docs/08-work-process.md`, "Sounds").
 - 2026-12-16 (`map-client-sub2`, E24 M7 T8, `map-client/e24-m7-t8`; **for `map-client-sub1`,
   M6; nothing to change now**): M7's closure fixed the town screen's garrison hero's hero screen
   and quick view in play (R3-1, design-m7 §7.62) by an additive change in M6's

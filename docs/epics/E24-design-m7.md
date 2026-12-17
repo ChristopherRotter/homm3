@@ -3583,3 +3583,89 @@ by section (each amended where it applies):
 - **M7's review list:** items for T3a2, T3b1, T6a3, T6c3a, T6c3b, T6c4, T7c1 and T8's own calls;
   T4c1's, T5d2's and T6d's corrected.
 
+
+### 7.63 The hand test of kit `m7a` and its fixes (M7 T8's checkpoint and T8b, 2026-12-16)
+
+The user ran kit `m7a` (parts 1 to 6; notes `clients/out/win/m7a-notes.txt` and the log `m7a.txt`
+on the user's machine): parts 3, 4 and 5 good; the findings below. Each was read from the
+original (`Heroes3.exe`) or the recordings before its fix, by read-only agents (one finding a
+section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
+
+- **Sounds** (the systemic finding): no map dialog played a sample (play's `Dialog::sounds()`
+  defaulted to none; no M6 or M7 sequence a sound run). The process now keeps the sound ledger
+  `docs/exe/sounds.toml` (shared #1719, `docs/08-work-process.md` "Sounds"). Built: every button of
+  every map model plays `button.wav` at its press, its re-entry while held where the model keeps a
+  held button, and its key (`button_press` 0x456860; `h3_ui::press`, `input::button_down`,
+  `message::Open`'s samples; `Dialog::sounds()` without a default); the build's show plays
+  `buildtwn` after the pieces' second draw, before the dissolve (0x5D6D35, 0x5D6E19); the
+  Transformer's Convert the last converted stack's death sound (one channel, 0x566CE9); every
+  level-up over the town screen `nwherolv` before its dialog (0x4DAA2B). The spell book's purchase
+  plays only its box's press (the original's). *Provisional:* the samples at the effects' volume
+  (no volume in `Cue::Effect`; the original's press at 64); no press sample at the re-entry of a
+  town screen's held button (the model keeps none); the show's wait for `buildtwn`'s end not built
+  (the recordings ran silent); the Transformer's sound not cut at its close.
+- **The music at the close** (the user: a cut, silence, the town's track again, then the map's):
+  the original asks for no music at the town screen's close (`town_screen_done`); the town's track
+  plays on until `hero_select` of a hero on another terrain (0x418117), a click's walk's end
+  (0x408153) or a key's step (0x40908D) asks. Play asked for the map's track at the close (an
+  emptied queue until after the fade in): gone; the close reports its last track (`Closing`'s
+  `music`). *Provisional:* the walk's terrain track asked before its last tile's visit (the
+  original's after it).
+- **The map's clicks** (K1): an own-turn click follows `tile_click_path` 0x40A5D0: with no hero
+  selected (or one on another level) an own hero on the tile is selected, else an own town (body
+  or entrance) selected, opened only by a click on the selected town; with a hero selected its own
+  tile opens its screen and a town's body selects the town. A hero on a selected town's entrance
+  is selected at the first click (`screen_at` gone, the other turn's `wait_click` shared). The
+  cursor was already the original's.
+- **A turn's first selection** (R7): every human turn's start selects `next_hero_find`'s first
+  awake hero that can move, else town 0, else none (`player_turn_start` 0x4CCA94;
+  `Kingdom::turn_selection`), replacing the earlier selection; the game's start its first hero
+  (0x40778C). A new game with no hero: ours town 0 (the original's byte stays 0, not recorded).
+  52 drawn adventure sequences unchanged.
+- **Play's pacing** (K2: the outline late): play's host woke only on input or after 250 ms, so
+  the town's outline came 250 ms after a move and its frame steps and fades were skipped; a
+  hosted dialog now gives its deadline (`Dialog::due()`, the town's `Screen::next_due()`: the fades,
+  the frame steps, a build's show, the windows' clocks; the recruit dialog's cards), and the close's
+  fade out runs on the host's time (+50, +100). The window games read back exact, 73 frames shown
+  where 40 were (`town-build`).
+- **The screen's dead clicks** (K9): a left click or press the original answers with nothing (the
+  panel's pictures and texts, the hall's and fort's icons, the income, the cells, the bars' crest,
+  pictures and counts, the resource bar's picture, disabled arrows, empty list slots, an empty part
+  of the view, buildings 20, 27 to 29, the Conflux's 22, the 23s that open nothing) is silent; a
+  window not built yet keeps its notice. The Portal of Summoning's click opens its hire (0x5D3BDC),
+  an empty one TCOMMAND 30's box (`map.town.portal-empty`).
+- **A refused hire** (review item R4): the original never shows a box for want of resources
+  (Recruit and Max disabled); no room shows GENRLTXT 18 over the dialog, which stays open (ours
+  already); another refusal of the engine's keeps the report line.
+- **A hero out of the garrison** (R9): `hero_place` 0x4D7900 faces it right (0x4D79A1) and keeps
+  its sleep (+0x11C untouched); ours now (MCL-Q58's view facing dropped for it). `town-heroes`'
+  `back-two` shot shows Orrin facing right.
+- **An event's Shipyard** (R5): the recordings' model `EventTowns` asks the engine's game for each
+  town's boat spot (`town_boat_spot` 0x5C0C90; play already the engine's); the Grail's forbidding
+  changes no event's box; the level-2 dwelling's roll seed 0, no recording on it.
+- **The game's first day's boxes** (`MCL-STUB-8` lifted; the town lane's E09 T92a
+  `GameStartEvents`): play's record reads them unfolded; the view before them rebuilt
+  (`town::fired::before_start`: the treasury less the gains plus the losses, the day's timed
+  events and the events' builds taken off) for `town::fired::of`, kept as `Played::opening_fired`;
+  `Painter::opening_starts` lays them out with their sum taken off the start's resources (no gain
+  counted twice): a hot seat's on the opening's cover after the start's redraw (`seat-town-start`,
+  `seat-start` exact), a single game's at 0 after the redraw (`Start::opening`, *provisional*: not
+  recorded). *Provisional:* a town event that adds creatures and builds nothing: the counts before
+  it the setup's (the client's TWN-GRO-005; the start sends no view before them: the town lane
+  asked); the start sends no Stables mark for a town's visitor, so a day-1 Stables gives no box
+  (the town lane asked). Judgement Day's window file takes Red's day-1 box with one Enter
+  (0xc41d50f53810521c unchanged).
+- **Open (R8 (a), minor):** at an opening the original gives the Vortex's box to the town's owner
+  and the other visit boxes to the hero's owner, each when that player is "human here" (every
+  human in a hot seat); ours the viewer's own hero's alone (§7.21): they differ with an ally's
+  hero only. A computer's turn out of sight shows none in both.
+- **Faithful, shown to the user:** the switch's darkening (`town_screen_load` 0x5C6C74, 0x5C6DDA;
+  `list-three-slot` 450 to 650); the resource bar (`aresbar.pcx`, the adventure's, `castle-hover`'s
+  whole frames exact against the user's Complete install); a town event's box over a hot seat's
+  cover (`seat-town-event`: the boxes before the map shows; the first day's after the redraw); the
+  Blacksmith's "Build a new %s" (GENRLTXT); the Den's guild window with no fade (0x4AA25E), its
+  Exit's press sample now played; the hero list's bars with no numbers (their hover the
+  portrait's: an HD mod feature).
+- **Sounds:** `button_press` 0x4568B8, `town_screen_show_build` 0x5D6D35 and 0x5D6E19,
+  `transformer_convert` 0x566CE9, `hero_level_up` 0x4DAA2B (over the town screen) built; the
+  town's faction track (0x5C6CFA) built before; the Tavern's `buildtwn` (0x5D83D1) `MCL-STUB-7`.

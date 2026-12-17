@@ -188,6 +188,9 @@ pub struct Facts<'a> {
     pub visitor: Side<'a>,
     /// The town's creatures (a dwelling's or a horde's hover names its creature; E24 M7 T2c2b).
     pub creatures: &'a TownCreatures,
+    /// The Portal of Summoning's creature (a Dungeon's, standing), none while it holds nothing
+    /// (E24 M7 T8b, R4: a left click on it then shows its empty box, `town_portal_hire` 0x5D2A0C).
+    pub portal: Option<u32>,
     /// Another player's town (an ally's at its visit, E24 M7 T4d2, design-m7 §7.30): the upper
     /// bar not the screen player's, the garrison logic's owner tests.
     pub ally: bool,

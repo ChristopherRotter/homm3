@@ -1037,6 +1037,16 @@ impl Open {
         }
     }
 
+    /// The press samples its buttons and its question's started since they were last taken (E24
+    /// M7 T8b, `h3_ui::press`: its OK, Dismiss and Upgrade, the question's Yes and No; none for a
+    /// disabled one), taken; its host takes them after each input (the question goes at its
+    /// button's release).
+    pub fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = self.modal.sounds();
+        sounds.extend(self.asked.iter_mut().flat_map(message::Open::sounds));
+        sounds
+    }
+
     /// The left button pressed at `point`: a button of the question's, else the dialog's (its
     /// OK, Dismiss or Upgrade; a disabled one takes no press), goes down.
     pub fn press(&mut self, point: [i32; 2]) -> Answer {

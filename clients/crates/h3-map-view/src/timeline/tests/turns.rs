@@ -996,6 +996,42 @@ fn the_boxes_before_a_start_not_read_under_them_add_their_resources() {
 }
 
 #[test]
+fn a_single_game_s_first_day_s_boxes_open_at_its_start() {
+    // E24 M7 T8b (`MCL-STUB-8` lifted, *provisional*: not recorded): a single game's first day's
+    // boxes open at 0 after the start's redraw, in their order, each adding its resources as it
+    // opens (the start's kingdom the one before them); the last one's close the idle step.
+    let (mut start, ..) = turning("turn-day");
+    let none = Loop::start(rules(Bugs::Original), &start).unwrap();
+    assert!(none.state(0).drawn.message.is_none());
+    start.opening = vec![
+        (laid("A timed event.", Style::Ok), [0, 0, 0, 0, 0, 0, 100]),
+        (laid("A town event.", Style::Ok), [5, 0, 0, 0, 0, 0, 0]),
+    ];
+    let [wood, .., gold] = start.kingdom.resources;
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let shown = |l: &Loop, t: u32, k: usize| {
+        let s = l.state(t);
+        s.drawn
+            .message
+            .as_ref()
+            .is_some_and(|m| Arc::ptr_eq(m, &start.opening[k].0))
+    };
+    assert!(shown(&l, 0, 0));
+    assert_eq!(l.drawn().kingdom.resources[6], gold + 100);
+    assert_eq!(l.drawn().kingdom.resources[0], wood);
+    l.run(1, &[Action::BoxKey(Key::Ok)]).unwrap();
+    l.run(2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    assert!(shown(&l, 2, 1));
+    assert_eq!(l.drawn().kingdom.resources[0], wood + 5);
+    l.run(3, &[Action::BoxKey(Key::Ok)]).unwrap();
+    l.run(4, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    let s = l.state(4);
+    assert!(s.drawn.message.is_none());
+    assert_eq!(l.kingdom.resources[6], gold + 100);
+    assert_eq!(l.kingdom.resources[0], wood + 5);
+}
+
+#[test]
 fn the_boxes_before_a_start_after_a_computer_s_turn_in_sight() {
     // E24 M7 T6c4 (design-m7 §7.49): `ai-walk`'s Red's day after Blue's walk in sight, with a box
     // before its start: at the computer's turn's end the box opens over its screen (no window

@@ -113,6 +113,20 @@ pub const fn left(faction: u8, building: u8) -> bool {
     }
 }
 
+/// Whether a left click on `building` of a town of `faction` does nothing (E24 M7 T8b, K9:
+/// `town_screen_proc` 0x5D3240's cases that go straight to its end, 0x5D4217): the ship 20 and the
+/// halls' companions 27 to 29 (no case); 22 of the Conflux; 23 of the Castle, the Rampart, the
+/// Necropolis, the Fortress and the Conflux (the sub-switch 0x5D3C65 on the faction − 2).
+#[must_use]
+pub const fn left_nothing(faction: u8, building: u8) -> bool {
+    match building {
+        20 | 27..=29 => true,
+        22 => faction == 8,
+        23 => matches!(faction, 0 | 1 | 4 | 7 | 8),
+        _ => false,
+    }
+}
+
 /// The faction's context word (the catalogue's `<faction>-…` forms), empty past the nine.
 pub(super) fn faction_word(faction: u8) -> &'static str {
     FACTIONS

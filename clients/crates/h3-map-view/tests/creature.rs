@@ -764,3 +764,59 @@ fn the_dialog_s_upgrade_asks_and_its_yes_closes_by_the_upgrade() {
     assert_eq!(dialog.key_up("Return"), Answer::Closed(stats::UPGRADE));
     assert!(dialog.asked.is_none());
 }
+
+/// The press samples (E24 M7 T8b, `h3_ui::press`): a button of the dialog's or its question's
+/// down its `button.wav` once, taken by the host after each input (the question goes at its
+/// button's release); a disabled one none.
+#[test]
+fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
+    let g = game();
+    let catalogue = catalogue();
+    let id = hero(&g.view);
+    let sources = Sources {
+        manifest: &g.manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let layout =
+        AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
+    let font = font();
+    let question = creature::question(
+        &layout.message,
+        (&font, &font),
+        &catalogue,
+        (3, Bugs::Fixed),
+    );
+    let mut memory = Memory::new(Bugs::Fixed);
+    let mut open = |offered: (bool, Option<bool>)| {
+        creature::open(
+            &sources,
+            &g.view,
+            ((id, 0).into(), true, offered),
+            (&layout.stats, HERO_SCREEN, 3, [[82, 93]; 2]),
+            question.clone(),
+            &mut memory,
+        )
+        .unwrap()
+    };
+    let mut dialog = open((true, Some(true)));
+    let dismiss = centre(&dialog.modal.open.message.dialog, stats::DISMISS);
+    dialog.press([0, 0]);
+    assert!(dialog.sounds().is_empty());
+    // The Dismiss down: its sample, once; its release asks the question.
+    dialog.press(dismiss);
+    assert_eq!(dialog.sounds(), ["button.wav"]);
+    dialog.release();
+    assert!(dialog.sounds().is_empty() && dialog.asked.is_some());
+    // The question's No down: its own.
+    dialog.press(centre(&question.dialog, message::NO));
+    assert_eq!(dialog.sounds(), ["button.wav"]);
+    // A disabled Upgrade: none; the OK by its key its own.
+    let mut disabled = open((false, Some(false)));
+    let upgrade = centre(&disabled.modal.open.message.dialog, stats::UPGRADE);
+    disabled.press(upgrade);
+    assert!(disabled.sounds().is_empty());
+    disabled.key(Key::Ok, "Return");
+    assert_eq!(disabled.sounds(), ["button.wav"]);
+}

@@ -582,6 +582,12 @@ impl Open {
         !self.window.message.shown.state(id).disabled
     }
 
+    /// The press samples its Max's, Recruit's and Cancel's started since they were last taken
+    /// (E24 M7 T8b, [`message::Open::sounds`]), taken.
+    pub fn sounds(&mut self) -> Vec<String> {
+        self.window.sounds()
+    }
+
     /// The left button pressed at `point` (on the screen): on the bar its press (when enabled; a
     /// value reported is the amount, [`Self::scrolled`]); on the edit its focus and its text read
     /// ([`Self::read`]); on a card its selection or its creature's dialog; on a button the button

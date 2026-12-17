@@ -30,6 +30,10 @@ impl Dialog for Probe {
         Ok(())
     }
 
+    fn sounds(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+
     fn closed(&self) -> Option<Closed> {
         self.closes
             .clone()
@@ -163,6 +167,9 @@ fn the_window_s_close_quits_and_nothing_follows_the_dialog_s_close() {
         fn draw(&mut self, _screen: &mut Screen) -> Result<(), String> {
             Ok(())
         }
+        fn sounds(&mut self) -> Vec<String> {
+            Vec::new()
+        }
         fn closed(&self) -> Option<Closed> {
             None
         }
@@ -273,4 +280,57 @@ fn the_graphics_options_read_from_the_settings_file_s_table() {
     // A folder where the file should be: does not read, the default's, told.
     assert_eq!(Graphics::read_file(&dir).1.len(), 1);
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_dialog_s_samples_are_play_s_effect_cues_then_its_music() {
+    // E24 M7 T8b: what the host plays after a pass's inputs (`cues`): each sample an effect, once.
+    struct Pressed(Vec<String>, Option<String>);
+    impl Dialog for Pressed {
+        fn input(&mut self, _input: &Input, _now: u64) {}
+        fn changed(&self) -> bool {
+            false
+        }
+        fn draw(&mut self, _screen: &mut Screen) -> Result<(), String> {
+            Ok(())
+        }
+        fn sounds(&mut self) -> Vec<String> {
+            core::mem::take(&mut self.0)
+        }
+        fn music(&mut self) -> Option<String> {
+            self.1.take()
+        }
+        fn closed(&self) -> Option<Closed> {
+            None
+        }
+    }
+    let mut dialog = Pressed(vec!["button.wav".into()], Some("town.mp3".into()));
+    assert_eq!(
+        cues(&mut dialog),
+        [
+            Cue::Effect("button.wav".into()),
+            Cue::Music("town.mp3".into())
+        ]
+    );
+    assert!(cues(&mut dialog).is_empty());
+}
+
+#[test]
+fn the_host_s_wait_ends_at_the_dialog_s_due_not_its_longest_wait() {
+    // E24 M7 T8b (K2): a still map (no change ahead) and a dialog due 150 ms on: the wait ends
+    // there, not at `WAIT_MS` (the town screen's outline and frame steps came 250 ms after the
+    // last move); rounded up, so that its tick never comes before it; the map's change first when
+    // it comes first; a due passed no wait; none, or one past the longest wait: `WAIT_MS`, and
+    // `POLL_MS` while the dialog waits for a server.
+    assert_eq!(wait_ms(None, Some(150_000_000), false), 150);
+    assert_eq!(wait_ms(None, Some(149_000_001), false), 150);
+    assert_eq!(wait_ms(Some(40_900_000), Some(150_000_000), false), 40);
+    assert_eq!(wait_ms(Some(400_000_000), Some(150_000_000), false), 150);
+    assert_eq!(wait_ms(None, Some(0), false), 0);
+    assert_eq!(wait_ms(None, None, false), WAIT_MS);
+    assert_eq!(wait_ms(None, Some(900_000_000), false), WAIT_MS);
+    assert_eq!(wait_ms(None, Some(150_000_000), true), POLL_MS);
+    assert_eq!(wait_ms(None, Some(3_000_000), true), 3);
+    // The trait's default: no due.
+    assert_eq!(Probe::default().due(), None);
 }

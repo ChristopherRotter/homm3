@@ -46,6 +46,7 @@ use h3_render::text::{line_count, widest_line, widest_word, wrapped_width};
 use serde::Deserialize;
 
 use crate::input::{self, Input};
+use crate::press::Samples;
 use crate::text::encode_1252;
 use crate::ui::{
     Area, Button, Def, Dialog, Draw, Frames, Item, Label, Picture as Image, Shown, State,
@@ -935,13 +936,15 @@ pub enum Outcome {
 
 /// The box on the screen: its layout, its buttons' states, the button a press or a key holds
 /// (`crate::input`, decision 20: the dialogs' one input; its buttons alone, no DEF picture of the
-/// frame taking a press) and the picture chosen (styles 7 and 10).
+/// frame taking a press), the picture chosen (styles 7 and 10) and its buttons' press samples
+/// not taken yet (E24 M7 T8b, [`Open::sounds`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Open {
     /// The laid-out box.
     pub message: MessageBox,
     input: Input,
     chosen: Option<u16>,
+    samples: Samples,
 }
 
 impl Open {
@@ -952,7 +955,15 @@ impl Open {
             message,
             input: Input::default(),
             chosen: None,
+            samples: Samples::default(),
         }
+    }
+
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
+    /// `crate::press`: a button down by the mouse, by the mouse back over it, by its key; none
+    /// for a disabled one), taken.
+    pub fn sounds(&mut self) -> Vec<String> {
+        self.samples.take()
     }
 
     /// The picture chosen (E24 M4 T2b2 part B: `message_box_chosen` 0x6993D4, [`CHOICE`] or
@@ -978,7 +989,8 @@ impl Open {
             return Outcome::Nothing;
         }
         let MessageBox { dialog, shown } = &mut self.message;
-        outcome(self.input.press(dialog, shown, point))
+        let did = self.input.press(dialog, shown, point);
+        self.took(&did)
     }
 
     /// A choice frame's command (`dialog_default_proc` 0x4F0FC0, styles 7 and 10): frame `id`
@@ -1003,7 +1015,8 @@ impl Open {
     /// The mouse moved to `point`: the button it holds follows it on or off.
     pub fn moved(&mut self, point: [i32; 2]) -> Outcome {
         let MessageBox { dialog, shown } = &mut self.message;
-        outcome(self.input.moved(dialog, shown, point))
+        let did = self.input.moved(dialog, shown, point);
+        self.took(&did)
     }
 
     /// The left button released, or the right one while the mouse holds a button (the DEF
@@ -1030,7 +1043,10 @@ impl Open {
                     .any(|i| matches!(i, Item::Button(b) if b.id == **id))
         };
         match ids.iter().find(has) {
-            Some(&id) => outcome(self.input.key(&mut self.message.shown, id, by)),
+            Some(&id) => {
+                let did = self.input.key(&mut self.message.shown, id, by);
+                self.took(&did)
+            }
             None => Outcome::Nothing,
         }
     }
@@ -1048,7 +1064,8 @@ impl Open {
         if !there || self.message.shown.state(id).disabled {
             return Outcome::Nothing;
         }
-        outcome(self.input.key(&mut self.message.shown, id, by))
+        let did = self.input.key(&mut self.message.shown, id, by);
+        self.took(&did)
     }
 
     /// A key up: the button its key held clicks (0x45659F), drawn up first.
@@ -1069,6 +1086,12 @@ impl Open {
     /// never let go so (its own loop drops the right press: [`Input::let_go`]).
     pub fn let_go(&mut self, by: Option<&str>) -> Outcome {
         outcome(self.input.let_go(&mut self.message.shown, by))
+    }
+
+    /// The shared input's `did` as the box's outcome, the press sample it started kept.
+    fn took(&mut self, did: &input::Did) -> Outcome {
+        self.samples.did(did);
+        outcome(*did)
     }
 }
 

@@ -78,6 +78,11 @@ impl StreamId {
     /// class, the type, a new record's draws, its army); apart from the towns' stream, so no
     /// existing draw moves.
     pub const TAVERNS: Self = Self(8);
+    /// The tavern's rumour (E24 M6 T6c1a, MCL-Q222 and MCL-Q223; ADR-0017 point 4): the game's
+    /// one rumour drawn when the game is built and on every week's first day (its kind, its row,
+    /// the leader's statistic, the Grail's rolls); apart from every other stream, so no existing
+    /// draw moves.
+    pub const RUMOURS: Self = Self(9);
     /// First id of the per-player streams; ids below it are the named streams above.
     const PLAYER_BASE: u64 = 0x100;
     /// First id of the per-seat streams, after the players'.
@@ -374,6 +379,7 @@ mod tests {
             StreamId::ENCOUNTER,
             StreamId::TOWNS,
             StreamId::TAVERNS,
+            StreamId::RUMOURS,
         ];
         let players: Vec<StreamId> = (0..=u8::MAX).map(StreamId::player).collect();
         assert!(players.iter().all(|p| !named.contains(p)));
@@ -388,7 +394,7 @@ mod tests {
     // covers: KER-RNG-001
     #[test]
     fn seat_and_env_streams_are_distinct_from_every_other_stream() {
-        let named = [1, 2, 3, 4, 5, 6, 7, 8].map(StreamId);
+        let named = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(StreamId);
         let players = (0..=u8::MAX).map(StreamId::player);
         let seats: Vec<StreamId> = (0..=u8::MAX).map(StreamId::seat).collect();
         let envs = [0, 1, 2, u32::MAX - 1, u32::MAX].map(StreamId::env);
