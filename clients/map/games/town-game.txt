@@ -32,7 +32,8 @@
 # did not show (Red the Den and the Pikemen, Blue the Den): a walk ends at the edge of what its
 # player has seen, as a click can (two walks then). The game's report ends `99 lines: 101
 # commands accepted, 0 refused, 1 battles; day 9`; its replay (103 commands with the battle's,
-# final hash 0x706739a290168ae9 since T7c3; to day 8 0x4cca9feb9f311c8d since E12 T28b's
+# final hash 0xc68ee8ae3f9caef2 since E24 M8 T6c's game state hash v50, 0x706739a290168ae9
+# since T7c3; to day 8 0x4cca9feb9f311c8d since E12 T28b's
 # adventure state hash v36, 0xdbe31e594afbc0f8 before) verifies (`h3 adventure verify`) and is
 # pinned by `script::tests` (the window game's, T7b).
 
