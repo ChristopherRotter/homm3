@@ -2859,3 +2859,78 @@ shows.
   a rumour of another kind than a text's recorded (the situations' maps have none of their own;
   a leader's needs a later week: unit-tested only); the whole redraw at the clip's first frame;
   the guild's button pressed (its window is play's, T6c2).
+
+## 6.35 The map Tavern's dialog in play (M6 T6c2a, 2026-12-17)
+
+T6c2's first part (the user's cut of 2026-12-17, the guild's button the seam): §6.34's dialog
+hosted in play over the map in place of its notice, as the University's (§6.32 "In play"). No
+engine change: the view's `tavern` (TWN-TAV-002), `GameQuery::Rumour` (protocol v149) and
+`TavernAnswer` (GAM-DEC-010) give every fact and command. No new recording of the original (the
+dialog's are T6c1b's thirteen).
+
+- **The hosting** (`MCL-STUB-7` narrowed): the engine's `Decision::Tavern` on the map is asked of
+  the host at its opening (`Question::window`: `paint::hosts_window` takes `Notice::Tavern`) and
+  hosted over the map, still under it (`crate::tavern_play`, `HostedWindow::Tavern`,
+  `dialogs::host`), until it closes; then told closed as every hosted dialog (the map drawn whole
+  at the close). `Notice::Tavern` stays the fallback where the dialog does not open (told).
+- **The rumour:** asked of the session as the dialog opens (`Session::rumour`, `GameQuery::Rumour`,
+  asked without waiting as the book's facts: a server's answer looked for at each pass,
+  `Dialog::waits`); the dialog opens once it came, its clip's time 0 then. Made text by
+  `h3_map_view::tavern::rumour` with the map file's own rumours (`paint::read_map` of
+  `Session::map`: none where it does not read, a map's rumour then shown empty) and,
+  *provisional*, each player named by its colour (the view names no player: a leader's rumour
+  shows the colour's name as `player_display_name` does for a default player).
+- **The clip:** `TAVERN.BIK` from the installation's `Data/Video.vid`, else the repository's
+  `original-data/tavern-videos.vid` (`crate::tavern::archives_of`, `clip_bytes`: T6c1b's
+  harness's), decoded whole as the dialog opens in play's profile (`h3_view::clip::Video`), each
+  frame given as the 24-bit picture `Open::clip_picture` names when it is first drawn; on
+  §6.34's clock (`Open::frame`) by the host's milliseconds since the opening, the host woken at
+  its next frame (`Open::next_change`, new in `h3_ui::tavern`, through `Dialog::due`); paused at
+  an offer's right press, its next frame at once at the release (`Open::pause`, `resume`). None
+  found: the slot bare, told in play's report.
+- **The held view-only hero screen:** an offer's right press (`Answer::Held`) lays out
+  `hero::tavern` with `tavern::facts` (§6.34's *provisional* facts) by `hero::layout` in the
+  viewer's colours and the map's kind, drawn over the dialog until the right button's release.
+  *Provisional* (not recorded): while it shows, only that release reaches the dialog (the
+  pointer's moves, keys and left presses dropped: the original's held screen runs its own loop);
+  the cursor stays the arrow over it.
+- **Recruit** (its click or Enter) is the session's `TavernAnswer::Hire` of the selected offer;
+  **Cancel** (its click or Escape) its `Close`; the dialog closes with the engine's decision (none
+  open after the answer). *Provisional*: a refusal is told in play's report and the dialog stays
+  open, the decision with it (Recruit is disabled for each refusal the dialog knows: the engine's
+  `Occupied`, a hero on the visitable tile, is the only one left, VCMI's).
+- **The hire on the map** (*provisional*, not recorded against the original): `map_tavern_hire`
+  0x4D7890 puts the hero on the Tavern's visitable tile (`hero_place` 0x4D7900: facing right),
+  then `visit_object`'s case 95 and `visit_and_update` draw the lists, the minimap, the status
+  window and the resource bar again. Play tells it at the hosted close as a town screen's heroes
+  come out (§7.24): `Closing::after` = `engine::town_after` of the engine's views at the opening
+  and the close (the hired hero seen on its tile, the hero list's rows, the treasury), given only
+  when a hero came; the hired hero's id noted for its walks (`come_out`, `note_come_out`, the loop
+  run to the close); the visitor stays selected; the price also in the answer's gain from the
+  record's events, as every notice's answer.
+- **The Thieves' Guild's button** (and T): it goes down and clicks with its press sample, play's
+  report names it, nothing opens: **`MCL-STUB-110`** (T6c2b lifts it).
+- **The profile** (MCL-Q224 and MCL-Q225 answered (b) for play): play's `--bugs`, `Bugs::Fixed`
+  by default: each hint shown at once, the second offer's portrait drawn after a missing first,
+  the clip's frame 0 one period as every other (§6.34's fixed clock); the recordings keep
+  `Bugs::Original`.
+- **Sounds:** none of the dialog's own (§6.34's reading: no site in `tavern_dialog`, its
+  procedure, hint, show or hide, nor in `visit_object`'s case 95, `map_tavern_visit` or
+  `map_tavern_hire`); Recruit's, the guild's and Cancel's press `button.wav` through
+  `h3_ui::press` (`Open::sounds`, played by play as its own buttons' through `Dialog::sounds`;
+  the ledger's `button_press` 0x4568B8 row names the hosting); the town's hire's `buildtwn.82M`
+  (`town_tavern_click` 0x5D83D1) M7's, its row's stub unchanged. `scripts/exe.py sounds --check`
+  passes.
+- **Over the town screen** (M7, sub2's inbox told): `tavern_play::Tavern` holds no session (each
+  call lends it), as `university_play::University`; it opens on a `Decision::Tavern` and answers
+  `TavernAnswer`, the town's case (its opening without a decision, `tavern::of`'s `visitor`, the
+  hire as the town's command) M7's to add.
+- **Played:** `clients/map/games/tavern.window.txt` (`--drawn-cursor`, on `tavern-red`'s map; play's
+  game draws its own offers, Synca and Alkin, and the text rumour 93): Up toward the Tavern, the
+  dialog with its clip; Recruit's and the guild's hints at once; the guild's click and T nothing;
+  Cancel (the engine's `Close`); Up again, the second offer selected, the first's hero screen held
+  and released; Enter (the engine's `Hire` of the first): Synca on the Tavern's entrance, two
+  heroes in the list, 17 500 gold on the bar. Every frame read back exact (the log's "M6 T6c2a").
+- **Left:** T6c2b (the guild's button at level 0, `MCL-STUB-110`); the town's Tavern (M7); the map
+  after a hire and the held screen's cursor recorded against the original; a rumour of another
+  kind than a text's in play (unit-tested in T6c1b).

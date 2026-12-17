@@ -44,6 +44,18 @@ T7's entries in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-17 (`map-client-sub1`, E24 M6 T6c2a, `map-client/e24-m6-t6c2a`; **for your Tavern,
+  informational**): play hosts the map Tavern's dialog (design-m6 §6.35) by
+  `crate::tavern_play::Tavern`, which holds no session (each call lends it: `new(Fixed)`,
+  `ask(s, now)` asks `Session::rumour` and opens once it came, `input(s, input, now)`,
+  `tick(s, now)`, `due` the clip's next frame, `draw`, `sounds`, `closed`), as
+  `university_play::University`. It is the map's today: it opens on a `Decision::Tavern` and
+  answers `TavernAnswer::Hire`/`Close`; the town's case is yours to add (its place: the opening
+  without a decision, `tavern::of`'s `visitor`, the hire as the town's command and its
+  `buildtwn.82M`). The hired hero reaches the map at the close as a town screen's heroes come out
+  (`Closing::after` = `engine::town_after`, `come_out`, `note_come_out`). Its guild button opens
+  nothing until T6c2b (`MCL-STUB-110`).
+
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1b, `map-client/e24-m6-t6c1`; **for your Tavern**):
   the tavern dialog is `h3_ui::tavern` (design-m6 §6.34; `tavern_dialog` 0x5D7EC0 and its
   functions), the same for a map Tavern and a town's (both at (202, 48), not centred). Build it
