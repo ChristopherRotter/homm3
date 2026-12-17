@@ -1697,4 +1697,21 @@ first run stopped by a VM restart after its first commit; resumed from the disk)
   map-client --with-original-data` with no failing step but `check-lane` (by design) after
   `check-exe-map`'s two cited addresses were mapped (`rumour_texts` 0x696D9C,
   `tavern_selected_hero` 0x6AA628); `exe.py check`, `cited` (0 not covered) and `sounds --check`.
+- **M6 T6c1 merges (2026-12-17):** `master` fd9addd7 (E12 T34b took protocol v147) and then
+  97987a4c (E24 M8 T6c took protocol v148 and game state hash v50): the rumour's query is
+  **protocol v149**, its hero pool block **game state hash v51** (ADR-0017 point 9's line is the
+  shared lane's); the inboxes kept on both sides. The 183 adventure goldens re-recorded from their
+  commands (only hash and version lines moved; all 183 `h3 adventure verify` ok), `h3-server`'s
+  `tests/record.rs` pins and `h3-map-client`'s two scripted games' hashes re-pinned (the same
+  commands and days); the bot reports unchanged. Bench: `day-start-towns-36` re-baselined at
+  3 639 407 (+8.58 % on `master` fd9addd7's 3 351 935 in the same sandbox: the week's rumour,
+  `rumour::weekly` 7.62 % inclusive, every other counted function the same code); after the
+  second merge 3 638 862 (+8.58 % on 97987a4c's 3 351 399); the other 49 workloads inside the
+  gate (`fork-xl-144` +1.83 % equals `master`'s own count). Checks: `cargo fmt` and clippy
+  (`-D warnings`, root and `clients/`), the tests of `h3-protocol` (299), `h3-server` (207),
+  `h3-game` (1096), `h3-sim` (168); `sounds --check` (the tavern's press samples by
+  `h3_ui::press::Samples`, M7 T8b's convention); `verify-once.sh clients --base origin/master`:
+  `verify-once: clients verified (sandbox) code dca4ff7c7f72997c66a7a8d6710809918d69e6d6 on
+  05b1f913a87f225c2c4824d219d8a42b5356b52c`; `check-lane --cross-lane` ok; `verify --scope
+  map-client --with-original-data` with no failing step but `check-lane` (by design).
 - **Left:** design-m6 §6.34's "Left"; T6c2 (play) next.
