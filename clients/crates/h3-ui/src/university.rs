@@ -34,14 +34,18 @@
 //!   (`university_ok` 0x5F0EF0) closes it.
 //! - **The right button:** an icon's skill's Basic description, OK's, Cancel's and (disabled too)
 //!   Buy's help (Buy's with the skill's picture), gold's description, each held in a popup.
+//! - **The press sample** (E24 M7 T8b, [`crate::press`]): OK's, Buy's and Cancel's `button.wav`
+//!   as each goes down (the mouse's press, the mouse back over the button it holds, the key's
+//!   down); none for a disabled Buy, none for an icon's press (a DEF picture, not a button).
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use serde::Deserialize;
 
-use crate::input::Input;
+use crate::input::{Did, Input};
 use crate::message::{Key, MessageBox};
+use crate::press::Samples;
 use crate::ui::{Button, Def, Dialog, Draw, Frames, Item, Label, Picture, Shown, State};
 
 /// The skills' page's background (`univers1.pcx`), in the viewing player's colours.
@@ -441,7 +445,7 @@ pub enum Answer {
 
 /// The dialog open (its modal run, `university_dialog_run` 0x5F0A20): its window, the skills, the
 /// payer's gold, the slot whose purchase shows, its buttons' input, the item the mouse last
-/// entered and the texts of the hints.
+/// entered, the texts of the hints and its buttons' press samples not taken yet (E24 M7 T8b).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Open {
     /// The window as it shows.
@@ -454,6 +458,7 @@ pub struct Open {
     /// The item last entered, by its place in the window's items (`hovered_item` 0x6AAC68).
     hovered: Option<usize>,
     texts: Texts,
+    samples: Samples,
 }
 
 impl Open {
@@ -470,7 +475,22 @@ impl Open {
             input: Input::default(),
             hovered: None,
             texts: texts.clone(),
+            samples: Samples::default(),
         }
+    }
+
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
+    /// [`crate::press`]: OK's, Buy's, Cancel's as each goes down; none for a disabled one),
+    /// taken.
+    pub fn sounds(&mut self) -> Vec<String> {
+        self.samples.take()
+    }
+
+    /// The shared input's `did` as the dialog's answer (changed or nothing), its press sample
+    /// kept.
+    fn took(&mut self, did: &Did) -> Answer {
+        self.samples.did(did);
+        Self::changed(did.changed)
     }
 
     /// The slot whose purchase shows, none on the skills' page.
@@ -616,7 +636,7 @@ impl Open {
         }
         let page = self.page();
         let did = self.input.press(&page, &mut self.window.shown, point);
-        Self::changed(did.changed)
+        self.took(&did)
     }
 
     /// Slot `slot`'s icon pressed, its `skill` (`university_slot_click` 0x5F0AC0): a refused slot's text, else
@@ -665,7 +685,7 @@ impl Open {
     pub fn moved(&mut self, point: [i32; 2]) -> Answer {
         let page = self.page();
         let did = self.input.moved(&page, &mut self.window.shown, point);
-        Self::changed(did.changed)
+        self.took(&did)
     }
 
     /// The left button released: the button held clicks when the mouse is still over it.
@@ -719,7 +739,7 @@ impl Open {
             (Key::Ok, Some(_)) => return Answer::Nothing,
         };
         let did = self.input.key(&mut self.window.shown, id, by);
-        Self::changed(did.changed)
+        self.took(&did)
     }
 
     /// A key up: the button its key held clicks.

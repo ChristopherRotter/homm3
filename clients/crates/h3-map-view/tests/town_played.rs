@@ -1352,3 +1352,19 @@ fn a_hire_of_the_towns_buildings_from_the_view_on_another_players_turn() {
         "town 0: none of the buildings [32] sells"
     );
 }
+
+#[test]
+fn the_transformer_s_facts_name_each_creature_s_death_sound() {
+    // E24 M7 T8b (`transformer_convert` 0x566CE9: `%skill.82M` of the creature's record): the
+    // battle's tables' death sounds by the creatures' original numbers, as the archives name them.
+    let facts = played::transformer((rules(), battle()), 0).unwrap();
+    assert_eq!(
+        facts.deaths.get(&0).map(String::as_str),
+        Some("pikekill.wav")
+    );
+    assert_eq!(
+        facts.deaths.get(&56).map(String::as_str),
+        Some("skelkill.wav")
+    );
+    assert_eq!(facts.deaths, played::deaths(battle()));
+}

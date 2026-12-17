@@ -584,3 +584,38 @@ fn the_hero_screen_s_spell_book_opens_the_book_over_it() {
     );
     assert!(open.book().is_none());
 }
+
+#[test]
+fn its_box_s_ok_reports_its_press_sample_the_book_s_own_items_none() {
+    // E24 M7 T8b (`h3_ui::press`): the book's own items are no DEF buttons (a place, a bookmark,
+    // the close: none); its OK box's OK down its `button.wav`, taken once.
+    let (facts, _, _) = caster();
+    let texts = catalogue();
+    let layout = layout();
+    let mut memory = Memory::new(Bugs::Original);
+    let mut book = Book::open(
+        &mut memory,
+        facts,
+        (&layout.book, &texts),
+        (Opener::Cast, 0),
+    );
+    book.clone().press(&mut memory, &texts, (CLOSE, false));
+    book.press(&mut memory, &texts, (COMBAT, false));
+    let Answer::Open(told, Style::Ok) = book.press(&mut memory, &texts, (place(1), false)) else {
+        panic!("no text");
+    };
+    assert!(book.sounds().is_empty());
+    book.give(Some(laid(&told, Style::Ok)), Style::Ok);
+    let Some(Over::Told(open)) = book.over() else {
+        panic!("no box");
+    };
+    let ok = {
+        let m = &open.message;
+        let [px, py] = m.dialog.place;
+        let ([x, y], [w, h]) = m.dialog.item(message::OK).and_then(Item::area).unwrap();
+        [px + x + w / 2, py + y + h / 2]
+    };
+    book.press(&mut memory, &texts, (ok, false));
+    assert_eq!(book.sounds(), [h3_ui::press::SAMPLE]);
+    assert!(book.sounds().is_empty());
+}

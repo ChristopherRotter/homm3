@@ -18,7 +18,7 @@ use super::{
 };
 use super::{
     GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill, QuickFacts,
-    TavernHeroHead, TavernPart, TownBuildings, VisitBonus,
+    TavernHeroHead, TavernPart, TownBuildings, VisitBonus, WorldSpell, WorldView,
 };
 use crate::wire::{Event, Outcome};
 
@@ -661,6 +661,15 @@ pub enum AdventureEvent {
         hole: Option<u16>,
         at: Pos,
         found: Option<bool>,
+    },
+    /// E12 T34b (v147; ADV-INF-010, -011, E12 decision 76): View Earth's or View Air's world
+    /// view, its caster's owner's alone, after the cast's `SpellCast`: the spell, its mastery and
+    /// the view (`super::world`), which the session builds from the game after the command.
+    WorldViewed {
+        hero: u16,
+        spell: WorldSpell,
+        mastery: u8,
+        view: WorldView,
     },
 }
 

@@ -970,6 +970,19 @@ pub enum Selected {
     Town(usize),
 }
 
+impl Selected {
+    /// As a live part's kingdom's `selected` writes it ([`Kingdom::read`]): `[<0 none, 1 a hero,
+    /// 2 a town>, <its place in its list>]`.
+    #[must_use]
+    pub const fn row(self) -> [usize; 2] {
+        match self {
+            Self::None => [0, 0],
+            Self::Hero(i) => [1, i],
+            Self::Town(i) => [2, i],
+        }
+    }
+}
+
 /// The two buttons a walk changes (design §4.1): move hero and next hero, enabled or not; since
 /// E24 M5 T1a whether sleep and cast a spell still show a hero's selection.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -992,6 +1005,21 @@ impl Kingdom {
     #[must_use]
     pub fn next_hero(&self) -> bool {
         self.heroes.iter().any(|h| h.movable && !h.asleep)
+    }
+
+    /// The selection a human player's later turn starts with (`player_turn_start` 0x4CCA94 to
+    /// 0x4CCAD5, E24 M7 T8b): whatever was selected cleared (`hero_deselect`), then
+    /// `next_hero_find` 0x4BAA40 from the list's first, the first hero awake that can move; none
+    /// found, the first town (`town_select` of the list's first); else nothing (the player's town
+    /// byte as it was, of no town of its). The game's start selects its first hero alone
+    /// (0x40778C, no test).
+    #[must_use]
+    pub fn turn_selection(&self) -> Selected {
+        match self.heroes.iter().position(|h| h.movable && !h.asleep) {
+            Some(i) => Selected::Hero(i),
+            None if !self.towns.is_empty() => Selected::Town(0),
+            None => Selected::None,
+        }
     }
 
     /// A live part's `kingdom` as the harness writes it (`h3mem.py`'s `Mem.kingdom`): `{ heroes =

@@ -1359,6 +1359,18 @@ impl Open {
         }
         boxes
     }
+
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
+    /// `h3_ui::press`): the screen's own (Exit, Dismiss, the quests, Split, …; none for a disabled
+    /// one), then what shows over it ([`Child::sounds`], the spell book's box's), taken. Its host
+    /// takes them after each input: a window over it goes at its button's release.
+    pub fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = self.window.sounds();
+        sounds.extend(self.child.iter_mut().flat_map(Child::sounds));
+        let book = self.book.as_deref_mut().map(Book::sounds);
+        sounds.extend(book.unwrap_or_default());
+        sounds
+    }
 }
 
 /// What an input did to what shows over a screen ([`Child`]'s inputs; the hero screen's and,
@@ -1410,6 +1422,18 @@ fn split(open: &split::Open, answer: SplitAnswer) -> Done {
 }
 
 impl Child {
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
+    /// `h3_ui::press`): a box's, the creature dialog's and its question's, the split dialog's OK
+    /// and Cancel; a held one has none.
+    pub fn sounds(&mut self) -> Vec<String> {
+        match self {
+            Self::Told(open) => open.sounds(),
+            Self::Creature(open) => open.sounds(),
+            Self::Split(open) => open.dialog.sounds(),
+            Self::Held(_) => Vec::new(),
+        }
+    }
+
     /// The left button pressed at `point` (a held one takes nothing).
     pub fn press(&mut self, point: [i32; 2]) -> Done {
         match self {

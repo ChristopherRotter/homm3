@@ -9,6 +9,7 @@ use h3_ui::message::{Key, Style};
 use h3_ui::shipyard::{self as dialog, BUILD, CANCEL, Texts};
 
 use super::turns::{laid, started_by};
+use crate::sound::Cue;
 
 /// The sequences' situations, timelines and kept live parts (their inputs and times the committed
 /// `clients/map/sequences.toml`'s, [`SEQUENCES`]).
@@ -240,4 +241,72 @@ fn a_hosted_dialogs_answer_is_the_hosts() {
         })
     );
     assert!(!l.boats.empty.iter().any(|b| b.at == TILE));
+}
+
+/// The press samples of a Shipyard sequence run with the map's sound to `until`, `change`d first
+/// (the actions `more` after the sequence's), by their milliseconds.
+fn presses(
+    id: &str,
+    until: u32,
+    change: impl FnOnce(&mut Start),
+    more: &[(u32, Action)],
+) -> Vec<u32> {
+    let (mut start, actions, _, _) = sailing(id);
+    let tiles = crate::sound::tests::tiles(36, |_, _| 1, |_, _| None);
+    start.sound = Some(crate::sound::tests::sound(tiles));
+    change(&mut start);
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let last = more.iter().map(|&(t, _)| t).max().unwrap_or(0).max(until);
+    for t in 1..=last {
+        let mut at: Vec<Action> = actions.get(&t).cloned().unwrap_or_default();
+        at.extend(more.iter().filter(|&&(m, _)| m == t).map(|&(_, a)| a));
+        l.run(t, &at).unwrap();
+    }
+    l.take_cues()
+        .iter()
+        .filter(|(_, c)| matches!(c, Cue::Effect(name) if name == h3_ui::press::SAMPLE))
+        .map(|&(t, _)| t)
+        .collect()
+}
+
+#[test]
+fn its_buttons_give_the_press_sample_a_disabled_build_none() {
+    // E24 M7 T8b (`docs/08-work-process.md`, "Sounds"): Build's click at 600 its `button.wav`
+    // once; Escape's down at 600 Cancel's; the right button's press on Build none, Cancel's click
+    // at 800 its own; the mouse off a held Cancel and back over it its own again.
+    assert_eq!(presses("shipyard-build", 700, |_| {}, &[]), [600]);
+    assert_eq!(presses("shipyard-cancel", 700, |_| {}, &[]), [600]);
+    assert_eq!(presses("shipyard-right", 900, |_| {}, &[]), [800]);
+    let held = [
+        (301, Action::Press(ON_CANCEL)),
+        (302, Action::Pointer(ON_BUILD)),
+        (303, Action::Pointer(ON_CANCEL)),
+        (304, Action::Pointer(ON_BUILD)),
+        (305, Action::Release(ON_BUILD)),
+    ];
+    assert_eq!(presses("shipyard-right", 300, |_| {}, &held), [301, 303]);
+    // Build disabled (not the map's: its visit opens it only when the treasury pays): its click
+    // and Enter none.
+    let disabled = |start: &mut Start| {
+        let open = Arc::make_mut(
+            start.finds[0]
+                .ask
+                .as_mut()
+                .and_then(|q| q.shipyard.as_mut())
+                .unwrap(),
+        );
+        open.window
+            .message
+            .shown
+            .states
+            .entry(BUILD)
+            .or_default()
+            .disabled = true;
+    };
+    let tried = [
+        (301, Action::Click(ON_BUILD)),
+        (302, Action::BoxKey(Key::Ok)),
+        (303, Action::BoxKeyUp(Key::Ok)),
+    ];
+    assert!(presses("shipyard-right", 300, disabled, &tried).is_empty());
 }

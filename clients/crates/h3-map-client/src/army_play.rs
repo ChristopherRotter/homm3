@@ -72,8 +72,9 @@ pub(crate) struct Fixed<'a> {
 
 /// The army dialog hosted over play's map: the session its moves go through, the dialog, the
 /// assets it decoded, the Dismiss's question and the descriptions' pictures' sizes, Shift and the
-/// mouse as the inputs left them, whether its drawing changed, how it closed and the lines it
-/// tells play's report.
+/// mouse as the inputs left them, whether its drawing changed, how it closed, the lines it tells
+/// play's report and the press samples its inputs started not taken yet (E24 M7 T8b: taken from
+/// the models after each input, so a window closed by a later one keeps its press's).
 pub(crate) struct Hosted<'s, 'a> {
     s: &'s mut dyn Session,
     fixed: Fixed<'a>,
@@ -89,6 +90,7 @@ pub(crate) struct Hosted<'s, 'a> {
     hero: Option<HeroScreen<'a>>,
     /// The lines for play's report.
     pub lines: Vec<String>,
+    heard: Vec<String>,
 }
 
 /// `name` decoded into `batch` from `archives` unless it is already (since E24 M6 T3c1b the hosted
@@ -175,6 +177,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             closed: None,
             hero: None,
             lines: Vec::new(),
+            heard: Vec::new(),
         };
         hosted.decode_shown()?;
         Ok(hosted)
@@ -283,6 +286,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
         };
         screen.input(&mut *self.s, input, now);
         self.lines.extend(screen.report());
+        self.heard.extend(screen.sounds());
         if screen.closed() {
             self.hero = None;
             self.open.give(None);
@@ -362,6 +366,7 @@ impl Dialog for Hosted<'_, '_> {
             self.lines.push(format!("the army dialog closed: {why}"));
             self.closed = Some(Closed::Return);
         }
+        self.heard.extend(self.open.sounds());
     }
 
     /// A portrait's hero screen's pass (E24 M6 T5c2: its spell book's facts asked again).
@@ -422,6 +427,15 @@ impl Dialog for Hosted<'_, '_> {
 
     fn artifact(&self) -> Option<u32> {
         self.hero.as_ref().and_then(HeroScreen::artifact)
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = core::mem::take(&mut self.heard);
+        sounds.extend(self.open.sounds());
+        if let Some(hero) = &mut self.hero {
+            sounds.extend(hero.sounds());
+        }
+        sounds
     }
 
     fn closed(&self) -> Option<Closed> {

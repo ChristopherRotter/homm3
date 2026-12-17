@@ -86,6 +86,43 @@ or Auto Combat first): **three tasks**, each its own pull request.
 
 ## Inbox
 
+- 2026-12-17 (the adventure lane, E12 T34b, `adventure/e12-t34b`, `cross-lane` server; **for
+  you to build: the view of the world**): **protocol v147**. View Earth and View Air are cast:
+  listed, accepted without a target at their cost, and each tells its caster's owner alone
+  `AdventureEvent::WorldViewed { hero, spell: WorldSpell, mastery, view: WorldView }` after its
+  `SpellCast` (ADV-INF-010, -011). The view (`wire::game::world`) holds only what the viewer's
+  team has not explored: `sights` (a symbol a tile: `SightKind::Pile`, `Mine` with their
+  resource, `AbandonedMine` (the original's wood-pile symbol, `ADV-QUIRK-87`), `Artifact`, `Hero`,
+  `Town`, each with its owner's colour or none); at Expert View Earth `grounds`/`ground` (each
+  unexplored tile's terrain, road and river, packed as the views' tiles) and `flat` (the flat
+  objects by type, anchor and masks); and `pictures: WorldPictures` when the session has the
+  map's pictures (each shown tile's record whole in `palette`/`tiles`, the decoration standing
+  there and the flat objects of the file in `objects` with their `templates`, in the map's
+  order), kept by nobody. Nothing lasts: the fold changes nothing. The original's screen
+  (`view_world_draw` 0x5FC4C0, E12-log T34a): black, then the explored map as usual and the shown
+  ground, then the symbols (`VWsymbol.def`). Lifts `MCL-STUB-109` (play's notice); the minimap
+  once after with the mines, heroes and towns (design note §48). Your comments naming
+  `ADV-STUB-19` (`cast_play.rs`, `notice.rs`, `casts.rs`) are stale.
+- 2026-12-16 (`map-client-sub2`, E24 M7 T8's checkpoint and T8b, `map-client/e24-m7-t8b`; **two for
+  you to look at, the rest informational**): the user's hand test of kit `m7a` (design-m7 §7.63).
+  (1) **For you:** dragging the view's frame in the minimap feels sluggish to the user (the small
+  `game-play` map; "needs investigation regardless"): measure play's drag against the original's
+  minimap drag (M3's). (2) Nothing to do: the hero list's movement and mana bars are drawn; the
+  original shows no numbers for them (their hover is the portrait's name and class, a right press
+  the portrait's help; `docs/exe/map.toml`), so the user's numbers are the HD mod's. Informational,
+  in the lane's code: the loop's own-turn clicks on the map follow `tile_click_path` 0x40A5D0
+  (`timeline.rs`: an own town selected at the first click, opened at the second; a hero on a
+  selected town's entrance selected; `screen_at` gone, shared with `wait_click`), and every human
+  turn's start selects as `player_turn_start` does (`Kingdom::turn_selection`: the first awake hero
+  that can move, else town 0); 52 drawn adventure sequences unchanged. The trait `Dialog` (play's
+  hosted dialogs) has `sounds()` without a default (each dialog its model's samples; the press
+  sample `h3_ui::press`, `docs/08-work-process.md` "Sounds") and a new `due()` the host's wait
+  honours (a dialog with its own clock: else play wakes every 250 ms). Your M8 dialogs get both. Your `MCL-STUB-8` is lifted (play shows the game's first day's
+  boxes from `GameStartEvents`, design-m7 §7.63; M8's review list's hand-over item names it). (3) **For you** (the sound ledger `docs/exe/sounds.toml`, shared
+  #1719): three `missing` rows of the adventure map: `visit_and_update` 0x4AAB70 (the last track
+  asked again after a visit, `music_resume`), `computer_turn_music` 0x4C6FB6 (an AITheme after a
+  battle in a computer's turn) and `music_volume_tail` 0x599650 (the terrain's track started when
+  the music's volume is raised from 0).
 - 2026-12-16 (the adventure lane, E12 T33, `adventure/e12-t33`; **for you to use when you
   choose; no protocol change**): Disguise on the hero quick view (ADV-INF-008). Another player's
   disguised hero's `HeroInfo::quick` now carries its stacks disguised (every stack the army's most

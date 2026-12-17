@@ -424,7 +424,8 @@ fn a_step_on_the_fringe_is_seen_under_the_quirk() {
                     | AdventureEventKind::ObjectKnown { .. }
                     | AdventureEventKind::BoatSummoned { .. }
                     | AdventureEventKind::BoatCreated { .. }
-                    | AdventureEventKind::BoatScuttled { .. } => (None, None),
+                    | AdventureEventKind::BoatScuttled { .. }
+                    | AdventureEventKind::WorldViewed { .. } => (None, None),
                 })
             })
             .collect();

@@ -34,6 +34,7 @@ fn closing(at: u32, point: [i32; 2]) -> Closing {
         told: None,
         select: None,
         after: None,
+        music: None,
     }
 }
 

@@ -1913,3 +1913,23 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
         assert_eq!(open.held(), None);
     });
 }
+
+#[test]
+fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
+    // E24 M7 T8b (`h3_ui::press`): a Split disabled with nothing selected: none; the OK's press
+    // its `button.wav`, taken once, its release none.
+    let (_, shown) = the_meeting();
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let laid = meeting::layout(&layout, &shown, (0, true), &texts);
+    let mut open = Open::new(laid, shown, Memory::new(Bugs::Original));
+    assert!(open.window.message.shown.state(SPLIT).disabled);
+    open.press(spot(&open, SPLIT), (false, false), &texts);
+    open.release();
+    assert!(open.sounds().is_empty());
+    open.press(spot(&open, OK), (false, false), &texts);
+    assert_eq!(open.sounds(), [h3_ui::press::SAMPLE]);
+    assert!(open.sounds().is_empty());
+    open.release();
+    assert!(open.sounds().is_empty());
+}

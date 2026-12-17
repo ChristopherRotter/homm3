@@ -2629,3 +2629,24 @@ fn on_another_s_turn_the_screen_changes_nothing() {
         Answer::Open(Opening::Told(_, Style::OkCancel))
     ));
 }
+
+#[test]
+fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
+    // E24 M7 T8b (`h3_ui::press`): Split disabled with nothing selected: none; Exit's press its
+    // `button.wav`, taken once, its release none.
+    let texts = catalogue();
+    let mut open = opened(an_army());
+    assert!(open.window.message.shown.state(SPLIT).disabled);
+    let split = centre(&open.window.message, SPLIT);
+    open.moved(split, &texts);
+    open.press(split, (false, false), &texts);
+    open.release(&texts);
+    assert!(open.sounds().is_empty());
+    let exit = centre(&open.window.message, hero::EXIT);
+    open.moved(exit, &texts);
+    open.press(exit, (false, false), &texts);
+    assert_eq!(open.sounds(), [h3_ui::press::SAMPLE]);
+    assert!(open.sounds().is_empty());
+    open.release(&texts);
+    assert!(open.sounds().is_empty());
+}

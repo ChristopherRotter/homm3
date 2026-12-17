@@ -32,6 +32,15 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-17 (the adventure lane, E12 T34b, `adventure/e12-t34b`, `cross-lane` with the user's
+  consent; **changed in your crate, for your review; nothing to build**): View Earth and View Air
+  are cast (ADV-INF-010, -011; `ADV-STUB-19` closed): the env's cast codes 7 and 9 (encoding v31)
+  are legal where `legal_commands` lists the cast, so the random agent draws them (two doc comments
+  in `adventure/action.rs` and `tests/casts.rs` updated; no test moved). Each cast tells
+  `AdventureEventKind::WorldViewed { hero, effect, mastery }` to the caster's owner alone; the
+  event holds no view (decision 76): a reader builds it after the command with
+  `AdventureState::world_view(part, player, (effect, mastery))`. The observation encoding is
+  your call (v23 kept: nothing reads the event). The computer never casts them (unchanged).
 - 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `cross-lane`, MCL-Q220 (a); **for your review,
   nothing to do**): under `faithful` `h3_game::legal_cast_targets` lists Dimension Door's caster's
   own tile (ADV-QUIRK-86), so the env's door masks (`h3-sim/src/adventure/action.rs`) hold it;

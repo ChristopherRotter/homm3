@@ -1865,6 +1865,15 @@ fn a_record_s_walks_and_turns() {
             "day {day}"
         );
         assert!(!t.contains_key("realm") && !t.contains_key("chosen"));
+        // Its start's selection (E24 M7 T8b): the first hero that can move.
+        let kingdom = table(&t["kingdom"]);
+        let movable = kingdom["heroes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|r| numbers(r)[1] == 1);
+        assert_eq!(movable, Some(0));
+        assert_eq!(numbers(&kingdom["selected"]), [1, 0]);
     }
     // The walker's points at its turn's start the new day's (E24 M4 T4b2: told after
     // `TurnStarted`), never the walk's leftover.
@@ -8182,6 +8191,36 @@ fn an_unnamed_town_named_by_the_client_s_picks_in_play() {
     assert!(status.iter().all(|n| drawn(Some(5)).contains(n)));
     let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
     assert_eq!(names(&start_of(&loaded)).0, drawn(None));
+}
+
+#[test]
+fn a_record_s_first_day_s_boxes() {
+    // E24 M7 T8b (MCL-STUB-8 lifted): the game's start's events, the session's `GameStartEvents`
+    // after the first snapshot (which already shows what they made), read on the view before
+    // them: day 1's timed event of Red's with the gold it gave; a live start's record as a
+    // record's file.
+    use h3_map_view::town::fired::Fired;
+    let events = "view = [0, 0, 0]\nevents = [{ message = \"Day one.\", \
+                  resources = [0, 0, 0, 0, 0, 0, 500], players = [0], day = 1 }]";
+    let g = game_on(map_file(&MAP.replacen("view = [0, 0, 0]", events, 1)));
+    let record = session_record(&g, 0);
+    let parsed = engine::parse(&record).unwrap();
+    let told =
+        (parsed.messages.iter()).position(|m| matches!(m, ServerMessage::GameStartEvents { .. }));
+    assert_eq!(told, Some(1), "after the first snapshot");
+    let first = |loaded: &engine::Loaded| {
+        let played = engine::played(loaded, Art::File(&g.art), rules(), &templates());
+        played.unwrap().opening_fired
+    };
+    let opening = [Fired::Timed {
+        text: String::new(),
+        change: [0, 0, 0, 0, 0, 0, 500],
+    }];
+    let live = engine::Live::default();
+    let loaded = engine::live_on_file(parsed, &g.bytes, rules(), live).unwrap();
+    assert_eq!(first(&loaded), opening);
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    assert_eq!(first(&loaded), opening);
 }
 
 #[test]

@@ -121,10 +121,12 @@ pub(crate) fn visiting(
     out
 }
 
-/// A level-up's dialog over the screen: the box open and its offers' count.
+/// A level-up's dialog over the screen: the box open, its offers' count and the samples it started
+/// not taken yet (E24 M7 T8b: its build's `nwherolv`).
 pub(crate) struct Shown {
     open: message::Open,
     offers: usize,
+    started: Vec<String>,
 }
 
 /// What an input did to the dialog.
@@ -175,9 +177,17 @@ impl Shown {
             .known(&format!("hero-class.{class}"), &Args::new())
             .unwrap_or_default();
         let shown = up.texts(texts, name, &class);
+        // Its sample before the dialog (E24 M7 T8b: `hero_level_up` 0x4DAA2B, `nwherolv.82m` by
+        // `play_sound_async` in category 3 at 127, not waited for; for a human owner here), the
+        // map's level-up's (the tables' `[map.level_up] sound`, `Loop::open_level`'s).
+        let sound = &kit.tables.level_up.sound;
         Ok(Self {
             open: message::Open::new(levels::dialog(dialog, up, shown, portrait, colour)),
             offers: up.offers.len(),
+            started: (!sound.is_empty())
+                .then(|| sound.clone())
+                .into_iter()
+                .collect(),
         })
     }
 
@@ -245,6 +255,14 @@ impl Shown {
             Outcome::Changed => Done::Changed,
             Outcome::Closed(_) => Done::Closed,
         }
+    }
+
+    /// The samples it started since they were last taken (E24 M7 T8b): its build's `nwherolv`,
+    /// then its OK's press samples (`h3_ui::press`; none while it is disabled); taken.
+    pub(crate) fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = core::mem::take(&mut self.started);
+        sounds.extend(self.open.sounds());
+        sounds
     }
 
     /// A left press at `point`: an offer's choice, else the box's press.

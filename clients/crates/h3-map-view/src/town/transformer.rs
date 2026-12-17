@@ -466,6 +466,20 @@ impl Transformer {
         self.refresh();
     }
 
+    /// The creature of the last holding stack [`Self::convert`] changes (E24 M7 T8b): the one
+    /// whose death sound is heard. `transformer_convert` 0x566C20 plays each changed stack's
+    /// (0x566CE9: `%skill.82M` of the creature's record +0x8, `wav_load` at volume 127, then
+    /// `play_sample` in the WAV's category 0, whose one handle each start takes from the one
+    /// before in the same pass), so only the last one sounds. None when nothing changes.
+    #[must_use]
+    pub fn last_converted(&self) -> Option<u16> {
+        self.armies[HOLDING]
+            .iter()
+            .flatten()
+            .map(|&(creature, _)| creature)
+            .rfind(|&creature| self.sale.target(creature) != creature)
+    }
+
     /// Convert: each holding stack its target, its count kept.
     pub fn convert(&mut self) {
         for (stack, &origins) in self.armies[HOLDING].iter_mut().zip(&self.origins[HOLDING]) {
