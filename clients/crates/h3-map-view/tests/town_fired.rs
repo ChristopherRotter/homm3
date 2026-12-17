@@ -194,3 +194,61 @@ fn the_view_before_the_start_s_events_counts_a_town_s_setup() {
     assert!(view(9).buildings.is_none());
     assert_eq!(before.towns.len(), after.towns.len());
 }
+
+#[test]
+fn the_view_before_the_start_s_events_undoes_what_they_made() {
+    // E24 M7 T8b (`fired::before_start`): Red's day-2 start folded on the view before it (a
+    // snapshot after them, as the game's start's) and undone again: the treasury less the gains
+    // plus the losses, today's timed event taken out, the town's builds' bits cleared (a base its
+    // upgrade's build set, told by no build of its own, left), a built town's counts left as told;
+    // another player's gains and losses change nothing.
+    let (_, before, mut start) = red_day_two();
+    let mut after = before.clone();
+    for e in &start {
+        after.fold(e);
+    }
+    let castle = |o: &GameObservation| {
+        let town = o.towns.iter().find(|t| t.town == 0).unwrap();
+        town.buildings.clone().unwrap()
+    };
+    // What the start made: the town event's wood taken, its gold and the timed event's given, the
+    // timed event today's.
+    assert_eq!(
+        (before.treasury[0], after.treasury[0]),
+        (20, 0),
+        "Red's wood"
+    );
+    assert_eq!(after.treasury[6], before.treasury[6] + 1500, "Red's gold");
+    assert_eq!(
+        (before.events_today.len(), after.events_today.len()),
+        (0, 1)
+    );
+    // Six buildings built (by their handles: the Tavern, 4, to the upgraded Barracks, 32), and the
+    // Barracks (25) set with its upgrade, told by no `TownBuilt` of its own.
+    let built = |o: &GameObservation| castle(o).built.0;
+    let builds = (start.iter()).fold(0_u64, |bits, e| match e {
+        GameEvent::TownBuilt { building, .. } => bits | 1 << *building,
+        _ => bits,
+    });
+    let barracks = 1 << 25;
+    assert_eq!(builds.count_ones(), 6);
+    assert_eq!(built(&after) & !built(&before), builds | barracks);
+    start.extend([
+        GameEvent::ResourceGained {
+            player: 1,
+            resource: 6,
+            amount: 700,
+        },
+        GameEvent::ResourceLost {
+            player: 1,
+            resource: 0,
+            amount: 7,
+        },
+    ]);
+    let undone = fired::before_start(&after, &start, rules());
+    assert_eq!(undone.treasury, before.treasury);
+    assert_eq!(undone.events_today, before.events_today);
+    // The builds' bits cleared: the view before them but the Barracks no build told.
+    assert_eq!(built(&undone), built(&before) | barracks);
+    assert_eq!(castle(&undone).available, castle(&after).available);
+}

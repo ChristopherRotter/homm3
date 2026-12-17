@@ -8194,6 +8194,36 @@ fn an_unnamed_town_named_by_the_client_s_picks_in_play() {
 }
 
 #[test]
+fn a_record_s_first_day_s_boxes() {
+    // E24 M7 T8b (MCL-STUB-8 lifted): the game's start's events, the session's `GameStartEvents`
+    // after the first snapshot (which already shows what they made), read on the view before
+    // them: day 1's timed event of Red's with the gold it gave; a live start's record as a
+    // record's file.
+    use h3_map_view::town::fired::Fired;
+    let events = "view = [0, 0, 0]\nevents = [{ message = \"Day one.\", \
+                  resources = [0, 0, 0, 0, 0, 0, 500], players = [0], day = 1 }]";
+    let g = game_on(map_file(&MAP.replacen("view = [0, 0, 0]", events, 1)));
+    let record = session_record(&g, 0);
+    let parsed = engine::parse(&record).unwrap();
+    let told =
+        (parsed.messages.iter()).position(|m| matches!(m, ServerMessage::GameStartEvents { .. }));
+    assert_eq!(told, Some(1), "after the first snapshot");
+    let first = |loaded: &engine::Loaded| {
+        let played = engine::played(loaded, Art::File(&g.art), rules(), &templates());
+        played.unwrap().opening_fired
+    };
+    let opening = [Fired::Timed {
+        text: String::new(),
+        change: [0, 0, 0, 0, 0, 0, 500],
+    }];
+    let live = engine::Live::default();
+    let loaded = engine::live_on_file(parsed, &g.bytes, rules(), live).unwrap();
+    assert_eq!(first(&loaded), opening);
+    let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+    assert_eq!(first(&loaded), opening);
+}
+
+#[test]
 fn a_live_visit_s_battle_tells_its_fight_before_and_after_its_end() {
     // E24 M5 T6a (design §5.33): live, a monster's battle the walk began is its fight before the
     // record ends it (no result yet: the host's) and after (its result); from beside where the
