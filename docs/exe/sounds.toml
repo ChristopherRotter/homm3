@@ -536,8 +536,8 @@ sample = "button.wav (button_sample, volume 64, once, category 3)"
 what = "a DEF button pressed (the mouse down on it, moved back onto it while held, its hotkey down): every dialog's buttons"
 area = "dialogs"
 owner = "map-client (E24 M6, M7: the central press sample)"
-status = "missing"
-where = "played by the battle client (h3-battle-client/src/window.rs), the shell (h3-view/src/shell/system.rs Did::button_sound) and the adventure panel (h3-map-view/src/sound.rs Sound::press); not by the map client's hosted dialogs (h3-map-client/src/dialogs.rs: Dialog::sounds empty by default, only play.rs gives one): hero screens, spell book, town screen and its windows, message boxes"
+status = "built"
+where = "clients/crates/h3-ui/src/press.rs (Samples: every DEF button's down by the mouse, the mouse back over it while held, its hotkey; none for a disabled one), taken by each map dialog's model (h3-map-view: hero, army, meeting, book, recruit, creature, university, town::sequence; h3-map-client's Dialog::sounds, no default) and the map's own boxes, panels and Shipyard dialog (h3-map-view/src/sound.rs Sound::press); tests h3-ui/src/press.rs, h3-map-view/tests/{recruit,university,hero,book,meeting,army_open,creature,split}.rs, timeline/tests/shipyards.rs; the battle's and the shell's their own. Played at the effects' volume (Cue::Effect), not the original's 64"
 
 [[site]]
 va = 0x4574B2
@@ -1246,8 +1246,8 @@ sample = "nwherolv.82m"
 what = "a hero's level-up, before its dialog (on the map or over the town screen)"
 area = "hero"
 owner = "map-client-sub2 (E24 M7)"
-status = "missing"
-where = "played on the map (h3-map-view/src/timeline.rs Loop::open_level); not over the town screen (h3-map-client/src/town_play/levels.rs, a visit's level-ups)"
+status = "built"
+where = "clients/crates/h3-map-view/src/timeline.rs (Loop::open_level, on the map) and clients/crates/h3-map-client/src/town_play/levels.rs (over the town screen, a visit's level-ups); tests timeline/tests/levels.rs, h3-map-client/src/play.rs play_s_town_screen_hosts_a_build_s_visit"
 
 [[site]]
 va = 0x4EE2E3
@@ -1366,8 +1366,8 @@ sample = "%skill.82M (the creature's death sound)"
 what = "the Skeleton Transformer converts a stack"
 area = "town"
 owner = "map-client-sub2 (E24 M7)"
-status = "missing"
-where = "not found in the client"
+status = "built"
+where = "clients/crates/h3-map-view/src/town/sequence/services.rs (the last changed stack's death sound at Convert's click, the battle's asset tables' by town/played.rs deaths); test town/sequence/services/tests.rs convert_plays_the_last_changed_stack_s_death_sound"
 
 [[site]]
 va = 0x59961D
@@ -1556,8 +1556,8 @@ sample = "buildtwn.82M"
 what = "a building built: shown on the town screen"
 area = "town"
 owner = "map-client-sub2 (E24 M7)"
-status = "missing"
-where = "not found in the client (h3-map-view/src/town/sequence/hall.rs shows the build silent)"
+status = "built"
+where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (BUILD_SAMPLE as the show's dissolve begins); test town/sequence/hall/tests.rs a_build_s_show_plays_buildtwn_as_its_dissolve_begins, h3-map-client/src/play.rs play_s_town_screen_hosts_a_build_s_visit"
 
 [[site]]
 va = 0x5D6E19
@@ -1566,8 +1566,8 @@ sample = "buildtwn.82M"
 what = "a building built: the halls' companion pieces' path"
 area = "town"
 owner = "map-client-sub2 (E24 M7)"
-status = "missing"
-where = "not found in the client"
+status = "built"
+where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (BUILD_SAMPLE as the show's dissolve begins, the union halls' path the same show); test town/sequence/hall/tests.rs a_build_s_show_plays_buildtwn_as_its_dissolve_begins"
 
 [[site]]
 va = 0x5D83D1

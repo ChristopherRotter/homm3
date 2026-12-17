@@ -188,6 +188,7 @@ fn facts<'a>(standing: &'a [u8], towns: &'a [String]) -> Facts<'a> {
         creatures: &CREATURES,
         ally: false,
         visitor_ally: false,
+        portal: None,
     }
 }
 

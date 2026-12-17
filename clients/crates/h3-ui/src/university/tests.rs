@@ -322,3 +322,35 @@ fn a_dialog_of_fewer_skills_draws_its_slots_alone() {
     // The shadow's four, then the shown items' (the status line's text among them).
     assert!(draws.len() > 4 + 10);
 }
+
+#[test]
+fn a_button_down_gives_its_press_sample_once_a_disabled_one_and_an_icon_none() {
+    // E24 M7 T8b (`crate::press`): OK's press its `button.wav`, taken once, its release none; the
+    // mouse off and back over it while held its own again; Enter's down its own; an icon's press
+    // (a DEF picture) none; a disabled Buy none, Cancel's Escape its own.
+    let sample = || alloc::vec![s(crate::press::SAMPLE)];
+    let mut open = opened(5000);
+    assert!(open.sounds().is_empty());
+    open.press(at(OK_AT));
+    assert_eq!(open.sounds(), sample());
+    assert!(open.sounds().is_empty());
+    open.moved([5, 5]);
+    assert!(open.sounds().is_empty());
+    open.moved(at(OK_AT));
+    assert_eq!(open.sounds(), sample());
+    open.moved([5, 5]);
+    open.release();
+    assert!(open.sounds().is_empty());
+    open.key(Key::Ok, "Return");
+    assert_eq!(open.sounds(), sample());
+    open.let_go(Some("Return"));
+    open.press(at(ICON1));
+    open.press(at(ICON0));
+    assert!(open.sounds().is_empty());
+    let mut poor = opened(1999);
+    poor.press(at(ICON0));
+    poor.press(at(BUY_AT));
+    assert!(!poor.buys() && poor.sounds().is_empty());
+    poor.key(Key::Cancel, "Escape");
+    assert_eq!(poor.sounds(), sample());
+}

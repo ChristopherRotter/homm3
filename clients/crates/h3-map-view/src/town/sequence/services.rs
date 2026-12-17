@@ -37,6 +37,7 @@
 //! *Provisional* (M7's review list): the facts' shape.
 
 use alloc::boxed::Box;
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 
@@ -128,6 +129,10 @@ pub struct TransformerFacts {
     pub viewer: u8,
     /// The targets.
     pub sale: Sale,
+    /// Each creature's death sound by its original number (E24 M7 T8b: the battle's asset
+    /// tables', the creature record's `%skill.82M`), which its conversion plays
+    /// ([`Transformer::last_converted`]); one without none.
+    pub deaths: BTreeMap<u16, String>,
 }
 
 /// The Skeleton Transformer's dialog open over the screen.
@@ -142,6 +147,8 @@ pub(super) struct TransformerOpen<'a> {
     bar: Bar,
     /// The button its key holds: none (its buttons take no key).
     pub(super) held: Option<u16>,
+    /// Each creature's death sound ([`TransformerFacts::deaths`]).
+    deaths: BTreeMap<u16, String>,
 }
 
 /// What `input` asks over the Transformer: a right press on a stack, or a left click on the
@@ -283,6 +290,7 @@ impl<'a> Screen<'a> {
             given,
             bar,
             held: None,
+            deaths: facts.deaths,
         })));
         self.line("top", String::from("transformer"));
         self.changed(t);
@@ -309,7 +317,14 @@ impl<'a> Screen<'a> {
             }
             match button {
                 transformer::id::ALL => d.move_all(),
-                _ => d.convert(),
+                _ => {
+                    // The last changed stack's death sound at the click (E24 M7 T8b).
+                    let last = d.last_converted();
+                    d.convert();
+                    if let Some(death) = last.and_then(|c| open.deaths.get(&c)) {
+                        self.started.push(death.clone());
+                    }
+                }
             }
         } else {
             let Some(slot) = d.slot_at(point) else {

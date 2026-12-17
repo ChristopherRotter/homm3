@@ -277,6 +277,45 @@ fn a_button_clicks_when_released_over_it_or_by_its_key() {
 }
 
 #[test]
+fn a_button_down_starts_its_press_sample_once_and_a_disabled_one_none() {
+    use crate::press::SAMPLE;
+    let m = boxed("x", Style::OkCancel, Bugs::Original);
+    let [x, y] = m.dialog.place;
+    let (ok, cancel) = ([x + 60, y + 70], [x + 140, y + 70]);
+    let mut open = Open::new(m);
+    // Off the buttons nothing; a press on the OK its sample, taken once.
+    open.press([x + 5, y + 5]);
+    assert!(open.sounds().is_empty());
+    open.press(ok);
+    assert_eq!(open.sounds(), [SAMPLE]);
+    assert!(open.sounds().is_empty());
+    // Off it nothing, back over it again (0x4563A2); its release nothing.
+    open.moved(cancel);
+    open.moved(ok);
+    open.release();
+    assert_eq!(open.sounds(), [SAMPLE]);
+    // By its key; the key's release nothing.
+    open.key(Key::Cancel, "Escape");
+    open.key_up("Escape");
+    assert_eq!(open.sounds(), [SAMPLE]);
+    // A disabled OK (a choice's before its choice) takes no press and no key: no sample.
+    let mut open = Open::new(choice_of(Style::ChooseCancel, None));
+    let [x, y] = open.message.dialog.place;
+    open.press([x + 60, y + 200]);
+    open.key(Key::Ok, "Return");
+    assert!(open.sounds().is_empty());
+    // A model's press taken at its release (`press::Samples::press_at`): the enabled Cancel's
+    // sample, none on the disabled OK nor off the buttons.
+    let mut samples = Samples::default();
+    let MessageBox { dialog, shown } = &open.message;
+    let cancel = button_at(&open.message, CANCEL);
+    assert!(!samples.press_at(dialog, shown, [x + 60, y + 200]));
+    assert!(!samples.press_at(dialog, shown, [x + 5, y + 5]));
+    assert!(samples.press_at(dialog, shown, [x + cancel[0] + 2, y + cancel[1] + 2]));
+    assert_eq!(samples.take(), [SAMPLE]);
+}
+
+#[test]
 fn a_button_let_go_is_drawn_up_without_its_click() {
     let m = boxed("x", Style::OkCancel, Bugs::Original);
     let [x, y] = m.dialog.place;

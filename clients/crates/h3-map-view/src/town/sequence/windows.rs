@@ -16,8 +16,8 @@
 //!   the window, No nothing; too little gold an OK box, nothing); the window at once, its hover, a
 //!   spell's press its box (its description with its picture, an OK box; held for the right
 //!   button), the Aurora's GENRLTXT 715, Exit by a click or at its keys' release. No clock.
-//! - **A dwelling's hire** (30 to 43, a horde): the hire at once ([`Ask::Hire`], the host's
-//!   [`Window::Hire`]).
+//! - **A dwelling's hire** (30 to 43, a horde; since E24 M7 T8b a Dungeon's Portal of Summoning
+//!   holding a creature): the hire at once ([`Ask::Hire`], the host's [`Window::Hire`]).
 //!
 //! A window's end (`town_screen_refresh` after it): the town the topmost, the view drawn once, the
 //! town's hover at the mouse where it moved since its last, the frame steps due at once (the
@@ -387,10 +387,18 @@ impl<'a> Screen<'a> {
         })
     }
 
-    /// What a click on `building` opens with the windows' art, the art given.
+    /// What a click on `building` opens with the windows' art, the art given: since E24 M7 T8b a
+    /// Dungeon's Portal of Summoning that holds a creature its hire, as a dwelling's
+    /// (`town_screen_proc` 0x5D3BDC: `town_portal_hire` 0x5D2950, `recruit_dialog_init` over the
+    /// garrison's army with the Portal's creature and count, then `town_screen_refresh` 0x5D3BE3;
+    /// the fort's row's hire of it the same, design-m7 §7.36); an empty one's box is
+    /// [`Screen::left_box`]'s.
     pub(super) fn windows_at(&self, building: u8) -> Option<(WindowKit<'a>, Ask)> {
         let facts = &self.opening.town.facts;
         let kit = self.opening.windows?;
+        if facts.faction == super::DUNGEON && building == super::PORTAL && facts.portal.is_some() {
+            return Some((kit, Ask::Hire(building)));
+        }
         let visitor = facts.visitor.hero.is_some();
         let given = self.transformer_bar();
         view_ask(building, (visitor, given), facts.creatures).map(|ask| (kit, ask))
@@ -698,6 +706,9 @@ impl<'a> Screen<'a> {
                 Input::Pointer(_) => {}
                 Input::RightRelease(_) if held => self.window_box_gone(t, top),
                 Input::KeyDown(Key::Return | Key::Escape) if !held => {
+                    if !ok {
+                        self.samples.press();
+                    }
                     self.popup = self.popup.take().map(|p| Popup { ok: true, ..p });
                     self.changed(t);
                 }
@@ -718,6 +729,9 @@ impl<'a> Screen<'a> {
             Input::KeyDown(key @ (Key::Return | Key::Escape)) => {
                 if let Some(button) = key_button(&opened, key == Key::Escape) {
                     let (shown, held) = held_of(&mut opened);
+                    if held.is_none() {
+                        self.samples.press();
+                    }
                     *held = Some(button);
                     shown.states.entry(button).or_default().pressed = true;
                     self.changed(t);

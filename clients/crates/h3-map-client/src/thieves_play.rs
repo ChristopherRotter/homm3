@@ -21,9 +21,12 @@
 //!   right button's release, another player's hero or creature nothing.
 //! - **The cursor** (`dialogs::host`'s arrow): none while a right press holds what it opened.
 //!
-//! *Provisional* (the agent's): the window opens and closes without a fade (none recorded); a
-//! press's own sample is not played (no map dialog plays one yet); the facts' errors (a player or
-//! a hero type the view does not hold) close the window, told in play's report.
+//! - **The press sample** (E24 M7 T8b, `h3_ui::press`): Exit's (`button.wav`) as it goes down, by
+//!   the mouse (again as the mouse comes back over it) or by Enter.
+//!
+//! *Provisional* (the agent's): the window opens and closes without a fade (none recorded); the
+//! facts' errors (a player or a hero type the view does not hold) close the window, told in play's
+//! report.
 
 use h3_formats::lod::LodArchive;
 use h3_map_view::batch::{self, Batch};
@@ -41,6 +44,7 @@ use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::input::Input as Buttons;
 use h3_ui::message::{self, MessageBox, Style};
+use h3_ui::press::Samples;
 use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_ui::ui::{Draw as UiDraw, Shown};
@@ -184,7 +188,7 @@ pub(crate) fn creature_at(
 /// facts and each column's best hero's type, the window and the kingdom bar's texts, Exit's input,
 /// the assets it decoded, what a right press holds over it, whether the right button is down, the
 /// mouse as the inputs left it, whether its drawing changed, whether it closed, the lines it tells
-/// play's report.
+/// play's report, Exit's press samples not taken yet.
 pub(crate) struct Hosted<'s, 'a> {
     s: &'s dyn Session,
     fixed: Fixed<'a>,
@@ -200,6 +204,7 @@ pub(crate) struct Hosted<'s, 'a> {
     changed: bool,
     closed: bool,
     lines: Vec<String>,
+    samples: Samples,
 }
 
 impl<'s, 'a> Hosted<'s, 'a> {
@@ -256,6 +261,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 guild.level,
                 guild.of.len()
             )],
+            samples: Samples::default(),
         };
         let draws = opened.draws();
         opened.decode(&draws)?;
@@ -426,6 +432,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             Input::Event(..) | Input::Typed(_) => return Ok(()),
         };
         self.changed |= did.changed;
+        self.samples.did(&did);
         if did.clicked == Some(thieves::id::EXIT) {
             self.closed = true;
             self.lines
@@ -465,6 +472,10 @@ impl Dialog for Hosted<'_, '_> {
 
     fn hides_cursor(&self) -> bool {
         self.held.is_some()
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        self.samples.take()
     }
 
     fn closed(&self) -> Option<Closed> {

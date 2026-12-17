@@ -384,8 +384,8 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // the build, the setup stream's last draws: the same game) and on `master` since that pin
     // (#1619, #1620 ran without the installation), pinned from the script's replay; E24 M8
     // T5b2c1: the window file's run repeated, the same hash. E12 T28b: moved by the adventure
-    // state hash v36 (the Visions and Disguise levels), pinned from the script's replay; the
-    // window file's run to be repeated (the map-client lane's inbox).
+    // state hash v36 (the Visions and Disguise levels), pinned from the script's replay; E24 M7
+    // T8b: the window file's run repeated (an Enter for Red's day-1 box added), the same hash.
     assert_eq!(
         verified(&hot, &game, &rules),
         (128, 8, 0xc41d_50f5_3810_521c)
@@ -955,8 +955,8 @@ fn a_single_game_s_start_opens_its_events_boxes_before_its_redraw() {
 #[test]
 fn a_hot_seat_s_cover_takes_its_turn_s_events_boxes() {
     // E24 M7 T6c4 (design-m7 §7.49, `MCL-STUB-8` narrowed): Red and Blue humans; Red's view of
-    // day 2 set up from where Red left it, its cover's boxes the start's events; Red's first
-    // view's opening none (the first day's not told).
+    // day 2 set up from where Red left it, its cover's boxes the start's events (the first
+    // day's since T8b: `a_hot_seat_s_first_day_s_boxes_are_its_opening_cover_s`).
     with_assets(|assets| {
         let file = MapFile::with("seat-town-events", TOWN_EVENTS, &TOWN_EVENTS_TEMPLATES);
         let rules = h3_battle_client::maps::rules().unwrap();
@@ -981,5 +981,191 @@ fn a_hot_seat_s_cover_takes_its_turn_s_events_boxes() {
         let (each, _) = added(&cover.events);
         assert_eq!(each.len(), 5, "{each:?}");
         assert_eq!(each[1], [-20, 0, -5, 0, 0, 0, 1_000]);
+    });
+}
+
+/// [`TOWN_EVENTS`] with its events on day 1: the game's start fires them (E24 M7 T8b).
+fn town_events_first() -> String {
+    TOWN_EVENTS.replace("day = 2", "day = 1")
+}
+
+/// Each of `events`' boxes' texts (the message's and its pictures' captions), in the items' order.
+fn texts(events: &h3_map_view::timeline::Events) -> Vec<Vec<String>> {
+    (events.iter())
+        .map(|(m, _)| m.shown.texts.values().cloned().collect())
+        .collect()
+}
+
+/// `player`'s treasury as `hot`'s seat holds it (the snapshot's: after the start's events).
+fn treasury(hot: &HotSeat<'_>, player: PlayerId) -> Vec<i32> {
+    let view = hot.seat(player).and_then(|s| s.view.as_ref()).unwrap();
+    (view.treasury.iter())
+        .map(|&a| i32::try_from(a).unwrap())
+        .collect()
+}
+
+/// `resources` with `sum` added.
+fn with_added(resources: [i32; 7], sum: [i32; 7]) -> Vec<i32> {
+    resources.iter().zip(sum).map(|(r, s)| r + s).collect()
+}
+
+#[test]
+fn a_hot_seat_s_first_day_s_boxes_are_its_opening_cover_s() {
+    // E24 M7 T8b (`MCL-STUB-8` lifted): Red and Blue humans, Red's timed event and town event on
+    // day 1 told by the game's start (`GameStartEvents`): Red's first view's opening cover takes
+    // their boxes in the order they fired (the timeline opens them after the start's redraw,
+    // `Told::Started`: recorded, `seat-town-start`), the start's resources before them and the
+    // snapshot's after them (the gains not counted twice).
+    with_assets(|assets| {
+        let map = town_events_first();
+        let file = MapFile::with("seat-town-first", &map, &TOWN_EVENTS_TEMPLATES);
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let game = begin(&file.0, Some(&[0, 1]), (0, UNLIMITED), &rules).unwrap();
+        let hot = HotSeat::start(&game, &rules).unwrap();
+        let (record, live) = hot.since(RED, None).unwrap();
+        let label = "Red's day 1".to_owned();
+        let (mut setup, _) = crate::paint::for_live(assets, (record, &rules, live), label).unwrap();
+        assert_eq!(setup.start.opening.len(), 4);
+        let seated = crate::paint::Seated {
+            names: vec![(0, None), (1, None)],
+            timed: false,
+            computers: false,
+            framed: Some(1),
+        };
+        setup.painter.play_seat(&mut setup.start, &seated).unwrap();
+        // Moved onto the opening's cover, none left for a single game's start.
+        assert!(setup.start.opening.is_empty());
+        let first = &setup.start.turns[0];
+        let cover = first.cover.as_ref().unwrap();
+        assert!(first.first && cover.opening && !cover.replay && first.before.is_none());
+        // The timed event's, the town event's message, the buildings', the creatures' (the game's
+        // start tells no visitor's Stables mark: no box of it).
+        let (each, sum) = added(&cover.events);
+        assert_eq!(each.len(), 4, "{each:?}");
+        assert_eq!(each[0], [0, 0, 0, 0, 0, 0, 500]);
+        assert_eq!(each[1], [-20, 0, -5, 0, 0, 0, 1_000]);
+        assert!(each[2..].iter().all(|r| *r == [0; 7]));
+        let told = texts(&cover.events);
+        assert!(told[0].iter().any(|t| t == "A timed event."), "{told:?}");
+        assert!(told[1].iter().any(|t| t == "A town event."), "{told:?}");
+        // The resources before the boxes, each adding its own: the snapshot's at the last.
+        let resources = setup.start.kingdom.resources;
+        assert_eq!(first.turn.kingdom.resources, resources);
+        assert_eq!(with_added(resources, sum), treasury(&hot, RED));
+        // Played: the cover's box at 0; its OK (no wait in play, MCL-Q89) uncovers the start's
+        // redraw and opens the first box over it, each OK the next, the bar adding each one's.
+        use h3_map_view::timeline::{Action, Loop, Rules};
+        use h3_ui::message::Key;
+        let events = cover.events.clone();
+        let mut start = setup.start;
+        start.live = true;
+        let rules = Rules::new(assets.tables, assets.layout, h3_render::Bugs::default());
+        let mut map = Loop::start(rules, &start).unwrap();
+        map.run(0, &[]).unwrap();
+        assert!(map.drawn().cover.is_some() && map.drawn().message.is_some());
+        let mut held = resources;
+        for (k, (message, add)) in events.iter().enumerate() {
+            let t = 2 * u32::try_from(k).unwrap();
+            map.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
+            map.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+            let drawn = map.drawn();
+            assert!(drawn.cover.is_none(), "box {k}");
+            assert!(
+                drawn
+                    .message
+                    .as_ref()
+                    .is_some_and(|m| std::sync::Arc::ptr_eq(m, message)),
+                "box {k}"
+            );
+            held = <[i32; 7]>::try_from(with_added(held, *add)).unwrap();
+            assert_eq!(drawn.kingdom.resources, held, "box {k}");
+        }
+        let t = 2 * u32::try_from(events.len()).unwrap();
+        map.run(t + 1, &[Action::BoxKey(Key::Ok)]).unwrap();
+        map.run(t + 2, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+        assert!(map.drawn().message.is_none());
+        assert_eq!(map.drawn().kingdom.resources.to_vec(), treasury(&hot, RED));
+    });
+}
+
+#[test]
+fn a_single_game_s_first_day_s_boxes_open_at_its_start() {
+    // E24 M7 T8b (`MCL-STUB-8` lifted, *provisional*: not recorded): Red alone human, its day 1's
+    // events' boxes the start's own (`Start::opening`, opened at 0 after the start's redraw), no
+    // turn of their own, the start's resources before them.
+    with_assets(|assets| {
+        let map = town_events_first();
+        let file = MapFile::with("single-town-first", &map, &TOWN_EVENTS_TEMPLATES);
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let game = begin(&file.0, Some(&[0]), (0, UNLIMITED), &rules).unwrap();
+        let hot = HotSeat::start(&game, &rules).unwrap();
+        let (record, live) = hot.since(RED, None).unwrap();
+        let label = "Red's day 1".to_owned();
+        let (setup, _) = crate::paint::for_live(assets, (record, &rules, live), label).unwrap();
+        assert!(setup.start.turns.is_empty());
+        let (each, sum) = added(&setup.start.opening);
+        assert_eq!(each.len(), 4, "{each:?}");
+        assert_eq!(each[0], [0, 0, 0, 0, 0, 0, 500]);
+        assert_eq!(each[1], [-20, 0, -5, 0, 0, 0, 1_000]);
+        let start = setup.start.kingdom.resources;
+        assert_eq!(with_added(start, sum), treasury(&hot, RED));
+    });
+}
+
+#[test]
+fn a_first_day_s_town_event_s_creatures_alone_are_shown() {
+    // E24 M7 T8b: a town event of day 1 that adds creatures and builds nothing, the Guardhouse
+    // standing from the start (its 14 Pikemen): no build's view before its creatures', so the
+    // counts before it are the setup's (`before_start`'s *provisional* reading of TWN-GRO-005),
+    // and its creatures' box shows the 5 Pikemen it added, not the 19 the snapshot holds.
+    with_assets(|assets| {
+        let map = TOWN_EVENTS.replace("bits = [3]", "bits = [3, 22]").replace(
+            r#"{ message = "A town event.", resources = [-30, 0, -5, 0, 0, 0, 1000], players = [0], day = 2, bits = [6, 7, 8, 20, 22, 32], creatures = [5, 0, 3, 2, 0, 0, 0] }"#,
+            r#"{ message = "A town event.", resources = [0, 0, 0, 0, 0, 0, 0], players = [0], day = 1, creatures = [5, 0, 0, 0, 0, 0, 0] }"#,
+        );
+        assert_ne!(map, TOWN_EVENTS);
+        let file = MapFile::with("single-town-creatures", &map, &TOWN_EVENTS_TEMPLATES);
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let game = begin(&file.0, Some(&[0]), (0, UNLIMITED), &rules).unwrap();
+        let hot = HotSeat::start(&game, &rules).unwrap();
+        let (record, live) = hot.since(RED, None).unwrap();
+        let label = "Red's day 1".to_owned();
+        let (setup, _) = crate::paint::for_live(assets, (record, &rules, live), label).unwrap();
+        // The town event's message, its creatures'.
+        let told = texts(&setup.start.opening);
+        assert_eq!(told.len(), 2, "{told:?}");
+        assert!(told[0].iter().any(|t| t == "A town event."), "{told:?}");
+        assert!(told[1].iter().any(|t| t == "5 Pikemen"), "{told:?}");
+    });
+}
+
+#[test]
+fn no_first_day_s_boxes_where_the_start_fired_none() {
+    // E24 M7 T8b: the events on day 2, none on day 1: a single game's start opens no box, a hot
+    // seat's opening cover none.
+    with_assets(|assets| {
+        let file = MapFile::with("first-none", TOWN_EVENTS, &TOWN_EVENTS_TEMPLATES);
+        let rules = h3_battle_client::maps::rules().unwrap();
+        for humans in [&[0][..], &[0, 1][..]] {
+            let game = begin(&file.0, Some(humans), (0, UNLIMITED), &rules).unwrap();
+            let hot = HotSeat::start(&game, &rules).unwrap();
+            let (record, live) = hot.since(RED, None).unwrap();
+            let label = "Red's day 1".to_owned();
+            let (mut setup, _) =
+                crate::paint::for_live(assets, (record, &rules, live), label).unwrap();
+            assert!(setup.start.opening.is_empty());
+            assert_eq!(setup.start.kingdom.resources.to_vec(), treasury(&hot, RED));
+            if humans.len() > 1 {
+                let seated = crate::paint::Seated {
+                    names: vec![(0, None), (1, None)],
+                    timed: false,
+                    computers: false,
+                    framed: Some(1),
+                };
+                setup.painter.play_seat(&mut setup.start, &seated).unwrap();
+                let cover = setup.start.turns[0].cover.as_ref().unwrap();
+                assert!(cover.opening && cover.events.is_empty());
+            }
+        }
     });
 }

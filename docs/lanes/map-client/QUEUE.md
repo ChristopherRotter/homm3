@@ -86,6 +86,26 @@ or Auto Combat first): **three tasks**, each its own pull request.
 
 ## Inbox
 
+- 2026-12-16 (`map-client-sub2`, E24 M7 T8's checkpoint and T8b, `map-client/e24-m7-t8b`; **two for
+  you to look at, the rest informational**): the user's hand test of kit `m7a` (design-m7 §7.63).
+  (1) **For you:** dragging the view's frame in the minimap feels sluggish to the user (the small
+  `game-play` map; "needs investigation regardless"): measure play's drag against the original's
+  minimap drag (M3's). (2) Nothing to do: the hero list's movement and mana bars are drawn; the
+  original shows no numbers for them (their hover is the portrait's name and class, a right press
+  the portrait's help; `docs/exe/map.toml`), so the user's numbers are the HD mod's. Informational,
+  in the lane's code: the loop's own-turn clicks on the map follow `tile_click_path` 0x40A5D0
+  (`timeline.rs`: an own town selected at the first click, opened at the second; a hero on a
+  selected town's entrance selected; `screen_at` gone, shared with `wait_click`), and every human
+  turn's start selects as `player_turn_start` does (`Kingdom::turn_selection`: the first awake hero
+  that can move, else town 0); 52 drawn adventure sequences unchanged. The trait `Dialog` (play's
+  hosted dialogs) has `sounds()` without a default (each dialog its model's samples; the press
+  sample `h3_ui::press`, `docs/08-work-process.md` "Sounds") and a new `due()` the host's wait
+  honours (a dialog with its own clock: else play wakes every 250 ms). Your M8 dialogs get both. Your `MCL-STUB-8` is lifted (play shows the game's first day's
+  boxes from `GameStartEvents`, design-m7 §7.63; M8's review list's hand-over item names it). (3) **For you** (the sound ledger `docs/exe/sounds.toml`, shared
+  #1719): three `missing` rows of the adventure map: `visit_and_update` 0x4AAB70 (the last track
+  asked again after a visit, `music_resume`), `computer_turn_music` 0x4C6FB6 (an AITheme after a
+  battle in a computer's turn) and `music_volume_tail` 0x599650 (the terrain's track started when
+  the music's volume is raised from 0).
 - 2026-12-16 (the adventure lane, E12 T33, `adventure/e12-t33`; **for you to use when you
   choose; no protocol change**): Disguise on the hero quick view (ADV-INF-008). Another player's
   disguised hero's `HeroInfo::quick` now carries its stacks disguised (every stack the army's most

@@ -1546,3 +1546,58 @@ gates passed (CI green on `master`); the VM and the session's server restarted s
   session's chat), the user's hand test, M7's review list read with the user; then T6e once M6's
   T6 merges M6's four windows.
 
+
+### M7 T8's checkpoint — the hand test of kit `m7a`, the review list (2026-12-16, evening)
+
+- **The hand test:** the user ran `m7a` parts 1 to 6 (notes and log on the user's machine,
+  `clients/out/win/m7a-notes.txt`, `m7a.txt`, the records `m7a-out/`): parts 3 (the Upgrade and the
+  growth boxes), 4 (level-ups) and 5 (an ally's town) good; part 1 (the town game), 2 (a build's
+  visit) and 6 (the shell) gave the findings of design §7.63, the most of them sounds ("all button
+  click sounds in all dialogs are missing … the development process must catch those things").
+- **Asked:** the user chose a lighter process for sounds (the ledger, the standard press sample, a
+  "Sounds:" line per client task: shared #1719, `docs/08-work-process.md` "Sounds"), M7 open until
+  a kit `m7b` passes, and the review list read now: the structural items, R1 (no book for an ally's
+  visitor) and R2 (the Transformer at Cancel) accepted; R3 to R9 to fix (design §7.63 says how
+  each turned out). Then: "distribute the work across subagents as much as possible, you do the
+  finalization" (T8b below).
+- **Triage:** each finding read from the original or the recordings by two read-only agents (the
+  map's clicks, the dead clicks, the turn's selection, the bars, the Den, a refused hire; the
+  hover's delay, the resource bar, a switch's fade, an event's box over the cover, the event's
+  buildings, the visits, the facing and sleep, `MCL-STUB-8`); the other lanes' findings into
+  their inboxes (the lane: the minimap's drag, three adventure sound rows; `map-client-sub1`: the
+  hero screen's right click with an artifact held; the client lane: the shell's music at a focus
+  loss, a battle sound row; the town lane: R6's query).
+- **Next:** T8b.
+
+### M7 T8b — the hand test's fixes (2026-12-16 to 17)
+
+On `map-client/e24-m7-t8b`, from 3cb54e8 (`master` with E12 T32's #1717). The originals staged
+from the user's machine; the setup's light gates passed (CI's fingerprint on `master`). One
+agent at a time built, beside read-only agents (the ledger's, the process docs', two readers);
+the session wrote the docs.
+
+- **Built** (design §7.63): c859e0b the press sample of every map dialog (`h3_ui::press`,
+  `Dialog::sounds()` without its default); b4a317a the town's `buildtwn`, the Transformer's death
+  sound, the level-up's `nwherolv` over the town screen, the music at the close (no request); f84465e
+  the map's clicks on an own town and its entrance's hero (`tile_click_path`), a turn's first
+  selection (`Kingdom::turn_selection`); 3de33ff play's wake at a dialog's deadline
+  (`Dialog::due()`), the screen's dead clicks silent, the empty Portal's box; 992d614 a hero out
+  of the garrison faces right and keeps its sleep, an event's Shipyard by the boat spot, the
+  Portal's hire from the view; b5f67e4 the game's first day's boxes from `GameStartEvents`
+  (`MCL-STUB-8` lifted, the sub-lane's inbox entry of E09 T92a done).
+- **Checked:** 52 drawn adventure sequences unchanged (the turns', the computers', the games', the
+  battles', the hot seat's); `town-build` and `town-windows` by hand exact (73 and 76 frames
+  shown where 40 and 42 were); `town-heroes` exact but its `back-two` shot (Orrin faces right:
+  its header's words corrected); the town game's final hash 0x706739a290168ae9 unchanged, every
+  frame exact; `dungeon-portal`'s Portal hire by a one-off run; `seat-town-start`, `seat-start`
+  drawn exact, `town-events` and `town-events-seat` by hand exact, the `seq-seat-town-start` map by
+  hand (a hot seat and a single game: gold 20 000 to 20 100 to 20 600, no gain twice), Judgement
+  Day's window file with one Enter more (every view exact, 128 commands, day 8, 0xc41d50f53810521c).
+- **After `master`'s merge** (#1719 the ledger, #1720 M6's Shipyard and University in play):
+  c4d1f78 the University's buttons' press sample (`Dialog::sounds()` required: the merge did not
+  build until then), the Shipyard's tested; the ledger's rows 0x4568B8, 0x4DAA2B, 0x566CE9,
+  0x5D6D35, 0x5D6E19 `built`; 0x68C3E4 (`buildtwn.82M`) in the address map.
+- **Gates:** `clients/scripts/check.sh` whole (coverage 100 %: tests added for the branch's own
+  regions), the map-client scope's verify `--with-original-data` (no failing step),
+  `exe.py sounds --check` (156 sites).
+- **Next:** the kit `m7b` and the user's hand test; R6 once the town lane's query lands; T6e.

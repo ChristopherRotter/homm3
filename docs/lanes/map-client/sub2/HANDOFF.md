@@ -10,22 +10,17 @@ lane HANDOFF's (three sessions).
 ## Current state
 
 - **E24 M7** (the town screen: the epic's M7 section and "The parallel plan"): **refined**
-  2026-12-04 at T0 with the user (the full town; the static facts from the engine's ruleset;
-  faithful first). **T1 to T7 done** (T6 cut by the user by window: T6a the town-only windows,
-  T6b the Thieves' Guild, T6c the town events' boxes, T6d M6's dialogs over the town screen) and
-  the inbox's **E09 T90 read-in** (§7.56). **T7** (a whole hot-seat game, cut by the user at its
-  start 2026-12-15) **done** 2026-12-15: T7a headless (§7.57: `game-play`, `town-game.txt`),
-  T7b by hand (§7.58: `town-game.window.txt`), T7c the build's visit (T7c1 recorded and drawn,
-  §7.59; T7c2 and T7c3 together, §7.60: play's host gives it, `MCL-STUB-205` lifted, the play
-  game `town-build-visit`, the town game to **day 9**, final hash 0x706739a290168ae9, pinned by
-  `script::tests::the_town_game_plays_to_day_9…`). **T8** (M7's closure; taken whole by the user
-  2026-12-16, T6e after it, M7 open until then): **the reviewers and their fixes done** 2026-12-16
-  (§7.62: four reviewers, 25 findings, six fixers; notes on `map-client/e24-m7-t8-review`, not
-  for merging). **Next: T8's checkpoint** (the kit `m7a` attached to that session's chat, the
-  user's hand test, M7's review list read with the user; the queue's T8 entry), then **T6e** (M6's
-  market, Tavern, Shipyard and University over the town screen once M6's T6 merges them; written
-  in full and cut with the user at its start). Each done task: `docs/epics/E24-log-m7.md`; the
-  design: `E24-design-m7.md` (§7).
+  2026-12-04 at T0 with the user. **T1 to T7 done** and the inbox's read-ins (each in
+  `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7). **T8** (M7's closure): the
+  reviewers and their fixes (§7.62), the checkpoint (kit `m7a`'s hand test, the review list read
+  with the user) and **T8b** its fixes (§7.63, sub-agents one at a time, the session the docs)
+  **done** 2026-12-16/17 (#1724). **Next:** watch #1724; the kit **`m7b`** and the user's hand test (the queue's T8 entry: each part's
+  sounds listed, MCL-Q309, K2 and K6 in the original); **R6** once the town lane's Upgrade query
+  lands; then **T6e** (M6's four windows, once M6's T6 merges them). M7 closes when `m7b` passes
+  and T6e is done (the user, 2026-12-16).
+- **Sounds** (the user, 2026-12-16): every client task names its sounds and sets its rows in
+  `docs/exe/sounds.toml` (`docs/08-work-process.md`, "Sounds"); the town's rows are this
+  sub-lane's (`owner = "map-client-sub2 (E24 M7)"`).
 - **Beside it:** the lane (M8) and `map-client-sub1` (M6). The dialogs both screens show are
   M6's (both T0s): hosted here once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
@@ -37,9 +32,9 @@ lane HANDOFF's (three sessions).
   MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T8's #1710 (`map-client/e24-m7-t8`, not cross-lane); watch it until it
-  merges, then correct this line. The inbox's E09 T92d read-in (`TWN-STUB-23`) #1707 merged
-  2026-12-16 (`master` 0e7c7ee merged into T8's branch, the docs' conflicts both kept).
+- **Open pull requests:** T8b's **#1724** (`map-client/e24-m7-t8b`, not cross-lane); watch it
+  until it merges, then correct this line. The shared #1719 (the sound ledger) merged 2026-12-17. T8's #1710 and `TWN-STUB-23`'s #1707 merged
+  2026-12-16.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
@@ -96,6 +91,16 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-16 (evening) to 17, M7 T8's checkpoint and T8b** (the PC left a minute into the
+  session; staged again ~8 h later; `m7a`'s notes and log in the user's `clients/out/win/`). The
+  hand test triaged (design §7.63), the review list read with the user, a lighter sound process
+  chosen (shared #1719: the ledger, the press sample, a Sounds line); "distribute the work across
+  subagents": two read-only readers, the ledger's and the docs' agents, five fixers one at a time
+  (the log's "M7 T8b"); `MCL-STUB-8` lifted besides; after `master`'s merge (#1719, #1720) the
+  University's and the Shipyard's press samples and the ledger's five rows built. Gates: check.sh
+  whole (coverage 100 %), the scoped verify `--with-original-data` passed, `exe.py sounds
+  --check`. Next: the kit `m7b`.
+
 - **2026-12-16 (night), M7 T8's reviewers and fixes; `TWN-STUB-23`** (the user: T8 kept whole,
   sub-agents used efficiently; T6e after T8; the inbox's `TWN-STUB-23` beside it; the originals
   staged from the user's machine at the start; the baseline's light gates passed). The session
@@ -113,13 +118,3 @@ lane HANDOFF's (three sessions).
   wood 5 to 15, the session's call), re-pinned, its window file run again byte for byte; three
   play games again exact; the gates (the log's "M7 T7c2 and T7c3"). Slip: `git log`/`status`
   ran in the user's repo folder **again** (no new lock).
-
-- **2026-12-15 (evening), M7 T7c1** (the build's visit, `MCL-STUB-205`, cut by the user at its
-  start: T7c1 now; T7c2 play's host and T7c3 the town game's line later, together; the
-  originals staged from the user's machine at the start). #1694 found merged; the VM restarted
-  during the setup (CI green on `master` f33eb08 stood for the baseline). One worker: both
-  builds recorded twice under Wine (the boxes at Build over the show's first draw, the garrison
-  hero's first, each Academy box's level-up after it; the dissolve from the last close; no hover
-  at the show's end after a visit), `Screen::build_visit`, the replay's `build_visit` and kept
-  bars; check.sh whole, 67 drawn town sequences exact. Slip at the start: `git log`/`status`/
-  `branch` ran in the user's repo folder **again** (no new lock).
