@@ -385,6 +385,26 @@ thieves = "TPTav02.def"
 cancel = "iCancel.def"
 clip = "Tavern.bik"
 
+[market]
+resources_background = "TPMrkReS.pcx"
+transfer_background = "TPMrkPtS.pcx"
+title_font = "bigfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+resources = "resource.def"
+flags = "crest58.def"
+frame = "TPMrkSe1.pcx"
+recipient_frame = "TPMrkSe2.pcx"
+trade = "TPMrkB.def"
+max = "TPMrkBu6.def"
+to_resources = "TPMrkBu5.def"
+to_transfer = "TPMrkBu1.def"
+to_artifacts = "TPMrkBu2.def"
+to_creatures = "TPMrkBu4.def"
+ok = "iOk6432.def"
+status = "StatBar.pcx"
+bar = { id = 6, at = [231, 490], size = [137, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
+
 [book]
 schools = ["air", "fire", "water", "earth"]
 ribbons = ["SPLEVA.def", "SPLEVF.def", "SPLEVW.def", "SPLEVE.def"]
@@ -493,6 +513,9 @@ fn loads_a_layout_and_places_its_tiles() {
             "IAM011.DEF",
             "IBUY30.DEF",
             "ICANCEL.DEF",
+            // Since E24 M6 T6d1 the market window's.
+            "IGPCRDIV.DEF",
+            "IOK6432.DEF",
             "IOKAY.DEF",
             "ITGFLAGS.DEF",
             "ITPA.DEF",
@@ -504,12 +527,23 @@ fn loads_a_layout_and_places_its_tiles() {
             "RESOURCE.DEF",
             "SECSK82.DEF",
             "SECSKILL.DEF",
+            "SLIDER.PCX",
             "SLIDERV.PCX",
             "SMALFONT.FNT",
             "SPELLSCR.DEF",
             "STATBAR.PCX",
             "TPGATE.PCX",
             "TPGATES.PCX",
+            "TPMRKB.DEF",
+            "TPMRKBU1.DEF",
+            "TPMRKBU2.DEF",
+            "TPMRKBU4.DEF",
+            "TPMRKBU5.DEF",
+            "TPMRKBU6.DEF",
+            "TPMRKPTS.PCX",
+            "TPMRKRES.PCX",
+            "TPMRKSE1.PCX",
+            "TPMRKSE2.PCX",
             "TPSHIP.PCX",
             "TPSHIPBK.PCX",
             // Since E24 M6 T6c1b the tavern dialog's.

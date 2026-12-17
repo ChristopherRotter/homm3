@@ -1696,3 +1696,30 @@ recruit = "TPTav01.def"
 thieves = "TPTav02.def"
 cancel = "iCancel.def"
 clip = "Tavern.bik"
+
+# The market window (E24 M6 T6d1, design-m6 §6.37: `market_window_run` 0x5EA130, one dialog a
+# screen, 601 x 593 at (100, 3); screen 0 `market_resources_create` 0x5DF5F0, screen 1
+# `market_transfer_create` 0x5E16C0): the screens' backgrounds, the fonts, the resources' pictures
+# and the recipients' flags, the frames of a pick, Trade, Max, the screens' buttons (to screen 0,
+# 1, 2, 4), OK, the status line's picture and the bar (a horizontal bar not blue at (231, 490),
+# `iGPCrDiv.def`'s 16-pixel buttons over `slider.pcx`, no page).
+[market]
+resources_background = "TPMrkReS.pcx"
+transfer_background = "TPMrkPtS.pcx"
+title_font = "bigfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+resources = "resource.def"
+flags = "crest58.def"
+frame = "TPMrkSe1.pcx"
+recipient_frame = "TPMrkSe2.pcx"
+trade = "TPMrkB.def"
+# Max: its frames drawn by their names from `TPMrkB.def`'s (h3_map_view::batch::FRAMES_BY_NAME).
+max = "TPMrkBu6.def"
+to_resources = "TPMrkBu5.def"
+to_transfer = "TPMrkBu1.def"
+to_artifacts = "TPMrkBu2.def"
+to_creatures = "TPMrkBu4.def"
+ok = "iOk6432.def"
+status = "StatBar.pcx"
+bar = { id = 6, at = [231, 490], size = [137, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }

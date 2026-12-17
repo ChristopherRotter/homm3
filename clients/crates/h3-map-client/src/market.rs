@@ -1,0 +1,474 @@
+//! `market`: the map's Trading Post's window drawn from the engine's view (E24 M6 T6d1,
+//! `docs/epics/E24-design-m6.md` §6.37), for its recordings (`h3map.py market`, the runbook's "The
+//! market"): a situation's map begun by the engine as the creature dialog's
+//! (`crate::creature::begin`), Red's hero stepped one tile onto a Trading Post by the engine's
+//! `MoveHero` (`crate::army::stepped`), then the engine's open market laid out
+//! (`h3_map_view::market::open`, in Red's colours at the window's place), then the inputs in their
+//! order: the mouse over a point or an item (the status line), a click (pressed and released
+//! there), a press and a release apart, the right button pressed and released, Enter and Escape.
+//! Each input over a point moves the mouse there first.
+//!
+//! The window's answers are the engine's, played in-process: Trade's `MarketAnswer::Trade` or
+//! `Transfer`, OK's `Leave`, each listed (`command <Debug>`, `refused <text>`). Drawn alone on a
+//! black screen, in the original's profile, while it is open: the boxes listed (`box <x> <y>
+//! <width> <height>`), the screen (`screen <n>`), the picks (`picks <given|-> <wanted|->`), the
+//! bar (`amount <amount> <most>`) and the status line (`status <text>`); closed: `answer closed`
+//! and each player's treasury after (`treasury <colour> <seven amounts>`); each player's before the
+//! inputs first (`before <colour> <seven amounts>`).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use h3_contracts::PlayerId;
+use h3_game::{Actor, NoopSink};
+use h3_map_view::batch::{self, Batch};
+use h3_map_view::compose::compose;
+use h3_map_view::market::{self, After, Answer, Open};
+use h3_map_view::scene::{Draw, Scene};
+use h3_protocol::map::game::{command_to_engine, observe, reject};
+use h3_protocol::wire::game::GameCommand;
+use h3_render::Bugs;
+use h3_ui::edit::{self, Scan};
+use h3_ui::market as ui;
+use h3_ui::ui::Item;
+
+use crate::army;
+use crate::creature::{Begun, begin};
+use crate::files;
+
+/// One input, in the order given.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Input {
+    /// The mouse over a point.
+    Hover(Spot),
+    /// The left button pressed and released at a point.
+    Click(Spot),
+    /// The left button pressed at a point.
+    Press(Spot),
+    /// The right button pressed at a point.
+    RightPress(Spot),
+    /// The left button released.
+    Release,
+    /// The right button released.
+    RightRelease,
+    /// A key pressed and released, by the original's scan code.
+    Key(Scan),
+}
+
+/// Where an input points: a point on the screen, an item's centre, or one of the bar's arrows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Spot {
+    /// A point on the screen.
+    At([i32; 2]),
+    /// An item's centre by its id.
+    Item(u16),
+    /// The bar's left (false) or right (true) arrow's centre.
+    Arrow(bool),
+}
+
+/// The command's options.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Options {
+    file: PathBuf,
+    step: [i8; 2],
+    hero: usize,
+    inputs: Vec<Input>,
+    install: PathBuf,
+    map: PathBuf,
+    packs: PathBuf,
+    out: PathBuf,
+}
+
+/// An item by its name: `trade`, `max`, `ok`, the screens' buttons (`resources`, `transfer`),
+/// `give:<r>` (the left panel's resource), `take:<r>` (screen 0's right panel's), `player:<k>`
+/// (screen 1's recipient), `background`.
+fn item(name: &str) -> Option<u16> {
+    let indexed = |prefix: &str, first: u16| {
+        let k = name
+            .strip_prefix(prefix)?
+            .parse::<u16>()
+            .ok()
+            .filter(|k| *k < 7)?;
+        Some(first + k)
+    };
+    indexed("give:", ui::GIVE)
+        .or_else(|| indexed("take:", ui::TAKE))
+        .or_else(|| indexed("player:", ui::RECIPIENTS))
+        .or(match name {
+            "trade" => Some(ui::TRADE),
+            "max" => Some(ui::MAX),
+            "ok" => Some(ui::OK),
+            "resources" => Some(ui::TO_SCREEN),
+            "transfer" => Some(ui::TO_SCREEN + 1),
+            "background" => Some(ui::BACKGROUND),
+            _ => None,
+        })
+}
+
+/// A spot by its text: an item's name, `bar-left`, `bar-right` or `<x>,<y>`.
+fn spot(text: &str) -> Result<Spot, String> {
+    match text {
+        "bar-left" => return Ok(Spot::Arrow(false)),
+        "bar-right" => return Ok(Spot::Arrow(true)),
+        _ => {}
+    }
+    if let Some(id) = item(text) {
+        return Ok(Spot::Item(id));
+    }
+    let number = |v: &str| {
+        v.parse::<i32>()
+            .map_err(|_| format!("market: `{text}` is no spot"))
+    };
+    match text.split(',').collect::<Vec<_>>()[..] {
+        [x, y] => Ok(Spot::At([number(x)?, number(y)?])),
+        _ => Err(format!("market: `{text}` is no spot")),
+    }
+}
+
+/// An input by its text: `hover:<spot>`, `click:<spot>`, `press:<spot>`, `rpress:<spot>`,
+/// `release`, `rrelease`, `key:<enter|escape>`.
+///
+/// # Errors
+/// A text not understood.
+pub fn input(text: &str) -> Result<Input, String> {
+    match text {
+        "release" => return Ok(Input::Release),
+        "rrelease" => return Ok(Input::RightRelease),
+        _ => {}
+    }
+    let (verb, arg) = text
+        .split_once(':')
+        .ok_or_else(|| format!("market: `{text}` is no input"))?;
+    Ok(match verb {
+        "hover" => Input::Hover(spot(arg)?),
+        "click" => Input::Click(spot(arg)?),
+        "press" => Input::Press(spot(arg)?),
+        "rpress" => Input::RightPress(spot(arg)?),
+        "key" => Input::Key(Scan::plain(match arg {
+            "enter" => edit::RETURN,
+            "escape" => edit::ESCAPE,
+            other => return Err(format!("market: no key `{other}`")),
+        })),
+        _ => return Err(format!("market: `{text}` is no input")),
+    })
+}
+
+impl Options {
+    /// Parses `<situation.toml> --step <up|down|left|right> --out <png> [--hero <k>] [--input
+    /// <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]`.
+    ///
+    /// # Errors
+    /// An argument not understood.
+    pub fn parse(args: &[String]) -> Result<Self, String> {
+        let (mut file, mut step, mut hero, mut inputs) = (None, None, 0, Vec::new());
+        let (mut install, mut map, mut packs, mut out) = (None, None, None, None);
+        let mut rest = args.iter();
+        while let Some(arg) = rest.next() {
+            if !arg.starts_with("--") && file.is_none() {
+                file = Some(PathBuf::from(arg));
+                continue;
+            }
+            let value = rest
+                .next()
+                .ok_or_else(|| format!("market: `{arg}` needs a value"))?;
+            match arg.as_str() {
+                "--step" => {
+                    step = Some(army::step(value).map_err(|e| e.replace("army", "market"))?);
+                }
+                "--hero" => {
+                    hero = value
+                        .parse()
+                        .map_err(|_| format!("market: `--hero {value}` is no number"))?;
+                }
+                "--input" => inputs.push(input(value)?),
+                "--install" => install = Some(PathBuf::from(value)),
+                "--map" => map = Some(PathBuf::from(value)),
+                "--packs" => packs = Some(PathBuf::from(value)),
+                "--out" => out = Some(PathBuf::from(value)),
+                other => return Err(format!("market: unexpected `{other}`")),
+            }
+        }
+        Ok(Self {
+            file: file.ok_or("market: which situation?")?,
+            step: step.ok_or("market: --step is required")?,
+            hero,
+            inputs,
+            install: install.unwrap_or_else(files::default_install),
+            map: map.unwrap_or_else(files::default_map),
+            packs: packs.unwrap_or_else(files::default_packs),
+            out: out.ok_or("market: --out is required")?,
+        })
+    }
+}
+
+/// Runs the command: what it printed, or the failure.
+#[must_use]
+pub fn run(options: &Options) -> ExitCode {
+    match draw(options) {
+        Ok(lines) => {
+            for line in lines {
+                println!("{line}");
+            }
+            ExitCode::SUCCESS
+        }
+        Err(message) => {
+            eprintln!("market: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// The point on the screen of `spot` in the open window.
+fn point(open: &Open, spot: Spot) -> Result<[i32; 2], String> {
+    let window = &open.window.window;
+    let [px, py] = window.dialog.place;
+    match spot {
+        Spot::At(at) => Ok(at),
+        Spot::Item(id) => window
+            .dialog
+            .item(id)
+            .and_then(Item::area)
+            .map(|([x, y], [w, h])| [px + x + w / 2, py + y + h / 2])
+            .ok_or_else(|| format!("the window shows no item {id}")),
+        Spot::Arrow(right) => {
+            let look = open.window.bar().look();
+            let [x, y] = look.at;
+            let half = look.button / 2;
+            let x = if right {
+                x + look.size[0] - half
+            } else {
+                x + half
+            };
+            Ok([px + x, py + y + look.size[1] / 2])
+        }
+    }
+}
+
+/// Where the window runs: the engine's game and the report's lines.
+struct Run<'a> {
+    begun: &'a mut Begun,
+    lines: Vec<String>,
+}
+
+impl Run<'_> {
+    /// `answer` played through: a command applied by the engine and the window given its view
+    /// after it; whether the window closed.
+    fn play(&mut self, open: &mut Open, answer: Answer) -> Result<bool, String> {
+        let Answer::Command(command) = answer else {
+            return Ok(false);
+        };
+        self.lines.push(format!("command {command:?}"));
+        if let Some(why) = self.apply(command)? {
+            self.lines.push(format!("refused {why}"));
+        }
+        Ok(open.after(&self.begun.view) == After::Closed)
+    }
+
+    /// `command` played by Red in the engine, its view taken again: the engine's refusal as the
+    /// wire's `GameReject` reads, none when it took it.
+    fn apply(&mut self, command: GameCommand) -> Result<Option<String>, String> {
+        let engine = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
+        let red = PlayerId::new(0);
+        let begun = &mut *self.begun;
+        let done = h3_game::apply(
+            &mut begun.state,
+            &begun.rules,
+            Actor::Player(red),
+            engine,
+            &mut NoopSink,
+        );
+        begun.view = observe(&begun.state, &begun.rules, h3_game::Viewer::Player(red));
+        Ok(done.err().map(|e| format!("{:?}", reject(e))))
+    }
+}
+
+/// The inputs given to `open` in their order, each answer played through `run`: whether the
+/// window closed.
+fn play(open: &mut Open, run: &mut Run<'_>, inputs: &[Input]) -> Result<bool, String> {
+    for input in inputs {
+        let answer = match input {
+            Input::Hover(spot) => {
+                open.moved(point(open, *spot)?);
+                Answer::Nothing
+            }
+            Input::Click(spot) => {
+                let at = point(open, *spot)?;
+                open.moved(at);
+                let pressed = open.press(at);
+                if run.play(open, pressed)? {
+                    return Ok(true);
+                }
+                open.release()
+            }
+            Input::Press(spot) => {
+                let at = point(open, *spot)?;
+                open.moved(at);
+                open.press(at)
+            }
+            Input::RightPress(spot) => {
+                open.moved(point(open, *spot)?);
+                Answer::Nothing
+            }
+            Input::Release => open.release(),
+            Input::RightRelease => open.right_release(),
+            Input::Key(scan) => {
+                let by = format!("{:#x}", scan.code);
+                let down = open.key(*scan, &by);
+                if run.play(open, down)? {
+                    return Ok(true);
+                }
+                open.key_up(&by)
+            }
+        };
+        if run.play(open, answer)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Each player's treasury in the engine's game, by its colour: `<word> <colour> <seven amounts>`.
+fn treasuries(begun: &Begun, word: &str) -> Vec<String> {
+    (begun.view.players.iter().zip(0_u8..))
+        .filter_map(|(p, id)| {
+            let treasury = begun.state.treasury(PlayerId::new(id))?;
+            let amounts = treasury.iter().map(u32::to_string).collect::<Vec<_>>();
+            Some(format!("{word} {} {}", p.colour, amounts.join(" ")))
+        })
+        .collect()
+}
+
+/// A pick as the report writes it.
+fn pick(pick: Option<usize>) -> String {
+    pick.map_or_else(|| "-".to_string(), |p| p.to_string())
+}
+
+fn draw(options: &Options) -> Result<Vec<String>, String> {
+    let mut begun = begin(
+        &options.file,
+        (&options.install, &options.packs),
+        options.hero,
+    )?;
+    army::stepped(&mut begun, options.step)?;
+    let layout = files::load_layout(&options.map)?;
+    let lods = files::read_archives(&options.install)?;
+    let archives = files::parse_archives(&lods)?;
+    let catalogue = crate::texts::catalogue(&options.install, &options.map, &archives)?;
+    let mut batch = Batch::default();
+    let bugs = Bugs::Original;
+    let mut open = market::open(&catalogue, &begun.view, (&layout.market, 0))
+        .ok_or_else(|| format!("no market drawn open: {:?}", begun.view.decision))?;
+    let mut lines = treasuries(&begun, "before");
+    let mut run = Run {
+        begun: &mut begun,
+        lines: Vec::new(),
+    };
+    let closed = play(&mut open, &mut run, &options.inputs)?;
+    lines.append(&mut run.lines);
+    let mut draws = Vec::new();
+    if closed {
+        lines.push("answer closed".into());
+        lines.extend(treasuries(&begun, "treasury"));
+    } else {
+        for [x, y, w, h] in open.boxes() {
+            lines.push(format!("box {x} {y} {w} {h}"));
+        }
+        let window = &open.window;
+        lines.push(format!("screen {}", window.screen().number()));
+        lines.push(format!(
+            "picks {} {}",
+            pick(window.given()),
+            pick(window.wanted())
+        ));
+        lines.push(format!("amount {} {}", window.amount(), window.most()));
+        lines.push(format!("status {}", window.status()));
+        draws = open
+            .draws(&layout.player_palette)
+            .into_iter()
+            .map(Draw::Dialog)
+            .collect();
+    }
+    let scene = Scene {
+        draws,
+        view: None,
+        cycles: Vec::new(),
+        flags: String::new(),
+        bugs,
+    };
+    for name in batch::names(&scene) {
+        let name = name.to_ascii_uppercase();
+        if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
+            continue;
+        }
+        let (_, data) = files::find(&archives, &name)?.ok_or(format!("{name}: in no archive"))?;
+        batch.add(&name, &data).map_err(|e| e.to_string())?;
+    }
+    let screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
+    write_png(&options.out, &h3_render::png::encode(&screen))?;
+    Ok(lines)
+}
+
+fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {
+    if let Some(dir) = out.parent() {
+        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    fs::write(out, png).map_err(|e| format!("{}: {e}", out.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(text: &str) -> Vec<String> {
+        text.split_whitespace().map(String::from).collect()
+    }
+
+    #[test]
+    fn the_options_parse() {
+        let o = Options::parse(&args(
+            "a.toml --step up --out x.png --hero 1 --input click:give:2 --input rpress:trade \
+             --input key:escape --input release --input hover:10,20 --input press:bar-right \
+             --input rrelease --input click:player:1 --input key:enter --input hover:bar-left \
+             --install i --map m --packs p",
+        ))
+        .unwrap();
+        assert_eq!(o.step, [0, -1]);
+        assert_eq!(o.hero, 1);
+        assert_eq!(o.inputs.len(), 10);
+        assert_eq!(o.inputs[0], Input::Click(Spot::Item(ui::GIVE + 2)));
+        assert_eq!(o.inputs[2], Input::Key(Scan::plain(edit::ESCAPE)));
+        assert_eq!(o.inputs[5], Input::Press(Spot::Arrow(true)));
+        assert_eq!(o.inputs[7], Input::Click(Spot::Item(ui::RECIPIENTS + 1)));
+        for bad in [
+            "a.toml --out x.png",
+            "a.toml --step up",
+            "--step up --out x.png",
+            "a.toml --step north --out x.png",
+            "a.toml --step up --out x.png --hero x",
+            "a.toml --step up --out x.png --input fly:1",
+            "a.toml --step up --out x.png --input click:give:7",
+            "a.toml --step up --out x.png --input click:give:x",
+            "a.toml --step up --out x.png --input click:1,2,3",
+            "a.toml --step up --out x.png --input key:f1",
+            "a.toml --step up --out x.png --input clickok",
+            "a.toml --step up --out x.png --what 1",
+            "a.toml --step",
+        ] {
+            assert!(Options::parse(&args(bad)).is_err(), "{bad}");
+        }
+        for name in [
+            "trade",
+            "max",
+            "ok",
+            "resources",
+            "transfer",
+            "background",
+            "take:6",
+        ] {
+            assert!(spot(name).is_ok(), "{name}");
+        }
+        assert_eq!(pick(None), "-");
+        assert_eq!(pick(Some(3)), "3");
+    }
+}

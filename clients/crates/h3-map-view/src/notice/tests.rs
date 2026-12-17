@@ -5,8 +5,8 @@ use alloc::vec::Vec;
 
 use h3_protocol::wire::game::{
     AltarWindow, Amount, Choice, ChoiceKind, HillFortState, HillFortWindow, Hire, HireSeen,
-    HireTarget, LevelUp, MarketSeen, MarketWindow, ObjectRef, Offer, OfferKind, Pos, PrimarySkill,
-    UniversitySeen, UniversityVisit,
+    HireTarget, LevelUp, MarketScreen, MarketSeen, MarketWindow, ObjectRef, Offer, OfferKind, Pos,
+    PrimarySkill, UniversitySeen, UniversityVisit,
 };
 
 const ANCHOR: Pos = Pos {
@@ -228,6 +228,26 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
                 answer: MarketAnswer::Leave {},
             }),
         ),
+        // E24 M6 T6d1: a Trading Post's, its window hosted.
+        (
+            Decision::Market {
+                market: MarketWindow {
+                    hero: Some(0),
+                    place: MarketSeen::Object { object: OBJECT },
+                    screens: vec![MarketScreen::Trade, MarketScreen::Transfer],
+                    count: 5,
+                    trades: Vec::new(),
+                    sales: Vec::new(),
+                    stock: Vec::new(),
+                    artifact_sales: Vec::new(),
+                    recipients: Vec::new(),
+                },
+            },
+            Some(Notice::Trade),
+            Some(Answer::Market {
+                answer: MarketAnswer::Leave {},
+            }),
+        ),
         (
             Decision::Altar {
                 altar: AltarWindow {
@@ -282,6 +302,7 @@ fn each_notice_its_key() {
     }
     assert_eq!(Notice::Garrison.key(), "map.stub.garrison");
     assert_eq!(Notice::Visit.key(), "map.stub.visit");
+    assert_eq!(Notice::Trade.key(), "map.stub.trade");
     // The screens without a decision and a visit's notice (by its object's class): none a
     // decision's own notice.
     for (decision, notice, _) in decisions() {

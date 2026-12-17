@@ -11,6 +11,7 @@
       "recruit": "{Recruit}\n\nRecruiting creatures is not available yet. None are recruited.",
       "university": "{University}\n\nThe University is not available yet. No skill is learned.",
       "market": "{Marketplace}\n\nTrading is not available yet. Nothing is traded.",
+      "trade": "{Trading Post}\n\nThe trading window could not open. Nothing is traded.",
       "altar": "{Altar of Sacrifice}\n\nThe Altar of Sacrifice is not available yet. Nothing is sacrificed.",
       "hill-fort": "{Hill Fort}\n\nUpgrading creatures is not available yet. None are upgraded.",
       "tavern": "{Tavern}\n\nThe Tavern is not available yet. No hero is hired.",

@@ -1,0 +1,398 @@
+# The map's Trading Post's window (E24 M6 T6d1; docs/epics/E24-design-m6.md §6.37; the runbook's
+# "The market"): each a situation of this folder (Red's one hero stepped by `step` onto a Trading
+# Post), then `inputs` in their order (`h3-map-view market`'s: `hover`, `click`, `press`, `rpress`
+# a spot, an item's name (`trade`, `max`, `ok`, `resources`, `transfer`, `background`),
+# `give:<r>`, `take:<r>`, `player:<k>`, `bar-left`, `bar-right` or `x,y` from the window's corner;
+# `release`, `rrelease`; `key` enter or escape), the frozen clock stepped after each; `pointer`
+# "keep" leaves it at the last spot (its cursor's square masked), else parked off the screen (off
+# the window: the status line emptied). `differing` the pixels inside the box ours draws
+# otherwise; `closed` an entry whose inputs close the window, compared by Red's treasury after and
+# each colour's change. drawn.txt holds ours' digests (`--record`).
+
+[[window]]
+id = "open"
+situation = "market-post"
+step = "up"
+differing = 0
+why = "As it opens: screen 0, nothing picked (Trade, Max and the bar disabled, the pair's items hidden, the trader's welcome GENRLTXT 164), the transfer's button shown, the artifacts' and the creatures' hidden (kind 1); the status line empty with the pointer parked off the window."
+
+[[window]]
+id = "hover-give"
+situation = "market-post"
+step = "up"
+inputs = ["hover:give:0"]
+pointer = "keep"
+differing = 0
+why = "The left panel's wood: its name in the status line, the frame still hidden (it takes the mouse hidden)."
+
+[[window]]
+id = "hover-take"
+situation = "market-post"
+step = "up"
+inputs = ["hover:take:6"]
+pointer = "keep"
+differing = 0
+why = "The right panel's gold: its name."
+
+[[window]]
+id = "hover-trade"
+situation = "market-post"
+step = "up"
+inputs = ["hover:trade"]
+pointer = "keep"
+differing = 0
+why = "Trade disabled: its hint (Help.txt 595) all the same."
+
+[[window]]
+id = "hover-max"
+situation = "market-post"
+step = "up"
+inputs = ["hover:max"]
+pointer = "keep"
+differing = 0
+why = "Max disabled: Help.txt 596."
+
+[[window]]
+id = "hover-transfer"
+situation = "market-post"
+step = "up"
+inputs = ["hover:transfer"]
+pointer = "keep"
+differing = 0
+why = "The transfer's button: Help.txt 597."
+
+[[window]]
+id = "hover-ok"
+situation = "market-post"
+step = "up"
+inputs = ["hover:ok"]
+pointer = "keep"
+differing = 0
+why = "OK: Help.txt 600."
+
+[[window]]
+id = "hover-bar"
+situation = "market-post"
+step = "up"
+inputs = ["hover:trade", "hover:300,498"]
+pointer = "keep"
+differing = 0
+why = "Then the disabled bar: no hint, the line emptied."
+
+[[window]]
+id = "hover-off"
+situation = "market-post"
+step = "up"
+inputs = ["hover:give:0", "hover:650,300"]
+pointer = "keep"
+differing = 0
+why = "Then off the window: none's hint, the line emptied."
+
+[[window]]
+id = "given"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0"]
+differing = 0
+why = "Wood given: its frame; the right panel's rates against wood (n/a for wood itself, 1/7, 1/3, 75 for gold); no pair yet."
+
+[[window]]
+id = "wanted"
+situation = "market-post"
+step = "up"
+inputs = ["click:take:6"]
+differing = 0
+why = "Gold wanted alone: its frame; no rates (nothing given)."
+
+[[window]]
+id = "pair"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6"]
+differing = 0
+why = "Wood for gold: the offer (GENRLTXT 158: 75 units for 1 unit), Trade, Max and the bar enabled, the pair's pictures and amounts 0."
+
+[[window]]
+id = "pair-same"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:0"]
+differing = 0
+why = "Wood for wood: no pair (the controls disabled, the pair's items hidden, the welcome), n/a under the wanted wood."
+
+[[window]]
+id = "pair-again"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "click:give:2"]
+differing = 0
+why = "Then ore given: the pair ore for gold, the rates against ore."
+
+[[window]]
+id = "max"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "click:max"]
+differing = 0
+why = "Max: the whole wood (20) for 1 500 gold, the thumb at the end."
+
+[[window]]
+id = "bar-right"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:6", "click:take:1", "click:bar-right", "click:bar-right"]
+differing = 0
+why = "Gold for mercury (1 667 for 1, most 11): the bar's right arrow twice, 3 334 gold for 2 mercury."
+
+[[window]]
+id = "bar-left"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "click:max", "click:bar-left"]
+differing = 0
+why = "Max, then the left arrow: 19 wood."
+
+[[window]]
+id = "bar-track"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "click:300,498"]
+differing = 0
+why = "A press in the track: the thumb dragged to the mouse, the amount its tick."
+
+[[window]]
+id = "trade"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "click:max", "click:trade"]
+differing = 0
+why = "Trade: 20 wood for 1 500 gold, the picks cleared, the trader's bargain (163), the counts after."
+
+[[window]]
+id = "trade-zero"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "click:trade"]
+differing = 0
+why = "Trade at 0: nothing."
+
+[[window]]
+id = "poor"
+situation = "market-poor"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "click:max"]
+differing = 0
+why = "Nothing to give: the pair at a most of 0, Max 0, Trade enabled."
+
+[[window]]
+id = "press-trade"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "press:trade"]
+differing = 0
+why = "Trade held down (its frame 1)."
+
+[[window]]
+id = "press-max"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "press:max"]
+differing = 0
+why = "Max held down: `TPMrkB.def`'s frame 4 (a frame by its name, `TPMrkBu6.def`'s own unused)."
+
+[[window]]
+id = "press-disabled"
+situation = "market-post"
+step = "up"
+inputs = ["press:trade"]
+differing = 0
+why = "Trade disabled: the press nothing."
+
+[[window]]
+id = "rpress-trade"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "rpress:trade"]
+differing = 0
+why = "A right press on Trade: nothing (no item has a right-click text)."
+
+[[window]]
+id = "rpress-give"
+situation = "market-post"
+step = "up"
+inputs = ["rpress:give:0"]
+differing = 0
+why = "A right press on a resource: nothing."
+
+[[window]]
+id = "trade-closed"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "click:max", "click:trade", "click:ok"]
+closed = true
+why = "Closed after a trade: Red's treasury 0 wood, 21 500 gold."
+
+[[window]]
+id = "leave-enter"
+situation = "market-post"
+step = "up"
+inputs = ["key:enter"]
+closed = true
+why = "Enter: OK's close, nothing traded."
+
+[[window]]
+id = "leave-escape"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "key:escape"]
+closed = true
+why = "Escape: OK's close with a pair picked, nothing traded."
+
+[[window]]
+id = "transfer"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer"]
+differing = 0
+why = "The transfer's button: screen 1 (`TPMrkPtS.pcx`), Blue's and Green's rows (their flags and names), the rest hidden, nothing picked (Trade, Max and the bar disabled, the trader's welcome GENRLTXT 168), the resources' button shown, the artifacts' hidden."
+
+[[window]]
+id = "transfer-hover-player"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "hover:player:1"]
+pointer = "keep"
+differing = 0
+why = "Green's row: GENRLTXT 198 with the colour's name."
+
+[[window]]
+id = "transfer-hover-empty"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "hover:player:1", "hover:player:2"]
+pointer = "keep"
+differing = 0
+why = "Then a row past the recipients (taking no mouse): the background's none, the line emptied."
+
+[[window]]
+id = "transfer-hover-resources"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "hover:resources"]
+pointer = "keep"
+differing = 0
+why = "The resources' button: Help.txt 605."
+
+[[window]]
+id = "transfer-hover-trade"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "hover:trade"]
+pointer = "keep"
+differing = 0
+why = "Trade disabled: Help.txt 603."
+
+[[window]]
+id = "transfer-hover-ok"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "hover:ok"]
+pointer = "keep"
+differing = 0
+why = "OK: Help.txt 607."
+
+[[window]]
+id = "transfer-resource"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "click:give:3"]
+differing = 0
+why = "Sulfur given alone: its frame, no pair."
+
+[[window]]
+id = "transfer-player"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "click:player:0"]
+differing = 0
+why = "Blue picked alone: its frame, no pair."
+
+[[window]]
+id = "transfer-pair"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "click:give:3", "click:player:1"]
+differing = 0
+why = "Sulfur to Green: the gift (GENRLTXT 166), the controls enabled, sulfur's picture, Green's flag and name under it, the amount 0."
+
+[[window]]
+id = "transfer-max"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "click:give:3", "click:player:1", "click:max"]
+differing = 0
+why = "Max: the whole sulfur (10)."
+
+[[window]]
+id = "transfer-bar"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "click:give:6", "click:player:0", "click:bar-right", "click:bar-right", "click:bar-right"]
+differing = 0
+why = "Gold to Blue, the right arrow three times: 3 gold."
+
+[[window]]
+id = "transfer-trade"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "click:give:3", "click:player:1", "click:max", "click:trade"]
+differing = 0
+why = "Trade: 10 sulfur to Green, the picks cleared, the trader's words after (167), sulfur's count 0."
+
+[[window]]
+id = "transfer-closed"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "click:give:3", "click:player:1", "click:max", "click:trade", "click:ok"]
+closed = true
+why = "Closed after the transfer: Red's 0 sulfur, Green's 10 more."
+
+[[window]]
+id = "transfer-back"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "click:give:3", "click:resources"]
+differing = 0
+why = "Back to screen 0: nothing picked, the welcome."
+
+[[window]]
+id = "trade-transfer"
+situation = "market-post"
+step = "up"
+inputs = ["click:give:0", "click:take:6", "click:max", "click:trade", "click:transfer"]
+differing = 0
+why = "A trade on screen 0, then screen 1: its welcome (the trade's flag cleared by the screen's button), the counts after the trade."
+
+[[window]]
+id = "transfer-poor"
+situation = "market-poor"
+step = "up"
+inputs = ["click:transfer", "click:give:0", "click:player:0", "click:max"]
+differing = 0
+why = "Nothing to give: the pair at a most of 0."
+
+[[window]]
+id = "transfer-press-resources"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "press:resources"]
+differing = 0
+why = "The resources' button held down."
+
+[[window]]
+id = "transfer-escape"
+situation = "market-post"
+step = "up"
+inputs = ["click:transfer", "click:give:6", "key:escape"]
+closed = true
+why = "Escape on screen 1: OK's close, nothing given."

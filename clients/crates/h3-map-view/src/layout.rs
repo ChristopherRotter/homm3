@@ -100,6 +100,9 @@ pub struct AdventureLayout {
     /// The tavern dialog (E24 M6 T6c1b, design-m6 §6.34: `tavern_dialog_create` 0x5D70B0, shared
     /// with the town screen's Tavern).
     pub tavern: h3_ui::tavern::TavernLayout,
+    /// The market window (E24 M6 T6d1, design-m6 §6.37: `market_window_run` 0x5EA130, its screens
+    /// 0 and 1; shared with the town screen's Marketplace).
+    pub market: h3_ui::market::MarketLayout,
     /// The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_create`
     /// 0x5541A0 at 0x401FEA, the adventure dialog's item 38): its box, font, colour and alignment;
     /// its picture the status bar's (`AdRollvr.pcx`). None: no edit drawn.
@@ -411,6 +414,29 @@ impl AdventureLayout {
             (t.recruit.as_str(), ".DEF"),
             (t.thieves.as_str(), ".DEF"),
             (t.cancel.as_str(), ".DEF"),
+        ]);
+        // The market window (E24 M6 T6d1): its screens 0 and 1.
+        let k = &self.market;
+        out.extend([
+            (k.resources_background.as_str(), ".PCX"),
+            (k.transfer_background.as_str(), ".PCX"),
+            (k.title_font.as_str(), ".FNT"),
+            (k.font.as_str(), ".FNT"),
+            (k.font_palette.as_str(), ".PAL"),
+            (k.resources.as_str(), ".DEF"),
+            (k.flags.as_str(), ".DEF"),
+            (k.frame.as_str(), ".PCX"),
+            (k.recipient_frame.as_str(), ".PCX"),
+            (k.trade.as_str(), ".DEF"),
+            (k.max.as_str(), ".DEF"),
+            (k.to_resources.as_str(), ".DEF"),
+            (k.to_transfer.as_str(), ".DEF"),
+            (k.to_artifacts.as_str(), ".DEF"),
+            (k.to_creatures.as_str(), ".DEF"),
+            (k.ok.as_str(), ".DEF"),
+            (k.status.as_str(), ".PCX"),
+            (k.bar.def.as_str(), ".DEF"),
+            (k.bar.track.as_str(), ".PCX"),
         ]);
         // The message box's (E24 M4 T1a).
         let m = &self.message;

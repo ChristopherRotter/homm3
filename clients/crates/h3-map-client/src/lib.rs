@@ -45,6 +45,8 @@ mod hero_play;
 mod hidden;
 pub mod host;
 pub mod hot_seat;
+pub mod market;
+mod market_play;
 pub mod meeting;
 mod meeting_play;
 mod paint;

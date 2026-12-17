@@ -51,7 +51,8 @@ pub enum Notice {
     /// A University (GAM-DEC-006): since E24 M6 T6b play hosts its dialog in its place
     /// (`Question::window`, `crate::university`), the notice a fallback where it does not lay out.
     University,
-    /// A market (GAM-DEC-011).
+    /// A market (GAM-DEC-011) whose window play does not draw yet: a Black Market's, a
+    /// Freelancer's Guild's (E24 M6 T6d2, T6d3).
     Market,
     /// An Altar of Sacrifice (GAM-DEC-012).
     Altar,
@@ -77,11 +78,15 @@ pub enum Notice {
     /// `MCL-STUB-109`): the engine refuses both until E12 T34 (`ADV-STUB-19`), so play shows this
     /// at the book's close on either and sends no cast.
     World,
+    /// A market whose every screen play draws (GAM-DEC-011; E24 M6 T6d1, design-m6 §6.37: a
+    /// Trading Post's, `crate::market::drawn`): play hosts its window in its place
+    /// (`Question::window`, `h3_ui::market`), the notice a fallback where it does not open.
+    Trade,
 }
 
 /// The string catalogue's keys the notices show (the map client's own texts, `clients/text/map/`),
 /// in [`Notice::ALL`]'s order.
-pub const KEYS: [&str; 18] = [
+pub const KEYS: [&str; 19] = [
     "map.stub.hero",
     "map.stub.town",
     "map.stub.book",
@@ -100,11 +105,12 @@ pub const KEYS: [&str; 18] = [
     "map.stub.visit",
     "map.stub.town-window",
     "map.stub.world",
+    "map.stub.trade",
 ];
 
 impl Notice {
     /// Every notice, in its keys' order ([`KEYS`]).
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::Hero,
         Self::Town,
         Self::Book,
@@ -123,6 +129,7 @@ impl Notice {
         Self::Visit,
         Self::TownWindow,
         Self::World,
+        Self::Trade,
     ];
 
     /// The screens without a decision (the module's documentation): their notices are laid out
@@ -150,9 +157,10 @@ impl Notice {
     /// none for a question or choice the view asks
     /// (`crate::engine::visits::opened`: since E24 M5 T6e1 a guarded object's, a mine's, a bank's
     /// and a dwelling's guards' fight too; since E24 M5 T8 one it does not ask on its object is
-    /// [`Notice::Visit`], by the object's class) and a level-up (its dialog's).
+    /// [`Notice::Visit`], by the object's class) and a level-up (its dialog's); since E24 M6 T6d1
+    /// a market whose every screen play draws [`Notice::Trade`] (hosted), another [`Notice::Market`].
     #[must_use]
-    pub const fn of(decision: &Decision) -> Option<Self> {
+    pub fn of(decision: &Decision) -> Option<Self> {
         Some(match decision {
             Decision::Offer { .. } => return None,
             // A walk in progress (protocol v112, F5) is the walk's own: no notice.
@@ -165,6 +173,7 @@ impl Notice {
             Decision::Hire { .. } => Self::Recruit,
             Decision::Exchange { .. } => Self::Garrison,
             Decision::Tavern { .. } => Self::Tavern,
+            Decision::Market { market } if crate::market::drawn(market) => Self::Trade,
             Decision::Market { .. } => Self::Market,
             Decision::Altar { .. } => Self::Altar,
             Decision::HillFort { .. } => Self::HillFort,

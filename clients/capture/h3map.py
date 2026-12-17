@@ -191,6 +191,16 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       square masked when kept); closed: the hero's skills and the treasury after. `ok`,
       `CHANGED`, `new`; `--record` and `--drawn` as recruit's. <dir> defaults to
       clients/out/university.
+  h3map.py market [--only <id>] [--out <dir>] [--record] [--drawn]
+      the map's Trading Post's window (E24 M6 T6d1; clients/map/market/set.toml; the runbook's
+      "The market"): each recording's situation staged, Red's one hero stepped by the arrow key
+      onto the post, the clock frozen at the window's screen 0, then the entry's inputs
+      (`h3-map-view market`'s: hover, click, press, rpress, release, rrelease, key; a point from
+      the window's corner, an item's name, `give:<r>`, `take:<r>`, `player:<k>`, `bar-left`,
+      `bar-right`), the frozen clock stepped after each, the pointer parked or kept. Open: the
+      screen compared inside the box with ours (the cursor's square masked when kept); closed:
+      Red's treasury after and each colour's change. `ok`, `CHANGED`, `new`; `--record` and
+      `--drawn` as recruit's. <dir> defaults to clients/out/market.
   h3map.py tavern [--only <id>] [--out <dir>] [--record] [--drawn]
       the map's tavern dialog (E24 M6 T6c1b; clients/map/tavern/set.toml; the runbook's "The
       tavern"): each recording's situation staged, the engine's two offers (ours' first lines)
@@ -2659,6 +2669,9 @@ def run_drawn(rest):
         un_failed, un_broken = drawn_university(base / "university", record)
         failed += un_failed
         broken += un_broken
+        mk_failed, mk_broken = drawn_market(base / "market", record)
+        failed += mk_failed
+        broken += mk_broken
         tv_failed, tv_broken = drawn_tavern(base / "tavern", record)
         failed += tv_failed
         broken += tv_broken
@@ -6392,6 +6405,340 @@ def run_university(rest):
         write_university_digests(digests)
     return 1 if failed else 0
 
+# The market window of a map Trading Post (E24 M6 T6d1, `map-client-sub1`; docs/epics/
+# E24-design-m6.md §6.37; the runbook's "The market"): its recordings' list and situations, the
+# digests of ours, the captures' folder (local).
+MARKET = CLIENTS / "map/market"
+OUT_MARKET = CLIENTS / "out/market"
+# Its items by the inputs' names (h3-map-view market's): Trade, Max, OK, the screens' buttons, the
+# background; `give:<r>` the left panel's frame of resource r, `take:<r>` screen 0's right one's,
+# `player:<k>` screen 1's recipient k; `bar-left` and `bar-right` the bar's arrows.
+MARKET_ITEMS_BY_NAME = {"trade": 5, "max": 7, "ok": 0x7802, "resources": 16, "transfer": 17,
+                        "background": 0}
+MARKET_INDEXED = {"give": 28, "take": 63, "player": 70}
+MARKET_KEY_NAMES = {"id", "situation", "step", "inputs", "pointer", "differing", "closed",
+                    "why"}
+
+
+def market_entries(only=None):
+    """The recordings of clients/map/market/set.toml (or the one `only`), checked."""
+    entries = tomllib.loads((MARKET / "set.toml").read_text())["window"]
+    for e in entries:
+        extra = set(e) - MARKET_KEY_NAMES
+        if extra or e["step"] not in ARMY_STEPS:
+            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)}, or no such step")
+        for step in e.get("inputs", []):
+            verb, _, arg = step.partition(":")
+            if verb not in UNIVERSITY_VERBS or (verb in ("release", "rrelease")) != (
+                    step in ("release", "rrelease")) or (
+                    verb == "key" and arg not in UNIVERSITY_KEYS):
+                raise ValueError(f"{e['id']}: `{step}` is no input")
+        if e.get("pointer", "park") not in ("park", "keep"):
+            raise ValueError(f"{e['id']}: `pointer` is park or keep")
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no market `{only}` in clients/map/market/set.toml")
+    return entries
+
+
+def market_point(mem, corner, spot):
+    """The screen's point of an input's `spot` in the original's market window at `corner`: an
+    item's centre by name, a panel's or a recipient's frame by `give:<r>`, `take:<r>`,
+    `player:<k>`, the bar's arrows (`bar-left`, `bar-right`: 8 in from its ends), or `x,y` from
+    the window's corner."""
+    if spot in MARKET_ITEMS_BY_NAME:
+        return h3adv.item_centre(mem, MARKET_ITEMS_BY_NAME[spot])
+    name, _, index = spot.partition(":")
+    if name in MARKET_INDEXED and index.isdigit():
+        return h3adv.item_centre(mem, MARKET_INDEXED[name] + int(index))
+    if spot in ("bar-left", "bar-right"):
+        x, y, width, height = next(i["box"] for i in mem.dialog_items()
+                                   if i["id"] == h3mem.MARKET_SLIDER)
+        return (x + width - 8 if spot == "bar-right" else x + 8), y + height // 2
+    x, y = (int(v) for v in spot.split(","))
+    return corner[0] + x, corner[1] + y
+
+
+def market_treasuries(mem, colours):
+    """Each of `colours`' treasuries in the original's game, `<seven amounts>` by colour."""
+    return {c: " ".join(str(v) for v in mem.player(c)["resources"].values()) for c in colours}
+
+
+def market_capture(entry, out, colours):
+    """One recording (E24 M6 T6d1): the situation staged, Red's one hero stepped by the arrow key
+    onto the Trading Post, the clock frozen once its window shows (screen 0's dialog), the
+    pointer parked; each input given and the frozen clock stepped after it. Returns the screen
+    (dumped, `market.xwd`), the topmost box (None once closed), the pointer kept over it (None
+    when parked), `colours`' treasuries before the inputs and once closed after them, and the
+    window's corner."""
+    game, mem, _, _ = stage(MARKET / f"{entry['situation']}.toml", out)
+    buttons = []
+    try:
+        player = mem.player(mem.current_player())
+        if len(player["heroes"]) != 1:
+            raise ValueError(f"{entry['id']}: Red has {len(player['heroes'])} heroes, not one")
+        game.move(*CREATURE_PARK)
+        game.key(ARMY_STEPS[entry["step"]], 0.5)
+        h3adv.wait_for(lambda: (mem.market() or {}).get("shown") == 0,
+                       lambda: f"{entry['id']}: the market ({mem.dialog()})", limit=15.0)
+        time.sleep(0.5)
+        game.clock("freeze")
+        creature_settle(game)
+        corner = mem.dialog()["box"][:2]
+        before = market_treasuries(mem, colours)
+        pointer = None
+        for step in entry.get("inputs", []):
+            verb, _, arg = step.partition(":")
+            if verb in ("hover", "click", "press", "rpress"):
+                pointer = market_point(mem, corner, arg)
+                game.move(*pointer)
+                time.sleep(0.2)
+                if verb == "click":
+                    h3drive.run("xdotool", "click", "1")
+                elif verb in ("press", "rpress"):
+                    button = "1" if verb == "press" else "3"
+                    h3drive.run("xdotool", "mousedown", button)
+                    buttons.append(button)
+            elif verb in ("release", "rrelease"):
+                button = "1" if verb == "release" else "3"
+                h3drive.run("xdotool", "mouseup", button)
+                buttons.remove(button)
+            else:
+                game.key(UNIVERSITY_KEYS[arg])
+            creature_settle(game)
+        if not buttons and (entry.get("pointer", "park") == "park" or pointer is None):
+            game.move(*CREATURE_PARK)
+            pointer = None
+            creature_settle(game)
+        top = mem.dialog() or {}
+        after = None
+        if entry.get("closed"):
+            if mem.market() is not None:
+                raise RuntimeError(f"{entry['id']}: the market did not close ({top})")
+            after = market_treasuries(mem, colours)
+        elif mem.market() is None:
+            raise RuntimeError(f"{entry['id']}: the market closed")
+        cap = game.settled()
+        game.dump(out / "market.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "market.xwd").read_bytes()), cap):
+            raise RuntimeError("the screen changed at the frozen clock")
+    finally:
+        for button in buttons:
+            h3drive.run("xdotool", "mouseup", button)
+        game.stop()
+    return cap, (None if entry.get("closed") else top["box"]), pointer, (before, after), corner
+
+
+def market_ours(entry, corner, png):
+    """Ours of `entry` (`h3-map-view market`, from the engine's view) into `png`, its inputs'
+    points from `corner` (the original's window's): its boxes (none once closed) and its lines."""
+    args = [str(MARKET / f"{entry['situation']}.toml"), "--step", entry["step"],
+            "--out", str(png)]
+    for step in entry.get("inputs", []):
+        args += ["--input", recruit_ours_input(step, corner)]
+    held = sum(1 if s.split(":")[0] in ("press", "rpress") else -1 if s in ("release", "rrelease")
+               else 0 for s in entry.get("inputs", []))
+    if entry.get("pointer", "park") == "park" and not held and not entry.get("closed"):
+        args += ["--input", f"hover:{CREATURE_PARK[0]},{CREATURE_PARK[1]}"]
+    done = run(MAP_VIEW, "market", *args)
+    boxes = [[int(v) for v in line.split()[1:]] for line in done.splitlines()
+             if line.startswith("box ")]
+    return boxes, [line for line in done.splitlines() if not line.startswith("box ")]
+
+
+def market_lines(lines, word):
+    """Ours' treasuries of `word` (`before` or `treasury`): `<seven amounts>` by colour."""
+    found = {}
+    for line in lines:
+        parts = line.split()
+        if parts[:1] == [word] and len(parts) == 9:
+            found[int(parts[1])] = " ".join(parts[2:])
+    return found
+
+
+def market_delta(before, after):
+    """`after` less `before`, each `<seven amounts>` by colour, as lists."""
+    return {c: [int(a) - int(b) for a, b in zip(after[c].split(), before[c].split())]
+            for c in after}
+
+
+def market_lines_digest(lines):
+    """The digest of ours once closed: its before and treasury lines, in order."""
+    text = "\n".join(line for line in lines if line.startswith(("before ", "treasury ")))
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def market_digest(screen, boxes, lines, pointer):
+    """The digest of ours: the pixels inside `boxes` in order (the cursor's square masked), or its
+    treasuries once closed."""
+    if not boxes:
+        return market_lines_digest(lines)
+    return creature_digest(split_masked(screen, pointer), boxes)
+
+
+def market_drawn_digests():
+    path = MARKET / "drawn.txt"
+    if not path.exists():
+        return {}
+    digests = {}
+    for line in path.read_text().splitlines():
+        if line and not line.startswith("#"):
+            ident, digest, corner, pointer = line.split()
+            digests[ident] = (digest, [int(v) for v in corner.split(",")],
+                              None if pointer == "-" else [int(v) for v in pointer.split(",")])
+    return digests
+
+
+def write_market_digests(digests):
+    lines = ["# Ours of each market window recorded (h3map.py market --record): the digest of the",
+             "# pixels inside its box (the cursor's square at a kept pointer masked) or, once",
+             "# closed, of its treasuries' lines; the original's window corner the inputs' points",
+             "# are from and the pointer kept (`-`: parked).",
+             "# `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|-`."]
+    for ident, (digest, corner, pointer) in sorted(digests.items()):
+        kept = "-" if pointer is None else f"{pointer[0]},{pointer[1]}"
+        lines.append(f"{ident} {digest} {corner[0]},{corner[1]} {kept}")
+    (MARKET / "drawn.txt").write_text("\n".join(lines) + "\n")
+
+
+def market_drawn_one(e, kept, out):
+    """Ours of entry `e` against its kept digest: `same` or `CHANGED`."""
+    boxes, lines = market_ours(e, kept[1], out / "ours.png")
+    if bool(e.get("closed")) != (not boxes):
+        return "CHANGED", None
+    ours = h3cap.png565(out / "ours.png")
+    digest = market_digest(ours, boxes, lines, kept[2])
+    return ("same" if digest == kept[0] else "CHANGED"), digest
+
+
+def drawn_market(base, record):
+    """`drawn` over the market's recordings (E24 M6 T6d1): each drawn by ours with the original's
+    corner drawn.txt keeps, its digest against the one kept; with `record` the digests written
+    again. Returns the count not the same and the count not drawn."""
+    digests = market_drawn_digests()
+    failed = broken = 0
+    for e in market_entries():
+        kept = digests.get(e["id"])
+        if kept is None:
+            print(f"market {e['id']}: not recorded (`market --only {e['id']} --record`)",
+                  flush=True)
+            failed += 1
+            broken += 1
+            continue
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            verdict, digest = market_drawn_one(e, kept, out)
+        except (RuntimeError, OSError) as err:
+            print(f"market {e['id']}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        failed += verdict != "same"
+        print(f"market {e['id']}: {verdict}", flush=True)
+        if digest is not None:
+            digests[e["id"]] = (digest, kept[1], kept[2])
+    if record and not broken:
+        write_market_digests(digests)
+    return failed, broken
+
+
+def market_closed(e, lines, before, after):
+    """A closing recording's verdict: Red's treasury after the same as ours, each other colour's
+    change the same as ours (a computer's start is the difficulty's, the original's and ours
+    alike or not: the change is the market's)."""
+    ours_before, ours_after = market_lines(lines, "before"), market_lines(lines, "treasury")
+    same = (set(ours_after) == set(after) and ours_after.get(0) == after.get(0)
+            and market_delta(ours_before, ours_after) == market_delta(before, after))
+    print(f"{e['id']}: the treasuries before {before} after {after} (ours before {ours_before} "
+          f"after {ours_after}), {lines}", flush=True)
+    return same
+
+
+def run_market(rest):
+    """`market` (E24 M6 T6d1): every recording of clients/map/market/set.toml (or one) shown in
+    the original and drawn by ours: open, the boxes the same and the differing pixels inside
+    against the entry's `differing`; closed, Red's treasury after and every colour's change. With
+    `--record` ours' digests written (drawn.txt); with `--drawn` ours alone against drawn.txt (no
+    Wine)."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_MARKET
+    drawn_only, record = "--drawn" in rest, "--record" in rest
+    digests = market_drawn_digests()
+    failed = 0
+    for e in market_entries(only):
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            if drawn_only:
+                kept = digests.get(e["id"])
+                if kept is None:
+                    print(f"{e['id']}: not recorded (`market --only {e['id']} --record`)",
+                          flush=True)
+                    failed += 1
+                    continue
+                verdict, _ = market_drawn_one(e, kept, out)
+                failed += verdict != "same"
+                print(f"{e['id']}: {verdict}", flush=True)
+                continue
+            _, first = market_ours({**e, "inputs": [], "closed": True}, list(h3_market_place()),
+                                   out / "colours.png")
+            colours = sorted(market_lines(first, "before"))
+            for attempt in (1, 2):
+                try:
+                    cap, top, pointer, (before, after), corner = market_capture(e, out, colours)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+            boxes, lines = market_ours(e, corner, out / "ours.png")
+        except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
+            failed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        np.save(out / "cap.npy", cap)
+        if e.get("closed"):
+            same = not boxes and market_closed(e, lines, before, after)
+            verdict = "ok" if same else "CHANGED"
+            failed += verdict != "ok"
+            print(f"{e['id']}: {verdict}", flush=True)
+            if record and same:
+                digests[e["id"]] = (market_lines_digest(lines), corner, None)
+            continue
+        ours = h3cap.png565(out / "ours.png")
+        mine, theirs = split_masked(ours, pointer), split_masked(cap, pointer)
+        inside = np.zeros(cap.shape, dtype=bool)
+        for x, y, w, h in boxes:
+            inside[y:y + h, x:x + w] = True
+        differ = (theirs != mine) & inside
+        n = int(differ.sum())
+        same = bool(boxes) and boxes[0][:2] == corner and boxes[-1] == top
+        where = ""
+        if n:
+            ys, xs = np.nonzero(differ)
+            where = f" in ({xs.min()}, {ys.min()}) to ({xs.max()}, {ys.max()})"
+        print(f"{e['id']}: {n} differing{where}, top box {top}"
+              f"{'' if same else f' (ours {boxes})'}, {lines}", flush=True)
+        recorded = e.get("differing")
+        verdict = "new" if recorded is None else "ok" if n == recorded and same else "CHANGED"
+        failed += verdict != "ok"
+        print(f"{e['id']}: {verdict}", flush=True)
+        if record and same:
+            digests[e["id"]] = (market_digest(ours, boxes, lines, pointer), corner,
+                                pointer and list(pointer))
+    if record:
+        write_market_digests(digests)
+    return 1 if failed else 0
+
+
+def h3_market_place():
+    """The market window's place (h3_ui::market::PLACE: (100, 3))."""
+    return (100, 3)
+
+
 # The tavern dialog of a map Tavern (E24 M6 T6c1b, `map-client-sub1`; docs/epics/E24-design-m6.md
 # §6.34; the runbook's "The tavern"): its recordings' list and situations, the digests of ours,
 # the captures' folder (local).
@@ -8077,6 +8424,8 @@ def main(args):
         return run_recruit(args[1:])
     if args[:1] == ["university"]:
         return run_university(args[1:])
+    if args[:1] == ["market"]:
+        return run_market(args[1:])
     if args[:1] == ["tavern"]:
         return run_tavern(args[1:])
     if args[:1] == ["hero"]:

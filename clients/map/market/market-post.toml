@@ -1,0 +1,18 @@
+# The map's Trading Post (E24 M6 T6d1; docs/epics/E24-design-m6.md §6.37): Red's hero below a
+# Trading Post anchored at (11, 9), its entrance the anchor itself; Blue's and Green's heroes far
+# off (the transfer's recipients); a town of Red's out of the way; Red's treasury Normal's start (the engine's difficulty).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [11, 10], class = 0 },
+    { at = [32, 32], owner = 1, class = 1 },
+    { at = [32, 4], owner = 3, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXpost0.def", at = [11, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [11, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

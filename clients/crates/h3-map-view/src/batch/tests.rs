@@ -280,3 +280,82 @@ fn holds_a_font_and_gives_the_dialogs_drawers_its_assets() {
     };
     assert!(spelled(&scene).is_empty());
 }
+
+#[test]
+fn a_def_drawn_with_another_s_frames_takes_them_by_name() {
+    // E24 M6 T6d1 (FRAMES_BY_NAME): the market's Max, `TPMrkBu6.def`, its frames named as
+    // `TPMrkB.def`'s drawn with their pixels in its own palette, whichever is added first.
+    let named = |names: &[&str], frames: &[Frame], palette: &Palette| {
+        let refs: Vec<(&str, usize)> = names.iter().copied().zip(0..).collect();
+        build::def(0x47, (2, 1), palette, &[(0, &refs)], frames)
+    };
+    let gold = Palette(
+        [Rgb {
+            r: 200,
+            g: 160,
+            b: 0,
+        }; 256],
+    );
+    let trade = named(
+        &["TPMrkTbn.pcx", "TPMrkXbn.pcx"],
+        &[raw_frame(2, 1, &[1, 1]), raw_frame(2, 1, &[5, 6])],
+        &grey(),
+    );
+    let max = named(
+        &["TPMrkXbn.pcx", "own.pcx"],
+        &[raw_frame(2, 1, &[9, 9]), raw_frame(2, 1, &[7, 7])],
+        &gold,
+    );
+    for order in [
+        [("TPMrkB.def", &trade), ("TPMrkBu6.def", &max)],
+        [("TPMrkBu6.def", &max), ("TPMrkB.def", &trade)],
+    ] {
+        let mut batch = Batch::default();
+        for (name, bytes) in order {
+            batch.add(name, bytes).unwrap();
+        }
+        let sprite = batch.sprite("TPMRKBU6.DEF").unwrap();
+        assert_eq!(sprite.frame(0, 0).unwrap().pixels, [5, 6]);
+        assert_eq!(sprite.frame(0, 1).unwrap().pixels, [7, 7]);
+        assert_eq!(sprite.def.palette, gold);
+        assert_eq!(
+            batch
+                .sprite("TPMRKB.DEF")
+                .unwrap()
+                .frame(0, 1)
+                .unwrap()
+                .pixels,
+            [5, 6]
+        );
+        assert!(batch.drawable("TPMrkBu6.def").is_some());
+    }
+    // Alone, a DEF keeps its own frames.
+    let mut alone = Batch::default();
+    alone.add("TPMrkBu6.def", &max).unwrap();
+    assert_eq!(
+        alone
+            .sprite("TPMRKBU6.DEF")
+            .unwrap()
+            .frame(0, 0)
+            .unwrap()
+            .pixels,
+        [9, 9]
+    );
+    // A scene that draws it needs its lender too.
+    let scene = Scene {
+        draws: vec![Draw::Dialog(h3_ui::ui::Draw::Button {
+            def: "TPMrkBu6.def".to_string(),
+            frame: 0,
+            x: 0,
+            y: 0,
+            mirrored: false,
+            player: None,
+        })],
+        view: None,
+        cycles: Vec::new(),
+        flags: String::new(),
+        bugs: h3_render::Bugs::Original,
+    };
+    let names = names(&scene);
+    assert!(names.contains("TPMRKBU6.DEF") && names.contains("TPMRKB.DEF"));
+}

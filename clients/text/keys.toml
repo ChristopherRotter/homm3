@@ -2466,6 +2466,120 @@ id = "map.university.learn"
 args = { level = "text", skill = "text", price = "number" }
 original = [{ at = "HELP:633:1", printf = ["level", "skill", "price"] }]
 
+# The market window (E24 M6 T6d1, docs/epics/E24-design-m6.md §6.37; `market_resources_redraw`
+# 0x5EA6E0, `market_transfer_redraw` 0x5EAF50 and their hints 0x5ED3A0, 0x5ED850): the title by
+# the kind (a town's Marketplace, a Trading Post); screen 0's trader (an offer of a pair with the
+# lot's counts, each count's unit word and the resources' names, the bargain after a trade, the
+# welcome), a rate's "n/a", the panels' headers; screen 1's trader (a gift with the resource's and
+# the colour's names, its words after a transfer, its welcome), its header and a recipient's hint;
+# the buttons' hints (Help.txt's records 595 to 600 on screen 0, 603 to 607 on screen 1).
+[[key]]
+id = "map.market.title.town"
+original = [{ at = "GENRLTXT:159" }]
+
+[[key]]
+id = "map.market.title.post"
+original = [{ at = "GENRLTXT:160" }]
+
+[[key]]
+id = "map.market.offer"
+args = { take = "number", take_unit = "text", wanted = "text", give = "number", give_unit = "text", given = "text" }
+original = [{ at = "GENRLTXT:158", printf = ["take", "take_unit", "wanted", "give", "give_unit", "given"] }]
+
+[[key]]
+id = "map.market.units"
+original = [{ at = "GENRLTXT:161" }]
+
+[[key]]
+id = "map.market.unit"
+original = [{ at = "GENRLTXT:162" }]
+
+[[key]]
+id = "map.market.bargain"
+original = [{ at = "GENRLTXT:163" }]
+
+[[key]]
+id = "map.market.welcome"
+original = [{ at = "GENRLTXT:164" }]
+
+[[key]]
+id = "map.market.none"
+original = [{ at = "GENRLTXT:165" }]
+
+[[key]]
+id = "map.market.gift"
+args = { resource = "text", colour = "text" }
+original = [{ at = "GENRLTXT:166", printf = ["resource", "colour"] }]
+
+[[key]]
+id = "map.market.more"
+original = [{ at = "GENRLTXT:167" }]
+
+[[key]]
+id = "map.market.give-away"
+original = [{ at = "GENRLTXT:168" }]
+
+[[key]]
+id = "map.market.available"
+original = [{ at = "GENRLTXT:169" }]
+
+[[key]]
+id = "map.market.players"
+original = [{ at = "GENRLTXT:170" }]
+
+[[key]]
+id = "map.market.player"
+args = { colour = "text" }
+original = [{ at = "GENRLTXT:198", printf = ["colour"] }]
+
+[[key]]
+id = "map.market.kingdom"
+original = [{ at = "GENRLTXT:271" }]
+
+[[key]]
+id = "map.market.hint.trade"
+original = [{ at = "HELP:595" }]
+
+[[key]]
+id = "map.market.hint.max"
+original = [{ at = "HELP:596" }]
+
+[[key]]
+id = "map.market.hint.transfer"
+original = [{ at = "HELP:597" }]
+
+[[key]]
+id = "map.market.hint.artifacts"
+original = [{ at = "HELP:598" }]
+
+[[key]]
+id = "map.market.hint.creatures"
+original = [{ at = "HELP:599" }]
+
+[[key]]
+id = "map.market.hint.exit"
+original = [{ at = "HELP:600" }]
+
+[[key]]
+id = "map.market.gift-hint.trade"
+original = [{ at = "HELP:603" }]
+
+[[key]]
+id = "map.market.gift-hint.max"
+original = [{ at = "HELP:604" }]
+
+[[key]]
+id = "map.market.gift-hint.resources"
+original = [{ at = "HELP:605" }]
+
+[[key]]
+id = "map.market.gift-hint.artifacts"
+original = [{ at = "HELP:606" }]
+
+[[key]]
+id = "map.market.gift-hint.exit"
+original = [{ at = "HELP:607" }]
+
 # The tavern dialog (E24 M6 T6c1b, design-m6 §6.34; `tavern_dialog` 0x5D7EC0 and its hint
 # `tavern_dialog_hint` 0x5D7920): the title and the heroes' label (JKTEXT's records the static
 # texts of kind 22 give items 1 and 3), the selected offer's description (GENRLTXT 216, the
