@@ -266,6 +266,18 @@ impl Input {
     }
 }
 
+/// The DEF button of `dialog` that a left press at `point` (on the screen) puts down with its
+/// press sample as `shown` draws it ([`Input::press`]'s: the topmost DEF button or DEF picture
+/// there, when it is a button and not disabled); none elsewhere (E24 M7 T8b: a model that takes
+/// the press at its release as a click, `crate::press::Samples::press_at`).
+#[must_use]
+pub fn button_down(dialog: &Dialog, shown: &Shown, point: [i32; 2]) -> Option<u16> {
+    match item_at(dialog, point)? {
+        Item::Button(button) if !shown.state(button.id).disabled => Some(button.id),
+        _ => None,
+    }
+}
+
 /// The item at `point` (on the screen) of the kinds that take the mouse here: a DEF button or a
 /// DEF picture, hidden ones too (a DEF picture takes the mouse by its bit 2 alone).
 fn item_at(dialog: &Dialog, point: [i32; 2]) -> Option<&Item> {

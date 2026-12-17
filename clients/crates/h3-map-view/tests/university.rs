@@ -314,3 +314,53 @@ fn its_answers_are_the_engine_s() {
     view.decision = None;
     assert_eq!(open.after(&view), After::Closed);
 }
+
+#[test]
+fn its_buttons_and_its_box_s_give_their_press_samples_a_disabled_buy_none() {
+    // E24 M7 T8b (`h3_ui::press`): OK's press its `button.wav`, taken once; the refused slot's box's
+    // OK by Enter its own; a held popup none; a slot's icon none; Buy disabled (the treasury
+    // short) none.
+    let sample = || vec![h3_ui::press::SAMPLE.to_string()];
+    let mut view = game();
+    studying(&mut view, on_map(), SLOTS, 1999);
+    let catalogue = catalogue();
+    let mut open = university::open(&catalogue, &view, (&layout().university, 0)).unwrap();
+    let font = font();
+    let message = layout().message;
+    let kit = Kit {
+        message: &message,
+        fonts: (&font, &font),
+        picture: ("secsk82.def", [82, 93]),
+        player: 0,
+        bugs: Bugs::Original,
+    };
+    assert!(open.sounds().is_empty());
+    open.press(at([230, 330]));
+    assert_eq!(open.sounds(), sample());
+    assert!(open.sounds().is_empty());
+    let _ = open.moved([0, 0]);
+    open.release();
+    assert!(open.sounds().is_empty());
+    let Answer::Open(opening) = open.press(at([164, 240])) else {
+        panic!("not a box")
+    };
+    assert!(open.sounds().is_empty());
+    let child = university::child(&open, &kit, &opening);
+    open.give(child);
+    open.key(scan(RETURN), "Return");
+    assert_eq!(open.sounds(), sample());
+    open.key_up("Return");
+    assert!(open.child().is_none() && open.sounds().is_empty());
+    let Answer::Open(opening) = open.right_press(at([230, 330])) else {
+        panic!("OK's popup")
+    };
+    let child = university::child(&open, &kit, &opening);
+    open.give(child);
+    open.press(at([230, 330]));
+    assert!(open.sounds().is_empty());
+    open.right_release();
+    assert_eq!(open.press(at([60, 240])), Answer::Changed);
+    assert!(!open.dialog.buys());
+    open.press(at([160, 315]));
+    assert!(open.sounds().is_empty());
+}

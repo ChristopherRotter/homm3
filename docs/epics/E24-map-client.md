@@ -428,8 +428,10 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test; taken whole by the
   user at its start 2026-12-16, sub-agents used efficiently; T6e after it, M7 open until then):
   the reviewers and their fixes **done** 2026-12-16 (the log's "M7 T8", design §7.62: four
-  reviewers, 25 findings, six fixers; `MCL-STUB-206`, `-207`), the checkpoint next (the kit
-  `m7a`, the hand test, the review list read with the user). Done tasks in
+  reviewers, 25 findings, six fixers; `MCL-STUB-206`, `-207`); the checkpoint **done** 2026-12-16
+  (the kit `m7a`, the review list read with the user) and its fixes **T8b done** 2026-12-16/17
+  (the log's "M7 T8b", design §7.63); left: R6 (the town lane's query), R8 (a), the kit `m7b`
+  (M7 open until it passes, the user). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
   and opens each window through play, every command the engine's; no client table for a fact
@@ -601,7 +603,26 @@ M1's review lists (three reviewers, T6b; the list accepted), M2's (accepted at T
 accepted at M5 T0 with the user's six answers) and M5's (accepted at its closure, T8, with its
 additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
 
-**M7's** (queued for its closure, T8):
+**M7's** (queued for its closure, T8). Read with the user 2026-12-16 (design §7.63): **accepted**
+the items of T1a1, T2b, T2c1, T2c2a, T2c2b, T2c3, T3a1, T4c1, T4c2, the T90 read-in, T3b1, T5d1
+(no book for an ally's visitor), T6a4 (the Transformer's work at Cancel), T8's R2-2, closure fixes,
+R3-5, R3-1 and R3-3; **fixed by T8b** (the original's now): T6b3/T6b4's Den window (no fade is the
+original's; Exit's press sample), T5d2's refused hire, T6c3a's event Shipyard, T6c3b's start
+selection, T3b2b's facing and sleep; **still provisional**: T6d3/T6d4's and the T92d read-in's
+Upgrade offer (R6: to be asked of the engine), T3a2's visit boxes (R8 (a), open), T6c4, T6c3b's
+building visit, T6a3, T7c1, and T8b's own below.
+
+- The press sample and the town's samples (M7 T8b, *provisional*; design §7.63): every map
+  model's buttons through `h3_ui::press` at the effects' volume (the original's 64 not carried by
+  `Cue::Effect`); no sample at a town screen's held button's re-entry (no held state in the
+  model); the build's show not waiting for `buildtwn`'s end (the recordings silent); the
+  Transformer's sample not cut at its close; the walk's terrain track asked before its last
+  tile's visit (the original's after).
+- Play's wake by a dialog's deadline (M7 T8b, *provisional*; design §7.63): `Dialog::due()` (the
+  town's `Screen::next_due()`, the recruit dialog's cards), the close's fade out on the host's
+  time; the window games exact with more frames shown.
+- A turn's first selection (M7 T8b, *provisional* for its open case; design §7.63): a new game
+  with no hero selects town 0 (the original's byte stays 0, not recorded).
 
 - The town screen's table (M7 T1a1, *provisional*; design §7.1): `clients/map/town/base.toml` and
   `ab.toml`, per faction the background, the display pieces, the halls' companions and the

@@ -38,6 +38,7 @@
 //!
 //! *Provisional* (M7's review list): [`Sources`], the list's order.
 
+use alloc::collections::BTreeMap;
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -446,7 +447,8 @@ pub fn smith(
 
 /// The Skeleton Transformer's facts (E24 M7 T6a4; T6a3's replay's): its targets the town part's
 /// parameters of `rules` (`TownParams`' Transformer's: TWN-TRF-001), numbered by the battle's
-/// asset tables `tables`; the viewer's colour `colour`.
+/// asset tables `tables`; the viewer's colour `colour`; since E24 M7 T8b each creature's death
+/// sound by its number, the tables' (a conversion's sample, `transformer_convert` 0x566CE9).
 ///
 /// # Errors
 /// The rules have no town parameters, or a target is not in the tables.
@@ -476,10 +478,20 @@ pub fn transformer(
                         dragons_into,
                         dragons,
                     },
+                    deaths: deaths(tables),
                 })
             })
         })
     })
+}
+
+/// Each creature's death sound in the battle's asset tables `tables` by its original number, as
+/// the sound archives name it (E24 M7 T8b); one without none.
+#[must_use]
+pub fn deaths(tables: &Tables) -> BTreeMap<u16, String> {
+    (tables.creatures.values())
+        .filter_map(|c| (c.sounds.death.as_ref()).map(|d| (c.original, format!("{d}.wav"))))
+        .collect()
 }
 
 /// Whether a hero of `details` wears a spell book by `rules`: a worn artifact of the `spell_book`

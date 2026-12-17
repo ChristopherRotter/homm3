@@ -26,6 +26,10 @@ use crate::town::hall::{self, Hall, HallArt, HallLayout};
 
 /// The halls (the Village Hall to the Capitol): a left click on one opens the hall (0x5D3568).
 const HALLS: RangeInclusive<u8> = 10..=13;
+/// The sample a build's show plays (E24 M7 T8b; `town_screen_show_build` 0x5D6D35, the union
+/// halls' path 0x5D6E19: "buildtwn.82M", 0x68C3E4, by `play_sound_file` 0x59A470: category 2, the
+/// WAV's volume 127, once), as the sound archives name it.
+pub const BUILD_SAMPLE: &str = "buildtwn.wav";
 /// The factions whose halls dissolve with their companion's piece: the Rampart, the Necropolis.
 const UNION_FACTIONS: [u8; 2] = [1, 4];
 /// A hall's companion piece's building: the hall's plus this (11 to 13: 27 to 29).
@@ -245,6 +249,19 @@ impl<'a> Screen<'a> {
             .map(|open| (&open.hall, open.build.as_ref().map(|(b, _)| b)))
     }
 
+    /// Whether a left press at `point` puts an enabled DEF button of the hall down (E24 M7 T8b,
+    /// [`Screen::down`]): its building's dialog's Build (none while disabled) or Cancel over it,
+    /// else its Exit; none under a right press's popup. None while no hall shows.
+    pub(super) fn hall_down(&self, point: [i32; 2]) -> Option<bool> {
+        let open = self.hall.as_ref()?;
+        let (dialog, shown) = match &open.build {
+            _ if open.popup => return Some(false),
+            Some((build, _)) => (&build.dialog, &build.shown),
+            None => (&open.hall.dialog, &open.hall.shown),
+        };
+        Some(h3_ui::input::button_down(dialog, shown, point).is_some())
+    }
+
     /// Whether a building's dialog over the hall is a right press's popup, held (no cursor drawn:
     /// the still `build-popup`'s, design-m7 §7.26).
     #[must_use]
@@ -416,12 +433,18 @@ impl<'a> Screen<'a> {
                             _ => enabled(build).then_some(build::id::BUILD),
                         };
                         if let Some(button) = button {
+                            if open.key.is_none() {
+                                self.samples.press();
+                            }
                             open.key = Some(button);
                             build.shown.states.entry(button).or_default().pressed = true;
                             self.changed(t);
                         }
                     }
                     None => {
+                        if !open.exit {
+                            self.samples.press();
+                        }
                         open.exit = true;
                         let state = open.hall.shown.states.entry(hall::id::EXIT).or_default();
                         state.pressed = true;
@@ -619,6 +642,12 @@ impl<'a> Screen<'a> {
             vortex.counter += VORTEX_STEP;
         }
         self.draw_view();
+        // Its sample after the second draw, as the dissolve begins (0x5D6D35, 0x5D6E19).
+        // *Provisional:* the original then waits for its end after the flash (`wait_for_sample`
+        // 0x5D6E6A, at most 4 s: about 2.4 s against the dissolve's and the flash's 1.2), the
+        // restore after it; the recordings' silent effects never waited (a sample of no handle,
+        // 0x59A4C0), so the show's end here is theirs.
+        self.started.push(String::from(BUILD_SAMPLE));
         show.at = t;
         self.show = Some(show);
     }
@@ -656,6 +685,23 @@ impl<'a> Screen<'a> {
             .find(|p| p.building == building)?;
         let [w, h] = *sizes.get(&piece.def)?;
         Some([piece.x, piece.y, piece.x + w, piece.y + h])
+    }
+
+    /// The first millisecond from `next` on at which the build's show changes what shows (E24 M7
+    /// T8b, K2: [`Screen::next_due`]): its dissolve's next step, from the dissolve's end the
+    /// flash's next step (its last the restore); none without a show.
+    pub(super) fn show_due(&self, next: u32) -> Option<u32> {
+        let show = self.show.as_ref()?;
+        let dissolve = DISSOLVE_STEPS * show.step;
+        let since = next.saturating_sub(show.at).max(1);
+        Some(
+            show.at
+                + if since <= dissolve {
+                    since.div_ceil(show.step) * show.step
+                } else {
+                    dissolve + (since - dissolve).div_ceil(FLASH_MS) * FLASH_MS
+                },
+        )
     }
 
     /// The millisecond `t` of the show `show` (after its inputs): the dissolve's steps shown; from its end the

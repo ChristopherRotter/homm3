@@ -120,6 +120,7 @@ impl TownShown {
                 army: self.lower.as_deref(),
             },
             creatures: &self.creatures,
+            portal: self.panel.portal,
             ally: self.ally,
             visitor_ally: self.visitor_ally,
         }

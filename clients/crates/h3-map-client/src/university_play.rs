@@ -16,6 +16,9 @@
 //!   original's scan codes.
 //! - **The cursor** (`dialogs::host`'s arrow): the default cursor's under the refused slot's box,
 //!   none under a held popup.
+//! - **The press sample** (E24 M7 T8b): the model's (`h3_map_view::university::Open::sounds`: OK's,
+//!   Buy's, Cancel's and the refused slot's box's OK; none for a disabled Buy), taken after each
+//!   input and played by play as its own buttons' (`Dialog::sounds`).
 //! - **Over the town screen** (M7's T6e, a Conflux's Magic University): [`University`] holds no
 //!   session (each call lends it), so the town screen hosts it as the map hosts [`Hosted`]; the
 //!   engine names its place (`UniversitySeen::Town`), so it lays out at the town's place with the
@@ -52,8 +55,9 @@ pub(crate) struct Fixed<'a> {
 
 /// The University's dialog without the session its answers go through (each call lends it, so
 /// the town screen hosts it too): the dialog, the assets it decoded, the skills' pictures' size,
-/// the mouse as the inputs left it, whether its drawing changed, how it closed and the lines it
-/// tells play's report.
+/// the mouse as the inputs left it, whether its drawing changed, how it closed, the lines it
+/// tells play's report and the press samples its inputs started not taken yet (E24 M7 T8b: taken
+/// from the model after each input, so a box closed by a later one keeps its press's).
 pub(crate) struct University<'a> {
     fixed: Fixed<'a>,
     open: Open,
@@ -64,6 +68,7 @@ pub(crate) struct University<'a> {
     closed: Option<Closed>,
     /// The lines for play's report.
     pub lines: Vec<String>,
+    heard: Vec<String>,
 }
 
 /// The University's dialog hosted over play's map: the session its answers go through and the
@@ -137,6 +142,7 @@ impl<'a> University<'a> {
             changed: true,
             closed: None,
             lines: Vec::new(),
+            heard: Vec::new(),
         };
         opened.decode_shown()?;
         Ok(opened)
@@ -254,6 +260,15 @@ impl<'a> University<'a> {
                 .push(format!("the University dialog closed: {why}"));
             self.closed = Some(Closed::Return);
         }
+        self.heard.extend(self.open.sounds());
+    }
+
+    /// The press samples its inputs started since they were last asked (E24 M7 T8b, the model's:
+    /// `h3_map_view::university::Open::sounds`), taken.
+    pub(crate) fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = core::mem::take(&mut self.heard);
+        sounds.extend(self.open.sounds());
+        sounds
     }
 
     /// Whether its drawing changed since it was last drawn or its draws taken.
@@ -340,6 +355,10 @@ impl Dialog for Hosted<'_, '_> {
 
     fn hides_cursor(&self) -> bool {
         self.university.hides_cursor()
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        self.university.sounds()
     }
 
     fn closed(&self) -> Option<Closed> {

@@ -506,6 +506,21 @@ impl Open {
         }
     }
 
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
+    /// `h3_ui::press`): the dialog's Max, Recruit and Cancel (none for a disabled one: Recruit at
+    /// the amount 0), then what shows over it (the creature dialog's OK, the no-room box's OK),
+    /// taken. Its host takes them after each input: a window over it goes at its button's
+    /// release.
+    pub fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = self.dialog.sounds();
+        match &mut self.child {
+            Some(Child::Creature(modal)) => sounds.extend(modal.sounds()),
+            Some(Child::Box(open)) => sounds.extend(open.sounds()),
+            Some(Child::Held(_)) | None => {}
+        }
+        sounds
+    }
+
     /// The mouse moved to `point`: over what shows over the dialog, its own (the creature
     /// dialog's button and status line, the box's button); else the dialog's button or bar held
     /// follows it, and its status line the item under it. Whether anything changed.

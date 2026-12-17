@@ -138,8 +138,13 @@ pub struct Played {
     pub told: Option<ToldArt>,
     /// What each of the viewer's turns' starts fired (E24 M7 T6c4, design-m7 §7.49: the map's
     /// timed events and its towns' events, `crate::town::fired`), with its place among
-    /// [`Played::turns`]; the game's first day's not told (`MCL-STUB-8`).
+    /// [`Played::turns`]; the game's first day's are [`Played::opening_fired`].
     pub fired: Vec<(usize, Vec<Fired>)>,
+    /// What the game's start fired for the viewer (E24 M7 T8b, `MCL-STUB-8` lifted: the record's
+    /// `GameStartEvents`, protocol v143, told, not folded), read on the view before them
+    /// (`town::fired::before_start`); none where the record tells none (a later view's record, a
+    /// viewer the start fired nothing for).
+    pub opening_fired: Vec<Fired>,
 }
 
 /// One of the viewer's commands in a record (E24 M4 T4c, *provisional*), as a record played
@@ -592,8 +597,9 @@ pub fn played(
     // The visit whose battle (or its rest) the last `GameEvents` ended (E24 M8 T3d): the
     // `GameArmies` after it tell its hero's army.
     let mut armied: Option<usize> = None;
-    // What each of the viewer's turns' starts fired (E24 M7 T6c4).
+    // What each of the viewer's turns' starts fired (E24 M7 T6c4), and the game's start (T8b).
     let mut fired = Vec::new();
+    let mut opening_fired = Vec::new();
     for (i, message) in loaded.record.messages.iter().enumerate().skip(1) {
         let art = told.as_ref().map_or(file_art, |t| &t.art);
         match message {
@@ -1031,6 +1037,14 @@ pub fn played(
             ServerMessage::GameDetails { details, .. } => observation.details_told(details),
             // E12 T17 (v136): its quest log as the session told it, whole.
             ServerMessage::GameQuests { quests, .. } => observation.quests_told(quests),
+            // The game's start's events (E24 M7 T8b, `MCL-STUB-8` lifted): told, not folded (the
+            // snapshot shows what they made), read on the view before them.
+            ServerMessage::GameStartEvents { events, .. } => {
+                let before = town::fired::before_start(&observation, events, rules);
+                let picks = loaded.live.as_ref().and_then(|l| l.picks);
+                let numbers = (rules, &loaded.creatures);
+                opening_fired = town::fired::of(events, &before, art, numbers, picks);
+            }
             ServerMessage::GameTurn { .. } => close(
                 &mut open,
                 &observation,
@@ -1123,6 +1137,7 @@ pub fn played(
         names: super::hero_names(&observation),
         told,
         fired,
+        opening_fired,
     })
 }
 
@@ -1724,6 +1739,16 @@ fn turn(
     panels::insert(&mut table, observation, picks, art, numbered);
     table.remove("realm");
     table.remove("chosen");
+    // Its start's selection (`player_turn_start` 0x4CCA94, E24 M7 T8b): the first hero that can
+    // move (none sleeps: the engine has no sleep), else the first town, else none.
+    let kingdom = table.get_mut("kingdom").and_then(Value::as_table_mut);
+    kingdom.into_iter().for_each(|kingdom| {
+        let read = crate::live::Kingdom::read(&Value::Table(kingdom.clone()));
+        let selected = read.map(|read| read.turn_selection().row().map(int));
+        selected.into_iter().for_each(|selected| {
+            kingdom.insert("selected".to_string(), row(&selected));
+        });
+    });
     let colour = observation
         .players
         .get(usize::from(observation.adventure.viewer))

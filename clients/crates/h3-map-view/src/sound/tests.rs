@@ -919,3 +919,34 @@ fn the_walk_s_end_asks_the_terrain_s_track_again_after_a_battle() {
     s.again(6);
     assert!(s.take().is_empty());
 }
+
+#[test]
+fn a_window_s_track_plays_on_until_the_map_asks_for_its_own() {
+    // E24 M7 T8b (the hand test of kit m7a: the town's track cut at the close): the town screen's
+    // track (`window_music`) cues nothing; a selection on the same terrain asks none (+0x58 kept,
+    // `hero_select` 0x418117), the walk's end asks the terrain's (0x408153) once; a repeat of
+    // the walk's end then none.
+    let mut s = sound(tiles(10, |x, _| if x == 5 { 0 } else { 2 }, |_, _| None));
+    s.start(0, [1, 1, 0], None);
+    s.walk_music(1);
+    s.window_music("CstleTown");
+    s.select(2, [1, 1, 0], pos(1, 1), true);
+    assert_eq!(names(&s.take()), ["0 music Grass"]);
+    s.walk_music(3);
+    s.walk_music(4);
+    assert_eq!(names(&s.take()), ["3 music-again Grass"]);
+    // A selection on another terrain asks for its track over the window's (a repeat not
+    // dropped), the walk's end after it none.
+    s.window_music("Rampart");
+    s.select(5, [5, 1, 0], pos(5, 1), true);
+    s.walk_music(6);
+    assert_eq!(names(&s.take()), ["5 music Dirt"]);
+    // Back to grass's own track over the window's by a step's end; a cover forgets the window's.
+    s.window_music("Rampart");
+    s.step_end(7, [1, 1, 0], pos(1, 1), true, 0);
+    assert!(names(&s.take()).contains(&"7 music Grass".to_string()));
+    s.window_music("Rampart");
+    s.fade(8);
+    s.walk_music(9);
+    assert_eq!(names(&s.take()), ["8 fade"]);
+}

@@ -2,15 +2,17 @@
 # player's mouse and keys: `h3play.py run clients/map/games/judgement-day.window.txt` (the
 # harness's `clients/capture/h3play.py`: `h3-map-view play` under Xvfb with --check and
 # --by-hand; the runbook, "A game by hand in play"). Its replay is the script's, byte for byte
-# (128 commands, day 8, final hash 0x8a9a1108015ee5e0: the script's, moved on `master` by E24 M8
-# T3a's time, by E12 T14a's state hash v34 and by E09 T88's v49; the window's run checked it again
-# at E24 M6 T3c2b1, M8 T4c and M8 T5b2c1); every view's frames read back exact.
+# (128 commands, day 8, final hash 0xc41d50f53810521c: the script's, moved on `master` by E24 M8
+# T3a's time, by E12 T14a's state hash v34, by E09 T88's v49 and by E12 T28b's v36; the window's
+# run checked it again at E24 M6 T3c2b1, M8 T4c, M8 T5b2c1 and M7 T8b); every view's frames read
+# back exact.
 # Since E24 M5 T9c2 an Enter closes each box T9c1 made play show on its path (the two Idols of
 # Fortune, the Mercenary Camp): without them the inputs fell out of step from day 2. Since E24 M7
 # T6c4 the map's timed events' boxes show (Blue's day 1 over its cover, closed by the Enter that
-# was spare there; Red's and Blue's day 8 after the other's moves, an Enter each). Since E24 M6
-# T3c1b each dwelling's decline answers the hire question No (Escape): since M6 T2b its Yes (the
-# Enter) opened the recruit dialog, whose Enter pressed the disabled Recruit.
+# was spare there; Red's and Blue's day 8 after the other's moves, an Enter each); since E24 M7
+# T8b Red's day 1's too (the scenario's text, the game's start's, after its cover: an Enter).
+# Since E24 M6 T3c1b each dwelling's decline answers the hire question No (Escape): since M6 T2b
+# its Yes (the Enter) opened the recruit dialog, whose Enter pressed the disabled Recruit.
 #
 # The points are the window's at scale 1. Play centres the view on the selected hero: its tile at
 # (304, 280), a tile (dx, dy) from it at (304 + 32 dx, 280 + 32 dy) (the layout's view origin
@@ -28,6 +30,10 @@
 wait 3
 key Return
 wait 3
+# the map's day-1 timed event's box (the scenario's text), after the start's redraw (E24 M7 T8b:
+# the game's start's boxes shown)
+key Return
+wait 1.5
 # 0 move 0 3,34,0 (a key's step east into the town: refused)
 key Right
 wait 1.5

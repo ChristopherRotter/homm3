@@ -215,21 +215,26 @@ fn named(creature: u16, count: u16, texts: &Catalogue) -> String {
 
 /// A town of the map with events (the engine's build of it: the static facts from the engine's
 /// ruleset, E24 M7's decision): its map object, its place among the map's towns (`TownId`), its
-/// faction's original code, the engine's town (its ever-built set, which its events change) and
-/// its events (the map's, each with the engine's).
+/// faction's original code, whether it has a boat spot (E24 M7 T8b), the engine's town (its
+/// ever-built set, which its events change) and its events (the map's, each with the engine's).
 #[derive(Debug, Clone)]
 struct EventTown {
     object: usize,
     order: usize,
     faction: u8,
+    water: bool,
     engine: h3_towns::Town,
     events: Vec<(h3_map::model::TimedEvent, TownEvent)>,
 }
 
 /// The towns of a map whose towns have events, as the engine builds them (E24 M7 T6c3, design-m7
-/// §7.47, *provisional*: the town's boat spot not read, so an event's Shipyard is never built;
-/// the Grail's building never forbidden; a standard set's level-2 dwelling not drawn, the
-/// situations' towns' sets being chosen ones): what each fired event shows at its owner's start.
+/// §7.47, *provisional*): what each fired event shows at its owner's start. Since E24 M7 T8b each
+/// town's boat spot as the engine's game fixes it (`town_boat_spot` 0x5C0C90: an event's
+/// Shipyard built only where there is one, `town_events_apply` 0x5BFEB0). The Grail's building
+/// is never forbidden here, which changes no box: events ignore the forbidden set (the
+/// original's 0x5F2160 writes only +0x160, TWN-EVT-003). A standard set's level-2 dwelling is
+/// drawn with a seed of 0, not the recorded game's roll (`standard_dwelling_2_roll` 0x5C0C5B):
+/// the situations' towns' sets are chosen ones, so no recording depends on it.
 #[derive(Debug, Clone, Default)]
 pub struct EventTowns {
     towns: Vec<EventTown>,
@@ -272,9 +277,11 @@ impl EventTowns {
         let towns = h3_map::import(raw, rules)
             .ok()
             .map(|setup| {
+                let spots = boat_spots(&setup, rules);
                 (objects.into_iter().zip(&setup.towns).enumerate())
                     .filter_map(|(order, ((object, body), town))| {
-                        EventTown::of((object, order), (body, town), rules, drawn)
+                        let water = spots.get(order).copied().unwrap_or(false);
+                        EventTown::of((object, order, water), (body, town), rules, drawn)
                     })
                     .collect()
             })
@@ -311,7 +318,7 @@ impl EventTowns {
                 .collect();
             // Each event's buildings as the turn start found the town (the engine's `firing`).
             let sets: Vec<_> = (due.iter())
-                .map(|(_, event)| h3_towns::event_buildings(&town.engine, part, event, false))
+                .map(|(_, event)| h3_towns::event_buildings(&town.engine, part, event, town.water))
                 .collect();
             for ((event, engine), set) in due.into_iter().zip(sets) {
                 let change = change_made(*held, event.resources);
@@ -352,12 +359,12 @@ impl EventTowns {
 }
 
 impl EventTown {
-    /// The map's town `object` (its place `order` among the towns) of `body`, imported as `town`,
-    /// built by the engine under `rules` (the draws, the garrison's and a standard set's level-2
-    /// dwelling's, none of the events' facts: any seed); none without events or a faction of
-    /// the original's.
+    /// The map's town `object` (its place `order` among the towns, with a boat spot or not:
+    /// `water`) of `body`, imported as `town`, built by the engine under `rules` (the draws, the
+    /// garrison's and a standard set's level-2 dwelling's, none of the events' facts: any seed);
+    /// none without events or a faction of the original's.
     fn of(
-        (object, order): (usize, usize),
+        (object, order, water): (usize, usize, bool),
         (body, town): (&h3_map::model::TownBody, &h3_towns::TownSetup),
         rules: &GameRuleset,
         drawn: &dyn Fn(usize) -> Option<u8>,
@@ -376,6 +383,7 @@ impl EventTown {
             object,
             order,
             faction: faction_code(rules, faction),
+            water,
             engine: built.town,
             events: (body.events.iter())
                 .map(|e| e.event.clone())
@@ -387,6 +395,26 @@ impl EventTown {
 
 /// A neutral town's owner byte in the map.
 const NEUTRAL: u8 = 0xFF;
+
+/// Whether each town of `setup`, by its place among the map's towns (`TownId`), has a boat spot
+/// as the engine's game built under `rules` fixes it (E24 M7 T8b, TWN-SET-011: the static map's
+/// `fix_boat_tiles`, the original's `town_boat_spot` 0x5C0C90 at the start: the tile two rows
+/// below the entrance and a column left, else right, on its level, water, not blocked and with no
+/// object); none when the game does not build (every town then without one).
+fn boat_spots(setup: &h3_game::GameSetup, rules: &GameRuleset) -> Vec<bool> {
+    h3_game::GameState::new(rules, setup, 0)
+        .map(|state| {
+            let map = state.adventure().map();
+            (map.towns().iter())
+                .map(|&object| {
+                    map.town_id(object)
+                        .and_then(|town| map.town_boat_spot(town))
+                })
+                .map(|spot| spot.is_some())
+                .collect()
+        })
+        .unwrap_or_default()
+}
 
 /// Whether the map's timed `event` fires for `colour`'s human on `day` (from 1; the map's first
 /// day from 0, the map's timed events' test, `crate::timeline`'s adapter's).

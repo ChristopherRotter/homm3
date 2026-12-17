@@ -28,6 +28,8 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use h3_render::Bugs;
+use h3_ui::input::button_down;
+use h3_ui::press::Samples;
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Dialog, Draw, Item, Shown};
 
@@ -44,7 +46,7 @@ mod services;
 mod windows;
 
 pub use bars::{Ask, Heroes, Window};
-pub use hall::{Display, HallFacts, HallKit};
+pub use hall::{BUILD_SAMPLE, Display, HallFacts, HallKit};
 pub use services::{SmithFacts, TransformerFacts};
 pub use windows::{Book, FortFacts, Given, GuildFacts, KEYS as BOOK_KEYS, WindowKit};
 
@@ -67,8 +69,8 @@ pub const DEFAULT: u32 = 0;
 pub const ADVENTURE: u32 = 1;
 
 /// The string catalogue's keys the boxes show texts by (`clients/text/keys.toml`; the growth box's
-/// are [`growth::KEYS`]).
-pub const KEYS: [&str; 2] = ["map.town.resource-help", "map.town.list-help"];
+/// are [`growth::KEYS`]); since E24 M7 T8b an empty Portal of Summoning's ([`PORTAL_EMPTY`]).
+pub const KEYS: [&str; 3] = ["map.town.resource-help", "map.town.list-help", PORTAL_EMPTY];
 
 /// The Marketplace's original id (E24 M8 T5b2c3b: a left click on it nothing on another's turn).
 const MARKETPLACE: u8 = 14;
@@ -96,6 +98,43 @@ const fn right_item(item: u16) -> bool {
     ) || (item >= id::SLOTS && item < id::SLOTS + LIST_SLOTS)
         || (item >= id::CELLS && item < id::GROWTHS + CELLS)
 }
+
+/// The resource bar's picture (the bar's first item).
+const BAR_PICTURE: u16 = 1000;
+
+/// Whether a left press on the panel's or the resource bar's `item` does nothing in the original
+/// (E24 M7 T8b, K9: `town_screen_proc` 0x5D3240 goes straight to its end, 0x5D4217): the panel's
+/// picture, the town's name and picture, the status bar (147 to 151); Split and Exit as a press
+/// (their action the command at the release); the hall's and the fort's icons, the income, the
+/// cells and their texts (right only, 158 to 178, the eighth past the tables); the bars' crest and
+/// their slots' pictures and counts (the index table's "nothing" range); the resource bar's
+/// picture (1000: `id − 1001` out of range).
+const fn left_nothing_item(item: u16) -> bool {
+    matches!(
+        item,
+        id::PANEL
+            | id::NAME
+            | id::PICTURE
+            | id::STATUS
+            | id::SPLIT
+            | id::EXIT
+            | id::HALL
+            | id::FORT
+            | id::INCOME..id::CELLS
+            | BAR_PICTURE
+            // The bars' crest and their slots' pictures and counts, under the selection frames:
+            // the upper's, the lower's.
+            | 0x64..=0x72
+            | 0x7E..=0x8B
+    ) || (item >= id::CELLS && item < id::GROWTHS + CELLS)
+}
+
+/// The Dungeon (the original's code) and its Portal of Summoning (E24 M7 T8b, R4).
+const DUNGEON: u8 = 5;
+const PORTAL: u8 = 22;
+/// The string catalogue's key of the box a left click on a Portal of Summoning that holds nothing
+/// shows (TCOMMAND 30, `town_portal_hire` 0x5D2A0C: an OK box, style 1, no picture, centred).
+pub const PORTAL_EMPTY: &str = "map.town.portal-empty";
 
 /// Its busy frame (the opening's, `town_screen_open`).
 pub const BUSY: u32 = 1;
@@ -427,6 +466,11 @@ pub struct Screen<'a> {
     lines: Vec<(u32, String, String)>,
     /// The milliseconds at which what the screen shows changed.
     changes: Vec<u32>,
+    /// The press samples its buttons started, not taken yet (E24 M7 T8b, [`Self::sounds`]).
+    samples: Samples,
+    /// The other samples it started, not taken yet (E24 M7 T8b: a build's show's `buildtwn`, the
+    /// Transformer's conversion's death sound), by their WAVs' names.
+    started: Vec<String>,
 }
 
 impl<'a> Screen<'a> {
@@ -488,6 +532,8 @@ impl<'a> Screen<'a> {
             waiting: false,
             lines: Vec::new(),
             changes: Vec::new(),
+            samples: Samples::default(),
+            started: Vec::new(),
         };
         screen.line("due", format!("{}", LOAD));
         screen.line("counters", screen.counters());
@@ -820,6 +866,52 @@ impl<'a> Screen<'a> {
         self.now
     }
 
+    /// The next millisecond after [`Self::now`] at which playing on without an input changes what
+    /// the screen shows or moves a clock its host reads (E24 M7 T8b, K2: play's host waits for it,
+    /// as the original's loop checks the frame deadline every millisecond; [`Self::play`]'s
+    /// branches): the opening's load, fade in's step and end, then the frame steps' deadline; a
+    /// switch's fade out's steps, load, fade in's step and end; a build's show's dissolve and
+    /// flash steps; the fort's and the Blacksmith's own deadline; the creature dialog's and a
+    /// hire's idle tick over the screen (the shared deadline). None once it ended, and while a box,
+    /// a held arrow, the hall, the guild, the Transformer, a window's question or a window of the
+    /// host's without a tick of the screen's (the split dialog, the hero screen, a level-up) holds
+    /// the procedure: only an input moves those on.
+    #[must_use]
+    pub fn next_due(&self) -> Option<u32> {
+        if self.closed.is_some() {
+            return None;
+        }
+        let next = self.now.saturating_add(1);
+        let deadline = Some(self.deadline.max(next));
+        if self.show.is_some() {
+            return self.show_due(next);
+        }
+        if matches!(self.window, Some(Window::Creature | Window::Hire)) {
+            return deadline.filter(|_| self.asking.is_none());
+        }
+        if let Some(opened) = &self.opened {
+            let ticks = matches!(opened, windows::Opened::Fort(_) | windows::Opened::Smith(_));
+            return deadline.filter(|_| ticks && self.popup.is_none());
+        }
+        if self.hall.is_some()
+            || self.popup.is_some()
+            || self.pressed.is_some()
+            || self.window.is_some()
+        {
+            return None;
+        }
+        if let Some(switch) = &self.switch {
+            return [OUT_HALF, OUT_QUARTER, LOAD, HALF, SHOWN]
+                .into_iter()
+                .map(|mark| switch.at + mark)
+                .find(|&mark| mark >= next);
+        }
+        [LOAD, HALF, SHOWN]
+            .into_iter()
+            .find(|&mark| mark >= next)
+            .or(deadline)
+    }
+
     /// A box the host tells over the screen now (E24 M7 T3a, play's: the notice of a building's
     /// window not built yet, `MCL-STUB-7`): an OK box of `text` centred (style 1), its OK by
     /// Enter as the resource bar's; the procedure held until it goes.
@@ -1045,6 +1137,12 @@ impl<'a> Screen<'a> {
                                     // The Marketplace on another's turn (E24 M8 T5b2c3b,
                                     // 0x5D388A: a human current player's alone): nothing.
                                     None if self.waiting && building == Some(MARKETPLACE) => {}
+                                    // No building there, or one whose left click opens nothing
+                                    // (E24 M7 T8b, K9: the view's click map 0, 0x5D34CC;
+                                    // [`describe::left_nothing`]): nothing, silently.
+                                    None if building.is_none_or(|b| {
+                                        describe::left_nothing(self.opening.town.facts.faction, b)
+                                    }) => {}
                                     None => {
                                         return Err(Unmodelled {
                                             window: building,
@@ -1073,6 +1171,12 @@ impl<'a> Screen<'a> {
                     Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
                         self.slot_pressed(t, point)?;
                     }
+                    // What a left press does nothing on in the original (E24 M7 T8b, K9): no
+                    // item (an empty list slot's place among them: `dialog_item_at` 0x5FF3E0
+                    // skips it), [`left_nothing_item`]'s, a disabled arrow (skipped the same way).
+                    Under::Nothing => {}
+                    Under::Item(item) if left_nothing_item(item) => {}
+                    Under::Item(item @ (id::UP | id::DOWN)) if !self.arrow_enabled(item) => {}
                     _ => return Err(unmodelled("a left click there")),
                 }
             }
@@ -1083,6 +1187,7 @@ impl<'a> Screen<'a> {
                 match self.under(point) {
                     Under::Item(item @ (id::UP | id::DOWN)) if self.arrow_enabled(item) => {
                         self.pressed = Some(item);
+                        self.samples.press();
                         self.changed(t);
                     }
                     Under::Item(item) if (id::SLOTS..id::SLOTS + LIST_SLOTS).contains(&item) => {
@@ -1092,6 +1197,10 @@ impl<'a> Screen<'a> {
                         let text = self.resource_help(item);
                         self.show(t, Popup::centred(false, text));
                     }
+                    // Nothing, silently (E24 M7 T8b, K9): a disabled arrow (no press sample, not
+                    // held), no item, [`left_nothing_item`]'s.
+                    Under::Item(id::UP | id::DOWN) | Under::Nothing => {}
+                    Under::Item(item) if left_nothing_item(item) => {}
                     _ => return Err(unmodelled("a left press there")),
                 }
             }
@@ -1182,6 +1291,9 @@ impl<'a> Screen<'a> {
                     ..
                 }) = &mut self.popup
                 {
+                    if !*no {
+                        self.samples.press();
+                    }
                     *no = true;
                     self.changed(t);
                 }
@@ -1199,6 +1311,9 @@ impl<'a> Screen<'a> {
                 }
             }
             Input::KeyDown(Key::Return) if self.popup.as_ref().is_some_and(|p| !p.held) => {
+                if self.popup.as_ref().is_some_and(|p| !p.ok) {
+                    self.samples.press();
+                }
                 self.popup = self.popup.take().map(|p| Popup { ok: true, ..p });
                 self.changed(t);
             }
@@ -1206,6 +1321,9 @@ impl<'a> Screen<'a> {
                 self.hide(t);
             }
             Input::KeyDown(Key::Return | Key::Escape) if self.popup.is_none() => {
+                if !self.exit_pressed {
+                    self.samples.press();
+                }
                 self.exit_pressed = true;
                 self.line(&format!("item {}", id::EXIT), String::from("7 4"));
                 self.changed(t);
@@ -1338,10 +1456,20 @@ impl<'a> Screen<'a> {
 
     /// The box a left click on `building` of the view shows when it opens no window (E24 M7 T6a3,
     /// design §7.37): the Blacksmith's without a visitor (GENRLTXT 274 with the Blacksmith's name,
-    /// centred), a building's description as an OK box ([`describe::left`]); none for any other.
+    /// centred), a building's description as an OK box ([`describe::left`]), since E24 M7 T8b an
+    /// empty Portal of Summoning's ([`PORTAL_EMPTY`]); none for any other.
     fn left_box(&self, building: u8) -> Option<Popup> {
         let o = &self.opening;
         let facts = &o.town.facts;
+        // A Dungeon's Portal of Summoning that holds nothing (E24 M7 T8b, R4: `town_portal_hire`
+        // 0x5D2A0C, TCOMMAND 30 in an OK box, no dialog); one that holds a creature opens its
+        // hire ([`Screen::windows_at`]).
+        if facts.faction == DUNGEON && building == PORTAL && facts.portal.is_none() {
+            return Some(Popup::centred(
+                false,
+                o.texts.text(PORTAL_EMPTY, &Args::new()),
+            ));
+        }
         if smith::sells(facts.creatures, building) && facts.visitor.hero.is_none() {
             let name = describe::name(facts.faction, smith::BLACKSMITH, o.texts);
             let text = o
@@ -1571,6 +1699,50 @@ impl<'a> Screen<'a> {
             Under::Item(item) => right_item(item),
             Under::Nothing => false,
         }
+    }
+
+    /// A left press at `point` that play takes at its release as a click (E24 M7 T8b): the press
+    /// sample (`h3_ui::press`, `button_press` 0x456860) when an enabled DEF button of the topmost
+    /// is there: the hall's building dialog's Build or Cancel, else the hall's Exit; a window's
+    /// (the fort's and the guild's Exit, the Blacksmith's Buy and Cancel, the Transformer's); else
+    /// the screen's Exit or an enabled Split. Nothing else changes (the model draws no button the
+    /// mouse holds) and nothing under a box, a window of the host's, a switch, a build's show or
+    /// before the opening's end. Whether one was. The town list's arrows go down at the model's
+    /// own press ([`Input::Press`]), every button by its key at its key's.
+    pub fn down(&mut self, point: [i32; 2]) -> bool {
+        let free = self.now >= SHOWN
+            && self.closed.is_none()
+            && self.window.is_none()
+            && self.popup.is_none()
+            && self.switch.is_none()
+            && self.show.is_none();
+        let down = free
+            && match self.hall_down(point) {
+                Some(down) => down,
+                None => match self.window_open() {
+                    Some(shown) => button_down(shown.dialog, shown.shown, point).is_some(),
+                    None => match self.under(point) {
+                        Under::Item(id::EXIT) => true,
+                        Under::Item(id::SPLIT) => self.split_enabled(),
+                        _ => false,
+                    },
+                },
+            };
+        if down {
+            self.samples.press();
+        }
+        down
+    }
+
+    /// The samples it started since they were last taken, by their WAVs' names, each played
+    /// once: its buttons' press samples (E24 M7 T8b, `h3_ui::press`: [`Self::down`]'s, an enabled
+    /// arrow's press, a button's key, a box's OK, Yes and No by their keys), then a build's show's
+    /// `buildtwn` ([`BUILD_SAMPLE`]) and the Transformer's conversion's death sound
+    /// ([`TransformerFacts::deaths`]); taken. A window of the host's over it keeps its own.
+    pub fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = self.samples.take();
+        sounds.append(&mut self.started);
+        sounds
     }
 
     /// The hover at `point` (the move's message), the list's slots by its top now; over a bar's

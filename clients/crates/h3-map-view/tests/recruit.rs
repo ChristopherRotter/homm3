@@ -32,7 +32,7 @@ use h3_render::Bugs;
 use h3_ui::edit::{BACKSPACE, Caret, ESCAPE, RETURN, Scan};
 use h3_ui::message::MessageBox;
 use h3_ui::recruit::{CANCEL, CARDS, COST_LABEL, MAX, RECRUIT, STATUS, TITLE};
-use h3_ui::stats::Memory;
+use h3_ui::stats::{Hints, Memory, Modal};
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_ui::ui::Item;
@@ -671,4 +671,71 @@ fn its_windows_take_every_input_until_they_close() {
     assert_eq!(recruit::child(&mut open, &kit, Opening::NoRoom), None);
     assert_eq!(open.give(None), Answer::Changed);
     assert!(open.child().is_none());
+}
+
+#[test]
+fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
+    // E24 M7 T8b (`h3_ui::press`): Recruit disabled at the amount 0: none; Cancel's press its
+    // `button.wav`, taken once, its release none; Max by its click its own.
+    let (mut view, manifest) = game();
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let layout = layout();
+    hiring(&mut view, nowhere(), vec![sold("base:pikeman", 0, 60, 0)]);
+    let memory = Memory::new(Bugs::Fixed);
+    let mut open = recruit::open(&sources, &view, (&layout.recruit, 0), memory).unwrap();
+    let message = open.dialog.window.message.clone();
+    assert!(message.shown.state(RECRUIT).disabled);
+    open.press(centre(&message, RECRUIT));
+    open.release();
+    assert!(open.sounds().is_empty());
+    open.press(centre(&message, CANCEL));
+    assert_eq!(open.sounds(), [h3_ui::press::SAMPLE]);
+    assert!(open.sounds().is_empty());
+    open.release();
+    assert!(open.sounds().is_empty());
+}
+
+#[test]
+fn what_shows_over_it_reports_its_buttons_press_samples_a_held_one_none() {
+    // E24 M7 T8b (`h3_ui::press`): the no-room box's button and the creature dialog's (here a box
+    // of the dialog's own buttons) give their samples through the dialog; a held one none.
+    let (mut view, manifest) = game();
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let layout = layout();
+    hiring(&mut view, nowhere(), vec![sold("base:pikeman", 14, 60, 0)]);
+    let memory = Memory::new(Bugs::Fixed);
+    let mut open = recruit::open(&sources, &view, (&layout.recruit, 0), memory).unwrap();
+    let mut laid = open.dialog.window.message.clone();
+    let cancel = centre(&laid, CANCEL);
+    // Its OK (Recruit's id) enabled: the creature dialog's OK.
+    laid.shown.states.entry(RECRUIT).or_default().disabled = false;
+    let modal = || {
+        Modal::new(
+            laid.clone(),
+            Hints::default(),
+            &mut Memory::new(Bugs::Fixed),
+        )
+    };
+    open.give(Some(Child::Box(h3_ui::message::Open::new(laid.clone()))));
+    open.press(cancel);
+    assert_eq!(open.sounds(), [h3_ui::press::SAMPLE]);
+    open.give(Some(Child::Creature(modal())));
+    open.key(Scan::plain(RETURN), "Return");
+    assert_eq!(open.sounds(), [h3_ui::press::SAMPLE]);
+    open.give(Some(Child::Held(modal())));
+    open.press(cancel);
+    open.key(Scan::plain(RETURN), "Return");
+    assert!(open.sounds().is_empty());
 }
