@@ -1959,7 +1959,9 @@ fn check_told(
                     | AdventureEventKind::QuestShown { hero, .. }
                     | AdventureEventKind::QuestCompleted { hero, .. }
                     | AdventureEventKind::LeadsNowhere { hero, .. }
-                    | AdventureEventKind::ObeliskVisited { hero, .. },
+                    | AdventureEventKind::ObeliskVisited { hero, .. }
+                    // E12 T34b: a world view, the caster's owner's alone; the view keeps none.
+                    | AdventureEventKind::WorldViewed { hero, .. },
                 seen_by,
             }) => {
                 let first = |kind: &AdventureEventKind| {

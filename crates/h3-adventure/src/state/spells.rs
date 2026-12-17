@@ -21,7 +21,7 @@ use h3_heroes::HeroDetails;
 use h3_kernel::{Rng, StateHasher};
 
 use super::AdventureState;
-use crate::command::Sink;
+use crate::command::{AdventureEvent, AdventureEventKind, Sink, Viewers};
 use crate::movement::{details_of, hero_movement};
 use crate::ruleset::{AdventureRuleset, AdventureSpell};
 use crate::setup::Pos;
@@ -524,8 +524,9 @@ impl AdventureState {
     ///   set the hero's Visions or Disguise level for the day to the mastery: a recast overwrites,
     ///   a lower one lowers (the original's cast writes the level, VCMI's `INDEPENDENT_MAX` not
     ///   followed); no event of their own (told after the command as `DaySpellsChanged`).
-    /// - **View Earth** and **View Air** (E12 T28a): nothing (the game refuses their casts until
-    ///   their views at E12 T34b, `ADV-STUB-19`; increment 3's design note §48).
+    /// - **View Earth** and **View Air** (E12 T34b, ADV-INF-010, ADV-INF-011; increment 3's
+    ///   design note §48): no state changed; [`crate::AdventureEventKind::WorldViewed`] to the
+    ///   caster's owner alone, whose teller builds the view ([`Self::world_view`]).
     ///
     /// # Errors
     ///
@@ -533,7 +534,7 @@ impl AdventureState {
     /// points and tells `CastFailed`), nothing changed but a target's reveal and, for Dimension
     /// Door, its points and its casts of the day.
     // rule: ADV-SPL-003, ADV-SPL-004, ADV-SPL-005, ADV-SPL-006, ADV-SPL-009, TWN-TPT-003
-    // rule: ADV-INF-004
+    // rule: ADV-INF-004, ADV-INF-010, ADV-INF-011
     pub fn apply_cast<S: Sink>(
         &mut self,
         (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
@@ -561,10 +562,19 @@ impl AdventureState {
             AdventureSpell::WaterWalk => spells.water_walk = Some(cast.mastery),
             AdventureSpell::Visions => spells.visions = Some(cast.mastery),
             AdventureSpell::Disguise => spells.disguise = Some(cast.mastery),
-            // Increment 3's design note §48: View Earth and View Air change no adventure state
-            // (the game's view; the game refuses their casts until E12 T34b).
-            // stub: ADV-STUB-19
-            AdventureSpell::ViewEarth | AdventureSpell::ViewAir => return Ok(()),
+            // Increment 3's design note §48: View Earth and View Air change no adventure state;
+            // the view is built where the event is told (E12 decision 76).
+            AdventureSpell::ViewEarth | AdventureSpell::ViewAir => {
+                sink.emit(AdventureEvent {
+                    kind: AdventureEventKind::WorldViewed {
+                        hero,
+                        effect: cast.effect,
+                        mastery: cast.mastery,
+                    },
+                    seen_by: Viewers::NONE.with(player),
+                });
+                return Ok(());
+            }
         }
         self.set_day_spells(hero, spells);
         Ok(())

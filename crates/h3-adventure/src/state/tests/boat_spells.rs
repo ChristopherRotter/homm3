@@ -371,14 +371,15 @@ fn summon_boat_is_refused_in_a_boat_and_without_free_water() {
     assert_eq!(stream, unused);
 }
 
-// covers: ADV-SPL-001, ADV-INF-004
+// covers: ADV-SPL-001, ADV-INF-004, ADV-INF-010, ADV-INF-011
 #[test]
-fn the_information_spells_pass_on_land_and_afloat_and_draw_and_tell_nothing() {
+fn the_information_spells_pass_on_land_and_afloat_and_draw_nothing() {
     // E12 T28a (increment 3's design note §42): the adventure accepts the four on land and in a
     // boat at any mastery (the original's cases test neither the boat nor a level). Since E12
     // T28b Visions and Disguise set their day level at the mastery, a lower recast overwriting,
-    // afloat too; View Earth and View Air change nothing (the game refuses their casts until
-    // T34, ADV-STUB-19). None draws or tells anything (the levels are told after the command).
+    // afloat too, and tell nothing (the levels are told after the command); since T34b View
+    // Earth and View Air change nothing and tell `WorldViewed` to the caster's owner alone
+    // (decision 76: its teller builds the view). None draws.
     let rules = rules(true, 64);
     let mut land = boat_world(&rules, (&["ggg", "ggg", "ggg"], 1), p(0, 0), p(2, 2));
     let mut afloat = boat_world(&rules, (&["g~~", "~b~", "ggg"], 1), p(0, 0), p(2, 2));
@@ -395,9 +396,21 @@ fn the_information_spells_pass_on_land_and_afloat_and_draw_and_tell_nothing() {
                 };
                 let mut stream = draws(true);
                 let unused = stream.clone();
+                let viewed = AdventureEvent {
+                    kind: AdventureEventKind::WorldViewed {
+                        hero: HERO,
+                        effect,
+                        mastery,
+                    },
+                    seen_by: Viewers::NONE.with(RED),
+                };
+                assert_eq!(viewed.project(RED), Some(viewed));
+                assert_eq!(viewed.project(BLUE), None);
+                let views = matches!(effect, AdventureSpell::ViewEarth | AdventureSpell::ViewAir);
+                let told = if views { vec![viewed] } else { Vec::new() };
                 assert_eq!(
                     cast(state, &rules, information, &mut stream),
-                    Ok((Ok(()), Vec::new()))
+                    Ok((Ok(()), told))
                 );
                 assert_eq!(stream, unused);
                 let spells = state.day_spells(HERO);

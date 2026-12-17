@@ -24,13 +24,17 @@
 //! A puzzle's pictures (E09 T81b2, decision 306; [`PuzzlePictures`]) are read apart, at the view's
 //! place on the map (`h3_game::puzzle_origin`, the server's alone): what the original's puzzle
 //! map draws on the tiles in sight, told by their place in the view and kept by nobody (the
-//! answer to a query, never a viewer's [`Told`]).
+//! answer to a query, never a viewer's [`Told`]). So are Expert View Earth's (E12 T34b,
+//! [`WorldPictures`]): what the original's view of the world draws on the ground it shows, told
+//! with the event that shows it.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::sync::Arc;
+use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
 
+use h3_adventure::WorldView;
 use h3_game::{GameState, PuzzleOrigin};
 use h3_kernel::order::sort_by_unique_key;
 
@@ -38,7 +42,7 @@ use super::texts::{MapTexts, Teller};
 use crate::wire::game::fold::{pack_pictures, revealed};
 use crate::wire::game::{
     Adventure, AdventureReveal, ObjectPicture, PUZZLE_TERRAIN, Pictures, Pos, Puzzle, PuzzleObject,
-    PuzzlePictures, TemplatePicture, Tile, TilePicture,
+    PuzzlePictures, TemplatePicture, Tile, TilePicture, WorldObject, WorldPictures,
 };
 
 /// A game's map's pictures as its host gives them to the session (`h3_map::pictures` in the
@@ -325,6 +329,68 @@ impl Painter {
             })
             .collect();
         PuzzlePictures {
+            palette,
+            tiles,
+            templates,
+            objects,
+        }
+    }
+
+    /// The pictures Expert View Earth draws of `view`'s ground (E12 T34b, v147; ADV-INF-010,
+    /// [`WorldPictures`]): the original's `view_world_draw` (0x5FC4C0) draws on a tile its viewer
+    /// has not explored its terrain, river and road (each tile's picture whole) and, from the
+    /// tiles, the decoration's shadows and bodies (scenery with a tile there, as a snapshot's
+    /// scenery reads its tiles: its masks' and its anchor's, `TWN-STUB-26`) and the flat
+    /// templates (each of the view's flat objects that is the file's, found as a view's typed
+    /// object is: an object added in play has no picture there). Each object once with its
+    /// template, in the map's order. Nothing for a view without ground: every cast but Expert
+    /// View Earth's.
+    pub(super) fn world(&self, view: &WorldView) -> WorldPictures {
+        if view.ground.is_empty() {
+            return WorldPictures::default();
+        }
+        let mut shown = vec![false; self.pictures.tiles.len()];
+        for ground in &view.ground {
+            let p = ground.pos;
+            // The view's tiles are the map's, as the pictures' (`Self::new`).
+            shown[self.tile_index(p.x, p.y, p.level)] = true;
+        }
+        let pictures = (shown.iter().zip(&self.pictures.tiles)).map(|(&s, &p)| s.then_some(p));
+        let (palette, tiles) = pack_pictures(pictures);
+        let flat = view.flat.iter().filter_map(|flat| {
+            let a = flat.anchor;
+            let masks = (flat.blocked.bits(), flat.visitable.bits());
+            (self.typed.get(&(flat.object_type.raw(), a.level, a.y, a.x)))
+                .and_then(|found| found.iter().find(|&&(_, b, v)| (b, v) == masks))
+                .map(|&(index, ..)| index)
+        });
+        let drawn: BTreeSet<u32> = (shown.iter().enumerate())
+            .filter(|&(_, &s)| s)
+            .filter_map(|(i, _)| self.cover.get(&i))
+            .flatten()
+            .copied()
+            .chain(flat)
+            .collect();
+        let mut numbers = BTreeMap::new();
+        let mut templates = Vec::new();
+        let objects = (drawn.into_iter())
+            .filter_map(|object| {
+                // Every drawn object has a template (`Self::new` keeps no other).
+                let at = usize::try_from(object).unwrap_or(usize::MAX);
+                let template = self.pictures.objects.get(at).copied().flatten();
+                template.map(|template| {
+                    let number = *numbers.entry(template).or_insert_with(|| {
+                        let number = u32::try_from(templates.len()).unwrap_or(u32::MAX);
+                        let t = usize::try_from(template).unwrap_or(usize::MAX);
+                        templates.push(self.pictures.templates[t].clone());
+                        number
+                    });
+                    let a = self.anchors[at];
+                    WorldObject(a.x, a.y, a.level, number)
+                })
+            })
+            .collect();
+        WorldPictures {
             palette,
             tiles,
             templates,
