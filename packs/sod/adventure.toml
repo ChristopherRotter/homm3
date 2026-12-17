@@ -3,6 +3,25 @@
 #
 # SoD adds no terrain, road or river of its own.
 
+# ADV-INF-010 (E12 T34a, decision 74; increment 3's design note §48): the Shadow of Death's object
+# types whose pictures lie flat on the ground, which Expert View Earth shows on unexplored tiles
+# (view_world_flat_pass 0x5F9ED0: a cell's flat templates, any class). Original data: SoD's
+# Objects.txt, every template of classes 222 to 231 flat. Checked by h3-pack-adventure's
+# original-data step.
+[adventure_flat]
+types = [
+    "clover_field",
+    "cursed_ground",
+    "evil_fog",
+    "favorable_winds",
+    "fiery_fields",
+    "holy_ground",
+    "lucid_pools",
+    "magic_clouds",
+    "magic_plains",
+    "rocklands",
+]
+
 # ADV-GRD-001 (E08 T20a2a): the Shadow of Death's special grounds (classes 222 to 231 but 225,
 # Favorable Winds, which changes no battle). Each lies on its picture's tiles and is never
 # visited; a battle on a tile it lies on is fought on its battlefield. Code reading 0x4643B0 and

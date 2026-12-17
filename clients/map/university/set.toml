@@ -1,0 +1,252 @@
+# The map's University (E24 M6 T6b; docs/epics/E24-design-m6.md §6.32; the runbook's "The
+# University"): each a situation of this folder (Red's one hero stepped by `step` onto a
+# University's entrance, the engine's four skills written into the original's first), then
+# `inputs` in their order (`h3-map-view university`'s: `hover`, `click`, `press`, `rpress` a
+# spot, an item's name (`ok`, `buy`, `cancel`, `gold`, `chosen`, `background`, `box` the OK of a
+# box over the dialog), `icon:<i>` or `x,y` from the dialog's corner; `release`, `rrelease`;
+# `key` enter or escape), the frozen clock stepped after each; `pointer` "keep" leaves it at the
+# last spot (its cursor's square masked), else parked off the screen. `differing` the pixels
+# inside the boxes ours draws otherwise; `closed` an entry whose inputs close the dialog,
+# compared by the hero's skills and the treasury after. drawn.txt holds ours' digests
+# (`--record`).
+
+[[dialog]]
+id = "open"
+situation = "university-wizard"
+step = "up"
+differing = 0
+why = "As it opens: Resistance refused by the Wizard's class, Eagle Eye known, Ballistics and Artillery learnable (the bars' frames 2, 0, 1, 1); the status line empty."
+
+[[dialog]]
+id = "hover-barred"
+situation = "university-wizard"
+step = "up"
+inputs = ["hover:icon:0"]
+differing = 0
+why = "Resistance's icon: GENRLTXT 606 in the status line, kept with the pointer parked off every item."
+
+[[dialog]]
+id = "hover-known"
+situation = "university-wizard"
+step = "up"
+inputs = ["hover:icon:1"]
+differing = 0
+why = "Eagle Eye's icon: 605."
+
+[[dialog]]
+id = "hover-open"
+situation = "university-wizard"
+step = "up"
+inputs = ["hover:icon:2"]
+differing = 0
+why = "Ballistics' icon: 608 with Basic, the name and 2 000."
+
+[[dialog]]
+id = "hover-ok"
+situation = "university-wizard"
+step = "up"
+inputs = ["hover:ok"]
+differing = 0
+why = "OK: Help.txt 632."
+
+[[dialog]]
+id = "hover-bar"
+situation = "university-wizard"
+step = "up"
+inputs = ["hover:icon:2", "hover:30,215"]
+differing = 0
+why = "Then the first name bar's text: no hint, the line emptied."
+
+[[dialog]]
+id = "refused-barred"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:0"]
+differing = 0
+why = "Resistance's press: 606 in an OK box over the dialog."
+
+[[dialog]]
+id = "refused-known"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:1"]
+differing = 0
+why = "Eagle Eye's press: 605's box."
+
+[[dialog]]
+id = "refused-full"
+situation = "university-full"
+step = "up"
+inputs = ["click:icon:2"]
+differing = 0
+why = "A Knight of eight skills: 607's box."
+
+[[dialog]]
+id = "refused-closed"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:1", "click:box"]
+differing = 0
+why = "605's box closed by its OK: the dialog as it was, its status line Eagle Eye's."
+
+[[dialog]]
+id = "purchase"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2"]
+differing = 0
+why = "Ballistics' press: the purchase's page (its name, icon, Basic, the tuition, gold and the price), Buy enabled, the status line kept."
+
+[[dialog]]
+id = "purchase-buy"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "hover:buy"]
+differing = 0
+why = "Buy's hint: GENRLTXT 610 with the name."
+
+[[dialog]]
+id = "purchase-gold"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "hover:gold"]
+differing = 0
+why = "Gold's hint: GENRLTXT 626."
+
+[[dialog]]
+id = "purchase-cancel"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "hover:cancel"]
+differing = 0
+why = "Cancel's hint: Help.txt 631."
+
+[[dialog]]
+id = "purchase-chosen"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "hover:chosen"]
+differing = 0
+why = "The purchase's icon: 608 again."
+
+[[dialog]]
+id = "purchase-enter"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "key:enter"]
+differing = 0
+why = "Enter on the purchase's page: nothing (Buy has no hotkey, OK is hidden)."
+
+[[dialog]]
+id = "cancel"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "click:cancel"]
+differing = 0
+why = "Cancel: the skills' page again, nothing bought."
+
+[[dialog]]
+id = "cancel-escape"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "key:escape"]
+differing = 0
+why = "Escape: Cancel's."
+
+[[dialog]]
+id = "learn"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "click:buy"]
+differing = 0
+why = "Buy: Ballistics learnt, the skills' page with its bars known (frame 0)."
+
+[[dialog]]
+id = "learn-two"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "click:buy", "click:icon:3", "click:buy"]
+differing = 0
+why = "Both learnable skills bought in one visit."
+
+[[dialog]]
+id = "learn-closed"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "click:buy", "click:ok"]
+closed = true
+differing = 0
+why = "Buy then OK: the hero's skills and the treasury after (2 000 gold paid)."
+
+[[dialog]]
+id = "leave-escape"
+situation = "university-wizard"
+step = "up"
+inputs = ["key:escape"]
+closed = true
+differing = 0
+why = "Escape on the skills' page: OK's, nothing bought."
+
+[[dialog]]
+id = "poor"
+situation = "university-poor"
+step = "up"
+inputs = ["click:icon:2"]
+differing = 0
+why = "No gold: the purchase's page with Buy disabled (its frame 2)."
+
+[[dialog]]
+id = "poor-buy"
+situation = "university-poor"
+step = "up"
+inputs = ["click:icon:2", "hover:buy"]
+differing = 0
+why = "The disabled Buy passes the hover on to its box: the line emptied."
+
+[[dialog]]
+id = "right-icon"
+situation = "university-wizard"
+step = "up"
+inputs = ["rpress:icon:2"]
+differing = 0
+why = "The right button held on Ballistics' icon: its Basic description in a popup."
+
+[[dialog]]
+id = "right-ok"
+situation = "university-wizard"
+step = "up"
+inputs = ["rpress:ok"]
+differing = 0
+why = "On OK: Help.txt 632's second text."
+
+[[dialog]]
+id = "right-buy"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "rpress:buy"]
+differing = 0
+why = "On Buy: Help.txt 633's second text with the skill's picture (secsk82.def) and its caption."
+
+[[dialog]]
+id = "right-poor-buy"
+situation = "university-poor"
+step = "up"
+inputs = ["click:icon:2", "rpress:buy"]
+differing = 0
+why = "On a disabled Buy: its popup all the same."
+
+[[dialog]]
+id = "right-cancel"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "rpress:cancel"]
+differing = 0
+why = "On Cancel: Help.txt 631's second text."
+
+[[dialog]]
+id = "right-gold"
+situation = "university-wizard"
+step = "up"
+inputs = ["click:icon:2", "rpress:gold"]
+differing = 0
+why = "On gold: GENRLTXT 243 (the resources)."

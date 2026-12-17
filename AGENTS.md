@@ -73,6 +73,7 @@ Several agents work in parallel, **one agent at a time per lane** (`docs/08-work
 
 - Small, coherent commits; keep the main line green. Partial delivery is fine; a red or undocumented repo is not.
 - **CI runs the full verify; agents do not** (user, 2026-10-26: the repository is public, so Actions run free). Locally only the scoped `cargo xtask verify --scope <lane> --summary`, with `--with-original-data` when the original data are staged (CI never runs that step, ADR-0009). An outage (a run that never starts) still never blocks work (`docs/05-testing.md`, "When CI cannot run").
+- **Client sounds** (user, 2026-12-16): a client task names its screens' sounds in a "Sounds:" line, sets their rows in the common sound ledger `docs/exe/sounds.toml` and runs its check; buttons press through `h3-ui`'s standard button (`docs/08-work-process.md`, "Sounds").
 - Incomplete features must be visible: use the stub registry convention in `docs/08-work-process.md` (no silent `todo!()`, no untracked `#[ignore]`).
 - Prefer the smallest design that satisfies the current epic. Do not over-specify the future; do not paint the project into a corner either (the guardrails in ADR-0006).
 - Keep documentation current in the same change as the code (architecture, rules catalog, quirks ledger, ADRs).

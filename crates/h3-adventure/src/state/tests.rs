@@ -967,3 +967,4 @@ mod world;
 mod world_contents;
 mod world_sight;
 mod world_towns;
+mod world_view;

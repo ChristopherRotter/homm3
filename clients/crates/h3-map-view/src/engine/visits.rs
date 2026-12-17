@@ -81,7 +81,7 @@ use h3_map::model::{Pos, Rewards};
 use h3_protocol::wire::game::{
     AdventureEvent, Answer, ArenaChoice, ArmyRef, ArmySlot, ChestChoice, ChoiceKind, Consent,
     Decision, GameEvent, HeroChange, NothingWhy, OfferKind, PrimarySkill, SchoolChoice,
-    ThievesGuild,
+    ShipyardBlock, ThievesGuild,
 };
 use h3_protocol::wire::{Outcome, Side};
 
@@ -161,6 +161,10 @@ const GOLD: usize = 6;
 const GOLD_HANDLE: i32 = 6;
 /// Gems' handle.
 const GEMS: u16 = 5;
+/// Wood's handle (E24 M6 T6a: a boat's price).
+const WOOD_HANDLE: i32 = 0;
+/// A Shipyard's class (E24 M6 T6a).
+const SHIPYARD: u32 = crate::hover::SHIPYARD;
 /// The Tree of Knowledge's class.
 const TREE: u32 = 102;
 /// The Warrior's Tomb's.
@@ -527,6 +531,22 @@ pub fn opened(
                 creature: creatures.first().copied().unwrap_or(NONE),
             })),
             (OfferKind::Hire { .. }, FACTORY) => Some(Ask::Recruit(Recruit::Factory)),
+            // A Shipyard's boat (E24 M6 T6a, design-m6 §6.31): its dialog at the offer's price,
+            // its boat tile told by the answer (`live`); the visit's flag the record's.
+            (OfferKind::Boat { price }, SHIPYARD) => {
+                let amount = |handle: i32| {
+                    price
+                        .iter()
+                        .filter(|p| i32::from(p.resource) == handle)
+                        .fold(0_u32, |sum, p| sum.saturating_add(p.amount))
+                };
+                Some(Ask::Shipyard {
+                    visit: crate::shipyard::Visit::Dialog { tile: None },
+                    flag: false,
+                    hero: String::from(hero),
+                    price: [amount(GOLD_HANDLE), amount(WOOD_HANDLE)],
+                })
+            }
             (OfferKind::SearchPyramid {}, PYRAMID) => Some(Ask::Pyramid),
             // A monster's offers by their kind, whatever the class (E24 M5 T8, F3, R3-1).
             (OfferKind::Join {}, _) => Some(monster(AskOffer::Join)),
@@ -669,6 +689,25 @@ pub fn live(
                 _ => None,
             }),
             morale: gain(after).morale[0],
+        },
+        // The boat the answer built (its `BoatBuilt`), the record's (E24 M6 T6a).
+        Ask::Shipyard {
+            visit: crate::shipyard::Visit::Dialog { .. },
+            flag,
+            hero,
+            price,
+        } => Ask::Shipyard {
+            visit: crate::shipyard::Visit::Dialog {
+                tile: after.iter().find_map(|e| match e {
+                    GameEvent::Adventure {
+                        event: AdventureEvent::BoatBuilt { tile: at, .. },
+                    } => super::played::tile(at.x, at.y, at.level),
+                    _ => None,
+                }),
+            },
+            flag,
+            hero,
+            price,
         },
         // The tiles the answer revealed (its `GameReveal`), the record's.
         Ask::Maps { kind, price, .. } => Ask::Maps {
@@ -1044,6 +1083,31 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         }),
         STONE if visited => find(Find::Stone { visited: true }),
         STONE if gained.experience > 0 => find(Find::Stone { visited: false }),
+        // A Shipyard that builds no boat (E24 M6 T6a, design-m6 §6.31): no boat tile, the tile
+        // taken (`ShipyardBlocked`) or the treasury short of the offer's price (`OfferRefused`),
+        // each its box (GENRLTXT 135 with the hero's name, 52, 330), its OK the visit's end.
+        SHIPYARD => {
+            let visit = events.iter().find_map(|e| match e {
+                GameEvent::Adventure {
+                    event: AdventureEvent::ShipyardBlocked { reason, .. },
+                } => Some(match reason {
+                    ShipyardBlock::NoTile => crate::shipyard::Visit::Blocked,
+                    ShipyardBlock::Taken => crate::shipyard::Visit::Taken,
+                }),
+                GameEvent::OfferRefused { .. } => Some(crate::shipyard::Visit::Poor),
+                _ => None,
+            })?;
+            Some(Told::Ask {
+                ask: Ask::Shipyard {
+                    visit,
+                    flag: false,
+                    hero: String::from(hero),
+                    price: crate::shipyard::PRICE,
+                },
+                answered: Answered::Yes,
+                flag,
+            })
+        }
         PILE | WINDMILL => {
             let Some((resource, amount)) = resource(&gained) else {
                 return (class == WINDMILL && emptied).then_some(Told::Find {

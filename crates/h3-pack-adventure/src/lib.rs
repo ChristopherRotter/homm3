@@ -103,6 +103,11 @@
 //!                                  # level, each named by one pack at most; needs a binding of
 //!                                  # visions
 //!
+//! [adventure_flat]                 # optional, in any pack (E12 T34a, decision 74, ADV-INF-010):
+//! types = ["cursed_ground"]        # object types whose pictures lie flat on the ground, which
+//!                                  # Expert View Earth shows on unexplored tiles, each named by
+//!                                  # one pack at most
+//!
 //! not_random_monsters = ["azure_dragon"] # top-level, before any table (E08 T20a2a): creatures
 //!                                  # no random monster becomes (ADV-MON-003)
 //! scenery = [[114, 161]]           # top-level (E12 T9, ADV-OBJ-012): object classes, ranges
@@ -424,6 +429,14 @@ struct AdventureFile {
     #[serde(default)]
     bonus_resource: Vec<BonusResourceDto>,
     adventure_visions: Option<VisionsDto>,
+    adventure_flat: Option<FlatDto>,
+}
+
+/// The pack's `[adventure_flat]` (E12 T34a).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FlatDto {
+    types: Vec<String>,
 }
 
 /// The pack's `[adventure_visions]` (E12 T28a).
@@ -1788,6 +1801,12 @@ pub fn parse_adventure(
         .flat_map(|v| &v.creatures)
         .map(|k| reference(pack, k))
         .collect::<Result<_, KeyError>>()?;
+    let flat = file
+        .adventure_flat
+        .iter()
+        .flat_map(|f| &f.types)
+        .map(|k| reference(pack, k))
+        .collect::<Result<_, KeyError>>()?;
     let altar_factions = file
         .altar_faction
         .iter()
@@ -1826,6 +1845,7 @@ pub fn parse_adventure(
         not_random_monsters,
         terrain_walkers,
         scenery: file.scenery.into_iter().map(|range| range.0).collect(),
+        flat,
         params: file
             .params
             .map(|p| {

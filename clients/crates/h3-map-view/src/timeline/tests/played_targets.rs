@@ -90,8 +90,10 @@ fn the_door_s_target_is_asked_of_the_host_and_drawn_as_the_recordings_click() {
         }
     );
     assert_eq!(before.cursor.frame, 41);
-    // Asked again by the replay's runs, the same question; not answered, the dialog shows on.
+    // Asked again by the replay's runs, the same question; not answered, the dialog shows on,
+    // taking Escape (E24 M6 T6b's side check).
     assert!(replay.at(800).is_ok());
+    assert!(replay.box_keys());
     assert_eq!(replay.target_asked(), Some(asked));
     // An answer in a place the loop holds no cast at changes nothing but the question.
     let elsewhere = TargetAsked { cast: 9, ..asked };

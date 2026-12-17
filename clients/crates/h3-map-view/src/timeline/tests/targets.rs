@@ -20,6 +20,8 @@ fn the_doors_dialog_opens_at_the_click_and_steps_the_objects_strictly_past_the_d
     // past the deadline 360 (the map's idle step takes the deadline itself).
     let l = run_to("cast-door-lands", 300);
     assert!(l.targeting.is_some() && !l.book && l.boxed.is_none());
+    // Its Escape the dialog's, not the window's quit (E24 M6 T6b's side check).
+    assert!(l.box_keys() && !run_to("cast-door-lands", 200).box_keys());
     assert_eq!(l.state(300).objects, 1);
     assert_eq!(run_to("cast-door-lands", 360).state(360).objects, 1);
     assert_eq!(run_to("cast-door-lands", 361).state(361).objects, 2);

@@ -19,6 +19,20 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
   `state/tests/world_sight.rs` holds the planes and windows to the tile-by-tile reads. An XL world
   3.30 ms → 1.39 ms (Myth and Legend, Impossible); what is left is the game's observation (about
   half) and `StaticMap::finish`'s hash. A change of what a viewer sees keeps `Sight` in step.
+  **And a fix in your world (found by T6g's sweep):** `channels::build` paired the kept
+  Subterranean Gates anew, which sent a fair hero through one gate 771 times; now
+  `Channels::with_gate_pairs` keeps each kept gate's game pair where the world keeps it, else none
+  (`state/tests/world_sight.rs`; ADV-TEL-002). A structure a rule computes from the whole map keeps
+  the game's result restricted to what the world keeps (ADR-0030 point 14 as amended).
+- 2026-12-16 (`map-client-sub1`, E24 M6 T6b, `map-client/e24-m6-t6ab`, `cross-lane` with the
+  user's consent, MCL-Q221 (a); **built in your crate and docs; for your review, nothing to do**):
+  `h3_heroes::university_slot` tests the class's weight before the room, as the original's
+  `university_slot_state` 0x5F0790 and `university_slot_click` 0x5F0AC0: a hero of eight skills
+  at a slot its class weighs 0 is `Barred` (GENRLTXT 606), no longer `NoRoom` (607). No rule's
+  outcome changes (the engine tests only `Open`: `state.rs` `slot_state`, `legal.rs`,
+  `town/university.rs`); HER-CHG-004's summary and source amended; the unit test
+  `a_witch_hut_and_a_university_teach_by_their_tests` (`tests/grant.rs`) pins the order.
+
 - 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `map-client/e24-m6-t5f2` and
   `shared/e24-m6-t5f2-door-quirk`, `cross-lane` with the user's consent, MCL-Q220 (a); **built in
   your crates and docs; for your review, nothing to do**): **ADV-QUIRK-86**

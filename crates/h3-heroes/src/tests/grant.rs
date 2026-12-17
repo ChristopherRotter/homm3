@@ -391,11 +391,12 @@ fn a_witch_hut_and_a_university_teach_by_their_tests() {
     for barred in [k("t:luck"), k("t:first_aid"), unknown] {
         assert_eq!(university_slot(&d, &r, barred), SlotState::Barred);
     }
-    // Eight skills: no room for a new one, before the class's test.
+    // Eight skills: no room for a new one, after the class's test (the original's order,
+    // MCL-Q221): a skill the class weighs 0 stays barred.
     d.skills = SKILLS[..8].iter().map(|s| (k(s), 1)).collect();
     assert!(!hut_teaches(&d, &r, k("t:logistics")));
     assert_eq!(university_slot(&d, &r, k("t:logistics")), SlotState::NoRoom);
-    assert_eq!(university_slot(&d, &r, k("t:first_aid")), SlotState::NoRoom);
+    assert_eq!(university_slot(&d, &r, k("t:first_aid")), SlotState::Barred);
     assert_eq!(university_slot(&d, &r, k("t:wisdom")), SlotState::Known);
     // A hero type the ruleset lacks has no class: every new skill barred.
     let mut stranger = details(&r);
