@@ -252,6 +252,17 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   fixed cursor) under the closing click.
 - **The release `h3-map-view` reads `keys.toml` at run time** (E24 M6 T6a): a key removed or renamed
   mid-recording breaks the recording's renders; rebuild and re-record after a key change.
+- **A dialog with a clip can appear a millisecond after its clip started** (E24 M6 T6c1b,
+  design-m6 §6.34): the original's first clip frame may already be on screen when the harness first
+  sees the dialog. Time a clip from its first frame change, not from the dialog's appearance (`h3map.py tavern`).
+- **The original leaves the cursor drawn where the pointer was while the clock is frozen** (E24 M6
+  T6c1b): a recording that moves the pointer shows old cursor images. Mask every point the pointer visited.
+- **A hint redrawn without the screen** (E24 M6 T6c1b, MCL-Q224): the original writes the status
+  line but the screen keeps the last whole redraw's. Compare the status text from memory, not pixels.
+- **A catalogue key listed in two modules' `KEYS` fails with "no key"** (E24 M6 T6c1b): give each
+  `map.*` key one owning module.
+- **`layout/tests.rs` repeats the layout text and its asset names** (E24 M6 T6c1b): a new layout
+  section (`[tavern]`) needs both updated.
 - **A cross-lane engine fix needs the engine's bench gate before its PR** (E24 M7 T4c2, #1523):
   `clients/scripts/check.sh` and the scoped map-client verify never run `bench-check`, so an
   `h3-towns` change merged with four adventure workloads past the gate. Run `cargo xtask

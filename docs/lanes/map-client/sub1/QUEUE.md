@@ -48,12 +48,23 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   kept in both): the marked flag's row, no quirk flag; the crash at 256 unused fixed. **T6c2**
   play (the hire through the engine, the Thieves' Guild button at level 0, a window game, sub2
   told). **T6c1a and T6c1b taken together** for the session of 2026-12-17 (one branch,
-  `map-client/e24-m6-t6c1`, the engine first).
+  `map-client/e24-m6-t6c1`, the engine first). **T6c1 done** 2026-12-17 (design §6.33, §6.34;
+  the log's "M6 T6c1a", "M6 T6c1b"; MCL-Q223 answered: the leaders' shifted statistic and the
+  Grail's column-only direction fixed in both, the Grail's terrain told).
+- **T6c2 (next):** the map Tavern in play in place of its notice: the dialog hosted on
+  `Decision::Tavern` (`Recruit(slot)` → `TavernAnswer::Hire`, Cancel → `Close`), the rumour asked
+  by `GameQuery::Rumour` as it opens (protocol v149), the clip decoded (`h3_view::clip::Video`,
+  frames named by `clip_picture`) and paused around the held hero screen and the guild window,
+  the Thieves' Guild button (`Thieves` → `GameQuery::ThievesGuild` at level 0, sub2's window
+  hosted over the map), the press samples from `Open::sounds`; **play shows the fixed profile for
+  MCL-Q224 and MCL-Q225** (the user, 2026-12-17: each hint shown at once; the second offer's
+  portrait drawn after a missing first; the recordings keep `Bugs::Original`); a window game;
+  `MCL-STUB-7` narrowed; sub2 told of the hosting. The design: §6.34 ("What T6c2 needs").
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
   M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
 - **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
-  §6.32; the log's "M6 T6a", "M6 T6b"; MCL-Q221 answered (a) and built); **T6c1 in progress**
-  (2026-12-17: T6c1a the engine's rumours, then T6c1b the dialog).
+  §6.32; the log's "M6 T6a", "M6 T6b"; MCL-Q221 answered (a) and built); **T6c1 done**
+  2026-12-17 (design §6.33, §6.34); **next T6c2** (the map Tavern in play).
 
 ### E24 M6 T7 — a whole game
 

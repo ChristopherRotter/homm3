@@ -71,34 +71,48 @@ lane HANDOFF's (three sessions).
   Shipyard's boat dialog, T6b the University, T6c the map Tavern, T6d the market, T6e the Hill
   Fort, T6f the Altar of Sacrifice. **T6a and T6b done** 2026-12-16 (taken together by the user,
   branch `map-client/e24-m6-t6ab`; `h3_ui::shipyard`, `h3_ui::university`; MCL-Q221 (a) built,
-  `cross-lane` into `h3-heroes`; design §6.31, §6.32). **Next: T6c** (the map Tavern: the tavern
-  dialog 0x5D7EC0 shared with the town's, its Thieves' Guild button at level 0, the inbox's
-  2026-12-10 entry); cut it at its start with the user if it grows.
+  `cross-lane` into `h3-heroes`; design §6.31, §6.32). **T6c** (the map Tavern) cut with the user
+  at its start 2026-12-17 (MCL-Q222): **T6c1 done** 2026-12-17 (branch `map-client/e24-m6-t6c1`,
+  `cross-lane`): T6c1a the engine's rumours (the user's choice: modelled now; `h3_game::rumour`,
+  GAM-RUM-001 to -005, `GameQuery::Rumour` **protocol v149**, game state hash **v51**, map import
+  v41, adventure part v37, `StreamId::RUMOURS` by the shared #1726; MCL-Q223: the original's three
+  skews fixed in both rulesets, the Grail's terrain told; `TWN-STUB-25` lifted; four week-step
+  benches re-baselined, +4 to +9.5 %: the leaders' guild values; design §6.33) and T6c1b the dialog
+  (`h3_ui::tavern`, `h3_map_view::tavern`, `hero::tavern` with `Screen::view_only`, `h3map.py
+  tavern`, `TAVERN.BIK` on its measured clock; thirteen recordings exact twice; the town's visitor
+  case a parameter for M7, sub2 told; MCL-Q224, MCL-Q225 answered (b) for play; design §6.34).
+  **Next: T6c2** (the map Tavern in play: the queue's entry and §6.34's "What T6c2 needs"). The
+  sandbox needs `original-data/tavern-videos.vid` (on the user's PC: `TAVERN.BIK` alone, cut from
+  their `VIDEO.VID`) staged, and `H3_VIDEOS` naming it beside the battle and shell archives for
+  Wine's setup.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q222**, **MCL-STUB-110**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q226**, **MCL-STUB-110**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** none (#1720, T6a and T6b, merged 2026-12-16, `master` ff823d0).
+- **Open pull requests:** the lane's T6c1 (`map-client/e24-m6-t6c1`, label `cross-lane`) and the
+  shared **#1730** (ADR-0017 point 9: protocol v149, game state hash v51), which merges first
+  (#1726 and #1729 merged). Watch both until they merge; then correct this line.
 
 ## Recent sessions
 
-- **2026-12-17 night, M6 T6c1 — in progress** (the PC's originals staged first, plus a one-clip
-  `original-data/tavern-videos.vid` cut from the user's `VIDEO.VID`: `TAVERN.BIK`, 876 388
-  bytes, sha256 0b7321cc…; Wine's `VIDEO.VID` joins it by `H3_VIDEOS`). #1720 found merged
-  (`master` ff823d0; the clients baseline verified there, light gates; the VM restarted once).
-  T6c cut with the user (MCL-Q222, the queue's T6 entry): T6c1 with the rumours modelled in the
-  engine first, both parts this session; the skewed text pick fixed in both rulesets. Branch
-  `map-client/e24-m6-t6c1`. Plan: one worker for T6c1a (the engine's rumours, `cross-lane`
-  adventure and server), then one for T6c1b (the dialog). If the server stops, resume the worker
-  with `SendMessage` to its id. A slip at the start: `git log` and `status` ran in the user's
-  repo folder (no new lock: checked at once). To do at the close: the server lane's inbox told
-  of the flaky `h3-server` test `tests::clock::a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_timer_stopped`
-  (#1720's first CI run).
+- **2026-12-17, M6 T6c1** (from 23:39 on 12-16 to ~16:00; four server stops, each worker
+  resumed with `SendMessage`). The PC's originals staged first, plus a one-clip
+  `original-data/tavern-videos.vid` cut from the user's `VIDEO.VID` (`TAVERN.BIK`, 876 388 bytes,
+  sha256 0b7321cc…). #1720 found merged. T6c cut with the user (MCL-Q222): T6c1 with the rumours
+  modelled in the engine first, both parts this session; the skewed text pick fixed in both. Worker
+  A (T6c1a, ~3.5 h) stopped once at MCL-Q223 (the special rumours' two bugs fixed in both, the
+  Grail's terrain told); shared #1726 merged. Worker B (T6c1b, ~4 h) recorded thirteen sequences
+  exact twice; MCL-Q224, -Q225 answered (b) for play. A third worker merged `master` twice
+  (E12 T34b took v147, E24 M8 T6c v148 and hash v50: the rumour now v149, hash v51; 183 goldens
+  re-recorded, `day-start-towns-36` re-baselined, +8.58 %); the ADR's numbers by shared #1729
+  and #1730. The disk filled once (incremental dirs and `llvm-cov-target` deleted). A slip at the
+  start: `git log` and `status` in the user's repo folder (no new lock). The server lane's inbox
+  told of the flaky clock test (#1720's CI).
 - **2026-12-16 afternoon to night, M6 T6a and T6b** (the PC's originals staged first, then
   offline; #1714 had merged, `master` dddaeaf; the clients baseline verified there; Wine set up).
   T6 cut by window with the user (four offered for the session); **the Shipyard and the

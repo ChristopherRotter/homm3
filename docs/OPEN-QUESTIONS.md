@@ -1034,28 +1034,6 @@ built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
 
-#### MCL-Q224 — The tavern dialog's hints never reach the screen by themselves (E24 M6 T6c1b, a reading and recordings)
-
-`tavern_dialog_hint` 0x5D7920 writes each item's text into the status line and redraws items 13
-and 14 **without the screen** (`dialog_redraw` with 0 at 0x5D7B20): the screen keeps the line as
-the last whole redraw left it, a press on an offer's portrait (its "Select %s") or the end of a
-held hero screen. So Recruit's refusals, the price's, the guild's and Cancel's hints are written
-but never seen (recorded: `hints`, `poor`, `full`: the dialog's line read from memory, the screen's
-empty). Built both ways (design-m6 §6.34): `Bugs::Original` (the recordings) shows the screen's
-line, `Bugs::Fixed` shows each hint at once. Options for play (T6c2): (a) the original's; (b) the
-fixed profile's. **Recommended (b)**: the texts exist to be read, nothing in the game rests on
-their absence. Blocks nothing before T6c2.
-
-#### MCL-Q225 — The second tavern offer's portrait is not drawn after a missing first (E24 M6 T6c1b, a reading and a recording)
-
-`tavern_dialog` 0x5D80D0 sends the second offer's portrait with the message's subtype still the
-price's text (3) when the first offer is missing (the first's sets the picture's, 0xB): the second
-offer is selected, described and hirable, its portrait empty (recorded: `missing-first`; an offer
-goes missing only when no hero type is free or after a hire with none left). Built both ways:
-`Bugs::Original` gives none, `Bugs::Fixed` its portrait. Options for play (T6c2): (a) the
-original's; (b) the fixed profile's. **Recommended (b)**: a display slip, no rule rests on it.
-Blocks nothing before T6c2.
-
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.
