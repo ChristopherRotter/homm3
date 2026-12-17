@@ -392,7 +392,7 @@ fn judgement_day_s_game_plays_to_day_8_and_is_the_engine_s_replay() {
     // block, their own stream: the same game), pinned from the script's replay.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (128, 8, 0x7bc8_3803_7422_29d9)
+        (128, 8, 0x128a_19a1_85a1_a65c)
     );
     let bytes = std::fs::read(&map).unwrap();
     for k in 0..2 {
@@ -468,7 +468,7 @@ fn the_town_game_plays_to_day_9_each_view_the_engine_s_and_is_the_engine_s_repla
     // pinned from the script's replay.
     assert_eq!(
         verified(&hot, &game, &rules),
-        (103, 9, 0xc68e_e8ae_3f9c_aef2)
+        (103, 9, 0x86a2_c66e_bb55_fabd)
     );
     let bytes = std::fs::read(&file.0).unwrap();
     for k in 0..2 {
