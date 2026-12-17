@@ -189,6 +189,12 @@ fn the_offers_and_the_dialogs_texts() {
             tavern::offer(sources, &view, first, &[]).is_none(),
             "no portrait"
         );
+        let mut unknown = first.clone();
+        unknown.hero.hero_type = 9999;
+        assert!(
+            tavern::offer(sources, &view, &unknown, &large()).is_none(),
+            "no such type"
+        );
         // A worn artifact counted (not the spell book nor a war machine) and the carried ones.
         let mut carrying = first.clone();
         carrying.hero.carried = 0;
@@ -204,6 +210,14 @@ fn the_offers_and_the_dialogs_texts() {
                 ArtifactPlace::Worn { position: 13 },
                 Artifact {
                     artifact: 4,
+                    spell: None,
+                },
+            ),
+            // A backpack's place is counted by `carried`, not by its place.
+            (
+                ArtifactPlace::Backpack { index: 0 },
+                Artifact {
+                    artifact: 7,
                     spell: None,
                 },
             ),
@@ -336,6 +350,20 @@ fn the_rumours_kinds() {
             Some("terrain rumour-terrain 2")
         );
         assert_eq!(told(Rumour::GrailTerrain { terrain: 999 }), None);
+        // A terrain whose key is none of the original's ten, with a prefix and without.
+        let mut other = manifest.clone();
+        other.keys.terrains.push(String::from("moon"));
+        other.keys.terrains.push(String::from("base:moon"));
+        let moon = u16::try_from(other.keys.terrains.len()).unwrap();
+        with_sources(&other, |sources| {
+            for terrain in [moon - 2, moon - 1] {
+                let rumour = Rumour::GrailTerrain { terrain };
+                assert_eq!(
+                    tavern::rumour(sources, &view, &rumour, (&map, &names)),
+                    None
+                );
+            }
+        });
         assert_eq!(tavern::framed(sources.catalogue, "x"), "tip: x");
     });
 }
@@ -370,6 +398,27 @@ fn a_tavern_heros_facts_and_view_only_screen() {
         let mut other = view.clone();
         other.tavern[1] = None;
         assert!(tavern::facts(sources, &other, 1).is_none());
+        assert!(tavern::facts(sources, &other, 2).is_none(), "no third slot");
+        let none: Vec<String> = Vec::new();
+        let screen_of = |slot: usize, portraits: (&[String], &[String])| {
+            hero::tavern(
+                sources,
+                &view,
+                (slot, facts.clone()),
+                (
+                    &hero_layout(),
+                    Portraits {
+                        large: portraits.0,
+                        small: portraits.1,
+                    },
+                ),
+            )
+        };
+        assert!(screen_of(0, (&none, &none)).is_none(), "no portraits");
+        assert!(
+            screen_of(2, (&large(), &small())).is_none(),
+            "no third slot"
+        );
         assert!(
             hero::tavern(
                 sources,
