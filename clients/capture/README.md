@@ -2222,14 +2222,20 @@ python3 capture/h3map.py thieves [--only <id>] [--out <dir>] [--keep]   # client
 ```
 
 A still (`map/town/thieves.toml`: its id, a situation of `map/town/situations/`, `opens` and
-`seed`; a Den's `step`, a Tavern's `town`; `hovers`, `press`, `right`, `press_opens`, `pointer`;
+`seed`; a Den's or a map Tavern's `step`, a Tavern's `town`; `hovers`, `press`, `right`,
+`press_opens`, `pointer`;
 `check_thieves_entry` refuses the rest) is staged with its seed (**the computers' tactics are the
 new game's draws**, so every still has one) and the window opened: `opens = "den"` steps Red's one
 hero by its arrow onto the Den of Thieves (its entrance is its anchor) and closes ADVEVENT 142's
 box by Enter (the window at 99: every row and part); `opens = "tavern"` opens Red's town at `town`
 as a town still, clicks its Tavern where the hover names it (`h3adv.hovered_point`) and the tavern
 dialog's button 11 (the window at Red's Taverns' count; the tavern dialog is M6's, so the window
-alone is compared). The clock frozen once it shows (the window's own screen kind `thieves`,
+alone is compared); `opens = "map-tavern"` (E24 M6 T6c2b, `docs/epics/E24-design-m6.md` §6.36)
+steps Red's one hero by its arrow onto a map Tavern's entrance (one left of its anchor) and clicks
+the tavern dialog's button 11 (`thieves_guild_button`, the clip running): the window at Red's
+Taverns' count too, which a map Tavern does not add to, so with Red's towns built without one
+(chosen buildings: an owned town's standard set has a Tavern) the level is 0 (`map-tavern` on
+`thieves-map-tavern`). The clock frozen once it shows (the window's own screen kind `thieves`,
 `h3adv.THIEVES_VTABLE`; the Mage Guild's window keeps `guild`), the guild is read as it shows
 (`h3adv.guild_state`: each row's places with their flags' colours **in the dialog's item order,
 the reverse of their drawing**, the columns' colours, each column's best hero type, skills, tactic
@@ -2247,7 +2253,10 @@ recorded or new the live part is kept as `map/town/kept/thieves-<id>.toml`. A ne
 recorded twice, the second run `ok` (the first run's digest written into the set by hand). Ours
 draws each since T6b3 (design §7.43): `h3-map-view thieves map/town/kept/thieves-<id>.toml --out
 <png>` takes the guild's facts from the kept part (the places, the players, the parts, the level by
-the rows shown, the resource bar's amounts and date), plays the hovers and the right press (no
+the rows shown, the resource bar's amounts and date; a map Tavern's still the engine's guild since
+E24 M6 T6c2b: its situation begun by the engine, Red's hero stepped onto the Tavern, the engine's
+answer to `GameQuery::ThievesGuild` made facts as play makes them, its level, columns and places
+checked against the kept part's), plays the hovers and the right press (no
 hover after it: the harness moves the pointer with the button held), opens what the press shows
 (a skill's description held; the own best hero's screen and best creature's dialog from the
 situation begun by the engine, the hero's experience the kept screen's), checks the window's items

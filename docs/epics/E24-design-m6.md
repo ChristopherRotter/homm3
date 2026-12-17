@@ -2934,3 +2934,72 @@ dialog's are T6c1b's thirteen).
 - **Left:** T6c2b (the guild's button at level 0, `MCL-STUB-110`); the town's Tavern (M7); the map
   after a hire and the held screen's cursor recorded against the original; a rumour of another
   kind than a text's in play (unit-tested in T6c1b).
+
+## 6.36 The Thieves' Guild from the map Tavern's dialog (M6 T6c2b, 2026-12-17)
+
+T6c2's second part (the user's cut of 2026-12-17 at the guild's button; `MCL-STUB-110` lifted):
+§6.34's button 11 (and T) opens M7's Thieves' Guild window (design-m7 §7.41 to §7.44) over the
+map Tavern's dialog in play. No engine change: `GameQuery::ThievesGuild` (protocol v74, TWN-TAV-007)
+answers a level-0 guild while the viewer's open decision is a map Tavern's and it owns no Tavern
+(`h3_game::town::thieves::guild_level`).
+
+- **Read** (`tavern_dialog_proc` 0x5D7BE0 to 0x5D7C48, again): `thieves_guild_new` with −1 (the
+  viewer's tavern count, `player_tavern_count`: its towns with a Tavern or the Castle's
+  Brotherhood; a map Tavern counts nothing), kept in 0x6AA62C, `videos_pause` 0x5977A0, run modal
+  (vtable +0x18 with 0), `videos_resume` 0x597850, deleted (vtable +0 with 1); then the procedure
+  returns 1: **no redraw of its own and no clip restarted** (the held hero screen's case, 0x5D7D8C,
+  restarts the clip when none runs and redraws the dialog whole; the guild's does neither). An
+  owned town's standard set has a Tavern in both the original (`town_buildings_setup` 0x5C08C0) and
+  the engine (TWN-SET-003), so a level-0 guild needs the viewer's towns built without one (chosen
+  buildings): the tavern set's `tavern-red` gives level 1.
+- **The query** (`Session::thieves_guild`, `GameQuery::ThievesGuild`): asked at the button's click
+  without waiting, as `Session::rumour` (play's `Viewed`: `hot.ask`; a server's answer looked for
+  at each pass, `Dialog::waits` meanwhile; inputs dropped while it is asked); `None` answered: told
+  in play's report, nothing opens (as the stub did).
+- **The hosting** (`crate::tavern_play`): M7's window made session-less (`crate::thieves_play::Guild`,
+  each call lending the session; `thieves_play::Hosted` is it over the map with its session, the
+  Den's as before), opened over the dialog with the engine's guild (`Guild::open`: the facts by
+  `thieves_play::facts` from the view, the kingdom bar the view's), its hover, Exit (its click or
+  Enter) and right presses its own (a skill's description, the own best hero's screen, the own best
+  creature's dialog), its press sample and report lines passed on, the cursor hidden while its
+  right press holds; the dialog drawn under it (the window covers the screen). The dialog's clip
+  paused as the window opens (`Open::pause`) and resumed at its Exit (`Open::resume`: its next
+  frame at once); the dialog's `Fixed` takes the town's layout (`town`: the window's and the
+  kingdom bar's, play's `town_tables`). *Provisional* (not recorded against the original: the
+  window at level 0 is, as a still): the clip paused once the answer came (the original builds the
+  window at once); the window given the mouse's point as its first input (as play's host gives a
+  hosted dialog's); at the window's close **the dialog redrawn whole** (`h3_ui::tavern::Open::redrawn`,
+  new, common, additive: the status line's text on the screen, the screen the window covered drawn
+  again by the window manager; the item last entered kept, the dialog's own +0x64/+0x68, so the
+  next move off the button writes the line again); a window that fails to open told, the dialog
+  left as it was.
+- **Recorded** (`h3map.py thieves`, the runbook's "The Thieves' Guild's stills"): `opens =
+  "map-tavern"` (Red's one hero's arrow `step` onto a map Tavern's entrance, the tavern dialog's
+  button 11 clicked at its box's middle, `thieves_guild_button`, the clip running), on the new
+  situation `map/town/situations/thieves-map-tavern.toml` (`tavern-red`'s map with Red's town of
+  chosen buildings, the Town Hall and a Fort; Blue two towns and a hero, Green no town and two
+  heroes). The still `map-tavern` (digest 61d41c0eef657614) **exact twice** (`new`, then `ok`, the
+  kept part the same): level 0, two rows (towns: Blue, Red, Green; heroes: Green, then Red and
+  Blue's run of two), no part, the hovers on the flags and an empty place none, Exit's its name.
+  **Ours drawn from the engine's guild** (`h3-map-view thieves`, `thieves_window::engine_facts`:
+  the situation begun by the engine, Red's hero stepped onto the Tavern, the engine's answer to
+  `GameQuery::ThievesGuild` made facts by play's `thieves_play::facts`, its level, columns and
+  places checked against the kept part's, which at level 0 the map alone decides): `drawn --only
+  thieves-map-tavern` **exact**, ours' digest recorded in `town/kept/drawn.txt`, `same` after.
+- **Sounds:** none of the window's own nor of the button's case (`scripts/exe.py sounds`: no site
+  in `thieves_guild_new` 0x5C8190, its fill 0x5DDA10, `tavern_dialog_proc`'s case 11,
+  `videos_pause` or `videos_resume`); the guild's button's press and the window's Exit's (by the
+  mouse or Enter) `button.wav` through `h3_ui::press` (`Open::sounds`, `thieves_play::Guild::sounds`,
+  `Dialog::sounds`); the ledger's `button_press` 0x4568B8 row names the hosting; `scripts/exe.py
+  sounds --check` passes.
+- **Over the town screen** (M7, sub2's inbox told): `tavern_play::Tavern` holds the guild's window
+  itself, so a town's Tavern hosted by it (its `Fixed` with the town screen's layout) opens the
+  same window at the levels the engine answers there (1 to 4 by the viewer's Taverns); any other
+  dialog may host `thieves_play::Guild` with the session lent at each call.
+- **Played:** `clients/map/games/tavern.window.txt` moved to the still's situation (`tavern-red`'s
+  town has a Tavern: level 1) and extended: the guild's button opens the level-0 window over the
+  dialog (the clip paused), the flag's and Exit's hovers, Exit back to the dialog (its clip
+  running), T and Enter the same; then T6c2a's Cancel, held hero screen and hire as before. Every
+  frame read back exact (the log's "M6 T6c2b").
+- **Left:** the return to the dialog recorded against the original (the clip's resume, the
+  whole redraw, the hover after it); the town's Tavern (M7); §6.35's "Left" otherwise.
