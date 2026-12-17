@@ -919,6 +919,12 @@ and every artifact move in play); the stats while one is held **a read of the en
   0x4E2ED0 in an OK box, centred (GENRLTXT 153 at 64, else 154 with its name: a war machine), the
   artifact still held. The army's presses, the kingdom's right press and the buttons' right
   presses and clicks work as before; every other press does nothing, the kingdom's left one too.
+  Read again at every right press (M6 T6c2b, MCL-Q226: the user's hand test asked whether it
+  aborts the move): it does not. `dialog_right_click` 0x5FF790 runs first (an item's hint
+  alone); a press on no item does nothing (0x4DE4FC); a right release makes no item message
+  (0x45007D); `held_artifact` is written only by the left presses, `hero_screen_show` and the
+  close. Play keeps the original's (MCL-Q226 (a)); the test
+  `with_an_artifact_held_the_other_presses_take_nothing` asserts the artifact still held.
 - **Arrows** (77: the last first, 78: the first last): the array rotated up to its last filled
   entry (a held one is off it).
 - **The close** (`hero_screen_destroy`): a held artifact given back (`hero_give_artifact`: the

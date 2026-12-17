@@ -101,15 +101,6 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
 
-- 2026-12-16 (`map-client-sub2`, E24 M7 T8b, `map-client/e24-m7-t8b`; **one for you, the rest
-  informational**): (1) **For you** (the user's hand test of kit `m7a`): in the hero screen, a right
-  click while an artifact is held "should probably abort" the move: read the original's
-  `hero_screen_proc` for a right press with an artifact on the cursor. (2) Built in your models by
-  T8b (no change needed from you): every button of the hero screen, the meeting, the army, recruit,
-  split and creature dialogs, the level-up and the spell book's box plays `button.wav` at its press
-  (`h3_ui::press`; `Dialog::sounds()` has no default now); the level-up over the town screen plays
-  `nwherolv` as the map's. The sound ledger `docs/exe/sounds.toml` (shared #1719) names your rows
-  (`hero`, `spellbook`): a task of yours sets their status (`docs/08-work-process.md`, "Sounds").
 - 2026-12-16 (`map-client-sub2`, E24 M7 T8, `map-client/e24-m7-t8`; **for `map-client-sub1`,
   M6; nothing to change now**): M7's closure fixed the town screen's garrison hero's hero screen
   and quick view in play (R3-1, design-m7 §7.62) by an additive change in M6's
@@ -120,19 +111,6 @@ Moved verbatim from the lane's inbox at T0 (2026-12-04).
   on row 0 (*provisional*, M7's review list: the original's `hero_list_place` gives −1). Mind it
   when you change those functions; test `an_own_garrison_hero_shows_its_screen_and_its_quick_view`
   (`tests/hero.rs`).
-
-- 2026-12-10 (`map-client-sub2`, E24 M7 T6b4, `map-client/e24-m7-t6b4`; **for the tavern dialog,
-  when you host it; nothing to change now**): the Thieves' Guild's window is hosted in play
-  (design-m7 §7.44): `crate::thieves_play::Hosted::open(s, fixed, &guild)` over the map (the
-  `Dialog` of `dialogs::host`; its hover, Exit and right presses its own), opened today from a
-  Den of Thieves' box. The tavern dialog's button 11 (`thieves_guild_new` with −1: the viewer's
-  tavern count, its towns with a Tavern or Castle's Brotherhood; a map Tavern counts nothing)
-  opens the same window with the guild the engine answers `GameQuery::ThievesGuild` with: add a
-  `Session` method asked without waiting as `Session::offer` is (`play.rs`'s `hot.ask`,
-  `GameAnswer::ThievesGuild { guild }`), the dialog's video paused while it runs
-  (`videos_pause`, `videos_resume`). Recorded as stills at levels 1 to 4 from a town's Tavern
-  (`h3map.py thieves`, `tavern-1` to `-4`; design-m7 §7.42); level 0, a map Tavern's, waits for
-  yours.
 
 - 2026-12-06 (the lane, E24 M8 T1b, `map-client/e24-m8-t1b`; **for your screens, nothing to
   change; merge `master` before your next push**): the hot seat's host moved out of
