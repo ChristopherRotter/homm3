@@ -759,3 +759,24 @@ fn a_garrison_of_another_owner_takes_only_into_its_empty_slots() {
         ("in garrison many2", Mode::Select)
     );
 }
+
+#[test]
+fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
+    // E24 M7 T8b (`h3_ui::press`): the OK's press its `button.wav`, taken once; the disabled
+    // Split's none; the OK by Enter again its own.
+    let mut open = opened(guards());
+    assert!(open.window.message.shown.state(SPLIT).disabled);
+    let split = centre(&open, SPLIT);
+    open.press(split, false);
+    open.release();
+    assert!(open.sounds().is_empty());
+    let ok = centre(&open, OK);
+    open.press(ok, false);
+    assert_eq!(open.sounds(), ["button.wav"]);
+    assert!(open.sounds().is_empty());
+    open.release();
+    assert!(open.sounds().is_empty());
+    let mut open = opened(guards());
+    open.key(Scan::plain(RETURN), "Return");
+    assert_eq!(open.sounds(), [h3_ui::press::SAMPLE]);
+}

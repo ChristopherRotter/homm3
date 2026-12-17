@@ -492,6 +492,24 @@ fn a_maps_start_its_kingdom_and_buttons() {
         ..red
     };
     assert!(!tired.next_hero());
+    // A later turn's start (`player_turn_start`, E24 M7 T8b): the first hero awake that can move,
+    // whatever was selected; none, the first town; neither, nothing.
+    let rested = Kingdom {
+        heroes: [tired.heroes.clone(), vec![awake, awake]].concat(),
+        selected: Selected::Hero(0),
+        ..tired.clone()
+    };
+    assert_eq!(rested.turn_selection(), Selected::Hero(2));
+    assert_eq!(tired.turn_selection(), Selected::None);
+    let towns = Kingdom {
+        towns: vec![KingdomTown::default(); 2],
+        selected: Selected::Town(1),
+        ..tired
+    };
+    assert_eq!(towns.turn_selection(), Selected::Town(0));
+    // As the live part writes them.
+    let rows = [Selected::None, Selected::Hero(2), Selected::Town(1)].map(Selected::row);
+    assert_eq!(rows, [[0, 0], [1, 2], [2, 1]]);
 }
 
 #[test]

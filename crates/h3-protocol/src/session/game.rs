@@ -225,9 +225,9 @@ use crate::RECORD_FORMAT_VERSION;
 use crate::codec;
 use crate::map;
 use crate::wire::game::{
-    Decision, FactsTold, GameAnswer, GameClock, GameCommand, GameEvent, GameManifest,
-    GameObservation, GameQuery, GameRecordHeader, GameReject, HeroFacts, QuestLogEntry,
-    facts_changed,
+    AdventureEvent, Decision, FactsTold, GameAnswer, GameClock, GameCommand, GameEvent,
+    GameManifest, GameObservation, GameQuery, GameRecordHeader, GameReject, HeroFacts,
+    QuestLogEntry, facts_changed,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Observation, Phase, Refusal, ServerMessage};
 pub use bounds::CommandBounds;
@@ -1176,7 +1176,11 @@ impl<'r> GameSession<'r> {
     fn opening(&mut self, out: &mut Vec<GameOutbound>) {
         let start = self.state.start_events();
         for (player, viewer) in players().zip(&mut self.viewers) {
-            let events = told_events(&self.state, self.painter.as_ref(), start, player);
+            let events = told_events(
+                (&self.state, self.rules, self.painter.as_ref()),
+                start,
+                player,
+            );
             if !events.is_empty() {
                 viewer.post(
                     player,
@@ -2532,7 +2536,11 @@ impl<'r> GameSession<'r> {
         let Told { events, ended, .. } = told;
         for (player, viewer) in players().zip(&mut self.viewers) {
             let engine_viewer = EngineViewer::Player(player);
-            let events = told_events(&self.state, self.painter.as_ref(), &events, player);
+            let events = told_events(
+                (&self.state, self.rules, self.painter.as_ref()),
+                &events,
+                player,
+            );
             let started = events
                 .iter()
                 .any(|e| matches!(e, GameEvent::BattleStarted { .. }));
@@ -2748,11 +2756,11 @@ fn own_facts(
 }
 
 /// The engine's `events` as `player`'s `GameEvents` tells them: as it may see them
-/// (`map::game::events`), its score with the game's end (E10 T10c, v100) and the map's texts they
-/// show (E24 M8 T3b, MCL-Q62 (a)); a command's and the game's start's alike (E09 T92a).
+/// (`map::game::events`), its score with the game's end (E10 T10c, v100), the map's texts they
+/// show (E24 M8 T3b, MCL-Q62 (a)) and since E12 T34b each world view it is shown ([`viewed`]); a
+/// command's and the game's start's alike (E09 T92a).
 fn told_events(
-    state: &GameState,
-    painter: Option<&Painter>,
+    (state, rules, painter): (&GameState, &GameRuleset, Option<&Painter>),
     events: &[h3_game::GameEvent],
     player: PlayerId,
 ) -> Vec<GameEvent> {
@@ -2761,7 +2769,42 @@ fn told_events(
     if let Some(painter) = painter {
         painter.texts.events(&mut events);
     }
+    viewed((state, rules, painter), &mut events, player);
     events
+}
+
+/// Each world view `events` show `player` built (E12 T34b, v147; ADV-INF-010, ADV-INF-011, E12
+/// decision 76): the engine's `WorldViewed` holds no view, so the session builds it from the game
+/// after the command (`h3_adventure::AdventureState::world_view` of the player, the spell and the
+/// mastery; the cast changed nothing it reads), with the map's pictures of the ground it shows
+/// when the host gave them ([`Painter::world`]). Kept by nobody.
+// rule: ADV-INF-010, ADV-INF-011
+fn viewed(
+    (state, rules, painter): (&GameState, &GameRuleset, Option<&Painter>),
+    events: &mut [GameEvent],
+    player: PlayerId,
+) {
+    for event in events {
+        let GameEvent::Adventure {
+            event:
+                AdventureEvent::WorldViewed {
+                    spell,
+                    mastery,
+                    view,
+                    ..
+                },
+        } = event
+        else {
+            continue;
+        };
+        let effect = map::game::world_effect(*spell);
+        let adventure = state.adventure();
+        let built = adventure.world_view(rules.adventure(), player, (effect, *mastery));
+        *view = map::game::world_view(&built, adventure.map());
+        if let Some(painter) = painter {
+            view.pictures = painter.world(&built);
+        }
+    }
 }
 
 /// `player`'s battle, its first open decision's, with the side it owns there (it owns one: the

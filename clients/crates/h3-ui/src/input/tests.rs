@@ -5,7 +5,7 @@ use alloc::string::String;
 
 use h3_render::Bugs;
 
-use super::{Did, Held, Input};
+use super::{Did, Held, Input, button_down};
 use crate::ui::{Dialog, Shown, State};
 
 /// OK, a button, a box, a hidden bar and an area (none of the kinds that take the mouse here).
@@ -282,4 +282,28 @@ fn letting_go_drops_a_key_s_or_a_picture_s_hold_never_a_button_s() {
 #[test]
 fn the_default_input_is_the_clients_profile() {
     assert_eq!(Input::default(), Input::new(Bugs::Fixed));
+}
+
+#[test]
+fn a_press_puts_down_an_enabled_button_alone() {
+    // E24 M7 T8b (`crate::press::Samples::press_at`): a press's button as `Input::press` takes
+    // it: an enabled DEF button; not a disabled one, a DEF picture, an area nor off every item.
+    let dialog = dialog();
+    let mut shown = shown();
+    assert_eq!(button_down(&dialog, &shown, centre(&dialog, OK)), Some(OK));
+    shown.states.insert(
+        BUTTON,
+        State {
+            disabled: true,
+            ..State::default()
+        },
+    );
+    for id in [BUTTON, BOX, BAR, AREA] {
+        assert_eq!(
+            button_down(&dialog, &shown, centre(&dialog, id)),
+            None,
+            "{id}"
+        );
+    }
+    assert_eq!(button_down(&dialog, &shown, OFF), None);
 }

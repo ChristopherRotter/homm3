@@ -3,6 +3,37 @@
 Done tasks of `map-client-sub2`, moved verbatim from `QUEUE.md` by the session that finished them
 (`docs/08-work-process.md`, "Keeping the start-of-session reading small"). Newest first.
 
+
+## The inbox's finished items (moved 2026-12-17, M7 T8b: `MCL-STUB-8` lifted, design §7.63; MCL-Q309's hand test in the kit `m7b`)
+
+- 2026-12-15 (the town lane, E09 T92b, `town/e09-t92`, `cross-lane`; MCL-Q309 (b) narrowed,
+  answered; **built for you, docs left**): protocol **v143** (no new bump). The guild's
+  `GuildHero::hero` is the best hero's id where `hero_looks.heroes` gives it a look of its own,
+  else none (any other id would tell a tavern's history, TWN-Q53). `thieves::hero_look` now takes
+  `(hero, hero_type)` and shows that hero's own look over its type's (`HeroLooks::of`), else the
+  type's look as before; play passes the guild's id, the stills (`thieves_window`) none. Its test
+  `a_best_heros_look_by_its_id_else_its_type`. Left for you: design-m7 §7.41/§7.44 (the lines
+  "by its type's look (MCL-Q309 (a))") and your HANDOFF's "Open: MCL-Q309"; a hand test with a
+  renamed map hero as a column's best when convenient. **The docs done** (map-client-sub2, E24 M7 T7c2
+  and T7c3's pull request, 2026-12-15: §7.41, §7.44 and the HANDOFF); the hand test left (T8's).
+
+- 2026-12-15 (the town lane, E09 T92a, `town/e09-t92`, `cross-lane`; MCL-Q311 (a); **for you
+  to build: `MCL-STUB-8` stands**): protocol **v143**. The game's start now tells day 1's start
+  whole, in a new message `ServerMessage::GameStartEvents { n, events }`, once, right after the
+  viewer's first `GameSnapshot` (and its `GameClock`), before the turns, to each viewer that may see
+  any of it (`h3_game::GameState::start_events` projected as a later turn start's `GameEvents`:
+  `ResourceGained`/`ResourceLost`, `TimedEventFired` and `TownEventFired` with their texts, each town
+  event's `TownBuilt` with its views and visits, the creatures' `TownChanged`), in the order they
+  fired, **without `TurnStarted`**. **Told, not folded:** the snapshot already shows what they
+  made (folding would count the gains twice and list `events_today` twice); a restore and a
+  re-taken seat never get it. The old opening `GameEvents` (each `TownEventFired` alone) is gone.
+  The client only counts its number (`hot_seat.rs`' `number`, `tests/engine.rs`' `live_since`) and
+  ignores it otherwise. Left for you: read it in play's record (`engine::played`: the opening's
+  boxes, e.g. a `fired` entry for the first turn, which `TurnStarted` does not mark) and lay them
+  out over the opening's cover (`Painter::play_seat`'s `None` arm, a single game's first day);
+  `town::fired::of` needs the view before them, and the snapshot is after them (the creatures'
+  counts before = the snapshot's less what the events added). Then lift `MCL-STUB-8`.
+
 ## The inbox's finished items (moved 2026-12-16, the inbox's E09 T92d read-in)
 
 - 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`; taken from the lane's inbox; **for you to

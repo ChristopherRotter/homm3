@@ -340,24 +340,14 @@ pub fn before(turn: &Turn) -> Option<Before> {
 
 /// `turn` as its start draws it (E24 M7 T6c3b): one read under its start's boxes
 /// ([`before_start`]) is a human's, its window the date's at its first frame as the start's redraw
-/// builds it, its selection the start's own where the facts hold none (its first hero, else its
-/// first town: *provisional*, as a hot seat's cover's, `next_hero_find` not followed); any other
-/// as read.
+/// builds it, its selection the start's own (since E24 M7 T8b `player_turn_start`'s whatever the
+/// facts hold: [`crate::live::Kingdom::turn_selection`]); any other as read.
 #[must_use]
 pub fn started(turn: &Turn) -> Turn {
     let mut turn = turn.clone();
     if before_start(&turn).is_some() {
         turn.status = Status::Date(DateStatus { frame: 0 });
-        let kingdom = &mut turn.kingdom;
-        if kingdom.selected == Selected::None {
-            kingdom.selected = if !kingdom.heroes.is_empty() {
-                Selected::Hero(0)
-            } else if !kingdom.towns.is_empty() {
-                Selected::Town(0)
-            } else {
-                Selected::None
-            };
-        }
+        turn.kingdom.selected = turn.kingdom.turn_selection();
     }
     turn
 }

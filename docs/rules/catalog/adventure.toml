@@ -5527,6 +5527,72 @@ numeric  = "integer"
   note       = "Regression tests: crates/h3-game/src/tests/disguise.rs (each level at both view levels, the tie, Expert's faction and none, the war machine left out, level 0 and an empty army; an enemy's view told after the cast and the new day's clear, the owner's true; Expert's counts 0 and a lower recast; an ally under ADV-QUIRK-83 and without it, the facts untouched; an open meeting's true view and its close, each told after the command's events); crates/h3-map/src/tests/disguise.rs (the shipped packs' least AI value above 12, Expert's creature in the RoE and SoD rulesets); the player's world's guess for a view showing a count of 0 (crates/h3-game/src/state/world.rs)."
 
 [[rule]]
+id       = "ADV-INF-010"
+title    = "View Earth's world view"
+context  = "adventure"
+status   = "implemented"
+summary  = "A cast of View Earth shows its caster's owner, once, what lies on the tiles its team has not explored (the fringe's included), both levels, kept nowhere (no explored tile, no mark; E12 decision 19): at every mastery (0 and 1 alike) the resource piles, each with its resource; from Advanced (2) the mines, each with its resource and owner, and the abandoned mines, each with its owner and never its drawn resource (a kind of its own, E12 decision 75: the original draws it with the wood pile's symbol, A-73, `ADV-QUIRK-87`); at Expert (3) every such tile's ground (terrain, road, river; E12 decision 73) and the objects whose types the packs mark flat (`[adventure_flat]`: the special grounds, Favorable Winds, the Whirlpool, the holes, the Ore Pit and the Gem Pond; E12 decision 74, adventure part v36) with a tile the team has not explored, by type, anchor and masks. A symbol a tile, its object's entrance, the object a visit meets there; a hero standing on an entrance stands for the tile and hides the object beneath (D-99: the original's symbol reads the tile's class, the reading kept against VCMI's object list). Never which hero, faction or amount. The decorations' pictures are the session's. E12 T34a: the model, `AdventureState::world_view` (a `WorldView` of `WorldSight`s, `WorldGround`s and `FlatObject`s). E12 T34b: the cast, listed and accepted without a target at its cost, changes no state and tells `AdventureEventKind::WorldViewed` (the caster, the spell, the mastery) to its caster's owner alone after its `SpellCast`, again at every cast; the event holds no view, which its teller builds from the state after the command (decision 76: the session, `h3_protocol`, with the map's pictures of the ground shown at Expert: each tile's record whole, the decorations standing there and the flat objects of the file; protocol v147)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 2.2; E12's increment 3 design note section 48; docs/exe/map.toml): adventure_spell 0x41C490's cases 3 and 5 call view_world_run 0x5FBF90 with the spell and the mastery (read whole): six kind flags cleared, View Earth sets view_world_resources 0x6AAB79, from mastery 2 view_world_mines 0x6AAB68, at 3 view_world_terrain 0x6AAB78; View Air view_world_artifacts 0x6AAC08, from 2 view_world_heroes 0x6AAC30, at 3 view_world_towns 0x6AAC14; nothing written to the vision words. view_world_symbol 0x5F80E0 (read whole): an entrance tile's symbol by the tile's class +0x1E (5 and 65 to 69 artifacts, 34 and 70 heroes, 53 mines at subclass + 5, 76 and 79 piles at subclass + 12, 77 and 98 towns; never 93) when the viewer explored it or the kind's flag is set; view_world_symbol_draw 0x5F73B0: the owner's colour block, neutral last. view_world_draw 0x5FC4C0 and its seven passes (E12 T34a): terrain 0x5FA1E0, river 0x5F9220, road 0x5F95B0 and flat templates 0x5F9ED0 on an unexplored cell when view_world_terrain is set, the decorations' shadows 0x5F8BE0 and bodies 0x5F82E0 there too (object_settings +0xC), never a hero, a boat or another body there; no fog edges (0x5F9940 skipped). SoD's Objects.txt, the templates' last column (the flat flag): classes 21, 46, 111, 53's subclasses 2 and 5 and 222 to 231 wholly flat, the hole's 124 7 of 8; checked by h3-pack-adventure's original-data step (check 10). VWsymbol.def (H3sprite.lod): 19 frames a colour, the mines' 5 to 11 and the piles' 12 to 18, so an abandoned mine (subclass 7) takes 12, the wood pile's."
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "config/spells/adventure.json and ViewWorldEffect (survey E12-objects.md section 2.4): the resource piles, from Advanced the mines, at Expert the terrain; the objects' positions and owners (`ObjectPosInfo`) on tiles the player does not see; it lists the objects themselves, so a hero on a mine's entrance hides nothing (D-99, the reading kept)"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "View Earth: resources, from Advanced mines, at Expert the terrain of the whole map (survey E12-objects.md section 2.4)"
+  url        = "https://heroes.thelazy.net/index.php/View_Earth"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decisions 19, 73, 74 and 75; E12's increment 3 design note section 48"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/world_view.rs (each mastery's kinds, the order over both levels, the owners, a hero on a mine's entrance, the abandoned mine's own kind, Expert's ground of every unexplored tile and its flat objects, a flat object half explored, another effect's empty view); crates/h3-adventure/src/ruleset/tests/information.rs (the flat types compiled and hashed, refused when unknown, outside the closure or named twice); crates/h3-pack-adventure/src/tests.rs (the base and SoD packs' flat types, `[adventure_flat]` parsed)."
+
+[[rule]]
+id       = "ADV-INF-011"
+title    = "View Air's world view"
+context  = "adventure"
+status   = "implemented"
+summary  = "A cast of View Air shows its caster's owner, once, what lies on the tiles its team has not explored (the fringe's included), both levels, kept nowhere (E12 decision 19): at every mastery (0 and 1 alike) the artifacts, placed or random, never a Spell Scroll; from Advanced (2) the heroes on the map, each with its owner (a hero standing on an object's entrance stands for the tile, D-99); at Expert (3) the towns, each with its owner, none for a neutral one. A symbol a tile, in tile order. Never which hero, artifact, faction or amount. E12 T34a: the model, `AdventureState::world_view`. E12 T34b: the cast told as View Earth's (`AdventureEventKind::WorldViewed` to the caster's owner alone, the view built by its teller after the command, decision 76; protocol v147)."
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (survey E12-objects.md section 2.2; E12's increment 3 design note section 48; docs/exe/map.toml): adventure_spell 0x41C490's cases 3 and 5 call view_world_run 0x5FBF90 with the spell and the mastery (read whole): six kind flags cleared, View Earth sets view_world_resources 0x6AAB79, from mastery 2 view_world_mines 0x6AAB68, at 3 view_world_terrain 0x6AAB78; View Air view_world_artifacts 0x6AAC08, from 2 view_world_heroes 0x6AAC30, at 3 view_world_towns 0x6AAC14; nothing written to the vision words. view_world_symbol 0x5F80E0 (read whole): an entrance tile's symbol by the tile's class +0x1E (5 and 65 to 69 artifacts, 34 and 70 heroes, 53 mines at subclass + 5, 76 and 79 piles at subclass + 12, 77 and 98 towns; never 93) when the viewer explored it or the kind's flag is set; view_world_symbol_draw 0x5F73B0: the owner's colour block, neutral last. view_world_draw 0x5FC4C0 and its seven passes (E12 T34a): terrain 0x5FA1E0, river 0x5F9220, road 0x5F95B0 and flat templates 0x5F9ED0 on an unexplored cell when view_world_terrain is set, the decorations' shadows 0x5F8BE0 and bodies 0x5F82E0 there too (object_settings +0xC), never a hero, a boat or another body there; no fog edges (0x5F9940 skipped)."
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "vcmi"
+  ref        = "config/spells/adventure.json and ViewWorldEffect (survey E12-objects.md section 2.4): artifacts, from Advanced heroes, at Expert towns, their owners (`ObjectPosInfo`), not Spell Scrolls, on tiles the player does not see"
+  url        = "https://github.com/vcmi/vcmi/tree/1.7.5"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "wiki"
+  ref        = "View Air: artifacts (no Spell Scrolls), from Advanced heroes, at Expert towns (survey E12-objects.md section 2.4)"
+  url        = "https://heroes.thelazy.net/index.php/View_air"
+  retrieved  = "2026-12-06"
+  confidence = "medium"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E12 decision 19; E12's increment 3 design note section 48"
+  confidence = "high"
+  note       = "Regression tests: crates/h3-adventure/src/state/tests/world_view.rs (each mastery's kinds, a Spell Scroll never, the heroes and towns with their owners over both levels in tile order, another player's view of its own explored tiles)."
+
+[[rule]]
 id       = "ADV-INF-012"
 title    = "The information objects' kinds: the Eye of the Magi, the Hut of the Magi, the Cover of Darkness"
 context  = "adventure"

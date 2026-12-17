@@ -1,0 +1,35 @@
+# Ours of each University recorded (h3map.py university --record): the digest of the
+# pixels inside its boxes (the cursor's square at a kept pointer masked) or, once
+# closed, of its skills and treasury lines; the original's dialog corner the inputs'
+# points are from and the pointer kept (`-`: parked).
+# `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|-`.
+cancel 6f65cbac8fb04cf4 167,106 -
+cancel-escape 6f65cbac8fb04cf4 167,106 -
+hover-bar 6f65cbac8fb04cf4 167,106 -
+hover-barred 90409ca48cb98dab 167,106 -
+hover-known ae842475dd635199 167,106 -
+hover-ok cd74f0aa348ac126 167,106 -
+hover-open 3c11375892a1e6d5 167,106 -
+learn 460d1449ab5dbb88 167,106 -
+learn-closed a1006abf43599650 167,106 -
+learn-two 6e614d6a38ca38c5 167,106 -
+leave-escape 57a26a05d766903e 167,106 -
+open 6f65cbac8fb04cf4 167,106 -
+poor 68925638f003c13d 167,106 -
+poor-buy 68925638f003c13d 167,106 -
+purchase 331da435544faf1e 167,106 -
+purchase-buy 759e6dd9c951ede9 167,106 -
+purchase-cancel 3f4e8ff8ea222b0d 167,106 -
+purchase-chosen 9e00816f88b70e50 167,106 -
+purchase-enter 331da435544faf1e 167,106 -
+purchase-gold dc274ae713eb219d 167,106 -
+refused-barred 269d7960dbfbfef4 167,106 -
+refused-closed 6f65cbac8fb04cf4 167,106 -
+refused-full 9fd5845fbd8bf81b 167,106 -
+refused-known c3a7bfdd8c35fbee 167,106 -
+right-buy 8b4c71969fac64b9 167,106 347,422
+right-cancel 4588bd4387e072cc 167,106 451,422
+right-gold ea91321db8189658 167,106 399,330
+right-icon 2691ad697799f893 167,106 450,362
+right-ok e5a9483e1ad1044b 167,106 399,434
+right-poor-buy ade1cac591e65435 167,106 347,422

@@ -19,8 +19,8 @@
 //! - **The cards' creatures** (the procedure's idle tick, `dialog_creature_step` 0x4EB060, a war
 //!   machine's 0x4EB250): each stepped (`h3_ui::stats::Steps`, the viewer's own generator) once
 //!   the host's clock reaches the frame deadline, which then moves to the later of now and itself
-//!   plus 100 ms; none while a window shows over the dialog (its loop runs no procedure of the
-//!   dialog's). The creature dialog's own creature stands (*provisional*, as the army dialog's).
+//!   plus 100 ms (since E24 M7 T8b the host wakes for it, [`Dialog::due`]); none while a window
+//!   shows over the dialog (its loop runs no procedure of the dialog's). The creature dialog's own creature stands (*provisional*, as the army dialog's).
 //! - **The cursor** (`dialogs::host`'s arrow): the default cursor's under the no-room box (a
 //!   message box), none under the held creature dialog (*provisional*: as a held popup's).
 //!
@@ -83,7 +83,9 @@ pub(crate) struct Fixed<'a> {
 /// pictures' sizes, the cards' steps and their deadline (its own clock's, or the host's frames'
 /// deadline last stepped at), the mouse as the inputs left it, whether its drawing changed,
 /// whether its source is a town's (its dialog closes after a purchase) and a purchase was taken,
-/// how it closed and the lines it tells play's report.
+/// how it closed, the lines it tells play's report and the press samples its inputs started not
+/// taken yet (E24 M7 T8b: taken from the model after each input, so a window closed by a later
+/// one keeps its press's).
 pub(crate) struct Recruit<'a> {
     fixed: Fixed<'a>,
     open: Open,
@@ -101,6 +103,7 @@ pub(crate) struct Recruit<'a> {
     closed: Option<Closed>,
     /// The lines for play's report.
     pub lines: Vec<String>,
+    heard: Vec<String>,
 }
 
 /// The recruit dialog hosted over play's map: the session its answers go through and the dialog
@@ -211,6 +214,7 @@ impl<'a> Recruit<'a> {
             waiting,
             closed: None,
             lines: Vec::new(),
+            heard: Vec::new(),
         };
         hosted.decode_shown()?;
         hosted.steps = hosted.card_steps(now);
@@ -413,6 +417,15 @@ impl<'a> Recruit<'a> {
             self.lines.push(format!("the recruit dialog closed: {why}"));
             self.closed = Some(Closed::Return);
         }
+        self.heard.extend(self.open.sounds());
+    }
+
+    /// The press samples its inputs started since they were last asked (E24 M7 T8b, the model's:
+    /// `h3_map_view::recruit::Open::sounds`), taken.
+    pub(crate) fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = core::mem::take(&mut self.heard);
+        sounds.extend(self.open.sounds());
+        sounds
     }
 
     /// Each card's creature stepped (none while a window shows over the dialog: its loop runs no
@@ -439,6 +452,14 @@ impl<'a> Recruit<'a> {
             return;
         }
         self.deadline = Some(now.max(deadline.saturating_add(u64::from(STEP_MS))));
+    }
+
+    /// The host's millisecond its own clock steps the cards next (E24 M7 T8b, K2: the map's host
+    /// wakes for it): its frame deadline, none over the town screen (the screen's deadline is),
+    /// while a window shows over it (its loop runs no procedure of the dialog's) or once closed.
+    pub(crate) fn due(&self) -> Option<u64> {
+        self.deadline
+            .filter(|_| self.open.child().is_none() && self.closed.is_none())
     }
 
     /// The host's frames' `deadline` now (E24 M7 T5d2: over the town screen, its shared deadline,
@@ -528,6 +549,10 @@ impl Dialog for Hosted<'_, '_> {
         self.recruit.tick(now);
     }
 
+    fn due(&self) -> Option<u64> {
+        self.recruit.due()
+    }
+
     fn changed(&self) -> bool {
         self.recruit.changed()
     }
@@ -550,6 +575,10 @@ impl Dialog for Hosted<'_, '_> {
 
     fn hides_cursor(&self) -> bool {
         self.recruit.hides_cursor()
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        self.recruit.sounds()
     }
 
     fn closed(&self) -> Option<Closed> {

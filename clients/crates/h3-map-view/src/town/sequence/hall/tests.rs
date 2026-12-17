@@ -309,12 +309,10 @@ fn no_hall_where_its_art_or_its_building_is_missing() {
     assert_eq!(s.ask(Input::Click(FIRST)), None);
     assert_eq!(s.ask(Input::Click([700, 300])), None);
     assert_eq!(s.ask(Input::Click([-1, -1])), None);
+    // No item there: nothing, no refusal (E24 M7 T8b, K9).
     let mut s = screen(&f, (town_of(0, &[5], &[5]), Vec::new()), Some(f.kit(0)));
-    let refused = play(&mut s, 300, Input::Click([-1, -1])).unwrap_err();
-    assert_eq!(
-        (refused.what.as_str(), refused.window),
-        ("a left click there", None)
-    );
+    play(&mut s, 300, Input::Click([-1, -1])).unwrap();
+    assert_eq!((s.popup.as_ref(), s.window()), (None, None));
 }
 
 #[test]
@@ -769,4 +767,86 @@ fn the_screen_s_end_drops_a_show_waiting_for_its_visit() {
     s.cancel();
     assert_eq!(s.closed, Some(351));
     assert!(s.built.is_none() && !s.showing());
+}
+
+#[test]
+fn the_hall_s_buttons_report_their_press_sample_a_greyed_build_none() {
+    // E24 M7 T8b (`h3_ui::press`): play's press taken at its release (`Screen::down`): the hall's
+    // Exit its `button.wav`; over a building's dialog a greyed Build none, Cancel its own; under a
+    // right press's popup none; by their keys once per key down.
+    let f = Fixture::new();
+    let mut s = screen(
+        &f,
+        (town_of(0, &[12, 5], &[12]), Vec::new()),
+        Some(f.kit(0)),
+    );
+    s.give_hall(facts(0, &[5], false));
+    play(&mut s, 300, Input::Click(FIRST)).unwrap();
+    assert!(s.down(EXIT) && !s.down(BACKGROUND));
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    play(&mut s, 310, Input::Click(TAVERN)).unwrap();
+    assert!(!s.down(BUILD) && s.down(CANCEL));
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    play(&mut s, 320, Input::KeyDown(Key::Return)).unwrap();
+    assert!(s.sounds().is_empty());
+    play(&mut s, 330, Input::KeyDown(Key::Escape)).unwrap();
+    play(&mut s, 335, Input::KeyDown(Key::Escape)).unwrap();
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    play(&mut s, 340, Input::KeyUp(Key::Escape)).unwrap();
+    play(&mut s, 350, Input::RightPress(TAVERN)).unwrap();
+    assert!(s.hall_held() && !s.down(CANCEL) && !s.down(EXIT));
+    play(&mut s, 360, Input::RightRelease(TAVERN)).unwrap();
+    play(&mut s, 370, Input::KeyDown(Key::Escape)).unwrap();
+    play(&mut s, 375, Input::KeyDown(Key::Escape)).unwrap();
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+}
+
+#[test]
+fn a_build_s_show_plays_buildtwn_as_its_dissolve_begins() {
+    // E24 M7 T8b (`town_screen_show_build` 0x5D6D35: `buildtwn.82M` after the second draw, before
+    // the dissolve): at Build's click without a visit; with one, at its last close, not before.
+    let f = Fixture::new();
+    let mut s = tavern_open(&f);
+    assert!(s.sounds().is_empty());
+    play(&mut s, 350, Input::Click(BUILD)).unwrap();
+    assert!(s.showing());
+    assert_eq!(s.sounds(), [BUILD_SAMPLE]);
+    s.play(&[], 1578).unwrap();
+    assert!(!s.showing() && s.sounds().is_empty());
+    let mut s = tavern_open(&f);
+    s.build_visit(vec![Visit::Box("stables".to_string(), None)]);
+    play(&mut s, 350, Input::Click(BUILD)).unwrap();
+    assert!(s.sounds().is_empty());
+    play(&mut s, 400, Input::KeyDown(Key::Return)).unwrap();
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    play(&mut s, 401, Input::KeyUp(Key::Return)).unwrap();
+    assert!(s.showing());
+    assert_eq!(s.sounds(), [BUILD_SAMPLE]);
+}
+
+#[test]
+fn a_build_s_show_is_due_at_each_dissolve_step_then_each_flash_step() {
+    // E24 M7 T8b (K2, `Screen::show_due` through `Screen::next_due`): from Build's click at 350
+    // the dissolve's eight steps 66 ms apart, then the flash's seven 100 ms apart (its last the
+    // restore), each played with no input until the show ends; a late play's next the step after
+    // it.
+    let f = Fixture::new();
+    let mut s = tavern_open(&f);
+    assert_eq!(s.show_due(350), None, "no show");
+    play(&mut s, 350, Input::Click(BUILD)).unwrap();
+    let mut dues = Vec::new();
+    while s.showing() && dues.len() < 40 {
+        let due = s.next_due().unwrap();
+        s.play(&[], due).unwrap();
+        dues.push(due);
+    }
+    let dissolve = (1..=8).map(|k| 350 + 66 * k);
+    let flash = (1..=7).map(|k| 350 + 528 + 100 * k);
+    assert_eq!(dues, dissolve.chain(flash).collect::<Vec<u32>>());
+    let mut s = tavern_open(&f);
+    play(&mut s, 350, Input::Click(BUILD)).unwrap();
+    s.play(&[], 400).unwrap();
+    assert_eq!(s.next_due(), Some(416));
+    s.play(&[], 900).unwrap();
+    assert_eq!(s.next_due(), Some(978));
 }

@@ -597,13 +597,21 @@ pub mod wire;
 /// told after a command's other events to each viewer whose view changed or who newly sees the
 /// hero, replacing `GameEvent::HeroStackSeen`. A meeting's ally's hero's army (GAM-TEM-003) is
 /// the quick view's.
-/// v147 (E24 M8 T6c, the map client lane, `cross-lane`; GAM-BAT-017, design-m8 §8.39; E12 T31, E24 M6 T5f2 and
-/// E12 T32 took v144 to v146): a player's
+/// v147 (E12 T34b, the adventure lane, `cross-lane`; ADV-INF-010, ADV-INF-011, E12's increment 3
+/// design note §48, decisions 73 to 76): View Earth and View Air cast, `AdventureEvent::WorldViewed`
+/// (the spell, `wire::game::WorldSpell`, its mastery and the view, `wire::game::WorldView`: the
+/// symbols of the tiles the viewer's team has not explored, at Expert View Earth their ground
+/// packed over the map's tiles and the flat objects, with the map's pictures of that ground,
+/// `wire::game::WorldPictures`, when the host gave them), the caster's owner's alone after the
+/// cast's `SpellCast`. The engine's event holds no view: the session builds it from the game
+/// after the command. Kept by nobody (a fold changes nothing).
+/// v148 (E24 M8 T6c, the map client lane, `cross-lane`; GAM-BAT-017, design-m8 §8.39; E12 T31, E24 M6 T5f2,
+/// E12 T32 and E12 T34b took v144 to v147): a player's
 /// Quick Combat setting, `wire::game::GameCommand::QuickCombat` (its own, at any time while the
 /// game runs, never listed among the legal commands), its `GameEvent::QuickCombatSet` (its
 /// player's alone) and `GameObservation::quick_combat` (the viewer's own);
 /// `GameEvent::BattleStarted::hidden` (a battle no human watches: none or every human side's
-/// player with Quick Combat on; false where a record before v147 has none). Auto Combat over the
+/// player with Quick Combat on; false where a record before v148 has none). Auto Combat over the
 /// wire (MCL-Q98 (b) refined): `ClientMessage::GameAuto` (the seat's battle turn decided by the
 /// server's computer as of a human's side, one action at a time, played as the seat's numbered
 /// command), `ClientMessage::GameAutoAnswer` (the open question's answer) and
@@ -613,7 +621,7 @@ pub mod wire;
 /// `GameReject::QuestionOpen` and `NoQuestion`, `NotHost` also for a host without a computer
 /// (`session::game`'s `auto`). A seat's Quick Combat settings are bounded per day as its map
 /// commands per turn (`TurnLimit`).
-pub const PROTOCOL_VERSION: u32 = 147;
+pub const PROTOCOL_VERSION: u32 = 148;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

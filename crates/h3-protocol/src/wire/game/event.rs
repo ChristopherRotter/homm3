@@ -18,7 +18,7 @@ use super::{
 };
 use super::{
     GarrisonStack, GuildPart, HiredPart, MeetingPart, OfferLevels, Pos, PrimarySkill, QuickFacts,
-    TavernHeroHead, TavernPart, TownBuildings, VisitBonus,
+    TavernHeroHead, TavernPart, TownBuildings, VisitBonus, WorldSpell, WorldView,
 };
 use crate::wire::{Event, Outcome};
 
@@ -76,7 +76,7 @@ pub enum GameEvent {
         anchor: Pos,
         accepted: bool,
     },
-    /// A battle started: its heroes by side, attacker first, and its tile; since v147 (E24 M8
+    /// A battle started: its heroes by side, attacker first, and its tile; since v148 (E24 M8
     /// T6c, GAM-BAT-017) whether it is hidden (false where a record before it has none).
     BattleStarted {
         heroes: [Option<u16>; 2],
@@ -397,7 +397,7 @@ pub enum GameEvent {
     PlayerTakenOver {
         player: u8,
     },
-    // E24 M8 T6c (v147): a player's Quick Combat setting set (GAM-BAT-017), its own alone.
+    // E24 M8 T6c (v148): a player's Quick Combat setting set (GAM-BAT-017), its own alone.
     QuickCombatSet {
         player: u8,
         on: bool,
@@ -669,6 +669,15 @@ pub enum AdventureEvent {
         hole: Option<u16>,
         at: Pos,
         found: Option<bool>,
+    },
+    /// E12 T34b (v147; ADV-INF-010, -011, E12 decision 76): View Earth's or View Air's world
+    /// view, its caster's owner's alone, after the cast's `SpellCast`: the spell, its mastery and
+    /// the view (`super::world`), which the session builds from the game after the command.
+    WorldViewed {
+        hero: u16,
+        spell: WorldSpell,
+        mastery: u8,
+        view: WorldView,
     },
 }
 

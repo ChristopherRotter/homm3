@@ -883,7 +883,7 @@ fn the_fold_keeps_a_take_over() {
     assert_eq!(v, view());
 }
 
-/// The viewer's Quick Combat (E24 M8 T6c, v147, GAM-BAT-017): its `QuickCombatSet` sets the view's
+/// The viewer's Quick Combat (E24 M8 T6c, v148, GAM-BAT-017): its `QuickCombatSet` sets the view's
 /// setting, on and off, nothing else changed.
 #[test]
 fn the_fold_keeps_the_viewers_quick_combat() {

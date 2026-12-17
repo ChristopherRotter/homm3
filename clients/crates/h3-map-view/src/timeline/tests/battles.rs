@@ -103,6 +103,7 @@ fn battled(id: &str) -> Found {
             blocks: None,
             ask: Some(Question {
                 window: false,
+                shipyard: None,
                 hosted: None,
                 asked: laid("Guards?", Style::OkCancel),
                 chooses: false,
@@ -120,6 +121,7 @@ fn battled(id: &str) -> Found {
             blocks: None,
             ask: Some(Question {
                 window: false,
+                shipyard: None,
                 hosted: None,
                 asked: laid("Guards?", Style::OkCancel),
                 chooses: false,
@@ -1597,6 +1599,7 @@ fn how_a_move_began_says_whether_its_battle_asks_the_music_again() {
     let offer = Found {
         ask: Some(Question {
             window: false,
+            shipyard: None,
             attacker: Some(278),
             ..battled("battle-mine").ask.unwrap()
         }),

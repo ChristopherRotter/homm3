@@ -358,6 +358,12 @@ impl Open {
         })
     }
 
+    /// The press samples its OK's and Cancel's started since they were last taken (E24 M7 T8b,
+    /// [`message::Open::sounds`]), taken.
+    pub fn sounds(&mut self) -> Vec<String> {
+        self.window.sounds()
+    }
+
     /// The left button pressed at `point` (on the screen): on the bar its press (`h3_ui::scrollbar`;
     /// a value reported makes the counts, [`Self::scrolled`]); on an edit its focus and its text
     /// read (the 0x200/0xC of its press, [`Self::read`]); on the OK or the Cancel the button down.

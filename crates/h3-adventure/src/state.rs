@@ -171,6 +171,7 @@ mod visits;
 mod walk;
 mod weekly;
 mod world;
+mod world_view;
 
 pub use altar::{AltarArtifact, AltarOffers, AltarStack, Sacrifice, Sacrificed};
 pub use boats::Boat;
@@ -201,6 +202,7 @@ pub use visits::Visits;
 pub use walk::WalkPlan;
 pub(crate) use walk::{Plan, PlanEnd};
 pub use world::WorldShown;
+pub use world_view::{FlatObject, SightKind, WorldGround, WorldSight, WorldView};
 
 /// An object of the static map: its position, footprint, type and contents (ADR-0016 point 4).
 #[derive(Debug, Clone, PartialEq, Eq)]

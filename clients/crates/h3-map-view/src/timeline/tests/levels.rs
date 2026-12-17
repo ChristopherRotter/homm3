@@ -153,6 +153,7 @@ fn chest(experience: i32) -> Found {
         flag: None,
         ask: Some(Question {
             window: false,
+            shipyard: None,
             hosted: None,
             asked: chosen(Style::Choose, Some("or")),
             chooses: true,

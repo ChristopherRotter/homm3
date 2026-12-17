@@ -288,13 +288,6 @@ fn the_ten_behaviours_have_their_keys_and_targets() {
     // four information spells' appended (E12 T28a, increment 3's design note §42).
     let codes = AdventureSpell::ALL.map(AdventureSpell::code);
     assert_eq!(codes, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    // The four are bound (E12 T28a); Visions and Disguise cast since E12 T28b, View Earth and
-    // View Air not until their views land (ADV-STUB-19).
-    let cast = AdventureSpell::ALL.map(AdventureSpell::cast_on_map);
-    assert_eq!(
-        cast,
-        [true, true, true, true, true, true, true, false, true, false]
-    );
 }
 
 /// [`packs`] with Visions bound to `t:wings` (none: no binding), `creatures` in the packs'
@@ -323,10 +316,9 @@ fn visions(
 #[test]
 fn the_information_spells_are_bound_with_the_visions_creatures() {
     // E12 T28a (increment 3's design note §42, §43): the four bound, none a source of the
-    // targets' query, View Air none of the listing either while its cast is refused
-    // (ADV-STUB-19); since E12 T28b Visions and Disguise the listing's (in spell order); Visions'
-    // least radius and the Visions creatures in handle order, each named once, a Visions binding
-    // needed.
+    // targets' query; each the listing's once cast (Visions and Disguise since E12 T28b, View
+    // Earth and View Air since T34b; in spell order); Visions' least radius and the Visions
+    // creatures in handle order, each named once, a Visions binding needed.
     let core = spell_core();
     let id = |k: &str| core.spell_by_key(k).unwrap();
     let part = with(
@@ -343,7 +335,7 @@ fn the_information_spells_are_bound_with_the_visions_creatures() {
         part.adventure_spell(id("u:mist")),
         Some(AdventureSpell::ViewAir)
     );
-    let mut listed = [id("t:wings"), id("t:wade")];
+    let mut listed = [id("t:wings"), id("t:wade"), id("u:mist")];
     listed.sort_unstable();
     assert_eq!(part.cast_sources().spells(), listed);
     assert!(part.target_sources().spells().is_empty());

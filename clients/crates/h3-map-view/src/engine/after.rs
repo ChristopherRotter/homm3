@@ -7,12 +7,12 @@
 //!   their types (the records' indexes the map's model finds them by).
 //! - **The heroes come out** of one onto its entrance: the viewer's heroes on the map after and not
 //!   before, each drawn as a reveal draws a hero it never saw turn (its type's class, its owner's
-//!   colour, facing right: the view holds no facing; `crate::timeline::Loop` keeps the facing of a
-//!   hero it drew before it went in), with the mouse-over's facts.
+//!   colour, facing right: `hero_place` 0x4D7900 writes it so whatever the hero faced when it went
+//!   in, E24 M7 T8b), with the mouse-over's facts.
 //! - **The kingdom's heroes** in the view's hero list's order and **the towns' windows** in the
 //!   town list's, as a turn's panels are made (`super::panels::lists`): each hero's row (its
 //!   portrait, points, mana; never asleep: the engine has no sleep, the model keeps a standing
-//!   hero's) and status window (its army after the screen's stacks' moves too), each town's.
+//!   hero's and one's that went into a garrison asleep) and status window (its army after the screen's stacks' moves too), each town's.
 //! - **The town list's rows** (E24 M7 T4d2, §7.30): each town's portrait by its faction, fort and
 //!   day's mark, as the view gives them after the screen's builds.
 //! - **The towns' pictures** (E24 M7 T4d2, §7.30): each town of the view whose picture by its fort

@@ -135,7 +135,9 @@ pub(crate) fn give_box(
 /// The cast button's book hosted over play's map: the session it asks and keeps the memory
 /// through, what it is drawn with, its hero, the memory, the book (none while its facts are
 /// asked), the assets it decoded, the mouse's last point and Ctrl as the inputs left them,
-/// whether its drawing changed, whether it closed, the lines it tells play's report.
+/// whether its drawing changed, whether it closed, the lines it tells play's report, the press
+/// samples its inputs started not taken yet (E24 M7 T8b: its box's OK; the book's own items are no
+/// DEF buttons).
 pub(crate) struct Hosted<'s, 'a> {
     s: &'s mut dyn Session,
     fixed: Fixed<'a>,
@@ -154,6 +156,7 @@ pub(crate) struct Hosted<'s, 'a> {
     /// `Session::cast_targets`), asked as the book closes on it; the close waits for them.
     targets: Option<Targets>,
     awaiting: bool,
+    heard: Vec<String>,
 }
 
 impl<'s, 'a> Hosted<'s, 'a> {
@@ -180,6 +183,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             changed: true,
             closed: false,
             lines: vec![format!("the spell book of hero {hero} asked")],
+            heard: Vec::new(),
             spells: Vec::new(),
             chosen: None,
             targets: None,
@@ -381,6 +385,9 @@ impl Dialog for Hosted<'_, '_> {
             self.lines.push(format!("the spell book closed: {why}"));
             self.close();
         }
+        if let Some(book) = &mut self.book {
+            self.heard.extend(book.sounds());
+        }
     }
 
     /// The facts asked again while they have not come (a server's); since E24 M6 T5f2 the chosen
@@ -434,6 +441,14 @@ impl Dialog for Hosted<'_, '_> {
     fn cursor_frame(&self) -> Option<u32> {
         let book = self.book.as_ref().filter(|b| b.over().is_none())?;
         book.open.cursor
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = core::mem::take(&mut self.heard);
+        if let Some(book) = &mut self.book {
+            sounds.extend(book.sounds());
+        }
+        sounds
     }
 
     fn closed(&self) -> Option<Closed> {

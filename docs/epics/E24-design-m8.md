@@ -2358,7 +2358,7 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   its end") is the battle lane's: an inbox note at the build. The replays and bot reports are
   re-recorded (the hash; the facts enter the battle's state).
 - **As built (stage 2), where it differs:** the wire's mirrors came with the engine, since
-  `h3-protocol`'s maps are exhaustive both ways (protocol v147 begun): `wire::game::GameCommand::
+  `h3-protocol`'s maps are exhaustive both ways (protocol v148 begun): `wire::game::GameCommand::
   QuickCombat { on }`, `GameEvent::QuickCombatSet { player, on }`, `GameObservation::quick_combat`,
   `GameEvent::BattleStarted::hidden` (serde default false) and the fold of the event (the view's
   setting); the session's bounds count the command against nothing (`session/game/bounds.rs`:
@@ -2377,7 +2377,7 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   self, RetreatFacts) -> Self` (`cross-lane`) makes the retreat test (the stack's and the hero's
   cast's) read them in place of the battle's. A host may keep them for the battle.
 
-**The wire and the server** (stage 3; `cross-lane`, the server lane's; protocol v147):
+**The wire and the server** (stage 3; `cross-lane`, the server lane's; protocol v148):
 
 - **`ClientMessage::GameAuto { seq, cast }`:** Auto Combat's request for the seat's battle turn.
   The session asks its computer for a human's side (below) with `cast` (the client's Combat Auto
@@ -2519,7 +2519,7 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   simulation (BAT-END-004, GAM-BAT-017); the phase kept in a hidden battle with the flag off and
   denied in a shown one (GAM-BAT-009); a human side's retreat facts (GAM-BAT-015); the hash covers
   the setting; a replay with the command round-trips.
-- **Wire and server:** the messages' round trips (v147). Session tests with a scripted bot
+- **Wire and server:** the messages' round trips (v148). Session tests with a scripted bot
   (`Bot::human` giving a command, the question, the offer): a request played as the seat's
   numbered command, a restore re-running it without the computer; `QuestionOpen`, `NoQuestion`,
   the engine's refusals; the Cancel's action with `may_ask` cleared; the OK's Retreat and offer,

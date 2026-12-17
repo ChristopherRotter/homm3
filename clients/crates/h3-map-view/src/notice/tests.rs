@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 
 use h3_protocol::wire::game::{
     AltarWindow, Amount, Choice, ChoiceKind, HillFortState, HillFortWindow, Hire, HireSeen,
-    HireTarget, LevelUp, MarketSeen, MarketWindow, ObjectRef, Offer, Pos, PrimarySkill,
+    HireTarget, LevelUp, MarketSeen, MarketWindow, ObjectRef, Offer, OfferKind, Pos, PrimarySkill,
     UniversitySeen, UniversityVisit,
 };
 
@@ -107,10 +107,11 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
     ]);
     all.extend([
         (
+            // Asked since E24 M6 T6a (`crate::engine::visits::opened`: its dialog): no notice.
             offer(OfferKind::Boat {
                 price: gold.clone(),
             }),
-            Some(Notice::Shipyard),
+            None,
             decline,
         ),
         (

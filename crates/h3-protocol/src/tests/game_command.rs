@@ -265,7 +265,7 @@ pub(super) fn every_command() -> Vec<GameCommand> {
         spell: Handle::from_raw(8),
         target: Some(h3_adventure::Pos::new(12, 4, 1)),
     });
-    // E24 M8 T6c (v147): a player's Quick Combat, on and off.
+    // E24 M8 T6c (v148): a player's Quick Combat, on and off.
     commands.extend([true, false].map(|on| GameCommand::QuickCombat { on }));
     // E16 M5 T14 (v56): the system actor's own commands.
     let player = PlayerId::new(1);
@@ -921,7 +921,7 @@ fn every_rejection_maps_back_and_round_trips() {
         w::GameReject::NotOver {},
         w::GameReject::Unverified {},
         w::GameReject::NoMapFile {},
-        // E24 M8 T6c (v147): Auto Combat's question.
+        // E24 M8 T6c (v148): Auto Combat's question.
         w::GameReject::QuestionOpen {},
         w::GameReject::NoQuestion {},
     ];

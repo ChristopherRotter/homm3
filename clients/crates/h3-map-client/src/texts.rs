@@ -20,7 +20,7 @@ use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
     army, asks, book, casts, clock, creature, finds, garrison, hero, hover, levels, meeting,
-    notice, panels, recruit, split, status, town, turn,
+    notice, panels, recruit, shipyard, split, status, town, turn, university,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -152,7 +152,9 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// [`town::smith::KEYS`], and the Transformer's, [`town::transformer::KEYS`]; since T6b3 the
 /// Thieves' Guild's, [`town::thieves::KEYS`]; since T6c3 the town events' boxes',
 /// [`town::events::KEYS`]; since E24 M6 T5c1 the spell book's, [`book::KEYS`]; since E24 M6 T5d1
-/// the casts' boxes', [`casts::KEYS`]), each one it must
+/// the casts' boxes', [`casts::KEYS`]; since E24 M6 T6a the Shipyard's dialog's and boxes',
+/// [`shipyard::KEYS`]; since E24 M6 T6b the University's dialog's, [`university::KEYS`]), each
+/// one it must
 /// hold, and its families' ([`FAMILIES`]) over as many
 /// ids as `ids` gives each.
 pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
@@ -212,6 +214,8 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(meeting::KEYS)
         .chain(book::KEYS)
         .chain(casts::KEYS)
+        .chain(shipyard::KEYS)
+        .chain(university::KEYS)
     {
         let key = all
             .keys
@@ -438,6 +442,8 @@ mod tests {
                 .chain(meeting::KEYS)
                 .chain(book::KEYS)
                 .chain(casts::KEYS)
+                .chain(shipyard::KEYS)
+                .chain(university::KEYS)
                 .collect();
             // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids; T3b2b1
             // their descriptions.

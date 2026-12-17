@@ -535,6 +535,11 @@ pub struct AdventurePack {
     /// to the last, inclusive (E12 T9, ADV-OBJ-012; E12's increment 1 design note §8): read by the
     /// map import alone.
     pub scenery: Vec<[u32; 2]>,
+    /// Object types of the pack's dependency closure whose pictures lie flat on the ground, which
+    /// Expert View Earth shows on unexplored tiles (`[adventure_flat]`; E12 T34a, E12 decision 74,
+    /// ADV-INF-010: the original's flat templates, `view_world_flat_pass` 0x5F9ED0), each named by
+    /// one pack at most.
+    pub flat: Vec<ContentKey>,
 }
 
 /// A terrain walker in a pack (E08 T40, ADV-MOV-003): an army with a stack of `creature` counts
@@ -581,6 +586,7 @@ impl AdventurePack {
             visions: Vec::new(),
             bonus_resources: Vec::new(),
             scenery: Vec::new(),
+            flat: Vec::new(),
         }
     }
 }
@@ -1055,6 +1061,8 @@ pub struct AdventureRuleset {
     /// The scenery's classes (E12 T9, ADV-OBJ-012): ranges from the first class to the last,
     /// ascending, adjacent ones merged, so one set has one form.
     scenery: Vec<[u32; 2]>,
+    /// The flat object types, in handle order (E12 T34a, decision 74).
+    flat: Vec<ObjectTypeId>,
     /// What may make the bound spells without a target available to a hero (E08 T144a1, E08
     /// decision 422: the game's listing of the casts on the map), derived from the core and the
     /// bindings at compile; not hashed (it follows from both).
@@ -1086,6 +1094,8 @@ struct Tables {
     bonus_resources: BTreeMap<FactionId, BonusResource>,
     /// The scenery's ranges so far, by their first class: their last (E12 T9).
     scenery: BTreeMap<u32, u32>,
+    /// The flat object types so far (E12 T34a).
+    flat: BTreeSet<ObjectTypeId>,
 }
 
 /// The parameters with the battle terrains, the monsters' price resource and (E08 T83a) the
@@ -1179,17 +1189,17 @@ impl AdventureRuleset {
             visions_creatures: tables.visions.into_iter().collect(),
             bonus_resources: tables.bonus_resources.into_iter().collect(),
             scenery: merged(&tables.scenery),
+            flat: tables.flat.into_iter().collect(),
             cast_sources: SpellSources::default(),
             target_sources: SpellSources::default(),
             hash: 0,
         };
         // E09 T78: Town Portal is in both, without a target below Advanced and with one from it.
-        // E12 T28a: the information spells in neither while their casts are refused (since E12
-        // T28b View Earth and View Air alone: `AdventureSpell::cast_on_map`, ADV-STUB-19).
+        // E12 T28a to T34b: the information spells listed once cast (all four since T34b).
         let bound = |of: fn(AdventureSpell) -> bool| -> Vec<SpellId> {
             part.spells
                 .iter()
-                .filter(|&&(_, effect)| effect.cast_on_map() && of(effect))
+                .filter(|&&(_, effect)| of(effect))
                 .map(|&(spell, _)| spell)
                 .collect()
         };
@@ -1229,6 +1239,13 @@ impl AdventureRuleset {
     /// adjacent ones merged (E12 T9): the original-data step checks them against the executable.
     pub fn scenery_ranges(&self) -> &[[u32; 2]] {
         &self.scenery
+    }
+
+    /// Whether objects of type `id` lie flat on the ground (E12 T34a, decision 74; ADV-INF-010:
+    /// the packs' `[adventure_flat]`): Expert View Earth shows them on unexplored tiles, as the
+    /// original draws every flat template there (`view_world_flat_pass` 0x5F9ED0).
+    pub fn is_flat(&self, id: ObjectTypeId) -> bool {
+        self.flat.binary_search(&id).is_ok()
     }
 
     /// Every core terrain's movement data, in the core's terrain order.
@@ -1450,8 +1467,9 @@ impl CanonicalHash for AdventureRuleset {
     /// [`ObjectType`]'s, then last the market's parameters (0 for none, else 1 and
     /// [`MarketParams`]' hash) and the Altar's factions (their number, then each one's faction and
     /// whether its heroes sacrifice artifacts, creatures, by faction); since v31 (E12 T9) last
-    /// the scenery's merged ranges (their number, then each one's first and last class). The
-    /// core's hash is not part of it: replays record both.
+    /// the scenery's merged ranges (their number, then each one's first and last class); since
+    /// v36 (E12 T34a) last the flat types (their number, then each handle). The core's hash is
+    /// not part of it: replays record both.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_RULESET_HASH_VERSION);
         h.write_len(self.terrains.len());
@@ -1623,7 +1641,33 @@ impl CanonicalHash for AdventureRuleset {
             h.write_u32(first);
             h.write_u32(last);
         }
+        // v36 (E12 T34a): the flat types.
+        h.write_len(self.flat.len());
+        for id in &self.flat {
+            id.hash_into(h);
+        }
     }
+}
+
+/// Adds one pack's flat object types (E12 T34a, decision 74) to those so far: each a type of the
+/// pack's dependency closure, named once in the enabled packs.
+fn compile_flat(
+    scope: &Scope<'_>,
+    objects: &ObjectTables,
+    keys: &[ContentKey],
+    flat: &mut BTreeSet<ObjectTypeId>,
+) -> Result<(), AdventureCompileError> {
+    for key in keys {
+        scope.reach(key)?;
+        let id = (objects.index.get(key.as_str()).copied())
+            .ok_or_else(|| AdventureCompileError::UnknownObjectType(String::from(key.as_str())))?;
+        if !flat.insert(id) {
+            return Err(AdventureCompileError::InvalidParams(
+                "a flat object type is named twice",
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Adds one pack's scenery ranges (E12 T9, ADV-OBJ-012) to the ranges so far, refusing a range
@@ -1777,6 +1821,7 @@ fn compile_pack(
     compile_spells(&scope, &pack.spells, &mut tables.spells)?;
     compile_visions(&scope, &pack.visions, &mut tables.visions)?;
     compile_scenery(id, &pack.scenery, &mut tables.scenery)?;
+    compile_flat(&scope, &tables.objects, &pack.flat, &mut tables.flat)?;
     for key in &pack.not_random_monsters {
         if !closure.contains(key.pack()) {
             return Err(AdventureCompileError::ReferenceOutsideDependencies {

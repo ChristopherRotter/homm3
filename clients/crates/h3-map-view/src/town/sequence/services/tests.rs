@@ -154,6 +154,7 @@ fn town<'a>(f: &'a Fixture, faction: u8, (visitor, garrison): (Army<'a>, Army<'a
             }],
             ally: false,
             visitor_ally: false,
+            portal: None,
         },
         growths: &[],
         pond: [0, -1],
@@ -209,6 +210,13 @@ fn transformer_facts() -> TransformerFacts {
             dragons_into: 68,
             dragons: vec![26],
         },
+        deaths: [
+            (0, "pikekill.wav"),
+            (26, "gdrgkill.wav"),
+            (56, "skelkill.wav"),
+        ]
+        .map(|(c, name)| (c, name.to_string()))
+        .into(),
     }
 }
 
@@ -610,4 +618,45 @@ fn on_another_players_turn_the_transformer_changes_nothing() {
     assert_eq!(s.ask(Input::Click(cancel)), None);
     play(&mut s, 700, Input::Click(cancel)).unwrap();
     assert!(s.window_open().is_none());
+}
+
+#[test]
+fn the_blacksmith_s_buttons_report_their_press_sample_a_disabled_buy_none() {
+    // E24 M7 T8b (`h3_ui::press`): play's press on a window's button taken at its release
+    // (`Screen::down`): the enabled Cancel's `button.wav`, the disabled Buy's none; by their keys
+    // likewise (Enter none while Buy is disabled, Escape Cancel's), once per key down.
+    let f = Fixture::new();
+    let mut s = smith_opened(&f, false, 2);
+    let (buy, cancel) = (centre(&s, smith::id::BUY), centre(&s, smith::id::CANCEL));
+    assert!(!s.down(buy));
+    assert!(s.sounds().is_empty());
+    assert!(s.down(cancel));
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    assert!(s.sounds().is_empty());
+    play(&mut s, 400, Input::KeyDown(Key::Return)).unwrap();
+    assert!(s.sounds().is_empty());
+    play(&mut s, 450, Input::KeyDown(Key::Escape)).unwrap();
+    play(&mut s, 460, Input::KeyDown(Key::Escape)).unwrap();
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+    // An enabled Buy's own.
+    let mut s = smith_opened(&f, true, 2);
+    assert!(s.down(centre(&s, smith::id::BUY)));
+    assert_eq!(s.sounds(), [h3_ui::press::SAMPLE]);
+}
+
+#[test]
+fn convert_plays_the_last_changed_stack_s_death_sound() {
+    // E24 M7 T8b (`transformer_convert` 0x566CE9: each changed stack's death sound in the WAV's
+    // category 0, whose one handle each start takes over, so the last one sounds): the Pikemen
+    // and the Green Dragon converted, the Skeletons kept: the dragon's alone; Move all none,
+    // Convert with nothing left to change none.
+    let f = Fixture::new();
+    let mut s = transformer_opened(&f);
+    play(&mut s, 800, Input::Click(button(&f, transformer::id::ALL))).unwrap();
+    assert!(s.sounds().is_empty());
+    let convert = button(&f, transformer::id::CONVERT);
+    play(&mut s, 900, Input::Click(convert)).unwrap();
+    assert_eq!(s.sounds(), ["gdrgkill.wav"]);
+    play(&mut s, 1000, Input::Click(convert)).unwrap();
+    assert!(s.sounds().is_empty());
 }

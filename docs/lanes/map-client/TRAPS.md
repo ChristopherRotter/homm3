@@ -221,6 +221,37 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   and its first step after the close comes from them (`castle-dismiss`' counters). A window with
   its own tick (the recruit dialog, the hall's) is checked against a recording's `due` lines
   before its model is trusted.
+- **A hosted dialog with a clock of its own gives play its deadline** (E24 M7 T8b, design-m7
+  §7.63): `Dialog::due()`; without it play's host wakes only on input or after 250 ms
+  (`WAIT_MS`), so the town's hover came 250 ms late and its frame steps and fades were skipped.
+- **A hosted dialog states its samples** (E24 M7 T8b): `Dialog::sounds()` has no default; a
+  model's buttons give the press sample through `h3_ui::press` (`docs/08-work-process.md`,
+  "Sounds"); its rows in `docs/exe/sounds.toml` set in the same pull request.
+- **The town screen's close asks for no music** (E24 M7 T8b, design-m7 §7.63): the town's track
+  plays on over the map until a hero's selection on another terrain, a click's walk's end or a
+  key's step asks; asking for the map's track at the close emptied the music's queue (m7a's cut).
+- **Coverage met by an installation-gated test is not CI's** (E24 M7 T8b, #1724): CI has no
+  `original-data`, so a test that needs it skips quietly there and its lines go uncovered; before a
+  PR, run the coverage command with `original-data` renamed away (and `H3_INSTALL` unset), or cover
+  new code with a test of no installation.
+- **A map dialog's own clock runs on the map's frame deadline** (E24 M6 T6a, design-m6 §6.31):
+  the Shipyard's boat (group 7) steps every 100 ms on the map's `frame_deadline`, while the map
+  itself steps every 180 ms; the map's first step after the dialog's close comes at the
+  dialog's last deadline plus 100. Read a new dialog's period from its procedure before modelling
+  the steps around it.
+- **A modal dialog drawn by the timeline must join play's box keys** (E24 M6 T6a, T6b): play
+  hands Enter and Escape to a dialog only through the window's check (`drawn.message`,
+  `drawn.shipyard`, and since T6b `Loop::box_keys`/`Replay::box_keys`); a dialog left out of it
+  has Escape quit play (T6b found it so over Town Portal's town list and the casts' target
+  dialogs, fixed). Add each new modal dialog there, with a test in `timeline::tests::gates`.
+- **A walking sequence with `explored = "start"` differs by a ring at the fog's edge** (E24 M6
+  T6a): the viewer draws no step's reveal in a recording; use an explored map with `hidden`
+  rectangles for a sequence that walks.
+- **A dialog closed with the pointer over the map shows the move cursor** (E24 M6 T6a): its shape
+  depends on a step cost the live part does not have (MCL-Q92); put water (or another spot of a
+  fixed cursor) under the closing click.
+- **The release `h3-map-view` reads `keys.toml` at run time** (E24 M6 T6a): a key removed or renamed
+  mid-recording breaks the recording's renders; rebuild and re-record after a key change.
 - **A cross-lane engine fix needs the engine's bench gate before its PR** (E24 M7 T4c2, #1523):
   `clients/scripts/check.sh` and the scoped map-client verify never run `bench-check`, so an
   `h3-towns` change merged with four adventure workloads past the gate. Run `cargo xtask

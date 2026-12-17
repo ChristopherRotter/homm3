@@ -260,6 +260,7 @@ fn start(situation: &str, speed: usize) -> Start {
         casts: Vec::new(),
         cast_boxes: Vec::new(),
         cast_gates: Vec::new(),
+        opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
         moves: None,
@@ -493,7 +494,15 @@ fn the_walks_frames_are_m2_t3bs() {
             "chat-typing",
             "seat-human-hero",
             "seat-human-town",
-            "seat-walk-in-sight"
+            "seat-walk-in-sight",
+            "shipyard-build",
+            "shipyard-cancel",
+            "shipyard-hover",
+            "shipyard-right",
+            "shipyard-flag",
+            "shipyard-poor",
+            "shipyard-taken",
+            "shipyard-blocked"
         ]
     );
 }
@@ -533,6 +542,7 @@ fn looped(bugs: Bugs, speed: usize) -> Loop {
         casts: Vec::new(),
         cast_boxes: Vec::new(),
         cast_gates: Vec::new(),
+        opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
         moves: None,
@@ -756,6 +766,7 @@ fn what_it_cannot_play_yet() {
         casts: Vec::new(),
         cast_boxes: Vec::new(),
         cast_gates: Vec::new(),
+        opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
         moves: None,
@@ -916,6 +927,7 @@ pub(crate) fn walking_start(speed: usize, paths: Vec<Vec<Arrow>>) -> Start {
         casts: Vec::new(),
         cast_boxes: Vec::new(),
         cast_gates: Vec::new(),
+        opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
         moves: None,
@@ -1600,6 +1612,7 @@ fn live(pointer: [i32; 2], hero: bool, path: Vec<Arrow>) -> Start {
         casts: Vec::new(),
         cast_boxes: Vec::new(),
         cast_gates: Vec::new(),
+        opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
         moves: None,
@@ -2232,6 +2245,7 @@ fn hovering_start(live: bool) -> Start {
         casts: Vec::new(),
         cast_boxes: Vec::new(),
         cast_gates: Vec::new(),
+        opening: Vec::new(),
         boats: Boats::default(),
         water: Arc::default(),
         moves: None,
@@ -3261,6 +3275,7 @@ mod boats;
 mod casts;
 mod chat;
 mod choices;
+mod clicks;
 mod clocks;
 mod computers;
 mod defends;
@@ -3277,6 +3292,7 @@ mod played;
 mod played_targets;
 mod replies;
 mod seats;
+mod shipyards;
 mod targets;
 mod turns;
 mod visits;

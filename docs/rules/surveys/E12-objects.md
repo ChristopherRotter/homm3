@@ -430,7 +430,7 @@ cleared, then View Earth sets `view_world_resources` 0x6AAB79, from Advanced
 entrance tile of class 5 or 65 to 69 (artifact), 34 or 70 (hero), 53 (mine; 220 loads as 53), 76
 or 79 (pile), 77 or 98 (town) is drawn when the viewer explored it (`tile_vision_word`) or its
 kind's flag is set; `view_world_symbol_draw` 0x5F73B0: the frame plus 19 × the owner (neutral the
-last block), never which hero, faction or amount. At Expert Earth `view_world_cell_draw` 0x5F82E0
+last block), never which hero, faction or amount. At Expert Earth `view_world_objects_pass` 0x5F82E0
 (one slice, 0x5F84C3) draws an unexplored cell's decoration; six sibling drawers test the flag
 (not read). The minimap is drawn once after with the mines, heroes and towns flags; no world view
 function calls `reveal_disk`.
@@ -999,6 +999,8 @@ Written by the runner from §1 to §5 (each family's "For the cut"); the questio
 | A-71 | Disguise's best-type loop does not skip an empty slot | reading; never changes the result | `preserve`, no flag | — |
 | D-98 | a human's flight over another owner's hero on a Sanctuary (T8b) | reading: no path over it (D-46's mechanics); E12 T8a: a flight passes | T8a's rule until the row (decision 42) | MOB-1-7 |
 | A-72 | Disguise shown to its owner too (T10, row 4's control) | the original (MOB-1-4: the owner's quick view disguised); the survey's ADV-FOG-006 keeps the owner's view true | increment 3's checkpoint | MOB-1-4 (played) |
+| A-73 | the world view draws an abandoned mine (53.7) with the wood pile's symbol: its subclass 7 + 5 is `VWsymbol.def`'s frame 12 (T34a) | reading (`view_world_symbol` 0x5F80E0, the tile's subclass +0x22) | a kind of its own, the client draws the original's picture (E12 decision 75, `ADV-QUIRK-87`) | — |
+| D-99 | a hero (34) or an empty boat (8) on an entrance hides the object's world view symbol: the tile's class is the hero's or the boat's (T34a) | reading (`view_world_symbol` reads +0x1E, not `tile_object_class` 0x4FCBD0); VCMI's `ViewMechanics` lists the objects themselves, both shown | the reading (agent's call, T35's review) | — |
 
 **Batch MOB-1** (decision 6: only the disputes): rows 1 to 5 above, on the capture harness
 (`docs/experiments/README.md`), with the harness check's growth the client lane offered (§4 #36:

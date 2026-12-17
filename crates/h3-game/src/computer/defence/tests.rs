@@ -200,6 +200,7 @@ fn the_middle_lowers_the_reserve_by_the_income_and_folds_again() {
         errand: None,
         fold: None,
         marks: Marks::default(),
+        gated: Vec::new(),
     };
     let _ = memory.turn_of(1, |_| turn, |_| true);
     let mut rng = Rng::for_stream(9, StreamId::AGENT);

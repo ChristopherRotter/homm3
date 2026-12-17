@@ -332,6 +332,20 @@ pub enum Child {
     Notice(message::Open),
 }
 
+impl Child {
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
+    /// `h3_ui::press`): the creature dialog's and its question's, the split dialog's OK and
+    /// Cancel, the notice's OK; a held creature dialog has none.
+    pub fn sounds(&mut self) -> Vec<String> {
+        match self {
+            Self::Creature(open) => open.sounds(),
+            Self::Split(open) => open.dialog.sounds(),
+            Self::Notice(open) => open.sounds(),
+            Self::Held(_) => Vec::new(),
+        }
+    }
+}
+
 /// What an input did to the dialog, for its host.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Answer {
@@ -575,6 +589,16 @@ impl Open {
             (Bar::Lower, _) => Whose::Hero(self.army.hero),
         };
         At { whose, slot }
+    }
+
+    /// The press samples its buttons started since they were last taken (E24 M7 T8b,
+    /// `h3_ui::press`): the dialog's own (its OK, Split, …; none for a disabled one), then what
+    /// shows over it ([`Child::sounds`]), taken. Its host takes them after each input: a window
+    /// over it goes at its button's release.
+    pub fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = self.window.sounds();
+        sounds.extend(self.child.iter_mut().flat_map(Child::sounds));
+        sounds
     }
 
     /// `child` laid out by the host for the [`Answer::Open`] it was asked: shown over the dialog

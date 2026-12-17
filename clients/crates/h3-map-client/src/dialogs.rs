@@ -227,6 +227,14 @@ pub trait Dialog {
         false
     }
 
+    /// The host's millisecond (the window's clock, as `now`) of its next change by its own clock
+    /// (E24 M7 T8b, K2: the town screen's frame step, a fade's step, the recruit dialog's cards):
+    /// the host's wait for input ends there, so that its tick comes at it, not up to [`WAIT_MS`]
+    /// later. None by default: it changes only at an input.
+    fn due(&self) -> Option<u64> {
+        None
+    }
+
     /// Whether its drawing changed since it was last drawn.
     fn changed(&self) -> bool;
 
@@ -265,10 +273,9 @@ pub trait Dialog {
 
     /// The samples its inputs started since it was last asked, by their WAVs' names (E27 M5
     /// T2b2: a press's `button.wav`), each played once by play as its own buttons' press
-    /// (`Cue::Effect`). None by default.
-    fn sounds(&mut self) -> Vec<String> {
-        Vec::new()
-    }
+    /// (`Cue::Effect`). No default (E24 M7 T8b, the hand test of kit m7a: no map dialog played its
+    /// buttons' press): each dialog states its own, a map dialog its model's (`h3_ui::press`).
+    fn sounds(&mut self) -> Vec<String>;
 
     /// Whether the cursor shows its busy frame (E24 M7 T3a: the town screen's load, `cradvntr.def`
     /// frame 1). The arrow by default.
@@ -507,6 +514,15 @@ pub(crate) fn compose(
 pub(crate) type Serve<'a> =
     dyn FnMut(&mut Replay, u32, Vec<Cue>, &[bool]) -> Result<(), String> + 'a;
 
+/// The cues a pass's inputs started in `dialog`, taken: its samples (a button's press sample,
+/// `h3_ui::press`) each an effect played once as play's own buttons' press (E27 M5 T2b2; every
+/// map dialog's since E24 M7 T8b), then the music it asked for.
+pub(crate) fn cues(dialog: &mut dyn Dialog) -> Vec<Cue> {
+    (dialog.sounds().into_iter().map(Cue::Effect))
+        .chain(dialog.music().map(Cue::Music))
+        .collect()
+}
+
 /// The focus's `changes` of a wait followed from `focused` (the main loop's rule, E24 M3 T7's
 /// review F4-8): each change that moves it told (`tell`), in order, a loss and a regain both.
 pub(crate) fn follow_focus(changes: &[bool], focused: &mut bool, mut tell: impl FnMut(bool)) {
@@ -608,22 +624,14 @@ pub(crate) fn host(
             (shown, again) = (Some(change.t), false);
         }
         win.set_text_input(dialog.types());
-        let timeout = next
-            .and_then(|t| clock.until(now, t))
-            .map_or(WAIT_MS, |ns| {
-                u32::try_from(ns / 1_000_000)
-                    .unwrap_or(WAIT_MS)
-                    .min(WAIT_MS)
-            })
-            .min(if dialog.waits() { POLL_MS } else { WAIT_MS });
+        let due = (dialog.due()).map(|ms| ms.saturating_mul(1_000_000).saturating_sub(now));
+        let timeout = wait_ms(next.and_then(|t| clock.until(now, t)), due, dialog.waits());
         let events = win.wait(timeout);
         focus.extend_from_slice(win.focus_changes());
         let inputs = merged(events, win.scans(), win.typed());
         let host_ms = win.ticks_ns() / 1_000_000;
         let taken = take(dialog, inputs, host_ms, &mut mouse, frame);
-        let pressed: Vec<Cue> = (dialog.sounds().into_iter().map(Cue::Effect))
-            .chain(dialog.music().map(Cue::Music))
-            .collect();
+        let pressed = cues(dialog);
         if !pressed.is_empty() {
             sound(replay, clock.ms(win.ticks_ns()), pressed, &focus)?;
             focus.clear();
@@ -641,6 +649,18 @@ pub(crate) fn host(
     }
     run.pointer = mouse;
     Ok(run)
+}
+
+/// The host's wait for input, ms (E24 M7 T8b, K2): until the map's next change (`map`, ns from
+/// now) or the dialog's own ([`Dialog::due`], `due` ns from now, rounded up: its tick comes at it
+/// or after, never before), whichever comes first, at most [`WAIT_MS`] ([`POLL_MS`] while the
+/// dialog `waits`).
+pub(crate) fn wait_ms(map: Option<u64>, due: Option<u64>, waits: bool) -> u32 {
+    let longest = if waits { POLL_MS } else { WAIT_MS };
+    let ms = |ns: u64| u32::try_from(ns).unwrap_or(u32::MAX);
+    let map = map.map_or(longest, |ns| ms(ns / 1_000_000));
+    let due = due.map_or(longest, |ns| ms(ns.div_ceil(1_000_000)));
+    map.min(due).min(longest)
 }
 
 #[cfg(test)]

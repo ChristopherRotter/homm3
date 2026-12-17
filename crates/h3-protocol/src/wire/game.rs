@@ -31,6 +31,7 @@ pub(crate) mod fold;
 mod lobby;
 mod manifest;
 mod query;
+mod world;
 
 pub use clock::{Duel, GameClock, OfferClock, Timer};
 pub use command::{
@@ -51,6 +52,10 @@ pub use query::{
     BookSpell, DIRECTIONS, GameAnswer, GameQuery, GlanceAnswer, MonsterGlance, Moves,
     PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Puzzle, PuzzleObject, PuzzlePictures,
     PuzzleTile, Route, TownOffer, TownScreen,
+};
+pub use world::{
+    FlatObject, SightKind, WorldGround, WorldObject, WorldPictures, WorldSight, WorldSpell,
+    WorldView,
 };
 
 /// A tile of the adventure map: its column, its row and its level (0 the surface, 1 the
@@ -672,7 +677,7 @@ pub struct GameObservation {
     /// The turns the viewer's heroes have left to take a town, if they are counting down
     /// (GAM-END-002; v92, E10 T4): the viewer's own, never another player's.
     pub days_without_town: Option<u8>,
-    /// The viewer's Quick Combat setting (GAM-BAT-017; v147, E24 M8 T6c): its own, never another
+    /// The viewer's Quick Combat setting (GAM-BAT-017; v148, E24 M8 T6c): its own, never another
     /// player's; its `GameEvent::QuickCombatSet` sets it.
     pub quick_combat: bool,
     /// The game's result, once it is over (GAM-END-004 to -007; v92, E10 T4): public.

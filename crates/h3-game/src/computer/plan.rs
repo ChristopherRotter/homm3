@@ -164,6 +164,10 @@ pub(super) struct Planner<'a> {
     /// The towns whose day's mark the policy keeps (CPU-TWN-011): the gates' buy test reads them
     /// ([`Gates::of`]).
     pub(super) kept: &'a [TownId],
+    /// The towns each hero left by a free Castle Gate jump this turn (the fixed side, E31 T6g,
+    /// AI-Q93; the turn's [`super::memory::Turn::gated`]): the hero's own closed in its gate
+    /// answers ([`Gates::closing`]).
+    pub(super) gated: &'a [(HeroId, TownId)],
     /// Its searches' fog (ADR-0030 point 14, AI-Q41): the faithful variant's
     /// [`SearchFog::Computer`] (the original computer's test), the fair one's
     /// [`SearchFog::Human`] (it plans as a human; [`super::choose_fair`]).
@@ -194,6 +198,7 @@ impl<'a> Planner<'a> {
             spent: &[],
             fixed_cost: false,
             kept: &[],
+            gated: &[],
             fog: SearchFog::Computer,
         }
     }

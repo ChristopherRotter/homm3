@@ -471,6 +471,13 @@ impl Replay {
         self.each(|l| l.add_cast(cast.clone(), laid.cloned(), gate.cloned()));
     }
 
+    /// Whether the dialog over the map takes Enter and Escape as far as the loop ran (E24 M6 T6b,
+    /// [`Loop::box_keys`]: Town Portal's town list, a cast's target dialog).
+    #[must_use]
+    pub const fn box_keys(&self) -> bool {
+        self.l.box_keys()
+    }
+
     /// Play's cast at a target chosen asked of the host as far as the loop ran (E24 M6 T5f2,
     /// [`Loop::target_asked`]).
     #[must_use]

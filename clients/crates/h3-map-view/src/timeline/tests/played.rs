@@ -37,6 +37,7 @@ pub(super) fn closing(at: u32) -> Closing {
         told: None,
         select: None,
         after: None,
+        music: None,
     }
 }
 

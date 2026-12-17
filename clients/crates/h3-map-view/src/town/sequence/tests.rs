@@ -130,6 +130,7 @@ pub(super) fn town<'a>(view: View, map: ClickMap, standing: &'a [u8]) -> Town<'a
             creatures: &NO_CREATURES,
             ally: false,
             visitor_ally: false,
+            portal: None,
         },
         growths: &[],
         pond: [0, -1],
@@ -339,12 +340,16 @@ fn what_the_model_does_not_play_yet() {
         let mut screen = opened(standing, true, (&p, &b, &t));
         screen.play(&[Timed { at: 300, input }], 400).err()
     };
-    // A town of the Capitol alone (no Fort, no Citadel, no Castle).
-    let err = refused(&[13], Input::Click([300, 300])).unwrap();
+    // The Castle's building without the windows' art (its window the host's, a notice in play).
+    let err = refused(&[9], Input::Click([11, 21])).unwrap();
     assert_eq!(
         err.to_string(),
         "at 300 ms: a left click there is not modelled yet"
     );
+    assert_eq!(err.window, Some(9));
+    // A town of the Capitol alone (no Fort, no Citadel, no Castle): no building there, nothing
+    // (E24 M7 T8b, K9).
+    assert!(refused(&[13], Input::Click([300, 300])).is_none());
     assert!(refused(&[13], Input::Press([1, 1])).is_some());
     assert!(refused(&[13], Input::Release([1, 1])).is_some());
     // Up's key down does nothing (its release switches); Space without both heroes nothing.
@@ -356,9 +361,10 @@ fn what_the_model_does_not_play_yet() {
     assert!(refused(&[13], Input::RightPress([300, 300])).is_none());
     assert!(refused(&[13], Input::RightPress([141, 432])).is_none());
     assert!(refused(&[13], Input::RightRelease([141, 432])).is_none());
-    // A left press on the hall's icon (T2c2b's), on the up arrow at the list's top (disabled).
-    assert!(refused(&[13], Input::Press([99, 432])).is_some());
-    assert!(refused(&[13], Input::Press([768, 422])).is_some());
+    // A left press on the hall's icon (T2c2b's), on the up arrow at the list's top (disabled):
+    // nothing since E24 M7 T8b (K9).
+    assert!(refused(&[13], Input::Press([99, 432])).is_none());
+    assert!(refused(&[13], Input::Press([768, 422])).is_none());
 }
 
 #[test]
@@ -500,11 +506,11 @@ fn the_arrows_scroll_at_their_release_and_hold_the_steps_meanwhile() {
     screen.play(&inputs, 2100).unwrap();
     assert_eq!(screen.top, 2);
     assert_eq!(at(&screen, 2100)[0], "list 2 4");
-    // Down at the list's end is disabled: its press is not modelled.
-    let err = screen
+    // Down at the list's end is disabled: its press nothing (E24 M7 T8b, K9).
+    screen
         .play(&[timed(2200, Input::Press([768, 534]))], 2200)
-        .unwrap_err();
-    assert_eq!(err.what, "a left press there");
+        .unwrap();
+    assert_eq!((screen.pressed, screen.top), (None, 2));
 }
 
 #[test]
@@ -1487,6 +1493,24 @@ fn a_slots_press_switches_with_the_fades_the_load_and_the_late_step() {
 }
 
 #[test]
+fn an_enabled_arrows_click_as_one_input_is_not_modelled() {
+    // E24 M7 T8b (K9): an enabled arrow takes its press and its release apart (its own loop, a
+    // disabled one nothing); a click as one input on it is refused.
+    let (p, b, t) = (panel(), bar(), bar_texts());
+    let names = ["A", "B", "C", "D", "E"].map(String::from);
+    let mut screen = listed_three(&[3, 2, 1], (5, 2, Some(4)), (&p, &b, &t), &names);
+    screen.play(&[], 300).unwrap();
+    let up = taking(&p, id::UP, (&p, &b)).unwrap();
+    let err = screen
+        .play(&[timed(310, Input::Click(up))], 310)
+        .unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "at 310 ms: a left click there is not modelled yet"
+    );
+}
+
+#[test]
 fn up_and_down_switch_at_their_release_the_lists_top_with_them() {
     let (p, b, t) = (panel(), bar(), bar_texts());
     let names = ["A", "B", "C", "D", "E"].map(String::from);
@@ -1635,7 +1659,7 @@ fn play_gives_a_switchs_town_by_its_place_and_goes_on_after_a_refusal() {
     );
     // A refused input keeps its millisecond's clock: the step due at 800 runs.
     let err = screen
-        .play(&[timed(800, Input::Click([300, 300]))], 900)
+        .play(&[timed(800, Input::Release([300, 300]))], 900)
         .unwrap_err();
     assert_eq!(err.at, 800);
     assert_eq!(screen.now(), 800);
@@ -1775,4 +1799,346 @@ fn the_visits_level_ups_between_its_boxes() {
     // Nothing more to close.
     screen.window_closed(901, false).unwrap();
     assert!(at(&screen, 901).is_empty());
+}
+
+#[test]
+fn the_screen_s_buttons_report_their_press_sample_once_a_disabled_one_none() {
+    // E24 M7 T8b (`h3_ui::press`): Exit's press taken at its release (`Screen::down`) its
+    // `button.wav` once the screen shows, none before; a disabled Split's and the view's none; an
+    // enabled arrow's press its own, a disabled one's none; Exit by its key once per key down; a
+    // box's OK by Enter.
+    let (p, b, t) = (panel(), bar(), box_texts());
+    let centre = |id: u16| {
+        let ([x, y], [w, h]) = p.item(id).and_then(Item::area).unwrap();
+        [p.place[0] + x + w / 2, p.place[1] + y + h / 2]
+    };
+    let exit = [768, 559];
+    let mut screen = listed(&[], (&p, &b, &t));
+    assert!(!screen.down(exit));
+    screen.play(&[], 1000).unwrap();
+    assert!(!screen.down(centre(id::SPLIT)));
+    assert!(!screen.down([100, 100]));
+    assert!(screen.sounds().is_empty());
+    assert!(screen.down(exit));
+    assert_eq!(screen.sounds(), [h3_ui::press::SAMPLE]);
+    assert!(screen.sounds().is_empty());
+    let inputs = [
+        timed(1100, Input::Press([768, 422])),
+        timed(1300, Input::Release([768, 422])),
+        timed(1400, Input::KeyDown(Key::Return)),
+        timed(1410, Input::KeyDown(Key::Return)),
+    ];
+    screen.play(&inputs, 1300).unwrap();
+    assert_eq!(screen.sounds(), [h3_ui::press::SAMPLE]);
+    screen.play(&inputs, 1500).unwrap();
+    assert_eq!(screen.sounds(), [h3_ui::press::SAMPLE]);
+    // Down at the list's end disabled: no press, no sample, no refusal (E24 M7 T8b, K9).
+    let mut screen = listed(&[], (&p, &b, &t));
+    screen
+        .play(&[timed(1100, Input::Press([768, 534]))], 1100)
+        .unwrap();
+    assert_eq!(screen.pressed, None);
+    assert!(screen.sounds().is_empty());
+    // An amount's OK box: its OK by Enter's key down, once.
+    let mut screen = listed(&[], (&p, &b, &t));
+    screen.play(&[], 1000).unwrap();
+    screen.tell(String::from("told"));
+    let inputs = [
+        timed(1100, Input::KeyDown(Key::Return)),
+        timed(1110, Input::KeyDown(Key::Return)),
+    ];
+    screen.play(&inputs, 1200).unwrap();
+    assert_eq!(screen.sounds(), [h3_ui::press::SAMPLE]);
+}
+
+/// A point where the mouse takes `item` of `dialog` (the panel's or the resource bar's), none
+/// where none does.
+fn taking(dialog: &Dialog, item: u16, (panel, bar): (&Dialog, &Dialog)) -> Option<[i32; 2]> {
+    let ([left, top], [w, h]) = dialog.items.iter().find(|i| i.id() == item)?.area()?;
+    let [x0, y0] = [dialog.place[0] + left, dialog.place[1] + top];
+    (0..h)
+        .flat_map(|y| (0..w).map(move |x| [x0 + x, y0 + y]))
+        .find(|&point| hover::under(panel, bar, 1, point) == Under::Item(item))
+}
+
+#[test]
+fn the_left_clicks_and_presses_the_original_does_nothing_on_are_silent() {
+    // E24 M7 T8b (K9, `town_screen_proc`'s end 0x5D4217): each item of the panel and the resource
+    // bar a left press does nothing on, where the mouse takes it, clicked and pressed (Exit only
+    // pressed: its click ends the screen), then an empty list slot's place and no item: no
+    // refusal, no box, nothing held, no window, no press sample, the screen still open.
+    let (p, b, t) = (panel(), bar(), texts());
+    let mut screen = opened(&[9, 13], true, (&p, &b, &t));
+    screen.play(&[], 300).unwrap();
+    let mut nothing: Vec<u16> = vec![
+        id::PANEL,
+        id::NAME,
+        id::PICTURE,
+        id::STATUS,
+        id::UP,
+        id::DOWN,
+        id::SPLIT,
+        id::HALL,
+        id::FORT,
+        id::INCOME,
+        0xA1,
+        0xA2,
+        BAR_PICTURE,
+    ];
+    nothing.extend(id::CELLS..id::GROWTHS + CELLS);
+    nothing.extend((0x65..=0x72).chain(0x7E..=0x8B));
+    let mut points: Vec<(u16, [i32; 2])> = nothing
+        .iter()
+        .filter_map(|&item| {
+            taking(&p, item, (&p, &b))
+                .or_else(|| taking(&b, item, (&p, &b)))
+                .map(|point| (item, point))
+        })
+        .collect();
+    let found: Vec<u16> = points.iter().map(|&(item, _)| item).collect();
+    for item in [
+        id::PANEL,
+        id::NAME,
+        id::PICTURE,
+        id::STATUS,
+        id::UP,
+        id::DOWN,
+    ] {
+        assert!(found.contains(&item), "{item:#x} not found");
+    }
+    for item in [
+        id::HALL,
+        id::FORT,
+        id::INCOME,
+        id::CELLS,
+        id::GROWTHS,
+        BAR_PICTURE,
+    ] {
+        assert!(found.contains(&item), "{item} not found");
+    }
+    let exit = taking(&p, id::EXIT, (&p, &b)).unwrap();
+    let empty_slot = p.items.iter().find(|i| i.id() == id::SLOTS + 1).unwrap();
+    let ([left, top], [w, h]) = empty_slot.area().unwrap();
+    let slot = [p.place[0] + left + w / 2, p.place[1] + top + h / 2];
+    assert_ne!(hover::under(&p, &b, 1, slot), Under::Item(id::SLOTS + 1));
+    points.extend([(0, slot), (0, [5, 595])]);
+    let mut t = 300;
+    for (item, input) in points
+        .iter()
+        .copied()
+        .chain([(id::EXIT, exit)])
+        .flat_map(|(item, point)| [(item, Input::Click(point)), (item, Input::Press(point))])
+        .filter(|&(item, input)| item != id::EXIT || matches!(input, Input::Press(_)))
+    {
+        t += 10;
+        let played = screen.play(&[timed(t, input)], t);
+        assert!(played.is_ok(), "{item:#x} {input:?}: {played:?}");
+        assert_eq!(screen.popup, None, "{item:#x} {input:?}");
+        assert_eq!(screen.pressed, None, "{item:#x} {input:?}");
+        assert_eq!(screen.window(), None, "{item:#x} {input:?}");
+        assert_eq!(screen.closed, None, "{item:#x} {input:?}");
+        assert!(screen.sounds().is_empty(), "{item:#x} {input:?}");
+    }
+}
+
+/// The screen of a town of `faction` whose view holds a piece of each building of `standing`
+/// (the `k`th a 4 × 2 zone at (10 + 10 k, 20)), every one standing; the catalogue `texts`.
+fn of_pieces<'a>(
+    faction: u8,
+    standing: &'a [u8],
+    (panel, bar, texts): (&'a Dialog, &'a Dialog, &'a Catalogue),
+) -> Screen<'a> {
+    let pieces = (standing.iter().zip(0..))
+        .map(|(&building, k)| PieceArt {
+            building,
+            def: format!("d{building}"),
+            x: 10 + 10 * k,
+            y: 20,
+            outline: format!("TO{building}"),
+        })
+        .collect();
+    let table = Table {
+        factions: vec![Faction {
+            index: faction,
+            background: "Back.pcx".to_string(),
+            music: "Town".to_string(),
+            display: Vec::new(),
+            companions: Vec::new(),
+            hall: None,
+            pieces,
+        }],
+    };
+    let town = Buildings {
+        standing,
+        every_built: &[],
+    };
+    let view = View::load(&table, faction, town, &|_| Some(1)).unwrap();
+    let map = ClickMap::build(&view, &zone).unwrap();
+    let mut opening = opened(standing, true, (panel, bar, texts)).opening;
+    opening.town.view = view;
+    opening.town.map = map;
+    opening.town.facts.faction = faction;
+    Screen::open(opening)
+}
+
+/// The point on the `k`th piece of [`of_pieces`]'s view.
+fn piece(k: i32) -> [i32; 2] {
+    [11 + 10 * k, 21]
+}
+
+#[test]
+fn the_view_s_buildings_that_open_nothing_are_silent_a_window_not_built_its_notice() {
+    // E24 M7 T8b (K9, `describe::left_nothing`): a left click on the ship, the halls' companions,
+    // a Conflux's 22 and 23: nothing; a Castle's 23 nothing, its Tavern and its 22 (the tavern of
+    // the Brotherhood) the host's windows (play's notice).
+    let (p, b, t) = (panel(), bar(), texts());
+    let conflux = [20, 27, 28, 29, 22, 23];
+    let mut screen = of_pieces(8, &conflux, (&p, &b, &t));
+    screen.play(&[], 300).unwrap();
+    for k in 0..6 {
+        let at = 310 + 10 * u32::try_from(k).unwrap();
+        screen
+            .play(&[timed(at, Input::Click(piece(k)))], at)
+            .unwrap();
+        assert_eq!(screen.hovered, None);
+        assert_eq!((screen.popup.as_ref(), screen.window()), (None, None));
+    }
+    let castle = [23, 5, 22];
+    let mut screen = of_pieces(0, &castle, (&p, &b, &t));
+    screen.play(&[], 300).unwrap();
+    screen
+        .play(&[timed(310, Input::Click(piece(0)))], 310)
+        .unwrap();
+    assert_eq!(screen.popup, None);
+    for (k, building) in [(1, 5), (2, 22)] {
+        let at = 320 + 10 * u32::try_from(k).unwrap();
+        let err = screen
+            .play(&[timed(at, Input::Click(piece(k)))], at)
+            .unwrap_err();
+        assert_eq!(err.window, Some(building));
+    }
+}
+
+#[test]
+fn an_empty_portal_of_summoning_shows_its_box_a_summoning_one_its_hire() {
+    // E24 M7 T8b (R4, `town_portal_hire` 0x5D2A0C): a Dungeon's Portal holding nothing, clicked:
+    // TCOMMAND 30 in an OK box, centred, no picture, no window; its OK by Enter. Holding a
+    // creature: its hire (`town_screen_proc` 0x5D3BDC), the host's window as a dwelling's, with
+    // the windows' art (none: the host's window not modelled here, play's notice).
+    let (p, b) = (panel(), bar());
+    let json = r#"{ "map.town.portal-empty": "No creatures to summon" }"#;
+    let t = Catalogue {
+        packs: vec![Pack::from_json("en", json).unwrap()],
+    };
+    let mut screen = of_pieces(5, &[22], (&p, &b, &t));
+    screen
+        .play(&[timed(400, Input::Click(piece(0)))], 400)
+        .unwrap();
+    let popup = screen.popup.as_ref().unwrap();
+    assert!(!popup.held && !popup.ok);
+    assert_eq!(
+        message(popup),
+        ("No creatures to summon".to_string(), None, [-1, -1])
+    );
+    assert_eq!(screen.window(), None);
+    let keys = [
+        timed(500, Input::KeyDown(Key::Return)),
+        timed(550, Input::KeyUp(Key::Return)),
+    ];
+    screen.play(&keys, 600).unwrap();
+    assert_eq!(screen.popup, None);
+    let layout = TownLayout::parse(include_str!("../../../../../map/layouts/town.toml")).unwrap();
+    let kit = WindowKit {
+        fort: &layout.fort,
+        guild: &layout.guild,
+        icons: "hallcstl.def",
+        kingdom: &layout.kingdom_bar,
+        smith: &layout.smith,
+        transformer: &layout.transformer,
+        creature_frame: layout.creature_frame,
+    };
+    fn portal<'a>(
+        holds: Option<u32>,
+        windows: Option<WindowKit<'a>>,
+        art: (&'a Dialog, &'a Dialog, &'a Catalogue),
+    ) -> Screen<'a> {
+        let mut opening = of_pieces(5, &[22], art).opening;
+        opening.town.facts.portal = holds;
+        opening.windows = windows;
+        let mut screen = Screen::open(opening);
+        screen.play(&[], 399).unwrap();
+        screen
+    }
+    let art = (&p, &b, &t);
+    let mut screen = portal(Some(73), None, art);
+    let err = screen
+        .play(&[timed(400, Input::Click(piece(0)))], 400)
+        .unwrap_err();
+    assert_eq!(err.window, Some(22));
+    let mut screen = portal(Some(73), Some(kit), art);
+    assert_eq!(screen.ask(Input::Click(piece(0))), Some(Ask::Hire(22)));
+    screen
+        .play(&[timed(400, Input::Click(piece(0)))], 400)
+        .unwrap();
+    assert_eq!(screen.popup, None);
+    assert_eq!(screen.window(), Some(Window::Hire));
+    // An empty one with the art: its box still, no hire.
+    let mut screen = portal(None, Some(kit), art);
+    assert_eq!(screen.ask(Input::Click(piece(0))), None);
+    screen
+        .play(&[timed(400, Input::Click(piece(0)))], 400)
+        .unwrap();
+    assert!(screen.popup.is_some() && screen.window().is_none());
+}
+
+#[test]
+fn the_next_due_millisecond_is_the_screen_s_next_change_without_an_input() {
+    // E24 M7 T8b (K2): with no input the screen changes at each due millisecond and nowhere
+    // between: the opening's 150, 200 and 250, the frame steps 150 apart; a hover's outline at the
+    // next step; a switch's 50 to 250 and the late step; nothing under a box; none at the end.
+    let (p, b, t) = (panel(), bar(), bar_texts());
+    let names = ["Ashford", "Briarwood", "Coldpeak"].map(String::from);
+    let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);
+    let mut dues = Vec::new();
+    while let Some(due) = screen.next_due().filter(|&d| d <= 760) {
+        screen.play(&[], due).unwrap();
+        dues.push(due);
+    }
+    assert_eq!(dues, [150, 200, 250, 300, 450, 600, 750]);
+    assert_eq!(screen.changes(), dues);
+    // The pointer onto the Castle at 760: hovered at once, its outline at the next step.
+    screen.play(&[pointer(760, [11, 21])], 760).unwrap();
+    assert_eq!(screen.hovered, Some(9));
+    assert!(outlines(&screen).is_empty());
+    assert_eq!(screen.next_due(), Some(900));
+    screen.play(&[], 900).unwrap();
+    assert_eq!(outlines(&screen), ["TOCsCas3.pcx"]);
+    // A slot's click at 950: the switch's marks, then the late step and the next.
+    screen
+        .play(&[timed(950, Input::Click([768, 446]))], 950)
+        .unwrap();
+    assert!(screen.switching());
+    let mut dues = Vec::new();
+    while let Some(due) = screen.next_due().filter(|&d| d <= 1400) {
+        screen.play(&[], due).unwrap();
+        dues.push(due);
+    }
+    assert_eq!(dues, [1000, 1050, 1100, 1150, 1200, 1350]);
+    // An amount's OK box: nothing due until its OK; Exit's end: none.
+    screen
+        .play(&[timed(1410, Input::Press([65, 587]))], 1410)
+        .unwrap();
+    assert!(screen.popup.is_some());
+    assert_eq!(screen.next_due(), None);
+    let keys = [
+        timed(1420, Input::KeyDown(Key::Return)),
+        timed(1430, Input::KeyUp(Key::Return)),
+    ];
+    screen.play(&keys, 1430).unwrap();
+    assert_eq!(screen.next_due(), Some(1500));
+    screen
+        .play(&[timed(1440, Input::Click([768, 559]))], 1440)
+        .unwrap();
+    assert_eq!(screen.closed, Some(1440));
+    assert_eq!(screen.next_due(), None);
 }

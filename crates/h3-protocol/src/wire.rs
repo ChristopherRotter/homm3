@@ -1771,7 +1771,7 @@ pub enum ClientMessage {
         /// The line.
         text: String,
     },
-    /// Auto Combat's request for the seat's battle turn (E24 M8 T6c, v147; design-m8 §8.39,
+    /// Auto Combat's request for the seat's battle turn (E24 M8 T6c, v148; design-m8 §8.39,
     /// MCL-Q98 (b) refined: one action at a time): the server's computer decides the seat's side,
     /// a human's, as the original's computer as of a human's side (`h3_battle_ai::Decision::human`,
     /// all-seeing, with the side's retreat facts), with `cast` (the client's Combat Auto Spells) its
@@ -1790,7 +1790,7 @@ pub enum ClientMessage {
         /// Whether the hero's cast is asked first (the client's Combat Auto Spells).
         cast: bool,
     },
-    /// The answer to the seat's open question (`GameAsked`; E24 M8 T6c, v147): `ok` its OK. The
+    /// The answer to the seat's open question (`GameAsked`; E24 M8 T6c, v148): `ok` its OK. The
     /// question's Cancel plays the side's action and asks no more in the battle; its OK the
     /// computer's leaving (the Retreat, or the offer, asked in turn with `GameAsked`); the offer's
     /// OK the Surrender, its Cancel the Retreat. Each played as the seat's command numbered `seq`,
@@ -2544,7 +2544,7 @@ pub enum ServerMessage {
         text: String,
     },
     /// The server's computer asks the player's side, a human's, Auto Combat's question or its
-    /// offer (E24 M8 T6c, v147; design-m8 §8.39): in reply to the seat's `GameAuto` or
+    /// offer (E24 M8 T6c, v148; design-m8 §8.39): in reply to the seat's `GameAuto` or
     /// `GameAutoAnswer` numbered `seq`, or of its own in a hidden battle (Quick Combat,
     /// GAM-BAT-017: the server plays its human sides; `seq` none), whose side waits for the answer
     /// (`GameAutoAnswer`). Numbered and recorded; told again after a join's snapshot while it is

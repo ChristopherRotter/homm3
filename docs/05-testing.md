@@ -77,6 +77,8 @@ A `windows-2025` job passed once (2026-10-06) and is disabled for being slow (ab
 
 **The client job** (`.github/workflows/clients.yml`, E17): `clients/scripts/check.sh` (fmt, clippy, tests, deny, 100 % coverage of the client's pure crates) on Linux, for pull requests and `master` pushes that change `clients/`, an engine crate the client builds or a setting it inherits (the path filter; `check.sh` fails when it misses a crate); no skip by fingerprint, so a merged pull request runs once more on `master`, but a passing run records the status `clients verified (ubuntu-24.04)` with `code <fingerprint>` (`scripts/verify-once.sh clients --fingerprint`) on the commit it checked, so a sandbox's baseline skips the 35-minute local `check.sh` for code CI checked (2026-12-04; about 6 minutes in CI); weekly its own `cargo deny check advisories`.
 
+**Sounds** (the user, 2026-12-16, after E24 M7's hand test found the town screen's presses, builds and level-up silent): the sound ledger `docs/exe/sounds.toml` (a common path; `docs/exe/README.md`, "The sound ledger") lists every site of `Heroes3.exe` that plays a sample or asks for music, with its owner and its status in the clients (`built`, `stub`, `missing`, `later`). `scripts/exe.py sounds --check docs/exe/sounds.toml` (the staged `Heroes3.exe`, so local only, as `--with-original-data`) exits 1 on a site the ledger lacks or a row that is no site; it runs in every client task that builds or changes a screen, window, dialog or visit, and at every milestone's closure. A `missing` row (a built screen that stays silent) is a bug in its owner's queue, and its owner's milestone does not close with it (`08-work-process.md`, "Sounds").
+
 **Coverage lesson (E01):** LLVM counts the implicit `else` of an `if let` and the error path of `?` as regions. Code must not contain branches that cannot execute: express invariants structurally (validated ids → infallible accessors; combinators such as `Option::inspect`/`or_else`), not as defensive dead branches.
 
 ## Traps in the gates
@@ -104,6 +106,7 @@ A `windows-2025` job passed once (2026-10-06) and is disabled for being slow (ab
 - [ ] Quirks considered: any known original deviation has a ledger entry and a flag where applicable
 - [ ] Security considered: commands validated against actor and state; hidden info not leaked (`06-security.md`)
 - [ ] Performance considered: no allocation regressions in hot paths; benchmarks updated if relevant
+- [ ] Client task: its design section's "Sounds:" rows `built` or `stub` in `docs/exe/sounds.toml`, the ledger's check passing ("Sounds" above)
 - [ ] `cargo xtask verify` green (CI on the pull request, or the full local verify while CI cannot run; locally `verify --scope <lane>`); `check-lane` passes
 - [ ] ADR added/updated for any architectural decision; OPEN-QUESTIONS updated for any open one
 - [ ] Lane HANDOFF updated; epic file and lane QUEUE updated (BACKLOG status only when an epic starts or ends)

@@ -64,7 +64,7 @@ pub enum GameCommand {
         target: Option<Pos>,
     },
     /// Sets the actor's own Quick Combat setting, at any time while the game runs; never listed
-    /// among the legal commands (GAM-BAT-017; E24 M8 T6c, v147).
+    /// among the legal commands (GAM-BAT-017; E24 M8 T6c, v148).
     QuickCombat {
         /// Whether the setting is on.
         on: bool,
@@ -789,7 +789,7 @@ pub enum GameReject {
     /// side for the rest of the battle.
     BattleLimit {},
     /// The session's (E16 M5 T22a, v66): `SetSpectators` from a seat that is not the host's (the
-    /// creator's). Since v147 (E24 M8 T6c) also `GameAuto` or `GameAutoAnswer` to a host without
+    /// creator's). Since v148 (E24 M8 T6c) also `GameAuto` or `GameAutoAnswer` to a host without
     /// a computer (an in-process host decides Auto Combat itself).
     NotHost {},
     /// The session's (E16 M5 T22a, v66): `SetSpectators` once the game started, when its
@@ -840,15 +840,15 @@ pub enum GameReject {
     /// file of (a shipped map's, an offer's, a file past the server's bound): the replay names the
     /// map by its content hash.
     NoMapFile {},
-    /// The session's (E24 M8 T6c, v147): `GameAuto` while the seat's question is open (its
+    /// The session's (E24 M8 T6c, v148): `GameAuto` while the seat's question is open (its
     /// `GameAsked`), or a battle command of its side then: the side waits for the answer
     /// (`GameAutoAnswer`).
     QuestionOpen {},
-    /// The session's (E24 M8 T6c, v147): `GameAutoAnswer` without an open question.
+    /// The session's (E24 M8 T6c, v148): `GameAutoAnswer` without an open question.
     NoQuestion {},
 }
 
-/// Auto Combat's question to a human's side (E24 M8 T6c, v147; design-m8 §8.39, E17 design
+/// Auto Combat's question to a human's side (E24 M8 T6c, v148; design-m8 §8.39, E17 design
 /// §12.19): what the server's computer asks the seat (`GameAsked`) at the retreat test's yes, and
 /// the offer after its OK. The hero's name is the seat's own view's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

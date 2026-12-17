@@ -18,6 +18,7 @@ use h3_kernel::handle::Handle;
 
 use super::command::{artifact_place, slot};
 use super::town_buildings;
+use super::world::world_spell;
 use super::{
     amount, army_stack, artifact, defeat_reason, fort_level, game_result, garrison_stack,
     guild_part, hire_seen, hire_target, hired_part, market_seen, meeting_part, month_kind, pos,
@@ -27,7 +28,7 @@ use super::{
 use crate::map::{from_engine, outcome};
 use crate::wire::game::{
     AdventureEvent, CastFailure, DaySpells, Formation, GameEvent, HeroChange, KnownPart,
-    NothingWhy, OfferLevels, QuestText, ShipyardBlock,
+    NothingWhy, OfferLevels, QuestText, ShipyardBlock, WorldView,
 };
 
 /// The events `viewer` may see, in order, on the wire (`h3_game::project`); the others are
@@ -134,7 +135,7 @@ fn event(e: &EngineEvent) -> GameEvent {
             tile: pos(tile),
             hidden,
         },
-        // E24 M8 T6c (v147).
+        // E24 M8 T6c (v148).
         EngineEvent::QuickCombatSet { player, on } => GameEvent::QuickCombatSet {
             player: player.raw(),
             on,
@@ -1038,6 +1039,17 @@ fn adventure(kind: AdventureEventKind) -> AdventureEvent {
             hole: hole.map(|ty| ty.raw()),
             at: pos(at),
             found,
+        },
+        // E12 T34b (v147): the view the session builds after the command (`session::game`).
+        K::WorldViewed {
+            hero,
+            effect,
+            mastery,
+        } => AdventureEvent::WorldViewed {
+            hero: hero.raw(),
+            spell: world_spell(effect),
+            mastery,
+            view: WorldView::default(),
         },
     }
 }

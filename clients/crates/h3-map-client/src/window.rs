@@ -91,6 +91,7 @@ use crate::recruit_play;
 use crate::thieves_play;
 use crate::town_play;
 use crate::town_screen::Kit;
+use crate::university_play;
 
 /// How far past a change the window looks for the next one before it waits for input only.
 const LOOK_AHEAD_MS: u32 = 600_000;
@@ -1081,6 +1082,8 @@ enum HostedWindow {
     Recruit(u16),
     /// The meeting (`crate::meeting_play`), with its visitor.
     Meeting(u16),
+    /// The University's dialog (`crate::university_play`), with its student (E24 M6 T6b).
+    University(u16),
 }
 
 impl HostedWindow {
@@ -1090,6 +1093,7 @@ impl HostedWindow {
             Self::Army(_) => "army",
             Self::Recruit(_) => "recruit",
             Self::Meeting(_) => "meeting",
+            Self::University(_) => "University",
         }
     }
 
@@ -1097,7 +1101,10 @@ impl HostedWindow {
     /// close).
     const fn hero(self) -> u16 {
         match self {
-            Self::Army(hero) | Self::Recruit(hero) | Self::Meeting(hero) => hero,
+            Self::Army(hero)
+            | Self::Recruit(hero)
+            | Self::Meeting(hero)
+            | Self::University(hero) => hero,
         }
     }
 }
@@ -2086,7 +2093,16 @@ pub(crate) fn window(
         audio: None,
         back: lent_sound,
     };
-    audio.audio = match (&tables.sound, options.mute) {
+    // With the town screen play's, its samples too (E24 M7 T8b: a build's `buildtwn`, the
+    // Transformer's death sounds).
+    let town_rules = (tables.sound.as_ref()).map(|rules| {
+        let mut rules = rules.clone();
+        if let (Some(_), Some((battle_tables, _))) = (&town_tables, &army_sources) {
+            rules.effects.extend(town_play::samples(battle_tables));
+        }
+        rules
+    });
+    audio.audio = match (&town_rules, options.mute) {
         (Some(rules), false) => match Library::load(&options.install, rules, &mut lines)
             .and_then(|library| Ok((library, audio.player(options.bugs)?)))
         {
@@ -2422,10 +2438,14 @@ pub(crate) fn window(
                 }
                 Event::Key(k) => k,
             };
-            // A message box's keys while one shows (E24 M4 T1a: Escape its Cancel, not quit).
-            let boxed = shown
-                .as_ref()
-                .is_some_and(|f| f.change.drawn.message.is_some());
+            // A message box's keys while one shows (E24 M4 T1a: Escape its Cancel, not quit);
+            // since E24 M6 T6a a Shipyard's boat dialog's (Enter its Build, Escape its Cancel);
+            // since E24 M6 T6b's side check Town Portal's town list's and a cast's target
+            // dialog's (`Replay::box_keys`: Escape quit play there before).
+            let boxed = replay.box_keys()
+                || shown.as_ref().is_some_and(|f| {
+                    f.change.drawn.message.is_some() || f.change.drawn.shipyard.is_some()
+                });
             let Some((repeat, command)) = held.down(&keys, key, Context::typing(boxed, chatting))
             else {
                 continue;
@@ -2990,6 +3010,7 @@ pub(crate) fn window(
                 told,
                 select: None,
                 after: None,
+                music: None,
             });
             let host = hosted(&mut start);
             host.closed.push(t);
@@ -3051,8 +3072,8 @@ pub(crate) fn window(
         // town's slot or a town of the viewer's clicked on the map. Its `Open` through the session
         // (`TownCommand::Open`: the visit's buildings, the learning), then the screen hosted over
         // the map, still under it (`crate::town_play`, `crate::dialogs::host`), its facts the
-        // engine's view's; then told closed (the map drawn whole there, the visitor chosen), the
-        // map's track asked for again and the map faded in.
+        // engine's view's; then told closed (the map drawn whole there, the visitor chosen, the
+        // town's track playing on: E24 M7 T8b) and the map faded in.
         if let Some(s) = session.as_deref_mut()
             && let Some(asked) = replay.town_asked()
             && asked.at <= clock.ms(win.ticks_ns())
@@ -3170,11 +3191,6 @@ pub(crate) fn window(
                     );
                     match opened {
                         Ok(mut dialog) => {
-                            // The map's track, asked for again after the close (*provisional*:
-                            // the map's own request at its return not read, §7.13).
-                            let map_track = audio
-                                .as_ref()
-                                .and_then(|(_, player)| player.playing().map(str::to_owned));
                             let map = dialogs::Map {
                                 painter: &mut painter,
                                 replay: &mut replay,
@@ -3218,6 +3234,7 @@ pub(crate) fn window(
                                 dialog.report().into_iter().map(|l| format!("{t} ms: {l}")),
                             );
                             let visitor = dialog.visitor();
+                            let track = dialog.track().map(str::to_owned);
                             drop(dialog);
                             lines.push(format!(
                                 "{t} ms: the town screen hosted, {} frames shown, {}",
@@ -3233,11 +3250,12 @@ pub(crate) fn window(
                                 end = End::Quit;
                                 break 'run;
                             }
-                            if let (Some(track), Some((library, player))) = (map_track, &mut *audio)
-                            {
-                                let ms = clock.ms(win.ticks_ns());
-                                player.cue(library, ms, &sound::Cue::Music(track), &mut lines);
-                            }
+                            // No track asked at the close (E24 M7 T8b, the hand test of kit m7a:
+                            // the map's track asked here cleared the music's queue, the town's
+                            // track silent until the fade in's end, then fading out): the town's
+                            // plays on over the map (`town_screen_done`, `manager_run` ask none)
+                            // until the map asks for its own (`Closing::music`, the visitor's
+                            // selection on another terrain, the walk's end's request).
                             // What the screen's moves changed on the map (E24 M7 T3b2b, design-m7
                             // §7.24): the engine's views at the opening and now, told at every
                             // close (the original's close updates the map whole after any town
@@ -3280,6 +3298,7 @@ pub(crate) fn window(
                                 told: None,
                                 select: visitor.filter(|_| !asked.waiting),
                                 after,
+                                music: track,
                             };
                             let host = hosted(&mut start);
                             host.closed.push(t);
@@ -3460,6 +3479,7 @@ pub(crate) fn window(
                         told: None,
                         select: None,
                         after,
+                        music: None,
                     };
                     let host = hosted(&mut start);
                     host.closed.push(t);
@@ -3634,6 +3654,7 @@ pub(crate) fn window(
                         told,
                         select: None,
                         after: None,
+                        music: None,
                     };
                     let host = hosted(&mut start);
                     host.closed.push(t);
@@ -3781,6 +3802,7 @@ pub(crate) fn window(
                         told: None,
                         select: None,
                         after: None,
+                        music: None,
                     };
                     let host = hosted(&mut start);
                     host.closed.push(t);
@@ -3801,6 +3823,7 @@ pub(crate) fn window(
                         told: None,
                         select: None,
                         after: None,
+                        music: None,
                     };
                     let host = hosted(&mut start);
                     host.closed.push(t);
@@ -3967,6 +3990,12 @@ pub(crate) fn window(
                 {
                     Some(HostedWindow::Meeting(heroes[0]))
                 }
+                // A University (E24 M6 T6b, design-m6 §6.32), with its student.
+                Some((_, Decision::University { visit, .. }))
+                    if matches!(s.decision(), Some(Decision::University { .. })) =>
+                {
+                    Some(HostedWindow::University(visit.hero))
+                }
                 _ => None,
             };
             let army_hero = window.map(HostedWindow::hero);
@@ -4048,6 +4077,18 @@ pub(crate) fn window(
                         meeting_play::Hosted::open(&mut *s, fixed)
                             .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                     }
+                    // A University's dialog (E24 M6 T6b).
+                    HostedWindow::University(_) => {
+                        let fixed = university_play::Fixed {
+                            layout: &layout,
+                            archives: &archives,
+                            catalogue: &tables.texts,
+                            player,
+                            bugs: options.bugs,
+                        };
+                        university_play::Hosted::open(&mut *s, fixed)
+                            .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                    }
                 };
                 match opened {
                     Ok(mut dialog) => {
@@ -4112,6 +4153,7 @@ pub(crate) fn window(
                             told: None,
                             select: None,
                             after: None,
+                            music: None,
                         };
                         let host = hosted(&mut start);
                         host.closed.push(t);
@@ -4130,10 +4172,18 @@ pub(crate) fn window(
                 }
             }
             // The recruit dialog's own answers closed the hire (its Cancel's close, a single
-            // creature's purchase): no closing answer after it.
+            // creature's purchase): no closing answer after it; so did the University's OK (E24
+            // M6 T6b: `UniversityAnswer::Leave`).
             answered = answered
-                && matches!(window, Some(HostedWindow::Recruit(_)))
-                && !matches!(s.decision(), Some(Decision::Hire { .. }));
+                && match window {
+                    Some(HostedWindow::Recruit(_)) => {
+                        !matches!(s.decision(), Some(Decision::Hire { .. }))
+                    }
+                    Some(HostedWindow::University(_)) => {
+                        !matches!(s.decision(), Some(Decision::University { .. }))
+                    }
+                    _ => false,
+                };
             // Shown as a notice (E24 M5 T8, F3, R3-1): asked where the visit's find is told.
             let at = start.finds.get(key.find).map(|f| f.at);
             let noticed = |d: &Decision| {

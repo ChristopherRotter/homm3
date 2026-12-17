@@ -56,6 +56,7 @@
 //! come out of one, the kingdom's heroes and towns as the engine's view has them after.
 
 use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
@@ -261,6 +262,11 @@ pub struct Closing {
     /// since E24 M6 T3c1b a hero screen's too (its army's moves, its dismissal); none after any
     /// other close, or a screen's whose facts the host does not give.
     pub after: Option<Arc<TownAfter>>,
+    /// The music track the dialog asked for last (E24 M7 T8b: the town screen's faction's, its
+    /// loads' `play_music`); none for a dialog that asked none. The close asks no track of its
+    /// own (`town_screen_done`, `manager_run`): the dialog's plays on over the map, and the map's
+    /// requests after it compare with it (`crate::sound::Sound::window_music`).
+    pub music: Option<String>,
 }
 
 /// What a town screen's moves changed on the map, told at its close (E24 M7 T3b2a, design-m7
@@ -423,8 +429,8 @@ pub struct AnswerKey {
 pub enum TownOpened {
     /// The selected town's slot in the kingdom's town list (its place there).
     Listed(usize),
-    /// A town of the viewer's clicked on the map while a town is selected (its object, the
-    /// map's order).
+    /// The selected town clicked on the map, any of its cells (its object, the map's order;
+    /// `tile_click_path` 0x40AAC4 with no hero selected on the tile's level, E24 M7 T8b).
     Map(usize),
     /// A hero's walk into a town of the viewer's (E24 M7 T3a2, its object): the visit ran its
     /// buildings and the learning, so no `Open` is sent.

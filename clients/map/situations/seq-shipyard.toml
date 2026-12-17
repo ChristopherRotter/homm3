@@ -1,0 +1,27 @@
+# A Shipyard's boat dialog (E24 M6 T6a; clients/map/sequences.toml `shipyard-build`,
+# `shipyard-cancel`, `shipyard-hover`, `shipyard-right`; design-m6 §6.31): Red's own Shipyard on a
+# lake's shore (anchor (7, 7), its entrance (6, 7)), its boat tile (4, 6) free water (the first of
+# `shipyard_boat_offsets` that is); Red's hero below the entrance steps up onto it with the price
+# in its treasury: the dialog opens. Red's second hero chosen first and the first chosen back
+# (the resources written); Red's town out of the way; Blue's hero far off in the fog. A pond five
+# rows below the entrance lies under Build and Cancel once the view is centred on the hero: the
+# cursor after the dialog's close is the arrow over water, which no step's cost decides (MCL-Q92).
+size = 36
+terrain = "grass"
+patches = [
+    { terrain = "water", from = [2, 2], to = [10, 6] },
+    { terrain = "water", from = [3, 12], to = [14, 13] },
+]
+heroes = [
+    { at = [6, 8], class = 2 },
+    { at = [20, 9], class = 5 },
+    { at = [32, 32], owner = 1 },
+]
+towns = [{ at = [20, 14], faction = 0, owner = 0, buildings = "fort", name = "Shoreham" }]
+view = [0, 0, 0]
+hidden = [[24, 24, 35, 35]]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [20, 9] }
+reselect = [6, 8]
+objects = [{ def = "AVXshyd0.def", at = [7, 7], owner = 0 }]

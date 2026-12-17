@@ -180,6 +180,17 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       the box the same and the differing pixels the entry's `differing`. `ok`, `CHANGED`, `new`;
       `--record` writes ours' digests (drawn.txt); `--drawn` compares ours alone with them,
       without Wine (`drawn` runs it too). <dir> defaults to clients/out/recruit.
+  h3map.py university [--only <id>] [--out <dir>] [--record] [--drawn]
+      the map's University (E24 M6 T6b; clients/map/university/set.toml; the runbook's "The
+      University"): each recording's situation staged, the engine's four skills (ours' first
+      line) written into the original's University, Red's one hero stepped by the arrow key onto
+      its entrance, the clock frozen at the dialog, then the entry's inputs (`h3-map-view
+      university`'s: hover, click, press, rpress, release, rrelease, key; a point from the
+      dialog's corner, an item's name or `icon:<i>`), the frozen clock stepped after each, the
+      pointer parked or kept. Open: the screen compared inside the boxes with ours (the cursor's
+      square masked when kept); closed: the hero's skills and the treasury after. `ok`,
+      `CHANGED`, `new`; `--record` and `--drawn` as recruit's. <dir> defaults to
+      clients/out/university.
   h3map.py hero [--only <id>] [--out <dir>] [--record] [--drawn]
       the map's hero screen as it opens (E24 M6 T3b1; clients/map/hero/set.toml; the runbook's
       "The hero screen"): each recording's situation staged, Red's hero `hero` (default 0)
@@ -2634,6 +2645,9 @@ def run_drawn(rest):
         rc_failed, rc_broken = drawn_recruit(base / "recruit", record)
         failed += rc_failed
         broken += rc_broken
+        un_failed, un_broken = drawn_university(base / "university", record)
+        failed += un_failed
+        broken += un_broken
         he_failed, he_broken = drawn_hero(base / "hero", record)
         failed += he_failed
         broken += he_broken
@@ -6028,6 +6042,327 @@ def run_recruit(rest):
     return 1 if failed else 0
 
 
+# The map's University (E24 M6 T6b, `map-client-sub1`; docs/epics/E24-design-m6.md §6.32; the
+# runbook's "The University"): its recordings' list and situations, the digests of ours, the
+# captures' folder (local).
+UNIVERSITY = CLIENTS / "map/university"
+OUT_UNIVERSITY = CLIENTS / "out/university"
+# Its items by the inputs' names (h3-map-view university's): OK, Buy, Cancel, gold's picture, the
+# purchase's icon, the background, the OK of a box over it; a slot's icon by `icon:<i>`.
+UNIVERSITY_ITEMS = {"ok": 116, "buy": 124, "cancel": 125, "gold": 122, "chosen": 119,
+                    "background": 100, "box": 30722}
+UNIVERSITY_ICONS = 104
+UNIVERSITY_KEYS = {"enter": "Return", "escape": "Escape"}
+UNIVERSITY_VERBS = ("hover", "click", "press", "rpress", "release", "rrelease", "key")
+UNIVERSITY_KEY_NAMES = {"id", "situation", "step", "inputs", "pointer", "differing", "closed",
+                        "why"}
+# The University's class (its object's, `university_skills` read through its entrance).
+UNIVERSITY_CLASS = 104
+
+
+def university_entries(only=None):
+    """The recordings of clients/map/university/set.toml (or the one `only`), checked."""
+    entries = tomllib.loads((UNIVERSITY / "set.toml").read_text())["dialog"]
+    for e in entries:
+        extra = set(e) - UNIVERSITY_KEY_NAMES
+        if extra or e["step"] not in ARMY_STEPS:
+            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)}, or no such step")
+        for step in e.get("inputs", []):
+            verb, _, arg = step.partition(":")
+            if verb not in UNIVERSITY_VERBS or (verb in ("release", "rrelease")) != (
+                    step in ("release", "rrelease")) or (
+                    verb == "key" and arg not in UNIVERSITY_KEYS):
+                raise ValueError(f"{e['id']}: `{step}` is no input")
+        if e.get("pointer", "park") not in ("park", "keep"):
+            raise ValueError(f"{e['id']}: `pointer` is park or keep")
+    if only:
+        entries = [e for e in entries if e["id"] == only]
+        if not entries:
+            sys.exit(f"no University `{only}` in clients/map/university/set.toml")
+    return entries
+
+
+def university_point(mem, corner, spot):
+    """The screen's point of an input's `spot` in the original's University at `corner`: an item's
+    centre by name (the topmost box's: `box` a box's OK over the dialog), a slot's icon by
+    `icon:<i>`, or `x,y` from the dialog's corner."""
+    if spot in UNIVERSITY_ITEMS:
+        return h3adv.item_centre(mem, UNIVERSITY_ITEMS[spot])
+    if spot.startswith("icon:"):
+        return h3adv.item_centre(mem, UNIVERSITY_ICONS + 3 * int(spot[5:]))
+    x, y = (int(v) for v in spot.split(","))
+    return corner[0] + x, corner[1] + y
+
+
+def university_write(mem, skills):
+    """The engine's four skills of the situation's one University written into the original's
+    game (its own draw differs)."""
+    anchors = [o["anchor"] for o in mem.objects() if o["class"] == UNIVERSITY_CLASS]
+    if len(anchors) != 1:
+        raise ValueError(f"{len(anchors)} Universities, not one")
+    mem.write_university(*anchors[0], skills=skills)
+
+
+def university_capture(entry, out, skills):
+    """One recording (E24 M6 T6b): the situation staged, the engine's four `skills` written into
+    the original's University, Red's one hero stepped by the arrow key onto its entrance, the
+    clock frozen once the dialog shows (its vtable 0x643BD8), the pointer parked; each input given
+    and the frozen clock stepped after it. Returns the screen (dumped, `university.xwd`), the
+    topmost box (None once closed), the pointer kept over it (None when parked), once closed the
+    hero's skills (`<number>:<level>` in its list's order) and the treasury after, and the
+    dialog's corner."""
+    game, mem, _, _ = stage(UNIVERSITY / f"{entry['situation']}.toml", out)
+    buttons = []
+    try:
+        player = mem.player(mem.current_player())
+        if len(player["heroes"]) != 1:
+            raise ValueError(f"{entry['id']}: Red has {len(player['heroes'])} heroes, not one")
+        index = player["heroes"][0]
+        university_write(mem, skills)
+        game.move(*CREATURE_PARK)
+        game.key(ARMY_STEPS[entry["step"]], 0.5)
+        h3adv.wait_for(lambda: (mem.dialog() or {}).get("vtable") == h3mem.UNIVERSITY_DIALOG,
+                       lambda: f"{entry['id']}: the University ({mem.dialog()})", limit=15.0)
+        time.sleep(0.5)
+        game.clock("freeze")
+        creature_settle(game)
+        corner = mem.dialog()["box"][:2]
+        pointer = None
+        for step in entry.get("inputs", []):
+            verb, _, arg = step.partition(":")
+            if verb in ("hover", "click", "press", "rpress"):
+                pointer = university_point(mem, corner, arg)
+                game.move(*pointer)
+                time.sleep(0.2)
+                if verb == "click":
+                    h3drive.run("xdotool", "click", "1")
+                elif verb in ("press", "rpress"):
+                    button = "1" if verb == "press" else "3"
+                    h3drive.run("xdotool", "mousedown", button)
+                    buttons.append(button)
+            elif verb in ("release", "rrelease"):
+                button = "1" if verb == "release" else "3"
+                h3drive.run("xdotool", "mouseup", button)
+                buttons.remove(button)
+            else:
+                game.key(UNIVERSITY_KEYS[arg])
+            creature_settle(game)
+        if not buttons and (entry.get("pointer", "park") == "park" or pointer is None):
+            game.move(*CREATURE_PARK)
+            pointer = None
+            creature_settle(game)
+        top = mem.dialog() or {}
+        after = None
+        if entry.get("closed"):
+            if top.get("vtable") == h3mem.UNIVERSITY_DIALOG:
+                raise RuntimeError(f"{entry['id']}: the University did not close ({top})")
+            hero = mem.hero(index)
+            skills_after = " ".join(f"{h3mem.SKILLS.index(name)}:{level}"
+                                    for name, level in hero["skill_order"])
+            treasury = " ".join(str(v) for v in
+                                mem.player(mem.current_player())["resources"].values())
+            after = {"skills": skills_after, "treasury": treasury}
+        elif not top:
+            raise RuntimeError(f"{entry['id']}: the University closed")
+        cap = game.settled()
+        game.dump(out / "university.xwd")
+        if not np.array_equal(h3drive.xwd565((out / "university.xwd").read_bytes()), cap):
+            raise RuntimeError("the screen changed at the frozen clock")
+    finally:
+        for button in buttons:
+            h3drive.run("xdotool", "mouseup", button)
+        game.stop()
+    return cap, (None if entry.get("closed") else top["box"]), pointer, after, corner
+
+
+def university_ours(entry, corner, png):
+    """Ours of `entry` (`h3-map-view university`, from the engine's view) into `png`, its inputs'
+    points from `corner` (the original's dialog's): its boxes (none once closed) and its lines."""
+    args = [str(UNIVERSITY / f"{entry['situation']}.toml"), "--step", entry["step"],
+            "--out", str(png)]
+    for step in entry.get("inputs", []):
+        args += ["--input", recruit_ours_input(step, corner)]
+    held = sum(1 if s.split(":")[0] in ("press", "rpress") else -1 if s in ("release", "rrelease")
+               else 0 for s in entry.get("inputs", []))
+    if entry.get("pointer", "park") == "park" and not held and not entry.get("closed"):
+        args += ["--input", f"hover:{CREATURE_PARK[0]},{CREATURE_PARK[1]}"]
+    done = run(MAP_VIEW, "university", *args)
+    boxes = [[int(v) for v in line.split()[1:]] for line in done.splitlines()
+             if line.startswith("box ")]
+    return boxes, [line for line in done.splitlines() if not line.startswith("box ")]
+
+
+def university_skills(entry, out):
+    """The engine's four skills of `entry`'s University (ours' first line, `university <n> ...`)."""
+    _, lines = university_ours({**entry, "inputs": [], "closed": True}, [167, 106],
+                               out / "skills.png")
+    line = next((line.split() for line in lines if line.startswith("university ")), None)
+    if line is None or len(line) != 5:
+        raise RuntimeError(f"{entry['id']}: ours drew no University ({lines})")
+    return [int(v) for v in line[1:]]
+
+
+def university_lines_digest(lines):
+    """The digest of ours once closed: its skills and treasury lines, in order."""
+    text = "\n".join(line for line in lines if line.startswith(("skills ", "treasury ")))
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def university_digest(screen, boxes, lines, pointer):
+    """The digest of ours: the pixels inside `boxes` in order (the cursor's square masked), or its
+    skills and treasury lines once closed."""
+    if not boxes:
+        return university_lines_digest(lines)
+    return creature_digest(split_masked(screen, pointer), boxes)
+
+
+def university_drawn_digests():
+    path = UNIVERSITY / "drawn.txt"
+    if not path.exists():
+        return {}
+    digests = {}
+    for line in path.read_text().splitlines():
+        if line and not line.startswith("#"):
+            ident, digest, corner, pointer = line.split()
+            digests[ident] = (digest, [int(v) for v in corner.split(",")],
+                              None if pointer == "-" else [int(v) for v in pointer.split(",")])
+    return digests
+
+
+def write_university_digests(digests):
+    lines = ["# Ours of each University recorded (h3map.py university --record): the digest of the",
+             "# pixels inside its boxes (the cursor's square at a kept pointer masked) or, once",
+             "# closed, of its skills and treasury lines; the original's dialog corner the inputs'",
+             "# points are from and the pointer kept (`-`: parked).",
+             "# `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|-`."]
+    for ident, (digest, corner, pointer) in sorted(digests.items()):
+        kept = "-" if pointer is None else f"{pointer[0]},{pointer[1]}"
+        lines.append(f"{ident} {digest} {corner[0]},{corner[1]} {kept}")
+    (UNIVERSITY / "drawn.txt").write_text("\n".join(lines) + "\n")
+
+
+def university_drawn_one(e, kept, out):
+    """Ours of entry `e` against its kept digest: `same` or `CHANGED`."""
+    boxes, lines = university_ours(e, kept[1], out / "ours.png")
+    if bool(e.get("closed")) != (not boxes):
+        return "CHANGED", None
+    ours = h3cap.png565(out / "ours.png")
+    digest = university_digest(ours, boxes, lines, kept[2])
+    return ("same" if digest == kept[0] else "CHANGED"), digest
+
+
+def drawn_university(base, record):
+    """`drawn` over the University's recordings (E24 M6 T6b): each drawn by ours with the
+    original's corner drawn.txt keeps, its digest against the one kept; with `record` the
+    digests written again. Returns the count not the same and the count not drawn."""
+    digests = university_drawn_digests()
+    failed = broken = 0
+    for e in university_entries():
+        kept = digests.get(e["id"])
+        if kept is None:
+            print(f"university {e['id']}: not recorded (`university --only {e['id']} --record`)",
+                  flush=True)
+            failed += 1
+            broken += 1
+            continue
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            verdict, digest = university_drawn_one(e, kept, out)
+        except (RuntimeError, OSError) as err:
+            print(f"university {e['id']}: the viewer failed ({last_lines(err)})", flush=True)
+            failed += 1
+            broken += 1
+            continue
+        failed += verdict != "same"
+        print(f"university {e['id']}: {verdict}", flush=True)
+        if digest is not None:
+            digests[e["id"]] = (digest, kept[1], kept[2])
+    if record and not broken:
+        write_university_digests(digests)
+    return failed, broken
+
+
+def run_university(rest):
+    """`university` (E24 M6 T6b): every recording of clients/map/university/set.toml (or one)
+    shown in the original (the engine's four skills written into its University first) and drawn
+    by ours: open, the boxes the same and the differing pixels inside against the entry's
+    `differing`; closed, the hero's skills and the treasury after. With `--record` ours' digests
+    written (drawn.txt); with `--drawn` ours alone against drawn.txt (no Wine)."""
+    only = rest[rest.index("--only") + 1] if "--only" in rest else None
+    base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_UNIVERSITY
+    drawn_only, record = "--drawn" in rest, "--record" in rest
+    digests = university_drawn_digests()
+    failed = 0
+    for e in university_entries(only):
+        out = base / e["id"]
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            if drawn_only:
+                kept = digests.get(e["id"])
+                if kept is None:
+                    print(f"{e['id']}: not recorded (`university --only {e['id']} --record`)",
+                          flush=True)
+                    failed += 1
+                    continue
+                verdict, _ = university_drawn_one(e, kept, out)
+                failed += verdict != "same"
+                print(f"{e['id']}: {verdict}", flush=True)
+                continue
+            skills = university_skills(e, out)
+            for attempt in (1, 2):
+                try:
+                    cap, top, pointer, after, corner = university_capture(e, out, skills)
+                    break
+                except (TimeoutError, RuntimeError, OSError, struct.error) as err:
+                    if attempt == 2:
+                        raise
+                    print(f"{e['id']}: not shown ({err}); shown again", file=sys.stderr,
+                          flush=True)
+            boxes, lines = university_ours(e, corner, out / "ours.png")
+        except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
+            failed += 1
+            print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)
+            continue
+        np.save(out / "cap.npy", cap)
+        if e.get("closed"):
+            skills_after = army_line(lines, "skills hero")
+            treasury = army_line(lines, "treasury")
+            same = (not boxes and skills_after == after["skills"]
+                    and treasury == after["treasury"])
+            print(f"{e['id']}: the hero's skills {after['skills']!r} (ours {skills_after!r}), "
+                  f"the treasury {after['treasury']!r} (ours {treasury!r}), {lines}", flush=True)
+            verdict = "ok" if same else "CHANGED"
+            failed += verdict != "ok"
+            print(f"{e['id']}: {verdict}", flush=True)
+            if record and same:
+                digests[e["id"]] = (university_lines_digest(lines), corner, None)
+            continue
+        ours = h3cap.png565(out / "ours.png")
+        mine, theirs = split_masked(ours, pointer), split_masked(cap, pointer)
+        inside = np.zeros(cap.shape, dtype=bool)
+        for x, y, w, h in boxes:
+            inside[y:y + h, x:x + w] = True
+        differ = (theirs != mine) & inside
+        n = int(differ.sum())
+        same = bool(boxes) and boxes[0][:2] == corner and boxes[-1] == top
+        where = ""
+        if n:
+            ys, xs = np.nonzero(differ)
+            where = f" in ({xs.min()}, {ys.min()}) to ({xs.max()}, {ys.max()})"
+        print(f"{e['id']}: {n} differing{where}, top box {top}"
+              f"{'' if same else f' (ours {boxes})'}, {lines}", flush=True)
+        recorded = e.get("differing")
+        verdict = "new" if recorded is None else "ok" if n == recorded and same else "CHANGED"
+        failed += verdict != "ok"
+        print(f"{e['id']}: {verdict}", flush=True)
+        if record and same:
+            digests[e["id"]] = (university_digest(ours, boxes, lines, pointer), corner,
+                                pointer and list(pointer))
+    if record:
+        write_university_digests(digests)
+    return 1 if failed else 0
+
 # The map's hero screen as it opens (E24 M6 T3b1, `map-client-sub1`; docs/epics/E24-design-m6.md
 # §6.6; the runbook's "The hero screen"): its recordings' list and situations, the digests of
 # ours, the captures' folder (local).
@@ -7232,6 +7567,8 @@ def main(args):
         return run_army(args[1:])
     if args[:1] == ["recruit"]:
         return run_recruit(args[1:])
+    if args[:1] == ["university"]:
+        return run_university(args[1:])
     if args[:1] == ["hero"]:
         return run_hero(args[1:])
     if args[:1] == ["meeting"]:

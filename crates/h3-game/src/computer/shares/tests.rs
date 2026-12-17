@@ -232,6 +232,7 @@ fn the_memory_holds_the_gifts_and_refuses_any_other_bytes() {
             errand: Some(Errand::of(Routine::Shares(shares.clone()))),
             fold: None,
             marks: Marks::default(),
+            gated: Vec::new(),
         };
         let mut memory = Memory::new();
         let _ = memory.turn_of(state.day(), |_| turn, |_| true);

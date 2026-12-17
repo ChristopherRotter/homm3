@@ -32,9 +32,6 @@ id = "map.stub.adventure"
 id = "map.stub.recruit"
 
 [[key]]
-id = "map.stub.shipyard"
-
-[[key]]
 id = "map.stub.university"
 
 [[key]]

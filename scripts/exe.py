@@ -30,6 +30,9 @@ Commands (ADDR is hexadecimal, `0x5A8090` or `5a8090`; NAME is a map or H3API na
   cited                      addresses cited in docs/, crates/ and clients/ that no map entry covers
   check [--fix-sizes]        the map against the executable (starts, sizes, kinds)
   stats                      how much of the executable the map names
+  sounds [--check LEDGER]    every call site that plays a sample or asks for music, with its
+                             sound where the argument is a constant; --check: the ledger
+                             (docs/exe/sounds.toml) against them, exit 1 on a difference
   port-h3api DIR             regenerate docs/exe/h3api.toml from an H3API clone (README)
 """
 
@@ -947,6 +950,103 @@ def cmd_stats(args) -> None:
     print(f"structs {len(names.structs)} (ours), {len(names.h3api_structs)} (H3API)")
 
 
+# The functions that play a sample or ask for music (docs/exe/sounds.toml): the sound manager's
+# and the wrappers whose callers decide the event. A call inside one of them is not a site.
+SOUND_PLAYERS = (
+    "play_sample", "play_sound_file", "play_sound_async", "play_music", "music_track_play",
+    "music_resume", "stack_play_sound", "visit_sound",
+)
+SOUND_MANAGER = 0x6993C4  # the sound manager's pointer, `this` of the calls: not the sound
+SOUNDISH = re.compile(r"sample|sound|music|tune|track|wav|spell_table")
+STACK_SOUND_KINDS = ("move", "attack", "wince", "shot", "death", "defend", "start", "end")
+SOUND_STATUSES = ("built", "stub", "missing", "later")
+
+
+def sound_argument(img: Image, code: Code, ann: Annotator, site: int, player: str,
+                   tracks: int) -> str:
+    """The sound a call site plays: a constant string, a global or a table it loads just
+    before the call (across at most one earlier call: a name formatted into a buffer)."""
+    start = code.function_start(site) or site
+    i = code.index(site)
+    calls = 0
+    for va, _, mnem, op in reversed(code.ins[max(0, i - 24) : i]):
+        if va < start or mnem in ("ret", "jmp"):
+            break
+        if mnem == "call":
+            calls += 1
+            if calls > 1:
+                break
+            continue
+        constant = mnem == "push" and not calls and op.isdigit()
+        if player == "stack_play_sound" and constant and int(op) < len(STACK_SOUND_KINDS):
+            return f"the stack's {STACK_SOUND_KINDS[int(op)]} sound"
+        if player == "music_track_play" and constant:
+            # music_track_play plays tracks 2 to 10 only (music_track_names).
+            name = img.cstring(img.unpack("<I", tracks + 4 * int(op)) or 0)
+            return f"{name.strip(chr(34))}.mp3" if 2 <= int(op) <= 10 and name else f"track {op}"
+        for h in HEX_RE.findall(op):
+            target = int(h, 16)
+            if (img.is_code(target) or not img.text_start <= target < img.end
+                    or target == SOUND_MANAGER):
+                continue
+            text = img.cstring(target)
+            if text and mnem in ("push", "mov") and op.endswith(h):
+                text = text.strip('"')
+                return text if calls == 0 else f"formatted from {text}"
+            label = ann.name_of(target)
+            if label and "[" in op and SOUNDISH.search(label):
+                kind = "by table" if "*" in op else "global"
+                return f"{kind} {label.split('+')[0]}"
+    return "variable"
+
+
+def sound_sites(img: Image, code: Code, names: Names, ann: Annotator) -> list[tuple]:
+    """(site, function, player, sound) for every call of SOUND_PLAYERS outside them."""
+    players = {names.by_name[n]["va"]: n for n in SOUND_PLAYERS}
+    tracks = names.by_name["music_track_names"]["va"]
+    out = []
+    for va, player in players.items():
+        for site in code.calls.get(va, []):
+            start = code.function_start(site)
+            if start in players:
+                continue
+            fn = (ann.name_of(start, exact_only=True) or f"sub_{start:06X}").split(" (")[0]
+            out.append((site, fn, player, sound_argument(img, code, ann, site, player, tracks)))
+    return sorted(out)
+
+
+def cmd_sounds(args) -> None:
+    img, code, names, ann = setup()
+    sites = sound_sites(img, code, names, ann)
+    if not args.check:
+        for site, fn, player, sound in sites:
+            print(f"{hx(site)}  {fn:<36} {player:<18} {sound}")
+        print(f"; {len(sites)} call sites of {', '.join(SOUND_PLAYERS)}")
+        return
+    rows = load_toml(Path(args.check)).get("site", [])
+    known = {s[0] for s in sites}
+    problems, seen = [], set()
+    for row in rows:
+        va = row.get("va", 0)
+        if va in seen:
+            problems.append(f"{hx(va)}: twice in the ledger")
+        seen.add(va)
+        if va not in known:
+            problems.append(f"{hx(va)}: in the ledger but no call of a sound player")
+        if row.get("status") not in SOUND_STATUSES:
+            problems.append(f"{hx(va)}: status {row.get('status')!r} not one of "
+                            f"{', '.join(SOUND_STATUSES)}")
+    for site, fn, player, sound in sites:
+        if site not in seen:
+            problems.append(f"{hx(site)}: not in the ledger ({player}); add\n[[site]]\n"
+                            f"va = {hx(site)}\nfunction = \"{fn}\"\nsample = \"{sound}\"\n"
+                            f"what = \"\"\narea = \"\"\nowner = \"\"\nstatus = \"\"\n")
+    if problems:
+        print("\n".join(problems))
+        sys.exit(1)
+    print(f"sounds: the ledger covers all {len(sites)} call sites")
+
+
 def cmd_port_h3api(args) -> None:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import exe_h3api  # noqa: E402
@@ -1000,6 +1100,9 @@ def main() -> None:
     s = sub.add_parser("check")
     s.add_argument("--fix-sizes", action="store_true")
     s.set_defaults(run=cmd_check)
+    s = sub.add_parser("sounds")
+    s.add_argument("--check", metavar="LEDGER", help="e.g. docs/exe/sounds.toml")
+    s.set_defaults(run=cmd_sounds)
     s = sub.add_parser("port-h3api")
     s.add_argument("dir")
     s.set_defaults(run=cmd_port_h3api)

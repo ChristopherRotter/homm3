@@ -39,7 +39,7 @@
 //!   to everyone or whispered to one player), the other players' lines kept as they come
 //!   ([`Remote::heard`]); unnumbered, so neither told the seat nor in its record.
 //!
-//! - **Auto Combat** (E24 M8 T6c, design-m8 §8.39, protocol v147; `MCL-STUB-31` lifted): the
+//! - **Auto Combat** (E24 M8 T6c, design-m8 §8.39, protocol v148; `MCL-STUB-31` lifted): the
 //!   battle seat's request (`GameAuto { seq, cast }`, its `may_ask` the server's own) and its
 //!   question's answer (`GameAutoAnswer { seq, ok }`) numbered in the seat's one sequence as a
 //!   battle seat's command; answered as a command is (`GameAccepted` and its events), or by the

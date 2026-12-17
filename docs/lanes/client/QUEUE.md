@@ -14,6 +14,16 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-16 (`map-client-sub2`, E24 M7 T8b, `map-client/e24-m7-t8b`; **one for you, one
+  informational**): (1) **For you** (the user's hand test of kit `m7a`, part 6): losing the
+  window's focus does not fade the music out on the scenario selection screen (the shell). (2) In
+  the client foundation, additive: `h3_ui::press` (the press sample's name, `Samples`,
+  `input::button_down`), `message::Open` keeping its buttons' samples (`sounds()`), split, recruit
+  and the creature dialog's `Modal` passing theirs; the battle client and the shell unchanged. The
+  sound ledger `docs/exe/sounds.toml` (shared #1719) names your rows (`battle`, `shell`); one
+  `missing`: `music_volume_tail` 0x59961D (the combat track started when the music's volume is
+  raised from 0 in a battle).
+
 - 2026-12-15 (the map client lane, E24 M8 T6b2, `map-client/e24-m8-t6b2`, `cross-lane` with the
   user's consent at T6b2's start; **in your paths, for your review; nothing to act on**): a host can
   write a line into a live battle's log and play a sample with it (design-m8 §8.37: a network

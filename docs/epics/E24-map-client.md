@@ -270,7 +270,7 @@ ally's stack, `cross-lane`, MCL-Q212 to Q215)), T4b4 the meeting in play, **done
   Advanced, cut in two by the user at its start (2026-12-11): T5d2a its four refusals, recorded
   and compared, **done** 2026-12-11 (four recordings exact; design §6.24), T5d2b the cast that
   lands, cut in two by the user at its start (2026-12-14): T5d2b1 the landing (`hero_relocate`'s drawing read, built, recorded onto another town), **done** 2026-12-14 (`cast-portal-lands` exact; MCL-Q219 found and confirmed: the traveller learns nothing at the landing; design §6.25), T5d2b2 a caster's own town and the landing's learning (MCL-Q218 (a), MCL-Q219 (a), `cross-lane`), **done** 2026-12-15 (the engine's fixes; `cast-portal-in-town` exact; `cast-portal-guild` not kept, the book's Escape close to T5f; design §6.26); T5e the casts with a target and Town Portal's town list, **done** 2026-12-15 (taken whole by the user, built in two parts: Dimension Door's and Scuttle Boat's target dialogs, eight recordings exact, design §6.27; Town Portal's list from Advanced, `h3_ui::town_gate` shared with the Castle Gate, four recordings exact, design §6.28; MCL-Q220 (a) for T5f's engine); T5f the book
-  and the casts in play, cut in two by the user at its start (2026-12-15): T5f1 the casts without a target in play, **done** 2026-12-15 (Fly, Water Walk, Summon Boat, Town Portal below Advanced and Visions through the session, the engine's answer drawn as a recording's; View Earth and View Air a notice, `MCL-STUB-109`; MCL-Q217 (b); the book's Escape close; `cast-visions`, `cast-disguise`, `cast-escape` exact, `book-casts.window.txt` 178 of 178 frames exact; design §6.29), T5f2 the casts with a target in play and MCL-Q220 (a)'s engine change, **done** 2026-12-16 (taken whole by the user: the targets by `GameQuery::CastTargets`, protocol v145, the refusal before them; `ADV-QUIRK-86` registered by `shared/e24-m6-t5f2-door-quirk`, the door onto the caster's own tile under `faithful`; the door's and the scuttle's dialogs and Town Portal's list in play, `MCL-STUB-107` lifted; `cast-door-own` exact; `book-targets.window.txt` 222 of 222 frames exact; design §6.30)): **T5 done**; T6 the other visit windows; T7 a whole game; T8 M6's
+  and the casts in play, cut in two by the user at its start (2026-12-15): T5f1 the casts without a target in play, **done** 2026-12-15 (Fly, Water Walk, Summon Boat, Town Portal below Advanced and Visions through the session, the engine's answer drawn as a recording's; View Earth and View Air a notice, `MCL-STUB-109`; MCL-Q217 (b); the book's Escape close; `cast-visions`, `cast-disguise`, `cast-escape` exact, `book-casts.window.txt` 178 of 178 frames exact; design §6.29), T5f2 the casts with a target in play and MCL-Q220 (a)'s engine change, **done** 2026-12-16 (taken whole by the user: the targets by `GameQuery::CastTargets`, protocol v145, the refusal before them; `ADV-QUIRK-86` registered by `shared/e24-m6-t5f2-door-quirk`, the door onto the caster's own tile under `faithful`; the door's and the scuttle's dialogs and Town Portal's list in play, `MCL-STUB-107` lifted; `cast-door-own` exact; `book-targets.window.txt` 222 of 222 frames exact; design §6.30)): **T5 done**; T6 the other visit windows, cut by window with the user at its start (2026-12-16; the four the town shares first): T6a the Shipyard's boat dialog and T6b the University, taken together, **done** 2026-12-16 (`h3_ui::shipyard` and `h3_ui::university` for the town screen to host; eight and thirty recordings exact; `shipyard.window.txt` and `university.window.txt` exact; Escape over the town list and the target dialogs no longer play's quit; MCL-Q221 (a): `h3_heroes::university_slot` in the original's order, `cross-lane`; design §6.31, §6.32), T6c the map Tavern, T6d the market, T6e the Hill Fort, T6f the Altar of Sacrifice; T7 a whole game; T8 M6's
   closure (the reviewers, the review list, the kit `m6a`, a hand test). Done tasks in full:
   [`E24-log-m6.md`](E24-log-m6.md); the design: [`E24-design-m6.md`](E24-design-m6.md) (§6).
 - **Exit:** each window as recorded; a hot-seat game that opens each one through play, every
@@ -428,8 +428,10 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   T8 M7's closure (the reviewers, the review list, the kit `m7a`, a hand test; taken whole by the
   user at its start 2026-12-16, sub-agents used efficiently; T6e after it, M7 open until then):
   the reviewers and their fixes **done** 2026-12-16 (the log's "M7 T8", design §7.62: four
-  reviewers, 25 findings, six fixers; `MCL-STUB-206`, `-207`), the checkpoint next (the kit
-  `m7a`, the hand test, the review list read with the user). Done tasks in
+  reviewers, 25 findings, six fixers; `MCL-STUB-206`, `-207`); the checkpoint **done** 2026-12-16
+  (the kit `m7a`, the review list read with the user) and its fixes **T8b done** 2026-12-16/17
+  (the log's "M7 T8b", design §7.63); left: R6 (the town lane's query), R8 (a), the kit `m7b`
+  (M7 open until it passes, the user). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
   and opens each window through play, every command the engine's; no client table for a fact
@@ -504,7 +506,7 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   the user, `cross-lane`: Auto Combat over the wire, the server deciding for a human's side as the
   original's computer with its retreat question; Quick Combat as the original's mark, the
   player's setting in the game's state, a hidden battle played by its host in both hosts, its
-  boxes and result window over the map; protocol v147, game state hash v50; `MCL-STUB-31`
+  boxes and result window over the map; protocol v148, game state hash v50; `MCL-STUB-31`
   lifted, `-40`, `-41` new; runner `quick.online.window.sh`; design-m8 §8.39): **T6 done**; next
   T7 (the entry, cut with the user at its start).
 
@@ -606,7 +608,26 @@ M1's review lists (three reviewers, T6b; the list accepted), M2's (accepted at T
 accepted at M5 T0 with the user's six answers) and M5's (accepted at its closure, T8, with its
 additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
 
-**M7's** (queued for its closure, T8):
+**M7's** (queued for its closure, T8). Read with the user 2026-12-16 (design §7.63): **accepted**
+the items of T1a1, T2b, T2c1, T2c2a, T2c2b, T2c3, T3a1, T4c1, T4c2, the T90 read-in, T3b1, T5d1
+(no book for an ally's visitor), T6a4 (the Transformer's work at Cancel), T8's R2-2, closure fixes,
+R3-5, R3-1 and R3-3; **fixed by T8b** (the original's now): T6b3/T6b4's Den window (no fade is the
+original's; Exit's press sample), T5d2's refused hire, T6c3a's event Shipyard, T6c3b's start
+selection, T3b2b's facing and sleep; **still provisional**: T6d3/T6d4's and the T92d read-in's
+Upgrade offer (R6: to be asked of the engine), T3a2's visit boxes (R8 (a), open), T6c4, T6c3b's
+building visit, T6a3, T7c1, and T8b's own below.
+
+- The press sample and the town's samples (M7 T8b, *provisional*; design §7.63): every map
+  model's buttons through `h3_ui::press` at the effects' volume (the original's 64 not carried by
+  `Cue::Effect`); no sample at a town screen's held button's re-entry (no held state in the
+  model); the build's show not waiting for `buildtwn`'s end (the recordings silent); the
+  Transformer's sample not cut at its close; the walk's terrain track asked before its last
+  tile's visit (the original's after).
+- Play's wake by a dialog's deadline (M7 T8b, *provisional*; design §7.63): `Dialog::due()` (the
+  town's `Screen::next_due()`, the recruit dialog's cards), the close's fade out on the host's
+  time; the window games exact with more frames shown.
+- A turn's first selection (M7 T8b, *provisional* for its open case; design §7.63): a new game
+  with no hero selects town 0 (the original's byte stays 0, not recorded).
 
 - The town screen's table (M7 T1a1, *provisional*; design §7.1): `clients/map/town/base.toml` and
   `ab.toml`, per faction the background, the display pieces, the halls' companions and the

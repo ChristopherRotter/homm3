@@ -1904,3 +1904,137 @@ stands for it.
 the original-data step too. `h3-protocol` 286 and `h3-server` 206 pass (the fold gate with the
 meeting's true view); `cargo check --workspace --all-targets` clean. `check-lane` passes (the
 lane's paths, the ai and map-client inboxes, `docs/exe/map.toml`): not `cross-lane`.
+
+### T34a, the world view's reading and model (2026-12-16 and -17, `adventure/e12-t34a`, `cross-lane` ai)
+
+Decisions 19, 72 to 75; increment 3's design note §48 (amended: the reading, the model as built,
+the event's shape left to T34b); ADV-INF-010 and -011 new; `ADV-QUIRK-87`; A-73, D-99 in the
+survey's §6.2. T34 cut in three by the user (decision 72). Baseline: `master` 033b30f (#1718
+merged before the session; the setup found its code verified by CI, light gates only).
+
+**The reading** (`scripts/exe.py`; seven entries in `docs/exe/map.toml`): `view_world_draw`
+0x5FC4C0 (read whole) fills the area black and runs its passes over every cell in turn: terrain
+0x5FA1E0, river 0x5F9220, road 0x5F95B0, flat templates 0x5F9ED0, shadows 0x5F8BE0, bodies
+0x5F82E0 (renamed `view_world_objects_pass`), the fog's edges 0x5F9940 only while
+`view_world_terrain` is clear, then the symbols. Each pass tests the viewer's explored bit, then
+the Expert flag: terrain, river, road and every flat template of any class draw on an unexplored
+cell; the bodies and shadows only of a decoration class (`object_settings` +0xC); heroes, boats
+and the lifted hero only on an explored cell. The symbols read the tile's class and subclass
+(+0x1E, +0x22), not `tile_object_class`: a hero or a boat on an entrance stands for the tile
+(D-99, the reading against VCMI's object list), and an abandoned mine's subclass 7 + 5 is
+`VWsymbol.def`'s frame 12, the wood pile's (A-73; the DEF's 171 frames read from `H3sprite.lod`).
+SoD's `Objects.txt`: the flat templates of typed classes are 21, 46, 53.2, 53.5, 111, 124 (7 of
+8; its class a decoration) and 222 to 231, every template of each.
+
+**Asked at the start** (two questions, then one): Expert Earth's ground: the user chose the ground
+and the flat typed objects (decision 73, against the ground alone); flatness per type in the packs
+(decision 74, recommended, after the agent told the per-template cost it had not named at first:
+state hash v37 and every golden); an abandoned mine a kind of its own (decision 75, recommended).
+
+**The engine:** `h3_adventure::AdventureState::world_view(part, player, (effect, mastery)) ->
+WorldView` (`state/world_view.rs`, new): `sights` (`WorldSight { pos, kind, owner }`, at most one
+a tile in tile order: the heroes on the map, then each object of a shown kind on its entrance when
+it is the tile's object (`tile_index`) and no hero stands there; `SightKind::{Pile, Mine,
+AbandonedMine, Artifact, Hero, Town}`), at Expert Earth `ground` (`WorldGround { pos, terrain,
+road, river }` for every tile the team has not explored) and `flat` (`FlatObject { object_type,
+anchor, blocked, visitable, drawn }` for each object still on the map of a flat type with an
+unexplored tile, in map order). An empty boat needs no test: the setup refuses one on an entrance
+and no move leaves one there. The part's `[adventure_flat] types` (`AdventurePack::flat`,
+`AdventureRuleset::is_flat`; refused unknown, outside the closure or named twice): base the six,
+sod the ten; **adventure part v36**, content hash `0x4a1e0dd1a4355b3c` (was `0x809c12f5d665748d`).
+No reader: the cast stays refused (`ADV-STUB-19`, its text narrowed to T34b). The design's
+`AdventureEventKind::WorldViewed { view }` cannot hold the view (`Copy`): T34b's shape.
+
+**Replays and bots:** the 183 goldens' `adventure_ruleset_hash` patched, all verified with
+`h3 adventure verify` (no checkpoint moved); the bots tables' `engine.adventure` patched
+(`python/records/bots-report-v1.json`, `bots-neutral-v1.json`; `cross-lane` ai with the user's
+consent), both regenerated in release and equal.
+
+**Tests:** `h3-adventure`'s `state/tests/world_view.rs` (new, 5: each mastery of both spells, the
+owners, a hero on blue's mine's entrance, the abandoned mine, Expert's ground with a road, a river
+and the underground's terrain, a flat object half explored, another effect and blue's own view)
+and `ruleset/tests/information.rs` (2: the flat types compiled and hashed, the refusals);
+`h3-pack-adventure`'s `the_base_and_sod_packs_name_the_flat_types` and its original-data example's
+check 10 (passes on the staged data: "the 16 flat types are SoD's flat templates outside the
+decorations").
+
+**Verify:** scoped with original data on 1d6fa5b's code: all pass (test, determinism,
+`bench-check` (745 s), `doc-drift`, the original-data step with check 10) but `check-lane`
+(`--cross-lane` passes: ai 2, common 2) and coverage (`master`'s 4, `setup.rs:968`); a first run
+failed `check-arch` (a plain sort; `sort_by_unique_key` since) and died in its test step with a VM
+restart. `cargo check --workspace --all-targets` clean. Not benched apart: no gated workload casts
+the two spells (they stay refused). `master` ff823d0 (#1719, #1720) merged in cleanly; the exe
+map's check, `h3-heroes`' tests and the 183 goldens verified again on it.
+
+### T34b, View Earth's and View Air's cast and world view (2026-12-17, `adventure/e12-t34b`, `cross-lane` server and ai)
+
+Decisions 76, 77; increment 3's design note §48 ("Built at T34b"); ADV-INF-010, -011 amended;
+`ADV-STUB-19` closed. Baseline: `master` 4e7a136 (#1721, T34a, merged before the session; the
+setup's full baseline stopped in its test step: CI's run on 4e7a136 stands for it). Staged at the
+start: the four LODs, both executables, the DLLs, both `.snd`, the videos, `maps.tar`,
+`extracted.tar`, 40 MP3s, the three manuals.
+
+**Asked at the start** (two questions): the event's shape (decision 76, recommended: the head
+alone, the view built where it is told) and the scope (decision 77: T34b whole, against the
+recommendation of the session's pictures as a T34b2).
+
+**The engine:** `AdventureSpell::cast_on_map` gone (all ten cast; the part's `cast_sources` list
+View Earth and View Air, not hashed). `apply_cast`'s two arms emit
+`AdventureEventKind::WorldViewed { hero, effect, mastery }` to the caster's owner alone (seen by
+`Viewers::NONE.with(player)`), between the game's `SpellCast` and its cost's `HeroChanged`; no
+state changed. `h3-game`'s `spell_known` lost its filter; `MapCastError::NotOnMap` now only for an
+unbound spell.
+
+**The wire (protocol v147):** `wire::game::world` (new): `WorldSpell`, `WorldView { sights,
+grounds, ground, flat, pictures }`, `WorldSight`, `SightKind`, `WorldGround`, `FlatObject`,
+`WorldPictures { palette, tiles, templates, objects }`, `WorldObject` (`[x, y, level, template]`);
+`AdventureEvent::WorldViewed { hero, spell, mastery, view }`. `map::game::world_view` packs the
+engine's view (the ground over the map's tiles in tile order with `pack_pictures`, now generic).
+`session::game::told_events` takes the rules and calls `viewed`: each `WorldViewed` the viewer is
+told gets `AdventureState::world_view` of the viewer, the effect and the mastery after the command
+and, with the host's pictures, `Painter::world` (each shown tile's record whole, the decoration
+with a tile shown as the snapshot's scenery reads its tiles, `TWN-STUB-26`, and each flat object of
+the file found as a view's typed object is; in the map's order with their templates; kept by
+nobody, as the puzzle's). The fold changes nothing.
+
+**A latent test gap met:** `h3-map`'s `every_step_keeps_the_commands_invariants` failed on a new
+course (seed `b02a66a3…`, committed with the fix): a move, then the command's check defeated
+player 0 (`DaysOut`, seven days without a town), whose objects were freed; `landing`'s invariant
+took the frees as the move's (only a capture's were allowed). The move's kinds now stop at the
+command's `PlayerDefeated`.
+
+**Bench** (`master` 4e7a136 in `target/wt-master`, the same sandbox; per function the same shape):
+
+| Workload | `master` | branch | code alone |
+|---|---|---|---|
+| reach-banks-xl-144 | 1 559 241 737 | 2 101 560 571 (+34.78 %) | 1 559 229 312 (−0.00 %) |
+| reach-garrisons-xl-144 | 1 039 236 378 | 1 138 017 272 (+9.51 %) | 1 039 236 044 (−0.00 %) |
+| reach-towns-36 | 858 151 798 | 874 466 389 (+1.90 %) | 858 152 035 (+0.00 %) |
+| random-play-trades-36 | 4 536 263 112 | 4 862 400 321 (+7.19 %) | 4 537 464 658 (+0.03 %) |
+| day-start-guild-36 | 1 465 484 | 1 435 010 (−2.08 %) | 1 465 484 (0) |
+| legal-towns-36 | 39 626 616 | 45 774 114 (+15.51 %) | 41 167 820 (+3.89 %) |
+| legal-travel-36 | 50 706 463 | 52 044 243 (+2.64 %) | 52 870 724 (+4.27 %) |
+| legal-heroes-36 | 88 544 712 | 90 536 541 (+2.25 %) | 90 187 523 (+1.86 %) |
+
+"Code alone": the two casts listed but left out of the random agent's draw (a throwaway filter in
+`h3_sim`'s `rollout::choose`). The random games draw the casts, so they changed course; the
+listing's own cost (`h3_heroes::map_spells` and its `castable` vector for each hero who knows
+one of the two) is the rule's, as E08 T144a1's and E09 T82a's. The eight re-baselined with the
+reason in their descriptions; the other workloads within the gate. CI's runner then counted
+`day-start-guild-36` at 1 466 849 (+2.22 % on the sandbox's count, red on #1725's first run) and
+`day-start-towns-36` at +1.99 %: the runner's heap on these small malloc-heavy steps (`master`
+4e7a136 is red on CI the same way, 1 495 527 where the sandbox counts 1 465 484). Both set at the
+midpoint of the sandbox's and CI's counts on the same code (1 450 930 and 3 360 530): both within
+1.1 % either way.
+
+**Tests:** `h3-adventure` `boat_spells.rs` (the four on land and afloat: the views' event and its
+projection), `ruleset/tests/spells.rs` (the sources list all four); `h3-game` `casts.rs`
+(`the_four_information_spells_are_cast_and_listed`: listed, refused with a target, the event
+between `SpellCast` and `HeroChanged`, again at a second cast, projected to the owner alone);
+`h3-protocol` `tests/game_world.rs` (new: the duel with casters at Expert and a Magic Plains of the
+file out of sight; the view equals the engine's packed, the ground exactly Red's unexplored tiles
+with their terrain, the pictures the map's records, the decoration and the flat objects in the
+map's order with the map's templates; View Air twice with no ground; Blue told nothing; a session
+without pictures; and every sight kind and owner mapped, which CI's coverage asked for on #1725's
+first run: the duel's unexplored tiles hold no mine, artifact or town) and `game_event.rs`' round
+trip; `h3-map` `view.rs`' told checks take the event.

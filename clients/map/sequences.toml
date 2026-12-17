@@ -3235,3 +3235,121 @@ inputs = [
     { at = 1300, keydown = "Return" }, { at = 1360, keyup = "Return" },
     { at = 1900, keydown = "Return" }, { at = 1960, keyup = "Return" },
 ]
+
+# A Shipyard's visit (E24 M6 T6a; design-m6 §6.31): `visit_shipyard` 0x49E2E0 on
+# `seq-shipyard`'s lake (Red's own Shipyard, its entrance (6, 7), its boat tile (4, 6)): its boat dialog
+# (`shipyard_dialog_create` 0x5D1EF0: the boat stepped at the frame deadline, the status line over
+# Build and Cancel, Build by a click or Enter, Cancel by Escape or a click, the right button
+# answered by nothing), a neutral one flagged first, and the boxes of no boat tile (GENRLTXT 135),
+# of the tile taken (52, at (208, 40)) and of a treasury short of the price (330).
+
+[[sequence]]
+id = "shipyard-build"
+situation = "seq-shipyard"
+ms = 1400
+hero_speed = 4
+seed = 7
+why = "Red's own Shipyard visited: its boat dialog, the pointer over Build, Build clicked: the boat built on its tile, the price paid"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 400, pointer = [309, 433] },
+    { at = 600, click = [309, 433] },
+]
+
+
+[[sequence]]
+id = "shipyard-cancel"
+situation = "seq-shipyard"
+ms = 1200
+hero_speed = 4
+seed = 7
+why = "Red's own Shipyard visited: its boat dialog, the pointer over Cancel, closed by Escape: nothing built"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 400, pointer = [491, 433] },
+    { at = 600, keydown = "Escape" }, { at = 660, keyup = "Escape" },
+]
+
+
+[[sequence]]
+id = "shipyard-hover"
+situation = "seq-shipyard"
+ms = 1600
+hero_speed = 4
+seed = 7
+why = "the boat dialog's status line: the pointer over Build, Cancel, the boat, the background, a resource's picture and off the dialog, then Build by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 300, pointer = [309, 433] }, { at = 400, pointer = [491, 433] },
+    { at = 500, pointer = [399, 223] }, { at = 600, pointer = [255, 206] },
+    { at = 700, pointer = [352, 367] }, { at = 800, pointer = [650, 300] },
+    { at = 900, keydown = "Return" }, { at = 960, keyup = "Return" },
+]
+
+
+[[sequence]]
+id = "shipyard-right"
+situation = "seq-shipyard"
+ms = 1200
+hero_speed = 4
+seed = 7
+why = "the boat dialog's right button on Build and on the boat, then Cancel clicked"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 300, pointer = [309, 433] }, { at = 400, rpress = [309, 433] },
+    { at = 500, rrelease = [309, 433] }, { at = 600, rpress = [399, 223] },
+    { at = 700, rrelease = [399, 223] },
+    { at = 800, click = [491, 433] },
+]
+
+
+[[sequence]]
+id = "shipyard-flag"
+situation = "seq-shipyard-flag"
+ms = 1400
+hero_speed = 4
+seed = 7
+why = "a neutral Shipyard visited: flagged Red's, then its boat dialog, closed by Escape"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 800, keydown = "Escape" }, { at = 860, keyup = "Escape" },
+]
+
+
+[[sequence]]
+id = "shipyard-poor"
+situation = "seq-shipyard-poor"
+ms = 1400
+hero_speed = 4
+seed = 7
+why = "a Shipyard visited with 900 gold: GENRLTXT 330 in an OK box, closed by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 800, keydown = "Return" }, { at = 860, keyup = "Return" },
+]
+
+
+[[sequence]]
+id = "shipyard-taken"
+situation = "seq-shipyard-taken"
+ms = 1400
+hero_speed = 4
+seed = 7
+why = "a Shipyard visited with an empty boat on its boat tile: GENRLTXT 52, closed by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 800, keydown = "Return" }, { at = 860, keyup = "Return" },
+]
+
+
+[[sequence]]
+id = "shipyard-blocked"
+situation = "seq-shipyard-blocked"
+ms = 1400
+hero_speed = 4
+seed = 7
+why = "a Shipyard without a boat tile visited: GENRLTXT 135 with the hero's name, closed by Enter"
+inputs = [
+    { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
+    { at = 800, keydown = "Return" }, { at = 860, keyup = "Return" },
+]

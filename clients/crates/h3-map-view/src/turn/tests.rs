@@ -484,13 +484,24 @@ fn a_human_s_turn_read_under_its_boxes_starts_as_its_own() {
         walks(core::slice::from_ref(&read), 0, (&[], &[]), &[]),
         Ok(Vec::new())
     );
-    // Its first town without a hero; nothing without either; a selection the facts hold kept.
+    // Its first town without a hero; nothing without either. Since E24 M7 T8b (R7)
+    // `player_turn_start`'s: a selection the facts hold replaced, the first hero awake that can
+    // move (hero 0 asleep: hero 1), none such its first town.
     let towns = started(&turn_read("[0, 0]", ("", "[0, 1, 0]"), under));
     assert_eq!(towns.kingdom.selected, Selected::Town(0));
     let none = started(&turn_read("[0, 0]", ("", ""), under));
     assert_eq!(none.kingdom.selected, Selected::None);
-    let held = started(&turn_read("[2, 0]", ("", "[0, 1, 0]"), under));
-    assert_eq!(held.kingdom.selected, Selected::Town(0));
+    let hero = "[0, 1, 16, 1500, 10]";
+    let held = started(&turn_read("[2, 0]", (hero, "[0, 1, 0]"), under));
+    assert_eq!(held.kingdom.selected, Selected::Hero(0));
+    let heroes = "[1, 1, 16, 1500, 10], [0, 1, 20, 1500, 10]";
+    let awake = started(&turn_read("[1, 0]", (heroes, "[0, 1, 0]"), under));
+    assert_eq!(awake.kingdom.selected, Selected::Hero(1));
+    let still = "[1, 1, 16, 1500, 10], [0, 0, 20, 0, 10]";
+    let town = started(&turn_read("[1, 0]", (still, "[0, 1, 0]"), under));
+    assert_eq!(town.kingdom.selected, Selected::Town(0));
+    let nothing = started(&turn_read("[1, 1]", (still, ""), under));
+    assert_eq!(nothing.kingdom.selected, Selected::None);
     // A computer's own window (its colour's), and a turn read after the start: as read.
     let own = turn_read(
         "[0, 0]",

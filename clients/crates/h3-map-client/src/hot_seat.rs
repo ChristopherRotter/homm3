@@ -356,7 +356,7 @@ pub(crate) fn number(message: &ServerMessage) -> Option<u32> {
         | ServerMessage::Snapshot { n, .. }
         | ServerMessage::GamePauseAsked { n, .. }
         | ServerMessage::GameSpectators { n, .. }
-        // E24 M8 T6c (v147): Auto Combat's question, numbered.
+        // E24 M8 T6c (v148): Auto Combat's question, numbered.
         | ServerMessage::GameAsked { n, .. } => Some(*n),
         _ => None,
     }

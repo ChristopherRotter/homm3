@@ -547,6 +547,9 @@ pub struct Sound {
     terrain: Option<u8>,
     /// The track asked for last.
     asked: Option<String>,
+    /// Whether that track is a window's over the map (E24 M7 T8b: the town screen's,
+    /// [`Sound::window_music`]): the walk's end then asks for the terrain's ([`Sound::walk_music`]).
+    window: bool,
     slots: [Slot; SLOTS],
     /// The sounds found by the last scan (+0x224): a bit a sound, or with the original's bugs
     /// bit `1 << sound` of 32, the count mod 32 (x86's: MCL-Q8).
@@ -569,6 +572,7 @@ impl Sound {
             tiles,
             terrain: None,
             asked: None,
+            window: false,
             slots: [Slot {
                 sound: None,
                 distance: FAR,
@@ -621,6 +625,7 @@ impl Sound {
     pub fn fade(&mut self, t: u32) {
         self.terrain = None;
         self.asked = None;
+        self.window = false;
         self.cues.push((t, Cue::Fade));
     }
 
@@ -684,7 +689,29 @@ impl Sound {
     pub fn computer(&mut self, t: u32, track: &str) {
         if self.asked.as_deref() != Some(track) {
             self.asked = Some(track.into());
+            self.window = false;
             self.cues.push((t, Cue::Music(track.into())));
+        }
+    }
+
+    /// A window over the map asked for `track` (E24 M7 T8b: the town screen's faction's at its
+    /// loads, `play_music` 0x59ACB0, played by the window's host; no cue here): the track the
+    /// map's requests compare with from now, as `play_music` drops only the name playing or
+    /// pending. Its close asks none (`town_screen_done` 0x5C71B0, `manager_run` 0x4B0C70): the
+    /// window's track plays on over the map until the map asks for its own (a selection's or a
+    /// step's on another terrain, the walk's end's: [`Sound::walk_music`]).
+    pub fn window_music(&mut self, track: &str) {
+        self.asked = Some(track.into());
+        self.window = true;
+    }
+
+    /// The walk's end's request of the music's terrain's track (`hero_move_loop` 0x408141 to
+    /// 0x408153 with no condition; a key's step's 0x40908D) where a window's track plays since
+    /// ([`Sound::window_music`], E24 M7 T8b): it takes ([`Sound::again`]), the window's track
+    /// fading out for the terrain's; anywhere else a repeat the original drops (nothing told).
+    pub fn walk_music(&mut self, t: u32) {
+        if self.window {
+            self.again(t);
         }
     }
 
@@ -698,6 +725,7 @@ impl Sound {
             return;
         };
         self.asked = Some(name.clone());
+        self.window = false;
         self.cues.push((t, Cue::Again(name)));
     }
 
@@ -773,6 +801,7 @@ impl Sound {
         };
         if self.asked.as_ref() != Some(name) {
             self.asked = Some(name.clone());
+            self.window = false;
             self.cues.push((t, Cue::Music(name.clone())));
         }
     }

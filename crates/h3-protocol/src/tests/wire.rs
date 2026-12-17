@@ -159,7 +159,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             to: Some(2),
             text: "Ally?".to_string(),
         },
-        // E24 M8 T6c (v147): Auto Combat's request, with and without the hero's cast, and the
+        // E24 M8 T6c (v148): Auto Combat's request, with and without the hero's cast, and the
         // question's answers.
         ClientMessage::GameAuto {
             seq: 19,
@@ -1481,7 +1481,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             whisper: true,
             text: "Ally?".to_string(),
         },
-        // E24 M8 T6c (v147): Auto Combat's question in reply to a request, a hidden battle's
+        // E24 M8 T6c (v148): Auto Combat's question in reply to a request, a hidden battle's
         // own, and the offer.
         ServerMessage::GameAsked {
             n: 5,
@@ -1621,7 +1621,7 @@ fn the_json_is_serdes_default_enum_form() {
         .unwrap(),
         r#"{"Said":{"from":1,"whisper":true,"text":"hi"}}"#
     );
-    // E24 M8 T6c (v147): Auto Combat over the wire.
+    // E24 M8 T6c (v148): Auto Combat over the wire.
     assert_eq!(
         text(&ClientMessage::GameAuto { seq: 4, cast: true }),
         r#"{"GameAuto":{"seq":4,"cast":true}}"#

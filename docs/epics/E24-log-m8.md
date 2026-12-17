@@ -1421,7 +1421,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   number), the question told again after a join; the rejections `QuestionOpen`, `NoQuestion`,
   `NotHost`; the client's Quick Combat setting sent as `GameCommand::QuickCombat`.
   **For the shared/ pull request** (`docs/06-security.md`, "Hosted games", after "The leaving
-  seat"): "- **Auto Combat and the hidden battle** (E24 M8 T6c, protocol v147; `session::game`'s
+  seat"): "- **Auto Combat and the hidden battle** (E24 M8 T6c, protocol v148; `session::game`'s
   `auto`, `h3-server`'s `ComputerBot::human`): a seat's `GameAuto` names no side and no player:
   the server's computer decides the seat's own side, to act, as the original's computer as of a
   human's side (all-seeing, from the game's secret stream, never journaled), and plays it as the
@@ -1435,7 +1435,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   time ran out is played without the question. Tests: `h3-protocol`'s `tests/game_auto.rs`,
   `h3-server`'s `tests/whole_auto.rs`." And in "The whole game's time and bounds", after "a
   Hill Fort's upgrades, a hire dialog's and a University's purchases; leaving the window, as every
-  other answer, never)": "; since E24 M8 T6c (protocol v147) a seat's Quick Combat settings in one
+  other answer, never)": "; since E24 M8 T6c (protocol v148) a seat's Quick Combat settings in one
   day of the game too (sent out of its turn as well)".
 - **Stage 4a, the client's build and its tests** (`h3-map-client`, `h3-map-view`; design-m8
   §8.39, "As built (stage 4a)"). `Remote::auto` (`MCL-STUB-31` lifted, its stub entry gone):

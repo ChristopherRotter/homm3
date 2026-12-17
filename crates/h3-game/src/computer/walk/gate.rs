@@ -6,6 +6,7 @@ use h3_contracts::TownId;
 use h3_towns::{BuildingId, TownCommand};
 
 use super::{Ctx, Next, Phase, Walk};
+use crate::computer::slips;
 use crate::{GameCommand, GameRuleset, GameState};
 
 /// The walk at a node marked `CASTLE_GATE` (`pathfinder_castle_gate_mark` 0x56AA7E; tested at
@@ -37,6 +38,12 @@ pub(super) fn gate(ctx: &mut Ctx<'_>, walk: &mut Walk, hero: &HeroOnMap, to: Pos
         None => {
             walk.phase = Phase::Over;
             let jump = from.zip(target);
+            // The fixed side's free jump (E31 T6g, AI-Q93): the town it leaves is closed in the
+            // hero's gate answers for the rest of the turn, or two towns could trade the hero
+            // back and forth for ever (A Warm and Familiar Place, strict-fixed, Expert).
+            if let Some((town, _)) = jump.filter(|_| !slips(rules)) {
+                ctx.turn.left_by_gate(hero.id, town);
+            }
             jump.map(|(town, target)| TownCommand::CastleGate { town, target })
         }
     };

@@ -1270,7 +1270,7 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   5 or 65 to 69 (an artifact; never 93's Spell Scroll), 34 or 70 (a hero), 53 (a mine; 220 loads as
   53), 76 or 79 (a pile), 77 or 98 (a town) is drawn when the viewer explored it or its kind's flag
   is set; `view_world_symbol_draw` 0x5F73B0: the frame and the owner (neutral the last block),
-  never which hero, faction or amount. At Expert Earth `view_world_cell_draw` 0x5F82E0 (0x5F84C3)
+  never which hero, faction or amount. At Expert Earth `view_world_objects_pass` 0x5F82E0 (0x5F84C3)
   draws an unexplored cell's ground (its six sibling drawers not read). No function of the world
   view calls `reveal_disk`: **nothing lasts**. The cost after the screen. VCMI's `ViewWorldEffect`
   and the wiki agree (the kinds, the owners, unexplored only, no Spell Scrolls; survey §2.4).
@@ -1280,7 +1280,8 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   WorldView }`**, seen by the caster's owner alone: **`pub struct WorldView { sights:
   Vec<WorldSight>, terrain: Vec<(Pos, TerrainId)> }`**, **`pub struct WorldSight { pos: Pos, kind:
   SightKind, owner: Option<PlayerId> }`**, **`pub enum SightKind { Pile(ResourceId),
-  Mine(ResourceId), Artifact, Hero, Town }`**. By the mastery (0 and 1 alike): Earth the resource
+  Mine(ResourceId), Artifact, Hero, Town }`** (as built at T34a, below). By the mastery (0 and 1
+  alike): Earth the resource
   piles (`Resource`), from 2 the mines (`Mine`, `AbandonedMine`, with their owners), at 3 the
   ground of every tile; Air the artifacts (`Artifact`, not `Scroll`), from 2 the heroes on the map
   (their owners), at 3 the towns (their owners, none for a neutral one); each on an entrance tile
@@ -1292,13 +1293,49 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   included.
 - *Agent's call at the checkpoint* (not asked at ADV-Q75; by the user's faithfulness principle,
   decisions 60 and 61): Expert View Earth's ground is **what the original draws**: T34 reads the
-  six sibling drawers of 0x5F82E0 first (roads, rivers, the decorations?) and the event carries
-  what they draw, the terrain of each unexplored tile on both levels expected (the survey's line
-  and the wiki's "terrain"); `WorldView::terrain` widens and the security line (§50) with it if
-  the drawers show more.
-- **The wire and the clients:** the event in `wire::game` (server lane, `cross-lane`); the
-  map-client lane's inbox: the world view screen from the event over the observation, the minimap
-  once after with the mines, heroes and towns.
+  six sibling drawers of 0x5F82E0 first.
+- **Read at T34a:** `view_world_draw` 0x5FC4C0 fills the area black, then draws pass after pass
+  over the view's cells: terrain 0x5FA1E0, river 0x5F9220, road 0x5F95B0, flat templates
+  0x5F9ED0, shadows 0x5F8BE0, bodies `view_world_objects_pass` 0x5F82E0, the fog's edges 0x5F9940
+  (only while the Expert flag is clear), the symbols 0x5F80E0. On a cell the viewer has not
+  explored, Expert Earth's flag draws its **terrain, river and road**, **every flat template** of
+  any class (plain, no owner's colour: the special grounds, Favorable Winds, the Whirlpool, the
+  holes, the Ore Pit's and Gem Pond's pictures) and the **decorations'** bodies and shadows
+  (`object_settings` +0xC); never a hero, a boat or another object's body there, and no fog
+  edges. The symbols read the tile's class (+0x1E) and subclass (+0x22), not
+  `tile_object_class` 0x4FCBD0: a hero or an empty boat on an entrance stands for the tile, so
+  a hero's symbol shows there (from Advanced Air) and never the object beneath (D-99, the reading
+  against VCMI's object list: agent's call, T35's review); an abandoned mine (53.7) indexes
+  `VWsymbol.def`'s frame 7 + 5 = 12, the wood pile's picture, in its owner's colour (A-73).
+- **Built at T34a (decisions 73 to 75; no reader until T34b):** **`AdventureState::world_view(part,
+  player, (effect, mastery)) -> WorldView`** (`state/world_view.rs`; an empty view for any other
+  effect): **`WorldView { sights, ground, flat }`**. `sights: Vec<WorldSight { pos, kind, owner }>`,
+  at most one a tile, in tile order: a hero on the map's tile gives `Hero` (from Advanced Air) and
+  nothing else; else the tile's object (`tile_index`, the visit's) of a shown kind (an empty
+  boat never lies on an entrance: the setup refuses one there, no move leaves one); **`SightKind { Pile(ResourceId), Mine(ResourceId), AbandonedMine, Artifact,
+  Hero, Town }`**: an abandoned mine a kind of its own, its owner, never its drawn resource
+  (decision 75, `ADV-QUIRK-87`: the client draws the original's wood-pile symbol). At Expert Earth
+  **`ground: Vec<WorldGround { pos, terrain, road, river }>`**, every tile the team has not
+  explored (decision 73), and **`flat: Vec<FlatObject { object_type, anchor, blocked, visitable,
+  drawn }>`**, in map order, each object still on the map whose type a pack marks flat
+  (`[adventure_flat] types`, decision 74: adventure part v36) with a tile the team has not
+  explored (the original draws each of its unexplored cells). The decorations stay pictures: the
+  session tells the scenery of the ground's tiles from the map's (T34b).
+- **Built at T34b (decisions 76, 77):** the cast is listed and accepted without a target at its
+  cost (`AdventureSpell::cast_on_map` gone: all ten cast); `apply_cast` changes no state and emits
+  **`AdventureEventKind::WorldViewed { hero, effect, mastery }`** to the caster's owner alone,
+  between the cast's `SpellCast` and its cost's `HeroChanged`, at every cast. The event holds no
+  view (`Copy`): the session builds it after the command (`session::game::viewed`, in
+  `told_events`: `world_view` of the viewer, the effect and the mastery; the cast changes nothing
+  it reads) into the wire's `AdventureEvent::WorldViewed { hero, spell: WorldSpell, mastery, view:
+  WorldView }` (**protocol v147**; `wire::game::world`): the sights; at Expert Earth the ground
+  packed over the map's tiles (`grounds`, `ground`) and the flat objects; and
+  **`WorldPictures`** from the host's map (`Painter::world`, kept by nobody as the puzzle's): each
+  shown tile's record whole, then the decoration with a tile shown (its masks' and its anchor's,
+  `TWN-STUB-26`) and each flat object of the file, in the map's order with their templates. A
+  fold changes nothing.
+- **The clients:** the map-client lane's inbox: the world view screen from the event over the
+  observation (lifting `MCL-STUB-109`), the minimap once after with the mines, heroes and towns.
 - **Tests:** each spell at each mastery names exactly its kinds (Earth 0/1, 2, 3; Air 0/1, 2, 3); an
   explored entrance left out; a Spell Scroll never; the owners (a neutral town none, a pile none);
   an Abandoned Mine's resource; both levels; the order; the state's hash unchanged; the event to the
@@ -1316,6 +1353,7 @@ lane that bumps one first moves the number, never the change (the build takes th
 | core ruleset hash | the registry's 91st and 92nd positions (proposed keys): `quirk.adventure.visions_popup_no_easy_raise` (`QuirkFlag(90)`, `ADV-QUIRK-82`) and `quirk.adventure.disguise_to_allies` (`QuirkFlag(91)`, `ADV-QUIRK-83`), both on in `faithful`, off in `strict-fixed`: `faithful` re-hashed (an off flag sets no bit: `strict-fixed`'s hash stays), v55 kept (no encoding change, as T13b) | T23 |
 | adventure part | v34: the kinds `EyeOfTheMagi`, `HutOfTheMagi { radius }`, `CoverOfDarkness { radius }` (tags 57 to 59) and the base pack's three types | T24 |
 | adventure part | v35: the four bindings (codes 6 to 9), `[params.spells] visions_min_radius`, `[adventure_visions]` (`visions_creatures`) | T28 |
+| adventure part | v36: `[adventure_flat] types`, the flat object types (decision 74) | T34a |
 | adventure state hash | v36: `DaySpells`' `visions` and `disguise` | T28 |
 | map import | v40: 15, 27 and 37 typed at subclass 0, `LISTED_BLOCKERS` gone | T27 |
 | town part | v15: `visions_factor`, `visions_min_radius`, `visions_creatures` and `[town_visions]` gone (decision 64, `cross-lane` town) | T29 |

@@ -514,7 +514,7 @@ pub enum MapCastError {
     /// spells, learned, a worn scroll's or a worn artifact's; no book test, D-79).
     Unknown(SpellId),
     /// The spell does not act on the map: the adventure part binds no behaviour to it (a battle
-    /// spell, or an adventure spell not built: the four information spells, Town Portal).
+    /// spell, or an adventure spell a part leaves unbound).
     NotOnMap(SpellId),
     /// A target given for a spell that names none, or none for one that does.
     Target,

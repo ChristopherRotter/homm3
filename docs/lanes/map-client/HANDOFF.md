@@ -16,7 +16,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   design `E24-design-m8.md`, log `E24-log-m8.md`): **T1** to **T6 done** (design-m8 §8.2 to
   §8.39; their runners in `clients/map/games/*.online.window.sh`, Red's window by mouse and keys
   against a headless or windowed Blue on a local server; T6c: Auto Combat over the wire and
-  Quick Combat's hidden battle, protocol v147, game state hash v50, `connect --quick-combat
+  Quick Combat's hidden battle, protocol v148, game state hash v50, `connect --quick-combat
   <day>`, `play --quick-combat`); **next T7** (the entry: Host, Join, Search, the network scenario
   screen; cut with the user at its start). `SRV-STUB-10` deferred by the
   user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and

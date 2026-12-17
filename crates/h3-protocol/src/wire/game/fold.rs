@@ -550,7 +550,7 @@ impl GameObservation {
                 self.days_without_town = Some(if ended { 6 } else { 7 });
             }
             GameEvent::DaysLeft { player: _, days } => self.days_without_town = Some(days),
-            // E24 M8 T6c (v147, GAM-BAT-017): the viewer's own setting, told to it alone.
+            // E24 M8 T6c (v148, GAM-BAT-017): the viewer's own setting, told to it alone.
             GameEvent::QuickCombatSet { player: _, on } => self.quick_combat = on,
             // E10 T4 (v92, GAM-END-003): the defeat at the fold's day, the check's; its turn's
             // end, its ownables' and its heroes' come as their own events.
@@ -717,6 +717,8 @@ impl GameObservation {
             | AdventureEvent::JoinRefused { .. }
             | AdventureEvent::LeadsNowhere { .. }
             | AdventureEvent::NothingGained { .. } => {}
+            // E12 T34b (v147): a world view lasts only while shown (no explored tile, no mark).
+            AdventureEvent::WorldViewed { .. } => {}
             // E09 T80a (v118): an Obelisk's visit, told to the visitor's team; since E09 T81b1
             // (v125, TWN-VEW-007) a marking one adds one to the team's count (a mark is the whole
             // team's at once).
@@ -1829,10 +1831,11 @@ fn covers(anchor: Pos, mask: u64, pos: Pos) -> bool {
 /// The tiles' views as a palette in first-use order and an index per tile ([`Adventure::tiles`]).
 /// The pictures of a view's shown tiles in tile order as [`Pictures`] packs them (E24 M8 T2b2):
 /// their distinct pictures in first use, each tile's place there from 1 (0 none), the trailing
-/// ones without a picture left out. The session packs a snapshot's so too.
-pub(crate) fn pack_pictures(
-    pictures: impl IntoIterator<Item = Option<TilePicture>>,
-) -> (Vec<TilePicture>, Vec<u32>) {
+/// ones without a picture left out. The session packs a snapshot's so too, and since E12 T34b a
+/// world view's ground and pictures (`super::WorldView`).
+pub(crate) fn pack_pictures<T: Ord + Copy>(
+    pictures: impl IntoIterator<Item = Option<T>>,
+) -> (Vec<T>, Vec<u32>) {
     let mut index = BTreeMap::new();
     let mut palette = Vec::new();
     let mut tiles: Vec<u32> = pictures

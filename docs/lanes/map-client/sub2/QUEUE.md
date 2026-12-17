@@ -18,41 +18,68 @@ T7's entries in `QUEUE-ARCHIVE.md`).
   T8's start.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test (taken whole by
   the user 2026-12-16; T6e after it). **The reviewers and their fixes done** 2026-12-16 (the
-  log's "M7 T8", design §7.62). **Next, the checkpoint:** the kit `m7a` (built from T8's branch
-  for Windows, attached to that session's chat: `m7a.cmd`, `m7a-notes.txt`, `m7a/`), the user's
-  hand test (the user's rule: a reported issue reproduced in the sandbox and its fix verified
-  there before another kit), M7's review list read with the user (the epic's "**M7's**": every
-  item *provisional* until accepted), the inbox's MCL-Q309 hand test (a renamed map hero as a
-  guild column's best) if a map gives one; the findings cut with the user.
+  log's "M7 T8", design §7.62). **The checkpoint done** 2026-12-16 evening: the user's hand test
+  of `m7a` (parts 3 to 5 good), M7's review list read with the user (the structural items, R1 and
+  R2 accepted; R3 to R9 to fix), the findings triaged (design §7.63); **M7 stays open until a
+  kit `m7b` passes** (the user). **T8b** (the findings' fixes, the user: "distribute the work
+  across subagents") **done** 2026-12-16/17 on `map-client/e24-m7-t8b` (the log's "M7 T8b"): the
+  press sample of every map dialog, the town's `buildtwn`, the Transformer's and the level-up's
+  samples, the music at the close, the map's clicks on an own town and its entrance's hero, a
+  turn's first selection, play's wake at the town's deadline, the screen's dead clicks, the
+  Portal's hire, a hero out of the garrison, an event's Shipyard. **Left of T8:**
+  - **R6** the Upgrade's offer asked of the engine (the user's choice at the review list): waits
+    for the town lane's query (its inbox, 2026-12-16), then read in.
+  - **R8 (a)**, open and minor: a visit's boxes at an opening go to the hero's owner, the Vortex's
+    to the town's (the original's "human here"); ours the viewer's own hero's alone: they differ
+    with an ally's hero only (design-m7 §7.63).
+  - **A first day's dwelling's base**, minor (found by T8b's coverage test): a start event that
+    builds an upgraded dwelling also sets its base's bit in the engine's view with no `TownBuilt`
+    of the base, so `town::fired::before_start` leaves the base built in the view before the
+    start (the test `the_view_before_the_start_s_events_undoes_what_they_made` pins today's).
+  - **The kit `m7b`** (built 2026-12-17 from T8b's branch, d2be35b; attached to that session's chat): parts as `m7a`'s plus each part's
+    sounds listed (`docs/08-work-process.md`, "Sounds"), the MCL-Q309 check (a renamed map hero
+    as a Thieves' Guild column's best), the hover's outline (K2) and a switch's darkening (K6)
+    compared side by side in the original (part 6), the first day's boxes; the user's hand test;
+    M7 closes when it passes and T6e is done.
 
 ## Inbox
 
-- 2026-12-15 (the town lane, E09 T92b, `town/e09-t92`, `cross-lane`; MCL-Q309 (b) narrowed,
-  answered; **built for you, docs left**): protocol **v143** (no new bump). The guild's
-  `GuildHero::hero` is the best hero's id where `hero_looks.heroes` gives it a look of its own,
-  else none (any other id would tell a tavern's history, TWN-Q53). `thieves::hero_look` now takes
-  `(hero, hero_type)` and shows that hero's own look over its type's (`HeroLooks::of`), else the
-  type's look as before; play passes the guild's id, the stills (`thieves_window`) none. Its test
-  `a_best_heros_look_by_its_id_else_its_type`. Left for you: design-m7 §7.41/§7.44 (the lines
-  "by its type's look (MCL-Q309 (a))") and your HANDOFF's "Open: MCL-Q309"; a hand test with a
-  renamed map hero as a column's best when convenient. **The docs done** (map-client-sub2, E24 M7 T7c2
-  and T7c3's pull request, 2026-12-15: §7.41, §7.44 and the HANDOFF); the hand test left (T8's).
-- 2026-12-15 (the town lane, E09 T92a, `town/e09-t92`, `cross-lane`; MCL-Q311 (a); **for you
-  to build: `MCL-STUB-8` stands**): protocol **v143**. The game's start now tells day 1's start
-  whole, in a new message `ServerMessage::GameStartEvents { n, events }`, once, right after the
-  viewer's first `GameSnapshot` (and its `GameClock`), before the turns, to each viewer that may see
-  any of it (`h3_game::GameState::start_events` projected as a later turn start's `GameEvents`:
-  `ResourceGained`/`ResourceLost`, `TimedEventFired` and `TownEventFired` with their texts, each town
-  event's `TownBuilt` with its views and visits, the creatures' `TownChanged`), in the order they
-  fired, **without `TurnStarted`**. **Told, not folded:** the snapshot already shows what they
-  made (folding would count the gains twice and list `events_today` twice); a restore and a
-  re-taken seat never get it. The old opening `GameEvents` (each `TownEventFired` alone) is gone.
-  The client only counts its number (`hot_seat.rs`' `number`, `tests/engine.rs`' `live_since`) and
-  ignores it otherwise. Left for you: read it in play's record (`engine::played`: the opening's
-  boxes, e.g. a `fired` entry for the first turn, which `TurnStarted` does not mark) and lay them
-  out over the opening's cover (`Painter::play_seat`'s `None` arm, a single game's first day);
-  `town::fired::of` needs the view before them, and the snapshot is after them (the creatures'
-  counts before = the snapshot's less what the events added). Then lift `MCL-STUB-8`.
+- 2026-12-16 (`map-client-sub1`, E24 M6 T6b, `map-client/e24-m6-t6ab`; **for your T6e**): a
+  University's dialog is `h3_ui::university` (design-m6 §6.32; `university_dialog` 0x5EF500 and
+  its functions), run from the engine's `Decision::University` by `h3_map_view::university`
+  (`open` from the view: a `UniversitySeen::Town` lays out **at `TOWN_PLACE` (135, 206)**, not
+  centred, with the Conflux's building `hallelem.def` frame 21; `Kit` and `child` for a refused
+  slot's OK box and the right presses' popups, Buy's with `secsk82.def`; `Open::after` the
+  engine's view after Buy) and hosted by `crate::university_play::University` (session-less, as
+  `recruit_play::Recruit`: `open(s, Fixed)`, `input(s, input, now)`, `draws`, `boxed`,
+  `hides_cursor`, `closed`); its layout `[university]` (`AdventureLayout::university`). The
+  town's (`town_university_open` 0x5D2DA0, E09-trades §6.2): a left press on building 21 of a
+  Conflux; the student the visitor, else the garrison hero, the garrison hero when an upper-bar
+  stack is selected; no hero: building 21's description in an OK box, no dialog; then the
+  dialog with the flag 1 and Fire, Air, Water and Earth Magic (the engine opens it with
+  `TownCommand::University { town, hero }`, the student yours to name: TWN-UNI-001), the resource bar drawn again at its close.
+  Recorded from the map only (thirty, `clients/map/university/`): the town's is yours to record.
+
+- 2026-12-16 (`map-client-sub1`, E24 M6 T6a, `map-client/e24-m6-t6ab`; **for your T6e**): a
+  Shipyard's boat dialog is `h3_ui::shipyard` (design-m6 §6.31; `shipyard_dialog_create`
+  0x5D1EF0, its procedure `shipyard_dialog_proc` 0x5D25A0): its layout `[shipyard]` in
+  `clients/map/layouts/adventure.toml` (`AdventureLayout::shipyard`, read with the recruit
+  dialog's), the boat by faction `ShipyardLayout::boat` (Castle `AB02_.def`, Necropolis and
+  Conflux `AB01_.def`, Fortress `AB03_.def`, none else), the facts `Shipyard { boat, frames (its
+  group 7's count), price (gold, wood), build }`, the texts `Texts` (the keys `map.shipyard.title`,
+  `.cost`, `.build`, `.cancel`: `h3_map_view::shipyard::texts`), `layout(…, (PLACE, viewer))`,
+  `Open` (`press`, `moved`, `release`, `key`, `key_up`, `hover` for the status line, `step` at each
+  frame deadline, on by `STEP_MS` 100, `draws` with the boat; `Answer::Build`, `Cancel`). The
+  town's (`town_screen_proc` 0x5D36B4, read): a left click on building 6 with 64 boats in use
+  GENRLTXT 52 at (208, 40) (`map.shipyard.taken`, the map's placement:
+  `h3_map_view::shipyard::placed`), else the dialog with the town's faction and **no treasury test
+  first** (the map's is the visit's): Build disabled when the viewing player has less than the
+  price (`build: false`; the only way the disabled Build shows; and on another player's turn, the
+  inbox's 2026-12-11 entry), the town's Exit set aside while it runs (0x200/5 and 6 with 0x4008 to
+  0x7800 around it); at its close `resource_bar_redraw`, and Build `TownCommand::BuildBoat`: the
+  boat on the town's boat spot, `town_screen_show_build` with 20 (the ship's build) and the price;
+  no hero, owner or spot test. Recorded from the map only (eight sequences, design-m6 §6.31):
+  the town's is yours to record with the town screen's harness.
 
 - 2026-12-15 (`map-client-sub1`, E24 M6 T5e, `map-client/e24-m6-t5e`; **for the town screen's
   Castle Gate, when you host it; nothing to change now**): the town list dialog of Town Portal
