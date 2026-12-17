@@ -19,7 +19,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
 - **Open pull requests:** #1723 (`ai/e31-t6g`, T6g, `cross-lane`: adventure); watch it until it
-  merges. #1722 (`shared/e31-t6g`, the README's E31 row, ADR-0030 points 13 and 14) and #1716
+  merges. Its CI: every job green but bench-check's `day-start-guild-36` (+2.12 %) and
+  `legal-towns-36` (+2.05 %), adventure workloads already past or at their gate on `master`'s own
+  CI (+2.13 %, +1.95 %); the adventure lane told (its inbox) to re-baseline. #1722 (`shared/e31-t6g`, the README's E31 row, ADR-0030 points 13 and 14) and #1716
   (T6f2) merged 2026-12-16.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
