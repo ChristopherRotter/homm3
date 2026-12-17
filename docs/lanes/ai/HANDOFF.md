@@ -18,9 +18,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1716 (`ai/e31-t6f2`, T6f2, `cross-lane`: server, map-client); watch it
-  until it merges. #1715 (`shared/e31-t6f2`, ADR-0030 point 14, 06-security) and #1708 (T6f1)
-  merged 2026-12-16.
+- **Open pull requests:** #1723 (`ai/e31-t6g`, T6g, `cross-lane`: adventure); watch it until it
+  merges. #1722 (`shared/e31-t6g`, the README's E31 row, ADR-0030 points 13 and 14) and #1716
+  (T6f2) merged 2026-12-16.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 31 (E31 T6g: the
@@ -65,8 +65,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   hang (a free Castle Gate ping-pong without AI-QUIRK-1, on `master` too) fixed (AI-Q93:
   `Turn::gated`, `POLICY_VERSION` 31, memory v21). Both sweeps on the final code: 1 600 games each
   to day 28, the fair one with AI-STUB-45 alone, the faithful one clean; the budget held (Good to
-  Go at S's 50 ms watched). Increment 6 closed (archive, the README and ADR-0030 points 13 and 14
-  in `shared/e31-t6g`). Verify in pieces (two VM restarts): all pass but `check-lane`
+  Go at S's 50 ms watched). Increment 6 closed (archive; the README and ADR-0030 points 13 and 14
+  in #1722, merged). PR #1723. Verify in pieces (two VM restarts): all pass but `check-lane`
   (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check +0.79 %.
 
 ### 2026-12-16 — E31 T6f2: every host's choice of variant
