@@ -103,10 +103,18 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6c2b's **#1733** (`map-client/e24-m6-t6c2b`, not `cross-lane`): watch
-  it until it merges, then correct this line (T6c2a's #1732 merged 2026-12-17).
+- **Open pull requests:** none (T6c2b's #1733 merged 2026-12-17, `master` ce3d6f8).
 
 ## Recent sessions
+
+- **2026-12-17 late, M6 T6d1** (from 21:28; **in progress**). The PC's originals staged first
+  (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1733
+  found merged (`master` ce3d6f8, CI green); the clients baseline verified there (light gates);
+  Wine set up. **T6d cut by the user by map object** (the queue's T6 entry): T6d1 the Trading
+  Post (the frame, screens 0 and 1, in play), T6d2 the Freelancer's Guild, T6d3 the Black Market
+  with the town's screen 3; **T6d1 alone** this session. Branch `map-client/e24-m6-t6d1`; one
+  worker agent builds it (design §6.37, the log's "M6 T6d1"). A slip at the start: `git log` and
+  `status` in the user's repo folder (no new lock: checked at once).
 
 - **2026-12-17 night, M6 T6c2b** (from 19:09 to ~21:00). The PC's originals staged first (the
   usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1732 found

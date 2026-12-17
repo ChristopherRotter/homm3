@@ -75,13 +75,28 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   paused (`videos_pause`, `videos_resume`), the level-0 still recorded from a map Tavern
   (`h3map.py thieves`, the inbox's 2026-12-10 entry), the window game extended, `MCL-STUB-110`
   lifted.
+- **T6d (the market) cut at its start with the user (2026-12-17), by map object** (four offered:
+  by map object, by layer (all five screens read, drawn and recorded, then play), screen by
+  screen, whole): the window (`market_window_run` 0x5EA130, one dialog a screen, its globals
+  E08's `E08-trades.md` §3) built in `h3-ui` so that the town's Marketplace hosts it (M7), each
+  piece read, drawn, recorded exact and put in play on `Decision::Market` in place of its notice:
+  **T6d1** the Trading Post (kind 1, five Marketplaces, no hero): the window's frame and screens 0
+  (resources for resources, `market_resources_create` 0x5DF5F0, `_redraw` 0x5EA6E0, `_proc`
+  0x5ECFE0; `MarketAnswer::Trade`) and 1 (the transfer, `market_transfer_create` 0x5E16C0,
+  `_redraw` 0x5EAF50, `_proc` 0x5ED550; `MarketAnswer::Transfer` to the window's recipients), the
+  buttons between them, Leave; **T6d2** the Freelancer's Guild (kind 3, screen 4, creatures sold,
+  `market_sell_creatures_create` 0x5E7C80; `MarketAnswer::Sell`); **T6d3** the Black Market (kind
+  2, screen 2, an artifact bought, `market_buy_artifact_create` 0x5E3730; `MarketAnswer::Buy`) in
+  play, and screen 3 (an artifact sold, the town's alone through the Artifact Merchants: the
+  inbox's E09 T58b note, `MarketAnswer::SellArtifact`) recorded from a town for M7 to host.
+  **T6d1 taken alone** for the session of 2026-12-17 (branch `map-client/e24-m6-t6d1`).
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
   M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
 - **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
   §6.32; the log's "M6 T6a", "M6 T6b"; MCL-Q221 answered (a) and built); **T6c1 done**
   2026-12-17 (design §6.33, §6.34); **T6c2 done** 2026-12-17 (T6c2a, T6c2b; design §6.35,
-  §6.36): **T6c done**; **next T6d** (the market: its five screens, cut again at its start with
-  the user).
+  §6.36): **T6c done**; **T6d1 in progress** (`map-client/e24-m6-t6d1`, 2026-12-17: the Trading
+  Post), then T6d2, T6d3.
 
 ### E24 M6 T7 — a whole game
 
