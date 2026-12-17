@@ -1636,3 +1636,11 @@ checked it, `cross-lane` into the adventure, server and town lanes' paths (the u
   week's rumour, a leader's guild values); `day-start-xl-144` +1.88 %, `random-play-economy-36`
   +0.02 %.
 - **Told:** the adventure, server and town lanes' inboxes (2026-12-17).
+- **Checks:** `cargo fmt`, workspace clippy (`-D warnings`); `verify --scope adventure --summary`
+  with no failing step but `check-lane` (cross-lane by design) and coverage's four regions of
+  `master`'s own `setup.rs` (the adventure TRAPS' known gap; a first run's `rumour.rs` return
+  region fixed); `check-lane --cross-lane` ok; the bench gate over all 46 adventure workloads
+  (four re-baselined, above; every other inside +2 %); the tests of `h3-protocol` (288),
+  `h3-server` (206; `tests/record.rs`' army-dialog hashes moved) and `h3-sim` (168); `h3
+  adventure verify` over the 183 goldens (the three shipped maps' with the original data);
+  `exe.py check` and `cited`. No `clients/` code changed.
