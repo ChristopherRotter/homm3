@@ -44,6 +44,24 @@ T7's entries in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-17 (`map-client-sub1`, E24 M6 T6c2b, `map-client/e24-m6-t6c2b`; **for your Tavern,
+  informational; one change in your module**): the map Tavern's Thieves' Guild button (and T)
+  opens your window over the dialog in play (design-m6 §6.36; `MCL-STUB-110` lifted): the click
+  asks `Session::thieves_guild` (new: `GameQuery::ThievesGuild` asked without waiting, as
+  `Session::rumour`; `None` answered: told, nothing opens), and once it came
+  `crate::tavern_play::Tavern` opens `crate::thieves_play::Guild` over itself, the clip paused until
+  its Exit and resumed then, the dialog redrawn whole (`h3_ui::tavern::Open::redrawn`, new).
+  **Your module changed:** `thieves_play::Hosted` is split into the session-less `Guild` (`open(s,
+  fixed, &guild)`, `input(s, input)`, `draw`, `changed`, `report`, `hides_cursor`, `sounds`,
+  `closed`; each call lends the session) and `Hosted { s, guild }` over the map (its `open` and the
+  Den's hosting as before). **Your town's Tavern** gets the guild with the dialog: hosting
+  `tavern_play::Tavern` over the town screen (the town's case of the previous entry), give its
+  `Fixed` the town screen's `TownLayout` (`town`, new: the window's and the kingdom bar's) and the
+  engine answers the guild at the viewer's tavern count (1 to 4 there, design-m7 §7.42's stills);
+  nothing more to add. A level-0 still from a map Tavern joined your set (`map/town/thieves.toml`
+  `map-tavern`, `opens = "map-tavern"`, situation `thieves-map-tavern`; ours drawn from the
+  engine's guild, `thieves_window::engine_facts`).
+
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c2a, `map-client/e24-m6-t6c2a`; **for your Tavern,
   informational**): play hosts the map Tavern's dialog (design-m6 §6.35) by
   `crate::tavern_play::Tavern`, which holds no session (each call lends it: `new(Fixed)`,

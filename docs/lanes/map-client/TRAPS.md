@@ -17,6 +17,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   callers of `scenario_condition_met`) opens GENRLTXT 7's box, and every later turn's start the
   days left's (ArrayTxt 128): a sequence that is not about them gives Red a town out of the way
   (the `seq-find-*` situations). A pile's `amount` is the map's: gold in hundreds.
+- **A standard town set has a Tavern** (E24 M6 T6c2b): an owned town with `buildings = "village"`
+  or `"fort"` has a Tavern in both games (TWN-SET-003), so its owner's Thieves' Guild is at level 1
+  at least; a viewer with none (a map Tavern's level 0) needs chosen buildings (`townhall`,
+  `citadel`, or `bits` without 6: `thieves-map-tavern`).
 - **A situation of one team alone ends at once in play** (E24 M7 T4d2, design-m7 §7.30): the
   engine's end check finds no enemy where every player is of one team (`teams`, `teams_in_map`)
   and play ends at the first command (Conquest, "the game is over"). An allied situation gives a
@@ -238,6 +242,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   the live part never adds a hero from the record; a hire's hero is given by the close's
   `Closing::after` (`engine::town_after`, as a town screen's come-out) with `note_come_out` for its
   walks, or it is drawn but cannot move.
+- **A window another hosted dialog opens needs a core without a session** (E24 M6 T6c2b,
+  design-m6 §6.36): a dialog holding `&mut dyn Session` cannot host one that keeps `&dyn Session`;
+  split the window into a session-less core lent the session at each call (`thieves_play::Guild`)
+  and a thin hosted wrapper over the map (`Hosted { s, guild }`).
+- **A nested window closed inside an input loses its samples unless moved** (E24 M6 T6c2b): move
+  its press samples and report lines into the host's before dropping it, or a press and release in
+  the same batch lose the sample.
 - **The town screen's close asks for no music** (E24 M7 T8b, design-m7 §7.63): the town's track
   plays on over the map until a hero's selection on another terrain, a click's walk's end or a
   key's step asks; asking for the map's track at the close emptied the music's queue (m7a's cut).

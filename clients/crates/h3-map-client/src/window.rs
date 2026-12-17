@@ -68,7 +68,8 @@ use h3_map_view::town::played;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, CastReject, ChestChoice, ChoiceKind,
     Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
-    Pos as WirePos, Rumour, SchoolChoice, SkillOffer, TownCommand, TownOffer, TownScreen,
+    Pos as WirePos, Rumour, SchoolChoice, SkillOffer, ThievesGuild, TownCommand, TownOffer,
+    TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -618,6 +619,18 @@ pub(crate) trait Session {
     /// # Errors
     /// The session's.
     fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
+        Ok(Some(None))
+    }
+    /// The Thieves' Guild the viewer may open now (`GameQuery::ThievesGuild`, TWN-TAV-007; E24 M6
+    /// T6c2b, design-m6 §6.36: asked at a map Tavern's dialog's Thieves' Guild button, the
+    /// engine's guild at the viewer's tavern count, level 0 where it owns no Tavern: a map Tavern
+    /// counts nothing): none outside the viewer's turn or without a Tavern of its own or a map
+    /// Tavern's decision open, and none without a host (each source but play's). Asked without
+    /// waiting, as [`Session::rumour`]: none outside while its answer has not come.
+    ///
+    /// # Errors
+    /// The session's.
+    fn thieves_guild(&mut self) -> Result<Option<Option<ThievesGuild>>, String> {
         Ok(Some(None))
     }
     /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
@@ -4121,23 +4134,28 @@ pub(crate) fn window(
                                 .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                         }
                         // A map Tavern's dialog (E24 M6 T6c2a), its clip from the installation's
-                        // videos or the repository's stand-in.
-                        HostedWindow::Tavern(_) => {
-                            let fixed = tavern_play::Fixed {
-                                layout: &layout,
-                                archives: &archives,
-                                tables: battle_tables,
-                                art: &tables.map,
-                                catalogue: &tables.texts,
-                                manifest,
-                                videos: crate::tavern::archives_of(&options.install),
-                                sod,
-                                player,
-                                bugs: options.bugs,
-                            };
-                            tavern_play::Hosted::open(&mut *s, fixed, host_ms(win))
-                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
-                        }
+                        // videos or the repository's stand-in; since E24 M6 T6c2b the Thieves'
+                        // Guild's window over it (the town's layout, read with the session).
+                        HostedWindow::Tavern(_) => match &town_tables {
+                            Some((_, town)) => {
+                                let fixed = tavern_play::Fixed {
+                                    layout: &layout,
+                                    town,
+                                    archives: &archives,
+                                    tables: battle_tables,
+                                    art: &tables.map,
+                                    catalogue: &tables.texts,
+                                    manifest,
+                                    videos: crate::tavern::archives_of(&options.install),
+                                    sod,
+                                    player,
+                                    bugs: options.bugs,
+                                };
+                                tavern_play::Hosted::open(&mut *s, fixed, host_ms(win))
+                                    .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                            }
+                            None => Err("no town tables for the tavern's Thieves' Guild".into()),
+                        },
                     };
                     match opened {
                         Ok(mut dialog) => {

@@ -209,6 +209,18 @@ fn the_hints_reach_the_screen_at_a_whole_redraw() {
 }
 
 #[test]
+fn a_window_closed_over_it_redraws_it_whole() {
+    // E24 M6 T6c2b: the guild's hint written, not shown, until the guild's window closes over the
+    // dialog; the item last entered kept.
+    let mut open = both();
+    assert!(open.hover(on(ON_THIEVES)));
+    assert_eq!(open.on_screen(), "");
+    open.redrawn();
+    assert_eq!(open.on_screen(), "Thieves' Guild");
+    assert!(!open.hover(on(ON_THIEVES)), "the same item");
+}
+
+#[test]
 fn an_offer_pressed_selects_it_and_recruits_hint_follows_the_slot() {
     let mut open = both();
     assert_eq!(open.press(on(ON_SECOND)), Answer::Changed);

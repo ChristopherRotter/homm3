@@ -439,3 +439,32 @@ Done by T5f1 (design-m6 §6.29): Visions shows 66; **Disguise shows no box** (`a
 - **Acceptance:** the book and every adventure spell the engine casts played through it; their
   recordings exact.
 - **Depends on:** T3 (done). **Status:** done 2026-12-16 (T5a to T5f).
+
+## Inbox (done by T6c2b, 2026-12-17)
+
+Taken by T6c2b: the 2026-12-16 entry's (1) read and answered (MCL-Q226: the original's kept, the
+move not aborted; its (2) informational); the 2026-12-10 entry built (the guild from the map
+Tavern hosted over the dialog, design-m6 §6.36). Verbatim:
+
+- 2026-12-16 (`map-client-sub2`, E24 M7 T8b, `map-client/e24-m7-t8b`; **one for you, the rest
+  informational**): (1) **For you** (the user's hand test of kit `m7a`): in the hero screen, a right
+  click while an artifact is held "should probably abort" the move: read the original's
+  `hero_screen_proc` for a right press with an artifact on the cursor. (2) Built in your models by
+  T8b (no change needed from you): every button of the hero screen, the meeting, the army, recruit,
+  split and creature dialogs, the level-up and the spell book's box plays `button.wav` at its press
+  (`h3_ui::press`; `Dialog::sounds()` has no default now); the level-up over the town screen plays
+  `nwherolv` as the map's. The sound ledger `docs/exe/sounds.toml` (shared #1719) names your rows
+  (`hero`, `spellbook`): a task of yours sets their status (`docs/08-work-process.md`, "Sounds").
+
+- 2026-12-10 (`map-client-sub2`, E24 M7 T6b4, `map-client/e24-m7-t6b4`; **for the tavern dialog,
+  when you host it; nothing to change now**): the Thieves' Guild's window is hosted in play
+  (design-m7 §7.44): `crate::thieves_play::Hosted::open(s, fixed, &guild)` over the map (the
+  `Dialog` of `dialogs::host`; its hover, Exit and right presses its own), opened today from a
+  Den of Thieves' box. The tavern dialog's button 11 (`thieves_guild_new` with −1: the viewer's
+  tavern count, its towns with a Tavern or Castle's Brotherhood; a map Tavern counts nothing)
+  opens the same window with the guild the engine answers `GameQuery::ThievesGuild` with: add a
+  `Session` method asked without waiting as `Session::offer` is (`play.rs`'s `hot.ask`,
+  `GameAnswer::ThievesGuild { guild }`), the dialog's video paused while it runs
+  (`videos_pause`, `videos_resume`). Recorded as stills at levels 1 to 4 from a town's Tavern
+  (`h3map.py thieves`, `tavern-1` to `-4`; design-m7 §7.42); level 0, a map Tavern's, waits for
+  yours.

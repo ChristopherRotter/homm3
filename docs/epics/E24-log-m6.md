@@ -1760,3 +1760,63 @@ T6c1b's).
   (coverage 100 %); `check-lane` ok (map-client 12 files, common 4, not cross-lane); `verify
   --scope map-client --with-original-data` with no failing step (exit 2 by design).
 - **Left:** design-m6 §6.35's "Left"; T6c2b (the guild's button at level 0, `MCL-STUB-110`) next.
+
+### M6 T6c2b — the Thieves' Guild from the map Tavern's dialog (2026-12-17)
+
+On `map-client/e24-m6-t6c2b` (`master` eb31408, T6c2's second part). One worker agent built,
+recorded, played and checked it; the lead opens the pull request and writes the closing docs. No
+engine change: `GameQuery::ThievesGuild` (protocol v74, TWN-TAV-007) answers the level-0 guild
+while the viewer's open decision is a map Tavern's and it owns no Tavern.
+
+- **Built** (design-m6 §6.36, *provisional* where marked): `Session::thieves_guild`
+  (`GameQuery::ThievesGuild`, asked without waiting as the rumour; play's `Viewed`); M7's
+  `crate::thieves_play::Hosted` split into the session-less `Guild` and `Hosted` over the map (the
+  Den's hosting unchanged); `crate::tavern_play`: the guild's button and T ask the session, the
+  window opened over the dialog once it came (`Guild::open`, the mouse's point its first input,
+  *provisional*), the clip paused until its Exit and resumed then, the dialog redrawn whole at its
+  close (`h3_ui::tavern::Open::redrawn`, common, additive, *provisional*), its hover, Exit and right
+  presses, samples, report lines and hidden cursor its own, `None` answered told; `Fixed::town`
+  (the town's layout, from play's `town_tables`); **`MCL-STUB-110` lifted**. The harness:
+  `h3map.py thieves`'s `opens = "map-tavern"` (`thieves_guild_button`), the situation
+  `thieves-map-tavern` (`tavern-red`'s map with Red's town of chosen buildings: an owned town's
+  standard set has a Tavern, which gives level 1); `h3-map-view thieves` draws a map Tavern's still
+  from the engine's guild (`thieves_window::engine_facts`: the engine's level, columns and places
+  checked against the kept part's).
+- **Recorded:** the still `map-tavern` (`map/town/thieves.toml`, digest 61d41c0eef657614): one
+  still, the window at level 0 (two rows, no part; four hovers), **exact twice** (`new`, then
+  `ok`, the kept part the same); ours from the engine's guild `exact` (`drawn --only
+  thieves-map-tavern`), its digest recorded (`same` after). Wine with the battle, shell and tavern
+  video archives; a disk ballast (free bytes modulo 4 GiB to 1 GiB).
+- **Played:** `clients/map/games/tavern.window.txt` (`--drawn-cursor`) moved to the still's
+  situation and extended: the guild's button opens the level-0 window over the dialog (the clip
+  paused), the flag's and Exit's hovers, Exit back to the dialog (its clip running), T and Enter
+  the same; then T6c2a's Cancel, held hero screen and hire (Synca on the Tavern's entrance, two
+  heroes, 17 500 gold). Two runs, the same game (final hash 0x3171e0722929f3ce): **53 of 53
+  frames read back exact, 62 of 62 made afresh the same, 53 of 53 changes the headless loop's**
+  (the second 54, 63, 54 of as many).
+- **Sounds:** none of the window's own nor of the button's case (`scripts/exe.py sounds`); the
+  guild's button's and the window's Exit's press `button.wav` through `h3_ui::press`; the ledger's
+  `button_press` row names the hosting.
+- **Told:** `sub2/QUEUE.md`'s inbox (the session-less `Guild`, the town's Tavern's guild with the
+  dialog). `MCL-STUB-110` lifted and `MCL-STUB-7` narrowed in `docs/stubs.toml`.
+- **Checks:** `cargo fmt`, the clippy of `h3-ui` and `h3-map-client` (`-D warnings`); the tests of
+  `h3-ui` (277: `a_window_closed_over_it_redraws_it_whole`) and `h3-map-client` (200: play's
+  server seat asking the guild); `test_h3map.py` (96: `ThievesStills` with the map Tavern's
+  entries); `h3map.py drawn --only thieves-map-tavern` (`exact`, `same`); `h3map.py drawn` in full
+  not run (no other still's drawing changed); `scripts/exe.py sounds --check`;
+  `verify-once.sh clients --base origin/master`: `verify-once: clients verified (sandbox) code
+  cb1268235dcf37795fbdd92b5d7d7d87b061c217 on 7c8c0be49746c1646325bcc2e0e4c5ae38256003`
+  (coverage 100 %); `check-lane` ok (map-client 15 files, common 7, not cross-lane); `verify
+  --scope map-client --with-original-data` with no failing step (exit 2 by design).
+- **The inbox's reading (MCL-Q226, by the lead with a reading agent):** sub2's 2026-12-16 entry
+  (1), the user's hand test of kit `m7a` ("a right click with an artifact held should probably
+  abort"): `hero_screen_proc` read again at every right press with `held_artifact` set (design-m6
+  §6.12, `map.toml`): the original does not abort; ours was the same. **Answered (a) by the user:
+  the original's kept.** The test `with_an_artifact_held_the_other_presses_take_nothing` now
+  asserts the artifact still held after a right press and release, a kingdom row's quick view and
+  a press on no item. Both inbox entries taken moved to `QUEUE-ARCHIVE.md`.
+- **After the reading's test** (the lead): `verify-once.sh clients --base origin/master` again,
+  the full run: `verify-once: clients verified (sandbox) code
+  f07b6572b02bc6df17f2a36ed37a748264f49db5 on 5f6ed5694c8e80907bf78847907c54d901e56bee`.
+- **Left:** design-m6 §6.36's "Left" (the return to the dialog recorded against the original; the
+  town's Tavern, M7).

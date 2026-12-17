@@ -1,16 +1,22 @@
-# E24 M6 T6c2a (design-m6 §6.35): a map Tavern's dialog in play, on the tavern set's `tavern-red`
-# situation (Red's Knight below the entrance (10, 9) of a Tavern anchored at (11, 9), Normal's
-# 20 000 gold; play's game draws its own two offers and rumour): write its map with `h3-map-view
-# situation map/tavern/tavern-red.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
-# clients/map/games/tavern.window.txt --map <m>.gz --drawn-cursor`. Up toward the entrance: the
+# E24 M6 T6c2a (design-m6 §6.35), extended by T6c2b (§6.36): a map Tavern's dialog in play, since
+# T6c2b on the Thieves' Guild still's `thieves-map-tavern` situation (the tavern set's `tavern-red`
+# map, Red's Knight below the entrance (10, 9) of a Tavern anchored at (11, 9), with Red's town
+# built without a Tavern, Blue's two towns and hero, Green's two heroes; `tavern-red`'s own town has
+# the standard set's Tavern, which gives the guild level 1; play's game draws its own two offers
+# and rumour): write its map with `h3-map-view situation
+# map/town/situations/thieves-map-tavern.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py
+# run clients/map/games/tavern.window.txt --map <m>.gz --drawn-cursor`. Up toward the entrance: the
 # engine's `Decision::Tavern` hosted over the map, its rumour asked (`GameQuery::Rumour`), its clip
-# running; Recruit's and the guild's hints shown at once (play's fixed profile, MCL-Q224); the
-# guild's button and T open nothing (MCL-STUB-110); Cancel: the engine's `Close`. Up again: the
-# second offer selected, the first's view-only hero screen held by the right button (the clip
-# paused), released; Enter: the engine's `Hire` of the first offer,
-# the hired hero on the Tavern's visitable tile, two heroes in the list, 17 500 gold on the bar.
+# running; Recruit's and the guild's hints shown at once (play's fixed profile, MCL-Q224). The
+# guild's button: its `GameQuery::ThievesGuild` asked, the window at level 0 (no Tavern of Red's: a
+# map Tavern counts nothing) over the dialog, the clip paused; Exit's hint; Exit: the dialog again,
+# its clip resumed; T: the window again, Enter its Exit. Cancel: the engine's `Close`. Up again:
+# the second offer selected, the first's view-only hero screen held by the right button (the clip
+# paused), released; Enter: the engine's `Hire` of the first offer, the hired hero on the Tavern's
+# visitable tile, two heroes in the list, the price off the gold on the bar.
 # Points at scale 1 (the dialog at (202, 48)): the portraits (303, 379) and (393, 379), Recruit
-# (522, 430), the guild (256, 491), Cancel (544, 491), the price (522, 360).
+# (522, 430), the guild (256, 491), Cancel (544, 491), the price (522, 360); the guild's window's
+# Exit (771, 576), its first row's first flag (277, 50).
 
 # the cover's box ("Red's turn.")
 wait 3
@@ -30,12 +36,30 @@ shot hover-recruit
 move 256 491
 wait 1
 shot hover-thieves
-# The guild's button and T: nothing opens (MCL-STUB-110)
+# The guild's button: its window at level 0 over the dialog (the clip paused)
 click 256 491
-wait 1
-key t
-wait 1
+wait 1.5
 shot thieves
+# Its hovers: the first row's first flag (none), Exit's
+move 277 50
+wait 1
+shot thieves-flag
+move 771 576
+wait 1
+shot thieves-exit-hint
+# Exit: the dialog again, its clip running from its next frame
+click 771 576
+wait 1.5
+shot thieves-closed
+wait 0.5
+shot thieves-clip
+# T: the window again; Enter, its Exit's key
+key t
+wait 1.5
+shot thieves-key
+key Return
+wait 1.5
+shot thieves-key-closed
 # Cancel: closed
 click 544 491
 wait 1.5
