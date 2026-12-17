@@ -58,34 +58,34 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x573343f88e27eb40",
-    "0x2b2d0d1d195eb736",
-    "0x6a399ea8cd53af69",
-    "0xc7f9144bda8576ae",
-    "0xdb66d88b7249b0cd",
-    "0xa5ebdbf1fb2340e1",
-    "0x2faeb37b1f23f583",
-    "0x9cc06d3e18a5690e",
-    "0x3d5c0b43da4ea379",
-    "0xa2083c6280d3a34c",
-    "0x7b8881c5f7ec9617",
-    "0xd1c1b99103e6e1a9",
-    "0x3a4b194c0090ae1c",
-    "0xc90cfa48e972dbe1",
-    "0x548837aee3d74fb5",
-    "0x1ecb827a12f8441d",
-    "0x7994df3eaed7eec2",
-    "0xfe872b09bd4d6d1f",
-    "0x9f5f81819489d895",
-    "0x8026f1ce4545b4c1",
-    "0x4afd2406fe146c40",
-    "0x871aa1debb9bc508",
-    "0x4d6873ed0036b2c7",
-    "0x5c88c6b105af78b4",
-    "0xd5529ffb1408607e",
-    "0x8ecd7871ae6ca3e2",
-    "0xc9017415df1a3275",
-    "0x41a6af8764bd32eb",
+    "0xd09b0ddfa612a253",
+    "0x109a3f2688992511",
+    "0xd0cd065c369dd342",
+    "0x72e730e50d88adc5",
+    "0x182f302979d9a98a",
+    "0x9054bcd5754a0dda",
+    "0x39a9f23ef779b684",
+    "0xa499ca65337facd4",
+    "0xa61e40b2568c6cb3",
+    "0xba5cb6894d9bc6c6",
+    "0x8152744d4cf42b0d",
+    "0x4e37b5af97a760e7",
+    "0x50a00a61823c29b6",
+    "0xfbb624036f1b002b",
+    "0x2358b37b25c0732a",
+    "0x774df7fafe0a62aa",
+    "0x1e4ef13016d938e1",
+    "0xf68dc11705284504",
+    "0x4195b2735b036e3e",
+    "0x947e4062f8d603ca",
+    "0x284f0395d326d6cf",
+    "0x7060dc4f603b14d3",
+    "0x114dc444266cf8b4",
+    "0xd5609218c5a88247",
+    "0x5071432fa68768cd",
+    "0xf7987bd625358199",
+    "0x9f5d72379ffe86b6",
+    "0x57cfff93a8fc637c",
 ]
 
 [replay]
@@ -109,24 +109,24 @@ packs = [
 ]
 profile = "base:faithful"
 ruleset_hash = "0xb2c741512b0dece8"
-adventure_ruleset_hash = "0x809c12f5d665748d"
+adventure_ruleset_hash = "0x198d4093ad637472"
 town_ruleset_hash = "0xfb958b4a7a88cfd7"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 49
+game_state_hash_version = 50
 adventure_state_hash_version = 36
 checkpoint_every = 2
 
 [map]
 path = "fixtures/maps/e09-builds-36.h3m"
 hash = "0x36e954b6f38638d8"
-import_version = 40
+import_version = 41
 
 [result]
 day = 29
-final_hash = "0x451994282f75718a"
+final_hash = "0x393f657a0fff0f63"
 
 [[players]]
 colour = 0

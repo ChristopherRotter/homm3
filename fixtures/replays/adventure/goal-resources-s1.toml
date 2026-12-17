@@ -25,24 +25,24 @@ packs = [
 ]
 profile = "base:faithful"
 ruleset_hash = "0xb2c741512b0dece8"
-adventure_ruleset_hash = "0x809c12f5d665748d"
+adventure_ruleset_hash = "0x198d4093ad637472"
 town_ruleset_hash = "0xfb958b4a7a88cfd7"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 49
+game_state_hash_version = 50
 adventure_state_hash_version = 36
 checkpoint_every = 5
 
 [map]
 path = "fixtures/maps/e10-goal-resources-36.h3m"
 hash = "0x42bb8fdc0b88741e"
-import_version = 40
+import_version = 41
 
 [result]
 day = 2
-final_hash = "0x74e389eb14d2c02b"
+final_hash = "0x2dd6189f311b4404"
 
 [[players]]
 colour = 0
