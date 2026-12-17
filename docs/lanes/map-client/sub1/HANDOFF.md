@@ -81,10 +81,12 @@ lane HANDOFF's (three sessions).
   (`h3_ui::tavern`, `h3_map_view::tavern`, `hero::tavern` with `Screen::view_only`, `h3map.py
   tavern`, `TAVERN.BIK` on its measured clock; thirteen recordings exact twice; the town's visitor
   case a parameter for M7, sub2 told; MCL-Q224, MCL-Q225 answered (b) for play; design §6.34).
-  **Next: T6c2** (the map Tavern in play: the queue's entry and §6.34's "What T6c2 needs"). The
-  sandbox needs `original-data/tavern-videos.vid` (on the user's PC: `TAVERN.BIK` alone, cut from
-  their `VIDEO.VID`) staged, and `H3_VIDEOS` naming it beside the battle and shell archives for
-  Wine's setup.
+  **T6c2** (the map Tavern in play) cut with the user at its start 2026-12-17, the guild's button
+  the seam (the queue's entry): **T6c2a in progress** (branch `map-client/e24-m6-t6c2a`: the
+  dialog in play, the guild's button a stub `MCL-STUB-110`), then **T6c2b** (the guild's button
+  at level 0). The sandbox needs `original-data/tavern-videos.vid` (on the user's PC: `TAVERN.BIK`
+  alone, cut from their `VIDEO.VID`) staged, and `H3_VIDEOS` naming it beside the battle and
+  shell archives for Wine's setup.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -94,12 +96,20 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** the lane's T6c1 (`map-client/e24-m6-t6c1`, label `cross-lane`) and the
-  shared **#1730** (ADR-0017 point 9: protocol v149, game state hash v51), which merges first
-  (#1726 and #1729 merged). Watch both until they merge; then correct this line.
+- **Open pull requests:** none (T6c1's #1731 and the shared #1726, #1729, #1730 merged
+  2026-12-17).
 
 ## Recent sessions
 
+- **2026-12-17 evening, M6 T6c2a** (from 15:57; **in progress**). The PC's originals staged
+  first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`);
+  #1730 and #1731 found merged (`master` d30eef7, CI green); the clients baseline verified there
+  (light gates); Wine set up with the three video archives. **T6c2 cut by the user** at the
+  guild's button (four offered: T6c2a now, whole, T6c2a with the inbox's right-click reading,
+  the guild first). One worker agent builds T6c2a (design §6.35, the log's "M6 T6c2a"); the lead
+  opens the pull request and writes the closing docs. If the server stops, resume the worker with
+  `SendMessage` to its id. A slip at the start: `git log` and `status` in the user's repo folder
+  (no new lock: checked at once).
 - **2026-12-17, M6 T6c1** (from 23:39 on 12-16 to ~16:00; four server stops, each worker
   resumed with `SendMessage`). The PC's originals staged first, plus a one-clip
   `original-data/tavern-videos.vid` cut from the user's `VIDEO.VID` (`TAVERN.BIK`, 876 388 bytes,
@@ -127,13 +137,3 @@ lane HANDOFF's (three sessions).
   the adventure inbox told). The disk filled twice (`clients/target/llvm-cov-target` and the
   `incremental` dirs deleted each time). A slip at the start: `git log`, `status` and `branch`
   ran in the user's repo folder (no lock left: checked at once).
-- **2026-12-15 night to 12-16, M6 T5f2** (the PC's originals staged first, then offline; #1702
-  had merged; the clients baseline from 23:05). **Taken whole by the user** (four offered:
-  three, two by spell, the engine first, whole); the targets by a new `GameQuery` (three
-  offered: the query, a `Host` read with the wire stubbed, the book's answer). One worker agent
-  built it; the session's server stopped after 1 h 40 min overnight (the engine, play, the
-  recording and the window game pushed; the docs on disk) and the worker was resumed from its
-  transcript at 09:15 (about 3 h more, two `master` merges: the protocol v143 and v144 taken
-  meanwhile, v145 kept). The quirk flag's registry is shared: a `shared/` pull request (#1713)
-  beside the lane's. A slip at the start: `git log` and `status` ran in the user's repo folder
-  (no lock left: checked at once).
