@@ -61,7 +61,7 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
   user's consent; **changed in your paths, for your review; nothing to do**): the tavern's rumour
   (design-m6 §6.33; GAM-RUM-001 to -005). In your paths: `crates/h3-cli/src/ai/census.rs`
   (`GameSetup::rumours: 0` in its literal) and the two bot reports' `engine.adventure` line
-  (`0x198d4093ad637472`, the adventure part v36; nothing else moved). The env's observation and
+  (`0x198d4093ad637472`, the adventure part v37; nothing else moved). The env's observation and
   action encoding are unchanged: the rumour is a query to a human player whose tavern may open,
   drawn from its own stream (`StreamId::RUMOURS`), so no game's course moves; a world
   (`GameState::world`) holds no rumour.

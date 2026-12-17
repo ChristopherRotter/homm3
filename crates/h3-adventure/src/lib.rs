@@ -125,6 +125,7 @@ pub use state::{
     StaticMap, StaticTile, StockEntry, TradeOffer, VisitMarks, Visits, WalkPlan, Weekly,
     WhirlpoolTile, WorldShown, hire_price,
 };
+pub use state::{FlatObject, SightKind, WorldGround, WorldSight, WorldView};
 pub use town::{TavernVisit, TownHeroError, TownHeroMove, TownReveal};
 pub use visions::VisionsReach;
 
@@ -222,7 +223,9 @@ pub const ADVENTURE_STATE_HASH_VERSION: u32 = 36;
 /// of Darkness's (tags 58 and 59, each with its radius). v35 (E12 T28a, E12's increment 3 design
 /// note §42, §43): the four information spells' bindings (codes 6 to 9), Visions' least radius
 /// after the most boats in `[params.spells]`, then the Visions creatures (their number, then each).
-/// v36 (E24 M6 T6c1a, the map-client sub-lane's, `cross-lane`; design note `E24-design-m6.md`
-/// §6.33): last the rumours' parameters (0 for none, else 1, the texts' rows, the three weights,
-/// the leader's chance and tries, the direction's chance, the two regions' bounds).
-pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 36;
+/// v36 (E12 T34a, E12's increment 3 design note §48, decision 74): last the flat object types
+/// (`[adventure_flat]`: their number, then each handle). v37 (E24 M6 T6c1a, the map-client
+/// sub-lane's, `cross-lane`; design note `E24-design-m6.md` §6.33): last the rumours' parameters
+/// (0 for none, else 1, the texts' rows, the three weights, the leader's chance and tries, the
+/// direction's chance, the two regions' bounds).
+pub const ADVENTURE_RULESET_HASH_VERSION: u32 = 37;

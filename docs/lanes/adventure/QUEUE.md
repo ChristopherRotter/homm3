@@ -16,7 +16,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
   may open), `h3_adventure::RumourParams` (`[params.rumours]` in `packs/base/adventure.toml`),
   `GameSetup::rumours` (the map's rumours by count, `h3_map`'s import), the call in
   `state/day.rs` after the adventure's week step. Versions moved: **game state hash v50** (the
-  hero pool's rumour block), **map import v41**, **adventure ruleset part v36** (content hash in
+  hero pool's rumour block), **map import v41**, **adventure ruleset part v37** (content hash in
   the goldens' and the bots' headers re-recorded); the adventure state hash and replay format
   unchanged. MCL-Q223 (3) amends E09 decision 284 (the Grail's region and level, or its terrain,
   never its place). `TWN-STUB-25` (E12's) lifted. ADR-0017 points 2, 4, 9 and

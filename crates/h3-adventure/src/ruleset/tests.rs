@@ -425,7 +425,7 @@ fn the_hash_is_stable_and_sees_every_part() {
         edit(|p| {
             pack(p, "u").terrain_walkers = vec![walker("t:imp", "t:grass", "u:swamp")];
         }),
-        // E24 M6 T6c1a (v36): the rumours' parameters, and each of them.
+        // E24 M6 T6c1a (v37): the rumours' parameters, and each of them.
         edit(|p| pack(p, "t").params.as_mut().unwrap().rumours = Some(rumours())),
         edit(|p| {
             let mut changed = rumours();

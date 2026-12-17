@@ -143,7 +143,7 @@ impl AdventureSpell {
     /// Whether the game casts the behaviour on the map once bound (GAM-SPL-001): every one but
     /// View Earth and View Air, bound since the part v35 (E12 T28a) but refused as not cast on
     /// the map (`MapCastError::NotOnMap`) and left out of the listing's sources
-    /// ([`super::AdventureRuleset::cast_sources`]) until their views land at E12 T34 (increment
+    /// ([`super::AdventureRuleset::cast_sources`]) until their views land at E12 T34b (increment
     /// 3's design note §48); Visions and Disguise cast since E12 T28b (their day levels, §42).
     // stub: ADV-STUB-19
     pub const fn cast_on_map(self) -> bool {

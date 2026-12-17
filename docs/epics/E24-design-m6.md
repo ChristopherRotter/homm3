@@ -2689,7 +2689,7 @@ level, or the tile's terrain, never a column, a row or a tile.
 **The model as built** (GAM-RUM-001 to -005; `crates/h3-game/src/rumour.rs`):
 
 - **Data** (ADR-0006): the adventure part's `[params.rumours]` (`h3_adventure::RumourParams`,
-  adventure ruleset part v36): `texts` 256, `odds` [32, 33, 35], `leader` 79, `leader_tries` 200,
+  adventure ruleset part v37): `texts` 256, `odds` [32, 33, 35], `leader` 79, `leader_tries` 200,
   `direction` 50, `regions` [33, 66]; none, no rumour (the test packs). The map's rumours by count,
   `GameSetup::rumours` (map import v41; the client reads the texts from the map file).
 - **State:** `Rumours` (the rumours' stream, the rumour, a used flag per text row and per map

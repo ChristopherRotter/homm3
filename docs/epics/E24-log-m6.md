@@ -1629,7 +1629,7 @@ checked it, `cross-lane` into the adventure, server and town lanes' paths (the u
   `GameSetup::rumours` (the import), `GameQuery::Rumour` and `GameAnswer::Rumour` on the wire;
   `StreamId::RUMOURS` (9) in `shared/e24-m6-t6c1` (merged into the branch so that it builds), with
   ADR-0017 points 2, 4, 9 and `docs/06-security.md`. `TWN-STUB-25` lifted; no stub added.
-- **Versions:** protocol v147, game state hash v50, map import v41, adventure ruleset part v36
+- **Versions:** protocol v147, game state hash v50, map import v41, adventure ruleset part v37
   (content hash `0x198d4093ad637472`); 183 adventure goldens re-recorded (only hash and version
   lines moved) and the two bot reports' engine line. **Bench:** `day-start-towns-36` +8.17 %
   and `month-start-builds-36` +3.98 % against master in the same sandbox, re-baselined (the

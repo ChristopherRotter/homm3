@@ -21,8 +21,8 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x397c5c1dec86fb8e",
-    "0x0a7bc9b3fcdcf400",
+    "0xa543207371a0f0c1",
+    "0xe033f71272346a29",
 ]
 
 [replay]
@@ -46,24 +46,24 @@ packs = [
 ]
 profile = "base:faithful"
 ruleset_hash = "0xb2c741512b0dece8"
-adventure_ruleset_hash = "0x198d4093ad637472"
+adventure_ruleset_hash = "0x4a1e0dd1a4355b3c"
 town_ruleset_hash = "0xfb958b4a7a88cfd7"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 50
+game_state_hash_version = 49
 adventure_state_hash_version = 36
 checkpoint_every = 10
 
 [map]
 path = "original-data/install/Maps/Adventures of Jared Haret.h3m"
 hash = "0xb135bdd96c505ee8"
-import_version = 41
+import_version = 40
 
 [result]
 day = 7
-final_hash = "0x0a7bc9b3fcdcf400"
+final_hash = "0xe033f71272346a29"
 
 [[players]]
 colour = 0

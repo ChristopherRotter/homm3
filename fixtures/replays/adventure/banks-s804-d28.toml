@@ -592,29 +592,29 @@ commands = [
     "1 end-turn",
 ]
 checkpoints = [
-    "0x45c6713645536fb2",
-    "0x8a16be1b1ef74f87",
-    "0x458de3b269faf3db",
-    "0xaf7312ec06950a84",
-    "0xeb5682dfa64ec2a2",
-    "0xa8541da01b656d1f",
-    "0xe2a2fcb3277a04eb",
-    "0x05e0924fb77a5559",
-    "0x28ed5831b814a1d4",
-    "0x99c16c781b6b5726",
-    "0x5e2c88f95753bbf0",
-    "0x6583f944952a8668",
-    "0x6d8fd60c499dc021",
-    "0xbf630ea46b377255",
-    "0xb7d62fc47e2fbf15",
-    "0x692c8b39727b4b67",
-    "0x9ffc943e580718d5",
-    "0x3a37ae541c7b9356",
-    "0x95d1874935855833",
-    "0x45c421629e097a01",
-    "0x0cc86df1730dc9ed",
-    "0x3a337b6c04d65e08",
-    "0xc3c92d1d329225bd",
+    "0xa009ff6f11334180",
+    "0xb51cb16a67560be1",
+    "0xa4246ecb5da5194b",
+    "0x2da15861342561c4",
+    "0xa74757895a92ac82",
+    "0xe222b48e0379aa27",
+    "0x4305208d8930baa0",
+    "0xc3b3a574a7dca4c2",
+    "0xd31622067e8f926f",
+    "0x2a1ac5268f9cc579",
+    "0xf619a875f52b7f75",
+    "0x4af331b662a066bd",
+    "0xde73d7e169451b7c",
+    "0x6168e31b67fbc9d0",
+    "0x1d0f8e09791feba8",
+    "0x5ab685398e5736ea",
+    "0xfa82be67b777fbb4",
+    "0xc95946b07d7eddbf",
+    "0x55991e44c8cf7fbe",
+    "0x24cb03e6ebef117e",
+    "0xf4b1424302c66ea2",
+    "0x922c3d38baabca82",
+    "0xc1c09d70779acdc7",
 ]
 
 [replay]
@@ -639,24 +639,24 @@ packs = [
 ]
 profile = "base:faithful"
 ruleset_hash = "0xb2c741512b0dece8"
-adventure_ruleset_hash = "0x198d4093ad637472"
+adventure_ruleset_hash = "0x4a1e0dd1a4355b3c"
 town_ruleset_hash = "0xfb958b4a7a88cfd7"
 rng = "xoshiro256starstar+splitmix64"
 rng_version = 1
 hash = "fnv1a64-le"
 hash_version = 1
-game_state_hash_version = 50
+game_state_hash_version = 49
 adventure_state_hash_version = 36
 checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e08-banks-36.h3m"
 hash = "0xda3dd80d4aa94083"
-import_version = 41
+import_version = 40
 
 [result]
 day = 29
-final_hash = "0x22c86a0e46bbd105"
+final_hash = "0xef80beb31f5f599b"
 
 [[players]]
 colour = 0
