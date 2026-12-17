@@ -921,7 +921,8 @@ impl AdventureEvent {
                 | AdventureEventKind::ObeliskVisited { .. }
                 | AdventureEventKind::ObjectKnown { .. }
                 | AdventureEventKind::BoatCreated { .. }
-                | AdventureEventKind::BoatScuttled { .. } => self.kind,
+                | AdventureEventKind::BoatScuttled { .. }
+                | AdventureEventKind::WorldViewed { .. } => self.kind,
             },
             seen_by: alone,
         })

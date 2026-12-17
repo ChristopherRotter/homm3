@@ -11,8 +11,7 @@
 //! View Air) are bound since the part v35 (E12 T28a; increment 3's design note §42), with Visions'
 //! least radius in `[params.spells]` and the creatures that give Visions' top level in
 //! `[adventure_visions]` (§43); Visions and Disguise cast since E12 T28b (their day levels,
-//! §42), View Earth's and View Air's casts refused until their views land
-//! ([`AdventureSpell::cast_on_map`], `ADV-STUB-19`).
+//! §42), View Earth and View Air since E12 T34b (their world views, §48).
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::string::String;
@@ -138,16 +137,6 @@ impl AdventureSpell {
             | Self::Disguise
             | Self::ViewAir => false,
         }
-    }
-
-    /// Whether the game casts the behaviour on the map once bound (GAM-SPL-001): every one but
-    /// View Earth and View Air, bound since the part v35 (E12 T28a) but refused as not cast on
-    /// the map (`MapCastError::NotOnMap`) and left out of the listing's sources
-    /// ([`super::AdventureRuleset::cast_sources`]) until their views land at E12 T34b (increment
-    /// 3's design note §48); Visions and Disguise cast since E12 T28b (their day levels, §42).
-    // stub: ADV-STUB-19
-    pub const fn cast_on_map(self) -> bool {
-        !matches!(self, Self::ViewEarth | Self::ViewAir)
     }
 
     /// Whether the behaviour reads `[params.spells]` (Summon Boat's most boats, the window of

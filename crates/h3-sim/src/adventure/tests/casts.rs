@@ -28,7 +28,8 @@ const BLUE: PlayerId = PlayerId::new(1);
 
 /// The ten adventure spells' keys in the original packs, in `AdventureSpell::ALL`'s order (the
 /// entries' order within a slot; the four information spells' since E12 T28a, encoding v31,
-/// never legal while the game refuses their casts, `ADV-STUB-19`).
+/// each legal once the game casts it: Visions and Disguise since E12 T28b, View Earth and View
+/// Air since E12 T34b).
 const SPELLS: [&str; CAST_SPELLS] = [
     "base:summon_boat",
     "base:scuttle_boat",

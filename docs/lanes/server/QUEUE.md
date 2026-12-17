@@ -8,6 +8,17 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-17 (the adventure lane, E12 T34b, `adventure/e12-t34b`, `cross-lane` with the user's
+  consent; **changed in your crate, for your review; nothing to build**): **protocol v147**,
+  View Earth's and View Air's world view (ADV-INF-010, -011; E12 decision 76):
+  `AdventureEvent::WorldViewed { hero, spell, mastery, view }` (`wire::game::world`: `WorldSpell`,
+  `WorldView`, `WorldSight`, `SightKind`, `WorldGround`, `FlatObject`, `WorldPictures`,
+  `WorldObject`). The engine's event holds no view: `session::game::told_events` builds it for the
+  viewer from the game after the command (`viewed`, beside the score and the texts: the cast
+  changes nothing it reads) and adds `Painter::world`'s pictures of Expert Earth's ground (kept by
+  nobody, as the puzzle's). `map::game::world_view` packs the ground as the pictures are packed
+  (`pack_pictures` now generic). The fold changes nothing. Tests: `tests/game_world.rs` (new),
+  `game_event.rs`' round trip. `docs/06-security.md`'s line for it is T35's (`shared/`).
 - 2026-12-16 (the adventure lane, E12 T32, `adventure/e12-t32`, `cross-lane` with the user's
   consent; **changed in your crates, for your review; nothing to build**): **protocol v146**, the
   hero quick view (ADV-INF-007, GAM-TEM-004 amended): `wire::game::HeroQuickView` (`level` 0 to 2,

@@ -4914,8 +4914,12 @@ fn landing(
     path: &[TilePos],
     events: &[GameEvent],
 ) -> Result<(TilePos, bool), TestCaseError> {
+    // (E10 T4) The command's check may then defeat a player, whoever moved (GAM-END-001, -003;
+    // a player seven days without a town, `DaysOut`): its `PlayerDefeated` and what follows (its
+    // objects freed, its heroes removed) are not the move's (E12 T34b met it on a new course).
     let kinds: Vec<AdventureEventKind> = events
         .iter()
+        .take_while(|e| !matches!(e, GameEvent::PlayerDefeated { .. }))
         .filter_map(|e| match e {
             // The movement changes come last (SRV-Q26 (b)), then since E08 T115a the bonuses':
             // `view.rs`' `check_told` reads them; since E24 M5 T11b a sighting comes with its

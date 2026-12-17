@@ -1,7 +1,8 @@
 //! View Earth and View Air's world view (ADV-INF-010, ADV-INF-011; E12 T34a, E12's increment 3
 //! design note §48, decisions 73 to 75): what the original's view of the world shows a caster's
-//! owner of the tiles its team has not explored, built from the state alone, kept nowhere. Nothing
-//! reads it before E12 T34b (the cast, its event and the wire; `ADV-STUB-19` until then).
+//! owner of the tiles its team has not explored, built from the state alone, kept nowhere. Since
+//! E12 T34b the cast tells it as [`crate::AdventureEventKind::WorldViewed`], which holds no view:
+//! its teller builds it here after the command (decision 76; the session, `h3_protocol`).
 //!
 //! The original (`view_world_run` 0x5FBF90 sets the six kind flags by the spell and the mastery;
 //! `view_world_draw` 0x5FC4C0's passes, read at T34a): a tile's symbol by the tile's class and
@@ -9,7 +10,7 @@
 //! entrance stands for the tile; at Expert Earth every unexplored cell's terrain, river and road,
 //! its flat templates of any class and its decorations (0x5FA1E0, 0x5F9220, 0x5F95B0, 0x5F9ED0,
 //! 0x5F8BE0, 0x5F82E0). The decorations stay pictures, which the engine keeps none of (the
-//! session tells the scenery of the shown tiles, T34b).
+//! session tells the pictures of the shown ground, T34b).
 
 use alloc::vec::Vec;
 

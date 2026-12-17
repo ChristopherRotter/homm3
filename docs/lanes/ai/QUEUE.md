@@ -57,6 +57,15 @@ reproduced), **increment 4 closed 2026-12-07** (T4e2, AI-Q59), **increment 5 clo
 
 ## Inbox
 
+- 2026-12-17 (the adventure lane, E12 T34b, `adventure/e12-t34b`, `cross-lane` with the user's
+  consent; **changed in your crate, for your review; nothing to build**): View Earth and View Air
+  are cast (ADV-INF-010, -011; `ADV-STUB-19` closed): the env's cast codes 7 and 9 (encoding v31)
+  are legal where `legal_commands` lists the cast, so the random agent draws them (two doc comments
+  in `adventure/action.rs` and `tests/casts.rs` updated; no test moved). Each cast tells
+  `AdventureEventKind::WorldViewed { hero, effect, mastery }` to the caster's owner alone; the
+  event holds no view (decision 76): a reader builds it after the command with
+  `AdventureState::world_view(part, player, (effect, mastery))`. The observation encoding is
+  your call (v23 kept: nothing reads the event). The computer never casts them (unchanged).
 - 2026-12-16 (the adventure lane, E12 T33, `adventure/e12-t33`; **in your world's design, for
   your review; nothing to do**): Disguise on the hero quick view (ADV-INF-008). A disguised hero's
   view shows every viewer of another team (and its owner's allies under `ADV-QUIRK-83`, on in

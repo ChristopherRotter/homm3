@@ -597,7 +597,15 @@ pub mod wire;
 /// told after a command's other events to each viewer whose view changed or who newly sees the
 /// hero, replacing `GameEvent::HeroStackSeen`. A meeting's ally's hero's army (GAM-TEM-003) is
 /// the quick view's.
-pub const PROTOCOL_VERSION: u32 = 146;
+/// v147 (E12 T34b, the adventure lane, `cross-lane`; ADV-INF-010, ADV-INF-011, E12's increment 3
+/// design note §48, decisions 73 to 76): View Earth and View Air cast, `AdventureEvent::WorldViewed`
+/// (the spell, `wire::game::WorldSpell`, its mastery and the view, `wire::game::WorldView`: the
+/// symbols of the tiles the viewer's team has not explored, at Expert View Earth their ground
+/// packed over the map's tiles and the flat objects, with the map's pictures of that ground,
+/// `wire::game::WorldPictures`, when the host gave them), the caster's owner's alone after the
+/// cast's `SpellCast`. The engine's event holds no view: the session builds it from the game
+/// after the command. Kept by nobody (a fold changes nothing).
+pub const PROTOCOL_VERSION: u32 = 147;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -19,7 +19,7 @@ use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactPlace, HeroChange, Position, PrimarySkill, VisitBonus};
 
 use crate::observe::KnownPart;
-use crate::ruleset::ObjectTypeId;
+use crate::ruleset::{AdventureSpell, ObjectTypeId};
 use crate::setup::{Pos, StandError};
 use crate::state::{AdventureState, DaySpellBook, DaySpells, HeldMarks, marks_in, spells_in};
 
@@ -2126,6 +2126,21 @@ pub enum AdventureEventKind {
         tile: Pos,
         /// The boat's type (appearance only).
         boat: u8,
+    },
+    /// View Earth or View Air was cast (ADV-INF-010, ADV-INF-011; E12 T34b, decision 76;
+    /// increment 3's design note §48): its caster's owner is shown the world view
+    /// ([`AdventureState::world_view`] of the viewer, `effect` and `mastery`). The event names
+    /// the view but holds none (the kind is `Copy`): whoever tells it builds the view from the
+    /// state after the command, which the cast leaves as the view reads it (it changes only the
+    /// caster's spell points). Nothing lasts: no mark, no explored tile. Seen by the caster's
+    /// owner alone; told after the cast's `SpellCast`, before its spell points' `HeroChanged`.
+    WorldViewed {
+        /// The caster.
+        hero: HeroId,
+        /// [`AdventureSpell::ViewEarth`] or [`AdventureSpell::ViewAir`].
+        effect: AdventureSpell,
+        /// The mastery it was cast at (0 to 3; 0 and 1 alike).
+        mastery: u8,
     },
     /// A hero dug on its tile (TWN-DIG-001, E09 T82; the town epic's design note §149, §153): a
     /// Hole of the type `hole` lies on `at` from now on, an object added in play (none for a part
