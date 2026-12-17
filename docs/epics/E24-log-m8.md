@@ -1494,9 +1494,10 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   (`h3_battle_client::log::catalogue` over its tables, the installation's archives and
   executable), read at the window's start with the battle tables (`hidden_texts`) and by a
   record's boxes (`paint::Record::install`). **The runner** `clients/map/games/quick.online.window.sh`
-  (`quick.online.toml`, `.window.txt`; untimed; Blue headless to day 3) **passed**: Red's window
-  168 of 168 frames read back exact, 194 of 194 afresh, 170 of 170 changes the headless loop's;
-  both records the server's (Red messages 1 to 55, Blue 1 to 31). Day 1: the battle hosted, A at
+  (`quick.online.toml`, `.window.txt`; untimed; Blue headless to day 3) **passed**, again after
+  `master` fd9addd's merge: Red's window 170 of 170 frames read back exact, 195 of 195 afresh, 172
+  of 172 changes the headless loop's; both records the server's (Red messages 1 to 55, Blue 1 to
+  31). Day 1: the battle hosted, A at
   Red's first turn (the Auto Combat button's pixel awaited), the server's computer playing Red's
   side to the victory as its numbered commands (`0 battle shoot 1 49`, `0 battle shoot 2 148`,
   seq 2 and 3); day 2: `0 quick-combat on` numbered (seq 5), the step onto 15 Peasants hidden:
@@ -1521,4 +1522,17 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   the clip's slot (30 717 pixels: the original plays the victory clip there, a change every 66
   ms from 300 to 833 ms) and the original's cursor at (700, 300) (88). `MCL-STUB-41` (the clip
   over the map) registered.
-  RESULTS_4B
+  **The window files** (the hash moved by v50 alone): `judgement-day.window.txt` run again before
+  and after `master` fd9addd's merge (its M7 T8b Enter taken): 128 commands, day 8,
+  0x7bc83803742229d9 (`script::tests`' pin), each of the 16 views read back exact, afresh and
+  the headless loop's; `town-game.window.txt` run again: 103 commands, day 9, 0xc68ee8ae3f9caef2,
+  17 views of 17; their headers and their scripts' re-pinned. The first judgement-day run after a
+  VM restart fell out of step from its start (the window's first view 35 s late, the LODs read
+  from a cold disk cache); with the cache warm it passed (`TRAPS.md`). **The checks:**
+  `scripts/verify-once.sh clients --base origin/master` all gates passed (`clients verified
+  (sandbox) code a54505d7833746be43d46e1f5969b04901e1aea2 on d79a481afa98505fef6db8904123ddb059588dc0`;
+  after a `cargo fmt` of `remote/tests.rs`); coverage 100 % of lines, regions and functions over
+  the covered crates (`engine/played.rs` 1044 and 1046 covered: no gap); `h3map.py drawn`: 56
+  situations and the sequences, 0 not the same; `cargo xtask check-lane --cross-lane` ok; the
+  scoped verify with the original data passed every step but `check-lane` (a `cross-lane` branch,
+  by design).

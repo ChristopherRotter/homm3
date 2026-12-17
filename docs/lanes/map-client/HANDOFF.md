@@ -69,9 +69,10 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 - **2026-12-16 to 17, E24 M8 T6c** (kept whole; the shape and MCL-Q110 to Q112 the user's; MCL-Q111
   refined into stage 2b). Built in four stages by workers (the engine, the wire and the server,
   the client, the runs): Auto Combat's request and question over the wire, Quick Combat as the
-  player's setting, a hidden battle played by its host with its boxes over the map. The runner
-  found the boxes in the map's catalogue (fixed: the battle client's); the reference found the
-  original's clip in the result window over the map (`MCL-STUB-41`).
+  player's setting, a hidden battle played by its host with its boxes over the map (protocol
+  v148 after `master` took v147). The runner found the boxes in the map's catalogue (fixed: the
+  battle client's); the reference found the original's clip in the result window over the map
+  (`MCL-STUB-41`). Two VM restarts mid-stage: the window runs repeated.
 
 - **2026-12-16, E24 M8 T6b3** (kept whole; the shape the user's). The wait read (0x4AE3DA,
   0x556AB0: GENRLTXT 472 over a random creature; MCL-Q109); the level-up's warnings and run-out,

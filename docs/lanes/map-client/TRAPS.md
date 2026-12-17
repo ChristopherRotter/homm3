@@ -827,6 +827,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   2000 experience or 1000 in artifacts, a Tavern town of its own, the gold for the price and 2500
   more, a loss predicted and the odds below the threshold; the offer needs an enemy hero (against
   monsters the OK retreats at once).
+- **A window file's first run after a VM restart falls out of step** (M8 T6c): `h3play.py` times
+  its lines from the window's appearance, and a cold disk cache delays play's first view by half
+  a minute (the LODs read cold), so the early inputs go to a window still loading and the game
+  goes another way (a different replay, play ended by a stray Escape). Read the installation's
+  `Data` once first (`cat original-data/install/Data/* > /dev/null`) or run again.
 - **An untimed server game's headless seat waits for ever after the window quits** (M8 T6c): the
   plain player leaves only once its view's day passes `--days`, so a window that quits in its own
   turn before that day starts leaves it waiting until the server's idle timeout (`goodbye:
