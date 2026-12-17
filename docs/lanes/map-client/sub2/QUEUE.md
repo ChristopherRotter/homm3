@@ -32,7 +32,11 @@ T7's entries in `QUEUE-ARCHIVE.md`).
   - **R8 (a)**, open and minor: a visit's boxes at an opening go to the hero's owner, the Vortex's
     to the town's (the original's "human here"); ours the viewer's own hero's alone: they differ
     with an ally's hero only (design-m7 §7.63).
-  - **The kit `m7b`** (Windows, from this branch once merged): parts as `m7a`'s plus each part's
+  - **A first day's dwelling's base**, minor (found by T8b's coverage test): a start event that
+    builds an upgraded dwelling also sets its base's bit in the engine's view with no `TownBuilt`
+    of the base, so `town::fired::before_start` leaves the base built in the view before the
+    start (the test `the_view_before_the_start_s_events_undoes_what_they_made` pins today's).
+  - **The kit `m7b`** (built 2026-12-17 from T8b's branch, d2be35b; attached to that session's chat): parts as `m7a`'s plus each part's
     sounds listed (`docs/08-work-process.md`, "Sounds"), the MCL-Q309 check (a renamed map hero
     as a Thieves' Guild column's best), the hover's outline (K2) and a switch's darkening (K6)
     compared side by side in the original (part 6), the first day's boxes; the user's hand test;

@@ -230,6 +230,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **The town screen's close asks for no music** (E24 M7 T8b, design-m7 §7.63): the town's track
   plays on over the map until a hero's selection on another terrain, a click's walk's end or a
   key's step asks; asking for the map's track at the close emptied the music's queue (m7a's cut).
+- **Coverage met by an installation-gated test is not CI's** (E24 M7 T8b, #1724): CI has no
+  `original-data`, so a test that needs it skips quietly there and its lines go uncovered; before a
+  PR, run the coverage command with `original-data` renamed away (and `H3_INSTALL` unset), or cover
+  new code with a test of no installation.
 - **A map dialog's own clock runs on the map's frame deadline** (E24 M6 T6a, design-m6 §6.31):
   the Shipyard's boat (group 7) steps every 100 ms on the map's `frame_deadline`, while the map
   itself steps every 180 ms; the map's first step after the dialog's close comes at the
