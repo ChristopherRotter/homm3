@@ -295,7 +295,7 @@ pub fn run(options: &Options) -> ExitCode {
 
 /// The video archives a clip is looked up in, in order: the installation's `Data/Video.vid`,
 /// else the repository's stand-in of the tavern's clip (E24 M6 T6c1b).
-fn archives_of(install: &Path) -> Vec<PathBuf> {
+pub(crate) fn archives_of(install: &Path) -> Vec<PathBuf> {
     let data = crate::sounds::find_ci(install, "Data").unwrap_or_else(|_| install.join("Data"));
     crate::sounds::find_ci(&data, "Video.vid").map_or_else(
         |_| {
@@ -309,7 +309,7 @@ fn archives_of(install: &Path) -> Vec<PathBuf> {
 }
 
 /// The bytes of the clip `name` (ignoring case) in the first of `archives` that holds it.
-fn clip_bytes(archives: &[PathBuf], name: &str) -> Option<Vec<u8>> {
+pub(crate) fn clip_bytes(archives: &[PathBuf], name: &str) -> Option<Vec<u8>> {
     archives.iter().find_map(|path| {
         let mut file = File::open(path).ok()?;
         let len = u32::try_from(file.metadata().ok()?.len()).ok()?;
@@ -332,7 +332,7 @@ fn clip_bytes(archives: &[PathBuf], name: &str) -> Option<Vec<u8>> {
 }
 
 /// A frame of 5-6-5 pixels as a 24-bit picture whose truncation to the screen gives them back.
-fn picture(video: &Video, frame: usize) -> Option<Pcx> {
+pub(crate) fn picture(video: &Video, frame: usize) -> Option<Pcx> {
     let pixels = video.frames.get(frame)?;
     let rgb = pixels
         .iter()

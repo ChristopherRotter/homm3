@@ -68,7 +68,7 @@ use h3_map_view::town::played;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, ArenaChoice, ArmyStack, BookSpell, CastReject, ChestChoice, ChoiceKind,
     Consent, Decision, GameCommand, GameEvent, GameObservation, HeroFacts, HireTarget, Moves,
-    Pos as WirePos, SchoolChoice, SkillOffer, TownCommand, TownOffer, TownScreen,
+    Pos as WirePos, Rumour, SchoolChoice, SkillOffer, TownCommand, TownOffer, TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Config, CursorImage, Event, Key, ReadBack, Window};
@@ -88,6 +88,7 @@ use crate::meeting_play;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
 use crate::recruit_play;
+use crate::tavern_play;
 use crate::thieves_play;
 use crate::town_play;
 use crate::town_screen::Kit;
@@ -608,6 +609,17 @@ pub(crate) trait Session {
     fn cast_targets(&mut self, _hero: u16, _spell: u16) -> Result<Option<Targets>, String> {
         Ok(Some(Err(Refusal::Other("no cast is played here".into()))))
     }
+    /// The tavern's rumour as the viewer is told it now (`GameQuery::Rumour`, protocol v149,
+    /// GAM-RUM-005; E24 M6 T6c2a, design-m6 §6.35: asked as a map Tavern's dialog opens): none
+    /// unless the viewer is human, its turn runs and its tavern may open, and none without a host
+    /// (each source but play's). Asked without waiting, as [`Session::book`]: none outside while
+    /// its answer has not come.
+    ///
+    /// # Errors
+    /// The session's.
+    fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
+        Ok(Some(None))
+    }
     /// The spell book's memory as the last book on the map left it (E24 M6 T5c2, design-m6
     /// §6.22: the original's one 0x684B40, shared by the cast button's book and the hero
     /// screens'); none before the first book, or without a host (each source but play's).
@@ -1084,6 +1096,8 @@ enum HostedWindow {
     Meeting(u16),
     /// The University's dialog (`crate::university_play`), with its student (E24 M6 T6b).
     University(u16),
+    /// A map Tavern's dialog (`crate::tavern_play`), with its visitor (E24 M6 T6c2a).
+    Tavern(u16),
 }
 
 impl HostedWindow {
@@ -1094,6 +1108,7 @@ impl HostedWindow {
             Self::Recruit(_) => "recruit",
             Self::Meeting(_) => "meeting",
             Self::University(_) => "University",
+            Self::Tavern(_) => "tavern",
         }
     }
 
@@ -1104,7 +1119,8 @@ impl HostedWindow {
             Self::Army(hero)
             | Self::Recruit(hero)
             | Self::Meeting(hero)
-            | Self::University(hero) => hero,
+            | Self::University(hero)
+            | Self::Tavern(hero) => hero,
         }
     }
 }
@@ -3996,10 +4012,22 @@ pub(crate) fn window(
                 {
                     Some(HostedWindow::University(visit.hero))
                 }
+                // A map Tavern (E24 M6 T6c2a, design-m6 §6.35), with its visitor.
+                Some((_, Decision::Tavern { hero, .. }))
+                    if matches!(s.decision(), Some(Decision::Tavern { .. })) =>
+                {
+                    Some(HostedWindow::Tavern(*hero))
+                }
                 _ => None,
             };
             let army_hero = window.map(HostedWindow::hero);
             let treasury_before = s.view().map(|v| v.treasury);
+            // The view before a map Tavern's dialog (E24 M6 T6c2a): a hire's hero told to the map
+            // at the close (`Closing::after`, as a town screen's heroes come out).
+            let view_before = s
+                .view()
+                .filter(|_| matches!(window, Some(HostedWindow::Tavern(_))));
+            let (mut came, mut closed_at) = (Vec::new(), None);
             let mut answered = false;
             if let Some(window) = window
                 && let Some((battle_tables, manifest)) = &army_sources
@@ -4011,164 +4039,231 @@ pub(crate) fn window(
                 });
                 let player = s.colour();
                 let sod = sod_map(&*s);
-                let opened: Result<Box<dyn Dialog + '_>, String> = match window {
-                    HostedWindow::Army(_) => {
-                        // The portrait's hero screen, without Dismiss (E24 M6 T3c1b).
-                        let screen = hero_play::Fixed {
-                            layout: &layout,
-                            archives: &archives,
-                            tables: battle_tables,
-                            art: &tables.map,
-                            catalogue: &tables.texts,
-                            manifest,
-                            visitors: &[],
-                            sod,
-                            no_dismiss: true,
-                            player,
-                            bugs: options.bugs,
-                            waiting: false,
-                            keys: &keys,
-                        };
-                        let fixed = army_play::Fixed {
-                            layout: &layout,
-                            archives: &archives,
-                            tables: battle_tables,
-                            catalogue: &tables.texts,
-                            portraits: &tables.map.status.portraits,
-                            manifest,
-                            hero: hero_notice.as_deref(),
-                            player,
-                            bugs: options.bugs,
-                            screen: Some(screen),
-                        };
-                        army_play::Hosted::open(&mut *s, fixed)
-                            .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
-                    }
-                    HostedWindow::Recruit(_) => {
-                        let fixed = recruit_play::Fixed {
-                            layout: &layout,
-                            archives: &archives,
-                            tables: battle_tables,
-                            catalogue: &tables.texts,
-                            manifest,
-                            player,
-                            bugs: options.bugs,
-                        };
-                        recruit_play::Hosted::open(&mut *s, fixed, host_ms(win))
-                            .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
-                    }
-                    // The meeting, its portraits' hero screens without Dismiss (E24 M6 T4b4).
-                    HostedWindow::Meeting(_) => {
-                        let fixed = hero_play::Fixed {
-                            layout: &layout,
-                            archives: &archives,
-                            tables: battle_tables,
-                            art: &tables.map,
-                            catalogue: &tables.texts,
-                            manifest,
-                            visitors: &[],
-                            sod,
-                            no_dismiss: true,
-                            player,
-                            bugs: options.bugs,
-                            waiting: false,
-                            keys: &keys,
-                        };
-                        meeting_play::Hosted::open(&mut *s, fixed)
-                            .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
-                    }
-                    // A University's dialog (E24 M6 T6b).
-                    HostedWindow::University(_) => {
-                        let fixed = university_play::Fixed {
-                            layout: &layout,
-                            archives: &archives,
-                            catalogue: &tables.texts,
-                            player,
-                            bugs: options.bugs,
-                        };
-                        university_play::Hosted::open(&mut *s, fixed)
-                            .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                // Hosted in a block of its own: the dialog's borrow of the session ends with it
+                // (E24 M6 T6c2a: the tavern's close reads the view after it).
+                let ran = {
+                    let opened: Result<Box<dyn Dialog + '_>, String> = match window {
+                        HostedWindow::Army(_) => {
+                            // The portrait's hero screen, without Dismiss (E24 M6 T3c1b).
+                            let screen = hero_play::Fixed {
+                                layout: &layout,
+                                archives: &archives,
+                                tables: battle_tables,
+                                art: &tables.map,
+                                catalogue: &tables.texts,
+                                manifest,
+                                visitors: &[],
+                                sod,
+                                no_dismiss: true,
+                                player,
+                                bugs: options.bugs,
+                                waiting: false,
+                                keys: &keys,
+                            };
+                            let fixed = army_play::Fixed {
+                                layout: &layout,
+                                archives: &archives,
+                                tables: battle_tables,
+                                catalogue: &tables.texts,
+                                portraits: &tables.map.status.portraits,
+                                manifest,
+                                hero: hero_notice.as_deref(),
+                                player,
+                                bugs: options.bugs,
+                                screen: Some(screen),
+                            };
+                            army_play::Hosted::open(&mut *s, fixed)
+                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                        }
+                        HostedWindow::Recruit(_) => {
+                            let fixed = recruit_play::Fixed {
+                                layout: &layout,
+                                archives: &archives,
+                                tables: battle_tables,
+                                catalogue: &tables.texts,
+                                manifest,
+                                player,
+                                bugs: options.bugs,
+                            };
+                            recruit_play::Hosted::open(&mut *s, fixed, host_ms(win))
+                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                        }
+                        // The meeting, its portraits' hero screens without Dismiss (E24 M6 T4b4).
+                        HostedWindow::Meeting(_) => {
+                            let fixed = hero_play::Fixed {
+                                layout: &layout,
+                                archives: &archives,
+                                tables: battle_tables,
+                                art: &tables.map,
+                                catalogue: &tables.texts,
+                                manifest,
+                                visitors: &[],
+                                sod,
+                                no_dismiss: true,
+                                player,
+                                bugs: options.bugs,
+                                waiting: false,
+                                keys: &keys,
+                            };
+                            meeting_play::Hosted::open(&mut *s, fixed)
+                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                        }
+                        // A University's dialog (E24 M6 T6b).
+                        HostedWindow::University(_) => {
+                            let fixed = university_play::Fixed {
+                                layout: &layout,
+                                archives: &archives,
+                                catalogue: &tables.texts,
+                                player,
+                                bugs: options.bugs,
+                            };
+                            university_play::Hosted::open(&mut *s, fixed)
+                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                        }
+                        // A map Tavern's dialog (E24 M6 T6c2a), its clip from the installation's
+                        // videos or the repository's stand-in.
+                        HostedWindow::Tavern(_) => {
+                            let fixed = tavern_play::Fixed {
+                                layout: &layout,
+                                archives: &archives,
+                                tables: battle_tables,
+                                art: &tables.map,
+                                catalogue: &tables.texts,
+                                manifest,
+                                videos: crate::tavern::archives_of(&options.install),
+                                sod,
+                                player,
+                                bugs: options.bugs,
+                            };
+                            tavern_play::Hosted::open(&mut *s, fixed, host_ms(win))
+                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                        }
+                    };
+                    match opened {
+                        Ok(mut dialog) => {
+                            let map = dialogs::Map {
+                                painter: &mut painter,
+                                replay: &mut replay,
+                                clock: &clock,
+                                frame: look.frame,
+                                hardware: look.hardware().then_some(&mut hw),
+                                bugs: options.bugs,
+                            };
+                            // The map's cues and the focus as under the host's dialogs.
+                            let mut serve = |replay: &mut Replay,
+                                             ms: u32,
+                                             first: Vec<sound::Cue>,
+                                             focus: &[bool]|
+                             -> Result<(), String> {
+                                dialogs::follow_focus(focus, &mut focused, |on| {
+                                    if let Some((library, player)) = &mut *audio {
+                                        player.focus(library, on, &mut lines);
+                                    }
+                                });
+                                let Some((library, player)) = &mut *audio else {
+                                    return Ok(());
+                                };
+                                for cue in first {
+                                    player.cue(library, ms, &cue, &mut lines);
+                                }
+                                for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                                    player.cue(library, t, &cue, &mut lines);
+                                    if options.cues.is_some() {
+                                        cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
+                                    }
+                                }
+                                player.service(library, &mut lines);
+                                Ok(())
+                            };
+                            let stop = stop_ns.map(|s| started.saturating_add(s));
+                            let run = dialogs::host(
+                                &mut *win,
+                                &mut *dialog,
+                                map,
+                                mouse,
+                                stop,
+                                &mut serve,
+                            )?;
+                            lines.extend(
+                                dialog.report().into_iter().map(|l| format!("{t} ms: {l}")),
+                            );
+                            drop(dialog);
+                            Some(run)
+                        }
+                        Err(why) => {
+                            lines.push(format!(
+                                "{t} ms: the {} dialog did not open: {why}",
+                                window.name()
+                            ));
+                            None
+                        }
                     }
                 };
-                match opened {
-                    Ok(mut dialog) => {
-                        let map = dialogs::Map {
-                            painter: &mut painter,
-                            replay: &mut replay,
-                            clock: &clock,
-                            frame: look.frame,
-                            hardware: look.hardware().then_some(&mut hw),
-                            bugs: options.bugs,
-                        };
-                        // The map's cues and the focus as under the host's dialogs.
-                        let mut serve = |replay: &mut Replay,
-                                         ms: u32,
-                                         first: Vec<sound::Cue>,
-                                         focus: &[bool]|
-                         -> Result<(), String> {
-                            dialogs::follow_focus(focus, &mut focused, |on| {
-                                if let Some((library, player)) = &mut *audio {
-                                    player.focus(library, on, &mut lines);
-                                }
-                            });
-                            let Some((library, player)) = &mut *audio else {
-                                return Ok(());
-                            };
-                            for cue in first {
-                                player.cue(library, ms, &cue, &mut lines);
-                            }
-                            for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                                player.cue(library, t, &cue, &mut lines);
-                                if options.cues.is_some() {
-                                    cue_lines.push(format!("{ms} {}", sound::line(t, &cue)));
-                                }
-                            }
-                            player.service(library, &mut lines);
-                            Ok(())
-                        };
-                        let stop = stop_ns.map(|s| started.saturating_add(s));
-                        let run =
-                            dialogs::host(&mut *win, &mut *dialog, map, mouse, stop, &mut serve)?;
-                        lines.extend(dialog.report().into_iter().map(|l| format!("{t} ms: {l}")));
-                        drop(dialog);
-                        answered = true;
-                        lines.push(format!(
-                            "{t} ms: the {} dialog hosted, {} frames shown, {}",
-                            window.name(),
-                            run.frames,
-                            if run.closed.is_some() {
-                                "closed"
-                            } else {
-                                "not closed"
-                            }
-                        ));
-                        mouse = run.pointer.or(mouse);
-                        if run.quit {
-                            end = End::Quit;
-                            break 'run;
+                if let Some(run) = ran {
+                    answered = true;
+                    lines.push(format!(
+                        "{t} ms: the {} dialog hosted, {} frames shown, {}",
+                        window.name(),
+                        run.frames,
+                        if run.closed.is_some() {
+                            "closed"
+                        } else {
+                            "not closed"
                         }
-                        let closing = Closing {
-                            at: clock.ms(win.ticks_ns()),
-                            point: mouse.unwrap_or(OFF),
-                            told: None,
-                            select: None,
-                            after: None,
-                            music: None,
-                        };
-                        let host = hosted(&mut start);
-                        host.closed.push(t);
-                        host.closes.push((t, closing.clone()));
-                        replay.close_dialog(t, Some(closing));
-                        mouse_again = true;
-                        maker.recycle(next.take());
-                        texture.held = None;
-                        hw = None;
-                        after_battle = true;
+                    ));
+                    mouse = run.pointer.or(mouse);
+                    if run.quit {
+                        end = End::Quit;
+                        break 'run;
                     }
-                    Err(why) => lines.push(format!(
-                        "{t} ms: the {} dialog did not open: {why}",
-                        window.name()
-                    )),
+                    // A map Tavern's hire (E24 M6 T6c2a, design-m6 §6.35): the hired hero on
+                    // the Tavern's visitable tile, the hero list, the treasury, as a town
+                    // screen's heroes come out (`map_tavern_hire`'s `hero_place`, then
+                    // `visit_and_update`'s lists and bars).
+                    came = view_before
+                        .as_ref()
+                        .zip(s.view())
+                        .map(|(before, view)| come_out(before, &view))
+                        .unwrap_or_default();
+                    let after = view_before
+                        .as_ref()
+                        .zip(s.view())
+                        .filter(|_| !came.is_empty())
+                        .map(|(before, view)| {
+                            let rules = s.rules();
+                            let creatures = Creatures::new(rules);
+                            Arc::new(h3_map_view::engine::town_after(
+                                (before, &view),
+                                (painter.art(), &tables.map.towns),
+                                picks,
+                                (rules, &creatures),
+                            ))
+                        });
+                    if let Some(after) = &after {
+                        lines.push(format!(
+                            "{t} ms: the tavern's hire: heroes come {:?}, listed {:?}",
+                            after.came.iter().map(|c| c.id).collect::<Vec<_>>(),
+                            after.heroes.iter().map(|h| h.0).collect::<Vec<_>>(),
+                        ));
+                    }
+                    let closing = Closing {
+                        at: clock.ms(win.ticks_ns()),
+                        point: mouse.unwrap_or(OFF),
+                        told: None,
+                        select: None,
+                        after,
+                        music: None,
+                    };
+                    closed_at = Some(closing.at);
+                    let host = hosted(&mut start);
+                    host.closed.push(t);
+                    host.closes.push((t, closing.clone()));
+                    replay.close_dialog(t, Some(closing));
+                    mouse_again = true;
+                    maker.recycle(next.take());
+                    texture.held = None;
+                    hw = None;
+                    after_battle = true;
                 }
             }
             // The recruit dialog's own answers closed the hire (its Cancel's close, a single
@@ -4181,6 +4276,11 @@ pub(crate) fn window(
                     }
                     Some(HostedWindow::University(_)) => {
                         !matches!(s.decision(), Some(Decision::University { .. }))
+                    }
+                    // A map Tavern's Recruit and Cancel (E24 M6 T6c2a: `TavernAnswer::Hire`,
+                    // `Close`).
+                    Some(HostedWindow::Tavern(_)) => {
+                        !matches!(s.decision(), Some(Decision::Tavern { .. }))
                     }
                     _ => false,
                 };
@@ -4319,6 +4419,12 @@ pub(crate) fn window(
                 replay.tell(&grown);
             }
             replay.add_answer(asked, &shown, &levels);
+            // A map Tavern's hired hero noted for its walks (E24 M6 T6c2a), the loop run to the
+            // dialog's close that puts it on the map.
+            if let Some(at) = closed_at.filter(|_| !came.is_empty()) {
+                replay.at(at).map_err(unplayable)?;
+                note_come_out(&mut ids, &replay.heroes(), &came);
+            }
             renew = true;
             continue;
         }

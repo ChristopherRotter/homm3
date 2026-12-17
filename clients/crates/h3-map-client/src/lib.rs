@@ -60,6 +60,7 @@ pub mod situation;
 mod sounds;
 pub mod split;
 pub mod tavern;
+mod tavern_play;
 mod texts;
 mod thieves_play;
 pub mod thieves_window;

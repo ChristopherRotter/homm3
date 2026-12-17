@@ -57,7 +57,8 @@ pub enum Notice {
     Altar,
     /// A Hill Fort (GAM-DEC-013).
     HillFort,
-    /// A map Tavern (GAM-DEC-010).
+    /// A map Tavern (GAM-DEC-010): since E24 M6 T6c2a play hosts its dialog in its place
+    /// (`Question::window`, `h3_ui::tavern`), the notice a fallback where it does not open.
     Tavern,
     /// A meeting of two heroes (GAM-DEC-003).
     Meeting,
