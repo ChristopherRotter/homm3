@@ -5,8 +5,8 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    army, book, connect, creature, gate, hall, hero, meeting, play, records, recruit, render,
-    sequences, situation, split, tavern, thieves_window, town, town_frames, town_window,
+    army, book, connect, creature, gate, hall, hero, market, meeting, play, records, recruit,
+    render, sequences, situation, split, tavern, thieves_window, town, town_frames, town_window,
     university, window,
 };
 
@@ -146,6 +146,15 @@ commands:
           icon:<i>, background, box, or <x>,<y>), key:<enter|escape>; the engine's four skills
           first. Open: alone on a black screen, the original's profile, its boxes, page and
           status line printed; closed: the hero's skills and the treasury.
+  market <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
+          [--input <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the map's market window (E24 M6 T6d1) the engine opens when Red's hero <k>
+          (default 0) of the situation's map begun with the repository's packs steps one tile
+          onto a Trading Post, after the inputs in their order: hover:<spot>, click:<spot>,
+          press:<spot>, rpress:<spot>, release, rrelease (a spot trade, max, ok, resources,
+          transfer, give:<r>, take:<r>, player:<k>, bar-left, bar-right, background, or <x>,<y>),
+          key:<enter|escape>. Open: alone on a black screen, the original's profile, its box,
+          screen, picks, amount and status line printed; closed: each player's treasury.
   tavern <situation.toml> --step <up|down|left|right> --out <dir> [--hero <k>]
          [--input <ms>:<input>]... [--shot <ms>]... [--missing <0|1>] [--rumour <rumour>]
          [--install <dir>] [--map <dir>] [--packs <dir>]
@@ -380,6 +389,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "tavern" => match tavern::Options::parse(rest) {
             Ok(options) => tavern::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "market" => match market::Options::parse(rest) {
+            Ok(options) => market::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

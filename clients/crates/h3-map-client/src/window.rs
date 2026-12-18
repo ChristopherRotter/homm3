@@ -85,6 +85,7 @@ use crate::cast_play;
 use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
 use crate::hero_play;
+use crate::market_play;
 use crate::meeting_play;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
 use crate::play::End;
@@ -1111,6 +1112,8 @@ enum HostedWindow {
     University(u16),
     /// A map Tavern's dialog (`crate::tavern_play`), with its visitor (E24 M6 T6c2a).
     Tavern(u16),
+    /// A Trading Post's market window (`crate::market_play`), with its visitor (E24 M6 T6d1).
+    Market(u16),
 }
 
 impl HostedWindow {
@@ -1122,6 +1125,7 @@ impl HostedWindow {
             Self::Meeting(_) => "meeting",
             Self::University(_) => "University",
             Self::Tavern(_) => "tavern",
+            Self::Market(_) => "market",
         }
     }
 
@@ -1133,7 +1137,8 @@ impl HostedWindow {
             | Self::Recruit(hero)
             | Self::Meeting(hero)
             | Self::University(hero)
-            | Self::Tavern(hero) => hero,
+            | Self::Tavern(hero)
+            | Self::Market(hero) => hero,
         }
     }
 }
@@ -4031,6 +4036,14 @@ pub(crate) fn window(
                 {
                     Some(HostedWindow::Tavern(*hero))
                 }
+                // A Trading Post's market window (E24 M6 T6d1, design-m6 §6.37), with its
+                // visitor; a Black Market's and a Freelancer's Guild's keep their notice.
+                Some((_, Decision::Market { market }))
+                    if matches!(s.decision(), Some(Decision::Market { .. }))
+                        && h3_map_view::market::drawn(market) =>
+                {
+                    market.hero.map(HostedWindow::Market)
+                }
                 _ => None,
             };
             let army_hero = window.map(HostedWindow::hero);
@@ -4131,6 +4144,18 @@ pub(crate) fn window(
                                 bugs: options.bugs,
                             };
                             university_play::Hosted::open(&mut *s, fixed)
+                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                        }
+                        // A Trading Post's market window (E24 M6 T6d1).
+                        HostedWindow::Market(_) => {
+                            let fixed = market_play::Fixed {
+                                layout: &layout,
+                                archives: &archives,
+                                catalogue: &tables.texts,
+                                player,
+                                bugs: options.bugs,
+                            };
+                            market_play::Hosted::open(&mut *s, fixed)
                                 .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                         }
                         // A map Tavern's dialog (E24 M6 T6c2a), its clip from the installation's
@@ -4299,6 +4324,10 @@ pub(crate) fn window(
                     // `Close`).
                     Some(HostedWindow::Tavern(_)) => {
                         !matches!(s.decision(), Some(Decision::Tavern { .. }))
+                    }
+                    // A Trading Post's OK (E24 M6 T6d1: `MarketAnswer::Leave`).
+                    Some(HostedWindow::Market(_)) => {
+                        !matches!(s.decision(), Some(Decision::Market { .. }))
                     }
                     _ => false,
                 };

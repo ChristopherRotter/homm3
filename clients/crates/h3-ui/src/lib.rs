@@ -44,6 +44,7 @@ pub mod cursor;
 pub mod edit;
 pub mod input;
 pub mod keys;
+pub mod market;
 pub mod message;
 pub mod music;
 pub mod paint;

@@ -130,6 +130,40 @@ class FakeMem(h3mem.Mem):
         return {"index": index, "name": "hero"}
 
 
+class MarketSet(unittest.TestCase):
+    """E24 M6 T6d1 (docs/epics/E24-design-m6.md §6.37): the Trading Post's recordings' list, the
+    treasuries ours prints and a closing recording's comparison by Red's treasury and each
+    colour's change."""
+
+    def test_the_set_holds_its_recordings_and_refuses_an_unknown_input(self):
+        entries = h3map.market_entries()
+        self.assertEqual(len(entries), 47)
+        self.assertTrue(all(e["step"] == "up" for e in entries))
+        self.assertEqual(sum(1 for e in entries if e.get("closed")), 5)
+        self.assertEqual(len(h3map.market_entries("transfer")), 1)
+        for bad in ([{"id": "x", "situation": "s", "step": "up", "inputs": ["fly:1"]}],
+                    [{"id": "x", "situation": "s", "step": "up", "pointer": "here"}]):
+            with mock.patch.object(h3map.tomllib, "loads", return_value={"window": bad}):
+                with self.assertRaises(ValueError):
+                    h3map.market_entries()
+        with self.assertRaises(SystemExit):
+            h3map.market_entries("no such recording")
+
+    def test_a_closing_recording_compares_red_and_each_change(self):
+        lines = ["before 0 20 10 20 10 10 10 20000", "before 3 1 1 1 1 1 1 1",
+                 "answer closed", "treasury 0 20 10 20 0 10 10 20000",
+                 "treasury 3 1 1 1 11 1 1 1"]
+        self.assertEqual(h3map.market_lines(lines, "before")[3], "1 1 1 1 1 1 1")
+        before = {0: "20 10 20 10 10 10 20000", 3: "5 5 5 5 5 5 5"}
+        after = {0: "20 10 20 0 10 10 20000", 3: "5 5 5 15 5 5 5"}
+        entry = {"id": "x"}
+        self.assertTrue(h3map.market_closed(entry, lines, before, after))
+        after[3] = "5 5 5 14 5 5 5"
+        self.assertFalse(h3map.market_closed(entry, lines, before, after))
+        self.assertEqual(h3map.market_delta({0: "1 2"}, {0: "3 2"}), {0: [2, 0]})
+        self.assertEqual(len(h3map.market_lines_digest(lines)), 16)
+
+
 class UniversitySet(unittest.TestCase):
     """E24 M6 T6b (docs/epics/E24-design-m6.md §6.32): the University's recordings' list and
     the engine's four skills written into the original's University."""

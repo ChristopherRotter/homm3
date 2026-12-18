@@ -1,0 +1,73 @@
+# E24 M6 T6d1 (design-m6 §6.37): a Trading Post's market window in play, on the market set's
+# `market-post` situation (Red's hero below a Trading Post anchored at (11, 9); Blue's and Green's
+# heroes far off, the transfer's recipients): write its map with `h3-map-view situation
+# map/market/market-post.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/market.window.txt --map <m>.gz --drawn-cursor`. Up onto the post: the engine's
+# `Decision::Market` hosted over the map (`Notice::Trade`); wood's hint; wood given and gold
+# wanted, Max, Trade: the engine's `MarketAnswer::Trade` (the counts after it, the bargain); the
+# transfer's screen, sulfur to Green, the bar's right arrow three times, Trade: the engine's
+# `Transfer` of 3; back to screen 0, OK: the engine's `Leave`, the treasury on the resource bar.
+# Down and Up again: the window again; Escape leaves. Points at scale 1 (the window at (100, 3)):
+# wood (174, 218), sulfur (174, 297), gold wanted (545, 376), Max (360, 539), Trade (438, 539),
+# OK (647, 539), the transfer's button (150, 540), Green's row (545, 129), the bar's right arrow
+# (460, 501), screen 1's resources' button (647, 470).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# Up onto the Trading Post: its window
+key Up
+wait 1.5
+shot window
+move 174 218
+wait 1
+shot hover
+# Wood for gold, Max, Trade
+click 174 218
+wait 1
+click 545 376
+wait 1
+shot pair
+click 360 539
+wait 1
+shot max
+click 438 539
+wait 1.5
+shot traded
+# The transfer's screen: sulfur to Green, three by the right arrow, Trade
+click 150 540
+wait 1
+shot transfer
+click 174 297
+wait 1
+click 545 129
+wait 1
+click 460 501
+wait 0.5
+click 460 501
+wait 0.5
+click 460 501
+wait 1
+shot gift
+click 438 539
+wait 1.5
+shot given
+# Back to screen 0, then OK: left, the treasury on the resource bar
+click 647 470
+wait 1
+shot back
+click 647 539
+wait 1.5
+shot left
+# Down and Up again: the window again; Escape leaves
+key Down
+wait 1.5
+key Up
+wait 1.5
+shot again
+key Escape
+wait 1.5
+shot after
+quit

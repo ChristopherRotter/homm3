@@ -3009,3 +3009,173 @@ answers a level-0 guild while the viewer's open decision is a map Tavern's and i
   frame read back exact (the log's "M6 T6c2b").
 - **Left:** the return to the dialog recorded against the original (the clip's resume, the
   whole redraw, the hover after it); the town's Tavern (M7); §6.35's "Left" otherwise.
+
+## 6.37 The Trading Post's market window (M6 T6d1, read 2026-12-17)
+
+T6d's first piece (T6d cut at its start with the user by map object: the queue's T6 entry). Read
+whole: `market_window_run` 0x5EA130 again, screen 0's `market_resources_create` 0x5DF5F0,
+`market_resources_redraw` 0x5EA6E0, `market_resources_proc` 0x5ECFE0 (E08 T127a1's reading of its
+rates kept), its bar's callback `market_resources_bar` 0x5E1600 and its hint
+`market_resources_hint` 0x5ED3A0; screen 1's `market_transfer_create` 0x5E16C0,
+`market_transfer_redraw` 0x5EAF50, `market_transfer_proc` 0x5ED550, `market_transfer_bar`
+0x5E3670 and `market_transfer_hint` 0x5ED850; `trading_post_trade` 0x5EA0C0 and the visit's case
+99 (0x4AA2CE); the two screens' vtables (their +0x2C `dialog_right_click` 0x5FF790); the hints'
+groups of `help_text_load` (`market_hints` 0x6A5868: Help.txt 595 to 600; `market_transfer_hints`
+0x6A53A8: 603 to 607); the scroll bar's vtable 0x641D50 (+0x24 `scrollbar_enable`, +0x34
+`scrollbar_reset`, +0x38 `scrollbar_set_value`). The engine agreed with every rule the window
+shows: its lots are the procedures' rates (`market_per_unit` 1 a lot of one given for `rate`
+wanted, 0 of `rate` given for one wanted), its recipients the window's list, the slider's most
+the treasury over a lot's given count (the view says the client draws it: `market_view`'s
+comment); no question opened.
+
+- **The window** (each screen its own dialog, built, run modal and deleted by
+  `market_window_run`, the next screen the window manager's +0x38): at **(100, 3)** whoever opens
+  it (the globals 0x6AAA9C and 0x6AAAA0 the creates' x and y), 601 × 593 with a shadow (0x12),
+  the arrow cursor set and shown; the background in the viewing player's colours (0x200/0xD to
+  item 0 alone). Items in the executable's order (both creates):
+  - **Screen 0** (`TPMrkReS.pcx`): 1 the title (0, 15, 601, 30) `bigfont.fnt` colour 7 centred; 2
+    the trader's words (319, 47, 250, 77) `smalfont.fnt` colour 1 **centred both ways** (5); 3
+    and 11 the pair's pictures (`resource.def` at (141, 457) and (429, 457)); 4 and 12 the pair's
+    amounts (124, 497) and (411, 497), 66 × 20; 14 and 15 the panels' headers (28, 140) and
+    (317, 139), 257 × 20; 5 **Trade** `TPMrkB.def` (306, 520); 17 the transfer's button
+    `TPMrkBu1.def` (18, 521), 18 the artifacts' `TPMrkBu2.def` (18, 451), 20 the creatures'
+    `TPMrkBu4.def` (515, 451); 7 **Max** `TPMrkBu6.def` (228, 520); the left panel: 21 to 27
+    `resource.def` frames 0 to 6 at x 58, 141, 223 and y 190, 269 (gold (141, 348)), 35 to 41
+    the treasury's counts 66 × 20 at x 41, 124, 207 and y 230, 309, 388, 28 to 34 the frames
+    `TPMrkSe1.pcx` 74 × 70 at x 37, 120, 203 and y 180, 259, 338; the right panel the same 288
+    to the right (the third column 289, 287 and 288: x 346, 429, 512; 328, 411, 494; 325, 408,
+    491), its labels 77 to 83 the rates, its frames 63 to 69; 6 **the bar** (a horizontal bar not
+    blue at (231, 490), 137 × 16, eleven ticks, its callback 0x5E1600, no page, no keys:
+    `iGPCrDiv.def` over `slider.pcx`); 146 `StatBar.pcx` and 147 the status line (8, 568, 585,
+    18); **OK** 0x7802 `iOk6432.def` (515, 520) with **Enter and Escape** (the window's end).
+  - **Screen 1** (`TPMrkPtS.pcx`): 1 and 2 as screen 0's but the trader's words at (33, 47); 3 the
+    resource's picture (141, 457); 13 the recipient's flag `crest58.def` 58 × 64 (416, 451); 4
+    the amount (124, 497); 12 the recipient's name (411, 517); 14 (28, 140) and 15 (317, 48); 5
+    Trade; 16 the resources' button `TPMrkBu5.def` (515, 451); 18 the artifacts' (18, 451); 7
+    Max; the left panel as screen 0's; 49 to 55 the recipients' flags `crest58.def` at (333, 84),
+    (416, 84), (499, 84), (333, 202), (416, 202), (499, 202), (416, 320), their names 77 to 83 5
+    left and 67 below, their frames 70 to 76 `TPMrkSe2.pcx` 72 × 91 7 left and 3 above; the bar
+    (its callback 0x5E3670), 146, 147 and OK as screen 0's.
+- **Max's picture is `TPMrkB.def`'s arrows** (observed: `open`, `press-max`, every recording):
+  `TPMrkBu6.def`'s three frames are named `TPMrkXbn.pcx`, `TPMrkXbs.pcx`, `TPMrkXbd.pcx`, the
+  names of Trade's `TPMrkB.def`'s frames 3 to 5 (its six: the handshake's three, then the
+  arrows'), and the game draws Max with the arrows' pixels in `TPMrkBu6.def`'s own golden palette
+  (its own pictures, a pair of scales, never show): a DEF's frame is taken by its name from the
+  DEF loaded first with that name, and Trade's is created before Max in each screen
+  (*provisional* as a rule of the loader, not read; the recordings exact with it). The client's
+  batch does the same for that pair (`h3_map_view::batch::FRAMES_BY_NAME`).
+- **The redraw** (each pick, the bar's report, Max, Trade, a screen's button; at the opening
+  without the screen's show): item 2's words (screen 0: GENRLTXT 158 with a pair: the wanted
+  count, its unit word (161 above 1, else 162), the wanted name, the given count, its unit word,
+  the given name; else 163 after a trade, 164 before; screen 1: 166 with a pair (the resource's
+  name, the recipient's colour's), else 167 after a transfer, 168 before); the title by the kind
+  (0 GENRLTXT 159, 1 160, 3 the object name 213; 2 none, the buffer's text: no kind 2 reaches
+  these screens); 14 GENRLTXT 271, 15 169 (screen 0) or 170 (screen 1). **A pair** (both picked
+  and, on screen 0, different): Trade, Max and the pair's items shown and enabled (0x200/5 with
+  6, 0x200/6 with 0x1000), the bar enabled (`scrollbar_enable` 1); the pair's pictures (the
+  given; the wanted, or the recipient's flag in its colour and its name) and amounts (the given
+  the lots × the lot's given count, the wanted the lots × its wanted count). **No pair** (nothing
+  picked, one side, or one resource twice): Trade and Max **disabled** (0x1000: their frame 2;
+  still taking the hover), the pair's items **hidden** (0x1006 cleared: neither drawn nor taking
+  the mouse), the bar's value 0 and disabled (0x1000; drawn darkened, 0x5FE800). The screens'
+  buttons: on screen 0, 18 and 20 shown only for a kind other than 1 and 3 with a hero in a
+  Tower, Dungeon or Stronghold town with its building (E09-trades §2.2; a Trading Post hides
+  both), 17 never touched; on screen 1, 18 the same, 16 never. The left panel: its 21 items
+  shown, the counts the current player's treasury, each frame **drawn only around the given
+  resource (bit 4) but taking the mouse always (bit 2)**. Screen 0's right panel the same, its
+  frames around the wanted, each label the rate against the given resource: none picked empty,
+  the given itself GENRLTXT 165 ("n/a"), else "%d" of the wanted count where a lot gives one or
+  more for one, "1/%d" of the given count where it takes more than one (the literal 0x68C5DC).
+  Screen 1's right panel: a row per recipient (its name, its flag in its colour's frame, its
+  frame taking the mouse), the rest hidden and taking none; the frame drawn around the
+  recipient picked. The counts' y set again each time (0x200/0x35, `market_count_rows`).
+- **The picks** (the procedures' 0x200/0xC: **at the press**, no sample): a left frame the given
+  resource, a right one the wanted (screen 0) or a recipient's frame the recipient (screen 1).
+  The same pick again does nothing (no redraw). With both sides picked, the lot and the most:
+  the rate (E08-trades §4; screen 1 one for one), `market_most` the given resource held over the
+  lot's given count (the transfer: the whole stock), the bar reset to most + 1 ticks (its value
+  0, `scrollbar_reset`) and the amount 0 — **a lot either way**: the original's slider counts
+  the wanted units when a lot gives one for several and the given units when it gives several
+  for one, each a lot (the engine's `MarketAnswer::Trade { lots }`).
+- **The bar** (`h3_ui::scrollbar`'s horizontal bar): its reported value the amount, then the
+  redraw. **Max** the amount the most, the bar's value with it. **Trade** with an amount of 0
+  nothing; else the trade (the given less, the wanted more, whole lots) or the transfer (the
+  current player's less, the recipient's more, 1 : 1), both picks cleared, the trade's flag set
+  (the bargain's words) and the redraw; the window stays open. The amount, the most and the
+  rate stay in their globals until the next pair (none shows).
+- **The screens' buttons** (16 + n: screen n): the picks cleared, the trade's flag cleared, the
+  redraw, the dialog ended; the next screen's dialog built new (its bar's eleven ticks, nothing
+  picked, the welcome).
+- **The hover** (each procedure's type 4: the items' dispatch, then on entering another item than
+  the dialog's last, +0x64 on screen 0, +0x88 on screen 1 (screen 0's never set: the dialog's
+  0x68 bytes from the heap), its hint; 0x5ED3A0, 0x5ED850): the newest item holding the point
+  that takes the mouse (a hidden frame, a disabled Trade, Max or bar too), its hint into item 147,
+  items 146 and 147 drawn and **the line shown at once**: Trade's, Max's, the screen buttons'
+  and OK's (screen 0's Help.txt 595 to 600, screen 1's 603 to 607), a resource frame's the
+  resource's name (RESTYPES), a recipient's GENRLTXT 198 with its colour's name (PlColors);
+  any other item, and off the window (none), empty.
+- **The right button:** both screens' vtables keep `dialog_right_click` 0x5FF790, and no item has
+  a right-click text or a hint of its own: **nothing** (recorded: `rpress-trade`, `rpress-give`).
+- **Keys:** OK's Enter and Escape (its hotkeys 0x1C and 1); none else (the bar has no keys).
+- **The press sample** (`button_press` 0x4568B8's `button.wav`): Trade's, Max's, the screens'
+  buttons' and OK's as each goes down (the mouse's press, back over it while held, the key's
+  down); none for a disabled one, a pick (a picture's press: the procedures play nothing) or the
+  bar.
+- **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8, the ledger's row
+  built: `h3_ui::press` through `h3_ui::market::Open::sounds`); the window's own procedures, its
+  redraws and the bar play nothing (`scripts/exe.py sounds`: no site from 0x5DF5F0 to 0x5EE890).
+- **Seen** (the recordings): the window as it opens with no item entered (the status line empty,
+  the arrow cursor), the hover as read (a disabled Trade's and Max's hints; the bar's and the
+  background's none; off the window the line emptied: a parked pointer empties it, so the
+  hovers keep theirs); the picks drawn at the press; the bar's arrows and a press in its track
+  (the thumb dragged to the mouse, the amount its tick); the disabled controls in their frame 2
+  and the disabled bar darkened; a right press nothing; the colours' names with their first
+  letter upper-cased (`player_colour_names` as loaded, PlColors.txt's lower case: the map's
+  `finds::colour`). A first run differed only in Max's box (the frames by name, above) and, on
+  screen 1, in the names' first letter: both fixed before the kept runs.
+- **Recorded** (`h3map.py market`, the runbook's "The market"; `clients/map/market/`, each twice,
+  every box exact, 0 pixels differing): two situations, `market-post` (Red's hero below a
+  Trading Post at Normal's start, Blue's and Green's heroes the recipients) and `market-poor`
+  (Impossible's start: nothing to give). Forty-seven recordings: screen 0's `open`; the hovers
+  `hover-give`, `-take`, `-trade`, `-max`, `-transfer`, `-ok`, `-bar`, `-off`; the picks
+  `given`, `wanted`, `pair`, `pair-same`, `pair-again`; the bar `max`, `bar-right`, `bar-left`,
+  `bar-track`; `trade`, `trade-zero`, `poor`; the presses `press-trade`, `press-max`,
+  `press-disabled`; the right presses `rpress-trade`, `rpress-give`; screen 1's `transfer`, its
+  hovers `transfer-hover-player`, `-empty`, `-resources`, `-trade`, `-ok`, its picks
+  `transfer-resource`, `-player`, `-pair`, its bar `transfer-max`, `transfer-bar`,
+  `transfer-trade`, `transfer-poor`, `transfer-press-resources`, the screens' buttons
+  `transfer-back`, `trade-transfer` (a trade, then screen 1's welcome); five closing ones compared
+  by Red's treasury after and each colour's change: `trade-closed` (20 wood for 1 500 gold),
+  `transfer-closed` (10 sulfur to Green), `leave-enter`, `leave-escape`, `transfer-escape`.
+- **Not recorded:** the town's (`town_marketplace_trade`: M7's, the town screen's harness), a
+  window of kind 0 with the artifacts' or the creatures' button (T6d3, M7), a press and a release
+  apart over two items, a drag of the thumb with the button held (`bar-track` presses and
+  releases at one point), the turn's time expiring with the window open, a network game's
+  message to a human recipient (0x5ED610).
+- **Built** (E24 M6 T6d1, *provisional*, the agent's choices): **`h3_ui::market`** (common,
+  additive): `MarketLayout` (the layout's `[market]`), `Screen` (`Resources`, `Transfer`: T6d2
+  and T6d3 add theirs; `buttons` each screen's), `Lot` (`label`), `Market` (the host's facts: the
+  title, the buttons shown as `(on, to)` pairs, the treasury, the lots by pair, the recipients'
+  colours), `Hints`, `Texts`, `layout` (a screen's items in the executable's order, the bar an
+  area in its place), `Open` (`hover` by the newest item taking the mouse, hidden frames and
+  disabled controls too, off the window none; `press` a pick at the press, the bar, a button
+  through `h3_ui::input`; `moved`, `release`, `right_release`, `key` (Enter and Escape OK's),
+  `key_up`; `traded` and `treasury` the host's view after an answer; the screens' buttons
+  switch inside; `draws` with the bar darkened while disabled; `Answer::Trade`, `Transfer`,
+  `Leave`), `PLACE`, `SIZE`. **`h3_map_view::market`**: the keys `map.market.*` (GENRLTXT 158 to
+  170, 198, 271; Help.txt 595 to 600, 603 to 607), `market`, `screen`, `first_screen` and `drawn`
+  (every screen of the view built), `treasury`, `of` (the view's lots, offers, recipients by
+  colour, names, hints), `open`, `Open` (the engine's commands, `after`, a press's and a release's
+  move).
+  `h3_map_view::batch::FRAMES_BY_NAME` (`TPMrkBu6.def` drawn with `TPMrkB.def`'s frames by name).
+  `h3-map-view market` (the harness's ours).
+- **In play** (`MCL-STUB-7` narrowed): the engine's `Decision::Market` of a market whose every
+  screen the client draws (a Trading Post's) is hosted over the map in place of its notice
+  (`Notice::Trade`, a new notice: `Notice::of` gives it for such a market, `paint::hosts_window`
+  hosts it; `crate::market_play`, `HostedWindow::Market`): Trade the session's
+  `MarketAnswer::Trade` or `Transfer` (the window given the view after it: the picks cleared and
+  the counts), OK, Enter and Escape its `Leave` (the decision closed, no closing answer after
+  it); a Black Market's and a Freelancer's Guild's `Decision::Market` keep `Notice::Market`.
+- **Left:** screen 4 (T6d2: the Freelancer's Guild), screens 2 and 3 (T6d3: the Black Market, a
+  town's artifacts sold for M7), the town's Marketplace on the town screen (M7's T6e,
+  `sub2/QUEUE.md`'s inbox), the turn's time's close.

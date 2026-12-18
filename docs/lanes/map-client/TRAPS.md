@@ -219,6 +219,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   the mouse moved); the Transformer's holding slots show a blank portrait until drawn again empty
   (then hidden), and the mouse is hidden under its held creature type's dialog. Compare the
   original's pixels (`town-frames --only <id>` keeps `frames/t<ms>.npz`) before trusting a reading.
+- **The game takes a DEF's frame by its name from the DEF loaded first** (E24 M6 T6d1, design-m6
+  §6.37): the market's Max (`TPMrkBu6.def`) shows `TPMrkB.def`'s arrow frames, whose names are the
+  same, in `TPMrkBu6.def`'s own palette. When a button's picture differs from its DEF's frames,
+  compare the DEFs' frame names; `batch::FRAMES_BY_NAME` draws the original's pick.
+- **The players' colour names show capitalised in the market** (E24 M6 T6d1): the transfer's
+  recipients read "Green", not the raw `player-colour` family's text; use `finds::colour`.
 - **A window over the town screen shares its frame deadline** (E24 M7 T3b1, design-m7 §7.22):
   the creature dialog's idle tick (100 ms) moves the town's `frame_deadline` (0x698998) while it
   is shown (set 100 ms on at its opening), so the town's `due` lines go on at the window's ticks
@@ -419,7 +425,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   engine change may change the record: `frames --only <id> --reuse` the 13 scripted sequences,
   ten `game-*` and three `battle-*`, again). Since M4 T6 (R6-12) `engine`, `drawn` and `frames`'
   frame check say a missing binary once, up front (`h3map.check_engine`), and warn on stderr of
-  binaries older than the newest `crates/**/*.rs` or `Cargo.toml`.
+  binaries older than the newest `crates/**/*.rs` or `Cargo.toml`. Without them a full `drawn` reports the 20 scripted sequences "not the same" rather than failing (M6 T6d1): build first, or draw those again one by one.
 - **A record's gaps are listed** (M4 T4a2): a scripted sequence's timeline differs from the
   original's by `timelines/<id>-gaps.txt` exactly; a gap lifted or new (MCL-Q39 or MCL-Q40
   answered, a fact the record gains) reports "a gap CHANGED": the run's `gaps.txt` under
@@ -706,7 +712,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   cast's `spent` is only "spent" (`Cast::played`, `spends_at`): the drawing takes it at its own
   millisecond, so its value is no check; a recording's still is. GENRLTXT 66 is Visions' alone:
   Disguise shows no box (read and recorded, `cast-disguise`), whatever a note says.
-- **One game at a time:** `h3mem.Mem()` takes the first game process it finds, so a `still --keep` game left running makes the next still read it (T5a); stop it first (`wineserver -k` with `h3drive.env()`). At a human player's turn start the selected hero is off its tile until the view moves: find heroes by their records (`Mem.hero_on`).
+- **One game at a time:** `h3mem.Mem()` takes the first game process it finds, so a `still --keep` game left running makes the next still read it (T5a); stop it first (`wineserver -k` with `h3drive.env()`). At a human player's turn start the selected hero is off its tile until the view moves: find heroes by their records (`Mem.hero_on`). Killing `h3map.py` itself leaves `Heroes3.exe` running too (M6 T6d1): `wineserver -k` with `h3drive.env()` after it.
 - **A dialog over the hero screen on the frozen clock keeps its cursor where the clicks left it** (M6 T1b1 part two): the pointer moved after them is drawn only as the loop runs on, so `h3map.py creature` steps the frozen clock (20 × 10 ms) after each input; the dialog's creature steps with it (read item 201's group and frame at the capture, as `creature` does, never assume group 2's frame 0). An item's hint stays in the status line after its click (the Dismiss's under its question): ours hovers the point before its press. The hall and a building's dialog (E24 M7 T4b1) answer a
   move's hover at once but draw the cursor at the next mouse poll (a 33 ms grid of the clock, its x
   even): `hall_pointer` steps the frozen clock until `Mem.cursor` stands at the point.
@@ -729,9 +735,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (`HERO_CLOSES`), even where the key closes only a box or the spell book over the screen; close
   those by a click (the book's close area, a box's OK) in the hero set. The book set
   (`h3map.py book`) takes them as the book's.
-- **A parked pointer is an input too** (M6 T1c1, the army dialog): the harness parks the pointer off the dialog after the inputs, and a dialog whose status line follows the mouse (the army dialog's hover over nothing empties it) shows that move: ours must be given the park's hover (`h3map.py army_ours` adds `hover:790,595`), or its last text stays.
+- **A parked pointer is an input too** (M6 T1c1, the army dialog): the harness parks the pointer off the dialog after the inputs, and a dialog whose status line follows the mouse (the army dialog's hover over nothing empties it) shows that move: ours must be given the park's hover (`h3map.py army_ours` adds `hover:790,595`), or its last text stays. The market's status line empties when the pointer leaves the window (M6 T6d1): its hover recordings take `pointer = "keep"`.
 - **A dialog's hover skips some disabled items, not all** (M6 T2a, the recruit dialog; M6 T3b2a, the hero screen, design-m6 §6.7): a mouse move names the newest item whose box holds it and whose state has the flag 2 (`dialog_item_message` 0x5FE4F0 type 4), hidden (flag 4 cleared) or disabled with 0x1000 (state 8) alike: the hero screen's empty positions, Dismiss, Tactics and Split, the army dialog's Split take it (`Dialog::item_at`). The recruit dialog's Recruit, disabled through its own `enable` (vtable +0x24, state 0x20), shows no hint (`Dialog::item_taking` there). Read how a dialog disables an item before choosing the hit test; record a disabled item's hover. And a disabled scroll bar is drawn darkened (`dialog_item_darken`), a disabled button only by its frame 2.
-- **A situation's `resources` need a hero chosen back** (M6 T2a): the harness writes them before a selection that redraws the bar and refuses the turn start's own hero (`select = { hero }` of Red's one hero fails): select a town and `reselect` the hero. Since T2a `creature::begin` starts the engine at the difficulty whose human start the `resources` are (Normal's `[20, 10, 20, 10, 10, 10, 20000]`, Impossible's zeros), so a dialog that shows the treasury agrees; other values leave the engine at Normal.
+- **A situation's `resources` need a hero chosen back** (M6 T2a): the harness writes them before a selection that redraws the bar and refuses the turn start's own hero (`select = { hero }` of Red's one hero fails): select a town and `reselect` the hero. Since T2a `creature::begin` starts the engine at the difficulty whose human start the `resources` are (Normal's `[20, 10, 20, 10, 10, 10, 20000]`, Impossible's zeros), so a dialog that shows the treasury agrees; other values leave the engine at Normal. They must also equal one difficulty's human start row (M6 T6d1): otherwise the engine starts at its default difficulty and the treasuries a closing recording compares differ.
 - **A hosted window reads a hero's army through `Session::army`** (M6 T2b): since E24 M8 T3d the seat's view (the session's `GameArmies` place the creatures joined and a battle's survivors, SRV-STUB-9 lifted; `Host::army` gone). Its decision is the seat's own since E24 M8 T3a (the session's `GameDecision`, SRV-STUB-5 lifted): `Session::view` shows the hire open, `Session::decision` reads the same view.
 - **A hosted hero screen's moves reach the map only at its close** (M6 T3c1b, design-m6 §6.11):
   the timeline knows nothing of the screen's commands while it shows; the host gives the close's

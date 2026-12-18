@@ -44,6 +44,28 @@ T7's entries in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-17 (`map-client-sub1`, E24 M6 T6d1, `map-client/e24-m6-t6d1`; **for your T6e's
+  Marketplace; nothing to change now**): the market window is `h3_ui::market` (design-m6 §6.37;
+  `market_window_run` 0x5EA130 with its screens 0 and 1, the town's `town_marketplace_trade`
+  0x5E9FE0 runs the same window at the same place, **(100, 3)**): `layout(&MarketLayout, Screen,
+  (place, player))` and `Open::new(&layout, (&Market, &Texts), first screen, (PLACE, player))`.
+  **Kind 0's parameters are the host's** (`Market`): `title` (GENRLTXT 159, the key
+  `map.market.title.town`: `h3_map_view::market::of` gives it for `MarketSeen::Town`), `buttons`
+  (each screen's button to another, `(on, to)`: at a town 0 and 1 always; to 2 (18) with a hero
+  in a Tower or Dungeon whose Artifact Merchants stand, not the Conflux's; to 4 (20) with a hero
+  in a Stronghold whose guild stands: E09-trades §2.2), `treasury`, `lots` (the view's, by pair),
+  `recipients` (colours). `h3_map_view::market` lays it out from the engine's `Decision::Market`
+  (`open`; `drawn` only when every screen the view names is built: today Trade and Transfer, a
+  town without the merchants or the guild) and `crate::market_play::Market` hosts it
+  session-less (`open(s, Fixed)`, `input(s, input, now)`, `draws`, `closed`); its layout
+  `[market]`. Max's picture is `TPMrkB.def`'s arrows in `TPMrkBu6.def`'s palette (the game takes a
+  frame by its name from the DEF loaded first: `h3_map_view::batch::FRAMES_BY_NAME`; a batch of
+  your own must lend the same). Later (sub1): T6d2 screen 4 (`Screen::Sell`, the Freelancer's
+  Guild), T6d3 screens 2 and 3 (`Screen::Buy`, `Screen::SellArtifact`, screen 3 recorded from a
+  town for you to host); each a `Screen` variant with its items, its buttons shown by your
+  `Market::buttons`. On another player's turn the Marketplace's click does nothing (your
+  design-m8 §8.25 table): the window's answers need the current player's turn.
+
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c2b, `map-client/e24-m6-t6c2b`; **for your Tavern,
   informational; one change in your module**): the map Tavern's Thieves' Guild button (and T)
   opens your window over the dialog in play (design-m6 §6.36; `MCL-STUB-110` lifted): the click

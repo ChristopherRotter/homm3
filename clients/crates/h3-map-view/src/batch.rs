@@ -6,6 +6,7 @@
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
+use alloc::vec::Vec;
 use core::fmt;
 
 use h3_assets::def::{decode_frame, parse_def};
@@ -18,6 +19,13 @@ use h3_ui::sprite::Sprite;
 
 use crate::draw::{FrameSpans, Spans};
 use crate::scene::{Draw, Scene};
+
+/// The DEFs the game draws with frames of another DEF, `(drawn, lender)`: a frame's pixels are
+/// taken by its name from the DEF loaded first with that name, its palette the drawn DEF's own
+/// (observed, E24 M6 T6d1, design-m6 §6.37: the market's Max, `TPMrkBu6.def`, whose frames
+/// `TPMrkXbn.pcx` to `TPMrkXbd.pcx` show `TPMrkB.def`'s arrows in its own golden palette, Trade's
+/// `TPMrkB.def` created before it in each screen; recorded, `open`, `pair`, `press-max`).
+pub const FRAMES_BY_NAME: [(&str, &str); 1] = [("TPMRKBU6.DEF", "TPMRKB.DEF")];
 
 /// The decoded assets, by upper-cased name.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -63,6 +71,7 @@ impl Batch {
             }
             let spans = frames.iter().map(|(&o, f)| (o, Spans::of(f))).collect();
             self.sprites.insert(upper, (Sprite { def, frames }, spans));
+            self.lend();
         } else if upper.ends_with(".PCX") {
             let picture = decode_pcx(bytes).map_err(failed)?;
             self.pictures.insert(upper, picture);
@@ -76,6 +85,33 @@ impl Batch {
             return Err(BatchError::Kind(upper));
         }
         Ok(())
+    }
+
+    /// Each drawn DEF of [`FRAMES_BY_NAME`] whose lender is kept too: its frames named as the
+    /// lender's take the lender's pixels (its own palette kept).
+    fn lend(&mut self) {
+        for (drawn, lender) in FRAMES_BY_NAME {
+            let Some((from, _)) = self.sprites.get(lender) else {
+                continue;
+            };
+            let lent: BTreeMap<String, _> = (from.def.groups.iter())
+                .flat_map(|g| g.frames.iter())
+                .flat_map(|f| (from.frames.get(&f.offset)).map(|p| (f.name.clone(), p.clone())))
+                .collect();
+            let Some((to, spans)) = self.sprites.get_mut(drawn) else {
+                continue;
+            };
+            let named: Vec<(u32, String)> = (to.def.groups.iter())
+                .flat_map(|g| g.frames.iter())
+                .map(|f| (f.offset, f.name.clone()))
+                .collect();
+            for (offset, name) in named {
+                if let Some(frame) = lent.get(&name) {
+                    spans.insert(offset, Spans::of(frame));
+                    to.frames.insert(offset, frame.clone());
+                }
+            }
+        }
     }
 
     /// Keeps `picture` as `name` (a picture made of another, E24 M7 T4c2: a flashed outline,
@@ -206,6 +242,12 @@ pub fn names(scene: &Scene) -> BTreeSet<String> {
                         .map(str::to_ascii_uppercase),
                 );
             }
+        }
+    }
+    // A DEF drawn with another's frames needs the lender too (E24 M6 T6d1, [`FRAMES_BY_NAME`]).
+    for (drawn, lender) in FRAMES_BY_NAME {
+        if names.contains(drawn) {
+            names.insert(String::from(lender));
         }
     }
     names

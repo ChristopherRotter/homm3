@@ -65,6 +65,11 @@ id = "map.stub.visit"
 [[key]]
 id = "map.stub.world"
 
+# A Trading Post's market window (E24 M6 T6d1, design-m6 §6.37): play hosts it in place of this
+# notice, its fallback where the window does not open.
+[[key]]
+id = "map.stub.trade"
+
 # A battle's chess clock run out (E24 M8 T6b2, design-m8 §8.37, *provisional*: the server's,
 # SRV-Q32; the original has no battle clock, and its expiry's GENRLTXT 202 moves on to the next
 # turn): written into the battle's log after the system's mark (GENRLTXT 54); the server's computer

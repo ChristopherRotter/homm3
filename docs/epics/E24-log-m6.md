@@ -1820,3 +1820,71 @@ while the viewer's open decision is a map Tavern's and it owns no Tavern.
   f07b6572b02bc6df17f2a36ed37a748264f49db5 on 5f6ed5694c8e80907bf78847907c54d901e56bee`.
 - **Left:** design-m6 §6.36's "Left" (the return to the dialog recorded against the original; the
   town's Tavern, M7).
+
+### M6 T6d1 — the Trading Post's market window, read, drawn, recorded and in play (2026-12-17)
+
+On `map-client/e24-m6-t6d1` (`master` ce3d6f8; T6d cut at its start with the user by map object:
+the queue's T6 entry). One worker agent read, built, recorded, played and checked it; the lead
+opens the pull request and writes the closing docs. No engine change: the view's
+`MarketWindow` (its screens, the lots by pair, the recipients) gives every fact the window shows;
+the slider's most is the treasury over a lot's given count, as `market_view` says the client
+draws it, and the slider counts lots either way (the original's counts the wanted units for a lot
+of several given and the given units for a lot of one given: each a lot). No question opened.
+
+- **Read** (design-m6 §6.37; `docs/exe/map.toml`): `market_window_run` 0x5EA130 again (the place
+  (100, 3), one dialog a screen), screen 0's `market_resources_create` 0x5DF5F0 and
+  `market_resources_redraw` 0x5EA6E0 whole, `market_resources_proc` 0x5ECFE0 again, its bar's
+  callback and hint (`market_resources_bar` 0x5E1600, `market_resources_hint` 0x5ED3A0, new);
+  screen 1's `market_transfer_create` 0x5E16C0 and `market_transfer_redraw` 0x5EAF50 whole,
+  `market_transfer_proc` 0x5ED550 again, `market_transfer_bar` 0x5E3670 and
+  `market_transfer_hint` 0x5ED850 (new); the hints' Help.txt groups (`market_hints` 0x6A5868,
+  `market_transfer_hints` 0x6A53A8), the counts' rows (`market_count_rows` 0x68C4A0), the rate's
+  literal (`market_rate_format` 0x68C5DC), the scroll bar's vtable entries. **Observed:** Max's
+  `TPMrkBu6.def` shows `TPMrkB.def`'s arrows in its own palette (a frame taken by its name from
+  the DEF loaded first; Trade's created before it), and the colours' names with their first
+  letter upper-cased (`player_colour_names` as loaded).
+- **Built** (design-m6 §6.37 "Built", *provisional*): `h3_ui::market` (common, additive: the frame
+  and screens 0 and 1, the kind and the screens' buttons the host's parameters, `Screen` for
+  T6d2 and T6d3 to extend) and its layout `[market]`; `h3_map_view::market` (the keys
+  `map.market.*`, the engine's window laid out, its answers, a press's and a release's move);
+  `h3_map_view::batch::FRAMES_BY_NAME` (Max's frames lent by name); `Notice::Trade` (a market
+  whose every screen play draws; `Notice::Market` stays for the others); `h3-map-view market`;
+  play's `crate::market_play` (`HostedWindow::Market`, `paint::hosts_window`); the harness's
+  `h3map.py market` (no `h3mem` writer needed: a Trading Post holds no state) and the runbook's
+  "The market".
+- **Recorded** (each twice under Wine, every box exact, 0 pixels differing;
+  `clients/map/market/`, two situations): forty-seven recordings (design-m6 §6.37 "Recorded"),
+  among them five closing ones compared by Red's treasury and each colour's change
+  (`trade-closed`, `transfer-closed`, `leave-enter`, `leave-escape`, `transfer-escape`). The
+  first run differed only in Max's box (drawn first from `TPMrkBu6.def`'s own frames, then from
+  `TPMrkB.def`'s in its palette: the batch's lent frames since) and, on screen 1, in the colours'
+  first letter (the map's `finds::colour` since); both fixed before the two kept runs.
+  **Not recorded:** the town's (M7), a kind-0 window's artifacts' and creatures' buttons, a drag
+  of the thumb held, the turn's time.
+- **Played:** `clients/map/games/market.window.txt` (`--drawn-cursor`, on `market-post`'s map):
+  wood's hint, wood for gold, Max, Trade (the engine's `Trade` of 20 lots), the transfer's
+  screen, sulfur to Green by the bar's arrow three times, Trade (the engine's `Transfer` of 3),
+  back to screen 0, OK (the engine's `Leave`; the resource bar 0 wood, 7 sulfur, 21 500 gold),
+  the window again, Escape: **61 of 61 frames read back exact, 74 of 74 made afresh the same, 61
+  of 61 changes the headless loop's**.
+- **Told:** `sub2/QUEUE.md`'s inbox (for M7's Marketplace: the module, kind 0's parameters, what
+  T6d2 and T6d3 add). `MCL-STUB-7` narrowed in `docs/stubs.toml`; the sound ledger's
+  `button_press` row names the market.
+- **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: Trade, Max, the
+  screens' buttons, OK; none for a disabled one); the market's procedures, redraws and bar play
+  none (`scripts/exe.py sounds`: no site there); `exe.py sounds --check` covers all 156 sites.
+- **Checks:** the tests of `h3-ui` (286, `market::tests` 9), `h3-map-view` (1 026 and
+  `tests/market.rs` 3; `batch`, `notice` and `layout` extended) and `h3-map-client` (the viewer's
+  options); the harness's Python tests (`test_h3map`, 98: the set's list and the closing
+  comparison); `h3map.py market --drawn` (47 of 47 the same) and `drawn` in full (56 situations
+  and every sequence the same; the 20 scripted ones drawn once the engine's `h3` and `h3-server`
+  were built); `verify-once.sh clients --base origin/master`, the full run: `verify-once: clients
+  verified (sandbox) code 2c92f2207230b1369269a0d361963822a6bfee0c on
+  e541179f114f5fd79e49cf72052e0f3aa356e074` (coverage 100 % on `h3_ui::market`,
+  `h3_map_view::market`, `notice` and `batch` first measured alone); `check-lane` (map-client,
+  not cross-lane); `verify --scope map-client --with-original-data` with no failing step (exit 2
+  by design); `exe.py check` and `cited` (0 not covered), `exe.py sounds --check` (156 sites).
+- **Left:** design-m6 §6.37's "Left": T6d2 (screen 4, the Freelancer's Guild), T6d3 (screens 2
+  and 3, the Black Market; screen 3 recorded from a town for M7), the town's Marketplace (M7's
+  T6e), the turn's time's close.
+

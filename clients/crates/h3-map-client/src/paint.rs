@@ -885,7 +885,8 @@ fn asked_on(
 /// narrowed): the army dialog (E24 M6 T1c2, `crate::army_play`), since E24 M6 T2b the recruit
 /// dialog (`crate::recruit_play`), since E24 M6 T4a a garrison's exchange (the army dialog's),
 /// since E24 M6 T4b4 the meeting (`crate::meeting_play`), since E24 M6 T6b a University's dialog
-/// (`crate::university_play`), since E24 M6 T6c2a a map Tavern's (`crate::tavern_play`).
+/// (`crate::university_play`), since E24 M6 T6c2a a map Tavern's (`crate::tavern_play`), since E24
+/// M6 T6d1 a Trading Post's market window (`crate::market_play`, [`Notice::Trade`]).
 const fn hosts_window(ask: &Ask) -> bool {
     matches!(
         ask,
@@ -896,6 +897,7 @@ const fn hosts_window(ask: &Ask) -> bool {
                 | Notice::Meeting
                 | Notice::University
                 | Notice::Tavern
+                | Notice::Trade
         )
     )
 }
@@ -5471,6 +5473,7 @@ mod tests {
                 (Notice::Recruit, true),
                 (Notice::University, true),
                 (Notice::Tavern, true),
+                (Notice::Trade, true),
                 (Notice::Market, false),
                 (Notice::Visit, false),
                 (Notice::Hero, false),

@@ -1,0 +1,311 @@
+//! The market window hosted in play (E24 M6 T6d1, `docs/epics/E24-design-m6.md` §6.37;
+//! `MCL-STUB-7` narrowed): the viewer's `Decision::Market` of a market whose every screen the
+//! client draws (a Trading Post's: screens 0 and 1, `h3_map_view::market::drawn`) drawn from the
+//! engine's view over the map as a hosted dialog (`crate::dialogs::host`, the map still under
+//! it) in place of its notice: asked of the host at its opening
+//! (`h3_map_view::timeline::Question::window`, `Notice::Trade`), Trade's trade and transfer and
+//! OK's leave the session's answers (`Session::answer`: `MarketAnswer::Trade`, `Transfer`,
+//! `Leave`), the window given the engine's view after each
+//! (`h3_map_view::market::Open::after`: the picks cleared and the treasury the view tells, or
+//! closed with the engine's decision). A Black Market's and a Freelancer's Guild's keep their
+//! notice (`Notice::Market`) until E24 M6 T6d2 and T6d3.
+//!
+//! - **No freeze for loading content** (the epic's decision): both screens' assets are decoded as
+//!   it opens, before its first frame (a screen's button draws the other at once).
+//! - **Input** (the window's, in the frame's coordinates): the pointer's moves, the left button's
+//!   press and release, the right button's release (its press nothing: no item has a right-click
+//!   text), Enter and Escape as the original's scan codes.
+//! - **The press sample**: the model's (`h3_map_view::market::Open::sounds`: Trade's, Max's, the
+//!   screens' buttons' and OK's; none for a disabled one), taken after each input and played by
+//!   play as its own buttons' (`Dialog::sounds`).
+//! - **Over the town screen** (M7's Marketplace): [`Market`] holds no session (each call lends
+//!   it), so the town screen hosts it as the map hosts [`Hosted`]; the engine names its place
+//!   (`MarketSeen::Town`: the Marketplace's title).
+//!
+//! *Provisional* (the agent's): a refused answer is told in play's report and the window drawn
+//! again from the view as it is; the session's error closes the window (told).
+
+use h3_formats::lod::LodArchive;
+use h3_map_view::batch::{self, Batch};
+use h3_map_view::layout::AdventureLayout;
+use h3_map_view::market::{self, After, Answer, Open};
+use h3_map_view::scene::{Draw, Scene};
+use h3_protocol::wire::game::{GameCommand, GameObservation};
+use h3_render::Bugs;
+use h3_render::screen::Screen;
+use h3_sdl::{Event, Key};
+use h3_ui::edit::{ESCAPE, RETURN, Scan};
+use h3_ui::text::Catalogue;
+
+use crate::dialogs::{Closed, Dialog, Input};
+use crate::files;
+use crate::window::Session;
+
+/// What the hosted window is laid out and drawn with: the map client's layout and archives, the
+/// catalogue, the viewer's colour and the profile.
+pub(crate) struct Fixed<'a> {
+    pub layout: &'a AdventureLayout,
+    pub archives: &'a [LodArchive<'a>],
+    pub catalogue: &'a Catalogue,
+    pub player: u8,
+    pub bugs: Bugs,
+}
+
+/// The market window without the session its answers go through (each call lends it, so the
+/// town screen hosts it too): the window, the assets it decoded, the mouse as the inputs left it,
+/// whether its drawing changed, how it closed, the lines it tells play's report and the press
+/// samples its inputs started not taken yet.
+pub(crate) struct Market<'a> {
+    fixed: Fixed<'a>,
+    open: Open,
+    batch: Batch,
+    mouse: [i32; 2],
+    changed: bool,
+    closed: Option<Closed>,
+    /// The lines for play's report.
+    pub lines: Vec<String>,
+    heard: Vec<String>,
+}
+
+/// The market window hosted over play's map: the session its answers go through and the window
+/// ([`Market`]).
+pub(crate) struct Hosted<'s, 'a> {
+    s: &'s mut dyn Session,
+    market: Market<'a>,
+}
+
+/// `name` decoded into `batch` from `archives` unless it is already.
+fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<(), String> {
+    let name = name.to_ascii_uppercase();
+    if batch.sprite(&name).is_some()
+        || batch.font(&name).is_some()
+        || batch.picture(&name).is_some()
+        || batch.palette(&name).is_some()
+    {
+        return Ok(());
+    }
+    let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
+    batch.add(&name, &data).map_err(|e| e.to_string())
+}
+
+/// The session's view.
+fn view(s: &dyn Session) -> Result<GameObservation, String> {
+    s.view().ok_or_else(|| "the session gives no view".into())
+}
+
+impl<'a> Market<'a> {
+    /// The viewer's market in the session's view `s`, laid out with `fixed` and both screens'
+    /// assets decoded (before its first frame).
+    ///
+    /// # Errors
+    /// No view, no market the client draws in it, or an asset that does not decode.
+    pub(crate) fn open(s: &dyn Session, fixed: Fixed<'a>) -> Result<Self, String> {
+        let view = view(s)?;
+        let open = market::open(fixed.catalogue, &view, (&fixed.layout.market, fixed.player))
+            .ok_or_else(|| format!("no market drawn in the view: {:?}", view.decision))?;
+        let mut batch = Batch::default();
+        let m = &fixed.layout.market;
+        // Both screens' assets as it opens (a screen's button draws the other at once).
+        for name in [
+            &m.resources_background,
+            &m.transfer_background,
+            &m.flags,
+            &m.recipient_frame,
+            &m.to_resources,
+            &m.to_transfer,
+        ] {
+            decode(&mut batch, fixed.archives, name)?;
+        }
+        let mut opened = Self {
+            fixed,
+            open,
+            batch,
+            mouse: [0, 0],
+            changed: true,
+            closed: None,
+            lines: Vec::new(),
+            heard: Vec::new(),
+        };
+        opened.decode_shown()?;
+        Ok(opened)
+    }
+
+    /// The assets of what the window shows decoded.
+    fn decode_shown(&mut self) -> Result<(), String> {
+        let draws = self.open.draws(&self.fixed.layout.player_palette);
+        let scene = Scene {
+            draws: draws.into_iter().map(Draw::Dialog).collect(),
+            view: None,
+            cycles: Vec::new(),
+            flags: String::new(),
+            bugs: self.fixed.bugs,
+        };
+        for name in batch::names(&scene) {
+            decode(&mut self.batch, self.fixed.archives, &name)?;
+        }
+        Ok(())
+    }
+
+    /// `answer` played through: a change drawn, an answer played by the session `s` at the host's
+    /// `now` and the window given the engine's view after it.
+    fn play(&mut self, s: &mut dyn Session, answer: Answer, now: u64) -> Result<(), String> {
+        match answer {
+            Answer::Nothing => Ok(()),
+            Answer::Changed => {
+                self.changed = true;
+                self.decode_shown()
+            }
+            Answer::Command(command) => {
+                let GameCommand::Answer { answer: wire } = command else {
+                    return Err(format!("not an answer: {command:?}"));
+                };
+                let refused = s.answer(now, wire)?;
+                self.lines.push(match &refused {
+                    None => format!("the market window's {wire:?} taken"),
+                    Some(why) => format!("the market window's {wire:?} refused: {why}"),
+                });
+                let view = view(&*s)?;
+                let after = self.open.after(&view);
+                self.changed = true;
+                if after == After::Closed {
+                    self.closed = Some(Closed::Return);
+                }
+                Ok(())
+            }
+        }
+    }
+
+    /// `input` given to the window at the host's `now` (the module's documentation), its answers
+    /// through the session `s`.
+    fn take(&mut self, s: &mut dyn Session, input: &Input, now: u64) -> Result<(), String> {
+        let answer = match *input {
+            Input::Event(Event::Pointer(Some((x, y))), _) => {
+                self.mouse = [x, y];
+                self.changed |= self.open.moved(self.mouse);
+                Answer::Nothing
+            }
+            Input::Event(Event::Click { down, at: (x, y) }, _) => {
+                self.mouse = [x, y];
+                self.changed |= self.open.moved(self.mouse);
+                if down {
+                    self.open.press(self.mouse)
+                } else {
+                    self.open.release()
+                }
+            }
+            Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
+            Input::Event(Event::Key(k @ (Key::Return | Key::Escape)), _) => {
+                let code = if k == Key::Return { RETURN } else { ESCAPE };
+                self.open.key(Scan::plain(code), k.name())
+            }
+            Input::Event(Event::KeyUp(k @ (Key::Return | Key::Escape)), _) => {
+                self.open.key_up(k.name())
+            }
+            Input::Typed(_) | Input::Event(..) => Answer::Nothing,
+        };
+        self.play(s, answer, now)
+    }
+
+    /// `input` at the host's `now`, its answers through the session `s` (an error told, the
+    /// window closed); nothing once closed.
+    pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
+        if self.closed.is_some() {
+            return;
+        }
+        if let Err(why) = self.take(s, input, now) {
+            self.lines.push(format!("the market window closed: {why}"));
+            self.closed = Some(Closed::Return);
+        }
+        self.heard.extend(self.open.sounds());
+    }
+
+    /// The press samples its inputs started since they were last asked (the model's), taken.
+    pub(crate) fn sounds(&mut self) -> Vec<String> {
+        let mut sounds = core::mem::take(&mut self.heard);
+        sounds.extend(self.open.sounds());
+        sounds
+    }
+
+    /// Whether its drawing changed since it was last drawn or its draws taken.
+    pub(crate) const fn changed(&self) -> bool {
+        self.changed
+    }
+
+    /// The lines for play's report since they were last taken.
+    pub(crate) fn report(&mut self) -> Vec<String> {
+        self.lines.drain(..).collect()
+    }
+
+    /// Its draws (a host's kit draws them over its screen), its change taken.
+    pub(crate) fn draws(&mut self) -> Vec<h3_ui::ui::Draw> {
+        self.changed = false;
+        self.open.draws(&self.fixed.layout.player_palette)
+    }
+
+    /// Drawn over `screen` with its own decoded assets.
+    ///
+    /// # Errors
+    /// A draw's asset is not decoded.
+    pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
+        for draw in self.draws() {
+            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
+        }
+        Ok(())
+    }
+
+    /// How it closed; none while it shows.
+    pub(crate) fn closed(&self) -> Option<Closed> {
+        self.closed.clone()
+    }
+}
+
+impl<'s, 'a> Hosted<'s, 'a> {
+    /// The viewer's market in the session's view `s` opened over the map ([`Market::open`]).
+    ///
+    /// # Errors
+    /// No view, no market the client draws in it, or an asset that does not decode.
+    pub(crate) fn open(s: &'s mut dyn Session, fixed: Fixed<'a>) -> Result<Self, String> {
+        let market = Market::open(&*s, fixed)?;
+        Ok(Self { s, market })
+    }
+}
+
+impl Dialog for Hosted<'_, '_> {
+    fn input(&mut self, input: &Input, now: u64) {
+        self.market.input(&mut *self.s, input, now);
+    }
+
+    fn tick(&mut self, _now: u64) {}
+
+    fn changed(&self) -> bool {
+        self.market.changed()
+    }
+
+    fn report(&mut self) -> Vec<String> {
+        self.market.report()
+    }
+
+    fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
+        self.market.draw(screen)
+    }
+
+    fn types(&self) -> bool {
+        false
+    }
+
+    fn boxed(&self) -> bool {
+        false
+    }
+
+    fn hides_cursor(&self) -> bool {
+        false
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        self.market.sounds()
+    }
+
+    fn closed(&self) -> Option<Closed> {
+        self.market.closed()
+    }
+}
