@@ -89,14 +89,15 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   2, screen 2, an artifact bought, `market_buy_artifact_create` 0x5E3730; `MarketAnswer::Buy`) in
   play, and screen 3 (an artifact sold, the town's alone through the Artifact Merchants: the
   inbox's E09 T58b note, `MarketAnswer::SellArtifact`) recorded from a town for M7 to host.
-  **T6d1 taken alone** for the session of 2026-12-17 (branch `map-client/e24-m6-t6d1`).
+  **T6d1 taken alone** for the session of 2026-12-17 (branch `map-client/e24-m6-t6d1`); done
+  2026-12-18.
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
   M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
 - **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
   §6.32; the log's "M6 T6a", "M6 T6b"; MCL-Q221 answered (a) and built); **T6c1 done**
   2026-12-17 (design §6.33, §6.34); **T6c2 done** 2026-12-17 (T6c2a, T6c2b; design §6.35,
-  §6.36): **T6c done**; **T6d1 in progress** (`map-client/e24-m6-t6d1`, 2026-12-17: the Trading
-  Post), then T6d2, T6d3.
+  §6.36): **T6c done**; **T6d1 done** 2026-12-18 (`map-client/e24-m6-t6d1`: the Trading Post;
+  design §6.37, the log's "M6 T6d1"); **next T6d2** (the Freelancer's Guild), then T6d3.
 
 ### E24 M6 T7 — a whole game
 

@@ -92,8 +92,16 @@ lane HANDOFF's (three sessions).
   hosted over the dialog with the clip paused, the level-0 still from a map Tavern exact twice,
   `MCL-STUB-110` lifted, `tavern.window.txt` exact; design §6.36): **T6c done.** With it the
   inbox's reading of a right press with an artifact held in the hero screen: the original does not
-  abort the move, **MCL-Q226 answered (a): kept** (design §6.12). **Next: T6d** (the market: its
-  five screens, GAM-DEC-011, the inbox's E09 T58b note; cut again at its start with the user).
+  abort the move, **MCL-Q226 answered (a): kept** (design §6.12). **T6d** (the market) cut with
+  the user at its start 2026-12-17 **by map object** (the queue's T6 entry): **T6d1 done**
+  2026-12-18 (the Trading Post: `h3_ui::market` with the frame and screens 0 and 1, the kind and
+  its screens parameters for T6d2, T6d3 and M7's kind 0; `h3_map_view::market` laying out the
+  engine's lots, the bar counting lots either way; `Notice::Trade` hosted by `crate::market_play`,
+  `Notice::Market` left for the Black Market and the Freelancer's Guild; Max drawn with
+  `TPMrkB.def`'s frames by name (`batch::FRAMES_BY_NAME`); 47 recordings exact twice,
+  `market.window.txt` exact; design §6.37). **Next: T6d2** (the Freelancer's Guild: screen 4,
+  creatures sold, `MarketAnswer::Sell`), then T6d3 (the Black Market's screen 2 in play, the
+  town's screen 3 recorded for M7).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -103,18 +111,21 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** none (T6c2b's #1733 merged 2026-12-17, `master` ce3d6f8).
+- **Open pull requests:** T6d1's **#PRNUM** (`map-client/e24-m6-t6d1`, not `cross-lane`): watch
+  it until it merges, then correct this line (T6c2b's #1733 merged 2026-12-17).
 
 ## Recent sessions
 
-- **2026-12-17 late, M6 T6d1** (from 21:28; **in progress**). The PC's originals staged first
-  (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1733
-  found merged (`master` ce3d6f8, CI green); the clients baseline verified there (light gates);
-  Wine set up. **T6d cut by the user by map object** (the queue's T6 entry): T6d1 the Trading
-  Post (the frame, screens 0 and 1, in play), T6d2 the Freelancer's Guild, T6d3 the Black Market
-  with the town's screen 3; **T6d1 alone** this session. Branch `map-client/e24-m6-t6d1`; one
-  worker agent builds it (design §6.37, the log's "M6 T6d1"). A slip at the start: `git log` and
-  `status` in the user's repo folder (no new lock: checked at once).
+- **2026-12-17 late to 12-18, M6 T6d1** (from 21:28 to ~09:30 with a night's stop). The PC's
+  originals staged first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`,
+  `tavern-videos.vid`); #1733 found merged (`master` ce3d6f8, CI green); the clients baseline
+  verified there (light gates); Wine set up. **T6d cut by the user by map object** (four
+  offered): T6d1 the Trading Post, T6d2 the Freelancer's Guild, T6d3 the Black Market with the
+  town's screen 3; **T6d1 alone** this session. One worker built it (design §6.37, the log's "M6
+  T6d1"; no question, no stub, no engine change): stopped by a server stop after ~2 h with the
+  window drawn and pushed and the recordings on disk (VM restarted 08:07), resumed with
+  `SendMessage` and finished in ~1 h. Six traps into `TRAPS.md` by the lead. A slip at the start:
+  `git log` and `status` in the user's repo folder (no new lock: checked at once).
 
 - **2026-12-17 night, M6 T6c2b** (from 19:09 to ~21:00). The PC's originals staged first (the
   usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1732 found
@@ -136,16 +147,3 @@ lane HANDOFF's (three sessions).
   §6.35 (the hire's map and the held screen's cursor not recorded against the original). Three
   traps into the lane's `TRAPS.md`. A slip at the start: `git log` and `status` in the user's repo
   folder (no new lock: checked at once).
-- **2026-12-17, M6 T6c1** (from 23:39 on 12-16 to ~16:00; four server stops, each worker
-  resumed with `SendMessage`). The PC's originals staged first, plus a one-clip
-  `original-data/tavern-videos.vid` cut from the user's `VIDEO.VID` (`TAVERN.BIK`, 876 388 bytes,
-  sha256 0b7321cc…). #1720 found merged. T6c cut with the user (MCL-Q222): T6c1 with the rumours
-  modelled in the engine first, both parts this session; the skewed text pick fixed in both. Worker
-  A (T6c1a, ~3.5 h) stopped once at MCL-Q223 (the special rumours' two bugs fixed in both, the
-  Grail's terrain told); shared #1726 merged. Worker B (T6c1b, ~4 h) recorded thirteen sequences
-  exact twice; MCL-Q224, -Q225 answered (b) for play. A third worker merged `master` twice
-  (E12 T34b took v147, E24 M8 T6c v148 and hash v50: the rumour now v149, hash v51; 183 goldens
-  re-recorded, `day-start-towns-36` re-baselined, +8.58 %); the ADR's numbers by shared #1729
-  and #1730. The disk filled once (incremental dirs and `llvm-cov-target` deleted). A slip at the
-  start: `git log` and `status` in the user's repo folder (no new lock). The server lane's inbox
-  told of the flaky clock test (#1720's CI).
