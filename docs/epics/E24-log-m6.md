@@ -1873,3 +1873,18 @@ of several given and the given units for a lot of one given: each a lot). No que
 - **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: Trade, Max, the
   screens' buttons, OK; none for a disabled one); the market's procedures, redraws and bar play
   none (`scripts/exe.py sounds`: no site there); `exe.py sounds --check` covers all 156 sites.
+- **Checks:** the tests of `h3-ui` (286, `market::tests` 9), `h3-map-view` (1 026 and
+  `tests/market.rs` 3; `batch`, `notice` and `layout` extended) and `h3-map-client` (the viewer's
+  options); the harness's Python tests (`test_h3map`, 98: the set's list and the closing
+  comparison); `h3map.py market --drawn` (47 of 47 the same) and `drawn` in full (56 situations
+  and every sequence the same; the 20 scripted ones drawn once the engine's `h3` and `h3-server`
+  were built); `verify-once.sh clients --base origin/master`, the full run: `verify-once: clients
+  verified (sandbox) code 2c92f2207230b1369269a0d361963822a6bfee0c on
+  e541179f114f5fd79e49cf72052e0f3aa356e074` (coverage 100 % on `h3_ui::market`,
+  `h3_map_view::market`, `notice` and `batch` first measured alone); `check-lane` (map-client,
+  not cross-lane); `verify --scope map-client --with-original-data` with no failing step (exit 2
+  by design); `exe.py check` and `cited` (0 not covered), `exe.py sounds --check` (156 sites).
+- **Left:** design-m6 §6.37's "Left": T6d2 (screen 4, the Freelancer's Guild), T6d3 (screens 2
+  and 3, the Black Market; screen 3 recorded from a town for M7), the town's Marketplace (M7's
+  T6e), the turn's time's close.
+
