@@ -111,11 +111,19 @@ pub const fn screen(screen: MarketScreen) -> Option<Screen> {
     }
 }
 
-/// Whether the client draws `window`: every screen of it built (E24 M6 T6d1: a Trading Post's
-/// two; a Black Market, a Freelancer's Guild and a town with its merchants or guild later).
+/// The screen the client opens `window` on: its first, when every screen of it is built (E24 M6
+/// T6d1: a Trading Post's two; a Black Market, a Freelancer's Guild and a town with its merchants
+/// or guild later), none else.
+#[must_use]
+pub fn first_screen(window: &MarketWindow) -> Option<Screen> {
+    let screens: Option<Vec<Screen>> = window.screens.iter().map(|&s| screen(s)).collect();
+    screens?.first().copied()
+}
+
+/// Whether the client draws `window` ([`first_screen`]).
 #[must_use]
 pub fn drawn(window: &MarketWindow) -> bool {
-    !window.screens.is_empty() && window.screens.iter().all(|&s| screen(s).is_some())
+    first_screen(window).is_some()
 }
 
 /// A count's unit word (0x5EA749: GENRLTXT 161 above 1, 162 else).
@@ -132,7 +140,8 @@ pub fn treasury(view: &GameObservation) -> [u32; ui::RESOURCES] {
 /// What the window shows of `window` in `view`, its texts through `texts`: the title by the
 /// place (a town's Marketplace, a Trading Post), each screen's buttons to the window's other
 /// screens, the viewer's treasury, the pairs' lots and their offers, the recipients by colour
-/// with their names, hints and gifts.
+/// with their names (`player_colour_names`' as loaded, the first letter upper-cased:
+/// `crate::finds::colour`), hints and gifts.
 #[must_use]
 pub fn of(texts: &Catalogue, view: &GameObservation, window: &MarketWindow) -> (Market, Texts) {
     let plain = |key: &str| texts.text(key, &Args::new());
@@ -172,7 +181,7 @@ pub fn of(texts: &Catalogue, view: &GameObservation, window: &MarketWindow) -> (
         .filter_map(|&p| view.players.get(usize::from(p)).map(|p| p.colour))
         .collect();
     let colours: BTreeMap<u8, String> = (recipients.iter())
-        .map(|&c| (c, texts.text(&format!("player-colour.{c}"), &Args::new())))
+        .map(|&c| (c, crate::finds::colour(texts, i32::from(c))))
         .collect();
     let recipient = (colours.iter())
         .map(|(&c, name)| (c, texts.text(PLAYER, &Args::new().text("colour", name))))
@@ -281,8 +290,8 @@ pub fn open(
     view: &GameObservation,
     (layout, player): (&MarketLayout, u8),
 ) -> Option<Open> {
-    let window = market(view).filter(|w| drawn(w))?;
-    let first = window.screens.first().copied().and_then(screen)?;
+    let window = market(view)?;
+    let first = first_screen(window)?;
     let (market, shown) = of(texts, view, window);
     Some(Open {
         window: ui::Open::new(layout, (&market, &shown), first, (ui::PLACE, player)),

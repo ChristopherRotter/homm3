@@ -1,0 +1,52 @@
+# Ours of each market window recorded (h3map.py market --record): the digest of the
+# pixels inside its box (the cursor's square at a kept pointer masked) or, once
+# closed, of its treasuries' lines; the original's window corner the inputs' points
+# are from and the pointer kept (`-`: parked).
+# `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|-`.
+bar-left eaa0c5cfe9f6c27e 100,3 -
+bar-right 441a911a7c69e0b9 100,3 -
+bar-track 848d9cce653ba17c 100,3 -
+given 318261f73e0f50c4 100,3 -
+hover-bar 965322ad41c48a60 100,3 400,501
+hover-give b471fcb1bf4f4424 100,3 174,218
+hover-max 8a53d54105b3e42e 100,3 360,539
+hover-off 60456450f1ff60b9 100,3 750,303
+hover-ok fcaf4136bfe1eb35 100,3 647,539
+hover-take d905b76eafa2319c 100,3 545,376
+hover-trade b3fbc862b3662673 100,3 438,539
+hover-transfer 3fa9fd7e5b3bcdda 100,3 150,540
+leave-enter daa7d48644b4af8c 100,3 -
+leave-escape daa7d48644b4af8c 100,3 -
+max 0611e336c19aac1b 100,3 -
+open 60456450f1ff60b9 100,3 -
+pair 17f0ce204e176dde 100,3 -
+pair-again 56f2af71783ed403 100,3 -
+pair-same e32dac0bb93dc948 100,3 -
+poor 6a09a70a63574217 100,3 -
+press-disabled b3fbc862b3662673 100,3 438,539
+press-max 9449d67742cc2a64 100,3 360,539
+press-trade 918d46c6d28240bc 100,3 438,539
+rpress-give b471fcb1bf4f4424 100,3 174,218
+rpress-trade 7d9078c63812c740 100,3 438,539
+trade 5d79a63952703df7 100,3 -
+trade-closed 00a80a8ae489309f 100,3 -
+trade-transfer 2c578fd85cbf5559 100,3 -
+trade-zero 17f0ce204e176dde 100,3 -
+transfer a808a36a742179c5 100,3 -
+transfer-back 60456450f1ff60b9 100,3 -
+transfer-bar 05ca6be57412cad8 100,3 -
+transfer-closed a699612c486810ba 100,3 -
+transfer-escape daa7d48644b4af8c 100,3 -
+transfer-hover-empty 49ca39b0f1b732a0 100,3 628,129
+transfer-hover-ok bf712fbc5d21925e 100,3 647,539
+transfer-hover-player ad2e68a92c248a0f 100,3 545,129
+transfer-hover-resources 5c2645fa138e9d07 100,3 647,470
+transfer-hover-trade 6d78998797d0c6bd 100,3 438,539
+transfer-max 865e7c9170d962c6 100,3 -
+transfer-pair c6006af0e2551f2a 100,3 -
+transfer-player 881cb9181527303c 100,3 -
+transfer-poor adb8b25c8d9e60b2 100,3 -
+transfer-press-resources 14e70b159b21b864 100,3 647,470
+transfer-resource 0143fe61e97c5812 100,3 -
+transfer-trade 8b81164e7752f825 100,3 -
+wanted a2b45efcbabe1095 100,3 -

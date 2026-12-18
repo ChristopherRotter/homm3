@@ -2605,6 +2605,32 @@ whose class and skills give the engine's four the states wanted (the University'
 move with the hero), and the poor one Impossible's zeros (the engine's treasury then the
 original's).
 
+**The market** (E24 M6 T6d1, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.37): from
+`clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py market [--only <id>] [--out <dir>] [--record] [--drawn]   # map/market/set.toml
+```
+
+A recording (`map/market/set.toml`: its id, a situation of that folder with Red's one hero below
+a Trading Post (its entrance the anchor itself); `step`; `inputs`; `pointer`; `differing`;
+`closed`) runs ours first for the game's colours (`h3-map-view market`'s `before <colour> ...`
+lines), then is staged as a still, the pointer parked (790, 595), the hero stepped by the key, the
+clock frozen once screen 0's dialog shows (`h3mem.market`); each player's treasury read; then each
+input (`hover`, `click`, `press`, `rpress` a spot: `trade`, `max`, `ok`, `resources` and
+`transfer` the screens' buttons, `background`, `give:<r>` a left frame, `take:<r>` a right one,
+`player:<k>` a recipient's frame, `bar-left` and `bar-right` the bar's arrows 8 in from its ends,
+or `x,y` from the window's corner; `release`, `rrelease`; `key` `enter` or `escape`), the frozen
+clock stepped after each. **A parked pointer empties the status line** (off the window the hint
+is none's): a hover's recording keeps its pointer (`pointer = "keep"`). Open: the window's box
+must be ours' and the pixels inside it differ by `differing`. `closed = true`: Red's treasury
+after compared with ours' and every colour's change (a computer's start may differ: the change
+is the market's), its digest ours' `before` and `treasury` lines. Ours: `h3-map-view market` (the
+situation's map begun by the engine in-process at the difficulty whose start its `resources` are,
+the engine's market in Red's colours, the same inputs, Trade and OK the engine's `MarketAnswer`s
+in-process; alone on black, the original's profile). `--record` and `--drawn` as the army
+dialog's. A recording takes about a minute.
+
 **The tavern** (E24 M6 T6c1b, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.34): from
 `clients/`, after `cargo build --release -p h3-map-client`,
 

@@ -96,7 +96,7 @@ impl Batch {
             };
             let lent: BTreeMap<String, _> = (from.def.groups.iter())
                 .flat_map(|g| g.frames.iter())
-                .filter_map(|f| Some((f.name.clone(), from.frames.get(&f.offset)?.clone())))
+                .flat_map(|f| (from.frames.get(&f.offset)).map(|p| (f.name.clone(), p.clone())))
                 .collect();
             let Some((to, spans)) = self.sprites.get_mut(drawn) else {
                 continue;

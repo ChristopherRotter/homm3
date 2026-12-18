@@ -52,7 +52,13 @@ fn market() -> Market {
         treasury: [20, 10, 20, 10, 10, 10, 20_000],
         lots: BTreeMap::from([
             ((0, 6), Lot { give: 1, take: 75 }),
-            ((6, 1), Lot { give: 1667, take: 1 }),
+            (
+                (6, 1),
+                Lot {
+                    give: 1667,
+                    take: 1,
+                },
+            ),
             ((0, 2), Lot { give: 3, take: 1 }),
         ]),
         recipients: vec![1, 3],
@@ -148,7 +154,14 @@ fn screen_0_is_laid_out_as_the_executable_builds_it() {
     assert_eq!(text(&open, RATES), "");
     assert!(state(&open, TRADE).disabled && state(&open, MAX).disabled);
     assert!(state(&open, BAR).disabled);
-    for id in [GIVEN, GIVEN_AMOUNT, WANTED, WANTED_AMOUNT, TO_SCREEN + 2, TO_SCREEN + 4] {
+    for id in [
+        GIVEN,
+        GIVEN_AMOUNT,
+        WANTED,
+        WANTED_AMOUNT,
+        TO_SCREEN + 2,
+        TO_SCREEN + 4,
+    ] {
         assert!(state(&open, id).hidden, "{id}");
     }
     assert!(!state(&open, TO_SCREEN + 1).hidden);
@@ -305,7 +318,10 @@ fn the_screens_buttons_switch_screens() {
     click(&mut open, GIVE);
     assert_eq!(click(&mut open, TO_SCREEN + 1), Answer::Changed);
     assert_eq!(open.screen(), Screen::Transfer);
-    assert_eq!((open.given(), open.wanted(), open.amount()), (None, None, 0));
+    assert_eq!(
+        (open.given(), open.wanted(), open.amount()),
+        (None, None, 0)
+    );
     assert_eq!(open.window.dialog.place, PLACE);
     assert_eq!(click(&mut open, TO_SCREEN), Answer::Changed);
     assert_eq!(open.screen(), Screen::Resources);
@@ -315,6 +331,13 @@ fn the_screens_buttons_switch_screens() {
     let one = Open::new(&look(), (&alone, &texts()), Screen::Resources, (PLACE, 0));
     assert!(state(&one, TO_SCREEN + 1).hidden);
     assert_eq!(Screen::of(2), None);
+    // A shown button to a screen not built yet (the artifacts': T6d3) changes nothing but itself.
+    let mut more = market();
+    more.buttons.push((Screen::Resources, 2));
+    let mut town = Open::new(&look(), (&more, &texts()), Screen::Resources, (PLACE, 0));
+    assert!(!state(&town, TO_SCREEN + 2).hidden);
+    assert_eq!(click(&mut town, TO_SCREEN + 2), Answer::Changed);
+    assert_eq!(town.screen(), Screen::Resources);
     assert_eq!(Screen::of(1), Some(Screen::Transfer));
     assert_eq!(Screen::Transfer.number(), 1);
 }

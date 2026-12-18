@@ -194,8 +194,8 @@ fn the_view_s_market_is_laid_out_with_its_lots_and_recipients() {
         texts.offers.get(&(6, 1)).unwrap(),
         "1 unit of Mercury for 1667 units of Gold"
     );
-    assert_eq!(texts.gifts.get(&(0, 3)).unwrap(), "Wood to green");
-    assert_eq!(texts.recipient.get(&1).unwrap(), "blue player");
+    assert_eq!(texts.gifts.get(&(0, 3)).unwrap(), "Wood to Green");
+    assert_eq!(texts.recipient.get(&1).unwrap(), "Blue player");
     assert_eq!(texts.hints.get(&1).unwrap().to.get(&0).unwrap(), "605");
     assert_eq!(texts.names[0], "Wood");
     // A town's is the Marketplace's.
