@@ -90,7 +90,9 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   play, and screen 3 (an artifact sold, the town's alone through the Artifact Merchants: the
   inbox's E09 T58b note, `MarketAnswer::SellArtifact`) recorded from a town for M7 to host.
   **T6d1 taken alone** for the session of 2026-12-17 (branch `map-client/e24-m6-t6d1`); done
-  2026-12-18.
+  2026-12-18. **T6d2 taken whole** by the user for the session of 2026-12-20 (three offered:
+  whole, read-drawn-recorded first with play after, whole with T6d3's reading; branch
+  `map-client/e24-m6-t6d2`); **in progress**.
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
   M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
 - **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
