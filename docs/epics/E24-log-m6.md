@@ -1945,10 +1945,13 @@ several), the most the stack's count less one for the army's lone stack over the
   `notice` and `layout` extended) and `h3-map-client` (the harness's options); coverage 100 % on
   `h3_ui::market` and `h3_map_view::market` first measured alone; the harness's Python tests (215,
   `test_h3map` 99: the set's list and the army's comparison); `h3map.py market --drawn` (85 of 85
-  the same) and `drawn` in full (VERIFY-DRAWN); `verify-once.sh clients --base origin/master`, the
-  full run: `VERIFY-LINE`; `check-lane` (map-client, not cross-lane); `verify --scope map-client
-  --with-original-data` with no failing step (exit 2 by design); `exe.py check` and `cited` (0 not
-  covered), `exe.py sounds --check` (156 sites).
+  the same) and `drawn` in full (56 situations and every sequence the same, 0 not the same; the
+  scripted ones drawn with the engine's `h3` and `h3-server` built); `verify-once.sh clients --base
+  origin/master`, the full run: `verify-once: clients verified (sandbox) code
+  caa62ea87a0fbb102cf2f0eee321ca524ef883ca on 5758f2cc4c03a872c95343b51bcd020ac2fcd566`;
+  `check-lane` (map-client, not cross-lane); `verify --scope map-client --with-original-data` with
+  no failing step (exit 2 by design); `exe.py check` and `cited` (0 not covered), `exe.py sounds
+  --check` (156 sites).
 - **Left:** design-m6 §6.38's "Left": T6d3 (screens 2 and 3, the Black Market; screen 3 recorded
   from a town for M7), the town's Marketplace and Freelancer's Guild (M7's T6e), the turn's time's
   close.
