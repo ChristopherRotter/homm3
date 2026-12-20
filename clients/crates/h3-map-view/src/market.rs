@@ -4,7 +4,10 @@
 //! view's screens, the treasury, each pair's lot, the transfer's recipients by their colours, its
 //! texts through the catalogue) and the window open ([`open`], at the window's place in the
 //! viewing player's colours). Drawn so far: screens 0 and 1 ([`drawn`]: a window whose screens
-//! are all built, a Trading Post's), screens 2 to 4 with E24 M6 T6d2, T6d3 and M7's town.
+//! are all built, a Trading Post's) and since E24 M6 T6d2 screen 4 (a Freelancer's Guild's,
+//! §6.38: the hero's army by its creatures' original numbers, the lots by slot, the guild's
+//! title, the hero's creatures' header, the sales' offers); screens 2 and 3 with E24 M6 T6d3 and
+//! M7's town.
 //!
 //! The window's answers are the engine's: [`Open`] runs it, each input answering what its host
 //! does next ([`Answer`]):
@@ -12,13 +15,21 @@
 //! - **Trade** on screen 0: the engine's `MarketAnswer::Trade` of the pair's lots (the bar's
 //!   amount: the original's slider counts the wanted units when a lot gives one and the given
 //!   units when it takes one, a lot either way); on screen 1 its `Transfer` of the amount to the
-//!   recipient. The host sends it and gives the window the engine's view after it
-//!   ([`Open::after`]): the picks cleared, the treasury the view tells, the trader's bargain.
+//!   recipient; on screen 4 its `Sell` of the slot's lots for the resource (the slider counts
+//!   creatures when a lot is one creature and units when it is several: a lot either way). The
+//!   host sends it and gives the window the engine's view after it ([`Open::after`]): the picks
+//!   cleared, the treasury and the army the view tells (a slot sold whole empty), the trader's
+//!   bargain.
+//! - **A right press on screen 4's slot** ([`Open::right_press`]): the host holds the map's
+//!   creature dialog of the hero's stack over the window while the button is (`creature_dialog`
+//!   0x4C6C50 at (119, 20) without Dismiss: `crate::creature::open` unmodal; [`Open::hold`]),
+//!   its release drops it.
 //! - **OK** (Enter, Escape): the engine's `MarketAnswer::Leave`: the decision closed, the window
 //!   with it.
 //! - **The rates and the most are the engine's:** the labels and the amounts lay out the view's
-//!   lots (no price computed here); the bar's most is the treasury over a lot's given count, the
-//!   range the engine checks again (ADV-MKT-003, -004).
+//!   lots (no price computed here); the bar's most is the treasury over a lot's given count, on
+//!   screen 4 the stack's count (less one for the army's lone stack) over the lot's creatures, the
+//!   range the engine checks again (ADV-MKT-003, -004, -005).
 //! - **The press sample** (`h3_ui::press`): Trade's, Max's, the screens' buttons' and OK's
 //!   ([`Open::sounds`]); none for a disabled one, a pick or the bar.
 
@@ -32,12 +43,14 @@ use h3_protocol::wire::game::{
     MarketSeen, MarketWindow,
 };
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
-use h3_ui::market::{self as ui, Hints, Lot, Market, MarketLayout, Screen, Texts};
-use h3_ui::message::Key;
+use h3_ui::market::{self as ui, Hints, Lot, Market, MarketLayout, Screen, Stack, Texts};
+use h3_ui::message::{Key, MessageBox};
 use h3_ui::text::{Args, Catalogue};
 
+use crate::creature::{At, Whose};
+
 /// The string catalogue's keys the window shows texts by (`clients/text/keys.toml`).
-pub const KEYS: [&str; 26] = [
+pub const KEYS: [&str; 34] = [
     TITLE_TOWN,
     TITLE_POST,
     OFFER,
@@ -64,6 +77,14 @@ pub const KEYS: [&str; 26] = [
     GIFT_RESOURCES,
     GIFT_ARTIFACTS,
     GIFT_EXIT,
+    TITLE_GUILD,
+    SALE,
+    CREATURES,
+    SALE_TRADE,
+    SALE_MAX,
+    SALE_RESOURCES,
+    SALE_TRANSFER,
+    SALE_EXIT,
 ];
 const TITLE_TOWN: &str = "map.market.title.town";
 const TITLE_POST: &str = "map.market.title.post";
@@ -91,6 +112,14 @@ const GIFT_MAX: &str = "map.market.gift-hint.max";
 const GIFT_RESOURCES: &str = "map.market.gift-hint.resources";
 const GIFT_ARTIFACTS: &str = "map.market.gift-hint.artifacts";
 const GIFT_EXIT: &str = "map.market.gift-hint.exit";
+const TITLE_GUILD: &str = "map.market.title.guild";
+const SALE: &str = "map.market.sale";
+const CREATURES: &str = "map.market.creatures";
+const SALE_TRADE: &str = "map.market.sale-hint.trade";
+const SALE_MAX: &str = "map.market.sale-hint.max";
+const SALE_RESOURCES: &str = "map.market.sale-hint.resources";
+const SALE_TRANSFER: &str = "map.market.sale-hint.transfer";
+const SALE_EXIT: &str = "map.market.sale-hint.exit";
 
 /// The engine's open market in `view`.
 #[must_use]
@@ -107,13 +136,14 @@ pub const fn screen(screen: MarketScreen) -> Option<Screen> {
     match screen {
         MarketScreen::Trade => Some(Screen::Resources),
         MarketScreen::Transfer => Some(Screen::Transfer),
-        MarketScreen::Sell | MarketScreen::Buy | MarketScreen::SellArtifact => None,
+        MarketScreen::Sell => Some(Screen::Sell),
+        MarketScreen::Buy | MarketScreen::SellArtifact => None,
     }
 }
 
 /// The screen the client opens `window` on: its first, when every screen of it is built (E24 M6
-/// T6d1: a Trading Post's two; a Black Market, a Freelancer's Guild and a town with its merchants
-/// or guild later), none else.
+/// T6d1: a Trading Post's two; T6d2: a Freelancer's Guild's; a Black Market and a town with its
+/// merchants later), none else.
 #[must_use]
 pub fn first_screen(window: &MarketWindow) -> Option<Screen> {
     let screens: Option<Vec<Screen>> = window.screens.iter().map(|&s| screen(s)).collect();
@@ -137,13 +167,96 @@ pub fn treasury(view: &GameObservation) -> [u32; ui::RESOURCES] {
     core::array::from_fn(|r| view.treasury.get(r).copied().unwrap_or(0))
 }
 
-/// What the window shows of `window` in `view`, its texts through `texts`: the title by the
-/// place (a town's Marketplace, a Trading Post), each screen's buttons to the window's other
+/// The original number of a creature by its handle (the battle's asset tables' `original`
+/// through the game's manifest: `crate::creature::Sources`' tables), none for one they lack.
+pub type Numbers<'a> = &'a dyn Fn(u16) -> Option<u16>;
+
+/// The army of `window`'s hero in `view` by slot (screen 4), each stack's creature by its original
+/// number (`numbers`); a stack whose creature has none left out.
+#[must_use]
+pub fn army(
+    view: &GameObservation,
+    window: &MarketWindow,
+    numbers: Numbers<'_>,
+) -> [Option<Stack>; ui::ARMY_SLOTS] {
+    let mut army = [None; ui::ARMY_SLOTS];
+    let stacks = window
+        .hero
+        .and_then(|hero| crate::creature::own_army(view, hero))
+        .unwrap_or_default();
+    for s in stacks {
+        if let (Some(slot), Some(creature)) =
+            (army.get_mut(usize::from(s.slot)), numbers(s.creature))
+        {
+            *slot = Some(Stack {
+                creature,
+                count: s.count,
+            });
+        }
+    }
+    army
+}
+
+/// The name of `window`'s hero in `view` (its look's own, else its type's), none without one.
+fn hero_name(texts: &Catalogue, view: &GameObservation, window: &MarketWindow) -> String {
+    let Some(info) = window
+        .hero
+        .and_then(|hero| view.heroes.iter().find(|h| h.id == hero))
+    else {
+        return String::new();
+    };
+    let look = view.hero_looks.of(info.id, info.hero_type);
+    look.name
+        .unwrap_or_else(|| texts.text(&format!("hero.{}", info.hero_type), &Args::new()))
+}
+
+/// Screen 4's texts of `window`'s hero's `army` (§6.38): each pair's offer (GENRLTXT 270: the
+/// lot's units and their word, the resource's name, the lot's creatures and the creature's
+/// singular for one, its plural for more) and each slot's plural (its hint).
+fn sales_texts(
+    texts: &Catalogue,
+    army: &[Option<Stack>; ui::ARMY_SLOTS],
+    sales: &BTreeMap<(usize, usize), Lot>,
+    names: &[String; ui::RESOURCES],
+) -> (BTreeMap<(usize, usize), String>, BTreeMap<usize, String>) {
+    let plural = |n: u16| crate::creature::plural(texts, n);
+    let singular = |n: u16| texts.text(&format!("creature.{n}"), &Args::new().count(1));
+    let offers = (sales.iter())
+        .filter_map(|(&(slot, r), lot)| {
+            let creature = army.get(slot).copied().flatten()?.creature;
+            let name = if lot.give > 1 {
+                plural(creature)
+            } else {
+                singular(creature)
+            };
+            let args = Args::new()
+                .number("take", i64::from(lot.take))
+                .text("take_unit", &unit(texts, lot.take))
+                .text("wanted", names.get(r).map_or("", String::as_str))
+                .number("give", i64::from(lot.give))
+                .text("creature", &name);
+            Some(((slot, r), texts.text(SALE, &args)))
+        })
+        .collect();
+    let plurals = (army.iter().enumerate())
+        .filter_map(|(slot, s)| s.map(|s| (slot, plural(s.creature))))
+        .collect();
+    (offers, plurals)
+}
+
+/// What the window shows of `window` in `view`, its texts through `texts` and its creatures by
+/// their original numbers (`numbers`): the title by the place (a town's Marketplace, a Trading
+/// Post; screen 4's the guild's whatever the place), each screen's buttons to the window's other
 /// screens, the viewer's treasury, the pairs' lots and their offers, the recipients by colour
 /// with their names (`player_colour_names`' as loaded, the first letter upper-cased:
-/// `crate::finds::colour`), hints and gifts.
+/// `crate::finds::colour`), hints and gifts; since E24 M6 T6d2 the hero's army ([`army`]), each
+/// stack's lots by resource, their offers, the slots' plurals and the hero's creatures' header.
 #[must_use]
-pub fn of(texts: &Catalogue, view: &GameObservation, window: &MarketWindow) -> (Market, Texts) {
+pub fn of(
+    (texts, numbers): (&Catalogue, Numbers<'_>),
+    view: &GameObservation,
+    window: &MarketWindow,
+) -> (Market, Texts) {
     let plain = |key: &str| texts.text(key, &Args::new());
     let screens: Vec<Screen> = window.screens.iter().filter_map(|&s| screen(s)).collect();
     let buttons = (screens.iter())
@@ -197,6 +310,23 @@ pub fn of(texts: &Catalogue, view: &GameObservation, window: &MarketWindow) -> (
     let to = |pairs: &[(u16, &str)]| -> BTreeMap<u16, String> {
         pairs.iter().map(|&(n, key)| (n, plain(key))).collect()
     };
+    let army = army(view, window, numbers);
+    let sales: BTreeMap<(usize, usize), Lot> = (window.sales.iter())
+        .flat_map(|s| {
+            (s.lots.iter()).map(move |l| {
+                let lot = Lot {
+                    give: l.lot.give,
+                    take: l.lot.take,
+                };
+                ((usize::from(s.slot), usize::from(l.resource)), lot)
+            })
+        })
+        .collect();
+    let (sale_offers, plurals) = sales_texts(texts, &army, &sales, &names);
+    let creatures = texts.text(
+        CREATURES,
+        &Args::new().text("hero", &hero_name(texts, view, window)),
+    );
     let hints = BTreeMap::from([
         (
             Screen::Resources.number(),
@@ -216,6 +346,15 @@ pub fn of(texts: &Catalogue, view: &GameObservation, window: &MarketWindow) -> (
                 to: to(&[(0, GIFT_RESOURCES), (2, GIFT_ARTIFACTS)]),
             },
         ),
+        (
+            Screen::Sell.number(),
+            Hints {
+                trade: plain(SALE_TRADE),
+                max: plain(SALE_MAX),
+                ok: plain(SALE_EXIT),
+                to: to(&[(0, SALE_RESOURCES), (1, SALE_TRANSFER)]),
+            },
+        ),
     ]);
     let title = match window.place {
         MarketSeen::Town { .. } => plain(TITLE_TOWN),
@@ -227,6 +366,8 @@ pub fn of(texts: &Catalogue, view: &GameObservation, window: &MarketWindow) -> (
         treasury: treasury(view),
         lots,
         recipients,
+        army,
+        sales,
     };
     let shown = Texts {
         kingdom: plain(KINGDOM),
@@ -243,6 +384,10 @@ pub fn of(texts: &Catalogue, view: &GameObservation, window: &MarketWindow) -> (
         offers,
         gifts,
         hints,
+        guild: plain(TITLE_GUILD),
+        creatures,
+        sales: sale_offers,
+        plurals,
     };
     (market, shown)
 }
@@ -268,47 +413,67 @@ pub enum After {
     Closed,
 }
 
-/// The market window open: the window, the screen the engine's answer was sent from, and the
-/// mouse as the inputs left it.
+/// The market window open: the window, the screen the engine's answer was sent from, the mouse
+/// as the inputs left it, and since E24 M6 T6d2 the hero, its army's creatures' original numbers
+/// and the creature dialog a right press holds over it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Open {
     /// The window, its host's to drive (`h3_ui::market::Open`).
     pub window: ui::Open,
-    /// A trade or a transfer sent, its answer not given yet.
+    /// A trade, a transfer or a sale sent, its answer not given yet.
     sent: bool,
     /// The transfer's recipients by the engine's players, in the window's order.
     players: Vec<u8>,
     mouse: [i32; 2],
+    /// The window's hero (screen 4's army's).
+    hero: Option<u16>,
+    /// The army's creatures' original numbers by handle, as it opened (a sale changes no
+    /// creature).
+    numbers: BTreeMap<u16, u16>,
+    /// The creature dialog a right press on a slot holds ([`Open::hold`]).
+    held: Option<MessageBox>,
 }
 
 /// The window of the engine's open market in `view` laid out with `layout`, its texts through
-/// `texts`, at the window's place in the colours of `player` (the viewing player's), on the
-/// window's first screen. None without an open market the client draws ([`drawn`]).
+/// `texts` and its creatures by their original numbers (`numbers`), at the window's place in the
+/// colours of `player` (the viewing player's), on the window's first screen. None without an open
+/// market the client draws ([`drawn`]).
 #[must_use]
 pub fn open(
-    texts: &Catalogue,
+    (texts, numbers): (&Catalogue, Numbers<'_>),
     view: &GameObservation,
     (layout, player): (&MarketLayout, u8),
 ) -> Option<Open> {
     let window = market(view)?;
     let first = first_screen(window)?;
-    let (market, shown) = of(texts, view, window);
+    let (market, shown) = of((texts, numbers), view, window);
+    let kept = (window.hero)
+        .and_then(|hero| crate::creature::own_army(view, hero))
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|s| numbers(s.creature).map(|n| (s.creature, n)))
+        .collect();
     Some(Open {
         window: ui::Open::new(layout, (&market, &shown), first, (ui::PLACE, player)),
         sent: false,
         players: window.recipients.clone(),
         mouse: [0, 0],
+        hero: window.hero,
+        numbers: kept,
+        held: None,
     })
 }
 
 impl Open {
     /// The engine's view `view` after the host sent the [`Answer::Command`] (taken or refused
-    /// alike): the market still open shows the treasury the view tells, a trade's or a transfer's
-    /// picks cleared; closed, the window closes.
+    /// alike): the market still open shows the treasury and the army the view tells, a trade's, a
+    /// transfer's or a sale's picks cleared; closed, the window closes.
     pub fn after(&mut self, view: &GameObservation) -> After {
-        if market(view).is_none() {
+        let Some(window) = market(view) else {
             return After::Closed;
-        }
+        };
+        let numbers = |handle: u16| self.numbers.get(&handle).copied();
+        self.window.army(army(view, window, &numbers));
         if core::mem::take(&mut self.sent) {
             self.window.traded(treasury(view));
         } else {
@@ -349,6 +514,14 @@ impl Open {
                     to: to.unwrap_or(u8::MAX),
                 })
             }
+            ui::Answer::Sell { slot, take, lots } => {
+                self.sent = true;
+                command(MarketAnswer::Sell {
+                    slot: u8::try_from(slot).unwrap_or(u8::MAX),
+                    take: wide(take),
+                    lots,
+                })
+            }
             ui::Answer::Leave => command(MarketAnswer::Leave {}),
         }
     }
@@ -362,43 +535,88 @@ impl Open {
     }
 
     /// The mouse moved to `point`: the status line names the item under it, the bar or the
-    /// button held follows it. Whether anything changed.
+    /// button held follows it (nothing while a dialog is held). Whether anything changed.
     pub fn moved(&mut self, point: [i32; 2]) -> bool {
         self.mouse = point;
+        // A held dialog's own loop (`popup_run_held`) takes the mouse until its release.
+        if self.held.is_some() {
+            return false;
+        }
         let hovered = self.window.hover(point);
         let answer = self.window.moved(point);
         hovered || answer != ui::Answer::Nothing
     }
 
-    /// The left button pressed at `point`: a pick, the bar, a button down; its event a move there
-    /// too after it.
+    /// The left button pressed at `point`: a pick, the bar, a button down (nothing while a
+    /// dialog is held); its event a move there too after it.
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
         self.mouse = point;
+        if self.held.is_some() {
+            return Answer::Nothing;
+        }
         let answer = self.window.press(point);
         let answer = self.answer(answer);
         let hovered = self.window.hover(point);
         Self::or_changed(answer, hovered)
     }
 
-    /// The left button released: the bar's step, a button's click (Trade's trade or transfer,
-    /// Max, a screen, OK's leave); its event a move at the mouse too after it.
+    /// The left button released: the bar's step, a button's click (Trade's trade, transfer or
+    /// sale, Max, a screen, OK's leave; nothing while a dialog is held); its event a move at the
+    /// mouse too after it.
     pub fn release(&mut self) -> Answer {
+        if self.held.is_some() {
+            return Answer::Nothing;
+        }
         let answer = self.window.release();
         let answer = self.answer(answer);
         let hovered = self.window.hover(self.mouse);
         Self::or_changed(answer, hovered)
     }
 
-    /// The right button released: a button the mouse holds clicks as by the left one (the right
-    /// press itself does nothing: no item has a right-click text).
+    /// The right button pressed at `point`: on screen 4's slot with a stack the hero's stack whose
+    /// creature dialog the host holds over the window ([`Self::hold`]); none elsewhere (no item has
+    /// a right-click text) or while a dialog is held.
+    #[must_use]
+    pub fn right_press(&self, point: [i32; 2]) -> Option<At> {
+        if self.held.is_some() {
+            return None;
+        }
+        let slot = self.window.right_press(point)?;
+        Some(At {
+            whose: Whose::Hero(self.hero?),
+            slot: u8::try_from(slot).ok()?,
+        })
+    }
+
+    /// The creature dialog `held` over the window (laid out by the host: `crate::creature::open`
+    /// unmodal at `crate::creature::HERO_SCREEN` in the hero's owner's colours) until the right
+    /// button's release.
+    pub fn hold(&mut self, held: MessageBox) {
+        self.held = Some(held);
+    }
+
+    /// Whether a right press holds a dialog over the window.
+    #[must_use]
+    pub const fn holds(&self) -> bool {
+        self.held.is_some()
+    }
+
+    /// The right button released: the dialog it held dropped, or a button the mouse holds clicks
+    /// as by the left one.
     pub fn right_release(&mut self) -> Answer {
+        if self.held.take().is_some() {
+            return Answer::Changed;
+        }
         let answer = self.window.right_release();
         self.answer(answer)
     }
 
     /// A key down by the original's scan code `scan` (`by` the key whose release clicks): Enter
-    /// and Escape OK's.
+    /// and Escape OK's (nothing while a dialog is held).
     pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
+        if self.held.is_some() {
+            return Answer::Nothing;
+        }
         let key = match scan.code {
             RETURN => Key::Ok,
             ESCAPE => Key::Cancel,
@@ -419,17 +637,27 @@ impl Open {
         self.window.sounds()
     }
 
-    /// The draw list (in `players`' colours).
+    /// The draw list (in `players`' colours): the window's, then the dialog held over it.
     #[must_use]
     pub fn draws(&self, players: &str) -> Vec<h3_ui::ui::Draw> {
-        self.window.draws(players)
+        let mut draws = self.window.draws(players);
+        if let Some(held) = &self.held {
+            draws.extend(held.dialog.draws(&held.shown, players));
+        }
+        draws
     }
 
-    /// The boxes shown: the window's.
+    /// The boxes shown: the window's, then the dialog held over it.
     #[must_use]
     pub fn boxes(&self) -> Vec<[i32; 4]> {
         let [x, y] = self.window.window.dialog.place;
         let [w, h] = ui::SIZE;
-        alloc::vec![[x, y, w, h]]
+        let mut boxes = alloc::vec![[x, y, w, h]];
+        if let Some(held) = &self.held {
+            let [x, y] = held.dialog.place;
+            let [w, h] = held.dialog.shadow.unwrap_or_default();
+            boxes.push([x, y, w, h]);
+        }
+        boxes
     }
 }

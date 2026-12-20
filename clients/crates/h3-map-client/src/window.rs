@@ -4146,11 +4146,14 @@ pub(crate) fn window(
                             university_play::Hosted::open(&mut *s, fixed)
                                 .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                         }
-                        // A Trading Post's market window (E24 M6 T6d1).
+                        // A Trading Post's market window (E24 M6 T6d1); since T6d2 a
+                        // Freelancer's Guild's.
                         HostedWindow::Market(_) => {
                             let fixed = market_play::Fixed {
                                 layout: &layout,
                                 archives: &archives,
+                                tables: battle_tables,
+                                manifest,
                                 catalogue: &tables.texts,
                                 player,
                                 bugs: options.bugs,

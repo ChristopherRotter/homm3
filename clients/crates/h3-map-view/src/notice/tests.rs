@@ -248,6 +248,45 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
                 answer: MarketAnswer::Leave {},
             }),
         ),
+        // E24 M6 T6d2: a Freelancer's Guild's, its window hosted; a Black Market's still told.
+        (
+            Decision::Market {
+                market: MarketWindow {
+                    hero: Some(0),
+                    place: MarketSeen::Object { object: OBJECT },
+                    screens: vec![MarketScreen::Sell],
+                    count: 5,
+                    trades: Vec::new(),
+                    sales: Vec::new(),
+                    stock: Vec::new(),
+                    artifact_sales: Vec::new(),
+                    recipients: Vec::new(),
+                },
+            },
+            Some(Notice::Trade),
+            Some(Answer::Market {
+                answer: MarketAnswer::Leave {},
+            }),
+        ),
+        (
+            Decision::Market {
+                market: MarketWindow {
+                    hero: Some(0),
+                    place: MarketSeen::Object { object: OBJECT },
+                    screens: vec![MarketScreen::Buy],
+                    count: 5,
+                    trades: Vec::new(),
+                    sales: Vec::new(),
+                    stock: Vec::new(),
+                    artifact_sales: Vec::new(),
+                    recipients: Vec::new(),
+                },
+            },
+            Some(Notice::Market),
+            Some(Answer::Market {
+                answer: MarketAnswer::Leave {},
+            }),
+        ),
         (
             Decision::Altar {
                 altar: AltarWindow {

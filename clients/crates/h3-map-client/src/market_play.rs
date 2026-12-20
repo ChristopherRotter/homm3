@@ -1,20 +1,22 @@
 //! The market window hosted in play (E24 M6 T6d1, `docs/epics/E24-design-m6.md` §6.37;
 //! `MCL-STUB-7` narrowed): the viewer's `Decision::Market` of a market whose every screen the
-//! client draws (a Trading Post's: screens 0 and 1, `h3_map_view::market::drawn`) drawn from the
-//! engine's view over the map as a hosted dialog (`crate::dialogs::host`, the map still under
-//! it) in place of its notice: asked of the host at its opening
-//! (`h3_map_view::timeline::Question::window`, `Notice::Trade`), Trade's trade and transfer and
-//! OK's leave the session's answers (`Session::answer`: `MarketAnswer::Trade`, `Transfer`,
-//! `Leave`), the window given the engine's view after each
-//! (`h3_map_view::market::Open::after`: the picks cleared and the treasury the view tells, or
-//! closed with the engine's decision). A Black Market's and a Freelancer's Guild's keep their
-//! notice (`Notice::Market`) until E24 M6 T6d2 and T6d3.
+//! client draws (a Trading Post's: screens 0 and 1; since E24 M6 T6d2 a Freelancer's Guild's:
+//! screen 4, §6.38; `h3_map_view::market::drawn`) drawn from the engine's view over the map as a
+//! hosted dialog (`crate::dialogs::host`, the map still under it) in place of its notice: asked of
+//! the host at its opening (`h3_map_view::timeline::Question::window`, `Notice::Trade`), Trade's
+//! trade, transfer and sale and OK's leave the session's answers (`Session::answer`:
+//! `MarketAnswer::Trade`, `Transfer`, `Sell`, `Leave`), the window given the engine's view after
+//! each (`h3_map_view::market::Open::after`: the picks cleared, the treasury and the army the view
+//! tells, or closed with the engine's decision). A Black Market's keeps its notice
+//! (`Notice::Market`) until E24 M6 T6d3.
 //!
 //! - **No freeze for loading content** (the epic's decision): both screens' assets are decoded as
 //!   it opens, before its first frame (a screen's button draws the other at once).
 //! - **Input** (the window's, in the frame's coordinates): the pointer's moves, the left button's
-//!   press and release, the right button's release (its press nothing: no item has a right-click
-//!   text), Enter and Escape as the original's scan codes.
+//!   press and release, the right button's press (on screen 4's slot the map's creature dialog of
+//!   the hero's stack held over the window, `h3_map_view::creature::open` unmodal at (119, 20)
+//!   without Dismiss; elsewhere nothing: no item has a right-click text) and release (the held
+//!   dialog dropped), Enter and Escape as the original's scan codes.
 //! - **The press sample**: the model's (`h3_map_view::market::Open::sounds`: Trade's, Max's, the
 //!   screens' buttons' and OK's; none for a disabled one), taken after each input and played by
 //!   play as its own buttons' (`Dialog::sounds`).
@@ -27,28 +29,41 @@
 
 use h3_formats::lod::LodArchive;
 use h3_map_view::batch::{self, Batch};
+use h3_map_view::creature::{self, At, HERO_SCREEN, Sources};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::market::{self, After, Answer, Open};
 use h3_map_view::scene::{Draw, Scene};
-use h3_protocol::wire::game::{GameCommand, GameObservation};
+use h3_protocol::wire::game::{GameCommand, GameManifest, GameObservation};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
+use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
+use h3_view::tables::Tables;
 
 use crate::dialogs::{Closed, Dialog, Input};
 use crate::files;
 use crate::window::Session;
 
 /// What the hosted window is laid out and drawn with: the map client's layout and archives, the
-/// catalogue, the viewer's colour and the profile.
+/// battle's asset tables and the game's manifest (the creatures' original numbers and the creature
+/// dialog's sources: screen 4), the catalogue, the viewer's colour and the profile.
 pub(crate) struct Fixed<'a> {
     pub layout: &'a AdventureLayout,
     pub archives: &'a [LodArchive<'a>],
+    pub tables: &'a Tables,
+    pub manifest: &'a GameManifest,
     pub catalogue: &'a Catalogue,
     pub player: u8,
     pub bugs: Bugs,
+}
+
+/// The original number of the creature of `handle` in the game of `fixed`'s manifest (the
+/// battle's asset tables' `original`).
+fn original(fixed: &Fixed<'_>, handle: u16) -> Option<u16> {
+    let key = fixed.manifest.keys.creatures.get(usize::from(handle))?;
+    fixed.tables.creatures.get(key).map(|e| e.original)
 }
 
 /// The market window without the session its answers go through (each call lends it, so the
@@ -101,16 +116,24 @@ impl<'a> Market<'a> {
     /// No view, no market the client draws in it, or an asset that does not decode.
     pub(crate) fn open(s: &dyn Session, fixed: Fixed<'a>) -> Result<Self, String> {
         let view = view(s)?;
-        let open = market::open(fixed.catalogue, &view, (&fixed.layout.market, fixed.player))
-            .ok_or_else(|| format!("no market drawn in the view: {:?}", view.decision))?;
+        let numbers = |handle: u16| original(&fixed, handle);
+        let open = market::open(
+            (fixed.catalogue, &numbers),
+            &view,
+            (&fixed.layout.market, fixed.player),
+        )
+        .ok_or_else(|| format!("no market drawn in the view: {:?}", view.decision))?;
         let mut batch = Batch::default();
         let m = &fixed.layout.market;
-        // Both screens' assets as it opens (a screen's button draws the other at once).
+        // Every screen's assets as it opens (a screen's button draws another at once).
         for name in [
             &m.resources_background,
             &m.transfer_background,
+            &m.creatures_background,
             &m.flags,
             &m.recipient_frame,
+            &m.portraits,
+            &m.slot_frame,
             &m.to_resources,
             &m.to_transfer,
         ] {
@@ -175,6 +198,41 @@ impl<'a> Market<'a> {
         }
     }
 
+    /// The map's creature dialog of `at` (the hero's stack: `creature_dialog` 0x4C6C50 at (119,
+    /// 20), held, without Dismiss) held over the window, from the session `s`'s view, its assets
+    /// decoded.
+    fn hold(&mut self, s: &dyn Session, at: At) -> Result<(), String> {
+        let fixed = &self.fixed;
+        let view = view(s)?;
+        let sources = Sources {
+            manifest: fixed.manifest,
+            rules: s.rules(),
+            tables: fixed.tables,
+            catalogue: fixed.catalogue,
+        };
+        let (sizes, question) = crate::hero::parts(
+            &mut self.batch,
+            fixed.archives,
+            fixed.layout,
+            (fixed.catalogue, fixed.bugs),
+        )?;
+        let mut memory = Memory::new(fixed.bugs);
+        let dialog = creature::open(
+            &sources,
+            &view,
+            (at, false, (false, None)),
+            (&fixed.layout.stats, HERO_SCREEN, fixed.player, sizes),
+            question,
+            &mut memory,
+        )
+        .ok_or_else(|| format!("no creature dialog of {at:?}"))?;
+        self.open.hold(dialog.modal.open.message);
+        self.lines
+            .push(format!("the creature dialog of slot {} held", at.slot));
+        self.changed = true;
+        self.decode_shown()
+    }
+
     /// `input` given to the window at the host's `now` (the module's documentation), its answers
     /// through the session `s`.
     fn take(&mut self, s: &mut dyn Session, input: &Input, now: u64) -> Result<(), String> {
@@ -192,6 +250,12 @@ impl<'a> Market<'a> {
                 } else {
                     self.open.release()
                 }
+            }
+            Input::Event(Event::Key(Key::RightButton), _) => {
+                if let Some(at) = self.open.right_press(self.mouse) {
+                    self.hold(&*s, at)?;
+                }
+                Answer::Nothing
             }
             Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
             Input::Event(Event::Key(k @ (Key::Return | Key::Escape)), _) => {
