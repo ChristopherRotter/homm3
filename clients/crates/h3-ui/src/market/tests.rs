@@ -665,6 +665,7 @@ fn screen_4_s_hover_names_slots_and_a_right_press_holds_a_slot() {
     assert_eq!(open.right_press(centre(&open, SLOTS + 2)), Some(2));
     assert_eq!(open.right_press(centre(&open, SLOTS + 5)), None);
     assert_eq!(open.right_press(centre(&open, TAKE)), None);
+    assert_eq!(open.right_press(at([-50, 300])), None);
     assert_eq!(
         opened(Screen::Resources).right_press(centre(&open, SLOTS)),
         None

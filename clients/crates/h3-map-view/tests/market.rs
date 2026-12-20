@@ -410,6 +410,19 @@ fn a_guild_s_window_shows_the_hero_s_army_and_its_lots() {
     let none = |_: u16| None;
     let (shown, _) = market::of((&catalogue(), &none), &view, window);
     assert_eq!(shown.army, [None; 7]);
+    // A window without a hero: no army, no hero's name.
+    if let Some(Decision::Market { market }) = &mut view.decision {
+        market.hero = None;
+    }
+    let (shown, texts) = market::of(
+        (&catalogue(), &numbers),
+        &view,
+        market::market(&view).unwrap(),
+    );
+    assert_eq!(shown.army, [None; 7]);
+    assert_eq!(texts.creatures, "'s Creatures");
+    let open = market::open((&catalogue(), &numbers), &view, (&layout().market, 0)).unwrap();
+    assert_eq!(open.right_press(centre(&open, ui::SLOTS)), None);
 }
 
 #[test]
@@ -471,9 +484,11 @@ fn a_right_press_on_a_slot_holds_its_creature_dialog() {
         },
         shown: Shown::default(),
     };
+    let drawn = open.draws("players.pal").len();
     open.hold(held);
     assert!(open.holds());
     assert_eq!(open.boxes(), [[100, 3, 601, 593], [119, 20, 300, 400]]);
+    assert!(open.draws("players.pal").len() > drawn);
     // While held the window takes nothing; a second right press holds nothing more.
     assert!(!open.moved(centre(&open, ui::TRADE)));
     assert_eq!(open.press(centre(&open, ui::TRADE)), Answer::Nothing);

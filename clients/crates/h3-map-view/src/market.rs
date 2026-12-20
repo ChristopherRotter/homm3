@@ -582,9 +582,9 @@ impl Open {
             return None;
         }
         let slot = self.window.right_press(point)?;
-        Some(At {
-            whose: Whose::Hero(self.hero?),
-            slot: u8::try_from(slot).ok()?,
+        self.hero.map(|hero| At {
+            whose: Whose::Hero(hero),
+            slot: u8::try_from(slot).unwrap_or(u8::MAX),
         })
     }
 
