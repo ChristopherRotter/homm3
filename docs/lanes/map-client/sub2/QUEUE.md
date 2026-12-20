@@ -44,6 +44,27 @@ T7's entries in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-20 (`map-client-sub1`, E24 M6 T6d2, `map-client/e24-m6-t6d2`; **for your T6e's
+  Freelancer's Guild; nothing to change now**): the market window's **screen 4** is built
+  (`h3_ui::market::Screen::Sell`, design-m6 §6.38; `market_sell_creatures_create` 0x5E7C80, the
+  town's `town_freelancers_guild_trade` 0x5E9EA0 runs it at the same place, kind 0, with the
+  visiting hero alone: none, its message GENRLTXT 274 and no window). **Kind 0's parameters are the
+  host's** (`Market`): `buttons` `(Screen::Sell, 0)` and `(Screen::Sell, 1)` (the buttons 16
+  `TPMrkBu5.def` and 17 `TPMrkBu1.def`, kept at kind 0, hidden at the map's kind 3; screen 0's
+  button 20 to it with a hero in a Stronghold whose guild stands: `(Screen::Resources, 4)`),
+  `army` (the visiting hero's by slot, the creatures' original numbers), `sales` (the view's
+  `MarketWindow::sales` by (slot, resource); the town's rates by its Marketplaces' count are the
+  engine's, E09-trades §2.5); the title is BLDGSPEC's Freelancer's Guild whatever the kind
+  (`Texts::guild`, `map.market.title.guild`) and the left header the hero's "%s's Creatures"
+  (`Texts::creatures`). `h3_map_view::market::of((catalogue, numbers), view, window)` lays it out
+  from `Decision::Market` (`numbers`: a creature handle's original number, the battle's asset
+  tables through the manifest; `drawn` now also true for a window whose screens are Trade,
+  Transfer and Sell: a town with the guild and without the merchants); `crate::market_play::Market`
+  hosts it session-less as before, its `Fixed` now with the battle's `tables` and the `manifest`
+  (the creatures' numbers and the right press's creature dialog: a slot's right press holds the
+  map's creature dialog of the hero's stack at (119, 20) without Dismiss, `Open::right_press`,
+  `hold`). Screens 2 and 3 (the merchants) follow in T6d3.
+
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6d1, `map-client/e24-m6-t6d1`; **for your T6e's
   Marketplace; nothing to change now**): the market window is `h3_ui::market` (design-m6 §6.37;
   `market_window_run` 0x5EA130 with its screens 0 and 1, the town's `town_marketplace_trade`

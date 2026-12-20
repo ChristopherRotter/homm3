@@ -137,9 +137,11 @@ class MarketSet(unittest.TestCase):
 
     def test_the_set_holds_its_recordings_and_refuses_an_unknown_input(self):
         entries = h3map.market_entries()
-        self.assertEqual(len(entries), 47)
+        # T6d1's 47 (five closing), T6d2's guild's 38 (six closing).
+        self.assertEqual(len(entries), 85)
         self.assertTrue(all(e["step"] == "up" for e in entries))
-        self.assertEqual(sum(1 for e in entries if e.get("closed")), 5)
+        self.assertEqual(sum(1 for e in entries if e.get("closed")), 11)
+        self.assertEqual(sum(1 for e in entries if e["situation"].startswith("market-lone")), 3)
         self.assertEqual(len(h3map.market_entries("transfer")), 1)
         for bad in ([{"id": "x", "situation": "s", "step": "up", "inputs": ["fly:1"]}],
                     [{"id": "x", "situation": "s", "step": "up", "pointer": "here"}]):
@@ -162,6 +164,27 @@ class MarketSet(unittest.TestCase):
         self.assertFalse(h3map.market_closed(entry, lines, before, after))
         self.assertEqual(h3map.market_delta({0: "1 2"}, {0: "3 2"}), {0: [2, 0]})
         self.assertEqual(len(h3map.market_lines_digest(lines)), 16)
+
+    def test_a_guild_s_closing_recording_compares_the_hero_s_army_too(self):
+        """E24 M6 T6d2 (§6.38): ours' `army` line against the original's hero's slots."""
+        lines = ["before 0 20 10 20 10 10 10 20000", "answer closed",
+                 "treasury 0 20 10 20 10 10 10 20175", "army 72x10 - 70x20 - - - -"]
+        self.assertEqual(h3map.market_lines(lines, "treasury")["army"],
+                         "72x10 - 70x20 - - - -")
+        self.assertNotIn("army", h3map.market_lines(lines, "before"))
+        before = {0: "20 10 20 10 10 10 20000"}
+        after = {0: "20 10 20 10 10 10 20175", "army": "72x10 - 70x20 - - - -"}
+        entry = {"id": "x"}
+        self.assertTrue(h3map.market_closed(entry, lines, before, after))
+        self.assertEqual(h3map.market_delta(before, after), {0: [0, 0, 0, 0, 0, 0, 175]})
+        after["army"] = "72x10 74x1 70x20 - - - -"
+        self.assertFalse(h3map.market_closed(entry, lines, before, after))
+        self.assertNotEqual(h3map.market_lines_digest(lines),
+                            h3map.market_lines_digest(lines[:-1]))
+        mem = mock.Mock()
+        mem.hero.return_value = {"slots": [[72, 10], [-1, 0], [70, 20]] + [[-1, 0]] * 4}
+        self.assertEqual(h3map.market_army(mem, 5), "72x10 - 70x20 - - - -")
+        mem.hero.assert_called_with(5)
 
 
 class UniversitySet(unittest.TestCase):
