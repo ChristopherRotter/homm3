@@ -92,14 +92,16 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   **T6d1 taken alone** for the session of 2026-12-17 (branch `map-client/e24-m6-t6d1`); done
   2026-12-18. **T6d2 taken whole** by the user for the session of 2026-12-20 (three offered:
   whole, read-drawn-recorded first with play after, whole with T6d3's reading; branch
-  `map-client/e24-m6-t6d2`); **in progress**.
+  `map-client/e24-m6-t6d2`); done 2026-12-21.
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
   M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
 - **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
   §6.32; the log's "M6 T6a", "M6 T6b"; MCL-Q221 answered (a) and built); **T6c1 done**
   2026-12-17 (design §6.33, §6.34); **T6c2 done** 2026-12-17 (T6c2a, T6c2b; design §6.35,
   §6.36): **T6c done**; **T6d1 done** 2026-12-18 (`map-client/e24-m6-t6d1`: the Trading Post;
-  design §6.37, the log's "M6 T6d1"); **next T6d2** (the Freelancer's Guild), then T6d3.
+  design §6.37, the log's "M6 T6d1"); **T6d2 done** 2026-12-21 (`map-client/e24-m6-t6d2`: the
+  Freelancer's Guild; design §6.38, the log's "M6 T6d2"); **next T6d3** (the Black Market's
+  screen 2 in play, the town's screen 3 recorded for M7).
 
 ### E24 M6 T7 — a whole game
 
@@ -121,6 +123,26 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 ## Inbox
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
+
+- 2026-12-17 (the adventure lane, E12 T34b, `adventure/e12-t34b`, `cross-lane` server; **for
+  you to build: the view of the world**): **protocol v147**. View Earth and View Air are cast:
+  listed, accepted without a target at their cost, and each tells its caster's owner alone
+  `AdventureEvent::WorldViewed { hero, spell: WorldSpell, mastery, view: WorldView }` after its
+  `SpellCast` (ADV-INF-010, -011). The view (`wire::game::world`) holds only what the viewer's
+  team has not explored: `sights` (a symbol a tile: `SightKind::Pile`, `Mine` with their
+  resource, `AbandonedMine` (the original's wood-pile symbol, `ADV-QUIRK-87`), `Artifact`, `Hero`,
+  `Town`, each with its owner's colour or none); at Expert View Earth `grounds`/`ground` (each
+  unexplored tile's terrain, road and river, packed as the views' tiles) and `flat` (the flat
+  objects by type, anchor and masks); and `pictures: WorldPictures` when the session has the
+  map's pictures (each shown tile's record whole in `palette`/`tiles`, the decoration standing
+  there and the flat objects of the file in `objects` with their `templates`, in the map's
+  order), kept by nobody. Nothing lasts: the fold changes nothing. The original's screen
+  (`view_world_draw` 0x5FC4C0, E12-log T34a): black, then the explored map as usual and the shown
+  ground, then the symbols (`VWsymbol.def`). Lifts `MCL-STUB-109` (play's notice); the minimap
+  once after with the mines, heroes and towns (design note §48). Your comments naming
+  `ADV-STUB-19` (`cast_play.rs`, `notice.rs`, `casts.rs`) are stale.
+  *(Taken verbatim from the lane's inbox at T6d2, 2026-12-21: `MCL-STUB-109` is this
+  sub-lane's; not queued yet, to plan after T6.)*
 
 - 2026-12-16 (`map-client-sub2`, E24 M7 T8, `map-client/e24-m7-t8`; **for `map-client-sub1`,
   M6; nothing to change now**): M7's closure fixed the town screen's garrison hero's hero screen

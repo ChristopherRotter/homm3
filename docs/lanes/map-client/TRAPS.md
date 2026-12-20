@@ -225,6 +225,20 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   compare the DEFs' frame names; `batch::FRAMES_BY_NAME` draws the original's pick.
 - **The players' colour names show capitalised in the market** (E24 M6 T6d1): the transfer's
   recipients read "Green", not the raw `player-colour` family's text; use `finds::colour`.
+- **A dialog's redraw can move the items its create placed** (E24 M6 T6d2, design-m6 §6.38):
+  screen 4's counts are created at screen 0's rows and moved by the redraw's 0x200/0x35 (0x34
+  sets an item's x, 0x35 its y, 0x3D its width; `market_sell_count_rows` 0x68C4C0). Read the
+  redraw before trusting the create's places.
+- **The market's model needs the creatures' original numbers** (E24 M6 T6d2):
+  `h3_map_view::market::of` and `open` take a `market::Numbers` lookup (the battle tables through
+  the manifest) for screen 4's portraits and held creature dialog; every host (M7's town screen
+  too) passes it.
+- **A held creature dialog hides the market from `h3mem`** (E24 M6 T6d2): while a right press
+  holds it over the window, `h3mem.market()` is None (the topmost dialog is the creature
+  dialog); a harness must not read that as the window closed.
+- **A Freelancer's Guild's entrance is one tile left of its anchor** (E24 M6 T6d2,
+  `avxfgld.def`), unlike a Trading Post's (the anchor itself): place a situation's hero by the
+  object's entrance, not its anchor.
 - **A window over the town screen shares its frame deadline** (E24 M7 T3b1, design-m7 §7.22):
   the creature dialog's idle tick (100 ms) moves the town's `frame_deadline` (0x698998) while it
   is shown (set 100 ms on at its opening), so the town's `due` lines go on at the window's ticks
