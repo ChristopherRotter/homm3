@@ -104,6 +104,7 @@ use crate::journal::{Writer, void};
 use crate::registry::{Hosted, Shared, lock};
 use crate::{Error, config};
 
+pub(crate) mod begin;
 mod end;
 pub(crate) mod host;
 
@@ -168,13 +169,29 @@ impl MapOffer {
         map: MapRef,
         limits: &h3_map::Limits,
     ) -> Result<Self, Failed> {
+        // Every seat's player is a connection's (E16 M5 2a: no computer player before E13).
+        let everyone = |_: &h3_map::RawMap, setup: &mut GameSetup| {
+            for player in &mut setup.players {
+                player.human = true;
+            }
+            Ok(())
+        };
+        Self::seated(config, rules, (bytes, map), limits, everyone)
+    }
+
+    /// [`MapOffer::build`] with its players seated by `seat` (E24 M8 T7b2a): what it sets over the
+    /// map's import at `config`'s difficulty, or why not.
+    fn seated(
+        config: &config::MapOffer,
+        rules: GameRuleset,
+        (bytes, map): (&[u8], MapRef),
+        limits: &h3_map::Limits,
+        seat: impl FnOnce(&h3_map::RawMap, &mut GameSetup) -> Result<(), Failed>,
+    ) -> Result<Self, Failed> {
         let raw = h3_map::read(bytes, limits).map_err(Failed::Read)?;
         let mut setup = h3_map::import(&raw, &rules).map_err(|e| Failed::Import(e.to_string()))?;
         setup.difficulty = config.difficulty;
-        // Every seat's player is a connection's (E16 M5 2a: no computer player before E13).
-        for player in &mut setup.players {
-            player.human = true;
-        }
+        seat(&raw, &mut setup)?;
         GameState::new(&rules, &setup, 0).map_err(|e| Failed::Start(format!("{e:?}")))?;
         let pictures = map_pictures(&raw).map_err(|e| Failed::Pictures(e.to_string()))?;
         let pictures = Arc::new(pictures);
@@ -247,6 +264,8 @@ pub(crate) enum Failed {
     Start(String),
     /// Its pictures do not build (`h3_map::pictures`).
     Pictures(String),
+    /// It is not the map its game in setup showed (E24 M8 T7b2a; [`begin`]).
+    OtherMap,
 }
 
 impl fmt::Display for Failed {
@@ -254,6 +273,7 @@ impl fmt::Display for Failed {
         match self {
             Self::Read(e) => e.fmt(f),
             Self::Import(why) | Self::Start(why) | Self::Pictures(why) => f.write_str(why),
+            Self::OtherMap => f.write_str("the file is not the selected map"),
         }
     }
 }
@@ -447,8 +467,10 @@ pub(crate) struct Prepared {
     origin: IpAddr,
     /// The game's seed.
     seed: u64,
-    /// Its difficulty: the offer's, or a restored game's as its journal names it (E16 M5 T9b).
-    difficulty: u8,
+    /// The setup it is built from: the offer's, the colours its creator named the computer's (E24
+    /// M8 T4b) not human; a restored game's as its journal's first line has it over the offer's
+    /// (its difficulty and its players' choices: E16 M5 T9b, E24 M8 T7b2a).
+    setup: GameSetup,
     /// A token per player's seat.
     tokens: Vec<String>,
     /// The seed of its computer's stream (E16 M5 T10): drawn from the OS for each hosting.
@@ -468,10 +490,6 @@ pub(crate) struct Prepared {
     /// A host's map's game (E24 M8 T2c1): the content hash its journal names it by and, for a new
     /// game, its bytes, stored before its journal. `None`: an offer's map.
     host: Option<(String, Option<Arc<[u8]>>)>,
-    /// The players its creator named the computer's (E24 M8 T4b), by index: built as computers'
-    /// (`PlayerSetup::human` false), as its journal's first line keeps them (its replay's
-    /// players).
-    computers: Vec<u8>,
 }
 
 /// How a whole game's thread begins (E16 M5 T9b).
@@ -528,7 +546,7 @@ impl Prepared {
             },
         };
         Ok(Self {
-            difficulty: offer.setup.difficulty,
+            setup: offer.setup.clone(),
             offer,
             game,
             origin,
@@ -542,14 +560,16 @@ impl Prepared {
             grace: limits.whole_grace(),
             begin: Begin::New,
             host: None,
-            computers: Vec::new(),
         })
     }
 
     /// The game with the players `computers` the computer's (E24 M8 T4b; the lobby checked them:
     /// other players of the map than the creator's, each once).
-    pub(crate) fn computers(mut self, computers: Vec<u8>) -> Self {
-        self.computers = computers;
+    pub(crate) fn computers(mut self, computers: &[u8]) -> Self {
+        // As the original's scenario screen builds them.
+        for (index, player) in (0..=u8::MAX).zip(&mut self.setup.players) {
+            player.human &= !computers.contains(&index);
+        }
         self
     }
 
@@ -591,12 +611,9 @@ impl Prepared {
                 "the journal's seats are not the map's players",
             ));
         }
-        // The computer's colours its creator named (E24 M8 T4b): its replay's players not human.
-        let mut setup = offer.setup.clone();
-        PlayerChoices::set_over(&replay.players, &mut setup).map_err(|e| e.to_string())?;
-        let computers = (setup.players.iter().zip(0..=u8::MAX))
-            .filter_map(|(player, index)| (!player.human).then_some(index))
-            .collect();
+        // Its difficulty and its players' choices (E24 M8 T4b: the computer's colours; T7b2a: a
+        // begun game's towns, heroes, bonuses and handicaps) over the offer's.
+        let setup = replay.setup(&offer.setup).map_err(|e| e.to_string())?;
         let game = read.start.game;
         let options = GameOptions {
             game,
@@ -622,7 +639,7 @@ impl Prepared {
             game,
             origin: read.start.origin,
             seed: replay.seed,
-            difficulty: replay.difficulty,
+            setup,
             tokens: read.start.tokens,
             computer_seed,
             options,
@@ -637,7 +654,6 @@ impl Prepared {
                 listing,
             }),
             host: read.start.map.map(|hash| (hash, None)),
-            computers,
         })
     }
 
@@ -650,23 +666,17 @@ impl Prepared {
         launch(self.game, move || Some(self), inbox, registry)
     }
 
-    /// The journal's first line for the game of `setup` as `session` began it.
-    fn start(&self, session: &GameSession<'_>, setup: &GameSetup) -> Result<GameStart, String> {
+    /// The journal's first line for the game as `session` began it.
+    fn start(&self, session: &GameSession<'_>) -> Result<GameStart, String> {
         let offer = &self.offer;
-        // The offer's setup, or with the computer's colours its creator named (E24 M8 T4b): the
-        // players' choices.
-        let players = if self.computers.is_empty() {
-            Vec::new()
-        } else {
-            PlayerChoices::of(setup)
-        };
         let replay = Replay {
             header: ReplayHeader::current(&offer.rules),
             map: offer.map.clone(),
             seed: self.seed,
-            difficulty: self.difficulty,
-            // None: the offer's setup (E27 M4 T3a; the seats' choices are the server lane's).
-            players,
+            difficulty: self.setup.difficulty,
+            // Every player's choices (E24 M8 T7b2a), which a restore sets over the offer's setup:
+            // the computer's colours (T4b), a begun game's towns, heroes, bonuses and handicaps.
+            players: PlayerChoices::of(&self.setup),
             // A hosted game always ends (E10 decision 26).
             endless: false,
             commands: Vec::new(),
@@ -696,7 +706,7 @@ impl Prepared {
     /// one is listed as paused, its thread ending; a paused one a join resumes goes on.
     fn resume<'r>(
         &self,
-        (offer, setup): (&'r MapOffer, &GameSetup),
+        offer: &'r MapOffer,
         restored: Restored,
         registry: &Shared,
     ) -> Option<(GameSession<'r>, Writer)> {
@@ -720,7 +730,7 @@ impl Prepared {
         // T2b2): `GameSession::reopen` with the offer's pictures.
         let reopened = GameSession::new(
             &offer.rules,
-            setup,
+            &self.setup,
             self.seed,
             manifest,
             self.options,
@@ -814,15 +824,9 @@ impl Hosting for Prepared {
     /// T9b) closes its connections and ends, listed as paused.
     fn host(mut self, mut inbox: mpsc::Receiver<ToGame>, registry: &Shared) {
         let (game, offer) = (self.game, Arc::clone(&self.offer));
-        let mut setup = offer.setup.clone();
-        setup.difficulty = self.difficulty;
-        // Its computer's colours (E24 M8 T4b), as the original's scenario screen builds them.
-        for (index, player) in (0..=u8::MAX).zip(&mut setup.players) {
-            player.human &= !self.computers.contains(&index);
-        }
         let begun = match std::mem::replace(&mut self.begin, Begin::New) {
-            Begin::New => self.create(&offer, &setup, registry),
-            Begin::Restored(restored) => self.resume((&offer, &setup), restored, registry),
+            Begin::New => self.create(&offer, registry),
+            Begin::Restored(restored) => self.resume(&offer, restored, registry),
         };
         let Some((mut session, journal)) = begun else {
             return turn_away(&mut inbox, GoodbyeReason::Shutdown);
@@ -1071,7 +1075,6 @@ impl Prepared {
     fn create<'r>(
         &self,
         offer: &'r MapOffer,
-        setup: &GameSetup,
         registry: &Shared,
     ) -> Option<(GameSession<'r>, Writer)> {
         let game = self.game;
@@ -1079,7 +1082,7 @@ impl Prepared {
         let token = |player: PlayerId| self.tokens[player.index()].clone();
         let session = GameSession::new(
             &offer.rules,
-            setup,
+            &self.setup,
             self.seed,
             manifest,
             self.options,
@@ -1094,7 +1097,7 @@ impl Prepared {
             return None;
         };
         let journal = || {
-            (self.start(&session, setup))
+            (self.start(&session))
                 .and_then(|start| journal::create(&self.data, &start).map_err(|e| e.to_string()))
                 .map_err(|e| format!("its journal: {e}"))
         };
