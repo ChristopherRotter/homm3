@@ -33,10 +33,11 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use h3_game::GameRuleset;
+use h3_game::{GameRuleset, GameSetup};
 use h3_protocol::map::game::host_rules;
 use h3_sim::adventure::replay::{MapRef, map_content_hash};
 
+use super::begin::Choices;
 use super::{Failed, MapOffer, pinned};
 use crate::shipped::Shipped;
 use crate::{Error, config, journal};
@@ -81,14 +82,40 @@ impl HostRules {
         limits: &h3_map::Limits,
         data: &Path,
     ) -> Result<MapOffer, Failed> {
+        let (config, map) = self.named(bytes, data);
+        MapOffer::build(&config, self.rules.clone(), bytes, map, limits)
+    }
+
+    /// [`HostRules::offer`] as a game in setup begins it (E24 M8 T7b2a): at its difficulty and its
+    /// turn's duration, its players as its records choose them, once the file is the map it
+    /// showed.
+    fn begun(
+        &self,
+        bytes: &[u8],
+        choices: &Choices,
+        limits: &h3_map::Limits,
+        data: &Path,
+    ) -> Result<MapOffer, Failed> {
+        let (config, map) = self.named(bytes, data);
+        let config = config::MapOffer {
+            difficulty: choices.difficulty,
+            turn_minutes: choices.turn_minutes(),
+            ..config
+        };
+        let seat = |raw: &h3_map::RawMap, setup: &mut GameSetup| choices.seat(raw, setup);
+        MapOffer::seated(&config, self.rules.clone(), (bytes, map), limits, seat)
+    }
+
+    /// The `[[map]]` and the reference of the map file `bytes` under these rules, stored in the
+    /// data directory `data` under its content hash.
+    fn named(&self, bytes: &[u8], data: &Path) -> (config::MapOffer, MapRef) {
         let hash = map_content_hash(bytes);
-        let config = self.config.offer(file(data, hash), hash);
         let map = MapRef {
             path: name(hash),
             content_hash: hash,
             import_version: h3_map::MAP_IMPORT_VERSION,
         };
-        MapOffer::build(&config, self.rules.clone(), bytes, map, limits)
+        (self.config.offer(file(data, hash), hash), map)
     }
 }
 
@@ -107,8 +134,12 @@ pub(crate) enum Refused {
     /// The map does not import under the rules (a feature the engine lacks, a content the rules
     /// do not have).
     Unimportable(String),
-    /// Its game does not start, or its pictures do not build.
+    /// Its game does not start (a begun one's with its setup's choices), or its pictures do not
+    /// build.
     CannotStart(String),
+    /// It is not the map its game in setup showed (E24 M8 T7b2a): another file than the host's
+    /// summary of its selection says.
+    OtherMap,
 }
 
 impl From<Failed> for Refused {
@@ -120,6 +151,7 @@ impl From<Failed> for Refused {
             Failed::Read(e) => Self::Unreadable(e.to_string()),
             Failed::Import(why) => Self::Unimportable(why),
             Failed::Start(why) | Failed::Pictures(why) => Self::CannotStart(why),
+            Failed::OtherMap => Self::OtherMap,
         }
     }
 }
@@ -144,9 +176,30 @@ pub(crate) fn accept(
     bytes: Vec<u8>,
     (limits, data): (&config::Limits, &Path),
 ) -> Result<HostMap, Refused> {
+    let offer = found(rules, named)?.offer(&bytes, &limits.host_map(), data)?;
+    Ok(HostMap {
+        offer: Arc::new(offer),
+        bytes: bytes.into(),
+    })
+}
+
+/// The `[[host_rules]]` `named` among `rules`.
+fn found<'r>(rules: &'r [Arc<HostRules>], named: &str) -> Result<&'r HostRules, Refused> {
     let found = rules.iter().find(|r| r.config.id == named);
-    let found = found.ok_or(Refused::NoSuchRules)?;
-    let offer = found.offer(&bytes, &limits.host_map(), data)?;
+    found.map(|r| &**r).ok_or(Refused::NoSuchRules)
+}
+
+/// [`accept`] for a game in setup's Begin (E24 M8 T7b2a; design-m8 §8.43): the file `bytes` of its
+/// host's selection, accepted if it is the map the guests saw ([`Refused::OtherMap`]) and its game
+/// starts with the setup's `choices`. The offer is that game's alone: its setup, difficulty and
+/// clock the choices'.
+pub(crate) fn begin(
+    rules: &[Arc<HostRules>],
+    named: &str,
+    (bytes, choices): (Vec<u8>, &Choices),
+    (limits, data): (&config::Limits, &Path),
+) -> Result<HostMap, Refused> {
+    let offer = found(rules, named)?.begun(&bytes, choices, &limits.host_map(), data)?;
     Ok(HostMap {
         offer: Arc::new(offer),
         bytes: bytes.into(),
