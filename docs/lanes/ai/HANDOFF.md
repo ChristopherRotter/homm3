@@ -18,8 +18,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1740 (`shared/e31-t7b1-host-seats`, ADR-0030 point 14; merges first)
-  and PR_AI (`ai/e31-t7b1`, T7b1); watch both until they merge. #1739 (T7a) merged 2026-12-21.
+- **Open pull requests:** #1746 (`ai/e31-t7b1`, T7b1); watch it until it merges. #1740
+  (`shared/`, ADR-0030 point 14) and #1739 (T7a) merged 2026-12-21.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 32 (E31 T7a: the
@@ -64,7 +64,10 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   user's repo folder again (no lock left). AI-Q95: T7b cut, T7b1 the host now, T7b2 the duel
   next. ADR-0030 point 14 amended (#1740, `shared/`): a variant per seat, an unowned side by its
   foe's. `Host::seated`, `variant_of` (replacing `variant()`), `unowned_variant`; one-variant hosts
-  unchanged, no version moved. Two tests. VERIFY_LINE PR PR_AI.
+  unchanged, no version moved. Two tests. Scoped verify (ai, original data): all pass but
+  `master`'s 4 coverage regions and the `h3-sim` original-data example (stopped: 19 min in
+  debug, over 30 in release, unfinished; one variant, `play` unchanged); bench-check passes.
+  `master` 19f98a3 merged in. PR #1746.
 
 ### 2026-12-21 — E31 increment 7 refined; T7a: the world's landing refusal
 
