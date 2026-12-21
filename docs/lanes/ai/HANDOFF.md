@@ -18,15 +18,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1739 (`ai/e31-t7a`, increment 7's refinement and T7a, `cross-lane`:
-  adventure); watch it until it merges. #1723 (T6g) merged 2026-12-17.
+- **Open pull requests:** #1740 (`shared/e31-t7b1-host-seats`, ADR-0030 point 14; merges first)
+  and PR_AI (`ai/e31-t7b1`, T7b1); watch both until they merge. #1739 (T7a) merged 2026-12-21.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 32 (E31 T7a: the
   fair world keeps an event's landing refusal on the explored coast; 31 T6g, the fixed side's
   free Castle Gate jump bounded) and memory encoding v21
   (`MEMORY_ENCODING_VERSION`, T6g: the turn's towns left by a free gate jump)
-  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q95, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-46 (-27
+  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q96, AI-QUIRK-7 (AI-QUIRK-1 reserved for the slips), AI-STUB-46 (-27
   the battle lane's #1292);
   CPU-SIM-014, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-015, CPU-ARM-010, CPU-TWN-029,
   CPU-OBJ-016, CPU-PTH-010, CPU-PLN-012, CPU-WLK-015, CPU-TRN-008, CPU-TRD-006, CPU-ANS-014; the
@@ -46,7 +46,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   variants (1 600 games each to day 28: the fair one with AI-STUB-45 alone, the budget held).
   **Increment 7** (fair against faithful head to head, the closure) refined 2026-12-21 (AI-Q94:
   T7a to T7f, the head to head's maps, settings and neutrals in the epic file); T7a done
-  (AI-STUB-45 lifted). **Next T7b**, the head-to-head harness (`QUEUE.md`).
+  (AI-STUB-45 lifted); T7b cut in two (AI-Q95), T7b1 done (`h3_sim::computer::Host::seated`: a
+  variant each seat, an unowned side by its foe's). **Next T7b2**, `h3 ai duel` (`QUEUE.md`).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -55,6 +56,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-21 (evening) — E31 T7b1: the host with a variant per seat
+
+- A cloud clone at `master` f8d6744 (#1739 merged; the setup's light gates on CI's fingerprint);
+  the PC's engine set staged at the start. Slip at the start: `git status`/`git log` ran in the
+  user's repo folder again (no lock left). AI-Q95: T7b cut, T7b1 the host now, T7b2 the duel
+  next. ADR-0030 point 14 amended (#1740, `shared/`): a variant per seat, an unowned side by its
+  foe's. `Host::seated`, `variant_of` (replacing `variant()`), `unowned_variant`; one-variant hosts
+  unchanged, no version moved. Two tests. VERIFY_LINE PR PR_AI.
 
 ### 2026-12-21 — E31 increment 7 refined; T7a: the world's landing refusal
 
@@ -81,18 +91,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   Go at S's 50 ms watched). Increment 6 closed (archive; the README and ADR-0030 points 13 and 14
   in #1722, merged). PR #1723. Verify in pieces (two VM restarts): all pass but `check-lane`
   (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check +0.79 %.
-
-### 2026-12-16 — E31 T6f2: every host's choice of variant
-
-- A cloud clone at `master` dddaeaf (#1708 merged); the PC's engine set staged; the setup's
-  baseline ran the light gates only. AI-Q90: whole, `cross-lane` (server); the server's
-  handed-over colours in the offer's `Computer` variant; a fair host's neutral seat fair.
-  `h3_game::computer::Variant` (`choose`, `choose_fair`); `h3_sim::computer::Host` one variant a
-  host (`fight`: its battle and neutral seats), `play`, the env's `with_computers(seats, variant,
-  seed)`, `h3 ai computer` and `sweep --variant` (one variant a folder); `GameSession::computer`
-  takes the variant, `h3-server`'s `whole::variant` from the offer. No version moved. Tests in
-  both variants (the host, the env, the CLI, the protocol's handed-over colour). Scoped verify (ai,
-  original data): all pass but `check-lane` (`--cross-lane` ok), `master`'s 4 coverage regions and
-  the original-data example (stopped after 17 minutes); bench-check passes (+0.79 %); the
-  protocol's 286 and the server's 206 tests, workspace clippy, the map client's clippy and remote
-  tests pass. #1715 (shared) merged; PR #1716; the server lane told.

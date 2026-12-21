@@ -106,7 +106,8 @@ a pilot) a draw, half a point each.
 | Task | Content |
 |---|---|
 | T7a | AI-STUB-45 lifted: the player's world keeps the landing an event refuses on a coast tile its team explored (ADV-SEA-003, the path's fact), as an event that fires for nobody and gives nothing (`cross-lane`, `h3_adventure`'s `state/world.rs`; the adventure lane told) |
-| T7b | The head-to-head harness: a host with a variant per seat (ADR-0030 point 14 amended in a `shared/` pull request: the neutral side by the variant of the hero it fights; no memory passes between variants), `h3 ai duel` (or a sweep mode) on the 1v1 maps above, each game to its end (E10's verdict) or the day limit, resumable as the sweep, its summary the score with its interval by profile, difficulty and map set, both variants' turn times; tests |
+| T7b1 | The host with a variant per seat (AI-Q95): ADR-0030 point 14 amended in a `shared/` pull request (the neutral side by the variant of the hero it fights; no memory passes between variants), `h3_sim::computer::Host::seated`; tests |
+| T7b2 | The head-to-head harness: `h3 ai duel` (or a sweep mode) on the 1v1 maps above (the generated ones made in-process), each game to its end (E10's verdict) or the day limit, resumable as the sweep, its summary the score with its interval by profile, difficulty and map set, both variants' turn times; tests |
 | T7c | The measurement: a pilot for the day limit and the number of generated maps, the full run, both variants' turn costs against point 13 (Good to Go watched, the host's cache only if a game is over); the checkpoint on the gap |
 | T7d | The guesses: AI-STUB-44's market window (opened before the fair variant decides, or the guess kept and the stub closed, by a measure of fair against fair) and the guesses T7c's games single out; cut at T7c's checkpoint |
 | T7e | The callers' defaults switched to the fair variant by their lanes (the server's offer, the shell, the env's seats; the ai lane's own `h3 ai` defaults), each lane's inbox told |
@@ -120,6 +121,11 @@ a pilot) a draw, half a point each.
   the game, ADV-SEA-003; nothing else of an event kept); `POLICY_VERSION` 32 (CPU-TRN-007); the
   three properties on a coast with events (`a_world_keeps_the_landings_its_viewers_explored_coast_refuses`).
   `E31-log.md` T7a.
+- **T7b1** (2026-12-21, AI-Q95): ADR-0030 point 14 amended (`shared/` #1740): a host plays each
+  seat in its own variant for its life, a battle's unowned side by its foe's (the hosted player
+  owning the other side; else the neutral seat's own). `h3_sim::computer::Host::seated` (a
+  variant each seat), `Host::variant_of`; `Host::new` and `every` give every seat one, as before;
+  no choice, hash or version moved. `E31-log.md` T7b1.
 
 ## Not in E31
 

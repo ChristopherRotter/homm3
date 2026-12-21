@@ -4037,3 +4037,37 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   bench-check 1 183 s (passes). `cargo clippy --workspace --all-targets -- -D warnings` clean. No
   sweep: the change touches only a fair world's events on the explored coast (T6g's one AI-STUB-45
   game); T7c's runs play the fair variant again.
+
+## T7b1 — the host with a variant per seat (2026-12-21, increment 7)
+
+- **The cut** (AI-Q95, the user at the session's start): T7b in two, T7b1 the host now, T7b2
+  `h3 ai duel` next session.
+- **ADR-0030 point 14 amended** (`shared/e31-t7b1-host-seats`, #1740, merged first): a host plays
+  each seat in a variant fixed for its life, a player's commands and battle sides by its own
+  (so no memory passes between variants); a battle's unowned side by the variant of the hosted
+  player whose side it fights, else (an outside seat's or nobody's) by the neutral seat's own
+  (AI-Q94 (3)); a real game's hosts one variant for every seat, the head to head one each player.
+- **Built** (`h3-sim`'s `computer.rs`): `Host::seated(seed, players, &[(Seat, Variant)])` (a
+  seat named twice takes its first variant), `Host::new` and `every` through it with one variant;
+  each `Computer` keeps its variant, the neutral seat its own beside the system's stream;
+  `Host::variant_of(seat)` replaces `variant()`; `restarted` keeps each seat's; `next` and
+  `battle` play each player by its variant, an unowned side by `unowned_variant` (its foe's,
+  else the neutral's) from the system's stream as before. `battle_command` (`h3 ai trace`'s,
+  faithful) inlines the old `unowned`. `h3_game::computer::Variant`'s doc amended. No choice of a
+  one-variant host moved: no `POLICY_VERSION`, memory, hash, replay or encoding change.
+- **Agent decisions** (change freely): *the neutral seat keeps a variant of its own*, used only
+  when its unowned side fights an outside seat (the env's agent) or nobody, so the env's and the
+  server's one-variant hosts play exactly as before. *A seat named twice takes its first
+  variant* (a plain rule; the duel names each seat once). *`variant_of` replaces `variant()`*: a
+  mixed host has no one variant; only tests read it.
+- **Tests** (`h3-sim`'s `computer/tests.rs`): `a_seated_host_keeps_each_seats_variant` (one
+  variant for every seat equals `Host::every` and `Host::new`; the duel's seats, a repeated seat,
+  a player the game lacks; a restart keeps the variants; the unowned side's variant: the hosted
+  foe's, else the neutral's, none without the neutral seat) and
+  `a_duel_host_plays_each_player_and_its_neutrals_in_its_variant` (the E08 duel to day 3, red fair
+  and blue faithful: each player's commands its variant's entry on its own memory and stream,
+  red's differing from the faithful entry's at least once; each unowned side the battle seat of
+  its foe's variant from the system's stream; the swapped seats give another game; one variant
+  for both gives `play`'s hash). The existing host tests read `variant_of`. On the E08 duel and
+  the town maps the two battle seats chose alike for every neutral command (a probe over five
+  maps, three seeds, 14 days): the neutral routing is checked by its unit test, not by a game.

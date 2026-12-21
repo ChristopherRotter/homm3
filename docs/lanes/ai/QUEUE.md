@@ -27,11 +27,15 @@ budget held); their tasks in
 
 - **E31 increment 7** (fair against faithful head to head, the closure; refined 2026-12-21,
   AI-Q94; the epic file's "Increment 7": its decisions and task table). T7a done (AI-STUB-45
-  lifted). **Next T7b**: the head-to-head harness (a host with a variant per seat, ADR-0030
-  point 14 amended in a `shared/` pull request first; `h3 ai duel` on the 1v1 S maps, generated
-  and shipped, colours swapped, both profiles and five difficulties, to the game's end or the day
-  limit, resumable; its summary). Then T7c the measurement (its checkpoint cuts T7d), T7d the
-  guesses (AI-STUB-44), T7e the callers' defaults, T7f the closure.
+  lifted); T7b cut in two (AI-Q95), T7b1 done (`Host::seated`, a variant each seat; ADR-0030
+  point 14 amended, #1740). **Next T7b2**: the head-to-head harness, `h3 ai duel` in `h3-cli`
+  (`src/ai/`; the sweep's machinery: resumable result files, markers, the hang guard, the turn
+  clock) on the 1v1 S maps, generated in-process (`crate::rmg::generate`, `faithful`) and the six
+  shipped, each twice with the colours swapped, both profiles and five difficulties spread
+  evenly, a game to E10's verdict (not `.endless()`) or the day limit (a draw); its summary the
+  fair variant's score with its interval by profile, difficulty and map set, and both variants'
+  turn times. Then T7c the measurement (its checkpoint cuts T7d), T7d the guesses (AI-STUB-44),
+  T7e the callers' defaults, T7f the closure.
 
 ## Inbox
 
