@@ -79,6 +79,23 @@ const COSTLIEST: u32 = 100;
 /// 0x542B0A to 0x542B40): below, right, left, below right, below left.
 const MONOLITH_STEPS: [[i32; 2]; 5] = [[0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1]];
 
+/// A way step 6 made for a connection (RMG-CON-013).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Way {
+    /// By land (RMG-CON-014), for both ends.
+    Land,
+    /// By a shipyard, its own or one whose boats reach the zone's coast already (RMG-CON-015),
+    /// for the end it was made from.
+    Shipyard,
+    /// By a pair of subterranean gates (RMG-CON-016), for both ends.
+    Gates,
+    /// By monoliths (RMG-CON-017), for both ends, each of them placed.
+    Monoliths,
+    /// By monoliths, one or more of which found no position (RMG-CON-017 skips it; both ends count
+    /// as made): no way both ways.
+    BrokenMonoliths,
+}
+
 /// What step 6's connections write besides the cells and the objects.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Connected {
@@ -94,6 +111,10 @@ pub struct Connected {
     pub one_way: Vec<usize>,
     /// The generator's +0x14D0: the two-way monoliths placed, alike.
     pub two_way: Vec<usize>,
+    /// Per connection (the template's, then step 2's) the ways made for it, in order: one, or one
+    /// from each end; none for step 2's connections made already. The original keeps none; the
+    /// objectives' measure reads them (E30, RMG-AIM-001 to -003).
+    pub ways: Vec<Vec<Way>>,
 }
 
 /// An entry of a zone's connection list (+0xC4, 0x1C bytes): the connection and its far zone,
@@ -359,6 +380,7 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
             })
             .collect();
         let gens = input.gens.len();
+        let connections = input.connections.len();
         Self {
             stream,
             input,
@@ -368,6 +390,7 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
             made,
             out: Connected {
                 passages: vec![Vec::new(); gens],
+                ways: vec![Vec::new(); connections],
                 ..Connected::default()
             },
         }
@@ -422,12 +445,15 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
                 };
                 let back = self.back(f, k);
                 let row = &connections[connection].row;
-                let mut ends = self.by_land(k, f, row);
+                let (mut ends, mut way) = (self.by_land(k, f, row), Way::Land);
                 if !ends[0] {
-                    ends = self.by_shipyard(k, f, row);
+                    (ends, way) = (self.by_shipyard(k, f, row), Way::Shipyard);
                 }
                 if !ends[0] && gens[f].terrain != i32::from(WATER) {
-                    ends = self.by_gate(k, f, row);
+                    (ends, way) = (self.by_gate(k, f, row), Way::Gates);
+                }
+                if ends[0] {
+                    self.out.ways[connection].push(way);
                 }
                 self.mark(own, i, back, ends);
             }
@@ -464,16 +490,28 @@ impl<'r, 'a, 't, T: Trace> Connect<'r, 'a, 't, T> {
                 };
                 let back = self.back(f, k);
                 let row = &connections[connection].row;
-                let mut ends = self.by_shipyard(k, f, row);
+                let (mut ends, mut way) = (self.by_shipyard(k, f, row), Way::Shipyard);
                 if !ends[0] && gens[f].terrain != i32::from(WATER) {
+                    let before = [self.out.two_way.len(), self.out.one_way.len()];
                     let used = self.by_monoliths(k, f, row, monolith);
                     ends = [true, true];
+                    // Two two-way monoliths, or two one-way entrances and two exits.
+                    let whole = self.out.two_way.len() == before[0] + 2
+                        || self.out.one_way.len() == before[1] + 4;
+                    way = if whole {
+                        Way::Monoliths
+                    } else {
+                        Way::BrokenMonoliths
+                    };
                     let objects = &mut *self.input.objects;
                     let n = objects.group(TWO_WAY).len() + objects.group(ONE_WAY).len();
                     match monolith.wrapping_add(used).checked_rem(n) {
                         Some(next) => monolith = next,
                         None => objects.fail(ObjectFault::NoMonolith),
                     }
+                }
+                if ends[0] {
+                    self.out.ways[connection].push(way);
                 }
                 self.mark(own, i, back, ends);
             }

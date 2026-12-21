@@ -67,18 +67,41 @@ pub const SITE_TEMPLATE: u32 = 0x0054_9975;
 
 /// What the generation holds at a step's end, as the comparison seam reads it (ADR-0029 point
 /// 8): the generator's map and its placed objects (the oracle's dump of that step,
-/// [`StepState::dump`]) and the zone generators (its `layout.txt` after step 1; none before).
+/// [`StepState::dump`]) and the zone generators (its `layout.txt` after step 1; none before); the
+/// template and step 6's connections with them, for the objectives' measure
+/// ([`crate::LayoutMeasure`]).
 #[derive(Debug, Clone, Copy)]
 pub struct StepState<'a> {
+    /// The drawn template as kept (from step 2 on its water zones and their connections
+    /// appended).
+    pub template: &'a KeptTemplate,
     /// The generator's map.
     pub cells: &'a Cells,
     /// The zone generators.
     pub zones: &'a [ZoneGenerator],
     /// The placed objects (the generator's +0xEC4; none before step 4).
     pub objects: &'a [Object],
+    /// What step 6's connections left (none before step 6).
+    pub connected: Option<&'a Connected>,
 }
 
-impl StepState<'_> {
+impl<'a> StepState<'a> {
+    pub(crate) const fn new(
+        template: &'a KeptTemplate,
+        cells: &'a Cells,
+        zones: &'a [ZoneGenerator],
+        objects: &'a [Object],
+        connected: Option<&'a Connected>,
+    ) -> Self {
+        Self {
+            template,
+            cells,
+            zones,
+            objects,
+            connected,
+        }
+    }
+
     /// The phase oracle's dump of the map and the placed objects after `step` ([`Cells::dump`]).
     pub fn dump(&self, step: u8) -> Vec<u8> {
         self.cells.dump(step, self.objects)
@@ -460,14 +483,7 @@ pub fn generate<T: Trace>(
     let side = run.size.side();
     let levels = 1 + i32::from(run.two_levels);
     let mut cells = Cells::new(side, levels);
-    stream.end(
-        0,
-        StepState {
-            cells: &cells,
-            zones: &[],
-            objects: &[],
-        },
-    )?;
+    stream.end(0, StepState::new(&template, &cells, &[], &[], None))?;
     let mut zones = lay_out(
         &mut stream,
         &LayoutInput {
@@ -483,14 +499,7 @@ pub fn generate<T: Trace>(
             all_four: quirks.is_enabled(RMG_TERRAIN_TOWNS_COUNT),
         },
     )?;
-    stream.end(
-        1,
-        StepState {
-            cells: &cells,
-            zones: &zones,
-            objects: &[],
-        },
-    )?;
+    stream.end(1, StepState::new(&template, &cells, &zones, &[], None))?;
     let mut template = template;
     let partition = partition(
         &mut stream,
@@ -508,14 +517,7 @@ pub fn generate<T: Trace>(
         &mut zones,
         &mut cells,
     )?;
-    stream.end(
-        2,
-        StepState {
-            cells: &cells,
-            zones: &zones,
-            objects: &[],
-        },
-    )?;
+    stream.end(2, StepState::new(&template, &cells, &zones, &[], None))?;
     paint(
         &mut stream,
         &TerrainInput {
@@ -528,14 +530,7 @@ pub fn generate<T: Trace>(
         &mut zones,
         &mut cells,
     )?;
-    stream.end(
-        3,
-        StepState {
-            cells: &cells,
-            zones: &zones,
-            objects: &[],
-        },
-    )?;
+    stream.end(3, StepState::new(&template, &cells, &zones, &[], None))?;
     let mut objects = Objects::new(
         part.object_templates(),
         &tables.object_settings,
@@ -573,11 +568,7 @@ pub fn generate<T: Trace>(
         )?;
         stream.end(
             step,
-            StepState {
-                cells: &cells,
-                zones: &zones,
-                objects: objects.placed(),
-            },
+            StepState::new(&template, &cells, &zones, objects.placed(), None),
         )?;
     }
     let pictures = Pictures::new(tables);
@@ -610,11 +601,13 @@ pub fn generate<T: Trace>(
     )?;
     stream.end(
         6,
-        StepState {
-            cells: &cells,
-            zones: &zones,
-            objects: objects.placed(),
-        },
+        StepState::new(
+            &template,
+            &cells,
+            &zones,
+            objects.placed(),
+            Some(&connected),
+        ),
     )?;
     let done = junctions(
         &mut stream,
@@ -629,11 +622,13 @@ pub fn generate<T: Trace>(
     .and_then(|()| {
         stream.end(
             7,
-            StepState {
-                cells: &cells,
-                zones: &zones,
-                objects: objects.placed(),
-            },
+            StepState::new(
+                &template,
+                &cells,
+                &zones,
+                objects.placed(),
+                Some(&connected),
+            ),
         )?;
         mines(
             &mut stream,
@@ -649,11 +644,13 @@ pub fn generate<T: Trace>(
     .and_then(|mined| {
         stream.end(
             8,
-            StepState {
-                cells: &cells,
-                zones: &zones,
-                objects: objects.placed(),
-            },
+            StepState::new(
+                &template,
+                &cells,
+                &zones,
+                objects.placed(),
+                Some(&connected),
+            ),
         )?;
         let town_counts = counted(
             &zones,
@@ -666,11 +663,13 @@ pub fn generate<T: Trace>(
     .and_then(|(mined, town_counts)| {
         stream.end(
             9,
-            StepState {
-                cells: &cells,
-                zones: &zones,
-                objects: objects.placed(),
-            },
+            StepState::new(
+                &template,
+                &cells,
+                &zones,
+                objects.placed(),
+                Some(&connected),
+            ),
         )?;
         let limits = tables.type_limits();
         let quests = quest_artifacts(core);
@@ -702,11 +701,13 @@ pub fn generate<T: Trace>(
     .and_then(|done| {
         stream.end(
             10,
-            StepState {
-                cells: &cells,
-                zones: &zones,
-                objects: objects.placed(),
-            },
+            StepState::new(
+                &template,
+                &cells,
+                &zones,
+                objects.placed(),
+                Some(&connected),
+            ),
         )?;
         let cosmetic = quirks.is_enabled(RMG_COSMETIC);
         let painted = if levels > 1 {
@@ -717,11 +718,13 @@ pub fn generate<T: Trace>(
         painted.and_then(|()| {
             stream.end(
                 11,
-                StepState {
-                    cells: &cells,
-                    zones: &zones,
-                    objects: objects.placed(),
-                },
+                StepState::new(
+                    &template,
+                    &cells,
+                    &zones,
+                    objects.placed(),
+                    Some(&connected),
+                ),
             )?;
             Ok(done)
         })
@@ -730,11 +733,13 @@ pub fn generate<T: Trace>(
         shores(&mut cells);
         stream.end(
             12,
-            StepState {
-                cells: &cells,
-                zones: &zones,
-                objects: objects.placed(),
-            },
+            StepState::new(
+                &template,
+                &cells,
+                &zones,
+                objects.placed(),
+                Some(&connected),
+            ),
         )?;
         obstacles(
             &mut stream,
@@ -749,11 +754,13 @@ pub fn generate<T: Trace>(
         .and_then(|()| {
             stream.end(
                 13,
-                StepState {
-                    cells: &cells,
-                    zones: &zones,
-                    objects: objects.placed(),
-                },
+                StepState::new(
+                    &template,
+                    &cells,
+                    &zones,
+                    objects.placed(),
+                    Some(&connected),
+                ),
             )?;
             roads(
                 &mut stream,
@@ -771,11 +778,13 @@ pub fn generate<T: Trace>(
         .and_then(|()| {
             stream.end(
                 14,
-                StepState {
-                    cells: &cells,
-                    zones: &zones,
-                    objects: objects.placed(),
-                },
+                StepState::new(
+                    &template,
+                    &cells,
+                    &zones,
+                    objects.placed(),
+                    Some(&connected),
+                ),
             )?;
             rivers(
                 &mut stream,
@@ -790,11 +799,13 @@ pub fn generate<T: Trace>(
         .and_then(|()| {
             stream.end(
                 15,
-                StepState {
-                    cells: &cells,
-                    zones: &zones,
-                    objects: objects.placed(),
-                },
+                StepState::new(
+                    &template,
+                    &cells,
+                    &zones,
+                    objects.placed(),
+                    Some(&connected),
+                ),
             )?;
             let colours = colours(&TeamsInput {
                 generators: &zones,

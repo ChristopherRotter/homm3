@@ -443,11 +443,11 @@ fn the_passes_make_each_connection_once_from_either_end() {
         MapFormat::SoD,
         4,
     );
-    let ((first, second), draws) = world.run(0, |c| {
+    let ((first, second, ways), draws) = world.run(0, |c| {
         c.pass_1();
         let first = c.made.clone();
         c.pass_2();
-        (first, c.made.clone())
+        (first, c.made.clone(), c.out.ways.clone())
     });
     assert_eq!(draws.len(), 11);
     assert!(draws.iter().all(|d| d.0 == SITE_SHIPYARD_PROTOTYPE));
@@ -469,6 +469,9 @@ fn the_passes_make_each_connection_once_from_either_end() {
             vec![true]
         ]
     );
+    // No land to cross and no box to place a monolith in: made, but by none that stands.
+    let broken = vec![Way::BrokenMonoliths];
+    assert_eq!(ways[0], broken);
     assert_eq!(world.objects.take_fault(), None);
 }
 
@@ -1076,6 +1079,7 @@ fn pass_2_moves_the_monolith_index_by_the_channels_taken() {
         assert_eq!(channels[..4], first);
         assert_eq!(channels[4..], second);
         assert_eq!(out.one_way.len(), 8);
+        assert_eq!(out.ways, vec![vec![Way::Monoliths]; 2]);
         assert_eq!(world.objects.take_fault(), None);
     }
 }
@@ -1098,6 +1102,7 @@ fn monoliths_without_their_lines_are_faults() {
             out,
             Connected {
                 passages: vec![Vec::new(); 2],
+                ways: vec![Vec::new()],
                 ..Connected::default()
             }
         );
