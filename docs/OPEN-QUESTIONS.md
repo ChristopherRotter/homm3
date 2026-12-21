@@ -1061,6 +1061,35 @@ built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
 
+#### MCL-Q229 — An upgraded stack's second price stays in the Hill Fort's window (E24 M6 T6e, a reading and recordings)
+
+After an upgrade `hill_fort_rows` 0x4E7EB0 hides the picture of a second resource the row no longer
+has and leaves its amount's text as it was (0x4E81BC; design-m6 §6.41): an upgraded Angel's row
+reads "N/A" with a bare "2" under it until the window closes (recorded: `upgrade-second`, `all`).
+Built both ways: `Bugs::Original` keeps the text, `Bugs::Fixed` clears it with its picture. Options
+for play: (a) the original's, as built meanwhile (`hill_fort_play::ODDITIES`); (b) the fixed
+profile's, the recordings keeping the original's. **Recommended (b)**: a display slip that reads as
+a price, no rule rests on it (as MCL-Q225). Blocks nothing.
+
+#### MCL-Q230 — The Hill Fort's first hint is lost on the item the last window was left on (E24 M6 T6e, a reading)
+
+`hill_fort_dialog_proc` 0x4E8850 keeps the item last entered in a global (`hill_fort_hovered`
+0x67F184) that no window resets: a window closed by a key with the mouse on a creature makes the
+next Hill Fort's first move onto the same slot's creature name nothing, until another item is
+entered (design-m6 §6.41; not recorded: it needs two visits). Options for play: (a) the original's,
+as built meanwhile (the item kept over play's run); (b) each window starts with no item entered.
+**Recommended (b)**: a hint exists to be read, nothing rests on its absence (as MCL-Q224). Blocks
+nothing.
+
+#### MCL-Q231 — The Hill Fort's background keeps `APhlftBk.pcx`'s own colours (E24 M6 T6e, a reading and recordings)
+
+The original sends the viewing player's colours to item 200, and two items have that id: the
+background and OK's box. The newer takes the message (`dialog_send_to_items` 0x5FEDE0), and the box
+has no player colours, so the window's frame shows the picture's own blue whoever visits (recorded
+for Red: every still). The same slip as the meeting's (MCL-Q215). Options: (a) copy, as built
+(`h3_ui::hill_fort::layout`); (b) the viewer's colours; (c) an option. **Recommended (a)**: harmless
+and the recordings match. Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

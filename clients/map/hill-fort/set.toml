@@ -193,6 +193,14 @@ differing = 0
 why = "Closed by Enter: the rows as they were."
 
 [[window]]
+id = "told-none-escape"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:row:5", "key:escape"]
+differing = 0
+why = "Escape under the box: nothing (its OK's one hotkey is Enter)."
+
+[[window]]
 id = "told-dear"
 situation = "fort-dear"
 step = "up"

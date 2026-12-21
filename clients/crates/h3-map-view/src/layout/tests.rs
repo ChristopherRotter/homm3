@@ -517,6 +517,15 @@ fn loads_a_layout_and_places_its_tiles() {
             "AGEMUL.DEF",
             "AGEMUR.DEF",
             "AISHIELD.PCX",
+            // Since E24 M6 T6e a Hill Fort's.
+            "APHLF1G.DEF",
+            "APHLF1R.DEF",
+            "APHLF1Y.DEF",
+            "APHLF4G.DEF",
+            "APHLF4R.DEF",
+            "APHLF4Y.DEF",
+            "APHLFTBK.PCX",
+            "APHLFTRT.PCX",
             "ARESBAR.PCX",
             // Since E24 M6 T6d3a the market's screen 2's.
             "ARTIFACT.DEF",
@@ -558,6 +567,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "SLIDER.PCX",
             "SLIDERV.PCX",
             "SMALFONT.FNT",
+            "SMALRES.DEF",
             "SPELLSCR.DEF",
             "STATBAR.PCX",
             "TPGATE.PCX",
@@ -593,6 +603,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "UNIVCOLR.DEF",
             "UNIVERS1.PCX",
             "UNIVERS2.PCX",
+            "VERD10B.FNT",
         ]
     );
 }

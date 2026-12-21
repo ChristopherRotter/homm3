@@ -499,8 +499,9 @@ impl Open {
         }
     }
 
-    /// A key down by the original's scan code `scan` (`by` the key whose release clicks): Enter
-    /// and Escape its child's OK; else the window's (OK's, a slot's 1 to 7, All's A).
+    /// A key down by the original's scan code `scan` (`by` the key whose release clicks): its
+    /// child's (a box's OK takes Enter alone, `message_box_build` 0x4F6EFD; a creature's
+    /// dialog's Enter and Escape); else the window's (OK's, a slot's 1 to 7, All's A).
     pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
         let key = match scan.code {
             RETURN => Some(Key::Ok),

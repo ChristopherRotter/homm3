@@ -477,9 +477,11 @@ fn its_windows_take_every_input_until_they_close() {
     );
     let child = hill_fort::child(&mut open, &kit, &Opening::Told(hero_text(&view)));
     open.give(child);
-    assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Changed);
+    // Its OK has the one hotkey, Enter.
+    assert_eq!(open.key(Scan::plain(ESCAPE), "Escape"), Answer::Nothing);
+    assert_eq!(open.key(Scan::plain(RETURN), "Return"), Answer::Changed);
     assert_eq!(open.sounds(), [SAMPLE]);
-    assert_eq!(open.key_up("Escape"), Answer::Changed);
+    assert_eq!(open.key_up("Return"), Answer::Changed);
     assert!(open.child().is_none());
     // The hero's popup held by the right button: every other input nothing.
     let popup = Opening::Popup(hero_text(&view));
@@ -501,7 +503,7 @@ fn its_windows_take_every_input_until_they_close() {
     };
     let count = at(&open, COUNTS + 2);
     assert_eq!(
-        open.right_press([count[0], 274]),
+        open.right_press([count[0], 273]),
         Answer::Open(held.clone())
     );
     let child = hill_fort::child(&mut open, &kit, &held);
