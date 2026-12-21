@@ -341,14 +341,8 @@ fn the_screens_buttons_switch_screens() {
     alone.buttons.clear();
     let one = Open::new(&look(), (&alone, &texts()), Screen::Resources, (PLACE, 0));
     assert!(state(&one, TO_SCREEN + 1).hidden);
-    assert_eq!(Screen::of(2), None);
-    // A shown button to a screen not built yet (the artifacts': T6d3) changes nothing but itself.
-    let mut more = market();
-    more.buttons.push((Screen::Resources, 2));
-    let mut town = Open::new(&look(), (&more, &texts()), Screen::Resources, (PLACE, 0));
-    assert!(!state(&town, TO_SCREEN + 2).hidden);
-    assert_eq!(click(&mut town, TO_SCREEN + 2), Answer::Changed);
-    assert_eq!(town.screen(), Screen::Resources);
+    // Screen 3 is not built yet (T6d3b): its button changes nothing but itself (screen 2's test).
+    assert_eq!(Screen::of(3), None);
     assert_eq!(Screen::of(1), Some(Screen::Transfer));
     assert_eq!(Screen::Transfer.number(), 1);
 }
@@ -877,7 +871,7 @@ fn screen_2_s_hover_names_entries_and_a_right_press_holds_an_entry() {
     assert!(!state(&open, TO_SCREEN + 3).hidden);
     open.hover(centre(&open, TO_SCREEN + 3));
     assert_eq!(open.status(), "to 3");
-    assert_eq!(click(&mut open, TO_SCREEN + 3), Answer::Nothing);
+    assert_eq!(click(&mut open, TO_SCREEN + 3), Answer::Changed);
     assert_eq!(open.screen(), Screen::Buy);
     assert_eq!(click(&mut open, TO_SCREEN), Answer::Changed);
     assert_eq!(open.screen(), Screen::Resources);
