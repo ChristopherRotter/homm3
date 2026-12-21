@@ -194,7 +194,8 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
   h3map.py market [--only <id>] [--out <dir>] [--record] [--drawn]
       the map's Trading Post's window (E24 M6 T6d1) and Freelancer's Guild's (T6d2;
       clients/map/market/set.toml; the runbook's "The market"): each recording's situation
-      staged, Red's one hero stepped by the arrow key onto the market, the clock frozen at the
+      staged (a Black Market's seven written as ours' draw), Red's one hero stepped by the arrow
+      key onto the market, the clock frozen at the
       window's first screen, then the entry's inputs (`h3-map-view market`'s: hover, click,
       press, rpress, release, rrelease, key; a point from the window's corner, an item's name,
       `give:<r>`, `take:<r>`, `player:<k>`, `slot:<k>`, `bar-left`, `bar-right`), the frozen
@@ -6409,13 +6410,14 @@ def run_university(rest):
 
 # The market window of a map Trading Post (E24 M6 T6d1, `map-client-sub1`; docs/epics/
 # E24-design-m6.md §6.37; the runbook's "The market"), since E24 M6 T6d2 a Freelancer's Guild's
-# (§6.38): its recordings' list and situations, the digests of ours, the captures' folder (local).
+# (§6.38), since E24 M6 T6d3a a Black Market's (§6.39): its recordings' list and situations, the
+# digests of ours, the captures' folder (local).
 MARKET = CLIENTS / "map/market"
 OUT_MARKET = CLIENTS / "out/market"
 # Its items by the inputs' names (h3-map-view market's): Trade, Max, OK, the screens' buttons, the
 # background; `give:<r>` the left panel's frame of resource r, `take:<r>` screens 0's and 4's
-# right one's, `player:<k>` screen 1's recipient k, `slot:<k>` screen 4's slot k (T6d2);
-# `bar-left` and `bar-right` the bar's arrows.
+# right one's (screen 2's entry k's, T6d3a), `player:<k>` screen 1's recipient k, `slot:<k>`
+# screen 4's slot k (T6d2); `bar-left` and `bar-right` the bar's arrows.
 MARKET_ITEMS_BY_NAME = {"trade": 5, "max": 7, "ok": 0x7802, "resources": 16, "transfer": 17,
                         "background": 0}
 MARKET_INDEXED = {"give": 28, "take": 63, "player": 70, "slot": 139}
@@ -6475,20 +6477,46 @@ def market_army(mem, hero):
     return " ".join("-" if t < 0 else f"{t}x{c}" for t, c in slots)
 
 
-def market_capture(entry, out, colours):
+def market_artifacts(mem, hero):
+    """The original's hero `hero`'s artifacts (its record's index) as ours' `artifacts` line
+    writes them (E24 M6 T6d3a): the worn ones' ids in ascending order, then the backpack's in its
+    order, each comma-separated or `-`."""
+    record = mem.hero(hero)
+    worn, backpack = sorted(record["positions"].values()), record["backpack"]
+    listed = [",".join(str(a) for a in ids) if ids else "-" for ids in (worn, backpack)]
+    return " ".join(listed)
+
+
+def market_stock(lines):
+    """Ours' Black Market's seven as it opened (`stock` and seven ids, -1 sold), None without
+    one (E24 M6 T6d3a)."""
+    for line in lines:
+        parts = line.split()
+        if parts[:1] == ["stock"] and len(parts) == 8:
+            return [int(v) for v in parts[1:]]
+    return None
+
+
+def market_capture(entry, out, colours, stock=None):
     """One recording (E24 M6 T6d1): the situation staged, Red's one hero stepped by the arrow key
     onto the market, the clock frozen once its window shows (its first screen's dialog), the
     pointer parked; each input given and the frozen clock stepped after it. Returns the screen
     (dumped, `market.xwd`), the topmost box (None once closed: a right press's held dialog's
     while it is held, T6d2), the pointer kept over it (None when parked), `colours`' treasuries
     before the inputs and once closed after them (with the hero's army after, `army`, at a window
-    of screen 4), and the window's corner."""
+    of screen 4; its artifacts after, `artifacts`, at a window of screen 2), and the window's
+    corner. With `stock` (E24 M6 T6d3a: ours' draw) the map's one Black Market's seven are
+    written before the step."""
     game, mem, _, _ = stage(MARKET / f"{entry['situation']}.toml", out)
     buttons = []
     try:
         player = mem.player(mem.current_player())
         if len(player["heroes"]) != 1:
             raise ValueError(f"{entry['id']}: Red has {len(player['heroes'])} heroes, not one")
+        if stock is not None:
+            if mem.black_market_count() != 1:
+                raise ValueError(f"{entry['id']}: {mem.black_market_count()} Black Markets")
+            mem.write_black_market(0, stock)
         game.move(*CREATURE_PARK)
         game.key(ARMY_STEPS[entry["step"]], 0.5)
         h3adv.wait_for(lambda: (mem.market() or {}).get("shown") is not None,
@@ -6531,6 +6559,8 @@ def market_capture(entry, out, colours):
             after = market_treasuries(mem, colours)
             if opened["shown"] == 4:
                 after["army"] = market_army(mem, opened["hero"])
+            if opened["shown"] == 2:
+                after["artifacts"] = market_artifacts(mem, opened["hero"])
         elif mem.market() is None and "3" not in buttons:
             # A right press's held dialog is the topmost while it is held (T6d2).
             raise RuntimeError(f"{entry['id']}: the market closed")
@@ -6564,27 +6594,31 @@ def market_ours(entry, corner, png):
 
 def market_lines(lines, word):
     """Ours' treasuries of `word` (`before` or `treasury`): `<seven amounts>` by colour; with
-    `treasury` and an `army` line (T6d2), the hero's army after as `army`."""
+    `treasury` and an `army` line (T6d2), the hero's army after as `army`, with an `artifacts`
+    line (T6d3a) its artifacts after as `artifacts`."""
     found = {}
     for line in lines:
         parts = line.split()
         if parts[:1] == [word] and len(parts) == 9:
             found[int(parts[1])] = " ".join(parts[2:])
-        if word == "treasury" and parts[:1] == ["army"]:
-            found["army"] = " ".join(parts[1:])
+        if word == "treasury" and parts[:1] in (["army"], ["artifacts"]):
+            found[parts[0]] = " ".join(parts[1:])
     return found
 
 
 def market_delta(before, after):
-    """`after` less `before`, each `<seven amounts>` by colour, as lists (the army left out)."""
+    """`after` less `before`, each `<seven amounts>` by colour, as lists (the army and the
+    artifacts left out)."""
     return {c: [int(a) - int(b) for a, b in zip(after[c].split(), before[c].split())]
-            for c in after if c != "army"}
+            for c in after if c not in ("army", "artifacts")}
 
 
 def market_lines_digest(lines):
-    """The digest of ours once closed: its before, treasury and (T6d2) army lines, in order."""
+    """The digest of ours once closed: its before, treasury and (T6d2) army lines, in order;
+    since T6d3a its stock and artifacts lines too."""
     text = "\n".join(line for line in lines
-                     if line.startswith(("before ", "treasury ", "army ")))
+                     if line.startswith(("before ", "treasury ", "army ", "stock ",
+                                         "artifacts ")))
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
@@ -6667,10 +6701,11 @@ def market_closed(e, lines, before, after):
     """A closing recording's verdict: Red's treasury after the same as ours, each other colour's
     change the same as ours (a computer's start is the difficulty's, the original's and ours
     alike or not: the change is the market's); since T6d2 the hero's army after the same as ours
-    at a window of screen 4."""
+    at a window of screen 4, since T6d3a its artifacts after at a window of screen 2."""
     ours_before, ours_after = market_lines(lines, "before"), market_lines(lines, "treasury")
     same = (set(ours_after) == set(after) and ours_after.get(0) == after.get(0)
             and ours_after.get("army") == after.get("army")
+            and ours_after.get("artifacts") == after.get("artifacts")
             and market_delta(ours_before, ours_after) == market_delta(before, after))
     print(f"{e['id']}: the treasuries before {before} after {after} (ours before {ours_before} "
           f"after {ours_after}), {lines}", flush=True)
@@ -6706,9 +6741,11 @@ def run_market(rest):
             _, first = market_ours({**e, "inputs": [], "closed": True}, list(h3_market_place()),
                                    out / "colours.png")
             colours = sorted(market_lines(first, "before"))
+            stock = market_stock(first)
             for attempt in (1, 2):
                 try:
-                    cap, top, pointer, (before, after), corner = market_capture(e, out, colours)
+                    cap, top, pointer, (before, after), corner = market_capture(e, out, colours,
+                                                                                 stock)
                     break
                 except (TimeoutError, RuntimeError, OSError, struct.error) as err:
                     if attempt == 2:

@@ -1034,6 +1034,22 @@ built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
 
+#### MCL-Q227 — A Black Market's purchase the engine refuses for a hero without room: what the window shows (E24 M6 T6d3a, a reading)
+
+`market_buy_artifact_proc` 0x5ED9E0's Trade pays the price and empties the entry whatever
+`hero_give_artifact` did, so a hero with every worn position for the artifact taken and 64
+artifacts in the backpack loses both (A-46); the engine refuses such a purchase before paying
+(`MarketError::NoRoom`, `ADV-QUIRK-48`, E08 decision 366). The window's Trade is enabled by the
+price alone (`market_amount`), and the docs do not say what the window shows when the engine
+refuses. Options: (a) Trade as the original's; the refusal leaves the window as it was (nothing
+paid, the entry still offered, the picks kept), told in play's report alone
+(`h3_map_view::market::Open::refused`); (b) Trade disabled for an entry the hero has no room for
+(the client tests the hero's room from the view, or the view tells it per entry: a drawing the
+original never shows); (c) as (a), with a box in the client's own words telling why.
+**Recommended (a)**, built *provisional* (design-m6 §6.39): nothing invented, the case rare, the
+town's Artifact Merchants (M7) the same. Not recorded (the original's outcome differs by design).
+Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

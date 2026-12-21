@@ -3313,3 +3313,153 @@ as T6d1's. No question opened.
 - **Left:** screens 2 and 3 (T6d3: the Black Market, a town's artifacts sold for M7), the town's
   Marketplace and Freelancer's Guild on the town screen (M7's T6e, `sub2/QUEUE.md`'s inbox), the
   turn's time's close.
+
+## 6.39 The Black Market's market window (M6 T6d3a, read 2026-12-21)
+
+T6d3's first piece (T6d3 cut by the user at its start by screen: T6d3a the Black Market, screen 2,
+read, drawn, recorded and in play; T6d3b the town's screen 3). Read whole:
+`market_buy_artifact_create` 0x5E3730, `market_buy_artifact_redraw` 0x5EB6A0,
+`market_buy_artifact_proc` 0x5ED9E0 again and its hint `market_buy_artifact_hint` 0x5EDDD0 (new;
+no bar, so no bar's callback); `black_market_trade` 0x5EA100 and `market_window_run`'s case 2
+again (0x64 bytes, the opening's redraw without the show); the hints' group of `help_text_load`
+(`market_buy_artifact_hints` 0x6A7DA8: Help.txt 610 to 614); the title's texts (GENRLTXT 350 at
+kind 2, `bldgspec_names` row 22 at kind 0); `artifact_box` 0x4D9A00 as the right press calls it.
+**The engine agrees with every rule the window shows:** an entry's price per resource is the
+view's (`MarketWindow::stock`, `StockEntry::prices`: `MarketParams::artifact_price` at the
+window's count, the original's round(f32(cost / f32(w(r) × A))) for the human), a sold entry none
+(`StockEntry::artifact` none); a Trade buys one (`MarketAnswer::Buy { entry, pay }`), the price
+against the treasury (`CannotPay`), the artifact to the first worn position that takes it, else the
+backpack (`HeroChange::AddArtifact`: the original's `hero_give_artifact`), the entry sold for every
+later visit (ADV-MKT-007). **One question (MCL-Q227):** the engine refuses before paying a purchase
+for a hero with no room (A-46 fixed, `ADV-QUIRK-48`, E08 decision 366), where the original's
+window pays and loses the artifact; what the window shows then is not settled (below).
+
+- **The window** (screen 2, at (100, 3), 601 × 593 with a shadow, as §6.37's): items in the
+  executable's order: 0 `TPMrkAbS.pcx` (its "Qty to trade" arrow drawn in it); 1 the title (0, 15,
+  601, 30) `bigfont.fnt` colour 7 centred; 2 the trader's words **(319, 50)**, 250 × 77,
+  `smalfont.fnt` colour 1 centred both ways; 3 the paying resource `resource.def` (141, 457); **8
+  the artifact `artifact.def` 44 × 44 (424, 448)**; 4 the price (124, 497) and 12 the count (411,
+  497), 66 × 20; 14 (28, 140) and 15 (317, 139) the headers, 257 × 20; 5 **Trade** `TPMrkB.def`
+  **(268, 520)**; 16 `TPMrkBu5.def` (515, 451), 17 `TPMrkBu1.def` (18, 521), **19 `TPMrkBu3.def`
+  (18, 451)** (to screens 0, 1 and 3); the left panel as screen 0's (21 to 27, 35 to 41, 28 to 34);
+  **56 to 62 the stock's artifacts** `artifact.def` 44 × 44 at x 341, 424, 506 and y 182, 261 (the
+  seventh (424, 340)), **77 to 83 their prices' labels** at screen 0's rates' places, **63 to 69
+  their frames** `TPMrkSe1.pcx` at screen 0's right frames'; 146 `StatBar.pcx`, 147 the status line;
+  OK 0x7802 `iOk6432.def` (515, 520) with Enter and Escape. **No Max, no bar.**
+- **The redraw** (each pick, Trade, a screen's button; at the opening without the show): item 2
+  **GENRLTXT 268** with a pair ("I can offer you the %s for %d %s of %s.": the artifact's name,
+  `market_rate` (the price), GENRLTXT 162 for a rate up to 1 and 161 above, the resource's name),
+  else 163 after a trade, 164 before (§6.37's); 1 the title by the kind: **GENRLTXT 350 ("Black
+  Market") at kind 2, BLDGSPEC's row 22 ("Artifact Merchants") at kind 0** (kinds 1 and 3 never
+  reach it: the buffer's text); 14 GENRLTXT 271, 15 169. **A pair** (a resource and an entry):
+  **Trade enabled while `market_amount` is 1** (the price held), else disabled (shown, its frame 2);
+  items 3, 4, 8 and 12 shown and enabled: 3 the resource, 4 the amount × the price (the price, or
+  **0** with too little), 8 the artifact, 12 the amount (**1 or 0**). **No pair:** Trade disabled,
+  3, 4, 8 and 12 hidden (0x1006 cleared). Kinds 2 and 3 hide 16, 17 and 19; others show and enable
+  them. Then the left panel as screens 0's and 1's (the treasury's counts at `market_count_rows`'
+  y, the frame around the given resource alone) and **the stock:** an entry with an artifact its
+  picture (the artifact's frame) and label shown, its frame taking the mouse, the label **"1/%d" of
+  its price in the given resource** (`market_rate_format` 0x68C5DC; 0 for a price of 0) or empty
+  without one; **a sold entry (-1) its picture and label hidden and inert and its frame inert**
+  (nothing shows, nothing takes the mouse there); the frame drawn around the wanted entry alone.
+- **The picks** (0x200/0xC: at the press, no sample): a resource's frame (28 to 34) the paying
+  resource, an entry's (63 to 69; a sold one's takes no press) the wanted; the same again nothing.
+  With both: `market_per_unit` 0, the price into `market_rate`, `market_most` the treasury over it,
+  **`market_amount` 1 when the treasury holds the price, else 0**; a price of 0 (no cost, or a rate
+  of 0: E09 T52's zero branch, a town at no Marketplace) the price and the most 0 and the amount 1.
+- **Trade** (0x200/0xD on 5) with an amount: the price paid from the current player's treasury,
+  `hero_give_artifact` (the hero, the artifact, its question's and goal test's flags set: SoD's
+  combination question, §6.13; its result not tested: A-46), **the entry -1**, both picks cleared,
+  the trade's flag set (163), the window open; without an amount nothing.
+- **The screens' buttons** (16, 17, 19 at kind 0): the picks and the flag cleared, the dialog ended
+  with screen 0, 1 or 3 (§6.37's).
+- **The hover** (type 4 on entering another item than the dialog's **+0x60**, never set: the heap's,
+  as screen 0's +0x64; 0x5EDDD0): Trade's, 16's, 17's, 19's and OK's hints (**Help.txt 610 to
+  614**: "Trade", "Trade resources", "Give resources to another player", "Sell artifacts", "Exit"),
+  a resource's frame its name, **an entry's frame its artifact's name** (a sold one's none: its frame
+  takes no mouse, the background's place); any other item and off the window none; the line drawn
+  and shown at once (§6.37's).
+- **The right button:** 0x200/0xE on an entry's frame (63 to 69; a sold one's takes none) calls
+  **`artifact_box` with the artifact and the right button's flag: its description (`artifact_
+  description_text`) in a box of style 4 at y 28, centred across, held while the button is** (the
+  hero screen's, §6.9; no picture: a Spell Scroll never lies in a Black Market); any other item
+  nothing (`dialog_right_click` with no text).
+- **Keys:** OK's Enter and Escape; none else.
+- **The press sample** (`button_press`'s `button.wav`): Trade's, 16's, 17's, 19's and OK's as each
+  goes down; none for a disabled one, a pick or a right press.
+- **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: Trade, 16, 17, 19,
+  OK; none for a disabled one), the ledger's row built (`h3_ui::press` through
+  `h3_ui::market::Open::sounds`); the screen's procedure, redraw and hint play nothing, nor
+  `artifact_box`'s held box (`message_box` 0x4F6570: no site; `scripts/exe.py sounds`).
+- **Seen** (the recordings): every reading above as read; **every recording exact at its first
+  run** (nothing to fix): the seven at their places, the labels "1/5000" to "1/25000" in gold and
+  "1/40" to "1/200" in wood, a pair with too little its 0 and 0 and Trade disabled, a sold entry
+  neither drawn nor hinted nor picked, the bargain after a purchase, the held box of the Rib Cage at
+  (240, 28), 320 × 192, the window's status line keeping the entry's name under it; the artifact
+  worn on the feet, then a second for the feet into the backpack.
+- **Recorded** (`h3map.py market`, `clients/map/market/`, each twice, every box exact, 0 pixels
+  differing): one situation, `market-black` (Red's hero, a Knight with the Catapult alone, below a
+  Black Market at Normal's start; **the engine's draw written into the original's record** before
+  the step: the harness's `stock` line, `h3mem.write_black_market`: the Dragonbone Greaves, the
+  Centaur's Axe, the Stoic Watchman at 5 000 gold, the Rib Cage at 7 500, the Boots of Speed at 15
+  000, the Scales of the Greater Basilisk at 10 000, the Cape of Velocity at 25 000). Twenty-eight
+  recordings: `black-open`; the hovers `black-hover-entry`, `-give`, `-trade`, `-ok`, `-off`; the
+  picks `black-given`, `-given-wood`, `-wanted`, `-pair`, `-pair-poor` (the Cape: too little gold),
+  `-pair-wood` (too little wood), `-pair-again`; `black-trade` (the Greaves bought: the entry
+  emptied, the bargain), `black-sold-hover`, `-sold-given`, `-sold-click`, `black-backpack` (two
+  bought, the gold to 0); the presses `black-press-trade`, `-press-disabled`; the right presses
+  `black-rpress-entry` (the box held), `-rpress-give`, `-rpress-trade`; five closing ones compared by
+  Red's treasury after, each colour's change and **the hero's artifacts after** (`artifacts`: the
+  worn ones' numbers sorted, the backpack's in order; the original's hero's positions and backpack:
+  `market_artifacts`): `black-leave-ok`, `-leave-enter`, `-leave-escape`, `black-bought-closed`
+  (the Greaves worn, 15 000 gold), `black-backpack-closed` (the Greaves worn, the Boots of Speed into
+  the backpack, 0 gold).
+- **Not recorded:** a town's Artifact Merchants (kind 0: its title BLDGSPEC 22, the buttons 16, 17
+  and 19, M7's town screen; the screen switch is §6.37's code); **a purchase that completes a
+  combination in SoD** (the original's question, §6.13: play asks nothing, `MCL-STUB-111`); **a
+  purchase for a hero with no room** (the original pays and loses the artifact; the engine refuses:
+  MCL-Q227); a price of 0 (the zero branch: no Black Market's artifact costs less than 500); a press
+  and a release apart over two items; the turn's time expiring with the window open.
+- **MCL-Q227 (open):** the engine refuses a purchase the original makes (a hero with every worn
+  position for the artifact taken and 64 in the backpack: A-46 fixed, `ADV-QUIRK-48`); the docs do
+  not say what the window shows then. Options: (a) Trade enabled by the price alone as the
+  original's; the engine's refusal leaves the window as it was (nothing paid, the entry still
+  offered, the picks kept), told in play's report only; (b) Trade disabled for such an entry (the
+  client tests the hero's room from the view, or the view tells it per entry): a drawing the
+  original never shows; (c) as (a), with a box telling why (a text the original has none of for
+  this window: the client's own words). **Recommended (a)**, built *provisional*: nothing invented,
+  the case rare (19 positions and 64 places full). Blocks nothing.
+- **Built** (E24 M6 T6d3a, *provisional* where the agent chose): **`h3_ui::market`** (common,
+  additive): `Screen::Buy` (2; `buttons` 16, 17 and 19), the ids `ARTIFACT` (8) and `ARTIFACTS`
+  (56), `Market::stock` (the artifacts' numbers by entry, none sold) and `prices` (by entry and
+  resource), `Texts::stock_title`, `purchases` and `artifacts`, the layout's
+  `artifacts_background`, `artifacts` and `to_sale` (`[market]`), `layout` of screen 2 (no Max, no
+  bar), `Open::stock` (the stock after a purchase), `Open::right_press` (the entry whose box a
+  right press holds), `Answer::Buy`; a resource without a price of an entry the original's zero
+  branch (the label "1/0", the amount 1: the engine refuses, `NoPrice`; *provisional*, never at a
+  Black Market). **`h3_map_view::market`**: the keys `map.market.title.black` (GENRLTXT 350),
+  `.title.merchants` (BLDGSPEC 22), `.purchase` (GENRLTXT 268), `.buy-hint.*` (Help.txt 610 to
+  614); `stock`, `of` with the stock, its prices, screen 2's title by the place and the texts,
+  `screen(MarketScreen::Buy)`; `Held` (a right press's: `Creature` or `Artifact`),
+  `Open::right_press` giving it, `Open::refused` (MCL-Q227 (a): the view as it is, the picks
+  kept), `after` giving the window the stock the view tells. The artifacts by their handles (the
+  base pack's are the original's numbers, as the hero screen's). `h3-map-view market` (the
+  harness's ours: the `stock` line as it opens, an entry's right press the artifact's box laid out
+  as the hero screen's, `crate::hero::told_box`, the `artifacts` line at a Black Market's close);
+  `h3map.py market` (the stock written into the original's record, the artifacts compared:
+  `market_stock`, `market_artifacts`).
+- **In play** (`MCL-STUB-7` narrowed): a Black Market's `Decision::Market` (screens `[Buy]`:
+  `drawn`) is hosted over the map as the Trading Post's and the guild's (`Notice::Trade`,
+  `crate::market_play`): Trade the session's `MarketAnswer::Buy` (the window given the view after
+  it: the stock with the entry sold, the treasury, the picks cleared; a refusal `Open::refused`, the
+  picks kept), an entry's right press its artifact's box held (`market_play::Market::hold_artifact`:
+  `h3_map_view::hero::artifact_box` laid out by `crate::hero::told_box`; its `Fixed` gains the map's
+  art), OK, Enter and Escape its `Leave`. **`Notice::Market` narrowed, not retired** (the agent's
+  call): no map market reaches it now (a Trading Post's, a Freelancer's Guild's and a Black Market's
+  are `Notice::Trade`); it stays the fallback for a market whose window play does not draw, a
+  town's with its artifacts' sale (screen 3) until T6d3b, which play reaches only from the town
+  screen (M7's), its key and notice kept so no fallback is lost.
+- **Left:** screen 3 (T6d3b: a town's artifacts sold, read and recorded for M7), the town's
+  Marketplace, Artifact Merchants and Freelancer's Guild on the town screen (M7's T6e,
+  `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`), MCL-Q227's answer,
+  the turn's time's close.

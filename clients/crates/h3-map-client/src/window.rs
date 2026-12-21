@@ -4147,12 +4147,13 @@ pub(crate) fn window(
                                 .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                         }
                         // A Trading Post's market window (E24 M6 T6d1); since T6d2 a
-                        // Freelancer's Guild's.
+                        // Freelancer's Guild's; since T6d3a a Black Market's.
                         HostedWindow::Market(_) => {
                             let fixed = market_play::Fixed {
                                 layout: &layout,
                                 archives: &archives,
                                 tables: battle_tables,
+                                art: &tables.map,
                                 manifest,
                                 catalogue: &tables.texts,
                                 player,
