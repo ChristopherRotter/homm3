@@ -8,7 +8,7 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
-- 2026-12-21 (the map-client lane, E24 M8 T7b2a, `map-client/e24-m8-t7b2a`, **#@@PR@@**, `cross-lane`
+- 2026-12-21 (the map-client lane, E24 M8 T7b2a, `map-client/e24-m8-t7b2a`, **#1747**, `cross-lane`
   with the user's consent; **changed in your crate, for your review; nothing to build**): a game
   in setup begun, off the wire (design-m8 §8.43; protocol v150 stays). `h3-server`:
   `whole/begin.rs` (new: `Choices`, the file's own summary), `host::begin`,
