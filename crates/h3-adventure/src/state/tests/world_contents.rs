@@ -865,10 +865,8 @@ fn a_black_markets_stock_and_the_merchants_are_kept_only_while_their_window_is_o
     assert_ne!(first.merchants_stock(), second.merchants_stock());
     let world = one_world(&rules, &[first, second.clone()], &SHOWN);
     assert_eq!(at(&world, 0).resolved, Resolved::Stock(vec![]));
-    assert_eq!(
-        (world.merchants_stock(), world.visits()),
-        (&[None, None][..], None)
-    );
+    // No entry at all, where a stock sold out has one per class (E31 T7d).
+    assert_eq!((world.merchants_stock(), world.visits()), (&[][..], None));
     // The market's window: its stock and sold entries; the merchants': their stock.
     let open = WorldShown {
         window: Some(0),

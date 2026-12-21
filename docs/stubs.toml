@@ -508,10 +508,4 @@ where  = "crates/h3-game/src/computer/plan.rs::Planner::at"
 reason = "The original's computer player (E31 T5h): the planning reads the map with its hero lifted off its tile (ai_hero_turn 0x5261F0's hero_select 0x417B20 at 0x52634C for a hero that is not the player's selected one, player +4; each walk step's mobilize_hero 0x4175E0), so a Grail target on its own tile is not near (CPU-PLN-006). The original shows the selected hero again at a stop (adventure_hero_stop 0x417680: visit_object 0x4A92B4, the battles, ai_town_visit 0x52596B, the first pass's end 0x525FC3) and does not lift it again before its next step when its own turn follows (0x526320: the selected hero is not selected again); the second pass's end clears the selected hero (0x5260F9). The port keeps no selected hero: it reads the hero lifted through every planning of its turn. Closed by keeping the selected hero and its lift in the memory's turn"
 epic   = "E31"
 
-[[stub]]
-id     = "AI-STUB-44"
-where  = "crates/h3-adventure/src/state/world/contents.rs::world_resolved"
-reason = "The original's computer player's fair variant (E31 T6e2, AI-Q84; ADR-0030 point 14, survey §5.2 rows 22 and 35): the player's world holds the Artifact Merchants' and a Black Market's stock only while their window is open to the player (`WorldShown::merchants`, `WorldShown::window`), each entry empty otherwise; the port values a Black Market and buys at the merchants before any window opens (CPU-OBJ-011's market value, CPU-TWN-022), so a fair computer never buys there. Lifted when the fair variant opens the window before it decides (the window's stock then in its world), or closed if the measurement (E31 T6g, increment 7's head-to-head) keeps the guess"
-epic   = "E31"
-
 # --- rmg (RMG-STUB-<n>) ---

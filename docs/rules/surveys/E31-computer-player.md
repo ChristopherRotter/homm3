@@ -1969,7 +1969,7 @@ replacement in the player's world: `docs/epics/E31-design.md` §5 and the world'
 | 19 | The Grail's true tile at an Obelisk (worth 0 once the target is right) | `ai_obelisk_value` 0x52A2B0 (0x52A30B) (§2.1) | hero's turn | the puzzle map's uncovered pieces |
 | 20 | Objects under the fog in radius 20 of a Redwood Observatory or Pillar of Fire | `ai_vision_area_value` 0x432220 (classes 58, 60) (§2.1, §2.4) | hero's turn | nothing under the fog |
 | 21 | The map's counts of towns and of mines (Lighthouses included) in the victory bonuses | `ai_town_value` 0x52AB80, `ai_town_capture_value` 0x529CB0, `ai_mine_value` 0x52A010 (§2.1, §2.4) | hero's turn | explored towns and mines only |
-| 22 | The Artifact Merchants' stock, before any merchant is built and before their window opens | `ai_artifact_merchants_visit` 0x5259E0 (§3.3) | hero's turn | the stock while its window is open, to that window's player |
+| 22 | The Artifact Merchants' stock, before any merchant is built and before their window opens | `ai_artifact_merchants_visit` 0x5259E0 (§3.3) | hero's turn | the stock while its window is open, to that window's player (since E31 T7d the fair variant opens it before it buys, CPU-TWN-029; before a building the stock's mean over the artifacts not banned) |
 | 23 | Through a hire's prospects, the true map's candidates from a town's entrance | `ai_town_hero_prospects` 0x431BD0 (§3.2) | middle | explored tiles only |
 | 24 | On Easy, every human's towns' dwellings and growth (the level-7 and growth handicap) | `ai_build_excluded_creatures` 0x429D50 (§3.1) | middle | nothing |
 | 25 | The allies' treasuries, for the shares | `ai_ally_resource_share` 0x429110 (§3.5) | middle | nothing |
@@ -1982,7 +1982,7 @@ replacement in the player's world: `docs/epics/E31-design.md` §5 and the world'
 | 32 | A pile's or campfire's amount and resource, a scroll's spell, a random artifact's draw | `ai_object_value` (§2.1; the port's `objects::fights`, `visits`; E31 T6d) | hero's turn | the object's type (a drawn resource's picture) |
 | 33 | A Refugee Camp's creature and count | `ai_object_value` (§2.3; `objects::fights` `camp`; E31 T6d) | hero's turn | the camp's type |
 | 34 | An abandoned mine's production (resource and amount) | `ai_mine_value` 0x52A010 (§2.1; E31 T6d) | hero's turn | its owner's team's only |
-| 35 | A Black Market's stock | `ai_object_value` (§2.1; `objects::visits`; E31 T6d) | hero's turn | the stock while its window is open |
+| 35 | A Black Market's stock | `ai_object_value` (§2.1; `objects::visits`; E31 T6d) | hero's turn | the stock while its window is open (since E31 T7d the fair variant's guess: what it saw left in the window, else the stock's mean over the artifacts not banned, CPU-OBJ-017) |
 | 36 | Whether another team emptied an object (a bank looted, a find taken) | `ai_object_value` (§2.1; `is_emptied`; E31 T6d) | hero's turn | its own team's marks and finds only |
 | 37 | A Seer's Hut's defeat record (whether a monster or hero mission is met) | `seer_reward_value` 0x573A70 (§3.5; `quests::passes`; E31 T6d) | hero's turn | the quest log's mission and deadline, never the record |
 | 38 | An ally's town's buildings ever built and its guild's spells (its visit value) | `ai_town_value` 0x52AB80 into the town visit's value (§2.4, §3.3; E31 T6d) | hero's turn | its top level (hall, income, fort, garrison); its buildings only while its own hero visits (TWN-VEW-004) |

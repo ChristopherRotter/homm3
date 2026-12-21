@@ -622,6 +622,144 @@ fn a_tower_builds_its_merchants_when_the_stock_is_worth_their_weighed_cost() {
     assert!(!builds(&commands, b(11)));
 }
 
+/// The visit of T0 by red's hero as the fair variant plays it (CPU-TRN-007): each call on red's
+/// world of `state`, each command applied to the game, to its end: the commands.
+fn fair_visit(state: &mut GameState, rules: &GameRuleset) -> Vec<GameCommand> {
+    let mut errand = Errand::of(Routine::Visit(Visit::new(HERO, T0, (true, false))));
+    let (mut record, mut commands) = (even(), Vec::new());
+    loop {
+        let world = state.world(rules, RED, crate::tests::world::WORLD_SEED);
+        let mut ctx = Ctx {
+            state: &world,
+            rules,
+            player: RED,
+            record: &mut record,
+            kept: &[],
+        };
+        let Some(command) = errand.resume(&mut ctx) else {
+            return commands;
+        };
+        run(state, rules, command.clone());
+        commands.push(command);
+        assert!(commands.len() < 40, "{commands:?}");
+    }
+}
+
+/// How many of `commands` are `step`'s.
+fn times(commands: &[GameCommand], step: Step) -> usize {
+    commands.iter().filter(|&c| *c == step.command()).count()
+}
+
+// covers: CPU-TWN-029
+#[test]
+fn a_fair_visit_opens_the_merchants_window_and_buys_from_what_it_shows() {
+    let rules = tower_rules(10, |_| {});
+    let army = [(0, GOG, 250)];
+    let begin = |gold, edit: &dyn Fn(&mut GameSetup)| {
+        let slots = (&MERCHANTS_BUILT[..], &army[..], &[][..]);
+        game(&rules, (gold, 20, 1), slots, |s| edit(s))
+    };
+    // The faithful visit's commands: the window opened, the ring bought, the window left.
+    let mut state = begin(9_000, &|_| {});
+    let mut faithful = state.clone();
+    let ring = ring_entry(&state);
+    let commands = fair_visit(&mut state, &rules);
+    let window = [Step::Market(T0), Step::Purchase(ring, GOLD), Step::Leave];
+    assert!(in_a_row(&commands, &window), "{commands:?}");
+    assert_eq!(
+        commands,
+        visit(&mut faithful, &rules, &mut even(), true),
+        "the faithful visit's"
+    );
+    // The next visit, the ring sold out: the window opened once (another ring would be worth its
+    // price), nothing worth buying in it, left, and the visit goes on to its end.
+    assert_eq!(state.adventure().merchants_stock()[usize::from(ring)], None);
+    let commands = fair_visit(&mut state, &rules);
+    assert!(in_a_row(&commands, &[Step::Market(T0), Step::Leave]));
+    assert_eq!(times(&commands, Step::Market(T0)), 1);
+    assert_eq!(commands.last(), Some(&Step::Open(T0).command()));
+    // What no artifact of the stock's classes could give is not looked for: a treasury that pays
+    // for none (the ring at 100 gold or a wood), a full backpack.
+    let most = usize::from(rules.core().hero_params().unwrap().backpack);
+    let mut poor = begin(90, &|_| {});
+    poor.set_resource(RED, ResourceId::from_raw(1), 0);
+    let mut full = begin(9_000, &|s| {
+        s.heroes[0].details.artifacts = Some(crate::HeroArtifactsSetup {
+            worn: vec![None; h3_heroes::positions(rules.core()).len()],
+            backpack: vec![ArtifactTypeId::from_raw(7).into(); most],
+        });
+    });
+    for state in [&mut poor, &mut full] {
+        let commands = fair_visit(state, &rules);
+        assert_eq!(times(&commands, Step::Market(T0)), 0, "{commands:?}");
+    }
+}
+
+// covers: CPU-TWN-029
+#[test]
+fn a_fair_visit_opens_no_window_that_shows_no_stock() {
+    // Without the merchants standing the town's market window (its Marketplace's) has no stock to
+    // show.
+    let rules = tower_rules(10, |_| {});
+    let state = game(
+        &rules,
+        (9_000, 20, 1),
+        (&MERCHANTS_BUILT, &[(0, GOG, 250)], &[]),
+        |_| {},
+    );
+    let mut record = even();
+    let ctx = Ctx {
+        state: &state,
+        rules: &rules,
+        player: RED,
+        record: &mut record,
+        kept: &[],
+    };
+    assert!(opens(&ctx, state.towns().get(T0).unwrap()));
+    let slots = (&[0, 14, 30, 31][..], &[(0, GOG, 250)][..], &[][..]);
+    let without = game(&rules, (9_000, 20, 1), slots, |_| {});
+    assert!(!opens(&ctx, without.towns().get(T0).unwrap()));
+}
+
+// covers: CPU-TWN-022, CPU-TWN-029
+#[test]
+fn a_fair_visit_builds_the_merchants_for_their_stocks_mean_worth() {
+    // The stock's two treasures are of 7 (no price) and the ring: each entry's mean half the
+    // ring's net, so together the ring's; the major's class has no artifact here, nothing. So the
+    // bounds are the faithful's: 300 gogs' ring net 2 600 reaches the cost's 2 500, 250's 2 150
+    // does not.
+    let rules = tower_rules(10, |_| {});
+    let unbuilt = [0, 14, 30, 31];
+    let begin = |gogs, edit: &dyn Fn(&mut GameSetup)| {
+        game(
+            &rules,
+            (9_000, 20, 1),
+            (&unbuilt, &[(0, GOG, gogs)], &[]),
+            |s| edit(s),
+        )
+    };
+    let mut state = begin(300, &|_| {});
+    let ring = ring_entry(&state);
+    let commands = fair_visit(&mut state, &rules);
+    let bought = [
+        Step::Build(T0, b(11)),
+        Step::Market(T0),
+        Step::Purchase(ring, GOLD),
+        Step::Leave,
+    ];
+    assert!(in_a_row(&commands, &bought), "{commands:?}");
+    let commands = fair_visit(&mut begin(250, &|_| {}), &rules);
+    assert!(!builds(&commands, b(11)));
+    // Not a second building while another of red's towns sells the one stock.
+    let mut second = begin(300, &|s| {
+        s.map.objects[1].owner = Some(RED);
+        s.towns[1].buildings = built(&MERCHANTS_BUILT);
+    });
+    assert_eq!(owner(&second, T1), Some(RED));
+    let commands = fair_visit(&mut second, &rules);
+    assert!(!builds(&commands, b(11)), "{commands:?}");
+}
+
 // covers: CPU-TWN-023
 #[test]
 fn the_price_is_the_traders_in_the_resource_cheapest_at_its_weight() {

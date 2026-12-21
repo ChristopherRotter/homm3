@@ -10,7 +10,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::{AdventureCommand, ArmyCommand, ArmyRef, ArmySlot, Pos};
 use h3_battle::BattleSide;
-use h3_content::CreatureTypeId;
+use h3_content::{ArtifactTypeId, CreatureTypeId};
 use h3_contracts::{
     Army, ArmyStack, BattleOutcome, BattleResult, HeroId, PlayerId, StackOrigin, StackRecord,
     TownId,
@@ -25,6 +25,7 @@ use super::grail::Grail;
 use super::memory::{Marks, Pass, Plan, Turn};
 use super::spells::SpellGains;
 use super::start::{self, HeroValues, Record};
+use super::stock::Seen;
 use super::turn::{Pick, counted, next_hero};
 use super::*;
 use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
@@ -649,11 +650,22 @@ fn record_strategy() -> impl Strategy<Value = Record> {
     let tile = (any::<u16>(), any::<u16>(), any::<u8>()).prop_map(|(x, y, l)| Pos::new(x, y, l));
     let grail = (proptest::option::of(tile), any::<u8>())
         .prop_map(|(target, visited)| Grail { target, visited });
-    let (record, start) = ((any::<i32>(), arrays, 1_u8..=10), (means, grail, lists));
+    let left = proptest::collection::vec(any::<u16>(), 0..3);
+    let seen = proptest::collection::vec((any::<(u16, u16, u8)>(), left), 0..3);
+    let seen = seen.prop_map(|markets| {
+        let mut seen = Seen::default();
+        for ((x, y, level), left) in markets {
+            let left = left.into_iter().map(ArtifactTypeId::from_raw).collect();
+            seen.see(Pos::new(x, y, level), left);
+        }
+        seen
+    });
+    let start = (means, grail, lists, seen);
+    let record = (any::<i32>(), arrays, 1_u8..=10);
     (record, start).prop_map(
         |(
             (eyes, (reserve, means, demand), markets),
-            ((mean, artifacts), grail, (heroes, threats, towns)),
+            ((mean, artifacts), grail, (heroes, threats, towns), seen),
         )| {
             Record {
                 eyes,
@@ -687,6 +699,7 @@ fn record_strategy() -> impl Strategy<Value = Record> {
                     .into_iter()
                     .map(|(t, c)| (TownId::new(t), c))
                     .collect(),
+                seen,
                 ..Record::default()
             }
         },
@@ -756,8 +769,19 @@ fn sample_record() -> Record {
         )],
         threats: vec![(HeroId::new(9), 2_500_000)],
         towns: vec![(TownId::new(0), 2)],
+        seen: sample_seen(),
         ..Record::default()
     }
+}
+
+/// A Black Market seen with one artifact left (CPU-OBJ-017).
+fn sample_seen() -> Seen {
+    let mut seen = Seen::default();
+    seen.see(
+        Pos::new(0x0102, 3, 1),
+        vec![ArtifactTypeId::from_raw(0x0405)],
+    );
+    seen
 }
 
 /// The two kept plans of [`the_memory_has_one_encoding_and_refuses_any_other_bytes`].
@@ -827,12 +851,14 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         21, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     // ... the artifacts' mean, the Grail target (its tag, column, row and level) and the Obelisk
-    // count it was computed at (CPU-STA-009), the heroes' values ...
-    let record: [u8; 95] = [
+    // count it was computed at (CPU-STA-009), the heroes' values ..., the Black Market seen
+    // (CPU-OBJ-017).
+    let record: [u8; 110] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
         0xFF, 0, 1, 0, 0, 4, 0, 0, 0, 3, 7, 0, 0, 0, 0, 0, 0x20, 0x41, 1, 2, 1, 3, 0, 1, 4, 1, 0,
         0, 0, 1, 0, 0, 0, 0x80, 0x3F, 10, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 0, 3, 0, 0, 0,
-        4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2,
+        4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 2, 1,
+        3, 0, 1, 1, 0, 0, 0, 5, 4,
     ];
     // No selection, no overlay, no walk, no errand, no fold (CPU-WLK-001, -010, -011; CPU-TRN-006;
     // CPU-TWN-006); the kept marks, today's and the next day's (CPU-TWN-011); the towns a hero
@@ -879,10 +905,10 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         (67, &[2]),
         (110, &[0, 0, 0, 0]),
         (120, &[0]),
-        (141, &[1, 0]),
-        (153, &[0, 0]),
-        (168, &[2]),
-        (169, &[1, 0]),
+        (156, &[1, 0]),
+        (168, &[0, 0]),
+        (183, &[2]),
+        (184, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();
