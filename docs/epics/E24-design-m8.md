@@ -2948,3 +2948,74 @@ no per-guest transfer when the server distributes what the guests may see (§8.1
   both maps. Part 2 (`net-22` to `net-31`): the password's mark, Join's password dialog, a wrong
   password, a guest's Back and its departure line, Search with a password (the refusal and
   DirectPlay's error box), Search joining, the host's Back and the guest made host.
+
+### 8.41 The setup phase on the server: a proposal (M8 T7a, 2026-12-21)
+
+§8.40's messages mapped onto `h3-server`'s lobby, for T7b (`cross-lane` server and protocol, the
+server lane's review first) and the shell's tasks after it. *Provisional*: settled at T7b's start
+with MCL-Q113 to Q117's answers. The rule throughout: **the server holds the setup's state and
+plays the original's host's role of judge**; the host's client keeps the original's host's
+*choices* (the map, the colours, the difficulty and duration, the handicaps, the computer rows),
+the guests' requests go to the server, which checks each against the sender's own record and the
+map and tells everyone the result (the original trusts 1044 and 1037 from any machine: an exploit
+class here, so checked: §8.40's table, "not validated").
+
+- **Today's lobby** (`h3-protocol` `lobby.rs`, `wire/game/lobby.rs` `MapGameInfo`: the game, its
+  offer, clock, phase, open seats, seated players, spectators): a whole game is created with its
+  seats and computer colours fixed (`CreateMapGame`, `UploadMap { player, computers }`) and starts
+  when every human seat is held (`Phase::Waiting` → `Running`). No setup before that, no name, no
+  host's role after the creation, no Begin.
+- **The setup phase** (new): a game opened by its host with no map file yet and no seats
+  (`Phase::Setup`), listed with a name (the Host dialog's edit 1, GENRLTXT 453 by default), its
+  host's name and the slots taken (stage 2's row: §8.40's table; `muGstat` frame 1 open, 0 begun
+  or full). Its state is the original's three: **the records** (1039: eight human slots and eight
+  computer rows, each a colour or none, a town, a hero, a bonus, a handicap, a name), **the setup
+  block** (1026: the difficulty, the turn duration; the random map's choices when E14's generator
+  enters the shell, `CLT-STUB-*`'s later), **the selection** (1027: which of the host's maps;
+  MCL-Q113 for what the guests see of it). Every change is told to every slot as the whole state
+  (one message, the original's 1039 + 1026 + 1027 at once: the screen redraws from it), bounded.
+- **Joining** (1040 → the server): a client asks to join a game in setup by its id (stage 2's
+  Join, or Search's address then its game): it gets a slot (its name; no colour until the host
+  gives one, or the first free human colour when the advanced options are shown, as 1040's host
+  does) and the state; everyone is told the arrival (GENRLTXT 526, `playcome.wav`). The version
+  check (1046, 1024) is the protocol's own (the welcome's version and the content manifest of
+  ADR-0031 point 6): a mismatch never reaches the setup.
+- **The guests' requests**, each refused with no change unless the sender's own record holds a
+  colour and the map allows the choice (the engine's functions, as `h3-client`'s `begin.rs` builds
+  a `GameSetup`): **town** (1044: a faction the map's player may take, TWN-SET-001; the hero turns
+  Random), **bonus** (1037: GAM-BON-001's choices), **hero** (1035's step: the server steps the
+  record through `GameSetup::offer`'s heroes for the town, TWN-SET-006, and tells 1036's result).
+  Applied by the server and told to all: the guest's own screen shows its change at the server's
+  answer (one round trip) where the original's shows it at once (the look the same).
+- **The host's choices** (its client sends, the server checks the sender is the host): the colours
+  (the flags' cycle, 1039), the handicaps and the computer rows' towns and bonuses (1043's and
+  1044/1037's host part), the difficulty and the turn duration (1026), the selection (1027, 1031,
+  1032: the list's look on the guests, MCL-Q113). The panels' presses (1043 for 128 to 130) are
+  the host's screen's state, told so the guests' panels open and close with it.
+- **The chat** (1004): the game's chat (§8.29: `ClientMessage::Say`, `ServerMessage::Said`) in the setup phase, the slots its
+  audience; the ping (1047, GENRLTXT 73) the client's own round trip over the protocol's `Ping`.
+- **Leaving:** a guest's slot cleared and told (1014: GENRLTXT 527, `playexit.wav`); the host's
+  (1015: MCL-Q114). A dropped connection is a leaving (the setup holds no seat token yet).
+- **Begin** (the host's, 1082/1045/1028/1039/1000): the server checks the original's conditions
+  (at least two human records with a colour, GENRLTXT 530, 531, 83; every human colour held by a
+  connected slot), then the map: the host's selected file uploaded through `UploadMap`'s pieces
+  (its bounds and refusals, §8.6 to §8.8; under the setup's rules for hosts' maps) unless already
+  there, imported and checked against the selection the guests saw (MCL-Q113); the records made
+  the engine's `GameSetup` (the human flags, factions, heroes, bonuses, handicaps, the difficulty:
+  `begin.rs`'s steps, on the server); the game created and started at once, each slot holding a
+  colour seated with its token (`GameJoined`) and sent its `GameSnapshot` (the transfer's corner
+  window shows its download's share); a slot with no colour told and closed (GENRLTXT 525). The
+  guests' waits (1082 with 731, 1045 with 534) show from Begin's request to the snapshot.
+- **What stays as it is:** `CreateMapGame` and `UploadMap` with fixed seats (the tests, the kits,
+  the headless runners), the offers (ranked play), the whole game's wire after the start (T1 to
+  T6). A game in setup is never ranked and takes no spectators until it begins.
+- **Security** (`docs/06-security.md`'s lines at T7b, a `shared/` pull request): the setup's
+  bounds (games in setup per address and in total, slots per game, the state's size, the list's
+  entries under MCL-Q113 (a), a setup's lifetime without Begin), every request checked against the
+  sender's slot (never a colour or a slot named by the payload), a rejected request changing
+  nothing.
+- **The headless client first** (the epic's "a command line first"): `connect --host <name>
+  --map <file>` and `connect --join <game>` with the choices by flags (`--town`, `--hero`,
+  `--bonus`; the host's `--colour`, `--difficulty`, `--duration`, `--begin-when <n>`), loopback
+  tests of each request's refusal, then the runner of two headless seats through the setup to
+  day 2 (T7b); the shell's screens on top (T7c to T7e).
