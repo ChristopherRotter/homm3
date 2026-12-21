@@ -1,8 +1,9 @@
 # ADR (draft): The objective map generator beside the original's (E30)
 
-- Status: Proposed (E30 T1d, 2026-12-21); to be accepted at increment 1's checkpoint
+- Status: Accepted (user, 2026-12-21, RMG-Q5: confirmed at increment 1's checkpoint, the template by
+  name and the sea's share added); numbered and moved to `docs/adr/` by E30 T2b's shared pull request
 - Date: 2026-12-21
-- Deciders: the user (E30 decisions 1 to 8, RMG-Q4) + the rmg lane's session (E30 T1d)
+- Deciders: the user (E30 decisions 1 to 13, RMG-Q4, RMG-Q5) + the rmg lane's session (E30 T1d)
 - Builds on: ADR-0029 (the original's generator in `h3-rmg`)
 - Working detail: `docs/epics/E30-log.md` (`## T1a` to `## T1d`), the baseline
   `docs/rules/surveys/E30-baseline.md`
@@ -23,7 +24,9 @@ enters, what configures it and what its maps depend on. The original's maps must
 2. **The seam.** The objective generator replaces step 1's placement alone (RMG-ZON-002 to -006).
    Everything else runs as ported, on the original's stream: the template's draw, the zones' town types
    before the placement, their terrains after it, steps 2 to 15. A layout is a position, a level and a
-   size per zone, the size the radius of its share of the map.
+   size per zone, the size the radius of its share of the map times one factor the search chooses (it
+   steers the sea). **The template** may be named instead of drawn: the settings hold its index in the
+   part's table, refused unless the settings keep it; the draw is made either way.
 3. **Tries.** A run makes `tries` layouts. Each goes through steps 2 to 6 from the same state of the
    original's stream and is measured there by `LayoutMeasure`; the run goes on with the best one's
    state, so nothing runs twice. The best has the least excess over the bounds, then the least cost,
@@ -40,9 +43,10 @@ enters, what configures it and what its maps depend on. The original's maps must
    in `i64`, square roots integer; the costs finer than the report's ten-thousandths. No transcendental:
    a worse move is taken when its loss is at most the temperature times an entry of a constant table of
    1 024 values −ln((k + ½) / 1 024), and the temperature falls in 64 steps of a fixed ratio.
-7. **Configuration.** `Objectives` holds, resolved: per objective (RMG-AIM-001 to -011) a weight (0:
-   off) and an optional bound, the greatest score accepted; the work; the tries. The cost is the
-   weighted mean of the scores that have something to measure.
+7. **Configuration.** `Objectives` holds, resolved: per objective (RMG-AIM-001 to -012) a weight (0:
+   off) and an optional bound, the greatest score accepted; the sea's target share for normal water and
+   for islands; the work; the tries. The cost is the weighted mean of the scores that have something to
+   measure.
    - **Presets are data** (Tier 1): `packs/<pack>/rmg-presets.toml`, hand-written (`rmg.toml` is the
      harvest's), a key `pack:name` each, with the default work per size and levels. `h3-rmg` resolves a
      preset for a map size; the caller may then override any value.
@@ -70,7 +74,7 @@ enters, what configures it and what its maps depend on. The original's maps must
   budget that is about 0.3 of cost (T1d's log: 7.0 for 6.7).
 - `Trace` hears every try's steps, each after a call that names the try; the oracle's tests run only
   `Original` and see no change.
-- Phase 2 can judge the tries at a later step and add objectives: ids after RMG-AIM-011, the
+- Phase 2 can judge the tries at a later step and add objectives: ids after RMG-AIM-012, the
   configuration's shape unchanged.
 - The server and the shell offer the generator only when their lanes take it up.
 

@@ -243,3 +243,18 @@ By template, two players, the same two numbers (7 cases or more each but one: a 
 - **No transcendental is needed:** the acceptance by a table of 1 024 logarithms, the temperature in 64
   steps and half a square root for the logarithm in the input's pull across the levels give the same
   scores within the runs' noise (`input` 7.6 as before, `hybrid` 6.8 for 6.7, `warm` 7.1 for 7.3).
+- **The sea,** counted in the lab for the checkpoint (level 0's share of water after step 6, two
+  players; `hybrid` on each second case, four tries, `--work 0.5`):
+
+  | water, levels | the original: mean (median) | `hybrid` | `hybrid`, `size=0.6` (each fourth) |
+  |---|---:|---:|---:|
+  | normal, 1 | 18.0 % (0.1) | 5.7 % (5.1) | 21.0 % (29.3) |
+  | normal, 2 | 19.5 % (0.1) | 8.9 % (7.1) | 20.4 % (22.6) |
+  | islands, 1 | 49.7 % (57.2) | 35.1 % (34.3) | 47.9 % (54.8) |
+  | islands, 2 | 48.1 % (55.0) | 32.7 % (31.6) | 44.6 % (55.2) |
+
+  Half of the original's normal maps have next to no sea, others over 60 %. T1c's `hybrid` makes less
+  sea than the original on average, which its cost does not show; the size word's factor steers it.
+- **The checkpoint** (RMG-Q5; the epic's decisions 9 to 13): the draft, the default weights and the
+  target's square confirmed; the template by name and the sea added; increment 2 cut into T2a to T2e
+  with the sea first.
