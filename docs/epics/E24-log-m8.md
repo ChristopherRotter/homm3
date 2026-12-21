@@ -1625,3 +1625,25 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   in pieces; a game in setup is `Hosted::Live` too, so only `registry::bind_setup` checks the
   lobby's kind.
 - **Next:** T7b2 (Begin on the server), then T7b3.
+
+### M8 T7b2a — a game begun from its setup, off the wire (2026-12-21)
+
+- **The start:** `master` d83fbbc (#1743 and #1742, T7b1, merged). T7b2 cut in two by the user,
+  by layer (offered too: by Begin's flow, or whole), with the `cross-lane` server consent as for
+  T7b1. Built by the session itself.
+- **Built** (no wire change, protocol v150; design-m8 §8.43): `h3_server::whole::begin`
+  (`Choices`, `read`), `host::begin`, `registry::begin_host_map` (its caller T7b2b's: `expect
+  (dead_code)` outside the tests), `MapOffer::seated`, `Refused::OtherMap`;
+  `whole::Prepared::setup` in place of its difficulty and computers, the journal's first line with
+  every game's players' choices, a restore's setup from them.
+- **Found:** a restore took only the human flags of the journal's players: a begun game's towns,
+  heroes, bonuses and handicaps would have been lost at a restart, its journal then re-run on
+  another game.
+- **Tests:** `h3-server`'s `tests::begin` (the summary's fields each refused, the conditions'
+  codes, the engine's refusals, a restart with the same snapshot, the archived replay
+  verified) and `whole::begin`'s texts. By hand: the client's summaries of the 159 shipped maps
+  all accepted.
+- **Checks:** `verify --scope server --with-original-data` (every step run passed, coverage 100 %, but
+  check-lane, by design); after merging `master` a01932e: h3-server's tests, `check-lane
+  --cross-lane`, check-docs, `cargo check --workspace --all-targets`. The clients' workspace is untouched.
+- **Next:** T7b2b (Begin on the wire), then T7b3.
