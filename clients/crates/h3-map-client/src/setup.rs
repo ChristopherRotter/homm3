@@ -18,11 +18,12 @@
 //!   per address); once welcomed the link asks the lobby's list by itself. A request made before
 //!   the welcome waits for it.
 //! - **The lobby** ([`Link::list_games`], asked again as often as its screen likes): the last list
-//!   ([`Link::lobby`]). The server closes a connection that stays a minute in its lobby; the link
-//!   dials again by itself then, and tells nothing.
+//!   ([`Link::lobby`]). The server closes a connection that asks nothing for a minute in its lobby;
+//!   the link dials again by itself then, and tells nothing.
 //! - **The setup** ([`Link::open_setup`], [`Link::join_setup`]): its whole state, told at each
-//!   change ([`Link::view`], [`Event::State`] with the cause), and the host's list, which comes in
-//!   pieces ([`Link::list`]). Each request is the server's to judge: an accepted one shows in the
+//!   change ([`Link::view`], [`Event::State`] with the cause; a colour's record is the view's
+//!   `record`), the host's list, which comes in pieces ([`Link::list`]), and the selected map's
+//!   heroes ([`Link::heroes`]). Each request is the server's to judge: an accepted one shows in the
 //!   next state (every slot's), a refused one changes nothing ([`Event::Refused`] with the request
 //!   and the reason). Requests go at a pace the server takes ([`mod@ask`]), a long list behind the
 //!   others.
@@ -53,6 +54,7 @@ use crate::remote::{Greeting, Joined, KEEP_ALIVE, Redial, Remote, SILENCE, Sent}
 
 mod ask;
 mod convert;
+pub mod headless;
 #[cfg(test)]
 mod tests;
 
@@ -61,8 +63,8 @@ use ask::{Asked, Outbox};
 pub use convert::{bonus, entry, heroes, record, shown_bonus, shown_heroes, shown_record, summary};
 /// The wire's types the link gives and takes, for a caller without the protocol's crate.
 pub use h3_protocol::wire::setup::{
-    MapSummary, SetupBonus, SetupCause, SetupChoice, SetupHeroes, SetupInfo, SetupRecord,
-    SetupSlot, SetupView, SummarySeat,
+    BegunSetup, MapSummary, SLOTS, SetupBonus, SetupCause, SetupChoice, SetupHeroes, SetupInfo,
+    SetupLook, SetupRecord, SetupSlot, SetupView, SummarySeat,
 };
 pub use h3_protocol::wire::{GoodbyeReason, Refusal};
 
@@ -94,7 +96,8 @@ pub struct Lobby {
     pub setups: Vec<SetupInfo>,
     /// The rules a setup may be opened under, in the server's order; none: it takes no host's map.
     pub rules: Vec<HostRules>,
-    /// The whole games begun, by id (one id space with the setups).
+    /// The whole games begun, by id (one id space with the setups): one begun from a setup keeps its
+    /// row's texts ([`MapGameInfo::setup`]).
     pub games: Vec<MapGameInfo>,
 }
 
@@ -116,8 +119,11 @@ pub enum Event {
         /// The name of the slot the cause names, the one that left included.
         name: Option<String>,
     },
-    /// The host's list came or grew ([`Link::list`]), from this entry on (0: a new one).
+    /// The host's list came or grew ([`Link::list`]), from this entry on (0: a new one); whether it
+    /// is whole is [`Link::listed`]'s.
     List(usize),
+    /// The selected map's heroes came or grew ([`Link::heroes`]).
+    Heroes,
     /// Another slot's chat line.
     Said {
         /// The slot.
@@ -186,6 +192,9 @@ pub struct Link {
     lobby: Option<Lobby>,
     view: Option<SetupView>,
     list: Vec<MapSummary>,
+    /// Whether the list is whole.
+    listed: bool,
+    heroes: SetupHeroes,
     upload: Option<Upload>,
     /// Whether the setup is being left.
     leaving: bool,
@@ -197,6 +206,9 @@ pub struct Link {
     nonce: u32,
     heard: Sent,
     quiet: Sent,
+    /// How long the link stays quiet before a keep-alive and how long a server may be silent
+    /// ([`KEEP_ALIVE`], [`SILENCE`]; a test's shorter).
+    patience: (Duration, Duration),
     events: Vec<Event>,
 }
 
@@ -221,6 +233,8 @@ impl Link {
             lobby: None,
             view: None,
             list: Vec::new(),
+            listed: false,
+            heroes: SetupHeroes::default(),
             upload: None,
             leaving: false,
             told: true,
@@ -229,6 +243,7 @@ impl Link {
             nonce: 0,
             heard: Sent::now(),
             quiet: Sent::now(),
+            patience: (KEEP_ALIVE, SILENCE),
             events: Vec::new(),
         })
     }
@@ -298,6 +313,19 @@ impl Link {
         &self.list
     }
 
+    /// Whether the host's list is whole, by the host's word (the host's own always).
+    #[must_use]
+    pub const fn listed(&self) -> bool {
+        self.listed
+    }
+
+    /// The selected map's heroes: a guest's as far as they came, none without a selection; the
+    /// host's own as it selected them last.
+    #[must_use]
+    pub const fn heroes(&self) -> &SetupHeroes {
+        &self.heroes
+    }
+
     /// The selected map's summary.
     #[must_use]
     pub fn selected(&self) -> Option<&MapSummary> {
@@ -341,9 +369,15 @@ impl Link {
         self.seat.take().map(|seat| *seat)
     }
 
+    /// Whether the colours asked are not answered yet.
+    fn asks_colours(&self) -> bool {
+        self.outbox
+            .any(|request| matches!(request, Request::Colours(_)))
+    }
+
     /// Asks the lobby's list ([`Event::Listed`]); nothing while one is asked already.
     pub fn list_games(&mut self) {
-        if !self.outbox.asks(Request::List) {
+        if !self.outbox.any(|request| request == Request::List) {
             let seq = self.next();
             self.ask(Request::List, ClientMessage::ListGames { seq });
         }
@@ -372,41 +406,58 @@ impl Link {
     }
 
     /// The host's list of maps, whole ([`summary`] of its entries): sent in pieces; the selection
-    /// goes, the records start afresh.
+    /// goes and the colours with it, every town and hero back to Random.
     pub fn send_list(&mut self, entries: Vec<MapSummary>) {
         self.list.clone_from(&entries);
+        self.listed = true;
+        self.heroes = SetupHeroes::default();
         let mut from = 0;
-        let pieces = convert::list_pieces(entries).into_iter().map(|entries| {
+        let pieces = convert::list_pieces(entries);
+        let whole = pieces.len();
+        let pieces = (1..).zip(pieces).map(|(k, entries)| {
             let count = u32::try_from(entries.len()).unwrap_or(u32::MAX);
-            let piece = ClientMessage::SetupMaps { from, entries };
+            let last = k == whole;
+            let piece = ClientMessage::SetupMaps {
+                from,
+                entries,
+                last,
+            };
             from = from.saturating_add(count);
             Asked::new(Request::Maps, piece)
         });
-        self.outbox.push_list(pieces.collect());
+        let pieces = pieces.collect();
+        self.queue(|outbox| outbox.push_list(pieces));
     }
 
     /// The host selects its list's entry `entry`, its map's heroes `heroes` ([`heroes`] of the
-    /// entry's): the records start afresh, a slot keeps a colour a human may play there.
-    pub fn select(&mut self, entry: u32, heroes: SetupHeroes) {
-        let mut shown = SetupHeroes::default();
+    /// entry's), or none with no heroes: every town and hero back to Random, and the server gives
+    /// the slots the colours a human may play there, in their order.
+    pub fn select(&mut self, entry: Option<u32>, heroes: SetupHeroes) {
+        self.heroes.clone_from(&heroes);
         for (k, piece) in convert::hero_pieces(heroes).into_iter().enumerate() {
-            convert::add_heroes(&mut shown, &piece);
             let heroes = Box::new(piece);
             let message = if k == 0 {
                 ClientMessage::SetupSelect { entry, heroes }
             } else {
                 ClientMessage::SetupHeroes { heroes }
             };
-            let mut asked = Asked::new(Request::Select(entry), message);
-            asked.heroes = Some(Box::new(shown.clone()));
-            self.outbox.push(asked);
+            let asked = Asked::new(Request::Select(entry), message);
+            self.queue(|outbox| outbox.push(asked));
         }
     }
 
-    /// The host gives `slot` a colour a human may play and no slot holds, or none.
-    pub fn give_colour(&mut self, slot: u8, colour: Option<u8>) {
-        let message = ClientMessage::SetupColour { slot, colour };
-        self.ask(Request::Colour { slot, colour }, message);
+    /// The host gives every slot its colour, one a human may play each, or none (an empty slot
+    /// none), all or nothing: a colour passed on or two exchanged in one step. A slot whose colour
+    /// changes has its town and hero back to Random.
+    pub fn give_colours(&mut self, colours: [Option<u8>; SLOTS]) {
+        let message = ClientMessage::SetupColours { colours };
+        self.ask(Request::Colours(colours), message);
+    }
+
+    /// How the host's screen shows its list (the sort, the size filtered, the top row), for the
+    /// guests' to follow ([`SetupView::look`]).
+    pub fn show_list(&mut self, look: SetupLook) {
+        self.ask(Request::Look(look), ClientMessage::SetupLook { look });
     }
 
     /// Changes colour `colour`'s record: its own town, hero or bonus by the slot that holds it, a
@@ -485,16 +536,45 @@ impl Link {
         }
     }
 
+    /// The keep-alive's interval and the server's longest silence set (a test's).
+    #[cfg(test)]
+    pub(crate) const fn patient(&mut self, quiet: Duration, silence: Duration) {
+        self.patience = (quiet, silence);
+    }
+
+    /// Whether every request went and is answered (a test's).
+    #[cfg(test)]
+    pub(crate) fn settled(&self) -> bool {
+        self.outbox.settled()
+    }
+
     /// The link's next number.
     const fn next(&mut self) -> u32 {
         self.seq = self.seq.wrapping_add(1);
         self.seq
     }
 
-    /// `message` asked as `request`: sent in its turn.
+    /// `message` asked as `request`: sent now, or in its turn.
     fn ask(&mut self, request: Request, message: ClientMessage) {
+        self.queue(|outbox| outbox.push(Asked::new(request, message)));
+    }
+
+    /// What `push` puts in the outbox sent as far as the pace allows; nothing once over or leaving.
+    fn queue(&mut self, push: impl FnOnce(&mut Outbox)) {
         if !matches!(self.stage, Stage::Seated | Stage::Over) && !self.leaving {
-            self.outbox.push(Asked::new(request, message));
+            push(&mut self.outbox);
+            self.go();
+        }
+    }
+
+    /// The requests that may go now sent.
+    fn go(&mut self) {
+        if self.greeting.is_some() || self.leaving {
+            return;
+        }
+        let begins = self.view.as_ref().is_some_and(|view| view.beginning);
+        while let Some(message) = self.outbox.go(begins) {
+            self.post(message);
         }
     }
 
@@ -524,6 +604,8 @@ impl Link {
         self.queued = 1;
         self.view = None;
         self.list.clear();
+        self.listed = false;
+        self.heroes = SetupHeroes::default();
         self.upload = None;
         self.leaving = false;
         self.seat = None;
@@ -549,20 +631,18 @@ impl Link {
         if self.connection.is_none() {
             return;
         }
-        if self.heard.elapsed() > SILENCE {
-            let why = format!("nothing from the server in {SILENCE:?}");
+        let (quiet, silence) = self.patience;
+        if self.heard.elapsed() > silence {
+            let why = format!("nothing from the server in {silence:?}");
             return self.over(Event::Lost(why));
         }
         if self.greeting.is_some() || self.leaving {
             return;
         }
-        let begins = self.view.as_ref().is_some_and(|view| view.beginning);
-        while let Some(message) = self.outbox.go(begins) {
-            self.post(message);
-        }
+        self.go();
         self.feed();
         // The server closes a connection it heard no message of for its idle timeout.
-        if self.quiet.elapsed() >= KEEP_ALIVE {
+        if self.quiet.elapsed() >= quiet {
             self.pinged();
         }
     }
@@ -644,11 +724,24 @@ impl Link {
                 self.outbox.answered(|r| r == Request::Open);
             }
             ServerMessage::SetupState { cause, state } => self.state(cause, *state),
-            ServerMessage::SetupList { from, entries } => {
+            ServerMessage::SetupList {
+                from,
+                entries,
+                last,
+            } => {
                 let from = usize::try_from(from).unwrap_or(usize::MAX);
                 self.list.truncate(from);
                 self.list.extend(entries);
+                self.listed = last;
                 self.events.push(Event::List(from));
+            }
+            ServerMessage::SetupHeroes { first, heroes } => {
+                if first {
+                    self.heroes = *heroes;
+                } else {
+                    convert::add_heroes(&mut self.heroes, &heroes);
+                }
+                self.events.push(Event::Heroes);
             }
             ServerMessage::Said { from, text, .. } => {
                 let name = named(self.view.as_ref(), from).unwrap_or_default();
@@ -718,9 +811,15 @@ impl Link {
             SetupCause::Joined { .. } | SetupCause::Left { .. } => Event::State { cause, name },
             SetupCause::HostLeft { .. } => {
                 self.list.clear();
+                self.listed = false;
+                self.heroes = SetupHeroes::default();
                 Event::State { cause, name }
             }
         };
+        // The host's own are what it selects, answered or not.
+        if state.selection.is_none() && state.host != state.you {
+            self.heroes = SetupHeroes::default();
+        }
         // Begin ended without a game, or the host left it: the file is no more on its way. A state
         // before Begin's own leaves it.
         if before.is_some_and(|before| before.beginning) && !state.beginning {
@@ -734,6 +833,10 @@ impl Link {
 
     /// A request refused for `reason`.
     fn refused(&mut self, reason: Refusal) {
+        // A piece under way when the server ended the upload: that end was told already.
+        if reason == Refusal::NoUpload {
+            return;
+        }
         let refused = self.outbox.refused(reason);
         let (request, told) = match refused {
             None => (None, true),
