@@ -2209,3 +2209,28 @@ counted engine function the same Ir, the rise all in malloc (`_int_malloc` +4 79
 +966): the heap the setup leaves with the registry's new position. Re-baselined at 1 537 040 in
 the shared pull request (its description says so). Determinism, the original-data step (the
 census) and doc-drift pass; `h3 adventure verify` passes all 186 adventure replays.
+
+### T36a, increment 4's design note: the movement rules (2026-12-21, `adventure/e12-t36a`, docs only)
+
+T36 cut in two by the user (decision 81). Baseline: `master` a01932e (#1745, T35, merged before the
+session). Staged at the start and checked against the PC's SHA-256 sums: the engine set and the
+three manuals.
+
+**Read** (the executable, each entry amended in `docs/exe/map.toml`): `ai_hero_step` 0x42FC50,
+`hero_step_allowed` 0x481BE0, `ai_boat_create` 0x430F80 and `hero_relocate` 0x41D930 whole;
+`after_step_guard_check` 0x480090 with what `hero_move_step` hands it; the head and the end of
+`ai_walk_dimension_door` 0x430AB0; the walk's loop 0x430180 to 0x4303C4; the fog test 0x4B25D4;
+`set_shipyard_owner` 0x4C6A30. **Found:** no step tests the fog; a flyer's guard also attacks where
+the points run out or an event stops it; the Door asks for no points at all and passes an
+anti-magic garrison; the boat from afar is bought at an own Shipyard only, so E31's row 3 is no
+asymmetry; a hero stranded over water walks ashore if land is beside it.
+
+**Measured** (a throwaway print in a worktree, never committed; `h3 ai sweep`, `base:faithful`,
+difficulty 3, 160 maps: 40 for 28 days, 120 for 56): no problem in 36 820 turns; 1 254 012
+stretches, 1 209 flights. Refused for the fog: 56 flights (53 at their end, 3 only crossing) and 16
+walks. Flights guarded where the original flies on: 13. Flights not paid: 5 (walks not paid: 7 376,
+the original's own refusal). A last step in mid-flight: 0. Doors: 76, all accepted, 6 onto a hidden
+tile, 7 with fewer than 300 points.
+
+**Written:** `E12-design.md` Part G §54 to §60, with a recommendation per rule and none decided;
+A-74 to A-77. T36b queued with §60's list.
