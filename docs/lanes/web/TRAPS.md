@@ -10,3 +10,7 @@ Grouped by area. Read the group for the area your task touches; delete a trap wh
 ## Browsers in the cloud sandbox
 
 - Chromium and a matching Playwright are preinstalled; never run `playwright install`. A pinned `@playwright/test` of another version starts `/opt/pw-browsers/chromium` (`executablePath`). Firefox and WebKit run in CI only.
+
+## Generated pictures
+
+- The environment `homm3` holds the Gemini key as a network secret sent as `Authorization: Bearer`. So only the OpenAI-compatible endpoint works (`generativelanguage.googleapis.com/v1beta/openai/…`); the native `:generateContent` answers 401. Nano Banana 3 (`gemini-nano-banana-3`) is served by `chat/completions` with `"modalities": ["image", "text"]`; `images/generations` answers 404 for it. On the free tier its quota is 0 (429).

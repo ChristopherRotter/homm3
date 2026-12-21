@@ -1,7 +1,7 @@
 # E21 — The web portal
 
-Status: **refined** (2026-12-21, with the user, WEB-Q1); M1 refined, M2 and M3 sketched; not
-started. Lane: a new one, **web** (decision 7), with server work in the server lane and one step in
+Status: **M0 (the design) started** (2026-12-21); M1 refined, M2 to M5 sketched (WEB-Q1,
+WEB-Q2). Lane: a new one, **web** (decision 7), with server work in the server lane and one step in
 the client lane. Builds on E16 (done: lobby, accounts, ladders, discovery). Neighbours: E28 (ranked
 play in the native client), E22 (packaging and hosting).
 
@@ -9,7 +9,8 @@ play in the native client), E22 (packaging and hosting).
 
 A modern web surface for a server, in a look of its own and not the original's: what the server is,
 its ladders, leaderboards, games and replays, the servers it knows; a ladder match found and
-accepted there, then the native client started straight into it; and the operator's tools.
+accepted there, then the native client started straight into it; the rules explained (a wiki made
+from the catalog and the packs) and the news; the players' records; and the operator's tools.
 
 ## Decisions
 
@@ -45,6 +46,27 @@ The user, 2026-12-21 (WEB-Q1; 8 is a default):
    workspace, checks and CI job. The core's verify never needs Node.
 8. **One portal per server, of the server's version** (a default). Before 1.0 a server greets only
    its own protocol version, which moves often, so the files are built from the server's commit.
+
+The user, 2026-12-21 (WEB-Q2; the user's design brief of 2026-10-23 joined to this epic):
+
+9. **The wiki and the news ship in every portal.** The wiki is generated from the commit's rule
+   catalog, quirks ledgers and packs, so it describes the rules that server plays; the news mixes
+   the project's posts with the operator's own. There is no central site (decision 2 stands).
+10. **"Create table" and "Join" hand over to the native client by a link**; the page then shows the
+    table fill. The browser's key stays queue-only (decision 4); joining is the ready signal. The
+    brief's waiting room with seats and a ready check is not built on the web, but for the queue.
+11. **Ranked tables are anonymous until the game starts, enforced by the server**: `ListGames` names
+    no seat of a ladder's game before it runs (M1 T4). Casual tables show who sits there. This
+    replaces the brief's anonymity of every table.
+12. **Generated pictures are made from text descriptions only** (Nano Banana 3), in a style of our
+    own; no original sprite is uploaded, traced or imitated (ADR-0009). Each committed picture keeps
+    its prompt and model beside it.
+13. **The design comes first, in rounds** (M0): glass and gradients are wanted; anything that looks
+    like Bootstrap or a business dashboard is not. What binds every round:
+    `docs/lanes/web/design/BRIEF.md`.
+14. **No key fingerprint on a player** (a default; the brief asked for one): ADR-0019 point 1 shows
+    a public key to its owner only, and the same password is the same key on every server, so a
+    fingerprint would link a player's accounts. A server shows its key.
 
 ## What is known (read in the code, 2026-12-21, protocol v150)
 
@@ -92,6 +114,21 @@ localhost); none has Argon2id, which only a password on the web would need. Chro
 permission before a public page may reach loopback, one more reason to open the operator's page
 locally.
 
+## M0 — The design (in progress)
+
+Rounds of prototypes with invented data under `docs/lanes/web/design/round-<n>/`, each shown to the
+user, who picks what to keep, mix or drop.
+
+- **Round 1:** six directions that differ in structure and material, four views each.
+- **Then** one or two directions over every screen (the brief's inventory joined with this epic's:
+  lobby, queue and match, ladders, profile, statistics, replays, servers, news, wiki rule, creature
+  and quirk pages, the pages for a server that is down, full or of another version, allowing a
+  browser), phone to desktop, both themes; then the pictures (decision 12).
+
+Exit: the user accepts one design; its tokens, components and screens are written down for M1 T3 and
+T5; contrast, keyboard and phone width are checked. T1 and T2 do not wait for it; T3's look and T5
+do.
+
 ## M1 — The open portal (refined)
 
 Scope: everything a visitor may see without a login. No account, queue or operator. All of it runs
@@ -116,7 +153,8 @@ on synthetic packs over loopback: no original files, not the user's machine.
   Text from a server or a player is untrusted: shown as text, never as markup.
 - **T4 — The server's part** (server lane, by its inbox; one protocol step): `ReplayInfo` with the
   end's time, the ladder, the seats' display names and the result; the card's optional web address;
-  a bound on connections without a login or a game, so that visitors never take the players' places.
+  a bound on connections without a login or a game, so that visitors never take the players' places;
+  no names on a ladder's game before it runs (decision 11).
 - **T5 — The pages**, each with its Playwright test against a real `h3-server` on loopback: the
   server; ladders and leaderboards by season, bots flagged; games; replays by ladder and player,
   with their download; other servers, with who vouches, the card's age and version, and a link to
@@ -162,12 +200,31 @@ pick; no original art, text or font.
 - Exit: the public address refuses every operator message, the operator's listener every unsigned,
   replayed or relayed one, each by a test.
 
+## M4 — The library (sketched; needs no server and no other milestone)
+
+The wiki as static pages built from the commit (rules with ids, sources, tests and quirk flags;
+creatures with both stages and the modders' block; then spells, heroes, factions, quirks) with a
+search over them, and the news: the project's posts from the repository, the operator's from a folder
+beside `portal.json`. No flavor text, no original art (ADR-0009). Which posts and how they are
+written: refined with the user.
+
+## M5 — The records (sketched)
+
+A player's page (rating history, record, games, opponents), and statistics over a server's games.
+The data exist on the server (the ladders' results logs, the replays) but not on the wire, and the
+archive drops its oldest replays (`replays_kept`): the server lane would keep running totals and
+answer for them in pages, still without a database or HTTP. A player who opted out of the listing
+(`SetListed`) has no page. The faction matrix, hero and team statistics need ranked whole games
+(E16 "Later"): a ladder's battle fixes both armies, so its win rates say something about the
+scenario and the side, not the faction.
+
 ## Non-goals
 
 - Playing, watching or drawing a game in the browser (it needs the original's art).
 - Ranked play inside the native client, its login dialog, server browser and pause (E28).
 - Release archives, images, services, TLS, backups, the link's registration with the system (E22).
-- An HTTP API, a database, a central site, accounts shared by servers, e-mail, analytics.
+- An HTTP API, a database, a central site, accounts shared by servers, e-mail, analytics of
+  visitors.
 - Ranked whole games and tournaments (E16 "Later", E33).
 
 ## Dependencies: where E21 ends
@@ -196,5 +253,5 @@ pick; no original art, text or font.
 
 ## Later (other epics)
 
-A player's own page; unranked games created or joined from the web; signed results (E16 "Later");
-translations; an archived replay opened in the client from the web.
+Signed results (E16 "Later"); translations; an archived replay opened in the client from the web;
+seasons' archive pages and a comparison of two players (the brief).

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tournament hall, round 1</title>
+<meta name="claude:search" content="Six design directions for the web portal of a Heroes III rules engine, shown one at a time in a full-size switcher: Floodlight, Liquid, Window, Reeded, Floor and Altitude. Each has a lobby, a ladder, a wiki page about the Griffin and a sheet with emblems and controls, in dark and light. A design prototype gallery with invented players.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%}
+body{display:grid;grid-template-rows:auto 1fr;background:#101010;color:#f2f0ec;font:500 15px/1.3 Archivo,system-ui,sans-serif;overflow:hidden}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;padding:6px 14px;border-bottom:1px solid #2c2b29}
+nav{display:flex;overflow-x:auto;scrollbar-width:none}
+button{font:inherit;color:#b9b4ab;background:none;border:0;min-height:44px;padding:0 11px;cursor:pointer;white-space:nowrap;border-radius:3px}
+button:hover{color:#fff}
+button[aria-pressed=true]{background:#f2f0ec;color:#101010}
+button:focus-visible{outline:2px solid #ffd27a;outline-offset:-3px}
+#d button{font-stretch:112%;font-weight:650;font-size:16px}
+#v,#t{font-size:14px}
+#t{margin-left:auto}
+iframe{width:100%;height:100%;border:0;display:block;background:#101010}
+@media(max-width:700px){header{padding:4px 6px;gap:0 6px}#t{margin-left:0}button{padding:0 9px;min-height:40px}#d button{font-size:15px}}
+</style>
+</head>
+<body>
+<header>
+<nav id="d" aria-label="Direction"></nav>
+<nav id="v" aria-label="View"></nav>
+<nav id="t" aria-label="Theme"></nav>
+</header>
+<iframe id="f" title="The direction"></iframe>
+<script>
+{
+const D={floodlight:'Floodlight',liquid:'Liquid',window:'Window',reeded:'Reeded',floor:'Floor',altitude:'Altitude'},
+V={lobby:'Lobby',ladder:'Ladder',griffin:'Wiki page',kit:'Kit'},T={auto:'Auto',dark:'Dark',light:'Light'};
+const f=document.getElementById('f'),s={d:'floodlight',v:'lobby',t:'auto'};
+const read=()=>{const [d,v]=location.hash.slice(1).split('-');if(D[d])s.d=d;if(V[v])s.v=v};
+const apply=()=>{try{f.contentWindow.setTheme?.(s.t)}catch{}};
+let shown='';
+function show(){
+  for(const [id,o] of [['d',D],['v',V],['t',T]])document.getElementById(id).replaceChildren(...Object.entries(o).map(([k,l])=>{
+    const b=document.createElement('button');b.type='button';b.textContent=l;b.setAttribute('aria-pressed',s[id]===k);
+    b.onclick=()=>{s[id]=k;if(id==='t'){show();apply()}else{const h='#'+s.d+'-'+s.v;if(location.hash===h)show();else location.hash=h}
+      document.querySelector('#'+id+' [aria-pressed=true]')?.focus()};return b}));
+  if(shown!==s.d){shown=s.d;f.src=s.d+'/index.html#'+s.v}
+  else try{if(f.contentWindow.location.hash!=='#'+s.v)f.contentWindow.location.hash=s.v}catch{f.src=s.d+'/index.html#'+s.v}
+}
+// The direction's own navigation moves the switcher along.
+f.onload=()=>{apply();try{f.contentWindow.addEventListener('hashchange',()=>{const v=f.contentWindow.location.hash.slice(1);
+  if(V[v]&&v!==s.v){s.v=v;history.replaceState(null,'','#'+s.d+'-'+s.v);show()}})}catch{}};
+addEventListener('hashchange',()=>{read();show()});
+read();show();
+}
+</script>
+</body>
+</html>

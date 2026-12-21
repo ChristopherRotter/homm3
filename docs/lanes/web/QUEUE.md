@@ -6,11 +6,13 @@ Pre-refined tasks of the web lane, in order, then the inbox of discovered work. 
 
 Epic: `docs/epics/E21-web-portal.md`; each task's scope in full is in its "M1", the exit after T7. No task needs the original's files or the user's machine.
 
+- **M0 — The design** (the epic's "M0"; `design/BRIEF.md`, `design/round-<n>/`): rounds of
+  prototypes with the user. Status: `in progress` (round 1).
 - **T1 — The skeleton** (`web/`, one build command, the checks, the first Playwright test, the CI job, the ADR draft). Status: `ready`.
 - **T2 — The protocol module** (`h3-protocol`'s checks on `wasm32`, the messages' types tested against Rust's frames). Depends on: T1. Status: `ready` after it.
-- **T3 — The connection and the frame** (a connection per view, the pinned key, the error pages, the look). Depends on: T2. Status: `ready` after it.
+- **T3 — The connection and the frame** (a connection per view, the pinned key, the error pages, the look). Depends on: T2, M0 (the look). Status: `ready` after them.
 - **T4 — The server's part**: the server lane's (its queue). Status: there.
-- **T5 — The pages**, each with its Playwright test. Depends on: T3; the replays' page also on T4. Status: `ready` after them.
+- **T5 — The pages**, each with its Playwright test. Depends on: T3, M0; the replays' page also on T4. Status: `ready` after them.
 - **T6 — Serving it** (nginx and Caddy, the headers, the security doc's section, a `shared/` part). Depends on: T5.
 - **T7 — The closure** (the suite whole, a reviewer agent, the checkpoint, M2 refined). Depends on: T4 to T6.
 
