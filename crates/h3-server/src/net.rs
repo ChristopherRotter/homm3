@@ -42,6 +42,10 @@
 //! `host_map_upload_rate`; the lobby's deadline waits while it uploads, `host_map_upload_ms` ends
 //! an upload not whole. The whole file is accepted off the task, then its game created.
 //!
+//! A game in setup (E24 M8 T7b1, `crate::setup`): opened or joined by a connection in no game nor
+//! setup (`AlreadyJoined` otherwise: it leaves first), bound to the setup's thread as to a game's;
+//! its requests pass to it, and a connection in none is refused `NoSuchGame`.
+//!
 //! Accounts in games (E16 M3 T3): a connection opens a game with the account it is logged in as.
 //! The server knows each account's logged-in connections and their keys: once one re-keyed the
 //! account, the others logged in with another key close (`Goodbye { Rekeyed }`), before anything
@@ -59,6 +63,7 @@ use h3_protocol::account::KEY_BYTES;
 use h3_protocol::codec;
 use h3_protocol::connection::{AccountRequest, Connection, Host, Received};
 use h3_protocol::session::ConnId;
+use h3_protocol::setup;
 use h3_protocol::wire::game::GameReject;
 use h3_protocol::wire::{
     ClientMessage, GoodbyeReason, LeaderboardRow, Refusal, RejectCode, ServerMessage, SignedCard,
@@ -885,6 +890,52 @@ impl Link {
                     }
                 }
             }
+            // A game in setup (E24 M8 T7b1; design-m8 §8.42): opened by a connection in no game
+            // nor setup, its names checked before the lobby hands out an id.
+            ClientMessage::OpenSetup {
+                seq,
+                rules,
+                name,
+                player,
+            } => {
+                if self.bound.is_some() {
+                    return Routed::Reply(refused(Refusal::AlreadyJoined));
+                }
+                if !setup::is_name(&name) || !setup::is_name(&player) {
+                    return Routed::Reply(refused(Refusal::BadName));
+                }
+                let (to, from_game) = game::outbox(self.queue.0, self.queue.1);
+                let opener = (self.conn, to, login);
+                let asked = (rules.as_str(), name, player);
+                match registry::open_setup(&self.registry, self.origin, asked, opener) {
+                    Err(reason) => Routed::Reply(refused(reason)),
+                    Ok((game, to_game)) => {
+                        let opened = ServerMessage::SetupOpened { seq, game };
+                        self.switch(game, (to_game, from_game), None, Some(opened))
+                            .await
+                    }
+                }
+            }
+            // Joined by a connection in no game nor setup; its slot is the setup's to give.
+            ClientMessage::JoinSetup { game, .. } => {
+                if self.bound.is_some() {
+                    return Routed::Reply(refused(Refusal::AlreadyJoined));
+                }
+                let (to, from_game) = game::outbox(self.queue.0, self.queue.1);
+                let opening = Opening {
+                    conn: self.conn,
+                    to,
+                    login,
+                    join: message,
+                };
+                match registry::bind_setup(&self.registry, game, opening) {
+                    Err(reason) => Routed::Reply(refused(reason)),
+                    Ok((to_game, opening)) => {
+                        self.switch(game, (to_game, from_game), Some(opening), None)
+                            .await
+                    }
+                }
+            }
             // With an upload open, the connection's task takes its pieces before the lobby: here
             // there is none (E24 M8 T2c2a).
             ClientMessage::MapPiece { .. } => Routed::Reply(refused(Refusal::NoUpload)),
@@ -1236,6 +1287,17 @@ fn unbound(message: &ClientMessage) -> Frame {
                 code: GameReject::NotSeated {},
             }));
         }
+        // A game in setup's request (E24 M8 T7b1): the connection is in none. Its opening and its
+        // join are routed (`Link::route`): never here.
+        ClientMessage::OpenSetup { .. }
+        | ClientMessage::JoinSetup { .. }
+        | ClientMessage::SetupMaps { .. }
+        | ClientMessage::SetupSelect { .. }
+        | ClientMessage::SetupHeroes { .. }
+        | ClientMessage::SetupColour { .. }
+        | ClientMessage::SetupSet { .. }
+        | ClientMessage::SetupOptions { .. }
+        | ClientMessage::SetupPanel { .. } => return refused(Refusal::NoSuchGame),
         // A chat line (E24 M8 T5b2c4a) has no number: as a game answers a connection without a
         // seat.
         ClientMessage::Say { .. } => {

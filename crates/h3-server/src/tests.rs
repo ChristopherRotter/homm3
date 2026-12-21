@@ -34,6 +34,7 @@ mod peers;
 mod proxy;
 mod record;
 mod seats;
+mod setup;
 mod upload;
 mod watch;
 mod whole;
@@ -1714,6 +1715,12 @@ fn configurations_are_checked() {
         "commands_per_turn = 0",
         "commands_per_battle = 1000001",
         "system_commands_per_battle = 0",
+        // E24 M8 T7b1: a game in setup's.
+        "setup_list_entries = 0",
+        "setup_list_entries = 4097",
+        "setup_durations = 0",
+        "setup_ms = 999",
+        "setup_ms = 86400001",
     ] {
         let text = format!("{offer}[limits]\n{limit}");
         let error = refused(&text).unwrap_err();

@@ -229,7 +229,9 @@ impl Connection {
                 | ClientMessage::GameWatch { .. }
                 | ClientMessage::CreateGame { .. }
                 | ClientMessage::CreateMapGame { .. }
-                | ClientMessage::UploadMap { .. },
+                | ClientMessage::UploadMap { .. }
+                | ClientMessage::OpenSetup { .. }
+                | ClientMessage::JoinSetup { .. },
             ) if !self.anonymous && self.account.is_none() => refused(Refusal::NotLoggedIn),
             // One's own row on a leaderboard needs one's account (E16 M4 T4).
             (true, ClientMessage::Standing { .. }) if self.account.is_none() => {

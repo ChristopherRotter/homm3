@@ -22,6 +22,10 @@
 //! of its ladder's pool whose seats are the two accounts' from the start, created as the server's
 //! own (no client's limit applies), and listed with its ladder until it is over.
 //!
+//! The games in setup (E24 M8 T7b1; design-m8 §8.42): listed in the lobby beside the games and
+//! counted as a whole game's creation, each on a thread of its own (`crate::setup`), live until it
+//! ends (no journal: a stop ends it, a restart has none).
+//!
 //! Provisional (E16 M2 T1–T3, T5e): the lock, the origin (the client's address), a creation whose
 //! thread does not start refused as `TooManyGames`, one whose secrets or journal fail on its thread
 //! ended with `Goodbye { Shutdown }` (its `GameCreated` sent already), the token checked before a
@@ -38,7 +42,9 @@ use h3_protocol::codec;
 use h3_protocol::ladder::{Matched, Queues, Told};
 use h3_protocol::lobby::{self, Lobby};
 use h3_protocol::session::{self, ConnId};
+use h3_protocol::setup::{Bounds, Setup};
 use h3_protocol::wire::game::{MapGameInfo, SeatedPlayer};
+use h3_protocol::wire::setup::SetupInfo;
 use h3_protocol::wire::{
     ClientMessage, GameInfo, Phase, Refusal, Seat, Seated, ServerMessage, UnqueueReason,
 };
@@ -583,6 +589,12 @@ impl Registry {
         self.lobby.seat_map(game, seated);
     }
 
+    /// What the lobby lists of the game in setup `game` now (E24 M8 T7b1), as its thread reports
+    /// it: its host slot's name, the slots taken.
+    pub(crate) fn report_setup(&mut self, game: u32, info: SetupInfo) {
+        self.lobby.update_setup(game, info);
+    }
+
     /// Whether game `game`, in `phase`, leaves now: when it is not running and no connection is
     /// bound to it, unless it is a match's game that waits for its players (E16 M4 T2: they have
     /// not come yet). Then it is gone from the lobby, and its thread ends.
@@ -892,6 +904,74 @@ pub(crate) fn create_host_map(
         },
     );
     Ok((game, to_game))
+}
+
+/// Opens a game in setup on the rules for hosts' maps `rules`, named `name`, for a client at
+/// `origin`, whose opener (`conn`, its queue `to`, its account's `login`) takes its host's slot
+/// named `player`, and binds the opener to it (E24 M8 T7b1; design-m8 §8.42): the game's id and
+/// inbox, or why not (the lobby's: `Draining`, `NoSuchRules`, `TooManyGames`). As [`create_map`]:
+/// the opener's join is the setup's first message, on the setup's own thread (`crate::setup`),
+/// which holds no file; its first difficulty the rules', its bounds the server's `[limits]`.
+pub(crate) fn open_setup(
+    shared: &Shared,
+    origin: IpAddr,
+    (rules, name, player): (&str, String, String),
+    (conn, to, login): (ConnId, Outbox, Option<String>),
+) -> Result<(u32, mpsc::Sender<ToGame>), Refusal> {
+    let mut registry = lock(shared);
+    let (game, difficulty) = (registry.lobby).create_setup(origin, (rules, &name, &player))?;
+    let limits = registry.limits;
+    let bounds = Bounds {
+        list_entries: limits.setup_list_entries,
+        durations: limits.setup_durations,
+    };
+    let setup = Setup::new((game, name, rules.to_owned()), difficulty, bounds);
+    let hosted = crate::setup::Prepared::new(game, setup, limits.setup_ms);
+    let (to_game, inbox) = mpsc::channel(GAME_INBOX);
+    let join = ClientMessage::JoinSetup { game, player };
+    Opening {
+        conn,
+        to,
+        login,
+        join,
+    }
+    .first(&to_game);
+    if let Err(e) = game::launch(game, move || Some(hosted), inbox, Arc::clone(shared)) {
+        eprintln!("h3-server: setup {game} not opened: {e}");
+        registry.lobby.remove(game);
+        return Err(Refusal::TooManyGames);
+    }
+    registry.games.insert(
+        game,
+        Hosted::Live {
+            to: to_game.clone(),
+            bound: 1,
+        },
+    );
+    Ok((game, to_game))
+}
+
+/// Binds a connection that joins the game in setup `game` (E24 M8 T7b1; its opening's message the
+/// `JoinSetup`): its thread's inbox and the `opening` back for its task to pass, or `NoSuchGame`
+/// for a game the lobby does not list in setup (none, a battle, a whole game). The setup's thread
+/// decides whether it joins (`SetupFull`, `BadName`: refused, and the task leaves it at the
+/// refusal).
+pub(crate) fn bind_setup(
+    shared: &Shared,
+    game: u32,
+    opening: Opening,
+) -> Result<(mpsc::Sender<ToGame>, Opening), Refusal> {
+    let mut registry = lock(shared);
+    if !registry.lobby.in_setup(game) {
+        return Err(Refusal::NoSuchGame);
+    }
+    match registry.games.get_mut(&game) {
+        Some(Hosted::Live { to, bound }) => {
+            *bound += 1;
+            Ok((to.clone(), opening))
+        }
+        None | Some(Hosted::Paused { .. } | Hosted::PausedMap { .. }) => Err(Refusal::NoSuchGame),
+    }
 }
 
 /// Binds a connection that joins `player`'s seat of the whole game `game` with `token` (E16 M5

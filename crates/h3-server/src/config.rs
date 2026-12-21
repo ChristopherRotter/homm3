@@ -63,6 +63,9 @@
 //! host_map_upload_rate = 1048576     # bytes a second read of one upload (its pieces: no message
 //!                                    # rate); a file of host_map_file_bytes within the time below
 //! host_map_upload_ms = 60000         # an upload not finished within it ends
+//! setup_list_entries = 512           # a game in setup's host's list of maps (E24 M8 T7b1)
+//! setup_durations = 11               # its turn durations (`turndur.txt`'s records)
+//! setup_ms = 14400000                # a game in setup not begun within it ends
 //!
 //! [[offer]]                          # what a client may create a game from; at least one
 //! id = "duel"                        # as `CreateGame` names it
@@ -807,6 +810,16 @@ pub struct Limits {
     pub host_map_upload_rate: u64,
     /// An upload not finished within this many milliseconds of its opening ends (E24 M8 T2c2a).
     pub host_map_upload_ms: u64,
+    /// The most entries of a game in setup's host's list of maps (E24 M8 T7b1, design-m8 §8.42;
+    /// *provisional*, 512): each a summary within the frame bound, the list held in memory and
+    /// sent whole to each joiner.
+    pub setup_list_entries: usize,
+    /// The turn durations a game in setup's host may choose among (E24 M8 T7b1: `turndur.txt`'s
+    /// records, 11 in the original: one to thirty minutes, then unlimited, its first).
+    pub setup_durations: u8,
+    /// A game in setup not begun within this many milliseconds of its opening ends, its slots told
+    /// `Goodbye { Abandoned }` (E24 M8 T7b1; *provisional*, four hours).
+    pub setup_ms: u64,
 }
 
 impl Default for Limits {
@@ -844,6 +857,9 @@ impl Default for Limits {
             host_map_uploads_per_address: 1,
             host_map_upload_rate: 1 << 20,
             host_map_upload_ms: 60_000,
+            setup_list_entries: 512,
+            setup_durations: 11,
+            setup_ms: 4 * 3_600_000,
         }
     }
 }
@@ -970,6 +986,9 @@ impl Limits {
                 1000,
                 86_400_000,
             ),
+            ("setup_list_entries", wide(self.setup_list_entries), 1, 4096),
+            ("setup_durations", u64::from(self.setup_durations), 1, 255),
+            ("setup_ms", self.setup_ms, 1000, 86_400_000),
         ];
         for (name, value, min, max) in bounds {
             if !(min..=max).contains(&value) {

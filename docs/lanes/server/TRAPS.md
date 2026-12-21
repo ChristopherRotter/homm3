@@ -5,6 +5,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - `h3-protocol` is `no_std`: take `serde` (`derive`, `alloc`) and `serde_json` (`alloc`) with `default-features = false` in its own manifest, not `workspace = true` (the workspace entries enable `std`).
 - `postcard` (and any format that is not self-describing) cannot decode `#[serde(tag = ...)]`, `untagged` or `flatten`: keep the wire types in serde's default enum form (SRV-Q5).
 - A 64-bit integer on the wire is a string (JavaScript loses precision above 2^53).
+- A client's message is cut at `[limits] max_frame` (4 KiB by default) before it decodes, a server's only by `outbound_bytes`: a client's request whose payload grows with its content (a host's list of maps, a map's heroes) comes in pieces that each fit the frame (`SetupMaps::from`, `SetupHeroes`, as `MapPiece`'s; E24 M8 T7b1), never one message.
+- A game in setup is `Hosted::Live` too (E24 M8 T7b1): only `registry::bind_setup` checks the lobby's kind (`Lobby::in_setup`); a battle's or a whole game's join bound to a setup's thread is the core's to refuse (`NoSuchGame`, the task leaving at its `left`), and a new client message gets its arm in `setup::Setup::handle` beside the sessions' and `net::unbound`.
 - A wildcard arm after every variant of an enum still counts as one uncovered region (llvm-cov), and `#[coverage(off)]` is unstable: no fallback arms in `h3-protocol` (ADR-0018 point 5 as amended).
 - A test client picking uniformly among legal commands rarely ends a `full` battle: pick strikes first (`tests/session.rs`, `play`).
 - A test `Client` answers pings only while it reads: one unread beyond `ping_timeout_ms` is dropped (its late pong draws a reset).
