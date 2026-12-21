@@ -57,3 +57,201 @@ hero = 2
 spell = 5
 mastery = 3
 why = "At Expert the towns too, the neutral one grey; on the minimap the towns' footprints."
+
+[[world]]
+id = "earth-2-x4"
+situation = "world-casts"
+hero = 1
+spell = 3
+mastery = 2
+inputs = ["click:x4"]
+why = "The same at x4: the tiles in their own size, 34 of the 36 rows, the symbols without a shift of their own scale."
+
+[[world]]
+id = "earth-3-x1"
+situation = "world-casts"
+hero = 2
+spell = 3
+mastery = 3
+inputs = ["key:1"]
+why = "The ground at x1, by its key."
+
+[[world]]
+id = "air-3-x4-past"
+situation = "world-casts"
+hero = 2
+spell = 5
+mastery = 3
+inputs = ["key:4", "press:map:70,70", "move:map:160,160", "release"]
+why = "At x4 the minimap dragged past its right and bottom edges: on a 36 x 36 map the middle (MCL-Q246)."
+
+[[world]]
+id = "close-ok"
+situation = "world-casts"
+hero = 2
+spell = 3
+mastery = 3
+inputs = ["click:x4", "click:ok"]
+why = "Closed by OK: the adventure screen as before, the cost spent, nothing explored."
+
+[[world]]
+id = "close-enter"
+situation = "world-casts"
+hero = 0
+spell = 5
+mastery = 1
+inputs = ["key:enter"]
+why = "Closed by Enter."
+
+[[world]]
+id = "close-escape"
+situation = "world-casts"
+hero = 2
+spell = 5
+mastery = 3
+inputs = ["key:escape"]
+why = "Closed by Escape: the towns revealed on the minimap not seen after."
+
+[[world]]
+id = "close-plain"
+situation = "world-casts"
+inputs = ["key:escape"]
+why = "V's plain view closed: nothing spent."
+
+[[world]]
+id = "small-open"
+situation = "world-small"
+why = "V's plain view of a 36 x 36 map's underground: the whole level, no box on the minimap."
+
+[[world]]
+id = "small-level"
+situation = "world-small"
+inputs = ["click:level"]
+why = "The level button: the surface."
+
+[[world]]
+id = "small-x4"
+situation = "world-small"
+inputs = ["click:x4"]
+why = "At x4 the part around the middle, its box on the minimap."
+
+[[world]]
+id = "medium-open"
+situation = "world-medium"
+why = "V's plain view of a 72 x 72 map: the part around the adventure view's tile."
+
+[[world]]
+id = "medium-earth-3"
+situation = "world-medium"
+spell = 3
+mastery = 3
+by = "flags"
+why = "Expert View Earth's flags: the unexplored ground of a shipped map, its decorations and flat objects."
+
+[[world]]
+id = "medium-air-3"
+situation = "world-medium"
+spell = 5
+mastery = 3
+by = "flags"
+why = "Expert View Air's flags: the artifacts, the heroes, the towns."
+
+[[world]]
+id = "medium-earth-3-under"
+situation = "world-medium"
+spell = 3
+mastery = 3
+by = "flags"
+inputs = ["click:level", "key:1"]
+why = "The underground at x1, the whole width."
+
+[[world]]
+id = "medium-map-press"
+situation = "world-medium"
+inputs = ["press:map:100,40"]
+why = "The minimap pressed and held: the part around that tile, the map and the minimap shown alone."
+
+[[world]]
+id = "medium-map-drag"
+situation = "world-medium"
+inputs = ["press:map:20,130", "move:map:90,60", "move:map:200,-20", "release"]
+why = "Dragged past the minimap's edges: the part at the map's edge."
+
+[[world]]
+id = "medium-press-x4"
+situation = "world-medium"
+inputs = ["press:x4"]
+why = "x4 held down: drawn pressed, nothing zoomed before its release."
+
+[[world]]
+id = "medium-press-ok"
+situation = "world-medium"
+inputs = ["press:ok"]
+why = "OK held down."
+
+[[world]]
+id = "medium-press-level"
+situation = "world-medium"
+inputs = ["press:level"]
+why = "The level button held down, in the player's colours."
+
+[[world]]
+id = "medium-key-enter"
+situation = "world-medium"
+inputs = ["keydown:enter"]
+why = "Enter held down: OK's hotkey, drawn pressed."
+
+[[world]]
+id = "medium-press-off"
+situation = "world-medium"
+inputs = ["press:x1", "move:map:70,70", "release"]
+why = "x1 pressed, the button let go over the minimap: nothing."
+
+[[world]]
+id = "large-open"
+situation = "world-large"
+why = "A 108 x 108 map of one level: no level button."
+
+[[world]]
+id = "large-x4"
+situation = "world-large"
+inputs = ["key:4"]
+why = "At x4: the box as large as x1's (MCL-Q247)."
+
+[[world]]
+id = "large-earth-2-x1"
+situation = "world-large"
+spell = 3
+mastery = 2
+by = "flags"
+inputs = ["key:1"]
+why = "Advanced View Earth's flags at x1."
+
+[[world]]
+id = "huge-open"
+situation = "world-huge"
+why = "A 144 x 144 map explored whole: every kind of symbol."
+
+[[world]]
+id = "huge-x1"
+situation = "world-huge"
+inputs = ["click:x1"]
+why = "At x1, the symbols overlapping."
+
+[[world]]
+id = "huge-x4"
+situation = "world-huge"
+inputs = ["click:x4"]
+why = "At x4, among symbols cut at the frame's edges (MCL-Q245)."
+
+[[world]]
+id = "huge-corner"
+situation = "world-huge"
+inputs = ["click:x1", "press:map:143,143", "release", "click:level"]
+why = "The map's corner, then the underground at the same corner."
+
+[[world]]
+id = "huge-drag-remains"
+situation = "world-huge"
+inputs = ["press:map:20,20", "move:map:60,72", "move:map:100,90", "release", "key:2"]
+why = "Dragged, then the zoom's key: the symbols' remains over the frame's top (MCL-Q245), shown with the whole screen."

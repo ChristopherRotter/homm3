@@ -171,7 +171,9 @@ fn over(
     let mut draw = |open: &Open, showing: Showing, lines: &mut Vec<String>| {
         let zoom = open.zoom().ok_or("no zoom")?;
         let part = open.part();
-        let picture = source.picture(part, zoom, reveals).map_err(|e| e.to_string())?;
+        let picture = source
+            .picture(part, zoom, reveals)
+            .map_err(|e| e.to_string())?;
         for name in picture.names() {
             decode(batch, laid.archives, &name)?;
         }

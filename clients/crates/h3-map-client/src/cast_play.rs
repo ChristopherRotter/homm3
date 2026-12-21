@@ -26,9 +26,7 @@
 //!   the close with no spell (`h3_map_view::casts::CLOSED`), drawn as a recording's.
 
 use h3_map::model::Pos;
-use h3_map_view::casts::{
-    self, Answered, DIMENSION_DOOR, SCUTTLE_BOAT, TOWN_PORTAL,
-};
+use h3_map_view::casts::{self, Answered, DIMENSION_DOOR, SCUTTLE_BOAT, TOWN_PORTAL};
 use h3_map_view::live::{Cast, TownName};
 use h3_map_view::reach::TargetAsked;
 use h3_map_view::status;

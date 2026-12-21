@@ -186,14 +186,16 @@ impl<'a> Hosted<'a> {
             told: Some(&self.told),
             bugs: self.fixed.bugs,
         };
-        let picture = (source.picture(self.open.part(), zoom, self.reveals))
-            .map_err(|e| e.to_string())?;
+        let picture =
+            (source.picture(self.open.part(), zoom, self.reveals)).map_err(|e| e.to_string())?;
         for name in picture.names() {
             decode(&mut self.kept.batch, self.fixed.archives, &name)?;
         }
         let minimap = world::minimap_area(self.fixed.layout);
-        (self.canvas.draw(&picture, &self.kept.batch, (showing, minimap)))
-            .map_err(|e| e.to_string())?;
+        (self
+            .canvas
+            .draw(&picture, &self.kept.batch, (showing, minimap)))
+        .map_err(|e| e.to_string())?;
         self.changed = true;
         Ok(())
     }
@@ -237,9 +239,7 @@ impl<'a> Hosted<'a> {
             Input::Event(Event::Pointer(Some((x, y))), _) => boxed.moved([x, y]),
             Input::Event(Event::Click { down: true, at }, _) => boxed.press([at.0, at.1]),
             Input::Event(Event::Click { down: false, .. }, _) => boxed.release(),
-            Input::Event(Event::Key(Key::Return), _) => {
-                boxed.key(BoxKey::Ok, Key::Return.name())
-            }
+            Input::Event(Event::Key(Key::Return), _) => boxed.key(BoxKey::Ok, Key::Return.name()),
             Input::Event(Event::Key(Key::Escape), _) => {
                 boxed.key(BoxKey::Cancel, Key::Escape.name())
             }

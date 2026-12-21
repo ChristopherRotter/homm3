@@ -203,7 +203,10 @@ impl<'a> Tiles<'a> {
             Some(Standing::Boat(_)) => On::Boat,
             None => {
                 let entries = view.index.lists.at(x, y);
-                let record = view.tables.records.record(view.art, view.live, tile, entries);
+                let record = view
+                    .tables
+                    .records
+                    .record(view.art, view.live, tile, entries);
                 let owner = (record.object)
                     .and_then(|o| view.live.objects.get(o))
                     .and_then(|o| o.owner);

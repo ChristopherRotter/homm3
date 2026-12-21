@@ -17,7 +17,7 @@ heroes = [
 ]
 towns = [
     { at = [33, 7], faction = 0, owner = 1, buildings = "fort" },
-    { at = [34, 32], faction = 6 },
+    { at = [34, 32], faction = 6, buildings = "fort" },
 ]
 objects = [
     { def = "AVTwood0.def", at = [14, 22] },
@@ -32,7 +32,7 @@ objects = [
     { def = "AVA0038.def", at = [3, 24] },
     { def = "AVA0001.def", at = [18, 24] },
     { def = "AVMgovo0.def", at = [31, 25], owner = 1 },
-    { def = "AVMordr0.def", at = [26, 28], owner = 2 },
+    { def = "AVMordr0.def", at = [26, 28], owner = 1 },
     { def = "AVMgems0.def", at = [20, 32] },
     { def = "AVMsawg0.def", at = [9, 25], owner = 0 },
     { def = "AVXabnd0.def", at = [30, 14] },

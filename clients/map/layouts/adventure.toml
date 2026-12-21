@@ -1746,7 +1746,7 @@ bar = { id = 6, at = [231, 490], size = [137, 16], def = "iGPCrDiv.def", track =
 # height the tiles are counted in and centred on (0x5FC240: 0x260, 0x220), the rows `down` pixels
 # lower than that (the columns not); `symbols` VWsymbol.def, whose frames are `owners` blocks of
 # `block` kinds (view_world_symbol_draw 0x5F73B0: the owner's colour, the last block none's), cut to
-# `symbols_area`, not the black area (MCL-Q245); `towns`, `heroes`, `artifacts`, `mines` and `piles`
+# `symbols_area` in the original, not the black area (MCL-Q245: the client's profile); `towns`, `heroes`, `artifacts`, `mines` and `piles`
 # the kinds' classes as the game loads them (view_world_symbol 0x5F80E0's table) with their first
 # frame, a mine's and a pile's its subclass on; `decorations` the classes drawn on an unexplored
 # tile at Expert View Earth (object_settings +0xC, object_settings_init 0x41B500's list 0x63A854).
@@ -1779,7 +1779,7 @@ opens = 1
 # left of and above the tile its symbol's 32 x 32 lies (trunc((32 - scale) / 2)) and `boxes`
 # radar.def's frame of the minimap's box by the map's side (minimap_draw 0x4132C5; a side's none
 # draws no box), `box` any other side's. On a 108 x 108 map the x4's is the x1's frame, 114 x 102,
-# where radar.def's frame 8 is its 50 x 45 (MCL-Q247).
+# where radar.def's frame 8 is its 50 x 45: `fixed` the client's profile's (MCL-Q247).
 [[world.zooms]]
 button = 16
 side = 7
@@ -1801,7 +1801,7 @@ button = 18
 side = 16
 lines = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
 shift = 8
-boxes = [{ size = 36, frame = 13 }, { size = 72, frame = 11 }, { size = 108, frame = 10 }]
+boxes = [{ size = 36, frame = 13 }, { size = 72, frame = 11 }, { size = 108, frame = 10, fixed = 8 }]
 box = 5
 
 # Its items in the constructor's order (0x5FA600), their places the screen's: the panel, the

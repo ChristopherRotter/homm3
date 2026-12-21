@@ -52,8 +52,7 @@ pub fn reduced(screen: &mut Screen, reduced: &Reduced, batch: &Batch) -> Result<
     let [left, top] = reduced.corner;
     let side = |from: i32| u32::try_from(from.saturating_add(TILE)).unwrap_or(0);
     let size = [side(left), side(top)];
-    let mut picture =
-        Screen::new(size[0], size[1], FORMAT).ok_or(ComposeError::Frame(size))?;
+    let mut picture = Screen::new(size[0], size[1], FORMAT).ok_or(ComposeError::Frame(size))?;
     fill(screen, reduced.area, 0);
     let mut kept = Palettes::new();
     let mut pen = Pen::new(&reduced.scene, batch, &mut kept);

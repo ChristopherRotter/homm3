@@ -3709,7 +3709,7 @@ pub(crate) fn window(
                                     player.service(library, &mut lines);
                                     Ok(())
                                 };
-                                let sound = &tables.map.cast.view;
+                                let sound = &tables.map.cast.view_world;
                                 if !sound.is_empty() {
                                     let cue = sound::Cue::Effect(sound.clone());
                                     serve(&mut *map.replay, ms, vec![cue], &[])?;

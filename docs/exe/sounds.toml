@@ -216,8 +216,8 @@ sample = "view.wav"
 what = "View Earth cast"
 area = "spellbook"
 owner = "map-client-sub1 (E24 M6)"
-status = "stub"
-stub = "MCL-STUB-109"
+status = "built"
+where = "clients/crates/h3-map-client/src/window.rs (the cast's sound as the view of the world opens: tables.map.cast.view_world)"
 
 [[site]]
 va = 0x41C63A
@@ -236,8 +236,8 @@ sample = "view.wav"
 what = "View Air cast"
 area = "spellbook"
 owner = "map-client-sub1 (E24 M6)"
-status = "stub"
-stub = "MCL-STUB-109"
+status = "built"
+where = "clients/crates/h3-map-client/src/window.rs (the cast's sound as the view of the world opens: tables.map.cast.view_world)"
 
 [[site]]
 va = 0x41C75F
@@ -1583,8 +1583,8 @@ stub = "MCL-STUB-7"
 va = 0x5FCB55
 function = "view_world_proc"
 sample = "terrain track (terrain_music_tracks)"
-what = "the puzzle map from the adventure options closes"
+what = "a message to the view of the world with no music playing: the terrain's track asked again (after the puzzle map its button shows)"
 area = "adventure"
-owner = "map-client (E24)"
+owner = "map-client-sub1 (E24 M6)"
 status = "stub"
-stub = "MCL-STUB-7"
+stub = "MCL-STUB-121"

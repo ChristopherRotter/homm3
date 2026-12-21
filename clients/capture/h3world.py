@@ -158,6 +158,12 @@ def opened(game, mem, entry):
         h3adv.wait_for(mem.spell_book, lambda: f"{entry['id']}: the spell book ({mem.dialog()})",
                        limit=15.0)
         time.sleep(0.5)
+    else:
+        # The date's corner, an item without a hint; the pointer taken before the clock stops.
+        game.move(*h3map.BOOK_PARK)
+        h3adv.wait_for(lambda: tuple(mem.cursor()[2:]) == h3map.BOOK_PARK,
+                       lambda: f"the cursor parked ({mem.cursor()})")
+        time.sleep(0.5)
     now = game.clock("freeze")
     h3adv.wait_for(lambda: mem.map_due()[0] > now,
                    lambda: f"the palette tick past the frozen clock at {now} ({mem.map_due()})")
@@ -191,7 +197,7 @@ def capture(entry, out):
     try:
         def read():
             return mem.player(mem.current_player())["heroes"], \
-                [mem.hero(i)["mana"] for i in mem.player(mem.current_player())["heroes"]], \
+                [mem.hero(i)["spell_points"] for i in mem.player(mem.current_player())["heroes"]], \
                 mem.explored_rows(mem.current_player())
 
         before = read()
@@ -210,7 +216,8 @@ def capture(entry, out):
         if at is None:
             h3adv.wait_for(lambda: mem.dialog() is None or mem.dialog()["vtable"] != VTABLE,
                            lambda: f"{entry['id']}: the window closed ({mem.dialog()})")
-            game.move(*h3adv.PARK)
+            # The pointer back where the live part has it (OK's click moved it): its item's hint.
+            game.move(*h3map.BOOK_PARK)
             time.sleep(0.5)
         elif "mouse" not in held:
             game.move(*h3adv.PARK)
@@ -222,8 +229,9 @@ def capture(entry, out):
             raise RuntimeError("the screen changed at the frozen clock")
         sit = {**sit, "view": [*mem.view(), mem.view_level()]}
         live = h3map.live_part(mem, sit, turn, k, k_rivers)
-        if at:
-            # The window draws with the objects' step as it is, no redraw having counted since.
+        if at or "spell" not in entry:
+            # The window draws with the objects' step as it is, no redraw having counted since; the
+            # plain view's close alike (a cast's counts one after it).
             live = re.sub(r"^frames = .*$", f"frames = {mem.frame_steps()}", live, flags=re.M)
         (out / "live.toml").write_text("# The original's live part under the view of the world "
                                        "(h3map.py world).\n" + live)
@@ -327,8 +335,8 @@ def drawn(base, record):
     return failed, broken
 
 
-def recorded(entry, out, digests, record):
-    """One recording shown in the original and drawn by ours; whether it is as recorded."""
+def captured(entry, out):
+    """[`capture`], tried twice, kept in `out` (`captured.json` beside the screen's dump)."""
     ident = entry["id"]
     for attempt in (1, 2):
         try:
@@ -338,6 +346,29 @@ def recorded(entry, out, digests, record):
             if attempt == 2:
                 raise
             print(f"{ident}: not shown ({err}); shown again", file=sys.stderr, flush=True)
+    (out / "captured.json").write_text(json.dumps({"entry": entry, "part": said, "facts": facts}))
+    return cap, said, facts
+
+
+def reused(entry, out):
+    """The original's side of an entry's last capture in `out`, taken with the same inputs."""
+    kept = json.loads((out / "captured.json").read_text())
+    drawing = {"id", "differing", "why"}
+    if {k: v for k, v in kept["entry"].items() if k not in drawing} != {
+            k: v for k, v in entry.items() if k not in drawing}:
+        raise RuntimeError("captured with other inputs")
+    cap = h3drive.xwd565((out / "world.xwd").read_bytes())
+    return cap, kept["part"], kept["facts"]
+
+
+def recorded(entry, out, digests, options):
+    """One recording shown in the original and drawn by ours; whether it is as recorded."""
+    ident = entry["id"]
+    cap, said, facts = (reused if "--reuse" in options else captured)(entry, out)
+    if "--capture" in options:
+        print(f"{ident}: captured, part {said}, {facts['mana']}", flush=True)
+        return True
+    record = "--record" in options
     lines, digest = draw(entry, out, out / "live.toml")
     (out / "facts.txt").write_text(json.dumps(facts) + "\n" + "\n".join(lines) + "\n")
     mask = h3map.masked_for(cap.shape)
@@ -362,7 +393,8 @@ def recorded(entry, out, digests, record):
 def run_world(rest):
     """`world` (E24 M6 T6g): every recording of clients/map/world/set.toml (or one) shown in the
     original and drawn by ours, the whole screen and the part shown compared; with `--record`
-    ours' digests and the live parts written. With `--drawn` ours alone (no Wine)."""
+    ours' digests and the live parts written. With `--drawn` ours alone (no Wine), `--capture`
+    the original alone, `--reuse` ours against the original's side captured last."""
     only = rest[rest.index("--only") + 1] if "--only" in rest else None
     base = Path(rest[rest.index("--out") + 1]) if "--out" in rest else OUT_WORLD
     if "--drawn" in rest:
@@ -373,7 +405,7 @@ def run_world(rest):
         out = base / e["id"]
         out.mkdir(parents=True, exist_ok=True)
         try:
-            failed += not recorded(e, out, digests, "--record" in rest)
+            failed += not recorded(e, out, digests, rest)
         except Exception as err:  # noqa: BLE001 (any failure fails this recording alone)
             failed += 1
             print(f"{e['id']}: FAILED ({type(err).__name__}: {err})", flush=True)

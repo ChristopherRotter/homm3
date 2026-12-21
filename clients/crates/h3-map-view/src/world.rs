@@ -37,8 +37,8 @@ use serde::Deserialize;
 use crate::art::MapArt;
 use crate::batch::{self, Batch};
 use crate::casts::{VIEW_AIR, VIEW_EARTH};
-use crate::compose::reduced::{self, Cell, Reduced};
 use crate::compose::ComposeError;
+use crate::compose::reduced::{self, Cell, Reduced};
 use crate::layout::AdventureLayout;
 use crate::live::{Explored, Live};
 use crate::minimap::{Colour, divided, scaled};
@@ -57,8 +57,6 @@ pub use told::Told;
 pub mod id {
     /// The first of the legend's symbols: 19, in `VWsymbol.def`'s order.
     pub const LEGEND: u16 = 100;
-    /// The minimap's area, which takes the press.
-    pub const MINIMAP: u16 = 20;
     /// The puzzle map's button.
     pub const PUZZLE: u16 = 19;
     /// The underground's button, shown on the surface of a map of two levels.
@@ -114,7 +112,7 @@ pub struct WorldLayout {
     pub down: i32,
     /// The symbols' DEF.
     pub symbols: String,
-    /// The rectangle the symbols are cut to.
+    /// The rectangle the original cuts the symbols to (MCL-Q245; the client's profile `area`).
     pub symbols_area: [i32; 4],
     /// The symbols' blocks: the eight colours', then no owner's.
     pub owners: u32,
@@ -178,15 +176,22 @@ pub struct BoxOf {
     /// Its frame; none: no box.
     #[serde(default)]
     pub frame: Option<u32>,
+    /// The frame of the part's own size in the client's profile, where the original's is not
+    /// (MCL-Q247).
+    #[serde(default)]
+    pub fixed: Option<u32>,
 }
 
 impl Zoom {
     /// The minimap's box's frame on a map of `side` tiles, if one is drawn.
     #[must_use]
-    pub fn box_on(&self, side: usize) -> Option<u32> {
+    pub fn box_on(&self, side: usize, bugs: Bugs) -> Option<u32> {
         (self.boxes.iter())
             .find(|b| b.size == side)
-            .map_or(Some(self.other), |b| b.frame)
+            .map_or(Some(self.other), |b| match bugs {
+                Bugs::Fixed => b.fixed.or(b.frame),
+                Bugs::Original => b.frame,
+            })
     }
 }
 
@@ -207,7 +212,10 @@ impl WorldLayout {
     /// The rule broken.
     pub fn check(&self) -> Result<(), String> {
         if self.opens >= self.zooms.len() {
-            return Err(alloc::format!("the world view opens at no zoom {}", self.opens));
+            return Err(alloc::format!(
+                "the world view opens at no zoom {}",
+                self.opens
+            ));
         }
         for zoom in &self.zooms {
             let as_many = i32::try_from(zoom.lines.len()) == Ok(zoom.side) && zoom.side > 0;
@@ -220,6 +228,40 @@ impl WorldLayout {
             }
         }
         Ok(())
+    }
+}
+
+/// A symbol's side.
+const SYMBOL: i32 = 32;
+
+impl WorldLayout {
+    /// Where a symbol whose corner is `at` is drawn and the rectangle it is cut to; none for one
+    /// cut whole. The original's (0x5F73E0 to 0x5F74EF, MCL-Q245) cuts it to `symbols_area` by
+    /// skipping its first columns and rows, but draws what is left from its corner still, so that a
+    /// symbol cut at the left or the top lies as much farther out over the frame; the client's
+    /// profile cuts it to the map's own `area` in its place.
+    #[must_use]
+    pub fn symbol_at(&self, at: [i32; 2], bugs: Bugs) -> Option<([i32; 2], [i32; 4])> {
+        if bugs == Bugs::Fixed {
+            return Some((at, self.area));
+        }
+        let [left, top, right, bottom] = self.symbols_area;
+        // The rows or columns skipped, and how many of them are drawn.
+        let cut = |at: i32, from: i32, to: i32| {
+            let skipped = from.saturating_sub(at).max(0);
+            let count = (SYMBOL.saturating_sub(skipped)).min(to.saturating_sub(at.max(from)));
+            (count > 0).then_some((skipped, count))
+        };
+        let (columns, width) = cut(at[0], left, right)?;
+        let (rows, height) = cut(at[1], top, bottom)?;
+        let place = [at[0].saturating_sub(columns), at[1].saturating_sub(rows)];
+        let clip = [
+            at[0].max(0),
+            at[1].max(0),
+            at[0].saturating_add(width),
+            at[1].saturating_add(height),
+        ];
+        Some((place, clip))
     }
 }
 
@@ -289,9 +331,8 @@ impl Part {
                     .clamp(0, side.saturating_sub(count).max(0))
             }
         };
-        let origin = |k: usize| {
-            layout.room[k].saturating_sub(tiles[k].saturating_mul(zoom.side)) >> 1
-        };
+        let origin =
+            |k: usize| layout.room[k].saturating_sub(tiles[k].saturating_mul(zoom.side)) >> 1;
         Self {
             corner: ViewAt {
                 x: corner(middle.x, tiles[0]),
@@ -396,10 +437,7 @@ impl Source<'_> {
             (g, live)
         });
         let ground = match &told {
-            Some((g, live)) => Some((
-                *g,
-                self.tiles(&g.index, &g.art, live, &g.shapes, z, false)?,
-            )),
+            Some((g, live)) => Some((*g, self.tiles(&g.index, &g.art, live, &g.shapes, z, false)?)),
             None => None,
         };
         let mut passes: [Vec<([i32; 2], Vec<Draw>)>; 5] = Default::default();
@@ -415,9 +453,7 @@ impl Source<'_> {
                 Some(own.passes(x, y, false)?)
             } else {
                 match &ground {
-                    Some((told, tiles)) if told.shows(x, y, z) => {
-                        Some(tiles.passes(x, y, false)?)
-                    }
+                    Some((told, tiles)) if told.shows(x, y, z) => Some(tiles.passes(x, y, false)?),
                     _ => None,
                 }
             };
@@ -446,21 +482,23 @@ impl Source<'_> {
             });
         }
         let mut over: Vec<Draw> = self.minimap(&own, part, zoom, reveals);
-        over.extend(symbols.into_iter().map(|(tile, frame, owner)| {
-            let [x, y] = part.place(world, zoom, tile);
-            Draw::Piece {
+        over.extend(symbols.into_iter().filter_map(|(tile, frame, owner)| {
+            let at = part.place(world, zoom, tile);
+            let ([x, y], clip) =
+                world.symbol_at(at.map(|v| v.saturating_sub(zoom.shift)), self.bugs)?;
+            Some(Draw::Piece {
                 // The plain drawer's literal pixels, its runs skipped (0x47BCF0), as the gems'.
                 pass: Pass::Path,
                 def: world.symbols.clone(),
                 group: 0,
                 frame: world.frame(frame, owner),
-                x: x.saturating_sub(zoom.shift),
-                y: y.saturating_sub(zoom.shift),
+                x,
+                y,
                 mirror_x: false,
                 mirror_y: false,
-                clip: world.symbols_area,
+                clip,
                 flag: None,
-            }
+            })
         }));
         over.extend(self.layout.view.gems.iter().map(|gem| Draw::Gem {
             def: gem.def.clone(),
@@ -544,13 +582,7 @@ impl Source<'_> {
     /// The minimap at the part's corner (`minimap_draw` 0x412C40 with the cast's three reveals and
     /// the window open): the tiles the viewer has explored and those the revealed mines, heroes
     /// and towns record, then the box, its frame the zoom's on the map's side.
-    fn minimap(
-        &self,
-        tiles: &Tiles<'_>,
-        part: &Part,
-        zoom: &Zoom,
-        reveals: Reveals,
-    ) -> Vec<Draw> {
+    fn minimap(&self, tiles: &Tiles<'_>, part: &Part, zoom: &Zoom, reveals: Reveals) -> Vec<Draw> {
         let z = part.corner.z;
         let world = &self.layout.world;
         let mut explored: Explored = self.live.explored.clone();
@@ -595,17 +627,21 @@ impl Source<'_> {
         let place = |at: i32, from: i32| {
             from.saturating_add(scaled(at.unsigned_abs(), minimap.scale(self.art.size)))
         };
-        let radar = zoom.box_on(self.art.size).map(|frame| Draw::Radar {
-            def: minimap.radar.clone(),
-            frame,
-            at: [
-                place(part.corner.x, look.at[0]),
-                place(part.corner.y, look.at[1]),
-            ],
-            cut: [0, 0],
-            area,
-        });
-        core::iter::once(Draw::Minimap(shown)).chain(radar).collect()
+        let radar = zoom
+            .box_on(self.art.size, self.bugs)
+            .map(|frame| Draw::Radar {
+                def: minimap.radar.clone(),
+                frame,
+                at: [
+                    place(part.corner.x, look.at[0]),
+                    place(part.corner.y, look.at[1]),
+                ],
+                cut: [0, 0],
+                area,
+            });
+        core::iter::once(Draw::Minimap(shown))
+            .chain(radar)
+            .collect()
     }
 }
 
@@ -622,9 +658,8 @@ impl WorldLayout {
 fn around(part: &Part) -> impl Iterator<Item = [i32; 2]> {
     let ViewAt { x, y, .. } = part.corner;
     let [columns, rows] = part.tiles;
-    (-1..=rows).flat_map(move |r| {
-        (-1..=columns).map(move |c| [x.saturating_add(c), y.saturating_add(r)])
-    })
+    (-1..=rows)
+        .flat_map(move |r| (-1..=columns).map(move |c| [x.saturating_add(c), y.saturating_add(r)]))
 }
 
 /// A map's side.
@@ -670,11 +705,12 @@ pub struct Open {
     /// The map's side and whether it has two levels.
     side: i32,
     levels: usize,
-    /// The mouse holds the minimap.
-    dragging: bool,
+    /// The mouse holds the minimap: its area on the screen (its corner, its width and height).
+    dragging: Option<[[i32; 2]; 2]>,
     layout: WorldLayout,
     /// The minimap's divisor of a point for its tile (an f32's bits).
     click: u32,
+    bugs: Bugs,
 }
 
 impl Open {
@@ -698,8 +734,9 @@ impl Open {
             z: view.z,
         };
         let side = side(art);
-        let part = (world.zooms.get(zoom))
-            .map_or(Part::default(), |zoom| Part::around(world, zoom, side, middle));
+        let part = (world.zooms.get(zoom)).map_or(Part::default(), |zoom| {
+            Part::around(world, zoom, side, middle)
+        });
         let mut shown = Shown::default();
         for (id, key) in TEXTS {
             shown.texts.insert(id, texts.text(key, &Args::new()));
@@ -723,9 +760,10 @@ impl Open {
             part,
             side,
             levels: art.levels,
-            dragging: false,
+            dragging: None,
             layout: world.clone(),
             click: tables.map.minimap.click(art.size),
+            bugs,
         };
         open.items();
         open.mark();
@@ -783,12 +821,14 @@ impl Open {
     /// part there and holds the mouse until its release (0x5FCD81: its own loop), unless the whole
     /// level shows.
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
-        if matches!(self.dialog.item_at(point), Some(Item::Area(a)) if a.id == id::MINIMAP) {
+        if let Some(Item::Area(area)) = self.dialog.item_at(point) {
             if self.part.whole(self.side) || self.input.held().is_some() {
                 return Answer::Nothing;
             }
-            self.dragging = true;
-            return self.centre(point);
+            let [x, y] = self.dialog.place;
+            let area = [[x + area.at[0], y + area.at[1]], area.size];
+            self.dragging = Some(area);
+            return self.centre(point, area);
         }
         let did = self.input.press(&self.dialog, &mut self.shown, point);
         self.did(did)
@@ -797,8 +837,8 @@ impl Open {
     /// The mouse moved to `point`: the button it holds follows it; the minimap held centres the
     /// part there.
     pub fn moved(&mut self, point: [i32; 2]) -> Answer {
-        if self.dragging {
-            return self.centre(point);
+        if let Some(area) = self.dragging {
+            return self.centre(point, area);
         }
         let did = self.input.moved(&self.dialog, &mut self.shown, point);
         self.did(did)
@@ -806,7 +846,7 @@ impl Open {
 
     /// The left button released.
     pub fn release(&mut self) -> Answer {
-        if core::mem::take(&mut self.dragging) {
+        if self.dragging.take().is_some() {
             return Answer::Nothing;
         }
         let did = self.input.release(&mut self.shown);
@@ -825,7 +865,7 @@ impl Open {
         let Some(&(_, id)) = KEYS.iter().find(|(k, _)| *k == code) else {
             return Answer::Nothing;
         };
-        if self.dragging {
+        if self.dragging.is_some() {
             return Answer::Nothing;
         }
         let did = self.input.key(&mut self.shown, id, by);
@@ -872,22 +912,18 @@ impl Open {
         }
     }
 
-    /// The part centred on the minimap's tile under `point` (0x5FC8F0), held inside the area on
-    /// its left and top; past its right and bottom the point 2 × the map's side − 1 from its
-    /// corner is taken in place of the area's last, which on a 36 × 36 map is its middle
-    /// (MCL-Q246).
-    fn centre(&mut self, point: [i32; 2]) -> Answer {
-        let Some((at, size)) = (self.dialog.item(id::MINIMAP)).and_then(Item::area) else {
-            return Answer::Nothing;
-        };
+    /// The part centred on the minimap's tile under `point` (0x5FC8F0), held inside the area (its
+    /// corner, its width and height); past its right and bottom the original takes the point 2 ×
+    /// the map's side − 1 from its corner in place of the area's last, which on a 36 × 36 map is
+    /// its middle (MCL-Q246).
+    fn centre(&mut self, point: [i32; 2], [at, size]: [[i32; 2]; 2]) -> Answer {
         let tile = |k: usize| {
-            let from = at[k].saturating_add(self.dialog.place[k]);
-            let within = point[k].saturating_sub(from).max(0);
-            let within = if within < size[k] {
-                within
-            } else {
-                self.side.saturating_mul(2).saturating_sub(1)
+            let within = point[k].saturating_sub(at[k]).max(0);
+            let last = match self.bugs {
+                Bugs::Fixed => size[k].saturating_sub(1),
+                Bugs::Original => self.side.saturating_mul(2).saturating_sub(1),
             };
+            let within = if within < size[k] { within } else { last };
             divided(within.unsigned_abs(), self.click)
         };
         self.around(ViewAt {
