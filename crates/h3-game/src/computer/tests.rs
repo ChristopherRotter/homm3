@@ -21,6 +21,7 @@ use h3_towns::{TownCommand, TownHeroChange};
 use proptest::prelude::*;
 
 use super::defence::Fold;
+use super::fight::Factors;
 use super::grail::Grail;
 use super::memory::{Marks, Pass, Plan, Turn};
 use super::spells::SpellGains;
@@ -151,12 +152,18 @@ fn frame(memory: &mut Memory, day: u32) -> Turn {
         .clone()
 }
 
-// covers: CPU-TRN-001, CPU-TRN-002, CPU-TRN-004
+// covers: CPU-TRN-001, CPU-TRN-002, CPU-TRN-004, CPU-SIM-014
 #[test]
 fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
     let (rules, mut game) = town_game(|_| {});
     let (mut red, mut blue) = (Memory::new(), Memory::new());
-    let record = start::record(&game, &rules, RED);
+    // The first turn's start draws the heroes' fight factors before anything else.
+    let factors = Factors::draw(&rules, &mut stream());
+    assert_eq!(factors.0.len(), rules.core().hero_types().len());
+    let record = Record {
+        factors: factors.clone(),
+        ..start::record(&game, &rules, RED)
+    };
     // Only the acting player has a command; none for a player not in the game.
     assert_eq!(choose(&game, &rules, BLUE, &mut blue, &mut stream()), None);
     let nobody = PlayerId::new(7);
@@ -198,8 +205,12 @@ fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
         choose(&game, &rules, RED, &mut fresh, &mut rng),
         Some(GameCommand::EndTurn)
     );
-    // Its records anew too: the treasury grew by the day's income.
-    let record = start::record(&game, &rules, RED);
+    // Its records anew too, the treasury grown by the day's income, but for the heroes' fight
+    // factors: drawn once a game.
+    let record = Record {
+        factors,
+        ..start::record(&game, &rules, RED)
+    };
     assert_ne!(record.means, played.record.means);
     assert_eq!(
         frame(&mut fresh, 2),
@@ -209,7 +220,7 @@ fn a_turn_without_a_step_ends_at_once_and_a_new_day_starts_a_new_turn() {
             ..played
         }
     );
-    // The frame draws nothing; the planning draws once a scored candidate (CPU-PLN-005).
+    // The frame draws nothing more; the planning draws once a scored candidate (CPU-PLN-005).
     assert_ne!(rng, stream());
 }
 
@@ -646,13 +657,15 @@ fn record_strategy() -> impl Strategy<Value = Record> {
             .prop_map(move |v| (v[..n].to_vec(), v[n..2 * n].to_vec(), v[2 * n..].to_vec()))
     });
     let means = (any::<i32>(), any::<u32>());
+    let factors = proptest::collection::vec([75_u8..=100, 100_u8..=125], 0..4);
     let tile = (any::<u16>(), any::<u16>(), any::<u8>()).prop_map(|(x, y, l)| Pos::new(x, y, l));
     let grail = (proptest::option::of(tile), any::<u8>())
         .prop_map(|(target, visited)| Grail { target, visited });
-    let (record, start) = ((any::<i32>(), arrays, 1_u8..=10), (means, grail, lists));
+    let record = (any::<i32>(), arrays, 1_u8..=10, factors);
+    let start = (means, grail, lists);
     (record, start).prop_map(
         |(
-            (eyes, (reserve, means, demand), markets),
+            (eyes, (reserve, means, demand), markets, factors),
             ((mean, artifacts), grail, (heroes, threats, towns)),
         )| {
             Record {
@@ -687,6 +700,7 @@ fn record_strategy() -> impl Strategy<Value = Record> {
                     .into_iter()
                     .map(|(t, c)| (TownId::new(t), c))
                     .collect(),
+                factors: Factors(factors),
                 ..Record::default()
             }
         },
@@ -756,6 +770,7 @@ fn sample_record() -> Record {
         )],
         threats: vec![(HeroId::new(9), 2_500_000)],
         towns: vec![(TownId::new(0), 2)],
+        factors: Factors(vec![[75, 125], [100, 101]]),
         ..Record::default()
     }
 }
@@ -827,12 +842,14 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         21, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     // ... the artifacts' mean, the Grail target (its tag, column, row and level) and the Obelisk
-    // count it was computed at (CPU-STA-009), the heroes' values ...
-    let record: [u8; 95] = [
+    // count it was computed at (CPU-STA-009), the heroes' values ... last their fight factors'
+    // draws (CPU-SIM-014).
+    let record: [u8; 103] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
         0xFF, 0, 1, 0, 0, 4, 0, 0, 0, 3, 7, 0, 0, 0, 0, 0, 0x20, 0x41, 1, 2, 1, 3, 0, 1, 4, 1, 0,
         0, 0, 1, 0, 0, 0, 0x80, 0x3F, 10, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 0, 3, 0, 0, 0,
-        4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2,
+        4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 75,
+        125, 100, 101,
     ];
     // No selection, no overlay, no walk, no errand, no fold (CPU-WLK-001, -010, -011; CPU-TRN-006;
     // CPU-TWN-006); the kept marks, today's and the next day's (CPU-TWN-011); the towns a hero
@@ -857,7 +874,8 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     assert_ne!(full.hash(), empty.hash());
     // Every shorter prefix, a longer one and each value out of its range are refused: the tags,
     // the pass, the flag, the visited hero's tag and alone flag, the done heroes' order, the rate's
-    // row (0 and 11), the Grail target's tag, a threat of 0, a town's count of 0, the next day's
+    // row (0 and 11), the Grail target's tag, a threat of 0, a town's count of 0, a hero's draw
+    // past each bound (CPU-SIM-014), the next day's
     // marks' order, the gate-left towns' order, a must-go of 2 and the plans' heroes' order.
     let malformed = Err(MemoryError::Malformed);
     for end in 0..bytes.len() {
@@ -866,7 +884,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut longer = bytes.clone();
     longer.push(0);
     assert_eq!(Memory::decode(&longer), malformed);
-    let edits: [(usize, &[u8]); 16] = [
+    let edits: [(usize, &[u8]); 20] = [
         (4, &[2]),
         (9, &[7]),
         (10, &[2]),
@@ -879,10 +897,14 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         (67, &[2]),
         (110, &[0, 0, 0, 0]),
         (120, &[0]),
-        (141, &[1, 0]),
-        (153, &[0, 0]),
-        (168, &[2]),
-        (169, &[1, 0]),
+        (125, &[74]),
+        (126, &[126]),
+        (127, &[101]),
+        (128, &[99]),
+        (149, &[1, 0]),
+        (161, &[0, 0]),
+        (176, &[2]),
+        (177, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();

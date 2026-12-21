@@ -426,12 +426,6 @@ reason = "The original's computer player (E31 T2a; narrowed at T4a, T4b and T4e1
 epic   = "E31"
 
 [[stub]]
-id     = "AI-STUB-8"
-where  = "crates/h3-game/src/computer/fight.rs::fight"
-reason = "The original's computer player (E31 T2c, AI-Q34): the fight estimate's own factor (ai_army_fight_sim 0x427330) is the hero's +0x47A, which hero_reset 0x4D8720 draws once per hero (the class's Aggression of HCTRAITS.TXT, 0.8 to 1.2, times random_between(75, 100) / random_between(100, 125)); the class value is not harvested and no hero holds the draw: 1.0 until the harvest (a core field, the battle lane's harvester; their inboxes) and the policy's Memory drawing each hero's value from the caller's stream"
-epic   = "E31"
-
-[[stub]]
 id     = "AI-STUB-17"
 where  = "crates/h3-game/src/computer/artifacts.rs::room"
 reason = "The original's computer player (E31 T2f): the hero's reads its owner's towns change are the engine's hero model's: its Necromancy share (hero_necromancy_power 0x4E3CD0, read uncapped by the codes 6 and 21) is h3_heroes::necromancy's, capped at 1.0 (the Necropolis' Amplifier and Soul Prison since E09 T69a, HER-NEC-001, TWN-NEC-001). Narrowed by E09 T83b: its own morale and luck (hero_morale 0x4E39B0, hero_luck 0x4E36C0) have the Castle's and Rampart's Grail structures' +2 (TWN-GRB-002, h3_game's town::grail::owner_bonuses), as the engine's battles. Handed on to E31 at E09's close (E09 T92, decision 335)"

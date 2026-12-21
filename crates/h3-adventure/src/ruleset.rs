@@ -21,7 +21,8 @@ use core::fmt;
 use core::num::{NonZeroU8, NonZeroU16, NonZeroU32};
 
 use h3_content::{
-    ContentKey, CreatureTypeId, FactionId, PackManifest, ResourceId, Ruleset, SpellId, TerrainId,
+    ContentKey, CreatureTypeId, FactionId, HeroClassId, PackManifest, ResourceId, Ruleset, SpellId,
+    TerrainId,
 };
 use h3_heroes::SpellSources;
 use h3_kernel::hash::hash_of;
@@ -60,10 +61,12 @@ pub use rumours::RumourParams;
 pub use spells::{AdventureSpell, AdventureSpellDef, PORTAL_CHOSEN_FROM, SpellParams};
 use spells::{Bindings, check_spells, compile_spells, compile_visions, hash_spells};
 pub use starting::{
-    BonusResource, BonusResourceDef, MAX_DIFFICULTIES, MAX_SEVENTHS, StartParams, StartParamsDef,
-    StartingResources, StartingResourcesDef,
+    BonusResource, BonusResourceDef, ClassAggressionDef, MAX_AGGRESSION, MAX_DIFFICULTIES,
+    MAX_SEVENTHS, StartParams, StartParamsDef, StartingResources, StartingResourcesDef,
 };
-use starting::{compile_bonus_resource, compile_start_params, compile_starting};
+use starting::{
+    compile_bonus_resource, compile_class_aggression, compile_start_params, compile_starting,
+};
 pub use trades::{
     Altar, AltarDef, AltarFactionDef, AltarScreens, HillFort, MAX_STOCK, Market, MarketScreen,
     WarMachineFactory, WarMachineFactoryDef,
@@ -536,6 +539,9 @@ pub struct AdventurePack {
     pub visions: Vec<ContentKey>,
     /// The starting bonus Resource of the pack's factions (E10 T15a, GAM-BON-003).
     pub bonus_resources: Vec<BonusResourceDef>,
+    /// The aggression of the pack's hero classes (E31 T7d, CPU-SIM-014): read by the computer
+    /// player's fight estimate alone.
+    pub class_aggression: Vec<ClassAggressionDef>,
     /// The object classes a map's object may have without a type, as ranges from the first class
     /// to the last, inclusive (E12 T9, ADV-OBJ-012; E12's increment 1 design note §8): read by the
     /// map import alone.
@@ -590,6 +596,7 @@ impl AdventurePack {
             spells: Vec::new(),
             visions: Vec::new(),
             bonus_resources: Vec::new(),
+            class_aggression: Vec::new(),
             scenery: Vec::new(),
             flat: Vec::new(),
         }
@@ -936,6 +943,14 @@ pub enum AdventureCompileError {
         /// Why.
         reason: &'static str,
     },
+    /// A hero class's aggression is invalid, given twice or a class's the core lacks (E31 T7d,
+    /// CPU-SIM-014).
+    ClassAggression {
+        /// The hero class.
+        class: String,
+        /// Why.
+        reason: &'static str,
+    },
     /// A pack's scenery range is invalid (E12 T9, ADV-OBJ-012): it runs from a higher class to a
     /// lower one, or names a class a range of an enabled pack already names.
     Scenery {
@@ -1030,6 +1045,9 @@ impl fmt::Display for AdventureCompileError {
             Self::BonusResource { faction, reason } => {
                 write!(f, "bonus resource of `{faction}`: {reason}")
             }
+            Self::ClassAggression { class, reason } => {
+                write!(f, "aggression of `{class}`: {reason}")
+            }
             Self::Scenery {
                 pack,
                 class,
@@ -1070,6 +1088,8 @@ pub struct AdventureRuleset {
     visions_creatures: Vec<CreatureTypeId>,
     /// The starting bonus Resource by faction, in faction order (E10 T15a, GAM-BON-003).
     bonus_resources: Vec<(FactionId, BonusResource)>,
+    /// The hero classes' aggression in hundredths, in class order (E31 T7d, CPU-SIM-014).
+    class_aggression: Vec<(HeroClassId, u16)>,
     /// The scenery's classes (E12 T9, ADV-OBJ-012): ranges from the first class to the last,
     /// ascending, adjacent ones merged, so one set has one form.
     scenery: Vec<[u32; 2]>,
@@ -1104,6 +1124,7 @@ struct Tables {
     spells: Bindings,
     visions: BTreeSet<CreatureTypeId>,
     bonus_resources: BTreeMap<FactionId, BonusResource>,
+    class_aggression: BTreeMap<HeroClassId, u16>,
     /// The scenery's ranges so far, by their first class: their last (E12 T9).
     scenery: BTreeMap<u32, u32>,
     /// The flat object types so far (E12 T34a).
@@ -1200,6 +1221,7 @@ impl AdventureRuleset {
             spells: tables.spells.into_iter().collect(),
             visions_creatures: tables.visions.into_iter().collect(),
             bonus_resources: tables.bonus_resources.into_iter().collect(),
+            class_aggression: tables.class_aggression.into_iter().collect(),
             scenery: merged(&tables.scenery),
             flat: tables.flat.into_iter().collect(),
             cast_sources: SpellSources::default(),
@@ -1381,6 +1403,16 @@ impl AdventureRuleset {
             .map(|(_, entry)| entry)
     }
 
+    /// The aggression of the hero class `class` in hundredths (CPU-SIM-014, E31 T7d), if a pack
+    /// names it.
+    pub fn class_aggression(&self, class: HeroClassId) -> Option<u16> {
+        self.class_aggression
+            .binary_search_by_key(&class, |&(c, _)| c)
+            .ok()
+            .and_then(|i| self.class_aggression.get(i))
+            .map(|&(_, hundredths)| hundredths)
+    }
+
     /// The adventure parameters.
     pub const fn params(&self) -> &AdventureParams {
         &self.params
@@ -1481,8 +1513,9 @@ impl CanonicalHash for AdventureRuleset {
     /// whether its heroes sacrifice artifacts, creatures, by faction); since v31 (E12 T9) last
     /// the scenery's merged ranges (their number, then each one's first and last class); since
     /// v36 (E12 T34a) last the flat types (their number, then each handle); since v37 (E24 M6
-    /// T6c1a) last the rumours' parameters (0 for none, else 1 and [`RumourParams`]' hash). The
-    /// core's hash is not part of it: replays record both.
+    /// T6c1a) last the rumours' parameters (0 for none, else 1 and [`RumourParams`]' hash); since
+    /// v38 (E31 T7d) last the hero classes' aggression (their number, then each one's class and
+    /// hundredths, by class). The core's hash is not part of it: replays record both.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u32(ADVENTURE_RULESET_HASH_VERSION);
         h.write_len(self.terrains.len());
@@ -1667,6 +1700,12 @@ impl CanonicalHash for AdventureRuleset {
                 rumours.hash_into(h);
             }
         }
+        // v38 (E31 T7d): the hero classes' aggression.
+        h.write_len(self.class_aggression.len());
+        for (class, hundredths) in &self.class_aggression {
+            class.hash_into(h);
+            h.write_u16(*hundredths);
+        }
     }
 }
 
@@ -1838,6 +1877,9 @@ fn compile_pack(
     }
     for def in &pack.bonus_resources {
         compile_bonus_resource(&scope, def, &mut tables.bonus_resources)?;
+    }
+    for def in &pack.class_aggression {
+        compile_class_aggression(&scope, def, &mut tables.class_aggression)?;
     }
     compile_spells(&scope, &pack.spells, &mut tables.spells)?;
     compile_visions(&scope, &pack.visions, &mut tables.visions)?;

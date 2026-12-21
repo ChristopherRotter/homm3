@@ -6,6 +6,9 @@
 //! beside it the town's capture estimate of the turn's start (`ai_town_capture_sim` 0x428410,
 //! [`captures`]), the first caller of the simulated combat outside the tests.
 //!
+//! Since T7d the hero's own factor is its class's aggression and its draws' ([`Factors`],
+//! CPU-SIM-014): one pair per hero type, drawn once a game and kept with the memory's record.
+//!
 //! The fight estimate's callers are the values (T2h's object value) and the danger map (T2i,
 //! `super::plan`).
 
@@ -19,6 +22,7 @@ use h3_heroes::{
     BattleBonuses, HeroDetails, Necromancy, available_spells, derive_battle_hero,
     gained_experience, max_mana, necromancy, next_level_experience,
 };
+use h3_kernel::Rng;
 use h3_kernel::arith::{DOUBLE_BITS, SINGLE_BITS, SignedX87, X87};
 
 use super::conditions::{self, MUST};
@@ -47,6 +51,67 @@ const CAPTURE_FACTORS: (u32, u32) = (5, 3);
 
 /// Necromancy's bonus on its share (0x426E1D: the f32 0.02).
 const NECROMANCY_BONUS: u32 = 0x3CA3_D70A;
+
+/// A hero's two draws (0x4D890A: `random_between(75, 100)`; 0x4D8935: `random_between(100, 125)`):
+/// what its class's aggression is multiplied with, then divided by.
+const DRAWS: [(u8, u8); 2] = [(75, 100), (100, 125)];
+
+/// A hero class's aggression in hundredths when no pack names it.
+const PLAIN: u16 = 100;
+
+/// The heroes' draws of their fight factors (the original's hero +0x47A, H3API's
+/// aiAggressiveness; CPU-SIM-014): a pair per hero type ([`DRAWS`]) in the core's order, empty
+/// before the memory's first turn. `hero_reset` 0x4D8720 draws them for every hero record of a new
+/// game ([`Self::draw`]), hired and unhired alike, one record a type; no rule of the game reads
+/// one, so they are the policy's, kept with the record of its memory ([`super::start::Record`])
+/// from its first turn's start on, whoever owns the hero then: a hero hired later has its pair
+/// already, a dismissed one keeps it.
+///
+/// The fight estimate reads the asking hero's alone, always the computer's own; its enemy fights
+/// at `enemy_factor`. So neither variant ever wants another player's value, and the pairs of the
+/// heroes the computer does not own say nothing about the game: each computer's memory drew its
+/// own.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(super) struct Factors(pub(super) Vec<[u8; 2]>);
+
+impl Factors {
+    /// The new game's draws (0x4D890A to 0x4D8967, once per hero record in the types' order as
+    /// `game_reset` 0x4BF2C5 resets them): each type's two in a row from `rng`.
+    // rule: CPU-SIM-014
+    pub(super) fn draw(rules: &GameRuleset, rng: &mut Rng) -> Self {
+        let mut one = |(low, high): (u8, u8)| {
+            u8::try_from(rng.range_inclusive(low.into(), high.into())).unwrap_or(high)
+        };
+        let types = rules.core().hero_types().iter();
+        Self(types.map(|_| DRAWS.map(&mut one)).collect())
+    }
+
+    /// Whether `pair` is a type's two draws, each within its bounds ([`DRAWS`]).
+    pub(super) fn drawn(pair: [u8; 2]) -> bool {
+        (pair.iter().zip(DRAWS)).all(|(draw, (low, high))| (low..=high).contains(draw))
+    }
+
+    /// The factor of `hero` (+0x47A, an f32; 0x4D8919 to 0x4D8967): f32(the first draw × its
+    /// class's aggression, an f32) / the second draw, stored as an f32. 1.0 without its pair (no
+    /// turn started: no estimate of a turn asks one).
+    // rule: CPU-SIM-014
+    pub(super) fn of(&self, rules: &GameRuleset, hero: &HeroDetails) -> X87 {
+        let pair = self.0.get(hero.hero_type.index());
+        let class = rules.core().hero_type(hero.hero_type).map(|ty| ty.class);
+        let hundredths = class
+            .and_then(|class| rules.adventure().class_aggression(class))
+            .unwrap_or(PLAIN);
+        let aggression = X87::ratio(hundredths.into(), 100, SINGLE_BITS);
+        pair.zip(aggression)
+            .and_then(|(&[times, over], aggression)| {
+                X87::int(times.into())
+                    .times(aggression)
+                    .round(SINGLE_BITS)
+                    .over(X87::int(over.into()))
+            })
+            .map_or(X87::ONE, |factor| factor.round(SINGLE_BITS))
+    }
+}
 
 /// A hero in a fight: its place and army on the map and its details.
 #[derive(Debug, Clone, Copy)]
@@ -300,9 +365,9 @@ pub(super) fn captures(
 
 /// What a fight of `hero` against `opponent` on `tile` is worth to the computer
 /// (`ai_army_fight_sim` 0x427330; CPU-SIM-012): a simulated combat ([`estimate::run`]) of the
-/// hero's army, its factor its aggressiveness (1.0, `AI-STUB-8`; halved, a double, for the hero
-/// the special goal is to defeat, goal 5), facing the town's walls, against the opponent's army with its
-/// hero, its factor [`enemy_factor`] (a human owner of either hero or of the town); the tile's
+/// hero's army, its factor its own of `factors` ([`Factors::of`], CPU-SIM-014; halved, a double,
+/// for the hero the special goal is to defeat, goal 5), facing the town's walls, against the
+/// opponent's army with its hero, its factor [`enemy_factor`] (a human owner of either hero or of the town); the tile's
 /// special ground and anti-magic garrison for both. A loss is [`LOST`]. A win: the enemy army's
 /// experience points (no hero's 500) grown by the hero's Learning (`gained_experience`, HER-EXP-001)
 /// times their value ([`experience_value`] of the hero's surviving army, truncated), with its
@@ -312,11 +377,11 @@ pub(super) fn captures(
 /// enemy hero, plus 5 000 000 when it is the hero the special goal is to defeat and the goal
 /// counts for the hero's owner, the current player ([`conditions::counts`]), and plus 5 000 000
 /// when it is the hero whose loss is the scenario's (loss 1), each in 32 bits (CPU-SIM-013).
-// rule: CPU-SIM-012, CPU-SIM-013
+// rule: CPU-SIM-012, CPU-SIM-013, CPU-SIM-014
 pub(super) fn fight(
     state: &GameState,
     rules: &GameRuleset,
-    hero: Fighter<'_>,
+    (hero, factors): (Fighter<'_>, &Factors),
     opponent: Opponent<'_>,
     tile: Option<Pos>,
 ) -> i32 {
@@ -337,8 +402,7 @@ pub(super) fn fight(
     let any_human = human(hero.on_map.owner)
         || opponent.hero.is_some_and(|h| human(h.on_map.owner))
         || town_owner.is_some_and(human);
-    // stub: AI-STUB-8
-    let aggressiveness = X87::ONE;
+    let aggressiveness = factors.of(rules, hero.details);
     // The goal's hero fights at half its factor (0x42739F to 0x4273BE: an f64 times 0.5).
     let own_factor = if conditions::goal(state) == Some(Goal::Hero(Some(hero.on_map.id))) {
         aggressiveness.times(X87::ratio(1, 2, DOUBLE_BITS).unwrap_or(X87::ONE))

@@ -297,7 +297,13 @@ fn a_dwellings_value_is_its_guards_fight_and_its_purchase() {
             army: &guards,
             town: None,
         };
-        fight::fight(&state, &rules, fighter, opponent, Some(HUT_AT))
+        fight::fight(
+            &state,
+            &rules,
+            (fighter, &Factors::default()),
+            opponent,
+            Some(HUT_AT),
+        )
     };
     let strong = (big.0.clone(), big.1.clone());
     let won = fought(&strong);
@@ -339,7 +345,13 @@ fn a_captures_value_is_the_fight_the_income_and_the_recruits() {
         army: state.adventure().upper_bar(T1),
         town: Some(T1),
     };
-    let r = fight::fight(&state, &rules, fighter, opponent, Some(tile));
+    let r = fight::fight(
+        &state,
+        &rules,
+        (fighter, &Factors::default()),
+        opponent,
+        Some(tile),
+    );
     let available = i32::from(state.towns().get(T1).unwrap().available(0));
     assert_eq!(available, 15);
     let town = state.towns().get(T1).unwrap();
@@ -390,7 +402,13 @@ fn without_ai_quirk_1_a_capture_counts_a_weeks_growth_only_past_its_seventh_day(
             army: state.adventure().upper_bar(T1),
             town: Some(T1),
         };
-        let r = fight::fight(&state, &rules, fighter, opponent, Some(tile));
+        let r = fight::fight(
+            &state,
+            &rules,
+            (fighter, &Factors::default()),
+            opponent,
+            Some(tile),
+        );
         let value = |cost| {
             ask(&state, &rules, &hero, (&record, &weights), |a| {
                 capture_value(a, T1, (cost, tile))
@@ -775,7 +793,13 @@ fn a_towns_value_by_its_owner() {
         on_map: &hero.0,
         details: &hero.1,
     };
-    let r = fight::fight(&state, &rules, fighter, opponent, Some(tile));
+    let r = fight::fight(
+        &state,
+        &rules,
+        (fighter, &Factors::default()),
+        opponent,
+        Some(tile),
+    );
     let capture = ask(&state, &rules, &hero, (&none, &weights), |a| {
         capture_value(a, T0, (0, tile))
     });

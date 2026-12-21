@@ -23,6 +23,8 @@
 //! fold's place), the two passes' new neighbours, and the join without room among the errands.
 //! Since T3c the middle's builds among the errands (`super::build::Builds`, CPU-TWN-010) and the
 //! day's marks the policy keeps for a computer-only team below Hard ([`Marks`], CPU-TWN-011).
+//! Since T7d the heroes' fight factors' draws in the record (`super::fight::Factors`,
+//! CPU-SIM-014), drawn at its first turn's start and kept for the whole game.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -33,6 +35,7 @@ use h3_kernel::hash::{CanonicalHash, StateHasher, hash_of};
 
 use super::defence::Fold;
 use super::errand::Errand;
+use super::fight::Factors;
 use super::grail::Grail;
 use super::plan::Danger;
 use super::spells::SpellGains;
@@ -134,7 +137,8 @@ pub enum MemoryError {
     Version(u32),
     /// The bytes end early, hold a value outside its range (a tag, a pass, a flag, the done
     /// heroes not in ascending order, a rate's row outside 1 to 10, a record's heroes or towns
-    /// not in ascending order, a threat or a town's count of 0, a danger map past 2^20 tiles or its tiles not in
+    /// not in ascending order, a threat or a town's count of 0, a hero's draw outside its
+    /// bounds, a danger map past 2^20 tiles or its tiles not in
     /// ascending order, past its size or of 0, the overlay's heroes not in ascending order or a
     /// point count of 0, a walk's index past its path or its move's end before the index or past
     /// the path, a walk's phase or outcome code, an errand's routine, step, bar, shape, slot or
@@ -451,7 +455,8 @@ impl Memory {
     /// hero's id u16, the experience weight's f32 bits u32, then the spell gains as i32: one Spell
     /// Power, one round, a Knowledge point, the mana doubled, the mana refilled), the threats (the
     /// hero's id u16, the threat i32, not 0) and the towns' counts (the town's id u16, the count
-    /// u8, not 0); then the selection (u8 0 none, else 1, the hero's id u16 and its danger map:
+    /// u8, not 0); then the heroes' fight factors' draws, their number (u32) and by hero type the
+    /// two (u8 each: 75 to 100, 100 to 125); then the selection (u8 0 none, else 1, the hero's id u16 and its danger map:
     /// its width and height u16 each, its number of tiles u32, then the tiles not 0, their number
     /// u32 and each its index u32, in ascending order, and its danger i32), the overlay (its length
     /// u32, each in ascending hero order the hero's id u16 and the points u32, not 0), the walk
@@ -774,6 +779,10 @@ impl Reader<'_> {
             let [count] = reader.take()?;
             (count != 0).then_some((town, count))
         })?;
+        let mut factors = Vec::new();
+        for _ in 0..u32::from_le_bytes(self.take()?) {
+            factors.push(self.take().filter(|&pair| Factors::drawn(pair))?);
+        }
         let [reserve, means, demand] = arrays;
         Some(Record {
             eyes,
@@ -787,6 +796,7 @@ impl Reader<'_> {
             heroes,
             threats,
             towns,
+            factors: Factors(factors),
             dropped: Dropped(0),
         })
     }
@@ -829,6 +839,10 @@ fn encode_record(out: &mut Vec<u8>, record: &Record) {
     for (town, count) in &record.towns {
         out.extend_from_slice(&town.raw().to_le_bytes());
         out.push(*count);
+    }
+    write_count(out, record.factors.0.len());
+    for pair in &record.factors.0 {
+        out.extend_from_slice(pair);
     }
 }
 

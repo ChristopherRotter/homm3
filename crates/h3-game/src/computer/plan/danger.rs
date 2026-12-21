@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 use h3_adventure::{ComputerSearch, Pos, SearchFog, SearchJumps, SearchMode, SearchStart};
 use h3_contracts::PlayerId;
 
-use super::super::fight::{self, Fighter, Opponent};
+use super::super::fight::{self, Factors, Fighter, Opponent};
 use super::gates::{Gates, Threat};
 use crate::{GameRuleset, GameState};
 
@@ -48,7 +48,8 @@ impl Danger {
 /// (0x526381..0x5263AA, `team_has_human` 0x42B9E0), for each player in order not of the hero's
 /// team (and not defeated: a defeated player's list is empty, its heroes in the pool since E10 T4)
 /// each hero of its list (GAM-HER-003): the fight
-/// estimate of the hero against that hero and its army, at no tile and no town (0x42DEEF); a
+/// estimate of the hero (its own factor of `factors`, CPU-SIM-014) against that hero and its army,
+/// at no tile and no town (0x42DEEF); a
 /// negative one runs that hero's search from its tile (mode 3, in a boat as it is, its day's
 /// maximum as it would start a turn now plus 300 as bound and points, no danger: the
 /// pathfinder's buffer is unset during the map) and every place it reached adds the result to its
@@ -57,7 +58,7 @@ impl Danger {
 pub(in super::super) fn danger_map(
     state: &GameState,
     rules: &GameRuleset,
-    hero: Fighter<'_>,
+    (hero, factors): (Fighter<'_>, &Factors),
 ) -> Danger {
     let adventure = state.adventure();
     let map = adventure.map();
@@ -91,7 +92,7 @@ pub(in super::super) fn danger_map(
             army: &on_map.army,
             town: None,
         };
-        let result = fight::fight(state, rules, hero, opponent, None);
+        let result = fight::fight(state, rules, (hero, factors), opponent, None);
         if result >= 0 {
             continue;
         }

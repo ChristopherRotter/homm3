@@ -28,7 +28,7 @@ use h3_towns::TownRuleset;
 use super::field::Field;
 use super::reach::{Asks, claimed, class_number, jumps, number_of};
 use super::*;
-use crate::computer::fight::{self, Opponent};
+use crate::computer::fight::{self, Factors, Opponent};
 use crate::computer::memory::Plan;
 use crate::computer::objects::Class;
 use crate::computer::objects::tests::{self as fixture, Case, army, kind, object, tile};
@@ -261,11 +261,11 @@ fn the_danger_map_marks_the_reach_of_the_enemies_the_hero_would_not_beat() {
             army: &enemy.army,
             town: None,
         };
-        fight::fight(&state, &rules, hero, opponent, None)
+        fight::fight(&state, &rules, (hero, &Factors::default()), opponent, None)
     };
     assert_eq!(fight_of(BLUE_HERO), -1_000_000_000);
     assert_eq!(fight_of(HeroId::new(2)), -19);
-    let danger = danger_map(&state, &rules, hero);
+    let danger = danger_map(&state, &rules, (hero, &Factors::default()));
     // The lost fight's reach written over, then the small one's added after it; the tiles out
     // of both are 0, off the map too.
     assert_eq!(danger.at(p(2, 2)), -1_000_000_019);
@@ -284,7 +284,11 @@ fn the_danger_map_marks_the_reach_of_the_enemies_the_hero_would_not_beat() {
     });
     let on_map = reordered.adventure().hero(HERO).unwrap();
     let details = reordered.hero(HERO).unwrap();
-    let danger = danger_map(&reordered, &rules, Fighter { on_map, details });
+    let danger = danger_map(
+        &reordered,
+        &rules,
+        (Fighter { on_map, details }, &Factors::default()),
+    );
     assert_eq!(danger.at(p(2, 2)), -1_000_000_000);
     // Without a human on red's team, Easy draws no map; an ally's heroes and a fight won count
     // nothing.
@@ -303,11 +307,15 @@ fn the_danger_map_marks_the_reach_of_the_enemies_the_hero_would_not_beat() {
         });
         let on_map = state.adventure().hero(HERO).unwrap();
         let details = state.hero(HERO).unwrap();
-        let danger = danger_map(&state, &rules, Fighter { on_map, details });
+        let danger = danger_map(
+            &state,
+            &rules,
+            (Fighter { on_map, details }, &Factors::default()),
+        );
         let lost = fight::fight(
             &state,
             &rules,
-            Fighter { on_map, details },
+            (Fighter { on_map, details }, &Factors::default()),
             Opponent {
                 hero: Some(Fighter {
                     on_map: state.adventure().hero(BLUE_HERO).unwrap(),

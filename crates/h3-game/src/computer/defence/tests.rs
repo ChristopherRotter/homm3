@@ -13,6 +13,7 @@ use h3_towns::{BuildingId, TownCommand};
 
 use super::*;
 use crate::computer::errand::{At, Bar, Step};
+use crate::computer::fight::Factors;
 use crate::computer::memory::{Marks, Memory, Pass, Turn};
 use crate::computer::start::tests::{BLUE_HERO, IMP, RED, RED_HERO, T0, both_red, game, rules};
 use crate::computer::start::{self, Record, reaches};
@@ -149,7 +150,7 @@ fn a_town_two_searches_take_is_tested_again_after_the_first_ones_run() {
     assert!(recruits.len() >= 2, "{commands:?}");
 }
 
-// covers: CPU-TWN-006, CPU-TRN-002
+// covers: CPU-TWN-006, CPU-TRN-002, CPU-SIM-014
 #[test]
 fn the_turn_starts_with_its_defence_recruits_then_records_the_start() {
     let rules = rules();
@@ -164,10 +165,13 @@ fn the_turn_starts_with_its_defence_recruits_then_records_the_start() {
         let mut events: Vec<GameEvent> = Vec::new();
         apply(&mut state, &rules, Actor::Player(RED), command, &mut events).unwrap();
     }
-    // The next call ends the fold and records the start on the state the run made, then plays
-    // the first pass.
+    // The next call ends the fold and records the start on the state the run made, the heroes'
+    // fight factors its first call drew kept, then plays the first pass.
     let searched = reaches(&state, &rules, RED);
-    let recorded = start::recorded(&state, &rules, RED, &searched, false);
+    let recorded = Record {
+        factors: Factors::draw(&rules, &mut Rng::for_stream(9, StreamId::AGENT)),
+        ..start::recorded(&state, &rules, RED, &searched, false)
+    };
     let _ = choose(&state, &rules, RED, &mut memory, &mut rng).unwrap();
     let turn = memory.today(1).unwrap();
     assert_eq!((turn.pass, turn.fold.clone()), (Pass::First, None));
