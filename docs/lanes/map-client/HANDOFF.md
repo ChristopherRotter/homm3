@@ -44,7 +44,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-39` (an attack on the waiting seat with no walk in sight to lay it on), `-40` (a hot seat's
   hidden question in no record), `-41` (no clip in the result window over the map); `-31` lifted
   by T6c. Next ids **MCL-Q118**, **MCL-STUB-42**.
-- **Open pull requests** (2026-12-21): T7a's (`map-client/e24-m8-t7a`, docs, the map and the
+- **Open pull requests** (2026-12-21): **#1738** T7a's (`map-client/e24-m8-t7a`, docs, the map and the
   harness's recipes): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
