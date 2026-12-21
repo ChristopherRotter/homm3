@@ -3313,7 +3313,23 @@ A drop is repaired from these files, never from the dropped player's moves.
     won; else GENRLTXT 661, lost**. An ally so wins with it, unless it was eliminated before: that
     one left with the lost screen;
   - **a special victory** (1019) or **loss** (1020) met: each machine tests it for its own viewing
-    player with the network's texts (632 to 654, the team's names; 252, 254, 671, 255), won or lost;
+    player. The machine that met it shows its local text (E27 §5.2); the others the network's
+    (GENRLTXT; the winners' names by `team_names_text` 0x4F1460: "one" when the winning team is one
+    player, "several" else), an OK box each, no picture; the loss's are the local ones (252, 254 or 671, 255):
+
+    | Condition | A teammate's machine (won) | An enemy's, one / several (lost) |
+    |---|---|---|
+    | 0 an artifact | 638 | 632 / 633 |
+    | 1 creatures | 277 | 634 / 635 |
+    | 2 resources | 279 | 636 / 637 |
+    | 3 a town's upgrade | 639 | 640 / 641 |
+    | 4 the Grail's building | 642 | 643 / 644 |
+    | 5 a hero's defeat | 253 | none |
+    | 6 a town's capture | 250 | 251 |
+    | 7 a monster's defeat | 645 | 646 / 647 |
+    | 8 the dwellings | 289 | 648 / 649 |
+    | 9 the mines | 291 | 650 / 651 |
+    | 10 an artifact's transport | 652 | 653 / 654 |
   - **after it on every machine alone** (`game_main` 0x4EF840): the network closed, then the lost
     screen, or the won screen with its own score, the entry and High Scores (E27 §5.3 to §5.6),
     then the main menu. No common result, no way back to the setup.
@@ -3331,7 +3347,7 @@ eliminated before its team's victory gets the lost screen by design (each machin
 ### 8.50 Drops, leaving seats, the game's end: the cases and the design (M8 T8, 2026-12-22)
 
 Two builders in parallel (the seam below): **T8a** the session under play (this part, whole),
-**T8b** leaving and the end (it follows, with the table of the cases). The agent's shape,
+**T8b** leaving and the end (with the table of the cases, after T8a's part). The agent's shape,
 *provisional*, as every design here.
 
 #### The seam
@@ -3534,8 +3550,9 @@ T8a's step 2 defines `Gone` in its first commit, pushed at once, so that T8b mat
 - `turn.rs::record_walks`: a bare walk gives `Steps` with no step, `hero` `usize::MAX`, `seen` none
   (no error for a hero never seen: MCL-Q53 (c)).
 - `timeline.rs::ai_on`, at `ai.walks.pop_front()`: a walk with no step and a battle selects no hero
-  (no `ai_hero`): the switch comes from the screen as it stands, as the original's defender, who
-  gets the battle as a message (1005) and nothing of a walk.
+  (no `ai_hero`): the view centres on the viewer's attacked hero (`Defended::hero`; none: its town at
+  `tile`) and is drawn, then the switch, as the original's defender, who gets the battle as a message
+  (1005) and nothing of a walk (§8.49: `network_battle` selects its attacked hero or town first).
 - `Painter::live_defends` then always finds its walk (its error stays for a record that breaks the
   rule, without the stub's id); `Painter::defended` (a hot seat's record) takes it too.
 - Tests: `tests/engine.rs` (a record's attack from beside after another hero's walk; by a hero never
@@ -3558,3 +3575,195 @@ clients' tests of `h3-map-client`, `h3-map-view`, `h3-battle-client` (the loopba
 one test binary at a time); the runners above; `MCL-STUB-32`, `-38`, `-39` out of `docs/stubs.toml`,
 `-42` in. The label `cross-lane` for `GameSeat::ask_again` alone. No server and no protocol
 change.
+
+#### The cases (T8b's ground; T8a's among them)
+
+*Server today*: `session::game`, `h3-server`'s `whole` (E16 M5, M7; `06-security.md`, "The leaving
+seat"). *Client today*: the window (W, `connect --window`) and the headless seat (H). *Original*:
+§8.49. The last column: the step that closes the gap (a1 to a6 T8a's, b1 to b8 T8b's).
+
+| Case | Server today | Client today | Original | Gap: step |
+|---|---|---|---|---|
+| **Own connection lost**, own turn or waiting | the seat has no holder, nobody told; its turn's timer runs; after `whole_grace_ms` (300 s, counted while another seat is held) handed over | W, H: play ends with an error | 1076: GENRLTXT 329, the program ends | dialed again, told: a2 |
+| … inside a battle, either side | its duel clock runs, then the computer plays its side; the grace as above | the same error; the planned drop waits for the battle's end (`MCL-STUB-32`) | not read there: fights on alone (`MCL-Q147`) | a2, a3 |
+| … a level-up or a decision open | the level-up's own time, then the default; another decision waits for the turn's timer or the grace | the same error | the level-up: the computer picks | the kept client's dialog lives on, its answer goes again: a2; a fresh client: a3 (`MCL-STUB-42`) |
+| **Re-joins within the grace** | `GameJoined`, its record, a fresh snapshot, its clock and turn; `Back` journaled | W, H: planned drops only, by the token in memory | no way back | a1 to a4; a token kept over the program's end: b1 |
+| … its record cut meanwhile | the record begins at the snapshot | W: error (`MCL-STUB-38`); H folds it | — | a4 |
+| **Comes back past the grace** | `Refused { HandedOver }` | error text | — | the reason in a box, then the menu: b5 |
+| **Another seat lost** | nobody told until the hand-over | nothing shows: its turn just lasts | GENRLTXT 470 at once, the computer's at once | b7 (server); until then b2 |
+| **Another seat handed over** (grace or resign) | `PlayerHandedOver` to all; its server's computer plays on; the battle's side too | W: a screen closes for it in its turn (§8.28); no line; H nothing | 470 with its sound | b2 |
+| … it was a side of the viewer's battle | the battle goes on against the computer | W: the moves come | attacker gone: 416, the turn undone; defender gone: 417, won | kept as the server's (`MCL-Q152`); 470 in the battle's log: b2 |
+| **Attacked with no walk in sight**; twice in a turn | tells the battle to its sides | W: error (`MCL-STUB-39`); the second battle lost | the battle at once, the view on the attacked hero | a5; a1 |
+| **Own resign** | `Resign`: handed over at once, `Goodbye { HandedOver }` | nothing sends it | a leaving is one | b1 (H), b5 (W) |
+| **Quits**: Main Menu, Quit in the options | — | W: no options lent; the process ends: as a lost seat | 579, the network closed: the others 470 | b5, `MCL-Q149` |
+| … the window closed, the quit key, a crash | as a lost seat | as a lost seat | the same as a leaving | stays a lost seat (the way back): b1's token |
+| **Save** | every command journaled; `Pause` by the host keeps the game, all told goodbye | W: refused ("saved by its server") | each its own `.GM<n>` | b5, `MCL-Q148` |
+| **Load, Restart** | — | W: Restart → the main menu | disabled | b5 |
+| **The host pauses** | `Goodbye { Paused }` to all; a seat's join resumes; void after 3 days | error text | — | b5 |
+| **The host leaves for good** | the host stays the seat that left: nobody can pause any more | — | 1015: another machine the host, 471 | b7 |
+| **Eliminated**, own | `PlayerDefeated` to all; its commands refused; its seat may stay or go, never handed over | W: its view waits for ever; H idles to the end | 96, then the lost screen; the connection closed | b3, b4; `MCL-Q151` |
+| … another's | the same events | nothing shows | 6 (5 s) or 9 | b3 |
+| **Days without a town** | `LastTownLost`, `DaysLeft` to the owner | nothing shows (`MCL-STUB-4`) | 7; ArrayTxt 128, 129 | b3 |
+| **Won, lost** | `GameOver` last in its command's events, the winner's score its own; verified, archived; the seats leave | W: the view leaves in that pass, over any walk or battle under way; a timed own turn first shows the expiry's box; no words; H: "the game ended: …" | 660 or 661, a special goal's words; then each its own screens | b3, b4, b6 |
+| … allied victory | the winning team's players each a score | the same | the ally's 660 | b4 |
+| … no winner (time out, a special loss) | `winner` none | the same | 255, 252, 254, 671: lost | b4: "a draw" is a loss for all |
+| **The last other human leaves** | the game runs on with computers; the last one's resign ends it (GAM-END-005) | W: goes on | plays on alone | none (b2 tells it) |
+| **The game ends while a seat is away** | gone once no connection is bound: its re-join `NoSuchGame` | — | — | kept a while: b7; else its words: b5 |
+| **The server stops, restarts** | `Goodbye { Shutdown }`; the journal restores the game, its clocks kept | error | — | a2 (dialed until it is back) |
+| … drains | running games play on | nothing to see | — | none |
+| **The game void** (`CommandLimit`), the seat taken elsewhere (`Replaced`) | goodbye | error text | — | b5 |
+
+#### T8b: leaving and the end, smallest first
+
+**Step b1. The headless seat leaves, and its token is kept** (`connect.rs`, a new `h3-map-client`
+module `leaving.rs`).
+
+- `connect --resign <day>`: at its own turn's first pass on or after the day, `Remote::resign`
+  (`ClientMessage::Resign { seq }`: its answer `GameAccepted` with the hand-over, then the goodbye:
+  read as play's answers are, ends in `Gone::HandedOver` with `resigned`); the line `day <d>:
+  resigned`, the session ends well. `--leave <day>`: `Leave`, the line `left`, ends well without the
+  record's check. At every session's good end the client sends `Leave`.
+- `leaving::Seat { address, game, player, token, name }` and `leaving::Seats` (a TOML file,
+  `--seats <file>`, by default beside the pins; read, `keep`, `forget`; mode 0600 on Unix; the token
+  is a secret: never in a report line but today's `the seat's token`): kept at every join with a
+  token, forgotten at a hand-over, a resign and the game's end. `connect --game <id>` without
+  `--token` takes it from there. T7c's list uses the same file.
+- H's report at the end: `the game ended: won` or `lost`, with the result and the score.
+
+**Step b2. A leaving told** (`h3-map-view/src/clock.rs`, `play.rs::heard`, `remote.rs` untouched).
+
+- `Said::Left(String)` (the player's name as the chat names players): GENRLTXT 470 after 54, a
+  system line, its own sample `playexit.wav` (the ledger's row 1343 set; the chat's when it lacks).
+  `Viewed::heard` compares `players[i].human` with the last reading (`Kept::human`, as
+  `Kept::acting`): true before, false now, not the viewer: the line. In a battle hosted: through
+  `Served::said` into its log.
+- `Kept::human` is a field of its own: `Viewed::humans` (§8.28) stays the drop's kept message.
+
+**Step b3. The eliminations' boxes** (`leaving.rs`, `h3-map-view`: `timeline.rs`' host boxes).
+For every live view, a hot seat's too (it lacks them all).
+
+- `leaving::told(&[GameEvent], view, viewer, rules, names) -> Vec<Notice>`, pure, over the events a
+  view was told since its last pass (`Seats::events_since(player, n)`, beside `last_events`):
+
+  | Event | Whose view | Box |
+  |---|---|---|
+  | `LastTownLost` | the viewer, acting (A-55) | GENRLTXT 7, the name, its crest |
+  | `DaysLeft { days }` | the viewer, at its turn's start | ArrayTxt 128 with the days, 129 at 1 |
+  | `PlayerDefeated { NoHeroNoTown }` | the viewer / another | 96, no picture / 6, the crest |
+  | `PlayerDefeated { DaysOut }` | the viewer / another | online 96, a hot seat 9 (A-56) / 9 |
+  | `GameOver` | b4's | |
+
+  Another's box in a network game closes by itself after 5 s (`Notice::ms`: 5 000), a hot seat's
+  waits for its OK.
+- The view shows them by the host: `Replay::say_box(t, box, ms)`, `Loop::say_box`: queued, opened
+  when no box, walk step or battle switch holds the loop (`Told::Host`), closed by OK or its time;
+  kept for the headless check as `Hosted::boxes` (t, the box). The other boxes' machinery, the
+  days' `Told::DaysLeft` at a turn's start included, stays a recording's.
+- `MCL-STUB-4` narrowed to the record player (its reason rewritten: the engine tells the days since
+  E10; a played record's boxes have no place laid yet).
+
+**Step b4. The end as each seat sees it** (`leaving.rs`, `play.rs`, `window.rs`).
+
+- `Ended::Over` (new) from `Viewed::waited`, and `Session::over(&self) -> bool` for the viewer's own
+  turn, once `hot.result()` is told **and the view caught up**: what the record told before is
+  grafted (`Ended::Grew` first), the walks and the battle under way ended (`Replay::idle`), every
+  box of b3 closed. `tick` answers `true` while over (no expiry's box; the timer stopped:
+  `Loop::timer_hold`). Every command is refused (`held_refusal`).
+- Then the end's box, by `leaving::end(result, view, player, online) -> (Option<Notice>, bool)`,
+  the bool whether the viewer won (`result.winner` its team): conquest 660 or 661 (a hot seat: no
+  661); a goal by E27 §5.2's local text for the player who met it (a hot seat: always), §8.49's
+  table for the others, the names and numbers from `GameObservation::conditions`; a loss 252, 254 or
+  671, 255; no human left: none. Its OK leaves the view (`s.leave`), `Ended::Left`.
+- `play::Over` gains `won: bool` (the window's players: online its seat's team, a hot seat any
+  human's); `h3-client`'s `lost_by` becomes `!over.won` (`cross-lane`, the client lane told).
+- **Eliminated** while the game goes on, online (`MCL-Q151` (a)): after its 96 the view leaves,
+  `End::Eliminated { day }` (new): `Leave` sent, the token forgotten, the shell's lost screen. A hot
+  seat's view goes on to the next human as now.
+- `without_turn` keeps its job for a view that never opened.
+- Tests (loopback, `play/tests/end.rs`, a new situation `end.toml`: b8's): Red conquers in its own
+  turn (its battle's result window, then Blue's defeat, 6, then 660, won); Blue in its waiting view
+  (the defended battle to its end, 96, then 661, lost, no expiry's box); three seats, Blue out, Red
+  and Purple go on (Blue's `Eliminated`; Red's 6 closes after 5 s; Purple's chat); a timed own turn
+  at the end; a goal's words for the winner, its ally, an enemy; the time out. The pure functions'
+  own tests for each row.
+
+**Step b5. The options' entries in a server's game** (`dialogs.rs`, `play.rs`, `h3-client`'s
+`in_play.rs`; `cross-lane`: the client lane's dialog).
+
+- `Dialogs::system_options(colour, now)` gains `online: bool`: **Load and Restart disabled** (frame
+  0, no click, no hotkey: as §4.1 of E27's design reads the network game); the rest as is.
+- **Main Menu, Quit**: 579 as now; its OK (`Closed::MainMenu`, `Closed::Quit`) → `Viewed::
+  dialog_closed` → `Remote::resign` first (`MCL-Q149` (a), *provisional*; a defeated or ended
+  seat: `Leave`), its refusal (`WaitingForLevelUp`) a line in the chat and play goes on; then
+  `End::MainMenu` or `End::Quit`. The window closed, the quit key: nothing but the socket's end.
+- **Save** (`MCL-Q148` (b), *provisional*): `Closed::Save` online opens no screen: a question of
+  the client's own (`map.save.host`: "The server keeps this game.  Stop here for everyone and go on
+  another day?", OK, Cancel); OK → `Remote::pause` (`ClientMessage::Pause { seq }`). The host's:
+  every seat's `Goodbye { Paused }`. Another's: the server tells all `GamePauseAsked`: a chat line in
+  each view (`map.save.asked`: "%s asks the host to stop here for today."), once until a command.
+- **A seat gone** (`Online::gone`, T8a): `online_viewed`'s error becomes an end: a box in the view
+  of the last frame, then `End::MainMenu`: `HandedOver` (`map.gone.handed`), `Paused`
+  (`map.gone.paused`: the game kept by the server, join it to go on), `Replaced`, `Void`, a refused
+  re-join (`NoSuchGame`: `map.gone.over`); any other GENRLTXT 329. Never the program's end
+  (MCL-Q115 (b)'s line). Own texts in `clients/text/map/keys.toml` (`clock::OWN_KEYS`' way).
+- Tests: `in_play`'s dialog with `online` (the two disabled, their press nothing); play's `Dialogs`
+  stand-in: each `Closed` online (the host's journal: `HandOver`, `Paused`); a pause asked by the
+  other seat; each `Gone`'s box.
+
+**Step b6. The shell plays a seat** (`h3-client`'s `shell.rs`, `main.rs`; `cross-lane`): `h3-client
+shell --window --online "<connect's arguments>"`: the shell's window, sound and `InPlay` dialogs lent
+to `h3_map_client::connect::play_seat(options, host) -> Result<End, String>` (public: `session`'s
+window path with a host's window), then the shell's own ending: lost, won (the score, the entry,
+High Scores), the main menu. T7e calls the same function from Begin. `play_ended` takes
+`End::Eliminated` as lost. Tests: `play_ended` for each end; a script's run of the shell stays its
+own.
+
+**Step b7. What the server tells and keeps** (`cross-lane` server, a pull request of its own;
+protocol +1 (v152 or the next); nothing of T8a and b1 to b6 waits for it).
+
+- `SeatAway { player, grace_ms: Option<u32> }` and `SeatBack { player }`: a running game's human
+  seat in play lost its connection (the grace left, none without one) or was taken again; to every
+  other held seat, **unnumbered and unrecorded as `Said`** (so a seat's record stays what a replay
+  records), a joiner told those away after its `GameJoined`; never of a defeated or handed-over
+  seat, never which address. In the session: `Viewer::away` (the seats it was told away), compared
+  after each step (`tell_presence(&mut self, out)`, called by `whole`'s loop before `deliver`).
+  The client: chat lines `map.seat.away` ("%s lost the connection.  The computer takes over in %d
+  minutes.") and `map.seat.back`, by `Remote::heard`'s side.
+- **The host's role passes on**: when the host's player is handed over or defeated, to the next
+  human seat in play (index order, wrapping), derived in `apply`, so a restore gets it again (no
+  journal entry); `GameHost { player }`, unnumbered, to every seat: GENRLTXT 471 in the new host's
+  chat, nothing in the others' (the original's).
+- **An ended game stays** for the seats that were away at its end: `close_if_idle` waits
+  `[limits] ended_game_ms` (600 000) while such a seat did not come; its join is answered as any
+  (`GameJoined`, the record with the end).
+- `06-security.md`'s lines (`shared/`): who learns of a seat's absence (every seat of the game; the
+  account and address never), the bound on a client that drops and joins often (the join's own rate
+  limits), the role's rule. Tests: `h3-protocol`'s session tests, `h3-server`'s `tests/whole_leave.rs`.
+
+**Step b8. The runners** (after both builders merged; `clients/map/games/`).
+
+- `end.online.toml`: Red (a town, 2 Angels on (5, 5)), Blue (**no town**, one hero with 5 Pikemen on
+  (8, 5)); a second one, `end-three.online.toml`, with Purple's hero and town far off.
+- `end.online.sh` (headless, `end.online.txt`): day 1 both end their turns; day 2 Red attacks: Blue
+  has no hero and no town: "the game ended: won", "lost"; both records the server's; the archive
+  holds the replay and `h3 adventure verify` takes it.
+- `end.online.window.sh`: Red's shell (`h3-client shell --online`, its keys), Blue's window: Blue's
+  7 at its first End Turn, 128 on day 2 if it plays first (else none), the battle in both, Red's 6
+  and 660, the won screen, the entry, High Scores, the main menu; Blue's 96 and 661, the lost screen,
+  the main menu; the frames exact; the headless check of both views the same.
+- `leave.online.window.sh` (`end-three`): Purple's window by Main Menu and 579's OK: Red's and Blue's
+  470; the server's computer plays Purple on; Blue's Save asks, Red (the host) saves: both back at
+  the main menu with the paused words; both join again from the kept seats, the game goes on.
+- **The exit's run** (`judgement-day.online.window.sh` with `EXIT=1`): two windows, Judgement Day to
+  day 8, Red dropping on day 5 (`--drop 5`), a battle of each kind on the way as its script finds
+  them; the headless one (`judgement-day.online.sh`, already days 1 to 8, Blue's drop on day 5) kept.
+
+**T8b's gates:** `cargo xtask verify --scope map-client --summary --with-original-data`, for b5 and
+b6 the client lane's tests of `h3-client`, for b7 `--scope server`; `docs/exe/sounds.toml` with
+`scripts/exe.py sounds --check`; the runners. **Order:** b1 to b4 beside T8a; b5 needs T8a's `Gone`;
+b6 after b4 and b5; b7 any time; b8 last. **Sounds:** `playexit.wav` (b2); the boxes none; the end's
+screens the shell's as built.
+
+**Left out:** watching on after an elimination (a spectator's view, E24 "Later"); the original's
+undone turn (`MCL-Q152`); a save file of a server's game (its state is the server's alone); T7c's
+list marking a kept or paused game.
