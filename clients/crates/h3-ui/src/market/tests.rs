@@ -814,6 +814,10 @@ fn a_resource_and_an_entry_buy_one_with_the_price_held() {
         ("2250", "1")
     );
     assert_eq!(click(&mut open, TAKE), Answer::Nothing);
+    // Trade held down: a right press holds nothing meanwhile.
+    assert_eq!(open.press(centre(&open, TRADE)), Answer::Changed);
+    assert_eq!(open.right_press(centre(&open, TAKE + 1)), None);
+    assert_eq!(open.release(), Answer::Buy { entry: 0, pay: 6 });
     assert_eq!(click(&mut open, TRADE), Answer::Buy { entry: 0, pay: 6 });
     // The host's stock and treasury after it: the entry sold, the picks cleared, the bargain.
     let mut sold = black().stock;

@@ -290,13 +290,14 @@ fn purchases_texts(
     };
     let offers = (prices.iter())
         .filter_map(|(&(entry, r), &price)| {
-            let artifact = stock.get(entry).copied().flatten()?;
-            let args = Args::new()
-                .text("artifact", &name(artifact))
-                .number("price", i64::from(price))
-                .text("unit", &unit(texts, price))
-                .text("resource", names.get(r).map_or("", String::as_str));
-            Some(((entry, r), texts.text(PURCHASE, &args)))
+            (stock.get(entry).copied().flatten()).map(|artifact| {
+                let args = Args::new()
+                    .text("artifact", &name(artifact))
+                    .number("price", i64::from(price))
+                    .text("unit", &unit(texts, price))
+                    .text("resource", names.get(r).map_or("", String::as_str));
+                ((entry, r), texts.text(PURCHASE, &args))
+            })
         })
         .collect();
     let artifacts = (stock.iter().enumerate())
@@ -695,8 +696,8 @@ impl Open {
         }
         let k = self.window.right_press(point)?;
         if self.window.screen() == Screen::Buy {
-            let artifact = self.window.market().stock.get(k).copied().flatten()?;
-            return Some(Held::Artifact(u32::from(artifact)));
+            let stock = &self.window.market().stock;
+            return (stock.get(k).copied().flatten()).map(|a| Held::Artifact(u32::from(a)));
         }
         self.hero.map(|hero| {
             Held::Creature(At {

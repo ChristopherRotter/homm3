@@ -576,6 +576,17 @@ fn a_black_market_s_window_shows_its_stock_and_prices() {
     );
     assert_eq!(texts.artifacts.get(&2).unwrap(), "Sword");
     assert_eq!(texts.artifacts.get(&1), None);
+    // A sold entry with prices (defensive: the engine lists none) has no offer.
+    if let Some(Decision::Market { market }) = &mut view.decision {
+        market.stock[1].prices = vec![price_one()];
+    }
+    let (shown, texts) = market::of(
+        (&catalogue(), &numbers),
+        &view,
+        market::market(&view).unwrap(),
+    );
+    assert_eq!(shown.prices.get(&(1, 1)), Some(&1));
+    assert_eq!(texts.purchases.get(&(1, 1)), None);
     let hints = texts.hints.get(&2).unwrap();
     assert_eq!((hints.trade.as_str(), hints.ok.as_str()), ("610", "614"));
     assert_eq!(hints.to.get(&3).unwrap(), "613");
