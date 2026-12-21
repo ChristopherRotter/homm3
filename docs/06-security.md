@@ -151,9 +151,11 @@ nobody's team.
   words).
 - **The top level** (3): the stacks' counts, the hall level and the day's income (the gold and
   the silo's resources), to the owner's team, and to a viewer one of whose own heroes on the map
-  has a Visions creature in its army (the AB pack's Rogue) and stands on the level of the town's
-  entrance within its Visions radius (the town part's factor, 3, times the hero's Power, at least
-  3; E09 T8c2), as the original's popup shows them. The garrison by slot (the town screen's,
+  has a Visions creature in its army (the AB pack's Rogue) or, since E12 T29b, a Visions cast at
+  Expert, and stands on the level of the town's entrance within its Visions radius (Visions'
+  effect at Expert, 3, times the hero's Power, at least the adventure part's
+  `visions_min_radius`, 3: one model, `h3_adventure::VisionsReach`; E09 T8c2, E12 T29b), as the
+  original's popup shows them. The garrison by slot (the town screen's,
   which the garrison's `StackChanged` events change) is the owner's team's only.
 - **Never public:** the town's other buildings, its ever-built and forbidden sets, the Escape
   Tunnel and the defender's bonuses; a merge's stacks (the visitor's owner's); a draw's values
@@ -199,7 +201,9 @@ it with builds.
   siege's garrison, the day's start's marks, a new Tavern's raised levels) told to that viewer
   alone as its whole view (`TownChanged`, then the stacks its level shows and its top level's
   income lines; E09 T18b2a, SRV-Q26), so a viewer learns what its own view shows and nothing of
-  another viewer's level. A change of Visions' reach is not told yet (`TWN-STUB-13`).
+  another viewer's level. A change of Visions' reach is told, after the command, by the views
+  whose top level it flips, a flip the step told at its level not told again (E12 T30,
+  `h3_game::visions::Moved`; `TWN-STUB-13` closed).
 
 ### A town's growth, recruitment and the army rows (E09 increment 3)
 
@@ -497,7 +501,8 @@ checks that every change is told.
   `GameSetupError::Adventure`). What a team shares is its members' alone: the explored layer is
   the team's, a viewer sees a hero, town or garrison of its team at the popups' top level (each
   ally's hero's army exact, each slot a command changes told to the allies after it,
-  `HeroStackSeen`), a visit's knowledge is the team's where the original's tile bits are
+  `HeroStackSeen`; since E12 T32 the quick view's, `HeroGlanced`), a visit's knowledge is the
+  team's where the original's tile bits are
   (`ObjectKnown`, each ally told part by part). While a meeting with an ally's hero is open its
   visitor's owner sees that hero whole with its army (`MeetingPartSeen`) and, since E24 M6
   T4b3a (protocol v133), its facts as its owner has them (`GameFacts`), as the exchange screen's
@@ -628,36 +633,56 @@ E12 T12, accepted at ADV-Q73; built by T13b to T19 and audited by T20 (as built 
 ### The information objects and the four spells (E12 increment 3)
 
 ADR-0015 point 4, ADR-0016 points 3 to 6, ADR-0017 points 2, 8, 10 (E12 decisions 15 to 21, 59 to
-66; the design note `epics/E12-design.md` §36 to §50; rules ADV-INF-001 to -012). Designed in E12
-T21, accepted at ADV-Q75; to be built by T24 to T34 and audited by T35.
+77; the design note `epics/E12-design.md` §36 to §50; rules ADV-INF-001 to -012). Designed in E12
+T21, accepted at ADV-Q75; built by T24a to T34c and audited by T35 (as built below).
 
 - **The Eye's visit** tells its visitor's owner a message only (`MessageRead`, by type); every
   other viewer sees the step.
 - **The Hut's visit** reveals a radius-10 disk around every Eye (both levels) to the visitor's
-  team, as an observatory's; the count of new tiles (`TilesRevealed`) to the visitor's owner
-  alone.
+  team, as an observatory's; the count of tiles new to the team beyond the step's own scouting
+  (`TilesRevealed`, 0 too) to the visitor's owner alone (the ally's view gains the disks'
+  objects, as any reveal of the team's).
 - **The Cover's visit** removes a radius-20 disk around it from every other team's explored
   tiles, then every player's owned things re-reveal for their teams; each team that lost tiles is
-  told its own (`TilesHidden`), and a viewer's lost hero, objects and garrisons leave its view
-  (the grids compared after every command). The other teams learn the Cover's place from their
-  lost tiles, as in the original.
-- **The day levels** of Visions and Disguise are the owner's alone (its own view); every other
-  viewer sees only their effects.
-- **The monster query** is validated against the trusted actor (its own hero on the map, a
-  wandering monster it sees, a tile in the hero's Visions reach): the count, the answer (which
+  told its own (`TilesHidden`, inside a move or a held visit's rest), and a viewer's lost hero,
+  objects and garrisons leave its view (the grids compared after every command, a move's loss
+  exactly the told one, E12 T27a). The other teams learn the Cover's place from their lost tiles,
+  as in the original.
+- **The day levels** of Visions and Disguise are the owner's alone (its own view,
+  `DaySpellsChanged`); every other viewer sees only their effects.
+- **The monster query** (`GameQuery::Monster`, `h3_game::monster_glance`) is validated against the
+  trusted actor (a player; its own hero on the map; a wandering monster on the tile that it sees,
+  explored or on the fringe; the tile in the hero's Visions reach): the count, the answer (which
   bounds the monster's aggression and tells its flee flag) and the price to that player alone;
-  every failure the same `None`; nothing changes (A-70 as `ADV-QUIRK-82` says).
-- **The quick view** of another player's hero: level 1 (the creatures packed, each count's size
-  word) to every viewer that sees the hero; level 2 (each count, the primary skills, the spell
-  points, morale and luck) to its owner's team and to a viewer whose hero with Visions 2 or more
-  holds its tile; never the details (experience, secondary skills, artifacts, spells).
-- **Disguise** replaces the shown types and counts for every other team's viewer, and for allies
-  under `ADV-QUIRK-83`; the owner's views stay true; the facts are not disguised.
+  every failure the same `None`; no turn check (a look), nothing changes, nothing is recorded
+  (A-70 as `ADV-QUIRK-82` says).
+- **The quick view** of another player's hero (`HeroQuickView`): level 0 (nothing) on a tile the
+  viewer has not explored, the fringe's too; level 1 (the creatures packed, each count's size
+  word) to every other viewer that sees the hero; level 2 (each count, the primary skills, the
+  spell points, morale and luck) to its owner's team and to a viewer whose hero with Visions 2 or
+  more holds its tile; never the details (experience, secondary skills, artifacts, spells). Told
+  to that viewer alone (`HeroGlanced` and a `HeroStackGlanced` per stack) when it changes.
+- **Disguise** replaces the shown types and, from Advanced, the counts (0) for every other team's
+  viewer, and for allies under `ADV-QUIRK-83`, the team's army by slot then withheld; an ally whose
+  open meeting holds the hero sees it true, as its exchange screen; the owner's views stay true;
+  the facts are not disguised. The player's world (E31) takes a disguised view as shown and a
+  count of 0 as unknown (its army guessed from the type, from the view alone): both E12 T33's
+  calls, confirmed by the user at T35.
 - **Visions' top level** (an Expert cast, or a Visions creature) gives a town's and a map
-  garrison's top-level view within reach of its entrance; its gain and its loss are told.
-- **View Earth and View Air** tell the caster's owner alone, once, the unexplored entrances of
-  their kinds by mastery (piles, mines, the ground at Expert Earth; artifacts, heroes, towns) with
-  their owners, never which hero, faction or amount; nothing is kept (no explored tile).
+  garrison's top-level view within reach of its entrance; its gain and its loss are told by the
+  views they flip (`TWN-STUB-13` closed).
+- **View Earth and View Air** tell the caster's owner alone, at every cast, the world view of the
+  tiles its team has not explored (the fringe's included): their kinds by mastery (piles, mines
+  and abandoned mines; artifacts but Spell Scrolls, heroes, towns) with their owners, never which
+  hero, faction or amount, an abandoned mine never its drawn resource (`ADV-QUIRK-87`). Expert View
+  Earth also shows the ground (terrain, road, river) of every such tile and the flat typed objects
+  with such a tile (E12 decision 73), with the host map's pictures of those tiles (decision 77). A
+  hero on an object's entrance stands for the tile under `ADV-QUIRK-88` (`fix-optional`, on in
+  `faithful`: the hero's symbol from Advanced View Air, never the object beneath, as the original
+  reads the tile's class, D-99; `strict-fixed` shows both); an empty boat never lies on an
+  entrance. The engine's event is a head (`WorldViewed`); the session builds the view after the
+  command for that viewer alone (decision 76). Nothing is kept (no explored tile, the state's hash
+  unchanged); `ADV-STUB-19` closed.
 - **The import** (Untrusted files) refuses a subclass past 0 of the three classes by the host,
   before any player (`ImportError::Subclass`).
 
