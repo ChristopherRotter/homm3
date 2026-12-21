@@ -34,6 +34,7 @@
 //! engine's stock as it opened (`stock` and seven artifact numbers, -1 for an entry sold) for the
 //! harness to write into the original's market.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -44,12 +45,13 @@ use h3_game::{Actor, NoopSink};
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
 use h3_map_view::creature::{self as stack, At, HERO_SCREEN, Sources};
+use h3_map_view::gained;
 use h3_map_view::hero::{Told, engine_worn};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::market::{self, After, Answer, Held, Open, Sale};
 use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::map::game::{command_to_engine, observe, reject};
-use h3_protocol::wire::game::{GameCommand, MarketScreen, TownCommand};
+use h3_protocol::wire::game::{GameCommand, HeroDetails, Manage, MarketScreen, TownCommand};
 use h3_render::Bugs;
 use h3_ui::edit::{self, Scan};
 use h3_ui::market as ui;
@@ -305,6 +307,11 @@ struct Run<'a> {
     begun: &'a mut Begun,
     lines: Vec<String>,
     kit: Kit<'a>,
+    /// The combinations asked of (E24 M6 T6h, design-m6 §6.48; the situations' maps are SoD's),
+    /// the one whose question is over the window and those to assemble at the close.
+    remembered: BTreeSet<u32>,
+    asked: Option<u32>,
+    assembles: Vec<u32>,
 }
 
 /// What a right press's creature dialog or artifact's box is laid out with: the map client's
@@ -321,31 +328,71 @@ struct Kit<'a> {
 
 impl Run<'_> {
     /// `answer` played through: a command applied by the engine and the window given its view
-    /// after it, an OK box laid out over the window; whether the window closed.
+    /// after it, a box laid out over the window (since E24 M6 T6h a purchase's combination
+    /// question before the window shows the purchase, its yes' assembly the engine's at the
+    /// close); whether the window closed.
     fn play(&mut self, open: &mut Open, answer: Answer) -> Result<bool, String> {
         let command = match answer {
             Answer::Command(command) => command,
             Answer::Told(text) => {
-                let kit = &self.kit;
-                let laid = crate::hero::told_box(
-                    (kit.archives, &kit.layout.message, kit.art, kit.catalogue),
-                    (&Told::plain(text), Style::Ok),
-                    (0, Bugs::Original),
-                )
-                .ok_or("no box of the window's refusal")?;
-                open.tell(laid);
+                self.tell(open, &Told::plain(text), Style::Ok)?;
+                return Ok(false);
+            }
+            Answer::Asked(yes) => {
+                let whole = self.asked.take().filter(|_| yes);
+                self.assembles.extend(whole);
+                open.after(&self.begun.view);
                 return Ok(false);
             }
             Answer::Nothing | Answer::Changed => return Ok(false),
         };
         self.lines.push(format!("command {command:?}"));
-        let after = if let Some(why) = self.apply(command)? {
+        let before = self.details();
+        if let Some(why) = self.apply(command)? {
             self.lines.push(format!("refused {why}"));
-            open.refused(&self.begun.view)
-        } else {
-            open.after(&self.begun.view)
-        };
-        Ok(after == After::Closed)
+            return Ok(open.refused(&self.begun.view) == After::Closed);
+        }
+        let core = self.begun.rules.core();
+        let gain = before.zip(self.details());
+        let done = gain.map(|(b, a)| gained::completed(core, (&b, &a), &mut self.remembered));
+        if let Some(done) = done.and_then(|mut done| done.pop()) {
+            self.asked = Some(done.whole);
+            let told = h3_map_view::hero::assembly(self.kit.catalogue, done.whole);
+            self.tell(open, &told, Style::OkCancel)?;
+            return Ok(false);
+        }
+        if open.after(&self.begun.view) != After::Closed {
+            return Ok(false);
+        }
+        for whole in std::mem::take(&mut self.assembles) {
+            let hero = self.begun.hero;
+            let at = (self.details())
+                .and_then(|d| gained::part_at(self.begun.rules.core(), &d, whole))
+                .ok_or_else(|| format!("no part of {whole} worn"))?;
+            let manage = Manage::Assemble { hero, at };
+            if let Some(why) = self.apply(GameCommand::Manage { manage })? {
+                self.lines.push(format!("refused {why}"));
+            }
+        }
+        Ok(true)
+    }
+
+    /// The hero's details in the engine's view.
+    fn details(&self) -> Option<HeroDetails> {
+        gained::details(&self.begun.view, self.begun.hero).cloned()
+    }
+
+    /// The box `told` of `style` over `open`, in Red's colours, centred.
+    fn tell(&self, open: &mut Open, told: &Told, style: Style) -> Result<(), String> {
+        let kit = &self.kit;
+        let laid = crate::hero::told_box(
+            (kit.archives, &kit.layout.message, kit.art, kit.catalogue),
+            (told, style),
+            (0, Bugs::Original),
+        )
+        .ok_or("no box of the window's")?;
+        open.tell(laid);
+        Ok(())
     }
 
     /// The box of `artifact` (`artifact_box` 0x4D9A00, a popup at y 28, in Red's colours; a Spell
@@ -615,6 +662,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
             archives: &archives,
             batch: &mut batch,
         },
+        remembered: BTreeSet::new(),
+        asked: None,
+        assembles: Vec::new(),
     };
     let closed = play(&mut open, &mut run, &options.inputs)?;
     lines.append(&mut run.lines);

@@ -80,6 +80,7 @@ use crate::timeline::Sighted;
 
 mod after;
 mod creatures;
+mod gains;
 mod hover;
 mod panels;
 mod played;
@@ -87,6 +88,7 @@ pub mod visits;
 
 pub use after::town_after;
 pub use creatures::{Creatures, NONE};
+pub use gains::Gained;
 pub use panels::portal_towns;
 
 pub use played::{

@@ -1,0 +1,290 @@
+//! The combinations' questions of play's gains (E24 M6 T6h, `docs/epics/E24-design-m6.md` §6.48;
+//! `MCL-STUB-111` lifted): what the original's `hero_give_artifact` 0x4E3070 asks in SoD of an
+//! equipped part that completes its combination, where the viewer's hero gained it.
+//!
+//! - **What was gained** is the engine's: the hero's details in the session's view before a
+//!   command and after it (`h3_map_view::gained::completed`), the player's memory the session's
+//!   (`Session::combinations`, the hero screens').
+//! - **On the map** ([`Gains`]): a walk's visit, an answer's reward, a guards' battle's rest and
+//!   Space's visit: the question is posed in the visit the view shows, after its boxes (before
+//!   the artifacts' box of Pandora's rewards), hosted: its answer play's, then the visit's rest.
+//!   A visit the view tells nothing of (a Wagon's) shows the question alone.
+//! - **Its yes** the engine's assembly (`Manage::Assemble`, at the part's worn position): at once,
+//!   or while the engine holds a decision open (a market's window, a level-up) once it is closed
+//!   ([`Assemblies`]); a refusal is told in play's report, the parts kept.
+//!
+//! *Provisional* (the agent's): the assembly held back while a decision is open shows nothing
+//! else than the original's (no window over the map shows the hero's worn artifacts then).
+
+use h3_map_view::finds::HeroShown;
+use h3_map_view::gained::{self, Completed};
+use h3_map_view::reach::Pick;
+use h3_map_view::timeline::{Answer, Found, Move, Question, Start};
+use h3_protocol::wire::game::{GameCommand, HeroDetails, Manage};
+
+use crate::paint::Painter;
+use crate::window::Session;
+
+/// The details of the viewer's hero `hero` as the session holds them, in SoD alone (the
+/// original's test of the map's version, 0x4E30AB).
+fn details(s: &dyn Session, hero: u16) -> Option<HeroDetails> {
+    if !s.sod() {
+        return None;
+    }
+    gained::details(&s.view()?, hero).cloned()
+}
+
+/// The viewer's hero whose gain is awaited, with its details before the command that may give it.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Before(Option<(u16, HeroDetails)>);
+
+impl Before {
+    /// Hero `hero`'s details in the session now.
+    pub(crate) fn of(s: &dyn Session, hero: Option<u16>) -> Self {
+        Self(hero.and_then(|hero| Some((hero, details(s, hero)?))))
+    }
+
+    /// The combinations the hero's gain since completes, each asked once by the session's memory,
+    /// which keeps them; the next gain is told against its details now.
+    pub(crate) fn asked(&mut self, s: &mut dyn Session) -> Vec<Completed> {
+        let Some((hero, before)) = &mut self.0 else {
+            return Vec::new();
+        };
+        let Some(after) = details(&*s, *hero) else {
+            return Vec::new();
+        };
+        let mut remembered = s.combinations();
+        let done = gained::completed(s.rules().core(), (before, &after), &mut remembered);
+        s.remember(remembered);
+        *before = after;
+        done
+    }
+}
+
+/// The assemblies a yes asked for, not played yet: the engine takes none while it holds a decision
+/// of the viewer's open.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Assemblies(Vec<(u16, u32)>);
+
+impl Assemblies {
+    /// Combination `whole`'s assembly on hero `hero`.
+    pub(crate) fn add(&mut self, hero: u16, whole: u32) {
+        self.0.push((hero, whole));
+    }
+
+    /// Those waiting played by the session `s` at the host's `now`, a line each into `lines`;
+    /// nothing while a decision is open.
+    ///
+    /// # Errors
+    /// The session's.
+    pub(crate) fn play(
+        &mut self,
+        s: &mut dyn Session,
+        now: u64,
+        lines: &mut Vec<String>,
+    ) -> Result<(), String> {
+        if self.0.is_empty() || s.decision().is_some() {
+            return Ok(());
+        }
+        for (hero, whole) in core::mem::take(&mut self.0) {
+            let at = details(&*s, hero).and_then(|d| gained::part_at(s.rules().core(), &d, whole));
+            let refused = match at {
+                Some(at) => s.manage(
+                    now,
+                    GameCommand::Manage {
+                        manage: Manage::Assemble { hero, at },
+                    },
+                )?,
+                None => Some("no part of it worn".into()),
+            };
+            lines.push(match refused {
+                None => format!("the combination {whole} assembled"),
+                Some(why) => format!("the combination {whole}'s assembly refused: {why}"),
+            });
+        }
+        Ok(())
+    }
+}
+
+/// A question posed in a visit the map shows: its number among its visit's questions, the hero,
+/// the combination and the visit's rest, its answer's.
+#[derive(Debug, Clone)]
+struct Due {
+    nth: u8,
+    hero: u16,
+    whole: u32,
+    rest: Answer,
+}
+
+/// Where a gain's question goes in what the view shows of its visit.
+pub(crate) enum Shown<'a> {
+    /// A visit's find, after its boxes.
+    Found(&'a mut Found),
+    /// An answer's or a battle's rest, after its boxes, or before the box that shows the artifact
+    /// where the original gives it before (`true`: Pandora's rewards, `grant_rewards`).
+    Answer(&'a mut Answer, bool),
+}
+
+/// The gains of the map's visits in play: the hero's details before the command, the questions
+/// posed and not answered yet, the assemblies waiting and how many questions were posed.
+#[derive(Debug, Default)]
+pub(crate) struct Gains {
+    before: Before,
+    due: Vec<Due>,
+    assemblies: Assemblies,
+    posed: u8,
+}
+
+impl Gains {
+    /// A command of hero `hero` about to be played at the host's `now`: its details kept, an
+    /// assembly that waited for a decision's close played first (told into `lines`).
+    ///
+    /// # Errors
+    /// The session's.
+    pub(crate) fn begin(
+        &mut self,
+        s: &mut dyn Session,
+        hero: Option<u16>,
+        (now, lines): (u64, &mut Vec<String>),
+    ) -> Result<(), String> {
+        self.assemblies.play(s, now, lines)?;
+        self.before = Before::of(&*s, hero);
+        self.due.clear();
+        Ok(())
+    }
+
+    /// The assemblies waiting played if the engine takes them now ([`Assemblies::play`]).
+    ///
+    /// # Errors
+    /// The session's.
+    pub(crate) fn assemble(
+        &mut self,
+        s: &mut dyn Session,
+        (now, lines): (u64, &mut Vec<String>),
+    ) -> Result<(), String> {
+        self.assemblies.play(s, now, lines)
+    }
+
+    /// The questions of what the command gave, posed in what the view shows of it, `shown`.
+    ///
+    /// # Errors
+    /// A box that does not lay out.
+    pub(crate) fn pose(
+        &mut self,
+        painter: &mut Painter<'_>,
+        s: &mut dyn Session,
+        shown: Shown<'_>,
+    ) -> Result<(), String> {
+        let Some(hero) = self.before.0.as_ref().map(|(hero, _)| *hero) else {
+            return Ok(());
+        };
+        let mut place = Some(shown);
+        for Completed { whole, part } in self.before.asked(s) {
+            let nth = gained::FIRST | self.posed;
+            self.posed = (self.posed + 1) % gained::FIRST;
+            let question = painter.assembly_question(whole, Some(nth))?;
+            let mut rest = Answer::default();
+            let ask = |left: Answer| -> Question {
+                rest = left;
+                question
+            };
+            match (place.take(), self.due.last_mut()) {
+                (Some(Shown::Found(found)), _) => gained::pose_find(found, ask),
+                (Some(Shown::Answer(answer, granted)), _) => {
+                    let at = if granted {
+                        painter.reward_of(answer, part)
+                    } else {
+                        usize::MAX
+                    };
+                    gained::pose(answer, at, ask);
+                }
+                // A second combination of the same gain: asked as the first closes.
+                (None, Some(before)) => gained::pose(&mut before.rest, 0, ask),
+                (None, None) => return Ok(()),
+            }
+            self.due.push(Due {
+                nth,
+                hero,
+                whole,
+                rest,
+            });
+        }
+        Ok(())
+    }
+
+    /// The questions of what the walk gave, posed in its visit's find among `found`, its new
+    /// finds, or alone at its end where the view tells nothing of the visit: `walk` its last
+    /// move and its place among the walks.
+    ///
+    /// # Errors
+    /// A box that does not lay out.
+    pub(crate) fn walk(
+        &mut self,
+        painter: &mut Painter<'_>,
+        s: &mut dyn Session,
+        (walk, found): ((&Move, usize), &mut Vec<Found>),
+    ) -> Result<(), String> {
+        let plain = |f: &&mut Found| f.fight.is_none() && f.ask.is_none();
+        if let Some(found) = found.iter_mut().rev().find(plain) {
+            return self.pose(painter, s, Shown::Found(found));
+        }
+        let (moved, k) = walk;
+        let stop = moved.stops.unwrap_or(moved.tiles.len());
+        let end = stop.checked_sub(1).and_then(|at| moved.tiles.get(at));
+        if let (true, Some(&end)) = (found.is_empty(), end) {
+            let mut alone = gained::alone(end, k);
+            self.pose(painter, s, Shown::Found(&mut alone))?;
+            found.extend(alone.ask.is_some().then_some(alone));
+        }
+        Ok(())
+    }
+
+    /// The question `nth` of a visit answered with `pick` at the host's `now`: a yes' assembly
+    /// played (or kept until the open decision closes), then what the visit still shows, the
+    /// hero's status after it; none where the question is no gain's.
+    ///
+    /// # Errors
+    /// The session's.
+    pub(crate) fn answer(
+        &mut self,
+        s: &mut dyn Session,
+        (nth, pick): (u8, Pick),
+        (now, lines): (u64, &mut Vec<String>),
+    ) -> Result<Option<Answer>, String> {
+        let Some(at) = self.due.iter().position(|due| due.nth == nth) else {
+            return Ok(None);
+        };
+        let Due {
+            hero,
+            whole,
+            mut rest,
+            ..
+        } = self.due.remove(at);
+        let yes = pick == Pick::Yes;
+        lines.push(format!(
+            "the combination {whole}'s question answered {}",
+            if yes { "yes" } else { "no" }
+        ));
+        if yes {
+            self.assemblies.add(hero, whole);
+            self.assemblies.play(s, now, lines)?;
+            let now_shown = s.facts(hero).map(|facts| HeroShown::of(&facts));
+            for gain in [&mut rest.gain, &mut rest.after] {
+                if gain.shown.is_some() {
+                    gain.shown = now_shown;
+                }
+            }
+        }
+        Ok(Some(rest))
+    }
+}
+
+/// Whether the hosted answer of `start` that began `battle` is Pandora's Box's (its rewards the
+/// battle's rest's, [`Painter::grants`]).
+pub(crate) fn of_battle(start: &Start, battle: u32, painter: &Painter<'_>) -> bool {
+    let began = |a: &Answer| a.fight.as_ref().is_some_and(|f| f.battle == battle);
+    let answers = start.host.iter().flat_map(|h| &h.answers);
+    (answers.into_iter().find(|(_, a)| began(a)))
+        .and_then(|(key, _)| start.finds.get(key.find))
+        .is_some_and(|found| painter.grants(found))
+}

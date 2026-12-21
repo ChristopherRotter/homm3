@@ -56,7 +56,7 @@ use h3_map_view::timeline::{
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
 use h3_map_view::town::visit;
-use h3_map_view::{clock, engine, shipyard, status, timeline, turn};
+use h3_map_view::{clock, engine, gained, shipyard, status, timeline, turn};
 use h3_protocol::wire::game::{Decision, GameEvent, OfferKind};
 use h3_render::Bugs;
 use h3_render::screen::{Screen, Widening};
@@ -171,6 +171,8 @@ pub struct Played {
     /// Since E24 M7 T8b: what the game's start fired (`engine::Played::opening_fired`); play's
     /// first day's boxes ([`Painter::opening_starts`]).
     pub opening: Vec<Fired>,
+    /// Since E24 M6 T6h: its gains' combination questions (`engine::Played::gains`).
+    pub gains: Vec<engine::Gained>,
 }
 
 /// The record's start (`engine::start`) with its turns' starts as the `turn` tables, and its
@@ -235,6 +237,7 @@ pub fn played_of(
         told: game.told,
         fired: game.fired,
         opening: game.opening_fired,
+        gains: game.gains,
     })
 }
 
@@ -449,12 +452,16 @@ pub fn for_sequence<'a>(
     // its visits (E24 M4 T4b1).
     let hover = painter.hover()?;
     let finds = match &played {
-        Some(p) => painter.record_finds(
-            Some(&raw),
-            (&p.visits, &p.levels, &p.moves),
-            hover.as_deref(),
-            None,
-        )?,
+        Some(p) => {
+            let mut finds = painter.record_finds(
+                Some(&raw),
+                (&p.visits, &p.levels, &p.moves),
+                hover.as_deref(),
+                None,
+            )?;
+            painter.record_gains(&mut finds, p)?;
+            finds
+        }
         None => painter.finds(&raw, hover.as_deref())?,
     };
     let town = painter.town()?;
@@ -1032,6 +1039,8 @@ pub(crate) fn answer_fight(
 const MONSTER_CLASS: u32 = 54;
 /// An event's (E24 M5 T6e2: its guards' battle told as a find).
 const EVENT_CLASS: u32 = 26;
+/// Pandora's Box's (E24 M6 T6h: its rewards' artifact given before its box).
+const PANDORA_CLASS: u32 = 6;
 
 /// The object the first of `answers` that takes one off the map takes, by the record's
 /// `ObjectRemoved` (`engine::visits::removed`: its anchor's object on the mouse-over's tiles
@@ -1292,12 +1301,13 @@ fn played_start<'a>(
         .map_err(|e| format!("{label}: {e}"))?;
     let hover = painter.hover()?;
     // Its visits' finds, each with its level-ups (E24 M4 T6, R2-3: none by the thresholds).
-    let finds = painter.record_finds(
+    let mut finds = painter.record_finds(
         file,
         (&played.visits, &played.levels, &played.moves),
         hover.as_deref(),
         None,
     )?;
+    painter.record_gains(&mut finds, played)?;
     let town = painter.town()?;
     let start = Start {
         view,
@@ -2979,6 +2989,93 @@ impl<'a> Painter<'a> {
             pictures: price.map(gold).into_iter().collect(),
         };
         self.told_in(&told, Style::OkCancel)
+    }
+
+    /// The question of combination `whole`'s assembly after a gain (E24 M6 T6h, design-m6 §6.48:
+    /// GENRLTXT 733 with its picture, `h3_map_view::hero::assembly`, style 2, centred), its
+    /// answers play's (`hosted`, its place among its visit's questions) or none built.
+    ///
+    /// # Errors
+    /// The box's fonts or the artifacts' DEF are not decoded.
+    pub(crate) fn assembly_question(
+        &mut self,
+        whole: u32,
+        hosted: Option<u8>,
+    ) -> Result<Question, String> {
+        let said = h3_map_view::hero::assembly(&self.assets.tables.texts, whole);
+        let told = Told {
+            text: said.text,
+            pictures: said.picture.into_iter().collect(),
+        };
+        Ok(Question {
+            asked: self.told_in(&told, Style::OkCancel)?,
+            chooses: false,
+            yes: None,
+            no: None,
+            attacker: None,
+            second: None,
+            hosted,
+            window: false,
+            shipyard: None,
+        })
+    }
+
+    /// The box of `answer` (a reward's) that shows artifact `part` (`gained::shows_at`).
+    pub(crate) fn reward_of(&self, answer: &Answer, part: u32) -> usize {
+        let def = &self.assets.tables.map.finds.artifacts;
+        gained::shows_at(answer.boxes.iter().map(|(b, _)| &**b), def, part)
+    }
+
+    /// Whether `found` is Pandora's Box's visit, whose rewards' artifacts are given each before
+    /// the box that shows it (`grant_rewards` 0x49FA90, design-m6 §6.48).
+    pub(crate) fn grants(&self, found: &Found) -> bool {
+        (found.blocks.and_then(|o| self.art.objects.get(o)))
+            .and_then(|object| self.art.templates.get(object.template))
+            .is_some_and(|template| template.class == PANDORA_CLASS)
+    }
+
+    /// A record's gains' questions (`Played::gains`, E24 M6 T6h, design-m6 §6.48) posed in its
+    /// visits' `finds`, each with the record's answer alone (another refused); a visit's first
+    /// alone (*provisional*: a second combination of one gain is not shown), an answer's its
+    /// first answer's.
+    fn record_gains(&mut self, finds: &mut [Found], played: &Played) -> Result<(), String> {
+        let mut posed = None;
+        for g in &played.gains {
+            let walk = played.visits.get(g.visit).map(|v| v.walk);
+            let Some(found) = finds.iter_mut().find(|f| f.walk == walk) else {
+                continue;
+            };
+            if posed.replace(g.visit) == Some(g.visit) {
+                continue;
+            }
+            let mut question = self.assembly_question(g.completed.whole, None)?;
+            let granted = self.grants(found);
+            let answered = |rest: Answer| {
+                let own = if g.yes {
+                    &mut question.yes
+                } else {
+                    &mut question.no
+                };
+                *own = Some(rest);
+                question
+            };
+            match (g.answer, &mut found.ask) {
+                (None, None) => gained::pose_find(found, answered),
+                (Some(0), Some(asked)) => {
+                    let kept = [&mut asked.yes, &mut asked.second, &mut asked.no];
+                    if let Some(answer) = kept.into_iter().flatten().next() {
+                        let at = if granted {
+                            self.reward_of(answer, g.completed.part)
+                        } else {
+                            usize::MAX
+                        };
+                        gained::pose(answer, at, answered);
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(())
     }
 
     /// The pictures, DEFs and fonts of `dialog`'s items decoded (E24 M8 T6c: a hidden battle's

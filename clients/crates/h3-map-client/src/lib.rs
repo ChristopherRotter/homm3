@@ -37,6 +37,7 @@ pub mod connect;
 pub mod creature;
 mod dialogs;
 mod files;
+mod gain_play;
 pub mod gate;
 pub mod hall;
 pub mod held;

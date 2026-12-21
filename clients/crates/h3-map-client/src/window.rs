@@ -84,6 +84,7 @@ use crate::book_play;
 use crate::cast_play;
 use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
+use crate::gain_play::{self, Gains, Shown};
 use crate::hero_play;
 use crate::market_play;
 use crate::meeting_play;
@@ -1870,6 +1871,8 @@ pub(crate) fn window(
     // The engine's decisions the view's walks and answers left open (E24 M5 T4b, design §5.27),
     // by the walk whose visit asks them, in order: each question's facts.
     let mut opened: Vec<(usize, Decision)> = Vec::new();
+    // The gains' combination questions (E24 M6 T6h, design-m6 §6.48).
+    let mut gains = Gains::default();
     // A battle whose rest waits for the winner's hosted level-ups (E24 M5 T6e2; since E24 M5 T8,
     // F5, R5-3, the hosted ones', `levels_hold`): its number and whether it is an answer's (a
     // guards', its rest laid out again after them; a find's has none, F5's R3-1 (b) alone).
@@ -3893,6 +3896,7 @@ pub(crate) fn window(
                 .map(|&(id, _)| id);
             fighter = id;
             visitor = id;
+            gains.begin(s, id, (host_ms(win), &mut lines))?;
             let refused = match id {
                 Some(id) => s.walk(host_ms(win), id, asked.path())?,
                 None => Some("no hero of the view's there".to_owned()),
@@ -3937,7 +3941,7 @@ pub(crate) fn window(
             // The walker's status after it as the engine's facts give it (E24 M6 T3a, MCL-Q65:
             // an artifact's skills, no client table), shown where the find's gain is.
             let status = status_of(s, visitor);
-            let found: Vec<Found> = finds
+            let mut found: Vec<Found> = finds
                 .into_iter()
                 .filter(|f| f.walk.is_some_and(|w| w >= known))
                 .map(|mut f| {
@@ -3945,6 +3949,10 @@ pub(crate) fn window(
                     f
                 })
                 .collect();
+            if let Some(last) = added.last() {
+                let walk = (last, known + added.len() - 1);
+                gains.walk(&mut painter, s, (walk, &mut found))?;
+            }
             lines.push(format!(
                 "{t} ms: a walk of {} tiles, {} steps taken, its reply laid out in {} ms",
                 asked.tiles.len(),
@@ -3992,6 +4000,17 @@ pub(crate) fn window(
         {
             let t = asked.at;
             let key = asked.asked;
+            // A gain's combination question (E24 M6 T6h, `crate::gain_play`): no decision of the
+            // engine's; its assembly at a yes, then its visit's rest.
+            let gained = gains.answer(s, (key.nth, key.pick), (host_ms(win), &mut lines))?;
+            if let Some(shown) = gained {
+                let levels = start.finds.get(key.find).map(|f| f.levels.clone());
+                hosted(&mut start).answers.push((key, shown.clone()));
+                replay.add_answer(asked, &shown, &levels.unwrap_or_default());
+                renew = true;
+                continue;
+            }
+            gains.begin(s, visitor, (host_ms(win), &mut lines))?;
             let walk = start.finds.get(key.find).and_then(|f| f.walk);
             let nth = usize::from(key.nth);
             let decision = walk.and_then(|w| opened.iter().filter(|(o, _)| *o == w).nth(nth));
@@ -4451,11 +4470,19 @@ pub(crate) fn window(
                     *slot = i32::try_from(i64::from(*a) - i64::from(*b)).unwrap_or(0);
                 }
             }
+            // An assembly that waited for the answer (E24 M6 T6h).
+            gains.assemble(s, (host_ms(win), &mut lines))?;
             // The visitor's status after the answer as the engine's facts give it (E24 M6 T3a,
             // MCL-Q65), shown with the answer's gain; an answer that begins a battle's after the
             // battle's rest (`fought_after`'s).
             if shown.fight.is_none() {
                 shown.gain.shown = status_of(s, visitor);
+            }
+            // What the answer gave completes a combination (E24 M6 T6h); a hosted window's own
+            // gains are its own (the market's purchases, the meeting's drops).
+            if army_hero.is_none() {
+                let granted = (start.finds.get(key.find)).is_some_and(|f| painter.grants(f));
+                gains.pose(&mut painter, s, Shown::Answer(&mut shown, granted))?;
             }
             // A battle the answer began (E24 M5 T6a, design §5.33): its first frame, which its
             // switch at the box's close fades in.
@@ -4505,6 +4532,8 @@ pub(crate) fn window(
             } else {
                 s.answer(host_ms(win), WireAnswer::LevelUp { offer })?
             };
+            // An assembly that waited for it (E24 M6 T6h).
+            gains.assemble(s, (host_ms(win), &mut lines))?;
             let next = match (refused, held) {
                 (Some(why), _) if !late => {
                     lines.push(format!("{t} ms: the level-up's offer refused: {why}"));
@@ -4562,6 +4591,8 @@ pub(crate) fn window(
                     lines.push(format!(
                         "{t} ms: the battle's rest laid out after its level-ups"
                     ));
+                    let granted = gain_play::of_battle(&start, battle, &painter);
+                    gains.pose(&mut painter, s, Shown::Answer(&mut answer, granted))?;
                     asks_next = answer.then.is_some();
                     start.add_rest(battle, &answer);
                     // What play's view was told since (E24 M8 T2b3b2), grafted on from 0.
@@ -4612,6 +4643,7 @@ pub(crate) fn window(
             )]
             let revisiting = std::time::Instant::now();
             visitor = id;
+            gains.begin(s, id, (host_ms(win), &mut lines))?;
             let refused = match id {
                 Some(id) => s.revisit(host_ms(win), id)?,
                 None => Some("no hero of the view's there".to_owned()),
@@ -4638,13 +4670,16 @@ pub(crate) fn window(
                     // Its visit's find, by its own key, with the visitor's status after it (E24
                     // M6 T3a).
                     let status = status_of(s, visitor);
-                    let found = finds
+                    let mut found = finds
                         .into_iter()
                         .find(|f| f.walk == Some(key))
                         .map(|mut f| {
                             f.gain.shown = status;
                             f
                         });
+                    if let Some(found) = found.as_mut().filter(|f| f.ask.is_none()) {
+                        gains.pose(&mut painter, s, Shown::Found(found))?;
+                    }
                     lines.push(format!(
                         "{t} ms: Space's visit taken, {}, in {} ms",
                         if found.is_some() {
@@ -5053,6 +5088,9 @@ pub(crate) fn window(
                 // skills), shown with the rest's gain.
                 if let Some(answer) = &mut fought.answer {
                     answer.gain.shown = status_of(s, visitor);
+                    // What the guards' reward completes (E24 M6 T6h).
+                    let granted = gain_play::of_battle(&start, asked.battle, &painter);
+                    gains.pose(&mut painter, s, Shown::Answer(answer, granted))?;
                 }
             }
             let stacks: Vec<_> = army.iter().flatten().flatten().collect();

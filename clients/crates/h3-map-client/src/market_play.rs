@@ -35,8 +35,11 @@
 //!
 //! *Provisional* (the agent's): a refused answer is told in play's report and the window drawn
 //! again from the view as it is, its picks kept (since E24 M6 T6d3a; MCL-Q227); the session's
-//! error closes the window (told). A purchase that completes a combination in SoD asks nothing
-//! (the original's `hero_give_artifact` question, design §6.13: `MCL-STUB-111`).
+//! error closes the window (told). A purchase that completes a combination in SoD asks its
+//! assembly over the window before the window shows the purchase (E24 M6 T6h, design-m6 §6.48:
+//! `hero_give_artifact`'s question before `market_buy_artifact_redraw`; `MCL-STUB-111` lifted);
+//! the yes' assembly is the engine's once the window's close closed its decision
+//! (`crate::gain_play::Assemblies`).
 
 use h3_formats::lod::LodArchive;
 use h3_map_view::batch::{self, Batch};
@@ -57,6 +60,7 @@ use h3_view::tables::Tables;
 
 use crate::dialogs::{Closed, Dialog, Input};
 use crate::files;
+use crate::gain_play::{Assemblies, Before};
 use crate::window::Session;
 
 /// What the hosted window is laid out and drawn with: the map client's layout and archives, the
@@ -95,6 +99,10 @@ pub(crate) struct Market<'a> {
     /// The lines for play's report.
     pub lines: Vec<String>,
     heard: Vec<String>,
+    /// The hero and the combination whose question is over the window (E24 M6 T6h), and the
+    /// assemblies its yes asked for.
+    asked: Option<(u16, u32)>,
+    assemblies: Assemblies,
 }
 
 /// The market window hosted over play's map: the session its answers go through and the window
@@ -175,6 +183,8 @@ impl<'a> Market<'a> {
             closed: None,
             lines: Vec::new(),
             heard: Vec::new(),
+            asked: None,
+            assemblies: Assemblies::default(),
         };
         opened.decode_shown()?;
         Ok(opened)
@@ -209,13 +219,20 @@ impl<'a> Market<'a> {
                 let GameCommand::Answer { answer: wire } = command else {
                     return Err(format!("not an answer: {command:?}"));
                 };
-                // stub: MCL-STUB-111 (a purchase that completes a combination in SoD asks
-                // nothing: the original's `hero_give_artifact` question, design-m6 §6.13).
+                let hero = market::market(&view(&*s)?).and_then(|w| w.hero);
+                let mut before = Before::of(&*s, hero);
                 let refused = s.answer(now, wire)?;
                 self.lines.push(match &refused {
                     None => format!("the market window's {wire:?} taken"),
                     Some(why) => format!("the market window's {wire:?} refused: {why}"),
                 });
+                // What a purchase completes, asked before the window shows it.
+                if let (Some(hero), Some(done)) = (hero, before.asked(s).pop()) {
+                    self.asked = Some((hero, done.whole));
+                    let told = h3_map_view::hero::assembly(self.fixed.catalogue, done.whole);
+                    return self.tell(&told, Style::OkCancel);
+                }
+                self.assemblies.play(s, now, &mut self.lines)?;
                 let view = view(&*s)?;
                 let after = if refused.is_some() {
                     self.open.refused(&view)
@@ -228,16 +245,31 @@ impl<'a> Market<'a> {
                 }
                 Ok(())
             }
-            Answer::Told(text) => self.tell(text),
+            Answer::Told(text) => {
+                self.tell(&h3_map_view::hero::Told::plain(text), Style::Ok)
+            }
+            Answer::Asked(yes) => {
+                if let Some((hero, whole)) = self.asked.take() {
+                    self.lines.push(format!(
+                        "the combination {whole}'s question answered {}",
+                        if yes { "yes" } else { "no" }
+                    ));
+                    if yes {
+                        self.assemblies.add(hero, whole);
+                    }
+                }
+                self.open.after(&view(&*s)?);
+                self.changed = true;
+                self.decode_shown()
+            }
         }
     }
 
-    /// The OK box of `text` (screen 3's GENRLTXT 22, `message_box` 0x4F6570: centred, modal) over
-    /// the window, laid out as the hero screen's boxes (`crate::hero::told_box`), its assets
-    /// decoded.
-    fn tell(&mut self, text: String) -> Result<(), String> {
+    /// The box `told` of `style` (screen 3's GENRLTXT 22, a purchase's combination question;
+    /// `message_box` 0x4F6570: centred, modal) over the window, laid out as the hero screen's
+    /// boxes (`crate::hero::told_box`), its assets decoded.
+    fn tell(&mut self, told: &h3_map_view::hero::Told, style: Style) -> Result<(), String> {
         let fixed = &self.fixed;
-        let told = h3_map_view::hero::Told::plain(text);
         let laid = crate::hero::told_box(
             (
                 fixed.archives,
@@ -245,12 +277,12 @@ impl<'a> Market<'a> {
                 fixed.art,
                 fixed.catalogue,
             ),
-            (&told, Style::Ok),
+            (told, style),
             (fixed.player, fixed.bugs),
         )
-        .ok_or("no box of the window's refusal")?;
+        .ok_or("no box of the window's")?;
         self.open.tell(laid);
-        self.lines.push("the market window's refusal told".into());
+        self.lines.push(format!("the market window's box told: {style:?}"));
         self.changed = true;
         self.decode_shown()
     }
