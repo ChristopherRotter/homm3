@@ -404,6 +404,9 @@ to_creatures = "TPMrkBu4.def"
 creatures_background = "TPMrkCrS.pcx"
 portraits = "twcrport.def"
 slot_frame = "TPMrkSe4.pcx"
+artifacts_background = "TPMrkAbS.pcx"
+artifacts = "artifact.def"
+to_sale = "TPMrkBu3.def"
 ok = "iOk6432.def"
 status = "StatBar.pcx"
 bar = { id = 6, at = [231, 490], size = [137, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
@@ -497,6 +500,8 @@ fn loads_a_layout_and_places_its_tiles() {
             "AGEMUR.DEF",
             "AISHIELD.PCX",
             "ARESBAR.PCX",
+            // Since E24 M6 T6d3a the market's screen 2's.
+            "ARTIFACT.DEF",
             "BIGFONT.FNT",
             "BOX64X30.PCX",
             // Since E24 M6 T6b the University's dialog's.
@@ -537,9 +542,11 @@ fn loads_a_layout_and_places_its_tiles() {
             "STATBAR.PCX",
             "TPGATE.PCX",
             "TPGATES.PCX",
+            "TPMRKABS.PCX",
             "TPMRKB.DEF",
             "TPMRKBU1.DEF",
             "TPMRKBU2.DEF",
+            "TPMRKBU3.DEF",
             "TPMRKBU4.DEF",
             "TPMRKBU5.DEF",
             "TPMRKBU6.DEF",

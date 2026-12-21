@@ -1212,14 +1212,17 @@
 //! - `quests-guard-s1`: Valeska, of Red's, is asked at the Quest Guard on the only road, accepts,
 //!   and walks on through its gap (ADV-QST-007).
 //!
-//! **The magi** (E12 T27b; E12's increment 3 design note `E12-design.md` §37 to §40, §49), on
+//! **The magi** (E12 T27b, T34c; E12's increment 3 design note `E12-design.md` §37 to §49), on
 //! `fixtures/maps/e12-magi-36.h3m` (written by `h3_map::writer`; `fixtures/maps/README.md`): SoD,
 //! 36 × 36 of grass over subterranean ground, Red and Blue (allied), Tan and Green, all human
-//! without towns; Red's Orrin (4, 4), Blue's Adela (14, 12), Tan's Rashka (18, 12), Green's Alamar
-//! (30, 24); a Hut of the Magi entered on (7, 4), a Cover of Darkness entered on (7, 2), Eyes of
-//! the Magi on (4, 8) and (30, 30) and underground on (20, 8). Recorded with `h3 adventure run
-//! --map fixtures/maps/e12-magi-36.h3m --seed 1 --script <commands>`; `magi_map.rs`' tests play
-//! each:
+//! without towns; Red's Orrin (4, 4), Blue's Adela (14, 12; Disguise, Expert Air Magic), Tan's
+//! Rashka (18, 12; Visions, Expert Earth Magic, Power 2), Green's Alamar (30, 24; View Earth and
+//! View Air, Expert in both), each caster with a Spell Book; a Hut of the Magi entered on (7, 4), a
+//! Cover of Darkness entered on (7, 2), Eyes of the Magi on (4, 8) and (30, 30) and underground on
+//! (20, 8); 20 savage Gnolls on (21, 16), gold piles on (12, 28) and (28, 22), Blue's sawmill
+//! entered on (23, 4), the Centaur's Axe on (16, 30), a Spell Scroll on (18, 30), the Magic Plains
+//! on (8, 32) and a wood pile underground on (10, 20). Recorded with `h3 adventure run --map
+//! fixtures/maps/e12-magi-36.h3m --seed 1 --script <commands>`; `magi_map.rs`' tests play each:
 //!
 //! - `magi-eye-s1`: Orrin steps onto the Eye from the west and ends there, his owner alone told
 //!   (`MessageRead`), and again at a revisit (ADV-INF-001).
@@ -1229,6 +1232,17 @@
 //! - `magi-cover-s1`: on day 1 Rashka walks east out of sight of Adela; on day 2 Orrin enters the
 //!   Cover: Tan loses the disk of 20 but around Rashka, told to Tan alone (`TilesHidden`), and
 //!   with it Adela from its view; Red's team and Green lose nothing (ADV-INF-003).
+//! - `magi-visions-s1`: Rashka casts Visions at Expert: his level told to Tan alone
+//!   (`DaySpellsChanged`), Adela shown to Tan at the top (`HeroGlanced`), the Gnolls' count whole
+//!   (the monster query) (ADV-INF-004 to -007).
+//! - `magi-disguise-s1`: Adela casts Disguise at Expert: her army shown as one creature, her
+//!   owner's faction's best, to Tan at level 1 and, under `ADV-QUIRK-83`, to Red at the top
+//!   without her army by slot; then Rashka's Visions shows her to Tan at the top, still disguised,
+//!   every count 0 (ADV-INF-008).
+//! - `magi-world-s1`: Alamar casts View Earth and View Air at Expert, each a `WorldViewed` to
+//!   Green alone: the sawmill and the piles Green has not explored (not the one in its sight), the
+//!   ground of every unexplored tile and the Magic Plains; the three heroes and the axe, never the
+//!   scroll (ADV-INF-010, -011).
 //!
 //! **The shipped maps' end** (E10 T6b; increment 1's exit criterion 4, design note `E10-design.md`
 //! §17): `fixtures/replays/adventure/original/` holds the golden replays of the three shipped maps

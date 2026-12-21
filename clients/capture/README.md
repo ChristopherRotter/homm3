@@ -2606,7 +2606,7 @@ move with the hero), and the poor one Impossible's zeros (the engine's treasury 
 original's).
 
 **The market** (E24 M6 T6d1, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.37; since T6d2
-a Freelancer's Guild's screen 4, §6.38): from
+a Freelancer's Guild's screen 4, §6.38; since T6d3a a Black Market's screen 2, §6.39): from
 `clients/`, after `cargo build --release -p h3-map-client`,
 
 ```
@@ -2614,29 +2614,37 @@ python3 capture/h3map.py market [--only <id>] [--out <dir>] [--record] [--drawn]
 ```
 
 A recording (`map/market/set.toml`: its id, a situation of that folder with Red's one hero below
-a Trading Post (its entrance the anchor itself) or a Freelancer's Guild (`avxfgld.def`, its
-entrance one tile left of the anchor: `market-guild`, `market-lone`); `step`; `inputs`;
-`pointer`; `differing`; `closed`) runs ours first for the game's colours (`h3-map-view market`'s
-`before <colour> ...` lines), then is staged as a still, the pointer parked (790, 595), the hero
+a Trading Post (its entrance the anchor itself), a Freelancer's Guild (`avxfgld.def`, its
+entrance one tile left of the anchor: `market-guild`, `market-lone`) or a Black Market
+(`AVXmktb0.def`, its entrance the anchor: `market-black`); `step`; `inputs`; `pointer`;
+`differing`; `closed`) runs ours first for the game's colours (`h3-map-view market`'s `before
+<colour> ...` lines) and a Black Market's seven (its `stock` line: the engine's draw, which the
+original's own never matches), then is staged as a still, **the map's one Black Market's record
+written with ours' seven** (`h3mem.write_black_market`), the pointer parked (790, 595), the hero
 stepped by the key, the clock frozen once the window's first screen shows (`h3mem.market`); each
 player's treasury read; then each input (`hover`, `click`, `press`, `rpress` a spot: `trade`,
 `max`, `ok`, `resources` and `transfer` the screens' buttons, `background`, `give:<r>` a left
-frame, `take:<r>` a right one, `player:<k>` a recipient's frame, `slot:<k>` screen 4's slot,
+frame, `take:<r>` a right one (screen 2's entry k's), `player:<k>` a recipient's frame,
+`slot:<k>` screen 4's slot,
 `bar-left` and `bar-right` the bar's arrows 8 in from its ends, or `x,y` from the window's corner;
 `release`, `rrelease`; `key` `enter` or `escape`), the frozen clock stepped after each. **A parked
 pointer empties the status line** (off the window the hint is none's): a hover's recording keeps
 its pointer (`pointer = "keep"`). **A right press on screen 4's slot holds the creature dialog**
 while the button is (the recording's last box the dialog's: the market is then no topmost
-dialog). Open: the boxes must be ours' and the pixels inside them differ by `differing`. `closed
-= true`: Red's treasury after compared with ours' and every colour's change (a computer's start
-may differ: the change is the market's), at a guild the hero's army after too (ours' `army` line,
-the original's hero's slots: `market_army`), its digest ours' `before`, `treasury` and `army`
-lines. Ours: `h3-map-view market` (the situation's map begun by the engine in-process at the
+dialog); **on screen 2's entry its artifact's box** (`artifact_box`, a popup at y 28). Open: the
+boxes must be ours' and the pixels inside them differ by `differing`. `closed = true`: Red's
+treasury after compared with ours' and every colour's change (a computer's start may differ: the
+change is the market's), at a guild the hero's army after too (ours' `army` line, the original's
+hero's slots: `market_army`), at a Black Market the hero's artifacts after (ours' `artifacts`
+line, the worn ones' numbers sorted and the backpack's in order; the original's hero's positions
+and backpack: `market_artifacts`), its digest ours' `before`, `stock`, `treasury`, `army` and
+`artifacts` lines. Ours: `h3-map-view market` (the situation's map begun by the engine in-process at the
 difficulty whose start its `resources` are, the engine's market in Red's colours, the creatures
 by their original numbers (the battle's asset tables), the same inputs, Trade and OK the engine's
-`MarketAnswer`s in-process, a right press on a slot the map's creature dialog held at (119, 20);
-alone on black, the original's profile). `--record` and `--drawn` as the army dialog's. A
-recording takes about a minute.
+`MarketAnswer`s in-process, a right press on a slot the map's creature dialog held at (119, 20),
+on an entry the artifact's box laid out as the hero screen's; alone on black, the original's
+profile). `--record` and `--drawn` as the army dialog's. A recording takes about a minute (a
+Black Market's about 20 to 40 seconds).
 
 **The tavern** (E24 M6 T6c1b, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.34): from
 `clients/`, after `cargo build --release -p h3-map-client`,

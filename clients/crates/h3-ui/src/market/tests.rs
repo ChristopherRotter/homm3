@@ -1,6 +1,8 @@
 //! The market window's tests (E24 M6 T6d1): its screens' layouts, the picks, the pair's controls,
 //! the rates, the bar, Max, Trade, the screens' buttons, the hover, the keys and the samples; since
-//! E24 M6 T6d2 screen 4's (the army, the sale's lots and most, the slots' hints, the right press).
+//! E24 M6 T6d2 screen 4's (the army, the sale's lots and most, the slots' hints, the right press);
+//! since E24 M6 T6d3a screen 2's (the stock, its prices and labels, the purchase, the entries'
+//! hints, the right press).
 
 use alloc::format;
 use alloc::string::String;
@@ -33,6 +35,9 @@ fn look() -> MarketLayout {
         creatures_background: s("TPMrkCrS.pcx"),
         portraits: s("twcrport.def"),
         slot_frame: s("TPMrkSe4.pcx"),
+        artifacts_background: s("TPMrkAbS.pcx"),
+        artifacts: s("artifact.def"),
+        to_sale: s("TPMrkBu3.def"),
         ok: s("iOk6432.def"),
         status: s("StatBar.pcx"),
         bar: scrollbar::Look {
@@ -336,14 +341,8 @@ fn the_screens_buttons_switch_screens() {
     alone.buttons.clear();
     let one = Open::new(&look(), (&alone, &texts()), Screen::Resources, (PLACE, 0));
     assert!(state(&one, TO_SCREEN + 1).hidden);
-    assert_eq!(Screen::of(2), None);
-    // A shown button to a screen not built yet (the artifacts': T6d3) changes nothing but itself.
-    let mut more = market();
-    more.buttons.push((Screen::Resources, 2));
-    let mut town = Open::new(&look(), (&more, &texts()), Screen::Resources, (PLACE, 0));
-    assert!(!state(&town, TO_SCREEN + 2).hidden);
-    assert_eq!(click(&mut town, TO_SCREEN + 2), Answer::Changed);
-    assert_eq!(town.screen(), Screen::Resources);
+    // Screen 3 is not built yet (T6d3b): its button changes nothing but itself (screen 2's test).
+    assert_eq!(Screen::of(3), None);
     assert_eq!(Screen::of(1), Some(Screen::Transfer));
     assert_eq!(Screen::Transfer.number(), 1);
 }
@@ -682,4 +681,206 @@ fn screen_4_s_hover_names_slots_and_a_right_press_holds_a_slot() {
     assert_eq!(open.screen(), Screen::Resources);
     assert_eq!(click(&mut open, TO_SCREEN + 4), Answer::Changed);
     assert_eq!(open.screen(), Screen::Sell);
+}
+
+/// A Black Market's (kind 2: no screens' buttons): a Ring of Vitality (the artifact 39) for 2 250
+/// gold or 18 wood, a Shield of the Dwarven Lords (17) for 5 000 gold, an entry sold, a Sword of
+/// Hellfire (8) for 25 000 gold; the treasury 20 wood, 20 000 gold.
+fn black() -> Market {
+    let mut stock = [None; ROWS];
+    stock[0] = Some(39);
+    stock[1] = Some(17);
+    stock[3] = Some(8);
+    Market {
+        title: s("Trading Post"),
+        treasury: [20, 10, 20, 10, 10, 10, 20_000],
+        stock,
+        prices: BTreeMap::from([
+            ((0, 0), 18),
+            ((0, 6), 2_250),
+            ((1, 6), 5_000),
+            ((3, 6), 25_000),
+        ]),
+        ..Market::default()
+    }
+}
+
+fn black_texts() -> Texts {
+    Texts {
+        stock_title: s("Black Market"),
+        kingdom: s("Kingdom"),
+        available: s("Available"),
+        welcome: s("welcome"),
+        bargain: s("bargain"),
+        names: core::array::from_fn(|r| format!("resource {r}")),
+        purchases: BTreeMap::from([((0, 6), s("ring for gold")), ((3, 6), s("sword"))]),
+        artifacts: BTreeMap::from([(0, s("Ring")), (1, s("Shield")), (3, s("Sword"))]),
+        hints: BTreeMap::from([(
+            2,
+            Hints {
+                trade: s("trade 2"),
+                ok: s("exit 2"),
+                to: BTreeMap::from([(0, s("to 0")), (1, s("to 1")), (3, s("to 3"))]),
+                ..Hints::default()
+            },
+        )]),
+        ..Texts::default()
+    }
+}
+
+fn buying(market: &Market) -> Open {
+    Open::new(&look(), (market, &black_texts()), Screen::Buy, (PLACE, 2))
+}
+
+#[test]
+fn screen_2_is_laid_out_as_the_executable_builds_it() {
+    let open = buying(&black());
+    let dialog = &open.window.dialog;
+    let ids: Vec<u16> = dialog.items.iter().map(Item::id).collect();
+    let mut want = vec![0, 1, 2, 3, 8, 4, 12, 14, 15, 5, 16, 17, 19];
+    want.extend((21..28).chain(35..42).chain(28..35));
+    want.extend((56..63).chain(77..84).chain(63..70));
+    want.extend([STATUS_BAR, STATUS, OK]);
+    assert_eq!(ids, want);
+    let place = |id: u16| dialog.item(id).unwrap().area().unwrap();
+    assert_eq!(place(TRADER), ([319, 50], [250, 77]));
+    assert_eq!(place(ARTIFACT), ([424, 448], [44, 44]));
+    assert_eq!(place(TRADE), ([268, 520], [64, 32]));
+    assert_eq!(place(TO_SCREEN + 3), ([18, 451], [64, 32]));
+    assert_eq!(place(ARTIFACTS), ([341, 182], [44, 44]));
+    assert_eq!(place(ARTIFACTS + 6), ([424, 340], [44, 44]));
+    assert_eq!(place(RATES + 5), ([494, 309], [66, 20]));
+    assert_eq!(place(TAKE + 6), ([408, 338], [74, 70]));
+    assert!(matches!(dialog.items[0], Item::Picture(ref p) if p.picture == "TPMrkAbS.pcx"));
+    assert!(matches!(dialog.item(TO_SCREEN + 3), Some(Item::Button(b)) if b.def == "TPMrkBu3.def"));
+    // As it opens: the welcome, the title the kind's, Trade disabled, the pair's items hidden,
+    // the screens' buttons hidden (kind 2), the stock shown but its sold entry, no label.
+    assert_eq!(text(&open, TITLE), "Black Market");
+    assert_eq!(text(&open, TRADER), "welcome");
+    assert_eq!(text(&open, LEFT_HEADER), "Kingdom");
+    assert_eq!(text(&open, RIGHT_HEADER), "Available");
+    assert!(state(&open, TRADE).disabled && !state(&open, TRADE).hidden);
+    for id in [
+        GIVEN,
+        ARTIFACT,
+        GIVEN_AMOUNT,
+        WANTED_AMOUNT,
+        TO_SCREEN,
+        TO_SCREEN + 3,
+    ] {
+        assert!(state(&open, id).hidden, "{id}");
+    }
+    assert_eq!(open.window.shown.frames.get(&(ARTIFACTS + 3)), Some(&8));
+    assert!(state(&open, ARTIFACTS + 2).hidden && state(&open, RATES + 2).hidden);
+    assert!(!state(&open, ARTIFACTS).hidden && text(&open, RATES).is_empty());
+    assert!(state(&open, TAKE).hidden);
+    // No bar drawn: the window's items alone.
+    let items = open.window.dialog.draws(&open.window.shown, "p");
+    assert_eq!(open.draws("p"), items);
+}
+
+#[test]
+fn a_resource_and_an_entry_buy_one_with_the_price_held() {
+    let mut open = buying(&black());
+    // The resource first: every entry's label its price in it, none for the sold one.
+    assert_eq!(click(&mut open, GIVE + 6), Answer::Changed);
+    assert_eq!(text(&open, RATES), "1/2250");
+    assert_eq!(text(&open, RATES + 3), "1/25000");
+    assert_eq!(text(&open, TRADER), "welcome");
+    // A sold entry takes no press (its frame inert: the background's).
+    assert_eq!(click(&mut open, TAKE + 2), Answer::Nothing);
+    assert_eq!(open.wanted(), None);
+    // Too little gold: the pair shown, Trade disabled, nothing paid nor bought.
+    assert_eq!(click(&mut open, TAKE + 3), Answer::Changed);
+    assert_eq!((open.amount(), open.most()), (0, 0));
+    assert_eq!(text(&open, TRADER), "sword");
+    assert!(state(&open, TRADE).disabled);
+    assert!(!state(&open, ARTIFACT).hidden && !state(&open, GIVEN).hidden);
+    assert_eq!(open.window.shown.frames.get(&ARTIFACT), Some(&8));
+    assert_eq!(open.window.shown.frames.get(&GIVEN), Some(&6));
+    assert_eq!(
+        (text(&open, GIVEN_AMOUNT), text(&open, WANTED_AMOUNT)),
+        ("0", "0")
+    );
+    assert!(!state(&open, TAKE + 3).hidden);
+    assert_eq!(click(&mut open, TRADE), Answer::Nothing);
+    // Enough: Trade buys the entry in gold.
+    assert_eq!(click(&mut open, TAKE), Answer::Changed);
+    assert_eq!((open.amount(), open.most()), (1, 8));
+    assert_eq!(text(&open, TRADER), "ring for gold");
+    assert!(!state(&open, TRADE).disabled);
+    assert_eq!(
+        (text(&open, GIVEN_AMOUNT), text(&open, WANTED_AMOUNT)),
+        ("2250", "1")
+    );
+    assert_eq!(click(&mut open, TAKE), Answer::Nothing);
+    // Trade held down: a right press holds nothing meanwhile.
+    assert_eq!(open.press(centre(&open, TRADE)), Answer::Changed);
+    assert_eq!(open.right_press(centre(&open, TAKE + 1)), None);
+    assert_eq!(open.release(), Answer::Buy { entry: 0, pay: 6 });
+    assert_eq!(click(&mut open, TRADE), Answer::Buy { entry: 0, pay: 6 });
+    // The host's stock and treasury after it: the entry sold, the picks cleared, the bargain.
+    let mut sold = black().stock;
+    sold[0] = None;
+    open.stock(sold);
+    open.traded([20, 10, 20, 10, 10, 10, 17_750]);
+    assert_eq!((open.given(), open.wanted()), (None, None));
+    assert_eq!(text(&open, TRADER), "bargain");
+    assert!(state(&open, ARTIFACTS).hidden && state(&open, TRADE).disabled);
+    assert_eq!(text(&open, COUNTS + 6), "17750");
+    // The entry first, then a resource without a price of it (the zero branch: one for nothing).
+    assert_eq!(click(&mut open, TAKE + 1), Answer::Changed);
+    assert_eq!(text(&open, TRADER), "bargain");
+    assert_eq!(click(&mut open, GIVE + 1), Answer::Changed);
+    assert_eq!((open.amount(), open.most()), (1, 0));
+    assert_eq!(text(&open, RATES + 1), "1/0");
+    assert_eq!(text(&open, TRADER), "");
+}
+
+#[test]
+fn screen_2_s_hover_names_entries_and_a_right_press_holds_an_entry() {
+    let mut open = buying(&black());
+    open.hover(centre(&open, TAKE + 1));
+    assert_eq!(open.status(), "Shield");
+    open.hover(centre(&open, GIVE));
+    assert_eq!(open.status(), "resource 0");
+    open.hover(centre(&open, TRADE));
+    assert_eq!(open.status(), "trade 2");
+    open.hover(centre(&open, OK));
+    assert_eq!(open.status(), "exit 2");
+    // A sold entry's place: the background's, none.
+    open.hover(centre(&open, TAKE + 2));
+    assert_eq!(open.status(), "");
+    assert_eq!(open.right_press(centre(&open, TAKE + 3)), Some(3));
+    assert_eq!(open.right_press(centre(&open, TAKE + 2)), None);
+    assert_eq!(open.right_press(centre(&open, GIVE)), None);
+    // An entry's frame named in the stock but not in the texts: none.
+    let mut more = black();
+    more.stock[5] = Some(1);
+    let mut open = buying(&more);
+    open.hover(centre(&open, TAKE + 5));
+    assert_eq!(open.status(), "");
+    // A town's merchants: the buttons shown and hinted; screen 0's button there, then screen
+    // 0's to screen 2 and back; screen 3's none (not built).
+    let town = Market {
+        buttons: vec![
+            (Screen::Buy, 0),
+            (Screen::Buy, 1),
+            (Screen::Buy, 3),
+            (Screen::Resources, 2),
+        ],
+        ..black()
+    };
+    let mut open = buying(&town);
+    assert!(!state(&open, TO_SCREEN + 3).hidden);
+    open.hover(centre(&open, TO_SCREEN + 3));
+    assert_eq!(open.status(), "to 3");
+    assert_eq!(click(&mut open, TO_SCREEN + 3), Answer::Changed);
+    assert_eq!(open.screen(), Screen::Buy);
+    assert_eq!(click(&mut open, TO_SCREEN), Answer::Changed);
+    assert_eq!(open.screen(), Screen::Resources);
+    assert_eq!(click(&mut open, TO_SCREEN + 2), Answer::Changed);
+    assert_eq!(open.screen(), Screen::Buy);
+    assert_eq!(Screen::of(2), Some(Screen::Buy));
+    assert_eq!(Screen::Buy.number(), 2);
 }
