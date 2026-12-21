@@ -273,6 +273,35 @@ type FactsKept = (Vec<(u16, HeroFacts)>, Option<(u16, HeroFacts)>);
 /// told (then kept; E12 T17), a battle's snapshot when one opens for it, its clock when whether the game waits for another player's
 /// level-up changed (`waits`, as last told; E16 M5 T16), its turn if it may act. `battle` is
 /// whether its view holds a battle.
+/// `events` with each world view `player` is shown built from the game after the command
+/// (`h3_adventure::AdventureState::world_view` of the player, the spell and the mastery, packed
+/// over the map): the session's view without pictures, as no host gives them here (E12 T34b's
+/// `WorldViewed`, first cast by a golden at E12 T34c: `magi-world-s1`).
+fn world_viewed(
+    mut events: Vec<GameEvent>,
+    (state, rules): (&GameState, &GameRuleset),
+    player: PlayerId,
+) -> Vec<GameEvent> {
+    for event in &mut events {
+        if let GameEvent::Adventure {
+            event:
+                AdventureEvent::WorldViewed {
+                    spell,
+                    mastery,
+                    view,
+                    ..
+                },
+        } = event
+        {
+            let adventure = state.adventure();
+            let effect = map::game::world_effect(*spell);
+            let built = adventure.world_view(rules.adventure(), player, (effect, *mastery));
+            *view = map::game::world_view(&built, adventure.map());
+        }
+    }
+    events
+}
+
 #[allow(
     clippy::too_many_arguments,
     clippy::type_complexity,
@@ -590,11 +619,16 @@ fn the_golden_replays_run_through_the_session() {
                     &messages,
                     &mut next[player.index()],
                     echo,
-                    // E10 T10c (v100): the viewer's score with the game's end.
+                    // E10 T10c (v100): the viewer's score with the game's end; E12 T34c: each
+                    // world view it is shown.
                     (
-                        scored(
-                            events(&kept.events, Viewer::Player(player)),
-                            shadow.score(player),
+                        world_viewed(
+                            scored(
+                                events(&kept.events, Viewer::Player(player)),
+                                shadow.score(player),
+                            ),
+                            (&shadow, rules),
+                            player,
                         ),
                         &kept.ended,
                     ),
@@ -695,7 +729,7 @@ fn the_golden_replays_run_through_the_session() {
         seen.details.0 > 100 && seen.details.1 >= seen.details.0,
         "{seen:?}"
     );
-    assert_eq!(seen.restores, 180, "{seen:?}");
+    assert_eq!(seen.restores, 183, "{seen:?}");
     // The server's bounds counted, never met (E16 M5 T18: 26 and 348 when measured; T20: the
     // system's 505 in one battle).
     assert!(seen.spent.0 > 10 && seen.spent.1 > 100, "{seen:?}");
