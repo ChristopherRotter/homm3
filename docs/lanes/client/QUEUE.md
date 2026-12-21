@@ -5,15 +5,45 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 ## Tasks
 
 **E27, the game shell: done** (2026-12-04, M5 T7; `docs/epics/E27-game-shell.md`, its open
-threads in "Placed at the closure"). **Next: E28's refinement with the user** (ranked play in the
-native client, `docs/BACKLOG.md`: a session of its own, which fills this list); E29 (refined
+threads in "Placed at the closure"). **Next: E28 M1**, and **E32 M1** beside it or after it; E29 (refined
 2026-11-30) after E24. The original files: stage them from the user's `original-data/` (one large
 file per staging call; the user's computer must be online; the HANDOFF's list); never from the
 installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p
 h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/capture/README.md`.
 
+**E28 M1 — The account and the ladders in the window** (`docs/epics/E28-ranked-play.md`, "M1": each
+task's scope in full, with its "Sounds:"; the exit after T7):
+
+- **T1 — The player's folder** (per user; a file in the working directory still wins; the
+  map-client lane is told). Synthetic data suffice. Status: `ready`.
+- **T2 — The online model, pure** (`h3_view::online`, a headless driver). Synthetic data suffice.
+  Depends on: T1. Status: `ready` after it.
+- **T3 — HotA's lobby scouted** (a table from public pages and the user's screenshots; the user
+  picks). No files needed. Status: `ready`.
+- **T4 — The look, by stills, then the user.** Needs the user's files. Depends on: T3.
+- **T5 — The frame and the login.** Tests synthetic, the look needs the user's files. Depends on: T2,
+  T4, and E24 M8 T7c's merge in the same dialog.
+- **T6 — Ladders and leaderboards.** As T5. Depends on: T5.
+- **T7 — The closure** (a reviewer agent, a hand-test kit, the checkpoint, M2 refined). Depends on: T6.
+
+**E32 M1 — The modern shadow in battle** (`docs/epics/E32-graphics-options.md`, "M1"; no sounds):
+
+- **T1 — The options' home** (`Graphics` to `h3-ui`, `cross-lane`; the option and its key). Synthetic
+  data suffice. Status: `ready`.
+- **T2 — The look, by stills, then the user.** Needs the user's files. Status: `ready`.
+- **T3 — Built** (the soft mask, the coverage plane, the cost measured). Depends on: T1, T2.
+- **T4 — The closure.** Depends on: T3.
+
 ## Inbox
 
+- 2026-12-21 (the refinements of E21 and E22): (1) E21 M2 needs `open <link>` on the command line
+  (allow a browser's key; play a match by account), refusing a server key other than the pinned one;
+  the links' form is E21's, your dialogs over it E28 M3. (2) E22 M4 (yours) needs an installation
+  path that is asked once and remembered instead of `H3_INSTALL`, the player's folder of E28 M1 T1,
+  and no build path in `clients_dir()` (`assets.rs`).
+- 2026-12-21 (E28's refinement): `CLT-STUB-6` (`docs/stubs.toml`) still leaves every network mode to
+  E28; since E24 M8 T0 the TCP/IP path is the map-client lane's (T7c to T7e) and E28 takes Online
+  alone: reword it when T7c merges.
 - 2026-12-21 (the map-client lane, E24 M8 T7a, `map-client/e24-m8-t7a`; **informational, one
   correction for your docs**): the original's network entry read (design-m8 §8.40) and recorded
   under Wine 9.0 as far as its DirectPlay goes (`clients/capture/shell/network.toml`: `net-host`,
@@ -149,16 +179,6 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
   `Adventure::pictures` and `AdventureReveal::pictures` (the map's pictures as discovered, empty
   in a game whose host gave none); one literal in your `h3-view`'s `game_record/tests.rs` takes
   `pictures: Default::default()`. `h3_view::game_record` reads them as any field.
-- 2026-12-05 (the map-client lane, E24 M8 T0, the user's decisions; **for E28's refinement**):
-  how network play enters the shell is decided (`CLT-STUB-6`'s condition): the original's
-  Multiplayer → TCP/IP path against an `h3-server`: stage 2's Search asks the server's address,
-  its rows list the server's whole games, Join takes a seat, Host opens the scenario screen as a
-  network host (the single and hot-seat one re-applied, the guests' choices relayed through the
-  server), Begin starts the game, the host's map transferred to the server. The map-client lane
-  builds the shell's parts in `cross-lane` pull requests at E24 M8 T7 (Host, Join, Search and the
-  network scenario screen read and recorded under Wine first), each for your review; E28's
-  server browser, login and ladders come on top. The epic's M8 section, design §8.1
-  (`docs/epics/E24-design-m8.md`).
 - 2026-12-05 (the adventure lane, F4; **the user's requirement, yours**): play keeps a hero's chosen destination (the original's path past today's reach, `GameQuery::Route`, protocol v111; MCL-Q88 built), and the user wants it **kept through a save and a load** of single-player and hot-seat games: the engine keeps no destination (no state, hash or replay change), so `h3-client`'s save table (`save.rs`, `[save]`, its `VERSION`) is the place (each hero's destination tile, none when unset); the map client lane's play sets and reads it (its inbox).
 - 2026-12-05 (`map-client-sub1`, E24 M6 T1c1, `map-client/e24-m6-t1c1`, `cross-lane` with the
   user's consent; **in your paths, one word; for your review**): the common catalogue
@@ -491,10 +511,8 @@ the battle client's code is this lane's, so the lane builds it then.
   Poison's damage, the Faerie Dragon's draw line, Fire Wall's burn and Land Mine's blast, the
   shot cursor's half damage, the "no free hex" message (an engine event first); taken when a
   recording needs one.
-- **E28** (the backlog): ranked play in the native client, refined after E27 (the first ranked
-  play through the website, E21); NOTES, "The live client". **E29** (refined 2026-11-30,
+- **E29** (refined 2026-11-30,
   `docs/epics/E29-hd-mod.md`): the HD mod's content, after E27, split with the map-client lane by
-  screen at its M1 checkpoint; M1 T1 (the survey) first. The modern graphics options are E32 (a
-  sketch; NOTES, "Options and layouts").
+  screen at its M1 checkpoint; M1 T1 (the survey) first.
 
 Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (grep it for an id or a task a doc cites). Keep this file to what is open: a done task leaves it, a notice nobody has to act on goes to the archive at once (`docs/08-work-process.md`, "Keeping the start-of-session reading small").

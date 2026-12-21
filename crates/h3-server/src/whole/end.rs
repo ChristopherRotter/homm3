@@ -201,9 +201,9 @@ fn verify(
             | GameEntry::Memory(..) => {}
         }
     }
-    // The hosted game's players (every seat human, E16 M5 2a) over the map's import, so that the
-    // CLI verifies the file against the map alone; with the computer's colours its creator named
-    // (E24 M8 T4b) the journal's first line holds them already.
+    // The hosted game's players over the map's import, so that the CLI verifies the file against
+    // the map alone: the journal's first line holds them (E24 M8 T7b2a); one from before without a
+    // computer's colour holds none, its players the offer's (every seat human, E16 M5 2a).
     if replay.players.is_empty() {
         replay.players = PlayerChoices::of(&offer.setup);
     }

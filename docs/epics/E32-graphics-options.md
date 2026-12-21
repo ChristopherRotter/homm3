@@ -1,18 +1,19 @@
 # E32 — Graphics options: the original's look or a modern one, per effect
 
-Status: **draft** (2026-12-21, the refinement; `(open: D<n>)` marks what waits for the user); M1
-refined, M2 to M5 sketched. Lanes: **client** (M1, the epic file) and **map-client** (its screens).
-Split from E29 by the user (2026-11-30, E29 decision 4). Follows E17 and E27.
+Status: **refined** (2026-12-21, with the user, CLT-Q189); M1 refined, M2 to M6 sketched; not
+started. Lanes: **client** (M1, the epic file) and **map-client** (its screens). Split from E29 by
+the user (2026-11-30, E29 decision 4). Follows E17 and E27.
 
 ## Goal
 
 The player chooses, effect by effect, whether the client draws it the original's way or a modern
-one: shadows first, then colour depth, blends and fades. `faithful` stays the default and the only
-setting the reference frames check. An option changes how a frame is drawn, never what the game is.
+one: shadows first, then colour depth, blends, fades and text. `faithful` stays the default and the
+only setting the reference frames check. An option changes how a frame is drawn, never what the game
+is.
 
 ## Decisions
 
-Settled before this draft:
+Settled before:
 
 1. **`faithful` is every option's default** and the only setting compared with the original's
    captures (ADR-0020 point 9; the user, 2026-10-13, `epics/E17-clients.md`, "Decisions").
@@ -23,21 +24,25 @@ Settled before this draft:
    "Options and layouts"). Finer dissolves and blended palette cycles need more moments than the
    timeline has: the exception, settled in M4.
 4. **The first option is built:** `animated_map_under_dialogs` (E27 decision 116).
-5. **No float arithmetic in drawing** (`lanes/client/TRAPS.md`; `clippy.toml`): every blend, blur and
-   ramp here is integer arithmetic. SDL's own scaling is at the adapter's edge.
+5. **No float arithmetic in drawing** (`lanes/client/TRAPS.md`; `clippy.toml`): every blend, blur
+   and ramp here is integer arithmetic. SDL's own scaling is at the adapter's edge.
 
-To be settled with the user:
+The user, 2026-12-21 (CLT-Q189):
 
-6. (open: D1) **The shadow first, in the 16-bit frame as it is; the 24-bit frame is a later
-   milestone (M3).** The shadow's code darkens by n/256 of a channel, so it serves both frames. The
-   24-bit frame touches both clients' drawing code and waits for E24's end.
-7. (open: D2) **"Modern" keeps the original's art**: the same sprites, places and shapes, better
-   arithmetic. Upscaled or redrawn sprites and a modern text renderer are not this epic's.
-8. (open: D3) **One window-scaling option is E32's** (any size that fits, filtered), since it is how
-   our client shows its frame. HD's resolutions and layouts stay E29's.
-9. (open: D4) **Options live in the settings file, with a key that flips the look in the window**,
-   until a screen of the client's own (M5) offers them. The original's dialogs get no new item: they
-   are compared to the pixel.
+6. **The shadow first, in the 16-bit frame as it is; the 24-bit frame is a later milestone (M3).**
+   The shadow's code darkens by n/256 of a channel, so it serves both frames. The 24-bit frame
+   touches both clients' drawing code and waits for E24's end. Not chosen: the 24-bit frame first;
+   never.
+7. **"Modern" keeps the original's art, and adds modern text**: the same sprites, places and shapes,
+   better arithmetic; and a modern text renderer as an option of its own (M5; the user's choice over
+   the recommendation, which left text out). It needs a font and a rasteriser, both the user's to
+   approve. Not chosen: upscaled or redrawn sprites.
+8. **One window-scaling option is E32's** (any size that fits, filtered), since it is how our client
+   shows its frame. HD's resolutions and layouts stay E29's. Not chosen: left to E29; whole numbers
+   only.
+9. **Options live in the settings file, with a key that flips the look in the window**, until a
+   screen of the client's own (M6, the last) offers them. The original's dialogs get no new item:
+   they are compared to the pixel. Not chosen: the file only; the screen before more effects.
 
 ## What is known (the code, 2026-12-21)
 
@@ -72,6 +77,7 @@ To be settled with the user:
 | Dissolves | eight steps | exact, more steps in the same time | `dissolve_rect`, both timelines | 24 finer | both | M |
 | Fades | channels shifted 0, 1, 2 bits, then black, 50 ms each | an even ramp in the same time | `faded`, both timelines | 24 finer | both | M |
 | Water, lava, rivers | the palette rotates a step every 200 ms | blended between two steps | `h3-map-view` | 24 finer | map | M |
+| Text | bitmap fonts in Windows-1252, a pixel the text's colour or black (`text.rs`, E17 design §3.6) | an outline font, smoothed edges, any alphabet | `text.rs`, `h3-ui` | 16 do, 24 finer | both | L |
 | The window's scaling (ours, ADR-0024 point 3) | integer, nearest: 1× on 1080 lines, 2× on 1440 | any size, filtered | `h3-sdl` | any | both | S |
 
 `Draw::Darken` also dims disabled scroll bars and the battle behind its result window: those are not
@@ -81,51 +87,63 @@ shadows and stay as they are.
 
 It needs neither E24 nor E29 and can start at any time. Sounds: none (no option plays a sample).
 
-- **T1 — The options' home.** `Graphics` moves to `h3-ui`, pure (`read` from text; the file stays the
-  adapters'); the battle's window, the shell and the map's play take it from there; `h3-view`'s
+- **T1 — The options' home.** `Graphics` moves to `h3-ui`, pure (`read` from text; the file stays
+  the adapters'); the battle's window, the shell and the map's play take it from there; `h3-view`'s
   `compose` receives it. The new option (*provisional*: `modern_shadows`, a boolean, `false`) and a
   window key that flips it live. A test holds that every comparing command (`drawn`, `render`, the
   replays) composes with the default. The map-client lane's inbox gets the move (`cross-lane`).
   *Synthetic data alone.*
 - **T2 — The look, by stills, then the user.** A scratch prototype draws three or four recorded
   battle situations as the original, with overlaps not darker, and with two soft edges, each in the
-  16-bit and in a 24-bit frame, side by side in `clients/out/`. The user picks the look and sees what
-  the 24-bit frame gives. *Needs the user's files.*
+  16-bit and in a 24-bit frame, side by side in `clients/out/`. The user picks the look and sees
+  what the 24-bit frame gives. *Needs the user's files.*
 - **T3 — Built.** The soft mask is worked out once per DEF frame at the loading checkpoint, from its
   runs of 1, 4, 6 and 7, inside the frame's own canvas (no rectangle grows). A coverage plane beside
   the frame lets a shadow darken a pixel only up to the strongest one there; a sprite's own pixels
-  clear it. The faithful path keeps its code and its bits. Tests: mirrored, clipped, two shadows over
-  each other, a shadow over a body, an outlined stack; a property: a modern shadow never brightens.
-  A battle frame's cost is measured against `master`, both settings. *Synthetic sprites; `drawn` run
-  locally with the user's files.*
+  clear it. The faithful path keeps its code and its bits. Tests: mirrored, clipped, two shadows
+  over each other, a shadow over a body, an outlined stack; a property: a modern shadow never
+  brightens. A battle frame's cost is measured against `master`, both settings. *Synthetic sprites;
+  `drawn` run locally with the user's files.*
 - **T4 — The closure.** The README's options, the amendment draft's point for this option, one short
-  part in the next hand-test kit (none of its own), M2 refined. *Needs the user's files for the look.*
+  part in the next hand-test kit (none of its own), M2 refined. *Needs the user's files for the
+  look.*
 
 Exit: the option works in the battle viewer and in the shell's battles; with it off every recorded
 battle capture is as before; the user has accepted the look.
 
-## M2 to M5 — Sketched
+## M2 to M6 — Sketched
 
 - **M2 — The other shadows** (map-client lane, once E24 is closed; the dialogs' part either lane's):
   the map's objects, heroes, boats and arrows, the unexplored edge, the dialogs' shadows, under the
   same option; the map's cost per frame measured.
-- **M3 — The full-colour frame** (both lanes, after E24, before E29's M2 so that the layouts are built
-  on the final frame): first the ADR-0020 point 3 amendment draft (a second frame format of 8 bits a
-  channel, for non-default options only), then `h3-render`, the battle, the map, the shell, the clips.
-  The faithful frame stays 16-bit and bit-identical. Option: full colours; the half blends and the
-  palette effects come with it.
-- **M4 — Smoother steps and the window:** fades, dissolves, the outline, the water, each an option of
-  its own, dropped if its stills or clips do not convince the user; the scaling option (open: D3)
-  with an ADR-0024 point 3 amendment draft (the pointer's mapping and the hardware cursor follow the
-  scale; the read-back checks keep the integer one).
-- **M5 — The options' screen** (open: D4): the client's own screen, new design in E28's look, for
-  every client option: these, CLT-Q25's step back, E29's interface extras. With its "Sounds:" line.
+- **M3 — The full-colour frame** (both lanes, after E24, before E29's M2 so that the layouts are
+  built on the final frame): first the ADR-0020 point 3 amendment draft (a second frame format of 8
+  bits a channel, for non-default options only), then `h3-render`, the battle, the map, the shell,
+  the clips. The faithful frame stays 16-bit and bit-identical. Option: full colours; the half
+  blends and the palette effects come with it.
+- **M4 — Smoother steps and the window:** fades, dissolves, the outline, the water, each an option
+  of its own, dropped if its stills or clips do not convince the user; the scaling option (decision
+  8) with an ADR-0024 point 3 amendment draft (the pointer's mapping and the hardware cursor follow
+  the scale; the read-back checks keep the integer one).
+- **M5 — Modern text** (decision 7; after M4, whose scaling decides how sharp a letter can be).
+  First the choices, with the user: the font (its licence must allow shipping it with a GPL program,
+  and it must read well at the original's sizes) and the rasteriser (`deny.toml`; no heavy
+  dependency), by stills of the battle log, a dialog and a town's texts. The font is drawn to
+  coverage masks at the loading checkpoint, in the adapter, so drawing stays integer (decision 5).
+  Every text keeps its box, its lines' height and its colours; lines break by the new font's widths,
+  and a text that would not fit is set smaller, never cut. A character the font lacks falls back to
+  the original's glyph. Settled there: text drawn into the 800 × 600 frame, or onto the enlarged one
+  (sharp, but what lies over a text must then cover it). It also serves the alphabets Windows-1252
+  lacks (the text amendment's draft, `0020-amendment-text.md`).
+- **M6 — The options' screen** (decision 9): the client's own screen, new design by E28's layout
+  guide (E28 M1 T4), for every client option: these, CLT-Q25's step back, E29's interface extras.
+  With its "Sounds:" line.
 
 ## Non-goals
 
 - HD's resolutions, layouts, interface extras and its own cosmetic fixes (E29).
-- The asset fixes' `faithful`/`fixed` profile (ADR-0020 point 6) and the drawing bugs' switch (`Bugs`):
-  separate from the options.
+- The asset fixes' `faithful`/`fixed` profile (ADR-0020 point 6) and the drawing bugs' switch
+  (`Bugs`): separate from the options.
 - A GPU renderer, shaders, in-between frames of an animation, a changed speed; any change to an
   engine crate, the protocol or a record.
 
@@ -133,27 +151,30 @@ battle capture is as before; the user has accepted the look.
 
 - Every option is off by default; with all off every capture comparison of both clients passes
   unchanged, and the faithful composition costs no more than before.
-- Every option works in the battle, the map and the shell where the effect appears, has unit tests on
-  synthetic sprites (the pure crates at 100 %) and was accepted by the user by eye.
-- The ADR amendments drafted here are in ADR-0020 and ADR-0024.
+- Every option works in the battle, the map and the shell where the effect appears, has unit tests
+  on synthetic sprites (the pure crates at 100 %) and was accepted by the user by eye.
+- The ADR amendments drafted here are in ADR-0020 and ADR-0024; M5's font and rasteriser are in the
+  licence check, with their notices.
 
 ## Risks
 
-- **No reference exists** for a modern look: only the user's eye checks it. Hence stills first and one
-  effect at a time.
-- **Two copies of every drawer would drift apart** (M3): one body serves both frame formats, or it is
-  not built.
-- **Conflicts with E24's running tasks** in the common crates: M1 stays in `h3-ui`, `h3-render` and the
-  battle but for T1's move; M2 and M3 wait.
+- **No reference exists** for a modern look: only the user's eye checks it. Hence stills first and
+  one effect at a time.
+- **Two copies of every drawer would drift apart** (M3): one body serves both frame formats, or it
+  is not built.
+- **Conflicts with E24's running tasks** in the common crates: M1 stays in `h3-ui`, `h3-render` and
+  the battle but for T1's move; M2 and M3 wait.
 - **Blended water** redraws many map cells every frame instead of every 200 ms: measured first.
+- **Modern text at 800 × 600** may look little better than the original's: its fonts' lines
+  are 11 to 31 pixels high (E17 design §3.6). M5's stills come first, and it is dropped if they do not convince.
 
 ## Dependencies
 
-E17 and E27 (done); E24 closed for M2 and M3; E28's look for M5. No new crate is planned.
+E17 and E27 (done); E24 closed for M2 and M3; E28's layout guide for M6. The one new dependency is
+M5's: a font and a rasteriser, by the user.
 
 ## Later (other epics)
 
-- E29: HD's resolutions, layouts and extras; its survey classes HD's scalers and says whether D3's
-  option covers them.
-- Not placed (D2): a modern text renderer (the text amendment's draft names it for alphabets
-  Windows-1252 lacks; a font and a rasteriser are a dependency decision) and upscaled sprites.
+- E29: HD's resolutions, layouts and extras; its survey classes HD's scalers and says whether
+  decision 8's option covers them.
+- Not placed (decision 7): upscaled or redrawn sprites.
