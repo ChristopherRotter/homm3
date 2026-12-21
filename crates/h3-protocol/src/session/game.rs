@@ -2809,7 +2809,8 @@ fn viewed(
         };
         let effect = map::game::world_effect(*spell);
         let adventure = state.adventure();
-        let built = adventure.world_view(rules.adventure(), player, (effect, *mastery));
+        let parts = (rules.core(), rules.adventure());
+        let built = adventure.world_view(parts, player, (effect, *mastery));
         *view = map::game::world_view(&built, adventure.map());
         if let Some(painter) = painter {
             view.pictures = painter.world(&built);

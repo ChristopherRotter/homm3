@@ -1643,5 +1643,7 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   codes, the engine's refusals, a restart with the same snapshot, the archived replay
   verified) and `whole::begin`'s texts. By hand: the client's summaries of the 159 shipped maps
   all accepted.
-- **Checks:** @@CHECKS@@
+- **Checks:** `verify --scope server --with-original-data` (every step run passed, coverage 100 %, but
+  check-lane, by design); after merging `master` a01932e: h3-server's tests, `check-lane
+  --cross-lane`, check-docs, `cargo check --workspace --all-targets`. The clients' workspace is untouched.
 - **Next:** T7b2b (Begin on the wire), then T7b3.
