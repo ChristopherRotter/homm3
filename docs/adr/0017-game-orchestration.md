@@ -643,36 +643,68 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    command does. Every later reader of the flag (the next day's computer factors, a battle
    started later, the verdict) takes the colour as a human's. When a seat is taken over is the
    host's policy (the server's and the clients'); the original has no counterpart.
-   **E12's increment 3** (ADV-INF-005 to -009; design note `E12-design.md` §43 to §47):
-   - **One model of Visions** (E12 decision 20): the game derives a viewer's **seers**
-     (`h3_game::visions::seers`: its heroes on the map with a Visions reach,
-     `AdventureState::visions_reach`: the day's level raised to 3 by a Visions creature, the
-     radius the core spell's effect at the level times the Power, at least the adventure part's
-     `visions_min_radius`, a tile on the hero's level strictly inside it) and the **best level**
-     among those that hold a tile (`visions::best`). The town's and the map garrison's top level
-     read `best == Some(3)` (the Rogue's and an Expert cast's alike; the town part keeps no
-     Visions data); the hero's quick view reads level 2 or more. A change of reach (a step, a
-     cast, a Visions creature gained or lost, the Power, a defeat, the new day) is told by the
-     views whose level it flips (`TownChanged`, `GarrisonChanged`, `HeroGlanced`), for a sink
-     that keeps events (`TWN-STUB-13` closed).
-   - **The quick view** (`HeroInfo::quick`, `h3_game::glance`): each hero a viewer sees that is
-     not its own, at the viewer's level (1, or 2 for its team and its seers at 2 or more), its
-     stacks as shown (Disguise, ADR-0016 point 6) and level 2's facts; the team's army by slot is
-     folded into it, and **`HeroGlanced`** (after the command's other events, to that viewer
-     alone) replaces E10's `HeroStackSeen` (`Glances` before and after a command, `TeamArmies`'
-     shape).
-   - **The monster query** (E12 decision 18), beside point 12's route: **`h3_game::monster_glance
-     (state, rules, actor, (hero, at))`**, validated against the state and the trusted actor (a
-     player; its hero on the map; a wandering monster on `at` that the actor sees; the hero's
-     Visions reach holds `at`), answers the count, the answer by the visit's thresholds (fight,
-     flee, join, join for gold with the price) without the Easy raise under `ADV-QUIRK-82`;
-     `None` for every failure alike; nothing written, nothing drawn, at any time. On the wire
-     `GameQuery::Monster` and `GameAnswer::Monster`; the hero it names is the one the client has
-     selected (the original's popup reads the screen player's selected hero alone). The hero,
-     town and garrison popups stay pushed views (any own hero in reach, the original's best
-     level; E12 decision 61).
-   - **View Earth and View Air** are told by one adventure event to the caster's owner
-     (`WorldViewed`), mapped to the wire as every event; no view keeps them.
+   **E12's increment 3** (ADV-INF-005 to -011; design note `E12-design.md` §43 to §48):
+   - **One model of Visions** (E12 decision 20; E12 T29a, T29b, T30): the adventure gives a
+     hero's **reach** (`h3_adventure::VisionsReach { pos, level, square }`, a module of its own,
+     `visions.rs`, where the design named `AdventureState::visions_reach`: `level_of`, the day's
+     level raised to 3 by a Visions creature; `of`, the radius the core spell's effect at the
+     level times the Power, at least the adventure part's `visions_min_radius`; `holds`, a tile on
+     the hero's level strictly inside it); the game derives a viewer's **seers**
+     (`h3_game::visions::seers`: its heroes on the map with a reach, in the heroes' order) and the
+     **best level** among those that hold a tile (`visions::best`). The town's and the map
+     garrison's top level read `visions::top` (`best == Some(3)`: the Rogue's and an Expert cast's
+     alike; the town part's Visions fields gone, town part v15); the hero's quick view reads level
+     2 or more. A change of reach (a step, a cast, a Visions creature gained or lost, the Power, a
+     defeat, the new day) is told by the views whose level it flips, for a sink that keeps events
+     (`TWN-STUB-13` closed): `visions::Moved` takes every hero's reach before the command's step
+     and after it and, when they differ, tells each viewer whose reaches changed the towns (in
+     `TownId` order) and map garrisons (in object order) of other teams it has explored whose top
+     level flipped (`TownChanged`, `GarrisonChanged`); the step runs on `command::Watch`, which
+     notes each view the step told and its level (`visions::Shown`), so a flip told at its level
+     is not told again. The quick views' flips are the glances' (below).
+   - **The quick view** (`HeroInfo::quick` replacing `HeroInfo::army`; `h3_game::HeroQuickView {
+     level, stacks, facts, army }`, `glance.rs`; E12 T32, T33): each hero a viewer sees that is
+     not its own (none of a garrison hero), at the viewer's level (0 on a tile it has not
+     explored, the fringe's; else 1, or 2, `QUICK_TOP`, for its team and its seers at 2 or more),
+     its stacks as shown (`shown_stacks`: Disguise, ADR-0016 point 6) and level 2's facts
+     (`QuickFacts`, derived once per hero); the team's army by slot is folded into it. Told by
+     **`HeroGlanced { player, hero, level, facts, slots }`** and one **`HeroStackGlanced`** per
+     stack (a head and its entries, `GameEvent` being `Copy`), after the command's other events,
+     to that viewer alone, when the view changed, is new or its hero came into the viewer's sight
+     during the command (`glance::Sighted`, noted by the watch); they replace E10's
+     `HeroStackSeen` (`Glances` before and after a command, `TeamArmies`' place; protocol v146).
+     Disguise reaches an ally under `ADV-QUIRK-83` except while the ally's open meeting holds the
+     hero (`GameState::meeting_ally_of`), which shows it true (the wire's fold rebuilds the army
+     by slot from the stacks; E12 T33's call, confirmed by the user at T35). The
+     player's world (E31, `state/world.rs`) takes the army the view shows, and its type's guess
+     where the view shows none or a count of 0 (Disguise from Advanced), decided from the view
+     alone (E12 T33's call, confirmed by the user at T35).
+   - **The monster query** (E12 decision 18; E12 T31), beside point 12's route:
+     **`h3_game::monster_glance(state, rules, actor, (hero, at))`** (`legal.rs`) over the
+     adventure's `AdventureState::monster_glance` (`state/monsters.rs`), validated against the
+     state and the trusted actor (a player; its hero on the map; the object a step onto `at`
+     meets a wandering monster that the actor sees, a tile of it explored or on the fringe; the
+     hero's Visions reach holds `at`), answers **`MonsterGlance { count, answer }`**
+     (`GlanceAnswer`: `Fight`, `Flee`, `Join`, `JoinForGold { price }`; the types `h3_adventure`'s,
+     re-exported): the count as it stands, the visit's first answer by its thresholds with the
+     price, without the Easy raise under `ADV-QUIRK-82` (`VISIONS_POPUP_NO_EASY_RAISE`, read in the
+     adventure); `None` for every failure alike; no turn or decision check; nothing written,
+     nothing drawn, at any time. On the wire `GameQuery::Monster { hero, at }` and
+     `GameAnswer::Monster { hero, at, glance }` (protocol v144; not recorded); the hero it names is
+     the one the client has selected (the original's popup reads the screen player's selected hero
+     alone). The hero, town and garrison popups stay pushed views (any own hero in reach, the
+     original's best level; E12 decision 61).
+   - **View Earth and View Air** (E12 decisions 76, 77; E12 T34b): the cast changes no state and
+     emits the head **`AdventureEventKind::WorldViewed { hero, effect, mastery }`** (`Copy`) to
+     the caster's owner alone, between the cast's `SpellCast` and its cost's `HeroChanged`, at
+     every cast (`ADV-STUB-19` closed: all ten adventure spells cast). The view is built where it
+     is told: the session (`h3_protocol`'s `session::game::viewed`, in `told_events`) builds
+     `AdventureState::world_view` of the viewer, the effect and the mastery after the command (the
+     cast changes nothing it reads) into the wire's **`AdventureEvent::WorldViewed { hero, spell,
+     mastery, view }`** (`wire::game::world`: the sights; at Expert Earth the ground packed over
+     the map's tiles and the flat objects; **`WorldPictures`** from the host's map, each shown
+     tile's record, the decorations with a tile shown and the file's flat objects, kept by nobody;
+     protocol v147). The fold changes nothing; no view keeps them.
    **E24 M6 T6c1a** (the map-client sub-lane's, `cross-lane`; GAM-RUM-005; MCL-Q222, MCL-Q223;
    design note `E24-design-m6.md` §6.33): **the tavern's rumour is a query**, as the Thieves'
    Guild: `h3_game::rumour(state, rules, viewer)` answers the game's one rumour (its kind and what
@@ -1533,8 +1565,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    **E12's increment 3** (E12 decision 63; design note `E12-design.md` §42): the adventure part
    binds ten adventure spells and the env casts the ten: **`CAST_SPELLS` 6 → 10**, Visions, View
    Earth, Disguise and View Air the cast's codes 6 to 9 (`CAST_BASE + 10s + c`, every later entry
-   shifting by 32), none with a target (tile 0 alone), each legal where `legal_commands` lists
-   the cast; the action encoding 30 → **31** (E12 T28, `cross-lane`, the AI lane's paths). What
+   shifting by 32, `ENTRY_COUNT` 225 → 257), none with a target (tile 0 alone), each legal where
+   `legal_commands` lists the cast (Visions and Disguise from E12 T28b, View Earth and View Air
+   from T34b); the action encoding 30 → **31** (E12 T28a, `cross-lane`, the AI lane's paths). What
    the observation shows of an information cast's result (the day levels, the world view, the
    monster query's answer) is the AI lane's call.
 9. **Versions owned by the adventure lane** (T2 adds the rows): the game state hash (`h3-game`),
@@ -1717,6 +1750,16 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    lane's numbers; the core ruleset hash re-hashed for `quirk.adventure.seer_reward_lost` (T13b,
    version v55 kept); the game state hash, the replay format and the action encoding unchanged
    by increment 2.
+   **E12's increment 3** *as built:* the adventure ruleset part **v34** (T24a: the three kinds),
+   **v35** (T28a: the four bindings, `visions_min_radius`, `[adventure_visions]`) and **v36**
+   (T34a: `[adventure_flat]`); the adventure state hash **v36** (T28b: the day levels); map import
+   **v40** (T27a: classes 15, 27 and 37 typed); the action encoding **v31** (T28a, the AI lane's,
+   point 8); protocol **v142** (T28b), **v144** (T31: the monster query), **v146** (T32: the quick
+   view) and **v147** (T34b: the world view), the server lane's numbers; the town part **v15**
+   (T29b: its Visions fields gone); the quirk registry's positions 90 and 91 (T23: `ADV-QUIRK-82`,
+   `-83`) and 93 (T35: `ADV-QUIRK-88`; 94 positions), the core ruleset hash re-hashed each time
+   (its version kept); the game
+   state hash and the replay format unchanged by increment 3.
    **E09's increment 9** (design note `E09-design.md` §170, §171): the game state hash **v49**
    (T88: the town's name); the protocol +1 at T88, T90 and the tree's T91e (the server lane's, each
    the next at merge); the adventure replay format **v40** (T90: `town switch <town>`); the action
@@ -2001,12 +2044,14 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     `h3_heroes::grant`. An unpaid quest's question does not open and tells no refusal: the game asks
     the adventure for the visit's text, which it tells as a failing check's (the proposal at a
     first visit, else the progress text), as an unpaid join for gold's answer goes on.
-    **E12's increment 3** (design note `E12-design.md` §39): an outcome may name a **Cover of
-    Darkness's hide** (`AdventureOutcome::cover`: the visited tile and the radius). The game's
-    `settle_outcome` (a held visit's too) composes every town's re-reveal (`town::cover::reveals`,
-    the towns' sight from the town part) and hands it to the adventure's `hide_visited`, which
-    hides the disk from every team but the visitor's, re-reveals every player's owned things and
-    tells `TilesHidden` to each team that lost tiles: the Necropolis' day's body (TWN-COV-001).
+    **E12's increment 3** (design note `E12-design.md` §39; E12 T25): an outcome may name a
+    **Cover of Darkness's hide** (`AdventureOutcome::cover: Option<(Pos, u8)>`: the visited tile
+    and the radius). The game's `settle_outcome` (a held visit's too, after its guard's battle,
+    `Rest::Visit`) composes every town's re-reveal (`town::cover::reveals`, split out of `covers`:
+    the towns' sight from the town part) and hands it to the adventure's public `hide_visited`,
+    which hides the disk from every team but the visitor's, re-reveals every player's owned things
+    once and tells `TilesHidden` to each team that lost tiles, in team order: the Necropolis' day's
+    body (TWN-COV-001, `hide_around`).
 11. **Battles through the game** (increment 3; ADR-0013 point 5). The game builds the
     `BattleSetup`: the armies from the adventure (a monster's stacks by its split), each hero's
     `BattleHero` and war machines from `h3-heroes`, the battlefield from the tile in the
@@ -2771,10 +2816,17 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   and 10 for E12's increment 3: one model of Visions, the quick view, the monster query, the
   world view's event, the env's ten casts (action encoding v31), the Cover's outcome. Drafted in
   E12 T21 (design note `E12-design.md` §36 to §53), accepted at ADV-Q75; built by E12 T25 and
-  T28 to T34, rewritten as built by the audit (T35).
+  T28a to T34c, rewritten as built by E12 T35, 2026-12-21.
 - 2026-12-15 (E09 T92 `shared/`; E09 decision 336): the town's upgrade lists a hero's type-6
   specialty's target too (E09 T92d, `TWN-STUB-23` lifted; away from a town `TWN-STUB-32`).
 - 2026-12-17 (E24 M6 T6c1 `shared/`; MCL-Q222, MCL-Q223): points 2, 4 and 9 for the tavern's
   rumour: a query to a human player whose tavern may open, drawn at the build and each week from
   the rumours' stream (`StreamId::RUMOURS`), the versions; built by E24 M6 T6c1a (design note
   `E24-design-m6.md` §6.33).
+- 2026-12-21 (E12 T35 `shared/`; E12 decisions 69 to 77; the user at T35's review): points 2, 8,
+  9 and 10 as built for E12's increment 3 (the audit): `h3_adventure::VisionsReach` for the
+  designed `AdventureState::visions_reach`, `visions::top`, `Moved` and the watch's notes; the
+  quick view's level 0, `HeroGlanced` with `HeroStackGlanced`, the meeting's true view and the
+  world's guess (E12 T33's calls, confirmed); `monster_glance`'s types; `WorldViewed` a head, the
+  view built by the session with its pictures (protocol v147); the env's entries; increment 3's
+  versions; the Cover's outcome.
