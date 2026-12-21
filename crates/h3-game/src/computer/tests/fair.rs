@@ -90,7 +90,8 @@ fn a_variant_chooses_as_its_entry() {
     type Entry =
         fn(&GameState, &GameRuleset, PlayerId, &mut Memory, &mut Rng) -> Option<GameCommand>;
     let (rules, state) = wide();
-    assert_eq!(Variant::default(), Variant::Faithful);
+    // The game's own computer player is the fair one (AI-Q22, decision 3; E31 T7e).
+    assert_eq!(Variant::default(), Variant::Fair);
     for (variant, entry) in [
         (Variant::Faithful, choose as Entry),
         (Variant::Fair, choose_fair),

@@ -310,13 +310,15 @@ fn in_game(command: GameCommand, game: &GameState, world: &GameState) -> GameCom
 /// included (point 7: `h3_battle_ai::choose` or `choose_fair`; a battle's unowned side by its
 /// foe's variant, E31 T7b1, AI-Q94): a [`Memory`] carries no variant, so a host never hands one
 /// variant's memory to the other. A real game's host gives every seat one variant, the head to
-/// head one each player (AI-Q95). The default is the faithful original.
+/// head one each player (AI-Q95). The default is the fair variant, the game's own computer player
+/// (AI-Q22, decision 3; E31 T7e); the faithful original is a game's option, a target and a ladder
+/// opponent, which trains no agent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Variant {
     /// The original's computer on the whole state ([`choose`]).
-    #[default]
     Faithful,
     /// The original's computer on its player's world ([`choose_fair`]).
+    #[default]
     Fair,
 }
 
