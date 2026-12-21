@@ -369,9 +369,15 @@ impl Setup {
 
     /// `SetupBegin` of connection `conn` (E24 M8 T7b2b; the original's conditions in its order,
     /// `scenario_begin_tail` 0x58BFC0): the host's, a map selected, its own slot with a colour, two
-    /// slots with one at least; else why not, nothing changed. It begins then, every slot told
-    /// (`Beginning`), until [`Setup::begun`] makes the game or [`Setup::resume`] ends it.
-    pub fn begin(&mut self, conn: ConnId, out: &mut Vec<Outbound>) -> Result<(), Refusal> {
+    /// slots with one at least; then `file`, what its connection's upload says of the file named;
+    /// else why not, nothing changed. It begins then, every slot told (`Beginning`), until
+    /// [`Setup::begun`] makes the game or [`Setup::resume`] ends it.
+    pub fn begin(
+        &mut self,
+        conn: ConnId,
+        file: Result<(), Refusal>,
+        out: &mut Vec<Outbound>,
+    ) -> Result<(), Refusal> {
         if !self.is_host(conn) {
             return Err(Refusal::NotSetupHost);
         }
@@ -379,6 +385,7 @@ impl Setup {
             return Err(Refusal::SetupBeginning);
         }
         self.placed()?;
+        file?;
         self.beginning = true;
         self.tell(SetupCause::Beginning {}, out);
         Ok(())

@@ -7,7 +7,7 @@
 use std::time::Duration;
 
 use h3_protocol::wire::setup::{
-    MapSummary, SetupCause, SetupChoice, SetupHeroes, SetupInfo, SetupView, SummarySeat,
+    MapSummary, SetupCause, SetupChoice, SetupHeroes, SetupInfo, SetupLook, SetupView, SummarySeat,
 };
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Refusal, Seat, ServerMessage};
 
@@ -164,21 +164,32 @@ async fn a_game_in_setup_is_opened_listed_joined_and_judged_over_the_wire() {
         (SetupCause::Joined { slot: 1 }, 1, 0)
     );
     assert_eq!(view.difficulty, 1, "the rules' difficulty first");
-    let list = |entries| ServerMessage::SetupList { from: 0, entries };
-    assert_eq!(bob.recv().await, Some(list(vec![])));
+    let list = |entries, last| ServerMessage::SetupList {
+        from: 0,
+        entries,
+        last,
+    };
+    assert_eq!(bob.recv().await, Some(list(vec![], false)));
     let (cause, view) = state(&mut host).await;
     assert_eq!((cause, view.you), (SetupCause::Joined { slot: 1 }, 0));
     setups_until(&running, |s| s.first().is_some_and(|s| s.slots == 2)).await;
-    // The host's list: relayed to Bob, then the state to both.
+    // The host's list: relayed to Bob, the state, the same, to the host; its look to both.
     host.setup_maps(0, vec![summary()]).await.unwrap();
-    assert_eq!(bob.recv().await, Some(list(vec![summary()])));
-    assert_eq!(state(&mut bob).await.0, SetupCause::Changed {});
+    assert_eq!(bob.recv().await, Some(list(vec![summary()], true)));
     assert_eq!(state(&mut host).await.0, SetupCause::Changed {});
+    let look = SetupLook {
+        descending: true,
+        ..SetupLook::default()
+    };
+    host.setup_look(look).await.unwrap();
+    for client in [&mut host, &mut bob] {
+        assert_eq!(state(client).await.1.look, look);
+    }
     // A joiner gets it whole; its leaving is told.
     let mut cy = greeted(&running).await;
     cy.join_setup(game, "Cy").await.unwrap();
     assert_eq!(state(&mut cy).await.0, SetupCause::Joined { slot: 2 });
-    assert_eq!(cy.recv().await, Some(list(vec![summary()])));
+    assert_eq!(cy.recv().await, Some(list(vec![summary()], true)));
     for client in [&mut host, &mut bob] {
         assert_eq!(state(client).await.0, SetupCause::Joined { slot: 2 });
     }
@@ -191,24 +202,34 @@ async fn a_game_in_setup_is_opened_listed_joined_and_judged_over_the_wire() {
     // own selection's state).
     bob.setup_panel(2).await.unwrap();
     refused(&mut bob, Refusal::NotSetupHost).await;
-    host.setup_select(0, heroes()).await.unwrap();
+    host.setup_select(Some(0), heroes()).await.unwrap();
+    // Its heroes to Bob, then the state to both: the server's colours, in the slots' order.
+    let told = ServerMessage::SetupHeroes {
+        first: true,
+        heroes: Box::new(heroes()),
+    };
+    assert_eq!(bob.recv().await, Some(told));
+    let colour = |view: &SetupView, slot: usize| view.slots[slot].as_ref().unwrap().colour;
     for client in [&mut host, &mut bob] {
         let (cause, view) = state(client).await;
         assert_eq!((cause, view.selection), (SetupCause::Changed {}, Some(0)));
+        assert_eq!((colour(&view, 0), colour(&view, 1)), (Some(0), Some(1)));
     }
-    // Bob given red; its own record's town and hero accepted, another's refused.
-    host.setup_colour(1, Some(0)).await.unwrap();
+    // Bob given red, the host blue; its own record's town and hero accepted, another's refused.
+    let mut given = [None; 8];
+    given[..2].copy_from_slice(&[Some(1), Some(0)]);
+    host.setup_colours(given).await.unwrap();
     for client in [&mut host, &mut bob] {
         let view = state(client).await.1;
-        assert_eq!(view.slots[1].as_ref().unwrap().colour, Some(0));
+        assert_eq!((colour(&view, 0), colour(&view, 1)), (Some(1), Some(0)));
     }
     bob.setup_set(1, SetupChoice::Town(None)).await.unwrap();
     refused(&mut bob, Refusal::NotYourRecord).await;
     bob.setup_set(0, SetupChoice::Town(Some(0))).await.unwrap();
     bob.setup_set(0, SetupChoice::Hero(Some(1))).await.unwrap();
     for client in [&mut host, &mut bob] {
-        assert_eq!(state(client).await.1.records[0].town, Some(0));
-        assert_eq!(state(client).await.1.records[0].hero, Some(1));
+        assert_eq!(state(client).await.1.record(0).town, Some(0));
+        assert_eq!(state(client).await.1.record(0).hero, Some(1));
     }
     host.setup_options(4, 0).await.unwrap();
     for client in [&mut host, &mut bob] {
@@ -235,7 +256,8 @@ async fn a_game_in_setup_is_opened_listed_joined_and_judged_over_the_wire() {
     let (cause, view) = state(&mut bob).await;
     assert_eq!(cause, SetupCause::HostLeft { slot: 0 });
     assert_eq!((view.host, view.you, view.selection), (1, 1, None));
-    assert_eq!(view.records[0].hero, None);
+    let bob_s = view.slots[1].as_ref().unwrap();
+    assert_eq!((bob_s.colour, bob_s.record.hero), (None, None));
     setups_until(&running, |s| s.first().is_some_and(|s| s.host == "Bob")).await;
     bob.setup_panel(1).await.unwrap();
     assert_eq!(state(&mut bob).await.1.panel, 1);

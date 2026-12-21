@@ -476,19 +476,33 @@ impl Client {
     }
 
     /// The host begins its game in setup with its selected map's file `bytes` (E24 M8 T7b2b),
-    /// numbered `seq`: the request, then, once the server is ready, the file's pieces. The
-    /// server's answer to the request when it is not `UploadReady` (a refusal), else `None`: what
-    /// the pieces bring (the setup's states, then the game's `GameJoined`, or a refusal) is the
-    /// caller's to read.
+    /// numbered `seq`: the request, then, once the server is ready, the file's pieces. What came
+    /// before the server's answer, in order (the setup's states, its lists, lines: another slot's
+    /// change may be on its way; T9, R7-2), and the answer when it is not `UploadReady`: a
+    /// refusal, a goodbye, or `None` for a connection that closed. What the pieces bring (the
+    /// setup's states, then the game's `GameJoined`, or a refusal) is the caller's to read.
     pub async fn begin_setup(
         &mut self,
         seq: u32,
         bytes: &[u8],
-    ) -> Result<Option<ServerMessage>, Error> {
+    ) -> Result<(Vec<ServerMessage>, Result<(), Option<ServerMessage>>), Error> {
         let size =
             u32::try_from(bytes.len()).map_err(|_| Error(String::from("a map past 4 GiB")))?;
         self.send(&ClientMessage::SetupBegin { seq, size }).await?;
-        self.send_file(seq, bytes).await
+        let mut before = Vec::new();
+        loop {
+            match self.recv().await {
+                Some(ServerMessage::UploadReady { seq: s, piece }) if s == seq => {
+                    self.send_pieces(piece, bytes).await?;
+                    return Ok((before, Ok(())));
+                }
+                None => return Ok((before, Err(None))),
+                Some(answer @ (ServerMessage::Refused { .. } | ServerMessage::Goodbye { .. })) => {
+                    return Ok((before, Err(Some(answer))));
+                }
+                Some(message) => before.push(message),
+            }
+        }
     }
 
     /// The pieces of the file `bytes`, of the most bytes the server takes, in order, once the
@@ -498,6 +512,12 @@ impl Client {
             Some(ServerMessage::UploadReady { seq: s, piece }) if s == seq => piece,
             other => return Ok(other),
         };
+        self.send_pieces(piece, bytes).await?;
+        Ok(None)
+    }
+
+    /// The file `bytes` in pieces of at most `piece` bytes, in order.
+    async fn send_pieces(&mut self, piece: u32, bytes: &[u8]) -> Result<(), Error> {
         let piece = usize::try_from(piece).unwrap_or(usize::MAX).max(1);
         for (index, chunk) in (0u32..).zip(bytes.chunks(piece)) {
             self.send(&ClientMessage::MapPiece {
@@ -506,7 +526,7 @@ impl Client {
             })
             .await?;
         }
-        Ok(None)
+        Ok(())
     }
 
     /// A whole game's map file after the game (E24 M8 T2c3b): asked with `FetchArchivedMap`

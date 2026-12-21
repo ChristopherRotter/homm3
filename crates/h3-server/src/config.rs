@@ -41,6 +41,8 @@
 //! ping_timeout_ms = 30000            # nothing heard within it, not even a pong, closes it
 //! hello_timeout_ms = 10000           # no hello within it closes the connection
 //! lobby_timeout_ms = 60000           # in no game for this long closes the connection
+//! lobby_listing_ms = 3600000         # one that asks for the games again and again: after this long
+//! lines_per_second = 3               # chat lines passed on, per connection
 //! outbound_queue = 256               # frames waiting for a slow client; full drops it
 //! outbound_bytes = 2097152           # bytes waiting for a slow client; full drops it
 //! record_bytes = 524288              # a viewer's record: its latest messages within this
@@ -739,6 +741,14 @@ pub struct Limits {
     /// A connection in no game for this many milliseconds after its hello, or after it left one
     /// (a refused join), is closed (E16 M2 T5b).
     pub lobby_timeout_ms: u64,
+    /// The longest a connection in no game that keeps asking for the server's games (`ListGames`,
+    /// each asked before its `lobby_timeout_ms`) stays (E24 M8 T9: the original's stage 2, which
+    /// asks once a second for as long as its player looks; *provisional*, an hour): it holds one
+    /// of its address's `connections_per_address` meanwhile, as one that dials again would.
+    pub lobby_listing_ms: u64,
+    /// The chat lines the server passes on from one connection in a second (E24 M8 T9;
+    /// *provisional*, 3): one beyond is `TooManyLines` and goes nowhere, the connection stays.
+    pub lines_per_second: u32,
     /// Frames waiting for a connection; a full queue drops it.
     pub outbound_queue: usize,
     /// Bytes waiting for a connection (E16 M2 T5c); a queue that would hold more drops it.
@@ -835,6 +845,8 @@ impl Default for Limits {
             ping_timeout_ms: 30_000,
             hello_timeout_ms: 10_000,
             lobby_timeout_ms: 60_000,
+            lobby_listing_ms: 3_600_000,
+            lines_per_second: 3,
             outbound_queue: 256,
             outbound_bytes: 2 << 20,
             record_bytes: 512 << 10,
@@ -899,6 +911,13 @@ impl Limits {
             ("ping_timeout_ms", self.ping_timeout_ms, 100, 86_400_000),
             ("hello_timeout_ms", self.hello_timeout_ms, 100, 86_400_000),
             ("lobby_timeout_ms", self.lobby_timeout_ms, 100, 86_400_000),
+            ("lobby_listing_ms", self.lobby_listing_ms, 100, 86_400_000),
+            (
+                "lines_per_second",
+                u64::from(self.lines_per_second),
+                1,
+                u64::MAX,
+            ),
             ("outbound_queue", wide(self.outbound_queue), 1, 1 << 20),
             (
                 "outbound_bytes",

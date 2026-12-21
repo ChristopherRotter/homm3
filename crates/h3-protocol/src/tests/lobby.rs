@@ -12,7 +12,7 @@ use crate::map;
 use crate::map::game::offer_clock;
 use crate::session::game::Clock;
 use crate::wire::game::{Computer, HostRules, MapGameInfo, MapIdentity, MapOffer, SeatedPlayer};
-use crate::wire::setup::SetupInfo;
+use crate::wire::setup::{BegunSetup, SetupInfo};
 use crate::wire::{GameInfo, Offer, Phase, Refusal, Seat, Seated, ServerMessage, WireU64};
 
 fn offers() -> Vec<Offer> {
@@ -326,6 +326,7 @@ fn whole_games_are_created_from_map_offers_and_listed() {
         open: vec![0, 1],
         seated: vec![],
         spectators: game == 3,
+        setup: None,
     };
     assert_eq!(map_games(&lobby), [waiting(1), waiting(3)]);
     assert_eq!(games(&lobby).len(), 1, "the battle beside them");
@@ -483,6 +484,7 @@ fn whole_games_of_hosts_maps_are_listed_beside_the_offers_games() {
         open: vec![0, 1, 2],
         seated: vec![],
         spectators: true,
+        setup: None,
     };
     assert_eq!(map_games(&lobby)[1..], [listed]);
     // The limits count them as any game: the origin's, then the total's; a drain refuses them.
@@ -522,11 +524,18 @@ fn a_game_in_setup_begun_is_listed_as_a_whole_game() {
         );
     }
     assert_eq!((lobby.origin(1), lobby.origin(3)), (Some(&1), None));
-    assert_eq!(lobby.begin_setup(1, (&map, &[1])), Ok(()));
+    // Its row as a setup stays with it (T9): its name, its host's, the slots seated.
+    let row = BegunSetup {
+        name: "Duel night".to_string(),
+        host: "Ann".to_string(),
+        slots: 1,
+    };
+    assert_eq!(lobby.begin_setup(1, (&map, &[1])), Ok(row.clone()));
     assert!(setups(&lobby).is_empty() && !lobby.in_setup(1));
     let begun = &map_games(&lobby)[0];
     assert_eq!((begun.game, begun.offer.as_str()), (1, "custom"));
     assert_eq!((begun.phase, begun.clock), (Phase::Waiting, map.clock));
+    assert_eq!(begun.setup, Some(row));
     let players = u8::try_from(map.players.len()).unwrap();
     let open: Vec<u8> = (0..players).filter(|&p| p != 1).collect();
     assert_eq!(begun.open, open, "the computer's is no seat");
