@@ -1602,8 +1602,8 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
      (`monster_glance`, ADR-0017 point 2).
    - **View Earth and View Air** tell the caster's owner at every cast, by an event
      (`WorldViewed`, a head), the world view of the tiles its team has not explored (the fringe's
-     included), built from the state by **`AdventureState::world_view(part, player, (effect,
-     mastery))`** (`state/world_view.rs`, E12 T34a): **`WorldView { sights, ground, flat }`**.
+     included), built from the state by **`AdventureState::world_view((core, part), player,
+     (effect, mastery))`** (the core for `ADV-QUIRK-88`'s flag, E12 T35) (`state/world_view.rs`, E12 T34a): **`WorldView { sights, ground, flat }`**.
      The sights (`WorldSight { pos, kind, owner }`, in tile order) by mastery, Basic's at 0:
      Earth the resource piles, from Advanced the mines and the abandoned mines
      (`SightKind::AbandonedMine`, never its drawn resource: `ADV-QUIRK-87`, the client draws the
