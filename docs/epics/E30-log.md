@@ -222,3 +222,24 @@ By template, two players, the same two numbers (7 cases or more each but one: a 
   "E30's lab"); `EDGE_ROOM` and `risk` in the model keep a zone's centre off the borders, since step 2
   leaves a zone empty whose centre lies on one (RMG-QUIRK-25); a variant of the plain annealing from
   random positions was dropped (`--tune split=0` gives it, `hybrid` was better).
+
+## T1d — the ADR draft and the checkpoint (2026-12-21, increment 1)
+
+- **The draft:** `docs/lanes/rmg/adr-drafts/objective-map-generator.md`, ten points on T1c's findings.
+- **Integers or floats** (its point 6), measured for the draft. The lab's cell cutting written three ways
+  in a scratch program (`rustc -O`, overflow checks on, random sites, the least of 12 runs):
+
+  | side, sites a level | plain `f64` | checked `f64` (`Real`'s form) | `i64`, 1/256 cell |
+  |---|---:|---:|---:|
+  | 36, 10 | 346 ns a cell | 511 | 567 |
+  | 72, 20 | 569 | 787 | 913 |
+  | 144, 40 | 949 | 1 329 | 1 390 |
+
+  The integers' areas differ from the floats' by 0.02 to 0.04 of a map cell on average (0.23 at worst),
+  their spread by 0.001 to 0.002 (0.012 at worst), their corners' number in 0.1 % of the cells or fewer.
+- **What less work costs,** `hybrid` with four tries on each fourth two-player case (148): `--work 0.5`
+  6.7, `0.25` 7.0, `0.12` 7.4. The integers' slower cutting costs less than the step from the first to
+  the second.
+- **No transcendental is needed:** the acceptance by a table of 1 024 logarithms, the temperature in 64
+  steps and half a square root for the logarithm in the input's pull across the levels give the same
+  scores within the runs' noise (`input` 7.6 as before, `hybrid` 6.8 for 6.7, `warm` 7.1 for 7.3).

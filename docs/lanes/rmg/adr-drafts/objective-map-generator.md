@@ -1,0 +1,88 @@
+# ADR (draft): The objective map generator beside the original's (E30)
+
+- Status: Proposed (E30 T1d, 2026-12-21); to be accepted at increment 1's checkpoint
+- Date: 2026-12-21
+- Deciders: the user (E30 decisions 1 to 8, RMG-Q4) + the rmg lane's session (E30 T1d)
+- Builds on: ADR-0029 (the original's generator in `h3-rmg`)
+- Working detail: `docs/epics/E30-log.md` (`## T1a` to `## T1d`), the baseline
+  `docs/rules/surveys/E30-baseline.md`
+
+## Context
+
+E30 makes maps to objectives the user can configure. Phase 1 replaces only the zones' layout, where
+the original places greedily: 64 % of its two-player maps have a teleport the template did not ask for,
+its zones miss their size by 21 %. The float lab (T1c) found a search that halves the original's cost
+within the time budget. Its winner is ported under the logic crates' rules; this record fixes where it
+enters, what configures it and what its maps depend on. The original's maps must not move.
+
+## Decision
+
+1. **Selection.** `h3_rmg::Settings` gains `generator: Generator`, `Original` (what `resolve_random`
+   gives, so no caller changes) or `Objective(Objectives)`. One entry stays: `h3_rmg::generate`
+   dispatches on it. The profile's flags hold for both; there is no generator profile.
+2. **The seam.** The objective generator replaces step 1's placement alone (RMG-ZON-002 to -006).
+   Everything else runs as ported, on the original's stream: the template's draw, the zones' town types
+   before the placement, their terrains after it, steps 2 to 15. A layout is a position, a level and a
+   size per zone, the size the radius of its share of the map.
+3. **Tries.** A run makes `tries` layouts. Each goes through steps 2 to 6 from the same state of the
+   original's stream and is measured there by `LayoutMeasure`; the run goes on with the best one's
+   state, so nothing runs twice. The best has the least excess over the bounds, then the least cost,
+   then the least number. A try that a ported step refuses counts as lost; only if all are lost does
+   the run end in the first one's error.
+4. **The search** is the lab's `hybrid`: the input's connectivity stage (forces, swaps and level moves
+   weighted by the zones' costs), then an annealing on an estimate of the objectives from the zones'
+   Voronoi cells, step 2's added points included. How it searches is code (Tier 3) and may change with
+   the version (point 8); increment 3 ports another only if it wins on the census within the budget.
+5. **Its stream.** A new named stream of the kernel, `StreamId::MAP_LAYOUT` (10), derived from the
+   map's seed; each try draws its own `Rng` from it. The layout never draws from `CrtRand`, and the
+   ported steps never from it.
+6. **Numbers: fixed-point integers,** no exception to ADR-0003. Positions in 1/256 of a cell, products
+   in `i64`, square roots integer; the costs finer than the report's ten-thousandths. No transcendental:
+   a worse move is taken when its loss is at most the temperature times an entry of a constant table of
+   1 024 values −ln((k + ½) / 1 024), and the temperature falls in 64 steps of a fixed ratio.
+7. **Configuration.** `Objectives` holds, resolved: per objective (RMG-AIM-001 to -011) a weight (0:
+   off) and an optional bound, the greatest score accepted; the work; the tries. The cost is the
+   weighted mean of the scores that have something to measure.
+   - **Presets are data** (Tier 1): `packs/<pack>/rmg-presets.toml`, hand-written (`rmg.toml` is the
+     harvest's), a key `pack:name` each, with the default work per size and levels. `h3-rmg` resolves a
+     preset for a map size; the caller may then override any value.
+   - Presets are not in the rmg part's hash: a map depends on the resolved values, which its
+     provenance names, so a retuned preset changes no recorded map and nothing of the original's.
+   - **The budget** (decision 6) is a count of *site pairs* the search looks at, never a clock. The
+     presets' defaults keep a whole run within twice the original's; the bench gate checks it in
+     instructions, a workload `rmg/objective-xl` against `rmg/generate-xl`. `Settings::check` caps the
+     work and the tries, so a request from outside cannot ask for an endless run (ADR-0008).
+8. **Version and provenance.** `RMG_OBJECTIVE_VERSION` changes whenever the same inputs can give
+   another objective map; `RMG_GENERATOR_VERSION` stays the original's, and an objective map depends on
+   both. Its provenance is ADR-0029 point 7's with the objective version and the resolved
+   `Objectives`; the CLI prints them.
+9. **The report.** `GeneratedMap` gains the kept try's `LayoutMeasure`, cost and number, the tries lost
+   and every missed bound with its score. A missed bound is no error: the caller decides.
+10. **The lab stays an adapter's tool.** `h3-rmg`'s feature `lab` (`Trace::lay_out`) is its only entry
+    and no build of play turns it on. The full verify's clippy also builds the example with it, so it
+    cannot rot unseen.
+
+## Consequences
+
+- Increment 2's `shared/` pull request: the stream id, the presets' files in `lanes.toml`, clippy's
+  extra call, this ADR numbered, one line in ADR-0003's revision history (the stream).
+- The integers cost speed: cutting a cell takes 1.5 to 1.7 times the plain floats' time. At the
+  budget that is about 0.3 of cost (T1d's log: 7.0 for 6.7).
+- `Trace` hears every try's steps, each after a call that names the try; the oracle's tests run only
+  `Original` and see no change.
+- Phase 2 can judge the tries at a later step and add objectives: ids after RMG-AIM-011, the
+  configuration's shape unchanged.
+- The server and the shell offer the generator only when their lanes take it up.
+
+## Alternatives considered
+
+- **`kernel::num::Real`** (checked binary64): about the integers' speed (1.4 to 1.5 times plain floats),
+  but a documented exception, an error path per operation and no square root yet.
+- **A post-processing of step 1's own layout:** the lab's `warm` (7.1 for 6.4), and it inherits step 1's
+  refusals.
+- **One long search instead of tries:** 7.8 for 6.7 at the same time; the model does not see step 2's
+  jags.
+- **Rerolling the original:** 9.4; no search to port, but half the gain.
+- **A second entry beside `generate`:** every caller would choose twice, and the settings would no
+  longer describe the map.
+- **Presets in the part's hash:** tuning a preset would then change the original maps' provenance.
