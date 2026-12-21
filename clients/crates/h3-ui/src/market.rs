@@ -9,11 +9,13 @@
 //! 0x5ED550), since E24 M6 T6d2 **screen 4** (creatures for resources,
 //! `market_sell_creatures_create` 0x5E7C80, `_redraw` 0x5EC550, `_proc` 0x5EE890; §6.38) and since
 //! E24 M6 T6d3a **screen 2** (artifacts bought, `market_buy_artifact_create` 0x5E3730, `_redraw`
-//! 0x5EB6A0, `_proc` 0x5ED9E0; §6.39); screen 3 adds its [`Screen`] variant (E24 M6 T6d3b, M7's
-//! town). [`layout`] builds a screen's items in the executable's order; [`Open`] is the window on
-//! the screen, each input answering what its host does next ([`Answer`]); the facts it shows (the
-//! treasury, each pair's lot, the recipients, the hero's army and its lots, the stock and its
-//! prices, the title, which screens' buttons show) are its host's ([`Market`]).
+//! 0x5EB6A0, `_proc` 0x5ED9E0; §6.39) and since E24 M6 T6d3b **screen 3** (a town's artifacts
+//! sold, `market_sell_artifact_create` 0x5E5730, `_redraw` 0x5EBE80, `_slot` 0x5EA5D0, `_proc`
+//! 0x5EDF60, its hint 0x5EE6C0; §6.40). [`layout`] builds a screen's items in the executable's
+//! order; [`Open`] is the window on the screen, each input answering what its host does next
+//! ([`Answer`]); the facts it shows (the treasury, each pair's lot, the recipients, the hero's army
+//! and its lots, the stock and its prices, the hero's artifacts and their prices, the title, which
+//! screens' buttons show) are its host's ([`Market`]).
 //!
 //! The original's rules:
 //! - **The window** at [`PLACE`] (100, 3) whoever opens it, 601 × 593 with a shadow (the flags
@@ -97,12 +99,41 @@
 //! - **A right press on an entry** holds its artifact's box while the button is
 //!   ([`Open::right_press`]: the entry; the host lays the box out, `artifact_box` 0x4D9A00: the
 //!   description at y 28, centred across, style 4); anywhere else nothing.
+//!
+//! Screen 3's (a town's artifacts sold, §6.40; only through screen 2's button 19), where it
+//! differs:
+//! - **The left side is the hero's artifacts:** 23 places, the 18 worn positions 0 to 17 (the
+//!   original's order: SoD's fifth misc position never shown, MCL-Q228 (a)) and five of the
+//!   backpack, each its artifact (`artifact.def`, items 84 to 106) under its frame
+//!   (`TPMrkSe3.pcx`, 107 to 129: the given place's pick, drawn around it alone); an empty place
+//!   neither shows nor takes the mouse. The backpack's five are its first with fewer than six
+//!   artifacts, else from the scroll's offset on, wrapping ([`Open::offset`]); the arrows (130 and
+//!   131, `hsbtns3.def`, `hsbtns5.def`, the keys Left and Right) move it by one, disabled below
+//!   six. No treasury shows.
+//! - **A pair** (a place and a resource): the artifact (item 9), "1" (item 4), the resource (11)
+//!   and the price (12); Trade enabled (one artifact a trade, [`Answer::SellArtifact`]); the
+//!   trader's offer GENRLTXT 269 ([`Texts::sale_offers`]). The labels (77 to 83) the given
+//!   place's price in each resource ("%d"), none without one. Positions 13 to 17 (the war
+//!   machines and the book) are not picked: GENRLTXT 22 in an OK box over the window
+//!   ([`Answer::Untradable`], the host's).
+//! - **The price after a scroll** (T-20, `TWN-QUIRK-18`): in the client's profile the place shown
+//!   is priced, named and sold; in the original's ([`Market::bugs`]) the labels and the rate are
+//!   backpack place p − 18's without the offset while the offer's artifact, the hint, the right
+//!   press and the sale take (offset + p − 18) mod the count, as the executable's.
+//! - **The title** BLDGSPEC's Artifact Merchants whatever the kind, the left header the hero's
+//!   artifacts ([`Texts::hero_artifacts`]); the buttons 16, 17 and 18 (to screens 0, 1 and 2)
+//!   never hidden by the screen.
+//! - **The hover:** a place's frame its artifact's name ([`Texts::artifact_names`]); Help.txt 617
+//!   to 621 for the buttons; the arrows none.
+//! - **A right press on a place** but the book's holds its artifact's box while the button is
+//!   ([`Open::right_press`]: the position; [`Open::place`] what it names).
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_render::Bugs;
 use serde::Deserialize;
 
 use crate::input::{Did, Input};
@@ -167,6 +198,27 @@ pub const ARTIFACTS: u16 = 56;
 pub const SLOT_PORTRAITS: u16 = 132;
 /// Screen 4's slot `k`'s frame (its press) is `SLOTS + k`.
 pub const SLOTS: u16 = 139;
+/// Screen 3's offered artifact's picture (`artifact.def` 44 × 44).
+pub const SOLD: u16 = 9;
+/// Screen 3's place `p`'s artifact is `SALE_PICTURES + p` (`artifact.def` 44 × 44).
+pub const SALE_PICTURES: u16 = 84;
+/// Screen 3's place `p`'s frame (its press) is `SALE_FRAMES + p` (`TPMrkSe3.pcx` 48 × 48).
+pub const SALE_FRAMES: u16 = 107;
+/// Screen 3's backpack's left arrow (`hsbtns3.def`, the key Left).
+pub const BACKPACK_LEFT: u16 = 130;
+/// Screen 3's backpack's right arrow (`hsbtns5.def`, the key Right).
+pub const BACKPACK_RIGHT: u16 = 131;
+/// Screen 3's worn positions (the original's 0 to 17; SoD's fifth misc position, 18, never
+/// shown).
+pub const WORN: usize = 18;
+/// Screen 3's places: the worn positions, then the backpack's five.
+pub const SALE_PLACES: usize = 23;
+/// Screen 3's positions not for sale (the war machines and the spell book: GENRLTXT 22's box).
+pub const UNTRADABLE: core::ops::Range<usize> = 13..18;
+/// Screen 3's spell book's position (no right press there).
+const BOOK: usize = 17;
+/// The backpack's count from which screen 3 scrolls (and its arrows are enabled).
+const SCROLLS: usize = 6;
 /// The status line's picture (`StatBar.pcx`).
 pub const STATUS_BAR: u16 = 146;
 /// The status line.
@@ -193,6 +245,33 @@ const SLOT_PORTRAIT_Y: [i32; 3] = [123, 221, 319];
 /// 0x5E4592: 44 × 44, centred in screen 0's right panel's frames).
 const STOCK_X: [i32; 3] = [341, 424, 506];
 const STOCK_Y: [i32; 3] = [182, 261, 340];
+/// Screen 3's places' artifacts' corners (`market_sell_artifact_create` 0x5E63AE to 0x5E6AFE: the
+/// worn positions 0 to 17, the backpack's five); each frame 2 left and 2 above its artifact.
+const SALE_AT: [[i32; 2]; SALE_PLACES] = [
+    [148, 76],
+    [207, 288],
+    [148, 126],
+    [22, 115],
+    [201, 230],
+    [148, 177],
+    [70, 115],
+    [249, 230],
+    [154, 341],
+    [22, 189],
+    [38, 239],
+    [54, 290],
+    [70, 341],
+    [203, 76],
+    [249, 76],
+    [249, 122],
+    [249, 168],
+    [249, 357],
+    [42, 411],
+    [88, 411],
+    [134, 411],
+    [180, 411],
+    [226, 411],
+];
 /// A resource's column and row in a panel (wood, mercury, ore; sulfur, crystal, gems; gold).
 const CELLS: [(usize, usize); RESOURCES] = [(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1), (1, 2)];
 /// The panels' columns' x (the creates' literals): the left panel's pictures, counts and frames,
@@ -273,6 +352,14 @@ pub struct MarketLayout {
     pub artifacts: String,
     /// The button to screen 3 (`TPMrkBu3.def`).
     pub to_sale: String,
+    /// Screen 3's background (`TPMrkAsS.pcx`).
+    pub sale_background: String,
+    /// Screen 3's place's frame (`TPMrkSe3.pcx`).
+    pub sale_frame: String,
+    /// Screen 3's backpack's left arrow (`hsbtns3.def`).
+    pub backpack_left: String,
+    /// Screen 3's backpack's right arrow (`hsbtns5.def`).
+    pub backpack_right: String,
     /// OK (`iOk6432.def`).
     pub ok: String,
     /// The status line's picture (`StatBar.pcx`).
@@ -290,6 +377,8 @@ pub enum Screen {
     Transfer,
     /// 2: artifacts bought (E24 M6 T6d3a).
     Buy,
+    /// 3: a town's artifacts sold (E24 M6 T6d3b).
+    SellArtifact,
     /// 4: creatures for resources (E24 M6 T6d2).
     Sell,
 }
@@ -302,6 +391,7 @@ impl Screen {
             Self::Resources => 0,
             Self::Transfer => 1,
             Self::Buy => 2,
+            Self::SellArtifact => 3,
             Self::Sell => 4,
         }
     }
@@ -313,22 +403,35 @@ impl Screen {
             0 => Some(Self::Resources),
             1 => Some(Self::Transfer),
             2 => Some(Self::Buy),
+            3 => Some(Self::SellArtifact),
             4 => Some(Self::Sell),
             _ => None,
         }
     }
 
     /// The screens its dialog has a button to, each with the button's place (the creates': screen
-    /// 0's 17, 18 and 20, screen 1's 16 and 18, screen 2's 16, 17 and 19, screen 4's 16 and 17).
+    /// 0's 17, 18 and 20, screen 1's 16 and 18, screen 2's 16, 17 and 19, screen 3's 16, 17 and
+    /// 18, screen 4's 16 and 17).
     #[must_use]
     pub const fn buttons(self) -> &'static [(u16, [i32; 2])] {
         match self {
             Self::Resources => &[(1, [18, 521]), (2, [18, 451]), (4, [515, 451])],
             Self::Transfer => &[(0, [515, 451]), (2, [18, 451])],
             Self::Buy => &[(0, [515, 451]), (1, [18, 521]), (3, [18, 451])],
+            Self::SellArtifact => &[(0, [515, 471]), (1, [18, 521]), (2, [18, 471])],
             Self::Sell => &[(0, [515, 451]), (1, [18, 521])],
         }
     }
+}
+
+/// A place of screen 3's hero's artifacts: a worn position in the original's order (0 to 17) or
+/// the backpack's index.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Place {
+    /// A worn position.
+    Worn(usize),
+    /// The backpack's index.
+    Backpack(usize),
 }
 
 /// A rate (the engine's lot): so many of the given for so many of the wanted, one of them 1.
@@ -389,6 +492,17 @@ pub struct Market {
     pub stock: [Option<u16>; ROWS],
     /// Each entry's price (screen 2), by (entry, resource).
     pub prices: BTreeMap<(usize, usize), u32>,
+    /// The hero's worn artifacts (screen 3) by the original's position 0 to 17: each its number,
+    /// none for an empty position (a combination's locked part too).
+    pub worn: [Option<u16>; WORN],
+    /// The hero's backpack (screen 3): each artifact's number, in its order.
+    pub backpack: Vec<u16>,
+    /// Each artifact's sale price (screen 3: the units of the resource it sells for), by
+    /// (artifact, resource).
+    pub sale_prices: BTreeMap<(u16, usize), u32>,
+    /// The profile (screen 3's price after a scroll, T-20: the original's under
+    /// [`Bugs::Original`]).
+    pub bugs: Bugs,
 }
 
 /// A screen's buttons' hints (Help.txt's records: screen 0's 595 to 600, screen 1's 603 to 607).
@@ -454,6 +568,17 @@ pub struct Texts {
     pub purchases: BTreeMap<(usize, usize), String>,
     /// Each entry's artifact's name (screen 2: an entry's hint), by entry.
     pub artifacts: BTreeMap<usize, String>,
+    /// Screen 3's title (BLDGSPEC's Artifact Merchants, whatever the kind).
+    pub merchants: String,
+    /// Screen 3's left header (GENRLTXT 272 with the hero's name).
+    pub hero_artifacts: String,
+    /// Screen 3's offer (GENRLTXT 269 with the price, "unit" or "units" by it, the resource's
+    /// name and the artifact's), by (artifact, resource, price).
+    pub sale_offers: BTreeMap<(u16, usize, u32), String>,
+    /// Each artifact's name (screen 3: a place's hint), by its number.
+    pub artifact_names: BTreeMap<u16, String>,
+    /// Screen 3's refusal of a war machine or the book (GENRLTXT 22, an OK box).
+    pub untradable: String,
 }
 
 /// A label of `font` and `colour`, centred (1) or centred both ways (5).
@@ -506,11 +631,16 @@ fn def(id: u16, def: &str, (at, size): ([i32; 2], [i32; 2]), frame: u32) -> Item
 
 /// A DEF button 64 × 32 in its DEF's first frames.
 fn button(id: u16, def: &str, at: [i32; 2]) -> Item {
+    sized_button(id, def, (at, [64, 32]))
+}
+
+/// A DEF button of `size` in its DEF's first frames.
+fn sized_button(id: u16, def: &str, (at, size): ([i32; 2], [i32; 2])) -> Item {
     Item::Button(Button {
         id,
         def: String::from(def),
         at,
-        size: [64, 32],
+        size,
         frames: Frames::default(),
         hint: None,
         caption: None,
@@ -629,10 +759,98 @@ fn stock(layout: &MarketLayout, items: &mut Vec<Item>) {
     }
 }
 
+/// Screen 3 at `place` laid out as `market_sell_artifact_create` 0x5E5730 builds it, its background
+/// in the colours of `player`: the title, the trader's words (319, 50), the resource wanted (11,
+/// (429, 480)), the artifact offered (9, (135, 469)), the count (4, (124, 519)) and the price (12,
+/// (411, 520)), the headers (14 (28, 48), 15 (317, 139)), Trade (268, 520), the buttons 16 (515,
+/// 471), 17 (18, 521) and 18 (18, 471), the right panel as screen 0's, the places' artifacts (84
+/// to 106), the backpack's arrows (130 (18, 410), 131 (271, 410), 22 × 46), the places' frames (107
+/// to 129), the status line and OK. No Max, no bar, no left panel.
+fn sale_layout(layout: &MarketLayout, (place, player): ([i32; 2], u8)) -> MessageBox {
+    let small = (layout.font.as_str(), 1, 1);
+    let mut items = alloc::vec![
+        picture(BACKGROUND, &layout.sale_background, [0, 0], SIZE),
+        label(
+            layout,
+            TITLE,
+            ([0, 15], [SIZE[0], 30]),
+            (&layout.title_font, 7, 1)
+        ),
+        label(layout, TRADER, ([319, 50], [250, 77]), (&layout.font, 1, 5)),
+        def(WANTED, &layout.resources, ([429, 480], [32, 32]), 0),
+        def(SOLD, &layout.artifacts, ([135, 469], [44, 44]), 0),
+        label(layout, GIVEN_AMOUNT, ([124, 519], [66, 20]), small),
+        label(layout, WANTED_AMOUNT, ([411, 520], [66, 20]), small),
+        label(layout, LEFT_HEADER, ([28, 48], [257, 20]), small),
+        label(layout, RIGHT_HEADER, ([317, 139], [257, 20]), small),
+        button(TRADE, &layout.trade, [268, 520]),
+    ];
+    for &(to, at) in Screen::SellArtifact.buttons() {
+        items.push(screen_button(layout, to, at));
+    }
+    panel(layout, &mut items, (OFFERED, RATES, TAKE), true);
+    for (k, at) in (0_u16..).zip(SALE_AT) {
+        items.push(def(SALE_PICTURES + k, &layout.artifacts, (at, [44, 44]), 0));
+    }
+    items.extend([
+        sized_button(BACKPACK_LEFT, &layout.backpack_left, ([18, 410], [22, 46])),
+        sized_button(
+            BACKPACK_RIGHT,
+            &layout.backpack_right,
+            ([271, 410], [22, 46]),
+        ),
+    ]);
+    for (k, [x, y]) in (0_u16..).zip(SALE_AT) {
+        items.push(picture(
+            SALE_FRAMES + k,
+            &layout.sale_frame,
+            [x - 2, y - 2],
+            [48, 48],
+        ));
+    }
+    items.extend(closing(layout));
+    message(items, (place, player))
+}
+
+/// The status line's picture and text, and OK: every screen's last items.
+fn closing(layout: &MarketLayout) -> [Item; 3] {
+    let small = (layout.font.as_str(), 1, 1);
+    [
+        picture(STATUS_BAR, &layout.status, [8, 568], [585, 18]),
+        label(layout, STATUS, ([8, 568], [585, 18]), small),
+        Item::Button(Button {
+            id: OK,
+            def: layout.ok.clone(),
+            at: [515, 520],
+            size: [64, 32],
+            frames: Frames::default(),
+            hint: None,
+            caption: None,
+        }),
+    ]
+}
+
+/// The window of `items` at `place`, its background in the colours of `player`, the status line
+/// empty.
+fn message(items: Vec<Item>, (place, player): ([i32; 2], u8)) -> MessageBox {
+    let mut shown = Shown::default();
+    shown.players.insert(BACKGROUND, player);
+    shown.texts.insert(STATUS, String::new());
+    MessageBox {
+        dialog: Dialog {
+            place,
+            shadow: Some(SIZE),
+            items,
+        },
+        shown,
+    }
+}
+
 /// The window's `screen` at `place` laid out as the executable builds it (`market_resources_create`
 /// 0x5DF5F0, `market_transfer_create` 0x5E16C0, `market_buy_artifact_create` 0x5E3730,
-/// `market_sell_creatures_create` 0x5E7C80: the items in their order, the bar an area in its place
-/// (screen 2 has none, nor Max); screen 4's counts at the rows its redraw sets),
+/// `market_sell_artifact_create` 0x5E5730 (screen 3's own layout), `market_sell_creatures_create`
+/// 0x5E7C80: the items in their order, the bar an area in its place (screens 2 and 3 have none, nor
+/// Max); screen 4's counts at the rows its redraw sets),
 /// its background in the colours of `player` (the viewing player's), nothing picked: the items'
 /// states as the redraw leaves them for [`Open`].
 #[must_use]
@@ -641,19 +859,22 @@ pub fn layout(
     screen: Screen,
     (place, player): ([i32; 2], u8),
 ) -> MessageBox {
+    if screen == Screen::SellArtifact {
+        return sale_layout(layout, (place, player));
+    }
     let small = (layout.font.as_str(), 1, 1);
     let resource = |id: u16, at: [i32; 2]| def(id, &layout.resources, (at, [32, 32]), 0);
     let buttons = screen.buttons();
     let (background, header) = match screen {
         Screen::Resources => (&layout.resources_background, [317, 139]),
         Screen::Transfer => (&layout.transfer_background, [317, 48]),
-        Screen::Buy => (&layout.artifacts_background, [317, 139]),
+        Screen::Buy | Screen::SellArtifact => (&layout.artifacts_background, [317, 139]),
         Screen::Sell => (&layout.creatures_background, [317, 139]),
     };
     let (trader, left) = match screen {
         Screen::Resources => ([319, 47], [28, 140]),
         Screen::Transfer => ([33, 47], [28, 140]),
-        Screen::Buy => ([319, 50], [28, 140]),
+        Screen::Buy | Screen::SellArtifact => ([319, 50], [28, 140]),
         Screen::Sell => ([319, 47], [28, 93]),
     };
     let mut items = alloc::vec![
@@ -679,7 +900,7 @@ pub fn layout(
             label(layout, GIVEN_AMOUNT, ([124, 497], [66, 20]), small),
             label(layout, WANTED_AMOUNT, ([411, 517], [66, 20]), small),
         ]),
-        Screen::Buy => items.extend([
+        Screen::Buy | Screen::SellArtifact => items.extend([
             resource(GIVEN, [141, 457]),
             def(ARTIFACT, &layout.artifacts, ([424, 448], [44, 44]), 0),
             label(layout, GIVEN_AMOUNT, ([124, 497], [66, 20]), small),
@@ -710,7 +931,7 @@ pub fn layout(
         items.push(button(MAX, &layout.max, [228, 520]));
     }
     match screen {
-        Screen::Resources | Screen::Transfer | Screen::Buy => {
+        Screen::Resources | Screen::Transfer | Screen::Buy | Screen::SellArtifact => {
             panel(layout, &mut items, (PICTURES, COUNTS, GIVE), false);
         }
         Screen::Sell => slot_counts(layout, &mut items),
@@ -729,7 +950,7 @@ pub fn layout(
                 items.push(picture(RECIPIENTS + k, frame, [x - 7, y - 3], [72, 91]));
             }
         }
-        Screen::Buy => stock(layout, &mut items),
+        Screen::Buy | Screen::SellArtifact => stock(layout, &mut items),
         Screen::Sell => {
             panel(layout, &mut items, (OFFERED, RATES, TAKE), true);
             slots(layout, &mut items);
@@ -744,30 +965,8 @@ pub fn layout(
             hint: None,
         }));
     }
-    items.extend([
-        picture(STATUS_BAR, &layout.status, [8, 568], [585, 18]),
-        label(layout, STATUS, ([8, 568], [585, 18]), small),
-        Item::Button(Button {
-            id: OK,
-            def: layout.ok.clone(),
-            at: [515, 520],
-            size: [64, 32],
-            frames: Frames::default(),
-            hint: None,
-            caption: None,
-        }),
-    ]);
-    let mut shown = Shown::default();
-    shown.players.insert(BACKGROUND, player);
-    shown.texts.insert(STATUS, String::new());
-    MessageBox {
-        dialog: Dialog {
-            place,
-            shadow: Some(SIZE),
-            items,
-        },
-        shown,
-    }
+    items.extend(closing(layout));
+    message(items, (place, player))
 }
 
 /// What an input did to the open window, for its host.
@@ -817,6 +1016,18 @@ pub enum Answer {
         /// The resource paid in.
         pay: usize,
     },
+    /// Trade clicked on screen 3 with a pair (`market_sell_artifact_proc` 0x5EE086): the hero's
+    /// artifact at the place sold for the resource. The host has it sold, then gives the hero's
+    /// artifacts ([`Open::artifacts`]) and the treasury ([`Open::traded`]).
+    SellArtifact {
+        /// The place sold (in the original's profile the one the executable removes).
+        place: Place,
+        /// The resource wanted.
+        take: usize,
+    },
+    /// A war machine or the book pressed on screen 3 (0x5EE555): GENRLTXT 22
+    /// ([`Texts::untradable`]) in an OK box over the window, the host's; nothing picked.
+    Untradable,
     /// OK clicked: the window closed.
     Leave,
 }
@@ -846,6 +1057,8 @@ pub struct Open {
     most: u32,
     /// A trade was made on this screen (`market_traded` 0x6AAAAC).
     traded: bool,
+    /// Screen 3's backpack scroll (`market_backpack_offset` 0x6AAA70), 0 at each screen's opening.
+    offset: usize,
     bar: Scrollbar,
     input: Input,
     /// The item last entered (the dialog's +0x64, +0x88: none before the first move, an item's id
@@ -879,6 +1092,7 @@ impl Open {
             amount: 0,
             most: 0,
             traded: false,
+            offset: 0,
             bar: Self::new_bar(layout),
             input: Input::default(),
             hovered: None,
@@ -940,6 +1154,12 @@ impl Open {
     #[must_use]
     pub const fn market(&self) -> &Market {
         &self.market
+    }
+
+    /// The host's texts.
+    #[must_use]
+    pub const fn texts(&self) -> &Texts {
+        &self.texts
     }
 
     /// The status line's text.
@@ -1008,27 +1228,40 @@ impl Open {
     }
 
     /// The window as its screen's redraw leaves it (`market_resources_redraw` 0x5EA6E0,
-    /// `market_transfer_redraw` 0x5EAF50, `market_sell_creatures_redraw` 0x5EC550).
+    /// `market_transfer_redraw` 0x5EAF50, `market_buy_artifact_redraw` 0x5EB6A0,
+    /// `market_sell_creatures_redraw` 0x5EC550; screen 3's own, [`Self::sale_refresh`]).
     fn refresh(&mut self) {
+        if self.screen == Screen::SellArtifact {
+            self.sale_refresh();
+            return;
+        }
         let pair = self.pair();
         let t = &self.texts;
         let trader = match (self.screen, pair) {
-            (Screen::Resources, Some(p)) => t.offers.get(&p).cloned().unwrap_or_default(),
+            (Screen::Resources | Screen::SellArtifact, Some(p)) => {
+                t.offers.get(&p).cloned().unwrap_or_default()
+            }
             (Screen::Transfer, Some((g, k))) => (self.market.recipients.get(k))
                 .and_then(|c| t.gifts.get(&(g, *c)))
                 .cloned()
                 .unwrap_or_default(),
             (Screen::Sell, Some(p)) => t.sales.get(&p).cloned().unwrap_or_default(),
             (Screen::Buy, Some((g, w))) => t.purchases.get(&(w, g)).cloned().unwrap_or_default(),
-            (Screen::Resources | Screen::Buy | Screen::Sell, None) if self.traded => {
+            (Screen::Resources | Screen::Buy | Screen::SellArtifact | Screen::Sell, None)
+                if self.traded =>
+            {
                 t.bargain.clone()
             }
-            (Screen::Resources | Screen::Buy | Screen::Sell, None) => t.welcome.clone(),
+            (Screen::Resources | Screen::Buy | Screen::SellArtifact | Screen::Sell, None) => {
+                t.welcome.clone()
+            }
             (Screen::Transfer, None) if self.traded => t.more.clone(),
             (Screen::Transfer, None) => t.give_away.clone(),
         };
         let header = match self.screen {
-            Screen::Resources | Screen::Buy | Screen::Sell => t.available.clone(),
+            Screen::Resources | Screen::Buy | Screen::SellArtifact | Screen::Sell => {
+                t.available.clone()
+            }
             Screen::Transfer => t.players.clone(),
         };
         // Screen 4's title is the guild's whatever the kind (0x5EC69D), its left header the
@@ -1036,14 +1269,16 @@ impl Open {
         let (title, left) = match self.screen {
             Screen::Sell => (t.guild.clone(), t.creatures.clone()),
             Screen::Buy => (t.stock_title.clone(), t.kingdom.clone()),
-            Screen::Resources | Screen::Transfer => (self.market.title.clone(), t.kingdom.clone()),
+            Screen::Resources | Screen::Transfer | Screen::SellArtifact => {
+                (self.market.title.clone(), t.kingdom.clone())
+            }
         };
         self.text(TRADER, trader);
         self.text(TITLE, title);
         self.text(LEFT_HEADER, left);
         self.text(RIGHT_HEADER, header);
         let (first, second) = match self.screen {
-            Screen::Resources => (GIVEN, WANTED),
+            Screen::Resources | Screen::SellArtifact => (GIVEN, WANTED),
             Screen::Transfer => (GIVEN, RECIPIENT),
             Screen::Buy => (GIVEN, ARTIFACT),
             Screen::Sell => (PORTRAIT, WANTED),
@@ -1068,13 +1303,15 @@ impl Open {
                 // The slot's creature + 2 (0x5EC9B0).
                 Screen::Sell => (self.market.army.get(g).copied().flatten())
                     .map_or(0, |s| u32::from(s.creature).saturating_add(2)),
-                Screen::Resources | Screen::Transfer | Screen::Buy => u32::try_from(g).unwrap_or(0),
+                Screen::Resources | Screen::Transfer | Screen::Buy | Screen::SellArtifact => {
+                    u32::try_from(g).unwrap_or(0)
+                }
             };
             self.window.shown.frames.insert(first, picture);
             let given = self.amount.saturating_mul(self.lot.give);
             self.text(GIVEN_AMOUNT, format!("{given}"));
             match self.screen {
-                Screen::Resources | Screen::Sell => {
+                Screen::Resources | Screen::Sell | Screen::SellArtifact => {
                     self.window
                         .shown
                         .frames
@@ -1112,27 +1349,180 @@ impl Open {
                 self.set(BAR, |s| s.disabled = true);
             }
         }
+        self.screen_buttons();
+        match self.screen {
+            Screen::Resources | Screen::Transfer | Screen::Buy | Screen::SellArtifact => {
+                self.kingdom();
+            }
+            Screen::Sell => self.army_panel(),
+        }
+        match self.screen {
+            Screen::Resources | Screen::SellArtifact => self.rates(),
+            Screen::Transfer => self.rows(),
+            Screen::Buy => self.stock_panel(),
+            Screen::Sell => self.sale_rates(),
+        }
+    }
+
+    /// The screen's buttons to the others: those its redraw tests (the kind's) shown by the
+    /// host's screens, the others as created unless the host's window has no screen there
+    /// (screen 3's never tested, 0x5EBE80).
+    fn screen_buttons(&mut self) {
         for &(to, _) in self.screen.buttons() {
-            // The buttons each redraw tests (the kind's); the others stay as created unless the
-            // host's kind has no screen there.
             let tested = !matches!(
                 (self.screen, to),
-                (Screen::Resources, 1) | (Screen::Transfer, 0) | (Screen::Sell, 0 | 1)
+                (Screen::Resources, 1)
+                    | (Screen::Transfer, 0)
+                    | (Screen::Sell, 0 | 1)
+                    | (Screen::SellArtifact, _)
             );
             let reachable = self.market.buttons.contains(&(self.screen, to));
             if tested || !reachable {
                 self.show(TO_SCREEN + to, reachable, true);
             }
         }
-        match self.screen {
-            Screen::Resources | Screen::Transfer | Screen::Buy => self.kingdom(),
-            Screen::Sell => self.army_panel(),
+    }
+
+    /// Screen 3's place `p`'s backpack index shown (`market_sell_artifact_slot` 0x5EA5D0): with
+    /// fewer than six the backpack's p − 18, else (offset + p − 18) mod the count; none past the
+    /// backpack or for a worn position.
+    fn shown_index(&self, p: usize) -> Option<usize> {
+        let n = self.market.backpack.len();
+        let k = p.saturating_sub(WORN);
+        let i = if n < SCROLLS {
+            k
+        } else {
+            (self.offset + k) % n
+        };
+        (i < n).then_some(i)
+    }
+
+    /// The place screen 3's position `p` names, with an artifact (what its hint, its offer's
+    /// artifact, its right press and Trade take): a worn position itself; a backpack's in the
+    /// client's profile the one shown, in the original's (0x5EBEED, 0x5EE013, 0x5EE0D8, 0x5EE7A3)
+    /// (offset + p − 18) mod the count whatever the count.
+    #[must_use]
+    pub fn place(&self, p: usize) -> Option<Place> {
+        let place = if p < WORN {
+            Place::Worn(p)
+        } else if self.market.bugs == Bugs::Original {
+            let n = self.market.backpack.len();
+            let k = p.saturating_sub(WORN);
+            Place::Backpack((self.offset + k).checked_rem(n)?)
+        } else {
+            Place::Backpack(self.shown_index(p)?)
+        };
+        self.artifact(place).map(|_| place)
+    }
+
+    /// The place whose price screen 3's position `p` shows (its labels, the pair's price): the
+    /// place shown in the client's profile; in the original's a backpack's p − 18 without the
+    /// offset (0x5EE4C0, 0x5ECDE7, 0x5EC3F5: T-20).
+    fn priced(&self, p: usize) -> Option<Place> {
+        match p.checked_sub(WORN) {
+            Some(k) if self.market.bugs == Bugs::Original => Some(Place::Backpack(k)),
+            _ => self.place(p),
         }
-        match self.screen {
-            Screen::Resources => self.rates(),
-            Screen::Transfer => self.rows(),
-            Screen::Buy => self.stock_panel(),
-            Screen::Sell => self.sale_rates(),
+    }
+
+    /// The artifact at `place` of screen 3's hero, if any.
+    #[must_use]
+    pub fn artifact(&self, place: Place) -> Option<u16> {
+        match place {
+            Place::Worn(p) => self.market.worn.get(p).copied().flatten(),
+            Place::Backpack(i) => self.market.backpack.get(i).copied(),
+        }
+    }
+
+    /// Screen 3's price of position `p` in resource `r` (its label, the pair's rate).
+    fn sale_price(&self, p: usize, r: usize) -> Option<u32> {
+        let artifact = self.priced(p).and_then(|place| self.artifact(place))?;
+        self.market.sale_prices.get(&(artifact, r)).copied()
+    }
+
+    /// Screen 3 as its redraw leaves it (`market_sell_artifact_redraw` 0x5EBE80): the trader's
+    /// offer (GENRLTXT 269) or words, the title, the headers; with a pair Trade enabled, the
+    /// artifact offered, "1", the resource and the price shown; without one Trade disabled and
+    /// they hidden; the arrows disabled below six (never enabled again: the backpack only
+    /// shrinks); the right panel (each resource, its label the given place's price, its frame
+    /// around the wanted); the 23 places (`market_sell_artifact_slot` 0x5EA5D0).
+    fn sale_refresh(&mut self) {
+        let pair = self.pair();
+        let offered = pair
+            .and_then(|(p, _)| self.place(p))
+            .and_then(|q| self.artifact(q));
+        let t = &self.texts;
+        let trader = match (pair, offered) {
+            (Some((p, r)), Some(a)) => {
+                let price = self.sale_price(p, r).unwrap_or(0);
+                t.sale_offers
+                    .get(&(a, r, price))
+                    .cloned()
+                    .unwrap_or_default()
+            }
+            _ if self.traded => t.bargain.clone(),
+            _ => t.welcome.clone(),
+        };
+        let texts = [
+            (TRADER, trader),
+            (TITLE, t.merchants.clone()),
+            (LEFT_HEADER, t.hero_artifacts.clone()),
+            (RIGHT_HEADER, t.available.clone()),
+        ];
+        for (id, text) in texts {
+            self.text(id, text);
+        }
+        if let Some((_, w)) = pair {
+            self.show(TRADE, true, true);
+            for id in [GIVEN_AMOUNT, WANTED, WANTED_AMOUNT, SOLD] {
+                self.show(id, true, true);
+            }
+            let frame = offered.map_or(0, u32::from);
+            self.window.shown.frames.insert(SOLD, frame);
+            self.text(GIVEN_AMOUNT, format!("{}", self.amount));
+            let wanted = u32::try_from(w).unwrap_or(0);
+            self.window.shown.frames.insert(WANTED, wanted);
+            let price = self.amount.saturating_mul(self.lot.take);
+            self.text(WANTED_AMOUNT, format!("{price}"));
+        } else {
+            self.disable(TRADE);
+            for id in [GIVEN_AMOUNT, WANTED, WANTED_AMOUNT, SOLD] {
+                self.show(id, false, true);
+            }
+        }
+        self.screen_buttons();
+        if self.market.backpack.len() < SCROLLS {
+            self.disable(BACKPACK_LEFT);
+            self.disable(BACKPACK_RIGHT);
+        }
+        for r in 0..RESOURCES {
+            let k = u16::try_from(r).unwrap_or(0);
+            for id in [OFFERED + k, TAKE + k, RATES + k] {
+                self.show(id, true, false);
+            }
+            let price = self.given.and_then(|p| self.sale_price(p, r));
+            self.text(RATES + k, price.map(|v| format!("{v}")).unwrap_or_default());
+            let off = self.wanted != Some(r);
+            self.set(TAKE + k, |s| s.hidden = off);
+        }
+        for p in 0..SALE_PLACES {
+            let k = u16::try_from(p).unwrap_or(0);
+            let shown = if p < WORN {
+                self.market.worn[p]
+            } else {
+                self.shown_index(p)
+                    .and_then(|i| self.artifact(Place::Backpack(i)))
+            };
+            self.show(SALE_PICTURES + k, shown.is_some(), false);
+            if let Some(artifact) = shown {
+                self.deaf.remove(&(SALE_FRAMES + k));
+                let frame = u32::from(artifact);
+                self.window.shown.frames.insert(SALE_PICTURES + k, frame);
+            } else {
+                self.deaf.insert(SALE_FRAMES + k);
+            }
+            let off = self.given != Some(p);
+            self.set(SALE_FRAMES + k, |s| s.hidden = off);
         }
     }
 
@@ -1337,6 +1727,13 @@ impl Open {
                     .cloned()
                     .unwrap_or_default()
             }
+            // A place's artifact as [`Self::place`] names it (0x5EE776).
+            _ if self.sale_frame(id).is_some() => (self.sale_frame(id))
+                .and_then(|p| self.place(p))
+                .and_then(|place| self.artifact(place))
+                .and_then(|a| self.texts.artifact_names.get(&a))
+                .cloned()
+                .unwrap_or_default(),
             _ if self.screen == Screen::Transfer && (RECIPIENTS..RECIPIENTS + 7).contains(&id) => {
                 (self.market.recipients.get(usize::from(id - RECIPIENTS)))
                     .and_then(|c| self.texts.recipient.get(c))
@@ -1400,8 +1797,15 @@ impl Open {
         let Some(id) = self.under(point) else {
             return Answer::Nothing;
         };
+        if let Some(p) = self.sale_frame(id) {
+            // 0x5EE47D picks 0 to 12 and the backpack's; 13 to 17 the box (0x5EE555).
+            if UNTRADABLE.contains(&p) {
+                return Answer::Untradable;
+            }
+            return self.pick(Some(p), None);
+        }
         let (left, right) = match self.screen {
-            Screen::Resources | Screen::Buy => (GIVE, TAKE),
+            Screen::Resources | Screen::Buy | Screen::SellArtifact => (GIVE, TAKE),
             Screen::Transfer => (GIVE, RECIPIENTS),
             Screen::Sell => (SLOTS, TAKE),
         };
@@ -1424,26 +1828,37 @@ impl Open {
         self.took(&did)
     }
 
+    /// Screen 3's position whose frame item `id` is, none for another item or on another screen.
+    fn sale_frame(&self, id: u16) -> Option<usize> {
+        let frames = SALE_FRAMES..SALE_FRAMES + 23;
+        (self.screen == Screen::SellArtifact && frames.contains(&id))
+            .then(|| usize::from(id - SALE_FRAMES))
+    }
+
     /// The slot whose creature dialog a right press at `point` holds (screen 4's 0x200/0xE on a
     /// slot's frame, `market_sell_creatures_proc` 0x5EE8DA: `creature_dialog` 0x4C6C50 held while
     /// the button is): a slot with a stack, its frame taking the mouse; on screen 2 the entry whose
     /// artifact's box it holds (0x200/0xE on an entry's frame, `market_buy_artifact_proc`
-    /// 0x5EDA30: `artifact_box` 0x4D9A00 held): an entry with an artifact. None elsewhere, on
-    /// another screen, or while the mouse holds a button or the bar.
+    /// 0x5EDA30: `artifact_box` 0x4D9A00 held): an entry with an artifact; on screen 3 the
+    /// position whose artifact's box it holds (0x200/0xE on a place's frame, 0x5EDFD2: the
+    /// place [`Self::place`] names), a place with an artifact but the book's (0x5EE5D1). None
+    /// elsewhere, on another screen, or while the mouse holds a button or the bar.
     #[must_use]
     pub fn right_press(&self, point: [i32; 2]) -> Option<usize> {
-        let frames = match self.screen {
-            Screen::Sell => SLOTS,
-            Screen::Buy => TAKE,
+        let (frames, count) = match self.screen {
+            Screen::Sell => (SLOTS, 7),
+            Screen::Buy => (TAKE, 7),
+            Screen::SellArtifact => (SALE_FRAMES, 23),
             Screen::Resources | Screen::Transfer => return None,
         };
         if self.holds_mouse() || self.input.held().is_some() {
             return None;
         }
         let id = self.under(point)?;
-        (frames..frames + 7)
+        (frames..frames + count)
             .contains(&id)
             .then(|| usize::from(id - frames))
+            .filter(|&p| self.screen != Screen::SellArtifact || p != BOOK)
     }
 
     /// The shared input's `did` as the window's answer (changed or nothing), its press sample
@@ -1468,17 +1883,22 @@ impl Open {
         }
         if let (Some(g), Some(w)) = (self.given, self.wanted) {
             if self.screen == Screen::Buy {
-                self.priced(g, w);
+                self.priced_entry(g, w);
+                self.refresh();
+                return Answer::Changed;
+            }
+            if self.screen == Screen::SellArtifact {
+                self.rated(g, w);
                 self.refresh();
                 return Answer::Changed;
             }
             self.lot = match self.screen {
                 Screen::Resources => self.market.lots.get(&(g, w)).copied().unwrap_or(Lot::ONE),
-                Screen::Transfer | Screen::Buy => Lot::ONE,
+                Screen::Transfer | Screen::Buy | Screen::SellArtifact => Lot::ONE,
                 Screen::Sell => self.market.sales.get(&(g, w)).copied().unwrap_or(Lot::ONE),
             };
             self.most = match self.screen {
-                Screen::Resources | Screen::Transfer | Screen::Buy => {
+                Screen::Resources | Screen::Transfer | Screen::Buy | Screen::SellArtifact => {
                     let held = self.market.treasury.get(g).copied().unwrap_or(0);
                     held / self.lot.give.max(1)
                 }
@@ -1499,7 +1919,7 @@ impl Open {
     /// entry's price of `r` for one artifact (`market_rate`, `market_per_unit` 0), the most the
     /// resource held over it, the amount 1 when the treasury holds the price, else 0; without a
     /// price the original's zero branch (0x5EDCF3: the price and the most 0, the amount 1).
-    fn priced(&mut self, r: usize, entry: usize) {
+    fn priced_entry(&mut self, r: usize, entry: usize) {
         let price = self.market.prices.get(&(entry, r)).copied().unwrap_or(0);
         let held = self.market.treasury.get(r).copied().unwrap_or(0);
         self.lot = Lot {
@@ -1508,6 +1928,41 @@ impl Open {
         };
         self.most = held.checked_div(price).unwrap_or(0);
         self.amount = u32::from(held >= price);
+    }
+
+    /// Screen 3's pair of position `p` and resource `r` (0x5EE455, 0x5EE4A2; the arrows' 0x5EE1F6):
+    /// the rate the position's price in `r` ([`Self::sale_price`]: in the original's profile
+    /// without the scroll's offset), the amount and the most 1 (one artifact a trade).
+    fn rated(&mut self, p: usize, r: usize) {
+        self.lot = Lot {
+            give: 1,
+            take: self.sale_price(p, r).unwrap_or(0),
+        };
+        self.amount = 1;
+        self.most = 1;
+    }
+
+    /// An arrow of screen 3's backpack clicked (`market_sell_artifact_proc` 0x5EE151 left,
+    /// 0x5EE293 right; disabled below six): the offset one back or on, wrapping; the pair's rate
+    /// again (in the original's profile still the unscrolled place's, T-20), the window again.
+    fn scroll(&mut self, right: bool) -> Answer {
+        let n = self.market.backpack.len().max(1);
+        self.offset = if right {
+            (self.offset + 1) % n
+        } else {
+            (self.offset + n - 1) % n
+        };
+        if let Some((p, r)) = self.pair() {
+            self.rated(p, r);
+        }
+        self.refresh();
+        Answer::Changed
+    }
+
+    /// Screen 3's backpack scroll (`market_backpack_offset` 0x6AAA70).
+    #[must_use]
+    pub const fn offset(&self) -> usize {
+        self.offset
     }
 
     /// Screen 4's most of `slot` for resource `r` (`market_creature_rate` 0x5ECE80): the stack's
@@ -1571,6 +2026,22 @@ impl Open {
         self.took(&did)
     }
 
+    /// The key Left (`right` false) or Right down (`by` the key whose release clicks): screen 3's
+    /// backpack arrow of its hotkey (0x4B, 0x4D at their creation) goes down; nothing on another
+    /// screen, for a disabled arrow (a disabled button takes no key, 0x4565E7) or while the mouse
+    /// holds a button or a key a button.
+    pub fn arrow_key(&mut self, right: bool, by: &str) -> Answer {
+        let id = if right { BACKPACK_RIGHT } else { BACKPACK_LEFT };
+        if self.screen != Screen::SellArtifact
+            || self.window.shown.state(id).disabled
+            || self.input.held().is_some()
+        {
+            return Answer::Nothing;
+        }
+        let did = self.input.key(&mut self.window.shown, id, by);
+        self.took(&did)
+    }
+
     /// A key up: the button its key held clicks.
     pub fn key_up(&mut self, by: &str) -> Answer {
         let did = self.input.key_up(&mut self.window.shown, by);
@@ -1583,6 +2054,8 @@ impl Open {
         match clicked {
             Some(OK) => Answer::Leave,
             Some(TRADE) => self.trade().unwrap_or_else(|| self::changed(changed)),
+            Some(BACKPACK_LEFT) => self.scroll(false),
+            Some(BACKPACK_RIGHT) => self.scroll(true),
             Some(MAX) => {
                 self.amount = self.most;
                 self.bar
@@ -1590,14 +2063,14 @@ impl Open {
                 self.refresh();
                 Answer::Changed
             }
-            Some(id) => match Screen::of(id.wrapping_sub(TO_SCREEN)) {
+            // A screen's button (every other button is above); none a release without a click.
+            other => match other.and_then(|id| Screen::of(id.wrapping_sub(TO_SCREEN))) {
                 Some(screen) => {
                     self.switch(screen);
                     Answer::Changed
                 }
                 None => self::changed(changed),
             },
-            None => self::changed(changed),
         }
     }
 
@@ -1606,6 +2079,10 @@ impl Open {
     fn trade(&self) -> Option<Answer> {
         let (g, w) = self.pair().filter(|_| self.amount > 0)?;
         Some(match self.screen {
+            Screen::SellArtifact => Answer::SellArtifact {
+                place: self.place(g)?,
+                take: w,
+            },
             Screen::Resources => Answer::Trade {
                 give: g,
                 take: w,
@@ -1648,6 +2125,14 @@ impl Open {
         self.market.stock = stock;
     }
 
+    /// The hero's `worn` artifacts and `backpack` after a sale (screen 3: the artifact sold gone,
+    /// the backpack's later ones moved down; the scroll's offset kept, 0x5EE10B), kept for the
+    /// [`Self::traded`] or [`Self::treasury`] that follows.
+    pub fn artifacts(&mut self, worn: [Option<u16>; WORN], backpack: Vec<u16>) {
+        self.market.worn = worn;
+        self.market.backpack = backpack;
+    }
+
     /// The host's `treasury` (the view after a refused trade, say), shown.
     pub fn treasury(&mut self, treasury: [u32; RESOURCES]) {
         self.market.treasury = treasury;
@@ -1665,6 +2150,7 @@ impl Open {
         self.traded = false;
         self.amount = 0;
         self.most = 0;
+        self.offset = 0;
         self.lot = Lot::ONE;
         self.bar = Self::new_bar(&self.layout);
         self.input = Input::default();
@@ -1679,7 +2165,7 @@ impl Open {
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         let message = &self.window;
         let mut draws = message.dialog.draws(&message.shown, players);
-        if self.screen == Screen::Buy {
+        if matches!(self.screen, Screen::Buy | Screen::SellArtifact) {
             return draws;
         }
         let place = message.dialog.place;

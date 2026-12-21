@@ -573,7 +573,16 @@ pub struct Portraits<'a> {
 /// order by the rules' slot and rank): the slots' positions in their order, each its count
 /// times (HER-ART-001); none for a slot the rules lack or a rank past its count.
 fn engine_positions(sources: &Sources<'_>, positions: &[(String, u8)]) -> Option<Vec<usize>> {
-    let core = sources.rules.core();
+    engine_worn(sources.rules, positions)
+}
+
+/// The engine's position of each of the original's worn positions (`positions`, the hero
+/// screen's layout's: the rules' slot and rank in the original's order) by `rules`
+/// ([`engine_positions`]'s; since E24 M6 T6d3b the market's screen 3, `crate::market::Sale`);
+/// none for a slot the rules lack or a rank past its count.
+#[must_use]
+pub fn engine_worn(rules: &h3_game::GameRuleset, positions: &[(String, u8)]) -> Option<Vec<usize>> {
+    let core = rules.core();
     let slots = core.artifact_slots();
     positions
         .iter()
