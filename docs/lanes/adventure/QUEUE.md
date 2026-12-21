@@ -10,6 +10,16 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Inbox
 
+- 2026-12-21 (this lane, E12 T36a's look at `master`'s CI; **to classify first: it may be a
+  leak**): CI on `master` a01932e (#1745) failed in `h3-map`'s hygiene property
+  `tests::view::a_viewer_learns_nothing_it_cannot_see` (`view.rs:4114`, the teleporter visit's
+  comparison): the same move of the viewer's own hero (from (0, 9, 1), RoE, side 13, two levels)
+  tells twelve steps in one twin game and two in the other, though both show the viewer the same.
+  CI passed on the next commit (434e721), so it is a random case, not reproduced locally yet:
+  `cc d20612efb7456bf5037fbeb5abda7b8408786e5286b514c8dc30b35a23b0efc0` in
+  `crates/h3-map/proptest-regressions/tests/view.txt`. Either the walk's stop tells something
+  hidden, or the test lacks an exemption (an event nobody sees also ends a move).
+
 - 2026-12-21 (this lane, E12 T35; from the ai lane's E31 T6e4a note, archived with its trap in
   `TRAPS.md`; **one observation, for increment 4 or a small task**): `DecisionView::Exchange` names
   its garrison by `garrison: u32`, an object index, beside its type and anchor; ADR-0016 point 6 and
