@@ -1,0 +1,22 @@
+# A town's Artifact Merchants (E24 M6 T6d3b; docs/epics/E24-design-m6.md §6.40): Red's Dungeon
+# anchored at (20, 20) with a Fort, its Marketplace and its Artifact Merchants (the map's bits 8
+# and 10; no Mage Guild, no special building: its opening visits nothing), Red's one hero on its
+# entrance (the town's visitor, the market's hero) wearing the Helm of the Alabaster Unicorn
+# (19), the Dragon Wing Tabard (42), the Centaur's Axe (7), the Ring of Vitality (94), the
+# Dragonbone Greaves (41), the Clover of Fortune (46), the Ballista (4), the Spell Book (0) and in
+# SoD's fifth misc position the Cards of Prophecy (47, never shown: MCL-Q228 (a)), carrying seven:
+# Titan's Gladius (12), the Badge of Courage (49), the Skull Helmet (20), the Shield of the
+# Dwarven Lords (13), the Still Eye of the Dragon (45), the Spyglass (53), the Blackshard of the
+# Dead Knight (8). Every hero wears the Catapult at its position (16) in both games (MCL-Q204).
+# A hero of Blue's far off; Red's treasury Normal's start (the engine's difficulty).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [18, 20], class = 0, worn = [[0, 19], [1, 42], [3, 7], [6, 94], [8, 41], [9, 46], [13, 4], [17, 0], [18, 47]], backpack = [12, 49, 20, 13, 45, 53, 8] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [20, 20], faction = 5, owner = 0, buildings = "fort", bits = [8, 10] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [20, 20] }
+view = [8, 12, 0]

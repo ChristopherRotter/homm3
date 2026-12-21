@@ -6190,7 +6190,7 @@ def university_capture(entry, out, skills):
                 h3drive.run("xdotool", "mouseup", button)
                 buttons.remove(button)
             else:
-                game.key(UNIVERSITY_KEYS[arg])
+                game.key(MARKET_KEYS[arg])
             creature_settle(game)
         if not buttons and (entry.get("pointer", "park") == "park" or pointer is None):
             game.move(*CREATURE_PARK)
@@ -6410,19 +6410,27 @@ def run_university(rest):
 
 # The market window of a map Trading Post (E24 M6 T6d1, `map-client-sub1`; docs/epics/
 # E24-design-m6.md §6.37; the runbook's "The market"), since E24 M6 T6d2 a Freelancer's Guild's
-# (§6.38), since E24 M6 T6d3a a Black Market's (§6.39): its recordings' list and situations, the
-# digests of ours, the captures' folder (local).
+# (§6.38), since E24 M6 T6d3a a Black Market's (§6.39), since E24 M6 T6d3b a town's screen 3
+# (§6.40, `town`: the town's Marketplace, then its screens 2 and 3): its recordings' list and
+# situations, the digests of ours, the captures' folder (local).
 MARKET = CLIENTS / "map/market"
 OUT_MARKET = CLIENTS / "out/market"
 # Its items by the inputs' names (h3-map-view market's): Trade, Max, OK, the screens' buttons, the
 # background; `give:<r>` the left panel's frame of resource r, `take:<r>` screens 0's and 4's
 # right one's (screen 2's entry k's, T6d3a), `player:<k>` screen 1's recipient k, `slot:<k>`
-# screen 4's slot k (T6d2); `bar-left` and `bar-right` the bar's arrows.
+# screen 4's slot k (T6d2), `place:<p>` screen 3's place p's frame (T6d3b); `bar-left` and
+# `bar-right` the bar's arrows; screen 3's backpack's arrows (T6d3b).
 MARKET_ITEMS_BY_NAME = {"trade": 5, "max": 7, "ok": 0x7802, "resources": 16, "transfer": 17,
-                        "background": 0}
-MARKET_INDEXED = {"give": 28, "take": 63, "player": 70, "slot": 139}
-MARKET_KEY_NAMES = {"id", "situation", "step", "inputs", "pointer", "differing", "closed",
-                    "why"}
+                        "to-artifacts": 18, "to-sale": 19, "backpack-left": 130,
+                        "backpack-right": 131, "background": 0}
+MARKET_INDEXED = {"give": 28, "take": 63, "player": 70, "slot": 139, "place": 107}
+MARKET_KEY_NAMES = {"id", "situation", "step", "town", "inputs", "pointer", "differing",
+                    "closed", "told", "why"}
+# Its keys (T6d3b: Left and Right screen 3's arrows' hotkeys).
+MARKET_KEYS = {**UNIVERSITY_KEYS, "left": "Left", "right": "Right"}
+# The town's Marketplace (its building id, the town screen's item), screen 0's button to screen
+# 2 and screen 2's to screen 3 (T6d3b: screen 3 is reached through screen 2 alone).
+MARKET_PLACE, MARKET_TO_SCREENS = 14, ((18, 2), (19, 3))
 
 
 def market_entries(only=None):
@@ -6430,14 +6438,18 @@ def market_entries(only=None):
     entries = tomllib.loads((MARKET / "set.toml").read_text())["window"]
     for e in entries:
         extra = set(e) - MARKET_KEY_NAMES
-        if extra or e["step"] not in ARMY_STEPS:
-            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)}, or no such step")
+        opened = e.get("step") in ARMY_STEPS if "town" not in e else (
+            "step" not in e and len(e["town"]) == 2)
+        if extra or not opened:
+            raise ValueError(f"{e['id']}: unknown keys {sorted(extra)}, or no such step or town")
         for step in e.get("inputs", []):
             verb, _, arg = step.partition(":")
             if verb not in UNIVERSITY_VERBS or (verb in ("release", "rrelease")) != (
                     step in ("release", "rrelease")) or (
-                    verb == "key" and arg not in UNIVERSITY_KEYS):
+                    verb == "key" and arg not in MARKET_KEYS):
                 raise ValueError(f"{e['id']}: `{step}` is no input")
+        if e.get("told") and e.get("closed"):
+            raise ValueError(f"{e['id']}: a box over a closed window")
         if e.get("pointer", "park") not in ("park", "keep"):
             raise ValueError(f"{e['id']}: `pointer` is park or keep")
     if only:
@@ -6497,6 +6509,27 @@ def market_stock(lines):
     return None
 
 
+def market_town_open(game, mem, entry):
+    """A town's market opened (E24 M6 T6d3b): the town anchored at `town` (Red's) selected and
+    opened at the frozen clock as a fort's still opens it (`town_open`), its Marketplace clicked
+    (screen 0, `town_marketplace_trade` 0x5E9FE0), then screen 0's button 18 and screen 2's 19
+    (screen 3), each screen waited for."""
+    x, y = entry["town"]
+    town = mem.town_at(x - 2, y, 0)
+    if town is None or town["owner"] != mem.current_player():
+        raise ValueError(f"{entry['id']}: no town of Red's anchored at {entry['town']}")
+    h3adv.select_town(game, mem, town["index"])
+    game.clock("step 100")
+    town_open(game, mem, town["index"])
+    h3adv.open_building(game, mem, MARKET_PLACE, "market")
+    for button, screen in ((None, 0), *MARKET_TO_SCREENS):
+        if button is not None:
+            game.click(*h3adv.item_centre(mem, button), 0.3)
+        h3adv.wait_for(lambda s=screen: (mem.market() or {}).get("shown") == s,
+                       lambda s=screen: f"{entry['id']}: the market's screen {s} "
+                                        f"({mem.market() and mem.market()['shown']})", limit=15.0)
+
+
 def market_capture(entry, out, colours, stock=None):
     """One recording (E24 M6 T6d1): the situation staged, Red's one hero stepped by the arrow key
     onto the market, the clock frozen once its window shows (its first screen's dialog), the
@@ -6504,21 +6537,25 @@ def market_capture(entry, out, colours, stock=None):
     (dumped, `market.xwd`), the topmost box (None once closed: a right press's held dialog's
     while it is held, T6d2), the pointer kept over it (None when parked), `colours`' treasuries
     before the inputs and once closed after them (with the hero's army after, `army`, at a window
-    of screen 4; its artifacts after, `artifacts`, at a window of screen 2), and the window's
+    of screen 4; its artifacts after, `artifacts`, at a window of screen 2 or 3), and the window's
     corner. With `stock` (E24 M6 T6d3a: ours' draw) the map's one Black Market's seven are
-    written before the step."""
+    written before the step. With `town` (E24 M6 T6d3b) the town's market opened instead of the
+    step (`market_town_open`: screen 3); with `told` the topmost box an OK box over it."""
     game, mem, _, _ = stage(MARKET / f"{entry['situation']}.toml", out)
     buttons = []
     try:
         player = mem.player(mem.current_player())
         if len(player["heroes"]) != 1:
             raise ValueError(f"{entry['id']}: Red has {len(player['heroes'])} heroes, not one")
-        if stock is not None:
+        if stock is not None and "town" not in entry:
             if mem.black_market_count() != 1:
                 raise ValueError(f"{entry['id']}: {mem.black_market_count()} Black Markets")
             mem.write_black_market(0, stock)
         game.move(*CREATURE_PARK)
-        game.key(ARMY_STEPS[entry["step"]], 0.5)
+        if "town" in entry:
+            market_town_open(game, mem, entry)
+        else:
+            game.key(ARMY_STEPS[entry["step"]], 0.5)
         h3adv.wait_for(lambda: (mem.market() or {}).get("shown") is not None,
                        lambda: f"{entry['id']}: the market ({mem.dialog()})", limit=15.0)
         time.sleep(0.5)
@@ -6545,7 +6582,7 @@ def market_capture(entry, out, colours, stock=None):
                 h3drive.run("xdotool", "mouseup", button)
                 buttons.remove(button)
             else:
-                game.key(UNIVERSITY_KEYS[arg])
+                game.key(MARKET_KEYS[arg])
             creature_settle(game)
         if not buttons and (entry.get("pointer", "park") == "park" or pointer is None):
             game.move(*CREATURE_PARK)
@@ -6559,10 +6596,11 @@ def market_capture(entry, out, colours, stock=None):
             after = market_treasuries(mem, colours)
             if opened["shown"] == 4:
                 after["army"] = market_army(mem, opened["hero"])
-            if opened["shown"] == 2:
+            if opened["shown"] in (2, 3):
                 after["artifacts"] = market_artifacts(mem, opened["hero"])
-        elif mem.market() is None and "3" not in buttons:
-            # A right press's held dialog is the topmost while it is held (T6d2).
+        elif mem.market() is None and "3" not in buttons and not entry.get("told"):
+            # A right press's held dialog is the topmost while it is held (T6d2), screen 3's OK
+            # box while it shows (T6d3b).
             raise RuntimeError(f"{entry['id']}: the market closed")
         cap = game.settled()
         game.dump(out / "market.xwd")
@@ -6578,8 +6616,13 @@ def market_capture(entry, out, colours, stock=None):
 def market_ours(entry, corner, png):
     """Ours of `entry` (`h3-map-view market`, from the engine's view) into `png`, its inputs'
     points from `corner` (the original's window's): its boxes (none once closed) and its lines."""
-    args = [str(MARKET / f"{entry['situation']}.toml"), "--step", entry["step"],
-            "--out", str(png)]
+    args = [str(MARKET / f"{entry['situation']}.toml"), "--out", str(png)]
+    if "town" in entry:
+        # The town's market opens on screen 0; screen 3 through screen 2 (T6d3b).
+        args += ["--town", ",".join(str(v) for v in entry["town"]),
+                 "--input", "click:to-artifacts", "--input", "click:to-sale"]
+    else:
+        args += ["--step", entry["step"]]
     for step in entry.get("inputs", []):
         args += ["--input", recruit_ours_input(step, corner)]
     held = sum(1 if s.split(":")[0] in ("press", "rpress") else -1 if s in ("release", "rrelease")

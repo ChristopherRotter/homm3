@@ -249,7 +249,7 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
             }),
         ),
         // E24 M6 T6d2: a Freelancer's Guild's, its window hosted; since T6d3a a Black Market's
-        // too, a town's with its artifacts' sale (screen 3) still told.
+        // too, since T6d3b a town's with its artifacts' sale (screen 3).
         (
             Decision::Market {
                 market: MarketWindow {
@@ -302,7 +302,7 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
                     recipients: Vec::new(),
                 },
             },
-            Some(Notice::Market),
+            Some(Notice::Trade),
             Some(Answer::Market {
                 answer: MarketAnswer::Leave {},
             }),

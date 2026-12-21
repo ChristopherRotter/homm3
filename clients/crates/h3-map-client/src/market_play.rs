@@ -1,7 +1,8 @@
 //! The market window hosted in play (E24 M6 T6d1, `docs/epics/E24-design-m6.md` §6.37;
 //! `MCL-STUB-7` narrowed): the viewer's `Decision::Market` of a market whose every screen the
 //! client draws (a Trading Post's: screens 0 and 1; since E24 M6 T6d2 a Freelancer's Guild's:
-//! screen 4, §6.38; since E24 M6 T6d3a a Black Market's: screen 2, §6.39;
+//! screen 4, §6.38; since E24 M6 T6d3a a Black Market's: screen 2, §6.39; since E24 M6 T6d3b a
+//! town's with its merchants, screen 3 too, §6.40, M7's to host over the town screen;
 //! `h3_map_view::market::drawn`) drawn from the engine's view over the map as a hosted dialog
 //! (`crate::dialogs::host`, the map still under it) in place of its notice: asked of the host at
 //! its opening (`h3_map_view::timeline::Question::window`, `Notice::Trade`), Trade's trade,
@@ -19,8 +20,12 @@
 //!   the hero's stack held over the window, `h3_map_view::creature::open` unmodal at (119, 20)
 //!   without Dismiss; on screen 2's entry its artifact's box held, `artifact_box` 0x4D9A00's
 //!   popup at y 28, `h3_map_view::hero::artifact_box` laid out as the hero screen's
-//!   `crate::hero::told_box`; elsewhere nothing: no item has a right-click text) and release (the
-//!   held dialog dropped), Enter and Escape as the original's scan codes.
+//!   `crate::hero::told_box`; since E24 M6 T6d3b on screen 3's place the artifact it names, with
+//!   its scroll's spell; elsewhere nothing: no item has a right-click text) and release (the
+//!   held dialog dropped), Enter and Escape as the original's scan codes, Left and Right (screen
+//!   3's backpack's arrows). Screen 3's war machine or book pressed: GENRLTXT 22's OK box over
+//!   the window, modal (`h3_map_view::market::Answer::Told`, laid out by `crate::hero::told_box`
+//!   centred).
 //! - **The press sample**: the model's (`h3_map_view::market::Open::sounds`: Trade's, Max's, the
 //!   screens' buttons' and OK's; none for a disabled one), taken after each input and played by
 //!   play as its own buttons' (`Dialog::sounds`).
@@ -37,14 +42,14 @@ use h3_formats::lod::LodArchive;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::creature::{self, At, HERO_SCREEN, Sources};
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::market::{self, After, Answer, Held, Open};
+use h3_map_view::market::{self, After, Answer, Held, Open, Sale};
 use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_protocol::wire::game::{GameCommand, GameManifest, GameObservation};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
-use h3_ui::edit::{ESCAPE, RETURN, Scan};
+use h3_ui::edit::{ESCAPE, LEFT, RETURN, RIGHT, Scan};
 use h3_ui::message::Style;
 use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
@@ -127,8 +132,13 @@ impl<'a> Market<'a> {
     pub(crate) fn open(s: &dyn Session, fixed: Fixed<'a>) -> Result<Self, String> {
         let view = view(s)?;
         let numbers = |handle: u16| original(&fixed, handle);
+        let sale = Sale {
+            positions: h3_map_view::hero::engine_worn(s.rules(), &fixed.layout.hero.positions)
+                .unwrap_or_default(),
+            bugs: fixed.bugs,
+        };
         let open = market::open(
-            (fixed.catalogue, &numbers),
+            (fixed.catalogue, &numbers, &sale),
             &view,
             (&fixed.layout.market, fixed.player),
         )
@@ -148,6 +158,11 @@ impl<'a> Market<'a> {
             &m.artifacts,
             &m.to_resources,
             &m.to_transfer,
+            &m.to_artifacts,
+            &m.sale_background,
+            &m.sale_frame,
+            &m.backpack_left,
+            &m.backpack_right,
         ] {
             decode(&mut batch, fixed.archives, name)?;
         }
@@ -213,7 +228,31 @@ impl<'a> Market<'a> {
                 }
                 Ok(())
             }
+            Answer::Told(text) => self.tell(text),
         }
+    }
+
+    /// The OK box of `text` (screen 3's GENRLTXT 22, `message_box` 0x4F6570: centred, modal) over
+    /// the window, laid out as the hero screen's boxes (`crate::hero::told_box`), its assets
+    /// decoded.
+    fn tell(&mut self, text: String) -> Result<(), String> {
+        let fixed = &self.fixed;
+        let told = h3_map_view::hero::Told::plain(text);
+        let laid = crate::hero::told_box(
+            (
+                fixed.archives,
+                &fixed.layout.message,
+                fixed.art,
+                fixed.catalogue,
+            ),
+            (&told, Style::Ok),
+            (fixed.player, fixed.bugs),
+        )
+        .ok_or("no box of the window's refusal")?;
+        self.open.tell(laid);
+        self.lines.push("the market window's refusal told".into());
+        self.changed = true;
+        self.decode_shown()
     }
 
     /// The map's creature dialog of `at` (the hero's stack: `creature_dialog` 0x4C6C50 at (119,
@@ -252,11 +291,11 @@ impl<'a> Market<'a> {
     }
 
     /// The box of `artifact` (`artifact_box` 0x4D9A00: its description at y 28, centred across, a
-    /// popup held while the right button is) held over the window, laid out as the hero screen's
-    /// boxes (`crate::hero::told_box`), its assets decoded.
-    fn hold_artifact(&mut self, artifact: u32) -> Result<(), String> {
+    /// popup held while the right button is; a Spell Scroll's with its `spell`) held over the
+    /// window, laid out as the hero screen's boxes (`crate::hero::told_box`), its assets decoded.
+    fn hold_artifact(&mut self, artifact: u32, spell: Option<u16>) -> Result<(), String> {
         let fixed = &self.fixed;
-        let told = h3_map_view::hero::artifact_box(fixed.catalogue, artifact, None);
+        let told = h3_map_view::hero::artifact_box(fixed.catalogue, artifact, spell);
         let laid = crate::hero::told_box(
             (
                 fixed.archives,
@@ -296,19 +335,30 @@ impl<'a> Market<'a> {
             Input::Event(Event::Key(Key::RightButton), _) => {
                 match self.open.right_press(self.mouse) {
                     Some(Held::Creature(at)) => self.hold(&*s, at)?,
-                    Some(Held::Artifact(artifact)) => self.hold_artifact(artifact)?,
+                    Some(Held::Artifact { artifact, spell }) => {
+                        self.hold_artifact(artifact, spell)?;
+                    }
                     None => {}
                 }
                 Answer::Nothing
             }
             Input::Event(Event::KeyUp(Key::RightButton), _) => self.open.right_release(),
-            Input::Event(Event::Key(k @ (Key::Return | Key::Escape)), _) => {
-                let code = if k == Key::Return { RETURN } else { ESCAPE };
+            Input::Event(
+                Event::Key(k @ (Key::Return | Key::Escape | Key::Left | Key::Right)),
+                _,
+            ) => {
+                let code = match k {
+                    Key::Return => RETURN,
+                    Key::Escape => ESCAPE,
+                    Key::Left => LEFT,
+                    _ => RIGHT,
+                };
                 self.open.key(Scan::plain(code), k.name())
             }
-            Input::Event(Event::KeyUp(k @ (Key::Return | Key::Escape)), _) => {
-                self.open.key_up(k.name())
-            }
+            Input::Event(
+                Event::KeyUp(k @ (Key::Return | Key::Escape | Key::Left | Key::Right)),
+                _,
+            ) => self.open.key_up(k.name()),
             Input::Typed(_) | Input::Event(..) => Answer::Nothing,
         };
         self.play(s, answer, now)

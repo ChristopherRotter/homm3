@@ -946,3 +946,389 @@ step = "up"
 inputs = ["click:give:6", "click:take:0", "click:trade", "click:give:6", "click:take:4", "click:trade", "key:escape"]
 closed = true
 why = "The Greaves (worn), then the Boots of Speed (the feet taken: into the backpack), then Escape: 0 gold."
+
+# A town's screen 3, the artifacts sold (E24 M6 T6d3b, §6.40): `town` the town's anchor, its
+# market opened by its Marketplace (screen 0), then screen 0's button 18 and screen 2's 19 (ours'
+# `--town`, the two clicks before the inputs); `told` an entry whose last box is GENRLTXT 22's OK
+# box over the window; the closing ones compared by the treasury and the hero's artifacts after.
+
+[[window]]
+id = "sale-open"
+situation = "market-merchants"
+town = [20, 20]
+differing = 0
+why = "As it opens (the town's Marketplace, then screen 0's button 18 and screen 2's 19): screen 3, nothing picked (Trade disabled, the pair's items hidden, the trader's welcome GENRLTXT 164), the merchants' title (BLDGSPEC 22), the hero's header (GENRLTXT 272), the buttons 16, 17 and 18 shown; the 18 worn positions (SoD's fifth misc never shown), the backpack's first five, both arrows enabled (seven carried); no label."
+
+[[window]]
+id = "sale-hover-worn"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["hover:place:0"]
+pointer = "keep"
+differing = 0
+why = "The head's frame: the Helm of the Alabaster Unicorn's name (the hint 0x5EE6C0); the frame still hidden."
+
+[[window]]
+id = "sale-hover-backpack"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["hover:place:20"]
+pointer = "keep"
+differing = 0
+why = "The backpack's third place: the Skull Helmet's name."
+
+[[window]]
+id = "sale-hover-machine"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["hover:place:13"]
+pointer = "keep"
+differing = 0
+why = "The Ballista's place: its name (not for sale, named all the same)."
+
+[[window]]
+id = "sale-hover-book"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["hover:place:17"]
+pointer = "keep"
+differing = 0
+why = "The Spell Book's place: its name."
+
+[[window]]
+id = "sale-hover-take"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["hover:take:6"]
+pointer = "keep"
+differing = 0
+why = "The right panel's gold: its name."
+
+[[window]]
+id = "sale-hover-trade"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["hover:trade"]
+pointer = "keep"
+differing = 0
+why = "Trade disabled: its hint (Help.txt 617) all the same."
+
+[[window]]
+id = "sale-hover-resources"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["hover:resources"]
+pointer = "keep"
+differing = 0
+why = "Button 16: Help.txt 618."
+
+[[window]]
+id = "sale-hover-transfer"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["hover:transfer"]
+pointer = "keep"
+differing = 0
+why = "Button 17: Help.txt 619."
+
+[[window]]
+id = "sale-hover-artifacts"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["hover:to-artifacts"]
+pointer = "keep"
+differing = 0
+why = "Button 18: Help.txt 620."
+
+[[window]]
+id = "sale-hover-ok"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["hover:ok"]
+pointer = "keep"
+differing = 0
+why = "OK: Help.txt 621."
+
+[[window]]
+id = "sale-hover-arrow"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["hover:trade", "hover:backpack-right"]
+pointer = "keep"
+differing = 0
+why = "Trade's hint, then the right arrow: none (the arrows have no hint)."
+
+[[window]]
+id = "sale-hover-empty"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["hover:trade", "hover:place:2"]
+pointer = "keep"
+differing = 0
+why = "Trade's hint, then the empty neck: none (an empty place takes no mouse: the background's)."
+
+[[window]]
+id = "sale-given"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:0"]
+differing = 0
+why = "The head picked: its frame shown, each resource's label the Helm's price in it (\"%d\")."
+
+[[window]]
+id = "sale-given-backpack"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:18"]
+differing = 0
+why = "The backpack's first place picked: Titan's Gladius's prices."
+
+[[window]]
+id = "sale-wanted"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:take:6"]
+differing = 0
+why = "Gold picked first: its frame, no label."
+
+[[window]]
+id = "sale-pair"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:0", "click:take:6"]
+differing = 0
+why = "The Helm for gold: the offer (GENRLTXT 269), the Helm (item 9), \"1\", gold and its price, Trade enabled."
+
+[[window]]
+id = "sale-pair-wood"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:take:0", "click:place:3"]
+differing = 0
+why = "Wood first, then the Centaur's Axe: the offer in wood."
+
+[[window]]
+id = "sale-pair-backpack"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:22", "click:take:6"]
+differing = 0
+why = "The backpack's fifth (the Still Eye of the Dragon) for gold."
+
+[[window]]
+id = "sale-pair-again"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:0", "click:take:6", "click:place:0"]
+differing = 0
+why = "The same place again: nothing."
+
+[[window]]
+id = "sale-machine"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:13"]
+told = true
+differing = 0
+why = "The Ballista pressed: GENRLTXT 22 in an OK box over the window (0x5EE555), nothing picked."
+
+[[window]]
+id = "sale-book"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:17"]
+told = true
+differing = 0
+why = "The Spell Book pressed: the same box."
+
+[[window]]
+id = "sale-machine-closed"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:13", "key:enter"]
+differing = 0
+why = "The box closed by Enter: the window as it was."
+
+[[window]]
+id = "sale-trade-worn"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:0", "click:take:6", "click:trade"]
+differing = 0
+why = "The Helm sold for gold: the head empty, the picks cleared, the bargain (GENRLTXT 163)."
+
+[[window]]
+id = "sale-trade-backpack"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:19", "click:take:6", "click:trade"]
+differing = 0
+why = "The Badge of Courage sold: the later ones moved down, six left (the arrows still enabled)."
+
+[[window]]
+id = "sale-scroll-right"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:backpack-right"]
+differing = 0
+why = "The right arrow: the offset 1, the places from the Badge on."
+
+[[window]]
+id = "sale-scroll-left"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:backpack-left"]
+differing = 0
+why = "The left arrow: the offset 6, the Blackshard first, then wrapping round."
+
+[[window]]
+id = "sale-key-right"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["key:right"]
+differing = 0
+why = "The key Right: the right arrow's hotkey (0x4D)."
+
+[[window]]
+id = "sale-key-left"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["key:left"]
+differing = 0
+why = "The key Left: the left arrow's hotkey (0x4B)."
+
+[[window]]
+id = "sale-scrolled-given"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:backpack-right", "click:place:18"]
+differing = 0
+why = "T-20 (TWN-QUIRK-18), the original's profile: after the right arrow the place showing the Badge picked, its labels Titan's Gladius's prices (place p - 18 without the offset)."
+
+[[window]]
+id = "sale-scrolled-pair"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:backpack-right", "click:place:18", "click:take:6"]
+differing = 0
+why = "T-20: the offer names the Badge at the Gladius's price in gold."
+
+[[window]]
+id = "sale-scrolled-trade"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:backpack-right", "click:place:18", "click:take:6", "click:trade"]
+differing = 0
+why = "T-20: Trade removes the Badge (the place shown; the original pays the Gladius's price, the engine the Badge's: no closing comparison)."
+
+[[window]]
+id = "sale-pair-scrolled"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:18", "click:take:6", "click:backpack-right"]
+differing = 0
+why = "A pair, then the right arrow: the pair kept, the place now showing the Badge at the Gladius's price (the rate not recomputed from the place shown)."
+
+[[window]]
+id = "sale-rpress-worn"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["rpress:place:0"]
+differing = 0
+why = "The right button held on the head: the Helm's box (artifact_box 0x4D9A00, at y 28) held."
+
+[[window]]
+id = "sale-rpress-backpack"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["rpress:place:20"]
+differing = 0
+why = "The right button held on the backpack's third: the Skull Helmet's box."
+
+[[window]]
+id = "sale-rpress-machine"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["rpress:place:13"]
+differing = 0
+why = "The right button held on the Ballista: its box."
+
+[[window]]
+id = "sale-rpress-book"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["rpress:place:17"]
+differing = 0
+why = "The right button held on the Spell Book: nothing (0x5EE5D1)."
+
+[[window]]
+id = "sale-press-trade"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:0", "click:take:6", "press:trade"]
+differing = 0
+why = "Trade held down: its pressed frame."
+
+[[window]]
+id = "sale-press-disabled"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["press:trade"]
+differing = 0
+why = "Trade disabled held: nothing."
+
+[[window]]
+id = "sale-to-resources"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:resources"]
+differing = 0
+why = "Button 16: screen 0 at the town (the Marketplace's title GENRLTXT 159, the treasury, the buttons 17 and 18)."
+
+[[window]]
+id = "sale-to-transfer"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:transfer"]
+differing = 0
+why = "Button 17: screen 1 at the town (Blue the recipient)."
+
+[[window]]
+id = "sale-leave-ok"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:ok"]
+closed = true
+why = "OK: the window closed, nothing sold."
+
+[[window]]
+id = "sale-leave-enter"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["key:enter"]
+closed = true
+why = "Enter: OK's."
+
+[[window]]
+id = "sale-leave-escape"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["key:escape"]
+closed = true
+why = "Escape: OK's."
+
+[[window]]
+id = "sale-sold-closed"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:0", "click:take:6", "click:trade", "click:ok"]
+closed = true
+why = "The Helm sold for gold, then OK: the treasury and the hero's artifacts after."
+
+[[window]]
+id = "sale-backpack-closed"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:place:19", "click:take:6", "click:trade", "click:place:3", "click:take:0", "click:trade", "key:escape"]
+closed = true
+why = "The Badge for gold, then the Centaur's Axe for wood, then Escape: the treasury and the artifacts after."
