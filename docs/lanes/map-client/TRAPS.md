@@ -144,6 +144,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `frames` run loses every sequence after the one in progress. Run `frames --only <id>` per
   sequence from a loop that marks each id done, so a restart costs one sequence; `set` is short
   (about 10 s a situation) and is simply run again.
+- **A town sequence through a build's show needs `every` over the show** (E24 M7 T6e1, design-m7
+  §7.66): the harness dumps a screen only where the game's memory changes, so without `every`
+  covering it (the Shipyard's ship: `every = [[1300, 2600]]`) ours' dissolve frames are compared
+  against a stale screen.
+- **`town-frames` exits 1 on a sequence's first ("new") run** (E24 M7 T6e1): a recording loop
+  checks its log for `FAILED` or `Traceback`, not the exit code.
+- **A situation's `select = { hero = … }` refuses a hero sorted after the turn start's** (E24 M7
+  T6e1): a hero given another `class` can sort after the selected one ("the selection is the turn
+  start's"); select another hero (the visitor).
 - **A busy machine delivers an input late** (E24 M7 T1b2a): an xdotool event reaches the game
   in real time, and with a build beside the recording a right press arrived after the 500 clock
   reads that follow it (the dwelling's popup at 1 201 for 1 200). `town-frames` gives each input
@@ -264,6 +273,22 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A hosted dialog states its samples** (E24 M7 T8b): `Dialog::sounds()` has no default; a
   model's buttons give the press sample through `h3_ui::press` (`docs/08-work-process.md`,
   "Sounds"); its rows in `docs/exe/sounds.toml` set in the same pull request.
+- **A town window's 0x200/5 on Exit draws Exit disabled under it** (E24 M7 T6e1, design-m7
+  §7.66): the Shipyard's dialog and the ship's show; the timeline's `item 30720` line shows only
+  while the town is the topmost dialog (the show). After a boat is built the ship (20) stands
+  over the dock: a later click there hits the ship and does nothing.
+- **The University's host answers through `university_play::Answers`** (E24 M7 T6e1): implemented
+  for any `Session` and for the replay's `Engine`; a new host implements it.
+- **A town screen's close compares two views only** (E24 M7 T8c, design-m7 §7.64): a hero moved
+  into the garrison and out again on one screen stands on the entrance in both; the screen's
+  `town_play::Hosted::placed` names him for `engine::town_after` (hidden and placed again, facing
+  right). A new way a screen moves heroes adds to `placed`.
+- **The walk's end's music repeat takes the original's drop in both profiles** (E24 M7 T8c,
+  design-m7 §7.64): `Cue::Again` through `audio::repeated`, not the host's profile filter
+  (MCL-Q12's fix is `Cue::Music`'s alone), so a town a walk opened and closed within the map's
+  track's fade-out keeps the town's track.
+- **`h3-map-view` is `no_std`** (E24 M7 T6e1): its tests cannot `eprintln!`; put the facts in an
+  assert's message.
 - **A hosted dialog's draw gets no time** (E24 M6 T6c2a, design-m6 §6.35): `Dialog::draw` has no
   `now`; a dialog with a clip or a clock keeps the last time `input` and `tick` gave it and names
   its next change through `due` (the tavern's `Open::next_change`), or its frames stand still.
