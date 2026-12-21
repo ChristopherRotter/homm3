@@ -1652,3 +1652,43 @@ built for the town screen first). Read, recorded, drawn and in play (design §7.
   check`.
 - **Commits:** 1dfe902 (recorded), e24c48c (drawn and in play), b24d3e9 (play games, test,
   stubs), c9a98a4 (docs), and this entry's.
+
+### M7 T6e2 and MCL-STUB-208 — the town's Tavern; the University on another player's turn (2026-12-21)
+
+On `map-client/e24-m7-t6e2` (the user's cut: T6e2 taken whole with `MCL-STUB-208`; one worker
+agent, the lead's PR and closing docs). Read, recorded, drawn and in play (design §7.69 to §7.72).
+
+- **Read:** `town_screen_proc`'s building 5 case (`town_tavern_case` 0x5D3696) and building 22's
+  Castle case, `town_tavern_click` 0x5D82B0 whole (the hire's refresh, the lower bar's dissolve,
+  `buildtwn`, the hired hero's visit); `tavern_dialog`'s Recruit for a player not human disabled,
+  not hidden (0x5D824A), `tavern_dialog_hint`'s Recruit case skipped then (**MCL-Q313**, design-m8
+  §8.25's row corrected).
+- **Recorded:** `castle-tavern`, `castle-tavern-visitor`; `tavern-hire` (482 lines) and
+  `tavern-visitor` (107), each twice `ok` under Wine (`setup.sh` with `H3_VIDEOS` naming
+  `tavern-videos.vid`); the harness's `tavern = true` (`town_tavern_offers`: the engine's offers
+  and rumour from ours' new `h3-map-view tavern <situation> --offers`), the tavern's and the guild's
+  items with the services' labels.
+- **Built:** the model's `Ask::Tavern` (5, a Castle's 22), `Window::Tavern`, the close's refresh,
+  `Screen::hire_show` (the lower bar's eight 33 ms steps, the panel from the first, `buildtwn`, the
+  hired hero's visit after it); `h3_ui::tavern`'s Recruit disabled for a player not human and its
+  hint the status line's last text; `tavern_play::Place`, `Answers`, `Tavern::hired`, `top`, the
+  cursor hidden over a held hero screen; `thieves_play::Reads`, `Guild::top`; `town_play`'s
+  `tavern_open`, `tavern_input`, `tavern_closed`, `hire_hero`, `Fixed::videos`; the replay's
+  tavern on its engine game (`town_frames`, the engine's `Answers`); `MCL-STUB-208` lifted
+  (`h3_map_view::university::waiting`, `open_visit`, `university_play::University::open_waiting`);
+  `MCL-STUB-7` narrowed; `map.toml`'s `town_tavern_case`, `town_tavern_click`, `tavern_dialog`,
+  `tavern_dialog_hint`; the ledger's 0x5D83D1 built.
+- **Checked:** both drawn exact (37 and 15 screens), the other 72 exact and the same;
+  `town-tavern.window.txt` read back 42 of 42 frames exact, afresh 51 of 51, headless 43 of 43
+  (after `master`'s merge; 41, 50, 42 before it), `town-university.window.txt` again 42 of 42, 51
+  of 51, 43 of 43; the unit tests (the model's tavern tests, `h3_ui::tavern`'s,
+  `tests/university.rs`'s read-only University, play's `play_s_town_screen_hosts_the_tavern` and
+  the University's on Blue's turn, the dead clicks' test now the Tavern's dialog).
+- **Gates:** `clients/scripts/check.sh` whole passed (coverage 100 %: regions, functions, lines;
+  two runs before it found the dead clicks' test and two uncovered regions, fixed), clippy `-D
+  warnings`, fmt; `cargo xtask verify --scope map-client --summary --with-original-data` no
+  failing step (exit 2); `exe.py sounds --check` (156 sites), `exe.py check`; the 74 drawn town
+  sequences exact and the same after `master`'s merge.
+- **Commits:** e16d444 (recorded), 890b4be (drawn and in play, MCL-STUB-208), 5e3668e (the play
+  game, stubs, ledgers, MCL-Q313), 140d187 (docs), f93a518 (`master` merged), 63d0052 and 57e92c0
+  (coverage), and this entry's.
