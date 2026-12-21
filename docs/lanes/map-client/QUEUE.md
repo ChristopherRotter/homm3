@@ -48,8 +48,27 @@ is that sub-lane's to take.
 ### E24 M8 T7 — the entry (next)
 
 The epic's M8 section: Host, Join, Search and the network scenario screen read and recorded under
-Wine, then built against the server (may become a milestone of its own at its start). Cut with
-the user at its start.
+Wine, then built against the server. **Cut in five by the user at its start (2026-12-21), kept as
+M8's T7** (not a milestone of its own):
+
+- **T7a** (in progress, `map-client/e24-m8-t7a`, docs and `docs/exe/map.toml` only): the
+  original's network entry read whole (`multiplayer_tcp_start` 0x5113F0, `multiplayer_search`
+  0x511660, `multiplayer_join` 0x510F40, `multiplayer_host` 0x50FDA0 and its dialog 0x510060,
+  the session list 0x50F0F0, `scenario_network_message` 0x5887A0 and the scenario screen's network
+  branches: the host's relays, the guests' requests, the guest's wait GENRLTXT 510, the chat,
+  Begin's transfer); a probe of Wine's DirectPlay (E27 found Host, Join and Search disabled after a
+  network mode was tried) and the recordings it allows; design-m8 §8.40: what the original does,
+  its mapping onto the server (the lobby's setup phase proposed for the server lane), the
+  questions, and T7b to T7e refined here. **Recordings Wine cannot make** (the user): a kit for
+  the user's PC, two instances recorded by hand on Windows, built as the reading says meanwhile.
+- **T7b** the server's setup phase (`cross-lane` server and protocol: a game opened for setup
+  from the host's map, seats taken before Begin, each seat's choices and the host's settings
+  relayed, the host's Begin) and the headless `connect` through it (the command line first).
+- **T7c** the shell's stage 2 against the server (`cross-lane` client: `h3-view`, `h3-client`;
+  `CLT-STUB-6`): Search's address, the rows the server's games, Join, Host's dialog.
+- **T7d** the network scenario screen as host and as guest (`cross-lane` client).
+- **T7e** Begin from the shell into the map client's play on the server, the transfer's bar, a
+  runner from the main menu in two windows.
 
 ## Inbox
 
