@@ -3219,7 +3219,114 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
 
 ### 8.49 The original's drops, leavings and end in a network game (M8 T8, 2026-12-22)
 
-*In work: the reading follows (T8b builds on it; T8a, §8.50, needs none of it).*
+Read from `Heroes3.exe` for a network game in play: a seat dropped, left, eliminated, the host
+gone, the session lost, the options' entries, the game's end. *Read* whole unless marked; texts by
+their records. Before it: E10's survey (`E10-teams.md` §2 to §5), E27's end (`E27-design.md` §4,
+§5), §8.22 (the waiting turn), §8.25 and §8.28 (what a screen keeps), §8.40 (the entry).
+
+**The ground: whose machine holds the game.** There is no server state. The player in turn's
+machine plays the game alone (`conditions_checked_here` 0x697788: only it checks victories and
+eliminations); at its turn's end it **sends the whole game** (message 1000, `network_game_send`
+0x4CAFD0) to the next human, or to everyone at the day's last human. Before its turn each machine
+so holds two files: the game it received last (0x6987F0) and the one it sent last
+(`network_temp_file_name` 0x69880A). A computer's turn runs on the machine of the human before it.
+A drop is repaired from these files, never from the dropped player's moves.
+
+- **How a leaving is told.** DirectPlay tells each machine a player is gone by the session's own
+  timeout or by the leaver's DestroyPlayer (`network_close` 0x5544B0): a local message **1014**
+  (`network_player_destroyed` 0x552920, the player's slot). **A quit, a crash and a cut cable are
+  the same to the others**: nobody says "I leave", no grace, no way back in (`network_game_join` is
+  the setup's).
+- **1014 on the map** (`network_message` 0x405E30 → `network_player_drop` 0x556430; a screen or a
+  box open keeps it only when the leaver is the player in turn, §8.28), in this order:
+  1. The chat's **GENRLTXT 470** with the leaver's name after GENRLTXT 54, with the leaving's own
+     sample (`chat_message_leave` 0x553B60: `playexit.wav`, else the chat's): the only thing shown.
+     No box, no music.
+  2. **The colour is the computer's at once** (`network_seats_refresh` 0x5562E0: every colour whose
+     slot the session no longer lists): slot 0, both human flags cleared, its name GENRLTXT 469.
+     It is not defeated: its heroes, towns and team stay.
+  3. **When it was the player in turn** (`network_turn_player` 0x69D810): the previous human's
+     colour is made current everywhere, and the session's **host** (`dplay_is_host`) starts the
+     repair: its own machine if it is that human, else by a message **1017** to that machine.
+  4. **The repair** (`network_drop_recover` 0x5565E0) on that machine alone: GENRLTXT 659 in a
+     text dialog and the busy cursor; **the game it sent last loaded again**, so every move of the
+     dropped player's turn is undone; the leaver's colour a computer's in it too; then its own
+     turn passed on (`next_player_turn`): the computers after it, the leaver's colour now among
+     them, play there. The others see the ordinary waiting turn (1016 for the next human).
+  A player not in turn who leaves is only told (1, 2): its colour's next turn is a computer's.
+- **In a battle** (`battle_loop_turn` 0x4740D0, its messages at 0x474427; `network_player_left`
+  0x47A500):
+  - the leaver no side of it: 1 to 3 above, the battle goes on;
+  - **the attacker** (whose turn it is) left: the defender's machine shows **GENRLTXT 416** in an
+    OK box (15 s), the battle ends with no winner; the 1014 is kept (`network_listener_keep`) and
+    handled on the map: the turn is undone and played again by the computer, so nothing of the
+    battle stays;
+  - **the defender** left: the attacker's machine shows **GENRLTXT 417** (15 s) and the battle is
+    won as by the defender's retreat (its flag +0x132B1, `battle_winner`): its spoils and
+    experience count, the turn goes on, the leaver's colour a computer's after it.
+  - A **computer's** attack on a human elsewhere: the attacking machine waits in a box
+    (`network_battle_wait_run` 0x557090: a creature, **GENRLTXT 473**) while the defender's
+    machine fights it alone and sends the result back (1005). The defender leaving closes the wait
+    and the computer wins (0x4AE156).
+  - The defender's machine at 1005 (`network_battle` 0x4ACD70): its window restored and brought to
+    the front, **its attacked hero (else its town) selected, the view centred on it**, then the
+    battle: no box, no cover, no walk (this settles §8.36's *provisional*: the view goes to the
+    attacked hero first).
+- **In another wait:** a level-up's (§8.38): the computer picks; a meeting's: the exchange ends
+  (`swap_network_message` 0x5AEB00); the game's start's (`network_start_wait` 0x554F10, GENRLTXT
+  328): the colour a computer's; while a game is sent (`network_game_send`): the receiver the
+  computer's, the turn played on here.
+- **The host leaves.** The host only holds the session (DirectPlay's MIGRATEHOST names another
+  machine the host): each machine gets 1014 as for anyone; the new host's alone also **1015**
+  (`network_message_default` 0x557920): if the player in turn is no more a human (the host left in
+  its own turn, so nobody could start the repair) it starts it as in 3; then **GENRLTXT 471** in
+  its chat. The others are told nothing of the new host (1038 is the setup's alone).
+- **The session is lost** (**1076**, this machine cut off): GENRLTXT 329 in an OK box, then the
+  **program ends** (`game_shutdown`; as MCL-Q115). In a battle 1015 and 1076 are freed unread: a
+  machine cut off there fights on against nobody, and a host gone from its turn is not repaired
+  (`MCL-Q147`, an oddity).
+- **An idle player** is only the turn timer's (§8.31): no limit on the wait without one.
+- **The options in a network game** (`system_options_create` 0x5B1790, `_proc` 0x5B3140):
+  - **Load and Restart disabled** on every machine, the host's too: a network game is loaded from
+    the Multiplayer screens (§8.40), never from play, and never restarted.
+  - **Save enabled** for everyone, on its own turn and while it waits: the machine's own game (a
+    waiting one's: the game as it last received it) with its viewing player made current, to its
+    own `games` folder with the extension `.GM<n>` (`save_extension`: n the humans still playing).
+    Nobody is told. Loading it later is any player's with the file, as the host of a new session:
+    the others get it by 1000 and take the humans' colours again (§8.40).
+  - **Main Menu and Quit**: GENRLTXT 579 (OK, Cancel), then play ends and the network closes
+    (0x4EFEDD): the others get 1014. There is no word for "resign" or "I come back".
+  - **Quick Combat** sent (1009); every other option the machine's own.
+- **A player eliminated** (checked on the machine in turn; `scenario_condition_met` 0x4F2CE0,
+  `player_defeated` 0x4F11A0 → `next_player_turn_network` 0x4F4C00):
+  - told to everyone by **1018**. **Its own machine** (`network_player_eliminated` 0x556780):
+    **the network closed first**, GENRLTXT 96 in an OK box, then the scenario ended as **lost**:
+    the lost screen (E27 §5.4), the main menu. In its own turn the same (96 by the check itself),
+    the turn handed to the next human first. **It never watches on.**
+  - **The others**: GENRLTXT 6 with its name and crest in a box that closes by itself after 5 s
+    (the machine in turn by its own check: 6, or 9 when its days ran out). No chat line. Since the
+    network closed before, its 1014 follows: also 470, its colour already defeated.
+  - The days without a town (7, 8; ArrayTxt 128, 129) are the player's own machine's, in its turn.
+- **The end** (the machine in turn finds it):
+  - **conquest** (no colour left outside its team): its machine sends **1078** with its colour and
+    shows GENRLTXT 660; each other machine (`network_loss_message` 0x5569F0): **its team's: 660,
+    won; else GENRLTXT 661, lost**. An ally so wins with it, unless it was eliminated before: that
+    one left with the lost screen;
+  - **a special victory** (1019) or **loss** (1020) met: each machine tests it for its own viewing
+    player with the network's texts (632 to 654, the team's names; 252, 254, 671, 255), won or lost;
+  - **after it on every machine alone** (`game_main` 0x4EF840): the network closed, then the lost
+    screen, or the won screen with its own score, the entry and High Scores (E27 §5.3 to §5.6),
+    then the main menu. No common result, no way back to the setup.
+  - **The last human left** plays on alone against the computers its machine runs; a game all of
+    whose other humans left is not won by it.
+- **After a loss a guest cannot go on** in any way: its connection is closed with the elimination.
+
+**Oddities** (the autonomy contract: each a question): `MCL-Q147` (1015 and 1076 unread in a
+battle). Known already: MCL-Q115 (a lost session ends the program). Nothing else odd: an ally
+eliminated before its team's victory gets the lost screen by design (each machine's end is its own).
+
+**The map:** `docs/exe/map.toml`, 20 entries new and 7 corrected (§8.49 in their `refs`):
+`network_message`'s cases are read whole.
 
 ### 8.50 Drops, leaving seats, the game's end: the cases and the design (M8 T8, 2026-12-22)
 
