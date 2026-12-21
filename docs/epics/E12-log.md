@@ -2200,4 +2200,12 @@ E24 M8 T3b note's duplicate dropped, archived on 2026-12-08); T36 (increment 4's
 drafts) queued; ADV-INF-008's catalog text and §46 name decision 80; the survey's D-99 row and §48
 decision 79.
 
-VERIFY
+**Verify** (scoped, with the original data, on the adventure branch over the shared one): every step
+passes but `check-lane` (by design; `check-lane --cross-lane` passes), coverage (`master`'s 4
+regions, `setup.rs:972`, the Catapult wear) and bench-check: `day-start-xl-144` +2.30 % on its
+committed count. Measured against `master` 714bbaa in `target/wt-master`: `master` +1.90 % in the
+same sandbox (CI's `master` +1.82 % on three recent runs), the branch +0.39 % on it with every
+counted engine function the same Ir, the rise all in malloc (`_int_malloc` +4 797, `unlink_chunk`
++966): the heap the setup leaves with the registry's new position. Re-baselined at 1 537 040 in
+the shared pull request (its description says so). Determinism, the original-data step (the
+census) and doc-drift pass; `h3 adventure verify` passes all 186 adventure replays.
