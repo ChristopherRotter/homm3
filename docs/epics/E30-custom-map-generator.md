@@ -64,7 +64,7 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 
 **At increment 1's checkpoint (the user, 2026-12-21, RMG-Q5):**
 
-9. **The ADR draft accepted** (ADR-0032 since T2b, `docs/adr/0032-objective-map-generator.md`): fixed-point
+9. **The ADR draft accepted** (`docs/lanes/rmg/adr-drafts/objective-map-generator.md`): fixed-point
    integers, several tries a map judged after step 6, presets as data, a version of its own.
 10. **The default preset:** the lab's weights (`teleports` and `unmade` 4, `size` 2, `worst_size`,
     `spread`, `levels`, `no_zone` 1), no bound.
@@ -96,7 +96,7 @@ whose `hybrid` halves the original's cost (6.4 for 13.1), the ADR draft accepted
 
 ### Increment 2 — the objective layout (refined 2026-12-21, RMG-Q5)
 
-Scope: ADR-0032 built (`docs/adr/0032-objective-map-generator.md`; its points cited as
+Scope: the ADR draft built (`docs/lanes/rmg/adr-drafts/objective-map-generator.md`; its points cited as
 "D1" to "D10"): the generator selected in the settings, the lab's winner ported in integers, configured
 by presets, its maps scored against the baseline. The original's maps do not move.
 

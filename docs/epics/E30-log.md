@@ -225,7 +225,7 @@ By template, two players, the same two numbers (7 cases or more each but one: a 
 
 ## T1d — the ADR draft and the checkpoint (2026-12-21, increment 1)
 
-- **The draft** (`docs/adr/0032-objective-map-generator.md` since T2b), ten points on T1c's findings.
+- **The draft:** `docs/lanes/rmg/adr-drafts/objective-map-generator.md`, ten points on T1c's findings.
 - **Integers or floats** (its point 6), measured for the draft. The lab's cell cutting written three ways
   in a scratch program (`rustc -O`, overflow checks on, random sites, the least of 12 runs):
 

@@ -9,7 +9,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   simulated games (7, after E31 and E10). **Increment 1 closed** (2026-12-21, RMG-Q5): the objectives
   (`h3_rmg::LayoutMeasure`, RMG-AIM-001 to -011), the baseline (`docs/rules/surveys/E30-baseline.md`),
   the float lab (`h3-pack-rmg`'s example `lab`), the ADR draft **accepted**
-  and numbered (ADR-0032, `docs/adr/0032-objective-map-generator.md`).
+  (`adr-drafts/objective-map-generator.md`), not yet numbered.
 - **Next:** **increment 2** (the objective layout), **T2a** first (`QUEUE.md`: the sea as an objective).
 - **Owed in T2b's `shared/e30-objective-generator`** (branch and pull request allowed by the user): the
   ADR numbered, the README's E30 row (1/7), the global HANDOFF's row, the stream id, `lanes.toml`, the
