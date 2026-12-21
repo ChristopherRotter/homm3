@@ -130,7 +130,7 @@ fn the_visitor_into_the_garrison_and_out_again() {
     let before = red(&state);
     let (visitor, away) = (type_at(&before, 14, 8), type_at(&before, 8, 10));
     // Nothing moved: no hero gone or come, the list and the windows as the view's.
-    let still = town_after((&before, &before), (&art, town_art()), None, numbered);
+    let still = town_after((&before, &before, &[]), (&art, town_art()), None, numbered);
     assert!(still.gone.is_empty() && still.came.is_empty());
     let listed: Vec<u8> = still.heroes.iter().map(|h| h.0).collect();
     assert_eq!(listed.len(), 2);
@@ -140,7 +140,7 @@ fn the_visitor_into_the_garrison_and_out_again() {
     // Pikemen joined its army).
     moved(&mut state, TownHeroChange::Enter);
     let entered = red(&state);
-    let after = town_after((&before, &entered), (&art, town_art()), None, numbered);
+    let after = town_after((&before, &entered, &[]), (&art, town_art()), None, numbered);
     assert_eq!(after.gone, [visitor]);
     assert!(after.came.is_empty());
     assert_eq!(after.heroes.len(), 1);
@@ -162,7 +162,7 @@ fn the_visitor_into_the_garrison_and_out_again() {
     // facing right), at the list's end; the town's window its own garrison's, empty.
     moved(&mut state, TownHeroChange::Leave);
     let left = red(&state);
-    let after = town_after((&entered, &left), (&art, town_art()), None, numbered);
+    let after = town_after((&entered, &left, &[]), (&art, town_art()), None, numbered);
     assert!(after.gone.is_empty());
     let class = rules()
         .core()
@@ -190,6 +190,26 @@ fn the_visitor_into_the_garrison_and_out_again() {
     assert!(!town.garrison && town.army.iter().all(Option::is_none));
     // The visitor's window after: its army with the garrison's.
     assert_eq!(after.heroes[1].2.army[1].map(|s| s.count), Some(50));
+    // In and out within one screen (E24 M7 T8c, design-m7 §7.64, the hand test of kit m7b): on
+    // the map at both views, put there by the screen's Leave (`hero_hide`, then `hero_place`):
+    // gone and come again, facing right. Not placed, or placed and gone in again: as the views.
+    let id = (before.adventure.heroes.iter())
+        .find(|h| (h.pos.x, h.pos.y) == (14, 8))
+        .unwrap()
+        .id;
+    let again = town_after((&before, &left, &[id]), (&art, town_art()), None, numbered);
+    assert_eq!(again.gone, [visitor]);
+    assert_eq!(again.came, after.came);
+    let kept = town_after((&before, &left, &[]), (&art, town_art()), None, numbered);
+    assert!(kept.gone.is_empty() && kept.came.is_empty());
+    let inside = town_after(
+        (&before, &entered, &[id]),
+        (&art, town_art()),
+        None,
+        numbered,
+    );
+    assert_eq!(inside.gone, [visitor]);
+    assert!(inside.came.is_empty());
 }
 
 /// Red's build of the building of original id `building` in the town `town` (a Castle's).
@@ -233,7 +253,7 @@ fn a_fort_built_changes_the_towns_picture_and_its_row() {
     let creatures = Creatures::new(rules());
     let numbered = (rules(), &creatures);
     let before = red(&state);
-    let still = town_after((&before, &before), (&art, town_art()), None, numbered);
+    let still = town_after((&before, &before, &[]), (&art, town_art()), None, numbered);
     assert!(still.pictures.is_empty());
     assert_eq!(still.rows.len(), 2);
     let ashford = row_of(&before, &still.rows, 24, 20);
@@ -241,7 +261,7 @@ fn a_fort_built_changes_the_towns_picture_and_its_row() {
     assert!(row_of(&before, &still.rows, 16, 8).fort);
     built(&mut state, 1, 7);
     let fort = red(&state);
-    let after = town_after((&before, &fort), (&art, town_art()), None, numbered);
+    let after = town_after((&before, &fort, &[]), (&art, town_art()), None, numbered);
     let ashford = row_of(&fort, &after.rows, 24, 20);
     assert!(ashford.fort && ashford.built);
     // The Fort's cost spent: 20 wood, 20 ore, 5000 gold (the resource bar's order).
@@ -272,7 +292,7 @@ fn a_fort_built_changes_the_towns_picture_and_its_row() {
     // Brightmoor's Town Hall (no fort level): its row marked, its picture kept.
     built(&mut state, 0, 11);
     let hall = red(&state);
-    let after = town_after((&fort, &hall), (&art, town_art()), None, numbered);
+    let after = town_after((&fort, &hall, &[]), (&art, town_art()), None, numbered);
     assert!(after.pictures.is_empty());
     let brightmoor = row_of(&hall, &after.rows, 16, 8);
     assert!(brightmoor.fort && brightmoor.built);

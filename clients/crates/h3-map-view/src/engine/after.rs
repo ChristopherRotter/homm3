@@ -9,6 +9,10 @@
 //!   before, each drawn as a reveal draws a hero it never saw turn (its type's class, its owner's
 //!   colour, facing right: `hero_place` 0x4D7900 writes it so whatever the hero faced when it went
 //!   in, E24 M7 T8b), with the mouse-over's facts.
+//! - **The heroes placed again** (E24 M7 T8c, design-m7 §7.64, the hand test of kit `m7b`): a
+//!   hero the screen put on the map (a `Leave`'s or a `Swap`'s garrison hero, `placed`) that
+//!   stood on it at the opening too went in and came out (`hero_hide` 0x4D76E0, then
+//!   `hero_place`): both gone and come, so it faces right.
 //! - **The kingdom's heroes** in the view's hero list's order and **the towns' windows** in the
 //!   town list's, as a turn's panels are made (`super::panels::lists`): each hero's row (its
 //!   portrait, points, mana; never asleep: the engine has no sleep, the model keeps a standing
@@ -33,12 +37,12 @@ use crate::reach::TownAfter;
 use crate::tables::TownArt;
 
 /// What the screen's moves changed between the views `before` (at its opening) and `after` (at
-/// its close) of the same viewer, on the map of the art `art` with the towns' pictures
-/// `town_art` (`[map.towns]`) and the client's picks' seed `picks` under `rules` (the module's
-/// documentation).
+/// its close) of the same viewer, the heroes it `placed` on the map by their ids (since E24 M7
+/// T8c), on the map of the art `art` with the towns' pictures `town_art` (`[map.towns]`) and
+/// the client's picks' seed `picks` under `rules` (the module's documentation).
 #[must_use]
 pub fn town_after(
-    (before, after): (&GameObservation, &GameObservation),
+    (before, after, placed): (&GameObservation, &GameObservation, &[u16]),
     (art, town_art): (&MapArt, &TownArt),
     picks: Option<u64>,
     (rules, creatures): (&GameRuleset, &Creatures),
@@ -56,15 +60,21 @@ pub fn town_after(
             .find(|i| i.id == id)
             .map(|i| u8::try_from(i.hero_type).unwrap_or(u8::MAX))
     };
+    // Placed again: on the map before and after, put there by the screen (hidden, then placed).
+    let again = |id: u16| placed.contains(&id) && mine(before, id) && mine(after, id);
     let gone = before
         .adventure
         .heroes
         .iter()
-        .filter(|h| h.owner == viewer && !mine(after, h.id))
+        .filter(|h| h.owner == viewer && (!mine(after, h.id) || again(h.id)))
         .filter_map(|h| type_of(before, h.id))
         .collect();
-    // Every hero the view before showed is known: those it did not are the come ones.
-    let mut known: Vec<u16> = before.adventure.heroes.iter().map(|h| h.id).collect();
+    // Every hero the view before showed is known but those placed again: those it did not are
+    // the come ones.
+    let mut known: Vec<u16> = (before.adventure.heroes.iter())
+        .map(|h| h.id)
+        .filter(|&id| !again(id))
+        .collect();
     let own: Vec<_> = after
         .adventure
         .heroes

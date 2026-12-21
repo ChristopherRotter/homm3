@@ -1601,3 +1601,24 @@ the session wrote the docs.
   regions), the map-client scope's verify `--with-original-data` (no failing step),
   `exe.py sounds --check` (156 sites).
 - **Next:** the kit `m7b` and the user's hand test; R6 once the town lane's query lands; T6e.
+
+### M7 T8c — the hand test of kit `m7b` and its fixes (2026-12-21)
+
+On `map-client/e24-m7-t8c`, from 4f98936 (`master` with E24 M6 T6d3a's #1736). The originals
+and the user's `m7b` notes, log and records staged from the user's machine at the start; the
+setup's light gates passed (CI green on `master`). The user's calls: T8c and T6e1 this session;
+the music after the user's check in the original (a quick close keeps the town's track).
+
+- **Built** (design §7.64): `h3-map-client`'s `audio::repeated` (the walk's and the key's end's
+  `Cue::Again` through the original's drop whatever the profile); `town_play::Hosted::placed` and
+  `placing`, `h3_map_view::engine::town_after`'s `placed` (a hero hidden and placed again on one
+  screen: gone and come, facing right), play's `come_out` with them.
+- **Tests:** `a_walk_s_end_repeat_during_its_track_s_fade_out_is_dropped_in_both_profiles`
+  (`h3_ui::music::Music`: Grass fading for CstleTown, the repeat dropped in both profiles, taken
+  once CstleTown opened; a plain request in the client's profile would make Grass pending);
+  `a_visitor_into_the_garrison_and_out_again_is_placed` (play: `build-visit-play`'s Fenhollow,
+  the portraits' `Enter` then `Leave`, `placed()` the visitor); `town_after`'s
+  `the_visitor_into_the_garrison_and_out_again` extended (placed again: gone and come; not
+  placed, or gone in again: as the views); the timeline's
+  `a_hero_in_and_out_of_the_garrison_on_one_screen_faces_right`.
+- **Routed:** the adventure map's right presses (part 8) to the lane's inbox.

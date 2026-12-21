@@ -57,7 +57,7 @@ what = "a hero's walk ends (also after a battle inside it)"
 area = "adventure"
 owner = "map-client (E24 M2)"
 status = "built"
-where = "clients/crates/h3-map-view/src/sound.rs (Sound::walk_end, Sound::again)"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::walk_end, Sound::again); clients/crates/h3-map-client/src/audio.rs (Cue::Again through the original's drop, E24 M7 T8c)"
 
 [[site]]
 va = 0x40872B
@@ -87,7 +87,7 @@ what = "a direction key's step ends"
 area = "adventure"
 owner = "map-client (E24 M5)"
 status = "built"
-where = "clients/crates/h3-map-view/src/sound.rs (the key's step, MCL-Q47)"
+where = "clients/crates/h3-map-view/src/sound.rs (the key's step, MCL-Q47); clients/crates/h3-map-client/src/audio.rs (Cue::Again through the original's drop, E24 M7 T8c)"
 
 [[site]]
 va = 0x40EF1E

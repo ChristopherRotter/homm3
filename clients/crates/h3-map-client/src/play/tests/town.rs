@@ -776,6 +776,32 @@ fn the_garrison_heros_portrait_opens_its_hero_screen_and_holds_its_quick_view() 
 }
 
 #[test]
+fn a_visitor_into_the_garrison_and_out_again_is_placed() {
+    // E24 M7 T8c (design-m7 §7.64, the hand test of kit m7b): `build-visit-play`'s Fenhollow, its
+    // visitor into the garrison by the portraits (`Enter`) and out again (`Leave`): the screen
+    // names him placed (`hero_place`), for the close's `town_after`; nothing before the Leave.
+    with_town(BUILD_VISIT_PLAY, "placed", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let visitor = chain.item.heroes[1].unwrap();
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let (upper, lower) = ((270, 419), (270, 515));
+        click(&mut town, 500, lower);
+        click(&mut town, 600, upper);
+        let lines = town.report();
+        assert!(told(&lines, "change: Enter } } taken"), "{lines:?}");
+        assert!(town.placed().is_empty());
+        click(&mut town, 700, upper);
+        click(&mut town, 800, lower);
+        let lines = town.report();
+        assert!(told(&lines, "change: Leave } } taken"), "{lines:?}");
+        assert_eq!(town.placed(), [visitor]);
+    });
+}
+
+#[test]
 fn a_button_s_press_reaches_play_s_cues_once_at_the_press() {
     // E24 M7 T8b (`h3_ui::press`; the hand test of kit m7a: no map dialog's button sounded):
     // `build-visit-play`'s Fenhollow, its Exit pressed: its `button.wav` play's effect cue

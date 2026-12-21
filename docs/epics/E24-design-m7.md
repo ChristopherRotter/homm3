@@ -3669,3 +3669,44 @@ section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
 - **Sounds:** `button_press` 0x4568B8, `town_screen_show_build` 0x5D6D35 and 0x5D6E19,
   `transformer_convert` 0x566CE9, `hero_level_up` 0x4DAA2B (over the town screen) built; the
   town's faction track (0x5C6CFA) built before; the Tavern's `buildtwn` (0x5D83D1) `MCL-STUB-7`.
+
+### 7.64 The hand test of kit `m7b` and its fixes (M7 T8c, 2026-12-21)
+
+The user ran kit `m7b` (notes `clients/out/win/m7b-notes.txt`, log `m7b.txt`, records
+`m7b-out/` on the user's machine): parts 1, 6 and 8; part 2's run took no command, parts 3, 4, 5
+and 7 not run (3 to 5 good at `m7a`). Part 6 (the Portal of Summoning's hire, new) good; the Den
+of Thieves refused without a Tavern (as the original). Two findings of M7's, reproduced from the
+log and the cues first:
+
+- **The town's track after a walked-in town's quick close** (the user: the map's track came
+  back mid-way; checked in the original: a quick close leaves the town's track playing). Read:
+  `town_screen_open` 0x5BE210 runs inside the walk's visit (0x4080E9 `visit_and_update` →
+  `town_visit` 0x4AB0BF), then `hero_select` of the visitor (nothing on the same terrain,
+  0x418113), then the walk's end asks +0x58's terrain track unconditionally (0x408153). That
+  request comes while the thread may still be fading the map's track out for the town's
+  (`music_stop_fade`, 900 ms from the town's request at the load, `LOAD` 150 ms): `play_music`
+  drops it, the name being the one opened last while its stream plays (0x59AD43 to 0x59ADA6), and
+  the town's track opens and plays on; after the fade it is taken and the map's track comes back.
+  Ours took it in the client's profile (MCL-Q12's fix: a track asked again during its own
+  fade-out becomes the pending one): cues `32541 step-stop`, the close at about 34 660, `34827
+  music-again Grass`, `35904 heard Grass`. **Built:** the walk's and the key's end's repeat
+  (`Cue::Again`) goes through the original's filter whatever the profile (`audio::repeated`: not
+  asked while the track the thread opened last is it; after a cover's fade always); MCL-Q12's fix
+  stays a step's terrain change's (`Cue::Music`), its answer amended. So a close whose request
+  lands within the fade (about 0.9 s from the screen's load) keeps the town's track, as the
+  original; a later close brings the map's back, as the original (by the reading, not recorded).
+- **A hero into the garrison and out again on one screen** (part 1 at 1 139 778 ms: `Enter`, then
+  `Leave`; the close's "heroes gone [], come []"): the close compared the views at the opening
+  and the close only, where the hero stood on the entrance in both, so he kept his facing; the
+  original's `town_visitor_to_garrison` hides him (`hero_hide` 0x4D76E0) and the leave places him
+  (`hero_place` 0x4D7900: +0x47 = 2, facing right; +0x11C, the sleep, untouched). **Built:**
+  `town_play::Hosted::placed` (each taken `Leave`'s or `Swap`'s garrison hero, from the session's
+  view before the command), `engine::town_after`'s `placed` (a placed hero on the map in both
+  views: gone and come, so a new map hero on the entrance facing right, the old one left, its
+  sleep kept by the model) and play's `come_out` with them (the map hero's id noted at its new
+  index). `town-heroes`' play game unchanged (its placed heroes were off the map at the opening
+  or the close).
+- **Routed:** part 8's right presses on the adventure map (the hero list's and the town list's
+  rows, the map's objects) show no popup: not M7's (the adventure screen's quick views), the
+  lane's inbox.
+- **Sounds:** none new; the ledger's 0x408153 and 0x40908D name `Cue::Again`'s drop.

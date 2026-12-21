@@ -53,6 +53,14 @@ the user at its start.
 
 ## Inbox
 
+- 2026-12-21 (`map-client-sub2`, E24 M7 T8c, `map-client/e24-m7-t8c`; **for you, when you plan
+  the adventure screen's next work**): the user's hand test of kit `m7b`, part 8 (the shell, a
+  hot seat on a shipped map): a right press on the hero list's and the town list's rows shows no
+  quick view, nor one on the adventure map's objects ("probably a known gap"). Not M7's; no task
+  of E24 holds them today. The facts are there for heroes (`HeroInfo::quick`, protocol v146, your
+  inbox's 2026-12-16 entry of E12 T32); the original's `tile_click_path` 0x40A6A8 sends a right
+  press to `object_popup_text`.
+
 - 2026-12-16 (`map-client-sub2`, E24 M7 T8's checkpoint and T8b, `map-client/e24-m7-t8b`; **two for
   you to look at, the rest informational**): the user's hand test of kit `m7a` (design-m7 §7.63).
   (1) **For you:** dragging the view's frame in the minimap feels sluggish to the user (the small

@@ -1359,6 +1359,8 @@ pub(crate) struct Hosted<'f, 's> {
     music: Option<String>,
     /// The music asked for last (E24 M7 T8b: the close's, [`Self::track`]).
     track: Option<String>,
+    /// The heroes the screen put on the map, by their ids (E24 M7 T8c: [`Self::placed`]).
+    placed: Vec<u16>,
     /// A left press the model takes at the release (a click).
     press: Option<[i32; 2]>,
     /// The mouse as the window's events left it (E24 M7 T5d2: the right button's point).
@@ -1522,6 +1524,7 @@ impl<'f, 's> Hosted<'f, 's> {
             read: 0,
             music: None,
             track: None,
+            placed: Vec::new(),
             press: None,
             mouse: pointer,
             asked: None,
@@ -2726,8 +2729,12 @@ impl<'f, 's> Hosted<'f, 's> {
     /// its box ([`refusal`], T3b1's: the original's), the facts kept.
     fn sent(&mut self, at: u32, command: GameCommand, now: u64) {
         let place = self.shown();
+        let placing = self.placing(&command);
         match self.s.manage(now, command.clone()) {
-            Ok(None) => self.lines.push(format!("at {at} ms: {command:?} taken")),
+            Ok(None) => {
+                self.lines.push(format!("at {at} ms: {command:?} taken"));
+                self.placed.extend(placing);
+            }
             Ok(Some(why)) => {
                 self.lines
                     .push(format!("at {at} ms: {command:?} refused: {why}"));
@@ -2925,6 +2932,32 @@ impl<'f, 's> Hosted<'f, 's> {
     /// last), for the close: it plays on over the map (`h3_map_view::reach::Closing::music`).
     pub fn track(&self) -> Option<&str> {
         self.track.as_deref()
+    }
+
+    /// The heroes the screen put on the map, by their ids, for the close
+    /// (`h3_map_view::engine::town_after`'s `placed`; E24 M7 T8c, design-m7 §7.64): each taken
+    /// `Leave`'s or `Swap`'s garrison hero (`hero_place` 0x4D7900, facing right), one that went
+    /// in again later too.
+    pub fn placed(&self) -> &[u16] {
+        &self.placed
+    }
+
+    /// The hero `command` puts on the map when it is taken: a `Leave`'s or a `Swap`'s, the
+    /// town's garrison hero in the session's view before it.
+    fn placing(&self, command: &GameCommand) -> Option<u16> {
+        let GameCommand::Town {
+            command:
+                TownCommand::Heroes {
+                    town,
+                    change: TownHeroChange::Leave {} | TownHeroChange::Swap {},
+                },
+        } = command
+        else {
+            return None;
+        };
+        let view = self.s.view()?;
+        let held = view.adventure.garrison_heroes.iter();
+        held.filter(|h| h.town == *town).map(|h| h.id).next()
     }
 
     /// The tile of the visitor of the town shown last (the newest facts'), for the close's

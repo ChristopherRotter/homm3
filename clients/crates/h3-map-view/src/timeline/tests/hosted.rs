@@ -2042,6 +2042,44 @@ fn a_hero_back_out_of_the_garrison_faces_right() {
     assert_eq!(l.heroes[3].facing, Direction::East);
 }
 
+#[test]
+fn a_hero_in_and_out_of_the_garrison_on_one_screen_faces_right() {
+    // E24 M7 T8c (design-m7 §7.64, the hand test of kit m7b): A (record 16, selected, its walk's
+    // last step north) into the garrison and out again on one screen: gone and come at the one
+    // close (`hero_hide` 0x4D76E0, then `hero_place` 0x4D7900): the old map hero left, a new one
+    // on the entrance facing right, chosen in its row.
+    let mut start = town_start();
+    start.hero = Some(Hero {
+        at: at(4, 3),
+        facing: Direction::North,
+    });
+    let both = TownAfter {
+        gone: vec![16],
+        came: vec![SeenHero {
+            hero: LiveHero {
+                at: at(4, 3),
+                class: 7,
+                owner: 0,
+                facing: Facing::Right,
+                boat: None,
+            },
+            id: 16,
+            own_name: false,
+        }],
+        heroes: vec![
+            (20, row(0), hero_status(20, true, 20)),
+            (16, row(0), hero_status(16, false, 10)),
+        ],
+        ..TownAfter::default()
+    };
+    let l = towns_closed(&start, TownAfter::default(), both);
+    assert_eq!(l.left, [0]);
+    assert_eq!(l.heroes.len(), 4);
+    assert_eq!(l.heroes[3].facing, Direction::East);
+    assert_eq!(l.chosen.heroes[1].as_ref().unwrap().hero, 3);
+    assert!(l.kingdom.heroes.iter().all(|h| !h.asleep));
+}
+
 /// `walking_start`'s live start over all grass with sound, the host taking the town screen, a
 /// click's walk east onto (21, 17), whose find is a town's entry with `town`.
 fn sounded_entry(town: bool) -> Start {
