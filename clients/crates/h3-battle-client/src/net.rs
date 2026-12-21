@@ -10,6 +10,7 @@
 use std::io::{self, ErrorKind};
 use std::net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::time::Duration;
 
@@ -58,6 +59,8 @@ pub struct Connection {
     /// The queue to the I/O thread; dropped, the thread closes the socket.
     out: Sender<ClientMessage>,
     incoming: Receiver<Incoming>,
+    /// The messages the I/O thread wrote to the socket ([`Connection::sent`]).
+    sent: Arc<AtomicUsize>,
 }
 
 type Socket = WebSocket<MaybeTlsStream<TcpStream>>;
@@ -77,11 +80,13 @@ impl Connection {
         let (sender, incoming) = mpsc::channel();
         let address = address.to_owned();
         let failed = sender.clone();
+        let sent = Arc::new(AtomicUsize::new(0));
+        let written = sent.clone();
         let spawned = std::thread::Builder::new()
             .name("h3-view connection".to_owned())
             .spawn(move || {
                 let why = match dial(&address, roots, wait) {
-                    Ok(socket) => serve(socket, &queued, &sender),
+                    Ok(socket) => serve(socket, &queued, &sender, &written),
                     Err(why) => why,
                 };
                 // The caller may have gone already.
@@ -90,12 +95,22 @@ impl Connection {
         if let Err(e) = spawned {
             let _ = failed.send(Incoming::Closed(format!("the connection's thread: {e}")));
         }
-        Self { out, incoming }
+        Self {
+            out,
+            incoming,
+            sent,
+        }
     }
 
     /// Queues `message` for the server (dropped once the connection ended).
     pub fn send(&self, message: ClientMessage) {
         let _ = self.out.send(message);
+    }
+
+    /// How many of the messages queued so far were written to the socket (E24 M8 T7b3: an upload's
+    /// share done): the socket takes one when the ones before it left, at the server's pace.
+    pub fn sent(&self) -> usize {
+        self.sent.load(Ordering::Relaxed)
     }
 
     /// What came, if anything, without waiting (E17 M5 T6b1: the window's, each frame).
@@ -244,6 +259,7 @@ fn serve(
     mut socket: Socket,
     queued: &Receiver<ClientMessage>,
     incoming: &Sender<Incoming>,
+    sent: &AtomicUsize,
 ) -> String {
     loop {
         loop {
@@ -253,6 +269,7 @@ fn serve(
                     if let Err(e) = socket.send(text) {
                         return format!("send: {e}");
                     }
+                    sent.fetch_add(1, Ordering::Relaxed);
                 }
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => {
