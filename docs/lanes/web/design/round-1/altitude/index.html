@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Altitude</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@300..600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#view">Skip to the page</a>
+<div id="page">
+  <div id="air" aria-hidden="true"><canvas id="sky"></canvas><canvas id="stars"></canvas><canvas id="land"></canvas><div id="shreds"></div><div id="grain"></div></div>
+  <header class="bar">
+    <a class="home" href="#lobby"><svg width="15" height="27" viewBox="0 0 18 32" aria-hidden="true"><path d="M9 1C14 6 17 11 17 16S14 26 9 31C4 26 1 21 1 16S4 6 9 1Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.500 11L14.500 23H3Z" fill="currentColor"/></svg><span id="who"></span></a>
+    <nav aria-label="Sections"><a href="#lobby" data-v="lobby">Lobby</a><a href="#ladder" data-v="ladder">Ladder</a><a href="#griffin" data-v="griffin">Wiki</a><a href="#kit" data-v="kit">Kit</a></nav>
+    <a id="bar-queue" href="#lobby"></a>
+    <div id="theme" role="group" aria-label="Light"><button data-t="auto">Auto</button><button data-t="dark">Dark</button><button data-t="light">Light</button></div>
+  </header>
+  <main id="view" tabindex="-1"></main>
+</div>
+<canvas id="travel" aria-hidden="true"></canvas>
+<nav id="altimeter" aria-label="Sections by height"><div id="alt-links"></div><div id="alt-tube"><div id="alt-scale"></div><div id="alt-mark"><b></b></div></div></nav>
+<dialog id="hand" class="card" aria-label="Hand over to the client"></dialog>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
