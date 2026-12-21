@@ -164,8 +164,8 @@ use crate::dialogs::{Closed, Dialog, Input as Given};
 use crate::hall::REQUIREMENTS_FONT;
 use crate::hero_play::{self, HeroScreen};
 use crate::recruit_play::{self, Recruit};
-use crate::university_play::{self, University};
 use crate::town_screen::Kit;
+use crate::university_play::{self, University};
 use crate::window::Session;
 
 pub(crate) mod levels;
@@ -2199,11 +2199,16 @@ impl<'f, 's> Hosted<'f, 's> {
     /// Conflux's building); one that does not lay out told, the decision left.
     fn university_open(&mut self, at: u32, bar: Bar, now: u64) {
         let place = self.shown();
-        let bars = self.s.view().and_then(|view| Bars::of(&view, self.facts, place));
-        let Some((town, Some(hero))) = bars.map(|b| (b.town, b.heroes[usize::from(bar == Bar::Lower)]))
+        let bars = self
+            .s
+            .view()
+            .and_then(|view| Bars::of(&view, self.facts, place));
+        let Some((town, Some(hero))) =
+            bars.map(|b| (b.town, b.heroes[usize::from(bar == Bar::Lower)]))
         else {
-            self.lines
-                .push(format!("at {at} ms: the University: no student in the view"));
+            self.lines.push(format!(
+                "at {at} ms: the University: no student in the view"
+            ));
             return;
         };
         // stub: MCL-STUB-208 (the town's Magic University on another player's turn)
@@ -2265,12 +2270,20 @@ impl<'f, 's> Hosted<'f, 's> {
         let at = t.max(self.screen.now() + 1);
         let input = match *given {
             Given::Event(Event::Pointer(Some((x, y))), _) => Some(Input::Pointer([x, y])),
-            Given::Event(Event::Click { down: true, at: (x, y) }, _) => {
-                Some(Input::Press([x, y]))
-            }
-            Given::Event(Event::Click { down: false, at: (x, y) }, _) => {
-                Some(Input::Release([x, y]))
-            }
+            Given::Event(
+                Event::Click {
+                    down: true,
+                    at: (x, y),
+                },
+                _,
+            ) => Some(Input::Press([x, y])),
+            Given::Event(
+                Event::Click {
+                    down: false,
+                    at: (x, y),
+                },
+                _,
+            ) => Some(Input::Release([x, y])),
             Given::Event(Event::Key(SdlKey::Return), _) => Some(Input::KeyDown(Key::Return)),
             Given::Event(Event::KeyUp(SdlKey::Return), _) => Some(Input::KeyUp(Key::Return)),
             Given::Event(Event::Key(SdlKey::Escape), _) => Some(Input::KeyDown(Key::Escape)),
@@ -3849,7 +3862,10 @@ impl Dialog for Hosted<'_, '_> {
             || self.end.is_some()
             || (t >= sequence::SHOWN && self.kit.cursor(&self.screen).is_none())
             || self.hire.as_ref().is_some_and(Recruit::hides_cursor)
-            || self.university.as_ref().is_some_and(University::hides_cursor)
+            || self
+                .university
+                .as_ref()
+                .is_some_and(University::hides_cursor)
     }
 
     fn busy(&self) -> bool {

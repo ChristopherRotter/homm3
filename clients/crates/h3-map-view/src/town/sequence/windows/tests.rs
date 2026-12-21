@@ -962,7 +962,10 @@ fn the_university_s_dialog_holds_the_screen_its_boxes_the_host_s_to_tell() {
     let mut s = conflux(&f, (true, false));
     s.window_top(300, "message");
     assert!(at(&s, 300).is_empty(), "no window: nothing");
-    assert_eq!(s.ask(Input::Click([11, 21])), Some(Ask::University(Bar::Lower)));
+    assert_eq!(
+        s.ask(Input::Click([11, 21])),
+        Some(Ask::University(Bar::Lower))
+    );
     play(&mut s, 400, Input::Click([11, 21])).unwrap();
     assert_eq!(s.window(), Some(Window::University));
     assert!(at(&s, 400).contains(&"top university".to_string()));
@@ -975,10 +978,7 @@ fn the_university_s_dialog_holds_the_screen_its_boxes_the_host_s_to_tell() {
     s.window_top(t, "message");
     assert_eq!((s.cursor.kind, s.cursor.frame), (DEFAULT, 0));
     assert_eq!(
-        at(&s, t)
-            .iter()
-            .filter(|l| l.starts_with("cursor"))
-            .count(),
+        at(&s, t).iter().filter(|l| l.starts_with("cursor")).count(),
         1
     );
     s.play(&[], t + 10).unwrap();

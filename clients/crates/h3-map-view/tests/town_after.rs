@@ -319,7 +319,10 @@ fn a_boat_the_screen_built_is_put_on_the_map() {
     let shown = town_after((&was, &after, &[]), (&art, town_art()), None, numbered);
     assert_eq!(shown.boats.len(), 1);
     assert_eq!((shown.boats[0].at.x, shown.boats[0].at.y), (6, 12));
-    assert_eq!((shown.boats[0].kind, shown.boats[0].facing), (1, Facing::Right));
+    assert_eq!(
+        (shown.boats[0].kind, shown.boats[0].facing),
+        (1, Facing::Right)
+    );
     let still = town_after((&before, &before, &[]), (&art, town_art()), None, numbered);
     assert!(still.boats.is_empty());
 }

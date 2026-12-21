@@ -109,7 +109,8 @@ pub(crate) trait Answers {
 
 impl<S: Session + ?Sized> Answers for S {
     fn view_now(&self) -> Result<GameObservation, String> {
-        self.view().ok_or_else(|| "the session gives no view".into())
+        self.view()
+            .ok_or_else(|| "the session gives no view".into())
     }
 
     fn answer_now(&mut self, now: u64, answer: WireAnswer) -> Result<Option<String>, String> {

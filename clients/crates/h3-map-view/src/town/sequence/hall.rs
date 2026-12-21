@@ -588,7 +588,7 @@ impl<'a> Screen<'a> {
     /// [`Self::shown_of`]).
     fn build(&mut self, t: u32, built: u8, kit: HallKit<'a>) -> Result<(), Unmodelled> {
         self.close_hall(t);
-        self.show_build(t, built, &kit.sizes, false)
+        self.show_build(t, built, kit.sizes, false)
     }
 
     /// The ship (20) built at `t` by the Shipyard's boat dialog's Build (E24 M7 T6e1, design-m7
@@ -607,7 +607,7 @@ impl<'a> Screen<'a> {
             window: None,
         })?;
         self.line(&format!("item {}", id::EXIT), String::from(EXIT_ASIDE));
-        self.show_build(t, SHIP, &kit.sizes, true)
+        self.show_build(t, SHIP, kit.sizes, true)
     }
 
     /// `built`'s show begun at `t` (`town_screen_show_build`), the hall's sizes `sizes`, `ship`

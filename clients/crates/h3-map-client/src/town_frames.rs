@@ -1396,7 +1396,9 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                             // the show's end; refused, closed as by Cancel.
                             if boat {
                                 if let Some(why) = refused {
-                                    notes.push(format!("at {t} ms the engine refused the boat: {why}"));
+                                    notes.push(format!(
+                                        "at {t} ms the engine refused the boat: {why}"
+                                    ));
                                     false
                                 } else {
                                     let paid = charged(treasury_now, (before, engine.treasury()))?;
@@ -1417,43 +1419,44 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                                     true
                                 }
                             } else {
-                            // The Upgrade's price paid on the treasury shown, the resource bar
-                            // drawn again (E24 M7 T6d3: `resource_bar_redraw` before the click's
-                            // end, 0x5F4DFB's caller).
-                            if upgrade {
-                                if let Some(why) = &refused {
-                                    notes.push(format!(
-                                        "at {t} ms the engine refused the upgrade: {why}"
-                                    ));
+                                // The Upgrade's price paid on the treasury shown, the resource bar
+                                // drawn again (E24 M7 T6d3: `resource_bar_redraw` before the click's
+                                // end, 0x5F4DFB's caller).
+                                if upgrade {
+                                    if let Some(why) = &refused {
+                                        notes.push(format!(
+                                            "at {t} ms the engine refused the upgrade: {why}"
+                                        ));
+                                    }
+                                    let paid = charged(treasury_now, (before, engine.treasury()))?;
+                                    treasury_now = Some(paid);
+                                    let shown_bar = panels::resource_bar_of(
+                                        &layout,
+                                        0,
+                                        Some(&paid),
+                                        date,
+                                        &texts,
+                                        Bugs::Original,
+                                    );
+                                    bar_draws = layout
+                                        .resource_bar
+                                        .draws(&shown_bar, &layout.player_palette);
                                 }
-                                let paid = charged(treasury_now, (before, engine.treasury()))?;
-                                treasury_now = Some(paid);
-                                let shown_bar = panels::resource_bar_of(
-                                    &layout,
-                                    0,
-                                    Some(&paid),
-                                    date,
-                                    &texts,
-                                    Bugs::Original,
-                                );
-                                bar_draws = layout
-                                    .resource_bar
-                                    .draws(&shown_bar, &layout.player_palette);
-                            }
-                            if options.engine {
-                                if let Some(why) = refused {
-                                    notes.push(format!(
-                                        "at {t} ms the engine refused the window's: {why}"
-                                    ));
+                                if options.engine {
+                                    if let Some(why) = refused {
+                                        notes.push(format!(
+                                            "at {t} ms the engine refused the window's: {why}"
+                                        ));
+                                    }
+                                    let after = engine.facts(given, &battle_tables)?;
+                                    let ours =
+                                        played(&after, Some(engine.place), shown.len(), notes)?;
+                                    let music = kit.music(ours.faction).to_owned();
+                                    let link = chain.push((ours, music));
+                                    shown.push(&link.item.0);
+                                    screen.give(town_of(&mut kit, &link.item, &towns)?);
                                 }
-                                let after = engine.facts(given, &battle_tables)?;
-                                let ours = played(&after, Some(engine.place), shown.len(), notes)?;
-                                let music = kit.music(ours.faction).to_owned();
-                                let link = chain.push((ours, music));
-                                shown.push(&link.item.0);
-                                screen.give(town_of(&mut kit, &link.item, &towns)?);
-                            }
-                            true
+                                true
                             }
                         }
                     };
@@ -1581,7 +1584,12 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                         let treasury = treasury_now.ok_or("no treasury kept")?;
                         let town = engine.town_at(entry.town)?;
                         let laid = (&treasury, false);
-                        pending = Some(Some(town_play::shipyard(&mut kit, (faction, town), laid, 0)?));
+                        pending = Some(Some(town_play::shipyard(
+                            &mut kit,
+                            (faction, town),
+                            laid,
+                            0,
+                        )?));
                         continue;
                     }
                     // The Transformer's work at its Cancel (E24 M7 T6a4): play's engine commands
@@ -1738,7 +1746,9 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                         },
                     };
                     if let Some(why) = engine.apply(command)? {
-                        notes.push(format!("at {t} ms the engine refused the University: {why}"));
+                        notes.push(format!(
+                            "at {t} ms the engine refused the University: {why}"
+                        ));
                         continue;
                     }
                     let fixed = university_play::Fixed {
@@ -1817,14 +1827,8 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             if !screen.shows()
                 && let Some(paid) = bar_after_show.take()
             {
-                let shown_bar = panels::resource_bar_of(
-                    &layout,
-                    0,
-                    Some(&paid),
-                    date,
-                    &texts,
-                    Bugs::Original,
-                );
+                let shown_bar =
+                    panels::resource_bar_of(&layout, 0, Some(&paid), date, &texts, Bugs::Original);
                 bar_draws = layout
                     .resource_bar
                     .draws(&shown_bar, &layout.player_palette);
@@ -2015,7 +2019,9 @@ fn university_inputs(input: Input) -> Vec<crate::dialogs::Input> {
         Input::Press(point) => vec![click(true, point)],
         Input::Release(point) => vec![click(false, point)],
         Input::RightPress(point) => vec![pointer(point), event(Event::Key(SdlKey::RightButton))],
-        Input::RightRelease(point) => vec![pointer(point), event(Event::KeyUp(SdlKey::RightButton))],
+        Input::RightRelease(point) => {
+            vec![pointer(point), event(Event::KeyUp(SdlKey::RightButton))]
+        }
         Input::KeyDown(k) => key(k).map(|k| event(Event::Key(k))).into_iter().collect(),
         Input::KeyUp(k) => key(k).map(|k| event(Event::KeyUp(k))).into_iter().collect(),
     }

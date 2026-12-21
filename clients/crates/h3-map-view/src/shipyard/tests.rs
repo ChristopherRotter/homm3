@@ -117,7 +117,11 @@ fn a_towns_dialog_shows_its_factions_boat_and_builds_while_the_treasury_pays() {
         status: String::new(),
         build: String::new(),
         cancel: String::new(),
-        boats: vec![String::from("AB02_.def"), String::new(), String::from("AB01_.def")],
+        boats: vec![
+            String::from("AB02_.def"),
+            String::new(),
+            String::from("AB01_.def"),
+        ],
     };
     let rich = [10, 0, 0, 0, 0, 0, 1000];
     let shown = town(&layout, (2, 8), &rich, false);
