@@ -16,8 +16,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   verify's clippy over the lab.
 - **E14** (the original's generator, the same map per seed): **done** (2026-12-03, decision 39;
   `docs/epics/E14-original-map-generator.md`, its archive and log; ADR-0029).
-- **Open pull requests:** the one of `claude/zealous-cannon-c9ecvw` (T1c, #1756). Watch it until it
-  merges; T1d goes up after it.
+- **Open pull requests:** none. `claude/zealous-cannon-c9ecvw` holds T1d, pushed, without one.
 - **Owns** (`lanes.toml`): `crates/h3-rmg/`, `crates/h3-pack-rmg/`, `h3-map`'s `src/generated*`, `h3-cli`'s `src/rmg/`, `benches/rmg/`, the packs' `rmg.toml`, the RMG rules and quirks, E14's and E30's epics, surveys and experiments, this folder.
 - **Versions:** `RMG_RULESET_HASH_VERSION` 8, `RMG_GENERATOR_VERSION` 2 (T7e: `strict-fixed`'s maps moved); the core's `RULESET_HASH_VERSION` 54 (shared). `CrtRand` has none. E30's generator gets its own (decision 5, T1d's draft).
 - **Ids:** questions `RMG-Q<n>` (next 6; none open), quirks `RMG-QUIRK-<n>` (next 35; **none open**), stubs `RMG-STUB-<n>` (next 5; none open), E14's decisions closed at 39, E30's at 13; objectives `RMG-AIM-<nnn>` (next 012, T2a's). Registry: 80 of 128 positions taken (52, 53, 56 to 72, 74 to 79 the rmg lane's flags, 73 the town lane's); `faithful`'s core hash `0x6b2b44bcc8ee8b09` (E14 T7e), `strict-fixed`'s `0x0bd901a144728cc7`.
@@ -28,7 +27,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 ### 2026-12-21 (2) — E30 T1c and T1d (`claude/zealous-cannon-c9ecvw`)
 
-The same chat; #1749 merged; nothing staged. The lab: a lab-only entry of `h3-rmg` (feature `lab`), a float model of step 2's cells, three variants. The original's cost 13.1, its best of eight seeds 9.4, the input's approach 7.4, `hybrid` 6.4, all but the first in about the budget's time; the least zones need no floor. Play's build makes the same maps. T1d: the ADR draft (integers measured at 1.5 to 1.7 times the floats' time) and the checkpoint (RMG-Q5): accepted, the sea and the template by name added, increment 2 cut. Full record: `docs/epics/E30-log.md`, `## T1c`, `## T1d`.
+The same chat; #1749 and #1756 (T1c) merged; nothing staged. The lab: a lab-only entry of `h3-rmg` (feature `lab`), a float model of step 2's cells, three variants. The original's cost 13.1, its best of eight seeds 9.4, the input's approach 7.4, `hybrid` 6.4, all but the first in about the budget's time; the least zones need no floor. Play's build makes the same maps. T1d: the ADR draft (integers measured at 1.5 to 1.7 times the floats' time) and the checkpoint (RMG-Q5): accepted, the sea and the template by name added, increment 2 cut. Full record: `docs/epics/E30-log.md`, `## T1c`, `## T1d`.
 
 ### 2026-12-21 — E30 T1a and T1b (`claude/zealous-cannon-c9ecvw`)
 
