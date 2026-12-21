@@ -416,7 +416,8 @@ impl AdventureLayout {
             (t.thieves.as_str(), ".DEF"),
             (t.cancel.as_str(), ".DEF"),
         ]);
-        // The market window (E24 M6 T6d1): its screens 0 and 1; since T6d2 screen 4's.
+        // The market window (E24 M6 T6d1): its screens 0 and 1; since T6d2 screen 4's; since
+        // T6d3a screen 2's.
         let k = &self.market;
         out.extend([
             (k.resources_background.as_str(), ".PCX"),
@@ -437,6 +438,9 @@ impl AdventureLayout {
             (k.creatures_background.as_str(), ".PCX"),
             (k.portraits.as_str(), ".DEF"),
             (k.slot_frame.as_str(), ".PCX"),
+            (k.artifacts_background.as_str(), ".PCX"),
+            (k.artifacts.as_str(), ".DEF"),
+            (k.to_sale.as_str(), ".DEF"),
             (k.ok.as_str(), ".DEF"),
             (k.status.as_str(), ".PCX"),
             (k.bar.def.as_str(), ".DEF"),

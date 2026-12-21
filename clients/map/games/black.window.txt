@@ -1,0 +1,69 @@
+# E24 M6 T6d3a (design-m6 §6.39): a Black Market's market window in play, on the market set's
+# `market-black` situation (Red's Orrin, the Catapult alone, below a Black Market anchored at (11,
+# 9), Normal's start: 20 000 gold): write its map with `h3-map-view situation
+# map/market/market-black.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/black.window.txt --map <m>.gz --drawn-cursor`. Up onto the market: the engine's
+# `Decision::Market` hosted over the map (`Notice::Trade`, screen 2; play's seed draws its own
+# seven, among them the Skull Helmet, the Ring of Life, the Crown of the Supreme Magi and the
+# Pendant of Courage); an entry's hint; gold given, its labels; the Skull
+# Helmet (7 500 gold): the engine's `MarketAnswer::Buy`, worn on the head, the entry sold, the
+# bargain; gold and the Pendant (17 500 against 12 500): Trade disabled, its click nothing; the
+# Crown (12 500, the head taken): bought into the backpack, the gold to 0; the right button held on
+# the Ring of Life: its box held, then released; the sold entry's place named nothing; OK: the
+# engine's `Leave`, the treasury on the resource bar. Points at scale 1 (the window at (100, 3)):
+# gold (257, 376); the entries (462, 218), (545, 218), (462, 297), (628, 297), (545, 376); Trade
+# (400, 539), OK (647, 539).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# Up onto the Black Market: its window
+key Up
+wait 1.5
+shot window
+move 462 218
+wait 1
+shot hover
+click 257 376
+wait 1
+shot given
+# The Skull Helmet for gold (7 500): worn on the head
+click 545 218
+wait 1
+shot pair
+click 400 539
+wait 1.5
+shot bought
+# Gold again, the Pendant (17 500 against 12 500): Trade disabled, its click nothing
+click 257 376
+wait 1
+click 545 376
+wait 1
+shot poor
+click 400 539
+wait 1
+shot poor-trade
+# The Crown (12 500, the head taken): into the backpack, the gold to 0
+click 628 297
+wait 1
+click 400 539
+wait 1.5
+shot backpack
+# The right button held on the ring: its box held, then released
+rdown 462 297
+wait 1.5
+shot held
+rup
+wait 1.5
+shot released
+# A sold entry's place: nothing named
+move 545 218
+wait 1
+shot sold
+# OK: left, the treasury on the resource bar
+click 647 539
+wait 1.5
+shot left
+quit

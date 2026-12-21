@@ -44,6 +44,32 @@ T7's entries in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-21 (`map-client-sub1`, E24 M6 T6d3a, `map-client/e24-m6-t6d3a`; **for your T6e's
+  Artifact Merchants; nothing to change now**): the market window's **screen 2** is built
+  (`h3_ui::market::Screen::Buy`, design-m6 §6.39; `market_buy_artifact_create` 0x5E3730, the
+  town's `town_artifact_merchants_trade` 0x5E9D20 runs it at the same place, kind 0, with the
+  visiting hero alone: none, its message and no window). **Kind 0's parameters are the host's**
+  (`Market`): `buttons` `(Screen::Buy, 0)`, `(Screen::Buy, 1)` and `(Screen::Buy, 3)` (the
+  buttons 16 `TPMrkBu5.def`, 17 `TPMrkBu1.def` and 19 `TPMrkBu3.def` (`MarketLayout::to_sale`),
+  shown and enabled at kind 0 whatever the town (E09 T52), hidden at the map's kind 2; screen 0's
+  button 18 to it: `(Screen::Resources, 2)`), `treasury`, `stock` (the Artifact Merchants' seven
+  by entry, the artifacts' numbers, none bought: the view's `MarketWindow::stock`) and `prices`
+  (by (entry, resource), the view's: the town's at its Marketplaces' count, never 0 for the human
+  there, TWN-QUIRK-17; the original's zero branch gives the artifact free at a count of 0, E09
+  T52); the title by the kind is the host's (`Texts::stock_title`: `h3_map_view::market::of` gives
+  BLDGSPEC's row 22, "Artifact Merchants", `map.market.title.merchants`, for `MarketSeen::Town`,
+  and GENRLTXT 350 for a Black Market), the right header GENRLTXT 169, the offers GENRLTXT 268 by
+  (entry, resource) (`Texts::purchases`), the entries' names (`Texts::artifacts`, the hover).
+  Trade buys one (`Answer::Buy { entry, pay }`: the engine's `MarketAnswer::Buy`); the host gives
+  the stock and the treasury after it (`Open::stock`, `traded`; `h3_map_view::market::Open::after`
+  does both from the view), a refusal the view as it is with the picks kept (`Open::refused`,
+  MCL-Q227 (a) built: a hero without room). An entry's right press holds its artifact's box
+  (`h3_map_view::market::Held::Artifact`: `h3_map_view::hero::artifact_box` laid out as a popup,
+  `crate::hero::told_box`; `crate::market_play::Market` does it, its `Fixed` now with the map's
+  `art`). Screen 2 has no Max and no bar. A town window with screen 3 (`SellArtifact`) is still not
+  drawn (`drawn` false: `Notice::Market` its fallback) until T6d3b, which reads and records screen
+  3 from a town for you to host; the button 19 to it does nothing meanwhile.
+
 - 2026-12-20 (`map-client-sub1`, E24 M6 T6d2, `map-client/e24-m6-t6d2`; **for your T6e's
   Freelancer's Guild; nothing to change now**): the market window's **screen 4** is built
   (`h3_ui::market::Screen::Sell`, design-m6 §6.38; `market_sell_creatures_create` 0x5E7C80, the

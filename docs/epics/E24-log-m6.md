@@ -1955,3 +1955,79 @@ several), the most the stack's count less one for the army's lone stack over the
 - **Left:** design-m6 §6.38's "Left": T6d3 (screens 2 and 3, the Black Market; screen 3 recorded
   from a town for M7), the town's Marketplace and Freelancer's Guild (M7's T6e), the turn's time's
   close.
+
+### M6 T6d3a — the Black Market's market window, read, drawn, recorded and in play (2026-12-21)
+
+On `map-client/e24-m6-t6d3a` (`master` 13a850a; T6d3 cut by the user at its start by screen: the
+queue's T6 entry). One worker agent read, built, recorded, played and checked it; the lead opens
+the pull request and writes the closing docs. No engine change: the view's `MarketWindow::stock`
+(each entry's artifact, none once bought, and its price per resource: the original's
+round(f32(cost / f32(w × A))) at five Marketplaces) gives every fact screen 2 shows; a Trade buys
+one (`MarketAnswer::Buy`), to the first worn position that takes it, else the backpack (the
+original's `hero_give_artifact`). **One question, MCL-Q227** (answered (a) by the user the same day, as built): the
+engine refuses before paying a purchase for a hero without room (A-46 fixed, `ADV-QUIRK-48`)
+where the original pays and loses the artifact; the window then keeps its picks. **One stub,
+`MCL-STUB-111`**: a purchase that completes a combination in SoD asks the original's question
+(design-m6 §6.13), which play does not show (nor after a pickup's or a reward's gain).
+
+- **Read** (design-m6 §6.39; `docs/exe/map.toml`): `market_buy_artifact_create` 0x5E3730 and
+  `market_buy_artifact_redraw` 0x5EB6A0 whole, `market_buy_artifact_proc` 0x5ED9E0 again (its
+  right press: `artifact_box` 0x4D9A00 held), its hint `market_buy_artifact_hint` 0x5EDDD0 (new;
+  no bar), the hints' Help.txt group (`market_buy_artifact_hints` 0x6A7DA8: 610 to 614), the title
+  by the kind (GENRLTXT 350; `bldgspec_names` row 22 at a town), `market_window_run`'s case 2 (0x64
+  bytes: the hover's +0x60 the heap's). **Observed:** every reading as read; every recording exact
+  at its first run.
+- **Built** (design-m6 §6.39 "Built", *provisional* where the agent chose): `h3_ui::market`
+  (common, additive: `Screen::Buy`, the stock and its prices the host's, `Answer::Buy`,
+  `Open::stock`, `Open::right_press` on an entry) and its layout `[market]`
+  (`artifacts_background`, `artifacts`, `to_sale`); `h3_map_view::market` (the keys
+  `map.market.title.black`, `.title.merchants`, `.purchase`, `.buy-hint.*`; `stock`, `Held`,
+  `Open::refused`); `Notice::Trade` for a Black Market, `Notice::Market` narrowed (no map market
+  reaches it); play's `crate::market_play` (its `Fixed` with the map's art, the entry's box
+  through `crate::hero::told_box`); the harness's `h3-map-view market` (the `stock` line, the
+  entry's box, the `artifacts` line) and `h3map.py market` (ours' seven written into the
+  original's record, `h3mem.write_black_market`; the artifacts compared, `market_artifacts`); the
+  runbook's "The market".
+- **Recorded** (each twice under Wine, every box exact, 0 pixels differing; `clients/map/market/`,
+  one situation `market-black`): twenty-eight recordings (design-m6 §6.39 "Recorded"), among them
+  the entries' labels in gold and in wood, a pair with too little gold and too little wood, a
+  purchase with its entry emptied and the bargain, a sold entry hovered, picked and labelled
+  around, the right press's held box (`black-rpress-entry`, (240, 28, 320, 192)) and five closing
+  ones compared by Red's treasury, each colour's change and the hero's artifacts after
+  (`black-leave-ok`, `-leave-enter`, `-leave-escape`, `black-bought-closed`: the Greaves worn,
+  `black-backpack-closed`: the Boots of Speed into the backpack). Both runs exact from the first
+  (nothing fixed between). **Not recorded:** a town's Artifact Merchants (kind 0, M7), a purchase
+  completing a combination (`MCL-STUB-111`), a purchase for a hero without room (MCL-Q227), a press
+  and a release apart over two items, the turn's time.
+- **Played:** `clients/map/games/black.window.txt` (`--drawn-cursor`, on `market-black`'s map;
+  play's seed draws its own seven): an entry's hint, gold's labels, the Skull Helmet for 7 500 (the
+  engine's `Buy`: worn on the head, the entry sold, the bargain), the Pendant of Courage against
+  too little gold (Trade disabled, its click nothing), the Crown of the Supreme Magi for 12 500
+  (the head taken: into the backpack, the gold to 0), the Ring of Life's box held by the right
+  button and released, the sold entry's place named nothing, OK (the engine's `Leave`; the resource
+  bar's gold 0): **35 of 35 frames read back exact, 43 of 43 made afresh the same, 35 of 35 changes
+  the headless loop's** (four commands).
+- **Told:** `sub2/QUEUE.md`'s inbox (for M7's town Artifact Merchants: screen 2's kind-0
+  parameters, the buttons 16, 17 and 19, the stock and prices, the title by the place,
+  `market_play`'s `Fixed` with the map's art). `MCL-STUB-7` narrowed and `MCL-STUB-111` added in
+  `docs/stubs.toml`; MCL-Q227 answered (a) by the user, in the lane's `QUESTIONS-ANSWERED.md`;
+  the sound ledger's `button_press` row names screen 2.
+- **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: Trade, 16, 17, 19,
+  OK; none for a disabled one), the ledger's row built; the screen's procedure, redraw, hint and
+  the held artifact's box (`artifact_box`, `message_box` 0x4F6570) play none (`scripts/exe.py
+  sounds`: no site there); `exe.py sounds --check` covers all 156 sites.
+- **Checks:** the tests of `h3-ui` (293, `market::tests` 19), `h3-map-view` (lib 1 026,
+  `tests/market.rs` 9; `notice` and `layout` extended) and `h3-map-client` (201); coverage 100 % on
+  `h3_ui::market` and `h3_map_view::market` first measured alone, without `original-data` (two
+  regions closed: a right press while Trade is held, a sold entry's prices); the harness's Python
+  tests (216, `test_h3map` 100: the set's list, the stock read and the artifacts compared);
+  `h3map.py market --drawn` (113 of 113 the same) and `drawn` in full (56 situations and every
+  sequence the same, 0 not the same; the scripted ones drawn with the engine's `h3` and
+  `h3-server` built); `verify-once.sh clients --base origin/master`, the full run: `verify-once:
+  clients verified (sandbox) code f610469238169f9d84204a5fd416dd12c251e7d2 on
+  ddec84c697618a6ce487c8103c62965580c25e16`; `check-lane` (map-client, not cross-lane); `verify
+  --scope map-client --with-original-data` with no failing step (exit 2 by design); `exe.py check`
+  and `cited` (0 not covered), `exe.py sounds --check` (156 sites); clippy and fmt.
+- **Left:** design-m6 §6.39's "Left": T6d3b (screen 3, a town's artifacts sold, read and recorded
+  for M7), the town's Marketplace, Artifact Merchants and Freelancer's Guild (M7's T6e), a
+  purchase's combination question (`MCL-STUB-111`), the turn's time's close.
