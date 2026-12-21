@@ -2912,3 +2912,38 @@ For our server: the setup phase's state is the 1039 records, the 1026 block and 
 the server against the sender's own record (the original trusts 1044 and 1037 from anyone); the
 map's list and its headers (1023 to 1030, 1083, 1084) are the host's map's announcement and need
 no per-guest transfer when the server distributes what the guests may see (§8.1's answer).
+
+**Recordings (M8 T7a)** (2026-12-21; the harness's Wine 9.0, its built-in `dplayx` and `dpwsockx`;
+`clients/capture/shell/network.toml`, digests in `shell/kept/network.txt`, both runs identical):
+
+- *Recorded:* `net-host` (33 shots: stage 2 without and with a name, the Host dialog's hints,
+  popups, ring, password, OK disabled with an empty session name, Escape and Cancel, OK refused)
+  and `net-search` (25 shots: Search's dialog, OK disabled until an address, its hints and popups,
+  Escape and Cancel, 127.0.0.1 searched, GENRLTXT 463's box, its OK back to stage 2, Join with no
+  row). Stage 2's address masked as in `mp-tcp`; Search's OK is a `click-wait` (the synchronous
+  EnumSessions waits its 5 s in real time).
+- *Observed:* with a name typed, Host and Search are enabled and Join not (no row): `mp-tcp`'s
+  greyed Host and Join (E27 §6.2's note) come from its empty name edit, not from Wine. The Host
+  dialog's OK is *disabled* (not only refused) while its first edit is empty, as Search's; its
+  first edit holds GENRLTXT 453 again at each opening, Search's edits start empty; the password
+  shows in clear. A failed Open closes the Multiplayer dialog with no box (New Game's menu).
+- *What Wine 9.0 refuses* (`H3_WINEDEBUG=+dplay,+dpwsockx`, the game's `wine.log`): InitializeConnection,
+  GetCaps and the address work; `DPWSCB_EnumSessions ... stub` (no session ever listed or found);
+  `DPWSCB_Open ... stub` then `Unable to open session: DPERR_UNSUPPORTED` (Host's OK); Receive
+  `DP_IF_Receive ... stub`. So the scenario screen as host or guest, the list with a session,
+  Join, the setup's messages and Begin's transfer cannot be shown here, with one instance or two.
+- *A newer Wine:* WineHQ's sources (wine-10.0, unchanged at 11.0) implement `dpwsockx`'s
+  EnumSessions, Open, CreatePlayer and SendEx (GetPlayerAddress answers DP_OK unfilled);
+  WineHQ's apt host is refused by the sandbox's proxy, so none was installed; Microsoft's native
+  DLLs are never used (a licence question).
+- *The hand kit* (`clients/out/win/m8-net/`, local: `m8-net.cmd`, `m8-net-notes.txt`): two
+  copies of `original-data\install` in the kit's folder (the transfer's `DATA\orig.dat` and RMT
+  files need one each; `shell-videos.vid` as VIDEO.VID for `ProgressBar`), two instances on one
+  PC over 127.0.0.1, full screen, Win+PrtScn in the notes' order, collected into `shots\` by the
+  list's names. Part 1 (`net-01` to `net-21`): the host's scenario screen and the chat's switch,
+  the advanced options, the guest's list with the session, the row selected, the guest's wait
+  (if caught) and scenario screen, the arrival's line, a difficulty relayed, the guest's town
+  relayed, a chat line both ways, Begin's sending, waiting and receiving windows (if caught),
+  both maps. Part 2 (`net-22` to `net-31`): the password's mark, Join's password dialog, a wrong
+  password, a guest's Back and its departure line, Search with a password (the refusal and
+  DirectPlay's error box), Search joining, the host's Back and the guest made host.

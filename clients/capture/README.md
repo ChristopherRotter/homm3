@@ -2876,6 +2876,10 @@ python3 h3shell.py drawn [--group menus] [--only menu-main] [--record]   # the v
   `screens.toml`'s and the buttons' (`[button.ok]`, `[button.cancel]`) are shared.
 - **Two instances:** `H3_RUN`, `WINEPREFIX` and `H3_DISPLAY` as for `h3drive.py` (each instance's
   `setup.sh` first); a run ends its own instance's wineserver at each start.
+- **A Wine trace** (E24 M8 T7a): `H3_WINEDEBUG` gives the game Wine's debug channels (default
+  none), written to the run's `wine.log`; `+dplay,+dpwsockx` showed why the network group
+  (`shell/network.toml`) stops at what needs a session: Wine 9.0's TCP/IP provider lists and opens
+  none (`docs/epics/E24-design-m8.md` §8.40, "Recordings (M8 T7a)"; the rest is a hand kit).
 - **Before the first step** the run waits for the game's idle loop and for the first screen to
   stay unchanged for a second of real time (the main menu shows at 0 ms; a first step given before
   it was drawn showed it at 10 ms).
