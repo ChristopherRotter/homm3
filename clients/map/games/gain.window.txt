@@ -1,0 +1,51 @@
+# E24 M6 T6h (design-m6 §6.48): the gains that complete a combination in SoD, in play, on
+# `clients/map/games/gain.toml`'s map (Red's Knight at (11, 10) wearing the other parts of four
+# combinations, 20 000 gold): write it with `h3-map-view situation map/games/gain.toml --out
+# <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run clients/map/games/gain.window.txt --map
+# <m>.gz --drawn-cursor`. Right: the Angel Feather Arrows' box, then the Bow of the Sharpshooter's
+# question (GENRLTXT 733), its no by Escape: the arrows taken, the parts kept. Left: the Ring of
+# Vitality's box, the Elixir of Life's question, its yes by Enter: the engine's `Assemble`, the ring
+# taken. Down: Pandora's Box (its question, Enter), its gold's box, the Cloak of the Undead King's
+# question **before** the boots' box, its OK clicked, the boots' box, the Box taken. Up: the Black
+# Market (play's seed's seven, among them the Skull Helmet at 7 500): gold, the helmet, Trade: the
+# Armor of the Damned's question over the window as it stood, its OK clicked: the window with the
+# purchase (the entry sold, the gold less 7 500); OK: the engine's `Leave`, then the `Assemble` that
+# waited for it. Last the hero's screen (Enter): the three combinations worn, the Bow's parts kept.
+# Points at scale 1 (the window at (100, 3)): gold (257, 376), the entry (545, 218), Trade (400,
+# 539), OK (647, 539).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# The arrows on the right: their box, the question, no
+key Right
+wait 1.5
+shot arrows
+key Return
+wait 1.5
+shot arrows-ask
+key Escape
+wait 2
+shot arrows-taken
+# The ring on the left: its box, the question, yes
+key Left
+wait 1.5
+shot ring
+key Return
+wait 1.5
+shot ring-ask
+key Return
+wait 2
+shot ring-taken
+# Pandora's Box below: its question, the gold's box, the question, the boots' box
+key Down
+wait 1.5
+shot box
+key Return
+wait 1.5
+shot box-gold
+key Return
+wait 1.5
+shot box-ask

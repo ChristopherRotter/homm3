@@ -2456,41 +2456,41 @@ script = [
 [[sequence]]
 id = "game-gain-yes"
 situation = "game-gain"
-ms = 3800
+ms = 2300
 seed = 1
 why = "a scripted game's pickup that completes the Elixir of Life: its box, Enter, the assembly's question, Enter: assembled, the ring taken"
 inputs = [
     { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
     { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 2000, keydown = "Return" }, { at = 2060, keyup = "Return" },
+    { at = 1500, keydown = "Return" }, { at = 1560, keyup = "Return" },
 ]
 script = ["0 move 0 13,12,0", "0 assemble 0 6"]
 
 [[sequence]]
 id = "game-gain-no"
 situation = "game-gain"
-ms = 3800
+ms = 2300
 seed = 1
 why = "the same pickup, its question answered no by Escape: the three parts kept, the ring taken"
 inputs = [
     { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
     { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 2000, keydown = "Escape" }, { at = 2060, keyup = "Escape" },
+    { at = 1500, keydown = "Escape" }, { at = 1560, keyup = "Escape" },
 ]
 script = ["0 move 0 13,12,0"]
 
 [[sequence]]
 id = "game-gain-box"
 situation = "game-gain-box"
-ms = 5800
+ms = 3000
 seed = 1
 why = "a scripted game's Pandora's Box with gold and the ring: its question, Enter, the gold's box, Enter, the assembly's question before the ring's box, Enter, the ring's box, Enter, the Box taken"
 inputs = [
     { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
     { at = 1000, keydown = "Return" }, { at = 1060, keyup = "Return" },
-    { at = 2000, keydown = "Return" }, { at = 2060, keyup = "Return" },
-    { at = 3000, keydown = "Return" }, { at = 3060, keyup = "Return" },
-    { at = 4000, keydown = "Return" }, { at = 4060, keyup = "Return" },
+    { at = 1400, keydown = "Return" }, { at = 1460, keyup = "Return" },
+    { at = 1800, keydown = "Return" }, { at = 1860, keyup = "Return" },
+    { at = 2200, keydown = "Return" }, { at = 2260, keyup = "Return" },
 ]
 script = ["0 move 0 13,12,0", "0 answer offer accept", "0 assemble 0 6"]
 

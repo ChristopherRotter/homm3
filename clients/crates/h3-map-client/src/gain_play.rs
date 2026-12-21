@@ -165,10 +165,13 @@ impl Gains {
         self.assemblies.play(s, now, lines)
     }
 
-    /// The questions of what the command gave, posed in what the view shows of it, `shown`.
+    /// The questions of what the command gave, posed in what the view shows of it, `shown`. A
+    /// beaten hero's artifacts are not asked of (`MCL-STUB-125`: the original asks over the
+    /// battle's screen).
     ///
     /// # Errors
     /// A box that does not lay out.
+    // stub: MCL-STUB-125 (the spoils of a hero beaten in battle: asked over the battle)
     pub(crate) fn pose(
         &mut self,
         painter: &mut Painter<'_>,
