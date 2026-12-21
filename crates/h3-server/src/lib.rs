@@ -7,6 +7,8 @@
 //!   OS, or restored from its journal, run on its own OS thread; the replay written as the CLI's
 //!   file at the end;
 //! - [`whole`]: the map offers, compiled at start, and a whole game's thread (E16 M5 T9a);
+//! - `setup`: a game in setup's thread, the network scenario screen the server judges (E24 M8
+//!   T7b1);
 //! - `journal`: each game's write-ahead journal in the data directory (M2 T2), a whole game's of
 //!   its own format (E16 M5 T9a);
 //! - `registry`: the lobby and the games' inboxes, shared by the tasks and the games' threads;
@@ -62,6 +64,7 @@ mod players;
 pub mod rating;
 pub mod record;
 mod registry;
+mod setup;
 pub mod shipped;
 mod upload;
 pub mod whole;
