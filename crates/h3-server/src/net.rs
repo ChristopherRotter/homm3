@@ -1391,7 +1391,8 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::SetupMaps { .. }
         | ClientMessage::SetupSelect { .. }
         | ClientMessage::SetupHeroes { .. }
-        | ClientMessage::SetupColour { .. }
+        | ClientMessage::SetupColours { .. }
+        | ClientMessage::SetupLook { .. }
         | ClientMessage::SetupSet { .. }
         | ClientMessage::SetupOptions { .. }
         | ClientMessage::SetupPanel { .. }

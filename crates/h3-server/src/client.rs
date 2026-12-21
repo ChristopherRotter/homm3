@@ -20,7 +20,9 @@ use h3_protocol::PROTOCOL_VERSION;
 use h3_protocol::account::{self, CHALLENGE_BYTES, KEY_BYTES, NONCE_BYTES, SIGNATURE_BYTES};
 use h3_protocol::codec;
 use h3_protocol::wire::game::HostRules;
-use h3_protocol::wire::setup::{MapSummary, SetupCause, SetupChoice, SetupHeroes, SetupView};
+use h3_protocol::wire::setup::{
+    MapSummary, SLOTS, SetupCause, SetupChoice, SetupHeroes, SetupLook, SetupView,
+};
 use h3_protocol::wire::{
     ClientMessage, RelayedCard, Seat, ServerCard, ServerList, ServerMessage, SignedCard, SignedList,
 };
@@ -569,13 +571,24 @@ impl Client {
         .await
     }
 
-    /// The host's list of maps from its entry `from` (E24 M8 T7b1): 0 a new one, else appended.
+    /// The host's list of maps from its entry `from` (E24 M8 T7b1), whole with `entries`: 0 a new
+    /// one, else appended.
     pub async fn setup_maps(&mut self, from: u32, entries: Vec<MapSummary>) -> Result<(), Error> {
-        self.send(&ClientMessage::SetupMaps { from, entries }).await
+        let maps = ClientMessage::SetupMaps {
+            from,
+            entries,
+            last: true,
+        };
+        self.send(&maps).await
     }
 
-    /// The host's selection of its list's `entry`, with its map's `heroes` (E24 M8 T7b1).
-    pub async fn setup_select(&mut self, entry: u32, heroes: SetupHeroes) -> Result<(), Error> {
+    /// The host's selection of its list's `entry`, with its map's `heroes`, or of none (E24 M8
+    /// T7b1).
+    pub async fn setup_select(
+        &mut self,
+        entry: Option<u32>,
+        heroes: SetupHeroes,
+    ) -> Result<(), Error> {
         let heroes = Box::new(heroes);
         self.send(&ClientMessage::SetupSelect { entry, heroes })
             .await
@@ -587,10 +600,14 @@ impl Client {
         self.send(&ClientMessage::SetupHeroes { heroes }).await
     }
 
-    /// The host gives the slot `slot` the colour `colour`, or none (E24 M8 T7b1).
-    pub async fn setup_colour(&mut self, slot: u8, colour: Option<u8>) -> Result<(), Error> {
-        self.send(&ClientMessage::SetupColour { slot, colour })
-            .await
+    /// The host gives each slot its colour, or none (E24 M8 T9).
+    pub async fn setup_colours(&mut self, colours: [Option<u8>; SLOTS]) -> Result<(), Error> {
+        self.send(&ClientMessage::SetupColours { colours }).await
+    }
+
+    /// How the host's screen shows its list (E24 M8 T9).
+    pub async fn setup_look(&mut self, look: SetupLook) -> Result<(), Error> {
+        self.send(&ClientMessage::SetupLook { look }).await
     }
 
     /// A change of colour `colour`'s record (E24 M8 T7b1).

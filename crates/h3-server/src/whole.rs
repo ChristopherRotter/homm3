@@ -89,6 +89,7 @@ use h3_protocol::session::{Asking, Bot, ConnId, Outbound};
 use h3_protocol::wire::game::{
     Computer, GameQuestion, MapGameInfo, MapIdentity, SeatedPlayer, TemplatePicture, TilePicture,
 };
+use h3_protocol::wire::setup::BegunSetup;
 use h3_protocol::wire::{ClientMessage, GoodbyeReason, Phase, Refusal, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
 use tokio::sync::{mpsc, oneshot};
@@ -491,6 +492,8 @@ pub(crate) struct Prepared {
     /// A host's map's game (E24 M8 T2c1): the content hash its journal names it by and, for a new
     /// game, its bytes, stored before its journal. `None`: an offer's map.
     host: Option<(String, Option<Arc<[u8]>>)>,
+    /// The game in setup it was (E24 M8 T9), for its row in the lobby after a restart.
+    begun: Option<BegunSetup>,
 }
 
 /// How a whole game's thread begins (E16 M5 T9b).
@@ -561,6 +564,7 @@ impl Prepared {
             grace: limits.whole_grace(),
             begin: Begin::New,
             host: None,
+            begun: None,
         })
     }
 
@@ -579,6 +583,12 @@ impl Prepared {
     pub(crate) fn of_host(mut self, map: &host::HostMap) -> Self {
         let hash = format!("{:#018x}", map.offer.map.content_hash);
         self.host = Some((hash, Some(Arc::clone(&map.bytes))));
+        self
+    }
+
+    /// The game that was the game in setup `begun` (E24 M8 T9): its journal keeps it.
+    pub(crate) fn of_setup(mut self, begun: BegunSetup) -> Self {
+        self.begun = Some(begun);
         self
     }
 
@@ -655,6 +665,7 @@ impl Prepared {
                 listing,
             }),
             host: read.start.map.map(|hash| (hash, None)),
+            begun: read.start.setup,
         })
     }
 
@@ -696,6 +707,7 @@ impl Prepared {
             tokens: self.tokens.clone(),
             replay,
             clock: self.options.clock.into(),
+            setup: self.begun.clone(),
         })
     }
 }
@@ -792,6 +804,7 @@ impl Prepared {
             open: session.open_seats(),
             seated: seated(&named, &self.stores.accounts),
             spectators: session.takes_spectators(),
+            setup: self.begun.clone(),
         };
         let paused = session.paused();
         let hosted = if paused {
