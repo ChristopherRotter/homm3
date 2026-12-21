@@ -210,6 +210,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   artifact values' fixture (`artifacts::tests::rules_and_battle`: 141 artifacts, the battle part's
   least morale and luck; Attack and Defense 0 make the factor 1); `visit/tests.rs`' `tower_rules`
   inserts two factions so `t:town` is the Tower (the original's 2), its building 11 the merchants.
+  What follows a gain (CPU-ART-015, `equip::Held`) is found by comparison: `Walk::held` before each
+  move, taken at the next `go`; `Turn::held` at the turn's end. A new way a hero gains artifacts
+  inside a step needs its class in `walk::arranges` (built only, or arranged too), one outside a
+  step its own snapshot; a combination locks its parts' positions, so a fixture with two ring
+  positions has none free after a build of two rings.
 - **A trace against the original** (E31 T2k; runbook `clients/capture/README.md`, "The computer's
   trace (E31 T2k)"): the computer's turn runs without the clock while no human sees its heroes,
   so only `xdd.c` section 12's hooks see inside it; a hook reads its stack arguments before the

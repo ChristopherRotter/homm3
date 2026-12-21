@@ -1154,8 +1154,17 @@ displaced one goes to the giver or to the receiver's backpack. Then the giver's 
 first, each taken when it raises the receiver's value. The value (`ai_hero_equipped_value`
 0x433C60): the army's AI value with each stack's morale and luck factors, times the attack/defense
 factor, plus the two best spells' values, plus each worn artifact's own value.
-`ai_artifact_received` 0x433B40 (after every artifact a computer hero gains) is the same arrangement
-of one hero alone. Read whole at T3f with the stacks' morale and luck the value asks
+`ai_artifact_received` 0x433B40 is the same arrangement of one hero alone, at 19 call sites, each
+right after a `hero_give_artifact` 0x4E3070 to a visitor not human: the map's artifacts and scrolls
+(0x49E930, 0x49EC3E, 0x49EEF8, 0x49F5C4, 0x49F6C7, 0x49F900; 0x4A5BE0, 0x4A5D96, 0x4A5F9B), sea
+chest 0x4A510C, survivor 0x4A5339, corpse 0x4A5530, treasure chest 0x4A65D3, wagon 0x4A6AB3, a
+monster's treasure 0x4A6C01, tomb 0x4A7D58, the rewards of a Pandora's Box and an event 0x4A04DD
+(per artifact), a Seer's Hut's 0x573E25, the stock's purchases 0x52453B (after the last). Not after
+a battle's captures (0x46A070), a bank's artifacts (0x4AC443), a war machine, a book or the Grail
+dug. Before it the give itself builds, in SoD, the combination whose last part it equipped
+(0x4E30A6 to 0x4E323C; first flag set, as at all of these), so banks and captures build without an
+arrangement; a set the arrangement or an exchange completes is never built (CPU-ART-015).
+The arrangement was read whole at T3f with the stacks' morale and luck the value asks
 (`army_stack_morale` 0x44B100, `army_stack_luck` 0x44B3C0, `stack_base_luck` 0x44B2D0, never read
 before; map.toml): with no special ground, a stack's morale is 0 for a creature without morale,
 else the hero's own and the army's base (`stack_base_morale`'s army part, CPU-ARM-001), at least 1
