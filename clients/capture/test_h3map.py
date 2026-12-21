@@ -19,6 +19,7 @@ from unittest import mock
 
 import h3adv
 import h3drive
+import h3hillfort
 import h3lod
 import h3map
 import h3mem
@@ -259,6 +260,55 @@ class UniversitySet(unittest.TestCase):
         mem.write_university(11, 9, 0, skills=[26, 11, 10, 20])
         self.assertEqual(mem.writes,
                          [(0x9000 + 32, struct.pack("<4i", 26, 11, 10, 20))])
+
+
+class HillFortSet(unittest.TestCase):
+    """E24 M6 T6e (docs/epics/E24-design-m6.md §6.41): the Hill Fort's window's recordings' list,
+    its inputs' points, the digests kept and the after-state compared."""
+
+    def test_the_set_holds_thirty_eight_and_refuses_a_bad_entry(self):
+        entries = h3hillfort.entries(h3map)
+        self.assertEqual(len(entries), 38)
+        self.assertEqual(sum(1 for e in entries if e.get("closed")), 6)
+        good = {"id": "x", "situation": "s", "step": "up"}
+        for wrong in ({"inputs": ["fly:1"]}, {"inputs": ["key:9"]}, {"inputs": ["release:ok"]},
+                      {"step": "north"}, {"pointer": "gone"}, {"what": 1}):
+            with mock.patch.object(h3hillfort.tomllib, "loads",
+                                   return_value={"window": [{**good, **wrong}]}):
+                with self.assertRaises(ValueError):
+                    h3hillfort.entries(h3map)
+        with self.assertRaises(SystemExit):
+            h3hillfort.entries(h3map, "nowhere")
+
+    def test_a_spot_is_an_item_a_slot_s_or_a_point(self):
+        with mock.patch.object(h3hillfort.h3adv, "item_centre", side_effect=lambda _, i: i):
+            for spot, item in (("ok", 0x7802), ("all", 204), ("row:3", 264), ("creature:6", 211)):
+                self.assertEqual(h3hillfort.point(None, [74, 126], spot), item)
+        self.assertEqual(h3hillfort.point(None, [74, 126], "20,-60"), (94, 66))
+
+    def test_the_digests_are_kept_with_their_pointer_and_picture(self):
+        kept = {"a": ("0123", [74, 126], None, None), "b": ("4567", [74, 126], [1, 2], [2, 0])}
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(h3hillfort, "FORT", Path(folder)):
+                self.assertEqual(h3hillfort.kept_digests(), {})
+                h3hillfort.write_digests(kept)
+                self.assertEqual(h3hillfort.kept_digests(), kept)
+
+    def test_the_after_state_is_the_army_and_the_treasury(self):
+        lines = ["command x", "army hero 0:1:20 5:143:5", "treasury 20 10 20 10 10 8 17782"]
+        mem = mock.Mock()
+        mem.hero.return_value = {"slots": [(1, 20)] + [(-1, 0)] * 4 + [(143, 5), (-1, 0)]}
+        mem.player.return_value = {"resources": dict(zip("abcdefg", (20, 10, 20, 10, 10, 8,
+                                                                     17782)))}
+        self.assertEqual(h3hillfort.after_of(mem, 0), h3hillfort.ours_after(lines))
+
+    def test_the_rows_states_are_read_as_ours_writes_them(self):
+        mem = mock.Mock()
+        mem.hill_fort.return_value = {"rows": [{"creature": 0, "state": 1},
+                                               {"creature": -1, "state": 7}], "whole": 2}
+        self.assertEqual(h3hillfort.states(mem), "1 - 2")
+        mem.hill_fort.return_value = None
+        self.assertIsNone(h3hillfort.states(mem))
 
 
 class TavernSet(unittest.TestCase):

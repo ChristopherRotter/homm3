@@ -104,6 +104,8 @@ pub struct AdventureLayout {
     /// 0 and 1, since E24 M6 T6d2 screen 4, §6.38; shared with the town screen's Marketplace and
     /// Freelancer's Guild).
     pub market: h3_ui::market::MarketLayout,
+    /// A Hill Fort's window (E24 M6 T6e, design-m6 §6.41: `hill_fort_dialog_create` 0x4E75F0).
+    pub hill_fort: h3_ui::hill_fort::HillFortLayout,
     /// The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_create`
     /// 0x5541A0 at 0x401FEA, the adventure dialog's item 38): its box, font, colour and alignment;
     /// its picture the status bar's (`AdRollvr.pcx`). None: no edit drawn.
@@ -450,6 +452,21 @@ impl AdventureLayout {
             (k.bar.def.as_str(), ".DEF"),
             (k.bar.track.as_str(), ".PCX"),
         ]);
+        // A Hill Fort's window (E24 M6 T6e).
+        let h = &self.hill_fort;
+        out.extend([
+            (h.background.as_str(), ".PCX"),
+            (h.status.as_str(), ".PCX"),
+            (h.title_font.as_str(), ".FNT"),
+            (h.count_font.as_str(), ".FNT"),
+            (h.font.as_str(), ".FNT"),
+            (h.font_palette.as_str(), ".PAL"),
+            (h.creatures.as_str(), ".DEF"),
+            (h.resources.as_str(), ".DEF"),
+            (h.ok_box.as_str(), ".PCX"),
+            (h.ok.as_str(), ".DEF"),
+        ]);
+        out.extend((h.rows.iter().chain(&h.all)).map(|b| (b.as_str(), ".DEF")));
         // The message box's (E24 M4 T1a).
         let m = &self.message;
         out.extend([

@@ -354,6 +354,20 @@ build = "iBUY30.def"
 cancel = "iCancel.def"
 boats = ["AB02_.def", "", "", "", "AB01_.def", "", "", "AB03_.def", "AB01_.def"]
 
+[hill_fort]
+background = "APhlftBk.pcx"
+status = "APhlftrt.pcx"
+title_font = "bigfont.fnt"
+count_font = "Verd10B.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+creatures = "TwCrPort.def"
+resources = "smalres.def"
+ok_box = "Box64x30.pcx"
+ok = "iOkay.def"
+rows = ["aphlf1y.def", "aphlf1g.def", "aphlf1r.def"]
+all = ["aphlf4y.def", "aphlf4g.def", "aphlf4r.def"]
+
 [university]
 background = "univers1.pcx"
 purchase = "univers2.pcx"

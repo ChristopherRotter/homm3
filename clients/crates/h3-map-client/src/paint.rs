@@ -887,7 +887,8 @@ fn asked_on(
 /// since E24 M6 T4b4 the meeting (`crate::meeting_play`), since E24 M6 T6b a University's dialog
 /// (`crate::university_play`), since E24 M6 T6c2a a map Tavern's (`crate::tavern_play`), since E24
 /// M6 T6d1 a Trading Post's market window (`crate::market_play`, [`Notice::Trade`]; since T6d2 a
-/// Freelancer's Guild's, since T6d3a a Black Market's).
+/// Freelancer's Guild's, since T6d3a a Black Market's), since E24 M6 T6e a Hill Fort's
+/// (`crate::hill_fort_play`).
 const fn hosts_window(ask: &Ask) -> bool {
     matches!(
         ask,
@@ -899,6 +900,7 @@ const fn hosts_window(ask: &Ask) -> bool {
                 | Notice::University
                 | Notice::Tavern
                 | Notice::Trade
+                | Notice::HillFort
         )
     )
 }
@@ -5475,6 +5477,8 @@ mod tests {
                 (Notice::University, true),
                 (Notice::Tavern, true),
                 (Notice::Trade, true),
+                (Notice::HillFort, true),
+                (Notice::Altar, false),
                 (Notice::Market, false),
                 (Notice::Visit, false),
                 (Notice::Hero, false),
