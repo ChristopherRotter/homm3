@@ -49,6 +49,13 @@ const FLASH_STEPS: u32 = 7;
 const FLASH_FIRST: u8 = 128;
 /// The ship (20) the Shipyard's boat builds (E24 M7 T6e1).
 const SHIP: u8 = 20;
+/// The lower bar a town's tavern hire dissolves the hired hero into (E24 M7 T6e2, design-m7
+/// §7.69: `town_tavern_click`'s `screen_save_rect` 0x5D831D and `screen_dissolve` 0x5D8432 at
+/// (241, 483), 494 x 64), and its step (the dissolve's -1: 33 ms, 0x602E74).
+const HIRE_RECT: [i32; 4] = [241, 483, 735, 547];
+const HIRE_MS: u32 = 33;
+/// The Tavern, the hire show's building (none of the view's pieces changes).
+const TAVERN: u8 = 5;
 /// Exit's state and frame in the timeline while the Shipyard's case sets it aside (0x4008: the
 /// executive manager's 14), and back.
 const EXIT_ASIDE: &str = "14 4";
@@ -173,6 +180,9 @@ pub(super) struct Show {
     /// The Shipyard's ship's (E24 M7 T6e1): no hall's end after it (the list's update and its
     /// refresh), Exit's state back at its end.
     ship: bool,
+    /// A town's tavern hire's (E24 M7 T6e2), whether its panel took the facts after it yet (from
+    /// its first step): the lower bar's dissolve alone, no flash.
+    hire: Option<bool>,
 }
 
 /// A build's show waiting for the build's visit to end (E24 M7 T7c1, design-m7 §7.59: its boxes
@@ -610,6 +620,38 @@ impl<'a> Screen<'a> {
         self.show_build(t, SHIP, kit.sizes, true)
     }
 
+    /// The tavern's hire at `t` (E24 M7 T6e2, design-m7 §7.69: `town_tavern_click` 0x5D82FA to
+    /// 0x5D843C after the dialog's Recruit): the facts after it taken (the host's, the hired hero
+    /// the visitor: `town_tavern_hire`), the town screen refreshed unseen and the lower bar's old
+    /// picture kept, `buildtwn` started, then the bar's rectangle dissolved toward the new bars in
+    /// eight steps of 33 ms (the panel the facts after it from the first step, [`Self::taken`]);
+    /// at its end `wait_for_sample` (the captures' silent effects never wait, as the build's
+    /// show) and the hired hero's `town_visit_buildings` (none modelled: *provisional*, the
+    /// recordings' towns have no visit's building).
+    ///
+    /// # Errors
+    /// No facts after it.
+    pub(super) fn hire_show(&mut self, t: u32) -> Result<(), Unmodelled> {
+        let next = self.after.pop_front().ok_or_else(|| Unmodelled {
+            at: t,
+            what: String::from("a tavern's hire without the facts after it"),
+            window: None,
+        })?;
+        self.swap_in(next);
+        self.draw_view();
+        self.started.push(String::from(BUILD_SAMPLE));
+        self.show = Some(Show {
+            at: t,
+            building: TAVERN,
+            rect: HIRE_RECT,
+            step: HIRE_MS,
+            before: self.drawn.clone(),
+            ship: false,
+            hire: Some(false),
+        });
+        Ok(())
+    }
+
     /// `built`'s show begun at `t` (`town_screen_show_build`), the hall's sizes `sizes`, `ship`
     /// the Shipyard's (no hall's end after it; Exit's state back at its end).
     fn show_build(
@@ -654,6 +696,7 @@ impl<'a> Screen<'a> {
             step,
             before,
             ship,
+            hire: None,
         };
         let built = Built { show, built, next };
         let steps = core::mem::take(&mut self.build_visit);
@@ -747,6 +790,10 @@ impl<'a> Screen<'a> {
         let show = self.show.as_ref()?;
         let dissolve = DISSOLVE_STEPS * show.step;
         let since = next.saturating_sub(show.at).max(1);
+        // A tavern's hire (E24 M7 T6e2): its dissolve's steps alone.
+        if show.hire.is_some() {
+            return Some(show.at + since.div_ceil(show.step).min(DISSOLVE_STEPS) * show.step);
+        }
         Some(
             show.at
                 + if since <= dissolve {
@@ -757,6 +804,44 @@ impl<'a> Screen<'a> {
         )
     }
 
+    /// The millisecond `t` of a tavern's hire `show` (E24 M7 T6e2): each dissolve step shown, the
+    /// panel the facts after it from the first; at the dissolve's end the hired hero's visit's
+    /// steps (the host's, [`Self::build_visit`]), then the screen's procedure again
+    /// (`town_screen_proc`'s refresh and 0x5D4217: the hover where the mouse is, the frame steps
+    /// due).
+    fn hire_clock(&mut self, t: u32, mut show: Show) {
+        let since = t - show.at;
+        let dissolve = DISSOLVE_STEPS * show.step;
+        if since >= show.step && show.hire == Some(false) {
+            show.hire = Some(true);
+            self.taken += 1;
+        }
+        if since < dissolve {
+            if since > 0 && since.is_multiple_of(show.step) {
+                self.changed(t);
+            }
+            self.show = Some(show);
+            return;
+        }
+        // The hired hero's `town_visit_buildings` (0x5D846C): its boxes and level-ups first.
+        let steps = core::mem::take(&mut self.build_visit);
+        if !steps.is_empty() {
+            self.visit = steps.into();
+            if self.visit_next(t) {
+                return;
+            }
+        }
+        // The case's `town_screen_refresh` after `town_tavern_click` returns (the view drawn
+        // again), then 0x5D4217 (recorded, `tavern-hire` at 1 964: the hover at the mouse, the
+        // steps overdue run).
+        self.draw_view();
+        self.changed(t);
+        if self.window_click {
+            self.hover_moved(t);
+        }
+        self.step_due(t);
+    }
+
     /// The millisecond `t` of the show `show` (after its inputs): the dissolve's steps shown; from its end the
     /// flash's steps (the building shown the hovered one, the outline's colour `game.pal`'s 128
     /// to 134, every piece drawn); then the restore (the colour back, every piece drawn), nothing
@@ -765,6 +850,9 @@ impl<'a> Screen<'a> {
     pub(super) fn show_clock(&mut self, t: u32, show: Show) {
         let since = t - show.at;
         let dissolve = DISSOLVE_STEPS * show.step;
+        if show.hire.is_some() {
+            return self.hire_clock(t, show);
+        }
         let flash = since.saturating_sub(dissolve);
         let step = flash / FLASH_MS;
         if since < dissolve || !flash.is_multiple_of(FLASH_MS) {

@@ -410,6 +410,7 @@ impl Drawn<'_> {
             halls,
             waiting: false,
             keys: self.keys,
+            videos: &[],
         }
     }
 }

@@ -46,8 +46,9 @@
 //!   Recruit there (`h3_map_view::tavern::of`'s `visitor`).
 //!
 //! *Provisional* (the agent's): a refusal of the hire is told in play's report and the dialog
-//! stays open (the engine's decision still open); the session's error closes the dialog (told);
-//! the cursor stays the arrow over a held hero screen. Since T6c2b (not recorded against the
+//! stays open (the engine's decision still open); the session's error closes the dialog (told).
+//! Since E24 M7 T6e2 (recorded from a town, `tavern-hire`) the cursor hides over a held hero
+//! screen. Since T6c2b (not recorded against the
 //! original: the guild's window at level 0 is, as a still): the clip paused once the guild's
 //! answer came (the original's window is built at once), the guild's window given the mouse's
 //! point as its first input (as play's host gives a hosted dialog's), the dialog redrawn whole at
@@ -67,6 +68,7 @@ use h3_map_view::tavern;
 use h3_map_view::town::panel::TownLayout;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, Decision, GameManifest, GameObservation, Rumour, TavernAnswer,
+    ThievesGuild,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen;
@@ -80,11 +82,78 @@ use h3_view::tables::Tables;
 
 use crate::dialogs::{Closed, Dialog, Input};
 use crate::files;
-use crate::thieves_play::{self, Guild};
+use crate::thieves_play::{self, Guild, Reads};
 use crate::window::Session;
 
 /// The Thieves' Guild's hotkey, T's scan code (`h3_ui::tavern::HOTKEYS`).
 const T: u16 = 0x14;
+
+/// Where the dialog opens (E24 M7 T6e2, design-m7 §7.69): a map Tavern's visit (the engine's
+/// `Decision::Tavern`, Recruit and Cancel its answers), or a town's Tavern over the town screen
+/// (`town_tavern_click` 0x5D82B0: no decision; Recruit the town's hire, the host's
+/// `TownCommand::Hire` of [`Tavern::hired`], Cancel nothing sent).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Place {
+    /// A map Tavern's.
+    Map,
+    /// A town's: `visitor` whether the town has a visitor (Recruit refused, TvrnInfo's third hint:
+    /// `tavern_recruit_visitor_test` 0x5D821E), `waiting` another player's turn in a server's view
+    /// (design-m8 §8.25: no rumour, Recruit disabled, its hint the status line's last text,
+    /// MCL-Q313).
+    Town {
+        /// The town has a visitor.
+        visitor: bool,
+        /// Another player's turn.
+        waiting: bool,
+    },
+}
+
+/// What the dialog's and its Thieves' Guild's facts and answers go through (E24 M7 T6e2): play's
+/// session, the town screen's replay's engine game (`crate::town_frames`).
+pub(crate) trait Answers: Reads {
+    /// The map file's own rumours' texts, in its order (none where the file does not read).
+    fn map_rumours(&self) -> Vec<String>;
+    /// The tavern's rumour asked: none while its answer has not come.
+    ///
+    /// # Errors
+    /// The session's own.
+    fn rumour_now(&mut self) -> Result<Option<Option<Rumour>>, String>;
+    /// The Thieves' Guild asked at the viewer's tavern count: none while its answer has not come.
+    ///
+    /// # Errors
+    /// The session's own.
+    fn guild_now(&mut self) -> Result<Option<Option<ThievesGuild>>, String>;
+    /// `answer` played at the host's `now`: its refusal, none when taken.
+    ///
+    /// # Errors
+    /// The session's own.
+    fn answer_now(&mut self, now: u64, answer: WireAnswer) -> Result<Option<String>, String>;
+}
+
+impl<S: Session + ?Sized> Answers for S {
+    fn map_rumours(&self) -> Vec<String> {
+        crate::paint::read_map(self.map()).map_or_else(
+            |_| Vec::new(),
+            |(_, raw)| {
+                (raw.rumors.iter())
+                    .map(|r| h3_formats::text::decode_windows_1252(r.text.as_bytes()))
+                    .collect()
+            },
+        )
+    }
+
+    fn rumour_now(&mut self) -> Result<Option<Option<Rumour>>, String> {
+        self.rumour()
+    }
+
+    fn guild_now(&mut self) -> Result<Option<Option<ThievesGuild>>, String> {
+        self.thieves_guild()
+    }
+
+    fn answer_now(&mut self, now: u64, answer: WireAnswer) -> Result<Option<String>, String> {
+        self.answer(now, answer)
+    }
+}
 
 /// What the hosted dialog is laid out and drawn with: the map client's layout and the town's (the
 /// Thieves' Guild's window and its kingdom bar, E24 M6 T6c2b), the archives, the battle's asset
@@ -104,6 +173,8 @@ pub(crate) struct Fixed<'a> {
     pub sod: bool,
     pub player: u8,
     pub bugs: Bugs,
+    /// Where it opens (E24 M7 T6e2).
+    pub place: Place,
 }
 
 /// The dialog on the screen: the model, the host's millisecond of its opening (its clip's 0), the
@@ -140,6 +211,8 @@ pub(crate) struct Tavern<'a> {
     /// The lines for play's report.
     pub lines: Vec<String>,
     heard: Vec<String>,
+    /// A town's Recruit: the slot it hires (E24 M7 T6e2), the host's command to send.
+    hired: Option<usize>,
 }
 
 /// The map Tavern's dialog hosted over play's map: the session its answers go through and the
@@ -165,31 +238,19 @@ fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<
 }
 
 /// The session's view.
-fn view(s: &dyn Session) -> Result<GameObservation, String> {
-    s.view().ok_or_else(|| "the session gives no view".into())
+fn view<R: Reads + ?Sized>(s: &R) -> Result<GameObservation, String> {
+    s.view_of()
+        .ok_or_else(|| "the session gives no view".into())
 }
 
 /// The sources of `fixed` and the session's rules.
-fn sources<'b>(fixed: &'b Fixed<'_>, s: &'b dyn Session) -> Sources<'b> {
+fn sources<'b, R: Reads + ?Sized>(fixed: &'b Fixed<'_>, s: &'b R) -> Sources<'b> {
     Sources {
         manifest: fixed.manifest,
-        rules: s.rules(),
+        rules: s.rules_of(),
         tables: fixed.tables,
         catalogue: fixed.catalogue,
     }
-}
-
-/// The map's own rumours' texts, in its order (h3m's rumour list; none where the map file does not
-/// read).
-fn map_rumours(s: &dyn Session) -> Vec<String> {
-    crate::paint::read_map(s.map()).map_or_else(
-        |_| Vec::new(),
-        |(_, raw)| {
-            (raw.rumors.iter())
-                .map(|r| h3_formats::text::decode_windows_1252(r.text.as_bytes()))
-                .collect()
-        },
-    )
 }
 
 impl<'a> Tavern<'a> {
@@ -208,38 +269,63 @@ impl<'a> Tavern<'a> {
             closed: None,
             lines: Vec::new(),
             heard: Vec::new(),
+            hired: None,
         }
     }
 
     /// The rumour asked of the session `s` at the host's `now`: once it came, the dialog opened
     /// with it (the viewer's two offers in the session's view, its clip decoded, its assets too,
-    /// the mouse's point hovered); nothing while its answer has not come.
+    /// the mouse's point hovered); nothing while its answer has not come. A town's on another
+    /// player's turn (E24 M7 T6e2) asks none: no rumour shows there (`tavern_dialog` 0x5D7F7F).
     ///
     /// # Errors
-    /// The session's; no view or no map Tavern in it; an asset that does not decode.
-    pub(crate) fn ask(&mut self, s: &mut dyn Session, now: u64) -> Result<(), String> {
+    /// The session's; no view or no map Tavern in it (a map Tavern's); an asset that does not
+    /// decode.
+    pub(crate) fn ask<A: Answers + ?Sized>(&mut self, s: &mut A, now: u64) -> Result<(), String> {
         if self.shown.is_some() {
             return Ok(());
         }
-        let Some(rumour) = s.rumour()? else {
+        if let Place::Town { waiting: true, .. } = self.fixed.place {
+            return self.opened(&*s, None, now);
+        }
+        let Some(rumour) = s.rumour_now()? else {
             return Ok(());
         };
         self.opened(&*s, rumour.as_ref(), now)
     }
 
-    /// The dialog opened at the host's `now` with the engine's `rumour` (module doc).
-    fn opened(&mut self, s: &dyn Session, rumour: Option<&Rumour>, now: u64) -> Result<(), String> {
+    /// The dialog opened at the host's `now` with the engine's `rumour` (module doc): a map
+    /// Tavern's needs the engine's decision; a town's has its town's visitor's refusal and, on
+    /// another player's turn, no human's controls (Recruit disabled, its hint not written: the
+    /// original's `player_is_human_both` of the current player, design-m8 §8.25, MCL-Q313).
+    fn opened<A: Answers + ?Sized>(
+        &mut self,
+        s: &A,
+        rumour: Option<&Rumour>,
+        now: u64,
+    ) -> Result<(), String> {
         let view = view(s)?;
-        if !matches!(view.decision, Some(Decision::Tavern { .. })) {
-            return Err(format!("no map Tavern in the view: {:?}", view.decision));
-        }
-        let human = (view.players.get(usize::from(view.adventure.viewer))).is_none_or(|p| p.human);
+        let (visitor, waiting) = match self.fixed.place {
+            Place::Map => {
+                if !matches!(view.decision, Some(Decision::Tavern { .. })) {
+                    return Err(format!("no map Tavern in the view: {:?}", view.decision));
+                }
+                (false, false)
+            }
+            Place::Town { visitor, waiting } => (visitor, waiting),
+        };
+        let human = !waiting
+            && (view.players.get(usize::from(view.adventure.viewer))).is_none_or(|p| p.human);
         let fixed = &self.fixed;
         let sources = sources(fixed, s);
-        let text = rumour.and_then(|r| tavern::rumour(&sources, &view, r, (&map_rumours(s), &[])));
+        let text = rumour.and_then(|r| tavern::rumour(&sources, &view, r, (&s.map_rumours(), &[])));
         let portraits = &fixed.art.status.portraits;
-        let (shown, texts) =
-            tavern::of(&sources, &view, (text.as_deref(), false, human), portraits);
+        let (shown, texts) = tavern::of(
+            &sources,
+            &view,
+            (text.as_deref(), visitor, human),
+            portraits,
+        );
         let name = &fixed.layout.tavern.clip;
         self.video = crate::tavern::clip_bytes(&fixed.videos, name)
             .ok_or_else(|| format!("{name}: in no video archive"))
@@ -324,11 +410,11 @@ impl<'a> Tavern<'a> {
     ///
     /// # Errors
     /// The session's.
-    fn ask_guild(&mut self, s: &mut dyn Session, now: u64) -> Result<(), String> {
+    fn ask_guild<A: Answers + ?Sized>(&mut self, s: &mut A, now: u64) -> Result<(), String> {
         if !matches!(self.thieves, Some(Thieves::Asked)) {
             return Ok(());
         }
-        let Some(answer) = s.thieves_guild()? else {
+        let Some(answer) = s.guild_now()? else {
             return Ok(());
         };
         self.thieves = None;
@@ -362,7 +448,7 @@ impl<'a> Tavern<'a> {
     /// `input` given to the guild's window over the dialog (none while it is asked), its right
     /// presses read from the session `s`; at its close (Exit) the clip resumed at the host's `now`
     /// and the dialog redrawn whole, the window's lines and samples kept.
-    fn guild_input(&mut self, s: &dyn Session, input: &Input, now: u64) {
+    fn guild_input<A: Answers + ?Sized>(&mut self, s: &A, input: &Input, now: u64) {
         let Some(Thieves::Open(window)) = &mut self.thieves else {
             return;
         };
@@ -415,7 +501,7 @@ impl<'a> Tavern<'a> {
     }
 
     /// Offer `slot`'s view-only hero screen laid out from the session's view.
-    fn held_screen(&self, s: &dyn Session, slot: usize) -> Result<MessageBox, String> {
+    fn held_screen<A: Answers + ?Sized>(&self, s: &A, slot: usize) -> Result<MessageBox, String> {
         let fixed = &self.fixed;
         let view = view(s)?;
         let sources = sources(fixed, s);
@@ -441,9 +527,14 @@ impl<'a> Tavern<'a> {
 
     /// `answer` played through at the host's `now`: a hero screen held over the dialog (the clip
     /// paused), a hire or the close answered by the session `s` (the dialog closed with the
-    /// engine's decision), the Thieves' Guild asked (its window opened over the dialog once it
-    /// came).
-    fn play(&mut self, s: &mut dyn Session, answer: Answer, now: u64) -> Result<(), String> {
+    /// engine's decision; a town's closed with its hire kept for the host, [`Self::hired`], or
+    /// nothing sent), the Thieves' Guild asked (its window opened over the dialog once it came).
+    fn play<A: Answers + ?Sized>(
+        &mut self,
+        s: &mut A,
+        answer: Answer,
+        now: u64,
+    ) -> Result<(), String> {
         let since = self.since(now);
         let wire = match answer {
             Answer::Nothing => return Ok(()),
@@ -469,13 +560,26 @@ impl<'a> Tavern<'a> {
                 self.changed = true;
                 return self.ask_guild(s, now);
             }
+            // A town's (E24 M7 T6e2): the dialog ends, its hire the host's command.
+            Answer::Recruit(slot) if self.fixed.place != Place::Map => {
+                self.lines
+                    .push(format!("the tavern dialog's Recruit of offer {slot}"));
+                self.hired = Some(slot);
+                self.closed = Some(Closed::Return);
+                return Ok(());
+            }
+            Answer::Cancel if self.fixed.place != Place::Map => {
+                self.lines.push("the tavern dialog's Cancel".into());
+                self.closed = Some(Closed::Return);
+                return Ok(());
+            }
             Answer::Recruit(slot) => TavernAnswer::Hire {
                 slot: u8::try_from(slot).unwrap_or(u8::MAX),
             },
             Answer::Cancel => TavernAnswer::Close {},
         };
         let wire = WireAnswer::Tavern { answer: wire };
-        let refused = s.answer(now, wire)?;
+        let refused = s.answer_now(now, wire)?;
         self.lines.push(match &refused {
             None => format!("the tavern dialog's {wire:?} taken"),
             Some(why) => format!("the tavern dialog's {wire:?} refused: {why}"),
@@ -489,7 +593,12 @@ impl<'a> Tavern<'a> {
 
     /// `input` given to the dialog at the host's `now` (the module's documentation), its answers
     /// through the session `s`.
-    fn take(&mut self, s: &mut dyn Session, input: &Input, now: u64) -> Result<(), String> {
+    fn take<A: Answers + ?Sized>(
+        &mut self,
+        s: &mut A,
+        input: &Input,
+        now: u64,
+    ) -> Result<(), String> {
         if let Input::Event(Event::Pointer(Some((x, y))) | Event::Click { at: (x, y), .. }, _) =
             *input
         {
@@ -555,7 +664,7 @@ impl<'a> Tavern<'a> {
 
     /// `input` at the host's `now`, its answers through the session `s` (an error told, the dialog
     /// closed); nothing once closed.
-    pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
+    pub(crate) fn input<A: Answers + ?Sized>(&mut self, s: &mut A, input: &Input, now: u64) {
         if self.closed.is_some() {
             return;
         }
@@ -572,7 +681,7 @@ impl<'a> Tavern<'a> {
     /// The host's time `now` without an input: the rumour and the Thieves' Guild asked again
     /// while their answers have not come; the clip's frame followed (a new one changes the
     /// drawing).
-    pub(crate) fn tick(&mut self, s: &mut dyn Session, now: u64) {
+    pub(crate) fn tick<A: Answers + ?Sized>(&mut self, s: &mut A, now: u64) {
         if self.closed.is_some() {
             return;
         }
@@ -621,9 +730,12 @@ impl<'a> Tavern<'a> {
         self.changed || matches!(&self.thieves, Some(Thieves::Open(w)) if w.changed())
     }
 
-    /// Whether the cursor hides: while the guild's window hides it (a right press held).
+    /// Whether the cursor hides: while an offer's hero screen is held (E24 M7 T6e2: recorded,
+    /// `tavern-hire` 700 to 900, `popup_run_held` hides the mouse; M6's arrow before) and while the
+    /// guild's window hides it (a right press held).
     pub(crate) fn hides_cursor(&self) -> bool {
-        matches!(&self.thieves, Some(Thieves::Open(w)) if w.hides_cursor())
+        self.shown.as_ref().is_some_and(|s| s.held.is_some())
+            || matches!(&self.thieves, Some(Thieves::Open(w)) if w.hides_cursor())
     }
 
     /// The lines for play's report since they were last taken (the guild's window's too).
@@ -661,6 +773,23 @@ impl<'a> Tavern<'a> {
     /// How it closed; none while it shows.
     pub(crate) fn closed(&self) -> Option<Closed> {
         self.closed.clone()
+    }
+
+    /// A town's Recruit's slot (E24 M7 T6e2): the host's `TownCommand::Hire` once it closed.
+    pub(crate) const fn hired(&self) -> Option<usize> {
+        self.hired
+    }
+
+    /// What shows topmost as a town sequence's timeline names it (E24 M7 T6e2,
+    /// `h3adv.screen_kind`): the guild's window `thieves` (its own held boxes over it the
+    /// guild's: `message`, `hero`, `creature`), an offer's held hero screen `hero`, else
+    /// `tavern`.
+    pub(crate) fn top(&self) -> &'static str {
+        match &self.thieves {
+            Some(Thieves::Open(window)) => window.top(),
+            _ if self.shown.as_ref().is_some_and(|s| s.held.is_some()) => "hero",
+            _ => "tavern",
+        }
     }
 }
 

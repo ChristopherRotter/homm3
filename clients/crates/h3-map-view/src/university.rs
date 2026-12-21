@@ -25,15 +25,23 @@
 //! - **The slots' states** are the engine's (`h3_heroes::university_slot`), in the original's
 //!   order: a full hero's slot of a skill its class weighs 0 is barred, not without room
 //!   (MCL-Q221, answered (a): the engine's order changed in E24 M6 T6b).
+//! - **On another player's turn** (E24 M7 T6e2, `MCL-STUB-208` lifted; design-m7 §7.73): a town's
+//!   Magic University opens with no engine's decision ([`waiting`]: the town part's skills and
+//!   price, each slot's state for the student by `h3_heroes::university_slot` on the view's facts
+//!   of the hero), laid out with no gold so that Buy stays disabled on every purchase's page
+//!   (MCL-Q103 (a): the changing controls disabled), its OK and Cancel closing it with nothing
+//!   sent.
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_assets::fnt::Font;
+use h3_game::GameRuleset;
+use h3_kernel::Handle;
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, Decision, GameCommand, GameObservation, SlotState, UniversityAnswer,
-    UniversitySeen, UniversityVisit,
+    Amount, Answer as WireAnswer, Decision, GameCommand, GameObservation, SlotState,
+    UniversityAnswer, UniversitySeen, UniversityVisit,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
@@ -86,6 +94,61 @@ pub fn university(view: &GameObservation) -> Option<(&UniversityVisit, &[SlotSta
         Some(Decision::University { visit, slots }) => Some((visit, slots)),
         _ => None,
     }
+}
+
+/// The Magic University of the town `town` for its hero `student` as play lays it out on another
+/// player's turn (E24 M7 T6e2, `MCL-STUB-208` lifted, design-m7 §7.73; MCL-Q103 (a)): no engine's
+/// decision (a server refuses `TownCommand::University` off the player's turn), the town part's
+/// skills and price (`h3_towns::check_university`'s, its parameters'; a school the scenario bans
+/// is not left out: *provisional*), each slot's state for the student as the engine's
+/// `h3_heroes::university_slot` gives it from the view's facts of the hero (its type and
+/// secondary skills: HER-CHG-004's order). None without the part's parameters or the hero's facts.
+#[must_use]
+pub fn waiting(
+    view: &GameObservation,
+    rules: &GameRuleset,
+    (town, student): (u16, u16),
+) -> Option<(UniversityVisit, Vec<SlotState>)> {
+    let (params, info) =
+        (rules.towns().params()).zip(view.heroes.iter().find(|h| h.id == student))?;
+    let facts = info.details.as_ref()?;
+    let details = h3_heroes::HeroDetails {
+        hero_type: Handle::from_raw(info.hero_type),
+        level: facts.level,
+        experience: facts.experience,
+        offered: h3_heroes::OfferLevels::default(),
+        primary: facts.primary,
+        skills: (facts.skills.iter())
+            .map(|s| (Handle::from_raw(s.skill), s.level))
+            .collect(),
+        worn: Vec::new(),
+        backpack: Vec::new(),
+        spells: Vec::new(),
+        mana: facts.mana,
+    };
+    let core = rules.core();
+    let slots = (params.university_skills.iter())
+        .map(
+            |&skill| match h3_heroes::university_slot(&details, core, skill) {
+                h3_heroes::SlotState::Known => SlotState::Known,
+                h3_heroes::SlotState::NoRoom => SlotState::NoRoom,
+                h3_heroes::SlotState::Barred => SlotState::Barred,
+                h3_heroes::SlotState::Open => SlotState::Open,
+            },
+        )
+        .collect();
+    let visit = UniversityVisit {
+        hero: student,
+        place: UniversitySeen::Town { town },
+        skills: (params.university_skills.iter()).map(|s| s.raw()).collect(),
+        price: (params.university_price.iter())
+            .map(|&(resource, amount)| Amount {
+                resource: resource.raw(),
+                amount,
+            })
+            .collect(),
+    };
+    Some((visit, slots))
 }
 
 /// The dialog's state of the engine's `state`.
@@ -243,19 +306,36 @@ pub fn open(
     (layout, player): (&UniversityLayout, u8),
 ) -> Option<Open> {
     let (visit, slots) = university(view)?;
-    let (university, shown) = of(texts, (visit, slots), gold(view));
+    Some(open_visit(
+        texts,
+        (visit, slots),
+        gold(view),
+        (layout, player),
+    ))
+}
+
+/// The dialog of `visit` with its `slots` and the payer's `gold` laid out as [`open`] lays the
+/// engine's out (E24 M7 T6e2: [`waiting`]'s with no gold, its Buy disabled).
+#[must_use]
+pub fn open_visit(
+    texts: &Catalogue,
+    (visit, slots): (&UniversityVisit, &[SlotState]),
+    gold: u32,
+    (layout, player): (&UniversityLayout, u8),
+) -> Open {
+    let (university, shown) = of(texts, (visit, slots), gold);
     let place = if university.town {
         ui::TOWN_PLACE
     } else {
         ui::PLACE
     };
     let window = ui::layout(layout, &university, &shown, (place, player));
-    Some(Open {
+    Open {
         dialog: ui::Open::new(window, &university, &shown),
         visit: visit.clone(),
         child: None,
         mouse: [0, 0],
-    })
+    }
 }
 
 /// What a box over the dialog is laid out with: the message box's layout and fonts (`medium`,
