@@ -44,7 +44,7 @@
 //!   without guards, the open window's as it stands; a Refugee Camp its levels' first creature
 //!   with none left (row 33), the open window's as it stands; a Fountain of Fortune its kind's
 //!   first value (row 43); every Magic Spring full (row 44); the Artifact Merchants' stock while
-//!   their window is open, else empty, and the random artifacts' marks the bans (row 22).
+//!   their window is open, else no entry, and the random artifacts' marks the bans (row 22).
 
 use alloc::boxed::Box;
 use alloc::sync::Arc;
@@ -372,7 +372,6 @@ fn world_resolved(
         Resolved::Spell(_) if known && shrine => resolved.clone(),
         Resolved::BoatTile(_) if ours => resolved.clone(),
         Resolved::Mine { .. } | Resolved::Bank { .. } => resolved.clone(),
-        // stub: AI-STUB-44 (a fair player never buys at a market whose window it has not opened)
         Resolved::Stock(_) if open => resolved.clone(),
         Resolved::Stock(_) => Resolved::Stock(Vec::new()),
         _ => Resolved::Nothing,

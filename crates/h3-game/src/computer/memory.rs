@@ -37,6 +37,7 @@ use super::grail::Grail;
 use super::plan::Danger;
 use super::spells::SpellGains;
 use super::start::{HeroValues, Record};
+use super::stock::Seen;
 use super::trace::{Census, Dropped, Trace, TraceEvent};
 use super::walk::Walk;
 
@@ -451,7 +452,9 @@ impl Memory {
     /// hero's id u16, the experience weight's f32 bits u32, then the spell gains as i32: one Spell
     /// Power, one round, a Knowledge point, the mana doubled, the mana refilled), the threats (the
     /// hero's id u16, the threat i32, not 0) and the towns' counts (the town's id u16, the count
-    /// u8, not 0); then the selection (u8 0 none, else 1, the hero's id u16 and its danger map:
+    /// u8, not 0); then the Black Markets seen (CPU-OBJ-017, the fair variant's: their number u32,
+    /// each in ascending order its anchor's column and row u16 each and its level u8, then what it
+    /// held unsold: its length u32 and the artifacts' ids u16); then the selection (u8 0 none, else 1, the hero's id u16 and its danger map:
     /// its width and height u16 each, its number of tiles u32, then the tiles not 0, their number
     /// u32 and each its index u32, in ascending order, and its danger i32), the overlay (its length
     /// u32, each in ascending hero order the hero's id u16 and the points u32, not 0), the walk
@@ -787,6 +790,7 @@ impl Reader<'_> {
             heroes,
             threats,
             towns,
+            seen: Seen::decode(self)?,
             dropped: Dropped(0),
         })
     }
@@ -830,6 +834,7 @@ fn encode_record(out: &mut Vec<u8>, record: &Record) {
         out.extend_from_slice(&town.raw().to_le_bytes());
         out.push(*count);
     }
+    record.seen.encode(out);
 }
 
 /// A tile as the encoding writes it: its column and row (u16 each), its level (u8).

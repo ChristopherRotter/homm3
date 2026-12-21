@@ -56,7 +56,8 @@ impl Merchants {
 impl Merchants {
     /// The block in `viewer`'s world (E31 T6e2, the ai lane's `cross-lane`, AI-Q84; ADR-0030 point
     /// 14, survey §5.2 row 22): the stock while the merchants' window is open to the player
-    /// (`open`), else each entry empty; the random artifacts' marks the bans alone
+    /// (`open`), else no entry at all, where a game's holds one per class of its rules, sold or
+    /// not: a stock not shown is told from one sold out (E31 T7d); the random artifacts' marks the bans alone
     /// ([`ArtifactMarks::world`]); since E31 T6e3 the towns' sea points the viewer's own alone,
     /// every other player's 0 (its towns' Lighthouses are none in a world but where its buildings
     /// show); since E31 T6e4b2 the Grail's presence the caller's guess (`grail`, `world.rs`'s
@@ -67,7 +68,7 @@ impl Merchants {
             stock: if open {
                 self.stock.clone()
             } else {
-                alloc::vec![None; self.stock.len()]
+                Vec::new()
             },
             sea: core::array::from_fn(|player| {
                 if player == viewer.index() {
@@ -84,7 +85,8 @@ impl Merchants {
 impl AdventureState {
     /// The Artifact Merchants' stock (TWN-STK-001, -002; E09 T57): an entry per class of the
     /// town part's `merchants_stock` in order, an artifact or none (a draw that found none,
-    /// `TWN-QUIRK-21`); empty before the game's first draw. Every town's and every player's.
+    /// `TWN-QUIRK-21`); empty before the game's first draw, and in a player's world while the
+    /// window is closed to it. Every town's and every player's.
     pub fn merchants_stock(&self) -> &[Option<ArtifactTypeId>] {
         &self.merchants().stock
     }

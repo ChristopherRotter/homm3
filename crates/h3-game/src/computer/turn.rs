@@ -278,10 +278,12 @@ fn fold(
         return Some(command);
     }
     if turn.pass == Pass::Start {
-        // The census of the errands dropped so far goes on with the new record (E31 T5e1).
-        let dropped = turn.record.dropped;
-        turn.record = start::recorded(state, rules, player, &fold.reaches, turn.flag);
-        turn.record.dropped = dropped;
+        // The census of the errands dropped so far goes on with the new record (E31 T5e1), and so
+        // does what the player saw in the markets (CPU-OBJ-017).
+        let record = start::recorded(state, rules, player, &fold.reaches, turn.flag);
+        let last = core::mem::replace(&mut turn.record, record);
+        turn.record.dropped = last.dropped;
+        turn.record.seen = last.seen;
         turn.pass = Pass::First;
         return None;
     }
