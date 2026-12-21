@@ -580,6 +580,53 @@ fn a_towers_merchants_sell_the_best_entry_the_treasury_pays_at_the_humans_price(
     assert!(!commands.contains(&Step::Market(T0).command()));
 }
 
+// covers: CPU-TWN-023, CPU-ART-015
+#[test]
+fn a_part_bought_from_the_merchants_is_built_at_once_and_the_window_opened_again() {
+    // The ring 12 completes the ring 20 with the ring 11 worn; the ring 10, worth less (4 points of
+    // Attack and Defense for 9), is bought after it: the window left for the build and opened again,
+    // the ring 10 worn at the third ring position (the build leaves one free, one locked).
+    let rules = tower_rules(10, |core| {
+        let parts = [11, 12].map(|n: usize| core.artifacts[n].key.clone());
+        core.artifacts[20].parts = parts.into();
+        core.artifact_slots[2].count = 3;
+        core.artifacts[7].class = ArtifactClass::Relic;
+        core.artifacts[10].class = ArtifactClass::Treasure;
+        core.artifacts[10].cost = vec![(key("t:gold"), 11)];
+    });
+    let mut state = game(
+        &rules,
+        (9_000, 20, 1),
+        (&MERCHANTS_BUILT, &[(0, GOG, 250)], &[]),
+        |s| {
+            let mut worn = vec![None; h3_heroes::positions(rules.core()).len()];
+            worn[2] = Some(ArtifactTypeId::from_raw(11).into());
+            s.heroes[0].details.artifacts = Some(crate::HeroArtifactsSetup {
+                worn,
+                backpack: vec![],
+            });
+        },
+    );
+    let ring = ring_entry(&state);
+    let stock = state.adventure().merchants_stock();
+    let other = stock.iter().position(|a| a.is_some_and(|a| a.raw() == 10));
+    let other = u8::try_from(other.unwrap()).unwrap();
+    let commands = visit(&mut state, &rules, &mut even(), true);
+    let window = [
+        Step::Market(T0),
+        Step::Purchase(ring, GOLD),
+        Step::Leave,
+        Step::Assemble(HERO, h3_heroes::Position(3)),
+        Step::Market(T0),
+        Step::Purchase(other, GOLD),
+        Step::Leave,
+    ];
+    assert!(in_a_row(&commands, &window), "{commands:?}");
+    let worn = worn_raws(&state);
+    assert!(worn.contains(&20) && worn.contains(&10), "{worn:?}");
+    assert!(!worn.contains(&11) && !worn.contains(&12), "{worn:?}");
+}
+
 // covers: CPU-TWN-022, CPU-TWN-023
 #[test]
 fn a_tower_builds_its_merchants_when_the_stock_is_worth_their_weighed_cost() {

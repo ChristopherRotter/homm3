@@ -50,6 +50,7 @@ fn turn_memory(state: &GameState) -> Memory {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        held: Vec::new(),
     };
     let mut memory = Memory::new();
     let _ = memory.turn_of(state.day(), |_| turn, |_| true);
@@ -253,7 +254,7 @@ fn a_black_market_buys_its_best_entries_then_arranges_the_hero() {
     let errand = memory.today(state.day()).unwrap().errand.clone();
     assert_eq!(
         errand,
-        Some(Errand::of(Routine::Arrange(Arrange::new(HERO))))
+        Some(Errand::of(Routine::Arrange(Arrange::new(HERO, true))))
     );
     // The errand's arrangement is the hero's after its gains (`equip::received`).
     let record = memory.record_of(state.day()).unwrap().0.clone();
@@ -399,7 +400,7 @@ fn what_the_purchases_leave_to_others() {
 #[test]
 fn an_arrangement_has_one_encoding_and_is_given_once() {
     let mut out = Vec::new();
-    let arrange = Arrange::new(HeroId::new(3));
+    let arrange = Arrange::new(HeroId::new(3), true);
     arrange.encode(&mut out);
     assert_eq!(out, [3, 0, 0]);
     assert_eq!(Arrange::decode(&mut Reader(&out)), Some(arrange));
@@ -407,10 +408,6 @@ fn an_arrangement_has_one_encoding_and_is_given_once() {
         assert_eq!(Arrange::decode(&mut Reader(&out[..end])), None, "{end}");
     }
     let mut done = Vec::new();
-    Arrange {
-        done: true,
-        ..arrange
-    }
-    .encode(&mut done);
+    Arrange::new(HeroId::new(3), false).encode(&mut done);
     assert_eq!(done, [3, 0, 1]);
 }

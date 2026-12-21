@@ -23,6 +23,9 @@
 //! fold's place), the two passes' new neighbours, and the join without room among the errands.
 //! Since T3c the middle's builds among the errands (`super::build::Builds`, CPU-TWN-010) and the
 //! day's marks the policy keeps for a computer-only team below Hard ([`Marks`], CPU-TWN-011).
+//! Since `AI-STUB-37` was narrowed the artifacts of its heroes before what may give them more (the
+//! walk's, and at the turn's end every hero's, for what a battle of another player's turn gives:
+//! `super::equip::Held`, CPU-ART-015).
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -32,6 +35,7 @@ use h3_contracts::{HeroId, TownId};
 use h3_kernel::hash::{CanonicalHash, StateHasher, hash_of};
 
 use super::defence::Fold;
+use super::equip::Held;
 use super::errand::Errand;
 use super::grail::Grail;
 use super::plan::Danger;
@@ -185,6 +189,10 @@ pub(super) struct Turn {
     /// closed in the hero's planning's gate answers for the rest of the turn
     /// (`plan::gates::Gates::closing`), so that its jumps end.
     pub(super) gated: Vec<(HeroId, TownId)>,
+    /// The artifacts of the player's heroes at the turn's end, by hero in ascending order, until
+    /// its next turn's start builds what the battles between completed (CPU-ART-015): none but
+    /// after a turn's end.
+    pub(super) held: Vec<(HeroId, Held)>,
 }
 
 /// The day's marks the policy keeps for a computer-only team below Hard (CPU-TWN-011): the
@@ -458,7 +466,10 @@ impl Memory {
     /// (u8 0 none, else 1 and the walk, `Walk::encode`), the errand (u8 0 none, else 1 and the
     /// errand, `Errand::encode`), the reach fold (u8 0 none, else 1 and the fold,
     /// `Fold::encode`) and the kept marks (CPU-TWN-011: today's, then the next day's, each its
-    /// length u32 and the towns' ids u16 in ascending order); last the kept plans, their number (u32)
+    /// length u32 and the towns' ids u16 in ascending order), the towns left by a free gate jump
+    /// (their number u32, each hero u16 and town u16) and the heroes' artifacts at the turn's end
+    /// (their number u32, each hero's id u16 in ascending order and its artifacts, `Held::encode`);
+    /// last the kept plans, their number (u32)
     /// and each in ascending hero order: the hero's id (u16), the destination's column and row
     /// (u16 each) and level (u8), the cost beyond (u16) and the must-go (u8: 0 or 1).
     pub fn encode(&self) -> Vec<u8> {
@@ -654,6 +665,7 @@ impl Reader<'_> {
             Some(((hero, TownId::new(town)), ()))
         })?;
         let gated = gated.into_iter().map(|(left, ())| left).collect();
+        let held = self.ascending(|reader| reader.hero().zip(Held::decode(reader)))?;
         Some(Turn {
             day,
             pass,
@@ -669,6 +681,7 @@ impl Reader<'_> {
             fold,
             marks,
             gated,
+            held,
         })
     }
 
@@ -885,5 +898,10 @@ fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
     for (hero, town) in &turn.gated {
         out.extend_from_slice(&hero.raw().to_le_bytes());
         out.extend_from_slice(&town.raw().to_le_bytes());
+    }
+    write_count(out, turn.held.len());
+    for (hero, held) in &turn.held {
+        out.extend_from_slice(&hero.raw().to_le_bytes());
+        held.encode(out);
     }
 }

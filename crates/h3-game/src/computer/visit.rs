@@ -547,8 +547,10 @@ impl Visit {
     /// in its resource; none: the window left when open, then the hero's artifacts arranged. The
     /// game emptied its entry. Without the merchants standing (their build refused by the engine
     /// after the original's tests passed) nothing is bought: the original's purchases do not test
-    /// the building. A part that completes a combination is not assembled (`AI-STUB-37`).
-    // rule: CPU-TWN-023
+    /// the building. A part that completes a combination is built at once (`hero_give_artifact`
+    /// 0x4E3070 at 0x524511, CPU-ART-015): the window left, the assembly (the engine takes none
+    /// while it is open), the window opened again for what is bought next.
+    // rule: CPU-TWN-023, CPU-ART-015
     fn stock(&self, ctx: &Ctx<'_>, record: &Town, queue: &mut Vec<Step>) -> Stage {
         let state = ctx.state;
         let most = ctx
@@ -569,10 +571,17 @@ impl Visit {
         } else {
             chosen(Buyer::of(ctx), (&entries, count, trader))
         };
-        // stub: AI-STUB-37
         if let Some((entry, pay)) = next {
             queue.extend((!open).then_some(Step::Market(self.town)));
             queue.push(Step::Purchase(entry, pay));
+            let bought = entries.iter().find(|&&(at, _)| at == entry);
+            let build = bought
+                .and_then(|&(_, artifact)| artifact)
+                .zip(state.hero(self.hero))
+                .and_then(|(artifact, details)| {
+                    equip::build_after(ctx.rules.core(), (self.hero, details), artifact)
+                });
+            queue.extend(build.into_iter().flat_map(|build| [Step::Leave, build]));
             return Stage::Stock;
         }
         queue.extend(open.then_some(Step::Leave));

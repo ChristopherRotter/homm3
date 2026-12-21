@@ -46,6 +46,7 @@ fn holding(state: &GameState, errand: Errand) -> Memory {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        held: Vec::new(),
     };
     let mut memory = Memory::new();
     memory.turn_of(state.day(), |_| turn, |_| true);
@@ -173,8 +174,9 @@ fn refused(bytes: &[u8], at: usize, value: u8) {
 }
 
 /// The bytes after an errand in a memory with no fold, no marks and no plans: the fold's tag (1),
-/// the marks' two counts (8), the gate-left towns' count (4, E31 T6g) and the plans' count (4).
-pub(in crate::computer) const TAIL: usize = 17;
+/// the marks' two counts (8), the gate-left towns' count (4, E31 T6g), the turn's end's artifacts'
+/// count (4, CPU-ART-015) and the plans' count (4).
+pub(in crate::computer) const TAIL: usize = 21;
 
 /// The errand's first byte in `bytes`: before its encoding, [`TAIL`].
 fn start_of(bytes: &[u8], errand: &Errand) -> usize {
@@ -221,6 +223,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
         Step::Purchase(4, TIMBER),
         Step::Move(At(Bar::MapGarrison(7), 2), h),
         Step::Upgrade(T0, 3, IMP),
+        Step::Assemble(HeroId::new(1), Position(7)),
     ];
     let steps = Errand {
         queue,
@@ -228,7 +231,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     };
     let bytes = round_trip(&state, &steps);
     let at = start_of(&bytes, &steps);
-    refused(&bytes, at + 4, 22);
+    refused(&bytes, at + 4, 23);
     refused(&bytes, at + 7, 64);
     refused(&bytes, at + 9, 4);
     // An artifact's move: its place's kind.
@@ -281,7 +284,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     // A meeting's and an arrangement's (E31 T4b).
     let meeting = Meeting::new(HeroId::new(0), crate::computer::meeting::Met::Garrison(3));
     round_trip(&gogs, &Errand::of(Routine::Meeting(meeting)));
-    let arrange = Arrange::new(HeroId::new(0));
+    let arrange = Arrange::new(HeroId::new(0), true);
     round_trip(&gogs, &Errand::of(Routine::Arrange(arrange)));
     // A visit's run; a formation.
     let visit = Run::new(

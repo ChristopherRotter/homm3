@@ -22,7 +22,9 @@
 //! the town visit (`super::visit::Visit`, CPU-TWN-016: the exchange, the formation, the recruits'
 //! runs, the dwelling, the guild, the book, the war machines, the University, the opening); since
 //! T3f the visit's Artifact Merchants (their purchases, CPU-TWN-023) and a hero's arrangement of
-//! its artifacts after them (`super::equip`, CPU-ART-013: the human's artifact moves).
+//! its artifacts after them (`super::equip`, CPU-ART-013: the human's artifact moves); since
+//! `AI-STUB-37` was narrowed the builds of the combinations a gain completes and the arrangement
+//! after every gain that has one (`super::equip::Held`, CPU-ART-015).
 
 use alloc::vec::Vec;
 
@@ -92,8 +94,8 @@ pub(super) enum Routine {
     /// A meeting's or a map garrison's exchange (`ai_meeting` 0x525DC0, `ai_garrison_visit`
     /// 0x524370; CPU-ANS-010).
     Meeting(Meeting),
-    /// A hero's artifacts arranged after a Black Market (`ai_artifact_received` 0x433B40;
-    /// CPU-ANS-009).
+    /// A hero's combinations built and its artifacts arranged after a gain (`ai_artifact_received`
+    /// 0x433B40; CPU-ART-015, CPU-ANS-009).
     Arrange(Arrange),
 }
 
@@ -335,6 +337,8 @@ pub(super) enum Step {
     Purchase(u8, ResourceId),
     /// Upgrades the stack in a slot of a town's visitor into a creature (`TownCommand::Upgrade`).
     Upgrade(TownId, u8, CreatureTypeId),
+    /// Assembles the combination of the part a hero wears at a position (`Manage::Assemble`).
+    Assemble(HeroId, Position),
 }
 
 impl Step {
@@ -395,14 +399,16 @@ impl Step {
                 slot,
                 target,
             }),
+            Self::Assemble(hero, at) => GameCommand::Manage(Manage::Assemble { hero, at }),
         }
     }
 
     /// Whether the engine takes the step now: an army command as its legal listings list it (a
     /// move or a dismissal by the management of its stack's bar, `legal_management` of a hero or
     /// of the open army dialog's hero for its group, `legal_town_management` of a garrison; a
-    /// split by its range, `split_range`); since E31 T3f an artifact's move as `legal_management`
-    /// of its hero lists it; any other step as its batch computed it.
+    /// split by its range, `split_range`); since E31 T3f an artifact's move and since `AI-STUB-37`
+    /// was narrowed an assembly as `legal_management` of its hero lists it; any other step as its
+    /// batch computed it.
     fn accepted(self, ctx: &Ctx<'_>) -> bool {
         let actor = Actor::Player(ctx.player);
         let (state, rules) = (ctx.state, ctx.rules);
@@ -410,6 +416,10 @@ impl Step {
             Self::Artifact(from, to) => {
                 let listed = legal_management(state, rules, actor, from.0);
                 return listed.contains(&Manage::Artifact { from, to });
+            }
+            Self::Assemble(hero, at) => {
+                let listed = legal_management(state, rules, actor, hero);
+                return listed.contains(&Manage::Assemble { hero, at });
             }
             Self::Move(from, to) => (
                 from,
@@ -443,7 +453,8 @@ impl Step {
     /// The step as the encoding writes it: its tag (u8, the variants' order from 0) and its
     /// fields: a town, a hero, a resource and a creature as u16, a building, a slot, a stock entry
     /// and a player as u8, a count and an amount as u32, a slot of a bar as [`At::encode`], an
-    /// artifact's place as its hero (u16), its kind (u8: 0 worn, 1 the backpack) and its index (u8).
+    /// artifact's place as its hero (u16), its kind (u8: 0 worn, 1 the backpack) and its index (u8),
+    /// an assembly's hero (u16) and position (u8).
     fn encode(self, out: &mut Vec<u8>) {
         let tag: u8 = match self {
             Self::Build(..) => 0,
@@ -468,6 +479,7 @@ impl Step {
             Self::Artifact(..) => 19,
             Self::Purchase(..) => 20,
             Self::Upgrade(..) => 21,
+            Self::Assemble(..) => 22,
         };
         out.push(tag);
         match self {
@@ -525,6 +537,10 @@ impl Step {
                 out.extend_from_slice(&town.raw().to_le_bytes());
                 out.push(slot);
                 out.extend_from_slice(&target.raw().to_le_bytes());
+            }
+            Self::Assemble(hero, Position(at)) => {
+                out.extend_from_slice(&hero.raw().to_le_bytes());
+                out.push(u8::try_from(at).unwrap_or(u8::MAX));
             }
             Self::Leave | Self::Close | Self::CloseDialog | Self::Graduate => {}
         }
@@ -587,6 +603,11 @@ impl Step {
                 let town = TownId::new(id(reader)?);
                 let [slot] = reader.take()?;
                 Self::Upgrade(town, slot, CreatureTypeId::from_raw(id(reader)?))
+            }
+            22 => {
+                let hero = reader.hero()?;
+                let [at] = reader.take()?;
+                Self::Assemble(hero, Position(at.into()))
             }
             _ => return None,
         };

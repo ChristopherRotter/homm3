@@ -315,7 +315,9 @@ fn market(buyer: Buyer<'_>, visit: &MarketVisit) -> MarketAnswer {
 /// original's 5), the best net above 0 whose price the treasury covers, the first on ties
 /// (`super::visit::chosen`: the window's trader's prices, a map market's the human's, the
 /// original's choice of resource), and the
-/// resource it pays in. A part that completes a combination is not assembled (`AI-STUB-37`).
+/// resource it pays in. The combinations the parts complete are built once the window is left (the
+/// engine takes no assembly while it is open: `AI-STUB-37`), so a later purchase is valued with
+/// the parts still worn.
 fn black_market(buyer: Buyer<'_>, visit: &MarketVisit) -> Option<(u8, ResourceId)> {
     let Buyer {
         state,
@@ -370,17 +372,17 @@ fn room(state: &GameState, rules: &GameRuleset, visit: &MarketVisit) -> bool {
         .is_some_and(|details| details.backpack.len() < most)
 }
 
-/// Whether leaving the market `visit` ends a Black Market's purchases whose hero's artifacts
-/// the computer arranges next (`ai_buy_stock_artifacts` 0x524400: `ai_artifact_received`
-/// 0x433B40 once none is left, not with the backpack full): its hero.
-pub(super) fn arranged_after(
+/// The end of the purchases at a Black Market, the market `visit` left: its hero, and whether the
+/// computer arranges its artifacts next (`ai_buy_stock_artifacts` 0x524400: `ai_artifact_received`
+/// 0x433B40 once none is left, not with the backpack full); none at another market.
+pub(super) fn ended(
     state: &GameState,
     rules: &GameRuleset,
     visit: &MarketVisit,
-) -> Option<HeroId> {
+) -> Option<(HeroId, bool)> {
     black_index(rules, visit)
         .and(visit.hero)
-        .filter(|_| room(state, rules, visit))
+        .map(|hero| (hero, room(state, rules, visit)))
 }
 
 /// The University's next skill on the map (`ai_university` 0x524ED0 with its four skills;
@@ -398,9 +400,10 @@ fn skill(asked: Asked<'_, '_>, visit: &UniversityVisit) -> UniversityAnswer {
     slot.map_or(UniversityAnswer::Leave, UniversityAnswer::Buy)
 }
 
-/// The arrangement of a hero's artifacts after it left a Black Market (`ai_artifact_received`
-/// 0x433B40 at `ai_buy_stock_artifacts` 0x524400's end; CPU-ANS-009, CPU-ART-013): an errand of
-/// the frame (`super::errand`) whose batch starts with the window's leaving.
+/// The arrangement of a hero's artifacts after a gain (`ai_artifact_received` 0x433B40; a Black
+/// Market's at `ai_buy_stock_artifacts` 0x524400's end, CPU-ANS-009; CPU-ART-013, CPU-ART-015): an
+/// errand of the frame (`super::errand`), its queue the builds that come first
+/// (`super::equip::follow`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Arrange {
     hero: HeroId,
@@ -408,9 +411,12 @@ pub(super) struct Arrange {
 }
 
 impl Arrange {
-    /// The arrangement of `hero`'s artifacts.
-    pub(super) const fn new(hero: HeroId) -> Self {
-        Self { hero, done: false }
+    /// The arrangement of `hero`'s artifacts, when `arranges`; else nothing after the queue.
+    pub(super) const fn new(hero: HeroId, arranges: bool) -> Self {
+        Self {
+            hero,
+            done: !arranges,
+        }
     }
 
     /// Its batch (`super::equip::received`'s moves), false once given.
