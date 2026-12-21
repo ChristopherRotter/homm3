@@ -1646,3 +1646,9 @@ built for the town screen first). Read, recorded, drawn and in play (design §7.
   `town-shipyard.window.txt` 42 of 42 read back, 50 of 50 afresh, 43 of 43 headless;
   `town-university.window.txt` 42 of 42, 51 of 51, 44 of 44; the unit tests (the model's hall and
   windows tests, `shipyard`, `university`, `town_after`, play's installation-gated test).
+- **Gates:** `clients/scripts/check.sh` whole passed (coverage 100 %: regions, functions, lines),
+  clippy `-D warnings`, fmt; `cargo xtask verify --scope map-client --summary
+  --with-original-data` no failing step (exit 2); `exe.py sounds --check` (156 sites), `exe.py
+  check`.
+- **Commits:** 1dfe902 (recorded), e24c48c (drawn and in play), b24d3e9 (play games, test,
+  stubs), c9a98a4 (docs), and this entry's.
