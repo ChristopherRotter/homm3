@@ -25,7 +25,7 @@
 //! - **The slots' states** are the engine's (`h3_heroes::university_slot`), in the original's
 //!   order: a full hero's slot of a skill its class weighs 0 is barred, not without room
 //!   (MCL-Q221, answered (a): the engine's order changed in E24 M6 T6b).
-//! - **On another player's turn** (E24 M7 T6e2, `MCL-STUB-208` lifted; design-m7 §7.73): a town's
+//! - **On another player's turn** (E24 M7 T6e2, `MCL-STUB-208` lifted; design-m7 §7.72): a town's
 //!   Magic University opens with no engine's decision ([`waiting`]: the town part's skills and
 //!   price, each slot's state for the student by `h3_heroes::university_slot` on the view's facts
 //!   of the hero), laid out with no gold so that Buy stays disabled on every purchase's page
@@ -97,7 +97,7 @@ pub fn university(view: &GameObservation) -> Option<(&UniversityVisit, &[SlotSta
 }
 
 /// The Magic University of the town `town` for its hero `student` as play lays it out on another
-/// player's turn (E24 M7 T6e2, `MCL-STUB-208` lifted, design-m7 §7.73; MCL-Q103 (a)): no engine's
+/// player's turn (E24 M7 T6e2, `MCL-STUB-208` lifted, design-m7 §7.72; MCL-Q103 (a)): no engine's
 /// decision (a server refuses `TownCommand::University` off the player's turn), the town part's
 /// skills and price (`h3_towns::check_university`'s, its parameters'; a school the scenario bans
 /// is not left out: *provisional*), each slot's state for the student as the engine's

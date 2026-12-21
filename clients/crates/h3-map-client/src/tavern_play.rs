@@ -41,9 +41,14 @@
 //!   input and played by play as its own buttons' (`Dialog::sounds`).
 //! - **The profile** (MCL-Q224, MCL-Q225 answered (b) for play): play's, [`Bugs::Fixed`] by
 //!   default: each hint shown at once, the second offer's portrait drawn after a missing first.
-//! - **Over the town screen** (M7, a town's Tavern): [`Tavern`] holds no session (each call lends
-//!   it), so the town screen hosts it as the map hosts [`Hosted`]; the town's visitor refuses
-//!   Recruit there (`h3_map_view::tavern::of`'s `visitor`).
+//! - **Over the town screen** (E24 M7 T6e2, design-m7 §7.71): [`Tavern`] holds no session (each
+//!   call lends it, [`Answers`]: play's session or the town screen's replay's engine game), so
+//!   `crate::town_play` hosts it at the town's place ([`Place::Town`]): no decision, the town's
+//!   visitor refusing Recruit (`h3_map_view::tavern::of`'s `visitor`), Recruit closing it with its
+//!   slot for the host's `TownCommand::Hire` ([`Tavern::hired`]), Cancel closing it with nothing
+//!   sent; on another player's turn no rumour asked and Recruit disabled, its hint the status
+//!   line's last text (MCL-Q313). What shows topmost is told to the town screen's model
+//!   ([`Tavern::top`]).
 //!
 //! *Provisional* (the agent's): a refusal of the hire is told in play's report and the dialog
 //! stays open (the engine's decision still open); the session's error closes the dialog (told).

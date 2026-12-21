@@ -371,7 +371,7 @@ fn its_buttons_and_its_box_s_give_their_press_samples_a_disabled_buy_none() {
 
 #[test]
 fn on_another_players_turn_a_town_s_university_lays_out_from_the_view() {
-    // E24 M7 T6e2 (MCL-STUB-208 lifted, design-m7 §7.73): the town part's four schools and price,
+    // E24 M7 T6e2 (MCL-STUB-208 lifted, design-m7 §7.72): the town part's four schools and price,
     // each slot's state for the student as `h3_heroes::university_slot` gives it from the view's
     // facts of the hero; laid out at the town's place with no gold (Buy disabled).
     let mut view = game();

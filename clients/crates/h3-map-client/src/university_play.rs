@@ -23,7 +23,7 @@
 //!   session (each call lends it), so the town screen hosts it as the map hosts [`Hosted`]; the
 //!   engine names its place (`UniversitySeen::Town`), so it lays out at the town's place with the
 //!   Conflux's building (`h3_map_view::university::open`).
-//! - **On another player's turn** (E24 M7 T6e2, `MCL-STUB-208` lifted; design-m7 §7.73): the
+//! - **On another player's turn** (E24 M7 T6e2, `MCL-STUB-208` lifted; design-m7 §7.72): the
 //!   town's dialog laid out read-only from the view ([`University::open_waiting`]:
 //!   `h3_map_view::university::waiting`, no engine's decision and no command sent), Buy disabled
 //!   on every purchase's page (no gold given), OK and Cancel closing it with nothing sent

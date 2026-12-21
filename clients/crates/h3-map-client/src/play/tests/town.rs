@@ -946,11 +946,11 @@ fn the_host_wakes_at_the_town_screen_s_deadlines_its_outline_at_the_step_after_t
 }
 
 #[test]
-fn the_town_screen_s_dead_clicks_are_silent_a_window_not_built_its_notice() {
+fn the_town_screen_s_dead_clicks_are_silent_the_tavern_its_dialog() {
     // E24 M7 T8b (K9): `castle-mixed`'s Ashford, the only town of its list: a click on the panel's
     // picture, the hall's icon, a cell, the status bar and a press on the disabled Up: no line
-    // that the model refused them, no box; the Tavern's click (its window not built yet): its
-    // notice.
+    // that the model refused them, no box; the Tavern's click: its notice until E24 M7 T6e2, its
+    // dialog since (no notice).
     with_town(CASTLE_MIXED, "dead-clicks", |drawn, viewed| {
         open_first(drawn, viewed);
         let (chain, kit, halls) = drawn.opened(viewed, &[]);
@@ -971,8 +971,9 @@ fn the_town_screen_s_dead_clicks_are_silent_a_window_not_built_its_notice() {
         click(&mut town, now + 100, tavern);
         town.tick(now + 200);
         let lines = town.report();
-        assert!(told(&lines, "a building's window, its notice"), "{lines:?}");
-        assert!(town.screen().popup.is_some());
+        assert!(!told(&lines, "its notice"), "{lines:?}");
+        assert!(told(&lines, "the tavern dialog opened"), "{lines:?}");
+        assert!(town.screen().popup.is_none());
     });
 }
 
