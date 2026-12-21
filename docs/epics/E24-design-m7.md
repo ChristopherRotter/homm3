@@ -3669,3 +3669,178 @@ section); the fixes by one agent at a time on `map-client/e24-m7-t8b`.
 - **Sounds:** `button_press` 0x4568B8, `town_screen_show_build` 0x5D6D35 and 0x5D6E19,
   `transformer_convert` 0x566CE9, `hero_level_up` 0x4DAA2B (over the town screen) built; the
   town's faction track (0x5C6CFA) built before; the Tavern's `buildtwn` (0x5D83D1) `MCL-STUB-7`.
+
+### 7.64 The hand test of kit `m7b` and its fixes (M7 T8c, 2026-12-21)
+
+The user ran kit `m7b` (notes `clients/out/win/m7b-notes.txt`, log `m7b.txt`, records
+`m7b-out/` on the user's machine): parts 1, 6 and 8; part 2's run took no command, parts 3, 4, 5
+and 7 not run (3 to 5 good at `m7a`). Part 6 (the Portal of Summoning's hire, new) good; the Den
+of Thieves refused without a Tavern (as the original). Two findings of M7's, reproduced from the
+log and the cues first:
+
+- **The town's track after a walked-in town's quick close** (the user: the map's track came
+  back mid-way; checked in the original: a quick close leaves the town's track playing). Read:
+  `town_screen_open` 0x5BE210 runs inside the walk's visit (0x4080E9 `visit_and_update` →
+  `town_visit` 0x4AB0BF), then `hero_select` of the visitor (nothing on the same terrain,
+  0x418113), then the walk's end asks +0x58's terrain track unconditionally (0x408153). That
+  request comes while the thread may still be fading the map's track out for the town's
+  (`music_stop_fade`, 900 ms from the town's request at the load, `LOAD` 150 ms): `play_music`
+  drops it, the name being the one opened last while its stream plays (0x59AD43 to 0x59ADA6), and
+  the town's track opens and plays on; after the fade it is taken and the map's track comes back.
+  Ours took it in the client's profile (MCL-Q12's fix: a track asked again during its own
+  fade-out becomes the pending one): cues `32541 step-stop`, the close at about 34 660, `34827
+  music-again Grass`, `35904 heard Grass`. **Built:** the walk's and the key's end's repeat
+  (`Cue::Again`) goes through the original's filter whatever the profile (`audio::repeated`: not
+  asked while the track the thread opened last is it; after a cover's fade always); MCL-Q12's fix
+  stays a step's terrain change's (`Cue::Music`), its answer amended. So a close whose request
+  lands within the fade (about 0.9 s from the screen's load) keeps the town's track, as the
+  original; a later close brings the map's back, as the original (by the reading, not recorded).
+- **A hero into the garrison and out again on one screen** (part 1 at 1 139 778 ms: `Enter`, then
+  `Leave`; the close's "heroes gone [], come []"): the close compared the views at the opening
+  and the close only, where the hero stood on the entrance in both, so he kept his facing; the
+  original's `town_visitor_to_garrison` hides him (`hero_hide` 0x4D76E0) and the leave places him
+  (`hero_place` 0x4D7900: +0x47 = 2, facing right; +0x11C, the sleep, untouched). **Built:**
+  `town_play::Hosted::placed` (each taken `Leave`'s or `Swap`'s garrison hero, from the session's
+  view before the command), `engine::town_after`'s `placed` (a placed hero on the map in both
+  views: gone and come, so a new map hero on the entrance facing right, the old one left, its
+  sleep kept by the model) and play's `come_out` with them (the map hero's id noted at its new
+  index). `town-heroes`' play game unchanged (its placed heroes were off the map at the opening
+  or the close).
+- **Routed:** part 8's right presses on the adventure map (the hero list's and the town list's
+  rows, the map's objects) show no popup: not M7's (the adventure screen's quick views), the
+  lane's inbox.
+- **Sounds:** none new; the ledger's 0x408153 and 0x40908D name `Cue::Again`'s drop.
+
+### 7.65 The town's Shipyard and the Conflux's University read (M7 T6e1, 2026-12-21)
+
+T6e cut by the user at its start (2026-12-21): T6e1 the two dialogs M6 built for the town screen
+to host first (M6's T6a and T6b: the inbox's entries of 2026-12-16; design-m6 §6.31, §6.32), the
+market, the Tavern and the Castle Gate after. Read again whole: `town_screen_proc`'s case 6
+(0x5D36B4 to 0x5D3864, named `town_shipyard_click`), its building 21 case (0x5D3A10 to 0x5D3B05,
+the Conflux's `town_university_click` 0x5D3AEF) and `town_university_open` 0x5D2DA0.
+
+- **The Shipyard** (`town_shipyard_click`): the right flag the description (as every case); else
+  the screen's Exit set aside (0x200/5 with 0x4008: state 14, drawn disabled under the dialog:
+  recorded), 64 boats in use GENRLTXT 52 at (208, 40), else M6's dialog with the town's faction
+  (`shipyard_dialog_create`: its boat by faction, Build disabled for a current player not human
+  and below 1 000 gold or 10 wood, no treasury test before it), run modally and destroyed (the
+  screen under it restored by the dialog, no `town_screen_refresh`), `resource_bar_redraw`; Build:
+  `create_boat` at the town's spot for the viewing player, then `town_screen_show_build` with the
+  ship (20: its dissolve, flash and refresh; it clears Exit's 0x4008 at its end), then the price
+  taken and the bar redrawn; every path Exit's 0x4008 cleared and the switch's end (no click's
+  end, no hover). No owner, hero or spot test (TWN-QUIRK-19: the engine refuses an occupied spot;
+  the ship's click zone covers the dock's, so the click reaches the ship and does nothing).
+  **The engine's 64 boats are no limit** (ADV-QUIRK-32): GENRLTXT 52's box never shows in ours.
+- **The University** (`town_university_click`): `town_university_open`, then `resource_bar_redraw`
+  whatever it showed. The student: the visitor, else the garrison hero; a stack of the upper bar
+  selected (+0x12C equal to +0x11C) makes the garrison hero the student when there is one. No
+  hero: building 21's description by `message_box` style 1 at (−1, −1) with the picture 22 +
+  faction, 21 (the right press's box as an OK box, as §7.37's description boxes). Else
+  `university_dialog` with Fire, Air, Water and Earth Magic and the flag 1 (at (135, 206), the
+  Conflux's building), `university_dialog_run` (modal, no clock), destroyed. The engine's
+  `TownCommand::University { town, hero }` opens the decision (TWN-UNI-001), M6's dialog draws it.
+- **Another player's turn** (the inbox's 2026-12-11 entry): the Shipyard's Build disabled; the
+  University's changing controls disabled; a window over the screen dropped by
+  `town_play::Hosted::cancel`.
+- **Sounds:** the press sample (`button.wav`) of the boat dialog's Build and Cancel and of the
+  University's OK, Buy, Cancel and its box's OK (the ledger's `button_press` row, `h3_ui::press`
+  through M6's message box and `h3_map_view::university::Open::sounds`); the ship's show's
+  `buildtwn.82M` (the ledger's 0x5D6D35, `town_screen_show_build`); no other site (`exe.py sounds`:
+  none in the dialogs' functions nor in the two cases).
+
+### 7.66 The town's Shipyard and the Conflux's University recorded (M7 T6e1, 2026-12-21)
+
+Two situations (`castle-shipyard-poor`: `castle-shipyard`'s Castle with 5 wood; `conflux-university`:
+a Conflux with the Mage Guild and the Magic University, Red's Wizard on its entrance knowing Fire
+Magic at Basic, the visitor selected: the second hero's selection is the turn start's) and four
+sequences, each recorded twice with the same timeline (`ok`). The harness keeps the boat dialog's
+items as the services' (`service_over_items`) with its boat's frame apart (`boat`, not a picture:
+it steps every 100 ms) and its overdue step waited for as the Blacksmith's (`town_overdue`), the
+University's by `hero_over_items` (its ids share the town dialog's).
+
+- **`shipyard-build`** (`castle-shipyard`, `every = [[1300, 2600]]`: the ship's show): the dialog at
+  400 (box (235, 106), 329 × 388; `top boat`), the cursor kept (none set), the boat stepping at the
+  town's deadline as it was (450), then every 100 ms; Build's and Cancel's hovers in the status
+  line; Cancel's click at 900: the town at once (`top town`), the dialog's place restored, the
+  status line the hover at the click's point (GENRLTXT 508), the next step at the boat's
+  deadline. Again at 1 100, Build at 1 300: the town (`shown` with 20), `item 30720 14 4` (Exit
+  disabled in memory, drawn disabled since the click), the ship's show (the dissolve to 1 828, the
+  flash to 2 528), then `item 30720 6 4`, the bar's 10 wood and 19 000 gold, the hover at the
+  mouse, the steps due (2 678).
+- **`shipyard-poor`** (`castle-shipyard-poor`): Build disabled (state 12), its hover nothing, its
+  click nothing; Escape's release closes it with no hover (the status line the Shipyard's).
+- **`university`** (`conflux-university`, `seed = 1`): the dialog at 400 (`top university`, box
+  (135, 206), 465 × 388), no cursor of its own and no tick (the town's deadline kept); a right
+  press on Fire's icon `top message` with the default cursor (hidden: held), its release back;
+  Fire's click its box (`top message`, GENRLTXT 605), Enter's release back; Water's page (`top
+  university_buy`), Cancel; Air's page, Buy (Air learned: its bars' frames 0); OK's click at
+  2 200: the town, the overdue step at once (`due 2350`), the hover at the click's point (a
+  creature's "Select"), the bar's 18 000 gold.
+- **`university-none`** (`conflux-all`, no hero): the description's OK box at (240, 140),
+  320 × 320, `hallelem.def` frame 21; Enter.
+- **Sounds:** as §7.65 (the captures keep the volume 0).
+
+### 7.67 The town's Shipyard and the Conflux's University drawn (M7 T6e1, 2026-12-21)
+
+All four exact (44, 17, 25 and 8 screens), their digests in `timelines/drawn.txt`; the other 68
+drawn town sequences exact with the same digests.
+
+- **The model** (`town::sequence`): a click on the Shipyard (6, every faction's) asks `Ask::Shipyard`,
+  one on a Conflux's 21 with a student `Ask::University(bar)` (`Screen::student`, the read's
+  test), without one building 21's description box (`left_box`); both open a host's window
+  (`Window::Shipyard`, top `boat`; `Window::University`, top `university`) with the town's
+  procedure held and its deadline kept (`open_service`). The boat dialog moves the deadline as the
+  creature dialog's idle tick (100 ms or the lateness) and sets Exit disabled (drawn so, as the
+  hire's), through the ship's show too (`ship_shows`). What shows over the University is the
+  host's to tell (`Screen::window_top`: `university`, `university_buy`, `message` with the box's
+  default cursor and back). At their close (`window_closed`): the town again, a close by the
+  mouse's button the hover where it moved (`window_click`: a key none, recorded), the steps due;
+  Build's the ship's show (`ship_show`: `show_build` with 20 over the facts after it, the hall's
+  sizes, `item 30720 14 4`, at its end `6 4` and no hall's refresh, `Show::ship`).
+- **The hosts:** `town_play::shipyard` lays out M6's `h3_ui::shipyard` with the town's faction's boat
+  (its group 7's frames from the kit), `h3_map_view::shipyard::town`'s facts (the original's
+  price, Build by the viewer's treasury and the turn) as `town_play::Over::Shipyard` (its inputs
+  `Over::step_boat`, its boat `Over::tick` at each deadline move from its install, Build the
+  engine's `BuildBoat`). The replay (`town_frames`): Build through its engine game, the facts after
+  it play's (`keep_panel`, without `--engine` `keep_bars`), the price on its resource bar at the
+  show's end (`Screen::shows`); the University's `TownCommand::University` through its engine
+  game, `university_play::University` (its answers through `university_play::Answers`, the
+  session's or the engine game's), the sequence's inputs as the window's
+  (`university_inputs`), the cursor hidden under a held popup, the bar from the engine's treasury
+  at its close after a purchase.
+- **Sounds:** as §7.65; the ship's show plays the build's sample (`BUILD_SAMPLE` at its dissolve).
+
+### 7.68 The town's Shipyard and the Conflux's University in play (M7 T6e1, 2026-12-21)
+
+`town_play::Hosted` hosts both in place of `Notice::TownWindow` (`MCL-STUB-7` narrowed).
+
+- **The Shipyard:** `Ask::Shipyard` lays the dialog out from the view (the faction, the viewer's
+  treasury, `Fixed::waiting`: Build disabled on another player's turn) as an `Over`; Build sends
+  `TownCommand::BuildBoat` through the session (`Hosted::boat`; refused: closed as by Cancel), the
+  facts after it with the town's ship standing (the original's show builds 20 whatever the screen
+  query answers) given for the ship's show, the screen's own facts (the resource bar) its at the
+  show's end (`after_show`). At the screen's close the map puts the boat on the town's spot
+  (`TownAfter::boats`: the view's empty boats on tiles where the opening's had none,
+  `Loop::put_boats`; shown from the next draw).
+- **The University:** `Ask::University(bar)` sends `TownCommand::University { town, hero }` (the
+  student by the bar, `Bars::heroes`), M6's `university_play::University` laid out from the
+  engine's decision; its inputs the window's while it shows (`university_input`, the model given
+  the mouse's point and whether a button closed it), `Screen::window_top` told at each change of
+  what shows; at its close after a purchase the screen's facts the view's (the resource bar,
+  0x5D3B00). **On another player's turn it opens nothing** (`MCL-STUB-208`: play lays the dialog
+  out from the engine's decision, which only the command opens).
+- **The play games** (release build): `town-shipyard.window.txt` on `castle-shipyard` (the dialog,
+  Build's hover, Cancel, Build: the ship's show and 19 000 gold, 10 wood; the ship over the dock, a
+  click there nothing; the map with the boat on the town's spot): read back 42 of 42 frames
+  exact, afresh 50 of 50, headless 43 of 43; `town-university.window.txt` on `conflux-university`
+  (the dialog, Fire's box, Water's page and Cancel, Air bought, OK: 18 000 gold): 42 of 42, 51 of
+  51, 44 of 44.
+- **Tests:** `play::tests::play_s_town_screen_hosts_the_shipyard_and_the_university`
+  (installation-gated): the boat stepped at a tick, Build taken (1 000 gold, 10 wood, a boat more
+  in the view); the University's box, Buy (2 000 gold), OK, its press samples; on another
+  player's turn the ship over the dock (no dialog) and the University not opened. The model's
+  `the_shipyard_s_*` (hall tests), `the_university_s_*` and `without_a_student_*` (windows tests),
+  `shipyard`'s `a_towns_dialog_*`, `town_after`'s `a_boat_the_screen_built_is_put_on_the_map`,
+  `university`'s `top`.
+- **Sounds:** as §7.65: Build's and Cancel's presses (`Over::sounds`: the dialog's message box's),
+  the University's (`University::sounds`), the ship's show's `buildtwn` (the model's `started`).

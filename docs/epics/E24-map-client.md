@@ -430,8 +430,14 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   the reviewers and their fixes **done** 2026-12-16 (the log's "M7 T8", design §7.62: four
   reviewers, 25 findings, six fixers; `MCL-STUB-206`, `-207`); the checkpoint **done** 2026-12-16
   (the kit `m7a`, the review list read with the user) and its fixes **T8b done** 2026-12-16/17
-  (the log's "M7 T8b", design §7.63); left: R6 (the town lane's query), R8 (a), the kit `m7b`
-  (M7 open until it passes, the user). Done tasks in
+  (the log's "M7 T8b", design §7.63); the kit `m7b`'s hand test and its fixes **T8c done**
+  2026-12-21 (the log's "M7 T8c", design §7.64: a walked-in town's quick close keeps the town's
+  track, a hero in and out of the garrison on one screen faces right); T6e cut by the user at its
+  start (2026-12-21): T6e1 the town's Shipyard and the Conflux's University **done** 2026-12-21
+  (the log's "M7 T6e1", design §7.65 to §7.68: four recordings exact, both play games exact,
+  `MCL-STUB-208` the University on another player's turn); left: R6 (the town lane's query), R8
+  (a), T6e's market, Tavern and Castle Gate, a last kit (M7 open until T6e is done and the kit
+  passes, the user). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
   and opens each window through play, every command the engine's; no client table for a fact

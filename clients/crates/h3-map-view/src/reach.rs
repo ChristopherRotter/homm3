@@ -65,7 +65,9 @@ use h3_protocol::wire::game::{Moves, Pos as WirePos, ThievesGuild};
 use h3_ui::message::MessageBox;
 
 use crate::finds::HeroShown;
-use crate::live::{Arrow, Drawn, HeroStatus, KingdomHero, KingdomTown, Stack, TownStatus};
+use crate::live::{
+    Arrow, Drawn, HeroStatus, KingdomHero, KingdomTown, LiveBoat, Stack, TownStatus,
+};
 use crate::notice::Notice;
 use crate::timeline::{self, Answer, LevelBox, SeenHero};
 
@@ -313,6 +315,10 @@ pub struct TownAfter {
     /// (`crate::timeline::Loop::dialog_gone`); none at a town screen's close or a hero screen's
     /// without a dismissal.
     pub dismissed: Option<u8>,
+    /// The empty boats the screen built (E24 M7 T6e1, design-m7 §7.68: the town's Shipyard's
+    /// `create_boat` on the town's spot): the view's after it not in its before, put on the map
+    /// at the close (the view's next draw shows them, as a map Shipyard's).
+    pub boats: Vec<LiveBoat>,
 }
 
 impl Hosted {

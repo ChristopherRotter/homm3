@@ -62,6 +62,7 @@ use crate::town::{load_table, load_town_layout};
 use crate::town_play;
 use crate::town_play::levels::{Done, Level, Shown};
 use crate::town_screen::Kit;
+use crate::university_play::{self, University};
 
 /// The command's options.
 #[derive(Debug, PartialEq, Eq)]
@@ -1173,6 +1174,12 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     // A hire over the screen (E24 M7 T5c2) and the one laid out for the click that asked it.
     let mut hire: Option<windows::Hire> = None;
     let mut pending_hire: Option<windows::Hire> = None;
+    // The Magic University's dialog over the screen (E24 M7 T6e1) with the treasury at its
+    // opening, and the one laid out for the click that asked it.
+    let mut university: Option<(University<'_>, [i32; 7])> = None;
+    let mut pending_university: Option<(University<'_>, [i32; 7])> = None;
+    // The treasury the Shipyard's boat left, shown once the ship's show ended (E24 M7 T6e1).
+    let mut bar_after_show: Option<[i32; 7]> = None;
     for t in 1..=ms {
         let here: Vec<Timed> = inputs.iter().filter(|i| i.at == t).copied().collect();
         // A hire over the screen takes the millisecond's inputs, the screen the mouse's point and
@@ -1249,6 +1256,50 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 }
                 hire = None;
                 screen.window_closed(t, took).map_err(|e| e.to_string())?;
+            }
+        } else if let Some((open, before)) = university.as_mut() {
+            // The Magic University's dialog (E24 M7 T6e1) takes the millisecond's inputs, the
+            // screen the mouse's point; its answers the engine game's; what shows topmost told
+            // to the screen; at its close the resource bar from the engine's treasury.
+            screen.play(&here, t).map_err(|e| e.to_string())?;
+            let engine = engine.as_mut().ok_or("a University without the engine")?;
+            let mut closed = false;
+            for timed in &here {
+                let top = open.top();
+                for given in university_inputs(timed.input) {
+                    open.input(engine, &given, u64::from(t));
+                }
+                // Its lines are play's report's; a refusal shows in the frames.
+                let _ = open.report();
+                let (changed, shown) = (open.changed(), open.top());
+                closed = open.closed().is_some();
+                if closed {
+                    break;
+                }
+                if shown != top {
+                    screen.window_top(t, shown);
+                } else if changed {
+                    screen.window_changed(t);
+                }
+            }
+            if closed {
+                if open.bought() {
+                    let paid = charged(treasury_now, (*before, engine.treasury()))?;
+                    treasury_now = Some(paid);
+                    let shown_bar = panels::resource_bar_of(
+                        &layout,
+                        0,
+                        Some(&paid),
+                        date,
+                        &texts,
+                        Bugs::Original,
+                    );
+                    bar_draws = layout
+                        .resource_bar
+                        .draws(&shown_bar, &layout.player_palette);
+                }
+                university = None;
+                screen.window_closed(t, false).map_err(|e| e.to_string())?;
             }
         } else if let Some(shown_hero) = hero_screen.as_mut() {
             // The hero screen over the screen (E24 M7 T6d3) takes the millisecond's inputs, the
@@ -1332,44 +1383,81 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                                     command: TownCommand::Upgrade { .. }
                                 }
                             );
-                            let refused = engine.apply(command)?;
-                            // The Upgrade's price paid on the treasury shown, the resource bar
-                            // drawn again (E24 M7 T6d3: `resource_bar_redraw` before the click's
-                            // end, 0x5F4DFB's caller).
-                            if upgrade {
-                                if let Some(why) = &refused {
-                                    notes.push(format!(
-                                        "at {t} ms the engine refused the upgrade: {why}"
-                                    ));
+                            let boat = matches!(
+                                command,
+                                GameCommand::Town {
+                                    command: TownCommand::BuildBoat { .. }
                                 }
-                                let paid = charged(treasury_now, (before, engine.treasury()))?;
-                                treasury_now = Some(paid);
-                                let shown_bar = panels::resource_bar_of(
-                                    &layout,
-                                    0,
-                                    Some(&paid),
-                                    date,
-                                    &texts,
-                                    Bugs::Original,
-                                );
-                                bar_draws = layout
-                                    .resource_bar
-                                    .draws(&shown_bar, &layout.player_palette);
-                            }
-                            if options.engine {
+                            );
+                            let refused = engine.apply(command)?;
+                            // The Shipyard's Build (E24 M7 T6e1): the ship's show over the facts
+                            // after it (play's, the panel as the load drew it; without `--engine`
+                            // the bars as before, a build's), its price on the resource bar at
+                            // the show's end; refused, closed as by Cancel.
+                            if boat {
                                 if let Some(why) = refused {
                                     notes.push(format!(
-                                        "at {t} ms the engine refused the window's: {why}"
+                                        "at {t} ms the engine refused the boat: {why}"
                                     ));
+                                    false
+                                } else {
+                                    let paid = charged(treasury_now, (before, engine.treasury()))?;
+                                    treasury_now = Some(paid);
+                                    bar_after_show = Some(paid);
+                                    let after = engine.facts(given, &battle_tables)?;
+                                    let mut ours =
+                                        played(&after, Some(engine.place), shown.len(), notes)?;
+                                    let before = shown.last().ok_or("no facts shown")?;
+                                    ours.keep_panel(before);
+                                    if !options.engine {
+                                        ours.keep_bars(before);
+                                    }
+                                    let music = kit.music(ours.faction).to_owned();
+                                    let link = chain.push((ours, music));
+                                    shown.push(&link.item.0);
+                                    screen.give(town_of(&mut kit, &link.item, &towns)?);
+                                    true
                                 }
-                                let after = engine.facts(given, &battle_tables)?;
-                                let ours = played(&after, Some(engine.place), shown.len(), notes)?;
-                                let music = kit.music(ours.faction).to_owned();
-                                let link = chain.push((ours, music));
-                                shown.push(&link.item.0);
-                                screen.give(town_of(&mut kit, &link.item, &towns)?);
+                            } else {
+                                // The Upgrade's price paid on the treasury shown, the resource bar
+                                // drawn again (E24 M7 T6d3: `resource_bar_redraw` before the click's
+                                // end, 0x5F4DFB's caller).
+                                if upgrade {
+                                    if let Some(why) = &refused {
+                                        notes.push(format!(
+                                            "at {t} ms the engine refused the upgrade: {why}"
+                                        ));
+                                    }
+                                    let paid = charged(treasury_now, (before, engine.treasury()))?;
+                                    treasury_now = Some(paid);
+                                    let shown_bar = panels::resource_bar_of(
+                                        &layout,
+                                        0,
+                                        Some(&paid),
+                                        date,
+                                        &texts,
+                                        Bugs::Original,
+                                    );
+                                    bar_draws = layout
+                                        .resource_bar
+                                        .draws(&shown_bar, &layout.player_palette);
+                                }
+                                if options.engine {
+                                    if let Some(why) = refused {
+                                        notes.push(format!(
+                                            "at {t} ms the engine refused the window's: {why}"
+                                        ));
+                                    }
+                                    let after = engine.facts(given, &battle_tables)?;
+                                    let ours =
+                                        played(&after, Some(engine.place), shown.len(), notes)?;
+                                    let music = kit.music(ours.faction).to_owned();
+                                    let link = chain.push((ours, music));
+                                    shown.push(&link.item.0);
+                                    screen.give(town_of(&mut kit, &link.item, &towns)?);
+                                }
+                                true
                             }
-                            true
                         }
                     };
                 // A disabled Upgrade left on the screen at the close (E24 M7 T6d3) until the
@@ -1382,6 +1470,12 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 screen.window_closed(t, took).map_err(|e| e.to_string())?;
                 remains =
                     (!left.is_empty() && screen.deadline() == deadline).then_some((left, deadline));
+            }
+            // The Shipyard's boat stepped as the deadline moves (E24 M7 T6e1).
+            if let Some(window) = over.as_mut()
+                && window.tick(screen.deadline())
+            {
+                screen.window_changed(t);
             }
             // The dialog's creature stepped at its tick (E24 M7 T6d3).
             if let (Some(window), Some((steps, seen))) = (over.as_mut(), creature.as_mut())
@@ -1482,6 +1576,20 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     Ask::Transformer(_) => {
                         let facts = engine.transformer(&battle_tables)?;
                         screen.give_window(Given::Transformer(facts));
+                        continue;
+                    }
+                    // The Shipyard's boat dialog (E24 M7 T6e1): M6's with the town's faction, Build
+                    // by the treasury as the screen shows it.
+                    Ask::Shipyard => {
+                        let treasury = treasury_now.ok_or("no treasury kept")?;
+                        let town = engine.town_at(entry.town)?;
+                        let laid = (&treasury, false);
+                        pending = Some(Some(town_play::shipyard(
+                            &mut kit,
+                            (faction, town),
+                            laid,
+                            0,
+                        )?));
                         continue;
                     }
                     // The Transformer's work at its Cancel (E24 M7 T6a4): play's engine commands
@@ -1627,6 +1735,33 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     let still = stills.get(screen.taken()).ok_or("no kept part shown")?;
                     bars.heroes = heroes::bar_heroes(&view, still);
                 }
+                // The Magic University (E24 M7 T6e1): the engine's `University` for the bar's
+                // hero, M6's dialog of its decision.
+                if let Ask::University(bar) = ask {
+                    let hero = heroes::of_bar(bars.heroes, bar).ok_or("no student")?;
+                    let command = GameCommand::Town {
+                        command: TownCommand::University {
+                            town: bars.town,
+                            hero,
+                        },
+                    };
+                    if let Some(why) = engine.apply(command)? {
+                        notes.push(format!(
+                            "at {t} ms the engine refused the University: {why}"
+                        ));
+                        continue;
+                    }
+                    let fixed = university_play::Fixed {
+                        layout: &layout,
+                        archives: &archives,
+                        catalogue: &texts,
+                        player: 0,
+                        bugs: Bugs::Original,
+                    };
+                    let before = engine.treasury();
+                    pending_university = Some((University::open(&*engine, fixed)?, before));
+                    continue;
+                }
                 // The portrait's hero screen (E24 M7 T6d3), laid out from the engine's view.
                 if let Ask::Hero(bar) = ask {
                     let hero = heroes::of_bar(bars.heroes, bar);
@@ -1687,6 +1822,17 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 screen.give(town_of(&mut kit, &link.item, &towns)?);
             }
             screen.play(&inputs, t).map_err(|e| e.to_string())?;
+            // The resource bar after the Shipyard's boat, at the ship's show's end (E24 M7 T6e1:
+            // its price taken then, 0x5D37C9 to 0x5D3813).
+            if !screen.shows()
+                && let Some(paid) = bar_after_show.take()
+            {
+                let shown_bar =
+                    panels::resource_bar_of(&layout, 0, Some(&paid), date, &texts, Bugs::Original);
+                bar_draws = layout
+                    .resource_bar
+                    .draws(&shown_bar, &layout.player_palette);
+            }
             // The resource bar after the Blacksmith's purchase, at its box's close (0x5D394F).
             if bar_after_box && screen.popup.is_none() && screen.window_open().is_none() {
                 bar_after_box = false;
@@ -1743,14 +1889,25 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 let given = (&layout, &texts);
                 let laid = (name.as_str(), class, portrait.as_str());
                 level_up = Some(Shown::open(&mut kit, given, &up, laid, 0)?);
+            } else if screen.window() == Some(Window::University) && university.is_none() {
+                match pending_university.take() {
+                    Some(opened) => university = Some(opened),
+                    None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
+                }
             } else if screen.window() == Some(Window::Hero) && hero_screen.is_none() {
                 match pending_hero.take() {
                     Some(opened) => hero_screen = Some(opened),
                     None => screen.window_closed(t, false).map_err(|e| e.to_string())?,
                 }
-            } else if screen.window().is_some() && over.is_none() && hire.is_none() {
+            } else if screen.window().is_some()
+                && over.is_none()
+                && hire.is_none()
+                && university.is_none()
+            {
                 match pending.take().flatten() {
-                    Some(window) => {
+                    Some(mut window) => {
+                        // The Shipyard's boat's steps from the deadline as it opens (E24 M7 T6e1).
+                        window.tick(screen.deadline());
                         let at = (screen.generator(), screen.deadline());
                         creature = town_play::creature_steps(&window, &mut kit, at)?;
                         over = Some(window);
@@ -1781,6 +1938,10 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             remains = None;
         }
         let window = match (&over, &hire, &hero_screen, &level_up) {
+            // The Magic University's (E24 M7 T6e1).
+            (None, None, None, None) if university.is_some() => (university.as_mut())
+                .map(|(open, _)| open.draws())
+                .unwrap_or_default(),
             (Some(o), ..) => o.draws(&layout.player_palette),
             (None, Some(h), ..) => h.draws(&layout.player_palette),
             (None, None, Some(h), _) => h.draws(&layout.player_palette),
@@ -1802,7 +1963,9 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         };
         // A still's cursor at its kept pointer (the box's own: the mouse moved over it).
         let at = options.still.as_ref().map(|shot| shot.pointer);
-        if let Some((cursor, [cx, cy])) = kit.cursor(&screen) {
+        // None under the University's held popup (E24 M7 T6e1: a held box hides the mouse).
+        let held = (university.as_ref()).is_some_and(|(open, _)| open.hides_cursor());
+        if let Some((cursor, [cx, cy])) = kit.cursor(&screen).filter(|_| !held) {
             let [cx, cy] = at.unwrap_or([cx, cy]);
             cursor.draw(&mut pixels, cx, cy);
         }
@@ -1835,6 +1998,33 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     Ok(format!(
         "as recorded to {until} ms; {written} frames{notes}"
     ))
+}
+
+/// The window's inputs of a sequence's `input` for the Magic University's dialog (E24 M7 T6e1,
+/// `university_play::University::input`'s): a click the left button's press then release, a
+/// right press the move then the right button's.
+fn university_inputs(input: Input) -> Vec<crate::dialogs::Input> {
+    use h3_sdl::{Event, Key as SdlKey};
+    let event = |e: Event| crate::dialogs::Input::Event(e, None);
+    let click = |down: bool, [x, y]: [i32; 2]| event(Event::Click { down, at: (x, y) });
+    let pointer = |[x, y]: [i32; 2]| event(Event::Pointer(Some((x, y))));
+    let key = |k: Key| match k {
+        Key::Return => Some(SdlKey::Return),
+        Key::Escape => Some(SdlKey::Escape),
+        _ => None,
+    };
+    match input {
+        Input::Pointer(point) => vec![pointer(point)],
+        Input::Click(point) => vec![click(true, point), click(false, point)],
+        Input::Press(point) => vec![click(true, point)],
+        Input::Release(point) => vec![click(false, point)],
+        Input::RightPress(point) => vec![pointer(point), event(Event::Key(SdlKey::RightButton))],
+        Input::RightRelease(point) => {
+            vec![pointer(point), event(Event::KeyUp(SdlKey::RightButton))]
+        }
+        Input::KeyDown(k) => key(k).map(|k| event(Event::Key(k))).into_iter().collect(),
+        Input::KeyUp(k) => key(k).map(|k| event(Event::KeyUp(k))).into_iter().collect(),
+    }
 }
 
 mod heroes;

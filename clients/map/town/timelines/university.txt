@@ -1,0 +1,462 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 1 1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0
+0 hovered -1
+0 list 0 0
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 8d2c9657df66587f
+150 top town 64372c
+150 counters 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+150 items 100:6:0 101:2:0 102:2:0 103:2:0 104:2:0 105:2:0 106:2:0 107:2:0 108:2:-1 109:2:-1 110:2:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:2:-1 123:2:1 124:6:-1 125:2:1 126:6:30 127:6:32 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:6:-1 134:6:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:16 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:18 156:4:0 157:4:0 158:6:0 159:6:0 160:6:-1 163:4:1 164:2:0 165:2:0 166:2:0 167:2:0 168:2:0 169:2:0 170:2:0 171:2:0 172:2:-1 173:2:-1 174:2:-1 175:2:-1 176:2:-1 177:2:-1 178:2:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 0
+150 label 109 0
+150 label 110 0
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 33
+150 label 134 3
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 500
+150 label 1001 20
+150 label 1002 10
+150 label 1003 20
+150 label 1004 10
+150 label 1005 10
+150 label 1006 10
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 2e58108450c11786
+250 screen 0 0 800 600 91790332b18c360d
+250 cursor 1 0 232 470
+250 due 300
+250 counters 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+300 screen 685 184 726 252 3aacb2a16b19a9cc
+300 due 450
+300 counters 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+400 screen 135 206 608 600 09befb38bb65c931
+400 top university 643bd8
+400 over 135 206 465 388
+400 over-item 100 6 -1
+400 over-item 101 6 -1 [OBJNAMES:104]
+400 over-item 102 6 21
+400 over-item 103 6 -1 [GENRLTXT:604]
+400 over-item 104 6 -1
+400 over-item 105 6 0
+400 over-item 106 6 0
+400 over-item 107 6 -1
+400 over-item 108 6 1
+400 over-item 109 6 1
+400 over-item 110 6 -1
+400 over-item 111 6 1
+400 over-item 112 6 1
+400 over-item 113 6 -1
+400 over-item 114 6 1
+400 over-item 115 6 1
+400 over-item 116 6 -1
+400 over-item 117 0 -1
+400 over-item 118 0 -1
+400 over-item 119 0 -1
+400 over-item 120 0 -1 [SKILLLEV:0]
+400 over-item 121 0 -1
+400 over-item 122 0 6
+400 over-item 123 0 -1 2000
+400 over-item 124 0 -1
+400 over-item 125 0 -1
+400 over-item 126 6 -1
+400 over-item 65535 6 -1 [SSTRAITS:16]
+400 over-picture resource.def 6
+400 over-picture univcolr.def 1
+400 over-picture univcolr.def 1
+400 over-picture univcolr.def 1
+400 over-picture univcolr.def 1
+400 over-picture univcolr.def 1
+400 over-picture univcolr.def 1
+400 over-picture univcolr.def 0
+400 over-picture univcolr.def 0
+400 over-picture hallelem.def 21
+429 screen 194 224 242 488 53adf58190b94584
+429 cursor 1 0 194 224
+600 screen 263 571 470 584 598b1eed47362587
+600 over 135 206 465 388
+600 over-item 100 6 -1
+600 over-item 101 6 -1 [OBJNAMES:104]
+600 over-item 102 6 21
+600 over-item 103 6 -1 [GENRLTXT:604]
+600 over-item 104 6 -1
+600 over-item 105 6 0
+600 over-item 106 6 0
+600 over-item 107 6 -1
+600 over-item 108 6 1
+600 over-item 109 6 1
+600 over-item 110 6 -1
+600 over-item 111 6 1
+600 over-item 112 6 1
+600 over-item 113 6 -1
+600 over-item 114 6 1
+600 over-item 115 6 1
+600 over-item 116 6 -1
+600 over-item 117 0 -1
+600 over-item 118 0 -1
+600 over-item 119 0 -1
+600 over-item 120 0 -1 [SKILLLEV:0]
+600 over-item 121 0 -1
+600 over-item 122 0 6
+600 over-item 123 0 -1 2000
+600 over-item 124 0 -1
+600 over-item 125 0 -1
+600 over-item 126 6 -1 [GENRLTXT:608]
+600 over-item 65535 6 -1 [SSTRAITS:16]
+600 over-picture resource.def 6
+600 over-picture univcolr.def 1
+600 over-picture univcolr.def 1
+600 over-picture univcolr.def 1
+600 over-picture univcolr.def 1
+600 over-picture univcolr.def 1
+600 over-picture univcolr.def 1
+600 over-picture univcolr.def 0
+600 over-picture univcolr.def 0
+600 over-picture hallelem.def 21
+627 screen 194 224 324 480 7acb05c4942623c9
+627 cursor 1 0 314 462
+700 screen 240 204 568 584 829572c79d8ec425
+700 top message 63db40
+700 cursor 0 0 210 462
+700 over 240 204 320 192
+700 over-item 1 6 -1 [other: 1 characters][SKILLLEV:0] [SSTRAITS:16][other: 1 characters][SKILLLEV:0] [SSTRAITS:16][other: 53 characters]
+700 over-item 200 6 -1
+700 over-item 201 6 -1
+700 over-item 202 6 -1
+700 over-item 203 6 -1
+700 over-item 204 6 -1
+700 over-item 205 6 -1
+700 over-item 206 6 -1
+700 over-item 207 6 -1
+700 over-item 208 6 -1
+700 over-item 209 6 -1
+700 over-item 210 6 -1
+700 over-item 211 6 -1
+700 over-item 212 6 -1
+700 over-item 213 6 -1
+800 screen 210 204 568 480 ab06ac90098e869d
+800 top university 643bd8
+800 cursor 1 0 210 462
+800 over 135 206 465 388
+800 over-item 100 6 -1
+800 over-item 101 6 -1 [OBJNAMES:104]
+800 over-item 102 6 21
+800 over-item 103 6 -1 [GENRLTXT:604]
+800 over-item 104 6 -1
+800 over-item 105 6 0
+800 over-item 106 6 0
+800 over-item 107 6 -1
+800 over-item 108 6 1
+800 over-item 109 6 1
+800 over-item 110 6 -1
+800 over-item 111 6 1
+800 over-item 112 6 1
+800 over-item 113 6 -1
+800 over-item 114 6 1
+800 over-item 115 6 1
+800 over-item 116 6 -1
+800 over-item 117 0 -1
+800 over-item 118 0 -1
+800 over-item 119 0 -1
+800 over-item 120 0 -1 [SKILLLEV:0]
+800 over-item 121 0 -1
+800 over-item 122 0 6
+800 over-item 123 0 -1 2000
+800 over-item 124 0 -1
+800 over-item 125 0 -1
+800 over-item 126 6 -1 [GENRLTXT:605]
+800 over-item 65535 6 -1 [SSTRAITS:16]
+800 over-picture resource.def 6
+800 over-picture univcolr.def 1
+800 over-picture univcolr.def 1
+800 over-picture univcolr.def 1
+800 over-picture univcolr.def 1
+800 over-picture univcolr.def 1
+800 over-picture univcolr.def 1
+800 over-picture univcolr.def 0
+800 over-picture univcolr.def 0
+800 over-picture hallelem.def 21
+1000 screen 211 204 568 479 fc2dab4dc976a133
+1000 top message 63db40
+1000 cursor 0 0 210 462
+1000 over 240 204 320 192
+1000 over-item 1 6 -1 [GENRLTXT:605]
+1000 over-item 200 6 -1
+1000 over-item 201 6 -1
+1000 over-item 202 6 -1
+1000 over-item 203 6 -1
+1000 over-item 204 6 -1
+1000 over-item 205 6 -1
+1000 over-item 206 6 -1
+1000 over-item 207 6 -1
+1000 over-item 208 6 -1
+1000 over-item 209 6 -1
+1000 over-item 210 6 -1
+1000 over-item 211 6 -1
+1000 over-item 212 6 -1
+1000 over-item 213 6 -1
+1000 over-item 30722 6 -1
+1000 over-item 30822 6 -1
+1200 screen 368 335 432 365 0fcd66fba42715e7
+1200 over 240 204 320 192
+1200 over-item 1 6 -1 [GENRLTXT:605]
+1200 over-item 200 6 -1
+1200 over-item 201 6 -1
+1200 over-item 202 6 -1
+1200 over-item 203 6 -1
+1200 over-item 204 6 -1
+1200 over-item 205 6 -1
+1200 over-item 206 6 -1
+1200 over-item 207 6 -1
+1200 over-item 208 6 -1
+1200 over-item 209 6 -1
+1200 over-item 210 6 -1
+1200 over-item 211 6 -1
+1200 over-item 212 6 -1
+1200 over-item 213 6 -1
+1200 over-item 30722 7 -1
+1200 over-item 30822 6 -1
+1250 screen 211 204 568 479 ab06ac90098e869d
+1250 top university 643bd8
+1250 cursor 1 0 210 462
+1250 over 135 206 465 388
+1250 over-item 100 6 -1
+1250 over-item 101 6 -1 [OBJNAMES:104]
+1250 over-item 102 6 21
+1250 over-item 103 6 -1 [GENRLTXT:604]
+1250 over-item 104 6 -1
+1250 over-item 105 6 0
+1250 over-item 106 6 0
+1250 over-item 107 6 -1
+1250 over-item 108 6 1
+1250 over-item 109 6 1
+1250 over-item 110 6 -1
+1250 over-item 111 6 1
+1250 over-item 112 6 1
+1250 over-item 113 6 -1
+1250 over-item 114 6 1
+1250 over-item 115 6 1
+1250 over-item 116 6 -1
+1250 over-item 117 0 -1
+1250 over-item 118 0 -1
+1250 over-item 119 0 -1
+1250 over-item 120 0 -1 [SKILLLEV:0]
+1250 over-item 121 0 -1
+1250 over-item 122 0 6
+1250 over-item 123 0 -1 2000
+1250 over-item 124 0 -1
+1250 over-item 125 0 -1
+1250 over-item 126 6 -1 [GENRLTXT:605]
+1250 over-item 65535 6 -1 [SSTRAITS:16]
+1250 over-picture resource.def 6
+1250 over-picture univcolr.def 1
+1250 over-picture univcolr.def 1
+1250 over-picture univcolr.def 1
+1250 over-picture univcolr.def 1
+1250 over-picture univcolr.def 1
+1250 over-picture univcolr.def 1
+1250 over-picture univcolr.def 0
+1250 over-picture univcolr.def 0
+1250 over-picture hallelem.def 21
+1400 screen 143 214 592 584 fcec6544d14cd318
+1400 top university_buy 643bd8
+1400 over 135 206 465 388
+1400 over-item 100 0 -1
+1400 over-item 101 0 -1 [OBJNAMES:104]
+1400 over-item 102 0 21
+1400 over-item 103 0 -1 [GENRLTXT:604]
+1400 over-item 104 0 -1
+1400 over-item 105 0 0
+1400 over-item 106 0 0
+1400 over-item 107 0 -1
+1400 over-item 108 0 1
+1400 over-item 109 0 1
+1400 over-item 110 0 -1
+1400 over-item 111 0 1
+1400 over-item 112 0 1
+1400 over-item 113 0 -1
+1400 over-item 114 0 1
+1400 over-item 115 0 1
+1400 over-item 116 0 -1
+1400 over-item 117 6 -1
+1400 over-item 118 6 -1 [SSTRAITS:18]
+1400 over-item 119 6 -1
+1400 over-item 120 6 -1 [SKILLLEV:0]
+1400 over-item 121 6 -1 [GENRLTXT:609]
+1400 over-item 122 6 6
+1400 over-item 123 6 -1 2000
+1400 over-item 124 6 -1
+1400 over-item 125 6 -1
+1400 over-item 126 6 -1
+1400 over-item 65535 0 -1 [SSTRAITS:16]
+1400 over-picture resource.def 6
+1400 over-picture univcolr.def 1
+1400 over-picture univcolr.def 1
+1400 over-picture univcolr.def 1
+1400 over-picture univcolr.def 1
+1400 over-picture univcolr.def 1
+1400 over-picture univcolr.def 1
+1400 over-picture univcolr.def 0
+1400 over-picture univcolr.def 0
+1400 over-picture hallelem.def 21
+1419 screen 210 462 428 480 e11939fff7d722de
+1419 cursor 1 0 418 462
+1600 screen 143 214 592 565 5bb96f065046ba66
+1600 top university 643bd8
+1600 over 135 206 465 388
+1600 over-item 100 6 -1
+1600 over-item 101 6 -1 [OBJNAMES:104]
+1600 over-item 102 6 21
+1600 over-item 103 6 -1 [GENRLTXT:604]
+1600 over-item 104 6 -1
+1600 over-item 105 6 0
+1600 over-item 106 6 0
+1600 over-item 107 6 -1
+1600 over-item 108 6 1
+1600 over-item 109 6 1
+1600 over-item 110 6 -1
+1600 over-item 111 6 1
+1600 over-item 112 6 1
+1600 over-item 113 6 -1
+1600 over-item 114 6 1
+1600 over-item 115 6 1
+1600 over-item 116 6 -1
+1600 over-item 117 0 -1
+1600 over-item 118 0 -1 [SSTRAITS:18]
+1600 over-item 119 0 -1
+1600 over-item 120 0 -1 [SKILLLEV:0]
+1600 over-item 121 0 -1 [GENRLTXT:609]
+1600 over-item 122 0 6
+1600 over-item 123 0 -1 2000
+1600 over-item 124 0 -1
+1600 over-item 125 0 -1
+1600 over-item 126 6 -1
+1600 over-item 65535 6 -1 [SSTRAITS:16]
+1600 over-picture resource.def 6
+1600 over-picture univcolr.def 1
+1600 over-picture univcolr.def 1
+1600 over-picture univcolr.def 1
+1600 over-picture univcolr.def 1
+1600 over-picture univcolr.def 1
+1600 over-picture univcolr.def 1
+1600 over-picture univcolr.def 0
+1600 over-picture univcolr.def 0
+1600 over-picture hallelem.def 21
+1617 screen 418 462 428 540 282e3034b1329c08
+1617 cursor 1 0 418 522
+1800 screen 143 214 592 565 b766bb7be3d12a5c
+1800 top university_buy 643bd8
+1800 over 135 206 465 388
+1800 over-item 100 0 -1
+1800 over-item 101 0 -1 [OBJNAMES:104]
+1800 over-item 102 0 21
+1800 over-item 103 0 -1 [GENRLTXT:604]
+1800 over-item 104 0 -1
+1800 over-item 105 0 0
+1800 over-item 106 0 0
+1800 over-item 107 0 -1
+1800 over-item 108 0 1
+1800 over-item 109 0 1
+1800 over-item 110 0 -1
+1800 over-item 111 0 1
+1800 over-item 112 0 1
+1800 over-item 113 0 -1
+1800 over-item 114 0 1
+1800 over-item 115 0 1
+1800 over-item 116 0 -1
+1800 over-item 117 6 -1
+1800 over-item 118 6 -1 [SSTRAITS:17]
+1800 over-item 119 6 -1
+1800 over-item 120 6 -1 [SKILLLEV:0]
+1800 over-item 121 6 -1 [GENRLTXT:609]
+1800 over-item 122 6 6
+1800 over-item 123 6 -1 2000
+1800 over-item 124 6 -1
+1800 over-item 125 6 -1
+1800 over-item 126 6 -1
+1800 over-item 65535 0 -1 [SSTRAITS:16]
+1800 over-picture resource.def 6
+1800 over-picture univcolr.def 1
+1800 over-picture univcolr.def 1
+1800 over-picture univcolr.def 1
+1800 over-picture univcolr.def 1
+1800 over-picture univcolr.def 1
+1800 over-picture univcolr.def 1
+1800 over-picture univcolr.def 0
+1800 over-picture univcolr.def 0
+1800 over-picture hallelem.def 21
+1815 screen 314 462 428 540 34c0cedd9219af43
+1815 cursor 1 0 314 462
+2000 screen 143 214 592 565 fdfd84d7c9d92f8d
+2000 top university 643bd8
+2000 over 135 206 465 388
+2000 over-item 100 6 -1
+2000 over-item 101 6 -1 [OBJNAMES:104]
+2000 over-item 102 6 21
+2000 over-item 103 6 -1 [GENRLTXT:604]
+2000 over-item 104 6 -1
+2000 over-item 105 6 0
+2000 over-item 106 6 0
+2000 over-item 107 6 -1
+2000 over-item 108 6 0
+2000 over-item 109 6 0
+2000 over-item 110 6 -1
+2000 over-item 111 6 1
+2000 over-item 112 6 1
+2000 over-item 113 6 -1
+2000 over-item 114 6 1
+2000 over-item 115 6 1
+2000 over-item 116 6 -1
+2000 over-item 117 0 -1
+2000 over-item 118 0 -1 [SSTRAITS:17]
+2000 over-item 119 0 -1
+2000 over-item 120 0 -1 [SKILLLEV:0]
+2000 over-item 121 0 -1 [GENRLTXT:609]
+2000 over-item 122 0 6
+2000 over-item 123 0 -1 2000
+2000 over-item 124 0 -1
+2000 over-item 125 0 -1
+2000 over-item 126 6 -1
+2000 over-item 65535 6 -1 [SSTRAITS:16]
+2000 over-picture resource.def 6
+2000 over-picture univcolr.def 1
+2000 over-picture univcolr.def 1
+2000 over-picture univcolr.def 1
+2000 over-picture univcolr.def 1
+2000 over-picture univcolr.def 0
+2000 over-picture univcolr.def 0
+2000 over-picture univcolr.def 0
+2000 over-picture univcolr.def 0
+2000 over-picture hallelem.def 21
+2013 screen 314 462 324 540 20fd83600217a5e6
+2013 cursor 1 0 314 522
+2200 screen 135 184 725 600 b5165bba199a7433
+2200 top town 64372c
+2200 due 2350
+2200 counters 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+2200 item 151 6 -1 [other: 6 characters][CRTRAITS:38.1][other: 10 characters]
+2200 item 1007 6 -1 18000
+2211 screen 314 522 376 552 5b0de29c0c048677
+2211 cursor 1 0 366 534
+2350 screen 682 184 726 255 3a802619feec6667
+2350 due 2500
+2350 counters 6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+2500 screen 682 184 726 255 1f3f940792402a70
+2500 due 2650
+2500 counters 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0

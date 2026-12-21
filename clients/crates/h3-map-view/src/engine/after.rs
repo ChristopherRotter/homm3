@@ -9,6 +9,10 @@
 //!   before, each drawn as a reveal draws a hero it never saw turn (its type's class, its owner's
 //!   colour, facing right: `hero_place` 0x4D7900 writes it so whatever the hero faced when it went
 //!   in, E24 M7 T8b), with the mouse-over's facts.
+//! - **The heroes placed again** (E24 M7 T8c, design-m7 §7.64, the hand test of kit `m7b`): a
+//!   hero the screen put on the map (a `Leave`'s or a `Swap`'s garrison hero, `placed`) that
+//!   stood on it at the opening too went in and came out (`hero_hide` 0x4D76E0, then
+//!   `hero_place`): both gone and come, so it faces right.
 //! - **The kingdom's heroes** in the view's hero list's order and **the towns' windows** in the
 //!   town list's, as a turn's panels are made (`super::panels::lists`): each hero's row (its
 //!   portrait, points, mana; never asleep: the engine has no sleep, the model keeps a standing
@@ -18,27 +22,29 @@
 //! - **The towns' pictures** (E24 M7 T4d2, §7.30): each town of the view whose picture by its fort
 //!   and Capitol (`super::town_drawn`, a start's) the screen changed, by its object in the art.
 //! - **The resources** (E24 M7 T4d2): the kingdom's after the screen (a build's cost spent).
+//! - **The boats** (E24 M7 T6e1): the empty boats the view after holds on tiles the view before
+//!   held none (the town's Shipyard's boat on its spot).
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_game::GameRuleset;
-use h3_protocol::wire::game::GameObservation;
+use h3_protocol::wire::game::{Boat as WireBoat, GameObservation};
 use toml::Table;
 
 use super::{Creatures, panels, played};
 use crate::art::MapArt;
-use crate::live::{Chosen, Drawn, Kingdom, TOWN_CLASS};
+use crate::live::{Chosen, Drawn, Kingdom, LiveBoat, TOWN_CLASS};
 use crate::reach::TownAfter;
 use crate::tables::TownArt;
 
 /// What the screen's moves changed between the views `before` (at its opening) and `after` (at
-/// its close) of the same viewer, on the map of the art `art` with the towns' pictures
-/// `town_art` (`[map.towns]`) and the client's picks' seed `picks` under `rules` (the module's
-/// documentation).
+/// its close) of the same viewer, the heroes it `placed` on the map by their ids (since E24 M7
+/// T8c), on the map of the art `art` with the towns' pictures `town_art` (`[map.towns]`) and
+/// the client's picks' seed `picks` under `rules` (the module's documentation).
 #[must_use]
 pub fn town_after(
-    (before, after): (&GameObservation, &GameObservation),
+    (before, after, placed): (&GameObservation, &GameObservation, &[u16]),
     (art, town_art): (&MapArt, &TownArt),
     picks: Option<u64>,
     (rules, creatures): (&GameRuleset, &Creatures),
@@ -56,15 +62,21 @@ pub fn town_after(
             .find(|i| i.id == id)
             .map(|i| u8::try_from(i.hero_type).unwrap_or(u8::MAX))
     };
+    // Placed again: on the map before and after, put there by the screen (hidden, then placed).
+    let again = |id: u16| placed.contains(&id) && mine(before, id) && mine(after, id);
     let gone = before
         .adventure
         .heroes
         .iter()
-        .filter(|h| h.owner == viewer && !mine(after, h.id))
+        .filter(|h| h.owner == viewer && (!mine(after, h.id) || again(h.id)))
         .filter_map(|h| type_of(before, h.id))
         .collect();
-    // Every hero the view before showed is known: those it did not are the come ones.
-    let mut known: Vec<u16> = before.adventure.heroes.iter().map(|h| h.id).collect();
+    // Every hero the view before showed is known but those placed again: those it did not are
+    // the come ones.
+    let mut known: Vec<u16> = (before.adventure.heroes.iter())
+        .map(|h| h.id)
+        .filter(|&id| !again(id))
+        .collect();
     let own: Vec<_> = after
         .adventure
         .heroes
@@ -104,7 +116,18 @@ pub fn town_after(
         pictures: pictures((before, after), art, town_art),
         resources: Some(kingdom.resources),
         dismissed: None,
+        boats: boats((before, after)),
     }
+}
+
+/// The empty boats of `after` on a tile where `before` had none (E24 M7 T6e1: the town's
+/// Shipyard's), as the map draws them.
+fn boats((before, after): (&GameObservation, &GameObservation)) -> Vec<LiveBoat> {
+    let was = |b: &&WireBoat| before.adventure.boats.iter().any(|o| o.tile == b.tile);
+    (after.adventure.boats.iter())
+        .filter(|b| !was(b))
+        .filter_map(played::live_boat)
+        .collect()
 }
 
 /// The towns of `after` whose picture (by their fort and Capitol, `town_art`'s) differs from

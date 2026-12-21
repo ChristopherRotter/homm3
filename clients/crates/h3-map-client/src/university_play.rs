@@ -32,7 +32,7 @@ use h3_map_view::batch::{self, Batch};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::university::{self, After, Answer, Child, Kit, Open};
-use h3_protocol::wire::game::{GameCommand, GameObservation};
+use h3_protocol::wire::game::{Answer as WireAnswer, GameCommand, GameObservation};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
@@ -69,6 +69,9 @@ pub(crate) struct University<'a> {
     /// The lines for play's report.
     pub lines: Vec<String>,
     heard: Vec<String>,
+    /// Whether a purchase was taken (E24 M7 T6e1: the town screen's resource bar drawn again
+    /// from the view's at its close, 0x5D3B00).
+    bought: bool,
 }
 
 /// The University's dialog hosted over play's map: the session its answers go through and the
@@ -88,9 +91,31 @@ fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<
     batch.add(&name, &data).map_err(|e| e.to_string())
 }
 
-/// The session's view.
-fn view(s: &dyn Session) -> Result<GameObservation, String> {
-    s.view().ok_or_else(|| "the session gives no view".into())
+/// What the dialog's answers go through (E24 M7 T6e1): play's session, the town screen's replay's
+/// engine game (`crate::town_frames`).
+pub(crate) trait Answers {
+    /// The view now.
+    ///
+    /// # Errors
+    /// None to give.
+    fn view_now(&self) -> Result<GameObservation, String>;
+
+    /// `answer` played at the host's `now`: its refusal, none when taken.
+    ///
+    /// # Errors
+    /// The session's own.
+    fn answer_now(&mut self, now: u64, answer: WireAnswer) -> Result<Option<String>, String>;
+}
+
+impl<S: Session + ?Sized> Answers for S {
+    fn view_now(&self) -> Result<GameObservation, String> {
+        self.view()
+            .ok_or_else(|| "the session gives no view".into())
+    }
+
+    fn answer_now(&mut self, now: u64, answer: WireAnswer) -> Result<Option<String>, String> {
+        self.answer(now, answer)
+    }
 }
 
 impl<'a> University<'a> {
@@ -99,8 +124,8 @@ impl<'a> University<'a> {
     ///
     /// # Errors
     /// No view, no University in it, or an asset that does not decode.
-    pub(crate) fn open(s: &dyn Session, fixed: Fixed<'a>) -> Result<Self, String> {
-        let view = view(s)?;
+    pub(crate) fn open<A: Answers + ?Sized>(s: &A, fixed: Fixed<'a>) -> Result<Self, String> {
+        let view = s.view_now()?;
         let open = university::open(
             fixed.catalogue,
             &view,
@@ -143,6 +168,7 @@ impl<'a> University<'a> {
             closed: None,
             lines: Vec::new(),
             heard: Vec::new(),
+            bought: false,
         };
         opened.decode_shown()?;
         Ok(opened)
@@ -167,7 +193,12 @@ impl<'a> University<'a> {
     /// `answer` played through: a box laid out over the dialog and its assets decoded, an answer
     /// played by the session `s` at the host's `now` and the dialog given the engine's view after
     /// it.
-    fn play(&mut self, s: &mut dyn Session, answer: Answer, now: u64) -> Result<(), String> {
+    fn play<A: Answers + ?Sized>(
+        &mut self,
+        s: &mut A,
+        answer: Answer,
+        now: u64,
+    ) -> Result<(), String> {
         match answer {
             Answer::Nothing => Ok(()),
             Answer::Changed => {
@@ -201,13 +232,14 @@ impl<'a> University<'a> {
                 let GameCommand::Answer { answer: wire } = command else {
                     return Err(format!("not an answer: {command:?}"));
                 };
-                let refused = s.answer(now, wire)?;
+                let refused = s.answer_now(now, wire)?;
                 self.lines.push(match &refused {
                     None => format!("the University dialog's {wire:?} taken"),
                     Some(why) => format!("the University dialog's {wire:?} refused: {why}"),
                 });
-                let view = view(&*s)?;
+                let view = s.view_now()?;
                 let after = self.open.after(&view);
+                self.bought |= refused.is_none() && after == After::Shown;
                 self.changed = true;
                 if after == After::Closed {
                     self.closed = Some(Closed::Return);
@@ -219,7 +251,12 @@ impl<'a> University<'a> {
 
     /// `input` given to the dialog at the host's `now` (the module's documentation), its answers
     /// through the session `s`.
-    fn take(&mut self, s: &mut dyn Session, input: &Input, now: u64) -> Result<(), String> {
+    fn take<A: Answers + ?Sized>(
+        &mut self,
+        s: &mut A,
+        input: &Input,
+        now: u64,
+    ) -> Result<(), String> {
         let answer = match *input {
             Input::Event(Event::Pointer(Some((x, y))), _) => {
                 self.mouse = [x, y];
@@ -251,7 +288,7 @@ impl<'a> University<'a> {
 
     /// `input` at the host's `now`, its answers through the session `s` (an error told, the dialog
     /// closed); nothing once closed.
-    pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
+    pub(crate) fn input<A: Answers + ?Sized>(&mut self, s: &mut A, input: &Input, now: u64) {
         if self.closed.is_some() {
             return;
         }
@@ -311,6 +348,17 @@ impl<'a> University<'a> {
     /// How it closed; none while it shows.
     pub(crate) fn closed(&self) -> Option<Closed> {
         self.closed.clone()
+    }
+
+    /// Whether a purchase was taken (E24 M7 T6e1).
+    pub(crate) const fn bought(&self) -> bool {
+        self.bought
+    }
+
+    /// What shows topmost as the original's timeline names it (E24 M7 T6e1, the town screen's
+    /// `top`): [`h3_map_view::university::Open::top`].
+    pub(crate) fn top(&self) -> &'static str {
+        self.open.top()
     }
 }
 

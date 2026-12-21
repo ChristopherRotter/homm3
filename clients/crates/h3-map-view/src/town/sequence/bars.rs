@@ -144,6 +144,14 @@ pub enum Ask {
         /// Held by the right button.
         held: bool,
     },
+    /// The Shipyard's boat dialog (E24 M7 T6e1, design-m7 §7.65: `town_screen_proc`'s case 6,
+    /// 0x5D36B4): a left click on its Shipyard; the host's ([`Window::Shipyard`], M6's
+    /// `h3_ui::shipyard` with the town's faction), its Build the engine's `TownCommand::BuildBoat`.
+    Shipyard,
+    /// The Magic University's dialog for the hero of the bar given (E24 M7 T6e1: a Conflux's 21,
+    /// `town_university_open` 0x5D2DA0, the student [`Screen::student`]'s): the engine's
+    /// `TownCommand::University`, the host's dialog of its decision ([`Window::University`]).
+    University(Bar),
     /// The Skeleton Transformer's work, asked at its Cancel's click when the given army changed
     /// (E24 M7 T6a4, design-m7 §7.40): the engine's commands on the army of the bar it was given
     /// (its holding army is no state of the game: [`crate::town::transformer::Transformer::work`]),
@@ -182,6 +190,13 @@ pub enum Window {
     /// `level_up_dialog` 0x4F8880 at the Academy of Battle Scholars' experience): modal, no tick
     /// (the town's frames' deadline kept), its offer chosen then its OK.
     LevelUp,
+    /// The Shipyard's boat dialog (E24 M7 T6e1, design-m7 §7.65): its boat stepped on the town's
+    /// frames' deadline as the creature dialog's idle tick moves it (100 ms, kept at its opening),
+    /// the town's Exit set aside while it runs (0x200/5 with 0x4008).
+    Shipyard,
+    /// The Magic University's dialog (E24 M7 T6e1): modal, no tick (the town's frames' deadline
+    /// kept); what shows over it the host's to tell ([`Screen::window_top`]).
+    University,
 }
 
 impl Window {
@@ -193,6 +208,8 @@ impl Window {
             Self::Hero => "hero",
             Self::Quick => "other",
             Self::LevelUp => "level_up",
+            Self::Shipyard => "boat",
+            Self::University => "university",
         }
     }
 }
@@ -435,6 +452,28 @@ impl Screen<'_> {
         self.changed(t);
     }
 
+    /// What shows topmost over the screen at `t`, as the host's window tells it (E24 M7 T6e1,
+    /// design-m7 §7.65: the Magic University's dialog `university`, its purchase's page
+    /// `university_buy`, a box or a held popup over it `message`): the timeline's `top`, the
+    /// screen drawn again; a box's default cursor (frame 0, `message_box`'s) from its opening to
+    /// its close, the cursor before it back then (recorded, `university`'s refused slot and right
+    /// press). Nothing without a window.
+    pub fn window_top(&mut self, t: u32, top: &str) {
+        if self.window.is_none() {
+            return;
+        }
+        if top == "message" {
+            if self.asking.is_none() {
+                self.asking = Some(self.cursor);
+                self.box_cursor(t, 0);
+            }
+        } else {
+            self.unask(t);
+        }
+        self.line("top", String::from(top));
+        self.changed(t);
+    }
+
     /// The window closed at `t` (the screen's millisecond now), its command taken (`took`: its
     /// facts after given, [`Screen::give`]; the hero screen's: a move made in it) or not: the town
     /// the topmost again (the cursor as the window left it), the click's end, the hover again
@@ -474,6 +513,27 @@ impl Screen<'_> {
         if window == Window::Hire {
             self.window = None;
             return self.hire_closed(t, took);
+        }
+        // The Shipyard's boat dialog and the Magic University's (E24 M7 T6e1, design-m7 §7.65):
+        // the town the topmost again and nothing more of the click (their cases end at 0x5D4217:
+        // no click's end); a close by the mouse's button the hover where it moved (the button's
+        // message reaches the screen after the close; by a key none: recorded); Build's boat the
+        // ship's show ([`Self::ship_show`]: the facts after it the host's). The University's
+        // purchases change nothing the screen draws but the resource bar, the host's.
+        if matches!(window, Window::Shipyard | Window::University) {
+            self.window = None;
+            self.line("top", String::from("town"));
+            self.changed(t);
+            if window == Window::Shipyard && took {
+                return self.ship_show(t);
+            }
+            if self.window_click {
+                self.hover_moved(t);
+            }
+            // The town's procedure again: a step overdue under the University runs at once
+            // (recorded, `university`'s OK at 2 200); the Shipyard's boat kept the deadline on.
+            self.step_due(t);
+            return Ok(());
         }
         if took {
             self.take_after(t, "a window's command")?;

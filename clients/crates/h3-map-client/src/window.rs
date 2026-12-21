@@ -1298,14 +1298,18 @@ fn facings(replay: &Replay, ids: &[(u16, usize)]) -> Vec<(u16, u8)> {
 }
 
 /// The viewer's heroes on the map in `after` and not in `before` (E24 M7 T3b2b: come out of a
-/// town's garrison on its screen), by their ids and tiles.
-fn come_out(before: &GameObservation, after: &GameObservation) -> Vec<(u16, Pos)> {
+/// town's garrison on its screen), and since E24 M7 T8c those in both that the screen `placed`
+/// (gone in and come out again, `h3_map_view::engine::town_after`), by their ids and tiles.
+fn come_out(before: &GameObservation, after: &GameObservation, placed: &[u16]) -> Vec<(u16, Pos)> {
     let viewer = after.adventure.viewer;
     after
         .adventure
         .heroes
         .iter()
-        .filter(|h| h.owner == viewer && !before.adventure.heroes.iter().any(|b| b.id == h.id))
+        .filter(|h| {
+            h.owner == viewer
+                && (placed.contains(&h.id) || !before.adventure.heroes.iter().any(|b| b.id == h.id))
+        })
         .filter_map(|h| {
             let at = Pos {
                 x: u8::try_from(h.pos.x).ok()?,
@@ -3269,6 +3273,7 @@ pub(crate) fn window(
                             );
                             let visitor = dialog.visitor();
                             let track = dialog.track().map(str::to_owned);
+                            let placed = dialog.placed().to_vec();
                             drop(dialog);
                             lines.push(format!(
                                 "{t} ms: the town screen hosted, {} frames shown, {}",
@@ -3299,12 +3304,12 @@ pub(crate) fn window(
                             let came = before
                                 .as_ref()
                                 .zip(s.view())
-                                .map(|(before, view)| come_out(before, &view));
+                                .map(|(before, view)| come_out(before, &view, &placed));
                             let after = before.as_ref().zip(s.view()).map(|(before, view)| {
                                 let rules = s.rules();
                                 let creatures = Creatures::new(rules);
                                 Arc::new(h3_map_view::engine::town_after(
-                                    (before, &view),
+                                    (before, &view, &placed),
                                     (painter.art(), &tables.map.towns),
                                     picks,
                                     (rules, &creatures),
@@ -3496,7 +3501,7 @@ pub(crate) fn window(
                         let rules = s.rules();
                         let creatures = Creatures::new(rules);
                         let mut after = h3_map_view::engine::town_after(
-                            (before, &view),
+                            (before, &view, &[]),
                             (painter.art(), &tables.map.towns),
                             picks,
                             (rules, &creatures),
@@ -4270,7 +4275,7 @@ pub(crate) fn window(
                     came = view_before
                         .as_ref()
                         .zip(s.view())
-                        .map(|(before, view)| come_out(before, &view))
+                        .map(|(before, view)| come_out(before, &view, &[]))
                         .unwrap_or_default();
                     let after = view_before
                         .as_ref()
@@ -4280,7 +4285,7 @@ pub(crate) fn window(
                             let rules = s.rules();
                             let creatures = Creatures::new(rules);
                             Arc::new(h3_map_view::engine::town_after(
-                                (before, &view),
+                                (before, &view, &[]),
                                 (painter.art(), &tables.map.towns),
                                 picks,
                                 (rules, &creatures),

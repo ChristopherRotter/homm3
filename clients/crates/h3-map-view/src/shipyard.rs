@@ -162,5 +162,31 @@ pub fn dialog(layout: &ShipyardLayout, frames: u32, price: [u32; 2]) -> Shipyard
     }
 }
 
+/// A town's dialog's facts (E24 M7 T6e1, design-m7 §7.65: `town_screen_proc` 0x5D36F4 passes the
+/// town's faction): the faction's boat (none for a faction without a Shipyard) with its `frames`
+/// in its group, the original's price ([`PRICE`]: its code, the dialog's fixed strings), Build
+/// enabled while the viewer's `treasury` (wood to gold) holds the price (0x5D2473, 0x5D2491: the
+/// town's own test, no treasury test before the dialog) and the turn is the viewer's (`waiting`
+/// another player's: the original's 0x5D2433, a current player not human; E24 M8 T5b2c3b).
+#[must_use]
+pub fn town(
+    layout: &ShipyardLayout,
+    (faction, frames): (u8, u32),
+    treasury: &[i32; 7],
+    waiting: bool,
+) -> Shipyard {
+    let holds = |resource: usize, price: u32| {
+        treasury
+            .get(resource)
+            .is_some_and(|&have| i64::from(have) >= i64::from(price))
+    };
+    Shipyard {
+        boat: layout.boat(faction).map(String::from),
+        frames,
+        price: PRICE,
+        build: !waiting && holds(GOLD, PRICE[0]) && holds(WOOD, PRICE[1]),
+    }
+}
+
 #[cfg(test)]
 mod tests;
