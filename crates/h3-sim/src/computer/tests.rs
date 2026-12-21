@@ -338,12 +338,14 @@ fn a_host_names_its_seats_and_restarts_fresh() {
     assert_ne!(every.restarted(4), every);
     // The variant (E31 T6f2) is the host's for its life: a restart keeps it.
     let fair = Host::every(3, 2, Variant::Fair);
-    assert_eq!(
-        (every.variant(), fair.variant()),
-        (Variant::Faithful, Variant::Fair)
-    );
+    assert!(seats.iter().all(|&seat| {
+        (every.variant_of(seat), fair.variant_of(seat))
+            == (Some(Variant::Faithful), Some(Variant::Fair))
+    }));
+    assert_eq!(host.variant_of(Seat::Player(red)), None);
+    assert_eq!(host.variant_of(Seat::Neutral), None);
     assert_ne!(fair, every);
-    assert_eq!(fair.restarted(4).variant(), Variant::Fair);
+    assert_eq!(fair.restarted(4), Host::every(4, 2, Variant::Fair));
     // A host of the town map's game plays `play`'s commands in its variant: a battle's first, then
     // the players'.
     let setup = setup(1, 1);
@@ -357,6 +359,152 @@ fn a_host_names_its_seats_and_restarts_fresh() {
         let played = play(&FAITHFUL, game(&setup, 1), 1, 2, false, variant).unwrap();
         assert_eq!(state.state_hash(), played.hash, "{variant:?}");
         assert_ne!(host, Host::every(1, 2, variant));
+    }
+}
+
+/// E31 T7b1 (AI-Q95; ADR-0030 point 14): a host seats each seat in its own variant for its life,
+/// a real game's host ([`Host::new`]) one for every seat.
+#[test]
+fn a_seated_host_keeps_each_seats_variant() {
+    let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+    let (faithful, fair) = (Variant::Faithful, Variant::Fair);
+    let seats = [Seat::Player(red), Seat::Player(blue), Seat::Neutral];
+    // Every seat in one variant: the real game's host.
+    for variant in [faithful, fair] {
+        let alike: Vec<_> = seats.iter().map(|&seat| (seat, variant)).collect();
+        assert_eq!(Host::seated(3, 2, &alike), Host::every(3, 2, variant));
+        assert_eq!(Host::seated(3, 2, &alike), Host::new(3, 2, &seats, variant));
+    }
+    // The head to head's: a variant each player, a seat named twice its first, a player the game
+    // does not have none of its seats.
+    let duel = Host::seated(
+        3,
+        2,
+        &[
+            (Seat::Player(red), fair),
+            (Seat::Player(blue), faithful),
+            (Seat::Player(red), faithful),
+            (Seat::Player(PlayerId::new(5)), fair),
+            (Seat::Neutral, faithful),
+        ],
+    );
+    assert_eq!(duel.seats().collect::<Vec<_>>(), seats);
+    let variants = seats.map(|seat| duel.variant_of(seat));
+    assert_eq!(variants, [Some(fair), Some(faithful), Some(faithful)]);
+    // A restart keeps each seat's variant, with fresh memories and the new seed's streams.
+    let restarted = duel.restarted(4);
+    assert_eq!(seats.map(|seat| restarted.variant_of(seat)), variants);
+    assert_ne!(restarted, duel);
+    assert_eq!(restarted.restarted(3), duel);
+    // The neutral seat's unowned sides: by the variant of the hosted player they fight, else
+    // (an outside seat's, nobody's) the neutral seat's own; none without the neutral seat.
+    let (attacker, defender) = (BattleSide::Attacker, BattleSide::Defender);
+    assert_eq!(
+        duel.unowned_variant([Some(red), None], defender),
+        Some(fair)
+    );
+    assert_eq!(
+        duel.unowned_variant([None, Some(blue)], attacker),
+        Some(faithful)
+    );
+    let blue_alone = Host::seated(
+        3,
+        2,
+        &[(Seat::Player(blue), faithful), (Seat::Neutral, fair)],
+    );
+    assert_eq!(
+        blue_alone.unowned_variant([Some(red), None], defender),
+        Some(fair)
+    );
+    assert_eq!(
+        blue_alone.unowned_variant([Some(blue), None], defender),
+        Some(faithful)
+    );
+    assert_eq!(
+        blue_alone.unowned_variant([None, None], defender),
+        Some(fair)
+    );
+    let no_neutral = Host::seated(3, 2, &[(Seat::Player(blue), faithful)]);
+    assert_eq!(
+        no_neutral.unowned_variant([Some(red), None], defender),
+        None
+    );
+}
+
+/// E31 T7b1 (AI-Q94, AI-Q95): a host with the fair variant on red and the faithful one on blue
+/// plays the E08 duel (its wandering monsters fought from day 1): each player's commands are its
+/// own variant's entry on its own memory and stream (red's differ from the faithful entry's on
+/// the same memory and stream at least once), each unowned battle side the battle seat of its
+/// foe's variant from the system's stream, every command applied; with the seats swapped the
+/// game differs.
+#[test]
+fn a_duel_host_plays_each_player_and_its_neutrals_in_its_variant() {
+    let (red, blue) = (PlayerId::new(0), PlayerId::new(1));
+    let (faithful, fair) = (Variant::Faithful, Variant::Fair);
+    let setup = setup(0, 1);
+    let duel = |red_variant: Variant, blue_variant: Variant| {
+        let seats = [
+            (Seat::Player(red), red_variant),
+            (Seat::Player(blue), blue_variant),
+            (Seat::Neutral, faithful),
+        ];
+        let mut state = game(&setup, 2);
+        let mut host = Host::seated(2, state.players(), &seats);
+        let (mut unowned, mut apart) = (0_u32, 0_u32);
+        while state.day() <= 3 {
+            let before = host.clone();
+            let (actor, command) = host.next(&state, &FAITHFUL).unwrap();
+            match (actor, &command) {
+                (Actor::System, GameCommand::Battle(command)) => {
+                    let battle = state.unowned_battle().unwrap();
+                    let side = battle.state().side_to_act().unwrap();
+                    let foe = battle.owners()[side.opponent().index()].unwrap();
+                    let variant = before.variant_of(Seat::Player(foe)).unwrap();
+                    let mut system = before.system.clone().unwrap().0;
+                    let expected = fight(variant, battle.state(), &FAITHFUL, side, &mut system);
+                    assert_eq!(command, &expected);
+                    assert_eq!(host.system.as_ref().map(|s| &s.0), Some(&system));
+                    unowned += 1;
+                }
+                (Actor::Player(player), command) if !matches!(command, GameCommand::Battle(_)) => {
+                    let Computer {
+                        memory,
+                        stream,
+                        variant,
+                    } = before.players[player.index()].clone().unwrap();
+                    let own = |entry: Variant| {
+                        let (mut memory, mut stream) = (memory.clone(), stream.clone());
+                        entry.choose(&state, &FAITHFUL, player, &mut memory, &mut stream)
+                    };
+                    assert_eq!(own(variant).as_ref(), Some(command), "{player:?}");
+                    assert_eq!(
+                        variant,
+                        if player == red {
+                            red_variant
+                        } else {
+                            blue_variant
+                        }
+                    );
+                    if player == red && own(faithful) != own(fair) {
+                        apart += 1;
+                    }
+                }
+                _ => {}
+            }
+            apply(&mut state, &FAITHFUL, actor, command, &mut NoopSink).unwrap();
+        }
+        (state.state_hash(), unowned, apart)
+    };
+    let (hash, unowned, apart) = duel(fair, faithful);
+    assert!(unowned > 0 && apart > 0, "{unowned} {apart}");
+    let (swapped, ..) = duel(faithful, fair);
+    assert_ne!(hash, swapped);
+    // Every seat in one variant: `play`'s game.
+    for variant in [faithful, fair] {
+        let (alike, ..) = duel(variant, variant);
+        let played = play(&FAITHFUL, game(&setup, 2), 2, 3, false, variant).unwrap();
+        // The duel's neutral seat's own variant (the faithful) plays no side: every foe is hosted.
+        assert_eq!(alike, played.hash, "{variant:?}");
     }
 }
 
@@ -462,7 +610,7 @@ fn every_players_world_of_the_played_maps_shows_it_the_game_and_is_its_own() {
                 let players = (0..=u8::MAX).zip(&mut host.players);
                 players
                     .filter_map(|(index, computer)| {
-                        let Computer { memory, stream } = computer.as_mut()?;
+                        let Computer { memory, stream, .. } = computer.as_mut()?;
                         let player = PlayerId::new(index);
                         choose(&state, &FAITHFUL, player, memory, stream)
                             .map(|command| (Actor::Player(player), command))
@@ -495,7 +643,7 @@ fn fair_days(mut state: GameState, seed: u64, days: u32, map: usize) -> u64 {
             let players = (0..=u8::MAX).zip(&mut host.players);
             players
                 .filter_map(|(index, computer)| {
-                    let Computer { memory, stream } = computer.as_mut()?;
+                    let Computer { memory, stream, .. } = computer.as_mut()?;
                     let player = PlayerId::new(index);
                     let (before, drawn) = (memory.clone(), stream.clone());
                     let command = choose_fair(&state, &FAITHFUL, player, memory, stream)?;
