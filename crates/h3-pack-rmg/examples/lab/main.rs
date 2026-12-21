@@ -16,10 +16,13 @@
 //! step 6's end, costs least. `--templates` adds the table by template, `--whole` the kept layouts' whole
 //! maps (what the later steps place on them). `--mixed` keeps to the
 //! templates whose zones differ in base size. `--svg` draws one case, a
-//! file per variant. A variant's draws hang on the case alone, so a run repeats.
+//! file per variant. `hybrid+repair` is a variant with increment 3's borders ([`borders`]), any of
+//! their names after a `+`; what they tune takes a `b.` (`--tune b.contact=8`), what `aimed` tunes
+//! an `a.`. A variant's draws hang on the case alone, so a run repeats.
 // An adapter's tool: threads and the wall-clock time, reported, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::process::ExitCode;
 use std::time::Instant;
@@ -27,17 +30,21 @@ use std::time::Instant;
 use h3_content::Ruleset;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{
-    GenerateError, LabInput, LayoutMeasure, LayoutObjective, RmgRuleset, StepState, Trace, Water,
-    ZoneGenerator, generate,
+    GenerateError, LabCell, LabInput, LabPartition, LabSite, LayoutMeasure, LayoutObjective,
+    RmgRuleset, StepState, Trace, Water, ZoneGenerator, generate,
 };
 
+mod aimed;
+mod borders;
 #[path = "../cases/mod.rs"]
 mod cases;
 mod input;
 mod model;
 mod refine;
+mod repair;
 mod svg;
 
+use borders::{Borders, Contact, Style};
 use cases::{Case, SIZES, WATERS, cases, mix, shared_out};
 use model::{Cutter, Expected, Layout, Problem, Tuning, expected, meetings};
 
@@ -80,13 +87,16 @@ enum Variant {
     Hybrid,
     /// Step 1's own layout, then the annealing on the objectives.
     Warm,
+    /// `hybrid`'s search for a layout to be repaired ([`aimed`]).
+    Aimed,
 }
 
-const VARIANTS: [(&str, Variant); 4] = [
+const VARIANTS: [(&str, Variant); 5] = [
     ("original", Variant::Original),
     ("input", Variant::Input),
     ("hybrid", Variant::Hybrid),
     ("warm", Variant::Warm),
+    ("aimed", Variant::Aimed),
 ];
 
 /// The trace that lays the zones out by a variant and measures step 6's end.
@@ -105,7 +115,15 @@ struct Lab<'a> {
     picture: Option<String>,
     /// The step the run stops after.
     stop: Option<u8>,
+    borders: Borders,
+    aim: aimed::Tuning,
+    rough: [f64; 3],
+    /// The try, and the case's layouts so far, by variant and try: the borders do not change them.
+    of_try: u64,
+    laid: &'a Laid,
 }
+
+type Laid = RefCell<BTreeMap<(u8, u64), Layout>>;
 
 impl Trace for Lab<'_> {
     fn draw(&mut self, _site: u32, _value: u32) {}
@@ -113,12 +131,16 @@ impl Trace for Lab<'_> {
     fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
         let start = Instant::now();
         let mut problem = Problem::new(&input, zones, self.tuning);
+        let key = (self.variant as u8, self.of_try);
+        let laid = self.laid.borrow().get(&key).cloned();
         let layout = match self.variant {
+            _ if laid.is_some() => laid.expect("just seen"),
             Variant::Original => {
                 problem.size = zones.iter().map(|g| f64::from(g.size)).collect();
                 self.expected = expect(&problem, &Layout::of(zones, &problem));
                 return;
             }
+            Variant::Aimed => aimed::lay_out(&problem, &self.aim, self.work, self.seed),
             Variant::Input => input::lay_out(&problem, self.work, self.seed),
             Variant::Hybrid => {
                 let first = (self.work as f64 * self.tuning.split) as u64;
@@ -131,12 +153,26 @@ impl Trace for Lab<'_> {
             }
         };
         self.ms = start.elapsed().as_secs_f64() * 1e3;
+        self.laid.borrow_mut().insert(key, layout.clone());
         layout.write(&problem, zones);
         self.expected = expect(&problem, &Layout::of(zones, &problem));
     }
 
+    fn sites(&mut self, input: LabPartition<'_>, sites: &[LabSite]) {
+        self.borders.sites(&input, sites);
+    }
+
+    fn bend(&mut self, zones: (usize, Option<usize>), ends: [[i32; 2]; 2]) -> i32 {
+        self.borders.bend(zones, ends)
+    }
+
+    fn redraw(&mut self, input: LabPartition<'_>, cells: &mut [LabCell]) {
+        self.borders.redraw(&input, cells);
+    }
+
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
         if step == 6 {
+            self.rough = borders::roughness(&state);
             self.layout = LayoutMeasure::new(&state);
             let (w, h, _) = state.cells.size();
             let level = &state.cells.cells()[..(w * h) as usize];
@@ -176,6 +212,10 @@ struct Outcome {
     sea: f64,
     picture: Option<String>,
     whole: Option<Whole>,
+    rough: [f64; 3],
+    contacts: Vec<Contact>,
+    /// The cells the borders looked at and moved.
+    work: [u64; 2],
 }
 
 /// What the later steps place on a layout.
@@ -193,6 +233,8 @@ struct Plan {
     work: f64,
     tries: u64,
     tuning: Tuning,
+    borders: borders::Tuning,
+    aim: aimed::Tuning,
     whole: bool,
 }
 
@@ -201,9 +243,10 @@ fn run(
     core: &Ruleset,
     part: &RmgRuleset,
     case: &Case,
-    variant: Variant,
+    (variant, style): (Variant, Style),
     plan: Plan,
     title: Option<&str>,
+    laid: &Laid,
 ) -> Result<Outcome, String> {
     let work = plan.work * ORIGINAL_MS[case.size][case.levels] * PAIRS_PER_MS;
     let mut best: Result<(u64, Outcome), String> = Err("no try".to_owned());
@@ -225,6 +268,11 @@ fn run(
         sea: 0.0,
         picture: None,
         stop,
+        borders: Borders::new(style, plan.borders, mix(k << 40 | u64::from(case.seed))),
+        aim: plan.aim,
+        rough: [0.0; 3],
+        of_try: k,
+        laid,
     };
     for k in 0..plan.tries {
         let mut lab = lab(k, Some(6));
@@ -243,6 +291,9 @@ fn run(
                 sea: lab.sea,
                 picture: lab.picture,
                 whole: None,
+                rough: lab.rough,
+                contacts: lab.borders.contacts,
+                work: [lab.borders.looked, lab.borders.moved],
             }),
             Err(e) => Err(e.to_string()),
             Ok(_) => Err("not stopped".to_owned()),
@@ -288,14 +339,38 @@ struct Tally {
     ways: [[u32; 3]; 4],
     /// Per map level 0's share of water.
     sea: Vec<f64>,
+    /// The borders' roughness and work, summed, and by the common border or ground (in eighths of
+    /// what is asked for) the connections and those by monoliths, on one level and on two.
+    rough: [f64; 3],
+    work: [f64; 2],
+    contacts: [[[u32; 2]; BUCKETS]; 2],
     /// The least zone's land and target, in cells, then a whole map's towns, mines and objects.
     least: [f64; 2],
     whole: [f64; 3],
 }
 
+/// The upper ends of the buckets of [`Tally::contacts`], cell sides and cells.
+const BUCKETS: usize = 9;
+const UPTO: [[i64; BUCKETS]; 2] = [
+    [0, 1, 2, 4, 6, 8, 12, 20, i64::MAX],
+    [0, 10, 25, 50, 75, 100, 150, 250, i64::MAX],
+];
+
 impl Tally {
     fn add(&mut self, o: &Outcome) {
         self.maps += 1;
+        (0..3).for_each(|k| self.rough[k] += o.rough[k]);
+        (0..2).for_each(|k| self.work[k] += o.work[k] as f64);
+        for (c, &(across, common)) in o.layout.connections.iter().zip(&o.contacts) {
+            let across = usize::from(across);
+            let k = UPTO[across]
+                .iter()
+                .position(|&u| common <= u)
+                .expect("the last holds all");
+            let row = &mut self.contacts[across][k];
+            row[0] += 1;
+            row[1] += u32::from(c.teleported());
+        }
         self.cost += cost(&o.layout);
         self.ms.push(o.ms);
         self.sea.push(o.sea);
@@ -362,7 +437,7 @@ struct Args {
     seeds: u64,
     players: Option<u8>,
     every: usize,
-    variants: Vec<(&'static str, Variant)>,
+    variants: Vec<(String, (Variant, Style))>,
     plan: Plan,
     templates: bool,
     mixed: bool,
@@ -374,11 +449,15 @@ fn args() -> Option<Args> {
         seeds: 1,
         players: None,
         every: 1,
-        variants: VARIANTS.to_vec(),
+        variants: (VARIANTS.iter())
+            .map(|&(name, v)| (name.to_owned(), (v, Style::default())))
+            .collect(),
         plan: Plan {
             work: 1.0,
             tries: 1,
             tuning: Tuning::default(),
+            borders: borders::Tuning::default(),
+            aim: aimed::Tuning::default(),
             whole: false,
         },
         templates: false,
@@ -409,13 +488,24 @@ fn args() -> Option<Args> {
             "--tries" => out.plan.tries = value.parse().ok().filter(|&n| n > 0)?,
             "--variants" => {
                 out.variants = (value.split(','))
-                    .map(|v| VARIANTS.into_iter().find(|(name, _)| *name == v))
+                    .map(|v| {
+                        let mut names = v.split('+');
+                        let first = names.next()?;
+                        let (_, variant) = VARIANTS.into_iter().find(|(name, _)| *name == first)?;
+                        let style = names.try_fold(Style::default(), Style::with)?;
+                        Some((v.to_owned(), (variant, style)))
+                    })
                     .collect::<Option<_>>()?;
             }
             "--tune" => {
                 for pair in value.split(',') {
                     let (name, v) = pair.split_once('=')?;
-                    out.plan.tuning.set(name, v.parse().ok()?)?;
+                    let v = v.parse().ok()?;
+                    match name.split_once('.') {
+                        Some(("b", name)) => out.plan.borders.set(name, v)?,
+                        Some(("a", name)) => out.plan.aim.set(name, v)?,
+                        _ => out.plan.tuning.set(name, v)?,
+                    }
                 }
             }
             "--svg" => dir = Some(value),
@@ -455,9 +545,10 @@ fn main() -> ExitCode {
             eprintln!("{} cases", cases.len());
             return ExitCode::FAILURE;
         };
+        let laid = Laid::default();
         for (variant_name, variant) in &args.variants {
             let title = format!("{}, seed {}: {variant_name}", name(&part, case), case.seed);
-            let out = run(&core, &part, case, *variant, args.plan, Some(&title));
+            let out = run(&core, &part, case, *variant, args.plan, Some(&title), &laid);
             match out.map(|o| o.picture.expect("asked for")) {
                 Ok(picture) => {
                     let path = format!("{dir}/{k}-{variant_name}.svg");
@@ -483,8 +574,9 @@ fn main() -> ExitCode {
     let mut templates: BTreeMap<(usize, usize), Tally> = BTreeMap::new();
     let mut refused: BTreeMap<(usize, String), Vec<usize>> = BTreeMap::new();
     let outcomes = shared_out(&taken, |(_, case)| {
+        let laid = Laid::default();
         (args.variants.iter())
-            .map(|(_, v)| run(&core, &part, case, *v, args.plan, None))
+            .map(|(_, v)| run(&core, &part, case, *v, args.plan, None, &laid))
             .collect::<Vec<_>>()
     });
     for ((k, case), row) in taken.iter().zip(outcomes) {
@@ -505,11 +597,13 @@ fn main() -> ExitCode {
         }
     }
     println!(
-        "{} cases, work {}, {} tries, {:?}",
+        "{} cases, work {}, {} tries, {:?}, {:?}, {:?}",
         taken.len(),
         args.plan.work,
         args.plan.tries,
-        args.plan.tuning
+        args.plan.tuning,
+        args.plan.borders,
+        args.plan.aim
     );
     for ((v, why), cases) in &refused {
         let some: Vec<String> = cases.iter().take(5).map(usize::to_string).collect();
@@ -520,7 +614,7 @@ fn main() -> ExitCode {
             some.join(", ")
         );
     }
-    let variant = |v: &usize| args.variants[*v].0;
+    let variant = |v: &usize| args.variants[*v].0.as_str();
     println!("\n| the model's word | miss | size | worst | spread | levels | no_zone | risk |");
     println!("|---|{}", "---:|".repeat(7));
     for (v, t) in &all {
@@ -541,6 +635,29 @@ fn main() -> ExitCode {
                 part(*meet),
                 part(*teleport)
             );
+        }
+    }
+    println!("\n| borders | rough 4 | rough 8 | corners | cells looked at | moved |");
+    println!("|---|{}", "---:|".repeat(5));
+    for (v, t) in &all {
+        let maps = f64::from(t.maps.max(1));
+        let [a, b, c] = t.rough.map(|r| r / maps);
+        let [looked, moved] = t.work.map(|w| w / maps);
+        let v = variant(v);
+        println!("| {v} | {a:.3} | {b:.3} | {c:.3} | {looked:.0} | {moved:.0} |");
+    }
+    println!("\n| by their common border or ground: connections (by monoliths in %) |");
+    for (v, t) in &all {
+        for (across, row) in t.contacts.iter().enumerate() {
+            let cells = row.iter().zip(UPTO[across]).map(|([n, t], upto)| {
+                let share = 100.0 * f64::from(*t) / f64::from((*n).max(1));
+                match upto {
+                    i64::MAX => format!("more: {n} ({share:.0})"),
+                    _ => format!("{upto}: {n} ({share:.0})"),
+                }
+            });
+            let cells = cells.collect::<Vec<_>>().join(" | ");
+            println!("| {}, {} | {cells} |", variant(v), ["one", "two"][across]);
         }
     }
     println!("\n| water, levels | variant | sea: mean % | least | median | greatest |");

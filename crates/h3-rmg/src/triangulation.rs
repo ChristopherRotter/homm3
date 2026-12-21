@@ -173,7 +173,7 @@ impl Triangulation {
     }
 
     /// The records in the original's vector order.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "lab"))]
     pub(crate) fn records(&self) -> &[Edge] {
         &self.order
     }

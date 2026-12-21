@@ -130,6 +130,21 @@ pub trait Trace {
     /// level, no other zone's.
     #[cfg(feature = "lab")]
     fn lay_out(&mut self, _input: crate::LabInput<'_>, _zones: &mut [ZoneGenerator]) {}
+    /// The lab's own borders (feature `lab`; E30 increment 3's research), before step 2 draws a
+    /// level's: the sites of its triangulation, for [`Trace::bend`].
+    #[cfg(feature = "lab")]
+    fn sites(&mut self, _input: crate::LabPartition<'_>, _sites: &[crate::LabSite]) {}
+    /// How far the jagged border from `ends[0]` to `ends[1]`, drawn by the first of `zones` toward
+    /// the second (none: step 2's point without zone), bulges out of the first: its middle, in
+    /// sixteenths of a cell (feature `lab`).
+    #[cfg(feature = "lab")]
+    fn bend(&mut self, _zones: (usize, Option<usize>), _ends: [[i32; 2]; 2]) -> i32 {
+        0
+    }
+    /// The map's cells to redraw (feature `lab`): every cell's zone at step 2's end, and with
+    /// islands their land in step 3 before it is painted ([`crate::LabPartition::step`]).
+    #[cfg(feature = "lab")]
+    fn redraw(&mut self, _input: crate::LabPartition<'_>, _cells: &mut [crate::LabCell]) {}
     /// The step after whose end the run stops with [`GenerateError::Stopped`]: none in play (every
     /// step runs); a test stops where its check ends (the corpus tests' time, E14 T6c's inbox).
     fn stop_after(&self) -> Option<u8> {
@@ -350,7 +365,7 @@ impl<'t, T: Trace> Stream<'t, T> {
         self.trace.zone_memory(kind, index)
     }
 
-    /// The trace, for the lab's layout ([`Trace::lay_out`]).
+    /// The trace, for the lab's layout and borders ([`Trace::lay_out`], [`Trace::bend`]).
     #[cfg(feature = "lab")]
     pub(crate) fn lab(&mut self) -> &mut T {
         self.trace

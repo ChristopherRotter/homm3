@@ -30,6 +30,17 @@ fn score(problem: &Problem, layout: &Layout, cells: &[Cell]) -> f64 {
 
 /// `work` site pairs from `start`, the best met.
 pub fn refine(problem: &Problem, start: Layout, work: u64, seed: u64) -> Layout {
+    refine_by(problem, start, work, seed, score)
+}
+
+/// The same by another `score`.
+pub fn refine_by(
+    problem: &Problem,
+    start: Layout,
+    work: u64,
+    seed: u64,
+    score: impl Fn(&Problem, &Layout, &[Cell]) -> f64,
+) -> Layout {
     let (hot, cold) = (problem.tuning.hot, problem.tuning.cold);
     let mut rng = Rng(seed);
     let mut cutter = Cutter::default();

@@ -221,6 +221,10 @@ pub(crate) fn paint<T: Trace>(
         }
     }
     let mut fault = islands.fault;
+    #[cfg(feature = "lab")]
+    if input.water == Water::Islands {
+        crate::partition::lab::redraw(stream, (input.zones, &[], gens), input.water, 3, cells);
+    }
     let pictures = Pictures::new(input.tables);
     let (w, h, levels) = cells.size();
     let mut levels_painted = alloc::vec![(0, WATER)];

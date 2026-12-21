@@ -16,6 +16,9 @@ use crate::settings::Water;
 use crate::template::KeptConnection;
 use crate::triangulation::{Edge, Triangulation, Vertex};
 
+#[cfg(feature = "lab")]
+pub(crate) mod lab;
+
 /// The call site of a jagged border's displacement draw (`rmg_jagged_line_draw`,
 /// `rmg_border_jitter_draw`).
 pub const SITE_BORDER_JITTER: u32 = 0x0053_C0F2;
@@ -348,6 +351,7 @@ impl<T: Trace> Level<'_, '_, '_, T> {
     /// and the end and the midpoint are pushed. The last end is not marked. A limit of 0 is
     /// `rand() % 0` (RMG-QUIRK-3: a fault).
     // rule: RMG-ZON-012
+    #[cfg_attr(feature = "lab", allow(dead_code))] // The lab's own ([`Level::bent`]).
     fn jagged(&mut self, a: [i32; 2], b: [i32; 2], index: u8, limit: i32) {
         let (w, h, _) = self.cells.size();
         let land = self.land();
@@ -453,6 +457,9 @@ impl<T: Trace> Level<'_, '_, '_, T> {
             if neighbour.is_none_or(|o| self.id(o) > id) {
                 let limit = neighbour.map_or(size, |o| self.gens[o].size.min(size));
                 if jagged {
+                    #[cfg(feature = "lab")]
+                    self.bent((g, neighbour), [a, b], index, limit);
+                    #[cfg(not(feature = "lab"))]
                     self.jagged(a, b, index, limit);
                 } else {
                     self.line(a, b, index);
@@ -835,6 +842,8 @@ pub(crate) fn partition<T: Trace>(
         level.tri.finish();
         level.out.polygons.resize(level.gens.len(), Vec::new());
         let zones_here = on_level(&level);
+        #[cfg(feature = "lab")]
+        level.sites();
         for &(k, p) in &zones_here {
             let r = level.tri.find(p);
             let jagged = k < n && (input.water != Water::Islands || z == 1);
@@ -849,6 +858,8 @@ pub(crate) fn partition<T: Trace>(
             return Err(GenerateError::Partition { level: z, fault });
         }
     }
+    #[cfg(feature = "lab")]
+    lab::redraw(stream, (zones, connections, gens), input.water, 2, cells);
     Ok(out)
 }
 
