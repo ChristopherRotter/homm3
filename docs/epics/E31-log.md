@@ -3987,3 +3987,53 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   (the world's new code covered); its bench workloads build no world (CI runs them).
   `cargo clippy --workspace --all-targets` and `h3-cli`'s tests pass. `master` 033b30f merged in
   before the strict-fixed halves were played again.
+
+## T7a — increment 7 refined; the world's landing refusal (2026-12-21, increment 7)
+
+- **The refinement** (AI-Q94, the user at the session's start): increment 7 cut in six, T7a the
+  world's landing refusal, T7b the head-to-head harness, T7c the measurement (its checkpoint cuts
+  T7d), T7d the guesses, T7e the callers' defaults, T7f the closure; one task a session or two
+  small ones. The head to head: the original generator's S maps for two players for the bulk and
+  the installation's six (A Warm and Familiar Place, Dungeon Keeper, Fort Noxis, Key to Victory,
+  Knee Deep in the Dead, Twins; counted from the maps' headers: 160 maps, six S for two players
+  beside the tutorial) reported apart, each map twice with the colours swapped; both profiles and
+  the five difficulties spread evenly; a battle's unowned side by the variant of the hero it
+  fights (so that each variant meets the neutrals as in its own games; ADR-0030 point 14 is
+  amended at T7b, whose host gives each seat its variant); a game not over by the day limit (a
+  pilot's) a draw, half a point each. The exit in the epic file.
+- **Built** (`cross-lane`: `h3_adventure`'s `state/world.rs`, the adventure lane's since T6d;
+  told in its inbox): `landing_mark` keeps an event lying on a coast tile the viewer's team
+  explored as an event on those of its tiles alone (its blocked and drawn masks cut to them) that
+  fires for nobody (colours 0, not for computers), gives nothing (an empty record), has no guards,
+  contents or monster and is never removed; an event on no such tile stays out of the world, as
+  before. `world_map` puts each kept event among the static map's events (`StaticMap::put`'s
+  `event` flag), so `free_coast` refuses the landing there (ADV-SEA-003) and nothing else of it
+  acts: `firing_event` never picks it, a path never stops on it, no view holds it (ADV-FOG-007).
+  AI-STUB-45 lifted (its registry entry and marker gone; `E31-design.md` §5's guess pruned).
+  `POLICY_VERSION` 32 (the fair variant's landings; CPU-TRN-007 amended); the faithful variant's
+  choices, every hash, replay and encoding unchanged.
+- **Agent decisions** (change freely): *explored, not the fringe*: a human's path never ends on
+  an unexplored tile (`SearchFog::Human`, the fair planner's), and the refusal is told only by a
+  path to the tile, so the team's explored layer bounds what the player may know (property 2
+  then holds with the path's fact counted public: two games that differ by an event on the
+  explored coast are told apart by a boat's legal moves, ADV-SEA-003's last sentence). *An event
+  as the mark, not a new field:* the static map already refuses a landing on any event's tile
+  whatever it fires for, so a blank event carries the fact without a new state field, hash or
+  encoding. *Inland events stay out:* their one public trace is a dig's refusal on their tile
+  (TWN-DIG-001, `TWN-QUIRK-35`), met only by a hero standing there; the fair computer digs only
+  where its world's Grail lies (T6e4b2's guess), so a refused dig there would show in a sweep as
+  a refused command, none seen in T6g's 1 600 fair games.
+- **Tests:** `h3-adventure`'s `state/tests/world.rs`,
+  `a_world_keeps_the_landings_its_viewers_explored_coast_refuses` (both profiles: on a coast map
+  with events on the explored coast, the unexplored coast and explored land, red's world keeps
+  the first alone, blank, refusing the landing as the game does and firing for nobody; the three
+  properties for red, blue and a viewer not of the game; one world for red across the events'
+  contents and the unexplored and inland ones; blue's world keeping those on the coast it
+  explored); the world tests' rules gained `t:event` (last).
+- **Verify:** the adventure scope with original data: all pass but `check-lane` (`--cross-lane`
+  ok) and `master`'s 4 coverage regions (`h3-game`'s `setup.rs:972`); test 501 s, determinism
+  636 s, bench-check 828 s (passes), original-data 96 s. The ai scope (no original data): all
+  pass but `check-lane` and the same 4 regions; test 459 s, determinism 60 s, ffi-smoke,
+  bench-check 1 183 s (passes). `cargo clippy --workspace --all-targets -- -D warnings` clean. No
+  sweep: the change touches only a fair world's events on the explored coast (T6g's one AI-STUB-45
+  game); T7c's runs play the fair variant again.
