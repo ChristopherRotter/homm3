@@ -65,9 +65,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   next. ADR-0030 point 14 amended (#1740, `shared/`): a variant per seat, an unowned side by its
   foe's. `Host::seated`, `variant_of` (replacing `variant()`), `unowned_variant`; one-variant hosts
   unchanged, no version moved. Two tests. Scoped verify (ai, original data): all pass but
-  `master`'s 4 coverage regions and the `h3-sim` original-data example (stopped: 19 min in
-  debug, over 30 in release, unfinished; one variant, `play` unchanged); bench-check passes.
-  `master` 19f98a3 merged in. PR #1746.
+  `master`'s 4 coverage regions (its `h3-sim` example stopped after 19 min in debug, then passed
+  in release in 33 min: 800 games); bench-check passes. `master` 19f98a3 merged in. PR #1746.
 
 ### 2026-12-21 — E31 increment 7 refined; T7a: the world's landing refusal
 

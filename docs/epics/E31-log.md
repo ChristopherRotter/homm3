@@ -4072,10 +4072,10 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   the town maps the two battle seats chose alike for every neutral command (a probe over five
   maps, three seeds, 14 days): the neutral routing is checked by its unit test, not by a game.
 - **Verify:** the ai scope with original data: all pass but `master`'s 4 coverage regions
-  (`h3-game`'s `setup.rs:972`) and the original-data step's `h3-sim` example (every shipped map
-  checked with one variant, so `play`'s games unchanged by construction; stopped after 19 minutes
-  in debug, and its release run, over 30 minutes, was not waited for; `h3-map`'s and
-  `h3-pack-adventure`'s examples passed); test 458 s, determinism 571 s, bench-check 1 241 s
+  (`h3-game`'s `setup.rs:972`); the original-data step's `h3-sim` example (every shipped map
+  checked, one variant) stopped after 19 minutes in debug, then run by hand in release: passed in
+  1 968 s (800 games of 160 maps, 1 197 902 commands); `h3-map`'s and `h3-pack-adventure`'s
+  examples passed in the step; test 458 s, determinism 571 s, bench-check 1 241 s
   (passes: `ai/batch-system-neutral-v1` +0.83 %, the largest move). `cargo check --workspace
   --all-targets` and `cargo clippy -p h3-cli -p h3-game -p h3-sim --all-targets -- -D warnings`
   clean; `h3-sim`'s 170 tests pass. #1740 merged before the pull request (#1746).
