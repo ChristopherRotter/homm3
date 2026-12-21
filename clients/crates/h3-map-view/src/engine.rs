@@ -85,7 +85,7 @@ mod panels;
 mod played;
 pub mod visits;
 
-pub use after::town_after;
+pub use after::{others_changed, town_after};
 pub use creatures::{Creatures, NONE};
 pub use panels::portal_towns;
 

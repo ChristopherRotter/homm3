@@ -4053,11 +4053,10 @@ pub(crate) fn window(
             };
             let army_hero = window.map(HostedWindow::hero);
             let treasury_before = s.view().map(|v| v.treasury);
-            // The view before a map Tavern's dialog (E24 M6 T6c2a): a hire's hero told to the map
-            // at the close (`Closing::after`, as a town screen's heroes come out).
-            let view_before = s
-                .view()
-                .filter(|_| matches!(window, Some(HostedWindow::Tavern(_))));
+            // The view before the window: what it changed beyond its visitor told to the map at the
+            // close (`Closing::after`, as a town screen's): a map Tavern's hired hero (E24 M6
+            // T6c2a), since E24 M6 T8 (R7-3, design-m6 §6.51) a meeting's other hero.
+            let view_before = window.and_then(|_| s.view());
             let (mut came, mut closed_at) = (Vec::new(), None);
             let mut answered = false;
             if let Some(window) = window
@@ -4272,28 +4271,26 @@ pub(crate) fn window(
                     // the Tavern's visitable tile, the hero list, the treasury, as a town
                     // screen's heroes come out (`map_tavern_hire`'s `hero_place`, then
                     // `visit_and_update`'s lists and bars).
-                    came = view_before
-                        .as_ref()
-                        .zip(s.view())
-                        .map(|(before, view)| come_out(before, &view, &[]))
+                    let changed = (view_before.as_ref().zip(s.view())).filter(|(before, view)| {
+                        h3_map_view::engine::others_changed(before, view, window.hero())
+                    });
+                    came = (changed.as_ref())
+                        .map(|(before, view)| come_out(before, view, &[]))
                         .unwrap_or_default();
-                    let after = view_before
-                        .as_ref()
-                        .zip(s.view())
-                        .filter(|_| !came.is_empty())
-                        .map(|(before, view)| {
-                            let rules = s.rules();
-                            let creatures = Creatures::new(rules);
-                            Arc::new(h3_map_view::engine::town_after(
-                                (before, &view, &[]),
-                                (painter.art(), &tables.map.towns),
-                                picks,
-                                (rules, &creatures),
-                            ))
-                        });
+                    let after = changed.as_ref().map(|(before, view)| {
+                        let rules = s.rules();
+                        let creatures = Creatures::new(rules);
+                        Arc::new(h3_map_view::engine::town_after(
+                            (before, view, &[]),
+                            (painter.art(), &tables.map.towns),
+                            picks,
+                            (rules, &creatures),
+                        ))
+                    });
                     if let Some(after) = &after {
                         lines.push(format!(
-                            "{t} ms: the tavern's hire: heroes come {:?}, listed {:?}",
+                            "{t} ms: the {} dialog's heroes: come {:?}, listed {:?}",
+                            window.name(),
                             after.came.iter().map(|c| c.id).collect::<Vec<_>>(),
                             after.heroes.iter().map(|h| h.0).collect::<Vec<_>>(),
                         ));

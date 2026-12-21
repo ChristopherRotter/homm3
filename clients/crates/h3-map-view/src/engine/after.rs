@@ -22,6 +22,8 @@
 //! - **The towns' pictures** (E24 M7 T4d2, §7.30): each town of the view whose picture by its fort
 //!   and Capitol (`super::town_drawn`, a start's) the screen changed, by its object in the art.
 //! - **The resources** (E24 M7 T4d2): the kingdom's after the screen (a build's cost spent).
+//! - **Whether a visit's window told anything of it** (E24 M6 T8, design-m6 §6.51):
+//!   [`others_changed`].
 //! - **The boats** (E24 M7 T6e1): the empty boats the view after holds on tiles the view before
 //!   held none (the town's Shipyard's boat on its spot).
 
@@ -118,6 +120,23 @@ pub fn town_after(
         dismissed: None,
         boats: boats((before, after)),
     }
+}
+
+/// Whether a hosted visit window changed on the map more than its visitor `visitor` (E24 M6 T8,
+/// R7-3, design-m6 §6.51): another own hero come (a map Tavern's hire) or its army, details or
+/// facts other than before (a meeting's other hero), so that its close tells the map what changed
+/// ([`town_after`]) as a hero screen's does. The visitor's own change is the visit's answer's
+/// (`crate::finds::Gain`).
+#[must_use]
+pub fn others_changed(before: &GameObservation, after: &GameObservation, visitor: u16) -> bool {
+    let viewer = after.adventure.viewer;
+    (after.adventure.heroes.iter())
+        .filter(|h| h.owner == viewer && h.id != visitor)
+        .any(|h| {
+            let was = before.adventure.heroes.iter().find(|w| w.id == h.id);
+            let info = |o: &GameObservation| o.heroes.iter().find(|i| i.id == h.id).cloned();
+            was.is_none_or(|w| w.owner != viewer || w.own != h.own) || info(before) != info(after)
+        })
 }
 
 /// The empty boats of `after` on a tile where `before` had none (E24 M7 T6e1: the town's
