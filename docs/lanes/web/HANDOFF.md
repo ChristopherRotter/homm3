@@ -6,7 +6,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 
 - **E21** (the web portal): **refined** (2026-12-21, WEB-Q1; `docs/epics/E21-web-portal.md`, decisions 1 to 8). M1 the open portal (T1 to T7, refined), M2 a ranked match through the web, M3 the operator's page (sketched). Nothing is built.
 - **Next:** **M1 T1**, the skeleton (`QUEUE.md`): its CI job in a `shared/` pull request first.
-- **Open pull requests:** the refinement's branch `claude/tender-volta-vs07os` (all four refinements' shared parts; E28's #1751 and E22's #1752 are based on it).
+- **Open pull requests:** the refinement's branch `claude/tender-volta-vs07os` (all four refinements; E28's #1751 and E22's #1752 merged into it), on its way to `master`: its pull request needs the label `cross-lane`.
 - **Owns** (`lanes.toml`): `web/` (made at T1), E21's epic files, this folder.
 - **Versions:** none yet. The portal is of its server's version (decision 8).
 - **Ids:** questions `WEB-Q<n>` (next 2), quirks `WEB-QUIRK-<n>`, stubs `WEB-STUB-<n>` (next 1 each).

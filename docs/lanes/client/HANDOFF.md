@@ -15,8 +15,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (ranked play in the native client, refined 2026-12-21, CLT-Q188: `docs/epics/E28-ranked-play.md`),
   beside it **E32 M1** (the modern shadow in battle, refined 2026-12-21, CLT-Q189:
   `docs/epics/E32-graphics-options.md`), which can start at any time; E29 (refined 2026-11-30) after
-  E24. Open pull request: E28's epic, #1751 (into `claude/tender-volta-vs07os`, the refinements'
-  branch). E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
+  E24. No open pull request: both epics reach
+  `master` with the refinements' branch, `claude/tender-volta-vs07os`. E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
   the closure", the queue's inbox). Workspace `clients/` (`clients/README.md`), gates
   `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
   `clients/capture/README.md`.
