@@ -15,6 +15,9 @@
 //!             [--checked false|true] [--hang-s 1800] [--battle-rounds 100]
 //!             [--variant faithful|fair]
 //! h3 ai sweep --summary [--out target/sweep]
+//! h3 ai duel [<maps folder or file>...] [--maps 20] [--seed 0] [--days 112] [--threads <cores>]
+//!            [--out target/duel] [--packs-dir packs] [--hang-s 1800] [--battle-rounds 100]
+//! h3 ai duel --summary true [--out target/duel]
 //! h3 ai eval [--set report-v1|neutral-v1|v0]
 //!            [--policies random,aggressor,greedy,system,system-all-seeing]
 //!            [--max-steps 2000] [--episodes <per kind, 500 | v0: 1000>] [--json <file>]
@@ -28,7 +31,9 @@ pub mod bench;
 pub mod ceiling;
 pub mod census;
 pub mod computer;
+pub mod duel;
 pub mod eval;
+pub mod games;
 pub mod rating;
 pub mod sweep;
 pub mod trace;
@@ -59,6 +64,12 @@ pub const USAGE: &str = "usage:
               (E31 T5e1: the computer on every map, resumable; its summary <out>/summary.md;
               one variant a folder, T6f2)
   h3 ai sweep --summary [--out target/sweep]
+  h3 ai duel [<maps folder or file>...] [--maps 20] [--seed 0] [--days 112] [--threads <cores>]
+             [--out target/duel] [--packs-dir packs] [--hang-s 1800] [--battle-rounds 100]
+             (E31 T7b2: the fair computer player against the faithful one, colours swapped, on
+             --maps generated small maps (twenty in a row are even over the settings) and on the
+             small two-player maps among the files named; resumable; its summary <out>/summary.md)
+  h3 ai duel --summary true [--out target/duel]
   h3 ai ceiling [--set report-v1|neutral-v1] [--episodes <per kind, 100>]
                 [--opponents system,system-all-seeing] [--budget 8] [--worlds side|true]
                 [--max-steps 2000] [--seed 0] [--threads <cores>] [--out <games file>]
@@ -113,6 +124,11 @@ impl Args {
         if let Some(word) = self.positional.first() {
             return Err(format!("unexpected argument `{word}`"));
         }
+        self.check_options(known)
+    }
+
+    /// The options alone, for a command that takes words.
+    fn check_options(&self, known: &[&str]) -> Result<(), String> {
         match self
             .options
             .iter()
@@ -166,6 +182,7 @@ pub fn main(raw: &[String]) -> Result<(), String> {
         "computer" => computer(&args),
         "trace" => trace(&args),
         "sweep" => sweep(&args),
+        "duel" => duel(&args),
         "eval" => eval(&args),
         _ => Err(format!("unknown ai command `{command}`\n{USAGE}")),
     }
@@ -256,13 +273,7 @@ fn sweep(args: &Args) -> Result<(), String> {
         "summary",
         "variant",
     ];
-    if let Some((n, _)) = args
-        .options
-        .iter()
-        .find(|(n, _)| !known.contains(&n.as_str()))
-    {
-        return Err(format!("unknown option --{n}"));
-    }
+    args.check_options(&known)?;
     let out = args.path("out", "target/sweep");
     if !args.num("summary", false)? {
         if args.positional.is_empty() {
@@ -302,6 +313,48 @@ fn sweep(args: &Args) -> Result<(), String> {
         );
     }
     let text = sweep::summary(&sweep::results(&out)?);
+    let file = out.join("summary.md");
+    std::fs::write(&file, &text).map_err(|e| format!("{}: {e}", file.display()))?;
+    print!("{text}");
+    Ok(())
+}
+
+/// `h3 ai duel`: the fair computer player against the faithful one (E31 T7b2; `duel`'s
+/// documentation), then the summary of every result under `--out`, printed and written to
+/// `<out>/summary.md`; with `--summary true` the summary alone.
+fn duel(args: &Args) -> Result<(), String> {
+    args.check_options(&[
+        "maps",
+        "seed",
+        "days",
+        "threads",
+        "out",
+        "packs-dir",
+        "hang-s",
+        "battle-rounds",
+        "summary",
+    ])?;
+    let out = args.path("out", "target/duel");
+    if !args.num("summary", false)? {
+        let paths: Vec<PathBuf> = args.positional.iter().map(PathBuf::from).collect();
+        let cores = std::thread::available_parallelism().map_or(1, usize::from);
+        let report = duel::run(&duel::DuelOptions {
+            shipped: sweep::map_files(&paths)?,
+            maps: args.num("maps", 20)?,
+            seed: args.num("seed", 0)?,
+            days: args.num("days", 112)?,
+            threads: args.num("threads", cores)?,
+            out: out.clone(),
+            packs_dir: args.path("packs-dir", "packs"),
+            hang_s: args.num("hang-s", 1800)?,
+            battle_rounds: args.num("battle-rounds", 100)?,
+        })?;
+        eprintln!(
+            "duel: {} games played, {} had their result already",
+            report.played, report.skipped
+        );
+    }
+    let text = duel::summary(&duel::results(&out)?);
     let file = out.join("summary.md");
     std::fs::write(&file, &text).map_err(|e| format!("{}: {e}", file.display()))?;
     print!("{text}");

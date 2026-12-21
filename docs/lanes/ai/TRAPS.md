@@ -289,6 +289,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   day 28 with `--threads 2` and nothing else on the CPUs (the setup's baseline stopped, no bench,
   no build; 83 minutes at E31 T5i); a game's mean is its result file's `turn_ms_total` over
   `timed_turns` (the summary's map row averages ten games), its worst `turn_ms_worst`.
+- **The duel** (E31 T7b2, `h3 ai duel`): built and run as the sweep, `cargo build --release -p
+  h3-cli`, then `h3 ai duel original-data/install/Maps --maps 100 --out <folder>` from the
+  repository's root (it reads `packs/`): about 5 minutes to day 112 on two CPUs. A generated
+  map's seed is its whole identity (profile, difficulty, levels, the game's seed), so more maps
+  extend a folder; another `--days` or `POLICY_VERSION` needs a new one. To replay one map:
+  `h3 rmg generate --size s --humans none --players 2 --computers 0 --water random --monsters
+  random --levels <1, or 2 for an odd tens digit> --seed <n>`. Its turn times count only with
+  nothing else on the CPUs. The sweep and the duel share `ai/games.rs` (the runner) and
+  `sweep::play_out` (the driver): a change there is both commands'.
 - **The fights** (E31 T4c, `computer/battle.rs`, CPU-ANS-011, -012, GAM-BAT-015): `start_battle`
   computes a computer side's retreat facts through `computer::retreat_facts`, whose artifacts'
   worth builds the player's record from the state (`start::valued`: the weights' inputs and every

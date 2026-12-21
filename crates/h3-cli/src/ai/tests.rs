@@ -870,3 +870,213 @@ fn a_battle_past_the_sweeps_bound_ends_its_game() {
     );
     let _ = std::fs::remove_dir_all(&out);
 }
+
+/// E31 T7b2: the duel plays each map twice at each setting with the colours swapped, each game the
+/// one a seated host plays by a plain loop (checked at one difficulty), its winner that game's; it resumes, keeps one
+/// measurement a folder, leaves files that are no small map for two foes out, and plays a
+/// generated map. The fixture's players hold no town, so every game is over within eight days
+/// (GAM-END-002) whatever the policy chooses.
+#[test]
+fn the_duel_plays_swapped_pairs_to_the_games_end() {
+    use super::duel::{DuelOptions, MapSet, results, run, summary};
+    use super::sweep::{Outcome, SweepReport};
+    use h3_contracts::PlayerId;
+    use h3_game::{GameState, NoopSink, apply};
+    use h3_sim::adventure::Seat;
+    use h3_sim::computer::{Host, Variant};
+    let out = std::env::temp_dir().join(format!("h3-ai-duel-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&out);
+    let map = root().join("fixtures/maps/e08-banks-36.h3m");
+    let options = DuelOptions {
+        // The second is no small map: left out.
+        shipped: vec![map.clone(), root().join("fixtures/maps/e08-banks-144.h3m")],
+        maps: 0,
+        seed: 0,
+        days: 8,
+        threads: 2,
+        out: out.clone(),
+        packs_dir: root().join("packs"),
+        hang_s: 600,
+        battle_rounds: 100,
+    };
+    let report = |played, skipped| SweepReport { played, skipped };
+    assert_eq!(run(&options).unwrap(), report(20, 0));
+    let found = results(&out).unwrap();
+    let raw = h3_map::read(&std::fs::read(&map).unwrap(), &h3_map::Limits::default()).unwrap();
+    let rules = ["base:faithful", "base:strict-fixed"]
+        .map(|profile| super::census::original_rules_of(profile).unwrap());
+    let mut won = [0, 0];
+    for result in &found {
+        let game = &result.game;
+        assert_eq!(
+            (game.outcome, game.problems(), game.size),
+            (Outcome::Played, 0, 36),
+            "{game:?}"
+        );
+        assert_eq!(result.end, "conquest");
+        let turns = result.fair_times.turns + result.faithful_times.turns;
+        assert!(turns > 0 && turns == game.timed_turns, "{result:?}");
+        won[usize::from(result.winner == Some(result.fair))] += 1;
+        // The plain loop's game, at one difficulty of the five (a debug build's time).
+        if game.difficulty != 1 {
+            continue;
+        }
+        let faithful = game.profile == "base:faithful";
+        let rules = &rules[usize::from(!faithful)];
+        let mut setup = h3_map::import(&raw, rules).unwrap();
+        setup.difficulty = game.difficulty;
+        super::sweep::computers(&mut setup);
+        let mut state = GameState::new(rules, &setup, game.seed).unwrap();
+        let (fair, other) = (PlayerId::new(result.fair), PlayerId::new(1 - result.fair));
+        let mut host = Host::seated(
+            game.seed,
+            2,
+            &[
+                (Seat::Player(fair), Variant::Fair),
+                (Seat::Player(other), Variant::Faithful),
+                (Seat::Neutral, Variant::Fair),
+            ],
+        );
+        while !state.is_over() {
+            let (actor, command) = host.next(&state, rules).unwrap();
+            apply(&mut state, rules, actor, command, &mut NoopSink).unwrap();
+        }
+        assert_eq!(game.hash, format!("{:#018x}", state.state_hash()));
+        assert_eq!(game.day, state.day());
+        // The loser is the player defeated.
+        let winner = result.winner.map(PlayerId::new).unwrap();
+        assert!(state.defeated(winner).is_none(), "{result:?}");
+        let loser = if winner == fair { other } else { fair };
+        assert!(state.defeated(loser).is_some(), "{result:?}");
+    }
+    assert!(won[0] > 0 && won[1] > 0, "{won:?}");
+    let text = summary(&found);
+    assert!(
+        text.contains("20 games, 20 of them scored, 10 pairs of 10 complete; the day limit 8;"),
+        "{text}"
+    );
+    assert!(text.contains("| 8 | 0 of 0 | 20 of 20 |"), "{text}");
+    assert!(!text.contains("## Games with a problem"), "{text}");
+    // Again with a generated map: its pair alone is played.
+    let more = DuelOptions { maps: 1, ..options };
+    assert_eq!(run(&more).unwrap(), report(2, 20));
+    let found = results(&out).unwrap();
+    let pair: Vec<_> = (found.iter())
+        .filter(|r| r.set == MapSet::Generated)
+        .collect();
+    assert_eq!((pair.len(), pair[0].fair, pair[1].fair), (2, 0, 1));
+    for result in pair {
+        assert_eq!(result.game.outcome, Outcome::Played, "{result:?}");
+        assert_eq!((result.game.map.as_str(), result.game.size), ("0", 36));
+        assert!(!result.template.is_empty());
+    }
+    let other_limit = DuelOptions { days: 9, ..more };
+    assert!(run(&other_limit).unwrap_err().contains("to day 8"));
+    // The command line.
+    let words = |w: &[&str]| w.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    let folder = out.to_str().unwrap();
+    main(&words(&["duel", "--summary", "true", "--out", folder])).unwrap();
+    assert!(out.join("summary.md").exists());
+    assert!(
+        main(&words(&["duel", "--bogus", "1"]))
+            .unwrap_err()
+            .contains("--bogus")
+    );
+    let _ = std::fs::remove_dir_all(&out);
+    let large = root().join("fixtures/maps/e08-banks-144.h3m");
+    let large = words(&[
+        "duel",
+        large.to_str().unwrap(),
+        "--maps",
+        "0",
+        "--out",
+        folder,
+    ]);
+    assert!(main(&large).unwrap_err().contains("no small map"));
+    let last = words(&[
+        "duel",
+        "--seed",
+        "4294967295",
+        "--maps",
+        "2",
+        "--out",
+        folder,
+    ]);
+    assert!(main(&last).unwrap_err().contains("past 32 bits"));
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// E31 T7b2: the duel's summary: the score's mean and interval over the pairs, by set, profile and
+/// difficulty; a game without a score takes its pair out and is listed; the turns over the budget.
+#[test]
+fn the_duels_summary_scores_pairs() {
+    use super::duel::{DuelResult, MapSet, summary};
+    use super::sweep::{GameResult, Outcome, Times};
+    let game = |map: &str, set, fair, winner: Option<u8>, day| DuelResult {
+        set,
+        template: String::new(),
+        fair,
+        policy: 7,
+        winner,
+        end: String::from(if winner.is_some() {
+            "conquest"
+        } else {
+            "limit"
+        }),
+        fair_times: Times {
+            turns: 10,
+            ms_total: 100.0,
+            ms_worst: 20.0,
+            worst_day: 3,
+        },
+        faithful_times: Times {
+            turns: 10,
+            ms_total: 600.0,
+            ms_worst: 1200.0,
+            worst_day: 5,
+        },
+        game: GameResult {
+            map: map.to_owned(),
+            profile: String::from("base:faithful"),
+            difficulty: 1,
+            days: 56,
+            outcome: Outcome::Played,
+            day,
+            ..GameResult::blank()
+        },
+    };
+    let generated = MapSet::Generated;
+    let mut stuck = game("c", generated, 1, None, 9);
+    stuck.game.outcome = Outcome::Stuck;
+    stuck.game.first_problem = String::from("day 9, player 1: a stall");
+    let results = [
+        // Both won; a win and a draw; a win (its pair stuck); on the one shipped map a loss each.
+        game("a", generated, 0, Some(0), 20),
+        game("a", generated, 1, Some(1), 28),
+        game("b", generated, 0, Some(0), 29),
+        game("b", generated, 1, None, 57),
+        game("c", generated, 0, Some(0), 5),
+        stuck,
+        game("x.h3m", MapSet::Shipped, 0, Some(1), 30),
+        game("x.h3m", MapSet::Shipped, 1, Some(0), 31),
+    ];
+    let text = summary(&results);
+    let has = |line: &str| assert!(text.contains(line), "{line} in\n{text}");
+    has("8 games, 7 of them scored, 3 pairs of 4 complete; the day limit 56; policy 7.");
+    // The pairs 1 and 0.75: the mean 0.875, 1.96 × √(0.03125 / 2) = 0.245.
+    has("| all | 0.875 ± 0.245 (2) | 0.000 (1) |");
+    has("| base:faithful | 0.875 ± 0.245 (2) | 0.000 (1) |");
+    has("| base:strict-fixed | – | – |");
+    has("| difficulty 1 | 0.875 ± 0.245 (2) | 0.000 (1) |");
+    has("| x.h3m | 0.000 (1) |");
+    has("| Generated | first | 3 | 3 | 0 | 0 |");
+    has("| Generated | second | 2 | 1 | 1 | 0 |");
+    has("| Shipped | second | 1 | 0 | 0 | 1 |");
+    has("Ends: conquest 6, limit 1.");
+    has("| 28 | 3 of 5 | 0 of 2 |");
+    has("| 56 | 4 of 5 | 2 of 2 |");
+    has("| fair | Generated | 60 | 10.0 | 10.0 (a base:faithful d1 p0) | 0 | 20.0 ");
+    has("| faithful | Shipped | 20 | 60.0 | 60.0 (x.h3m base:faithful d1 p0) | 2 | 1200.0 ");
+    has("| c | base:faithful | 1 | 1 | Stuck | 0 | day 9, player 1: a stall |");
+    assert!(summary(&[]).contains("0 games"));
+}

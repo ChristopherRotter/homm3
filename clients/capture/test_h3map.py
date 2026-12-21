@@ -138,15 +138,23 @@ class MarketSet(unittest.TestCase):
     def test_the_set_holds_its_recordings_and_refuses_an_unknown_input(self):
         entries = h3map.market_entries()
         # T6d1's 47 (five closing), T6d2's guild's 38 (six closing), T6d3a's Black Market's 28
-        # (five closing).
-        self.assertEqual(len(entries), 113)
-        self.assertTrue(all(e["step"] == "up" for e in entries))
-        self.assertEqual(sum(1 for e in entries if e.get("closed")), 16)
+        # (five closing), T6d3b's town's screen 3 47 (five closing, two with the OK box).
+        self.assertEqual(len(entries), 160)
+        self.assertTrue(all(e.get("step") == "up" or e.get("town") == [20, 20]
+                            for e in entries))
+        self.assertEqual(sum(1 for e in entries if e.get("closed")), 21)
         self.assertEqual(sum(1 for e in entries if e["situation"] == "market-black"), 28)
+        self.assertEqual(sum(1 for e in entries if e["situation"] == "market-merchants"), 47)
+        self.assertEqual(sum(1 for e in entries if e.get("told")), 2)
         self.assertEqual(sum(1 for e in entries if e["situation"].startswith("market-lone")), 3)
         self.assertEqual(len(h3map.market_entries("transfer")), 1)
         for bad in ([{"id": "x", "situation": "s", "step": "up", "inputs": ["fly:1"]}],
-                    [{"id": "x", "situation": "s", "step": "up", "pointer": "here"}]):
+                    [{"id": "x", "situation": "s", "step": "up", "pointer": "here"}],
+                    [{"id": "x", "situation": "s", "step": "up", "town": [1, 2]}],
+                    [{"id": "x", "situation": "s", "town": [1]}],
+                    [{"id": "x", "situation": "s", "town": [1, 2], "inputs": ["key:up"]}],
+                    [{"id": "x", "situation": "s", "town": [1, 2], "told": True,
+                      "closed": True}]):
             with mock.patch.object(h3map.tomllib, "loads", return_value={"window": bad}):
                 with self.assertRaises(ValueError):
                     h3map.market_entries()

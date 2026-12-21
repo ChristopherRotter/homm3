@@ -132,7 +132,7 @@ SoD) the shipped installation decides; E11 owns historical differences.
 - The map editor and its screens (`h3maped.exe`); a random map generator.
 - Playing a game: the adventure map (E24), the battle (E17), the town and hero screens (E24 M5,
   E09); the computer players' turns (E13).
-- HD layouts and graphics options beyond `faithful` (E29).
+- HD layouts (E29) and graphics options beyond `faithful` (E32).
 
 ## Milestones
 
