@@ -503,6 +503,8 @@ fn games(shared: &Shared, seq: u32) -> ServerMessage {
         maps: vec![offer],
         host_rules: vec![rules],
         map_games,
+        // E24 M8 T7b1 (v150): no game in setup here.
+        setups: Vec::new(),
     }
 }
 

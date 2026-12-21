@@ -1598,7 +1598,17 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
         ServerMessage::SetupOpened { seq: 23, game: 4 },
         ServerMessage::SetupList {
             from: 0,
-            entries: vec![super::setup::summary(), super::setup::summary()],
+            entries: [
+                Some(setup::MapFormat::SoD),
+                Some(setup::MapFormat::Ab),
+                Some(setup::MapFormat::RoE),
+                None,
+            ]
+            .map(|format| setup::MapSummary {
+                format,
+                ..super::setup::summary()
+            })
+            .to_vec(),
         },
     ]);
     out.extend(
