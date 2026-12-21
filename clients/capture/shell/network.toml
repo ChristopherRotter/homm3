@@ -1,0 +1,55 @@
+# E24 M8 T7a: the network entry's recipes (docs/epics/E24-design-m8.md §8.40, "Recordings (M8
+# T7a)"; h3shell.py, the runbook's "The shell's screens"). Coordinates are the original's 800 × 600
+# screen: the Multiplayer dialog's items at its own positions + (173, 55), the Host dialog's (also
+# Search's) + (284, 194): its first edit (400, 271), the password (400, 320), OK (342, 353),
+# Cancel (458, 353). Stage 2's address line is masked as in `mp-tcp` (the sandbox's 192.0.2.2).
+# Under the harness's Wine 9.0 the TCP/IP service provider (dpwsockx) answers InitializeConnection
+# and GetCaps but its EnumSessions and Open are stubs: the list stays empty, Host's OK fails
+# (Open: DPERR_UNSUPPORTED) and Search finds nothing. What needs a session (the scenario screen as
+# host or guest, Begin's transfer) is the Windows kit's (§8.40's recordings).
+
+[[recipe]]
+id = "net-host"
+what = "§8.40: TCP/IP's stage 2 without and with a name (Host enabled by it); the Host dialog: hints, popups, the ring, a password, OK refused without a session name, Escape and Cancel; OK: Open refused under Wine, the Multiplayer dialog closed"
+steps = [
+  "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,180", "check:multiplayer",
+  "click:578,271", "mask:180,96,620,124", "shot:stage2-unnamed",
+  "move:578,157", "shot:host-hover-unnamed", "click:578,157", "shot:host-unnamed-pressed",
+  "type:Anna", "shot:named",
+  "move:578,157", "shot:host-hover", "down:578,157", "shot:host-press", "up", "shot:dialog",
+  "move:342,353", "shot:ok-hover", "right:342,353", "shot:ok-popup", "right-up", "shot:ok-closed",
+  "move:458,353", "shot:cancel-hover", "right:458,353", "shot:cancel-popup", "right-up", "shot:cancel-closed",
+  "move:400,271", "shot:name-hover", "right:400,271", "shot:name-popup", "right-up", "shot:name-closed",
+  "move:400,320", "shot:password-hover", "right:400,320", "shot:password-popup", "right-up", "shot:password-closed",
+  "move:400,560",
+  "key:Tab", "shot:tab-password", "type:pw", "shot:password-typed", "key:Up", "shot:up-name",
+  "key:Down", "shot:down-password", "key:shift+Tab", "shot:shift-tab-name",
+  "key:BackSpace", "key:BackSpace", "key:BackSpace", "key:BackSpace", "key:BackSpace", "key:BackSpace",
+  "key:BackSpace", "shot:name-removed",
+  "move:342,353", "shot:ok-hover-unnamed", "click:342,353", "shot:ok-refused",
+  "type:Duel", "shot:name-typed",
+  "key:Escape", "shot:escaped",
+  "click:578,157", "shot:again", "click:458,353", "shot:cancelled",
+  "click:578,157", "shot:third", "click:342,353", "unmask", "until:new_game_menu", "shot:open-refused",
+]
+
+[[recipe]]
+id = "net-search"
+what = "§8.40: Search: its dialog (OK disabled until an address is typed), hints and popups, Escape and Cancel; 127.0.0.1 searched (EnumSessions for 5 s): none found under Wine (GENRLTXT 463), its OK back to stage 2; Join disabled; Cancel to stage 1"
+steps = [
+  "until:main_menu", "click:643,70", "check:new_game_menu", "click:649,180", "check:multiplayer",
+  "type:Anna", "click:578,271", "mask:180,96,620,124", "shot:stage2",
+  "move:578,271", "down:578,271", "shot:search-press", "up", "shot:dialog",
+  "move:342,353", "shot:ok-hover", "down:342,353", "shot:ok-press", "up", "shot:ok-released",
+  "move:458,353", "shot:cancel-hover",
+  "move:400,271", "shot:address-hover", "right:400,271", "shot:address-popup", "right-up", "shot:address-closed",
+  "move:400,320", "shot:password-hover", "right:400,320", "shot:password-popup", "right-up", "shot:password-closed",
+  "move:400,560",
+  "type:127.0.0.1", "shot:address-typed", "key:Tab", "type:pw", "shot:password-typed",
+  "key:Escape", "shot:escaped",
+  "click:578,271", "shot:again", "click:458,353", "shot:cancelled",
+  "click:578,271", "type:127.0.0.1", "shot:typed", "click-wait:342,353:7000", "shot:not-found",
+  "until-button:ok", "point:ok", "shot:box-ok-hover", "press:ok", "shot:box-closed",
+  "move:578,214", "shot:join-hover", "click:578,214", "shot:join-pressed",
+  "click:578,495", "unmask", "shot:stage1",
+]
