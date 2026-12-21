@@ -24,6 +24,7 @@ use crate::host::{TURN_MINUTES, map_pictures};
 use crate::remote::Sent;
 use crate::setup::{self, SetupBonus};
 
+mod connect;
 mod link;
 
 /// The host's games in setup.

@@ -53,6 +53,7 @@ use crate::remote::{Greeting, Joined, KEEP_ALIVE, Redial, Remote, SILENCE, Sent}
 
 mod ask;
 mod convert;
+pub mod headless;
 #[cfg(test)]
 mod tests;
 
@@ -345,9 +346,15 @@ impl Link {
         self.seat.take().map(|seat| *seat)
     }
 
+    /// Whether a colour asked is not answered yet.
+    fn asks_colour(&self) -> bool {
+        self.outbox
+            .any(|request| matches!(request, Request::Colour { .. }))
+    }
+
     /// Asks the lobby's list ([`Event::Listed`]); nothing while one is asked already.
     pub fn list_games(&mut self) {
-        if !self.outbox.asks(Request::List) {
+        if !self.outbox.any(|request| request == Request::List) {
             let seq = self.next();
             self.ask(Request::List, ClientMessage::ListGames { seq });
         }

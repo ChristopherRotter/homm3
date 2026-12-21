@@ -215,12 +215,9 @@ impl Outbox {
         }
     }
 
-    /// Whether a request like `request` waits or is not answered yet.
-    pub fn asks(&self, request: Request) -> bool {
-        self.waiting
-            .iter()
-            .chain(&self.sent)
-            .any(|a| a.request == request)
+    /// Whether a request `like` this waits or is not answered yet.
+    pub fn any(&self, like: impl Fn(Request) -> bool) -> bool {
+        (self.waiting.iter().chain(&self.sent)).any(|a| like(a.request))
     }
 
     /// Whether anything waits to go.
