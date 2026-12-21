@@ -84,6 +84,22 @@ pub(crate) struct LayoutInput<'a> {
     pub all_four: bool,
 }
 
+/// What a layout of the lab's is made from (feature `lab`, [`Trace::lay_out`]).
+#[cfg(feature = "lab")]
+#[derive(Debug, Clone, Copy)]
+pub struct LabInput<'a> {
+    /// The kept template's zones, by zone generator.
+    pub zones: &'a [Zone],
+    /// Its connections.
+    pub connections: &'a [KeptConnection],
+    /// The map's side.
+    pub side: i32,
+    /// Its levels.
+    pub levels: i32,
+    /// Its water.
+    pub water: Water,
+}
+
 /// `trunc(sqrt(n))` as `crt_sqrt` and `crt_ftol` give it for an `i32`: the integer square root
 /// (binary64's correctly rounded root never reaches the next integer below 2^31); a negative `n`
 /// (a wrapped square) is NaN, whose 64-bit conversion leaves 0 in the low word.
@@ -487,11 +503,26 @@ pub(crate) fn lay_out<T: Trace>(
         ) else {
             return Err(GenerateError::LayoutSpan);
         };
-        let mut g = ZoneGenerator {
+        layout.gens[k] = ZoneGenerator {
             position: [x, y, g.position[2]],
             size,
             ..g
         };
+    }
+    #[cfg(feature = "lab")]
+    stream.lab().lay_out(
+        LabInput {
+            zones: input.zones,
+            connections: input.connections,
+            side: input.side,
+            levels: input.levels,
+            water: input.water,
+        },
+        &mut layout.gens,
+    );
+    for k in 0..n {
+        let mut g = layout.gens[k];
+        let zone = &input.zones[g.zone];
         g.terrain = terrain_drawn(stream, zone, &g, &tables.native_terrains);
         let row = usize::try_from(g.terrain)
             .ok()

@@ -2657,6 +2657,46 @@ original = [{ at = "HELP:613" }]
 id = "map.market.buy-hint.exit"
 original = [{ at = "HELP:614" }]
 
+# The market's screen 3, a town's artifacts sold (E24 M6 T6d3b, design-m6 §6.40;
+# `market_sell_artifact_redraw` 0x5EBE80, its procedure 0x5EDF60 and its hint 0x5EE6C0): the
+# offer of a pair (the price, its unit word, the resource's name, the artifact's name), the hero's
+# artifacts' header with the hero's name, the war machines' and the book's refusal (an OK box),
+# the buttons' hints (Help.txt's records 617 to 621: Trade, to screens 0, 1 and 2, OK). The title
+# is `map.market.title.merchants` whatever the kind.
+[[key]]
+id = "map.market.sale-offer"
+args = { price = "number", unit = "text", resource = "text", artifact = "text" }
+original = [{ at = "GENRLTXT:269", printf = ["price", "unit", "resource", "artifact"] }]
+
+[[key]]
+id = "map.market.hero-artifacts"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:272", printf = ["hero"] }]
+
+[[key]]
+id = "map.market.untradable"
+original = [{ at = "GENRLTXT:22" }]
+
+[[key]]
+id = "map.market.sell-hint.trade"
+original = [{ at = "HELP:617" }]
+
+[[key]]
+id = "map.market.sell-hint.resources"
+original = [{ at = "HELP:618" }]
+
+[[key]]
+id = "map.market.sell-hint.transfer"
+original = [{ at = "HELP:619" }]
+
+[[key]]
+id = "map.market.sell-hint.artifacts"
+original = [{ at = "HELP:620" }]
+
+[[key]]
+id = "map.market.sell-hint.exit"
+original = [{ at = "HELP:621" }]
+
 # The tavern dialog (E24 M6 T6c1b, design-m6 §6.34; `tavern_dialog` 0x5D7EC0 and its hint
 # `tavern_dialog_hint` 0x5D7920): the title and the heroes' label (JKTEXT's records the static
 # texts of kind 22 give items 1 and 3), the selected offer's description (GENRLTXT 216, the

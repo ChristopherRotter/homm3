@@ -112,7 +112,7 @@ time per lane**. A lane owns paths; everything else it may not change in its own
   `benches/ai/`, the epics E05, E06, E25, E13 and E31 (AI-Q21). The battle lane still changes rules that the encodings
   show: such a change (a new observation feature, a new action entry) is a `cross-lane` pull
   request from the battle lane, with the AI lane's version bumps in it.
-- **server:** the new adapter crates `h3-protocol` and `h3-server`, `benches/server/`, E16.
+- **server:** the new adapter crates `h3-protocol` and `h3-server`, `benches/server/`, E16 and E22.
 - **client:** the battle client, E17: `clients/`, a separate Cargo workspace with its own
   lockfile and CI job (`clients/README.md`), but for the map-client lane's paths and the client
   workspace's common ones (below).
@@ -120,6 +120,9 @@ time per lane**. A lane owns paths; everything else it may not change in its own
   CLT-Q18): the adventure map client, E24: its crates in the client workspace
   (`clients/crates/h3-map…`) and its data folder `clients/map/`. What it needs of the client
   lane's `h3-view` moves into a common crate (a `lanes.toml` change).
+- **web** (since 2026-12-21; the user opened it at E21's refinement, WEB-Q1): the web portal, E21:
+  `web/`, a workspace of its own beside `clients/` with its own checks and CI job (from its M1 T1).
+  What it needs of the server or of the native client goes to those lanes' inboxes.
 - **Later lanes:** formats/tools when needed. Opening a lane is a `lanes.toml` change, with the
   lane's `HANDOFF.md` and `QUEUE.md` in the same pull request (`check-docs`).
 - **Shared** (a small, separate pull request that merges first): `h3-kernel`, `h3-contracts`,

@@ -9,6 +9,7 @@ use alloc::vec::Vec;
 use super::*;
 use crate::cells::Cell;
 use crate::generate::{GenerateError, StepState};
+use crate::template::KeptTemplate;
 
 /// Grass, a land type.
 const GRASS: u32 = 2;
@@ -480,11 +481,12 @@ fn the_dump_holds_the_objects_and_the_further_places() {
         o.add(&mut cells, p, [1, 0, 0]);
     }
     let placed = o.placed();
-    let state = StepState {
-        cells: &cells,
-        zones: &[],
-        objects: placed,
+    let template = KeptTemplate {
+        index: 0,
+        zones: Vec::new(),
+        connections: Vec::new(),
     };
+    let state = StepState::new(&template, &cells, &[], placed, None);
     let dump = state.dump(4);
     assert_eq!(dump, cells.dump(4, placed));
     let word =

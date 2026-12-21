@@ -3856,7 +3856,9 @@ proptest! {
     /// E08 T144a1 the casts are listed and Scuttle Boat's and Dimension Door's targets queried
     /// (`legal_cast_targets`): under `faithful` those targets read the hidden tiles of their
     /// window (`ADV-QUIRK-52`, `ADV-QUIRK-51`), so the comparison ends while one of the viewer's
-    /// heroes may cast either; under `strict-fixed` it runs on (exit criterion 8).
+    /// heroes may cast either; under `strict-fixed` it runs on (exit criterion 8). Since E12 T36b
+    /// another player's hero that jumped unseen to another tile in the other game ends it where
+    /// the viewer comes upon it, the walks told the same as far as both go.
     #[test]
     fn a_viewer_learns_nothing_it_cannot_see(
         plan in hygienic(),
@@ -3967,6 +3969,9 @@ proptest! {
         for game in [&a, &b] {
             check_town_views(game, rules, viewer, &observe(game, rules, Viewer::Player(viewer)))?;
         }
+        // E12 T36b: the other players' heroes that jumped to an exit the viewer did not see, in
+        // either game ([`outcome`] goes on past them): each may stand on another tile in the other.
+        let mut strayed: Vec<HeroId> = Vec::new();
         for step in &steps {
             let legal = options(&a, rules);
             let (actor, command) = resolve(&a, rules, &legal, step);
@@ -4083,6 +4088,50 @@ proptest! {
                     .any(|e| matches!(e, GameEvent::WeekStarted { .. }))
             };
             if week(&ta) || week(&tb) {
+                break;
+            }
+            // E12 T36b (CI on `master` a01932e): another player's hero that jumped out of the
+            // viewer's sight stands where its own stream drew (ADV-TEL-003), so on another tile in
+            // the other game, a Whirlpool's two cells among them. The viewer comes upon it once a
+            // move of its own reveals the tile, which may also end the move sooner: under
+            // `strict-fixed` a flight over tiles its player has not explored stops before the first
+            // that forbids it once revealed (decision 407), and a hero there lets it pass where the
+            // Whirlpool's bare cell does not (D-46). When the viewer sees such a hero in either game
+            // and it stands on other tiles in the two, the walks told are the same as far as both
+            // go and the comparison ends, as at a jump it sees land in one game only.
+            strayed.extend(ea.iter().chain(&eb).filter_map(|e| match *e {
+                GameEvent::Adventure(AdventureEvent {
+                    kind: AdventureEventKind::HeroTeleported { hero, seen_to, .. },
+                    ..
+                }) if player != viewer && !seen_to.contains(viewer) => Some(hero),
+                _ => None,
+            }));
+            let come_upon = |seen: &GameState, twin: &GameState| {
+                let view = observe(seen, rules, Viewer::Player(viewer));
+                view.adventure.heroes.iter().any(|hero| {
+                    strayed.contains(&hero.id)
+                        && (twin.adventure().heroes().iter())
+                            .any(|h| h.id == hero.id && h.pos != hero.pos)
+                })
+            };
+            if !strayed.is_empty() && (come_upon(&a, &b) || come_upon(&b, &a)) {
+                let steps = |events: &[GameEvent]| -> Vec<GameEvent> {
+                    (events.iter())
+                        .take_while(|e| {
+                            matches!(
+                                e,
+                                GameEvent::Adventure(AdventureEvent {
+                                    kind: AdventureEventKind::HeroStepped { .. },
+                                    ..
+                                })
+                            )
+                        })
+                        .copied()
+                        .collect()
+                };
+                let (sa, sb) = (steps(&ta), steps(&tb));
+                let both = sa.len().min(sb.len());
+                prop_assert_eq!(&sa[..both], &sb[..both]);
                 break;
             }
             // E08 T106b2: a visit of a teleporter of the viewer's own shows it where the jump

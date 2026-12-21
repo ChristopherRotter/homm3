@@ -88,6 +88,12 @@ The server lane's survey lives with its epic (`docs/epics/E16*` is the lane's pa
 |---|---|
 | [E23-battle-ai.md](E23-battle-ai.md) | the original's battle AI for E23's seam: the reading in one place (`installation.md` §7.34 to §7.46: two decisions per activation, the shooter, the walker, the creature casts, the difficulty's branches, the draws), the wiki and VCMI compared, 18 planned batch rows (4a the neutral side, 4b a computer hero's), the original's slips in its own estimates, the ADR draft's questions |
 
+## E30 (E30 T1b, 2026-12-21; rmg lane)
+
+| File | Contents |
+|---|---|
+| [E30-baseline.md](E30-baseline.md) | the original generator's layouts measured against E30's phase 1 objectives (RMG-AIM-001 to -011) over every template, size, level count and water, two players first; the ways of the connections against whether their zones meet; the original's time per map size; what the numbers say |
+
 ## E35 (E35 T1a, 2026-11-30; wog lane)
 
 | File | Contents |

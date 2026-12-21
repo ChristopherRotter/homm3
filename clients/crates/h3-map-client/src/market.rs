@@ -1,16 +1,23 @@
 //! `market`: the map's Trading Post's window drawn from the engine's view (E24 M6 T6d1,
 //! `docs/epics/E24-design-m6.md` §6.37; since T6d2 a Freelancer's Guild's, §6.38; since T6d3a a
-//! Black Market's, §6.39), for its
+//! Black Market's, §6.39; since T6d3b a town's Marketplace with its Artifact Merchants, its
+//! screen 3, §6.40), for its
 //! recordings (`h3map.py market`, the runbook's "The market"): a situation's map begun by the
 //! engine as the creature dialog's (`crate::creature::begin`), Red's hero stepped one tile onto the
-//! market by the engine's `MoveHero` (`crate::army::stepped`), then the engine's open market laid
+//! market by the engine's `MoveHero` (`crate::army::stepped`) or, with `--town`, the town's market
+//! opened by the engine's `TownCommand::Market` (its visitor the window's hero; screen 3's worn
+//! positions through the hero screen's layout, `h3_map_view::hero::engine_worn`, in the original's
+//! profile), then the engine's open market laid
 //! out (`h3_map_view::market::open`, in Red's colours at the window's place, the creatures by
 //! their original numbers), then the inputs in their order: the mouse over a point or an item (the
 //! status line), a click (pressed and released there), a press and a release apart, the right
 //! button pressed (on screen 4's slot the creature dialog of the hero's stack held over the
 //! window: `h3_map_view::creature::open` unmodal at (119, 20); on screen 2's entry its artifact's
-//! box, `h3_map_view::hero::artifact_box` as the hero screen lays it out) and released, Enter and
-//! Escape. Each input over a point moves the mouse there first.
+//! box, `h3_map_view::hero::artifact_box` as the hero screen lays it out; on screen 3's place the
+//! artifact it names) and released, Enter, Escape, Left and Right (screen 3's arrows). Screen 3's
+//! war machine or book pressed lays out GENRLTXT 22's OK box over the window, centred, as the
+//! hero screen's boxes (`crate::hero::told_box`). Each input over a point moves the mouse there
+//! first.
 //!
 //! The window's answers are the engine's, played in-process: Trade's `MarketAnswer::Trade` or
 //! `Transfer`, `Sell`, `Buy`, OK's `Leave`, each listed (`command <Debug>`, `refused <text>`).
@@ -20,7 +27,8 @@
 //! and the status line (`status <text>`); closed: `answer closed`, each player's treasury after
 //! (`treasury <colour> <seven amounts>`), for a window with screen 4 the hero's army after by slot
 //! (`army` and seven `<creature>x<count>`, the original's numbers, or `-`) and for a window with
-//! screen 2 the hero's artifacts after (`artifacts <worn> <backpack>`: the worn ones' numbers in
+//! screen 2 (a town's with screen 3 too) the hero's artifacts after (`artifacts <worn>
+//! <backpack>`: the worn ones' numbers in
 //! ascending order, the backpack's in its order, each comma-separated or `-`); each player's
 //! treasury before the inputs first (`before <colour> <seven amounts>`) and, with screen 2, the
 //! engine's stock as it opened (`stock` and seven artifact numbers, -1 for an entry sold) for the
@@ -36,11 +44,12 @@ use h3_game::{Actor, NoopSink};
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
 use h3_map_view::creature::{self as stack, At, HERO_SCREEN, Sources};
+use h3_map_view::hero::{Told, engine_worn};
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::market::{self, After, Answer, Held, Open};
+use h3_map_view::market::{self, After, Answer, Held, Open, Sale};
 use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::map::game::{command_to_engine, observe, reject};
-use h3_protocol::wire::game::{GameCommand, MarketScreen};
+use h3_protocol::wire::game::{GameCommand, MarketScreen, TownCommand};
 use h3_render::Bugs;
 use h3_ui::edit::{self, Scan};
 use h3_ui::market as ui;
@@ -88,7 +97,8 @@ pub enum Spot {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Options {
     file: PathBuf,
-    step: [i8; 2],
+    /// The step onto a map market, or the anchor of the town whose market opens.
+    open: Opening,
     hero: usize,
     inputs: Vec<Input>,
     install: PathBuf,
@@ -97,28 +107,44 @@ pub struct Options {
     out: PathBuf,
 }
 
-/// An item by its name: `trade`, `max`, `ok`, the screens' buttons (`resources`, `transfer`),
-/// `give:<r>` (the left panel's resource), `take:<r>` (screens 0's and 4's right panel's),
-/// `player:<k>` (screen 1's recipient), `slot:<k>` (screen 4's army's slot), `background`.
+/// How the market opens: Red's hero stepped onto a map market, or a town's market by its anchor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Opening {
+    /// The step.
+    Step([i8; 2]),
+    /// The town's anchor.
+    Town([u8; 2]),
+}
+
+/// An item by its name: `trade`, `max`, `ok`, the screens' buttons (`resources`, `transfer`,
+/// `to-artifacts`, `to-sale`), `give:<r>` (the left panel's resource), `take:<r>` (screens 0's
+/// and 4's right panel's), `player:<k>` (screen 1's recipient), `slot:<k>` (screen 4's army's
+/// slot), `place:<p>` (screen 3's place's frame, 0 to 22), `backpack-left`, `backpack-right`
+/// (screen 3's arrows), `background`.
 fn item(name: &str) -> Option<u16> {
-    let indexed = |prefix: &str, first: u16| {
+    let indexed = |prefix: &str, first: u16, count: u16| {
         let k = name
             .strip_prefix(prefix)?
             .parse::<u16>()
             .ok()
-            .filter(|k| *k < 7)?;
+            .filter(|k| *k < count)?;
         Some(first + k)
     };
-    indexed("give:", ui::GIVE)
-        .or_else(|| indexed("take:", ui::TAKE))
-        .or_else(|| indexed("player:", ui::RECIPIENTS))
-        .or_else(|| indexed("slot:", ui::SLOTS))
+    indexed("give:", ui::GIVE, 7)
+        .or_else(|| indexed("take:", ui::TAKE, 7))
+        .or_else(|| indexed("player:", ui::RECIPIENTS, 7))
+        .or_else(|| indexed("slot:", ui::SLOTS, 7))
+        .or_else(|| indexed("place:", ui::SALE_FRAMES, 23))
         .or(match name {
             "trade" => Some(ui::TRADE),
             "max" => Some(ui::MAX),
             "ok" => Some(ui::OK),
             "resources" => Some(ui::TO_SCREEN),
             "transfer" => Some(ui::TO_SCREEN + 1),
+            "to-artifacts" => Some(ui::TO_SCREEN + 2),
+            "to-sale" => Some(ui::TO_SCREEN + 3),
+            "backpack-left" => Some(ui::BACKPACK_LEFT),
+            "backpack-right" => Some(ui::BACKPACK_RIGHT),
             "background" => Some(ui::BACKGROUND),
             _ => None,
         })
@@ -145,7 +171,7 @@ fn spot(text: &str) -> Result<Spot, String> {
 }
 
 /// An input by its text: `hover:<spot>`, `click:<spot>`, `press:<spot>`, `rpress:<spot>`,
-/// `release`, `rrelease`, `key:<enter|escape>`.
+/// `release`, `rrelease`, `key:<enter|escape|left|right>`.
 ///
 /// # Errors
 /// A text not understood.
@@ -166,6 +192,8 @@ pub fn input(text: &str) -> Result<Input, String> {
         "key" => Input::Key(Scan::plain(match arg {
             "enter" => edit::RETURN,
             "escape" => edit::ESCAPE,
+            "left" => edit::LEFT,
+            "right" => edit::RIGHT,
             other => return Err(format!("market: no key `{other}`")),
         })),
         _ => return Err(format!("market: `{text}` is no input")),
@@ -173,13 +201,13 @@ pub fn input(text: &str) -> Result<Input, String> {
 }
 
 impl Options {
-    /// Parses `<situation.toml> --step <up|down|left|right> --out <png> [--hero <k>] [--input
-    /// <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]`.
+    /// Parses `<situation.toml> (--step <up|down|left|right> | --town <x>,<y>) --out <png>
+    /// [--hero <k>] [--input <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]`.
     ///
     /// # Errors
     /// An argument not understood.
     pub fn parse(args: &[String]) -> Result<Self, String> {
-        let (mut file, mut step, mut hero, mut inputs) = (None, None, 0, Vec::new());
+        let (mut file, mut open, mut hero, mut inputs) = (None, None, 0, Vec::new());
         let (mut install, mut map, mut packs, mut out) = (None, None, None, None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
@@ -192,7 +220,15 @@ impl Options {
                 .ok_or_else(|| format!("market: `{arg}` needs a value"))?;
             match arg.as_str() {
                 "--step" => {
-                    step = Some(army::step(value).map_err(|e| e.replace("army", "market"))?);
+                    let step = army::step(value).map_err(|e| e.replace("army", "market"))?;
+                    open = Some(Opening::Step(step));
+                }
+                "--town" => {
+                    let at = value
+                        .split_once(',')
+                        .and_then(|(x, y)| Some([x.parse().ok()?, y.parse().ok()?]))
+                        .ok_or_else(|| format!("market: `--town {value}` is no <x>,<y>"))?;
+                    open = Some(Opening::Town(at));
                 }
                 "--hero" => {
                     hero = value
@@ -209,7 +245,7 @@ impl Options {
         }
         Ok(Self {
             file: file.ok_or("market: which situation?")?,
-            step: step.ok_or("market: --step is required")?,
+            open: open.ok_or("market: --step or --town is required")?,
             hero,
             inputs,
             install: install.unwrap_or_else(files::default_install),
@@ -285,10 +321,22 @@ struct Kit<'a> {
 
 impl Run<'_> {
     /// `answer` played through: a command applied by the engine and the window given its view
-    /// after it; whether the window closed.
+    /// after it, an OK box laid out over the window; whether the window closed.
     fn play(&mut self, open: &mut Open, answer: Answer) -> Result<bool, String> {
-        let Answer::Command(command) = answer else {
-            return Ok(false);
+        let command = match answer {
+            Answer::Command(command) => command,
+            Answer::Told(text) => {
+                let kit = &self.kit;
+                let laid = crate::hero::told_box(
+                    (kit.archives, &kit.layout.message, kit.art, kit.catalogue),
+                    (&Told::plain(text), Style::Ok),
+                    (0, Bugs::Original),
+                )
+                .ok_or("no box of the window's refusal")?;
+                open.tell(laid);
+                return Ok(false);
+            }
+            Answer::Nothing | Answer::Changed => return Ok(false),
         };
         self.lines.push(format!("command {command:?}"));
         let after = if let Some(why) = self.apply(command)? {
@@ -300,11 +348,16 @@ impl Run<'_> {
         Ok(after == After::Closed)
     }
 
-    /// The box of `artifact` (`artifact_box` 0x4D9A00, a popup at y 28, in Red's colours) held
-    /// over `open`, laid out as the hero screen's (`crate::hero::told_box`).
-    fn hold_artifact(&self, open: &mut Open, artifact: u32) -> Result<(), String> {
+    /// The box of `artifact` (`artifact_box` 0x4D9A00, a popup at y 28, in Red's colours; a Spell
+    /// Scroll's with its `spell`) held over `open`, laid out as the hero screen's
+    /// (`crate::hero::told_box`).
+    fn hold_artifact(
+        &self,
+        open: &mut Open,
+        (artifact, spell): (u32, Option<u16>),
+    ) -> Result<(), String> {
         let kit = &self.kit;
-        let told = h3_map_view::hero::artifact_box(kit.catalogue, artifact, None);
+        let told = h3_map_view::hero::artifact_box(kit.catalogue, artifact, spell);
         let laid = crate::hero::told_box(
             (kit.archives, &kit.layout.message, kit.art, kit.catalogue),
             (&told, Style::Popup),
@@ -391,7 +444,9 @@ fn play(open: &mut Open, run: &mut Run<'_>, inputs: &[Input]) -> Result<bool, St
                 open.moved(at);
                 match open.right_press(at) {
                     Some(Held::Creature(held)) => run.hold(open, held)?,
-                    Some(Held::Artifact(artifact)) => run.hold_artifact(open, artifact)?,
+                    Some(Held::Artifact { artifact, spell }) => {
+                        run.hold_artifact(open, (artifact, spell))?;
+                    }
                     None => {}
                 }
                 Answer::Nothing
@@ -483,13 +538,40 @@ fn pick(pick: Option<usize>) -> String {
     pick.map_or_else(|| "-".to_string(), |p| p.to_string())
 }
 
+/// The market of the town anchored at `anchor` opened for Red by the engine's
+/// `TownCommand::Market` (its visitor the window's hero), the view taken again.
+fn town_market(begun: &mut Begun, [x, y]: [u8; 2]) -> Result<(), String> {
+    let town = (begun.view.towns.iter())
+        .find(|t| t.anchor.x == u16::from(x) && t.anchor.y == u16::from(y) && t.anchor.level == 0)
+        .map(|t| t.town)
+        .ok_or_else(|| format!("no town anchored at ({x}, {y})"))?;
+    let command = GameCommand::Town {
+        command: TownCommand::Market { town },
+    };
+    let engine = command_to_engine(command).map_err(|e| format!("{e:?}"))?;
+    let red = PlayerId::new(0);
+    h3_game::apply(
+        &mut begun.state,
+        &begun.rules,
+        Actor::Player(red),
+        engine,
+        &mut NoopSink,
+    )
+    .map_err(|e| format!("the town's market refused: {:?}", reject(e)))?;
+    begun.view = observe(&begun.state, &begun.rules, h3_game::Viewer::Player(red));
+    Ok(())
+}
+
 fn draw(options: &Options) -> Result<Vec<String>, String> {
     let mut begun = begin(
         &options.file,
         (&options.install, &options.packs),
         options.hero,
     )?;
-    army::stepped(&mut begun, options.step)?;
+    match options.open {
+        Opening::Step(step) => army::stepped(&mut begun, step)?,
+        Opening::Town(anchor) => town_market(&mut begun, anchor)?,
+    }
     let layout = files::load_layout(&options.map)?;
     let lods = files::read_archives(&options.install)?;
     let archives = files::parse_archives(&lods)?;
@@ -505,8 +587,16 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     };
     let mut batch = Batch::default();
     let bugs = Bugs::Original;
-    let mut open = market::open((&catalogue, &numbers), &begun.view, (&layout.market, 0))
-        .ok_or_else(|| format!("no market drawn open: {:?}", begun.view.decision))?;
+    let sale = Sale {
+        positions: engine_worn(&begun.rules, &layout.hero.positions).unwrap_or_default(),
+        bugs,
+    };
+    let mut open = market::open(
+        (&catalogue, &numbers, &sale),
+        &begun.view,
+        (&layout.market, 0),
+    )
+    .ok_or_else(|| format!("no market drawn open: {:?}", begun.view.decision))?;
     let window = market::market(&begun.view);
     let sells = window.is_some_and(|w| w.screens.contains(&MarketScreen::Sell));
     let buys = window.filter(|w| w.screens.contains(&MarketScreen::Buy));
@@ -601,7 +691,7 @@ mod tests {
              --install i --map m --packs p",
         ))
         .unwrap();
-        assert_eq!(o.step, [0, -1]);
+        assert_eq!(o.open, Opening::Step([0, -1]));
         assert_eq!(o.hero, 1);
         assert_eq!(o.inputs.len(), 10);
         assert_eq!(o.inputs[0], Input::Click(Spot::Item(ui::GIVE + 2)));

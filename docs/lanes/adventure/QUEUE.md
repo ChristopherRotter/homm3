@@ -10,16 +10,6 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Inbox
 
-- 2026-12-21 (this lane, E12 T36a's look at `master`'s CI; **to classify first: it may be a
-  leak**): CI on `master` a01932e (#1745) failed in `h3-map`'s hygiene property
-  `tests::view::a_viewer_learns_nothing_it_cannot_see` (`view.rs:4114`, the teleporter visit's
-  comparison): the same move of the viewer's own hero (from (0, 9, 1), RoE, side 13, two levels)
-  tells twelve steps in one twin game and two in the other, though both show the viewer the same.
-  CI passed on the next commit (434e721), so it is a random case, not reproduced locally yet:
-  `cc d20612efb7456bf5037fbeb5abda7b8408786e5286b514c8dc30b35a23b0efc0` in
-  `crates/h3-map/proptest-regressions/tests/view.txt`. Either the walk's stop tells something
-  hidden, or the test lacks an exemption (an event nobody sees also ends a move).
-
 - 2026-12-21 (this lane, E12 T35; from the ai lane's E31 T6e4a note, archived with its trap in
   `TRAPS.md`; **one observation, for increment 4 or a small task**): `DecisionView::Exchange` names
   its garrison by `garrison: u32`, an object index, beside its type and anchor; ADR-0016 point 6 and
@@ -27,18 +17,6 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
   E31's property 1 states it as a gap). Dropping the field (the wire's too, `cross-lane` server)
   closes it.
 
-- 2026-12-21 (the map-client lane, E24 M8 T7b1's CI on #1743, which touches no engine crate;
-  **for you to fix; a latent engine bug a random case found**): `h3-map`'s
-  `tests::end::random_play_to_the_end_keeps_the_ends_invariants` failed at `end.rs:222` (E12 T9b's
-  invariant: a take-over after the game's first check tells `PlayerTakenOver` alone). The case: a
-  computer player without a town past the days' limit taken over by a human, the take-over's
-  check then defeating it at once and ending the game (`[PlayerTakenOver(1),
-  PlayerDefeated(1, DaysOut), HeroRemoved, TavernOffered ×2, GameOver(Conquest)]`, 6 events, 1
-  expected). Reproduces on `master` 020b576's engine (append the line to
-  `crates/h3-map/proptest-regressions/tests/end.txt`): `cc
-  498df3e0f044be055a3e59ddf3e27a206612aa5e82da92c2385ff4d2a8e5d942`. Either the take-over must not
-  run the days-out defeat (GAM-END-009 with the townless days' rule) or the invariant must allow
-  it; the case is yours to classify.
 - 2026-12-21 (the ai lane, E31 T7a, `ai/e31-t7a`, `cross-lane` with the user's consent, AI-Q94;
   **changed in your file, for your review; nothing to do**): the player's world
   (`state/world.rs`, `landing_mark`) now keeps an event lying on a coast tile the viewer's team
@@ -154,11 +132,4 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
   games' recent changes are the town lane's). The third met again by CI on #1700 (2026-12-15, E12
   T29b): `[#180] at crates/h3-map/src/tests/play.rs:13150`, RoE, side 16, two levels; fails
   identically on `master` 11faddd: `cc fdeb5789672f0582cd2598affdfe40096954a5a3372e783f5f01b5a35725b03c`
-  (13 s at `--profile fast-test` once built). **A sixth** (E12 T27a's scoped verify,
-  `tests::end::random_play_to_the_end_keeps_the_ends_invariants`, `end.rs:222`): a take-over
-  after the game's first check told 7 events, not 1 (`PlayerTakenOver`, then player 2's
-  `PlayerDefeated` by `DaysOut`, an `ObjectFreed`, a `HeroRemoved`, two `TavernOffered` and
-  `GameOver`: a check ran in the take-over), RoE, side 7, one level, three players; the plans'
-  kinds hold none of T27a's classes and it fails identically on `master` 65b99d5: `cc
-  e8535873c13ae1167605ad441863faea7aeb81ff354457090f8a6707327e78d7` (0.4 s at `--profile
-  fast-test` once built). Not committed (no fix).
+  (13 s at `--profile fast-test` once built).

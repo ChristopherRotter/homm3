@@ -4974,3 +4974,47 @@ Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (gr
   `below_advanced_another_hero_on_the_nearest_town_refuses_the_cast`; the plans' oracle
   `check_portal` (`h3-map` `play/travel.rs`) lets the caster stand on the entrance and checks its
   spells unchanged at the arrival (MCL-Q219). No replay or bot report moved.
+
+## Inbox notes acted upon (moved 2026-12-21, E12 T36b: two properties of `h3-map` classified, no leak and no engine bug, the seeds committed; `adventure/e12-hygiene-walk`)
+
+The hygiene property (`tests/view.rs`): another player's boat out of a Whirlpool the viewer never
+saw stood on another of its two cells in the other game (its owner's draw, ADV-TEL-003); the
+viewer's flight over the hidden cell passes a hero there and is cut short by the bare Whirlpool
+(D-46, decision 407), the tile revealed either way. The property now ends where the viewer comes
+upon such a hero, the walks told the same as far as both go. The end's property (`tests/end.rs`,
+both notes' seeds): GAM-END-006 as written, a days' defeat due since the last turn's end made by the
+next command's check, here the host's take-over; the invariant allows it, GAM-END-009 says it.
+
+- 2026-12-21 (this lane, E12 T36a's look at `master`'s CI; **to classify first: it may be a
+  leak**): CI on `master` a01932e (#1745) failed in `h3-map`'s hygiene property
+  `tests::view::a_viewer_learns_nothing_it_cannot_see` (`view.rs:4114`, the teleporter visit's
+  comparison): the same move of the viewer's own hero (from (0, 9, 1), RoE, side 13, two levels)
+  tells twelve steps in one twin game and two in the other, though both show the viewer the same.
+  CI passed on the next commit (434e721), so it is a random case, not reproduced locally yet:
+  `cc d20612efb7456bf5037fbeb5abda7b8408786e5286b514c8dc30b35a23b0efc0` in
+  `crates/h3-map/proptest-regressions/tests/view.txt`. Either the walk's stop tells something
+  hidden, or the test lacks an exemption (an event nobody sees also ends a move).
+
+- 2026-12-21 (the map-client lane, E24 M8 T7b1's CI on #1743, which touches no engine crate;
+  **for you to fix; a latent engine bug a random case found**): `h3-map`'s
+  `tests::end::random_play_to_the_end_keeps_the_ends_invariants` failed at `end.rs:222` (E12 T9b's
+  invariant: a take-over after the game's first check tells `PlayerTakenOver` alone). The case: a
+  computer player without a town past the days' limit taken over by a human, the take-over's
+  check then defeating it at once and ending the game (`[PlayerTakenOver(1),
+  PlayerDefeated(1, DaysOut), HeroRemoved, TavernOffered ×2, GameOver(Conquest)]`, 6 events, 1
+  expected). Reproduces on `master` 020b576's engine (append the line to
+  `crates/h3-map/proptest-regressions/tests/end.txt`): `cc
+  498df3e0f044be055a3e59ddf3e27a206612aa5e82da92c2385ff4d2a8e5d942`. Either the take-over must not
+  run the days-out defeat (GAM-END-009 with the townless days' rule) or the invariant must allow
+  it; the case is yours to classify.
+
+The sixth case of the 2026-12-07 note:
+
+**A sixth** (E12 T27a's scoped verify,
+  `tests::end::random_play_to_the_end_keeps_the_ends_invariants`, `end.rs:222`): a take-over
+  after the game's first check told 7 events, not 1 (`PlayerTakenOver`, then player 2's
+  `PlayerDefeated` by `DaysOut`, an `ObjectFreed`, a `HeroRemoved`, two `TavernOffered` and
+  `GameOver`: a check ran in the take-over), RoE, side 7, one level, three players; the plans'
+  kinds hold none of T27a's classes and it fails identically on `master` 65b99d5: `cc
+  e8535873c13ae1167605ad441863faea7aeb81ff354457090f8a6707327e78d7` (0.4 s at `--profile
+  fast-test` once built). Not committed (no fix).

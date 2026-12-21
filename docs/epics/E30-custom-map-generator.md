@@ -80,27 +80,14 @@ Scope: phase 1's objectives defined and measured on the original's own layouts (
 beat), the input's approach transcribed in the lab and scored against it, and the ADR draft for the
 objective generator. No change to what `generate` makes.
 
-- **T1a — The objectives measured.** Phase 1's objectives defined (a proposal to settle in the task:
-  monoliths and shipyards placed for a template connection, i.e. the fallback ways of RMG-CON-013;
-  same-level connections whose zones share no border; cross-level connections whose boxes do not
-  overlap; each zone's cells against its target share of the level's land, mean and worst; each
-  zone's compactness and pieces; the levels' land against the template's split; land of no zone),
-  each with an id, a unit and a normalisation; a public, pure measure in `h3-rmg` over the state at
-  step 6's end (`StepState`: the cells, the zone generators, the objects) with tests on synthetic
-  templates. The target share's definition (the original's base sizes against the input's size²
-  areas) decided here from the code reading (RMG-ZON-006).
-- **T1b — The baseline.** The census (E14 T7e's frame, stopped after step 6 by `Trace::stop_after`)
-  over every template the original keeps × sizes × levels × water × seeds, both tables: each
-  objective's distribution per template, the templates that need fallback teleports and how often,
-  the worst size errors; the original's time per map size (the budget's reference, decision 6).
-  Written to `docs/rules/surveys/E30-baseline.md`.
-- **T1c — The lab.** The float harness (decision 4): an example of `h3-pack-rmg` that takes a
-  template and settings, places the zones with a variant, runs the ported steps 2 to 6 on that
-  layout and scores T1a's objectives against T1b's baseline, with the time per run; the layout given
-  to `h3-rmg` through a lab-only entry behind a feature that play never enables (recorded in T1d's
-  draft). Its first variant the input's approach transcribed (`E30-design.md` §2, the acceptance
-  fixed) beside the original's layout; an SVG of a run's layout, connections and per-zone costs (the
-  input's viewer, as a dump). May split into the entry and the variant.
+- **T1a — The objectives measured:** done (2026-12-21; `E30-log.md`, `## T1a`): `h3_rmg::LayoutMeasure`
+  at step 6's end, eleven objectives RMG-AIM-001 to -011; the target share by the base size's square.
+- **T1b — The baseline:** done (2026-12-21; `E30-log.md`, `## T1b`):
+  `docs/rules/surveys/E30-baseline.md`, its tool `h3-pack-rmg`'s example `layouts`.
+- **T1c — The lab:** done (2026-12-21; `E30-log.md`, `## T1c`): `h3-pack-rmg`'s example `lab` over
+  `Trace::lay_out` (`h3-rmg`'s feature `lab`, off in play); its `hybrid` (the input's connectivity
+  stage, then an annealing on the objectives, four tries measured at step 6) halves the original's cost
+  within the budget.
 - **T1d — The ADR draft and the checkpoint.** `docs/lanes/rmg/adr-drafts/`: the objective generator
   on ADR-0029 (decisions 2, 5, 6): the `generator` setting and the seam (the layout replaces step
   1's positions and levels; step 1's terrain and town draws and steps 2 to 15 as ported), its stream

@@ -119,7 +119,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (14 GB, half of it `incremental`), its coverage target (8.5 GB) and release build, with the
   root's debug engine binaries for `drawn`, left `check.sh`'s coverage failing on "No space left
   on device". After `drawn` delete the root's `target/debug`; before `check.sh` the client's
-  `target/debug/incremental` (and run it with `CARGO_INCREMENTAL=0`).
+  `target/debug/incremental` (and run it with `CARGO_INCREMENTAL=0`). `verify-once.sh clients`'
+  full run fills it too (E24 M6 T6d3b: `llvm-cov-target` ~18 GB beside `target/debug` ~29 GB):
+  delete `clients/target`'s debug and `incremental` dirs before it.
 - **`h3play.py` without the harness's setup** (M5 T10b): it needs `xdotool`, `xdpyinfo`
   (`x11-utils`) and ImageMagick's `import` besides `Xvfb`; a sandbox set up for the client lane
   alone has only `Xvfb`: `apt-get install xdotool x11-utils imagemagick`.
@@ -279,6 +281,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **Screen 2 has no Max and no bar** (E24 M6 T6d3a): `Open::draws` skips the bar there, and its
   Trade stands at (268, 520), not at the other screens' (306, 520). The held artifact's box needs
   the map's art (`ViewArt`) in `market_play::Fixed` (`crate::hero::told_box`).
+- **Screen 3 is reached through screens 0 and 2 only** (E24 M6 T6d3b, design-m6 §6.40): a town's
+  Marketplace opens screen 0; buttons 18 and 19 share one point, (150, 470), on their screens. A
+  town situation with `resources` needs `reselect` after `select = { town }`. While GENRLTXT 22's
+  OK box is up (a press on positions 13 to 17) `mem.market()` is `None`: mark such entries
+  `told = true`.
 - **A window over the town screen shares its frame deadline** (E24 M7 T3b1, design-m7 §7.22):
   the creature dialog's idle tick (100 ms) moves the town's `frame_deadline` (0x698998) while it
   is shown (set 100 ms on at its opening), so the town's `due` lines go on at the window's ticks
@@ -1040,6 +1047,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A coverage report keeps its run's `-p`** (E24 M6 T6d3a): `cargo llvm-cov report` without
   `-p` after a `-p` run lists the dependencies' files (h3-view's) as uncovered. A `?` on an
   `Option` that is never `None` leaves an uncovered region with no line: `.map` avoids it.
+- **A total screen enum leaves dead regions** (E24 M6 T6d3b): once every market screen was built,
+  `first_screen`'s and `clicked`'s `None` paths were regions no input reaches and failed the
+  region gate; remove such paths rather than testing them.
+- **`original-data` renamed away for coverage is not ignored** (E24 M6 T6d3b): the folder's
+  temporary name is untracked, so `check-lane` counts it and `git add -A` would commit it; run
+  `check-lane` and git only after it is renamed back.
 - The client lane's standing traps apply to the foundation and the harness (`docs/lanes/client/HANDOFF.md`): the licences (`winit`, `cpal`, Bevy are excluded: SDL 3), the purity allowlist of a pure crate, `clients/Cargo.lock` as a common path, no float arithmetic in drawing and timing, never running the original from the installation, captures never in git, a capture run alone.
 
 - **A re-run of CI forces the full verify** (M4 T2b1, PR #1007): `ci.yml`'s plan sets `FORCE` for a

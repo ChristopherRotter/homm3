@@ -2,7 +2,7 @@
 //! the rates, the bar, Max, Trade, the screens' buttons, the hover, the keys and the samples; since
 //! E24 M6 T6d2 screen 4's (the army, the sale's lots and most, the slots' hints, the right press);
 //! since E24 M6 T6d3a screen 2's (the stock, its prices and labels, the purchase, the entries'
-//! hints, the right press).
+//! hints, the right press); since E24 M6 T6d3b screen 3's (`sale.rs`).
 
 use alloc::format;
 use alloc::string::String;
@@ -38,6 +38,10 @@ fn look() -> MarketLayout {
         artifacts_background: s("TPMrkAbS.pcx"),
         artifacts: s("artifact.def"),
         to_sale: s("TPMrkBu3.def"),
+        sale_background: s("TPMrkAsS.pcx"),
+        sale_frame: s("TPMrkSe3.pcx"),
+        backpack_left: s("hsbtns3.def"),
+        backpack_right: s("hsbtns5.def"),
         ok: s("iOk6432.def"),
         status: s("StatBar.pcx"),
         bar: scrollbar::Look {
@@ -341,8 +345,9 @@ fn the_screens_buttons_switch_screens() {
     alone.buttons.clear();
     let one = Open::new(&look(), (&alone, &texts()), Screen::Resources, (PLACE, 0));
     assert!(state(&one, TO_SCREEN + 1).hidden);
-    // Screen 3 is not built yet (T6d3b): its button changes nothing but itself (screen 2's test).
-    assert_eq!(Screen::of(3), None);
+    // Since T6d3b every screen is built.
+    assert_eq!(Screen::of(3), Some(Screen::SellArtifact));
+    assert_eq!(Screen::SellArtifact.number(), 3);
     assert_eq!(Screen::of(1), Some(Screen::Transfer));
     assert_eq!(Screen::Transfer.number(), 1);
 }
@@ -860,14 +865,15 @@ fn screen_2_s_hover_names_entries_and_a_right_press_holds_an_entry() {
     let mut open = buying(&more);
     open.hover(centre(&open, TAKE + 5));
     assert_eq!(open.status(), "");
-    // A town's merchants: the buttons shown and hinted; screen 0's button there, then screen
-    // 0's to screen 2 and back; screen 3's none (not built).
+    // A town's merchants: the buttons shown and hinted; screen 3 by its button and back, screen
+    // 0's button there, then screen 0's to screen 2 again.
     let town = Market {
         buttons: vec![
             (Screen::Buy, 0),
             (Screen::Buy, 1),
             (Screen::Buy, 3),
             (Screen::Resources, 2),
+            (Screen::SellArtifact, 2),
         ],
         ..black()
     };
@@ -876,6 +882,8 @@ fn screen_2_s_hover_names_entries_and_a_right_press_holds_an_entry() {
     open.hover(centre(&open, TO_SCREEN + 3));
     assert_eq!(open.status(), "to 3");
     assert_eq!(click(&mut open, TO_SCREEN + 3), Answer::Changed);
+    assert_eq!(open.screen(), Screen::SellArtifact);
+    assert_eq!(click(&mut open, TO_SCREEN + 2), Answer::Changed);
     assert_eq!(open.screen(), Screen::Buy);
     assert_eq!(click(&mut open, TO_SCREEN), Answer::Changed);
     assert_eq!(open.screen(), Screen::Resources);
@@ -883,4 +891,7 @@ fn screen_2_s_hover_names_entries_and_a_right_press_holds_an_entry() {
     assert_eq!(open.screen(), Screen::Buy);
     assert_eq!(Screen::of(2), Some(Screen::Buy));
     assert_eq!(Screen::Buy.number(), 2);
+    assert_eq!(Screen::of(5), None);
 }
+
+mod sale;
