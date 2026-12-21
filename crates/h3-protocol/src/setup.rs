@@ -329,19 +329,17 @@ impl Setup {
     /// have left since [`Setup::begin`]).
     pub fn begun(&self) -> Result<Begun, Refusal> {
         let summary = self.placed()?.clone();
-        let mut seats: Vec<(usize, &Slot)> = (self.slots.iter().enumerate())
-            .filter_map(|(at, slot)| Some((at, slot.as_ref()?)))
-            .collect();
-        seats.sort_by_key(|&(at, _)| (at != self.host, at));
+        let slots = || self.slots.iter().enumerate();
+        let host = slots().filter(|&(at, _)| at == self.host);
+        let guests = slots().filter(|&(at, _)| at != self.host);
+        let seats = host.chain(guests).filter_map(|(_, slot)| slot.as_ref());
         Ok(Begun {
             rules: self.rules.clone(),
             summary,
             records: self.records,
             difficulty: self.difficulty,
             duration: self.duration,
-            seats: (seats.into_iter())
-                .map(|(_, slot)| (slot.conn, slot.colour))
-                .collect(),
+            seats: seats.map(|slot| (slot.conn, slot.colour)).collect(),
         })
     }
 
