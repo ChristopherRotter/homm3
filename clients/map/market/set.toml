@@ -1332,3 +1332,12 @@ town = [20, 20]
 inputs = ["click:place:19", "click:take:6", "click:trade", "click:place:3", "click:take:0", "click:trade", "key:escape"]
 closed = true
 why = "The Badge for gold, then the Centaur's Axe for wood, then Escape: the treasury and the artifacts after."
+
+[[window]]
+id = "sale-below-six"
+situation = "market-merchants"
+town = [20, 20]
+inputs = ["click:backpack-right", "click:place:18", "click:take:6", "click:trade", "click:place:18", "click:take:6", "click:trade", "hover:place:18"]
+pointer = "keep"
+differing = 0
+why = "T-20's tail: after the right arrow two sales from the first place (the Badge, then the Skull Helmet) leave five with the offset 1: the drawing the backpack's first five (the Gladius first), the arrows disabled, the hint of the first place (offset + p - 18) mod 5's, the Shield of the Dwarven Lords."

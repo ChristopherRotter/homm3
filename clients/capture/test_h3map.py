@@ -138,13 +138,13 @@ class MarketSet(unittest.TestCase):
     def test_the_set_holds_its_recordings_and_refuses_an_unknown_input(self):
         entries = h3map.market_entries()
         # T6d1's 47 (five closing), T6d2's guild's 38 (six closing), T6d3a's Black Market's 28
-        # (five closing), T6d3b's town's screen 3 46 (five closing, two with the OK box).
-        self.assertEqual(len(entries), 159)
+        # (five closing), T6d3b's town's screen 3 47 (five closing, two with the OK box).
+        self.assertEqual(len(entries), 160)
         self.assertTrue(all(e.get("step") == "up" or e.get("town") == [20, 20]
                             for e in entries))
         self.assertEqual(sum(1 for e in entries if e.get("closed")), 21)
         self.assertEqual(sum(1 for e in entries if e["situation"] == "market-black"), 28)
-        self.assertEqual(sum(1 for e in entries if e["situation"] == "market-merchants"), 46)
+        self.assertEqual(sum(1 for e in entries if e["situation"] == "market-merchants"), 47)
         self.assertEqual(sum(1 for e in entries if e.get("told")), 2)
         self.assertEqual(sum(1 for e in entries if e["situation"].startswith("market-lone")), 3)
         self.assertEqual(len(h3map.market_entries("transfer")), 1)

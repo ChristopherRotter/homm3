@@ -896,16 +896,15 @@ impl Open {
                     spell: None,
                 })
             }
-            Screen::SellArtifact => {
-                let held = match self.window.place(k)? {
+            Screen::SellArtifact => (self.window.place(k))
+                .and_then(|place| match place {
                     Place::Worn(p) => self.carried.0.get(p).copied().flatten(),
                     Place::Backpack(i) => self.carried.1.get(i).copied(),
-                }?;
-                Some(Held::Artifact {
+                })
+                .map(|held| Held::Artifact {
                     artifact: u32::from(held.artifact),
                     spell: held.spell,
-                })
-            }
+                }),
             Screen::Resources | Screen::Transfer | Screen::Sell => self.hero.map(|hero| {
                 Held::Creature(At {
                     whose: Whose::Hero(hero),

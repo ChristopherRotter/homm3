@@ -1386,7 +1386,7 @@ impl Open {
     /// backpack or for a worn position.
     fn shown_index(&self, p: usize) -> Option<usize> {
         let n = self.market.backpack.len();
-        let k = p.checked_sub(WORN)?;
+        let k = p.saturating_sub(WORN);
         let i = if n < SCROLLS {
             k
         } else {
@@ -1405,7 +1405,7 @@ impl Open {
             Place::Worn(p)
         } else if self.market.bugs == Bugs::Original {
             let n = self.market.backpack.len();
-            let k = p.checked_sub(WORN)?;
+            let k = p.saturating_sub(WORN);
             Place::Backpack((self.offset + k).checked_rem(n)?)
         } else {
             Place::Backpack(self.shown_index(p)?)

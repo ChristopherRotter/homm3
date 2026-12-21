@@ -44,6 +44,41 @@ T7's entries in `QUEUE-ARCHIVE.md`).
 
 ## Inbox
 
+- 2026-12-21 (`map-client-sub1`, E24 M6 T6d3b, `map-client/e24-m6-t6d3b`; **for your T6e's
+  Marketplace and Artifact Merchants; nothing to change now**): the market window's **screen 3**
+  (a town's artifacts sold) is built and recorded from a Dungeon's Marketplace
+  (`h3_ui::market::Screen::SellArtifact`, design-m6 §6.40; `market_sell_artifact_create`
+  0x5E5730; reached only through screen 2's button 19). **Every screen is drawn now**: a town's
+  window with its merchants (`[Trade, Transfer, Buy, SellArtifact]`) is `drawn`
+  (`Notice::Trade`, `crate::market_play::Market` hosts it; `Notice::Market` reaches no window the
+  engine opens) and opens on screen 0 (`first_screen`; the merchants' click opens screen 2 in the
+  original: host it with the screen you open, `h3_ui::market::Open::new`'s). **The host's
+  parameters** (`Market`): `buttons` `(Screen::SellArtifact, 0)`, `(…, 1)`, `(…, 2)` (16
+  `TPMrkBu5.def` (515, 471), 17 `TPMrkBu1.def` (18, 521), 18 `TPMrkBu2.def` (18, 471): never
+  hidden by the screen); `worn` (the hero's 18 worn positions in the original's order, the
+  artifacts' numbers: SoD's fifth misc position never shown, MCL-Q228 (a)), `backpack` (in order),
+  `sale_prices` (by (artifact, resource), the view's `MarketWindow::artifact_sales`) and `bugs`
+  (T-20's prices after a scroll: `Bugs::Fixed` in play prices and sells the place shown;
+  `Bugs::Original` the comparisons' labels of place p − 18, MCL-Q217 (b)); all built by
+  `h3_map_view::market::of` from the view with a **`Sale`** (the engine's position of each of the
+  original's worn positions, `h3_map_view::hero::engine_worn(rules, &layout.hero.positions)`, and
+  the profile; `market_play::Market::open` makes it from the session's rules). The texts
+  (`Texts::merchants` BLDGSPEC 22 whatever the kind, `hero_artifacts` GENRLTXT 272, `sale_offers`
+  GENRLTXT 269 by (artifact, resource, price), `artifact_names`, `untradable` GENRLTXT 22, the
+  hints Help.txt 617 to 621) come from `of` too. Trade sells one (`Answer::SellArtifact { place,
+  take }`: the engine's `MarketAnswer::SellArtifact`, a worn position by the engine's position);
+  the host gives the hero's artifacts and the treasury after it (`Open::after` does both from the
+  view). **A war machine's or the book's press** answers `h3_map_view::market::Answer::Told`
+  (GENRLTXT 22): the host lays out an OK box, centred (`crate::hero::told_box` with
+  `Style::Ok`), and gives it back (`Open::tell`); it is modal over the window until its OK or
+  Enter (`market_play` does it). A place's right press holds its artifact's box
+  (`Held::Artifact { artifact, spell }`, a scroll's spell with it); the keys Left and Right the
+  backpack's arrows (`market_play` passes them). The new layout keys `[market]`
+  `sale_background`, `sale_frame`, `backpack_left`, `backpack_right` are decoded by `market_play`
+  as it opens. Not recorded: a town's screen 2 (the merchants' stock is the original's own draw),
+  a Conflux (its Marketplace's screen 0 has no button 18 in the original: the faction test lacks
+  8, E09 T52 §2.2; the engine's screens offer it).
+
 - 2026-12-21 (`map-client-sub1`, E24 M6 T6d3a, `map-client/e24-m6-t6d3a`; **for your T6e's
   Artifact Merchants; nothing to change now**): the market window's **screen 2** is built
   (`h3_ui::market::Screen::Buy`, design-m6 §6.39; `market_buy_artifact_create` 0x5E3730, the

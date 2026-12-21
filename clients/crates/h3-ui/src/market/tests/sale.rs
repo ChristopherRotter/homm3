@@ -395,6 +395,7 @@ fn screen_3_s_hover_names_places_and_a_right_press_holds_one() {
     assert_eq!(open.right_press(centre(&open, SALE_FRAMES + 1)), None);
     assert_eq!(open.right_press(centre(&open, TAKE)), None);
     assert_eq!(open.artifact(Place::Worn(13)), Some(4));
+    assert_eq!(open.texts().untradable, "can't");
     // An artifact without a name: none.
     let mut more = hero(&SEVEN);
     more.worn[1] = Some(99);

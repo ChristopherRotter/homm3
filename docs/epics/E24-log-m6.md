@@ -2031,3 +2031,35 @@ where the original pays and loses the artifact; the window then keeps its picks.
 - **Left:** design-m6 §6.39's "Left": T6d3b (screen 3, a town's artifacts sold, read and recorded
   for M7), the town's Marketplace, Artifact Merchants and Freelancer's Guild (M7's T6e), a
   purchase's combination question (`MCL-STUB-111`), the turn's time's close.
+
+### M6 T6d3b — a town's artifact sale, the market window's screen 3, read, drawn and recorded (2026-12-21)
+
+On `map-client/e24-m6-t6d3b` (`master` 4f98936; taken whole by the user: the queue's T6 entry,
+MCL-Q228 answered (a) at the cut). One worker agent read, built, recorded and checked it; the lead
+opens the pull request and writes the closing docs. **No engine change, no question, no stub:**
+the view's `MarketWindow::artifact_sales` (each place that sells, the worn ones by the engine's
+position, then the backpack's, its artifact and price per resource: TWN-MKT-005's max(1,
+round(f32(f32(cost × A) / v)))) and the window's hero's details give every fact screen 3 shows; a
+Trade sells one (`MarketAnswer::SellArtifact { place, take }`). Not in play on the map (no map
+object reaches screen 3): M7's town screen hosts it (`sub2/QUEUE.md`'s inbox told).
+
+- **Read** (design-m6 §6.40; `docs/exe/map.toml`): `market_sell_artifact_create` 0x5E5730 whole
+  (its 85 items: the places' artifacts and frames, the arrows with their hotkeys Left and Right,
+  the buttons 16 to 18 at (515, 471), (18, 521), (18, 471)), `market_sell_artifact_redraw`
+  0x5EBE80 and `_slot` 0x5EA5D0 again (two passes; the arrows only disabled; the labels "%d"; the
+  title BLDGSPEC 22 whatever the kind; 14 GENRLTXT 272), `market_sell_artifact_proc` 0x5EDF60
+  again (its three tables: GENRLTXT 22's OK box at the press on 13 to 17, the arrows' clicks, every
+  place's right press but the book's), its hint `market_sell_artifact_hint` 0x5EE6C0 (new), the
+  hints' group (`market_sell_artifact_hints` 0x6A6C50: Help.txt 617 to 621, new). **Observed:**
+  every reading as read; every recording exact at its first run, T-20 (`TWN-QUIRK-18`) and its tail
+  below six among them.
+- **Built** (design-m6 §6.40 "Built", *provisional* where the agent chose): `h3_ui::market`
+  (common, additive: `Screen::SellArtifact`, `Place`, the hero's artifacts and their prices the
+  host's, `Answer::SellArtifact`, `Answer::Untradable`, the scroll and its keys, T-20's original
+  profile, `Open::place`, `artifacts`) and its layout `[market]` (`sale_background`, `sale_frame`,
+  `backpack_left`, `backpack_right`); `h3_map_view::market` (the keys `map.market.sale-offer`,
+  `.hero-artifacts`, `.untradable`, `.sell-hint.*`; `Sale`, `Answer::Told`, `Open::tell`,
+  `Held::Artifact { artifact, spell }`), `h3_map_view::hero::engine_worn`; `Notice::Market`
+  reaches no window the engine opens (`MCL-STUB-7` narrowed); `crate::market_play` hosts screen 3;
+  the harness's `h3-map-view market --town` and `h3map.py market`'s town entries
+  (`market_town_open`, `told`); the runbook's "The market".

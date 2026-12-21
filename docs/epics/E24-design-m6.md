@@ -3463,3 +3463,133 @@ window pays and loses the artifact; the window then as it was (answered (a) by t
   Marketplace, Artifact Merchants and Freelancer's Guild on the town screen (M7's T6e,
   `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`), the turn's time's
   close.
+
+## 6.40 A town's artifact sale, the market window's screen 3 (M6 T6d3b, read 2026-12-21)
+
+T6d3's second piece (taken whole by the user: read, drawn, laid out from the engine's view and
+recorded exact from a town, for M7's town screen to host; not in play on the map: no map object
+reaches screen 3). Read whole: `market_sell_artifact_create` 0x5E5730 (E09 T52 had its items in
+part), `market_sell_artifact_redraw` 0x5EBE80, `market_sell_artifact_slot` 0x5EA5D0,
+`market_sell_artifact_proc` 0x5EDF60 (its three jump tables: the press 0x5EE67C, the click
+0x5EE5EC, the right press 0x5EE5C0) again, its hint `market_sell_artifact_hint` 0x5EE6C0 (new),
+the hints' group of `help_text_load` (`market_sell_artifact_hints` 0x6A6C50: Help.txt 617 to 621,
+new), `market_window_run`'s case 3 (as the others': the offset, the picks, the amount and the flag
+cleared, the redraw with 0). **The engine agrees with every rule the window shows** (TWN-MKT-005):
+the view's `MarketWindow::artifact_sales` lists each place that sells (the worn positions by the
+engine's position, then the backpack's indices) with its artifact and its price per resource, the
+original's max(1, round(f32(f32(cost × A) / v))) at the trader's count; the war machines, the
+Catapult and the Spell Book are not listed (`NotTradable`: the original's GENRLTXT 22); a sale
+names its place (`MarketAnswer::SellArtifact { place, take }`), one artifact, the price gained. No
+engine change, no question (MCL-Q229 not needed), no stub.
+
+- **The window** (screen 3, at (100, 3), 601 × 593 with a shadow, as §6.37's): items in the
+  executable's order: 0 `TPMrkAsS.pcx`; 1 the title (0, 15, 601, 30) `bigfont.fnt` colour 7
+  centred; 2 the trader's words (319, 50), 250 × 77, centred both ways; **11 the resource wanted
+  (429, 480)**; **9 the artifact offered `artifact.def` 44 × 44 (135, 469)**; 4 (124, 519) and 12
+  (411, 520), 66 × 20; **14 (28, 48)** and 15 (317, 139) the headers, 257 × 20; 5 Trade
+  `TPMrkB.def` (268, 520); **16 `TPMrkBu5.def` (515, 471), 17 `TPMrkBu1.def` (18, 521), 18
+  `TPMrkBu2.def` (18, 471)** (to screens 0, 1 and 2); the right panel as screen 0's (42 to 48, 77
+  to 83, 63 to 69); **84 to 106 the places' artifacts** `artifact.def` 44 × 44 (the 18 worn
+  positions 0 to 17 as `docs/exe/map.toml` lists them, the backpack's five at x 42 to 226 step
+  46, y 411); **130 `hsbtns3.def` (18, 410) and 131 `hsbtns5.def` (271, 410), 22 × 46, their
+  hotkeys Left (0x4B) and Right (0x4D)**; **107 to 129 the places' frames `TPMrkSe3.pcx` 48 × 48**,
+  2 left of and above each artifact; 146 `StatBar.pcx`, 147 the status line; OK 0x7802
+  `iOk6432.def` (515, 520) with Enter and Escape. **No Max, no bar, no left panel** (no treasury
+  shows).
+- **The places** (`market_sell_artifact_slot` per place, the redraw's first pass): 0 to 17 the
+  hero's worn positions 0 to 17 (the original's order; **SoD's fifth misc position, 18, is never
+  shown**: MCL-Q228 (a), `TWN-QUIRK-20`'s sale reached after a move in the hero screen, as the
+  original's); 18 to 22 the backpack: its first five with fewer than six artifacts, else from
+  `market_backpack_offset` on, wrapping (modulo the count). A place with an artifact its picture
+  shown at the artifact's frame and its frame taking the mouse; an empty one (a combination's
+  locked part too: the original's hero holds none there) neither; the frame shown around the
+  given place alone.
+- **The redraw** (each pick, Trade, an arrow; at the opening without the show): item 2 **GENRLTXT
+  269 with a pair** ("I can offer you %d %s of %s for your %s.": `market_rate`, GENRLTXT 161 above
+  1 and 162 else, the resource's name, the artifact's name), else 163 after a trade, 164 before;
+  **1 BLDGSPEC's row 22 (the Artifact Merchants) whatever the kind**; **14 GENRLTXT 272 with the
+  hero's name**; 15 GENRLTXT 169. **A pair** (a place and a resource): Trade, 4, 11, 12 and 9
+  shown and enabled (one artifact a trade: no amount test), 9 the artifact, 4 "1" (`market_amount`
+  per unit), 11 the resource, 12 the price (`market_amount` × `market_rate`); **no pair:** Trade
+  disabled, the others hidden. **The arrows disabled below six** (only disabled: never enabled
+  again, the backpack only shrinks on screen 3). The right panel: each resource shown, its label
+  **the given place's price in it as "%d"** (`decimal_format`; not screen 0's "1/%d"), empty
+  without a given place; its frame around the wanted. The buttons 16 to 18 never tested.
+- **The picks** (0x200/0xC: at the press, no sample): a place's frame (positions 0 to 12 and the
+  backpack's) the given, a resource's (63 to 69) the wanted; the same again nothing. With both
+  the rate the place's price, `market_per_unit`, `market_most` and `market_amount` 1. **Positions
+  13 to 17** (the Ballista, the Ammo Cart, the First Aid Tent, the Catapult, the Spell Book; with
+  an artifact, the frame taking the press) **show GENRLTXT 22 in an OK box** (`message_box` style
+  1, centred, at the press: nothing picked).
+- **Trade** (0x200/0xD on 5) with an amount: the resource plus the rate to the current player,
+  the artifact removed (`hero_remove_artifact` or `hero_remove_backpack_artifact` at (offset +
+  place − 18) mod count), the trade's flag set, both picks cleared, **the offset kept**.
+- **The arrows** (130 back, 131 on, only above five): the offset moved by one, wrapping; the pair
+  kept, its rate recomputed (below), the window again.
+- **T-20 (`TWN-QUIRK-18`) built as MCL-Q217 (b):** the original's every rate (the pick 0x5EE4C0,
+  the arrows' recomputation, the labels 0x5EC3F5) reads backpack place p − 18 **without** the
+  offset, while the offer's artifact, the hint, the right press and the removal take (offset + p
+  − 18) mod count, and the drawing adds the offset only with six or more. **In the client's
+  profile (`Bugs::Fixed`, play) the place shown is priced, named and sold** (the engine's price of
+  the engine's place); **in the original's (`Bugs::Original`, the comparisons) the labels, the
+  rate and item 12 are place p − 18's** and the offer, the hint, the right press and Trade name
+  (offset + p − 18) mod count, as the executable's (`h3_ui::market::Market::bugs`). The engine
+  pays the place's own price either way: a closing comparison after a scroll's sale differs by
+  design (not recorded).
+- **The screens' buttons** (16, 17, 18): the picks and the flag cleared, the dialog ended with
+  screen 0, 1 or 2 (§6.37's); the offset 0 again at the next opening of screen 3.
+- **The hover** (type 4 on entering another item than the dialog's +0x60, never set; 0x5EE6C0):
+  Trade's, 16's, 17's, 18's and OK's hints (**Help.txt 617 to 621**: "Trade", "Trade resources",
+  "Give resources to another player", "Buy artifacts", "Exit"), a resource's frame its name, **a
+  place's frame its artifact's name** (the backpack's at (offset + p − 18) mod count; the war
+  machines and the book named too); **the arrows none**, any other item and off the window none;
+  the line drawn and shown at once.
+- **The right button:** 0x200/0xE on a place's frame **but the book's (position 17)**
+  `artifact_box` with the artifact (the backpack's with the offset; a scroll's spell) and the
+  right button's flag: its description in a box of style 4 at y 28, held while the button is
+  (§6.39's); the war machines' too; any other item nothing.
+- **Keys:** OK's Enter and Escape; Left and Right the arrows' (a disabled arrow takes no key,
+  0x4565E7); none else. GENRLTXT 22's box: its OK by the mouse or Enter.
+- **The press sample** (`button_press`'s `button.wav`): Trade's, 16's, 17's, 18's, the arrows'
+  (by the mouse or the key) and OK's as each goes down; none for a disabled one, a pick or a right
+  press; the OK box's OK its own.
+- **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: Trade, 16, 17, 18,
+  130, 131, OK; none for a disabled one), the ledger's row built (`h3_ui::press` through
+  `h3_ui::market::Open::sounds` and `h3_map_view::market::Open::sounds`, the OK box's after the
+  window's); the screen's procedure, redraw, slot and hint play nothing, nor `artifact_box`'s held
+  box nor `message_box` itself (`scripts/exe.py sounds`: no site there).
+- **Not recorded:** a town's screen 2 (the Artifact Merchants' seven are the original's own draw,
+  `market_buy_artifact_create`'s; T6d3a recorded screen 2 at a Black Market) and a Conflux (its
+  Marketplace's screen 0 has no button 18 in the original, E09 T52 §2.2: the faction test lacks 8;
+  the engine's screens offer the purchase, ours' button shows: M7's to settle on the town screen);
+  **a sale after a scroll closed and compared by the treasury** (T-20: the original pays place p
+  − 18's price, the engine the place's own: the window after it is recorded open); a Spell
+  Scroll's right press (its spell's picture; the situations give no scroll a spell); Escape on
+  GENRLTXT 22's box (the hero
+  screen's boxes take Enter alone in the client's model); a press and a release apart over two
+  items; the turn's time expiring with the window open; an ally's town (the merchants open for
+  the current player's visitor at its own count, E09 T52 §2.1).
+- **Built** (E24 M6 T6d3b, *provisional* where the agent chose): **`h3_ui::market`** (common,
+  additive): `Screen::SellArtifact` (3; `buttons` 16, 17 and 18), `Place`, the ids `SOLD` (9),
+  `SALE_PICTURES` (84), `SALE_FRAMES` (107), `BACKPACK_LEFT` (130), `BACKPACK_RIGHT` (131) and
+  `WORN`, `SALE_PLACES`, `UNTRADABLE`; `Market::worn`, `backpack`, `sale_prices` (by (artifact,
+  resource): a price is the artifact's, whatever its place) and `bugs`; `Texts::merchants`,
+  `hero_artifacts`, `sale_offers` (by (artifact, resource, price): T-20's offer names one artifact
+  at another's price), `artifact_names`, `untradable`; the layout's `sale_background`,
+  `sale_frame`, `backpack_left`, `backpack_right` (`[market]`); `layout` of screen 3,
+  `Open::place` (what a position names), `artifact`, `offset`, `artifacts` (the hero's after a
+  sale), `arrow_key`, `texts`, `Answer::SellArtifact`, `Answer::Untradable`. **`h3_map_view::
+  market`**: the keys `map.market.sale-offer` (GENRLTXT 269), `.hero-artifacts` (272),
+  `.untradable` (22), `.sell-hint.*` (Help.txt 617 to 621); `Sale` (the engine's worn positions
+  by the original's, `h3_map_view::hero::engine_worn` of the hero screen's layout, and the
+  profile) in `of` and `open`; `screen(MarketScreen::SellArtifact)` built (every screen now);
+  `Answer::Told` and `Open::tell` (the OK box over the window, modal); `Held::Artifact { artifact,
+  spell }`; `after` giving the hero's artifacts; the keys Left and Right. `Notice::Market` reaches
+  no window the engine opens (`MCL-STUB-7` narrowed, kept for M7's hosting); `crate::market_play`
+  hosts screen 3 (its sources from the session's rules, the OK box through `crate::hero::told_box`,
+  the keys, the new assets decoded). The harness's `h3-map-view market --town` (the engine's
+  `TownCommand::Market`, screen 3 through screens 0 and 2) and `h3map.py market`'s town entries
+  (`market_town_open`, `told`, the keys, the places' spots).
+- **Left:** M7's T6e (the town's Marketplace, Artifact Merchants and Freelancer's Guild hosted on
+  the town screen: `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`),
+  the turn's time's close.

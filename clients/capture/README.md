@@ -2606,7 +2606,8 @@ move with the hero), and the poor one Impossible's zeros (the engine's treasury 
 original's).
 
 **The market** (E24 M6 T6d1, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.37; since T6d2
-a Freelancer's Guild's screen 4, §6.38; since T6d3a a Black Market's screen 2, §6.39): from
+a Freelancer's Guild's screen 4, §6.38; since T6d3a a Black Market's screen 2, §6.39; since T6d3b
+a town's screen 3, §6.40): from
 `clients/`, after `cargo build --release -p h3-map-client`,
 
 ```
@@ -2616,7 +2617,11 @@ python3 capture/h3map.py market [--only <id>] [--out <dir>] [--record] [--drawn]
 A recording (`map/market/set.toml`: its id, a situation of that folder with Red's one hero below
 a Trading Post (its entrance the anchor itself), a Freelancer's Guild (`avxfgld.def`, its
 entrance one tile left of the anchor: `market-guild`, `market-lone`) or a Black Market
-(`AVXmktb0.def`, its entrance the anchor: `market-black`); `step`; `inputs`; `pointer`;
+(`AVXmktb0.def`, its entrance the anchor: `market-black`), or since T6d3b a town of Red's with
+its Marketplace and Artifact Merchants and Red's hero its visitor (`market-merchants`: `town` its
+anchor in place of `step`; the town opened at the frozen clock as a fort's still opens it, its
+Marketplace clicked (screen 0), then screen 0's button 18 and screen 2's 19: screen 3; ours'
+`--town` and the two clicks before the inputs; no stock written); `step`; `inputs`; `pointer`;
 `differing`; `closed`) runs ours first for the game's colours (`h3-map-view market`'s `before
 <colour> ...` lines) and a Black Market's seven (its `stock` line: the engine's draw, which the
 original's own never matches), then is staged as a still, **the map's one Black Market's record
@@ -2625,9 +2630,11 @@ stepped by the key, the clock frozen once the window's first screen shows (`h3me
 player's treasury read; then each input (`hover`, `click`, `press`, `rpress` a spot: `trade`,
 `max`, `ok`, `resources` and `transfer` the screens' buttons, `background`, `give:<r>` a left
 frame, `take:<r>` a right one (screen 2's entry k's), `player:<k>` a recipient's frame,
-`slot:<k>` screen 4's slot,
+`slot:<k>` screen 4's slot, `place:<p>` screen 3's place p's frame (0 to 17 the worn
+positions, 18 to 22 the backpack's), `to-artifacts`, `to-sale`, `backpack-left`, `backpack-right`,
 `bar-left` and `bar-right` the bar's arrows 8 in from its ends, or `x,y` from the window's corner;
-`release`, `rrelease`; `key` `enter` or `escape`), the frozen clock stepped after each. **A parked
+`release`, `rrelease`; `key` `enter`, `escape`, `left` or `right`), the frozen clock stepped after
+each; `told = true` an entry whose last box is screen 3's GENRLTXT 22 OK box over the window. **A parked
 pointer empties the status line** (off the window the hint is none's): a hover's recording keeps
 its pointer (`pointer = "keep"`). **A right press on screen 4's slot holds the creature dialog**
 while the button is (the recording's last box the dialog's: the market is then no topmost
@@ -2635,7 +2642,7 @@ dialog); **on screen 2's entry its artifact's box** (`artifact_box`, a popup at 
 boxes must be ours' and the pixels inside them differ by `differing`. `closed = true`: Red's
 treasury after compared with ours' and every colour's change (a computer's start may differ: the
 change is the market's), at a guild the hero's army after too (ours' `army` line, the original's
-hero's slots: `market_army`), at a Black Market the hero's artifacts after (ours' `artifacts`
+hero's slots: `market_army`), at a Black Market and a town's screen 3 the hero's artifacts after (ours' `artifacts`
 line, the worn ones' numbers sorted and the backpack's in order; the original's hero's positions
 and backpack: `market_artifacts`), its digest ours' `before`, `stock`, `treasury`, `army` and
 `artifacts` lines. Ours: `h3-map-view market` (the situation's map begun by the engine in-process at the
