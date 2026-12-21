@@ -2400,6 +2400,7 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod duel;
+    mod graft;
     mod level;
     mod town;
 
@@ -3468,7 +3469,7 @@ pub(crate) mod tests {
             let laid = turns
                 .iter()
                 .flat_map(|n| &n.walks)
-                .find_map(|w| w.defend.clone());
+                .find_map(|w| w.defends.first().cloned());
             let laid = laid.unwrap();
             assert_eq!(
                 (laid.battle, laid.winner, laid.told, laid.moves),

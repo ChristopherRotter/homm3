@@ -414,7 +414,7 @@ pub fn walks(
         sea: Vec::new(),
         ends: Vec::new(),
         seen: None,
-        defend: None,
+        defends: Vec::new(),
     }])
 }
 
@@ -552,7 +552,7 @@ pub fn record_walks(
                 sea,
                 ends,
                 seen: Some(chosen),
-                defend: None,
+                defends: Vec::new(),
             })
         })
         .collect()

@@ -1081,7 +1081,7 @@ impl Start {
             .turns
             .iter()
             .flat_map(|t| &t.walks)
-            .filter_map(|w| w.defend.as_ref().map(|d| d.battle));
+            .flat_map(|w| w.defends.iter().map(|d| d.battle));
         self.finds
             .iter()
             .flat_map(Found::battles)
@@ -1098,7 +1098,7 @@ impl Start {
             .turns
             .iter()
             .flat_map(|t| &t.walks)
-            .any(|w| w.defend.as_ref().is_some_and(|d| d.battle == battle));
+            .any(|w| w.defends.iter().any(|d| d.battle == battle));
         let seat = self.seat.as_ref().filter(|_| defended)?;
         seat.boxes.iter().map(|&(colour, _)| colour).max()
     }
@@ -1985,10 +1985,12 @@ pub struct Steps {
     /// [`Steps::unseen`] ones (Blackout apart) and each end by its [`End::seen`]; none: the
     /// viewer's explored tiles decide ([`Loop::sees`], a recording's).
     pub seen: Option<bool>,
-    /// The battle its last step begins against a hot seat's human (E24 M5 T6c, design §5.34):
-    /// handed over at the walk's end ([`Loop::defend_start`]); none: no battle. Since E24 M8 T6b1
-    /// (design-m8 §8.36) a server's computer's attack on the waiting viewer too, its box none.
-    pub defend: Option<Defend>,
+    /// The battles it begins against a hot seat's human (E24 M5 T6c, design §5.34), in order:
+    /// a recording's one its last step begins, handed over at the walk's end
+    /// ([`Loop::defend_start`]); none: no battle. Since E24 M8 T6b1 (design-m8 §8.36) a server's
+    /// attacks on the waiting viewer too, their boxes none; since E24 M8 T9 (R6-2) each of them,
+    /// by its moves: a hero that won walks on and attacks again in the same walk.
+    pub defends: Vec<Defend>,
 }
 
 /// A computer's attack on a hot seat's human (E24 M5 T6c, design §5.34, *provisional*: a record's
@@ -2735,14 +2737,13 @@ struct AiTurn {
     open: bool,
     /// The viewer's turn's end.
     ended: Ended,
-    /// The battle the walk under way begins at its end (E24 M5 T6c, [`Steps::defend`]).
-    defend: Option<Defend>,
+    /// The battles left of the walk under way (E24 M5 T6c, [`Steps::defends`]).
+    defends: VecDeque<Defend>,
     /// The walks begun and the moves' ends of the one under way taken (E24 M8 T5b1, with
-    /// [`AiTurn::done`]: how far the turn went, [`Mark`]); since E24 M8 T6b1 whether its battle
-    /// began.
+    /// [`AiTurn::done`]: how far the turn went, [`Mark`]); since E24 M8 T6b1 its battles begun.
     begun: usize,
     taken: usize,
-    defended: bool,
+    defended: usize,
     /// What a server's host grafted on since the turn's start (E24 M8 T5b1), each graft's
     /// millisecond and how far its known walks went before it: nothing past that before the
     /// millisecond.
@@ -2775,11 +2776,10 @@ impl AiTurn {
                 self.steps.extend(steps_from(new, old.steps.len()));
                 self.ends
                     .extend(new.ends.iter().skip(old.ends.len()).cloned());
-                // Its battle told with its last steps, or after them (E24 M8 T6b1: an attack
+                // A battle told with its last steps, or after them (E24 M8 T6b1: an attack
                 // without a step of its own).
-                if old.defend.is_none() {
-                    self.defend.clone_from(&new.defend);
-                }
+                self.defends
+                    .extend(new.defends.iter().skip(old.defends.len()).cloned());
             }
             self.walks.extend(grown.walks.iter().skip(k).cloned());
         }
@@ -2807,25 +2807,25 @@ impl Grafts {
 
 /// How far into another player's turn a graft's parts begin (E24 M8 T5b1, design-m8 §8.20,
 /// *provisional*): the walks begun, then the steps and the moves' ends taken of the last, then
-/// (E24 M8 T6b1) whether its battle against the viewer began; ordered as a computer's turn takes
-/// them (each walk's ends taken as its steps reach them, its battle after them).
+/// (E24 M8 T6b1) its battles against the viewer begun; ordered as a computer's turn takes them
+/// (each walk's ends taken as its steps reach them, its battles after them).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 struct Mark {
     walks: usize,
     steps: usize,
     ends: usize,
-    defended: bool,
+    defended: usize,
 }
 
 impl Mark {
     /// The end of the walks `walks`: all of them begun, the last one's steps and ends taken and
-    /// its battle begun.
+    /// its battles begun.
     fn of(walks: &[Steps]) -> Self {
         walks.last().map_or(Self::default(), |w| Self {
             walks: walks.len(),
             steps: w.steps.len(),
             ends: w.ends.len(),
-            defended: w.defend.is_some(),
+            defended: w.defends.len(),
         })
     }
 }
@@ -2861,8 +2861,13 @@ pub fn grows(known: &NextTurn, grown: &NextTurn) -> bool {
         unseen: new.unseen.iter().filter(|&&i| i < n).copied().collect(),
         sea: new.sea.iter().filter(|(i, _)| *i < n).copied().collect(),
         ends: new.ends.iter().take(old.ends.len()).cloned().collect(),
-        // Its battle told since (E24 M8 T6b1).
-        defend: new.defend.clone().filter(|_| old.defend.is_some()),
+        // A battle told since (E24 M8 T6b1).
+        defends: new
+            .defends
+            .iter()
+            .take(old.defends.len())
+            .cloned()
+            .collect(),
         ..new.clone()
     };
     known.walks.get(..rest) == grown.walks.get(..rest) && cut == *old
@@ -5872,10 +5877,10 @@ impl Loop {
             chosen: false,
             open,
             ended,
-            defend: None,
+            defends: VecDeque::new(),
             begun: 0,
             taken: 0,
-            defended: false,
+            defended: 0,
             grafts: grafts.into(),
         });
         // The mouse looked at again as the turn's own (E24 M8 T5b2c1).
@@ -5974,12 +5979,12 @@ impl Loop {
             }
             // The walk's battle against a hot seat's human at its end (E24 M5 T6c); since E24 M8
             // T6b1 a server's computer's against the waiting viewer, once its moves before it
-            // ended (its hero may walk on after it).
+            // ended (its hero may walk on after it, and attack again: E24 M8 T9, R6-2).
             let due = |d: &Defend| d.moves.map_or(ai.steps.is_empty(), |n| ai.taken >= n);
-            if ai.defend.as_ref().is_some_and(due)
-                && let Some(defend) = ai.defend.take()
+            if ai.defends.front().is_some_and(due)
+                && let Some(defend) = ai.defends.pop_front()
             {
-                ai.defended = true;
+                ai.defended += 1;
                 self.defend_start(t, defend);
                 return Ok(Some(false));
             }
@@ -5993,11 +5998,11 @@ impl Loop {
             if let Some(walk) = ai.walks.pop_front() {
                 let again = core::mem::replace(&mut ai.chosen, true);
                 ai.slot = walk.slot;
-                ai.defend.clone_from(&walk.defend);
+                ai.defends = walk.defends.iter().cloned().collect();
                 ai.steps = steps_from(&walk, 0).collect();
                 ai.ends = walk.ends.into();
                 (ai.begun, ai.done, ai.taken) = (ai.begun + 1, 0, 0);
-                ai.defended = false;
+                ai.defended = 0;
                 ai.judged = walk.seen;
                 let hero = match &walk.came {
                     Some(came) => self.came(came),

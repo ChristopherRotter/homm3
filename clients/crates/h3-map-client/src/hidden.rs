@@ -251,7 +251,7 @@ pub(crate) fn record(
     }
     let mut defends: Vec<_> = (start.turns.iter_mut())
         .flat_map(|t| t.walks.iter_mut())
-        .filter_map(|w| w.defend.as_mut())
+        .flat_map(|w| w.defends.iter_mut())
         .filter(|d| d.hidden.is_some())
         .collect();
     fights.retain(|f| f.hidden.is_some());

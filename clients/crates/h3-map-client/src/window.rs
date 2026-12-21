@@ -1250,7 +1250,7 @@ fn told_since(added: &[NextTurn], g: u32) -> Option<String> {
 ///
 /// # Errors
 /// The record's turn there is another than the open one with walks.
-fn grafted(
+pub(crate) fn grafted(
     start: &mut Start,
     turns: &[NextTurn],
     (known, vanished): (usize, &mut usize),
@@ -2888,7 +2888,7 @@ pub(crate) fn window(
                     .iter()
                     .flat_map(|n| &n.walks)
                     // A hidden one shows no battle (E24 M8 T6c): nothing loaded.
-                    .filter_map(|w| w.defend.as_ref().filter(|d| d.hidden.is_none()))
+                    .flat_map(|w| w.defends.iter().filter(|d| d.hidden.is_none()))
                     .map(|d| d.battle)
                     .find(|n| !defends.contains(n));
                 if let (Some(n), Some(list)) = (defended, &live_battles) {
@@ -4945,7 +4945,7 @@ pub(crate) fn window(
                 .turns
                 .iter()
                 .flat_map(|n| &n.walks)
-                .any(|w| w.defend.as_ref().is_some_and(|d| d.battle == asked.battle));
+                .any(|w| w.defends.iter().any(|d| d.battle == asked.battle));
             if defended {
                 let label = format!("play: colour {}'s view", s.colour());
                 let (record, live) = s.record()?;

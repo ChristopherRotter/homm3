@@ -545,7 +545,7 @@ fn a_turns_heroes_and_walks_from_its_facts() {
             sea: Vec::new(),
             ends: Vec::new(),
             seen: None,
-            defend: None,
+            defends: Vec::new(),
         }])
     );
     assert_eq!(
