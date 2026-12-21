@@ -11,7 +11,9 @@
 //!   nothing of its own on it). Each tile's blocked, visitable and ground marks follow from the
 //!   objects the world keeps, as the static map's follow from its objects.
 //! - **The objects**, numbered anew in map order (the static map's, then those added in play,
-//!   which the world's static map holds; none that left the map; no event): each typed object the
+//!   which the world's static map holds; none that left the map; an event only as the landing it
+//!   refuses on a coast tile the viewer explored, an event that fires for nobody, E31 T7a,
+//!   `landing_mark`): each typed object the
 //!   viewer sees (ADV-FOG-004: any tile it covers explored, or on the fringe under `ADV-QUIRK-1`,
 //!   a wandering monster's in either profile), whole, and since E31 T6e2 each it knows or one of
 //!   its heroes marked (its observation names them, seen or not); each blocker cut to the tiles the viewer
@@ -83,7 +85,7 @@ use crate::command::Offer;
 use crate::fog;
 use crate::persistent::{BitGrid, Table};
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId};
-use crate::setup::{HUMAN_KIND, Holds, Pos, Scenery, TileMask};
+use crate::setup::{EventSetup, HUMAN_KIND, Holds, Pos, RewardRecord, Scenery, TileMask};
 
 /// What the game shows a viewer of the adventure map beside the map's observation, which its
 /// world keeps (E31 T6e2, AI-Q84: the caller's; `GameState::world` passes the game's at T6e4).
@@ -300,10 +302,12 @@ impl AdventureState {
         let mut left = Vec::new();
         let mut towns = 0;
         let all = map.objects.iter().chain(self.added_objects());
+        let explored = self.explored(viewer.player);
         for (index, object) in all.enumerate() {
-            // stub: AI-STUB-45 (no event kept: a fair hero may land a boat on an event's tile)
-            let kept = if self.is_removed(index) || object.event().is_some() {
+            let kept = if self.is_removed(index) {
                 None
+            } else if object.event().is_some() {
+                landing_mark(map, explored, object)
             } else if object.object_type.is_some() {
                 let seen = sight.sees(object, object.monster.is_some());
                 (seen != 0 || remembers(index)).then(|| {
@@ -337,7 +341,8 @@ impl AdventureState {
             objects.len(),
         );
         for object in objects {
-            world.put(object, false);
+            let event = object.event().is_some();
+            world.put(object, event);
         }
         world.list_objects(core, part);
         world.teams = map.teams;
@@ -551,6 +556,48 @@ fn cut(object: &MapObject, shown: u64) -> Option<MapObject> {
         blocked,
         visitable,
         drawn: keep(object.drawn),
+        ..object.clone()
+    })
+}
+
+/// What a world keeps of `object`, an event (AI-STUB-45 lifted, E31 T7a, AI-Q94; ADR-0030 point
+/// 14): the landing it refuses on a coast tile the viewer's team explored (ADV-SEA-003: the
+/// refusal tells of an event there, as the original's path shows a human the tile unreachable;
+/// a human's path never ends on an unexplored tile, `SearchFog::Human`), as an event on those of
+/// its tiles alone that fires for nobody, gives nothing and has no guards; none where it lies on
+/// no such tile. Nothing else of an event is kept: no player's view holds one (ADV-FOG-007), and
+/// on such a tile it neither fires for the viewer nor stops a path in the world.
+fn landing_mark(
+    map: &StaticMap,
+    explored: Option<&BitGrid>,
+    object: &MapObject,
+) -> Option<MapObject> {
+    let refused = |(column, row): (u8, u8)| {
+        map.offset_pos(object.anchor, column, row)
+            .is_some_and(|pos| {
+                map.is_coast(pos) && explored.is_some_and(|explored| explored.get(pos))
+            })
+    };
+    let bits = (object.visitable.offsets())
+        .filter(|&tile| refused(tile))
+        .fold(0, |bits, (column, row)| {
+            bits | 1 << (u32::from(row) * u32::from(TileMask::COLUMNS) + u32::from(column))
+        });
+    let keep = |mask: TileMask| TileMask::from_bits(mask.bits() & bits);
+    (bits != 0).then(|| MapObject {
+        blocked: keep(object.blocked),
+        visitable: TileMask::from_bits(bits),
+        drawn: keep(object.drawn),
+        contents: Vec::new(),
+        monster: None,
+        guards: None,
+        holds: Holds::Event(alloc::boxed::Box::new(EventSetup {
+            record: RewardRecord::default(),
+            colours: 0,
+            computer: false,
+            remove: false,
+        })),
+        resolved: Resolved::Nothing,
         ..object.clone()
     })
 }
