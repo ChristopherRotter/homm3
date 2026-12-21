@@ -187,8 +187,11 @@ fn slips(rules: &GameRuleset) -> bool {
 /// short of the points) and the walk casts it there (CPU-PLN-011, CPU-WLK-014; AI-STUB-43
 /// lifted); without it as before; v31 (E31 T6g, AI-Q93): without AI-QUIRK-1 (the free jump) a
 /// town a hero left by the Castle Gate is closed in its gate answers for the rest of the turn, so
-/// that two towns no longer trade it back and forth for ever (CPU-PLN-010, CPU-WLK-013).
-pub const POLICY_VERSION: u32 = 31;
+/// that two towns no longer trade it back and forth for ever (CPU-PLN-010, CPU-WLK-013); v32
+/// (E31 T7a, AI-Q94): the fair variant's world keeps the landing an event refuses on a coast tile
+/// its player explored (`h3_adventure`'s world, AI-STUB-45 lifted), so a fair boat no longer
+/// plans a landing there (CPU-TRN-007); the faithful one's choices unchanged.
+pub const POLICY_VERSION: u32 = 32;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
