@@ -65,12 +65,16 @@ mod junctions;
 mod layout;
 mod mines;
 mod objective;
+mod objectives;
 mod objects;
 mod obstacles;
 mod painter;
 mod part;
 mod partition;
 mod pile;
+// Not called yet: T2b's settings bring it in.
+#[allow(dead_code)]
+mod placement;
 mod plan;
 mod rivers;
 mod roads;
@@ -114,6 +118,7 @@ pub use mines::{
 pub use objective::{
     ConnectionMeasure, LayoutMeasure, LayoutObjective, Measured, WORST, ZoneMeasure,
 };
+pub use objectives::{AIMS, Generator, Objectives};
 pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,
     SITE_PROTOTYPE_CHOICE, Shape,
