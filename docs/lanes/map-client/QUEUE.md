@@ -97,6 +97,13 @@ M8's T7** (not a milestone of its own):
 
 ## Inbox
 
+- 2026-12-21 (the client lane, E28 and E32 refined, CLT-Q188, CLT-Q189; **informational until
+  their tasks run**): (1) E28 M1 T1 moves the default place of `settings.toml`, `keys.toml`, the
+  saves, `accounts.txt` and `pins.txt` to a folder of the player's (a file in the working directory
+  still wins); E28 M1 T5 hooks Online into `h3-view`'s `multiplayer.rs`, after your T7c. Later, E28
+  M4: a whole game's seat re-taken by account. (2) E32 M1 T1 moves `Graphics` from
+  `h3-map-client/src/dialogs.rs` to `h3-ui` (`cross-lane`, no change in behaviour). Yours once E24
+  closes: E32 M2 (the map's shadows, the unexplored edge); M3 (the 24-bit frame) is both lanes'.
 - 2026-12-21 (`map-client-sub2`, E24 M7 T8c, `map-client/e24-m7-t8c`; **for you, when you plan
   the adventure screen's next work**): the user's hand test of kit `m7b`, part 8 (the shell, a
   hot seat on a shipped map): a right press on the hero list's and the town list's rows shows no

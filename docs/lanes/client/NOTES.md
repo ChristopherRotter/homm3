@@ -6,7 +6,7 @@ here. New entries still arrive in the inbox; the client lane moves their detail 
 a line there while the work waits.
 
 Since E17's closure (M7 T4, 2026-11-12) the sections feed: "The live client" E28 (ranked play in
-the client); "Options and layouts" E27 (the options) and E29 (HD, graphics options); "Assets and
+the client); "Options and layouts" E27 (the options), E29 (HD) and E32 (graphics options); "Assets and
 archives" E27 (CLT-Q2's switch, done at M2 T3b); "Battlefields and boats" E24 M4 T5 (CLT-Q4); "The battle screen"
 the queue's inbox (E17's leftovers); "The adventure lane's harness" the adventure lane's inbox.
 
