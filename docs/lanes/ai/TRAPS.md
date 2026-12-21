@@ -359,10 +359,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   or the fair variant plans with the computer's fog unseen (a mode-3 threat search has no fog
   test). `plays` repeats `play`'s gates on the game so that a world is built only for a player
   that plays: a new gate of `play` goes into `plays` too. A `Memory` carries no variant: a host
-  plays one `Variant` for its life (T6f2: `Host::new`'s, kept by `restarted`; the server session's
-  from `GameSession::computer`, the offer's `Computer`), its battle and neutral seats the same
-  variant's (`h3_sim::computer::fight`); a new host or seat takes the variant from its caller,
-  never a default. `h3-sim`'s `fair_days` plays a game with every player fair on a fair host (the
+  plays each seat in one `Variant` for its life (T7b1: `Host::seated`'s, `Host::new` one for every
+  seat, kept by `restarted`; the server session's from `GameSession::computer`, the offer's
+  `Computer`), a player's battle sides by its own variant's seat (`h3_sim::computer::fight`), an
+  unowned side by its foe's (the neutral seat's own only against an outside seat or nobody); a
+  new host or seat takes the variant from its caller, never a default. The two battle seats chose
+  alike for every neutral command of the E08 duel and the town maps (T7b1's probe): a test of
+  the neutral's routing compares the variant chosen, not the games. `h3-sim`'s `fair_days` plays a game with every player fair on a fair host (the
   properties at each answer and every 7th command).
 
 **Environment**

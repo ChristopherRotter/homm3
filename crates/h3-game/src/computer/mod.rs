@@ -291,10 +291,11 @@ fn in_game(command: GameCommand, game: &GameState, world: &GameState) -> GameCom
 
 /// Which computer player a host plays (E31 T6f2, AI-Q90; ADR-0030 points 2, 7 and 14): the
 /// faithful original ([`choose`], on the whole state) or the fair variant ([`choose_fair`], on its
-/// player's world). A host plays one variant for every seat of a game, its battle seat's included
-/// (point 7: `h3_battle_ai::choose` or `choose_fair`, an unowned side's too): a [`Memory`] carries
-/// no variant, so a host never hands one variant's memory to the other. The default is the
-/// faithful original.
+/// player's world). A host plays each seat in one variant for its life, the seat's battle sides
+/// included (point 7: `h3_battle_ai::choose` or `choose_fair`; a battle's unowned side by its
+/// foe's variant, E31 T7b1, AI-Q94): a [`Memory`] carries no variant, so a host never hands one
+/// variant's memory to the other. A real game's host gives every seat one variant, the head to
+/// head one each player (AI-Q95). The default is the faithful original.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Variant {
     /// The original's computer on the whole state ([`choose`]).

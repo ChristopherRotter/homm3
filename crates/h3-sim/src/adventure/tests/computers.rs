@@ -63,7 +63,12 @@ fn every_seat_hosted_plays_the_game_play_plays() {
 fn every_seat_hosted_plays(variant: Variant) {
     let seats = [Seat::Player(RED), Seat::Player(BLUE), Seat::Neutral];
     let env = hosted_in(variant, 5, 3, &seats);
-    assert_eq!(env.host().map(Host::variant), Some(variant));
+    let host = env.host();
+    assert!(
+        seats
+            .iter()
+            .all(|&seat| { host.and_then(|host| host.variant_of(seat)) == Some(variant) })
+    );
     // No outside seat: the env played the game to its day limit at its build.
     assert!(env.is_done());
     assert_eq!(env.to_move().next(), None);
