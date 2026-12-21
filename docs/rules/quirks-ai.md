@@ -2,12 +2,12 @@
 
 Known differences between the original's computer player (GOG Complete's `Heroes3.exe`, SoD's code; E31) and a clean design, in the rules and values of `h3_game::computer` (`CPU-` rules, `docs/rules/catalog/computer.toml`). Classes, the decision guide and profiles are in `docs/04-rules-and-sources.md` §4; the entry template in `docs/rules/quirks-ledger.md` (the battle lane's ledger). Ids are `AI-QUIRK-<n>` (`docs/08-work-process.md`, "Lanes").
 
-**Where the candidates come from**: the survey `docs/rules/surveys/E31-computer-player.md` §5.5 classifies the 62 quirk candidates of the reading (the user at the checkpoint, AI-Q31). This ledger takes them as their ports land:
+**Where the candidates come from**: the survey `docs/rules/surveys/E31-computer-player.md` §5.5 classifies the quirk candidates of the reading (62 at the checkpoint, the user, AI-Q31; 89 rows since, the ports' finds with them; the counts below as of E31 T7f). This ledger takes them as their ports land:
 
-- **slip** (36): a value or choice of the computer's own that reads a wrong record, argument or test, or computes a slip, and changes only the computer's choices. All of them sit behind **AI-QUIRK-1** (`quirk.computer.original_ai_slips`, fix-optional: kept in `faithful`, valued as the rule in `strict-fixed`; the ADR draft's point 10, as BAT-QUIRK-25 for battle). Its entry below lists each slip as it is built (since E31 T4d1a), each confirmed by a blind re-read of its deciding addresses before it is built (Q30), with its test.
-- **state** (6): the lane that owns the rule enters its own entry when it builds the rule (survey §5.3; the battle, adventure and town lanes' inboxes).
-- **exploit-fix** (5, then #81 to #83 found by the ports): a crash or a corrupted state, never reproduced. The ones in the computer's own code are below; the map loader's two (§5.5 #54, a 49th Seer's Hut divides by zero at the load; #60, a creature quest's counts read without a length test) are the adventure lane's reader's refusals, in its inbox (E31 T1b).
-- **none** (13) and **fixed** (2: #36 and #55, the Seer's luck reward valued as luck in every profile): ported as read, or as the rule, without an entry.
+- **slip** (52): a value or choice of the computer's own that reads a wrong record, argument or test, or computes a slip, and changes only the computer's choices. All of them sit behind **AI-QUIRK-1** (`quirk.computer.original_ai_slips`, fix-optional: kept in `faithful`, valued as the rule in `strict-fixed`; the ADR draft's point 10, as BAT-QUIRK-25 for battle). Its entry below lists each slip as it is built (since E31 T4d1a), each confirmed by a blind re-read of its deciding addresses before it is built (Q30), with its test.
+- **state** (11, the quick battle's seven among them): the lane that owns the rule enters its own entry when it builds the rule (survey §5.3; the battle, adventure and town lanes' inboxes).
+- **exploit-fix** (9, #81 to #83 and #85 found by the ports): a crash or a corrupted state, never reproduced. The ones in the computer's own code are below; the map loader's two (§5.5 #54, a 49th Seer's Hut divides by zero at the load; #60, a creature quest's counts read without a length test) are the adventure lane's reader's refusals, in its inbox (E31 T1b).
+- **none** (14) and **fixed** (3: #36 and #55, the Seer's luck reward valued as luck in every profile; #89, no artifact lost to a war machine's place): ported as read, or as the rule, without an entry.
 
 ## Entries
 
@@ -47,7 +47,7 @@ Known differences between the original's computer player (GOG Complete's `Heroes
 - Sources: code reading (survey §3.3, "Quirk candidates" (b); `docs/exe/map.toml` 0x42D8E0)
 - Flag: none (fixed in every profile)
 - Defaults: faithful = fixed, strict-fixed = fixed
-- Regression test: when the formation is ported (E31 increment 3): an army with a stack of 40 000 and one of 65 536 arranged, both profiles, the counts unchanged
+- Regression test: `crates/h3-game/src/computer/armies/arrange/tests.rs::a_formation_keeps_counts_past_16_bits` (CPU-ARM-007, the formation ported at E31 T3a, the test added at T7f's audit): an army with a stack of 40 000 and one of 65 536 arranged and moved into its order, the counts unchanged; the formation reads no profile, so the same under each
 - Decided by / date: the survey's second look (E31 T1b), the user at the checkpoint, 2026-11-24 (AI-Q31)
 
 ### AI-QUIRK-4 — The battle's split divides by zero
