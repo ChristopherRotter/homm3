@@ -1227,3 +1227,83 @@ inputs = [
     { at = 1510, keyup = "Return" },
     { at = 1700, pointer = [233, 470] },
 ]
+
+# E24 M7 T6e1 (design-m7 §7.65): the Shipyard's boat dialog and the Conflux's Magic University
+# over the town screen (M6's dialogs: `h3_ui::shipyard`, `h3_map_view::university`). The Castle's
+# Shipyard (6) at (552, 210) (its click zone with the ship (20) not standing); the boat dialog at
+# (235, 106): Build (309, 433), Cancel (491, 433), the boat (399, 231). The Conflux's University
+# (21) at (195, 224); its dialog at (135, 206): the skills' icons (211 + 104k, 462) in Fire, Air,
+# Water and Earth Magic's order (k = 0 to 3, the last 418 + 104 = 522), OK (367, 534); the
+# purchase's page's Buy (315, 522) and Cancel (419, 522).
+
+[[sequence]]
+id = "shipyard-build"
+situation = "castle-shipyard"
+town = [20, 20]
+seed = 1
+ms = 3200
+drawn = false
+why = "The Castle's Shipyard (6) with the price held: the boat dialog (Build enabled), its hovers (Build, Cancel, the boat: none), the boat stepping every 100 ms, Cancel (the resource bar drawn again); the dialog again, Build: the dialog gone, the ship's (20) show and the price taken on the resource bar."
+inputs = [
+    { at = 400, click = [552, 210] },
+    { at = 600, pointer = [309, 433] },
+    { at = 700, pointer = [491, 433] },
+    { at = 800, pointer = [399, 231] },
+    { at = 900, click = [491, 433] },
+    { at = 1100, click = [552, 210] },
+    { at = 1300, click = [309, 433] },
+]
+
+[[sequence]]
+id = "shipyard-poor"
+situation = "castle-shipyard-poor"
+town = [20, 20]
+seed = 1
+ms = 1200
+drawn = false
+why = "5 wood against the boat's 10: the boat dialog with Build disabled (its hover, a click on it nothing), Escape its Cancel."
+inputs = [
+    { at = 400, click = [552, 210] },
+    { at = 600, pointer = [309, 433] },
+    { at = 700, click = [309, 433] },
+    { at = 900, keydown = "Escape" },
+    { at = 950, keyup = "Escape" },
+]
+
+[[sequence]]
+id = "university"
+situation = "conflux-university"
+town = [20, 20]
+seed = 1
+ms = 2600
+drawn = false
+why = "The Conflux's Magic University (21) with the visitor its student: the dialog at (135, 206) (Fire Magic known), an icon's hover, a right press held on Fire's icon, Fire's click (its OK box, Enter), Water's purchase's page and its Cancel, Air's page and Buy (2 000 gold), OK: the resource bar drawn again."
+engine = "the visitor's random starting army"
+inputs = [
+    { at = 400, click = [195, 224] },
+    { at = 600, pointer = [315, 462] },
+    { at = 700, rpress = [211, 462] },
+    { at = 800, rrelease = [211, 462] },
+    { at = 1000, click = [211, 462] },
+    { at = 1200, keydown = "Return" },
+    { at = 1250, keyup = "Return" },
+    { at = 1400, click = [418, 462] },
+    { at = 1600, click = [419, 522] },
+    { at = 1800, click = [315, 462] },
+    { at = 2000, click = [315, 522] },
+    { at = 2200, click = [367, 534] },
+]
+
+[[sequence]]
+id = "university-none"
+situation = "conflux-all"
+town = [20, 20]
+seed = 1
+ms = 900
+drawn = false
+why = "No hero in the town: the University's click shows building 21's description in an OK box (the right press's box; Enter), no dialog."
+inputs = [
+    { at = 400, click = [195, 224] },
+    { at = 600, keydown = "Return" },
+    { at = 650, keyup = "Return" },
+]
