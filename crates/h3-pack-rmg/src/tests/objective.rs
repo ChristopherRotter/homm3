@@ -3,14 +3,16 @@
 //! lost ones; the refusals; arbitrary configurations.
 
 use h3_rmg::{
-    AIMS, COST_WHOLE, GenerateError, GeneratedMap, Generator, LayoutMeasure, LayoutObjective,
-    LayoutReport, MAX_TRIES, MapSize, NoTrace, Objectives, Preset, SITE_TEMPLATE,
+    AIMS, COST_WHOLE, CrtRand, GenerateError, GeneratedMap, Generator, LayoutMeasure,
+    LayoutObjective, LayoutReport, MAX_TRIES, MapSize, NoTrace, Objectives, Preset, SITE_TEMPLATE,
     SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, Water, ZoneGenerator, generate,
     resolve_random,
 };
 use proptest::prelude::*;
 
-use super::generate::{any_choices, choices, lone, one_template, original, settings, zone_row};
+use super::generate::{
+    any_choices, choices, lone, one_template, original, settings, with_town, zone_row,
+};
 use super::*;
 
 /// What a run tells its trace.
@@ -136,7 +138,7 @@ fn the_default_preset_is_the_labs() {
 
 #[test]
 fn the_synthetic_presets_are_as_written() {
-    let known = presets(&[(h3_pack::SYNTHETIC_CORE, SYNTHETIC_PRESETS)]).unwrap();
+    let known = presets(&[(SYNTHETIC_CORE, SYNTHETIC_PRESETS)]).unwrap();
     let [plain, strict] = &known[..] else {
         panic!("{known:?}");
     };
@@ -171,12 +173,12 @@ fn the_synthetic_presets_are_as_written() {
     assert_eq!(strict.key, "synthetic:strict");
     assert_eq!(strict.bounds, set(&[(size, 0), (spread, 0)]));
     // A pack folder without the file has none.
-    assert_eq!(presets(&[(h3_pack::SYNTHETIC_CORE, "")]), Ok(vec![]));
+    assert_eq!(presets(&[(SYNTHETIC_CORE, "")]), Ok(vec![]));
 }
 
 #[test]
 fn malformed_presets_are_refused() {
-    let core = h3_pack::SYNTHETIC_CORE;
+    let core = SYNTHETIC_CORE;
     let with = |from: &str, to: &str| {
         assert!(SYNTHETIC_PRESETS.contains(from), "{from}");
         presets(&[(core, &SYNTHETIC_PRESETS.replacen(from, to, 1))]).unwrap_err()
@@ -430,14 +432,15 @@ fn a_stop_ends_the_first_try_or_the_kept_one() {
 }
 
 /// A try a ported step refuses is lost and counted, the best of the others kept; only when every
-/// one is lost is the run refused, with the first one's error. With dirt's pictures plain only, a
-/// dirt islet in a water zone finds no transition shape (RMG-QUIRK-3's step 6 case,
-/// `step_6s_islet_without_its_shape_is_refused`): some layouts have such an islet, some not.
+/// one is lost is the run refused, with the first one's error. Dirt's pictures being plain only, a
+/// dirt cell beside another terrain finds no transition shape (RMG-QUIRK-3): a zone of dirt, drawn
+/// for every try alike, loses each; with lava alone an islet of dirt in a water zone (step 6) loses
+/// some layouts.
 #[test]
 fn a_refused_try_is_lost_and_all_refused_end_the_run() {
     let rmg = one_template(&[
-        super::generate::with_town(zone_row(1, "human_start", 10, 1, "111111111", "00000001")),
-        zone_row(2, "computer_start", 10, 2, "111111111", "00000001"),
+        with_town(zone_row(1, "human_start", 10, 1, "111111111", "00000001")),
+        zone_row(2, "computer_start", 10, 2, "111111111", "10000001"),
     ])
     .replace(
         "[[0, 0, 2], [0, 1, 1], [8, 0, 1], [9, 0, 1], [10, 0, 1], [11, 0, 1], [12, 0, 1], \
