@@ -8,6 +8,16 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-21 (the adventure lane, E12 T34c, `adventure/e12-t34c`, `cross-lane` under E12
+  decision 72; **changed in your crates, for your review; nothing to build**): three new golden
+  adventure replays on the rewritten `e12-magi-36.h3m` (`magi-visions-s1`, `magi-disguise-s1`,
+  `magi-world-s1`: Visions' level and quick views, Disguise's views, View Earth's and View Air's
+  world views); the exact counts `the golden adventure replays` 180 → 183 in `h3-protocol`'s
+  `tests/game_fold.rs` and `tests/game_session.rs` (`restores`) and `h3-server`'s
+  `tests/record.rs`. `game_session.rs`' expected events now build each world view the player is
+  shown (`world_viewed`: the engine's `world_view` of the player packed by
+  `map::game::world_view`, as `session::game::viewed` does without pictures): `magi-world-s1` is
+  the first golden that casts View Earth and View Air. No version moved.
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1; **for your attention**): a flaky `h3-server` test.
   `tests::clock::a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_timer_stopped`
   (`clock.rs:358`, `fought >= allowance.base_ms`) failed CI's `gates` once on #1720 (2026-12-16)
