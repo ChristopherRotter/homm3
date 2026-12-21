@@ -117,15 +117,24 @@ lane HANDOFF's (three sessions).
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q228**, **MCL-STUB-112**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q229**, **MCL-STUB-112**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6d3a's **#1736** (`map-client/e24-m6-t6d3a`, not `cross-lane`): watch it
-  until it merges, then correct this line (T6d2's #1735 merged 2026-12-21).
+- **Open pull requests:** none (T6d3a's #1736 merged 2026-12-21).
 
 ## Recent sessions
+
+- **2026-12-21 evening, M6 T6d3b** (from 17:42; **in progress**). The PC's originals staged
+  first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`);
+  #1736 found merged (`master` 4f98936); the clients baseline verified there (light gates); Wine
+  set up with the three video archives. **T6d3b taken whole by the user** (three offered: whole,
+  drawn first with the recordings next, whole with kind 0's screens 0 and 2 from the town);
+  **MCL-Q228 answered (a)**: SoD's fifth misc position not shown (the original's 18 frames). Branch
+  `map-client/e24-m6-t6d3b`; one worker builds it (design §6.40, the log's "M6 T6d3b"); the lead
+  opens the PR and writes the closing docs. A slip at the start: `git log` and `status` in the
+  user's repo folder (no lock: checked at once; `.git/index` rewritten).
 
 - **2026-12-21, M6 T6d3a** (from 08:58 to ~17:30, a stop between). The PC's originals staged
   first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`);
@@ -146,14 +155,3 @@ lane HANDOFF's (three sessions).
   Four traps and the lane inbox's View Earth/Air entry (`MCL-STUB-109`, this sub-lane's) taken by
   the lead. A slip at the start: `git log`, `status` and `branch` in the user's repo folder (no
   new lock: checked at once; `git status` rewrote `.git/index`).
-
-- **2026-12-17 late to 12-18, M6 T6d1** (from 21:28 to ~09:30 with a night's stop). The PC's
-  originals staged first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`,
-  `tavern-videos.vid`); #1733 found merged (`master` ce3d6f8, CI green); the clients baseline
-  verified there (light gates); Wine set up. **T6d cut by the user by map object** (four
-  offered): T6d1 the Trading Post, T6d2 the Freelancer's Guild, T6d3 the Black Market with the
-  town's screen 3; **T6d1 alone** this session. One worker built it (design §6.37, the log's "M6
-  T6d1"; no question, no stub, no engine change): stopped by a server stop after ~2 h with the
-  window drawn and pushed and the recordings on disk (VM restarted 08:07), resumed with
-  `SendMessage` and finished in ~1 h. Six traps into `TRAPS.md` by the lead. A slip at the start:
-  `git log` and `status` in the user's repo folder (no new lock: checked at once).
