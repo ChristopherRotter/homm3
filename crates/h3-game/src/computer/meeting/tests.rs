@@ -15,10 +15,11 @@ use h3_kernel::{Rng, StreamId};
 use super::*;
 use crate::computer::choose;
 use crate::computer::errand::Ctx;
-use crate::computer::memory::{Marks, Memory, Pass, Reader, Turn};
+use crate::computer::memory::{Marks, Memory, Pass, Reader, Selection, Turn};
 use crate::computer::objects::tests::{
     WORN_RING, army, game, object, play, rules, rules_edited, strong_ring, walk,
 };
+use crate::computer::plan::Danger;
 use crate::computer::start::Record;
 use crate::{Answer, GameCommand, GameRuleset, GameSetup, GameState, HeroArmy, HeroArtifactsSetup};
 
@@ -112,6 +113,18 @@ fn met_with(
     play(&mut state, rules, walk(&[AT]));
     assert_eq!(state.meeting(RED), Some([HERO, other]));
     (state, other)
+}
+
+/// Whether red's selected hero stands shown on its tile after the first command of its open
+/// meeting or exchange in `state`, its hero selected, lifted off it before.
+fn shown_after(state: &GameState, rules: &GameRuleset) -> bool {
+    let mut memory = turn_memory(state);
+    let selected = Selection::of(HERO, Danger::default());
+    memory.today(state.day()).unwrap().selected = Some(selected);
+    let mut rng = Rng::for_stream(9, StreamId::AGENT);
+    assert!(choose(state, rules, RED, &mut memory, &mut rng).is_some());
+    let turn = memory.today(state.day()).unwrap();
+    turn.selection(HERO).unwrap().shown
 }
 
 /// The army of `hero` on the map.
@@ -247,6 +260,15 @@ fn garrison_of(
     let mut state = game(rules, vec![garrison], |_| {});
     play(&mut state, rules, walk(&[AT]));
     state
+}
+
+// covers: CPU-WLK-015
+#[test]
+fn a_meeting_shows_the_visitor_on_its_tile_a_garrison_leaves_it_lifted() {
+    let rules = rules();
+    let (state, _) = met(&rules, ([5; 4], &[(IMP, 9)]), ([1; 4], &[(GOG, 6)]));
+    assert!(shown_after(&state, &rules));
+    assert!(!shown_after(&garrisoned(&rules, RED, true), &rules));
 }
 
 // covers: CPU-ANS-010

@@ -319,7 +319,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   diagnostic). The computer's Grail grid is not the human puzzle view: it is built from the
   pieces' harvested `covers` (TWN-HBL-002, `puzzle_mask_piece` 0x52C8B0), the view's rectangles
   give other near-ties. A computer hero's planning reads the map with the hero lifted off its
-  tile (`AI-STUB-42`): a field or value of its own tile reads what lies under it.
+  tile, or on it after a stop that shows it (CPU-WLK-015, `Planner::shown`): a new read of a
+  hero's own tile, or a search another hero runs during its planning, asks which.
 - The fair variant's world (E31 T6d, `E31-design.md` §5, ADR-0030 point 14): the port runs on a
   copy in which the objects are numbered anew and the towns stop at the highest `TownId` its
   player sees, the heroes' store at the highest `HeroId` the world keeps. A command or a memory

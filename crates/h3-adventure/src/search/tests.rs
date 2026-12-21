@@ -1069,6 +1069,45 @@ fn a_stop_passes_by_its_class_and_the_mode() {
     ));
 }
 
+// covers: CPU-PTH-001, CPU-PTH-005
+#[test]
+fn a_hero_lifted_off_its_tile_is_no_other_search_s_stop() {
+    // A colleague in the corridor stops red's claims' search; lifted off its tile, as the
+    // original's planning hero is while its colleagues' claims are searched, it stands in no way.
+    struct Lifted(Option<HeroId>);
+    impl SearchAsks for Lifted {
+        fn fight_answer(&self, _pos: Pos) -> i32 {
+            0
+        }
+
+        fn lifted(&self) -> Option<HeroId> {
+            self.0
+        }
+    }
+    let rules = rules();
+    let colleague = HeroId::new(2);
+    let state = game(
+        &rules,
+        &["#####", "ggggg", "#####"],
+        vec![
+            hero_at(1, 0, p(0, 1), &[PIKEMAN]),
+            hero_at(2, 0, p(2, 1), &[PIKEMAN]),
+        ],
+        vec![],
+    );
+    let start = start(p(0, 1), SearchMode::Claims);
+    let reached = |lifted| {
+        let found = search_with(&rules, &state, &[], &start, &Lifted(lifted));
+        assert!(found.node(p(2, 1)).is_some());
+        found.node(p(3, 1)).map(|node| node.cost)
+    };
+    assert_eq!(reached(None), None);
+    assert_eq!(reached(Some(colleague)), Some(300));
+    // Its own search hides it whoever is lifted; another's lift moves nobody else.
+    assert_eq!(reached(Some(HERO)), None);
+    assert_eq!(NoAsks.lifted(), None);
+}
+
 // covers: CPU-PTH-005
 #[test]
 fn from_mode_4_a_quest_guard_passes_by_the_caller_s_answer_its_price_taken_from_the_key() {

@@ -22,7 +22,7 @@ use proptest::prelude::*;
 
 use super::defence::Fold;
 use super::grail::Grail;
-use super::memory::{Marks, Pass, Plan, Turn};
+use super::memory::{Marks, Pass, Plan, Selection, Turn};
 use super::spells::SpellGains;
 use super::start::{self, HeroValues, Record};
 use super::turn::{Pick, counted, next_hero};
@@ -271,6 +271,58 @@ fn a_hero_done_on_its_town_goes_into_the_empty_garrison() {
         turn(&mut game, &rules, &mut Memory::new()),
         [GameCommand::EndTurn]
     );
+}
+
+/// Red's turn of day 1 in its first pass, its hero 0 on T0's entrance after its visit, `selected`
+/// its player's selection and `spent` its overlay.
+fn visited(selected: Option<Selection>, spent: Vec<(HeroId, u32)>) -> Memory {
+    holding(Turn {
+        day: 1,
+        pass: Pass::First,
+        flag: false,
+        next: None,
+        visit: Some((HeroId::new(0), true)),
+        asleep: Vec::new(),
+        record: sample_record(),
+        selected,
+        spent,
+        walk: None,
+        errand: None,
+        fold: None,
+        marks: Marks::default(),
+        gated: Vec::new(),
+    })
+}
+
+// covers: CPU-WLK-015, CPU-WLK-010, CPU-TRN-004
+#[test]
+fn the_selected_hero_picked_again_stands_as_its_stop_left_it_a_new_one_is_lifted() {
+    let (rules, game) = town_game(|setup| setup.heroes[0].pos = ENTRANCE);
+    let hero = HeroId::new(0);
+    let shown = |id| Selection {
+        shown: true,
+        ..Selection::of(id, plan::Danger::default())
+    };
+    // Its visit over, the hero finds nothing to walk to and goes into the garrison.
+    let after = |selected, spent| {
+        let mut memory = visited(selected, spent);
+        let mut rng = stream();
+        let command = choose(&game, &rules, RED, &mut memory, &mut rng);
+        assert_eq!(command, Some(heroes(TownHeroChange::Enter)));
+        frame(&mut memory, 1)
+            .selected
+            .map(|now| (now.hero, now.shown, now.danger.width))
+    };
+    let width = game.adventure().map().width();
+    // Still selected: its danger map kept, no lift before its next step (0x526320).
+    assert_eq!(after(Some(shown(hero)), vec![]), Some((hero, true, 0)));
+    // Another one's selection, or none: the hero selected anew, its map built, lifted.
+    let other = Some(shown(HeroId::new(1)));
+    assert_eq!(after(other, vec![]), Some((hero, false, width)));
+    assert_eq!(after(None, vec![]), Some((hero, false, width)));
+    // With no points left (the victory town's hold) nothing is selected (0x5262B0).
+    let held = vec![(hero, memory::ZEROED)];
+    assert_eq!(after(None, held), None);
 }
 
 // covers: CPU-TWN-024, CPU-TRN-004

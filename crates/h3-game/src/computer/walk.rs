@@ -289,11 +289,23 @@ impl Walk {
 
     /// One call of the walk in `ctx`'s turn (CPU-WLK-001): from its phase until a command, kept in
     /// the turn's frame, or its end, its reveal done ([`Self::reveal`]). The hero no longer the
-    /// player's on the map (lost) ends it (`ai_hero_step` 0x42FE2D).
+    /// player's on the map (lost) ends it (`ai_hero_step` 0x42FE2D). A move, a visit here and a
+    /// dig lift the hero off its tile (CPU-WLK-015).
     pub(super) fn resume(mut self, ctx: &mut Ctx<'_>) -> Resumed {
         let hero = self.hero;
         match self.go(ctx) {
             Next::Command(command) => {
+                // Each step lifts the hero off its tile first (`mobilize_hero` 0x4175E0 at
+                // 0x480914), as do the visit here (0x430095) and the dig (0x40EDBB); a spell or a
+                // purchase leaves it as it stands.
+                if let GameCommand::Adventure(
+                    AdventureCommand::MoveHero { .. }
+                    | AdventureCommand::Revisit { .. }
+                    | AdventureCommand::Dig { .. },
+                ) = command
+                {
+                    ctx.turn.show(false);
+                }
                 ctx.turn.walk = Some(self);
                 Resumed::Command(command)
             }
@@ -681,7 +693,8 @@ impl Walk {
     /// The reveal after the walk (`ai_hero_search_and_walk` 0x5267B0 at 0x5269D5..0x526A81;
     /// CPU-WLK-009): the destination's tile unexplored before the walk and explored now, with the
     /// turn's flag set: the record's Eye value recomputed with the flag clear and the walking hero
-    /// lifted (`ai_eyes_value_refresh` 0x429AB0, `vision::eyes`; E12 T26), the flag cleared and
+    /// lifted unless its last stop shows it (`ai_eyes_value_refresh` 0x429AB0, `vision::eyes`;
+    /// E12 T26, CPU-WLK-015), the flag cleared and
     /// every hero of the player on the map woken (+0x11C 0, over the player's list of heroes).
     // rule: CPU-WLK-009
     fn reveal(&self, ctx: &mut Ctx<'_>) {
@@ -693,7 +706,9 @@ impl Walk {
         if !(explored && ctx.turn.flag) {
             return;
         }
-        ctx.turn.record.eyes = vision::eyes(ctx.state, ctx.rules, player, false, Some(self.hero));
+        let shown = ctx.turn.selection(self.hero).is_some_and(|now| now.shown);
+        let lifted = (!shown).then_some(self.hero);
+        ctx.turn.record.eyes = vision::eyes(ctx.state, ctx.rules, player, false, lifted);
         ctx.turn.flag = false;
         let mine = |id: &HeroId| adventure.hero(*id).is_some_and(|h| h.owner == player);
         ctx.turn.asleep.retain(|id| !mine(id));
@@ -923,8 +938,9 @@ fn visit_here(ctx: &mut Ctx<'_>, hero: HeroId, tile: Pos, before: u32) {
 /// ([`visit_here`]) at `tile`, inside whose visit a first Obelisk visit refreshes the player's
 /// Grail target (`visit_obelisk_case` 0x4A9872 at 0x4A9930, CPU-STA-009: the team's count unlike
 /// the record's); after a Hut of the Magi's (the class under the hero 37 with its entrance,
-/// 0x42FE88..0x42FEA9: `objects::beneath`, the walking hero lifted) the record's Eye value 0
-/// until the next turn start (E12 T26); the hero's values per unit recomputed in the record
+/// 0x42FE88..0x42FEA9: `objects::beneath`, `tile_object_class` 0x4FCBD0 looking under a hero
+/// shown) the record's Eye value 0 until the next turn start (E12 T26) and the hero shown on its
+/// tile (`visit_object` 0x4A84F0's stop at 0x4A92B4, CPU-WLK-015); the hero's values per unit recomputed in the record
 /// (`ai_hero_effectiveness` 0x527760, `start::hero_values`).
 // rule: CPU-WLK-003, CPU-STA-009
 fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
@@ -935,6 +951,7 @@ fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
     let (state, rules) = (ctx.state, ctx.rules);
     if objects::beneath(state, rules, tile).is_some_and(|at| at.class() == Class::HutOfTheMagi) {
         ctx.turn.record.eyes = 0;
+        ctx.turn.show(true);
     }
     let heroes = &mut ctx.turn.record.heroes;
     state.hero(hero.id).into_iter().for_each(|details| {

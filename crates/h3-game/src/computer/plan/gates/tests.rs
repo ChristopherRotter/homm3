@@ -118,12 +118,17 @@ fn the_threat_fold_reads_each_gate_built_or_closed() {
     let rules = gate_rules(0, true);
     let state = gate_game(&rules, (true, false), BLUE, 0);
     let gates = Gates::built(&state, &rules);
-    let threat = Threat(&gates);
+    let threat = Threat {
+        gates: &gates,
+        lifted: Some(HeroId::new(3)),
+    };
     assert_eq!(threat.castle_gate(T0), Some(GateTown::Built));
     // Never built, however buyable: closed (mode 3 covers no purchase).
     assert_eq!(threat.castle_gate(T1), Some(GateTown::Closed));
     // No such town.
     assert_eq!(threat.castle_gate(TownId::new(2)), None);
+    // The hero lifted meanwhile, as given (CPU-WLK-015).
+    assert_eq!(threat.lifted(), Some(HeroId::new(3)));
     // Mode 3 asks no fight: 0.
     assert_eq!(threat.fight_answer(T0_ENTRANCE), 0);
     // A record without a gate: none.

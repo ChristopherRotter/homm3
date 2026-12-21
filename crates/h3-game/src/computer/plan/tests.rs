@@ -322,6 +322,26 @@ fn the_danger_map_marks_the_reach_of_the_enemies_the_hero_would_not_beat() {
     }
 }
 
+// covers: CPU-WLK-015, CPU-PLN-001
+#[test]
+fn the_danger_map_reads_its_hero_lifted_off_its_tile() {
+    // Its danger map is built just after its selection lifted it: blue's hero on (3, 0) reaches
+    // (0, 0) past red's on (1, 0), the rock below row 0.
+    let rules = fixture::rules();
+    let state = world(&rules, &[], |s| {
+        s.heroes[0].pos = p(1, 0);
+        s.heroes[1].pos = p(3, 0);
+        blue_army(s, &[(IMP, 17), (GOG, 1)]);
+        for x in 0..12 {
+            s.map.tiles[12 + x].terrain = TerrainId::from_raw(1);
+        }
+    });
+    let on_map = state.adventure().hero(HERO).unwrap();
+    let details = state.hero(HERO).unwrap();
+    let danger = danger_map(&state, &rules, Fighter { on_map, details });
+    assert_eq!(danger.at(p(0, 0)), -1_000_000_000);
+}
+
 /// A core with the jumps' spells (`t:summon`, `t:gate` as Fly, `t:walk` as Water Walk, `t:door`
 /// as Dimension Door, since E31 T6c2b `t:portal` as Town Portal, all of air), Air Magic (`t:air`,
 /// 1 to 3), Angel Wings and the Boots of Levitation (`t:wings`, `t:boots`, ring positions), the
@@ -928,6 +948,32 @@ fn a_colleague_claims_a_claimed_class_it_reaches_more_cheaply_from_its_kept_dest
     assert!(claims.iter().all(|&c| c == u16::MAX));
 }
 
+// covers: CPU-WLK-015, CPU-PLN-002
+#[test]
+fn a_colleague_claims_past_the_planning_hero_but_where_it_stands_shown() {
+    let rules = fixture::rules();
+    // Red's hero 0 on (1, 0) between its colleague on (0, 0) and the campfire on (3, 0), the
+    // rock below row 0.
+    let state = world(&rules, &[("t:campfire", p(3, 0))], |s| {
+        let mut colleague = s.heroes[0].clone();
+        colleague.pos = p(0, 0);
+        s.heroes[0].pos = p(1, 0);
+        s.heroes.push(colleague);
+        for x in 0..12 {
+            s.map.tiles[12 + x].terrain = TerrainId::from_raw(1);
+        }
+    });
+    let case = Case::new(&state, &rules);
+    let claim = |shown| {
+        Reads::of(&case).red((&state, &rules), |planner| {
+            let planner = Planner { shown, ..*planner };
+            let search = planner.search(1000, planner.asking(None)).unwrap();
+            planner.claims(&search, &Plans::default())[planner.index(p(3, 0))]
+        })
+    };
+    assert_eq!((claim(false), claim(true)), (300, u16::MAX));
+}
+
 // covers: CPU-PLN-002
 #[test]
 fn without_ai_quirk_1_a_colleague_s_offset_is_held_at_0_and_its_claims_at_0xffff() {
@@ -1461,11 +1507,19 @@ fn the_choice_takes_a_must_go_a_value_over_none_near_over_far_then_the_cost_or_t
         let (chosen, _, _, _) = choice_of(planner, &[beside], &[(p(1, 1), 100)], none);
         assert_eq!((chosen.pos, chosen.near), (Some(p(1, 1)), true));
         // The hero's own tile (a Grail target's, CPU-PLN-009) is not: its source is the hero's
-        // tile, but the hero stands lifted off it and nothing lies under it (AI-STUB-42).
+        // tile, but the hero stands lifted off it and nothing lies under it (CPU-WLK-015).
         let own = candidate(p(0, 0), 10, 10_000);
         assert_eq!(place(&search, p(0, 0)).from, p(0, 0));
         let (chosen, _, _, _) = choice_of(planner, &[own], &[(p(0, 0), 100)], none);
         assert_eq!((chosen.pos, chosen.near), (Some(p(0, 0)), false));
+        // Shown on it, it is a hero's entrance: near.
+        let shown = Planner {
+            shown: true,
+            ..*planner
+        };
+        assert!(matches!(shown.at(p(0, 0)), Some(At::Hero(hero)) if hero.id == HERO));
+        let (chosen, _, _, _) = choice_of(&shown, &[own], &[(p(0, 0), 100)], none);
+        assert_eq!((chosen.pos, chosen.near), (Some(p(0, 0)), true));
         let (chosen, _, _, _) = choice_of(
             planner,
             &[near(p(1, 0))],
