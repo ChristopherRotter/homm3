@@ -57,7 +57,7 @@ what = "a hero's walk ends (also after a battle inside it)"
 area = "adventure"
 owner = "map-client (E24 M2)"
 status = "built"
-where = "clients/crates/h3-map-view/src/sound.rs (Sound::walk_end, Sound::again)"
+where = "clients/crates/h3-map-view/src/sound.rs (Sound::walk_end, Sound::again); clients/crates/h3-map-client/src/audio.rs (Cue::Again through the original's drop, E24 M7 T8c)"
 
 [[site]]
 va = 0x40872B
@@ -87,7 +87,7 @@ what = "a direction key's step ends"
 area = "adventure"
 owner = "map-client (E24 M5)"
 status = "built"
-where = "clients/crates/h3-map-view/src/sound.rs (the key's step, MCL-Q47)"
+where = "clients/crates/h3-map-view/src/sound.rs (the key's step, MCL-Q47); clients/crates/h3-map-client/src/audio.rs (Cue::Again through the original's drop, E24 M7 T8c)"
 
 [[site]]
 va = 0x40EF1E
@@ -537,7 +537,7 @@ what = "a DEF button pressed (the mouse down on it, moved back onto it while hel
 area = "dialogs"
 owner = "map-client (E24 M6, M7: the central press sample)"
 status = "built"
-where = "clients/crates/h3-ui/src/press.rs (Samples: every DEF button's down by the mouse, the mouse back over it while held, its hotkey; none for a disabled one), taken by each map dialog's model (h3-map-view: hero, army, meeting, book, recruit, creature, university, town::sequence; h3-ui's tavern dialog, h3_ui::tavern::Open::sounds, E24 M6 T6c1b, and since E24 M6 T6d1 the market window's Trade, Max, screen buttons and OK, h3_ui::market::Open::sounds, hosted in play by h3-map-client's market_play, since E24 M6 T6d2 its screen 4's too (the Freelancer's Guild's: Trade, Max, the buttons 16 and 17 at a town's, OK; none for a pick, the bar or a right press), since E24 M6 T6d3a its screen 2's (the Black Market's: Trade, the buttons 16, 17 and 19 at a town's, OK; no Max nor bar; none for a disabled Trade, a pick or a right press, nor the held artifact's box), since E24 M6 T6d3b its screen 3's (a town's artifacts sold: Trade, the buttons 16, 17 and 18, the backpack's arrows by the mouse and by the keys Left and Right, OK; none for a disabled one, a pick or a right press, nor the held artifact's box; GENRLTXT 22's OK box over it its OK's, h3_map_view::market::Open::sounds); hosted in play since T6c2a by h3-map-client's tavern_play, its Thieves' Guild button's press too, and since T6c2b the guild's window over it (h3-map-client's thieves_play::Guild, M7 T6b4's window: Exit's press by the mouse or Enter); h3-map-client's Dialog::sounds, no default) and the map's own boxes, panels and Shipyard dialog (h3-map-view/src/sound.rs Sound::press); tests h3-ui/src/press.rs, h3-ui/src/tavern/tests.rs, h3-ui/src/market/tests.rs, h3-ui/src/market/tests/sale.rs, h3-map-view/tests/{recruit,university,market,hero,book,meeting,army_open,creature,split}.rs, timeline/tests/shipyards.rs; the battle's and the shell's their own. Played at the effects' volume (Cue::Effect), not the original's 64"
+where = "clients/crates/h3-ui/src/press.rs (Samples: every DEF button's down by the mouse, the mouse back over it while held, its hotkey; none for a disabled one), taken by each map dialog's model (h3-map-view: hero, army, meeting, book, recruit, creature, university, town::sequence; h3-ui's tavern dialog, h3_ui::tavern::Open::sounds, E24 M6 T6c1b, and since E24 M6 T6d1 the market window's Trade, Max, screen buttons and OK, h3_ui::market::Open::sounds, hosted in play by h3-map-client's market_play, since E24 M6 T6d2 its screen 4's too (the Freelancer's Guild's: Trade, Max, the buttons 16 and 17 at a town's, OK; none for a pick, the bar or a right press), since E24 M6 T6d3a its screen 2's (the Black Market's: Trade, the buttons 16, 17 and 19 at a town's, OK; no Max nor bar; none for a disabled Trade, a pick or a right press, nor the held artifact's box), since E24 M6 T6d3b its screen 3's (a town's artifacts sold: Trade, the buttons 16, 17 and 18, the backpack's arrows by the mouse and by the keys Left and Right, OK; none for a disabled one, a pick or a right press, nor the held artifact's box; GENRLTXT 22's OK box over it its OK's, h3_map_view::market::Open::sounds); since E24 M7 T6e1 the town screen's Shipyard's boat dialog and Magic University hosted by h3-map-client's town_play (Over::sounds, university_play::University::sounds; test play.rs play_s_town_screen_hosts_the_shipyard_and_the_university), hosted in play since T6c2a by h3-map-client's tavern_play, its Thieves' Guild button's press too, and since T6c2b the guild's window over it (h3-map-client's thieves_play::Guild, M7 T6b4's window: Exit's press by the mouse or Enter); h3-map-client's Dialog::sounds, no default) and the map's own boxes, panels and Shipyard dialog (h3-map-view/src/sound.rs Sound::press); tests h3-ui/src/press.rs, h3-ui/src/tavern/tests.rs, h3-ui/src/market/tests.rs, h3-ui/src/market/tests/sale.rs, h3-map-view/tests/{recruit,university,market,hero,book,meeting,army_open,creature,split}.rs, timeline/tests/shipyards.rs; the battle's and the shell's their own. Played at the effects' volume (Cue::Effect), not the original's 64"
 
 [[site]]
 va = 0x4574B2
@@ -1557,7 +1557,7 @@ what = "a building built: shown on the town screen"
 area = "town"
 owner = "map-client-sub2 (E24 M7)"
 status = "built"
-where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (BUILD_SAMPLE as the show's dissolve begins); test town/sequence/hall/tests.rs a_build_s_show_plays_buildtwn_as_its_dissolve_begins, h3-map-client/src/play.rs play_s_town_screen_hosts_a_build_s_visit"
+where = "clients/crates/h3-map-view/src/town/sequence/hall.rs (BUILD_SAMPLE as the show's dissolve begins; since E24 M7 T6e1 the Shipyard's ship's show too, Screen::ship_show); test town/sequence/hall/tests.rs a_build_s_show_plays_buildtwn_as_its_dissolve_begins, the_shipyard_s_build_shows_the_ship_with_exit_set_aside_until_its_end, h3-map-client/src/play.rs play_s_town_screen_hosts_a_build_s_visit"
 
 [[site]]
 va = 0x5D6E19

@@ -2359,6 +2359,11 @@ opening) from each state upward until every recorded draw follows (a C loop over
 takes minutes; the first fit is kept: `castle-mixed`'s 203). Re-record a fort sequence and search
 again; one with no draw needs none (`fort-portal`).
 
+Since E24 M7 T6e1 (design-m7 §7.66) M6's Shipyard's boat dialog (`boat`) over the town screen
+keeps its items as the services' with its boat's frame apart (`boat`, item 6, out of the
+pictures; its deadline run as the Blacksmith's) and the University's (`university`,
+`university_buy` with its purchase's page) by `hero_over_items` (its ids share the town
+dialog's); a sequence through the ship's show takes its screens by `every`.
 Since E24 M7 T6a2 (design §7.38) the town's services' dialogs over the town screen have their
 kinds: `smith` (the Blacksmith's and the Ballista Yard's, `h3adv.SMITH_VTABLE`) and `transformer`
 (the Skeleton Transformer's): their items kept with the frames of their DEF pictures, slots and

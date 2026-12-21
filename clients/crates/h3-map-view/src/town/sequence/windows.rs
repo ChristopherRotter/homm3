@@ -399,6 +399,16 @@ impl<'a> Screen<'a> {
         if facts.faction == super::DUNGEON && building == super::PORTAL && facts.portal.is_some() {
             return Some((kit, Ask::Hire(building)));
         }
+        // Since E24 M7 T6e1 (design-m7 §7.65) the Shipyard's boat dialog (case 6, 0x5D36B4: no
+        // owner, hero or spot test; the engine's 64 boats are no limit, ADV-QUIRK-32, so GENRLTXT
+        // 52's box never shows) and a Conflux's Magic University for its student (none: its
+        // description's box, [`Screen::left_box`]).
+        if building == super::SHIPYARD {
+            return Some((kit, Ask::Shipyard));
+        }
+        if facts.faction == super::CONFLUX && building == super::UNIVERSITY {
+            return self.student().map(|bar| (kit, Ask::University(bar)));
+        }
         let visitor = facts.visitor.hero.is_some();
         let given = self.transformer_bar();
         view_ask(building, (visitor, given), facts.creatures).map(|ask| (kit, ask))
@@ -458,6 +468,14 @@ impl<'a> Screen<'a> {
             }
             (Ask::Hire(_), _) => {
                 self.open_hire(t);
+                Ok(())
+            }
+            (Ask::Shipyard, _) => {
+                self.open_service(t, Window::Shipyard);
+                Ok(())
+            }
+            (Ask::University(_), _) => {
+                self.open_service(t, Window::University);
                 Ok(())
             }
             (Ask::Smith(_), Some(Given::Smith(facts))) => {
@@ -563,6 +581,32 @@ impl<'a> Screen<'a> {
             self.cursor_line(t);
         }
         self.changed(t);
+    }
+
+    /// The Shipyard's boat dialog or the Magic University's (`window`) opened at `t` over the
+    /// screen (E24 M7 T6e1, design-m7 §7.65): the host's, the town's procedure held, its frames'
+    /// deadline kept (the boat steps on it, [`Self::window_tick`]: recorded, `shipyard-build`'s
+    /// steps at the town's deadline, then every 100 ms), the cursor kept (neither sets one).
+    pub(super) fn open_service(&mut self, t: u32, window: Window) {
+        self.window = Some(window);
+        self.line("top", String::from(window.top()));
+        self.changed(t);
+    }
+
+    /// The Magic University's student (`town_university_open` 0x5D2DA0): the garrison hero when a
+    /// stack of the upper bar is selected (the screen's +0x12C its army), else the visitor, else
+    /// the garrison hero; none without a hero.
+    pub(super) fn student(&self) -> Option<Bar> {
+        let facts = &self.opening.town.facts;
+        let garrison = facts.garrison.hero.is_some();
+        if garrison && self.selected.is_some_and(|(bar, _)| bar == Bar::Upper) {
+            return Some(Bar::Upper);
+        }
+        if facts.visitor.hero.is_some() {
+            Some(Bar::Lower)
+        } else {
+            garrison.then_some(Bar::Upper)
+        }
     }
 
     /// A hire opened at `t` (the host's dialog, [`Window::Hire`]): over the town screen or the

@@ -10,7 +10,7 @@ use h3_ui::text::pack::Pack;
 use crate::town::dwelling::TownCreatures;
 use crate::town::hover::ClickMap;
 use crate::town::panel::TownLayout;
-use crate::town::sequence::{Opening, Picture, Timed, Town, Visit, Window};
+use crate::town::sequence::{Opening, Picture, Timed, Town, Visit, Window, WindowKit};
 use crate::town::{Buildings, Faction, PieceArt, Table, View, flashed};
 
 /// The Castle's hall's points (`hall-cancel`'s): the Tavern's slot, the Village Hall's, Build,
@@ -60,7 +60,7 @@ impl Fixture {
                     .collect(),
             },
             record: Record::default(),
-            sizes: ["d4", "d5", "d11", "d12", "d19", "d27"]
+            sizes: ["d4", "d5", "d11", "d12", "d19", "d20", "d27"]
                 .into_iter()
                 .map(|d| (d.to_string(), [50, 40]))
                 .collect(),
@@ -849,4 +849,95 @@ fn a_build_s_show_is_due_at_each_dissolve_step_then_each_flash_step() {
     assert_eq!(s.next_due(), Some(416));
     s.play(&[], 900).unwrap();
     assert_eq!(s.next_due(), Some(978));
+}
+
+/// The windows' art of the fixture's layout (E24 M7 T6e1: a Shipyard's click asks with it).
+fn windows(f: &Fixture) -> WindowKit<'_> {
+    WindowKit {
+        fort: &f.layout.fort,
+        guild: &f.layout.guild,
+        icons: "hallcstl.def",
+        kingdom: &f.layout.kingdom_bar,
+        smith: &f.layout.smith,
+        transformer: &f.layout.transformer,
+        creature_frame: f.layout.creature_frame,
+    }
+}
+
+/// A Castle with its Shipyard (the first piece) and the ship's piece, the ship standing in the
+/// facts after it, with the hall's art when `hall`, played to 299.
+fn shipyard(f: &Fixture, hall: bool) -> Screen<'_> {
+    let mut screen = Screen::open(Opening {
+        town: town_of(0, &[6, 20], &[6]),
+        after: vec![town_of(0, &[6, 20], &[6, 20])],
+        outlines: true,
+        pointer: [233, 470],
+        poll_ms: 33,
+        bugs: Bugs::Original,
+        panel: &f.panel,
+        bar: &f.bar,
+        towns: 1,
+        music: false,
+        texts: &f.texts,
+        hall: hall.then(|| f.kit(0)),
+        windows: Some(windows(f)),
+    });
+    screen.play(&[], 299).unwrap();
+    screen
+}
+
+/// Whether Exit is drawn disabled now.
+fn exit_disabled(screen: &Screen<'_>) -> bool {
+    let mut shown = h3_ui::ui::Shown::default();
+    screen.over(&mut shown);
+    shown.states.get(&id::EXIT).is_some_and(|s| s.disabled)
+}
+
+#[test]
+fn the_shipyard_s_dialog_steps_on_the_town_s_deadline_and_its_cancel_hovers_by_a_click_alone() {
+    // E24 M7 T6e1 (design-m7 §7.65, recorded `shipyard-poor`, `shipyard-build`): the host's
+    // dialog, the deadline kept at its opening and moved on by 100 ms, Exit set aside.
+    let f = Fixture::new();
+    let mut s = shipyard(&f, true);
+    assert_eq!(s.ask(Input::Click(FIRST)), Some(Ask::Shipyard));
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    assert_eq!(s.window(), Some(Window::Shipyard));
+    assert!(at(&s, 400).contains(&"top boat".to_string()));
+    assert!(exit_disabled(&s));
+    let due = s.deadline();
+    assert_eq!(s.next_due(), Some(due));
+    s.play(&[], due).unwrap();
+    assert_eq!(s.deadline(), due + 100);
+    // Escape's release closes it: the town again, no hover, no step before the deadline.
+    play(&mut s, due + 5, Input::Pointer([700, 300])).unwrap();
+    play(&mut s, due + 10, Input::KeyUp(Key::Escape)).unwrap();
+    s.window_closed(due + 10, false).unwrap();
+    assert_eq!(at(&s, due + 10), ["top town"]);
+    assert_eq!(s.seen, FIRST, "no hover");
+    assert!(!exit_disabled(&s));
+    // Again, closed by a click away from the piece: the hover where the mouse moved.
+    play(&mut s, due + 20, Input::Click(FIRST)).unwrap();
+    play(&mut s, due + 30, Input::Click([700, 300])).unwrap();
+    s.window_closed(due + 30, false).unwrap();
+    assert_eq!(s.seen, [700, 300], "hovered there");
+}
+
+#[test]
+fn the_shipyard_s_build_shows_the_ship_with_exit_set_aside_until_its_end() {
+    let f = Fixture::new();
+    let mut s = shipyard(&f, true);
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    s.window_closed(400, true).unwrap();
+    assert!(s.shows() && s.ship_shows() && exit_disabled(&s));
+    assert!(at(&s, 400).contains(&"item 30720 14 4".to_string()));
+    assert!(at(&s, 400).contains(&"shown 1 1".to_string()));
+    assert_eq!(s.started.last().map(String::as_str), Some(BUILD_SAMPLE));
+    s.play(&[], 2000).unwrap();
+    assert!(!s.shows() && !exit_disabled(&s));
+    let back = (s.lines().iter()).filter(|(_, kind, value)| kind == "item 30720" && value == "6 4");
+    assert_eq!(back.count(), 1);
+    // Without the hall's art the ship's show is not modelled.
+    let mut s = shipyard(&f, false);
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    assert!(s.window_closed(400, true).is_err());
 }

@@ -3213,6 +3213,8 @@ HALL_DEF_VTABLES = {h3mem.PICTURE_VTABLE, 0x63BB54}
 # Blacksmith's machine (its item 6) steps on the frame deadline as the fort's creatures do.
 SERVICE_DEF_VTABLES = {*HALL_DEF_VTABLES, 0x64165C, 0x63BBBC}
 SMITH_MACHINE = 6
+# E24 M7 T6e1: the Shipyard's boat dialog's boat (`h3_ui::shipyard::BOAT`).
+SHIPYARD_BOAT = 6
 HALL_STATUS, BUILD_STATUS = 502, 7
 HALL_PARK, BUILD_PARK = (790, 300), (100, 300)
 HALL_HOVER_WAIT = 0.4
@@ -4402,10 +4404,19 @@ def town_state(mem, t0, own):
             # E24 M7 T6a2: the machine's frame apart (it steps every 100 ms).
             s["machine"] = [i["frame"] for i in items if i["id"] == SMITH_MACHINE]
             items = [i for i in items if i["id"] != SMITH_MACHINE]
+        if kind == "boat":
+            # E24 M7 T6e1: the Shipyard's boat dialog over the town screen, its boat's frame apart
+            # (it steps every 100 ms on the town's frame deadline, as the Blacksmith's machine).
+            s["boat"] = [i["frame"] for i in items if i["id"] == SHIPYARD_BOAT]
+            stepped = {i["at"] for i in items if i["id"] == SHIPYARD_BOAT}
+            items = [i for i in items if i["id"] != SHIPYARD_BOAT]
+        # E24 M7 T6e1: the University's items share the town dialog's ids (from 100), so a DEF
+        # frame is kept for a picture's or a button's alone, as the hero screen's.
         over = (hall_over_items(items, own) if kind in ("hall", "build")
                 else window_over_items(items, own) if kind in ("fort", "guild")
-                else service_over_items(items, own) if kind in ("smith", "transformer")
-                else hero_over_items(items, own) if kind == "hero"
+                else service_over_items(items, own) if kind in ("smith", "transformer", "boat")
+                else hero_over_items(items, own)
+                if kind in ("hero", "university", "university_buy")
                 else town_items(items, own))
         # E24 M7 T6d2: a label's newlines written as spaces (a timeline is a line per change:
         # the level-up dialog's captions, "%s\n%s").
@@ -4483,7 +4494,8 @@ def town_overdue(mem, t0, i):
     while its dialog is the topmost (E24 M7 T1b2b): the game has yet to run it."""
     # E24 M7 T5b: the fort's window steps its creatures on the same deadline (frame_deadline).
     # E24 M7 T6a2: the Blacksmith's machine too.
-    if not mem.town_screen() or h3adv.screen_kind(mem) not in ("town", "fort", "smith"):
+    # E24 M7 T6e1: the Shipyard's boat dialog its boat too.
+    if not mem.town_screen() or h3adv.screen_kind(mem) not in ("town", "fort", "smith", "boat"):
         return False
     return mem.map_due()[1] - t0 <= i
 
