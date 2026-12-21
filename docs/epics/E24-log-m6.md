@@ -1964,7 +1964,7 @@ the pull request and writes the closing docs. No engine change: the view's `Mark
 (each entry's artifact, none once bought, and its price per resource: the original's
 round(f32(cost / f32(w × A))) at five Marketplaces) gives every fact screen 2 shows; a Trade buys
 one (`MarketAnswer::Buy`), to the first worn position that takes it, else the backpack (the
-original's `hero_give_artifact`). **One question, MCL-Q227** (open, (a) built *provisional*): the
+original's `hero_give_artifact`). **One question, MCL-Q227** (answered (a) by the user the same day, as built): the
 engine refuses before paying a purchase for a hero without room (A-46 fixed, `ADV-QUIRK-48`)
 where the original pays and loses the artifact; the window then keeps its picks. **One stub,
 `MCL-STUB-111`**: a purchase that completes a combination in SoD asks the original's question
@@ -2010,8 +2010,8 @@ where the original pays and loses the artifact; the window then keeps its picks.
 - **Told:** `sub2/QUEUE.md`'s inbox (for M7's town Artifact Merchants: screen 2's kind-0
   parameters, the buttons 16, 17 and 19, the stock and prices, the title by the place,
   `market_play`'s `Fixed` with the map's art). `MCL-STUB-7` narrowed and `MCL-STUB-111` added in
-  `docs/stubs.toml`; MCL-Q227 in `docs/OPEN-QUESTIONS.md`; the sound ledger's `button_press` row
-  names screen 2.
+  `docs/stubs.toml`; MCL-Q227 answered (a) by the user, in the lane's `QUESTIONS-ANSWERED.md`;
+  the sound ledger's `button_press` row names screen 2.
 - **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: Trade, 16, 17, 19,
   OK; none for a disabled one), the ledger's row built; the screen's procedure, redraw, hint and
   the held artifact's box (`artifact_box`, `message_box` 0x4F6570) play none (`scripts/exe.py
@@ -2030,4 +2030,4 @@ where the original pays and loses the artifact; the window then keeps its picks.
   and `cited` (0 not covered), `exe.py sounds --check` (156 sites); clippy and fmt.
 - **Left:** design-m6 §6.39's "Left": T6d3b (screen 3, a town's artifacts sold, read and recorded
   for M7), the town's Marketplace, Artifact Merchants and Freelancer's Guild (M7's T6e), a
-  purchase's combination question (`MCL-STUB-111`), MCL-Q227's answer, the turn's time's close.
+  purchase's combination question (`MCL-STUB-111`), the turn's time's close.

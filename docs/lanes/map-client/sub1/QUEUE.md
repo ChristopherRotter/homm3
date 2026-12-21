@@ -105,9 +105,10 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   2026-12-17 (design §6.33, §6.34); **T6c2 done** 2026-12-17 (T6c2a, T6c2b; design §6.35,
   §6.36): **T6c done**; **T6d1 done** 2026-12-18 (`map-client/e24-m6-t6d1`: the Trading Post;
   design §6.37, the log's "M6 T6d1"); **T6d2 done** 2026-12-21 (`map-client/e24-m6-t6d2`: the
-  Freelancer's Guild; design §6.38, the log's "M6 T6d2"); **T6d3a in progress** 2026-12-21
-  (`map-client/e24-m6-t6d3a`: the Black Market's screen 2); then **T6d3b** (the town's screen 3
-  recorded for M7).
+  Freelancer's Guild; design §6.38, the log's "M6 T6d2"); **T6d3a done** 2026-12-21
+  (`map-client/e24-m6-t6d3a`: the Black Market's screen 2; design §6.39, the log's "M6 T6d3a";
+  MCL-Q227 answered (a), `MCL-STUB-111` the purchase's combination question); **next T6d3b** (the
+  town's screen 3, an artifact sale, read, drawn and recorded from a town for M7).
 
 ### E24 M6 T7 — a whole game
 

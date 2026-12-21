@@ -3332,7 +3332,7 @@ against the treasury (`CannotPay`), the artifact to the first worn position that
 backpack (`HeroChange::AddArtifact`: the original's `hero_give_artifact`), the entry sold for every
 later visit (ADV-MKT-007). **One question (MCL-Q227):** the engine refuses before paying a purchase
 for a hero with no room (A-46 fixed, `ADV-QUIRK-48`, E08 decision 366), where the original's
-window pays and loses the artifact; what the window shows then is not settled (below).
+window pays and loses the artifact; the window then as it was (answered (a) by the user, below).
 
 - **The window** (screen 2, at (100, 3), 601 × 593 with a shadow, as §6.37's): items in the
   executable's order: 0 `TPMrkAbS.pcx` (its "Qty to trade" arrow drawn in it); 1 the title (0, 15,
@@ -3420,14 +3420,14 @@ window pays and loses the artifact; what the window shows then is not settled (b
   purchase for a hero with no room** (the original pays and loses the artifact; the engine refuses:
   MCL-Q227); a price of 0 (the zero branch: no Black Market's artifact costs less than 500); a press
   and a release apart over two items; the turn's time expiring with the window open.
-- **MCL-Q227 (open):** the engine refuses a purchase the original makes (a hero with every worn
-  position for the artifact taken and 64 in the backpack: A-46 fixed, `ADV-QUIRK-48`); the docs do
-  not say what the window shows then. Options: (a) Trade enabled by the price alone as the
+- **MCL-Q227 (answered (a) by the user, 2026-12-21: as built):** the engine refuses a purchase
+  the original makes (a hero with every worn position for the artifact taken and 64 in the
+  backpack: A-46 fixed, `ADV-QUIRK-48`); the docs did not say what the window shows then. Options: (a) Trade enabled by the price alone as the
   original's; the engine's refusal leaves the window as it was (nothing paid, the entry still
   offered, the picks kept), told in play's report only; (b) Trade disabled for such an entry (the
   client tests the hero's room from the view, or the view tells it per entry): a drawing the
   original never shows; (c) as (a), with a box telling why (a text the original has none of for
-  this window: the client's own words). **Recommended (a)**, built *provisional*: nothing invented,
+  this window: the client's own words). **Recommended (a)** and chosen, as built: nothing invented,
   the case rare (19 positions and 64 places full). Blocks nothing.
 - **Built** (E24 M6 T6d3a, *provisional* where the agent chose): **`h3_ui::market`** (common,
   additive): `Screen::Buy` (2; `buttons` 16, 17 and 19), the ids `ARTIFACT` (8) and `ARTIFACTS`
@@ -3461,5 +3461,5 @@ window pays and loses the artifact; what the window shows then is not settled (b
   screen (M7's), its key and notice kept so no fallback is lost.
 - **Left:** screen 3 (T6d3b: a town's artifacts sold, read and recorded for M7), the town's
   Marketplace, Artifact Merchants and Freelancer's Guild on the town screen (M7's T6e,
-  `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`), MCL-Q227's answer,
-  the turn's time's close.
+  `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`), the turn's time's
+  close.
