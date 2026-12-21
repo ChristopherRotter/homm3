@@ -27,6 +27,7 @@ use std::path::{Path, PathBuf};
 use h3_contracts::PlayerId;
 use h3_game::Actor;
 use h3_protocol::session::game::{Allowance, Clock, GameEntry};
+use h3_protocol::wire::setup::BegunSetup;
 use serde::{Deserialize, Serialize};
 
 use super::{Writer, read_as};
@@ -63,6 +64,10 @@ pub(crate) struct GameStart {
     /// still).
     #[serde(default = "untimed")]
     pub clock: StartClock,
+    /// The game in setup it was (E24 M8 T9; format 2 still, additive), whose row the lobby lists:
+    /// none for a game created otherwise, and in a journal written before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub setup: Option<BegunSetup>,
 }
 
 /// A whole game's clock as its journal's first line holds it (E16 M5 T17): the session's
