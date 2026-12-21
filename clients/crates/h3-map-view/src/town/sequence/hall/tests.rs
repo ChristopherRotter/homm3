@@ -1044,6 +1044,15 @@ fn a_tavern_s_hire_dissolves_the_lower_bar_in_33_ms_steps_then_hovers_and_steps(
     assert_eq!((s.taken(), s.display()), (1, Display::Whole));
     assert_eq!(s.seen, [522, 430], "hovered there");
     assert!(s.deadline() > 1964);
+    // Recruit by its key (Enter): no hover at the end.
+    let mut s = tavern_town(&f, 0, false);
+    play(&mut s, 400, Input::Click(FIRST)).unwrap();
+    play(&mut s, 690, Input::Pointer([522, 430])).unwrap();
+    play(&mut s, 700, Input::KeyUp(Key::Return)).unwrap();
+    s.window_closed(700, true).unwrap();
+    s.play(&[], 964).unwrap();
+    assert!(!s.shows());
+    assert_eq!(s.seen, FIRST, "no hover");
     // Without the facts after it the hire is not modelled.
     let mut s = tavern_town(&f, 0, true);
     play(&mut s, 400, Input::Click(FIRST)).unwrap();
