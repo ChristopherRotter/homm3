@@ -35,8 +35,8 @@ lane HANDOFF's (three sessions).
   MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T8c's and T6e1's on `map-client/e24-m7-t8c` (not cross-lane; its
-  number below once opened); watch it until it merges, then correct this line. T8b's #1724
+- **Open pull requests:** T8c's and T6e1's **#1741** (`map-client/e24-m7-t8c`, not
+  cross-lane); watch it until it merges, then correct this line. T8b's #1724
   merged 2026-12-17.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
@@ -106,7 +106,7 @@ lane HANDOFF's (three sessions).
   worker agent (about 1.7 h) recorded, drew and played the Shipyard and the University (four
   sequences exact, both play games exact; `check.sh` whole, coverage 100 %; the scoped verify
   `--with-original-data` no failing step; `exe.py sounds --check` 156 sites); `MCL-STUB-208`
-  (the University on another player's turn). `master` merged in (clean); the PR opened. A slip
+  (the University on another player's turn). `master` merged in (clean); **#1741** opened. A slip
   at the start: `git log`/`status` ran in the user's repo folder (no new lock: checked at once).
 
 - **2026-12-16 (evening) to 17, M7 T8's checkpoint and T8b** (the PC left a minute into the
