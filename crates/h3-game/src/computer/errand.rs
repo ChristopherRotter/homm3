@@ -22,7 +22,9 @@
 //! the town visit (`super::visit::Visit`, CPU-TWN-016: the exchange, the formation, the recruits'
 //! runs, the dwelling, the guild, the book, the war machines, the University, the opening); since
 //! T3f the visit's Artifact Merchants (their purchases, CPU-TWN-023) and a hero's arrangement of
-//! its artifacts after them (`super::equip`, CPU-ART-013: the human's artifact moves).
+//! its artifacts after them (`super::equip`, CPU-ART-013: the human's artifact moves); since
+//! `AI-STUB-38` was narrowed a purchase's preparation before the step onto a map dwelling or a
+//! Refugee Camp (`super::shop::ahead`, CPU-ARM-010).
 
 use alloc::vec::Vec;
 
@@ -41,6 +43,7 @@ use super::meeting::Meeting;
 use super::memory::{Reader, write_count};
 use super::shares::Shares;
 use super::shop::Arrange;
+use super::shop::ahead::Ahead;
 use super::start::Record;
 use super::trades::Payment;
 use super::visit::Visit;
@@ -95,6 +98,9 @@ pub(super) enum Routine {
     /// A hero's artifacts arranged after a Black Market (`ai_artifact_received` 0x433B40;
     /// CPU-ANS-009).
     Arrange(Arrange),
+    /// The merges, the trades and the displaced stacks before a visit that buys (`ai_army_plan_run`
+    /// 0x42D690 at a map dwelling or a Refugee Camp; CPU-ARM-010).
+    Ahead(Ahead),
 }
 
 impl Errand {
@@ -134,6 +140,7 @@ impl Errand {
                 Routine::Visit(visit) => visit.next(ctx, &mut self.queue),
                 Routine::Meeting(meeting) => meeting.next(ctx, &mut self.queue),
                 Routine::Arrange(arrange) => arrange.next(ctx, &mut self.queue),
+                Routine::Ahead(ahead) => ahead.next(ctx, &mut self.queue),
             };
             if !on {
                 return None;
@@ -143,10 +150,11 @@ impl Errand {
 
     /// The errand as [`super::memory::Memory::encode`] writes it: its queue (its length u32, then
     /// each [`Step::encode`]), then its routine's tag (u8: 0 a payment, 1 a run, 2 a formation,
-    /// 3 a join, 4 the builds, 5 a hire, 6 the shares, 7 a visit, 8 a meeting, 9 an arrangement)
+    /// 3 a join, 4 the builds, 5 a hire, 6 the shares, 7 a visit, 8 a meeting, 9 an arrangement, 10 a
+    /// purchase's preparation)
     /// and the routine (`Payment::encode`, `Run::encode`, `Formation::encode`, `Join::encode`,
     /// `Builds::encode`, `Hire::encode`, `Shares::encode`, `Visit::encode`, `Meeting::encode`,
-    /// `Arrange::encode`).
+    /// `Arrange::encode`, `Ahead::encode`).
     pub(super) fn encode(&self, out: &mut Vec<u8>) {
         write_count(out, self.queue.len());
         self.queue.iter().for_each(|step| step.encode(out));
@@ -191,6 +199,10 @@ impl Errand {
                 out.push(9);
                 arrange.encode(out);
             }
+            Routine::Ahead(ahead) => {
+                out.push(10);
+                ahead.encode(out);
+            }
         }
     }
 
@@ -212,6 +224,7 @@ impl Errand {
             [7] => Routine::Visit(Visit::decode(reader)?),
             [8] => Routine::Meeting(Meeting::decode(reader)?),
             [9] => Routine::Arrange(Arrange::decode(reader)?),
+            [10] => Routine::Ahead(Ahead::decode(reader)?),
             _ => return None,
         };
         Some(Self { queue, routine })

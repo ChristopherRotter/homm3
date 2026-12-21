@@ -1282,8 +1282,8 @@ routine's next computed on the state as it stands (nothing a routine skipped bec
 later in the same visit), the exchanges as errands of management commands, then their close.
 Three differences follow, each stubbed: at a map dwelling and a Refugee Camp the run's trades
 (`ai_pay_with_trades` at the computer's own lot, AI-Q47), its merges of one creature's stacks and
-a stack it replaces in a full army cannot be given while the question or the dialog is open
-(AI-STUB-38); an ally's hero met is left, as a human may only give it gifts (GAM-TEM-003,
+a stack it replaces in a full army cannot be given while the question or the dialog is open, so
+the walk gives them before the step that visits (CPU-ARM-010; what that leaves: AI-STUB-38); an ally's hero met is left, as a human may only give it gifts (GAM-TEM-003,
 AI-STUB-39); a level-up before the computer's first turn takes the default's choice (AI-STUB-6).
 The two heroes' artifact exchange (`ai_heroes_artifact_exchange` 0x433FE0, read again whole):
 both shed, the giver's worn positions 0 to 16 offered with a bar of its loss (the receiver's
@@ -2047,7 +2047,7 @@ screen's clicks for the local player). An asymmetry row, the adventure lane's to
 2026-12-03); until then the policy leaves an ally's hero at once (AI-STUB-39). And at a map
 dwelling and a Refugee Camp the computer's run trades inside the visit (AI-Q47's own lot, the
 tenth rule) and replaces a stack, which the engine's open dialog does not take from any player:
-the town lane's computer trade, once built, has to be usable there (its inbox; AI-STUB-38).
+the policy does both before the visit (E09 decision 325; CPU-ARM-010, AI-STUB-38).
 
 **The sources beside the reading** (the wiki and VCMI, read at T1b; `docs/04-rules-and-sources.md`
 §2): the wiki's Difficulty level and AI Behavior pages agree where they speak: the computer builds

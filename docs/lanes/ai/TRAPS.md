@@ -248,8 +248,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   whatever its day. The purchases are stateless (each call the routine's next on the state as it
   stands): a new window answer must keep that true (nothing skipped becomes worth buying later in
   the visit), or become an errand. While a hire question or dialog is open the engine takes no
-  market window and no army move: the dwelling's plan buys only into a stack of its creature or a
-  free slot (`AI-STUB-38`). A test that loops `choose` to a meeting's end stops at the decision's
+  market window and no army move: the dwelling's merges, trades and displaced stack come before
+  the step that visits (`shop/ahead.rs`, CPU-ARM-010, the walk's `Phase::Armed`); a stack is
+  dismissed only for a certain purchase, so never in the fair variant (its world shows a full
+  week's stock whatever was bought), and what is left is `AI-STUB-38`. A test that loops `choose` to a meeting's end stops at the decision's
   close: the errand's last resume runs into the frame (an `EndTurn`). Tests: the objects fixture
   has no town part, so `Asked::gold` (the town params' gold) is 0 there and a University buys
   nothing: test it on `towns::tests::game` with `build::tests::rules_with`; the fixture's gog is

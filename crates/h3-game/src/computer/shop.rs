@@ -7,8 +7,9 @@
 //!
 //! - a dwelling and a Refugee Camp (`ai_dwelling_visit` 0x527B00, `ai_refugee_camp_hire` 0x527E10;
 //!   CPU-ANS-006): the army plan's run on the hero's army with no spare, bought through the hire
-//!   dialog (`AI-STUB-38`: without the trades, the merges and a stack replaced, which the engine
-//!   takes from no command while the question or the dialog is open);
+//!   dialog, its merges, trades and displaced stacks before the step that visits ([`ahead`],
+//!   CPU-ARM-010: the engine takes none of them while the question or the dialog is open;
+//!   `AI-STUB-38`: what that order leaves);
 //! - a War Machine Factory (`ai_war_machine_factory_visit` 0x524FC0; CPU-ANS-007): the Ballista,
 //!   the First Aid Tent and the Ammo Cart in that order, each when its value is above 0;
 //! - a Hill Fort (`ai_hill_fort_visit` 0x527BB0; CPU-ANS-008): each stack with an upgrade whose
@@ -25,6 +26,7 @@
 //! upgrade left; the plan's next step is its best on the army and treasury its last purchase
 //! left), so the routine's next purchase computed anew is the original's.
 
+pub(super) mod ahead;
 #[cfg(test)]
 mod tests;
 
@@ -166,8 +168,8 @@ fn object_hire(dialog: &HireDialog) -> Option<(HeroId, ObjectTypeId)> {
 /// The next purchase in a map object's hire `dialog` (CPU-ANS-006, -007): a dwelling's or a
 /// camp's plan's ([`purchase`]; a dwelling's free creatures not sold: those its question gave
 /// joined, the rest found no room), where the engine sells it (`crate::hire_range`: the plan's
-/// copy merged the hero's stacks of one creature, the game's army may have no room,
-/// `AI-STUB-38`), a factory's machine ([`machine`]); none: the dialog closed.
+/// copy merged the hero's stacks of one creature, the game's army may have no room where the
+/// preparation left it unmerged, `AI-STUB-38`), a factory's machine ([`machine`]); none: the dialog closed.
 fn hire(
     state: &GameState,
     rules: &GameRuleset,
@@ -229,7 +231,7 @@ fn offers(
 /// The hero's next purchase of `offers` (CPU-ANS-006): the plan's run on its army with no spare,
 /// the player's resources, the Alliance's flag and its own morale (`Plan::next_purchase`): the
 /// creature and the count, none without a gain or when it would replace another creature's stack
-/// (`AI-STUB-38`).
+/// (the preparation dismissed it, CPU-ARM-010, but where `AI-STUB-38` says).
 // rule: CPU-ANS-006
 fn purchase(asked: Asked<'_, '_>, offers: &[armies::Offer]) -> Option<(CreatureTypeId, u32)> {
     let rules = asked.hero.rules;

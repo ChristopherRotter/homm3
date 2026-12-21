@@ -554,6 +554,47 @@ fn a_stretch_onto_a_human_hero_splits_the_attacker_first_then_moves() {
     );
 }
 
+// covers: CPU-WLK-003, CPU-ARM-010
+#[test]
+fn a_stretch_onto_a_camp_prepares_the_purchase_first_then_moves() {
+    let rules = fixture::rules();
+    let imp = h3_content::CreatureTypeId::from_raw(0);
+    let camp = object(&rules, "t:camp", p(1, 0));
+    let mut state = fixture::game(&rules, vec![camp], |s| {
+        s.heroes[0].army = crate::HeroArmy::Custom(fixture::army(&[(imp, 5), (imp, 4)]));
+    });
+    let (mut turn, mut plans) = (turn(), Plans::default());
+    let onto = walk(vec![node(p(1, 0), STEP | STOP, 100)]);
+    let Resumed::Errand(mut errand) = call((&state, &rules), (&mut turn, &mut plans), onto) else {
+        panic!("no errand");
+    };
+    assert_eq!(kept(&turn).phase, Phase::Armed);
+    let to = |slot| crate::computer::errand::At(crate::computer::errand::Bar::Hero(HERO), slot);
+    let merge = crate::computer::errand::Step::Move(to(1), to(0)).command();
+    let mut record = turn.record.clone();
+    let mut given = Vec::new();
+    loop {
+        let mut ctx = crate::computer::errand::Ctx {
+            state: &state,
+            rules: &rules,
+            player: PlayerId::new(0),
+            record: &mut record,
+            kept: &[],
+        };
+        let Some(command) = errand.resume(&mut ctx) else {
+            break;
+        };
+        fixture::play(&mut state, &rules, command.clone());
+        given.push(command);
+    }
+    assert_eq!(given, [merge]);
+    let onto = turn.walk.take().unwrap();
+    assert_eq!(
+        call((&state, &rules), (&mut turn, &mut plans), onto),
+        moving(&[p(1, 0)])
+    );
+}
+
 // covers: CPU-ANS-012, CPU-TRN-006
 #[test]
 fn a_computer_hero_attacking_a_human_hero_merges_its_stacks_before_the_move() {

@@ -50,6 +50,7 @@ use super::grail;
 use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_pos, write_pos};
 use super::objects::{self, Class};
 use super::plan::{Candidate, Walking, entrance, spell_of};
+use super::shop::ahead;
 use super::start;
 use super::turn::{owner, planning};
 use super::vision;
@@ -122,8 +123,9 @@ pub(super) enum Phase {
     /// (`super::visit`) ran before the step's bookkeeping, which is next (E31 T3e); the second
     /// the hero's points before the visit's own gain (E31 T4e2, [`visit_here`]).
     Visited(usize, u32),
-    /// At the node after the attacker's split for its stretch's battle with a human side (E31
-    /// T4c, `super::battle::before_attack`): the stretch's move, without the split again.
+    /// At the node after its stretch's errand, the attacker's split for a battle with a human side
+    /// (E31 T4c, `super::battle::before_attack`) or a purchase's preparation
+    /// (`super::shop::ahead::before_visit`): the stretch's move, without the errand again.
     Armed,
     /// On the player's Grail target with its destination there (E31 T5g): the dig ([`Walk::dig`]).
     Dig,
@@ -170,7 +172,7 @@ pub(super) enum Resumed {
     /// (`ai_town_visit` 0x5253D0, E31 T3e); the walk goes on at the next call after it.
     Visit(HeroId, TownId),
     /// The errand to run before the walk goes on (E31 T4c: the attacker's split before its
-    /// move); the walk goes on at the next call after it.
+    /// move; a purchase's preparation before the visit); the walk goes on at the next call after it.
     Errand(Box<Errand>),
 }
 
@@ -580,11 +582,16 @@ impl Walk {
         });
         let node = self.path[end];
         let ending = ending((state, rules), hero, (node, flies, last), goal);
-        // E31 T4c: the attacker's split first, when the move starts a battle with a human side.
-        let split = (!armed && ending == Ending::Visit)
-            .then(|| battle::before_attack(state, rules, (ctx.player, hero.id), node.pos))
+        // E31 T4c: the attacker's split first, when the move starts a battle with a human side; the
+        // merges, trades and displaced stacks first, when it visits a dwelling or a camp.
+        let who = (ctx.player, hero.id);
+        let first = (!armed && ending == Ending::Visit)
+            .then(|| {
+                battle::before_attack(state, rules, who, node.pos)
+                    .or_else(|| ahead::before_visit(state, rules, who, (node.pos, ctx.fog)))
+            })
             .flatten();
-        if let Some(errand) = split {
+        if let Some(errand) = first {
             self.phase = Phase::Armed;
             return Next::Errand(Box::new(errand));
         }
