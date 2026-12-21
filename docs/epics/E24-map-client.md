@@ -435,9 +435,12 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   track, a hero in and out of the garrison on one screen faces right); T6e cut by the user at its
   start (2026-12-21): T6e1 the town's Shipyard and the Conflux's University **done** 2026-12-21
   (the log's "M7 T6e1", design §7.65 to §7.68: four recordings exact, both play games exact,
-  `MCL-STUB-208` the University on another player's turn); left: R6 (the town lane's query), R8
-  (a), T6e's market, Tavern and Castle Gate, a last kit (M7 open until T6e is done and the kit
-  passes, the user). Done tasks in
+  `MCL-STUB-208` the University on another player's turn); T6e2 the town's Tavern with its
+  Thieves' Guild button, taken whole with `MCL-STUB-208` by the user, **done** 2026-12-22 (the
+  log's "M7 T6e2 and MCL-STUB-208", design §7.69 to §7.72: two recordings exact, `town-tavern`
+  exact, the University read-only on another player's turn; MCL-Q313 (c)); left: R6 (the town
+  lane's query), R8 (a), T6e's market and Castle Gate, a last kit (M7 open until T6e is done and
+  the kit passes, the user). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
   and opens each window through play, every command the engine's; no client table for a fact
@@ -642,6 +645,12 @@ building visit, T6a3, T7c1, and T8b's own below.
   time; the window games exact with more frames shown.
 - A turn's first selection (M7 T8b, *provisional* for its open case; design §7.63): a new game
   with no hero selects town 0 (the original's byte stays 0, not recorded).
+- The town's Tavern and the University on another player's turn (M7 T6e2, *provisional*;
+  design §7.71, §7.72): the hired hero's visit after the lower bar's dissolve modelled from the
+  build's visit, not recorded; the read-only University's four schools the town part's, a school
+  the scenario bans not left out; the cursor hidden over a tavern offer's held hero screen (the
+  recording's) now in M6's map Tavern in play too; Recruit for a player not human disabled, not
+  hidden, its hint an empty line (MCL-Q313 (c)) in `h3_ui::tavern` (the client foundation).
 
 - The town screen's table (M7 T1a1, *provisional*; design §7.1): `clients/map/town/base.toml` and
   `ab.toml`, per faction the background, the display pieces, the halls' companions and the

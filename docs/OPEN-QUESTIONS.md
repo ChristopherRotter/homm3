@@ -1100,21 +1100,6 @@ computer's) — the town lane's, protocol +1, `cross-lane`. **(a) built** meanwh
 T6b4). **Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing;
 noted in the town lane's inbox.
 
-#### MCL-Q313 — The tavern's Recruit hint on another player's turn (E24 M7 T6e2, a reading)
-
-On another player's turn (a network game's human not in turn, `player_is_human_both` false) the
-town's tavern dialog disables Recruit (0x5D824A: its vtable +0x24 with 0; M6 had it hidden) and
-`tavern_dialog_hint` 0x5D7920 skips Recruit's whole case (0x5D79D9: no refusal and no offer's
-"Recruit %s the %s"), yet still sets the status line from the shared message buffer 0x6973D8: the
-line shows the last text written there, in practice the hint of the item the mouse came from (the
-empty one off every item; the opening's description just after the opening). design-m8 §8.25's
-table read "its hint the offer's name and class" (corrected there). Not recordable under Wine (no
-network game, MCL-Q103's). A display slip only. Options: (a) as the original: the line kept as it
-was (built, `h3_ui::tavern::Open::hint`: the status line's own last text; the opening's
-description not modelled); (b) the selected offer's "Recruit %s the %s" as on the own turn; (c)
-an empty line. **Recommended (a)** (harmless, faithful, reachable on another's turn alone). Blocks
-nothing.
-
 ### RMG lane (`RMG-Q<n>`)
 
 (no open questions)

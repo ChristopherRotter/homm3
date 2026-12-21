@@ -17,14 +17,13 @@ T7's entries in `QUEUE-ARCHIVE.md`).
   - **T6e1** the town's Shipyard and the Conflux's Magic University: **done** 2026-12-21 (the
     log's "M7 T6e1", design §7.65 to §7.68; `MCL-STUB-208` the University on another player's
     turn).
-  - **T6e2 (in progress)** the town's Tavern with its Thieves' Guild button (M6's `tavern_play`
-    and `thieves_play::Guild`, the inbox's 2026-12-16/17 entries of M6's T6c), recorded from a
-    town, in play; taken whole by the user 2026-12-21 with **`MCL-STUB-208`** (the University on
-    another player's turn laid out read-only from the view, as the original's) on
-    `map-client/e24-m7-t6e2`.
-  - **T6e3** the market's screens over the town screen: the Marketplace (screens 0 and 1), the
-    Freelancer's Guild (screen 4), the Artifact Merchants (screen 2; screen 3, the artifacts'
-    sale, once sub1's T6d3b records it from a town); the inbox's market entries.
+  - **T6e2** the town's Tavern with its Thieves' Guild button, taken whole by the user with
+    `MCL-STUB-208`: **done** 2026-12-22 (the log's "M7 T6e2 and MCL-STUB-208", design §7.69 to
+    §7.72; MCL-Q313 answered (c); `MCL-STUB-208` lifted: the University on another player's turn
+    read-only from the view).
+  - **T6e3 (next)** the market's screens over the town screen: the Marketplace (screens 0 and
+    1), the Freelancer's Guild (screen 4), the Artifact Merchants (screen 2; screen 3, the
+    artifacts' sale, recorded from a town by sub1's T6d3b, #1753); the inbox's market entries.
   - **T6e4** the Castle Gate (`MCL-STUB-7`, the inbox's 2026-12-15 entry), optional: the user's
     call when T6e3 is done.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test (taken whole by
@@ -158,95 +157,6 @@ T7's entries in `QUEUE-ARCHIVE.md`).
   `Market::buttons`. On another player's turn the Marketplace's click does nothing (your
   design-m8 §8.25 table): the window's answers need the current player's turn.
 
-- 2026-12-17 (`map-client-sub1`, E24 M6 T6c2b, `map-client/e24-m6-t6c2b`; **for your Tavern,
-  informational; one change in your module**): the map Tavern's Thieves' Guild button (and T)
-  opens your window over the dialog in play (design-m6 §6.36; `MCL-STUB-110` lifted): the click
-  asks `Session::thieves_guild` (new: `GameQuery::ThievesGuild` asked without waiting, as
-  `Session::rumour`; `None` answered: told, nothing opens), and once it came
-  `crate::tavern_play::Tavern` opens `crate::thieves_play::Guild` over itself, the clip paused until
-  its Exit and resumed then, the dialog redrawn whole (`h3_ui::tavern::Open::redrawn`, new).
-  **Your module changed:** `thieves_play::Hosted` is split into the session-less `Guild` (`open(s,
-  fixed, &guild)`, `input(s, input)`, `draw`, `changed`, `report`, `hides_cursor`, `sounds`,
-  `closed`; each call lends the session) and `Hosted { s, guild }` over the map (its `open` and the
-  Den's hosting as before). **Your town's Tavern** gets the guild with the dialog: hosting
-  `tavern_play::Tavern` over the town screen (the town's case of the previous entry), give its
-  `Fixed` the town screen's `TownLayout` (`town`, new: the window's and the kingdom bar's) and the
-  engine answers the guild at the viewer's tavern count (1 to 4 there, design-m7 §7.42's stills);
-  nothing more to add. A level-0 still from a map Tavern joined your set (`map/town/thieves.toml`
-  `map-tavern`, `opens = "map-tavern"`, situation `thieves-map-tavern`; ours drawn from the
-  engine's guild, `thieves_window::engine_facts`).
-
-- 2026-12-17 (`map-client-sub1`, E24 M6 T6c2a, `map-client/e24-m6-t6c2a`; **for your Tavern,
-  informational**): play hosts the map Tavern's dialog (design-m6 §6.35) by
-  `crate::tavern_play::Tavern`, which holds no session (each call lends it: `new(Fixed)`,
-  `ask(s, now)` asks `Session::rumour` and opens once it came, `input(s, input, now)`,
-  `tick(s, now)`, `due` the clip's next frame, `draw`, `sounds`, `closed`), as
-  `university_play::University`. It is the map's today: it opens on a `Decision::Tavern` and
-  answers `TavernAnswer::Hire`/`Close`; the town's case is yours to add (its place: the opening
-  without a decision, `tavern::of`'s `visitor`, the hire as the town's command and its
-  `buildtwn.82M`). The hired hero reaches the map at the close as a town screen's heroes come out
-  (`Closing::after` = `engine::town_after`, `come_out`, `note_come_out`). Its guild button opens
-  nothing until T6c2b (`MCL-STUB-110`).
-
-- 2026-12-17 (`map-client-sub1`, E24 M6 T6c1b, `map-client/e24-m6-t6c1`; **for your Tavern**):
-  the tavern dialog is `h3_ui::tavern` (design-m6 §6.34; `tavern_dialog` 0x5D7EC0 and its
-  functions), the same for a map Tavern and a town's (both at (202, 48), not centred). Build it
-  with `h3_map_view::tavern::of(sources, view, (rumour, visitor, human), large_portraits)` and
-  `tavern::open((&tavern, &texts), (&layout.tavern, viewer), (clip, bugs))`: **`visitor` is the
-  town's case** (Recruit disabled with TvrnInfo's third hint while the town has a visitor:
-  `tavern_recruit_visitor_test` 0x5D821E; the map's `false`); `rumour` is the text of the rumour
-  the engine answers `GameQuery::Rumour` with (protocol v149, asked as the dialog opens: `None` no
-  rumour), made by `tavern::rumour(sources, view, &rumour, (map_rumours, names))` (the map file's
-  rumours' texts, the players' own names). Its clip `TAVERN.BIK` (`[tavern].clip`) the host's to
-  decode (`h3_view::clip::Video`) and give as 24-bit pictures named by `Open::clip_picture`; pause
-  it (`Open::pause`, `resume`) around a held hero screen and around the Thieves' Guild's window.
-  Answers: `Held(slot)` (lay out `hero::tavern(sources, view, (slot, tavern::facts(..)?), ..)`
-  over it until the right release), `Recruit(slot)` (the town's hire: the engine's
-  `TownCommand::Hire`), `Thieves` (the guild's window at **the viewer's
-  tavern count**: the engine's `GameQuery::ThievesGuild`, your T6b4's `thieves_play::Hosted`),
-  `Cancel`; the press samples by `Open::sounds`. Its layout `[tavern]`
-  (`AdventureLayout::tavern`). Recorded from a map Tavern only (thirteen, `clients/map/tavern/`);
-  the town's opening (`town_tavern_click` 0x5D82B0: the town screen's Tavern, building 5 or 22)
-  is yours to record. MCL-Q224 (the hints not shown until a whole redraw) and MCL-Q225 (the second
-  portrait after a missing first) are play's to settle: `Bugs::Fixed` shows both.
-
-- 2026-12-16 (`map-client-sub1`, E24 M6 T6b, `map-client/e24-m6-t6ab`; **for your T6e**): a
-  University's dialog is `h3_ui::university` (design-m6 §6.32; `university_dialog` 0x5EF500 and
-  its functions), run from the engine's `Decision::University` by `h3_map_view::university`
-  (`open` from the view: a `UniversitySeen::Town` lays out **at `TOWN_PLACE` (135, 206)**, not
-  centred, with the Conflux's building `hallelem.def` frame 21; `Kit` and `child` for a refused
-  slot's OK box and the right presses' popups, Buy's with `secsk82.def`; `Open::after` the
-  engine's view after Buy) and hosted by `crate::university_play::University` (session-less, as
-  `recruit_play::Recruit`: `open(s, Fixed)`, `input(s, input, now)`, `draws`, `boxed`,
-  `hides_cursor`, `closed`); its layout `[university]` (`AdventureLayout::university`). The
-  town's (`town_university_open` 0x5D2DA0, E09-trades §6.2): a left press on building 21 of a
-  Conflux; the student the visitor, else the garrison hero, the garrison hero when an upper-bar
-  stack is selected; no hero: building 21's description in an OK box, no dialog; then the
-  dialog with the flag 1 and Fire, Air, Water and Earth Magic (the engine opens it with
-  `TownCommand::University { town, hero }`, the student yours to name: TWN-UNI-001), the resource bar drawn again at its close.
-  Recorded from the map only (thirty, `clients/map/university/`): the town's is yours to record.
-
-- 2026-12-16 (`map-client-sub1`, E24 M6 T6a, `map-client/e24-m6-t6ab`; **for your T6e**): a
-  Shipyard's boat dialog is `h3_ui::shipyard` (design-m6 §6.31; `shipyard_dialog_create`
-  0x5D1EF0, its procedure `shipyard_dialog_proc` 0x5D25A0): its layout `[shipyard]` in
-  `clients/map/layouts/adventure.toml` (`AdventureLayout::shipyard`, read with the recruit
-  dialog's), the boat by faction `ShipyardLayout::boat` (Castle `AB02_.def`, Necropolis and
-  Conflux `AB01_.def`, Fortress `AB03_.def`, none else), the facts `Shipyard { boat, frames (its
-  group 7's count), price (gold, wood), build }`, the texts `Texts` (the keys `map.shipyard.title`,
-  `.cost`, `.build`, `.cancel`: `h3_map_view::shipyard::texts`), `layout(…, (PLACE, viewer))`,
-  `Open` (`press`, `moved`, `release`, `key`, `key_up`, `hover` for the status line, `step` at each
-  frame deadline, on by `STEP_MS` 100, `draws` with the boat; `Answer::Build`, `Cancel`). The
-  town's (`town_screen_proc` 0x5D36B4, read): a left click on building 6 with 64 boats in use
-  GENRLTXT 52 at (208, 40) (`map.shipyard.taken`, the map's placement:
-  `h3_map_view::shipyard::placed`), else the dialog with the town's faction and **no treasury test
-  first** (the map's is the visit's): Build disabled when the viewing player has less than the
-  price (`build: false`; the only way the disabled Build shows; and on another player's turn, the
-  inbox's 2026-12-11 entry), the town's Exit set aside while it runs (0x200/5 and 6 with 0x4008 to
-  0x7800 around it); at its close `resource_bar_redraw`, and Build `TownCommand::BuildBoat`: the
-  boat on the town's boat spot, `town_screen_show_build` with 20 (the ship's build) and the price;
-  no hero, owner or spot test. Recorded from the map only (eight sequences, design-m6 §6.31):
-  the town's is yours to record with the town screen's harness.
-
 - 2026-12-15 (`map-client-sub1`, E24 M6 T5e, `map-client/e24-m6-t5e`; **for the town screen's
   Castle Gate, when you host it; nothing to change now**): the town list dialog of Town Portal
   and the Castle Gate (`town_gate_dialog_create` 0x5C1AB0, `TPGate.pcx`) is built shared:
@@ -263,7 +173,8 @@ T7's entries in `QUEUE-ARCHIVE.md`).
   M7's T6d**; T6d's own windows gated and dropped at T6d4, design-m7 §7.54; **the rest stands for
   the windows still a notice**): the town screen opens on another player's turn in a server's view since T5b2c3b (`Screen::wait`, design-m8
   §8.27). A window T6d builds must be gated there as design-m8 §8.25's table reads: the Tavern no
-  rumour, Recruit disabled, its hint the offer's name and class; the Shipyard's Build disabled;
+  rumour, Recruit disabled, its hint the offer's name and class (read again by T6e2: not written;
+  ours an empty line, MCL-Q313 (c)); the Shipyard's Build disabled;
   the Castle Gate's OK never enabled; the Marketplace nothing (built: its click does nothing
   then); the Artifact Merchants', the Freelancer's Guild's and the University's changing
   controls disabled (MCL-Q103 (a)). The model knows the turn (its `waiting`, `Screen::wait`), the host

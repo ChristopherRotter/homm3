@@ -3872,8 +3872,9 @@ window over it) over the town screen. Read: `town_screen_proc`'s building 5 case
 - **Another player's turn** (design-m8 §8.25's row, read again): no rumour (0x5D7F7F); Recruit
   disabled, not hidden (0x5D824A: its vtable +0x24 with 0; M6's `h3_ui::tavern` hid it, a path
   the map never reached; changed); its hint not written at all (0x5D79D9: the status line the
-  shared message buffer's last text, **MCL-Q313**; §8.25 had read the offer's name and class,
-  corrected there). The guild as on the own turn.
+  shared message buffer's last text; §8.25 had read the offer's name and class, corrected there):
+  **ours an empty line** (**MCL-Q313** answered (c) by the user, 2026-12-22: `h3_ui::tavern`'s
+  `hint`). The guild as on the own turn.
 - **Sounds:** the dialog's Recruit, Thieves' Guild and Cancel presses and the guild window's Exit
   (`button.wav` through `h3_ui::press`, the ledger's `button_press` row: `Tavern::sounds`); the
   hire's `buildtwn.82M` (the ledger's 0x5D83D1, built now); no other site (`exe.py sounds`: none in

@@ -14,11 +14,11 @@ lane HANDOFF's (three sessions).
   `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7). **T8** (M7's closure): the
   reviewers and their fixes (§7.62), the checkpoint (kit `m7a`), **T8b** (§7.63, #1724) and
   **T8c** (kit `m7b`'s fixes, §7.64) **done**. **T6e** cut by the user 2026-12-21: **T6e1** (the
-  town's Shipyard and the Conflux's University, §7.65 to §7.68) **done**; **next T6e2** (the
-  town's Tavern with its Thieves' Guild button; **in progress** with `MCL-STUB-208`, taken whole
-  by the user 2026-12-21), then **T6e3** (the market's screens: the
-  Marketplace, the Freelancer's Guild, the Artifact Merchants; screen 3, the artifacts' sale,
-  waits on sub1's T6d3b) and **T6e4** (the Castle Gate, optional). **R6** once the town lane's
+  town's Shipyard and the Conflux's University, §7.65 to §7.68) and **T6e2** (the
+  town's Tavern with its Thieves' Guild button, with `MCL-STUB-208`, §7.69 to §7.72) **done**;
+  **next T6e3** (the market's screens: the Marketplace, the Freelancer's Guild, the Artifact
+  Merchants; screen 3, the artifacts' sale, recorded from a town by sub1's T6d3b, #1753) and
+  **T6e4** (the Castle Gate, optional). **R6** once the town lane's
   Upgrade query lands. M7 closes when T6e is done and a last kit passes (the user; its parts 2
   and 7 not yet run by hand).
 - **Sounds** (the user, 2026-12-16): every client task names its sounds and sets its rows in
@@ -27,12 +27,12 @@ lane HANDOFF's (three sessions).
 - **Beside it:** the lane (M8) and `map-client-sub1` (M6). The dialogs both screens show are
   M6's (both T0s): hosted here once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q313**, **MCL-STUB-209**;
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q314**, **MCL-STUB-209**;
   protocol **v142** (E12 T28b's `DaySpells`; the town screen's query and `Switch` since v139).
   Open: MCL-Q310 (the tactic line; the town lane's, its inbox told; (a) built at T6b3).
   MCL-Q309 answered (b) and built by the town lane at E09 T92b; MCL-STUB-205 lifted at T7c2. Open stubs: `MCL-STUB-206` (the hall's kingdom bar's boxes), `-207` (the
-  replay's `--engine` build's visit), both T8's; `-208` (the University on another player's
-  turn opens nothing, T6e1's).
+  replay's `--engine` build's visit), both T8's; `-208` lifted at T6e2. MCL-Q313 answered (c)
+  at T6e2 (the town tavern's Recruit hint on another player's turn: an empty line).
   MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
@@ -44,7 +44,10 @@ lane HANDOFF's (three sessions).
   `levels.rs`, §7.52, §7.53).
   Since T6e1 `shipyard-build` (with `every` over the ship's show), `shipyard-poor`, `university`
   and `university-none` (`town-frames --only <id>`, in `drawn`); play's `town-shipyard` and
-  `town-university` (`h3play.py run`).
+  `town-university` (`h3play.py run`). Since T6e2 `tavern-hire` and `tavern-visitor`
+  (`town-frames --only <id>`, the situation's `tavern = true`: the engine's offers and rumour
+  written into the original from `h3-map-view tavern <situation> --offers`; `setup.sh` with
+  `H3_VIDEOS` naming `tavern-videos.vid`: the TRAPS), in `drawn`; play's `town-tavern`.
 - **The town events' sequences** (since T6c2): `h3map.py frames --only <id> --no-check` of
   `seat-town-event`, `-many`, `-start` and `turn-town-visit` (about eight minutes each under Wine,
   `turn-town-visit` three; nothing compiling beside: the TRAPS), then `frames --reuse --only <id>`
@@ -96,11 +99,15 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
-- **2026-12-21 (night), M7 T6e2 and `MCL-STUB-208` (in progress)** on `map-client/e24-m7-t6e2`
-  (the originals and `tavern-videos.vid` staged at the start; #1741 found merged). The user took
-  T6e2 whole with `MCL-STUB-208`; one worker builds both (design §7.69 on, the log's "M7 T6e2",
-  no PR); the lead opens the PR and writes the closing docs. A slip at the start: `git
-  log`/`status` ran in the user's repo folder (no lock left: checked at once).
+- **2026-12-21 (night) to 22, M7 T6e2 and `MCL-STUB-208`** on `map-client/e24-m7-t6e2` (the
+  originals and `tavern-videos.vid` staged at the start; #1741 found merged; the setup's full
+  baseline passed). The user took T6e2 whole with `MCL-STUB-208`; one worker (about 4 h, resumed
+  once after the server and the VM stopped) recorded, drew and played the town's Tavern
+  (`tavern-hire`, `tavern-visitor` exact; `town-tavern` exact) and laid the University out
+  read-only on another player's turn; the lead re-ran M6's map Tavern (`tavern.window.txt` and the
+  thirteen recordings' digests the same) and built MCL-Q313's answer (c). Gates: `check.sh` whole
+  (coverage 100 %), the scoped verify `--with-original-data`, `exe.py sounds --check`. A slip at
+  the start: `git log`/`status` ran in the user's repo folder (no lock left: checked at once).
 
 - **2026-12-21 (evening), M7 T8c and T6e1** (the originals and the user's `m7b` notes, log and
   records staged at the start; the setup's light gates passed). `m7b`: parts 1, 6 and 8 run (2

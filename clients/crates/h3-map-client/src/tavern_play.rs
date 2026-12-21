@@ -46,8 +46,8 @@
 //!   `crate::town_play` hosts it at the town's place ([`Place::Town`]): no decision, the town's
 //!   visitor refusing Recruit (`h3_map_view::tavern::of`'s `visitor`), Recruit closing it with its
 //!   slot for the host's `TownCommand::Hire` ([`Tavern::hired`]), Cancel closing it with nothing
-//!   sent; on another player's turn no rumour asked and Recruit disabled, its hint the status
-//!   line's last text (MCL-Q313). What shows topmost is told to the town screen's model
+//!   sent; on another player's turn no rumour asked and Recruit disabled, its hint an empty line
+//!   (MCL-Q313 (c)). What shows topmost is told to the town screen's model
 //!   ([`Tavern::top`]).
 //!
 //! *Provisional* (the agent's): a refusal of the hire is told in play's report and the dialog
@@ -103,8 +103,7 @@ pub(crate) enum Place {
     Map,
     /// A town's: `visitor` whether the town has a visitor (Recruit refused, TvrnInfo's third hint:
     /// `tavern_recruit_visitor_test` 0x5D821E), `waiting` another player's turn in a server's view
-    /// (design-m8 §8.25: no rumour, Recruit disabled, its hint the status line's last text,
-    /// MCL-Q313).
+    /// (design-m8 §8.25: no rumour, Recruit disabled, its hint an empty line, MCL-Q313 (c)).
     Town {
         /// The town has a visitor.
         visitor: bool,
@@ -301,8 +300,8 @@ impl<'a> Tavern<'a> {
 
     /// The dialog opened at the host's `now` with the engine's `rumour` (module doc): a map
     /// Tavern's needs the engine's decision; a town's has its town's visitor's refusal and, on
-    /// another player's turn, no human's controls (Recruit disabled, its hint not written: the
-    /// original's `player_is_human_both` of the current player, design-m8 §8.25, MCL-Q313).
+    /// another player's turn, no human's controls (Recruit disabled, its hint an empty line: the
+    /// original's `player_is_human_both` of the current player, design-m8 §8.25, MCL-Q313 (c)).
     fn opened<A: Answers + ?Sized>(
         &mut self,
         s: &A,

@@ -165,16 +165,17 @@ fn recruit_refused_and_not_a_humans_disabled() {
     let mut computer = tavern([Some("A"), Some("B")], None);
     computer.human = false;
     let mut open = opened(&computer, Bugs::Original);
-    // E24 M7 T6e2 (0x5D824A, read): disabled, not hidden; its hover writes nothing new, so the
-    // status line keeps the last text written (0x5D79D9, MCL-Q313).
+    // E24 M7 T6e2 (0x5D824A, read): disabled, not hidden; its hover an empty line (the original's
+    // keeps the last text written, 0x5D79D9; MCL-Q313 answered (c)).
     let state = open.window.shown.state(RECRUIT);
     assert!(state.disabled && !state.hidden);
     assert!(!open.recruits());
     open.hover(on(ON_RECRUIT));
     assert_eq!(open.status(), "");
     open.hover(on(ON_THIEVES));
-    open.hover(on(ON_RECRUIT));
     assert_eq!(open.status(), "Thieves' Guild");
+    open.hover(on(ON_RECRUIT));
+    assert_eq!(open.status(), "");
     assert_eq!(open.press(on(ON_RECRUIT)), Answer::Nothing);
 }
 
