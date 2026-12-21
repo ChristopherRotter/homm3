@@ -3805,8 +3805,8 @@ Recorded by the harness (the sequences in `clients/map/to-record.toml`, the situ
   `Landed`); `frame_drawn` steps no frame with nothing lifted; `live`'s `Walking::hidden`,
   `scene`'s hidden hero not on its tile; the binary fills `Start::boats` and `Start::water` from
   the art and applies `Draw::boats` to the live part. Left out: the Admiral's Hat (not recorded),
-  the mouse-over's boats (the live part's at 0), a computer's boarding or landing (the
-  computers' `step` unchanged), a find on the tile landed on.
+  the mouse-over's boats (the live part's at 0; the map's since M6 T8, design-m6 §6.51), a
+  computer's boarding or landing (the computers' `step` unchanged), a find on the tile landed on.
 - **Checked** (M4 T2d2): the four moved into `sequences.toml`, `to-record.toml` removed; `frames
   --only <id> --reuse` every frame exact (18, 25, 18, 27), the viewer's timelines the recorded
   ones (48, 74, 47, 82 lines), their `-frames.txt` kept; `drawn` the 50 situations and the 89

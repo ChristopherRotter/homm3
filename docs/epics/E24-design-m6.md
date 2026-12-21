@@ -3623,3 +3623,55 @@ engine change, no question (MCL-Q229 not needed), no stub.
 - **Left:** M7's T6e (the town's Marketplace, Artifact Merchants and Freelancer's Guild hosted on
   the town screen: `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`),
   the turn's time's close.
+
+## 6.51 M6's closure: the map after a cast or a window (M6 T8, 2026-12-21)
+
+The reviewers' findings R4-1, R4-3 to R4-8 and R7-3 on what the map holds once a cast's or a hosted
+window's drawing is over. Nothing new read but the two step-sound sites again; nothing recorded: play
+alone is changed, but for the mouse-over's boats. Every rule and name here *provisional* (the agent's).
+
+- **The reach is asked again after every hosted window** (R4-1): `Loop::dialog_gone`, the one place
+  every hosted window's close passes (`Closing`: the book's, the hero and town screens', a visit's
+  window's, the System Options'), counts it among the host's answers taken (`reach::Stand::answers`), so
+  the selected hero stands anew: the next click or mouse-over asks `GameQuery::Moves` again, and a walk
+  refused before it is asked again. A cast is such a close (its target is chosen before any reach can be
+  asked), a worn artifact, an army's exchange, a skill bought too. One query more after a window that
+  changed nothing.
+- **A jump's rest** (R4-6): a landing and Dimension Door's miss (GENRLTXT 71) only subtract their
+  points, so the loop asks the reach where the hero stands at once (`Loop::cast_points`) and the hero
+  can still move only if a tile is reached (`hero_can_move` 0x4E5F30's test by the engine's search); the
+  points alone until a server answers. A later screen's close, whose rows go by the points, keeps it
+  while the points are the same (`Loop::relist`). *Left:* a view set up again in that turn (a game
+  loaded, a seat taken again) goes by the points until the next cast or day.
+- **What a reveal tells beside its tiles** (R4-3): `engine::played` keeps each cast's boats and
+  `Sighted` of a live view's record apart (`Played::casts`, `timeline::CastSeen`), so the next walk no
+  longer tells them; `paint::live_told` returns the last cast's, play gives it with the cast
+  (`Cast::seen`), and `Loop::cast_reveals` lays it over the map as a walk's first step does: before a
+  landing's dissolve (into the view with them), at a miss's box's close, before a boat's sinking. A
+  record drawn on its map's file, whose player shows no cast, keeps the next walk's.
+- **The mouse-over's boats** (R4-4): beside the heroes' places (`Hover::place`) each mouse message
+  brings the mouse-over's empty boats and whether each hero sails up to the map's (`Hover::moor`): a
+  boat summoned, sunk, boarded, left or built gives its tile the boat's class, and a hero who boarded
+  in the view the cursors of the sea. Recordings too: `hero_show` 0x4D75D0 and `hero_hide` 0x4D76E0
+  write the class at once.
+- **Sounds** (R4-5): a flying hero's walk plays `horse10.wav` (the manager's +0x388) in place of the
+  terrain's, at the walk's start (`hero_move_loop` 0x407D03) and at a step's end onto another terrain's
+  music (`hero_move_step` 0x4813B0): Fly's level on (+0x112) or Angel Wings worn, never in a boat
+  (+0x105 bit 18: the water's own; read again, the ledger's two rows said "or at sea"). The engine's
+  walk tells it (`Move::flying`: the day's spells and the worn artifacts' `flying` effect as the command
+  is taken; `Sound::fly`). A computer's hero's flying no view tells: the terrain's.
+- **A charged miss with no box** (R4-7, `strict-fixed` alone): Scuttle Boat on a hidden tile without a
+  boat (`ADV-QUIRK-52` off) is the engine's `CastFailure::Target`: charged, the tile revealed. The
+  dialog closes with no box, the spell points spent, the tile shown; every taken cast keeps the tiles it
+  revealed (Dimension Door's hidden miss at its 71's close).
+- **Which spells take a target** (R4-8): `cast_play::targeted` asks the ruleset
+  (`AdventureSpell::targets_at`), the book and its close alike.
+- **What a window changed beyond its visitor** (R7-3): a visit's window's close tells the map what a
+  screen's does (`Closing::after`, `engine::town_after`) when the engine's views at its opening and
+  its close differ in another own hero (`engine::others_changed`: a hero come, its army, details or
+  facts): a map Tavern's hire as before, now a meeting's other hero, whose choice then shows its army and
+  skills after the meeting. The visitor's own change stays the answer's gain.
+- **A new hosted window gets all of it** by closing through `Closing` and, for a visit's, by its
+  `HostedWindow` with its hero; nothing to add.
+- **Played:** `book-casts.window.txt` and `book-targets.window.txt` each end with a walk after Town
+  Portal's landing, `meeting.window.txt` with the met hero chosen; the results in the log.
