@@ -134,6 +134,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   libheif1` lists it; here `V=1.17.6-1ubuntu4.10`: `libheif1:i386=$V libheif-plugin-{aomdec,dav1d,libde265}:i386=$V` and the same without
   `:i386`, plus `setup.sh`'s package list), then run `setup.sh` again; a pin in
   `preferences.d` was not taken.
+- **Wine 9.0's DirectPlay holds no TCP/IP session** (E24 M8 T7a, design-m8 §8.40 "Recordings"):
+  `dpwsockx` stubs EnumSessions, Open and Receive, so the original's Host fails with no box (the
+  Multiplayer dialog closes to New Game's menu), Search finds nothing (GENRLTXT 463), no row is
+  ever listed and no network scenario screen opens, with one instance or two; trace with
+  `H3_WINEDEBUG=+dplay,+dpwsockx`. Stage 2 with no name typed shows Host and Join greyed (the empty
+  edit, not Wine). The network screens' references are the hand kit `m8-net`'s stills.
 - **The VM restarts mid-run** (M3 T7a: twice in one session; files kept, jobs gone): a whole
   `frames` run loses every sequence after the one in progress. Run `frames --only <id>` per
   sequence from a loop that marks each id done, so a restart costs one sequence; `set` is short

@@ -507,8 +507,13 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   original's computer with its retreat question; Quick Combat as the original's mark, the
   player's setting in the game's state, a hidden battle played by its host in both hosts, its
   boxes and result window over the map; protocol v148, game state hash v50; `MCL-STUB-31`
-  lifted, `-40`, `-41` new; runner `quick.online.window.sh`; design-m8 §8.39): **T6 done**; next
-  T7 (the entry, cut with the user at its start).
+  lifted, `-40`, `-41` new; runner `quick.online.window.sh`; design-m8 §8.39): **T6 done**. **T7**
+  cut in five by the user (2026-12-21, kept in M8; the queue's T7 entry): **T7a done** 2026-12-21
+  (the network entry read whole, design-m8 §8.40; its setup phase proposed for the server, §8.41;
+  recorded under Wine 9.0 as far as its DirectPlay goes, `net-host` and `net-search`, the rest by
+  the hand kit `m8-net` on the user's PC; MCL-Q113 to Q117); next **T7b** (the server's setup
+  phase and the headless client through it, `cross-lane`; cut with the user at its start), then
+  T7c stage 2, T7d the network scenario screen, T7e Begin into play.
 
 ### The parallel plan (the user, 2026-12-04)
 

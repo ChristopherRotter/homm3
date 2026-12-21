@@ -17,8 +17,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   §8.39; their runners in `clients/map/games/*.online.window.sh`, Red's window by mouse and keys
   against a headless or windowed Blue on a local server; T6c: Auto Combat over the wire and
   Quick Combat's hidden battle, protocol v148, game state hash v50, `connect --quick-combat
-  <day>`, `play --quick-combat`); **next T7** (the entry: Host, Join, Search, the network scenario
-  screen; cut with the user at its start). `SRV-STUB-10` deferred by the
+  <day>`, `play --quick-combat`); **T7** (the entry) cut in five by the user (2026-12-21, the
+  queue): **T7a done** (the network entry read, design-m8 §8.40; the server's setup phase
+  proposed, §8.41; Wine 9.0 records only `net-host` and `net-search`, the rest by the hand kit
+  `clients/out/win/m8-net/` on the user's PC); **next T7b** (the server's setup phase and the
+  headless client through it, `cross-lane`; MCL-Q113, Q114 first; cut with the user at its
+  start). `SRV-STUB-10` deferred by the
   user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
@@ -29,7 +33,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
 - **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q63, Q64, Q67 to Q74, Q76 to Q83,
-  Q85 to Q88, Q92, Q93, Q95, Q96, Q100, Q105, Q108 (Enter on the map), Q109 (none blocks); MCL-Q87
+  Q85 to Q88, Q92, Q93, Q95, Q96, Q100, Q105, Q108 (Enter on the map), Q109, Q113 to Q117 (T7's:
+  Q113 and Q114 block T7b); MCL-Q87
   and Q88 asked of the engine lanes. Answered lately: Q110 (a), Q111 (a') refined, Q112 (a)
   (T6c), Q98 (T6).
   **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
@@ -38,10 +43,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   wrapped lines' count), `-38` (a window's re-join after the server cut the seat's record),
   `-39` (an attack on the waiting seat with no walk in sight to lay it on), `-40` (a hot seat's
   hidden question in no record), `-41` (no clip in the result window over the map); `-31` lifted
-  by T6c. Next ids **MCL-Q113**, **MCL-STUB-42**.
-- **Open pull requests** (2026-12-17): **#1728** T6c's (`map-client/e24-m8-t6c`, `cross-lane`)
-  and **#1727** its `shared/` lines in `docs/06-security.md` (merge first, or with it): watch
-  both until they merge.
+  by T6c. Next ids **MCL-Q118**, **MCL-STUB-42**.
+- **Open pull requests** (2026-12-21): T7a's (`map-client/e24-m8-t7a`, docs, the map and the
+  harness's recipes): watch it until it merges.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).
 - **Ownership** (`lanes.toml`): this lane's crates in the client workspace (`clients/crates/h3-map…`: `h3-map-view`, `h3-map-client`), its data folder `clients/map/`, `docs/epics/E24*` and this folder; branches `map-client/<task>`; ids `MCL-Q<n>`, `MCL-QUIRK-<n>` (asset fixes), `MCL-STUB-<n>`; ADR drafts in `adr-drafts/`. **Common** with the client lane: the foundation (`h3-assets`, `h3-render`, `h3-sdl`, `h3-ui`, the workspace's `Cargo.toml`, `deny.toml`, `.gitignore`, `README.md`, `scripts/`, the string catalogue `clients/text/`, kept common by the user at T0) and the capture harness `clients/capture/` (the adventure lane changes it too): an additive change freely, a change in behaviour noted in the client lane's inbox. The rest of `clients/` is the client lane's (`h3-view` included).
@@ -67,6 +71,12 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
+- **2026-12-21, E24 M8 T7a** (T7 cut in five by the user, kept in M8; a hand kit for what Wine
+  cannot record). The network entry read by one worker (§8.40: 32 scenario-screen messages, who
+  may send each), the probe and the kit by another: Wine 9.0's DirectPlay stubs every TCP/IP
+  session call. The setup phase proposed (§8.41), MCL-Q113 to Q117, T7b to T7e refined, the server
+  and client lanes told. A twelfth slip: `git log`/`status`/`branch` in the user's folder (no lock).
+
 - **2026-12-16 to 17, E24 M8 T6c** (kept whole; the shape and MCL-Q110 to Q112 the user's; MCL-Q111
   refined into stage 2b). Built in four stages by workers (the engine, the wire and the server,
   the client, the runs): Auto Combat's request and question over the wire, Quick Combat as the
@@ -80,10 +90,3 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
   the timer held (`timeline/hold.rs`), the wait box (`h3-ui` `Draw::Placed`, additive). Built by
   one worker, resumed after the session's server stopped overnight; the runner passed. A tenth
   slip: `git status`/`log` in the user's folder (no lock left).
-
-- **2026-12-15 night, E24 M8 T6b2** (kept whole by the user; the warnings-only shape the user's;
-  `cross-lane` consented). Two humans' battle in both windows (§8.37): the attacker's turn timer
-  stopped through it, a clock told in a battle stamped by its host pass (`side_clock`), a side's
-  warnings and run-out in its battle's log (`clock::DuelWarnings`, `Hosted::say`); a run-out the
-  server never tells taken from the battle seat's record. Built by one worker; T6a's runner run
-  again found its day-2 line timing-bound (a passed-on turn now takes its whole rest).
