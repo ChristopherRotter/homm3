@@ -18,9 +18,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** the T7a branch `ai/e31-t7a` (`cross-lane`: adventure), opened at the
-  session's end (its number in the newest session entry); watch it until it merges. #1723 (T6g)
-  merged 2026-12-17.
+- **Open pull requests:** #1739 (`ai/e31-t7a`, increment 7's refinement and T7a, `cross-lane`:
+  adventure); watch it until it merges. #1723 (T6g) merged 2026-12-17.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 32 (E31 T7a: the
@@ -66,7 +65,8 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   five difficulties, a neutral side by the variant of the hero it fights, a draw at the day
   limit. T7a: AI-STUB-45 lifted, `cross-lane` in `h3_adventure`'s `state/world.rs`
   (`landing_mark`: an event on the explored coast kept as one that fires for nobody);
-  `POLICY_VERSION` 32; the adventure lane told. Verify: see the log's T7a.
+  `POLICY_VERSION` 32; the adventure lane told. Both scoped verifies pass but `check-lane`
+  (`--cross-lane` ok) and `master`'s 4 coverage regions; `master` 714bbaa merged in. PR #1739.
 
 ### 2026-12-16 — E31 T6g: the close of increment 6
 
