@@ -105,8 +105,9 @@ lane HANDOFF's (three sessions).
   creatures' numbers (`market::Numbers`); a slot's right press its creature dialog held;
   `MarketAnswer::Sell` through `crate::market_play` on `Notice::Trade`, `Notice::Market` left for
   the Black Market; no engine change, no question; 38 recordings exact twice,
-  `guild.window.txt` exact; design §6.38). **Next: T6d3** (the Black Market's screen 2 in play,
-  the town's screen 3 recorded for M7).
+  `guild.window.txt` exact; design §6.38). **T6d3** cut by the user at its start 2026-12-21 by
+  screen: **T6d3a in progress** (the Black Market's screen 2 read, drawn, recorded and in play),
+  then **T6d3b** (the town's screen 3, the artifact sale, recorded for M7).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -116,10 +117,17 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6d2's **#1735** (`map-client/e24-m6-t6d2`, not `cross-lane`): watch it
-  until it merges, then correct this line (T6d1's #1734 merged 2026-12-18).
+- **Open pull requests:** none (T6d2's #1735 merged 2026-12-21).
 
 ## Recent sessions
+
+- **2026-12-21, M6 T6d3a** (from 08:58; **in progress**). The PC's originals staged first (the
+  usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1735 found
+  merged (`master` 13a850a); the clients baseline verified there (light gates); Wine set up with
+  the three video archives. **T6d3 cut by the user by screen** (three offered): T6d3a the Black
+  Market this session, T6d3b the town's screen 3 next. One worker builds T6d3a (design §6.39, the
+  log's "M6 T6d3a"); the lead opens the pull request and writes the closing docs. A slip at the
+  start: `git log` and `status` in the user's repo folder (no new lock: checked at once).
 
 - **2026-12-20 night to 12-21, M6 T6d2** (from 22:52 to ~01:00). The PC's originals staged
   first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`);
@@ -141,14 +149,3 @@ lane HANDOFF's (three sessions).
   window drawn and pushed and the recordings on disk (VM restarted 08:07), resumed with
   `SendMessage` and finished in ~1 h. Six traps into `TRAPS.md` by the lead. A slip at the start:
   `git log` and `status` in the user's repo folder (no new lock: checked at once).
-
-- **2026-12-17 night, M6 T6c2b** (from 19:09 to ~21:00). The PC's originals staged first (the
-  usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1732 found
-  merged (`master` eb31408); the clients baseline verified there (light gates); Wine set up with
-  the three video archives. Taken without a cut (two small tasks): T6c2b and the inbox's
-  right-click reading. One worker built T6c2b (~45 min, no question; design §6.36, the log's
-  "M6 T6c2b"): the brief's `tavern-red` turned out to give Red a Tavern (a standard town set,
-  TWN-SET-003: level 1), so the window game moved onto the still's situation (a trap). A narrow
-  reading agent confirmed the original's right press with an artifact held; MCL-Q226 answered (a)
-  by the user, the test tightened by the lead. A slip at the start: `git log`, `status` and
-  `branch` in the user's repo folder (no new lock: checked at once).

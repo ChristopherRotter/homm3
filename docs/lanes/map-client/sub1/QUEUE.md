@@ -92,7 +92,12 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   **T6d1 taken alone** for the session of 2026-12-17 (branch `map-client/e24-m6-t6d1`); done
   2026-12-18. **T6d2 taken whole** by the user for the session of 2026-12-20 (three offered:
   whole, read-drawn-recorded first with play after, whole with T6d3's reading; branch
-  `map-client/e24-m6-t6d2`); done 2026-12-21.
+  `map-client/e24-m6-t6d2`); done 2026-12-21. **T6d3 cut by the user at its start (2026-12-21),
+  by screen** (three offered: the Black Market now, whole, the Black Market with screen 3's
+  reading): **T6d3a** the Black Market (screen 2 read, drawn, recorded exact and in play: the last
+  map market off `Notice::Market`), taken for the session of 2026-12-21 (branch
+  `map-client/e24-m6-t6d3a`); **T6d3b** screen 3 (a town's artifact sale, never read yet: the
+  hero's artifacts and their prices) read, drawn and recorded from a town for M7 to host.
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
   M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
 - **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
@@ -100,8 +105,9 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   2026-12-17 (design §6.33, §6.34); **T6c2 done** 2026-12-17 (T6c2a, T6c2b; design §6.35,
   §6.36): **T6c done**; **T6d1 done** 2026-12-18 (`map-client/e24-m6-t6d1`: the Trading Post;
   design §6.37, the log's "M6 T6d1"); **T6d2 done** 2026-12-21 (`map-client/e24-m6-t6d2`: the
-  Freelancer's Guild; design §6.38, the log's "M6 T6d2"); **next T6d3** (the Black Market's
-  screen 2 in play, the town's screen 3 recorded for M7).
+  Freelancer's Guild; design §6.38, the log's "M6 T6d2"); **T6d3a in progress** 2026-12-21
+  (`map-client/e24-m6-t6d3a`: the Black Market's screen 2); then **T6d3b** (the town's screen 3
+  recorded for M7).
 
 ### E24 M6 T7 — a whole game
 
