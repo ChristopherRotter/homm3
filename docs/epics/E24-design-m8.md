@@ -2827,7 +2827,7 @@ screen's re-application decided at M8 T0). *Provisional* until the tasks that bu
 | Item | Rectangle (dialog's) | Font, colour | Text | Sound | The server replaces |
 |---|---|---|---|---|---|
 | 126 the address | (0, 16, 454, 50) | `bigfont`, 1, centred at the top | GENRLTXT 460 with the address | none | the server's address the client dials (or none: the item absent) |
-| rows (110 to 121) | (18, 112 + 25 *i*, 317, 22) | drawn, not items | — | none (text items) | the server's games waiting (`Games`, `MapGameInfo`) |
+| rows (110 to 121) | (18, 112 + 25 *i*, 317, 22) | the items only take the press; the row is drawn on the screen | — | none | the server's games waiting (`Games`, `MapGameInfo`) |
 | a row's mark | `muGstat.def` 23 × 23 at (18, 112 + 25 *i*) | — | frame 0 closed or full, 1 open, 2 password | — | a game's state (seats free, started; a password: none on our server, so 0 or 1) |
 | a row's texts | (43, …, 128, 22), (173, …, 128, 22), (304, …, 30, 22) | `smalfont`, 5 selected else 1, centred | the session's name, the host's name, the current players | — | the game's name, its host's name, its seats taken |
 | 107 Host, 108 Join, 109 Search | E27 §2.6 | — | — | `button.wav` (the DEF's) | create a game, take a seat, dial an address |
