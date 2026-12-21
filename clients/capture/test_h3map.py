@@ -137,10 +137,12 @@ class MarketSet(unittest.TestCase):
 
     def test_the_set_holds_its_recordings_and_refuses_an_unknown_input(self):
         entries = h3map.market_entries()
-        # T6d1's 47 (five closing), T6d2's guild's 38 (six closing).
-        self.assertEqual(len(entries), 85)
+        # T6d1's 47 (five closing), T6d2's guild's 38 (six closing), T6d3a's Black Market's 28
+        # (five closing).
+        self.assertEqual(len(entries), 113)
         self.assertTrue(all(e["step"] == "up" for e in entries))
-        self.assertEqual(sum(1 for e in entries if e.get("closed")), 11)
+        self.assertEqual(sum(1 for e in entries if e.get("closed")), 16)
+        self.assertEqual(sum(1 for e in entries if e["situation"] == "market-black"), 28)
         self.assertEqual(sum(1 for e in entries if e["situation"].startswith("market-lone")), 3)
         self.assertEqual(len(h3map.market_entries("transfer")), 1)
         for bad in ([{"id": "x", "situation": "s", "step": "up", "inputs": ["fly:1"]}],
@@ -185,6 +187,29 @@ class MarketSet(unittest.TestCase):
         mem.hero.return_value = {"slots": [[72, 10], [-1, 0], [70, 20]] + [[-1, 0]] * 4}
         self.assertEqual(h3map.market_army(mem, 5), "72x10 - 70x20 - - - -")
         mem.hero.assert_called_with(5)
+
+    def test_a_black_market_s_recording_writes_ours_stock_and_compares_the_artifacts(self):
+        """E24 M6 T6d3a (§6.39): ours' `stock` line read for the original's record, its
+        `artifacts` line against the original's hero's positions and backpack."""
+        lines = ["before 0 20 10 20 10 10 10 20000", "stock 41 7 64 26 -1 27 99",
+                 "answer closed", "treasury 0 20 10 20 10 10 10 15000", "artifacts 3,41 98"]
+        self.assertEqual(h3map.market_stock(lines), [41, 7, 64, 26, -1, 27, 99])
+        self.assertIsNone(h3map.market_stock(lines[:1] + ["stock 1 2"]))
+        self.assertEqual(h3map.market_lines(lines, "treasury")["artifacts"], "3,41 98")
+        before = {0: "20 10 20 10 10 10 20000"}
+        after = {0: "20 10 20 10 10 10 15000", "artifacts": "3,41 98"}
+        entry = {"id": "x"}
+        self.assertTrue(h3map.market_closed(entry, lines, before, after))
+        self.assertEqual(h3map.market_delta(before, after), {0: [0, 0, 0, 0, 0, 0, -5000]})
+        after["artifacts"] = "3,41,98 -"
+        self.assertFalse(h3map.market_closed(entry, lines, before, after))
+        self.assertNotEqual(h3map.market_lines_digest(lines),
+                            h3map.market_lines_digest(lines[:1] + lines[2:]))
+        mem = mock.Mock()
+        mem.hero.return_value = {"positions": {16: 3, 8: 41}, "backpack": [98]}
+        self.assertEqual(h3map.market_artifacts(mem, 2), "3,41 98")
+        mem.hero.return_value = {"positions": {}, "backpack": []}
+        self.assertEqual(h3map.market_artifacts(mem, 2), "- -")
 
 
 class UniversitySet(unittest.TestCase):

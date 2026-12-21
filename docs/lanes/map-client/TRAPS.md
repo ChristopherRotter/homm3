@@ -245,6 +245,13 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A Freelancer's Guild's entrance is one tile left of its anchor** (E24 M6 T6d2,
   `avxfgld.def`), unlike a Trading Post's (the anchor itself): place a situation's hero by the
   object's entrance, not its anchor.
+- **The original's Black Market stock is its own draw** (E24 M6 T6d3a, design-m6 §6.39): random,
+  never the engine's; the harness writes ours (`h3-map-view market`'s `stock` line) into the
+  original's record before stepping in (`h3mem.write_black_market`). Play draws its own seven by
+  its own seed, not the harness's: a window game takes its click points from play's window.
+- **Screen 2 has no Max and no bar** (E24 M6 T6d3a): `Open::draws` skips the bar there, and its
+  Trade stands at (268, 520), not at the other screens' (306, 520). The held artifact's box needs
+  the map's art (`ViewArt`) in `market_play::Fixed` (`crate::hero::told_box`).
 - **A window over the town screen shares its frame deadline** (E24 M7 T3b1, design-m7 §7.22):
   the creature dialog's idle tick (100 ms) moves the town's `frame_deadline` (0x698998) while it
   is shown (set 100 ms on at its opening), so the town's `due` lines go on at the window's ticks
@@ -699,6 +706,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   under `--out`: size the ballast with room below (the free bytes modulo 4 GiB toward 1.4 GiB).
   A step's cost was half `cycle_now`'s tables and DEF palettes read again each millisecond
   (cached since part four); the rest is the clock's 500 reads and three acknowledgements.
+- **Stop the ballast watcher after the recordings** (E24 M6 T6d3a): left running through a cargo
+  build it grew the ballast in whole 4 GiB steps to 11 GB; stop it and delete the ballast once
+  the recordings end, before coverage or the checks. `h3play.py do`'s shots go to
+  `clients/out/play`, not to `run --out`'s folder.
 - **A hero's secondary skills written show at the walk** (M4 T2c, design §5.5): a situation's
   `secondary` is written without a selection (none of another hero to make), after the status
   window at 0 was built; the walk's first step builds it again from the hero. So the skills
@@ -983,6 +994,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   instantiation; the text report shows no `^0`). Find it in `cargo llvm-cov report --json`
   (regions with count 0 per instantiation); fix it by a thin generic wrapper over a `&dyn Fn` body
   (`seen_by`), not by a test fitted to one instantiation.
+- **A coverage report keeps its run's `-p`** (E24 M6 T6d3a): `cargo llvm-cov report` without
+  `-p` after a `-p` run lists the dependencies' files (h3-view's) as uncovered. A `?` on an
+  `Option` that is never `None` leaves an uncovered region with no line: `.map` avoids it.
 - The client lane's standing traps apply to the foundation and the harness (`docs/lanes/client/HANDOFF.md`): the licences (`winit`, `cpal`, Bevy are excluded: SDL 3), the purity allowlist of a pure crate, `clients/Cargo.lock` as a common path, no float arithmetic in drawing and timing, never running the original from the installation, captures never in git, a capture run alone.
 
 - **A re-run of CI forces the full verify** (M4 T2b1, PR #1007): `ci.yml`'s plan sets `FORCE` for a

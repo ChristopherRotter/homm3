@@ -1316,6 +1316,14 @@ class Mem:
             return None
         return list(struct.unpack("<7i", self.read(begin + BLACK_MARKET_SIZE * index, 28)))
 
+    def write_black_market(self, index, artifacts):
+        """E24 M6 T6d3a: a Black Market's record by its index written with seven artifact ids in
+        order (-1 an entry sold): the engine's draw given to the original (`h3map.py market`)."""
+        if self.black_market(index) is None or len(artifacts) != 7:
+            raise ValueError(f"no Black Market {index}, or not seven artifacts: {artifacts}")
+        begin = self.u32(self.game() + BLACK_MARKETS)
+        self.write_bytes(begin + BLACK_MARKET_SIZE * index, struct.pack("<7i", *artifacts))
+
     def stock(self):
         """E09 T54 (batch TWN-6): the Artifact Merchants' seven ids in order (STOCK; -1 bought)."""
         return list(struct.unpack("<7i", self.read(self.game() + STOCK, 28)))

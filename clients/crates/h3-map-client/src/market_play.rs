@@ -1,22 +1,26 @@
 //! The market window hosted in play (E24 M6 T6d1, `docs/epics/E24-design-m6.md` §6.37;
 //! `MCL-STUB-7` narrowed): the viewer's `Decision::Market` of a market whose every screen the
 //! client draws (a Trading Post's: screens 0 and 1; since E24 M6 T6d2 a Freelancer's Guild's:
-//! screen 4, §6.38; `h3_map_view::market::drawn`) drawn from the engine's view over the map as a
-//! hosted dialog (`crate::dialogs::host`, the map still under it) in place of its notice: asked of
-//! the host at its opening (`h3_map_view::timeline::Question::window`, `Notice::Trade`), Trade's
-//! trade, transfer and sale and OK's leave the session's answers (`Session::answer`:
-//! `MarketAnswer::Trade`, `Transfer`, `Sell`, `Leave`), the window given the engine's view after
-//! each (`h3_map_view::market::Open::after`: the picks cleared, the treasury and the army the view
-//! tells, or closed with the engine's decision). A Black Market's keeps its notice
-//! (`Notice::Market`) until E24 M6 T6d3.
+//! screen 4, §6.38; since E24 M6 T6d3a a Black Market's: screen 2, §6.39;
+//! `h3_map_view::market::drawn`) drawn from the engine's view over the map as a hosted dialog
+//! (`crate::dialogs::host`, the map still under it) in place of its notice: asked of the host at
+//! its opening (`h3_map_view::timeline::Question::window`, `Notice::Trade`), Trade's trade,
+//! transfer, sale and purchase and OK's leave the session's answers (`Session::answer`:
+//! `MarketAnswer::Trade`, `Transfer`, `Sell`, `Buy`, `Leave`), the window given the engine's view
+//! after each (`h3_map_view::market::Open::after`: the picks cleared, the treasury, the army and
+//! the stock the view tells, or closed with the engine's decision; a refused answer
+//! `Open::refused`: the view as it is, the picks kept, MCL-Q227). No map market keeps
+//! `Notice::Market` since T6d3a.
 //!
 //! - **No freeze for loading content** (the epic's decision): both screens' assets are decoded as
 //!   it opens, before its first frame (a screen's button draws the other at once).
 //! - **Input** (the window's, in the frame's coordinates): the pointer's moves, the left button's
 //!   press and release, the right button's press (on screen 4's slot the map's creature dialog of
 //!   the hero's stack held over the window, `h3_map_view::creature::open` unmodal at (119, 20)
-//!   without Dismiss; elsewhere nothing: no item has a right-click text) and release (the held
-//!   dialog dropped), Enter and Escape as the original's scan codes.
+//!   without Dismiss; on screen 2's entry its artifact's box held, `artifact_box` 0x4D9A00's
+//!   popup at y 28, `h3_map_view::hero::artifact_box` laid out as the hero screen's
+//!   `crate::hero::told_box`; elsewhere nothing: no item has a right-click text) and release (the
+//!   held dialog dropped), Enter and Escape as the original's scan codes.
 //! - **The press sample**: the model's (`h3_map_view::market::Open::sounds`: Trade's, Max's, the
 //!   screens' buttons' and OK's; none for a disabled one), taken after each input and played by
 //!   play as its own buttons' (`Dialog::sounds`).
@@ -25,19 +29,23 @@
 //!   (`MarketSeen::Town`: the Marketplace's title).
 //!
 //! *Provisional* (the agent's): a refused answer is told in play's report and the window drawn
-//! again from the view as it is; the session's error closes the window (told).
+//! again from the view as it is, its picks kept (since E24 M6 T6d3a; MCL-Q227); the session's
+//! error closes the window (told). A purchase that completes a combination in SoD asks nothing
+//! (the original's `hero_give_artifact` question, design §6.13: `MCL-STUB-111`).
 
 use h3_formats::lod::LodArchive;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::creature::{self, At, HERO_SCREEN, Sources};
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::market::{self, After, Answer, Open};
+use h3_map_view::market::{self, After, Answer, Held, Open};
 use h3_map_view::scene::{Draw, Scene};
+use h3_map_view::tables::ViewArt;
 use h3_protocol::wire::game::{GameCommand, GameManifest, GameObservation};
 use h3_render::Bugs;
 use h3_render::screen::Screen;
 use h3_sdl::{Event, Key};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
+use h3_ui::message::Style;
 use h3_ui::stats::Memory;
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
@@ -48,11 +56,13 @@ use crate::window::Session;
 
 /// What the hosted window is laid out and drawn with: the map client's layout and archives, the
 /// battle's asset tables and the game's manifest (the creatures' original numbers and the creature
-/// dialog's sources: screen 4), the catalogue, the viewer's colour and the profile.
+/// dialog's sources: screen 4), the map's art (an artifact's box: screen 2), the catalogue, the
+/// viewer's colour and the profile.
 pub(crate) struct Fixed<'a> {
     pub layout: &'a AdventureLayout,
     pub archives: &'a [LodArchive<'a>],
     pub tables: &'a Tables,
+    pub art: &'a ViewArt,
     pub manifest: &'a GameManifest,
     pub catalogue: &'a Catalogue,
     pub player: u8,
@@ -134,6 +144,8 @@ impl<'a> Market<'a> {
             &m.recipient_frame,
             &m.portraits,
             &m.slot_frame,
+            &m.artifacts_background,
+            &m.artifacts,
             &m.to_resources,
             &m.to_transfer,
         ] {
@@ -182,13 +194,19 @@ impl<'a> Market<'a> {
                 let GameCommand::Answer { answer: wire } = command else {
                     return Err(format!("not an answer: {command:?}"));
                 };
+                // stub: MCL-STUB-111 (a purchase that completes a combination in SoD asks
+                // nothing: the original's `hero_give_artifact` question, design-m6 §6.13).
                 let refused = s.answer(now, wire)?;
                 self.lines.push(match &refused {
                     None => format!("the market window's {wire:?} taken"),
                     Some(why) => format!("the market window's {wire:?} refused: {why}"),
                 });
                 let view = view(&*s)?;
-                let after = self.open.after(&view);
+                let after = if refused.is_some() {
+                    self.open.refused(&view)
+                } else {
+                    self.open.after(&view)
+                };
                 self.changed = true;
                 if after == After::Closed {
                     self.closed = Some(Closed::Return);
@@ -233,6 +251,30 @@ impl<'a> Market<'a> {
         self.decode_shown()
     }
 
+    /// The box of `artifact` (`artifact_box` 0x4D9A00: its description at y 28, centred across, a
+    /// popup held while the right button is) held over the window, laid out as the hero screen's
+    /// boxes (`crate::hero::told_box`), its assets decoded.
+    fn hold_artifact(&mut self, artifact: u32) -> Result<(), String> {
+        let fixed = &self.fixed;
+        let told = h3_map_view::hero::artifact_box(fixed.catalogue, artifact, None);
+        let laid = crate::hero::told_box(
+            (
+                fixed.archives,
+                &fixed.layout.message,
+                fixed.art,
+                fixed.catalogue,
+            ),
+            (&told, Style::Popup),
+            (fixed.player, fixed.bugs),
+        )
+        .ok_or_else(|| format!("no box of the artifact {artifact}"))?;
+        self.open.hold(laid);
+        self.lines
+            .push(format!("the box of the artifact {artifact} held"));
+        self.changed = true;
+        self.decode_shown()
+    }
+
     /// `input` given to the window at the host's `now` (the module's documentation), its answers
     /// through the session `s`.
     fn take(&mut self, s: &mut dyn Session, input: &Input, now: u64) -> Result<(), String> {
@@ -252,8 +294,10 @@ impl<'a> Market<'a> {
                 }
             }
             Input::Event(Event::Key(Key::RightButton), _) => {
-                if let Some(at) = self.open.right_press(self.mouse) {
-                    self.hold(&*s, at)?;
+                match self.open.right_press(self.mouse) {
+                    Some(Held::Creature(at)) => self.hold(&*s, at)?,
+                    Some(Held::Artifact(artifact)) => self.hold_artifact(artifact)?,
+                    None => {}
                 }
                 Answer::Nothing
             }

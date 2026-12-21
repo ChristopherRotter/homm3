@@ -1,0 +1,19 @@
+# The map's Black Market (E24 M6 T6d3a; docs/epics/E24-design-m6.md §6.39): Red's hero below a
+# Black Market anchored at (11, 9), its entrance the anchor itself (as a Trading Post's); a hero of
+# Blue's far off; a town of Red's out of the way; Red's treasury Normal's start (the engine's
+# difficulty). The market's seven are the engine's draw, written into the original's record by the
+# harness before the step (`h3-map-view market`'s `stock` line).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [11, 10], class = 0, worn = [] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AVXmktb0.def", at = [11, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [11, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

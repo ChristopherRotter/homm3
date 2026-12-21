@@ -1,0 +1,67 @@
+commands = [
+    "0 end-turn",
+    "1 end-turn",
+    "2 cast 2 2",
+    "2 end-turn",
+]
+checkpoints = []
+
+[replay]
+format = 41
+engine = "0.1.0"
+seed = "1"
+difficulty = 1
+packs = [
+    [
+    "base",
+    "harvest-1",
+],
+    [
+    "ab",
+    "harvest-1",
+],
+    [
+    "sod",
+    "harvest-1",
+],
+]
+profile = "base:faithful"
+ruleset_hash = "0xb2c741512b0dece8"
+adventure_ruleset_hash = "0x37cafd4eb7bf5ecf"
+town_ruleset_hash = "0xfb958b4a7a88cfd7"
+rng = "xoshiro256starstar+splitmix64"
+rng_version = 1
+hash = "fnv1a64-le"
+hash_version = 1
+game_state_hash_version = 51
+adventure_state_hash_version = 36
+checkpoint_every = 25
+
+[map]
+path = "fixtures/maps/e12-magi-36.h3m"
+hash = "0xaecf696f07ff4567"
+import_version = 41
+
+[result]
+day = 1
+final_hash = "0x3dc723915db8ac44"
+
+[[players]]
+colour = 0
+human = true
+faction = 0
+
+[[players]]
+colour = 1
+human = true
+faction = 0
+
+[[players]]
+colour = 2
+human = true
+faction = 0
+
+[[players]]
+colour = 3
+human = true
+faction = 0
