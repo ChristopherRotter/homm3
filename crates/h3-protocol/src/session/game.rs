@@ -2552,18 +2552,23 @@ impl<'r> GameSession<'r> {
                 &events,
                 player,
             );
-            let started = events
-                .iter()
-                .any(|e| matches!(e, GameEvent::BattleStarted { .. }));
+            // The battle its events start last: the snapshot after them is that battle's.
+            let started = events.iter().rev().find_map(|e| match e {
+                GameEvent::BattleStarted { heroes, tile, .. } => Some((*heroes, *tile)),
+                _ => None,
+            });
             // The fold ends a view's battle at its end (`GameObservation::fold`); the battle's
             // last view follows the events.
             let held = viewer.battle.filter(|held| {
                 !(ended.iter()).any(|(owner, key, _)| *owner == player && key == held)
             });
             viewer.post(player, |n| ServerMessage::GameEvents { n, events }, out);
-            let last = ended
-                .iter()
-                .filter(|(owner, _, _)| *owner == player && !started);
+            // Not where the same events started another since, whose own snapshot opens it; the
+            // battle they started and ended (over before its first command: a siege's towers on a
+            // lone weak stack) has no other (E24 M8 T8a).
+            let last = ended.iter().filter(|(owner, key, _)| {
+                *owner == player && started.is_none_or(|battle| key.wire() == battle)
+            });
             for (_, _, observation) in last {
                 let observation = observation.clone();
                 viewer.post(player, |n| ServerMessage::Snapshot { n, observation }, out);
@@ -2722,6 +2727,12 @@ impl BattleKey {
     /// The key of an open battle, with the side the viewer owns there.
     fn of((battle, _): (&OpenBattle, BattleSide)) -> Self {
         Self::open(battle)
+    }
+
+    /// The battle as `BattleStarted` names it on the wire.
+    fn wire(&self) -> ([Option<u16>; 2], crate::wire::game::Pos) {
+        let heroes = self.heroes.map(|hero| hero.map(HeroId::raw));
+        (heroes, map::game::pos(self.tile))
     }
 
     /// The key of an open battle.

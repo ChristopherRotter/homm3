@@ -32,6 +32,8 @@ use tungstenite::Message;
 use super::*;
 
 mod auto;
+pub(crate) mod faults;
+mod lost;
 use crate::connect::{self, Done, Game, Options};
 use crate::host::map_pictures;
 
@@ -96,6 +98,8 @@ struct Shared {
     /// Whether that computer asks Auto Combat's question of a human's side (E24 M8 T6c,
     /// [`Asker`]).
     asking: bool,
+    /// What it does to its connections besides (E24 M8 T8a).
+    faults: faults::Faults,
 }
 
 /// The host's computer for the battles' unowned sides (E24 M8 T6a), as the server's
@@ -199,6 +203,7 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
         pings: BTreeMap::new(),
         computer: false,
         asking: false,
+        faults: faults::Faults::default(),
     }));
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("ws://127.0.0.1:{}", listener.local_addr().unwrap().port());
@@ -219,6 +224,15 @@ fn host() -> (String, Arc<Mutex<Shared>>) {
 
 /// One connection numbered `n`, until either side closes it.
 fn connection(stream: TcpStream, n: u64, shared: &Mutex<Shared>, (key, id): (&Key, &str)) {
+    // Deaf (E24 M8 T8a): the stream dropped, no handshake.
+    {
+        let faults = &mut lock(shared).faults;
+        if faults.deaf {
+            return;
+        }
+        faults.dials += 1;
+    }
+    let mut times = faults::Times::new();
     let handle = stream.try_clone().unwrap();
     let Ok(mut socket) = tungstenite::accept(stream) else {
         return;
@@ -236,8 +250,33 @@ fn connection(stream: TcpStream, n: u64, shared: &Mutex<Shared>, (key, id): (&Ke
         addresses: &[],
         signer: key,
     };
+    // The faults (E24 M8 T8a): whether the connection goes on.
+    let cut = || {
+        let _ = handle.shutdown(std::net::Shutdown::Both);
+        gone(shared, n);
+    };
     loop {
+        let act = times.look(&mut lock(shared).faults, n);
+        match act {
+            faults::Act::Nothing => {}
+            faults::Act::Ping => {
+                let _ = socket.send(Message::Ping(Vec::new().into()));
+            }
+            faults::Act::Hush => {
+                std::thread::sleep(Duration::from_millis(2));
+                continue;
+            }
+            faults::Act::Cut => return cut(),
+            faults::Act::Goodbye(reason) => {
+                let _ = socket.send(faults::goodbye(reason));
+                let _ = socket.close(None);
+                let _ = socket.flush();
+                return gone(shared, n);
+            }
+        }
         while let Ok((frame, close)) = queued.try_recv() {
+            let late = faults::late(&lock(shared).faults, &frame);
+            late.into_iter().for_each(std::thread::sleep);
             if socket.send(Message::text(frame)).is_err() {
                 return gone(shared, n);
             }
@@ -248,7 +287,23 @@ fn connection(stream: TcpStream, n: u64, shared: &Mutex<Shared>, (key, id): (&Ke
             }
         }
         match socket.read() {
-            Ok(Message::Text(text)) => receive(&mut lock(shared), n, text.as_bytes(), &welcome),
+            Ok(Message::Text(text)) => {
+                let act = times.message(&mut lock(shared).faults, n, text.as_str());
+                match act {
+                    faults::Act::Cut => return cut(),
+                    faults::Act::Goodbye(reason) => {
+                        let _ = socket.send(faults::goodbye(reason));
+                        let _ = socket.close(None);
+                        let _ = socket.flush();
+                        return gone(shared, n);
+                    }
+                    _ => {}
+                }
+                receive(&mut lock(shared), n, text.as_bytes(), &welcome);
+                if faults::cut_after(&mut lock(shared).faults, n, text.as_str()) {
+                    return cut();
+                }
+            }
             Ok(_) => {}
             Err(tungstenite::Error::Io(e))
                 if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
@@ -355,6 +410,15 @@ fn lobby(shared: &mut Shared, n: u64, message: ClientMessage, out: &mut Vec<(u64
             }
             shared.seated.insert(n, game);
             play(shared, (n, game), message, out);
+            // A line of player 0's right behind the join (E24 M8 T8a).
+            if let Some(text) = shared.faults.greets.clone() {
+                let said = ServerMessage::Said {
+                    from: 0,
+                    whisper: false,
+                    text,
+                };
+                out.push(reply(n, &said));
+            }
         }
         message => {
             if let Some(&game) = shared.seated.get(&n) {
@@ -411,7 +475,7 @@ fn create(
         checkpoint_every: 0,
         record_bytes: shared.record_bytes,
         clock: shared.clock,
-        commands: CommandBounds::NONE,
+        commands: shared.faults.bounds.unwrap_or(CommandBounds::NONE),
         spectators: Spectators::NONE,
     };
     let token = |p: PlayerId| format!("token-{game}-{}", p.raw());
@@ -577,6 +641,7 @@ fn options(address: &str, game: Game, player: u8, dir: &Path, days: u32) -> Opti
         computers: Vec::new(),
         script: None,
         drop: None,
+        lose: None,
         record: None,
         quick_combat: None,
         window: None,

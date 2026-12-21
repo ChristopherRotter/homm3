@@ -48,12 +48,19 @@
 //!   number, told again after a join) is a frame the seats keep (`Seats::hidden_question`), its
 //!   answer the seat's next number.
 //!
+//! - **The connection lost** (E24 M8 T8a, design-m8 §8.50, `remote/link.rs`): dialed again on a
+//!   thread of its own until the seat is re-taken, its calls meanwhile no error; what the server
+//!   ends for good, [`Gone`].
+//! - **The pace** (E24 M8 T8a, the review's R1-1): what the seat sends goes at the client's pace
+//!   (`h3_view::remote::Pace`: at most ten messages in any second, half the server's default
+//!   limit, a turn's targets one per castable spell), in its order, released at each of its calls.
+//!
 //! *Provisional* (T4a, T4b, agent decisions): the names; one wait ([`SILENCE`]) for every answer;
 //! the other players' seats with a colour of their index until a view tells it; the client's picks
 //! from the game's number and the seat (design §8.2). T6c's: a refusal of Auto Combat's but
 //! `NoBattle` told the seat as its turn's (`AutoPlayed::Refused`), `NoBattle` nothing.
 
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -65,18 +72,23 @@ use h3_game::GameRuleset;
 use h3_map_view::hero::Held;
 use h3_protocol::upload;
 use h3_protocol::wire::game::{
-    GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, HostRules, MapGameInfo, MapOffer,
+    GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject, HostRules, MapGameInfo,
+    MapOffer,
     OfferClock,
 };
 use h3_protocol::wire::{ClientMessage, OptionValue, Query, ServerMessage, Target, is_line};
-use h3_view::remote::{Client, Content, Note};
+use h3_view::remote::{Client, Content, Note, Pace};
 
 use crate::held::Read;
 use crate::host::{Auto, AutoPlayed, Host, Told};
 use crate::hot_seat::{Seat, Seats, number, question_of};
 
+mod link;
 #[cfg(test)]
 pub(crate) mod tests;
+
+pub use link::{Gone, News};
+use link::{Failed, IN_PLACE, Link, Unanswered};
 
 /// The program's name in the hello.
 pub const PROGRAM: &str = concat!("h3-map-view ", env!("CARGO_PKG_VERSION"));
@@ -89,6 +101,9 @@ pub const SILENCE: Duration = net::SILENT;
 /// §8.33, *provisional*): well inside the server's idle timeout (300 s by default), a message a
 /// minute at most.
 pub const KEEP_ALIVE: Duration = Duration::from_secs(60);
+
+/// How long a wait stands while messages wait for the seat's pace, before it looks again.
+const TICK: Duration = Duration::from_millis(20);
 
 /// What the client's own picks are mixed with (`hot_seat`'s for the hot seat's).
 const PICKS: u64 = 0x6D61_702D_7069_636B;
@@ -147,15 +162,15 @@ pub struct Heard {
 /// The game's host as a seat of a server's game sees it: its connection (E24 M8 T4a).
 #[derive(Debug)]
 pub struct Remote {
-    /// The connection; none between a drop and its re-join (E24 M8 T4c).
-    connection: Option<Connection>,
+    /// The connection, or its loss and the dial that mends it (E24 M8 T8a).
+    link: RefCell<Link>,
     game: u32,
     player: PlayerId,
     token: Option<String>,
     manifest: GameManifest,
     /// How the game is timed as the lobby listed it at the last dial (E24 M8 T5c1); none: not
     /// listed.
-    clock: Option<OfferClock>,
+    clock: Cell<Option<OfferClock>>,
     /// The seat's last number taken: its commands' (E24 M8 T4c: a query takes none, nor a fetch
     /// of the record, so that its accepted commands are numbered as `h3-server record` numbers a
     /// replay's, from 1 without a gap).
@@ -193,6 +208,33 @@ pub struct Remote {
     /// The day its view reaches when the machine's Quick Combat is turned on (E24 M8 T6c,
     /// `connect --quick-combat`: [`Online::quick_combat_due`]); none: never.
     quick: Option<u32>,
+    /// The day its view reaches when the connection is lost on purpose (E24 M8 T8a, `connect
+    /// --lose`: the ordinary loss and re-join); none: never.
+    lose: Option<u32>,
+    /// What the seat sends, at the client's pace (E24 M8 T8a), and the start of its clock.
+    pace: RefCell<Pace<ClientMessage>>,
+    born: Sent,
+    /// When anything last came, a ping too (E24 M8 T8a), and how long nothing may come before the
+    /// connection counts as lost ([`SILENCE`]; a test's shorter).
+    heard_at: Cell<Sent>,
+    silence: Cell<Duration>,
+    /// Why the seat is dialed no more and its text, once it is not (E24 M8 T8a).
+    gone: OnceCell<(Gone, String)>,
+    /// The game over, as the seat was told: a connection closed then is no loss.
+    over: Cell<bool>,
+    /// What happened to the connection and was not taken yet ([`Remote::news`]).
+    news: RefCell<Vec<News>>,
+    /// The server's last number of the seat at the last re-join.
+    accepted: Cell<u32>,
+    /// The command left at a loss, and whether the server had taken one left before
+    /// ([`Remote::anew`]).
+    unanswered: RefCell<Option<Unanswered>>,
+    anew: Cell<bool>,
+    /// The chat lines typed while the seat was away, each with its addressee.
+    unsaid: RefCell<Vec<(Option<u8>, String)>>,
+    /// How long a call under way at a loss waits, and how long an unattended session dials at all.
+    in_place: Cell<Duration>,
+    give_up: Cell<Option<Duration>>,
 }
 
 /// Where and how a seat was dialed (E24 M8 T5c2, *provisional*): the address, the hello's name
@@ -234,9 +276,9 @@ impl Remote {
     /// goodbye or went silent for [`SILENCE`]; a `GameJoined` of another seat; the record does not
     /// read.
     pub fn join(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<Self, String> {
-        let (connection, mut joined) = open(dial, lines)?;
+        let (connection, mut joined) = open(dial, lines).map_err(Failed::text)?;
         let last = joined.last.unwrap_or(0);
-        let missed = fetch(&connection, last.saturating_add(1), 0)?;
+        let missed = fetch(&connection, last.saturating_add(1), 0).map_err(Failed::text)?;
         joined.token = joined.token.or_else(|| dial.token.map(str::to_owned));
         let redial = Redial::of(dial.address, dial.name, dial.pins);
         Ok(Self::begun(connection, joined, missed, redial))
@@ -252,12 +294,12 @@ impl Remote {
         redial: Redial,
     ) -> Self {
         Self {
-            connection: Some(connection),
+            link: RefCell::new(Link::Up(connection)),
             game: joined.game,
             player: PlayerId::new(joined.player),
             token: joined.token,
             manifest: joined.manifest,
-            clock: joined.clock,
+            clock: Cell::new(joined.clock),
             seq: Cell::new(joined.last.unwrap_or(0)),
             told: Cell::new(0),
             pending: RefCell::new(missed.into()),
@@ -273,6 +315,20 @@ impl Remote {
             redial,
             drop: None,
             quick: None,
+            lose: None,
+            pace: RefCell::new(Pace::default()),
+            born: Sent::now(),
+            heard_at: Cell::new(Sent::now()),
+            silence: Cell::new(SILENCE),
+            gone: OnceCell::new(),
+            over: Cell::new(false),
+            news: RefCell::new(Vec::new()),
+            accepted: Cell::new(joined.last.unwrap_or(0)),
+            unanswered: RefCell::new(None),
+            anew: Cell::new(false),
+            unsaid: RefCell::new(Vec::new()),
+            in_place: Cell::new(IN_PLACE),
+            give_up: Cell::new(None),
         }
     }
 
@@ -291,7 +347,15 @@ impl Remote {
         self.quick = day;
     }
 
-    /// The connection dropped and the seat re-taken by its token over a new one (E24 M8 T4c):
+    /// The connection planned to be lost once the seat's view shows `day` (E24 M8 T8a, `connect
+    /// --lose`): closed here with nothing said, the next dial due [`LOST_FOR`] later, so that the
+    /// ordinary loss and re-join run; none: never.
+    pub const fn plan_loss(&mut self, day: Option<u32>) {
+        self.lose = day;
+    }
+
+    /// The connection dropped and the seat re-taken by its token over a new one (E24 M8 T4c; a
+    /// planned drop, of which the player is told nothing: [`Remote::news`]):
     /// `dial`'s address, pins and name, the game and player its own. The numbers go on from the
     /// later of its own and `GameJoined`'s last; what it missed comes from the seat's record
     /// (`FetchRecord`), the frames after the last told, then those that came meanwhile; the fresh
@@ -300,41 +364,21 @@ impl Remote {
     /// # Errors
     /// As [`Remote::join`]'s; a seat without a token (an account's: E28).
     pub fn rejoin(&mut self, dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(), String> {
-        let token = self
-            .token
-            .clone()
-            .ok_or("a seat without a token: E28's accounts")?;
-        // Dropped first, so that the server holds the seat with no connection until the join.
-        self.connection = None;
-        let ask = Ask::Join(self.game);
-        let again = Dial {
-            ask: &ask,
-            player: self.player.raw(),
-            computers: &[],
-            token: Some(&token),
-            ..*dial
-        };
-        let (connection, joined) = open(&again, lines)?;
-        self.clock = joined.clock.or(self.clock);
-        let seq = self.seq.get().max(joined.last.unwrap_or(0));
-        self.seq.set(seq);
-        // The last number the seat has: told, or kept to tell.
-        let pending = self.pending.borrow();
-        let kept = pending.iter().filter_map(number).max();
-        let after = kept.unwrap_or(0).max(self.told.get());
-        drop(pending);
-        let missed = fetch(&connection, seq.saturating_add(1), after)?;
-        lines.push(format!(
-            "re-joined after message {after}: {} since",
-            missed.len()
-        ));
-        self.pending.borrow_mut().extend(missed);
-        // The queries whose answers the dropped connection took with it sent again (E24 M8 T5a).
-        let sent: Vec<GameQuery> = self.sent.borrow_mut().drain(..).map(|(_, q)| q).collect();
-        self.connection = Some(connection);
-        self.quiet.set(Sent::now());
-        for query in sent {
-            self.post(query)?;
+        self.redial = Redial::of(dial.address, dial.name, dial.pins);
+        // What it received already is kept (the chat's lines come in no record), then the
+        // connection dropped, so that the server holds the seat with none until the join.
+        while let Some(Incoming::Message(message)) = self.polled() {
+            if let Some(message) = self.came(*message) {
+                self.pending.borrow_mut().push_back(message);
+            }
+        }
+        self.unlink("the connection dropped", Duration::ZERO);
+        if !self.mend(SILENCE)? {
+            return Err(self.lost());
+        }
+        let back = self.news.borrow_mut().pop();
+        if let Some(News::Back(back)) = back {
+            lines.extend(back);
         }
         Ok(())
     }
@@ -343,15 +387,24 @@ impl Remote {
     /// meanwhile kept for the next call.
     ///
     /// # Errors
-    /// The connection ended or went silent; the server said goodbye.
+    /// The connection was lost and did not come back; the seat is gone.
     pub fn fetch_record(&self) -> Result<String, String> {
-        let seq = self.seq.get().saturating_add(1);
-        self.put(ClientMessage::FetchRecord { seq })?;
         loop {
-            match self.read(SILENCE)? {
-                ServerMessage::Record { seq: s, record, .. } if s == seq => return Ok(record),
-                ServerMessage::Goodbye { reason } => return Err(format!("goodbye: {reason:?}")),
-                message => self.pending.borrow_mut().push_back(message),
+            if !self.mend(self.silence.get())? {
+                return Err(self.lost());
+            }
+            let seq = self.seq.get().saturating_add(1);
+            self.put(ClientMessage::FetchRecord { seq })?;
+            loop {
+                match self.read(self.silence.get()) {
+                    Ok(ServerMessage::Record { seq: s, record, .. }) if s == seq => {
+                        return Ok(record);
+                    }
+                    Ok(message) => self.pending.borrow_mut().push_back(message),
+                    // Lost meanwhile (E24 M8 T8a): asked again.
+                    Err(_) if self.unlinked() => break,
+                    Err(why) => return Err(why),
+                }
             }
         }
     }
@@ -369,10 +422,14 @@ impl Remote {
         if to == Some(self.player) {
             return Err("a whisper to the seat's own player".to_owned());
         }
+        // Away (E24 M8 T8a): said once the seat is back.
+        if self.away() {
+            self.keep_line(to, text);
+            return Ok(());
+        }
         let to = to.map(PlayerId::raw);
         let text = text.to_owned();
-        self.put(ClientMessage::Say { to, text })?;
-        Ok(())
+        self.put(ClientMessage::Say { to, text })
     }
 
     /// The other players' chat lines come since the last call (E24 M8 T5b2c4a), oldest first:
@@ -388,6 +445,10 @@ impl Remote {
     /// # Errors
     /// The connection dropped.
     pub fn ping(&self) -> Result<(), String> {
+        // Away (E24 M8 T8a): no server to answer it.
+        if self.away() {
+            return Ok(());
+        }
         let nonce = self.pings.get().wrapping_add(1);
         self.pings.set(nonce);
         self.put(ClientMessage::Ping { nonce })?;
@@ -403,14 +464,14 @@ impl Remote {
     /// How the game is timed, as the lobby listed it (E24 M8 T5c1, design-m8 §8.31: its
     /// `MapGameInfo`'s for a join, the offer's or the rules' it was created by); none: not listed.
     #[must_use]
-    pub const fn clock(&self) -> Option<OfferClock> {
-        self.clock
+    pub fn clock(&self) -> Option<OfferClock> {
+        self.clock.get()
     }
 
     /// A turn's duration, ms (E24 M8 T5c1): none unlimited, or the game's clock not listed.
     #[must_use]
     pub fn turn_ms(&self) -> Option<u32> {
-        self.clock.and_then(|c| c.turn_ms)
+        self.clock.get().and_then(|c| c.turn_ms)
     }
 
     /// The game's id on the server.
@@ -464,15 +525,75 @@ impl Remote {
     /// The next message from the connection, waiting up to `within` (a ping waits on); none when
     /// it was an answer to a query sent without waiting, kept for [`Host::answers`] (E24 M8 T6a:
     /// [`Host::wait`] ends at it, so that a battle seat's targets are handed at the next pass).
+    ///
+    /// # Errors
+    /// Nothing came within `within`, a ping neither; the connection was lost ([`Remote::lose`]);
+    /// the seat is gone.
     fn arrived(&self, within: Duration) -> Result<Option<ServerMessage>, String> {
-        let connection = self.link()?;
+        let from = Sent::now();
         loop {
-            match connection.wait(within) {
-                None => return Err(format!("nothing from the server in {within:?}")),
-                Some(Incoming::Closed(why)) => return Err(why),
-                Some(Incoming::Heard) => {}
+            // What keeps a waiting seat's connection (E24 M8 T8a, the review's R1-3): pings alone
+            // may come for as long as another player thinks.
+            self.keep_alive()?;
+            self.flush();
+            let quiet = from.max(self.heard_at.get()).elapsed();
+            let left = within.saturating_sub(quiet);
+            let speaks = self.keep_alive.get().saturating_sub(self.quiet.get().elapsed());
+            let paced = self.pace.borrow().waiting() > 0;
+            let step = left.min(speaks).min(if paced { TICK } else { left });
+            let incoming = match &*self.link.borrow() {
+                Link::Up(connection) => connection.wait(step),
+                Link::Down(_) => return Err(self.lost()),
+            };
+            match self.took(incoming)? {
                 Some(Incoming::Message(message)) => return Ok(self.came(*message)),
+                Some(_) => {}
+                None if from.max(self.heard_at.get()).elapsed() >= within => {
+                    return Err(format!("nothing from the server in {within:?}"));
+                }
+                None => {}
             }
+        }
+    }
+
+    /// What the connection gave, `incoming`, looked at first (E24 M8 T8a): anything stamps when the
+    /// server was last heard, and nothing for longer than its silence is a loss, as its close and
+    /// the server's goodbye ([`Remote::farewell`]) are.
+    ///
+    /// # Errors
+    /// The connection was lost so, or the seat is gone.
+    fn took(&self, incoming: Option<Incoming>) -> Result<Option<Incoming>, String> {
+        match incoming {
+            None => {
+                let silent = self.heard_at.get().elapsed();
+                if silent >= self.silence.get() {
+                    let why = format!("nothing from the server in {:?}", self.silence.get());
+                    self.lose(&why);
+                    return Err(why);
+                }
+                return Ok(None);
+            }
+            Some(Incoming::Closed(why)) => {
+                self.lose(&why);
+                return Err(why);
+            }
+            Some(Incoming::Message(message)) => {
+                self.heard_at.set(Sent::now());
+                if let ServerMessage::Goodbye { reason } = *message {
+                    return Err(self.farewell(reason));
+                }
+                return Ok(Some(Incoming::Message(message)));
+            }
+            Some(Incoming::Heard) => self.heard_at.set(Sent::now()),
+        }
+        Ok(Some(Incoming::Heard))
+    }
+
+    /// What the connection has for the seat now, without waiting; none on a lost one.
+    fn polled(&self) -> Option<Incoming> {
+        match &*self.link.borrow() {
+            Link::Up(connection) => connection.poll(),
+            Link::Down(_) => None,
         }
     }
 
@@ -503,19 +624,40 @@ impl Remote {
     }
 
     /// `query` sent without waiting (E24 M8 T5a), numbered as the seat's next without taking it
-    /// (E24 M8 T4c), kept outstanding until its answer comes.
+    /// (E24 M8 T4c), kept outstanding until its answer comes; asked while the seat is away (E24 M8
+    /// T8a), sent once it is back.
     fn post(&self, query: GameQuery) -> Result<(), String> {
         let seq = self.seq.get().saturating_add(1);
-        self.put(ClientMessage::GameQuery { seq, query })?;
+        if !self.away() {
+            self.put(ClientMessage::GameQuery { seq, query })?;
+        }
         self.sent.borrow_mut().push_back((seq, query));
         Ok(())
     }
 
-    /// `message` sent, the seat's quiet ended (E24 M8 T5c's check).
+    /// `message` sent at the client's pace (E24 M8 T8a), behind what waits; the seat's quiet ended
+    /// (E24 M8 T5c's check).
+    ///
+    /// # Errors
+    /// The connection is lost, or the seat gone.
     fn put(&self, message: ClientMessage) -> Result<(), String> {
-        self.link()?.send(message);
+        if self.unlinked() {
+            return Err(self.lost());
+        }
+        self.pace.borrow_mut().push(message);
+        self.flush();
         self.quiet.set(Sent::now());
         Ok(())
+    }
+
+    /// What the client's pace lets go now sent.
+    fn flush(&self) {
+        if let Link::Up(connection) = &*self.link.borrow() {
+            let now = u64::try_from(self.born.elapsed().as_millis()).unwrap_or(u64::MAX);
+            for message in self.pace.borrow_mut().release(Some(now)) {
+                connection.send(message);
+            }
+        }
     }
 
     /// A keep-alive sent when the seat sent nothing for its interval (E24 M8 T5c's check,
@@ -525,7 +667,7 @@ impl Remote {
     /// WebSocket's pongs its I/O thread answers). Its nonce is the chat's next, its `Pong` another
     /// pong ([`Remote::tell`]): never a round trip of the chat's.
     fn keep_alive(&self) -> Result<(), String> {
-        if self.connection.is_none() || self.quiet.get().elapsed() < self.keep_alive.get() {
+        if self.unlinked() || self.quiet.get().elapsed() < self.keep_alive.get() {
             return Ok(());
         }
         let nonce = self.pings.get().wrapping_add(1);
@@ -539,13 +681,6 @@ impl Remote {
         self.keep_alive.set(quiet);
     }
 
-    /// The connection, unless it dropped.
-    fn link(&self) -> Result<&Connection, String> {
-        self.connection
-            .as_ref()
-            .ok_or_else(|| "the connection dropped".to_owned())
-    }
-
     /// The next message not told yet: one kept, else one from the connection within `within`.
     fn take(&self, within: Duration) -> Result<ServerMessage, String> {
         let kept = self.pending.borrow_mut().pop_front();
@@ -555,15 +690,19 @@ impl Remote {
     /// `message` told the seat if it is one of its numbered frames.
     ///
     /// # Errors
-    /// The server said goodbye or refused something this seat asked.
+    /// The server refused something this seat asked.
     fn tell(&self, message: ServerMessage, told: &mut Vec<Told>) -> Result<(), String> {
         match message {
             m if let Some(n) = number(&m) => {
                 self.told.set(n);
+                self.over.set(self.over.get() || ends(&m));
                 told.push(Told::Frame(self.player, m));
             }
-            ServerMessage::Goodbye { reason } => return Err(format!("goodbye: {reason:?}")),
-            ServerMessage::Refused { reason } => return Err(format!("refused: {reason:?}")),
+            ServerMessage::Refused { reason } => {
+                let why = format!("refused: {reason:?}");
+                (self.gone).get_or_init(|| (Gone::Refused(reason), why.clone()));
+                return Err(why);
+            }
             ServerMessage::Said {
                 from,
                 whisper,
@@ -591,46 +730,67 @@ impl Remote {
 
     /// Everything that came and was not told yet, told; nothing waited for. A keep-alive first when
     /// the seat was quiet for its interval (E24 M8 T5c's check: every pass of a window and every
-    /// listen of a headless seat drain).
+    /// listen of a headless seat drain). A lost connection is no error (E24 M8 T8a): dialed again
+    /// meanwhile ([`Remote::mend`]), what the seat missed told once it is back.
+    ///
+    /// # Errors
+    /// The seat is gone; the server refused something it asked.
     fn drain(&self, told: &mut Vec<Told>) -> Result<(), String> {
-        self.keep_alive()?;
         loop {
-            let kept = self.pending.borrow_mut().pop_front();
-            let message = match kept {
-                Some(message) => message,
-                None => match self.link()?.poll() {
-                    None => return Ok(()),
-                    Some(Incoming::Closed(why)) => return Err(why),
-                    Some(Incoming::Heard) => continue,
-                    Some(Incoming::Message(message)) => match self.came(*message) {
-                        Some(message) => message,
-                        None => continue,
-                    },
-                },
-            };
-            self.tell(message, told)?;
+            loop {
+                let kept = self.pending.borrow_mut().pop_front();
+                let Some(message) = kept else { break };
+                self.tell(message, told)?;
+            }
+            if self.unlinked() {
+                if self.over.get() || !self.mend(Duration::ZERO)? {
+                    return Ok(());
+                }
+                continue;
+            }
+            self.keep_alive()?;
+            self.flush();
+            match self.took(self.polled()) {
+                Ok(None) => return Ok(()),
+                Ok(Some(Incoming::Message(message))) => {
+                    if let Some(message) = self.came(*message) {
+                        self.tell(message, told)?;
+                    }
+                }
+                Ok(Some(_)) => {}
+                Err(why) if self.gone.get().is_some() => return Err(why),
+                Err(_) => {}
+            }
         }
     }
 
     /// The answer to the seat's `query`, the frames that came meanwhile kept; none when the game
     /// rejected it (its rejection kept, a numbered frame). It takes no number (E24 M8 T4c: it is
-    /// sent with the next, which its rejection takes).
+    /// sent with the next, which its rejection takes). Asked again over a new connection when this
+    /// one is lost (E24 M8 T8a).
     fn ask(&self, query: GameQuery) -> Result<Option<GameAnswer>, String> {
-        let seq = self.seq.get().saturating_add(1);
-        self.put(ClientMessage::GameQuery { seq, query })?;
         loop {
-            match self.read(SILENCE)? {
-                ServerMessage::GameAnswer { seq: s, answer, .. } if s == seq => {
-                    return Ok(Some(answer));
-                }
-                message => {
-                    let rejected =
-                        matches!(message, ServerMessage::GameRejected { seq: s, .. } if s == seq);
-                    self.pending.borrow_mut().push_back(message);
-                    if rejected {
-                        self.seq.set(seq);
-                        return Ok(None);
+            if !self.mend(self.silence.get())? {
+                return Err(self.lost());
+            }
+            let seq = self.seq.get().saturating_add(1);
+            self.put(ClientMessage::GameQuery { seq, query })?;
+            loop {
+                match self.read(self.silence.get()) {
+                    Ok(ServerMessage::GameAnswer { seq: s, answer, .. }) if s == seq => {
+                        return Ok(Some(answer));
                     }
+                    Ok(message) => {
+                        let rejected = matches!(message,
+                            ServerMessage::GameRejected { seq: s, .. } if s == seq);
+                        self.pending.borrow_mut().push_back(message);
+                        if rejected {
+                            self.seq.set(seq);
+                            return Ok(None);
+                        }
+                    }
+                    Err(_) if self.unlinked() => break,
+                    Err(why) => return Err(why),
                 }
             }
         }
@@ -646,7 +806,28 @@ impl Remote {
     }
 }
 
+/// Whether `message` tells its player the game's end.
+fn ends(message: &ServerMessage) -> bool {
+    match message {
+        ServerMessage::GameEvents { events, .. } => events
+            .iter()
+            .any(|e| matches!(e, GameEvent::GameOver { .. })),
+        ServerMessage::GameSnapshot { observation, .. } => observation.result.is_some(),
+        _ => false,
+    }
+}
+
+/// How long a connection lost on purpose stays so before its first dial (E24 M8 T8a, `connect
+/// --lose`): a while in which the loss shows.
+const LOST_FOR: Duration = Duration::from_secs(2);
+
 impl Online {
+    /// Why the seat is dialed no more ([`Remote::gone`]).
+    #[must_use]
+    pub fn gone(&self) -> Option<&Gone> {
+        self.host().gone()
+    }
+
     /// The seat's connection dropped and re-taken by its token (E24 M8 T4c, [`Remote::rejoin`]):
     /// what it missed and the fresh snapshot are folded at the next call.
     ///
@@ -665,13 +846,25 @@ impl Online {
     /// # Errors
     /// [`Remote::rejoin`]'s.
     pub fn dropped(&mut self, lines: &mut Vec<String>) -> Result<bool, String> {
-        // The setting planned comes at the same moment (E24 M8 T6c).
-        self.quick_combat_due(lines)?;
         let player = self.host().player();
         let view = self.seat(player).and_then(|s| s.view.as_ref());
         let today = view.map_or(0, |v| v.day);
+        // Away by itself (E24 M8 T8a): what is planned waits until the seat is back.
+        if self.host().down() {
+            return Ok(false);
+        }
+        // The setting planned comes at the same moment (E24 M8 T6c).
+        self.quick_combat_due(lines)?;
         // stub: MCL-STUB-32 (a re-join inside the seat's battle: E24 M8 T8).
         let fights = self.fighting() == Some(player);
+        if !fights && self.host().lose.is_some_and(|day| today >= day) {
+            let remote = self.host_mut();
+            remote.lose = None;
+            lines.push(format!("day {today}: closed the connection"));
+            remote.unlink("closed by `--lose`", LOST_FOR);
+            let why = News::Lost("closed by `--lose`".to_owned());
+            remote.news.borrow_mut().push(why);
+        }
         if fights || self.host().drop.is_none_or(|day| today < day) {
             return Ok(false);
         }
@@ -713,8 +906,11 @@ impl Online {
             return Ok(false);
         }
         self.host_mut().quick = None;
-        let sent = self.quick_combat(true)?;
-        lines.push(format!("day {today}: Quick Combat on ({sent} sent)"));
+        let (sent, refused) = self.quick_combat(true)?;
+        lines.push(match refused {
+            None => format!("day {today}: Quick Combat on ({sent} sent)"),
+            Some(code) => format!("day {today}: Quick Combat refused: {code:?}"),
+        });
         Ok(true)
     }
 }
@@ -735,11 +931,24 @@ impl Host for Remote {
         if let Some(own) = own {
             self.battle.borrow_mut().push((seq, own));
         }
-        self.put(ClientMessage::GameCommand { seq, command })?;
+        // A connection lost meanwhile (E24 M8 T8a) mended in place, the command sent again unless
+        // the server had it; else left.
+        let setting = matches!(command, GameCommand::QuickCombat { .. });
+        let sent = ClientMessage::GameCommand { seq, command };
+        // A battle seat waits for its command's answer, and a setting lays out nothing: either is
+        // sent again at a later re-join; the map's command is its player's to give again.
+        let given = (seq, &sent, own.is_some() || setting);
+        self.give(given)?;
         // Its acceptance, then every viewer's events of it; or its rejection.
         let mut accepted = false;
         loop {
-            let message = self.take(SILENCE)?;
+            let message = match self.take(self.silence.get()) {
+                Ok(message) => message,
+                Err(why) => {
+                    self.under_way(given, why)?;
+                    continue;
+                }
+            };
             let events = accepted && matches!(message, ServerMessage::GameEvents { .. });
             let answer = match &message {
                 ServerMessage::GameAccepted { seq: s, .. } if *s == seq => {
@@ -821,13 +1030,28 @@ impl Host for Remote {
 
     /// Until something came that was not told yet, an answer to a query sent without waiting
     /// among it (E24 M8 T6a: a battle seat's targets); at once if something did.
+    /// A lost connection waited for a moment (E24 M8 T8a: [`IN_PLACE`], an unattended session's
+    /// longer), `false` while it is not back.
     fn wait(&self, within: Duration) -> Result<bool, String> {
-        if self.pending.borrow().is_empty()
-            && let Some(message) = self.arrived(within)?
-        {
-            self.pending.borrow_mut().push_back(message);
+        if !self.pending.borrow().is_empty() {
+            return Ok(true);
         }
-        Ok(true)
+        if self.unlinked() {
+            return Ok(!self.over.get() && self.mend(within.min(self.in_place.get()))?);
+        }
+        match self.arrived(within.min(self.silence.get())) {
+            Ok(Some(message)) => {
+                self.pending.borrow_mut().push_back(message);
+                Ok(true)
+            }
+            Ok(None) => Ok(true),
+            Err(_) if self.unlinked() && self.gone.get().is_none() => Ok(false),
+            Err(why) => Err(why),
+        }
+    }
+
+    fn down(&self) -> bool {
+        Self::down(self)
     }
 
     /// None: no query asks it over the wire (`MCL-STUB-106`).
@@ -855,10 +1079,17 @@ impl Host for Remote {
             Auto::Turn { cast, .. } => ClientMessage::GameAuto { seq: wire, cast },
             Auto::Answer { ok, .. } => ClientMessage::GameAutoAnswer { seq: wire, ok },
         };
-        self.put(message)?;
+        let given = (wire, &message, true);
+        self.give(given)?;
         let mut accepted = false;
         loop {
-            let message = self.take(SILENCE)?;
+            let message = match self.take(self.silence.get()) {
+                Ok(message) => message,
+                Err(why) => {
+                    self.under_way(given, why)?;
+                    continue;
+                }
+            };
             let events = accepted && matches!(message, ServerMessage::GameEvents { .. });
             let answer = match &message {
                 ServerMessage::GameAccepted { seq: s, .. } if *s == wire => {
@@ -896,6 +1127,7 @@ impl Host for Remote {
 }
 
 /// What a join gave the seat (`GameJoined`), and its game's clock as the lobby listed it.
+#[derive(Debug)]
 pub(crate) struct Joined {
     pub(crate) game: u32,
     pub(crate) player: u8,
@@ -975,22 +1207,17 @@ impl Greeting {
 ///
 /// # Errors
 /// As [`Remote::join`]'s, the record's apart.
-fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined), String> {
+fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined), Failed> {
     let redial = Redial::of(dial.address, dial.name, dial.pins);
-    let (mut greeting, connection) = Greeting::dial(&redial)?;
+    let (mut greeting, connection) = Greeting::dial(&redial).map_err(Failed::Again)?;
     let mut welcomed = false;
     // The lobby's list's and its ask's sequence numbers, which their answers echo.
     let (list, seq) = (1, 2);
     let mut clock = None;
     loop {
-        let message = match connection.wait(SILENCE) {
-            None => return Err(format!("nothing from the server in {SILENCE:?}")),
-            Some(Incoming::Closed(why)) => return Err(why),
-            Some(Incoming::Heard) => continue,
-            Some(Incoming::Message(message)) => *message,
-        };
+        let message = answer(&connection)?;
         if !welcomed {
-            welcomed = greeting.hear(message, lines)?;
+            welcomed = greeting.hear(message, lines).map_err(Failed::fault)?;
             if welcomed {
                 connection.send(ClientMessage::ListGames { seq: list });
             }
@@ -1011,7 +1238,8 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
             }
             ServerMessage::UploadReady { seq: s, piece } if s == seq => {
                 let Ask::Upload { map, .. } = dial.ask else {
-                    return Err("an upload's opening for no upload".to_owned());
+                    let why = "an upload's opening for no upload";
+                    return Err(Failed::fault(why.to_owned()));
                 };
                 let piece = usize::try_from(piece.max(1)).unwrap_or(usize::MAX);
                 for (index, bytes) in (0..).zip(map.chunks(piece)) {
@@ -1035,10 +1263,10 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
                 ..
             } => {
                 if player != dial.player {
-                    return Err(format!(
+                    return Err(Failed::fault(format!(
                         "joined player {player}'s seat, not {}",
                         dial.player
-                    ));
+                    )));
                 }
                 lines.push(format!("joined game {game} as player {player}"));
                 let joined = Joined {
@@ -1051,8 +1279,6 @@ fn open(dial: &Dial<'_>, lines: &mut Vec<String>) -> Result<(Connection, Joined)
                 };
                 return Ok((connection, joined));
             }
-            ServerMessage::Refused { reason } => return Err(format!("refused: {reason:?}")),
-            ServerMessage::Goodbye { reason } => return Err(format!("goodbye: {reason:?}")),
             // A pong; a lobby's answer this client did not ask.
             _ => {}
         }
@@ -1085,42 +1311,61 @@ pub(crate) fn turns(clock: Option<OfferClock>) -> String {
     }
 }
 
+/// The next message in answer to a dial, a ping waited past.
+///
+/// # Errors
+/// The connection ended or went silent; the server said goodbye or refused.
+fn answer(connection: &Connection) -> Result<ServerMessage, Failed> {
+    loop {
+        match connection.wait(SILENCE) {
+            None => {
+                let why = format!("nothing from the server in {SILENCE:?}");
+                return Err(Failed::Again(why));
+            }
+            Some(Incoming::Closed(why)) => return Err(Failed::Again(why)),
+            Some(Incoming::Heard) => {}
+            Some(Incoming::Message(message)) => match *message {
+                ServerMessage::Goodbye { reason } => return Err(Failed::said(reason)),
+                ServerMessage::Refused { reason } => return Err(Failed::refused(reason)),
+                message => return Ok(message),
+            },
+        }
+    }
+}
+
 /// The seat's record fetched over `connection` (`FetchRecord` numbered `seq`, E24 M8 T4c): its
 /// messages after the number `after` (the last the seat has), then those that came meanwhile and
-/// after the record's last, in order (what came meanwhile that the record holds is dropped).
+/// after the record's last, in order (what came meanwhile that the record holds is dropped), the
+/// chat's lines among them (E24 M8 T8a: unnumbered and in no record, they come once).
 ///
 /// # Errors
 /// The connection ended or went silent; the server said goodbye or refused; the record does not
 /// read, or a message the record lists is not numbered after the one before it.
-fn fetch(connection: &Connection, seq: u32, after: u32) -> Result<Vec<ServerMessage>, String> {
+fn fetch(connection: &Connection, seq: u32, after: u32) -> Result<Vec<ServerMessage>, Failed> {
     connection.send(ClientMessage::FetchRecord { seq });
     let mut held = Vec::new();
     let (n, record) = loop {
-        let message = match connection.wait(SILENCE) {
-            None => return Err(format!("nothing from the server in {SILENCE:?}")),
-            Some(Incoming::Closed(why)) => return Err(why),
-            Some(Incoming::Heard) => continue,
-            Some(Incoming::Message(message)) => *message,
-        };
-        match message {
+        match answer(connection)? {
             ServerMessage::Record {
                 seq: s, n, record, ..
             } if s == seq => break (n, record),
-            ServerMessage::Goodbye { reason } => return Err(format!("goodbye: {reason:?}")),
-            ServerMessage::Refused { reason } => return Err(format!("refused: {reason:?}")),
             message => held.push(message),
         }
     };
-    let (_, messages) =
-        h3_protocol::record::read_game(&record).map_err(|e| format!("the seat's record: {e}"))?;
+    let (_, messages) = h3_protocol::record::read_game(&record)
+        .map_err(|e| Failed::fault(format!("the seat's record: {e}")))?;
     let mut last = 0;
     for message in &messages {
-        let numbered = number(message).filter(|&k| k > last);
-        last = numbered.ok_or("the seat's record: a message out of its order")?;
+        let Some(n) = number(message).filter(|&k| k > last) else {
+            let why = "the seat's record: a message out of its order";
+            return Err(Failed::fault(why.to_owned()));
+        };
+        last = n;
     }
-    let later = held
-        .into_iter()
-        .filter(|m| number(m).is_some_and(|k| k > n));
+    let later = held.into_iter().filter(|m| match number(m) {
+        Some(k) => k > n,
+        None => matches!(m, ServerMessage::Said { .. }),
+    });
     let missed = messages
         .into_iter()
         .filter(|m| number(m).is_some_and(|k| k > after));

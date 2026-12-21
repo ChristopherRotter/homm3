@@ -484,7 +484,9 @@ pub(crate) trait Session {
     /// T6a, *provisional* in play's host: every battle pauses the turn's timer and gives its time
     /// back, no battle clock); a server's not held (E24 M8 T6a: its turn's timer runs on,
     /// [`Session::battle_ran`]). None without one (each source but play's).
-    fn battle(&mut self, _now: u64) -> Option<GameSeat> {
+    /// `battle` names it (E24 M8 T8a, design-m8 §8.50): the number of the record's `GameEvents`
+    /// that began it, another of the viewer's perhaps begun since.
+    fn battle(&mut self, _now: u64, _battle: u32) -> Option<GameSeat> {
         None
     }
     /// The viewer's hero `hero`'s army as its host tells it now (E24 M5 T6a: after its battle;
@@ -650,10 +652,16 @@ pub(crate) trait Session {
         Vec::new()
     }
     /// The viewer's battle the host holds as [`Session::battle`] gives it, the clock not held (E24
-    /// M5 T6a: its first frame, which a switch fades in before the battle is handed over); none
-    /// without one.
-    fn opening(&mut self) -> Option<GameSeat> {
+    /// M5 T6a: its first frame, which a switch fades in before the battle is handed over), by the
+    /// number `battle`; none without it.
+    fn opening(&mut self, _battle: u32) -> Option<GameSeat> {
         None
+    }
+    /// What the player is to be told of the session's connection since the last call (E24 M8 T8a,
+    /// design-m8 §8.50): lost, back; the host of a battle writes it into its log, on the map it
+    /// comes with [`Session::heard`]. Nothing without a server.
+    fn link_said(&mut self) -> Vec<clock::Linked> {
+        Vec::new()
     }
     /// A host pass for the viewer's battle `seat` (E24 M5 T6a), between the battle's passes (as
     /// the battle client's own test host serves its seat): what it sent played as the viewer's
@@ -4775,7 +4783,7 @@ pub(crate) fn window(
                 };
                 (None, shown)
             } else {
-                let Some(seat) = s.battle(host_ms(win)) else {
+                let Some(seat) = s.battle(host_ms(win), asked.battle) else {
                     return Err(format!(
                         "{t} ms: the map handed over a battle the session does not hold (the record's \
                      events {})",
@@ -4810,6 +4818,9 @@ pub(crate) fn window(
                                 said.push(clock::duel_text(texts, line));
                             }
                         }
+                        // The connection lost or back (E24 M8 T8a).
+                        let link = s.link_said().into_iter();
+                        said.extend(link.map(|l| clock::link_text(texts, l)));
                         Ok(battles::Served { refused, said })
                     };
                 // The frames shown since its load began, and the latest of them (M5's follow-up,
@@ -5484,7 +5495,7 @@ fn first_live(
     if let Some((library, player)) = audio {
         player.ahead(library, &tracks);
     }
-    let seat = s.opening()?;
+    let seat = s.opening(n)?;
     Some(battles::Loading::start(
         list,
         n,

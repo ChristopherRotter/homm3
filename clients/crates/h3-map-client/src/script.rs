@@ -30,8 +30,7 @@
 //!   player's: a line of its player waits for its turn (the other seats' commands and the server's
 //!   computer come of their own accord, [`Host::wait`]), a battle line for its battle to begin and
 //!   for its side's turn; a battle's commands numbered by the connection
-//!   ([`Host::seat_number`]). Auto Combat is the server's to play (MCL-Q98, T6): a battle there
-//!   is fought by its `battle` lines.
+//!   ([`Host::seat_number`]). Auto Combat's line is the server's to play (`GameAuto`, E24 M8 T6c).
 //!
 //! *Provisional* (T7a, agent decisions): the two lines of the player's own, a comment's `#`,
 //! Auto Combat's question answered Cancel (the battle fought on: a game's battle never asks it
@@ -654,7 +653,7 @@ fn auto<H: Host>(
     let mut turns = 0_usize;
     for _ in 0..PASSES {
         played.refused += hot.serve(seat)?.len();
-        seat.poll(0)?;
+        let grew = seat.poll(0)?;
         if seat.over() {
             played.accepted += turns;
             return Ok(format!("Auto Combat: {turns} turns"));
@@ -664,6 +663,10 @@ fn auto<H: Host>(
         } else if seat.turn().is_some() {
             seat.auto(true)?;
             turns += 1;
+        } else if !grew {
+            // Over the wire the turn's targets and the other side's turns come of their own accord
+            // (E24 M8 T8a, the review's R1-7), as [`ready`] waits for them.
+            hot.host().wait(SILENCE)?;
         }
     }
     Err(format!(

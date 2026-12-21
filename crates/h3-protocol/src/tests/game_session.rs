@@ -343,9 +343,11 @@ fn check(
             })
         );
     }
-    let started = told
-        .iter()
-        .any(|e| matches!(e, GameEvent::BattleStarted { .. }));
+    // The battle the command started last: a last view of another is not told beside its start.
+    let started = told.iter().rev().find_map(|e| match e {
+        GameEvent::BattleStarted { heroes, tile, .. } => Some((*heroes, *tile)),
+        _ => None,
+    });
     if told
         .iter()
         .any(|e| matches!(e, GameEvent::BattleEnded { .. }))
@@ -358,7 +360,12 @@ fn check(
     assert_eq!(*events, told);
     let observed = observe(state, rules, Viewer::Player(player)).battle;
     let mut rest: Vec<&ServerMessage> = m.collect();
-    for battle in ended.iter().filter(|_| !started) {
+    let named = |battle: &h3_game::OpenBattle| {
+        let heroes = battle.heroes().map(|hero| hero.map(|h| h.raw()));
+        (heroes, map::game::pos(battle.tile()))
+    };
+    let told_last = |battle: &&h3_game::OpenBattle| started.is_none_or(|b| named(battle) == b);
+    for battle in ended.iter().filter(told_last) {
         if let Some(side) = battle.side_of(player) {
             let last = map::observe(battle.state(), rules.battle(), side);
             let Some(ServerMessage::Snapshot { observation, .. }) = rest.first() else {
@@ -459,7 +466,7 @@ fn check(
     if let Some(ServerMessage::Snapshot { observation, .. }) = rest.first() {
         assert_eq!(Some(observation), observed.as_ref());
         assert!(
-            started || !*battle_held,
+            started.is_some() || !*battle_held,
             "a snapshot only when a battle opens"
         );
         *battle_held = true;
@@ -467,7 +474,7 @@ fn check(
         rest.remove(0);
     } else {
         assert!(
-            !started || observed.is_none(),
+            started.is_none() || observed.is_none(),
             "a battle opened without its snapshot"
         );
     }
@@ -1466,4 +1473,68 @@ fn a_players_own_rejections_inside_a_battle_keep_its_record_within_its_bound() {
     }
     assert!(fresh >= 2, "{fresh}");
     assert_eq!(session.state().state_hash(), hash);
+}
+
+#[test]
+fn a_battle_over_before_its_first_command_is_told_as_it_ended() {
+    // E24 M8 T8a: a hero with one of the weakest creature walks into a town with a Castle, whose
+    // towers shoot before every stack (TWN-SIE; `BattleState::start` plays them): the battle starts
+    // and ends inside the walk. Each side's player is told its last view right after the events, as
+    // any ended battle's, one snapshot and no other: a client that waits for its battle's snapshot
+    // gets it; before, none came. The records are the messages told.
+    let (rules, mut setup, replay) = one("towns-siege-s1");
+    let creatures = (0..u16::MAX).map_while(|raw| {
+        let id = h3_content::CreatureTypeId::from_raw(raw);
+        rules.battle().creature(id).map(|c| (c.hit_points, raw, id))
+    });
+    let (_, _, weakest) = creatures.min().unwrap();
+    setup.heroes[0].army = h3_game::HeroArmy::Custom(vec![h3_contracts::ArmyStack {
+        slot: 0,
+        creature: weakest,
+        count: 1,
+    }]);
+    let walk = replay.commands[0].1.clone();
+    let player = PlayerId::new(0);
+    // Whichever of the map's towns has a Castle, its buildings the besieged one's.
+    let over = (0..setup.towns.len()).find_map(|castle| {
+        let mut setup = setup.clone();
+        for town in 0..setup.towns.len() {
+            setup.towns[town].buildings = setup.towns[castle].buildings.clone();
+        }
+        let mut out = Vec::new();
+        let options = options(0);
+        let started =
+            GameSession::start(&rules, &setup, 1, manifest(&rules, MAP), options, &mut out);
+        let mut session = started.ok()?;
+        out.clear();
+        session.play(player, 1, command(&walk), &mut out).ok()?;
+        session.state().battle(player).is_none().then(|| {
+            let records = [0, 1].map(|p| session.record(PlayerId::new(p)).unwrap());
+            (out, records)
+        })
+    });
+    let (out, records) = over.expect("no town's towers shoot first");
+    for (p, record) in (0..2).zip(records) {
+        let told: Vec<ServerMessage> = (out.iter())
+            .filter(|o| o.to == PlayerId::new(p))
+            .map(|o| codec::decode_server(o.frame.as_bytes(), usize::MAX).unwrap())
+            .collect();
+        let at = told.iter().position(|m| {
+            matches!(m, ServerMessage::GameEvents { events, .. }
+                if events.iter().any(|e| matches!(e, GameEvent::BattleStarted { .. }))
+                    && events.iter().any(|e| matches!(e, GameEvent::BattleEnded { .. })))
+        });
+        let at = at.unwrap_or_else(|| panic!("player {p}: {told:?}"));
+        let Some(ServerMessage::Snapshot { observation, .. }) = told.get(at + 1) else {
+            panic!("player {p}: no last view: {:?}", told.get(at + 1));
+        };
+        assert!(observation.stacks.iter().any(|s| !s.alive));
+        let snapshots = told
+            .iter()
+            .filter(|m| matches!(m, ServerMessage::Snapshot { .. }))
+            .count();
+        assert_eq!(snapshots, 1, "player {p}");
+        let (_, messages) = crate::record::read_game(&record).unwrap();
+        assert!(messages.ends_with(&told), "player {p}");
+    }
 }
