@@ -864,31 +864,6 @@ clock among the same 110 creatures, a different one each run (the window's check
 pick from the client's seeded picks (`Hosted::picks`: the same creature for the same game); (c) one
 fixed creature. **Built (a)**, as the original's meanwhile. **Recommended (a)**. Blocks nothing.
 
-#### MCL-Q113 — What a guest sees of the host's maps before Begin (E24 M8 T7a, the wire)
-
-The original's host sends every guest its whole scenario list (§8.40: 1024, 1030, 1023, 1029,
-1041, 1042, 1025; each map's header, the guest's own file's when it matches) and its selection,
-sort and filter (1027, 1031, 1032): a guest browses nothing but sees the host's list and
-selection as the host does. On our server the map comes from the host's client (M8 T0) and the
-guests have no file of it (the pictures as discovered, M8 T2). Options: (a) the host's list
-relayed as its entries' summaries (the scenario list's columns and the selected map's details:
-name, size, players, conditions, description; bounded in count and size), the selected file
-uploaded at Begin and the server's import checked against the summary the guests saw (a mismatch
-refuses Begin); (b) only the selected map's summary relayed (a guest's list one row); (c) the
-selected map uploaded at each selection and its summary made by the server from the file (the
-guests' list one row, the summary trusted; up to 1 MiB a selection under the upload's pace).
-**Recommended (a)**: the original's look, with the one value that matters (the map played)
-checked. Blocks T7b.
-
-#### MCL-Q114 — The host leaving the setup (E24 M8 T7a, a reading)
-
-The original passes the host's role on (§8.40: DirectPlay's 1015 on the new host: GENRLTXT 471,
-1038, its own list read and sent, the transfers restarted; the guests wait again, GENRLTXT 529);
-without the CD it closes (655). Options: (a) the original's: the server makes the next slot the
-host, whose client announces its own list (MCL-Q113), the guests waiting again with 529; (b) the
-game in setup closed, the guests told (a box) and back at stage 2. **Recommended (a)**: the setup's
-state lives on the server, so only the list's source moves. Blocks T7b.
-
 #### MCL-Q115 — A session lost in the setup, or a failed game receive, ends the program (E24 M8 T7a, a reading)
 
 The original shows GENRLTXT 329 and calls `game_shutdown` (the program ends) when DirectPlay says
