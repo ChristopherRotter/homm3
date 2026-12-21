@@ -8,12 +8,13 @@
 //! armies are together, then the context's rules (the adventure's for armies, ADR-0016 point 3;
 //! `h3-heroes`' for artifacts, ADR-0013 point 14) before anything changes, then tells the owner
 //! alone; since E10 T3b1 a meeting with an ally's hero allows gifts onto it alone (GAM-TEM-003),
-//! each told to its owner too.
+//! each told to its owner too, but since E12 T41 the original computer's, which takes as from its
+//! own (`ADV-QUIRK-90`, [`GameState::takes_from_allies`]).
 
 use alloc::vec::Vec;
 
-use h3_adventure::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot};
-use h3_content::Ruleset;
+use h3_adventure::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, Beside};
+use h3_content::{COMPUTER_TAKES_FROM_ALLIES, Ruleset};
 use h3_contracts::{ArmyStack, HeroId, PlayerId};
 use h3_heroes::{
     ArtifactMove, ArtifactPlace, HeroChange, HeroDetails, Position, assemble_changes,
@@ -54,7 +55,8 @@ impl GameState {
         let together = self.check_managing(player)?;
         // rule: GAM-TEM-003
         if let Some(ally) = self.meeting_ally(player, together) {
-            self.check_gift(player, ally, &command)?;
+            let taken = self.takes_from_allies(rules, player);
+            self.check_gift(player, (ally, taken), &command)?;
         }
         match command {
             // E09 T38b2 (GAM-MAN-003): a dismissal only outside a decision.
@@ -85,6 +87,42 @@ impl GameState {
             .map(|_| visited)
     }
 
+    /// Whether `player`'s open meeting with an ally's hero takes from it as from its own
+    /// (GAM-TEM-003, `ADV-QUIRK-90`; E12 T41, increment 4's design note §62): the original's
+    /// computer exchanges so (`visit_hero` 0x4A2800 asks the team alone, `ai_meeting` 0x525DC0
+    /// whoever owns the other hero), for a `player` whose seat is no human's ([`Self::human`],
+    /// never a payload) with `quirk.adventure.computer_takes_from_allies` on (`faithful`). Read at
+    /// every command and listing, so a take-over ends it at once. Out of line: only a meeting with
+    /// an ally's hero asks it.
+    // rule: GAM-TEM-003
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn takes_from_allies(&self, rules: &GameRuleset, player: PlayerId) -> bool {
+        self.human(player) == Some(false)
+            && rules.core().quirks().is_enabled(COMPUTER_TAKES_FROM_ALLIES)
+    }
+
+    /// What `player`'s open decision, `together`, puts beside its own armies for the adventure's
+    /// army commands (E12 T41, [`Beside`]): an army dialog's group, or the ally's hero of a
+    /// meeting that takes from it ([`Self::takes_from_allies`]).
+    pub(crate) fn beside(
+        &self,
+        rules: &GameRuleset,
+        player: PlayerId,
+        together: Together,
+    ) -> Beside<&[ArmyStack]> {
+        match together {
+            Together::Dialog(_) => self
+                .army_dialog(player)
+                .map_or(Beside::Nothing, |(_, group)| Beside::Group(group)),
+            Together::Meeting(_) => self
+                .meeting_ally(player, together)
+                .filter(|_| self.takes_from_allies(rules, player))
+                .map_or(Beside::Nothing, Beside::Ally),
+            Together::Alone | Together::Exchange { .. } => Beside::Nothing,
+        }
+    }
+
     /// Checks that `command`, given in a meeting with the ally's hero `ally`, is a gift to it or
     /// names it not at all, before the meeting's other checks (GAM-TEM-003; E10 T3b1, increment
     /// 1's design note §5, D-82): a stack
@@ -93,23 +131,29 @@ impl GameState {
     /// test, no swap; the adventure's one owner rule backs it, ADV-GAR-003), an artifact moved
     /// into an empty worn position or into its backpack (`swap_worn_click` 0x5AF590,
     /// `swap_backpack_click` 0x5AF990). Nothing is taken from it and none of its settings changes.
-    /// Out of line: only a meeting with an ally's hero meets it.
+    /// Since E12 T41, with `taken` ([`Self::takes_from_allies`]: the original computer's meeting,
+    /// `ADV-QUIRK-90`), it counts as the player's own for the army commands but a dismissal and for
+    /// the artifacts' moves, either way and within it; its settings stay its owner's, which the
+    /// original's exchange does not touch. The listing asks this check
+    /// ([`crate::legal_management`]). Out of line: only a meeting with an ally's hero meets it.
     ///
     /// # Errors
     ///
-    /// [`GameCommandError::AllyHero`]: a stack or an artifact taken from it, a stack onto an
-    /// occupied slot but a merge, an artifact onto an occupied position, its formation, flag,
-    /// assembly, disassembly or dismissal.
+    /// [`GameCommandError::AllyHero`]: its formation, flag, assembly, disassembly, dismissal or a
+    /// stack of it dismissed; unless `taken`, a stack or an artifact taken from it, a stack onto an
+    /// occupied slot but a merge, an artifact onto an occupied position.
     // rule: GAM-TEM-003
     #[cold]
     #[inline(never)]
-    fn check_gift(
+    pub(crate) fn check_gift(
         &self,
         player: PlayerId,
-        ally: HeroId,
+        (ally, taken): (HeroId, bool),
         command: &Manage,
     ) -> Result<(), GameCommandError> {
         let refused = match *command {
+            Manage::Army(ArmyCommand::Dismiss { at }) => at.army == ArmyRef::Hero(ally),
+            Manage::Army(_) | Manage::Artifact { .. } if taken => false,
             Manage::Army(army) => {
                 let (from, to) = army.slots();
                 // A move onto a stack of the moved stack's creature merges (E24 M6 T4b3b).
@@ -244,15 +288,14 @@ impl GameState {
                 sink.emit(GameEvent::TacticsSet { player, hero, on });
             }
             Manage::Artifact { from, to } => {
-                let details = self.own_details(player, from.0)?;
-                // E10 T3b1 (GAM-TEM-003): a meeting's ally's hero receives (`check_gift`).
-                let ally = self
-                    .meeting_ally(player, together)
-                    .filter(|&ally| ally == to.0);
-                let other = match ally.and_then(|ally| self.hero(ally)) {
-                    Some(other) => other,
-                    None => self.own_details(player, to.0)?,
+                // E10 T3b1 (GAM-TEM-003): a meeting's ally's hero receives, since E12 T41 also
+                // gives in the original computer's (`check_gift`).
+                let ally = self.meeting_ally(player, together);
+                let met = |hero| match ally.filter(|&ally| ally == hero) {
+                    Some(ally) => self.hero(ally).ok_or(ManageError::NotYourHero(ally)),
+                    None => self.own_details(player, hero),
                 };
+                let (details, other) = (met(from.0)?, met(to.0)?);
                 // Between two heroes only in a meeting (GAM-DEC-003), since E09 T89a also outside
                 // a decision between the original computer's own town's two heroes (TWN-ROW-006,
                 // `TWN-QUIRK-40`): the moving hero's changes, then the receiving hero's
@@ -271,11 +314,13 @@ impl GameState {
                 };
                 let changes =
                     move_changes(details, other, core, moved).map_err(ManageError::Artifact)?;
-                self.change_all(core, player, from.0, changes.from, sink);
-                match ally {
+                for (hero, changes) in [(from.0, changes.from), (to.0, changes.to)] {
                     // rule: GAM-TEM-003
-                    Some(ally) => self.change_ally(core, (player, ally), changes.to, sink),
-                    None => self.change_all(core, player, to.0, changes.to, sink),
+                    if ally == Some(hero) {
+                        self.change_ally(core, (player, hero), changes, sink);
+                    } else {
+                        self.change_all(core, player, hero, changes, sink);
+                    }
                 }
             }
             Manage::Assemble { hero, at } => {
@@ -312,12 +357,19 @@ impl GameState {
         let dialog = self.first(player).zip(self.army_dialog_holder(player));
         let held = dialog.map(|(at, (hero, _, holder))| (at, hero, holder));
         let mut group = dialog.map(|(_, (_, group, _))| group.to_vec());
+        // E12 T41 (`ADV-QUIRK-90`): the ally's hero as the player's own in a computer's meeting.
+        let taken = ally.filter(|_| self.takes_from_allies(rules, player));
+        let beside = match (group.as_mut(), taken) {
+            (Some(group), _) => Beside::Group(group),
+            (None, Some(ally)) => Beside::Ally(ally),
+            (None, None) => Beside::Nothing,
+        };
         // E08 T114b: an exchange's command tells the garrison's changed views (ADV-GAR-006).
         let told = garrison_told::<S>(self, rules, command);
         // E09 T28a: a command on a town's garrison tells the town's changed views (TWN-ROW-001).
         let town_told = town_told::<S>(self, rules, command);
         self.adventure
-            .manage_army(rules.adventure(), player, command, group.as_mut())
+            .manage_army(rules.adventure(), player, command, beside)
             .map_err(ManageError::of_army)?;
         if let Some(((at, hero, holder), group)) = held.zip(group) {
             let owner = player;
