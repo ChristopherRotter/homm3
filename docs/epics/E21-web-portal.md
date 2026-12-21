@@ -97,11 +97,11 @@ locally.
 Scope: everything a visitor may see without a login. No account, queue or operator. All of it runs
 on synthetic packs over loopback: no original files, not the user's machine.
 
-- **T1 — The skeleton** (a `shared/` pull request first: `web/` in `lanes.toml`, the CI job): `web/`
-  with one build command to `web/dist/`, formatting, type check, unit tests, a licence check of what
-  ships (ADR-0009 point 3; build tools reviewed by hand), and the Playwright suite with one test
-  that opens the built page. The suite runs headless Chromium on every CI run, Firefox and WebKit in
-  CI only; the cloud sandbox has its own Chromium and Playwright (use them, install none; a pinned
+- **T1 — The skeleton** (its CI job in a `shared/` pull request first): `web/` with one build
+  command to `web/dist/`, formatting, type check, unit tests, a licence check of what ships
+  (ADR-0009 point 3; build tools reviewed by hand), and the Playwright suite with one test that
+  opens the built page. The suite runs headless Chromium on every CI run, Firefox and WebKit in CI
+  only; the cloud sandbox has its own Chromium and Playwright (use them, install none; a pinned
   version that differs starts `/opt/pw-browsers/chromium`). The ADR draft in
   `docs/lanes/web/adr-drafts/`: decisions 6 to 8, the content security policy.
 - **T2 — The protocol module**: `h3-protocol` built for `wasm32` behind a small crate of the web
@@ -142,13 +142,17 @@ pick; no original art, text or font.
   comes back finds the unfinished match.
 - **The links** (`h3://…`, the name provisional with Q2): one to allow a browser, one to play. Their
   form is this epic's; the client's `open <link>` is the client lane's, on the command line first,
-  refusing a server key other than its pinned one.
+  refusing a server key other than its pinned one. The client keeps no key unless the player ticked
+  "Stay logged in" (E28 decision 10), so `open <link>` may first ask for the password; the ADR-0019
+  amendment says so.
 - Exit: a Playwright test queues two browsers and accepts their match, and two headless clients
   started by the portal's links play it rated, in CI. The same in the client's window needs the
   original's files: a check on the user's machine.
 
 ## M3 — The operator's page (sketched)
 
+- The listener binds to loopback unless a setting names another address, which a container needs to
+  publish it on its host's loopback (E22 M3).
 - An ADR (from the server lane's proposal; ADR-0018 amended for the second listener): operator keys
   named in the configuration; each request signed over the connection's challenge and the action;
   the handshake's `Origin` checked; every action in an audit log.
@@ -168,11 +172,14 @@ pick; no original art, text or font.
 
 ## Dependencies: where E21 ends
 
-- **E28** gets the links' form and the wire's additions, and gives `open <link>` its dialogs. The
-  first ranked play is M2's (the user, 2026-11-10); if E28 is built first, M2 takes its handler.
+- **E28** gets the links' form and the wire's additions, and gives `open <link>` its dialogs. Either
+  may go first (the user, 2026-12-21, CLT-Q188, replacing 2026-11-10's "the first ranked play
+  through the website"); whichever comes first asks the server lane for the wire both use (E28 M2's
+  list), once.
 - **E22** gets `web/dist/` from one command and the proxy examples; it ships them with the server of
-  the same commit, registers `h3://` when it installs a client, and backs up the operator's keys'
-  list with the data. E21 needs nothing of E22: until then an operator builds from a checkout.
+  the same commit, registers `h3://` by a command of the unpacked client, and backs up the
+  operator's keys' list with the configuration. E21 needs nothing of E22: until then an operator
+  builds from a checkout.
 - **Server lane**: M1 T4, M2's key, M3's listener. **Client lane**: M2's `open <link>`.
 
 ## Risks

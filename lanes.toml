@@ -21,6 +21,7 @@
 # 2026-11-21, RMG-Q1). The hota lane surveys HotA's content, E34 (the user, 2026-11-30, HTA-Q1),
 # and harvests its pack (E34 decision 9).
 # The wog lane surveys WoG's content, E35 (the user, 2026-11-30, WOG-Q1).
+# The web lane builds the web portal, E21 (the user, 2026-12-21, WEB-Q1).
 # The epics E15, E19 and E20 have no lane yet: their files get a pattern
 # here when they start.
 
@@ -133,6 +134,7 @@ paths = [
     "docs/lanes/rmg/QUEUE.md",
     "docs/lanes/hota/QUEUE.md",
     "docs/lanes/wog/QUEUE.md",
+    "docs/lanes/web/QUEUE.md",
 ]
 
 [[lane]]
@@ -345,12 +347,16 @@ paths = [
     "crates/h3-server/",
     "benches/server/",
     "docs/epics/E16*",
+    # Packaging and hosting (E22; the user, 2026-12-21, SRV-Q42); its `packaging/` joins at its M1 T1,
+    # the clients' part (its M4) the client lane's.
+    "docs/epics/E22*",
     "docs/lanes/server/",
 ]
 
 # The battle client (E17: the battle viewer, then sieges and live play; closed at its M7 T4,
 # 2026-11-12), then the game shell (E27, the lane's once E17 closed), then the HD mod's content (E29,
-# its file the client lane's, its work split with the map-client lane; 2026-11-30): the rest of the client
+# its file the client lane's, its work split with the map-client lane; 2026-11-30), ranked play in the
+# native client (E28) and the graphics options (E32; 2026-12-21, CLT-Q188, -Q189): the rest of the client
 # workspace. The client foundation and the capture harness are common (above).
 [[lane]]
 name = "client"
@@ -359,7 +365,9 @@ paths = [
     "clients/",
     "docs/epics/E17*",
     "docs/epics/E27*",
+    "docs/epics/E28*",
     "docs/epics/E29*",
+    "docs/epics/E32*",
     "docs/lanes/client/",
 ]
 
@@ -374,6 +382,19 @@ paths = [
     "clients/map/",
     "docs/epics/E24*",
     "docs/lanes/map-client/",
+]
+
+# The web portal (E21; the user, 2026-12-21, WEB-Q1): a server's web surface, static files over the
+# server's protocol, in a workspace of its own (`web/`, made at its M1 T1: TypeScript, a small
+# WebAssembly module, Playwright's tests), its epic and folder. The server's part is the server
+# lane's, the native client's `open <link>` the client lane's.
+[[lane]]
+name = "web"
+code = "WEB"
+paths = [
+    "web/",
+    "docs/epics/E21*",
+    "docs/lanes/web/",
 ]
 
 # The battle agent (E05, E06, E25; the user, 2026-10-18, AI-Q1): the sim layer and its encodings, the

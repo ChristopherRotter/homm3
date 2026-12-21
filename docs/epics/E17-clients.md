@@ -56,7 +56,7 @@ map-client lane, since 2026-10-23), on the same foundation.
   hosts (CLT-Q7, 2026-10-19). An ADR-0020 amendment is drafted in `docs/lanes/client/adr-drafts/`.
 - **Graphics options** (2026-10-13), eventually: per effect the original's way or a modern one
   (shadows first); `faithful` is the default and the reference. The draw list names what is
-  drawn, the compositor decides how (E29 since E17's closure).
+  drawn, the compositor decides how (E32).
 - **The original's redraw artifacts are not copied** (2026-10-14, M3 T1a): the original redraws
   by dirty rectangles (design §7.11), which darkens shadows again and leaves stale count boxes;
   the viewer keeps drawing each frame whole in every profile, and the frame check classifies
@@ -156,8 +156,8 @@ Every open thread of E17 has a home outside it (the section "Later" as it stood:
 
 | Thread | Where |
 |---|---|
-| Ranked play in the native client (the ladders, the queue and accept step, ratings, leaderboards), the pause by agreement, the server browser, a login dialog in the window; the server lane's notes (`NOTES.md`, "The live client") | **E28** (the backlog; the user: a row of its own), refined after E27, the first ranked play through the website (E21) |
-| HD layouts (the battlefield's origin and viewport), graphics options beyond `faithful` (`NOTES.md`, "Options and layouts") | **E29** (the backlog; the user: a row of its own), for both clients |
+| Ranked play in the native client (the ladders, the queue and accept step, ratings, leaderboards), the pause by agreement, the server browser, a login dialog in the window; the server lane's notes (`NOTES.md`, "The live client") | **E28** (the backlog; the user: a row of its own), refined 2026-12-21; neither it nor the website (E21) waits for the other (CLT-Q188) |
+| HD layouts (the battlefield's origin and viewport), graphics options beyond `faithful` (`NOTES.md`, "Options and layouts") | **E29** (the backlog; the user: a row of its own), for both clients; the graphics options **E32** since 2026-11-30 |
 | The client's options (the volume settings 0x5996C0, a track resuming 0x59AA82, CLT-Q25's step one hex back as a gameplay option), video (the intro videos, the video archives: research item 4) | **E27** (its draft's Options and start) |
 | CLT-Q2's switch: the archive set read by the LODs' tables at start and a batch's ranges | **E27** (its draft's start-up loading) |
 | M6 T5e (the captured artifacts' message after Eagle Eye's, design §12.21), CLT-Q4's variants 0 and 1 recorded, `CLT-STUB-4` (Auto Combat in a live game's battle) | **with E24 M4 T5**: the client queue's inbox, the map client lane told |
