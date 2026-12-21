@@ -2061,14 +2061,14 @@ impl Open {
                 self.refresh();
                 Answer::Changed
             }
-            Some(id) => match Screen::of(id.wrapping_sub(TO_SCREEN)) {
+            // A screen's button (every other button is above); none a release without a click.
+            other => match other.and_then(|id| Screen::of(id.wrapping_sub(TO_SCREEN))) {
                 Some(screen) => {
                     self.switch(screen);
                     Answer::Changed
                 }
                 None => self::changed(changed),
             },
-            None => self::changed(changed),
         }
     }
 

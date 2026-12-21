@@ -190,13 +190,11 @@ pub const fn screen(screen: MarketScreen) -> Option<Screen> {
     }
 }
 
-/// The screen the client opens `window` on: its first, when every screen of it is built (E24 M6
-/// T6d1: a Trading Post's two; T6d2: a Freelancer's Guild's; T6d3a: a Black Market's; T6d3b a
-/// town's with its merchants, screen 3 too), none else.
+/// The screen the client opens `window` on: its first (since E24 M6 T6d3b every screen is
+/// built: a town's with its merchants too), none for a window of no screen.
 #[must_use]
 pub fn first_screen(window: &MarketWindow) -> Option<Screen> {
-    let screens: Option<Vec<Screen>> = window.screens.iter().map(|&s| screen(s)).collect();
-    screens?.first().copied()
+    window.screens.iter().find_map(|&s| screen(s))
 }
 
 /// Whether the client draws `window` ([`first_screen`]).

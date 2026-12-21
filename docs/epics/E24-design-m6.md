@@ -3558,6 +3558,36 @@ engine change, no question (MCL-Q229 not needed), no stub.
   `h3_ui::market::Open::sounds` and `h3_map_view::market::Open::sounds`, the OK box's after the
   window's); the screen's procedure, redraw, slot and hint play nothing, nor `artifact_box`'s held
   box nor `message_box` itself (`scripts/exe.py sounds`: no site there).
+- **Seen** (the recordings): every reading above as read; **every recording exact at its first
+  run** (nothing to fix): the 18 worn positions and the backpack's five at their places (SoD's
+  fifth misc position's artifact never drawn), the labels "%d" of the given place's price in each
+  resource, the offers in gold and in wood ("units" and "unit"), GENRLTXT 22's box centred over the
+  window at the Ballista's and the book's press (the window's status line keeping the place's
+  name under it) and closed by Enter, the arrows by the mouse and the keys, **T-20 as read**
+  (after the right arrow the place showing the Badge of Courage labelled and offered at Titan's
+  Gladius's price; Trade removing the Badge; a pair kept through the arrow at the unscrolled
+  place's price), **its tail** (two sales from the first place after the arrow leave five with the
+  offset 1: the drawing the backpack's first five, the arrows disabled, the first place's hint the
+  Shield of the Dwarven Lords: (offset + p − 18) mod 5's), the held boxes of the Helm, the Skull
+  Helmet and the Ballista, the book's right press nothing, screens 0 and 1 at the town by the
+  buttons 16 and 17 (the Marketplace's title, the treasury, the buttons 17 and 18 at a Dungeon with
+  its merchants and a visitor), the closing ones' treasury and the hero's artifacts after.
+- **Recorded** (`h3map.py market`, `clients/map/market/`, each twice, every box exact, 0 pixels
+  differing): one situation, `market-merchants` (Red's Dungeon at (20, 20) with a Fort, its
+  Marketplace and its Artifact Merchants; Red's Knight on its entrance, the visitor, wearing nine
+  artifacts with the Ballista, the Catapult, the Spell Book and the Cards of Prophecy in SoD's
+  fifth misc position, carrying seven from Titan's Gladius). Forty-seven recordings: `sale-open`;
+  the hovers `sale-hover-worn`, `-backpack`, `-machine`, `-book`, `-take`, `-trade`,
+  `-resources`, `-transfer`, `-artifacts`, `-ok`, `-arrow`, `-empty`; the picks `sale-given`,
+  `-given-backpack`, `-wanted`, `-pair`, `-pair-wood`, `-pair-backpack`, `-pair-again`; the box
+  `sale-machine`, `sale-book`, `sale-machine-closed`; Trade `sale-trade-worn`, `-trade-backpack`;
+  the arrows `sale-scroll-right`, `-scroll-left`, `sale-key-right`, `-key-left`; T-20
+  `sale-scrolled-given`, `-scrolled-pair`, `-scrolled-trade`, `sale-pair-scrolled`,
+  `sale-below-six`; the right presses `sale-rpress-worn`, `-backpack`, `-machine`, `-book`; the
+  presses `sale-press-trade`, `-press-disabled`; the screens `sale-to-resources`, `-to-transfer`;
+  five closing ones compared by Red's treasury after, each colour's change and the hero's
+  artifacts after: `sale-leave-ok`, `-leave-enter`, `-leave-escape`, `sale-sold-closed` (the Helm
+  for gold), `sale-backpack-closed` (the Badge for gold, the Centaur's Axe for wood).
 - **Not recorded:** a town's screen 2 (the Artifact Merchants' seven are the original's own draw,
   `market_buy_artifact_create`'s; T6d3a recorded screen 2 at a Black Market) and a Conflux (its
   Marketplace's screen 0 has no button 18 in the original, E09 T52 §2.2: the faction test lacks 8;

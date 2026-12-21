@@ -2063,3 +2063,22 @@ object reaches screen 3): M7's town screen hosts it (`sub2/QUEUE.md`'s inbox tol
   reaches no window the engine opens (`MCL-STUB-7` narrowed); `crate::market_play` hosts screen 3;
   the harness's `h3-map-view market --town` and `h3map.py market`'s town entries
   (`market_town_open`, `told`); the runbook's "The market".
+- **Recorded** (each twice under Wine, every box exact, 0 pixels differing; `clients/map/market/`,
+  one situation `market-merchants`: a Dungeon's Marketplace with its Artifact Merchants and Red's
+  visitor): forty-seven recordings (design-m6 §6.40 "Recorded"), among them the places drawn with
+  SoD's fifth misc position never shown, the labels and offers in gold and in wood, GENRLTXT 22's
+  box at the Ballista's and the book's press and its close by Enter, the arrows by the mouse and the
+  keys, T-20 as read (the Badge shown, labelled and offered at Titan's Gladius's price, Trade
+  removing the Badge) and its tail below six (the drawing the first five, the hint the offset's),
+  the held boxes, screens 0 and 1 at the town, five closing ones compared by the treasury and the
+  hero's artifacts after. Both runs exact from the first (nothing fixed between). **Not recorded:**
+  a town's screen 2 (the original's own stock), a Conflux, a sale after a scroll closed (T-20: the
+  engine's price), a scroll's right press, Escape on the box, the turn's time, an ally's town.
+- **Told:** `sub2/QUEUE.md`'s inbox (for M7's T6e: screen 3's parameters, `Sale`, the OK box,
+  the keys, every screen drawn). `MCL-STUB-7` narrowed in `docs/stubs.toml`; the sound ledger's
+  `button_press` row names screen 3.
+- **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: Trade, 16, 17, 18,
+  the arrows by the mouse and the keys, OK; none for a disabled one), the ledger's row built; the
+  screen's procedure, redraw, slot and hint play none, nor the held artifact's box or GENRLTXT 22's
+  `message_box` itself (`scripts/exe.py sounds`: no site there); `exe.py sounds --check` covers all
+  156 sites.
