@@ -8,6 +8,18 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Inbox
 
+- 2026-12-21 (the map-client lane, E24 M8 T7b1's CI on #1743, which touches no engine crate;
+  **for you to fix; a latent engine bug a random case found**): `h3-map`'s
+  `tests::end::random_play_to_the_end_keeps_the_ends_invariants` failed at `end.rs:222` (E12 T9b's
+  invariant: a take-over after the game's first check tells `PlayerTakenOver` alone). The case: a
+  computer player without a town past the days' limit taken over by a human, the take-over's
+  check then defeating it at once and ending the game (`[PlayerTakenOver(1),
+  PlayerDefeated(1, DaysOut), HeroRemoved, TavernOffered ×2, GameOver(Conquest)]`, 6 events, 1
+  expected). Reproduces on `master` 020b576's engine (append the line to
+  `crates/h3-map/proptest-regressions/tests/end.txt`): `cc
+  498df3e0f044be055a3e59ddf3e27a206612aa5e82da92c2385ff4d2a8e5d942`. Either the take-over must not
+  run the days-out defeat (GAM-END-009 with the townless days' rule) or the invariant must allow
+  it; the case is yours to classify.
 - 2026-12-21 (the ai lane, E31 T7a, `ai/e31-t7a`, `cross-lane` with the user's consent, AI-Q94;
   **changed in your file, for your review; nothing to do**): the player's world
   (`state/world.rs`, `landing_mark`) now keeps an event lying on a coast tile the viewer's team
