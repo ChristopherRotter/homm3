@@ -1725,6 +1725,11 @@ to_creatures = "TPMrkBu4.def"
 creatures_background = "TPMrkCrS.pcx"
 portraits = "twcrport.def"
 slot_frame = "TPMrkSe4.pcx"
+# Screen 2's (E24 M6 T6d3a, design-m6 §6.39): the background, the artifacts' pictures (the
+# artifact's number) and the button to screen 3.
+artifacts_background = "TPMrkAbS.pcx"
+artifacts = "artifact.def"
+to_sale = "TPMrkBu3.def"
 ok = "iOk6432.def"
 status = "StatBar.pcx"
 bar = { id = 6, at = [231, 490], size = [137, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }

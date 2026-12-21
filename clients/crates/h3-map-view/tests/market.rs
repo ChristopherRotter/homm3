@@ -3,7 +3,9 @@
 //! repository's packs (no original data, an invented pack), its decision written: the title, the
 //! screens' buttons, the treasury, the lots and offers, the recipients, the engine's answers;
 //! since E24 M6 T6d2 (§6.38) a Freelancer's Guild's: the hero's army, its lots and offers, the
-//! sale, the army after it, the right press's held dialog.
+//! sale, the army after it, the right press's held dialog; since E24 M6 T6d3a (§6.39) a Black
+//! Market's: the stock, its prices and offers, the purchase, the stock after it, a refusal, the
+//! right press's artifact.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -14,13 +16,13 @@ use h3_game::{GameRuleset, GameState, Viewer};
 use h3_map::writer::ObjectTemplate;
 use h3_map::{Limits, writer};
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::market::{self, After, Answer};
+use h3_map_view::market::{self, After, Answer, Held};
 use h3_map_view::situation::Situation;
 use h3_protocol::map::game::observe;
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, ArmyStack, Decision, GameCommand, GameObservation, HeroLook, Lot,
+    Amount, Answer as WireAnswer, ArmyStack, Decision, GameCommand, GameObservation, HeroLook, Lot,
     MarketAnswer, MarketScreen, MarketSeen, MarketWindow, ObjectRef, OwnLook, Pos, ResourceLot,
-    SaleLots, TradeLot,
+    SaleLots, StockEntry, TradeLot,
 };
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::market::{self as ui, Screen};
@@ -52,7 +54,11 @@ fn rules() -> &'static GameRuleset {
 
 /// An invented pack: the window's texts by their records, the names by their numbers.
 fn catalogue() -> Catalogue {
-    let json = r#"{ "map": { "market": { "title": { "town": "159", "post": "160", "guild": "Guild" },
+    let json = r#"{ "map": { "market": { "title": { "town": "159", "post": "160", "guild": "Guild",
+            "black": "350", "merchants": "Merchants" },
+        "purchase": "the {{artifact}} for {{price}} {{unit}} of {{resource}}",
+        "buy-hint": { "trade": "610", "resources": "611", "transfer": "612", "sale": "613",
+            "exit": "614" },
         "offer": "{{take}} {{take_unit}} of {{wanted}} for {{give}} {{give_unit}} of {{given}}",
         "units": "units", "unit": "unit", "bargain": "163", "welcome": "164", "none": "165",
         "gift": "{{resource}} to {{colour}}", "more": "167", "give-away": "168",
@@ -68,6 +74,7 @@ fn catalogue() -> Catalogue {
         "creature": { "70_one": "Troglodyte", "70_other": "Troglodytes", "72_one": "Harpy",
             "72_other": "Harpies", "74_one": "Beholder", "74_other": "Beholders" },
         "resource": { "0": "Wood", "1": "Mercury", "6": "Gold" },
+        "artifact": { "8": "Sword", "39": "Ring" },
         "player-colour": { "1": "blue", "3": "green" } }"#;
     Catalogue {
         packs: vec![Pack::from_json("en", json).unwrap()],
@@ -221,11 +228,11 @@ fn the_view_s_market_is_laid_out_with_its_lots_and_recipients() {
         market::market(&view).unwrap(),
     );
     assert_eq!(town.title, "159");
-    // A window with a screen not built is not drawn: the Black Market's, an empty one.
+    // A window with a screen not built is not drawn: a town's artifacts' sale, an empty one.
     for screens in [
-        vec![MarketScreen::Buy],
+        vec![MarketScreen::SellArtifact],
         Vec::new(),
-        vec![MarketScreen::Trade, MarketScreen::Buy],
+        vec![MarketScreen::Trade, MarketScreen::SellArtifact],
     ] {
         trading(&mut view, post(), screens);
         assert!(!market::drawn(market::market(&view).unwrap()));
@@ -469,7 +476,9 @@ fn a_right_press_on_a_slot_holds_its_creature_dialog() {
     guild(&mut view);
     let mut open = market::open((&catalogue(), &numbers), &view, (&layout().market, 0)).unwrap();
     let hero = view.hero_list[0];
-    let at = open.right_press(centre(&open, ui::SLOTS + 2)).unwrap();
+    let Some(Held::Creature(at)) = open.right_press(centre(&open, ui::SLOTS + 2)) else {
+        panic!("no creature held");
+    };
     assert_eq!(
         (at.slot, at.whose),
         (2, h3_map_view::creature::Whose::Hero(hero))
@@ -499,4 +508,176 @@ fn a_right_press_on_a_slot_holds_its_creature_dialog() {
     assert_eq!(open.right_release(), Answer::Changed);
     assert!(!open.holds());
     assert_eq!(open.boxes().len(), 1);
+}
+
+/// `view` with a Black Market open (kind 2: screen 2 alone) for Red's hero: a Ring of Vitality
+/// (39) for 2 250 gold or 18 wood, an entry sold, a Sword of Hellfire (8) for 25 000 gold.
+fn black(view: &mut GameObservation) {
+    let price = |resource: u16, amount: u32| Amount { resource, amount };
+    view.decision = Some(Decision::Market {
+        market: MarketWindow {
+            hero: Some(view.hero_list[0]),
+            place: MarketSeen::Object {
+                object: ObjectRef {
+                    object_type: 7,
+                    anchor: Pos {
+                        x: 11,
+                        y: 9,
+                        level: 0,
+                    },
+                },
+            },
+            screens: vec![MarketScreen::Buy],
+            count: 5,
+            trades: Vec::new(),
+            sales: Vec::new(),
+            stock: vec![
+                StockEntry {
+                    artifact: Some(39),
+                    prices: vec![price(0, 18), price(6, 2_250)],
+                },
+                StockEntry {
+                    artifact: None,
+                    prices: Vec::new(),
+                },
+                StockEntry {
+                    artifact: Some(8),
+                    prices: vec![price(6, 25_000)],
+                },
+            ],
+            artifact_sales: Vec::new(),
+            recipients: Vec::new(),
+        },
+    });
+    view.treasury = vec![20, 10, 20, 10, 10, 10, 20_000];
+}
+
+#[test]
+fn a_black_market_s_window_shows_its_stock_and_prices() {
+    let mut view = game();
+    black(&mut view);
+    let window = market::market(&view).unwrap();
+    assert!(market::drawn(window));
+    assert_eq!(market::first_screen(window), Some(Screen::Buy));
+    assert_eq!(market::screen(MarketScreen::Buy), Some(Screen::Buy));
+    let (shown, texts) = market::of((&catalogue(), &numbers), &view, window);
+    assert!(shown.buttons.is_empty());
+    assert_eq!(
+        shown.stock,
+        [Some(39), None, Some(8), None, None, None, None]
+    );
+    assert_eq!(shown.prices.get(&(0, 0)), Some(&18));
+    assert_eq!(shown.prices.get(&(2, 6)), Some(&25_000));
+    assert_eq!(shown.prices.len(), 3);
+    assert_eq!(texts.stock_title, "350");
+    assert_eq!(
+        texts.purchases.get(&(0, 6)).unwrap(),
+        "the Ring for 2250 units of Gold"
+    );
+    assert_eq!(texts.artifacts.get(&2).unwrap(), "Sword");
+    assert_eq!(texts.artifacts.get(&1), None);
+    // A sold entry with prices (defensive: the engine lists none) has no offer.
+    if let Some(Decision::Market { market }) = &mut view.decision {
+        market.stock[1].prices = vec![price_one()];
+    }
+    let (shown, texts) = market::of(
+        (&catalogue(), &numbers),
+        &view,
+        market::market(&view).unwrap(),
+    );
+    assert_eq!(shown.prices.get(&(1, 1)), Some(&1));
+    assert_eq!(texts.purchases.get(&(1, 1)), None);
+    let hints = texts.hints.get(&2).unwrap();
+    assert_eq!((hints.trade.as_str(), hints.ok.as_str()), ("610", "614"));
+    assert_eq!(hints.to.get(&3).unwrap(), "613");
+    // A town's screen 2: the merchants' title; a price of one its unit.
+    if let Some(Decision::Market { market }) = &mut view.decision {
+        market.place = MarketSeen::Town { town: 0 };
+        market.stock[0].prices = vec![price_one()];
+    }
+    let (_, texts) = market::of(
+        (&catalogue(), &numbers),
+        &view,
+        market::market(&view).unwrap(),
+    );
+    assert_eq!(texts.stock_title, "Merchants");
+    assert_eq!(
+        texts.purchases.get(&(0, 1)).unwrap(),
+        "the Ring for 1 unit of Mercury"
+    );
+}
+
+const fn price_one() -> Amount {
+    Amount {
+        resource: 1,
+        amount: 1,
+    }
+}
+
+#[test]
+fn a_purchase_is_the_engine_s_and_its_view_after_sells_the_entry() {
+    let mut view = game();
+    black(&mut view);
+    let mut open = market::open((&catalogue(), &numbers), &view, (&layout().market, 0)).unwrap();
+    assert_eq!(open.window.screen(), Screen::Buy);
+    click(&mut open, ui::GIVE + 6);
+    click(&mut open, ui::TAKE);
+    assert_eq!(open.window.amount(), 1);
+    assert_eq!(
+        click(&mut open, ui::TRADE),
+        command(MarketAnswer::Buy { entry: 0, pay: 6 })
+    );
+    // Refused (a hero without room, MCL-Q227): the view as it is, the picks kept.
+    assert_eq!(open.refused(&view), After::Shown);
+    assert_eq!(
+        (open.window.given(), open.window.wanted()),
+        (Some(6), Some(0))
+    );
+    assert_eq!(open.window.market().stock[0], Some(39));
+    // Taken: the entry sold, the treasury paid, the picks cleared.
+    assert_eq!(
+        click(&mut open, ui::TRADE),
+        command(MarketAnswer::Buy { entry: 0, pay: 6 })
+    );
+    if let Some(Decision::Market { market }) = &mut view.decision {
+        market.stock[0] = StockEntry {
+            artifact: None,
+            prices: Vec::new(),
+        };
+    }
+    view.treasury[6] -= 2_250;
+    assert_eq!(open.after(&view), After::Shown);
+    assert_eq!(open.window.market().stock[0], None);
+    assert_eq!(open.window.market().treasury[6], 17_750);
+    assert_eq!(open.window.given(), None);
+    assert!(open.window.window.shown.state(ui::ARTIFACTS).hidden);
+    // Closed by the engine's decision: the window closes, refused or not.
+    view.decision = None;
+    assert_eq!(open.refused(&view), After::Closed);
+}
+
+#[test]
+fn a_right_press_on_an_entry_holds_its_artifact() {
+    let mut view = game();
+    black(&mut view);
+    let mut open = market::open((&catalogue(), &numbers), &view, (&layout().market, 0)).unwrap();
+    assert_eq!(
+        open.right_press(centre(&open, ui::TAKE + 2)),
+        Some(Held::Artifact(8))
+    );
+    assert_eq!(open.right_press(centre(&open, ui::TAKE + 1)), None);
+    assert_eq!(open.right_press(centre(&open, ui::GIVE)), None);
+    let held = MessageBox {
+        dialog: Dialog {
+            place: [200, 28],
+            shadow: Some([400, 100]),
+            items: Vec::new(),
+        },
+        shown: Shown::default(),
+    };
+    open.hold(held);
+    assert_eq!(open.boxes(), [[100, 3, 601, 593], [200, 28, 400, 100]]);
+    assert_eq!(open.right_press(centre(&open, ui::TAKE)), None);
+    assert_eq!(open.right_release(), Answer::Changed);
+    assert!(!open.holds());
 }

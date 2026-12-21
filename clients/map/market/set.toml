@@ -7,8 +7,10 @@
 # `key` enter or escape), the frozen clock stepped after each; `pointer` "keep" leaves it at the
 # last spot (its cursor's square masked), else parked off the screen (off the window: the status
 # line emptied). `differing` the pixels inside the box ours draws otherwise; `closed` an entry
-# whose inputs close the window, compared by Red's treasury after, each colour's change and at a
-# guild the hero's army after. drawn.txt holds ours' digests (`--record`).
+# whose inputs close the window, compared by Red's treasury after, each colour's change, at a
+# guild the hero's army after and at a Black Market (E24 M6 T6d3a, §6.39) the hero's artifacts
+# after. A Black Market's seven are ours' draw, written into the original's record before the
+# step. drawn.txt holds ours' digests (`--record`).
 
 [[window]]
 id = "open"
@@ -710,3 +712,237 @@ step = "up"
 inputs = ["click:slot:0", "click:take:6", "click:max", "click:trade", "key:escape"]
 closed = true
 why = "Four Troglodytes sold for 140 gold, then Escape: one kept."
+
+# The Black Market (E24 M6 T6d3a; docs/epics/E24-design-m6.md §6.39): market-black's seven (ours'
+# draw: the Dragonbone Greaves, the Centaur's Axe, the Stoic Watchman at 5 000 gold or 40 of a
+# common resource, the Rib Cage at 7 500, the Boots of Speed at 15 000, the Scales of the Greater
+# Basilisk at 10 000, the Cape of Velocity at 25 000), Red's Normal start (20 wood, 20 000 gold).
+
+[[window]]
+id = "black-open"
+situation = "market-black"
+step = "up"
+differing = 0
+why = "As it opens: screen 2, the title GENRLTXT 350, the welcome 164, the seven shown without labels, Trade disabled, the pair's items hidden, the screens' buttons hidden (kind 2), no Max nor bar; the status line empty."
+
+[[window]]
+id = "black-hover-entry"
+situation = "market-black"
+step = "up"
+inputs = ["hover:take:0"]
+pointer = "keep"
+differing = 0
+why = "An entry's frame: its artifact's name (the Dragonbone Greaves), the frame still hidden."
+
+[[window]]
+id = "black-hover-give"
+situation = "market-black"
+step = "up"
+inputs = ["hover:give:6"]
+pointer = "keep"
+differing = 0
+why = "The left panel's gold: its name."
+
+[[window]]
+id = "black-hover-trade"
+situation = "market-black"
+step = "up"
+inputs = ["hover:trade"]
+pointer = "keep"
+differing = 0
+why = "Trade disabled: its hint (Help.txt 610) all the same."
+
+[[window]]
+id = "black-hover-ok"
+situation = "market-black"
+step = "up"
+inputs = ["hover:ok"]
+pointer = "keep"
+differing = 0
+why = "OK: Help.txt 614."
+
+[[window]]
+id = "black-hover-off"
+situation = "market-black"
+step = "up"
+inputs = ["hover:take:0", "hover:background"]
+pointer = "keep"
+differing = 0
+why = "An entry's name, then the background between the panels: the line emptied."
+
+[[window]]
+id = "black-given"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:6"]
+differing = 0
+why = "Gold picked: its frame drawn, every entry's label \"1/<price>\" in gold (5000 to 25000), the welcome kept."
+
+[[window]]
+id = "black-given-wood"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:0"]
+differing = 0
+why = "Wood picked: the labels in wood (40 to 200: the cost over 50)."
+
+[[window]]
+id = "black-wanted"
+situation = "market-black"
+step = "up"
+inputs = ["click:take:4"]
+differing = 0
+why = "An entry alone (the Boots of Speed): its frame drawn, no labels, no pair."
+
+[[window]]
+id = "black-pair"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:6", "click:take:0"]
+differing = 0
+why = "Gold and the Greaves: the offer GENRLTXT 268, the pair's items (gold, 5000, the Greaves, 1), Trade enabled."
+
+[[window]]
+id = "black-pair-poor"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:6", "click:take:6"]
+differing = 0
+why = "Gold and the Cape of Velocity (25 000 against 20 000): the offer, the pair shown with 0 and 0, Trade disabled."
+
+[[window]]
+id = "black-pair-wood"
+situation = "market-black"
+step = "up"
+inputs = ["click:take:0", "click:give:0"]
+differing = 0
+why = "The entry first, then wood (40 against 20): the pair shown with 0 and 0, Trade disabled."
+
+[[window]]
+id = "black-pair-again"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:6", "click:take:0", "click:take:0"]
+differing = 0
+why = "The same entry again: nothing."
+
+[[window]]
+id = "black-trade"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:6", "click:take:0", "click:trade"]
+differing = 0
+why = "The Greaves bought for 5 000 gold: the entry emptied (its picture and label hidden), the picks cleared, the bargain 163, the gold 15 000."
+
+[[window]]
+id = "black-sold-hover"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:6", "click:take:0", "click:trade", "hover:take:0"]
+pointer = "keep"
+differing = 0
+why = "The sold entry's place: its frame takes no mouse, the line empty."
+
+[[window]]
+id = "black-sold-given"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:6", "click:take:0", "click:trade", "click:give:6"]
+differing = 0
+why = "After the purchase gold again: the labels but the sold entry's, the bargain kept."
+
+[[window]]
+id = "black-sold-click"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:6", "click:take:0", "click:trade", "click:take:0"]
+differing = 0
+why = "A press on the sold entry: nothing (no frame drawn, no pick)."
+
+[[window]]
+id = "black-press-trade"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:6", "click:take:0", "press:trade"]
+differing = 0
+why = "Trade held down: its pressed frame (the sample at the press)."
+
+[[window]]
+id = "black-press-disabled"
+situation = "market-black"
+step = "up"
+inputs = ["press:trade"]
+differing = 0
+why = "Trade disabled held: nothing."
+
+[[window]]
+id = "black-rpress-entry"
+situation = "market-black"
+step = "up"
+inputs = ["rpress:take:3"]
+differing = 0
+why = "The right button held on the Rib Cage: its box (artifact_box 0x4D9A00: the description at y 28, centred across) held over the window."
+
+[[window]]
+id = "black-rpress-give"
+situation = "market-black"
+step = "up"
+inputs = ["rpress:give:0"]
+differing = 0
+why = "The right button held on a resource: nothing."
+
+[[window]]
+id = "black-rpress-trade"
+situation = "market-black"
+step = "up"
+inputs = ["rpress:trade"]
+differing = 0
+why = "The right button held on Trade: nothing (no right-click text)."
+
+[[window]]
+id = "black-backpack"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:6", "click:take:0", "click:trade", "click:give:6", "click:take:4", "click:trade"]
+differing = 0
+why = "The Greaves, then the Boots of Speed (15 000: the gold to 0): two entries sold."
+
+[[window]]
+id = "black-leave-ok"
+situation = "market-black"
+step = "up"
+inputs = ["click:ok"]
+closed = true
+why = "OK: the window closed, nothing changed."
+
+[[window]]
+id = "black-leave-enter"
+situation = "market-black"
+step = "up"
+inputs = ["key:enter"]
+closed = true
+why = "Enter: OK's."
+
+[[window]]
+id = "black-leave-escape"
+situation = "market-black"
+step = "up"
+inputs = ["key:escape"]
+closed = true
+why = "Escape: OK's."
+
+[[window]]
+id = "black-bought-closed"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:6", "click:take:0", "click:trade", "click:ok"]
+closed = true
+why = "The Greaves bought for 5 000 gold, then OK: worn on the feet (the hero's artifacts after)."
+
+[[window]]
+id = "black-backpack-closed"
+situation = "market-black"
+step = "up"
+inputs = ["click:give:6", "click:take:0", "click:trade", "click:give:6", "click:take:4", "click:trade", "key:escape"]
+closed = true
+why = "The Greaves (worn), then the Boots of Speed (the feet taken: into the backpack), then Escape: 0 gold."
