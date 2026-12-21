@@ -2540,3 +2540,482 @@ wire and the server (`h3-protocol`, `h3-server`, the server lane's); 4 the clien
   attack, no battle hosted, the result window over the map (the journal: Red's unnumbered battle
   commands, the host's). Both records the server's. And the hot seat under Xvfb (`play` on
   `seq-battle-won`'s map with Quick Combat on).
+
+### 8.40 The original's network entry read (M8 T7a, 2026-12-21)
+
+Read from `Heroes3.exe` for the network entry's build against `h3-server` (§8.1's survey
+deepened): Multiplayer → TCP/IP's stage 2, Search, Join, Host, the scenario screen in a network
+game and Begin's transfer. Every function *read* whole unless marked; the human player's paths
+followed, Modem's and Direct Connect's (the serial link's) only named. Positions are the
+dialog's own unless said; texts are cited by record (GENRLTXT, `Help.txt`), never quoted. The
+DirectPlay calls are named by the interface's vtable offsets: the wrapper (Remote.cpp's
+"network manager", `network_manager_pointer` 0x69D808) creates CLSID_DirectPlay with
+IID_IDirectPlay4A and the lobby with IID_IDirectPlayLobby3A (`dplay_create` 0x498A60, the GUIDs
+read as data), and every game path goes through its vtable `network_manager_vtable` 0x640D04
+(its slots in the map).
+
+- **The network layer** (all *read* whole unless marked):
+  - `network_open` 0x554410 (the type, the name): `network_connection_type` 0x69D804 the type,
+    `local_slot` 0x69D608 reset, the name copied (unbounded) into `network_default_name`
+    0x698817 and the local slot, the settings saved, `network_game` 0x69954C set. No DirectPlay
+    call.
+  - `network_connect` 0x5556E0 (an address or none): `network_manager_create` 0x5555B0 (0xF4
+    bytes once; `dplay_create`; the application's GUID stored by its +0x78), a DirectPlay address
+    for `game_type`'s service provider (TCP/IP `dplay_tcpip_address` 0x498D80, *inferred*: the
+    connections enumerated, the lobby's CreateCompoundAddress (+0x38)), then **InitializeConnection**
+    (`dplay_initialize_connection` 0x496D70, IDirectPlay4 +0x98). A failure to build the manager
+    or the address ends the program (`game_shutdown` with DirectPlay's error text and Remote.cpp's
+    line), once; an InitializeConnection failure answers false.
+  - `network_close` 0x5544B0: the connection type and `game_type` cleared, the screen chat's 20
+    lines emptied; in a network game **DestroyPlayer** (+0x24) of the local player when it has
+    one, **Close** (+0x10), the manager deleted, `network_game` cleared, the local slot reset.
+  - Sending: `network_send_to` 0x554560 (a DirectPlay player id, 0 for everyone) writes the
+    sender's colour (+0) and slot (+4), compresses on request and sends (**Send**, +0x68, through
+    the wrapper's +0x80, *inferred*); `network_message_init` 0x4F2930 the header (+8 the type, +0xC
+    the size). A message's fields start at +0x14.
+  - DirectPlay's system messages (`dplay_system_message` 0x497910, read at its dispatch) become
+    local messages: DESTROYPLAYERORGROUP → **1014** (`network_player_destroyed` 0x552920), HOST
+    (this machine the new host) → **1015** (`network_host_migrated` 0x552530), SESSIONLOST →
+    **1076** (`network_session_lost` 0x552740); those three *inferred* past their queueing.
+- **TCP/IP, stage 2** (`multiplayer_tcp_start` 0x5113F0): after `multiplayer_stage_sessions`,
+  `game_type` 2, `network_open` (2, the name edit's text) and `network_connect` with no address;
+  a failure: GENRLTXT 459 in an OK box and the dialog closed with 0x7801 (E27 §2.6). Else the
+  refresh period +0x68 set: **GetCaps** (+0x38, `dplay_caps` 0x4987A0)'s timeout + 100 ms, then
+  1000 ms under TCP/IP whatever it said; Host, Join and Search shown, Search enabled, Join
+  disabled. The machine's address (`multiplayer_local_address` 0x5112E0: Winsock, a UDP socket
+  bound to port 2000, the host name's first address) shown when found, by a new text item 126 at
+  (0, 16, 454, 50), `bigfont.fnt` colour 1 centred at the top, GENRLTXT 460 formatted with it;
+  without it (port 2000 taken, no address) no item 126. Then the list emptied and enumerated:
+  **EnumSessions** (+0x34, `dplay_sessions_enumerate` 0x497440) with flags 0x52 (all, the
+  password ones, asynchronous) and the period as timeout; each session a record of 0x10C bytes
+  (`dplay_session_record_add` 0x4977C0: +0 the flags, +4 the instance's GUID, +0x24 the maximum,
+  +0x28 the current players, +0x2C the session's name).
+- **The list and its refresh** (`multiplayer_session_list_draw` 0x50F0F0, `multiplayer_dialog_proc`
+  0x50F940):
+  - Every 1000 ms (TCP/IP) the list is emptied and enumerated again, the bar's range count − 12,
+    the list redrawn; the selection (+0x58, an index) and the top row are kept, so a reordered
+    list moves the selection to another session.
+  - A row (12 at most from the top, drawn on the screen, not as items; the items 110 to 121 are
+    only the click areas): `muGstat.def` frame at (18, 112 + 25 *i*): **0** a closed session
+    (DPSESSION_NEWPLAYERSDISABLED or JOINDISABLED, or full), **2** one asking a password
+    (PASSWORDREQUIRED), **1** an open one; the session's name (the DirectPlay name before the byte
+    0xFA) at (43, …, 128, 22), the host's name (after it) at (173, …, 128, 22) under the headings
+    GENRLTXT 41 and 42, the current players at (304, …, 30, 22); `smalfont`, centred both ways,
+    colour 5 on the selected row, else 1.
+  - A row's press selects top + (id − 110) when it exists, whatever its state.
+  - The buttons: nothing without a name typed (item 125); Host enabled with a name; Join with a
+    name and a selected row that is not closed; in stage 1 the connection buttons with a name
+    (Online untouched).
+- **Search** (`multiplayer_search` 0x511660; item 109, TCP/IP only): the Host dialog's layout
+  built inline (below): GENRLTXT 179 over the address edit 501 (`Help.txt` 565), GENRLTXT 462
+  over the password edit 502 (`Help.txt` 563); OK disabled until an address is typed
+  (`multiplayer_host_dialog_check` 0x510980). Cancel: nothing, stage 2 stays. OK: the network
+  closed and opened again for the typed address (`multiplayer_network_reopen` 0x50FBC0:
+  InitializeConnection with it), a failure GENRLTXT 459; the busy cursor; **EnumSessions**
+  synchronously (5000 ms, flags 0x42); none found: GENRLTXT 463 and the network reopened without
+  an address; else the **first** session found joined (`multiplayer_session_join` 0x50FA10:
+  **Open** with DPOPEN_JOIN, then **CreatePlayer**) **with no password**: the typed password is
+  never read; a failure GENRLTXT 456 then a second box with DirectPlay's error text
+  (`dplay_error_text` 0x497C50), the network reopened. Success closes the Multiplayer dialog:
+  New Game's scenario screen as a guest.
+- **Join** (`multiplayer_join` 0x510F40; item 108): the window's result 0x7802 first; the name
+  copied into `network_default_name`; the selected session (none: nothing); its name split at
+  0xFA. A session asking a password: the Host dialog (`multiplayer_host_dialog` 0x510060) with its
+  first edit **disabled** and holding the session's name, its labels `Help.txt` 564's hint and
+  GENRLTXT 454, the password edit focused; Cancel: nothing (stage 2 stays). Then **Open**
+  (`dplay_session_join` 0x496E60: DPOPEN_JOIN, the session's instance GUID, the password or none;
+  the host flag cleared; GetCaps) and **CreatePlayer** (`dplay_player_create` 0x496FC0: the name,
+  the edition as the player's 4-byte data) into the local slot. A failure: GENRLTXT 456, or 458
+  when Open answered DPERR_INVALIDPASSWORD; stage 2 stays (E27 §2.6's "back to stage 1" holds
+  only for Modem and Direct Connect, +0xC0). Success: the refresh stopped (+0x64 0), the dialog
+  closed: the scenario screen as a guest. The session's full or closed state
+  (`multiplayer_session_closed` 0x5112C0) is computed and ignored: Join on a closed row is only
+  prevented by the button's state.
+- **Host** (`multiplayer_host` 0x50FDA0; item 107): under IPX or TCP/IP the name copied, the Host
+  dialog with GENRLTXT 453 in its name edit, `Help.txt` 564's hint over it and GENRLTXT 454 over
+  the password; the edits' hints `Help.txt` 562 and 563. Cancel: nothing. OK (refused while the
+  name edit is empty): `multiplayer_session_create` 0x50FAB0: the DirectPlay session name is the
+  typed name, 0xFA and the player's name; **Open** (`dplay_session_create` 0x496DB0: DPOPEN_CREATE,
+  8 players at most, the password or none, flags MIGRATEHOST and KEEPALIVE (`network_keepalive_flag`
+  0x681628), DIRECTPLAYPROTOCOL except under TCP/IP; the host flag +0x56 set; GetCaps), then
+  **CreatePlayer** as Join's, then (TCP/IP) the host's own address read (`dplay_player_address`
+  0x499C60: GetPlayerAddress, the lobby's EnumAddress, DPAID_INet) into the dialog's +0x6C (no
+  reader found). A failure that is not a Cancel closes the whole Multiplayer dialog with 0x7801
+  and the network. Success closes it: the scenario screen as the host. Modem's Host
+  (GENRLTXT 448, 449) and Direct Connect's (`multiplayer_serial_host` 0x50FC50, *inferred*) not
+  read further.
+- **The Host dialog** (`multiplayer_host_dialog` 0x510060, also Join's password and Search's
+  copy): (284, 194, 232, 212), flags 0x12, vtable 0x6400F4 (the default procedure; the commands
+  `multiplayer_host_dialog_click` 0x5108F0: 505 closes with 0x7802 unless the first edit is shown
+  and empty, 506 with 0x7801). Items: 500 `MuDialog.pcx` (0, 0, 232, 212) flags 0x800; 501 and 502
+  edits (`multiplayer_edit_create` 0x510760) at (17, 66, 198, 23) and (17, 115, 198, 23),
+  `smalfont` colour 4, room 20 (19 characters), a ring (`multiplayer_edit_key` 0x50DE50: Tab,
+  Enter, Down to the other, Shift+Tab and Up back); two labels (no id) at (17, 43, 198, 18) and
+  (17, 92, 198, 18), `smalfont` colour 4 centred; 505 OK `mubchck.def` (26, 143, 64, 32) Enter,
+  `Help.txt` 560; 506 Cancel `mubcanc.def` (142, 143, 64, 32) Escape, `Help.txt` 561; 507 the
+  status line (8, 186, 216, 18) `smalfont` colour 1 centred, background 0x20; the first edit
+  focused. The hints are `multiplayer_dialog_hints` 0x6A7750 (`Help.txt` 558 to 565).
+- **The scenario screen in a network game** (`scenario_dialog_create` 0x579960's network items,
+  `scenario_network_message` 0x5887A0 read whole, its handlers as the map marks them):
+  - *Host or guest:* the wrapper's host flag (`dplay_is_host` 0x496CB0, +0x90). The host's screen
+    is the single one's; it builds the list from its own folders. A guest's opening
+    (`scenario_slots_new` 0x57F740): `game_reset`, its list never read locally (+0x1864 set),
+    **1040** to everyone (its slot: id, name, edition; and the product version, the executable's
+    `ProductVersion` resource at +0x1874), then **EnumPlayers** (+0x30) and **GetPlayerData**
+    (+0x50) for each player already there, each added as a slot (with the local edition, not the
+    player's data).
+  - *A new player* (**1040**, `scenario_new_player` 0x589FA0): every machine adds the slot and
+    puts GENRLTXT 526 with the name in the chat (`playcome.wav`, the sound ledger's row); the host
+    first compares versions (`scenario_version_compatible` 0x589D30, *inferred*) and refuses with
+    **1046** (its version and GENRLTXT 666; the guest: `scenario_version_refused` 0x58DF50, the
+    network closed, a box with both versions, the screen closed); else it starts a **player
+    transfer** (`scenario_player_transfer_begin` 0x58A280), gives the new slot the first colour a
+    human may play when the advanced options are shown, and sends **1039** (all sixteen records)
+    to everyone.
+  - *The guest's wait* (GENRLTXT 510): while +0x1834 is clear a guest's screen draws only that
+    text at (433, 46, 210, 23) (`smalfont` colour 4, centred in the height; `scenario_dialog_redraw`
+    0x584550), no panel, and handles only 1000, 1004, 1014, 1015, 1023 to 1025, 1030, 1039, 1041,
+    1045 to 1048, 1076 and 1082 to 1084. +0x186C (headers arriving) also blocks the chat button
+    and 1039's redraw.
+  - *The transfers* ("the transfers that block the columns"): eight slots (+0x388), stepped at
+    each pass of `scenario_dialog_proc` 0x587D00, deleted once confirmed; while any exists the
+    columns' presses (190 to 195, `scenario_sort_click` 0x5870FA) do nothing. Two kinds
+    (`scenario_transfer_vtables` 0x641D38):
+    - a **player transfer** to a new guest: **1024** (`scenario_player_transfer_start` 0x5789F0:
+      the host's list count, its load mode, its version; the guest: `scenario_host_list_received`
+      0x58A440 checks the version too: a mismatch closes the network and shows both versions in
+      a box, nothing sent; else it enters the wait and sizes its list), then every 75 ms up to five **1030** digests (the list, the index, the file's name and
+      a part of the header: `scenario_list_transfer_step` 0x577DE0's shape), the requested headers
+      as **1023** (`scenario_headers_send` 0x578010: the whole record and its map's data,
+      compressed), then **1041**; the guest (`scenario_header_digest` 0x589710) reads the named
+      file from its own `maps`, `games` or `random_maps` folder and keeps its own header when it
+      matches, else asks with **1029** (`scenario_header_request_queue` 0x5892B0 on the host);
+      at 1041 it asks again for any missing (`scenario_headers_missing` 0x5895C0) or confirms
+      with **1042** (`scenario_transfer_confirmed` 0x589270); the confirmation
+      (`scenario_player_transfer_done` 0x5795A0, *read in outline*) sends **1025** (the list
+      complete: the wait ends, the list's bar and the selected map into the game), **1032** (the
+      filter), **1027** (the selection and the top), **1026** (the setup), **1043** for the host's
+      shown panel (129, 128 or 130), then the computer records and the guest's hero (*not read in
+      detail*).
+    - a **list transfer** when a guest's list toggle needs the random maps' list (sent as **1084**
+      by `scenario_list_toggle` 0x580A70 instead of building it): **1083** (the count;
+      `scenario_random_list_received` 0x58A780 starts the wait), then as above, its confirmation
+      (`scenario_list_transfer_done` 0x578930) 1025, 1032, 1027.
+  - *The host's relays* (`scenario_host_click_relay` 0x586616): on the host, before doing it, a
+    press on 107 to 111 (the difficulty), 128 to 130 (the panels), 207 to 214 (the handicaps), 287
+    to 295, 297 to 315, 317 to 324, 326 to 329 and 331 to 335 (the random map's players, teams,
+    computer players and teams, water, monsters, the list button) goes as **1043** (the id) to
+    everyone; a guest does the same press with the network flag (`scenario_dialog_click`'s third
+    argument). Not relayed: the random map's size and levels (281 to 285), the rows' arrows, the
+    flags, the list's rows, columns and filters (they have messages of their own) and Begin.
+  - *A guest's own controls:* disabled for a guest (`scenario_buttons_show` 0x57FB90,
+    `scenario_advanced_toggle` 0x581100, `scenario_list_toggle`): Begin (186), the difficulty (107
+    to 111), the three panel buttons (128 to 130), the list's rows, bar, filters and columns, the
+    turn duration's bar (338), every colour's flag and every handicap. A guest's flag press does
+    nothing (`scenario_flag_click` 0x58B790) and its handicap press does nothing unless relayed.
+    **What a guest may change:** its own row's **town** (`scenario_town_choosable` 0x58CEB0: the
+    local record only) — changed at once and sent as **1044** (the colour, the town) to everyone,
+    the host not consulted; its own **bonus** — at once, **1037** (the colour, the bonus) to
+    everyone; its own **hero** — **1035** (−1 or 1, no colour) to everyone, done only by the host
+    (the sender's record by its slot, when it holds a colour: `scenario_hero_step`), which sends
+    **1036** (the colour, the hero) to everyone; the **chat** (below); the chat's show and hide
+    (131).
+  - *What only the host may do:* choose the map (**1027**, `scenario_select`, with **1039**), the
+    sort (**1031**: the key and the direction) and the filter (**1032**), the difficulty and the
+    turn duration (**1026**, the setup block: game +0x1F6A0's 0x1CC bytes with the random choice
+    and the random map's eight choices; `scenario_setup_received` 0x589C60), the colours
+    (`hot_seat_colour_cycle` 0x577AE0 then **1039**), the handicaps and the panels (1043), the
+    computer rows' towns and bonuses (1044, 1037), Begin.
+  - *The records* (**1039**, 0x7D4 bytes: eight human records then eight computer ones, 0x7C each;
+    `scenario_players_received` 0x58BA40): every human record's colour cleared, then each received
+    one copied over its slot's, the computer ones whole, the handicap captions set, the lists and
+    flags redrawn. Sent by the host at a new player, a flag's change, a selection, the advanced
+    options' opening, the random map's info and Begin.
+  - *The host's map's edition check* (`scenario_advanced_toggle`): the slots' version
+    (`scenario_version_highest` 0x58EA00: the highest format every slot's edition can play) below
+    the selected map's format (SoD 2, AB 1, RoE 0): the host gets GENRLTXT 745 with 746 or 747 and
+    the advanced options stay closed (a save: 744); a guest's relayed opening stays closed
+    silently. The list itself keeps maps for at least two humans (`scenario_list_two_humans`).
+  - *The chat* (items, network only, not the save mode): 179 the lines (416, 131, 315, 128),
+    `smalfont` colour 13, at the bottom; 336 its bar (733, 133, 16, 126), blue; 389 `selslide.pcx`
+    (730, 133, 19, 126) behind it; 180 the edit (415, 259, 334, 16), 127 characters, `smalfont`
+    colour 4 on `ircentry.pcx`; 181 `CHATPLUG.pcx` (412, 282, 340, 114); two name columns (id 182)
+    at (419, 287, 156, 103) and (584, 287, 156, 103), `smalfont` colour 1, the human records'
+    names 0 to 3 and 4 to 7 (`scenario_player_names_draw` 0x58C960). 131 shows or hides them
+    (`scenario_chat_show` 0x58CA80, `scenario_chat_hide` 0x58CBF0, *inferred*). A typed line
+    (`scenario_chat_line` 0x57CC00): GENRLTXT 73 alone sends **1047** (a ping: the clock; any
+    machine answers **1048**, shown as a line with the round trip); else the line shown with the
+    local name and sent as **1004** (the text) to everyone, shown there with the sender's
+    record's name (`chat.wav`).
+  - *Leaving:* **1014** (a player destroyed): its slot's record cleared (`scenario_slot_remove`
+    0x577C90), the version recomputed, its transfers deleted, GENRLTXT 527 with its name
+    (`playexit.wav`). **1015** (this machine the new host): without the CD (`cd_notice`) the
+    network closed, GENRLTXT 655, the screen closed; else `scenario_list_reread` 0x58B120:
+    GENRLTXT 471 in the chat, **1038** (its slot) to everyone, a player transfer to each other
+    slot, the list read from its own folders; the guests (**1038**, `scenario_new_host` 0x58B510)
+    re-enter the wait, GENRLTXT 529 with the new host's name. **1076** (the session lost):
+    GENRLTXT 329 and `game_shutdown` (the program ends). Back (188) closes the network.
+- **Begin in a network game** (the host):
+  - With a random map: **1082** to everyone before the generation (`scenario_begin_random_notice`
+    0x58BD19); the guests' wait dialog (below) with GENRLTXT 731.
+  - `scenario_begin_tail` 0x58BFC0's checks (GENRLTXT 530, 531, 83: fewer than two human records
+    holding a colour), the busy cursor, the session closed to newcomers (`scenario_begin_session_close`
+    0x58C22A: **GetSessionDesc** +0x58, flags NEWPLAYERSDISABLED and JOINDISABLED, **SetSessionDesc**
+    +0x7C; it shows closed, frame 0, in the lists), the loading screen.
+  - `new_game_start` 0x58C570: the turn timer's limit, `scenario_dialog_begin` 0x588330, **1045**
+    to everyone (the guests' wait dialog with GENRLTXT 534), the game reset and loaded from the
+    map, **1028** (the new game's header, serialized), **1039**, then `network_game_send` 0x4CAFD0
+    to everyone with the corner progress.
+  - The guests' wait dialog (vtable `scenario_wait_vtable` 0x641CF8, the level-up wait's look:
+    §8.38, a random creature (0 to 111, not the Devils) walking, the text in `medium_font`): its
+    procedure
+    (`scenario_wait_proc` 0x5891B0) closes at the host's next message, which the screen then
+    handles (1028: `game_reset` and the header; then 1039; then 1000). A message from another
+    guest meanwhile is dropped.
+  - **The transfer's look** (`network_game_send`, `network_game_receive` 0x4CBD40: *read for the
+    dialog only*): status GENRLTXT 99 (sending) or 100 (receiving); the terrain music asked
+    (the sound ledger's rows, *later*); the save written to DATA's RMT file and compared with
+    `data\orig.dat`; **1000** (the start; its +0x20 the progress kind) to the receivers; then a
+    160 × 160 window at **(622, 403)** (the screen's lower right; `progress_place` 0x557460)
+    holding the **`ProgressBar` clip (63)** at frame share × 20 and, over it, GENRLTXT 99 or 100
+    and the percentage on a second line (`medium_font`, colour 1, centred; `progress_step`
+    0x5574B0); blocks of 996 bytes (**1001**), the end (**1003**), the receivers' resend requests
+    (**1002**) until each confirms; a timeout GENRLTXT 82 (retry or not); a drop
+    `network_player_drop` 0x556430. With the other kind (later turns' transfers) a centred network
+    text dialog holds the clip instead. The guest (**1000**, `network_game_join` 0x589B20): a
+    guest whose record holds no colour: the network closed, GENRLTXT 525, the screen closed; else
+    the loading screen, `scenario_dialog_begin`(0), the same corner window receiving, the game
+    loaded (and kept as `orig.dat`, the next transfers' base), the viewing player its colour;
+    a failure GENRLTXT 329 and the program's end.
+- **DirectPlay's calls by path** (for the Wine probe; IDirectPlay4A's offsets, the lobby's
+  IDirectPlayLobby3A):
+  - *TCP/IP's press:* CoCreateInstance (DirectPlay, then the lobby) once; the TCP/IP service
+    provider's compound address (EnumConnections, CreateCompoundAddress, *inferred*) with no
+    address; **InitializeConnection** (+0x98); **GetCaps** (+0x38); **EnumSessions** (+0x34, flags
+    0x52: DPENUMSESSIONS_ALL, ASYNC, PASSWORDREQUIRED; 1000 ms) at once and every second. Plain
+    Winsock for item 126 (a UDP socket on port 2000, gethostname, gethostbyname, inet_ntoa).
+  - *Host:* **Open** (+0x60, DPOPEN_CREATE; DPSESSIONDESC2: MIGRATEHOST, KEEPALIVE, 8 players,
+    the name and 0xFA and the player's name, the password), GetCaps, **CreatePlayer** (+0x18, the
+    edition as data), then GetPlayerAddress (+0x48) and the lobby's EnumAddress for DPAID_INet.
+  - *Join:* **Open** (+0x60, DPOPEN_JOIN, the instance GUID, the password), GetCaps,
+    **CreatePlayer**.
+  - *Search:* the whole connection closed (**DestroyPlayer** +0x24 when a player exists, **Close**
+    +0x10, Release) and made again with the typed address, then **EnumSessions** synchronously
+    (5000 ms, flags 0x42), **Open** (DPOPEN_JOIN, no password), **CreatePlayer**.
+  - *Cancel in stage 2, Back in the scenario screen:* DestroyPlayer, Close.
+  - *The scenario screen:* **Receive** (+0x64, *inferred*) at each pass, **Send** (+0x68,
+    *inferred*) for every message above; a guest's opening **EnumPlayers** (+0x30) and
+    **GetPlayerData** (+0x50); the system messages DESTROYPLAYERORGROUP, HOST and SESSIONLOST
+    used; Begin **GetSessionDesc** (+0x58) and **SetSessionDesc** (+0x7C).
+  - So a probe needs Wine's DirectPlay to create a TCP/IP session (Open with CREATE) and a second
+    instance to see it (EnumSessions) and join it; the screens before that (stage 2, Search's and
+    Host's dialogs) need only InitializeConnection to succeed.
+- **Not read:** the block protocol of `network_game_send` and `network_game_receive` (1001 to
+  1003); the headers' serialization (`scenario_headers_send`'s builders 0x512C50, 0x578440,
+  0x512C80) and `scenario_header_received` 0x58AA40's unpacking; the version table
+  (`scenario_version_compatible`); the chat's show and hide; Modem's and Direct Connect's paths;
+  `network_receive` 0x553040 and the send's internals; the player transfer's step and done past
+  their messages; the address builders other than TCP/IP's.
+
+#### For the build
+
+The client's shell builds these against `h3-server`'s lobby (§8.1's mapping; the scenario
+screen's re-application decided at M8 T0). *Provisional* until the tasks that build them.
+
+**Stage 2 under TCP/IP** (the Multiplayer dialog of E27 §2.6, already built for stage 1):
+
+| Item | Rectangle (dialog's) | Font, colour | Text | Sound | The server replaces |
+|---|---|---|---|---|---|
+| 126 the address | (0, 16, 454, 50) | `bigfont`, 1, centred at the top | GENRLTXT 460 with the address | none | the server's address the client dials (or none: the item absent) |
+| rows (110 to 121) | (18, 112 + 25 *i*, 317, 22) | the items only take the press; the row is drawn on the screen | — | none | the server's games waiting (`Games`, `MapGameInfo`) |
+| a row's mark | `muGstat.def` 23 × 23 at (18, 112 + 25 *i*) | — | frame 0 closed or full, 1 open, 2 password | — | a game's state (seats free, started; a password: none on our server, so 0 or 1) |
+| a row's texts | (43, …, 128, 22), (173, …, 128, 22), (304, …, 30, 22) | `smalfont`, 5 selected else 1, centred | the session's name, the host's name, the current players | — | the game's name, its host's name, its seats taken |
+| 107 Host, 108 Join, 109 Search | E27 §2.6 | — | — | `button.wav` (the DEF's) | create a game, take a seat, dial an address |
+
+The refresh: once a second the list asked again (the selection kept by its index: ours by the
+game's id). Join enabled only with a name and an open selected row; Host with a name.
+
+**The Host dialog** (Host; Join's password; Search's copy), (284, 194, 232, 212):
+
+| Id | Item | Rectangle | Font, colour | Text, hint | The server replaces |
+|---|---|---|---|---|---|
+| 500 | `MuDialog.pcx` | (0, 0, 232, 212) | — | — | — |
+| — | label 1 | (17, 43, 198, 18) | `smalfont` 4, centred | Host and Join: `Help.txt` 564's hint; Search: GENRLTXT 179 | — |
+| 501 | edit 1 (19 characters) | (17, 66, 198, 23) | `smalfont` 4 | Host: GENRLTXT 453 at the open, hint 562; Join: the session's name, disabled; Search: empty, hint 565 | the game's name; Search: the server's address |
+| — | label 2 | (17, 92, 198, 18) | `smalfont` 4, centred | GENRLTXT 454 (Search: 462) | — |
+| 502 | edit 2 (19 characters) | (17, 115, 198, 23) | `smalfont` 4 | empty, hint 563 | no counterpart (a seat's token, an account): shown, its text unused, as Search's already is |
+| 505 | OK `mubchck.def` | (26, 143, 64, 32) | — | `Help.txt` 560; Enter; refused while edit 1 is empty (Search: disabled) | — |
+| 506 | Cancel `mubcanc.def` | (142, 143, 64, 32) | — | `Help.txt` 561; Escape | — |
+| 507 | status line | (8, 186, 216, 18) | `smalfont` 1, centred, background 0x20 | the hovered item's hint | — |
+
+Edits ring: Tab, Enter and Down to the other, Shift+Tab and Up back. Sounds: the DEF buttons'
+`button.wav`. The failures' boxes (OK, `message_box` style 1): GENRLTXT 459 (no connection),
+463 (Search: nothing there), 456 (a join refused, Search adds the error's text), 458 (a wrong
+password: none on our server).
+
+**The scenario screen as a guest:** the single screen (E27) with, for a guest, Begin, the
+difficulty, the panel buttons 128 to 130, the list's rows, bar, filters and columns, the turn
+duration's bar, the flags and the handicaps disabled; the panels opened and closed by the host's
+1043; until the list arrives only GENRLTXT 510 at (433, 46, 210, 23) (`smalfont` 4). The chat
+(network only):
+
+| Id | Item | Rectangle (screen) | Font, colour | Notes |
+|---|---|---|---|---|
+| 131 | the chat button | E27's | — | shows or hides the items below; nothing while headers arrive |
+| 179 | the lines | (416, 131, 315, 128) | `smalfont` 13, at the bottom | the screen chat (`chat.wav` a line, `playcome.wav` an arrival, `playexit.wav` a departure) |
+| 336 | its bar | (733, 133, 16, 126) | blue | on `selslide.pcx` 389 (730, 133, 19, 126) |
+| 180 | the edit | (415, 259, 334, 16) | `smalfont` 4 on `ircentry.pcx` | 127 characters; Enter sends |
+| 181 | `CHATPLUG.pcx` | (412, 282, 340, 114) | — | the names' panel |
+| 182 | two name columns | (419, 287, 156, 103), (584, 287, 156, 103) | `smalfont` 1 | the human records' names, 0 to 3 and 4 to 7 |
+
+**The waits and Begin:** the wait dialog (1045 with GENRLTXT 534, 1082 with 731): §8.38's level-up
+wait's look (a creature walking, `medium_font`), closed by the host's next message; the transfer's
+corner window (622, 403, 160, 160): `ProgressBar` (clip 63) at frame share × 20 and GENRLTXT 99
+or 100 with the percentage (`medium_font` 1, centred), over the loading screen; the terrain music
+(the ledger's *later* rows). On our server the save's transfer is the seat's `GameSnapshot`; the
+window shows its download's share.
+
+**What the setup phase must carry** (the original's messages; *Sender*: H the host, G a guest,
+A any; on our server the host's role is the server's and every request is validated there):
+
+| Message | Sender | Carries | Who may send | Effect |
+|---|---|---|---|---|
+| 1040 a new player | G (at its opening, to all) | its slot (id, name, edition), its product version | a joining machine | every machine adds the slot and shows GENRLTXT 526; the host checks the version (1046), assigns a free colour when the advanced options are shown, starts its transfer, sends 1039 |
+| 1046 refused | H → G | both versions, GENRLTXT 666 | H at a version mismatch (a guest finding one at 1024 only closes) | the guest closes the network and its screen |
+| 1024 the host's list | H → new G | list count, load mode, version | H | the guest's wait (GENRLTXT 510) begins, its list sized |
+| 1084, 1083 the random maps' list | G → H, H → G | none; the count | G when its list toggle needs it; H | a list transfer; the guest waits |
+| 1030 a digest | H → G | list, index, file name, a header's part | H | the guest uses its own file's header or asks 1029 |
+| 1029 a request | G → H | list, index | G | the host queues the header |
+| 1023 a header | H → G | the record (0xCA4 bytes) and its map's data, compressed | H | the guest's list entry filled |
+| 1041, 1042 confirmation | H → G, G → H | none | H, G | the guest re-asks what is missing or confirms; the host's done step |
+| 1025 the list complete | H → G | none | H | the wait ends; the list shown, its selection into the game |
+| 1027 the selection | H → all | the selected index, the top | H | the guests select the same map |
+| 1031 the sort, 1032 the filter | H → all | the key and direction; the size | H | the guests sort or filter alike |
+| 1026 the setup | H → all | game +0x1F6A0's 0x1CC bytes (difficulty, turn duration, handicaps…), the random choice, the random map's 8 choices | H (difficulty, duration, a new player's done) | applied whole, the duration's bar set, redrawn |
+| 1039 the records | H → all | 8 human records and 8 computer ones (0x7C each) | H (a new player, a colour's change, a selection, the advanced options, the random map, Begin) | the records replaced (the colours from them) |
+| 1043 a click | H → all | the item id | H | the guest does the same press (difficulty, panels, handicaps, random map's choices) |
+| 1044 a town | A → all | colour, town | the colour's owner (the host for a computer's) | applied at once, the hero Random; **not validated** by the original |
+| 1037 a bonus | A → all | colour, bonus | as 1044 | applied at once; not validated |
+| 1035 a hero arrow | G → all (the host acts) | −1 or 1 | G, for its own record | the host steps the sender's record's hero (it must hold a colour), sends 1036 |
+| 1036 a hero | H → all | colour, hero index | H | applied, the row drawn |
+| 1004 a chat line | A → all | the text (127 characters) | anyone | shown with the sender's name |
+| 1047, 1048 a ping | A → all, back to the sender | the sender's clock | anyone (GENRLTXT 73 typed) | the round trip shown |
+| 1014 a player gone | local (DirectPlay) | the player | — | its slot cleared, its transfers dropped, GENRLTXT 527 |
+| 1015, 1038 a new host | local; new H → all | its slot | — | the new host re-reads its list and restarts the transfers; the guests wait again, GENRLTXT 529 |
+| 1076 the session lost | local | — | — | GENRLTXT 329, the program ends |
+| 1082, 1045 the host's waits | H → all | none | H at Begin | the guests' wait dialog (GENRLTXT 731, 534) until the host's next message |
+| 1028 the header | H → all | the new game's map header, serialized | H at Begin | `game_reset` and the header |
+| 1000 the game | H → all | the save's transfer's start (its size, the progress kind at +0x20) | H at Begin and each turn | the guest without a colour leaves (GENRLTXT 525); else the save received and played |
+
+For our server: the setup phase's state is the 1039 records, the 1026 block and the selection
+(1027); a guest's requests are town (1044), bonus (1037), hero (1035) and chat, each checked by
+the server against the sender's own record (the original trusts 1044 and 1037 from anyone); the
+map's list and its headers (1023 to 1030, 1083, 1084) are the host's map's announcement and need
+no per-guest transfer when the server distributes what the guests may see (§8.1's answer).
+
+**Recordings (M8 T7a)** (2026-12-21; the harness's Wine 9.0, its built-in `dplayx` and `dpwsockx`;
+`clients/capture/shell/network.toml`, digests in `shell/kept/network.txt`, both runs identical):
+
+- *Recorded:* `net-host` (33 shots: stage 2 without and with a name, the Host dialog's hints,
+  popups, ring, password, OK disabled with an empty session name, Escape and Cancel, OK refused)
+  and `net-search` (25 shots: Search's dialog, OK disabled until an address, its hints and popups,
+  Escape and Cancel, 127.0.0.1 searched, GENRLTXT 463's box, its OK back to stage 2, Join with no
+  row). Stage 2's address masked as in `mp-tcp`; Search's OK is a `click-wait` (the synchronous
+  EnumSessions waits its 5 s in real time).
+- *Observed:* with a name typed, Host and Search are enabled and Join not (no row): `mp-tcp`'s
+  greyed Host and Join (E27 §6.2's note) come from its empty name edit, not from Wine. The Host
+  dialog's OK is *disabled* (not only refused) while its first edit is empty, as Search's; its
+  first edit holds GENRLTXT 453 again at each opening, Search's edits start empty; the password
+  shows in clear. A failed Open closes the Multiplayer dialog with no box (New Game's menu).
+- *What Wine 9.0 refuses* (`H3_WINEDEBUG=+dplay,+dpwsockx`, the game's `wine.log`):
+  InitializeConnection, GetCaps and the address work; `DPWSCB_EnumSessions ... stub` (no
+  session ever listed or found);
+  `DPWSCB_Open ... stub` then `Unable to open session: DPERR_UNSUPPORTED` (Host's OK); Receive
+  `DP_IF_Receive ... stub`. So the scenario screen as host or guest, the list with a session,
+  Join, the setup's messages and Begin's transfer cannot be shown here, with one instance or two.
+- *A newer Wine:* WineHQ's sources (wine-10.0, unchanged at 11.0) implement `dpwsockx`'s
+  EnumSessions, Open, CreatePlayer and SendEx (GetPlayerAddress answers DP_OK unfilled);
+  WineHQ's apt host is refused by the sandbox's proxy, so none was installed; Microsoft's native
+  DLLs are never used (a licence question).
+- *The hand kit* (`clients/out/win/m8-net/`, local: `m8-net.cmd`, `m8-net-notes.txt`): two
+  copies of `original-data\install` in the kit's folder (the transfer's `DATA\orig.dat` and RMT
+  files need one each; `shell-videos.vid` as VIDEO.VID for `ProgressBar`), two instances on one
+  PC over 127.0.0.1, full screen, Win+PrtScn in the notes' order, collected into `shots\` by the
+  list's names. Part 1 (`net-01` to `net-21`): the host's scenario screen and the chat's switch,
+  the advanced options, the guest's list with the session, the row selected, the guest's wait
+  (if caught) and scenario screen, the arrival's line, a difficulty relayed, the guest's town
+  relayed, a chat line both ways, Begin's sending, waiting and receiving windows (if caught),
+  both maps. Part 2 (`net-22` to `net-31`): the password's mark, Join's password dialog, a wrong
+  password, a guest's Back and its departure line, Search with a password (the refusal and
+  DirectPlay's error box), Search joining, the host's Back and the guest made host.
+
+### 8.41 The setup phase on the server: a proposal (M8 T7a, 2026-12-21)
+
+§8.40's messages mapped onto `h3-server`'s lobby, for T7b (`cross-lane` server and protocol, the
+server lane's review first) and the shell's tasks after it. *Provisional*: settled at T7b's start
+with MCL-Q113 to Q117's answers. The rule throughout: **the server holds the setup's state and
+plays the original's host's role of judge**; the host's client keeps the original's host's
+*choices* (the map, the colours, the difficulty and duration, the handicaps, the computer rows),
+the guests' requests go to the server, which checks each against the sender's own record and the
+map and tells everyone the result (the original trusts 1044 and 1037 from any machine: an exploit
+class here, so checked: §8.40's table, "not validated").
+
+- **Today's lobby** (`h3-protocol` `lobby.rs`, `wire/game/lobby.rs` `MapGameInfo`: the game, its
+  offer, clock, phase, open seats, seated players, spectators): a whole game is created with its
+  seats and computer colours fixed (`CreateMapGame`, `UploadMap { player, computers }`) and starts
+  when every human seat is held (`Phase::Waiting` → `Running`). No setup before that, no name, no
+  host's role after the creation, no Begin.
+- **The setup phase** (new): a game opened by its host with no map file yet and no seats
+  (`Phase::Setup`), listed with a name (the Host dialog's edit 1, GENRLTXT 453 by default), its
+  host's name and the slots taken (stage 2's row: §8.40's table; `muGstat` frame 1 open, 0 begun
+  or full). Its state is the original's three: **the records** (1039: eight human slots and eight
+  computer rows, each a colour or none, a town, a hero, a bonus, a handicap, a name), **the setup
+  block** (1026: the difficulty, the turn duration; the random map's choices when E14's generator
+  enters the shell, `CLT-STUB-*`'s later), **the selection** (1027: which of the host's maps;
+  MCL-Q113 for what the guests see of it). Every change is told to every slot as the whole state
+  (one message, the original's 1039 + 1026 + 1027 at once: the screen redraws from it), bounded.
+- **Joining** (1040 → the server): a client asks to join a game in setup by its id (stage 2's
+  Join, or Search's address then its game): it gets a slot (its name; no colour until the host
+  gives one, or the first free human colour when the advanced options are shown, as 1040's host
+  does) and the state; everyone is told the arrival (GENRLTXT 526, `playcome.wav`). The version
+  check (1046, 1024) is the protocol's own (the welcome's version and the content manifest of
+  ADR-0031 point 6): a mismatch never reaches the setup.
+- **The guests' requests**, each refused with no change unless the sender's own record holds a
+  colour and the map allows the choice (the engine's functions, as `h3-client`'s `begin.rs` builds
+  a `GameSetup`): **town** (1044: a faction the map's player may take, TWN-SET-001; the hero turns
+  Random), **bonus** (1037: GAM-BON-001's choices), **hero** (1035's step: the server steps the
+  record through `GameSetup::offer`'s heroes for the town, TWN-SET-006, and tells 1036's result).
+  Applied by the server and told to all: the guest's own screen shows its change at the server's
+  answer (one round trip) where the original's shows it at once (the look the same).
+- **The host's choices** (its client sends, the server checks the sender is the host): the colours
+  (the flags' cycle, 1039), the handicaps and the computer rows' towns and bonuses (1043's and
+  1044/1037's host part), the difficulty and the turn duration (1026), the selection (1027, 1031,
+  1032: the list's look on the guests, MCL-Q113). The panels' presses (1043 for 128 to 130) are
+  the host's screen's state, told so the guests' panels open and close with it.
+- **The chat** (1004): the game's chat (§8.29: `ClientMessage::Say`, `ServerMessage::Said`) in the setup phase, the slots its
+  audience; the ping (1047, GENRLTXT 73) the client's own round trip over the protocol's `Ping`.
+- **Leaving:** a guest's slot cleared and told (1014: GENRLTXT 527, `playexit.wav`); the host's
+  (1015: MCL-Q114). A dropped connection is a leaving (the setup holds no seat token yet).
+- **Begin** (the host's, 1082/1045/1028/1039/1000): the server checks the original's conditions
+  (at least two human records with a colour, GENRLTXT 530, 531, 83; every human colour held by a
+  connected slot), then the map: the host's selected file uploaded through `UploadMap`'s pieces
+  (its bounds and refusals, §8.6 to §8.8; under the setup's rules for hosts' maps) unless already
+  there, imported and checked against the selection the guests saw (MCL-Q113); the records made
+  the engine's `GameSetup` (the human flags, factions, heroes, bonuses, handicaps, the difficulty:
+  `begin.rs`'s steps, on the server); the game created and started at once, each slot holding a
+  colour seated with its token (`GameJoined`) and sent its `GameSnapshot` (the transfer's corner
+  window shows its download's share); a slot with no colour told and closed (GENRLTXT 525). The
+  guests' waits (1082 with 731, 1045 with 534) show from Begin's request to the snapshot.
+- **What stays as it is:** `CreateMapGame` and `UploadMap` with fixed seats (the tests, the kits,
+  the headless runners), the offers (ranked play), the whole game's wire after the start (T1 to
+  T6). A game in setup is never ranked and takes no spectators until it begins.
+- **Security** (`docs/06-security.md`'s lines at T7b, a `shared/` pull request): the setup's
+  bounds (games in setup per address and in total, slots per game, the state's size, the list's
+  entries under MCL-Q113 (a), a setup's lifetime without Begin), every request checked against the
+  sender's slot (never a colour or a slot named by the payload), a rejected request changing
+  nothing.
+- **The headless client first** (the epic's "a command line first"): `connect --host <name>
+  --map <file>` and `connect --join <game>` with the choices by flags (`--town`, `--hero`,
+  `--bonus`; the host's `--colour`, `--difficulty`, `--duration`, `--begin-when <n>`), loopback
+  tests of each request's refusal, then the runner of two headless seats through the setup to
+  day 2 (T7b); the shell's screens on top (T7c to T7e).

@@ -14,6 +14,18 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 
 ## Inbox
 
+- 2026-12-21 (the map-client lane, E24 M8 T7a, `map-client/e24-m8-t7a`; **informational, one
+  correction for your docs**): the original's network entry read (design-m8 §8.40) and recorded
+  under Wine 9.0 as far as its DirectPlay goes (`clients/capture/shell/network.toml`: `net-host`,
+  `net-search`; Wine stubs EnumSessions, Open and Receive over TCP/IP, so no session: the rest by a
+  hand kit on the user's PC). The shell's parts (`CLT-STUB-6`: stage 2, the Host, Join and Search
+  dialogs; the network scenario screen; Begin's transfer) are built by the map-client lane at
+  **T7c to T7e** in `cross-lane` pull requests in `h3-view` and `h3-client`, each for your review.
+  **Corrections to `E27-design.md`** (yours to make): §6.2's note that Host and Join are disabled
+  under Wine after a network mode was tried: `mp-tcp`'s greyed Host and Join come from its empty
+  name edit (with a name typed Host and Search are enabled, Join without a row not); §2.6: a
+  failed TCP/IP Join or Host stays in stage 2 (only Modem and Direct Connect go back to stage 1),
+  and a failed Host other than its Cancel closes the whole dialog (New Game's menu, no box).
 - 2026-12-16 (`map-client-sub2`, E24 M7 T8b, `map-client/e24-m7-t8b`; **one for you, one
   informational**): (1) **For you** (the user's hand test of kit `m7a`, part 6): losing the
   window's focus does not fade the music out on the scenario selection screen (the shell). (2) In
