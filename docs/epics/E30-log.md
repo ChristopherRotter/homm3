@@ -222,3 +222,39 @@ By template, two players, the same two numbers (7 cases or more each but one: a 
   "E30's lab"); `EDGE_ROOM` and `risk` in the model keep a zone's centre off the borders, since step 2
   leaves a zone empty whose centre lies on one (RMG-QUIRK-25); a variant of the plain annealing from
   random positions was dropped (`--tune split=0` gives it, `hybrid` was better).
+
+## T1d — the ADR draft and the checkpoint (2026-12-21, increment 1)
+
+- **The draft:** `docs/lanes/rmg/adr-drafts/objective-map-generator.md`, ten points on T1c's findings.
+- **Integers or floats** (its point 6), measured for the draft. The lab's cell cutting written three ways
+  in a scratch program (`rustc -O`, overflow checks on, random sites, the least of 12 runs):
+
+  | side, sites a level | plain `f64` | checked `f64` (`Real`'s form) | `i64`, 1/256 cell |
+  |---|---:|---:|---:|
+  | 36, 10 | 346 ns a cell | 511 | 567 |
+  | 72, 20 | 569 | 787 | 913 |
+  | 144, 40 | 949 | 1 329 | 1 390 |
+
+  The integers' areas differ from the floats' by 0.02 to 0.04 of a map cell on average (0.23 at worst),
+  their spread by 0.001 to 0.002 (0.012 at worst), their corners' number in 0.1 % of the cells or fewer.
+- **What less work costs,** `hybrid` with four tries on each fourth two-player case (148): `--work 0.5`
+  6.7, `0.25` 7.0, `0.12` 7.4. The integers' slower cutting costs less than the step from the first to
+  the second.
+- **No transcendental is needed:** the acceptance by a table of 1 024 logarithms, the temperature in 64
+  steps and half a square root for the logarithm in the input's pull across the levels give the same
+  scores within the runs' noise (`input` 7.6 as before, `hybrid` 6.8 for 6.7, `warm` 7.1 for 7.3).
+- **The sea,** counted in the lab for the checkpoint (level 0's share of water after step 6, two
+  players; `hybrid` on each second case, four tries, `--work 0.5`):
+
+  | water, levels | the original: mean (median) | `hybrid` | `hybrid`, `size=0.6` (each fourth) |
+  |---|---:|---:|---:|
+  | normal, 1 | 18.0 % (0.1) | 5.7 % (5.1) | 21.0 % (29.3) |
+  | normal, 2 | 19.5 % (0.1) | 8.9 % (7.1) | 20.4 % (22.6) |
+  | islands, 1 | 49.7 % (57.2) | 35.1 % (34.3) | 47.9 % (54.8) |
+  | islands, 2 | 48.1 % (55.0) | 32.7 % (31.6) | 44.6 % (55.2) |
+
+  Half of the original's normal maps have next to no sea, others over 60 %. T1c's `hybrid` makes less
+  sea than the original on average, which its cost does not show; the size word's factor steers it.
+- **The checkpoint** (RMG-Q5; the epic's decisions 9 to 13): the draft, the default weights and the
+  target's square confirmed; the template by name and the sea added; increment 2 cut into T2a to T2e
+  with the sea first.
