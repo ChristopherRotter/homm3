@@ -1679,16 +1679,17 @@ agent, the lead's PR and closing docs). Read, recorded, drawn and in play (desig
   `MCL-STUB-7` narrowed; `map.toml`'s `town_tavern_case`, `town_tavern_click`, `tavern_dialog`,
   `tavern_dialog_hint`; the ledger's 0x5D83D1 built.
 - **Checked:** both drawn exact (37 and 15 screens), the other 72 exact and the same;
-  `town-tavern.window.txt` read back 42 of 42 frames exact, afresh 51 of 51, headless 43 of 43
-  (after `master`'s merge; 41, 50, 42 before it), `town-university.window.txt` again 42 of 42, 51
-  of 51, 43 of 43; the unit tests (the model's tavern tests, `h3_ui::tavern`'s,
+  `town-tavern.window.txt` read back 41 of 41 frames exact, afresh 50 of 50, headless 42 of 42
+  (after `master`'s second merge; each run all exact, the counts by timing),
+  `town-university.window.txt` again 42 of 42, 51 of 51, 44 of 44; the unit tests (the model's tavern tests, `h3_ui::tavern`'s,
   `tests/university.rs`'s read-only University, play's `play_s_town_screen_hosts_the_tavern` and
   the University's on Blue's turn, the dead clicks' test now the Tavern's dialog).
 - **Gates:** `clients/scripts/check.sh` whole passed (coverage 100 %: regions, functions, lines;
   two runs before it found the dead clicks' test and two uncovered regions, fixed), clippy `-D
   warnings`, fmt; `cargo xtask verify --scope map-client --summary --with-original-data` no
   failing step (exit 2); `exe.py sounds --check` (156 sites), `exe.py check`; the 74 drawn town
-  sequences exact and the same after `master`'s merge.
+  sequences exact and the same; all again after `master`'s second merge (15e8183: #1750, #1753 to
+  #1756; its `sounds.toml` and `stubs.toml` conflicts kept both sides).
 - **Commits:** e16d444 (recorded), 890b4be (drawn and in play, MCL-STUB-208), 5e3668e (the play
-  game, stubs, ledgers, MCL-Q313), 140d187 (docs), f93a518 (`master` merged), 63d0052 and 57e92c0
-  (coverage), and this entry's.
+  game, stubs, ledgers, MCL-Q313), 140d187 (docs), f93a518 and 15e8183 (`master` merged),
+  63d0052 and 57e92c0 (coverage), f7c0899 (this entry) and its numbers after the second merge.
