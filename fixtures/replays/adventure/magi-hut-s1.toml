@@ -38,12 +38,12 @@ checkpoint_every = 25
 
 [map]
 path = "fixtures/maps/e12-magi-36.h3m"
-hash = "0xd27eb25789f1974b"
+hash = "0xaecf696f07ff4567"
 import_version = 41
 
 [result]
 day = 1
-final_hash = "0x7863a954b03b1fdf"
+final_hash = "0xe0479e3b965168ff"
 
 [[players]]
 colour = 0

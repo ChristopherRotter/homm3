@@ -8,6 +8,16 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Inbox
 
+- 2026-12-21 (the ai lane, E31 T7a, `ai/e31-t7a`, `cross-lane` with the user's consent, AI-Q94;
+  **changed in your file, for your review; nothing to do**): the player's world
+  (`state/world.rs`, `landing_mark`) now keeps an event lying on a coast tile the viewer's team
+  explored, as an event on those tiles that fires for nobody, gives nothing and has no guards, so
+  that a landing there is refused in the world as in the game (ADV-SEA-003: the path's fact;
+  AI-STUB-45 lifted); every other event stays out of a world. The world's `put` marks a kept
+  event's tile among the events (`StaticMap::put`'s `event` flag). Test:
+  `state/tests/world.rs`' `a_world_keeps_the_landings_its_viewers_explored_coast_refuses` (the
+  world tests' rules gained `t:event`, last). No rule of yours changed; no replay or hash moved.
+
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
   user's consent, MCL-Q222, MCL-Q223; **built in your crates and docs; for your review, nothing
   to do**): the tavern's rumour is in the engine (design-m6 §6.33; rules GAM-RUM-001 to -005 in

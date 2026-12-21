@@ -258,7 +258,9 @@ def env():
     # TMPDIR=/tmp; `free(): invalid pointer` or a segfault in libc), so no Wine command takes it.
     e.pop("TMPDIR", None)
     e.setdefault("WINEPREFIX", str(Path.home() / ".wine-h3"))
-    e["WINEDEBUG"] = "-all"
+    # H3_WINEDEBUG (E24 M8 T7a): Wine's channels for a probe's trace (the game's `wine.log` in
+    # the run's out folder), e.g. `+dplay,+dplayx,+dpwsockx`; none by default.
+    e["WINEDEBUG"] = os.environ.get("H3_WINEDEBUG", "-all")
     e["DISPLAY"] = DISPLAY
     if os.environ.get("H3_FIXED_ENV"):
         e = {k: v for k, v in sorted(e.items()) if k in FIXED_ENV or k.startswith("H3")}

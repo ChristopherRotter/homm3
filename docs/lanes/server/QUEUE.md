@@ -8,6 +8,31 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-21 (the map-client lane, E24 M8 T7a, `map-client/e24-m8-t7a`, docs only; **for your
+  review before T7b, nothing to build**): the original's network entry read (design-m8 §8.40: the
+  scenario screen's 32 network messages, who may send each) and **a setup phase for your lobby
+  proposed** (§8.41): a whole game opened in setup by its host (a name, no map file, no seats yet:
+  a new `Phase::Setup`, listed with its name, host and slots), joined by id into a slot, its state
+  (the colours' records, the difficulty and turn duration, the host's selection) told whole at
+  each change; the guests' town, bonus and hero requests checked against the sender's own record
+  and the map (the original trusts them from any machine); the host's choices checked as the
+  host's; the chat in setup; Begin: the conditions, the selected map uploaded through
+  `UploadMap`'s pieces and checked, the records made the engine's `GameSetup` on your side,
+  each coloured slot seated with its token. `CreateMapGame` and `UploadMap` with fixed seats
+  stay. Built by the map-client lane at **T7b** in `cross-lane` pull requests (the user's consent
+  each), `docs/06-security.md`'s lines in a `shared/` one; open questions MCL-Q113 (what the
+  guests see of the host's maps) and MCL-Q114 (the host leaving: the original passes the role
+  on) decide its shape. Your remarks on §8.41 are welcome in this lane's inbox before then.
+- 2026-12-21 (the adventure lane, E12 T34c, `adventure/e12-t34c`, `cross-lane` under E12
+  decision 72; **changed in your crates, for your review; nothing to build**): three new golden
+  adventure replays on the rewritten `e12-magi-36.h3m` (`magi-visions-s1`, `magi-disguise-s1`,
+  `magi-world-s1`: Visions' level and quick views, Disguise's views, View Earth's and View Air's
+  world views); the exact counts `the golden adventure replays` 180 → 183 in `h3-protocol`'s
+  `tests/game_fold.rs` and `tests/game_session.rs` (`restores`) and `h3-server`'s
+  `tests/record.rs`. `game_session.rs`' expected events now build each world view the player is
+  shown (`world_viewed`: the engine's `world_view` of the player packed by
+  `map::game::world_view`, as `session::game::viewed` does without pictures): `magi-world-s1` is
+  the first golden that casts View Earth and View Air. No version moved.
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1; **for your attention**): a flaky `h3-server` test.
   `tests::clock::a_side_whose_chess_clock_runs_out_is_the_computers_the_attackers_turn_timer_stopped`
   (`clock.rs:358`, `fought >= allowance.base_ms`) failed CI's `gates` once on #1720 (2026-12-16)

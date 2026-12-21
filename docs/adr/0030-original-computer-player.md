@@ -3,7 +3,8 @@
 - Status: Accepted (the user, 2026-11-25, AI-Q32, at E31 increment 2's start; drafted at E31 T1b,
   the checkpoint AI-Q31: point 1 a module for now, points 5, 7 and 10 as proposed); point 13's
   budget amended at increment 5's checkpoint (the user, 2026-12-10, AI-Q76); point 14's world
-  amended at increment 6's T6d (the user, 2026-12-15, AI-Q82)
+  amended at increment 6's T6d (the user, 2026-12-15, AI-Q82); point 14's hosts amended at
+  increment 7's T7b1 (the user, 2026-12-21, AI-Q94, AI-Q95: a variant per seat)
 - Date: 2026-11-24
 - Deciders: the user; drafted by the ai lane's agent (E31 T1b)
 
@@ -124,10 +125,15 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
     anew; its streams come from a seed the policy draws from its stream. Properties: the viewer's
     observation of its world is its observation of the game; two games with one projection give
     one world, so one command; the world of a world is that world. `choose` stays the faithful
-    original. **Its hosts** (E31 T6f2, AI-Q90) play one variant a game, every seat alike
-    (`h3_game::computer::Variant`): its battle sides and the neutral seat by the same variant's
-    battle seat (point 7); the server's handed-over colours in the variant its offer's computer
-    names (`Fair` the fair one, `AllSeeing` the faithful). **Between the world and the game**
+    original. **Its hosts** (E31 T6f2, AI-Q90; a variant per seat since T7b1, AI-Q94 and
+    AI-Q95) play each seat in a variant fixed for the host's life (`h3_game::computer::Variant`):
+    a player's commands and its battle sides by its own variant (its battle seat, point 7), so no
+    memory passes from one variant to the other; a battle's unowned side (a wandering monster's,
+    a bank's guards) by the variant of the hosted player whose side it fights, else (an outside
+    seat's or nobody's) by the neutral seat's own, so that each variant meets the neutrals as in
+    its own games. A real game's hosts (the env, the server, the sweep) give every seat one
+    variant, the head to head (E31 increment 7) one each player; the server's handed-over colours
+    in the variant its offer's computer names (`Fair` the fair one, `AllSeeing` the faithful). **Between the world and the game**
     (E31 T6g, AI-Q91): a fair command names an object by the game's index (the world's objects
     are numbered anew: `choose_fair` maps a map garrison's back by type and anchor, the only
     object index a command holds), and a structure a rule computes from the whole map keeps the

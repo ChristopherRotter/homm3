@@ -514,10 +514,4 @@ where  = "crates/h3-adventure/src/state/world/contents.rs::world_resolved"
 reason = "The original's computer player's fair variant (E31 T6e2, AI-Q84; ADR-0030 point 14, survey §5.2 rows 22 and 35): the player's world holds the Artifact Merchants' and a Black Market's stock only while their window is open to the player (`WorldShown::merchants`, `WorldShown::window`), each entry empty otherwise; the port values a Black Market and buys at the merchants before any window opens (CPU-OBJ-011's market value, CPU-TWN-022), so a fair computer never buys there. Lifted when the fair variant opens the window before it decides (the window's stock then in its world), or closed if the measurement (E31 T6g, increment 7's head-to-head) keeps the guess"
 epic   = "E31"
 
-[[stub]]
-id     = "AI-STUB-45"
-where  = "crates/h3-adventure/src/state/world.rs::world_map"
-reason = "The original's computer player's fair variant (E31 T6g, AI-Q92; ADR-0030 point 14): a player's world keeps no event (the player may not know one), so the fair player may plan a boat's landing on a coast tile an event lies on, which the engine refuses (ADV-SEA-003, D-42) and the host ends that turn; the original shows a human the tile unreachable by its path. Once in T6g's first fair sweep (Myth and Legend, faithful profile, Impossible, day 20). Lifted when the world marks the coast tiles a landing refuses (the path's fact, not the event), increment 7"
-epic   = "E31"
-
 # --- rmg (RMG-STUB-<n>) ---

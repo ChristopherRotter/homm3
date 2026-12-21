@@ -48,8 +48,42 @@ is that sub-lane's to take.
 ### E24 M8 T7 — the entry (next)
 
 The epic's M8 section: Host, Join, Search and the network scenario screen read and recorded under
-Wine, then built against the server (may become a milestone of its own at its start). Cut with
-the user at its start.
+Wine, then built against the server. **Cut in five by the user at its start (2026-12-21), kept as
+M8's T7** (not a milestone of its own):
+
+- **T7a done** 2026-12-21 (docs, `docs/exe/map.toml` and the harness's recipes; PR at the
+  session's end): the network entry read whole (design-m8 §8.40, 92 map entries added, 19 read
+  whole), its setup phase proposed for the server (§8.41), MCL-Q113 to Q117; recorded under Wine
+  9.0 as far as it goes (`net-host`, `net-search`: its DirectPlay over TCP/IP stubs EnumSessions,
+  Open and Receive, so no session); the rest in the hand kit `clients/out/win/m8-net/` (delivered
+  to the user's repo folder: 31 screens of two instances on one PC; its shots feed T7c to T7e).
+- **T7b** the server's setup phase (design-m8 §8.41; `cross-lane` server and protocol, the server
+  lane's review first, the user's consent per pull request; `docs/06-security.md`'s lines in a
+  `shared/` pull request): a game opened in setup by its host (a name, no map file, no seats:
+  `Phase::Setup`, listed with its name, host and slots), joined by its id into a slot, its state
+  (the records, the setup block, the selection: MCL-Q113's answer) told whole at each change; the
+  guests' town, bonus and hero requests checked against the sender's own record and the map; the
+  host's colours, handicaps, computer rows, difficulty, duration and selection; the chat in setup;
+  a leaving slot, the host's (MCL-Q114); Begin: the conditions (GENRLTXT 530, 531, 83), the
+  selected map uploaded and checked, the records made the engine's `GameSetup` on the server, the
+  game started with each coloured slot seated (`GameJoined`, its token, `GameSnapshot`), a slot
+  with no colour closed (525). The headless `connect --host` and `--join` with the choices by
+  flags, loopback tests of each refusal, a runner of two headless seats through the setup to day 2.
+  Cut with the user at its start (likely: the wire and the server; the headless client).
+- **T7c** the shell's stage 2 against the server (`cross-lane` client: `h3-view`, `h3-client`;
+  `CLT-STUB-6` narrowed): TCP/IP's stage 2 (item 126 the server's address, the rows the server's
+  games in setup by `muGstat`, the refresh each second, the selection by the game's id: MCL-Q116),
+  the Host dialog (the game's name; the password edit shown, unused), Join, Search's address
+  dialog and its boxes (459, 463, 456), recorded under Wine where §8.40's "Recordings" says, the
+  kit's stills for the rest.
+- **T7d** the network scenario screen as host and as guest (`cross-lane` client): E27's screen
+  with a guest's controls disabled, the wait (GENRLTXT 510), the host's panels followed, the
+  guests' requests sent and the state drawn from the server's, the chat items (131, 179 to 182,
+  336, 389), the arrivals and departures (526, 527, 529), the session's loss (MCL-Q115).
+- **T7e** Begin from the shell into the map client's play on the server: the guests' waits (731,
+  534; MCL-Q117), the transfer's corner window (`ProgressBar` clip 63 at (622, 403), GENRLTXT 99
+  and 100 with the share), the loading screen, play's seat from the setup's token; a runner from
+  the main menu in two windows (Host, Search or Join, the choices, Begin, day 2).
 
 ## Inbox
 
