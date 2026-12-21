@@ -470,6 +470,28 @@ impl Client {
             computers: computers.to_vec(),
         })
         .await?;
+        self.send_file(seq, bytes).await
+    }
+
+    /// The host begins its game in setup with its selected map's file `bytes` (E24 M8 T7b2b),
+    /// numbered `seq`: the request, then, once the server is ready, the file's pieces. The
+    /// server's answer to the request when it is not `UploadReady` (a refusal), else `None`: what
+    /// the pieces bring (the setup's states, then the game's `GameJoined`, or a refusal) is the
+    /// caller's to read.
+    pub async fn begin_setup(
+        &mut self,
+        seq: u32,
+        bytes: &[u8],
+    ) -> Result<Option<ServerMessage>, Error> {
+        let size =
+            u32::try_from(bytes.len()).map_err(|_| Error(String::from("a map past 4 GiB")))?;
+        self.send(&ClientMessage::SetupBegin { seq, size }).await?;
+        self.send_file(seq, bytes).await
+    }
+
+    /// The pieces of the file `bytes`, of the most bytes the server takes, in order, once the
+    /// opening numbered `seq` is answered `UploadReady`; another answer as it came.
+    async fn send_file(&mut self, seq: u32, bytes: &[u8]) -> Result<Option<ServerMessage>, Error> {
         let piece = match self.recv().await {
             Some(ServerMessage::UploadReady { seq: s, piece }) if s == seq => piece,
             other => return Ok(other),

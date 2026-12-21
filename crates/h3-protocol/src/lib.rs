@@ -639,8 +639,14 @@ pub mod wire;
 /// colour no slot holds and on the handicaps), `Say` and `Leave`; every change told whole as
 /// `ServerMessage::SetupState` (`wire::setup::SetupView` with its `SetupCause`), the list as
 /// `SetupList`; listed in `Games::setups` (`wire::setup::SetupInfo`); the refusals
-/// `NotSetupHost`, `BadChoice`, `SetupFull` and `NotYourRecord`. Begin is T7b2's.
-pub const PROTOCOL_VERSION: u32 = 150;
+/// `NotSetupHost`, `BadChoice`, `SetupFull` and `NotYourRecord`.
+/// v151 (E24 M8 T7b2b, the map client lane, `cross-lane` server; design-m8 §8.44): a game in
+/// setup begun: `ClientMessage::SetupBegin` (the host's; answered `UploadReady`, its map's file in
+/// `MapPiece`s), `wire::setup::SetupView::beginning` and `SetupCause::Beginning`, the setup then a
+/// whole game under the same id with each coloured slot seated (`GameJoined`, `GameSnapshot`); the
+/// refusals `SetupBeginning`, `NoSelection`, `NoColour`, `TooFewPlayers` and `OtherMap`;
+/// `GoodbyeReason::NoColour` (a slot without a colour at Begin).
+pub const PROTOCOL_VERSION: u32 = 151;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

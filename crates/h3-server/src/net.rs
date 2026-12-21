@@ -40,7 +40,8 @@
 //! the places of `host_map_uploads` and `host_map_uploads_per_address`; its pieces are outside the
 //! message rates, and the task reads the connection's next message only when they are within
 //! `host_map_upload_rate`; the lobby's deadline waits while it uploads, `host_map_upload_ms` ends
-//! an upload not whole. The whole file is accepted off the task, then its game created.
+//! an upload not whole. The whole file is accepted off the task, then its game created. A game in
+//! setup's Begin (E24 M8 T7b2b) uploads alike, its file the setup's thread's to judge.
 //!
 //! A game in setup (E24 M8 T7b1, `crate::setup`): opened or joined by a connection in no game nor
 //! setup (`AlreadyJoined` otherwise: it leaves first), bound to the setup's thread as to a game's;
@@ -69,7 +70,7 @@ use h3_protocol::wire::{
     ClientMessage, GoodbyeReason, LeaderboardRow, Refusal, RejectCode, ServerMessage, SignedCard,
 };
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{Notify, mpsc, watch};
+use tokio::sync::{Notify, mpsc, oneshot, watch};
 use tokio::time::{Instant, sleep_until, timeout, timeout_at};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
@@ -86,7 +87,7 @@ use crate::key::ServerKey;
 use crate::ladders::{self, Ladders};
 use crate::peers::Peers;
 use crate::registry::{self, Opening, Shared, ToConn, lock};
-use crate::upload::{self, Upload};
+use crate::upload::{self, Creation, File, Purpose, Upload};
 
 /// What a transport received.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -511,6 +512,11 @@ pub(crate) async fn serve<T: Transport>(
                             let opening = (seq, rules, seats, spectators.unwrap_or(false));
                             link.open_upload((&place, &limits), opening, size, now)
                         }
+                        Received::Game(ClientMessage::SetupBegin { seq, size })
+                            if link.bound.is_some() =>
+                        {
+                            link.begin_setup((&place, &limits), (seq, size), now).await
+                        }
                         Received::Game(message) => {
                             match link.route(message, gate.account()).await {
                                 Routed::Reply(frame) => frame,
@@ -592,7 +598,7 @@ pub(crate) async fn serve<T: Transport>(
                 Wake::Queue(None) => continue,
                 Wake::Read => continue,
                 Wake::Expired => {
-                    link.upload = None;
+                    link.end_upload().await;
                     refused(Refusal::UploadExpired)
                 }
             }
@@ -1016,19 +1022,59 @@ impl Link {
         if !lock(&self.registry).takes_host_maps(&rules) {
             return refused(Refusal::NoSuchRules);
         }
-        let size = usize::try_from(size).unwrap_or(usize::MAX);
-        if size == 0 {
-            return refused(Refusal::MapUnreadable);
-        }
-        if size > limits.host_map_file_bytes {
-            return refused(Refusal::MapTooLarge);
-        }
-        let Some(held) = place.upload() else {
-            return refused(Refusal::TooManyUploads);
+        let (size, held) = match placed((place, limits), size) {
+            Ok(placed) => placed,
+            Err(reason) => return refused(reason),
         };
+        let (player, computers) = seats;
+        let creation = Creation {
+            seq,
+            rules,
+            player,
+            computers,
+            watchable,
+        };
+        self.ready((Purpose::Create(creation), seq), (size, held), limits, now)
+    }
+
+    /// `SetupBegin` numbered `seq` of a file of `size` bytes from a connection bound to a game (E24
+    /// M8 T7b2b), at `now` within `limits` and a place beside the connection's `place`: once the
+    /// bound game in setup's thread takes it, its upload opened as [`Link::open_upload`]'s, else
+    /// why not (a battle or a whole game: `NoSuchGame`).
+    async fn begin_setup(
+        &mut self,
+        (place, limits): (&Place, &Limits),
+        (seq, size): (u32, u32),
+        now: Instant,
+    ) -> Frame {
+        if self.upload.is_some() {
+            return refused(Refusal::UploadOpen);
+        }
+        let held = match placed((place, limits), size) {
+            Ok(held) => held,
+            Err(reason) => return refused(reason),
+        };
+        let conn = self.conn;
+        let (asked, answer) = oneshot::channel();
+        self.tell(ToGame::Begin { conn, asked }).await;
+        // A thread that is gone answers nothing: its goodbye is on its way.
+        match answer.await.unwrap_or(Err(Refusal::NoSuchGame)) {
+            Ok(()) => self.ready((Purpose::Begin, seq), held, limits, now),
+            Err(reason) => refused(reason),
+        }
+    }
+
+    /// Opens the upload of a file of `size` bytes in its place `held` for `purpose`, at `now` within
+    /// `limits`: `UploadReady` numbered `seq`, with the most bytes a piece holds in the frame bound.
+    fn ready(
+        &mut self,
+        (purpose, seq): (Purpose, u32),
+        (size, held): (usize, UploadPlace),
+        limits: &Limits,
+        now: Instant,
+    ) -> Frame {
         let due = now + Duration::from_millis(limits.host_map_upload_ms);
-        let opening = (seq, rules, seats, watchable);
-        self.upload = Some(Upload::new(opening, size, due, held));
+        self.upload = Some(Upload::new(purpose, size, due, held));
         let piece = h3_protocol::upload::piece_bytes(limits.max_frame);
         let piece = u32::try_from(piece).unwrap_or(u32::MAX);
         text(codec::encode_text(&ServerMessage::UploadReady {
@@ -1037,38 +1083,72 @@ impl Link {
         }))
     }
 
+    /// The open upload ends without its file: a game in setup's Begin is over (E24 M8 T7b2b), its
+    /// thread told.
+    async fn end_upload(&mut self) {
+        let ended = self.upload.take().map(|upload| upload.purpose);
+        if matches!(ended, Some(Purpose::Begin)) {
+            let conn = self.conn;
+            self.tell(ToGame::File { conn, file: None }).await;
+        }
+    }
+
+    /// Tells the bound game's thread `event`; nothing when there is none, or it is gone.
+    async fn tell(&self, event: ToGame) {
+        if let Some(bound) = &self.bound {
+            let _ = bound.to_game.send(event).await;
+        }
+    }
+
     /// Adds the piece numbered `index` of base64 text `data` to the open upload (E24 M8 T2c2a):
     /// one more, or the end, refused (`NoUpload`, `BadPiece`), or whole: then the map is accepted
-    /// off the task and its game created, its creator logged in as `login`.
+    /// off the task and its game created, its creator logged in as `login`; or, a game in setup's
+    /// Begin's (E24 M8 T7b2b), passed to the setup's thread, which answers.
     async fn piece(&mut self, index: u32, data: &str, login: Option<&str>) -> Pieced {
         let Some(open) = self.upload.as_mut() else {
             return Pieced::Done(Routed::Reply(refused(Refusal::NoUpload)));
         };
         match open.add(index, data) {
             Err(reason) => {
-                self.upload = None;
+                self.end_upload().await;
                 Pieced::Done(Routed::Reply(refused(reason)))
             }
             Ok(bytes) if !open.whole() => Pieced::More(bytes),
-            Ok(_) => match self.upload.take() {
-                Some(whole) => Pieced::Done(self.create_uploaded(whole, login).await),
+            Ok(_) => match self.upload.take().map(Upload::into_file) {
+                Some((Purpose::Create(creation), file)) => {
+                    Pieced::Done(self.create_uploaded(creation, file, login).await)
+                }
+                Some((Purpose::Begin, file)) => {
+                    let (conn, file) = (self.conn, Some(file));
+                    self.tell(ToGame::File { conn, file }).await;
+                    Pieced::Done(Routed::Passed)
+                }
                 None => Pieced::Done(Routed::Reply(refused(Refusal::NoUpload))),
             },
         }
     }
 
-    /// Accepts the whole upload `upload` off the task (`registry::accept_host_map`: its parse, its
-    /// import, its game's start, within the upload's place) and creates its game, as `CreateMapGame`
-    /// creates an offer's (E24 M8 T2c2a): `GameCreated` with the upload's number, or why not.
-    async fn create_uploaded(&mut self, mut upload: Upload, login: Option<&str>) -> Routed {
-        let (seq, player, watchable) = (upload.seq, upload.player, upload.watchable);
-        let computers = std::mem::take(&mut upload.computers);
-        let rules = upload.rules.clone();
-        let (bytes, held) = upload.into_bytes();
+    /// Accepts the uploaded `file` off the task (`registry::accept_host_map`: its parse, its
+    /// import, its game's start, within the upload's place) and creates its game, `creation`'s, as
+    /// `CreateMapGame` creates an offer's (E24 M8 T2c2a): `GameCreated` with the upload's number, or
+    /// why not.
+    async fn create_uploaded(
+        &mut self,
+        creation: Creation,
+        file: File,
+        login: Option<&str>,
+    ) -> Routed {
+        let Creation {
+            seq,
+            rules,
+            player,
+            computers,
+            watchable,
+        } = creation;
         let shared = Arc::clone(&self.registry);
         let accepted = tokio::task::spawn_blocking(move || {
-            let accepted = registry::accept_host_map(&shared, &rules, bytes);
-            drop(held);
+            let accepted = registry::accept_host_map(&shared, &rules, file.bytes);
+            drop(file.place);
             accepted
         });
         let map = match accepted.await {
@@ -1185,14 +1265,31 @@ impl Link {
         }
     }
 
-    /// Leaves the bound game, if any: the game hears the connection closed.
+    /// Leaves the bound game, if any: the game hears the connection closed. An upload for its Begin
+    /// goes with it (E24 M8 T7b2b).
     async fn unbind(&mut self) {
         if let Some(bound) = self.bound.take() {
+            self.upload
+                .take_if(|upload| matches!(upload.purpose, Purpose::Begin));
             lock(&self.registry).unbind(bound.game, &bound.to_game);
             let conn = self.conn;
             let _ = bound.to_game.send(ToGame::Closed { conn }).await;
         }
     }
+}
+
+/// The place of an upload of a file of `size` bytes within `limits`, beside its connection's
+/// `place` (E24 M8 T2c2a), and the size; or why not: none, beyond the bound, no place left.
+fn placed((place, limits): (&Place, &Limits), size: u32) -> Result<(usize, UploadPlace), Refusal> {
+    let size = usize::try_from(size).unwrap_or(usize::MAX);
+    if size == 0 {
+        return Err(Refusal::MapUnreadable);
+    }
+    if size > limits.host_map_file_bytes {
+        return Err(Refusal::MapTooLarge);
+    }
+    let held = place.upload().ok_or(Refusal::TooManyUploads)?;
+    Ok((size, held))
 }
 
 /// What a leaderboard's request asks for (E16 M4 T4).
@@ -1297,7 +1394,8 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::SetupColour { .. }
         | ClientMessage::SetupSet { .. }
         | ClientMessage::SetupOptions { .. }
-        | ClientMessage::SetupPanel { .. } => return refused(Refusal::NoSuchGame),
+        | ClientMessage::SetupPanel { .. }
+        | ClientMessage::SetupBegin { .. } => return refused(Refusal::NoSuchGame),
         // A chat line (E24 M8 T5b2c4a) has no number: as a game answers a connection without a
         // seat.
         ClientMessage::Say { .. } => {
