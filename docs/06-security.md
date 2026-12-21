@@ -686,6 +686,26 @@ T21, accepted at ADV-Q75; built by T24a to T34c and audited by T35 (as built bel
 - **The import** (Untrusted files) refuses a subclass past 0 of the three classes by the host,
   before any player (`ImportError::Subclass`).
 
+### The original computer's own map rules (E12 increment 4)
+
+ADR-0016 points 1, 3, 4 and 6, ADR-0017 points 1, 6, 11 and 13 (E12 decisions 27, 81 to 90; the
+design note `epics/E12-design.md` §54 to §69; rules ADV-MOV-015, ADV-MOV-016, GAM-HER-007 and the
+amended ones of §68). Designed in E12 T36a and T36b, accepted at ADV-Q76; to be built by T38 to T41
+and audited by T45.
+
+- **Every rule of this increment for a computer reads the server's own mark of the seat**
+  (`Seat::human`, `GameState::human`), never a payload; a client's seat is human. A take-over
+  ends them at once, a hand-over starts them.
+- **A computer's move into the fog** (`ADV-QUIRK-89`; T38) is checked against the true tile: its
+  acceptance or refusal tells the seat's player what the tile holds. Neither the listing nor the
+  reachable tiles offer such a move, so only a policy that reads the whole state asks for one.
+- **`FlyTo`** (T39) is checked as `MoveHero` and tells what it tells; it names no object and adds no
+  refusal that reads a hidden tile.
+- **A hero's patrol** (T40) is its owner's alone, as its marks.
+- **A computer's exchange with an ally's hero** (`ADV-QUIRK-90`; T41) names the two heroes of the
+  open meeting, by the trusted actor; the ally's owner is told each change of its hero as its own,
+  never the meeting.
+
 ### A cast's targets (E24 M6 T5f2)
 
 GAM-SPL-001, ADV-SPL-008, `ADV-QUIRK-51`, `ADV-QUIRK-86` (the map client's sub-lane 1, MCL-Q220;

@@ -109,7 +109,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = fixed, strict-fixed = fixed
 - Regression test: `crates/h3-map/src/tests/import.rs`, `a_placed_heros_customisations_and_formation_carry_over`; `crates/h3-adventure/src/command/tests.rs`, `a_step_toward_another_players_hero_visits_it_and_starts_a_battle` (the defender's tight formation in the battle's start)
 - Decided by / date: the user, 2026-10-20 (decision 46; the reading E08 T22b)
-- Open with it: whether a computer player's side should fight loose whatever its hero's formation (0x463679) is decided when the game has computer players (E10) or a formation command (army management, E08 decision 48).
+- Closed with it (E12 decision 87, ADV-Q76, 2026-12-21; A-80, design note `E12-design.md` §63): a computer's side fights loose whatever its hero's formation (0x463679) under AI-QUIRK-1's flag, built by E12 T41 (`ADV-QUIRK-92`, GAM-BAT-001); with the flag off, and for a human's side, the hero's formation as here.
 
 ### ADV-QUIRK-9 — A level's draws follow the hero's seed byte and the level
 - Class: fix-optional (the user, 2026-10-20, ADV-Q15, D-14: `faithful` reseeds the original's generator per level, `strict-fixed` draws from the owner's stream; the epic's decision 55)
@@ -899,6 +899,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: on in `faithful` (not attacked), off in `strict-fixed` (attacked at the stop)
 - Regression test: F5's stop tests (`crates/h3-game`), both ways
 - Decided by / date: the user 2026-12-06 (F5's checkpoint, ADV-Q69; A-67)
+- With it (A-75; E12 decision 83, ADV-Q76, 2026-12-21; design note `E12-design.md` §56): the original's computer meets the same guard test when its flying hero stops on a guarded tile to plan again (`ai_hero_step` 0x42FC50 asks 0x480090 as a human's walk does: no seat tested) and flies on unattacked, unless the step left it 0 points (0x481198). `AdventureCommand::FlyTo` (ADV-MOV-016, E12 T39) says such a stop in one command, any player's: under this flag no guard attacks at it while points are left; with the flag off, or with none left, the guard attacks. Tests: E12 T39's, both ways.
 
 ### ADV-QUIRK-73 — The Kingdom Overview dismisses a visitor's last stack
 - Class: exploit-fix (no flag: a hero with no army breaks the engine's invariant that every hero on the map holds a stack; fixed in every profile; E12 decision 30, the town lane's candidate T-33)
@@ -1107,3 +1108,68 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: faithful = on (a hero stands for its tile, the object beneath never shown), strict-fixed = off (the object's sight, then the hero's when shown)
 - Regression test: `crates/h3-adventure/src/state/tests/world_view.rs`, `a_hero_on_a_mine_s_entrance_hides_it_under_adv_quirk_88_or_leaves_it_shown_without_it` and `a_hero_on_a_town_s_entrance_stands_for_it_under_adv_quirk_88_or_follows_it_without_it`; the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
 - Decided by / date: the user 2026-12-21 (E12 decision 79, D-99 at the increment's audit); the flag registered and built by E12 T35 (2026-12-21)
+
+### ADV-QUIRK-89 — A computer's hero moves onto an unexplored tile
+- Class: **fix-optional**, a matter of fairness with a flag of its own (a computer-only ability, E09 decision 323; the user, 2026-12-21, E12 decision 82, ADV-Q76, as recommended; A-74)
+- Context / rules affected: adventure, ADV-MOV-015 (a computer's move into the fog; E12 T38), ADV-MOV-008 (the explored test of every other move); the policy's walk (`Walk::stretch`, `AI-STUB-24`'s first part)
+- Original behavior: the fog lives in the search alone (`pathfinder_fog_test` 0x4B25D4 to 0x4B263C: an unexplored tile is a flight's only for a human; for a computer only from an unexplored tile, its player owning a town); the step itself asks nothing (`ai_hero_step` 0x42FC50, `hero_move_step` 0x4805E0 and `hero_step_allowed` 0x481BE0 hold no test of the explored bit), so a computer's hero walks or lands wherever its search found a place, a hidden tile too.
+- Intended/expected behavior: no hero stops on a tile its team has not explored, whoever plays it (ADV-MOV-008): the walk ends before it, as built for the human.
+- Impact: small: 72 of 1 254 012 stretches of the original computer's walks in 160 games (56 flights, 16 walks) go on where they would stop. Information: such a move's acceptance or refusal tells the seat's player what the hidden tile holds, so it is never offered (`docs/06-security.md`).
+- Community status: not documented (the wiki; VCMI 1.7.5 moves its AI by its human rules).
+- Sources: code reading (E31 T5f3; read again by E12 T36a at the addresses above; design note `E12-design.md` §54, §55).
+- Flag: `quirk.adventure.computer_moves_into_the_fog` (`COMPUTER_MOVES_INTO_THE_FOG`, `QuirkFlag(94)`; registered by E12 T37's `shared/` change; read by `MoveHero`'s check from E12 T38)
+- Defaults: faithful = on (a `MoveHero` of a player whose seat is no human's, the server's own mark, is checked as if every tile were explored; terrain, objects, prices, reveals and events as ever; neither the listing nor the reachable tiles offer it), strict-fixed = off (refused as a human's; the policy's walk ends)
+- Regression test: E12 T38's (a computer's seat and a human's, under both profiles, a walk and a flight; the listing unmoved); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
+- Decided by / date: the user 2026-12-21 (E12 decision 82, ADV-Q76); the flag registered by E12 T37 (2026-12-22)
+
+### ADV-QUIRK-90 — A computer's hero takes an ally's hero's army and artifacts
+- Class: **fix-optional**, a matter of fairness with a flag of its own (a computer-only ability, E09 decision 323; the user, 2026-12-21, E12 decision 85, ADV-Q76, as recommended; A-79)
+- Context / rules affected: adventure and game, GAM-TEM-003 (the meeting with an ally's hero), ADV-GAR-003 (the one owner rule of the army commands); the policy's meeting (`Meeting::start`, `AI-STUB-39`); E12 T41
+- Original behavior: `visit_hero` 0x4A2800 tests the team alone; for a computer visitor it calls `ai_meeting` 0x525DC0 whoever owns the other hero, a human ally too: the hero of the larger primary sum takes the other's army by its plan (0x525DE5; equal sums: none), then the artifacts are offered from the visitor to the other and back. A human visitor gets the exchange screen, where an ally's hero takes gifts only (D-82).
+- Intended/expected behavior: gifts only, for every player (GAM-TEM-003).
+- Impact: gameplay-altering where a computer and another player are allies: a computer ally may empty a human ally's hero but for one stack. Rare in the shipped maps: 1 meeting in 160 games.
+- Community status: not documented; VCMI 1.7.5's AI leaves an ally's hero alone by its own choice (`AIGateway::heroExchangeStarted`).
+- Sources: code reading (E31 T4b, read again by E12 T36b; design note `E12-design.md` §60, §62); VCMI 1.7.5.
+- Flag: `quirk.adventure.computer_takes_from_allies` (`COMPUTER_TAKES_FROM_ALLIES`, `QuirkFlag(95)`; registered by E12 T37's `shared/` change; read by the exchange's commands, their listing and the policy from E12 T41)
+- Defaults: faithful = on (while a meeting is open, for a visitor's owner whose seat is no human's, the server's own mark, the ally's hero counts as its own for the army commands and the artifact moves between the two and within each, a hero's last stack never leaving it; the ally's formation, tactics flag, dismissals and assemblies refused as ever; each change told to the ally), strict-fixed = off (gifts only; the policy leaves the meeting)
+- Regression test: E12 T41's (a computer's seat and a human's, under both profiles; a computer's and a human's ally); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
+- Decided by / date: the user 2026-12-21 (E12 decision 85, ADV-Q76); the flag registered by E12 T37 (2026-12-22)
+
+### ADV-QUIRK-91 — A computer's flyer that cannot pay a step stays over water or an obstacle
+- Class: exploit-fix (no flag: a hero standing where no hero may stop breaks the state every other rule is built on; fixed in every profile; the user, 2026-12-21, E12 decision 84, ADV-Q76, as recommended; A-76)
+- Context / rules affected: adventure, ADV-MOV-005 and -006 (the diagonal's window, the drop to 0), ADV-MOV-009 (where a flight may end); the policy's walk (CPU-WLK-003, `AI-STUB-24`'s third part)
+- Original behavior: the search prices a flight ahead and each step prices itself live; where the two differ and the hero cannot pay the step, its points go to 0 and it stays on the tile it is over (0x480864), water or an object's blocked tile; the walk's last step may fall there too (0x4302D4). It may leave on a later day onto land (`hero_step_allowed` 0x481DF3, the search 0x4B286D); only out at sea with its Fly run out it is stuck.
+- Intended/expected behavior: a hero on the map stands on a stop: the flight is priced before it starts and, when a step is not paid, is not made: the points 0, the hero on its last place (as built, E31 T5f3).
+- Impact: small: 5 flights in 160 games; the hero loses the same day's points either way.
+- Community status: not documented.
+- Sources: code reading (E31 T5f3, read again by E12 T36a; design note `E12-design.md` §54, §57).
+- Flag: none (fixed in every profile)
+- Defaults: faithful = fixed, strict-fixed = fixed
+- Regression test: E12 T39's (a computer's flight with a step it cannot pay: the hero on its last stop, its points 0, in both profiles)
+- Decided by / date: the user 2026-12-21 (E12 decision 84, ADV-Q76)
+
+### ADV-QUIRK-92 — The original computer's slips in the map's rules
+- Class: fix-optional (slips: the original computer's own computation of a human's action, under AI-QUIRK-1's flag by E09 decision 323, as `TWN-QUIRK-38` for the town's; the user, 2026-12-21, E12 decisions 84 and 87, ADV-Q76, as recommended; A-77, A-80 and the Black Market's price, row 7)
+- Context / rules affected: adventure and game, ADV-SPL-007 (Dimension Door's points and ground; E12 T38), GAM-BAT-001 (each side's formation; E12 T41, with `ADV-QUIRK-8`), ADV-MKT-002 and -007 (the Black Market's window and price; E12 T41)
+- Original behavior: (A-77) the computer's Dimension Door (`ai_walk_dimension_door` 0x430AB0) moves the hero by `hero_relocate` 0x41D930, spends the mana and counts the day's cast, but takes no movement points and asks for none, and tests Cursed Ground alone, not an anti-magic garrison's ground. (A-80) `battle_war_machine_stacks` 0x463600 takes the tight table only for a side whose hero has the bit set (0x463673) and whose player is human (0x463679): a computer's side is always loose. (Row 7) `ai_black_market_visit` 0x5243F0 buys by `ai_artifact_market_price` 0x524550 (`TWN-QUIRK-38`'s T-45): the human's price or one unit less.
+- Intended/expected behavior: the human's Door (300 points, 200 at Expert, asked for and taken; both grounds refused), the hero's own formation and the human's price, for every player.
+- Impact: the computer players' play: the Door also with fewer than 300 points and the points kept (76 casts in 160 games, 7 of them below 300); one shipped hero's tight side fights loose (2 of 17 029 sides); at a Black Market about a quarter more purchases (805 choices). Nothing for a human's seat.
+- Community status: not documented (VCMI 1.7.5 plays its AI by its human rules and starts every hero loose, reading the formation whoever owns it).
+- Sources: code reading (E31 T1a, T5f3; E08 T22b; read again by E12 T36a and T36b; design note `E12-design.md` §54, §58, §60, §63, §64).
+- Flag: none of its own: AI-QUIRK-1's `quirk.computer.original_ai_slips` (`ORIGINAL_COMPUTER_SLIPS`), read for the Door from E12 T38, for the side's formation and the Black Market's trader from E12 T41
+- Defaults: faithful = on (the computer's Door, its loose side, its price, for a player whose `human` flag is false), strict-fixed = off (the human's for every player). A Trading Post's trader is the human's in both (the original's computer never trades there).
+- Regression test: E12 T38's (the Door) and E12 T41's (the formation, the price), each for a computer's seat and a human's, under both profiles
+- Decided by / date: the user 2026-12-21 (E12 decisions 84, 87, ADV-Q76)
+
+### ADV-QUIRK-93 — A patrolling hero keeps its patrol past a defeat and a hire
+- Class: preserve, no flag (it is the map's data; the user, 2026-12-21, E12 decision 86, ADV-Q76, as recommended; A-78)
+- Context / rules affected: game and adventure, GAM-HER-007 (a hero's patrol; E12 T40); the policy's planning (CPU-TRN-003, -004, CPU-PLN-002, -003, -008, -009; `AI-STUB-5`)
+- Original behavior: `placed_hero_setup` 0x4D8B30 keeps the map's patrol byte as the hero's radius (+0x46) and its tile as the centre (+0x44, +0x45); nothing clears them but a new game (`hero_reset` 0x4D8720), so a patrolling hero beaten and hired again, by any computer, still keeps to its old centre, and at radius 0 stands in the town that hired it.
+- Intended/expected behavior: a patrol ends with the hero's first defeat: it is the map maker's order to that hero in that place.
+- Impact: small: 16 shipped heroes on 9 maps have a patrol, every one on a computer-only colour; the hire's prospects read the same candidates, so such a hero is rarely hired; no sweep met the case.
+- Community status: not documented (VCMI 1.7.5's `initializePatrol` bounds a non-human owner's hero's path by the map's radius; the wiki is silent).
+- Sources: code reading (E31 T1a, read again whole at each site by E12 T36b; design note `E12-design.md` §60, §61).
+- Flag: none (the patrol is a table of the map by hero, never state: ADR-0016 point 1)
+- Defaults: the original's in every profile
+- Regression test: E12 T40's (a patrolling hero defeated and hired keeps its patrol)
+- Decided by / date: the user 2026-12-21 (E12 decision 86, ADV-Q76)
