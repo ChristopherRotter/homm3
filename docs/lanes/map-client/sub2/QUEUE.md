@@ -17,9 +17,11 @@ T7's entries in `QUEUE-ARCHIVE.md`).
   - **T6e1** the town's Shipyard and the Conflux's Magic University: **done** 2026-12-21 (the
     log's "M7 T6e1", design §7.65 to §7.68; `MCL-STUB-208` the University on another player's
     turn).
-  - **T6e2 (next)** the town's Tavern with its Thieves' Guild button (M6's `tavern_play` and
-    `thieves_play::Guild`, the inbox's 2026-12-16/17 entries of M6's T6c), recorded from a town,
-    in play.
+  - **T6e2 (in progress)** the town's Tavern with its Thieves' Guild button (M6's `tavern_play`
+    and `thieves_play::Guild`, the inbox's 2026-12-16/17 entries of M6's T6c), recorded from a
+    town, in play; taken whole by the user 2026-12-21 with **`MCL-STUB-208`** (the University on
+    another player's turn laid out read-only from the view, as the original's) on
+    `map-client/e24-m7-t6e2`.
   - **T6e3** the market's screens over the town screen: the Marketplace (screens 0 and 1), the
     Freelancer's Guild (screen 4), the Artifact Merchants (screen 2; screen 3, the artifacts'
     sale, once sub1's T6d3b records it from a town); the inbox's market entries.

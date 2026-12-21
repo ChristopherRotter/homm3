@@ -15,7 +15,8 @@ lane HANDOFF's (three sessions).
   reviewers and their fixes (§7.62), the checkpoint (kit `m7a`), **T8b** (§7.63, #1724) and
   **T8c** (kit `m7b`'s fixes, §7.64) **done**. **T6e** cut by the user 2026-12-21: **T6e1** (the
   town's Shipyard and the Conflux's University, §7.65 to §7.68) **done**; **next T6e2** (the
-  town's Tavern with its Thieves' Guild button), then **T6e3** (the market's screens: the
+  town's Tavern with its Thieves' Guild button; **in progress** with `MCL-STUB-208`, taken whole
+  by the user 2026-12-21), then **T6e3** (the market's screens: the
   Marketplace, the Freelancer's Guild, the Artifact Merchants; screen 3, the artifacts' sale,
   waits on sub1's T6d3b) and **T6e4** (the Castle Gate, optional). **R6** once the town lane's
   Upgrade query lands. M7 closes when T6e is done and a last kit passes (the user; its parts 2
@@ -35,9 +36,7 @@ lane HANDOFF's (three sessions).
   MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T8c's and T6e1's **#1741** (`map-client/e24-m7-t8c`, not
-  cross-lane); watch it until it merges, then correct this line. T8b's #1724
-  merged 2026-12-17.
+- **Open pull requests:** none; T8c's and T6e1's #1741 merged 2026-12-21 (`master` b44c73b).
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
@@ -97,6 +96,12 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-21 (night), M7 T6e2 and `MCL-STUB-208` (in progress)** on `map-client/e24-m7-t6e2`
+  (the originals and `tavern-videos.vid` staged at the start; #1741 found merged). The user took
+  T6e2 whole with `MCL-STUB-208`; one worker builds both (design §7.69 on, the log's "M7 T6e2",
+  no PR); the lead opens the PR and writes the closing docs. A slip at the start: `git
+  log`/`status` ran in the user's repo folder (no lock left: checked at once).
+
 - **2026-12-21 (evening), M7 T8c and T6e1** (the originals and the user's `m7b` notes, log and
   records staged at the start; the setup's light gates passed). `m7b`: parts 1, 6 and 8 run (2
   without a command; 3 to 5 and 7 not run); two findings fixed as **T8c** (design-m7 §7.64: a
@@ -118,12 +123,3 @@ lane HANDOFF's (three sessions).
   University's and the Shipyard's press samples and the ledger's five rows built. Gates: check.sh
   whole (coverage 100 %), the scoped verify `--with-original-data` passed, `exe.py sounds
   --check`. Next: the kit `m7b`.
-
-- **2026-12-16 (night), M7 T8's reviewers and fixes; `TWN-STUB-23`** (the user: T8 kept whole,
-  sub-agents used efficiently; T6e after T8; the inbox's `TWN-STUB-23` beside it; the originals
-  staged from the user's machine at the start; the baseline's light gates passed). The session
-  built `TWN-STUB-23` itself (#1707, CI green). Four reviewers one at a time (25 findings), six
-  fixers one at a time (all dealt with: fixed with tests, `MCL-STUB-206`, `-207`, the review
-  list); the VM and the server restarted several times, the agents resumed from their
-  transcripts. The gates, the kit `m7a` built and attached; the checkpoint next. No git ran in
-  the user's repo folder (only `original-data/` was connected, read-only).
