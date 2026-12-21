@@ -133,6 +133,9 @@ pub enum Kind {
     Multiplayer,
     /// A saved tutorial.
     Tutorial,
+    /// A network game in setup on a server (E24 M8 T7c, T7d): hosted or joined from the
+    /// Multiplayer dialog's stage 2.
+    Network,
 }
 
 /// A screen of the shell.
@@ -192,6 +195,8 @@ pub enum Ended {
     GameType(Choice),
     /// The multiplayer dialog: closed by the hot seat's names' OK (true) or cancelled (0x7801).
     Multiplayer(bool),
+    /// The multiplayer dialog of New Game's: a network game hosted or joined (E24 M8 T7c).
+    Network,
     /// The scenario screen: a game begun or loaded (true), or Back (a load cancelled).
     Scenario(bool),
     /// The campaigns' selection or the tutorial: back to New Game's menu (their stubs').
@@ -248,6 +253,7 @@ impl Screen {
             Self::Scenario(Game::Load, Kind::Multiplayer) => "E27 M4 T5b1",
             Self::Scenario(Game::Load, Kind::Campaign) => "E20",
             Self::Scenario(Game::Load, Kind::Tutorial) => "CLT-Q84",
+            Self::Scenario(_, Kind::Network) => "E24 M8 T7d",
             Self::Scenario(..) => "E27 M3",
             Self::Campaigns => "E20",
             Self::Tutorial => "CLT-Q84",
@@ -266,7 +272,8 @@ impl Screen {
     /// Multiplayer dialog, its only path); play's start after a begin (M3 T6: the loading screen
     /// and its fade, then the client's notice until E24 M5, [`play`]); High Scores (M4 T1a,
     /// [`scores`]); the credits (M4 T2, [`credits`]); a single load's scenario screen (M4 T4b1)
-    /// and the hot seat's (M4 T5b1); the campaigns' selection, the tutorial and the other loads'
+    /// and the hot seat's (M4 T5b1); the network game's scenario screen (E24 M8 T7c, until T7d),
+    /// the campaigns' selection, the tutorial and the other loads'
     /// scenario screens the client's stubs (T6b2, T7: until E20 and CLT-Q84's tutorial mode);
     /// the others a stand-in until their task ([`Screen::task`]).
     #[must_use]
@@ -307,7 +314,12 @@ impl Screen {
                 Ended::GameType(Choice::Tutorial),
                 Ended::GameType(Choice::Back),
             ],
-            Self::Multiplayer(_) => &[Ended::Multiplayer(true), Ended::Multiplayer(false)],
+            Self::Multiplayer(Game::New) => &[
+                Ended::Multiplayer(true),
+                Ended::Network,
+                Ended::Multiplayer(false),
+            ],
+            Self::Multiplayer(Game::Load) => &[Ended::Multiplayer(true), Ended::Multiplayer(false)],
             Self::Scenario(..) => &[Ended::Scenario(true), Ended::Scenario(false)],
             Self::Campaigns | Self::Tutorial => &[Ended::Back],
             Self::HighScores | Self::Credits | Self::Lost | Self::Won => &[Ended::Done],
@@ -374,6 +386,9 @@ impl Shell {
             (Screen::GameType(game), Ended::GameType(choice)) => game_type(game, choice),
             (Screen::Multiplayer(game), Ended::Multiplayer(true)) => {
                 Screen::Scenario(game, Kind::Multiplayer)
+            }
+            (Screen::Multiplayer(Game::New), Ended::Network) => {
+                Screen::Scenario(Game::New, Kind::Network)
             }
             (Screen::Multiplayer(game), Ended::Multiplayer(false))
             | (Screen::Scenario(game, _), Ended::Scenario(false)) => Screen::GameType(game),
