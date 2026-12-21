@@ -208,7 +208,7 @@ struct Sweep {
 impl Games for Sweep {
     type Result = GameResult;
 
-    fn len(&self) -> usize {
+    fn count(&self) -> usize {
         self.jobs.len()
     }
 

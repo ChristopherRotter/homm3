@@ -4131,4 +4131,9 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   games again by a plain loop with the same winner, day and hash; a generated pair; resuming, the
   refusals, the command line), `the_duels_summary_scores_pairs` (the interval by hand, a pair
   without a score, the ends, the budget's counts).
-- **Verify:** @VERIFY@
+- **Verify:** the ai scope (without the original-data step: nothing under `h3-sim`, `h3-map` or
+  the packs changed, and the trial run played the shipped maps): all pass but `master`'s 4 coverage
+  regions (`h3-game`'s `setup.rs:972`); test 505 s, determinism 442 s, bench-check 1 272 s
+  (passes). The scope's clippy leaves `h3-cli` out, so by hand: `cargo clippy -p h3-cli
+  --all-targets -- -D warnings` clean (it found two), `h3-cli`'s 39 library tests pass, `cargo
+  check --workspace --all-targets` clean after merging `master` 26e30ee.

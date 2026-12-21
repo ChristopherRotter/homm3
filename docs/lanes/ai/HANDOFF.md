@@ -47,7 +47,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **Increment 7** (fair against faithful head to head, the closure) refined 2026-12-21 (AI-Q94:
   T7a to T7f, the head to head's maps, settings and neutrals in the epic file); T7a done
   (AI-STUB-45 lifted); T7b cut in two (AI-Q95), T7b1 done (`h3_sim::computer::Host::seated`: a
-  variant each seat, an unowned side by its foe's). T7b2 done (`h3 ai duel`; a trial run gave the fair variant about 0.24).
+  variant each seat, an unowned side by its foe's), T7b2 done (`h3 ai duel`;
+  a trial run gave the fair variant about 0.24).
   **Next T7c**, the measurement (`QUEUE.md`).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
@@ -65,8 +66,9 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   `git log` ran in the user's repo folder again, before the skill was loaded (no lock left).
   Built `h3 ai duel` (`ai/duel.rs`), the sweep's runner shared (`ai/games.rs`,
   `sweep::play_out`); no version, hash or choice moved. A trial run of 320 games without a
-  problem: the fair variant 0.242 ± 0.046 generated, 0.217 ± 0.047 shipped, no win on the six
-  shipped maps: T7c asks first whether that is the hidden information or a fault. @VERIFYSHORT@
+  refusal or a hang: the fair variant 0.242 ± 0.046 generated, 0.217 ± 0.047 shipped, no win on the six
+  shipped maps: T7c asks first whether that is the hidden information or a fault. Scoped
+  verify: all pass but `master`'s 4 coverage regions; `h3-cli`'s clippy and tests by hand.
 
 ### 2026-12-21 (evening) — E31 T7b1: the host with a variant per seat
 

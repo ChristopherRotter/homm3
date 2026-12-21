@@ -177,7 +177,7 @@ struct Duel {
 impl Games for Duel {
     type Result = DuelResult;
 
-    fn len(&self) -> usize {
+    fn count(&self) -> usize {
         self.jobs.len()
     }
 
@@ -620,6 +620,9 @@ fn ends(text: &mut String, scored: &[&DuelResult], limit: u32) {
     text.push('\n');
 }
 
+/// A variant's turn times in a game.
+type TimesOf = fn(&DuelResult) -> &Times;
+
 /// Both variants' turn times by set, with the games over ADR-0030 point 13's budget on S.
 fn turn_times(text: &mut String, results: &[DuelResult]) {
     let _ = writeln!(
@@ -628,7 +631,7 @@ fn turn_times(text: &mut String, results: &[DuelResult]) {
          {MEAN_BUDGET_MS:.0} ms | worst turn | games with a turn over {TURN_BUDGET_MS:.0} ms \
          |\n|---|---|---|---|---|---|---|---|"
     );
-    let variants: [(&str, fn(&DuelResult) -> &Times); 2] = [
+    let variants: [(&str, TimesOf); 2] = [
         (super::variant_name(Variant::Fair), |r| &r.fair_times),
         (super::variant_name(Variant::Faithful), |r| {
             &r.faithful_times

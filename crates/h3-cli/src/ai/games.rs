@@ -29,7 +29,7 @@ pub trait Games: Send + Sync + 'static {
     type Result: Serialize + Send + 'static;
 
     /// How many games there are.
-    fn len(&self) -> usize;
+    fn count(&self) -> usize;
 
     /// The file of game `index`'s result (its folder exists).
     fn path(&self, index: usize) -> &Path;
@@ -66,7 +66,7 @@ pub fn run<G: Games>(games: G, threads: usize, hang_s: u64) -> Result<usize, Str
         thread::spawn(move || {
             loop {
                 let index = next.fetch_add(1, Ordering::Relaxed);
-                if index >= games.len() || to_run.send(Word::Started(index)).is_err() {
+                if index >= games.count() || to_run.send(Word::Started(index)).is_err() {
                     break;
                 }
                 let result = start_and_play(&*games, index);
@@ -89,7 +89,7 @@ pub fn run<G: Games>(games: G, threads: usize, hang_s: u64) -> Result<usize, Str
                 running.remove(&index);
                 write_result(games.path(index), &*result)?;
                 played += 1;
-                eprintln!("{} ({played}/{})", games.line(&result), games.len());
+                eprintln!("{} ({played}/{})", games.line(&result), games.count());
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
