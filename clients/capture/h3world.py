@@ -37,6 +37,8 @@ VERBS = ("move", "press", "release", "click", "key", "keydown")
 SPOTS = {"x1": (638, 234), "x2": (701, 234), "x4": (765, 234), "puzzle": (645, 554),
          "level": (702, 554), "ok": (759, 554)}
 MINIMAP = (630, 26)
+# Where the pointer waits: on the date, an item without a hint, off the edges that scroll the view.
+PARK = (700, 580)
 # The hotkeys: xdotool's names and the original's scan codes.
 KEYS = {"1": ("1", 2), "2": ("2", 3), "4": ("4", 5), "p": ("p", 0x19), "enter": ("Return", 0x1C),
         "escape": ("Escape", 1)}
@@ -152,16 +154,16 @@ def opened(game, mem, entry):
         player = mem.player(mem.current_player())
         index = player["heroes"][entry.get("hero", 0)]
         h3adv.select(game, mem, mem.hero(index)["name"])
-        game.move(*h3map.BOOK_PARK)
+        game.move(*PARK)
         time.sleep(0.3)
         game.key("c", 0.5)
         h3adv.wait_for(mem.spell_book, lambda: f"{entry['id']}: the spell book ({mem.dialog()})",
                        limit=15.0)
         time.sleep(0.5)
     else:
-        # The date's corner, an item without a hint; the pointer taken before the clock stops.
-        game.move(*h3map.BOOK_PARK)
-        h3adv.wait_for(lambda: tuple(mem.cursor()[2:]) == h3map.BOOK_PARK,
+        # The pointer taken before the clock stops.
+        game.move(*PARK)
+        h3adv.wait_for(lambda: tuple(mem.cursor()[2:]) == PARK,
                        lambda: f"the cursor parked ({mem.cursor()})")
         time.sleep(0.5)
     now = game.clock("freeze")
@@ -217,10 +219,10 @@ def capture(entry, out):
             h3adv.wait_for(lambda: mem.dialog() is None or mem.dialog()["vtable"] != VTABLE,
                            lambda: f"{entry['id']}: the window closed ({mem.dialog()})")
             # The pointer back where the live part has it (OK's click moved it): its item's hint.
-            game.move(*h3map.BOOK_PARK)
+            game.move(*PARK)
             time.sleep(0.5)
         elif "mouse" not in held:
-            game.move(*h3adv.PARK)
+            game.move(*PARK)
             time.sleep(0.5)
         k, k_rivers = h3map.cycle_step(mem)
         cap = game.settled()

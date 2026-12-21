@@ -3623,3 +3623,74 @@ engine change, no question (MCL-Q229 not needed), no stub.
 - **Left:** M7's T6e (the town's Marketplace, Artifact Merchants and Freelancer's Guild hosted on
   the town screen: `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`),
   the turn's time's close.
+
+## 6.46 The view of the world (M6 T6g, read 2026-12-21)
+
+*Read whole in the executable (`docs/exe/map.toml`, the entries at the addresses below), then
+recorded; the engine's side is E12 T34's (E12-design §48).* The original's one window shows the map
+small: V and the adventure options' first button open it plain, View Earth and View Air with what
+they reveal.
+
+- **The run** (`view_world_run` 0x5FBF90, the spell and the hero's mastery its arguments): six
+  flags. **View Earth** (3): the resource piles; from Advanced the mines; at Expert the ground.
+  **View Air** (5): the artifacts; from Advanced the heroes; at Expert the towns. Any other spell
+  none. The lifted hero put back (`adventure_hero_stop`), the window built (0x5FA600), the part laid
+  out around the adventure view's tile (9, 8), drawn, the dialog run modal. After it
+  `minimap_redraw` with the cast's reveals goes into the back buffer and `adventure_full_update` (1,
+  0) draws over it before anything is shown: **nothing revealed is ever seen after the close**
+  (E12-design §48's "the minimap once after" shows nothing; recorded: `close-escape`). Then
+  `adventure_spell` spends the cost and `status_window_choose` (1, 1, 1) runs.
+- **The dialog** (0x5FA600, 800 × 600, no shadow; its procedure 0x5FCB10): `VWorld.pcx` at (607,
+  195) over the panel; the minimap's area (item 20, 144 × 144 at (630, 26)); the title GENRLTXT 612;
+  the legend, nineteen `VWsymbol.def` frames of the viewer's colour with GENRLTXT 613 to 626 in
+  `Calli10R.fnt`; the zooms' buttons 16, 17, 18 (`VWMag1`, `VWMag2`, `VWMag4.def`; keys 1, 2, 4),
+  the one in force selected; the puzzle map's 19 (`VWPuz.def`; P); the level's two in one place, 22
+  (`iam010.def`, to the underground) and 23 (`iam003.def`, to the surface), in the viewer's colours,
+  the one of the other level shown; OK (`iOkay32.def`; Enter, Escape). **No hint, no right press,
+  no status text** (its items have none), no scrolling by the edge or the arrows; the town and hero
+  lists, the date and the resources under it are the adventure screen's, as they stood. On a map of
+  one level the button to the surface hides by a field nothing wrote yet (MCL-Q248).
+- **The zooms** (0x68C6B8 the scale, 0x68C6BC the tile): x1 7.68 and 7 pixels a tile, x2 11.84 and
+  11, at which it opens, x4 16.0 and 16. **The part** (`view_world_centre` 0x5FC240): min(608 / S,
+  the side) columns and min(544 / S, the side) rows, centred in 608 × 544 (the rows 8 lower), the
+  middle tile less half of them held inside the map, 0 along a side shown whole. A zoom keeps the
+  middle tile, the level's button the corner; both show the whole screen.
+- **The minimap's area** (0x5FC8F0; the press and its own loop to the release, 0x5FCD81): unless the
+  whole level shows, the part centred on the tile under the pointer at the press and at each move,
+  the pointer held inside the area (MCL-Q246); only the map's rectangle and the minimap shown.
+- **The drawing** (`view_world_draw` 0x5FC4C0): (8, 8) to (600, 552) filled black, then pass after
+  pass over the part and one tile around it: terrain, river, road (in its own tile, not 16 pixels
+  lower as in the view), flat templates (plain: no owner's colour), shadows (which draw nothing: the
+  cell they darken was cleared to 0, and 0 is not copied), bodies by layer, the fog's edges (which
+  draw nothing in a game: **an unexplored tile is black, an explored one has no edge**), the
+  symbols, then the corner's gems. Each pass draws a tile's piece at its full size into a 32 × 32
+  cell and copies the cell small: column j the cell's column round(32 j / scale), the first row the
+  cell's row 0, row i after it the row of line i − 1 (the pointer moves on after a row), a pixel of
+  0 skipped.
+- **At Expert View Earth** an unexplored tile's terrain, river, road and flat templates are drawn
+  and the bodies of its decorations alone (`object_settings` +0xC: the classes of 0x63A854's list);
+  its heroes, towns and other objects never.
+- **The symbols** (`view_world_symbol` 0x5F80E0): an entrance tile's by its class (a hero's tile is a
+  hero's, whatever he stands on: D-99): the artifacts 2, a hero 1, a mine 5 and its subclass (the
+  abandoned mine's 7 gives the wood pile, A-73), a pile 12 and its subclass, a town 0; the Spell
+  Scroll none; when the tile is explored or the kind revealed. The frame + 19 × the owner's colour,
+  + 152 for none; the 32 × 32 picture (32 − scale) / 2 pixels left of and above the tile, cut as
+  MCL-Q245 says. The legend's teleporters and gates are drawn by nothing.
+- **The minimap** (`minimap_draw` 0x412C40 at the part's corner with the mines', heroes' and towns'
+  flags): the revealed objects' tiles in their owners' colours over the unexplored; its box
+  `radar.def`'s frame by the map's side and the zoom, x1, x2, x4: 36 none, none, 13; 72 none, 12,
+  11; 108 10, 9, 10 (MCL-Q247); 144 7, 6, 5.
+- **The clock:** the modal loop ticks the palettes (200 ms), seen when the map is drawn again; the
+  objects' step stands still.
+- **Sounds:** `view.wav` before the window (`adventure_spell` 0x41C5D4, 0x41C685: at the book's
+  close), `button.wav` at each button's down (`button_press`), none at the minimap's press; with no
+  music playing the terrain's track asked again at a message (0x5FCB55; it matters after the
+  puzzle map: `MCL-STUB-121`).
+- **Ours** (*provisional* where the agent chose): **`h3_map_view::world`**: `WorldLayout` (`[world]`
+  of the layout file), `Reveals::of` (**the spell a parameter**, none the plain view, for the
+  adventure options' button when play places it), `Part`, `Source::picture` (the tiles as a
+  `compose::reduced::Reduced`, the minimap, symbols and gems as a `Scene`), `Open` (the window's
+  input: `Answer`), `Canvas` (the back buffer and what of it is shown); `scene::cells` (one tile's
+  pieces pass by pass, from the view's own code). `world::told`: what the engine told of the
+  unexplored tiles, drawn beside play's view (§6.47). The client's profile corrects MCL-Q245 to
+  MCL-Q247, `Bugs::Original` has them.

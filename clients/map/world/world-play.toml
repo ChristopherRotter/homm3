@@ -1,0 +1,41 @@
+# The view of the world in play (E24 M6 T6g; docs/epics/E24-design-m6.md §6.47;
+# clients/map/games/world.window.txt): `world-casts`' heroes, objects and rectangle of The Mandate of
+# Heaven on a 72 x 72 map with an underground, so that every zoom but x1 shows a part of it, and
+# most of it past what a new game's Red has explored.
+size = 72
+terrain = "grass"
+underground = { terrain = "subterranean", patches = [
+    { terrain = "lava", from = [10, 40], to = [30, 60] },
+] }
+copy = [{ map = "The Mandate of Heaven.h3m", from = [24, 24], to = [45, 43], at = [20, 30], objects = true }]
+heroes = [
+    { at = [12, 58], class = 17, map_primary = [1, 1, 1, 8], spells = [3, 5], map_secondary = [[17, 1], [15, 1]] },
+    { at = [16, 58], class = 17, map_primary = [1, 1, 1, 8], spells = [3, 5], map_secondary = [[17, 2], [15, 2]] },
+    { at = [20, 58], class = 17, map_primary = [1, 1, 1, 8], spells = [3, 5], map_secondary = [[17, 3], [15, 3]] },
+    { at = [50, 55], owner = 1, class = 9 },
+    { at = [40, 58], owner = 1, class = 4 },
+]
+towns = [
+    { at = [53, 37], faction = 0, owner = 1, buildings = "fort" },
+    { at = [54, 62], faction = 6, buildings = "fort" },
+]
+objects = [
+    { def = "AVTwood0.def", at = [34, 52] },
+    { def = "AVTmerc0.def", at = [36, 52] },
+    { def = "AVTore0.def", at = [38, 52] },
+    { def = "AVTsulf0.def", at = [40, 52] },
+    { def = "AVTcrys0.def", at = [42, 52] },
+    { def = "AVTgems0.def", at = [44, 52] },
+    { def = "AVTgold0.def", at = [46, 52] },
+    { def = "AVA0007.def", at = [36, 54] },
+    { def = "AVA0001.def", at = [38, 54] },
+    { def = "AVMgovo0.def", at = [51, 55], owner = 1 },
+    { def = "AVMordr0.def", at = [46, 58], owner = 1 },
+    { def = "AVMgems0.def", at = [40, 62] },
+    { def = "AVMsawg0.def", at = [10, 55], owner = 0 },
+    { def = "AVXabnd0.def", at = [50, 44] },
+    { def = "AVXcrsd0.def", at = [48, 62] },
+    { def = "AVXcf0.def", at = [36, 60] },
+    { def = "AVLmtgr1.def", at = [51, 50] },
+]
+view = [3, 50, 0]

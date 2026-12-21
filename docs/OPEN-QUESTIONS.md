@@ -1061,6 +1061,57 @@ built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
 
+#### MCL-Q245 — The view of the world's symbols drawn over the frame at the left and the top (E24 M6 T6g, a reading and recordings)
+
+`view_world_symbol_draw` 0x5F73B0 cuts a symbol to x 8 to 600 and y 0 to 544 (the map's black area
+is 8 to 600 by 8 to 552) by skipping its first columns and rows, but draws what is left from the
+symbol's own corner: at the left a symbol lies up to 8 pixels too far left, over the frame
+(recorded: `huge-open`), at the top a row's last pixels lie on the screen's first rows (recorded:
+`medium-earth-3`), and the last 8 rows at the bottom are cut. What lies on the frame stays in the
+back buffer until the window closes: scrolled, it shows with the next zoom's or level's whole
+screen (`huge-drag-remains`). Built: the client's profile cuts the symbols to the map's area, the
+original's behind `--bugs original` for the comparisons (`WorldLayout::symbol_at`), as MCL-Q217
+(b) answered for the cursor. Options: (a) the original's in play too; (b) as built. **Recommended
+(b)**: a drawing slip nobody would miss. Blocks nothing.
+
+#### MCL-Q246 — A 36 x 36 map's view of the world jumps to the middle past the minimap's edge (E24 M6 T6g, a reading and a recording)
+
+Dragging on the minimap past its right or bottom edge, `view_world_centre_at` 0x5FC8F0 takes the
+point 2 x the map's side - 1 pixels from its corner in place of the area's last: the last tile from
+72 x 72 on, but on a 36 x 36 map (4 pixels a tile) the 18th, so that at x4 the part jumps from the
+last rows to the first (recorded: `air-3-x4-past`; two rows are all it scrolls). Built: the area's
+last pixel in the client's profile, the original's behind `--bugs original`. Options: (a) the
+original's in play too; (b) as built. **Recommended (b)**. Blocks nothing.
+
+#### MCL-Q247 — The view of the world's box on a 108 x 108 map's minimap at x4 has x1's size (E24 M6 T6g, a reading and a recording)
+
+At x4 `minimap_draw` 0x412C40 (0x4132C5) gives a 108 x 108 map radar.def's frame 10, x1's 114 x
+102, where 38 x 34 tiles are 51 x 45 pixels and frame 8 (50 x 45, used by nothing read) is that
+size (recorded: `large-x4`). Built: frame 8 in the client's profile (`[world.zooms]`'s `fixed`),
+frame 10 behind `--bugs original`. Options: (a) the original's in play too; (b) as built.
+**Recommended (b)**. Blocks nothing.
+
+#### MCL-Q248 — The view of the world's level button on a map of one level (E24 M6 T6g, a reading and recordings)
+
+On a map without an underground the constructor 0x5FA600 hides the button to the underground, and
+the one to the surface by the level its field +0x6E holds, which nothing wrote yet (the stack's):
+opened by V on a shipped 108 x 108 map it shows (recorded: `large-open`), opened by a cast on a
+writer's 36 x 36 one it does not (`earth-1`). Pressed it would show the surface again. Built
+hidden in both profiles (what the constructor means), the recordings where the original shows it
+keeping its 32 x 32 pixels as `differing`. Options: (a) as built; (b) always shown. **Recommended
+(a)**. Blocks nothing.
+
+#### MCL-Q249 — `strict-fixed`: an explored hero's tile shows the hero alone, an unexplored one both (E24 M6 T6g, a reading)
+
+Without `ADV-QUIRK-88` (`strict-fixed`) the engine tells an unexplored tile's object and the hero
+over it, and play draws both symbols, the hero's over the object's. The tiles the viewer has
+explored are play's own to draw, from its view of the map: there the hero alone, as the original
+(D-99), since no fact of the view says whether the profile has the quirk. Options: (a) as built;
+(b) the game's profile given to the window (`GameManifest::profile`'s quirks), an explored hero's
+tile then both too; (c) the engine tells every tile's symbols, explored or not (a wire change).
+**Recommended (b)**, at the lane's next pass over the profiles: two rules on one screen read as a
+slip, and `faithful`, the default, is not touched. Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.
