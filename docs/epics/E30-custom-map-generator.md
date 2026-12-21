@@ -1,7 +1,7 @@
 # E30 — The custom map generator
 
 Status: **refined** (2026-12-03, with the user, RMG-Q4). Three phases: phase 1 the layout
-(increments 1 to 3; **increment 1 refined**, 2 and 3 sketched), phase 2 obstacles and objects
+(increments 1 to 3; **increment 1 closed 2026-12-21, increment 2 refined**, 3 sketched), phase 2 obstacles and objects
 (increments 4 to 6, sketched), then the verdict by simulated games (increment 7, sketched; after
 E31 and E10). · Lane: **rmg** · Builds on E14 (`h3-rmg`, ADR-0029) · Input: the user's generator
 project, read into `E30-design.md` · Consumers: E13 (generated maps for adventure training), the
@@ -62,6 +62,20 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 8. **A checkpoint with the user per increment** (as E14's decision 6): the cut, the seams and the
    ADR drafts confirmed at each.
 
+**At increment 1's checkpoint (the user, 2026-12-21, RMG-Q5):**
+
+9. **The ADR draft accepted** (`docs/lanes/rmg/adr-drafts/objective-map-generator.md`): fixed-point
+   integers, several tries a map judged after step 6, presets as data, a version of its own.
+10. **The default preset:** the lab's weights (`teleports` and `unmade` 4, `size` 2, `worst_size`,
+    `spread`, `levels`, `no_zone` 1), no bound.
+11. **A zone's target land** goes with its base size's square, the base size read as a radius (T1a's
+    agent decision confirmed).
+12. **The template can be chosen by name** with the objective generator; the original's draw stays the
+    default.
+13. **The amount of sea is an objective** (level 0's share of water against a target), its default
+    target the original's mean: 20 % with normal water, 50 % with islands, adjustable. The borders' look
+    waits for phase 2's measure of the look.
+
 **Agent decisions** (change freely):
 
 - The objective generator lives in `h3-rmg` (decision 5's setting dispatches inside `generate`), in
@@ -74,42 +88,49 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 
 ## Phase 1 — the layout
 
-### Increment 1 — the objectives, the baseline and the lab (refined)
+### Increment 1 — the objectives, the baseline and the lab (closed 2026-12-21)
 
-Scope: phase 1's objectives defined and measured on the original's own layouts (the baseline E30 must
-beat), the input's approach transcribed in the lab and scored against it, and the ADR draft for the
-objective generator. No change to what `generate` makes.
+T1a to T1d; its scope and tasks in `E30-archive.md`, its records in `E30-log.md`. What it left: eleven
+objectives (`h3_rmg::LayoutMeasure`), the baseline (`docs/rules/surveys/E30-baseline.md`), the float lab
+whose `hybrid` halves the original's cost (6.4 for 13.1), the ADR draft accepted.
 
-- **T1a — The objectives measured:** done (2026-12-21; `E30-log.md`, `## T1a`): `h3_rmg::LayoutMeasure`
-  at step 6's end, eleven objectives RMG-AIM-001 to -011; the target share by the base size's square.
-- **T1b — The baseline:** done (2026-12-21; `E30-log.md`, `## T1b`):
-  `docs/rules/surveys/E30-baseline.md`, its tool `h3-pack-rmg`'s example `layouts`.
-- **T1c — The lab:** done (2026-12-21; `E30-log.md`, `## T1c`): `h3-pack-rmg`'s example `lab` over
-  `Trace::lay_out` (`h3-rmg`'s feature `lab`, off in play); its `hybrid` (the input's connectivity
-  stage, then an annealing on the objectives, four tries measured at step 6) halves the original's cost
-  within the budget.
-- **T1d — The ADR draft and the checkpoint.** `docs/lanes/rmg/adr-drafts/`: the objective generator
-  on ADR-0029 (decisions 2, 5, 6): the `generator` setting and the seam (the layout replaces step
-  1's positions and levels; step 1's terrain and town draws and steps 2 to 15 as ported), its stream
-  (the kernel's `Rng` seeded from the seed beside `CrtRand`), its numbers (integers or
-  `kernel::num`'s basic operations; no transcendental: the acceptance as an integer table), the
-  objectives' data shape (weights, bounds, presets in the packs, overrides), the budget's unit and
-  default per size, the version and provenance, the result's report of missed bounds, the lab's
-  entry. The checkpoint: the baseline, the lab's first scores, the draft, increment 2's cut.
+### Increment 2 — the objective layout (refined 2026-12-21, RMG-Q5)
 
-Exit: (a) phase 1's objectives defined with ids and tests, measured by one public function; (b) the
-baseline table over the original's templates and its time per size; (c) the lab runs the input's
-approach on the ported steps, its scores and time recorded against the baseline; (d) the ADR draft
-written and confirmed or amended at the checkpoint.
+Scope: the ADR draft built (`docs/lanes/rmg/adr-drafts/objective-map-generator.md`; its points cited as
+"D1" to "D10"): the generator selected in the settings, the lab's winner ported in integers, configured
+by presets, its maps scored against the baseline. The original's maps do not move.
 
-### Increments 2 and 3 — sketched
+- **T2a — The sea.** RMG-AIM-012 `sea`: the error of level 0's share of water against a target, with
+  nothing to measure without water; the baseline's rows for it (the original's means 18 to 20 % with
+  normal water, half of those maps under 0.2 %, and 48 to 50 % with islands); the lab's model estimates
+  it and the search chooses the common factor of the zones' sizes (at factor 1 `hybrid` makes 6 to 9 %
+  and 33 to 35 %, at 0.6 about 21 and 45 to 48 %); the lab's tables again, `hybrid` confirmed or
+  replaced. No shared path.
+- **T2b — The settings and the tries** (D1 to D3, D5, D7 to D9): `Generator`, `Objectives`, the presets'
+  file and its parser with the default preset (decision 10, the sea's weight proposed from T2a's
+  tables), the template by its index (the CLI's by name; two are both named 6LM10), the tries from one
+  state of the original's stream, the report, `RMG_OBJECTIVE_VERSION`; the layout a stub (uniform
+  positions, `RMG-STUB-5`). Starts with the `shared/e30-objective-generator` pull request: the ADR
+  numbered, `StreamId::MAP_LAYOUT`, the presets' files in `lanes.toml`, the verify's clippy over the
+  lab, the README's row and the global HANDOFF's.
+- **T2c — The integer model** (D6): the zones' cells, their areas, moments, borders and common ground,
+  step 2's added points, the estimate of the objectives; tested against the lab's float model and
+  against maps after step 6.
+- **T2d — The search** (D4, D6): the connectivity stage and the annealing with its tables; the stub
+  replaced; the lab scores the port beside its own variants.
+- **T2e — The budget, the census, the checkpoint:** the default work per size and levels, the workload
+  `rmg/objective-xl` and its gate, `h3 rmg generate`'s options and provenance, the census against the
+  baseline, the property tests; then the checkpoint (increment 3's cut, phase 1's closing thresholds).
 
-- **2 — The objective layout:** the `generator` setting and the seam in `generate`; the lab's winner
-  ported deterministic (stages, forces, moves, the level split, the acceptance table, adjacency from
-  the ported triangulation); presets and overrides; the budget as a work count with its default per
-  size; the version and provenance (`h3 rmg generate` names them); the census against the baseline;
-  the bench gate (twice the original per size); property tests (never panics, the same map per
-  seed, bounds reported).
+Exit: (a) the same map for the same inputs on the supported targets, no panic (property tests), the
+original's maps unchanged (the oracle's digests); (b) weights, bounds, the sea's target, the work, the
+tries and the template set by a preset or by hand, a missed bound reported, all of it in the
+provenance; (c) on the census the objective generator's cost under the original's for every template,
+and the unwanted teleports, the sizes and the sea nearer their aims over all; (d) a whole run within
+twice the original's instructions per size; (e) the checkpoint held.
+
+### Increment 3 — sketched
+
 - **3 — The layout refined:** the variations the lab finds worth porting (the input's area-biased
   borders, a repair of zone sizes by moving border cells, symmetric layouts for symmetric templates,
   other optimisers), each ported only when it wins on the objectives within the budget. Phase 1

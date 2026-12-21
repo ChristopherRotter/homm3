@@ -10,7 +10,7 @@ use std::vec::Vec;
 
 use crate::codec;
 use crate::session::{ConnId, Outbound};
-use crate::setup::{Bounds, Setup, is_name};
+use crate::setup::{Begun, Bounds, Setup, is_name};
 use crate::wire::game::{GameCommand, GameQuery, GameReject};
 use crate::wire::setup::{
     CustomHero, MainHero, MapFormat, MapSummary, SetupBonus, SetupCause, SetupChoice, SetupHeroes,
@@ -139,6 +139,7 @@ pub(super) fn view() -> SetupView {
         selection: Some(0),
         heroes: heroes(),
         panel: 2,
+        beginning: true,
     }
 }
 
@@ -949,6 +950,150 @@ fn the_last_slot_leaving_ends_the_setup() {
     assert_eq!((info.slots, info.full, info.host.as_str()), (0, false, ""));
 }
 
+/// `conn`'s Begin: the answer, and the frames, decoded.
+fn begin(s: &mut Setup, conn: ConnId) -> (Result<(), Refusal>, Vec<(ConnId, ServerMessage)>) {
+    let mut out = Vec::new();
+    let answer = s.begin(conn, &mut out);
+    let out = decoded(out).into_iter().map(|(to, m, _)| (to, m));
+    (answer, out.collect())
+}
+
+/// [`Setup::resume`]'s frames, decoded.
+fn resumed(s: &mut Setup, reason: Option<Refusal>) -> Vec<(ConnId, ServerMessage)> {
+    let mut out = Vec::new();
+    s.resume(reason, &mut out);
+    let out = decoded(out).into_iter().map(|(to, m, _)| (to, m));
+    out.collect()
+}
+
+#[test]
+fn the_host_begins_on_the_originals_conditions() {
+    let begins = |s: &mut Setup, conn, reason| {
+        let before = s.clone();
+        assert_eq!(begin(s, conn), (Err(reason), vec![]));
+        assert_eq!(*s, before);
+        assert!(!s.begins(HOST));
+    };
+    // No map (530), before the colours; then the host's slot without one (531), before the count.
+    let mut s = opened(&[BOB, CY]);
+    begins(&mut s, HOST, Refusal::NoSelection);
+    let mut s = ready();
+    for conn in [BOB, NONE] {
+        begins(&mut s, conn, Refusal::NotSetupHost);
+    }
+    send(&mut s, HOST, colour_of(0, None));
+    begins(&mut s, HOST, Refusal::NoColour);
+    // One slot with a colour (83).
+    send(&mut s, HOST, colour_of(0, Some(1)));
+    send(&mut s, HOST, colour_of(1, None));
+    send(&mut s, HOST, colour_of(2, None));
+    begins(&mut s, HOST, Refusal::TooFewPlayers);
+    // Two, Cy without one: it begins, each slot told.
+    send(&mut s, HOST, colour_of(1, Some(0)));
+    send(&mut s, BOB, set(0, SetupChoice::Town(Some(1))));
+    let (answer, out) = begin(&mut s, HOST);
+    assert_eq!(answer, Ok(()));
+    let beginning = SetupCause::Beginning {};
+    assert_eq!(
+        states(&out),
+        [
+            (HOST, beginning, 0),
+            (BOB, beginning, 1),
+            (CY, beginning, 2)
+        ]
+    );
+    assert!(state_to(&out, BOB).beginning);
+    assert!(s.begins(HOST) && !s.begins(BOB));
+    let mut records = [SetupRecord::default(); 8];
+    records[0].town = Some(1);
+    let begun = Begun {
+        rules: "custom".to_string(),
+        summary: summary(),
+        records,
+        difficulty: 2,
+        duration: 10,
+        seats: vec![(HOST, Some(1)), (BOB, Some(0)), (CY, None)],
+    };
+    assert_eq!(s.begun(), Ok(begun));
+}
+
+#[test]
+fn a_setup_that_begins_holds_still_but_for_a_line_and_a_leaving() {
+    let mut s = ready();
+    assert_eq!(begin(&mut s, HOST).0, Ok(()));
+    let info = s.info();
+    assert!(info.full && info.slots == 3, "listed closed to joiners");
+    refused(&mut s, NONE, join("Di"), Refusal::SetupBeginning);
+    for message in [
+        ClientMessage::SetupMaps {
+            from: 0,
+            entries: vec![],
+        },
+        select(1, heroes()),
+        ClientMessage::SetupHeroes {
+            heroes: Box::new(more()),
+        },
+        colour_of(1, None),
+        set(1, SetupChoice::Handicap(1)),
+        ClientMessage::SetupOptions {
+            difficulty: 0,
+            duration: 0,
+        },
+        ClientMessage::SetupPanel { panel: 1 },
+    ] {
+        refused(&mut s, HOST, message, Refusal::SetupBeginning);
+    }
+    let before = s.clone();
+    assert_eq!(begin(&mut s, HOST), (Err(Refusal::SetupBeginning), vec![]));
+    let line = ClientMessage::Say {
+        to: None,
+        text: "Ready.".to_string(),
+    };
+    assert_eq!(send(&mut s, BOB, line).len(), 2);
+    assert_eq!(s, before);
+    // Refused: the host hears why, every slot that it goes on, as it was.
+    let reason = Refusal::OtherMap;
+    let out = resumed(&mut s, Some(reason));
+    assert_eq!(out[0], (HOST, ServerMessage::Refused { reason }));
+    let slots = [(HOST, 0), (BOB, 1), (CY, 2)];
+    assert!(!changed(&out[1..], &slots).beginning);
+    assert_eq!(s, ready());
+    // Told already: the state alone.
+    begin(&mut s, HOST).0.unwrap();
+    changed(&resumed(&mut s, None), &slots);
+    // Guests left while it began: the conditions no longer hold once the file is there.
+    begin(&mut s, HOST).0.unwrap();
+    let mut out = Vec::new();
+    s.disconnected(BOB, &mut out);
+    assert_eq!(s.begun().map(|begun| begun.seats.len()), Ok(2));
+    s.disconnected(CY, &mut out);
+    assert!(s.begins(HOST));
+    assert_eq!(s.begun(), Err(Refusal::TooFewPlayers));
+}
+
+#[test]
+fn the_host_leaving_ends_its_begin() {
+    let mut s = ready();
+    begin(&mut s, HOST).0.unwrap();
+    let mut out = Vec::new();
+    s.disconnected(HOST, &mut out);
+    let out: Vec<_> = decoded(out).into_iter().map(|(to, m, _)| (to, m)).collect();
+    let left = SetupCause::HostLeft { slot: 0 };
+    assert_eq!(states(&out), [(BOB, left, 1), (CY, left, 2)]);
+    assert!(!state_to(&out, BOB).beginning && !s.begins(BOB) && !s.begins(HOST));
+    // Bob the host of a slot past a newcomer's: seated first, the whole game's host.
+    send(&mut s, HOST, join("Di"));
+    let entries = vec![summary()];
+    send(&mut s, BOB, ClientMessage::SetupMaps { from: 0, entries });
+    send(&mut s, BOB, select(0, heroes()));
+    for (slot, colour) in [(0, 0), (1, 1)] {
+        send(&mut s, BOB, colour_of(slot, Some(colour)));
+    }
+    begin(&mut s, BOB).0.unwrap();
+    let seats = vec![(BOB, Some(1)), (HOST, Some(0)), (CY, None)];
+    assert_eq!(s.begun().map(|begun| begun.seats), Ok(seats));
+}
+
 #[test]
 fn a_line_goes_to_every_other_slot_and_a_whisper_is_refused() {
     let mut s = opened(&[BOB, CY]);
@@ -1056,6 +1201,7 @@ fn a_games_messages_are_answered_as_in_no_game() {
     for message in [
         ClientMessage::Ping { nonce: 1 },
         ClientMessage::ListGames { seq: 5 },
+        ClientMessage::SetupBegin { seq: 5, size: 9 },
     ] {
         assert_eq!(send(&mut s, BOB, message), []);
     }

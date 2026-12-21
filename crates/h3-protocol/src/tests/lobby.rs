@@ -503,6 +503,46 @@ fn whole_games_of_hosts_maps_are_listed_beside_the_offers_games() {
     );
 }
 
+/// E24 M8 T7b2b: a game in setup begun is a whole game under its id, for its opener's origin.
+#[test]
+fn a_game_in_setup_begun_is_listed_as_a_whole_game() {
+    let mut lobby = lobby(3, 1);
+    let opened = lobby.create_setup(1, ("custom", "Duel night", "Ann"));
+    assert_eq!(opened, Ok((1, 2)));
+    assert_eq!(lobby.create_map(2, ("duel", 0, &[]), false), Ok((2, 0)));
+    let map = MapOffer {
+        id: "custom".to_string(),
+        ..maps()[0].clone()
+    };
+    // Not in setup: a whole game, none; nothing changed.
+    for game in [2, 3] {
+        assert_eq!(
+            lobby.begin_setup(game, (&map, &[])),
+            Err(Refusal::NoSuchGame)
+        );
+    }
+    assert_eq!((lobby.origin(1), lobby.origin(3)), (Some(&1), None));
+    assert_eq!(lobby.begin_setup(1, (&map, &[1])), Ok(()));
+    assert!(setups(&lobby).is_empty() && !lobby.in_setup(1));
+    let begun = &map_games(&lobby)[0];
+    assert_eq!((begun.game, begun.offer.as_str()), (1, "custom"));
+    assert_eq!((begun.phase, begun.clock), (Phase::Waiting, map.clock));
+    let players = u8::try_from(map.players.len()).unwrap();
+    let open: Vec<u8> = (0..players).filter(|&p| p != 1).collect();
+    assert_eq!(begun.open, open, "the computer's is no seat");
+    assert!(!begun.spectators);
+    // Its opener's origin holds it still.
+    assert_eq!(
+        lobby.create_map(1, ("duel", 0, &[]), false),
+        Err(Refusal::TooManyGames)
+    );
+    // A draining server begins none.
+    assert_eq!(lobby.create_setup(3, ("custom", "Late", "Cy")), Ok((3, 2)));
+    lobby.drain();
+    assert_eq!(lobby.begin_setup(3, (&map, &[])), Err(Refusal::Draining));
+    assert!(lobby.in_setup(3));
+}
+
 /// The lobby's games in setup (E24 M8 T7b1).
 fn setups(lobby: &Lobby<u8>) -> Vec<SetupInfo> {
     let ServerMessage::Games { setups, .. } = lobby.list(4) else {
