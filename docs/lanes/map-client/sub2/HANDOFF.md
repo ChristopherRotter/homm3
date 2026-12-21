@@ -91,6 +91,16 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-21 (evening), M7 T8c and T6e1** (*in progress*; the originals and the user's `m7b`
+  notes, log and records staged at the start; the setup's light gates passed). `m7b`: parts 1, 6
+  and 8 run (2 without a command; 3 to 5 and 7 not run); two findings fixed as **T8c** (design-m7
+  §7.64: a walked-in town's quick close keeps the town's track, MCL-Q12 narrowed after the
+  user's check in the original; a hero in and out of the garrison on one screen faces right),
+  committed and pushed on `map-client/e24-m7-t8c` (3f757bc); the adventure map's right presses
+  to the lane's inbox. **Next: T6e1** (the user's pick: the town's Shipyard and the Conflux's
+  University over the town screen) on the same branch, then the PR. A slip at the start:
+  `git log`/`status` ran in the user's repo folder (no new lock: checked at once).
+
 - **2026-12-16 (evening) to 17, M7 T8's checkpoint and T8b** (the PC left a minute into the
   session; staged again ~8 h later; `m7a`'s notes and log in the user's `clients/out/win/`). The
   hand test triaged (design §7.63), the review list read with the user, a lighter sound process
@@ -109,12 +119,3 @@ lane HANDOFF's (three sessions).
   list); the VM and the server restarted several times, the agents resumed from their
   transcripts. The gates, the kit `m7a` built and attached; the checkpoint next. No git ran in
   the user's repo folder (only `original-data/` was connected, read-only).
-
-- **2026-12-15 (night), M7 T7c2 and T7c3** (offered cut in two; kept together by the user, the
-  town game's line as Red's day 9, the user's pick; the originals staged at the start). #1699
-  found merged; the VM restarted during the baseline (CI green on `master` f138751 stood for it).
-  By the session: `Hosted::build` gives the build's visit from the events, `MCL-STUB-205`
-  lifted; the test, the play game `town-build-visit`; the town game's day 9 (Red's day-3 event's
-  wood 5 to 15, the session's call), re-pinned, its window file run again byte for byte; three
-  play games again exact; the gates (the log's "M7 T7c2 and T7c3"). Slip: `git log`/`status`
-  ran in the user's repo folder **again** (no new lock).
