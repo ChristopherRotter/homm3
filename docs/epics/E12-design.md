@@ -1200,7 +1200,7 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
 - *Agent's call:* a tie between two stack types at 0 to 2: the first in slot order. **Confirmed at
   T33**: the first slot's type starts the best, a later one replaces it only when worth more
   (`jle` at 0x52EFC5).
-- *Agent's calls at T33* (provisional, the user told; T35's review): an ally in an open meeting
+- *Agent's calls at T33* (the user told; **confirmed at T35**, decision 80): an ally in an open meeting
   with the disguised hero (GAM-TEM-003) sees its view true (stacks and army), since a viewer's
   fold builds the army by slot from the view's stacks and the original opens no popup over its
   exchange screen (no protocol change); the player's world (E31) guesses the army of a hero whose
@@ -1305,13 +1305,15 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   edges. The symbols read the tile's class (+0x1E) and subclass (+0x22), not
   `tile_object_class` 0x4FCBD0: a hero or an empty boat on an entrance stands for the tile, so
   a hero's symbol shows there (from Advanced Air) and never the object beneath (D-99, the reading
-  against VCMI's object list: agent's call, T35's review); an abandoned mine (53.7) indexes
+  against VCMI's object list; at T35 a `fix-optional` quirk, `ADV-QUIRK-88`, decision 79: off in
+  `strict-fixed`, both shown); an abandoned mine (53.7) indexes
   `VWsymbol.def`'s frame 7 + 5 = 12, the wood pile's picture, in its owner's colour (A-73).
 - **Built at T34a (decisions 73 to 75; no reader until T34b):** **`AdventureState::world_view(part,
   player, (effect, mastery)) -> WorldView`** (`state/world_view.rs`; an empty view for any other
   effect): **`WorldView { sights, ground, flat }`**. `sights: Vec<WorldSight { pos, kind, owner }>`,
   at most one a tile, in tile order: a hero on the map's tile gives `Hero` (from Advanced Air) and
-  nothing else; else the tile's object (`tile_index`, the visit's) of a shown kind (an empty
+  nothing else (since T35 under `ADV-QUIRK-88`, decision 79: off, the tile's object's sight too,
+  before the hero's; `world_view` takes `(core, part)`); else the tile's object (`tile_index`, the visit's) of a shown kind (an empty
   boat never lies on an entrance: the setup refuses one there, no move leaves one); **`SightKind { Pile(ResourceId), Mine(ResourceId), AbandonedMine, Artifact,
   Hero, Town }`**: an abandoned mine a kind of its own, its owner, never its drawn resource
   (decision 75, `ADV-QUIRK-87`: the client draws the original's wood-pile symbol). At Expert Earth

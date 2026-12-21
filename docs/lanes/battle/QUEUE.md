@@ -12,6 +12,16 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-21 (the adventure lane, E12 T35, `shared/e12-t35`, `cross-lane` with the user's
+  consent (E12 decision 79); **in your paths; for your review, nothing to do**): one
+  fix-optional quirk flag, `quirk.adventure.world_view_hero_hides_object`
+  (`WORLD_VIEW_HERO_HIDES_OBJECT`, `QuirkFlag(93)`, ADV-QUIRK-88), the registry's 94 positions,
+  on in `faithful`, off in `strict-fixed`, read by the world view (`adventure/e12-t35`); moved
+  `faithful`'s core hash (0xb2c741512b0dece8 → 0xa9a25bc40a5d6548); `strict-fixed`'s
+  (0xaadc57c6b5f4bd81), the synthetic pack's (0x38348d5feec01c07) and every part hash unchanged.
+  In your paths: `h3-harvest`'s profile text and `packs/base/core.toml`'s two profiles (the
+  flags, the comments' `ADV-QUIRK-88`); your battle replays compile the synthetic pack, untouched.
+
 - 2026-12-16 (the map-client lane, E24 M8 T6c stages 2 and 2b, `map-client/e24-m8-t6c`,
   `cross-lane` with the user's consent; **in your paths, for your review; and when you next touch
   BAT-END-004**; design-m8 §8.39): `h3-battle-ai`'s `Decision::facts(self, RetreatFacts) -> Self`

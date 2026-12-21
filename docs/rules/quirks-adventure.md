@@ -1094,3 +1094,16 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Defaults: the engine's rule in every profile
 - Regression test: `crates/h3-adventure/src/state/tests/world_view.rs`, `an_abandoned_mine_is_a_sight_of_its_own_with_its_owner_never_its_resource`
 - Decided by / date: the user 2026-12-16 (E12 decision 75); recorded by E12 T34a (2026-12-17)
+
+### ADV-QUIRK-88 — A hero hides the object beneath it in the world view
+- Class: fix-optional (the user, 2026-12-21, E12 decision 79: the original's under `faithful`, both shown under `strict-fixed`; chosen of three, against the recommendation of the reading alone)
+- Context / rules affected: adventure, ADV-INF-010 (View Earth's world view), ADV-INF-011 (View Air's; E12 T34a)
+- Original behavior: the world view's symbols read the tile's class (+0x1E) and subclass (+0x22) (`view_world_symbol` 0x5F80E0), not the object beneath (`tile_object_class` 0x4FCBD0); a hero on an object's entrance replaces the tile's class with its own (34), so the hero stands for the tile: its symbol shows from Advanced View Air, and the object it stands on (a mine, a town) is never shown, at any mastery of either spell (D-99; survey `E12-objects.md` §6.2).
+- Intended/expected behavior: the tile's object's sight is kept too when its kind shows, before the hero's (two sights on that tile at most: one object a tile, one hero a tile); VCMI's `ViewMechanics` lists the objects themselves, so both are shown there.
+- Impact: information, small: a mine or town a hero stands on is missing from the caster's view.
+- Community status: not documented.
+- Sources: code reading (`view_world_symbol` 0x5F80E0 read whole, E12 T34a; `docs/exe/map.toml`; design note `E12-design.md` §48); VCMI 1.7.5 `ViewMechanics` (`ObjectPosInfo` of each object).
+- Flag: `quirk.adventure.world_view_hero_hides_object` (`WORLD_VIEW_HERO_HIDES_OBJECT`, `QuirkFlag(93)`; registered by E12 T35's `shared/` change; read by the world view from E12 T35, `AdventureState::world_view`)
+- Defaults: faithful = on (a hero stands for its tile, the object beneath never shown), strict-fixed = off (the object's sight, then the hero's when shown)
+- Regression test: `crates/h3-adventure/src/state/tests/world_view.rs`, `a_hero_on_a_mine_s_entrance_hides_it_under_adv_quirk_88_or_leaves_it_shown_without_it` and `a_hero_on_a_town_s_entrance_stands_for_it_under_adv_quirk_88_or_follows_it_without_it`; the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
+- Decided by / date: the user 2026-12-21 (E12 decision 79, D-99 at the increment's audit); the flag registered and built by E12 T35 (2026-12-21)

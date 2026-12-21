@@ -4710,3 +4710,267 @@ Archive of the lane's finished and informational entries: `QUEUE-ARCHIVE.md` (gr
   map, the seats' human flag set by the hand-over and take-over, which a map event's computer flag
   reads too), ADV-MOV-001 amended; the colour limit AI-QUIRK-6
   (`quirk.adventure.computer_bonus_first_six_colours`, on in `faithful`).
+
+## Inbox notes read by E12 T35 (moved 2026-12-21: the reviews of merged `cross-lane` changes with nothing to do and the informational notes; E31 T6e1's, T6e2's and T6e4a's traps now in `TRAPS.md`, T6e4a's observation kept in the inbox as a short note; the E24 M8 T3b note's duplicate dropped, archived on 2026-12-08 by E12 T11)
+
+- 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
+  user's consent, MCL-Q222, MCL-Q223; **built in your crates and docs; for your review, nothing
+  to do**): the tavern's rumour is in the engine (design-m6 §6.33; rules GAM-RUM-001 to -005 in
+  `game.toml`): `crates/h3-game/src/rumour.rs` (the draw at the build and each week's first day
+  from `StreamId::RUMOURS`, the kinds, `h3_game::rumour`, the query to a human player whose tavern
+  may open), `h3_adventure::RumourParams` (`[params.rumours]` in `packs/base/adventure.toml`),
+  `GameSetup::rumours` (the map's rumours by count, `h3_map`'s import), the call in
+  `state/day.rs` after the adventure's week step. Versions moved: **game state hash v51** (the
+  hero pool's rumour block), **map import v41**, **adventure ruleset part v37** (content hash in
+  the goldens' and the bots' headers re-recorded); the adventure state hash and replay format
+  unchanged. MCL-Q223 (3) amends E09 decision 284 (the Grail's region and level, or its terrain,
+  never its place). `TWN-STUB-25` (E12's) lifted. ADR-0017 points 2, 4, 9 and
+  `docs/06-security.md` in `shared/e24-m6-t6c1`.
+
+- 2026-12-16 (the map-client lane, E24 M8 T6c stage 2, `map-client/e24-m8-t6c`, `cross-lane`
+  with the user's consent; **in your paths; for your review, nothing to do**; the pull request to
+  come, design-m8 §8.39): Quick Combat in the game's state. `h3-game`: `PlayerState::quick_combat`
+  (off at the start; `GameState::quick_combat`), `GameCommand::QuickCombat { on }` (the actor's
+  own, at any time while the game runs: past the level-up's hold, no end check; `UnknownPlayer`,
+  `NotForSystem`, `GameOver`; never in `legal_commands`), `GameEvent::QuickCombatSet` and
+  `GameObservation::quick_combat` (its owner's alone; a world keeps the viewer's own),
+  `GameEvent::BattleStarted::hidden`. `start_battle`: hidden when every human side's player has it
+  on (GAM-BAT-017 new; GAM-BAT-016 its no-human case), decided before the tactics, which a hidden
+  battle keeps (GAM-BAT-009 amended); a computer side's retreat facts as before, a human side's
+  computed by its host at its decision with the new `GameState::battle_retreat_facts` (GAM-BAT-015
+  amended, MCL-Q111 as the user refined it, stage 2b). Game state hash v50; replay format v41
+  (`<player> quick-combat on|off`, `h3-files`, `h3-sim`'s `replay.rs`); the 183 golden replays
+  re-recorded (hash lines and versions alone), `h3-server`'s `tests/record.rs` pin; protocol v146's
+  mirrors. Bench: `siege-towns-36` back to `master`'s baseline (stage 2b: no human side's facts
+  at a battle's start).
+
+- 2026-12-16 (the ai lane, E31 T6g, `ai/e31-t6g`, `cross-lane` under AI-Q82 (1), AI-Q91; **built
+  in your crates; for your review, nothing to do**): the world's cost cut, no world changed.
+  `state/world.rs`' `Sight` is two planes built once a world from `fog::Sight::of` (the tiles seen
+  whole, the tiles near: explored or on the fringe) in place of `on_fringe` read at each tile;
+  `Sight::sees(object, monster)` reads a footprint's window a row of eight columns at a time (the
+  `cut` of a blocker and a typed object's test from its bits); the deep fog's tile loop reads the
+  near plane row by row. `Visits::remembered(player, heroes)` (new) looks the player's and the
+  heroes' bits up once for every object a world does not see. The property
+  `state/tests/world_sight.rs` holds the planes and windows to the tile-by-tile reads. An XL world
+  3.30 ms → 1.39 ms (Myth and Legend, Impossible); what is left is the game's observation (about
+  half) and `StaticMap::finish`'s hash. A change of what a viewer sees keeps `Sight` in step.
+  **And a fix in your world (found by T6g's sweep):** `channels::build` paired the kept
+  Subterranean Gates anew, which sent a fair hero through one gate 771 times; now
+  `Channels::with_gate_pairs` keeps each kept gate's game pair where the world keeps it, else none
+  (`state/tests/world_sight.rs`; ADV-TEL-002). A structure a rule computes from the whole map keeps
+  the game's result restricted to what the world keeps (ADR-0030 point 14 as amended).
+
+- 2026-12-16 (`map-client-sub1`, E24 M6 T6b, `map-client/e24-m6-t6ab`, `cross-lane` with the
+  user's consent, MCL-Q221 (a); **built in your crate and docs; for your review, nothing to do**):
+  `h3_heroes::university_slot` tests the class's weight before the room, as the original's
+  `university_slot_state` 0x5F0790 and `university_slot_click` 0x5F0AC0: a hero of eight skills
+  at a slot its class weighs 0 is `Barred` (GENRLTXT 606), no longer `NoRoom` (607). No rule's
+  outcome changes (the engine tests only `Open`: `state.rs` `slot_state`, `legal.rs`,
+  `town/university.rs`); HER-CHG-004's summary and source amended; the unit test
+  `a_witch_hut_and_a_university_teach_by_their_tests` (`tests/grant.rs`) pins the order.
+
+- 2026-12-16 (`map-client-sub1`, E24 M6 T5f2, `map-client/e24-m6-t5f2` and
+  `shared/e24-m6-t5f2-door-quirk`, `cross-lane` with the user's consent, MCL-Q220 (a); **built in
+  your crates and docs; for your review, nothing to do**): **ADV-QUIRK-86**
+  (`quirk.adventure.door_onto_own_tile`, `QuirkFlag(92)`, fix-optional, the ledger's entry):
+  Dimension Door's target on the caster's own tile accepted under `faithful` (a landing in place,
+  charged as any: the points, the cost, the day's door), refused under `strict-fixed`
+  (`NotFree`): `state/door.rs`' `door_caster` in the check, the listing (`spells.rs`
+  `cast_targets`) and the effect; `AdventureState::check_cast_ready` (the hero's tests before a
+  target; `portal_ready` now `pub(super)`); `h3_game::cast_target_refusal` and
+  `GameState::check_cast_ready` (with `caster_on` and `spell_known`, `check_cast`'s tests 1 to 3
+  shared, over E09 T92c's computer Town Portal); ADV-SPL-008 and GAM-SPL-001 amended; tests in
+  `state/tests/door.rs`, `tests/casts.rs`, and the test faithful profile (`testing.rs`) with the
+  flag. The faithful core hash with the flag 0xb2c741512b0dece8 (the shared branch patched the
+  176 replays' `ruleset_hash`); no checkpoint or final hash moved (the 180 and the three shipped
+  verified). Your ids: ADV-QUIRK next 87.
+
+- 2026-12-15 (the town lane, E09 T92d, `town/e09-t92`, `cross-lane` with the user's consent;
+  **in your paths; for your review, nothing to do**): Gelu's and Dracon's upgrade specialty (the
+  core's new hero effect `creature_upgrade`, pack format v56, core ruleset hash v56: `faithful`'s
+  core hash `0xd0974f1504391ae2` → `0xd5626d0974be8038`, `strict-fixed`'s `0x7b729c1a534c272b` →
+  `0xaadc57c6b5f4bd81`). In your paths: `h3_heroes::upgrade_specialty` (`derive.rs`, rule
+  HER-ADV-010, new in `docs/rules/catalog/heroes.toml`; its test in `tests/derive.rs`); `h3-game`'s
+  common parts untouched (the town's `town/upgrade.rs`, `services.rs` are the town lane's); the 183
+  golden adventure replays' `ruleset_hash` headers patched (nothing else moved; `h3 adventure
+  verify` ok), `h3-server`'s `tests/record.rs` pin, both bots' records (only `engine.core`). The
+  original's hero-screen upgrade by the specialty (no town) is `TWN-STUB-32` (epic E12: an
+  adventure command naming the hero and its slot, when the hero screen's commands come).
+
+- 2026-12-15 (the ai lane, E31 T6e4b2, `ai/e31-t6e4b2`, `cross-lane` under AI-Q82 (1), AI-Q87,
+  AI-Q88; **built in your crates; for your review, nothing to do**): the world's Grail, rows 4 and
+  19 (`E31-design.md` §5, "Built at T6e4b2"). (1) `WorldShown::grail: Option<(Pos, bool)>` (the
+  caller's: its place and whether it lies buried there); `AdventureState::world` keeps it in place
+  of the game's (`StaticMap::grail`, the merchants' block's presence). (2) `StaticMap`'s new
+  `unseen_obelisks` (0 in a game): a world numbers only the Obelisks it keeps, but
+  `obelisk_count()` still counts the map's (the observation's `ObeliskCount::numbered` and the
+  puzzle's n are public; property 1 broke on any map with an unseen Obelisk); `obelisks()` lists
+  the kept ones. (3) `h3-game`'s `state/world/grail.rs` (new, yours with `state/world.rs`): the
+  place from the viewer's puzzle and observation, the presence from the heroes and towns it is
+  shown as its own, the finder the viewer's alone (`GameState::world`). `h3-game`'s
+  `tests/world_grail.rs` holds its tests.
+
+- 2026-12-15 (`map-client-sub1`, E24 M6 T5f1, `map-client/e24-m6-t5f1`; **for information,
+  nothing in the engine**): your E12 T28b note to the map-client lane said the original shows
+  GENRLTXT 66 at Visions' cast "and Disguise's likewise": **Disguise shows no box**.
+  `adventure_spell` 0x41C490's case 4 (0x41C607 on) plays `Disguise.wav`, writes +0x10E, spends
+  the cost and waits for the sound, with no `message_box`; the recording `cast-disguise` agrees
+  (E24 design-m6 §6.29). 66 is Visions' alone. E12-design §42's "Disguise's sets +0x10E
+  likewise" reads right for the level; if you touch that line, say the box is Visions' alone.
+
+- 2026-12-15 (the ai lane, E31 T6e4b1, `ai/e31-t6e4b1`, `cross-lane` under AI-Q82 (1), AI-Q87;
+  **built in your crates; for your review, nothing to do**): the world's rows 31, 27 and 46
+  (`E31-design.md` §5, "Built at T6e4b1"). (1) `AdventureState::question_guards` now takes the
+  part, `question_guards(part, offer)`, and tells an artifact or a scroll by its object kind
+  (`ObjectKind::Artifact`, `Scroll`) instead of by what it carries: equivalent in every game
+  (`visit_artifact` takes an artifact that carries none off the map unasked), and a player's world,
+  whose artifacts carry none, keeps the question's guards; `h3_game::observe` passes the part.
+  (2) `WorldShown::offer` (the viewer's open offer; `GameState::world` passes it): the world keeps
+  at its object a guarded artifact's or scroll's named stack at its word's least count, a
+  monster's count from its price to join (`state/monsters.rs`' `join_count`, `join_price`'s
+  converse), a dwelling's guards from its `Guarded` question (`DwellingWeek::with_guards`).
+  (3) The world's seats' kinds: the viewer's own and a human's kept, another computer's 0.
+  (4) `GameState::world` sets every other player's heroes' points to their world's day maximum
+  (`start_turn` on the world). A change of what an open offer tells its visitor, or of how a
+  kind is shown, changes the world in the same change (the trap of T6e4a's entry below).
+
+- 2026-12-15 (the ai lane, E31 T6e4a, `ai/e31-t6e4a`, `cross-lane` under AI-Q82 (1), AI-Q86; **built
+  in your crates; the part is yours from now on, one trap; one observation to act on when you
+  choose**): the game's part of E31's fair player's world, `h3-game`'s new `state/world.rs`
+  (`GameState::world(rules, viewer, seed)`, its module documentation the list; `E31-design.md` §5,
+  "Built at T6e4a"): the adventure and town parts assembled, given what the game's own observation
+  shows (`WorldShown`, `TownShown`); the streams, treasuries, decisions (the viewer's, its objects
+  renumbered by type and anchor; its battle `BattleState::determinized`), the hero store, the pool
+  (the town lane's `HeroPool::world`) and the calendar replaced; `OpenBattle::world` and
+  `Progression::world` new, `setup.rs`' `DEFAULT_EXPERIENCE` `pub(crate)`. In `h3-adventure`:
+  `WorldShown::army` new (an ally's and a meeting's armies kept). **The trap** (for your
+  `TRAPS.md`, beside T6e1's): a change of what a viewer may know of the game (a new field of
+  `GameObservation`, a decision that names an object by index, a new stream or server-only field
+  of `GameState`) changes `state/world.rs` in the same change; `h3-game`'s `tests/world.rs` has
+  `holds(state, rules)` (properties 1 and 3 for every player) for a feature test to call. **The
+  observation:** `DecisionView::Exchange` names its garrison by `garrison: u32`, an object index,
+  beside its type and anchor; ADR-0016 point 6 and `docs/06-security.md` keep indices out of a
+  view (the world numbers the objects anew, so property 1 states it as a gap). Dropping the field
+  (the wire's too, the server lane's) closes it.
+
+- 2026-12-15 (the town lane, E09 T91e, `town/e09-t91e`, `cross-lane` with the user's consent;
+  **in your files; for your review, nothing to do**): `h3-game`'s `lib.rs` re-exports
+  `h3_towns::Counts` in place of the removed `CREATURE_INDEXES` (`TownBuildingsView::available`
+  and the town screen's lists by the part's length, E09 design §169); the doc comments of
+  `HireSource::Town` (`h3-adventure`'s `command.rs`) and `HireSeen::Town` (`h3-game`'s
+  `observe.rs`) name the index `line − 1 + lines × step` (SoD's `level − 1`, `+ 7`). No version.
+
+- 2026-12-15 (the ai lane, E31 T6e3, `ai/e31-t6e3`, `cross-lane` under AI-Q82 (1), AI-Q85; **in
+  your files, for your review, nothing to do**): the towns' arms of the player's world
+  (`state/world.rs`, `world/contents.rs`): another player's town's garrison its upper bar at the
+  viewer's level (`world_town_garrison`, `WorldShown::garrison_level` now a town's too), no
+  garrison hero but the viewer's own, a formation loose but the viewer's own, a town's boat spot
+  its owner's team's (as a Shipyard's tile). T6e1's trap covers it.
+
+- 2026-12-15 (the ai lane, E31 T6e2, `ai/e31-t6e2`, `cross-lane` under AI-Q82 (1), AI-Q84; **built
+  in your crate; the part is yours from now on, one more line for T6e1's trap**): the objects'
+  contents and guards in the player's world, `state/world/contents.rs` (its module documentation
+  the list; `E31-design.md` §5): a monster at its count word's least count (`MonsterParams::
+  count_floor`, new), every guard none but a mine's (its owner's team's, else what its hint shows)
+  and a bank's (the level its team's hint names), a map garrison at the viewer's level, what an
+  object gives its least or none, the mines', Shipyards', quests' and Black Markets' parts, and the
+  weekly, dwelling, camp, fountain, spring, merchant, emptied and sold blocks, the viewer's own
+  knowledge kept. `AdventureState::world` now takes `&WorldShown` (exported: the heroes' types, a
+  map garrison's level, the open window, the merchants' window), the game's at E31 T6e4. Small
+  helpers: `DwellingWeek::without_guards`, `dwelling_week` and `QuestState::at_start` `pub(super)`,
+  `Visits::world` (the emptied the viewer knows, the open market's sold entries), `ArtifactMarks::
+  world`. A town's garrison (`army_left`) and its formation and spot stay the game's until T6e3.
+  Found: the observation names no placed artifact (the original draws its picture), so the world
+  holds none (survey §5.2 row 45); if you show it, the world keeps it. **For the trap:** a new
+  hidden field of `MapObject`, `Holds` or `Resolved`, or a change of what `observe`, `known_of` or
+  the quest log shows of an object, changes `world/contents.rs` in the same change
+  (`state/tests/world_contents.rs` catches what it does not replace).
+
+- 2026-12-15 (the town lane, E09 T91d2b, `town/e09-t91d2b`, `cross-lane` with the user's
+  consent; **in your tests; for your review, nothing to do**): `TownEventSetup::creatures` is a
+  `Vec<u16>` by line (the import's seven slots; `TownEvent::creatures` the part's `lines()` of
+  them): the setup literals in `h3-map`'s `src/tests/builds_map.rs` and `towns.rs` follow. No
+  version moved (map import v40 stays; the import's setup values and every hash unchanged).
+  `benches/adventure/legal-travel-36.toml` re-baselined at 49 579 620 (CI's gate on a −2.07 %
+  drop; −0.44 % against `master` 60c9b42, the same shape: `h3_towns::build::buildable`'s codegen).
+
+- 2026-12-15 (the ai lane, E31 T6e1, `ai/e31-t6e1`, `cross-lane` under AI-Q82 (1); **built in
+  your crate; the part is yours from now on, one trap to add**): `AdventureState::world` in
+  `state/world.rs` (E31's fair player's world of the adventure map, ADR-0030 point 14,
+  `E31-design.md` §5): the fog (`StaticTile::HIDDEN` off the explored tiles and the fringe), the
+  objects the viewer sees numbered anew with every per-object table, the towns' slots up to the
+  highest seen `TownId` (placeholders on no tile), the heroes (another's army guessed from its
+  type), the boats, the explored layers, the viewer's flags (`Flags::world`) and knowledge
+  (`Visits::world`). `StaticMap::new` split with no behaviour change: `bare`, `put` (under
+  `place`), `list_objects`, `finish`; `channels::check_surfaces` apart from `channels::build`.
+  Nothing calls it yet (the ai lane's T6e4 and T6f do); T6e2 (the objects' contents) and T6e3 (the
+  towns) extend it. **The trap for your `TRAPS.md`:** `state/world.rs` is trusted tooling beside
+  `observe`, as `h3-battle`'s `world.rs`: a change of what a viewer may know of the adventure map
+  (`observe`'s list, `docs/06-security.md`), and a new per-object or per-hero table of the state,
+  changes it in the same change; its tests (`state/tests/world.rs`: the world's observation is the
+  game's, one observation gives one world, the world of a world is itself) catch a table it does
+  not move.
+
+- 2026-12-11 (the town lane, E09 T90b, `town/e09-t90`, `cross-lane` with the user's consent;
+  **changed in your crates, for your review; your next replay format is v41**): the adventure
+  replay format **v40** (`REPLAY_FORMAT_VERSION`, the hiring test's pin, every golden's `format`
+  line by `sed`; no hash or checkpoint moved) for the word `town switch <town>`
+  (`h3_files::adventure`, `TownCommand::Switch`, TWN-GLD-005); `h3-sim`'s `rollout::choose` leaves
+  the listed switch out of its draw (no entry; no random game moved); `h3-map`'s plans probe the
+  switch after the opening (`town_builds`, `accepted_builds`) with the oracle `check_town_switch`.
+
+- 2026-12-11 (`map-client-sub1`, E24 M6 T5d1, `map-client/e24-m6-t5d1`, `cross-lane`, MCL-Q216
+  answered by the user; **changed in your crate, for your review; nothing to build**): Summon
+  Boat with no boat to bring is **free** after its draw, as the original's GENRLTXT 336
+  (`summon_boat_cast` 0x41C8A0 returns at 0x41CD24 with no `hero_spend_mana`, from 0x41CC00 at
+  None and Basic and 0x41CC27 when `create_boat` answers −1). `h3_game::GameState::cast` spends
+  nothing after `CastFailure::NoBoat` (its `SpellCast` and `CastFailed` stay, no `HeroChanged`);
+  a failed draw (337) stays charged. ADV-SPL-003, survey `E08-spells.md` §5 and the docs of
+  `CastFailure` corrected; test `summon_boat_with_no_boat_to_bring_is_free_after_its_draw`.
+
+- 2026-12-10 (`map-client-sub1`, E24 M6 T5b, `map-client/e24-m6-t5b`, `cross-lane` with the
+  user's consent at E24 M6 T0; **in your paths, for your review; nothing to act on**):
+  `h3_game::GameState::book_spells` (`state/cast.rs`, GAM-SPL-002 in `catalog/game.toml`): the
+  spells in the book of a player's hero on the map or in a garrison of its towns, combat and
+  adventure alike, each at its mastery and cost on the ground under the hero, as a cast takes
+  them (`h3_heroes::map_spells` over every spell of the core); asked by the map's book as it opens
+  (`h3-protocol`'s `GameQuery::Book`, v135). Its tests in `tests/casts.rs` (ordinary ground, Magic
+  Plains, another's hero, a garrison hero through `town::tests`' fixtures). No state, hash or
+  replay changed.
+
+- 2026-12-09 (the ai lane, E31 T5f1, `ai/e31-t5f1`, `cross-lane` with the user's consent,
+  AI-Q66; **in your file, for your review**): **GAM-BAT-016**, `state/battle.rs`' battle start
+  marks a battle with no human side hidden (`state.hide(&setup)` when `setup.human` holds no
+  `true`; the doc comment names it), so past its 30th round the simulation ends it (BAT-END-004,
+  the battle lane's crate, built in the same pull request). Test:
+  `tests/battles.rs`' `a_battle_with_no_human_side_is_hidden`. A test that builds the expected
+  battle state of a battle with no human side calls `hide(&setup)` on it too (your
+  `expected_setup` tests all have a human side; none changed). The open battle's hash takes the
+  hidden part only for such battles; no replay of yours moved.
+
+- 2026-12-07 (`map-client-sub1`, E24 M6 T3b3, `map-client/e24-m6-t3b3`, `cross-lane` with the
+  user's consent; **in your paths; for your review**): every hero record wears the Catapult
+  (GAM-HER-001 amended, MCL-Q204 (a)): `h3_game::setup::hero_details` wears the artifact of each
+  Catapult (`h3_heroes::catapult`, new: a war machine with the catapult flag; `moves` and
+  `lost_war_machine` use it) at its position where none is worn, before the starting army's
+  machines, a map's own artifacts or not (the original's `hero_reset` 0x4D896D, `load_hero_body`
+  0x502612); `h3_heroes::war_machines` (HER-WAR-001) leaves it out (the siege's is the battle's).
+  Game state hash v48 (the content only); your 169 replays re-recorded from their commands (hash
+  lines only); three `h3-map` test literals and `every_hero_record_wears_the_catapult`. For the
+  speed gate (the same results): an artifact without effects takes no entry in `derive`'s
+  `worn_types` and `sourced_artifact_effects` sets, `positions::first_free` skips the slots'
+  count without locks; five of your day-start workloads re-baselined (+0.97 to +3.63 % on
+  `master`: one more worn artifact per hero; their descriptions say so).
+
+- 2026-12-14 (`map-client-sub1`, E24 M6 T5d2b2, `map-client/e24-m6-t5d2b2`, `cross-lane`, MCL-Q218
+  (a) answered by the user; **changed in your crate, for your review; nothing to build**): Town
+  Portal's caster is no obstacle to its own town, as the original (`adventure_cast_open` lifts it,
+  `hero_hide` clears its town's visitor at 0x4D77A5 before the visitor test 0x41D7A1).
+  `state/portal.rs`: `heroed` skips the caster, so `portal_destination` refuses `Occupied` only for
+  another hero on the entrance and `portal_targets` lists the caster's own town; below Advanced a
+  hero in a town of its team lands on that same entrance (`arrival` with from = to, the points and
+  the mana spent). TWN-TPT-002 amended; tests `the_caster_is_no_obstacle_to_its_own_town` and
+  `below_advanced_another_hero_on_the_nearest_town_refuses_the_cast`; the plans' oracle
+  `check_portal` (`h3-map` `play/travel.rs`) lets the caster stand on the entrance and checks its
+  spells unchanged at the arrival (MCL-Q219). No replay or bot report moved.

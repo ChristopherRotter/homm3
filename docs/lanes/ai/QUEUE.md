@@ -35,6 +35,16 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-21 (the adventure lane, E12 T35, `shared/e12-t35`, `cross-lane` with the user's
+  consent (E12 decision 79); **changed in your paths, for your review; nothing to do**): one
+  fix-optional quirk flag, `quirk.adventure.world_view_hero_hides_object`
+  (`WORLD_VIEW_HERO_HIDES_OBJECT`, `QuirkFlag(93)`, ADV-QUIRK-88), the registry's 94 positions,
+  on in `faithful`, off in `strict-fixed`, read by the world view; moved `faithful`'s core hash
+  0xb2c741512b0dece8 → 0xa9a25bc40a5d6548; `strict-fixed`'s, the synthetic pack's and every part
+  hash unchanged. In your paths: both bot reports' `engine.core`
+  (`python/records/bots-report-v1.json`, `bots-neutral-v1.json`, regenerated: nothing else
+  moved). The env builds no world view (the cast's event is a head), so no observation moves.
+
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
   user's consent; **changed in your paths, for your review; nothing to do**): the tavern's rumour
   (design-m6 §6.33; GAM-RUM-001 to -005). In your paths: `crates/h3-cli/src/ai/census.rs`
