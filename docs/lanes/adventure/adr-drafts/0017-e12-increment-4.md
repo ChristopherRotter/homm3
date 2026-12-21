@@ -1,7 +1,8 @@
 # ADR-0017 amendment draft: E12's increment 4, `FlyTo` and the original computer's rules
 
-Status: **draft for ADV-Q76** (E12 T36b, 2026-12-21; E12 decisions 27 and 81). To be applied to
-ADR-0017 (and a line of ADR-0030) by T37 (`shared/`), rewritten as built by the audit (T44).
+Status: **draft, accepted at ADV-Q76 (2026-12-21)** (E12 T36b; E12 decisions 27 and 81 to 90). To be
+applied to ADR-0017 (and ADR-0030's lines) by T37 (`shared/`), rewritten as built by the audit
+(T45).
 Inputs: the design note `docs/epics/E12-design.md` Part G (§54 to §72).
 
 ## Proposed text
@@ -30,6 +31,10 @@ Inputs: the design note `docs/epics/E12-design.md` Part G (§54 to §72).
 > A Black Market's window (design note §64) has the computer's trader (`MarketWindow::trader`) for
 > a player whose `human` is false, with AI-QUIRK-1's flag on, by the test the town's windows use
 > (TWN-MKT-006). A Trading Post's trader is the human's for everyone.
+>
+> The `Exchange` (GAM-DEC-009) is told and commanded without the garrison's object index (E12
+> decision 88; ADR-0016 point 3): `DecisionView::Exchange` and `ExchangeOpened` name it by type and
+> anchor, its stacks and commands by `ArmyRef::MapGarrison`. The decision keeps the index.
 
 ### Point 11 (battles through the game), appended
 
@@ -49,9 +54,12 @@ Inputs: the design note `docs/epics/E12-design.md` Part G (§54 to §72).
 > marked human plays by a human's rules. The patrol is the policy's own: it keeps to it on any
 > seat it plays. The fair variant asks for none of the computer-only abilities.
 
+### ADR-0030, point 14 (the fair variant), *Between the world and the game*
+
+> A command holds no object index since E12 T44: `choose_fair` maps a map garrison's no more.
+
 ## Revision history line (proposed)
 
-> - 2026-12-xx (E12 T37 `shared/`; E12 decisions 27, 81 and the checkpoint's; ADV-Q76): points 1,
->   6, 11 and 13 for E12's increment 4: `FlyTo`, the computer's Dimension Door, exchange with
->   an ally's hero, Black Market price and loose side. Drafted in E12 T36b (design note
->   `E12-design.md` Part G).
+> - 2026-12-xx (E12 T37 `shared/`; E12 decisions 27, 81 to 90; ADV-Q76): points 1, 6, 11 and 13 for
+>   E12's increment 4: `FlyTo`, the computer's Dimension Door, exchange with an ally's hero, Black
+>   Market price and loose side. Drafted in E12 T36b (design note `E12-design.md` Part G).

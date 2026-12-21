@@ -1,8 +1,8 @@
 # ADR-0016 amendment draft: E12's increment 4, a computer's seat, the patrol and the ally's hero
 
-Status: **draft for ADV-Q76** (E12 T36b, 2026-12-21; E12 decisions 27 and 81). To be applied to
-ADR-0016 by T37 (`shared/`), rewritten as built by the audit (T44). Inputs: the design note
-`docs/epics/E12-design.md` Part G (§54 to §72).
+Status: **draft, accepted at ADV-Q76 (2026-12-21)** (E12 T36b; E12 decisions 27 and 81 to 90). To be
+applied to ADR-0016 by T37 (`shared/`), rewritten as built by the audit (T45). Inputs: the design
+note `docs/epics/E12-design.md` Part G (§54 to §72).
 
 ## Proposed text
 
@@ -22,6 +22,10 @@ ADR-0016 by T37 (`shared/`), rewritten as built by the audit (T44). Inputs: the 
 > artifact moves between the two heroes and within each are taken as between two own heroes. A
 > hero's last stack still never leaves it; the ally's formation, tactics flag, dismissals and
 > assemblies stay refused (`AllyHero`). For a human's seat, and with the flag off, gifts only.
+>
+> **The reference to a map garrison** (E12 decision 88; design note §66; replaces E08 decision
+> 305's by object): `ArmyRef::MapGarrison` names the garrison of the actor's open exchange, without
+> an index; the game holds the index in its decision and gives it to the adventure's `manage`.
 
 ### Point 4 (a hero's passage), after *The flight over the unexplored*
 
@@ -43,10 +47,13 @@ ADR-0016 by T37 (`shared/`), rewritten as built by the audit (T44). Inputs: the 
 
 > **E12's increment 4** (design note §69): a hero's patrol is its owner's alone
 > (`OwnHeroView::patrol`). A computer seat's move into the fog tells its player what the tile
-> holds by its acceptance; nothing offers it, and no human's seat has it.
+> holds by its acceptance; nothing offers it, and no human's seat has it. An open exchange, its
+> events and its commands name the garrison by type and anchor or by the exchange, never by index
+> (E12 decision 88).
 
 ## Revision history line (proposed)
 
-> - 2026-12-xx (E12 T37 `shared/`; E12 decisions 27, 81 and the checkpoint's; ADV-Q76): points 1,
->   3, 4 and 6 for E12's increment 4: the patrols, a computer's exchange with an ally's hero, its
->   move into the fog, the flight's stop. Drafted in E12 T36b (design note `E12-design.md` Part G).
+> - 2026-12-xx (E12 T37 `shared/`; E12 decisions 27, 81 to 90; ADV-Q76): points 1, 3, 4 and 6 for
+>   E12's increment 4: the patrols, a computer's exchange with an ally's hero, its move into the
+>   fog, the flight's stop, the map garrison's reference without an index. Drafted in E12 T36b
+>   (design note `E12-design.md` Part G).
