@@ -2089,10 +2089,11 @@ object reaches screen 3): M7's town screen hosts it (`sub2/QUEUE.md`'s inbox tol
   is built, `first_screen`'s and a button that is no screen's); the harness's Python tests (216,
   `test_h3map`'s set list: 160 recordings); `h3map.py market --drawn` (160 of 160 the same) and
   `drawn` in full (56 situations and every sequence the same, 0 not the same; the engine's `h3`
-  and `h3-server` built); `verify-once.sh clients --base origin/master`, the full run (once again
-  after the disk filled at its coverage: `clients/target` cleaned): `verify-once: clients
-  verified (sandbox) code 0e429f2e504efa53c9c22d876fb4852bde7926e7 on
-  4da46f2f5e4fff010221e0fa115f9ea2fdd2e316`; `check-lane` (map-client, not cross-lane); `exe.py
+  and `h3-server` built); `verify-once.sh clients --base origin/master`, the full run (again after
+  the disk filled at its coverage, `clients/target` cleaned, and after `master`'s merge): `verify-once:
+  clients verified (sandbox) code 641bcd8120d14e3d54752a27cf135e5328ab8a3b on
+  6de56bb40363e800a5793f81b5f019289b29e386`; `verify --scope map-client --with-original-data`
+  with no failing step (exit 2 by design); `check-lane` (map-client, not cross-lane); `exe.py
   check` and `cited` (0 not covered), `exe.py sounds --check` (156 sites); clippy and fmt.
 - **Left:** design-m6 §6.40's "Left": M7's T6e (the town's Marketplace, Artifact Merchants and
   Freelancer's Guild on the town screen, `sub2/QUEUE.md`'s inbox), a purchase's combination
