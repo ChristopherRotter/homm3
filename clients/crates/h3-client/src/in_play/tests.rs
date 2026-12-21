@@ -893,6 +893,7 @@ fn the_replay_s_times_are_its_load_mode_s_then_each_games_time() {
         name: String::new(),
         description: String::new(),
         size: 36,
+        levels: 1,
         difficulty: 1,
         victory: None,
         standard: true,

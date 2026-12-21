@@ -455,6 +455,7 @@ impl RandomMap {
             name: String::from(name),
             description: String::from(description),
             size: c.size,
+            levels: c.levels,
             difficulty: 1,
             victory: None,
             standard: false,
