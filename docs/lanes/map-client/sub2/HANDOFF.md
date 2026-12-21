@@ -12,34 +12,40 @@ lane HANDOFF's (three sessions).
 - **E24 M7** (the town screen: the epic's M7 section and "The parallel plan"): **refined**
   2026-12-04 at T0 with the user. **T1 to T7 done** and the inbox's read-ins (each in
   `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7). **T8** (M7's closure): the
-  reviewers and their fixes (§7.62), the checkpoint (kit `m7a`'s hand test, the review list read
-  with the user) and **T8b** its fixes (§7.63, sub-agents one at a time, the session the docs)
-  **done** 2026-12-16/17 (#1724). **Next:** watch #1724; the kit **`m7b`** and the user's hand test (the queue's T8 entry: each part's
-  sounds listed, MCL-Q309, K2 and K6 in the original); **R6** once the town lane's Upgrade query
-  lands; then **T6e** (M6's four windows, once M6's T6 merges them). M7 closes when `m7b` passes
-  and T6e is done (the user, 2026-12-16).
+  reviewers and their fixes (§7.62), the checkpoint (kit `m7a`), **T8b** (§7.63, #1724) and
+  **T8c** (kit `m7b`'s fixes, §7.64) **done**. **T6e** cut by the user 2026-12-21: **T6e1** (the
+  town's Shipyard and the Conflux's University, §7.65 to §7.68) **done**; **next T6e2** (the
+  town's Tavern with its Thieves' Guild button), then **T6e3** (the market's screens: the
+  Marketplace, the Freelancer's Guild, the Artifact Merchants; screen 3, the artifacts' sale,
+  waits on sub1's T6d3b) and **T6e4** (the Castle Gate, optional). **R6** once the town lane's
+  Upgrade query lands. M7 closes when T6e is done and a last kit passes (the user; its parts 2
+  and 7 not yet run by hand).
 - **Sounds** (the user, 2026-12-16): every client task names its sounds and sets its rows in
   `docs/exe/sounds.toml` (`docs/08-work-process.md`, "Sounds"); the town's rows are this
   sub-lane's (`owner = "map-client-sub2 (E24 M7)"`).
 - **Beside it:** the lane (M8) and `map-client-sub1` (M6). The dialogs both screens show are
   M6's (both T0s): hosted here once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q313**, **MCL-STUB-208**;
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q313**, **MCL-STUB-209**;
   protocol **v142** (E12 T28b's `DaySpells`; the town screen's query and `Switch` since v139).
   Open: MCL-Q310 (the tactic line; the town lane's, its inbox told; (a) built at T6b3).
   MCL-Q309 answered (b) and built by the town lane at E09 T92b; MCL-STUB-205 lifted at T7c2. Open stubs: `MCL-STUB-206` (the hall's kingdom bar's boxes), `-207` (the
-  replay's `--engine` build's visit), both T8's.
+  replay's `--engine` build's visit), both T8's; `-208` (the University on another player's
+  turn opens nothing, T6e1's).
   MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T8b's **#1724** (`map-client/e24-m7-t8b`, not cross-lane); watch it
-  until it merges, then correct this line. The shared #1719 (the sound ledger) merged 2026-12-17. T8's #1710 and `TWN-STUB-23`'s #1707 merged
-  2026-12-16.
+- **Open pull requests:** T8c's and T6e1's **#1741** (`map-client/e24-m7-t8c`, not
+  cross-lane); watch it until it merges, then correct this line. T8b's #1724
+  merged 2026-12-17.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
   kept armies, experience and level-up offers into its engine game: `town_frames/heroes.rs`,
   `levels.rs`, §7.52, §7.53).
+  Since T6e1 `shipyard-build` (with `every` over the ship's show), `shipyard-poor`, `university`
+  and `university-none` (`town-frames --only <id>`, in `drawn`); play's `town-shipyard` and
+  `town-university` (`h3play.py run`).
 - **The town events' sequences** (since T6c2): `h3map.py frames --only <id> --no-check` of
   `seat-town-event`, `-many`, `-start` and `turn-town-visit` (about eight minutes each under Wine,
   `turn-town-visit` three; nothing compiling beside: the TRAPS), then `frames --reuse --only <id>`
@@ -91,6 +97,18 @@ lane HANDOFF's (three sessions).
 
 ## Recent sessions
 
+- **2026-12-21 (evening), M7 T8c and T6e1** (the originals and the user's `m7b` notes, log and
+  records staged at the start; the setup's light gates passed). `m7b`: parts 1, 6 and 8 run (2
+  without a command; 3 to 5 and 7 not run); two findings fixed as **T8c** (design-m7 §7.64: a
+  walked-in town's quick close keeps the town's track, MCL-Q12 narrowed after the user's check
+  in the original; a hero in and out of the garrison on one screen faces right); the adventure
+  map's right presses to the lane's inbox. The user cut T6e in four and took **T6e1**: one
+  worker agent (about 1.7 h) recorded, drew and played the Shipyard and the University (four
+  sequences exact, both play games exact; `check.sh` whole, coverage 100 %; the scoped verify
+  `--with-original-data` no failing step; `exe.py sounds --check` 156 sites); `MCL-STUB-208`
+  (the University on another player's turn). `master` merged in (clean); **#1741** opened. A slip
+  at the start: `git log`/`status` ran in the user's repo folder (no new lock: checked at once).
+
 - **2026-12-16 (evening) to 17, M7 T8's checkpoint and T8b** (the PC left a minute into the
   session; staged again ~8 h later; `m7a`'s notes and log in the user's `clients/out/win/`). The
   hand test triaged (design §7.63), the review list read with the user, a lighter sound process
@@ -109,12 +127,3 @@ lane HANDOFF's (three sessions).
   list); the VM and the server restarted several times, the agents resumed from their
   transcripts. The gates, the kit `m7a` built and attached; the checkpoint next. No git ran in
   the user's repo folder (only `original-data/` was connected, read-only).
-
-- **2026-12-15 (night), M7 T7c2 and T7c3** (offered cut in two; kept together by the user, the
-  town game's line as Red's day 9, the user's pick; the originals staged at the start). #1699
-  found merged; the VM restarted during the baseline (CI green on `master` f138751 stood for it).
-  By the session: `Hosted::build` gives the build's visit from the events, `MCL-STUB-205`
-  lifted; the test, the play game `town-build-visit`; the town game's day 9 (Red's day-3 event's
-  wood 5 to 15, the session's call), re-pinned, its window file run again byte for byte; three
-  play games again exact; the gates (the log's "M7 T7c2 and T7c3"). Slip: `git log`/`status`
-  ran in the user's repo folder **again** (no new lock).

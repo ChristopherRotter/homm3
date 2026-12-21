@@ -1,0 +1,48 @@
+# E24 M7 T6e1 (design-m7 §7.68): the town's Shipyard in play, on the town set's `castle-shipyard`
+# situation's map (Red's Castle Ashford with its Shipyard by water, 20 wood and 20 000 gold): write
+# it with `h3-map-view situation map/town/situations/castle-shipyard.toml --out <m>.h3m`, gzip it
+# (`gzip -c`), then `h3play.py run clients/map/games/town-shipyard.window.txt --map <m>.gz`.
+# Ashford opened from the town list, the Shipyard's boat dialog (the Castle's boat, Build
+# enabled), Build's hover, Cancel; the dialog again, Build (`TownCommand::BuildBoat` through the
+# session): the ship's show, then the price on the resource bar (19 000 gold, 10 wood); the ship
+# over the dock (a click there nothing); the town's Exit: the map with the boat on the town's
+# spot. Points at scale 1: the town list's first slot (771, 228), the Shipyard (552, 210), Build
+# (309, 433), Cancel (491, 433), the town's Exit (760, 555).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot town-open
+# the Shipyard: the boat dialog, Build enabled; its hover
+click 552 210
+wait 1
+move 309 433
+wait 0.5
+shot shipyard-open
+# Cancel
+click 491 433
+wait 1
+shot shipyard-cancelled
+# the dialog again, Build: the ship's show, then the price taken
+click 552 210
+wait 1
+click 309 433
+wait 0.5
+shot ship-show
+wait 2
+shot ship-built
+# the ship over the dock: a click there nothing
+click 552 210
+wait 1
+shot ship-click
+# the town's Exit: the map, the boat on the town's spot
+click 760 555
+wait 1.5
+shot map-back
+quit

@@ -132,6 +132,12 @@ const fn left_nothing_item(item: u16) -> bool {
 /// The Dungeon (the original's code) and its Portal of Summoning (E24 M7 T8b, R4).
 const DUNGEON: u8 = 5;
 const PORTAL: u8 = 22;
+/// The Shipyard (E24 M7 T6e1: `town_screen_proc`'s case 6, every faction's).
+const SHIPYARD: u8 = 6;
+/// The Conflux (the original's code) and its Magic University (E24 M7 T6e1: building 21's case,
+/// 0x5D3A23).
+const CONFLUX: u8 = 8;
+const UNIVERSITY: u8 = 21;
 /// The string catalogue's key of the box a left click on a Portal of Summoning that holds nothing
 /// shows (TCOMMAND 30, `town_portal_hire` 0x5D2A0C: an OK box, style 1, no picture, centred).
 pub const PORTAL_EMPTY: &str = "map.town.portal-empty";
@@ -422,6 +428,10 @@ pub struct Screen<'a> {
     /// The point of the click whose end waits (a window's close, a refusal's box): the hover
     /// runs again there after it (`town_screen_proc` 0x5D420F, the click's message).
     ending: Option<[i32; 2]>,
+    /// Whether the last input a window over the screen took was the mouse's button (E24 M7
+    /// T6e1: the Shipyard's and the University's close by a click hovers after it, by a key not;
+    /// recorded, `shipyard-build`'s Cancel, `shipyard-poor`'s Escape).
+    window_click: bool,
     /// Split's mode (+0x1C4).
     pub split: bool,
     /// The mode a left press on a bar's slot clicks in, as the last hover set it.
@@ -507,6 +517,7 @@ impl<'a> Screen<'a> {
             refusals: VecDeque::new(),
             window: None,
             ending: None,
+            window_click: false,
             split: false,
             mode: Mode::None,
             switch: None,
@@ -662,8 +673,10 @@ impl<'a> Screen<'a> {
             shown.states.entry(id::SPLIT).or_default().disabled = false;
         }
         // A hire over the screen disables its Exit while it runs (E24 M7 T5c2: state 14, the
-        // executive manager's start; recorded, `town-hire`'s Exit drawn disabled under it).
-        if self.window == Some(Window::Hire) {
+        // executive manager's start; recorded, `town-hire`'s Exit drawn disabled under it); so
+        // does the Shipyard's case, until the ship's show ends after Build (E24 M7 T6e1: 0x200/5
+        // with 0x4008, recorded, `shipyard-poor`, `shipyard-build`).
+        if matches!(self.window, Some(Window::Hire | Window::Shipyard)) || self.ship_shows() {
             shown.states.entry(id::EXIT).or_default().disabled = true;
         }
         if let Some(switch) = self.switch.as_ref().filter(|s| self.now < s.at + LOAD) {
@@ -736,8 +749,12 @@ impl<'a> Screen<'a> {
             // the fort's window runs its own clock, the guild none.
             if let Some(show) = self.show.take() {
                 self.show_clock(t, show);
-            } else if matches!(self.window, Some(Window::Creature | Window::Hire)) {
-                // Not while its question shows (E24 M7 T6d3: the box's own loop).
+            } else if matches!(
+                self.window,
+                Some(Window::Creature | Window::Hire | Window::Shipyard)
+            ) {
+                // Not while its question shows (E24 M7 T6d3: the box's own loop). The Shipyard's
+                // boat dialog's procedure moves the deadline the same way (E24 M7 T6e1).
                 if self.asking.is_none() {
                     self.window_tick(t);
                 }
@@ -886,7 +903,10 @@ impl<'a> Screen<'a> {
         if self.show.is_some() {
             return self.show_due(next);
         }
-        if matches!(self.window, Some(Window::Creature | Window::Hire)) {
+        if matches!(
+            self.window,
+            Some(Window::Creature | Window::Hire | Window::Shipyard)
+        ) {
             return deadline.filter(|_| self.asking.is_none());
         }
         if let Some(opened) = &self.opened {
@@ -1106,6 +1126,9 @@ impl<'a> Screen<'a> {
             | Input::RightRelease(point) = input
             {
                 self.pointer = point;
+            }
+            if !matches!(input, Input::Pointer(_)) {
+                self.window_click = matches!(input, Input::Click(_) | Input::Release(_));
             }
             return Ok(());
         }
@@ -1469,6 +1492,14 @@ impl<'a> Screen<'a> {
                 false,
                 o.texts.text(PORTAL_EMPTY, &Args::new()),
             ));
+        }
+        // A Conflux's Magic University without a student (E24 M7 T6e1, `town_university_open`
+        // 0x5D2E47): building 21's description in an OK box, no dialog.
+        if facts.faction == CONFLUX && building == UNIVERSITY && self.student().is_none() {
+            return Some(Popup {
+                held: false,
+                ..self.describe(building)
+            });
         }
         if smith::sells(facts.creatures, building) && facts.visitor.hero.is_none() {
             let name = describe::name(facts.faction, smith::BLACKSMITH, o.texts);

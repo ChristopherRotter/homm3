@@ -1366,7 +1366,7 @@ fn landed(at: WirePos, boat: u8, facing: u8) -> Option<Sea> {
 
 /// An empty boat of the record as the timeline draws it ([`LiveBoat`]); none off the map's
 /// positions or with a facing past 7.
-fn live_boat(boat: &WireBoat) -> Option<LiveBoat> {
+pub(super) fn live_boat(boat: &WireBoat) -> Option<LiveBoat> {
     let p = boat.tile;
     Some(LiveBoat {
         at: tile(p.x, p.y, p.level)?,

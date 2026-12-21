@@ -349,8 +349,20 @@ impl Player {
             // The terrain's track after a battle (E24 M5 T6a, design §5.33, MCL-Q47) as any
             // request: the result's tune fading out for it, a repeat of the track playing or
             // pending dropped.
-            Cue::Music(name) | Cue::Again(name) => {
+            Cue::Music(name) => {
                 ask(host, &mut self.faded, library, name, lines);
+                self.track = Some(name.clone());
+            }
+            // The walk's or the key's end's repeat of the map's track (0x408153, 0x40908D)
+            // through the original's filter whatever the profile's (E24 M7 T8c, design-m7
+            // §7.64, the user's check in the original): dropped while the track the thread
+            // opened last is it, fading out included (0x59AD43 to 0x59ADA6). So a town screen
+            // a walk opened and closed before the map's track faded out leaves the town's
+            // track playing; MCL-Q12's fix stays a step's terrain change's (`Cue::Music`).
+            Cue::Again(name) => {
+                if repeated(host.playing(), name, self.faded) {
+                    ask(host, &mut self.faded, library, name, lines);
+                }
                 self.track = Some(name.clone());
             }
             // A hot seat's cover (E24 M5 T5, *provisional*): the music faded out as a lost focus
@@ -634,6 +646,15 @@ fn ask(
     host.request(name, false);
 }
 
+/// Whether the walk's or the key's end's repeat of the map's track `name` (`Cue::Again`) is asked
+/// of the music (E24 M7 T8c, design-m7 §7.64): through the original's filter whatever the
+/// profile's (`play_music` 0x59AD43 to 0x59ADA6), so not while the track the thread opened last,
+/// `playing`, is it, fading out included; after a hot seat's cover (`faded`) always, the music
+/// resumed first as [`ask`] does.
+fn repeated(playing: Option<&str>, name: &str, faded: bool) -> bool {
+    faded || playing != Some(name)
+}
+
 /// A lane's clip started from its beginning, looping, at `volume` (0 while the effects are off).
 fn play(out: &mut Audio, lane: &mut Lane, library: &Library, name: &str, volume: u8, on: bool) {
     stop(out, lane);
@@ -698,6 +719,7 @@ fn ahead(rate: u32, channels: u16) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use h3_ui::music::{Music, Track};
 
     #[test]
     fn the_volumes_are_gains_and_a_second_is_queued_ahead() {
@@ -719,6 +741,43 @@ mod tests {
         }
         assert!(!music_follows_focus(true, true, Bugs::Fixed));
         assert!(music_follows_focus(true, true, Bugs::Original));
+    }
+
+    #[test]
+    fn a_walk_s_end_repeat_during_its_track_s_fade_out_is_dropped_in_both_profiles() {
+        // E24 M7 T8c (design-m7 §7.64, the hand test of kit m7b): Grass playing, a town screen's
+        // track asked (Grass fading out), then the walk's end's Grass: dropped in both
+        // profiles, so the town's track opens after the fade and plays on; once the town's is
+        // opened, the repeat is asked (and taken). A cover's fade always asks it.
+        let tracks = |name: &str| match name {
+            "Grass" | "CstleTown" => Track::Frames(10_000),
+            _ => Track::Missing,
+        };
+        let fading = |bugs| {
+            let mut music = Music::new(100, bugs);
+            let _ = music.request("Grass");
+            let _ = music.advance(500, &tracks);
+            let _ = music.request("CstleTown");
+            let _ = music.advance(30, &tracks);
+            music
+        };
+        for bugs in [Bugs::Fixed, Bugs::Original] {
+            let mut music = fading(bugs);
+            assert_eq!(
+                (music.playing(), music.pending()),
+                (Some("Grass"), Some("CstleTown"))
+            );
+            assert!(!repeated(music.playing(), "Grass", false));
+            assert!(repeated(music.playing(), "Grass", true));
+            let _ = music.advance(200, &tracks);
+            assert_eq!(music.playing(), Some("CstleTown"));
+            assert!(repeated(music.playing(), "Grass", false));
+        }
+        // As a plain request in the client's profile the fading Grass would be the one to come
+        // (MCL-Q12's fix, a step's terrain change's): what the walk's end did before T8c.
+        let mut music = fading(Bugs::Fixed);
+        let _ = music.request("Grass");
+        assert_eq!(music.pending(), Some("Grass"));
     }
 
     #[test]

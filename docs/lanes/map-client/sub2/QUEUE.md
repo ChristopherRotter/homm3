@@ -11,11 +11,20 @@ T7's entries in `QUEUE-ARCHIVE.md`).
 
 ### E24 M7 T6e and T8 (T8 taken whole 2026-12-16; T6e written in full and cut at its start)
 
-- **T6e** M6's market, Tavern, Shipyard and University over the town screen, once M6's T6 merges
-  them (the user, 2026-12-09; their notices meanwhile, T7 played without them), gated on another
-  player's turn as the inbox's 2026-12-11 entry reads; with the Castle Gate (`MCL-STUB-7`, the
-  inbox's 2026-12-15 entry) if the user wants it then. Before T8 or after it: the user's call at
-  T8's start.
+- **T6e** M6's market, Tavern, Shipyard and University over the town screen (the user,
+  2026-12-09), gated on another player's turn as the inbox's 2026-12-11 entry reads. **Cut by the
+  user at its start (2026-12-21):**
+  - **T6e1** the town's Shipyard and the Conflux's Magic University: **done** 2026-12-21 (the
+    log's "M7 T6e1", design §7.65 to §7.68; `MCL-STUB-208` the University on another player's
+    turn).
+  - **T6e2 (next)** the town's Tavern with its Thieves' Guild button (M6's `tavern_play` and
+    `thieves_play::Guild`, the inbox's 2026-12-16/17 entries of M6's T6c), recorded from a town,
+    in play.
+  - **T6e3** the market's screens over the town screen: the Marketplace (screens 0 and 1), the
+    Freelancer's Guild (screen 4), the Artifact Merchants (screen 2; screen 3, the artifacts'
+    sale, once sub1's T6d3b records it from a town); the inbox's market entries.
+  - **T6e4** the Castle Gate (`MCL-STUB-7`, the inbox's 2026-12-15 entry), optional: the user's
+    call when T6e3 is done.
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test (taken whole by
   the user 2026-12-16; T6e after it). **The reviewers and their fixes done** 2026-12-16 (the
   log's "M7 T8", design §7.62). **The checkpoint done** 2026-12-16 evening: the user's hand test
@@ -36,11 +45,10 @@ T7's entries in `QUEUE-ARCHIVE.md`).
     builds an upgraded dwelling also sets its base's bit in the engine's view with no `TownBuilt`
     of the base, so `town::fired::before_start` leaves the base built in the view before the
     start (the test `the_view_before_the_start_s_events_undoes_what_they_made` pins today's).
-  - **The kit `m7b`** (built 2026-12-17 from T8b's branch, d2be35b; attached to that session's chat): parts as `m7a`'s plus each part's
-    sounds listed (`docs/08-work-process.md`, "Sounds"), the MCL-Q309 check (a renamed map hero
-    as a Thieves' Guild column's best), the hover's outline (K2) and a switch's darkening (K6)
-    compared side by side in the original (part 6), the first day's boxes; the user's hand test;
-    M7 closes when it passes and T6e is done.
+  - **The kit `m7b`**: the user's hand test 2026-12-21 (parts 1, 6, 8), its two findings fixed
+    by **T8c** (design §7.64, done). **A last kit** once T6e is done: parts as `m7b`'s with part
+    2 (a build's visit) and part 7 (the first day's boxes), not yet run by hand, and T6e's
+    windows; M7 closes when it passes.
 
 ## Inbox
 

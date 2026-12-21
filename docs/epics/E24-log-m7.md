@@ -1601,3 +1601,54 @@ the session wrote the docs.
   regions), the map-client scope's verify `--with-original-data` (no failing step),
   `exe.py sounds --check` (156 sites).
 - **Next:** the kit `m7b` and the user's hand test; R6 once the town lane's query lands; T6e.
+
+### M7 T8c — the hand test of kit `m7b` and its fixes (2026-12-21)
+
+On `map-client/e24-m7-t8c`, from 4f98936 (`master` with E24 M6 T6d3a's #1736). The originals
+and the user's `m7b` notes, log and records staged from the user's machine at the start; the
+setup's light gates passed (CI green on `master`). The user's calls: T8c and T6e1 this session;
+the music after the user's check in the original (a quick close keeps the town's track).
+
+- **Built** (design §7.64): `h3-map-client`'s `audio::repeated` (the walk's and the key's end's
+  `Cue::Again` through the original's drop whatever the profile); `town_play::Hosted::placed` and
+  `placing`, `h3_map_view::engine::town_after`'s `placed` (a hero hidden and placed again on one
+  screen: gone and come, facing right), play's `come_out` with them.
+- **Tests:** `a_walk_s_end_repeat_during_its_track_s_fade_out_is_dropped_in_both_profiles`
+  (`h3_ui::music::Music`: Grass fading for CstleTown, the repeat dropped in both profiles, taken
+  once CstleTown opened; a plain request in the client's profile would make Grass pending);
+  `a_visitor_into_the_garrison_and_out_again_is_placed` (play: `build-visit-play`'s Fenhollow,
+  the portraits' `Enter` then `Leave`, `placed()` the visitor); `town_after`'s
+  `the_visitor_into_the_garrison_and_out_again` extended (placed again: gone and come; not
+  placed, or gone in again: as the views); the timeline's
+  `a_hero_in_and_out_of_the_garrison_on_one_screen_faces_right`.
+- **Routed:** the adventure map's right presses (part 8) to the lane's inbox.
+
+### M7 T6e1 — the town's Shipyard and the Conflux's University (2026-12-21)
+
+On `map-client/e24-m7-t8c` after T8c (the same session; the user's cut of T6e: the two dialogs M6
+built for the town screen first). Read, recorded, drawn and in play (design §7.65 to §7.68).
+
+- **Recorded:** `castle-shipyard-poor`, `conflux-university`; `shipyard-build` (its show's screens
+  by `every`), `shipyard-poor`, `university`, `university-none`, each twice `ok` under Wine; the
+  harness's boat dialog's and University's items (`h3map.py`'s `town_state`, `town_overdue`).
+- **Built:** the model's `Ask::Shipyard`, `Ask::University`, `Window::Shipyard`, `Window::University`,
+  `Screen::student`, `open_service`, `window_top`, the service close, `ship_show` (`show_build`
+  shared with the hall's), Exit disabled under the boat dialog and the ship's show,
+  `left_box`'s student-less University; `h3_map_view::shipyard::town`,
+  `h3_map_view::university::Open::top`, `engine::town_after`'s boats (`TownAfter::boats`, the
+  timeline's `put_boats` at the close); `town_play::shipyard`, `Over::Shipyard`, `Over::tick`,
+  `Hosted::shipyard_open`, `boat`, `university_open`, `university_input`, `university_closed`;
+  `university_play::Answers` (the session's or the replay's engine game), `University::bought`,
+  `top`; the replay's Shipyard and University (`town_frames`); `map.toml`'s
+  `town_shipyard_click`, `town_university_click`; `MCL-STUB-7` narrowed, `MCL-STUB-208` (the
+  University on another player's turn).
+- **Checked:** the four drawn exact (44, 17, 25, 8 screens), the other 68 exact and the same;
+  `town-shipyard.window.txt` 42 of 42 read back, 50 of 50 afresh, 43 of 43 headless;
+  `town-university.window.txt` 42 of 42, 51 of 51, 44 of 44; the unit tests (the model's hall and
+  windows tests, `shipyard`, `university`, `town_after`, play's installation-gated test).
+- **Gates:** `clients/scripts/check.sh` whole passed (coverage 100 %: regions, functions, lines),
+  clippy `-D warnings`, fmt; `cargo xtask verify --scope map-client --summary
+  --with-original-data` no failing step (exit 2); `exe.py sounds --check` (156 sites), `exe.py
+  check`.
+- **Commits:** 1dfe902 (recorded), e24c48c (drawn and in play), b24d3e9 (play games, test,
+  stubs), c9a98a4 (docs), and this entry's.

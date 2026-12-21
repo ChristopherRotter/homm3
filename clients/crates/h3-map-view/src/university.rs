@@ -315,6 +315,18 @@ impl Open {
         self.child.as_ref()
     }
 
+    /// What shows topmost as the original's timelines name it (E24 M7 T6e1, design-m7 §7.65: the
+    /// town screen's `top`, recorded): `message` for a box or a held popup over it,
+    /// `university_buy` for the purchase's page (its item 117 shown), else `university`.
+    #[must_use]
+    pub const fn top(&self) -> &'static str {
+        match (&self.child, self.dialog.chosen()) {
+            (Some(_), _) => "message",
+            (None, Some(_)) => "university_buy",
+            (None, None) => "university",
+        }
+    }
+
     /// `child`, laid out by the host for the [`Answer::Open`] it was asked: shown over the dialog
     /// until it closes.
     pub fn give(&mut self, child: Child) -> Answer {

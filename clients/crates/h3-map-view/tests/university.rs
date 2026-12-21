@@ -212,7 +212,9 @@ fn its_answers_are_the_engine_s() {
         player: 0,
         bugs: Bugs::Original,
     };
-    // A refused slot: its box, the dialog's inputs its until its OK.
+    // A refused slot: its box, the dialog's inputs its until its OK (E24 M7 T6e1: the timeline's
+    // `top` the box's, `message`).
+    assert_eq!(open.top(), "university");
     assert!(open.moved(at([164, 240])));
     let refused = open.press(at([164, 240]));
     assert_eq!(refused, Answer::Open(Opening::Refused("605".into())));
@@ -222,6 +224,7 @@ fn its_answers_are_the_engine_s() {
     let child = university::child(&open, &kit, &opening);
     assert_eq!(open.give(child), Answer::Changed);
     assert!(matches!(open.child(), Some(Child::Box(_))));
+    assert_eq!(open.top(), "message");
     assert_eq!(open.boxes().len(), 2);
     assert!(open.draws("PLAYERS.PAL").len() > 20);
     assert_eq!(open.right_press(at([60, 240])), Answer::Nothing);
@@ -249,6 +252,7 @@ fn its_answers_are_the_engine_s() {
     // A learnable slot's purchase: Buy the engine's command.
     assert_eq!(open.press(at([60, 240])), Answer::Changed);
     assert_eq!(open.dialog.chosen(), Some(0));
+    assert_eq!(open.top(), "university_buy");
     // Buy's popup with the skill's picture, held by the right button.
     let popup = open.right_press(at([160, 315]));
     let Answer::Open(opening) = popup else {

@@ -5079,6 +5079,202 @@ pub(crate) mod tests {
         }
     }
 
+    /// `clients/map/town/situations/castle-shipyard.toml` (E24 M7 T1b1): Red's Castle Ashford with
+    /// its Shipyard by water, 20 wood and 20 000 gold; `conflux-university.toml` (E24 M7 T6e1):
+    /// Red's Conflux Ivybrook with the Magic University, Red's Wizard on its entrance knowing Fire
+    /// Magic.
+    const CASTLE_SHIPYARD: &str = include_str!("../../../map/town/situations/castle-shipyard.toml");
+    const CONFLUX_UNIVERSITY: &str =
+        include_str!("../../../map/town/situations/conflux-university.toml");
+
+    #[test]
+    fn play_s_town_screen_hosts_the_shipyard_and_the_university() {
+        // E24 M7 T6e1 (design-m7 §7.68): the Shipyard's boat dialog over the town screen, its
+        // boat stepped at the screen's ticks, Build the engine's `BuildBoat` (the ship's show,
+        // then the price), the boat in the view; on another player's turn Build disabled. The
+        // University's dialog of the engine's decision for the visitor: a known skill's box, Air
+        // Magic bought, OK; on another player's turn nothing opened (MCL-STUB-208). On the
+        // installation's archives (skipped without them).
+        use crate::dialogs::{Dialog, Input};
+        use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources};
+        use crate::town_screen::Kit;
+        use h3_map_view::reach::TownOpened;
+        use h3_sdl::{Event, Key};
+        use window::Session as _;
+        let install = files::default_install();
+        if !install.join("Data").exists() {
+            return;
+        }
+        let dir = files::default_map();
+        let layout = files::load_layout(&dir).unwrap();
+        let map_tables = files::load_tables(&dir).unwrap();
+        let tables =
+            h3_battle_client::assets::load(&dir.join("../assets"), h3_battle_client::assets::ALL)
+                .unwrap();
+        let lods = files::read_archives(&install).unwrap();
+        let archives = files::parse_archives(&lods).unwrap();
+        let catalogue = crate::texts::catalogue(&install, &dir, &archives).unwrap();
+        let keys = h3_map_view::keys::Keys::original();
+        let town_tables = (
+            crate::town::load_table(&dir).unwrap(),
+            crate::town::load_town_layout(&dir).unwrap(),
+        );
+        let rules = h3_battle_client::maps::rules().unwrap();
+        let templates = files::templates(&archives).unwrap();
+        let temp = std::env::temp_dir().join(format!("h3-map-client-play-{}", std::process::id()));
+        fs::create_dir_all(&temp).unwrap();
+        let mut pixels =
+            h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+        let point = |at: (i32, i32)| Input::Event(Event::Pointer(Some(at)), None);
+        let click = |town: &mut dyn Dialog, now: u64, at: (i32, i32)| {
+            town.input(&point(at), now);
+            for down in [true, false] {
+                town.input(&Input::Event(Event::Click { down, at }, None), now);
+            }
+        };
+        let key = |town: &mut dyn Dialog, now: u64, k: Key| {
+            town.input(&Input::Event(Event::Key(k), None), now);
+            town.input(&Input::Event(Event::KeyUp(k), None), now);
+        };
+        let told = |lines: &[String], text: &str| lines.iter().any(|l| l.contains(text));
+        for (text, name) in [
+            (CASTLE_SHIPYARD, "town-shipyard"),
+            (CONFLUX_UNIVERSITY, "town-university"),
+        ] {
+            let situation = Situation::parse(text).unwrap();
+            let bytes = crate::situation::map_bytes(&situation, &install, &templates).unwrap();
+            let file = MapFile(temp.join(format!("{name}.h3m")));
+            fs::write(&file.0, h3_map::writer::gzip(&bytes)).unwrap();
+            let (_, raw) = crate::paint::read_map(&file.0).unwrap();
+            let art = h3_map_view::art::MapArt::from_raw(&raw).unwrap();
+            let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), &rules).unwrap();
+            let mut hot = HotSeat::start(&game, &rules).unwrap();
+            let mut kept = Kept::default();
+            let mut viewed = red_view(&mut hot, (&file.0, &rules), &mut kept);
+            let manifest = viewed.record().unwrap().0.header.manifest;
+            let sources = Sources {
+                layout: &layout,
+                tables: &map_tables.map,
+                texts: &catalogue,
+                town: &town_tables,
+                battle: &tables,
+                map: &art,
+                rules: &rules,
+                picks: None,
+                bugs: Bugs::Original,
+                screens: &[],
+            };
+            let open = |viewed: &dyn window::Session| {
+                let view = viewed.view().unwrap();
+                let facts = Facts::of(&view, TownOpened::Listed(0), &sources, 0).unwrap();
+                let mut kit = Kit::new(
+                    town_tables.clone(),
+                    (&layout, &map_tables.map, &catalogue),
+                    &archives,
+                )
+                .unwrap();
+                let halls = Halls::of(&facts, &rules, &mut kit).unwrap();
+                (Chain::new(facts), kit, halls)
+            };
+            let fixed = |halls, waiting| Fixed {
+                layout: &layout,
+                tables: &map_tables.map,
+                texts: &catalogue,
+                town: &town_tables,
+                battle: &tables,
+                map: &art,
+                manifest: &manifest,
+                picks: None,
+                bugs: Bugs::Original,
+                colour: 0,
+                halls,
+                waiting,
+                keys: &keys,
+            };
+            let at = (0, [233, 470]);
+            let before = viewed.view().unwrap();
+            let (chain, kit, halls) = open(&viewed);
+            let s: &mut dyn window::Session = &mut viewed;
+            let given = (s, fixed(&halls, false));
+            let mut town =
+                Hosted::open(&chain, kit, given, at, (true, Bugs::Original), &[]).unwrap();
+            town.tick(400);
+            if name == "town-shipyard" {
+                // The dialog over the screen, its boat stepped at the next tick; Build.
+                click(&mut town, 500, (552, 210));
+                assert!(told(&town.report(), "the Shipyard's dialog opened"));
+                town.draw(&mut pixels).unwrap();
+                assert!(!town.changed());
+                town.tick(700);
+                assert!(town.changed());
+                click(&mut town, 800, (309, 433));
+                let lines = town.report();
+                assert!(
+                    told(&lines, "BuildBoat") && told(&lines, "taken"),
+                    "{lines:?}"
+                );
+                town.draw(&mut pixels).unwrap();
+                town.tick(3_000);
+                town.draw(&mut pixels).unwrap();
+                drop(town);
+                let after = viewed.view().unwrap();
+                assert_eq!(before.treasury[6] - after.treasury[6], 1_000);
+                assert_eq!(before.treasury[0] - after.treasury[0], 10);
+                assert_eq!(
+                    after.adventure.boats.len(),
+                    before.adventure.boats.len() + 1
+                );
+            } else {
+                // The University for the visitor: Fire Magic known (its box), Air bought, OK.
+                click(&mut town, 500, (195, 224));
+                let lines = town.report();
+                assert!(
+                    told(&lines, "University {") && told(&lines, "taken"),
+                    "{lines:?}"
+                );
+                assert!(told(&lines, "the University's dialog opened"), "{lines:?}");
+                town.draw(&mut pixels).unwrap();
+                click(&mut town, 600, (211, 462));
+                assert!(town.boxed());
+                key(&mut town, 700, Key::Return);
+                click(&mut town, 800, (315, 462));
+                click(&mut town, 900, (315, 522));
+                town.draw(&mut pixels).unwrap();
+                click(&mut town, 1_000, (367, 534));
+                let lines = town.report();
+                assert!(told(&lines, "Buy { slot: 1 }"), "{lines:?}");
+                assert!(told(&lines, "the University's dialog closed"), "{lines:?}");
+                assert!(!town.sounds().is_empty());
+                town.draw(&mut pixels).unwrap();
+                drop(town);
+                let after = viewed.view().unwrap();
+                assert_eq!(before.treasury[6] - after.treasury[6], 2_000);
+            }
+            // On another player's turn (Blue's): the ship built stands over the Shipyard's dock
+            // at the next opening (the screen's answer: a click there nothing, the original's
+            // click map); the University not opened. (Build disabled then: `shipyard::town`'s
+            // unit test.)
+            assert_eq!(viewed.end_turn(0).unwrap(), Ended::Left);
+            let (chain, kit, halls) = open(&viewed);
+            let s: &mut dyn window::Session = &mut viewed;
+            let given = (s, fixed(&halls, true));
+            let mut town =
+                Hosted::open(&chain, kit, given, at, (true, Bugs::Original), &[]).unwrap();
+            town.tick(400);
+            if name == "town-shipyard" {
+                click(&mut town, 500, (552, 210));
+                let lines = town.report();
+                assert!(told(&lines, "ship true"), "{lines:?}");
+                assert!(!told(&lines, "the Shipyard's dialog"), "{lines:?}");
+            } else {
+                click(&mut town, 500, (195, 224));
+                let lines = town.report();
+                assert!(told(&lines, "not opened"), "{lines:?}");
+            }
+            town.draw(&mut pixels).unwrap();
+        }
+    }
+
     /// `ship-play` (E24 M7's T90 read-in: `castle-ship`'s Red's Castle Ashford with every building
     /// and a boat on its Shipyard's spot, and Red's Briarwood, a Fort and the Mage Guild's first two
     /// levels, whose visitor carries a spell book) and the original's recorded `castle-ship` still.
