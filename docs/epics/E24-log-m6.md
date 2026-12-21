@@ -2016,3 +2016,18 @@ where the original pays and loses the artifact; the window then keeps its picks.
   OK; none for a disabled one), the ledger's row built; the screen's procedure, redraw, hint and
   the held artifact's box (`artifact_box`, `message_box` 0x4F6570) play none (`scripts/exe.py
   sounds`: no site there); `exe.py sounds --check` covers all 156 sites.
+- **Checks:** the tests of `h3-ui` (293, `market::tests` 19), `h3-map-view` (lib 1 026,
+  `tests/market.rs` 9; `notice` and `layout` extended) and `h3-map-client` (201); coverage 100 % on
+  `h3_ui::market` and `h3_map_view::market` first measured alone, without `original-data` (two
+  regions closed: a right press while Trade is held, a sold entry's prices); the harness's Python
+  tests (216, `test_h3map` 100: the set's list, the stock read and the artifacts compared);
+  `h3map.py market --drawn` (113 of 113 the same) and `drawn` in full (56 situations and every
+  sequence the same, 0 not the same; the scripted ones drawn with the engine's `h3` and
+  `h3-server` built); `verify-once.sh clients --base origin/master`, the full run: `verify-once:
+  clients verified (sandbox) code f610469238169f9d84204a5fd416dd12c251e7d2 on
+  ddec84c697618a6ce487c8103c62965580c25e16`; `check-lane` (map-client, not cross-lane); `verify
+  --scope map-client --with-original-data` with no failing step (exit 2 by design); `exe.py check`
+  and `cited` (0 not covered), `exe.py sounds --check` (156 sites); clippy and fmt.
+- **Left:** design-m6 §6.39's "Left": T6d3b (screen 3, a town's artifacts sold, read and recorded
+  for M7), the town's Marketplace, Artifact Merchants and Freelancer's Guild (M7's T6e), a
+  purchase's combination question (`MCL-STUB-111`), MCL-Q227's answer, the turn's time's close.
