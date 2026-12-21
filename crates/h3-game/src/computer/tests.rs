@@ -22,6 +22,7 @@ use proptest::prelude::*;
 
 use super::defence::Fold;
 use super::grail::Grail;
+use super::left::Left;
 use super::memory::{Marks, Pass, Plan, Turn};
 use super::spells::SpellGains;
 use super::start::{self, HeroValues, Record};
@@ -756,6 +757,11 @@ fn sample_record() -> Record {
         )],
         threats: vec![(HeroId::new(9), 2_500_000)],
         towns: vec![(TownId::new(0), 2)],
+        left: {
+            let mut left = Left::default();
+            left.keep(Pos::new(7, 8, 1), vec![5, 0]);
+            left
+        },
         ..Record::default()
     }
 }
@@ -828,11 +834,13 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     ];
     // ... the artifacts' mean, the Grail target (its tag, column, row and level) and the Obelisk
     // count it was computed at (CPU-STA-009), the heroes' values ...
-    let record: [u8; 95] = [
+    // ... what this week's visits left (E31 T7c: its tile, its creatures).
+    let record: [u8; 116] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
         0xFF, 0, 1, 0, 0, 4, 0, 0, 0, 3, 7, 0, 0, 0, 0, 0, 0x20, 0x41, 1, 2, 1, 3, 0, 1, 4, 1, 0,
         0, 0, 1, 0, 0, 0, 0x80, 0x3F, 10, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 0, 3, 0, 0, 0,
-        4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2,
+        4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 7, 0,
+        8, 0, 1, 2, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0,
     ];
     // No selection, no overlay, no walk, no errand, no fold (CPU-WLK-001, -010, -011; CPU-TRN-006;
     // CPU-TWN-006); the kept marks, today's and the next day's (CPU-TWN-011); the towns a hero
@@ -879,10 +887,10 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         (67, &[2]),
         (110, &[0, 0, 0, 0]),
         (120, &[0]),
-        (141, &[1, 0]),
-        (153, &[0, 0]),
-        (168, &[2]),
-        (169, &[1, 0]),
+        (162, &[1, 0]),
+        (174, &[0, 0]),
+        (189, &[2]),
+        (190, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();

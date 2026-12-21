@@ -6,7 +6,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::Pos;
+use h3_adventure::{Pos, SearchFog};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::{Rng, StreamId};
@@ -390,7 +390,7 @@ fn what_the_purchases_leave_to_others() {
     play(&mut fought, &rules, walk(&[AT]));
     let mut memory = turn_memory(&fought);
     assert_eq!(
-        crate::computer::turn::shop(&fought, &rules, RED, &mut memory),
+        crate::computer::turn::shop(&fought, &rules, RED, &mut memory, SearchFog::Computer),
         None
     );
 }

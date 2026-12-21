@@ -452,7 +452,7 @@ fn value_of(asking: Asking<'_, '_>, at: Option<At<'_>>, pos: Pos, cost: &mut i32
             Class::RefugeeCamp => fights::refugee_camp(asked, index),
             Class::Resource => fights::resource(asked, index, pos),
             Class::Scroll => fights::scroll(asked, index, pos),
-            Class::SeerHut => seer::value(asked, index),
+            Class::SeerHut => seer::value(asked, index, pos),
             Class::Town => fights::town(asked, index, (pos, *cost)),
             class => visits::value(asking, (index, ty, kind, class), pos, cost),
         },

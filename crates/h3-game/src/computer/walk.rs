@@ -933,8 +933,14 @@ fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
         ctx.turn.record.grail = grail::grail(ctx.state, ctx.rules, ctx.player);
     }
     let (state, rules) = (ctx.state, ctx.rules);
-    if objects::beneath(state, rules, tile).is_some_and(|at| at.class() == Class::HutOfTheMagi) {
+    let class = objects::beneath(state, rules, tile).map(|at| at.class());
+    if class == Some(Class::HutOfTheMagi) {
         ctx.turn.record.eyes = 0;
+    }
+    // The fair variant alone: the state holds what the faithful one's visits left.
+    if ctx.fog == SearchFog::Human {
+        let left = &mut ctx.turn.record.left;
+        class.into_iter().for_each(|class| left.visited(tile, class));
     }
     let heroes = &mut ctx.turn.record.heroes;
     state.hero(hero.id).into_iter().for_each(|details| {

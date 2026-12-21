@@ -61,6 +61,7 @@ mod errand;
 mod fight;
 mod grail;
 mod hire;
+mod left;
 mod meeting;
 mod memory;
 mod objects;
@@ -375,7 +376,7 @@ fn play(
         if let Some(command) = answer::answer(state, rules, player, memory) {
             return Some(command);
         }
-        if let Some(command) = turn::shop(state, rules, player, memory) {
+        if let Some(command) = turn::shop(state, rules, player, memory, fog) {
             return Some(command);
         }
         // stub: AI-STUB-6

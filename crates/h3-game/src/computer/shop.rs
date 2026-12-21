@@ -32,7 +32,7 @@ use alloc::vec::Vec;
 
 use h3_adventure::{
     HillFortVisit, HireDialog, HireSource, HireTarget, MarketPlace, MarketVisit, ObjectKind,
-    ObjectTypeId, Offer, Trader, UniversityVisit,
+    ObjectTypeId, Offer, Pos, Trader, UniversityVisit,
 };
 use h3_content::{ArtifactTypeId, CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId};
@@ -161,6 +161,27 @@ fn object_hire(dialog: &HireDialog) -> Option<(HeroId, ObjectTypeId)> {
         }
         _ => None,
     }
+}
+
+/// What the open hire `dialog` of a dwelling shows left in it, by the entrance its hero stands on
+/// (CPU-TRN-007, `super::left`): its creatures' counts in the dwelling's order, a free one's
+/// ([`free`]: those that joined at the question) 0; none for a camp, a factory or a town.
+pub(super) fn left(
+    state: &GameState,
+    rules: &GameRuleset,
+    dialog: &HireDialog,
+) -> Option<(Pos, Vec<u32>)> {
+    let (hero, ty) = object_hire(dialog)?;
+    let stock = state
+        .hire_stock(rules, dialog)
+        .filter(|_| shop(rules, ty) == Some(Shop::Dwelling))?;
+    let hero = state.adventure().hero(hero)?;
+    let counts = stock.iter().map(
+        |&(creature, count)| {
+            if free(rules, creature) { 0 } else { count }
+        },
+    );
+    Some((hero.pos, counts.collect()))
 }
 
 /// The next purchase in a map object's hire `dialog` (CPU-ANS-006, -007): a dwelling's or a

@@ -34,6 +34,7 @@ use h3_kernel::hash::{CanonicalHash, StateHasher, hash_of};
 use super::defence::Fold;
 use super::errand::Errand;
 use super::grail::Grail;
+use super::left::Left;
 use super::plan::Danger;
 use super::spells::SpellGains;
 use super::start::{HeroValues, Record};
@@ -787,6 +788,7 @@ impl Reader<'_> {
             heroes,
             threats,
             towns,
+            left: Left::decode(self)?,
             dropped: Dropped(0),
         })
     }
@@ -830,6 +832,7 @@ fn encode_record(out: &mut Vec<u8>, record: &Record) {
         out.extend_from_slice(&town.raw().to_le_bytes());
         out.push(*count);
     }
+    record.left.encode(out);
 }
 
 /// A tile as the encoding writes it: its column and row (u16 each), its level (u8).

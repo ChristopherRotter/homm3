@@ -40,6 +40,7 @@ use super::defence::Fold;
 use super::errand::{self, Errand, Routine};
 use super::fight::Fighter;
 use super::hire::{self, Hiring};
+use super::left::Left;
 use super::meeting::{Meeting, Met};
 use super::memory::{Marks, Memory, Pass, Plans, Turn, ZEROED};
 use super::plan::{self, Danger, Outcome, Planner};
@@ -51,7 +52,7 @@ use super::trace::{self, TraceEvent};
 use super::trades;
 use super::visit::{Visit, holds};
 use super::walk::{self, Ctx, Resumed, Walk};
-use crate::{Answer, GameCommand, GameRuleset, GameState, MarketAnswer};
+use crate::{Answer, GameCommand, GameRuleset, GameState, HireAnswer, MarketAnswer};
 
 /// The player's heroes on the map from which `ai_next_hero` 0x526A90 sends no garrison hero out
 /// (its test of the player record's count +0x1 against 8, as read; the engine's own bound, the
@@ -219,6 +220,8 @@ pub(super) fn start(
     last: Option<Turn>,
 ) -> Turn {
     let day = state.day();
+    // The first day of this week: a turn before it leaves nothing of what its visits left.
+    let since = day.saturating_sub(u32::from(state.weekday(rules).get()).saturating_sub(1));
     let kept = last
         .as_ref()
         .filter(|last| last.day.wrapping_add(1) == day)
@@ -235,7 +238,14 @@ pub(super) fn start(
                 markets: 1,
                 ..Record::default()
             },
-            |last| last.record,
+            |last| Record {
+                left: if last.day < since {
+                    Left::default()
+                } else {
+                    last.record.left
+                },
+                ..last.record
+            },
         ),
         selected: None,
         spent: Vec::new(),
@@ -278,10 +288,14 @@ fn fold(
         return Some(command);
     }
     if turn.pass == Pass::Start {
-        // The census of the errands dropped so far goes on with the new record (E31 T5e1).
-        let dropped = turn.record.dropped;
-        turn.record = start::recorded(state, rules, player, &fold.reaches, turn.flag);
-        turn.record.dropped = dropped;
+        // The census of the errands dropped so far goes on with the new record (E31 T5e1), as
+        // what the week's visits left.
+        let record = start::recorded(state, rules, player, &fold.reaches, turn.flag);
+        turn.record = Record {
+            left: core::mem::take(&mut turn.record.left),
+            dropped: turn.record.dropped,
+            ..record
+        };
         turn.pass = Pass::First;
         return None;
     }
@@ -493,16 +507,24 @@ pub(super) fn shop(
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let answer = memory
         .record_of(state.day())
         .and_then(|turn| shop::answer(state, rules, player, turn))?;
+    let stock = state
+        .hire_dialog(player)
+        .filter(|_| fog == SearchFog::Human && answer == Answer::Hire(HireAnswer::Close))
+        .and_then(|dialog| shop::left(state, rules, dialog));
     let left = matches!(answer, Answer::Market(MarketAnswer::Leave));
     let arranged = state
         .market(player)
         .filter(|_| left)
         .and_then(|visit| shop::arranged_after(state, rules, visit));
-    let turn = memory.today(state.day());
+    let mut turn = memory.today(state.day());
+    let kept = turn.as_deref_mut().zip(stock);
+    kept.into_iter()
+        .for_each(|(turn, (pos, counts))| turn.record.left.keep(pos, counts));
     turn.zip(arranged).into_iter().for_each(|(turn, hero)| {
         turn.errand = Some(Errand::of(Routine::Arrange(Arrange::new(hero))));
     });
