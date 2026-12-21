@@ -3641,7 +3641,7 @@ pub(crate) fn window(
                         None => Vec::new(),
                     };
                     let chosen = (chosen, targets);
-                    let played =
+                    let mut played =
                         cast_play::closed(&mut *s, host_ms(win), (at, hero), chosen, &towns)?;
                     lines.extend(played.lines.iter().map(|l| format!("{at} ms: {l}")));
                     let told = match &played.cast {
@@ -3652,7 +3652,7 @@ pub(crate) fn window(
                             .and_then(|h| h.notice(Notice::World))
                             .cloned(),
                     };
-                    if let Some(cast) = &played.cast {
+                    if let Some(cast) = &mut played.cast {
                         // A cast with a target's dialog (E24 M6 T5f2): its cancel's 732 laid out.
                         let shown = match cast.targets {
                             Some(_) => Some(h3_map_view::casts::CastBox::Cancelled),
@@ -3672,11 +3672,13 @@ pub(crate) fn window(
                             cast_heroes.push((start.casts.len(), hero));
                         }
                         // Town Portal's landing's reveal (`crate::paint::live_told`): what the
-                        // view was told since drawn, grafted on as after a walk.
+                        // view was told since drawn, grafted on as after a walk; since E24 M6 T8
+                        // (R4-3) with the boats and the objects told, the cast's own.
                         if !cast.revealed.is_empty() {
                             let label = format!("play: colour {}'s view", s.colour());
                             let (record, live) = s.record()?;
-                            paint::live_told(&mut painter, (record, s.rules(), live), label)?;
+                            let session = (record, s.rules(), live);
+                            cast.seen = paint::live_told(&mut painter, session, label)?;
                             if let Some(grown) = painter.grown()? {
                                 start.tell(&grown);
                                 replay.tell(&grown);
@@ -3727,7 +3729,7 @@ pub(crate) fn window(
             else {
                 return Err(format!("{} ms: a target asked of no cast given", asked.at));
             };
-            let (cast, said) = cast_play::chosen(&mut *s, host_ms(win), (&asked, hero), &cast)?;
+            let (mut cast, said) = cast_play::chosen(&mut *s, host_ms(win), (&asked, hero), &cast)?;
             lines.extend(said.iter().map(|l| format!("{} ms: {l}", asked.at)));
             let laid = match cast.told.and_then(h3_map_view::casts::CastBox::of_record) {
                 Some(shown) => {
@@ -3740,7 +3742,7 @@ pub(crate) fn window(
             if !cast.revealed.is_empty() {
                 let label = format!("play: colour {}'s view", s.colour());
                 let (record, live) = s.record()?;
-                paint::live_told(&mut painter, (record, s.rules(), live), label)?;
+                cast.seen = paint::live_told(&mut painter, (record, s.rules(), live), label)?;
                 if let Some(grown) = painter.grown()? {
                     start.tell(&grown);
                     replay.tell(&grown);

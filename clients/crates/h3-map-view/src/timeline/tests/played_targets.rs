@@ -22,10 +22,20 @@ use super::turns::laid;
 fn replayed(
     id: &str,
     cast: &Cast,
+    laid: (Option<Arc<MessageBox>>, Option<Arc<TownGate>>),
+) -> Replay {
+    replayed_under(Bugs::Original, id, cast, laid)
+}
+
+/// The same under `bugs`.
+pub(super) fn replayed_under(
+    bugs: Bugs,
+    id: &str,
+    cast: &Cast,
     (laid, gate): (Option<Arc<MessageBox>>, Option<Arc<TownGate>>),
 ) -> Replay {
     let (start, actions) = hosted(id);
-    let mut replay = Replay::new(rules(Bugs::Original), &start, BTreeMap::new()).unwrap();
+    let mut replay = Replay::new(rules(bugs), &start, BTreeMap::new()).unwrap();
     for (t, given) in actions.range(..=160) {
         for &action in given {
             replay.give(*t, action);
@@ -56,7 +66,7 @@ fn answer(id: &str, targets: Option<Vec<Pos>>) -> Cast {
 }
 
 /// The door's dialog's cast at the book's close at 300: the recording's spell points, `targets`.
-fn door(id: &str, targets: Vec<Pos>) -> Cast {
+pub(super) fn door(id: &str, targets: Vec<Pos>) -> Cast {
     let (start, ..) = casting(id);
     casts::targeting(
         (DIMENSION_DOOR, 300, start.casts[0].mana),

@@ -11,7 +11,8 @@
 # cursor); Visions: GENRLTXT 66, Enter (the cost at the box's close); View Earth: play's notice
 # (MCL-STUB-109, nothing sent), Enter; Fly (cast at the close); Summon Boat at Expert: a boat made
 # beside her, dissolved in; Town Portal below Advanced: the landing on Red's town, the view
-# dissolved into its new corner, the reveal around the entrance. Points at scale 1: the hero list's
+# dissolved into its new corner, the reveal around the entrance; then a walk a tile south (E24 M6
+# T8: the reach asked again after the landing). Points at scale 1: the hero list's
 # slots (641, 228), (641, 260), (641, 292); Luna's book's places from its corner (90, 2): Summon
 # Boat (246, 123), View Earth (332, 123), Disguise (246, 219), Visions (332, 219), Town Portal
 # (246, 315), Fly (332, 315); Brissa's and Ciele's Summon Boat (246, 123).
@@ -85,4 +86,12 @@ wait 1.5
 click 246 315
 wait 2
 shot a-portal
+# E24 M6 T8 (R4-1): the reach asked again from where she landed: the tile below the entrance, (26, 29),
+# clicked shows its path, clicked again walks it
+click 308 308
+wait 1
+shot a-path
+click 308 308
+wait 2
+shot a-walked
 quit

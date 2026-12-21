@@ -48,10 +48,10 @@ use h3_map_view::situation::Situation;
 use h3_map_view::sound::{Sound, TileSounds};
 use h3_map_view::tables::Tables;
 use h3_map_view::timeline::{
-    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Before, Boats, Boxes, ChatStart,
-    Computer, Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events,
-    FADE_BLACK, Fight, Found, Grown, HandOver, Hero, Hidden, LevelBox, Move, NextTurn, Owners,
-    Pictures, Question, Rules, Start, Switch, TownBoxes, TurnClock, Walked,
+    ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Before, Boats, Boxes, CastSeen,
+    ChatStart, Computer, Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve,
+    Draw, Events, FADE_BLACK, Fight, Found, Grown, HandOver, Hero, Hidden, LevelBox, Move,
+    NextTurn, Owners, Pictures, Question, Rules, Start, Switch, TownBoxes, TurnClock, Walked,
 };
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
@@ -171,6 +171,9 @@ pub struct Played {
     /// Since E24 M7 T8b: what the game's start fired (`engine::Played::opening_fired`); play's
     /// first day's boxes ([`Painter::opening_starts`]).
     pub opening: Vec<Fired>,
+    /// Since E24 M6 T8 (R4-3): what each of play's casts' reveals told
+    /// (`engine::Played::casts`), the last one's [`live_told`]'s.
+    pub casts: Vec<CastSeen>,
 }
 
 /// The record's start (`engine::start`) with its turns' starts as the `turn` tables, and its
@@ -235,6 +238,7 @@ pub fn played_of(
         told: game.told,
         fired: game.fired,
         opening: game.opening_fired,
+        casts: game.casts,
     })
 }
 
@@ -795,7 +799,9 @@ pub fn live_walks(
 
 /// What the session's `record` told since (E24 M6 T5f1, design-m6 §6.29: Town Portal's landing's
 /// reveal) drawn by `painter` from here on, as [`live_walks`] grows it, its walks and finds not
-/// laid out (a cast is no walk).
+/// laid out (a cast is no walk). Since E24 M6 T8 (R4-3, design-m6 §6.51) what the last cast's
+/// reveal told beside its tiles, the boats and the objects, which the caller gives with the cast
+/// (`Cast::seen`).
 ///
 /// # Errors
 /// The record does not read.
@@ -803,13 +809,13 @@ pub fn live_told(
     painter: &mut Painter<'_>,
     (record, rules, live): (engine::GameRecord, &GameRuleset, engine::Live),
     label: String,
-) -> Result<(), String> {
+) -> Result<CastSeen, String> {
     let assets = painter.assets;
     let (loaded, told) = told_record(record, rules, live, &label)?;
-    let played = played_of(assets, engine::Art::Told(&told), &loaded, rules, label)?;
+    let mut played = played_of(assets, engine::Art::Told(&told), &loaded, rules, label)?;
     painter.tell(played.told.as_ref())?;
     painter.art.hero_names.clone_from(&played.names);
-    Ok(())
+    Ok(played.casts.pop().unwrap_or_default())
 }
 
 /// A live visit's next question (E24 M5 T4b, design §5.27: the engine held another decision open

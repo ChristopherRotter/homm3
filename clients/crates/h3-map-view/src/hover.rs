@@ -41,6 +41,7 @@ use crate::objects::{self, DrawLists, Entry};
 use crate::panels::{self, id};
 use crate::record::{Record, Records};
 use crate::status::{hero_key, town_key};
+use crate::timeline::Boats;
 pub use contents::{BankMark, Content, Guards, Quest, SEVERAL, Teach};
 
 /// The terrain code of water (8).
@@ -1019,6 +1020,25 @@ impl Hover {
     pub fn place(&mut self, at: impl IntoIterator<Item = Pos>) {
         for (hero, at) in self.heroes.iter_mut().zip(at) {
             hero.at = at;
+        }
+    }
+
+    /// Whether the mouse-over's boats are the map's `boats`: the empty ones and those its heroes
+    /// sail, in the live part's order (E24 M6 T8, R4-4: [`Hover::moor`]).
+    #[must_use]
+    pub fn moored(&self, boats: &Boats) -> bool {
+        let mut sailed = self.heroes.iter().zip(&boats.sailed);
+        self.boats.iter().eq(boats.empty.iter().map(|b| &b.at))
+            && sailed.all(|(h, s)| h.boat == s.is_some())
+    }
+
+    /// The mouse-over's boats the map's `boats` (E24 M6 T8, R4-4, design-m6 §6.51): one summoned,
+    /// sunk, boarded, left or built since the view's start (`hero_show` 0x4D75D0 and `hero_hide`
+    /// 0x4D76E0 write the boat's class to its tile at once).
+    pub fn moor(&mut self, boats: &Boats) {
+        self.boats = boats.empty.iter().map(|b| b.at).collect();
+        for (hero, sailed) in self.heroes.iter_mut().zip(&boats.sailed) {
+            hero.boat = sailed.is_some();
         }
     }
 

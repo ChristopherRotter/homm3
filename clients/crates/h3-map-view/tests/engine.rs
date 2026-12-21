@@ -8989,6 +8989,131 @@ fn a_later_snapshot_and_a_reveal_tell_more_objects() {
 }
 
 #[test]
+fn a_cast_s_reveal_is_the_cast_s_not_the_next_walk_s() {
+    // E24 M6 T8 (R4-3, design-m6 section 6.51): Red's walk north told as a cast's command in play's
+    // record: what its reveal shows is the cast's, an empty boat with it, and a walk after it
+    // tells none of it again. In a record on its map's file no cast is told: the next walk's.
+    use h3_protocol::wire::game::{AdventureCommand, Boat, GameCommand, Pos};
+    let g = game_on(map_file(&north_map()));
+    let text = hosted_records(&g, 1, true).swap_remove(0);
+    let record = engine::parse(&text).unwrap();
+    let live = |record| engine::live(record, rules(), engine::Live::default()).unwrap();
+    let walked = live(record.clone());
+    let told = ToldArt::of(&walked.first().unwrap().adventure).unwrap();
+    let played = |loaded: &engine::Loaded| {
+        engine::played(loaded, Art::Told(&told), rules(), &templates()).unwrap()
+    };
+    let shown = played(&walked).moves[0].sighted.clone();
+    assert!(!shown.pictures.is_empty());
+    assert!(played(&walked).casts.is_empty());
+    let mut cast = record.clone();
+    let boat = Boat {
+        tile: Pos {
+            x: 9,
+            y: 4,
+            level: 0,
+        },
+        kind: 1,
+        facing: 2,
+    };
+    let mut at = 0;
+    for (i, message) in cast.messages.iter_mut().enumerate() {
+        match message {
+            ServerMessage::GameAccepted { command, .. } => {
+                if let GameCommand::Adventure {
+                    command: AdventureCommand::MoveHero { hero, .. },
+                } = *command
+                {
+                    *command = GameCommand::Cast {
+                        hero,
+                        spell: 8,
+                        target: None,
+                    };
+                }
+            }
+            ServerMessage::GameReveal { reveal, .. } if at == 0 => {
+                reveal.adventure.boats.push(boat);
+                at = i;
+            }
+            _ => {}
+        }
+    }
+    // The same walk after it, its events and its reveal none of the cast's.
+    cast.messages.truncate(at + 1);
+    cast.messages.push(accepted(GameCommand::Adventure {
+        command: AdventureCommand::MoveHero {
+            hero: red_hero(&g),
+            path: vec![Pos {
+                x: 10,
+                y: 7,
+                level: 0,
+            }],
+        },
+    }));
+    let cast = played(&live(cast));
+    assert_eq!(cast.casts.len(), 1);
+    assert_eq!(cast.casts[0].sighted, shown);
+    let boats: Vec<_> = cast.casts[0]
+        .boats
+        .iter()
+        .map(|b| (b.at.x, b.at.y))
+        .collect();
+    assert_eq!(boats, [(9, 4)]);
+    assert_eq!(cast.moves[0].sighted, Sighted::default());
+    assert!(cast.moves[0].boats.is_empty());
+}
+
+/// Red's hero of `g`.
+fn red_hero(g: &Game) -> u16 {
+    (g.observation.adventure.heroes.iter())
+        .find(|h| h.owner == 0)
+        .unwrap()
+        .id
+}
+
+#[test]
+fn a_walk_flies_by_fly_or_a_worn_artifact_on_land() {
+    // E24 M6 T8 (R4-5, design-m6 section 6.51): Fly's level on for the day or Angel Wings worn, on
+    // land; no other artifact, a combination without such a part or a hero in a boat.
+    use h3_protocol::wire::game::{AdventureCommand, Artifact, GameCommand, Pos};
+    let g = game();
+    let red = red_hero(&g);
+    let walk = accepted(GameCommand::Adventure {
+        command: AdventureCommand::MoveHero {
+            hero: red,
+            path: vec![Pos {
+                x: 11,
+                y: 10,
+                level: 0,
+            }],
+        },
+    });
+    let flying = |fly: Option<u8>, worn: Option<&str>, boat: Option<u8>| {
+        let mut view = g.observation.clone();
+        let hero = (view.adventure.heroes.iter_mut())
+            .find(|h| h.id == red)
+            .unwrap();
+        hero.own.as_mut().unwrap().spells.fly = fly;
+        hero.boat = boat;
+        let info = view.heroes.iter_mut().find(|h| h.id == red).unwrap();
+        let details = info.details.as_mut().unwrap();
+        details.worn[0] = worn.map(|key| Artifact {
+            artifact: rules().core().artifact_by_key(key).unwrap().raw(),
+            spell: None,
+        });
+        let record = text(&g.header, &[snapshot(&view), walk.clone()]);
+        let loaded = engine::load(&record, &g.bytes, rules()).unwrap();
+        let played = engine::played(&loaded, Art::File(&g.art), rules(), &templates()).unwrap();
+        played.moves[0].flying
+    };
+    assert!(!flying(None, None, None));
+    assert!(flying(Some(0), None, None));
+    assert!(flying(None, Some("base:angel_wings"), None));
+    assert!(!flying(None, Some("sod:admirals_hat"), None));
+    assert!(!flying(Some(3), Some("base:angel_wings"), Some(1)));
+}
+
+#[test]
 fn bad_pictures_and_owners_in_play_s_frames_are_refused() {
     // E24 M8 T2b3b2: a reveal naming a template not told; an object owned by no player; a map
     // without a picture layer.

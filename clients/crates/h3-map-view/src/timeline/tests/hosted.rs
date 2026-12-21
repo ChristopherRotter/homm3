@@ -75,6 +75,7 @@ fn east_walk() -> Move {
         boats: Vec::new(),
         stops: None,
         sighted: Sighted::default(),
+        flying: false,
     }
 }
 
