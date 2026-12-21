@@ -54,11 +54,8 @@ pub(crate) fn place(
 ) -> Vec<Placement> {
     // stub: RMG-STUB-5 (uniform positions, whatever the objectives, until E30 T2d's search)
     let _ = (input.connections, input.water, objectives, work);
-    let inner = input
-        .side
-        .unsigned_abs()
-        .saturating_sub(2 * ROOM)
-        .clamp(1, 1 << 15);
+    let side = input.side.unsigned_abs().min(1 << 15);
+    let inner = side.saturating_sub(2 * ROOM).max(1);
     let mut out: Vec<Placement> = Vec::with_capacity(input.zones.len());
     for (zone, &town) in input.zones.iter().zip(input.town_types) {
         let start = matches!(zone.kind, ZoneKind::HumanStart | ZoneKind::ComputerStart);
@@ -76,17 +73,17 @@ pub(crate) fn place(
         out.push(Placement { position, size: 0 });
     }
     // Each size the radius of the zone's share of its level by its base size's square.
-    let squared = |z: &Zone| u64::from(z.base_size.unsigned_abs()).pow(2);
+    let squared = |z: &Zone| u128::from(z.base_size.unsigned_abs()).pow(2);
     let levels = [0, 1].map(|level| {
         let zones = input.zones.iter().zip(&out);
         let on = zones.filter(|(_, p)| p.position[2] == level);
-        on.map(|(z, _)| squared(z)).sum::<u64>().max(1)
+        on.map(|(z, _)| squared(z)).sum::<u128>().max(1)
     });
-    let area = u64::from(input.side.unsigned_abs()).pow(2);
+    let area = u128::from(side).pow(2);
     for (zone, p) in input.zones.iter().zip(&mut out) {
         let of = levels[usize::from(p.position[2] == 1)];
         // π is 355 / 113, as in the zones' spread.
-        let share = u128::from(area) * u128::from(squared(zone)) * 113 / (u128::from(of) * 355);
+        let share = area * squared(zone) * 113 / (of * 355);
         p.size = trunc_sqrt(i32::try_from(share).unwrap_or(i32::MAX)).max(1);
     }
     out

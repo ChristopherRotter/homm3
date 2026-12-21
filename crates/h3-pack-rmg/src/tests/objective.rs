@@ -1,0 +1,541 @@
+//! The objective generator over the packs' tables (E30 T2b, ADR-0032): its presets' file; maps from
+//! a preset, by hand and with a named template; the tries' independence, the best one kept, the
+//! lost ones; the refusals; arbitrary configurations.
+
+use h3_rmg::{
+    AIMS, COST_WHOLE, GenerateError, GeneratedMap, Generator, LayoutMeasure, LayoutObjective,
+    LayoutReport, MAX_TRIES, MapSize, NoTrace, Objectives, Preset, SITE_TEMPLATE,
+    SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, Water, ZoneGenerator, generate,
+    resolve_random,
+};
+use proptest::prelude::*;
+
+use super::generate::{any_choices, choices, lone, one_template, original, settings, zone_row};
+use super::*;
+
+/// What a run tells its trace.
+#[derive(Debug, Default)]
+struct Tries {
+    draws: Vec<(u32, u32)>,
+    /// The tries begun, each with the draws before it, the steps' ends, the zones after its step 1
+    /// and its layout after step 6.
+    tries: Vec<Try>,
+    /// The kept try's report, and the steps' ends after it.
+    kept: Option<LayoutReport>,
+    after: Vec<u8>,
+    stop: Option<u8>,
+}
+
+#[derive(Debug, Default, Clone, PartialEq)]
+struct Try {
+    number: u8,
+    from: usize,
+    steps: Vec<u8>,
+    zones: Vec<ZoneGenerator>,
+    layout: Option<LayoutMeasure>,
+}
+
+impl Trace for Tries {
+    fn draw(&mut self, site: u32, value: u32) {
+        self.draws.push((site, value));
+    }
+
+    fn try_begins(&mut self, number: u8) {
+        self.tries.push(Try {
+            number,
+            from: self.draws.len(),
+            ..Try::default()
+        });
+    }
+
+    fn try_kept(&mut self, report: &LayoutReport) {
+        self.kept = Some(report.clone());
+    }
+
+    fn step_end(&mut self, step: u8, state: StepState<'_>) {
+        match (self.tries.last_mut(), &self.kept) {
+            (Some(t), None) => {
+                t.steps.push(step);
+                match step {
+                    1 => t.zones = state.zones.to_vec(),
+                    6 => t.layout = LayoutMeasure::new(&state),
+                    _ => {}
+                }
+            }
+            _ => self.after.push(step),
+        }
+    }
+
+    fn stop_after(&self) -> Option<u8> {
+        self.stop
+    }
+}
+
+fn default_preset() -> Preset {
+    let known = presets(&ORIGINAL_PRESETS).unwrap();
+    known.into_iter().find(|p| p.key == DEFAULT_PRESET).unwrap()
+}
+
+fn with(objectives: Objectives, s: Settings) -> Settings {
+    Settings {
+        generator: Generator::Objective(objectives),
+        ..s
+    }
+}
+
+/// `s` with the default preset's objectives.
+fn by_default(s: Settings) -> (Objectives, Settings) {
+    let objectives = default_preset().objectives(s.size, s.two_levels);
+    (objectives, with(objectives, s))
+}
+
+fn traced(
+    (core, part): &(Ruleset, RmgRuleset),
+    s: &Settings,
+    seed: u32,
+    stop: Option<u8>,
+) -> (Result<GeneratedMap, GenerateError>, Tries) {
+    let mut trace = Tries {
+        stop,
+        ..Tries::default()
+    };
+    (generate(core, part, s, seed, &mut trace), trace)
+}
+
+/// The default preset (E30 decision 10): the lab's weights, no bound, the original's mean seas,
+/// four tries, more work the larger the map. Every size's configuration is accepted.
+#[test]
+fn the_default_preset_is_the_labs() {
+    let preset = default_preset();
+    let weight = |name: &str| {
+        let at = LayoutObjective::ALL.iter().position(|o| o.name() == name);
+        preset.weights[at.unwrap()]
+    };
+    assert_eq!(
+        [
+            "teleports",
+            "unmade",
+            "size",
+            "worst_size",
+            "spread",
+            "levels",
+            "no_zone"
+        ]
+        .map(weight),
+        [4, 4, 2, 1, 1, 1, 1]
+    );
+    assert_eq!(
+        ["shipyards", "apart", "ungated", "pieces"].map(weight),
+        [0; 4]
+    );
+    assert_eq!(preset.bounds, [None; AIMS]);
+    assert_eq!((preset.sea, preset.tries), ([2_000, 5_000], 4));
+    assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
+    assert!(preset.work.iter().all(|w| w[0] < w[1]));
+}
+
+#[test]
+fn the_synthetic_presets_are_as_written() {
+    let known = presets(&[(h3_pack::SYNTHETIC_CORE, SYNTHETIC_PRESETS)]).unwrap();
+    let [plain, strict] = &known[..] else {
+        panic!("{known:?}");
+    };
+    let set = |values: &[(LayoutObjective, u16)]| {
+        let mut out = [None; AIMS];
+        for &(objective, value) in values {
+            out[objective as usize] = Some(value);
+        }
+        out
+    };
+    let (teleports, size, spread) = (
+        LayoutObjective::Teleports,
+        LayoutObjective::Size,
+        LayoutObjective::Spread,
+    );
+    assert_eq!(
+        *plain,
+        Preset {
+            key: "synthetic:plain".to_owned(),
+            weights: set(&[(teleports, 3), (size, 1)]).map(Option::unwrap_or_default),
+            bounds: set(&[(size, 9_000)]),
+            sea: [1_500, 4_500],
+            work: [
+                [1_000, 2_000],
+                [3_000, 4_000],
+                [5_000, 6_000],
+                [7_000, 8_000]
+            ],
+            tries: 2,
+        }
+    );
+    assert_eq!(strict.key, "synthetic:strict");
+    assert_eq!(strict.bounds, set(&[(size, 0), (spread, 0)]));
+    // A pack folder without the file has none.
+    assert_eq!(presets(&[(h3_pack::SYNTHETIC_CORE, "")]), Ok(vec![]));
+}
+
+#[test]
+fn malformed_presets_are_refused() {
+    let core = h3_pack::SYNTHETIC_CORE;
+    let with = |from: &str, to: &str| {
+        assert!(SYNTHETIC_PRESETS.contains(from), "{from}");
+        presets(&[(core, &SYNTHETIC_PRESETS.replacen(from, to, 1))]).unwrap_err()
+    };
+    for (from, to) in [
+        ("tries = 2", "tries = 256"),
+        ("tries = 2", "attempts = 2"),
+        ("normal = 1500, ", ""),
+        ("medium = [3000, 4000]", "medium = [3000]"),
+        ("weight = 3", "weight = -3"),
+        ("weight = 3", "value = 3"),
+    ] {
+        assert!(matches!(with(from, to), RmgPackError::Syntax(_)), "{to}");
+    }
+    for (from, to, why) in [
+        ("synthetic:plain", "plain", "`plain` is not a valid key"),
+        (
+            "synthetic:plain",
+            "sod:plain",
+            "pack `synthetic` defines the preset `sod:plain` outside its namespace",
+        ),
+        (
+            "teleports =",
+            "portals =",
+            "the preset `synthetic:plain` names no objective `portals`",
+        ),
+        (
+            "synthetic:strict",
+            "synthetic:plain",
+            "the preset `synthetic:plain` is defined twice",
+        ),
+    ] {
+        let error = with(from, to);
+        assert!(matches!(error, RmgPackError::Invalid(_)));
+        assert!(error.to_string().starts_with(why), "{error}");
+    }
+    // Refused values, one of them at the largest size on two levels alone.
+    let preset = |error| RmgPackError::Preset {
+        key: "synthetic:plain".to_owned(),
+        error,
+    };
+    let tries = with("tries = 2", "tries = 0");
+    assert_eq!(tries, preset(SettingsError::Tries(0)));
+    assert_eq!(
+        tries.to_string(),
+        "the preset `synthetic:plain`: 0 tries: 1 to 16"
+    );
+    assert_eq!(
+        with("[7000, 8000]", "[7000, 8000000000]"),
+        preset(SettingsError::Work(8_000_000_000))
+    );
+    assert!(matches!(
+        presets(&[("", SYNTHETIC_PRESETS)]),
+        Err(RmgPackError::Core(_))
+    ));
+}
+
+/// A map from the default preset: whole (every step ran on the kept try), reported, the same again
+/// for the same inputs, and a game starts on its file. The placements' draws are gone from the
+/// original's stream, everything else of the frame is on it.
+#[test]
+fn a_preset_makes_a_whole_map_and_its_report() {
+    let packs = original("base:faithful");
+    let (objectives, s) = by_default(settings(&choices(MapSize::Small, 2, 0)));
+    let (map, trace) = traced(packs, &s, 5, None);
+    let map = map.unwrap();
+    assert_eq!(map.settings.generator, Generator::Objective(objectives));
+    let report = map.report.as_ref().unwrap();
+    assert_eq!(trace.kept.as_ref(), Some(report));
+    assert_eq!(report.cost, objectives.cost(&report.layout));
+    assert!(report.cost < COST_WHOLE && report.missed.is_empty());
+    assert_eq!(trace.tries.len(), 4);
+    assert_eq!(trace.after, [0, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+    assert!(trace.draws.iter().all(|d| d.0 != SITE_ZONE_POSITION));
+    let again = generate(&packs.0, &packs.1, &s, 5, &mut NoTrace);
+    assert_eq!(again.as_ref(), Ok(&map));
+    // Another seed, another map; the original's has no report.
+    let other = generate(&packs.0, &packs.1, &s, 6, &mut NoTrace).unwrap();
+    assert_ne!(other.cells, map.cells);
+    let plain = Settings {
+        generator: Generator::Original,
+        ..s
+    };
+    let (theirs, trace) = traced(packs, &plain, 5, None);
+    let theirs = theirs.unwrap();
+    assert_eq!(
+        (theirs.report, trace.tries, trace.kept),
+        (None, vec![], None)
+    );
+    assert_eq!(theirs.template.index, map.template.index);
+    let bytes = h3_map::generated::write(&map, &packs.0, &packs.1).unwrap();
+    game::game_on("objective-5", &bytes, 0);
+}
+
+/// The tries (ADR-0032 points 3 and 5): each starts from one state of the original's stream and
+/// has a stream of its own, so with the same share of the work it lays the zones out the same
+/// whatever number follow it; the best measured layout is kept, and the later steps run on it.
+#[test]
+fn the_best_of_independent_tries_is_kept() {
+    let packs = original("base:faithful");
+    let (objectives, _) = by_default(settings(&choices(MapSize::Small, 2, 0)));
+    let run = |tries: u8, seed| {
+        let o = Objectives {
+            tries,
+            work: 1_000 * u64::from(tries),
+            ..objectives
+        };
+        let s = with(o, settings(&choices(MapSize::Small, 2, 0)));
+        let (map, trace) = traced(packs, &s, seed, Some(7));
+        assert_eq!(map, Err(GenerateError::Stopped { step: 7 }));
+        trace
+    };
+    let mut kept = std::collections::BTreeSet::new();
+    for seed in 0..6 {
+        let all = run(6, seed);
+        assert_eq!(run(2, seed).tries, all.tries[..2]);
+        let numbers: Vec<u8> = all.tries.iter().map(|t| t.number).collect();
+        assert_eq!(numbers, [0, 1, 2, 3, 4, 5]);
+        // Two layouts differ.
+        assert_ne!(all.tries[0].zones, all.tries[1].zones);
+        // The town types are drawn once, before the first try, and are every try's.
+        let towns = |t: &Try| t.zones.iter().map(|z| z.town_type).collect::<Vec<_>>();
+        assert!(all.tries.iter().all(|t| towns(t) == towns(&all.tries[0])));
+        let report = all.kept.unwrap();
+        let judged = |t: &Try| Some(objectives.report(t.layout.clone()?, t.number));
+        let reports: Vec<LayoutReport> = all.tries.iter().filter_map(judged).collect();
+        let best = (reports.iter()).min_by_key(|r| (r.excess(), r.cost, r.number));
+        let lost = all.tries.iter().filter(|t| t.layout.is_none()).count();
+        let best = LayoutReport {
+            lost: lost as u8,
+            ..best.unwrap().clone()
+        };
+        assert_eq!(report, best);
+        kept.insert(report.number);
+        assert_eq!(all.after, [0, 7]);
+    }
+    assert!(kept.len() > 1, "{kept:?}");
+}
+
+/// A bound outweighs the cost and a missed one is reported, not refused.
+#[test]
+fn a_bound_chooses_the_try_and_a_missed_one_is_reported() {
+    let packs = original("base:faithful");
+    let s = settings(&choices(MapSize::Small, 2, 0));
+    let (objectives, _) = by_default(s);
+    let (spread, size) = (LayoutObjective::Spread, LayoutObjective::Size);
+    let mut bounded = objectives;
+    bounded.bounds[spread as usize] = Some(0);
+    let mut chosen = 0;
+    for seed in 0..8 {
+        let free = generate(&packs.0, &packs.1, &with(objectives, s), seed, &mut NoTrace);
+        let held = generate(&packs.0, &packs.1, &with(bounded, s), seed, &mut NoTrace);
+        // A later step may refuse either kept layout.
+        let (Ok(free), Ok(held)) = (free, held) else {
+            continue;
+        };
+        let (free, held) = (free.report.unwrap(), held.report.unwrap());
+        let score = held.layout.get(spread).score();
+        assert_eq!(held.missed.len(), 1);
+        assert_eq!(
+            (held.missed[0].objective, held.missed[0].score),
+            (spread, score)
+        );
+        assert!(score <= free.layout.get(spread).score() && held.cost >= free.cost);
+        assert_eq!(held.excess(), score);
+        chosen += usize::from(held.number != free.number);
+    }
+    assert!(chosen > 0);
+    // A bound every layout keeps changes nothing.
+    let mut loose = objectives;
+    loose.bounds[size as usize] = Some(10_000);
+    let a = generate(&packs.0, &packs.1, &with(loose, s), 1, &mut NoTrace).unwrap();
+    let b = generate(&packs.0, &packs.1, &with(objectives, s), 1, &mut NoTrace).unwrap();
+    assert_eq!((a.report, a.cells), (b.report, b.cells));
+}
+
+/// The template by its index (E30 decision 12): made whatever the draw, which is still the
+/// frame's; refused when the settings do not keep it or the table has no such one.
+#[test]
+fn a_named_template_is_taken_if_the_settings_keep_it() {
+    let packs = original("base:faithful");
+    let s = settings(&choices(MapSize::Small, 2, 0));
+    let (objectives, _) = by_default(s);
+    let at = |name: &str| {
+        let all = packs.1.templates().iter();
+        let index = all.clone().position(|t| t.name == name).unwrap();
+        u16::try_from(index).unwrap()
+    };
+    let named = |template| {
+        let o = Objectives {
+            template: Some(template),
+            ..objectives
+        };
+        traced(packs, &with(o, s), 3, None)
+    };
+    let (drawn, plain) = traced(packs, &with(objectives, s), 3, Some(1));
+    assert_eq!(drawn, Err(GenerateError::Stopped { step: 1 }));
+    for name in ["2SM2a", "2SM4d"] {
+        let (map, trace) = named(at(name));
+        let map = map.unwrap();
+        assert_eq!(
+            (map.template_name.as_str(), map.template.index),
+            (name, usize::from(at(name)))
+        );
+        assert_eq!(trace.draws[0], plain.draws[0]);
+        assert_eq!(trace.draws[0].0, SITE_TEMPLATE);
+    }
+    // An XL template on a small map, and an index past the table.
+    for template in [at("8XM8"), u16::MAX] {
+        let refused = GenerateError::TemplateNotKept { template };
+        let (map, trace) = named(template);
+        assert_eq!(map, Err(refused.clone()));
+        assert_eq!(trace.tries, []);
+        assert_eq!(
+            refused.to_string(),
+            format!("template {template} does not fit the settings")
+        );
+    }
+}
+
+/// The configuration is checked with the settings, before anything runs.
+#[test]
+fn a_refused_configuration_generates_nothing() {
+    let packs = original("base:faithful");
+    let (objectives, _) = by_default(settings(&choices(MapSize::Small, 2, 0)));
+    let tries = MAX_TRIES + 1;
+    let s = with(
+        Objectives {
+            tries,
+            ..objectives
+        },
+        settings(&choices(MapSize::Small, 2, 0)),
+    );
+    let (map, trace) = traced(packs, &s, 3, None);
+    let refused = GenerateError::Settings(SettingsError::Tries(tries));
+    assert_eq!((map, trace.draws.len()), (Err(refused), 0));
+}
+
+/// A stop before step 6 ends the run in its first try; one after it once a try is kept.
+#[test]
+fn a_stop_ends_the_first_try_or_the_kept_one() {
+    let packs = original("base:faithful");
+    let (_, s) = by_default(settings(&choices(MapSize::Small, 2, 0)));
+    for step in 0..=8 {
+        let (map, trace) = traced(packs, &s, 5, Some(step));
+        assert_eq!(map, Err(GenerateError::Stopped { step }));
+        let begun = [0, 1, 4][usize::from(step > 0) + usize::from(step > 5)];
+        assert_eq!(trace.tries.len(), begun, "step {step}");
+        assert_eq!(trace.kept.is_some(), step > 5);
+    }
+}
+
+/// A try a ported step refuses is lost and counted, the best of the others kept; only when every
+/// one is lost is the run refused, with the first one's error. With dirt's pictures plain only, a
+/// dirt islet in a water zone finds no transition shape (RMG-QUIRK-3's step 6 case,
+/// `step_6s_islet_without_its_shape_is_refused`): some layouts have such an islet, some not.
+#[test]
+fn a_refused_try_is_lost_and_all_refused_end_the_run() {
+    let rmg = one_template(&[
+        super::generate::with_town(zone_row(1, "human_start", 10, 1, "111111111", "00000001")),
+        zone_row(2, "computer_start", 10, 2, "111111111", "00000001"),
+    ])
+    .replace(
+        "[[0, 0, 2], [0, 1, 1], [8, 0, 1], [9, 0, 1], [10, 0, 1], [11, 0, 1], [12, 0, 1], \
+         [13, 0, 1], [16, 0, 1], [24, 0, 1]]",
+        "[[0, 0, 2], [0, 1, 1]]",
+    );
+    let packs = lone("lone:on", &rmg);
+    let mut base = settings(&choices(MapSize::Small, 1, 1));
+    base.water = Water::Normal;
+    let mut objectives = default_preset().objectives(MapSize::Small, false);
+    (objectives.work, objectives.tries) = (0, 2);
+    let s = with(objectives, base);
+    let (mut some, mut all) = (0, 0);
+    for seed in 0..60 {
+        let (map, trace) = traced(&packs, &s, seed, Some(6));
+        let lost = trace.tries.iter().filter(|t| t.layout.is_none()).count();
+        assert_eq!(trace.tries.len(), 2);
+        match (lost, &map) {
+            (2, Err(e)) => {
+                // The first try's error, which it gives alone too.
+                let one = with(
+                    Objectives {
+                        tries: 1,
+                        ..objectives
+                    },
+                    base,
+                );
+                assert_eq!(traced(&packs, &one, seed, Some(6)).0.as_ref(), Err(e));
+                assert!(!matches!(e, GenerateError::Stopped { .. }));
+                assert_eq!(trace.kept, None);
+                all += 1;
+            }
+            (_, Err(GenerateError::Stopped { step: 6 })) => {
+                let kept = trace.kept.unwrap();
+                assert_eq!(usize::from(kept.lost), lost);
+                assert!(trace.tries[usize::from(kept.number)].layout.is_some());
+                some += usize::from(lost > 0);
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+    assert!(some > 0 && all > 0, "{some} {all}");
+}
+
+fn any_objectives() -> impl Strategy<Value = Objectives> {
+    let weight = prop_oneof![4 => Just(0u16), 8 => 0u16..=1_000, 1 => Just(1_001)];
+    let bound =
+        prop_oneof![8 => Just(None), 8 => (0u16..=10_000).prop_map(Some), 1 => Just(Some(10_001))];
+    (
+        proptest::option::weighted(0.3, 0u16..80),
+        proptest::collection::vec(weight, AIMS),
+        proptest::collection::vec(bound, AIMS),
+        [0u16..=10_020, 0u16..=10_020],
+        0u64..=20_000,
+        0u8..5,
+    )
+        .prop_map(|(template, weights, bounds, sea, work, tries)| Objectives {
+            template,
+            weights: core::array::from_fn(|k| weights[k]),
+            bounds: core::array::from_fn(|k| bounds[k]),
+            sea,
+            work,
+            tries,
+        })
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 24, ..ProptestConfig::default() })]
+
+    /// Arbitrary choices, configurations and seeds never panic: a configuration the settings'
+    /// check refuses is refused as it says; a map has the template asked for and a report that is
+    /// the configuration's word on its layout.
+    #[test]
+    fn arbitrary_objectives_never_panic(
+        c in any_choices(),
+        objectives in any_objectives(),
+        seed in any::<u32>(),
+        fixed in any::<bool>(),
+    ) {
+        let packs = original(if fixed { "base:strict-fixed" } else { "base:faithful" });
+        let Ok(s) = resolve_random(&c, &mut CrtRand::new(seed)) else {
+            return Ok(());
+        };
+        let map = generate(&packs.0, &packs.1, &with(objectives, s), seed, &mut NoTrace);
+        if let Err(refused) = objectives.check() {
+            prop_assert_eq!(map, Err(GenerateError::Settings(refused)));
+            return Ok(());
+        }
+        if let Ok(map) = map {
+            let report = map.report.unwrap();
+            prop_assert!(report.number < objectives.tries && report.lost < objectives.tries);
+            let told = objectives.report(report.layout.clone(), report.number);
+            prop_assert_eq!(&told.missed, &report.missed);
+            prop_assert_eq!(told.cost, report.cost);
+            prop_assert!(report.cost <= COST_WHOLE);
+            if let Some(template) = objectives.template {
+                prop_assert_eq!(map.template.index, usize::from(template));
+            }
+        }
+    }
+}

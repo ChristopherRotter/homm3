@@ -22,8 +22,8 @@ pub const AIMS: usize = LayoutObjective::ALL.len();
 /// apart, and the search's fixed-point sums keep their room.
 pub const MAX_WEIGHT: u16 = 1_000;
 
-/// The most work a run may ask for, in site pairs: about 15 times what the presets give the
-/// largest map, so that settings from outside cannot ask for an endless run (ADR-0008).
+/// The most work a run may ask for, in site pairs: about 30 times what the default preset
+/// gives the largest map, so that settings from outside cannot ask for an endless run (ADR-0008).
 pub const MAX_WORK: u64 = 1_000_000_000;
 
 /// The most tries a run may ask for: each goes through the ported steps 2 to 6 whatever its share

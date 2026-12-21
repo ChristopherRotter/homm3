@@ -1,1 +1,241 @@
+//! The configuration's checks, the cost, the bounds and the choice between layouts, a preset
+//! resolved. Whole objective maps are `h3-pack-rmg`'s tests.
 
+extern crate std;
+
+use alloc::vec;
+use std::string::ToString;
+
+use super::*;
+use crate::objective::LayoutObjective as Aim;
+use crate::settings::Settings;
+use crate::tests::settings;
+
+/// Weights 1 for `size`, nothing else on.
+fn plain() -> Objectives {
+    let mut weights = [0; AIMS];
+    weights[Aim::Size as usize] = 1;
+    Objectives {
+        template: None,
+        weights,
+        bounds: [None; AIMS],
+        sea: [2_000, 5_000],
+        work: 1_000,
+        tries: 4,
+    }
+}
+
+/// `value` of `of` per objective named, nothing to measure for the others.
+fn layout(measures: &[(Aim, u64, u64)]) -> LayoutMeasure {
+    let mut out = LayoutMeasure::default();
+    for &(objective, value, of) in measures {
+        out.measured[objective as usize] = Measured { value, of };
+    }
+    out
+}
+
+#[test]
+fn a_configuration_no_search_could_work_with_is_refused() {
+    let ok = plain();
+    assert_eq!(ok.check(), Ok(()));
+    let edge = Objectives {
+        template: Some(u16::MAX),
+        weights: [MAX_WEIGHT; AIMS],
+        bounds: [Some(10_000); AIMS],
+        sea: [0, 10_000],
+        work: MAX_WORK,
+        tries: MAX_TRIES,
+    };
+    assert_eq!(edge.check(), Ok(()));
+    let idle = Objectives {
+        work: 0,
+        tries: 1,
+        ..ok
+    };
+    assert_eq!(idle.check(), Ok(()));
+    let mut heavy = ok;
+    heavy.weights[Aim::Pieces as usize] = MAX_WEIGHT + 1;
+    let mut loose = ok;
+    loose.bounds[Aim::Levels as usize] = Some(10_001);
+    // A bound alone leaves the cost with nothing to weigh.
+    let mut bare = Objectives {
+        weights: [0; AIMS],
+        ..ok
+    };
+    bare.bounds[Aim::Size as usize] = Some(1);
+    let refused = [
+        (
+            heavy,
+            SettingsError::Weight {
+                objective: Aim::Pieces,
+                weight: 1_001,
+            },
+            "the weight 1001 of `pieces`: 0 to 1000",
+        ),
+        (
+            bare,
+            SettingsError::NoObjective,
+            "no objective has a weight",
+        ),
+        (
+            loose,
+            SettingsError::Bound {
+                objective: Aim::Levels,
+                bound: 10_001,
+            },
+            "the bound 10001 of `levels`: 0 to 10000 ten-thousandths",
+        ),
+        (
+            Objectives {
+                sea: [0, 10_001],
+                ..ok
+            },
+            SettingsError::Sea(10_001),
+            "the sea's target 10001: 0 to 10000 ten-thousandths",
+        ),
+        (
+            Objectives {
+                work: MAX_WORK + 1,
+                ..ok
+            },
+            SettingsError::Work(MAX_WORK + 1),
+            "the work 1000000001: at most 1000000000 site pairs",
+        ),
+        (
+            Objectives { tries: 0, ..ok },
+            SettingsError::Tries(0),
+            "0 tries: 1 to 16",
+        ),
+        (
+            Objectives { tries: 17, ..ok },
+            SettingsError::Tries(17),
+            "17 tries: 1 to 16",
+        ),
+    ];
+    for (objectives, error, message) in refused {
+        // The settings' check ends with it.
+        let with = Settings {
+            generator: Generator::Objective(objectives),
+            ..settings()
+        };
+        assert_eq!(with.check(), Err(error));
+        assert_eq!(error.to_string(), message);
+    }
+    assert_eq!(settings().generator, Generator::Original);
+    assert_eq!(Generator::default(), Generator::Original);
+}
+
+#[test]
+fn the_sea_has_a_target_with_water_alone() {
+    let o = plain();
+    let targets = [Water::None, Water::Normal, Water::Islands, Water::Random];
+    assert_eq!(
+        targets.map(|w| o.sea_target(w)),
+        [None, Some(2_000), Some(5_000), None]
+    );
+}
+
+/// The weighted mean of what has something to measure, finer than the scores: 1/3 and 1/4 weighted
+/// 2 and 1 are 11/36, 30.555 555 6 %.
+#[test]
+fn the_cost_is_the_weighted_mean_of_the_scores() {
+    let mut o = plain();
+    o.weights[Aim::Size as usize] = 2;
+    o.weights[Aim::Spread as usize] = 1;
+    o.weights[Aim::Teleports as usize] = 4;
+    let both = layout(&[(Aim::Size, 1, 3), (Aim::Spread, 1, 4), (Aim::NoZone, 9, 9)]);
+    assert_eq!(o.cost(&both), 30_555_555);
+    // A measure of 0 counts, none at all does not.
+    let none = layout(&[
+        (Aim::Size, 1, 3),
+        (Aim::Spread, 1, 4),
+        (Aim::Teleports, 0, 5),
+    ]);
+    assert_eq!(o.cost(&none), 13_095_238);
+    assert_eq!(o.cost(&layout(&[])), 0);
+    assert_eq!(o.cost(&layout(&[(Aim::Teleports, 7, 7)])), COST_WHOLE);
+    // Never past a whole, the largest weights included.
+    let worst = Objectives {
+        weights: [MAX_WEIGHT; AIMS],
+        ..o
+    };
+    let all = Aim::ALL.map(|aim| (aim, u64::MAX, 1));
+    assert_eq!(worst.cost(&layout(&all)), COST_WHOLE);
+    // Two layouts of one rounded score still differ.
+    let close = [(33_336, 100_000), (10_001, 30_000)].map(|(v, of)| layout(&[(Aim::Size, v, of)]));
+    assert_eq!(
+        close.each_ref().map(|l| l.get(Aim::Size).score()),
+        [3_334; 2]
+    );
+    let costs = close.each_ref().map(|l| plain().cost(l));
+    assert_eq!(costs, [33_336_000, 33_336_667]);
+}
+
+#[test]
+fn a_missed_bound_is_reported_and_weighs_more_than_the_cost() {
+    let mut o = plain();
+    o.bounds[Aim::Size as usize] = Some(2_500);
+    o.bounds[Aim::Spread as usize] = Some(0);
+    o.bounds[Aim::Levels as usize] = Some(0);
+    let report = |measures, number| o.report(layout(measures), number);
+    // A score on its bound keeps it, and nothing to measure misses none.
+    let kept = report(&[(Aim::Size, 1, 4), (Aim::Spread, 0, 4)], 3);
+    assert_eq!((kept.missed.len(), kept.excess(), kept.number), (0, 0, 3));
+    assert_eq!((kept.cost, kept.lost), (25_000_000, 0));
+    let missed = report(&[(Aim::Size, 1, 2), (Aim::Spread, 1, 10)], 0);
+    assert_eq!(
+        missed.missed,
+        vec![
+            MissedBound {
+                objective: Aim::Size,
+                bound: 2_500,
+                score: 5_000,
+            },
+            MissedBound {
+                objective: Aim::Spread,
+                bound: 0,
+                score: 1_000,
+            },
+        ]
+    );
+    assert_eq!(missed.excess(), 3_500);
+    // Less excess first, whatever the cost; then less cost; an equal one is not better.
+    let cheap = report(&[(Aim::Size, 0, 1), (Aim::Spread, 1, 10)], 1);
+    let dear = report(&[(Aim::Size, 1, 4), (Aim::Spread, 0, 1)], 2);
+    assert!(cheap.cost < dear.cost && cheap.excess() > dear.excess());
+    assert!(dear.better_than(&cheap) && !cheap.better_than(&dear));
+    assert!(cheap.better_than(&missed));
+    let less = report(&[(Aim::Size, 1, 5), (Aim::Spread, 0, 1)], 5);
+    assert!(less.better_than(&dear) && !dear.better_than(&less));
+    assert!(!dear.better_than(&dear.clone()));
+}
+
+#[test]
+fn a_preset_is_resolved_for_the_maps_size() {
+    let preset = Preset {
+        key: "p:q".into(),
+        weights: plain().weights,
+        bounds: [Some(7); AIMS],
+        sea: [1, 2],
+        work: [[1, 2], [3, 4], [5, 6], [7, 8]],
+        tries: 5,
+    };
+    let sizes = [
+        MapSize::Small,
+        MapSize::Medium,
+        MapSize::Large,
+        MapSize::ExtraLarge,
+    ];
+    let work = sizes.map(|s| [false, true].map(|two| preset.objectives(s, two).work));
+    assert_eq!(work, preset.work);
+    let resolved = Objectives {
+        template: None,
+        bounds: [Some(7); AIMS],
+        sea: [1, 2],
+        work: 4,
+        tries: 5,
+        ..plain()
+    };
+    assert_eq!(preset.objectives(MapSize::Medium, true), resolved);
+    assert_eq!(RMG_OBJECTIVE_VERSION, 1);
+}
