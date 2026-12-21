@@ -891,6 +891,74 @@ The guests' wait dialog at Begin (1082 with GENRLTXT 731, 1045 with 534; `scenar
 another guest sends then is lost to every guest. Options: (a) kept: the lines shown once the wait
 ends; (b) the original's: dropped. **Recommended (a)**. Built at T7e.
 
+#### MCL-Q146 — How a seat's own lost connection shows (E24 M8 T8, a design)
+
+The original's machine that loses the session shows GENRLTXT 329 and ends (design-m8 §8.49). Over a
+server the seat can come back within the grace, so the client dials again by itself. Options: (a)
+one line in the chat (in a battle, its log) at the loss and one at the return, the view living on
+with its commands refused meanwhile, tried until the server refuses or the player leaves; (b) a
+modal box with a Cancel over the map while it tries; (c) the original's: the box, the game left.
+**Recommended (a)**, a deviation (texts of the client's own). Built so meanwhile (T8a, §8.50).
+
+#### MCL-Q147 — A new host's and a lost session's messages are thrown away in a battle (E24 M8 T8, a reading)
+
+The original's battle loop (0x474427) frees every network message but five: 1015 (this machine the
+new host) and 1076 (the session lost) that come in a battle do nothing. A machine cut off there
+fights on against nobody; a host gone from its own turn is never repaired when the new host was
+fighting. Options: (a) not reproduced: our client dials again inside a battle as on the map, and
+the server is the host; (b) the original's: nothing done in a battle. **Recommended (a)**: a
+hang, state-corrupting in effect, which the project always fixes.
+Built so (T8a).
+
+#### MCL-Q148 — What Save does in a server's game (E24 M8 T8, a reading)
+
+In the original every player of a network game may save, to its own folder, nobody told; any of them
+hosts the file later (§8.49). Our server alone holds the game: it keeps every command anyway, and a
+client may not have the state. Options: (a) Save disabled as Load and Restart are; (b) Save stops
+the game for another day: after a question of the client's own the host's `Pause` (every seat back at
+the main menu, any seat's return goes on; the server keeps it three days by default), another
+seat's asks the host, told in everyone's chat; (c) Save tells "the server keeps this game" and does
+nothing. **Recommended (b)**: the one way for a group to stop tonight and go on tomorrow, with the
+server's messages as they are. Built so meanwhile (T8b).
+
+#### MCL-Q149 — What Main Menu and Quit mean in a server's game (E24 M8 T8, a reading)
+
+The original's: GENRLTXT 579, then the player is gone for good, its colour the computer's at once
+(§8.49). SRV-Q39 (a) gave the server both: a resign (handed over at once) and a lost seat (kept for
+the grace, five minutes). Options: (a) their OK resigns, as the original's; the window closed, the
+quit key, a crash or a cut line keep the seat for the grace, and the client's kept token takes it
+again; (b) their OK only leaves: the others wait out the grace; (c) a second question of the
+client's own: give up for good, or keep the seat. **Recommended (a)**: the others never wait for one
+who said it leaves; a group that stops together uses Save (MCL-Q148 (b)). Built so meanwhile (T8b).
+
+#### MCL-Q150 — Whether the others learn that a seat lost its connection (E24 M8 T8, a reading)
+
+The original tells GENRLTXT 470 and gives the colour to the computer at once. The server tells
+nobody: a lost seat's turn just lasts until its timer, or up to five minutes, then
+`PlayerHandedOver`. Options: (a) the server tells it (`SeatAway` with the grace left, `SeatBack`; a
+protocol change, unrecorded as the chat's lines), the others' chat says who lost the connection and
+when the computer takes over, 470 kept for the hand-over; (b) nothing until the hand-over; (c) the
+original's: no grace. **Recommended (a)**, `cross-lane` server (T8b's step b7, which also passes the
+host's role on when the host leaves and keeps an ended game for a seat that was away).
+
+#### MCL-Q151 — An eliminated player watches on, or leaves (E24 M8 T8, a reading)
+
+The original closes the eliminated machine's network first, then GENRLTXT 96, the lost screen, the
+main menu: it never watches on, and an ally's later victory is not its (§8.49). Options: (a) the
+original's; (b) a question after 96: watch the game on (its view as the engine shows a defeated
+player) until it leaves or the game ends, then its team's result. **Recommended (a)** now; (b)
+with a spectator's view (E24 "Later"). Built (a) meanwhile (T8b).
+
+#### MCL-Q152 — A battle whose other human leaves (E24 M8 T8, a reading)
+
+The original: the attacker gone, GENRLTXT 416 and the whole turn undone and played again by the
+computer; the defender gone, GENRLTXT 417 and the battle won by its "retreat". The server plays the
+leaver's side on by its battle computer (after its battle clock or the hand-over), nothing undone:
+its journal only grows, and a leaving cannot take a won turn back. Options: (a) the server's as it
+is, the leaving told in the battle's log (470); (b) the defender's hand-over ends the battle as its
+retreat (417); (c) (b) and the attacker's turn undone (416). **Recommended (a)**: no one gains or
+loses by a leaving but the leaver. Built so.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
