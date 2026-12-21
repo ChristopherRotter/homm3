@@ -4,7 +4,7 @@ Status: **in progress** since 2026-11-23 (T1a1a; refined 2026-11-21, AI-Q22); in
 2026-11-24 (AI-Q31), increments 2 to 7 cut; increment 2 closed 2026-12-01 (AI-Q32 to AI-Q45);
 increment 3 closed 2026-12-03 (AI-Q46 to AI-Q51); increment 4 closed 2026-12-07 (AI-Q52 to
 AI-Q59); increment 5 closed 2026-12-10 (AI-Q60 to AI-Q76; the budget in ADR-0030 point 13);
-increment 6 closed 2026-12-16 (AI-Q77 to AI-Q93; the fair variant); increment 7 next, to refine; started after E25's increment 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
+increment 6 closed 2026-12-16 (AI-Q77 to AI-Q93; the fair variant); increment 7 refined 2026-12-21 (AI-Q94), T7a done; started after E25's increment 10 (AI-Q23) · Lane: **ai** · Follows E23 (the battle AI) and E26 (the fair system actor) for battle · Prerequisite of E13 (its target and ladder opponent) ·
 Consumers: the env (a computer seat), the server (a computer player in a hosted game), the shell
 (a game's computer players), the adventure lane (ADV-STUB-8, ADV-STUB-9)
 
@@ -80,15 +80,46 @@ Their scope, task lists and the first look are in `E31-archive.md`; each task's 
 | 5 | 2026-12-10 | T5a to T5i | whole games to a day limit: the scenario's conditions and the teams in the values, the victory town's hold, the host and the env's computer seats (`h3_sim::computer::Host`), the server's handed-over colours, the sweep (`h3 ai sweep`) and its fixes (the round-30 end of a hidden battle `cross-lane`, faithful's longest turns, the walk's stretch priced live), the Grail, trace T-B's days 1 to 7 equal with X1 recorded, the computer's movement bonus and kind `cross-lane`; 1 600 games to day 28 without a problem; the budget per map size in ADR-0030 point 13 (`POLICY_VERSION` 24, `Memory` v18; AI-Q76) |
 | 6 | 2026-12-16 | T6a to T6g | the fair variant: the four ready stubs (AI-STUB-40, -36, -19, -34) and the town travel (the Castle Gate and Town Portal in the search and the walk, AI-STUB-22); the player's world (`GameState::world`, survey §5.2's 46 hidden reads replaced, three properties) and `choose_fair` on it with the human's fog; every host's choice of variant (the env, the sweep, the server's offer); the world's cost cut; 1 600 games of each variant to day 28, the fair one with AI-STUB-45 alone; the budget per map size held (`POLICY_VERSION` 31, `Memory` v21; AI-Q93) |
 
-## Increment 7 (cut at T1b; confirmed at the checkpoint, AI-Q31)
+## Increment 7 (cut at T1b, AI-Q31; refined 2026-12-21, AI-Q94)
 
-**The measurement and the closure** (after E10's increment 1): fair against faithful head to head
-on 1v1 small maps (as E26), the turn's cost, the callers' defaults switched to the fair one by
-their lanes; the closure. Refined (its tasks cut by size) at its start. **Carried from increment 6**
-(AI-Q92, AI-Q93): AI-STUB-45 (the world marks the coast tiles a landing refuses), AI-STUB-44's
-market guess and the other guesses that change the play (`E31-design.md` §5) measured head to
-head, Good to Go's turns at S's budget (strict-fixed, Impossible: 49 to 51 ms) watched, the host's
-cache of the world's static part if a game goes over.
+**The measurement and the closure** (after E10's increment 1; E10 done 2026-12-05): fair against
+faithful head to head on 1v1 small maps (as E26), the turn's cost, the callers' defaults switched
+to the fair one by their lanes; the closure. **Carried from increment 6** (AI-Q92, AI-Q93):
+AI-STUB-45 (the world marks the coast tiles a landing refuses), AI-STUB-44's market guess and the
+other guesses that change the play (`E31-design.md` §5) measured head to head, Good to Go's turns
+at S's budget (strict-fixed, Impossible: 49 to 51 ms) watched, the host's cache of the world's
+static part if a game goes over. **Exit:** the head to head run and recorded (the fair variant's
+score against the faithful one with its interval, by profile, difficulty and map set); both
+variants within ADR-0030 point 13's budget; every carried item built or settled; the callers'
+defaults in their lanes' inboxes; the epic closed with the user.
+
+**The user (AI-Q94):** the cut below, one task a session or two small ones; this session the
+refinement and T7a. **The head to head:** S maps for two players, the original's generator's
+(`h3-rmg`, `faithful`, as many as the measure needs) for the bulk and the six shipped ones (A Warm
+and Familiar Place, Dungeon Keeper, Fort Noxis, Key to Victory, Knee Deep in the Dead, Twins)
+reported apart, each map played twice with the colours swapped; both profiles and the five
+difficulties spread evenly over the games, both players under the game's; a battle's unowned side
+(a wandering monster's, a bank's guards) played by the variant of the hero it fights, so that
+each variant meets the neutrals as in its own games; a game not over by the day limit (set from
+a pilot) a draw, half a point each.
+
+| Task | Content |
+|---|---|
+| T7a | AI-STUB-45 lifted: the player's world keeps the landing an event refuses on a coast tile its team explored (ADV-SEA-003, the path's fact), as an event that fires for nobody and gives nothing (`cross-lane`, `h3_adventure`'s `state/world.rs`; the adventure lane told) |
+| T7b | The head-to-head harness: a host with a variant per seat (ADR-0030 point 14 amended in a `shared/` pull request: the neutral side by the variant of the hero it fights; no memory passes between variants), `h3 ai duel` (or a sweep mode) on the 1v1 maps above, each game to its end (E10's verdict) or the day limit, resumable as the sweep, its summary the score with its interval by profile, difficulty and map set, both variants' turn times; tests |
+| T7c | The measurement: a pilot for the day limit and the number of generated maps, the full run, both variants' turn costs against point 13 (Good to Go watched, the host's cache only if a game is over); the checkpoint on the gap |
+| T7d | The guesses: AI-STUB-44's market window (opened before the fair variant decides, or the guess kept and the stub closed, by a measure of fair against fair) and the guesses T7c's games single out; cut at T7c's checkpoint |
+| T7e | The callers' defaults switched to the fair variant by their lanes (the server's offer, the shell, the env's seats; the ai lane's own `h3 ai` defaults), each lane's inbox told |
+| T7f | The closure: the exit's audit, the archive, the README and BACKLOG (`shared/`), ADR-0030's last amendments, the checkpoint |
+
+### Tasks done
+
+- **T7a** (2026-12-21, AI-Q94): AI-STUB-45 lifted: `h3_adventure`'s world (`state/world.rs`,
+  `landing_mark`) keeps an event on a coast tile the viewer's team explored as an event on those
+  tiles that fires for nobody, gives nothing and has no guards (the landing refused there as in
+  the game, ADV-SEA-003; nothing else of an event kept); `POLICY_VERSION` 32 (CPU-TRN-007); the
+  three properties on a coast with events (`a_world_keeps_the_landings_its_viewers_explored_coast_refuses`).
+  `E31-log.md` T7a.
 
 ## Not in E31
 
