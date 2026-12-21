@@ -36,7 +36,9 @@ lane HANDOFF's (three sessions).
   MCL-Q300, -Q303, -Q304, -Q308 answered at the T90 read-in.
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** none; T8c's and T6e1's #1741 merged 2026-12-21 (`master` b44c73b).
+- **Open pull requests:** T6e2's and `MCL-STUB-208`'s **#1762** (`map-client/e24-m7-t6e2`, not
+  cross-lane); watch it until it merges, then correct this line. T8c's and T6e1's #1741 merged
+  2026-12-21.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
