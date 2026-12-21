@@ -195,10 +195,10 @@ The six of the design note's §34 (`E12-design.md`), audited by T20 (`E12-log.md
   - **T34a** the six drawers of 0x5F82E0 read first; the model `world_view` and its types; ADV-INF-010, -011. **Done** 2026-12-17 (`adventure/e12-t34a`, `cross-lane` ai for the bots tables; `E12-log.md`: the reading, decisions 73 to 75, the part's flat types (part v36), `ADV-QUIRK-87`, D-99).
   - **T34b** the cast and `WorldViewed`, `ADV-STUB-19` closed. **Done** 2026-12-17 (`adventure/e12-t34b`, `cross-lane` server and ai; `E12-log.md`: decisions 76, 77, the session's view and pictures, protocol v147).
   - **T34c** the four spells' goldens on `e12-magi-36` (`cross-lane` server). **Done** 2026-12-21 (`adventure/e12-t34c`; `E12-log.md`: the map's casters and targets, the three magi goldens re-recorded, `magi-visions-s1`, `magi-disguise-s1`, `magi-world-s1`, the counts 183, the session test's world views; no version moved).
-- **T35** the audit (§52); the ADRs and the security doc as built (`shared/`); the README's row (3/4); increment 3 to `E12-archive.md`.
+- **T35** the audit (§52); the ADRs and the security doc as built (`shared/`); the README's row (3/4); increment 3 to `E12-archive.md`. **Done** 2026-12-21 (`adventure/e12-t35`, `shared/e12-t35`, `cross-lane` server, battle, ai, map-client; whole with sub-agents, decision 78; `E12-log.md`: five criteria held as built, criterion 6's second property built (`h3-game`'s `tests/disguise.rs`), the four provisional calls reviewed (decisions 79, 80: D-99 the `fix-optional` `ADV-QUIRK-88` at `QuirkFlag(93)`, `faithful`'s core hash `0xa9a25bc40a5d6548`), the ADRs, the security doc and the glossary as built, the README's row 3/4, the queue's read notes archived, T36 queued).
 
 Order (§51): T24 before T25 to T27, T28 before T29 to T34, T29 before T30 to T32, T32 before T33, T23 before T31 and T33.
 
 ### Exit criteria
 
-TBD-T35
+The six of the design note's §52 (`E12-design.md`), audited by T35 (`E12-log.md`): five held as built; criterion 6's second property (random armies, Disguise and Visions levels and viewers) was missing and T35 built it (no engine change); D-99, the reading's call under review, became `ADV-QUIRK-88` (decision 79); each holds.
