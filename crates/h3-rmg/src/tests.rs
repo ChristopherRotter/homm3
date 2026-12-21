@@ -711,13 +711,14 @@ fn the_limits_are_set_from_the_last_pair_to_the_first() {
 fn no_trace_keeps_nothing() {
     let mut t = NoTrace;
     t.draw(SITE_TEMPLATE, 1);
+    let template = KeptTemplate {
+        index: 0,
+        zones: vec![],
+        connections: vec![],
+    };
     t.step_end(
         0,
-        StepState {
-            cells: &Cells::new(36, 1),
-            zones: &[],
-            objects: &[],
-        },
+        StepState::new(&template, &Cells::new(36, 1), &[], &[], None),
     );
     assert_eq!(t, NoTrace);
     assert_eq!((SITE_WATER, SITE_TEMPLATE), (0x537C89, 0x549975));

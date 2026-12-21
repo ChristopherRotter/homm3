@@ -7,12 +7,13 @@ use std::collections::BTreeMap;
 use h3_map::generated::GeneratedError;
 use h3_rmg::{
     Cells, Choices, Content, CrtRand, Fit, GUARD_CREATURES, GenerateError, GeneratedMap,
-    GeneratorKind, GeneratorSpell, GuardCreature, MapFormat, MapSize, MemoryZone, Monsters,
-    Objects, PaintFault, PartitionFault, PositionError, Reward, SITE_ISLET_CENTRE,
-    SITE_QUEST_ARTIFACT, SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_TYPE_ANY, SITE_WATER,
-    SITE_ZONE_POSITION, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE, Settings, SettingsError,
-    StepState, TerrainFault, Trace, ValueInput, Water, ZoneGenerator, ZoneKind, ZoneMemory,
-    generate, generator_spells, guard_creatures, kept_templates, resolve_random,
+    GeneratorKind, GeneratorSpell, GuardCreature, LayoutMeasure, LayoutObjective, MapFormat,
+    MapSize, MemoryZone, Monsters, Objects, PaintFault, PartitionFault, PositionError, Reward,
+    SITE_ISLET_CENTRE, SITE_QUEST_ARTIFACT, SITE_TEMPLATE, SITE_TOWN_CENTRAL_CELL,
+    SITE_TOWN_TYPE_ANY, SITE_WATER, SITE_ZONE_POSITION, SITE_ZONE_TERRAIN_TOWN,
+    SITE_ZONE_TOWN_TYPE, Settings, SettingsError, StepState, TerrainFault, Trace, ValueInput,
+    WORST, Water, Way, ZoneGenerator, ZoneKind, ZoneMemory, generate, generator_spells,
+    guard_creatures, kept_templates, resolve_random,
 };
 use proptest::prelude::*;
 use std::sync::LazyLock;
@@ -21,13 +22,14 @@ use super::digest::{digest12, sha256};
 use super::*;
 
 /// The draws and the steps' ends, as the phase oracle's log has them, with the draws made before
-/// each end and the objects placed by then.
+/// each end and the objects placed by then; the layout measured at step 6's end (E30 T1a).
 #[derive(Debug, Default)]
 struct Log {
     draws: Vec<(u32, u32)>,
     steps: Vec<u8>,
     ends: Vec<usize>,
     placed: Vec<usize>,
+    layout: Option<LayoutMeasure>,
 }
 
 impl Log {
@@ -46,6 +48,9 @@ impl Trace for Log {
         self.steps.push(step);
         self.ends.push(self.draws.len());
         self.placed.push(state.objects.len());
+        if step == 6 {
+            self.layout = LayoutMeasure::new(&state);
+        }
     }
 }
 
@@ -376,6 +381,57 @@ fn a_run_stops_after_the_step_its_trace_names() {
         GenerateError::Stopped { step: 3 }.to_string(),
         "stopped by the trace after step 3"
     );
+}
+
+// covers: RMG-AIM-001, RMG-AIM-004, RMG-AIM-006, RMG-AIM-011
+/// The original's own layouts measured at step 6's end (E30 T1a), some of the corpus's smaller
+/// cases, dry, with water, islands and two levels: each objective's score in the order of
+/// [`LayoutObjective::ALL`]. The maps are the original's (the phase oracle's tests), so a score
+/// that moves is the measure's change.
+#[test]
+fn the_originals_layouts_are_measured() {
+    let packs = original("base:faithful");
+    let mut scores = BTreeMap::new();
+    for (case, (id, ..)) in CORPUS.iter().enumerate() {
+        if ![
+            "s1-2p",
+            "s1-2p-dry",
+            "s1-2p-c1-islands",
+            "s2-2p",
+            "m1-4p-t2",
+            "m2-2p",
+        ]
+        .contains(id)
+        {
+            continue;
+        }
+        let (_, s, seed, _) = corpus_settings(case);
+        let mut t = Phases::measured(id, Some(6));
+        assert_eq!(
+            generate(&packs.0, &packs.1, &s, seed, &mut t).err(),
+            Some(GenerateError::Stopped { step: 6 })
+        );
+        let layout = t.log.layout.unwrap();
+        scores.insert(*id, layout.measured.map(h3_rmg::Measured::score));
+    }
+    let expected = BTreeMap::from([
+        ("s1-2p", [0, 0, 0, 0, 0, 3369, 5363, 1985, 8, 0, 8]),
+        ("s1-2p-dry", [0, 0, 0, 0, 0, 1376, 2865, 2505, 0, 0, 0]),
+        (
+            "s1-2p-c1-islands",
+            [3750, 7500, 0, 2500, 0, 1509, 2924, 1071, 12, 0, 0],
+        ),
+        (
+            "s2-2p",
+            [1333, 0, 0, 1111, 1667, 1711, 3761, 2675, 0, 3354, 15],
+        ),
+        (
+            "m1-4p-t2",
+            [1818, 0, 0, 1818, 0, 3452, 7452, 2430, 23, 0, 6],
+        ),
+        ("m2-2p", [250, 0, 0, 0, 588, 3886, 8083, 2051, 0, 458, 15]),
+    ]);
+    assert_eq!(scores, expected);
 }
 
 // covers: RMG-SET-007, RMG-TPL-005
@@ -1026,6 +1082,31 @@ proptest! {
             }
             for &o in two_way {
                 prop_assert_eq!(objects[o].class, 45);
+            }
+            // Its ways (E30 T1a): one at least between two zones of land, none for step 2's
+            // connections made already (one to the sea may find no shipyard's site), as many
+            // gates and monoliths as they say; the layout measured on them.
+            let ways = &map.connected.ways;
+            prop_assert_eq!(ways.len(), map.template.connections.len());
+            for (c, ways) in map.template.connections.iter().zip(ways) {
+                let land = c.zones.iter().all(|&k| map.zones[k].terrain != 8);
+                let fits = if land {
+                    !ways.is_empty()
+                } else {
+                    !c.created || ways.is_empty()
+                };
+                prop_assert!(fits, "{:?}: {:?}", c.zones, ways);
+            }
+            let made = |way: Way| ways.iter().flatten().filter(|&&w| w == way).count();
+            let gates = objects.iter().filter(|o| o.class == 103).count();
+            prop_assert_eq!(gates, 2 * made(Way::Gates));
+            prop_assert!(one_way.len() + two_way.len() >= 2 * made(Way::Monoliths));
+            let layout = log.layout.as_ref().unwrap();
+            let own = map.zones.iter().filter(|g| g.terrain != 8).count();
+            prop_assert_eq!(layout.zones.len(), own);
+            for o in LayoutObjective::ALL {
+                let m = layout.get(o);
+                prop_assert!(m.value <= m.of && m.score() <= WORST, "{:?} {:?}", o, m);
             }
             let mut listed: Vec<usize> = one_way.iter().chain(two_way).copied().collect();
             listed.sort_unstable();

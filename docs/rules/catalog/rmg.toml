@@ -2427,3 +2427,171 @@ numeric  = "integer"
   kind       = "observation"
   ref        = "The oracle (E14 T7c1, kept.txt's head=): equal on the 25 corpus cases (red human in each, no town choice: the town-choice clause by the synthetic pack's test, h3-pack-rmg's a_generated_map_is_written_with_its_packs_texts)"
   confidence = "high"
+
+# --- E30: the custom generator's objectives (RMG-AIM). Definitions of this project (E30 decision 2),
+# not rules of the original: what the generator measures of a map and is asked to make little of.
+# Each is a ratio value / of in its unit; its score is that ratio in ten-thousandths, half up, 0
+# the best and 10 000 the worst, 0 when there is nothing to measure (of 0). Phase 1's, the layout,
+# are measured at step 6's end. "The template's connections" are those kept between two different
+# template zones: step 2's, which all name a water zone, and a zone's connection to itself (6LM10's
+# zone 13), which only monoliths make whatever the layout, are left out. A zone's land is its cells
+# (by the zone byte) that are neither water nor rock.
+
+[[rule]]
+id       = "RMG-AIM-001"
+title    = "Layout: teleports"
+context  = "rmg"
+status   = "implemented"
+summary  = "Unit: connections, of the template's. Those step 6 made by monoliths (RMG-CON-017) from either end, whole or with a monolith that found no position: no land border to cross, no shipyard, no room for gates."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-002"
+title    = "Layout: shipyards"
+context  = "rmg"
+status   = "implemented"
+summary  = "Unit: connections, of the template's. Those step 6 made by a shipyard (RMG-CON-015) from either end, its own or another whose boats reach the coast already. Apart from RMG-AIM-001 because on a map with water a crossing by sea is wanted or not by the user's choice (its weight)."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-003"
+title    = "Layout: unmade connections"
+context  = "rmg"
+status   = "implemented"
+summary  = "Unit: connections, of the template's. Those without a whole way: no way at all, or only monoliths of which one or more found no position (RMG-CON-017 skips such a monolith and the original counts the connection as made)."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-004"
+title    = "Layout: zones apart"
+context  = "rmg"
+status   = "implemented"
+summary  = "Unit: connections, of the template's between two zones of one level. Those whose two zones have no two cells side by side or one above the other (by the zone byte, water too): without a common border step 6 makes no way by land (RMG-CON-014)."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-005"
+title    = "Layout: zones not above each other"
+context  = "rmg"
+status   = "implemented"
+summary  = "Unit: connections, of the template's between two zones of two levels. Those whose two zones' boxes (RMG-TER-001) do not overlap in both axes: gates need a common position (RMG-CON-016), so such a connection falls back to monoliths."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-006"
+title    = "Layout: the zones' sizes"
+context  = "rmg"
+status   = "implemented"
+summary  = "Unit: ten-thousandths, 10 000 per template zone. Per template zone the error 1 - min(a, t) / max(a, t) between its land a and its target t, the share of its level's template zones' land by the squares of their base sizes (exact ratios, each half up); the score is the zones' mean. The square, because the original reads a base size as a length: two zones are placed their bases' sum apart (RMG-ZON-003, -004), as discs of those radii touch, and the scaled size is a length on the map (RMG-ZON-006), so the area a base asks for goes with its square (the user's generator project does the same, E30-design.md section 2). A base of 0 or less asks for none."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
+  confidence = "high"
+
+  [[rule.source]]
+  kind       = "original-data"
+  ref        = "Heroes3.exe code reading (E14 T1a2b, T3c): rmg_zone_candidates_around 0x53AE80 (the circle at the bases' sum), rmg_zones_lay_out 0x53BE4A to 0x53BF42 (the scaled size); survey E14-generator.md section 2.2"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-007"
+title    = "Layout: the worst zone's size"
+context  = "rmg"
+status   = "implemented"
+summary  = "Unit: ten-thousandths, 10 000. The greatest of RMG-AIM-006's errors over the template zones, which a mean over many zones hides."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-008"
+title    = "Layout: the zones' spread"
+context  = "rmg"
+status   = "implemented"
+summary  = "Unit: ten-thousandths, 10 000 per template zone. Per template zone 1 - A^2 / (2 pi I), A its land in cells and I its land's second moment about its centroid, each cell a unit square: 6 A I = 6 (A sum(x^2 + y^2) - (sum x)^2 - (sum y)^2) + A^2, with pi as 355 / 113, so the ratio is 339 A^3 / (355 x 6 A I), half up. 0 a disc, 451 a square, near 10 000 a line; the worst for a zone without land; the score is the zones' mean. The second moment and not the perimeter (the input's Polsby-Popper measure): step 2's jagged borders (RMG-ZON-012) lengthen every perimeter by the draws, not by the layout."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-009"
+title    = "Layout: zones in pieces"
+context  = "rmg"
+status   = "implemented"
+summary  = "Unit: cells, of the template zones' land. The land outside its zone's largest piece, a piece being land cells of the zone joined in the eight directions a hero walks in."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-010"
+title    = "Layout: the levels' balance"
+context  = "rmg"
+status   = "implemented"
+summary  = "Unit: ten-thousandths, 10 000 with two levels, nothing to measure with one. The error 1 - min / max between the two levels' land per demand: the land of the level's template zones over the sum of their base sizes' squares (RMG-AIM-006), so that 0 gives two zones of one base size the same land on either level. The worst when a level has no template zone asking for land."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
+  confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-011"
+title    = "Layout: cells of no zone"
+context  = "rmg"
+status   = "implemented"
+summary  = "Unit: cells, of the map's. Those of no zone (the zone byte negative), of a template zone or of the water's: rock in the underground, water on the surface, land no zone uses."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 decision 2 (RMG-Q4) and T1a: docs/epics/E30-custom-map-generator.md; the log's T1a (docs/epics/E30-log.md)"
+  confidence = "high"

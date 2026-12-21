@@ -32,6 +32,9 @@
 //! the rivers (E14 T6d1); the teams' draw, the writer's draws ([`Teams`], E14 T6d2). The writer's
 //! content comes with increment 7.
 //!
+//! The custom generator (E30) builds on it: its layout objectives measured ([`LayoutMeasure`],
+//! E30 T1a).
+//!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
 #![no_std]
@@ -61,6 +64,7 @@ mod hooks;
 mod junctions;
 mod layout;
 mod mines;
+mod objective;
 mod objects;
 mod obstacles;
 mod painter;
@@ -105,6 +109,9 @@ pub use layout::{
 pub use mines::{
     Mined, RESOURCE_KINDS, SITE_MINE_PROTOTYPE, SITE_MINE_RESOURCE_CELL, SITE_MINE_SITE,
 };
+pub use objective::{
+    ConnectionMeasure, LayoutMeasure, LayoutObjective, Measured, WORST, ZoneMeasure,
+};
 pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,
     SITE_PROTOTYPE_CHOICE, Shape,
@@ -130,7 +137,7 @@ pub use plan::{
     Connected, SITE_GATE_PROTOTYPE, SITE_GATE_SITE, SITE_ISLET_CENTRE, SITE_ISLET_HEIGHTS,
     SITE_ISLET_RADIUS, SITE_ISLET_TERRAIN, SITE_LANE_JITTER, SITE_LANE_ORIENTATION,
     SITE_PASSAGE_CELL, SITE_PASSAGE_GUARD_SIDE, SITE_SHIPYARD_PROTOTYPE, SITE_SHIPYARD_SITE,
-    SITE_ZONE_OBJECT_CELL,
+    SITE_ZONE_OBJECT_CELL, Way,
 };
 pub use rivers::{RiverFault, SITE_RIVER_MOUTH_COST, SITE_RIVER_SOURCE_COST};
 pub use roads::{RoadFault, SITE_ROAD_TYPE};
