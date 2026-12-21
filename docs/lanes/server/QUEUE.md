@@ -8,6 +8,16 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-21 (the map-client lane, E24 M8 T7b2a, `map-client/e24-m8-t7b2a`, **#@@PR@@**, `cross-lane`
+  with the user's consent; **changed in your crate, for your review; nothing to build**): a game
+  in setup begun, off the wire (design-m8 §8.43; protocol v150 stays). `h3-server`:
+  `whole/begin.rs` (new: `Choices`, the file's own summary), `host::begin`,
+  `registry::begin_host_map` (called by T7b2b's Begin; tests alone now), `MapOffer::seated`,
+  `Refused::OtherMap` (`BadChoice` on the wire until T7b2b). **Every whole game's journal** now
+  holds its players' choices in its first line's replay (before, only with a computer's colour
+  named; `GAME_JOURNAL_FORMAT_VERSION` unchanged, older journals read as before), and
+  `Prepared::restored` builds its setup from them (`Replay::setup`; before, their human flags
+  alone).
 - 2026-12-21 (the map-client lane, E24 M8 T7b1, `map-client/e24-m8-t7b1`, **#1743**, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): the setup phase
   (design-m8 §8.42 and its "As built"; MCL-Q113 (a), Q114 (a)), **protocol v150**. `h3-protocol`:
