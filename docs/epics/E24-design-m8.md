@@ -3019,3 +3019,115 @@ class here, so checked: §8.40's table, "not validated").
   `--bonus`; the host's `--colour`, `--difficulty`, `--duration`, `--begin-when <n>`), loopback
   tests of each request's refusal, then the runner of two headless seats through the setup to
   day 2 (T7b); the shell's screens on top (T7c to T7e).
+
+### 8.42 The setup phase's wire and server, Begin aside (M8 T7b1, 2026-12-21)
+
+§8.41 settled at T7b's start: MCL-Q113 (a) (the host's list relayed as summaries, the selected
+file checked at Begin), MCL-Q114 (a) (the host's role passed on), T7b cut in three (T7b1 this,
+T7b2 Begin, T7b3 the headless client), built now as `cross-lane` server with the user's consent,
+the server lane reviewing the pull request. Names and bounds below are *provisional* (the agent's,
+for the server lane's review); the original's look is T7c's and T7d's.
+
+- **The game in setup.** An id from the lobby's one space, counted in `games` and
+  `games_per_origin` as a whole game's creation is; listed in `ServerMessage::Games`' new
+  `setups` (`SetupInfo`: its id, name, rules, its host slot's name, the slots taken, whether it is
+  full: stage 2's row and `muGstat`'s frame); its own thread as a game's (ADR-0018 point 3), on the
+  pure core `h3_protocol::setup::Setup` (sans I/O, as `session`), so that T7b2's Begin turns that
+  thread into the whole game's with its connections already bound. No game state: never
+  journaled (a server's stop ends it, its slots told `Goodbye { Shutdown }`; a restart has none),
+  never ranked, no spectators.
+- **Its state** (`SetupView`, told whole as `SetupState { cause, state }` to every slot at each
+  change, and to a joiner): its id, name and rules; eight slots (`Option<SetupSlot>`: a name and
+  a colour or none), which is the host and which the receiver; eight records by colour (town,
+  hero, bonus, handicap: `Option<u8>`, `Option<u8>`, `SetupBonus`, `u8`); the difficulty and the
+  turn duration; the selection (an index of the list, none) and the selected map's heroes
+  (`SetupHeroes`: each colour's offer by faction, at most 16 types each, the main heroes' names,
+  the customised heroes, as `h3-view`'s `scenario::Heroes`); the host's open panel (0 none, 1 to
+  3). The cause says what the client shows: `Opened`, `Joined { slot }` (GENRLTXT 526),
+  `Left { slot }` (527), `HostLeft { slot }` (529: the guests wait for the new host's list),
+  `Changed`. The list is not in the state: `SetupList { entries }` at a join and each time the host
+  sends one.
+- **A map's summary** (`MapSummary`, the scenario list's row and the selected map's panel, as
+  `h3-view`'s `scenario::Entry` reads them): the name, the description, the side, the levels, the
+  format, the map's difficulty, the special victory (code, and whether the standard counts) and
+  loss, each colour's seat (a human may, the computer may, the factions' mask, the random town and
+  random hero flags, a main town that generates its hero, the main hero's type and portrait) and
+  team. The host's client reads them from its files as its own screen does; the server trusts them
+  until Begin, which imports the file and refuses a mismatch (T7b2).
+- **The messages** (client → server; each refused with `Refused`, nothing changed, nobody else
+  told):
+  - `OpenSetup { seq, rules, name, player }`: a game in setup on the server's rules for hosts'
+    maps `rules` (`HostRules::id`: its packs, profile, options, computer, clock; its difficulty
+    the first), named `name`, its host's slot 0 named `player`. `SetupOpened { seq, game }`, then
+    the state. Refused `NoSuchRules`, `TooManyGames`, `Draining`, `BadName` (a name that is not
+    1 to 19 characters without a control character: the Host dialog's edit room), `AlreadyJoined`.
+  - `JoinSetup { game, player }`: the first free slot, no colour. The state (cause `Joined`) to
+    all, the list to the joiner. Refused `NoSuchGame` (none, or no longer in setup), `SetupFull`
+    (new), `BadName`, `AlreadyJoined`.
+  - `SetupMaps { entries }` (the host): the list replaced, the selection none and the records
+    reset; told to the others as `SetupList`, the state (`Changed`) to all. Refused `NotSetupHost`
+    (new), `BadChoice` (new: more than `[limits] setup_list_entries` entries, a field over its
+    bound: a name over 60 bytes, a description over 1 000, a mask or code out of range).
+  - `SetupSelect { entry, heroes }` (the host): the selection and its hero offers; the records
+    reset. Refused `NotSetupHost`, `BadChoice` (no such entry; an offer over 16 types, a name over
+    its bound).
+  - `SetupColour { slot, colour }` (the host): a held slot given a colour a human may play on the
+    selected map and no other slot holds, or none. Refused `NotSetupHost`, `BadChoice` (no
+    selection, an empty slot, a colour taken or not a human's).
+  - `SetupSet { colour, choice }`: a record's `Town(Option<u8>)` (a faction of the seat's mask;
+    the hero back to Random, TWN-SET-006 as 1044), `Hero(Option<u8>)` (a type of the colour's
+    offer for its record's town, which must be fixed; a computer's none), `Bonus(SetupBonus)`
+    (Random, Artifact, Gold, Resource; GAM-BON-001), `Handicap(u8)` (0 to 2). Who: the slot that
+    holds the colour for its town, hero and bonus; the host for a colour no slot holds (its town
+    and bonus) and for any colour's handicap. Refused `NotYourRecord` (new), `BadChoice` (no
+    selection, a colour no one plays on the map, a value the summary refuses).
+  - `SetupOptions { difficulty, duration }` (the host): 0 to 4, and an index below
+    `[limits] setup_durations` (`turndur.txt`'s records). `SetupPanel { panel }` (the host): 0 to
+    3. Refused `NotSetupHost`, `BadChoice`.
+  - `Say { to: None, text }`: `Said { from: <the slot>, whisper: false, text }` to every other
+    slot (§8.29's rule for a line; in setup `from` names a slot, the state its name); a whisper
+    refused `BadLine` (*provisional*: none in setup). `Leave {}` and a dropped connection: the
+    slot leaves.
+- **A reset** (a new list or selection, the host's leaving): every record Random town, hero and
+  bonus, handicap 0; each slot keeps its colour where a human may play it on the selected map,
+  else none (the original re-runs `scenario_players_init`; T7d's recordings refine it).
+- **Leaving** (MCL-Q114 (a)): a guest's slot emptied, its colour freed, cause `Left`. The host's:
+  the lowest held slot the host, the list emptied and the selection none (the new host's client
+  sends its own: its files, not the old host's), cause `HostLeft`. No slot left, or
+  `[limits] setup_ms` without Begin: the setup ends and leaves the lobby (its slots told
+  `Goodbye { Abandoned }`).
+- **Bounds** (`[limits]`, the server lane's config): `setup_list_entries` (512), `setup_durations`
+  (11), `setup_ms` (4 h); the eight slots; the games' limits; the frame bound and the messages a
+  second as any message. Into `docs/06-security.md` (a `shared/` pull request): the setup's
+  bounds, every request checked against the sender's slot (a payload never names the sender's
+  slot or colour; the host's messages name others' slots by the host's authority), a refusal
+  changing nothing, the summaries the host's word until Begin.
+- **Not in T7b1:** Begin (T7b2: `SetupBegin` and the guests' waits), the headless client (T7b3),
+  the version check (the hello's, unchanged), passwords (MCL-Q116), the random map's choices.
+- **As built** (T7b1, 2026-12-21; the log's "M8 T7b1"): `h3_protocol::setup::Setup` (the pure
+  core), `wire::setup` (the types), `h3_server::setup` (the thread: `Prepared`, `Bound` kept for
+  T7b2), `registry::open_setup`/`bind_setup`. Changed from the above, by the frame bound (a
+  client's message is cut at `max_frame`, 4 KiB by default): **the list comes in pieces**
+  (`SetupMaps { from, entries }`: `from` 0 a new list and a reset, the list's length an
+  appended piece, any other `BadChoice`; told on as `SetupList { from, entries }`, a joiner the
+  whole with `from` 0), and **the selected map's heroes too** (`SetupSelect` their first part, a
+  new `SetupHeroes` the rest: an offer or a name not given yet, customised heroes appended, an
+  overwrite `BadChoice`). Also: `OpenSetup` and `JoinSetup` refused `AlreadyJoined` from a
+  connection bound to any game or setup (other creations leave the first game); a drain ends a
+  game in setup as a waiting game (`Goodbye { Shutdown }`); the state goes to every slot at each
+  accepted request, a list's piece included (the host's acknowledgement). *Provisional*
+  (the worker's, for the server lane's review): one name rule for the game and the slots; a
+  summary's side 1 to 256, levels 1 or 2, the faction mask below 1 << 9, teams below 8, at most
+  256 customised heroes, hero names 60 bytes; a freed colour's hero back to Random; a hero
+  another colour's record holds refused; a seat without a choice of town offered its first
+  faction's heroes (as `h3-view`'s `shown_town`); `Town(None)` and every bonus accepted (the
+  client's own rules, no artifact without a hero, no resource under a Random town, left to
+  Begin); the host's `Hero(Some)` for a colour no slot holds `BadChoice`; the host's leaving
+  sets the panel to 0 and keeps the difficulty and duration, with no empty `SetupList` (the cause
+  says the list is gone); the first duration the last record (unlimited); `setup_ms` from the
+  thread's start; a new game in setup listed with one slot taken; a slot-less line `NotSeated`
+  numbered 0; a setup request outside a setup, or to a battle or whole game, `NoSuchGame`; the
+  limits' ranges `setup_list_entries` 1 to 4096, `setup_durations` 1 to 255, `setup_ms` 1 s to
+  24 h. **Not bounded:** a joiner's queue against a full list (512 pieces of 4 KiB reach the 2 MiB
+  `outbound_bytes`: a hostile host's joiners dropped as too slow; real lists, about 1.5 KiB a
+  map, fit).

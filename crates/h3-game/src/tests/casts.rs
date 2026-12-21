@@ -105,6 +105,15 @@ pub(super) fn cast_rules_on(
     core: Arc<Ruleset>,
     bind: impl FnOnce(&mut [AdventureSpellDef]),
 ) -> GameRuleset {
+    cast_rules_edited(core, |pack| bind(&mut pack.spells))
+}
+
+/// [`cast_rules_on`] with its adventure pack changed by `edit` before the compile (E12 T35: the
+/// bindings, seven army slots and the original's count words).
+pub(super) fn cast_rules_edited(
+    core: Arc<Ruleset>,
+    edit: impl FnOnce(&mut AdventurePack),
+) -> GameRuleset {
     let mut pack = adventure_pack(vec![88, 25], 2);
     pack.spells = vec![
         AdventureSpellDef {
@@ -124,7 +133,6 @@ pub(super) fn cast_rules_on(
             effect: AdventureSpell::ScuttleBoat,
         },
     ];
-    bind(&mut pack.spells);
     pack.params.as_mut().unwrap().spells = Some(SpellParams {
         door_points: [300, 300, 300, 200],
         portal_points: [300, 300, 300, 200],
@@ -148,6 +156,7 @@ pub(super) fn cast_rules_on(
             },
         });
     }
+    edit(&mut pack);
     let part = AdventureRuleset::compile(&core, &[pack]).unwrap();
     let battle = battle_part_with(&core, 7, |pack| {
         // The gust a damage spell at one enemy stack (E24 M6 T5c1: the book's damage).

@@ -1,0 +1,300 @@
+//! A game in setup on the wire (E24 M8 T7b1, v150; `docs/epics/E24-design-m8.md` §8.42): the
+//! original's network scenario screen held by the server, which plays its host's role of judge.
+//! The lobby lists each one ([`SetupInfo`]); its state ([`SetupView`]) is told whole to every slot
+//! at each change and to a joiner; the host's list of maps travels as summaries ([`MapSummary`],
+//! MCL-Q113 (a): the host's word until Begin, T7b2), the selected map's heroes with its selection
+//! ([`SetupHeroes`]). The checks are [`crate::setup`]'s.
+//!
+//! *Provisional* (T7b1, the agent's names and bounds for the server lane's review): the shapes,
+//! the bounds below; the summaries' and the heroes' fields mirror `h3-view`'s
+//! `shell::scenario::Entry`, `Seat`, `MainHero`, `Heroes` and `CustomHero` (the map client's
+//! reading of a map's header and import), the file's name left out (the guests have no file).
+
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use serde::{Deserialize, Serialize};
+
+/// The slots of a game in setup, and the colours of a map: eight each (the original's eight human
+/// records and eight colours, §8.40).
+pub const SLOTS: usize = 8;
+
+/// The factions a colour's seat names in its mask and its heroes' offers (Castle bit 0 to
+/// Conflux bit 8), as `h3-view`'s scenario screen.
+pub const FACTIONS: usize = 9;
+
+/// The most characters of a game in setup's name and of a slot's name (the Host dialog's edit
+/// room, §8.42: 1 to 19 characters, none of them a control character).
+pub const NAME_CHARS: usize = 19;
+
+/// The most bytes of a map's name in a summary, and of a hero's name in a selection's heroes (the
+/// list's record's 60 bytes, `h3-view`'s `scenario::NAME_BYTES`).
+pub const SUMMARY_NAME_BYTES: usize = 60;
+
+/// The most bytes of a map's description in a summary (§8.42).
+pub const DESCRIPTION_BYTES: usize = 1000;
+
+/// The most hero types of one colour's offer for one faction (§8.42; `GameSetup::offer`'s
+/// sixteen, TWN-SET-006).
+pub const OFFER_TYPES: usize = 16;
+
+/// The most customised heroes of a selected map (*provisional*: one per hero type a byte names).
+pub const CUSTOM_HEROES: usize = 256;
+
+/// The largest side of a map in a summary, in tiles (*provisional*: past HotA's 252).
+pub const SIDE_TILES: u32 = 256;
+
+/// The largest special victory's code (the original's eleven, 0 to 10).
+pub const VICTORY_CODES: u8 = 10;
+
+/// The largest special loss's code (the original's three, 0 to 2).
+pub const LOSS_CODES: u8 = 2;
+
+/// The largest difficulty, a map's and a game's (0 easy to 4 impossible).
+pub const DIFFICULTIES: u8 = 4;
+
+/// The largest handicap (0 none, 1 mild, 2 severe).
+pub const HANDICAPS: u8 = 2;
+
+/// The largest panel the host may show (0 none, 1 to 3: the original's 128 to 130).
+pub const PANELS: u8 = 3;
+
+/// A game in setup in the lobby's list (`ServerMessage::Games`' `setups`): stage 2's row and its
+/// state's frame (`muGstat`: open, or full).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetupInfo {
+    /// The game's id, as `JoinSetup` names it.
+    pub game: u32,
+    /// Its name (the Host dialog's).
+    pub name: String,
+    /// The server's rules for hosts' maps it is played under (`HostRules::id`).
+    pub rules: String,
+    /// Its host slot's name.
+    pub host: String,
+    /// The slots taken.
+    pub slots: u8,
+    /// Whether every slot is taken: a join is refused (`SetupFull`).
+    pub full: bool,
+}
+
+/// A map's format (`h3-view`'s `scenario::Format`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MapFormat {
+    /// The Restoration of Erathia's.
+    RoE,
+    /// Armageddon's Blade's.
+    Ab,
+    /// The Shadow of Death's.
+    SoD,
+}
+
+/// A colour's main hero as the map's header customises it (`h3-view`'s `scenario::MainHero`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MainHero {
+    /// Its hero type.
+    pub hero_type: u8,
+    /// Its portrait, none for its type's own.
+    pub portrait: Option<u8>,
+}
+
+/// Who may play a colour of a map and what the advanced options offer it (`h3-view`'s
+/// `scenario::Seat`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SummarySeat {
+    /// A human may.
+    pub human: bool,
+    /// The computer may.
+    pub computer: bool,
+    /// The factions it may start with (bit per faction, Castle bit 0 to Conflux bit 8): below
+    /// `1 << FACTIONS`.
+    pub factions: u16,
+    /// The map's random-town flag (the dialog then offers a choice of town).
+    pub random_town: bool,
+    /// Its main town generates its starting hero.
+    pub generates: bool,
+    /// The random-hero flag.
+    pub random_hero: bool,
+    /// The main hero the map customises, if any.
+    pub main_hero: Option<MainHero>,
+}
+
+impl SummarySeat {
+    /// Whether anyone plays the colour.
+    pub const fn plays(&self) -> bool {
+        self.human || self.computer
+    }
+}
+
+/// A map of the host's list (MCL-Q113 (a)): the scenario list's row and the selected map's panel,
+/// as `h3-view`'s `scenario::Entry` reads them from the host's files; the host's word until Begin
+/// imports the file and refuses a mismatch (T7b2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MapSummary {
+    /// The name: at most [`SUMMARY_NAME_BYTES`] bytes.
+    pub name: String,
+    /// The description: at most [`DESCRIPTION_BYTES`] bytes.
+    pub description: String,
+    /// The side's length in tiles: 1 to [`SIDE_TILES`].
+    pub size: u32,
+    /// Its levels: 1, or 2 with the underground.
+    pub levels: u8,
+    /// The format, none for another.
+    pub format: Option<MapFormat>,
+    /// The map's difficulty: at most [`DIFFICULTIES`].
+    pub difficulty: u8,
+    /// The special victory's code (at most [`VICTORY_CODES`]), none for the standard victory
+    /// alone.
+    pub victory: Option<u8>,
+    /// With a special victory, whether the standard victory counts too.
+    pub standard: bool,
+    /// The special loss's code (at most [`LOSS_CODES`]), none for the standard loss alone.
+    pub loss: Option<u8>,
+    /// Who may play each colour, red first.
+    pub seats: [SummarySeat; SLOTS],
+    /// Each colour's team (a map without teams: each its own): below [`SLOTS`].
+    pub teams: [u8; SLOTS],
+}
+
+/// A hero type the selected map customises (its disposed heroes; `h3-view`'s
+/// `scenario::CustomHero`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CustomHero {
+    /// The hero type.
+    pub hero_type: u8,
+    /// Its portrait, none for its type's own.
+    pub portrait: Option<u8>,
+    /// Its name, empty for its type's own: at most [`SUMMARY_NAME_BYTES`] bytes.
+    pub name: String,
+}
+
+/// What the selected map's import gives the advanced options of its heroes (`h3-view`'s
+/// `scenario::Heroes`), from the host's client: each colour's offer by faction, the main heroes'
+/// names and the customised heroes.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetupHeroes {
+    /// Each colour's offer by faction, red and Castle first (`h3_game::GameSetup::offer` with
+    /// that faction chosen: at most [`OFFER_TYPES`] hero types); empty where none is offered.
+    pub offers: [[Vec<u8>; FACTIONS]; SLOTS],
+    /// Each colour's main hero's name of the map, empty for none: at most [`SUMMARY_NAME_BYTES`]
+    /// bytes.
+    pub main_names: [String; SLOTS],
+    /// The map's customised heroes, in the map's order: at most [`CUSTOM_HEROES`].
+    pub custom: Vec<CustomHero>,
+}
+
+/// A record's starting bonus (GAM-BON-001; `h3-view`'s `advanced::Bonus`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SetupBonus {
+    /// Random.
+    #[default]
+    Random,
+    /// An artifact.
+    Artifact,
+    /// Gold.
+    Gold,
+    /// A resource of the town's.
+    Resource,
+}
+
+/// A colour's record (the original's 1039; `h3-view`'s `advanced::Record` without its colour,
+/// which the slots hold): what its row chooses.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetupRecord {
+    /// The town, a faction; none for Random.
+    pub town: Option<u8>,
+    /// The hero type, none for Random.
+    pub hero: Option<u8>,
+    /// The starting bonus.
+    pub bonus: SetupBonus,
+    /// The handicap: at most [`HANDICAPS`].
+    pub handicap: u8,
+}
+
+/// A held slot of a game in setup: its name and its colour, none until the host gives one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetupSlot {
+    /// The name its join gave.
+    pub name: String,
+    /// The colour it plays, none.
+    pub colour: Option<u8>,
+}
+
+/// A game in setup's state as a slot sees it (`SetupState`): the original's 1039, 1026 and 1027
+/// at once, the screen redrawn from it. The host's list is not in it (`SetupList`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SetupView {
+    /// The game's id.
+    pub game: u32,
+    /// Its name.
+    pub name: String,
+    /// The server's rules for hosts' maps it is played under.
+    pub rules: String,
+    /// The slots, each held or not.
+    pub slots: [Option<SetupSlot>; SLOTS],
+    /// The host's slot.
+    pub host: u8,
+    /// The receiver's slot.
+    pub you: u8,
+    /// The records by colour, red first.
+    pub records: [SetupRecord; SLOTS],
+    /// The game's difficulty (0 easy to 4 impossible).
+    pub difficulty: u8,
+    /// The turn's duration: a record of `turndur.txt`, below the server's
+    /// `[limits] setup_durations`.
+    pub duration: u8,
+    /// The selected entry of the host's list, none.
+    pub selection: Option<u32>,
+    /// The selected map's heroes (empty without a selection).
+    pub heroes: SetupHeroes,
+    /// The host's open panel: 0 none, 1 to 3.
+    pub panel: u8,
+}
+
+/// Why a game in setup's state is told (`SetupState`): what the client shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum SetupCause {
+    /// Its host opened it (`OpenSetup`).
+    Opened {},
+    /// A slot joined (GENRLTXT 526).
+    Joined {
+        /// The slot.
+        slot: u8,
+    },
+    /// A guest's slot left (GENRLTXT 527).
+    Left {
+        /// The slot.
+        slot: u8,
+    },
+    /// The host's slot left (GENRLTXT 529): the lowest held slot is the host, the list and the
+    /// selection gone until its client sends its own.
+    HostLeft {
+        /// The slot that left.
+        slot: u8,
+    },
+    /// A request changed it.
+    Changed {},
+}
+
+/// What `SetupSet` changes of a colour's record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SetupChoice {
+    /// The town: a faction of the seat's mask, or Random; the hero back to Random (TWN-SET-006).
+    Town(Option<u8>),
+    /// The hero: a type of the colour's offer for its shown town (which must be fixed), or Random;
+    /// a computer's Random alone.
+    Hero(Option<u8>),
+    /// The starting bonus (GAM-BON-001).
+    Bonus(SetupBonus),
+    /// The handicap: at most [`HANDICAPS`].
+    Handicap(u8),
+}

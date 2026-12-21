@@ -7,7 +7,8 @@
 //! ADR-0021 point 1), and the server's card by the welcome's key (E16 M6 T2), and each card the
 //! server relays with the chain that vouches for it (E16 M6 T3, T4), or against the signed list it
 //! was fetched for (T5). A server fetching its peers' cards dials them through it (`Client::dial`,
-//! `wss://` through the TLS client, its reading bounded). Provisional.
+//! `wss://` through the TLS client, its reading bounded). A game in setup's requests since E24 M8
+//! T7b1. Provisional.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -19,6 +20,7 @@ use h3_protocol::PROTOCOL_VERSION;
 use h3_protocol::account::{self, CHALLENGE_BYTES, KEY_BYTES, NONCE_BYTES, SIGNATURE_BYTES};
 use h3_protocol::codec;
 use h3_protocol::wire::game::HostRules;
+use h3_protocol::wire::setup::{MapSummary, SetupCause, SetupChoice, SetupHeroes, SetupView};
 use h3_protocol::wire::{
     ClientMessage, RelayedCard, Seat, ServerCard, ServerList, ServerMessage, SignedCard, SignedList,
 };
@@ -517,6 +519,86 @@ impl Client {
                 Some(_) => {}
                 None => return Err(Error(String::from("no answer to the map's fetch"))),
             }
+        }
+    }
+
+    /// Opens a game in setup numbered `seq` (E24 M8 T7b1) under the server's rules for hosts' maps
+    /// `rules`, named `name`, its host's slot named `player`.
+    pub async fn open_setup(
+        &mut self,
+        seq: u32,
+        (rules, name, player): (&str, &str, &str),
+    ) -> Result<(), Error> {
+        self.send(&ClientMessage::OpenSetup {
+            seq,
+            rules: rules.to_owned(),
+            name: name.to_owned(),
+            player: player.to_owned(),
+        })
+        .await
+    }
+
+    /// Joins the game in setup `game` as `player` (E24 M8 T7b1).
+    pub async fn join_setup(&mut self, game: u32, player: &str) -> Result<(), Error> {
+        self.send(&ClientMessage::JoinSetup {
+            game,
+            player: player.to_owned(),
+        })
+        .await
+    }
+
+    /// The host's list of maps from its entry `from` (E24 M8 T7b1): 0 a new one, else appended.
+    pub async fn setup_maps(&mut self, from: u32, entries: Vec<MapSummary>) -> Result<(), Error> {
+        self.send(&ClientMessage::SetupMaps { from, entries }).await
+    }
+
+    /// The host's selection of its list's `entry`, with its map's `heroes` (E24 M8 T7b1).
+    pub async fn setup_select(&mut self, entry: u32, heroes: SetupHeroes) -> Result<(), Error> {
+        let heroes = Box::new(heroes);
+        self.send(&ClientMessage::SetupSelect { entry, heroes })
+            .await
+    }
+
+    /// More of the selected map's heroes (E24 M8 T7b1).
+    pub async fn setup_heroes(&mut self, heroes: SetupHeroes) -> Result<(), Error> {
+        let heroes = Box::new(heroes);
+        self.send(&ClientMessage::SetupHeroes { heroes }).await
+    }
+
+    /// The host gives the slot `slot` the colour `colour`, or none (E24 M8 T7b1).
+    pub async fn setup_colour(&mut self, slot: u8, colour: Option<u8>) -> Result<(), Error> {
+        self.send(&ClientMessage::SetupColour { slot, colour })
+            .await
+    }
+
+    /// A change of colour `colour`'s record (E24 M8 T7b1).
+    pub async fn setup_set(&mut self, colour: u8, choice: SetupChoice) -> Result<(), Error> {
+        self.send(&ClientMessage::SetupSet { colour, choice }).await
+    }
+
+    /// The host's difficulty and turn duration (E24 M8 T7b1).
+    pub async fn setup_options(&mut self, difficulty: u8, duration: u8) -> Result<(), Error> {
+        let options = ClientMessage::SetupOptions {
+            difficulty,
+            duration,
+        };
+        self.send(&options).await
+    }
+
+    /// The host's open panel (E24 M8 T7b1).
+    pub async fn setup_panel(&mut self, panel: u8) -> Result<(), Error> {
+        self.send(&ClientMessage::SetupPanel { panel }).await
+    }
+
+    /// The next message, a game in setup's state (E24 M8 T7b1): its cause and the state, else the
+    /// message that came instead (a refusal, the list, a line, a goodbye).
+    pub async fn setup_state(
+        &mut self,
+    ) -> Result<Result<(SetupCause, SetupView), ServerMessage>, Error> {
+        match self.recv().await {
+            Some(ServerMessage::SetupState { cause, state }) => Ok(Ok((cause, *state))),
+            Some(other) => Ok(Err(other)),
+            None => Err(Error(String::from("no state: the connection closed"))),
         }
     }
 

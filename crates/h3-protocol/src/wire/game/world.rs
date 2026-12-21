@@ -31,7 +31,9 @@ pub enum WorldSpell {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorldView {
-    /// The symbols, at most one a tile, in tile order.
+    /// The symbols in tile order: at most one a tile under `ADV-QUIRK-88` (`faithful`: a hero
+    /// stands for its tile); without it (`strict-fixed`) a hero's tile may hold two, the object's
+    /// then the hero's (E12 decision 79).
     pub sights: Vec<WorldSight>,
     /// Expert View Earth's grounds: the distinct grounds of [`Self::ground`], in the order it
     /// first uses them; empty for every other cast.

@@ -517,9 +517,11 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   cut in five by the user (2026-12-21, kept in M8; the queue's T7 entry): **T7a done** 2026-12-21
   (the network entry read whole, design-m8 §8.40; its setup phase proposed for the server, §8.41;
   recorded under Wine 9.0 as far as its DirectPlay goes, `net-host` and `net-search`, the rest by
-  the hand kit `m8-net` on the user's PC; MCL-Q113 to Q117); next **T7b** (the server's setup
-  phase and the headless client through it, `cross-lane`; cut with the user at its start), then
-  T7c stage 2, T7d the network scenario screen, T7e Begin into play.
+  the hand kit `m8-net` on the user's PC; MCL-Q113 to Q117); **T7b** cut in three by the
+  user (2026-12-21; MCL-Q113 (a), Q114 (a)): **T7b1 done** 2026-12-21 (`cross-lane` server: the
+  setup phase's wire and server, Begin aside; protocol v150; design-m8 §8.42); next **T7b2**
+  (Begin on the server), T7b3 (the headless client), then T7c stage 2, T7d the network scenario
+  screen, T7e Begin into play.
 
 ### The parallel plan (the user, 2026-12-04)
 

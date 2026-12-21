@@ -145,6 +145,15 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
 
+- 2026-12-21 (the adventure lane, E12 T35, `adventure/e12-t35`, `cross-lane` with the user's
+  consent (E12 decision 79); **for you when you build the view of the world (`MCL-STUB-109`);
+  nothing to change now**): ADV-QUIRK-88 (`quirk.adventure.world_view_hero_hides_object`,
+  fix-optional). Under `faithful` (on) a `WorldViewed` view's `sights` hold at most one a tile: a
+  hero stands for its tile and hides the object beneath (the original's, D-99). Under
+  `strict-fixed` (off) a hero's tile may hold two sights, the object's (a mine, a town) then the
+  hero's, in that order (VCMI's object list): a drawing keyed by tile must not assume one sight
+  a tile. The wire's shape is unchanged (v147).
+
 - 2026-12-17 (the adventure lane, E12 T34b, `adventure/e12-t34b`, `cross-lane` server; **for
   you to build: the view of the world**): **protocol v147**. View Earth and View Air are cast:
   listed, accepted without a target at their cost, and each tells its caster's owner alone

@@ -347,8 +347,21 @@ fn without_anonymous_play_a_game_waits_for_the_login() {
         spectators: None,
         computers: Vec::new(),
     };
+    // A game in setup's opening and join too (E24 M8 T7b1).
+    let open = ClientMessage::OpenSetup {
+        seq: 4,
+        rules: "custom".to_string(),
+        name: "Duel night".to_string(),
+        player: "Ann".to_string(),
+    };
+    let join_setup = ClientMessage::JoinSetup {
+        game: 1,
+        player: "Ann".to_string(),
+    };
     let list = ClientMessage::ListGames { seq: 1 };
     let mut c = greeted(false);
+    assert_eq!(receive(&mut c, &open), refused(Refusal::NotLoggedIn));
+    assert_eq!(receive(&mut c, &join_setup), refused(Refusal::NotLoggedIn));
     assert_eq!(receive(&mut c, &join), refused(Refusal::NotLoggedIn));
     assert_eq!(receive(&mut c, &create), refused(Refusal::NotLoggedIn));
     assert_eq!(receive(&mut c, &seat), refused(Refusal::NotLoggedIn));
@@ -361,6 +374,8 @@ fn without_anonymous_play_a_game_waits_for_the_login() {
     assert_eq!(receive(&mut c, &seat), Received::Game(seat));
     assert_eq!(receive(&mut c, &watch), Received::Game(watch));
     assert_eq!(receive(&mut c, &upload), Received::Game(upload));
+    assert_eq!(receive(&mut c, &open), Received::Game(open));
+    assert_eq!(receive(&mut c, &join_setup), Received::Game(join_setup));
     // Anonymous play: no login needed.
     assert_eq!(receive(&mut greeted(true), &join), Received::Game(join));
 }
