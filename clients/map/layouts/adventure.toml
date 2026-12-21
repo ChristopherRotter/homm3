@@ -1720,6 +1720,11 @@ to_resources = "TPMrkBu5.def"
 to_transfer = "TPMrkBu1.def"
 to_artifacts = "TPMrkBu2.def"
 to_creatures = "TPMrkBu4.def"
+# Screen 4's (E24 M6 T6d2, design-m6 §6.38): the background, the slots' portraits (the creature
+# + 2) and their frames.
+creatures_background = "TPMrkCrS.pcx"
+portraits = "twcrport.def"
+slot_frame = "TPMrkSe4.pcx"
 ok = "iOk6432.def"
 status = "StatBar.pcx"
 bar = { id = 6, at = [231, 490], size = [137, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }

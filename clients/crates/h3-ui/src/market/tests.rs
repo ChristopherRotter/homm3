@@ -1,5 +1,6 @@
 //! The market window's tests (E24 M6 T6d1): its screens' layouts, the picks, the pair's controls,
-//! the rates, the bar, Max, Trade, the screens' buttons, the hover, the keys and the samples.
+//! the rates, the bar, Max, Trade, the screens' buttons, the hover, the keys and the samples; since
+//! E24 M6 T6d2 screen 4's (the army, the sale's lots and most, the slots' hints, the right press).
 
 use alloc::format;
 use alloc::string::String;
@@ -29,6 +30,9 @@ fn look() -> MarketLayout {
         to_transfer: s("TPMrkBu1.def"),
         to_artifacts: s("TPMrkBu2.def"),
         to_creatures: s("TPMrkBu4.def"),
+        creatures_background: s("TPMrkCrS.pcx"),
+        portraits: s("twcrport.def"),
+        slot_frame: s("TPMrkSe4.pcx"),
         ok: s("iOk6432.def"),
         status: s("StatBar.pcx"),
         bar: scrollbar::Look {
@@ -62,6 +66,7 @@ fn market() -> Market {
             ((0, 2), Lot { give: 3, take: 1 }),
         ]),
         recipients: vec![1, 3],
+        ..Market::default()
     }
 }
 
@@ -87,6 +92,7 @@ fn texts() -> Texts {
         offers: BTreeMap::from([((0, 6), s("offer 0 6")), ((6, 1), s("offer 6 1"))]),
         gifts: BTreeMap::from([((3, 3), s("gift 3 green"))]),
         hints: BTreeMap::from([(0, hints(0)), (1, hints(1))]),
+        ..Texts::default()
     }
 }
 
@@ -437,4 +443,243 @@ fn the_bar_draws_darkened_while_disabled() {
     held.key(Key::Ok, "enter");
     assert_eq!(held.key(Key::Ok, "enter"), Answer::Nothing);
     assert_eq!(Lot::ONE.label(), "1");
+}
+
+/// A Freelancer's Guild's (kind 3: no screens' buttons): Harpies (72) × 10, a Beholder (74) and
+/// Troglodytes (70) × 20 in slots 0 to 2; the Harpies 3 for a wood or one for 91 gold, the
+/// Beholder one for a wood or 175 gold, the Troglodytes 7 for a wood or one for 35 gold.
+fn guild() -> Market {
+    let stack = |creature: u16, count: u32| Some(Stack { creature, count });
+    Market {
+        title: s("Trading Post"),
+        army: [
+            stack(72, 10),
+            stack(74, 1),
+            stack(70, 20),
+            None,
+            None,
+            None,
+            None,
+        ],
+        sales: BTreeMap::from([
+            ((0, 0), Lot { give: 3, take: 1 }),
+            ((0, 6), Lot { give: 1, take: 91 }),
+            ((1, 0), Lot::ONE),
+            ((1, 6), Lot { give: 1, take: 175 }),
+            ((2, 0), Lot { give: 7, take: 1 }),
+            ((2, 6), Lot { give: 1, take: 35 }),
+        ]),
+        ..Market::default()
+    }
+}
+
+fn guild_texts() -> Texts {
+    Texts {
+        guild: s("Freelancer's Guild"),
+        creatures: s("Lorelei's Creatures"),
+        available: s("Available"),
+        welcome: s("welcome"),
+        bargain: s("bargain"),
+        names: core::array::from_fn(|r| format!("resource {r}")),
+        sales: BTreeMap::from([((0, 6), s("sale 0 6")), ((2, 0), s("sale 2 0"))]),
+        plurals: BTreeMap::from([
+            (0, s("Harpies")),
+            (1, s("Beholders")),
+            (2, s("Troglodytes")),
+        ]),
+        hints: BTreeMap::from([(
+            4,
+            Hints {
+                trade: s("trade 4"),
+                max: s("max 4"),
+                ok: s("exit 4"),
+                to: BTreeMap::from([(0, s("to 0")), (1, s("to 1"))]),
+            },
+        )]),
+        ..Texts::default()
+    }
+}
+
+fn selling(market: &Market) -> Open {
+    Open::new(&look(), (market, &guild_texts()), Screen::Sell, (PLACE, 2))
+}
+
+#[test]
+fn screen_4_is_laid_out_as_the_executable_builds_it() {
+    let open = selling(&guild());
+    let dialog = &open.window.dialog;
+    let ids: Vec<u16> = dialog.items.iter().map(Item::id).collect();
+    let mut want = vec![0, 1, 2, 11, 10, 4, 12, 14, 15, 5, 16, 17, 7];
+    want.extend((35..42).chain(42..49).chain(77..84).chain(63..70));
+    want.extend((132..139).chain(139..146));
+    want.extend([BAR, STATUS_BAR, STATUS, OK]);
+    assert_eq!(ids, want);
+    let area = |id: u16| dialog.item(id).and_then(Item::area).unwrap();
+    assert_eq!(area(PORTRAIT), ([128, 450], [58, 64]));
+    assert_eq!(area(GIVEN_AMOUNT), ([124, 518], [66, 20]));
+    assert_eq!(area(WANTED), ([429, 457], [32, 32]));
+    assert_eq!(area(LEFT_HEADER), ([28, 93], [257, 20]));
+    assert_eq!(area(TO_SCREEN), ([515, 451], [64, 32]));
+    assert_eq!(area(TO_SCREEN + 1), ([18, 521], [64, 32]));
+    assert_eq!(area(COUNTS + 3), ([41, 289], [66, 20]));
+    assert_eq!(area(COUNTS + 6), ([124, 387], [66, 20]));
+    assert_eq!(area(SLOT_PORTRAITS + 2), ([211, 123], [58, 64]));
+    assert_eq!(area(SLOTS), ([38, 120], [72, 90]));
+    assert_eq!(area(SLOTS + 6), ([121, 316], [72, 90]));
+    assert_eq!(area(TAKE + 6), ([408, 338], [74, 70]));
+    // As it opens: the guild's title, the hero's creatures, the army's three stacks.
+    assert_eq!(text(&open, TITLE), "Freelancer's Guild");
+    assert_eq!(text(&open, LEFT_HEADER), "Lorelei's Creatures");
+    assert_eq!(text(&open, RIGHT_HEADER), "Available");
+    assert_eq!(text(&open, TRADER), "welcome");
+    let frames = &open.window.shown.frames;
+    assert_eq!(frames.get(&SLOT_PORTRAITS), Some(&74));
+    assert_eq!(frames.get(&(SLOT_PORTRAITS + 1)), Some(&76));
+    assert_eq!(text(&open, COUNTS + 1), "1");
+    assert_eq!(text(&open, COUNTS + 2), "20");
+    for k in 0..7 {
+        assert!(state(&open, SLOTS + k).hidden, "{k}");
+        assert_eq!(state(&open, SLOT_PORTRAITS + k).hidden, k >= 3, "{k}");
+        assert_eq!(state(&open, COUNTS + k).hidden, k >= 3, "{k}");
+        assert_eq!(text(&open, RATES + k), "");
+    }
+    for id in [
+        PORTRAIT,
+        GIVEN_AMOUNT,
+        WANTED,
+        WANTED_AMOUNT,
+        TO_SCREEN,
+        TO_SCREEN + 1,
+    ] {
+        assert!(state(&open, id).hidden, "{id}");
+    }
+    assert!(state(&open, TRADE).disabled && state(&open, BAR).disabled);
+    // A town's guild (kind 0) keeps its buttons to screens 0 and 1.
+    let town = Market {
+        buttons: vec![(Screen::Sell, 0), (Screen::Sell, 1)],
+        ..guild()
+    };
+    let open = selling(&town);
+    assert!(!state(&open, TO_SCREEN).hidden && !state(&open, TO_SCREEN + 1).hidden);
+    assert_eq!(Screen::of(4), Some(Screen::Sell));
+    assert_eq!(Screen::Sell.number(), 4);
+}
+
+#[test]
+fn a_slot_and_a_resource_sell_lots_up_to_the_most() {
+    let mut open = selling(&guild());
+    // The slot first: its rates, no "n/a"; the frame drawn around it.
+    assert_eq!(click(&mut open, SLOTS), Answer::Changed);
+    assert_eq!(open.given(), Some(0));
+    assert!(!state(&open, SLOTS).hidden && state(&open, SLOTS + 1).hidden);
+    assert_eq!(text(&open, RATES), "1/3");
+    assert_eq!(text(&open, RATES + 6), "91");
+    assert_eq!(text(&open, RATES + 1), "");
+    // Gold: one Harpy a lot, ten of them (the army keeps others).
+    assert_eq!(click(&mut open, TAKE + 6), Answer::Changed);
+    assert_eq!(open.most(), 10);
+    assert_eq!(text(&open, TRADER), "sale 0 6");
+    assert_eq!(open.window.shown.frames.get(&PORTRAIT), Some(&74));
+    assert_eq!(open.window.shown.frames.get(&WANTED), Some(&6));
+    assert!(!state(&open, PORTRAIT).hidden && !state(&open, TRADE).disabled);
+    // Trade at 0 nothing; Max the most.
+    assert_eq!(click(&mut open, TRADE), Answer::Changed);
+    assert_eq!(click(&mut open, MAX), Answer::Changed);
+    assert_eq!(
+        (text(&open, GIVEN_AMOUNT), text(&open, WANTED_AMOUNT)),
+        ("10", "910")
+    );
+    // Wood: three Harpies a lot, three lots; the bar counts units.
+    assert_eq!(click(&mut open, TAKE), Answer::Changed);
+    assert_eq!((open.most(), open.amount()), (3, 0));
+    click(&mut open, MAX);
+    assert_eq!(
+        (text(&open, GIVEN_AMOUNT), text(&open, WANTED_AMOUNT)),
+        ("9", "3")
+    );
+    assert_eq!(
+        click(&mut open, TRADE),
+        Answer::Sell {
+            slot: 0,
+            take: 0,
+            lots: 3
+        }
+    );
+    // The Beholder's lone creature sells whole while the army keeps others.
+    click(&mut open, SLOTS + 1);
+    assert_eq!(open.most(), 1);
+    // A pair without a lot: no most.
+    click(&mut open, TAKE + 3);
+    assert_eq!(open.most(), 0);
+    // The sale made: the Beholder's slot emptied, neither shown nor taking the mouse.
+    let mut army = guild().army;
+    army[1] = None;
+    open.army(army);
+    open.traded([0; RESOURCES]);
+    assert_eq!((open.given(), open.wanted()), (None, None));
+    assert_eq!(text(&open, TRADER), "bargain");
+    assert!(state(&open, SLOT_PORTRAITS + 1).hidden && state(&open, COUNTS + 1).hidden);
+    assert_eq!(open.press(centre(&open, SLOTS + 1)), Answer::Nothing);
+    assert!(open.hover(centre(&open, SLOTS + 1)));
+    assert_eq!(open.status(), "");
+}
+
+#[test]
+fn the_army_s_lone_stack_keeps_a_creature() {
+    let mut market = guild();
+    market.army = [
+        None,
+        None,
+        Some(Stack {
+            creature: 70,
+            count: 20,
+        }),
+        None,
+        None,
+        None,
+        None,
+    ];
+    let mut open = selling(&market);
+    click(&mut open, SLOTS + 2);
+    click(&mut open, TAKE + 6);
+    assert_eq!(open.most(), 19);
+    click(&mut open, TAKE);
+    assert_eq!(open.most(), 2);
+    assert_eq!(text(&open, TRADER), "sale 2 0");
+}
+
+#[test]
+fn screen_4_s_hover_names_slots_and_a_right_press_holds_a_slot() {
+    let mut open = selling(&guild());
+    open.hover(centre(&open, SLOTS + 1));
+    assert_eq!(open.status(), "Beholders");
+    open.hover(centre(&open, TAKE + 2));
+    assert_eq!(open.status(), "resource 2");
+    open.hover(centre(&open, TRADE));
+    assert_eq!(open.status(), "trade 4");
+    open.hover(centre(&open, OK));
+    assert_eq!(open.status(), "exit 4");
+    // An empty slot's place: the background's, none.
+    open.hover(centre(&open, SLOTS + 5));
+    assert_eq!(open.status(), "");
+    assert_eq!(open.right_press(centre(&open, SLOTS + 2)), Some(2));
+    assert_eq!(open.right_press(centre(&open, SLOTS + 5)), None);
+    assert_eq!(open.right_press(centre(&open, TAKE)), None);
+    assert_eq!(open.right_press(at([-50, 300])), None);
+    assert_eq!(
+        opened(Screen::Resources).right_press(centre(&open, SLOTS)),
+        None
+    );
+    // A town's guild: its buttons' hints, screen 0's button there and back.
+    let town = Market {
+        buttons: vec![(Screen::Sell, 0), (Screen::Sell, 1), (Screen::Resources, 4)],
+        ..guild()
+    };
+    let mut open = selling(&town);
+    open.hover(centre(&open, TO_SCREEN + 1));
+    assert_eq!(open.status(), "to 1");
+    assert_eq!(click(&mut open, TO_SCREEN), Answer::Changed);
+    assert_eq!(open.screen(), Screen::Resources);
+    assert_eq!(click(&mut open, TO_SCREEN + 4), Answer::Changed);
+    assert_eq!(open.screen(), Screen::Sell);
 }

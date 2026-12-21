@@ -1,13 +1,14 @@
 # The map's Trading Post's window (E24 M6 T6d1; docs/epics/E24-design-m6.md §6.37; the runbook's
-# "The market"): each a situation of this folder (Red's one hero stepped by `step` onto a Trading
-# Post), then `inputs` in their order (`h3-map-view market`'s: `hover`, `click`, `press`, `rpress`
-# a spot, an item's name (`trade`, `max`, `ok`, `resources`, `transfer`, `background`),
-# `give:<r>`, `take:<r>`, `player:<k>`, `bar-left`, `bar-right` or `x,y` from the window's corner;
-# `release`, `rrelease`; `key` enter or escape), the frozen clock stepped after each; `pointer`
-# "keep" leaves it at the last spot (its cursor's square masked), else parked off the screen (off
-# the window: the status line emptied). `differing` the pixels inside the box ours draws
-# otherwise; `closed` an entry whose inputs close the window, compared by Red's treasury after and
-# each colour's change. drawn.txt holds ours' digests (`--record`).
+# "The market") and since E24 M6 T6d2 a Freelancer's Guild's (§6.38): each a situation of this
+# folder (Red's one hero stepped by `step` onto the market), then `inputs` in their order
+# (`h3-map-view market`'s: `hover`, `click`, `press`, `rpress` a spot, an item's name (`trade`,
+# `max`, `ok`, `resources`, `transfer`, `background`), `give:<r>`, `take:<r>`, `player:<k>`,
+# `slot:<k>`, `bar-left`, `bar-right` or `x,y` from the window's corner; `release`, `rrelease`;
+# `key` enter or escape), the frozen clock stepped after each; `pointer` "keep" leaves it at the
+# last spot (its cursor's square masked), else parked off the screen (off the window: the status
+# line emptied). `differing` the pixels inside the box ours draws otherwise; `closed` an entry
+# whose inputs close the window, compared by Red's treasury after, each colour's change and at a
+# guild the hero's army after. drawn.txt holds ours' digests (`--record`).
 
 [[window]]
 id = "open"
@@ -396,3 +397,316 @@ step = "up"
 inputs = ["click:transfer", "click:give:6", "key:escape"]
 closed = true
 why = "Escape on screen 1: OK's close, nothing given."
+
+[[window]]
+id = "guild-open"
+situation = "market-guild"
+step = "up"
+differing = 0
+why = "As it opens (§6.38): screen 4 at a map's guild (kind 3: the buttons 16 and 17 hidden), the title BLDGSPEC's Freelancer's Guild, the hero's creatures' header (GENRLTXT 273), the army's three stacks (their portraits, counts at market_sell_count_rows' y), the empty slots hidden, no rates (no slot), Trade, Max and the bar disabled, the welcome; the status line empty."
+
+[[window]]
+id = "guild-hover-slot"
+situation = "market-guild"
+step = "up"
+inputs = ["hover:slot:0"]
+pointer = "keep"
+differing = 0
+why = "A slot's frame: its creature's plural in the status line, the frame still hidden."
+
+[[window]]
+id = "guild-hover-empty"
+situation = "market-guild"
+step = "up"
+inputs = ["hover:slot:0", "hover:slot:4"]
+pointer = "keep"
+differing = 0
+why = "An empty slot's place: its frame takes no mouse, the background's none."
+
+[[window]]
+id = "guild-hover-take"
+situation = "market-guild"
+step = "up"
+inputs = ["hover:take:6"]
+pointer = "keep"
+differing = 0
+why = "The right panel's gold: its name."
+
+[[window]]
+id = "guild-hover-trade"
+situation = "market-guild"
+step = "up"
+inputs = ["hover:trade"]
+pointer = "keep"
+differing = 0
+why = "Trade disabled: its hint all the same (Help.txt 624)."
+
+[[window]]
+id = "guild-hover-max"
+situation = "market-guild"
+step = "up"
+inputs = ["hover:max"]
+pointer = "keep"
+differing = 0
+why = "Max disabled: Help.txt 625."
+
+[[window]]
+id = "guild-hover-ok"
+situation = "market-guild"
+step = "up"
+inputs = ["hover:ok"]
+pointer = "keep"
+differing = 0
+why = "OK: Help.txt 628."
+
+[[window]]
+id = "guild-hover-bar"
+situation = "market-guild"
+step = "up"
+inputs = ["hover:trade", "hover:300,498"]
+pointer = "keep"
+differing = 0
+why = "The bar (disabled): none, after Trade's hint."
+
+[[window]]
+id = "guild-hover-off"
+situation = "market-guild"
+step = "up"
+inputs = ["hover:slot:0", "hover:650,300"]
+pointer = "keep"
+differing = 0
+why = "Off the window after a slot's hint: the line emptied."
+
+[[window]]
+id = "guild-hover-trade-on"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "hover:trade"]
+pointer = "keep"
+differing = 0
+why = "Trade enabled (a pair): its hint."
+
+[[window]]
+id = "guild-given"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0"]
+differing = 0
+why = "A slot picked at the press: its frame drawn, the rates its lots (1/3 wood, 91 gold), no n/a."
+
+[[window]]
+id = "guild-wanted"
+situation = "market-guild"
+step = "up"
+inputs = ["click:take:6"]
+differing = 0
+why = "A resource picked alone: its frame drawn, no rates (no slot), no pair."
+
+[[window]]
+id = "guild-pair"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:6"]
+differing = 0
+why = "A slot and gold: the creature's portrait (the creature + 2), the amounts 0, the offer GENRLTXT 270 (91 units for 1 Harpy, the singular), Trade, Max and the bar enabled."
+
+[[window]]
+id = "guild-pair-units"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:0"]
+differing = 0
+why = "A slot and wood: 3 Harpies a unit, the offer's plural; the bar counts units."
+
+[[window]]
+id = "guild-pair-again"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "click:slot:2"]
+differing = 0
+why = "Another slot with gold kept: the Troglodytes' lot, the bar reset."
+
+[[window]]
+id = "guild-max"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "click:max"]
+differing = 0
+why = "Max: the most, the army's ten Harpies (others kept): 10 and 910."
+
+[[window]]
+id = "guild-bar-right"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "click:bar-right"]
+differing = 0
+why = "The bar's right arrow: one lot."
+
+[[window]]
+id = "guild-bar-left"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "click:max", "click:bar-left"]
+differing = 0
+why = "Max, then the left arrow: nine."
+
+[[window]]
+id = "guild-bar-track"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "click:300,498"]
+differing = 0
+why = "A press in the bar's track: the thumb to the mouse, the amount its tick."
+
+[[window]]
+id = "guild-trade-zero"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "click:trade"]
+differing = 0
+why = "Trade with an amount of 0: nothing."
+
+[[window]]
+id = "guild-trade"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:0", "click:max", "click:trade"]
+differing = 0
+why = "Nine Harpies for three wood: the slot's count 1, both picks cleared, the bargain (163)."
+
+[[window]]
+id = "guild-sold-whole"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:1", "click:take:6", "click:max", "click:trade"]
+differing = 0
+why = "The Beholder sold whole for gold (the army keeps others): its slot emptied, neither drawn nor taking the mouse."
+
+[[window]]
+id = "guild-sold-hover"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:1", "click:take:6", "click:max", "click:trade", "hover:slot:1"]
+pointer = "keep"
+differing = 0
+why = "The emptied slot's place hovered: none."
+
+[[window]]
+id = "guild-rpress-slot"
+situation = "market-guild"
+step = "up"
+inputs = ["rpress:slot:0"]
+differing = 0
+why = "A right press on a slot: the map's creature dialog of the hero's Harpies held at (119, 20), no Dismiss."
+
+[[window]]
+id = "guild-rpress-take"
+situation = "market-guild"
+step = "up"
+inputs = ["rpress:take:6"]
+differing = 0
+why = "A right press on a resource's frame: nothing."
+
+[[window]]
+id = "guild-rpress-trade"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "rpress:trade"]
+differing = 0
+why = "A right press on Trade enabled: nothing."
+
+[[window]]
+id = "guild-press-trade"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "click:max", "press:trade"]
+differing = 0
+why = "Trade held down (enabled)."
+
+[[window]]
+id = "guild-press-max"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "press:max"]
+differing = 0
+why = "Max held down."
+
+[[window]]
+id = "guild-press-disabled"
+situation = "market-guild"
+step = "up"
+inputs = ["press:trade"]
+differing = 0
+why = "Trade disabled pressed: nothing."
+
+[[window]]
+id = "guild-press-ok"
+situation = "market-guild"
+step = "up"
+inputs = ["press:ok"]
+differing = 0
+why = "OK held down."
+
+[[window]]
+id = "guild-leave-ok"
+situation = "market-guild"
+step = "up"
+inputs = ["click:ok"]
+closed = true
+why = "OK: the window closed, nothing traded."
+
+[[window]]
+id = "guild-leave-enter"
+situation = "market-guild"
+step = "up"
+inputs = ["key:enter"]
+closed = true
+why = "Enter: OK's."
+
+[[window]]
+id = "guild-leave-escape"
+situation = "market-guild"
+step = "up"
+inputs = ["key:escape"]
+closed = true
+why = "Escape: OK's."
+
+[[window]]
+id = "guild-trade-closed"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "click:max", "click:trade", "click:ok"]
+closed = true
+why = "Ten Harpies for 910 gold, then OK: Red's gold and the hero's army after (slot 0 empty)."
+
+[[window]]
+id = "guild-sold-closed"
+situation = "market-guild"
+step = "up"
+inputs = ["click:slot:1", "click:take:0", "click:max", "click:trade", "key:escape"]
+closed = true
+why = "The Beholder for a wood, then Escape: the wood and the army after."
+
+[[window]]
+id = "lone-pair"
+situation = "market-lone"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "click:max"]
+differing = 0
+why = "The army's lone stack of five Troglodytes for gold: the most four (one kept), Max 4 and 140."
+
+[[window]]
+id = "lone-wood"
+situation = "market-lone"
+step = "up"
+inputs = ["click:slot:0", "click:take:0", "click:max"]
+differing = 0
+why = "The lone stack for wood at seven a unit: the most 0, Max nothing."
+
+[[window]]
+id = "lone-closed"
+situation = "market-lone"
+step = "up"
+inputs = ["click:slot:0", "click:take:6", "click:max", "click:trade", "key:escape"]
+closed = true
+why = "Four Troglodytes sold for 140 gold, then Escape: one kept."

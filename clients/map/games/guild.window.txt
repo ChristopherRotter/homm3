@@ -1,0 +1,59 @@
+# E24 M6 T6d2 (design-m6 §6.38): a Freelancer's Guild's market window in play, on the market set's
+# `market-guild` situation (Red's Lorelei below a Freelancer's Guild anchored at (12, 9), her army
+# Harpies × 10, a Beholder, Troglodytes × 20): write its map with `h3-map-view situation
+# map/market/market-guild.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/guild.window.txt --map <m>.gz --drawn-cursor`. Up onto the guild: the engine's
+# `Decision::Market` hosted over the map (`Notice::Trade`, screen 4); the Harpies' hint; the
+# Troglodytes given and wood wanted, Max (two lots of seven), Trade: the engine's
+# `MarketAnswer::Sell` (the count after it, the bargain); the Beholder for gold, Max, Trade: sold
+# whole, its slot emptied; the right button held on the Harpies: their creature dialog held, then
+# released; OK: the engine's `Leave`, the treasury on the resource bar. Points at scale 1 (the
+# window at (100, 3)): the slots (174, 168), (257, 168), (340, 168); wood (462, 218), gold (545,
+# 376); Max (360, 539), Trade (438, 539), OK (647, 539).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+shot start
+# Up onto the Freelancer's Guild: its window
+key Up
+wait 1.5
+shot window
+move 174 168
+wait 1
+shot hover
+# The Troglodytes for wood, Max, Trade
+click 340 168
+wait 1
+click 462 218
+wait 1
+shot pair
+click 360 539
+wait 1
+shot max
+click 438 539
+wait 1.5
+shot sold
+# The Beholder for gold, Max, Trade: its slot emptied
+click 257 168
+wait 1
+click 545 376
+wait 1
+click 360 539
+wait 1
+click 438 539
+wait 1.5
+shot whole
+# The Harpies' creature dialog held by the right button
+rdown 174 168
+wait 1.5
+shot held
+rup
+wait 1.5
+shot released
+# OK: left, the treasury on the resource bar
+click 647 539
+wait 1.5
+shot left
+quit

@@ -51,8 +51,8 @@ pub enum Notice {
     /// A University (GAM-DEC-006): since E24 M6 T6b play hosts its dialog in its place
     /// (`Question::window`, `crate::university`), the notice a fallback where it does not lay out.
     University,
-    /// A market (GAM-DEC-011) whose window play does not draw yet: a Black Market's, a
-    /// Freelancer's Guild's (E24 M6 T6d2, T6d3).
+    /// A market (GAM-DEC-011) whose window play does not draw yet: a Black Market's (E24 M6
+    /// T6d3).
     Market,
     /// An Altar of Sacrifice (GAM-DEC-012).
     Altar,
@@ -79,8 +79,9 @@ pub enum Notice {
     /// at the book's close on either and sends no cast.
     World,
     /// A market whose every screen play draws (GAM-DEC-011; E24 M6 T6d1, design-m6 §6.37: a
-    /// Trading Post's, `crate::market::drawn`): play hosts its window in its place
-    /// (`Question::window`, `h3_ui::market`), the notice a fallback where it does not open.
+    /// Trading Post's; since T6d2, §6.38, a Freelancer's Guild's; `crate::market::drawn`): play
+    /// hosts its window in its place (`Question::window`, `h3_ui::market`), the notice a fallback
+    /// where it does not open.
     Trade,
 }
 

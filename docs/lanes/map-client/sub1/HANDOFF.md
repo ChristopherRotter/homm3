@@ -99,9 +99,14 @@ lane HANDOFF's (three sessions).
   engine's lots, the bar counting lots either way; `Notice::Trade` hosted by `crate::market_play`,
   `Notice::Market` left for the Black Market and the Freelancer's Guild; Max drawn with
   `TPMrkB.def`'s frames by name (`batch::FRAMES_BY_NAME`); 47 recordings exact twice,
-  `market.window.txt` exact; design §6.37). **Next: T6d2** (the Freelancer's Guild: screen 4,
-  creatures sold, `MarketAnswer::Sell`), then T6d3 (the Black Market's screen 2 in play, the
-  town's screen 3 recorded for M7).
+  `market.window.txt` exact; design §6.37). **T6d2 done** 2026-12-21 (taken whole by the user:
+  the Freelancer's Guild, screen 4 in `h3_ui::market` (`Screen::Sell`, the hero's army and its
+  lots, kind 0's buttons 16 and 17 for M7's town guild); `h3_map_view::market` with the
+  creatures' numbers (`market::Numbers`); a slot's right press its creature dialog held;
+  `MarketAnswer::Sell` through `crate::market_play` on `Notice::Trade`, `Notice::Market` left for
+  the Black Market; no engine change, no question; 38 recordings exact twice,
+  `guild.window.txt` exact; design §6.38). **Next: T6d3** (the Black Market's screen 2 in play,
+  the town's screen 3 recorded for M7).
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
@@ -111,10 +116,20 @@ lane HANDOFF's (three sessions).
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6d1's **#1734** (`map-client/e24-m6-t6d1`, not `cross-lane`): watch
-  it until it merges, then correct this line (T6c2b's #1733 merged 2026-12-17).
+- **Open pull requests:** T6d2's **#1735** (`map-client/e24-m6-t6d2`, not `cross-lane`): watch it
+  until it merges, then correct this line (T6d1's #1734 merged 2026-12-18).
 
 ## Recent sessions
+
+- **2026-12-20 night to 12-21, M6 T6d2** (from 22:52 to ~01:00). The PC's originals staged
+  first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`);
+  #1734 found merged (`master` d2fa42c); the clients baseline verified there (light gates); Wine
+  set up with the three video archives. **T6d2 taken whole by the user** (three offered: whole,
+  read-drawn-recorded first, whole with T6d3's reading). One worker built it in ~1.8 h (design
+  §6.38, the log's "M6 T6d2"; no question, no stub, no engine change; `master` did not move).
+  Four traps and the lane inbox's View Earth/Air entry (`MCL-STUB-109`, this sub-lane's) taken by
+  the lead. A slip at the start: `git log`, `status` and `branch` in the user's repo folder (no
+  new lock: checked at once; `git status` rewrote `.git/index`).
 
 - **2026-12-17 late to 12-18, M6 T6d1** (from 21:28 to ~09:30 with a night's stop). The PC's
   originals staged first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`,
@@ -137,13 +152,3 @@ lane HANDOFF's (three sessions).
   reading agent confirmed the original's right press with an artifact held; MCL-Q226 answered (a)
   by the user, the test tightened by the lead. A slip at the start: `git log`, `status` and
   `branch` in the user's repo folder (no new lock: checked at once).
-- **2026-12-17 evening, M6 T6c2a** (from 15:57 to ~17:20). The PC's originals staged
-  first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`);
-  #1730 and #1731 found merged (`master` d30eef7, CI green); the clients baseline verified there
-  (light gates); Wine set up with the three video archives. **T6c2 cut by the user** at the
-  guild's button (four offered: T6c2a now, whole, T6c2a with the inbox's right-click reading,
-  the guild first). One worker agent built T6c2a (~51 min, 227 tool uses, no question; design
-  §6.35, the log's "M6 T6c2a"); `master` did not move. Its choices are marked *provisional* in
-  §6.35 (the hire's map and the held screen's cursor not recorded against the original). Three
-  traps into the lane's `TRAPS.md`. A slip at the start: `git log` and `status` in the user's repo
-  folder (no new lock: checked at once).

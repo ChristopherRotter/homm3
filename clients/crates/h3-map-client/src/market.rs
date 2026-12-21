@@ -1,19 +1,23 @@
 //! `market`: the map's Trading Post's window drawn from the engine's view (E24 M6 T6d1,
-//! `docs/epics/E24-design-m6.md` §6.37), for its recordings (`h3map.py market`, the runbook's "The
-//! market"): a situation's map begun by the engine as the creature dialog's
-//! (`crate::creature::begin`), Red's hero stepped one tile onto a Trading Post by the engine's
-//! `MoveHero` (`crate::army::stepped`), then the engine's open market laid out
-//! (`h3_map_view::market::open`, in Red's colours at the window's place), then the inputs in their
-//! order: the mouse over a point or an item (the status line), a click (pressed and released
-//! there), a press and a release apart, the right button pressed and released, Enter and Escape.
+//! `docs/epics/E24-design-m6.md` §6.37; since T6d2 a Freelancer's Guild's, §6.38), for its
+//! recordings (`h3map.py market`, the runbook's "The market"): a situation's map begun by the
+//! engine as the creature dialog's (`crate::creature::begin`), Red's hero stepped one tile onto the
+//! market by the engine's `MoveHero` (`crate::army::stepped`), then the engine's open market laid
+//! out (`h3_map_view::market::open`, in Red's colours at the window's place, the creatures by
+//! their original numbers), then the inputs in their order: the mouse over a point or an item (the
+//! status line), a click (pressed and released there), a press and a release apart, the right
+//! button pressed (on screen 4's slot the creature dialog of the hero's stack held over the
+//! window: `h3_map_view::creature::open` unmodal at (119, 20)) and released, Enter and Escape.
 //! Each input over a point moves the mouse there first.
 //!
 //! The window's answers are the engine's, played in-process: Trade's `MarketAnswer::Trade` or
-//! `Transfer`, OK's `Leave`, each listed (`command <Debug>`, `refused <text>`). Drawn alone on a
-//! black screen, in the original's profile, while it is open: the boxes listed (`box <x> <y>
-//! <width> <height>`), the screen (`screen <n>`), the picks (`picks <given|-> <wanted|->`), the
-//! bar (`amount <amount> <most>`) and the status line (`status <text>`); closed: `answer closed`
-//! and each player's treasury after (`treasury <colour> <seven amounts>`); each player's before the
+//! `Transfer`, `Sell`, OK's `Leave`, each listed (`command <Debug>`, `refused <text>`). Drawn alone
+//! on a black screen, in the original's profile, while it is open: the boxes listed (`box <x> <y>
+//! <width> <height>`: the window's, then the dialog held over it), the screen (`screen <n>`), the
+//! picks (`picks <given|-> <wanted|->`), the bar (`amount <amount> <most>`) and the status line
+//! (`status <text>`); closed: `answer closed`, each player's treasury after (`treasury <colour>
+//! <seven amounts>`) and, for a window with screen 4, the hero's army after by slot (`army` and
+//! seven `<creature>x<count>`, the original's numbers, or `-`); each player's treasury before the
 //! inputs first (`before <colour> <seven amounts>`).
 
 use std::fs;
@@ -21,17 +25,23 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_contracts::PlayerId;
+use h3_formats::lod::LodArchive;
 use h3_game::{Actor, NoopSink};
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::compose::compose;
+use h3_map_view::creature::{self as stack, At, HERO_SCREEN, Sources};
+use h3_map_view::layout::AdventureLayout;
 use h3_map_view::market::{self, After, Answer, Open};
 use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::map::game::{command_to_engine, observe, reject};
-use h3_protocol::wire::game::GameCommand;
+use h3_protocol::wire::game::{GameCommand, MarketScreen};
 use h3_render::Bugs;
 use h3_ui::edit::{self, Scan};
 use h3_ui::market as ui;
+use h3_ui::stats::Memory;
+use h3_ui::text::Catalogue;
 use h3_ui::ui::Item;
+use h3_view::tables::Tables;
 
 use crate::army;
 use crate::creature::{Begun, begin};
@@ -81,8 +91,8 @@ pub struct Options {
 }
 
 /// An item by its name: `trade`, `max`, `ok`, the screens' buttons (`resources`, `transfer`),
-/// `give:<r>` (the left panel's resource), `take:<r>` (screen 0's right panel's), `player:<k>`
-/// (screen 1's recipient), `background`.
+/// `give:<r>` (the left panel's resource), `take:<r>` (screens 0's and 4's right panel's),
+/// `player:<k>` (screen 1's recipient), `slot:<k>` (screen 4's army's slot), `background`.
 fn item(name: &str) -> Option<u16> {
     let indexed = |prefix: &str, first: u16| {
         let k = name
@@ -95,6 +105,7 @@ fn item(name: &str) -> Option<u16> {
     indexed("give:", ui::GIVE)
         .or_else(|| indexed("take:", ui::TAKE))
         .or_else(|| indexed("player:", ui::RECIPIENTS))
+        .or_else(|| indexed("slot:", ui::SLOTS))
         .or(match name {
             "trade" => Some(ui::TRADE),
             "max" => Some(ui::MAX),
@@ -245,10 +256,22 @@ fn point(open: &Open, spot: Spot) -> Result<[i32; 2], String> {
     }
 }
 
-/// Where the window runs: the engine's game and the report's lines.
+/// Where the window runs: the engine's game, the report's lines and what a held creature dialog
+/// is laid out with.
 struct Run<'a> {
     begun: &'a mut Begun,
     lines: Vec<String>,
+    kit: Kit<'a>,
+}
+
+/// What a right press's creature dialog is laid out with: the map client's layout, the battle's
+/// asset tables, the catalogue, the archives and the batch its fonts and pictures go into.
+struct Kit<'a> {
+    layout: &'a AdventureLayout,
+    tables: &'a Tables,
+    catalogue: &'a Catalogue,
+    archives: &'a [LodArchive<'a>],
+    batch: &'a mut Batch,
 }
 
 impl Run<'_> {
@@ -263,6 +286,36 @@ impl Run<'_> {
             self.lines.push(format!("refused {why}"));
         }
         Ok(open.after(&self.begun.view) == After::Closed)
+    }
+
+    /// The creature dialog of `at` (the hero's stack, unmodal at (119, 20) without Dismiss, in
+    /// Red's colours) held over `open`.
+    fn hold(&mut self, open: &mut Open, at: At) -> Result<(), String> {
+        let kit = &mut self.kit;
+        let sources = Sources {
+            manifest: &self.begun.manifest,
+            rules: &self.begun.rules,
+            tables: kit.tables,
+            catalogue: kit.catalogue,
+        };
+        let (sizes, question) = crate::hero::parts(
+            kit.batch,
+            kit.archives,
+            kit.layout,
+            (kit.catalogue, Bugs::Original),
+        )?;
+        let mut memory = Memory::new(Bugs::Original);
+        let dialog = stack::open(
+            &sources,
+            &self.begun.view,
+            (at, false, (false, None)),
+            (&kit.layout.stats, HERO_SCREEN, 0, sizes),
+            question,
+            &mut memory,
+        )
+        .ok_or_else(|| format!("no creature dialog of {at:?}"))?;
+        open.hold(dialog.modal.open.message);
+        Ok(())
     }
 
     /// `command` played by Red in the engine, its view taken again: the engine's refusal as the
@@ -307,7 +360,11 @@ fn play(open: &mut Open, run: &mut Run<'_>, inputs: &[Input]) -> Result<bool, St
                 open.press(at)
             }
             Input::RightPress(spot) => {
-                open.moved(point(open, *spot)?);
+                let at = point(open, *spot)?;
+                open.moved(at);
+                if let Some(held) = open.right_press(at) {
+                    run.hold(open, held)?;
+                }
                 Answer::Nothing
             }
             Input::Release => open.release(),
@@ -339,6 +396,28 @@ fn treasuries(begun: &Begun, word: &str) -> Vec<String> {
         .collect()
 }
 
+/// The hero's army in the engine's game by slot, the creatures by their original numbers
+/// (`numbers`): `army` and seven `<creature>x<count>` or `-`.
+fn army_line(begun: &Begun, numbers: &dyn Fn(u16) -> Option<u16>) -> String {
+    let stacks = (begun.view.adventure.heroes.iter())
+        .find(|h| h.id == begun.hero)
+        .and_then(|h| h.own.as_ref())
+        .map(|own| own.army.clone())
+        .unwrap_or_default();
+    let slots: Vec<String> = (0..7_u8)
+        .map(|slot| {
+            stacks.iter().find(|s| s.slot == slot).map_or_else(
+                || "-".to_string(),
+                |s| {
+                    let number = numbers(s.creature).map_or(-1, i32::from);
+                    format!("{number}x{}", s.count)
+                },
+            )
+        })
+        .collect();
+    format!("army {}", slots.join(" "))
+}
+
 /// A pick as the report writes it.
 fn pick(pick: Option<usize>) -> String {
     pick.map_or_else(|| "-".to_string(), |p| p.to_string())
@@ -355,14 +434,32 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     let lods = files::read_archives(&options.install)?;
     let archives = files::parse_archives(&lods)?;
     let catalogue = crate::texts::catalogue(&options.install, &options.map, &archives)?;
+    let tables = h3_battle_client::assets::load(
+        &options.map.join("../assets"),
+        h3_battle_client::assets::ALL,
+    )?;
+    let keys = begun.manifest.keys.creatures.clone();
+    let numbers = |handle: u16| {
+        let key = keys.get(usize::from(handle))?;
+        tables.creatures.get(key).map(|e| e.original)
+    };
     let mut batch = Batch::default();
     let bugs = Bugs::Original;
-    let mut open = market::open(&catalogue, &begun.view, (&layout.market, 0))
+    let mut open = market::open((&catalogue, &numbers), &begun.view, (&layout.market, 0))
         .ok_or_else(|| format!("no market drawn open: {:?}", begun.view.decision))?;
+    let sells =
+        market::market(&begun.view).is_some_and(|w| w.screens.contains(&MarketScreen::Sell));
     let mut lines = treasuries(&begun, "before");
     let mut run = Run {
         begun: &mut begun,
         lines: Vec::new(),
+        kit: Kit {
+            layout: &layout,
+            tables: &tables,
+            catalogue: &catalogue,
+            archives: &archives,
+            batch: &mut batch,
+        },
     };
     let closed = play(&mut open, &mut run, &options.inputs)?;
     lines.append(&mut run.lines);
@@ -370,6 +467,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
     if closed {
         lines.push("answer closed".into());
         lines.extend(treasuries(&begun, "treasury"));
+        if sells {
+            lines.push(army_line(&begun, &numbers));
+        }
     } else {
         for [x, y, w, h] in open.boxes() {
             lines.push(format!("box {x} {y} {w} {h}"));
@@ -465,6 +565,7 @@ mod tests {
             "transfer",
             "background",
             "take:6",
+            "slot:6",
         ] {
             assert!(spot(name).is_ok(), "{name}");
         }

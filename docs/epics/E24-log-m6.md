@@ -1888,3 +1888,70 @@ of several given and the given units for a lot of one given: each a lot). No que
   and 3, the Black Market; screen 3 recorded from a town for M7), the town's Marketplace (M7's
   T6e), the turn's time's close.
 
+
+### M6 T6d2 — the Freelancer's Guild's market window, read, drawn, recorded and in play (2026-12-20)
+
+On `map-client/e24-m6-t6d2` (`master` d2fa42c; T6d taken whole by the user: the queue's T6 entry).
+One worker agent read, built, recorded, played and checked it; the lead opens the pull request
+and writes the closing docs. No engine change: the view's `MarketWindow` (its `sales` by slot, the
+hero's own army) gives every fact screen 4 shows; the engine's lots are `market_creature_rate`'s,
+the slider counts lots either way (creatures for a lot of one creature, units for a lot of
+several), the most the stack's count less one for the army's lone stack over the lot's creatures
+(the engine's `check_sale`: `MarketError::LastCreature`). No question opened.
+
+- **Read** (design-m6 §6.38; `docs/exe/map.toml`): `market_sell_creatures_create` 0x5E7C80 and
+  `market_sell_creatures_redraw` 0x5EC550 whole, `market_sell_creatures_proc` 0x5EE890 again
+  (its right press: `creature_dialog` 0x4C6C50 held at (119, 20) without Dismiss), its bar's
+  callback and hint (`market_sell_creatures_bar` 0x5E9C60, `market_sell_creatures_hint` 0x5EEBD0,
+  new), `market_creature_rate` 0x5ECE80 again; the hints' Help.txt group
+  (`market_sell_creatures_hints` 0x6A7E98: 624 to 628), the counts' rows
+  (`market_sell_count_rows` 0x68C4C0: 0x200/0x35 sets an item's y), the title's text
+  (`bldgspec_names` 0x6A53D4, row 70 whatever the kind), the vtable 0x643AE8. **Observed:** every
+  reading as read; every recording exact at its first run.
+- **Built** (design-m6 §6.38 "Built", *provisional* where the agent chose): `h3_ui::market`
+  (common, additive: `Screen::Sell`, the army and its lots the host's, `Answer::Sell`,
+  `Open::right_press`, `Open::army`) and its layout `[market]` (`creatures_background`,
+  `portraits`, `slot_frame`); `h3_map_view::market` (the keys `map.market.title.guild`, `.sale`,
+  `.creatures`, `.sale-hint.*`; `Numbers`, `army`; `of` and `open` with the creatures' numbers;
+  the held creature dialog: `right_press`, `hold`); `Notice::Trade` for a guild; play's
+  `crate::market_play` (its `Fixed` with the battle's tables and the manifest, the right press's
+  creature dialog through `crate::hero::parts` and `h3_map_view::creature::open`); the harness's
+  `h3-map-view market` (`slot:<k>`, the held dialog, the `army` line) and `h3map.py market`
+  (`slot:<k>`, the first screen whichever, the held dialog's box, the army compared:
+  `market_army`); the runbook's "The market".
+- **Recorded** (each twice under Wine, every box exact, 0 pixels differing; `clients/map/market/`,
+  two situations `market-guild` and `market-lone`): thirty-eight recordings (design-m6 §6.38
+  "Recorded"), among them the right press's held creature dialog (`guild-rpress-slot`, its box
+  (119, 20, 298, 311)) and six closing ones compared by Red's treasury, each colour's change and
+  the hero's army after (`guild-leave-ok`, `-leave-enter`, `-leave-escape`, `guild-trade-closed`,
+  `guild-sold-closed`, `lone-closed`). Both runs exact from the first (nothing fixed between).
+  **Not recorded:** a town's guild (kind 0, M7), a press and a release apart over two items, a
+  drag of the thumb held, the pointer moved under a held dialog, the turn's time.
+- **Played:** `clients/map/games/guild.window.txt` (`--drawn-cursor`, on `market-guild`'s map):
+  the Harpies' hint, the Troglodytes for wood, Max, Trade (the engine's `Sell` of 2 lots: 14
+  Troglodytes for 2 wood), the Beholder for gold, Max, Trade (`Sell` of 1: the slot emptied), the
+  Harpies' creature dialog held by the right button and released, OK (the engine's `Leave`; the
+  resource bar 22 wood, 20 175 gold; the army 10 Harpies, an empty slot, 6 Troglodytes): **36 of
+  36 frames read back exact, 43 of 43 made afresh the same, 36 of 36 changes the headless loop's**
+  (four commands).
+- **Told:** `sub2/QUEUE.md`'s inbox (for M7's town guild: screen 4's kind-0 parameters, the
+  buttons 16 and 17, the army and lots, `market_play`'s `Fixed`). `MCL-STUB-7` narrowed in
+  `docs/stubs.toml`; the sound ledger's `button_press` row names screen 4.
+- **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: Trade, Max, 16, 17,
+  OK; none for a disabled one); the screen's procedure, redraw, bar, hint and the held creature
+  dialog play none (`scripts/exe.py sounds`: no site there); `exe.py sounds --check` covers all 156
+  sites.
+- **Checks:** the tests of `h3-ui` (290, `market::tests` 13), `h3-map-view` (`tests/market.rs` 6;
+  `notice` and `layout` extended) and `h3-map-client` (the harness's options); coverage 100 % on
+  `h3_ui::market` and `h3_map_view::market` first measured alone; the harness's Python tests (215,
+  `test_h3map` 99: the set's list and the army's comparison); `h3map.py market --drawn` (85 of 85
+  the same) and `drawn` in full (56 situations and every sequence the same, 0 not the same; the
+  scripted ones drawn with the engine's `h3` and `h3-server` built); `verify-once.sh clients --base
+  origin/master`, the full run: `verify-once: clients verified (sandbox) code
+  caa62ea87a0fbb102cf2f0eee321ca524ef883ca on 5758f2cc4c03a872c95343b51bcd020ac2fcd566`;
+  `check-lane` (map-client, not cross-lane); `verify --scope map-client --with-original-data` with
+  no failing step (exit 2 by design); `exe.py check` and `cited` (0 not covered), `exe.py sounds
+  --check` (156 sites).
+- **Left:** design-m6 §6.38's "Left": T6d3 (screens 2 and 3, the Black Market; screen 3 recorded
+  from a town for M7), the town's Marketplace and Freelancer's Guild (M7's T6e), the turn's time's
+  close.

@@ -2580,6 +2580,45 @@ original = [{ at = "HELP:606" }]
 id = "map.market.gift-hint.exit"
 original = [{ at = "HELP:607" }]
 
+# The market's screen 4, the Freelancer's Guild's (E24 M6 T6d2, design-m6 §6.38;
+# `market_sell_creatures_redraw` 0x5EC550 and its hint 0x5EEBD0): the title (BLDGSPEC's row 70,
+# the Stronghold's building 21, whatever the kind), the offer of a pair (the lot's units, their
+# word, the resource's name, the lot's creatures, the creature's singular or plural name), the
+# army's header with the hero's name, the buttons' hints (Help.txt's records 624 to 628).
+[[key]]
+id = "map.market.title.guild"
+original = [{ at = "BLDGSPEC:70" }]
+
+[[key]]
+id = "map.market.sale"
+args = { take = "number", take_unit = "text", wanted = "text", give = "number", creature = "text" }
+original = [{ at = "GENRLTXT:270", printf = ["take", "take_unit", "wanted", "give", "creature"] }]
+
+[[key]]
+id = "map.market.creatures"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:273", printf = ["hero"] }]
+
+[[key]]
+id = "map.market.sale-hint.trade"
+original = [{ at = "HELP:624" }]
+
+[[key]]
+id = "map.market.sale-hint.max"
+original = [{ at = "HELP:625" }]
+
+[[key]]
+id = "map.market.sale-hint.resources"
+original = [{ at = "HELP:626" }]
+
+[[key]]
+id = "map.market.sale-hint.transfer"
+original = [{ at = "HELP:627" }]
+
+[[key]]
+id = "map.market.sale-hint.exit"
+original = [{ at = "HELP:628" }]
+
 # The tavern dialog (E24 M6 T6c1b, design-m6 §6.34; `tavern_dialog` 0x5D7EC0 and its hint
 # `tavern_dialog_hint` 0x5D7920): the title and the heroes' label (JKTEXT's records the static
 # texts of kind 22 give items 1 and 3), the selected offer's description (GENRLTXT 216, the

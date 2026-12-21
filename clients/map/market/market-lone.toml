@@ -1,0 +1,17 @@
+# The map's Freelancer's Guild with an army of one stack (E24 M6 T6d2; docs/epics/E24-design-m6.md
+# §6.38): market-guild's, Lorelei's army five Troglodytes alone (the most keeps one: four for
+# gold, none for wood at seven a wood).
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [11, 10], class = 10, map_army = [[70, 5]] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "avxfgld.def", at = [12, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [11, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

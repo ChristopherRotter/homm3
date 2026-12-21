@@ -101,7 +101,8 @@ pub struct AdventureLayout {
     /// with the town screen's Tavern).
     pub tavern: h3_ui::tavern::TavernLayout,
     /// The market window (E24 M6 T6d1, design-m6 §6.37: `market_window_run` 0x5EA130, its screens
-    /// 0 and 1; shared with the town screen's Marketplace).
+    /// 0 and 1, since E24 M6 T6d2 screen 4, §6.38; shared with the town screen's Marketplace and
+    /// Freelancer's Guild).
     pub market: h3_ui::market::MarketLayout,
     /// The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_create`
     /// 0x5541A0 at 0x401FEA, the adventure dialog's item 38): its box, font, colour and alignment;
@@ -415,7 +416,7 @@ impl AdventureLayout {
             (t.thieves.as_str(), ".DEF"),
             (t.cancel.as_str(), ".DEF"),
         ]);
-        // The market window (E24 M6 T6d1): its screens 0 and 1.
+        // The market window (E24 M6 T6d1): its screens 0 and 1; since T6d2 screen 4's.
         let k = &self.market;
         out.extend([
             (k.resources_background.as_str(), ".PCX"),
@@ -433,6 +434,9 @@ impl AdventureLayout {
             (k.to_transfer.as_str(), ".DEF"),
             (k.to_artifacts.as_str(), ".DEF"),
             (k.to_creatures.as_str(), ".DEF"),
+            (k.creatures_background.as_str(), ".PCX"),
+            (k.portraits.as_str(), ".DEF"),
+            (k.slot_frame.as_str(), ".PCX"),
             (k.ok.as_str(), ".DEF"),
             (k.status.as_str(), ".PCX"),
             (k.bar.def.as_str(), ".DEF"),

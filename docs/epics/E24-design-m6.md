@@ -3179,3 +3179,137 @@ comment); no question opened.
 - **Left:** screen 4 (T6d2: the Freelancer's Guild), screens 2 and 3 (T6d3: the Black Market, a
   town's artifacts sold for M7), the town's Marketplace on the town screen (M7's T6e,
   `sub2/QUEUE.md`'s inbox), the turn's time's close.
+
+## 6.38 The Freelancer's Guild's market window (M6 T6d2, read 2026-12-20)
+
+T6d's second piece (the user took it whole: read, drawn, recorded and in play). Read whole:
+`market_sell_creatures_create` 0x5E7C80, `market_sell_creatures_redraw` 0x5EC550,
+`market_sell_creatures_proc` 0x5EE890 again, its bar's callback `market_sell_creatures_bar`
+0x5E9C60 and its hint `market_sell_creatures_hint` 0x5EEBD0, `market_creature_rate` 0x5ECE80 again;
+the hints' group of `help_text_load` (`market_sell_creatures_hints` 0x6A7E98: Help.txt 624 to 628,
+the group after screen 3's 617 to 621), the counts' rows (`market_sell_count_rows` 0x68C4C0), the
+title's text (`bldgspec_names` row 70), the screen's vtable 0x643AE8 (+0x2C `dialog_right_click`
+0x5FF790 as screens 0 and 1), `creature_dialog` 0x4C6C50's arguments from the procedure. **The
+engine agrees with every rule the window shows:** a lot is `market_creature_rate`'s (one creature
+for `rate` units: the engine's `Lot { give: 1, take: rate }`; `rate` creatures for one unit:
+`Lot { give: rate, take: 1 }`), the slider counts lots either way (creatures in the first case,
+units in the second: `MarketAnswer::Sell { slot, take, lots }`), its most the stack's count less
+one when the army has one stack, over the lot's creatures (the engine's `check_sale`: lots × give
+at most the count, the lone stack never sold whole: `MarketError::LastCreature`); the view gives
+the lots by slot (`MarketWindow::sales`) and the army (the hero's own), the client draws the most
+as T6d1's. No question opened.
+
+- **The window** (screen 4, at (100, 3), 601 × 593 with a shadow, as §6.37's): items in the
+  executable's order: 0 `TPMrkCrS.pcx`; 1 the title (0, 15, 601, 30) `bigfont.fnt` colour 7
+  centred; 2 the trader's words (319, 47, 250, 77) `smalfont.fnt` colour 1 centred both ways; 11
+  the wanted resource's picture `resource.def` (429, 457); **10 the given creature's portrait
+  `twcrport.def` 58 × 64 (128, 450)**; 4 the given count (124, 518) and 12 the units (411, 497), 66
+  × 20; 14 the army's header (28, 93) and 15 the right panel's (317, 139), 257 × 20; 5 **Trade**
+  `TPMrkB.def` (306, 520); **16 `TPMrkBu5.def` (515, 451) to screen 0 and 17 `TPMrkBu1.def` (18,
+  521) to screen 1**; 7 **Max** `TPMrkBu6.def` (228, 520) (its frames `TPMrkB.def`'s by name, as
+  §6.37's); 35 to 41 the slots' counts 66 × 20 (created at screen 0's places, x 41, 124, 207; the
+  redraw sets their y, below); 42 to 48, 77 to 83 and 63 to 69 screen 0's right panel (the
+  resources' pictures, their rates, their frames `TPMrkSe1.pcx`) at its places; **132 to 138 the
+  slots' portraits `twcrport.def` 58 × 64** at x 45, 128, 211 and y 123, 221 (the seventh (128,
+  319)), **139 to 145 their frames `TPMrkSe4.pcx` 72 × 90**, 7 left and 3 above; 6 the bar (§6.37's:
+  (231, 490), 137 × 16, eleven ticks, not blue, no page, no keys; its callback 0x5E9C60); 146
+  `StatBar.pcx` and 147 the status line (8, 568, 585, 18); OK 0x7802 `iOk6432.def` (515, 520)
+  with Enter and Escape. No buttons 18 to 20; no kingdom's panel (no treasury shows).
+- **The redraw** (each pick, the bar's report, Max, Trade, a screen's button; at the opening
+  without the show): item 2 **GENRLTXT 270** with a pair ("…%d %s of %s for %d %s.": the units a
+  lot gives, their word 161 above 1 else 162, the resource's name, the creatures it takes, the
+  creature's **singular name for one and its plural for more**, the records' +0x14 and +0x18),
+  else 163 after a trade, 164 before (§6.37's); 1 the title **BLDGSPEC's row 70 (the Stronghold's
+  building 21: "Freelancer's Guild") whatever the kind** (a town's guild too); 14 **GENRLTXT 273
+  with the hero's name** ("%s's Creatures"); 15 GENRLTXT 169. **A pair** (a slot and a resource):
+  Trade, Max, items 4, 11, 12 and 10 shown and enabled, the bar enabled; 10 the slot's creature +
+  2, 4 the creatures (the lots × the lot's creatures), 11 the resource, 12 the units (the lots × the
+  lot's units). **No pair:** Trade and Max disabled, 4, 11, 12 and 10 hidden, the bar's value 0
+  and disabled (§6.37's). **Kind 3 hides 16 to 19** (a town's, kind 0, keeps 16 and 17 as created).
+  **Each slot:** its frame hidden and inert, then a count of 0 hides its portrait and count (inert:
+  an empty slot neither shows nor takes the mouse); else the frame takes the mouse, the portrait
+  (the creature + 2) and the count shown, the count's y **`market_sell_count_rows`' 191, 191, 191,
+  289, 289, 289, 387** (0x200/0x35, the item's +0x1A); the frame drawn around the given slot
+  alone. **Each resource:** its picture, frame and rate shown, the rate empty without a slot, else
+  the lot's ("%d" of the units for a lot of one creature, "1/%d" of the creatures else, a rate of 1
+  "1"; **no "n/a"**); the frame drawn around the wanted alone.
+- **The picks** (0x200/0xC: at the press, no sample): a slot's frame (139 to 145, a slot with a
+  creature) the given slot, a resource's frame (63 to 69) the wanted; the same again nothing;
+  with both the lot and the most (`market_creature_rate`: the most the count less one when
+  `army_stack_count` is 1, over the lot's creatures), the bar reset to most + 1 ticks, the amount 0.
+- **The bar, Max and Trade** (§6.37's): the bar's value the amount (0x5E9C60); Max the most;
+  Trade with an amount of 0 nothing, else the sale (the slot less the lots × creatures, the current
+  player's treasury plus the lots × units), **a slot sold to 0 emptied** (its creature −1: hidden
+  at the redraw), both picks cleared, the trade's flag set (163), the window open.
+- **The screens' buttons** (16, 17 at kind 0): the picks and the flag cleared, the dialog ended
+  with screen 0 or 1 (§6.37's).
+- **The hover** (type 4 on entering another item than the dialog's +0x64, 0x5EEBD0): Trade's,
+  Max's, 16's, 17's and OK's hints (Help.txt 624 to 628), a resource's frame its name, **a slot's
+  frame its creature's plural**; any other item (an empty slot's place: the background) and off
+  the window none; the line drawn and shown at once (§6.37's).
+- **The right button:** 0x200/0xE (`dialog_area_message`: a right press inside a picture taking
+  the mouse) on a slot's frame calls **`creature_dialog` with the hero's army and slot, no town, at
+  (119, 20), no Dismiss and its right-click flag: the map's creature dialog held while the button
+  is** (`dialog_show_held`; the hero screen's, `h3_ui::stats` `Form::Map`, in the hero's owner's
+  colours); any other item nothing (`dialog_right_click` with no text).
+- **Keys:** OK's Enter and Escape; none else.
+- **The press sample** (`button_press`'s `button.wav`): Trade's, Max's, 16's, 17's and OK's as each
+  goes down; none for a disabled one, a pick, the bar or a right press.
+- **Sounds:** `button.wav` at each DEF button's down (`button_press` 0x4568B8: Trade, Max, 16, 17,
+  OK; none for a disabled one), the ledger's row built (`h3_ui::press` through
+  `h3_ui::market::Open::sounds`); the screen's procedure, redraw, bar and hint play nothing, nor
+  `creature_dialog`'s held form (`scripts/exe.py sounds`: no site in them).
+- **Seen** (the recordings): every reading above as read; **every recording exact at its first
+  run** (nothing to fix): the counts at `market_sell_count_rows`' y; the slots' portraits at the
+  creature + 2; an empty slot neither drawn nor hinted (its place the background's); the rates the
+  given slot's lots and none without one; the offer's singular for one creature and plural for
+  more; the held creature dialog over the window at (119, 20), 298 × 311, the Harpies' with
+  Lorelei's specialty, the window's status line keeping the slot's hint under it; a stack sold
+  whole hidden at once; the lone stack's most one less.
+- **Recorded** (`h3map.py market`, `clients/map/market/`, each twice, every box exact, 0 pixels
+  differing): two situations, `market-guild` (Red's Lorelei below a Freelancer's Guild at Normal's
+  start, Harpies × 10, a Beholder, Troglodytes × 20) and `market-lone` (five Troglodytes alone).
+  Thirty-eight recordings: `guild-open`; the hovers `guild-hover-slot`, `-empty`, `-take`,
+  `-trade`, `-max`, `-ok`, `-bar`, `-off`, `-trade-on`; the picks `guild-given`, `-wanted`,
+  `-pair`, `-pair-units`, `-pair-again`; the bar `guild-max`, `-bar-right`, `-bar-left`,
+  `-bar-track`; `guild-trade-zero`, `guild-trade`, `guild-sold-whole`, `guild-sold-hover`; the
+  right presses `guild-rpress-slot` (the creature dialog held), `-rpress-take`, `-rpress-trade`;
+  the presses `guild-press-trade`, `-press-max`, `-press-disabled`, `-press-ok`; `lone-pair`,
+  `lone-wood`; six closing ones compared by Red's treasury after, each colour's change and the
+  hero's army after (`army`): `guild-leave-ok`, `-leave-enter`, `-leave-escape`,
+  `guild-trade-closed` (ten Harpies for 910 gold), `guild-sold-closed` (the Beholder for a wood),
+  `lone-closed` (four Troglodytes for 140 gold, one kept).
+- **Not recorded:** a town's guild (kind 0: its buttons 16 and 17, M7's town screen; the screen
+  switch is the same code as §6.37's), a press and a release apart over two items, a drag of the
+  thumb held, the pointer moved while the creature dialog is held, a right press on the given
+  creature's portrait (item 10, its 0x200/0xE ignored), the turn's time expiring with the window
+  open.
+- **Built** (E24 M6 T6d2, *provisional* where the agent chose): **`h3_ui::market`** (common,
+  additive): `Screen::Sell` (4; `buttons` 16 and 17), the ids `PORTRAIT`, `SLOT_PORTRAITS`,
+  `SLOTS`, `ARMY_SLOTS`, `Stack`, `Market::army` and `sales` (by slot and resource),
+  `Texts::guild`, `creatures`, `sales` and `plurals`, the layout's `creatures_background`,
+  `portraits` and `slot_frame` (`[market]`), `layout` of screen 4 (the counts laid at the redraw's
+  rows), `Open::right_press` (the slot a right press holds), `Open::army` (the army after a sale),
+  `Answer::Sell`; a pair without a lot takes `Lot::ONE` and a most of 0 (*provisional*: the
+  engine lists a lot for every stack of a creature with a cost). **`h3_map_view::market`**: the
+  keys `map.market.title.guild` (BLDGSPEC 70), `.sale` (GENRLTXT 270), `.creatures` (273),
+  `.sale-hint.*` (Help.txt 624 to 628); `Numbers` (a creature handle's original number: the
+  battle's asset tables through the manifest), `army`, `of` and `open` with `(catalogue, numbers)`,
+  `screen(MarketScreen::Sell)`; `Open::right_press`, `hold`, `holds` (the creature dialog laid out
+  by the host, `crate::creature::open` unmodal at `HERO_SCREEN` in the viewer's colours: the hero
+  screen's held one), the window taking no other input while it is held (`popup_run_held`'s own
+  loop), `draws` and `boxes` with it; `after` giving the window the army the view tells. A
+  stack whose creature has no original number is left out of the army (*provisional*).
+  `h3-map-view market` (the harness's ours: `slot:<k>`, the right press's held dialog, the `army`
+  line at a guild's close); `h3map.py market` (`slot:<k>`, the first screen whichever, a held
+  dialog the topmost box, the army compared, `market_army`).
+- **In play** (`MCL-STUB-7` narrowed): a Freelancer's Guild's `Decision::Market` (screens `[Sell]`:
+  `drawn`) is hosted over the map as the Trading Post's (`Notice::Trade`, `crate::market_play`):
+  Trade the session's `MarketAnswer::Sell` (the window given the view after it: the army and the
+  treasury, the picks cleared), a slot's right press the creature dialog held (play's
+  `Key::RightButton`, `market_play::Market::hold`: `crate::hero::parts` and
+  `h3_map_view::creature::open`; its `Fixed` now with the battle's tables and the manifest), OK,
+  Enter and Escape its `Leave`; a Black Market's keeps `Notice::Market`.
+- **Left:** screens 2 and 3 (T6d3: the Black Market, a town's artifacts sold for M7), the town's
+  Marketplace and Freelancer's Guild on the town screen (M7's T6e, `sub2/QUEUE.md`'s inbox), the
+  turn's time's close.

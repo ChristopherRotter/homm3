@@ -192,15 +192,17 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       `CHANGED`, `new`; `--record` and `--drawn` as recruit's. <dir> defaults to
       clients/out/university.
   h3map.py market [--only <id>] [--out <dir>] [--record] [--drawn]
-      the map's Trading Post's window (E24 M6 T6d1; clients/map/market/set.toml; the runbook's
-      "The market"): each recording's situation staged, Red's one hero stepped by the arrow key
-      onto the post, the clock frozen at the window's screen 0, then the entry's inputs
-      (`h3-map-view market`'s: hover, click, press, rpress, release, rrelease, key; a point from
-      the window's corner, an item's name, `give:<r>`, `take:<r>`, `player:<k>`, `bar-left`,
-      `bar-right`), the frozen clock stepped after each, the pointer parked or kept. Open: the
-      screen compared inside the box with ours (the cursor's square masked when kept); closed:
-      Red's treasury after and each colour's change. `ok`, `CHANGED`, `new`; `--record` and
-      `--drawn` as recruit's. <dir> defaults to clients/out/market.
+      the map's Trading Post's window (E24 M6 T6d1) and Freelancer's Guild's (T6d2;
+      clients/map/market/set.toml; the runbook's "The market"): each recording's situation
+      staged, Red's one hero stepped by the arrow key onto the market, the clock frozen at the
+      window's first screen, then the entry's inputs (`h3-map-view market`'s: hover, click,
+      press, rpress, release, rrelease, key; a point from the window's corner, an item's name,
+      `give:<r>`, `take:<r>`, `player:<k>`, `slot:<k>`, `bar-left`, `bar-right`), the frozen
+      clock stepped after each, the pointer parked or kept. Open: the screen compared inside the
+      boxes with ours (the cursor's square masked when kept; a held creature dialog's box last);
+      closed: Red's treasury after, each colour's change and at a guild the hero's army. `ok`,
+      `CHANGED`, `new`; `--record` and `--drawn` as recruit's. <dir> defaults to
+      clients/out/market.
   h3map.py tavern [--only <id>] [--out <dir>] [--record] [--drawn]
       the map's tavern dialog (E24 M6 T6c1b; clients/map/tavern/set.toml; the runbook's "The
       tavern"): each recording's situation staged, the engine's two offers (ours' first lines)
@@ -6406,16 +6408,17 @@ def run_university(rest):
     return 1 if failed else 0
 
 # The market window of a map Trading Post (E24 M6 T6d1, `map-client-sub1`; docs/epics/
-# E24-design-m6.md §6.37; the runbook's "The market"): its recordings' list and situations, the
-# digests of ours, the captures' folder (local).
+# E24-design-m6.md §6.37; the runbook's "The market"), since E24 M6 T6d2 a Freelancer's Guild's
+# (§6.38): its recordings' list and situations, the digests of ours, the captures' folder (local).
 MARKET = CLIENTS / "map/market"
 OUT_MARKET = CLIENTS / "out/market"
 # Its items by the inputs' names (h3-map-view market's): Trade, Max, OK, the screens' buttons, the
-# background; `give:<r>` the left panel's frame of resource r, `take:<r>` screen 0's right one's,
-# `player:<k>` screen 1's recipient k; `bar-left` and `bar-right` the bar's arrows.
+# background; `give:<r>` the left panel's frame of resource r, `take:<r>` screens 0's and 4's
+# right one's, `player:<k>` screen 1's recipient k, `slot:<k>` screen 4's slot k (T6d2);
+# `bar-left` and `bar-right` the bar's arrows.
 MARKET_ITEMS_BY_NAME = {"trade": 5, "max": 7, "ok": 0x7802, "resources": 16, "transfer": 17,
                         "background": 0}
-MARKET_INDEXED = {"give": 28, "take": 63, "player": 70}
+MARKET_INDEXED = {"give": 28, "take": 63, "player": 70, "slot": 139}
 MARKET_KEY_NAMES = {"id", "situation", "step", "inputs", "pointer", "differing", "closed",
                     "why"}
 
@@ -6444,9 +6447,9 @@ def market_entries(only=None):
 
 def market_point(mem, corner, spot):
     """The screen's point of an input's `spot` in the original's market window at `corner`: an
-    item's centre by name, a panel's or a recipient's frame by `give:<r>`, `take:<r>`,
-    `player:<k>`, the bar's arrows (`bar-left`, `bar-right`: 8 in from its ends), or `x,y` from
-    the window's corner."""
+    item's centre by name, a panel's, a recipient's or a slot's frame by `give:<r>`, `take:<r>`,
+    `player:<k>`, `slot:<k>`, the bar's arrows (`bar-left`, `bar-right`: 8 in from its ends), or
+    `x,y` from the window's corner."""
     if spot in MARKET_ITEMS_BY_NAME:
         return h3adv.item_centre(mem, MARKET_ITEMS_BY_NAME[spot])
     name, _, index = spot.partition(":")
@@ -6465,13 +6468,21 @@ def market_treasuries(mem, colours):
     return {c: " ".join(str(v) for v in mem.player(c)["resources"].values()) for c in colours}
 
 
+def market_army(mem, hero):
+    """The original's hero `hero`'s army (its record's index) as ours' `army` line writes it:
+    seven `<creature>x<count>` or `-` (E24 M6 T6d2)."""
+    slots = mem.hero(hero)["slots"]
+    return " ".join("-" if t < 0 else f"{t}x{c}" for t, c in slots)
+
+
 def market_capture(entry, out, colours):
     """One recording (E24 M6 T6d1): the situation staged, Red's one hero stepped by the arrow key
-    onto the Trading Post, the clock frozen once its window shows (screen 0's dialog), the
+    onto the market, the clock frozen once its window shows (its first screen's dialog), the
     pointer parked; each input given and the frozen clock stepped after it. Returns the screen
-    (dumped, `market.xwd`), the topmost box (None once closed), the pointer kept over it (None
-    when parked), `colours`' treasuries before the inputs and once closed after them, and the
-    window's corner."""
+    (dumped, `market.xwd`), the topmost box (None once closed: a right press's held dialog's
+    while it is held, T6d2), the pointer kept over it (None when parked), `colours`' treasuries
+    before the inputs and once closed after them (with the hero's army after, `army`, at a window
+    of screen 4), and the window's corner."""
     game, mem, _, _ = stage(MARKET / f"{entry['situation']}.toml", out)
     buttons = []
     try:
@@ -6480,12 +6491,13 @@ def market_capture(entry, out, colours):
             raise ValueError(f"{entry['id']}: Red has {len(player['heroes'])} heroes, not one")
         game.move(*CREATURE_PARK)
         game.key(ARMY_STEPS[entry["step"]], 0.5)
-        h3adv.wait_for(lambda: (mem.market() or {}).get("shown") == 0,
+        h3adv.wait_for(lambda: (mem.market() or {}).get("shown") is not None,
                        lambda: f"{entry['id']}: the market ({mem.dialog()})", limit=15.0)
         time.sleep(0.5)
         game.clock("freeze")
         creature_settle(game)
         corner = mem.dialog()["box"][:2]
+        opened = mem.market()
         before = market_treasuries(mem, colours)
         pointer = None
         for step in entry.get("inputs", []):
@@ -6517,7 +6529,10 @@ def market_capture(entry, out, colours):
             if mem.market() is not None:
                 raise RuntimeError(f"{entry['id']}: the market did not close ({top})")
             after = market_treasuries(mem, colours)
-        elif mem.market() is None:
+            if opened["shown"] == 4:
+                after["army"] = market_army(mem, opened["hero"])
+        elif mem.market() is None and "3" not in buttons:
+            # A right press's held dialog is the topmost while it is held (T6d2).
             raise RuntimeError(f"{entry['id']}: the market closed")
         cap = game.settled()
         game.dump(out / "market.xwd")
@@ -6548,24 +6563,28 @@ def market_ours(entry, corner, png):
 
 
 def market_lines(lines, word):
-    """Ours' treasuries of `word` (`before` or `treasury`): `<seven amounts>` by colour."""
+    """Ours' treasuries of `word` (`before` or `treasury`): `<seven amounts>` by colour; with
+    `treasury` and an `army` line (T6d2), the hero's army after as `army`."""
     found = {}
     for line in lines:
         parts = line.split()
         if parts[:1] == [word] and len(parts) == 9:
             found[int(parts[1])] = " ".join(parts[2:])
+        if word == "treasury" and parts[:1] == ["army"]:
+            found["army"] = " ".join(parts[1:])
     return found
 
 
 def market_delta(before, after):
-    """`after` less `before`, each `<seven amounts>` by colour, as lists."""
+    """`after` less `before`, each `<seven amounts>` by colour, as lists (the army left out)."""
     return {c: [int(a) - int(b) for a, b in zip(after[c].split(), before[c].split())]
-            for c in after}
+            for c in after if c != "army"}
 
 
 def market_lines_digest(lines):
-    """The digest of ours once closed: its before and treasury lines, in order."""
-    text = "\n".join(line for line in lines if line.startswith(("before ", "treasury ")))
+    """The digest of ours once closed: its before, treasury and (T6d2) army lines, in order."""
+    text = "\n".join(line for line in lines
+                     if line.startswith(("before ", "treasury ", "army ")))
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
@@ -6647,9 +6666,11 @@ def drawn_market(base, record):
 def market_closed(e, lines, before, after):
     """A closing recording's verdict: Red's treasury after the same as ours, each other colour's
     change the same as ours (a computer's start is the difficulty's, the original's and ours
-    alike or not: the change is the market's)."""
+    alike or not: the change is the market's); since T6d2 the hero's army after the same as ours
+    at a window of screen 4."""
     ours_before, ours_after = market_lines(lines, "before"), market_lines(lines, "treasury")
     same = (set(ours_after) == set(after) and ours_after.get(0) == after.get(0)
+            and ours_after.get("army") == after.get("army")
             and market_delta(ours_before, ours_after) == market_delta(before, after))
     print(f"{e['id']}: the treasuries before {before} after {after} (ours before {ours_before} "
           f"after {ours_after}), {lines}", flush=True)

@@ -401,6 +401,9 @@ to_resources = "TPMrkBu5.def"
 to_transfer = "TPMrkBu1.def"
 to_artifacts = "TPMrkBu2.def"
 to_creatures = "TPMrkBu4.def"
+creatures_background = "TPMrkCrS.pcx"
+portraits = "twcrport.def"
+slot_frame = "TPMrkSe4.pcx"
 ok = "iOk6432.def"
 status = "StatBar.pcx"
 bar = { id = 6, at = [231, 490], size = [137, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
@@ -540,10 +543,13 @@ fn loads_a_layout_and_places_its_tiles() {
             "TPMRKBU4.DEF",
             "TPMRKBU5.DEF",
             "TPMRKBU6.DEF",
+            // Since E24 M6 T6d2 the market's screen 4's.
+            "TPMRKCRS.PCX",
             "TPMRKPTS.PCX",
             "TPMRKRES.PCX",
             "TPMRKSE1.PCX",
             "TPMRKSE2.PCX",
+            "TPMRKSE4.PCX",
             "TPSHIP.PCX",
             "TPSHIPBK.PCX",
             // Since E24 M6 T6c1b the tavern dialog's.
@@ -553,6 +559,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "TPTAVERN.PCX",
             "TPTAVROL.PCX",
             "TPTAVSEL.PCX",
+            "TWCRPORT.DEF",
             "UNIVBLDG.PCX",
             "UNIVCOLR.DEF",
             "UNIVERS1.PCX",
