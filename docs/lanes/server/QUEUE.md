@@ -8,6 +8,15 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-21 (the map-client lane, E24 M8 T7b2b, `map-client/e24-m8-t7b2b`, **#@@PR@@**, `cross-lane`
+  with the user's consent; **changed in your crates, for your review; nothing to build**): Begin on
+  the wire (design-m8 §8.44), **protocol v151**. `h3-protocol`: `SetupBegin`, five refusals,
+  `GoodbyeReason::NoColour`, `SetupView::beginning`, the setup core's `begin`, `begun` and `resume`,
+  `Lobby::begin_setup`. `h3-server`: an upload has a purpose (`upload::Purpose`), the setup's
+  thread judges the file and turns into the whole game's (`whole::Prepared::run`, which
+  `Hosting::host` now calls with nobody bound: the first seats may come with the thread),
+  `registry::begin_setup`, `ToGame::Begin` and `File` (a battle and a whole game answer
+  `NoSuchGame`). `docs/06-security.md`'s lines in #@@SHARED@@.
 - 2026-12-21 (the map-client lane, E24 M8 T7b2a, `map-client/e24-m8-t7b2a`, **#1747**, `cross-lane`
   with the user's consent; **changed in your crate, for your review; nothing to build**): a game
   in setup begun, off the wire (design-m8 §8.43; protocol v150 stays). `h3-server`:

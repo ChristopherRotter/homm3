@@ -45,7 +45,7 @@ the user at its start (2026-12-05): T1a (the inventory, design §8.2) done with 
 accepted the same day) in one docs pull request; T1b (kept whole by the user) done 2026-12-06; T2b done 2026-12-07 (T2b1, T2b2, T2b3a, T2b3b1 2026-12-06, T2b3b2 and T2b3c 2026-12-07; its entry in `QUEUE-ARCHIVE.md`); T2c cut in three by the user at its start (2026-12-07): T2c1 done 2026-12-07 (its entry in `QUEUE-ARCHIVE.md`); T2c2 cut in two by the user at its start (2026-12-08): T2c2a done 2026-12-08, T2c2b (kept whole by the user) done 2026-12-08 (their entries in `QUEUE-ARCHIVE.md`); T2c3 cut in two by the user at its start (2026-12-08): T2c3a done 2026-12-08 (its entry in `QUEUE-ARCHIVE.md`), T2c3b (kept whole by the user) done 2026-12-08: **T2c done** (T2c's entry in `QUEUE-ARCHIVE.md`). T3 (the wire's gaps) cut in five by the user at its start (2026-12-08; design-m8 §8.11): T3a (the decision views, the session's `GameDecision`) done 2026-12-08; T3b (the map's texts and a guards' question's first stack, kept whole by the user) done 2026-12-08; T3c (a hero's facts, kept whole by the user, the session's `GameFacts`) done 2026-12-08; T3d (an own hero's army, kept whole by the user, the session's `GameArmies`) done 2026-12-09; T3e cut by the user at its start (2026-12-09): T3e1 (an own hero's details, the session's `GameDetails`; `Told::Ended` retired) done 2026-12-09, `SRV-STUB-10` deferred until a view needs it: **T3 done**; T4 (a headless client of a whole game) cut in three by the user at its start (2026-12-09; below): T4a done 2026-12-09, T4b and T4c (each kept whole by the user) done 2026-12-09: **T4 done** (its entry in `QUEUE-ARCHIVE.md`); T5 (the window's live play) cut in three by the user at its start (2026-12-09; below): T5a done 2026-12-09 (its entry in `QUEUE-ARCHIVE.md`), T5b cut in two by the user at its start (2026-12-10; below): T5b1 done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), the user's addition T5b3 (kept whole by the user at its start) done 2026-12-10 (its entry in `QUEUE-ARCHIVE.md`), T5b2 cut in three by the user at its start (2026-12-10; below): T5b2b and T5b2a done 2026-12-10 (their entries in `QUEUE-ARCHIVE.md`), T5b2c cut in four by the user at its start (2026-12-10; below): T5b2c1 and T5b2c2 (kept whole by the user) done 2026-12-10, T5b2c3 cut in three by the user at its start (2026-12-10; below): T5b2c3a done 2026-12-10, T5b2c3b and T5b2c3c (each kept whole by the user) done 2026-12-11: T5b2c3 done; T5b2c4 cut in two by the user at its start (2026-12-14): T5b2c4a done 2026-12-14, T5b2c4b (kept whole by the user) done 2026-12-14: T5b done (its entry in `QUEUE-ARCHIVE.md`); T5c cut in three by the user at its start (2026-12-14; below): T5c1 done 2026-12-14, T5c2 (kept whole by the user) done 2026-12-15, the agent's addition T5c's check done 2026-12-15, T5c3 (kept whole by the user) done 2026-12-15: **T5 done** (its entry in `QUEUE-ARCHIVE.md`); T6 (battles over the wire) cut in three by the user at its start (2026-12-15; below): T6a done 2026-12-15, T6b cut in three by the user at its start (2026-12-15; below): T6b1 done 2026-12-15, T6b2 done 2026-12-15, T6b3 done 2026-12-16: **T6b done**; T6c (kept whole by the user) done 2026-12-17: **T6 done** (its entry in `QUEUE-ARCHIVE.md`). Its inbox stays the lane's one inbox: an entry for M6's or M7's screens
 is that sub-lane's to take.
 
-### E24 M8 T7 — the entry (next: T7b2b)
+### E24 M8 T7 — the entry (next: T7b3)
 
 The epic's M8 section: Host, Join, Search and the network scenario screen read and recorded under
 Wine, then built against the server. **Cut in five by the user at its start (2026-12-21), kept as
@@ -65,21 +65,19 @@ M8's T7** (not a milestone of its own):
     built", the log's "M8 T7b1"): the setup's wire, its pure core `h3_protocol::setup` and the
     server's thread, Begin aside; the list and the selected map's heroes come in pieces (the
     frame bound).
-  - **T7b2** Begin on the server, **cut in two by the user (2026-12-21), by layer:**
+  - **T7b2 done** 2026-12-21: Begin on the server, **cut in two by the user, by layer:**
     - **T7b2a done** 2026-12-21 (`cross-lane` server; no wire change; design-m8 §8.43, the log's
       "M8 T7b2a"): the selected file checked against the summary the guests saw (MCL-Q113 (a)),
       the records made the engine's `GameSetup`, the game journaled, restored and archived with
       its choices.
-    - **T7b2b (next)** Begin on the wire (§8.43's "Left to T7b2b"): the host's request and its
-      conditions (GENRLTXT 530, 531, 83), the selected file uploaded through `UploadMap`'s pieces
-      from the setup's host, `registry::begin_host_map` called with the setup's `Choices`, the
-      lobby's entry and the setup's thread (`Bound`) turned into the whole game's with each
-      coloured slot seated (`GameJoined`, its token, `GameSnapshot`), a slot with no colour told
-      and closed (525), a refusal for another map's file.
-  - **T7b3** the headless client through it: `connect --host <name> --map <file>` and `connect
+    - **T7b2b done** 2026-12-21 (`cross-lane` server; protocol v151; design-m8 §8.44, the log's
+      "M8 T7b2b"): the host's `SetupBegin` and its conditions, the file uploaded while the setup
+      holds still, the setup turned into the whole game with each coloured slot seated.
+  - **T7b3 (next)** the headless client through it: `connect --host <name> --map <file>` and `connect
     --join <game>` with the choices by flags (`--town`, `--hero`, `--bonus`; the host's
     `--colour`, `--difficulty`, `--duration`, `--begin-when <n>`), loopback tests of each
-    request's refusal, a runner of two headless seats through the setup to day 2.
+    request's refusal, a runner of two headless seats through the setup to day 2. The server's
+    test client has `begin_setup` (§8.44's order of the messages: "For the clients").
 - **T7c** the shell's stage 2 against the server (`cross-lane` client: `h3-view`, `h3-client`;
   `CLT-STUB-6` narrowed): TCP/IP's stage 2 (item 126 the server's address, the rows the server's
   games in setup by `muGstat`, the refresh each second, the selection by the game's id: MCL-Q116),

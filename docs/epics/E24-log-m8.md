@@ -1647,3 +1647,23 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   check-lane, by design); after merging `master` a01932e: h3-server's tests, `check-lane
   --cross-lane`, check-docs, `cargo check --workspace --all-targets`. The clients' workspace is untouched.
 - **Next:** T7b2b (Begin on the wire), then T7b3.
+
+### M8 T7b2b — Begin on the wire (2026-12-21)
+
+- **The start:** `master` 26e30ee (#1747, T7b2a, merged). Kept whole by the session (about T7b2a's
+  size; a half would have left a request that starts nothing). Built by the session itself; the
+  `cross-lane` server consent as for T7b.
+- **Built** (**protocol v151**; design-m8 §8.44): `h3-protocol`: `ClientMessage::SetupBegin`,
+  `SetupCause::Beginning`, `SetupView::beginning`, the refusals `SetupBeginning`, `NoSelection`,
+  `NoColour`, `TooFewPlayers`, `OtherMap`, `GoodbyeReason::NoColour`; `Setup::begin`, `begins`,
+  `begun`, `resume`; `Lobby::begin_setup`, `origin`. `h3-server`: `upload::Purpose`, `Link::begin_setup`,
+  `ToGame::Begin` and `File`, the setup's thread judging the file, `registry::begin_setup`,
+  `whole::Prepared::run` from a `Bound` with its seats; the test client's `begin_setup`.
+- **Read again:** `scenario_begin_tail` 0x58BFC0 for which text is which: 530 no map, 531 the
+  local record without a colour, 83 fewer than two placed (its map entry had it so).
+- **Tests:** `h3-protocol`'s `tests::setup` (the conditions, the setup held, the host's leaving) and
+  `tests::lobby`; `h3-server`'s `tests::setup_begin` (over the wire: every refusal, another map's
+  file, the game seated, journaled and played on the setup's connections, a seat re-taken by its
+  token and by its account; the upload's time, a guest's and the host's leaving).
+- **Checks:** @@CHECKS@@
+- **Next:** T7b3 (the headless client).
