@@ -848,8 +848,9 @@ fn message(items: Vec<Item>, (place, player): ([i32; 2], u8)) -> MessageBox {
 
 /// The window's `screen` at `place` laid out as the executable builds it (`market_resources_create`
 /// 0x5DF5F0, `market_transfer_create` 0x5E16C0, `market_buy_artifact_create` 0x5E3730,
-/// `market_sell_creatures_create` 0x5E7C80: the items in their order, the bar an area in its place
-/// (screen 2 has none, nor Max); screen 4's counts at the rows its redraw sets),
+/// `market_sell_artifact_create` 0x5E5730 (screen 3's own layout), `market_sell_creatures_create`
+/// 0x5E7C80: the items in their order, the bar an area in its place (screens 2 and 3 have none, nor
+/// Max); screen 4's counts at the rows its redraw sets),
 /// its background in the colours of `player` (the viewing player's), nothing picked: the items'
 /// states as the redraw leaves them for [`Open`].
 #[must_use]
@@ -1227,7 +1228,8 @@ impl Open {
     }
 
     /// The window as its screen's redraw leaves it (`market_resources_redraw` 0x5EA6E0,
-    /// `market_transfer_redraw` 0x5EAF50, `market_sell_creatures_redraw` 0x5EC550).
+    /// `market_transfer_redraw` 0x5EAF50, `market_buy_artifact_redraw` 0x5EB6A0,
+    /// `market_sell_creatures_redraw` 0x5EC550; screen 3's own, [`Self::sale_refresh`]).
     fn refresh(&mut self) {
         if self.screen == Screen::SellArtifact {
             self.sale_refresh();

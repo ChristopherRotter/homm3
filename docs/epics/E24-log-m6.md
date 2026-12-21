@@ -2082,3 +2082,18 @@ object reaches screen 3): M7's town screen hosts it (`sub2/QUEUE.md`'s inbox tol
   screen's procedure, redraw, slot and hint play none, nor the held artifact's box or GENRLTXT 22's
   `message_box` itself (`scripts/exe.py sounds`: no site there); `exe.py sounds --check` covers all
   156 sites.
+- **Checks:** the tests of `h3-ui` (298, `market::tests` 21, `sale` 5 of them), `h3-map-view` (lib
+  1 026, `tests/market.rs` 13; `notice` and `layout` updated) and `h3-map-client` (201); coverage
+  100 % on `h3_ui::market` and `h3_map_view::market` (regions, lines, functions) first measured
+  alone, without `original-data` (two regions closed: the paths no input reaches once every screen
+  is built, `first_screen`'s and a button that is no screen's); the harness's Python tests (216,
+  `test_h3map`'s set list: 160 recordings); `h3map.py market --drawn` (160 of 160 the same) and
+  `drawn` in full (56 situations and every sequence the same, 0 not the same; the engine's `h3`
+  and `h3-server` built); `verify-once.sh clients --base origin/master`, the full run (once again
+  after the disk filled at its coverage: `clients/target` cleaned): `verify-once: clients
+  verified (sandbox) code 0e429f2e504efa53c9c22d876fb4852bde7926e7 on
+  4da46f2f5e4fff010221e0fa115f9ea2fdd2e316`; `check-lane` (map-client, not cross-lane); `exe.py
+  check` and `cited` (0 not covered), `exe.py sounds --check` (156 sites); clippy and fmt.
+- **Left:** design-m6 §6.40's "Left": M7's T6e (the town's Marketplace, Artifact Merchants and
+  Freelancer's Guild on the town screen, `sub2/QUEUE.md`'s inbox), a purchase's combination
+  question (`MCL-STUB-111`), the turn's time's close.
