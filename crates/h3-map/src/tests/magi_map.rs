@@ -744,7 +744,7 @@ fn the_disguise_replay_shows_adela_disguised_to_tan_and_to_her_ally() {
 fn the_world_replay_shows_green_what_lies_where_it_has_not_explored() {
     let mut state = game();
     let alamar = HeroId::new(3);
-    let part = FAITHFUL.adventure();
+    let rules = (FAITHFUL.core(), FAITHFUL.adventure());
     let viewed = |e: &AdventureEventKind| matches!(e, AdventureEventKind::WorldViewed { .. });
     let sight = |pos, kind, owner| WorldSight { pos, kind, owner };
     let (wood, gold) = (ResourceId::from_raw(0), ResourceId::from_raw(6));
@@ -775,7 +775,7 @@ fn the_world_replay_shows_green_what_lies_where_it_has_not_explored() {
     // not explored, grass above and subterranean ground below; the Magic Plains, flat.
     let view = state
         .adventure()
-        .world_view(part, GREEN, (AdventureSpell::ViewEarth, EXPERT));
+        .world_view(rules, GREEN, (AdventureSpell::ViewEarth, EXPERT));
     assert_eq!(
         view.sights,
         [
@@ -800,7 +800,7 @@ fn the_world_replay_shows_green_what_lies_where_it_has_not_explored() {
     // tile order; never the Spell Scroll; no ground.
     let view = state
         .adventure()
-        .world_view(part, GREEN, (AdventureSpell::ViewAir, EXPERT));
+        .world_view(rules, GREEN, (AdventureSpell::ViewAir, EXPERT));
     let hero = |(tile, owner): ((u8, u8), PlayerId)| sight(at(tile), SightKind::Hero, Some(owner));
     assert_eq!(
         view.sights,

@@ -2087,3 +2087,150 @@ it (`session::game::viewed`, T34b); no golden had cast View Earth or View Air be
 engine's `world_view` packed by `map::game::world_view`). `cargo test -p h3-protocol --lib --
 tests::game_fold tests::game_session tests::game_world`, `-p h3-server --lib -- tests::record`
 and `-p h3-cli --test adventure_replays` pass.
+
+### T35, the audit of increment 3 (2026-12-21, `adventure/e12-t35`, `shared/e12-t35`, `cross-lane`)
+
+The user: no cut, sub-agents used efficiently (decision 78; offered two parts, recommended, three,
+or whole). Baseline: `master` 714bbaa (#1737, T34c, merged before the session; CI green on it; the
+setup found its code verified, light gates only). Staged at the start: the four LODs, both
+executables, the five DLLs, both `.snd`, the videos, `maps.tar`, `extracted.tar`, 40 MP3s, the
+three manuals. Three workers, one after another where they built: the property (`h3-game`), the
+shared documents as built (no build, beside it), D-99's quirk; the lead the review, the close,
+the verify and the pull requests.
+
+**The review** (two questions to the user): D-99 a `fix-optional` quirk, `ADV-QUIRK-88` (decision
+79, against the recommendation of the reading alone); T33's two calls (an open meeting's true
+view, the world's guess for a count of 0) and T34c's places of the targets confirmed (decision 80).
+
+**The six criteria of the design note's §52:**
+
+1. The import: 173 Eyes, 106 Huts, 105 Covers typed (T27a's census; the verify's original-data
+   step on the branch), a subclass past 0 refused, `LISTED_BLOCKERS` gone (no reference left),
+   `ADV-STUB-24` closed (`docs/stubs.toml`). Holds.
+2. The three visits: ADV-INF-001 (`verified`, MOB-1 row 3), -002 and -003 (`implemented`) with
+   their tests (`h3-adventure`'s `state/tests/information.rs`, `h3-game`'s `tests/information.rs`),
+   the Cover's hide in one body with TWN-COV-001 (decision 59), the views as §40; the goldens
+   `magi-eye-s1`, `magi-hut-s1`, `magi-cover-s1`. Holds.
+3. The computer's Eye value and refresh, the Hut's value and the walk's zeroing (CPU-STA-001,
+   CPU-WLK-003, -009, CPU-OBJ-016; T26), `AI-STUB-10` and `-20` closed, measured at T26
+   (`computer-turns-towns-36` +0.035 %). Holds.
+4. The four spells with their day levels (ADV-INF-004), the env's ten casts (action encoding v31),
+   Visions' reach from the adventure part's data (ADV-INF-005, the town part's fields gone), the
+   monster query (ADV-INF-006, `ADV-QUIRK-82`), the quick view (ADV-INF-007, GAM-TEM-004),
+   Disguise (ADV-INF-008, `ADV-QUIRK-83` to `-85`), the top level and its reach told (T30, written
+   into TWN-VEW-003 and ADV-GAR-006: the survey's proposed ADV-INF-009 became those rows and the
+   computer's CPU rows), View Earth and View Air (ADV-INF-010, -011); `ADV-STUB-19` and
+   `TWN-STUB-13` closed; the goldens `magi-visions-s1`, `magi-disguise-s1`, `magi-world-s1`.
+   Holds; D-99 is now `ADV-QUIRK-88` (below).
+5. No view tells more than §50, per viewer: T30's fold gate without its Visions exemption, T32's
+   `check_told` over every quick view in `h3-map`'s random games, T33's unit tests (the owner, an
+   ally with the flag and without, an enemy, an open meeting), T34b's world view to the caster's
+   owner alone, and the new property (below). Holds.
+6. The gates: rule ids with sources and tests (ADV-INF-001 to -008, -010 to -012), the quirk rows
+   82 to 88, the 183 goldens and both bots' reports, coverage, the bench at T26 and T32 (and
+   T34b's re-baselines), ADR-0015, -0016, -0017 and the security doc as built, the README's row
+   (3/4). Of the two properties, random Cover visits stood (T25, `state/tests/information.rs`);
+   **random armies, Disguise and Visions levels and viewers was missing** (T33 shipped unit
+   tests only): built. Holds with it.
+
+**The property** (`h3-game`'s `src/tests/disguise.rs`,
+`a_disguised_hero_s_views_hide_its_army_from_the_viewers_it_is_disguised_to_alone`, 64 cases,
+about 0.03 s): a random army of 1 to 7 stacks in seven slots (empty slots between), of three
+creatures with random AI values (15, 50, 200: ties common), counts 1 to 12 or 1 to 1 500, and a
+second random army for Expert's test; Disguise off or cast at 0 to 3 (Air Magic), the enemy's
+Visions none or cast at 0 to 3; `ADV-QUIRK-83` on or off (two profiles); three players, red the
+owner, green its ally, blue the enemy, every view from `observe`. After the casts: (1) the owner's
+map view holds the true army and it has no quick view of its own hero; (2) disguised to the
+viewer, every stack one type T: below Expert the first slot's type among those worth the most; at
+Expert the second army gives the same T (the most valuable factionless creature but the war
+machines, the higher id on a tie); counts 0 from Advanced, the army by slot withheld, the facts
+the hero's; (3) not disguised to the viewer, the true types in slot order, the counts true at
+level 2 and their words (computed from the original's thresholds, not the engine's function) at
+level 1, the ally's army by slot exact; (4) at level 1 no count, no facts, no army by slot (level
+2 for the ally or a Visions cast from Advanced). A throwaway count over one run: Disguise off 11,
+at 0 15, 1 9, 2 16, 3 13; the enemy disguised at level 1 26 and level 2 27, true 7 and 4; the ally
+disguised 26, true 38. Moving the count's 0 to Expert in the test failed it at once (reverted).
+Left to T33's unit tests: an owner with a faction (the casts' rules have no town record), an open
+meeting. `casts.rs`' fixture: `cast_rules_edited` (the property needs seven slots and the
+original's eight count words). No engine change.
+
+**D-99's quirk** (decision 79; a worker): **`ADV-QUIRK-88`**, `quirk.adventure.world_view_hero_hides_object`
+at `QuirkFlag(93)` (94 positions), on in `faithful`, off in `strict-fixed` (`packs/base/core.toml`,
+`h3-harvest`'s profile text: `shared/e12-t35`, `cross-lane` battle). `faithful`'s core hash
+`0xb2c741512b0dece8` → `0xa9a25bc40a5d6548` (read from a recorded header); `strict-fixed`'s and
+`synthetic:faithful`'s unchanged. The 179 `faithful` goldens' `ruleset_hash` patched, `h3 adventure
+verify` passes all 186 adventure replays; both bots' records regenerated (only `engine.core` moved);
+`h3-server`'s record pin (`cross-lane` ai, server). The engine (`adventure/e12-t35`):
+`AdventureState::world_view((core, part), player, (effect, mastery))` reads the flag, as
+`monster_glance` reads `ADV-QUIRK-82`'s; off, a hero's tile keeps its object's sight when its kind
+shows, before the hero's (the sort key the tile, then the object). The callers in `h3-protocol`'s
+session and tests and `h3-map`'s `magi_map.rs`; the wire's doc (two sights a tile under
+`strict-fixed`; the shape unchanged, no protocol bump: nothing on the wire or in the pictures keys
+by tile; `cross-lane` server); the tests' `faithful` profile (`testing.rs`). Tests in
+`state/tests/world_view.rs`, each under both profiles:
+`a_hero_on_a_mine_s_entrance_hides_it_under_adv_quirk_88_or_leaves_it_shown_without_it`,
+`a_hero_on_a_town_s_entrance_stands_for_it_under_adv_quirk_88_or_follows_it_without_it`. The
+ledger's row; ADV-INF-010 and -011 amended. Not benched: the engine's cast tells a `Copy` head and
+only the session builds the view (no gated workload calls `world_view`). Inboxes: battle, ai,
+server, the map-client's sub-lane 1 (`MCL-STUB-109`'s `Notice::World`). ADR-0016 point 6 names the
+signature as built.
+
+**The shared documents as built** (`shared/e12-t35`; a worker, docs only): ADR-0015 point 4 (the
+import as T27a built it, the census, the writer's Cover, map import v40, the two shipped maps'
+goldens moved); ADR-0016 points 3 (`DaySpells`' levels, `DaySpellsChanged`, `VisionsReach`), 4
+(the three kinds' effects, `magi_eyes`, the Cover's outcome, `hide_visited` and `hide_around`), 5
+(the fog losing tiles inside a move) and 6 (the quick view's level 0, Disguise as read, the open
+meeting, the world view, `ADV-QUIRK-87`, `-88`), E10's `HeroStackSeen` line; ADR-0017 points 2
+(`VisionsReach` for the designed `visions_reach`, `visions::top`, `Moved`, `Shown`,
+`command::Watch`, `HeroQuickView`, `HeroGlanced` and `HeroStackGlanced`, `monster_glance` (v144),
+`WorldViewed` a head whose view the session builds with its pictures (v147)), 8 (the env's
+entries and each cast's listing), 9 (increment 3's versions, new) and 10 (the Cover's outcome);
+each point's T22 history line "rewritten as built by E12 T35" and a T35 line; `docs/06-security.md`'s
+section as built (the world view to the caster's owner alone, decision 73's ground, `ADV-QUIRK-88`,
+`ADV-STUB-19` closed) and three stale lines elsewhere (Visions' reach told since T30, a town's top
+level by Visions' reach, `HeroStackSeen`); the glossary (Day spells, the Hut, the Cover, Visions,
+Disguise, View Earth and View Air, quick view); the ADR index's Read-when; the README's row (3/4).
+Left as written: ADR-0017 point 8's "the AI lane's call" on what the env's observation shows of a
+cast; ADR-0015's "the generator writes none of the three" (no generator use found).
+
+**The close:** increment 3 to `E12-archive.md` (decisions 59 to 80, T21 to T35); the queue's 21
+read notes to `QUEUE-ARCHIVE.md` (34 KB → 12 KB; E31 T6e1's, T6e2's and T6e4a's traps into
+`TRAPS.md`, T6e4a's observation on `DecisionView::Exchange`'s index kept as a short note; the
+E24 M8 T3b note's duplicate dropped, archived on 2026-12-08); T36 (increment 4's design note and
+drafts) queued; ADV-INF-008's catalog text and §46 name decision 80; the survey's D-99 row and §48
+decision 79.
+
+**Verify** (scoped, with the original data, on the adventure branch over the shared one): every step
+passes but `check-lane` (by design; `check-lane --cross-lane` passes), coverage (`master`'s 4
+regions, `setup.rs:972`, the Catapult wear) and bench-check: `day-start-xl-144` +2.30 % on its
+committed count. Measured against `master` 714bbaa in `target/wt-master`: `master` +1.90 % in the
+same sandbox (CI's `master` +1.82 % on three recent runs), the branch +0.39 % on it with every
+counted engine function the same Ir, the rise all in malloc (`_int_malloc` +4 797, `unlink_chunk`
++966): the heap the setup leaves with the registry's new position. Re-baselined at 1 537 040 in
+the shared pull request (its description says so). Determinism, the original-data step (the
+census) and doc-drift pass; `h3 adventure verify` passes all 186 adventure replays.
+
+### T36a, increment 4's design note: the movement rules (2026-12-21, `adventure/e12-t36a`, docs only)
+
+T36 cut in two by the user (decision 81). Baseline: `master` a01932e (#1745, T35, merged before the
+session). Staged at the start and checked against the PC's SHA-256 sums: the engine set and the
+three manuals.
+
+**Read** (the executable, each entry amended in `docs/exe/map.toml`): `ai_hero_step` 0x42FC50,
+`hero_step_allowed` 0x481BE0, `ai_boat_create` 0x430F80 and `hero_relocate` 0x41D930 whole;
+`after_step_guard_check` 0x480090 with what `hero_move_step` hands it; the head and the end of
+`ai_walk_dimension_door` 0x430AB0; the walk's loop 0x430180 to 0x4303C4; the fog test 0x4B25D4;
+`set_shipyard_owner` 0x4C6A30. **Found:** no step tests the fog; a flyer's guard also attacks where
+the points run out or an event stops it; the Door asks for no points at all and passes an
+anti-magic garrison; the boat from afar is bought at an own Shipyard only, so E31's row 3 is no
+asymmetry; a hero stranded over water walks ashore if land is beside it.
+
+**Measured** (a throwaway print in a worktree, never committed; `h3 ai sweep`, `base:faithful`,
+difficulty 3, 160 maps: 40 for 28 days, 120 for 56): no problem in 36 820 turns; 1 254 012
+stretches, 1 209 flights. Refused for the fog: 56 flights (53 at their end, 3 only crossing) and 16
+walks. Flights guarded where the original flies on: 13. Flights not paid: 5 (walks not paid: 7 376,
+the original's own refusal). A last step in mid-flight: 0. Doors: 76, all accepted, 6 onto a hidden
+tile, 7 with fewer than 300 points.
+
+**Written:** `E12-design.md` Part G §54 to §60, with a recommendation per rule and none decided;
+A-74 to A-77. T36b queued with §60's list.

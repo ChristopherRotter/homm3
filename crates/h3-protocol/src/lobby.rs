@@ -3,8 +3,9 @@
 //! hears from each game's session where the game is ([`crate::session::Session::phase`],
 //! `open_seats` and `takes_spectators`) and, from the host, the display names of the accounts its
 //! seats belong to (E16 M3 T3). The games themselves run in their own sessions. Since E16 M5 T9a
-//! it lists the server's map offers and its whole games too, under the same limits and ids, and
-//! since E24 M8 T2c2b the server's rules for hosts' maps.
+//! it lists the server's map offers and its whole games too, under the same limits and ids, since
+//! E24 M8 T2c2b the server's rules for hosts' maps, and since E24 M8 T7b1 its games in setup
+//! (design-m8 §8.42: counted as a whole game's creation, waiting until Begin).
 //!
 //! Provisional (E16 M2 T1): game ids counted from 1 and never reused; the limits count the games
 //! that are not over, in total and per origin (the host's notion of where a request came from: a
@@ -16,6 +17,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::wire::game::{HostRules, MapGameInfo, MapOffer, SeatedPlayer};
+use crate::wire::setup::SetupInfo;
 use crate::wire::{GameInfo, Offer, Phase, Refusal, Seat, Seated, ServerMessage};
 
 /// How many games may be open (not over) at once.
@@ -27,18 +29,21 @@ pub struct Limits {
     pub games_per_origin: usize,
 }
 
-/// A listed game: a battle's or a whole game's (E16 M5 T9a).
+/// A listed game: a battle's or a whole game's (E16 M5 T9a), or a game in setup (E24 M8 T7b1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Listed {
     Battle(GameInfo),
     Map(MapGameInfo),
+    Setup(SetupInfo),
 }
 
 impl Listed {
+    /// Where it is: a game in setup waits (for its Begin).
     const fn phase(&self) -> Phase {
         match self {
             Self::Battle(info) => info.phase,
             Self::Map(info) => info.phase,
+            Self::Setup(_) => Phase::Waiting,
         }
     }
 }
@@ -98,24 +103,28 @@ impl<O: Ord> Lobby<O> {
     }
 
     /// How many listed games a draining server waits for (E16 M5 T9b): the battles in play and
-    /// the whole games that wait. A running whole game may last days: it plays on until it ends
-    /// (E16 M7 T2) or the server stops, which keeps its journal for the next start.
+    /// the whole games that wait, the games in setup (E24 M8 T7b1: a drain ends them). A running
+    /// whole game may last days: it plays on until it ends (E16 M7 T2) or the server stops, which
+    /// keeps its journal for the next start.
     pub fn to_end(&self) -> usize {
         let ends = |e: &&Entry<O>| match &e.info {
             Listed::Battle(info) => matches!(info.phase, Phase::Waiting | Phase::Running),
             Listed::Map(info) => info.phase == Phase::Waiting,
+            Listed::Setup(_) => true,
         };
         self.games.values().filter(ends).count()
     }
 
     /// The answer to `ListGames`: the offers and the games, by id; the map offers and the whole
-    /// games, by id (E16 M5 T9a); the rules for hosts' maps (E24 M8 T2c2b).
+    /// games, by id (E16 M5 T9a); the rules for hosts' maps (E24 M8 T2c2b); the games in setup,
+    /// by id (E24 M8 T7b1).
     pub fn list(&self, seq: u32) -> ServerMessage {
-        let (mut games, mut map_games) = (Vec::new(), Vec::new());
+        let (mut games, mut map_games, mut setups) = (Vec::new(), Vec::new(), Vec::new());
         for entry in self.games.values() {
             match &entry.info {
                 Listed::Battle(info) => games.push(info.clone()),
                 Listed::Map(info) => map_games.push(info.clone()),
+                Listed::Setup(info) => setups.push(info.clone()),
             }
         }
         ServerMessage::Games {
@@ -125,6 +134,7 @@ impl<O: Ord> Lobby<O> {
             maps: self.maps.clone(),
             host_rules: self.host_rules.clone(),
             map_games,
+            setups,
         }
     }
 
@@ -257,6 +267,38 @@ impl<O: Ord> Lobby<O> {
         Ok(game)
     }
 
+    /// Opens a game in setup for `origin` (E24 M8 T7b1; design-m8 §8.42) on the rules for hosts'
+    /// maps `rules`, named `name`, its host's slot named `host`: the game's id and the rules'
+    /// difficulty (the setup's first), or why not. A draining server, rules it does not have
+    /// (`NoSuchRules`), or a full server or origin (counted as a whole game's creation), is
+    /// refused. It is listed with its host's slot taken (its opening is the game's first message).
+    pub fn create_setup(
+        &mut self,
+        origin: O,
+        (rules, name, host): (&str, &str, &str),
+    ) -> Result<(u32, u8), Refusal> {
+        if self.draining {
+            return Err(Refusal::Draining);
+        }
+        let found = (self.host_rules.iter())
+            .find(|r| r.id == rules)
+            .ok_or(Refusal::NoSuchRules)?;
+        let difficulty = found.difficulty;
+        let game = self.next(&origin, true)?;
+        self.last = game;
+        let info = SetupInfo {
+            game,
+            name: String::from(name),
+            rules: String::from(rules),
+            host: String::from(host),
+            slots: 1,
+            full: false,
+        };
+        let info = Listed::Setup(info);
+        self.games.insert(game, Entry { origin, info });
+        Ok((game, difficulty))
+    }
+
     /// Creates a game of `ladder`'s match (E16 M4 T2) from its pool's `offer`, as `origin` (the
     /// server's own): its id, or why not. A draining server or a full one is refused; the limit
     /// per origin does not apply (a match is no client's creation). Its seats belong to the two
@@ -304,6 +346,14 @@ impl<O: Ord> Lobby<O> {
             info.phase = phase;
             info.open = open;
             info.spectators = spectators;
+        }
+    }
+
+    /// What the lobby lists of the game in setup `game` now (E24 M8 T7b1), as its thread reports
+    /// it. Another game is not changed.
+    pub fn update_setup(&mut self, game: u32, info: SetupInfo) {
+        if let Some(Listed::Setup(listed)) = self.games.get_mut(&game).map(|e| &mut e.info) {
+            *listed = info;
         }
     }
 
@@ -356,6 +406,14 @@ impl<O: Ord> Lobby<O> {
     /// Whether game `game` is listed.
     pub fn contains(&self, game: u32) -> bool {
         self.games.contains_key(&game)
+    }
+
+    /// Whether game `game` is listed in setup (E24 M8 T7b1): what `JoinSetup` may join.
+    pub fn in_setup(&self, game: u32) -> bool {
+        matches!(
+            self.games.get(&game).map(|e| &e.info),
+            Some(Listed::Setup(_))
+        )
     }
 }
 

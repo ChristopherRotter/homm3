@@ -12,6 +12,7 @@ use crate::map;
 use crate::map::game::offer_clock;
 use crate::session::game::Clock;
 use crate::wire::game::{Computer, HostRules, MapGameInfo, MapIdentity, MapOffer, SeatedPlayer};
+use crate::wire::setup::SetupInfo;
 use crate::wire::{GameInfo, Offer, Phase, Refusal, Seat, Seated, ServerMessage, WireU64};
 
 fn offers() -> Vec<Offer> {
@@ -78,6 +79,7 @@ fn listed(lobby: &Lobby<u8>) -> (Vec<GameInfo>, Vec<MapGameInfo>) {
         maps: listed_maps,
         host_rules: listed_rules,
         map_games,
+        setups: _,
     } = lobby.list(4)
     else {
         panic!("not a list")
@@ -497,6 +499,75 @@ fn whole_games_of_hosts_maps_are_listed_beside_the_offers_games() {
     lobby.drain();
     assert_eq!(
         lobby.create_hosted(2, (&hosted, 0, &[]), false),
+        Err(Refusal::Draining)
+    );
+}
+
+/// The lobby's games in setup (E24 M8 T7b1).
+fn setups(lobby: &Lobby<u8>) -> Vec<SetupInfo> {
+    let ServerMessage::Games { setups, .. } = lobby.list(4) else {
+        panic!("not a list")
+    };
+    setups
+}
+
+#[test]
+fn games_in_setup_are_opened_within_the_limits_and_listed_until_they_go() {
+    let mut lobby = lobby(3, 2);
+    // Rules the server has: the game's id and the rules' difficulty, its first.
+    assert_eq!(
+        lobby.create_setup(1, ("other", "Duel night", "Ann")),
+        Err(Refusal::NoSuchRules)
+    );
+    assert_eq!(
+        lobby.create_setup(1, ("custom", "Duel night", "Ann")),
+        Ok((1, 2))
+    );
+    let opened = SetupInfo {
+        game: 1,
+        name: "Duel night".to_string(),
+        rules: "custom".to_string(),
+        host: "Ann".to_string(),
+        slots: 1,
+        full: false,
+    };
+    assert_eq!(setups(&lobby), std::slice::from_ref(&opened));
+    assert!(map_games(&lobby).is_empty() && games(&lobby).is_empty());
+    // Counted as a whole game's creation: the origin's second, then the total's; one id space.
+    assert_eq!(lobby.create_map(1, ("duel", 0, &[]), false), Ok((2, 0)));
+    assert_eq!(
+        lobby.create_setup(1, ("custom", "Again", "Ann")),
+        Err(Refusal::TooManyGames)
+    );
+    assert_eq!(lobby.create_setup(2, ("custom", "Two", "Bob")), Ok((3, 2)));
+    assert_eq!(
+        lobby.create_setup(3, ("custom", "Three", "Cy")),
+        Err(Refusal::TooManyGames)
+    );
+    // In play and waited for by a drain, as a waiting game.
+    assert_eq!((lobby.in_play(), lobby.to_end()), (3, 3));
+    assert!(lobby.in_setup(1) && lobby.in_setup(3));
+    assert!(
+        !lobby.in_setup(2) && !lobby.in_setup(4),
+        "a whole game, none"
+    );
+    // Its thread's report; another game's kind is not changed.
+    let full = SetupInfo {
+        host: "Bob".to_string(),
+        slots: 8,
+        full: true,
+        ..opened
+    };
+    lobby.update_setup(1, full.clone());
+    lobby.update_setup(2, full.clone());
+    lobby.update_map(1, (Phase::Running, vec![], true));
+    assert_eq!(setups(&lobby)[0], full);
+    assert_eq!(map_games(&lobby)[0].phase, Phase::Waiting);
+    lobby.remove(1);
+    assert!(!lobby.in_setup(1));
+    lobby.drain();
+    assert_eq!(
+        lobby.create_setup(4, ("custom", "Late", "Di")),
         Err(Refusal::Draining)
     );
 }

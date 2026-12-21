@@ -171,6 +171,57 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
         },
         ClientMessage::GameAutoAnswer { seq: 21, ok: true },
         ClientMessage::GameAutoAnswer { seq: 22, ok: false },
+        // E24 M8 T7b1 (v150): a game in setup's messages, each choice of a record.
+        ClientMessage::OpenSetup {
+            seq: 23,
+            rules: "custom".to_string(),
+            name: "Duel night".to_string(),
+            player: "Ann".to_string(),
+        },
+        ClientMessage::JoinSetup {
+            game: 4,
+            player: "Bob".to_string(),
+        },
+        ClientMessage::SetupMaps {
+            from: 0,
+            entries: vec![super::setup::summary()],
+        },
+        ClientMessage::SetupSelect {
+            entry: 0,
+            heroes: std::boxed::Box::new(super::setup::heroes()),
+        },
+        ClientMessage::SetupHeroes {
+            heroes: std::boxed::Box::new(super::setup::more()),
+        },
+        ClientMessage::SetupColour {
+            slot: 1,
+            colour: Some(0),
+        },
+        ClientMessage::SetupColour {
+            slot: 1,
+            colour: None,
+        },
+        ClientMessage::SetupOptions {
+            difficulty: 2,
+            duration: 10,
+        },
+        ClientMessage::SetupPanel { panel: 3 },
+    ];
+    out.extend(
+        [
+            setup::SetupChoice::Town(Some(1)),
+            setup::SetupChoice::Town(None),
+            setup::SetupChoice::Hero(Some(16)),
+            setup::SetupChoice::Hero(None),
+            setup::SetupChoice::Bonus(setup::SetupBonus::Random),
+            setup::SetupChoice::Bonus(setup::SetupBonus::Artifact),
+            setup::SetupChoice::Bonus(setup::SetupBonus::Gold),
+            setup::SetupChoice::Bonus(setup::SetupBonus::Resource),
+            setup::SetupChoice::Handicap(2),
+        ]
+        .map(|choice| ClientMessage::SetupSet { colour: 0, choice }),
+    );
+    out.extend([
         ClientMessage::Login {
             seq: 18,
             login: "ann".to_string(),
@@ -318,7 +369,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 46,
             query: game::GameQuery::Rumour,
         },
-    ];
+    ]);
     out.extend(
         commands()
             .into_iter()
@@ -511,6 +562,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             maps: vec![],
             host_rules: vec![],
             map_games: vec![],
+            setups: vec![],
         },
         // E16 M5 T9a: the map offers and the whole games.
         ServerMessage::Games {
@@ -575,6 +627,15 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                     player: 0,
                     display: "Alice".to_string(),
                 }],
+            }],
+            // E24 M8 T7b1 (v150): the games in setup.
+            setups: vec![setup::SetupInfo {
+                game: 6,
+                name: "Duel night".to_string(),
+                rules: "custom".to_string(),
+                host: "Ann".to_string(),
+                slots: 2,
+                full: false,
             }],
         },
         ServerMessage::GameCreated { seq: 13, game: 3 },
@@ -1533,7 +1594,36 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: Some(21),
             question: game::GameQuestion::Offer { price: 1_250 },
         },
+        // E24 M8 T7b1 (v150): a game in setup opened, its list and its state for each cause.
+        ServerMessage::SetupOpened { seq: 23, game: 4 },
+        ServerMessage::SetupList {
+            from: 0,
+            entries: [
+                Some(setup::MapFormat::SoD),
+                Some(setup::MapFormat::Ab),
+                Some(setup::MapFormat::RoE),
+                None,
+            ]
+            .map(|format| setup::MapSummary {
+                format,
+                ..super::setup::summary()
+            })
+            .to_vec(),
+        },
     ]);
+    out.extend(
+        [
+            setup::SetupCause::Opened {},
+            setup::SetupCause::Joined { slot: 1 },
+            setup::SetupCause::Left { slot: 2 },
+            setup::SetupCause::HostLeft { slot: 0 },
+            setup::SetupCause::Changed {},
+        ]
+        .map(|cause| ServerMessage::SetupState {
+            cause,
+            state: std::boxed::Box::new(super::setup::view()),
+        }),
+    );
     out
 }
 
@@ -2078,6 +2168,67 @@ fn the_json_is_serdes_default_enum_form() {
         }),
         r#"{"Login":{"seq":1,"login":"ann","key":"ab","signature":"cd","display":null}}"#
     );
+}
+
+#[test]
+fn a_game_in_setups_json_is_serdes_default_enum_form() {
+    // E24 M8 T7b1 (v150): the requests, a record's choice a newtype variant.
+    let text = |m: &ClientMessage| serde_json::to_string(m).unwrap();
+    assert_eq!(
+        text(&ClientMessage::JoinSetup {
+            game: 4,
+            player: "Bob".to_string()
+        }),
+        r#"{"JoinSetup":{"game":4,"player":"Bob"}}"#
+    );
+    assert_eq!(
+        text(&ClientMessage::SetupSet {
+            colour: 2,
+            choice: setup::SetupChoice::Town(None)
+        }),
+        r#"{"SetupSet":{"colour":2,"choice":{"Town":null}}}"#
+    );
+    assert_eq!(
+        text(&ClientMessage::SetupSet {
+            colour: 0,
+            choice: setup::SetupChoice::Bonus(setup::SetupBonus::Gold)
+        }),
+        r#"{"SetupSet":{"colour":0,"choice":{"Bonus":"Gold"}}}"#
+    );
+    assert_eq!(
+        text(&ClientMessage::SetupColour {
+            slot: 1,
+            colour: Some(3)
+        }),
+        r#"{"SetupColour":{"slot":1,"colour":3}}"#
+    );
+    // The causes and the list as a client reads them.
+    let server = |m: &ServerMessage| serde_json::to_string(m).unwrap();
+    assert_eq!(
+        server(&ServerMessage::SetupOpened { seq: 1, game: 4 }),
+        r#"{"SetupOpened":{"seq":1,"game":4}}"#
+    );
+    assert_eq!(
+        server(&ServerMessage::SetupList {
+            from: 2,
+            entries: vec![]
+        }),
+        r#"{"SetupList":{"from":2,"entries":[]}}"#
+    );
+    let state = server(&ServerMessage::SetupState {
+        cause: setup::SetupCause::Joined { slot: 1 },
+        state: std::boxed::Box::new(super::setup::view()),
+    });
+    assert!(
+        state.starts_with(r#"{"SetupState":{"cause":{"Joined":{"slot":1}},"state":{"game":7,"#),
+        "{state}"
+    );
+    // An unknown field is refused, a record's choice past its fields too.
+    let refused = |text: &str| serde_json::from_str::<ClientMessage>(text).is_err();
+    assert!(refused(r#"{"SetupPanel":{"panel":1,"slot":0}}"#));
+    assert!(refused(
+        r#"{"SetupSet":{"colour":0,"choice":{"Town":1,"Hero":2}}}"#
+    ));
 }
 
 #[test]

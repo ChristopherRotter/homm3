@@ -1,7 +1,8 @@
 //! View Earth's and View Air's world view (ADV-INF-010, ADV-INF-011; E12 T34a, E12's increment 3
 //! design note §48, decisions 73 to 75): each spell at each mastery names exactly its kinds, on
-//! the tiles the caster's team has not explored, both levels, in tile order, a sight a tile (a
-//! hero standing for its tile, D-99); the owners of mines and towns and heroes, none for piles and
+//! the tiles the caster's team has not explored, both levels, in tile order, a sight a tile under
+//! `ADV-QUIRK-88` (a hero standing for its tile, D-99) and without it the object's sight before
+//! the hero's (E12 decision 79); the owners of mines and towns and heroes, none for piles and
 //! artifacts; an abandoned mine its own kind (`ADV-QUIRK-87`); a Spell Scroll never; at Expert
 //! Earth every unexplored tile's ground and the flat objects with an unexplored tile.
 
@@ -25,13 +26,18 @@ const RING: ArtifactTypeId = ArtifactTypeId::from_raw(0);
 const SCROLL: ArtifactTypeId = ArtifactTypeId::from_raw(1);
 const GUST: SpellId = SpellId::from_raw(0);
 
-/// [`movement_rules_with`] (faithful) with a ring and a scroll artifact, one spell, and the types
-/// the world view shows or leaves out: a placed artifact, a Spell Scroll, a sawmill, an abandoned
-/// mine guarded by Peasants, a town and a gold mine `t:pond` that the part marks flat, each
-/// entered.
+/// [`rules_in`] faithful (`ADV-QUIRK-88` on).
 fn rules() -> Rules {
+    rules_in(true)
+}
+
+/// [`movement_rules_with`] (`faithful` or strict) with a ring and a scroll artifact, one spell,
+/// and the types the world view shows or leaves out: a placed artifact, a Spell Scroll, a sawmill,
+/// an abandoned mine guarded by Peasants, a town and a gold mine `t:pond` that the part marks
+/// flat, each entered.
+fn rules_in(faithful: bool) -> Rules {
     movement_rules_with(
-        true,
+        faithful,
         16,
         |core: &mut ContentPack| {
             core.artifact_slots = vec![ArtifactSlotDef {
@@ -129,19 +135,22 @@ fn placed(rules: &Rules, k: &str, at: Pos, owner: Option<PlayerId>, holds: Holds
 /// Spell Scroll (6), blue's town (7) and a neutral one (8) underground, a neutral flat `t:pond`
 /// underground (9).
 fn view_world(rules: &Rules) -> AdventureState {
+    view_world_with(rules, Vec::new())
+}
+
+/// [`view_world`] with the `extra` heroes too.
+fn view_world_with(rules: &Rules, extra: Vec<HeroSetup>) -> AdventureState {
     let mut rows = vec!["gggggggggggggggg"; 6];
     rows.extend(["dddddddddddddddd", "gggggggggggggggg"]);
     rows.extend(["wwwwwwwwwwwwwwww"; 8]);
     let at = |x, y, level| Pos::new(x, y, level);
-    let mut setup = world(
-        &rows,
-        2,
-        vec![
-            hero_at(1, 0, RED_START, &[PEASANT]),
-            hero_at(2, 1, at(15, 0, 1), &[PEASANT]),
-            hero_at(3, 1, BLUE_MINE, &[PEASANT]),
-        ],
-    );
+    let mut heroes = vec![
+        hero_at(1, 0, RED_START, &[PEASANT]),
+        hero_at(2, 1, at(15, 0, 1), &[PEASANT]),
+        hero_at(3, 1, BLUE_MINE, &[PEASANT]),
+    ];
+    heroes.extend(extra);
+    let mut setup = world(&rows, 2, heroes);
     let river = rules.1.river_by_key("t:clear_river");
     setup.map.tiles[3 * 16 + 5].river = river;
     let none = Holds::Nothing;
@@ -174,7 +183,7 @@ fn view_world(rules: &Rules) -> AdventureState {
             None,
             Holds::Artifact(ArtifactInstance::scroll(SCROLL, GUST)),
         ),
-        placed(rules, "t:town", at(6, 1, 1), Some(BLUE), town()),
+        placed(rules, "t:town", BLUE_TOWN, Some(BLUE), town()),
         placed(rules, "t:town", at(2, 5, 1), None, town()),
         placed(rules, "t:pond", POND, None, none),
     ];
@@ -193,6 +202,9 @@ const BLUE_MINE: Pos = Pos::new(12, 2, 0);
 /// Blue's abandoned mine's entrance.
 const ABANDONED: Pos = Pos::new(9, 1, 0);
 
+/// Blue's town's entrance, underground.
+const BLUE_TOWN: Pos = Pos::new(6, 1, 1);
+
 /// The flat `t:pond`'s entrance, underground.
 const POND: Pos = Pos::new(8, 3, 1);
 
@@ -203,7 +215,7 @@ fn red_view(
     effect: AdventureSpell,
     mastery: u8,
 ) -> WorldView {
-    state.world_view(&rules.1, RED, (effect, mastery))
+    state.world_view((&rules.0, &rules.1), RED, (effect, mastery))
 }
 
 /// The sights' tiles, kinds and owners.
@@ -230,7 +242,8 @@ fn view_earth_shows_the_piles_from_advanced_the_mines_and_at_expert_the_ground_a
         assert!(view.ground.is_empty() && view.flat.is_empty());
     }
     // From Advanced the mines in tile order, their owners: blue's sawmill under its hero 3 left
-    // out (the hero stands for the tile, D-99), the abandoned mine without its resource.
+    // out (the hero stands for the tile under `ADV-QUIRK-88`, D-99), the abandoned mine without
+    // its resource.
     let mines = vec![
         (ABANDONED, SightKind::AbandonedMine, Some(BLUE)),
         (at(14, 4, 0), SightKind::Mine(WOOD), None),
@@ -307,7 +320,7 @@ fn view_air_shows_the_artifacts_from_advanced_the_heroes_and_at_expert_the_towns
             heroes[0],
             heroes[1],
             heroes[2],
-            (at(6, 1, 1), SightKind::Town, Some(BLUE)),
+            (BLUE_TOWN, SightKind::Town, Some(BLUE)),
             (at(2, 5, 1), SightKind::Town, None),
         ]
     );
@@ -324,7 +337,7 @@ fn another_effect_or_an_explored_tile_shows_nothing() {
     }
     // Blue's own view: its explored tiles hold its heroes and its sawmill; its view of the gold
     // pile is red's if it has not explored it.
-    let blue = state.world_view(&rules.1, BLUE, (AdventureSpell::ViewAir, 2));
+    let blue = state.world_view((&rules.0, &rules.1), BLUE, (AdventureSpell::ViewAir, 2));
     let explored = state.explored(BLUE).unwrap();
     assert!(explored.get(BLUE_MINE));
     assert!(
@@ -394,4 +407,69 @@ fn a_flat_object_shows_while_a_tile_of_it_is_unexplored() {
         .map(|f| (f.object_type, f.anchor, f.blocked))
         .collect();
     assert_eq!(shown, [(pond, half, TileMask::from_bits(0b11))]);
+}
+
+// covers: ADV-INF-010
+#[test]
+fn a_hero_on_a_mine_s_entrance_hides_it_under_adv_quirk_88_or_leaves_it_shown_without_it() {
+    // D-99, E12 decision 79: the original's symbol reads the tile's class, the hero's, so under
+    // `faithful` blue's sawmill under its hero 3 shows nothing to Advanced View Earth (no hero
+    // there before Advanced Air); under `strict-fixed` the mine is shown with its owner, in tile
+    // order (VCMI's object list).
+    let mine = (BLUE_MINE, SightKind::Mine(WOOD), Some(BLUE));
+    for faithful in [true, false] {
+        let rules = rules_in(faithful);
+        let state = view_world(&rules);
+        let view = red_view(&rules, &state, AdventureSpell::ViewEarth, 2);
+        let at_mine: Vec<_> = (sights(&view).into_iter())
+            .filter(|&(pos, ..)| pos == BLUE_MINE)
+            .collect();
+        let expected = if faithful { vec![] } else { vec![mine] };
+        assert_eq!(at_mine, expected, "{faithful}");
+        if !faithful {
+            assert_eq!(
+                sights(&view),
+                [
+                    (ABANDONED, SightKind::AbandonedMine, Some(BLUE)),
+                    mine,
+                    (Pos::new(14, 4, 0), SightKind::Mine(WOOD), None),
+                    (Pos::new(10, 5, 0), SightKind::Pile(GOLD), None),
+                    (POND, SightKind::Mine(GOLD), None),
+                ]
+            );
+        }
+    }
+}
+
+// covers: ADV-INF-011
+#[test]
+fn a_hero_on_a_town_s_entrance_stands_for_it_under_adv_quirk_88_or_follows_it_without_it() {
+    // Blue's hero 4 in its town's entrance: Expert View Air shows the hero alone there under
+    // `faithful` (D-99), the town and then the hero under `strict-fixed` (E12 decision 79).
+    let town = (BLUE_TOWN, SightKind::Town, Some(BLUE));
+    let hero = (BLUE_TOWN, SightKind::Hero, Some(BLUE));
+    for faithful in [true, false] {
+        let rules = rules_in(faithful);
+        let state = view_world_with(&rules, vec![hero_at(4, 1, BLUE_TOWN, &[PEASANT])]);
+        let view = red_view(&rules, &state, AdventureSpell::ViewAir, 3);
+        let at_town: Vec<_> = (sights(&view).into_iter())
+            .filter(|&(pos, ..)| pos == BLUE_TOWN)
+            .collect();
+        let expected = if faithful {
+            vec![hero]
+        } else {
+            vec![town, hero]
+        };
+        assert_eq!(at_town, expected, "{faithful}");
+        // Tile order around it either way: blue's hero 2 before, the neutral town after.
+        let around: Vec<_> = (view.sights.iter())
+            .map(|s| s.pos)
+            .filter(|pos| pos.level == 1)
+            .collect();
+        let mut tiles = vec![Pos::new(15, 0, 1), BLUE_TOWN, Pos::new(2, 5, 1)];
+        if !faithful {
+            tiles.insert(1, BLUE_TOWN);
+        }
+        assert_eq!(around, tiles, "{faithful}");
+    }
 }

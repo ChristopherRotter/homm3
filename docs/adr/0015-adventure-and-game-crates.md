@@ -176,11 +176,14 @@ input that must not build a state no sequence of commands could build (`docs/06-
      `HutOfTheMagi`, ADR-0016 point 4), with no body; a subclass past 0 is refused
      (`ImportError::Subclass`, the host's, before any player; none shipped, no quirk: every
      shipped one is subclass 0, so VCMI's link of a Hut to its subclass's Eyes changes nothing).
-     They were the last listed blockers: the list goes (`ADV-STUB-24` closed), and a class
-     without a type is a `Blocker` only when it is scenery. The census: 173 Eyes on 46 maps, 106
-     Huts on 44, 105 Covers on 50, none listed; the generator writes none of the three. The
-     writer writes them for the test maps. Map import v40 (E12 T27, the import typed last: E12
-     decision 66).
+     They were the last listed blockers: the list goes (`LISTED_BLOCKERS` and the census's
+     outcome "listed", `ADV-STUB-24` closed), and a class without a type is a `Blocker` only when
+     it is scenery. The census: 173 Eyes on 46 maps, 106 Huts on 44, 105 Covers on 50, the
+     survey's exactly; the generator writes none of the three. The writer writes them as plain
+     objects (`PLAIN_OBJECTS`: 15 from E12 T27a, 27 and 37 since T10) for the test map
+     `e12-magi-36` (E12 T27b, T34c). Map import v40 (E12 T27a, the import typed last: E12
+     decisions 66, 68); two shipped maps' goldens moved with it (their objects typed, the types in
+     the state hash).
    - *Validate* (logic): `h3-game` builds the state from the setup, checks its own part
      (players, schedule) and hands each context its setup type (`h3_adventure::AdventureSetup`),
      which the context validates as `h3-battle` validates `BattleSetup`. A setup must satisfy
@@ -320,4 +323,7 @@ Point 3 carried out (BACKLOG R01; detail in `docs/epics/R01-content-split.md`):
 - 2026-12-14 (E12 T22 `shared/`; E12 decisions 7, 15 to 21, 59 to 66; ADV-Q75): point 4 for
   E12's increment 3, the information objects (classes 15, 27 and 37 typed at subclass 0, the
   listed blockers gone, map import v40). Drafted in E12 T21 (design note `E12-design.md` §36 to
-  §53), accepted at ADV-Q75; built by E12 T27, rewritten as built by the audit (T35).
+  §53), accepted at ADV-Q75; built by E12 T27a, rewritten as built by E12 T35, 2026-12-21.
+- 2026-12-21 (E12 T35 `shared/`; E12 decisions 67, 68): point 4's information objects as built
+  for E12's increment 3 (the audit): typed by T27a (`LISTED_BLOCKERS` and the census's "listed"
+  gone), the writer's plain objects and the map `e12-magi-36`, the two shipped maps' goldens.

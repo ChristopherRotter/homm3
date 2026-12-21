@@ -1253,8 +1253,16 @@ impl<'r> GameSession<'r> {
                 self.disconnected(conn);
                 out.push(goodbye(conn, GoodbyeReason::Left));
             }
-            // A battle's: a whole game is none, nor a seat of one.
-            ClientMessage::Join { .. } => out.push(refused(conn, Refusal::NoSuchGame)),
+            // A battle's: a whole game is none, nor a seat of one; nor a game in setup's (E24 M8
+            // T7b1).
+            ClientMessage::Join { .. }
+            | ClientMessage::SetupMaps { .. }
+            | ClientMessage::SetupSelect { .. }
+            | ClientMessage::SetupHeroes { .. }
+            | ClientMessage::SetupColour { .. }
+            | ClientMessage::SetupSet { .. }
+            | ClientMessage::SetupOptions { .. }
+            | ClientMessage::SetupPanel { .. } => out.push(refused(conn, Refusal::NoSuchGame)),
             ClientMessage::Command { seq, .. } => out.push(unseated(conn, seq)),
             ClientMessage::Hello { .. }
             | ClientMessage::Ping { .. }
@@ -1282,7 +1290,9 @@ impl<'r> GameSession<'r> {
             | ClientMessage::Lists { .. }
             | ClientMessage::Query { .. }
             | ClientMessage::ProposePause { .. }
-            | ClientMessage::AnswerPause { .. } => {}
+            | ClientMessage::AnswerPause { .. }
+            | ClientMessage::OpenSetup { .. }
+            | ClientMessage::JoinSetup { .. } => {}
         }
     }
 
@@ -2799,7 +2809,8 @@ fn viewed(
         };
         let effect = map::game::world_effect(*spell);
         let adventure = state.adventure();
-        let built = adventure.world_view(rules.adventure(), player, (effect, *mastery));
+        let parts = (rules.core(), rules.adventure());
+        let built = adventure.world_view(parts, player, (effect, *mastery));
         *view = map::game::world_view(&built, adventure.map());
         if let Some(painter) = painter {
             view.pictures = painter.world(&built);

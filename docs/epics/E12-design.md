@@ -1200,7 +1200,7 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
 - *Agent's call:* a tie between two stack types at 0 to 2: the first in slot order. **Confirmed at
   T33**: the first slot's type starts the best, a later one replaces it only when worth more
   (`jle` at 0x52EFC5).
-- *Agent's calls at T33* (provisional, the user told; T35's review): an ally in an open meeting
+- *Agent's calls at T33* (the user told; **confirmed at T35**, decision 80): an ally in an open meeting
   with the disguised hero (GAM-TEM-003) sees its view true (stacks and army), since a viewer's
   fold builds the army by slot from the view's stacks and the original opens no popup over its
   exchange screen (no protocol change); the player's world (E31) guesses the army of a hero whose
@@ -1305,13 +1305,15 @@ agent's call by the user's faithfulness principle (60, 61): T34 reads the six dr
   edges. The symbols read the tile's class (+0x1E) and subclass (+0x22), not
   `tile_object_class` 0x4FCBD0: a hero or an empty boat on an entrance stands for the tile, so
   a hero's symbol shows there (from Advanced Air) and never the object beneath (D-99, the reading
-  against VCMI's object list: agent's call, T35's review); an abandoned mine (53.7) indexes
+  against VCMI's object list; at T35 a `fix-optional` quirk, `ADV-QUIRK-88`, decision 79: off in
+  `strict-fixed`, both shown); an abandoned mine (53.7) indexes
   `VWsymbol.def`'s frame 7 + 5 = 12, the wood pile's picture, in its owner's colour (A-73).
 - **Built at T34a (decisions 73 to 75; no reader until T34b):** **`AdventureState::world_view(part,
   player, (effect, mastery)) -> WorldView`** (`state/world_view.rs`; an empty view for any other
   effect): **`WorldView { sights, ground, flat }`**. `sights: Vec<WorldSight { pos, kind, owner }>`,
   at most one a tile, in tile order: a hero on the map's tile gives `Hero` (from Advanced Air) and
-  nothing else; else the tile's object (`tile_index`, the visit's) of a shown kind (an empty
+  nothing else (since T35 under `ADV-QUIRK-88`, decision 79: off, the tile's object's sight too,
+  before the hero's; `world_view` takes `(core, part)`); else the tile's object (`tile_index`, the visit's) of a shown kind (an empty
   boat never lies on an entrance: the setup refuses one there, no move leaves one); **`SightKind { Pile(ResourceId), Mine(ResourceId), AbandonedMine, Artifact,
   Hero, Town }`**: an abandoned mine a kind of its own, its owner, never its drawn resource
   (decision 75, `ADV-QUIRK-87`: the client draws the original's wood-pile symbol). At Expert Earth
@@ -1513,3 +1515,148 @@ The rmg lane: nothing (the generator writes none of the three, §36).
 - **The Cover's re-reveal** reaches every player's owned things inside a command: a radius grown in
   the day shows at once there (as the day's Cover, `ADV-QUIRK-18`'s note), not only at the next
   step.
+
+## Part G — increment 4: the original computer's own map rules
+
+The movement half (§54 to §60) written by T36a (2026-12-21; decisions 27 and 81); the other rules,
+the shared sections, the ADR drafts and the checkpoint ADV-Q76 are T36b's (§60 lists what it takes
+over). Inputs: E12's survey §4.1 Q2; E31's survey §1.10, §1.11, §3.6, §5.3; `AI-STUB-24`, `-25`;
+the engine on `master` a01932e; the executable read again at the sites each section names. Quirk
+candidates A-74 to A-77. **Nothing here is decided:** each section ends in a recommendation.
+
+### 54. The movement rules in short, and how often they matter
+
+Measured with a throwaway print in `Walk::stretch` and `door` (never committed): `h3 ai sweep`,
+`base:faithful`, difficulty 3, the 160 shipped maps (40 of them for 28 days, 120 for 56): 36 820
+computer turns, 1 254 012 stretches (a move from one place to the next), 1 209 of them flights.
+
+| Rule | The original | The engine today | Met in the 160 games | Recommended |
+|---|---|---|---|---|
+| The fog (§55; row 9, A-74) | a computer's step tests no fog | a stop on an unexplored tile refused; the walk ends, the points 0 | 72 stretches (56 flights, 16 walks) | copied, a flag of its own |
+| A flyer's guard (§56; A-75) | met only where the flight is to end | met at every place the walk stops to plan again | 13 flights | copied by one new command |
+| A step not paid in mid-flight (§57; A-76) | the flyer stays over the water or the obstacle | the flight not made, the points 0 | 5 flights | not copied, a ledger row |
+| Dimension Door (§58; row 4, A-77) | no movement points taken or asked for | 300 taken, 200 at Expert | 76 casts, every one accepted | copied under AI-QUIRK-1 |
+| A boat from afar (§59; row 3) | at an own Shipyard only | the same | — | nothing to build |
+
+The wiki and VCMI 1.7.5 describe none of the five for the original's computer (E31's survey §5.3;
+VCMI moves its AI by its human rules), so each rests on the reading; the human's side of each
+stays as built.
+
+### 55. The fog (row 9; A-74; `AI-STUB-24`'s first part)
+
+- **The original.** The fog lives in the search alone. `pathfinder_fog_test` (0x4B25D4 to
+  0x4B263C): an unexplored tile is a flight's only for a human; for a computer only when the step
+  comes from an unexplored tile and the player owns a town. The step itself asks nothing:
+  `ai_hero_step` 0x42FC50, `hero_move_step` 0x4805E0 and `hero_step_allowed` 0x481BE0 hold no test
+  of the explored bit for the move. So a computer's hero walks, or lands, wherever its search
+  found a place.
+- **The engine.** The search is ported (`SearchFog::Computer`, CPU-PTH-*). `MoveHero` refuses a
+  stop on a tile unexplored when the command is given (ADV-MOV-008; `hidden_passage` gives a pass
+  alone), and `Walk::stretch` ends the walk before asking. A walker reveals as it goes, so its
+  next tile is nearly always explored (16 of 1.25 million were not; their cause was not traced);
+  a flight's far shore often is not. `Walk::stretch` also refuses a flight that only *crosses*
+  hidden tiles, which `faithful` allows (`ADV-QUIRK-15`): 3 of the 56 flights.
+- **The rule.** For a player whose seat is no human's, under the flag, a move is checked as if
+  every tile were explored: the mode `Fog::Revealed`, which `passage` has already, and
+  `check_step` without its explored test. Terrain, objects, prices, reveals and events stay.
+- **Security.** Accepting or refusing such a move tells what a hidden tile holds. So the seat's
+  mark decides (`Seat::human`, the server's own, as for the bonus of ADV-MOV-014), never a
+  payload, and **the listing and the reachable tiles do not change**: an RL agent, whose seat is
+  a computer's (`h3-sim`'s env sets `human` false), chooses from the listing and learns nothing.
+  The fair variant searches with the human's fog and never asks for such a move.
+- **Recommended:** copied, with a flag of its own (a computer-only ability, so fairness by E09
+  decision 323), on in `faithful`, off in `strict-fixed`, where the walk ends as today. Other
+  choices: under AI-QUIRK-1's flag; not copied (72 walks in 160 games stay cut short).
+
+### 56. A flyer's guard at a stop on its way (A-75; `AI-STUB-24`'s second part)
+
+- **The original.** `after_step_guard_check` 0x480090 has a guard attack a flyer (not in a boat)
+  only: on its destination (+0x35); on the walk's last step; where the step leaves it 0 points
+  (0x481198 raises the last-step flag); where an event stops it (0x4811C0). At a place with an
+  entrance `ai_hero_step` makes the place the destination for that one step (0x42FDA4), so the
+  flyer visits there. Anywhere else it may stand beside a monster, plan again and fly on. The
+  code tests no seat: a human's flight is the same, and a human who stops one on a guarded tile
+  is not attacked either (`ADV-QUIRK-72`).
+- **The engine.** The computer's walk is one `MoveHero` a stretch, and each `MoveHero` ends where
+  the engine tests the guard. In 13 flights of the sweep it was attacked where the original's
+  would have flown on. A place where the walk does not plan again (fewer than 100 points left, or
+  a must-go) could be flown over inside a longer `MoveHero`; one where it does needs the stop.
+- **The rule needs no asymmetry, only a way to say it:** what the computer does is a human's walk
+  stopped at that place. **`AdventureCommand::FlyTo { hero, path }`** (the name to settle): a
+  flying hero's move whose end is a stop on the way. Checked and priced as `MoveHero`, its last
+  tile a stop with no visit; ended as `walk_stopped` ends a walk (ADV-MOV-013): no guard under
+  `ADV-QUIRK-72`, the guard with the flag off, and the guard too when the points left are 0; an
+  event on the way as `MoveHero`'s. Refused for a hero that does not fly.
+- **Cost:** a command variant on the wire, in the replay format and in the clients' matches; not
+  listed, so the env's action encoding stays. The port's `ending` also has to call a place where
+  the points run out a guard's end (CPU-WLK-003 reads `last` from the search's costs; not met in
+  the sweep).
+- **Recommended:** `FlyTo`, open to every player since a human has the same by `Walk` and `Stop`.
+  Other choices: `Walk` and `Stop` themselves (the host would have to drive a computer's walk
+  step by step and hand the policy the stop: more commands a turn and more code); left as it is,
+  13 battles in 160 games the original does not fight, a ledger row.
+
+### 57. A step not paid in mid-flight (A-76; `AI-STUB-24`'s third part)
+
+- **The original.** The search prices a flight ahead, the step prices itself live, and the two
+  differ (the diagonal's window ADV-MOV-005, the drop to 0 of ADV-MOV-006: E31's log, T5f3). A
+  step the hero cannot pay sets its points to 0 and leaves it where it is (0x480864), over water
+  or an obstacle; the walk's last step may fall there too (0x4302D4). Afterwards the hero can
+  leave: `hero_step_allowed` lets a hero on foot step from any tile onto land (0x481DF3), and the
+  search agrees (0x4B286D). Only one out at sea with its Fly run out is stuck, until it can cast
+  again or a boat comes by.
+- **The engine.** A hero on the map stands on a stop: never on foot on water, never on an
+  object's blocked tile, and the rest of the engine is built on that. `Walk::stretch` prices the flight before it starts and, when a step is not paid,
+  does not fly: the points 0, the hero on its last place. 5 flights in 160 games; no walk's last
+  step fell in mid-flight.
+- **Recommended:** not copied. No human's hero can reach such a stand, and the hero loses the same day's points either way: an `exploit-fix` row, fixed in every profile, the
+  behaviour as built. The other choice: a hero standing anywhere, with its meetings, battles,
+  views and picture, for 5 flights in 160 games.
+
+### 58. Dimension Door (row 4; A-77; `AI-STUB-25` lifted)
+
+- **The original.** `ai_walk_dimension_door` 0x430AB0 (its tests and its end read whole again)
+  moves the hero by `hero_relocate` 0x41D930, spends the mana and counts the day's cast. It takes
+  no movement points and tests none, so a hero left with 0 at a node may still jump. Of the
+  grounds it tests Cursed Ground alone, not an anti-magic garrison's. The arrival is the engine's
+  (the reveal, no guard, no visit), and the walk ends there: the hero plans again in the second
+  pass with the points it kept.
+- **The engine.** The walk casts the human's Door: 300 points, 200 at Expert (ADV-SPL-007). All
+  76 casts of the sweep were accepted and paid; 7 had fewer than 300 points left.
+- **The rule**, in the shape of the computer's Town Portal (TWN-TPT-004,
+  `town::travel::computer_portal`, `GameState::check_jump`): for a player whose
+  `PlayerSetup::human` is false, under AI-QUIRK-1's flag, Dimension Door asks for no points,
+  takes none and passes the anti-magic garrison's test; the spell known, the cost, the casts of
+  the day, Cursed Ground, the window and the target stay the human's (a target the walk picks is
+  a place on its path, never an entrance). The cast is listed so for such a player, an RL agent's
+  seat too, as the Castle Gate's and the Portal's forms are.
+- **For the ai lane:** the plan prices a Door's leg at 300 or 200 (survey E31 §5.5 #58) though the
+  jump takes nothing: a slip of the original's plan, kept as ported (AI-Q57).
+- **Recommended:** copied under AI-QUIRK-1 with a ledger row and no flag of its own, as
+  `TWN-QUIRK-38` (decision 323: a slip in the computer's own computation of a human's action).
+  Other choices: a flag of its own; not copied.
+
+### 59. A boat from afar (row 3): nothing to build
+
+`ai_boat_create` 0x430F80 looks for the marked tile among the towns of the hero's owner, then in
+the owner's own list of map Shipyards (player +0x90); `set_shipyard_owner` 0x4C6A30 takes a lost
+Shipyard out of the old owner's list, so the list never holds another player's or an unowned one.
+The marks (`ai_hero_turn`) and the price (`ai_boat_purchase_cost` 0x431160) read the same list. The
+engine's `BuildBoat` builds at an own or an ally's Shipyard without a visit, for the human too
+(ADV-SHY-003), and the port uses it (CPU-WLK-006). So decision 27's "at another's or an unowned
+Shipyard" has no reading behind it, and row 3 is no asymmetry: it closes with this section.
+
+### 60. What T36b takes over
+
+- **The rules not yet noted:** the patrol radius (row 6, `AI-STUB-5`), the exchange with an ally's
+  hero (`AI-STUB-39`), a computer's side always loose, an explorer's 50 points (built meanwhile by
+  E31 T5h as ADV-MOV-014's kind 2: to confirm and close), the Black Market's computer price (row
+  7: `Trader::Computer`); the inbox's other calls (GAM-TEM-003's split into an ally's slot,
+  `DecisionView::Exchange`'s index, the take-over's days-out defeat).
+- **The shared sections:** the versions (§55 and §56 touch the quirk registry, so the core's hash,
+  the protocol and the replay format; one `shared/` task for every new flag of the increment, as
+  T23), rule ids and ledger rows (`ADV-QUIRK-89` on), the security lines, the ADR drafts
+  (ADR-0016's explored rule, ADR-0017's commands), decision 29 (b)'s tuning task, the cut, the
+  exit criteria (E12's own too).
+- **For ADV-Q76, from this half:** the fog's flag (§55), the flyer's guard (§56), the stranded
+  flyer (§57), the Door's flag (§58); row 3's closing told, not asked.

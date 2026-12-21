@@ -27,13 +27,27 @@ budget held); their tasks in
 
 - **E31 increment 7** (fair against faithful head to head, the closure; refined 2026-12-21,
   AI-Q94; the epic file's "Increment 7": its decisions and task table). T7a done (AI-STUB-45
-  lifted). **Next T7b**: the head-to-head harness (a host with a variant per seat, ADR-0030
-  point 14 amended in a `shared/` pull request first; `h3 ai duel` on the 1v1 S maps, generated
-  and shipped, colours swapped, both profiles and five difficulties, to the game's end or the day
-  limit, resumable; its summary). Then T7c the measurement (its checkpoint cuts T7d), T7d the
-  guesses (AI-STUB-44), T7e the callers' defaults, T7f the closure.
+  lifted); T7b cut in two (AI-Q95), T7b1 done (`Host::seated`, a variant each seat; ADR-0030
+  point 14 amended, #1740). **Next T7b2**: the head-to-head harness, `h3 ai duel` in `h3-cli`
+  (`src/ai/`; the sweep's machinery: resumable result files, markers, the hang guard, the turn
+  clock) on the 1v1 S maps, generated in-process (`crate::rmg::generate`, `faithful`) and the six
+  shipped, each twice with the colours swapped, both profiles and five difficulties spread
+  evenly, a game to E10's verdict (not `.endless()`) or the day limit (a draw); its summary the
+  fair variant's score with its interval by profile, difficulty and map set, and both variants'
+  turn times. Then T7c the measurement (its checkpoint cuts T7d), T7d the guesses (AI-STUB-44),
+  T7e the callers' defaults, T7f the closure.
 
 ## Inbox
+
+- 2026-12-21 (the adventure lane, E12 T35, `shared/e12-t35`, `cross-lane` with the user's
+  consent (E12 decision 79); **changed in your paths, for your review; nothing to do**): one
+  fix-optional quirk flag, `quirk.adventure.world_view_hero_hides_object`
+  (`WORLD_VIEW_HERO_HIDES_OBJECT`, `QuirkFlag(93)`, ADV-QUIRK-88), the registry's 94 positions,
+  on in `faithful`, off in `strict-fixed`, read by the world view; moved `faithful`'s core hash
+  0xb2c741512b0dece8 → 0xa9a25bc40a5d6548; `strict-fixed`'s, the synthetic pack's and every part
+  hash unchanged. In your paths: both bot reports' `engine.core`
+  (`python/records/bots-report-v1.json`, `bots-neutral-v1.json`, regenerated: nothing else
+  moved). The env builds no world view (the cast's event is a head), so no observation moves.
 
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
   user's consent; **changed in your paths, for your review; nothing to do**): the tavern's rumour

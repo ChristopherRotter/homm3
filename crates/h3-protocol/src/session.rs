@@ -733,8 +733,17 @@ impl<'r> Session<'r> {
                 self.disconnected(conn);
                 out.push(goodbye(conn, GoodbyeReason::Left));
             }
-            // A whole game's (E16 M5 T8a): a battle is none, nor a seat of one.
-            ClientMessage::GameJoin { .. } | ClientMessage::GameWatch { .. } => {
+            // A whole game's (E16 M5 T8a): a battle is none, nor a seat of one; nor a game in
+            // setup (E24 M8 T7b1).
+            ClientMessage::GameJoin { .. }
+            | ClientMessage::GameWatch { .. }
+            | ClientMessage::SetupMaps { .. }
+            | ClientMessage::SetupSelect { .. }
+            | ClientMessage::SetupHeroes { .. }
+            | ClientMessage::SetupColour { .. }
+            | ClientMessage::SetupSet { .. }
+            | ClientMessage::SetupOptions { .. }
+            | ClientMessage::SetupPanel { .. } => {
                 out.push(refused(conn, Refusal::NoSuchGame));
             }
             ClientMessage::GameCommand { seq, .. }
@@ -770,7 +779,9 @@ impl<'r> Session<'r> {
             | ClientMessage::Standing { .. }
             | ClientMessage::Describe { .. }
             | ClientMessage::ListPeers { .. }
-            | ClientMessage::Lists { .. } => {}
+            | ClientMessage::Lists { .. }
+            | ClientMessage::OpenSetup { .. }
+            | ClientMessage::JoinSetup { .. } => {}
         }
     }
 
@@ -1653,7 +1664,7 @@ fn handed(
 }
 
 /// An unnumbered message for `conn`.
-fn reply(to: ConnId, message: &ServerMessage) -> Outbound {
+pub(crate) fn reply(to: ConnId, message: &ServerMessage) -> Outbound {
     Outbound {
         to,
         frame: codec::encode_text(message),
@@ -1662,12 +1673,12 @@ fn reply(to: ConnId, message: &ServerMessage) -> Outbound {
 }
 
 /// `Refused` for `conn`: the connection stays open.
-fn refused(to: ConnId, reason: Refusal) -> Outbound {
+pub(crate) fn refused(to: ConnId, reason: Refusal) -> Outbound {
     reply(to, &ServerMessage::Refused { reason })
 }
 
 /// `Rejected` for a connection that holds no seat: it is no viewer, so the number is 0.
-fn unseated(to: ConnId, seq: u32) -> Outbound {
+pub(crate) fn unseated(to: ConnId, seq: u32) -> Outbound {
     reply(
         to,
         &ServerMessage::Rejected {
@@ -1680,7 +1691,7 @@ fn unseated(to: ConnId, seq: u32) -> Outbound {
 
 /// `GameRejected { NotSeated }` for a connection that holds no seat of a whole game (E16 M5 T8a):
 /// it is no viewer, so the number is 0.
-fn game_unseated(to: ConnId, seq: u32) -> Outbound {
+pub(crate) fn game_unseated(to: ConnId, seq: u32) -> Outbound {
     reply(
         to,
         &ServerMessage::GameRejected {
@@ -1692,7 +1703,7 @@ fn game_unseated(to: ConnId, seq: u32) -> Outbound {
 }
 
 /// The last frame on `conn`.
-fn goodbye(to: ConnId, reason: GoodbyeReason) -> Outbound {
+pub(crate) fn goodbye(to: ConnId, reason: GoodbyeReason) -> Outbound {
     Outbound {
         close: true,
         ..reply(to, &ServerMessage::Goodbye { reason })

@@ -7,14 +7,15 @@
 //! The original (`view_world_run` 0x5FBF90 sets the six kind flags by the spell and the mastery;
 //! `view_world_draw` 0x5FC4C0's passes, read at T34a): a tile's symbol by the tile's class and
 //! subclass (`view_world_symbol` 0x5F80E0, an entrance only), so a hero standing on an object's
-//! entrance stands for the tile; at Expert Earth every unexplored cell's terrain, river and road,
-//! its flat templates of any class and its decorations (0x5FA1E0, 0x5F9220, 0x5F95B0, 0x5F9ED0,
-//! 0x5F8BE0, 0x5F82E0). The decorations stay pictures, which the engine keeps none of (the
-//! session tells the pictures of the shown ground, T34b).
+//! entrance stands for the tile (D-99, `ADV-QUIRK-88`: so under `faithful`; under `strict-fixed`
+//! the object's sight is kept too, E12 decision 79); at Expert Earth every unexplored cell's
+//! terrain, river and road, its flat templates of any class and its decorations (0x5FA1E0,
+//! 0x5F9220, 0x5F95B0, 0x5F9ED0, 0x5F8BE0, 0x5F82E0). The decorations stay pictures, which the
+//! engine keeps none of (the session tells the pictures of the shown ground, T34b).
 
 use alloc::vec::Vec;
 
-use h3_content::{ResourceId, TerrainId};
+use h3_content::{ResourceId, Ruleset, TerrainId, WORLD_VIEW_HERO_HIDES_OBJECT};
 use h3_contracts::PlayerId;
 use h3_kernel::order::sort_by_unique_key;
 
@@ -36,7 +37,9 @@ const EXPERT: u8 = 3;
 /// the original draws both, the client merges).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WorldView {
-    /// The symbols, at most one a tile, in tile order (level, row, column).
+    /// The symbols in tile order (level, row, column): at most one a tile under `ADV-QUIRK-88`
+    /// (a hero stands for its tile); without it a hero's tile may hold two, the object's sight
+    /// before the hero's (E12 decision 79).
     pub sights: Vec<WorldSight>,
     /// Expert View Earth's ground: every tile the team has not explored, both levels, in tile
     /// order (E12 decision 73); empty for every other cast.
@@ -50,7 +53,8 @@ pub struct WorldView {
 /// A symbol of the world view: a kind on a tile, with the owner whose colour it is drawn in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WorldSight {
-    /// The tile: an object's entrance, or a hero's tile.
+    /// The tile: an object's entrance, or a hero's tile (both under `strict-fixed`, two sights
+    /// there, `ADV-QUIRK-88` off).
     pub pos: Pos,
     /// What stands there.
     pub kind: SightKind,
@@ -111,20 +115,22 @@ pub struct FlatObject {
 impl AdventureState {
     /// What `player`'s cast of View Earth or View Air at `mastery` shows it (ADV-INF-010,
     /// ADV-INF-011; E12 T34a, E12's increment 3 design note §48): the tiles its team has not
-    /// explored (the fringe's included), both levels. A sight a tile: a hero on the map stands for
-    /// its tile, shown as `Hero` by View Air from Advanced and hiding the object beneath (D-99:
-    /// the original's symbol reads the tile's class, a hero's); else the tile's object
-    /// ([`Self::tile_index`], the one a visit meets) when its kind shows: View Earth the resource
-    /// piles, from Advanced the mines and abandoned mines with their owners; View Air the
-    /// artifacts (never a Spell Scroll), at Expert the towns with their owners (`view_world_run`
-    /// 0x5FBF90, `view_world_symbol` 0x5F80E0). Expert View Earth adds every unexplored tile's
-    /// ground and the flat objects with an unexplored tile. Mastery 0 is Basic's. An empty boat
-    /// never lies on an entrance (the setup refuses one there and no move leaves one), so the
-    /// original's boat on a tile needs no test. Any other effect shows nothing.
+    /// explored (the fringe's included), both levels. A hero on the map is shown as `Hero` by View
+    /// Air from Advanced; the tile's object ([`Self::tile_index`], the one a visit meets) when its
+    /// kind shows: View Earth the resource piles, from Advanced the mines and abandoned mines with
+    /// their owners; View Air the artifacts (never a Spell Scroll), at Expert the towns with their
+    /// owners (`view_world_run` 0x5FBF90, `view_world_symbol` 0x5F80E0). Under `ADV-QUIRK-88`
+    /// (`faithful`; D-99, E12 decision 79) a sight a tile: a hero stands for its tile and hides
+    /// the object beneath (the original's symbol reads the tile's class, a hero's); without it
+    /// (`strict-fixed`, VCMI's object list) a hero's tile keeps its object's sight too, before
+    /// the hero's. Expert View Earth adds every unexplored tile's ground and the flat objects
+    /// with an unexplored tile. Mastery 0 is Basic's. An empty boat never lies on an entrance
+    /// (the setup refuses one there and no move leaves one), so the original's boat on a tile
+    /// needs no test. Any other effect shows nothing.
     // rule: ADV-INF-010, ADV-INF-011
     pub fn world_view(
         &self,
-        part: &AdventureRuleset,
+        (core, part): (&Ruleset, &AdventureRuleset),
         player: PlayerId,
         (effect, mastery): (AdventureSpell, u8),
     ) -> WorldView {
@@ -138,6 +144,7 @@ impl AdventureState {
             (AdventureSpell::ViewAir, SightKind::Town) => mastery >= EXPERT,
             _ => false,
         };
+        let hides = core.quirks().is_enabled(WORLD_VIEW_HERO_HIDES_OBJECT);
         let explored = self.explored(player);
         let hidden = |pos: Pos| !explored.is_some_and(|grid| grid.get(pos));
         let mut sights: Vec<WorldSight> = (self.heroes().iter())
@@ -160,7 +167,7 @@ impl AdventureState {
             let Some(pos) = object.entrance(&self.map).filter(|&pos| {
                 hidden(pos)
                     && self.tile_index(pos) == Some(index)
-                    && !self.heroes().iter().any(|hero| hero.pos == pos)
+                    && !(hides && self.heroes().iter().any(|hero| hero.pos == pos))
             }) else {
                 continue;
             };
@@ -172,9 +179,11 @@ impl AdventureState {
             };
             sights.push(WorldSight { pos, kind, owner });
         }
-        // One sight a tile, so the tile is a unique key.
+        // At most an object's sight and a hero's a tile (one object a tile, one hero a tile), so
+        // the tile, then the object before the hero, is a unique key.
         let _ = sort_by_unique_key(&mut sights, |sight| {
-            (sight.pos.level, sight.pos.y, sight.pos.x)
+            let hero = sight.kind == SightKind::Hero;
+            (sight.pos.level, sight.pos.y, sight.pos.x, hero)
         });
         let expert_earth = effect == AdventureSpell::ViewEarth && mastery >= EXPERT;
         let (ground, flat) = if expert_earth {

@@ -1582,3 +1582,68 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   (§8.41 for its review before T7b), the client lane's (T7c to T7e in its crates).
 - **Checks:** `exe.py check`, `cited`, `cargo xtask check-exe-map`; the harness's Python tests
   (32); the scoped verify with the original data (below, at the PR).
+
+### M8 T7b1 — the setup phase's wire and server, Begin aside (2026-12-21)
+
+- **The start:** `master` f2ae18e (#1738, T7a, merged). The user answered MCL-Q113 (a) and Q114
+  (a), cut T7b in three (T7b1 this; T7b2 Begin; T7b3 the headless client) and gave the
+  `cross-lane` server consent with the server lane reviewing the pull request (it had not reviewed
+  §8.41). Design-m8 §8.42 by the runner; built by one worker (about an hour, 154 tool uses); the
+  docs and the `shared/` pull request (`docs/06-security.md`'s "The setup phase") by the runner.
+- **Built** (protocol **v150**): the wire (`wire::setup`: `SetupInfo`, `MapSummary`,
+  `SummarySeat`, `MainHero`, `MapFormat`, `SetupHeroes`, `CustomHero`, `SetupRecord`,
+  `SetupBonus`, `SetupSlot`, `SetupView`, `SetupCause`, `SetupChoice`; `ClientMessage`'s
+  `OpenSetup`, `JoinSetup`, `SetupMaps`, `SetupSelect`, `SetupHeroes`, `SetupColour`, `SetupSet`,
+  `SetupOptions`, `SetupPanel`; `ServerMessage`'s `SetupOpened`, `SetupState`, `SetupList`,
+  `Games`' `setups`; `Refusal`'s `NotSetupHost`, `BadChoice`, `SetupFull`, `NotYourRecord`); the
+  pure core `h3_protocol::setup::Setup` (`handle`, `disconnected`, `holds`, `ended`, `info`;
+  `Bounds`, `is_name`); the lobby's `create_setup`, `update_setup`, `in_setup` (setups count in
+  `in_play`, `to_end` and the games' limits); the gate (`OpenSetup` and `JoinSetup` need a login
+  where play does; the sessions refuse setup requests `NoSuchGame`); the server's thread
+  (`h3_server::setup`: `Prepared`, `Bound`, `abandon`, `deliver`), `registry::open_setup`,
+  `bind_setup`, `Registry::report_setup`, the routing in `net.rs`, `[limits] setup_list_entries`
+  (512), `setup_durations` (11), `setup_ms` (4 h), ten test-client methods. The map client's test
+  lobby gets `setups: Vec::new()` (its one change). Deviations from §8.42 (the list and the
+  heroes in pieces by the frame bound, `AlreadyJoined`, a drain) and the worker's provisional
+  calls: §8.42's "As built".
+- **Tests:** `h3-protocol`'s `tests::setup` (15: the opening and joins to full, each refusal with
+  nothing changed and nobody told, the pieces within their bounds, the resets, the host's colours,
+  a record by its colour's slot or the host, the options and panel, a guest's and the host's
+  leaving, the last slot's, the chat), `lobby::games_in_setup_are_opened_within_the_limits_and_listed_until_they_go`,
+  `wire::a_game_in_setups_json_is_serdes_default_enum_form`, four extended; `h3-server`'s
+  `tests::setup` (`a_game_in_setup_is_opened_listed_joined_and_judged_over_the_wire`,
+  `a_game_in_setup_counts_in_the_limits_and_ends_at_its_time_or_a_drain`),
+  `configurations_are_checked` extended.
+- **Checks:** `verify --scope server` (fmt, clippy, check-arch, check-rules, check-stubs,
+  check-docs, check-exe-map, clients-lock, test, coverage 100 %, bench-check, doc-drift passed;
+  check-lane failed by design), `verify --scope map-client` (all run passed but check-lane),
+  `check-lane --cross-lane` (map-client, server, common), `cargo check --workspace --all-targets`,
+  the clients workspace's check. Not run here: the map client's tests for its one-field change
+  (CI's Clients job). The runner read the core's request handlers against §8.42 (the sender's
+  slot alone judges, a refusal changes nothing).
+- **Traps** (`docs/lanes/server/TRAPS.md`): a client's frame bound makes a growing request come
+  in pieces; a game in setup is `Hosted::Live` too, so only `registry::bind_setup` checks the
+  lobby's kind.
+- **Next:** T7b2 (Begin on the server), then T7b3.
+
+### M8 T7b2a — a game begun from its setup, off the wire (2026-12-21)
+
+- **The start:** `master` d83fbbc (#1743 and #1742, T7b1, merged). T7b2 cut in two by the user,
+  by layer (offered too: by Begin's flow, or whole), with the `cross-lane` server consent as for
+  T7b1. Built by the session itself.
+- **Built** (no wire change, protocol v150; design-m8 §8.43): `h3_server::whole::begin`
+  (`Choices`, `read`), `host::begin`, `registry::begin_host_map` (its caller T7b2b's: `expect
+  (dead_code)` outside the tests), `MapOffer::seated`, `Refused::OtherMap`;
+  `whole::Prepared::setup` in place of its difficulty and computers, the journal's first line with
+  every game's players' choices, a restore's setup from them.
+- **Found:** a restore took only the human flags of the journal's players: a begun game's towns,
+  heroes, bonuses and handicaps would have been lost at a restart, its journal then re-run on
+  another game.
+- **Tests:** `h3-server`'s `tests::begin` (the summary's fields each refused, the conditions'
+  codes, the engine's refusals, a restart with the same snapshot, the archived replay
+  verified) and `whole::begin`'s texts. By hand: the client's summaries of the 159 shipped maps
+  all accepted.
+- **Checks:** `verify --scope server --with-original-data` (every step run passed, coverage 100 %, but
+  check-lane, by design); after merging `master` a01932e: h3-server's tests, `check-lane
+  --cross-lane`, check-docs, `cargo check --workspace --all-targets`. The clients' workspace is untouched.
+- **Next:** T7b2b (Begin on the wire), then T7b3.
