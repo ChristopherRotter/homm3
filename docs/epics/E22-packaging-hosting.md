@@ -115,13 +115,13 @@ it runs on synthetic packs in the sandbox, but for T5's Windows look.
   E21's M1 is there; the script skips it until then, saying so. A test lists the archive and fails
   on anything unexpected (no `original-data/`, no `.h3m`).
 - **T4 — The licence duties** (GPL version 2, section 3): the notices generated from the
-  dependencies a target really links, the source beside each binary, the lockfile with it. The tool is one for
-  the build only, reviewed by hand (ADR-0009 point 3).
+  dependencies a target really links, the source beside each binary, the lockfile with it. The tool
+  is one for the build only, reviewed by hand (ADR-0009 point 3).
 - **T5 — The service unit and the trial**: a systemd unit (own user, only the data directory
   writable, restart on failure, the stop of T2); a CI job (a `shared/` pull request, on demand and
   weekly, not per push) that builds the three archives on GitHub's x86_64, aarch64 and Windows
-  runners, unpacks each elsewhere, starts the server and plays a battle with the headless client; the golden replays
-  once on aarch64.
+  runners, unpacks each elsewhere, starts the server and plays a battle with the headless client;
+  the golden replays once on aarch64.
 - **T6 — The closure**: a fresh reviewer agent follows the README on a clean machine; the user
   starts the Windows archive once on their computer (no game files needed); the checkpoint, M2
   refined.
@@ -136,8 +136,8 @@ linked dependency has its notice.
   restore (journals, replays, ladders, accounts, `next-game` last), owner-only, with the key, the
   configuration and a manifest of versions and hashes. `restore` into an empty directory only,
   checked. A directory, not an archive format: packing, encrypting and sending it away are the
-  operator's tools'. Written down: two servers must never run on one key, and a restored older copy takes back
-  ratings and accounts made since.
+  operator's tools'. Written down: two servers must never run on one key, and a restored older copy
+  takes back ratings and accounts made since.
 - The upgrade as a page and a test: `check` with the new build, drain, stop, backup, start; back
   again only by restoring the backup. A format version for the player and ladder logs, and the rule
   that a newer server always reads an older one's.
