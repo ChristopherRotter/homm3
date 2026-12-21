@@ -25,10 +25,13 @@ closed 2026-12-16** (T6g, AI-Q93: the fair variant; 1 600 games of each variant 
 budget held); their tasks in
 `QUEUE-ARCHIVE.md` or `E31-archive.md`, their records in `E31-log.md`.
 
-- **E31 increment 7** (fair against faithful head to head, the closure; cut at T1b, AI-Q31):
-  refined at its start, its tasks cut by size (the epic file's "Increment 7", with the items
-  carried from increment 6: AI-STUB-45, AI-STUB-44's and the other guesses' measure, Good to Go
-  at S's budget, the host's cache only if a game goes over).
+- **E31 increment 7** (fair against faithful head to head, the closure; refined 2026-12-21,
+  AI-Q94; the epic file's "Increment 7": its decisions and task table). T7a done (AI-STUB-45
+  lifted). **Next T7b**: the head-to-head harness (a host with a variant per seat, ADR-0030
+  point 14 amended in a `shared/` pull request first; `h3 ai duel` on the 1v1 S maps, generated
+  and shipped, colours swapped, both profiles and five difficulties, to the game's end or the day
+  limit, resumable; its summary). Then T7c the measurement (its checkpoint cuts T7d), T7d the
+  guesses (AI-STUB-44), T7e the callers' defaults, T7f the closure.
 
 ## Inbox
 

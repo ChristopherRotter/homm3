@@ -2038,3 +2038,52 @@ map's order with the map's templates; View Air twice with no ground; Blue told n
 without pictures; and every sight kind and owner mapped, which CI's coverage asked for on #1725's
 first run: the duel's unexplored tiles hold no mine, artifact or town) and `game_event.rs`' round
 trip; `h3-map` `view.rs`' told checks take the event.
+
+### T34c, the four spells' goldens (2026-12-21, `adventure/e12-t34c`, `cross-lane` server)
+
+T34's third part (decision 72), taken whole: the map's rewrite moves its hash, so one rewrite and
+one re-record. Baseline: `master` 13a850a (CI and Clients green on it; the setup's full baseline
+stopped). Staged at the start: the four LODs, both executables, the DLLs, both `.snd`, the
+videos, `maps.tar`, `extracted.tar`, 40 MP3s, the three manuals. No version moves.
+
+**The map** (`h3-map`'s `tests/magi_map.rs`, `fixtures/maps/e12-magi-36.h3m`, design note §49):
+three casters, each wearing the Spell Book with its spells and Expert in their school as its only
+skill (none gains Scouting, so every T27b disk stands): Blue's Adela Disguise by Air Magic, Tan's
+Rashka Visions by Earth Magic with Power 2 (his type's 1: Expert's reach 3 × Power, dx² + dy²
+below 36, holds Adela four tiles west and the Gnolls (3, 4) away), Green's Alamar View Earth and
+View Air by both schools; Orrin as his type has him. The targets (*agent's calls*: places off every
+replay's path, guarded tiles too): 20 savage Gnolls that never flee on (21, 16), inside Rashka's
+start disk; gold piles on (12, 28) and (28, 22) (the second in Alamar's start disk), Blue's
+sawmill on (24, 4) (entered on (23, 4)), the Centaur's Axe on (16, 30), a Spell Scroll on
+(18, 30), SoD's Magic Plains on (8, 32) (`sod:magic_plains`, flat), a wood pile underground on
+(10, 20); the original's templates from `Objects.txt`.
+
+**The goldens** (`h3 adventure run --map fixtures/maps/e12-magi-36.h3m --seed 1 --script`):
+`magi-eye-s1`, `magi-hut-s1`, `magi-cover-s1` re-recorded from their own commands (the map's hash
+and the final hash alone moved; their tests unchanged and passing). New, each played with its
+events and views by a `magi_map.rs` test:
+- `magi-visions-s1`: Red and Blue end; Rashka casts Visions at Expert: `DaySpellsChanged` to Tan
+  alone (Visions 3, Disguise none); Tan's view of Adela from level 1 to the top (her stacks'
+  counts and facts), one `HeroGlanced` to Tan; the monster query: none before the cast, the
+  Gnolls' 20 and `Fight` after (ADV-INF-004 to -007).
+- `magi-disguise-s1`: Red ends; Adela casts Disguise at Expert: `DaySpellsChanged` to Blue alone;
+  every stack shows one creature, not hers (`shown_stacks` at Expert with Blue's chosen faction),
+  to Tan at level 1 and, under `ADV-QUIRK-83`, to Red at the top with every count 0 and her army
+  by slot withheld; `HeroGlanced` to Red, then Tan; Blue told no view (`ADV-QUIRK-85`). Blue ends;
+  Rashka's Visions shows her to Tan at the top, still disguised, every count 0 (ADV-INF-008).
+- `magi-world-s1`: Red, Blue and Tan end; Alamar casts View Earth and View Air at Expert, each one
+  `WorldViewed` to Green alone, Green's explored tiles unchanged. View Earth: the sawmill on its
+  entrance with Blue, the gold pile and the wood pile underground in tile order, not the pile in
+  Alamar's sight; the ground of every tile Green has not explored (grass above, subterranean
+  below, no road); the Magic Plains flat. View Air: Orrin, Adela and Rashka with their owners and
+  the axe, never the scroll; no ground (ADV-INF-010, -011).
+
+**Counts** (`cross-lane` server, decision 72; its inbox told): `h3-protocol`'s
+`tests/game_fold.rs` `golden` and `tests/game_session.rs` `restores`, `h3-server`'s
+`tests/record.rs`: 180 → 183. `game_session.rs`' golden run then failed on `magi-world-s1`: its
+expected events projected the engine's `WorldViewed` with an empty view, where the session builds
+it (`session::game::viewed`, T34b); no golden had cast View Earth or View Air before. Its new
+`world_viewed` builds each view from the engine as the session does without pictures (the
+engine's `world_view` packed by `map::game::world_view`). `cargo test -p h3-protocol --lib --
+tests::game_fold tests::game_session tests::game_world`, `-p h3-server --lib -- tests::record`
+and `-p h3-cli --test adventure_replays` pass.

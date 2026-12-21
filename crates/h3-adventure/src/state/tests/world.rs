@@ -16,11 +16,12 @@ use crate::command::{AdventureCommand, bit};
 use crate::persistent::BitGrid;
 use crate::ruleset::{AdventurePack, AdventureRuleset, ObjectKindDef, ObjectTypeDef, Visit};
 use crate::setup::{
-    AdventureSetup, GrailSetup, HUMAN_KIND, HeroSetup, Holds, ObjectSetup, Scenery, TileMask,
+    AdventureSetup, EventSetup, GrailSetup, HUMAN_KIND, HeroSetup, Holds, ObjectSetup,
+    RewardRecord, Scenery, TileMask,
 };
 use crate::testing::{
-    GNOLL, GRASS, MONSTER, PEASANT, PIKEMAN, WOOD_PILE, hero_at, key, movement_rules_with, started,
-    stream, world,
+    GNOLL, GRASS, MONSTER, PEASANT, PIKEMAN, WOOD_PILE, coasted, hero_at, key, movement_rules_with,
+    started, stream, world,
 };
 
 type Rules = (Ruleset, AdventureRuleset);
@@ -64,8 +65,8 @@ pub(super) const SHOWN: WorldShown<'static> = WorldShown {
 };
 
 /// The movement rules (under `ADV-QUIRK-1` when `faithful`) on maps up to 32 tiles, with the hero
-/// type [`SIR`] and the object types `t:town`, `t:sawmill`, `t:obelisk` (four numbered), `t:seer`
-/// and `t:lighthouse` (500 sea points, a town's Lighthouse's too), each entered.
+/// type [`SIR`] and the object types `t:town`, `t:sawmill`, `t:obelisk` (four numbered), `t:seer`,
+/// `t:lighthouse` (500 sea points, a town's Lighthouse's too), each entered, and `t:event`.
 pub(super) fn world_rules(faithful: bool) -> Rules {
     movement_rules_with(
         faithful,
@@ -131,6 +132,7 @@ pub(super) fn world_rules(faithful: bool) -> Rules {
                     "t:lighthouse",
                     ObjectKindDef::Lighthouse { sea_points: 500 },
                 ),
+                ty("t:event", ObjectKindDef::Event),
             ]);
             part.params.as_mut().unwrap().obelisks = core::num::NonZeroU8::new(4);
         },
@@ -706,4 +708,82 @@ fn a_world_keeps_the_boats_its_viewer_sees_numbered_anew() {
     assert_eq!(world.hero(HeroId::new(2)).unwrap().boat, Some(2));
     // A viewer that sees no boat: none.
     assert!(world_of(&rules, &state, NOBODY).boats.is_none());
+}
+
+/// An event on `(x, y)` firing for every colour, computers too, leaving the map after it fires,
+/// giving `experience`.
+fn event_on(rules: &Rules, (x, y): (u16, u16), experience: u32) -> ObjectSetup {
+    let mut record = RewardRecord::default();
+    record.hero.experience = experience;
+    ObjectSetup {
+        holds: Holds::Event(std::boxed::Box::new(EventSetup {
+            record,
+            colours: 0xFF,
+            computer: true,
+            remove: true,
+        })),
+        ..object(rules, Some("t:event"), (x, y), (1, 1))
+    }
+}
+
+/// A grass map of 16 × 12 with the sea from column 6 on, the coast on column 5 (the map editor's
+/// flag); red's hero 1 on (2, 2), blue's 2 on (0, 7); events on `events` (each giving
+/// `experience`).
+fn coast_state(rules: &Rules, events: &[(u16, u16)], experience: u32) -> AdventureState {
+    let rows = vec!["gggggg~~~~~~~~~~"; 12];
+    let mut setup = coasted(
+        &rows,
+        vec![
+            hero_at(1, 0, p(2, 2), &[PIKEMAN]),
+            hero_at(2, 1, p(0, 7), &[PEASANT]),
+        ],
+    );
+    (setup.map.objects).extend(events.iter().map(|&at| event_on(rules, at, experience)));
+    started(rules, &setup).unwrap()
+}
+
+// covers: ADV-SEA-003, ADV-FOG-007
+#[test]
+fn a_world_keeps_the_landings_its_viewers_explored_coast_refuses() {
+    // AI-STUB-45 lifted (E31 T7a, AI-Q94): an event on the explored coast's (5, 2) refuses a
+    // landing there in red's world as in the game (the path's fact), as an event that fires for
+    // nobody and gives nothing; the one on the coast's (5, 11), unexplored, and the one on the
+    // explored land's (3, 3), off the coast, are not kept.
+    for faithful in [false, true] {
+        let rules = world_rules(faithful);
+        let events = [(5, 2), (5, 11), (3, 3)];
+        let state = coast_state(&rules, &events, 100);
+        let explored = |pos| state.explored(RED).is_some_and(|grid| grid.get(pos));
+        assert!(explored(p(5, 2)) && explored(p(3, 3)) && !explored(p(5, 11)));
+        check_properties(&rules, &state);
+        let world = world_of(&rules, &state, RED);
+        let free =
+            |state: &AdventureState, at: Pos| state.free_coast(at, state.map().tile(at).unwrap());
+        assert!(!free(&state, p(5, 2)) && !free(&world, p(5, 2)));
+        assert!(free(&state, p(5, 3)) && free(&world, p(5, 3)));
+        let kept = world.event_at(p(5, 2)).unwrap();
+        let blank = EventSetup {
+            record: RewardRecord::default(),
+            colours: 0,
+            computer: false,
+            remove: false,
+        };
+        assert_eq!(world.map().objects()[kept].event(), Some(&blank));
+        assert_eq!(world.firing_event(RED, p(5, 2)), None);
+        assert!(world.map().events_at(p(3, 3)).is_empty());
+        assert!(world.map().events_at(p(5, 11)).is_empty());
+        // Red may not know what the events hold, nor the unexplored and the inland ones.
+        let others = [
+            coast_state(&rules, &events, 500),
+            coast_state(&rules, &[(5, 2)], 100),
+            coast_state(&rules, &[(5, 2), (5, 10)], 100),
+        ];
+        one_world(&rules, &state, &others);
+        // Blue's world keeps those on the coast blue explored.
+        let blue = world_of(&rules, &state, BLUE);
+        for (x, y) in events {
+            let ours = x == 5 && state.explored(BLUE).is_some_and(|grid| grid.get(p(x, y)));
+            assert_eq!(blue.event_at(p(x, y)).is_some(), ours, "{x}, {y}");
+        }
+    }
 }

@@ -1536,3 +1536,49 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   situations and the sequences, 0 not the same; `cargo xtask check-lane --cross-lane` ok; the
   scoped verify with the original data passed every step but `check-lane` (a `cross-lane` branch,
   by design).
+
+### M8 T7a — the network entry read, its setup phase proposed, recorded as far as Wine goes (2026-12-21)
+
+- **The cut:** T7 cut in five by the user at its start (offered: T7a to T7e, the reading and the
+  server's phase together, or the reading folded into each build), **kept as M8's T7** (offered: a
+  milestone of its own), recordings Wine cannot make **by a hand kit on the user's PC** (offered:
+  the reading alone, *provisional*). `master` 13a850a at the start. Docs, the address map and the
+  harness's recipes only; run by two workers in turn (the reading; the probe and the kit), the
+  mapping and the cut by the runner.
+- **The reading** (design-m8 §8.40; `docs/exe/map.toml`: 19 entries read whole, 92 new):
+  `multiplayer_tcp_start` 0x5113F0 (the list asked every 1000 ms, item 126's address by a UDP
+  probe on port 2000), the list 0x50F0F0 (`muGstat` frame 0 closed or full, 1 open, 2 password),
+  Search 0x511660 (joins the first session at the address, its password never sent), Join
+  0x510F40 (the password only for a session that has one), Host 0x50FDA0 and its dialog 0x510060
+  (232 × 212, eight players), the scenario screen's 32 network messages
+  (`scenario_network_message` 0x5887A0: who sends each, what it carries, what a guest may change:
+  its own town 1044, bonus 1037 and hero 1035 alone; the host relays its presses as 1043), the
+  guest's wait (GENRLTXT 510), the transfers that block the columns, the chat items, leaving and
+  the host's migration (1014, 1015, 1038), Begin (1082, 1045, 1028, 1039, 1000; the corner
+  window with `ProgressBar` at (622, 403)); DirectPlay's calls by path. Not read: the save's block
+  protocol (1001 to 1003), the header's packing, the version table, Modem and Direct Connect.
+- **The probe** (§8.40, "Recordings"): Wine 9.0's `dpwsockx` stubs EnumSessions, Open and
+  Receive (`H3_WINEDEBUG=+dplay,+dpwsockx`, a new switch of `h3drive.py`), so no session is ever
+  listed, created or joined: recorded `net-host` (33 shots: stage 2 with a name, the Host dialog,
+  its OK's failure closing the dialog) and `net-search` (25 shots: Search's dialog, 127.0.0.1
+  searched, GENRLTXT 463's box), both runs identical (`clients/capture/shell/network.toml`,
+  `kept/network.txt`). Found: `mp-tcp`'s greyed Host and Join come from its empty name, not from
+  Wine (the client lane's inbox: E27 §6.2 and §2.6 corrected there). WineHQ's apt host is refused
+  by the proxy; wine-10.0's sources implement the missing calls (a build of its two DLLs not
+  pursued). Microsoft's native DLLs never.
+- **The hand kit** `clients/out/win/m8-net/` (`m8-net.cmd`, `m8-net-notes.txt`; delivered to the
+  user's repo folder): two copies of `original-data\install` in the kit's folder (never the
+  installation), two instances on one PC over 127.0.0.1, 31 screens by Win+PrtScn in order
+  (part 1 `net-01` to `net-21`: the host's and the guest's scenario screens, a change relayed, the
+  chat, Begin's windows, both maps; part 2 optional: a password, Search, leaving), collected into
+  `shots\`. Untried on Windows: whether two instances start on one PC (else two PCs).
+- **The mapping** (§8.41, *provisional*): the server holds the setup's state and judges (the
+  original trusts 1044 and 1037 from anyone: checked here), the host's client keeps the host's
+  choices; a new `Phase::Setup`, joined by id into a slot, the state told whole at each change,
+  Begin checked and the selected map uploaded then; `CreateMapGame` and `UploadMap` with fixed
+  seats stay; the headless client first. **MCL-Q113** (what the guests see of the host's maps),
+  **Q114** (the host leaving), **Q115** (a lost session ends the program), **Q116** (passwords,
+  the selection by id), **Q117** (the waits drop others' lines). The server lane's inbox told
+  (§8.41 for its review before T7b), the client lane's (T7c to T7e in its crates).
+- **Checks:** `exe.py check`, `cited`, `cargo xtask check-exe-map`; the harness's Python tests
+  (32); the scoped verify with the original data (below, at the PR).
