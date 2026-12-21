@@ -18,7 +18,6 @@ use crate::generate::StepState;
 use crate::layout::ZoneGenerator;
 use crate::painter::{ROCK, WATER};
 use crate::plan::Way;
-use crate::template::KeptConnection;
 
 /// The worst score, a whole in ten-thousandths; the best is 0.
 pub const WORST: u32 = 10_000;
@@ -138,6 +137,34 @@ pub struct ZoneMeasure {
     pub outside: u32,
 }
 
+/// A connection of the template's in the measure: one between two different template zones.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConnectionMeasure {
+    /// Its index among the kept template's connections.
+    pub connection: usize,
+    /// Whether its zones stand on two levels.
+    pub across: bool,
+    /// Whether its zones can meet: on one level they have a common border (RMG-AIM-004), on two
+    /// their boxes overlap (RMG-AIM-005).
+    pub meets: bool,
+    /// The ways step 6 made for it, in order.
+    pub ways: Vec<Way>,
+}
+
+impl ConnectionMeasure {
+    /// Whether a way was made by monoliths, whole or not.
+    // rule: RMG-AIM-001
+    pub fn teleported(&self) -> bool {
+        self.ways.contains(&Way::Monoliths) || self.ways.contains(&Way::BrokenMonoliths)
+    }
+
+    /// Whether no way is whole: none made, or only monoliths missing one.
+    // rule: RMG-AIM-003
+    pub fn unmade(&self) -> bool {
+        self.ways.iter().all(|&w| w == Way::BrokenMonoliths)
+    }
+}
+
 /// A map's layout measured.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LayoutMeasure {
@@ -145,6 +172,8 @@ pub struct LayoutMeasure {
     pub measured: [Measured; LayoutObjective::ALL.len()],
     /// Per template zone (step 2's water zones left out), in order.
     pub zones: Vec<ZoneMeasure>,
+    /// The template's connections (those between two different template zones), in order.
+    pub connections: Vec<ConnectionMeasure>,
 }
 
 /// What the cells give of one zone.
@@ -255,11 +284,11 @@ fn borders(cells: &Cells, n: usize) -> Vec<bool> {
 }
 
 /// How many of `all` are `wrong`, of how many.
-fn count<T>(all: &[T], wrong: impl Fn(&T) -> bool) -> Measured {
-    Measured {
-        value: all.iter().filter(|t| wrong(t)).count() as u64,
-        of: all.len() as u64,
-    }
+fn count<T>(all: impl Iterator<Item = T>, wrong: impl Fn(T) -> bool) -> Measured {
+    all.fold(Measured::default(), |m, t| Measured {
+        value: m.value + u64::from(wrong(t)),
+        of: m.of + 1,
+    })
 }
 
 /// The ten-thousandths `errors` against the worst each could be.
@@ -271,49 +300,49 @@ fn errors(errors: impl ExactSizeIterator<Item = u32>) -> Measured {
     }
 }
 
+/// The template's connections measured: step 2's, which all name a water zone, and a zone's
+/// connection to itself, which only monoliths make whatever the layout, are left out.
+// rule: RMG-AIM-004, RMG-AIM-005
+fn connection_measures(state: &StepState<'_>, ways: &[Vec<Way>]) -> Vec<ConnectionMeasure> {
+    let gens = state.zones;
+    let n = gens.len();
+    let borders = borders(state.cells, n);
+    let of = |k: usize| gens.get(k).filter(|g| of_template(g));
+    let all = state.template.connections.iter().zip(ways).enumerate();
+    all.filter_map(|(connection, (c, ways))| {
+        let [i, j] = c.zones;
+        let (a, b) = of(i).zip(of(j)).filter(|_| i != j)?;
+        let across = a.position[2] != b.position[2];
+        let ([ax0, ay0, ax1, ay1], [bx0, by0, bx1, by1]) = (a.bounds, b.bounds);
+        Some(ConnectionMeasure {
+            connection,
+            across,
+            meets: if across {
+                ax0.max(bx0) < ax1.min(bx1) && ay0.max(by0) < ay1.min(by1)
+            } else {
+                borders[i * n + j]
+            },
+            ways: ways.clone(),
+        })
+    })
+    .collect()
+}
+
 impl LayoutMeasure {
     /// The layout of what step 6 (or a later step before 11, whose rock takes the underground's
     /// land) left; none before step 6, whose connections it measures.
-    ///
-    /// The template's connections are those between two different template zones: step 2's, which
-    /// all name a water zone, and a zone's connection to itself (which only monoliths make,
-    /// whatever the layout) are left out.
-    // rule: RMG-AIM-001, RMG-AIM-002, RMG-AIM-003, RMG-AIM-004, RMG-AIM-005, RMG-AIM-011
+    // rule: RMG-AIM-002, RMG-AIM-011
     pub fn new(state: &StepState<'_>) -> Option<Self> {
-        let connected = state.connected?;
-        let gens = state.zones;
-        let n = gens.len();
         let zones = zone_measures(state);
-        let borders = borders(state.cells, n);
-        // Each connection's two zone generators and its ways.
-        let own = |c: &KeptConnection| {
-            let [a, b] = c.zones.map(|k| gens.get(k).filter(|g| of_template(g)));
-            a.zip(b).filter(|_| c.zones[0] != c.zones[1])
-        };
-        let made: Vec<(&[Way], [usize; 2], [&ZoneGenerator; 2])> = state
-            .template
-            .connections
-            .iter()
-            .zip(&connected.ways)
-            .filter_map(|(c, ways)| own(c).map(|(a, b)| (ways.as_slice(), c.zones, [a, b])))
-            .collect();
-        let (level, across): (Vec<_>, Vec<_>) = made
-            .iter()
-            .partition(|(_, _, [a, b])| a.position[2] == b.position[2]);
-        let teleport = |w: &Way| matches!(w, Way::Monoliths | Way::BrokenMonoliths);
-        let cells = state.cells.cells();
+        let connections = connection_measures(state, &state.connected?.ways);
+        let all = || connections.iter();
         let land = |of: fn(&ZoneMeasure) -> u32| zones.iter().map(|z| u64::from(of(z))).sum();
         let measured = LayoutObjective::ALL.map(|objective| match objective {
-            LayoutObjective::Teleports => count(&made, |(w, ..)| w.iter().any(teleport)),
-            LayoutObjective::Shipyards => count(&made, |(w, ..)| w.contains(&Way::Shipyard)),
-            LayoutObjective::Unmade => count(&made, |(w, ..)| {
-                w.iter().all(|w| *w == Way::BrokenMonoliths)
-            }),
-            LayoutObjective::Apart => count(&level, |(_, [a, b], _)| !borders[a * n + b]),
-            LayoutObjective::Ungated => count(&across, |(_, _, [a, b])| {
-                let ([ax0, ay0, ax1, ay1], [bx0, by0, bx1, by1]) = (a.bounds, b.bounds);
-                ax0.max(bx0) >= ax1.min(bx1) || ay0.max(by0) >= ay1.min(by1)
-            }),
+            LayoutObjective::Teleports => count(all(), ConnectionMeasure::teleported),
+            LayoutObjective::Shipyards => count(all(), |c| c.ways.contains(&Way::Shipyard)),
+            LayoutObjective::Unmade => count(all(), ConnectionMeasure::unmade),
+            LayoutObjective::Apart => count(all().filter(|c| !c.across), |c| !c.meets),
+            LayoutObjective::Ungated => count(all().filter(|c| c.across), |c| !c.meets),
             LayoutObjective::Size => errors(zones.iter().map(|z| z.size)),
             LayoutObjective::WorstSize => errors(zones.iter().map(|z| z.size).max().into_iter()),
             LayoutObjective::Spread => errors(zones.iter().map(|z| z.spread)),
@@ -322,9 +351,13 @@ impl LayoutMeasure {
                 of: land(|z| z.land),
             },
             LayoutObjective::Levels => levels(state, &zones),
-            LayoutObjective::NoZone => count(cells, |c| c.zone_index() < 0),
+            LayoutObjective::NoZone => count(state.cells.cells().iter(), |c| c.zone_index() < 0),
         });
-        Some(Self { measured, zones })
+        Some(Self {
+            measured,
+            zones,
+            connections,
+        })
     }
 
     /// `objective`'s measure.

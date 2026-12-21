@@ -10,7 +10,8 @@ whole.
   `StepState` at step 6's end gives each `LayoutObjective` as a ratio `Measured { value, of }` with a
   `score` in ten-thousandths (0 the best, `WORST` 10 000 the worst, 0 with nothing to measure), and
   per template zone a `ZoneMeasure` (land, target, the errors) for the lab's drawings and T1b's worst
-  zones. Integers only; one pass over the cells and one flood.
+  zones, and per connection a `ConnectionMeasure` (its levels, whether its zones meet, its ways; added
+  with T1b). Integers only; one pass over the cells and one flood.
 - **The seam:** `StepState` carries the kept template and, from step 6 on, `Connected`, which now
   records per connection the `Way`s step 6 made for it (land, shipyard, gates, monoliths, broken
   monoliths). The original keeps no such record; nothing it does reads it, so no draw or cell moved
@@ -49,3 +50,23 @@ whole.
 - **First numbers** (the oracle's cases, pinned in `the_originals_layouts_are_measured`): on
   `m1-4p-t2` exactly the connections without a common border became teleports; the mean size error
   is 14 to 39 %, the worst zone's up to 81 % (`m2-2p`).
+
+## T1b — the baseline (2026-12-21, increment 1)
+
+- **Built:** `h3-pack-rmg`'s example `layouts` (port-only, threads): every template the original keeps
+  × size × levels × water × seeds, stopped after step 6, scored by T1a's measure; and, apart, the time
+  of whole generations. The tables, the commands and what they say:
+  `docs/rules/surveys/E30-baseline.md` (4 736 cases with two players, 3 870 with every count).
+- **The findings the next tasks build on** (the survey's section 1): teleports come almost only from
+  zones that do not meet, so `apart` and `ungated` stand in for them during the optimisation; the
+  original's zones follow the template's sizes weakly (land with about the base's square root), and
+  miss even equal targets by a fifth; the optimiser's budget is about 20 ms on S to 0.7 s on two-level
+  XL.
+- **Agent decisions** (change freely):
+  - **A seed sought per template,** not the original's draw over random settings (the census of E14
+    T7e): the draw favours the templates kept for many settings, and a template's row would rest on a
+    few maps.
+  - **Computer-only players only where a template needs them** (Gauntlet, South of Hell): they change
+    which templates are kept, not how a layout is made.
+  - **Means, the share of maps with a teleport and the worst zone,** not quantiles: a score is itself
+    a ratio over a map's zones or connections. The lab compares on the same seeds, map by map.

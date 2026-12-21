@@ -138,6 +138,14 @@ fn the_ways_made_are_counted_per_template_connection() {
     // Broken monoliths alone, or no way at all.
     assert_eq!(of(&m, Aim::Unmade), (2, 8, 2_500));
     assert_eq!(m.zones.len(), 3, "the water zone is left out");
+    let of_template: Vec<usize> = m.connections.iter().map(|c| c.connection).collect();
+    assert_eq!(of_template, [0, 1, 2, 3, 4, 5, 6, 7]);
+    let unmade: Vec<bool> = m
+        .connections
+        .iter()
+        .map(ConnectionMeasure::unmade)
+        .collect();
+    assert_eq!(unmade[3..6], [false, true, true]);
     // No connection: nothing to measure.
     let m = measured(&[&["0"]], &[10], &[], &[]);
     for objective in &Aim::ALL[..5] {
