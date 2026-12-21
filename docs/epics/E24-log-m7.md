@@ -1622,3 +1622,27 @@ the music after the user's check in the original (a quick close keeps the town's
   placed, or gone in again: as the views); the timeline's
   `a_hero_in_and_out_of_the_garrison_on_one_screen_faces_right`.
 - **Routed:** the adventure map's right presses (part 8) to the lane's inbox.
+
+### M7 T6e1 — the town's Shipyard and the Conflux's University (2026-12-21)
+
+On `map-client/e24-m7-t8c` after T8c (the same session; the user's cut of T6e: the two dialogs M6
+built for the town screen first). Read, recorded, drawn and in play (design §7.65 to §7.68).
+
+- **Recorded:** `castle-shipyard-poor`, `conflux-university`; `shipyard-build` (its show's screens
+  by `every`), `shipyard-poor`, `university`, `university-none`, each twice `ok` under Wine; the
+  harness's boat dialog's and University's items (`h3map.py`'s `town_state`, `town_overdue`).
+- **Built:** the model's `Ask::Shipyard`, `Ask::University`, `Window::Shipyard`, `Window::University`,
+  `Screen::student`, `open_service`, `window_top`, the service close, `ship_show` (`show_build`
+  shared with the hall's), Exit disabled under the boat dialog and the ship's show,
+  `left_box`'s student-less University; `h3_map_view::shipyard::town`,
+  `h3_map_view::university::Open::top`, `engine::town_after`'s boats (`TownAfter::boats`, the
+  timeline's `put_boats` at the close); `town_play::shipyard`, `Over::Shipyard`, `Over::tick`,
+  `Hosted::shipyard_open`, `boat`, `university_open`, `university_input`, `university_closed`;
+  `university_play::Answers` (the session's or the replay's engine game), `University::bought`,
+  `top`; the replay's Shipyard and University (`town_frames`); `map.toml`'s
+  `town_shipyard_click`, `town_university_click`; `MCL-STUB-7` narrowed, `MCL-STUB-208` (the
+  University on another player's turn).
+- **Checked:** the four drawn exact (44, 17, 25, 8 screens), the other 68 exact and the same;
+  `town-shipyard.window.txt` 42 of 42 read back, 50 of 50 afresh, 43 of 43 headless;
+  `town-university.window.txt` 42 of 42, 51 of 51, 44 of 44; the unit tests (the model's hall and
+  windows tests, `shipyard`, `university`, `town_after`, play's installation-gated test).
