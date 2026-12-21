@@ -146,7 +146,8 @@ fn a_world_view_is_told_its_caster_s_owner_with_the_map_s_pictures_of_its_ground
     let state = session.state();
     let adventure = state.adventure();
     let map = adventure.map();
-    let built = adventure.world_view(rules.adventure(), red, (AdventureSpell::ViewEarth, 3));
+    let parts = (rules.core(), rules.adventure());
+    let built = adventure.world_view(parts, red, (AdventureSpell::ViewEarth, 3));
     let packed = WorldView {
         pictures: WorldPictures::default(),
         ..view.clone()

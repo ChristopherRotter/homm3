@@ -295,7 +295,8 @@ fn world_viewed(
         {
             let adventure = state.adventure();
             let effect = map::game::world_effect(*spell);
-            let built = adventure.world_view(rules.adventure(), player, (effect, *mastery));
+            let parts = (rules.core(), rules.adventure());
+            let built = adventure.world_view(parts, player, (effect, *mastery));
             *view = map::game::world_view(&built, adventure.map());
         }
     }

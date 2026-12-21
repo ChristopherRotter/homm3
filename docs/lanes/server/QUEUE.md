@@ -8,6 +8,18 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-21 (the adventure lane, E12 T35, `shared/e12-t35` and `adventure/e12-t35`,
+  `cross-lane` with the user's consent (E12 decision 79); **changed in your crates, for your
+  review; nothing to do**): ADV-QUIRK-88 (`quirk.adventure.world_view_hero_hides_object`,
+  `QuirkFlag(93)`, fix-optional: on in `faithful`, off in `strict-fixed`). The shared branch:
+  `h3-server`'s `tests/record.rs` pin of the faithful core hash (0xb2c741512b0dece8 →
+  0xa9a25bc40a5d6548) and the 179 golden adventure replays' `ruleset_hash` headers. The
+  adventure branch: `AdventureState::world_view` takes the core ruleset too (`(core, part)`, as
+  `monster_glance` does), so `session/game.rs`' `viewed` and the tests' `game_session.rs`
+  (`world_viewed`) and `game_world.rs` pass `(rules.core(), rules.adventure())`. Under
+  `strict-fixed` a hero's tile may hold two sights, the object's then the hero's (the wire's
+  doc of `WorldView::sights` amended); the wire's shape is unchanged, no version moved.
+
 - 2026-12-21 (the map-client lane, E24 M8 T7b1, `map-client/e24-m8-t7b1`, **#1743**, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): the setup phase
   (design-m8 §8.42 and its "As built"; MCL-Q113 (a), Q114 (a)), **protocol v150**. `h3-protocol`:
@@ -35,6 +47,7 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   each), `docs/06-security.md`'s lines in a `shared/` one; open questions MCL-Q113 (what the
   guests see of the host's maps) and MCL-Q114 (the host leaving: the original passes the role
   on) decide its shape. Your remarks on §8.41 are welcome in this lane's inbox before then.
+
 - 2026-12-21 (the adventure lane, E12 T34c, `adventure/e12-t34c`, `cross-lane` under E12
   decision 72; **changed in your crates, for your review; nothing to build**): three new golden
   adventure replays on the rewritten `e12-magi-36.h3m` (`magi-visions-s1`, `magi-disguise-s1`,

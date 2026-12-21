@@ -538,6 +538,8 @@ pub(crate) fn movement_rules_with(
         "quirk.adventure.visions_popup_no_easy_raise",
         // E24 M6 T5f2 (ADV-QUIRK-86).
         "quirk.adventure.door_onto_own_tile",
+        // E12 T35 (ADV-QUIRK-88).
+        "quirk.adventure.world_view_hero_hides_object",
     ];
     let core = ContentPack {
         terrains: ["t:grass", "t:sand", "t:swamp", "t:sea", "t:rock"]
