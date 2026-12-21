@@ -197,6 +197,9 @@ pub struct Link {
     nonce: u32,
     heard: Sent,
     quiet: Sent,
+    /// How long the link stays quiet before a keep-alive and how long a server may be silent
+    /// ([`KEEP_ALIVE`], [`SILENCE`]; a test's shorter).
+    patience: (Duration, Duration),
     events: Vec<Event>,
 }
 
@@ -229,6 +232,7 @@ impl Link {
             nonce: 0,
             heard: Sent::now(),
             quiet: Sent::now(),
+            patience: (KEEP_ALIVE, SILENCE),
             events: Vec::new(),
         })
     }
@@ -382,7 +386,8 @@ impl Link {
             from = from.saturating_add(count);
             Asked::new(Request::Maps, piece)
         });
-        self.outbox.push_list(pieces.collect());
+        let pieces = pieces.collect();
+        self.queue(|outbox| outbox.push_list(pieces));
     }
 
     /// The host selects its list's entry `entry`, its map's heroes `heroes` ([`heroes`] of the
@@ -399,7 +404,7 @@ impl Link {
             };
             let mut asked = Asked::new(Request::Select(entry), message);
             asked.heroes = Some(Box::new(shown.clone()));
-            self.outbox.push(asked);
+            self.queue(|outbox| outbox.push(asked));
         }
     }
 
@@ -485,16 +490,45 @@ impl Link {
         }
     }
 
+    /// The keep-alive's interval and the server's longest silence set (a test's).
+    #[cfg(test)]
+    pub(crate) const fn patient(&mut self, quiet: Duration, silence: Duration) {
+        self.patience = (quiet, silence);
+    }
+
+    /// Whether every request went and is answered (a test's).
+    #[cfg(test)]
+    pub(crate) fn settled(&self) -> bool {
+        self.outbox.settled()
+    }
+
     /// The link's next number.
     const fn next(&mut self) -> u32 {
         self.seq = self.seq.wrapping_add(1);
         self.seq
     }
 
-    /// `message` asked as `request`: sent in its turn.
+    /// `message` asked as `request`: sent now, or in its turn.
     fn ask(&mut self, request: Request, message: ClientMessage) {
+        self.queue(|outbox| outbox.push(Asked::new(request, message)));
+    }
+
+    /// What `push` puts in the outbox sent as far as the pace allows; nothing once over or leaving.
+    fn queue(&mut self, push: impl FnOnce(&mut Outbox)) {
         if !matches!(self.stage, Stage::Seated | Stage::Over) && !self.leaving {
-            self.outbox.push(Asked::new(request, message));
+            push(&mut self.outbox);
+            self.go();
+        }
+    }
+
+    /// The requests that may go now sent.
+    fn go(&mut self) {
+        if self.greeting.is_some() || self.leaving {
+            return;
+        }
+        let begins = self.view.as_ref().is_some_and(|view| view.beginning);
+        while let Some(message) = self.outbox.go(begins) {
+            self.post(message);
         }
     }
 
@@ -549,20 +583,18 @@ impl Link {
         if self.connection.is_none() {
             return;
         }
-        if self.heard.elapsed() > SILENCE {
-            let why = format!("nothing from the server in {SILENCE:?}");
+        let (quiet, silence) = self.patience;
+        if self.heard.elapsed() > silence {
+            let why = format!("nothing from the server in {silence:?}");
             return self.over(Event::Lost(why));
         }
         if self.greeting.is_some() || self.leaving {
             return;
         }
-        let begins = self.view.as_ref().is_some_and(|view| view.beginning);
-        while let Some(message) = self.outbox.go(begins) {
-            self.post(message);
-        }
+        self.go();
         self.feed();
         // The server closes a connection it heard no message of for its idle timeout.
-        if self.quiet.elapsed() >= KEEP_ALIVE {
+        if self.quiet.elapsed() >= quiet {
             self.pinged();
         }
     }
