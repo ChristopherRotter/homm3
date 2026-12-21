@@ -827,9 +827,8 @@ impl<'a> Screen<'a> {
         let steps = core::mem::take(&mut self.build_visit);
         if !steps.is_empty() {
             self.visit = steps.into();
-            if self.visit_next(t) {
-                return;
-            }
+            self.visit_next(t);
+            return;
         }
         // The case's `town_screen_refresh` after `town_tavern_click` returns (the view drawn
         // again), then 0x5D4217 (recorded, `tavern-hire` at 1 964: the hover at the mouse, the

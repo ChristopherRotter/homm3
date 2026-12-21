@@ -396,6 +396,14 @@ fn on_another_players_turn_a_town_s_university_lays_out_from_the_view() {
     }];
     let (_, slots) = university::waiting(&view, rules(), (0, student)).unwrap();
     assert_eq!(slots[0], SlotState::Known, "Fire known");
+    // Eight other skills known: a school the class weighs has no room.
+    let info = view.heroes.iter_mut().find(|h| h.id == student).unwrap();
+    let details = info.details.as_mut().unwrap();
+    details.skills = (0..8)
+        .map(|skill| h3_protocol::wire::game::SkillLevel { skill, level: 1 })
+        .collect();
+    let (_, full) = university::waiting(&view, rules(), (0, student)).unwrap();
+    assert!(full.contains(&SlotState::NoRoom), "{full:?}");
     let open = university::open_visit(&catalogue(), (&visit, &slots), 0, (&layout().university, 0));
     assert_eq!(open.dialog.window.dialog.place, ui::TOWN_PLACE);
     // No facts of the student, or no such hero: none.
