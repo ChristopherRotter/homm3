@@ -126,6 +126,11 @@ a pilot) a draw, half a point each.
   owning the other side; else the neutral seat's own). `h3_sim::computer::Host::seated` (a
   variant each seat), `Host::variant_of`; `Host::new` and `every` give every seat one, as before;
   no choice, hash or version moved. `E31-log.md` T7b1.
+- **T7b2** (2026-12-21): `h3 ai duel` (`crates/h3-cli/src/ai/duel.rs`), the head to head on
+  generated S maps and the six shipped ones, resumable, its summary by set, profile and
+  difficulty; the sweep's resumable runner shared (`ai/games.rs`). A trial run of 320 games: the
+  fair variant 0.242 ± 0.046 on 99 generated maps, 0.217 ± 0.047 on the shipped ones (no win in
+  120 games): T7c's to confirm and explain. `E31-log.md` T7b2.
 
 ## Not in E31
 

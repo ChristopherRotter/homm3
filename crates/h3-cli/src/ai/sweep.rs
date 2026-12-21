@@ -5,14 +5,11 @@
 //! colour also counts as a computer in the game, [`computers`]), each game to the end of a day
 //! limit, one game per worker thread at a time, in release.
 //!
-//! **Resumable.** Each game's result is a file of its own, written whole once the game is done
+//! **Resumable** (`super::games`): each game's result is a file of its own
 //! (`<out>/<profile>/d<difficulty>/<map>.toml`, the profile's `:` a `-`); a run plays only the
-//! games without one, so a stopped run (the VM's restart, the user's stop) goes on where it was. A
-//! game's marker (`<map>.toml.started`, its starts counted) is written before it plays and removed
-//! with its result: a game started twice without a result is recorded `lost` (it took its process
-//! down twice). A folder holds one variant's games (each result names its variant): a run refuses
-//! a folder that holds the other's. A game still playing after `--hang-s` seconds is recorded `hung` and ends the run
-//! (its thread cannot be stopped; the next run goes on, the other started games again).
+//! games without one; a game started twice without a result is recorded `lost`, one still playing
+//! after `--hang-s` seconds `hung`, which ends the run. A folder holds one variant's games (each
+//! result names its variant): a run refuses a folder that holds the other's.
 //!
 //! **What a game counts** (increment 5's exit, the epic file): the commands the engine refused,
 //! the stalls (no seat had a command), the turns past their bound
@@ -34,12 +31,9 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
-use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, mpsc};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::sync::Arc;
+use std::time::Instant;
 
 use h3_contracts::PlayerId;
 use h3_game::computer::Census;
@@ -49,6 +43,8 @@ use h3_game::{
 };
 use h3_sim::computer::{Host, Variant, turn_bound};
 use serde::{Deserialize, Serialize};
+
+use super::games::{self, Games};
 
 /// The profiles a sweep plays by default: the original's slips kept, and fixed (ADR-0030 point
 /// 10).
@@ -201,10 +197,51 @@ pub struct SweepReport {
     pub skipped: usize,
 }
 
-/// A worker's word to the run.
-enum Word {
-    Started(usize),
-    Done(usize, Box<GameResult>),
+/// A sweep's games still to play.
+struct Sweep {
+    options: SweepOptions,
+    /// The profiles' rules, in the options' order.
+    rules: Vec<Arc<GameRuleset>>,
+    jobs: Vec<Job>,
+}
+
+impl Games for Sweep {
+    type Result = GameResult;
+
+    fn len(&self) -> usize {
+        self.jobs.len()
+    }
+
+    fn path(&self, index: usize) -> &Path {
+        &self.jobs[index].path
+    }
+
+    fn play(&self, index: usize) -> GameResult {
+        let job = &self.jobs[index];
+        play_job(job, &self.rules[job.profile], &self.options)
+    }
+
+    fn unplayed(&self, index: usize, outcome: Outcome, note: String) -> GameResult {
+        let job = &self.jobs[index];
+        GameResult {
+            outcome,
+            note,
+            ..unplayed(job, &self.options.profiles[job.profile], &self.options)
+        }
+    }
+
+    fn line(&self, result: &GameResult) -> String {
+        format!(
+            "sweep: {} {} d{}: {:?}, day {}, {} turns, mean turn {:.1} ms",
+            result.map,
+            result.profile,
+            result.difficulty,
+            result.outcome,
+            result.day,
+            result.turns,
+            mean_ms(result)
+        )
+    }
 }
 
 /// Plays the games of `options` that have no result yet.
@@ -251,126 +288,13 @@ pub fn run(options: &SweepOptions) -> Result<SweepReport, String> {
             }
         }
     }
-    let jobs = Arc::new(jobs);
-    let next = Arc::new(AtomicUsize::new(0));
-    let (to_run, words) = mpsc::channel();
-    for _ in 0..options.threads.max(1) {
-        let (jobs, next, rules, to_run) = (
-            Arc::clone(&jobs),
-            Arc::clone(&next),
-            rules.clone(),
-            to_run.clone(),
-        );
-        let options = options.clone();
-        thread::spawn(move || {
-            loop {
-                let index = next.fetch_add(1, Ordering::Relaxed);
-                let Some(job) = jobs.get(index) else {
-                    break;
-                };
-                if to_run.send(Word::Started(index)).is_err() {
-                    break;
-                }
-                let result = start_and_play(job, &rules[job.profile], &options);
-                if to_run.send(Word::Done(index, Box::new(result))).is_err() {
-                    break;
-                }
-            }
-        });
-    }
-    drop(to_run);
-    let mut running = BTreeMap::new();
-    let hang = Duration::from_secs(options.hang_s);
-    loop {
-        match words.recv_timeout(Duration::from_secs(1)) {
-            Ok(Word::Started(index)) => {
-                running.insert(index, Instant::now());
-            }
-            Ok(Word::Done(index, result)) => {
-                running.remove(&index);
-                let job = &jobs[index];
-                write_result(&job.path, &result)?;
-                report.played += 1;
-                eprintln!(
-                    "sweep: {} {} d{}: {:?}, day {}, {} turns, mean turn {:.1} ms ({}/{})",
-                    result.map,
-                    result.profile,
-                    result.difficulty,
-                    result.outcome,
-                    result.day,
-                    result.turns,
-                    mean_ms(&result),
-                    report.played,
-                    jobs.len()
-                );
-            }
-            Err(mpsc::RecvTimeoutError::Timeout) => {}
-            Err(mpsc::RecvTimeoutError::Disconnected) => break,
-        }
-        if let Some((&index, _)) = running.iter().find(|(_, at)| at.elapsed() > hang) {
-            let job = &jobs[index];
-            let mut result = unplayed(job, &options.profiles[job.profile], options);
-            result.outcome = Outcome::Hung;
-            result.note = format!("still playing after {} s", options.hang_s);
-            write_result(&job.path, &result)?;
-            return Err(format!(
-                "{}: hung (recorded; run again to go on with the other games)",
-                job.path.display()
-            ));
-        }
-    }
+    let sweep = Sweep {
+        options: options.clone(),
+        rules,
+        jobs,
+    };
+    report.played = games::run(sweep, options.threads, options.hang_s)?;
     Ok(report)
-}
-
-/// The game of `job` played after its marker, or recorded `lost` when it was started twice
-/// already; a panic recorded as the game's result.
-fn start_and_play(job: &Job, rules: &GameRuleset, options: &SweepOptions) -> GameResult {
-    let profile = &options.profiles[job.profile];
-    let marker = marker(&job.path);
-    let starts: u32 = (fs::read_to_string(&marker).ok())
-        .and_then(|text| text.trim().parse().ok())
-        .unwrap_or(0);
-    if starts >= 2 {
-        let mut result = unplayed(job, profile, options);
-        result.outcome = Outcome::Lost;
-        result.note = format!("started {starts} times without a result");
-        return result;
-    }
-    if let Err(e) = fs::write(&marker, format!("{}\n", starts + 1)) {
-        let mut result = unplayed(job, profile, options);
-        result.outcome = Outcome::Unplayable;
-        result.note = format!("{}: {e}", marker.display());
-        return result;
-    }
-    let played = catch_unwind(AssertUnwindSafe(|| play_job(job, rules, options)));
-    played.unwrap_or_else(|panic| {
-        let message = (panic.downcast_ref::<String>().cloned())
-            .or_else(|| panic.downcast_ref::<&str>().map(|s| (*s).to_owned()))
-            .unwrap_or_default();
-        let mut result = unplayed(job, profile, options);
-        result.outcome = Outcome::Panicked;
-        result.note = message;
-        result
-    })
-}
-
-/// A game's marker, beside its result's file.
-fn marker(path: &Path) -> PathBuf {
-    let mut name = path.as_os_str().to_owned();
-    name.push(".started");
-    PathBuf::from(name)
-}
-
-/// `result` written whole as `path` (a temporary file renamed), its marker removed.
-fn write_result(path: &Path, result: &GameResult) -> Result<(), String> {
-    let text = toml::to_string(result).map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut temporary = path.as_os_str().to_owned();
-    temporary.push(".tmp");
-    fs::write(&temporary, text).map_err(|e| format!("{}: {e}", path.display()))?;
-    fs::rename(&temporary, path).map_err(|e| format!("{}: {e}", path.display()))?;
-    // A marker left behind only makes the next run count one start more.
-    let _ = fs::remove_file(marker(path));
-    Ok(())
 }
 
 /// The result of `job`'s game before it plays: its identity, nothing counted.
@@ -386,32 +310,53 @@ fn unplayed(job: &Job, profile: &str, options: &SweepOptions) -> GameResult {
         seed: options.seed + u64::from(job.difficulty),
         variant: String::from(super::variant_name(options.variant)),
         days: options.days,
-        size: 0,
-        players: 0,
-        outcome: Outcome::Unplayable,
-        note: String::new(),
-        day: 0,
-        turns: 0,
-        commands: 0,
-        answers: 0,
-        battle_commands: 0,
-        longest_turn: 0,
-        refusals: 0,
-        stalls: 0,
-        too_long: 0,
-        long_battles: 0,
-        simulated: 0,
-        unequal: 0,
-        first_problem: String::new(),
-        level_ups_defaulted: 0,
-        dropped: 0,
-        timed_turns: 0,
-        turn_ms_total: 0.0,
-        turn_ms_worst: 0.0,
-        worst_turn: String::new(),
-        game_s: 0.0,
-        hash: String::new(),
-        decisions_defaulted: BTreeMap::new(),
+        ..GameResult::blank()
+    }
+}
+
+impl GameResult {
+    /// The result of a game that has not played: no identity, nothing counted, unplayable.
+    pub(super) const fn blank() -> Self {
+        Self {
+            map: String::new(),
+            profile: String::new(),
+            difficulty: 0,
+            seed: 0,
+            variant: String::new(),
+            days: 0,
+            size: 0,
+            players: 0,
+            outcome: Outcome::Unplayable,
+            note: String::new(),
+            day: 0,
+            turns: 0,
+            commands: 0,
+            answers: 0,
+            battle_commands: 0,
+            longest_turn: 0,
+            refusals: 0,
+            stalls: 0,
+            too_long: 0,
+            long_battles: 0,
+            simulated: 0,
+            unequal: 0,
+            first_problem: String::new(),
+            level_ups_defaulted: 0,
+            dropped: 0,
+            timed_turns: 0,
+            turn_ms_total: 0.0,
+            turn_ms_worst: 0.0,
+            worst_turn: String::new(),
+            game_s: 0.0,
+            hash: String::new(),
+            decisions_defaulted: BTreeMap::new(),
+        }
+    }
+
+    /// The problems counted: refusals, stalls, turns past their bound, battles past theirs and
+    /// unequal commands.
+    pub(super) const fn problems(&self) -> u64 {
+        self.refusals + self.stalls + self.too_long + self.long_battles + self.unequal
     }
 }
 
@@ -448,7 +393,6 @@ pub fn computers(setup: &mut GameSetup) {
 
 /// The game of `setup` played under `rules` to the day limit, counted into `result`.
 fn play(rules: &GameRuleset, setup: &GameSetup, options: &SweepOptions, result: &mut GameResult) {
-    let began = Instant::now();
     result.size = setup.map.width;
     // E10 T4 (decisions 26, 27): the sweep checks the computer's commands to its day limit, not
     // the game's end (a map whose players start without a town would end on day 7).
@@ -459,17 +403,77 @@ fn play(rules: &GameRuleset, setup: &GameSetup, options: &SweepOptions, result: 
             return;
         }
     };
+    let host = Host::every(result.seed, state.players(), options.variant);
+    let bounds = Bounds {
+        checked: options.checked,
+        battle_rounds: options.battle_rounds,
+    };
+    play_out(rules, &mut state, host, bounds, result);
+}
+
+/// What a game played by [`play_out`] is held to beside its day limit (`SweepOptions`' fields).
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Bounds {
+    pub checked: bool,
+    pub battle_rounds: u16,
+}
+
+/// One player's turns timed.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Times {
+    /// The turns.
+    pub turns: u64,
+    /// Their wall time summed, in milliseconds.
+    pub ms_total: f64,
+    /// The longest one, in milliseconds.
+    pub ms_worst: f64,
+    /// The longest one's day.
+    pub worst_day: u32,
+}
+
+impl Times {
+    fn add(&mut self, day: u32, ms: f64) {
+        self.turns += 1;
+        self.ms_total += ms;
+        if ms > self.ms_worst {
+            self.ms_worst = ms;
+            self.worst_day = day;
+        }
+    }
+
+    /// The mean turn in milliseconds (0 without one).
+    pub(super) fn mean(&self) -> f64 {
+        if self.turns == 0 {
+            0.0
+        } else {
+            self.ms_total / self.turns as f64
+        }
+    }
+}
+
+/// `state` played by `host` to its end or past the day limit `result.days`, counted into
+/// `result`; gives each player's turn times (a turn the game's end cuts short is not timed).
+pub(super) fn play_out(
+    rules: &GameRuleset,
+    state: &mut GameState,
+    host: Host,
+    bounds: Bounds,
+    result: &mut GameResult,
+) -> Vec<Times> {
+    let began = Instant::now();
     result.players = u8::try_from(state.players()).unwrap_or(u8::MAX);
     result.outcome = Outcome::Played;
     let mut game = Game {
-        host: Host::every(result.seed, state.players(), options.variant),
+        host,
         turns: vec![(0, 0); state.players()],
+        times: vec![Times::default(); state.players()],
         clock: None,
         forced: None,
         ends: Ends::default(),
     };
-    while state.day() <= options.days {
-        if !game.step(&mut state, rules, options, result) {
+    while !state.is_over() && state.day() <= result.days {
+        if !game.step(state, rules, bounds, result) {
             if result.outcome == Outcome::Played {
                 result.outcome = Outcome::Stuck;
             }
@@ -480,13 +484,15 @@ fn play(rules: &GameRuleset, setup: &GameSetup, options: &SweepOptions, result: 
     result.simulated = game.ends.simulated;
     result.hash = format!("{:#018x}", state.state_hash());
     result.game_s = began.elapsed().as_secs_f64();
+    game.times
 }
 
-/// A game in play: its host, each player's frame commands in its turn with the turn's bound, the
-/// running turn's clock, a turn past its bound.
+/// A game in play: its host, each player's frame commands in its turn with the turn's bound and
+/// its turn times, the running turn's clock, a turn past its bound.
 struct Game {
     host: Host,
     turns: Vec<(u32, u32)>,
+    times: Vec<Times>,
     clock: Option<(PlayerId, Instant)>,
     forced: Option<PlayerId>,
     ends: Ends,
@@ -517,7 +523,7 @@ impl Game {
         &mut self,
         state: &mut GameState,
         rules: &GameRuleset,
-        options: &SweepOptions,
+        bounds: Bounds,
         result: &mut GameResult,
     ) -> bool {
         let day = state.day();
@@ -527,7 +533,7 @@ impl Game {
         if let Some(player) = self.forced {
             return self.system(state, rules, player, result);
         }
-        let copy = options.checked.then(|| self.host.clone());
+        let copy = bounds.checked.then(|| self.host.clone());
         let Some((actor, command)) = self.host.next(state, rules) else {
             result.stalls += 1;
             let player = state.waiting_for().or_else(|| acting(state));
@@ -549,7 +555,7 @@ impl Game {
         self.census(state, rules, actor, result);
         if matches!(command, GameCommand::Battle(_))
             && let Some(round) = battle_round(state)
-            && round > options.battle_rounds
+            && round > bounds.battle_rounds
         {
             result.long_battles += 1;
             result.outcome = Outcome::Endless;
@@ -647,6 +653,7 @@ impl Game {
         }
         if let Some((timed, at)) = self.clock.take() {
             let ms = at.elapsed().as_secs_f64() * 1000.0;
+            self.times[timed.index()].add(day, ms);
             result.timed_turns += 1;
             result.turn_ms_total += ms;
             if ms > result.turn_ms_worst {
@@ -748,27 +755,7 @@ fn mean_ms(result: &GameResult) -> f64 {
 ///
 /// A result file that cannot be read or does not parse.
 pub fn results(out: &Path) -> Result<Vec<GameResult>, String> {
-    let mut files = Vec::new();
-    let mut folders = vec![out.to_path_buf()];
-    while let Some(folder) = folders.pop() {
-        let Ok(entries) = fs::read_dir(&folder) else {
-            continue;
-        };
-        for path in entries.flatten().map(|e| e.path()) {
-            if path.is_dir() {
-                folders.push(path);
-            } else if path.extension().is_some_and(|e| e == "toml") {
-                files.push(path);
-            }
-        }
-    }
-    files.sort();
-    (files.iter())
-        .map(|path| {
-            let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-            toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
-        })
-        .collect()
+    games::results(out)
 }
 
 /// A group's sums for the summary.
@@ -793,11 +780,7 @@ impl Sums {
     fn add(&mut self, result: &GameResult) {
         self.games += 1;
         self.not_played += u64::from(result.outcome != Outcome::Played);
-        self.problems += result.refusals
-            + result.stalls
-            + result.too_long
-            + result.long_battles
-            + result.unequal;
+        self.problems += result.problems();
         self.level_ups += result.level_ups_defaulted;
         self.decisions += result.decisions_defaulted.values().sum::<u64>();
         self.dropped += result.dropped;

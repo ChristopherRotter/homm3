@@ -28,14 +28,14 @@ budget held); their tasks in
 - **E31 increment 7** (fair against faithful head to head, the closure; refined 2026-12-21,
   AI-Q94; the epic file's "Increment 7": its decisions and task table). T7a done (AI-STUB-45
   lifted); T7b cut in two (AI-Q95), T7b1 done (`Host::seated`, a variant each seat; ADR-0030
-  point 14 amended, #1740). **Next T7b2**: the head-to-head harness, `h3 ai duel` in `h3-cli`
-  (`src/ai/`; the sweep's machinery: resumable result files, markers, the hang guard, the turn
-  clock) on the 1v1 S maps, generated in-process (`crate::rmg::generate`, `faithful`) and the six
-  shipped, each twice with the colours swapped, both profiles and five difficulties spread
-  evenly, a game to E10's verdict (not `.endless()`) or the day limit (a draw); its summary the
-  fair variant's score with its interval by profile, difficulty and map set, and both variants'
-  turn times. Then T7c the measurement (its checkpoint cuts T7d), T7d the guesses (AI-STUB-44),
-  T7e the callers' defaults, T7f the closure.
+  point 14 amended, #1740), T7b2 done (`h3 ai duel`). **Next T7c**, the measurement
+  (`TRAPS.md`, "The duel"): from T7b2's trial run (`E31-log.md` T7b2: the fair variant about
+  0.24 generated, 0.22 shipped with no win in 120 games, 112 days) (1) read a few of the fair
+  variant's lost games first: is the gap the hidden information's or a fault of the variant's?
+  A fault is fixed before the full run. (2) The day limit and the number of maps (the interval
+  wanted) from the trial's ends. (3) The full run, both variants' turn costs against point 13
+  (Good to Go watched). (4) The checkpoint on the gap, which cuts T7d. Then T7d the guesses
+  (AI-STUB-44), T7e the callers' defaults, T7f the closure.
 
 ## Inbox
 
