@@ -1,0 +1,93 @@
+//! The objective generator's tries (E30, ADR-0032 points 2, 3 and 5): the zones' town types drawn
+//! once, then so many layouts, each taken through the ported steps 2 to 6 from the same state of
+//! the original's stream and measured there; the run goes on from the state the best one left, so
+//! nothing runs twice.
+
+use alloc::vec::Vec;
+
+use h3_kernel::rng::CrtRand;
+use h3_kernel::{Rng, StreamId};
+
+use crate::cells::Cells;
+use crate::generate::{Frame, GenerateError, Laid, Stream, Trace};
+use crate::layout::{placed_at, unplaced};
+use crate::objective::LayoutMeasure;
+use crate::objectives::{LayoutReport, Objectives};
+use crate::placement::{PlacementInput, place};
+use crate::settings::SettingsError;
+use crate::template::KeptTemplate;
+
+/// The try a run goes on from.
+pub(crate) struct Kept {
+    pub(crate) laid: Laid,
+    pub(crate) report: LayoutReport,
+    /// The original's stream after its step 6.
+    rand: CrtRand,
+}
+
+/// Makes `objectives`' tries for `template` on the empty map `cells` and keeps the best: the least
+/// excess over the bounds, then the least cost, then the least number. The stream is left where the
+/// kept try left it. Each try's own `Rng` is seeded by its number's draw from the map's layout
+/// stream, so what it draws does not depend on how many tries follow it.
+///
+/// # Errors
+///
+/// The first try's error if a ported step refuses every one; [`GenerateError::Stopped`] if the
+/// trace stops the run before step 6.
+// rule: RMG-ZON-001, RMG-ZON-007, RMG-ZON-008
+pub(crate) fn best_of_tries<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    frame: &Frame<'_>,
+    objectives: &Objectives,
+    template: &KeptTemplate,
+    cells: &Cells,
+) -> Result<Kept, GenerateError> {
+    let input = frame.layout_input(template);
+    let zones = unplaced(stream, &input);
+    let town_types: Vec<i32> = zones.iter().map(|g| g.town_type).collect();
+    let placement = PlacementInput {
+        zones: input.zones,
+        connections: input.connections,
+        town_types: &town_types,
+        side: input.side,
+        levels: input.levels,
+        water: input.water,
+    };
+    let start = stream.rand;
+    let mut layouts = Rng::for_stream(frame.seed.into(), StreamId::MAP_LAYOUT);
+    let work = objectives.work / u64::from(objectives.tries.max(1));
+    let mut kept: Option<Kept> = None;
+    // Without a try, which `Settings::check` refuses, its error.
+    let mut first = GenerateError::Settings(SettingsError::Tries(0));
+    let mut lost = 0;
+    for number in 0..objectives.tries {
+        stream.rand = start;
+        stream.trace.try_begins(number);
+        let mut rng = Rng::from_seed(layouts.next_u64());
+        let placements = place(&placement, objectives, work, &mut rng);
+        let gens = placed_at(stream, &input, &zones, &placements);
+        match frame.to_step_6(stream, template.clone(), gens, cells.clone()) {
+            Ok(laid) => {
+                // Never without a measure: step 6 has made its connections.
+                let layout = LayoutMeasure::new(&laid.state()).unwrap_or_default();
+                let report = objectives.report(layout, number);
+                if (kept.as_ref()).is_none_or(|k| report.better_than(&k.report)) {
+                    let rand = stream.rand;
+                    kept = Some(Kept { laid, report, rand });
+                }
+            }
+            Err(stopped @ GenerateError::Stopped { .. }) => return Err(stopped),
+            Err(refused) => {
+                if lost == 0 {
+                    first = refused;
+                }
+                lost += 1;
+            }
+        }
+    }
+    let mut kept = kept.ok_or(first)?;
+    kept.report.lost = lost;
+    stream.rand = kept.rand;
+    stream.trace.try_kept(&kept.report);
+    Ok(kept)
+}

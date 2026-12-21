@@ -32,8 +32,10 @@
 //! the rivers (E14 T6d1); the teams' draw, the writer's draws ([`Teams`], E14 T6d2). The writer's
 //! content comes with increment 7.
 //!
-//! The custom generator (E30) builds on it: its layout objectives measured ([`LayoutMeasure`],
-//! E30 T1a).
+//! The custom generator (E30, ADR-0032) builds on it: its layout objectives measured
+//! ([`LayoutMeasure`], E30 T1a); the objective generator, selected by [`Settings::generator`]:
+//! its configuration ([`Objectives`], a [`Preset`] resolved), its tries through steps 2 to 6 and
+//! its report ([`LayoutReport`], E30 T2b).
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -72,8 +74,6 @@ mod painter;
 mod part;
 mod partition;
 mod pile;
-// Not called yet: T2b's settings bring it in.
-#[allow(dead_code)]
 mod placement;
 mod plan;
 mod rivers;
@@ -87,6 +87,7 @@ mod terrain;
 mod towns;
 mod treasures;
 mod triangulation;
+mod tries;
 
 pub use cells::{Cell, Cells};
 pub use choose::SITE_OBJECT_WEIGHT;
@@ -118,7 +119,10 @@ pub use mines::{
 pub use objective::{
     ConnectionMeasure, LayoutMeasure, LayoutObjective, Measured, WORST, ZoneMeasure,
 };
-pub use objectives::{AIMS, Generator, Objectives};
+pub use objectives::{
+    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MissedBound,
+    Objectives, Preset, RMG_OBJECTIVE_VERSION,
+};
 pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,
     SITE_PROTOTYPE_CHOICE, Shape,

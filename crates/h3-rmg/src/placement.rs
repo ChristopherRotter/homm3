@@ -7,8 +7,9 @@ use alloc::vec::Vec;
 
 use h3_kernel::Rng;
 
+use crate::layout::{UNDERGROUND_TOWNS, trunc_sqrt};
 use crate::objectives::Objectives;
-use crate::part::Zone;
+use crate::part::{Zone, ZoneKind};
 use crate::settings::Water;
 use crate::template::KeptConnection;
 
@@ -39,6 +40,10 @@ pub(crate) struct Placement {
     pub size: i32,
 }
 
+/// The cells the stub keeps free between its positions and the map's edge: step 2 leaves a zone
+/// empty whose centre lies on a drawn border, the map's edge included (RMG-QUIRK-25).
+const ROOM: u32 = 4;
+
 /// The zones laid out within `work` site pairs, one placement per zone in order. Total: never
 /// panics, always ends.
 pub(crate) fn place(
@@ -47,23 +52,45 @@ pub(crate) fn place(
     work: u64,
     rng: &mut Rng,
 ) -> Vec<Placement> {
-    let _ = (
-        input.connections,
-        input.town_types,
-        input.levels,
-        input.water,
-    );
-    let _ = (objectives, work);
-    // RMG-STUB-5: uniform positions on level 0 until E30 T2d's search.
-    let side = input.side.max(1).unsigned_abs();
-    (input.zones.iter())
-        .map(|z| Placement {
-            position: [
-                (rng.next_u64() % u64::from(side)) as i32,
-                (rng.next_u64() % u64::from(side)) as i32,
-                0,
-            ],
-            size: z.base_size,
-        })
-        .collect()
+    // RMG-STUB-5: uniform positions, whatever the objectives, until E30 T2d's search.
+    let _ = (input.connections, input.water, objectives, work);
+    let inner = input
+        .side
+        .unsigned_abs()
+        .saturating_sub(2 * ROOM)
+        .clamp(1, 1 << 15);
+    let mut out: Vec<Placement> = Vec::with_capacity(input.zones.len());
+    for (zone, &town) in input.zones.iter().zip(input.town_types) {
+        let start = matches!(zone.kind, ZoneKind::HumanStart | ZoneKind::ComputerStart);
+        let underground = input.levels > 1 && (!start || UNDERGROUND_TOWNS.contains(&town));
+        let level = if underground { rng.below(2) } else { 0 };
+        let cells = inner * inner;
+        let first = rng.below(cells);
+        // The first free cell from the drawn one on, row by row.
+        let at = |k: u32| {
+            let cell = (first + k) % cells;
+            [ROOM + cell % inner, ROOM + cell / inner, level].map(u32::cast_signed)
+        };
+        let free = |p: &[i32; 3]| out.iter().all(|o| o.position != *p);
+        let position = (0..cells).map(at).find(free).unwrap_or(at(0));
+        out.push(Placement { position, size: 0 });
+    }
+    // Each size the radius of the zone's share of its level by its base size's square.
+    let squared = |z: &Zone| u64::from(z.base_size.unsigned_abs()).pow(2);
+    let levels = [0, 1].map(|level| {
+        let zones = input.zones.iter().zip(&out);
+        let on = zones.filter(|(_, p)| p.position[2] == level);
+        on.map(|(z, _)| squared(z)).sum::<u64>().max(1)
+    });
+    let area = u64::from(input.side.unsigned_abs()).pow(2);
+    for (zone, p) in input.zones.iter().zip(&mut out) {
+        let of = levels[usize::from(p.position[2] == 1)];
+        // π is 355 / 113, as in the zones' spread.
+        let share = u128::from(area) * u128::from(squared(zone)) * 113 / (u128::from(of) * 355);
+        p.size = trunc_sqrt(i32::try_from(share).unwrap_or(i32::MAX)).max(1);
+    }
+    out
 }
+
+#[cfg(test)]
+mod tests;
