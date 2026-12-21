@@ -95,6 +95,7 @@ use crate::thieves_play;
 use crate::town_play;
 use crate::town_screen::Kit;
 use crate::university_play;
+use crate::world_play;
 
 /// How far past a change the window looks for the next one before it waits for input only.
 const LOOK_AHEAD_MS: u32 = 600_000;
@@ -3630,8 +3631,8 @@ pub(crate) fn window(
                     let at = clock.ms(win.ticks_ns());
                     // What the close plays (E24 M6 T5f1, design-m6 §6.29, `crate::cast_play`):
                     // the spell cast through the session and given to the loop as a recording's
-                    // cast, its box laid out; View Earth's and View Air's notice; else the close
-                    // with no spell.
+                    // cast, its box laid out; since E24 M6 T6g View Earth's and View Air's window
+                    // before it; else the close with no spell.
                     let hero = hero.unwrap_or_default();
                     // Town Portal's list's towns (E24 M6 T5f2): the view's, by their entrances.
                     let towns = match s.view() {
@@ -3641,18 +3642,114 @@ pub(crate) fn window(
                         None => Vec::new(),
                     };
                     let chosen = (chosen, targets);
-                    let played =
+                    let mut played =
                         cast_play::closed(&mut *s, host_ms(win), (at, hero), chosen, &towns)?;
                     lines.extend(played.lines.iter().map(|l| format!("{at} ms: {l}")));
-                    let told = match &played.cast {
-                        Some(_) => None,
-                        None => start
-                            .host
-                            .as_ref()
-                            .and_then(|h| h.notice(Notice::World))
-                            .cloned(),
-                    };
-                    if let Some(cast) = &played.cast {
+                    // View Earth's and View Air's view of the world (E24 M6 T6g, design-m6
+                    // §6.47, `crate::world_play`): opened over the map with the spells' sound,
+                    // the loop's cast given at its close (`adventure_spell` spends the cost after
+                    // `view_world_run`).
+                    let mut at = at;
+                    if let Some(world) = played.world.take() {
+                        let ms = clock.ms(win.ticks_ns());
+                        let change = replay.at(ms).map_err(unplayable)?;
+                        let hidden = Cursor {
+                            shown: false,
+                            ..change.cursor
+                        };
+                        let under = painter.screen(&change.drawn, change.buttons, hidden)?;
+                        let kept = painter.kept();
+                        let puzzle = (start.host.as_ref())
+                            .and_then(|h| h.notice(Notice::Puzzle))
+                            .cloned();
+                        let fixed = world_play::Fixed {
+                            layout: &layout,
+                            archives: &archives,
+                            tables: &tables,
+                            puzzle: puzzle.as_deref(),
+                            bugs: options.bugs,
+                        };
+                        let view = (change.drawn.view, &under);
+                        let opened =
+                            world_play::Hosted::open(fixed, kept, Some(&world), view, host_ms(win));
+                        match opened {
+                            Ok(mut dialog) => {
+                                let map = dialogs::Map {
+                                    painter: &mut painter,
+                                    replay: &mut replay,
+                                    clock: &clock,
+                                    frame: look.frame,
+                                    hardware: look.hardware().then_some(&mut hw),
+                                    bugs: options.bugs,
+                                };
+                                // The map's cues and the focus as under the host's dialogs.
+                                let mut serve = |replay: &mut Replay,
+                                                 ms: u32,
+                                                 first: Vec<sound::Cue>,
+                                                 focus: &[bool]|
+                                 -> Result<(), String> {
+                                    dialogs::follow_focus(focus, &mut focused, |on| {
+                                        if let Some((library, player)) = &mut *audio {
+                                            player.focus(library, on, &mut lines);
+                                        }
+                                    });
+                                    let Some((library, player)) = &mut *audio else {
+                                        return Ok(());
+                                    };
+                                    for cue in first {
+                                        player.cue(library, ms, &cue, &mut lines);
+                                    }
+                                    for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                                        player.cue(library, t, &cue, &mut lines);
+                                        if options.cues.is_some() {
+                                            cue_lines
+                                                .push(format!("{ms} {}", sound::line(t, &cue)));
+                                        }
+                                    }
+                                    player.service(library, &mut lines);
+                                    Ok(())
+                                };
+                                let sound = &tables.map.cast.view;
+                                if !sound.is_empty() {
+                                    let cue = sound::Cue::Effect(sound.clone());
+                                    serve(&mut *map.replay, ms, vec![cue], &[])?;
+                                }
+                                let stop = stop_ns.map(|s| started.saturating_add(s));
+                                let run = dialogs::host(
+                                    &mut *win,
+                                    &mut dialog,
+                                    map,
+                                    mouse,
+                                    stop,
+                                    &mut serve,
+                                )?;
+                                let said = dialog.report();
+                                lines.extend(said.into_iter().map(|l| format!("{at} ms: {l}")));
+                                drop(dialog);
+                                lines.push(format!(
+                                    "{at} ms: the view of the world hosted, {} frames shown, {}",
+                                    run.frames,
+                                    if run.closed.is_some() {
+                                        "closed"
+                                    } else {
+                                        "not closed"
+                                    }
+                                ));
+                                mouse = run.pointer.or(mouse);
+                                if run.quit {
+                                    end = End::Quit;
+                                    break 'run;
+                                }
+                            }
+                            Err(why) => lines.push(format!(
+                                "{at} ms: the view of the world did not open: {why}"
+                            )),
+                        }
+                        at = clock.ms(win.ticks_ns());
+                        played.cast.at = at;
+                    }
+                    {
+                        let cast = &played.cast;
                         // A cast with a target's dialog (E24 M6 T5f2): its cancel's 732 laid out.
                         let shown = match cast.targets {
                             Some(_) => Some(h3_map_view::casts::CastBox::Cancelled),
@@ -3690,7 +3787,7 @@ pub(crate) fn window(
                     let closing = Closing {
                         at,
                         point: mouse.unwrap_or(OFF),
-                        told,
+                        told: None,
                         select: None,
                         after: None,
                         music: None,

@@ -2697,6 +2697,68 @@ original = [{ at = "HELP:620" }]
 id = "map.market.sell-hint.exit"
 original = [{ at = "HELP:621" }]
 
+# The view of the world (E24 M6 T6g, design-m6 §6.46: view_world_run 0x5FBF90's dialog 0x5FA600):
+# its title (GENRLTXT 612) and its legend (613 to 626).
+[[key]]
+id = "map.world.title"
+original = [{ at = "GENRLTXT:612" }]
+
+[[key]]
+id = "map.world.town"
+original = [{ at = "GENRLTXT:613" }]
+
+[[key]]
+id = "map.world.hero"
+original = [{ at = "GENRLTXT:614" }]
+
+[[key]]
+id = "map.world.artifact"
+original = [{ at = "GENRLTXT:615" }]
+
+[[key]]
+id = "map.world.teleporter"
+original = [{ at = "GENRLTXT:616" }]
+
+[[key]]
+id = "map.world.gate"
+original = [{ at = "GENRLTXT:617" }]
+
+[[key]]
+id = "map.world.mine"
+original = [{ at = "GENRLTXT:618" }]
+
+[[key]]
+id = "map.world.resource"
+original = [{ at = "GENRLTXT:619" }]
+
+[[key]]
+id = "map.world.wood"
+original = [{ at = "GENRLTXT:620" }]
+
+[[key]]
+id = "map.world.mercury"
+original = [{ at = "GENRLTXT:621" }]
+
+[[key]]
+id = "map.world.ore"
+original = [{ at = "GENRLTXT:622" }]
+
+[[key]]
+id = "map.world.sulfur"
+original = [{ at = "GENRLTXT:623" }]
+
+[[key]]
+id = "map.world.crystal"
+original = [{ at = "GENRLTXT:624" }]
+
+[[key]]
+id = "map.world.gems"
+original = [{ at = "GENRLTXT:625" }]
+
+[[key]]
+id = "map.world.gold"
+original = [{ at = "GENRLTXT:626" }]
+
 # The tavern dialog (E24 M6 T6c1b, design-m6 §6.34; `tavern_dialog` 0x5D7EC0 and its hint
 # `tavern_dialog_hint` 0x5D7920): the title and the heroes' label (JKTEXT's records the static
 # texts of kind 22 give items 1 and 3), the selected offer's description (GENRLTXT 216, the

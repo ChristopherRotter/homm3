@@ -167,6 +167,8 @@ pub enum Key {
     Digit1,
     /// The 2 above the letters (E24 M4 T2c: a level-up's right offer, scan code 3).
     Digit2,
+    /// The 4 above the letters (E24 M6 T6g: the view of the world's third zoom, scan code 5).
+    Digit4,
     /// The keypad's 1 (E24 M2 T4b: in either NumLock state, as SDL 3 names them).
     Keypad1,
     /// The keypad's 2 (E24 M2 T4b: in either NumLock state, as SDL 3 names them).
@@ -248,6 +250,7 @@ impl Key {
             SDLK_F12 => Self::F12,
             SDLK_1 => Self::Digit1,
             SDLK_2 => Self::Digit2,
+            SDLK_4 => Self::Digit4,
             SDLK_KP_1 => Self::Keypad1,
             SDLK_KP_2 => Self::Keypad2,
             SDLK_KP_3 => Self::Keypad3,
@@ -317,6 +320,7 @@ impl Key {
             Self::F12 => "F12",
             Self::Digit1 => "1",
             Self::Digit2 => "2",
+            Self::Digit4 => "4",
             Self::Keypad1 => "Keypad1",
             Self::Keypad2 => "Keypad2",
             Self::Keypad3 => "Keypad3",
@@ -331,7 +335,7 @@ impl Key {
     }
 
     /// Every key a table may name, in the enum's order: all but [`Key::Other`].
-    pub const ALL: [Self; 62] = [
+    pub const ALL: [Self; 63] = [
         Self::Escape,
         Self::Space,
         Self::Right,
@@ -385,6 +389,7 @@ impl Key {
         Self::F12,
         Self::Digit1,
         Self::Digit2,
+        Self::Digit4,
         Self::Keypad1,
         Self::Keypad2,
         Self::Keypad3,
@@ -1979,6 +1984,8 @@ mod tests {
         // E24 M4 T2c: the level-up's 1 and 2.
         assert_eq!(Key::of(SDLK_1).map(Key::name), Some("1"));
         assert_eq!(Key::from_name("2"), Some(Key::Digit2));
+        // E24 M6 T6g: the view of the world's 4.
+        assert_eq!(Key::of(SDLK_4).map(Key::name), Some("4"));
         // A key no table names (E17 M5 T8b2): after every named one, found by no name.
         assert!(Key::ALL.iter().all(|&k| k < Key::Other));
         assert_eq!(Key::from_name(Key::Other.name()), None);

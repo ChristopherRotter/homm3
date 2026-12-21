@@ -1,0 +1,59 @@
+# The view of the world (E24 M6 T6g; docs/epics/E24-design-m6.md §6.46; the runbook's "The view of
+# the world"): each a situation of this folder staged as a still, the window opened over it at the
+# frozen clock, then its `inputs` in their order, the whole screen compared. `spell` 3 (View Earth)
+# or 5 (View Air) at `mastery` (0 to 3) is cast from the spell book of Red's hero `hero` (its place
+# in the hero list; the situation gives him the mastery), or with `by = "flags"` its six reveals
+# are written over V's plain view and the x2 zoom's button clicked (a shipped map's heroes have no
+# such book); without a spell V's plain view. Inputs: `click`, `press` (held to the end without a
+# `release`) and `move` a point (`x1`, `x2`, `x4`, `puzzle`, `level`, `ok`, `map:<x>,<y>` from the
+# minimap's corner, or `<x>,<y>`), `release`, `key` and `keydown` (`1`, `2`, `4`, `p`, `enter`,
+# `escape`). An entry whose last input closes the window compares the adventure screen after it, the
+# hero's spell points and that nothing was explored. `differing` the pixels ours draws otherwise.
+
+[[world]]
+id = "earth-1"
+situation = "world-casts"
+hero = 0
+spell = 3
+mastery = 1
+why = "View Earth at Basic: the seven piles past the edge, the rest there black."
+
+[[world]]
+id = "earth-2"
+situation = "world-casts"
+hero = 1
+spell = 3
+mastery = 2
+why = "At Advanced the mines too: Blue's gold mine hidden under his hero (D-99), the abandoned mine's wood pile (ADV-QUIRK-87); on the minimap the mines' footprints."
+
+[[world]]
+id = "earth-3"
+situation = "world-casts"
+hero = 2
+spell = 3
+mastery = 3
+why = "At Expert the ground: terrain, river, road, the decorations and the flat objects, no hero, town or building."
+
+[[world]]
+id = "air-1"
+situation = "world-casts"
+hero = 0
+spell = 5
+mastery = 1
+why = "View Air at Basic: the artifact, not the Spell Scroll."
+
+[[world]]
+id = "air-2"
+situation = "world-casts"
+hero = 1
+spell = 5
+mastery = 2
+why = "At Advanced the heroes too, Blue's on his mine's entrance as well."
+
+[[world]]
+id = "air-3"
+situation = "world-casts"
+hero = 2
+spell = 5
+mastery = 3
+why = "At Expert the towns too, the neutral one grey; on the minimap the towns' footprints."

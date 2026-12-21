@@ -2687,6 +2687,12 @@ def run_drawn(rest):
         bk_failed, bk_broken = drawn_book(base / "book", record)
         failed += bk_failed
         broken += bk_broken
+        # The view of the world's (E24 M6 T6g).
+        import h3world
+
+        wo_failed, wo_broken = h3world.drawn(base / "world", record)
+        failed += wo_failed
+        broken += wo_broken
     # The town screen's stills (E24 M7 T2a, T2b): ours' whole screen against the original's.
     if only is None or only in towns:
         t_failed, t_broken = drawn_town(base / "town", only, record)
@@ -8547,6 +8553,10 @@ def main(args):
         return run_meeting(args[1:])
     if args[:1] == ["book"]:
         return run_book(args[1:])
+    if args[:1] == ["world"]:
+        import h3world  # E24 M6 T6g: a module of its own, which reads this one
+
+        return h3world.run_world(args[1:])
     print(__doc__, file=sys.stderr)
     return 2
 

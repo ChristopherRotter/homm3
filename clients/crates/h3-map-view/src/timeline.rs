@@ -154,7 +154,7 @@ use h3_ui::ui::Item;
 use crate::asks::{Fade, Reveal};
 use crate::casts::{
     CLOSED, CastBox, DIMENSION_DOOR, DISGUISE, FLY, SCUTTLE_BOAT, SUMMON_BOAT, TOWN_PORTAL,
-    VISIONS, WATER_WALK,
+    VIEW_AIR, VIEW_EARTH, VISIONS, WATER_WALK,
 };
 use crate::clock::{Chat, ChatLine, ClockArt, Line, Said};
 use crate::finds::{FindArt, Gain, HeroShown, Lists, pickup};
@@ -8727,8 +8727,35 @@ impl Loop {
             SUMMON_BOAT => self.summon(t, cast),
             FLY | WATER_WALK | DISGUISE => self.cast_level(t, &cast),
             TOWN_PORTAL => self.relocate(t, cast),
+            VIEW_EARTH | VIEW_AIR => self.world_closed(t, &cast),
             _ => Err(Unplayable::Spell(cast.spell)),
         }
+    }
+
+    /// The view of the world closed (E24 M6 T6g, design-m6 §6.47, *provisional*: View Earth's and
+    /// View Air's cast, `adventure_spell` 0x41C5DE and 0x41C68F: the window the host's, opened at
+    /// the book's close, this its own close): the selected hero back on its tile
+    /// (`adventure_hero_stop`, before the window), the whole screen updated and shown
+    /// (`adventure_full_update` with 1, 0: the lists, the status window built, the view and the
+    /// minimap, on which nothing of the window's stays), then the cost spent (its slot of the hero
+    /// list drawn) and `status_window_choose` with 1, 1, 1; the adventure cursor, which the window
+    /// set (0x5FC425), then the idle step.
+    fn world_closed(&mut self, t: u32, cast: &Cast) -> Result<(), Unplayable> {
+        self.lifted = false;
+        self.draw_lists();
+        self.choose(t, true);
+        self.draw_minimap();
+        self.draw(t);
+        if cast.spent.is_some() {
+            if !cast.spends_at(t) {
+                return Err(Unplayable::Cast(t));
+            }
+            self.spend_mana(cast.mana);
+            self.choose(t, true);
+        }
+        [self.cursor.kind, self.cursor.frame] = [CURSOR_TYPE, self.rules.arrow];
+        self.idle_message(t);
+        Ok(())
     }
 
     /// A cast's target dialog opened (E24 M6 T5e, design-m6 §6.27: `door_target_create`

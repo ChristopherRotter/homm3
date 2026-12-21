@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use h3_map_client::{
     army, book, connect, creature, gate, hall, hero, market, meeting, play, records, recruit,
     render, sequences, situation, split, tavern, thieves_window, town, town_frames, town_window,
-    university, window,
+    university, window, world,
 };
 
 const USAGE: &str = "\
@@ -146,6 +146,12 @@ commands:
           icon:<i>, background, box, or <x>,<y>), key:<enter|escape>; the engine's four skills
           first. Open: alone on a black screen, the original's profile, its boxes, page and
           status line printed; closed: the hero's skills and the treasury.
+  world <map.h3m> --view <x>,<y>[,<z>] [render's options] [--spell <3|5> --mastery <0-3>]
+          [--input <input>]...
+          draws the view of the world (E24 M6 T6g) over the still `render` draws, for View Earth
+          (3) or View Air (5) at a mastery or the plain view, after the inputs in their order:
+          move:<x>,<y>, press:<x>,<y>, click:<x>,<y>, release, key:<scan code>, keydown:<scan
+          code>. Prints each drawing's part of the map, `puzzle` and `closed`.
   market <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
           [--input <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the map's market window (E24 M6 T6d1) the engine opens when Red's hero <k>
@@ -396,6 +402,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "market" => match market::Options::parse(rest) {
             Ok(options) => market::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "world" => match world::Options::parse(rest) {
+            Ok(options) => world::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

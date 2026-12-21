@@ -1581,7 +1581,7 @@ stub = "MCL-STUB-7"
 
 [[site]]
 va = 0x5FCB55
-function = "puzzle_opening_proc"
+function = "view_world_proc"
 sample = "terrain track (terrain_music_tracks)"
 what = "the puzzle map from the adventure options closes"
 area = "adventure"

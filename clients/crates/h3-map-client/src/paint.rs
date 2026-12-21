@@ -1737,6 +1737,18 @@ impl<'a> Painter<'a> {
         &self.art
     }
 
+    /// The map as it stands in the draw last drawn, copied for the view of the world (E24 M6 T6g,
+    /// `crate::world_play`).
+    pub(crate) fn kept(&self) -> crate::world_play::Kept {
+        crate::world_play::Kept {
+            art: self.art.clone(),
+            live: self.live.clone(),
+            shapes: self.shapes.clone(),
+            index: self.index.clone(),
+            batch: self.batch.clone(),
+        }
+    }
+
     /// The map's drawing from its raw map, its live part at 0 read from `live` (the harness's,
     /// `render --live`'s format) or else the map's start with every tile explored but the
     /// `hidden` rectangles.
