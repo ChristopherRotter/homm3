@@ -333,6 +333,9 @@ fn numbered(carried: &Carried) -> ([Option<u16>; ui::WORN], Vec<u16>) {
     (worn, carried.1.iter().map(|a| a.artifact).collect())
 }
 
+/// Screen 3's offers by (artifact, resource, price) and the artifacts' names ([`sale_texts`]).
+type SaleTexts = (BTreeMap<(u16, usize, u32), String>, BTreeMap<u16, String>);
+
 /// Screen 3's texts (§6.40) of the hero's artifacts `worn` and `backpack` and their `prices`:
 /// each offer (GENRLTXT 269: the price, its unit word, the resource's name, the artifact's) by
 /// (artifact, resource, price), an artifact at its own price and, in the original's profile, at
@@ -342,7 +345,7 @@ fn sale_texts(
     (worn, backpack): (&[Option<u16>; ui::WORN], &[u16]),
     prices: &BTreeMap<(u16, usize), u32>,
     (names, bugs): (&[String; ui::RESOURCES], Bugs),
-) -> (BTreeMap<(u16, usize, u32), String>, BTreeMap<u16, String>) {
+) -> SaleTexts {
     let held: BTreeSet<u16> = worn.iter().flatten().chain(backpack).copied().collect();
     let artifacts: BTreeMap<u16, String> = (held.iter())
         .map(|&a| {

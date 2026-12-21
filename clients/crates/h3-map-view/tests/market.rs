@@ -879,8 +879,8 @@ fn a_town_s_sale_shows_the_hero_s_artifacts_and_their_prices() {
         "1 unit of Mercury for your Helm"
     );
     // The Eye (not shown) has no offer; an artifact at another's price only in the original's.
-    assert!(texts.sale_offers.get(&(45, 6, 4_500)).is_none());
-    assert!(texts.sale_offers.get(&(1, 6, 2_000)).is_none());
+    assert!(!texts.sale_offers.contains_key(&(45, 6, 4_500)));
+    assert!(!texts.sale_offers.contains_key(&(1, 6, 2_000)));
     assert_eq!(texts.artifact_names.get(&4).unwrap(), "Ballista");
     assert_eq!(texts.artifact_names.len(), 4);
     let hints = texts.hints.get(&3).unwrap();
