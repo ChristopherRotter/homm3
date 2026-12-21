@@ -2927,8 +2927,9 @@ no per-guest transfer when the server distributes what the guests may see (§8.1
   dialog's OK is *disabled* (not only refused) while its first edit is empty, as Search's; its
   first edit holds GENRLTXT 453 again at each opening, Search's edits start empty; the password
   shows in clear. A failed Open closes the Multiplayer dialog with no box (New Game's menu).
-- *What Wine 9.0 refuses* (`H3_WINEDEBUG=+dplay,+dpwsockx`, the game's `wine.log`): InitializeConnection,
-  GetCaps and the address work; `DPWSCB_EnumSessions ... stub` (no session ever listed or found);
+- *What Wine 9.0 refuses* (`H3_WINEDEBUG=+dplay,+dpwsockx`, the game's `wine.log`):
+  InitializeConnection, GetCaps and the address work; `DPWSCB_EnumSessions ... stub` (no
+  session ever listed or found);
   `DPWSCB_Open ... stub` then `Unable to open session: DPERR_UNSUPPORTED` (Host's OK); Receive
   `DP_IF_Receive ... stub`. So the scenario screen as host or guest, the list with a session,
   Join, the setup's messages and Begin's transfer cannot be shown here, with one instance or two.
