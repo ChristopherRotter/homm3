@@ -8,7 +8,7 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
-- 2026-12-21 (the map-client lane, E24 M8 T7b1, `map-client/e24-m8-t7b1`, `cross-lane` with the
+- 2026-12-21 (the map-client lane, E24 M8 T7b1, `map-client/e24-m8-t7b1`, **#1743**, `cross-lane` with the
   user's consent; **changed in your crates, for your review; nothing to build**): the setup phase
   (design-m8 §8.42 and its "As built"; MCL-Q113 (a), Q114 (a)), **protocol v150**. `h3-protocol`:
   `wire::setup` (new), nine client and three server messages, four refusals, `Games`' `setups`,
@@ -19,7 +19,7 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
   worker's provisional calls are listed in §8.42's "As built" for your remarks (in this inbox or
   the pull request); one known gap: a joiner's queue is not bounded against a full list (a
   hostile host's 512 × 4 KiB pieces reach `outbound_bytes`). `docs/06-security.md`'s lines in
-  `shared/e24-m8-t7b1-security`. T7b2 (Begin on the server) follows on the same seam.
+  #1742. T7b2 (Begin on the server) follows on the same seam.
 - 2026-12-21 (the map-client lane, E24 M8 T7a, `map-client/e24-m8-t7a`, docs only; **for your
   review before T7b, nothing to build**): the original's network entry read (design-m8 §8.40: the
   scenario screen's 32 network messages, who may send each) and **a setup phase for your lobby
