@@ -307,7 +307,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
                 self.chosen = Some(spell);
                 // E24 M6 T5f2: a spell with a target closes the book once its targets came.
                 if let Some((spell, mastery)) = self.chosen()
-                    && crate::cast_play::targeted(spell, mastery)
+                    && crate::cast_play::targeted(self.s.rules(), spell, mastery)
                 {
                     self.lines.push(format!(
                         "the spell book chose spell {spell}, its targets asked"

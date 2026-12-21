@@ -4267,6 +4267,19 @@ pub(crate) mod tests {
             closed.map(|c| (c.cast, c.lines)),
             Ok((Some(none), Vec::new()))
         );
+        // Which spells take a target is the ruleset's (E24 M6 T8, R4-8): Scuttle Boat's and the
+        // door's at every mastery, Town Portal's from Advanced, no other's (15: a combat spell).
+        for (spell, mastery, at_target) in [
+            (1, 0, true),
+            (8, 0, true),
+            (9, 1, false),
+            (9, 2, true),
+            (0, 3, false),
+            (15, 3, false),
+        ] {
+            let told = crate::cast_play::targeted(viewed.rules(), spell, mastery);
+            assert_eq!(told, at_target, "{spell} at {mastery}");
+        }
         // View Earth: play's notice (MCL-STUB-109), nothing sent; Town Portal from Advanced
         // without its targets and a spell past the original's: the close with none.
         let closed =
