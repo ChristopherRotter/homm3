@@ -128,6 +128,7 @@ impl Refused {
             Self::Unreadable(_) => Refusal::MapUnreadable,
             Self::Unimportable(_) => Refusal::MapUnimportable,
             Self::CannotStart(_) => Refusal::MapCannotStart,
+            Self::OtherMap => Refusal::BadChoice,
         }
     }
 }
@@ -160,6 +161,7 @@ mod tests {
             (Refused::Unreadable(why()), Refusal::MapUnreadable),
             (Refused::Unimportable(why()), Refusal::MapUnimportable),
             (Refused::CannotStart(why()), Refusal::MapCannotStart),
+            (Refused::OtherMap, Refusal::BadChoice),
         ] {
             assert_eq!(refused.refusal(), refusal);
         }
