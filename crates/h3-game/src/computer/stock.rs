@@ -63,9 +63,7 @@ pub(super) fn guess(
     let sum = ArtifactClass::ALL.into_iter().fold(0_i64, |sum, class| {
         let entries = classes.iter().filter(|&&c| c == class);
         let mut each = None;
-        entries.fold(sum, |sum, _| {
-            sum + *each.get_or_insert_with(|| mean(class))
-        })
+        entries.fold(sum, |sum, _| sum + *each.get_or_insert_with(|| mean(class)))
     });
     i32::try_from(sum).unwrap_or(i32::MAX)
 }

@@ -65,11 +65,7 @@ impl Merchants {
     pub(crate) fn world(&self, open: bool, viewer: PlayerId, grail: bool) -> Self {
         Self {
             marks: self.marks.world(),
-            stock: if open {
-                self.stock.clone()
-            } else {
-                Vec::new()
-            },
+            stock: if open { self.stock.clone() } else { Vec::new() },
             sea: core::array::from_fn(|player| {
                 if player == viewer.index() {
                     self.sea[player]

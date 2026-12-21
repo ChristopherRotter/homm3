@@ -69,7 +69,13 @@ fn a_closed_black_market_is_worth_its_stocks_mean_then_what_was_left_in_its_wind
             .for_each(|left| case.record.seen.see(AT, left));
         case.value(AT, 0).0
     };
-    let entries = state.adventure().object(0).unwrap().resolved.stock().to_vec();
+    let entries = state
+        .adventure()
+        .object(0)
+        .unwrap()
+        .resolved
+        .stock()
+        .to_vec();
     assert_eq!(entries.len(), 2);
     let told = of(&state, None);
     assert!(told > 0);
@@ -92,9 +98,13 @@ fn a_closed_black_market_is_worth_its_stocks_mean_then_what_was_left_in_its_wind
 #[test]
 fn the_fair_variant_remembers_what_its_purchases_left_in_a_black_market() {
     let rules = rules();
-    let mut state = game(&rules, vec![object(&rules, "t:black_market", AT)], |setup| {
-        setup.heroes[0].army = HeroArmy::Custom(army(&BIG));
-    });
+    let mut state = game(
+        &rules,
+        vec![object(&rules, "t:black_market", AT)],
+        |setup| {
+            setup.heroes[0].army = HeroArmy::Custom(army(&BIG));
+        },
+    );
     // Gems for the market's prices (the shop tests').
     state.set_resource(RED, ResourceId::from_raw(5), 20);
     let mut rng = Rng::for_stream(9, StreamId::AGENT);
@@ -132,7 +142,10 @@ fn the_fair_variant_remembers_what_its_purchases_left_in_a_black_market() {
     }
     assert!(bought > 0);
     let entries = shop::black_market_entries(&state, &rules, &visit).unwrap();
-    let left: Vec<_> = entries.iter().filter_map(|&(_, artifact)| artifact).collect();
+    let left: Vec<_> = entries
+        .iter()
+        .filter_map(|&(_, artifact)| artifact)
+        .collect();
     assert_eq!(left.len(), entries.len() - bought);
     assert_eq!(seen(&mut memory, today).at(AT), Some(&left[..]));
     assert_eq!(seen(&mut faithful, today), Seen::default());

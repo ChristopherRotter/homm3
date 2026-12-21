@@ -47,9 +47,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use h3_adventure::Trader;
-use h3_content::{
-    ArtifactClass, ArtifactTypeId, MAX_HERO_SKILLS, ResourceId, SkillId, SpellId,
-};
+use h3_content::{ArtifactClass, ArtifactTypeId, MAX_HERO_SKILLS, ResourceId, SkillId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, computer_skill_value, computer_takes_new_skill};
 use h3_kernel::arith::SignedX87;
