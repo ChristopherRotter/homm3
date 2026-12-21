@@ -207,7 +207,7 @@ freezes for the network or the key; the original's screens are as before in ever
   and leaves the player's folder alone on an update or a removal. E28 expects no more.
 - **E24 M8** T7c to T7e change the same Multiplayer dialog (TCP/IP's stage 2). M1's T5 adds only
   what Online does; it merges after T7c or takes its merge.
-- **E32** M5's options screen follows T4's layout guide.
+- **E32** M6's options screen follows T4's layout guide.
 
 ## Risks
 
