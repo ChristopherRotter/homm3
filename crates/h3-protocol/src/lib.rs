@@ -18,7 +18,8 @@
 //! - [`card`]: the server's signed card, its bounds and its reading (M6 T2), the chain of vouching
 //!   of the cards it relays (M6 T3);
 //! - [`list`]: lists of servers signed by a list's key, their bounds and their reading (M6 T5);
-//! - [`upload`]: a host's map file in pieces, as base64 text (E24 M8 T2c2a).
+//! - [`upload`]: a host's map file in pieces, as base64 text (E24 M8 T2c2a);
+//! - [`setup`]: a game in setup, the network scenario screen the server judges (E24 M8 T7b1).
 //!
 //! Logic crate in the adapter layer (ADR-0018 point 1): pure, deterministic, `no_std` + `alloc`
 //! (ADR-0003, ADR-0005). The lint header below is required and checked by `cargo xtask check-arch`.
@@ -52,6 +53,7 @@ pub mod lobby;
 pub mod map;
 pub mod record;
 pub mod session;
+pub mod setup;
 pub mod upload;
 pub mod wire;
 
@@ -627,7 +629,18 @@ pub mod wire;
 /// rumour's row, a map's rumour's index, a statistic's single leader, the buried Grail's region and
 /// level or its tile's terrain; never text, never the tile), the game's one rumour told to a
 /// human player while its tavern may open (the Thieves' Guild's gate); never kept or told.
-pub const PROTOCOL_VERSION: u32 = 149;
+/// v150 (E24 M8 T7b1, the map client lane, `cross-lane` server; design-m8 §8.42, MCL-Q113 (a),
+/// MCL-Q114 (a)): a game in setup, the original's network scenario screen held by the server
+/// ([`setup`], `wire::setup`): `ClientMessage::OpenSetup` (answered `ServerMessage::SetupOpened`)
+/// and `JoinSetup`, the host's `SetupMaps` (its list of `wire::setup::MapSummary` in pieces that
+/// fit the frame bound), `SetupSelect` and `SetupHeroes` (the selected map's
+/// `wire::setup::SetupHeroes`, the rest after the selection's frame), `SetupColour`,
+/// `SetupOptions` and `SetupPanel`, everyone's `SetupSet` on its own record (the host's on a
+/// colour no slot holds and on the handicaps), `Say` and `Leave`; every change told whole as
+/// `ServerMessage::SetupState` (`wire::setup::SetupView` with its `SetupCause`), the list as
+/// `SetupList`; listed in `Games::setups` (`wire::setup::SetupInfo`); the refusals
+/// `NotSetupHost`, `BadChoice`, `SetupFull` and `NotYourRecord`. Begin is T7b2's.
+pub const PROTOCOL_VERSION: u32 = 150;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

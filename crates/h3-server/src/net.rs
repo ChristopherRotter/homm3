@@ -1236,6 +1236,17 @@ fn unbound(message: &ClientMessage) -> Frame {
                 code: GameReject::NotSeated {},
             }));
         }
+        // A game in setup's request (E24 M8 T7b1): the connection is in none. Its opening and its
+        // join are routed (`Link::route`): never here.
+        ClientMessage::OpenSetup { .. }
+        | ClientMessage::JoinSetup { .. }
+        | ClientMessage::SetupMaps { .. }
+        | ClientMessage::SetupSelect { .. }
+        | ClientMessage::SetupHeroes { .. }
+        | ClientMessage::SetupColour { .. }
+        | ClientMessage::SetupSet { .. }
+        | ClientMessage::SetupOptions { .. }
+        | ClientMessage::SetupPanel { .. } => return refused(Refusal::NoSuchGame),
         // A chat line (E24 M8 T5b2c4a) has no number: as a game answers a connection without a
         // seat.
         ClientMessage::Say { .. } => {

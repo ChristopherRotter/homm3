@@ -11,9 +11,10 @@
 //! hexes are the engine's indices (hex `x + y × width`, the width in [`Field`]).
 //!
 //! Provisional (E16 M1 review): the message schema inside ADR-0018. The whole game's types are in
-//! [`game`] (E16 M5).
+//! [`game`] (E16 M5), a game in setup's in [`setup`] (E24 M8 T7b1).
 
 pub mod game;
+pub mod setup;
 
 use alloc::boxed::Box;
 use alloc::string::String;
@@ -1802,6 +1803,98 @@ pub enum ClientMessage {
         /// The answer: OK, else Cancel.
         ok: bool,
     },
+    /// Open a game in setup (E24 M8 T7b1, v150; design-m8 §8.42): played under the server's rules
+    /// for hosts' maps `rules` (`HostRules::id`; its difficulty the setup's first), named `name`,
+    /// its host's slot 0 named `player`. Answered `SetupOpened`, then the state (`SetupState`,
+    /// `Opened`), or `Refused`: `NoSuchRules`, `TooManyGames` (counted as a whole game's
+    /// creation), `Draining`, `BadName` (a name or `player` that is not 1 to
+    /// [`setup::NAME_CHARS`] characters without a control character), `AlreadyJoined` for a
+    /// connection in a game or a setup already. Never ranked, no spectators, never journaled.
+    OpenSetup {
+        /// The client's sequence number.
+        seq: u32,
+        /// The rules' id.
+        rules: String,
+        /// The game's name.
+        name: String,
+        /// The host's slot's name.
+        player: String,
+    },
+    /// Join the game in setup `game` (E24 M8 T7b1, v150) in its first free slot, named `player`,
+    /// no colour: the state (`Joined`) told to every slot, then the host's list to the joiner
+    /// (`SetupList`). `Refused`: `NoSuchGame` (none, or no longer in setup), `SetupFull`,
+    /// `BadName`, `AlreadyJoined`.
+    JoinSetup {
+        /// The game.
+        game: u32,
+        /// The slot's name.
+        player: String,
+    },
+    /// The host's list of maps (E24 M8 T7b1, v150; MCL-Q113 (a)), in pieces that each fit the
+    /// frame bound: the entries from `from`, which is 0 (a new list: the selection none and the
+    /// records reset) or the list's length (appended). Told to the other slots as `SetupList`, the
+    /// state (`Changed`) to all. `Refused`: `NotSetupHost`, `BadChoice` (another `from`, more
+    /// than the server's `[limits] setup_list_entries` in all, a field past its bound:
+    /// [`setup::MapSummary`]).
+    SetupMaps {
+        /// The index of the first entry.
+        from: u32,
+        /// The entries.
+        entries: Vec<setup::MapSummary>,
+    },
+    /// The host's selection (E24 M8 T7b1, v150): the list's entry `entry` and its map's heroes
+    /// (their first part: [`ClientMessage::SetupHeroes`] adds the rest), the records reset. The
+    /// state (`Changed`) to all. `Refused`: `NotSetupHost`, `BadChoice` (no such entry; an offer
+    /// over [`setup::OFFER_TYPES`] types, a name past its bound, more than
+    /// [`setup::CUSTOM_HEROES`] customised heroes).
+    SetupSelect {
+        /// The list's entry.
+        entry: u32,
+        /// Its map's heroes.
+        heroes: Box<setup::SetupHeroes>,
+    },
+    /// More of the selected map's heroes (E24 M8 T7b1, v150): what did not fit the selection's
+    /// frame, each colour's offers and main heroes' names where none was given yet, its customised
+    /// heroes appended. The state (`Changed`) to all. `Refused`: `NotSetupHost`, `BadChoice` (no
+    /// selection, an offer or a name given already, a bound as `SetupSelect`'s).
+    SetupHeroes {
+        /// The heroes to add.
+        heroes: Box<setup::SetupHeroes>,
+    },
+    /// The host gives the held slot `slot` a colour a human may play on the selected map and no
+    /// other slot holds, or none (E24 M8 T7b1, v150): the state (`Changed`) to all. `Refused`:
+    /// `NotSetupHost`, `BadChoice` (no selection, an empty slot, a colour taken or not a human's).
+    SetupColour {
+        /// The slot.
+        slot: u8,
+        /// Its colour, none.
+        colour: Option<u8>,
+    },
+    /// A change of colour `colour`'s record (E24 M8 T7b1, v150): its town, hero and bonus by the
+    /// slot that holds the colour; a colour no slot holds's town and bonus, and any colour's
+    /// handicap, by the host. The state (`Changed`) to all. `Refused`: `NotYourRecord`,
+    /// `BadChoice` (no selection, a colour no one plays on the map, a value the summary refuses).
+    SetupSet {
+        /// The colour.
+        colour: u8,
+        /// The change.
+        choice: setup::SetupChoice,
+    },
+    /// The host's difficulty (0 to 4) and turn duration (a record below the server's
+    /// `[limits] setup_durations`; E24 M8 T7b1, v150): the state (`Changed`) to all. `Refused`:
+    /// `NotSetupHost`, `BadChoice`.
+    SetupOptions {
+        /// The game's difficulty.
+        difficulty: u8,
+        /// The turn's duration.
+        duration: u8,
+    },
+    /// The host's open panel (0 none, 1 to 3; E24 M8 T7b1, v150), so that the guests' panels open
+    /// and close with it: the state (`Changed`) to all. `Refused`: `NotSetupHost`, `BadChoice`.
+    SetupPanel {
+        /// The panel.
+        panel: u8,
+    },
 }
 
 /// The most characters of a chat line (E24 M8 T5b2c4a): the original's chat edit's room, 127
@@ -1899,8 +1992,19 @@ pub enum Refusal {
     /// creator's own, or one twice (E24 M8 T4b, v131).
     BadComputers,
     /// `Say`'s text is no chat line ([`is_line`]), or its `to` is not another player of the game
-    /// (E24 M8 T5b2c4a, v140).
+    /// (E24 M8 T5b2c4a, v140); in a game in setup, a whisper (E24 M8 T7b1, v150).
     BadLine,
+    /// A request of a game in setup's host's from another slot (E24 M8 T7b1, v150).
+    NotSetupHost,
+    /// A game in setup's request names what the setup or its map does not allow (E24 M8 T7b1,
+    /// v150): no selection, an entry, a slot, a colour or a value out of place, a field past its
+    /// bound.
+    BadChoice,
+    /// Every slot of the game in setup is taken (E24 M8 T7b1, v150).
+    SetupFull,
+    /// A change of a record that is neither the sender's own (its colour's) nor the host's to
+    /// make (E24 M8 T7b1, v150).
+    NotYourRecord,
 }
 
 /// Why the server closes the connection.
@@ -2093,7 +2197,8 @@ pub enum ServerMessage {
         nonce: u32,
     },
     /// The server's offers and its games (E16 M2 T1); its map offers and whole games since v47
-    /// (E16 M5 T9a); its rules for hosts' maps since v119 (E24 M8 T2c2b).
+    /// (E16 M5 T9a); its rules for hosts' maps since v119 (E24 M8 T2c2b); its games in setup since
+    /// v150 (E24 M8 T7b1).
     Games {
         /// The client's sequence number.
         seq: u32,
@@ -2108,6 +2213,8 @@ pub enum ServerMessage {
         host_rules: Vec<game::HostRules>,
         /// The hosted whole games, by id (one id space with the battles).
         map_games: Vec<game::MapGameInfo>,
+        /// The games in setup, by id (one id space with the games; E24 M8 T7b1, v150).
+        setups: Vec<setup::SetupInfo>,
     },
     /// A game was created; the game's `Joined` follows, a whole game's `GameJoined` (E16 M5 T9a).
     GameCreated {
@@ -2556,6 +2663,29 @@ pub enum ServerMessage {
         seq: Option<u32>,
         /// The question.
         question: game::GameQuestion,
+    },
+    /// A game in setup was opened (E24 M8 T7b1, v150; `OpenSetup`): its state follows.
+    SetupOpened {
+        /// The client's sequence number.
+        seq: u32,
+        /// The new game's id.
+        game: u32,
+    },
+    /// A game in setup's state as the slot sees it, and why it is told (E24 M8 T7b1, v150): at
+    /// each change, to every slot; unnumbered and unrecorded (a setup is no game yet).
+    SetupState {
+        /// What the client shows.
+        cause: setup::SetupCause,
+        /// The state.
+        state: Box<setup::SetupView>,
+    },
+    /// The host's list of maps from its entry `from` (E24 M8 T7b1, v150): to a joiner whole
+    /// (`from` 0), to the other slots as the host sends it (0: a new list, else appended).
+    SetupList {
+        /// The index of the first entry.
+        from: u32,
+        /// The entries.
+        entries: Vec<setup::MapSummary>,
     },
 }
 

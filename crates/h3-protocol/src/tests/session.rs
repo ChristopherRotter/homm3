@@ -483,6 +483,18 @@ fn a_whole_games_messages_are_no_battles() {
             reason: Refusal::NoSuchGame
         }]
     );
+    // Nor is it a game in setup (E24 M8 T7b1); its opening and join are the lobby's.
+    assert_eq!(
+        to(&send(&mut s, B, ClientMessage::SetupPanel { panel: 1 }), B),
+        [ServerMessage::Refused {
+            reason: Refusal::NoSuchGame
+        }]
+    );
+    let join_setup = ClientMessage::JoinSetup {
+        game: 1,
+        player: "Bob".to_string(),
+    };
+    assert!(send(&mut s, B, join_setup).is_empty());
     let command = ClientMessage::GameCommand {
         seq: 3,
         command: crate::wire::game::GameCommand::EndTurn {},
