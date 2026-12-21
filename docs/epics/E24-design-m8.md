@@ -3205,8 +3205,8 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
   counts it still, no spectators), `whole::Prepared::run` takes the setup's `Bound`
   (each connection's queue, message count and account) and seats every coloured slot in one step,
   **the host's first** (the first seat taken is the whole game's host's), so the game starts with
-  its first journal entries: each hears `GameJoined` with its token, then `GameSnapshot`. No client joins again. A slot without a colour hears `Goodbye { NoColour }`
-  (GENRLTXT 525).
+  its first journal entries: each hears `GameJoined` with its token, then `GameSnapshot`. No
+  client joins again. A slot without a colour hears `Goodbye { NoColour }` (GENRLTXT 525).
 - **For the clients (T7b3 to T7e):** `UploadReady` comes before the host's own `Beginning` state;
   the wait closes at `GameJoined`, at a state with `beginning` false, or at the goodbye. The game
   keeps no slot's name: a client keeps those of its last `SetupState` (its chat's names).
