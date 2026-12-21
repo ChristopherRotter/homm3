@@ -52,7 +52,7 @@ pub(crate) fn place(
     work: u64,
     rng: &mut Rng,
 ) -> Vec<Placement> {
-    // RMG-STUB-5: uniform positions, whatever the objectives, until E30 T2d's search.
+    // stub: RMG-STUB-5 (uniform positions, whatever the objectives, until E30 T2d's search)
     let _ = (input.connections, input.water, objectives, work);
     let inner = input
         .side
