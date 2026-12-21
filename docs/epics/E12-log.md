@@ -2234,3 +2234,43 @@ tile, 7 with fewer than 300 points.
 
 **Written:** `E12-design.md` Part G §54 to §60, with a recommendation per rule and none decided;
 A-74 to A-77. T36b queued with §60's list.
+
+### T36b, increment 4's design note: the rest, the drafts, the checkpoint (2026-12-21, `adventure/e12-t36b`, docs only; `adventure/e12-hygiene-walk`, #1755)
+
+Taken whole by the user, after the CI case that might have been a leak (offered cut in two).
+Baseline: `master` 26e30ee (#1748, T36a, merged at the session's start; its code verified by CI on
+69c6c8a). Staged at the start and checked against the PC's SHA-256 sums: the engine set, the videos,
+`maps-installs/`, the three manuals.
+
+**Two random failures of CI classified** (#1755, tests and GAM-END-009's text; no engine change):
+- the hygiene property (`cc d20612ef…`, CI on a01932e): another player's boat out of a Whirlpool the
+  viewer never saw stood at (6, 10) in one twin game and at (6, 11) in the other (its owner's
+  draw); the viewer's flight under `strict-fixed` passes a hero there and is cut short by the bare
+  Whirlpool's cell (D-46, E08 decision 407). Both games accepted the command alike: no leak. The
+  property ends where the viewer comes upon such a hero (`strayed`), the steps told compared as far
+  as both walks go; 2 000 cases pass.
+- the end's property (`cc 498df3e0…`, `cc e8535873…`): a take-over as the first command after the
+  turn's end that ran a townless player's days out; its check defeats that player (GAM-END-006).
+  The invariant allows that defeat alone; 1 500 cases pass.
+
+**Read again** (the executable): `placed_hero_setup` 0x4D8B30 at the patrol, `hero_patrol_allows`
+0x4E56E0, `ai_next_hero` 0x526A90, `ai_hero_turn` 0x5261F0 and `ai_hero_search_and_walk` 0x5267B0 at
+theirs, every access to the hero's +0x44 to +0x46 in the image; `ai_meeting` 0x525DC0 and
+`visit_hero` 0x4A2800; `battle_war_machine_stacks` 0x463600 at the formation; the callers of
+`ai_artifact_market_price` 0x524550. **Found:** nothing but a new game clears a patrol (A-78); the
+patrol bounds destinations, never the path; the computer's meeting asks for no owner but the team.
+VCMI 1.7.5: the patrol bounds the path (`initializePatrol`), the formation is read whoever owns the
+hero, its AI leaves an ally's hero by choice. The wiki has none of the five.
+
+**Measured** (a throwaway print in a worktree, never committed; `h3 ai sweep`, `base:faithful`,
+difficulty 3, 160 maps for 56 days): no problem in 41 664 turns; 1 meeting with an ally's hero; 2 of
+17 029 battle sides tight; 805 choices at a Black Market: 406 the same purchase one unit cheaper
+at the computer's price, 19 another, 114 a purchase the human's price did not allow, 266 none. The
+maps' 371 placed, random and imprisoned heroes: 16 owned ones with a patrol on 9 maps (radius 0 five
+times), all on computer-only colours, and one prisoner; one tight hero.
+
+**Corrected in T36a's half:** an agent's seat keeps its setup's `human` flag; `h3-sim`'s env clears
+only a hosted computer's. So an agent plays by the computer's rules on a computer-only colour alone.
+
+**The checkpoint** (ADV-Q76, two rounds of four): decisions 82 to 89, seven as recommended; the
+exchange's garrison index removed against the recommendation (T44). Decision 90 the agent's calls.
