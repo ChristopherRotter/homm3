@@ -5594,6 +5594,129 @@ original = [{ at = "HELP:288:0" }]
 id = "shell.multiplayer.help.cancel"
 original = [{ at = "HELP:288:1" }]
 
+# The Multiplayer dialog's stage 2 under TCP/IP (E24 M8 T7c; docs/epics/E24-design-m8.md §8.40,
+# §8.46): Host, Join, Search and the scroll bar (Help.txt 264 + id - 100), the headings (GENRLTXT
+# 41, 42), the address's line (460: its address, two lines), the Host dialog's labels (Help.txt
+# 564's hint, GENRLTXT 454), its session's name (453), Search's labels (179, 462), the two dialogs'
+# hints (Help.txt 562, 563, 565, 560, 561, each its help too, their right-click texts empty) and
+# the failures' boxes (GENRLTXT 459, 463, 456).
+[[key]]
+id = "shell.multiplayer.hint.host"
+original = [{ at = "HELP:271:0" }]
+
+[[key]]
+id = "shell.multiplayer.help.host"
+original = [{ at = "HELP:271:1" }]
+
+[[key]]
+id = "shell.multiplayer.hint.join"
+original = [{ at = "HELP:272:0" }]
+
+[[key]]
+id = "shell.multiplayer.help.join"
+original = [{ at = "HELP:272:1" }]
+
+[[key]]
+id = "shell.multiplayer.hint.search"
+original = [{ at = "HELP:273:0" }]
+
+[[key]]
+id = "shell.multiplayer.help.search"
+original = [{ at = "HELP:273:1" }]
+
+[[key]]
+id = "shell.multiplayer.hint.scroll-bar"
+original = [{ at = "HELP:286:0" }]
+
+[[key]]
+id = "shell.multiplayer.help.scroll-bar"
+original = [{ at = "HELP:286:1" }]
+
+[[key]]
+id = "shell.multiplayer.heading.game"
+original = [{ at = "GENRLTXT:41" }]
+
+[[key]]
+id = "shell.multiplayer.heading.host"
+original = [{ at = "GENRLTXT:42" }]
+
+[[key]]
+id = "shell.multiplayer.address"
+args = { address = "text" }
+original = [{ at = "GENRLTXT:460", printf = ["address"] }]
+
+[[key]]
+id = "shell.multiplayer.host.label.session"
+original = [{ at = "HELP:564:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.label.password"
+original = [{ at = "GENRLTXT:454" }]
+
+[[key]]
+id = "shell.multiplayer.host.session"
+original = [{ at = "GENRLTXT:453" }]
+
+[[key]]
+id = "shell.multiplayer.search.label.address"
+original = [{ at = "GENRLTXT:179" }]
+
+[[key]]
+id = "shell.multiplayer.search.label.password"
+original = [{ at = "GENRLTXT:462" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.session"
+original = [{ at = "HELP:562:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.session"
+original = [{ at = "HELP:562:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.password"
+original = [{ at = "HELP:563:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.password"
+original = [{ at = "HELP:563:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.address"
+original = [{ at = "HELP:565:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.address"
+original = [{ at = "HELP:565:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.ok"
+original = [{ at = "HELP:560:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.ok"
+original = [{ at = "HELP:560:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.hint.cancel"
+original = [{ at = "HELP:561:0" }]
+
+[[key]]
+id = "shell.multiplayer.host.help.cancel"
+original = [{ at = "HELP:561:0" }]
+
+[[key]]
+id = "shell.multiplayer.failure.connection"
+original = [{ at = "GENRLTXT:459" }]
+
+[[key]]
+id = "shell.multiplayer.failure.not-found"
+original = [{ at = "GENRLTXT:463" }]
+
+[[key]]
+id = "shell.multiplayer.failure.refused"
+original = [{ at = "GENRLTXT:456" }]
+
 # The hot seat's names (E27 M2 T7; §2.7): the title (GENRLTXT 447), each edit's hint and help
 # (Help.txt 559), OK's and Cancel's hints (560, 561), their help their hint (their right-click
 # texts are empty: dialog_right_click falls back to the hint).

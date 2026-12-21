@@ -956,6 +956,11 @@ fn menus(
             multiplayer::HOT_SEAT_TEXTED
                 .iter()
                 .map(|&(id, name)| (id, "hot-seat", name)),
+        )
+        .chain(
+            multiplayer::HOST_TEXTED
+                .iter()
+                .map(|&(id, name)| (id, "multiplayer.host", name)),
         );
     for (id, dialog, name) in texted {
         let hint = catalogue.text(&format!("shell.{dialog}.hint.{name}"), &Args::new());
@@ -965,14 +970,38 @@ fn menus(
             laid(&format!("shell.{dialog}.help.{name}"), Style::Popup),
         );
     }
+    let text = |key: &str| catalogue.text(key, &Args::new());
+    let pair = |a: &str, b: &str| [text(a), text(b)];
     let texts = Texts {
         hints,
         help,
         network: laid("shell.stub.network", Style::Ok),
-        title: catalogue.text("shell.hot-seat.title", &Args::new()),
+        title: text("shell.hot-seat.title"),
+        // Its stage 2's and the Host dialog's (E24 M8 T7c).
+        headings: pair(
+            "shell.multiplayer.heading.game",
+            "shell.multiplayer.heading.host",
+        ),
+        host_labels: pair(
+            "shell.multiplayer.host.label.session",
+            "shell.multiplayer.host.label.password",
+        ),
+        search_labels: pair(
+            "shell.multiplayer.search.label.address",
+            "shell.multiplayer.search.label.password",
+        ),
+        session: text("shell.multiplayer.host.session"),
+        address: around(&catalogue, "shell.multiplayer.address", "address"),
+        failures: multiplayer::Failure::ALL
+            .iter()
+            .map(|&(failure, name)| {
+                let key = format!("shell.multiplayer.failure.{name}");
+                (failure, laid(&key, Style::Ok))
+            })
+            .collect(),
+        edit_font: metrics(font(multiplayer::EDIT_FONT)?),
     };
     // The scenario screen's texts (E27 M3 T1a) and the installation's maps.
-    let text = |key: &str| catalogue.text(key, &Args::new());
     let labels = scenario::LABELS
         .iter()
         .map(|&(id, name)| {
@@ -1193,12 +1222,7 @@ fn menus(
         new_game: game_type(Game::New),
         load_game: game_type(Game::Load),
         notices,
-        multiplayer: Multiplayer::new(
-            layout.multiplayer.clone(),
-            layout.hot_seat.clone(),
-            texts,
-            bugs,
-        ),
+        multiplayer: Multiplayer::new(layout.multiplayer_dialogs(), texts, bugs),
         scenario: Scenario::new(
             layout.scenario.dialog.clone(),
             (
@@ -1451,6 +1475,13 @@ fn portraits(tables: &h3_view::tables::Tables) -> Vec<String> {
         .values()
         .filter_map(|h| h.small_portrait.clone())
         .collect()
+}
+
+/// The text of `key` before and after its argument `arg`.
+fn around(catalogue: &h3_ui::text::Catalogue, key: &str, arg: &str) -> [String; 2] {
+    let text = catalogue.text(key, &Args::new().text(arg, "\u{1}"));
+    let (before, after) = text.split_once('\u{1}').unwrap_or((&text, ""));
+    [before.to_owned(), after.to_owned()]
 }
 
 /// A font's metrics alone (its glyphs' pixels dropped): what a split measures.
