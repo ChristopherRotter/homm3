@@ -105,11 +105,13 @@ pub const TITLE: u16 = 105;
 /// humans: CLT-STUB-13, narrowed at E27 M5 T5a; a refusal; the words: [`super::play`]), its OK
 /// the main menu; a restart's too (E27 M5 T3b: its
 /// loading screen as Begin's).
-pub const STUBS: [(Screen, Kind, Ended); 6] = [
+pub const STUBS: [(Screen, Kind, Ended); 7] = [
     (Screen::Campaigns, Kind::GameType(Game::New), Ended::Back),
     (Screen::Tutorial, Kind::GameType(Game::New), Ended::Back),
     scenario(Game::Load, ScenarioKind::Campaign),
     scenario(Game::Load, ScenarioKind::Tutorial),
+    // stub: MCL-STUB-45 (the network game's scenario screen, E24 M8 T7d).
+    scenario(Game::New, ScenarioKind::Network),
     (
         Screen::Play { restart: false },
         Kind::Main,
@@ -132,11 +134,12 @@ const fn scenario(game: Game, kind: ScenarioKind) -> (Screen, Kind, Ended) {
 }
 
 /// A stub's name in its notice's key (`shell.stub.<name>`): the driver's name of its screen
-/// ([`super::text::name`]), `scenario` for each of the scenario screen's, `play` for a restart's
-/// play too.
+/// ([`super::text::name`]), `scenario` for each of the scenario screen's but the network game's
+/// (`network-setup`, E24 M8 T7c), `play` for a restart's play too.
 #[must_use]
 pub fn stub_name(screen: Screen) -> alloc::string::String {
     match screen {
+        Screen::Scenario(_, ScenarioKind::Network) => alloc::string::String::from("network-setup"),
         Screen::Scenario(..) => alloc::string::String::from("scenario"),
         Screen::Play { .. } => alloc::string::String::from("play"),
         _ => super::text::name(screen),

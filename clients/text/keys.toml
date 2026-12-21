@@ -6659,6 +6659,10 @@ id = "shell.stub.tutorial"
 [[key]]
 id = "shell.stub.network"
 
+# E24 M8 T7c: a network game hosted or joined, until its scenario screen (T7d, MCL-STUB-45).
+[[key]]
+id = "shell.stub.network-setup"
+
 [[key]]
 id = "shell.stub.scenario"
 
