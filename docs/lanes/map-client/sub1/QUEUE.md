@@ -120,9 +120,10 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   design §6.37, the log's "M6 T6d1"); **T6d2 done** 2026-12-21 (`map-client/e24-m6-t6d2`: the
   Freelancer's Guild; design §6.38, the log's "M6 T6d2"); **T6d3a done** 2026-12-21
   (`map-client/e24-m6-t6d3a`: the Black Market's screen 2; design §6.39, the log's "M6 T6d3a";
-  MCL-Q227 answered (a), `MCL-STUB-111` the purchase's combination question); **T6d3b in
-  progress** (`map-client/e24-m6-t6d3b`: the town's screen 3, an artifact sale, read, drawn and
-  recorded from a town for M7; MCL-Q228 answered (a)).
+  MCL-Q227 answered (a), `MCL-STUB-111` the purchase's combination question); **T6d3b done**
+  2026-12-21 (`map-client/e24-m6-t6d3b`: the town's screen 3, an artifact sale, read, drawn and
+  recorded from a Dungeon for M7; design §6.40, the log's "M6 T6d3b"; MCL-Q228 answered (a)):
+  **T6d done**. **Next: T6e** the Hill Fort.
 
 ### E24 M6 T7 — a whole game
 
