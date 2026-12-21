@@ -6,7 +6,7 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 E30 (the custom map generator), **increment 2** (the objective layout; refined 2026-12-21, RMG-Q5):
 each task's scope is in `docs/epics/E30-custom-map-generator.md`, "Increment 2", in this order; the ADR
-draft is `docs/lanes/rmg/adr-drafts/objective-map-generator.md`. A checkpoint with the user at its end
+is `docs/adr/0032-objective-map-generator.md`. A checkpoint with the user at its end
 (decision 8).
 
 - **E30 T2a — The sea.** Acceptance: RMG-AIM-012 in the catalog with its test, 100 % coverage; the
