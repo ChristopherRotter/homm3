@@ -313,6 +313,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   walk, an endless loop inside one `choose` that no turn bound sees (the sweep found it on
   `Dead and Buried.h3m`; `walk/tests.rs` hangs without it). Its tests on pure armies use the artifact values'
   rules (the cart a shooter worth 50); a creature past the core's is worth 0 and does not shoot.
+  A computer's **defending** hero with the better Tactics is split by `start_battle` itself against
+  a human's attack (`computer::defending_split`, E31 increment 7): the battle's setup then differs
+  from the map's army until the battle ends, and an expected setup of such a battle takes the split
+  army by hand (`expected_setup` leaves the map's).
 - The traces (E31 T5h): every setup draw of the engine must be written into the original by
   `h3trace.py`'s `sync` before the first computer turn, or the trace parts from day 1 (T-B parted
   on the computer's kind, player +0x34, and the day's points it gives; `--no-ai-bonus` is only a

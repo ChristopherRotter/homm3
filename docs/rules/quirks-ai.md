@@ -52,8 +52,8 @@ Known differences between the original's computer player (GOG Complete's `Heroes
 
 ### AI-QUIRK-4 — The battle's split divides by zero
 - Class: exploit-fix
-- Context / rules affected: computer, the army's split at a battle's start (`ai_battle_army_split` 0x42DB20, `ai_army_split_into_free_slots` 0x42DD70 at 0x42DDA1); survey §3.5 (b), §5.5 #38; the `CPU-` rule of the attacker's split when it is ported (E31 increment 4). The defender's split is a rule (§3.6 row 8, the battle lane's): its own entry when that lane builds it.
-- Original behavior: each own stack's parts are its AI value × count divided by the threshold T (5 or 1 times the strongest enemy stack's value), taken as a signed 16-bit value: a T whose low half is 0 (a multiple of 65 536), or an empty enemy army (the strongest value 0), divides by zero. (That T wraps above 32 767 is a separate candidate, #37, a state one for the defender's split; its attacker half a slip of AI-QUIRK-1, E31 T4d2.)
+- Context / rules affected: computer, the army's split at a battle's start (`ai_battle_army_split` 0x42DB20, `ai_army_split_into_free_slots` 0x42DD70 at 0x42DDA1); survey §3.5 (b), §5.5 #38; CPU-ANS-012, the attacker's split (E31 T4c) and the defender's (§3.6 row 8, E31 increment 7), one routine.
+- Original behavior: each own stack's parts are its AI value × count divided by the threshold T (5 or 1 times the strongest enemy stack's value), taken as a signed 16-bit value: a T whose low half is 0 (a multiple of 65 536), or an empty enemy army (the strongest value 0), divides by zero. (That T wraps above 32 767 is a separate candidate, #37, a slip of AI-QUIRK-1 in both halves: E31 T4d2, increment 7.)
 - Intended/expected behavior: a threshold of 0 splits nothing.
 - Impact: game-breaking (a crash)
 - Community status: unknown

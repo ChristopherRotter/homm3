@@ -5,21 +5,23 @@
 //! takes for such a side (`BattleSetup.retreat`, GAM-BAT-015; the battle part's retreat test,
 //! BAT-AI-001, reads them), and since E24 M8 T6c a host for a human's side when it decides for
 //! it (`GameState::battle_retreat_facts`, MCL-Q111 as the user refined it: Auto Combat's
-//! question, a quick combat's); and the attacker's split before a battle with a human side
+//! question, a quick combat's); and a computer side's split before a battle with a human side
 //! (`ai_battle_army_split` 0x42DB20 with `ai_army_split_into_free_slots` 0x42DD70; [`split`],
-//! [`before_attack`], CPU-ANS-012), which the original makes inside the battle's start and a
-//! human makes in the hero screen before the attacking move: the walk gives it as an errand of
-//! the human's merges, splits and moves before the move (`super::walk`).
+//! CPU-ANS-012), which the original makes inside the battle's start for both sides. The
+//! attacker's ([`before_attack`]) a human makes in the hero screen before the attacking move: the
+//! walk gives it as an errand of the human's merges, splits and moves before the move
+//! (`super::walk`). The defending hero's ([`defending_split`]) no command can make (it has no turn
+//! then): the game's battle setup takes it, as the retreat facts.
 
 use alloc::vec::Vec;
 
-use h3_adventure::Pos;
+use h3_adventure::{Combatant, Pos};
 use h3_content::{ArtifactTypeId, CreatureFlag};
 use h3_contracts::{ArmyStack, HeroId, PlayerId, RetreatFacts, TownId};
 use h3_heroes::HeroDetails;
 use h3_kernel::arith::{SINGLE_BITS, SignedX87, X87};
 
-use super::armies::arrange::Formation;
+use super::armies::arrange::{Formation, arranged};
 use super::armies::{Army, SLOTS, ai_value, has, short};
 use super::artifacts;
 use super::equip::attack_defense_factor;
@@ -197,10 +199,46 @@ fn defending(
     }
 }
 
-/// `army`, a computer attacker's, reshaped against `against`, the defending side's army, with the
-/// attacking hero's and the defending hero's attack and defence factors `(own, enemy)` (1.0 for a
-/// side without a hero) (`ai_battle_army_split` 0x42DB20 to 0x42DD44; CPU-ANS-012), with the
-/// human's commands of `hero` that make it, in order:
+/// The army a computer's defending hero `defender` fights a human's `attacker` with
+/// (CPU-ANS-012): the split the original's `adventure_battle` 0x4AD470 makes for it after the
+/// attacker's, before the stacks are placed (0x4AE298 to 0x4AE2B8: a defending player not human,
+/// a hero defending, its Tactics above the attacking hero's, which the caller tests), in its own
+/// record's army, so it stays split after the battle. `defender`'s army is the one that would
+/// fight (a siege's visitor's after the garrison's merge, 0x44B820). It reads the attacker's
+/// stacks and its hero's attack and defence, which the battle shows its defender at once (its
+/// stacks, `HeroView`'s skills; the better Tactics by the tactics phase), so one computation
+/// serves the faithful computer and the fair one. The factors are the heroes' own on the map: a
+/// siege raises its defender (TWN-SIE-004, 0x463C60) only after the split.
+///
+/// None, the army then fighting as it stands, where the record's arithmetic does not hold the
+/// engine's armies: an army of other than its seven slots, or of more creatures than one stack may
+/// hold (ADV-ARM-007), which a merge could pass.
+// rule: CPU-ANS-012
+pub(crate) fn defending_split(
+    state: &GameState,
+    rules: &GameRuleset,
+    (attacker, defender): (&Combatant, &Combatant),
+) -> Option<Vec<ArmyStack>> {
+    let (core, params) = (rules.core(), rules.adventure().params());
+    let most = params.max_stack_count().min(i32::MAX.unsigned_abs());
+    let creatures: u64 = defender.army.iter().map(|s| u64::from(s.count)).sum();
+    let holds = usize::from(params.army_slots()) == SLOTS && creatures <= most.into();
+    let factor = |side: &Combatant| {
+        let details = state.hero(side.hero);
+        details.map(|details| attack_defense_factor(details, core))
+    };
+    let factors = factor(defender).zip(factor(attacker));
+    factors.filter(|_| holds).map(|factors| {
+        let armies = (Army::of(&defender.army), &Army::of(&attacker.army));
+        let (after, _) = split(rules, defender.hero, armies, factors);
+        arranged(rules, &after).to_stacks()
+    })
+}
+
+/// `army`, a computer side's, reshaped against `against`, the other side's army, with its own
+/// hero's and the other hero's attack and defence factors `(own, enemy)` (1.0 for a side without
+/// a hero) (`ai_battle_army_split` 0x42DB20 to 0x42DD44; CPU-ANS-012), with the human's commands
+/// of `hero` that make it (the attacker's errand; the defender's split discards them), in order:
 ///
 /// 1. each later stack of a slot's creature merged into the slot (slots 0 to 5);
 /// 2. no free slot (7 less its stacks): nothing more;
@@ -215,9 +253,9 @@ fn defending(
 ///    k above 0: each own other stack, in slot order as the army stands, cut into parts of about M
 ///    with the free slots min(F, k), less the stacks made, until none are left.
 ///
-/// The formation follows (CPU-ARM-007, [`before_attack`]). The original reads the threshold and
+/// The formation follows (CPU-ARM-007, [`before_attack`], [`defending_split`]). The original reads the threshold and
 /// the free slots as 16-bit words (0x42DDA1: a threshold above 32 767 wraps, [`split_off`]; without
-/// AI-QUIRK-1 the threshold whole, survey §5.5 #37's attacker half); its
+/// AI-QUIRK-1 the threshold whole, survey §5.5 #37); its
 /// divisions by 0 (a threshold whose low half is 0, an empty or worthless enemy army; S of 0
 /// with A below it, a 32-bit wrap) and of −2^31 by −1 crash it, which is never reproduced: the
 /// part counts nothing then, and step 5 stops (survey §5.5 #38, an exploit-fix).
@@ -300,7 +338,7 @@ pub(super) fn split(
 
 /// The stack `(creature, count)` of `army`'s `slot` cut into the empty slots
 /// (`ai_army_split_into_free_slots` 0x42DD70), `threshold` and `free` read as 16-bit words
-/// (0x42DDA1, 0x42DDA8; the threshold's survey §5.5 #37's attacker half, a slip behind
+/// (0x42DDA1, 0x42DDA8; the threshold's survey §5.5 #37, a slip behind
 /// AI-QUIRK-1: without the flag read whole, 32 bits): p, its creature's AI value times its count
 /// (32 bits) over the threshold
 /// (toward zero), at most `free` + 1 and the count; p of 1 or less: nothing. Else each empty slot

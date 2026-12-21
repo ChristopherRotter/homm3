@@ -87,7 +87,7 @@ use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot, SearchFog};
 use h3_contracts::PlayerId;
 use h3_kernel::Rng;
 
-pub(crate) use battle::retreat_facts;
+pub(crate) use battle::{defending_split, retreat_facts};
 pub use memory::{MEMORY_ENCODING_VERSION, Memory, MemoryError};
 pub use trace::{Census, TraceEvent, TraceHero, TracePlan, TraceSearch, TraceStart};
 

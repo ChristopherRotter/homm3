@@ -28,7 +28,7 @@ use crate::{
 
 /// Moves blue's visitor `hero` of its town 1 into the town's garrison, the garrison's four imps
 /// joining its army (TWN-ROW-002), as blue's town screen would; its army after.
-fn enter(rules: &GameRuleset, game: &mut GameState, hero: HeroId) -> Vec<ArmyStack> {
+pub(super) fn enter(rules: &GameRuleset, game: &mut GameState, hero: HeroId) -> Vec<ArmyStack> {
     let (adventure, store) = game.adventure_with_heroes();
     let parts = (rules.core(), rules.adventure(), store);
     adventure
@@ -61,7 +61,7 @@ fn held_game(rules: &GameRuleset, red: Option<Vec<ArmyStack>>) -> (GameState, Ve
 }
 
 /// The siege of blue's town 1 its garrison hero defends with `army`, as the visit gives it.
-fn held_start(game: &GameState, army: Vec<ArmyStack>) -> BattleStart {
+pub(super) fn held_start(game: &GameState, army: Vec<ArmyStack>) -> BattleStart {
     let held = game.adventure().town_hero(T1).unwrap();
     BattleStart {
         defender: Defender::Hero(Combatant {
