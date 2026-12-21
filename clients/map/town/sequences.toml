@@ -1242,7 +1242,7 @@ situation = "castle-shipyard"
 town = [20, 20]
 seed = 1
 ms = 3200
-drawn = false
+every = [[1300, 2600]]
 why = "The Castle's Shipyard (6) with the price held: the boat dialog (Build enabled), its hovers (Build, Cancel, the boat: none), the boat stepping every 100 ms, Cancel (the resource bar drawn again); the dialog again, Build: the dialog gone, the ship's (20) show and the price taken on the resource bar."
 inputs = [
     { at = 400, click = [552, 210] },
@@ -1260,7 +1260,6 @@ situation = "castle-shipyard-poor"
 town = [20, 20]
 seed = 1
 ms = 1200
-drawn = false
 why = "5 wood against the boat's 10: the boat dialog with Build disabled (its hover, a click on it nothing), Escape its Cancel."
 inputs = [
     { at = 400, click = [552, 210] },
@@ -1276,7 +1275,6 @@ situation = "conflux-university"
 town = [20, 20]
 seed = 1
 ms = 2600
-drawn = false
 why = "The Conflux's Magic University (21) with the visitor its student: the dialog at (135, 206) (Fire Magic known), an icon's hover, a right press held on Fire's icon, Fire's click (its OK box, Enter), Water's purchase's page and its Cancel, Air's page and Buy (2 000 gold), OK: the resource bar drawn again."
 engine = "the visitor's random starting army"
 inputs = [
@@ -1300,7 +1298,6 @@ situation = "conflux-all"
 town = [20, 20]
 seed = 1
 ms = 900
-drawn = false
 why = "No hero in the town: the University's click shows building 21's description in an OK box (the right press's box; Enter), no dialog."
 inputs = [
     { at = 400, click = [195, 224] },

@@ -22,17 +22,19 @@
 //! - **The towns' pictures** (E24 M7 T4d2, §7.30): each town of the view whose picture by its fort
 //!   and Capitol (`super::town_drawn`, a start's) the screen changed, by its object in the art.
 //! - **The resources** (E24 M7 T4d2): the kingdom's after the screen (a build's cost spent).
+//! - **The boats** (E24 M7 T6e1): the empty boats the view after holds on tiles the view before
+//!   held none (the town's Shipyard's boat on its spot).
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_game::GameRuleset;
-use h3_protocol::wire::game::GameObservation;
+use h3_protocol::wire::game::{Boat as WireBoat, GameObservation};
 use toml::Table;
 
 use super::{Creatures, panels, played};
 use crate::art::MapArt;
-use crate::live::{Chosen, Drawn, Kingdom, TOWN_CLASS};
+use crate::live::{Chosen, Drawn, Kingdom, LiveBoat, TOWN_CLASS};
 use crate::reach::TownAfter;
 use crate::tables::TownArt;
 
@@ -114,7 +116,18 @@ pub fn town_after(
         pictures: pictures((before, after), art, town_art),
         resources: Some(kingdom.resources),
         dismissed: None,
+        boats: boats((before, after)),
     }
+}
+
+/// The empty boats of `after` on a tile where `before` had none (E24 M7 T6e1: the town's
+/// Shipyard's), as the map draws them.
+fn boats((before, after): (&GameObservation, &GameObservation)) -> Vec<LiveBoat> {
+    let was = |b: &&WireBoat| before.adventure.boats.iter().any(|o| o.tile == b.tile);
+    (after.adventure.boats.iter())
+        .filter(|b| !was(b))
+        .filter_map(played::live_boat)
+        .collect()
 }
 
 /// The towns of `after` whose picture (by their fort and Capitol, `town_art`'s) differs from

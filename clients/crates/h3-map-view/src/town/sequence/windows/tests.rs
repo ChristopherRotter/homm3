@@ -842,3 +842,160 @@ fn the_windows_art_given_at_a_switch_and_a_box_told_over_the_fort() {
     assert!(s.popup.is_none() && s.window_open().is_some());
     assert_eq!(at(&s, 320), ["top fort", "cursor 1 0 10 21"]);
 }
+
+/// A Conflux with its Magic University (21) at (10, 20), a visitor and a garrison hero as given
+/// (E24 M7 T6e1), played to 299.
+fn conflux(f: &Fixture, (visitor, garrison): (bool, bool)) -> Screen<'_> {
+    let pieces = vec![PieceArt {
+        building: 21,
+        def: "d21".to_string(),
+        x: 10,
+        y: 20,
+        outline: "o21".to_string(),
+    }];
+    let table = Table {
+        factions: vec![Faction {
+            index: 8,
+            background: "Back.pcx".to_string(),
+            music: String::new(),
+            display: Vec::new(),
+            companions: Vec::new(),
+            hall: None,
+            pieces,
+        }],
+    };
+    let standing: &[u8] = &[21];
+    let buildings = Buildings {
+        standing,
+        every_built: &[],
+    };
+    let view = View::load(&table, 8, buildings, &|_| Some(4)).unwrap();
+    let map = ClickMap::build(&view, &zone).unwrap();
+    let side = |hero: bool| Side {
+        hero: hero.then_some("Halon"),
+        army: None,
+    };
+    let town = Town {
+        view,
+        buildings,
+        map,
+        place: None,
+        facts: Facts {
+            faction: 8,
+            standing,
+            cells: &[],
+            towns: &[],
+            top: 0,
+            garrison: side(garrison),
+            visitor: side(visitor),
+            creatures: &f.hordes,
+            ally: false,
+            visitor_ally: false,
+            portal: None,
+        },
+        growths: &[],
+        pond: [0, -1],
+        music: "",
+    };
+    let mut s = Screen::open(Opening {
+        town,
+        after: Vec::new(),
+        outlines: true,
+        pointer: [233, 470],
+        poll_ms: 33,
+        bugs: Bugs::Original,
+        panel: &f.panel,
+        bar: &f.bar,
+        towns: 1,
+        music: false,
+        texts: &f.texts,
+        hall: None,
+        windows: Some(f.kit()),
+    });
+    s.play(&[], 299).unwrap();
+    s
+}
+
+#[test]
+fn the_university_s_student_is_the_visitor_unless_an_upper_stack_is_selected() {
+    // E24 M7 T6e1 (`town_university_open` 0x5D2DA0): the visitor, else the garrison hero, the
+    // garrison hero with a stack of the upper bar selected; none without a hero.
+    let f = Fixture::new();
+    assert_eq!(conflux(&f, (false, false)).student(), None);
+    assert_eq!(conflux(&f, (false, true)).student(), Some(Bar::Upper));
+    let mut s = conflux(&f, (true, false));
+    assert_eq!(s.student(), Some(Bar::Lower));
+    s.selected = Some((Bar::Upper, 0));
+    assert_eq!(s.student(), Some(Bar::Lower), "no garrison hero to take");
+    let mut s = conflux(&f, (true, true));
+    assert_eq!(s.student(), Some(Bar::Lower));
+    s.selected = Some((Bar::Lower, 0));
+    assert_eq!(s.student(), Some(Bar::Lower));
+    s.selected = Some((Bar::Upper, 0));
+    assert_eq!(s.student(), Some(Bar::Upper));
+}
+
+#[test]
+fn without_a_student_the_university_shows_its_description_in_an_ok_box() {
+    let f = Fixture::new();
+    let mut s = conflux(&f, (false, false));
+    assert_eq!(s.ask(Input::Click([11, 21])), None);
+    play(&mut s, 400, Input::Click([11, 21])).unwrap();
+    let popup = s.popup.as_ref().unwrap();
+    assert!(!popup.held);
+    assert!(matches!(
+        popup.shows,
+        Shows::Message {
+            picture: Some(Picture::Building(21)),
+            ..
+        }
+    ));
+    assert_eq!(s.window(), None);
+}
+
+#[test]
+fn the_university_s_dialog_holds_the_screen_its_boxes_the_host_s_to_tell() {
+    // E24 M7 T6e1 (recorded `university`): no tick under it; a box over it the default cursor
+    // from its opening to its close; at OK's click the hover where the mouse moved and the steps
+    // overdue at once.
+    let f = Fixture::new();
+    let mut s = conflux(&f, (true, false));
+    s.window_top(300, "message");
+    assert!(at(&s, 300).is_empty(), "no window: nothing");
+    assert_eq!(s.ask(Input::Click([11, 21])), Some(Ask::University(Bar::Lower)));
+    play(&mut s, 400, Input::Click([11, 21])).unwrap();
+    assert_eq!(s.window(), Some(Window::University));
+    assert!(at(&s, 400).contains(&"top university".to_string()));
+    assert_eq!(s.next_due(), None);
+    let due = s.deadline();
+    s.play(&[], due + 500).unwrap();
+    assert_eq!(s.deadline(), due, "its deadline kept");
+    let t = due + 500;
+    s.window_top(t, "message");
+    s.window_top(t, "message");
+    assert_eq!((s.cursor.kind, s.cursor.frame), (DEFAULT, 0));
+    assert_eq!(
+        at(&s, t)
+            .iter()
+            .filter(|l| l.starts_with("cursor"))
+            .count(),
+        1
+    );
+    s.play(&[], t + 10).unwrap();
+    s.window_top(t + 10, "university_buy");
+    assert_eq!(s.cursor.kind, ADVENTURE);
+    assert!(at(&s, t + 10).contains(&"top university_buy".to_string()));
+    // OK's release away from the piece: the town again, the hover there, the overdue steps.
+    play(&mut s, t + 20, Input::Pointer([700, 300])).unwrap();
+    play(&mut s, t + 30, Input::Release([700, 300])).unwrap();
+    s.window_closed(t + 30, false).unwrap();
+    assert!(at(&s, t + 30).contains(&"top town".to_string()));
+    assert_eq!(s.seen, [700, 300], "hovered there");
+    assert!(s.deadline() > t + 30);
+    // Closed by a key: no hover.
+    play(&mut s, t + 100, Input::Click([11, 21])).unwrap();
+    play(&mut s, t + 110, Input::Pointer([700, 300])).unwrap();
+    play(&mut s, t + 120, Input::KeyUp(Key::Return)).unwrap();
+    s.window_closed(t + 120, false).unwrap();
+    assert_eq!(s.seen, [11, 21], "no hover");
+}

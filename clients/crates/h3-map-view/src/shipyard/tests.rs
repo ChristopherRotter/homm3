@@ -101,3 +101,31 @@ fn the_maps_dialog_shows_faction_0s_boat() {
     assert_eq!(shown.price, [1000, 10]);
     assert!(shown.build);
 }
+
+#[test]
+fn a_towns_dialog_shows_its_factions_boat_and_builds_while_the_treasury_pays() {
+    // E24 M7 T6e1: the town's faction's boat (none past the table), the original's price, Build
+    // enabled while the viewer holds 1 000 gold and 10 wood on its own turn.
+    let layout = ShipyardLayout {
+        picture: String::new(),
+        backdrop: String::new(),
+        title_font: String::new(),
+        cost_font: String::new(),
+        font: String::new(),
+        font_palette: String::new(),
+        resources: String::new(),
+        status: String::new(),
+        build: String::new(),
+        cancel: String::new(),
+        boats: vec![String::from("AB02_.def"), String::new(), String::from("AB01_.def")],
+    };
+    let rich = [10, 0, 0, 0, 0, 0, 1000];
+    let shown = town(&layout, (2, 8), &rich, false);
+    assert_eq!(shown.boat.as_deref(), Some("AB01_.def"));
+    assert_eq!((shown.frames, shown.price, shown.build), (8, PRICE, true));
+    assert!(!town(&layout, (0, 8), &rich, true).build);
+    assert!(!town(&layout, (0, 8), &[9, 0, 0, 0, 0, 0, 1000], false).build);
+    assert!(!town(&layout, (0, 8), &[10, 0, 0, 0, 0, 0, 999], false).build);
+    assert_eq!(town(&layout, (1, 8), &rich, false).boat, None);
+    assert_eq!(town(&layout, (7, 8), &rich, false).boat, None);
+}

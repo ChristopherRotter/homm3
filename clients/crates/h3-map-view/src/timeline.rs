@@ -6435,6 +6435,8 @@ impl Loop {
             self.kingdom.resources = resources;
             Arc::make_mut(&mut self.drawn.kingdom).resources = resources;
         }
+        // The boats the screen built (E24 M7 T6e1: the town's Shipyard's), shown from the next draw.
+        self.put_boats(&after.boats);
         self.relist(after, &came_asleep);
         self.choose(t, true);
         self.asked = 0;

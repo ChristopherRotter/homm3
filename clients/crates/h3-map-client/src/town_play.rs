@@ -154,6 +154,7 @@ use h3_render::screen::Screen as Pixels;
 use h3_sdl::{Event, Key as SdlKey};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message;
+use h3_ui::shipyard::Open as ShipyardOpen;
 use h3_ui::split::Answer as SplitAnswer;
 use h3_ui::stats::{self, Memory, Steps};
 use h3_ui::text::{Args, Catalogue};
@@ -163,6 +164,7 @@ use crate::dialogs::{Closed, Dialog, Input as Given};
 use crate::hall::REQUIREMENTS_FONT;
 use crate::hero_play::{self, HeroScreen};
 use crate::recruit_play::{self, Recruit};
+use crate::university_play::{self, University};
 use crate::town_screen::Kit;
 use crate::window::Session;
 
@@ -689,7 +691,9 @@ impl Bars {
             | Ask::BuyMachine(_)
             | Ask::Transformer(_)
             | Ask::CreatureType { .. }
-            | Ask::Transform { .. } => None,
+            | Ask::Transform { .. }
+            | Ask::Shipyard
+            | Ask::University(_) => None,
         }
     }
 
@@ -867,6 +871,53 @@ pub(crate) enum Over {
     Child(Box<Child>),
     /// A bar's hero's quick view held by the right button (E24 M7 T6d3).
     Quick(message::MessageBox),
+    /// The Shipyard's boat dialog (E24 M7 T6e1, design-m7 §7.65).
+    Shipyard(Box<Boat>),
+}
+
+/// The Shipyard's boat dialog over the town screen (E24 M7 T6e1, design-m7 §7.65: M6's
+/// `h3_ui::shipyard` with the town's faction, [`shipyard`]): the town whose boat its Build sends
+/// (`TownCommand::BuildBoat`), the frames' deadline its boat last stepped at (none before the
+/// host's first [`Over::tick`], at its install over the screen).
+pub(crate) struct Boat {
+    open: ShipyardOpen,
+    town: u16,
+    deadline: Option<u32>,
+}
+
+/// The Shipyard's boat dialog of `town` of `faction` laid out from `kit` (E24 M7 T6e1, design-m7
+/// §7.65: `town_screen_proc` 0x5D36F4): M6's `h3_ui::shipyard` at its place in the colours of
+/// `player`, the faction's boat (its group 7's frames decoded), the original's price, Build
+/// enabled while the viewer's `treasury` (wood to gold) pays and the turn is the viewer's (not
+/// `waiting`).
+///
+/// # Errors
+/// The boat's DEF does not load.
+pub(crate) fn shipyard(
+    kit: &mut Kit<'_>,
+    (faction, town): (u8, u16),
+    (treasury, waiting): (&[i32; 7], bool),
+    player: u8,
+) -> Result<Over, String> {
+    let layout: &AdventureLayout = kit.layout;
+    let layout = &layout.shipyard;
+    let frames = match layout.boat(faction) {
+        Some(def) => kit
+            .groups(def)?
+            .get(&h3_ui::shipyard::BOAT_GROUP)
+            .copied()
+            .unwrap_or(0),
+        None => 0,
+    };
+    let facts = h3_map_view::shipyard::town(layout, (faction, frames), treasury, waiting);
+    let texts = h3_map_view::shipyard::texts(kit.texts);
+    let at = (h3_ui::shipyard::PLACE, player);
+    let window = h3_ui::shipyard::layout(layout, &facts, &texts, at);
+    Ok(Over::Shipyard(Box::new(Boat {
+        open: ShipyardOpen::new(window, &facts, &texts),
+        town,
+        deadline: None,
+    })))
 }
 
 /// What an input did to the window over the screen.
@@ -905,7 +956,21 @@ impl Over {
         match self {
             Self::Child(child) => child.sounds(),
             Self::Quick(_) => Vec::new(),
+            // E24 M7 T6e1: Build's and Cancel's (M6's message box's, `h3_ui::press`).
+            Self::Shipyard(boat) => boat.open.window.sounds(),
         }
+    }
+
+    /// The window's own clock at the frames' `deadline` (E24 M7 T6e1: the Shipyard's boat, on by
+    /// a frame each time the deadline moved, `shipyard_dialog_proc` 0x5D25F3; the host's first
+    /// call, at its install over the screen, the deadline it starts from). Whether it changed.
+    pub fn tick(&mut self, deadline: u32) -> bool {
+        let Self::Shipyard(boat) = self else {
+            return false;
+        };
+        let moved = boat.deadline.is_some_and(|seen| seen != deadline);
+        boat.deadline = Some(deadline);
+        moved && boat.open.step()
     }
 
     /// The default cursor's frame the creature dialog set, none before it set one (or for the
@@ -922,11 +987,49 @@ impl Over {
         matches!(self.child(), Some(Child::Creature(open)) if open.asked.is_some())
     }
 
-    /// M6's dialog, none for a quick view.
+    /// M6's dialog, none for a quick view or the Shipyard's.
     fn child(&self) -> Option<&Child> {
         match self {
             Self::Child(child) => Some(child),
-            Self::Quick(_) => None,
+            Self::Quick(_) | Self::Shipyard(_) => None,
+        }
+    }
+
+    /// `input` given to the Shipyard's boat dialog `boat` (E24 M7 T6e1): the mouse's moves its
+    /// button's and its status line's, the left button its buttons, Enter Build and Escape
+    /// Cancel; Build closes it with the engine's `BuildBoat` of its town.
+    fn step_boat(boat: &mut Boat, input: Input) -> Done {
+        let open = &mut boat.open;
+        let answer = match input {
+            Input::Pointer(point) => {
+                let moved = open.moved(point);
+                if open.hover(point) && moved == h3_ui::shipyard::Answer::Nothing {
+                    h3_ui::shipyard::Answer::Changed
+                } else {
+                    moved
+                }
+            }
+            Input::Click(point) => match open.press(point) {
+                h3_ui::shipyard::Answer::Changed | h3_ui::shipyard::Answer::Nothing => {
+                    open.release()
+                }
+                closed => closed,
+            },
+            Input::Press(point) => open.press(point),
+            Input::Release(_) => open.release(),
+            Input::KeyDown(Key::Return) => open.key(message::Key::Ok, "Return"),
+            Input::KeyDown(Key::Escape) => open.key(message::Key::Cancel, "Escape"),
+            Input::KeyUp(Key::Return) => open.key_up("Return"),
+            Input::KeyUp(Key::Escape) => open.key_up("Escape"),
+            _ => h3_ui::shipyard::Answer::Nothing,
+        };
+        match answer {
+            h3_ui::shipyard::Answer::Nothing => Done::Nothing,
+            h3_ui::shipyard::Answer::Changed => Done::Changed,
+            h3_ui::shipyard::Answer::Cancel => Done::Closed,
+            h3_ui::shipyard::Answer::Build => Done::Command(GameCommand::Town {
+                command: TownCommand::BuildBoat { town: boat.town },
+            }),
         }
     }
 
@@ -943,7 +1046,7 @@ impl Over {
                 Child::Creature(open) => open.offered().cloned(),
                 _ => None,
             },
-            Self::Quick(_) => None,
+            Self::Quick(_) | Self::Shipyard(_) => None,
         };
         let creature = |answer: creature_dialog::Answer| match answer {
             creature_dialog::Answer::Nothing => Done::Nothing,
@@ -965,6 +1068,9 @@ impl Over {
             (Done::Changed, Done::Nothing) => Done::Changed,
             (_, b) => b,
         };
+        if let Self::Shipyard(boat) = self {
+            return Self::step_boat(boat, input);
+        }
         let Self::Child(child) = self else {
             // A held quick view at its release (E24 M7 T6d3).
             return match input {
@@ -1047,6 +1153,7 @@ impl Over {
         let child = match self {
             Self::Child(child) => child.as_ref(),
             Self::Quick(quick) => return boxed(quick),
+            Self::Shipyard(boat) => return boat.open.draws(players),
         };
         match child {
             Child::Creature(open) | Child::Held(open) => {
@@ -1332,6 +1439,13 @@ pub(crate) struct Hosted<'f, 's> {
     /// click that asked it.
     hire: Option<Recruit<'f>>,
     pending_hire: Option<Recruit<'f>>,
+    /// The Magic University's dialog over the screen (E24 M7 T6e1: M6's, the session's decision),
+    /// and the one laid out for the click that asked it.
+    university: Option<University<'f>>,
+    pending_university: Option<University<'f>>,
+    /// The facts after the Shipyard's boat (E24 M7 T6e1), the screen's once the ship's show ended
+    /// (its price taken then and the resource bar drawn again, 0x5D37C9 to 0x5D3813).
+    after_show: Option<&'f Facts>,
     /// The visit's level-ups not shown yet, one for each of the model's level-up steps left (E24
     /// M7 T6d4 part b, design-m7 §7.55), and the one over the screen.
     levels: VecDeque<levels::Level>,
@@ -1511,6 +1625,9 @@ impl<'f, 's> Hosted<'f, 's> {
             pending_hero: None,
             hire: None,
             pending_hire: None,
+            university: None,
+            pending_university: None,
+            after_show: None,
             levels: visiting.levels,
             level_up: None,
             held: None,
@@ -1631,6 +1748,13 @@ impl<'f, 's> Hosted<'f, 's> {
                 self.lines.push(why.to_string());
             }
         }
+        // The facts after the Shipyard's boat at the ship's show's end (E24 M7 T6e1: its price
+        // taken and the resource bar drawn again then).
+        if !self.screen.shows()
+            && let Some(after) = self.after_show.take()
+        {
+            self.facts = after;
+        }
         // The facts after a war machine's purchase at its box's close (E24 M7 T6a4: the town's
         // resource bar drawn again, 0x5D394F).
         if self.screen.popup.is_none()
@@ -1666,6 +1790,19 @@ impl<'f, 's> Hosted<'f, 's> {
                     self.level_open(at);
                 }
             }
+            // The Magic University's dialog (E24 M7 T6e1), as its ask laid it out.
+            Some(sequence::Window::University) => {
+                if self.university.is_none() {
+                    match self.pending_university.take() {
+                        Some(university) => self.university = Some(university),
+                        None => {
+                            if let Err(why) = self.screen.window_closed(at, false) {
+                                self.lines.push(why.to_string());
+                            }
+                        }
+                    }
+                }
+            }
             // A portrait's hero screen (E24 M7 T6d4), as its ask laid it out.
             Some(sequence::Window::Hero) => {
                 if self.hero.is_none() {
@@ -1680,7 +1817,9 @@ impl<'f, 's> Hosted<'f, 's> {
                 }
             }
             Some(_) if self.over.is_none() => match self.pending.take().flatten() {
-                Some(over) => {
+                Some(mut over) => {
+                    // The Shipyard's boat's steps from the deadline as it opens (E24 M7 T6e1).
+                    over.tick(self.screen.deadline());
                     // The modal creature dialog's creature, stepped at its ticks (E24 M7 T6d4)
                     // from the game's generator as the screen has it now.
                     let from = (self.screen.generator(), self.screen.deadline());
@@ -1809,6 +1948,12 @@ impl<'f, 's> Hosted<'f, 's> {
     /// screen drawn again at the model's `at`.
     fn creature_stepped(&mut self, at: u32) {
         let deadline = self.screen.deadline();
+        // The Shipyard's boat (E24 M7 T6e1) on the same deadline.
+        if let Some(over) = self.over.as_mut()
+            && over.tick(deadline)
+        {
+            self.screen.window_changed(at);
+        }
         if let (Some(over), Some((steps, seen))) = (self.over.as_mut(), self.creature.as_mut())
             && deadline != *seen
         {
@@ -1955,6 +2100,232 @@ impl<'f, 's> Hosted<'f, 's> {
             self.hire_closed(at);
         }
         self.read();
+    }
+
+    /// The Shipyard's boat dialog of the town shown laid out at the model's `at` (E24 M7 T6e1,
+    /// design-m7 §7.65: [`shipyard`] with the town's faction, the viewer's treasury from the view
+    /// and the turn); one that does not lay out told (the window closed at once).
+    fn shipyard_open(&mut self, at: u32) {
+        let place = self.shown();
+        let town = self.facts.list.get(place).map(|l| l.town);
+        let laid = self
+            .s
+            .view()
+            .ok_or_else(|| "the session gives no view".to_owned())
+            .and_then(|view| {
+                let town = town.ok_or("the town is not in the list")?;
+                let faction = (view.towns.iter().find(|t| t.town == town))
+                    .and_then(|t| u8::try_from(t.faction).ok())
+                    .ok_or("the town is not in the view")?;
+                let (treasury, _) = kingdom_bar(&view, self.s.rules());
+                let given = (&treasury, self.fixed.waiting);
+                shipyard(&mut self.kit, (faction, town), given, self.fixed.colour)
+            });
+        match laid {
+            Ok(over) => {
+                self.lines
+                    .push(format!("at {at} ms: the Shipyard's dialog opened"));
+                self.pending = Some(Some(over));
+            }
+            Err(why) => {
+                self.lines
+                    .push(format!("at {at} ms: the Shipyard's dialog: {why}"));
+                self.pending = Some(None);
+            }
+        }
+    }
+
+    /// The Shipyard's Build at the model's `at` and the host's `now` (E24 M7 T6e1): the engine's
+    /// `BuildBoat` through the session (a refusal or an error told: the dialog closed as by
+    /// Cancel), the facts after it from the view with the town's ship standing (the original's
+    /// `town_screen_show_build` 20 builds it whatever the screen's answer said), given to the
+    /// screen for the ship's show; the screen's own facts (the resource bar) its once the show
+    /// ended ([`Self::after_show`]). Whether it was taken.
+    fn boat(&mut self, at: u32, command: GameCommand, now: u64) -> bool {
+        match self.s.manage(now, command.clone()) {
+            Ok(None) => self.lines.push(format!("at {at} ms: {command:?} taken")),
+            Ok(Some(why)) => {
+                self.lines
+                    .push(format!("at {at} ms: {command:?} refused: {why}"));
+                return false;
+            }
+            Err(why) => {
+                self.lines.push(format!(
+                    "at {at} ms: {command:?}: the session's error: {why}"
+                ));
+                return false;
+            }
+        }
+        let place = self.shown();
+        let town = self.facts.list.get(place).map(|l| l.town);
+        let mut screens = (town.and_then(|t| self.ask_screen(at, t)))
+            .unwrap_or_else(|| self.facts.screens.clone());
+        for (_, screen) in screens.iter_mut().filter(|(t, _)| Some(*t) == town) {
+            screen.ship = true;
+        }
+        let facts = self.facts_with(place, &screens).map(|mut facts| {
+            if let (Some(now), Some(before)) =
+                (facts.towns.get_mut(place), self.facts.towns.get(place))
+            {
+                now.keep_panel(before);
+            }
+            facts
+        });
+        let facts = match facts {
+            Ok(facts) => &self.chain.push(facts).item,
+            Err(why) => {
+                self.lines
+                    .push(format!("at {at} ms: the facts after it: {why}"));
+                return false;
+            }
+        };
+        match facts.town(&mut self.kit, place) {
+            Ok(shown) => {
+                self.screen.give(shown);
+                self.after_show = Some(facts);
+                true
+            }
+            Err(why) => {
+                self.lines.push(format!("at {at} ms: {why}"));
+                false
+            }
+        }
+    }
+
+    /// The Magic University of the town shown for the hero of `bar` at the model's `at` and the
+    /// host's `now` (E24 M7 T6e1, design-m7 §7.65): `TownCommand::University` through the session
+    /// (a refusal or an error told: the window closed at once), M6's dialog laid out from the
+    /// engine's decision in the view (`university_play::University`, at the town's place with the
+    /// Conflux's building); one that does not lay out told, the decision left.
+    fn university_open(&mut self, at: u32, bar: Bar, now: u64) {
+        let place = self.shown();
+        let bars = self.s.view().and_then(|view| Bars::of(&view, self.facts, place));
+        let Some((town, Some(hero))) = bars.map(|b| (b.town, b.heroes[usize::from(bar == Bar::Lower)]))
+        else {
+            self.lines
+                .push(format!("at {at} ms: the University: no student in the view"));
+            return;
+        };
+        // stub: MCL-STUB-208 (the town's Magic University on another player's turn)
+        if self.fixed.waiting {
+            self.lines.push(format!(
+                "at {at} ms: the University on another's turn: not opened"
+            ));
+            return;
+        }
+        let command = GameCommand::Town {
+            command: TownCommand::University { town, hero },
+        };
+        match self.s.manage(now, command.clone()) {
+            Ok(None) => self.lines.push(format!("at {at} ms: {command:?} taken")),
+            Ok(Some(why)) => {
+                self.lines
+                    .push(format!("at {at} ms: {command:?} refused: {why}"));
+                return;
+            }
+            Err(why) => {
+                self.lines.push(format!(
+                    "at {at} ms: {command:?}: the session's error: {why}"
+                ));
+                return;
+            }
+        }
+        let fixed = university_play::Fixed {
+            layout: self.fixed.layout,
+            archives: self.kit.archives(),
+            catalogue: self.fixed.texts,
+            player: self.fixed.colour,
+            bugs: self.fixed.bugs,
+        };
+        match University::open(&*self.s, fixed) {
+            Ok(university) => {
+                self.lines
+                    .push(format!("at {at} ms: the University's dialog opened"));
+                self.pending_university = Some(university);
+            }
+            Err(why) => {
+                self.lines
+                    .push(format!("at {at} ms: the University's dialog: {why}"));
+                let leave = WireAnswer::University {
+                    answer: h3_protocol::wire::game::UniversityAnswer::Leave {},
+                };
+                if let Err(why) = self.s.answer(now, leave) {
+                    self.lines.push(format!("at {at} ms: its leave: {why}"));
+                }
+            }
+        }
+    }
+
+    /// The window's `given` input at the model's `t` and the host's `now` while the Magic
+    /// University's dialog shows (E24 M7 T6e1): the model played to it with the mouse's point
+    /// (the town's procedure held), the input the dialog's (its answers the session's); what
+    /// shows topmost told to the model ([`Screen::window_top`]: its page, a box over it); its
+    /// close told ([`Self::university_closed`]).
+    fn university_input(&mut self, t: u32, given: &Given, now: u64) {
+        let at = t.max(self.screen.now() + 1);
+        let input = match *given {
+            Given::Event(Event::Pointer(Some((x, y))), _) => Some(Input::Pointer([x, y])),
+            Given::Event(Event::Click { down: true, at: (x, y) }, _) => {
+                Some(Input::Press([x, y]))
+            }
+            Given::Event(Event::Click { down: false, at: (x, y) }, _) => {
+                Some(Input::Release([x, y]))
+            }
+            Given::Event(Event::Key(SdlKey::Return), _) => Some(Input::KeyDown(Key::Return)),
+            Given::Event(Event::KeyUp(SdlKey::Return), _) => Some(Input::KeyUp(Key::Return)),
+            Given::Event(Event::Key(SdlKey::Escape), _) => Some(Input::KeyDown(Key::Escape)),
+            Given::Event(Event::KeyUp(SdlKey::Escape), _) => Some(Input::KeyUp(Key::Escape)),
+            _ => None,
+        };
+        let inputs: Vec<Timed> = input.map(|input| Timed { at, input }).into_iter().collect();
+        if let Err(why) = self.screen.play(&inputs, at) {
+            self.lines.push(why.to_string());
+        }
+        let Some(university) = self.university.as_mut() else {
+            return;
+        };
+        let top = university.top();
+        university.input(&mut *self.s, given, now);
+        let lines = university.report();
+        let (changed, closed, shown) = (
+            university.changed(),
+            university.closed().is_some(),
+            university.top(),
+        );
+        self.lines
+            .extend(lines.into_iter().map(|l| format!("at {at} ms: {l}")));
+        if shown != top && !closed {
+            self.screen.window_top(at, shown);
+        } else if changed {
+            self.screen.window_changed(at);
+        }
+        if closed {
+            self.university_closed(at);
+        }
+        self.read();
+    }
+
+    /// The Magic University's dialog closed at the model's `at` (E24 M7 T6e1): after a purchase
+    /// the screen's facts the view's (the resource bar drawn again, 0x5D3B00: the town's view
+    /// draws nothing else of it), then the model's close.
+    fn university_closed(&mut self, at: u32) {
+        let Some(university) = self.university.take() else {
+            return;
+        };
+        if university.bought() {
+            let place = self.shown();
+            match self.facts_after(at, place) {
+                Ok(facts) => self.facts = &self.chain.push(facts).item,
+                Err(why) => self
+                    .lines
+                    .push(format!("at {at} ms: the facts after it: {why}")),
+            }
+        }
+        self.lines
+            .push(format!("at {at} ms: the University's dialog closed"));
+        if let Err(why) = self.screen.window_closed(at, false) {
+            self.lines.push(why.to_string());
+        }
     }
 
     /// The hire closed at the model's `at` (E24 M7 T5d2): after a purchase the facts after it
@@ -2121,6 +2492,10 @@ impl<'f, 's> Hosted<'f, 's> {
         self.pending_hero = None;
         self.hire = None;
         self.pending_hire = None;
+        // The University's (E24 M7 T6e1: its decision the session drops with the turn's end).
+        self.university = None;
+        self.pending_university = None;
+        self.after_show = None;
         // The visit's level-ups (E24 M7 T6d4 part b: never on another's turn; a session's error).
         self.levels.clear();
         self.level_up = None;
@@ -2209,6 +2584,17 @@ impl<'f, 's> Hosted<'f, 's> {
             }
             Ask::Transform { bar, steps } => {
                 self.transform(at, (bar, &steps), now);
+                return true;
+            }
+            // The Shipyard's boat dialog and the Magic University (E24 M7 T6e1, design-m7 §7.65):
+            // M6's dialogs over the screen, Build's boat and the University's decision the
+            // session's.
+            Ask::Shipyard => {
+                self.shipyard_open(at);
+                return true;
+            }
+            Ask::University(bar) => {
+                self.university_open(at, bar, now);
                 return true;
             }
             _ => {}
@@ -2703,6 +3089,12 @@ impl<'f, 's> Hosted<'f, 's> {
         let took = match drive(over, &mut self.screen, &mut self.memory, (at, input)) {
             Driven::Shows => return,
             Driven::Closed => false,
+            // The Shipyard's Build (E24 M7 T6e1): the ship's show when the engine took it.
+            Driven::Command(
+                command @ GameCommand::Town {
+                    command: TownCommand::BuildBoat { .. },
+                },
+            ) => self.boat(at, command, now),
             Driven::Command(command) => {
                 self.sent(at, command, now);
                 true
@@ -2993,6 +3385,10 @@ impl<'f, 's> Hosted<'f, 's> {
         let window = match (&self.over, self.hire.as_mut(), &self.level_up) {
             (Some(over), ..) => over.draws(&layout.player_palette),
             (None, Some(hire), _) => hire.draws(),
+            // The Magic University's (E24 M7 T6e1).
+            (None, None, _) if self.university.is_some() => (self.university.as_mut())
+                .map(University::draws)
+                .unwrap_or_default(),
             // The visit's level-up (E24 M7 T6d4 part b).
             (None, None, Some((_, shown))) => {
                 shown.draws(&layout.player_palette, &layout.message.font_palette)
@@ -3240,9 +3636,13 @@ impl<'f, 's> Hosted<'f, 's> {
             self.hire_input(t, input, now);
             return;
         }
-        // So does a portrait's hero screen (E24 M7 T6d4).
+        // So does a portrait's hero screen (E24 M7 T6d4), and the Magic University's (T6e1).
         if self.hero.is_some() && self.end.is_none() {
             self.hero_input(t, input, now);
+            return;
+        }
+        if self.university.is_some() && self.end.is_none() {
+            self.university_input(t, input, now);
             return;
         }
         let Given::Event(event, _) = *input else {
@@ -3274,6 +3674,9 @@ impl<'f, 's> Hosted<'f, 's> {
         }
         if let Some(hire) = &mut self.hire {
             self.heard.extend(hire.sounds());
+        }
+        if let Some(university) = &mut self.university {
+            self.heard.extend(university.sounds());
         }
         if let Some(hero) = &mut self.hero {
             self.heard.extend(hero.sounds());
@@ -3349,6 +3752,7 @@ impl Dialog for Hosted<'_, '_> {
         self.drawn
             .is_none_or(|(at, f)| change > at || f != fade || self.end.is_some_and(|e| at < e))
             || self.hire.as_ref().is_some_and(Recruit::changed)
+            || self.university.as_ref().is_some_and(University::changed)
             || self.hero.as_ref().is_some_and(HeroScreen::changed)
     }
 
@@ -3445,6 +3849,7 @@ impl Dialog for Hosted<'_, '_> {
             || self.end.is_some()
             || (t >= sequence::SHOWN && self.kit.cursor(&self.screen).is_none())
             || self.hire.as_ref().is_some_and(Recruit::hides_cursor)
+            || self.university.as_ref().is_some_and(University::hides_cursor)
     }
 
     fn busy(&self) -> bool {

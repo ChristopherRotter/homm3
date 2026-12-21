@@ -20,7 +20,7 @@ use core::ops::RangeInclusive;
 use h3_assets::fnt::Font;
 use h3_ui::ui::{Dialog, Draw, Item};
 
-use super::{Ask, Input, Key, Screen, Town, Unmodelled};
+use super::{Ask, Input, Key, Screen, Town, Unmodelled, id};
 use crate::town::build::{self, Build, BuildLayout, Entry, Record, Shows};
 use crate::town::hall::{self, Hall, HallArt, HallLayout};
 
@@ -47,6 +47,12 @@ const FLASH_MS: u32 = 100;
 const FLASH_STEPS: u32 = 7;
 /// `game.pal`'s entry of the flash's first step.
 const FLASH_FIRST: u8 = 128;
+/// The ship (20) the Shipyard's boat builds (E24 M7 T6e1).
+const SHIP: u8 = 20;
+/// Exit's state and frame in the timeline while the Shipyard's case sets it aside (0x4008: the
+/// executive manager's 14), and back.
+const EXIT_ASIDE: &str = "14 4";
+const EXIT_BACK: &str = "6 4";
 /// The Dungeon, its fifth Mage Guild and its Mana Vortex: the Vortex's counter + 10 when the guild
 /// is built with the Vortex standing (0x5D6D72).
 const DUNGEON: u8 = 5;
@@ -164,6 +170,9 @@ pub(super) struct Show {
     step: u32,
     /// The view's first draw (shown at its start; the dissolve's old picture).
     before: Vec<Draw>,
+    /// The Shipyard's ship's (E24 M7 T6e1): no hall's end after it (the list's update and its
+    /// refresh), Exit's state back at its end.
+    ship: bool,
 }
 
 /// A build's show waiting for the build's visit to end (E24 M7 T7c1, design-m7 §7.59: its boxes
@@ -267,6 +276,19 @@ impl<'a> Screen<'a> {
     #[must_use]
     pub fn hall_held(&self) -> bool {
         self.hall.as_ref().is_some_and(|open| open.popup)
+    }
+
+    /// Whether the Shipyard's ship's show runs (E24 M7 T6e1: the town's Exit set aside until its
+    /// end).
+    pub(super) fn ship_shows(&self) -> bool {
+        self.show.as_ref().is_some_and(|show| show.ship)
+    }
+
+    /// Whether a build's show runs (E24 M7 T6e1: the Shipyard's ship's price is taken at its end,
+    /// the host's resource bar drawn again then, 0x5D380D).
+    #[must_use]
+    pub const fn shows(&self) -> bool {
+        self.show.is_some()
     }
 
     /// How the view reaches the screen now: a build's show's dissolve and flash its rectangle,
@@ -565,8 +587,39 @@ impl<'a> Screen<'a> {
     /// ([`Self::begin_show`]) over the rectangle of the building shown (`town_build`'s return:
     /// [`Self::shown_of`]).
     fn build(&mut self, t: u32, built: u8, kit: HallKit<'a>) -> Result<(), Unmodelled> {
-        let building = self.shown_of(built);
         self.close_hall(t);
+        self.show_build(t, built, &kit.sizes, false)
+    }
+
+    /// The ship (20) built at `t` by the Shipyard's boat dialog's Build (E24 M7 T6e1, design-m7
+    /// §7.65: `town_screen_proc` 0x5D37AE, `town_screen_show_build` with 20 after `create_boat`):
+    /// its show over the facts after it as a hall's build's ([`Self::show_build`]), the town's
+    /// Exit set aside until the show's end (0x200/5 with 0x4008 at the Shipyard's click, cleared
+    /// by the show, 0x5D6E71: the timeline's Exit's state 14 while the town is the topmost again,
+    /// its drawing unchanged); the hall's sizes the opening's.
+    ///
+    /// # Errors
+    /// No facts after it, no hall's art given, or no ship's piece.
+    pub(super) fn ship_show(&mut self, t: u32) -> Result<(), Unmodelled> {
+        let kit = self.opening.hall.ok_or_else(|| Unmodelled {
+            at: t,
+            what: String::from("the ship's show without the hall's art"),
+            window: None,
+        })?;
+        self.line(&format!("item {}", id::EXIT), String::from(EXIT_ASIDE));
+        self.show_build(t, SHIP, &kit.sizes, true)
+    }
+
+    /// `built`'s show begun at `t` (`town_screen_show_build`), the hall's sizes `sizes`, `ship`
+    /// the Shipyard's (no hall's end after it; Exit's state back at its end).
+    fn show_build(
+        &mut self,
+        t: u32,
+        built: u8,
+        sizes: &BTreeMap<String, [i32; 2]>,
+        ship: bool,
+    ) -> Result<(), Unmodelled> {
+        let building = self.shown_of(built);
         self.draw_view();
         let before = self.drawn.clone();
         let next = self.after.pop_front().ok_or_else(|| Unmodelled {
@@ -576,7 +629,6 @@ impl<'a> Screen<'a> {
         })?;
         let faction = self.opening.town.facts.faction;
         let union = UNION_FACTIONS.contains(&faction) && HALLS.contains(&building);
-        let sizes = kit.sizes;
         let rect = self.rect_of(sizes, building).ok_or_else(|| Unmodelled {
             at: t,
             what: format!("the show of the building {building} without its piece"),
@@ -601,6 +653,7 @@ impl<'a> Screen<'a> {
             rect,
             step,
             before,
+            ship,
         };
         let built = Built { show, built, next };
         let steps = core::mem::take(&mut self.build_visit);
@@ -737,7 +790,13 @@ impl<'a> Screen<'a> {
         self.hovered = None;
         self.line("hovered", String::from("-1"));
         self.draw_view();
-        self.draw_view();
+        // The hall's end refreshes the screen again (`town_hall_run`); the Shipyard's case ends
+        // with its Exit's state back (E24 M7 T6e1).
+        if show.ship {
+            self.line(&format!("item {}", id::EXIT), String::from(EXIT_BACK));
+        } else {
+            self.draw_view();
+        }
         self.taken += 1;
         self.hover_moved(t);
         self.changed(t);

@@ -297,3 +297,29 @@ fn a_fort_built_changes_the_towns_picture_and_its_row() {
     let brightmoor = row_of(&hall, &after.rows, 16, 8);
     assert!(brightmoor.fort && brightmoor.built);
 }
+
+#[test]
+fn a_boat_the_screen_built_is_put_on_the_map() {
+    // E24 M7 T6e1 (design-m7 §7.68): the view after the screen holds an empty boat on a tile the
+    // view before held none (the town's Shipyard's): put on the map at the close; one already
+    // there or past the map's facings not.
+    let (art, state) = game();
+    let creatures = Creatures::new(rules());
+    let numbered = (rules(), &creatures);
+    let before = red(&state);
+    let boat = |x, facing| h3_protocol::wire::game::Boat {
+        tile: h3_protocol::wire::game::Pos { x, y: 12, level: 0 },
+        kind: 1,
+        facing,
+    };
+    let mut was = before.clone();
+    was.adventure.boats.push(boat(4, 2));
+    let mut after = was.clone();
+    after.adventure.boats.extend([boat(6, 2), boat(8, 9)]);
+    let shown = town_after((&was, &after, &[]), (&art, town_art()), None, numbered);
+    assert_eq!(shown.boats.len(), 1);
+    assert_eq!((shown.boats[0].at.x, shown.boats[0].at.y), (6, 12));
+    assert_eq!((shown.boats[0].kind, shown.boats[0].facing), (1, Facing::Right));
+    let still = town_after((&before, &before, &[]), (&art, town_art()), None, numbered);
+    assert!(still.boats.is_empty());
+}

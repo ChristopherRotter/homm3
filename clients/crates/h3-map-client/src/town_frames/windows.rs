@@ -595,3 +595,14 @@ pub(super) fn paid(kept: [i32; 7], (before, after): ([i32; 7], [i32; 7])) -> [i3
 pub(super) const fn gold(treasury: &[i32; 7]) -> i32 {
     treasury[GOLD]
 }
+
+/// The engine game the Magic University's answers go through (E24 M7 T6e1).
+impl crate::university_play::Answers for Engine {
+    fn view_now(&self) -> Result<h3_protocol::wire::game::GameObservation, String> {
+        Ok(self.view())
+    }
+
+    fn answer_now(&mut self, _now: u64, answer: WireAnswer) -> Result<Option<String>, String> {
+        self.apply(GameCommand::Answer { answer })
+    }
+}
