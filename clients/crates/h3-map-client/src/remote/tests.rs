@@ -503,6 +503,7 @@ fn games(shared: &Shared, seq: u32) -> ServerMessage {
             open: Vec::new(),
             seated: Vec::new(),
             spectators: false,
+            setup: shared.setups.begun(game),
         })
         .collect();
     ServerMessage::Games {

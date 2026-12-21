@@ -39,6 +39,8 @@ pub(super) struct Setups {
     pub most: Option<usize>,
     /// A connection's messages a second, unbounded unless a test asks; what each sent in its second.
     pub rate: Option<u32>,
+    /// The games begun from one.
+    begun: BTreeMap<u32, setup::BegunSetup>,
     counted: BTreeMap<u64, (Sent, u32)>,
     /// Said before the answer to each `SetupBegin`: a test's message under way.
     pub before_ready: Vec<ServerMessage>,
@@ -50,6 +52,11 @@ impl Setups {
     /// The games in setup open.
     pub(super) fn open(&self) -> usize {
         self.games.len()
+    }
+
+    /// The row of the setup the game `game` was.
+    pub(super) fn begun(&self, game: u32) -> Option<setup::BegunSetup> {
+        self.begun.get(&game).cloned()
     }
 
     /// The lobby's rows.
@@ -262,6 +269,13 @@ fn begin(shared: &mut Shared, game: u32, file: &[u8], out: &mut Out) -> Result<(
         .map_err(|_| Refusal::MapCannotStart)?
         .pictured(Arc::new(map_pictures(&raw).unwrap()))
         .unwrap();
+    let row = shared.setups.games[&game].info();
+    let row = setup::BegunSetup {
+        name: row.name,
+        host: row.host,
+        slots: row.slots,
+    };
+    shared.setups.begun.insert(game, row);
     let colours: Vec<u8> = setup.players.iter().map(|p| p.colour).collect();
     shared.setups.games.remove(&game);
     shared.games.insert(game, session);

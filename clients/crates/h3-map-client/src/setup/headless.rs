@@ -5,15 +5,16 @@
 //! the begun game's seat then plays on as any of `connect`'s.
 //!
 //! - **The host** opens the setup under the rules `--rules` names (else the server's first), lists
-//!   and selects its map alone, takes its colour (`--colour`, else the first a human may play),
-//!   sets the options, gives each arriving guest the next free colour a human may play, and begins
-//!   once `--begin-when` slots hold one and nothing came for [`SETTLED`] (so that the guests'
-//!   choices, made at their colour, are in).
+//!   and selects its map alone, sets the options, takes its colour (`--colour`, else the server's:
+//!   the first a human may play) and begins once `--begin-when` slots hold one and nothing came for
+//!   [`SETTLED`] (so that the guests' choices, made at their colour, are in). It shows the advanced
+//!   options, so that the server gives a guest that comes the first colour free and leaves the
+//!   others' alone.
 //! - **A guest** asks the lobby's list until the setup it names is there ([`PATIENCE`] at most),
 //!   joins and waits. A host that leaves hands the setup on (MCL-Q114 (a)); a guest here has no map
 //!   to host with, so its session ends.
-//! - **Each** sets its own record (`--town`, `--hero`, `--bonus`) once its slot holds a colour, and
-//!   says its lines (`--say`) once another slot is held. A refused choice is reported and the setup
+//! - **Each** sets its own record (`--town`, `--hero`, `--bonus`) once its slot holds a colour,
+//!   again at another (which takes its town and hero back to Random), and says its lines (`--say`) once another slot is held. A refused choice is reported and the setup
 //!   goes on; a refused opening, joining, list, selection or file ends the session.
 
 use std::collections::VecDeque;
@@ -24,11 +25,14 @@ use h3_battle_client::maps;
 use h3_view::shell::scenario::Entry;
 
 use super::{
-    Event, Link, Refusal, Request, SetupBonus, SetupCause, SetupChoice, SetupRecord, SetupView,
-    Stage, heroes, summary,
+    Event, Link, Refusal, Request, SLOTS, SetupBonus, SetupCause, SetupChoice, SetupRecord,
+    SetupView, Stage, heroes, summary,
 };
 use crate::host::TURN_MINUTES;
 use crate::remote::{Remote, Sent, turns};
+
+/// The panel of the advanced options.
+const ADVANCED: u8 = 2;
 
 /// How long nothing comes before the host begins.
 const SETTLED: Duration = Duration::from_secs(1);
@@ -246,7 +250,7 @@ pub fn enter(
     lines: &mut Vec<String>,
 ) -> Result<Remote, String> {
     let map = match &entering.way {
-        Way::Host(hosting) => Some(Map::read(&hosting.map)?),
+        Way::Host(hosting) => Some(Map::read(&hosting.map, hosting.colour)?),
         Way::Join(_) => None,
     };
     let mut seat = Entrant {
@@ -255,9 +259,8 @@ pub fn enter(
         name,
         map,
         asked: false,
-        chosen: false,
+        chosen: None,
         begun: false,
-        given: [false; 8],
         said: entering.lines.iter().cloned().collect(),
         since: Sent::now(),
         came: Sent::now(),
@@ -286,13 +289,18 @@ struct Map {
 }
 
 impl Map {
-    /// The map of the file at `path`.
-    fn read(path: &Path) -> Result<Self, String> {
+    /// The map of the file at `path`, whose colour `colour` a human may play.
+    fn read(path: &Path, colour: Option<u8>) -> Result<Self, String> {
         let failed = |why: &dyn std::fmt::Display| format!("{}: {why}", path.display());
         let file = std::fs::read(path).map_err(|e| failed(&e))?;
         let raw = h3_map::read(&file, &h3_map::Limits::default());
         let raw = raw.map_err(|e| failed(&format_args!("no map: {e:?}")))?;
         let entry = maps::entry(path.display().to_string(), &raw, &maps::rules()?);
+        let human = |c: u8| entry.seats.get(usize::from(c)).is_some_and(|s| s.human);
+        if let Some(colour) = colour.filter(|&c| !human(c)) {
+            let colour = COLOURS[usize::from(colour & 7)];
+            return Err(failed(&format_args!("no human may play {colour}")));
+        }
         Ok(Self { file, entry })
     }
 }
@@ -305,12 +313,10 @@ struct Entrant<'a> {
     map: Option<Map>,
     /// Whether the setup was opened or joined.
     asked: bool,
-    /// Whether its own record's changes went.
-    chosen: bool,
+    /// The colour its own record's changes went for.
+    chosen: Option<u8>,
     /// Whether it asked Begin.
     begun: bool,
-    /// The slots the host gave a colour, or found none for.
-    given: [bool; 8],
     /// The lines not said yet.
     said: VecDeque<String>,
     since: Sent,
@@ -325,7 +331,11 @@ impl Entrant<'_> {
     fn hears(&mut self, event: Event, lines: &mut Vec<String>) -> Result<(), String> {
         match event {
             Event::Welcomed(welcome) => lines.extend(welcome),
-            Event::Listed | Event::List(_) | Event::Pinged(_) | Event::Seated { .. } => {}
+            Event::Listed
+            | Event::List(_)
+            | Event::Heroes
+            | Event::Pinged(_)
+            | Event::Seated { .. } => {}
             Event::Opened(game) => lines.push(format!("opened the setup {game}")),
             Event::Joined(game) => {
                 let slot = self.link.slot().unwrap_or(0);
@@ -335,10 +345,7 @@ impl Entrant<'_> {
                 let name = name.unwrap_or_default();
                 match cause {
                     SetupCause::Joined { slot } => lines.push(format!("slot {slot} came: {name}")),
-                    SetupCause::Left { slot } => {
-                        lines.push(format!("slot {slot} left: {name}"));
-                        self.given[usize::from(slot & 7)] = false;
-                    }
+                    SetupCause::Left { slot } => lines.push(format!("slot {slot} left: {name}")),
                     SetupCause::HostLeft { slot } => {
                         lines.push(format!("slot {slot} left, the host: {name}"));
                         if self.link.is_host() {
@@ -357,7 +364,6 @@ impl Entrant<'_> {
                     None => lines.push(format!("refused: {reason:?}")),
                 }
                 let waits = matches!(reason, Refusal::NoColour | Refusal::TooFewPlayers);
-                let own = self.link.slot().filter(|_| self.link.is_host());
                 match request {
                     // A slot left meanwhile: it waits for another.
                     Some(Request::Begin) if waits => self.begun = false,
@@ -368,10 +374,6 @@ impl Entrant<'_> {
                         | Request::Select(_)
                         | Request::Begin),
                     ) => return Err(format!("refused {request:?}: {reason:?}")),
-                    // The host's own colour: without one it never begins.
-                    Some(Request::Colour { slot, .. }) if Some(slot) == own => {
-                        return Err("the map gives the host no such colour".to_owned());
-                    }
                     _ => {}
                 }
             }
@@ -416,10 +418,10 @@ impl Entrant<'_> {
             };
             lines.push(format!("the options: {difficulty}, turns {turn}"));
         }
-        for (k, record) in view.records.iter().enumerate() {
-            let had = before.map_or_else(SetupRecord::default, |b| b.records[k]);
-            if *record != had {
-                lines.push(format!("{}: {}", COLOURS[k], shown(record)));
+        for (k, name) in (0..).zip(COLOURS) {
+            let record = view.record(k);
+            if record != before.map_or_else(SetupRecord::default, |b| b.record(k)) {
+                lines.push(format!("{name}: {}", shown(&record)));
             }
         }
         self.before = Some(view.clone());
@@ -430,10 +432,9 @@ impl Entrant<'_> {
         match self.link.stage() {
             Stage::Lobby if !self.asked => self.enters(lines),
             Stage::Setup => {
+                self.hosts();
                 self.chooses();
-                self.says(lines)?;
-                self.hosts(lines);
-                Ok(())
+                self.says(lines)
             }
             _ => Ok(()),
         }
@@ -471,12 +472,13 @@ impl Entrant<'_> {
         Ok(())
     }
 
-    /// Its own record's changes, once its slot holds a colour.
+    /// Its own record's changes, at each colour its slot takes.
     fn chooses(&mut self) {
         if let Some(colour) = self.link.colour()
-            && !self.chosen
+            && self.chosen != Some(colour)
+            && !self.link.asks_colours()
         {
-            self.chosen = true;
+            self.chosen = Some(colour);
             for &choice in &self.entering.choices {
                 self.link.set(colour, choice);
             }
@@ -498,16 +500,18 @@ impl Entrant<'_> {
         Ok(())
     }
 
-    /// The host's part: its list and selection, the options, the slots' colours, Begin.
-    fn hosts(&mut self, lines: &mut Vec<String>) {
+    /// The host's part: its list and selection, the options, its colour, Begin.
+    fn hosts(&mut self) {
         let (Way::Host(hosting), Some(map), Some(view)) =
             (&self.entering.way, &self.map, self.link.view().cloned())
         else {
             return;
         };
         if self.link.list().is_empty() {
+            // Shown, a guest that comes takes the first colour free and nobody else's changes.
+            self.link.show_panel(ADVANCED);
             self.link.send_list(vec![summary(&map.entry)]);
-            self.link.select(0, heroes(&map.entry.heroes));
+            self.link.select(Some(0), heroes(&map.entry.heroes));
             if hosting.difficulty.is_some() || hosting.duration.is_some() {
                 let difficulty = hosting.difficulty.unwrap_or(view.difficulty);
                 let duration = hosting.duration.unwrap_or(view.duration);
@@ -515,32 +519,21 @@ impl Entrant<'_> {
             }
             return;
         }
-        if view.selection.is_none() || view.beginning || self.begun {
+        if view.selection.is_none() || view.beginning || self.begun || self.link.asks_colours() {
             return;
         }
-        // The host's own slot first, then the guests' as they came.
-        let own = usize::from(view.you);
-        let held = |k: &usize| view.slots.get(*k).is_some_and(Option::is_some);
-        for slot in std::iter::once(own).chain((0..8).filter(|&k| k != own)) {
-            if !held(&slot) || self.given[slot] {
-                continue;
-            }
-            // One at a time: the next free colour is read from the state.
-            if self.link.asks_colour() {
-                return;
-            }
-            let taken = |c: u8| view.slots.iter().flatten().any(|s| s.colour == Some(c));
-            let human = |c: &u8| map.entry.seats[usize::from(*c)].human && !taken(*c);
-            let chosen = hosting.colour.filter(|_| slot == own);
-            self.given[slot] = true;
-            match chosen.or_else(|| (0..8).find(human)) {
-                Some(colour) => {
-                    let slot = u8::try_from(slot).unwrap_or(u8::MAX);
-                    self.link.give_colour(slot, Some(colour));
-                    return;
+        let own = self.link.colour();
+        if let Some(wanted) = hosting.colour.filter(|&wanted| Some(wanted) != own) {
+            // Exchanged with the slot that holds it, if one does.
+            let mut colours = [None; SLOTS];
+            for (colour, slot) in colours.iter_mut().zip(&view.slots) {
+                *colour = slot.as_ref().and_then(|slot| slot.colour);
+                if *colour == Some(wanted) {
+                    *colour = own;
                 }
-                None => lines.push(format!("no colour left for slot {slot}")),
             }
+            colours[usize::from(view.you)] = Some(wanted);
+            return self.link.give_colours(colours);
         }
         let coloured = view.slots.iter().flatten().filter(|s| s.colour.is_some());
         let settled = self.came.elapsed() >= SETTLED;
