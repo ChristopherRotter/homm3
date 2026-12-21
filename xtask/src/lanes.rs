@@ -678,6 +678,7 @@ paths = ["crates/h3-towns/", "crates/h3-adventure/src/town*"]
             "rmg",
             "hota",
             "wog",
+            "web",
         ] {
             assert!(c.lane(lane).is_some(), "{lane}");
             assert_eq!(
@@ -731,6 +732,8 @@ paths = ["crates/h3-towns/", "crates/h3-adventure/src/town*"]
             ("crates/h3-adventure/src/lib.rs", "adventure"),
             ("crates/h3-game/src/state.rs", "adventure"),
             ("docs/epics/E10-orchestration.md", "adventure"),
+            ("docs/epics/E21-web-portal.md", "web"),
+            ("web/package.json", "web"),
         ] {
             assert_eq!(c.owner(path), Owner::Lane(lane.to_owned()), "{path}");
         }

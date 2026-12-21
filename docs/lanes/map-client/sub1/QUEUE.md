@@ -98,6 +98,19 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   map market off `Notice::Market`), taken for the session of 2026-12-21 (branch
   `map-client/e24-m6-t6d3a`); **T6d3b** screen 3 (a town's artifact sale, never read yet: the
   hero's artifacts and their prices) read, drawn and recorded from a town for M7 to host.
+  **T6d3b taken whole by the user (2026-12-21 evening)** (three offered: whole, drawn first with
+  the town's recordings next, whole with kind 0's screens 0 and 2 recorded on the way; branch
+  `map-client/e24-m6-t6d3b`): screen 3 read to the end (E09 T52's survey §2.4 has most of it:
+  `market_sell_artifact_create` 0x5E5730's items, `_redraw` 0x5EBE80, `_slot` 0x5EA5D0, `_proc`
+  0x5EDF60, `market_artifact_sale_rate` 0x5ECDC0; its hint and right press new), drawn in
+  `h3_ui::market` (`Screen::SellArtifact`, the hero's 18 worn positions and five backpack places
+  with the arrows), laid out by `h3_map_view::market` from `MarketWindow::artifact_sales` and the
+  hero's artifacts, recorded exact twice from a town (a Marketplace with the Artifact Merchants,
+  the harness's market opened from the town screen). **MCL-Q228 answered (a):** SoD's fifth misc
+  position is not shown (the original's 18 frames; `TWN-QUIRK-20`'s sale reached after a move in
+  the hero screen, as the original). T-20 (`TWN-QUIRK-18`, the price of the place shown) as
+  MCL-Q217 (b): the engine's prices in play, the original's labels after a scroll under
+  `Bugs::Original` for the comparisons.
 - **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
   M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
 - **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
@@ -107,8 +120,10 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   design §6.37, the log's "M6 T6d1"); **T6d2 done** 2026-12-21 (`map-client/e24-m6-t6d2`: the
   Freelancer's Guild; design §6.38, the log's "M6 T6d2"); **T6d3a done** 2026-12-21
   (`map-client/e24-m6-t6d3a`: the Black Market's screen 2; design §6.39, the log's "M6 T6d3a";
-  MCL-Q227 answered (a), `MCL-STUB-111` the purchase's combination question); **next T6d3b** (the
-  town's screen 3, an artifact sale, read, drawn and recorded from a town for M7).
+  MCL-Q227 answered (a), `MCL-STUB-111` the purchase's combination question); **T6d3b done**
+  2026-12-21 (`map-client/e24-m6-t6d3b`: the town's screen 3, an artifact sale, read, drawn and
+  recorded from a Dungeon for M7; design §6.40, the log's "M6 T6d3b"; MCL-Q228 answered (a)):
+  **T6d done**. **Next: T6e** the Hill Fort.
 
 ### E24 M6 T7 — a whole game
 

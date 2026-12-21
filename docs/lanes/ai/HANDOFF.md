@@ -18,8 +18,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   +0.302); increment 10's ceiling: +0.085 legitimately against the fair actor, #2 +0.026 of it.
   The run settings and the GPU's cap: `TRAPS.md`, Python. **Paused after increment 10** (AI-Q23):
   increment 11 is expert iteration when E25 resumes.
-- **Open pull requests:** #1746 (`ai/e31-t7b1`, T7b1); watch it until it merges. #1740
-  (`shared/`, ADR-0030 point 14) and #1739 (T7a) merged 2026-12-21.
+- **Open pull requests:** #1750 (`ai/e31-t7b2`, T7b2); watch it until it merges. #1746 (T7b1) merged
+  2026-12-21.
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 32 (E31 T7a: the
@@ -47,7 +47,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **Increment 7** (fair against faithful head to head, the closure) refined 2026-12-21 (AI-Q94:
   T7a to T7f, the head to head's maps, settings and neutrals in the epic file); T7a done
   (AI-STUB-45 lifted); T7b cut in two (AI-Q95), T7b1 done (`h3_sim::computer::Host::seated`: a
-  variant each seat, an unowned side by its foe's). **Next T7b2**, `h3 ai duel` (`QUEUE.md`).
+  variant each seat, an unowned side by its foe's), T7b2 done (`h3 ai duel`;
+  a trial run gave the fair variant about 0.24).
+  **Next T7c**, the measurement (`QUEUE.md`).
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -56,6 +58,17 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
 Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and replays, what `--scope ai` skips), **The computer player (E31)** (its coverage, its workload, the memory), **Environment** (what an agent sees, the batch, the pool's `unsafe`, benchmarks, the census, the encounter sampler, bots' tables) and **Python** (the trainer's resumable state, uv, PyTorch's pinned build, the sandbox's network).
 
 ## Recent sessions
+
+### 2026-12-21 (night) — E31 T7b2: the head-to-head harness
+
+- A cloud clone at `master` 434e721 (#1746 merged; the setup's light gates on CI's fingerprint);
+  the PC's engine set staged at the start, the PC off after. Slip at the start: `git status` and
+  `git log` ran in the user's repo folder again, before the skill was loaded (no lock left).
+  Built `h3 ai duel` (`ai/duel.rs`), the sweep's runner shared (`ai/games.rs`,
+  `sweep::play_out`); no version, hash or choice moved. A trial run of 320 games without a
+  refusal or a hang: the fair variant 0.242 ± 0.046 generated, 0.217 ± 0.047 shipped, no win on the six
+  shipped maps: T7c asks first whether that is the hidden information or a fault. Scoped
+  verify: all pass but `master`'s 4 coverage regions; `h3-cli`'s clippy and tests by hand.
 
 ### 2026-12-21 (evening) — E31 T7b1: the host with a variant per seat
 
@@ -79,17 +92,3 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
   (`landing_mark`: an event on the explored coast kept as one that fires for nobody);
   `POLICY_VERSION` 32; the adventure lane told. Both scoped verifies pass but `check-lane`
   (`--cross-lane` ok) and `master`'s 4 coverage regions; `master` 714bbaa merged in. PR #1739.
-
-### 2026-12-16 — E31 T6g: the close of increment 6
-
-- A cloud clone at `master` d1d5849; the PC's engine set staged. AI-Q91: T6g whole, `cross-lane`
-  (adventure), sub-agents for the audit and two diagnoses. The world's cost cut (an XL world
-  3.30 → 1.39 ms, no world changed). The first fair sweep's world bugs fixed (a garrison named by
-  the game's index, `in_game`; the kept gates' pairs the game's, `Channels::with_gate_pairs`);
-  AI-Q92: AI-STUB-45 (a landing on an event's tile), both variants swept. The faithful sweep's
-  hang (a free Castle Gate ping-pong without AI-QUIRK-1, on `master` too) fixed (AI-Q93:
-  `Turn::gated`, `POLICY_VERSION` 31, memory v21). Both sweeps on the final code: 1 600 games each
-  to day 28, the fair one with AI-STUB-45 alone, the faithful one clean; the budget held (Good to
-  Go at S's 50 ms watched). Increment 6 closed (archive; the README and ADR-0030 points 13 and 14
-  in #1722, merged). PR #1723. Verify in pieces (two VM restarts): all pass but `check-lane`
-  (`--cross-lane` ok) and `master`'s 4 coverage regions; bench-check +0.79 %.

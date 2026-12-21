@@ -407,6 +407,10 @@ slot_frame = "TPMrkSe4.pcx"
 artifacts_background = "TPMrkAbS.pcx"
 artifacts = "artifact.def"
 to_sale = "TPMrkBu3.def"
+sale_background = "TPMrkAsS.pcx"
+sale_frame = "TPMrkSe3.pcx"
+backpack_left = "hsbtns3.def"
+backpack_right = "hsbtns5.def"
 ok = "iOk6432.def"
 status = "StatBar.pcx"
 bar = { id = 6, at = [231, 490], size = [137, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
@@ -514,6 +518,8 @@ fn loads_a_layout_and_places_its_tiles() {
             "GAME.PAL",
             "HALLELEM.DEF",
             "HALLINFR.DEF",
+            "HSBTNS3.DEF",
+            "HSBTNS5.DEF",
             "IAM002.DEF",
             "IAM003.DEF",
             "IAM005.DEF",
@@ -543,6 +549,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "TPGATE.PCX",
             "TPGATES.PCX",
             "TPMRKABS.PCX",
+            "TPMRKASS.PCX",
             "TPMRKB.DEF",
             "TPMRKBU1.DEF",
             "TPMRKBU2.DEF",
@@ -556,6 +563,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "TPMRKRES.PCX",
             "TPMRKSE1.PCX",
             "TPMRKSE2.PCX",
+            "TPMRKSE3.PCX",
             "TPMRKSE4.PCX",
             "TPSHIP.PCX",
             "TPSHIPBK.PCX",

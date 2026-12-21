@@ -111,21 +111,38 @@ lane HANDOFF's (three sessions).
   `crate::market_play` on `Notice::Trade`, an entry's right press its artifact's box held; no map
   market left on `Notice::Market`; MCL-Q227 answered (a): a refused purchase leaves the window as
   it was; the purchase's SoD combination question `MCL-STUB-111`; 28 recordings exact twice,
-  `black.window.txt` exact; design §6.39). **Next: T6d3b** (screen 3, a town's artifact sale,
-  never read: read, drawn and recorded from a town for M7 to host).
+  `black.window.txt` exact; design §6.39). **T6d3b done** 2026-12-21 (screen 3, a town's
+  artifact sale: `Screen::SellArtifact` in `h3_ui::market`, laid out by `h3_map_view::market` from
+  `artifact_sales` and the hero's worn positions (`hero::engine_worn`); T-20 the place shown in
+  play, the original's labels under `Bugs::Original`; MCL-Q228 (a): SoD's fifth misc position not
+  shown; 47 recordings exact twice from a Dungeon's Marketplace (`market-merchants`); `MCL-STUB-7`
+  narrowed to a window with no screens; design §6.40): **T6d done**. **Next: T6e** the Hill Fort
+  (offer a cut at its start if it grows). Left for M7 (sub2's inbox): a Conflux's Marketplace has
+  no button 18 in the original, ours shows it.
 - **Beside it:** the lane (M8) and `map-client-sub2` (M7). The dialogs the town screen shows too
   are this sub-lane's (confirmed at T0): tell `sub2/QUEUE.md`'s inbox each one's entry for a town
   when it merges (T1c2's, T2b's and T3a's facts told).
 - **Ids:** MCL-Q200 to Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199, in this sub-lane's
-  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q228**, **MCL-STUB-112**.
+  blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q229**, **MCL-STUB-112**.
   Done tasks in full: `docs/epics/E24-log-m6.md`; the design: `E24-design-m6.md` (§6); the
   queue's done tasks: `QUEUE-ARCHIVE.md` (T1 to T3 moved there at T4a, T4 at T4b4).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M6 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** T6d3a's **#1736** (`map-client/e24-m6-t6d3a`, not `cross-lane`): watch it
-  until it merges, then correct this line (T6d2's #1735 merged 2026-12-21).
+- **Open pull requests:** T6d3b's **#1753** (`map-client/e24-m6-t6d3b`, not `cross-lane`): watch it
+  until it merges, then correct this line (T6d3a's #1736 merged 2026-12-21).
 
 ## Recent sessions
+
+- **2026-12-21 evening, M6 T6d3b** (17:42 to ~23:00). The PC's originals staged first (the usual
+  list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`); #1736 found merged
+  (`master` 4f98936); Wine set up with the three video archives. **T6d3b taken whole by the user**
+  (three offered: whole, drawn first with the recordings next, whole with kind 0's screens 0 and 2
+  from the town); **MCL-Q228 answered (a)**: SoD's fifth misc position not shown. One worker built
+  it (~4 h over two runs: stopped by a server stop at ~21:39 after its checks, resumed at 22:15 for
+  `master`'s merge, the verify and its report): 47 recordings exact twice, coverage 100 %,
+  verify-once clients verified code 08f99c8 on d807b7d. The lead: six traps (one merged into "The
+  sandbox's disk fills"), HANDOFF/QUEUE/epic line, the PR. A slip at the start: `git log` and
+  `status` in the user's repo folder (no lock: checked at once; `.git/index` rewritten).
 
 - **2026-12-21, M6 T6d3a** (from 08:58 to ~17:30, a stop between). The PC's originals staged
   first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`, `tavern-videos.vid`);
@@ -146,14 +163,3 @@ lane HANDOFF's (three sessions).
   Four traps and the lane inbox's View Earth/Air entry (`MCL-STUB-109`, this sub-lane's) taken by
   the lead. A slip at the start: `git log`, `status` and `branch` in the user's repo folder (no
   new lock: checked at once; `git status` rewrote `.git/index`).
-
-- **2026-12-17 late to 12-18, M6 T6d1** (from 21:28 to ~09:30 with a night's stop). The PC's
-  originals staged first (the usual list, `games/`, `maps-installs/`, `shell-videos.vid`,
-  `tavern-videos.vid`); #1733 found merged (`master` ce3d6f8, CI green); the clients baseline
-  verified there (light gates); Wine set up. **T6d cut by the user by map object** (four
-  offered): T6d1 the Trading Post, T6d2 the Freelancer's Guild, T6d3 the Black Market with the
-  town's screen 3; **T6d1 alone** this session. One worker built it (design §6.37, the log's "M6
-  T6d1"; no question, no stub, no engine change): stopped by a server stop after ~2 h with the
-  window drawn and pushed and the recordings on disk (VM restarted 08:07), resumed with
-  `SendMessage` and finished in ~1 h. Six traps into `TRAPS.md` by the lead. A slip at the start:
-  `git log` and `status` in the user's repo folder (no new lock: checked at once).

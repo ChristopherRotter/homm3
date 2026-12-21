@@ -1730,6 +1730,12 @@ slot_frame = "TPMrkSe4.pcx"
 artifacts_background = "TPMrkAbS.pcx"
 artifacts = "artifact.def"
 to_sale = "TPMrkBu3.def"
+# Screen 3's (E24 M6 T6d3b, design-m6 §6.40: `market_sell_artifact_create` 0x5E5730): the
+# background, a place's frame and the backpack's arrows.
+sale_background = "TPMrkAsS.pcx"
+sale_frame = "TPMrkSe3.pcx"
+backpack_left = "hsbtns3.def"
+backpack_right = "hsbtns5.def"
 ok = "iOk6432.def"
 status = "StatBar.pcx"
 bar = { id = 6, at = [231, 490], size = [137, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }

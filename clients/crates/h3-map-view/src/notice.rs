@@ -51,10 +51,11 @@ pub enum Notice {
     /// A University (GAM-DEC-006): since E24 M6 T6b play hosts its dialog in its place
     /// (`Question::window`, `crate::university`), the notice a fallback where it does not lay out.
     University,
-    /// A market (GAM-DEC-011) whose window play does not draw yet: since E24 M6 T6d3a (design-m6
+    /// A market (GAM-DEC-011) whose window play does not draw: since E24 M6 T6d3a (design-m6
     /// §6.39) no map market's (a Trading Post's, a Freelancer's Guild's and a Black Market's are
-    /// [`Notice::Trade`]), a town's with its artifacts' sale (screen 3, E24 M6 T6d3b) alone, which
-    /// play reaches only from the town screen (M7's): a fallback.
+    /// [`Notice::Trade`]), since E24 M6 T6d3b (§6.40) no town's either (screen 3 drawn: every
+    /// screen is), a window of no screen alone (the engine opens none): a fallback, kept for M7's
+    /// town screen's hosting (`MCL-STUB-7`).
     Market,
     /// An Altar of Sacrifice (GAM-DEC-012).
     Altar,
@@ -82,7 +83,8 @@ pub enum Notice {
     World,
     /// A market whose every screen play draws (GAM-DEC-011; E24 M6 T6d1, design-m6 §6.37: a
     /// Trading Post's; since T6d2, §6.38, a Freelancer's Guild's; since T6d3a, §6.39, a Black
-    /// Market's; `crate::market::drawn`): play
+    /// Market's; since T6d3b, §6.40, a town's, M7's to host over the town screen;
+    /// `crate::market::drawn`): play
     /// hosts its window in its place (`Question::window`, `h3_ui::market`), the notice a fallback
     /// where it does not open.
     Trade,

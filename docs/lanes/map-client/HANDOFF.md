@@ -43,8 +43,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `-39` (an attack on the waiting seat with no walk in sight to lay it on), `-40` (a hot seat's
   hidden question in no record), `-41` (no clip in the result window over the map); `-31` lifted
   by T6c. Next ids **MCL-Q118**, **MCL-STUB-42**.
-- **Open pull requests** (2026-12-21): **#@@PR@@** T7b2b's (`map-client/e24-m8-t7b2b`, `cross-lane`
-  server) and **#@@SHARED@@** (`shared/e24-m8-t7b2b-security`, `docs/06-security.md`): watch both
+- **Open pull requests** (2026-12-21): **#1758** T7b2b's (`map-client/e24-m8-t7b2b`, `cross-lane`
+  server) and **#1757** (`shared/e24-m8-t7b2b-security`, `docs/06-security.md`): watch both
   until they merge.
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` are not for
   merging. Merged branches are the user's to delete (the proxy refuses it).

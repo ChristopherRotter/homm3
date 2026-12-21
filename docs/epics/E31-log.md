@@ -4079,3 +4079,61 @@ newest last. Grep the task id (`## T1a1a`); never read whole.
   (passes: `ai/batch-system-neutral-v1` +0.83 %, the largest move). `cargo check --workspace
   --all-targets` and `cargo clippy -p h3-cli -p h3-game -p h3-sim --all-targets -- -D warnings`
   clean; `h3-sim`'s 170 tests pass. #1740 merged before the pull request (#1746).
+
+## T7b2 — the head-to-head harness, `h3 ai duel` (2026-12-21, increment 7)
+
+- **Built** (`h3-cli`'s `src/ai/`): `duel.rs`, `h3 ai duel [<maps folder or file>...] [--maps 20]
+  [--seed 0] [--days 112] [--out target/duel]`: each map twice with the colours swapped, one
+  player the fair variant and the other the faithful one (`Host::seated`), to the game's verdict
+  (no `.endless()`) or the day limit (a draw). `games.rs`, new: the sweep's resumable runner
+  (result files, markers, `lost`, `hung`, panics) behind a trait, both commands' now; the sweep's
+  game driver is `sweep::play_out`, which also stops at a game's end and times each player's
+  turns. The sweep's games, files and summary are unchanged (its tests).
+- **The generated maps:** `crate::rmg::generate`, `base:faithful`, S, two players, no other
+  computers, towns, water and monsters the generator's draw. The map seed names the whole game:
+  its last digit the profile (parity) and difficulty (half), its tens one or two levels, and it
+  is the game's seed; so twenty in a row are even over the settings and a longer run adds to a
+  shorter one. **The shipped maps:** the `.h3m` files among those named that are S and import for
+  two players of two teams (the installation's folder gives the six of AI-Q94), each at all ten
+  settings.
+- **The score:** the mean over *pairs* (a map at a setting, both colours) with a normal 95 %
+  interval over the pairs' means; a pair with a game not played out is left out and listed. The
+  summary also has the shipped maps one by one, wins, draws and losses by seat, the ends' kinds,
+  the games over by every fourth week, both variants' turn times against ADR-0030 point 13's S
+  budget, the games with a problem.
+- **Agent decisions** (change freely): *pairs, not games, are the interval's unit* (the colour a
+  map favours gives a win and a loss, not two independent results). *Every shipped map at all ten
+  settings* (six maps cannot be spread evenly otherwise). *Water and monsters drawn at random,
+  islands among them* (the generator's own spread; island maps tend to draws). *The neutral
+  seat's own variant is the faithful one*: never read, every unowned side fights one of the two.
+  *A folder holds one day limit and one `POLICY_VERSION`*. *`--days` 112 until T7c's pilot*. The
+  tutorial (`.tut`, S for two) is left out.
+- **Found:** the generator gives a colour no town on 3 of the first 1 000 seeds (94, 364, 499),
+  so one player is alone: recorded `unplayable` and listed.
+- **A trial run** (the harness's check, not T7c's measurement; 320 games to day 112, policy 32,
+  about 5 minutes on two CPUs; no refusal, stall, hang or endless battle):
+
+  | | generated (99 pairs) | shipped (60 pairs) |
+  |---|---|---|
+  | the fair variant's score | 0.242 ± 0.046 | 0.217 ± 0.047 |
+  | won, drawn, lost | 19, 58, 121 | 0, 52, 68 |
+  | over by day 28, 56, 84, 112 | 65, 120, 133, 140 of 198 | 25, 42, 65, 68 of 120 |
+
+  Both profiles and all five difficulties lie between 0.17 and 0.29. The six maps: A Warm and
+  Familiar Place 0.5 (every game a draw), Key to Victory 0.25, Dungeon Keeper, Fort Noxis and
+  Twins 0.15, Knee Deep in the Dead 0.1. The seats and winners were checked by a separate loop
+  (the test below), so the gap is the players', not the harness's. **For T7c:** it is large
+  enough to ask first whether it is the hidden information alone or a fault of the fair variant
+  (read a few lost games). Some games' mean turns are over S's 50 ms, for both variants, on maps
+  and days the budget's sweep does not cover (to day 28 on shipped maps).
+- **Tests** (`ai/tests.rs`): `the_duel_plays_swapped_pairs_to_the_games_end` (the banks fixture,
+  whose players hold no town, so every game is over within eight days: ten pairs, four of the
+  games again by a plain loop with the same winner, day and hash; a generated pair; resuming, the
+  refusals, the command line), `the_duels_summary_scores_pairs` (the interval by hand, a pair
+  without a score, the ends, the budget's counts).
+- **Verify:** the ai scope (without the original-data step: nothing under `h3-sim`, `h3-map` or
+  the packs changed, and the trial run played the shipped maps): all pass but `master`'s 4 coverage
+  regions (`h3-game`'s `setup.rs:972`); test 505 s, determinism 442 s, bench-check 1 272 s
+  (passes). The scope's clippy leaves `h3-cli` out, so by hand: `cargo clippy -p h3-cli
+  --all-targets -- -D warnings` clean (it found two), `h3-cli`'s 39 library tests pass, `cargo
+  check --workspace --all-targets` clean after merging `master` 26e30ee.

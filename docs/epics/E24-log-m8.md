@@ -1665,5 +1665,9 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `tests::lobby`; `h3-server`'s `tests::setup_begin` (over the wire: every refusal, another map's
   file, the game seated, journaled and played on the setup's connections, a seat re-taken by its
   token and by its account; the upload's time, a guest's and the host's leaving).
-- **Checks:** @@CHECKS@@
+- **Checks:** `verify --scope server --with-original-data` (every step run passed, coverage 100 %, the
+  bench inside its gate); `check-lane --cross-lane`; after merging `master` 21a3231 (a conflict in
+  the server lane's inbox: both kept): h3-server's and h3-protocol's setup tests, check-docs, `cargo
+  check --workspace --all-targets` here and in `clients/`. Not run locally: the clients' tests
+  (no client file changed; CI's Clients).
 - **Next:** T7b3 (the headless client).
