@@ -952,6 +952,35 @@ pub(crate) fn open_setup(
     Ok((game, to_game))
 }
 
+/// Makes the game in setup `game` the whole game of its host's map `map` (E24 M8 T7b2b; design-m8
+/// §8.44; accepted by [`begin_host_map`]), the players `computers` the server's computer's: its
+/// secrets drawn, outside the lock (its id is recorded), then the lobby's entry turned into the
+/// whole game's under the same id, for the origin that opened it. The setup's own thread calls it
+/// and hosts the game (`whole::Prepared::run`), its inbox and its connections' bindings unchanged.
+/// Or why not, the setup's entry as it was.
+pub(crate) fn begin_setup(
+    shared: &Shared,
+    game: u32,
+    (map, computers): (&HostMap, &[u8]),
+) -> Result<whole::Prepared, Refusal> {
+    let (origin, server, limits, stores) = {
+        let registry = lock(shared);
+        let origin = registry.lobby.origin(game).copied();
+        let origin = origin.ok_or(Refusal::NoSuchGame)?;
+        let stores = registry.stores.clone();
+        (origin, registry.server.clone(), registry.limits, stores)
+    };
+    let offer = Arc::clone(&map.offer);
+    let host = (&server, &limits, stores);
+    let prepared = whole::Prepared::new(offer, game, (origin, false), host).map_err(|e| {
+        eprintln!("h3-server: setup {game} not begun: {e}");
+        Refusal::MapCannotStart
+    })?;
+    let begun = (&map.offer.info, computers);
+    lock(shared).lobby.begin_setup(game, begun)?;
+    Ok(prepared.of_host(map).computers(computers))
+}
+
 /// Binds a connection that joins the game in setup `game` (E24 M8 T7b1; its opening's message the
 /// `JoinSetup`): its thread's inbox and the `opening` back for its task to pass, or `NoSuchGame`
 /// for a game the lobby does not list in setup (none, a battle, a whole game). The setup's thread
@@ -1243,12 +1272,8 @@ pub(crate) fn accept_host_map(
 }
 
 /// Accepts the map file `bytes` of a game in setup's host with the setup's `choices` (E24 M8
-/// T7b2a; `host::begin`), as [`accept_host_map`]: its game is [`create_host_map`]'s with the
-/// computer's colours the choices leave.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the wire's Begin calls it (E24 M8 T7b2b)")
-)]
+/// T7b2a; `host::begin`), as [`accept_host_map`]: its game is [`begin_setup`]'s with the computer's
+/// colours the choices leave.
 pub(crate) fn begin_host_map(
     shared: &Shared,
     named: &str,

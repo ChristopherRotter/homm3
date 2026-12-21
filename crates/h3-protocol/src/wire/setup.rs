@@ -74,7 +74,8 @@ pub struct SetupInfo {
     pub host: String,
     /// The slots taken.
     pub slots: u8,
-    /// Whether every slot is taken: a join is refused (`SetupFull`).
+    /// Whether it takes no joiner: every slot is taken (`SetupFull`), or it begins (v151,
+    /// `SetupBeginning`; the original's session closed to newcomers at Begin).
     pub full: bool,
 }
 
@@ -257,6 +258,9 @@ pub struct SetupView {
     pub heroes: SetupHeroes,
     /// The host's open panel: 0 none, 1 to 3.
     pub panel: u8,
+    /// Whether it begins (E24 M8 T7b2b, v151; `SetupBegin`): the host's map on its way, the guests
+    /// waiting (GENRLTXT 534), the state held but for a slot's leaving.
+    pub beginning: bool,
 }
 
 /// Why a game in setup's state is told (`SetupState`): what the client shows.
@@ -281,8 +285,10 @@ pub enum SetupCause {
         /// The slot that left.
         slot: u8,
     },
-    /// A request changed it.
+    /// A request changed it, or its Begin ended without a game (`beginning` false again; v151).
     Changed {},
+    /// Its host began it (E24 M8 T7b2b, v151): the guests wait (GENRLTXT 534).
+    Beginning {},
 }
 
 /// What `SetupSet` changes of a colour's record.
