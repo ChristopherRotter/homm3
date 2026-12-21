@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Long Table: the hall from above</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#list" id="skip">Skip the floor, read the tables as a list</a>
+<div id="world" aria-hidden="true"><canvas id="gl"></canvas><canvas id="ink"></canvas></div>
+
+<nav id="plan" aria-label="Floor plan of the building"></nav>
+<div id="light" class="themer" role="group" aria-label="Light in the building"></div>
+
+<main id="hall" class="room"></main>
+<main id="gallery" class="room" hidden></main>
+<main id="library" class="room" hidden></main>
+<main id="workshop" class="room" hidden></main>
+
+<footer id="foot"></footer>
+<div id="say" class="sr" aria-live="polite"></div>
+<svg id="defs" width="0" height="0" aria-hidden="true" style="position:absolute"></svg>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

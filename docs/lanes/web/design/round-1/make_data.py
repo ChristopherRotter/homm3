@@ -58,6 +58,7 @@ def player(i):
     return dict(rank=0, name=name, bot=bool(bot), rating=rating, deviation=dev,
                 tier=tier(rating, dev), games=games, wins=wins, losses=games - draws - wins,
                 draws=draws, form=results[-5:], trend=trend, delta=trend[-1] - trend[-2],
+                # The change of the rank's number: below zero is up.
                 move=rnd.choice([0, 0, 1, 2, -1, -2, 0, 3, -1]), faction=fav,
                 share=rnd.randint(28, 71), last=dict(opponent=other, result=results[-1],
                                                      age=AGES[i], change=trend[-1] - trend[-2]))
