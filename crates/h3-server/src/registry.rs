@@ -54,6 +54,7 @@ use tokio::time::Instant;
 use crate::archive::Archive;
 use crate::game::{self, Offer, Outbox, Prepared, Stores, ToGame};
 use crate::ladders::{Ladders, Pool};
+use crate::whole::begin::Choices;
 use crate::whole::host::{self, HostMap, HostRules};
 use crate::whole::{self, MapOffer};
 use crate::{Error, config, journal};
@@ -814,7 +815,7 @@ pub(crate) fn create_map(
     let prepare = move || {
         let host = (&server, &limits, stores);
         match whole::Prepared::new(offer, game, (origin, watchable), host) {
-            Ok(prepared) => Some(prepared.computers(computers)),
+            Ok(prepared) => Some(prepared.computers(&computers)),
             Err(e) => {
                 eprintln!("h3-server: game {game} not created: {e}");
                 None
@@ -871,7 +872,7 @@ pub(crate) fn create_host_map(
         let host = (&server, &limits, stores);
         let offer = Arc::clone(&map.offer);
         match whole::Prepared::new(offer, game, (origin, watchable), host) {
-            Ok(prepared) => Some(prepared.of_host(&map).computers(computers)),
+            Ok(prepared) => Some(prepared.of_host(&map).computers(&computers)),
             Err(e) => {
                 eprintln!("h3-server: game {game} not created: {e}");
                 None
@@ -1237,15 +1238,31 @@ pub(crate) fn accept_host_map(
     named: &str,
     bytes: Vec<u8>,
 ) -> Result<HostMap, host::Refused> {
-    let (hosts, limits, data) = {
-        let registry = lock(shared);
-        (
-            registry.hosts.clone(),
-            registry.limits,
-            registry.server.data.clone(),
-        )
-    };
+    let (hosts, limits, data) = accepting(shared);
     host::accept(&hosts, named, bytes, (&limits, &data))
+}
+
+/// Accepts the map file `bytes` of a game in setup's host with the setup's `choices` (E24 M8
+/// T7b2a; `host::begin`), as [`accept_host_map`]: its game is [`create_host_map`]'s with the
+/// computer's colours the choices leave.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the wire's Begin calls it (E24 M8 T7b2b)")
+)]
+pub(crate) fn begin_host_map(
+    shared: &Shared,
+    named: &str,
+    (bytes, choices): (Vec<u8>, &Choices),
+) -> Result<HostMap, host::Refused> {
+    let (hosts, limits, data) = accepting(shared);
+    host::begin(&hosts, named, (bytes, choices), (&limits, &data))
+}
+
+/// What accepts a host's map, taken under the lock: the rules, the bounds, the data directory.
+fn accepting(shared: &Shared) -> (Vec<Arc<HostRules>>, config::Limits, PathBuf) {
+    let registry = lock(shared);
+    let data = registry.server.data.clone();
+    (registry.hosts.clone(), registry.limits, data)
 }
 
 /// Sweeps the registry for abandoned games (E16 M2 T5a) and the ranked games' absent players (E16
