@@ -52,11 +52,8 @@ impl Style {
             "level" => self.level = true,
             "sea" => self.sea = true,
             "power" => self.power = true,
-            // All of the drawn cells' own.
-            "all" => {
-                (self.repair, self.meet, self.gate) = (true, true, true);
-                (self.coast, self.level) = (true, true);
-            }
+            // What increment 3 is to port: `meet` and `level` win nothing beside it.
+            "all" => (self.repair, self.gate, self.coast) = (true, true, true),
             _ => return None,
         }
         Some(self)
@@ -427,8 +424,8 @@ impl Borders {
             let open = |a: usize, b: usize| own(input, a) || own(input, b);
             let mut tuning = self.tuning.repair;
             if z == 0 && input.water == Water::Islands {
-                // Under the sea step 2 draws plain lines (RMG-ZON-012), without teeth.
-                tuning.grain = 0;
+                // Under the sea step 2 draws plain lines (RMG-ZON-012).
+                (tuning.noise, tuning.grain) = (0, 0);
             }
             r.balance(&tuning, &target, open);
         }
