@@ -743,7 +743,8 @@ impl<'r> Session<'r> {
             | ClientMessage::SetupColour { .. }
             | ClientMessage::SetupSet { .. }
             | ClientMessage::SetupOptions { .. }
-            | ClientMessage::SetupPanel { .. } => {
+            | ClientMessage::SetupPanel { .. }
+            | ClientMessage::SetupBegin { .. } => {
                 out.push(refused(conn, Refusal::NoSuchGame));
             }
             ClientMessage::GameCommand { seq, .. }

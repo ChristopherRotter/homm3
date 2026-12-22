@@ -12,5 +12,10 @@ publish.workspace = true
 h3-content.workspace = true
 h3-kernel.workspace = true
 
+[features]
+# The float lab's entry (E30 decision 4, `Trace::lay_out`): only `h3-pack-rmg`'s example `lab`
+# turns it on; no build of play does.
+lab = []
+
 [lints]
 workspace = true

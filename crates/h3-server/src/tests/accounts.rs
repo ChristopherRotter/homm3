@@ -14,7 +14,7 @@ const ALICE_SEED: &str = "a6d07dbd0bc53fa424145cbb87da7a85b49b8905044250b913940d
 const ALICE_PUBLIC: &str = "b17dbb2796b53c1c636e9a5981d6424ac5ee096b89b47223567831f435a8af14";
 
 /// A key of a fixed seed (the derivation costs 64 MiB and a moment: once is enough).
-fn key(n: u8) -> Key {
+pub(super) fn key(n: u8) -> Key {
     Key::from_seed([n; 32])
 }
 
