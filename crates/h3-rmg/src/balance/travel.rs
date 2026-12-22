@@ -7,6 +7,8 @@
 //! case: every place is walked to straight, by whichever hero, the army at full strength. It is
 //! the same best case for every start, and the starts are only ever compared.
 
+#[cfg(feature = "lab")]
+use alloc::collections::BTreeSet;
 use alloc::collections::{BTreeMap, BinaryHeap};
 use alloc::vec;
 use alloc::vec::Vec;
@@ -528,13 +530,11 @@ impl<'a> Land<'a> {
             }
         }
         // Every neighbour as it was and as it is.
-        let mut round: Vec<usize> = changed
+        let round: BTreeSet<usize> = changed
             .iter()
             .flat_map(|&i| all.clone().filter_map(move |k| near(i, k, 1)))
             .filter(|i| !changed.contains(i))
             .collect();
-        round.sort_unstable();
-        round.dedup();
         round.into_iter().any(|m| {
             let mark = self.marks[m];
             let walks = open(m) && {
@@ -561,7 +561,7 @@ impl<'a> Land<'a> {
 
     /// The flood `times` brought up to date once the cells `changed` are closed or opened, only the times
     /// that change found anew: first those that hung on a closed cell, in their order, are given up, then
-    /// they and the opened cells are flooded from what is left. Returns the cells touched; none, and
+    /// they and the opened cells are flooded from what is left. Returns the cells touched, some twice; none, and
     /// `times` is spoilt, where a door is touched: a flood from the start alone tells then.
     #[cfg(feature = "lab")]
     pub(super) fn update(
@@ -636,8 +636,6 @@ impl<'a> Land<'a> {
                 }
             }
         }
-        touched.sort_unstable();
-        touched.dedup();
         Some(touched)
     }
 

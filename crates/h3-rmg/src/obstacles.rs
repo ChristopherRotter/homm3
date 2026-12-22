@@ -276,8 +276,8 @@ impl<'a> ObstacleFill<'a> {
 
     /// The lifted objects forgotten: every index among the placed ones counts them no more.
     pub(crate) fn finish(mut self) {
-        self.gone.sort_unstable();
-        while let Some(object) = self.gone.pop() {
+        let gone: alloc::collections::BTreeSet<usize> = self.gone.drain(..).collect();
+        for object in gone.into_iter().rev() {
             self.fill.objects.forget(self.fill.cells, object);
         }
     }
