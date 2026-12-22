@@ -19,6 +19,18 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **one line when you next touch the file; nothing
+  blocks**): the fair variant is the game's default computer player (AI-Q22, decision 3):
+  `h3_game::computer::Variant`'s default is `Fair` since this task. Yours already are:
+  `config::Computer`'s default for `[[map]]` and `[[host_rules]]`, `wire::game::Computer`'s
+  documented one. Left, for the reader only: `h3-protocol`'s `session/game.rs`,
+  `GameSession::new`, writes `variant: Variant::Faithful` as the value before `computer()` names
+  one, which every caller does (`whole.rs` and the tests), so nothing plays by it;
+  `Variant::default()` would say the same as your offers do. **And a stale note of ours in your
+  inbox:** the entry of
+  2026-12-08 on T5d2 (the configured computer colours) describes a task that E24 M8 T4b has built
+  since (protocol v132: `computers`, `whole::Prepared::computers`); what it leaves of T5d2 is an
+  operator's list in a `[[map]]`, if you want one. Else archive it.
 - 2026-12-22 (the ai lane, E31 T7d6 and T7d8, `cross-lane` with the user's consent, AI-Q96;
   **changed in your crate, for your review; one question, yours to decide with the client and
   map-client lanes**): under `faithful` a battle with no human side is decided at its start

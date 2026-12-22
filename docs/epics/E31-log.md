@@ -5327,3 +5327,35 @@ day where its view shows it.
   0.325 ± 0.147, Fort Noxis 0.325 ± 0.180, Key to Victory 0.450 ± 0.098, Knee Deep in the Dead
   0.350 ± 0.131, Twins 0.550 ± 0.160. T7c3's four seeds a setting are the better reading of a map.
 - **The turn times** (point 13's budget, `h3 ai sweep` to day 28): (in progress)
+
+## T7e — the callers' defaults, the ai lane's part (2026-12-22, increment 7)
+
+- **Built** (AI-Q22, decision 3; AI-Q100, after the measured gap, T7c5): `h3_game::computer::Variant`'s default is `Fair` (it was
+  `Faithful`), and `h3 ai computer` and `h3 ai sweep` take it without `--variant`
+  (`ai/mod.rs`, `Args::variant`: `Variant::default()` in place of a named one). The help texts,
+  the module documentation of `computer.rs` and `sweep.rs`, `AdventureEnv::with_computers`'
+  and three traps say so.
+- **What keeps the faithful variant by name:** `benches/ai/computer-turns-towns-36.toml`
+  (`--variant faithful`: it counts inside `h3_game::computer::choose`, which `choose_fair` never
+  enters, so without the name the count would be 0); `h3-sim`'s original-data gate
+  (`examples/original_data.rs`, named before); `h3 ai trace`, which has no option (the
+  original's trace, compared by `clients/capture/h3trace.py`). A sweep's result without a
+  `variant` key (before T6f2) still reads as the faithful one's.
+- **For whoever repeats an old command:** a sweep's folder holds one variant, so resuming a
+  faithful folder from before T7e without `--variant faithful` is refused, not mixed. Every `h3
+  ai sweep` and `h3 ai computer` line of this log before T7e that names no variant means the
+  faithful one.
+- **No choice changed:** no `POLICY_VERSION`, no memory encoding, no hash.
+- **The other lanes:** the server's default is the fair one already (T6f2, its offers' and its
+  host rules' `Computer`); the clients' own host plays no computer turn yet (`MCL-STUB-5`), so
+  their default is a note for when it does. Inbox entries: the server's, the map-client's, the
+  client's.
+- **Tests:** `ai/tests.rs`' `the_commands_play_the_fair_variant_unless_the_faithful_one_is_named`
+  (no name, both names, a sweep's result file, the workload's arguments and its counted function);
+  `computer/tests/fair.rs`' `a_variant_chooses_as_its_entry` (the default).
+- **Verify** (by hand, not the scoped verify): `cargo fmt --check`; `h3-game`'s
+  `computer::tests::fair` and `computer::armies::arrange` (6 tests); `h3-cli`'s `ai::tests` (15);
+  `cargo clippy -p h3-cli -p h3-game -p h3-sim --all-targets -- -D warnings`; `check-rules`,
+  `check-stubs`, `check-docs`, `check-arch`: all pass. The workload's own arguments in a debug
+  build, without callgrind: 8 362 commands, 519 answers, the longest turn 133, the games T6b
+  recorded; the same line without a name (the fair variant): 6 897 commands, 537 answers, 115.

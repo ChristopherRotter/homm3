@@ -36,6 +36,15 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
+- 2026-12-22 (the ai lane, E31 T7e, AI-Q100; **for your planning with the map-client lane's
+  `MCL-STUB-5`; nothing blocks**): the computer player has two variants
+  (`h3_game::computer::Variant`): the fair one, the game's default, which plays on what its
+  player may know, and the faithful original, a game's option, which reads what the original
+  reads, partly through the fog (AI-Q22, decision 3). The shell gives every colour no human holds
+  to the computer (`begin.rs`) and names no variant, since the hot seat plays none yet. When it
+  does, the option needs a home in the shell (a system option or the scenario's setup: the
+  original has neither, so its place is yours and the user's) and in the save, fixed for the
+  game's life. `h3-battle-client`'s `--sight` is fair by default already.
 - 2026-12-22 (the ai lane, E31 T7d6's fix; **nothing changed in your paths; one question, yours to
   decide with the server and map-client lanes**): a *fought* battle at a jump's exit its player had
   not in sight: `BattleStarted` names the defending hero before any view or event has shown it,
