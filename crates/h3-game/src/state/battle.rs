@@ -282,6 +282,10 @@ impl GameState {
     /// whose every human side's player has Quick Combat on (GAM-BAT-017), decided before the
     /// tactics (a hidden battle keeps its phase, GAM-BAT-009) and told in
     /// [`GameEvent::BattleStarted`].
+    /// Since E31 increment 7 a computer's defending hero with the better Tactics fights a human's
+    /// attack with its army merged, split and in formation (CPU-ANS-012, the crate's
+    /// `computer::defending_split`, as `adventure_battle` 0x4AE2B8 reshapes it), and keeps it so:
+    /// the outcome's survivors stand in the battle's slots.
     /// A setup the battle refuses cannot come
     /// from a valid game (the armies, the heroes and the parts were checked when they were built);
     /// it would start no battle.
@@ -338,6 +342,16 @@ impl GameState {
                 })
             })
         });
+        // rule: CPU-ANS-012
+        // A computer's defending hero with the better Tactics (as its skill gives it, before the
+        // flag below) merges and splits its army against a human's attack, whether the battle is
+        // hidden or not (`ai_battle_army_split` 0x42DB20 at 0x4AE2B8).
+        let [attacking, tactics] = [0, 1].map(|i| heroes[i].as_ref().map_or(0, |h| h.tactics));
+        let reshaped = defending
+            .filter(|_| human == [true, false] && tactics > attacking)
+            .and_then(|hero| {
+                crate::computer::defending_split(self, rules, (&start.attacker, hero))
+            });
         // rule: GAM-BAT-009
         // E24 M8 T6c: the flag denies the phase only in a battle not hidden (0x462CE8).
         if !hidden {
@@ -379,7 +393,7 @@ impl GameState {
         let stream = &mut self.players[player.index()].rng;
         let seed = stream.next_u64();
         let defender = match &start.defender {
-            Defender::Hero(hero) => hero.army.clone(),
+            Defender::Hero(hero) => reshaped.unwrap_or_else(|| hero.army.clone()),
             // rule: ADV-MON-009
             &Defender::Monster { creature, count } => {
                 let from_tile = core.quirks().is_enabled(SPLIT_FROM_TILE);

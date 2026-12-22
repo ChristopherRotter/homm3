@@ -891,6 +891,280 @@ fn a_battle_with_no_human_side_is_hidden() {
     assert_eq!(battle, &started);
 }
 
+/// The rules of the computer defender's split (CPU-ANS-012): armies of `slots` slots, the imp
+/// worth 10, the gog 40 and a shooter, and `t:tactics` (Tactics 1 to 3).
+fn split_rules(slots: u8) -> GameRuleset {
+    let mut pack = core_pack(false);
+    pack.creatures[0].info.ai_value = 10;
+    pack.creatures[1].info.ai_value = 40;
+    pack.creatures[1].info.flags.push("shooter".into());
+    pack.skills.push(SecondarySkillDef {
+        key: key("t:tactics"),
+        name: "Tactics".into(),
+        levels: [1, 2, 3].map(|level| vec![HeroEffect::Tactics { level }]),
+    });
+    let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
+    let part = part_with(&core, vec![88, 25], slots);
+    let battle = battle_part(&core, 7);
+    GameRuleset::new(
+        Arc::clone(&core),
+        Arc::new(part),
+        Arc::new(battle),
+        no_towns(&core),
+    )
+    .unwrap()
+}
+
+/// The stacks `(slot, creature, count)`.
+fn stacks(army: &[(u8, CreatureTypeId, u32)]) -> Vec<ArmyStack> {
+    army.iter()
+        .map(|&(slot, creature, count)| ArmyStack {
+            slot,
+            creature,
+            count,
+        })
+        .collect()
+}
+
+/// The gog.
+const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
+
+/// [`three_players`] with red's hero's twenty imps against blue's `army`, the heroes' Tactics
+/// `levels` (0: none), their skills all 0 (their factors 1), the players' human flags `human`.
+fn split_setup(
+    rules: &GameRuleset,
+    army: &[(u8, CreatureTypeId, u32)],
+    (levels, human): ([u8; 2], [bool; 2]),
+) -> GameSetup {
+    let tactics = rules.core().skill_by_key("t:tactics").unwrap();
+    let mut setup = three_players();
+    let armies = [stacks(&[(0, IMP, 20)]), stacks(army)];
+    for (i, army) in armies.into_iter().enumerate() {
+        let hero = &mut setup.heroes[i];
+        hero.army = HeroArmy::Custom(army);
+        hero.details.primary = Some([0, 0, 1, 1]);
+        hero.details.skills = Some(
+            (levels[i] > 0)
+                .then_some((tactics, levels[i]))
+                .into_iter()
+                .collect(),
+        );
+        setup.players[i].human = human[i];
+    }
+    setup
+}
+
+/// Red's attack in `game`: its battle is GAM-BAT-001's with `army` for blue's hero's (none: as on
+/// the map). The game after it.
+fn defended(
+    rules: &GameRuleset,
+    game: &GameState,
+    army: Option<&[(u8, CreatureTypeId, u32)]>,
+) -> GameState {
+    let mut after = game.clone();
+    let mut events = Vec::new();
+    apply(&mut after, rules, Actor::Player(RED), attack(), &mut events).unwrap();
+    let mut stream = game.stream(RED);
+    let seed = stream.next_u64();
+    let mut setup = expected_setup(game, rules, stream.next_u64());
+    if let Some(army) = army {
+        setup.defender.stacks = stacks(army);
+    }
+    let mut started = Vec::new();
+    let mut battle = BattleState::start(rules.battle(), &setup, seed, &mut started).unwrap();
+    let state = after.battle(RED).unwrap().state();
+    if state.is_hidden() {
+        battle.hide(&setup);
+    }
+    assert_eq!(state, &battle);
+    // The start's events are that battle's.
+    let told: Vec<Event> = events
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::Battle { event, .. } => Some(*event),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(told, started);
+    after
+}
+
+/// Blue's hero's army before the split: two stacks of gogs around a hundred imps.
+const UNSPLIT: [(u8, CreatureTypeId, u32); 3] = [(0, GOG, 60), (1, IMP, 100), (2, GOG, 40)];
+/// And after it: the gogs merged (100, worth 4 000) into four parts of five times red's strongest
+/// stack (twenty imps, 200), the shooters in slots 0, 2, 4 and 6, the imps in the first free one.
+const SPLIT: [(u8, CreatureTypeId, u32); 5] = [
+    (0, GOG, 25),
+    (1, IMP, 100),
+    (2, GOG, 25),
+    (4, GOG, 25),
+    (6, GOG, 25),
+];
+
+/// CPU-ANS-012 (E31 increment 7, survey §3.6 row 8): a computer's defending hero with the better
+/// Tactics merges and splits its army at a human's attack; what it reads of the attacker the
+/// battle shows it at once; the army stays split after the battle.
+// covers: CPU-ANS-012, GAM-BAT-001, GAM-BAT-002
+#[test]
+fn a_computers_defending_hero_with_the_better_tactics_splits_its_army_for_good() {
+    let rules = split_rules(7);
+    let computer = ([0, 1], [true, false]);
+    let game = GameState::new(&rules, &split_setup(&rules, &UNSPLIT, computer), 5).unwrap();
+    let mut open = defended(&rules, &game, Some(&SPLIT));
+    // What the split read: red's stacks and its hero's attack and defence are in blue's
+    // observation of the battle, and so is the better Tactics, blue's phase.
+    let seen = observe(&open, &rules, Viewer::Player(BLUE)).battle.unwrap();
+    let red = game.hero(RED_HERO).unwrap();
+    let shown = seen.heroes[0].unwrap();
+    assert_eq!(
+        (shown.attack, shown.defense),
+        h3_heroes::attack_defense(red, rules.core())
+    );
+    let phase = seen.tactics.unwrap();
+    assert_eq!(phase.side, BattleSide::Defender);
+    let shown: Vec<_> = (seen.stacks.iter())
+        .filter(|stack| stack.side == BattleSide::Attacker)
+        .map(|stack| (stack.creature, stack.count))
+        .collect();
+    assert_eq!(shown, [(IMP, 20)]);
+    // The map's army is the unsplit one until the battle ends; red retreats at its turn, and
+    // blue's hero keeps the split one.
+    let on_map = |game: &GameState| game.adventure().hero(BLUE_HERO).unwrap().army.clone();
+    assert_eq!(on_map(&open), stacks(&UNSPLIT));
+    while open.battle(RED).is_some() {
+        let (owner, _) = to_act(&open);
+        let command = if owner == RED {
+            Command::Retreat
+        } else if open.battle(RED).unwrap().state().tactics().is_some() {
+            Command::EndTactics
+        } else {
+            Command::Defend
+        };
+        let command = GameCommand::Battle(command);
+        apply(
+            &mut open,
+            &rules,
+            Actor::Player(owner),
+            command,
+            &mut NoopSink,
+        )
+        .unwrap();
+    }
+    assert_eq!(on_map(&open), stacks(&SPLIT));
+    // Red's hero's Attack and Defense 20 (its factor 2 over blue's 1): its imps weigh twice, so
+    // two parts of the gogs.
+    let mut setup = split_setup(&rules, &UNSPLIT, computer);
+    setup.heroes[0].details.primary = Some([20, 20, 1, 1]);
+    let game = GameState::new(&rules, &setup, 5).unwrap();
+    let two = [(0, GOG, 50), (1, IMP, 100), (2, GOG, 50)];
+    defended(&rules, &game, Some(&two));
+    // Nothing to split: the army as it stands, in formation.
+    let one = [(3, GOG, 5)];
+    let game = GameState::new(&rules, &split_setup(&rules, &one, computer), 5).unwrap();
+    defended(&rules, &game, Some(&[(0, GOG, 5)]));
+}
+
+/// CPU-ANS-012: no other defender's army changes (`adventure_battle` 0x4AE298 to 0x4AE2AE): blue's
+/// Tactics not above red's, blue human, red a computer (whose own split its policy gives before
+/// the move); a hidden battle (red's Quick Combat) and blue's own tactics flag off change
+/// nothing of it.
+// covers: CPU-ANS-012, GAM-BAT-010, GAM-BAT-017
+#[test]
+fn only_a_computers_better_tactics_against_a_human_splits_the_defender() {
+    let rules = split_rules(7);
+    let game = |levels, human| {
+        GameState::new(&rules, &split_setup(&rules, &UNSPLIT, (levels, human)), 5).unwrap()
+    };
+    let computer = [true, false];
+    for (levels, human) in [
+        ([0, 0], computer),
+        ([1, 1], computer),
+        ([2, 1], computer),
+        ([0, 3], [true, true]),
+        ([0, 3], [false, true]),
+        ([0, 3], [false, false]),
+    ] {
+        defended(&rules, &game(levels, human), None);
+    }
+    defended(&rules, &game([1, 2], computer), Some(&SPLIT));
+    let mut quick = game([0, 1], computer);
+    let setting = GameCommand::QuickCombat { on: true };
+    apply(
+        &mut quick,
+        &rules,
+        Actor::Player(RED),
+        setting,
+        &mut NoopSink,
+    )
+    .unwrap();
+    let hidden = defended(&rules, &quick, Some(&SPLIT));
+    assert!(hidden.battle(RED).unwrap().state().is_hidden());
+    // Blue's flag off in its own turn: the phase denied (GAM-BAT-009), the split made.
+    let mut flagged = game([0, 1], computer);
+    let flag = GameCommand::Manage(Manage::Tactics {
+        hero: BLUE_HERO,
+        on: false,
+    });
+    for (player, command) in [
+        (RED, GameCommand::EndTurn),
+        (BLUE, flag),
+        (BLUE, GameCommand::EndTurn),
+        (GREEN, GameCommand::EndTurn),
+        (RED, attack()),
+    ] {
+        apply(
+            &mut flagged,
+            &rules,
+            Actor::Player(player),
+            command,
+            &mut NoopSink,
+        )
+        .unwrap();
+    }
+    let battle = flagged.battle(RED).unwrap().state();
+    assert_eq!(battle.tactics(), None);
+    let seen = observe(&flagged, &rules, Viewer::Player(BLUE))
+        .battle
+        .unwrap();
+    let gogs = (seen.stacks.iter())
+        .filter(|stack| stack.creature == GOG && stack.count == 25)
+        .count();
+    assert_eq!(gogs, 4);
+}
+
+/// CPU-ANS-012: an army the original's record cannot hold as the engine does fights as it stands:
+/// more creatures than one stack may hold (ADV-ARM-007: the merge would pass the bound), and an
+/// army of other than seven slots.
+// covers: CPU-ANS-012, ADV-ARM-007
+#[test]
+fn a_defending_army_past_a_stacks_bound_or_the_seven_slots_is_not_split() {
+    let computer = ([0, 1], [true, false]);
+    let rules = split_rules(7);
+    let most = rules.adventure().params().max_stack_count();
+    let whole = [(0, GOG, most / 2), (2, GOG, most / 2)];
+    let game = GameState::new(&rules, &split_setup(&rules, &whole, computer), 5).unwrap();
+    // 1 000 000 in seven parts, each the count left over the parts left: the remainder's one stays
+    // in the first slot, which the formation of equal speeds puts last (slot 5).
+    let part = most / 7;
+    let seven = [
+        (0, GOG, part),
+        (1, GOG, part),
+        (2, GOG, part),
+        (3, GOG, part),
+        (4, GOG, part),
+        (5, GOG, part + 1),
+        (6, GOG, part),
+    ];
+    assert_eq!(seven.iter().map(|&(_, _, n)| n).sum::<u32>(), most);
+    defended(&rules, &game, Some(&seven));
+    let past = [(0, GOG, most / 2), (2, GOG, most / 2 + 1)];
+    let game = GameState::new(&rules, &split_setup(&rules, &past, computer), 5).unwrap();
+    defended(&rules, &game, None);
+    let rules = split_rules(3);
+    let game = GameState::new(&rules, &split_setup(&rules, &UNSPLIT, computer), 5).unwrap();
+    defended(&rules, &game, None);
+}
+
 /// [`three_players`] with red's and blue's human flags `human` and Quick Combat settings `quick`
 /// (each player's own command, GAM-BAT-017), after red's attack: whether `BattleStarted` told
 /// the battle hidden, and the game.

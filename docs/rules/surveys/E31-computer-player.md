@@ -1418,6 +1418,21 @@ move would meet it (a siege's visitor after the garrison's merge, TWN-SIE-002: t
 test's facts (0x41E570, 0x41E626 to 0x41E81E) go to the battle's setup for a computer side's hero
 (CPU-ANS-011, GAM-BAT-015), computed from the state at the battle (the record is the memory's).
 
+**The defender's split (E31 increment 7).** Read again with its callers: after the attacker's,
+`adventure_battle` leaves out a human defending player (0x4AE298, the player its caller passed:
+the hero's owner, a siege's the town's, 0x4AB319) and a side without a hero (0x4AE29E: every
+guard, mine, map garrison and town army), then takes a defending hero whose Tactics level (+0xDC)
+is above the attacking hero's (0x4AE2A0 to 0x4AE2AE, signed bytes; no test of the tactics flag or
+of `battle_is_hidden`), against the attacking hero's army as it stands. It writes the hero's own
+record (+0x91: the army each caller passes, a siege's visitor's after `garrison_merge` 0x44B820,
+a garrison hero's own through `town_garrison_army` 0x5C1460), so the battle's slots, the hidden
+battle's copies (0x476200) and the survivors (`rebuild_armies_after_battle` 0x4641F0) are the split
+army's: it stays split. The siege's bonuses come later (`battle_start_setup` 0x463C60). What it
+reads of the attacker (stacks, counts, attack and defence) the battle shows its defender from
+its start, and the better Tactics is its tactics phase, so nothing of it is hidden from the fair
+computer at the battle. Built as a rule of the game's battle start on CPU-ANS-012's split
+(`computer::defending_split`, `GameState::start_battle`): a defender has no command then.
+
 **Quirk candidates** (not flagged; T1b's second look): (a) 0x573B02: the Seer's luck reward is
 valued as a resource of index a (its luck amount, upper bytes unwritten by the loader, 0x5747B8) and
 amount b (never written, `seer_hut_record_init` 0x573580): leftover stack data (what the stack held
@@ -1448,7 +1463,7 @@ matters to the port and the fair variant. The rows go into the owning lanes' inb
 | 5 | The Castle Gate's jump (§1.10): made even when a purchase of building 22 fails (the result not tested); the pathfinder offers it only when the owner's resources cover the gates' cost and `town_can_buy` allows a missing one, an ally's Inferno town included (§4.2), so a failure needs the treasury to change between the plan and the walk | the jump needs the Gate built in both towns | town, adventure |
 | 6 | The patrol (§1.2, §1.3): a placed computer hero with a patrol radius stays inside it, radius 0 never moves | a human's heroes have no patrol | adventure (the map's field kept), ai (the policy honours it) |
 | 7 | `ai_artifact_market_price` 0x524550 (0x524581, §3.5): an artifact at the Black Market or the Artifact Merchants costs trunc(cost / rate) gold, a resource's amount that floored over twice its value | the human's price is rounded half up (`market_buy_artifact_proc` 0x5ED9E0, 0x5EDCCF): the computer pays the same or one unit less (61 % of costs one less), never more | adventure (the Black Market), town (the Merchants) |
-| 8 | `ai_battle_army_split` 0x42DB20 (0x4AE2A0, §3.5): a computer defending hero with the better Tactics merges and splits its army after the battle's sides are set, before the stacks are placed (only in a battle with a human side) | a human defender's army enters as it stands (the attacker's split is a choice: a human splits in the hero screen before attacking) | battle, adventure (`adventure_battle`'s setup) |
+| 8 | `ai_battle_army_split` 0x42DB20 (0x4AE2A0, §3.5): a computer defending hero with the better Tactics merges and splits its army after the battle's sides are set, before the stacks are placed (only in a battle with a human side) | a human defender's army enters as it stands (the attacker's split is a choice: a human splits in the hero screen before attacking) | battle, adventure (`adventure_battle`'s setup); the user (2026-11-30): the adventure AI's, not the battle's; built by the ai lane, `cross-lane` (E31 increment 7, CPU-ANS-012) |
 | 9 | The Town Portal's jump (§1.10, E31 T6c2b's re-read, AI-Q80): `hero_relocate` 0x41D930 with the mana and 300 points (200 at Expert) at least 0, no points, ground or anti-magic test; below Advanced the owner's nearest town on the hero's level (the search's); no guild learning, no transport-goal test | the cast (`hero_relocate_spell` 0x41D360) refuses below 300 (200) points, on Cursed Ground and an anti-magic garrison, goes below Advanced to the team's nearest town on either level, teaches the town's guild and tests goal 10 (TWN-TPT-001 to -003) | town (the ai lane's answer narrowed meanwhile, AI-STUB-43) |
 
 **Choices** (each a human's command; the port issues the command, the lane's tests decide):
@@ -2009,7 +2024,8 @@ lane's) to both. Also told: the meeting of two heroes of one team moving an ally
 artifacts (`visit_hero` 0x4A2800, the adventure lane's meeting command), the trades' rounding to
 compare with the human's screen before the port relies on it (the town lane), the loader's two
 crashes of §5.5 (#54, #60: the adventure lane's reader). The quirk candidates of the simulated
-combat (§5.5 #7 to #9) are the quick battle's too, if the battle lane builds it.
+combat (§5.5 #7 to #9) are the quick battle's too, if the battle lane builds it. Row 8 is built (E31
+increment 7, §3.5).
 
 **A ninth rule** (not in §3.6's table; §1.7): the pathfinder's fog test lets a computer player step
 from an explored tile into an unexplored one while it owns a town, and anywhere while it owns none
@@ -2112,7 +2128,7 @@ naming its epic when the port reaches it (decision 6); "§3.6 r" is a row of §3
 | A placed computer hero's patrol radius | hero order, hero's turn (§1.2, §1.3, §3.6 r6) | partial: the map's field read by `h3-map`; no rule | not placed (adventure, ai) |
 | A battle with no human side not fought (`ai_quick_battle`) | the fight (§2.2, §3.6 r1) | none | not placed (battle, adventure) |
 | A hidden battle past round 30 re-fought by the simulation | the fight (§2.2, §3.6 r2) | BAT-END-004 (`BattleState::hide`), GAM-BAT-016: every battle with no human side hidden (AI-Q66) | E31 T5f1 (`cross-lane`) |
-| A computer defender's split with the better Tactics | battle's split (§3.5, §3.6 r8) | none | not placed (battle, adventure) |
+| A computer defender's split with the better Tactics | battle's split (§3.5, §3.6 r8) | CPU-ANS-012 (`GameState::start_battle`) | E31 increment 7 (`cross-lane`) |
 | The computer's artifact price truncated, not rounded | markets (§3.5, §3.6 r7) | partial: ADV-MKT-007 (the human's price) | not placed (adventure, town) |
 | A map Shipyard's boat bought from afar | the walk (§1.10, §3.6 r3) | ADV-SHY-003 (an own or an ally's Shipyard, no visit) | E08 increment 9 (closed); another player's Shipyard left to compare (§5.3) |
 
@@ -2177,7 +2193,7 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 34 | §3.4 (b) | boat cost counts a Shipyard without asking whether it can be built | 0x431160 | slip | ai | blind 0x431160 | plan only; blind-confirmed at T4d3 (no `town_can_buy`, 0x4312F7 to 0x431315) and built behind AI-QUIRK-1: without it the first town at the tile that makes boats (the marks' test), else the map Shipyards, the walk buying there (the user's, AI-Q57) |
 | 35 | §3.4 (c) | join without room passes no spare army: replaced stack lost | 0x52BC60 | slip | ai | blind 0x52BC60 | answers the human's army_full_dialog; blind-confirmed at T4d2 (no spare passed to 0x42D690): the army dialog lets no stack leave for a garrison or another hero, a human's alike (GAM-DEC-004), both sides alike, nothing to build (the user, AI-Q56) |
 | 36 | §3.5 (a) | Seer's luck reward valued as resource a, amount b: leftover bytes | 0x573B02, 0x5747B8, 0x573580 | fixed | ai | none | the user, AI-Q31: valued as luck in every profile |
-| 37 | §3.5 (b1) | army split's threshold read as i16: wraps above 32 767 | 0x42DDA1 (0x42DB20) | state | battle, adventure (§3.6 row 8) | blind 0x42DDA1 | defender's split; attacker's only a choice; the attacker's half blind-confirmed (movsx word at 0x42DDA1) and built behind AI-QUIRK-1 (E31 T4d2, CPU-ANS-012: without it the threshold whole); the defender's half stays the battle and adventure lanes' rule |
+| 37 | §3.5 (b1) | army split's threshold read as i16: wraps above 32 767 | 0x42DDA1 (0x42DB20) | state | battle, adventure (§3.6 row 8) | blind 0x42DDA1 | defender's split; attacker's only a choice; the attacker's half blind-confirmed (movsx word at 0x42DDA1) and built behind AI-QUIRK-1 (E31 T4d2, CPU-ANS-012: without it the threshold whole); the defender's half built with it on the same routine and flag (E31 increment 7: the split is the adventure AI's, the user, 2026-11-30) |
 | 38 | §3.5 (b2) | the split divides by zero (zero low half, empty enemy army) | 0x42DDA1 | exploit-fix | ai | none |  |
 | 39 | §3.5 (c) | spell-points reward below 0 adds the hero's mana to itself | 0x573CF9 | none | ai | none | unreachable: unsigned amounts |
 | 40 | §4.1 (a) | single-stat weapons, shields 7-11, 13-17 one point below their bonus | 0x63AC7C, 0x434100 | slip | ai | blind 0x63AC7C | blind-confirmed and built behind AI-QUIRK-1 (E31 T4d1b: without it +2 to +6, the list's rows fixed, CPU-ART-001) |
