@@ -169,6 +169,12 @@ pub trait Trace {
     /// left them. Nothing checks what it leaves: the objects may be cut off.
     #[cfg(feature = "lab")]
     fn plan_obstacles(&mut self, _plan: &mut crate::ObstaclePlan<'_>) {}
+    /// Another seed for the steps after `step` (feature `lab`; E30's phase 2): what those steps draw
+    /// changes and all before them stays. None, the stream goes on.
+    #[cfg(feature = "lab")]
+    fn reseed(&mut self, _step: u8) -> Option<u32> {
+        None
+    }
     /// The step after whose end the run stops with [`GenerateError::Stopped`]: none in play (every
     /// step runs); a test stops where its check ends (the corpus tests' time, E14 T6c's inbox).
     /// The objective generator stops in its first try for a step before 6, and for step 6 once a
@@ -430,7 +436,17 @@ impl<'t, T: Trace> Stream<'t, T> {
     /// `step`'s end reported with what it left; the run stops here if the trace asks.
     fn end(&mut self, step: u8, state: StepState<'_>) -> Result<(), GenerateError> {
         self.trace.step_end(step, state);
+        #[cfg(feature = "lab")]
+        self.reseed(step);
         self.stop(step)
+    }
+
+    /// The stream begun again where the trace asks ([`Trace::reseed`]).
+    #[cfg(feature = "lab")]
+    fn reseed(&mut self, step: u8) {
+        if let Some(seed) = self.trace.reseed(step) {
+            self.rand = CrtRand::new(seed);
+        }
     }
 
     /// Stops the run after `step` if the trace asks.
@@ -627,6 +643,8 @@ impl Frame<'_> {
             connected,
         };
         stream.trace.step_end(6, laid.state());
+        #[cfg(feature = "lab")]
+        stream.reseed(6);
         Ok(laid)
     }
 }

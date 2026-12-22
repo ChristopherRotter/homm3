@@ -90,7 +90,17 @@ impl<'a> ObstaclePlan<'a> {
     /// The mark of the cell of index `i` in the map's order; none where nothing may be built: an
     /// object's cell, rock, a pending Border Guard's.
     pub fn mark(&self, i: usize) -> Option<PlanMark> {
-        let c = &self.cells.cells()[i];
+        Self::mark_of(&self.cells.cells()[i])
+    }
+
+    /// The marks step 6's lanes would leave drawn again from `seed` round the objects as placed: no
+    /// zone's walls, nothing joined.
+    pub fn lanes(&self, seed: u32) -> Vec<Option<PlanMark>> {
+        let cells = crate::plan::lanes_again(self.cells, seed);
+        cells.cells().iter().map(Self::mark_of).collect()
+    }
+
+    fn mark_of(c: &crate::cells::Cell) -> Option<PlanMark> {
         let bit = |b| c.tile_data & b != 0;
         if !bit(FREE) || bit(ENTRANCE) || c.land() == u32::from(ROCK) || c.pending_guard & 1 != 0 {
             None

@@ -39,7 +39,7 @@ pub struct Judged {
     blocks: [f64; BLOCKS],
     /// The balance's total and its objectives, in per cent.
     pub balance: f64,
-    aims: [f64; AIMS],
+    pub aims: [f64; AIMS],
 }
 
 impl Judge {
