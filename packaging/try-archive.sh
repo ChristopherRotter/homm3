@@ -127,7 +127,6 @@ begin() {
     grep -q '^bind = "127\.0\.0\.1:0"' "$folder/trial.toml" || fail "$1: no loopback bind to change"
     log=$work/trial.log
     : > "$log"
-    rm -f "$stop"
     server "$folder/trial.toml" > "$log" 2>&1 &
     pid=$!
     for ((i = 0; i < 600; i++)); do
@@ -155,6 +154,7 @@ end() {
     local code=0
     wait "$pid" || code=$?
     pid=
+    rm -f "$stop"
     [ "$code" -eq 0 ] || {
         cat "$log" >&2
         fail "the server stopped with exit code $code"
