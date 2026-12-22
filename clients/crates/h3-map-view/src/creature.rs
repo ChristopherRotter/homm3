@@ -59,11 +59,11 @@ use h3_game::facts::{
     stack_morale,
 };
 use h3_kernel::Handle;
-use h3_protocol::wire::{MoraleLuck, Source};
 use h3_protocol::wire::game::{
     ArmyCommand, ArmyRef, ArmySlot, ArmyStack, Decision, GameCommand, GameManifest,
     GameObservation, HeroFacts, HeroInfo, Manage, StackFacts, TownArmy, TownCommand, UpgradeOffer,
 };
+use h3_protocol::wire::{MoraleLuck, Source};
 use h3_render::Bugs;
 use h3_ui::message::{self, MessageBox, MessageLayout, Outcome, Picture, Style};
 use h3_ui::stats::{
@@ -503,9 +503,15 @@ pub fn of(
                 .and_then(|h| h.facts.as_ref())?;
             let now = facts.stacks.iter().find(|s| s.slot == slot)?;
             let worn = alliance_worn(view, Some(hero));
+            // An ally's visitor's (E24 M7 T9): the town screen's answer's, the town in them; its
+            // details not told.
+            let answered = |hero: u16| {
+                let mut heroes = view.heroes.iter();
+                heroes.any(|h| h.id == hero && h.details.is_none())
+            };
             let now = match whose {
-                Whose::InTown(_, town) => {
-                    let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw()) || capped(facts);
+                Whose::InTown(_, town) if !answered(hero) => {
+                    let spirit = wears(view, hero, SPIRIT_OF_OPPRESSION.raw());
                     in_town(
                         sources,
                         view,
@@ -759,15 +765,6 @@ fn in_town(
         luck: i8::try_from(luck).unwrap_or_default(),
         ..now
     }
-}
-
-/// Whether `facts` hold the Spirit of Oppression's cap (E24 M7 T9: an ally's visitor's, whose worn
-/// artifacts the view does not tell).
-fn capped(facts: &HeroFacts) -> bool {
-    let artifact = SPIRIT_OF_OPPRESSION.raw();
-    let source = Source::Artifact { artifact };
-    (facts.morale_luck.iter())
-        .any(|e| matches!(e, MoraleLuck::MoraleAtMost { source: by, .. } if *by == source))
 }
 
 /// Whether own hero `hero` of `view` wears `artifact` (its details' worn artifacts).

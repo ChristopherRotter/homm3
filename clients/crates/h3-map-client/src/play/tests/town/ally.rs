@@ -1,11 +1,11 @@
-//! Play's town screen with an ally's hero on its bars (E24 M7 T9, design-m7 §7.93 to §7.95): its
-//! hero screen and quick view from its portrait, read-only; the guild's book offered to it for the
+//! Play's town screen with an ally's hero on its bars (E24 M7 T9, design-m7 §7.93 to §7.95): a
+//! visitor's quick view and dialogs, a garrison hero's hero screen, read-only; the guild's book offered to it for the
 //! viewer's gold; a hot seat's human ally's visit's boxes and level-ups in the viewer's turn, a
 //! computer ally's none. On the installation's archives (skipped without them).
 
 use h3_contracts::PlayerId;
 use h3_map_view::town::played;
-use h3_protocol::wire::game::{Artifact, Manage, SkillLevel};
+use h3_protocol::wire::game::{AllySeen, Manage, SkillLevel};
 
 use super::*;
 
@@ -49,34 +49,148 @@ fn answer(s: &mut dyn Session, town: u16) -> [(u16, TownScreen); 1] {
     [(town, s.town_screen(town).unwrap().unwrap().unwrap())]
 }
 
+/// Blue's Castle Elmwood (a guild of level 1), Blue's Cleric with its spell book on its entrance,
+/// Red's hero below it, Red's ally.
+const ALLY_GARRISON: &str = r#"
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [18, 21], map_army = [[0, 10]] },
+    { at = [18, 20], owner = 1, class = 1, map_army = [[0, 20], [4, 6]], map_secondary = [[6, 2], [19, 1]] },
+    { at = [33, 33], owner = 2 },
+]
+towns = [
+    { at = [20, 20], faction = 0, owner = 1, buildings = "fort", name = "Elmwood", bits = [
+        6, 11] },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+"#;
+
+/// A right press at `at` at the host's `now` held (the cursor hidden), then released: what it asked,
+/// laid out.
+fn held(town: &mut Hosted<'_, '_>, now: u64, at: (i32, i32), ask: &str) {
+    let mut pixels =
+        h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+    town.input(&point(at), now);
+    town.input(&Input::Event(Event::Key(Key::RightButton), None), now);
+    assert!(town.hides_cursor(), "{ask}");
+    town.draw(&mut pixels).unwrap();
+    town.input(
+        &Input::Event(Event::KeyUp(Key::RightButton), None),
+        now + 50,
+    );
+    let lines = town.report();
+    assert!(told(&lines, ask), "{lines:?}");
+    assert!(!told(&lines, "not laid out"), "{lines:?}");
+}
+
 #[test]
-fn an_ally_s_portrait_opens_its_hero_screen_which_changes_nothing() {
-    // `castle-ally`'s Ashford: Blue's Knight's portrait selected and clicked again: its hero screen
-    // as the engine tells it with the town's facts (its skills, artifacts, army), every change
-    // disabled (a stack's press, the formation's button): no command; its quick view and its
-    // stack's dialog held.
+fn an_ally_s_visitor_s_portrait_opens_nothing_its_quick_view_and_dialogs_are_held() {
+    // `castle-ally`'s Ashford, Blue's Knight its visitor (recorded, `ally-hero`): its portrait and
+    // its stack clicked twice each are only selected (0x5C7A83, 0x5C7B55: the bar's owner not the
+    // player); the right button holds its quick view and its stack's dialog.
     with_town(CASTLE_ALLY, "ally-hero", |drawn, viewed| {
         let town = open_first(drawn, viewed);
         let hero = blue(viewed);
         let screens = answer(viewed, town);
         let told_hero = screens[0].1.allies[0].clone();
         assert_eq!((told_hero.hero, screens[0].1.allies.len()), (hero, 1));
-        let skill = |skill, level| SkillLevel { skill, level };
-        assert_eq!(told_hero.skills, [skill(6, 2), skill(19, 1)]);
-        let worn: Vec<Artifact> = told_hero.worn.iter().flatten().copied().collect();
-        assert!(worn.iter().any(|a| a.artifact == 19), "{worn:?}");
         assert_eq!(told_hero.army.len(), 2);
+        assert!(matches!(
+            told_hero.seen,
+            AllySeen::Visitor { book: true, ref stacks } if stacks.len() == 2
+        ));
         let (chain, kit, halls) = drawn.opened(viewed, &screens);
         assert_eq!(chain.item.heroes, [None, Some(hero)]);
         let given = (viewed, drawn.fixed(&halls));
         let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
         town.tick(400);
-        click(&mut town, 500, PORTRAIT);
-        click(&mut town, 600, PORTRAIT);
+        for (now, at) in [
+            (500, PORTRAIT),
+            (600, PORTRAIT),
+            (700, (334, 515)),
+            (800, (334, 515)),
+        ] {
+            click(&mut town, now, at);
+        }
+        let lines = town.report();
+        assert!(
+            lines.iter().all(|l| l.contains("town 0's screen")),
+            "{lines:?}"
+        );
+        held(&mut town, 1_000, PORTRAIT, "Quick(Lower)");
+        held(&mut town, 1_100, (334, 515), "Held((Lower, 0))");
+    });
+}
+
+#[test]
+fn an_ally_s_garrison_hero_s_portrait_opens_its_hero_screen_which_changes_nothing() {
+    // A hot seat: Blue's Cleric into its Elmwood's garrison in Blue's turn, then Red's hero onto its
+    // entrance: the upper portrait (0x5C797E tests no owner) opens Blue's hero's screen as the
+    // engine tells it with the town's facts, every change disabled (a stack's press, Tight): no
+    // command; its Spell Book, its quick view and its stack's dialog.
+    with_drawn(ALLY_GARRISON, "ally-garrison", |drawn, file| {
+        let [red, blue] = [0, 1].map(PlayerId::new);
+        let duration = (4, hot_seat::UNLIMITED);
+        let game = begin(&file.0, Some(&[0, 1]), duration, drawn.rules).unwrap();
+        let mut hot = HotSeat::start(&game, drawn.rules).unwrap();
+        let enter = GameCommand::Town {
+            command: TownCommand::Heroes {
+                town: 0,
+                change: TownHeroChange::Enter {},
+            },
+        };
+        for (player, command) in [
+            (red, GameCommand::EndTurn {}),
+            (blue, enter),
+            (blue, GameCommand::EndTurn {}),
+        ] {
+            assert_eq!(hot.play(player, command).unwrap(), None);
+        }
+        let mut kept = Kept::default();
+        let mut viewed = red_view(&mut hot, (&file.0, drawn.rules), &mut kept);
+        let view = viewed.view().unwrap();
+        let visitor = view.adventure.heroes.iter().find(|h| h.owner == 0).unwrap();
+        let (visitor, mut entrance) = (visitor.id, visitor.pos);
+        entrance.y -= 1;
+        assert_eq!(viewed.walk(0, visitor, vec![entrance]).unwrap(), None);
+        let screens = answer(&mut viewed, 0);
+        let told_hero = &screens[0].1.allies[0];
+        let AllySeen::Held { skills, worn, .. } = &told_hero.seen else {
+            panic!("{told_hero:?}");
+        };
+        let skill = |skill, level| SkillLevel { skill, level };
+        assert_eq!(skills, &[skill(6, 2), skill(19, 1)]);
+        assert!(worn[17].is_some());
+        let hero = told_hero.hero;
+        let object = (drawn.map.objects.iter())
+            .position(|o| (o.anchor.x, o.anchor.y) == (20, 20))
+            .unwrap();
+        let opened = TownOpened::Entered(object);
+        let view = viewed.view().unwrap();
+        let facts = Facts::of(&view, opened, &drawn.sources(&screens), 0).unwrap();
+        assert_eq!(facts.heroes, [Some(hero), Some(visitor)]);
+        let mut kit = Kit::new(
+            drawn.town.clone(),
+            (drawn.layout, drawn.tables, drawn.texts),
+            drawn.archives,
+        )
+        .unwrap();
+        let halls = Halls::of(&facts, drawn.rules, &mut kit).unwrap();
+        let chain = Chain::new(facts);
+        let given = (&mut viewed as &mut dyn Session, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let portrait = (270, 419);
+        click(&mut town, 500, portrait);
+        click(&mut town, 600, portrait);
         let lines = town.report();
         let opened = format!("the hero screen of hero {hero} opened");
         assert!(told(&lines, &opened), "{lines:?}");
-        // Its first stack, then its third slot; Tight; its worn artifact: nothing sent.
+        // Its first stack, then its third slot; Tight: nothing sent.
         for (now, at) in [(700, (108, 524)), (740, (240, 524)), (780, (572, 542))] {
             click(&mut town, now, at);
         }
@@ -85,34 +199,17 @@ fn an_ally_s_portrait_opens_its_hero_screen_which_changes_nothing() {
             !told(&lines, "taken") && !told(&lines, "refused"),
             "{lines:?}"
         );
-        let mut pixels =
-            h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
-        town.draw(&mut pixels).unwrap();
-        // A stack held: its creature dialog.
-        town.input(&point((108, 524)), 800);
-        town.input(&Input::Event(Event::Key(Key::RightButton), None), 800);
-        assert!(town.hides_cursor());
-        town.draw(&mut pixels).unwrap();
-        town.input(&Input::Event(Event::KeyUp(Key::RightButton), None), 850);
-        key(&mut town, 900, Key::Escape);
+        held(&mut town, 800, (108, 524), "");
+        // Its Spell Book: the engine's spells of it.
+        click(&mut town, 900, (631, 332));
+        let lines = town.report();
+        assert!(told(&lines, "spell book opened"), "{lines:?}");
+        key(&mut town, 950, Key::Escape);
+        key(&mut town, 1_000, Key::Escape);
         let lines = town.report();
         assert!(told(&lines, "the hero screen closed"), "{lines:?}");
-        // On the bars: its quick view and its stack's dialog held.
-        for (now, at, ask) in [
-            (1_000, PORTRAIT, "Quick(Lower)"),
-            (1_100, (334, 515), "Held((Lower, 0))"),
-        ] {
-            town.input(&point(at), now);
-            town.input(&Input::Event(Event::Key(Key::RightButton), None), now);
-            assert!(town.hides_cursor(), "{ask}");
-            town.input(
-                &Input::Event(Event::KeyUp(Key::RightButton), None),
-                now + 50,
-            );
-            let lines = town.report();
-            assert!(told(&lines, ask), "{lines:?}");
-            assert!(!told(&lines, "not laid out"), "{lines:?}");
-        }
+        held(&mut town, 1_100, portrait, "Quick(Upper)");
+        held(&mut town, 1_200, (334, 419), "Held((Upper, 0))");
     });
 }
 
@@ -144,7 +241,8 @@ fn the_guild_offers_the_book_to_an_ally_s_visitor_for_the_viewer_s_gold() {
         let town = open_first(drawn, viewed);
         let hero = blue(viewed);
         let view = viewed.view().unwrap();
-        let (_, early) = played::guild(&view, (town, [None, Some(hero)]), drawn.rules, 0).unwrap();
+        let asked = (town, [None, Some(hero)], &[][..]);
+        let (_, early) = played::guild(&view, asked, drawn.rules, 0).unwrap();
         assert_eq!(early, None);
         let gold = |s: &dyn Session| s.view().unwrap().treasury[6];
         let before = gold(viewed);
@@ -174,11 +272,10 @@ fn the_guild_offers_the_book_to_an_ally_s_visitor_for_the_viewer_s_gold() {
         drop(hosted);
         assert_eq!(gold(viewed), before - 500);
         let now = answer(viewed, town);
-        let ally = &now[0].1.allies[0];
-        assert!(ally.worn[17].is_some(), "{:?}", ally.worn);
-        // Its spells are the engine's for Red too, as its hero screen's Spell Book shows them.
-        let book = viewed.book(hero).unwrap().unwrap().unwrap();
-        assert!(!book.is_empty());
+        let seen = &now[0].1.allies[0].seen;
+        assert!(matches!(seen, AllySeen::Visitor { book: false, .. }));
+        // Its own book stays its player's: its hero screen does not open for Red.
+        assert_eq!(viewed.book(hero).unwrap(), Some(None));
     });
 }
 

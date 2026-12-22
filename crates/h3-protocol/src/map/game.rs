@@ -42,7 +42,7 @@ use h3_kernel::handle::Handle;
 
 use crate::wire::WireU64;
 use crate::wire::game::{
-    Adventure, AdventureReveal, AllyHero, AllyScreen, AltarItem, AltarStack, AltarWindow, Amount,
+    Adventure, AdventureReveal, AllyHero, AllySeen, AltarItem, AltarStack, AltarWindow, Amount,
     ArmyStack, ArmyTold, Artifact, ArtifactSale, Boat, Bonuses, Choice, ChoiceKind, Conditions,
     CreatureCount, Decision, Defeat, DefeatReason, DetailsTold, EndReason, Formation,
     GameObservation, GameResult, GameReveal, Garrison, GarrisonHero, GarrisonStack, Goal, GoalKind,
@@ -1179,20 +1179,21 @@ fn hero_facts(f: &EngineFacts) -> HeroFacts {
             .iter()
             .filter_map(super::morale_luck)
             .collect(),
-        stacks: f
-            .stacks
-            .iter()
-            .map(|s| StackFacts {
-                slot: s.slot,
-                attack: s.attack,
-                defense: s.defense,
-                damage: s.damage,
-                health: s.health,
-                speed: s.speed,
-                morale: s.morale,
-                luck: s.luck,
-            })
-            .collect(),
+        stacks: f.stacks.iter().map(stack_facts).collect(),
+    }
+}
+
+/// A stack's facts on the wire (protocol v108).
+const fn stack_facts(s: &h3_game::StackFacts) -> StackFacts {
+    StackFacts {
+        slot: s.slot,
+        attack: s.attack,
+        defense: s.defense,
+        damage: s.damage,
+        health: s.health,
+        speed: s.speed,
+        morale: s.morale,
+        luck: s.luck,
     }
 }
 
@@ -1267,40 +1268,48 @@ fn hero_details(d: &EngineDetails) -> HeroDetails {
 }
 
 /// An ally's hero at a town on the wire ([`AllyHero`], v160; E24 M7 T9, TWN-VEW-009): the engine's
-/// [`h3_game::AllyHeroView`].
+/// [`h3_game::AllyHeroView`], a garrison hero's details but what its hero screen does not show (the
+/// levels last offered, the base primary skills, the spells).
 pub(super) fn ally_hero(view: &h3_game::AllyHeroView) -> AllyHero {
     AllyHero {
         hero: view.id.raw(),
         hero_type: view.hero_type.raw(),
-        facts: hero_facts(&view.facts),
-        alliance: view.alliance,
         army: view.army.iter().copied().map(army_stack).collect(),
-        book: view.book,
-        screen: view.screen.as_ref().map(ally_screen),
-    }
-}
-
-/// What an ally's garrison hero's screen shows on the wire ([`AllyScreen`]): its details but what
-/// the screen does not show (the levels last offered, the base primary skills, the spells).
-fn ally_screen(view: &h3_game::AllyScreenView) -> AllyScreen {
-    let HeroDetails {
-        level,
-        experience,
-        skills,
-        worn,
-        backpack,
-        mana,
-        ..
-    } = hero_details(&view.details);
-    AllyScreen {
-        level,
-        experience,
-        skills,
-        worn,
-        backpack,
-        mana,
-        formation: formation_of(view.formation),
-        tactics: view.tactics,
+        seen: match &view.seen {
+            h3_game::AllySeen::Visitor { stacks, book } => AllySeen::Visitor {
+                stacks: stacks.iter().map(stack_facts).collect(),
+                book: *book,
+            },
+            h3_game::AllySeen::Held {
+                details,
+                facts,
+                alliance,
+                formation,
+                tactics,
+            } => {
+                let HeroDetails {
+                    level,
+                    experience,
+                    skills,
+                    worn,
+                    backpack,
+                    mana,
+                    ..
+                } = hero_details(details);
+                AllySeen::Held {
+                    level,
+                    experience,
+                    skills,
+                    worn,
+                    backpack,
+                    mana,
+                    facts: hero_facts(facts),
+                    alliance: *alliance,
+                    formation: formation_of(*formation),
+                    tactics: *tactics,
+                }
+            }
+        },
     }
 }
 

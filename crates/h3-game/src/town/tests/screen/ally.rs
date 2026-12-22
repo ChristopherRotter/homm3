@@ -12,7 +12,7 @@ use h3_adventure::{ArmyCommand, ArmyRef, ArmySlot};
 use h3_content::Formation;
 
 use super::*;
-use crate::{Actor, AllyHeroView, HeroArtifactsSetup, Manage, Viewer, observe};
+use crate::{Actor, AllyHeroView, AllySeen, HeroArtifactsSetup, Manage, Viewer, observe};
 
 /// The allies' heroes `player`'s screen of `town` tells; asking changes nothing.
 fn told(
@@ -26,23 +26,41 @@ fn told(
     screen.map_or_else(Vec::new, |screen| screen.allies)
 }
 
-/// `hero` told is what `owner`'s own view shows of it, on the map or in the garrison.
-fn whole((rules, game): (&GameRuleset, &GameState), hero: &AllyHeroView, owner: PlayerId) {
+/// `hero` told is what `owner`'s own view shows of it, on the map or in the garrison; whether it is
+/// a visitor offered a book, none a garrison hero.
+fn seen(
+    (rules, game): (&GameRuleset, &GameState),
+    hero: &AllyHeroView,
+    owner: PlayerId,
+) -> Option<bool> {
     let view = observe(game, rules, Viewer::Player(owner));
     let own = view.heroes.iter().find(|info| info.id == hero.id).unwrap();
-    assert_eq!(own.facts.as_ref(), Some(&hero.facts));
     let adventure = game.adventure();
     let held = adventure.town_heroes().iter().map(|(_, on)| on);
     let on = (adventure.heroes().iter().chain(held))
         .find(|on| on.id == hero.id)
         .unwrap();
     assert_eq!((on.owner, &on.army), (owner, &hero.army));
-    if let Some(screen) = &hero.screen {
-        assert_eq!(own.details.as_ref(), Some(&screen.details));
-        assert_eq!(
-            (screen.formation, screen.tactics),
-            (on.formation, on.tactics)
-        );
+    assert_eq!(own.hero_type, hero.hero_type);
+    match &hero.seen {
+        AllySeen::Held {
+            details,
+            facts,
+            alliance,
+            formation,
+            tactics,
+        } => {
+            assert_eq!(own.details.as_ref(), Some(details));
+            assert_eq!(own.facts.as_ref(), Some(facts));
+            assert_eq!((*formation, *tactics), (on.formation, on.tactics));
+            assert!(!alliance);
+            None
+        }
+        AllySeen::Visitor { stacks, book } => {
+            // The tests' towns give no morale and no luck: the owner's own numbers.
+            assert_eq!(Some(stacks), own.facts.as_ref().map(|facts| &facts.stacks));
+            Some(*book)
+        }
     }
 }
 
@@ -60,10 +78,9 @@ fn an_ally_s_visitor_is_told_to_the_town_s_owner_alone_while_it_stands_there() {
     let mut game = visited(&rules, true);
     let allies = told((&rules, &game), RED, T0);
     assert_eq!(allies.iter().map(|a| a.id).collect::<Vec<_>>(), [BLUE_HERO]);
-    whole((&rules, &game), &allies[0], BLUE);
-    // Its facts and army alone: its portrait opens no hero screen for red, so neither its details
-    // nor its book; it wears a book, so the guild offers none.
-    assert!(allies[0].screen.is_none() && !allies[0].book && !allies[0].alliance);
+    // Its army and its stacks' numbers alone: its portrait opens no hero screen for red, so neither
+    // its details nor its book; it wears a book, so the guild offers none.
+    assert_eq!(seen((&rules, &game), &allies[0], BLUE), Some(false));
     let open = town_command(TownCommand::Open { town: T0 });
     run(&rules, &mut game, RED, open).unwrap();
     let book = game.book_spells(&rules, BLUE, BLUE_HERO);
@@ -97,7 +114,10 @@ fn an_ally_s_visitor_without_a_book_is_told_so_where_the_guild_stands() {
             backpack: Vec::new(),
         });
         let mut game = game(&rules, &setup);
-        let offered = |game: &GameState| told((&rules, game), RED, T0)[0].book;
+        let offered = |game: &GameState| {
+            let hero = &told((&rules, game), RED, T0)[0];
+            seen((&rules, game), hero, BLUE).unwrap()
+        };
         assert_eq!(offered(&game), guild);
         game.set_resource(RED, h3_content::ResourceId::from_raw(0), 0);
         assert_eq!(offered(&game), guild);
@@ -122,18 +142,15 @@ fn an_ally_s_town_tells_its_garrison_hero_whole_at_the_visit_and_its_owner_the_v
     visit_under_garrison(&rules, &mut game);
     let allies = told((&rules, &game), RED, T1);
     assert_eq!(allies.iter().map(|a| a.id).collect::<Vec<_>>(), [BLUE_HERO]);
-    whole((&rules, &game), &allies[0], BLUE);
-    // Its hero screen opens from its portrait: its details and its book, never the guild's offer
-    // (an ally's town sells its visitor nothing).
-    assert!(allies[0].screen.is_some() && !allies[0].book);
+    // Its hero screen opens from its portrait: its details and its book.
+    assert_eq!(seen((&rules, &game), &allies[0], BLUE), None);
     let book = game.book_spells(&rules, RED, BLUE_HERO);
     assert!(book.as_ref().is_some_and(|book| !book.is_empty()));
     assert_eq!(book, game.book_spells(&rules, BLUE, BLUE_HERO));
     // The owner's screen: its garrison hero its own, red's the ally's told as a visitor.
     let owner = told((&rules, &game), BLUE, T1);
     assert_eq!(owner.iter().map(|a| a.id).collect::<Vec<_>>(), [RED_HERO]);
-    whole((&rules, &game), &owner[0], RED);
-    assert!(owner[0].screen.is_none());
+    assert_eq!(seen((&rules, &game), &owner[0], RED), Some(false));
     assert_eq!(game.book_spells(&rules, BLUE, RED_HERO), None);
     // The visit over, no hero of the town's is told to red.
     step(&rules, &mut game, BESIDE_T1);

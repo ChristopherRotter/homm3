@@ -1512,26 +1512,16 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                         artifact_sales: vec![],
                     }),
                     // v160 (E24 M7 T9): an ally's garrison hero there and its visitor.
-                    allies: [true, false]
-                        .map(|held| game::AllyHero {
+                    allies: vec![
+                        game::AllyHero {
                             hero: 4,
                             hero_type: 17,
-                            facts: game::HeroFacts {
-                                primary: [2, 3, 1, 2],
-                                morale: 1,
-                                luck: 0,
-                                mana_max: 20,
-                                morale_luck: vec![],
-                                stacks: vec![],
-                            },
-                            alliance: held,
                             army: vec![game::ArmyStack {
                                 slot: 2,
                                 creature: 12,
                                 count: 6,
                             }],
-                            book: !held,
-                            screen: held.then(|| game::AllyScreen {
+                            seen: game::AllySeen::Held {
                                 level: 2,
                                 experience: 1_100,
                                 skills: vec![game::SkillLevel { skill: 7, level: 1 }],
@@ -1547,11 +1537,38 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                                     spell: Some(15),
                                 }],
                                 mana: 12,
+                                facts: game::HeroFacts {
+                                    primary: [2, 3, 1, 2],
+                                    morale: 1,
+                                    luck: 0,
+                                    mana_max: 20,
+                                    morale_luck: vec![],
+                                    stacks: vec![],
+                                },
+                                alliance: true,
                                 formation: game::Formation::Tight,
                                 tactics: true,
-                            }),
-                        })
-                        .to_vec(),
+                            },
+                        },
+                        game::AllyHero {
+                            hero: 5,
+                            hero_type: 18,
+                            army: vec![],
+                            seen: game::AllySeen::Visitor {
+                                stacks: vec![game::StackFacts {
+                                    slot: 2,
+                                    attack: 9,
+                                    defense: 8,
+                                    damage: [2, 3],
+                                    health: 10,
+                                    speed: 5,
+                                    morale: 1,
+                                    luck: -1,
+                                }],
+                                book: true,
+                            },
+                        },
+                    ],
                 }),
             },
         },

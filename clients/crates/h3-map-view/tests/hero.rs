@@ -26,7 +26,11 @@ use h3_map_view::split::Shared;
 use h3_map_view::town::played;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
-use h3_protocol::wire::game::{AllyHero, AllyScreen, ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation, GameCommand, GameManifest, GameObservation, GarrisonHero, GarrisonStack, HeroLook, HeroQuickView, Loss, Manage, MapIdentity, OwnLook, QuickFacts};
+use h3_protocol::wire::game::{
+    AllyHero, AllySeen, ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation,
+    GameCommand, GameManifest, GameObservation, GarrisonHero, GarrisonStack, HeroLook,
+    HeroQuickView, Loss, Manage, MapIdentity, OwnLook, QuickFacts,
+};
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message::{self, MessageBox, Style};
@@ -511,20 +515,19 @@ fn told(view: &GameObservation, hero: u16, (id, ty): (u16, u16)) -> AllyHero {
     AllyHero {
         hero: id,
         hero_type: ty,
-        facts: info.facts.clone().unwrap(),
-        alliance: false,
         army: on.own.clone().unwrap().army,
-        book: false,
-        screen: Some(AllyScreen {
+        seen: AllySeen::Held {
             level: details.level,
             experience: details.experience,
             skills: details.skills,
             worn: details.worn,
             backpack: details.backpack,
             mana: details.mana,
+            facts: info.facts.clone().unwrap(),
+            alliance: false,
             formation: Formation::Tight,
             tactics: true,
-        }),
+        },
     }
 }
 
@@ -574,8 +577,12 @@ fn an_ally_s_garrison_hero_a_town_tells_shows_its_screen_a_visitor_none() {
     assert_eq!(held.status.army[0].map(|s| s.count), Some(12));
     // The visitor: the quick view its own tells (a Disguise's stacks), its points there; no
     // screen, whatever its facts.
+    let primary = [3, 1, 2, 200];
     let visitor = AllyHero {
-        screen: None,
+        seen: AllySeen::Visitor {
+            stacks: Vec::new(),
+            book: true,
+        },
         ..ally_hero
     };
     let mut visited = view.clone();
@@ -588,10 +595,10 @@ fn an_ally_s_garrison_hero_a_town_tells_shows_its_screen_a_visitor_none() {
             count: Some(0),
         }],
         facts: Some(QuickFacts {
-            primary: visitor.facts.primary,
+            primary,
             mana: 7,
-            morale: 0,
-            luck: 0,
+            morale: 5,
+            luck: -4,
         }),
         army: None,
     });
@@ -599,7 +606,8 @@ fn an_ally_s_garrison_hero_a_town_tells_shows_its_screen_a_visitor_none() {
     assert_eq!(screen_of(&visited, &manifest, ally), None);
     let seen = quick(&visited).unwrap();
     assert_eq!((seen.owner, seen.mana), (1, 7));
-    assert_eq!(seen.status.skills, held.status.skills);
+    let shown = (seen.status.skills, seen.status.morale, seen.status.luck);
+    assert_eq!(shown, ([3, 1, 2, i8::MAX], 3, -3));
     let stacks: Vec<i32> = (seen.status.army.iter().flatten())
         .map(|s| s.count)
         .collect();

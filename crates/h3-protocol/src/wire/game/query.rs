@@ -30,7 +30,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Amount, ArmyStack, Artifact, ArtifactSale, CastReject, Formation, HeroFacts, Pos, SkillLevel,
-    StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
+    StackFacts, StockEntry, TemplatePicture, ThievesGuild, TilePicture, TownArmy,
 };
 use crate::wire::{Query, Target, WireU64};
 
@@ -72,7 +72,7 @@ pub enum GameQuery {
     /// The spells in the book of the player's hero `hero`, each at its mastery and cost on the
     /// ground under the hero (`h3_game::GameState::book_spells`; GAM-SPL-002, v135): asked as the
     /// book opens on the map (E24 M6 T5b), at any time; since v160 also of an ally's garrison
-    /// hero whose screen its town's visit opens ([`AllyScreen`], TWN-VEW-009).
+    /// hero whose screen its town's visit opens ([`AllySeen::Held`], TWN-VEW-009).
     Book {
         /// The hero.
         hero: u16,
@@ -648,42 +648,50 @@ pub struct AllyHero {
     pub hero: u16,
     /// Its hero type, by handle.
     pub hero_type: u16,
-    /// Its facts as its owner has them (GAM-HER-004): its stacks' dialogs'.
-    pub facts: HeroFacts,
-    /// Whether its owner's Angelic Alliance joins its army's factions.
-    pub alliance: bool,
     /// Its army by slot.
     pub army: Vec<ArmyStack>,
-    /// Whether the town's Mage Guild offers it a spell book for the player's gold (TWN-GLD-007):
-    /// the visitor of the player's own town without one.
-    pub book: bool,
-    /// What its hero screen shows beside: an ally's garrison hero's; none for a visitor, whose
-    /// portrait opens none.
-    pub screen: Option<AllyScreen>,
+    /// What shows of it by its bar.
+    pub seen: AllySeen,
 }
 
-/// What the hero screen of an ally's garrison hero shows beside its facts and army (v160;
-/// `h3_game::AllyScreenView`): neither its base primary skills, the levels last offered nor its
-/// spells (its book is [`GameQuery::Book`]'s).
+/// What a town's screen shows of an ally's hero beside its army, by its bar (v160;
+/// `h3_game::AllySeen`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct AllyScreen {
-    /// Its level.
-    pub level: u8,
-    /// Its experience points.
-    pub experience: u32,
-    /// Its secondary skills with their levels, in display order.
-    pub skills: Vec<SkillLevel>,
-    /// Its worn artifacts by position, one entry per position of the ruleset's slots.
-    pub worn: Vec<Option<Artifact>>,
-    /// Its backpack's artifacts, in backpack order.
-    pub backpack: Vec<Artifact>,
-    /// Its spell points.
-    pub mana: u16,
-    /// Its battle formation.
-    pub formation: Formation,
-    /// Its tactics flag.
-    pub tactics: bool,
+pub enum AllySeen {
+    /// The visitor of the player's own town, whose portrait opens no hero screen.
+    Visitor {
+        /// Each stack's numbers with the hero and the town: its dialog's.
+        stacks: Vec<StackFacts>,
+        /// Whether the town's Mage Guild offers it a spell book for the player's gold
+        /// (TWN-GLD-007).
+        book: bool,
+    },
+    /// The garrison hero of the ally's town that a hero of the player's visits, whose portrait
+    /// opens its hero screen: what that shows, so neither its base primary skills, the levels last
+    /// offered nor its spells (its book is [`GameQuery::Book`]'s).
+    Held {
+        /// Its level.
+        level: u8,
+        /// Its experience points.
+        experience: u32,
+        /// Its secondary skills with their levels, in display order.
+        skills: Vec<SkillLevel>,
+        /// Its worn artifacts by position, one entry per position of the ruleset's slots.
+        worn: Vec<Option<Artifact>>,
+        /// Its backpack's artifacts, in backpack order.
+        backpack: Vec<Artifact>,
+        /// Its spell points.
+        mana: u16,
+        /// Its facts as its owner has them (GAM-HER-004).
+        facts: HeroFacts,
+        /// Whether its owner's Angelic Alliance joins its army's factions.
+        alliance: bool,
+        /// Its battle formation.
+        formation: Formation,
+        /// Its tactics flag.
+        tactics: bool,
+    },
 }
 
 /// A town's Artifact Merchants for the player's hero there (`h3_game::MerchantsView`; MCL-Q315

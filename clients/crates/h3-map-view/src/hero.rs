@@ -766,16 +766,19 @@ fn quick_of(
     // Another player's hero on the map (E24 M7 T9: an ally's on a town's bars) as its own quick
     // view tells it: its stacks, a Disguise's too (`hero_displayed_army` 0x52EAD0), and points.
     let seen = info.quick.as_ref();
-    let shown = info.facts.as_ref().map_or_else(
-        || HeroShown {
-            skills: info.details.as_ref().map_or([0; 4], |d| {
-                d.primary.map(|v| i8::try_from(v).unwrap_or(i8::MAX))
-            }),
-            morale: 0,
-            luck: 0,
-        },
-        HeroShown::of,
-    );
+    let told = seen.and_then(|quick| quick.facts).map(|facts| HeroShown {
+        skills: facts.primary.map(|v| i8::try_from(v).unwrap_or(i8::MAX)),
+        morale: facts.morale.clamp(-3, 3),
+        luck: facts.luck.clamp(-3, 3),
+    });
+    let own = info.facts.as_ref().map(HeroShown::of);
+    let shown = told.or(own).unwrap_or_else(|| HeroShown {
+        skills: info.details.as_ref().map_or([0; 4], |d| {
+            d.primary.map(|v| i8::try_from(v).unwrap_or(i8::MAX))
+        }),
+        morale: 0,
+        luck: 0,
+    });
     let own = map_hero.own.iter().flat_map(|o| &o.army);
     let own = own.map(|s| (usize::from(s.slot), s.creature, s.count));
     let told = (0..).zip(seen.iter().flat_map(|quick| &quick.stacks));

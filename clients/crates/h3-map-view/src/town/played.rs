@@ -50,9 +50,9 @@ use alloc::vec::Vec;
 use h3_content::{ArtifactTypeId, FactionId, HeroEffect};
 use h3_game::GameRuleset;
 use h3_protocol::wire::game::{
-    AllyHero, Amount, ArmyStack, Bonuses, DaySpells, Formation, GameObservation, GarrisonHero, HeroDetails,
-    HeroInfo, Hire, HireCreature, HireSeen, HireTarget, MapHero, OfferLevels, OwnMapHero, Town,
-    TownBuildings, TownOffer, TownScreen,
+    AllyHero, AllySeen, Amount, ArmyStack, Bonuses, DaySpells, Formation, GameObservation,
+    GarrisonHero, HeroDetails, HeroFacts, HeroInfo, Hire, HireCreature, HireSeen, HireTarget,
+    MapHero, OfferLevels, OwnMapHero, Town, TownBuildings, TownOffer, TownScreen,
 };
 use h3_towns::{BuildingId, BuildingSet, GrowthInputs, RecruitSource, Summoned, TownRecord};
 use h3_ui::text::{Args, Catalogue};
@@ -339,7 +339,10 @@ pub fn book_offer(
         .find(|h| h.id == buyer)
         .and_then(|h| h.details.as_ref());
     let bookless = details.is_some_and(|details| !wears_book(details, rules));
-    if !told_ally(screens, id, buyer).map_or(bookless, |ally| ally.book) {
+    let told = told_ally(screens, id, buyer);
+    if !told.map_or(bookless, |ally| {
+        matches!(ally.seen, AllySeen::Visitor { book: true, .. })
+    }) {
         return None;
     }
     let price = rules
@@ -829,7 +832,7 @@ pub fn heroes(
     let allied = || {
         (screens.iter().filter(|(town, _)| *town == listed.town))
             .flat_map(|(_, screen)| &screen.allies)
-            .find(|ally| ally.screen.is_some())
+            .find(|ally| matches!(ally.seen, AllySeen::Held { .. }))
             .map(|ally| ally.hero)
     };
     [own.map(|g| g.id).or_else(allied), visitor]
@@ -843,10 +846,9 @@ fn on_map(observation: &GameObservation, hero: u16) -> Option<usize> {
 
 /// `observation` as the town screen reads its bars' heroes (E24 M7 T9, design-m7 §7.93): with the
 /// ally's heroes that the towns' answers `screens` tell (`TownScreen::allies`, TWN-VEW-009) laid
-/// in as the viewer's own are shown, each its facts and army, a garrison hero its details,
-/// formation and tactics flag too (its screen opens); the garrison hero among the garrison heroes
-/// of its town, whose owner is its. Itself without one. A copy for the screen alone, never kept:
-/// the answers are its last ask's.
+/// in as the viewer's own are shown: a garrison hero whole, among the garrison heroes of its town,
+/// whose owner is its; a visitor its army and its stacks' numbers, its details none. Itself without
+/// one. A copy for the screen alone, never kept: the answers are its last ask's.
 #[must_use]
 pub fn with_allies<'v>(
     observation: &'v GameObservation,
@@ -863,6 +865,60 @@ pub fn with_allies<'v>(
 
 /// The ally's hero `ally` at `town` laid into `view` ([`with_allies`]).
 pub fn lay_in(view: &mut GameObservation, town: u16, ally: &AllyHero) {
+    let (details, facts, formation, tactics) = match &ally.seen {
+        // Its dialogs' numbers, the town's morale and luck in them (`creature::of` adds none to a
+        // hero without details); what its quick view shows is the view's own.
+        AllySeen::Visitor { stacks, .. } => (
+            None,
+            HeroFacts {
+                primary: [0; 4],
+                morale: 0,
+                luck: 0,
+                mana_max: 0,
+                morale_luck: Vec::new(),
+                stacks: stacks.clone(),
+            },
+            Formation::Loose,
+            false,
+        ),
+        AllySeen::Held {
+            level,
+            experience,
+            skills,
+            worn,
+            backpack,
+            mana,
+            facts,
+            alliance,
+            formation,
+            tactics,
+        } => {
+            // What no screen shows is told by none: the levels last offered, the base primary
+            // skills (the facts' hold what shows), the spells (the book's own question).
+            let details = HeroDetails {
+                hero_type: ally.hero_type,
+                level: *level,
+                experience: *experience,
+                offered: OfferLevels {
+                    wisdom: 0,
+                    school: 0,
+                },
+                primary: facts.primary,
+                skills: skills.clone(),
+                worn: worn.clone(),
+                backpack: backpack.clone(),
+                spells: Vec::new(),
+                mana: *mana,
+            };
+            let mut facts = facts.clone();
+            // The Alliance's flag beside its hero's effects, where no own hero's facts hold it:
+            // its wearer may be another of the ally's heroes (`creature::of`).
+            if *alliance {
+                facts.morale_luck.push(crate::creature::alliance());
+            }
+            (Some(details), facts, *formation, *tactics)
+        }
+    };
     let at = (view.heroes.iter().position(|h| h.id == ally.hero)).unwrap_or_else(|| {
         view.heroes.push(HeroInfo {
             id: ally.hero,
@@ -874,37 +930,13 @@ pub fn lay_in(view: &mut GameObservation, town: u16, ally: &AllyHero) {
         view.heroes.len() - 1
     });
     let info = &mut view.heroes[at];
-    let mut facts = ally.facts.clone();
-    // The Alliance's flag beside its hero's effects, where no own hero's facts hold it: its
-    // wearer is another of the ally's heroes, or this one (`creature::of`).
-    if ally.alliance {
-        facts.morale_luck.push(crate::creature::alliance());
-    }
-    info.facts = Some(facts);
-    let screen = ally.screen.as_ref();
-    // What no screen shows is told by none: the levels last offered, the base primary skills (the
-    // facts' hold what shows), the spells (the book's own question).
-    info.details = screen.map(|screen| HeroDetails {
-        hero_type: ally.hero_type,
-        level: screen.level,
-        experience: screen.experience,
-        offered: OfferLevels {
-            wisdom: 0,
-            school: 0,
-        },
-        primary: ally.facts.primary,
-        skills: screen.skills.clone(),
-        worn: screen.worn.clone(),
-        backpack: screen.backpack.clone(),
-        spells: Vec::new(),
-        mana: screen.mana,
-    });
+    (info.details, info.facts) = (details, Some(facts));
     let own = OwnMapHero {
         army: ally.army.clone(),
         movement: 0,
         max_movement: 0,
-        formation: screen.map_or(Formation::Loose, |screen| screen.formation),
-        tactics: screen.is_some_and(|screen| screen.tactics),
+        formation,
+        tactics,
         marks: Vec::new(),
         bonuses: Bonuses {
             morale: 0,

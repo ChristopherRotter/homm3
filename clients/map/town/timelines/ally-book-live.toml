@@ -1,4 +1,4 @@
-# The original's town screen at the first frame step of the sequence ally-hero (h3map.py town-frames).
+# The original's town screen at the first frame step of the sequence ally-book (h3map.py town-frames).
 at = 250
 digest = "64c2ab466abd7ea3"
 town = 0

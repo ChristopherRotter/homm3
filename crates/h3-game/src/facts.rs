@@ -357,6 +357,41 @@ fn alliance_of(heroes: &[Parts<'_>]) -> bool {
     (heroes.iter()).any(|h| h.details.is_some_and(wears_alliance))
 }
 
+/// The numbers of the stacks of `on` as the town screen's creature dialogs show them (GAM-HER-004,
+/// TWN-VEW-009; `creature_dialog` 0x4C6C50 with the hero and the town: `stack_base_morale` 0x44AE60,
+/// `stack_base_luck` 0x44B2D0): its facts' ([`hero_facts_of`]) with the town's `given` morale and
+/// luck added to the hero's, under each stack's own rules; none as [`hero_facts_of`].
+// rule: GAM-HER-004, GAM-HER-005, TWN-VEW-009
+pub(crate) fn stacks_in_town(
+    state: &GameState,
+    rules: &GameRuleset,
+    on: &HeroOnMap,
+    given: (i32, i32),
+) -> Option<Vec<StackFacts>> {
+    let spirit = (state.hero(on.id))
+        .is_some_and(|details| wears(rules.core(), details, SPIRIT_OF_OPPRESSION));
+    let factions = alliance_factions(rules);
+    let join = joined(&factions, player_alliance(state, on.owner));
+    let base = base_morale(rules, on.army.iter().map(|s| s.creature), join) + given.0;
+    hero_facts_of(state, rules, on.id).map(|facts| {
+        let base = base + i32::from(facts.morale);
+        let luck = i32::from(facts.luck) + given.1;
+        let numbers = |stack: &ArmyStack, now: &StackFacts| {
+            let morale = stack_morale(rules, stack.creature, base, spirit).clamp(-128, 127);
+            StackFacts {
+                morale: i8::try_from(morale).unwrap_or_default(),
+                luck: i8::try_from(stack_luck(rules, stack.creature, luck)).unwrap_or_default(),
+                ..*now
+            }
+        };
+        // A stack of a creature the battle part lacks has no numbers, as in the facts.
+        let now = |stack: &ArmyStack| facts.stacks.iter().find(|now| now.slot == stack.slot);
+        (on.army.iter())
+            .filter_map(|stack| now(stack).map(|now| numbers(stack, now)))
+            .collect()
+    })
+}
+
 /// Whether any of `player`'s heroes, on the map or in its towns' garrisons, wears the Angelic
 /// Alliance ([`alliance_of`]; TWN-VEW-009: an ally's, told with its hero's facts).
 pub(crate) fn player_alliance(state: &GameState, player: PlayerId) -> bool {
