@@ -12,6 +12,7 @@
 //!
 //! Integers only, every tie broken by an index: what a port would do.
 
+use alloc::collections::BTreeSet;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -213,10 +214,7 @@ impl LabMap<'_> {
                 LabStage::After(step) if step > from => Some(step),
                 _ => None,
             });
-            let mut steps: Vec<u8> = steps.collect();
-            steps.sort_unstable();
-            steps.dedup();
-            steps
+            steps.collect::<BTreeSet<u8>>()
         };
         let make = |one: &mut Self| -> Result<Vec<(u8, Self)>, GenerateError> {
             let mut kept = Vec::new();

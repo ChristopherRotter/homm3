@@ -242,6 +242,16 @@ runs with 4 whole or 4 cheap tries more):
 - *814*'s row 3 shows the cheap tries' limit: 7.7 by the measure, 18.7 by other armies. One guard's count decides when
   both may enter the south. The best with `robust` has 3.5 and 4.0.
 
+### What was checked
+
+- `cargo fmt`, clippy with and without `lab`, `check-arch`, `check-rules`, `check-stubs`, `check-docs`; the tests of `h3-rmg`
+  (367, with and without `lab`) and `h3-pack-rmg` (67, the oracle's corpus among them). `RMG_GENERATOR_VERSION` stays 2, no digest
+  moved. Not run: the coverage, the full verify.
+- The commands behind sections 3 to 6, each with `--players 2 --seeds 5 --from 4 --every 30 --work 0.5 --tries 1
+  --variants drawn+all --tune kinds=0.6,bare=1 --judge ref.txt,scale.txt` where nothing else is said:
+  `--objects "original;own;search=counts:100;search=3:3/counts:100,gate;search=3:3/counts:100,gate,robust;search=3:15/counts:100,gate,robust"`,
+  and `"own;search=counts:30;search=3:1/counts:30,gate"`. The reference and the scale are the bridge's.
+
 ### Agent decisions (change freely)
 
 - The seeds of the tries, a sixth of the guards at a time, 100 cheap tries, the gate's form (a map past it loses to

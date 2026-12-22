@@ -2,6 +2,7 @@
 //! start zones promise averaged over the starts that play, before the towns are placed. It shows
 //! what fairness would cost such a template of its character; nothing of the kind is proposed.
 
+use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use super::made::LabMap;
@@ -31,12 +32,10 @@ impl LabMap<'_> {
             let cell = m.cells.get(x, y, z)?;
             Some(m.zones.get(usize::from(cell.zone_byte()))?.zone)
         };
-        let mut zones: Vec<usize> = (m.colours.main_towns.iter().flatten())
+        let zones: BTreeSet<usize> = (m.colours.main_towns.iter().flatten())
             .filter_map(zone)
             .collect();
-        zones.sort_unstable();
-        zones.dedup();
-        Ok(zones)
+        Ok(zones.into_iter().collect())
     }
 
     /// What the zones of the starts that play promise, in the template's order.
@@ -99,19 +98,20 @@ impl LabMap<'_> {
                     *v = mean(&|z| z.treasure[b][k]);
                 }
             }
-            let mut strengths: Vec<_> = zones.iter().map(|z| z.strength).collect();
-            strengths.sort_unstable();
-            zone.strength = strengths[strengths.len() / 2];
+            let strengths = zones.iter().map(|z| z.strength).zip(0usize..);
+            let mut strengths = strengths.collect::<BTreeSet<_>>().into_iter();
+            if let Some((middle, _)) = strengths.nth(zones.len() / 2) {
+                zone.strength = middle;
+            }
         }
         let ways: Vec<Vec<usize>> = (starts.iter())
             .map(|z| {
                 let all = template.connections.iter().enumerate();
-                let mut ways: Vec<usize> = all
+                let ways: BTreeSet<(i32, usize)> = all
                     .filter(|(_, c)| c.zones.contains(z))
-                    .map(|(k, _)| k)
+                    .map(|(k, c)| (c.row.value, k))
                     .collect();
-                ways.sort_by_key(|&k| (template.connections[k].row.value, k));
-                ways
+                ways.into_iter().map(|(_, k)| k).collect()
             })
             .collect();
         let most = ways.iter().map(Vec::len).max().unwrap_or(0);

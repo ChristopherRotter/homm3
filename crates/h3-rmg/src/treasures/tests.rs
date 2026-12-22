@@ -839,6 +839,8 @@ fn a_removed_object_moves_the_records_down() {
         }],
         border_guards: vec![1, 5],
         piles: 1,
+        #[cfg(feature = "lab")]
+        groups: crate::lab::Groups::default(),
     };
     out.removed(2);
     let objects: Vec<usize> = out.treasures.iter().map(|t| t.object).collect();
