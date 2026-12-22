@@ -6,9 +6,13 @@ key = "synthetic:plain"
 tries = 2
 attempts = 3
 look = 2500
-sea = { chance = 2500, normal = 1500, islands = 4500 }
 gate_room = 30
 work = { small = [1000, 2000], medium = [3000, 4000], large = [5000, 6000], extra_large = [7000, 8000] }
+
+[preset.sea]
+islands = 4500
+chance = { small = [2500, 2600], medium = [3500, 3600], large = [4500, 4600], extra_large = [5500, 5600] }
+normal = { small = [500, 1500], medium = [1600, 1600], large = [1700, 2700], extra_large = [1800, 2800] }
 
 [preset.objectives]
 teleports = { weight = 3 }
@@ -33,9 +37,13 @@ shut = { weight = 1 }
 key = "synthetic:strict"
 tries = 3
 attempts = 1
-sea = { chance = 10000, normal = 0, islands = 10000 }
 gate_room = 0
 work = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
+
+[preset.sea]
+islands = 10000
+chance = { small = [10000, 10000], medium = [10000, 10000], large = [10000, 10000], extra_large = [10000, 10000] }
+normal = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 
 [preset.objectives]
 size = { weight = 1, bound = 0 }

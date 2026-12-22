@@ -9,12 +9,16 @@
 //! key = "sod:default"                     # pack:name, the pack's own
 //! tries = 1                               # whole layouts measured after step 6, 1 to 16
 //! attempts = 4                            # whole maps made at most until one passes the gates, 1 to 8
-//! # Level 0's share of water, in ten-thousandths: with normal water that of the maps that are meant
-//! # to have a sea, by a chance in ten-thousandths, the others meant dry; with islands.
-//! sea = { chance = 6000, normal = 4500, islands = 5000 }
 //! look = 1000                             # the farthest a finished map may be from the look of the
 //!                                         # original's, 0 to 10 000; left out: as far as it likes
 //! gate_room = 60                          # cells a gate's two zones share, 0 (none) to 400
+//!
+//! [preset.sea]                            # level 0's share of water, in ten-thousandths
+//! islands = 5000
+//! # With normal water the chance that a map is meant to have a sea, else to be dry, on one level and on
+//! # two; and how much of one, the least and the greatest.
+//! chance = { small = [6000, 6000], medium = [6000, 6000], large = [6000, 6000], extra_large = [6000, 6000] }
+//! normal = { small = [4500, 4500], medium = [4500, 4500], large = [4500, 4500], extra_large = [4500, 4500] }
 //!
 //! [preset.work]                           # the attempt's site pairs, on one level and on two
 //! small = [1_500_000, 2_500_000]
@@ -84,7 +88,7 @@ struct PresetDto {
     look: Option<u16>,
     sea: SeaDto,
     gate_room: u16,
-    work: WorkDto,
+    work: SizesDto<[u64; 2]>,
     objectives: BTreeMap<String, ObjectiveDto>,
     balance: BalanceDto,
 }
@@ -95,7 +99,7 @@ struct BalanceDto {
     horizon: u32,
     contest: u32,
     basics: u32,
-    apart: SizesDto,
+    apart: SizesDto<u32>,
     mines: MinesDto,
     day: u32,
     boats: bool,
@@ -105,11 +109,18 @@ struct BalanceDto {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SizesDto {
-    small: u32,
-    medium: u32,
-    large: u32,
-    extra_large: u32,
+struct SizesDto<T> {
+    small: T,
+    medium: T,
+    large: T,
+    extra_large: T,
+}
+
+impl<T> SizesDto<T> {
+    /// By map size, S to XL.
+    fn all(self) -> [T; 4] {
+        [self.small, self.medium, self.large, self.extra_large]
+    }
 }
 
 #[derive(Deserialize)]
@@ -127,18 +138,9 @@ struct MinesDto {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SeaDto {
-    chance: u16,
-    normal: u16,
     islands: u16,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct WorkDto {
-    small: [u64; 2],
-    medium: [u64; 2],
-    large: [u64; 2],
-    extra_large: [u64; 2],
+    chance: SizesDto<[u16; 2]>,
+    normal: SizesDto<[u16; 2]>,
 }
 
 #[derive(Deserialize)]
@@ -182,7 +184,13 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
     let (balance, balance_bounds) = by_name(&key, b.objectives, |name| {
         BalanceObjective::ALL.iter().position(|o| o.name() == name)
     })?;
-    let m = b.mines;
+    let sea = p.sea.normal.all();
+    if let Some([least, most]) = sea.into_iter().find(|[least, most]| least > most) {
+        return Err(RmgPackError::Invalid(format!(
+            "the preset `{key}`: the sea's least target {least} is above its greatest {most}"
+        )));
+    }
+    let (m, apart) = (b.mines, b.apart.all());
     let fairness = Fairness {
         pace: Pace {
             day: b.day,
@@ -194,7 +202,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         contest: b.contest,
         basics: b.basics,
         // Each size's own, from `apart`.
-        apart: b.apart.small,
+        apart: apart[0],
         mines: [
             m.wood, m.mercury, m.ore, m.sulfur, m.crystal, m.gems, m.gold,
         ],
@@ -205,24 +213,15 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         key: p.key,
         weights,
         bounds,
-        sea_chance: p.sea.chance,
-        sea: [p.sea.normal, p.sea.islands],
+        sea_chance: p.sea.chance.all(),
+        sea,
+        islands: p.sea.islands,
         gate_room: p.gate_room,
-        work: [
-            p.work.small,
-            p.work.medium,
-            p.work.large,
-            p.work.extra_large,
-        ],
+        work: p.work.all(),
         tries: p.tries,
         attempts: p.attempts,
         fairness,
-        apart: [
-            b.apart.small,
-            b.apart.medium,
-            b.apart.large,
-            b.apart.extra_large,
-        ],
+        apart,
         look: p.look,
     };
     let sizes = [

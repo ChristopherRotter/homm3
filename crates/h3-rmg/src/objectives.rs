@@ -77,6 +77,9 @@ pub struct Objectives {
     /// The chance that a map with normal water is meant to have a sea, in ten-thousandths, if it has
     /// room for one at all, else it is meant dry (`sea.rs`); 10 000: every map, room or not.
     pub sea_chance: u16,
+    /// The least target with normal water, in ten-thousandths: a map meant to have a sea draws its own
+    /// from here up to [`Objectives::sea`]'s. Not under that: every such map gets that one.
+    pub sea_least: u16,
     /// The sea's target, level 0's share of water in ten-thousandths: with normal water, with
     /// islands. 0: meant dry.
     pub sea: [u16; 2],
@@ -136,7 +139,9 @@ impl Objectives {
         if above(self.sea_chance) {
             return Err(SettingsError::SeaChance(self.sea_chance));
         }
-        if let Some(target) = self.sea.into_iter().find(|&target| above(target)) {
+        let [normal, islands] = self.sea;
+        let targets = [self.sea_least, normal, islands];
+        if let Some(target) = targets.into_iter().find(|&target| above(target)) {
             return Err(SettingsError::Sea(target));
         }
         if self.gate_room > MAX_GATE_ROOM {
@@ -250,10 +255,12 @@ pub struct Preset {
     pub weights: [u16; AIMS],
     /// The bounds.
     pub bounds: [Option<u16>; AIMS],
-    /// The chance of a sea with normal water.
-    pub sea_chance: u16,
-    /// The sea's targets.
-    pub sea: [u16; 2],
+    /// The chance of a sea with normal water per map size, S to XL, on one level and on two.
+    pub sea_chance: [[u16; 2]; 4],
+    /// The least and the greatest target of such a sea, per size.
+    pub sea: [[u16; 2]; 4],
+    /// The sea's target with islands.
+    pub islands: u16,
     /// The gates' room.
     pub gate_room: u16,
     /// The work per map size, S to XL, on one level and on two.
@@ -278,8 +285,9 @@ impl Preset {
             template: None,
             weights: self.weights,
             bounds: self.bounds,
-            sea_chance: self.sea_chance,
-            sea: self.sea,
+            sea_chance: self.sea_chance[size as usize][two_levels as usize],
+            sea_least: self.sea[size as usize][0],
+            sea: [self.sea[size as usize][1], self.islands],
             gate_room: self.gate_room,
             work: self.work[size as usize][two_levels as usize],
             tries: self.tries,
