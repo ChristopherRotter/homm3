@@ -49,3 +49,32 @@ shot box-gold
 key Return
 wait 1.5
 shot box-ask
+click 358 414
+wait 1.5
+shot box-boots
+key Return
+wait 2
+shot box-taken
+# Up onto the Black Market: gold, the Skull Helmet, Trade: the question over the window
+key Up
+wait 1.5
+click 257 376
+wait 1
+click 545 218
+wait 1
+click 400 539
+wait 1.5
+shot market-ask
+click 358 414
+wait 1.5
+shot market-bought
+# OK: left, the assembly that waited; then the hero's screen
+click 647 539
+wait 1.5
+shot left
+key Return
+wait 2
+shot hero
+key Escape
+wait 1.5
+quit

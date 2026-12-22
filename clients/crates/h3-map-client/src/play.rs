@@ -2400,6 +2400,7 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod duel;
+    mod gain;
     mod level;
     mod town;
 
