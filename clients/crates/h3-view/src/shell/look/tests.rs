@@ -163,6 +163,10 @@ fn the_shell_s_assets_are_named_once() {
             "Credits.fnt",
             "smalfont.fnt",
             "HiScore.fnt",
+            "bigfont.fnt",
+            "muGstat.def",
+            "SlideBuV.def",
+            "sliderV.pcx",
             "mupopup.pcx",
             "muBhot.def",
             "muBipx.def",
@@ -170,11 +174,14 @@ fn the_shell_s_assets_are_named_once() {
             "muBmodm.def",
             "muBdrct.def",
             "mubonl.def",
+            "muBhost.def",
+            "muBjoin.def",
+            "muBsrch.def",
             "muBcanc.def",
             "mumap.pcx",
-            "muhotsea.pcx",
-            "bigfont.fnt",
+            "MuDialog.pcx",
             "mubchck.def",
+            "muhotsea.pcx",
             "GSelPop1.pcx",
             "SCSelBck.pcx",
             "AdvOptBk.pcx",
@@ -252,8 +259,6 @@ fn the_shell_s_assets_are_named_once() {
             "sysopchk.def",
             "HighName.pcx",
             "ScSelC.def",
-            "SlideBuV.def",
-            "sliderV.pcx",
             "diboxbck.pcx",
             "dialgbox.def",
             "AOFLGBr.DEF",
@@ -301,7 +306,7 @@ fn the_shell_s_assets_are_named_once() {
     // A name given twice in another case is kept once.
     let mut twice = layout;
     twice.cursor.def = String::from("MMENUNG.DEF");
-    assert_eq!(names(&twice).len(), 161);
+    assert_eq!(names(&twice).len(), 166);
 }
 
 #[test]

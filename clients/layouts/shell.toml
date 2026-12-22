@@ -149,8 +149,11 @@ size = [127, 107]
 # Online (101), Cancel (124: its item 64 x 48 over its 32 rows, CLT-Q89); the player's name, an
 # edit (125: smalfont.fnt, colour 4, left, 21 with its terminator); the status line (123:
 # colour 1 made with the flag 8, so drawn in 3; centred; its box filled with entry 32); the map's
-# picture over the list (129). Stage 2's Host, Join, Search, headings, scroll bar and rows are not
-# built (decision 10, CLT-STUB-6). Hints and help: Help.txt 264 + id - 100 (the key catalogue).
+# picture over the list (129). Stage 2's (multiplayer_stage_sessions 0x50EEF0, multiplayer_tcp_start
+# 0x5113F0; E24 M8 T7c, E24-design-m8 §8.40, §8.46): Host (107), Join (108) and Search (109), the
+# headings (127, 128: GENRLTXT 41, 42), the scroll bar's place (122: [multiplayer_sessions] draws
+# it) and the twelve rows' click areas (110 to 121: empty texts). Hints and help: Help.txt 264 + id
+# - 100 (the key catalogue).
 [multiplayer]
 place = [173, 55]
 shadow = [454, 490]
@@ -206,6 +209,27 @@ size = [64, 48]
 
 [[multiplayer.items]]
 kind = "button"
+id = 107
+def = "muBhost.def"
+at = [373, 78]
+size = [64, 48]
+
+[[multiplayer.items]]
+kind = "button"
+id = 108
+def = "muBjoin.def"
+at = [373, 135]
+size = [64, 48]
+
+[[multiplayer.items]]
+kind = "button"
+id = 109
+def = "muBsrch.def"
+at = [373, 192]
+size = [64, 48]
+
+[[multiplayer.items]]
+kind = "button"
 id = 124
 def = "muBcanc.def"
 at = [373, 424]
@@ -223,6 +247,26 @@ align = 0
 
 [[multiplayer.items]]
 kind = "label"
+id = 127
+at = [43, 91]
+size = [127, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[multiplayer.items]]
+kind = "label"
+id = 128
+at = [173, 91]
+size = [127, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+
+[[multiplayer.items]]
+kind = "label"
 id = 123
 at = [8, 465]
 size = [438, 18]
@@ -232,11 +276,133 @@ colour = 1
 align = 1
 
 [[multiplayer.items]]
+kind = "area"
+id = 122
+at = [337, 81]
+size = [16, 330]
+
+[[multiplayer.items]]
+kind = "label"
+id = 110
+at = [18, 112]
+size = [317, 22]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
+repeat = { count = [1, 12], step = [0, 25] }
+
+[[multiplayer.items]]
 kind = "picture"
 id = 129
 picture = "mumap.pcx"
 at = [16, 77]
 size = [338, 335]
+
+# Stage 2's list as it is drawn on the screen (multiplayer_session_list_draw 0x50F0F0; E24 M8 T7c):
+# twelve rows 25 apart, each a session's mark (muGstat.def: 0 closed or full, 1 open, 2 a password:
+# none here, MCL-Q116), its name, its host's name and its players, the selected row in colour 5;
+# item 126 the address (GENRLTXT 460, made once: multiplayer_tcp_start); the bar (scrollbar_create
+# 0x5960D0 with 10 ticks, blue, no page: the track drags the thumb). The cells' ids are the
+# client's.
+[multiplayer_sessions]
+rows = 12
+step = 25
+selected = 5
+mark = { id = 1500, def = "muGstat.def", at = [18, 112], size = [23, 23] }
+name = { id = 1501, at = [43, 112], size = [128, 22], font = "smalfont.fnt", font_palette = "game.pal", colour = 1, align = 5 }
+host = { id = 1502, at = [173, 112], size = [128, 22], font = "smalfont.fnt", font_palette = "game.pal", colour = 1, align = 5 }
+players = { id = 1503, at = [304, 112], size = [30, 22], font = "smalfont.fnt", font_palette = "game.pal", colour = 1, align = 5 }
+address = { id = 126, at = [0, 16], size = [454, 50], font = "bigfont.fnt", font_palette = "game.pal", colour = 1, align = 1 }
+
+[multiplayer_sessions.bar]
+id = 122
+at = [337, 81]
+size = [16, 330]
+def = "SlideBuV.def"
+track = "sliderV.pcx"
+button = 16
+step = 0
+
+# The Host dialog (multiplayer_host_dialog 0x510060), Search's the same (multiplayer_search
+# 0x511660; E24 M8 T7c, E24-design-m8 §8.40): at (284, 194), 232 x 212, a shadow (its flags 0x12).
+# MuDialog.pcx (500); two edits (501, 502: smalfont.fnt, colour 4, left, 20 with the terminator);
+# their labels (no id there: 1504 and 1505 the client's); OK (505: mubchck.def) and Cancel (506:
+# mubcanc.def); the status line (507).
+[multiplayer_host]
+place = [284, 194]
+shadow = [232, 212]
+
+[[multiplayer_host.items]]
+kind = "picture"
+id = 500
+picture = "MuDialog.pcx"
+at = [0, 0]
+size = [232, 212]
+
+[[multiplayer_host.items]]
+kind = "label"
+id = 501
+at = [17, 66]
+size = [198, 23]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 0
+
+[[multiplayer_host.items]]
+kind = "label"
+id = 502
+at = [17, 115]
+size = [198, 23]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 0
+
+[[multiplayer_host.items]]
+kind = "label"
+id = 1504
+at = [17, 43]
+size = [198, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+
+[[multiplayer_host.items]]
+kind = "label"
+id = 1505
+at = [17, 92]
+size = [198, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 4
+align = 1
+
+[[multiplayer_host.items]]
+kind = "button"
+id = 505
+def = "mubchck.def"
+at = [26, 143]
+size = [64, 32]
+
+[[multiplayer_host.items]]
+kind = "button"
+id = 506
+def = "mubcanc.def"
+at = [142, 143]
+size = [64, 32]
+
+[[multiplayer_host.items]]
+kind = "label"
+id = 507
+at = [8, 186]
+size = [216, 18]
+font = "smalfont.fnt"
+font_palette = "game.pal"
+colour = 1
+align = 1
 
 # The hot seat's names (§2.7: hot_seat_dialog_init 0x511E20; E27 M2 T7): at (218, 96), 363 x 407,
 # a shadow (its flags 0x12). muhotsea.pcx (500); the title (517: GENRLTXT 447, bigfont.fnt,

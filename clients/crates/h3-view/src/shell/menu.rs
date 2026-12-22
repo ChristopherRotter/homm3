@@ -966,7 +966,7 @@ impl Front {
 
     /// Where it takes its keys.
     #[must_use]
-    pub const fn context(&self) -> Context {
+    pub fn context(&self) -> Context {
         match self {
             Self::Menu(m) => m.context(),
             Self::Multiplayer(m) => m.context(),
@@ -1016,15 +1016,15 @@ impl Front {
 
     /// The original's box over it whose buttons a recipe's `press`, `point` and `until-button`
     /// find (E27 M4 T1b: High Scores' Reset question; T4b2: the scenario screen's boxes, Delete's
-    /// question among them; *provisional*: the other boxes' recipes are not replayed yet), while
+    /// question among them; E24 M8 T7c: the Multiplayer dialog's failures'; *provisional*: the other boxes' recipes are not replayed yet), while
     /// it shows.
     #[must_use]
     pub fn question(&self) -> Option<&Open> {
         match self {
             Self::Scores(s) => s.question(),
             Self::Scenario(s) => s.question(),
+            Self::Multiplayer(m) => m.question(),
             Self::Menu(_)
-            | Self::Multiplayer(_)
             | Self::Play(_)
             | Self::Credits(_)
             | Self::Ending(_)

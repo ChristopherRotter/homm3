@@ -1,70 +1,104 @@
-//! The Multiplayer dialog's first stage and the hot seat's names taking their inputs (E27 M2 T7;
-//! `docs/epics/E27-design.md` §2.6, §2.7, §16): one dialog over New Game's or Load Game's menu as
-//! that menu left the screen (`multiplayer_dialog_run` 0x4F0590), the hot seat's names a dialog
-//! over it (`hot_seat_run` 0x511D40).
+//! The Multiplayer dialog and the dialogs over it taking their inputs (E27 M2 T7; its stage 2
+//! under TCP/IP: E24 M8 T7c; `docs/epics/E27-design.md` §2.6, §2.7, §16,
+//! `docs/epics/E24-design-m8.md` §8.40, §8.46): one dialog over New Game's or Load Game's menu as
+//! that menu left the screen (`multiplayer_dialog_run` 0x4F0590), the hot seat's names
+//! (`hot_seat_run` 0x511D40), the Host dialog and Search's over it ([`form`]).
 //!
-//! - **The Multiplayer dialog** (`multiplayer_dialog_init` 0x50E050; stage 1,
-//!   `multiplayer_stage_types` 0x50EFC0): its picture, the six connection types, Cancel, the
-//!   player's name (an edit with the focus, `h3_ui::edit`, the setting `Network Default Name`:
-//!   none in the client, so empty; a typed name is not kept, `edit-keys`' `reopened`), the status
-//!   line and the map's picture over the list. Hot Seat opens the hot seat's names; IPX, TCP/IP,
-//!   Modem, Direct Connect and Online show the network's notice (`CLT-STUB-6`, decision 10: a box
-//!   of style 1 in the client's own words, the dialog then on its first stage; Online never ends
-//!   the client); Cancel and Escape end the dialog (0x7801).
-//! - **The hot seat's names** (`hot_seat_dialog_init` 0x511E20, a shadow of its own): eight edits
-//!   in a ring, the first with the Multiplayer dialog's name and the focus; OK, disabled until two
-//!   edits hold a name (0x20: its frame 2, its hint and help kept), ends the dialog with the
-//!   names (0x7802: the scenario screen, M3, takes them); Cancel and Escape close it, the
-//!   Multiplayer dialog on its first stage. An edit's keys (`hot_seat_edit_key` 0x50DF60): Shift
-//!   and Tab, and Up, to the previous; Tab, Enter and Down to the next; any other to the edit;
-//!   then OK enabled while more than one holds a name. **Enter presses an enabled OK**
-//!   (CLT-Q107, decision 22: fixed; the original's to the next edit for the comparisons only,
-//!   [`Bugs::Original`]); with OK disabled it moves on, as the original's.
+//! - **Stage 1** (`multiplayer_dialog_init` 0x50E050, `multiplayer_stage_types` 0x50EFC0): its
+//!   picture, the six connection types, Cancel, the player's name (an edit with the focus,
+//!   `h3_ui::edit`, the setting `Network Default Name`: none in the client, so empty; a typed name
+//!   is not kept, `edit-keys`' `reopened`), the status line and the map's picture over the list.
+//!   Hot Seat opens the hot seat's names; IPX, Modem, Direct Connect and Online show the network's
+//!   notice (`CLT-STUB-6`, decision 10: a box of style 1 in the client's own words; Online never
+//!   ends the client), TCP/IP too from Load Game (the server loads no save); Cancel and Escape end
+//!   the dialog (0x7801).
+//! - **Stage 2** (`multiplayer_stage_sessions` 0x50EEF0, `multiplayer_tcp_start` 0x5113F0): TCP/IP
+//!   of New Game's: the types and the map's picture gone, Host, Join and Search, the headings and
+//!   the server's games ([`sessions`]) shown, the address's line once the network is open. The
+//!   line's item is made once a dialog and hidden with stage 1, never shown again (*recorded*,
+//!   `net-stages`' `second`: MCL-Q123, as the original's). Cancel and Escape go back to stage 1.
+//! - **What enables the buttons** (`multiplayer_session_list_draw` 0x50F0F0, at a stage's change,
+//!   at each key the name takes, at each refresh): without a name nothing but Search, Online and
+//!   Cancel, so stage 1's types (but Online) are disabled once a name was removed or after a stage
+//!   2 without one, though not at the opening (*recorded*, `net-stages`: MCL-Q124, as the
+//!   original's); Host with a name; Join with a name and an open selected row. Host and Join wait
+//!   for the network too (the client's: nothing here blocks on it).
+//! - **The network** is the caller's: the dialog asks ([`Ask`], [`Multiplayer::take_ask`]) and is
+//!   told ([`Told`], [`Multiplayer::told`]). A failure shows the original's box ([`Failure`]): no
+//!   connection (GENRLTXT 459), its OK ending the dialog as Cancel; nothing at Search's address
+//!   (463) and a join refused (456), stage 2 staying. A game not opened ends the dialog with no box
+//!   (*recorded*, `net-host`'s `open-refused`). A game hosted or joined ends it
+//!   ([`Ended::Network`]).
+//! - **Search** asks for the server at the typed address, for this run: its games are then the
+//!   list's. The original joins the first session it finds there; a server holds many, so the
+//!   player picks (MCL-Q126, *provisional*).
 //! - **Typing** (E27 M2 T7b, decision 39; CLT-Q127 (b)): in the client's profile the edit with
 //!   the focus takes the window's text input ([`Multiplayer::typed`]: what the keyboard prints)
 //!   and its own keys and the ring as the shell's key table's commands (`Command::Edit`,
-//!   `Command::Ring`, asked in [`Multiplayer::contexts`]' order); hot-seat-ok with OK disabled
-//!   moves on as Enter does. In the original's profile the edits take each key's scan code
-//!   (`h3_ui::edit::Edit::key`) and no text.
+//!   `Command::Ring`, asked in [`Multiplayer::contexts`]' order). In the original's profile the
+//!   edits take each key's scan code (`h3_ui::edit::Edit::key`) and no text.
 //! - **The hover** (`dialog_mouse_move` 0x5FF6E0): a move puts the hint of the item under the
 //!   mouse (`dialog_item_at` 0x5FF3E0: the last in order whose box holds it; a button disabled by
-//!   0x20 kept) in the status line when that item changes,
-//!   none when it has none (the picture, the edits' outside the hot seat, the map). A button the
-//!   mouse holds runs its own loop: its moves change no hint (`mp-new`'s `hot-left`).
+//!   0x20 kept) in the status line when that item changes, none when it has none (the picture, the
+//!   edits' outside the dialogs, the rows, the map). A button the mouse holds runs its own loop:
+//!   its moves change no hint (`mp-new`'s `hot-left`). In the original's profile a key's click
+//!   leaves the line as it is until the pointer moves (*recorded*, `net-stages`' `escaped`:
+//!   CLT-Q101, decision 20: the client's redraws it).
 //! - **A right press** (`dialog_right_click` 0x5FF790): the item's right-click text, else its
 //!   hint, in a popup of style 4 while the right button is held; none for an item with neither.
 //! - **A press** on a DEF button: its own loop (`h3_ui::input`), its sample; the command at the
-//!   release over it. A press on an edit gives it the focus (0x5BB287).
+//!   release over it. A press on an edit gives it the focus (0x5BB287); on a row, its game
+//!   selected at the release; on the scroll bar, its own (`h3_ui::scrollbar`).
 //!
-//! The texts (the hints, the popups, the notice, the hot seat's title) come laid out from the
-//! caller ([`Texts`]); the dialogs from the shell's layout. *Not built* (design §16): stage 2
-//! and the network (decision 10, E28), the CD notice (Hot Seat then absent), the deletion of a
-//! transfer's file, the session list's refresh, the dialog's name kept as the setting.
+//! The texts (the hints, the popups, the boxes, the titles) come laid out from the caller
+//! ([`Texts`]); the dialogs from the shell's layout ([`Dialogs`]). *Not built* (design §16,
+//! §8.46): the CD notice (Hot Seat then absent), the deletion of a transfer's file, the dialog's
+//! name kept as the setting, Join's password dialog (no game asks one: MCL-Q116), Search's second
+//! box with the error's text.
 
 use alloc::boxed::Box;
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, VecDeque};
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use alloc::vec;
 
+use h3_assets::fnt::Font;
 use h3_render::Bugs;
-use h3_ui::edit::{self, Edit, Scan};
-use h3_ui::input::Input;
+use h3_ui::edit::{Edit, Scan};
+use h3_ui::input::{Held, Input};
 use h3_ui::ui::{Dialog, Draw, Item, Shown, State};
 
-use super::Ended;
 use super::keys::Command;
 use super::keys::Context;
-use super::menu::{Did, Menu};
+use super::menu::{Did, Kind, Menu};
+use super::{Ended, Game};
 use crate::message::{MessageBox, Open, Outcome};
+
+pub mod form;
+pub mod sessions;
+
+pub use form::{Form, Which};
+pub use sessions::{Row, Sessions, SessionsLook, sessions_names};
 
 /// Online (101).
 pub const ONLINE: u16 = 101;
 /// Hot Seat (102).
 pub const HOT_SEAT: u16 = 102;
+/// TCP/IP (104).
+pub const TCP_IP: u16 = 104;
 /// The network modes but Online: IPX, TCP/IP, Modem, Direct Connect (103 to 106).
-pub const NETWORK: [u16; 4] = [103, 104, 105, 106];
+pub const NETWORK: [u16; 4] = [103, TCP_IP, 105, 106];
+/// Host (107: stage 2).
+pub const HOST: u16 = 107;
+/// Join (108: stage 2).
+pub const JOIN: u16 = 108;
+/// Search (109: stage 2 under TCP/IP).
+pub const SEARCH: u16 = 109;
+/// The list's headings (127 and 128: GENRLTXT 41 and 42).
+pub const HEADINGS: [u16; 2] = [127, 128];
+/// The map's picture over the list (129: stage 1).
+pub const MAP: u16 = 129;
 /// Cancel (124: Escape).
 pub const CANCEL: u16 = 124;
 /// The player's name, an edit (125).
@@ -84,13 +118,17 @@ pub const HOT_SEAT_STATUS: u16 = 518;
 /// The Multiplayer dialog's items with a hint and a right press's help, by id, with their names
 /// in the key catalogue (`shell.multiplayer.hint.<name>`, `shell.multiplayer.help.<name>`:
 /// `Help.txt`'s record 264 + id − 100; the picture's and the status line's records are empty).
-pub const TEXTED: [(u16, &str); 7] = [
+pub const TEXTED: [(u16, &str); 11] = [
     (ONLINE, "online"),
     (HOT_SEAT, "hot-seat"),
     (103, "ipx"),
-    (104, "tcp-ip"),
+    (TCP_IP, "tcp-ip"),
     (105, "modem"),
     (106, "direct-connect"),
+    (HOST, "host"),
+    (JOIN, "join"),
+    (SEARCH, "search"),
+    (sessions::BAR, "scroll-bar"),
     (CANCEL, "cancel"),
 ];
 
@@ -110,19 +148,54 @@ pub const HOT_SEAT_TEXTED: [(u16, &str); 10] = [
     (HOT_SEAT_CANCEL, "cancel"),
 ];
 
+/// The Host dialog's and Search's items with a hint and help, by id, with their names in the key
+/// catalogue (`shell.multiplayer.host.hint.<name>`, `shell.multiplayer.host.help.<name>`: the
+/// session's name `Help.txt` 562, the password 563, Search's address 565, OK 560, Cancel 561,
+/// every help its hint, their right-click texts empty).
+pub const HOST_TEXTED: [(u16, &str); 5] = [
+    (form::SESSION, "session"),
+    (form::PASSWORD, "password"),
+    (form::ADDRESS, "address"),
+    (form::HOST_OK, "ok"),
+    (form::HOST_CANCEL, "cancel"),
+];
+
 /// The status lines' background colour (`text_item_create`'s 0x20: an entry of `game.pal`,
 /// black), filling their boxes before their text (`text_item_draw` 0x5BC5F0).
 pub const STATUS_BACKGROUND: u32 = 0x20;
 
+/// The dialogs' edits' font.
+pub const EDIT_FONT: &str = "smalfont.fnt";
+
 /// An edit's room with its terminator (`H3DlgEdit::Create`'s 21 in both dialogs: 20 letters).
 pub const LIMIT: usize = 21;
 
+/// A failure's box of the original's (`message_box` style 1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Failure {
+    /// No connection to the server, or it was lost (GENRLTXT 459): its OK ends the dialog.
+    Connection,
+    /// Nothing answers at Search's address (GENRLTXT 463).
+    NotFound,
+    /// A join refused (GENRLTXT 456).
+    Refused,
+}
+
+impl Failure {
+    /// Every one, with its name in the key catalogue (`shell.multiplayer.failure.<name>`).
+    pub const ALL: [(Self, &'static str); 3] = [
+        (Self::Connection, "connection"),
+        (Self::NotFound, "not-found"),
+        (Self::Refused, "refused"),
+    ];
+}
+
 /// The dialogs' texts, laid out by the caller: the user's tables' (the hints, the right-click
-/// help, the hot seat's title) and the client's (the network's notice).
+/// help, the titles, the failures) and the client's (the network's notice).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Texts {
-    /// Each item's hint by id, both dialogs' (`Help.txt`'s first column: the Multiplayer dialog's
-    /// record 264 + id − 100 for 100 to 124, the hot seat's 559 to 561); none for an item without
+    /// Each item's hint by id, every dialog's (`Help.txt`'s first column: the Multiplayer dialog's
+    /// record 264 + id − 100 for 100 to 124, the others' 559 to 565); none for an item without
     /// one.
     pub hints: BTreeMap<u16, String>,
     /// Each item's right press's popup by id (style 4: its right-click text, else its hint).
@@ -131,6 +204,77 @@ pub struct Texts {
     pub network: MessageBox,
     /// The hot seat's title (GENRLTXT 447).
     pub title: String,
+    /// The address's line around the address (GENRLTXT 460, two lines there).
+    pub address: [String; 2],
+    /// Stage 2's headings (GENRLTXT 41, 42).
+    pub headings: [String; 2],
+    /// The Host dialog's labels (`Help.txt` 564's hint, GENRLTXT 454).
+    pub host_labels: [String; 2],
+    /// Search's labels (GENRLTXT 179, 462).
+    pub search_labels: [String; 2],
+    /// The session's name the Host dialog opens with (GENRLTXT 453).
+    pub session: String,
+    /// The failures' boxes.
+    pub failures: BTreeMap<Failure, MessageBox>,
+    /// The edits' font (`smalfont.fnt`), its metrics alone: what fits the Host dialog's edits.
+    pub edit_font: Font,
+}
+
+/// The dialogs, from the shell's layout.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Dialogs {
+    /// The Multiplayer dialog with both stages' items.
+    pub multiplayer: Dialog,
+    /// Stage 2's list.
+    pub sessions: SessionsLook,
+    /// The hot seat's names.
+    pub hot_seat: Dialog,
+    /// The Host dialog, Search's too.
+    pub host: Dialog,
+}
+
+/// What the dialog asks of the network (E24 M8 T7c), taken by the caller.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Ask {
+    /// Stage 2 opened: the server dialed, its games listed each second.
+    Open,
+    /// A game in setup opened: the player's name and the game's (the password typed left out:
+    /// MCL-Q116).
+    Host {
+        /// The player's name.
+        player: String,
+        /// The game's name.
+        game: String,
+    },
+    /// The game `game` joined.
+    Join {
+        /// The player's name.
+        player: String,
+        /// The game's id.
+        game: u32,
+    },
+    /// The server at `address` instead, for this run.
+    Search {
+        /// The address as typed.
+        address: String,
+    },
+    /// Stage 2 left: the network closed.
+    Close,
+}
+
+/// What the network answers (E24 M8 T7c), told by the caller.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Told {
+    /// The server answers: the address its line shows (none: no line).
+    Opened(Option<String>),
+    /// The server's games.
+    Games(Vec<Row>),
+    /// A failure's box.
+    Failed(Failure),
+    /// The game in setup not opened: the dialog ends with no box, as the original's.
+    NotHosted,
+    /// A game hosted or joined: the dialog ends ([`Ended::Network`]).
+    Entered,
 }
 
 /// What is open over the Multiplayer dialog.
@@ -141,8 +285,10 @@ enum Over {
     Help(u16),
     /// The network's notice.
     Notice(Box<Open>),
-    /// The hot seat's names.
-    HotSeat(Box<HotSeat>),
+    /// A failure's box, and whether its OK ends the dialog.
+    Failed(Box<Open>, bool),
+    /// The hot seat's names, the Host dialog or Search's.
+    Form(Box<Form>),
 }
 
 /// A dialog's items, state, input and hover: what both dialogs share.
@@ -155,6 +301,7 @@ struct Part {
     hovered: Option<u16>,
     /// The status line's id.
     status: u16,
+    bugs: Bugs,
 }
 
 impl Part {
@@ -167,7 +314,23 @@ impl Part {
             input: Input::new(bugs),
             hovered: None,
             status,
+            bugs,
         }
+    }
+
+    /// Lets go of what holds a button down, without its click (a box opened over the dialog).
+    fn let_go(&mut self) {
+        if let Some(Held::Button { id, .. } | Held::Picture { id, .. } | Held::Key { id, .. }) =
+            self.input.held()
+        {
+            let state = self.shown.state(*id);
+            let up = State {
+                pressed: false,
+                ..state
+            };
+            self.shown.states.insert(*id, up);
+        }
+        self.input = Input::new(self.bugs);
     }
 
     /// The item under the mouse at `point` (`dialog_item_at` 0x5FF3E0): the last in order whose
@@ -249,164 +412,73 @@ impl Part {
     }
 }
 
-/// The hot seat's names (§2.7).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HotSeat {
-    part: Part,
-    edits: [Edit; 8],
-    /// The edit with the focus.
-    focus: usize,
-    /// A right press's popup open, by item.
-    help: Option<u16>,
-    bugs: Bugs,
+/// The state of the item `id` of `shown`, disabled or not (`dialog_item_enable` 0x5FE940).
+fn set_disabled(shown: &mut Shown, id: u16, disabled: bool) {
+    let state = shown.state(id);
+    shown.states.insert(id, State { disabled, ..state });
 }
 
-impl HotSeat {
-    /// The dialog as it opens: the first edit holding `name` with the focus, OK disabled, its
-    /// title `title`.
-    fn new(dialog: Dialog, name: &str, title: &str, bugs: Bugs) -> Self {
-        let mut part = Part::new(dialog, HOT_SEAT_STATUS, bugs);
-        part.shown.texts.insert(TITLE, String::from(title));
-        let mut edits: [Edit; 8] = core::array::from_fn(|_| Edit::new("", LIMIT));
-        edits[0] = Edit::new(name, LIMIT);
-        edits[0].set_focus(true);
-        let mut hot_seat = Self {
-            part,
-            edits,
-            focus: 0,
-            help: None,
-            bugs,
-        };
-        hot_seat.check();
-        hot_seat
-    }
-
-    /// The names the edits hold, the empty ones left out, in order (`hot_seat_names_store`
-    /// 0x512470).
-    #[must_use]
-    pub fn names(&self) -> Vec<String> {
-        self.edits
-            .iter()
-            .map(Edit::text)
-            .filter(|t| !t.is_empty())
-            .map(String::from)
-            .collect()
-    }
-
-    /// Whether OK is enabled.
-    #[must_use]
-    pub fn ok_enabled(&self) -> bool {
-        !self.part.shown.state(OK).disabled
-    }
-
-    /// The edit with the focus.
-    #[must_use]
-    pub const fn focus(&self) -> usize {
-        self.focus
-    }
-
-    /// OK enabled while more than one edit holds a name (`hot_seat_edit_check` 0x50DEE0).
-    fn check(&mut self) {
-        let named = self.edits.iter().filter(|e| !e.text().is_empty()).count();
-        let state = self.part.shown.state(OK);
-        self.part.shown.states.insert(
-            OK,
-            State {
-                disabled: named < 2,
-                ..state
-            },
-        );
-    }
-
-    /// The focus to edit `to` (`edit_focus_next` 0x510850, `_previous` 0x510870; a press's
-    /// `dialog_set_focus` 0x5FF490).
-    fn focus_on(&mut self, to: usize) {
-        self.edits[self.focus].set_focus(false);
-        self.focus = to;
-        self.edits[to].set_focus(true);
-        self.check();
-    }
-
-    /// The edit after (`true`) or before the focused one in the ring.
-    const fn ring(&self, next: bool) -> usize {
-        if next {
-            (self.focus + 1) % 8
-        } else {
-            (self.focus + 7) % 8
-        }
-    }
-
-    /// A key down `scan` to the focused edit in the original's profile (`hot_seat_edit_key`
-    /// 0x50DF60): whether it took it.
-    fn edit_key(&mut self, scan: Scan) -> bool {
-        match (scan.code, scan.shift) {
-            (edit::TAB, true) | (edit::UP, _) => self.focus_on(self.ring(false)),
-            (edit::TAB | edit::RETURN | edit::DOWN, _) => self.focus_on(self.ring(true)),
-            _ => {
-                if !self.edits[self.focus].key(scan) {
-                    return false;
-                }
-                self.check();
-            }
-        }
-        true
-    }
-
-    /// A key table's command to the focused edit and the ring in the client's profile (E27 M2
-    /// T7b): whether it took it. OK's with OK disabled moves on (Enter's, as the original's);
-    /// with OK enabled it is OK's hotkey (CLT-Q107).
-    fn edit_command(&mut self, command: Option<Command>) -> bool {
-        match command {
-            Some(Command::Edit(caret)) => {
-                self.edits[self.focus].caret_key(caret);
-                self.check();
-            }
-            Some(Command::Ring(next)) => self.focus_on(self.ring(next)),
-            Some(Command::Dialog(OK)) if !self.ok_enabled() => self.focus_on(self.ring(true)),
-            _ => return false,
-        }
-        true
-    }
-
-    /// Its shadow and items as they are.
-    fn draws(&self, players: &str) -> Vec<Draw> {
-        self.part.draws(players, NAMES.into_iter().zip(&self.edits))
-    }
+/// Whether the item `id` is stage 1's alone (`multiplayer_stage_sessions` hides it; the map's
+/// picture covers stage 2's there).
+fn of_types(id: u16) -> bool {
+    [ONLINE, HOT_SEAT, MAP].contains(&id) || NETWORK.contains(&id)
 }
 
-/// The Multiplayer dialog on the screen (its first stage), and what is open over it.
+/// Whether the item `id` is stage 2's alone (`multiplayer_stage_types` hides it, or the map's
+/// picture covers it: the rows' and the scroll bar's).
+fn of_sessions(id: u16) -> bool {
+    [HOST, JOIN, SEARCH].contains(&id)
+        || HEADINGS.contains(&id)
+        || (sessions::ROW..=sessions::BAR).contains(&id)
+}
+
+/// The Multiplayer dialog on the screen, on either stage, and what is open over it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Multiplayer {
+    /// The dialog with the shown stage's items.
     part: Part,
+    dialogs: Dialogs,
     name: Edit,
     /// The game type menu as it left the screen.
     under: Option<Box<Menu>>,
-    hot_seat: Dialog,
+    /// Stage 2's list, while it shows.
+    sessions: Option<Sessions>,
+    /// The address's line was made (item 126: once a dialog).
+    line: bool,
     texts: Texts,
     over: Over,
     pointer: [i32; 2],
     bugs: Bugs,
     /// The hot seat's names once its OK ended the dialog.
     names: Vec<String>,
+    /// What the network was asked, until the caller takes it.
+    asks: VecDeque<Ask>,
 }
 
 impl Multiplayer {
     /// The dialog as it opens (stage 1, the name's edit empty with the focus), from the layout's
-    /// `dialog` and `hot_seat`, its texts `texts`, over no menu yet, in the profile `bugs`.
+    /// `dialogs`, its texts `texts`, over no menu yet, in the profile `bugs`.
     #[must_use]
-    pub fn new(dialog: Dialog, hot_seat: Dialog, texts: Texts, bugs: Bugs) -> Self {
+    pub fn new(dialogs: Dialogs, texts: Texts, bugs: Bugs) -> Self {
         let mut name = Edit::new("", LIMIT);
         name.set_focus(true);
+        let mut part = Part::new(staged(&dialogs.multiplayer, false), STATUS, bugs);
+        part.shown
+            .texts
+            .extend(HEADINGS.into_iter().zip(texts.headings.iter().cloned()));
         Self {
-            part: Part::new(dialog, STATUS, bugs),
+            part,
+            dialogs,
             name,
             under: None,
-            hot_seat,
+            sessions: None,
+            line: false,
             texts,
             over: Over::Nothing,
             pointer: [0, 0],
             bugs,
             names: Vec::new(),
+            asks: VecDeque::new(),
         }
     }
 
@@ -414,12 +486,7 @@ impl Multiplayer {
     /// `pointer`.
     #[must_use]
     pub fn opened(&self, under: Menu, pointer: [i32; 2]) -> Self {
-        let mut opened = Self::new(
-            self.part.dialog.clone(),
-            self.hot_seat.clone(),
-            self.texts.clone(),
-            self.bugs,
-        );
+        let mut opened = Self::new(self.dialogs.clone(), self.texts.clone(), self.bugs);
         opened.under = Some(Box::new(under));
         opened.pointer = pointer;
         opened
@@ -443,13 +510,36 @@ impl Multiplayer {
         &self.names
     }
 
-    /// The hot seat's names, while they are open.
+    /// The dialog with edits open over this one, if any.
     #[must_use]
-    pub fn hot_seat(&self) -> Option<&HotSeat> {
+    pub fn form(&self) -> Option<&Form> {
         match &self.over {
-            Over::HotSeat(h) => Some(h),
+            Over::Form(f) => Some(f),
             _ => None,
         }
+    }
+
+    /// The hot seat's names, while they are open.
+    #[must_use]
+    pub fn hot_seat(&self) -> Option<&Form> {
+        self.form().filter(|f| f.which() == Which::HotSeat)
+    }
+
+    /// Stage 2's list, while the dialog is on it (E24 M8 T7c).
+    #[must_use]
+    pub const fn sessions(&self) -> Option<&Sessions> {
+        self.sessions.as_ref()
+    }
+
+    /// Whether the button `id` shows and is enabled.
+    #[must_use]
+    pub fn enabled(&self, id: u16) -> bool {
+        self.part.dialog.item(id).is_some() && !self.part.shown.state(id).disabled
+    }
+
+    /// What the dialog asks of the network next, once each (E24 M8 T7c).
+    pub fn take_ask(&mut self) -> Option<Ask> {
+        self.asks.pop_front()
     }
 
     /// The status line's text.
@@ -468,56 +558,65 @@ impl Multiplayer {
         matches!(self.over, Over::Notice(_))
     }
 
-    /// Where the dialog takes its keys: itself, the hot seat's names, or the notice.
+    /// The original's box over the dialog, while one shows (a failure's: E24 M8 T7c).
     #[must_use]
-    pub const fn context(&self) -> Context {
-        match self.over {
-            Over::Notice(_) => Context::Question,
-            Over::HotSeat(_) => Context::HotSeat,
+    pub fn question(&self) -> Option<&Open> {
+        match &self.over {
+            Over::Failed(open, _) => Some(open),
+            _ => None,
+        }
+    }
+
+    /// Where the dialog takes its keys: itself, the dialog over it, or the box.
+    #[must_use]
+    pub fn context(&self) -> Context {
+        match &self.over {
+            Over::Notice(_) | Over::Failed(..) => Context::Question,
+            Over::Form(f) => f.context(),
             Over::Nothing | Over::Help(_) => Context::Multiplayer,
         }
     }
 
     /// Whether an edit with the focus takes the window's text input (E27 M2 T7b): in the client's
-    /// profile, the name's with nothing over the dialog, the hot seat's focused one with no popup
+    /// profile, the name's with nothing over the dialog, a dialog's focused one with no popup
     /// over it.
     #[must_use]
-    pub const fn typing(&self) -> bool {
-        matches!(self.bugs, Bugs::Fixed)
+    pub fn typing(&self) -> bool {
+        self.bugs == Bugs::Fixed
             && match &self.over {
                 Over::Nothing => true,
-                Over::HotSeat(h) => h.help.is_none(),
-                Over::Help(_) | Over::Notice(_) => false,
+                Over::Form(f) => f.help.is_none(),
+                Over::Help(_) | Over::Notice(_) | Over::Failed(..) => false,
             }
     }
 
     /// Where a key down is asked for its command, in order (E27 M2 T7b): an edit's own keys
-    /// while one types ([`Multiplayer::typing`]), then [`Multiplayer::context`].
+    /// while one types ([`Multiplayer::typing`]), then [`Multiplayer::context`], then a dialog's
+    /// ring of edits.
     #[must_use]
     pub fn contexts(&self) -> Vec<Context> {
-        if self.typing() {
-            vec![Context::Edit, self.context()]
-        } else {
-            vec![self.context()]
+        match (self.typing(), &self.over) {
+            (true, Over::Form(f)) => vec![Context::Edit, f.context(), Context::Ring],
+            (true, _) => vec![Context::Edit, self.context()],
+            (false, _) => vec![self.context()],
         }
     }
 
     /// A character the window's text input typed (E27 M2 T7b, the client's profile): to the edit
-    /// with the focus while one types (the hot seat's OK then checked).
+    /// with the focus while one types (a dialog's OK, or the buttons, then checked).
     pub fn typed(&mut self, c: char) -> Did {
         if !self.typing() {
             return Did::default();
         }
-        let edit = match &mut self.over {
-            Over::HotSeat(h) => &mut h.edits[h.focus],
-            _ => &mut self.name,
+        let changed = match &mut self.over {
+            Over::Form(f) => f.typed(c, &self.texts.edit_font),
+            _ => {
+                let before = self.name.clone();
+                self.name.typed(c);
+                self.check();
+                self.name != before
+            }
         };
-        let before = edit.clone();
-        edit.typed(c);
-        let changed = *edit != before;
-        if let Over::HotSeat(h) = &mut self.over {
-            h.check();
-        }
         Did {
             changed,
             ..Did::default()
@@ -529,29 +628,33 @@ impl Multiplayer {
     pub fn cursor(&self) -> bool {
         match &self.over {
             Over::Help(_) => false,
-            Over::HotSeat(h) => h.help.is_none(),
+            Over::Form(f) => f.help.is_none(),
             _ => true,
         }
     }
 
-    /// The dialogs' draw list: the Multiplayer dialog's, then the hot seat's names with their
-    /// shadow when open (the menu under them is the caller's: [`Multiplayer::under`]).
+    /// The dialogs' draw list: the Multiplayer dialog's with stage 2's list, then the dialog over
+    /// it with its shadow when one is open (the menu under them is the caller's:
+    /// [`Multiplayer::under`]).
     #[must_use]
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         let mut draws = self.part.draws(players, [(NAME, &self.name)]);
-        if let Over::HotSeat(h) = &self.over {
-            draws.extend(h.draws(players));
+        if let Some(sessions) = &self.sessions {
+            draws.extend(sessions.draws(self.part.dialog.place));
+        }
+        if let Over::Form(f) = &self.over {
+            draws.extend(f.draws(players));
         }
         draws
     }
 
-    /// The box open over the dialogs, if any: a help popup or the notice.
+    /// The box open over the dialogs, if any: a help popup, the notice or a failure's.
     #[must_use]
     pub fn box_draws(&self, players: &str) -> Vec<Draw> {
         let message = match &self.over {
             Over::Help(id) => self.texts.help.get(id),
-            Over::Notice(open) => Some(&open.message),
-            Over::HotSeat(h) => h.help.and_then(|id| self.texts.help.get(&id)),
+            Over::Notice(open) | Over::Failed(open, _) => Some(&open.message),
+            Over::Form(f) => f.help.and_then(|id| self.texts.help.get(&id)),
             Over::Nothing => None,
         };
         message
@@ -559,66 +662,180 @@ impl Multiplayer {
             .unwrap_or_default()
     }
 
+    /// The buttons enabled as the stage, the name and the list have them
+    /// (`multiplayer_session_list_draw` 0x50F0F0).
+    fn check(&mut self) {
+        let named = !self.name.text().is_empty();
+        let shown = &mut self.part.shown;
+        match &self.sessions {
+            None => {
+                for id in [HOT_SEAT].into_iter().chain(NETWORK) {
+                    set_disabled(shown, id, !named);
+                }
+            }
+            Some(s) => {
+                let joins = s.selected().is_some_and(|row| row.open);
+                set_disabled(shown, HOST, !(named && s.open));
+                set_disabled(shown, JOIN, !(named && s.open && joins));
+            }
+        }
+    }
+
+    /// The dialog on stage 2 (`true`: its list empty, the network asked for) or stage 1.
+    fn stage(&mut self, sessions: bool) {
+        self.part.dialog = staged(&self.dialogs.multiplayer, sessions);
+        self.sessions = sessions.then(|| Sessions::new(self.dialogs.sessions.clone()));
+        self.asks
+            .push_back(if sessions { Ask::Open } else { Ask::Close });
+        self.check();
+    }
+
+    /// The network's answer (E24 M8 T7c): nothing on stage 1 (an answer to a dialog that left
+    /// stage 2 since).
+    pub fn told(&mut self, told: Told) -> Did {
+        let Some(sessions) = &mut self.sessions else {
+            return Did::default();
+        };
+        match told {
+            Told::Opened(address) => {
+                sessions.open = true;
+                self.address_line(address);
+            }
+            Told::Games(rows) => {
+                if !sessions.set_rows(rows) {
+                    return Did::default();
+                }
+            }
+            Told::Failed(failure) => {
+                sessions.let_go();
+                sessions.open = failure != Failure::Connection;
+                self.part.let_go();
+                if let Some(message) = self.texts.failures.get(&failure) {
+                    let ends = failure == Failure::Connection;
+                    self.over = Over::Failed(Box::new(Open::new(message.clone())), ends);
+                }
+            }
+            Told::NotHosted => {
+                return Did {
+                    ended: Some(Ended::Multiplayer(false)),
+                    ..Did::default()
+                };
+            }
+            Told::Entered => {
+                return Did {
+                    ended: Some(Ended::Network),
+                    ..Did::default()
+                };
+            }
+        }
+        self.check();
+        Did::CHANGED
+    }
+
+    /// The address's line (item 126): made the first time the network opens, its text the
+    /// server's after a search; hidden with stage 1 and never shown again (MCL-Q123).
+    fn address_line(&mut self, address: Option<String>) {
+        let Some(address) = address else { return };
+        let line = &self.dialogs.sessions.address;
+        if !self.line {
+            self.line = true;
+            self.part.dialog.items.push(Item::Label(line.clone()));
+        }
+        let [before, after] = &self.texts.address;
+        let text = [before.as_str(), &address, after].concat();
+        self.part.shown.texts.insert(line.id, text);
+    }
+
+    /// The point `point` of the screen from the dialog's corner.
+    const fn inside(&self, point: [i32; 2]) -> [i32; 2] {
+        let [x, y] = self.part.dialog.place;
+        [point[0] - x, point[1] - y]
+    }
+
+    /// Whether the mouse holds the list's scroll bar.
+    fn bar_held(&self) -> bool {
+        self.sessions.as_ref().is_some_and(|s| s.bar.held())
+    }
+
     /// The mouse moved to `point`.
     pub fn moved(&mut self, point: [i32; 2]) -> Did {
         self.pointer = point;
+        let inside = self.inside(point);
         let hints = &self.texts.hints;
         match &mut self.over {
             Over::Help(_) => Did::default(),
-            Over::Notice(open) => Did::of_box(open.moved(point)),
-            Over::HotSeat(h) if h.help.is_some() => Did::default(),
-            Over::HotSeat(h) => moved(&mut h.part, point, hints),
-            Over::Nothing => moved(&mut self.part, point, hints),
+            Over::Notice(open) | Over::Failed(open, _) => Did::of_box(open.moved(point)),
+            Over::Form(f) if f.help.is_some() => Did::default(),
+            Over::Form(f) => moved(&mut f.part, point, hints),
+            Over::Nothing => {
+                if let Some(s) = self.sessions.as_mut().filter(|s| s.bar.held()) {
+                    s.bar.moved(inside);
+                    return Did::CHANGED;
+                }
+                moved(&mut self.part, point, hints)
+            }
         }
     }
 
     /// The left button pressed at `point`.
     pub fn press(&mut self, point: [i32; 2]) -> Did {
         self.pointer = point;
+        let inside = self.inside(point);
         match &mut self.over {
             Over::Help(_) => self.close_help(),
-            Over::Notice(open) => Did::box_press(open.press(point)),
-            Over::HotSeat(h) if h.help.is_some() => {
-                h.help = None;
-                Did::CHANGED
-            }
-            Over::HotSeat(h) => {
-                let at = h.part.item_at(point);
-                if let Some(to) = NAMES.iter().position(|&n| Some(n) == at) {
-                    if to != h.focus {
-                        h.focus_on(to);
-                    }
+            Over::Notice(open) | Over::Failed(open, _) => Did::box_press(open.press(point)),
+            Over::Form(f) => {
+                if f.help.take().is_some() || f.press_edit(point) {
                     return Did::CHANGED;
                 }
-                Did::held(h.part.input.press(&h.part.dialog, &mut h.part.shown, point))
+                Did::held(f.part.input.press(&f.part.dialog, &mut f.part.shown, point))
             }
-            Over::Nothing => Did::held(self.part.input.press(
-                &self.part.dialog,
-                &mut self.part.shown,
-                point,
-            )),
+            Over::Nothing => {
+                if let Some(s) = &mut self.sessions {
+                    if s.bar.contains(inside) {
+                        s.bar.press(inside);
+                        return Did::CHANGED;
+                    }
+                    if s.press(self.part.item_at(point)) {
+                        return Did::default();
+                    }
+                }
+                let part = &mut self.part;
+                Did::held(part.input.press(&part.dialog, &mut part.shown, point))
+            }
         }
     }
 
     /// The left button released.
     pub fn release(&mut self) -> Did {
+        let at = self.part.item_at(self.pointer);
         match &mut self.over {
             Over::Help(_) => self.close_help(),
-            Over::Notice(open) => {
+            Over::Notice(open) | Over::Failed(open, _) => {
                 let outcome = open.release();
                 self.answered(outcome)
             }
-            Over::HotSeat(h) if h.help.is_some() => {
-                h.help = None;
+            Over::Form(f) if f.help.is_some() => {
+                f.help = None;
                 Did::CHANGED
             }
-            Over::HotSeat(h) => {
-                let did = h.part.input.release(&mut h.part.shown);
-                self.clicked(did.changed, did.clicked)
+            Over::Form(f) => {
+                let did = f.part.input.release(&mut f.part.shown);
+                self.clicked(did.changed, did.clicked, true)
             }
             Over::Nothing => {
+                if let Some(s) = &mut self.sessions {
+                    if s.bar.held() {
+                        s.bar.release();
+                        return self.clicked(true, None, true);
+                    }
+                    if let Some(taken) = s.release(at, self.bugs == Bugs::Original) {
+                        self.check();
+                        return self.clicked(taken, None, true);
+                    }
+                }
                 let did = self.part.input.release(&mut self.part.shown);
-                self.clicked(did.changed, did.clicked)
+                self.clicked(did.changed, did.clicked, true)
             }
         }
     }
@@ -626,18 +843,19 @@ impl Multiplayer {
     /// The right button pressed at `point`: an item's help.
     pub fn right(&mut self, point: [i32; 2]) -> Did {
         self.pointer = point;
+        let held = self.bar_held();
         let help = &self.texts.help;
         match &mut self.over {
-            Over::Nothing => match self.part.help_at(point, help) {
+            Over::Nothing if !held => match self.part.help_at(point, help) {
                 Some(id) => {
                     self.over = Over::Help(id);
                     Did::CHANGED
                 }
                 None => Did::default(),
             },
-            Over::HotSeat(h) if h.help.is_none() => match h.part.help_at(point, help) {
+            Over::Form(f) if f.help.is_none() => match f.part.help_at(point, help) {
                 Some(id) => {
-                    h.help = Some(id);
+                    f.help = Some(id);
                     Did::CHANGED
                 }
                 None => Did::default(),
@@ -651,22 +869,24 @@ impl Multiplayer {
     pub fn right_release(&mut self) -> Did {
         match &mut self.over {
             Over::Help(_) => self.close_help(),
-            Over::Notice(open) if open.holds_mouse() => {
+            Over::Notice(open) | Over::Failed(open, _) => {
+                if !open.holds_mouse() {
+                    return Did::default();
+                }
                 let outcome = open.release();
                 self.answered(outcome)
             }
-            Over::Notice(_) => Did::default(),
-            Over::HotSeat(h) if h.help.is_some() => {
-                h.help = None;
+            Over::Form(f) if f.help.is_some() => {
+                f.help = None;
                 Did::CHANGED
             }
-            Over::HotSeat(h) => {
-                let did = h.part.input.right_release(&mut h.part.shown);
-                self.clicked(did.changed, did.clicked)
+            Over::Form(f) => {
+                let did = f.part.input.right_release(&mut f.part.shown);
+                self.clicked(did.changed, did.clicked, true)
             }
             Over::Nothing => {
                 let did = self.part.input.right_release(&mut self.part.shown);
-                self.clicked(did.changed, did.clicked)
+                self.clicked(did.changed, did.clicked, true)
             }
         }
     }
@@ -676,38 +896,32 @@ impl Multiplayer {
     /// first (by `scan` in the original's profile, by `command` in the client's); a key it leaves
     /// presses its hotkey's button.
     pub fn key(&mut self, scan: Option<Scan>, command: Option<Command>, by: &str) -> Did {
-        let original = self.bugs == Bugs::Original;
         match &mut self.over {
             Over::Help(_) => Did::default(),
-            Over::Notice(open) => match command {
+            Over::Notice(open) | Over::Failed(open, _) => match command {
                 Some(Command::Message(key)) => Did::box_press(open.key(key, by)),
                 _ => Did::default(),
             },
-            Over::HotSeat(h) if h.help.is_some() => Did::default(),
-            Over::HotSeat(h) => {
-                let taken = if original {
-                    scan.is_some_and(|s| h.edit_key(s))
-                } else {
-                    h.edit_command(command)
-                };
-                if taken {
+            Over::Form(f) if f.help.is_some() => Did::default(),
+            Over::Form(f) => {
+                if f.takes_key(scan, command) {
                     return Did::CHANGED;
                 }
-                match command {
-                    Some(Command::Dialog(id @ (OK | HOT_SEAT_CANCEL))) => {
-                        Did::held(h.part.input.key(&mut h.part.shown, id, by))
-                    }
-                    _ => Did::default(),
+                match f.button_of(command) {
+                    Some(id) => Did::held(f.part.input.key(&mut f.part.shown, id, by)),
+                    None => Did::default(),
                 }
             }
             Over::Nothing => {
-                // The name's edit (`multiplayer_name_key` 0x50ED60: Enter is not its).
-                let taken = match (original, command) {
-                    (true, _) => scan.is_some_and(|s| self.name.key(s)),
-                    (false, Some(Command::Edit(caret))) => self.name.caret_key(caret),
-                    (false, _) => false,
+                // The name's edit (`multiplayer_name_key` 0x50ED60: Enter is not its; a key it
+                // takes draws the list and the buttons again).
+                let taken = match (self.bugs, command) {
+                    (Bugs::Original, _) => scan.is_some_and(|s| self.name.key(s)),
+                    (Bugs::Fixed, Some(Command::Edit(caret))) => self.name.caret_key(caret),
+                    (Bugs::Fixed, _) => false,
                 };
                 if taken {
+                    self.check();
                     return Did::CHANGED;
                 }
                 match command {
@@ -723,6 +937,7 @@ impl Multiplayer {
     /// The key `by` released.
     pub fn key_up(&mut self, by: &str) -> Did {
         match &mut self.over {
+            // The popup takes the release: the button the key held goes without its click.
             Over::Help(_) => {
                 let did = self.part.input.let_go(&mut self.part.shown, Some(by));
                 Did {
@@ -730,81 +945,167 @@ impl Multiplayer {
                     ..Did::default()
                 }
             }
-            Over::Notice(open) => {
+            Over::Notice(open) | Over::Failed(open, _) => {
                 let outcome = open.key_up(by);
                 self.answered(outcome)
             }
-            Over::HotSeat(h) if h.help.is_some() => {
-                let did = h.part.input.let_go(&mut h.part.shown, Some(by));
+            Over::Form(f) if f.help.is_some() => {
+                let did = f.part.input.let_go(&mut f.part.shown, Some(by));
                 Did {
                     changed: did.changed,
                     ..Did::default()
                 }
             }
-            Over::HotSeat(h) => {
-                let did = h.part.input.key_up(&mut h.part.shown, by);
-                self.clicked(did.changed, did.clicked)
+            Over::Form(f) => {
+                let did = f.part.input.key_up(&mut f.part.shown, by);
+                self.clicked(did.changed, did.clicked, false)
             }
             Over::Nothing => {
                 let did = self.part.input.key_up(&mut self.part.shown, by);
-                self.clicked(did.changed, did.clicked)
+                self.clicked(did.changed, did.clicked, false)
             }
         }
     }
 
-    /// A hold ended (`changed`: a button went up) with the click `clicked`, if any: its command
-    /// (`multiplayer_dialog_click` 0x50F4E0, `hot_seat_dialog_click` 0x512420); then the dialog
-    /// on top takes the pointer's place as a move (*recorded*: `mp-new`'s `*-left`, the status
-    /// line cleared after a release off a button over the map; `hotseat-cancel`'s `cancelled`).
-    fn clicked(&mut self, changed: bool, clicked: Option<u16>) -> Did {
+    /// A hold ended (`changed`: something shows otherwise) with the click `clicked`, if any: its
+    /// command; then the dialog on top takes the pointer's place as a move (*recorded*: `mp-new`'s
+    /// `*-left`, the status line cleared after a release off a button over the map;
+    /// `hotseat-cancel`'s `cancelled`), after a key's click (`mouse` false) in the client's
+    /// profile alone (CLT-Q101, decision 20; *recorded*: `net-stages`' `escaped`).
+    fn clicked(&mut self, changed: bool, clicked: Option<u16>, mouse: bool) -> Did {
         let mut did = Did {
             changed,
             ..Did::default()
         };
+        let mut takes = mouse || self.bugs == Bugs::Fixed;
         if let Some(id) = clicked {
-            let hot_seat = matches!(self.over, Over::HotSeat(_));
-            self.over = match (hot_seat, id) {
-                (false, HOT_SEAT) => Over::HotSeat(Box::new(HotSeat::new(
-                    self.hot_seat.clone(),
-                    self.name.text(),
-                    &self.texts.title,
-                    self.bugs,
-                ))),
-                (false, CANCEL) => {
-                    did.ended = Some(Ended::Multiplayer(false));
-                    return did;
+            did.ended = match &self.over {
+                Over::Form(f) if id == f.ok() => {
+                    let form = f.clone();
+                    // The original waits for the network's answer before its dialog takes a move
+                    // (*recorded*: `net-search`'s `not-found`).
+                    takes &= self.bugs == Bugs::Fixed;
+                    self.accepted(&form)
                 }
-                // stub: CLT-STUB-6 (the network modes, E28): every other button of stage 1.
-                (false, _) => Over::Notice(Box::new(Open::new(self.texts.network.clone()))),
-                (true, OK) => {
-                    self.names = self.hot_seat().map(HotSeat::names).unwrap_or_default();
-                    did.ended = Some(Ended::Multiplayer(true));
-                    return did;
+                // A dialog's other button, its Cancel.
+                Over::Form(_) => {
+                    self.over = Over::Nothing;
+                    None
                 }
-                // The hot seat's other button, Cancel.
-                (true, _) => Over::Nothing,
+                _ => self.command(id),
             };
+            if did.ended.is_some() {
+                return did;
+            }
             did.changed = true;
         }
-        let (pointer, hints) = (self.pointer, &self.texts.hints);
-        did.changed |= match &mut self.over {
-            Over::Nothing => self.part.hover(pointer, hints),
-            Over::HotSeat(h) => h.part.hover(pointer, hints),
-            Over::Help(_) | Over::Notice(_) => false,
-        };
+        if takes {
+            did.changed |= self.hover();
+        }
         did
     }
 
-    /// The notice after an input: its OK closes it, the status line then the hint under the
-    /// pointer (decision 20's redraw at a change, CLT-Q101).
+    /// A button's command (`multiplayer_dialog_click` 0x50F4E0).
+    fn command(&mut self, id: u16) -> Option<Ended> {
+        match id {
+            CANCEL if self.sessions.is_some() => self.stage(false),
+            CANCEL => return Some(Ended::Multiplayer(false)),
+            HOT_SEAT => self.open_form(Which::HotSeat),
+            TCP_IP if self.hosts() => self.stage(true),
+            HOST => self.open_form(Which::Host),
+            SEARCH => self.open_form(Which::Search),
+            JOIN => {
+                let game = self
+                    .sessions
+                    .as_ref()
+                    .and_then(|s| Some(s.selected()?.game));
+                if let Some(game) = game {
+                    let player = String::from(self.name.text());
+                    self.ask(Ask::Join { player, game });
+                }
+            }
+            // stub: CLT-STUB-6 (the network modes, E28): every other button of stage 1.
+            _ => self.over = Over::Notice(Box::new(Open::new(self.texts.network.clone()))),
+        }
+        None
+    }
+
+    /// Whether the network's games are played here: New Game's (Load Game's from a save: none on
+    /// our server, `CLT-STUB-6`).
+    fn hosts(&self) -> bool {
+        self.under().map(Menu::kind) == Some(Kind::GameType(Game::New))
+    }
+
+    /// Asks the network and waits for its answer: Host and Join disabled until then.
+    fn ask(&mut self, ask: Ask) {
+        self.asks.push_back(ask);
+        if let Some(s) = &mut self.sessions {
+            s.open = false;
+        }
+        self.check();
+    }
+
+    /// The dialog `which` opened over this one.
+    fn open_form(&mut self, which: Which) {
+        let dialog = match which {
+            Which::HotSeat => &self.dialogs.hot_seat,
+            Which::Host | Which::Search => &self.dialogs.host,
+        };
+        let form = Form::new(which, dialog.clone(), self.name(), &self.texts, self.bugs);
+        self.over = Over::Form(Box::new(form));
+    }
+
+    /// The OK of the dialog `form` over this one: the hot seat's names (`hot_seat_names_store`
+    /// 0x512470) end this one too; the Host dialog's session and Search's address are asked of
+    /// the network.
+    fn accepted(&mut self, form: &Form) -> Option<Ended> {
+        self.over = Over::Nothing;
+        match form.which() {
+            Which::HotSeat => {
+                self.names = form.names();
+                return Some(Ended::Multiplayer(true));
+            }
+            Which::Host => self.ask(Ask::Host {
+                player: String::from(self.name.text()),
+                game: String::from(form.first()),
+            }),
+            Which::Search => {
+                if let Some(s) = &mut self.sessions {
+                    s.set_rows(Vec::new());
+                }
+                self.ask(Ask::Search {
+                    address: String::from(form.first()),
+                });
+            }
+        }
+        None
+    }
+
+    /// The dialog on top takes the pointer's place as a move: whether its status line changed.
+    fn hover(&mut self) -> bool {
+        let (pointer, hints) = (self.pointer, &self.texts.hints);
+        match &mut self.over {
+            Over::Nothing => self.part.hover(pointer, hints),
+            Over::Form(f) => f.part.hover(pointer, hints),
+            Over::Help(_) | Over::Notice(_) | Over::Failed(..) => false,
+        }
+    }
+
+    /// The notice or a failure's box after an input: its OK closes it, the status line then the
+    /// hint under the pointer (decision 20's redraw at a change, CLT-Q101; *recorded*:
+    /// `net-search`'s `box-closed`), or ends the dialog (no connection).
     fn answered(&mut self, outcome: Outcome) -> Did {
         match outcome {
             Outcome::Nothing => Did::default(),
             Outcome::Changed => Did::CHANGED,
+            Outcome::Closed(_) if matches!(self.over, Over::Failed(_, true)) => Did {
+                ended: Some(Ended::Multiplayer(false)),
+                ..Did::default()
+            },
             Outcome::Closed(_) => {
                 self.over = Over::Nothing;
                 self.part.hovered = None;
-                self.part.hover(self.pointer, &self.texts.hints);
+                self.hover();
                 Did::CHANGED
             }
         }
@@ -814,6 +1115,21 @@ impl Multiplayer {
     fn close_help(&mut self) -> Did {
         self.over = Over::Nothing;
         Did::CHANGED
+    }
+}
+
+/// The Multiplayer dialog `whole` with the items of stage 2 (`sessions`) or stage 1 alone: the
+/// shared input finds its buttons by their boxes, which the two stages share.
+fn staged(whole: &Dialog, sessions: bool) -> Dialog {
+    let other = if sessions { of_types } else { of_sessions };
+    Dialog {
+        items: whole
+            .items
+            .iter()
+            .filter(|item| !other(item.id()))
+            .cloned()
+            .collect(),
+        ..whole.clone()
     }
 }
 

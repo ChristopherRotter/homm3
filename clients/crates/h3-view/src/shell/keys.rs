@@ -11,7 +11,8 @@
 //!   (`message_box_build` 0x4F6990), Enter its OK and Escape its Cancel, as the battle's box.
 //! - **The Multiplayer dialog** (`multiplayer_dialog_init` 0x50E050; E27 M2 T7): Escape its
 //!   Cancel (124); **the hot seat's names** (`hot_seat_dialog_init` 0x511E20): Enter its OK (519),
-//!   Escape its Cancel (520); **the high score's entry** (`high_score_entry` 0x4E91D0; E27 M5
+//!   Escape its Cancel (520); **the Host dialog** and Search's (`multiplayer_host_dialog` 0x510060;
+//!   E24 M8 T7c): Enter their OK (505), Escape their Cancel (506); **the high score's entry** (`high_score_entry` 0x4E91D0; E27 M5
 //!   T6b): Enter its OK (503).
 //! - **The scenario screen** (`scenario_dialog_create` 0x579960; E27 M3 T1a): S Show Available
 //!   Scenarios (128), R Random Map (130), A Show Advanced Options (129), Enter Begin (186),
@@ -30,8 +31,8 @@
 //!   Menu (0x32), Q Quit (0x10), Escape Return (1), each at its release.
 //! - **An edit's own keys** (E27 M2 T7b, decision 39: the client's profile): Home, End, Left,
 //!   Right, Delete and BackSpace, taken while an edit has the focus ([`Context::Edit`], asked
-//!   before its dialog's); **the hot seat's ring** (`hot_seat_edit_key` 0x50DF60): Tab and Down to
-//!   the next edit, Shift and Tab and Up to the previous. The keypad's navigation keys are left
+//!   before its dialog's); **the hot seat's ring** (`hot_seat_edit_key` 0x50DF60), the Host dialog's
+//!   too: Tab and Down to the next edit, Shift and Tab and Up to the previous. The keypad's navigation keys are left
 //!   unbound (*provisional*: with Num Lock on they type their digits). In the original's profile
 //!   the edits take their keys by scan code instead ([`super::multiplayer`], `h3_ui::edit`:
 //!   [`scan`] reads a recipe's or the adapter's name so), these commands unused.
@@ -66,6 +67,11 @@ pub enum Context {
     Multiplayer,
     /// The hot seat's names (E27 M2 T7).
     HotSeat,
+    /// The Host dialog or Search's over the Multiplayer dialog (E24 M8 T7c).
+    HostDialog,
+    /// A dialog's ring of edits, asked after the dialog's own keys (E24 M8 T7c: the hot seat's
+    /// names and the Host dialog's; the client's profile).
+    Ring,
     /// An edit with the focus, in the client's profile (E27 M2 T7b): its own keys, asked before
     /// its dialog's.
     Edit,
@@ -96,7 +102,7 @@ pub enum Command {
     Dialog(u16),
     /// An edit's own key (E27 M2 T7b: the client's profile).
     Edit(Caret),
-    /// The hot seat's ring: to the next edit (`true`) or the previous (E27 M2 T7b).
+    /// A dialog's ring of edits: to the next edit (`true`) or the previous (E27 M2 T7b).
     Ring(bool),
     /// The scenario list's move at the key's press, the description's bar's step at its release
     /// (E27 M3 T1b1, T2c).
@@ -148,11 +154,14 @@ pub const GAME_TYPE: [(Choice, &str, &str); 5] = [
 /// The dialogs' buttons with a hotkey (E27 M2 T7), by id, with their names, the original's keys
 /// (`multiplayer_dialog_init` 0x50E050, `hot_seat_dialog_init` 0x511E20: the buttons' scan
 /// codes 1 and 0x1C; E27 M3 T1a, `scenario_dialog_create` 0x579960: the panel buttons' 0x1F, 0x13
-/// and 0x1E, Begin's 0x1C, Back's 1) and their dialog.
-pub const DIALOGS: [(u16, &str, &str, Context); 10] = [
+/// and 0x1E, Begin's 0x1C, Back's 1; E24 M8 T7c, `multiplayer_host_dialog` 0x510060: 0x1C and 1)
+/// and their dialog.
+pub const DIALOGS: [(u16, &str, &str, Context); 12] = [
     (124, "multiplayer-cancel", "Escape", Context::Multiplayer),
     (519, "hot-seat-ok", "Return", Context::HotSeat),
     (520, "hot-seat-cancel", "Escape", Context::HotSeat),
+    (505, "host-ok", "Return", Context::HostDialog),
+    (506, "host-cancel", "Escape", Context::HostDialog),
     (503, "entry-ok", "Return", Context::Entry),
     (128, "scenario-list", "S", Context::Scenario),
     (130, "scenario-random", "R", Context::Scenario),
@@ -215,8 +224,9 @@ pub const EDIT: [(Caret, &str, &str); 6] = [
     (Caret::BackSpace, "edit-backspace", "BackSpace"),
 ];
 
-/// The hot seat's ring (E27 M2 T7b), with its names and the original's keys
-/// (`hot_seat_edit_key` 0x50DF60).
+/// The dialogs' ring of edits (E27 M2 T7b, the hot seat's; the Host dialog's since E24 M8 T7c),
+/// with its names and the original's keys (`hot_seat_edit_key` 0x50DF60, `multiplayer_edit_key`
+/// 0x50DE50).
 pub const RING: [(bool, &str, [&str; 2]); 2] = [
     (true, "hot-seat-next", ["Tab", "Down"]),
     (false, "hot-seat-previous", ["Shift+Tab", "Up"]),
@@ -311,7 +321,7 @@ impl keys::Command for Command {
 
     /// The main menu's buttons over the main menu, a game type menu's over it, the box's keys
     /// over a box, a dialog's over it, an edit's while it has the focus, the ring over the hot
-    /// seat's names, the list's and Delete over the scenario screen, the system options' over
+    /// seat's names and the Host dialog, the list's and Delete over the scenario screen, the system options' over
     /// them.
     fn context(self) -> Option<Context> {
         Some(match self {
@@ -326,7 +336,7 @@ impl keys::Command for Command {
                 }
             },
             Self::Edit(_) => Context::Edit,
-            Self::Ring(_) => Context::HotSeat,
+            Self::Ring(_) => Context::Ring,
             Self::List(_) | Self::Delete => Context::Scenario,
             Self::System(id) => {
                 SYSTEM.iter().find(|&&(b, _, _)| b == id)?;
@@ -335,12 +345,19 @@ impl keys::Command for Command {
         })
     }
 
-    /// An edit's own keys and its dialog's, the Multiplayer dialog's or the hot seat's: one key
-    /// down asks both ([`command_for`] in `Front::contexts`' order), so a user's file binding a
-    /// chord in both is refused (M2's review of E27: `edit-home = ["Tab"]` shadowed the ring).
+    /// An edit's own keys, its dialog's (the Multiplayer dialog's, the hot seat's, the Host
+    /// dialog's, the entry's) and its dialog's ring: one key down asks them all ([`command_for`]
+    /// in `Front::contexts`' order), so a user's file binding a chord in two is refused (M2's
+    /// review of E27: `edit-home = ["Tab"]` shadowed the ring).
     fn asked_together(a: Context, b: Context) -> bool {
-        let dialog = |c| matches!(c, Context::Multiplayer | Context::HotSeat | Context::Entry);
-        a == b || (a == Context::Edit && dialog(b)) || (b == Context::Edit && dialog(a))
+        let ringed = |c| matches!(c, Context::HotSeat | Context::HostDialog);
+        let dialog = |c| ringed(c) || matches!(c, Context::Multiplayer | Context::Entry);
+        let asked = |a, b| match a {
+            Context::Edit => dialog(b) || b == Context::Ring,
+            Context::Ring => ringed(b),
+            _ => false,
+        };
+        a == b || asked(a, b) || asked(b, a)
     }
 }
 

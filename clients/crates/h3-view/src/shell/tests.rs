@@ -299,6 +299,29 @@ fn the_menus_and_the_multiplayer_dialog_are_built_the_others_stubs_or_not() {
 }
 
 #[test]
+fn a_network_game_leads_to_its_scenario_screen_from_new_game_alone() {
+    // E24 M8 T7c: Host's or Join's end, the client's stub until T7d.
+    let screen = Screen::Scenario(Game::New, Kind::Network);
+    let mut shell = at(Screen::Multiplayer(Game::New));
+    assert_eq!(shell.end(Ended::Network), Ok(screen));
+    assert_eq!((screen.built(), screen.task()), (Built::Stub, "E24 M8 T7d"));
+    // Back is New Game's menu, as the original's.
+    assert_eq!(
+        shell.end(Ended::Scenario(false)),
+        Ok(Screen::GameType(Game::New))
+    );
+    assert_eq!(
+        at(screen).end(Ended::Scenario(true)),
+        Ok(Screen::Play { restart: false })
+    );
+    assert!(
+        at(Screen::Multiplayer(Game::Load))
+            .end(Ended::Network)
+            .is_err()
+    );
+}
+
+#[test]
 fn a_refusal_reads_as_the_screen_and_the_ending() {
     let refused = at(Screen::End).end(Ended::Done).unwrap_err();
     assert_eq!(format!("{refused}"), "End cannot end with Done");

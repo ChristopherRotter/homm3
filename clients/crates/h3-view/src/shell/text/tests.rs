@@ -20,7 +20,16 @@ fn a_screen_is_described_by_its_name_its_task_and_its_words() {
     );
     assert_eq!(
         describe(Screen::Multiplayer(Game::New)),
-        "multiplayer (new game) [E27 M2 T7]: hot-seat cancel"
+        "multiplayer (new game) [E27 M2 T7]: hot-seat network cancel"
+    );
+    // E24 M8 T7c: a network game from New Game's alone.
+    assert_eq!(
+        describe(Screen::Multiplayer(Game::Load)),
+        "multiplayer (load game) [E27 M2 T7]: hot-seat cancel"
+    );
+    assert_eq!(
+        describe(Screen::Scenario(Game::New, Kind::Network)),
+        "scenario (new game, network) [E24 M8 T7d]: begin back"
     );
     assert_eq!(
         describe(Screen::Scenario(Game::Load, Kind::Tutorial)),
