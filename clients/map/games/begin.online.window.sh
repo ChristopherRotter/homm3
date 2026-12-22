@@ -11,8 +11,8 @@
 #
 #   clients/map/games/begin.online.window.sh [--search] [--slow] [--keep]
 #
-# --slow puts a slow wire between the clients and the server (SLOW_BYTES a second each way,
-# 6 000): the stills then show the file's share and a guest's view on its way. The maps offered are
+# --slow puts a slow wire between the clients and the server (SLOW_BYTES a second up and down,
+# "3000 60000"): the stills then show the file's share and a guest's view on its way. The maps offered are
 # the three of MAPS below, so that the list is short and the same everywhere.
 #
 # Needs the installation's files (`original-data/install`, or INSTALL=<dir>), xdotool, Xvfb and
@@ -34,7 +34,7 @@ commands=${COMMANDS:-$root/clients/map/games/begin.online.window.txt}
 port=${PORT:-7984}
 seconds=${SECONDS_RUN:-600}
 profile=${PROFILE:-debug}
-slow_bytes=${SLOW_BYTES:-6000}
+slow_bytes=${SLOW_BYTES:-3000 60000}
 red_display=${RED_DISPLAY:-:78}
 blue_display=${BLUE_DISPLAY:-:79}
 MAPS=("Good to Go.h3m" "Judgement Day.h3m" "Elbow Room.h3m")
@@ -91,7 +91,8 @@ pids+=($!)
 address=127.0.0.1:$port
 if [ -n "$slow" ]; then
     address=127.0.0.1:$((port + 100))
-    python3 -I "$root/clients/map/games/slow_wire.py" "$((port + 100))" "$port" "$slow_bytes" \
+    # shellcheck disable=SC2086 # up and down
+    python3 -I "$root/clients/map/games/slow_wire.py" "$((port + 100))" "$port" $slow_bytes \
         > "$work/wire.log" 2>&1 &
     pids+=($!)
 fi
@@ -110,7 +111,7 @@ done
 declare -A display=([red]=$red_display [blue]=$blue_display)
 for seat in red blue; do
     mkdir -p "$work/$seat"
-    printf '[system]\nmusic = 0\neffects = 0\n' > "$work/$seat/settings.toml"
+    printf '[battle]\nmusic = 0\neffects = 0\n' > "$work/$seat/settings.toml"
     known=(--server "$address")
     [ "$seat $way" != "blue search" ] || known=()
     (cd "$work/$seat" && DISPLAY=${display[$seat]} exec "$client" shell --window --no-intro \

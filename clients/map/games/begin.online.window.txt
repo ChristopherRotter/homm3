@@ -1,0 +1,113 @@
+red wait 10
+red shot red-01-main-menu
+red click 643 70
+red wait 1
+red click 649 180
+red wait 1
+red type Ann
+red click 578 271
+red wait 2
+red shot red-02-stage2
+red click 578 157
+red wait 1
+red shot red-03-host
+red click 342 353
+red wait 4
+red click 514 91
+red wait 2
+red click 220 160
+red wait 1
+red click 220 135
+red wait 1
+red shot red-04-map
+red click 514 519
+red wait 2
+red shot red-05-options
+blue click 643 70
+blue wait 1
+blue click 649 180
+blue wait 1
+blue type Bob
+blue click 578 271
+blue wait 2
+blue@search shot blue-01-stage2
+blue@search click 578 271
+blue@search wait 1
+blue@search type {address}
+blue@search shot blue-02-search
+blue@search click 342 353
+blue@search wait 4
+blue shot blue-03-list
+blue click 300 178
+blue wait 1
+blue click 578 214
+blue wait 5
+blue shot blue-04-joined
+red shot red-06-joined
+red click 35 205
+red wait 2
+red shot red-07-flag
+red click 35 205
+red wait 2
+red shot red-08-flag-again
+blue wait 1
+blue click 230 195
+blue wait 2
+blue click 230 195
+blue wait 2
+blue shot blue-05-town
+red shot red-09-town
+blue type hello
+blue key Return
+blue wait 2
+red click 497 561
+red shot red-10-begin
+blue shot blue-06-wait
+red shot red-11-sending
+blue shot blue-07-wait
+red shot red-12-sending
+blue shot blue-08-receiving
+red wait 2
+red shot red-13-loading
+blue shot blue-09-receiving
+blue wait 2
+blue shot blue-10-receiving
+red wait 25
+red shot red-14-map
+blue shot blue-11-map
+red key Return
+red wait 1
+red key Tab
+red type Go
+red key Return
+red wait 1
+red shot red-15-chat
+blue shot blue-12-chat
+red key e
+red wait 2
+red shot red-16-reminder
+red key Return
+red wait 6
+red shot red-17-waits
+blue shot blue-13-turn
+blue key Return
+blue wait 1
+blue key e
+blue wait 2
+blue shot blue-14-reminder
+blue key Return
+blue wait 25
+red shot red-18-day2
+blue shot blue-15-day2
+red key Escape
+blue key Escape
+red wait 20
+red shot red-19-menu
+red click 643 520
+red wait 1
+red shot red-20-quit
+red key Return
+blue wait 10
+blue click 643 520
+blue wait 1
+blue key Return
