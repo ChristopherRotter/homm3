@@ -940,8 +940,8 @@ fn kingdom(view: &GameObservation) -> Vec<(&MapHero, &HeroInfo)> {
 /// tells it: the host's). Since E24 M7 T8 (R3-1) an own garrison hero's too ([`garrisoned`]: the
 /// town screen's upper portrait), in no place of the list (the original's `hero_list_place` −1
 /// moves the frame to no row: the first row's, recorded, `hero-screen`); since E24 M7 T9
-/// an ally's garrison hero's at its town's visit (`hero_screen_show` 0x4E1800 tests no owner), its
-/// crest its owner's. None for any other hero, one without details or facts, or with a portrait,
+/// an ally's garrison hero's at its town's visit (`hero_screen_show` 0x4E1800 tests no owner; the
+/// replay's while the engine's map holds it, [`allied`]), its crest its owner's. None for any other hero, one without details or facts, or with a portrait,
 /// creature or slot the tables or rules lack.
 #[must_use]
 pub fn of(
@@ -955,7 +955,8 @@ pub fn of(
     let listed =
         (heroes.iter().position(|(h, _)| h.id == hero)).map(|place| (heroes[place], place));
     let held = || garrisoned.as_ref().map(|(h, info)| ((h, *info), 0));
-    let ((map_hero, info), place) = listed.or_else(held)?;
+    let theirs = || allied(view, hero).map(|told| (told, 0));
+    let ((map_hero, info), place) = listed.or_else(held).or_else(theirs)?;
     let own = map_hero.own.as_ref()?;
     let whose = Whose {
         hero: (map_hero, info),

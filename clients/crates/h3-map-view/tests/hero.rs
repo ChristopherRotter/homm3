@@ -575,6 +575,12 @@ fn an_ally_s_garrison_hero_a_town_tells_shows_its_screen_a_visitor_none() {
     let held = quick(&garrison).unwrap();
     assert_eq!((held.owner, held.mana), (1, i32::from(own.mana[0])));
     assert_eq!(held.status.army[0].map(|s| s.count), Some(12));
+    // The same hero told while it is on the map (the replay of `ally-garrison`: the harness writes
+    // it into the town's record alone): the screen and the quick view its owner's too.
+    let mut on_map = view.clone();
+    played::lay_in(&mut on_map, 7, &ally_hero);
+    assert_eq!(screen_of(&on_map, &manifest, ally).as_ref(), Some(&shown));
+    assert_eq!(quick(&on_map).unwrap(), held);
     // The visitor: the quick view its own tells (a Disguise's stacks), its points there; no
     // screen, whatever its facts.
     let primary = [3, 1, 2, 200];
