@@ -243,7 +243,13 @@ terminates TLS (ADR-0019 point 10): logins are safe without TLS, a session is no
    counts, in every limit per address, as the client whose address the last entry of its
    `X-Forwarded-For` header names (without a header that reads, as the proxy). An IPv6 client
    counts by its /64. A forwarded header from any other peer is ignored, so list only proxies
-   that set the header themselves.
+   that set the header themselves. A proxy in a container beside the server gets its address from
+   its network, so a private network may stand for it (`"172.18.0.0/16"`, `"fd00::/8"`: its first
+   address and its length). Everyone in that network is then trusted to name its own address, and
+   with it escapes the limits: list a network only if nothing but the proxy is in it. A network
+   that is not private (10/8, 172.16/12, 192.168/16, 100.64/10, 127/8, 169.254/16; for IPv6 ::1,
+   fc00::/7, fe80::/10), `0.0.0.0/0` above all, stops the start; a proxy at a public address is
+   listed by that address.
 4. **Configure the proxy** to pass the WebSocket upgrade, set `X-Forwarded-For` to the client's
    address, and keep idle connections at least as long as `idle_timeout_ms` (300 s by default).
    The server pings every connection (`ping_every_ms`, 15 s) and closes one that answers
@@ -288,3 +294,69 @@ bind = "127.0.0.1:7878"
 public_url = "wss://h3.example.org"
 trusted_proxies = ["127.0.0.1"]
 ```
+
+## The image
+
+`ghcr.io/christopherrotter/homm3-server:<version>` (from the first release on) is the Linux
+archive as a container image, for x86_64 and aarch64: the archive's folder at `/opt/h3-server`,
+root certificates, and nothing else, no shell either. It runs as user 65532 and writes to
+`/opt/h3-server/data` alone, a volume. A trial on this machine, open to nobody else:
+
+```sh
+docker run --rm -p 127.0.0.1:7878:7878 -v homm3-data:/opt/h3-server/data \
+    ghcr.io/christopherrotter/homm3-server:0.1.0
+```
+
+**On the internet** take the release's compose example, `homm3-server-<version>-compose.tar.gz`
+(in the source `packaging/image/`): the server behind Caddy, which gets the TLS certificate by
+itself. The server's port is not published, only Caddy's 80 and 443; both containers run with a
+read-only file system and without privileges. You change your name in `Caddyfile` and in
+`server.toml` (`public_url`), then
+
+```sh
+docker compose run --rm h3-server check server.toml      # reads everything, changes nothing
+docker compose up -d
+docker compose exec h3-server h3-server card server.toml  # any other command: in the container
+docker compose logs h3-server
+```
+
+- `server.toml` is the archive's but for two settings: `bind` is every address of the container,
+  and `trusted_proxies` the network the compose file gives the two containers, so that the limits
+  count each player's own address. Put nothing else into that network, and publish no port of the
+  server on it.
+- A map or a scenario of yours is mounted beside `server.toml`, at `/opt/h3-server/maps/…`, and
+  named there as in the archive.
+- The key, the accounts, the games and the ratings are in the volume `data`; a directory of the
+  host in its place must belong to user 65532 (`chown 65532:65532`). `docker compose down` keeps
+  the volume, `--volumes` deletes it.
+- A backup needs a directory of the host, mounted (the commented line in `compose.yaml`):
+  `docker compose exec h3-server h3-server backup server.toml /backup/2026-12-31`. It holds the
+  server's key, as the volume does.
+- **An upgrade**: set the new version in `compose.yaml`, ask it which games it would end
+  (`docker compose run --rm --no-deps h3-server check server.toml`, beside the running server), make
+  the backup, then `docker compose up -d`.
+- The image has a health check, `h3-server card`: `docker ps` shows it. `docker stop` ends the
+  running connections with a goodbye at once; the games are in their journals.
+- There is no `latest`: a new `0.x` ends the games in progress, so you raise the version yourself,
+  after reading the release's notes.
+
+## Verifying a download
+
+Every file of a release, and the image, is built by the repository's own workflow
+(`.github/workflows/release.yml`) from one commit, and GitHub attests that
+([artifact attestations](https://docs.github.com/actions/concepts/security/artifact-attestations)).
+With a recent version of GitHub's command-line tool, `gh`:
+
+```sh
+gh attestation verify homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz \
+    --repo ChristopherRotter/homm3 \
+    --signer-workflow ChristopherRotter/homm3/.github/workflows/release.yml
+gh attestation verify oci://ghcr.io/christopherrotter/homm3-server:0.1.0 \
+    --repo ChristopherRotter/homm3 \
+    --signer-workflow ChristopherRotter/homm3/.github/workflows/release.yml
+```
+
+It prints the commit and the run that made the file, and fails for any other file. `SHA256SUMS`
+beside the downloads tells only that a download is whole (`sha256sum --check --ignore-missing
+SHA256SUMS`): whoever could replace a file could replace it too. `versions.json` names the
+release's protocol, journal formats and hash versions.

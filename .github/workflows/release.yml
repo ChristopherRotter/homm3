@@ -1,0 +1,421 @@
+# A release (E22 M3; docs/epics/E22-packaging-hosting.md, decisions 4 to 9): the server's archives,
+# its image and their source from one commit of master, tried, then, only when a person asked for it
+# and a person approved it, published. By hand alone: Actions, "Release", "Run workflow".
+#
+#   version   what Cargo.toml says, e.g. 0.1.0
+#   publish   off (the default): a dry run. Everything is built and tried, and the files, the
+#             image and the page's text are kept as artifacts of the run; nothing leaves it.
+#             on: the job `publish` follows. It waits for the approval of the environment
+#             `release`, pushes the image, attests where every file came from and makes a DRAFT of
+#             the release. A person looks at the draft and publishes it, which creates the tag.
+#
+# What guards it (the epic's "Risks": a release workflow is a target):
+#
+# - No job has a right it does not name; only `publish` may write anything, and it runs no build:
+#   it takes what the jobs before it made and tried. No secret is kept anywhere: the attestations'
+#   key lives for minutes, issued to this run by GitHub.
+# - GitHub creates an environment nobody has set up when a job names it, without any protection.
+#   So `plan` and once more `publish` itself refuse unless `release` has a required reviewer
+#   (packaging/release/environment.sh).
+# - Every action is pinned by its commit, every container image by its digest. Renew them with
+#   each release: git ls-remote --tags https://github.com/actions/checkout
+# - No cache: another run, a pull request's among them, cannot hand this one a file.
+# - The inputs reach the scripts as environment variables, never as text of a command, and
+#   packaging/release/plan.sh checks the version before any other job starts.
+#
+# Everything that decides something is a script in packaging/, with its tests, so that it can be
+# run without GitHub; what only a run here can show is listed in E22's log.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version, as Cargo.toml says it (0.1.0)"
+        type: string
+        required: true
+      publish:
+        description: "Publish: after your approval, push the image and draft the release (off: a dry run)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+# One release at a time; a second waits, it does not cancel the first.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  VERSION: ${{ inputs.version }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Is this commit a release at all? Before anything is built.
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      statuses: read # CI's record of the verified code
+      pull-requests: read # the pull requests that carry it
+      actions: read # the environment `release`
+    outputs:
+      image: ${{ steps.image.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 20 # ci-green.sh looks a few commits back
+          persist-credentials: false
+
+      - name: The scripts' own tests
+        run: python3 -m unittest discover --start-directory packaging/tests
+
+      - name: Plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish && '--publish' || '' }}
+        run: packaging/release/plan.sh "$VERSION" ${PUBLISH:+"$PUBLISH"} --out target/release-plan
+
+      # The registry takes lower case only.
+      - name: The image's name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/homm3-server" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plan
+          path: target/release-plan/
+          if-no-files-found: error
+          retention-days: 30
+
+  # The server's archives. The Windows one is built on Linux, by mingw-w64, and tried on Windows.
+  archive:
+    needs: plan
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+          - target: x86_64-pc-windows-gnu
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # rustup reads the pinned toolchain from rust-toolchain.toml.
+      - name: Toolchain
+        run: |
+          rustup target add "$TARGET"
+          rustc -vV
+
+      - name: mingw-w64
+        if: matrix.target == 'x86_64-pc-windows-gnu'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-mingw-w64-x86-64
+
+      # A dry run's archives say in SOURCE.txt that they belong to no release: this repository is
+      # public, and so are its runs' artifacts.
+      - name: Build and pack
+        env:
+          RELEASE: ${{ inputs.publish && 'yes' || '' }}
+        run: packaging/archive-server.sh "$TARGET" ${RELEASE:+--release "v$VERSION"} --out target/package
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archive-${{ matrix.target }}
+          path: |
+            target/package/homm3-server-*.tar.gz
+            target/package/homm3-server-*.zip
+            target/package/homm3-server-*.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  # The source beside the binaries (GPL version 2, section 3).
+  source:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Every licence in every target's program reviewed. A question still open stops a release; a
+      # dry run only names it.
+      - name: The notices
+        env:
+          RELEASE: ${{ inputs.publish && 'yes' || '' }}
+        run: |
+          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu
+          cargo fetch --locked
+          python3 packaging/notices.py --check ${RELEASE:+--release}
+          python3 packaging/notices.py --check --release > /dev/null 2>&1 ||
+            echo "::warning::an open licence question (above): a release would stop here"
+
+      - name: Pack the source
+        run: packaging/release/source-archive.sh --out target/source
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: source
+          path: target/source/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  # The image for both Linux architectures, made of the archives above.
+  image:
+    needs: archive
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    env:
+      # BuildKit in a container: the runner's own docker may keep no OCI images.
+      BUILDKIT: moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: archive-*-unknown-linux-musl
+          merge-multiple: true
+          path: target/package
+
+      - name: Build
+        id: build
+        run: |
+          docker buildx create --name release --driver docker-container --driver-opt "image=$BUILDKIT" --use
+          packaging/image/build-image.sh --out target/image/image.tar target/package/*-linux-musl.tar.gz \
+            | tee target/image.txt
+          echo "digest=$(tail -n 1 target/image.txt)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: target/image/image.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compose
+          path: target/image/homm3-server-*-compose.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  # Each archive on a machine of its own kind: unpacked elsewhere, served from, played against.
+  try-archive:
+    needs: archive
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+          - target: x86_64-pc-windows-gnu
+            runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archive-${{ matrix.target }}
+          path: package
+
+      - name: Try it
+        run: |
+          case "$TARGET" in *windows*) kind=zip ;; *) kind=tar.gz ;; esac
+          packaging/try-archive.sh "package/homm3-server-$VERSION-$TARGET.$kind"
+
+  # CI runs the golden replays on x86_64 Linux alone; the other two platforms play the same games.
+  replays:
+    needs: plan
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04-arm, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: cargo xtask determinism
+        run: cargo xtask determinism
+
+  # The image on both architectures as a host runs it, alone and behind the proxy.
+  try-image:
+    needs: image
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{image,compose}"
+          merge-multiple: true
+          path: image
+
+      - name: skopeo
+        run: |
+          command -v skopeo || { sudo apt-get update -qq && sudo apt-get install -y -qq skopeo; }
+          skopeo --version
+
+      - name: Try the image
+        run: packaging/image/try-image.sh image/image.tar
+
+      - name: Try the compose example
+        run: packaging/image/try-compose.sh image/image.tar "image/homm3-server-$VERSION-compose.tar.gz"
+
+  # The release's files, checksums and page, exactly as `publish` would take them: what a dry run
+  # is looked at for.
+  collect:
+    needs: [plan, archive, source, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{archive-*,source,compose}"
+          path: built
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan
+          path: plan
+
+      - name: Collect
+        env:
+          IMAGE: ${{ needs.plan.outputs.image }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          packaging/release/collect.sh "$VERSION" --from built --plan plan \
+            --image "$IMAGE" --digest "$DIGEST" --out release
+          cat release/notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  # The one job that writes. It starts only after the approval of the environment `release`, builds
+  # nothing, and leaves a draft.
+  publish:
+    needs: [plan, collect, image, try-archive, try-image, replays]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: write # the draft
+      packages: write # the image
+      id-token: write # the attestations: who signs
+      attestations: write # the attestations: where they are kept
+      actions: read # the environment's protection
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Was a person asked?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: packaging/release/environment.sh "$GITHUB_REPOSITORY"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{release,image}"
+          path: from
+
+      - name: Push the image
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.plan.outputs.image }}
+          TRIED: ${{ needs.image.outputs.digest }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          digest=$(packaging/release/publish.sh image from/image/image.tar "$IMAGE" "$VERSION")
+          [ "$digest" = "$TRIED" ] || { echo "::error::pushed $digest, tried $TRIED"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      # Provenance (SLSA) is what this action attests when it is given nothing else.
+      # `attest-build-provenance` is a wrapper of it since v4.
+      - name: Attest the files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: from/release/files/*
+
+      - name: Attest the image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ needs.plan.outputs.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false # an organization's; it needs one more right
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(packaging/release/publish.sh draft "$VERSION" "$GITHUB_SHA" from/release/files from/release/notes.md)
+          {
+            echo "### Drafted, not published"
+            echo
+            echo "1. Look at the draft: $url"
+            echo "2. The first time: make the package public (its settings, \"Change visibility\")."
+            echo "3. Publish the draft. That creates the tag v$VERSION at $GITHUB_SHA."
+          } >> "$GITHUB_STEP_SUMMARY"

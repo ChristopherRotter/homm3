@@ -68,6 +68,7 @@ mod net;
 mod open;
 mod peers;
 mod players;
+mod proxies;
 pub mod rating;
 pub mod record;
 mod registry;
@@ -286,9 +287,7 @@ pub(crate) async fn launch(
         anonymous: config.server.anonymous,
         accounts,
         sessions: Mutex::default(),
-        proxies: (config.server.trusted_proxies.iter())
-            .map(|proxy| proxy.to_canonical())
-            .collect(),
+        proxies: config.server.trusted_proxies.clone(),
         ladders: Arc::clone(&ladders),
         card,
         peers: Arc::clone(&opened.peers),

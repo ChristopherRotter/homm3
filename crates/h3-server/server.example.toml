@@ -19,7 +19,8 @@ shadow_instance = false         # true: a second battle checks every command (fo
 # addresses = ["ws://192.168.1.5:7878"]  # the server's other addresses: one a client dialed is its id
 anonymous = true                # false: a game is joined or created only after a login
 # trusted_proxies = ["127.0.0.1"]       # reverse proxies whose X-Forwarded-For (its last entry)
-                                        # names the client the limits count (README.md)
+                                        # names the client the limits count (README.md): addresses
+                                        # or private networks ("172.18.0.0/16")
 name = "An example server"      # its card's name (the server's id by default)
 description = "Synthetic battles against players and the bot."   # lines end in \n
 # operator = "ops@example.org"  # how players reach the operator, on the card
