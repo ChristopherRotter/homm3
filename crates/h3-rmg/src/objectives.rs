@@ -35,12 +35,13 @@ pub const MAX_WORK: u64 = 1_000_000_000;
 pub const MAX_TRIES: u8 = 16;
 
 /// The most recounts a run may ask for, all its attempts together, a redraw as [`REDRAW`] of them: at the
-/// largest map about 50 redraws, each most of a run of the original's, so that settings from outside
+/// largest map about 60 redraws, each most of a run of the original's, so that settings from outside
 /// cannot ask for an endless run (ADR-0008).
-pub const MAX_RECOUNTS: u32 = 2_000;
+pub const MAX_RECOUNTS: u32 = 6_000;
 
-/// What a redraw costs in recounts, from 20 on a small map to 45 on the largest.
-pub const REDRAW: u32 = 40;
+/// What a redraw costs in recounts: with two players 110 on a small map to 280 on the largest, with eight,
+/// whose every start a recount floods from, 40 to 65 on a small or medium one.
+pub const REDRAW: u32 = 100;
 
 /// The most cells two zones may be asked to share for a gate: a square of 20, as much as a zone of
 /// a small map has.

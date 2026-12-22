@@ -923,7 +923,8 @@ impl RmgRuleset {
 
     /// The part with the table the look of finished maps is judged by. A map of the original's
     /// generator does not depend on it, so the part's hash does not either: the table has its own
-    /// ([`LookTable::content_hash`]).
+    /// ([`LookTable::content_hash`]). It is of maps made by the part's own rules, as far as they move
+    /// the look: who loads the packs picks it so.
     #[must_use]
     pub fn with_look(self, look: LookTable) -> Self {
         let look = Some(look);

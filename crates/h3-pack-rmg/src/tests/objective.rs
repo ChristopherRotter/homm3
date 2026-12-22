@@ -246,8 +246,8 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.fairness, fairness);
     assert_eq!(preset.apart, [4, 7, 7, 7]);
     // What is tried on a layout, less where a run takes most of the price already (decision 21).
-    assert_eq!(preset.redraws, [[1, 1], [2, 2], [2, 1], [1, 1]]);
-    assert_eq!(preset.recounts, [[30, 30], [30, 30], [30, 10], [10, 10]]);
+    assert_eq!(preset.redraws, [[1, 1], [2, 1], [2, 1], [1, 1]]);
+    assert_eq!(preset.recounts, [[30, 30], [100, 60], [60, 30], [30, 30]]);
     // The original's look, a limit one in twenty of its own maps is beyond (E30 decision 14).
     assert_eq!(preset.look, Some(1_000));
     // Room for gates between the levels (E30 decision 16).
@@ -472,13 +472,13 @@ fn malformed_presets_are_refused() {
     // One size's alone, the recounts with its redraws and all attempts.
     assert_eq!(
         with("[0, 11]", "[0, 5000]"),
-        preset(SettingsError::Recounts(3 * (5 * 40 + 5_000)))
+        preset(SettingsError::Recounts(3 * (5 * 100 + 5_000)))
     );
     assert_eq!(
         with("[15, 16]", "[15, 5000]"),
         RmgPackError::Preset {
             key: "synthetic:more".to_owned(),
-            error: SettingsError::Recounts(3 * (8 * 40 + 5_000)),
+            error: SettingsError::Recounts(3 * (8 * 100 + 5_000)),
         }
     );
     // One size's alone.

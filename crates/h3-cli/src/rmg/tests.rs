@@ -453,8 +453,10 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     let look = finished.look.unwrap();
     let far = look.farthest.iter().flatten().count();
     assert_eq!((names[looks], names.len()), ("look", looks + 1 + far));
-    let table = h3_pack_rmg::parse_look(h3_pack_rmg::SOD_LOOK).unwrap();
-    let table = table.unwrap().table;
+    let looks = h3_pack_rmg::parse_look(h3_pack_rmg::SOD_LOOK).unwrap();
+    // `faithful` has every quirk.
+    let table = looks.iter().find(|look| look.rules.values().all(|&on| on));
+    let table = &table.unwrap().table;
     let judged = format!(
         "{} of at most 1000, table {:#018x}",
         look.score,
@@ -499,7 +501,7 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         }),
         ..FinishedReport::default()
     };
-    assert_eq!(part.look(), Some(&table), "the pack's table is attached");
+    assert_eq!(part.look(), Some(table), "the pack's table is attached");
     let text = objective::look_text(&part, &objectives, &finished);
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(
@@ -970,7 +972,7 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         (
             "--redraws",
             "50",
-            "the generation: settings: 8120 recounts of all attempts, a redraw as 40: at most 2000",
+            "the generation: settings: 20120 recounts of all attempts, a redraw as 100: at most 6000",
         ),
         (
             "--recounts",
@@ -979,8 +981,8 @@ fn bad_objective_arguments_are_refused_with_a_message() {
         ),
         (
             "--recounts",
-            "461",
-            "the generation: settings: 2004 recounts of all attempts, a redraw as 40: at most 2000",
+            "1401",
+            "the generation: settings: 6004 recounts of all attempts, a redraw as 100: at most 6000",
         ),
         ("--look", "x", "--look: `x` is not a number in range"),
         (

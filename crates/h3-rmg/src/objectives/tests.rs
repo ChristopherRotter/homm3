@@ -176,12 +176,12 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         ),
         (
             Objectives {
-                redraws: 50,
+                redraws: 60,
                 recounts: 1,
                 ..ok
             },
-            SettingsError::Recounts(2_001),
-            "2001 recounts of all attempts, a redraw as 40: at most 2000",
+            SettingsError::Recounts(6_001),
+            "6001 recounts of all attempts, a redraw as 100: at most 6000",
         ),
         (
             Objectives {
@@ -190,8 +190,8 @@ fn a_configuration_no_search_could_work_with_is_refused() {
                 recounts: u16::MAX,
                 ..ok
             },
-            SettingsError::Recounts(605_880),
-            "605880 recounts of all attempts, a redraw as 40: at most 2000",
+            SettingsError::Recounts(728_280),
+            "728280 recounts of all attempts, a redraw as 100: at most 6000",
         ),
         (
             Objectives {

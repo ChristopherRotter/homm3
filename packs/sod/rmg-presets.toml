@@ -52,15 +52,15 @@ extra_large = [52_000_000, 59_500_000]
 # 21; docs/epics/E30-log-fairest.md, "The price"): fewer where the layout takes the most of it.
 [preset.redraws]
 small = [1, 1]
-medium = [2, 2]
+medium = [2, 1]
 large = [2, 1]
 extra_large = [1, 1]
 
 [preset.recounts]
 small = [30, 30]
-medium = [30, 30]
-large = [30, 10]
-extra_large = [10, 10]
+medium = [100, 60]
+large = [60, 30]
+extra_large = [30, 30]
 
 [preset.objectives]
 teleports = { weight = 4 }
@@ -106,13 +106,13 @@ key = "sod:fair"
 of = "sod:default"
 
 [variant.redraws]
-small = [10, 10]
-medium = [11, 10]
-large = [11, 6]
-extra_large = [5, 5]
+small = [11, 8]
+medium = [14, 9]
+large = [12, 6]
+extra_large = [7, 8]
 
 [variant.recounts]
-small = [30, 30]
-medium = [30, 30]
-large = [30, 30]
-extra_large = [30, 30]
+small = [100, 100]
+medium = [100, 100]
+large = [100, 100]
+extra_large = [100, 100]

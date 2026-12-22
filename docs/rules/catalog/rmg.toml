@@ -2829,7 +2829,7 @@ id       = "RMG-AIM-030"
 title    = "Redraws: a layout's fairest map"
 context  = "rmg"
 status   = "implemented"
-summary  = "An attempt (RMG-AIM-029) goes through steps 4 to 15 again on its layout, as many times as the configuration says (0 to 50 with one attempt and no recounts), each time from the state after step 3 and with other draws: towns, mines, treasure, guards, obstacles and roads as the original would have made them on it. All are made and the best is kept, the earlier of equals: first by the gates' excess, a map not to be kept (without a start, or refused by a step) after all others, so a refused one loses to any that passes; then by the excess over the bounds the configuration sets the layout, as step 6 makes the connections anew; then by the balance's total (RMG-AIM-028). The layout's report is measured again on the kept map. Redraw k's stream is that of the layout stream (RMG-AIM-029) with k from 1 in the bits 40 to 47 of its seed, so none depends on how many follow."
+summary  = "An attempt (RMG-AIM-029) goes through steps 4 to 15 again on its layout, as many times as the configuration says (0 to 60 with one attempt and no recounts), each time from the state after step 3 and with other draws: towns, mines, treasure, guards, obstacles and roads as the original would have made them on it. All are made and the best is kept, the earlier of equals: first by the gates' excess, a map not to be kept (without a start, or refused by a step) after all others, so a refused one loses to any that passes; then by the excess over the bounds the configuration sets the layout, as step 6 makes the connections anew; then by the balance's total (RMG-AIM-028). The layout's report is measured again on the kept map. Redraw k's stream is that of the layout stream (RMG-AIM-029) with k from 1 in the bits 40 to 47 of its seed, so none depends on how many follow."
 quirks   = []
 numeric  = "integer"
 
@@ -2843,7 +2843,7 @@ id       = "RMG-AIM-031"
 title    = "Recounts: the guards' counts drawn again"
 context  = "rmg"
 status   = "implemented"
-summary  = "On the map an attempt keeps (RMG-AIM-030) the guards' counts are drawn again, as many times as the configuration says: of the guard monsters of steps 6, 8 and 10, in placing order, each with a chance of one in six (`rand()` % 6 = 0), its count then drawn for the value it was made for as the original draws it (RMG-CON-021). Creature and place stay, so the look does too. A recount starts from the fairest counts so far and is kept if the map has less above the balance's bounds, or as much and a smaller total (RMG-AIM-028). The bounds' refusals are then those of the map as it is. A map without a start for every player is not counted again. Recount k's stream has k from 1 in the bits 48 to 63 of the seed. A configuration may ask for at most 2 000 recounts in all its attempts, a redraw as 40 of them."
+summary  = "On the map an attempt keeps (RMG-AIM-030) the guards' counts are drawn again, as many times as the configuration says: of the guard monsters of steps 6, 8 and 10, in placing order, each with a chance of one in six (`rand()` % 6 = 0), its count then drawn for the value it was made for as the original draws it (RMG-CON-021). Creature and place stay, so the look does too. A recount starts from the fairest counts so far and is kept if the map has less above the balance's bounds, or as much and a smaller total (RMG-AIM-028). The bounds' refusals are then those of the map as it is. A map without a start for every player is not counted again. Recount k's stream has k from 1 in the bits 48 to 63 of the seed. A configuration may ask for at most 6 000 recounts in all its attempts, a redraw as 100 of them."
 quirks   = []
 numeric  = "integer"
 
@@ -2955,8 +2955,8 @@ id       = "RMG-AIM-047"
 title    = "Look: a statistic's place among the original's maps"
 context  = "rmg"
 status   = "implemented"
-summary  = "The table holds, for each statistic, seven quantiles (2.5, 10, 25, 50, 75, 90, 97.5 per cent) of the original's own maps, on the surface by size and water, underground by size. A value's place is that of a normal variable: between two quantiles linear between -1.960, -1.282, -0.674, 0, 0.674, 1.282 and 1.960, on several equal quantiles their middle, beyond the last ones onwards by the group's deviation (the way between the second and the last but one, over 2.563; at least the statistic's floor), at most 40. How far it is counts in the statistic's limit, the place one of the original's maps in a hundred reaches. A statistic the map lacks where all but one in a hundred have it counts one and a half limits."
-quirks   = []
+summary  = "A map is compared with the original's own maps under the same rules: there is a table for each way the quirk flags that move the look are set together in the game's profiles (`rules` in the pack's `rmg-look.toml`; today both on as in `faithful` or both off as in `strict-fixed`); rules between these have none. A table holds, for each statistic, seven quantiles (2.5, 10, 25, 50, 75, 90, 97.5 per cent) of these maps, on the surface by size and water, underground by size. A value's place is that of a normal variable: between two quantiles linear between -1.960, -1.282, -0.674, 0, 0.674, 1.282 and 1.960, on several equal quantiles their middle, beyond the last ones onwards by the group's deviation (the way between the second and the last but one, over 2.563; at least the statistic's floor), at most 40. How far it is counts in the statistic's limit, the place one of the original's maps in a hundred reaches. A statistic the map lacks where all but one in a hundred have it counts one and a half limits."
+quirks   = ["RMG-QUIRK-14", "RMG-QUIRK-21"]
 numeric  = "integer"
 
   [[rule.source]]
@@ -2983,7 +2983,7 @@ id       = "RMG-AIM-049"
 title    = "Gate: the look"
 context  = "rmg"
 status   = "implemented"
-summary  = "The gate after the start's (RMG-AIM-029): a finished objective map whose look's score (RMG-AIM-048) is above the configuration's limit (0 to 10 000; none: every look passes) is refused, its excess the score less the limit; it can be kept if no attempt is better. A configuration with a limit on a rmg part without a table is refused before anything is drawn. The table is pack data beside the part, not in its hash: it changes which attempt is kept, never an attempt, and no map of the original's."
+summary  = "The gate after the start's (RMG-AIM-029): a finished objective map whose look's score (RMG-AIM-048) is above the configuration's limit (0 to 10 000; none: every look passes) is refused, its excess the score less the limit; it can be kept if no attempt is better. A configuration with a limit on a rmg part without a table, or whose rules no table is of, is refused before anything is drawn: judged by other rules' maps it would refuse the original's own, and judged by none it would let every map pass. The table is pack data beside the part, not in its hash: it changes which attempt is kept, never an attempt, and no map of the original's."
 quirks   = []
 numeric  = "integer"
 

@@ -27,7 +27,7 @@
 //!   fairest is kept, one a gate refuses only if they refuse them all.
 //! - `--recounts n`: how often an attempt then counts one guard in six again, as the original draws
 //!   their counts, and keeps the counts that make the map fairer. In all attempts together at most
-//!   2 000, a redraw as 40.
+//!   6 000, a redraw as 100.
 //! - `--look n|none`: the farthest the map may be from the look of the original's (0 an ordinary one of
 //!   them, 1000 what one in twenty of them is beyond, 10000 the worst), judged by the packs'
 //!   `rmg-look.toml`, the last pack's that has one.
