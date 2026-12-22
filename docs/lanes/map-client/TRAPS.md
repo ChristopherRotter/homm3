@@ -162,6 +162,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   setup) and `--offers`' game can draw different offers. Its clip needs `setup.sh` run with
   `H3_VIDEOS` naming `original-data/tavern-videos.vid` beside the other two archives, and `every`
   over the dialog's span (its frames change the screen with nothing in memory).
+- **A town's market sequence with the merchants needs `merchants = true`** (E24 M7 T6e3, design-m7
+  §7.74): the original's new game draws its own seven, so the entries differ from the engine's
+  (`town_merchants_stock` writes ours in); give every hero `map_army` and Red's `resources`
+  Normal's start (the window shows the treasury, the replay's engine begins at its own).
+- **A market's screen has had no message when it opens** (E24 M7 T6e3): its status line stays empty
+  until the mouse moves, at the opening and after a screen's button, though the mouse is over an
+  item (`h3_map_view::market::Open::pointed`, `release`); M6's stills, their pointer parked, did not
+  show it. `market_window_run` sets the cursor once, at the opening (the timeline's `cursor` line at
+  the click), not at a screen's button.
 - **A town window's case may refresh the screen after it** (E24 M7 T6e2, design-m7 §7.69): the
   Tavern's case calls `town_screen_refresh` when `town_tavern_click` returns (the view's counters
   one step more at the close, recorded), the University's and the Shipyard's none; read the case's
