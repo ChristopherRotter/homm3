@@ -55,8 +55,8 @@
 //!   (*provisional*: a record before protocol v130 does not tell where it lands; since E24 M8
 //!   T3e1 its `GameDetails` after the visit do, folded into the view but not read here). Since E24
 //!   M6 T3a (MCL-Q65) a record's alone: play's status takes the engine's facts after the pickup.
-//! - **A dwelling of class 20** (R2-5): its hire tells nothing (not built: ADVEVENT 36 and its
-//!   names).
+//! - **A dwelling of class 20** (R2-5): a record's hire tells nothing (play asks its question,
+//!   ADVEVENT 36, since E24 M6 T2b: [`opened`]).
 //! - **A flag in its owner's colour** (the reviewers' R3-1, R3-4): the record's `ObjectFlagged`
 //!   names the owner by its player id, which `super::played` turns into its colour
 //!   ([`Visit::flag`]); a visit that raises a flag and tells nothing else Part A builds (a
@@ -138,11 +138,15 @@ pub const HERO: u32 = crate::live::HERO_CLASS;
 /// A Lighthouse's.
 const LIGHTHOUSE: u32 = 42;
 /// A dwelling's.
-const DWELLING: u32 = 17;
+const DWELLING: u32 = super::dwellings::DWELLING;
 /// A dwelling's of several creatures.
-const DWELLINGS: u32 = 20;
+const DWELLINGS: u32 = super::dwellings::DWELLINGS;
+/// A random dwelling's whose drawn type the view could not place on a class (E24 M6 T8, R1-1:
+/// `super::became`, a pack's own type): asked by its offer all the same.
+const RANDOM_DWELLING: core::ops::RangeInclusive<u32> =
+    super::dwellings::RANDOM_DWELLING..=super::dwellings::RANDOM_FACTION_DWELLING;
 /// A Refugee Camp (E24 M6 T2b: its hire's question).
-const CAMP: u32 = 78;
+const CAMP: u32 = crate::asks::CAMP;
 /// A War Machine Factory (E24 M6 T2b: its hire's question).
 const FACTORY: u32 = 106;
 /// A creature bank's (E24 M5 T6e1: the attack kinds, class 16 and Dragon Utopia's).
@@ -442,6 +446,9 @@ pub fn opened(
     hero: &str,
 ) -> Option<Ask> {
     let clamp = |n: u32| i32::try_from(n).unwrap_or(i32::MAX);
+    // The dwelling its names go by: none where the view did not resolve a random one.
+    let random = RANDOM_DWELLING.contains(&class);
+    let dwelling = if random { u32::MAX } else { subclass };
     let monster = |offer| Ask::Monster {
         stack: Stack {
             creature: u16::try_from(subclass).unwrap_or(u16::MAX),
@@ -510,24 +517,29 @@ pub fn opened(
             }),
             (OfferKind::Pass {}, BORDER_GUARD) => Some(Ask::Pass),
             // The hire's questions (E24 M6 T2b, design §6.4): their OK the engine's accept, the
-            // hire dialog the engine opens then play's (`crate::recruit`).
-            (OfferKind::Hire { creatures }, DWELLING) => Some(Ask::Hire {
-                dwelling: subclass,
-                joins: Stack {
-                    creature: creatures.first().copied().unwrap_or(NONE),
-                    count: 0,
-                },
-                free: false,
-                room: true,
-                flag: false,
-            }),
-            (OfferKind::Hire { creatures }, DWELLINGS) => {
+            // hire dialog the engine opens then play's (`crate::recruit`). A random dwelling the
+            // view did not resolve by the offer's creatures (E24 M6 T8, R1-1).
+            (OfferKind::Hire { creatures }, _)
+                if class == DWELLING || random && creatures.len() < 2 =>
+            {
+                Some(Ask::Hire {
+                    dwelling,
+                    joins: Stack {
+                        creature: creatures.first().copied().unwrap_or(NONE),
+                        count: 0,
+                    },
+                    free: false,
+                    room: true,
+                    flag: false,
+                })
+            }
+            (OfferKind::Hire { creatures }, _) if class == DWELLINGS || random => {
                 let mut four = [NONE; 4];
                 for (slot, &creature) in four.iter_mut().zip(creatures) {
                     *slot = creature;
                 }
                 Some(Ask::Recruit(Recruit::Four {
-                    dwelling: subclass,
+                    dwelling,
                     creatures: four,
                 }))
             }
@@ -599,7 +611,7 @@ pub fn opened(
                 },
                 _,
             ) => Some(Ask::Guarded {
-                dwelling: subclass,
+                dwelling,
                 guards: Stack {
                     creature: *creature,
                     count: i32::try_from(super::hover::first_count(*count_word))
@@ -694,6 +706,25 @@ pub fn live(
             }),
             morale: gain(after).morale[0],
         },
+        // A dwelling's creatures of level 1 (E24 M6 T8, R1-2): joined, none left or no room for
+        // them, the box of each (GENRLTXT 424, 423, 426) as a record's; no such event where the
+        // answer opened the hire dialog.
+        Ask::Hire {
+            dwelling,
+            joins,
+            flag,
+            ..
+        } => {
+            let free = joining(after);
+            let (joins, room) = free.unwrap_or((joins, true));
+            Ask::Hire {
+                dwelling,
+                joins,
+                free: free.is_some(),
+                room,
+                flag,
+            }
+        }
         // The boat the answer built (its `BoatBuilt`), the record's (E24 M6 T6a).
         Ask::Shipyard {
             visit: crate::shipyard::Visit::Dialog { .. },
@@ -1083,6 +1114,8 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
                 flag: None,
             })
         }
+        // A Refugee Camp with no creature left (E24 M6 T8, R1-4): deserted, no question.
+        CAMP if emptied => find(Find::Deserted),
         OBSERVATORY | PILLAR if revealed => find(Find::Observatory {
             fire: class == PILLAR,
         }),
@@ -1157,8 +1190,8 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
             })
         }
         DWELLING => hired(visit, subclass, flag),
-        // A class-20 dwelling's hire (E24 M4 T6, R2-5): not built (ADVEVENT 36 and its names,
-        // `crate::asks`' *Not built*), told as nothing.
+        // A record's class-20 dwelling's hire (E24 M4 T6, R2-5): told as nothing (play asks its
+        // question, ADVEVENT 36, since E24 M6 T2b: `opened`).
         DWELLINGS => None,
         _ => None,
     }
@@ -1178,11 +1211,29 @@ fn hired(visit: &Visit, subclass: u32, flag: Option<u8>) -> Option<Told> {
     else {
         return None;
     };
+    let (joins, room) = joining(after)?;
+    Some(Told::Ask {
+        ask: Ask::Hire {
+            dwelling: subclass,
+            joins,
+            free: true,
+            room,
+            flag: flag.is_some(),
+        },
+        answered: Answered::Yes,
+        flag,
+    })
+}
+
+/// What an accepted hire's events tell of a dwelling's free creatures: their stack (none left: a
+/// count of 0) and whether the army had room for them; none where they tell nothing of them (the
+/// hire dialog's).
+fn joining(after: &[GameEvent]) -> Option<(Stack, bool)> {
     let stack = |creature: u16, count: u32| Stack {
         creature,
         count: i32::try_from(count).unwrap_or(i32::MAX),
     };
-    let (joins, room) = after.iter().find_map(|e| match e {
+    after.iter().find_map(|e| match e {
         GameEvent::Adventure { event } => match *event {
             AdventureEvent::CreaturesJoined {
                 creature, count, ..
@@ -1194,17 +1245,6 @@ fn hired(visit: &Visit, subclass: u32, flag: Option<u8>) -> Option<Told> {
             _ => None,
         },
         _ => None,
-    })?;
-    Some(Told::Ask {
-        ask: Ask::Hire {
-            dwelling: subclass,
-            joins,
-            free: true,
-            room,
-            flag: flag.is_some(),
-        },
-        answered: Answered::Yes,
-        flag,
     })
 }
 

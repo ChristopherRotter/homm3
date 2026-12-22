@@ -1,5 +1,7 @@
 use h3_game::GameRuleset;
 
+mod visits;
+
 use super::*;
 use crate::hot_seat::tests::hero;
 use crate::hot_seat::{HotSeat, UNLIMITED};

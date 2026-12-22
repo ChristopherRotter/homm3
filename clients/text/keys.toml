@@ -3145,6 +3145,13 @@ original = [{ at = "ADVEVENT:98" }]
 id = "map.find.pillar"
 original = [{ at = "ADVEVENT:99" }]
 
+# A Refugee Camp with no creature left (E24 M6 T8, R1-4; docs/epics/E24-design-m6.md §6.53):
+# `visit_refugee_camp` 0x4A4600's count of 0.
+[[key]]
+id = "map.find.deserted"
+args = { camp = "text" }
+original = [{ at = "ADVEVENT:44", printf = ["camp"] }]
+
 [[key]]
 id = "map.find.reward-experience"
 args = { hero = "text" }

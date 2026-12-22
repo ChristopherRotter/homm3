@@ -33,7 +33,7 @@
 //! 187: none at a new game; play's and a record's since E24 M5 T6e2, [`Ask::MineOwned`]), a
 //! guarded artifact's several stacks (", " and GENRLTXT 142 between them), a pile's and an
 //! artifact's message without guards, a dwelling of class 20 (ADVEVENT 36) and the Refugee Camp
-//! (112), a free Tree (148: its level-up at once); since part A2 a monster's message and treasure
+//! (112) in a recording (play asks both since E24 M6 T2b, [`Ask::Recruit`]), a free Tree (148: its level-up at once); since part A2 a monster's message and treasure
 //! (its word's bit 31), its fight and its insult (87), a join without room (the army dialog), a
 //! Border Guard without the key, a Cartographer visited (24) or too dear (28), Pandora's Box with
 //! a message or guards (16) or empty (15); since part B a chest's artifact (bit 10), its
@@ -658,7 +658,7 @@ pub enum Recruit {
 }
 
 /// A Refugee Camp's class: its name's entry in the `object` family.
-const CAMP: u32 = 78;
+pub(crate) const CAMP: u32 = 78;
 
 /// A monster's aggression in its `word` (bits 12 to 16, signed: −16 to 15).
 fn aggression(word: u32) -> i32 {

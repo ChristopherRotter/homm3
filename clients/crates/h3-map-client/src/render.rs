@@ -678,7 +678,8 @@ pub fn apply_live(
                 .iter()
                 .rev()
                 .find(|t| (t.class, t.subclass) == (class, subclass) && !same);
-            if own.is_some() && RANDOM_DWELLINGS.contains(&template.class) {
+            let random_dwelling = RANDOM_DWELLINGS.contains(&template.class);
+            if file && own.is_some() && random_dwelling {
                 // A random dwelling became a dwelling when the map loaded, before its objects
                 // were placed (0x502B60, design §2.9): its template is the game's (the last of its
                 // class and subclass, 0x505F20), the anchor the original's (`anchors`).
@@ -711,8 +712,10 @@ pub fn apply_live(
                 // Only an artifact's copy names a wrong picture (MCL-Q3); a town's is named by its
                 // buildings, and a class the game loads as another (object_class_values
                 // 0x63A6E4: the vertical garrison 219 as 33, the decorations 165-205) keeps its
-                // DEF.
-                let own = own.filter(|_| class == ARTIFACT_CLASS);
+                // DEF. A random dwelling of play's told art its own template's picture whole (E24 M6
+                // T8, R1-1, *provisional*: its cells stay the told template's, whose number the
+                // art told later goes by).
+                let own = own.filter(|_| class == ARTIFACT_CLASS || random_dwelling);
                 live.objects[index].drawn = Some(Drawn {
                     def: def.to_string(),
                     own: own.map(|t| t.def.clone()),

@@ -48,13 +48,14 @@ fn texts() -> Catalogue {
         r#""shrine-1": "SHRINE 1: ", "shrine-2": "SHRINE 2: ", "#,
         r#""shrine-3": "SHRINE 3: ", "shrine-known": " KNOWN", "#,
         r#""shrine-no-book": " NO BOOK", "shrine-wisdom": " WISDOM", "lighthouse": "LIGHT", "#,
-        r#""observatory": "TOWER", "pillar": "PILLAR", "#,
+        r#""observatory": "TOWER", "pillar": "PILLAR", "deserted": "{{camp}}: DESERTED", "#,
         r#""bank-won": "Beat the {{guards}}: {{reward}}.", "bank-artifact": "the {{artifact}}" }, "#,
         r#""hint": { "comma": ", ", "and": " and " }, "#,
         r#""quest": { "count": "{{amount}} {{name}}" }, "#,
         r#""turn": { "town-lost": "{{player}}: no town left.", "#,
         r#""days-left": "{{player}}: {{days}} days to take a town.", "#,
         r#""last-day": "{{player}}: the last day to take a town." } }, "#,
+        r#""object": { "78": "Refugee Camp" }, "#,
         r#""artifact": { "7": "Centaur's Axe" }, "spell": { "53": "Haste" }, "#,
         r#""player-colour": { "0": "red", "1": "blue" }, "#,
         r#""skill-level": { "0": "Basic", "1": "Advanced", "2": "Expert" }, "#,
@@ -814,6 +815,12 @@ fn a_flag_raised_at_a_mine_and_a_lighthouse() {
         assert!(!tower.flagged() && !tower.taken());
         assert_eq!(tower.gain(&art()), Gain::default());
     }
+    // A deserted Refugee Camp (E24 M6 T8, R1-4): ADVEVENT 44 with its name alone.
+    let camp = Find::Deserted;
+    assert_eq!(told(&camp), told_text("Refugee Camp: DESERTED", &[]));
+    assert_eq!(camp.visited(), camp);
+    assert!(!camp.flagged() && !camp.taken());
+    assert_eq!(camp.gain(&art()), Gain::default());
     // Of the visitor's team, guarded, the abandoned mine, without contents, another class: none.
     assert_eq!(Find::flag_of([53, 0], Some(&mine(0, vec![])), true), None);
     assert_eq!(Find::flag_of([42, 0], None, true), None);
