@@ -1384,7 +1384,6 @@ fn duel_map() -> replay::MapRef {
 }
 
 fn record(seed: u64, agent_seed: u64, max_days: u32) -> replay::Replay {
-    networked: false,
     let options = replay::RecordOptions {
         seed,
         agent_seed,
@@ -1452,7 +1451,6 @@ fn an_endless_replay_verifies_as_endless_alone() {
         let state = replay.new_game(&FAITHFUL, &DUEL_SETUP).unwrap();
         assert_eq!(state.is_endless(), replay.endless);
         let flipped = replay::Replay {
-            networked: false,
             endless: !replay.endless,
             ..replay.clone()
         };
@@ -1463,7 +1461,6 @@ fn an_endless_replay_verifies_as_endless_alone() {
     }
     // A network game's (format v45, GAM-TEM-005): kept so only with allies.
     let networked = replay::Replay {
-        networked: false,
         networked: true,
         ..plain
     };

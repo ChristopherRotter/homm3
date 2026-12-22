@@ -269,7 +269,6 @@ fn a_replay_records_a_battle_with_its_actors() {
         }
     }
     let replay = replay::Replay {
-        networked: false,
         checkpoints,
         ..replay
     };
