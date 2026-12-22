@@ -19,6 +19,19 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T37, `shared/e12-t37`, `cross-lane` with the user's
+  consent (E12 decision 89); **changed in your crate, for your review; nothing to do**): two
+  fix-optional quirk flags for the original computer's own map rules,
+  `quirk.adventure.computer_moves_into_the_fog` (`COMPUTER_MOVES_INTO_THE_FOG`, `QuirkFlag(94)`,
+  ADV-QUIRK-89) and `quirk.adventure.computer_takes_from_allies` (`COMPUTER_TAKES_FROM_ALLIES`,
+  `QuirkFlag(95)`, ADV-QUIRK-90), the registry's 96 positions, on in `faithful`, off in
+  `strict-fixed`; no code reads them before E12 T38 and T41; moved `faithful`'s core hash
+  (0xa9a25bc40a5d6548 → 0xcc8b571ff7f40c08); `strict-fixed`'s, the synthetic
+  pack's and every part hash unchanged. In your crate:
+  `tests/record.rs`' pin of the faithful core hash, and the 179 golden adventure replays'
+  `ruleset_hash` headers your tests read. `docs/06-security.md` has increment 4's section. The
+  protocol steps come with E12 T39, T40 and T44, each with its own note here.
+
 - 2026-12-21 (E28's refinement, CLT-Q188; **with E28 M2 or E21 M2, whichever comes first, once for both**): one protocol step: a ladder's terms (the accept time, the grace, the pauses, the bot's wait, the ruleset, the scenarios), the opponent's name and rating after both accepted, the opponent's absence and the grace left, a paused game's due time, giving up a ranked battle; an example ladder on the `base` pack (today's is on the synthetic one, which no client can draw). Later, E28 M4: the mDNS announcement (ADR-0021 point 6 amended, the crate the user's).
 - 2026-12-21 (E22's refinement, found while reading; **docs**): `h3-server`'s `drain` notes and `E16-design.md` §7 say whole games never end before E10; they end since E16 M7, and the drain still does not wait for them, which the README does not say. The README calls `server.key` the data directory's one secret; open games' journals hold seeds and seat tokens too.
 
