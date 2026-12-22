@@ -704,6 +704,26 @@ fn a_refused_try_is_lost_and_all_refused_end_the_run() {
     assert!(some > 0 && all > 0, "{some} {all}");
 }
 
+/// The search draws layouts with more zones than a cell's byte tells apart: here one of 8XM8's 48
+/// zones and 208 water zones, whose drawing never ended (RMG-QUIRK-4). It has no map, and the
+/// search goes on; the try is not lost.
+#[test]
+fn a_search_never_draws_256_zones() {
+    let packs = original("base:strict-fixed");
+    let mut base = settings(&choices(MapSize::Large, 8, 0));
+    base.water = Water::Normal;
+    let template = (packs.1.templates().iter()).position(|t| t.name == "8XM8");
+    let objectives = Objectives {
+        template: template.map(|t| t as u16),
+        work: 50_000_000,
+        tries: 1,
+        ..default_preset().objectives(MapSize::Large, false)
+    };
+    let (map, trace) = traced(packs, &with(objectives, base), 18, Some(6));
+    assert_eq!(map, Err(GenerateError::Stopped { step: 6 }));
+    assert_eq!(trace.kept.map(|kept| kept.lost), Some(0));
+}
+
 /// Configurations, one in eight with a value past its cap.
 fn any_objectives() -> impl Strategy<Value = Objectives> {
     let weight = prop_oneof![1 => Just(0u16), 2 => 1u16..=1_000];
