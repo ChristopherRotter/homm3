@@ -16,11 +16,17 @@ fn sites(at: &[[i32; 2]]) -> Vec<Site> {
 /// The first zone's cell on a map of `side` cells, every zone (those of `sizes`) of its size;
 /// `former`: the cell it is cut from.
 fn cell_from(side: i32, sites: &[Site], sizes: &[i32], former: &Cell) -> Cell {
+    wet_cell(side, sites, sizes, former, Water::None)
+}
+
+/// [`cell_from`] on a level with `water`.
+fn wet_cell(side: i32, sites: &[Site], sizes: &[i32], former: &Cell, water: Water) -> Cell {
     let mut cutter = Cutter::new(sites.len());
     let level = Level {
         side: side * UNIT,
         sites,
         sizes,
+        water,
     };
     let mut out = Cell::default();
     let find = |id: u16| sites.get(usize::from(id)).copied();
@@ -90,6 +96,40 @@ fn short_borders_do_not_count() {
     let at = [[18, 18], [28, 28], [28, 18], [18, 28]];
     let cell = cell(36, &at, &[5; 4]);
     assert_eq!(cell.touches, 0b1100);
+}
+
+/// Step 3's land: with normal water a cell grows 1.6 cells over its coast with the points, an
+/// island keeps 9 / 16 of its cell and 2.9 cells a cell of its perimeter, less 150, never more than
+/// the cell.
+#[test]
+fn step_3_moves_the_coast() {
+    let land = |at: &[[i32; 2]], sizes: &[i32], water: Water| {
+        let cell = wet_cell(36, &sites(at), sizes, &Cell::default(), water);
+        if water == Water::None {
+            assert_eq!(cell.land, cell.shape.area);
+        }
+        // Hundredths of a cell.
+        (cell.land * 100 + AREA_CELL / 2) / AREA_CELL
+    };
+    // The square of 20 × 20 between four points; its right side a zone's instead; the map's left
+    // half, whose other sides are its edges.
+    let points = [[18, 18], [38, 18], [18, 38], [-2, 18], [18, -2]];
+    let halves = [[9, 18], [27, 18]];
+    let of = |water| {
+        [
+            land(&points, &[5], water),
+            land(&points, &[5, 5], water),
+            land(&halves, &[5, 5], water),
+            land(&halves, &[5], water),
+        ]
+    };
+    assert_eq!(of(Water::None), [40_000, 40_000, 64_800, 64_800]);
+    assert_eq!(of(Water::Normal), [52_800, 49_600, 64_800, 70_560]);
+    assert_eq!(of(Water::Islands), [30_700, 30_700, 52_770, 52_770]);
+    // Too small a cell for an island has no land, a long one no more than it is.
+    let small = [[18, 18], [24, 18], [18, 24], [12, 18], [18, 12]];
+    assert_eq!(land(&small, &[5], Water::Islands), 0);
+    assert_eq!(land(&[[1, 1], [9, 1]], &[5], Water::Islands), 5 * 3_600);
 }
 
 /// The risk of RMG-QUIRK-25 is that of the border whose jags reach furthest: half the lesser size against half the

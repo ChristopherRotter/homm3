@@ -223,35 +223,33 @@ fn zones_beside_each_other_have_no_gate() {
 }
 
 // covers: RMG-AIM-012
-/// The sea is what level 0's cells leave of it, against its target: an octagon of 10 on 36 × 36
-/// leaves 74.4 % where half is asked for.
+/// The sea is what level 0's land leaves of it, against its target. A zone of size 10 on 36 × 36
+/// stands between four water zones, 20 cells off (the diagonal ones are too near to those), in a
+/// square of 400 cells: an island of 307, or with normal water land of 528.
 #[test]
 fn the_sea_is_held_against_its_target() {
-    let mut p = problem(36, 1, Water::Islands, &[10], &[]);
     let at = [([18, 18], 0)];
-    let factor = 2_560 * 256 / p.radius[0] + 1;
-    assert_eq!(p.size(0, factor), 10);
-    let mut sea = |target: Option<u16>, factor: i32| {
+    let sea = |water: Water, target: Option<u16>, size: i32| {
+        let mut p = problem(36, 1, water, &[10], &[]);
         p.sea = target;
+        let factor = size * 65_536 / p.radius[0] + 1;
+        assert_eq!(p.size(0, factor), size);
         let e = *Model::new(&p, &layout(&at, factor)).estimate();
         assert_eq!((e.miss, e.gap), (None, 0));
-        assert_eq!(e.sea.is_some(), target.is_some());
-        assert_eq!(
-            e.cost(&weighted(&[(Sea, 3)])),
-            e.sea.unwrap_or(0) + e.risk / 5
-        );
+        let weights = weighted(&[(Sea, 3)]);
+        assert_eq!(e.cost(&weights), e.sea.unwrap_or(0) + e.risk / 5);
         e.sea.map(parts)
     };
-    // The points on the straights are water zones of size 10, 20 cells off: off the map, half-way
-    // on it. All eight stand 15.3 apart, less than the 16 they ask for: every other one is left.
-    assert_eq!(sea(None, factor), None);
-    // The four left are the straight ones: the square of 20 × 20, 69.1 % sea.
-    assert_eq!(sea(Some(5_000), factor), Some(2_768));
-    assert_eq!(sea(Some(10_000), factor), Some(3_086));
-    assert_eq!(sea(Some(0), factor), Some(10_000));
-    // Sizes of 36: no point on the map, no sea.
-    assert_eq!(sea(Some(5_000), 1_024), Some(10_000));
-    assert_eq!(sea(Some(0), 1_024), Some(0));
+    let islands = |target| sea(Water::Islands, target, 10);
+    assert_eq!(islands(None), None);
+    assert_eq!(islands(Some(5_000)), Some(3_448));
+    assert_eq!(islands(Some(10_000)), Some(2_369));
+    assert_eq!(islands(Some(0)), Some(10_000));
+    assert_eq!(sea(Water::Normal, Some(2_000), 10), Some(6_625));
+    // At a size of 36 no point is on the map: no sea but around an island.
+    assert_eq!(sea(Water::Normal, Some(2_000), 36), Some(10_000));
+    assert_eq!(sea(Water::Normal, Some(0), 36), Some(0));
+    assert_eq!(sea(Water::Islands, Some(5_000), 36), Some(5_380));
 }
 
 /// What the levels' land for one of demand comes to stays in 63 bits at the greatest.

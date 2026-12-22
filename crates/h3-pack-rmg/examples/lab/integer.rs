@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use h3_content::Ruleset;
 use h3_rmg::integer::{AREA_CELL, Layout as Whole, Model, ONE, PlacementInput, UNIT};
 use h3_rmg::{
-    AIMS, GenerateError, LabInput, LayoutMeasure, LayoutObjective, Objectives, RmgRuleset,
-    SEA_TARGETS, StepState, Trace, WORST, ZoneGenerator, generate, integer, sea_target,
+    AIMS, GenerateError, LabInput, LayoutMeasure, Objectives, RmgRuleset, SEA_TARGETS, StepState,
+    Trace, ZoneGenerator, generate, integer, sea_target,
 };
 
 use crate::cases::{Case, SIZES, WATERS, mix, shared_out};
@@ -18,8 +18,9 @@ use crate::model::{Cell, Cutter, Layout, Problem, Rng, Tuning, expected, meeting
 use crate::{ORIGINAL_MS, PAIRS_PER_MS, Variant, input, refine};
 
 /// What is compared, in the tables' order.
-const NAMES: [&str; 14] = [
+const NAMES: [&str; 15] = [
     "a cell's area (cells)",
+    "a cell's land (cells)",
     "a cell's area (% of itself)",
     "a cell's spread",
     "a cell's risk",
@@ -31,7 +32,7 @@ const NAMES: [&str; 14] = [
     "spread",
     "levels",
     "no_zone",
-    "the sea",
+    "sea",
     "cost",
 ];
 
@@ -101,13 +102,12 @@ impl Row {
     }
 }
 
-/// The weights of the default preset (decision 10), the sea's 1.
+/// The weights of the default preset (decisions 10 and 13).
 fn objectives() -> Objectives {
     let mut weights = [0; AIMS];
     for (o, w) in crate::WEIGHTS {
         weights[o as usize] = w as u16;
     }
-    weights[LayoutObjective::Sea as usize] = 1;
     Objectives {
         template: None,
         weights,
@@ -217,10 +217,12 @@ fn compare(
             .map(|p| p.map(|v| f64::from(v) / unit))
             .collect(),
         level: layout.level.iter().map(|&l| usize::from(l)).collect(),
+        factor: 1.0,
     };
-    problem.size = (0..port.zones())
+    let sizes = (0..port.zones())
         .map(|k| f64::from(port.size(k, layout.factor)))
         .collect();
+    let own = std::mem::replace(&mut problem.size, sizes);
     let mut cells: Vec<Cell> = Vec::new();
     Cutter::default().cells(problem, &floats, None, &mut cells);
     let model = Model::new(port, layout);
@@ -236,32 +238,23 @@ fn compare(
     for (a, b) in cells.iter().zip(model.cells()) {
         let area = b.shape.area as f64 / AREA_CELL as f64;
         row.apart[0].add(a.area, area);
-        row.apart[1].add(100.0, 100.0 * area / a.area.max(1e-9));
-        row.apart[2].add(a.spread, one(b.shape.spread));
-        row.apart[3].add((2.0 * a.risk - 1.0).clamp(0.0, 1.0), one(b.shape.risk));
+        row.apart[1].add(a.land, b.land as f64 / AREA_CELL as f64);
+        row.apart[2].add(100.0, 100.0 * area / a.area.max(1e-9));
+        row.apart[3].add(a.spread, one(b.shape.spread));
+        row.apart[4].add((2.0 * a.risk - 1.0).clamp(0.0, 1.0), one(b.shape.risk));
         for (x, y) in a.bounds.iter().zip(b.bounds) {
-            row.apart[4].add(*x, f64::from(y) / unit);
+            row.apart[5].add(*x, f64::from(y) / unit);
         }
     }
     let (e, m) = (expected(problem, &floats, &cells), model.estimate());
-    let level = problem.side * problem.side;
-    let land: f64 = (cells.iter().zip(&floats.level))
-        .filter(|(_, l)| **l == 0)
-        .map(|(c, _)| c.area)
-        .sum();
-    let water = 1.0 - land / level;
-    let sea = port.sea.map(|target| {
-        let target = f64::from(target) / f64::from(WORST);
-        1.0 - water.min(target) / water.max(target)
-    });
     let two = f64::from(u8::from(problem.levels > 1));
-    let wet = f64::from(u8::from(sea.is_some()));
+    let wet = f64::from(u8::from(problem.sea.is_some()));
     let cost = (4.0 * (e.miss + e.apart / 2.0)
         + 2.0 * e.size
         + e.worst
         + e.spread
         + two * (e.levels + e.no_zone)
-        + sea.unwrap_or(0.0))
+        + e.sea)
         / (8.0 + 2.0 * two + wet)
         + e.risk / 5.0;
     let pairs = [
@@ -272,10 +265,10 @@ fn compare(
         (e.spread, one(m.spread)),
         (e.levels, one(m.levels.unwrap_or(0))),
         (e.no_zone, one(m.no_zone.unwrap_or(0))),
-        (sea.unwrap_or(0.0), one(m.sea.unwrap_or(0))),
+        (e.sea, one(m.sea.unwrap_or(0))),
         (cost, one(m.cost(&objectives()))),
     ];
-    for (apart, (a, b)) in row.apart[5..].iter_mut().zip(pairs) {
+    for (apart, (a, b)) in row.apart[6..].iter_mut().zip(pairs) {
         apart.add(a, b);
     }
     let words = meetings(problem, &floats, &cells);
@@ -288,6 +281,7 @@ fn compare(
         .map(|(_, &link)| (common(problem, &floats, &cells, link) - 1.0).abs())
         .reduce(f64::max);
     row.differ = words.iter().zip(&port).filter(|(a, b)| a != b).count() as u32;
+    problem.size = own;
     (row, words, port)
 }
 
@@ -317,6 +311,7 @@ impl Trace for Both {
         } else {
             let from = input::connected(&problem, self.work / 2, self.seed);
             let found = refine::refine(&problem, from, self.work / 2, self.seed);
+            factor = (found.factor * f64::from(UNIT)).round() as i32;
             self.rows[1] = compare(&mut problem, &port, &rounded(&found, factor)).0;
             found.write(&problem, zones);
         }

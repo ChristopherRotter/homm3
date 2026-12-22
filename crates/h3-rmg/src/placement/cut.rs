@@ -16,6 +16,7 @@
 use alloc::vec::Vec;
 
 use super::problem::UNIT;
+use crate::settings::Water;
 
 /// A whole of a share or a score in the model's fixed point, a hundred times finer than a
 /// ten-thousandth.
@@ -27,6 +28,15 @@ pub const AREA_CELL: i64 = 2 * square(1);
 const BORDER: i64 = 6;
 /// The least side, in cells, of any common border at all (RMG-AIM-004).
 const TOUCH: i64 = 1;
+
+/// The land step 3 makes of a cell on level 0, in fifths of a square unit doubled per unit of
+/// length: with normal water it grows by 1.6 cells over its coast with step 2's points, as the
+/// border's jags and the painter fill the water between them. An island (RMG-TER-002) keeps 9 / 16
+/// of its cell, more where the corners are near: 2.9 cells per cell of its perimeter, less 150 (the
+/// lab's fits, E30 T2a).
+const GROWTH: i64 = 5 * 2 * UNIT as i64 * 16 / 10;
+const ISLAND: i64 = 5 * 2 * UNIT as i64 * 29 / 10;
+const ISLAND_LESS: i64 = 150;
 
 /// The square of a length in cells, in square units.
 const fn square(cells: i64) -> i64 {
@@ -161,6 +171,9 @@ struct Corner {
 pub struct Cell {
     /// What the objectives see of it.
     pub shape: Shape,
+    /// The land step 3 makes of it, about, in [`Shape::area`]'s unit: past its area with normal
+    /// water, less of it with islands ([`Level::water`]).
+    pub land: i64,
     /// Its box on the map, in units: least x, y, greatest x, y.
     pub bounds: [i32; 4],
     /// The zones it has a border with that step 2's jags leave one, of six cells or more, a bit
@@ -223,6 +236,8 @@ pub struct Level<'a> {
     pub sites: &'a [Site],
     /// Every zone's size, in cells.
     pub sizes: &'a [i32],
+    /// The map's water on level 0, none on level 1.
+    pub water: Water,
 }
 
 /// Cuts cells, its buffers kept.
@@ -411,13 +426,16 @@ impl Cutter {
             }
         }
         out.reach = reach;
-        self.measure(centre, level.sizes, out);
+        self.measure(centre, level, out);
     }
 
     /// The finished polygon's measures.
     // rule: RMG-AIM-008
-    fn measure(&self, centre: Site, sizes: &[i32], out: &mut Cell) {
+    fn measure(&self, centre: Site, level: Level<'_>, out: &mut Cell) {
+        let sizes = level.sizes;
         let own = square(sizes[usize::from(centre.id)].into());
+        // The sides that count for the land, in units: a cell's are under 2^17.2 together.
+        let mut coast = 0;
         // Twice the area (at most 2^31.4), six times its integrals of x and y (2^48.2), twelve
         // times that of x² + y² by 16 (2^59.7).
         let (mut area, mut first, mut second) = (0, [0; 2], 0);
@@ -435,6 +453,14 @@ impl Cutter {
             // (RMG-ZON-012; a point's does not count); the way to it is half the way to the site,
             // half a cell at least.
             let mut moves = length.min(own);
+            let is_coast = match level.water {
+                Water::Islands => true,
+                Water::Normal => (sizes.len()..self.edges.into()).contains(&s.site.into()),
+                Water::None | Water::Random => false,
+            };
+            if is_coast {
+                coast += length.isqrt();
+            }
             if let Some(&size) = sizes.get(usize::from(s.site)) {
                 let bit = 1 << s.site;
                 out.zones |= bit;
@@ -482,6 +508,11 @@ impl Cutter {
         out.bounds = [x + x0, y + y0, x + x1, y + y1];
         // Two zones a unit apart can leave a sliver whose rounded corners hold nothing.
         let area = area.max(1);
+        out.land = if level.water == Water::Islands {
+            (area * 9 / 16 + coast * ISLAND / 5 - ISLAND_LESS * AREA_CELL).clamp(0, area)
+        } else {
+            area + coast * GROWTH / 5
+        };
         // Twelve times the moment about the centroid, over 16 and twice the area.
         let about = |v: i64| (v >> 12) * ((v << 8) / area);
         let moment = (second - (about(first[0]) + about(first[1])) * 2 / 3) / area;

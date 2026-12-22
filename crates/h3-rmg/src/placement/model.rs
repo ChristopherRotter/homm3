@@ -11,6 +11,7 @@ use super::points::{AROUND, Points, Zones};
 use super::problem::{Layout, Problem};
 use crate::objective::{LayoutObjective, WORST};
 use crate::objectives::Objectives;
+use crate::settings::Water;
 
 /// The least common ground, in cells, of two zones a gate joins: it stands in both (RMG-CON-016;
 /// the lab's tuning).
@@ -70,8 +71,8 @@ fn ratio(less: i64, more: i64) -> i64 {
 
 impl Estimate {
     /// The objectives of a layout whose zones stand on `level`, have the `shapes` and meet as
-    /// `meetings` say, `water` level 0's share of water, of [`ONE`]: on the model's cells what no
-    /// zone's cell covers.
+    /// `meetings` say, `water` level 0's share of water, of [`ONE`]: on the model's cells what their
+    /// land ([`Cell::land`]) leaves.
     // rule: RMG-AIM-004, RMG-AIM-005, RMG-AIM-006, RMG-AIM-007, RMG-AIM-008, RMG-AIM-010, RMG-AIM-011, RMG-AIM-012
     pub fn new(
         problem: &Problem,
@@ -387,6 +388,11 @@ impl<'a> Model<'a> {
                 side: self.problem.side,
                 sites: &self.sites[usize::from(level)],
                 sizes: &now.sizes,
+                water: if level == 0 {
+                    self.problem.water
+                } else {
+                    Water::None
+                },
             };
             let centre = Site {
                 id: k.into(),
@@ -439,7 +445,7 @@ impl<'a> Model<'a> {
         let level = &self.now.layout.level;
         let land: i64 = (self.cells.iter().zip(level))
             .filter(|(_, level)| **level == 0)
-            .map(|(cell, _)| cell.shape.area)
+            .map(|(cell, _)| cell.land)
             .sum();
         let whole = i64::from(self.problem.cells * self.problem.cells) * AREA_CELL;
         let shapes = self.cells.iter().map(|c| c.shape);
