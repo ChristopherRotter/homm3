@@ -302,8 +302,8 @@ fn a_preset_is_resolved_for_the_maps_size() {
         work: [[1, 2], [3, 4], [5, 6], [7, 8]],
         tries: 5,
         attempts: 6,
-        redraws: 7,
-        recounts: 8,
+        redraws: [[1, 2], [3, 7], [5, 6], [4, 8]],
+        recounts: [[9, 10], [11, 8], [13, 14], [15, 16]],
         fairness: Fairness {
             horizon: 9,
             ..Fairness::default()
@@ -317,8 +317,10 @@ fn a_preset_is_resolved_for_the_maps_size() {
         MapSize::Large,
         MapSize::ExtraLarge,
     ];
-    let work = sizes.map(|s| [false, true].map(|two| preset.objectives(s, two).work));
-    assert_eq!(work, preset.work);
+    let all = sizes.map(|s| [false, true].map(|two| preset.objectives(s, two)));
+    assert_eq!(all.map(|s| s.map(|o| o.work)), preset.work);
+    assert_eq!(all.map(|s| s.map(|o| o.redraws)), preset.redraws);
+    assert_eq!(all.map(|s| s.map(|o| o.recounts)), preset.recounts);
     let resolved = Objectives {
         template: None,
         bounds: [Some(7); AIMS],

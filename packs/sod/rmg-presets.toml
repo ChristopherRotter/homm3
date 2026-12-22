@@ -12,8 +12,6 @@ tries = 1
 # Whole maps made at most until one gives every player a start and keeps every limit below
 # (docs/epics/E30-log-fair.md).
 attempts = 4
-redraws = 0
-recounts = 0
 # How far a finished map may be from the look of the original's (rmg-look.toml), a limit and no aim
 # (the user, 2026-12-22): 1000 is what one in twenty of the original's own is beyond.
 look = 1000
@@ -34,6 +32,22 @@ small = [1_700_000, 3_000_000]
 medium = [6_250_000, 7_950_000]
 large = [13_250_000, 35_000_000]
 extra_large = [52_000_000, 59_500_000]
+
+# What an attempt tries on its layout, the fairest map kept (E30 increment 6, RMG-AIM-030, -031): maps
+# made again from the towns on, then draws of some guards' counts. As many as bring a whole run to about
+# two times what the original's took before step 13 got cheaper (the user, 2026-12-22, decisions 20 and
+# 21; docs/epics/E30-log-fairest.md, "The price"): fewer where the layout takes the most of it.
+[preset.redraws]
+small = [1, 1]
+medium = [2, 2]
+large = [2, 1]
+extra_large = [1, 1]
+
+[preset.recounts]
+small = [30, 30]
+medium = [30, 30]
+large = [30, 10]
+extra_large = [10, 10]
 
 [preset.objectives]
 teleports = { weight = 4 }
@@ -59,6 +73,66 @@ mines = { wood = 500, mercury = 500, ore = 500, sulfur = 500, crystal = 500, gem
 day = 1560
 boats = true
 # E30's estimate, until simulated games (increment 7) say how fast armies grow.
+armies = [1500, 6000, 15000, 30000, 50000]
+
+[preset.balance.objectives]
+treasure = { weight = 3 }
+mines = { weight = 2 }
+towns = { weight = 2 }
+basics = { weight = 2 }
+rush = { weight = 2 }
+close = { weight = 1 }
+shut = { weight = 4 }
+
+# For those who wait longer for a fairer map (decision 21): the default's but for what is tried on a
+# layout. Its other values are the default's (a test holds them together), which says why.
+[[preset]]
+key = "sod:fair"
+tries = 1
+attempts = 4
+look = 1000
+sea = { chance = 6000, normal = 4500, islands = 5000 }
+gate_room = 60
+
+[preset.work]
+small = [1_700_000, 3_000_000]
+medium = [6_250_000, 7_950_000]
+large = [13_250_000, 35_000_000]
+extra_large = [52_000_000, 59_500_000]
+
+# About six times instead of two; on M and L with one level what the settings' check lets four attempts
+# have.
+[preset.redraws]
+small = [10, 10]
+medium = [11, 10]
+large = [11, 6]
+extra_large = [5, 5]
+
+[preset.recounts]
+small = [30, 30]
+medium = [30, 30]
+large = [30, 30]
+extra_large = [30, 30]
+
+[preset.objectives]
+teleports = { weight = 4 }
+unmade = { weight = 4 }
+size = { weight = 2 }
+worst_size = { weight = 1 }
+spread = { weight = 1 }
+levels = { weight = 1 }
+no_zone = { weight = 1 }
+sea = { weight = 1 }
+starts = { weight = 1 }
+
+[preset.balance]
+horizon = 28
+contest = 1
+basics = 7
+apart = { small = 7, medium = 7, large = 7, extra_large = 7 }
+mines = { wood = 500, mercury = 500, ore = 500, sulfur = 500, crystal = 500, gems = 500, gold = 1000 }
+day = 1560
+boats = true
 armies = [1500, 6000, 15000, 30000, 50000]
 
 [preset.balance.objectives]

@@ -421,11 +421,16 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
         objectives.tries,
         report.lost
     )));
-    // Then the finished map: the attempts, the balance's scores and a line per start.
+    // Then the finished map: the attempts, a line per map of its layout and the recounts, the
+    // balance's scores and a line per start.
     let layout = 10 + LayoutObjective::ALL.len();
-    assert_eq!(names[layout..layout + 2], ["attempts", "balance"]);
-    let looks = layout + 2 + BalanceObjective::ALL.len() + 3;
     let finished = map.finished.as_ref().unwrap();
+    assert_eq!(names[layout..layout + 2], ["attempts", "redraws"]);
+    let balance = layout + 3 + finished.redraws.len();
+    assert_eq!(names[balance - 1..=balance], ["recounts", "balance"]);
+    let kept = format!("{} of {} kept, ", finished.recounts, objectives.recounts);
+    assert!(line(&map, "recounts").starts_with(&kept));
+    let looks = balance + 1 + BalanceObjective::ALL.len() + 3;
     let made = finished.thrown.len() + 1;
     assert!(line(&map, "attempts").starts_with(&format!("{made} of {}", objectives.attempts)));
     let total = finished.balance.as_ref().unwrap().total;
@@ -953,6 +958,22 @@ fn bad_objective_arguments_are_refused_with_a_message() {
             "9",
             "the generation: settings: 9 attempts: 1 to 8",
         ),
+        ("--redraws", "x", "--redraws: `x` is not a number in range"),
+        (
+            "--redraws",
+            "50",
+            "the generation: settings: 8120 recounts of all attempts, a redraw as 40: at most 2000",
+        ),
+        (
+            "--recounts",
+            "65536",
+            "--recounts: `65536` is not a number in range",
+        ),
+        (
+            "--recounts",
+            "461",
+            "the generation: settings: 2004 recounts of all attempts, a redraw as 40: at most 2000",
+        ),
         ("--look", "x", "--look: `x` is not a number in range"),
         (
             "--look",
@@ -988,7 +1009,7 @@ fn bad_objective_arguments_are_refused_with_a_message() {
     );
     assert_eq!(
         with(&["--preset", "sod:best"]),
-        "--preset: no preset `sod:best` (known: sod:default)"
+        "--preset: no preset `sod:best` (known: sod:default, sod:fair)"
     );
     // By hand: how long to search is asked for, and something to search for.
     assert_eq!(

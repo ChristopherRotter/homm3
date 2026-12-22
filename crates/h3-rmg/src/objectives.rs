@@ -282,10 +282,10 @@ pub struct Preset {
     pub tries: u8,
     /// The attempts.
     pub attempts: u8,
-    /// The redraws.
-    pub redraws: u8,
-    /// The recounts.
-    pub recounts: u16,
+    /// The redraws per map size, as the work: what one costs beside the original's run differs.
+    pub redraws: [[u8; 2]; 4],
+    /// The recounts likewise.
+    pub recounts: [[u16; 2]; 4],
     /// How the balance is judged, but for the days two enemies should be apart.
     pub fairness: Fairness,
     /// Those days, per size ([`Fairness::apart`]).
@@ -308,8 +308,8 @@ impl Preset {
             work: self.work[size as usize][two_levels as usize],
             tries: self.tries,
             attempts: self.attempts,
-            redraws: self.redraws,
-            recounts: self.recounts,
+            redraws: self.redraws[size as usize][two_levels as usize],
+            recounts: self.recounts[size as usize][two_levels as usize],
             fairness: Fairness {
                 apart: self.apart[size as usize],
                 ..self.fairness

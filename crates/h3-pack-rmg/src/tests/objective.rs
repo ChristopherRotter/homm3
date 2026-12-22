@@ -228,12 +228,39 @@ fn the_default_preset_is_the_labs() {
     // The balance as the user decided (2026-12-22), which is the measure's default; no bound.
     assert_eq!(preset.fairness, Fairness::default());
     assert_eq!(preset.apart, [Fairness::default().apart; 4]);
+    // What is tried on a layout, less where a run takes most of the price already (decision 21).
+    assert_eq!(preset.redraws, [[1, 1], [2, 2], [2, 1], [1, 1]]);
+    assert_eq!(preset.recounts, [[30, 30], [30, 30], [30, 10], [10, 10]]);
     // The original's look, a limit one in twenty of its own maps is beyond (E30 decision 14).
     assert_eq!(preset.look, Some(1_000));
     // Room for gates between the levels (E30 decision 16).
     assert_eq!(preset.gate_room, 60);
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
     assert!(preset.work.iter().all(|w| w[0] < w[1]));
+}
+
+/// The second preset (decision 21) makes the same layouts and judges the maps alike; it tries more on
+/// each at every size.
+#[test]
+fn the_fair_preset_tries_more_on_the_same_layouts() {
+    let known = presets(&ORIGINAL_PRESETS).unwrap();
+    let keys: Vec<&str> = known.iter().map(|p| p.key.as_str()).collect();
+    assert_eq!(keys, [DEFAULT_PRESET, "sod:fair"]);
+    let [default, fair] = &known[..] else {
+        unreachable!("two keys");
+    };
+    let same = Preset {
+        key: default.key.clone(),
+        redraws: default.redraws,
+        recounts: default.recounts,
+        ..fair.clone()
+    };
+    assert_eq!(same, *default);
+    let least = |p: &Preset| p.redraws.into_iter().flatten().min();
+    assert!(least(fair) > default.redraws.into_iter().flatten().max());
+    for (more, less) in fair.recounts.into_iter().zip(default.recounts) {
+        assert!(more.into_iter().zip(less).all(|(more, less)| more >= less));
+    }
 }
 
 #[test]
@@ -271,8 +298,8 @@ fn the_synthetic_presets_are_as_written() {
             ],
             tries: 2,
             attempts: 3,
-            redraws: 2,
-            recounts: 5,
+            redraws: [[2, 3], [0, 1], [4, 0], [1, 5]],
+            recounts: [[5, 6], [7, 8], [9, 10], [0, 11]],
             fairness: Fairness {
                 pace: Pace {
                     day: 1_000,
@@ -312,8 +339,9 @@ fn malformed_presets_are_refused() {
         ("tries = 2", "tries = 256"),
         ("tries = 2", "attempts = 2"),
         ("attempts = 3\n", ""),
-        ("redraws = 2\n", ""),
-        ("recounts = 5\n", ""),
+        ("redraws = {", "again = {"),
+        ("redraws = { small = [2, 3]", "redraws = { small = [2, 256]"),
+        ("recounts = { small = [5, 6]", "recounts = { small = 5"),
         ("normal = 1500, ", ""),
         ("chance = 2500, ", ""),
         ("gate_room = 30\n", ""),
@@ -374,7 +402,11 @@ fn malformed_presets_are_refused() {
         with("attempts = 3", "attempts = 9"),
         preset(SettingsError::Attempts(9))
     );
-    // One size's alone.
+    // One size's alone, the recounts with its redraws and all attempts.
+    assert_eq!(
+        with("[0, 11]", "[0, 5000]"),
+        preset(SettingsError::Recounts(3 * (5 * 40 + 5_000)))
+    );
     assert_eq!(
         with("extra_large = 6 }", "extra_large = 113 }").to_string(),
         "the preset `synthetic:plain`: the balance's `apart` 113: 1 to 112"

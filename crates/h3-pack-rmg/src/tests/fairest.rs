@@ -3,8 +3,8 @@
 //! hold on what is kept.
 
 use h3_rmg::{
-    FinishedReport, GeneratedMap, MapSize, Monster, NoTrace, Objectives, Prize, Settings, Travels,
-    generate, guard_creatures,
+    FinishedReport, GeneratedMap, MapFormat, MapSize, Monster, NoTrace, Objectives, Prize,
+    Settings, Travels, generate, guard_creatures,
 };
 use proptest::prelude::*;
 
@@ -20,17 +20,16 @@ fn guards(map: &GeneratedMap) -> impl Iterator<Item = &Monster> {
 
 /// Every guard is one the original gives a guard of its value (RMG-CON-021): the creature worth no more
 /// than the value in its own middle number and no less in a hundred, as many of it as the value is
-/// worth, a quarter more or less.
+/// worth, a quarter more or less. RoE draws creature 117 too, whatever the value (RMG-QUIRK-10).
 pub(super) fn guards_as_drawn(core: &Ruleset, map: &GeneratedMap) -> Result<(), TestCaseError> {
     let creatures = guard_creatures(core);
     for guard in guards(map) {
         let creature = map.objects.placed()[guard.object].subclass;
         let c = &creatures[creature as usize];
         let middle = c.ai_value * ((c.counts[0] + c.counts[1]) / 2);
-        prop_assert!(
-            middle <= guard.value && guard.value <= 100 * c.ai_value,
-            "{guard:?} {c:?}"
-        );
+        let fits = middle <= guard.value && guard.value <= 100 * c.ai_value;
+        let unasked = map.settings.format == MapFormat::RoE && creature == 117;
+        prop_assert!(fits || unasked, "{guard:?} {c:?}");
         let worth = (guard.value + c.ai_value / 2) / c.ai_value;
         prop_assert!((guard.count - worth).abs() <= worth / 4, "{guard:?} {c:?}");
     }

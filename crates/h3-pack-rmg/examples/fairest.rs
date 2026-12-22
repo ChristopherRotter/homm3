@@ -9,7 +9,8 @@
 //! cargo run --release -p h3-pack-rmg --example fairest -- --read FILE[,FILE…] [--by size|players]
 //! ```
 //!
-//! A way is its redraws, `+`, its recounts, and with `*N` behind them N attempts of its own. The cases
+//! A way is its redraws, `+`, its recounts, and with `*N` behind them N attempts of its own; or a
+//! preset, `sod:fair`, as it is. The cases
 //! are the lab's by the same options. `--rows` adds a line to FILE for each map as it is done; the same
 //! command again makes what is missing. `--read` prints per way the balance by the preset's armies and
 //! by others, its scores, the look, the layout's cost, and how the attempts went.
@@ -210,7 +211,7 @@ fn make(args: &Args, path: &str) -> Result<(), String> {
     let (core, part): (Ruleset, RmgRuleset) =
         compile_with_core(&ORIGINAL_PACKS, &args.profile).map_err(|e| e.to_string())?;
     let known = presets(&ORIGINAL_PRESETS).map_err(|e| e.to_string())?;
-    let preset = known.into_iter().find(|p| p.key == DEFAULT_PRESET);
+    let preset = known.iter().find(|p| p.key == DEFAULT_PRESET);
     let preset = preset.ok_or("no default preset")?;
     let old = read_to_string(path).unwrap_or_default();
     let done: BTreeSet<(&str, &str)> = (old.lines())
@@ -223,7 +224,9 @@ fn make(args: &Args, path: &str) -> Result<(), String> {
     let mut todo: Vec<(usize, Case, &str)> = Vec::new();
     for (k, case) in (all.iter().enumerate()).skip(args.from).step_by(args.every) {
         for name in &args.ways {
-            way(name).ok_or(format!("--ways {name}: not redraws+recounts"))?;
+            if way(name).is_none() && known.iter().all(|p| p.key != *name) {
+                return Err(format!("--ways {name}: not redraws+recounts nor a preset"));
+            }
             if !done.contains(&(k.to_string().as_str(), name.as_str())) {
                 todo.push((k, *case, name));
             }
@@ -235,7 +238,8 @@ fn make(args: &Args, path: &str) -> Result<(), String> {
     let worker = || {
         while let Some((k, case, name)) = todo.get(next.fetch_add(1, Ordering::Relaxed)) {
             let mut settings = case.settings();
-            let mut objectives = preset.objectives(settings.size, settings.two_levels);
+            let of = known.iter().find(|p| p.key == *name).unwrap_or(preset);
+            let mut objectives = of.objectives(settings.size, settings.two_levels);
             if let Some((redraws, recounts, attempts)) = way(name) {
                 (objectives.redraws, objectives.recounts) = (redraws, recounts);
                 let attempts = attempts.or(args.attempts);
@@ -244,7 +248,7 @@ fn make(args: &Args, path: &str) -> Result<(), String> {
             settings.generator = Generator::Objective(objectives);
             let map = generate(&core, &part, &settings, case.seed, &mut NoTrace);
             let row = match &map {
-                Ok(map) => row(map, &core, &part, &preset).unwrap_or_else(|| "-".to_owned()),
+                Ok(map) => row(map, &core, &part, preset).unwrap_or_else(|| "-".to_owned()),
                 Err(error) => format!("- {error}"),
             };
             let (players, computers) = case.players;

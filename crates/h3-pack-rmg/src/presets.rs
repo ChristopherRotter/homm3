@@ -9,9 +9,6 @@
 //! key = "sod:default"                     # pack:name, the pack's own
 //! tries = 1                               # whole layouts measured after step 6, 1 to 16
 //! attempts = 4                            # whole maps made at most until one passes the gates, 1 to 8
-//! redraws = 1                             # maps made besides the first on an attempt's layout,
-//! recounts = 30                           # then draws of some guards' counts; the fairest is kept. In
-//!                                         # all attempts at most 2 000, a redraw as 40
 //! # Level 0's share of water, in ten-thousandths: with normal water that of the maps that are meant
 //! # to have a sea, by a chance in ten-thousandths, the others meant dry; with islands.
 //! sea = { chance = 6000, normal = 4500, islands = 5000 }
@@ -24,6 +21,18 @@
 //! medium = [6_000_000, 8_000_000]
 //! large = [13_000_000, 35_000_000]
 //! extra_large = [55_000_000, 60_000_000]
+//!
+//! [preset.redraws]                        # maps made besides the first on an attempt's layout, the
+//! small = [1, 1]                          # fairest kept, on one level and on two
+//! medium = [1, 1]
+//! large = [1, 1]
+//! extra_large = [1, 1]
+//!
+//! [preset.recounts]                       # then draws of some of its guards' counts, the fairest kept;
+//! small = [30, 30]                        # in all attempts at most 2 000, a redraw as 40
+//! medium = [30, 30]
+//! large = [30, 30]
+//! extra_large = [30, 30]
 //!
 //! [preset.objectives]                     # by name (h3_rmg::LayoutObjective); one not named: off
 //! teleports = { weight = 4 }              # 0 to 1 000, one at least above 0
@@ -84,12 +93,13 @@ struct PresetDto {
     key: String,
     tries: u8,
     attempts: u8,
-    redraws: u8,
-    recounts: u16,
     look: Option<u16>,
     sea: SeaDto,
     gate_room: u16,
-    work: WorkDto,
+    /// Each size's on one level and on two, as the next two.
+    work: SizesDto<[u64; 2]>,
+    redraws: SizesDto<[u8; 2]>,
+    recounts: SizesDto<[u16; 2]>,
     objectives: BTreeMap<String, ObjectiveDto>,
     balance: BalanceDto,
 }
@@ -100,7 +110,7 @@ struct BalanceDto {
     horizon: u32,
     contest: u32,
     basics: u32,
-    apart: SizesDto,
+    apart: SizesDto<u32>,
     mines: MinesDto,
     day: u32,
     boats: bool,
@@ -110,11 +120,18 @@ struct BalanceDto {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SizesDto {
-    small: u32,
-    medium: u32,
-    large: u32,
-    extra_large: u32,
+struct SizesDto<T> {
+    small: T,
+    medium: T,
+    large: T,
+    extra_large: T,
+}
+
+impl<T> SizesDto<T> {
+    /// In the sizes' order.
+    fn all(self) -> [T; 4] {
+        [self.small, self.medium, self.large, self.extra_large]
+    }
 }
 
 #[derive(Deserialize)]
@@ -135,15 +152,6 @@ struct SeaDto {
     chance: u16,
     normal: u16,
     islands: u16,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct WorkDto {
-    small: [u64; 2],
-    medium: [u64; 2],
-    large: [u64; 2],
-    extra_large: [u64; 2],
 }
 
 #[derive(Deserialize)]
@@ -187,7 +195,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
     let (balance, balance_bounds) = by_name(&key, b.objectives, |name| {
         BalanceObjective::ALL.iter().position(|o| o.name() == name)
     })?;
-    let m = b.mines;
+    let (m, apart) = (b.mines, b.apart.all());
     let fairness = Fairness {
         pace: Pace {
             day: b.day,
@@ -198,8 +206,8 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         horizon: b.horizon,
         contest: b.contest,
         basics: b.basics,
-        // Each size's own, from `apart`.
-        apart: b.apart.small,
+        // Each size's own, from the preset's.
+        apart: apart[0],
         mines: [
             m.wood, m.mercury, m.ore, m.sulfur, m.crystal, m.gems, m.gold,
         ],
@@ -213,23 +221,13 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         sea_chance: p.sea.chance,
         sea: [p.sea.normal, p.sea.islands],
         gate_room: p.gate_room,
-        work: [
-            p.work.small,
-            p.work.medium,
-            p.work.large,
-            p.work.extra_large,
-        ],
+        work: p.work.all(),
         tries: p.tries,
         attempts: p.attempts,
-        redraws: p.redraws,
-        recounts: p.recounts,
+        redraws: p.redraws.all(),
+        recounts: p.recounts.all(),
         fairness,
-        apart: [
-            b.apart.small,
-            b.apart.medium,
-            b.apart.large,
-            b.apart.extra_large,
-        ],
+        apart,
         look: p.look,
     };
     let sizes = [
