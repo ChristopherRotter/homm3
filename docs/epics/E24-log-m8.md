@@ -1710,3 +1710,27 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Checks:** CHECKS
 - **Left:** steps 3 to 6 (a second builder): a re-join inside a battle whole, the view opened again
   (`MCL-STUB-38`), an attack without a walk, the runner. `MCL-Q171` waits for the user.
+
+### M8 T8b — leaving seats, the eliminations and the game's end (2026-12-22)
+
+- **Built** (branch `map-client/e24-m8-t8b`, on T8a's c7b0d8e4c; design-m8 §8.50 steps b1 to b5,
+  "T8b as built" at its end; no protocol change): `h3-map-client`: `Remote::resign`, `pause`, `part`
+  (`remote/leave.rs`), `leaving::{Seats, keep, closing, lost}` (the tokens' file), `leaving/view.rs`
+  (a window's pass: the facts' boxes, the view's end, Save's question), `leaving/gone.rs` (a seat
+  gone told over play's last frame), `play/leave.rs`, `play::Over::won`, `End::Eliminated`,
+  `connect --resign <day>`, `--leave <day>`, `--seats <file>`. `h3-map-view`: `ending` (pure: the
+  facts, their boxes, the end's), the host's boxes over the map (`timeline/notices.rs`), the days
+  left at a turn's start. `h3-view`, `h3-client`: the options in a server's game, the lost screen of
+  an eliminated seat.
+- **A hot seat gains** the eliminations' boxes, the end's box over the map, a human out in its own
+  turn keeping its map until its End Turn.
+- **Found on the way:** the original joins three winners' names "A, & B, & C" (an off-by-one of its
+  loop: MCL-Q174); an ask to pause read a held older ask as its answer (fixed, a test).
+- **Tests:** `h3-map-view/tests/ending.rs`, `timeline/tests/told.rs`; `h3-map-client`'s
+  `remote/tests/leave.rs`, `play/tests/end.rs`, `leaving/tests.rs` (loopback: a conquest in both
+  views, one of three seats out while the others play on, the asks, the dialogs' ends, a hot seat's
+  three cases, the days); `h3-view`'s and `h3-client`'s options over a server.
+- **Checks:** CHECKS
+- **Left:** b6 (T7e), b7 (the server's messages), b8 (the online runners of an elimination and an
+  end). `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 and Q174 wait for the
+  user.
