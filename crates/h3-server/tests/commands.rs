@@ -132,3 +132,18 @@ fn a_start_that_fails_says_by_its_exit_code_whether_another_can_help() {
     assert_eq!(start.status.code(), Some(1), "{}", text(&start.stderr));
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// The service does not start again after the exit code of a refused configuration, and its page
+/// says what the code means.
+#[test]
+fn the_service_and_its_page_know_the_exit_code_of_a_refused_configuration() {
+    let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let read = |path: &str| std::fs::read_to_string(crate_dir.join(path)).unwrap();
+    let unit = read("../../packaging/server/h3-server.service");
+    let code = h3_server::REFUSED;
+    let set = format!("RestartPreventExitStatus={code}");
+    assert!(unit.lines().any(|line| line == set), "{set}");
+    let page = read("README.md");
+    assert!(page.contains(&format!("`status={code}`")));
+    assert!(page.lines().any(|line| line.starts_with(&format!("| {code} |"))));
+}
