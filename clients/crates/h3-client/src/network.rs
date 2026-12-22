@@ -35,6 +35,7 @@ use h3_map_client::setup::{Event, Link, Lobby, Request};
 use h3_view::shell::menu::Did;
 use h3_view::shell::multiplayer::{Ask, Failure, Multiplayer, Row, Told};
 
+pub mod begin;
 pub mod setup;
 
 /// The time between two asks of the lobby's list (ms): the original's refresh under TCP/IP

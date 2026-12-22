@@ -58,6 +58,7 @@ pub mod scores;
 pub mod start;
 pub mod system;
 pub mod text;
+pub mod transfer;
 pub mod won;
 
 /// The screen play's end or a main menu command asks for (`screen_request` 0x6976D8; the main
@@ -362,6 +363,15 @@ impl Shell {
             } else {
                 Screen::MainMenu
             },
+        }
+    }
+
+    /// The shell straight at a game's loading screen (E24 M8 T7e: a server's game named by the
+    /// command line, its seat taken without the menus).
+    #[must_use]
+    pub const fn playing() -> Self {
+        Self {
+            screen: Screen::Play { restart: false },
         }
     }
 

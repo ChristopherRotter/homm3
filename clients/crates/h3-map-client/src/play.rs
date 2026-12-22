@@ -677,6 +677,9 @@ struct Kept {
     warning: Option<Option<u32>>,
     /// The chat's sounds' lengths once read (E24 M8 T5b2c4b, [`window::Session::chat_samples`]).
     chat_samples: Option<[Option<u32>; 2]>,
+    /// The players' own names by their colours (E24 M8 T7e, MCL-Q107 (c): a network game's, its
+    /// setup's slots'); none, the colours'.
+    names: BTreeMap<u8, String>,
     /// The other human players acting as the chat last looked, by colour (E24 M8 T5b2c4b: another
     /// human's turn's line as it begins, `network_message`'s 1016); none before it looked.
     acting: Option<Vec<u8>>,
@@ -703,6 +706,26 @@ struct Kept {
 }
 
 impl Kept {
+    /// A server's game's as it starts (E24 M8 T7e): `shown`'s names, and the lines the chat opens
+    /// with, none drawn yet (the wait's at Begin, MCL-Q117 (a)).
+    fn of_setup(shown: &crate::connect::Shown) -> Self {
+        let line = |(from, text): &(u8, String)| {
+            let line = Line {
+                from: *from,
+                to: None,
+                whisper: false,
+                text: text.clone(),
+            };
+            (Said::Player(line), None)
+        };
+        let names = (0_u8..).zip(&shown.names);
+        Self {
+            chat: shown.said.iter().map(line).collect(),
+            names: (names.filter_map(|(colour, name)| Some((colour, name.clone()?)))).collect(),
+            ..Self::default()
+        }
+    }
+
     /// The session's clock at the host's `now` (ms): the host's less the time held.
     fn clock(&self, now: u64) -> u64 {
         let holding = self.since.map_or(0, |since| now.saturating_sub(since));
@@ -990,6 +1013,10 @@ where
 
     fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
         *self.kept.chat_samples.get_or_insert_with(read)
+    }
+
+    fn names(&self) -> BTreeMap<u8, String> {
+        self.kept.names.clone()
     }
 
     fn humans(&self) -> Vec<u8> {
@@ -2099,7 +2126,7 @@ fn in_window(
 ///
 /// # Errors
 /// The layout does not read; the window does not open.
-fn open_window(
+pub(crate) fn open_window(
     title: String,
     folders: &Folders,
     scale: Option<u32>,
@@ -2149,30 +2176,22 @@ pub struct Windowed {
     /// An unattended run's battles pressed by the battle client's presser, not by hand (E24 M8
     /// T6a, `--pressed`: the runner's battles; play's default, whose `--by-hand` is the reverse).
     pub pressed: bool,
+    /// The map faded in after the host's black (E24 M8 T7e; `adventure_manager_start` 0x4076C7
+    /// fades every game's but a hot seat's): the shell's; a window of its own opens on the map.
+    pub fade_in: bool,
 }
 
-/// The seat of a server's game `online` played in a window of its own as `windowed` says, under
-/// the game's `rules`, `map` naming it (E24 M8 T5a, `h3-map-view connect --window`): the view's
-/// report (each line headed by its colour), whether its check held and how play ended.
-///
-/// # Errors
-/// As [`online_viewed`]'s; the window does not open.
-pub(crate) fn online_in_window(
-    online: &mut crate::remote::Online,
-    rules: &GameRuleset,
-    map: &Path,
-    windowed: &Windowed,
-) -> Result<(Vec<String>, bool, End), String> {
-    let title = format!("h3-map-view connect — {}", map.display());
-    let (mut win, mut sound, folders) =
-        open_window(title, &windowed.folders, windowed.scale, windowed.mute)?;
-    let mut options = window::Options::for_play(map, &folders, windowed.run, windowed.mute);
-    options.drawn_cursor = windowed.drawn_cursor;
-    // An unattended run's battles by hand too: the seat is played by hand; pressed (E24 M8 T6a:
-    // the runner's battles) where asked.
-    options.by_hand = windowed.run.is_some() && !windowed.pressed;
-    let host = (&mut win, &mut sound, None);
-    online_viewed(online, rules, map, host, &options)
+impl Windowed {
+    /// The window's options for the game `map` names.
+    pub(crate) fn options(&self, map: &Path) -> window::Options {
+        let mut options = window::Options::for_play(map, &self.folders, self.run, self.mute);
+        options.drawn_cursor = self.drawn_cursor;
+        // An unattended run's battles by hand too: the seat is played by hand; pressed (E24 M8
+        // T6a: the runner's battles) where asked.
+        options.by_hand = self.run.is_some() && !self.pressed;
+        options.fade_in = self.fade_in;
+        options
+    }
 }
 
 /// The seat of a server's game `online` played in the host's window and on its sound with the
@@ -2189,7 +2208,7 @@ pub(crate) fn online_in_window(
 pub(crate) fn online_viewed(
     online: &mut crate::remote::Online,
     rules: &GameRuleset,
-    map: &Path,
+    shown: &crate::connect::Shown,
     (window, sound, mut dialogs): Lent<'_, '_>,
     options: &window::Options,
 ) -> Result<(Vec<String>, bool, End), String> {
@@ -2215,7 +2234,7 @@ pub(crate) fn online_viewed(
     let mut kept = Kept {
         settings: dialogs.as_deref().map(Dialogs::settings),
         clocked: (clocked, window.ticks_ns() / 1_000_000),
-        ..Kept::default()
+        ..Kept::of_setup(shown)
     };
     // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
     // design-m8 §8.39: `game_main` 0x4EFE03 sends it at a network game's start), where it differs.
@@ -2227,7 +2246,7 @@ pub(crate) fn online_viewed(
         hot: &mut *online,
         game: None,
         dialogs: lent(&mut dialogs),
-        map,
+        map: &shown.title,
         rules,
         player,
         colour,
@@ -2290,6 +2309,19 @@ fn view_due(
         }
         online.host().wait(crate::remote::SILENCE)?;
     }
+}
+
+/// What came of `online` read without waiting (E24 M8 T7e): whether its seat's view can open
+/// ([`view_opens`]), or its game is over already.
+///
+/// # Errors
+/// The connection dropped; a frame does not fold.
+pub(crate) fn view_ready(online: &mut crate::remote::Online) -> Result<bool, String> {
+    let player = online.host().player();
+    online.listen()?;
+    let view = online.seat(player).and_then(|s| s.view.as_ref());
+    let opens = view_opens(view, online.turn() == Some(player), player);
+    Ok(opens || online.result().is_some())
 }
 
 /// Whether a server's seat `player` with its observation `view` opens its view (E24 M8 T5b2a,
@@ -3141,6 +3173,30 @@ pub(crate) mod tests {
             seated: None,
             kept,
         }
+    }
+
+    /// E24 M8 T7e: a network game's view knows its players by their setup's names, and its chat
+    /// opens with the lines of the wait at Begin (MCL-Q117 (a)), none of them drawn yet.
+    #[test]
+    fn a_server_s_view_opens_with_the_setup_s_names_and_the_wait_s_lines() {
+        let names = std::array::from_fn(|k| (k == 1).then(|| "Ann".to_owned()));
+        let shown = crate::connect::Shown {
+            names,
+            said: vec![(1, "soon".to_owned()), (0, "ready".to_owned())],
+            ..crate::connect::Shown::default()
+        };
+        let kept = Kept::of_setup(&shown);
+        assert_eq!(kept.names, BTreeMap::from([(1, "Ann".to_owned())]));
+        let said = |from, text: &str| {
+            let line = Line {
+                from,
+                to: None,
+                whisper: false,
+                text: text.to_owned(),
+            };
+            (Said::Player(line), None)
+        };
+        assert_eq!(kept.chat, [said(1, "soon"), said(0, "ready")]);
     }
 
     /// The count of `GameSnapshot`s in `online`'s record of `player`.

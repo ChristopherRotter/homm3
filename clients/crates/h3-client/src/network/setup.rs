@@ -9,9 +9,9 @@
 //!
 //! - **The host's list** is the single screen's (its maps read at the shell's start), sent as
 //!   summaries; the selected map's heroes go with the selection; its file is read as Begin sends it.
-//! - **Begin** ([`Passed::begun`]): the server seated this player, the link's seat waits
-//!   ([`Link::take_seat`]): `network/begin.rs`'s (T7e). Until then the shell shows its notice
-//!   (`MCL-STUB-49`).
+//! - **Begin** ([`Passed::begun`]): the server seated this player, the link's seat goes to play
+//!   with the setup's names and the lines of the wait ([`Room::seat`], `super::begin`: T7e). While
+//!   the host's file goes up ([`Room::sending`]) the shell shows its loading screen.
 //! - **The end:** Back drops the room, and the connection with it; the session lost shows the
 //!   original's box, then the main menu (MCL-Q115 (b)); the game begun without this player's colour
 //!   its box, then New Game's menu.
@@ -19,6 +19,7 @@
 use std::fs;
 use std::path::Path;
 
+use h3_map_client::connect::Taken;
 use h3_map_client::setup::{
     self as link, Event, GoodbyeReason, Link, MapSummary, Refusal, Request, SetupCause,
     SetupChoice, SetupHeroes, SetupLook, SetupView,
@@ -121,6 +122,9 @@ pub struct Room {
     entered: Entered,
     /// The link is over, or its seat waits: nothing more comes.
     over: bool,
+    /// The other slots' lines that came during the wait at Begin (MCL-Q117 (a)): play's chat opens
+    /// with them if the game begins, else the screen shows them.
+    said: Vec<(u8, String)>,
 }
 
 impl Room {
@@ -130,6 +134,7 @@ impl Room {
         Self {
             entered,
             over: false,
+            said: Vec::new(),
         }
     }
 
@@ -142,10 +147,23 @@ impl Room {
         single.opened_network(hovers, setup(link.view()?, link.is_host() && link.listed()))
     }
 
-    /// The hand-over, its link's seat among it once the game began (T7e's).
+    /// The bytes of the host's file gone and its size while the game begins (E24 M8 T7e: the
+    /// loading screen's corner window), none for a guest or outside Begin.
     #[must_use]
-    pub fn into_entered(self) -> Entered {
-        self.entered
+    pub fn sending(&self) -> Option<(usize, usize)> {
+        let link = &self.entered.link;
+        let begins = !self.over && link.is_host() && link.view().is_some_and(|v| v.beginning);
+        // (The file whole up: the server reads it.)
+        begins.then(|| link.uploaded().unwrap_or((1, 1)))
+    }
+
+    /// The seat of the game begun, for play, its rules compiled of `packs`; whether this machine
+    /// was the setup's host.
+    #[must_use]
+    pub fn seat(mut self, packs: &Path) -> Option<(Taken, bool)> {
+        let link = &mut self.entered.link;
+        let hosts = link.is_host();
+        Taken::begun(link, &self.said, packs).map(|seat| (seat, hosts))
     }
 
     /// A turn of the window's loop: the module's docs. `install` holds the maps' files.
@@ -161,6 +179,7 @@ impl Room {
         asked(screen, &mut self.entered.link, &maps, &mut passed);
         for event in self.entered.poll() {
             let link = Told::of(&self.entered.link);
+            waited(&event, link.view, screen, &mut self.said);
             self.over |= heard(&event, link, screen, &mut passed);
         }
         if !self.over {
@@ -227,6 +246,23 @@ fn send(ask: Ask, wire: &mut impl Wire) -> Result<(), String> {
         Ask::Begin(_) => {}
     }
     Ok(())
+}
+
+/// The lines `said` of the wait at Begin as `event` leaves them, `screen` before it and `view` the
+/// setup now: another line kept while the game begins, none once the setup goes on (the screen
+/// shows them then).
+fn waited(
+    event: &Event,
+    view: Option<&SetupView>,
+    screen: &Scenario,
+    said: &mut Vec<(u8, String)>,
+) {
+    let waits = screen.setup().is_some_and(|setup| setup.beginning);
+    match event {
+        Event::Said { slot, text, .. } if waits => said.push((*slot, text.clone())),
+        Event::State { .. } if view.is_some_and(|view| !view.beginning) => said.clear(),
+        _ => {}
+    }
 }
 
 /// `event` shown on `screen` as the link knows the game (`known`); whether nothing more comes after it.

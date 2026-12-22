@@ -515,8 +515,8 @@ impl Scenario {
         self.network.as_ref().map(|n| &n.setup)
     }
 
-    /// The chat's lines, the oldest first, those kept during the wait at Begin last: what play's
-    /// chat goes on with.
+    /// The chat's lines, the oldest first, those kept during the wait at Begin last. Play's chat
+    /// starts without them: the original empties it as the screen ends (0x587C0C, E24 M8 T7e).
     #[must_use]
     pub fn chat_lines(&self) -> Vec<String> {
         let network = self.network.iter();

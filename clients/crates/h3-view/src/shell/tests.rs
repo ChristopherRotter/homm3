@@ -90,6 +90,8 @@ fn next(screen: Screen, ended: Ended) -> Screen {
 fn the_start_is_the_clips_with_show_intro_else_the_main_menu() {
     assert_eq!(Shell::new(true).screen(), Screen::Start);
     assert_eq!(Shell::new(false).screen(), Screen::MainMenu);
+    // A server's game named by the command line (E24 M8 T7e).
+    assert_eq!(Shell::playing().screen(), Screen::Play { restart: false });
     let mut shell = Shell::new(true);
     assert_eq!(shell.end(Ended::Start), Ok(Screen::MainMenu));
     assert_eq!(shell.screen(), Screen::MainMenu);

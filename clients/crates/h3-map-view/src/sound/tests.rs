@@ -436,6 +436,7 @@ pub(crate) fn map_with(
         objects: Vec::new(),
         order: Vec::new(),
         hero_names: BTreeMap::new(),
+        player_names: BTreeMap::new(),
         town_names: Vec::new(),
     };
     for (i, (t, (x, y))) in objects.iter().enumerate() {

@@ -2527,6 +2527,12 @@ impl<'a> Painter<'a> {
         }
     }
 
+    /// The players' own names by their colours (E24 M8 T7e: a network game's), the chat's from now
+    /// on; a colour without one keeps its own name.
+    pub fn name_players(&mut self, names: BTreeMap<u8, String>) {
+        self.art.player_names = names;
+    }
+
     /// A hot seat's view in play (E24 M5 T5, design §5.31, *provisional*): `seated`'s humans'
     /// cover's boxes and the clock ([`Start::seat`]); the view's first turn covered, the game's
     /// start made covered where the record does not wait ([`Painter::opening`]), a computer's

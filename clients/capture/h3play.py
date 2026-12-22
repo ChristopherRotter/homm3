@@ -36,6 +36,10 @@ window (`h3-map-view connect --window`, `run --connect`).
   h3play.py stop
       Play and the display stopped.
 
+H3PLAY_DISPLAY names another display than :77 and H3PLAY_TITLE another window's title: `do` and
+`shot` then drive a window a runner opened itself (E24 M8 T7e: the shell's, two at once,
+`map/games/begin.online.window.sh`).
+
 A command file's line (`#` starts a comment to the line's end; blank lines skipped):
   click <x> <y>    the pointer moved to the window's point (x, y) at scale 1, then the left
                    button pressed and released (SDL takes no synthetic click: `mousemove
@@ -74,10 +78,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 CLIENTS = HERE.parent
-DISPLAY = ":77"
+# The display (E24 M8 T7e: a runner of two windows drives each on a display of its own).
+DISPLAY = os.environ.get("H3PLAY_DISPLAY", ":77")
 # Play's window (`h3-map-view play — <map>`) and a server's seat's (`h3-map-view connect — <map>`,
-# E24 M8 T5c3): one window on the display at a time.
-TITLE = "h3-map-view"
+# E24 M8 T5c3): one window on the display at a time; the shell's by H3PLAY_TITLE (E24 M8 T7e).
+TITLE = os.environ.get("H3PLAY_TITLE", "h3-map-view")
 STATE = Path("/tmp/h3play.state")
 
 
