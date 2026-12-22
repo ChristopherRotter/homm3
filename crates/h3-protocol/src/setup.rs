@@ -198,9 +198,13 @@ fn index(i: impl TryInto<u8>) -> u8 {
 
 impl Setup {
     /// A game in setup `game` named `name` on the rules for hosts' maps `rules`, at `difficulty`
-    /// (the rules', first), within `bounds`, with no slot held: its opening's join comes first
-    /// and takes the host's slot.
-    pub fn new((game, name, rules): (u32, String, String), difficulty: u8, bounds: Bounds) -> Self {
+    /// and the turn's `duration` (the rules', first; the last its bounds allow at most), within
+    /// `bounds`, with no slot held: its opening's join comes first and takes the host's slot.
+    pub fn new(
+        (game, name, rules): (u32, String, String),
+        (difficulty, duration): (u8, u8),
+        bounds: Bounds,
+    ) -> Self {
         Self {
             game,
             name,
@@ -210,7 +214,7 @@ impl Setup {
             host: 0,
             computers: [SetupRecord::default(); SLOTS],
             difficulty,
-            duration: bounds.durations.saturating_sub(1),
+            duration: duration.min(bounds.durations.saturating_sub(1)),
             list: Vec::new(),
             whole: false,
             look: SetupLook::default(),

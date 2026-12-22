@@ -486,6 +486,17 @@ pub struct MapOffer {
 /// (`turn_duration_texts`, `docs/epics/E16-timer-survey.md`) but unlimited.
 pub const TURN_MINUTES: [u8; 10] = [1, 2, 4, 6, 8, 10, 15, 20, 25, 30];
 
+/// The record of `turndur.txt` a turn of `turn_ms` milliseconds is (E24 M8 T9: a game in setup's
+/// first duration, its rules'): the longest of [`TURN_MINUTES`] within it, the first at least; the
+/// last, unlimited, for none.
+pub(crate) fn turn_record(turn_ms: Option<u32>) -> u8 {
+    let within = |ms: u32| {
+        let fits = |&minutes: &u8| u32::from(minutes) * 60_000 <= ms;
+        TURN_MINUTES.iter().rposition(fits).unwrap_or(0)
+    };
+    u8::try_from(turn_ms.map_or(TURN_MINUTES.len(), within)).unwrap_or(u8::MAX)
+}
+
 /// One `[[host_rules]]` (E24 M8 T2c1; ADR-0018 point 11 as amended at E24 M8 T2): a ruleset a
 /// host's own map may be played on, as the host names it, and how its games are set up and timed.
 /// A `[[map]]` but its file: the host provides the map. *Provisional*: the difficulty and the

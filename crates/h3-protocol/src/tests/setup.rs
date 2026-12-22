@@ -158,11 +158,13 @@ const BOUNDS: Bounds = Bounds {
 
 /// Game 7 in setup, no slot held yet.
 fn fresh() -> Setup {
-    Setup::new(
-        (7, "Duel night".to_string(), "custom".to_string()),
-        2,
-        BOUNDS,
-    )
+    lasting(10)
+}
+
+/// [`fresh`], its rules' turns of the duration `duration`.
+fn lasting(duration: u8) -> Setup {
+    let named = (7, "Duel night".to_string(), "custom".to_string());
+    Setup::new(named, (2, duration), BOUNDS)
 }
 
 /// The frames of `out`, decoded, with their connections and whether each closes.
@@ -1054,6 +1056,11 @@ fn a_record_changes_by_its_colours_slot_or_the_host() {
 
 #[test]
 fn the_host_sets_the_options_and_its_panel() {
+    // The rules' first, the last at most (R7-10).
+    for (rules, first) in [(3, 3), (11, 10)] {
+        let out = send(&mut lasting(rules), HOST, join("Ann"));
+        assert_eq!(state_to(&out, HOST).duration, first);
+    }
     let mut s = opened(&[BOB]);
     let options = |difficulty, duration| ClientMessage::SetupOptions {
         difficulty,

@@ -11,7 +11,9 @@ use crate::lobby::{Limits, Lobby};
 use crate::map;
 use crate::map::game::offer_clock;
 use crate::session::game::Clock;
-use crate::wire::game::{Computer, HostRules, MapGameInfo, MapIdentity, MapOffer, SeatedPlayer};
+use crate::wire::game::{
+    Computer, HostRules, MapGameInfo, MapIdentity, MapOffer, OfferClock, SeatedPlayer,
+};
 use crate::wire::setup::{BegunSetup, SetupInfo};
 use crate::wire::{GameInfo, Offer, Phase, Refusal, Seat, Seated, ServerMessage, WireU64};
 
@@ -55,9 +57,15 @@ fn host_rules() -> Vec<HostRules> {
         options: vec![],
         ruleset_hash: WireU64(7),
         computer: Computer::AllSeeing,
-        clock: offer_clock(&Clock::UNLIMITED),
+        clock: OfferClock {
+            turn_ms: Some(TURN_MS),
+            ..offer_clock(&Clock::UNLIMITED)
+        },
     }]
 }
+
+/// A turn's time under [`host_rules`].
+const TURN_MS: u32 = 240_000;
 
 fn lobby(games: usize, games_per_origin: usize) -> Lobby<u8> {
     Lobby::new(
@@ -571,6 +579,10 @@ fn games_in_setup_are_opened_within_the_limits_and_listed_until_they_go() {
     assert_eq!(
         lobby.create_setup(1, ("custom", "Duel night", "Ann")),
         Ok((1, 2))
+    );
+    assert_eq!(
+        (lobby.turn_ms("custom"), lobby.turn_ms("other")),
+        (Some(TURN_MS), None)
     );
     let opened = SetupInfo {
         game: 1,
