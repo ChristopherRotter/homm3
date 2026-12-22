@@ -1,4 +1,4 @@
-//! The model a layout is searched on (E30, the ADR draft's points 4 and 6): from the zones'
+//! The model a layout is searched on (E30, ADR-0032 points 4 and 6): from the zones'
 //! Voronoi cells, step 2's added points included, an estimate of phase 1's objectives. A model
 //! holds one layout; [`Model::go`] takes it to another and cuts again only the cells the change
 //! can touch, [`Model::back`] undoes that. What it says depends on the layout alone, never on the
@@ -6,11 +6,10 @@
 
 use alloc::vec::Vec;
 
-use super::cut::{AREA_CELL, Cell, Cutter, Level, ONE, Shape, Site};
+use super::cut::{AREA_CELL, Cell, Cutter, Level, ONE, Site};
+use super::estimate::{Estimate, Ground, Meeting};
 use super::points::{AROUND, Points, Zones};
-use super::problem::{Layout, Problem};
-use crate::objective::{LayoutObjective, WORST};
-use crate::objectives::Objectives;
+use super::problem::{Layout, Problem, apart};
 use crate::settings::Water;
 
 /// The least common ground, in cells, of two zones a gate joins: it stands in both (RMG-CON-016;
@@ -18,163 +17,6 @@ use crate::settings::Water;
 const GROUND: i64 = 100;
 /// What a cell costs beside its pairs of sites, about, in pairs: the lab's count.
 const CELL_PAIRS: u64 = 16;
-
-/// A connection between two zones as the model sees it.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Meeting {
-    /// Whether its zones stand on two levels.
-    pub across: bool,
-    /// Whether a land way or a gate can join its zones: a common border of six cells, or common
-    /// ground of a hundred.
-    pub meets: bool,
-    /// Whether its zones meet at all, as RMG-AIM-004 and -005 have it: any common border, or
-    /// boxes that overlap.
-    pub near: bool,
-    /// How far apart its zones stand when they do not meet, in units.
-    gap: i64,
-}
-
-/// What the model expects of a layout, each a share of its worst, of [`ONE`]; none: nothing to
-/// measure.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Estimate {
-    /// The connections whose zones do not meet.
-    pub miss: Option<i64>,
-    /// How far apart those zones stand, in map sides over all connections: a slope for a search
-    /// to follow.
-    pub gap: i64,
-    /// RMG-AIM-004.
-    pub apart: Option<i64>,
-    /// RMG-AIM-005.
-    pub ungated: Option<i64>,
-    /// RMG-AIM-006.
-    pub size: i64,
-    /// RMG-AIM-007.
-    pub worst: i64,
-    /// RMG-AIM-008.
-    pub spread: i64,
-    /// RMG-AIM-010.
-    pub levels: Option<i64>,
-    /// RMG-AIM-011.
-    pub no_zone: Option<i64>,
-    /// RMG-AIM-012.
-    pub sea: Option<i64>,
-    /// The zones' mean risk of an empty fill.
-    pub risk: i64,
-}
-
-/// `less / more` of [`ONE`], `more` the greater and above 0: of more than 43 bits the lowest go.
-fn ratio(less: i64, more: i64) -> i64 {
-    let shift = 21_u32.saturating_sub(more.leading_zeros());
-    ((less >> shift) * ONE) / (more >> shift)
-}
-
-impl Estimate {
-    /// The objectives of a layout whose zones stand on `level`, have the `shapes` and meet as
-    /// `meetings` say, `water` level 0's share of water, of [`ONE`]: on the model's cells what their
-    /// land ([`Shape::land`]) leaves.
-    // rule: RMG-AIM-004, RMG-AIM-005, RMG-AIM-006, RMG-AIM-007, RMG-AIM-008, RMG-AIM-010, RMG-AIM-011, RMG-AIM-012
-    pub fn new(
-        problem: &Problem,
-        level: &[u8],
-        shapes: impl Iterator<Item = Shape> + Clone,
-        meetings: &[Meeting],
-        water: i64,
-    ) -> Self {
-        // Per level its zones' cells and land (under 2^39 for as many zones on one spot, else
-        // 2^31.4) and their demand (2^31).
-        let (mut area, mut land, mut demand) = ([0; 2], [0; 2], [0; 2]);
-        let zones = || shapes.clone().zip(level).zip(&problem.demand);
-        for ((shape, &level), asked) in zones() {
-            area[usize::from(level)] += shape.area;
-            land[usize::from(level)] += shape.land;
-            demand[usize::from(level)] += asked;
-        }
-        // The cells, and the land, for one of demand, of 2^24.
-        let per = |of: [i64; 2]| [0, 1].map(|l| ((of[l] << 24) / demand[l].max(1)).max(1));
-        let (cells, lands) = (per(area), per(land));
-        let (mut size, mut worst, mut spread, mut risk) = (0, 0, 0, 0);
-        for ((shape, &level), asked) in zones() {
-            let target = (cells[usize::from(level)] * asked) >> 24;
-            let (less, more) = (shape.area.min(target), shape.area.max(target).max(1));
-            let error = ONE - less * ONE / more;
-            size += error;
-            worst = worst.max(error);
-            spread += shape.spread;
-            risk += shape.risk;
-        }
-        let n = problem.zones().max(1) as i64;
-        let (mut all, mut across, mut missed, mut apart, mut ungated, mut gaps) =
-            (0, 0, 0, 0, 0, 0);
-        for m in meetings {
-            let one = i64::from(m.across);
-            all += 1;
-            across += one;
-            missed += i64::from(!m.meets);
-            ungated += i64::from(!m.near) * one;
-            apart += i64::from(!m.near) * (1 - one);
-            gaps += m.gap;
-        }
-        let share = |part: i64, of: i64| (part * ONE).checked_div(of);
-        let two = problem.levels > 1;
-        let whole = i64::from(problem.cells * problem.cells) * AREA_CELL;
-        Self {
-            miss: share(missed, all),
-            gap: gaps * ONE / (i64::from(problem.side) * all.max(1)),
-            apart: share(apart, all - across),
-            ungated: share(ungated, across),
-            size: size / n,
-            worst,
-            spread: spread / n,
-            // The worst when a level has no zone.
-            levels: two.then(|| match demand {
-                [0, _] | [_, 0] => ONE,
-                _ => ONE - ratio(lands[0].min(lands[1]), lands[0].max(lands[1])),
-            }),
-            // Level 0's points are water zones, the underground's no zone.
-            no_zone: two.then(|| (ONE - area[1].min(whole) * ONE / whole) / 2),
-            sea: problem.sea.map(|target| {
-                let target = i64::from(target) * ONE / i64::from(WORST);
-                let (less, more) = (water.min(target), water.max(target));
-                ONE - if more > 0 { less * ONE / more } else { ONE }
-            }),
-            risk: risk / n,
-        }
-    }
-
-    /// The one number a search lowers, of [`ONE`]: the objectives' estimates by their weights,
-    /// what has nothing to measure left out, and two guides on top: half a missed connection's
-    /// weight for each map side its zones stand apart, and a fifth of all weights for the risk.
-    ///
-    /// A connection whose zones do not meet becomes a shipyard or monoliths, whole or not: the
-    /// model cannot tell which, so the greatest of the three weights counts once. `pieces` it
-    /// does not see.
-    pub fn cost(&self, objectives: &Objectives) -> i64 {
-        let weight = |o: LayoutObjective| i64::from(objectives.weights[o as usize]);
-        let miss = weight(LayoutObjective::Teleports)
-            .max(weight(LayoutObjective::Unmade))
-            .max(weight(LayoutObjective::Shipyards));
-        let terms = [
-            (miss, self.miss.map(|m| m + self.gap / 2)),
-            (weight(LayoutObjective::Apart), self.apart),
-            (weight(LayoutObjective::Ungated), self.ungated),
-            (weight(LayoutObjective::Size), Some(self.size)),
-            (weight(LayoutObjective::WorstSize), Some(self.worst)),
-            (weight(LayoutObjective::Spread), Some(self.spread)),
-            (weight(LayoutObjective::Levels), self.levels),
-            (weight(LayoutObjective::NoZone), self.no_zone),
-            (weight(LayoutObjective::Sea), self.sea),
-        ];
-        let (mut sum, mut of) = (0, 0);
-        for (weight, term) in terms {
-            if let Some(v) = term {
-                sum += weight * v;
-                of += weight;
-            }
-        }
-        sum / of.max(1) + self.risk / 5
-    }
-}
 
 /// All of a layout but its cells.
 #[derive(Debug, Clone)]
@@ -265,6 +107,7 @@ impl<'a> Model<'a> {
     }
 
     /// Per zone its cell.
+    #[cfg(any(test, feature = "lab"))]
     pub fn cells(&self) -> &[Cell] {
         &self.cells
     }
@@ -428,17 +271,11 @@ impl<'a> Model<'a> {
             } else {
                 (p.touches >> b & 1 != 0, p.borders >> b & 1 != 0)
             };
-            let gap = if meets {
-                0
-            } else {
-                let [dx, dy] = [0, 1].map(|k| i64::from(at_p[k] - at_q[k]));
-                (dx * dx + dy * dy).isqrt()
-            };
             *meeting = Meeting {
                 across,
-                meets,
+                missed: if meets { 0 } else { ONE },
                 near,
-                gap,
+                gap: if meets { 0 } else { apart(at_p, at_q) },
             };
         }
     }
@@ -446,17 +283,24 @@ impl<'a> Model<'a> {
     /// The objectives on the cells.
     fn estimate_all(&mut self) {
         let level = &self.now.layout.level;
-        let land: i64 = (self.cells.iter().zip(level))
-            .filter(|(_, level)| **level == 0)
-            .map(|(cell, _)| cell.shape.land)
-            .sum();
         let whole = i64::from(self.problem.cells * self.problem.cells) * AREA_CELL;
-        let shapes = self.cells.iter().map(|c| c.shape);
         // Zones on one spot have the same cell each: a search leaves such a layout at once.
-        let water = ONE - land.min(whole) * ONE / whole;
-        self.now.estimate = Estimate::new(self.problem, level, shapes, &self.now.meetings, water);
+        let left = |of: i64| ONE - of.min(whole) * ONE / whole;
+        let on = |l: u8| (self.cells.iter().zip(level)).filter(move |(_, level)| **level == l);
+        let ground = Ground {
+            water: left(on(0).map(|(cell, _)| cell.shape.land).sum()),
+            // Level 0's points are water zones, the underground's no zone.
+            no_zone: if self.problem.levels > 1 {
+                left(on(1).map(|(cell, _)| cell.shape.area).sum()) / 2
+            } else {
+                0
+            },
+            pieces: None,
+        };
+        let shapes = self.cells.iter().map(|c| c.shape);
+        self.now.estimate = Estimate::new(self.problem, level, shapes, &self.now.meetings, ground);
     }
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

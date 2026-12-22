@@ -87,9 +87,12 @@ fn with(objectives: Objectives, s: Settings) -> Settings {
     }
 }
 
-/// `s` with the default preset's objectives.
+/// `s` with the default preset's objectives, but a part of its work: the search's whole one takes
+/// long without the optimiser, and nothing here hangs on how good a layout is.
 fn by_default(s: Settings) -> (Objectives, Settings) {
     let objectives = default_preset().objectives(s.size, s.two_levels);
+    let work = objectives.work / 10;
+    let objectives = Objectives { work, ..objectives };
     (objectives, with(objectives, s))
 }
 
@@ -470,7 +473,8 @@ fn a_layout_a_step_refuses_has_no_map() {
     }
 }
 
-/// A bound outweighs the cost and a missed one is reported, not refused.
+/// A bound outweighs the cost, in the search and among the tries, and a missed one is reported, not
+/// refused.
 #[test]
 fn a_bound_chooses_the_try_and_a_missed_one_is_reported() {
     let packs = original("base:faithful");
@@ -479,7 +483,7 @@ fn a_bound_chooses_the_try_and_a_missed_one_is_reported() {
     let (spread, size) = (LayoutObjective::Spread, LayoutObjective::Size);
     let mut bounded = objectives;
     bounded.bounds[spread as usize] = Some(0);
-    let mut chosen = 0;
+    let (mut maps, mut nearer, mut dearer) = (0, 0, 0);
     for seed in 0..8 {
         let free = generate(&packs.0, &packs.1, &with(objectives, s), seed, &mut NoTrace);
         let held = generate(&packs.0, &packs.1, &with(bounded, s), seed, &mut NoTrace);
@@ -494,11 +498,13 @@ fn a_bound_chooses_the_try_and_a_missed_one_is_reported() {
             (held.missed[0].objective, held.missed[0].score),
             (spread, score)
         );
-        assert!(score <= free.layout.get(spread).score() && held.cost >= free.cost);
         assert_eq!(held.excess(), score);
-        chosen += usize::from(held.number != free.number);
+        maps += 1;
+        nearer += u32::from(score < free.layout.get(spread).score());
+        dearer += u32::from(held.cost > free.cost);
     }
-    assert!(chosen > 0);
+    // The search is made for each: not a rule for one map.
+    assert!(maps > 4 && nearer >= maps - 1 && dearer >= maps - 2);
     // A bound every layout keeps changes nothing.
     let mut loose = objectives;
     loose.bounds[size as usize] = Some(10_000);

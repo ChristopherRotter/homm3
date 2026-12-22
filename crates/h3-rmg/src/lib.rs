@@ -149,7 +149,8 @@ pub use partition::{
 #[cfg(feature = "lab")]
 pub mod integer {
     pub use crate::placement::cut::{AREA_CELL, Cell, ONE, Shape};
-    pub use crate::placement::model::{Estimate, Meeting, Model};
+    pub use crate::placement::estimate::{Aims, Estimate, Meeting};
+    pub use crate::placement::model::Model;
     pub use crate::placement::problem::{Layout, Problem, UNIT};
     pub use crate::placement::{Placement, PlacementInput};
 }

@@ -3,14 +3,16 @@ use alloc::vec::Vec;
 use h3_kernel::Rng;
 
 use super::*;
-use crate::objective::LayoutObjective::{
-    Levels, Pieces, Sea, Shipyards, Size, Spread, Teleports, Unmade,
-};
-use crate::objective::SEA_TARGETS;
-use crate::objectives::AIMS;
 use crate::settings::Water;
 
-fn problem(side: i32, levels: usize, water: Water, bases: &[i32], links: &[[u8; 2]]) -> Problem {
+/// `bases` zones on a map of `side`, joined by `links`.
+pub(crate) fn problem(
+    side: i32,
+    levels: usize,
+    water: Water,
+    bases: &[i32],
+    links: &[[u8; 2]],
+) -> Problem {
     let demand: Vec<i64> = bases.iter().map(|&b| i64::from(b * b)).collect();
     let sum: i64 = demand.iter().sum();
     let area = i64::from(side * side * levels as i32) * 65536 * 113;
@@ -133,23 +135,6 @@ fn parts(v: i64) -> i64 {
     (v * 10_000 + ONE / 2) / ONE
 }
 
-const NO_WEIGHTS: Objectives = Objectives {
-    template: None,
-    weights: [0; AIMS],
-    bounds: [None; AIMS],
-    sea: SEA_TARGETS,
-    work: 0,
-    tries: 1,
-};
-
-fn weighted(weights: &[(LayoutObjective, u16)]) -> Objectives {
-    let mut out = NO_WEIGHTS;
-    for &(o, w) in weights {
-        out.weights[o as usize] = w;
-    }
-    out
-}
-
 // covers: RMG-AIM-004, RMG-AIM-006, RMG-AIM-007, RMG-AIM-008
 /// Three zones in strips of a 36 × 36 map, 12, 12 and 12 cells wide, that ask for 1 : 1 : 4 of
 /// it: 216, 216 and 864 cells against 432 each, off by a half each. The outer two do not meet.
@@ -167,19 +152,9 @@ fn three_strips_are_estimated() {
     assert_eq!([e.miss, e.apart].map(|v| v.map(parts)), [Some(3_333); 2]);
     // 24 cells of 36, over three connections.
     assert_eq!(parts(e.gap), 2_222);
-    assert_eq!([e.ungated, e.levels, e.no_zone, e.sea], [None; 4]);
-    let met: Vec<bool> = model.meetings().iter().map(|m| m.meets).collect();
-    assert_eq!(met, [true, true, false]);
-    // The guides count beside the weights: half the gap at a missed connection's weight.
-    assert_eq!(e.cost(&NO_WEIGHTS), e.risk / 5);
-    let of = |weights: &[(LayoutObjective, u16)]| parts(e.cost(&weighted(weights)) - e.risk / 5);
-    assert_eq!(of(&[(Size, 7)]), 5_000);
-    assert_eq!(of(&[(Levels, 7), (Spread, 1), (Pieces, 9)]), 4_270);
-    assert_eq!(of(&[(Size, 1), (Spread, 3)]), 4_453);
-    for miss in [Teleports, Unmade, Shipyards] {
-        assert_eq!(of(&[(miss, 4)]), 4_444);
-    }
-    assert_eq!(of(&[(Teleports, 1), (Unmade, 4), (Size, 4)]), 4_722);
+    assert_eq!(([e.ungated, e.levels, e.sea], e.no_zone), ([None; 3], 0));
+    let missed: Vec<i64> = model.meetings().iter().map(|m| m.missed).collect();
+    assert_eq!(missed, [0, 0, ONE]);
 }
 
 // covers: RMG-AIM-005, RMG-AIM-010, RMG-AIM-011, RMG-CON-016
@@ -196,7 +171,7 @@ fn two_levels_are_estimated() {
     let area = model.cells()[1].shape.area as f64 / AREA_CELL as f64;
     assert!((area - 331.37).abs() < 0.1);
     assert_eq!(parts(e.levels.unwrap()), 10_000 - 2_557);
-    assert_eq!(parts(e.no_zone.unwrap()), (10_000 - 2_557) / 2 + 1);
+    assert_eq!(parts(e.no_zone), (10_000 - 2_557) / 2 + 1);
     assert_eq!([e.miss, e.ungated], [Some(0); 2]);
     assert_eq!([e.apart, e.sea], [None; 2]);
     assert_eq!(e.size, 0);
@@ -208,7 +183,7 @@ fn two_levels_are_estimated() {
     // Nobody below: the levels are as wrong as can be, half the map no zone's.
     let above = [([9, 18], 0), ([27, 18], 0)];
     let above = *Model::new(&p, &layout(&above, 256)).estimate();
-    assert_eq!((above.levels, above.no_zone), (Some(ONE), Some(ONE / 2)));
+    assert_eq!((above.levels, above.no_zone), (Some(ONE), ONE / 2));
 }
 
 // covers: RMG-AIM-005
@@ -236,8 +211,6 @@ fn the_sea_is_held_against_its_target() {
         assert_eq!(p.size(0, factor), size);
         let e = *Model::new(&p, &layout(&at, factor)).estimate();
         assert_eq!((e.miss, e.gap), (None, 0));
-        let weights = weighted(&[(Sea, 3)]);
-        assert_eq!(e.cost(&weights), e.sea.unwrap_or(0) + e.risk / 5);
         e.sea.map(parts)
     };
     let islands = |target| sea(Water::Islands, target, 10);
@@ -250,15 +223,6 @@ fn the_sea_is_held_against_its_target() {
     assert_eq!(sea(Water::Normal, Some(2_000), 36), Some(10_000));
     assert_eq!(sea(Water::Normal, Some(0), 36), Some(0));
     assert_eq!(sea(Water::Islands, Some(5_000), 36), Some(5_380));
-}
-
-/// What the levels' land for one of demand comes to stays in 63 bits at the greatest.
-#[test]
-fn a_ratio_drops_the_lowest_bits() {
-    assert_eq!(ratio(1, 2), ONE / 2);
-    assert_eq!(ratio(1 << 60, 1 << 61), ONE / 2);
-    assert_eq!(ratio(i64::MAX, i64::MAX), ONE);
-    assert_eq!(ratio(0, 5), 0);
 }
 
 /// The pairs are the lab's: every cell of a level against its sites and 16 more, and a quarter of
@@ -282,9 +246,9 @@ fn the_work_is_counted_in_pairs() {
 #[test]
 fn crowded_and_empty_layouts_are_estimated() {
     let within = |e: &Estimate| {
-        let all = [e.miss, e.apart, e.ungated, e.levels, e.no_zone, e.sea];
+        let all = [e.miss, e.apart, e.ungated, e.levels, e.sea];
         (all.into_iter().flatten())
-            .chain([e.size, e.worst, e.spread, e.risk])
+            .chain([e.size, e.worst, e.spread, e.no_zone, e.risk])
             .all(|v| (0..=ONE).contains(&v))
             && (0..=2 * ONE).contains(&e.gap)
     };

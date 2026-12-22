@@ -1,124 +1,268 @@
-//! The stub's uniform positions (RMG-STUB-5) keep the seam's promises.
+//! The seam's promises (ADR-0032 points 2 and 4), whatever the search is asked for.
 
 use alloc::vec;
 use alloc::vec::Vec;
 
+use super::estimate::tests::objectives;
 use super::*;
-use crate::objectives::AIMS;
+use crate::objective::LayoutObjective::{Levels, Size, Spread, Teleports};
+use crate::part::{Connection, ZoneKind};
 use crate::tests::zone;
 
-const OBJECTIVES: Objectives = Objectives {
-    template: None,
-    weights: [1; AIMS],
-    bounds: [None; AIMS],
-    sea: [2_000, 5_000],
-    work: 0,
-    tries: 1,
-};
-
-/// A probe that draws no layout.
-struct Refusing;
-
-impl Probe for Refusing {
-    fn draw(&mut self, _layout: &[Placement]) -> Option<Drawn<'_>> {
-        None
+/// A zone generator with nothing but its box.
+fn generator(zone: usize, bounds: [i32; 4]) -> ZoneGenerator {
+    ZoneGenerator {
+        zone,
+        town_type: -1,
+        town_type_2: -1,
+        terrain: 0,
+        position: [0; 3],
+        size: 0,
+        bounds,
+        town: None,
     }
 }
 
-fn placed(zones: &[Zone], town_types: &[i32], side: i32, levels: i32, seed: u64) -> Vec<Placement> {
-    let input = PlacementInput {
-        zones,
-        connections: &[],
-        town_types,
-        side,
-        levels,
-        water: Water::Normal,
-    };
-    place(
-        &input,
-        &OBJECTIVES,
-        0,
-        &mut Refusing,
-        &mut Rng::from_seed(seed),
-    )
+/// The boxes of `n` zones on `cells`.
+fn boxed(cells: &Cells, n: usize) -> Vec<ZoneGenerator> {
+    let (side, _, _) = cells.size();
+    let mut boxes = vec![ZoneGenerator::NO_BOUNDS; n];
+    for (i, c) in (0..).zip(cells.cells()) {
+        if let Some(b) = boxes.get_mut(usize::from(c.zone_byte())) {
+            let [x, y] = [i % side, i / side % side];
+            *b = [b[0].min(x), b[1].min(y), b[2].max(x + 1), b[3].max(y + 1)];
+        }
+    }
+    (0..).zip(boxes).map(|(k, b)| generator(k, b)).collect()
+}
+
+/// A probe that draws one picture whatever the layout: per cell a capital for a zone's land, its
+/// small letter for its water, a dot for no zone; without rows none.
+pub(crate) struct Picture {
+    cells: Option<Cells>,
+    zones: Vec<ZoneGenerator>,
+}
+
+impl Picture {
+    pub(crate) fn new(zones: usize, levels: usize, rows: &[&str]) -> Self {
+        let cells = rows.first().map(|row| {
+            let mut cells = Cells::new(row.len() as i32, levels as i32);
+            let letters = rows.iter().flat_map(|row| row.bytes());
+            for (cell, letter) in cells.cells_mut().iter_mut().zip(letters) {
+                if letter != b'.' {
+                    let land = letter.is_ascii_uppercase();
+                    cell.mark(letter.to_ascii_lowercase() - b'a', land);
+                }
+            }
+            cells
+        });
+        let zones = cells.as_ref().map_or_else(Vec::new, |c| boxed(c, zones));
+        Self { cells, zones }
+    }
+}
+
+impl Probe for Picture {
+    fn draw(&mut self, _layout: &[Placement]) -> Option<Drawn<'_>> {
+        let cells = self.cells.as_ref()?;
+        let zones = &self.zones;
+        Some(Drawn { cells, zones })
+    }
+}
+
+/// A probe that gives each cell to the nearest zone of its level, the first of those as near; it
+/// refuses the first `refused` layouts.
+struct Nearest {
+    cells: Cells,
+    zones: Vec<ZoneGenerator>,
+    refused: u32,
+    draws: u32,
+}
+
+impl Nearest {
+    fn new(side: i32, levels: i32, refused: u32) -> Self {
+        Self {
+            cells: Cells::new(side, levels),
+            zones: Vec::new(),
+            refused,
+            draws: 0,
+        }
+    }
+}
+
+impl Probe for Nearest {
+    fn draw(&mut self, layout: &[Placement]) -> Option<Drawn<'_>> {
+        self.draws += 1;
+        if self.draws <= self.refused {
+            return None;
+        }
+        self.cells.reset();
+        let (side, _, _) = self.cells.size();
+        for (i, cell) in (0..).zip(self.cells.cells_mut()) {
+            let [x, y, z] = [i % side, i / side % side, i / (side * side)];
+            let on = (layout.iter().enumerate()).filter(|(_, p)| p.position[2] == z);
+            let far = |p: &Placement| (p.position[0] - x).pow(2) + (p.position[1] - y).pow(2);
+            if let Some((k, _)) = on.min_by_key(|(k, p)| (far(p), *k)) {
+                cell.mark(k as u8, true);
+            }
+        }
+        self.zones = boxed(&self.cells, layout.len());
+        Some(Drawn {
+            cells: &self.cells,
+            zones: &self.zones,
+        })
+    }
+}
+
+/// A template of zones with these base sizes, every second a start zone, each connected to the
+/// next.
+struct Template {
+    zones: Vec<Zone>,
+    connections: Vec<KeptConnection>,
+    towns: Vec<i32>,
+}
+
+impl Template {
+    fn new(bases: &[i32]) -> Self {
+        let row = |(k, &base_size): (i32, &i32)| {
+            let kind = [ZoneKind::HumanStart, ZoneKind::Treasure][k as usize % 2];
+            Zone {
+                base_size,
+                ..zone(k, kind, [0, 8], [0, 8], 0)
+            }
+        };
+        let zones: Vec<Zone> = (0..).zip(bases).map(row).collect();
+        let next = (1..bases.len()).map(|k| KeptConnection {
+            zones: [k - 1, k],
+            row: Connection {
+                zones: [k as i32 - 1, k as i32],
+                value: 0,
+                wide: false,
+                border_guard: false,
+                humans: [0, 8],
+                players: [0, 8],
+            },
+            created: false,
+        });
+        Self {
+            connections: next.collect(),
+            // The first start zone's town may stand underground, the second's not.
+            towns: (0..bases.len() as i32)
+                .map(|k| [4, -1, 0, -1][k as usize % 4])
+                .collect(),
+            zones,
+        }
+    }
+
+    fn input(&self, side: i32, levels: i32, water: Water) -> PlacementInput<'_> {
+        PlacementInput {
+            zones: &self.zones,
+            connections: &self.connections,
+            town_types: &self.towns,
+            side,
+            levels,
+            water,
+        }
+    }
 }
 
 // covers: RMG-ZON-004
-/// Each zone stands on a cell of its own off the map's edge; a start zone goes underground only
-/// with a town of the underground, another zone whatever its town; one level has no other.
+/// Whatever the work, the map, the weights and the probe: a placement for each zone, on a cell of
+/// its own on the map, on a level it may stand on, with a size above 0; the same for the same
+/// seed.
 #[test]
-fn zones_stand_apart_on_the_levels_they_may() {
-    let kinds = [
-        (ZoneKind::HumanStart, 0),
-        (ZoneKind::ComputerStart, 8),
-        (ZoneKind::HumanStart, 4),
-        (ZoneKind::Treasure, -1),
-        (ZoneKind::Junction, 0),
-    ];
-    let row = |k: usize| zone(k as i32, kinds[k % 5].0, [0, 8], [0, 8], 0);
-    // As many zones as the inner cells of a tiny map.
-    let zones: Vec<Zone> = (0..100).map(row).collect();
-    let towns: Vec<i32> = (0..100).map(|k| kinds[k % 5].1).collect();
-    for seed in 0..8 {
-        let one = placed(&zones, &towns, 18, 1, seed);
-        let two = placed(&zones, &towns, 18, 2, seed);
-        for (out, levels) in [(&one, 1), (&two, 2)] {
-            assert_eq!(out.len(), zones.len());
-            let mut at: Vec<[i32; 3]> = out.iter().map(|p| p.position).collect();
-            at.sort_unstable();
-            at.dedup();
-            assert_eq!(at.len(), zones.len());
-            for [x, y, z] in at {
-                assert!((4..14).contains(&x) && (4..14).contains(&y) && (0..levels).contains(&z));
+fn every_zone_is_placed_whatever_is_asked() {
+    let many: Vec<i32> = (1..=127).collect();
+    let bases = [&[][..], &[10], &[10, 20], &[20, 10, 5, 1_000], &many];
+    let few = objectives(&[(Teleports, 4), (Size, 2)], &[(Levels, 0), (Spread, 500)]);
+    for bases in bases {
+        let template = Template::new(bases);
+        for water in [Water::None, Water::Normal, Water::Islands] {
+            for levels in [1, 2] {
+                for (work, refused) in [(0, 0), (1, 0), (40_000, 0), (200_000, u32::MAX)] {
+                    let input = template.input(36, levels, water);
+                    let made = |seed: u64| {
+                        let mut probe = Nearest::new(36, levels, refused);
+                        let mut rng = Rng::from_seed(seed);
+                        let out = place(&input, &few, work, &mut probe, &mut rng);
+                        // The least a map costs is 2.5 pairs a cell.
+                        let cells = 1_296 * levels as u64;
+                        assert!(u64::from(probe.draws) * cells * 5 / 2 <= work);
+                        out
+                    };
+                    let out = made(5);
+                    assert_eq!(out.len(), bases.len());
+                    let mut seen: Vec<[i32; 3]> = Vec::new();
+                    for (k, p) in out.iter().enumerate() {
+                        let [x, y, z] = p.position;
+                        assert!((0..36).contains(&x) && (0..36).contains(&y));
+                        assert!((0..levels).contains(&z) && (z == 0 || k % 4 != 2));
+                        assert!(p.size > 0 && !seen.contains(&p.position));
+                        seen.push(p.position);
+                    }
+                    assert_eq!(made(5), out);
+                    if bases.len() > 1 {
+                        assert_ne!(made(6), out);
+                    }
+                }
             }
         }
-        let below = |k: usize| two.iter().skip(k).step_by(5).filter(|p| p.position[2] == 1);
-        assert_eq!([below(0).count(), below(1).count()], [0, 0]);
-        for k in 2..5 {
-            assert!((1..20).contains(&below(k).count()));
+    }
+}
+
+/// No side the settings do not know makes it panic or run on.
+#[test]
+fn a_side_out_of_range_still_ends() {
+    let template = Template::new(&[10, 20, i32::MAX, i32::MIN]);
+    let all = objectives(&[(Size, 1)], &[]);
+    for side in [0, 1, -1, 7, i32::MAX, i32::MIN] {
+        for levels in [i32::MIN, 1, 2, i32::MAX] {
+            let input = template.input(side, levels, Water::Normal);
+            let mut rng = Rng::from_seed(3);
+            let out = place(&input, &all, 20_000, &mut Picture::new(0, 1, &[]), &mut rng);
+            assert_eq!(out.len(), 4);
+            assert!(out.iter().all(|p| p.size > 0));
         }
-        assert_eq!(placed(&zones, &towns, 18, 2, seed), two);
     }
-    assert_ne!(
-        placed(&zones, &towns, 18, 1, 0),
-        placed(&zones, &towns, 18, 1, 1)
-    );
 }
 
-/// A size is the radius of the zone's share of its level: one zone alone has the disc of the whole
-/// level's area (36 cells: 20.3), a zone of a tenth of its base next to none.
-#[test]
-fn sizes_are_the_shares_radii() {
-    let sized = |bases: &[i32]| -> Vec<i32> {
-        let zones: Vec<Zone> = (0..)
-            .zip(bases)
-            .map(|(k, &base_size)| Zone {
-                base_size,
-                ..zone(k, ZoneKind::Treasure, [0, 8], [0, 8], 0)
-            })
-            .collect();
-        let towns = vec![-1; bases.len()];
-        let out = placed(&zones, &towns, 36, 1, 7);
-        out.iter().map(|p| p.size).collect()
+/// The mean error of the zones' sizes on the one-level map the probe draws of `out`, in
+/// ten-thousandths.
+fn size_error(template: &Template, out: &[Placement], side: i32) -> u64 {
+    let mut probe = Nearest::new(side, 1, 0);
+    let drawn = probe.draw(out).expect("a map");
+    let asked: Vec<u64> = (template.zones.iter())
+        .map(|z| u64::from(z.base_size.unsigned_abs()).pow(2))
+        .collect();
+    let (cells, all) = (drawn.cells.cells(), asked.iter().sum::<u64>());
+    let error = |(k, asked): (usize, &u64)| {
+        let land = cells.iter().filter(|c| usize::from(c.zone_byte()) == k);
+        let (land, target) = (land.count() as u64 * all, cells.len() as u64 * asked);
+        10_000 - 10_000 * land.min(target) / land.max(target)
     };
-    assert_eq!(sized(&[10]), [20]);
-    assert_eq!(sized(&[10, 10]), [14, 14]);
-    assert_eq!(sized(&[20, 10]), [18, 9]);
-    assert_eq!(sized(&[100, 1, 0]), [20, 1, 1]);
-    assert_eq!(sized(&[0]), [1]);
-    assert_eq!(sized(&[i32::MIN, i32::MAX]), [14, 14]);
-    assert_eq!(sized(&[]), []);
+    asked.iter().enumerate().map(error).sum::<u64>() / asked.len() as u64
 }
 
-/// Nothing of the input makes it panic or run on: no side, more zones than cells.
+// covers: RMG-AIM-006
+/// The last part follows the drawn maps: with it the zones get the land they ask for on them, much
+/// nearer than the layouts it starts from; maps refused at first do not stop it.
 #[test]
-fn a_map_without_room_still_ends() {
-    let zones = [0, 1].map(|k| zone(k, ZoneKind::Treasure, [0, 8], [0, 8], 0));
-    for side in [0, 1, -1] {
-        let out = placed(&zones, &[-1, -1], side, 1, 3);
-        assert_eq!(out.len(), 2);
-        assert!(out.iter().all(|p| p.position == [4, 4, 0] && p.size == 1));
-    }
-    let far = placed(&zones, &[-1, -1], i32::MAX, 1, 3);
-    assert!(far.iter().all(|p| p.size > 0));
+fn the_search_follows_the_drawn_maps() {
+    let template = Template::new(&[10, 20, 14, 20, 10]);
+    let sizes = objectives(&[(Size, 1)], &[]);
+    let made = |work: u64, refused: u32| {
+        let mut sum = 0;
+        for seed in 0..4 {
+            let mut rng = Rng::from_seed(seed);
+            let input = template.input(36, 1, Water::None);
+            let mut probe = Nearest::new(36, 1, refused);
+            let out = place(&input, &sizes, work, &mut probe, &mut rng);
+            sum += size_error(&template, &out, 36);
+        }
+        sum / 4
+    };
+    let (none, some, late) = (made(0, 0), made(1_500_000, 0), made(1_500_000, 40));
+    assert!(
+        none > 2_000 && some < 300 && late < 300,
+        "{none} {some} {late}"
+    );
 }
