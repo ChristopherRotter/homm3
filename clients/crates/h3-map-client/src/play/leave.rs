@@ -1,8 +1,9 @@
 //! A view told of the eliminations, and its end (E24 M8 T8b, `docs/epics/E24-design-m8.md` §8.50
 //! steps b2 to b5, *provisional*): what the viewer's seat was told since its last look, each
 //! player's defeat once on the machine (a hot seat's humans share [`Kept::standing`]); the other
-//! players who left (their colours the computer's), a line of the chat; why the view ends; the
-//! game left by the host's dialogs over a server.
+//! players who left (their colours the computer's), their seats away and back, the host's role come
+//! to the viewer, a line of the chat each; why the view ends; the game left by the host's dialogs
+//! over a server.
 
 use h3_map_view::clock::Linked;
 use h3_map_view::ending::Fact;
@@ -12,7 +13,7 @@ use super::{Hosting, Viewed, humans};
 use crate::host::Host as GameHost;
 use crate::hot_seat::Seats;
 use crate::leaving::Leaving;
-use crate::remote::Pausing;
+use crate::remote::{Pausing, Presence};
 
 impl<H: GameHost> Viewed<'_, H>
 where
@@ -143,13 +144,38 @@ where
         }
     }
 
-    /// The other players handed over since the last look, over a server (resigned, or away beyond
-    /// its grace), and those who asked its host to stop: a line each for the chat, in a battle for
-    /// its log.
+    /// The other players' seats away and held again since the last look, over a server, those who
+    /// asked its host to stop, those handed over (resigned, or away beyond their grace), and the
+    /// host's role come to the viewer (`network_message`'s 1015: the new host's machine alone tells
+    /// it): a line each for the chat, in a battle for its log, in this order; the report's too.
     pub(super) fn leavings(&mut self) {
         if !self.hot.online() {
             return;
         }
+        let presence = self.hot.presence();
+        self.kept.notes.extend(presence.iter().map(|p| p.line()));
+        let mut hosts = false;
+        for told in presence {
+            let line = match told {
+                Presence::Away { player, grace_ms } => {
+                    (self.colour_of(player)).map(|colour| Linked::Away { colour, grace_ms })
+                }
+                Presence::Back(player) => self.colour_of(player).map(Linked::Returned),
+                Presence::Host(player) => {
+                    hosts = player == self.player;
+                    None
+                }
+            };
+            self.kept.link.extend(line);
+        }
+        self.asked_and_left();
+        if hosts {
+            self.kept.link.push(Linked::Hosts);
+        }
+    }
+
+    /// Those who asked the host to stop, and those handed over ([`Self::leavings`]).
+    fn asked_and_left(&mut self) {
         let now = self.told_now();
         let asks = self.hot.asks_since(self.player, self.kept.asked.min(now));
         self.kept.asked = now;

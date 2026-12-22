@@ -117,3 +117,18 @@ id = "map.gone.void"
 
 [[key]]
 id = "map.gone.over"
+
+# Another player's seat away and back (E24 M8 T8b, design-m8 §8.50 step b7, MCL-Q150 (a),
+# *provisional*): system lines of the chat, in a battle its log's; away with the minutes until the
+# computer takes over, or where the server sets none.
+[[key]]
+id = "map.seat.away"
+args = { name = "text", minutes = "number" }
+
+[[key]]
+id = "map.seat.waits"
+args = { name = "text" }
+
+[[key]]
+id = "map.seat.back"
+args = { name = "text" }

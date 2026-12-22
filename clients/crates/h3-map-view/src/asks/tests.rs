@@ -798,14 +798,14 @@ fn a_border_guards_passage_and_a_cartographers_maps() {
     let played = Ask::Maps {
         kind: 0,
         price: [5, 10],
-        reveal: Reveal::Tiles(tiles.clone(), Sighted::default()),
+        reveal: Reveal::Tiles(tiles.clone(), Box::default()),
     };
     let yes = played.yes(&tables().map.finds, &texts).unwrap();
     assert_eq!(
         (yes.gain.resources, yes.reveal),
         (
             [0, 0, 0, 0, 0, -10, 0],
-            Reveal::Tiles(tiles, Sighted::default())
+            Reveal::Tiles(tiles, Box::default())
         )
     );
 }

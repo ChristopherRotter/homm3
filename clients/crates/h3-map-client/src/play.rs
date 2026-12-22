@@ -81,6 +81,7 @@ use crate::held::Read;
 use crate::host::Host as GameHost;
 use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::paint::Seated;
+use crate::window::before::Before;
 use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source};
 use h3_map_view::clock::{ChatLine, Line, Said};
 use h3_map_view::timeline::Typed;
@@ -588,6 +589,12 @@ pub(crate) trait Hosting {
         (Vec::new(), Vec::new())
     }
 
+    /// What the server told of the others' seats since the last call (E24 M8 T8b:
+    /// [`crate::remote::Remote::presence`]); nothing in a hot seat.
+    fn presence(&mut self) -> Vec<crate::remote::Presence> {
+        Vec::new()
+    }
+
     /// What happened to the connection since the last call (E24 M8 T8a, design-m8 §8.50:
     /// [`crate::remote::Remote::news`]); nothing in a hot seat.
     fn news(&mut self) -> Vec<crate::remote::News> {
@@ -670,6 +677,10 @@ impl Hosting for crate::remote::Online {
 
     fn heard(&mut self) -> (Vec<crate::remote::Heard>, Vec<u32>) {
         (self.host().heard(), self.host().pinged())
+    }
+
+    fn presence(&mut self) -> Vec<crate::remote::Presence> {
+        self.host().presence()
     }
 
     fn battle_base(&self) -> Option<u32> {
@@ -805,6 +816,11 @@ struct Kept {
     /// Which players were human as the chat last looked (E24 M8 T8b: a player handed over since
     /// left the game); none before it looked.
     human: Option<Vec<bool>>,
+    /// Why the view must open again (E24 M8 T8a step 4, [`window::Session::anew`]), until it is left.
+    anew: Option<&'static str>,
+    /// When the view opened, on the session's clock (E24 M8 T8a: a server's time left told before
+    /// ran on until then, [`window::Session::clock`]).
+    opened: u64,
 }
 
 impl Kept {
@@ -945,7 +961,18 @@ where
             return Ok(None);
         }
         self.elapse(self.kept.clock(now))?;
+        // The view opens again (E24 M8 T8a): what is open over it closes first.
+        if self.kept.anew.is_some() {
+            return Ok(Some(KeptMessage::Anew));
+        }
         Ok(kept_in(self.hot, self.player, self.shown, &self.humans))
+    }
+
+    fn towns(&self) -> Option<Vec<u16>> {
+        let view = self.hot.seat(self.player)?.view.as_ref()?;
+        let viewer = view.adventure.viewer;
+        let own = view.towns.iter().filter(|t| t.owner == Some(viewer));
+        Some(own.map(|t| t.town).collect())
     }
 
     fn dropped(&mut self, now: u64) -> Result<Vec<String>, String> {
@@ -993,6 +1020,10 @@ where
         // `Snapshot` came, before its attacker's walk is grafted on (the view hands it over at the
         // walk's end).
         self.hot.await_opening(self.player)?;
+        // The view opens again (E24 M8 T8a): nothing of the record told anew is grafted on.
+        if !self.follows() {
+            return Ok(Ended::Waits);
+        }
         // The humans as the view waits now (E24 M8 T5b2c3c): a hand-over after it is kept.
         self.humans = humans(self.hot, self.player);
         // More of the others' turns told since (E24 M8 T5b1): their walks grafted on as they come.
@@ -1067,13 +1098,16 @@ where
 
     fn clock(&self) -> Option<(u32, Option<u32>)> {
         // A server's view that opens waiting (E24 M8 T5c1) times its next turn from that turn's
-        // start, the host's time left told then ([`Self::turn_left`]).
+        // start, the host's time left told then ([`Self::turn_left`]). One opened a while after
+        // its time left was told (E24 M8 T8a: after a battle fought first) has what is left then.
+        let since = self.kept.opened.saturating_sub(self.kept.clocked.1);
+        let ran = u32::try_from(since).unwrap_or(u32::MAX);
         let left = self
             .hot
             .seat(self.player)
             .and_then(|s| s.clock)
             .and_then(|c| c.turn)
-            .map(|timer| timer.left_ms)
+            .map(|t| t.left_ms.saturating_sub(if t.running { ran } else { 0 }))
             .filter(|_| !self.waits);
         self.limit.map(|limit| (limit, left))
     }
@@ -1223,6 +1257,15 @@ where
         std::mem::take(&mut self.kept.link)
     }
 
+    fn hidden_battle(&mut self, now: u64) -> bool {
+        // MCL-Q75 (b), as a shown one's ([`window::Session::battle`]).
+        let holds = !self.hot.online();
+        if holds {
+            self.kept.hold(now);
+        }
+        holds
+    }
+
     fn battle_ran(&mut self, now: u64) -> Option<u32> {
         // E24 M8 T6a: the server's time left at the hand-over less its time left now. A battle
         // against another player's side stopped it (E24 M8 T6b2, SRV-Q32): only the time since
@@ -1261,11 +1304,12 @@ where
 
     fn turn_held(&mut self) -> bool {
         // The server stops the turn's timer while a level-up holds the game (E24 M8 T6b3), the
-        // viewer's own or another's whose wait the view shows.
+        // viewer's own or another's whose wait the view shows; since E24 M8 T9 (R6-4) through a
+        // battle against another player's side too, which a hidden one plays under the map.
         let clock = self.hot.seat(self.player).and_then(|s| s.clock);
         let held = clock.is_some_and(|c| {
             let stopped = c.turn.is_some_and(|t| !t.running);
-            stopped && (c.level_up.is_some() || c.waits)
+            stopped && (c.level_up.is_some() || c.waits || c.battle.is_some())
         });
         held && self.hot.online() && self.shows()
     }
@@ -1487,10 +1531,34 @@ where
         let waiting = self.hot.online() && seat.turn().is_some();
         let actions = |seat: &GameSeat| seat.record().map_or(0, |r| r.commands().count());
         let before = actions(seat);
+        // A drop planned inside a battle (E24 M8 T8a, `connect --drop-battle`), then the pass.
+        let mut lines = Vec::new();
+        let dropped = self.hot.battle_dropped(&mut lines);
+        self.kept.notes.append(&mut lines);
+        dropped?;
         let refused = self.hot.serve(seat)?;
-        self.follows()?;
+        self.follows();
         self.kept.duel.1 |= waiting && actions(seat) > before;
         Ok(refused.iter().map(|why| format!("{why:?}")).collect())
+    }
+
+    fn notes(&mut self) -> Vec<String> {
+        self.linked();
+        std::mem::take(&mut self.kept.notes)
+    }
+
+    fn reopens(&self) -> bool {
+        self.kept.anew.is_some()
+    }
+
+    fn anew(&mut self) -> Option<String> {
+        self.kept.anew.take().map(str::to_owned)
+    }
+
+    fn open_battle(&self) -> Option<(u32, bool)> {
+        let open = self.hot.fights_on(self.player);
+        let began = self.hot.began(self.player).filter(|_| open)?;
+        Some((began, self.hot.unseen(self.player)))
     }
 
     fn answer_default(&mut self) -> Result<bool, String> {
@@ -1523,6 +1591,7 @@ where
         // Over the wire its `GameTurn` comes after the battle's last events (E24 M8 T6a): the
         // turn runs on once it came; a waiting defender's level-up's too (E24 M8 T6b1).
         self.hot.await_turn(self.player)?;
+        self.follows();
         let runs = self.runs(now);
         Ok(runs || self.ends())
     }
@@ -1708,7 +1777,12 @@ impl<H: GameHost> Reader<'_, H> {
     /// # Errors
     /// The session's.
     fn read(&mut self, now: u64) -> Result<Option<KeptMessage>, String> {
+        let renewed = self.hot.renewed();
         self.hot.elapse(self.clock.clock(now))?;
+        // The view under the dialog opens again (E24 M8 T8a).
+        if self.hot.renewed() != renewed {
+            return Ok(Some(KeptMessage::Anew));
+        }
         Ok(kept_in(self.hot, self.player, self.shown, &self.humans))
     }
 }
@@ -1873,9 +1947,13 @@ where
         if let Some(why) = self.ended_refusal() {
             return Some(why);
         }
-        // Since E24 M8 T8a while the connection is lost: no command goes until the seat is back.
+        // Since E24 M8 T8a while the connection is lost: no command goes until the seat is back;
+        // nor on a view that opens again.
         if self.hot.down() {
             return Some(link::AWAY.to_owned());
+        }
+        if self.kept.anew.is_some() {
+            return Some(link::ANEW.to_owned());
         }
         if self.level_waits() {
             return Some("the game waits for another player's level-up".to_owned());
@@ -1928,7 +2006,7 @@ where
         self.hot.elapse(at)?;
         self.stamp(at);
         // A re-join any read may bring (E24 M8 T8a), before anything reads the seat's record.
-        self.follows()?;
+        self.follows();
         if !self.shows() && self.hot.turn() == Some(self.player) {
             self.ran_out = self.ran_out.take().or(before);
         }
@@ -2363,15 +2441,12 @@ pub(crate) fn online_viewed(
 ) -> Result<(Vec<String>, bool, End), String> {
     let player = online.host().player();
     let mut lines = Vec::new();
+    let mut ok = true;
     if let Some((line, end)) = view_due(online, player)? {
         lines.push(line);
-        return Ok((lines, true, end));
+        return Ok((lines, ok, end));
     }
     let colour = online.seat(player).map_or(player.raw(), |s| s.colour);
-    // Joined in another player's turn (E24 M8 T5b2a): the view waits through it from its start.
-    let waits = online.turn() != Some(player);
-    let told = online.seat(player).map_or(0, hot_seat::Seat::told);
-    let humans = humans(online, player);
     // The game's turns as the lobby listed them (E24 M8 T5c1, design-m8 §8.31): the server's
     // clock in the view, its warnings, its expiry's box. Since E24 M8 T6b3 (design-m8 §8.38,
     // `MCL-STUB-37` lifted) a level-up's own time (its warnings in the chat, its run-out the
@@ -2379,14 +2454,19 @@ pub(crate) fn online_viewed(
     let limit = online.host().turn_ms();
     // The seat's clock as read before the view (E24 M8 T5c1): its time left counted from now, the
     // window's clock (the view's setup counts).
-    let clocked = online.seat(player).map_or(0, hot_seat::Seat::clocked);
+    let clocked = |online: &crate::remote::Online, window: &Window| {
+        let clocked = online.seat(player).map_or(0, hot_seat::Seat::clocked);
+        (clocked, window.ticks_ns() / 1_000_000)
+    };
     let mut kept = Kept {
         settings: dialogs.as_deref().map(Dialogs::settings),
-        clocked: (clocked, window.ticks_ns() / 1_000_000),
+        clocked: clocked(online, window),
         ..Kept::of_setup(shown)
     };
+    // What was told before the first view is its past (E24 M8 T8b); what is told while a view opens
+    // again is the next's.
+    let told = online.seat(player).map_or(0, hot_seat::Seat::told);
     kept.asked = told;
-    // What was told before the view is its past (E24 M8 T8b).
     (kept.standing).begin(
         player.raw(),
         told,
@@ -2397,65 +2477,169 @@ pub(crate) fn online_viewed(
     if let Some(settings) = kept.settings {
         online.quick_combat(settings.quick_combat)?;
     }
-    let mut viewed = Viewed {
-        shown: online.seat(player).map_or(0, hot_seat::Seat::turns),
-        hot: &mut *online,
-        game: None,
-        dialogs: lent(&mut dialogs),
-        map: &shown.title,
-        rules,
-        player,
-        colour,
-        from: None,
-        left: None,
-        ran_out: None,
-        read: false,
-        seated: None,
-        limit,
-        kept: &mut kept,
-        waits,
-        told,
-        humans,
-    };
-    let host = Host::Lent {
-        window: &mut *window,
-        sound: &mut *sound,
-    };
-    // The seat's own battle in its turn is hosted as the hot seat's (E24 M8 T6a, design-m8 §8.35):
-    // its targets asked without waiting, the turn's timer the server's (it runs on through a
-    // battle against monsters); Auto Combat over the wire since E24 M8 T6c (design-m8 §8.39, `MCL-STUB-31`
-    // lifted). Since E24 M8 T6b1 (design-m8
-    // §8.36) the server's computer's attack on the waiting seat too (no box, no cover: a network
-    // game's; the defender's level-up asked in the waiting view); since E24 M8 T6b2 (design-m8
-    // §8.37) two humans' battle in both windows: the attacker's turn's timer stopped through it
-    // and resumed after with its time left (SRV-Q32), each side's chess clock's warnings and
-    // run-out in its own battle's log (`window::SideClock`); since E24 M8 T6b3 (design-m8 §8.38)
-    // a level-up's own time and the attacker's wait for the defender's (the wait's box).
-    let shown = window::window(options, Source::Session(&mut viewed), host);
-    let left = viewed.left.is_some();
-    let (view, ok, end) = match (shown, online.gone()) {
-        (Ok(shown), _) => shown,
-        // The seat gone (E24 M8 T8b): why, over the last frame, then the main menu.
-        (Err(why), Some(gone)) => {
-            lines.push(format!("the seat is gone: {gone:?} ({why})"));
-            let told = crate::leaving::gone::told(window, options, gone, colour);
-            let end = told.unwrap_or_else(|e| {
-                lines.push(format!("the box of it: {e}"));
-                End::MainMenu
-            });
-            return Ok((lines, true, end));
+    // One view for the whole of play, but where the seat re-joined and its messages do not go on
+    // from those the view laid out (E24 M8 T8a, design-m8 §8.50 step 4): the next is set up from the
+    // seat's as it was left, an unattended run's seconds counted over them all.
+    let started = window.ticks_ns();
+    // The heroes' facings as the last view left them; none before the first, which its whole record
+    // sets up.
+    let mut facings: Option<Vec<(u16, u8)>> = None;
+    let mut views = 0_usize;
+    loop {
+        // From where the seat stands now, a battle begun last held or not its own.
+        let from = match &facings {
+            Some(facings) => {
+                if let Err(why) = online.await_opening(player) {
+                    let end = gone_told(online, window, (options, colour), why, &mut lines)?;
+                    return Ok((lines, ok, end));
+                }
+                online.leave(player, facings.clone())
+            }
+            None => None,
+        };
+        // Over since the last.
+        if online.result().is_some() {
+            let (line, end) = without_turn(online, Some(player));
+            lines.push(line);
+            return Ok((lines, ok, end));
         }
-        (Err(why), None) => return Err(why),
-    };
-    lines.push(format!("colour {colour}'s view:"));
-    lines.extend(view.into_iter().map(|line| format!("  {line}")));
-    // Left at the game's end (`Session::waited`): its result.
-    if left {
-        let (line, end) = without_turn(online, Some(player));
-        lines.push(line);
-        return Ok((lines, ok, end));
+        let mut options = options.clone();
+        if let Some((seconds, read)) = options.run {
+            let spent = window.ticks_ns().saturating_sub(started) / 1_000_000_000;
+            let rest = u64::from(seconds).saturating_sub(spent);
+            if rest == 0 {
+                lines.push("the unattended run's time is spent: play ends".into());
+                return Ok((lines, ok, End::MainMenu));
+            }
+            options.run = Some((u32::try_from(rest).unwrap_or(seconds), read));
+        }
+        view_begins(online, player);
+        // A clock told since play last read it (a battle fought first, a level-up answered).
+        let told = clocked(online, window);
+        if told.0 != kept.clocked.0 {
+            kept.clocked = told;
+        }
+        kept.opened = kept.clock(window.ticks_ns() / 1_000_000);
+        let mut viewed = Viewed {
+            shown: online.seat(player).map_or(0, hot_seat::Seat::turns),
+            // Joined in another player's turn (E24 M8 T5b2a): the view waits through it from its
+            // start.
+            waits: online.turn() != Some(player) && !online.owes(player),
+            told: online.seat(player).map_or(0, hot_seat::Seat::told),
+            humans: humans(online, player),
+            hot: &mut *online,
+            game: None,
+            dialogs: lent(&mut dialogs),
+            map: &shown.title,
+            rules,
+            player,
+            colour,
+            from,
+            left: None,
+            ran_out: None,
+            read: false,
+            seated: None,
+            limit,
+            kept: &mut kept,
+        };
+        // What the game holds open of the viewer's first (step 3).
+        let stop = (options.run).map(|(s, _)| window.ticks_ns() + u64::from(s) * 1_000_000_000);
+        let mut told = Vec::new();
+        let host = (&mut *window, &mut *sound);
+        let before = window::before::before(&options, &mut viewed, host, stop, &mut told);
+        if !told.is_empty() {
+            lines.push(format!("before colour {colour}'s view:"));
+            lines.extend(told.into_iter().map(|line| format!("  {line}")));
+        }
+        let before = match before {
+            Ok(before) => before,
+            Err(why) => {
+                let end = gone_told(online, window, (&options, colour), why, &mut lines)?;
+                return Ok((lines, ok, end));
+            }
+        };
+        match before {
+            Before::Nothing => {}
+            Before::Went => {
+                if kept.anew.take().is_some() {
+                    kept.clocked = clocked(online, window);
+                }
+                facings.get_or_insert_default();
+                continue;
+            }
+            Before::Ended(end) => return Ok((lines, ok, end)),
+        }
+        // A view after the first: its cues a file of its own, no fade in.
+        if views > 0 {
+            let name = |p: PathBuf| PathBuf::from(format!("{}.{views}", p.display()));
+            (options.cues, options.fade_in) = (options.cues.map(name), false);
+        }
+        views += 1;
+        let host = Host::Lent {
+            window: &mut *window,
+            sound: &mut *sound,
+        };
+        // The seat's own battle in its turn is hosted as the hot seat's (E24 M8 T6a, design-m8
+        // §8.35): its targets asked without waiting, the turn's timer the server's (it runs on
+        // through a battle against monsters); Auto Combat over the wire since E24 M8 T6c (design-m8
+        // §8.39, `MCL-STUB-31` lifted). Since E24 M8 T6b1 (design-m8 §8.36) the server's computer's
+        // attack on the waiting seat too (no box, no cover: a network game's; the defender's
+        // level-up asked in the waiting view); since E24 M8 T6b2 (design-m8 §8.37) two humans'
+        // battle in both windows: the attacker's turn's timer stopped through it and resumed after
+        // with its time left (SRV-Q32), each side's chess clock's warnings and run-out in its own
+        // battle's log (`window::SideClock`); since E24 M8 T6b3 (design-m8 §8.38) a level-up's own
+        // time and the attacker's wait for the defender's (the wait's box).
+        let played = window::window(&options, Source::Session(&mut viewed), host);
+        let left = viewed.left.take();
+        let (view, view_ok, end) = match played {
+            Ok(played) => played,
+            Err(why) => {
+                let end = gone_told(online, window, (&options, colour), why, &mut lines)?;
+                return Ok((lines, ok, end));
+            }
+        };
+        lines.push(format!("colour {colour}'s view:"));
+        lines.extend(view.into_iter().map(|line| format!("  {line}")));
+        ok &= view_ok;
+        let Some(left) = left else {
+            return Ok((lines, ok, end));
+        };
+        // Left at the game's end (`Session::waited`), its result told; else opened again, its
+        // clock as told at the re-join.
+        kept.clocked = clocked(online, window);
+        facings = Some(left.facings);
     }
-    Ok((lines, ok, end))
+}
+
+/// How play ends when the session failed with `why`: a seat gone for good (E24 M8 T8b) is told so in
+/// a box over play's last frame, whatever it showed, framed in `colour`'s colours, then the main
+/// menu; what happened to `lines`.
+///
+/// # Errors
+/// `why`, of a seat not gone.
+fn gone_told(
+    online: &crate::remote::Online,
+    window: &mut Window,
+    (options, colour): (&window::Options, u8),
+    why: String,
+    lines: &mut Vec<String>,
+) -> Result<End, String> {
+    let Some(gone) = online.gone() else {
+        return Err(why);
+    };
+    lines.push(format!("the seat is gone: {gone:?} ({why})"));
+    let told = crate::leaving::gone::told(window, options, gone, colour);
+    Ok(told.unwrap_or_else(|e| {
+        lines.push(format!("the box of it: {e}"));
+        End::MainMenu
+    }))
+}
+
+/// A view of `online`'s seat `player` about to be set up from where it stands (E24 M8 T8a): its
+/// battles over are the past's, and so is a re-join its messages did not go on from.
+fn view_begins(online: &mut crate::remote::Online, player: PlayerId) {
+    online.past(player);
+    online.host().anew();
 }
 
 /// The frames of `online` waited for headless until its seat `player` can open its view (E24 M8
@@ -2604,7 +2788,10 @@ pub(crate) mod tests {
     mod duel;
     mod end;
     mod fights;
+    mod graft;
     mod level;
+    mod rejoin;
+    mod screens;
     mod town;
 
     use h3_map_view::engine::parse;
@@ -2626,9 +2813,18 @@ pub(crate) mod tests {
         /// `templates` (`Objects.txt`'s lines: [`template`]).
         pub(crate) fn with(name: &str, text: &str, templates: &[&str]) -> Self {
             let templates: Vec<_> = templates.iter().map(|line| template(line)).collect();
+            Self::of(name, text, &templates)
+        }
+
+        /// [`Self::with`]'s with the templates read (the installation's, E24 M8 T9).
+        pub(crate) fn of(
+            name: &str,
+            text: &str,
+            templates: &[h3_map::writer::ObjectTemplate],
+        ) -> Self {
             let (map, extras) = Situation::parse(text)
                 .unwrap()
-                .build(&BTreeMap::new(), &templates)
+                .build(&BTreeMap::new(), templates)
                 .unwrap();
             // Compressed, as the game keeps its maps (the record player reads them so).
             let bytes = h3_map::writer::gzip(&h3_map::writer::write_with(&map, &extras).unwrap());
@@ -3583,7 +3779,7 @@ pub(crate) mod tests {
             .iter()
             .find(|o| o.turn == defended.turn)
             .unwrap();
-        let walk = &other.walks[defended.walk.unwrap()];
+        let walk = &other.walks[defended.walk];
         assert!(other.open && defended.moves == walk.ends.len() && defended.moves > 0);
         defended
     }
@@ -3716,7 +3912,7 @@ pub(crate) mod tests {
             let laid = turns
                 .iter()
                 .flat_map(|n| &n.walks)
-                .find_map(|w| w.defend.clone());
+                .find_map(|w| w.defends.first().cloned());
             let laid = laid.unwrap();
             assert_eq!(
                 (laid.battle, laid.winner, laid.told, laid.moves),

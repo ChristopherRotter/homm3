@@ -171,7 +171,9 @@ pub(super) fn computing(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'
             lost: Vec::new(),
             gone: Vec::new(),
             boats: Vec::new(),
+            told: Sighted::default(),
             list: None,
+            towns: None,
             first: false,
             open: false,
             cover: None,
@@ -547,7 +549,7 @@ fn a_turns_heroes_and_walks_from_its_facts() {
             sea: Vec::new(),
             ends: Vec::new(),
             seen: None,
-            defend: None,
+            defends: Vec::new(),
         }])
     );
     assert_eq!(
@@ -1025,14 +1027,14 @@ fn a_computers_move_end_s_other_changes() {
     let l = run_from(&start, "ai-walk", 3000);
     assert!(l.dissolving.is_none() && l.ai.is_none());
     assert!(l.drawn.gone.contains(&1));
-    assert_eq!(l.owners.to_vec(), [(0, 1)]);
+    assert_eq!(l.owners.to_vec(), [(0, Some(1))]);
     assert_eq!(l.drawn.left, [0]);
     let (mut start, ..) = computing("ai-walk");
     start.turns[1].taken = vec![2];
     start.turns[1].flags = vec![(3, 1)];
     start.turns[1].lost = vec![1];
     let l = run_from(&start, "ai-walk", 3000);
-    assert!(l.drawn.gone.contains(&2) && l.owners.contains(&(3, 1)));
+    assert!(l.drawn.gone.contains(&2) && l.owners.contains(&(3, Some(1))));
     assert_eq!(l.drawn.left, [1]);
 }
 
@@ -1220,7 +1222,9 @@ fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
         lost: Vec::new(),
         gone: Vec::new(),
         boats: Vec::new(),
+        told: Sighted::default(),
         list: None,
+        towns: None,
         first: true,
         open: false,
         cover: Some(Cover {

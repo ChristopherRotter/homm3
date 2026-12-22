@@ -306,7 +306,9 @@ pub(super) fn seated_by(
                 lost: Vec::new(),
                 gone: Vec::new(),
                 boats: Vec::new(),
+                told: Sighted::default(),
                 list,
+                towns: None,
                 first: false,
                 open: false,
                 cover: Some(Cover {
@@ -343,7 +345,9 @@ pub(super) fn seated_by(
             lost: Vec::new(),
             gone: Vec::new(),
             boats: Vec::new(),
+            told: Sighted::default(),
             list: None,
+            towns: None,
             first: true,
             open: false,
             cover: Some(Cover {
@@ -682,7 +686,9 @@ fn opening(mut start: Start, events: Events) -> Start {
         lost: Vec::new(),
         gone: Vec::new(),
         boats: Vec::new(),
+        told: Sighted::default(),
         list: None,
+        towns: None,
         first: true,
         open: false,
         cover: Some(Cover {

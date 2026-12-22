@@ -1032,6 +1032,52 @@ while the names joined are fewer than their count less two, then ", & " for the 
 joint alone ", & ". **Recommended (b)** (a text's slip, no rule). Built (a) meanwhile
 (`h3_map_view::ending::Words::team`).
 
+#### MCL-Q177 — A seat that drops and joins again and again (E24 M8 T8b7)
+
+Each drop and each return of a seat is told to the others (`SeatAway`, `SeatBack`: a chat line
+each). A player who does it on purpose is held only by the join's own limits: about twenty rounds a
+second from one address (two of its 40 messages a second each), where its typed lines are held to
+three a second. Options: (a) as it is, every change told at once; (b) the server tells one seat's
+changes at most once a second, the last state told late if it changed meanwhile; (c) the client
+shows a seat's lines at most once in some seconds. **Recommended (a)** until somebody meets it, then
+(b): it costs the session a deadline of its own. Built (a).
+
+#### MCL-Q172 — A choice open when a seat comes back to another view (E24 M8 T8a)
+
+After a server's restart, or with a client that kept only its seat's token, the map opens anew. A
+question the game holds open then (a level-up's two skills, a chest, a School) has no box, because
+the view lays one out only at the visit it saw. The original has no such case: its lost machine never
+comes back. Options: (a) as built: answered at once with its closing answer, the level-up with its
+first offer, so the player loses the choice; (b) the box laid out at the view's start, the choice the
+player's (the timeline takes a question with no visit before it). **Recommended (b)**, with the
+closure or after it: rare, but a skill chosen by nobody is felt for the whole game. Built meanwhile:
+(a) (`MCL-STUB-58`). Blocks nothing.
+
+#### MCL-Q167 — The expiry's box stands over the viewer's next turn (E24 M8 T9, the review list's item 14)
+
+"Your time has expired." stands until its OK, at most 15 s (the original's: `dialog_default_proc`
+0x4F0FC0), and holds the view's End Turn. On a server the turn is over already: with quick opponents
+(the computers) the viewer's next turn comes in the same second and its minute runs under the box, 45
+of 60 s left in the runs to a player who does not press OK. The original has no such case: its next
+player's turn begins only at the box's close. Options: (a) as the original's: its OK or 15 s, the
+time the player's to lose; (b) the viewer's next turn, a battle or the game's end closes it, as they
+close every other open screen (MCL-Q104 (b)), but not before it stood 3 s: at once it would only
+flash; (c) as (b), at once. **Recommended (b)**. Built: (a). Blocks nothing.
+
+#### MCL-Q168 — A turn's time runs while the view still shows what came before it (E24 M8 T9, the review list's item 14)
+
+A server starts a turn's timer as the turn before ends. The viewer's screen may still show the
+others' walks (the server's computers move all at once, the view plays them step by step at Enemy
+speed), or the result window of a battle between two players (the original's pause holds through
+it): that time comes off the player's turn, and a long enough queue of walks takes all of it (the
+expiry's box then opens as the turn begins). Options: (a) as built: the time runs; (b) the server
+waits for the seat's word that its view began the turn (the walks shown, the result window closed),
+at most 15 s: a small message on the wire and a bound in the server's rules (`cross-lane`, a new
+protocol version); (c) the client alone: once the viewer's turn came the walks left are shown at
+once, the heroes at their ends; the result window's time still counts. **Recommended (b)**: nothing
+of the others' moves is lost to the eye, and the bound keeps a slow or hostile seat from holding the
+game; (c) until then if walks are felt to cost much in the hand test. Built: (a). Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

@@ -4,6 +4,7 @@
 //! takes no new one, a command's connection cut around it, a turn's message late.
 
 use std::collections::{BTreeSet, VecDeque};
+use std::path::Path;
 use std::time::Duration;
 
 use h3_contracts::PlayerId;
@@ -13,8 +14,8 @@ use h3_protocol::wire::{GoodbyeReason, ServerMessage};
 use tungstenite::Message;
 
 use super::{
-    Ask, Dial, Loopback, OFFER, Online, Remote, SILENCE, Sent, Shared, computer_of, host, hosted,
-    lock, paired_on, scratch,
+    Ask, Dial, Loopback, OFFER, Online, RULES, Remote, SILENCE, Sent, Shared, computer_of, host,
+    hosted, lock, paired_on, scratch,
 };
 use crate::host::Host as _;
 
@@ -149,9 +150,9 @@ pub(super) fn restarted(shared: &mut Shared, game: u32) {
     shared.faults.cut.extend(all);
 }
 
-/// Whether the client's frame `text` is a command of the game's.
+/// Whether the client's frame `text` is a command of the game's, Auto Combat's request among them.
 fn command(text: &str) -> bool {
-    text.starts_with(r#"{"GameCommand""#)
+    text.starts_with(r#"{"GameCommand""#) || text.starts_with(r#"{"GameAuto""#)
 }
 
 /// Waits before the server's `frame` goes where its kind is late.
@@ -227,4 +228,55 @@ pub(crate) fn recorded_pair(name: &str, bytes: usize) -> (Online, Remote, Loopba
     let ask = Ask::Offer(OFFER.to_owned());
     let (online, blue, shared) = paired_on(name, (address, shared), &ask);
     (online, blue, Loopback(shared))
+}
+
+/// Red's seat of a game of the map file `map` Red uploads with Blue the computer's, in Red's first
+/// turn, each player's record bounded at `bytes`, the host's computer playing its battles' unowned
+/// sides.
+pub(crate) fn uploaded_bounded(name: &str, map: &Path, bytes: usize) -> Online {
+    let (address, shared) = host();
+    lock(&shared).computer = true;
+    lock(&shared).record_bytes = bytes;
+    let ask = Ask::Upload {
+        map: std::fs::read(map).unwrap(),
+        rules: RULES.to_owned(),
+    };
+    let pins = scratch(name).join("pins.txt");
+    let dial = Dial {
+        address: &address,
+        ask: &ask,
+        player: 0,
+        computers: &[1],
+        token: None,
+        name: "tester",
+        pins: &pins,
+    };
+    let mut online = Remote::join(&dial, &mut Vec::new()).unwrap().seated();
+    while online.turn() != Some(PlayerId::new(0)) {
+        online.host().wait(SILENCE).unwrap();
+        online.listen().unwrap();
+    }
+    online
+}
+
+/// `old`'s seat re-taken by a client that kept nothing but its token (E24 M8 T8a: `connect --game
+/// --token`), its frames so far read.
+pub(crate) fn retaken(old: Online) -> Online {
+    let remote = old.host();
+    let redial = remote.redial.clone();
+    let (ask, player) = (Ask::Join(remote.game()), remote.player().raw());
+    let token = remote.token().map(str::to_owned);
+    drop(old);
+    let dial = Dial {
+        address: &redial.address,
+        ask: &ask,
+        player,
+        computers: &[],
+        token: token.as_deref(),
+        name: &redial.name,
+        pins: &redial.pins,
+    };
+    let mut online = Remote::join(&dial, &mut Vec::new()).unwrap().seated();
+    online.listen().unwrap();
+    online
 }

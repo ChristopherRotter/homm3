@@ -612,6 +612,12 @@ impl Registry {
         closes
     }
 
+    /// Whether the ended whole game `game` may stay for a seat that was away at its end though no
+    /// connection is bound to it (E24 M8 T8b): the lobby's bound on those (`Lobby::may_stay`).
+    pub(crate) fn may_stay(&self, game: u32) -> bool {
+        self.lobby.may_stay(game)
+    }
+
     /// Lists a game a restart restored, as `origin` created it, and hosts it (E16 M2 T2, T3); a
     /// match's game, its seats `accounts`', keeps them from another match on its ladder (E16 M4
     /// T3a).

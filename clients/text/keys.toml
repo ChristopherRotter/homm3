@@ -2274,6 +2274,11 @@ id = "map.chat.left"
 args = { name = "text" }
 original = [{ at = "GENRLTXT:470", printf = ["name"] }]
 
+# The game's host gone for good, the viewer the new one (design-m8 §8.49: 1015).
+[[key]]
+id = "map.chat.host"
+original = [{ at = "GENRLTXT:471" }]
+
 [[key]]
 id = "map.chat.pinging"
 original = [{ at = "GENRLTXT:75" }]

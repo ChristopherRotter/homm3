@@ -110,7 +110,7 @@ fn two_humans_battle_in_both_views_the_idle_side_warned_then_played_out() {
         .iter()
         .find(|o| o.turn == defended.turn)
         .unwrap();
-    let walk = &other.walks[defended.walk.unwrap()];
+    let walk = &other.walks[defended.walk];
     assert!(other.open && defended.moves == walk.ends.len() && defended.moves > 0);
     let mut blue_seat = defender.shown_battle(10_000).unwrap();
     assert_eq!(blue_seat.seat(), Seat::Defender);

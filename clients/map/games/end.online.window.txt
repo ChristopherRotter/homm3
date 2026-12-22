@@ -1,0 +1,84 @@
+# E24 M8 T8b step b8 (design-m8 §8.50): the game of `end.online.window.sh`, the lines of its two
+# windows (`h3-client shell --online`) in turn: `<seat> <command>`, a command as `h3play.py do`
+# reads it. On `end.online.toml`'s map: day 1, Red's turn ended by E and Enter; Blue's map opens
+# with its seven days without a town told in a box; its turn ended. Day 2: Red's hero walks east by
+# keys and attacks Blue's: the battle in both windows; Red's Angels defend (D), Blue's hero
+# retreats (R, its question's OK): both result windows closed. Red is told Blue's defeat, then its
+# victory; the won scenario's screen, the name's entry, High Scores, the main menu. Blue is told
+# its own defeat; the lost screen, the main menu. Both quit.
+#
+# `<seat> report <regex>` waits for a line of the seat's report. The view's frame (its gold at (5, 5)) is awaited where a map opens or comes back; the main menu's
+# Quit (643, 520), its question's OK Enter.
+
+red await 5 5 ad9252 300
+blue await 5 5 ad9252 300
+red wait 3
+red shot red-01-day1
+blue shot blue-01-waits
+red key e
+red wait 2
+red key Return
+blue wait 6
+blue shot blue-02-days
+blue key Return
+blue wait 2
+blue key e
+blue wait 2
+blue key Return
+red wait 6
+red shot red-02-day2
+red key Right
+red wait 2
+red key Right
+red wait 2
+red key Right
+red wait 10
+red shot red-03-battle
+blue shot blue-03-battle
+red key d
+red wait 4
+blue shot blue-04-battle
+blue key r
+blue wait 2
+blue shot blue-05-retreat
+blue key Return
+blue wait 5
+red shot red-04-result
+blue shot blue-06-result
+red key Return
+blue key Return
+red wait 4
+red shot red-05-defeated
+red key Return
+red wait 2
+red shot red-06-won
+blue shot blue-07-defeated
+blue key Return
+red key Return
+# Each window's view left, its check and its record's told, then the end's screens
+red report ^won
+red wait 4
+red shot red-07-score
+red key Return
+red wait 2
+red shot red-08-entry
+red type Red
+red key Return
+red wait 3
+red shot red-09-scores
+red key Escape
+blue report ^lost
+blue wait 3
+blue shot blue-08-lost
+blue key Return
+blue report ^main-menu
+blue wait 2
+blue shot blue-09-menu
+red report ^main-menu
+red wait 2
+red shot red-10-menu
+red click 643 520
+blue click 643 520
+red wait 1
+red key Return
+blue key Return

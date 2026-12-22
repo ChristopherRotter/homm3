@@ -97,7 +97,7 @@ impl Loop {
             self.ai_step.is_none()
                 && ai.steps.is_empty()
                 && ai.ends.is_empty()
-                && ai.defend.is_none()
+                && ai.defends.is_empty()
         });
         let hands = self.held.is_none()
             && self.dragging.is_none()

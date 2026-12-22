@@ -77,9 +77,9 @@ pub const KEYS: [&str; 6] = [
 
 /// The map client's own keys the clock shows (`clients/text/map/keys.toml`): a battle's chess
 /// clock's run-out (E24 M8 T6b2, [`duel_text`]); the server's connection lost and back (E24 M8
-/// T8a, [`link_text`]); since E24 M8 T8b a server's game stopped for another day, and why its seat
-/// is gone (the host's boxes).
-pub const OWN_KEYS: [&str; 11] = [
+/// T8a, [`link_text`]); since E24 M8 T8b a server's game stopped for another day, why its seat is
+/// gone (the host's boxes), and another seat away and back.
+pub const OWN_KEYS: [&str; 14] = [
     "map.clock.battle-expired",
     "map.link.lost",
     "map.link.back",
@@ -91,6 +91,9 @@ pub const OWN_KEYS: [&str; 11] = [
     "map.gone.replaced",
     "map.gone.void",
     "map.gone.over",
+    "map.seat.away",
+    "map.seat.waits",
+    "map.seat.back",
 ];
 
 /// What happened to the seat's connection to its server (E24 M8 T8a, design-m8 §8.50, MCL-Q146,
@@ -110,23 +113,47 @@ pub enum Linked {
     /// The viewer cannot leave now: another player's level-up holds the server's game (E24 M8 T8b,
     /// the client's own).
     Held,
+    /// Another player's seat lost its connection (E24 M8 T8b, MCL-Q150 (a): the client's own; the
+    /// original drops the player at once, [`Linked::Left`]).
+    Away {
+        /// Its colour.
+        colour: u8,
+        /// What is left of its grace, ms: past it the computer plays it on; none, the game keeps
+        /// its place however long.
+        grace_ms: Option<u32>,
+    },
+    /// The seat of the colour's player is held again.
+    Returned(u8),
+    /// The viewer hosts the game now (`network_message`'s 1015: GENRLTXT 471 on the new host's
+    /// machine alone).
+    Hosts,
 }
 
 /// The connection's line ([`Linked`]): the client's own text after GENRLTXT 54, or GENRLTXT 470
-/// with the name of the player who left (its colour's own, MCL-Q107 (c)); a system line of the
-/// chat, or a line of a battle's log.
+/// with the name of the player who left, each colour named by `name` (as [`said_text`]'s); a
+/// system line of the chat, or a line of a battle's log. A grace is told in whole minutes begun.
 #[must_use]
-pub fn link_text(texts: &Catalogue, linked: Linked) -> String {
-    let named = |key: &str, colour: u8| {
-        let name = crate::finds::colour(texts, i32::from(colour));
-        texts.text(key, &Args::new().text("name", &name))
-    };
+pub fn link_text(texts: &Catalogue, linked: Linked, name: &dyn Fn(u8) -> String) -> String {
+    let named = |key: &str, colour: u8| texts.text(key, &Args::new().text("name", &name(colour)));
     let said = match linked {
         Linked::Lost => texts.text("map.link.lost", &Args::new()),
         Linked::Back => texts.text("map.link.back", &Args::new()),
         Linked::Left(c) => named("map.chat.left", c),
         Linked::Asked(c) => named("map.save.asked", c),
         Linked::Held => texts.text("map.gone.held", &Args::new()),
+        Linked::Away {
+            colour,
+            grace_ms: Some(ms),
+        } => {
+            let minutes = i64::from(ms.div_ceil(60_000).max(1));
+            let args = Args::new()
+                .text("name", &name(colour))
+                .number("minutes", minutes);
+            texts.text("map.seat.away", &args)
+        }
+        Linked::Away { colour, .. } => named("map.seat.waits", colour),
+        Linked::Returned(c) => named("map.seat.back", c),
+        Linked::Hosts => texts.text("map.chat.host", &Args::new()),
     };
     system(texts, &said)
 }
@@ -379,7 +406,7 @@ pub struct Line {
 }
 
 /// The string catalogue's keys a chat line shows besides the clock's (`clients/text/keys.toml`).
-pub const CHAT_KEYS: [&str; 12] = [
+pub const CHAT_KEYS: [&str; 13] = [
     "map.chat.line",
     "map.chat.to",
     "map.chat.whisper-to",
@@ -388,6 +415,7 @@ pub const CHAT_KEYS: [&str; 12] = [
     "map.chat.unknown",
     "map.chat.turn",
     "map.chat.left",
+    "map.chat.host",
     "map.chat.pinging",
     "map.chat.pinging-one",
     "map.chat.ping",
@@ -413,7 +441,7 @@ pub fn said_text(texts: &Catalogue, said: &Said, name: &dyn Fn(u8) -> String) ->
             texts,
             &texts.text("map.chat.ping", &Args::new().number("ms", i64::from(*ms))),
         ),
-        Said::Link(linked) => link_text(texts, *linked),
+        Said::Link(linked) => link_text(texts, *linked, name),
         Said::Player(line) => {
             let from = name(line.from);
             match line.to {
