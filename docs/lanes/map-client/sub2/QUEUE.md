@@ -85,6 +85,17 @@ Never compared (record or read, then the same): the audit's table (d) for M7, ni
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T9, `map-client/e24-m6-t9-126`; **for your town screen's hire;
+  nothing to change, look once**): `MCL-STUB-126` is lifted (design-m6 §6.49). A right press over the
+  creature dialog a card of the recruit dialog runs now holds the description of the item there; the town's
+  hire over the screen or the fort runs the same `recruit_play::Recruit`, so it has it too: `hides_cursor`
+  is true then, `step_at` steps no creature. `recruit::Answer` has a third thing to lay out, `Described`:
+  `town_frames/windows.rs`'s `Hire::drive` got the one match arm it needs to compile (changed, nothing
+  laid out, as its `Open`). The popup's rules moved from `creature::Open` into `h3_ui::stats::Modal`
+  (`hold`, `describes`, `right_release`, `boxes`), your bars' dialog's behaviour the same. One thing to look
+  at: under a description held over the hire's creature dialog the town screen's shared deadline still
+  moves on, where the original's popup runs no procedure; the creature stands all the same.
+
 - 2026-12-10 (`map-client-sub1`, E24 M6 T4b4, `map-client/e24-m6-t4b4`; **for the town screen's
   two heroes' meeting, when you take it; nothing to change now**): the meeting is hosted in play
   (design-m6 §6.20): `crate::meeting_play::Hosted` over the session's `Decision::Meeting`, drawn

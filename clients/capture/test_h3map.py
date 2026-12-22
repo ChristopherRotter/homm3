@@ -229,7 +229,7 @@ class UniversitySet(unittest.TestCase):
 
     def test_the_set_reads_and_refuses_an_unknown_input(self):
         entries = h3map.university_entries()
-        self.assertEqual(len(entries), 32)
+        self.assertEqual(len(entries), 33)
         self.assertTrue(all(e["step"] == "up" for e in entries))
         bad = [{"id": "x", "situation": "s", "step": "up", "inputs": ["fly:1"]}]
         with mock.patch.object(h3map.tomllib, "loads", return_value={"dialog": bad}):
@@ -268,9 +268,9 @@ class HillFortSet(unittest.TestCase):
     """E24 M6 T6e (docs/epics/E24-design-m6.md §6.41): the Hill Fort's window's recordings' list,
     its inputs' points, the digests kept and the after-state compared."""
 
-    def test_the_set_holds_thirty_nine_and_refuses_a_bad_entry(self):
+    def test_the_set_holds_forty_two_and_refuses_a_bad_entry(self):
         entries = h3hillfort.entries(h3map)
-        self.assertEqual(len(entries), 39)
+        self.assertEqual(len(entries), 42)
         self.assertEqual(sum(1 for e in entries if e.get("closed")), 6)
         good = {"id": "x", "situation": "s", "step": "up"}
         for wrong in ({"inputs": ["fly:1"]}, {"inputs": ["key:9"]}, {"inputs": ["release:ok"]},

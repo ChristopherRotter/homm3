@@ -2620,3 +2620,30 @@ review list's items 10, 19 and 25 and MCL-Q214, with his consent to the engine's
 - **Checks:** GitHub on e97fff800 (`master` with #1799 in it): the core run 51169727481 (gates, coverage
   100 % on twelve crates, replays, bench) and the clients' 51169757128 all green; here the map client's
   360 unit tests with the installation. The last commit's runs are in the pull request.
+
+  (`MCL-STUB-126`, built right after: below); over a server no artifact is held at all (`MCL-STUB-106`).
+
+### M6 T9, `MCL-STUB-126` — the descriptions over a creature type's dialog (2026-12-22)
+
+Added by the coordinator after the windows' items; branch `map-client/e24-m6-t9-126`. Design §6.49.
+
+- **Built:** a right press over the creature dialog the recruit dialog, the Hill Fort and the Altar run holds
+  the description of the item there. The popup's rules moved into the one dialog every host runs
+  (`h3_ui::stats::Modal`), `creature::Open`'s own copy gone; a town's hire has it with the recruit dialog.
+- **Found and mended:** the creature went on stepping under a description over the army dialog, the hero
+  screen and the meeting (since T8 gave it its clock); it stands now, as in the original.
+- **Recorded:** each twice and exact: `recruit` and `hill-fort` `creature-described`,
+  `creature-described-released`; `altar` `creature-described` (three shots); `hill-fort` `creature-enter` and
+  `university` `refused-enter` (below). Drawn again without Wine, every entry the same: recruit, hill-fort,
+  altar, university.
+- **Found by the recording and mended:** the Altar's last shot: closed by Enter, the original's status line
+  stays as it was before the dialog, ours named the item under the mouse. The Hill Fort and the University
+  did the same; a key's close writes no line now (§6.49).
+- **Played** (`h3play.py`): `factory` (the right button held on the attack), `garrison-exchange`, `altar`:
+  every `expect` met
+- **Tests:** `h3_ui`'s `a_held_description_takes_every_input_of_the_dialog`, the three models', play's
+  `a_description_is_held_over_every_window_s_creature_dialog` (six windows).
+- **Sounds:** none (the popup plays none).
+- **Checks:** `ci-clients` green on abbac06e86, the last commit of code (run 51191688452); the harness's 119
+  Python tests; `play::tests::hosted` here with the original data. Not run: `drawn` in full, the scoped verify
+  (the lead's).

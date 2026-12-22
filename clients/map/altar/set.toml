@@ -305,6 +305,17 @@ differing = 0
 why = "The slot selected pressed again: its creature type's dialog, modal and centred, closed by its OK; the large picture the same; the altar's side with nothing given nothing, with one given its dialog; held by the right button, no OK, on any slot."
 
 [[window]]
+id = "creature-described"
+situation = "altar-creatures"
+step = "up"
+inputs = [
+    "click:slot:2", "click:slot:2", "rpress:311,191", "look", "rrelease", "look",
+    "rpress:311,191", "rrelease", "key:enter", "shot",
+]
+differing = 0
+why = "The creature type's dialog's attack's right press (E24 M6 T9): the description held over both, centred, the creature standing; released the dialog as before, closed by Enter."
+
+[[window]]
 id = "creatures-rights"
 situation = "altar-creatures"
 step = "up"

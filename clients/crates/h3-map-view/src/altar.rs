@@ -821,6 +821,9 @@ pub enum Answer {
     Changed,
     /// Lay this out over the window and give it back ([`Open::give`]).
     Open(Opening),
+    /// Lay this description (its text and picture) out as a popup and give it back
+    /// ([`Open::describe`]): a right press over the creature's dialog run modally.
+    Described(String, Option<message::Picture>),
     /// Sacrifice: the engine's answer the host sends; taken, the window is told
     /// ([`Open::sacrificed`]), then its level-ups ([`Open::level_up`]).
     Sacrifice(GameCommand),
@@ -857,6 +860,10 @@ pub struct Open {
     samples: Samples,
     hovered: Option<u16>,
     mouse: [i32; 2],
+    /// Whether the last input was a key's: a key's close or answer moves no mouse, so the status
+    /// line stays until it moves (E24 M6 T9, recorded: the Hill Fort's `creature-enter`, the
+    /// Altar's `creature-described`, the University's `refused-enter`).
+    keyed: bool,
     child: Option<Child>,
     levels: VecDeque<LevelBox>,
     /// The artifact the cursor was last set to (`mouse_set_cursor` with 4).
@@ -915,6 +922,7 @@ pub fn open(
         samples: Samples::default(),
         hovered: None,
         mouse: [0, 0],
+        keyed: false,
         child: None,
         levels: VecDeque::new(),
         hand: None,
@@ -1328,7 +1336,7 @@ impl Open {
     /// The left button pressed at `point`: what shows over the window takes it; else a picture
     /// acts at once, the bar takes it, a button goes down; its event a move there too after it.
     pub fn press(&mut self, rules: &Ruleset, point: [i32; 2]) -> Answer {
-        self.mouse = point;
+        (self.mouse, self.keyed) = (point, false);
         if let Some(answer) = self.over(&|child| child.press(point), &|level| level.press(point)) {
             return answer;
         }
@@ -1495,7 +1503,7 @@ impl Open {
     /// The mouse moved to `point`: what shows over the window follows it; else the status line
     /// names the item under it, the bar or the button held follows it. Whether anything changed.
     pub fn moved(&mut self, rules: &Ruleset, point: [i32; 2]) -> bool {
-        self.mouse = point;
+        (self.mouse, self.keyed) = (point, false);
         let over = self.over(&|child| child.moved(point), &|level| {
             level.open.moved(point)
         });
@@ -1520,6 +1528,7 @@ impl Open {
     /// The left button released: what shows over the window takes it; else the bar let go or the
     /// button held clicks; its event a move at the mouse too after it.
     pub fn release(&mut self, rules: &Ruleset) -> Answer {
+        self.keyed = false;
         if let Some(answer) = self.over(&Child::release, &|level| level.open.release()) {
             return answer;
         }
@@ -1533,13 +1542,20 @@ impl Open {
         self.with_hover(answer, self.mouse)
     }
 
-    /// The right button pressed at `point` (nothing while anything shows over the window or the
-    /// mouse holds a button): an artifact's box, a creature type's dialog, GENRLTXT 484 on the
+    /// The right button pressed at `point` (nothing while another window shows over it or the mouse
+    /// holds a button): over a creature type's dialog run modally the description of the item there
+    /// (E24 M6 T9, design §6.49); else an artifact's box, a creature type's dialog, GENRLTXT 484 on the
     /// large pictures with no slot selected, a button's help (a disabled one's too), any other
     /// item's hint if it has one (the cursor's place's, a text's while it is drawn, the bar's:
     /// `dialog_right_click` 0x5FF790); with an artifact held none on the places.
     pub fn right_press(&mut self, point: [i32; 2]) -> Answer {
-        self.mouse = point;
+        (self.mouse, self.keyed) = (point, false);
+        if let Some(Child::Creature(modal)) = &self.child {
+            return match modal.describe(point) {
+                Some((text, picture)) => Answer::Described(text, picture),
+                None => Answer::Nothing,
+            };
+        }
         let busy = self.child.is_some() || !self.levels.is_empty();
         if busy || self.input.held().is_some() || self.bar.held() {
             return Answer::Nothing;
@@ -1584,13 +1600,26 @@ impl Open {
         text.map_or(Answer::Nothing, |t| Answer::Open(Opening::Popup(t)))
     }
 
-    /// The right button released: what it held closes (so does a left press or release under it, the
-    /// click dropped: `popup_run_held` 0x602A40, design §6.52); else a button the mouse holds clicks.
+    /// The description `popup` laid out by the host for [`Answer::Described`], held over the
+    /// creature's dialog until an input ends it ([`Modal::held_input`]).
+    pub fn describe(&mut self, popup: MessageBox) -> Answer {
+        if let Some(Child::Creature(modal)) = &mut self.child {
+            modal.hold(popup);
+        }
+        Answer::Changed
+    }
+
+    /// The right button released: what it held closes, or the description over a creature type's
+    /// dialog (so does a left press or release under it, the click dropped: `popup_run_held`
+    /// 0x602A40, design §6.52); else a button the mouse holds clicks.
     /// No key's button is held under it: a right press while one is holds nothing.
     pub fn right_release(&mut self, rules: &Ruleset) -> Answer {
         if matches!(self.child, Some(Child::Held(_))) {
             self.child = None;
             return Answer::Changed;
+        }
+        if let Some(Child::Creature(modal)) = &mut self.child {
+            return changed(modal.right_release() != Outcome::Nothing);
         }
         if self.child.is_some() || !self.levels.is_empty() {
             return Answer::Nothing;
@@ -1603,6 +1632,7 @@ impl Open {
     /// Done's, in the client's profile Escape too (MCL-Q237); over the window what shows there
     /// takes Enter and Escape, a level-up's 1 and 2 its offers.
     pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
+        self.keyed = true;
         let key = match scan.code {
             RETURN => Some(Key::Ok),
             ESCAPE => Some(Key::Cancel),
@@ -1625,6 +1655,7 @@ impl Open {
 
     /// A key up (`by`): the button its key held clicks.
     pub fn key_up(&mut self, rules: &Ruleset, by: &str) -> Answer {
+        self.keyed = true;
         if let Some(answer) = self.over(&|child| child.key_up(by), &|level| level.open.key_up(by)) {
             return answer;
         }
@@ -1792,8 +1823,16 @@ impl Open {
         self.facts = facts;
         self.update(rules);
         self.hovered = None;
-        self.hover(self.mouse);
+        self.hover_again();
         true
+    }
+
+    /// The status line written for the item under the mouse after a close or an answer the mouse
+    /// gave ([`Self::keyed`]: none after a key's).
+    fn hover_again(&mut self) {
+        if !self.keyed {
+            self.hover(self.mouse);
+        }
     }
 
     /// What shows over the window, if anything.
@@ -1854,7 +1893,7 @@ impl Open {
             Outcome::Closed(_) => {
                 self.hovered = None;
                 if self.child.take().is_some() {
-                    self.hover(self.mouse);
+                    self.hover_again();
                     Answer::Changed
                 } else {
                     let closed = self.levels.pop_front();
@@ -1881,11 +1920,12 @@ impl Open {
 
     /// The boxes over the window.
     fn overs(&self) -> impl Iterator<Item = &MessageBox> {
-        let child = self.child.as_ref().map(|child| match child {
-            Child::Box(open) => &open.message,
-            Child::Held(message) => message,
-            Child::Creature(modal) => &modal.open.message,
-        });
+        let child: Vec<&MessageBox> = match &self.child {
+            Some(Child::Box(open)) => alloc::vec![&open.message],
+            Some(Child::Held(message)) => alloc::vec![message],
+            Some(Child::Creature(modal)) => modal.boxes().collect(),
+            None => Vec::new(),
+        };
         self.levels
             .front()
             .map(LevelBox::message)

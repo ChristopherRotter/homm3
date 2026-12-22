@@ -831,8 +831,6 @@ None blocks anything; (a) is what is built and recommended.
 - **MCL-STUB-121:** the view of the world's puzzle map button shows a notice.
 - **MCL-STUB-125:** a beaten hero's artifacts that complete a combination ask nothing after the battle;
   the hero screen's right press assembles them.
-- **MCL-STUB-126:** no held box over the creature's dialog opened from the hire dialog, the Hill Fort
-  or the Altar.
 - **MCL-STUB-134:** a map's own rumour is an empty frame for a player who joined by the server without
   the map's file; the server is to send the text.
 - **MCL-STUB-135:** a click on an own or an ally's Shipyard from afar shows the ship pointer and does

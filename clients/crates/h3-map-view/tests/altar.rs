@@ -725,7 +725,11 @@ fn creature_dialog(bugs: Bugs) -> Box<Modal> {
         frames_of: None,
         repeat: None,
     }));
-    Box::new(Modal::new(window, Hints::default(), &mut Memory::new(bugs)))
+    let hints = Hints {
+        descriptions: vec!["described".into(); 15],
+        ..Hints::default()
+    };
+    Box::new(Modal::new(window, hints, &mut Memory::new(bugs)))
 }
 
 #[test]
@@ -845,6 +849,24 @@ fn the_creatures_are_given_slot_by_slot() {
     assert_eq!(open.modal_mut().unwrap().cursor, Some(1));
     assert!(open.moved(rules().core(), [700, 590]));
     assert_eq!(open.modal_mut().unwrap().cursor, Some(0));
+    // A right press on its OK holds the description over it until the right button's release or a
+    // left press, which is taken (E24 M6 T9, `creature_dialog_proc` 0x5F4850).
+    assert_eq!(open.right_press([700, 590]), Answer::Nothing);
+    assert_eq!(open.right_release(rules().core()), Answer::Nothing);
+    let described = Answer::Described("described".into(), None);
+    for left in [false, true] {
+        assert_eq!(open.right_press([15, 15]), described);
+        assert_eq!(open.describe(laid()), Answer::Changed);
+        assert_eq!(open.boxes().len(), 3);
+        assert_eq!(open.right_press([15, 15]), Answer::Nothing);
+        assert!(!open.moved(rules().core(), [15, 15]));
+        let ended = if left {
+            open.press(rules().core(), [15, 15])
+        } else {
+            open.right_release(rules().core())
+        };
+        assert_eq!((ended, open.boxes().len()), (Answer::Changed, 2));
+    }
     open.moved(rules().core(), [15, 15]);
     assert_eq!(open.press(rules().core(), [15, 15]), Answer::Changed);
     assert_eq!(open.sounds(), [h3_ui::press::SAMPLE]);
@@ -853,9 +875,20 @@ fn the_creatures_are_given_slot_by_slot() {
     open.creature_mut().unwrap().frame = 3;
     assert_eq!(open.boxes().len(), 2);
     assert_eq!(open.key(Scan::plain(0x10), "Q"), Answer::Nothing);
+    // Closed by its key with the mouse left over another item: the line as before it, until the
+    // mouse moves there (recorded: `creature-described`).
+    let line = open.status().to_owned();
+    let other = centre(&open, altar::DONE);
+    open.moved(rules().core(), other);
     open.key(Scan::plain(ESCAPE), "Escape");
     open.key_up(rules().core(), "Escape");
     assert!(open.child().is_none());
+    assert_eq!(open.status(), line);
+    assert!(open.moved(rules().core(), other));
+    assert_ne!(open.status(), line);
+    // A description given with no creature dialog: nothing shows.
+    open.describe(laid());
+    assert_eq!(open.boxes().len(), 1);
 }
 
 #[test]
