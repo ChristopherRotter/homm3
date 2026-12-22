@@ -14,11 +14,48 @@
 //! lane's to add once their format imports. `examples/original_data.rs` checks the table against
 //! the staged installation and prints it again (`--print`).
 //!
+//! **The summaries** (E24 M8 T7b3, design-m8 §8.45): `shipped-summaries.txt` beside the table holds,
+//! for each map the Complete edition ships, a hash of its summary as this server reads it at Begin
+//! ([`summary_hash`]). The host's client reads the same file on its own (`h3-battle-client`'s
+//! `maps::entry`, `h3-map-client`'s `setup::summary`), and a map the two read differently never
+//! begins (`OtherMap`). The two workspaces share no reading, so each checks itself against the file
+//! where the original data are staged: this side in `examples/original_data.rs` (which prints it
+//! again: `--print-summaries`), the client's in its tests.
+//!
 //! *Provisional* (E24 M8 T2c3a): the file's place and its format.
 
+use h3_map::RawMap;
+use h3_protocol::codec;
+use h3_protocol::wire::setup::MapSummary;
+use h3_sim::adventure::replay::map_content_hash;
 use serde::Deserialize;
 
+use crate::whole::begin;
 use crate::whole::host::parse_hash;
+
+/// The committed summaries: a line per map, its content hash and its summary's.
+pub const SUMMARIES: &str = include_str!("../shipped-summaries.txt");
+
+/// The characters of a text a summary's hash holds: less than any bound cuts at.
+const HASHED: usize = 200;
+
+/// The hash of `raw`'s summary as Begin reads it: the wire's text of it, its name and description
+/// their first [`HASHED`] characters, a byte only Windows-1252 has (0x80 to 0x9F) as `?`.
+pub fn summary_hash(raw: &RawMap) -> u64 {
+    let text = |bytes: &[u8]| {
+        let own = |&b: &u8| match b {
+            0x80..=0x9F => '?',
+            b => char::from(b),
+        };
+        bytes.iter().take(HASHED).map(own).collect()
+    };
+    let summary = MapSummary {
+        name: text(raw.header.name.as_bytes()),
+        description: text(raw.header.description.as_bytes()),
+        ..begin::read(raw)
+    };
+    map_content_hash(codec::encode_text(&summary).as_bytes())
+}
 
 /// The committed table.
 const TABLE: &str = include_str!("../shipped-maps.toml");
@@ -151,6 +188,31 @@ mod tests {
             "no two copies share a hash"
         );
         assert!(!shipped.contains(0));
+    }
+
+    #[test]
+    fn the_summaries_name_each_map_once_and_hash_what_begin_reads() {
+        let lines: Vec<&str> = SUMMARIES.lines().collect();
+        assert_eq!(lines.len(), 159);
+        assert!(lines.is_sorted());
+        let hashes = lines.iter().map(|line| line.split_once(' ').unwrap());
+        let shipped = Shipped::load().unwrap();
+        for (map, summary) in hashes {
+            assert!(shipped.contains(parse_hash(map).unwrap()), "{map}");
+            assert!(parse_hash(summary).is_some(), "{summary}");
+        }
+        // A fact of the header or a text's character read otherwise is another hash.
+        let maps = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/maps");
+        let bytes = std::fs::read(maps.join("e10-start-36.h3m")).unwrap();
+        let raw = h3_map::read(&bytes, &h3_map::Limits::default()).unwrap();
+        let hash = summary_hash(&raw);
+        let mut other = raw.clone();
+        other.header.difficulty ^= 1;
+        assert_ne!(summary_hash(&other), hash);
+        let mut other = raw.clone();
+        other.players[0].human = false;
+        assert_ne!(summary_hash(&other), hash);
+        assert_eq!(summary_hash(&raw), hash);
     }
 
     #[test]

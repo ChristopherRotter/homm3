@@ -21,6 +21,10 @@
 //! ([`ToldArt::reveal`]) and a later snapshot's ([`ToldArt::view`]) go after those told before,
 //! each told object's index for good, [`MapArt::order`] keeping the map's order among them; a
 //! view's object is the told one of its type on its anchor ([`ToldArt::find`]).
+//!
+//! Since E24 M8 T9 (the review's R3-7, *provisional*) an object added in play (a creature month's
+//! monster, a dug Hole), which has no picture of the map's, takes one of the game's templates and
+//! goes after the told ones too ([`ToldArt::add`], [`ToldArt::added`]).
 
 use alloc::collections::BTreeMap;
 use alloc::vec;
@@ -31,10 +35,12 @@ use h3_map::RawMap;
 use h3_map::model::{self, Pos};
 use h3_protocol::session::game::{MapPictures, MapTexts, ObjectText, TextKind};
 use h3_protocol::wire::game::{
-    Adventure, Object, ObjectPicture, Pictures, TemplatePicture, TilePicture, WorldPictures,
+    Adventure, Object, ObjectPicture, Pictures, Pos as WirePos, TemplatePicture, TilePicture,
+    WorldPictures,
 };
 
 use super::{ArtError, MapArt, ObjectArt, Piece, TemplateArt, TileArt, tile};
+use crate::timeline::Added;
 
 /// An untold tile's art: never drawn (a view shows no tile it was not told).
 pub const UNTOLD: TileArt = TileArt {
@@ -60,8 +66,14 @@ pub struct ToldArt {
     pub told: Vec<bool>,
     /// Each object's type, by its index in the art's objects: none for scenery.
     pub types: Vec<Option<u16>>,
-    /// Each object as the wire told it, by its index (a later view's objects matched with them).
-    pictures: Vec<ObjectPicture>,
+    /// The objects added in play, in order (E24 M8 T9, R3-7: [`Self::add`]), as the mouse-over
+    /// records them.
+    pub added: Vec<Added>,
+    /// Each object as the wire told it, by its index (a later view's objects matched with them);
+    /// none for one added in play.
+    pictures: Vec<Option<ObjectPicture>>,
+    /// The art's template of each of the viewer's numbers (an added object's is none of them).
+    numbers: Vec<usize>,
     /// The typed objects by their type and anchor (level, row, column), each list by index.
     typed: BTreeMap<(u16, u8, u16, u16), Vec<usize>>,
 }
@@ -88,7 +100,9 @@ impl ToldArt {
             },
             told: vec![false; count],
             types: Vec::new(),
+            added: Vec::new(),
             pictures: Vec::new(),
+            numbers: Vec::new(),
             typed: BTreeMap::new(),
         };
         told.view(view)?;
@@ -120,7 +134,9 @@ impl ToldArt {
             },
             told: vec![false; count],
             types: Vec::new(),
+            added: Vec::new(),
             pictures: Vec::new(),
+            numbers: Vec::new(),
             typed: BTreeMap::new(),
         };
         for (i, &place) in pictures.tiles.iter().enumerate() {
@@ -159,14 +175,14 @@ impl ToldArt {
             return Ok(held..held);
         }
         self.tiles(view)?;
-        let skip = self.art.templates.len().min(p.templates.len());
+        let skip = self.numbers.len().min(p.templates.len());
         self.templates(&p.templates[skip..], skip)?;
-        let ours: Vec<usize> = self.art.in_order().collect();
+        let ours = self.told_order();
         let mut kept = ours.iter().peekable();
         let mut order = Vec::with_capacity(p.objects.len().max(ours.len()));
         for (i, &picture) in p.objects.iter().enumerate() {
             match kept.peek() {
-                Some(&&o) if self.pictures.get(o) == Some(&picture) => {
+                Some(&&o) if self.pictures.get(o) == Some(&Some(picture)) => {
                     kept.next();
                     order.push(o);
                 }
@@ -195,9 +211,9 @@ impl ToldArt {
     ) -> Result<Range<usize>, ArtError> {
         let held = self.art.objects.len();
         self.tiles(view)?;
-        let numbered = self.art.templates.len();
+        let numbered = self.numbers.len();
         self.templates(&revealed.templates, numbered)?;
-        let mut order: Vec<usize> = self.art.in_order().collect();
+        let mut order = self.told_order();
         let mut places = revealed.places.iter();
         for (i, &picture) in revealed.objects.iter().enumerate() {
             let index = self.object(i, picture)?;
@@ -234,6 +250,7 @@ impl ToldArt {
             if name.is_empty() || !name.iter().all(u8::is_ascii_graphic) {
                 return Err(ArtError::Name(first + i));
             }
+            self.numbers.push(self.art.templates.len());
             self.art.templates.push(TemplateArt {
                 def: t.def.clone(),
                 passable: t.passable,
@@ -250,7 +267,7 @@ impl ToldArt {
     fn object(&mut self, i: usize, picture: ObjectPicture) -> Result<usize, ArtError> {
         let template = usize::try_from(picture.template())
             .ok()
-            .filter(|&t| t < self.art.templates.len())
+            .and_then(|t| self.numbers.get(t).copied())
             .ok_or(ArtError::Template(i))?;
         let a = picture.anchor();
         let (Ok(x), Ok(y)) = (u8::try_from(a.x), u8::try_from(a.y)) else {
@@ -266,8 +283,48 @@ impl ToldArt {
             self.typed.entry(key).or_default().push(index);
         }
         self.types.push(picture.object_type());
-        self.pictures.push(picture);
+        self.pictures.push(Some(picture));
         Ok(index)
+    }
+
+    /// An object of the type `object_type` on `at` added in play (E24 M8 T9, R3-7, *provisional*),
+    /// drawn with the game's template `template`, as the mouse-over records it: after every told one in the map's order, its index for good; found
+    /// before an earlier one of its type on its anchor (one beaten there).
+    pub fn add(&mut self, object_type: u16, at: Pos, template: &TemplateArt) -> Added {
+        let templates = &mut self.art.templates;
+        let template = match templates.iter().position(|t| t == template) {
+            Some(held) => held,
+            None => {
+                templates.push(template.clone());
+                templates.len() - 1
+            }
+        };
+        let order = self.told_order();
+        let index = self.art.objects.len();
+        self.art.objects.push(ObjectArt {
+            anchor: at,
+            template,
+        });
+        let key = (object_type, at.z, u16::from(at.y), u16::from(at.x));
+        self.typed.entry(key).or_default().insert(0, index);
+        self.types.push(Some(object_type));
+        self.pictures.push(None);
+        let template = &self.art.templates[template];
+        let added = Added {
+            object: index,
+            at,
+            class: template.class,
+            subclass: template.subclass,
+        };
+        self.added.push(added);
+        self.set_order(order);
+        added
+    }
+
+    /// The told objects in the map's order, those added in play left out.
+    fn told_order(&self) -> Vec<usize> {
+        let told = |i: &usize| self.pictures.get(*i).is_some_and(Option::is_some);
+        self.art.in_order().filter(told).collect()
     }
 
     /// The told object the view's object `object` is (E24 M8 T2b3b2, *provisional*): of its type
@@ -276,8 +333,13 @@ impl ToldArt {
     /// none for one not told (an object added in play has no picture of the file's).
     #[must_use]
     pub fn find(&self, object: &Object, taken: &[bool]) -> Option<usize> {
-        let a = object.anchor;
-        let key = (object.object_type, a.level, a.y, a.x);
+        self.find_at((object.object_type, object.anchor), taken)
+    }
+
+    /// [`Self::find`]'s by the object's type and anchor, as an event names it (E24 M8 T9).
+    #[must_use]
+    pub fn find_at(&self, (object_type, a): (u16, WirePos), taken: &[bool]) -> Option<usize> {
+        let key = (object_type, a.level, a.y, a.x);
         let found = self.typed.get(&key)?;
         found
             .iter()
@@ -285,8 +347,10 @@ impl ToldArt {
             .find(|&i| !taken.get(i).copied().unwrap_or(false))
     }
 
-    /// The map's order `order` of the objects held: none kept where it is their indexes'.
-    fn set_order(&mut self, order: Vec<usize>) {
+    /// The map's order `order` of the told objects held, those added in play after them: none
+    /// kept where it is their indexes'.
+    fn set_order(&mut self, mut order: Vec<usize>) {
+        order.extend(self.added.iter().map(|a| a.object));
         let own = order.iter().enumerate().all(|(i, &o)| i == o);
         self.art.order = if own { Vec::new() } else { order };
     }

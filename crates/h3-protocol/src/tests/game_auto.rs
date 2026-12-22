@@ -495,7 +495,15 @@ fn hidden<'r>(
     replay: &Replay,
     bot: Asker,
 ) -> (GameSession<'r>, [Vec<ServerMessage>; 2]) {
-    let mut s = hosted(rules, setup, replay, OPTIONS, Some(bot));
+    let s = hosted(rules, setup, replay, OPTIONS, Some(bot));
+    attacked(s, replay)
+}
+
+/// [`hidden`]'s settings and attack on the session `s`.
+fn attacked<'r>(
+    mut s: GameSession<'r>,
+    replay: &Replay,
+) -> (GameSession<'r>, [Vec<ServerMessage>; 2]) {
     assert!(!s.state().is_acting(P1));
     for (player, seq) in [(P1, 10), (P0, 11)] {
         let on = ClientMessage::GameCommand {
@@ -671,6 +679,37 @@ const CHESS: Clock = Clock {
         increment_ms: 5_000,
     },
 };
+
+// E24 M8 T9 (R6-8): what the host plays for a side took none of its time, and gives it none.
+#[test]
+fn a_hidden_battles_commands_leave_the_chess_clocks_as_they_were() {
+    let (rules, setup, replay) = one(HEROES);
+    let (bot, log) = asker(false, None);
+    let options = GameOptions {
+        clock: CHESS,
+        ..OPTIONS
+    };
+    let mut s = hosted(&rules, &setup, &replay, options, Some(bot));
+    // A command a reading, so that the clocks are told between them.
+    s.drive_steps(1);
+    let (mut s, _) = attacked(s, &replay);
+    let mut sides = Vec::new();
+    while s.state().battle(P0).is_some() {
+        let mut out = Vec::new();
+        s.elapse(0, &mut out);
+        for message in to(&route(&mut s, out), conn(0)) {
+            if let ServerMessage::GameClock { clock, .. } = message
+                && let Some(duel) = clock.battle
+            {
+                sides.extend([duel.attacker.left_ms, duel.defender.left_ms]);
+            }
+        }
+    }
+    let played = log.lock().unwrap().len();
+    // Measured 9 commands, the clocks told 7 times (2026-12-22).
+    assert!(sides.len() > 8 && played > 5, "{sides:?} {played}");
+    assert!(sides.iter().all(|&left| left == 30_000), "{sides:?}");
+}
 
 #[test]
 fn a_questions_run_out_answers_its_cancel_and_a_human_sides_run_out_never_asks() {

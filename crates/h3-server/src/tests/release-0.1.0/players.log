@@ -1,0 +1,9 @@
+{"Bot":{"login":"randy","display":"Randy"}}
+{"Registered":{"login":"ann","key":"8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c","display":"Ann"}}
+{"Registered":{"login":"bob","key":"8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394","display":"Bob"}}
+{"Registered":{"login":"carl","key":"ed4928c628d1c2c6eae90338905995612959273a5c63f93636c14614ac8737d1","display":"Carl"}}
+{"Registered":{"login":"dora","key":"ca93ac1705187071d67b83c7ff0efe8108e8ec4530575d7726879333dbdabe7c","display":"Dora"}}
+{"Renamed":{"login":"ann","display":"Ann of Erathia"}}
+{"Listed":{"login":"ann","listed":false}}
+{"Rekeyed":{"login":"bob","key":"0b513ad9b4924015ca0902ed079044d3ac5dbec2306f06948c10da8eb6e39f2d"}}
+{"Rebound":{"login":"carl","key":"91a28a0b74381593a4d9469579208926afc8ad82c8839b7644359b9eba9a4b3a"}}

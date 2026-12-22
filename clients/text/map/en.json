@@ -23,6 +23,10 @@
     },
     "clock": {
       "battle-expired": "Your time has expired.  The computer plays your side."
+    },
+    "link": {
+      "lost": "The connection to the server is lost.  Trying again.",
+      "back": "Connected again."
     }
   }
 }

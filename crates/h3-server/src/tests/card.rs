@@ -5,7 +5,7 @@
 //! card` prints the running server's; the card's configuration is bounded.
 
 use h3_protocol::PROTOCOL_VERSION;
-use h3_protocol::wire::{CardContent, CardLadder, Offer as OfferInfo, SignedCard};
+use h3_protocol::wire::{CardContent, CardLadder, Offer as OfferInfo};
 
 use super::*;
 use crate::card::{verify, wall_ms};
@@ -139,9 +139,34 @@ async fn the_operators_card_is_the_running_servers() {
     // Asked at the address it listens on, unspecified: the loopback address.
     let mut asked = config.clone();
     asked.server.bind = format!("0.0.0.0:{}", running.address.port());
-    let text = crate::card(&asked).await.unwrap();
-    let signed: SignedCard = serde_json::from_str(&text).unwrap();
-    let card = verify(&signed, wall_ms()).unwrap();
+    let (card, signed) = crate::card(&asked).await.unwrap();
+    assert_eq!(verify(&signed, wall_ms()).unwrap(), card);
+    // What the operator reads, the connection that asked not a player.
+    assert_eq!(card.players_online, Some(1));
+    let read = [
+        "name     Ann's arena",
+        "address  wss://h3.example.org",
+        "address  ws://192.168.1.5:7878",
+        &format!("version  {}, protocol {PROTOCOL_VERSION}", card.engine),
+        "players  0",
+        "games    0",
+        "ladder   Arena, season 1, players: 0",
+        "operator ann@example.org",
+        &format!("key      {}", card.key),
+    ];
+    assert_eq!(crate::card_shown(&card), read.join("\n"));
+    let mut bare = card.clone();
+    (bare.players_online, bare.games_open) = (None, None);
+    (bare.operator, bare.name) = (String::new(), String::from("a\u{1b}[2J"));
+    let shown = crate::card_shown(&bare);
+    assert!(
+        shown.contains("\nplayers  not counted\ngames    not counted\n"),
+        "{shown}"
+    );
+    assert!(
+        !shown.contains("operator") && shown.starts_with("name     a\\u{1b}[2J\n"),
+        "{shown}"
+    );
     let mut client = greeted(&running).await;
     let key = client.server_key().unwrap();
     assert_eq!(card.key, h3_protocol::account::to_hex(&key));

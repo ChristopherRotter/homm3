@@ -333,6 +333,48 @@ fn the_cursor_over_the_view_by_the_host_s_reach() {
 }
 
 #[test]
+fn a_reach_asked_as_a_view_opens_is_shown_from_its_first_frame() {
+    // E24 M8 T8a: the mouse over the map as a view opens (a view opened again, the host's window's
+    // mouse): the reach is asked at 0. Its answer given to the loop would change nothing before 1;
+    // the replay started again with it shows at 0 what a loop started with it shows, as the window's
+    // headless check plays it. The actions given stay, the cues taken are not given again.
+    let mut start = hovering_start(true);
+    start.index = Some(0);
+    start.moves = Some(Vec::new());
+    start.host = Some(Hosted::default());
+    start.pointer = on(5, 4);
+    let tiles = crate::sound::tests::tiles(8, |_, _| 2, |_, _| None);
+    start.sound = Some(crate::sound::tests::sound(tiles));
+    let mut replay = Replay::new(rules(Bugs::Fixed), &start, BTreeMap::new()).unwrap();
+    assert!(!replay.take_cues(0).unwrap().is_empty());
+    replay.give(5, Action::Pointer(on(6, 6)));
+    let (t, stand) = replay.reach_asked().unwrap();
+    assert_eq!(t, 0);
+    let reach = Arc::new(Reach {
+        costs: [((5, 4), 50)].into_iter().collect(),
+        ..Reach::default()
+    });
+    let mut late = replay.clone();
+    late.add_reach(t, stand, &reach);
+    assert_ne!(late.at(0).unwrap().cursor.frame, frame::ATTACK);
+    let host = start.host.get_or_insert_default();
+    host.reaches.push((stand, Arc::clone(&reach)));
+    replay.start_again(rules(Bugs::Fixed), &start).unwrap();
+    assert_eq!(replay.reach_asked(), None);
+    let headless = Loop::start(rules(Bugs::Fixed), &start).unwrap();
+    let shown = replay.at(0).unwrap();
+    assert_eq!(shown.cursor.frame, frame::ATTACK);
+    assert_eq!(shown.cursor, headless.cursor());
+    assert_eq!(shown.drawn, *headless.drawn());
+    assert_eq!(replay.take_cues(0).unwrap(), []);
+    assert_ne!(replay.at(5).unwrap().cursor.frame, frame::ATTACK);
+    // A start no loop begins from changes nothing.
+    (start.live, start.hover) = (false, None);
+    assert!(replay.start_again(rules(Bugs::Fixed), &start).is_err());
+    assert_eq!(replay.at(0).unwrap(), shown);
+}
+
+#[test]
 fn the_cursor_over_a_tile_a_monster_guards_is_the_attack_by_the_host_s_reach() {
     // E24 M5 T11d (the third hand test: no attack beside the Griffins): in play the tiles a
     // monster guards are the host's reach's (the engine's `Moves::guarded`, MCL-Q37 (a)), not
@@ -379,10 +421,10 @@ fn a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s() {
         revealed: vec![vec![at(0, 6)]],
         sighted: Sighted {
             gone: vec![3],
-            owners: vec![(2, 5)],
+            owners: vec![(2, Some(5))],
             pictures: vec![(4, became.clone())],
             words: vec![(4, 20)],
-            heroes: Vec::new(),
+            ..Sighted::default()
         },
         ..east_walk()
     };
@@ -401,7 +443,7 @@ fn a_walk_s_reveal_lays_the_engine_s_objects_over_the_map_s() {
     assert_eq!(h.base([5, 4, 0]).unwrap().object, None);
     assert_eq!(h.base([3, 4, 0]).unwrap().owner, Some(5));
     let drawn = l.drawn();
-    assert!(drawn.gone.contains(&3) && drawn.owners.contains(&(2, 5)));
+    assert!(drawn.gone.contains(&3) && drawn.owners.contains(&(2, Some(5))));
     assert_eq!(*drawn.pictures, [(4, became)]);
     let chest = |h: &Hover| h.base([6, 4, 0]).map(|t| (t.class, t.subclass, t.word));
     assert_eq!(chest(&before), Some((101, 0, Some(0))));
@@ -417,8 +459,7 @@ fn a_hero_a_walk_s_reveal_brings_into_sight_is_drawn_and_hovered() {
     // added twice.
     use crate::live::{Facing, LiveHero};
     use crate::timeline::SeenHero;
-    let mut l = hovering(true, Bugs::Fixed);
-    l.index = Some(0);
+    let mut l = told::standing();
     let red = SeenHero {
         hero: LiveHero {
             at: at(0, 6),

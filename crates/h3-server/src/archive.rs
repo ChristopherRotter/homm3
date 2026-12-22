@@ -7,7 +7,9 @@
 //!
 //! A whole game's replay of a host's custom map has the map beside it (E24 M8 T2c3a,
 //! `whole::host::Store::beside`): `<id>.h3m` beside `<id>.toml`, written before it and dropped with
-//! it; one without its replay (a crash between the two) goes at the load.
+//! it; one without its replay (a crash between the two) goes at the load. The maps of either part
+//! take at most `[limits] replay_maps_bytes` (E24 M8 T9): beyond, the oldest replays lose theirs
+//! and stay, as a shipped map's.
 //!
 //! Provisional: the id (the file's stem: the offer, the game's id and a random suffix, so ids stay
 //! unique across restarts), the page of [`PAGE`], the order.
@@ -29,6 +31,28 @@ pub(crate) const PAGE: usize = 50;
 struct Archived {
     info: ReplayInfo,
     path: PathBuf,
+    /// The bytes of the map beside it; 0 for none.
+    map: u64,
+}
+
+impl Archived {
+    /// The replay `info` at `path`, with what lies beside it.
+    fn at(info: ReplayInfo, path: PathBuf) -> Self {
+        let map = fs::metadata(path.with_extension("h3m")).map_or(0, |m| m.len());
+        Self { info, path, map }
+    }
+
+    /// Removes the map beside it, if there is one.
+    fn drop_map(&mut self) {
+        self.map = 0;
+        let map = self.path.with_extension("h3m");
+        match fs::remove_file(&map) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => {
+                eprintln!("h3-server: replay's map {}: {e}", map.display());
+            }
+            _ => {}
+        }
+    }
 }
 
 /// The archive: the listed replays and the unlisted ones, each oldest first.
@@ -36,7 +60,8 @@ struct Archived {
 pub(crate) struct Archive {
     listed: VecDeque<Archived>,
     closed: VecDeque<Archived>,
-    kept: usize,
+    /// The most replays of each part, and the most bytes of the maps beside them.
+    kept: (usize, u64),
 }
 
 /// Where the replays of game `game` go: the listed ones in `<data>/replays/`, those of a game
@@ -57,7 +82,7 @@ pub(crate) fn write(path: &Path, text: &str) -> io::Result<()> {
 }
 
 /// The replay's info from its file name, `<offer>-game<id>-<random>.toml`.
-fn info(path: &Path) -> Option<ReplayInfo> {
+pub(crate) fn info(path: &Path) -> Option<ReplayInfo> {
     let stem = path
         .extension()
         .is_some_and(|e| e == "toml")
@@ -92,7 +117,7 @@ fn read(dir: &Path) -> VecDeque<Archived> {
         .filter_map(|path| {
             let written = fs::metadata(&path).and_then(|m| m.modified()).ok()?;
             let info = info(&path)?;
-            Some((written, Archived { info, path }))
+            Some((written, Archived::at(info, path)))
         })
         .collect();
     found.sort_by(|(a, x), (b, y)| a.cmp(b).then_with(|| x.info.id.cmp(&y.info.id)));
@@ -100,9 +125,9 @@ fn read(dir: &Path) -> VecDeque<Archived> {
 }
 
 impl Archive {
-    /// The archive the data directory holds, at most `kept` replays in each part (the oldest
-    /// beyond go).
-    pub(crate) fn load(data: &Path, kept: usize) -> Self {
+    /// The archive the data directory holds, at most `kept` replays in each part, with maps of at
+    /// most its bytes beside them (the oldest beyond go).
+    pub(crate) fn load(data: &Path, kept: (usize, u64)) -> Self {
         let mut archive = Self {
             listed: read(&dir(data, true)),
             closed: read(&dir(data, false)),
@@ -120,28 +145,32 @@ impl Archive {
             } else {
                 &mut self.closed
             };
-            part.push_back(Archived { info, path });
+            part.push_back(Archived::at(info, path));
             self.trim();
         }
     }
 
     /// The oldest go, files and all (a host's map beside one too, E24 M8 T2c3a), while a part
-    /// holds more than `kept`.
+    /// holds more than `kept`; then the oldest maps beside its replays, while they are more than
+    /// its bytes (E24 M8 T9).
     fn trim(&mut self) {
+        let (replays, bytes) = self.kept;
         for part in [&mut self.listed, &mut self.closed] {
-            while part.len() > self.kept
-                && let Some(oldest) = part.pop_front()
+            while part.len() > replays
+                && let Some(mut oldest) = part.pop_front()
             {
                 if let Err(e) = fs::remove_file(&oldest.path) {
                     eprintln!("h3-server: replay {}: {e}", oldest.path.display());
                 }
-                let map = oldest.path.with_extension("h3m");
-                match fs::remove_file(&map) {
-                    Err(e) if e.kind() != io::ErrorKind::NotFound => {
-                        eprintln!("h3-server: replay's map {}: {e}", map.display());
-                    }
-                    _ => {}
+                oldest.drop_map();
+            }
+            let mut held: u64 = part.iter().map(|a| a.map).sum();
+            for archived in part.iter_mut().filter(|a| a.map > 0) {
+                if held <= bytes {
+                    break;
                 }
+                held -= archived.map;
+                archived.drop_map();
             }
         }
     }
@@ -164,6 +193,43 @@ impl Archive {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_oldest_replays_lose_their_maps_past_the_bytes_kept_and_stay() {
+        let random = crate::game::os_u64().unwrap();
+        let data = std::env::temp_dir().join(format!("h3-archive-{random:016x}"));
+        let mut archive = Archive::load(&data, (4, 25));
+        // Five closed games' replays; the second's map a shipped one, none beside.
+        let path = |game: u32| dir(&data, false).join(format!("custom-game{game}-ff.toml"));
+        for game in 1..=5 {
+            write(&path(game), "replay").unwrap();
+            if game != 2 {
+                fs::write(path(game).with_extension("h3m"), [0; 10]).unwrap();
+            }
+            archive.add(path(game), false);
+        }
+        // The first went with its map past the fourth replay; the third's map past 25 bytes.
+        let there = |game: u32| {
+            (
+                path(game).exists(),
+                path(game).with_extension("h3m").exists(),
+            )
+        };
+        assert_eq!(
+            [1, 2, 3, 4, 5].map(there),
+            [
+                (false, false),
+                (true, false),
+                (true, false),
+                (true, true),
+                (true, true)
+            ]
+        );
+        // A load under a lower bound takes the oldest map left.
+        drop(Archive::load(&data, (4, 10)));
+        assert_eq!([4, 5].map(there), [(true, false), (true, true)]);
+        fs::remove_dir_all(&data).unwrap();
+    }
 
     #[test]
     fn a_replays_name_gives_its_info() {

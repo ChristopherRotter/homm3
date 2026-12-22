@@ -3,11 +3,12 @@
 //! original lists its `games` folder's `*.gm?` (`scenario_list_build` 0x582B40; never the
 //! original's folder: decision 8).
 //!
-//! - **The folder** (*provisional*, the task's call): `games` in the working directory, beside the
-//!   settings', the keys' and the scores' files ([`GAMES`]; the window's `--games` names another);
-//!   a save's file `<name>.GM<n>` as the original's (`game_save_dialog` 0x418160: `.GM` and the
-//!   count of humans still playing), so the list's rows show the same names. Up to 5 000 files of
-//!   the pattern `*.gm?` (any case), as the original's search, read in the order of their names.
+//! - **The folder**: `games` in the player's folder, beside the settings', the keys' and the
+//!   scores' files, or in the working directory when saves of the client's lie there ([`folder()`];
+//!   the window's `--games` names another); a save's file `<name>.GM<n>` as the original's
+//!   (`game_save_dialog` 0x418160: `.GM` and the count of humans still playing), so the list's rows
+//!   show the same names. Up to 5 000 files of the pattern `*.gm?` (any case), as the original's
+//!   search, read in the order of their names.
 //! - **An entry** ([`entry`]): the map the save's replay names, read from the installation's `Maps`
 //!   as a new game's list reads it (`h3_battle_client::maps::entry`: its header and heroes), the save's file's
 //!   name, its difficulty and its file's last-write time ([`Saved`]); for the hot seat's load (E27
@@ -27,6 +28,7 @@
 //!   (the original's `DeleteFileA` in `games`, 0x58E08B).
 
 use std::fs;
+use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -36,10 +38,39 @@ use h3_map::Limits;
 use h3_sim::adventure::replay::Replay;
 use h3_view::shell::scenario::{self, Begun, Bonus, Entry, Heroes, Record, Saved, Seat, UNLIMITED};
 
+use h3_battle_client::folder;
 use h3_battle_client::maps::MAPS;
+use h3_battle_client::writes;
 
-/// The window's saves' folder in the working directory (*provisional*).
+/// The saves' folder, in the player's folder or in the working directory ([`folder`]).
 pub const GAMES: &str = "games";
+
+/// The window's saves' folder without `--games` (E22 M4): `games` in the working directory when a
+/// save of the client's lies in it, else in the player's folder (`h3_battle_client::folder`).
+/// Another program's `games`, or the original's own in its installation, never counts: a folder of
+/// that name is common where a file of the player's is not.
+///
+/// # Errors
+/// There is no folder of the player's, and the working directory is an installation's.
+pub fn folder() -> Result<PathBuf, String> {
+    let (here, own) = (holds_a_save(Path::new(GAMES)), folder::own);
+    folder::settle(GAMES, here, folder::in_installation, own)
+}
+
+/// Whether a save of the client's lies in `dir`: a listed file ([`listed`]) that begins as one.
+fn holds_a_save(dir: &Path) -> bool {
+    let begins = |path: &Path| {
+        let mut head = [0; crate::save::BEGINS.len()];
+        fs::File::open(path)
+            .and_then(|mut file| file.read_exact(&mut head))
+            .is_ok_and(|()| head == *crate::save::BEGINS.as_bytes())
+    };
+    fs::read_dir(dir).is_ok_and(|files| {
+        files
+            .filter_map(Result::ok)
+            .any(|f| f.file_name().to_str().is_some_and(listed) && begins(&f.path()))
+    })
+}
 
 /// The most files listed (`scenario_list_build` 0x582B40: 5 000).
 pub const MOST: usize = 5_000;
@@ -120,7 +151,7 @@ pub fn delete(dir: &Path, name: &str) -> Result<(), String> {
     if !path.is_file() {
         return Err(format!("{}: not a file", path.display()));
     }
-    fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))
+    writes::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Whether `name` is a save's plain file name in the folder (E27 M5 T4b: Save's write, Delete's):
@@ -184,6 +215,7 @@ fn entry_or_why(
                 name: broken.name.clone(),
                 description: broken.description.clone(),
                 size: 0,
+                levels: 1,
                 difficulty: 0,
                 victory: None,
                 standard: false,
@@ -480,7 +512,7 @@ impl Options {
     /// Parses `--map <file> --difficulty <0..4> [--day <n>] [--player <p>]... [--duration <0..10>]
     /// --name <name> --out <file> [--install <dir>]`: the day 1 by default; each `--player` a hot
     /// seat's ([`Player::parse`], E27 M4 T5b1; none: a single game), the duration unlimited (10)
-    /// by default; the installation `$H3_INSTALL`, then the repository's `original-data/install`.
+    /// by default; the installation as the viewers' (`h3_battle_client::install::default_dir`).
     ///
     /// # Errors
     /// An unknown argument, a flag without its value, a value out of its range, or a flag missing.
@@ -531,17 +563,16 @@ impl Options {
             }
         }
         let missing = |flag: &str| format!("save: {flag} is needed");
-        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         Ok(Self {
             map: map.ok_or_else(|| missing("--map"))?,
             difficulty: difficulty.ok_or_else(|| missing("--difficulty"))?,
             day,
             seated,
             name: name.ok_or_else(|| missing("--name"))?,
-            out: out.ok_or_else(|| missing("--out"))?,
+            out: writes::settled(out.ok_or_else(|| missing("--out"))?)?,
             install: install
                 .or(env)
-                .unwrap_or_else(|| manifest.join("../../../original-data/install")),
+                .unwrap_or_else(h3_battle_client::install::default_dir),
         })
     }
 }

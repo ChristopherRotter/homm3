@@ -21,7 +21,13 @@ pub(super) const SECOND: HeroId = HeroId::new(2);
 /// The rules with seven army slots, `t:band` (a ring), `t:pair` (a combination of the ring and
 /// the band, worn as a ring) and `t:tactics` (Tactics 1 to 3).
 pub(super) fn manage_rules() -> GameRuleset {
+    manage_rules_with(&[])
+}
+
+/// [`manage_rules`] with the flags `quirks` on.
+pub(super) fn manage_rules_with(quirks: &[&str]) -> GameRuleset {
     let mut pack = core_pack(false);
+    pack.profiles[0].quirks = quirks.iter().map(|&quirk| (quirk.into(), true)).collect();
     pack.artifacts.push(artifact("t:band", "t:ring_slot"));
     pack.artifacts.push(ArtifactDef {
         parts: vec![key("t:ring"), key("t:band")],

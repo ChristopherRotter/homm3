@@ -55,6 +55,10 @@ const COLOURS: usize = 8;
 /// The handicaps (the record's: 0 none, 1 mild, 2 severe).
 const HANDICAPS: u8 = 3;
 
+/// What every save's file begins with, whatever the version: a save told from another program's
+/// `*.gm?` (`crate::saves`).
+pub(crate) const BEGINS: &str = "# A saved game of the h3-view shell";
+
 /// The comment a save's file begins with (the program's name of M4 T3b, kept when the shell moved
 /// to `h3-client`: a save's bytes do not change with a crate's name).
 const HEADER: &str = "# A saved game of the h3-view shell (E27 M4 T3b): the engine's adventure replay\n\
@@ -374,7 +378,7 @@ pub struct Unwritten {
 /// The save's writer's, or the file does not write ([`Unwritten::no_room`] when the drive is
 /// full).
 pub fn write_save(path: &Path, save: &Save) -> Result<(), Unwritten> {
-    write_save_by(path, save, h3_battle_client::window::write_whole)
+    write_save_by(path, save, h3_battle_client::writes::write_whole)
 }
 
 /// [`write_save`] with the file written by `write` (E27 M5 T7, B7: a test's want of room;

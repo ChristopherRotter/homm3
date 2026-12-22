@@ -279,7 +279,8 @@ pub(super) fn stock_draw(
 /// dialog's stock is. The stock is its place's: a Black Market's own with its sold entries, the
 /// Artifact Merchants' at a town (TWN-MKT-004). Resolved at each answer and view, never kept.
 /// Since E09 T89b2 (TWN-MKT-006; the town epic's design note §165) the [`Trader`] whose lots,
-/// gains and prices it gives: a map market's the human's, a town's the game's to pick.
+/// gains and prices it gives: the game's to pick at a town and, since E12 T41, at a Black Market
+/// (ADV-MKT-007, `ADV-QUIRK-92`); the human's at any other map market.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MarketWindow<'p> {
     /// The visit: the window's hero and its place.
@@ -315,8 +316,8 @@ impl MarketWindow<'_> {
 impl AdventureState {
     /// The window of `visit` to a market on the map (ADV-MKT-001; E08 T133a2, since E09 T58a1 a
     /// window of its own): its kind's screens and count, its hero on the map, the human's
-    /// [`Trader`] for every player (E09 T89b2: the original computer's Black Market price and a
-    /// Trading Post's lot are the adventure lane's call, the town epic's design note §165). Refused with
+    /// [`Trader`] (E09 T89b2; at a Black Market the game puts the original computer's in its place
+    /// for a player not human, E12 T41, `ADV-QUIRK-92`). Refused with
     /// [`MarketError::Visit`] for a hero that is not on the map, an object that is not a market,
     /// and a town's place (the game resolves a town's window).
     pub fn market_window<'p>(

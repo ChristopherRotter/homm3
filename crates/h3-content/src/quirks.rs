@@ -182,6 +182,8 @@ pub const REGISTRY: QuirkRegistry = QuirkRegistry::new(&[
     "quirk.adventure.disguise_to_allies",
     "quirk.adventure.door_onto_own_tile",
     "quirk.adventure.world_view_hero_hides_object",
+    "quirk.adventure.computer_moves_into_the_fog",
+    "quirk.adventure.computer_takes_from_allies",
 ]);
 
 /// Q-0003: creatures of a side without a hero never get lucky strikes (BAT-LCK-002).
@@ -784,6 +786,28 @@ pub const DOOR_ONTO_OWN_TILE: QuirkFlag = QuirkFlag(92);
 /// from E12 T35 (ADV-INF-010, ADV-INF-011).
 pub const WORLD_VIEW_HERO_HIDES_OBJECT: QuirkFlag = QuirkFlag(93);
 
+/// ADV-QUIRK-89 (A-74, E12 decision 82, the user at ADV-Q76; design note `E12-design.md` §55): the
+/// original's fog lives in a computer's search alone (`pathfinder_fog_test` 0x4B25D4): the step
+/// itself (`ai_hero_step` 0x42FC50, `hero_move_step` 0x4805E0, `hero_step_allowed` 0x481BE0) tests
+/// no explored bit, so a computer's hero walks or lands on an unexplored tile where a human's
+/// stops. On: the `MoveHero` of a player whose seat is no human's (`Seat::human`, the server's own
+/// mark, never a payload) is checked as if every tile were explored; neither the listing nor the
+/// reachable tiles offer such a move. Off: refused as a human's. Class `fix-optional` (fairness, a
+/// computer-only ability); registered by E12 T37 (`shared/`), read by the move from E12 T38
+/// (ADV-MOV-015).
+pub const COMPUTER_MOVES_INTO_THE_FOG: QuirkFlag = QuirkFlag(94);
+
+/// ADV-QUIRK-90 (A-79, E12 decision 85; design note `E12-design.md` §62): the original's
+/// `visit_hero` 0x4A2800 tests the team alone and runs a computer visitor's exchange
+/// (`ai_meeting` 0x525DC0) with an ally's hero as with its own, a human ally's too, where a
+/// human's exchange with an ally takes gifts only (GAM-TEM-003, D-82). On: while a meeting is
+/// open, for a visitor's owner whose seat is no human's (`GameState::human`), the ally's hero
+/// counts as its own for the army commands and the artifact moves; a hero's last stack never
+/// leaves it. Off: gifts only, for every player. Class `fix-optional` (fairness, a computer-only
+/// ability); registered by E12 T37 (`shared/`), read by the exchange from E12 T41 (ADV-GAR-003,
+/// GAM-TEM-003).
+pub const COMPUTER_TAKES_FROM_ALLIES: QuirkFlag = QuirkFlag(95);
+
 /// The prefix of the flags of data quirks: a gated override names one of them (`fixes`), and
 /// rule code never reads them (ADR-0007, amendment E04b T8e).
 pub const DATA_QUIRK_PREFIX: &str = "quirk.content.";
@@ -826,7 +850,7 @@ mod tests {
 
     #[test]
     fn registry_lookup_and_bitset() {
-        assert_eq!(REGISTRY.len(), 94);
+        assert_eq!(REGISTRY.len(), 96);
         assert_eq!(
             [
                 "quirk.adventure.flight_reads_hidden",
@@ -878,6 +902,8 @@ mod tests {
                 "quirk.adventure.disguise_to_allies",
                 "quirk.adventure.door_onto_own_tile",
                 "quirk.adventure.world_view_hero_hides_object",
+                "quirk.adventure.computer_moves_into_the_fog",
+                "quirk.adventure.computer_takes_from_allies",
             ]
             .map(|name| REGISTRY.lookup(name)),
             [
@@ -930,6 +956,8 @@ mod tests {
                 DISGUISE_TO_ALLIES,
                 DOOR_ONTO_OWN_TILE,
                 WORLD_VIEW_HERO_HIDES_OBJECT,
+                COMPUTER_MOVES_INTO_THE_FOG,
+                COMPUTER_TAKES_FROM_ALLIES,
             ]
             .map(Some)
         );
@@ -1133,7 +1161,7 @@ mod tests {
         }
         // The positions stay taken, so the flags after them keep their indices
         // (`registry_lookup_and_bitset`), and the flags that exist are every other position.
-        assert_eq!(REGISTRY.len(), 94);
+        assert_eq!(REGISTRY.len(), 96);
         assert_eq!(
             [
                 REGISTRY.names[9],
@@ -1147,7 +1175,7 @@ mod tests {
             REGISTRY
                 .flags()
                 .map(QuirkFlag::index)
-                .eq((0..94).filter(|i| ![9, 10, 14, 30].contains(i)))
+                .eq((0..96).filter(|i| ![9, 10, 14, 30].contains(i)))
         );
         // A registry without retired flags has them all.
         assert!(TEST.flags().map(QuirkFlag::index).eq(0..2));

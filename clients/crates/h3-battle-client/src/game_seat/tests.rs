@@ -631,6 +631,23 @@ fn a_seat_s_auto_combat_is_played_by_its_host_and_its_question_answered() {
     assert_eq!(host.autos, sent);
     let battles = host.battles();
     assert_eq!(seat.record(), Some(&battles[0].record));
+    // A seat that takes the battle up with the question open (E24 M8 T8a): asked it, its answer goes
+    // to the host; nothing where a request of its own waits.
+    let mut again = Host::sea_monster();
+    let mut late = GameSeat::new(&again.header());
+    again.serve(&mut late);
+    late.ask_again(Question::Offer { price: 100 });
+    late.ask_again(Question::Retreat);
+    assert_eq!(late.question(), Some(Question::Offer { price: 100 }));
+    assert!(late.turn().is_none());
+    late.reply(false).unwrap();
+    late.ask_again(Question::Retreat);
+    assert!(late.question().is_none());
+    let sent = late.take_outgoing();
+    assert!(
+        matches!(sent.last(), Some(ToHost::Answer { ok: false, .. })),
+        "{sent:?}"
+    );
     // A seat over both humans takes none (the original's switch disabled, 0x46BB40).
     let both = GameSeat::both(&host.header(), &host.header_of(OTHER));
     assert!(!both.takes_auto());

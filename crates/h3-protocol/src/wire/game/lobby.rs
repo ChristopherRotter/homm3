@@ -12,6 +12,7 @@ use alloc::vec::Vec;
 use serde::{Deserialize, Serialize};
 
 use super::{MapIdentity, OfferClock};
+use crate::wire::setup::BegunSetup;
 use crate::wire::{GameOption, PackRef, Phase, WireU64};
 
 /// A map a whole game may be created from (`CreateMapGame`): the map, its rules and its seats.
@@ -126,4 +127,7 @@ pub struct MapGameInfo {
     /// its creator's setting, on a server that takes them at all; listed before anyone joins, so
     /// taking a seat agrees to it. A game watched by as many as the server allows refuses more.
     pub spectators: bool,
+    /// The game in setup it was (E24 M8 T9, v152), for its row in the original's list, closed: a
+    /// restart keeps it. None for a game created otherwise.
+    pub setup: Option<BegunSetup>,
 }

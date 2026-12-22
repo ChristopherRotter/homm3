@@ -31,6 +31,7 @@ use h3_map_view::timeline::Rules;
 use h3_render::Bugs;
 
 use crate::files;
+use h3_battle_client::writes;
 
 /// The command's options.
 #[derive(Debug, PartialEq, Eq)]
@@ -433,9 +434,9 @@ pub(crate) fn rendered(options: &Options, over: Option<&mut Over<'_>>) -> Result
     }
     let out = options.out();
     if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(&out, h3_render::png::encode(&screen))
+    writes::write(&out, h3_render::png::encode(&screen))
         .map_err(|e| format!("{}: {e}", out.display()))?;
     Ok(format!("wrote {}", out.display()))
 }
