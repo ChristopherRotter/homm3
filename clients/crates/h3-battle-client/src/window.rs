@@ -102,6 +102,7 @@ use crate::battle::{
 use crate::boxes::Asked;
 use crate::folder;
 use crate::live::Computer;
+use crate::writes;
 
 /// How far past the last change the window looks for the next one before it waits for input
 /// only (a battle that no longer changes).
@@ -385,14 +386,13 @@ fn online_server(args: &[String]) -> Result<crate::online::Server, String> {
 }
 
 /// The table of keys: the user's file (`--keys`, else the player's `keys.toml` if there is one,
-/// [`folder::file`]; its
-/// viewer's table, `[battle]` here, `[shell]` the shell window's since M2's review of E27) over
+/// [`folder::file`]; its viewer's table, `[battle]` here, `[shell]` the shell window's since M2's review of E27) over
 /// the defaults, every key it binds one the adapter knows; and where it came from (E24 M3 T1b, as
 /// the map window's).
 pub fn load_keys<C: h3_ui::keys::Command>(
     path: Option<&Path>,
 ) -> Result<(h3_ui::keys::Keys<C>, String), String> {
-    let own = folder::existing(folder::KEYS);
+    let own = folder::existing(folder::KEYS)?;
     let (keys, from) = match path.or(own.as_deref()) {
         Some(path) => {
             let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -413,7 +413,7 @@ pub fn load_keys<C: h3_ui::keys::Command>(
 /// too (E17 M6 T7b, R4-6); the file the window writes them to (the one named, else the player's);
 /// where they came from, with a line per value the file's reading left out (R4-5).
 fn load_settings(path: Option<&Path>) -> Result<(Settings, PathBuf, String), String> {
-    let own = path.map_or_else(|| folder::file(folder::SETTINGS), |p| Ok(p.to_path_buf()))?;
+    let own = folder::settled(path.map(Path::to_path_buf), folder::SETTINGS)?;
     let read = (path.is_some() || own.is_file()).then_some(own.as_path());
     let text = read
         .map(|p| match fs::read_to_string(p) {
@@ -3028,26 +3028,12 @@ fn toggle_shades(
 fn save_settings(settings: &Settings, files: &SettingsFile<'_>) {
     // The file's other tables kept (E27 M5 T2b1: the system options' `[system]`).
     let file = fs::read_to_string(files.path).ok();
-    if let Err(e) = write_whole(files.path, &settings.write_over(file.as_deref())) {
+    if let Err(e) = writes::write_whole(files.path, &settings.write_over(file.as_deref())) {
         files
             .lines
             .borrow_mut()
             .push(format!("settings: {}: {e}", files.path.display()));
     }
-}
-
-/// Writes `text` to `path` whole or not at all (E17 M6 T7b, R4-5): into a sibling file first
-/// (its name and `.tmp`), renamed over `path`, so that a kill, a crash or a full disk in between
-/// leaves the old file; the sibling removed again when either step fails.
-pub fn write_whole(path: &Path, text: &str) -> std::io::Result<()> {
-    let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(".tmp");
-    let sibling = path.with_file_name(name);
-    fs::write(&sibling, text)
-        .and_then(|()| fs::rename(&sibling, path))
-        .inspect_err(|_| {
-            let _ = fs::remove_file(&sibling);
-        })
 }
 
 /// Where the combat options dialog's settings go (E17 M6 T4a): the file, the sound's library for
@@ -4004,7 +3990,7 @@ pub(crate) mod tests {
         assert!(load_settings(Some(&path)).is_err());
         assert!(load_settings(Some(&dir)).is_err());
         // Written whole: through a sibling renamed over it, none left (R4-5).
-        write_whole(&path, "[battle]\nmusic_volume = 2\n").unwrap();
+        writes::write_whole(&path, "[battle]\nmusic_volume = 2\n").unwrap();
         assert_eq!(load_settings(Some(&path)).unwrap().0.music, 2);
         assert!(!dir.join("settings.toml.tmp").exists());
         fs::remove_dir_all(&dir).unwrap();

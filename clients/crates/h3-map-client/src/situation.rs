@@ -13,6 +13,7 @@ use h3_map::writer::{self, ObjectTemplate};
 use h3_map_view::situation::Situation;
 
 use crate::files;
+use h3_battle_client::writes;
 
 /// The command's options.
 #[derive(Debug, PartialEq, Eq)]
@@ -75,9 +76,9 @@ fn write(options: &Options) -> Result<(), String> {
     };
     let bytes = map_bytes(&situation, &options.install, &templates)?;
     if let Some(dir) = options.out.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    fs::write(&options.out, bytes).map_err(|e| format!("{}: {e}", options.out.display()))
+    writes::write(&options.out, bytes).map_err(|e| format!("{}: {e}", options.out.display()))
 }
 
 /// A situation's map as the writer writes it: the shipped maps its copies name read from

@@ -19,6 +19,7 @@ use serde::Deserialize;
 use h3_battle_client::assets;
 use h3_battle_client::gate::find_ci;
 use h3_battle_client::lods::Lod;
+use h3_battle_client::writes;
 
 /// The tables, one per pack, dependencies first.
 const PACKS: [&str; 3] = ["base", "ab", "sod"];
@@ -422,7 +423,7 @@ fn harvest(options: &Options) -> Result<(), String> {
         &text("SPTRAITS.TXT")?,
     )?;
     let mut gaps = Vec::new();
-    fs::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
+    writes::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
     let mut packs = Vec::new();
     for id in PACKS {
         let path = options.packs.join(id).join("core.toml");
@@ -462,7 +463,7 @@ fn harvest(options: &Options) -> Result<(), String> {
         let id = &pack.pack.id;
         let table = write_table(pack, &h, &defined, (&mut hero_type, &mut town), &mut gaps)?;
         let out = options.out.join(format!("{id}.toml"));
-        fs::write(&out, table).map_err(|e| format!("{}: {e}", out.display()))?;
+        writes::write(&out, table).map_err(|e| format!("{}: {e}", out.display()))?;
         println!("harvest: {}", out.display());
     }
     for gap in &gaps {

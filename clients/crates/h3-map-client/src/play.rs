@@ -83,6 +83,7 @@ use crate::host::Host as GameHost;
 use crate::hot_seat::{self, HotSeat, Left, Seats};
 use crate::paint::Seated;
 use crate::window::{self, Ended, Host, KeptMessage, Refusal, Source};
+use h3_battle_client::writes;
 use h3_map_view::clock::{ChatLine, Line, Said};
 use h3_map_view::timeline::Typed;
 
@@ -1868,9 +1869,9 @@ impl Options {
                         .ok_or_else(|| format!("play: bad duration `{v}` (0 to 10)"))?;
                 }
                 "--turns" => turns = Some(small(&value()?)?),
-                "--records" => records = Some(PathBuf::from(value()?)),
+                "--records" => records = Some(writes::settled(PathBuf::from(value()?))?),
                 "--script" => script = Some(PathBuf::from(value()?)),
-                "--replay" => replay = Some(PathBuf::from(value()?)),
+                "--replay" => replay = Some(writes::settled(PathBuf::from(value()?))?),
                 "--cues" => cues = Some(PathBuf::from(value()?)),
                 "--keys" => keys = Some(PathBuf::from(value()?)),
                 "--scale" => scale = Some(small(&value()?)?.clamp(1, 16)),
@@ -2353,7 +2354,7 @@ pub(crate) fn in_turn<H: GameHost>(hot: &Seats<H>) -> String {
 pub fn write_replay(hot: &HotSeat<'_>, game: &Game, file: &Path) -> Result<String, String> {
     let replay = hot.replay(game)?;
     let text = h3_files::adventure::replay_to_toml(&replay).map_err(|e| e.to_string())?;
-    fs::write(file, text).map_err(|e| format!("{}: {e}", file.display()))?;
+    writes::write(file, text).map_err(|e| format!("{}: {e}", file.display()))?;
     Ok(format!(
         "replay: {} ({} commands, day {}, final hash {:#018x})",
         file.display(),
@@ -2371,7 +2372,7 @@ pub fn write_replay(hot: &HotSeat<'_>, game: &Game, file: &Path) -> Result<Strin
 /// # Errors
 /// The folder or a file cannot be written.
 pub fn write_records(hot: &HotSeat<'_>, map: &Path, dir: &Path) -> Result<Vec<String>, String> {
-    fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let stem = map
         .file_stem()
         .map_or_else(|| "game".into(), |s| s.to_string_lossy().into_owned());
@@ -2382,7 +2383,7 @@ pub fn write_records(hot: &HotSeat<'_>, map: &Path, dir: &Path) -> Result<Vec<St
             .record(seat.player)
             .ok_or_else(|| format!("no record of player {k}"))?;
         let file = dir.join(format!("{stem}.player-{k}.jsonl"));
-        fs::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))?;
+        writes::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))?;
         lines.push(format!(
             "the record of colour {}: {}",
             seat.colour,

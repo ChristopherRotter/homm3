@@ -269,6 +269,8 @@ mod linux {
     use std::path::{Path, PathBuf};
     use std::process::{Command, Stdio};
 
+    use h3_battle_client::writes;
+
     use super::desktop;
 
     /// The user's folders the registration is written to.
@@ -371,7 +373,7 @@ mod linux {
             Some(false) => return Err(format!("{}: not this program's, left", file.display())),
             Some(true) => {}
         }
-        fs::remove_file(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+        writes::remove_file(&file).map_err(|e| format!("{}: {e}", file.display()))?;
         let mut lines = vec![format!("{} removed", file.display())];
         // Where `xdg-mime default` wrote its name, the older place too.
         for list in [

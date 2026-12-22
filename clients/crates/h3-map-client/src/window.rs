@@ -96,6 +96,7 @@ use crate::thieves_play;
 use crate::town_play;
 use crate::town_screen::Kit;
 use crate::university_play;
+use h3_battle_client::writes;
 
 /// How far past a change the window looks for the next one before it waits for input only.
 const LOOK_AHEAD_MS: u32 = 600_000;
@@ -1449,7 +1450,7 @@ pub fn run(options: &Options) -> ExitCode {
 /// `h3_battle_client::folder`; its `[map]` table) over the defaults, every key it binds one the
 /// adapter knows; and where it came from.
 fn load_keys(path: Option<&Path>) -> Result<(Keys, String), String> {
-    let own = folder::existing(folder::KEYS);
+    let own = folder::existing(folder::KEYS)?;
     let (keys, from) = match path.or(own.as_deref()) {
         Some(path) => {
             let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -1967,7 +1968,7 @@ pub(crate) fn window(
     // A record's battles (E24 M4 T5b1, design §5.20): hosted where the map hands each over.
     let mut battles = match &options.record {
         Some((path, _, packs)) => {
-            let own = folder::existing(folder::KEYS);
+            let own = folder::existing(folder::KEYS)?;
             let keys = options.keys.as_deref().or(own.as_deref());
             Some(Battles::read(path, packs, &options.install, keys)?)
         }
@@ -1977,7 +1978,7 @@ pub(crate) fn window(
     // session's seat, with the game's packs (play's rules', `h3_battle_client::maps::rules`).
     let mut live_battles = match &session {
         Some(_) => {
-            let own = folder::existing(folder::KEYS);
+            let own = folder::existing(folder::KEYS)?;
             let keys = options.keys.as_deref().or(own.as_deref());
             let packs = h3_battle_client::assets::packs_dir();
             Some(Battles::live(&packs, &options.install, keys)?)
@@ -5359,7 +5360,7 @@ pub(crate) fn window(
     if let Some(path) = &options.cues {
         let mut text = cue_lines.join("\n");
         text.push('\n');
-        fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+        writes::write(path, text).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     drop(own_window);
     let [scrolls, steps, moves, clicks, hotkeys] = given;
