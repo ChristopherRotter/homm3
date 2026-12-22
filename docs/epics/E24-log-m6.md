@@ -2497,10 +2497,13 @@ original, or a stub, or a question for a slip of its own); beside two other part
   view everywhere it shows; Scuttle Boat's pointer in play (15, MCL-Q290 (b)). Entry 13: a table, no
   difference a player can meet.
 - **Recorded:** five casts with the sound on, ten book screens of the page turns, two sequences of the
-  popups, each twice and exact against ours in every frame. @RECORDED@ The sound runs showed three faults the
+  popups, each twice and exact against ours in every frame. The sound runs showed three faults the
   silent ones hide (§6.58) and one of the comparisons' cursor; the popups that a hero's stacks out of Visions'
   reach take the short size words, not a monster's.
-- **Played** in the window, headless: @PLAYED@
+- **Played** in the window, headless: `popup.window.txt` (new: the popups before and after Visions and
+  Disguise are cast, 12 of its report), `world.window.txt` with V (16), `book.window.txt` with the clips and
+  one stopped by Escape (9), `book-casts.window.txt` silent and with `--sound`, `book-targets.window.txt`
+  with `--sound` (the same final hash with the waits as without).
 - **Told:** the client lane (the battle's book's page turns). **Asked:** MCL-Q289 (does the user's Windows
   wait for a spell's sound), MCL-Q291 (an own hero's Disguise shown to its owner).
 - **Stubbed:** `MCL-STUB-145` (whether a hero can still move after a jump: the engine and the wire),
@@ -2509,5 +2512,5 @@ original, or a stub, or a question for a slip of its own); beside two other part
   look over the view one move at a time; `book` a running clip (`animated`, `wait:`); `h3play.py --sound`.
 - **Sounds:** the casts' rows (`timeline/sounding.rs`), the ocean's loop at the lift compared; no `missing`
   row (`exe.py sounds --check`: 156 sites).
-- **Checks:** `ci-clients` @CI@; `exe.py check` and `cited`, `test_h3map.py`, `test_h3play.py`.
+- **Checks:** `ci-clients` green on c776b770d (run 51171994603: tests, clippy, 100 % coverage); `exe.py check` and `cited`, `test_h3map.py`, `test_h3play.py`.
 - **Left:** nothing of these entries but the three stubs and the two questions.

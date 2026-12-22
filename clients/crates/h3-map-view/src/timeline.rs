@@ -130,9 +130,9 @@
 //! Since T5e (design-m6 §6.27) Dimension Door's and Scuttle Boat's target dialogs, since T5e part
 //! B (design-m6 §6.28) Town Portal's town list from Advanced (`h3_ui::town_gate`: a town chosen
 //! and OK'd lands as below Advanced, the Cancel shows nothing and costs nothing).
-//! *Not built:* the book's own screens and inputs, the wait for the spell's sound with sound on
-//! (the original's ends the cast after it), the cast in the window (live: the button does nothing;
-//! play's book since E24 M6 T5c2).
+//! Since E24 M6 T9 (design-m6 §6.58) the wait for the spell's sound (`sounding`), the key V and a
+//! right press's popups (`popups`). *Not built:* the book's own screens and inputs in a recording
+//! (play's book since E24 M6 T5c2).
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, VecDeque};
@@ -339,8 +339,8 @@ pub enum Action {
     /// queue (`input_key_message` 0x4EC0E0, kind 2) that does nothing on the map.
     Up,
     /// The right button pressed (E24 M3 T7b1, the review's F4-5): a message in the input queue
-    /// (kind 0x20) that ends a path's walk (0x407FB1); nothing else on the map in M3 (the
-    /// original's right click shows a help text while held: M4's).
+    /// (kind 0x20) that ends a path's walk (0x407FB1); on the map the popup of what lies under the
+    /// mouse, held until its release (E24 M6 T9, `popups`).
     RightPress,
     /// The right button released (kind 0x40): a message in the input queue; a button the mouse
     /// holds down takes it as the left one's release (`def_button_message` 0x456338: its command

@@ -11,8 +11,11 @@
 wait 3
 key Return
 wait 3
+# the Elementalist in the hero list's second slot
+click 641 260
+wait 1
 shot start
-rdown 112 112
+rdown 176 272
 wait 0.7
 shot one
 move 300 420
@@ -21,10 +24,10 @@ shot one-held
 rup
 wait 0.7
 shot one-gone
-rdown 496 432
+rdown 368 368
 wait 0.7
 shot many
-click 496 432
+click 368 368
 wait 0.7
 shot many-gone
 rup
@@ -44,7 +47,7 @@ wait 0.7
 shot selected
 rup
 wait 0.5
-rdown 240 336
+rdown 304 336
 wait 0.7
 shot ground
 rup
@@ -57,22 +60,22 @@ wait 2
 shot cast
 key Return
 wait 3
-rdown 112 112
+rdown 176 272
 wait 0.7
 shot one-visions
 rup
 wait 0.5
-rdown 432 112
+rdown 432 304
 wait 0.7
 shot five-visions
 rup
 wait 0.5
-rdown 496 432
+rdown 368 368
 wait 0.7
 shot many-visions
 rup
 wait 0.5
-rdown 112 432
+rdown 240 368
 wait 0.7
 shot thirty-visions
 rup
@@ -92,5 +95,16 @@ wait 0.7
 shot selected-disguise
 rup
 wait 1
-expect the popup of Monster
-expect the popup of Hero
+quit
+expect the popup of Monster { tile: [8, 14, 0], creature: 0, count: 1 } at the cell [5, 8] shown
+expect the popup of Monster { tile: [14, 17, 0], creature: 139, count: 1000 } at the cell [11, 11] shown
+expect the popup of Hero(1) at the cell [6, 5] shown
+expect the popup of Hero(0) at the cell [12, 6] shown
+expect at the cell [9, 8] shown
+expect spell 2 cast
+expect the popup of Monster { tile: [8, 14, 0], creature: 0, count: 1 } at the cell [5, 8] shown
+expect the popup of Monster { tile: [16, 15, 0], creature: 0, count: 5 } at the cell [13, 9] shown
+expect the popup of Monster { tile: [10, 17, 0], creature: 139, count: 20 } at the cell [7, 11] shown
+expect the popup of Hero(1) at the cell [6, 5] shown
+expect spell 4 cast
+expect at the cell [9, 8] shown

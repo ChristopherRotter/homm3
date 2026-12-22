@@ -1894,7 +1894,10 @@ before has none); a target dialog on top at the book's close gives the `spell`
 not the spell's), and `Mem.message_box` leaves a target dialog out (`h3mem.TARGET_VTABLES`: an
 800 x 600 dialog of one area, no box). A situation's hero may carry `doors`, its Dimension Doors
 cast today (i8 +0x10D, `h3mem.DOORS_CAST`, written with the lists' writes: nothing draws it, so
-it needs no selection; GENRLTXT 339 at the mastery's count). Scuttle Boat's draw at a chance of
+it needs no selection; GENRLTXT 339 at the mastery's count); since E24 M6 T9 (design-m6 §6.58)
+likewise `disguise` and `visions`, the day's levels (i32 +0x10E, +0x129; 0 to 3): what a right press on
+the map shows (`rpress`, held to `rrelease`), kept as a `[[popup]]` table of the live part
+(`h3map.popup_toml`). Scuttle Boat's draw at a chance of
 50 likewise by the `seed` (1 passes, 7 fails, the click at 600 and 400). Since T5e part B
 (design-m6 §6.28: Town Portal's town list from Advanced, `town_gate_dialog_create` 0x5C1AB0) the
 table has `gate` when the list opened during the cast: its towns as it opened (`Mem.town_gate`'s

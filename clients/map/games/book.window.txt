@@ -3,7 +3,7 @@
 # map with `h3-map-view situation map/book/book-poor.toml --out <m>.h3m`, gzip it (`gzip -c`), then
 # `h3play.py run clients/map/games/book.window.txt --map <m>.gz --drawn-cursor` (the book's cursor
 # drawn into the frames read back). Since E24 M6 T9 (design-m6 §6.58) every turn plays its clip, 0.6 s
-# (the option Animate SpellBook on, as a first run's), which a click stops once here. C opens the cast button's book over the map (the adventure
+# (the option Animate SpellBook on, as a first run's), which Escape stops once here. C opens the cast button's book over the map (the adventure
 # bookmark, all schools, page 0); a place's hover (Fly's hint), the fire tab, all schools again;
 # Dimension Door's press over the 10 points: GENRLTXT 207's box, Enter its OK; C the combat
 # bookmark, Right its second page, A the adventure bookmark again; Summon Boat's press (8 points):
@@ -50,10 +50,13 @@ shot combat
 key Right
 wait 1
 shot page
-# A, its clip stopped by a click, which is the clip's (Dimension Door's place under it: no cast)
+# A; the fire tab, then all schools, its clip stopped by Escape, which is the clip's (the book stays)
 key a
-wait 0.1
-click 246 315
+wait 1
+click 654 228
+wait 1
+click 654 352
+key Escape
 wait 0.5
 shot stopped
 # Summon Boat: the book closed on it, refused (no water), its box's OK by Enter

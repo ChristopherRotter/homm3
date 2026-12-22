@@ -13,20 +13,20 @@ view = [3, 6, 0]
 
 [[objects]]
 def = "AvWPike.def"
-at = [6, 9]
+at = [8, 14]
 monster = { count = 1, disposition = 0 }
 
 [[objects]]
 def = "AvWPike.def"
-at = [16, 9]
+at = [16, 15]
 monster = { count = 5, disposition = 0 }
 
 [[objects]]
 def = "AVWpeas.def"
-at = [18, 19]
+at = [14, 17]
 monster = { count = 1200, disposition = 4, never_flees = true }
 
 [[objects]]
 def = "AVWpeas.def"
-at = [6, 19]
+at = [10, 17]
 monster = { count = 30, disposition = 3 }

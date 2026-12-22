@@ -4844,6 +4844,9 @@ clips of `Video.vid` (592 × 544, nine frames of 66.66 ms, no sound) at (13, 14)
   (`Turning`), for the cast button's and the hero screen's book alike. Play reads the two clips once
   (`crate::page_turn`, `Session::read_page_turns`) from the installation's `Video.vid` and gives them while
   the host's setting is on; without the host's settings (`h3-map-view play`) they play.
+- **Recorded** (`clients/map/book/set.toml`'s ten `turn-*`, each twice, no pixel differing): before the first
+  frame, three frames and the end of the combat bookmark's clip, a tab's middle and end, the previous page's,
+  and a clip stopped by a press and by a key.
 
 **After a jump, whether the hero may still move (entry 15).** `hero_can_move` 0x4E5F30: the points left at
 least `cheapest_step_from` 0x4B1880 (the straight step from the hero's tile priced against itself: its
@@ -4908,7 +4911,11 @@ the monsters' and the heroes' popups, on any player's turn.
   the map stands still with the mouse hidden until the answer came.
 - **In a network game** the original closes the popup at another machine's message (0x602AE5 to 0x602B17);
   play closes it on another player's turn at a message the session kept (`Hosted::kept`), as every box.
-@POPUPS@
+- **Recorded** (`popup-map`, `popup-visions`, each twice, every frame exact): one Pikeman as "a few" with the
+  plural, held while the mouse moves away; 1200 Peasants ended by a left press; Blue's hero with the short
+  size words (form 0 of `creature_quantity_word`, `map.popup.word.<n>`: not a monster's); an own hero under
+  Advanced Disguise; the selected hero at the middle. Under Visions the four answers (join, join for 300,
+  fight, flee) and Blue's hero whole. At the popup's end the mouse is looked at again where it is.
 
 **Sounds:** the casts' own, their rows set (`docs/exe/sounds.toml`), the ocean's loop started again by the
 lift as the book opens (`hero_select` 0x4180FF: compared since T9); the page turns, V and the popups none.
