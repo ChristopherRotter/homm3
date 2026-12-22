@@ -14,6 +14,7 @@ use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::{Rng, StreamId};
 
 mod gains;
+mod ways;
 
 use super::*;
 use crate::computer::left::Left;
@@ -30,7 +31,7 @@ const HERO: HeroId = HeroId::new(0);
 /// A place reached from a place.
 const STEP: u32 = REACHED | PLACE | FROM_PLACE;
 
-fn p(x: u16, y: u16) -> Pos {
+const fn p(x: u16, y: u16) -> Pos {
     Pos::new(x, y, 0)
 }
 
@@ -92,6 +93,7 @@ fn turn() -> Turn {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
         held: Vec::new(),
     }
 }
@@ -3372,8 +3374,8 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
         ..turn()
     })
     .encode();
-    // From the end, past the marks' two counts, the gate-left towns' count and the turn's end's
-    // artifacts' count (16) and the walk's artifacts' tag (1): the plans' count (4), the fold's tag
+    // From the end, past the marks' two counts, the gate-left towns' count, the came-out tiles'
+    // count and the turn's end's artifacts' count (20) and the walk's artifacts' tag (1): the plans' count (4), the fold's tag
     // (5), the errand's tag (6), the phase
     // (7), the marks (15), the reveal's tag (27), the score (4), the must-go (32), near (33), the
     // cost and value (8), the destination's tag (42), the budget (4), the first step's flag (47);
@@ -3393,7 +3395,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     ];
     for (bytes, back, value) in edits {
         let mut edited = bytes.to_vec();
-        let at = edited.len() - back - 17;
+        let at = edited.len() - back - 21;
         edited[at] = value;
         assert_eq!(Memory::decode(&edited), malformed, "{back}");
     }

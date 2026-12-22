@@ -76,7 +76,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   never the town state per ask. **A free jump** (the fixed side: the engine's Castle Gate costs no
   points without AI-QUIRK-1, priced 0 by the search) can repeat without end: the walk records the
   town it leaves (`Turn::gated`, E31 T6g, AI-Q93) and the hero's `Gates::of` reads it closed for
-  the turn (`Gates::closing`); a new free move (a jump, a teleporter) needs the same bound. The
+  the turn (`Gates::closing`); a new free move (a jump) needs the same bound. **A teleporter with
+  one exit** has it since AI-Q102 (CPU-PLN-012, `plan/ways.rs`): the walk keeps the tiles its hero
+  came out at (`Turn::crossed`), and one at both of whose ends it came out is closed in its searches
+  (`SearchAsks::teleporter_closed`): a value that reads the hero's own tile (the caster's ground)
+  sent it through a gate 581 times in a turn. A teleporter with several exits stays open: its
+  re-rolls (Hold the middle) end with the points alone. The
   threat searches' asks are no longer `NoAsks`, whose constant
   `None` let the compiler drop the search's team test before the ask: that test now costs about
   47 M Ir on `computer-turns-towns-36` (+0.2 %), on any map. A gate's marks live in the cells only:

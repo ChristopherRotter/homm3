@@ -55,8 +55,9 @@ use super::grail;
 use super::left::Left;
 use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_pos, write_pos};
 use super::objects::{self, Class};
-use super::plan::{self, Candidate, Walking, around, entrance, spell_of};
+use super::plan::{self, Candidate, Walking, around, entrance, spell_of, ways};
 use super::shop::ahead;
+use super::slips;
 use super::start;
 use super::turn::{owner, planning};
 use super::vision;
@@ -407,7 +408,14 @@ impl Walk {
                     visit(ctx, hero, self.path[end].pos, before);
                     Next::End
                 }
-                Phase::Over => Next::End,
+                Phase::Over => {
+                    // After a visit here (`begin`) the path's first node is its exit planned.
+                    let exit = self.path.first();
+                    if let Some(from) = exit.and_then(|exit| ways::exit(ctx.state, exit.pos)) {
+                        came_through(ctx, hero, from);
+                    }
+                    Next::End
+                }
                 Phase::Dig => self.dig(ctx, hero),
                 Phase::Dug => {
                     // `hero_dig` 0x40EC90 at 0x40F153: every colour not defeated refreshes its
@@ -824,6 +832,7 @@ impl Walk {
                     self.phase = Phase::Visited(end, before);
                     return Next::Visit(town);
                 }
+                came_through(ctx, hero, self.path[end].pos);
                 visit(ctx, hero, self.path[end].pos, before);
                 return Next::End;
             }
@@ -1171,6 +1180,19 @@ fn visit_here(ctx: &mut Ctx<'_>, hero: HeroId, tile: Pos, before: u32) {
         ctx.plans.set(hero, None);
     }
     ctx.turn.visited(hero, before);
+}
+
+/// `hero` after its visit of the tile `from` (CPU-PLN-012; AI-Q102): on the one exit of the
+/// teleporter there, it came through, which the turn keeps, so that its plans go through it and
+/// back once; still on `from` (a hero met or fought on the exit), it did not. Nothing in the
+/// faithful variant with AI-QUIRK-1: the original's computer goes back and forth, a point each
+/// time (CPU-WLK-011).
+// rule: CPU-PLN-012
+fn came_through(ctx: &mut Ctx<'_>, hero: &HeroOnMap, from: Pos) {
+    let kept = !(ctx.original() && slips(ctx.rules));
+    if kept && ways::exit(ctx.state, from) == Some(hero.pos) {
+        ctx.turn.came_out(hero.id, hero.pos);
+    }
 }
 
 /// The step's visit (`ai_hero_step` 0x42FC50 at 0x42FE61..0x42FEB7; CPU-WLK-003): `hero_visit_here`

@@ -30,6 +30,7 @@ use super::super::towns::GRAIL;
 use super::super::walk;
 use super::danger::Danger;
 use super::gates::Gates;
+use super::ways;
 use super::{Candidate, Planner, entrance};
 use crate::conditions::Goal;
 use crate::{GameRuleset, GameState};
@@ -389,7 +390,8 @@ pub(in super::super) fn summons(
 /// 1, pathfinders of their own) no danger, and no fight answer asked; each the turn's boat marks
 /// with `ai_boat_purchase_cost` 0x431160's change of the key (`walk::purchase`, CPU-WLK-007) and
 /// the Quest Guards as the hero meets them (`quests::guard`, asked from mode 4 only; E12 T18a);
-/// the Castle Gate's answers ([`Gates::of`], read at the search's first ask; E31 T6c2a).
+/// the Castle Gate's answers ([`Gates::of`], read at the search's first ask; E31 T6c2a) and the
+/// teleporters closed to the hero ([`ways::closed`]; AI-Q102).
 pub(super) struct Asks<'p, 'a> {
     pub(super) planner: &'p Planner<'a>,
     pub(super) asking: Asking<'p, 'a>,
@@ -458,6 +460,12 @@ impl SearchAsks for Asks<'_, '_> {
     // rule: CPU-PLN-010
     fn gate_purse(&self) -> GatePurse {
         self.gates().purse(self.asking.asked)
+    }
+
+    // rule: CPU-PLN-012
+    fn teleporter_closed(&self, pos: Pos) -> bool {
+        let planner = self.planner;
+        ways::closed(planner.state, planner.crossed, planner.on_map().id, pos)
     }
 
     /// The planning hero while it is lifted off its tile ([`Planner::shown`]): the original's

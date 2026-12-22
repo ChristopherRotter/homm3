@@ -77,8 +77,10 @@ use super::walk::Walk;
 /// met) without its object index; v23 (E31 T7c, T7d): the record's
 /// fight factors' draws, stocks seen and what the week's visits left (after the towns' counts), the
 /// selection shown on its tile (tag 2), the walk's artifacts held before a move and the turn's end's
-/// of every hero with its experience, the steps' assembly (tag 22), the errands' purchase preparation (tag 10).
-pub const MEMORY_ENCODING_VERSION: u32 = 23;
+/// of every hero with its experience, the steps' assembly (tag 22), the errands' purchase preparation (tag 10);
+/// v24 (E31, AI-Q102): the tiles the turn's heroes came out at from a teleporter with one exit
+/// (after the towns left by a Castle Gate: the count, each hero u16 and tile in ascending order).
+pub const MEMORY_ENCODING_VERSION: u32 = 24;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not
@@ -200,6 +202,11 @@ pub(super) struct Turn {
     /// closed in the hero's planning's gate answers for the rest of the turn
     /// (`plan::gates::Gates::closing`), so that its jumps end.
     pub(super) gated: Vec<(HeroId, TownId)>,
+    /// The tiles each hero came out at this turn from a teleporter with one exit
+    /// (`plan::ways::exit`; AI-Q102), by hero and tile in ascending order: at both ends of one,
+    /// the way is closed in the hero's searches for the rest of the turn (`plan::ways::closed`).
+    /// Kept for the fair variant and, without AI-QUIRK-1, for the faithful one.
+    pub(super) crossed: Vec<(HeroId, Pos)>,
     /// The experience and the artifacts of the player's heroes at the turn's end, by hero in
     /// ascending order, until its next turn's start builds what the battles between completed
     /// (CPU-ART-015): none but after a turn's end.
@@ -328,6 +335,13 @@ impl Turn {
         let _ = (self.gated)
             .binary_search(&(hero, town))
             .map_err(|at| self.gated.insert(at, (hero, town)));
+    }
+
+    /// `hero` came out at `exit` from the teleporter whose one exit it is ([`Self::crossed`]).
+    pub(super) fn came_out(&mut self, hero: HeroId, exit: Pos) {
+        let _ = (self.crossed)
+            .binary_search(&(hero, exit))
+            .map_err(|at| self.crossed.insert(at, (hero, exit)));
     }
 
     /// The selection when it is `hero`'s.
@@ -526,8 +540,10 @@ impl Memory {
     /// errand, `Errand::encode`), the reach fold (u8 0 none, else 1 and the fold,
     /// `Fold::encode`) and the kept marks (CPU-TWN-011: today's, then the next day's, each its
     /// length u32 and the towns' ids u16 in ascending order), the towns left by a free gate jump
-    /// (their number u32, each hero u16 and town u16) and the heroes' artifacts at the turn's end
-    /// (their number u32, each hero's id u16 in ascending order, its experience u32 and its
+    /// (their number u32, each hero u16 and town u16), the tiles its heroes came out at from a
+    /// teleporter with one exit (their number u32, each in ascending order the hero's id u16 and
+    /// the tile's column and row u16 each and its level u8) and the heroes' artifacts at the turn's
+    /// end (their number u32, each hero's id u16 in ascending order, its experience u32 and its
     /// artifacts, `Held::encode`);
     /// last the kept plans, their number (u32)
     /// and each in ascending hero order: the hero's id (u16), the destination's column and row
@@ -729,6 +745,8 @@ impl Reader<'_> {
             Some(((hero, TownId::new(town)), ()))
         })?;
         let gated = gated.into_iter().map(|(left, ())| left).collect();
+        let crossed = self.ascending(|reader| Some(((reader.hero()?, reader.pos()?), ())))?;
+        let crossed = crossed.into_iter().map(|(out, ())| out).collect();
         let held = self.ascending(|reader| {
             let (hero, experience) = (reader.hero()?, reader.word()?);
             Some((hero, (experience, Held::decode(reader)?)))
@@ -748,6 +766,7 @@ impl Reader<'_> {
             fold,
             marks,
             gated,
+            crossed,
             held,
         })
     }
@@ -980,6 +999,11 @@ fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
     for (hero, town) in &turn.gated {
         out.extend_from_slice(&hero.raw().to_le_bytes());
         out.extend_from_slice(&town.raw().to_le_bytes());
+    }
+    write_count(out, turn.crossed.len());
+    for &(hero, exit) in &turn.crossed {
+        out.extend_from_slice(&hero.raw().to_le_bytes());
+        write_pos(out, exit);
     }
     write_count(out, turn.held.len());
     for (hero, (experience, held)) in &turn.held {
