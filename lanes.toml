@@ -54,6 +54,8 @@ paths = [
     "README.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
+    # The releases' notes (E22 M3): what an operator or a player notices, whichever lane made it.
+    "CHANGELOG.md",
     "LICENSE",
     "docs/README.md",
     "docs/01-vision.md",

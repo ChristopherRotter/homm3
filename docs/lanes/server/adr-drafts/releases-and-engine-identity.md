@@ -23,18 +23,17 @@ the new rules, and only a state hash may notice.
 1. **A release is one commit for everything**: server, portal, clients, packs. Parts of two releases
    are not made to play together: before 1.0 a server greets only its own `PROTOCOL_VERSION`.
 2. **Its number is the workspace's version**, `0.x.y`. **`x` is raised when a build could not go on
-   with what the last release left open**, or could not talk to it:
+   with what the last release left open**, or could not talk to it; when one of these moved:
    - the protocol (`PROTOCOL_VERSION`),
-   - a journal's or a record's format (`JOURNAL_FORMAT_VERSION`, `GAME_JOURNAL_FORMAT_VERSION`,
-     `RECORD_FORMAT_VERSION`), or a state hash's version,
+   - the format of a journal, of a record or of the replays in them, or a hash's version,
+   - the content of a pack (its hash ends the games on it),
    - a rule: anything that gives another state or other events for the same ruleset, state, seed and
      commands (a golden replay re-recorded, its hashes alone included; a quirk fixed; a draw moved).
 
    Else `y`: a repair of the shell (sockets, files, commands, packaging, text). In doubt `x`: the
    price of a needless `x` is games ended with a warning, that of a missing one a game that changes
    its rules halfway. A release never repeats a number, and a rule that moves between a candidate
-   (`-rc.1`) and its release needs a new `x` as well. Changed packs alone need no `x`: the content's
-   hash voids what they touch.
+   (`-rc.1`) and its release needs a new `x` as well.
 3. **The engine's identity** is the part of the version that promises the same rules: **`0.x` of
    `0.x.y`, and from 1.0 on the major version alone**. Two builds of one identity restore each
    other's games; a journal whose header names another identity is void at the start, its reason in
@@ -73,9 +72,10 @@ the new rules, and only a state hash may notice.
 - An operator can tell builds apart, and an upgrade within an `x` keeps its games.
 - Before 1.0 most releases raise `x`: whole games that last for days end with them. Saved games across
   engine versions are ADR-0004's save format, later.
-- Point 2 needs a check at the release, since nobody notices a missing `x`: the release workflow (E22
-  M3) compares the line of `--version` with the last release's and verifies the last release's golden
-  replays with the new build; either differing without a new `x` stops it.
+- Point 2 needs a check at the release, since nobody notices a missing `x`: every release carries its
+  versions, its packs' hashes and its golden replays' (`versions.json`), and the release workflow (E22
+  M3, `packaging/release/versions.py`) refuses a new `y` when one of them moved. A changed rule that
+  no golden replay plays and no version was raised for stays a person's to see.
 - After 1.0 a changed rule needs a new major version. If that proves too coarse, the identity becomes
   a number of its own, raised with the rules; the comparison stays in one function.
 
