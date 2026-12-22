@@ -270,12 +270,12 @@ pub struct OwnMapHero {
     pub timed: Vec<u16>,
     /// Its day spells (ADV-SPL-002; E08 T142a, v82).
     pub spells: DaySpells,
-    /// Its patrol, none for most (GAM-HER-007; E12 T40, v153): the map's, the same all game; the
+    /// Its patrol, none for most (GAM-HER-007; E12 T40, v154): the map's, the same all game; the
     /// original's computer alone keeps to it, no command is refused for it.
     pub patrol: Option<Patrol>,
 }
 
-/// A hero's patrol (`h3_adventure::Patrol`, GAM-HER-007; E12 T40, v153): its owner's alone.
+/// A hero's patrol (`h3_adventure::Patrol`, GAM-HER-007; E12 T40, v154): its owner's alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Patrol {
@@ -1079,7 +1079,7 @@ pub enum Decision {
     Exchange {
         /// The visiting hero, on the garrison's entrance.
         hero: u16,
-        /// The garrison by type and anchor, never by its object index (v154): the army commands
+        /// The garrison by type and anchor, never by its object index (v155): the army commands
         /// name it as the open exchange's (`ArmyRef::MapGarrison`).
         object: ObjectRef,
         /// Whether the viewer may take its troops back (its removable flag).
@@ -2162,7 +2162,7 @@ pub enum HiredPart {
         /// The spell.
         spell: u16,
     },
-    /// The patrol it keeps from the map (GAM-HER-007; E12 T40, v153), last, none told for a hero
+    /// The patrol it keeps from the map (GAM-HER-007; E12 T40, v154), last, none told for a hero
     /// without one: not of its details, its [`OwnMapHero::patrol`].
     Patrol {
         /// The patrol.

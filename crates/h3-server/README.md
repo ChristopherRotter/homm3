@@ -12,8 +12,11 @@ h3-server card server.toml                  # while it runs: its signed card, fo
 ```
 
 The configuration's format, every field with its default, is in `src/config.rs`; an example is
-`server.example.toml`. The data directory holds the games' journals, the finished games'
-replays, the player log, each ladder's results log (`ladders/<id>.log`: its seasons and the
+`server.example.toml`. The data directory holds the games' journals, the hosts' maps they are
+played on (`maps/`, each named by its SHA-256, gone with the last journal that names it), the
+finished games' replays (with a host's map beside each, within `replay_maps_bytes`), the journals
+of void games (`void/`, which nothing bounds or clears: yours to look at and delete, a stored map
+one names going at the next start), the player log, each ladder's results log (`ladders/<id>.log`: its seasons and the
 ratings after each rated game; a ladder whose content changed starts its next season at the next
 start, every rating carried and its deviation reset), the server's key and a lock that keeps one
 server (or one `rebind`) on it at a time; keep it readable by the server's user only.

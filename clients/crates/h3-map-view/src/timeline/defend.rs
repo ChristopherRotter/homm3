@@ -20,7 +20,9 @@
 //! network game; the attacker's machine sends the battle as message 1005, `sub_4AEB50`, nothing
 //! drawn; the defender's handler of it not read): the hero put back on its tile and the view
 //! drawn, then the switch at once; the rest as the hot seat's. Live its end is the host's, given
-//! after the battle ([`Loop::add_defended`]).
+//! after the battle ([`Loop::add_defended`]). An attack with no walk of its hero's in sight (E24 M8
+//! T8a, design-m8 §8.50 step 5) comes in a walk of no hero ([`super::Steps::bare`]): the view goes
+//! to what is attacked first ([`Defend::at`]).
 //!
 //! [`TurnArt::wait`]: crate::turn::TurnArt::wait
 
@@ -53,6 +55,7 @@ impl Defending {
         if self.defend.battle == end.battle {
             self.defend = Defend {
                 told: self.defend.told.clone(),
+                at: self.defend.at,
                 ..end.clone()
             };
         }
@@ -70,6 +73,7 @@ impl Loop {
         if let Some(end) = self.host.as_ref().and_then(|h| h.defended(defend.battle)) {
             defend = Defend {
                 told: defend.told,
+                at: defend.at,
                 ..end.clone()
             };
         }
@@ -86,8 +90,10 @@ impl Loop {
         self.stand();
         self.keep_hero();
         self.set_cursor(DEFAULT_CURSOR, 0);
-        // A network game's (E24 M8 T6b1): no cover, no box; the screen as it shows switched.
+        // A network game's (E24 M8 T6b1): no cover, no box; the screen as it shows switched, the
+        // view first on what is attacked where no walk led it there (E24 M8 T8a).
         let Some(told) = defend.told.clone() else {
+            self.view = defend.at.map_or(self.view, |at| self.centred(at));
             self.draw(t);
             let fight = (defend.battle, defend.winner);
             self.defending = Some(Box::new(Defending {

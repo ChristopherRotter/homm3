@@ -297,7 +297,7 @@ pub enum AdventureCommand {
         /// The tiles it steps onto, in order, its own tile not included.
         path: Vec<Pos>,
     },
-    /// A flying hero's `Walk` with its stop in one command (ADV-MOV-016; E12 T39, v152): the
+    /// A flying hero's `Walk` with its stop in one command (ADV-MOV-016; E12 T39, v153): the
     /// steps of `path` up to `stop`, then [`Answer::Stop`]; checked and refused as that `Walk`.
     /// Never listed among the legal commands.
     FlyTo {
@@ -656,7 +656,7 @@ pub enum ArmyRef {
         town: u16,
     },
     /// The army of the map garrison of the actor's open exchange (E08 T114a2; without its object
-    /// index since E12 T44, v154).
+    /// index since E12 T44, v155).
     MapGarrison {},
 }
 
@@ -1065,7 +1065,7 @@ pub enum AdventureReject {
     PastVisit { step: u32 },
     /// The step lands where the hero may not stop.
     NoStop { step: u32 },
-    /// The hero told to fly does not fly today (E12 T39, v152).
+    /// The hero told to fly does not fly today (E12 T39, v153).
     NotFlying {},
     /// The step costs more than the points left.
     TooFewPoints { step: u32, cost: u32, points: u32 },

@@ -646,21 +646,33 @@ pub mod wire;
 /// whole game under the same id with each coloured slot seated (`GameJoined`, `GameSnapshot`); the
 /// refusals `SetupBeginning`, `NoSelection`, `NoColour`, `TooFewPlayers` and `OtherMap`;
 /// `GoodbyeReason::NoColour` (a slot without a colour at Begin).
-/// v152 (E12 T39, the adventure lane's, `cross-lane`; ADV-MOV-016, ADV-Q78, E12 decision 83): a
+/// v152 (E24 M8 T9, the map client lane, `cross-lane` server; design-m8 §8.51): the setup phase as
+/// its review and its screens asked: a slot's own record (`wire::setup::SetupSlot::record`) apart
+/// from the computers' by colour (`SetupView::computers`, in place of `records`); the selected
+/// map's heroes out of the state, `ServerMessage::SetupHeroes`; `ClientMessage::SetupColours` (all
+/// eight slots', in place of `SetupColour`) and `SetupLook` (`SetupView::look`); `last` in
+/// `SetupMaps` and `SetupList`; `SetupSelect` of no entry; the colours given by the server at a
+/// selection and a join, a selection keeping the bonuses and handicaps; a request that changes
+/// nothing answered to its sender alone; `Begin`'s refusals before its upload's; the lobby's row of
+/// a game begun from a setup (`wire::game::MapGameInfo::setup`, `wire::setup::BegunSetup`); a
+/// `JoinSetup` a game already begun takes refused (`NoSuchGame`); the refusal `TooManyLines` (a
+/// connection's chat past the server's bound). In play, a turn run out tells no `GameTurn` for a
+/// level-up after its battle (the server answers it).
+/// v153 (E12 T39, the adventure lane's, `cross-lane`; ADV-MOV-016, ADV-Q78, E12 decision 83): a
 /// flying hero's walk with its stop in one command, `wire::game::AdventureCommand::FlyTo` (what
 /// `Walk`, the host's steps up to `stop` and `Answer::Stop` leave, refused as that `Walk`; never
 /// listed), refused `AdventureReject::NotFlying` for a hero that does not fly.
-/// v153 (E12 T40, the adventure lane, `cross-lane`; GAM-HER-007, E12's increment 4 design note
+/// v154 (E12 T40, the adventure lane, `cross-lane`; GAM-HER-007, E12's increment 4 design note
 /// §61): a hero's patrol from the map, `wire::game::OwnMapHero::patrol` (`wire::game::Patrol`: its
 /// centre and radius; its owner's alone, an ally sees none), told of a hero that joins its owner
 /// in the game (a hire, a freed prisoner) as the last `HiredPartSeen`, `HiredPart::Patrol`, only
 /// when it has one.
-/// v154 (E12 T44, the adventure lane's, `cross-lane`; E12 decision 88): a map garrison's exchange
+/// v155 (E12 T44, the adventure lane's, `cross-lane`; E12 decision 88): a map garrison's exchange
 /// without the garrison's object index, which told how many objects the map holds before it:
 /// `wire::game::Decision::Exchange` and the event `ExchangeOpened` name the garrison by type and
 /// anchor alone, and the army slots of the commands and of `StackChanged` name it as the actor's
 /// open exchange's (`wire::game::ArmyRef::MapGarrison {}`).
-pub const PROTOCOL_VERSION: u32 = 154;
+pub const PROTOCOL_VERSION: u32 = 155;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

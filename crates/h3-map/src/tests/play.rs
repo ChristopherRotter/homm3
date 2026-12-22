@@ -13081,7 +13081,8 @@ fn visit_movement(
 ///   a `bonus` kind's day pair by the weekday, a Fountain of Fortune's luck among its values, the
 ///   Sirens' none;
 /// - its timed marks only grow but at the day's step (the Magic Well's dropped) and the week's
-///   (the Stables' too); at most one joins in a command, a Well's or a Stables' type;
+///   (the Stables' too); at most one joins in a command, a Well's or a Stables' type, and with a
+///   new day only the town's Stables' of a town event's build, for that town's visitor (E12 T43);
 /// - a bonus visitable's visit by a move or a revisit (`visited`): a once-mark already held gives
 ///   nothing, told (`Visited`), the army and the movement as before; a mark set by a `bonus` kind
 ///   or a Stables' week mark raises the day's maximum by the kind's points and the points left
@@ -13222,7 +13223,38 @@ fn check_bonuses(
             hero.id,
             joined_timed
         );
-        prop_assert!(!new_day || joined_timed.is_empty(), "{:?}", joined_timed);
+        // A new day gives no mark but a town's Stables' (E12 T43; the inbox's seeds of
+        // 2026-12-07): a town event's build at its owner's turn start, after the week's step,
+        // visits the town's buildings for its visitor as every build does (TWN-EVT-003,
+        // TWN-STB-001: `town_build_effects` 0x5BEDE0's argument "visit"), so with a Stables
+        // standing there the visitor holds the week mark of the part's first Stables, and no
+        // other hero gains one.
+        let stables = (part.object_types().iter())
+            .position(|ty| matches!(ty.kind, ObjectKind::Stables { .. }))
+            .and_then(ObjectTypeId::from_index);
+        let stabled = events.iter().any(|e| {
+            matches!(*e, GameEvent::TownBuilt { town, event: Some(_), .. }
+                if a.town_visitor(town) == Some(hero.id)
+                    && (after.towns().get(town))
+                        .is_some_and(|t| h3_towns::building_visit(t, rules.towns()).stables))
+        });
+        prop_assert!(
+            !stabled || stables.is_none_or(|ty| timed.contains(&ty)),
+            "{:?} without its town's Stables: {:?}",
+            hero.id,
+            events
+        );
+        prop_assert!(
+            !new_day
+                || joined_timed
+                    .iter()
+                    .all(|&&ty| stabled && Some(ty) == stables),
+            "{:?} gained {:?} on day {}: {:?}",
+            hero.id,
+            joined_timed,
+            after.day(),
+            events
+        );
     }
     // A bonus visitable's visit by a move or a revisit.
     if let Some((hero, named, kind)) = bonus_visited(rules, before, command, events)

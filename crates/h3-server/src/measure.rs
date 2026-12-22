@@ -417,6 +417,7 @@ fn measure(
         replay: h3_files::adventure::replay_to_toml(&prefix(replay, (0, 1, hash)))
             .map_err(|e| err("the start's replay", &e))?,
         clock: Clock::UNLIMITED.into(),
+        setup: None,
     };
     let written = entries(replay, players, cut.commands);
     let count = written.len();

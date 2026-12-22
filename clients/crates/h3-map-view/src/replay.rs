@@ -40,7 +40,7 @@ use crate::reach::{
 use crate::sound::Cue;
 use crate::timeline::{
     Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, LevelBox, Loop,
-    Move, NextTurn, Rules, Start, Typed, Unplayable,
+    Move, NextTurn, Rules, Sighted, Start, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -134,6 +134,23 @@ impl Replay {
         })
     }
 
+    /// The loop started again from `start`, which holds since what the host answered to what the loop's
+    /// start asked at 0 (E24 M8 T8a: the reach under a mouse that is over the map as the view opens;
+    /// an answer given to the loop is run again from 1 on at the earliest): the changes kept forgotten,
+    /// the actions given kept, the cues taken not given again.
+    ///
+    /// # Errors
+    /// As [`Replay::new`]'s; nothing changed then.
+    pub fn start_again(&mut self, rules: Rules, start: &Start) -> Result<(), Unplayable> {
+        let again = Self::new(rules, start, self.actions.clone())?;
+        *self = Self {
+            taken: self.taken,
+            ..again
+        };
+        self.rewind();
+        Ok(())
+    }
+
     /// Back to 0 (the changes kept forgotten; the actions given kept), the sound from its start:
     /// the cues at 0 given again.
     pub fn restart(&mut self) {
@@ -200,6 +217,12 @@ impl Replay {
     #[must_use]
     pub fn switched(&self, battle: u32) -> bool {
         self.l.switched(battle)
+    }
+
+    /// The map as far as it ran (E24 M8 T9, R3-9: compared with its view).
+    #[must_use]
+    pub fn map(&self) -> &Loop {
+        &self.l
     }
 
     /// The last millisecond run.
@@ -276,6 +299,12 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// What the turn's timer running has left at `t` ([`Loop::timer_rest`]).
+    #[must_use]
+    pub fn timer_rest(&self, t: u32) -> Option<u32> {
+        self.l.timer_rest(t)
+    }
+
     /// The host's turn's timer ran again at `t` with `left` ms left (E24 M8 T6b3,
     /// [`Loop::timer_resume`]): known to the loop from 0 on, it runs again from the latest change
     /// kept before `t`.
@@ -330,6 +359,13 @@ impl Replay {
     /// loop from 0 on, it runs again from the latest change kept before `t`.
     pub fn hear(&mut self, t: u32, said: &Said) {
         self.each(|l| l.hear(t, said.clone()));
+        self.again_from(t.max(1));
+    }
+
+    /// What the host told of the map at `t` (E24 M8 T9, [`Loop::learn`]): known to the loop from 0
+    /// on, it runs again from the latest change kept before `t`.
+    pub fn learn(&mut self, t: u32, told: &Sighted) {
+        self.each(|l| l.learn(t, told.clone()));
         self.again_from(t.max(1));
     }
 

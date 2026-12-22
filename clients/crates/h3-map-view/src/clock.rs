@@ -72,8 +72,30 @@ pub const KEYS: [&str; 6] = [
 ];
 
 /// The map client's own keys the clock shows (`clients/text/map/keys.toml`): a battle's chess
-/// clock's run-out (E24 M8 T6b2, [`duel_text`]).
-pub const OWN_KEYS: [&str; 1] = ["map.clock.battle-expired"];
+/// clock's run-out (E24 M8 T6b2, [`duel_text`]); the server's connection lost and back (E24 M8
+/// T8a, [`link_text`]).
+pub const OWN_KEYS: [&str; 3] = ["map.clock.battle-expired", "map.link.lost", "map.link.back"];
+
+/// What happened to the seat's connection to its server (E24 M8 T8a, design-m8 §8.50, MCL-Q146,
+/// *provisional*: the original drops a silent player from the game, no machine re-joins it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Linked {
+    /// Lost, and dialed again.
+    Lost,
+    /// The seat re-joined.
+    Back,
+}
+
+/// The connection's line ([`Linked`]): the client's own text after GENRLTXT 54, a system line of
+/// the chat, or a line of a battle's log.
+#[must_use]
+pub fn link_text(texts: &Catalogue, linked: Linked) -> String {
+    let key = match linked {
+        Linked::Lost => "map.link.lost",
+        Linked::Back => "map.link.back",
+    };
+    system(texts, &texts.text(key, &Args::new()))
+}
 
 /// A warning's text by the time left (`turn_timer_poll`'s GENRLTXT 627 to 630).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -291,6 +313,8 @@ pub enum Said {
     /// The server's round trip in ms (MCL-Q106 (b): GENRLTXT 67, a system line where the original
     /// shows each machine's answer as a player's line, `network_system_message` 0x552DB0).
     Ping(u32),
+    /// The seat's connection lost or back (E24 M8 T8a, [`link_text`]).
+    Link(Linked),
     /// A player's line (`chat_add_line` 0x553840 by `chat_send` and `chat_received`).
     Player(Line),
 }
@@ -353,6 +377,7 @@ pub fn said_text(texts: &Catalogue, said: &Said, name: &dyn Fn(u8) -> String) ->
             texts,
             &texts.text("map.chat.ping", &Args::new().number("ms", i64::from(*ms))),
         ),
+        Said::Link(linked) => link_text(texts, *linked),
         Said::Player(line) => {
             let from = name(line.from);
             match line.to {

@@ -446,7 +446,7 @@ impl GameObservation {
                 hero,
                 part,
             } => {
-                // Its patrol (v153, E12 T40) is its own view's on the map, not its details'.
+                // Its patrol (v154, E12 T40) is its own view's on the map, not its details'.
                 if let (HiredPart::Patrol { patrol }, Some(own)) = (part, self.own_mut(hero)) {
                     own.patrol = Some(patrol);
                 }

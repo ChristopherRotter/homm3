@@ -3675,7 +3675,7 @@ fn a_hire_moves_the_owners_slot_view_into_its_heroes() {
             }),
             part(HiredPart::Carried { artifact: ring }),
             part(HiredPart::Spell { spell: 12 }),
-            // E12 T40 (v153): the patrol it kept from the map, its own view's.
+            // E12 T40 (v154): the patrol it kept from the map, its own view's.
             part(HiredPart::Patrol { patrol }),
         ],
     );

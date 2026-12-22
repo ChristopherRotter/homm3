@@ -574,7 +574,7 @@ pub(super) const fn hired_part(part: EngineHiredPart) -> HiredPart {
     }
 }
 
-/// A hero's patrol on the wire (protocol v153, E12 T40).
+/// A hero's patrol on the wire (protocol v154, E12 T40).
 const fn patrol(held: EnginePatrol) -> Patrol {
     let EnginePatrol { centre, radius } = held;
     Patrol {

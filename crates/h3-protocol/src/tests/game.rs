@@ -556,7 +556,7 @@ fn every_part() -> AdventureObservation {
                         visions: None,
                         disguise: Some(2),
                     },
-                    // E12 T40 (v153): a patrol around a tile it left.
+                    // E12 T40 (v154): a patrol around a tile it left.
                     patrol: Some(EnginePatrol {
                         centre: p(1, 0, 0),
                         radius: 10,
