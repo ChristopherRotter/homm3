@@ -186,16 +186,16 @@ impl Setup {
     }
 }
 
-/// Why a setup is told ([`Scenario::set_up`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Why a setup is told ([`Scenario::set_up`]), with the name of the slot it is about.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Cause {
-    /// A slot joined (GENRLTXT 526; nothing said of this player's own).
-    Joined(u8),
-    /// A guest's slot left (527).
-    Left(u8),
-    /// The host's slot left (527, then 529, or 471 for the new host).
-    HostLeft(u8),
-    /// A change, or Begin begun or ended.
+    /// Another slot joined (GENRLTXT 526).
+    Joined(String),
+    /// A guest left (527).
+    Left(String),
+    /// The host left (527, then 529, or 471 for the new host).
+    HostLeft(String),
+    /// A change, Begin begun or ended, or this player's own arrival.
     Changed,
 }
 
@@ -656,20 +656,19 @@ impl Scenario {
         };
         let hosts = setup.hosts();
         let before = mem::replace(&mut network.setup, setup);
-        let line = |text: &str, name: &str| filled(text, name, "");
-        let left = |slot: u8| line(&texts.left, before.name(slot));
-        match cause {
-            Cause::Joined(slot) if slot != network.setup.you => {
-                let line = line(&texts.joined, network.setup.name(slot));
-                network.tell(line, ChatSound::Arrival);
+        let left = |name: &str| filled(&texts.left, name, "");
+        match &cause {
+            Cause::Joined(name) => {
+                network.tell(filled(&texts.joined, name, ""), ChatSound::Arrival);
             }
-            Cause::Left(slot) => network.tell(left(slot), ChatSound::Leaving),
-            Cause::HostLeft(slot) => {
-                network.tell(left(slot), ChatSound::Leaving);
+            Cause::Left(name) => network.tell(left(name), ChatSound::Leaving),
+            Cause::HostLeft(name) => {
+                network.tell(left(name), ChatSound::Leaving);
                 let line = if hosts {
                     texts.now_host.clone()
                 } else {
-                    line(&texts.new_host, network.setup.name(network.setup.host))
+                    let host = network.setup.name(network.setup.host);
+                    filled(&texts.new_host, host, "")
                 };
                 network.tell(line, ChatSound::System);
                 network.pending.clear();
@@ -679,7 +678,7 @@ impl Scenario {
                     network.chat.show(true);
                 }
             }
-            Cause::Joined(_) | Cause::Changed => {}
+            Cause::Changed => {}
         }
         network.answered(settled);
         network.rereading &= network.pending.contains(&Ask::List(Vec::new()));
@@ -778,14 +777,12 @@ impl Scenario {
         }
     }
 
-    /// Slot `slot` said `text` (message 1004).
-    pub fn said(&mut self, slot: u8, text: &str) -> Did {
-        let texts = self.texts.chat.clone();
-        let (Some(network), Some(texts)) = (self.network.as_deref_mut(), texts) else {
+    /// The player `name` said `text` (message 1004).
+    pub fn said(&mut self, name: &str, text: &str) -> Did {
+        let (Some(network), Some(texts)) = (self.network.as_deref_mut(), &self.texts.chat) else {
             return Did::default();
         };
-        let line = filled(&texts.line, network.setup.name(slot), text);
-        network.tell(line, ChatSound::Line);
+        network.tell(filled(&texts.line, name, text), ChatSound::Line);
         Did::CHANGED
     }
 
@@ -794,9 +791,9 @@ impl Scenario {
     pub fn pinged(&mut self, ms: u32) -> Did {
         let texts = self.texts.chat.as_ref();
         let answer = texts.map(|t| filled(&t.ping, "", &alloc::format!("{ms}")));
-        let you = self.setup().map(|s| s.you);
-        match (you, answer) {
-            (Some(you), Some(answer)) => self.said(you, &answer),
+        let name = self.setup().map(|s| String::from(s.name(s.you)));
+        match (name, answer) {
+            (Some(name), Some(answer)) => self.said(&name, &answer),
             _ => Did::default(),
         }
     }

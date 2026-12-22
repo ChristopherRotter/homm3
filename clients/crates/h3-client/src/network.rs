@@ -12,6 +12,8 @@
 
 use h3_map_client::setup::{Event, Link};
 
+pub mod setup;
+
 /// A game in setup this client is in, as stage 2 hands it to the network scenario screen.
 #[derive(Debug)]
 pub struct Entered {

@@ -124,10 +124,10 @@ fn the_original_s_profile_types_by_the_scan_codes() {
 fn the_lines_are_the_newest_eight_wrapped_and_the_bar_goes_back() {
     let mut table = Table::two();
     let s = table.screen(1);
-    s.said(0, "0");
+    s.said("Ann", "0");
     assert_eq!(label(s, 179).as_deref(), Some("Ann: 0"));
     for k in 1..10 {
-        s.said(0, &format!("{k}"));
+        s.said("Ann", &format!("{k}"));
     }
     let shown = |s: &Scenario| {
         let text = label(s, 179).unwrap();
@@ -136,7 +136,7 @@ fn the_lines_are_the_newest_eight_wrapped_and_the_bar_goes_back() {
     assert_eq!(shown(s).len(), 8);
     assert_eq!(shown(s)[0], "Ann: 2");
     // A line wrapped in two (315 pixels of 5 each) counts twice.
-    s.said(0, &["word"; 14].join(" "));
+    s.said("Ann", &["word"; 14].join(" "));
     assert_eq!(shown(s).len(), 7);
     // The bar dragged to its top: the first line alone; a new line leaves it there.
     let bar = [741, 200];
@@ -146,7 +146,7 @@ fn the_lines_are_the_newest_eight_wrapped_and_the_bar_goes_back() {
     assert_eq!(s.right([600, 300]), Did::default());
     assert!(s.right_release().changed);
     assert_eq!(shown(s), ["Ann: 0"]);
-    s.said(0, "new");
+    s.said("Ann", "new");
     assert_eq!(shown(s), ["Ann: 0"]);
     // Its right press is its help, the lines' theirs.
     s.right(bar);
@@ -160,7 +160,7 @@ fn the_lines_are_the_newest_eight_wrapped_and_the_bar_goes_back() {
     s.moved([741, 240]);
     s.release();
     for k in 0..30 {
-        s.said(0, &format!("n{k}"));
+        s.said("Ann", &format!("n{k}"));
     }
     assert_eq!(s.chat_lines().len(), HELD);
     assert_eq!(shown(s).last().unwrap(), "Ann: n29");
@@ -172,7 +172,7 @@ fn the_lines_without_the_font_s_metrics_count_one_each() {
     let s = table.screen(1);
     s.texts.description_font = None;
     for _ in 0..9 {
-        s.said(0, &["word"; 14].join(" "));
+        s.said("Ann", &["word"; 14].join(" "));
     }
     assert_eq!(label(s, 179).unwrap().lines().count(), 8);
 }

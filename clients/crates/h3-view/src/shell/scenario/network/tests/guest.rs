@@ -282,13 +282,13 @@ fn a_guest_waits_at_begin_and_the_lines_come_after() {
     );
     // The lines that come are kept (MCL-Q117 (a)), none sounded.
     s.take_sounds();
-    s.said(0, "soon");
+    s.said("Ann", "soon");
     assert!(s.take_sounds().is_empty());
     assert_eq!(s.chat_lines(), ["Ann: soon"]);
     assert_eq!(label(s, 179).as_deref(), Some(""));
     // The host's Begin fell through: the wait over, the lines shown.
     table.setup.beginning = false;
-    table.tell(Cause::Changed);
+    table.tell(&Cause::Changed);
     let s = table.screen(1);
     assert_eq!(wait_frame(s), None);
     assert!(!s.tick(2000));
@@ -310,7 +310,7 @@ fn the_session_lost_and_the_game_begun_without_it_end_the_screen() {
     // Under the box the wait does not show; without the texts it ends at once.
     let mut table = Table::two();
     table.setup.beginning = true;
-    table.tell(Cause::Changed);
+    table.tell(&Cause::Changed);
     let s = table.screen(1);
     s.set_wait(a_wait());
     s.lost();
@@ -325,7 +325,7 @@ fn the_session_lost_and_the_game_begun_without_it_end_the_screen() {
 fn a_guest_without_a_colour_has_no_ally_and_no_arrow() {
     let mut table = with_options();
     table.setup.slots[1].as_mut().unwrap().record.colour = None;
-    table.tell(Cause::Changed);
+    table.tell(&Cause::Changed);
     let s = table.screen(1);
     for c in [0, 1, 3] {
         assert!(s.state(advanced::TOWN_LEFT + c).hidden, "{c}");

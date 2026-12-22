@@ -282,12 +282,12 @@ fn begin_takes_two_placed_players_the_host_among_them() {
     table.join("Bob");
     table.pass();
     table.setup.slots[0].as_mut().unwrap().record.colour = None;
-    table.tell(Cause::Changed);
+    table.tell(&Cause::Changed);
     click(table.screen(0), BEGIN);
     assert_eq!(boxed(table.screen(0)).as_deref(), Some("Unplaced"));
     ok(table.screen(0));
     table.setup.slots[0].as_mut().unwrap().record.colour = Some(0);
-    table.tell(Cause::Changed);
+    table.tell(&Cause::Changed);
     asks(&mut table);
     let s = table.screen(0);
     click(s, CHAT);

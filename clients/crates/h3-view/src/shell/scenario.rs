@@ -2294,8 +2294,9 @@ impl Scenario {
     /// open edit's text taken first ([`Advanced::begun`]).
     #[must_use]
     pub fn begun(&self) -> Option<Begun> {
-        // The load mode's Load begins no new game (E27 M4 T4b2: [`Scenario::loaded`]).
-        if self.loading.is_some() {
+        // The load mode's Load begins no new game (E27 M4 T4b2: [`Scenario::loaded`]), nor does a
+        // network game's screen: the server begins it (E24 M8 T7d).
+        if self.loading.is_some() || self.network.is_some() {
             return None;
         }
         let entry = self.entry().filter(|_| !self.random.chosen())?;

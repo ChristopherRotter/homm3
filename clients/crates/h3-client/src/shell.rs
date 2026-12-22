@@ -101,12 +101,14 @@ use h3_view::shell::scenario::{self, Begun, Bonus, Scenario};
 use h3_view::shell::scores::{self, Pictures, Scores, ScoresLook, Tab, Tables};
 use h3_view::shell::start::{self as clips, Header, Op, Pace, Part, Picture, Source, Start};
 use h3_view::shell::won::{self, Victory, Won};
-use h3_view::shell::{Ended, Game, PlayEnd, Request, Screen, Shell, text};
+use h3_view::shell::{Ended, Game, Kind as ScenarioKind, PlayEnd, Request, Screen, Shell, text};
 
 use h3_battle_client::assets;
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::lods::Lods;
 use h3_battle_client::videos::Videos;
+
+use crate::network::setup::Room;
 
 /// The original's screen.
 const WIDTH: u32 = 800;
@@ -462,6 +464,17 @@ const BUTTON: &str = "button.wav";
 const BUTTON_ENTRY: &str = "BUTTON";
 /// Its volume (`button_press` 0x45688F: 64, on Miles' scale).
 const BUTTON_VOLUME: u8 = 64;
+
+/// The game in setup the Multiplayer dialog entered (T7c's to give).
+const fn network_entered() -> Option<crate::network::Entered> {
+    None
+}
+
+/// The sound archives' entry of a network game's chat's sample (E24 M8 T7d).
+fn chat_entry(sound: scenario::ChatSound) -> String {
+    h3_battle_client::audio::stem(sound.file())
+}
+
 /// The menus' music (`main_menu_run` 0x4FB6E0: "MainMenu", `MAINMENU.MP3`).
 const MAIN_MUSIC: &str = "MainMenu";
 /// The lost screen's music (`scenario_lose_screen` 0x4EE2DE: "UltimateLose", once; E27 M5 T6a).
@@ -495,6 +508,11 @@ struct Drawer {
     menus: Menus,
     /// The press sample, when the sound archives hold it.
     button: Option<Pcm>,
+    /// A network game's (E24 M8 T7d): the chat's samples by their entries, and the battle DEFs a
+    /// wait's creature is drawn of (those of High Scores' creatures, less the Devils:
+    /// `scenario_network_message` 0x588EB9).
+    chat: std::collections::BTreeMap<String, Pcm>,
+    walkers: Vec<String>,
     /// The game's rules the maps are imported with (E27 M3 T3b1), the begin's setup too (T6).
     rules: GameRuleset,
     /// Play's notices in place of the stub's (T6; E27 M4 T4b2).
@@ -531,6 +549,9 @@ impl Drawer {
         // both show (E27 M4 T1a).
         let (scores_tables, creature_defs) = scores_tables(&layout.high_scores, &lods, scores)?;
         names.extend(creature_defs.values().cloned());
+        let walks = |id: &i32| (0..112).contains(id) && !matches!(id, 54 | 55);
+        let walkers = creature_defs.iter().filter(|(id, _)| walks(id));
+        let walkers = walkers.map(|(_, def)| def.clone()).collect();
         let mut batch = Batch::with_bugs(bugs);
         for (name, bytes) in names.iter().zip(lods.batch(&names)?) {
             batch.add(name, &bytes).map_err(|e| e.to_string())?;
@@ -545,10 +566,10 @@ impl Drawer {
             bugs,
         )?;
         let mut lines = Vec::new();
-        let button =
-            h3_battle_client::audio::clips(install, &[BUTTON_ENTRY.to_owned()], &mut lines)?
-                .into_values()
-                .next();
+        let mut samples = vec![BUTTON_ENTRY.to_owned()];
+        samples.extend(scenario::ChatSound::ALL.map(chat_entry));
+        let mut chat = h3_battle_client::audio::clips(install, &samples, &mut lines)?;
+        let button = chat.remove(BUTTON_ENTRY);
         let rim = batch.picture(RIM).and_then(|pcx| {
             let mut pixels = Pixels::new(WIDTH, HEIGHT, FORMAT)?;
             draw_image(&mut pixels, pcx, 0, 0);
@@ -595,6 +616,8 @@ impl Drawer {
             win,
             menus,
             button,
+            chat,
+            walkers,
             rules,
             play,
             games,
@@ -607,6 +630,21 @@ impl Drawer {
     fn button_ms(&self) -> Option<u32> {
         let pcm = self.button.as_ref()?;
         Some(h3_view::sound::length_ms(pcm.frames() as u64, pcm.rate))
+    }
+
+    /// A network game's wait at Begin (E24 M8 T7d; GENRLTXT 534): its box over a creature drawn by
+    /// `draw` among [`Drawer::walkers`]; none without one.
+    fn wait(&self, draw: u64) -> Option<message::wait::Wait> {
+        let count = u64::try_from(self.walkers.len()).ok().filter(|&n| n > 0)?;
+        let def = self.walkers.get(usize::try_from(draw % count).ok()?)?;
+        let look = &self.layout.message;
+        message::wait::layout(
+            look,
+            self.batch.font(&look.font)?,
+            &self.play.launching,
+            (def, self.batch.sprite(def)?),
+            (menu::BOX_PLAYER, self.bugs),
+        )
     }
 
     /// The start's clips' bytes from the video archives (none for a clip no archive holds: the
@@ -1148,7 +1186,7 @@ fn menus(
         chat: Some(crate::network::setup::chat_texts(
             &layout.scenario.chat,
             &catalogue,
-            &|key: &str| laid(key, Style::Ok),
+            &|key| laid(key, Style::Ok),
         )),
     };
     // High Scores (E27 M4 T1a), the scores file's error box at a failed write named after the
@@ -1212,6 +1250,7 @@ fn menus(
     // Play's notices: the engine's refusal of the begin's setup (T6), a save loaded and a save
     // the load refuses (E27 M4 T4b2).
     let play = PlayNotices {
+        launching: text("shell.scenario.network.launching"),
         refused: laid("shell.stub.play-refused", Style::Ok),
         loaded: laid("shell.stub.loaded", Style::Ok),
         load_refused: laid("shell.stub.load-refused", Style::Ok),
@@ -1331,6 +1370,8 @@ fn won_texts(
 /// load refuses (E27 M4 T4b2, *provisional*: the original's load and its messages are M5's).
 #[derive(Debug, Clone)]
 struct PlayNotices {
+    /// The guests' wait at Begin (E24 M8 T7d: GENRLTXT 534), laid out as the wait opens.
+    launching: String,
     /// `shell.stub.play-refused`: the setup's refusal, or play's.
     refused: MessageBox,
     /// `shell.stub.loaded`.
@@ -2370,6 +2411,10 @@ fn in_window(
             .ok()
     });
     let mut presses: Vec<usize> = Vec::new();
+    // The game in setup a network game's scenario screen shows (E24 M8 T7d), and the stream of its
+    // chat's last sample.
+    let mut room: Option<Room> = None;
+    let mut chat_stream: Option<usize> = None;
     // The user's key file over the defaults, every key one the adapter knows (M2's review of
     // E27: the battle window's `load_keys`, the shell's `[shell]` table).
     let (keys, keys_from) =
@@ -2538,12 +2583,7 @@ fn in_window(
                 && let (Some(host), Some(pcm)) = (host.as_mut(), drawer.button.as_ref())
             {
                 let volume = h3_view::options::sound_volume(BUTTON_VOLUME, effects);
-                let sound = h3_view::clip_sound::ClipSound {
-                    rate: pcm.rate,
-                    channels: pcm.channels,
-                    samples: pcm.samples.clone(),
-                };
-                presses.extend(host.play_clip(&sound, volume).ok());
+                presses.extend(host.play_clip(&clip_sound(pcm), volume).ok());
             }
             if let Some(ended) = did.ended {
                 // The begin's choices (T6), or the load's save (E27 M4 T4b2), for play's start.
@@ -2699,7 +2739,20 @@ fn in_window(
                 menus.load.set_entries(listing.entries);
                 menus.load.set_offset(h3_sdl::local_offset().unwrap_or(0));
             }
+            // A network game's scenario screen (E24 M8 T7d) over the game the dialog entered; the
+            // connection closed with it (Back, its end), but for the seat of a game begun.
+            room = None;
+            let network = shell.screen() == Screen::Scenario(Game::New, ScenarioKind::Network);
+            let hovers = previous.as_ref().map(Front::hovers).unwrap_or_default();
             front = menus.front(shell.screen(), previous.take(), pointer.unwrap_or(PARK));
+            if network {
+                room = network_entered().map(Room::new);
+                let mut opened = room.as_ref().and_then(|r| r.open(&menus.scenario, hovers));
+                if let (Some(screen), Some(wait)) = (&mut opened, drawer.wait(win.ticks_ns())) {
+                    screen.set_wait(wait);
+                }
+                front = opened.map(|screen| Front::Scenario(Box::new(screen)));
+            }
             // The scenario screen's background, the client's own draw (E27 M3 T1a, a look):
             // `random_between(1, 100) < 51` gives `gamselb1.pcx`.
             if let Some(Front::Scenario(s)) = front.as_mut() {
@@ -2811,6 +2864,36 @@ fn in_window(
                 let _ = host.request(MAIN_MUSIC, false);
             }
             dirty = true;
+        }
+        // A network game's scenario screen (E24 M8 T7d): asked and told without waiting, its wait's
+        // creature on the window's clock, its chat's samples each unless the last still plays.
+        if let (Some(shown), Some(Front::Scenario(s))) = (room.as_mut(), front.as_mut()) {
+            let passed = shown.pass(s, &options.install);
+            dirty |= passed.changed | s.tick(now(&win));
+            for note in &passed.notes {
+                eprintln!("h3-client shell: network: {note}");
+            }
+            for sound in passed.sounds {
+                let still = |h: &HostSound| chat_stream.is_some_and(|c| h.clip_playing(c));
+                if let (Some(host), Some(pcm), true) = (
+                    host.as_mut().filter(|h| !still(h)),
+                    drawer.chat.get(&chat_entry(sound)),
+                    effects_heard,
+                ) {
+                    let volume = h3_view::options::sound_volume(BUTTON_VOLUME, effects);
+                    chat_stream = host.play_clip(&clip_sound(pcm), volume).ok();
+                    presses.extend(chat_stream);
+                }
+            }
+            if passed.begun {
+                // stub: MCL-STUB-49 (the seat handed to play, T7e): the client's notice after the
+                // loading screen, the seat left.
+                let _ = shell.end(Ended::Scenario(true));
+                println!("{}", text::describe(shell.screen()));
+                on = None;
+                previous = front.take();
+                continue;
+            }
         }
         // Play's fade (T6), High Scores' creatures (E27 M4 T1a), the credits (T2) and play's
         // end (E27 M5 T3b) on the window's clock; the credits' end the main menu, play's end at
@@ -3048,6 +3131,15 @@ fn in_window(
             win.present(&frame.xrgb())?;
             dirty = false;
         }
+    }
+}
+
+/// A sample as the sound device plays a clip's track.
+fn clip_sound(pcm: &Pcm) -> h3_view::clip_sound::ClipSound {
+    h3_view::clip_sound::ClipSound {
+        rate: pcm.rate,
+        channels: pcm.channels,
+        samples: pcm.samples.clone(),
     }
 }
 

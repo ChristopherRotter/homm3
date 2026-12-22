@@ -246,11 +246,12 @@ impl Table {
         }
         self.screens.resize(self.screens.len().max(at + 1), None);
         self.screens[at] = Some(screen);
-        self.tell(Cause::Joined(you));
+        self.tell(&Cause::Joined(name.to_string()));
     }
 
     /// Slot `slot` leaves; the host's role passes on.
     pub fn leave(&mut self, slot: u8) {
+        let name = String::from(self.setup.name(slot));
         self.setup.slots[usize::from(slot)] = None;
         self.screens[usize::from(slot)] = None;
         if slot == self.setup.host {
@@ -262,17 +263,20 @@ impl Table {
             self.setup.view = ListView::default();
             self.setup.beginning = false;
             self.list.clear();
-            self.tell(Cause::HostLeft(slot));
+            self.tell(&Cause::HostLeft(name));
         } else {
-            self.tell(Cause::Left(slot));
+            self.tell(&Cause::Left(name));
         }
     }
 
     /// The setup told to every screen for `cause`.
-    pub fn tell(&mut self, cause: Cause) {
+    pub fn tell(&mut self, cause: &Cause) {
         for you in 0..self.screens.len() {
             let setup = self.view(you as u8);
             if let Some(screen) = &mut self.screens[you] {
+                // (A joiner is not told of itself.)
+                let own = matches!(cause, Cause::Joined(name) if name == setup.name(setup.you));
+                let cause = if own { Cause::Changed } else { cause.clone() };
                 screen.set_up(cause, setup, false);
             }
         }
@@ -301,9 +305,10 @@ impl Table {
     /// `ask` of slot `from` judged and answered.
     pub fn answer(&mut self, from: u8, ask: Ask) {
         if let Ask::Say(text) = &ask {
+            let name = String::from(self.setup.name(from));
             for (to, screen) in self.screens.iter_mut().enumerate() {
                 if let Some(screen) = screen.as_mut().filter(|_| to != usize::from(from)) {
-                    screen.said(from, text);
+                    screen.said(&name, text);
                 }
             }
             return;
@@ -351,7 +356,7 @@ impl Table {
                 }
             }
         }
-        self.tell(Cause::Changed);
+        self.tell(&Cause::Changed);
     }
 }
 
@@ -489,7 +494,7 @@ fn another_game_s_screen_takes_nothing_of_a_network_game_s() {
     );
     assert_eq!(s.listing(0, maps(), true), Did::default());
     assert_eq!(s.not_taken(), Did::default());
-    assert_eq!(s.said(0, "x"), Did::default());
+    assert_eq!(s.said("Ann", "x"), Did::default());
     assert_eq!(s.pinged(1), Did::default());
     assert!(s.take_asks().is_empty() && s.take_sounds().is_empty());
     assert!(!s.tick(5) && s.chat_lines().is_empty());
