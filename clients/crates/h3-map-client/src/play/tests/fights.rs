@@ -305,6 +305,7 @@ fn an_attack_from_beside_after_another_hero_s_walk_is_handed_over() {
     // E24 M8 T8a step 5 (`MCL-STUB-39` lifted): Blue, a human, walks one hero in Red's sight, then
     // attacks Red's hero with another that stands beside it: no step of the attacker's. The battle
     // lies on a walk of no hero, which the waiting view hands it over at.
+    use crate::host::Host as _;
     use crate::hot_seat::tests::walk;
     use crate::play::view_due;
     use crate::remote::tests::uploaded_pair;
