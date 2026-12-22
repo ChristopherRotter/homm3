@@ -11,6 +11,10 @@
 //!   name: `ADV-QUIRK-60`). Each player's once on a machine: a hot seat's humans share it.
 //!   The days left at the viewer's turn's start (ArrayTxt 128, 129) are the turn's own
 //!   ([`crate::timeline::NextTurn::days`]).
+//! - **A gift of resources** ([`Fact::Sent`], [`Words::boxes`]; E24 M6 T9, `docs/epics/
+//!   E24-design-m6.md` §6.60): over a server what any player sent the viewer, each resource in a box
+//!   of its own that closes by itself after 15 s; on one machine a computer's alone, all it sent at
+//!   a time in one box until its OK.
 //! - **The end** ([`Words::end`]): what the viewer is told once the game is over, and whether it
 //!   won: a conquest's 660 to the winning team; a goal's own text to the player who met it (a hot
 //!   seat: to any viewer, won or lost), a network game's to the others, which names the winners
@@ -33,10 +37,14 @@ use crate::finds::{CREST, Told};
 /// ms (`scenario_condition_met`'s timeout of a network game's box, E27 design §5.1).
 pub const VANQUISHED_MS: u32 = 5_000;
 
+/// How long a gift told by a server shows before its box closes by itself, ms (`network_gift_received`
+/// 0x406D19).
+pub const GIFT_MS: u32 = 15_000;
+
 /// The string catalogue's keys the boxes show (`clients/text/keys.toml`): the eliminations', the
 /// conquest's, the losses', then each goal's by its code;
-/// a server's game lost.
-pub const KEYS: [&str; 54] = [
+/// a server's game lost; a gift's.
+pub const KEYS: [&str; 55] = [
     "map.end.vanquished",
     "map.end.banished",
     "map.end.eliminated",
@@ -91,10 +99,11 @@ pub const KEYS: [&str; 54] = [
     "map.end.transport.one",
     "map.end.transport.several",
     "map.gone.lost",
+    "map.gift.sent",
 ];
 
-/// Something a view's player is told of a player's standing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Something a view's player is told of a player's standing, or of what a player sent it.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Fact {
     /// The viewer lost its last town in its own turn, or ended a turn without one: the days it
     /// has begin. `ended`: found as its turn ended (the box shows before the turn's change).
@@ -108,6 +117,14 @@ pub enum Fact {
         player: u8,
         /// Why.
         why: DefeatReason,
+    },
+    // stub: MCL-STUB-152 (a computer ally's requests for resources)
+    /// A player sent the viewer resources (ADV-MKT-004, `GameEvent::ResourceSent`; E24 M6 T9).
+    Sent {
+        /// The player that sent them.
+        from: u8,
+        /// Each resource with the amount sent, in the order they came.
+        gifts: Vec<(u16, u32)>,
     },
 }
 
@@ -189,6 +206,15 @@ impl Standing {
                 GameEvent::PlayerDefeated { player, why } if self.out.insert(player) => {
                     facts.push(Fact::Defeated { player, why });
                 }
+                GameEvent::ResourceSent {
+                    player,
+                    from,
+                    resource,
+                    amount,
+                } if player == me => {
+                    let gifts = [(resource, amount)].into();
+                    facts.push(Fact::Sent { from, gifts });
+                }
                 _ => {}
             }
         }
@@ -246,12 +272,46 @@ impl core::fmt::Debug for Words<'_> {
 }
 
 impl Words<'_> {
+    /// `facts` as their boxes tell them ([`Self::fact`]; E24 M6 T9): what a player sent the viewer
+    /// a box for each resource over a server (`market_transfer_proc` 0x5ED610 and a computer's
+    /// `ai_ally_resource_share` 0x4293F8 send each its own message 1074); on one machine nothing of
+    /// a human's (it sends in a network game alone) and all a computer sent at a time in one box
+    /// (0x4293E4).
+    #[must_use]
+    pub fn boxes(&self, facts: Vec<Fact>) -> Vec<Fact> {
+        let human = |player: u8| {
+            let players = &self.view.players;
+            players.get(usize::from(player)).is_some_and(|p| p.human)
+        };
+        let mut told: Vec<Fact> = Vec::new();
+        for fact in facts {
+            match (&fact, told.last_mut()) {
+                (Fact::Sent { from, .. }, _) if !self.online && human(*from) => continue,
+                (
+                    Fact::Sent { from, gifts },
+                    Some(Fact::Sent {
+                        from: last,
+                        gifts: all,
+                    }),
+                ) if !self.online && from == last => {
+                    all.extend(gifts);
+                    continue;
+                }
+                _ => {}
+            }
+            told.push(fact);
+        }
+        told
+    }
+
     /// The box of `fact` (`scenario_condition_met` 0x4F2CE0): the last town's (GENRLTXT 7), a
     /// player's defeat: its own (96: in a network game whatever the reason, `network_player_
     /// eliminated` 0x556780; in a hot seat only for want of a hero and a town), another's (6, or 9
-    /// when its days ran out) with its name and crest, closing by itself in a network game.
+    /// when its days ran out) with its name and crest, closing by itself in a network game; a
+    /// gift's (`network_gift_received` 0x406BF0: GENRLTXT 359 with the giver's name, the resources'
+    /// pictures with their amounts), over a server for 15 s.
     #[must_use]
-    pub fn fact(&self, fact: Fact) -> Notice {
+    pub fn fact(&self, fact: &Fact) -> Notice {
         let named = |key: &str, player: u8| {
             let args = Args::new().text("player", &(self.name)(player));
             let colour = self.view.players.get(usize::from(player));
@@ -263,7 +323,19 @@ impl Words<'_> {
             }
         };
         let own = |player: u8| player == self.viewer;
-        let (told, ms) = match fact {
+        let (told, ms) = match *fact {
+            Fact::Sent { from, ref gifts } => {
+                let args = Args::new().text("player", &(self.name)(from));
+                let pictures = gifts.iter().map(|&(resource, amount)| {
+                    let amount = i32::try_from(amount).unwrap_or(i32::MAX);
+                    (u32::from(resource), amount)
+                });
+                let told = Told {
+                    text: self.texts.text("map.gift.sent", &args),
+                    pictures: pictures.collect(),
+                };
+                (told, self.online.then_some(GIFT_MS))
+            }
             Fact::TownLost { .. } => (named("map.turn.town-lost", self.viewer), None),
             Fact::Defeated { player, why } => {
                 let banished = why == DefeatReason::DaysOut;

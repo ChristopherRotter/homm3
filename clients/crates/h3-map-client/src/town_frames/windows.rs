@@ -624,6 +624,10 @@ impl crate::university_play::Answers for Engine {
         Ok(self.view())
     }
 
+    fn rules_now(&self) -> &h3_game::GameRuleset {
+        &self.begun.rules
+    }
+
     fn answer_now(&mut self, _now: u64, answer: WireAnswer) -> Result<Option<String>, String> {
         self.apply(GameCommand::Answer { answer })
     }

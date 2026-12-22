@@ -2302,7 +2302,8 @@ change: the engine asks nothing at a gain by design (`E08-rewards.md` §8.3) and
   its 48 callers by the question's flag, and in each handler of a human's visit whether the gift
   comes before or after the box: after it everywhere but `grant_rewards` 0x49FA90 (Pandora's Box,
   the events), which gives each artifact as it lists it, **so its question comes before the box
-  that shows the artifact** (MCL-Q255); the market's before its redraw.
+  that shows the artifact** (MCL-Q255, answered (a) the same day: as built); the market's before
+  its redraw.
 - **Built** (*provisional* where the agent chose): `h3_map_view::gained` (what a gain completes
   from the engine's details before and after it and the player's memory; the question posed as the
   visit's next question; the assembly's position) and `engine::Gained` (a record's gains with the
@@ -2355,3 +2356,161 @@ change: the engine asks nothing at a gain by design (`E08-rewards.md` §8.3) and
 - **Left:** `MCL-STUB-125` (a battle's spoils ask nothing), `MCL-STUB-126` (the recruit dialog's,
   the Hill Fort's and the town bars' creature dialogs hold no description), design-m6 §6.48's "Not
   recorded, not built".
+
+### M6 T7a — a whole hot-seat game that opens each of M6's windows, headless by a script (2026-12-22)
+
+On `map-client/e24-m6-t7`, from T6f's head (bafda8a: T6e, T6g and T6f with `master` be586d2), T6h's
+branch merged in once its CI was green. T7 in two parts as M7's: T7a headless (this), T7b in the
+window.
+
+- **Built** (design-m6 §6.55, its table names each window with its day and player): the situation
+  `clients/map/games/windows-game.toml`, the script `windows-game.txt` (81 lines: 87 commands
+  accepted, none refused, 2 battles; day 5; the replay 89 commands, 0x9cf370859270f2ae) with what
+  each line did under it (`#=`, `#~`), and `script::tests::windows_game` (its own file), which makes
+  those facts from the engine's view after each line and compares them whole. No library code.
+- **Read against the rules** (the facts as first written, by hand): the Guardhouse's 14 free
+  Pikemen, 2 Griffins at 200, level 2 at 1 000 experience, the University's 2 000, the Tavern's
+  2 500, the boat's 1 000 gold and 10 wood, the Ballista's 2 500, the Hill Fort's prices (a level-4
+  upgrade at 75 %, a level-2 and a level-3 one at 25 % and 50 %, a level-1 one free), the casts'
+  costs at their masteries, a village's 500 a day, the Sawmill's 2 wood.
+- **Found:** nothing of the engine's; three lines of the first draft refused for their ids (design
+  §6.55's "Facts of the engine").
+- **Sounds:** none (no window of its own).
+- **Checks:** the new test (the installation's drawing check in it); `ci-clients` green on
+  276d949 (run 51060567446) and on e0106a7 (run 51068381966); `rustfmt`. The full `drawn`, the
+  scoped verify and `check-lane` the lead's, on the branches merged.
+
+### M6 T7b — the same game by hand in the window (2026-12-22)
+
+On the same branch. The VM restarted before the first live run (files kept).
+
+- **Built** (design-m6 §6.55): `clients/map/games/windows-game.window.txt` (520 lines of input), each
+  under the script's line it gives, its header naming every point. Two changes of T7a's from it: the
+  two `assemble` lines name the part worn last, as the window does (the state the same), and the
+  Skull Helmet lies where neither human sees it, for View Air to show (the Black Market's draw and
+  the final hash moved: 0x9cf370859270f2ae).
+- **Played** from a fresh start under Xvfb (`--drawn-cursor`, 9 min 24 s): 9 views, 1 402 of 1 402
+  frames read back exact, 1 733 of 1 733 made afresh the same, 1 402 of 1 402 changes the headless
+  loop's; the replay (89 commands, day 5) and both humans' records byte for byte the script's
+  (`cmp`). The shots of every window looked at against the script's `#=` lines.
+- **Found, known, fixed on E24 M6 T8's branch** (seen here before it): the status window keeps 20
+  Pikemen after the Guardhouse's 14 join, until the next change (R1-2), and the met Knight's army
+  before the meeting's swap while his next window is open (R7-3). Nothing new.
+- **Played again** on every branch merged (M6 T8, 2026-12-22), with the Enter that closes the
+  Guardhouse's new box and the file's 49 `expect` lines, each met, nothing amiss: 1 487 of 1 487 frames
+  read back exact, 1 753 of 1 753 made afresh the same; the replay and both records byte for byte the
+  script's, the hash as before; both faults above gone (34 Pikemen after the Guardhouse; the met
+  Knight's Goblins under the garrison's exchange).
+- **Sounds:** none.
+- **Checks:** `test_h3play` (6); no code changed since T7a's green run.
+
+### M6 T8 — the reviewers and the fixes, every branch merged (2026-12-21 to 12-22)
+
+M6's closure but for its checkpoint, in parallel by the user's instruction of 2026-12-21 with T6e to T7:
+seven fresh reviewers, five fixers on two branches (F5 joined them on `map-client/e24-m6-t8`), then one
+builder's merge on `map-client/e24-m6-closure` (T6f, T6h, T7, `-t8` and `master`, each its own merge).
+
+- **Reviewed** (reading only; `master` at 21a32310a, before T6e to T6h): R1 the army dialog, the hire
+  dialog and the visits (10), R2 the hero screen (12), R3 the meeting (8), R4 the spell book and the
+  casts (9), R5 the Tavern, the boats, the University and the Thieves' Guild (9), R6 the markets (7), R7
+  play's host, the harness and the data (10): **65 findings**, 42 bugs, 7 tests lacking, 7 for the
+  review list, 6 docs, 3 facts kept by the client. Ten of them name one another's fault.
+- **Fixed**, each with a test or its reason (the design's section names each):
+  - F1 (design-m6 §6.50), the session under a window: one shared pass (`dialogs::Attended`,
+    `Session::passed`) closes every window at the turn's end, a kept message or a lost connection and
+    keeps a server's seat alive; one closing answer; a refused town or target no longer ends play; a
+    window that does not open shows its notice.
+  - F2 (§6.51), the map after a cast or a window: the reach asked again, a landing's reveal with what the
+    engine told, the boats under the mouse, Fly's step sound, whether a hero can still move.
+  - F3 (§6.52), input, keys and cursor: every frame decodes what it draws, a held popup's end and cursor,
+    a key let go under it, Shift, Ctrl and the mouse carried between windows, a held Escape, a refused
+    artifact move, a bar over a huge treasury; `h3play.py`'s `expect`.
+  - F4 (§6.53), the visits and the facts: a random dwelling is what it became (its hire could not be
+    accepted), GENRLTXT 423, 424 and 426, a deserted Refugee Camp, prices from the rules, an artifact
+    bought sells at once, the asset gate over every table of the layout.
+  - F5 (§6.54), the hero screen and the meeting: a hero the decision does not hold, the Scholar's box,
+    an ally's backpack, no combination question before SoD, the creature dialog's step and cursor,
+    MCL-Q215 (b).
+- **Stubbed:** `MCL-STUB-134` (a map's rumour without its file) and `-137` (a server's map kind), both
+  asked of the server lane; `-135` (a click on an own Shipyard), `-136` (an ally's Scholar lessons).
+  `MCL-STUB-128` was F1's for a seat re-taken with a window open; M8 T8a built that, so it is gone.
+  Lifted with the branches merged: `-100`, `-101`, `-107`, `-109`, `-110`, `-111`.
+- **Asked:** MCL-Q215 (b) and MCL-Q255 (a) answered by the user, then three of the review list's
+  (2026-12-22 17:06), built before the last gates, in play alone: MCL-Q206 (b) (the spell points' text
+  after each artifact's move), MCL-Q207 (b) (the meeting given again whole after a portrait's hero
+  screen) and MCL-Q200 (a stack whose count its dialog shows named by it, the singular for one; the
+  plural where only a size word or a type is told).
+- **Found beside the findings:** a timed game of one human played day 2 on day 1's map and date after a
+  run-out (since M5 T8; the first timed game of one human in a window, `turn-ends`; F3), and the next
+  day's gold under the expiry's box (F5).
+- **The merge** (design-m6 §6.56): the Hill Fort, the Altar and the view of the world, built beside the
+  fixers, put through the shared pass and its thirteen windows' tests; their creature type's dialogs
+  step; two models' tests that pinned the old popup rule corrected.
+- **Found by the merge's own runs:** `hero-screen`, `hero-artifacts` and `world` lie on maps without a town
+  of Red's, so that E24 M8 T8b's last town box took their scripts' next inputs: answered now.
+- **Played** on the merged code: all twenty-one window games of M6, one run each, every frame of the map
+  read back exact and every one made afresh the same, every `expect` met (design-m6 §6.56's table: 3 433
+  frames, 1 487 of them T7's game, its replay and records the script's byte for byte). Seven more games
+  end in `expect` lines. MCL-Q200, Q206 and Q207 came after them, tested in both profiles.
+- **Checks:** `ci-clients` green (fmt, clippy, the tests, deny, coverage 100 %) on b07b865bc, 0c59ac290,
+  4aef988dc, 8183dc51d and, with `master`'s last merge, 50e5682a4 (run 51137425237); the tests of `h3-ui`,
+  `h3-map-view` and `h3-map-client` here with the original data on 4aef988dc's code (the first run, before
+  the three answers: 2 039 passed, none ignored); **`h3map.py drawn` in full: 56 situations, the sequences,
+  every window's recordings and the town screen's, 0 not the same** (F4's random dwellings, F2's boats under the
+  mouse and the Altar's dialog could have moved some: none moved); the scoped verify with the original data, no failing step; `check-lane`; the harness's 234 Python tests;
+  `exe.py check`, `cited` (0 not covered). The first verify failed on one line F5 had added to the
+  adventure lane's survey: taken out, told in its inbox. **After the three answers** `hero-artifacts`,
+  `hero-screen`, `meeting` and `meetings` were played again: 47, 60, 63 and 75 frames exact, the hashes as
+  before. **After `master`'s #1793** (M7's market and Castle Gate over the town screen, eleven files in
+  conflict) the three crates' tests here again (one of M7's counted the reach's question twice: mended).- **Sounds:** none new (`exe.py sounds --check`: 156 sites, no `missing` row of M6's).
+- **Left:** the rest of the review list (the epic, "Review lists") read with the user, its known
+  differences built or stubbed (the user's rule of the same day, `docs/08-work-process.md`, "Faithful to
+  the original"), M6's archive and the README's row (a `shared/` pull request).
+
+### M6 T8's hand test — the kit `m6a` (2026-12-22, 17:18 to 17:35)
+
+The user played `m6a` on Windows, built from b07b865bc (before MCL-Q200's, Q206's and Q207's changes): two
+games, `m6a.cmd` (parts 1 to 5, two humans) and `m6a-timer.cmd` (part 6, a turn of a minute). **All six
+parts passed**, five of them "all good": an artifact on the pointer, the Altar with a level-up over it, a
+meeting then Dismiss, the spell book and the walk after Town Portal, the University and the Tavern's film,
+the time running out with a window open. His notes, the report and the records: the user's
+`clients/out/win/m6a/`.
+
+- **Dismiss** (part 3's question): as he knows it from the original; nothing of it is recorded.
+- **"Slider buttons had no click sound, but that might be correct"** (part 2, the Altar's bar): it is. The
+  original's slider plays no sample: none of the 156 sites that play one (`docs/exe/sounds.toml`) lies in
+  its code (0x596050 to 0x597150), and its press and release (`scrollbar_press` 0x596980,
+  `scrollbar_release` 0x596AF0) call no `button_press`. Nothing to change.
+
+### M6 T9 — the network meeting (2026-12-22, `cross-lane`: adventure, server, client; branch `map-client/e24-m6-t9-network`)
+
+The user's policy of 18:40 (faithful to the original but for its slips, security and exploits) on the
+review list's items 10, 19 and 25 and MCL-Q214, with his consent to the engine's and the wire's part.
+
+- **A third hero from the meeting** (item 10): any own hero is managed while a meeting, an army dialog or
+  an exchange is open, as without one; between two heroes only those the decision holds (GAM-MAN-001,
+  design-m6 §6.60). `hero::managed` gone.
+- **A hot seat's team-mate** (MCL-Q214): (a) by the user, an exploit; nothing built.
+- **Resources sent** (item 25): `ResourceSent` to the receiver alone (ADV-MKT-004), his box with the
+  giver's name for 15 s in a network game (§6.60). `MCL-STUB-151`, `-152`.
+- **The network meeting** (item 19; §6.61): read whole first; the engine's trade (GAM-TEM-005), protocol
+  **v161**, replay format **45** (only the `format` line of the goldens moved, no hash), the held
+  artifact's query (`MCL-STUB-106` lifted, so a server's client moves artifacts at all), the screen for
+  both players and play's hosting of it. MCL-Q256 (b) and MCL-Q257 (b) answered by the user the same
+  evening. `MCL-STUB-153`: the exchange screen's chat.
+- **Found:** `GameState` had one spare byte left (`grail_finder`'s): a second `bool` grew it and the
+  `fork-*` benches by 2.1 %, so the host's two switches share a byte (`switches`), their bits the hash's.
+  A player's world lacked a decision it is the other side of (`state/world.rs`): the trade is kept there.
+- **Not recorded:** no network game runs under Wine; everything of §6.60 and §6.61 rests on the code.
+- **Sounds:** the button's press is the common one (`h3_ui::press`); no sample of its own is read in
+  `swap_button_click`.
+- **Tested over a server** (`play/tests/trade.rs`, on the installation's archives, two seats' windows on
+  the loopback server): both windows, an artifact picked up and given, the action handed over with one
+  held, a stack given back, both kinds of OK, the trade's end. It found two gates of the client that
+  refused the visited hero's player out of his turn (`Viewed::command`, `Seats::play`).
+- **Not run:** two real windows on a server. That the visited player's window opens after the visitor's
+  walk (`window.rs`, the trade beside the host's dialog) is read and compiled, not played: for the hand
+  test: that it opens, and that a town screen or a box the player has open closes for it.
+- **Checks:** GitHub on e97fff800 (`master` with #1799 in it): the core run 51169727481 (gates, coverage
+  100 % on twelve crates, replays, bench) and the clients' 51169757128 all green; here the map client's
+  360 unit tests with the installation. The last commit's runs are in the pull request.

@@ -12,7 +12,7 @@
 use h3_map_view::clock::Linked;
 use h3_protocol::wire::game::{GameCommand, GameReject};
 
-use super::{Hosting, Viewed};
+use super::{Hosting, Reader, Viewed};
 use crate::host::Host as GameHost;
 use crate::hot_seat::Seats;
 use crate::remote::{Anew, News};
@@ -45,20 +45,50 @@ impl Refused {
     }
 }
 
-impl<H: GameHost> Viewed<'_, H>
+impl<H: GameHost> Reader<'_, H>
 where
     Seats<H>: Hosting,
 {
     /// What happened to the connection since the last look, kept for the report and the player.
-    pub(super) fn linked(&mut self) {
+    fn linked(&mut self) {
         for news in self.hot.news() {
-            self.kept.back |= matches!(news, News::Back(_));
-            self.kept.link.push(match news {
+            self.clock.back |= matches!(news, News::Back(_));
+            self.clock.link.push(match news {
                 News::Lost(_) => Linked::Lost,
                 News::Back(_) => Linked::Back,
             });
-            self.kept.notes.extend(news.lines());
+            self.clock.notes.extend(news.lines());
         }
+    }
+
+    /// Whether the view still follows the seat's messages ([`Hosting::anew`]); where it does not, why
+    /// is kept until the view is left ([`crate::window::Session::anew`]).
+    pub(super) fn follows(&mut self) -> bool {
+        let anew = self.hot.anew();
+        self.linked();
+        if let Some(anew) = anew {
+            self.clock.anew.get_or_insert(match anew {
+                Anew::Cut => "the server cut the seat's record while it was away",
+                Anew::Afresh => "the server restarted and told the game afresh",
+                Anew::Taken => "the server took a command given up at the connection's loss",
+            });
+        }
+        self.clock.anew.is_none()
+    }
+}
+
+impl<H: GameHost> Viewed<'_, H>
+where
+    Seats<H>: Hosting,
+{
+    /// [`Reader::linked`]'s.
+    pub(super) fn linked(&mut self) {
+        self.split().1.linked();
+    }
+
+    /// [`Reader::follows`]'s.
+    pub(super) fn follows(&mut self) -> bool {
+        self.split().1.follows()
     }
 
     /// The viewer's `command` played ([`Seats::play`]): none when the game took it.
@@ -99,20 +129,5 @@ where
             .notes
             .push(format!("Quick Combat not changed: {why}"));
         Ok(())
-    }
-
-    /// Whether the view still follows the seat's messages ([`Hosting::anew`]); where it does not, why
-    /// is kept until the view is left ([`crate::window::Session::anew`]).
-    pub(super) fn follows(&mut self) -> bool {
-        let anew = self.hot.anew();
-        self.linked();
-        if let Some(anew) = anew {
-            self.kept.anew.get_or_insert(match anew {
-                Anew::Cut => "the server cut the seat's record while it was away",
-                Anew::Afresh => "the server restarted and told the game afresh",
-                Anew::Taken => "the server took a command given up at the connection's loss",
-            });
-        }
-        self.kept.anew.is_none()
     }
 }

@@ -16,7 +16,7 @@ use h3_game::{
 use h3_map::Limits;
 use h3_map::writer::{self, ObjectTemplate};
 use h3_map_view::art::MapArt;
-use h3_map_view::engine::{Creatures, town_after};
+use h3_map_view::engine::{Creatures, others_changed, town_after};
 use h3_map_view::live::{Drawn, Facing, KingdomTown, LiveHero, TOWN_CLASS};
 use h3_map_view::situation::Situation;
 use h3_map_view::tables::{self, TownArt};
@@ -210,6 +210,44 @@ fn the_visitor_into_the_garrison_and_out_again() {
     );
     assert_eq!(inside.gone, [visitor]);
     assert!(inside.came.is_empty());
+}
+
+#[test]
+fn a_window_that_changed_more_than_its_visitor_tells_the_map() {
+    // E24 M6 T8 (R7-3, design-m6 section 6.51): a stack given to another own hero by a meeting (its
+    // army), its details or another hero come tell the map; the visitor's own change alone does
+    // not, nor another player's hero's.
+    let (_, mut state) = game();
+    let before = red(&state);
+    let standing = |o: &GameObservation, x: u16, y: u16| {
+        let hero = (o.adventure.heroes.iter()).position(|h| (h.pos.x, h.pos.y) == (x, y));
+        hero.unwrap()
+    };
+    let (visitor, away) = (standing(&before, 14, 8), standing(&before, 8, 10));
+    let [visitor_id, away_id] = [visitor, away].map(|i| before.adventure.heroes[i].id);
+    assert!(!others_changed(&before, &before, visitor_id));
+    let mut given = before.clone();
+    let own = given.adventure.heroes[away].own.as_mut().unwrap();
+    own.army[0].count += 5;
+    assert!(others_changed(&before, &given, visitor_id));
+    assert!(!others_changed(&before, &given, away_id));
+    let mut worn = before.clone();
+    let info = worn.heroes.iter_mut().find(|h| h.id == away_id).unwrap();
+    info.details.as_mut().unwrap().mana += 1;
+    assert!(others_changed(&before, &worn, visitor_id));
+    let mut theirs = before.clone();
+    let mut blue = theirs.adventure.heroes[away].clone();
+    (blue.id, blue.owner, blue.own) = (99, 1, None);
+    theirs.adventure.heroes.push(blue);
+    assert!(!others_changed(&before, &theirs, visitor_id));
+    // A hero come (a map Tavern's hire; here one out of a garrison), one of another owner before.
+    moved(&mut state, TownHeroChange::Enter);
+    let entered = red(&state);
+    moved(&mut state, TownHeroChange::Leave);
+    assert!(others_changed(&entered, &red(&state), away_id));
+    let mut taken = before.clone();
+    taken.adventure.heroes[away].owner = 1;
+    assert!(others_changed(&taken, &before, visitor_id));
 }
 
 /// Red's build of the building of original id `building` in the town `town` (a Castle's).

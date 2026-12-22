@@ -38,7 +38,7 @@
 //!   an upper stack, or a lower one while the hero's army holds more than one; no town, so no
 //!   Upgrade); a merge (the same creature) and a move or swap (an empty slot, another creature)
 //!   the engine's `Move` ([`Answer::Command`]); the portrait the hero screen
-//!   ([`Opening::Hero`]: its notice until M6 T3); the split mode's or Shift's target the split
+//!   ([`Opening::Hero`]: hosted over it since M6 T3c1b); the split mode's or Shift's target the split
 //!   dialog ([`Opening::Split`]: the bars' flags, the lower's 1). Each but the select ends the
 //!   click once its window closed or the engine's view came back ([`Open::refresh`]): nothing
 //!   selected, the split mode off, both bars drawn again, Split disabled, then the hover again
@@ -314,8 +314,8 @@ pub enum Opening {
     /// The split dialog of the selected stack and the target (mode 5: `split_dialog` 0x449E90
     /// with the flags of the two bars, the lower's 1).
     Split(Shared),
-    /// The hero screen (mode 4, the portrait): its notice until M6 T3 builds it
-    /// (`crate::notice::Notice::Hero`, `MCL-STUB-7`).
+    /// The hero screen (mode 4, the portrait), hosted over the dialog in play since M6 T3c1b
+    /// (its notice, `crate::notice::Notice::Hero`, for a host without one).
     Hero,
 }
 
@@ -715,7 +715,7 @@ impl Open {
                 let answer = open.press(point);
                 return self.creature_answer(answer);
             }
-            Some(Child::Held(_)) => return Answer::Nothing,
+            Some(Child::Held(_)) => return self.right_release(),
             Some(Child::Split(open)) => {
                 let answer = open.dialog.press(point);
                 let result = split_result(open, answer);
@@ -759,7 +759,7 @@ impl Open {
                 let answer = open.release();
                 return self.creature_answer(answer);
             }
-            Some(Child::Held(_)) => return Answer::Nothing,
+            Some(Child::Held(_)) => return self.right_release(),
             Some(Child::Split(open)) => {
                 let answer = open.dialog.release();
                 let result = split_result(open, answer);
@@ -827,7 +827,8 @@ impl Open {
     }
 
     /// The right button released: the creature dialog it held closes, or the description held
-    /// over the one that runs.
+    /// over the one that runs; so does a left press or release under it, the click dropped
+    /// (`popup_run_held` 0x602A40, design §6.52).
     pub fn right_release(&mut self) -> Answer {
         if let Some(Child::Creature(open)) = &mut self.child {
             let answer = open.right_release();
@@ -894,7 +895,8 @@ impl Open {
                 let outcome = open.key_up(by);
                 self.notice_answer(outcome)
             }
-            Some(Child::Held(_)) => Answer::Nothing,
+            // The key's button let go without its click (CLT-Q39 (b)).
+            Some(Child::Held(_)) => Self::window_answer(self.window.let_go(Some(by))),
             None => Self::window_answer(self.window.key_up(by)),
         }
     }

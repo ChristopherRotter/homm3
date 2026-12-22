@@ -57,6 +57,9 @@ from inputs to outputs, with sockets, clock and files outside.
    lane's); whether a player's view stays current by a diff of its observation or by events only
    is M5 T1's measurement (SRV-Q25: the diff only if really cheap). A command is acknowledged by the client's own sequence number: `Accepted` or
    `Rejected { code }` (the engine's error variants; text is the client's).
+   *Amended 2026-12-22 (E24 M6 T9; the user):* a session tells the engine that its game is a network
+   game (`GameState::networked`), so that a meeting of two humans' heroes is open to both
+   (GAM-TEM-005); a seat out of its turn is then taken while its player acts there.
    *Amended 2026-11-14 (E16 M5 T21a, SRV-Q35, SRV-Q36; replaces "a spectator once
    `h3_game::Viewer` has one"):* a whole game's spectator sees every player's view: each player's
    messages as its seat is sent them (never a token), each named by its player and numbered in
@@ -171,3 +174,4 @@ different content diverge). Serializing live state (a second format, when the jo
 - 2026-12-08: point 11 amended (E24 M8 T2c3b; the user, at the task's cut: the map's bytes back
   in one frame, offered against pieces the client pulls or the server pushes): a host's map file
   1 MiB by default, within the outbound queue's bound.
+- 2026-12-22: point 7 amended (E24 M6 T9; the user: the original's network meeting).

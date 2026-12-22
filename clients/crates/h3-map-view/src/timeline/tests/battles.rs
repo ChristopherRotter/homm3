@@ -790,6 +790,7 @@ fn record_walk(to: Pos, battle: Option<u32>) -> Move {
         boats: Vec::new(),
         stops: None,
         sighted: Sighted::default(),
+        flying: false,
     }
 }
 
@@ -1957,6 +1958,7 @@ fn hidden(asked: u32, answers: [Option<bool>; 2], ended: Option<u32>) -> Hidden 
             at,
             dialog: laid("Victory.", Style::Ok),
             track: "win battle".into(),
+            clip: None,
         }),
     }
 }

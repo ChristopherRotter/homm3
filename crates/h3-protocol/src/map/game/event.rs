@@ -92,6 +92,28 @@ fn event(e: &EngineEvent) -> GameEvent {
             resource: resource.raw(),
             amount,
         },
+        EngineEvent::TradeOpened { player, trade } => GameEvent::TradeOpened {
+            player: player.raw(),
+            trade: super::trade_view(trade),
+        },
+        EngineEvent::TradePassed { player, visited } => GameEvent::TradePassed {
+            player: player.raw(),
+            visited,
+        },
+        EngineEvent::TradeClosed { player } => GameEvent::TradeClosed {
+            player: player.raw(),
+        },
+        EngineEvent::ResourceSent {
+            player,
+            from,
+            resource,
+            amount,
+        } => GameEvent::ResourceSent {
+            player: player.raw(),
+            from: from.raw(),
+            resource: resource.raw(),
+            amount,
+        },
         EngineEvent::OfferOpened {
             player,
             hero,

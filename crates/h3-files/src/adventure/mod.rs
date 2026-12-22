@@ -68,7 +68,9 @@
 //! E12 T39 (ADV-MOV-016); v43 a map garrison's slot is `m:<slot>`, the garrison of the player's
 //! open exchange, without v13's object index, E12 T44; v44 `<player> upgrade <hero> <slot>
 //! <creature>`, a specialist's upgrade of a stack of its army into its specialty's target away from
-//! a town, E12 T46 (GAM-MAN-004)):
+//! a town, E12 T46 (GAM-MAN-004); v45 `networked = true` in `[replay]`, a network game with allies,
+//! absent for every other, and `<player> pass`, the action of a trade passed to its other player, E24
+//! M6 T9 (GAM-TEM-005)):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -832,6 +834,8 @@ fn format_manage(command: &Manage) -> String {
         Manage::Upgrade { hero, slot, target } => {
             format!("upgrade {} {slot} {}", hero.raw(), target.raw())
         }
+        // Format v45 (E24 M6 T9): a trade's action passed.
+        Manage::Pass => "pass".into(),
     }
 }
 
@@ -924,6 +928,7 @@ fn parse_manage<'a>(kind: &str, words: &mut impl Iterator<Item = &'a str>) -> Op
             slot: next()?.parse().ok()?,
             target: CreatureTypeId::from_raw(next()?.parse().ok()?),
         },
+        "pass" => Manage::Pass,
         _ => Manage::Dismiss {
             hero: hero(next())?,
         },
@@ -1196,7 +1201,7 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
         // Format v6 (E08 T51a): the management commands; v18 (E09 T38b2) the dismissal.
         Some(
             kind @ ("army" | "formation" | "tactics" | "artifact" | "assemble" | "disassemble"
-            | "dismiss" | "upgrade"),
+            | "dismiss" | "upgrade" | "pass"),
         ) => GameCommand::Manage(parse_manage(kind, &mut words).ok_or_else(bad)?),
         _ => return Err(bad()),
     };
@@ -1232,6 +1237,10 @@ struct Meta {
     /// written only when set, absent: false.
     #[serde(default, skip_serializing_if = "crate::is_false")]
     endless: bool,
+    /// Since format v45 (E24 M6 T9, GAM-TEM-005): a network game with allies; written only when
+    /// set, absent: false.
+    #[serde(default, skip_serializing_if = "crate::is_false")]
+    networked: bool,
     packs: Vec<[String; 2]>,
     profile: String,
     /// The game options that differ from their defaults, by key (E18 T4); written only when
@@ -1396,6 +1405,7 @@ pub fn replay_to_toml(replay: &Replay) -> Result<String> {
             seed: replay.seed.to_string(),
             difficulty: Some(replay.difficulty),
             endless: replay.endless,
+            networked: replay.networked,
             packs: h
                 .packs
                 .iter()
@@ -1478,6 +1488,7 @@ pub fn parse_replay(text: &str) -> Result<Replay> {
             .map_err(|_| AdventureFileError::Format(format!("bad seed `{}`", m.seed)))?,
         difficulty,
         endless: m.endless,
+        networked: m.networked,
         players: f
             .players
             .into_iter()

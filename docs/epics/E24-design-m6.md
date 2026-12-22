@@ -24,7 +24,7 @@ differs as follows.
 - **The frame:** `CrStkPU.pcx` (0, 0, 298 × 311) in the **viewing player's** colours
   (`viewing_player` 0x4CEA20, 0x5F3D04; the battle's: the controlling hero's owner's); the name
   (203) at (20, 21, 258 × 19): the creature record's **plural** (+0x18, 0x5F3D44) whatever the
-  count (the battle's by the count; MCL-Q200); the picture (0x5F5060).
+  count (the battle's by the count; so does play, MCL-Q200, §6.56); the picture (0x5F5060).
 - **The numbers:** a copy of the creature's record goes through `hero_bonuses_to_stack` 0x4E6120
   when a hero is given (0x5F3E11); each line shows the record's own value and the copy's: attack
   (+0x54), defense (+0x58), shots (the copy's alone, a shooter's), damage (the copy's, with the
@@ -464,7 +464,8 @@ derivation each, the engine's (`h3-heroes`, the global trap "Hero-level properti
   `morale` and `luck` (the hero's own, `hero_morale` 0x4E39B0 and `hero_luck` 0x4E36C0 without
   their clamp, as `hero_morale_and_luck` already summed them for the stacks; saturated to `i8`; the
   windows draw them held to -3..3) and `mana_max` (`h3_heroes::max_mana`, HER-MAN-001). Owner
-  only, derived by `observe` (`MCL-STUB-100`: a fold keeps them as they were). The Grail
+  only, derived by `observe` and since E24 M8 T3c told to a session's viewer by `GameFacts` as
+  they change (design-m8 §8.13). The Grail
   structures' +2 stay out (`AI-STUB-17`, as the stacks').
 - **An offer's level** (HER-LVL-005): `h3_heroes::offered_level` (one above the known level, 1
   for a new skill, as `GainLevel` learns it); `LevelUpView::levels` and `LevelUpOpened`'s
@@ -477,7 +478,7 @@ derivation each, the engine's (`h3-heroes`, the global trap "Hero-level properti
   text a by-type map of the view's looks (`engine::hero_names`: one hero of a type in a game),
   which play's painter takes in place of the map file's (`paint::Played::names`). The status
   window starts from `HeroFacts` (the totals, morale and luck held to -3..3; a hero without facts
-  its base and 0, `MCL-STUB-100`); after each host reply (a walk, Space's visit, an answer, a
+  its base and 0); after each host reply (a walk, Space's visit, an answer, a
   level-up's answer, a battle's rest) the window reads the hero's facts through the host
   (`Session::facts`, `HotSeat::facts`) into the reply's gain (`finds::Gain::shown`,
   `reach::Hosted::shown`), which the timeline sets after its sums, or at the last level-up's
@@ -758,8 +759,9 @@ picked up, a slot selected, another hero's screen, the answers' yes) are T3c's.
   `[hero_quick_view]`; the families `hero-biography` (HeroBios) and `artifact-text` (ARTRAITS'
   description, raw), the keys `map.hero.box.*` of the buttons, the Catapult and the
   combinations' questions. **Not built:** a map's own biography (the view lacks it,
-  `MCL-STUB-102`), the campaign's, Disguise (the engine casts none) and the quick view's level 1
-  (another player's hero: the map's popup, later).
+  `MCL-STUB-102`), the campaign's, Disguise (the owner's own quick view shows the hero as it is; the
+  engine casts it since E12 T28b) and the quick view's level 1 (another player's hero: the map's
+  popup, later).
 
 ## 6.10 The hero screen's moves and buttons (M6 T3c1a, read 2026-12-08)
 
@@ -940,7 +942,8 @@ and every artifact move in play); the stats while one is held **a read of the en
   `Manage::Artifact` from the held one's place (the position's artifact going back there, which
   the screen then holds: the original's swap), a backpack drop at the place or the end, the arrows
   one move each (in the backpack as shown: with one held off it, its index in the engine's moved
-  along); the spell points' text kept across them until a refresh (MCL-Q206); `Screen::positions`
+  along); the spell points' text kept across them until a refresh (the original's; drawn again in
+  play: MCL-Q206 (b), §6.56); `Screen::positions`
   (each position's engine position), `carried`, `lit`, `refusal` (`Refusal::Full`, `Large`). The
   reads (`crate::held` in `h3-map-client`, each the engine's own derivation, in-process): the hero
   without the held artifact (**`GameState::artifact_off`**, h3-game, `cross-lane`: a copy with the
@@ -1260,7 +1263,7 @@ artifacts and the buttons, `sub_5B10D0`) are T4b2b's.
   (`swap_backpack_refresh` is not called, T4b2a's follow-up): an artifact put into or taken out
   of the backpack in the hero screen leaves the meeting's backpack and its arrows as they were
   drawn (recorded: `portrait-stale`, the ring gone from the hand and absent from the backpack;
-  MCL-Q207); after the right button's press the primary skills, the armies and the worn
+  the original's alone since MCL-Q207 (b), §6.56); after the right button's press the primary skills, the armies and the worn
   positions stay as they were too (`portrait-stale-right`, the ring still shown worn).
 - **After every press but the right button's** (and the chat's edit 300): `swap_screen_refresh`,
   the window redrawn and shown, `swap_army_frames` (0x5B060C). A DEF button's left press never
@@ -1403,13 +1406,16 @@ to 0x5AE7E9) with `viewing_player` 0x4CEA20, `dialog_send_to_items` 0x5FEDE0 and
     the same for an own hero); a worn artifact's its box (no owner test); a carried one's nothing
     (0x5AFBCE); its portrait nothing by either button; its morale's, luck's, skills' and
     primary skills' boxes as an own hero's, from its facts (T4b3a);
-  - OK's close gives a held artifact to the visitor: only an own one can be held (MCL-Q211 moot).
+  - OK's close gives a held artifact to the visitor: only an own one can be held (MCL-Q211 moot);
+  - its backpack's arrows turn it (`swap_button_click` 0x5B10D0 has no owner test): in play in the
+    window alone (§6.54).
 - **The background's colours** (a harmless display quirk, built): the viewing player's colours go
   to the items of id 0 newest first until one takes them; the arrow `trarrowr.pcx` (id 0, added
   after the background, §6.16) takes them (its picture's subtype 13 answers 1) and has no player
   colours, so the background shows `trade2.pcx`'s own (blue) at every meeting with an ally
   (recorded: `ally`). Whether a cached `trade2.pcx` keeps colours an earlier screen gave it is not
-  read.
+  read. **In play the background takes the viewing player's colours there too** (MCL-Q215 (b), the
+  user, 2026-12-22; `layout`'s `Bugs::Fixed`), the recordings keep the original's.
 - **Deviations**: MCL-Q212 (the user's): the merge onto the ally's same creature played as the
   original's (the engine's `Move` a gift, `cross-lane`). **MCL-Q213** (the user's, deliberate): no
   combination question on an ally's hero: a right press on its worn combination or on a part of a
@@ -1418,7 +1424,7 @@ to 0x5AE7E9) with `viewing_player` 0x4CEA20, `dialog_send_to_items` 0x5FEDE0 and
   the necklace worn), and a gift that completes its set asks nothing and remembers nothing (the
   original asks, `combination_prompt_after_equip` from 0x5AF88D: observed once, the Angel Feather
   Arrows onto the third misc position by the bow and the bowstring); the engine refuses the
-  assembly and disassembly on an ally's hero. Not recorded. **MCL-Q214** (not built, a note): in a
+  assembly and disassembly on an ally's hero. Not recorded. **MCL-Q214** (answered (a), the user, 2026-12-22: gifts alone, the taking exploitable; not built): in a
   hot seat the original's test takes the viewer's team, so a team-mate's stacks and artifacts
   could be taken; the engine refuses every take from an ally (GAM-TEM-003), so ours treats every
   ally's hero as gifts-only.
@@ -2896,10 +2902,9 @@ dialog's are T6c1b's thirteen).
   found: the slot bare, told in play's report.
 - **The held view-only hero screen:** an offer's right press (`Answer::Held`) lays out
   `hero::tavern` with `tavern::facts` (§6.34's *provisional* facts) by `hero::layout` in the
-  viewer's colours and the map's kind, drawn over the dialog until the right button's release.
-  *Provisional* (not recorded): while it shows, only that release reaches the dialog (the
-  pointer's moves, keys and left presses dropped: the original's held screen runs its own loop);
-  the cursor stays the arrow over it.
+  viewer's colours and the map's kind, drawn over the dialog until the right button's release or
+  the left button's press or release, the mouse hidden (`popup_run_held`, §6.52; corrected at M6
+  T8: this said the arrow stayed and only the right button ended it).
 - **Recruit** (its click or Enter) is the session's `TavernAnswer::Hire` of the selected offer;
   **Cancel** (its click or Escape) its `Close`; the dialog closes with the engine's decision (none
   open after the answer). *Provisional*: a refusal is told in play's report and the dialog stays
@@ -3297,8 +3302,8 @@ as T6d1's. No question opened.
   battle's asset tables through the manifest), `army`, `of` and `open` with `(catalogue, numbers)`,
   `screen(MarketScreen::Sell)`; `Open::right_press`, `hold`, `holds` (the creature dialog laid out
   by the host, `crate::creature::open` unmodal at `HERO_SCREEN` in the viewer's colours: the hero
-  screen's held one), the window taking no other input while it is held (`popup_run_held`'s own
-  loop), `draws` and `boxes` with it; `after` giving the window the army the view tells. A
+  screen's held one), its loop's rule while it is held (`popup_run_held`, §6.52: the left button
+  ends it too, corrected at M6 T8), `draws` and `boxes` with it; `after` giving the window the army the view tells. A
   stack whose creature has no original number is left out of the army (*provisional*).
   `h3-map-view market` (the harness's ours: `slot:<k>`, the right press's held dialog, the `army`
   line at a guild's close); `h3map.py market` (`slot:<k>`, the first screen whichever, a held
@@ -3526,7 +3531,7 @@ engine change, no question (MCL-Q229 not needed), no stub.
   place − 18) mod count), the trade's flag set, both picks cleared, **the offset kept**.
 - **The arrows** (130 back, 131 on, only above five): the offset moved by one, wrapping; the pair
   kept, its rate recomputed (below), the window again.
-- **T-20 (`TWN-QUIRK-18`) built as MCL-Q217 (b):** the original's every rate (the pick 0x5EE4C0,
+- **T-20 built as `TWN-QUIRK-18`'s ruling:** the original's every rate (the pick 0x5EE4C0,
   the arrows' recomputation, the labels 0x5EC3F5) reads backpack place p − 18 **without** the
   offset, while the offer's artifact, the hint, the right press and the removal take (offset + p
   − 18) mod count, and the drawing adds the offset only with six or more. **In the client's
@@ -3734,7 +3739,7 @@ price and state, the whole's price and state) gives every fact the window shows.
   item entered (MCL-Q230), the background takes the viewing player's colours (MCL-Q231: its
   palette's entries 224 to 255 are the 32 player colours of the other windows' backgrounds,
   `TPMrkAbS.pcx`'s byte for byte, and 8.5 % of its pixels use them).
-- **Left:** nothing of the Hill Fort; the turn's time's close (every hosted window's).
+- **Left:** nothing of the Hill Fort (the shared pass and its creature dialog's step: §6.56).
 
 ## 6.43 The Altar of Sacrifice's window: the frame and the artifacts' screen (M6 T6f, read 2026-12-21)
 
@@ -3940,7 +3945,7 @@ the bar's `altar_slider_moved` 0x565380, the three buttons).
   none (§5's dialogs, recorded there).
 - **Answered** by the user (2026-12-22): MCL-Q235 (a), MCL-Q238 (a) and MCL-Q239 (a) as built;
   MCL-Q236 (b) and MCL-Q237 (b), §6.43, in play's profile alone.
-- **Left:** the book over the window (`MCL-STUB-115`); the turn's time's close.
+- **Left:** the book over the window (`MCL-STUB-115`; the shared pass: §6.56).
 
 ## 6.46 The view of the world (M6 T6g, read 2026-12-21)
 
@@ -4135,7 +4140,8 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
     resources and the levels);
   - **the rewards' (`grant_rewards`) before the box that shows the artifact**: the loop puts each
     artifact's picture in the box being gathered, gives it, and shows the box after the last (or
-    at eight pictures, before the eighth's gift);
+    at eight pictures, before the eighth's gift): the original's order, kept in play by the user's
+    answer (MCL-Q255 (a), 2026-12-22);
   - **the market's after the price is paid and before the window is drawn again** (0x5EDB11, then
     `market_wanted` −1 and the redraw at 0x5EDD12): the pair, the entry and the gold still show
     under it.
@@ -4231,7 +4237,713 @@ button's release, a left press or a left release, each taken.
   `meeting.window.txt` (each now opens a stack's creature dialog, holds the right button on its
   morale or luck and closes it by Enter): every frame read back exact, no cursor under the
   description.
-- **Left:** the recruit dialog's and the Hill Fort's creature dialogs route no right press
-  (`MCL-STUB-126`): the model is there, each host's step missing (the town bars' since M7's
+- **Left:** the recruit dialog's, the Hill Fort's and the Altar's creature dialogs route no right press
+  (`MCL-STUB-126`): the model is there, each host's part missing (the town bars' since M7's
   design-m7 §7.87).
 - **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).
+
+## 6.50 M6's closure: the windows and the session (M6 T8, fixer F1, 2026-12-22)
+
+**The task.** The reviewers' findings on what a hosted window and the session under it do to each
+other (`R1-3`, `R1-7`, `R1-8`, `R2-2`, `R2-3`, `R2-10`, `R3-1`, `R3-2`, `R3-8`, `R4-2`, `R5-2`,
+`R5-6`, `R5-7`, `R6-3`, `R6-6`, `R7-1`, `R7-4`, `R7-5`, `R7-9`): one shared part in place of a fix
+per window. The map client only; every choice below *provisional*.
+
+**The original's** (read again for the callers, `scripts/exe.py callers`): `dialog_proc_base` 0x41B1C0
+ends its dialog once `turn_timer_expired` 0x557AA0 says so, or on a message kept from the network
+(design-m8 §8.25), through the dialog's vtable +0x38. Its 30 callers are every dialog M6 and the
+shell's host show in play: the hero screen, the garrison's dialog, the creature and split dialogs, the
+spell book, the University (the Transformer's procedure), the Tavern, the four market screens, the
+Thieves' Guild, the Shipyard, Town Portal's list, both target dialogs, the system options and Save's
+screen; the recruit dialog, the exchange screen, the town screen, the message boxes and the level-up
+test the timer themselves (survey `E16-timer-survey.md` §4, §5). What the close answers: 0x7801,
+the Cancel, for most (`dialog_end_on_time_expired` 0x41B190); 0 for the University
+(`dialog_close_on_time_expired` 0x5F1180) and the two target dialogs (0x491AC0, 0x491EB0: no tile
+taken, so 732's box). Town Portal's list has no close of its own: its caller takes 0x7801 for the
+town's place in the list and reads past it (a memory error of the original's at the turn's end, not
+followed).
+
+**The session under a window** (`crate::dialogs`): `host` takes an `Attended`: a `Dialog` that also
+says what the session tells it (`passed`, a window's `Session::passed`) and how it is shut from
+outside (`shut`). Each pass of the host, after the dialog's own tick, `attend` reads the session: a
+message kept on another player's turn (`Session::kept`, as §8.28) or the turn the window was opened in
+over (`Session::tick`: its time ran out, the game ended, the viewer's next turn begun) shuts it with
+its cancel and a line in play's report; so does the session's error. Reading a server's session also
+drains its frames and sends the seat's keep-alive (§8.33's "Not covered" lifted). A battle of the
+viewer's or its next turn then waits for the view alone: MCL-Q104 (b) holds for a window that
+outlives its own turn too. The hero screen's and the town screen's own readings on another's turn
+moved here; the host's dialogs (`play::Watched`) close at the viewer's own turn's end too (E27 M5 T1b
+left it, "the original's not read").
+
+- **Nothing is sent at such a close.** The turn is over: the session answered an open decision with
+  the engine's default as the turn ended, and takes no command of the viewer's. The window's closing
+  answer is sent only while the decision it opened on is open (`window::settled`, for every window).
+- **An artifact held on the cursor** at that moment stays where the engine has it, where it was picked
+  up: the pick-up was never told. The original gives it to the hero's first free position or the
+  backpack's end (the hero screen), to the visitor (the meeting). The combinations asked of are kept.
+- **The spell book** closes on no spell, one whose targets were still asked too.
+
+**The loop's own dialogs** (`Loop::dialog_timeout`): the host's expiry closes a cast's target dialog
+and Town Portal's list free (`cast_closed`; the target dialogs' 732 box is not shown, as play's expiry
+closes any box at once) and a Shipyard's dialog with its visit's end, then the expiry's box opens.
+**A target refused** (`Loop::refused_cast`): the engine's or the host's refusal of the tile or the town
+chosen shows the original's box of it, else closes the dialog or the list free; Town Portal's list had
+no such branch and ended play.
+
+**A window that does not open** (`Hosted::unopened`, `Replay::window_failed`): the question's box, its
+window's notice (`crate::notice`), opens in the window's place; its OK closes the decision with the
+notice's closing answer. Before, the decision was closed at once with nothing shown.
+
+**A decision open as a view begins**: a server's seat re-taken with a window's decision open closes it
+with the engine's default and a line in the report before its record is read, since nothing of the view
+asks it and the engine refuses all else. E24 M8 T8a built the same beside this section
+(`window::before::close_open`, `MCL-STUB-58`, design-m8 §8.50; a battle its default begins fought first);
+the merge keeps that one, and this section's own (`MCL-STUB-128`) is gone.
+
+**The view opened again under a window** (design-m8 §8.50: a re-join whose messages do not follow the
+view's): `KeptMessage::Anew` closes the window on the viewer's own turn too, not only on another's; its
+closing answer is refused by the session (`play::link::ANEW`), and the next view closes the decision.
+
+**A server's view takes no pick-up** (`Session::artifact_moves` false over a server, `MCL-STUB-106`):
+a press on an artifact closed the hero screen or the meeting. **A garrison hero's** held artifact is
+read as one's on the map (`crate::held::read`).
+
+**A new hosted window** implements `Dialog` and `Attended` (`passed` its session's, `shut` its cancel)
+and is boxed as an `Attended` in `crate::window`: without them it does not compile. It gets the turn's
+end, the kept messages, the keep-alive, the notice where it does not open and the one closing answer;
+a line of `WINDOWS` in `play/tests/hosted.rs` puts it through the shared tests.
+
+**Tests:** `play/tests/hosted.rs` (every window: the turn's end, the connection's drop, a refused and a
+late answer, the held artifact, one closing answer; a Black Market's over the loopback server: the
+keep-alive, the turn's end, the seat re-taken), `play::tests::the_viewer_s_own_turn_s_end_closes_the_
+host_s_dialog`, `timeline/tests/timeouts.rs`, `played_targets.rs`, `hosted.rs`' window's question.
+
+**Sounds:** none of its own (the shut dialogs' buttons are not pressed).
+
+**Played** (M6 T8, F3): `clients/map/games/turn-ends.window.txt` (the minute run out under a market
+window, Town Portal's list and a held artifact; `h3play.py --duration 0`): each closed by itself at
+the minute, nothing traded or cast, the box over the map, the helmet in the backpack on day 4 (§6.52).
+
+**Left:** the turn's end in a recording (no recording lets a turn run out with a window open); the
+decision asked at a view's start (`MCL-STUB-58`); the held artifacts over a server (`MCL-STUB-106`).
+
+## 6.51 M6's closure: the map after a cast or a window (M6 T8, 2026-12-21)
+
+The reviewers' findings R4-1, R4-3 to R4-8 and R7-3 on what the map holds once a cast's or a hosted
+window's drawing is over. Nothing new read but the two step-sound sites again; nothing recorded: play
+alone is changed, but for the mouse-over's boats. Every rule and name here *provisional* (the agent's).
+
+- **The reach is asked again after every hosted window** (R4-1): `Loop::dialog_gone`, the one place
+  every hosted window's close passes (`Closing`: the book's, the hero and town screens', a visit's
+  window's, the System Options'), counts it among the host's answers taken (`reach::Stand::answers`), so
+  the selected hero stands anew: the next click or mouse-over asks `GameQuery::Moves` again, and a walk
+  refused before it is asked again. A cast is such a close (its target is chosen before any reach can be
+  asked), a worn artifact, an army's exchange, a skill bought too. One query more after a window that
+  changed nothing.
+- **A jump's rest** (R4-6): a landing and Dimension Door's miss (GENRLTXT 71) only subtract their
+  points, so the loop asks the reach where the hero stands at once (`Loop::cast_points`) and the hero
+  can still move only if a tile is reached (`hero_can_move` 0x4E5F30's test by the engine's search); the
+  points alone until a server answers. A later screen's close, whose rows go by the points, keeps it
+  while the points are the same (`Loop::relist`). *Left:* a view set up again in that turn (a game
+  loaded, a seat taken again) goes by the points until the next cast or day.
+- **What a reveal tells beside its tiles** (R4-3): `engine::played` keeps each cast's boats and
+  `Sighted` of a live view's record apart (`Played::casts`, `timeline::CastSeen`), so the next walk no
+  longer tells them; `paint::live_told` returns the last cast's, play gives it with the cast
+  (`Cast::seen`), and `Loop::cast_reveals` lays it over the map as a walk's first step does: before a
+  landing's dissolve (into the view with them), at a miss's box's close, before a boat's sinking. A
+  record drawn on its map's file, whose player shows no cast, keeps the next walk's.
+- **The mouse-over's boats** (R4-4): beside the heroes' places (`Hover::place`) each mouse message
+  brings the mouse-over's empty boats and whether each hero sails up to the map's (`Hover::moor`): a
+  boat summoned, sunk, boarded, left or built gives its tile the boat's class, and a hero who boarded
+  in the view the cursors of the sea. Recordings too: `hero_show` 0x4D75D0 and `hero_hide` 0x4D76E0
+  write the class at once.
+- **Sounds** (R4-5): a flying hero's walk plays `horse10.wav` (the manager's +0x388) in place of the
+  terrain's, at the walk's start (`hero_move_loop` 0x407D03) and at a step's end onto another terrain's
+  music (`hero_move_step` 0x4813B0): Fly's level on (+0x112) or Angel Wings worn, never in a boat
+  (+0x105 bit 18: the water's own; read again, the ledger's two rows said "or at sea"). The engine's
+  walk tells it (`Move::flying`: the day's spells and the worn artifacts' `flying` effect as the command
+  is taken; `Sound::fly`). A computer's hero's flying no view tells: the terrain's.
+- **A charged miss with no box** (R4-7, `strict-fixed` alone): Scuttle Boat on a hidden tile without a
+  boat (`ADV-QUIRK-52` off) is the engine's `CastFailure::Target`: charged, the tile revealed. The
+  dialog closes with no box, the spell points spent, the tile shown; every taken cast keeps the tiles it
+  revealed (Dimension Door's hidden miss at its 71's close).
+- **Which spells take a target** (R4-8): `cast_play::targeted` asks the ruleset
+  (`AdventureSpell::targets_at`), the book and its close alike.
+- **What a window changed beyond its visitor** (R7-3): a visit's window's close tells the map what a
+  screen's does (`Closing::after`, `engine::town_after`) when the engine's views at its opening and
+  its close differ in another own hero (`engine::others_changed`: a hero come, its army, details or
+  facts): a map Tavern's hire as before, now a meeting's other hero, whose choice then shows its army and
+  skills after the meeting. The visitor's own change stays the answer's gain.
+- **A new hosted window gets all of it** by closing through `Closing` and, for a visit's, by its
+  `HostedWindow` with its hero; nothing to add.
+- **Played** (`h3play.py`, `--drawn-cursor`): `book-casts.window.txt` and `book-targets.window.txt`
+  each end with a walk by the mouse after Town Portal's landing (the reach asked again at the
+  dissolve's end, 165 and 71 tiles; the tile below the entrance clicked, its path, the walk taken): 204
+  of 204 and 250 of 250 frames read back exact, as many changes the headless loop's, 257 and 301 made
+  afresh the same; `meeting.window.txt` ends with the Ranger chosen in the hero list, its status window
+  with the twelve Pikemen and the helm's defense the meeting gave it (64 of 64 exact, 74 afresh).
+
+## 6.52 M6's closure: the windows' input, keys and cursor (M6 T8, fixer F3, 2026-12-22)
+
+**The task.** The reviewers' findings on what a hosted window does with the mouse, the keys, the
+cursor and its pictures (`R1-5`, `R1-6`, `R2-1`, `R2-8`, `R3-7`, `R5-1`, `R5-4`, `R6-1`, `R6-4`, `R6-5`,
+`R7-2`, `R7-6`, `R7-8`), each in the part the windows share where there is one. The map client, `h3-ui`
+and `h3-sdl`; the shapes *provisional*, the original's behaviour as read.
+
+**What a frame draws it decodes** (`crate::decoded`, R2-1). The creature dialog's Dismiss puts its
+question up as a mere change of the drawing, so no answer had its box's pictures decoded, and the next
+frame ended play. `decoded::paint` draws a window's draw list and decodes first what its batch lacks:
+the nine windows draw through it. What a host decodes before (`decoded::draws`, as a window opens) only
+finds a missing asset early. **A frame that cannot be drawn** closes its window with its cancel and a
+line in play's report (`dialogs::undrawn`); play goes on. That holds for every dialog `dialogs::host`
+runs, the host's own too.
+
+**A held popup** (`popup_run_held` 0x602A40, read again: its loop ends at the message type 0x40, the
+right button's release, 8, the left's press, or 0x10, the left's release; every other is taken and
+dropped, the mouse hidden meanwhile). In every window with one (the army dialog, the recruit dialog,
+the hero screen and the spell book over it or alone, the meeting, the University, the Tavern, the
+markets, the Thieves' Guild): the left button's press or release ends it and its click is dropped; a
+key let go under it lets the window's button it holds go without its click (the client's rule,
+CLT-Q39 (b), as the battle's: `Open::let_go`; before, the release was lost, the button stayed held and
+the dialog took no press until that key was hit again, which in the Tavern hires); the cursor hides
+(the markets', `Market::hides_cursor`, was missing, their OK box's default cursor too,
+`Market::boxed`). The models hold the rule (`h3_map_view`'s `right_release`, called by the left
+button's inputs; `hero::Done::Ended` and `LetGo` for the hero screen and the meeting), the Tavern and
+the guild their hosts. Not here: the town screen's own popups (`h3_map_view::town::sequence`, M7's).
+
+**The hands** (`dialogs::Hands`, R3-7, R1-6): the mouse's point and either key of Shift and Ctrl,
+followed by a host's every input before anything else reads it, whichever of its windows takes it, and
+handed to a portrait's hero screen as it opens (`HeroScreen::handed`). A window that opens over the
+map is given the modifiers held then as its first inputs after the mouse (`dialogs::give_modifiers`).
+In the army dialog and an exchange Ctrl splits as Shift does (R1-5, 0x5D05F0, §6.3); in the hero screen
+and the meeting Shift alone.
+
+**The keys a window took** (`h3_sdl::Window::held`, `window::HeldKeys::follow`, R7-2): the window keeps
+the keys down whoever waits for its events, and the main loop brings its own reading up to date with
+them before each wait. A key that went down in a hosted dialog or a battle and is still down after it
+repeats on the map as a held key (Escape held over the spell book, which closes at its press, quit
+play at its first repeat after); one let go there is let go on the map, Ctrl too (each plain hotkey was
+dead until Ctrl was hit again).
+
+**A refused artifact move** (`move_refused` of the hero screen's and the meeting's models, R2-8): the
+model takes the swapped artifact onto the cursor at the press, before the session answers. Refused
+(the turn's time ran out before it), every artifact is where the engine has it: none is held, the
+screen is given again from the engine's view. A question's assembly refused after its move was taken
+keeps what the move left on the cursor.
+
+**The bar's products** (`h3_ui::scrollbar`, R6-4) in 64 bits: a market's bar has a tick for each unit
+of the treasury, and 89 pixels times 24 129 030 is past 32.
+
+**The scripted window games** (R7-8): an `expect <text>` line in a command file (`h3play.py`) names a
+line of play's report, in order, and a file with one is checked whole: a refused command, a window
+that did not open or lay out, a frame not drawn that no `expect` names fails the run. *What the
+read-back holds:* "n of n frames exact" is said of the map's frames; no frame of a hosted window is
+read back (§6.11 to §6.39 read as if they were), so the windows' pictures are the recordings' and the
+shots', their answers the report's.
+
+**A lone human's day after a run-out** (found by `turn-ends`, the first timed game of one human played
+in a window; a fault since M5 T8's `R1-1`): the view was left at the expiry's box's close and the next
+one set up from before the new day, whose start only a hot seat's cover begins. So the player played
+day 2 on day 1's map and date, and at that day's box's close the start played into a turn already over
+(since design-m8 §8.51 with a second box). Now it is the next day in place, as after an End Turn
+(`Viewed::end_turn`; the timeline keeps an expiry a turn since E24 M8 T5c1). The session's clock is held
+from the run-out, or from an End Turn, to the new day's start on the screen, as a hot seat's is: the
+day has its whole minute, as the original's (`turn_timer_start` 0x4C78F0 at each human's start). A
+server's clock runs on (MCL-Q167). A hot seat down to one human still leaves the view (its next is
+covered).
+
+**Played** (2026-12-22, release build at 5a542ff5f, `--drawn-cursor`, every `expect` met, the map's frames
+read back exact; the counts vary by a few with the machine): market 64, guild 38, black 39, tavern 60,
+university 67, meeting 49, garrison-exchange 48, book 58 (its second half, dead since T5f1, again:
+Summon Boat's refusal's box is closed now), turn-ends 175 (three days run out, one box each, each next
+day its whole minute).
+
+**A new hosted window** draws through `decoded::paint`, keeps a `Hands` where it reads the mouse or a
+modifier, ends its popup at the left button too and lets a key go under it, and says `hides_cursor`
+and `boxed`; a line of `WINDOWS` in `play/tests/hosted.rs` tests the popup's rule, the cursor and the
+keys on the first point where a right press holds something.
+
+**Tests:** `play/tests/hosted.rs` (`a_held_popup_hides_the_cursor_until_…`, `a_key_let_go_under_a_
+held_popup_…`, `a_creature_dialog_s_dismiss_draws_its_question_…`, `shift_and_the_mouse_are_the_same_
+hands_…`, `ctrl_splits_in_the_army_dialog_alone`, `a_refused_swap_holds_nothing_…`), `dialogs/tests.rs`,
+`window::tests::a_key_a_window_took_is_held_on_the_map_after_it`,
+`play::tests::a_turn_run_out_with_one_human_is_followed_by_its_next_day_in_place`, the models' tests, `h3_ui`'s
+`scrollbar`, `tavern` and `university`, `h3_sdl`'s `the_window_keeps_the_keys_down_…`,
+`capture/test_h3play.py`.
+
+**Sounds:** none of its own (a button let go plays none; the popup's end none).
+
+## 6.53 M6's closure: the visits and the facts (M6 T8, 2026-12-22)
+
+The reviewers' findings R1-1, R1-2, R1-4, R1-9, R5-3, R5-5, R5-8, R5-9, R6-2 and R7-7: common visits
+that play did not finish, and facts the client held where the engine has them. Nothing new read,
+nothing recorded. Every rule and name here *provisional* (the agent's).
+
+- **A random dwelling is what it became** (R1-1; `MCL-STUB-1` narrowed to the artifacts): the view
+  tells a random dwelling's drawn type (E08 T94a), but the client kept its file's class (216 to
+  218), so its hire fell to a visit's notice, whose OK declined it, and its guards were named by
+  the random template's subclass. `engine::became` now gives it the class and subclass of its type
+  (`engine::dwelling_class`: the import's table, crate-private there, kept as the creatures' numbers
+  are and checked against the import by a test) and the game's last template of them
+  (`random_dwellings_resolve` 0x502B60, §2.9), at a start and at a reveal: its question, its guards'
+  name, its hint, its sound and its picture (whole, `Drawn::own`) are a placed one's. A dwelling
+  type the original has none of is asked by its offer all the same, without a name. *Left:* in play
+  its cells stay its random template's (2 by 1, both an entrance) until the view's art can hold the
+  game's template beside the told ones; a map's file shows the Angel Portal unmoved.
+- **A level-1 dwelling's Yes** (R1-2): the live question takes from the answer's events what became
+  of the free creatures, as a record's did (`visits::live`, `joining`): GENRLTXT 424 joined, 423
+  none left, 426 no room, each a box; no such event (the hire dialog opened), none.
+- **A deserted Refugee Camp** (R1-4): `ObjectEmpty` at class 78 is a find of its own
+  (`Find::Deserted`): ADVEVENT 44 with the camp's name (`map.find.deserted`), in play and in a
+  record.
+- **The town's boat** (R5-5): its dialog's price is `TownParams::boat_price`, what the engine charges
+  (`shipyard::town_price`): its gold and wood shown, the dialog's two places, Build enabled while the
+  treasury holds every resource of it. `shipyard::PRICE` is the recordings' alone. The University's
+  price and gold are in the rules' gold (`university::gold_of`), the Tavern counts a worn artifact
+  whose slot a backpack carries (not the book nor a war machine, by the slots' flag), and the hire's
+  cards take the war machines' steps by the creature's flag (R1-9).
+- **An artifact bought sells at once** (R6-2): `market::Open::after` brings the hero's artifacts'
+  prices, offers and names up to the view with the artifacts themselves (`h3_ui::market::Open::sales`),
+  so one bought on screen 2 has all three on screen 3.
+- **A map's rumour without the map's file** (R5-3, `MCL-STUB-134`): GENRLTXT 217's frame round
+  nothing, as the original's round a rumour the map gives no text, and a line in play's report; the
+  text needs the wire (the server lane's inbox).
+- **Recruit's hint** (R5-9 (a)): in the fixed profile the selected offer's, so with the first offer
+  missing the second's shows at once; the original's stays the slot last pressed.
+- **A click on an own Shipyard** (R5-8): not built, `MCL-STUB-135`, no longer inside `MCL-STUB-7`.
+- **The layout's names** (R7-7): `AdventureLayout::names` are the layout file's own strings, read by
+  their keys and extensions as it parses, so that the asset gate finds and decodes every table's,
+  a window added later among them; a font without its `.FNT`, a palette without its `.PAL` and any
+  other name neither a `.PCX` nor a `.DEF` is refused at the parse in every table. Which of a
+  picture and a DEF a key wants is checked field by field as before (`dialog_names`), not for T1's
+  to T5's tables.
+- **Tested on play's own path**: `script/tests/visits.rs` (needs the installation: GitHub skips it)
+  lays a step's question out from the session's frames, answers it as the window does
+  (`paint::asked_at`, `window::wire_answer`) and lays the reply out again: a Guardhouse's three
+  boxes, random dwellings of level 1 and 3 over nine seeds (the Golem Factory's guards' question
+  among them, under its own name), a camp bought empty.
+- **Played** (`h3play.py`, `--humans 0 --drawn-cursor`, one run): `visits.window.txt` on
+  `visits.toml`: the random dwelling a Guardhouse, drawn as one and flagged Red's, "14 Pikemen join
+  your army.", then none left; the Refugee Camp's nine Lizard Warriors bought in the hire dialog,
+  then deserted: 169 of 169 frames read back exact, 199 of 199 made afresh the same, 169 of 169
+  changes the headless loop's; the shots looked at.
+
+## 6.54 M6's closure: the hero screen and the meeting (M6 T8, fixer F5, 2026-12-22)
+
+**The task.** The reviewers' findings on the two models (`R2-4`, `R2-6`, `R2-7`, `R2-9`, `R2-11`, `R2-12`,
+`R3-3` to `R3-6`), MCL-Q215's answer, the University's Escape and what F3 left. The map client only; the
+shapes *provisional*, the original's behaviour as read.
+
+**A hero the open decision does not hold** (R3-3; `h3_map_view::hero::managed`; **replaced at T9,
+§6.60: the engine takes its changes, as the original**). Over the meeting, the army
+dialog or a garrison's exchange a portrait's hero screen lists the whole kingdom, and the original
+switches to any of its heroes and takes their moves (0x4DE358 and 0x4DE369 test only a selection and a
+held artifact). The engine manages the decision's own heroes alone (GAM-MAN-001), so the list stays the
+original's and every row opens its screen, but a hero the decision does not hold **shows as on another
+player's turn** (`Screen::waiting`, design-m8 §8.25): its slots, Split, Loose, Tight, Tactics and the
+arrows disabled, no pick-up, no combination's question; its boxes, creature dialogs, quick views and
+spell book as ever. Before, each of its moves was offered and refused.
+
+**The Scholar's box** (R3-4; `h3_map_view::scholar`; `meeting_scholar` 0x4A2940 read to its end,
+0x4A2AD7 to 0x4A319B): `visit_hero` 0x4A289A calls it after the walk's stop and before the exchange
+screen.
+- The spells either hero learned are kept for a human current player (`player_is_human_both`
+  0x4A2A6B, 0x4A2AB4); none, no box.
+- **The teller** is the hero of the greater Scholar level, the visitor on a tie (0x4A29AC). The text:
+  GENRLTXT 140 with its name; what it learned: 141, the list, 143 with the other's name; between both
+  "," (0x660DB4) and 142; what it taught: 148, the list, 149; "." (0x6603EC). A list is sorted by the
+  spells' levels, then their names' bytes (0x4AFCB0), ", " (0x66032C) between two and 142 before the last.
+- **The box** is `message_box_pictures` 0x4F7690's, centred: the teller's Scholar (type 20, 56 plus its
+  level), then of the learned at most the greater of 4 and 7 less the taught, then of the taught at most
+  the greater of 3 and 7 less the learned (type 9): never past the box's eight.
+- Ours: the visit's `LearnSpell`s before its `MeetingOpened` (`scholar::of`, kept with the visit,
+  `Visit::scholar`), the box before the question's window (`Found::first`), its OK opening the meeting.
+  A record drawn has it too (no recording holds a Scholar). With an ally's hero the visitor's own half
+  alone (`MCL-STUB-136`: the ally's lessons are told to its owner).
+
+**An ally's backpack** (R3-5). The arrows (`swap_button_click` 0x5B10D0, no owner test) reorder the ally's
+own backpack; the engine takes no change of an ally's things. In play they turn it **in the window
+alone** (`meeting::Open`'s `turned` over `Meeting::bag`), over a server too; a gift onto a place shown goes to
+that place of the engine's order, and one taken before the first artifact shown moves the turn on with
+it, so that what shows stays.
+
+**Before SoD** (R2-4) no worn combination or part asks on a right press (the game's +0x1F698 below 2,
+§6.9): the hosts clear `Screen::asks`; play knows SoD's combinations on every map. **Over a server every
+map is SoD's** (R2-11, `MCL-STUB-137`: the wire tells no map kind).
+
+**The creature dialog over a window** (R2-6; `h3-map-client`'s `creature_steps::Clock`, one for the hero
+screen, the army dialog and the meeting): its creature steps at each 100 ms of the host's clock from its
+first pass on, as the recruit dialog's cards (§6.4), and stands while its Dismiss asks and in a held one
+(`popup_run_held` runs no procedure); the host wakes for it (`Dialog::due`). The cursor over it is the
+default one with the frame its hover set. *Not read:* the hero screen's own cursor after it closed (the
+adventure arrow again). The recruit dialog's own creature dialog still stands (*provisional*, §6.4).
+**With an artifact held** (R2-7) the hero screen's creature dialog takes the hero without it, as the
+screen's own numbers do (`hero_remove_artifact` at the pick-up); no recording holds this.
+
+**Split across an artifact's change** (R2-9, confirmed): `hero_screen_proc` calls `hero_screen_refresh`
+0x4E1A50 at three places only (0x4DD58B and 0x4DE3B9 for the formation's and Tactics' clicks and another
+hero's row, 0x4DDA57 for the creature dialog's close), and `hero_screen_redraw_stats` 0x4E16D0, which a pick-up, a drop
+and a combination's yes call, writes the primary skills, luck and morale alone. So a stack selected keeps
+its Split enabled across them.
+
+**A window closed by the turn's end** (F3's leftover; `Session::closing_view`): what its close tells the map
+is the view as that turn ended, kept since E24 M5 T8 where the next view starts from. The engine's view
+is a day on by then: the resource bar showed the next day's income under the expiry's box.
+
+**The University's refused slot** (§6.32): its box is `message_box` of style 1 (0x5F0B2B), whose OK has
+one hotkey, Enter (recorded, the Hill Fort's `told-none-escape`); Escape closed it here.
+
+**Not built** (R3-6, the review list): an artifact worn cannot be swapped onto the other hero's
+combination where the displaced one does not fit back on the giver (`CannotReturn`, HER-ART-005: the
+engine's move is one swap); the original lights the position and leaves the combination on the cursor.
+Carried first, it goes.
+
+**Tests:** `play/tests/hosted.rs` (`a_hero_the_meeting_does_not_hold_…`, `before_sod_a_set_worn_whole_asks_
+nothing`, `a_creature_dialog_over_a_window_steps_…`, `a_creature_dialog_counts_no_artifact_held_…`),
+`script/tests/visits.rs` (`what_scholar_taught_comes_in_a_box_before_the_meeting`),
+`play::tests::a_turn_run_out_with_one_human_…`, `h3-map-view`'s `tests/meeting.rs`, `hero.rs` and
+`university.rs`. The first two files need the installation: GitHub skips them.
+
+**Played** (`h3play.py`, `--humans 0 --drawn-cursor`, one run each, every `expect` met; the shots looked at):
+`meetings.window.txt` on `meetings.toml` (the Scholar's box, a hero the meeting does not hold, the creature
+dialog stepping, an ally's hero with its backpack turned and a gift onto its third place): 75 of 75 of the
+map's frames read back exact, 83 of 83 afresh, 75 of 75 the headless loop's; `turn-ends.window.txt`
+(`--duration 0`): 170 of 170, 195 of 195, 170 of 170, day 3's gold under the expiry's box after the hero
+screen.
+
+**Sounds:** none of its own (the box's OK is the standard button).
+
+## 6.55 A whole hot-seat game that opens each of M6's windows (M6 T7, 2026-12-22)
+
+M6's exit asks for a hot-seat game that opens each of its windows through play, every command the
+engine's. Built as M5's and M7's T7 (design §5.38, §5.39; design-m7 §7.57, §7.58): **T7a** the game
+headless by `h3_map_client::script`, **T7b** the same game in play's window by mouse and keys. A
+situation, a script, a command file and a test; no library code.
+
+- **The map** (`clients/map/games/windows-game.toml`, 36 × 36, its header says what stands where):
+  every object a window of M6's needs on the way of four heroes, so that the game takes four days.
+  Red in the west: a Knight with a full army of seven (the join's army dialog) near level 2, one
+  part of the Admiral's Hat worn and one carried; a Barbarian (a neutral class: both of the Altar's
+  screens) with two parts of the Bow of the Sharpshooter worn, the third on his way. Blue in the
+  east: an Elementalist of 100 spell points south of a lake with a Shipyard, a Wizard, two towns
+  (Town Portal's list).
+- **The game** (`clients/map/games/windows-game.txt`, 81 lines, 87 commands accepted, none refused,
+  two battles; the start of day 5 its end, the script's last day):
+
+  | Window | Day, player | What the game does in it |
+  |---|---|---|
+  | hero screen | 1, Red | the Necklace onto the neck, the combination asked, yes; two stacks swapped |
+  | hero screen | 1, Blue | a stack split, the tight formation |
+  | hero screen | 3, Blue | Dismiss (the hero hired on day 1) |
+  | a level-1 dwelling's question | 1, Red | the Guardhouse: yes, 14 Pikemen join free |
+  | recruit dialog | 1, Red | the Griffin Tower: two of its seven Griffins |
+  | recruit dialog, the machines' | 2, Red | the War Machine Factory: the Ballista, then left |
+  | Altar of Sacrifice, a level-up over it | 1, Red | the Centaur's Axe, level 2's offer, three Wolf Riders |
+  | Freelancer's Guild | 1, Red | an Orc for gold |
+  | spell book | 1 and 3, Blue | Visions (no target), Dimension Door, View Air, Town Portal |
+  | view of the world | 3, Blue | View Air's |
+  | Dimension Door's dialog, Town Portal's list | 3, Blue | a landing; the second of two towns |
+  | Shipyard | 1, Blue | a boat built, boarded, sailed on day 2 |
+  | University | 1, Blue | Leadership |
+  | Tavern, its Thieves' Guild | 1, Blue | the first offer hired; the rankings and the rumour asked |
+  | army dialog, a join's | 2, Red | the Centaurs with the Knight's full army: his Dwarves left |
+  | army dialog, Leave Guards | 2, Red | his own Sawmill: five Pikemen |
+  | the combination question of a gain | 2, Red | the Angel Feather Arrows picked up: yes, the Bow |
+  | Trading Post, its transfer | 2, Blue | wood for gold; three ore to Red |
+  | Black Market | 2, Blue | its first artifact |
+  | meeting | 3, Red; 3, Blue | two stacks swapped, the Bow given; a stack given before the dismissal |
+  | garrison's exchange | 3, Red | his Monks left, its Halberdiers taken |
+  | Hill Fort | 4, Red | the Swordsmen alone, then All |
+  | level-up on the map | 4, Red | after the savage Pikemen, by Auto Combat |
+
+- **What each line did stands under it** (*provisional*, the agent's format): a `#=` comment, the
+  facts of its player's that the line changed (the treasury, the window the engine's decision
+  opens, each own hero's tile, army, formation, spell points, level, experience, primary and
+  secondary skills, worn and carried artifacts, the garrison's and the mine's troops, the boats
+  seen, the day), and a `#~` comment where it changed the other human's (the day's income, the
+  transfer's ore). The test makes both from the engine's view after the line and compares the
+  whole: a change not told fails as one told and not made. When they differ the script as played is
+  written to the temporary folder, to be read against the rules before it is kept.
+- **Checked besides** (`script::tests::windows_game`, no installation needed but for the drawing
+  check): each window of the table opened by its player (the decisions by name, the casts by their
+  commands); before each cast the book's row (the spell points then fall by its cost) and its
+  target among the engine's `CastTargets`; at the Tavern the guild's rankings and the rumour; each
+  seat's view the engine's `observe` after every line but while a battle is held; the replay
+  verified and pinned (89 commands, day 5, 0x9cf370859270f2ae: the window game's); both records
+  read by the record player's reader, the views' pictures as told and, on the installation, drawn
+  as on the file.
+- **Facts of the engine that shaped it:** a dwelling's, a factory's hire is a question first
+  (`answer offer accept`) and the factory's dialog stays open after a purchase (`answer hire
+  close`), a dwelling's closes with it; the commands' creatures are the packs' indices (the
+  Ballista 119, not 146); an artifact and a Tavern are visited from the tile beside them; a map
+  garrison's slots are `m:<slot>`, the open exchange's (`m<index>:` before E12 T44).
+- **In the window** (T7b, `clients/map/games/windows-game.window.txt`, `h3play.py --drawn-cursor`,
+  about nine minutes): the same 89 commands by mouse and keys, each input under the script's line
+  it gives; the replay and both humans' records byte for byte the script's, every view's frames
+  read back exact, every frame made afresh the same, every change the headless loop's. What it
+  opens without a command: the Tavern's Thieves' Guild (level 2: Blue's two towns' Taverns), the
+  view of the world, the level-up over the Altar, and in the garrison's exchange a stack's creature
+  dialog with its morale's description held by the right button (§6.49).
+- **The window's ways found by it:** a day begins with the hero list's first hero chosen (the list in
+  the order of the hero types: Blue's Wizard before its Elementalist), and a chosen hero's slot opens
+  its hero screen, so a walk's hero is chosen by its slot only when another is; the split dialog,
+  the markets' bar and the hires open at 0, an arrow a creature or a lot each; an assembly's command
+  names the part worn last (`assemble 0 2`: the neck's), where any of its parts' positions gives the
+  same state: the script writes the window's.
+
+## 6.56 M6's closure: the last three windows through the shared pass, the merge (M6 T8, 2026-12-22)
+
+The Hill Fort (§6.41), the Altar (§6.43 to §6.45) and the view of the world (§6.47) were built beside
+§6.50 to §6.54 and joined them at the merge. Nothing read, nothing recorded; the shapes *provisional*.
+With them the "turn's time's close" that this file's older sections list as left is done everywhere.
+
+- **Each is `Attended`** (§6.50): the turn's end, a kept message, a session's error and a frame that
+  does not draw close it with its cancel, nothing sent. The Altar's moves of the hero's own artifacts,
+  which go after its leave (§6.45), are lost then (MCL-Q238 (a)), never an artifact. The view of the
+  world's session stands apart from the window (`world_play::Hosted` over `World`), so that a picture of
+  it needs none; its close by the turn's end is told the loop as every close, the cast's points spent.
+- **Drawn by `decoded::paint`** (§6.52), their own decoders gone.
+- **A held popup** of the Hill Fort and the Altar ends at a left press or release too, its click dropped,
+  and a key let go under it lets its button go without a click (0x602A40, §6.52). Their models' tests
+  pinned the older rule (a left press under it did nothing) and were corrected. The Altar's OK boxes
+  leave no key under a popup: a right press while a button is held shows none. The view of the world
+  has no right press.
+- **Their creature type's dialog steps** (`creature_type_dialog_create` 0x5F4210; `creature_steps::Clock::
+  tick_type`, §6.54's clock over a `Modal`): opened by a left click it runs its own loop, one step each
+  100 ms, under the default cursor with the frame its hover gives, and its status line names the item
+  under the mouse (the Altar's was silent: `Open::moved` kept no memory for it). Held by the right button
+  it stands. The town screen's bars step theirs by the same `show`. The descriptions a right press shows
+  over it are `MCL-STUB-126`'s still, which names the Altar now.
+- **`tick` and `passed`** (with E24 M8 T8b, design-m8 §8.51): a view's `tick` also answers true once the
+  game ended, since the view then plays its own end; a window over it must close all the same, so
+  `Viewed::passed` asks the reader (`Reader::passed`), never `tick`.
+- **`play/tests/hosted.rs`** runs its shared tests over thirteen windows (`WINDOWS`; the market and the
+  view of the world have no popup), the purchases among them with the Hill Fort's upgrade and the
+  Altar's sacrifice.
+- **With E24 M7 T6e3 and T6e4** (`master`'s #1793): the town screen's market is M6's window with this
+  section's shared parts (`decoded::paint`, `shut`, the cursor under a held box); the town boat's price is
+  R5-5's (every resource of the rules' price tested), M7's reading of the same fault given up for it; a Castle
+  Gate's jump asks the reach again by the close, as every hosted window's (§6.51), no count of its own.
+- **An exchange names no garrison** (E12 T44): `Decision::Exchange` lost its index, `ArmyRef::
+  MapGarrison` prints without one, a map garrison's slots are `m:<slot>` in a script.
+
+**Three of the review list's questions** (the user, 2026-12-22), each in play alone (`Bugs::Fixed`), the
+recordings the original's:
+
+- **MCL-Q206 (b)**: `hero::Open::refresh` keeps the spell points' text across an artifact's move in the
+  original's profile alone; play draws it with the primary skills, at a pick-up, a drop, a swap and a
+  combination's yes.
+- **MCL-Q207 (b)**: `meeting::Open::refresh` leaves no item as it was drawn in play, whichever button
+  opened the portrait's hero screen; the selection, the frames and the status line as before.
+- **MCL-Q200**: `creature::of` takes the profile: a stack of one, its count shown, in the singular; every
+  larger one, a creature type's dialog (`of_type`), the hire dialog, the size words of the hints and
+  questions and the Thieves' Guild's columns in the plural. The dialog the Guild holds over an own
+  stack shows that stack's count, so it goes by it; the town screen's bars too (`map-client-sub2`'s).
+
+**Played** on the merged code (2026-12-22, the release build of 1cba99ba5e, `h3play.py --drawn-cursor`, one
+run each, the kept scripts; the map's frames read back exact and every frame made afresh the same in all):
+
+| Game | Frames read back | Afresh | Commands | Final hash |
+|---|---|---|---|---|
+| `windows-game` (the whole game, 9 views) | 1 487 of 1 487 | 1 753 | 89 | 0x9cf370859270f2ae |
+| `book-targets` | 258 of 258 | 301 | 5 | 0xab04595f86085d7d |
+| `book-casts` | 205 of 205 | 251 | 7 | 0x518702ae63435df5 |
+| `turn-ends` (three days run out) | 169 of 169 | 193 | 8 | 0x4ae062d425419036 |
+| `visits` | 173 of 173 | 198 | 14 | 0x2bc37b94965978d9 |
+| `gain` | 162 of 162 | 183 | 9 | 0x05ebf5965ae238da |
+| `world` | 101 of 101 | 126 | 4 | 0xc30631f21a98187b |
+| `shipyard` | 155 of 155 | 175 | 7 | 0x6d7e43006965410b |
+| `altar` | 88 of 88 | 109 | 13 | 0xa26d410f5950048b |
+| `meetings` | 71 of 71 | 79 | 5 | 0x3fa487c96ea21d19 |
+| `meeting` | 62 of 62 | 72 | 4 | 0xadfad4d138d88c85 |
+| `market` | 62 of 62 | 73 | 7 | 0xf3e2497cc27f8439 |
+| `university` | 60 of 60 | 73 | 6 | 0xb36ea92c3317eb4d |
+| `hero-screen` | 59 of 59 | 69 | 4 | 0x72507a9d6e83459d |
+| `book` | 59 of 59 | 71 | 0 | 0x195b7502a4c643fa |
+| `tavern` | 55 of 55 | 64 | 4 | 0x3171e0722929f3ce |
+| `hero-artifacts` | 48 of 48 | 55 | 2 | 0xe5eb8d2257e2d34d |
+| `garrison-exchange` | 48 of 48 | 59 | 4 | 0x1dfc1aa9abfe6066 |
+| `hill-fort` | 38 of 38 | 45 | 5 | 0x4bceca77d4fd3497 |
+| `black` | 37 of 37 | 45 | 4 | 0xbda6f9c89b18bc38 |
+| `guild` | 36 of 36 | 44 | 4 | 0x1fc9c2b671119459 |
+
+Every window game of M6's. **Three scripts changed:** `hero-screen`,
+`hero-artifacts` and `world` lie on maps where Red has no town, so that since E24 M8 T8b play tells it
+(GENRLTXT 7) once the window of the turn's first command closed: the box took their next inputs. Each
+answers it now. The `expect` lines (§6.52) end eighteen of the twenty-one (not `shipyard`,
+`book-casts` and `book-targets`): `hill-fort`, `altar`, `world`,
+`gain`, `visits`, `hero-screen` and `hero-artifacts` have theirs from this run.
+
+**Sounds:** none of its own.
+
+## 6.60 A third hero from the meeting; resources sent in a network game (M6 T9, 2026-12-22)
+
+The review list's items 10 and 25, made the original's by the user's policy of 2026-12-22 (18:40; MCL-Q214,
+a team-mate's things taken in a hot seat, he answered (a) at 19:11: not built, exploitable). `cross-lane` with his consent (the adventure lane's `h3-game`, the server lane's wire). The
+network meeting is §6.61.
+
+**A hero the open decision does not hold** (item 10; it replaces §6.54's "A hero the open decision does
+not hold"). Read again for this: `hero_screen_proc`'s kingdom case 0x4DE358 to 0x4DE3D1 tests a selection
+and a held artifact alone, sets the screen's hero (0x698B20) to the row's and refreshes; every case after
+it works on that hero, whatever opened the screen (`hero_screen_show`'s callers: the map, the army
+dialog's and the town's bars 0x5D4EBF, the meeting's portraits 0x5B00DB). Only Dismiss is kept off
+(`hero_screen_no_dismiss` 0x698A90, passed by all but the map).
+
+- **The engine** (GAM-MAN-001, -002, GAM-DEC-003, -004, -009 amended; `Together::admits`,
+  `admits_heroes`): beside an open meeting, army dialog or garrison's exchange a command on **one** hero
+  takes any of the player's, as without a decision (its army's moves, splits and dismissals of a stack,
+  the formation, the tactics flag, an artifact's move, an assembly, a disassembly, a specialist's
+  upgrade); between two armies or two heroes only what the decision holds together, as before; the
+  hero's own dismissal never (`DecisionOpen`, GAM-MAN-003). The listing gives such a hero what it gives
+  without a decision. A hero not the player's is `NotYourHero` there now, no more `DecisionOpen`.
+- **The client:** `hero::managed` and its limit are gone; a hero screen shows as on another player's
+  turn on another player's turn alone.
+- **Tests:** `h3-game`'s `a_hero_the_open_decision_does_not_hold_is_managed_as_without_one` (a meeting, an
+  ally's, an army dialog), its twin in `garrisons.rs`, the specialist's in `specialty.rs`;
+  `play/tests/hosted.rs`' `a_hero_the_meeting_does_not_hold_takes_its_changes_there`.
+
+**Resources sent in a network game** (item 25; read: `market_transfer_proc` 0x5ED550 from 0x5ED610,
+`network_message`'s 1074 at 0x40637A, `network_gift_received` 0x406BF0, `town_network_gift_received`
+0x5C66B0, `ai_ally_resource_share` 0x429110 from 0x4293B9, `network_gift_asked` 0x406A20).
+
+- **What is sent:** the Trading Post's transfer adds the amount to its own copy of the receiver's treasury
+  and then, **in a network game alone** and to a receiver a human (either flag, `player_is_human`), sends
+  that player's machine message **1074**: the giver's colour (+0x14), the resource (+0x18), the amount
+  (+0x1C). In a hot seat, and to a computer, nothing: the receiver only finds its treasury fuller.
+- **When it is seen: at once**, whoever's turn it is and whatever is open: 1074 is none of the messages a
+  dialog keeps (design-m8 §8.25), so the listener's handler shows its box over the map or over the dialog
+  that runs. Over the exchange screen (its own listener knows no 1074) it is dropped, its amount with it.
+- **The box** (`message_box_pictures` 0x4F7690, x and y -1, centred): GENRLTXT 359 with the giver's name (a
+  computer's its colour's), one picture, the resource with the amount; it closes by itself after
+  **15 000 ms** (0x3A98), in a timed game or not. **After** it closes the amount goes to the treasury and
+  the resource bar is drawn again (the town screen's too: its own handler, 0x5C66B0). No sound of its own.
+- **A computer's gift** to a human ally (its turn's middle, CPU-TWN-015) is told in every game: on this
+  machine (both flags, so any hot seat's human) one box with every resource it gives at a time, no
+  timeout; to another machine 1074 for each resource. Its **requests** (a share below 0: 1075, GENRLTXT
+  360, or 361 for several, 15 s where a turn timer runs) are read here and not built: `MCL-STUB-152`.
+- **The engine** (`cross-lane`; ADV-MKT-004 amended, protocol v161): `ResourceSent { player, from,
+  resource, amount }` after the gain, to the receiver alone. Before, nothing named the giver.
+- **The client:** `h3_map_view::ending`'s `Fact::Sent`, its box by `Words::fact`, `Words::boxes` for who is
+  told what: over a server each resource its own box, closed by itself after `GIFT_MS`; on one machine a
+  computer's gift alone, its resources in one box until the OK. Shown by the window's pass as the
+  eliminations are (`leaving::view`), on the viewer's own turn and as it waits.
+- **Ours differs in two things:** the treasury and its bar take the amount as it is sent, not after the
+  box (the engine's state is one, the server's); and a box told while a window or the town screen is open
+  waits for its close (**`MCL-STUB-151`**, the eliminations' boxes too).
+- **Tests:** `h3-game`'s `a_transfer_gives_another_player_the_amount_one_to_one`, the random games' check of
+  each trade (`h3-map`, `play/trades.rs`), the wire's; `tests/ending.rs`' `what_a_player_sent_is_told_by_
+  who_sent_it_and_where_the_game_is_played`, `play/tests/end.rs`' `resources_sent_are_told_the_receiver_
+  as_it_waits_over_a_server`. Not recorded (no network game under Wine).
+
+**Sounds:** none of their own.
+
+## 6.61 The network meeting (M6 T9, read 2026-12-22)
+
+The review list's item 19 (the user, 2026-12-22: "build as the original"; 19:11: each player moves and
+gives **his own** hero's things only, on his own machine; no exploit). Read whole for it:
+`meeting_exchange_screen` 0x4AADF0, `swap_manager_create` 0x5AE500, `swap_manager_open` 0x5AE750's end
+(0x5AEA86), `swap_network_message` 0x5AEB00, `swap_network_sync` 0x5AFBF0, `swap_trade_show` 0x5AE430,
+`swap_button_click` 0x5B10D0, `swap_manager_proc` 0x5AFDF0's head and end (0x5AFE05 to 0x5AFFC8, 0x5B06C1
+to 0x5B0748), `swap_manager_close` 0x5AED20, `network_message`'s 1064 (0x4062A0), the four owner tests
+again, the chat edit's vtable 0x642350 with `swap_chat_send` 0x5AE370, `turn_timer_expired` 0x557AA0.
+Nothing recorded (no network game runs under Wine).
+
+### What the original does
+
+- **When:** a network game, the player in turn this machine's human (both flags), the visited hero's
+  owner another human (either flag: `player_id_is_human`), another colour. Then the visitor's machine
+  sends **1064** with both heroes' whole records to the visited's owner and opens its own exchange screen.
+  A **computer's hero**, or a dropped player's (the computer's at once, design-m8 §8.49): no message, the
+  screen of §6.19 on the one machine.
+- **The other machine:** its map or town listener copies both records into its game and opens the same
+  screen (the visitor on the left on both), or keeps the message while a dialog or the town screen runs,
+  which closes that (design-m8 §8.25, §8.28), and opens it then. So the visited hero's owner needs do
+  nothing: the screen comes up in the visitor's turn. `adventure_full_update` after its close.
+- **Who acts** (the manager's +0x5D, "this machine acts"; +0x5C "a trade of two humans"): **the visitor's
+  player at the opening**. The two big arrows between the armies show who, on both screens:
+  `trarrowr.pcx` (from the visitor to the visited) while the visitor's player acts, `trarrowl.pcx` while
+  the visited's does. **The button 302** (`trrecb.def` at (351, 189), 98 × 48, no hotkey, no hint, no
+  right-press text) is enabled on the acting machine alone: its click takes the action from this machine
+  and gives it to the other (message **1070**), which may give it back the same way, any number of times.
+  **It is a turn within the meeting, no consent**: neither player lets the other touch his hero, and
+  nothing waits for a yes; every move counts at once.
+- **What the acting player may do:** the owner tests of §6.19 with +0x5D before them (0x5AF374, 0x5AF529,
+  0x5AF763, 0x5AF8F8, 0x5AFA40, 0x5B0E94): only his own hero's stacks are selected and only its artifacts
+  picked up, so he gives and never takes, as with a computer ally. But an army's second click also asks
+  that the selected hero's owner is the player **in turn** (0x5AF46C, `current_player`): **the visited
+  hero's player, given the action, gives artifacts and cannot move a stack at all**, not even within his
+  own army (selected, nothing happens; the selected stack's dialog opens with Upgrade and Dismiss
+  disabled, `creature_dialog_run`). A slip, the user says (MCL-Q256 (b)): ours lets him. A portrait opens the own hero's screen for the acting player
+  alone (0x5B00C4); the visited's shows as on another player's turn (design-m8 §8.25).
+- **What the other may do meanwhile:** look (the boxes, the held dialogs, his worn combinations' question:
+  its yes changes his machine's copy alone), turn either backpack by its arrows (his own copy), chat, OK.
+- **What each sees:** after **every press** of the acting machine (a portrait's hero screen at its close,
+  each backpack arrow) `swap_network_sync` sends both whole records (**1066**); the other copies them over
+  its own and draws the backpacks and the screen again. So each move shows at once, an artifact on the
+  acting player's cursor as gone from where it was, and a backpack turned by the acting player turns on
+  the other's screen and in the ally's hero itself.
+- **The chat** in every game (the edit 300 and the text 301 exist always): Tab opens the edit over the
+  status line as on the map, the same keys and whispers (design-m8 §8.29) without the single game's
+  codes (0x5AE370: `chat_send` alone); the screen chat's lines show in the text (325, 250, 148 × 306),
+  bottom up, up to 20, 20 s each, between the two armies; the hover writes nothing while the edit is open.
+- **OK** (30720, Enter): the visitor's player's sends **1065** and closes; the other's screen then ends
+  by it (kept while a dialog of its own is open, which it closes). **The other player's OK closes his own
+  screen alone, nothing sent** (0x5B12E1: the player in turn is not this machine's): the visitor's stays
+  open and, had the other the action, without it for good: only OK is left there (ours gives the action
+  back first: MCL-Q257 (b)).
+- **An artifact on the cursor at the close** goes to the visitor on the machine it is on (§6.18). The other
+  machine's copy never gets it: held by the visited's player as the visitor's OK comes, or passed over
+  with the button while held, it is lost from the game or doubled (the records of one machine written
+  over the other's). A slip that corrupts the state (ours: back to where it was picked up).
+- **The turn's time** is the visitor's player's and runs on whoever acts; at its end his machine (the
+  player in turn's alone, 0x557AAE) sends 1065 and leaves, no box over it but the expiry's after.
+- **A lost connection** (1014): the other hero's owner dropped, the screen ends on this machine as by OK
+  (the visitor's machine sends 1065 first); another player's drop only its chat line.
+- **Bugs besides:** 1070 handled under an open dialog draws the whole screen over it; a combination
+  assembled by the player who does not act stays on his machine.
+
+
+### Ours
+
+- **The engine** (GAM-TEM-005; `h3-game`'s `state/trade.rs`): `GameState::networked`, the host's word on
+  a game of connections (a server's; hashed only with allies, so no other game's hash moves), makes the
+  meeting of two humans' heroes a trade. The meeting stays the visitor's owner's decision; both see the
+  trade and each other's hero whole. `Manage` is taken of the player that acts alone (`NotActing`),
+  whosever turn it is, and of the visited hero's player only its met hero's stacks and artifacts, by the
+  visitor's player's rule (MCL-Q256 (b)); `Pass` hands the action over; nobody takes from the other's hero
+  (GAM-TEM-003). What the acting player changes of its own hero is told to the other too. A seat given to
+  the computer ends the trade. The player's world (`state/world.rs`) keeps a trade it is visited in.
+- **The wire** (protocol v161): `GameObservation::trade`, `TradeOpened`, `TradePassed`, `TradeClosed`,
+  `Manage::Pass`, `NoTrade`, `NotActing`; a seat's commands outside its turn are numbered, bounded and
+  journaled as any (`CommandBounds::per_turn`); a replay says `networked` (format 45, `<player> pass`).
+- **A held artifact over a server** (`MCL-STUB-106` lifted): what a screen shows with an artifact on the
+  cursor is `h3_game::held_artifact`, asked by `GameQuery::Held` in-process and over a server alike
+  (`crate::held::Read`), so the hero screen's and every meeting's artifacts move in a network game, the
+  backpacks' arrows too.
+- **The screen** (`h3_map_view::meeting`: `Meeting::trade`, `Meeting::own`, `PASS`, `Open::synced`): the
+  arrow of the player that acts, the button for him alone; his selection stays through the pass, its
+  frame gone, as the original's. Who waits looks, turns either backpack in his window and leaves; the
+  other's change gives both backpacks unturned, as the original's record written over his.
+- **Play** (`crate::meeting_play::Hosted::follow`): the visitor's window as its decision's; the visited
+  hero's player's opens on the other's turn once the visitor's walk is shown and the map stands idle
+  (`Session::trade_due`), and closes what he had open (`KeptMessage::Trade`, as a battle's message does).
+  Each pass reads the session and lays the screen out again where the trade changed; it closes with the
+  trade: the visitor's OK, his turn's time, a seat handed over, the connection's loss.
+- **OK by the visited hero's player** closes his own screen alone; with the action he passes it first
+  (MCL-Q257 (b)). He does not get it back until the next meeting, as in the original.
+- **An artifact on the cursor** as the action is passed or the screen closes, by either's OK, the turn's
+  time or a lost connection, stays with its hero where it was picked up: nothing is sent (the user,
+  2026-12-22). The original's goes to the visitor, or is lost or doubled.
+
+**Differences left**, each the original's slip, the server's way or a stub:
+
+- One arrow is laid out where the original lays both out and hides one: the same picture.
+- The other player sees each change as the engine takes it; the original's at the end of the press, and a
+  portrait's hero screen's all at its close. An artifact on the acting player's cursor still shows at its
+  place to the other, whom the original shows it gone; an own hero's backpack turned shows at once in both.
+- A right press by the player who waits on his own worn combination shows its description alone: the
+  original asks, and its yes changes his machine's copy only.
+- The hero screen of the visited hero's player looks only, as on another player's turn (design-m8 §8.25).
+- A lost connection is the server's: the seat is kept for its grace (SRV-Q39), and the trade ends as it
+  goes to the computer, not at the loss.
+- **The chat** in the exchange screen (the text 301, the edit 300; every game's): `MCL-STUB-153`.

@@ -3805,8 +3805,8 @@ Recorded by the harness (the sequences in `clients/map/to-record.toml`, the situ
   `Landed`); `frame_drawn` steps no frame with nothing lifted; `live`'s `Walking::hidden`,
   `scene`'s hidden hero not on its tile; the binary fills `Start::boats` and `Start::water` from
   the art and applies `Draw::boats` to the live part. Left out: the Admiral's Hat (not recorded),
-  the mouse-over's boats (the live part's at 0), a computer's boarding or landing (the
-  computers' `step` unchanged), a find on the tile landed on.
+  the mouse-over's boats (the live part's at 0; the map's since M6 T8, design-m6 §6.51), a
+  computer's boarding or landing (the computers' `step` unchanged), a find on the tile landed on.
 - **Checked** (M4 T2d2): the four moved into `sequences.toml`, `to-record.toml` removed; `frames
   --only <id> --reuse` every frame exact (18, 25, 18, 27), the viewer's timelines the recorded
   ones (48, 74, 47, 82 lines), their `-frames.txt` kept; `drawn` the 50 situations and the 89
@@ -4440,6 +4440,8 @@ players' turns, the viewer's controls, a golden replay).
   asks for that terrain's music (`music_track_play` 0x4812F1, over the computer's) and plays its
   step sound (at once at the lifted hero's frame 0, else queued for the frame's wrap), the last
   step stopping it; `hero_select` on a seen hero the terrain's music where it differs (0x4180A0).
+  (Corrected at E24 M8, design-m8 §8.53: none of these is heard; the sound manager's +0x84 is 0
+  through another player's turn and drops them, so its `AITheme` plays alone.)
   The computer's start asks for one of `AITheme0` to `AITheme2` (`random_between(1, 3)` − 1,
   §5.1): the client takes the tables' `[map.turn] computer` in turn by the turn's place
   (*provisional*, a review item). Whether pass 9 steps the frame during a computer's walk (the
@@ -6321,8 +6323,9 @@ test starts from the shell's Begin. *Provisional* below unless the user decided 
   (`Seat::turns`), each view the one it shows: its tick sees the turn passed (the expiry's box),
   its End Turn then leaves the view without ending the next turn, left where it stood before its
   time ran out, so that the next view lays out the next day's start as a hand-over's does
-  (*provisional*: the timeline keeps one expiry a view, so not the next day in place). Test
-  `a_turn_run_out_with_one_human_leaves_its_view_and_ends_no_second_turn`.
+  (*provisional*: the timeline keeps one expiry a view, so not the next day in place). Corrected at
+  E24 M6 T8 (design-m6 §6.52) for one human against computers: the next day in place. Test
+  `a_turn_run_out_with_one_human_is_followed_by_its_next_day_in_place`.
 - **F1, R1-2:** a two humans' battle won by the defender with a level-up ended play (no human
   "in turn"). `HotSeat::turn` gives first the human whose level-up holds the game
   (`waiting_for`, GAM-DEC-002), as a script answers it; play answers it at the battle's return
@@ -7033,7 +7036,8 @@ the original (part 4c).
   each starts its own music (`next_player_turn` 0x4C7542, `AITheme0` to `2`), the terrain's track
   fading out under it, and the human's start asks the terrain's track again, `AITheme` fading out:
   the music falls and comes back around the new day's sound while the computers think. Play asks
-  the same tracks (`Sound::computer`), but its computers' turns end at once (`MCL-STUB-5`), so
+  the same tracks (`Sound::computer`; the human's start only since E24 M8, design-m8 §8.53), but
+  its computers' turns end at once (`MCL-STUB-5`), so
   the terrain's track comes back where its fade began (MCL-Q12's fix) after an instant's dip. In
   the hot seat the cover's fade is play's as the original's. **Built:** nothing; it comes with the
   computers' turns (E31 increment 2, `MCL-STUB-5`'s note).

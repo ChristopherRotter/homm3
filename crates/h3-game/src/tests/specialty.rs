@@ -231,7 +231,8 @@ fn a_specialist_upgrades_its_last_stack_at_sea_and_without_a_point() {
 fn in_a_meeting_each_hero_passes_its_own_specialty_to_its_own_stacks() {
     let rules = rules_with(&[]);
     let mut setup = setup_two(&rules);
-    // A third hero of red's, a specialist too, that the meeting does not hold.
+    // A third hero of red's, a specialist too, that the meeting does not hold: its own hero
+    // screen's upgrades all the same (E24 M6 T9, GAM-MAN-001).
     setup.heroes.push(GameHeroSetup {
         pos: Pos::new(0, 3, 0),
         ..setup.heroes[0].clone()
@@ -243,13 +244,14 @@ fn in_a_meeting_each_hero_passes_its_own_specialty_to_its_own_stacks() {
     assert_eq!(game.meeting(RED), Some([RED_HERO, SECOND]));
     assert_eq!(listed(&game, &rules, RED_HERO).len(), 2);
     assert_eq!(listed(&game, &rules, SECOND), []);
-    assert_eq!(listed(&game, &rules, third), []);
+    assert_eq!(listed(&game, &rules, third).len(), 2);
     // The Loner's imps are not the met Orrin's (`swap_army_click` passes the hero of the clicked
     // side).
     let loner = refused(&mut game, &rules, RED_ACTOR, upgrade(SECOND, 0));
     assert_eq!(loner, manage_error(NO_UPGRADE));
-    let away = refused(&mut game, &rules, RED_ACTOR, upgrade(third, 1));
-    assert_eq!(away, GameCommandError::DecisionOpen);
+    let mut away = game.clone();
+    run(&mut away, &rules, RED_ACTOR, upgrade(third, 1)).unwrap();
+    assert_eq!(stacks(&away, third), [gogs(1, 9), gogs(2, 1), imp(3, 32)]);
     // Given to Orrin, upgraded there and given back.
     let give = |from, to| army(ArmyCommand::Move { from, to });
     let swap = give(slot(SECOND, 0), slot(RED_HERO, 2));

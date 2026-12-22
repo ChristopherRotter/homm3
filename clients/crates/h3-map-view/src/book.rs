@@ -317,6 +317,7 @@ impl Book {
                 let outcome = open.press(point);
                 return boxed(&mut self.over, outcome);
             }
+            Some(Over::Held(_)) if !right => return self.right_release(),
             Some(_) => return Answer::Nothing,
             None => {}
         }
@@ -364,11 +365,12 @@ impl Book {
                 let outcome = open.release();
                 boxed(&mut self.over, outcome)
             }
-            _ => Answer::Nothing,
+            _ => self.right_release(),
         }
     }
 
-    /// The right button released: the box it held closes.
+    /// The right button released: the box it held closes; so does a left press or release under
+    /// it, the click dropped (`popup_run_held` 0x602A40, design-m6 §6.52).
     pub fn right_release(&mut self) -> Answer {
         if matches!(self.over, Some(Over::Held(_))) {
             self.over = None;

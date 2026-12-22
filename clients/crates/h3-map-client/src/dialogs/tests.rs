@@ -316,6 +316,21 @@ fn a_dialog_s_samples_are_play_s_effect_cues_then_its_music() {
 }
 
 #[test]
+fn a_dialog_s_volumes_are_told_once_a_change() {
+    // E24 M8 (design-m8 §8.53): the system options' bars heard at their press, the music's and
+    // the effects' apart.
+    let mut had = Some((5, 5));
+    assert_eq!(set_volumes(&mut had, Some((5, 5))), None);
+    let cue = |music, effects| Some(Cue::Volumes { music, effects });
+    assert_eq!(set_volumes(&mut had, Some((0, 5))), cue(0, 5));
+    assert_eq!(set_volumes(&mut had, Some((0, 5))), None);
+    assert_eq!(set_volumes(&mut had, Some((0, 9))), cue(0, 9));
+    // A dialog without volumes sets none.
+    assert_eq!(set_volumes(&mut had, None), None);
+    assert_eq!(Probe::default().volumes(), None);
+}
+
+#[test]
 fn the_host_s_wait_ends_at_the_dialog_s_due_not_its_longest_wait() {
     // E24 M7 T8b (K2): a still map (no change ahead) and a dialog due 150 ms on: the wait ends
     // there, not at `WAIT_MS` (the town screen's outline and frame steps came 250 ms after the
@@ -333,4 +348,96 @@ fn the_host_s_wait_ends_at_the_dialog_s_due_not_its_longest_wait() {
     assert_eq!(wait_ms(None, Some(3_000_000), true), 3);
     // The trait's default: no due.
     assert_eq!(Probe::default().due(), None);
+}
+
+#[test]
+fn a_hosted_dialog_is_given_the_modifiers_held_as_it_opens() {
+    // E24 M6 T8 (R3-7): Shift and Ctrl went down over the map; the dialog gets them pressed, in one
+    // order, and none of the other keys held (the hotkey that opened it among them).
+    let mut probe = Probe::default();
+    let held = BTreeSet::from([Key::H, Key::RightCtrl, Key::LeftShift, Key::RightButton]);
+    give_modifiers(&mut probe, &held, 7);
+    let down = |key| Input::Event(Event::Key(key), None);
+    assert_eq!(probe.inputs, [down(Key::LeftShift), down(Key::RightCtrl)]);
+}
+
+#[test]
+fn the_hands_follow_the_mouse_and_either_key_of_a_modifier() {
+    let mut hands = Hands::default();
+    let mut given = |event| {
+        hands.follow(&Input::Event(event, None));
+        hands
+    };
+    assert_eq!(given(Event::Pointer(Some((7, 8)))).mouse, [7, 8]);
+    let click = Event::Click {
+        down: true,
+        at: (9, 9),
+    };
+    assert_eq!(given(click).mouse, [9, 9]);
+    // Off the window the last point is kept.
+    assert_eq!(given(Event::Pointer(None)).mouse, [9, 9]);
+    given(Event::Key(Key::LeftShift));
+    given(Event::Key(Key::RightShift));
+    assert!(given(Event::KeyUp(Key::LeftShift)).shift());
+    assert!(!given(Event::KeyUp(Key::RightShift)).shift());
+    assert!(given(Event::Key(Key::RightCtrl)).ctrl());
+    given(Event::KeyUp(Key::RightCtrl));
+    assert!(given(Event::Key(Key::LeftCtrl)).ctrl());
+    assert!(!given(Event::KeyUp(Key::LeftCtrl)).ctrl());
+    hands.follow(&Input::Typed('a'));
+    assert_eq!(hands.mouse, [9, 9]);
+}
+
+/// A [`Probe`] over a session that says nothing, which keeps why it was shut.
+#[derive(Default)]
+struct Shut {
+    probe: Probe,
+    why: Vec<String>,
+    stays: bool,
+}
+
+impl Dialog for Shut {
+    fn input(&mut self, input: &Input, now: u64) {
+        self.probe.input(input, now);
+    }
+
+    fn changed(&self) -> bool {
+        false
+    }
+
+    fn draw(&mut self, _screen: &mut Screen) -> Result<(), String> {
+        Err("DIBOXBCK.PCX".to_owned())
+    }
+
+    fn sounds(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn closed(&self) -> Option<Closed> {
+        (!self.why.is_empty() && !self.stays).then_some(Closed::Save)
+    }
+}
+
+impl Attended for Shut {
+    fn passed(&mut self, _now: u64) -> Result<Option<&'static str>, String> {
+        Ok(None)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.why.push(why.to_owned());
+    }
+}
+
+#[test]
+fn a_frame_that_is_not_drawn_closes_its_dialog_and_not_play() {
+    // E24 M6 T8 (R2-1): the dialog's close, its own way; one that only begins to close (the town
+    // screen's fade) is closed all the same.
+    let mut dialog = Shut::default();
+    assert_eq!(undrawn(&mut dialog, "DIBOXBCK.PCX", 7), Closed::Save);
+    assert_eq!(dialog.why, ["not drawn: DIBOXBCK.PCX"]);
+    let mut dialog = Shut {
+        stays: true,
+        ..Shut::default()
+    };
+    assert_eq!(undrawn(&mut dialog, "DIBOXBCK.PCX", 7), Closed::Return);
 }

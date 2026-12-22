@@ -9,6 +9,8 @@
   and the cost from 7.0 to 3.3 on the lab's 592 cases. It costs 2.0 to 2.5 % of the
   instructions of a run of one try up to step 6. Biased borders win little; the weighted diagram is no better
   than the repair and dearer.
+- **Where it is now:** on `e30/borders` and `e30/research` alone, the hooks, the names after a `+` and the variant
+  `power` that the commands below run; the working branch has the port (`E30-log-repair.md`), its lab `+repaired`.
 - **Built,** all of it behind `h3-rmg`'s feature `lab`:
   - **The hooks:** `Trace::redraw` (after step 2's fills and after step 3's coasts: every cell's zone and
     land, to be changed), `Trace::bend` (a border's middle pushed aside before its jags) and

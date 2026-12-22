@@ -62,7 +62,7 @@ use h3_ui::input::{Did, Input};
 use h3_ui::message::{self, Key, MessageBox, Outcome};
 use h3_ui::press::Samples;
 use h3_ui::scrollbar::{Look, Scrollbar};
-use h3_ui::stats::{CREATURE, Modal};
+use h3_ui::stats::{CREATURE, Memory, Modal};
 use h3_ui::text::{Args, Catalogue};
 use h3_ui::ui::{Area, Button, Def, Dialog, Draw, Frames, Item, Label, Picture, Shown, State};
 use serde::Deserialize;
@@ -867,6 +867,8 @@ pub struct Open {
     full: String,
     /// The items of the screen not shown.
     away: BTreeSet<u16>,
+    /// The creature types' dialogs' item last hovered (their own memory, §6.4).
+    memory: Memory,
     bugs: Bugs,
 }
 
@@ -919,6 +921,7 @@ pub fn open(
         names,
         full: texts_of.text("map.hero.box.full", &Args::new()),
         away: BTreeSet::new(),
+        memory: Memory::new(bugs),
         bugs,
     };
     let labels = core::mem::take(&mut open.texts.labels);
@@ -1497,7 +1500,11 @@ impl Open {
             level.open.moved(point)
         });
         if let Some(answer) = over {
-            return answer != Answer::Nothing;
+            let hinted = match &mut self.child {
+                Some(Child::Creature(modal)) => modal.hover(&mut self.memory, point),
+                _ => false,
+            };
+            return hinted || answer != Answer::Nothing;
         }
         if self.bar.held() {
             let [x, y] = self.window.dialog.place;
@@ -1577,7 +1584,9 @@ impl Open {
         text.map_or(Answer::Nothing, |t| Answer::Open(Opening::Popup(t)))
     }
 
-    /// The right button released: what it held closes; else a button the mouse holds clicks.
+    /// The right button released: what it held closes (so does a left press or release under it, the
+    /// click dropped: `popup_run_held` 0x602A40, design §6.52); else a button the mouse holds clicks.
+    /// No key's button is held under it: a right press while one is holds nothing.
     pub fn right_release(&mut self, rules: &Ruleset) -> Answer {
         if matches!(self.child, Some(Child::Held(_))) {
             self.child = None;
@@ -1784,14 +1793,20 @@ impl Open {
         self.child.as_ref()
     }
 
-    /// The picture of the creature type's dialog run modally over the window, whose creature its
-    /// host steps (its procedure's idle tick, `dialog_creature_step` 0x4EB060: a held one
-    /// stands): its DEF, group and frame.
+    /// The creature type's dialog run modally over the window, whose creature its host steps (its
+    /// procedure's idle tick, `dialog_creature_step` 0x4EB060: a held one stands) and whose cursor
+    /// it shows.
+    pub fn modal_mut(&mut self) -> Option<&mut Modal> {
+        match &mut self.child {
+            Some(Child::Creature(modal)) => Some(modal),
+            _ => None,
+        }
+    }
+
+    /// The picture of its creature: its DEF, group and frame.
     pub fn creature_mut(&mut self) -> Option<&mut Def> {
-        let Some(Child::Creature(modal)) = &mut self.child else {
-            return None;
-        };
-        (modal.open.message.dialog.items.iter_mut()).find_map(|item| match item {
+        let items = &mut self.modal_mut()?.open.message.dialog.items;
+        items.iter_mut().find_map(|item| match item {
             Item::Def(def) if def.id == CREATURE => Some(def),
             _ => None,
         })
@@ -1800,13 +1815,16 @@ impl Open {
     /// `child`, laid out by the host for the [`Answer::Open`] it was asked, over the window until
     /// it closes; none (it did not lay out): nothing shows.
     pub fn give(&mut self, child: Option<Child>) -> Answer {
+        if self.bugs == Bugs::Fixed {
+            self.memory = Memory::new(self.bugs);
+        }
         self.child = child;
         changed(self.child.is_some())
     }
 
     /// The input given to what shows over the window (`child`'s, or the level-up's), its outcome
     /// as the window's answer: closed it goes, the item last entered forgotten (a level-up's OK
-    /// answered); none with nothing over the window.
+    /// answered; what the right button held just goes); none with nothing over the window.
     fn over(
         &mut self,
         child: &dyn Fn(&mut Child) -> Outcome,
@@ -1820,6 +1838,10 @@ impl Open {
         Some(match outcome {
             Outcome::Nothing => Answer::Nothing,
             Outcome::Changed => Answer::Changed,
+            Outcome::Closed(_) if matches!(self.child, Some(Child::Held(_))) => {
+                self.child = None;
+                Answer::Changed
+            }
             Outcome::Closed(_) => {
                 self.hovered = None;
                 if self.child.take().is_some() {
@@ -1925,13 +1947,17 @@ enum Part {
     Other,
 }
 
+/// What the right button holds ended by a left press or release, the click dropped
+/// (`popup_run_held` 0x602A40, design §6.52).
+const ENDED: Outcome = Outcome::Closed(0);
+
 impl Child {
     /// The left button pressed at `point`.
     fn press(&mut self, point: [i32; 2]) -> Outcome {
         match self {
             Self::Box(open) => open.press(point),
             Self::Creature(modal) => modal.press(point),
-            Self::Held(_) => Outcome::Nothing,
+            Self::Held(_) => ENDED,
         }
     }
 
@@ -1949,7 +1975,7 @@ impl Child {
         match self {
             Self::Box(open) => open.release(),
             Self::Creature(modal) => modal.release(),
-            Self::Held(_) => Outcome::Nothing,
+            Self::Held(_) => ENDED,
         }
     }
 
