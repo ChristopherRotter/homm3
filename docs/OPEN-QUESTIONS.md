@@ -121,11 +121,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-#### ADV-Q81 — A computer's flight over a monster on the water beside the shore (E12 T47's review; built as (2))
-
-**Context.** ADV-Q80's case for another class. The engine closes a water tile an object is visited from to every flight (D-46, ADV-MOV-009); since T47 a computer's flight passes over an **entered** object's, as decision 94 says. A monster is visited from beside it, but the original's computer search goes past it too: it enters the monster's tile from a tile the hero may stand on (so from the shore, not amid open water) and from mode 4 goes on (0x56ACF2, ported: CPU-PTH-005), and the step lets a flying hero through (0x481C44), who meets no guard on the way. One source, the code; never tested. The engine refuses the flight, so the hero's walk ends on the shore for the day, and every day while its path stays the same (the review's probe: three days). Rare: 4 of the 55 monsters on water in the shipped maps stand beside land (`E08-sea.md` §7.2), and T45's sweep of the 160 maps met none. **Options.** (1) As the original: the engine's second look (T47's) lets a computer's flight pass a monster's water tile too, from a tile the hero may stand on, as the search plans it, never stopping there, under the same flag, AI-QUIRK-1's; a human's never. A few lines and a test; `POLICY_VERSION` once more. (2) As built: the walk ends there. (3) The search flies around such a tile: a deviation of the ported search. **Recommendation.** (1): decision 94's reasons hold unchanged, and the rule for the computer's flight is then one and the same as its search. (2) is bearable for 4 monsters. **Blocked:** nothing (built as (2)).
-
-(next ADV-Q82)
+(no open questions; next ADV-Q82)
 
 ### Server lane (`SRV-Q<n>`)
 

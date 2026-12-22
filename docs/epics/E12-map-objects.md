@@ -62,7 +62,7 @@ The quests' missions, Seer's Huts / Quest Guards: level 22 / 29, primary skills 
 
 ## Decisions during the epic
 
-Decisions 31 to 44 were increment 1's, 45 to 58 increment 2's, 59 to 80 increment 3's and 81 to 94 increment 4's: `E12-archive.md` (cited as "E12 decision N"; `git grep -n '^88\.' docs/epics/E12-archive.md`).
+Decisions 31 to 44 were increment 1's, 45 to 58 increment 2's, 59 to 80 increment 3's and 81 to 95 increment 4's: `E12-archive.md` (cited as "E12 decision N"; `git grep -n '^88\.' docs/epics/E12-archive.md`).
 
 ## Exit criteria
 

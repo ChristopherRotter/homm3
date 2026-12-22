@@ -210,9 +210,9 @@ fn slips(rules: &GameRuleset) -> bool {
 /// adventure lane's, `cross-lane`): the errands name the open exchange's map garrison without its
 /// object index, the memory's encoding with them (v22); no choice moves; v38 (E12 T47, the
 /// adventure lane's, `cross-lane`): a flight planned over the water a Derelict Ship or a
-/// Cartographer is entered from is flown where the rules let the original's computer (ADV-MOV-009,
-/// AI-QUIRK-1's flag), the walk not ended before it (CPU-WLK-003); without the flag, and in the fair
-/// variant, as before.
+/// Cartographer is entered from, or off the shore a monster's, is flown where the rules let the
+/// original's computer (ADV-MOV-009, AI-QUIRK-1's flag), the walk not ended before it
+/// (CPU-WLK-003); without the flag, and in the fair variant, as before.
 pub const POLICY_VERSION: u32 = 38;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`

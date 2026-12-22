@@ -217,10 +217,10 @@ pub(super) struct Ctx<'c> {
 impl Ctx<'_> {
     /// Whether the walk asks for what the rules give the original's computer alone (the move
     /// into the fog, ADV-MOV-015; the Door a human's cast would be refused, ADV-SPL-007; E12
-    /// T38; the flight over water an object is entered from, ADV-MOV-009, T47): the faithful
-    /// variant's alone. The fair one ([`super::choose_fair`]) plays by a
-    /// human's rules whatever its seat, and knows of a hidden tile no more than a guess, so a
-    /// move into the fog it asked for the game could refuse.
+    /// T38; the flight over water an object is entered from or a monster's, ADV-MOV-009, T47): the
+    /// faithful variant's alone. The fair one ([`super::choose_fair`]) plays by a human's rules
+    /// whatever its seat, and knows of a hidden tile no more than a guess, so a move into the fog
+    /// it asked for the game could refuse.
     fn original(&self) -> bool {
         self.fog == SearchFog::Computer
     }
@@ -547,15 +547,16 @@ impl Walk {
     /// there refuses it; else (`strict-fixed`, a human's seat, the fair variant) it ends the walk
     /// as a step not paid. So does any flight the engine refuses, or in the fair variant would
     /// refuse a human ([`MovePoints::is_a_computer_s_alone`]): the search and the original's step
-    /// (0x481C44) fly over water an object is entered from (a Derelict Ship's, a Cartographer's),
-    /// which the engine opens to its computer alone (ADV-MOV-009, `ADV-QUIRK-92`; E12 T47). Its
-    /// last step is the walk's last when it is the path's last or, at any node of it, the node
-    /// after costs more than the points left before it (0x4302B9..0x4302D4: two steps against the
-    /// live points; at a node a flyer crosses, the stretch's end, `ADV-QUIRK-91`). Its end
-    /// ([`ending`]) read now: where a flyer's step goes on (0x42FEC7) from a tile a monster guards,
-    /// which the original's meets only at its destination and its last step
-    /// (`after_step_guard_check` 0x480090), the command is [`Self::passing`]'s `FlyTo` (E12 T39,
-    /// ADV-MOV-016); where the engine has none, the `MoveHero`'s guard fights: a guard's end.
+    /// (0x481C44) fly over water an object is entered from (a Derelict Ship's, a Cartographer's)
+    /// and off the shore a monster's, which the engine opens to its computer alone (ADV-MOV-009,
+    /// `ADV-QUIRK-92`; E12 T47). Its last step is the walk's last when it is the path's last or, at
+    /// any node of it, the node after costs more than the points left before it
+    /// (0x4302B9..0x4302D4: two steps against the live points; at a node a flyer crosses, the
+    /// stretch's end, `ADV-QUIRK-91`). Its end ([`ending`]) read now: where a flyer's step goes on
+    /// (0x42FEC7) from a tile a monster guards, which the original's meets only at its destination
+    /// and its last step (`after_step_guard_check` 0x480090), the command is [`Self::passing`]'s
+    /// `FlyTo` (E12 T39, ADV-MOV-016); where the engine has none, the `MoveHero`'s guard fights: a
+    /// guard's end.
     // rule: CPU-WLK-003
     fn stretch(&mut self, ctx: &mut Ctx<'_>, hero: &HeroOnMap, armed: bool) -> Next {
         let (state, rules) = (ctx.state, ctx.rules);
