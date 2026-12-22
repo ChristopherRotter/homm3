@@ -1672,6 +1672,28 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   (no client file changed; CI's Clients).
 - **Next:** T7b3 (the headless client).
 
+### M8 T8 — drops, leaving seats, the game's end: the reading and the design (2026-12-22)
+
+- **Docs only** (branch `map-client/e24-m8-t8`): design-m8 **§8.49** (the original in a network game
+  in play: a seat's drop on the map, in and out of a battle, the repair from the last game sent, the
+  host gone, the session lost, the options' entries, an elimination, the end on each machine) and
+  **§8.50** (the cases, server and client today against the original; the build cut in **T8a**, the
+  session under play, and **T8b**, leaving and the end, two builders in parallel).
+- **Found while reading our code** (no build): the session holds one battle at a time, so a second
+  attack on the waiting viewer before the first returned loses the first's end and then the second
+  (T8a's step 1); a connection really lost, or a server's restart, ends play with an error (step 2);
+  a game that ends in the viewer's own timed turn shows the expiry's box; the engine's elimination
+  events (E10) reach no box in any play, a hot seat's either (`MCL-STUB-4`'s reason is out of date);
+  the host's role stays with a seat that resigned; an ended game is gone for a seat that was away.
+- **The exe map:** 20 entries new, 7 corrected (`network_message`'s cases whole); `exe.py check` and
+  `cited` pass. The reading settles §8.36's open point: the defender's view goes to its attacked hero
+  before the battle.
+- **Questions:** MCL-Q146 to Q152, each built as recommended meanwhile. Next ids MCL-Q153,
+  MCL-STUB-43 (T8a takes -42).
+- **Server:** T8a and T8b's b1 to b6 need none; b7 (`SeatAway`, `SeatBack`, `GameHost`, an ended game
+  kept) is a `cross-lane` pull request of its own.
+- **Not run:** cargo, Wine (the two CPUs were the builders').
+
 ### M8 T9 fs2 — the setup phase and the session, server side (2026-12-22)
 
 - **The start:** `master` b86ddf6 (#1758, T7b2b). The review's R7 whole, R6-3, R6-6 (the server's
