@@ -6,6 +6,8 @@
 //! times a case, everything before it held; which measures move. The rows of `obstacles`' table are
 //! the same draws.
 //!
+//! `--objects same`: whether a map made so from the run's own state is the run's.
+//!
 //! `--objects "original;own;swaps;tries=8,treasures=4,guards"`: maps made in several ways side by side, a
 //! way each between semicolons ([`h3_rmg::LabAims`]): `original` the original's own map, `own` the
 //! variant's layout with the original's objects, `search=3:8/9:8/counts:16` the staged search
@@ -39,6 +41,8 @@ pub enum Plan {
     Steps(u64),
     /// How well the plan after steps 9 and 10 foretells the finished map, by so many draws a case.
     Foretold(u64),
+    /// Whether the maps made step by step are the runs' own.
+    Same,
     /// Maps made in several ways.
     Ways(Vec<(String, Way)>),
 }
@@ -184,6 +188,7 @@ impl Plan {
         let (what, n) = what.split_once(':').unwrap_or((what, "32"));
         match what {
             "steps" => Some(Self::Steps(n.parse().ok()?)),
+            "same" => Some(Self::Same),
             "foretold" => Some(Self::Foretold(n.parse().ok()?)),
             _ => None,
         }
@@ -619,6 +624,39 @@ fn print_ways(names: &[(String, Way)], all: &[(usize, Case, Vec<Option<Made>>)])
     }
 }
 
+/// How many of the maps made step by step from the runs' own state are the runs' maps, object by
+/// object and guard by guard.
+fn same(
+    (core, part): (&Ruleset, &RmgRuleset),
+    cases: &[(usize, Case)],
+    how: (Variant, Style),
+    plan: crate::Plan,
+) {
+    let out = shared_out(cases, |(k, case)| {
+        let made = painted(core, part, case, how, plan, |map| {
+            let mut map = map.map();
+            map.to(15).map(|()| map.map().clone())
+        });
+        let laid = Laid::default();
+        let work = plan.work * ORIGINAL_MS[case.size][case.levels] * PAIRS_PER_MS;
+        let mut lab = Lab::new(case, how, plan, (0, work as u64), None, None, &laid);
+        let run = generate(core, part, &case.settings(), case.seed, &mut lab);
+        let alike = match (made, run) {
+            (Ok(Ok(made)), Ok(run)) => {
+                made == GeneratedMap {
+                    report: None,
+                    ..run
+                }
+            }
+            _ => false,
+        };
+        eprintln!("{k}\t{}\t{alike}", name(part, case));
+        alike
+    });
+    let alike = out.iter().filter(|&&a| a).count();
+    println!("\n{alike} of {} maps are the runs' own", out.len());
+}
+
 /// The correlation of pairs.
 fn together(of: &[(f64, f64)]) -> Option<f64> {
     let (a, b) = (mean(of.iter().map(|p| p.0)), mean(of.iter().map(|p| p.1)));
@@ -767,6 +805,10 @@ pub fn report(
         println!("\n{variant}");
         let draws = match what {
             Plan::Steps(draws) => *draws,
+            Plan::Same => {
+                same((core, part), cases, *how, plan);
+                continue;
+            }
             Plan::Foretold(draws) => {
                 foretold((core, part), cases, *how, plan, *draws);
                 continue;
