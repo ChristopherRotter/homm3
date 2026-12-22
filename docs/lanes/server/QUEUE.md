@@ -19,6 +19,14 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-22 (the map-client lane, E24 M6 T8, R5-3, `map-client/e24-m6-t8-map`; **a wire request,
+  with the next protocol step; small**): a map's own rumour's text for a seat without the map file.
+  `Rumour::Map { index }` (`GameQuery::Rumour`'s answer) names it by its place in the map's list
+  alone, so a seat joined by the game's id sees the Tavern's rumour empty about one week in three
+  (`MCL-STUB-134`). Needed: `Rumour::Map { index: u16, text: String }`, the text of the map's
+  rumour (`RawMap::rumors`' `text`, windows-1252 decoded, never its name), bounded as the other map
+  texts; the session's `MapTexts` hold none of the rumours yet (`rumours: Vec<String>` beside
+  `timed`). An empty text stays empty (the original's frame round nothing).
 - 2026-12-21 (E28's refinement, CLT-Q188; **with E28 M2 or E21 M2, whichever comes first, once for both**): one protocol step: a ladder's terms (the accept time, the grace, the pauses, the bot's wait, the ruleset, the scenarios), the opponent's name and rating after both accepted, the opponent's absence and the grace left, a paused game's due time, giving up a ranked battle; an example ladder on the `base` pack (today's is on the synthetic one, which no client can draw). Later, E28 M4: the mDNS announcement (ADR-0021 point 6 amended, the crate the user's).
 - 2026-12-21 (E22's refinement, found while reading; **docs**): `h3-server`'s `drain` notes and `E16-design.md` §7 say whole games never end before E10; they end since E16 M7, and the drain still does not wait for them, which the README does not say. The README calls `server.key` the data directory's one secret; open games' journals hold seeds and seat tokens too.
 

@@ -10328,6 +10328,8 @@ impl Loop {
                 .filter_map(|p| chain(hero.at, p))
                 .find(|c| c.last().is_some_and(|(_, a)| pos(a) == tile)),
         });
+        // stub: MCL-STUB-135 (an own Shipyard's boat dialog from a click on the map, the mouse's
+        // move's mode 8: `shipyard_use_case` 0x4085A8; a click with no hero selected the same)
         let Some(path) = path else {
             return self.refused(Unplayable::NoPath(tile));
         };

@@ -38,7 +38,7 @@
 //!   an upper stack, or a lower one while the hero's army holds more than one; no town, so no
 //!   Upgrade); a merge (the same creature) and a move or swap (an empty slot, another creature)
 //!   the engine's `Move` ([`Answer::Command`]); the portrait the hero screen
-//!   ([`Opening::Hero`]: its notice until M6 T3); the split mode's or Shift's target the split
+//!   ([`Opening::Hero`]: hosted over it since M6 T3c1b); the split mode's or Shift's target the split
 //!   dialog ([`Opening::Split`]: the bars' flags, the lower's 1). Each but the select ends the
 //!   click once its window closed or the engine's view came back ([`Open::refresh`]): nothing
 //!   selected, the split mode off, both bars drawn again, Split disabled, then the hover again
@@ -313,8 +313,8 @@ pub enum Opening {
     /// The split dialog of the selected stack and the target (mode 5: `split_dialog` 0x449E90
     /// with the flags of the two bars, the lower's 1).
     Split(Shared),
-    /// The hero screen (mode 4, the portrait): its notice until M6 T3 builds it
-    /// (`crate::notice::Notice::Hero`, `MCL-STUB-7`).
+    /// The hero screen (mode 4, the portrait), hosted over the dialog in play since M6 T3c1b
+    /// (its notice, `crate::notice::Notice::Hero`, for a host without one).
     Hero,
 }
 

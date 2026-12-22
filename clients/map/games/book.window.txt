@@ -6,7 +6,8 @@
 # bookmark, all schools, page 0); a place's hover (Fly's hint), the fire tab, all schools again;
 # Dimension Door's press over the 10 points: GENRLTXT 207's box, Enter its OK; C the combat
 # bookmark, Right its second page, A the adventure bookmark again; Summon Boat's press (8 points):
-# the book closed on it, nothing cast (MCL-STUB-107), the map again. C again: the book as the cast
+# the book closed on it and, since T5f1 (MCL-STUB-107 lifted), its box 335 (no water: not yet
+# answered by a line of its own here, the review's R7-8). C again: the book as the cast
 # left it; the fire tab, Escape. The hero list's slot: the hero screen; its Spell Book: the book
 # over it on the fire tab the cast button's left (the one memory); the combat bookmark, Magic
 # Arrow's press: its text with its picture in an OK box, Enter; the book's close, Enter (Exit).

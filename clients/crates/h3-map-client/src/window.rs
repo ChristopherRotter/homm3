@@ -1112,7 +1112,8 @@ enum HostedWindow {
     University(u16),
     /// A map Tavern's dialog (`crate::tavern_play`), with its visitor (E24 M6 T6c2a).
     Tavern(u16),
-    /// A Trading Post's market window (`crate::market_play`), with its visitor (E24 M6 T6d1).
+    /// A map market's window (`crate::market_play`), with its visitor: a Trading Post's (E24 M6
+    /// T6d1), a Freelancer's Guild's (T6d2) or a Black Market's (T6d3a).
     Market(u16),
 }
 
@@ -4043,8 +4044,8 @@ pub(crate) fn window(
                 {
                     Some(HostedWindow::Tavern(*hero))
                 }
-                // A Trading Post's market window (E24 M6 T6d1, design-m6 §6.37), with its
-                // visitor; a Black Market's and a Freelancer's Guild's keep their notice.
+                // A map market's window (E24 M6 T6d1, design-m6 §6.37; since T6d2 a Freelancer's
+                // Guild's, since T6d3a a Black Market's), with its visitor.
                 Some((_, Decision::Market { market }))
                     if matches!(s.decision(), Some(Decision::Market { .. }))
                         && h3_map_view::market::drawn(market) =>
@@ -4333,7 +4334,7 @@ pub(crate) fn window(
                     Some(HostedWindow::Tavern(_)) => {
                         !matches!(s.decision(), Some(Decision::Tavern { .. }))
                     }
-                    // A Trading Post's OK (E24 M6 T6d1: `MarketAnswer::Leave`).
+                    // A map market's OK (E24 M6 T6d1: `MarketAnswer::Leave`).
                     Some(HostedWindow::Market(_)) => {
                         !matches!(s.decision(), Some(Decision::Market { .. }))
                     }

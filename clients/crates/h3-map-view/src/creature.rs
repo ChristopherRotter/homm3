@@ -8,8 +8,8 @@
 //! [`HERO_SCREEN`]): [`open`]; and the dialog's input with its Dismiss's question ([`Open`]: "dismiss
 //! this army?", GENRLTXT 13, a yes/no box over it whose yes answers with the engine's dismissal).
 //! Since E24 M6 T1c2 the army dialog opens it in play (`crate::army`: a stack of the hero's, or of
-//! the dialog's group, [`Whose::Group`], with no hero); T3's hero screen and M7's town screen
-//! will, each with its own offer of the Dismiss and the Upgrade.
+//! the dialog's group, [`Whose::Group`], with no hero), as T3's hero screen, T4's meeting and M7's
+//! town screen do, each with its own offer of the Dismiss and the Upgrade.
 //!
 //! - **Each line** (0x5F3E11 to 0x5F3F7F): its own value the creature's record's (the battle
 //!   part's attack, defense, shots and health; the core's speed), its stack's the hero's facts'

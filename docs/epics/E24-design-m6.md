@@ -464,7 +464,8 @@ derivation each, the engine's (`h3-heroes`, the global trap "Hero-level properti
   `morale` and `luck` (the hero's own, `hero_morale` 0x4E39B0 and `hero_luck` 0x4E36C0 without
   their clamp, as `hero_morale_and_luck` already summed them for the stacks; saturated to `i8`; the
   windows draw them held to -3..3) and `mana_max` (`h3_heroes::max_mana`, HER-MAN-001). Owner
-  only, derived by `observe` (`MCL-STUB-100`: a fold keeps them as they were). The Grail
+  only, derived by `observe` and since E24 M8 T3c told to a session's viewer by `GameFacts` as
+  they change (design-m8 §8.13). The Grail
   structures' +2 stay out (`AI-STUB-17`, as the stacks').
 - **An offer's level** (HER-LVL-005): `h3_heroes::offered_level` (one above the known level, 1
   for a new skill, as `GainLevel` learns it); `LevelUpView::levels` and `LevelUpOpened`'s
@@ -477,7 +478,7 @@ derivation each, the engine's (`h3-heroes`, the global trap "Hero-level properti
   text a by-type map of the view's looks (`engine::hero_names`: one hero of a type in a game),
   which play's painter takes in place of the map file's (`paint::Played::names`). The status
   window starts from `HeroFacts` (the totals, morale and luck held to -3..3; a hero without facts
-  its base and 0, `MCL-STUB-100`); after each host reply (a walk, Space's visit, an answer, a
+  its base and 0); after each host reply (a walk, Space's visit, an answer, a
   level-up's answer, a battle's rest) the window reads the hero's facts through the host
   (`Session::facts`, `HotSeat::facts`) into the reply's gain (`finds::Gain::shown`,
   `reach::Hosted::shown`), which the timeline sets after its sums, or at the last level-up's
@@ -758,8 +759,9 @@ picked up, a slot selected, another hero's screen, the answers' yes) are T3c's.
   `[hero_quick_view]`; the families `hero-biography` (HeroBios) and `artifact-text` (ARTRAITS'
   description, raw), the keys `map.hero.box.*` of the buttons, the Catapult and the
   combinations' questions. **Not built:** a map's own biography (the view lacks it,
-  `MCL-STUB-102`), the campaign's, Disguise (the engine casts none) and the quick view's level 1
-  (another player's hero: the map's popup, later).
+  `MCL-STUB-102`), the campaign's, Disguise (the owner's own quick view shows the hero as it is; the
+  engine casts it since E12 T28b) and the quick view's level 1 (another player's hero: the map's
+  popup, later).
 
 ## 6.10 The hero screen's moves and buttons (M6 T3c1a, read 2026-12-08)
 
@@ -3526,7 +3528,7 @@ engine change, no question (MCL-Q229 not needed), no stub.
   place − 18) mod count), the trade's flag set, both picks cleared, **the offset kept**.
 - **The arrows** (130 back, 131 on, only above five): the offset moved by one, wrapping; the pair
   kept, its rate recomputed (below), the window again.
-- **T-20 (`TWN-QUIRK-18`) built as MCL-Q217 (b):** the original's every rate (the pick 0x5EE4C0,
+- **T-20 built as `TWN-QUIRK-18`'s ruling:** the original's every rate (the pick 0x5EE4C0,
   the arrows' recomputation, the labels 0x5EC3F5) reads backpack place p − 18 **without** the
   offset, while the offer's artifact, the hint, the right press and the removal take (offset + p
   − 18) mod count, and the drawing adds the offset only with six or more. **In the client's
@@ -3679,3 +3681,48 @@ alone is changed, but for the mouse-over's boats. Every rule and name here *prov
   of 204 and 250 of 250 frames read back exact, as many changes the headless loop's, 257 and 301 made
   afresh the same; `meeting.window.txt` ends with the Ranger chosen in the hero list, its status window
   with the twelve Pikemen and the helm's defense the meeting gave it (64 of 64 exact, 74 afresh).
+
+## 6.53 M6's closure: the visits and the facts (M6 T8, 2026-12-22)
+
+The reviewers' findings R1-1, R1-2, R1-4, R1-9, R5-3, R5-5, R5-8, R5-9, R6-2 and R7-7: common visits
+that play did not finish, and facts the client held where the engine has them. Nothing new read,
+nothing recorded. Every rule and name here *provisional* (the agent's).
+
+- **A random dwelling is what it became** (R1-1; `MCL-STUB-1` narrowed to the artifacts): the view
+  tells a random dwelling's drawn type (E08 T94a), but the client kept its file's class (216 to
+  218), so its hire fell to a visit's notice, whose OK declined it, and its guards were named by
+  the random template's subclass. `engine::became` now gives it the class and subclass of its type
+  (`engine::dwelling_class`: the import's table, crate-private there, kept as the creatures' numbers
+  are and checked against the import by a test) and the game's last template of them
+  (`random_dwellings_resolve` 0x502B60, §2.9), at a start and at a reveal: its question, its guards'
+  name, its hint, its sound and its picture (whole, `Drawn::own`) are a placed one's. A dwelling
+  type the original has none of is asked by its offer all the same, without a name. *Left:* in play
+  its cells stay its random template's (2 by 1, both an entrance) until the view's art can hold the
+  game's template beside the told ones; a map's file shows the Angel Portal unmoved.
+- **A level-1 dwelling's Yes** (R1-2): the live question takes from the answer's events what became
+  of the free creatures, as a record's did (`visits::live`, `joining`): GENRLTXT 424 joined, 423
+  none left, 426 no room, each a box; no such event (the hire dialog opened), none.
+- **A deserted Refugee Camp** (R1-4): `ObjectEmpty` at class 78 is a find of its own
+  (`Find::Deserted`): ADVEVENT 44 with the camp's name (`map.find.deserted`), in play and in a
+  record.
+- **The town's boat** (R5-5): its dialog's price is `TownParams::boat_price`, what the engine charges
+  (`shipyard::town_price`): its gold and wood shown, the dialog's two places, Build enabled while the
+  treasury holds every resource of it. `shipyard::PRICE` is the recordings' alone. The University's
+  price and gold are in the rules' gold (`university::gold_of`), the Tavern counts a worn artifact
+  whose slot a backpack carries (not the book nor a war machine, by the slots' flag), and the hire's
+  cards take the war machines' steps by the creature's flag (R1-9).
+- **An artifact bought sells at once** (R6-2): `market::Open::after` brings the hero's artifacts'
+  prices, offers and names up to the view with the artifacts themselves (`h3_ui::market::Open::sales`),
+  so one bought on screen 2 has all three on screen 3.
+- **A map's rumour without the map's file** (R5-3, `MCL-STUB-134`): GENRLTXT 217's frame round
+  nothing, as the original's round a rumour the map gives no text, and a line in play's report; the
+  text needs the wire (the server lane's inbox).
+- **Recruit's hint** (R5-9 (a)): in the fixed profile the selected offer's, so with the first offer
+  missing the second's shows at once; the original's stays the slot last pressed.
+- **A click on an own Shipyard** (R5-8): not built, `MCL-STUB-135`, no longer inside `MCL-STUB-7`.
+- **The layout's names** (R7-7): `AdventureLayout::names` are the layout file's own strings, read by
+  their keys and extensions as it parses, so that the asset gate finds and decodes every table's,
+  a window added later among them; a font without its `.FNT`, a palette without its `.PAL` and any
+  other name neither a `.PCX` nor a `.DEF` is refused at the parse in every table. Which of a
+  picture and a DEF a key wants is checked field by field as before (`dialog_names`), not for T1's
+  to T5's tables.

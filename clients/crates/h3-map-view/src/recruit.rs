@@ -438,9 +438,9 @@ impl Open {
     }
 
     /// The engine's view `view` after the host sent the [`Answer::Command`] and the session's
-    /// `refused` text (none: taken): the no-room refusal asks its box (the dialog as it was),
-    /// another refusal or a purchase taken with the hire still open shows the dialog again from
-    /// the view (its counts, its treasury, the amount 0); the hire closed closes it.
+    /// `refused` text (none: taken): the no-room refusal asks its box (the dialog as it was), a
+    /// purchase taken with the hire still open shows the dialog again from the view (its counts,
+    /// its treasury, the amount 0), another refusal leaves it as it was; the hire closed closes it.
     pub fn after(
         &mut self,
         sources: &Sources<'_>,
