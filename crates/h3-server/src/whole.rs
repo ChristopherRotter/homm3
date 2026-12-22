@@ -1087,6 +1087,12 @@ impl Prepared {
                     None => session.withhold_replay(),
                 }
             }
+            // Paused before its players hear it (E22, as a battle): its journal is the game now, a
+            // seat's join restores it (E16 M5 T9b).
+            if session.paused() {
+                let accounts = by_player(&owned(&session), self.tokens.len());
+                lock(registry).pause_map(game, (self.tokens.clone(), accounts));
+            }
             let closed: Vec<ConnId> = out.iter().filter(|o| o.close).map(|o| o.to).collect();
             let last =
                 left.and_then(|(conn, k)| Some((out.iter().rposition(|o| o.to == conn)?, k)));
@@ -1106,10 +1112,7 @@ impl Prepared {
                 );
             }
             if session.paused() {
-                // Its journal is the game now: a seat's join restores it (E16 M5 T9b).
                 close_all(&conns, &closed, GoodbyeReason::Paused);
-                let accounts = by_player(&owned(&session), self.tokens.len());
-                lock(registry).pause_map(game, (self.tokens.clone(), accounts));
                 turn_away(&mut inbox, GoodbyeReason::Paused);
                 return eprintln!("h3-server: game {game} paused");
             }

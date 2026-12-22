@@ -511,6 +511,10 @@ async fn two_games_are_played_at_once() {
     assert_ne!(g1, g2);
     let (b1, _) = seated(&running, g1, Seat::Defender).await;
     let (a2, _) = seated(&running, g2, Seat::Attacker).await;
+    // The lobby hears of a game's start after its players.
+    for game in [g1, g2] {
+        listed_as(&running, game, Some(Phase::Running)).await;
+    }
     let running_games: Vec<(u32, Phase, usize)> = listed(&running)
         .await
         .into_iter()
