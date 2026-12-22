@@ -5,7 +5,7 @@
 
 use h3_rmg::{LabInput, Water, ZoneGenerator};
 
-use crate::drawn::Drawn;
+use crate::drawn::{Drawn, codes};
 use crate::model::{Cutter, Expected, Layout, Problem, Rng, expected};
 use crate::{embed, fast, input, refine};
 
@@ -32,10 +32,17 @@ pub struct Options {
     pub looks: f64,
     /// Whether the last part of the draws moves level 1's zones alone: its share.
     pub under: f64,
+    /// On two levels a round's share of the draws that move level 0's zones and draw that level
+    /// alone; the rest move level 1's below it, that level alone drawn (0: both levels a draw).
+    pub above: f64,
     /// The refinement on cells kept from move to move ([`crate::fast`]; 1: on), a connection's lack
     /// of a common border as a slope there (1: on).
     pub kept_cells: f64,
     pub soft: f64,
+    /// The common border and the common ground from which that refinement takes a connection for
+    /// safe, in place of the model's.
+    pub border: f64,
+    pub ground: f64,
     /// The start by [`crate::embed`]'s energy in place of the input's stage 1 (1: on), and that
     /// energy's shape.
     pub embed: f64,
@@ -65,8 +72,11 @@ impl Default for Options {
             scaling: 0.1,
             looks: 1.0,
             under: 0.0,
+            above: 0.5,
             kept_cells: 1.0,
-            soft: 0.0,
+            soft: 1.0,
+            border: 12.0,
+            ground: 150.0,
             embed: 1.0,
             shrink: 0.9,
             edge: 0.8,
@@ -95,9 +105,12 @@ impl Options {
             "scaling" => &mut self.scaling,
             "looks" => &mut self.looks,
             "under" => &mut self.under,
+            "above" => &mut self.above,
             "warm" => &mut self.warm,
             "keep" => &mut self.kept_cells,
             "soft" => &mut self.soft,
+            "line" => &mut self.border,
+            "floor" => &mut self.ground,
             "embed" => &mut self.embed,
             "shrink" => &mut self.shrink,
             "edge" => &mut self.edge,
@@ -140,9 +153,94 @@ impl Run<'_> {
         })
     }
 
+    /// [`Run::descend`] on two levels a level at a time, at half a draw's price each: first level
+    /// 0's zones over level 1's cells as they were drawn last (its jags change with every draw of
+    /// level 0, so they are only near), then level 1's below the level 0 found, exactly.
+    fn descend_levels(&mut self, start: (Layout, f64), draws: usize) -> (Layout, f64) {
+        let o = self.problem.tuning.search;
+        let (p, probe) = (self.problem, &self.input.probe);
+        let (mut now, cost) = start;
+        let on = |l: &Layout, z: usize| -> Vec<usize> {
+            (0..p.zones()).filter(|&k| l.level[k] == z).collect()
+        };
+        let gens = |l: &Layout| {
+            let mut gens = self.zones.to_vec();
+            l.write(p, &mut gens);
+            gens
+        };
+        let word = |l: &Layout, codes: &[Vec<u8>]| {
+            score(&Drawn::of(p, codes).expected(p, l), p.tuning.sea)
+        };
+        let Some(half) = probe.above(&gens(&now)) else {
+            return (now, cost);
+        };
+        let Some(cells) = probe.below(&half, &gens(&now)) else {
+            return (now, cost);
+        };
+        let mut held = [codes(p, &cells, 0), codes(p, &cells, 1)].to_vec();
+        let first = now.clone();
+        let mut half = half;
+        // Half a draw a move.
+        let moves = 2 * draws;
+        let above = (moves as f64 * o.above) as usize;
+        let mut cost_now = word(&now, &held);
+        for (z, from, count) in [(0, 0, above), (1, above, moves - above)] {
+            let zones = on(&now, z);
+            if zones.is_empty() {
+                continue;
+            }
+            if z == 1 && from > 0 {
+                // The level found, and what level 1 looks like below it.
+                let Some(h) = probe.above(&gens(&now)) else {
+                    break;
+                };
+                half = h;
+                match probe.below(&half, &gens(&now)) {
+                    Some(cells) => {
+                        held = [codes(p, &cells, 0), codes(p, &cells, 1)].to_vec();
+                        cost_now = word(&now, &held);
+                    }
+                    None => cost_now = f64::MAX,
+                }
+            }
+            for k in 0..count {
+                let left = 1.0 - k as f64 / count as f64;
+                let step = p.side * o.near * (o.far / o.near).powf(left);
+                let mut next = now.clone();
+                let a = zones[self.rng.below(zones.len())];
+                for v in &mut next.at[a] {
+                    *v += (self.rng.unit() + self.rng.unit() - 1.0) * step;
+                }
+                next.clamp(p);
+                let drawn = if z == 0 {
+                    (probe.above(&gens(&next)))
+                        .and_then(|h| h.finish(probe))
+                        .map(|(cells, _)| codes(p, &cells, 0))
+                        .map(|c| [c, held[1].clone()].to_vec())
+                } else {
+                    (probe.below(&half, &gens(&next)))
+                        .map(|cells| [codes(p, &cells, 0), codes(p, &cells, 1)].to_vec())
+                };
+                let Some(drawn) = drawn else { continue };
+                let new = word(&next, &drawn);
+                if new <= cost_now {
+                    (now, held, cost_now) = (next, drawn, new);
+                }
+            }
+        }
+        if cost_now <= cost {
+            (now, cost_now)
+        } else {
+            (first, cost)
+        }
+    }
+
     /// `draws` small moves from `start`, each judged by its drawn map.
     fn descend(&mut self, start: (Layout, f64), draws: usize) -> (Layout, f64) {
         let o = self.problem.tuning.search;
+        if self.problem.levels > 1 && o.above > 0.0 {
+            return self.descend_levels(start, draws);
+        }
         let n = self.problem.zones();
         let (mut now, mut cost) = start;
         let start_level = now.level.clone();

@@ -12,7 +12,7 @@ use crate::cells::Cells;
 use crate::generate::{NoTrace, Stream};
 use crate::layout::{LayoutInput, ZoneGenerator, terrains};
 use crate::part::Zone;
-use crate::partition::partition;
+use crate::partition::{Partition, partition_level};
 use crate::settings::Water;
 use crate::template::KeptConnection;
 use crate::terrain::{TerrainInput, shapes};
@@ -62,34 +62,92 @@ impl<'a> Probe<'a> {
     /// positions, levels and sizes read), each cell's land bit as step 3 paints it, and the zone
     /// generators with step 2's water zones; none where a step refuses the layout.
     pub fn draw(&self, zones: &[ZoneGenerator]) -> Option<(Cells, Vec<ZoneGenerator>)> {
+        let mut half = self.above(zones)?;
+        if self.input.levels > 1 {
+            half.level(self, 1)?;
+        }
+        half.finish(self)
+    }
+
+    /// Step 2 on level 0 alone: what level 1 goes on from.
+    pub fn above(&self, zones: &[ZoneGenerator]) -> Option<Half> {
         let mut trace = NoTrace;
         let mut stream = Stream::from(self.rand, &mut trace);
         let mut gens = zones.to_vec();
         terrains(&mut stream, self.input, &mut gens);
-        let mut cells = Cells::new(self.input.side, self.input.levels);
-        let mut all = self.input.zones.to_vec();
-        let drawn = partition(
+        let mut half = Half {
+            rand: stream.rand(),
+            cells: Cells::new(self.input.side, self.input.levels),
+            zones: self.input.zones.to_vec(),
+            connections: self.input.connections.to_vec(),
+            gens,
+            out: Partition::default(),
+            waters: 0,
+        };
+        half.level(self, 0)?;
+        Some(half)
+    }
+
+    /// The map of `above` with level 1's zones where `zones` has them.
+    pub fn below(&self, above: &Half, zones: &[ZoneGenerator]) -> Option<Cells> {
+        let mut half = above.clone();
+        for (g, z) in half.gens.iter_mut().zip(zones) {
+            (g.position, g.size) = (z.position, z.size);
+        }
+        half.level(self, 1)?;
+        half.finish(self).map(|(cells, _)| cells)
+    }
+}
+
+/// Step 2 under way: a level drawn, the next to come.
+#[derive(Debug, Clone)]
+pub struct Half {
+    rand: CrtRand,
+    cells: Cells,
+    zones: Vec<Zone>,
+    connections: Vec<KeptConnection>,
+    gens: Vec<ZoneGenerator>,
+    out: Partition,
+    waters: usize,
+}
+
+impl Half {
+    fn level(&mut self, probe: &Probe<'_>, z: i32) -> Option<()> {
+        let mut trace = NoTrace;
+        let mut stream = Stream::from(self.rand, &mut trace);
+        partition_level(
             &mut stream,
-            &self.input.partition,
-            &mut all,
-            &mut self.input.connections.to_vec(),
-            &mut gens,
-            &mut cells,
+            &probe.input.partition,
+            &mut self.zones,
+            &mut self.connections,
+            &mut self.gens,
+            &mut self.cells,
+            &mut self.out,
+            &mut self.waters,
+            z,
         )
         .ok()?;
-        if self.input.water != Water::Islands {
-            return Some((cells, gens));
+        self.rand = stream.rand();
+        Some(())
+    }
+
+    /// With islands their coasts, as step 3 draws them from here.
+    pub fn finish(mut self, probe: &Probe<'_>) -> Option<(Cells, Vec<ZoneGenerator>)> {
+        let input = probe.input;
+        if input.water == Water::Islands {
+            let terrain = TerrainInput {
+                water: input.water,
+                cosmetic: false,
+                tables: input.tables,
+                zones: &self.zones,
+                polygons: &self.out.polygons,
+            };
+            let mut trace = NoTrace;
+            let mut stream = Stream::from(self.rand, &mut trace);
+            if shapes(&mut stream, &terrain, &mut self.gens, &mut self.cells).is_some() {
+                return None;
+            }
         }
-        let input = TerrainInput {
-            water: self.input.water,
-            cosmetic: false,
-            tables: self.input.tables,
-            zones: &all,
-            polygons: &drawn.polygons,
-        };
-        match shapes(&mut stream, &input, &mut gens, &mut cells) {
-            None => Some((cells, gens)),
-            Some(_) => None,
-        }
+        Some((self.cells, self.gens))
     }
 }

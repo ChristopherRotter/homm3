@@ -431,14 +431,14 @@ impl<'a> Faces<'a> {
                         .filter(|&k| polygon[k].1 == b as u32)
                         .map(|k| squared(polygon[k].0, polygon[(k + 1) % polygon.len()].0))
                         .fold(0.0, f64::max);
-                    along.sqrt() / t.border
+                    along.sqrt() / t.search.border
                 } else {
                     let (p, q) = (self.cells[a].bounds, self.cells[b].bounds);
                     let room = |k: usize| p[k + 2].min(q[k + 2]) - p[k].max(q[k]);
                     if room(0) > 0.0 && room(1) > 0.0 {
                         self.work += GROUND;
                         let [left, more] = &mut spare;
-                        shared(&self.polygons[a], &self.polygons[b], left, more) / t.ground
+                        shared(&self.polygons[a], &self.polygons[b], left, more) / t.search.ground
                     } else {
                         0.0
                     }

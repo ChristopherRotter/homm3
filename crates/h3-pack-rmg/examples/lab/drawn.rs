@@ -3,7 +3,7 @@
 //! Voronoi cells. It costs as much as some dozens of the model's estimates, a small part of steps 3
 //! to 6.
 
-use h3_rmg::{Cells, LabInput, Water, ZoneGenerator};
+use h3_rmg::{Cell, Cells, LabInput, Water, ZoneGenerator};
 
 use crate::model::{Expected, Layout, Problem};
 
@@ -27,6 +27,26 @@ const GROWN: f64 = 0.5;
 
 /// A cell of no template zone.
 const NONE: u8 = u8::MAX;
+/// A water zone's.
+const SEA: u8 = 0x7F;
+
+/// A template zone's cell that is its land.
+const LAND: u8 = 0x80;
+
+/// Per cell of the level its template zone and whether it is land of it, [`SEA`] a water zone's.
+pub fn codes(problem: &Problem, cells: &Cells, level: usize) -> Vec<u8> {
+    let n = problem.zones();
+    let size = (problem.side * problem.side) as usize;
+    let of = |c: &Cell| match c.zone_byte() {
+        zone if usize::from(zone) < n => zone | if c.is_land() { LAND } else { 0 },
+        zone if zone < 0x80 => SEA,
+        _ => NONE,
+    };
+    cells.cells()[level * size..(level + 1) * size]
+        .iter()
+        .map(of)
+        .collect()
+}
 
 /// What the drawn map has of the template's zones and connections.
 #[derive(Clone, Default, Debug)]
@@ -45,32 +65,25 @@ pub struct Drawn {
 
 impl Drawn {
     pub fn new(problem: &Problem, cells: &Cells) -> Self {
+        let level = |z| codes(problem, cells, z);
+        Self::of(problem, &(0..problem.levels).map(level).collect::<Vec<_>>())
+    }
+
+    /// The same of the levels' [`codes`].
+    pub fn of(problem: &Problem, levels: &[Vec<u8>]) -> Self {
         let n = problem.zones();
-        let (w, h, levels) = cells.size();
-        let (w, h) = (w as usize, h as usize);
+        let (w, h) = (problem.side as usize, problem.side as usize);
+        let code = levels.concat();
         let mut out = Self {
             land: vec![[0; 4]; n],
             coast: vec![0; n],
+            no_zone: code.iter().map(|&c| u32::from(c == NONE)).sum(),
             ..Self::default()
         };
-        // Per cell its template zone and whether it is land of it.
-        const LAND: u8 = 0x80;
-        let mut code = Vec::with_capacity(w * h * levels as usize);
-        for c in cells.cells() {
-            let zone = c.zone_byte();
-            out.no_zone += u32::from(zone >= 0x80);
-            let template = usize::from(zone) < n;
-            let land = template && c.is_land();
-            code.push(match (template, land) {
-                (true, true) => zone | LAND,
-                (true, false) => zone,
-                _ => NONE,
-            });
-        }
         let mut pairs = vec![0u32; n * n];
         let mut pair = |a: u8, b: u8| {
             let (a, b) = (a & !LAND, b & !LAND);
-            if a != b && a != NONE & !LAND && b != NONE & !LAND {
+            if a != b && a != SEA && b != SEA {
                 pairs[usize::from(a.min(b)) * n + usize::from(a.max(b))] += 1;
             }
         };
@@ -125,7 +138,7 @@ impl Drawn {
                 }
             }
         }
-        if levels > 1 {
+        if levels.len() > 1 {
             let (above, below) = code.split_at(w * h);
             for (&a, &b) in above.iter().zip(below) {
                 if a & b & LAND != 0 && a != NONE && b != NONE {

@@ -368,6 +368,12 @@ impl<'t, T: Trace> Stream<'t, T> {
         Self { rand, trace }
     }
 
+    /// Where it stands.
+    #[cfg(feature = "lab")]
+    pub(crate) const fn rand(&self) -> CrtRand {
+        self.rand
+    }
+
     /// `step`'s end reported with what it left; the run stops here if the trace asks.
     fn end(&mut self, step: u8, state: StepState<'_>) -> Result<(), GenerateError> {
         self.trace.step_end(step, state);
