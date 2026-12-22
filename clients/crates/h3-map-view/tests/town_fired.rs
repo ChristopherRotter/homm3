@@ -169,7 +169,7 @@ fn red_day_one(text: &str) -> (GameObservation, Vec<Fired>) {
 #[test]
 fn the_game_s_first_day_s_events_as_a_later_day_s() {
     // E24 M7 R6: the same events on day 1, told by the game's start: the town event's buildings
-    // with the visitor's Stables' box (its week mark told since protocol v153), its creatures as
+    // with the visitor's Stables' box (its week mark told since protocol v157), its creatures as
     // the engine added them; the session's texts none here.
     let (seen, fired) = red_day_one(&MAP.replace("day = 2", "day = 1"));
     let [Fired::Timed { change, .. }, Fired::Town(town)] = &fired[..] else {

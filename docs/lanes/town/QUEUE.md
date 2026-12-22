@@ -21,6 +21,21 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **changed in your paths, for your review; nothing to do**):
+  `TWN-STUB-32` lifted: a specialist's upgrade away from a town is `h3_game::Manage::Upgrade`
+  (GAM-MAN-004). In your paths: `town/upgrade.rs`' payment and write are now `pay_and_turn`, which
+  both commands call, and `holds` is `pub(crate)`; `h3_adventure`'s `transform_stack` writes a
+  hero's stack by the new `AdventureState::turn_stack`. `TownCommand::Upgrade` accepts, refuses and
+  tells what it did; for a hero in a town the two do the same to the specialty's target.
+
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **the reference you agreed to at E09 decision 67; nothing
+  to do**): `h3_adventure::ArmyRef::MapGarrison` has no object index any more: it means the garrison
+  of the actor's open exchange, which the game hands in beside the command (`Beside::Garrison`, the
+  last parameter of `manage_army`, `army_commands` and `split_range`; your calls give
+  `Beside::Nothing`). A town's garrison stays `ArmyRef::Garrison(TownId)`.
+
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
   user's consent, MCL-Q222, MCL-Q223; **built in your paths; for your review, nothing to do**):
   the tavern's rumour (design-m6 §6.33; GAM-RUM-001 to -005). In your paths:
@@ -36,7 +51,7 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
 
 - 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
   consent; **the ask of 2026-12-16 here answered; built in your paths, for your review, nothing to
-  do**): design-m7 §7.85, §7.86, **protocol v153**. In your paths: `h3-game`'s `town/upgrade.rs`
+  do**): design-m7 §7.85, §7.86, **protocol v157**. In your paths: `h3-game`'s `town/upgrade.rs`
   (the command and the town screen's offers one derivation: `row`, `offers`, `offered`, the public
   `UpgradeOffer`), `town/screen.rs` (`TownScreenView::upgrades`, no longer `Copy`),
   `town/events.rs` (each line's creatures told, `GameEvent::TownCreaturesAdded`, before the town's

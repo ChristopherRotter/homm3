@@ -11,7 +11,7 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 - **M1 T6 — The closure**: the user's Windows start, the checkpoint (SRV-Q45). Status: waits for the user (the epic, "What the user does").
 - **M2 — The checkpoint** (SRV-Q46). Status: waits for the user.
 - **After SRV-Q43**: the key exchanges in `peers.rs` and the client's `net.rs`, or ADR-0009's amendment; the `open` entry in `packaging/notices.toml`. Status: waits for the user; blocks M3 T5.
-- **M3 T4 — The dry run on GitHub** (`release.yml`, `publish` off; then the refusal without the environment). With it a look at `package.yml`'s first run by hand or by the week from `master`, its job `source` above all (the runtime's second address, `packaging/release/fetch-runtime.sh`). Depends on: the merge.
+- **M3 T4 — The refused run** (the dry run is done, 51030264395): `release.yml` once with `publish` on while the environment `release` does not exist; `plan` must stop it, with its reasons in the summary. Only when the user starts it or asks for it. Status: `waiting` (the user).
 - **M3 T5, T6 — The first release and the closure**: an agent prepares the pull request (`docs/08-work-process.md`, "Releases"; with it `SECURITY.md`'s "no releases yet", at which `plan.sh` stops), the user does the epic's ten steps; then the published page followed by a fresh reviewer, and the release's data directory as M2's next fixture. Depends on: T4, M4 T6, SRV-Q47 (when), Q2, CLT-Q190, SRV-Q43, SRV-Q44.
 
 **E21 M1 T4 — The web portal's part** (`docs/epics/E21-web-portal.md`, "M1"): `ReplayInfo` with the end's time, the ladder, the seats' display names and the result; an optional web address on `ServerCard`; a bound on connections without a login or a game, so that visitors never take the players' places. One protocol step. Depends on: nothing. Status: `ready`; the web lane's T5 waits for it.
@@ -19,12 +19,38 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 ## Inbox
 
 - 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
-  consent; **changed in your crate, for your review; nothing to build**): **protocol v153**
+  consent; **changed in your crate, for your review; nothing to build**): **protocol v157**
   (design-m7 §7.85, §7.86). `h3-protocol`: `TownScreen::upgrades` (`wire::game::UpgradeOffer`: the
   town's bars' stacks' upgrades as `TownCommand::Upgrade` takes them from the asking player),
   `GameEvent::TownCreaturesAdded` (the owner's alone; its fold changes nothing), and
   `GameStartEvents` ends with the movement and marks day 1's events' visits gave the viewer's own
   heroes. No new message or refusal; a record's format unchanged.
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **changed in your crate, for your review; nothing to do**): protocol
+  **v156**: `wire::game::Manage::Upgrade { hero, slot, target }`, a specialist's upgrade of a stack
+  of its own army away from a town too (GAM-MAN-004), its refusal `ManageReject::NoUpgrade`. No new
+  event: `ResourcePaid` and `StackChanged`, as `TownCommand::Upgrade`'s. A journal's or a record's
+  replay line is `upgrade <hero> <slot> <creature>` (adventure replay format v44).
+
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **changed in your crate, for your review; nothing to do**):
+  protocol **v155**: `wire::game::Decision::Exchange` and the event `ExchangeOpened` lose
+  `garrison` (the object index; the garrison stays named by type and anchor), the army slot is
+  `ArmyRef::MapGarrison {}` (the actor's open exchange's garrison), the fold puts its stacks into
+  the open `Decision::Exchange`. A journal's or a record's replay line writes `m:<slot>` (adventure
+  replay format v43).
+
+- 2026-12-22 (the adventure lane, E12 T40, `adventure/e12-t40`, `cross-lane` under E12 decision 89;
+  **for your review**): protocol v154: a hero's patrol, its owner's alone
+  (`wire::game::OwnMapHero::patrol`, `wire::game::Patrol`), and `HiredPart::Patrol`, the last part
+  told of a hired or freed hero that has one (the fold puts it into its own view on the map, not its
+  details). Map import v42.
+
+- 2026-12-22 (the adventure lane, E12 T39, `cross-lane` with the user's consent (E12 decision 89);
+  **changed in your crate, for your review; nothing to build**): protocol **v153**:
+  `wire::game::AdventureCommand::FlyTo { hero, path, stop }` (ADV-MOV-016: a flying hero's `Walk`,
+  the host's steps up to `stop` and `Answer::Stop` in one command), `AdventureReject::NotFlying`.
+  Never listed; it leaves, tells and refuses what those commands do, all at once, not streamed.
 
 - 2026-12-22 (E22 M1 T6, what a host misses; the README says each is missing; **none is needed for a release**, the first two are the user's to want): (1) commands to list, rename, ban and delete an account (a rename or a ban is a new line in `players.log`, whose format then rises); (2) an invitation or an approval of new accounts: `anonymous = false` still lets anyone register; (3) metrics, and connections and logins in the log: an operator cannot see who fills the limits (what may be logged: `docs/06-security.md`); (4) `Type=notify` in the unit, `READY=1` once it listens, so that `systemctl start` fails visibly on a refused configuration and the page's `sleep 3` goes (one message to a Unix socket, for which the unit's `RestrictAddressFamilies` must gain `AF_UNIX`).
 - 2026-12-22 (the map-client lane, E24 M8 T8a, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane` with the

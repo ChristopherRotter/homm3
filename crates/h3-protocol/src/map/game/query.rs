@@ -140,7 +140,7 @@ pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
 }
 
 /// A town screen's facts on the wire ([`TownScreen`], v139; E09 T90a): the engine's, its arrays
-/// as vectors; since v153 its bars' stacks' upgrades (E24 M7 R6).
+/// as vectors; since v157 its bars' stacks' upgrades (E24 M7 R6).
 #[must_use]
 pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
     TownScreen {
@@ -153,7 +153,7 @@ pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
     }
 }
 
-/// An upgrade of a town's bars' stack on the wire ([`UpgradeOffer`], v153; E24 M7 R6): the
+/// An upgrade of a town's bars' stack on the wire ([`UpgradeOffer`], v157; E24 M7 R6): the
 /// engine's.
 #[must_use]
 pub fn upgrade_offer(offer: &h3_game::UpgradeOffer) -> UpgradeOffer {

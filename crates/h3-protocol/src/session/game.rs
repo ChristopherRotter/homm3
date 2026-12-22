@@ -1166,7 +1166,7 @@ impl<'r> GameSession<'r> {
     /// T92a, MCL-Q311 (a)): what the first group's turn start told inside the build, whose turn
     /// starts there with no sink (`h3_game::GameState::start_events`: day 1's timed and town
     /// events with the treasury's changes, the builds, their views and visits, the creatures added
-    /// and their views, since v153 last its heroes' movement and marks they changed, but its
+    /// and their views, since v157 last its heroes' movement and marks they changed, but its
     /// `TurnStarted`, which the turn under way tells), goes to every viewer as a
     /// later turn start's does ([`told_events`]), in the order it fired, in one `GameStartEvents`
     /// (v143; until v142 each town event's `TownEventFired` alone in a `GameEvents`), after its

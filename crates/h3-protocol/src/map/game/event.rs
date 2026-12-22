@@ -297,14 +297,12 @@ fn event(e: &EngineEvent) -> GameEvent {
         EngineEvent::ExchangeOpened {
             player,
             hero,
-            garrison,
             object_type,
             anchor,
             removable,
         } => GameEvent::ExchangeOpened {
             player: player.raw(),
             hero: hero.raw(),
-            garrison,
             object_type: object_type.raw(),
             anchor: pos(anchor),
             removable,
@@ -592,7 +590,7 @@ fn event(e: &EngineEvent) -> GameEvent {
             event,
             text: None,
         },
-        // E24 M7 R6 (v153).
+        // E24 M7 R6 (v157).
         EngineEvent::TownCreaturesAdded {
             player,
             town,

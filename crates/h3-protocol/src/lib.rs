@@ -658,7 +658,24 @@ pub mod wire;
 /// `JoinSetup` a game already begun takes refused (`NoSuchGame`); the refusal `TooManyLines` (a
 /// connection's chat past the server's bound). In play, a turn run out tells no `GameTurn` for a
 /// level-up after its battle (the server answers it).
-/// v153 (E24 M7 R6, the map client lane's sub-lane 2, `cross-lane`; TWN-UPG-001, TWN-VEW-008,
+/// v153 (E12 T39, the adventure lane's, `cross-lane`; ADV-MOV-016, ADV-Q78, E12 decision 83): a
+/// flying hero's walk with its stop in one command, `wire::game::AdventureCommand::FlyTo` (what
+/// `Walk`, the host's steps up to `stop` and `Answer::Stop` leave, refused as that `Walk`; never
+/// listed), refused `AdventureReject::NotFlying` for a hero that does not fly.
+/// v154 (E12 T40, the adventure lane, `cross-lane`; GAM-HER-007, E12's increment 4 design note
+/// §61): a hero's patrol from the map, `wire::game::OwnMapHero::patrol` (`wire::game::Patrol`: its
+/// centre and radius; its owner's alone, an ally sees none), told of a hero that joins its owner
+/// in the game (a hire, a freed prisoner) as the last `HiredPartSeen`, `HiredPart::Patrol`, only
+/// when it has one.
+/// v155 (E12 T44, the adventure lane's, `cross-lane`; E12 decision 88): a map garrison's exchange
+/// without the garrison's object index, which told how many objects the map holds before it:
+/// `wire::game::Decision::Exchange` and the event `ExchangeOpened` name the garrison by type and
+/// anchor alone, and the army slots of the commands and of `StackChanged` name it as the actor's
+/// open exchange's (`wire::game::ArmyRef::MapGarrison {}`).
+/// v156 (E12 T46, the adventure lane's, `cross-lane`; GAM-MAN-004): a specialist's upgrade away
+/// from a town, `wire::game::Manage::Upgrade` (the hero, the slot of its army, the creature the
+/// stack becomes) with its refusal `ManageReject::NoUpgrade`; its events are the town upgrade's.
+/// v157 (E24 M7 R6, the map client lane's sub-lane 2, `cross-lane`; TWN-UPG-001, TWN-VEW-008,
 /// TWN-EVT-004): `wire::game::TownScreen::upgrades`, the upgrades of the bars' stacks the asking
 /// player may give (`wire::game::UpgradeOffer`: exactly those `TownCommand::Upgrade` takes in its
 /// turn, each with its price and whether its treasury holds it; `h3_game::UpgradeOffer`);
@@ -666,7 +683,7 @@ pub mod wire;
 /// town's view, the owner's alone; and last in `ServerMessage::GameStartEvents` the movement and
 /// marks day 1's events' visits gave a viewer's own heroes (`AdventureEvent::MovementChanged`,
 /// `TimedMarkChanged`: the Stables'), as after a command.
-pub const PROTOCOL_VERSION: u32 = 153;
+pub const PROTOCOL_VERSION: u32 = 157;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

@@ -21,7 +21,10 @@ use super::command::{RED, T0, T1, run};
 use super::learn::{RED_HERO, game, setup, town_command};
 use super::{rules_edited, town_pack, towns_core_pack};
 use crate::tests::key;
-use crate::{Actor, GameCommand, GameCommandError, GameEvent, GameRuleset, GameState, HeroArmy};
+use crate::{
+    Actor, GameCommand, GameCommandError, GameEvent, GameRuleset, GameState, HeroArmy, Manage,
+    ManageError, legal_management,
+};
 
 const GOLD: ResourceId = ResourceId::from_raw(0);
 /// The upgraded level-1 dwelling's map slot.
@@ -428,6 +431,55 @@ fn a_specialists_stack_may_name_its_specialtys_target() {
     );
     let game = built(&rules, &[], 600);
     assert!(listed(&rules, &game).is_empty());
+}
+
+// covers: GAM-MAN-004, TWN-UPG-001, TWN-VEW-002
+/// E12 T46: the specialty's upgrade with no town named, of a hero in a town: a visitor's is the
+/// town command's to its specialty's target, event for event; a garrison hero's (its hero screen
+/// opens from the town) too, and its town's viewers are told the upper bar it changed. The town's
+/// own target is the town command's alone.
+#[test]
+fn a_specialist_in_a_town_upgrades_by_its_hero_as_by_the_town() {
+    let rules = specialist_rules();
+    let [ent, elf] = ["t:ent", "t:elf"].map(|k| creature(&rules, k));
+    let away = |slot, target| {
+        GameCommand::Manage(Manage::Upgrade {
+            hero: RED_HERO,
+            slot,
+            target,
+        })
+    };
+    let entered = |game: &mut GameState| {
+        let enter = town_command(TownCommand::Heroes {
+            town: T0,
+            change: TownHeroChange::Enter,
+        });
+        run(&rules, game, RED, enter).unwrap();
+    };
+    for (army, garrisoned) in [(TownArmy::Visitor, false), (TownArmy::Garrison, true)] {
+        let mut game = built(&rules, &[UPGRADED_SLOT], 4);
+        if garrisoned {
+            entered(&mut game);
+            assert!(game.adventure().garrisoned(RED_HERO).is_some());
+        }
+        let no_upgrade = GameCommandError::Manage(ManageError::NoUpgrade);
+        refused(&rules, &mut game, (RED, away(0, ent)), no_upgrade);
+        let listed = legal_management(&game, &rules, Actor::Player(RED), RED_HERO);
+        let upgrades: Vec<_> = listed
+            .into_iter()
+            .filter(|command| matches!(command, Manage::Upgrade { .. }))
+            .map(GameCommand::Manage)
+            .collect();
+        assert_eq!(upgrades[0], away(0, elf));
+        let mut by_town = game.clone();
+        let told = run(&rules, &mut by_town, RED, upgrade(T0, army, 0, elf)).unwrap();
+        let events = run(&rules, &mut game, RED, away(0, elf)).unwrap();
+        assert_eq!(events, told);
+        assert_eq!(game, by_town);
+        let viewed =
+            |event: &GameEvent| matches!(event, GameEvent::TownChanged { town, .. } if *town == T0);
+        assert_eq!(events.iter().any(viewed), garrisoned);
+    }
 }
 
 mod ally;

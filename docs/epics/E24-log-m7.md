@@ -1698,7 +1698,7 @@ agent, the lead's PR and closing docs). Read, recorded, drawn and in play (desig
 
 On `map-client/e24-m7-r6` (one worker of the run that builds the rest of M7; `cross-lane` with the
 user's consent of 2026-12-22: town, adventure, server). The town lane's inbox entry of 2026-12-16,
-built whole (design §7.85, §7.86); protocol **v153**.
+built whole (design §7.85, §7.86); protocol **v157**.
 
 - **The engine:** `town/upgrade.rs`'s command and offers one derivation (`row`, `offers`,
   `offered`), `h3_game::UpgradeOffer`, `TownScreenView::upgrades`; `GameEvent::TownCreaturesAdded`

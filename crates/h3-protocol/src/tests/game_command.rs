@@ -63,6 +63,12 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             hero,
             path: vec![at, h3_adventure::Pos::new(5, 6, 1)],
         }),
+        // E12 T39 (v153): a flight with its stop.
+        GameCommand::Adventure(AdventureCommand::FlyTo {
+            hero,
+            path: vec![at, h3_adventure::Pos::new(5, 6, 1)],
+            stop: 0,
+        }),
         GameCommand::Battle(h3_battle::Command::Wait),
         GameCommand::Battle(h3_battle::Command::Move { to: Hex(17) }),
     ];
@@ -150,7 +156,7 @@ pub(super) fn every_command() -> Vec<GameCommand> {
         // E08 T114a2: a map garrison's army in its exchange.
         Manage::Army(ArmyCommand::Move {
             from: slot(ArmyRef::Hero(hero), 1),
-            to: slot(ArmyRef::MapGarrison(41), 5),
+            to: slot(ArmyRef::MapGarrison, 5),
         }),
         Manage::Formation {
             hero,
@@ -175,6 +181,12 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             at: Position(0),
         },
         Manage::Dismiss { hero },
+        // E12 T46 (v156).
+        Manage::Upgrade {
+            hero,
+            slot: 6,
+            target: CreatureTypeId::from_raw(137),
+        },
     ];
     commands.extend(manage.map(GameCommand::Manage));
     commands.push(GameCommand::Town(TownCommand::Build {
@@ -334,6 +346,7 @@ fn every_rejection() -> Vec<GameCommandError> {
                     A::FromAbove { step: 3 },
                     A::PastVisit { step: 5 },
                     A::NoStop { step: 6 },
+                    A::NotFlying,
                     A::TooFewPoints {
                         step: 7,
                         cost: 150,
@@ -404,6 +417,8 @@ fn every_rejection() -> Vec<GameCommandError> {
             ManageError::LastHero,
             // E10 T10b2 (v98).
             ManageError::Critical,
+            // E12 T46 (v156).
+            ManageError::NoUpgrade,
         ]
         .map(E::Manage),
     );
@@ -595,6 +610,7 @@ fn adventure_back(error: w::AdventureReject) -> AdventureCommandError {
         R::NoStop { step } => A::NoStop {
             step: step_back(step),
         },
+        R::NotFlying {} => A::NotFlying,
         R::TooFewPoints { step, cost, points } => A::TooFewPoints {
             step: step_back(step),
             cost,
@@ -664,6 +680,7 @@ fn manage_back(error: w::ManageReject) -> ManageError {
         w::ManageReject::InTown {} => ManageError::InTown,
         w::ManageReject::LastHero {} => ManageError::LastHero,
         w::ManageReject::Critical {} => ManageError::Critical,
+        w::ManageReject::NoUpgrade {} => ManageError::NoUpgrade,
     }
 }
 
@@ -892,8 +909,9 @@ fn every_rejection_maps_back_and_round_trips() {
     // game's, 5 of the spell's own; T143a: `NoWater`, `OutOfWindow`, `NoBoat`; T143b: `NoPoints`,
     // `NoCastsLeft`, `NotFree`, `WrongKind`, `NotBuilt` gone; E09 T78: `NoTown`, `Occupied`,
     // `NotDestination`); E10 T3b1: a hire's `ReadOnly`, the game's `AllyHero`; E10 T4: the game's
-    // `Defeated`, `GameOver`; E10 T6a: `NotHuman`; E12 T9b: `Human`.
-    assert_eq!(errors.len(), 197);
+    // `Defeated`, `GameOver`; E10 T6a: `NotHuman`; E12 T9b: `Human`; E12 T39: `NotFlying`;
+    // E12 T46: a specialist's `NoUpgrade`.
+    assert_eq!(errors.len(), 199);
     let wire: BTreeSet<String> = errors.iter().map(|&e| kinds(&reject(e))).collect();
     assert_eq!(wire.len(), errors.len(), "distinct on the wire");
     for e in errors {
@@ -974,6 +992,18 @@ fn the_commands_json_is_serdes_default_form() {
     assert_eq!(
         text(&step),
         r#"{"System":{"command":{"Step":{"player":2}}}}"#
+    );
+    // E12 T39 (v153): a flight with its stop.
+    let flight = w::GameCommand::Adventure {
+        command: w::AdventureCommand::FlyTo {
+            hero: 1,
+            path: vec![at],
+            stop: 3,
+        },
+    };
+    assert_eq!(
+        text(&flight),
+        r#"{"Adventure":{"command":{"FlyTo":{"hero":1,"path":[{"x":3,"y":1,"level":0}],"stop":3}}}}"#
     );
     let ticked = r#"{"Adventure":{"command":{"Walk":{"hero":1,"path":[],"tick":2}}}}"#;
     assert!(serde_json::from_str::<w::GameCommand>(ticked).is_err());
