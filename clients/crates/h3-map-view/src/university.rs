@@ -31,6 +31,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use h3_assets::fnt::Font;
+use h3_game::GameRuleset;
 use h3_protocol::wire::game::{
     Answer as WireAnswer, Decision, GameCommand, GameObservation, SlotState, UniversityAnswer,
     UniversitySeen, UniversityVisit,
@@ -74,8 +75,6 @@ const HELP_CANCEL: &str = "map.university.help.cancel";
 const HINT_OK: &str = "map.university.hint.ok";
 const HELP_OK: &str = "map.university.help.ok";
 const LEARN: &str = "map.university.learn";
-/// The resource whose price the dialog shows and tests (gold, the treasury's seventh).
-const GOLD_RESOURCE: u16 = 6;
 /// The level the dialog sells (Basic: `skill_level_names`' first, `skill-level.0`).
 const BASIC: &str = "skill-level.0";
 
@@ -99,34 +98,39 @@ pub const fn slot(state: SlotState) -> Slot {
     }
 }
 
-/// The price in gold of `visit`'s skills (the original's 2 000; none 0).
+/// The resource whose price the dialog shows and tests: the rules' gold (`TownParams::gold`, as
+/// the Tavern's; E24 M6 T8, R5-5); none without the town part.
 #[must_use]
-pub fn price(visit: &UniversityVisit) -> u32 {
+pub fn gold_of(rules: &GameRuleset) -> Option<u16> {
+    rules.towns().params().map(|p| p.gold.raw())
+}
+
+/// The price of `visit`'s skills in the resource `gold` (the original's 2 000; none 0).
+#[must_use]
+pub fn price(visit: &UniversityVisit, gold: Option<u16>) -> u32 {
     (visit.price.iter())
-        .filter(|a| a.resource == GOLD_RESOURCE)
+        .filter(|a| Some(a.resource) == gold)
         .map(|a| a.amount)
         .sum()
 }
 
-/// The viewer's gold in `view`.
+/// The viewer's amount of the resource `gold` in `view`.
 #[must_use]
-pub fn gold(view: &GameObservation) -> u32 {
-    view.treasury
-        .get(usize::from(GOLD_RESOURCE))
+pub fn gold(view: &GameObservation, gold: Option<u16>) -> u32 {
+    gold.and_then(|gold| view.treasury.get(usize::from(gold)))
         .copied()
         .unwrap_or(0)
 }
 
-/// What the dialog shows of `visit` with its `slots` and the payer's `gold`, its texts through
-/// `texts`: each skill by its handle (the original's number), its name and Basic description,
+/// What the dialog shows of `visit` with its `slots`, its `price` and the payer's `gold`, its
+/// texts through `texts`: each skill by its handle (the original's number), its name and Basic description,
 /// the cost, tuition, Buy's hint and right press formatted with Basic and the price.
 #[must_use]
 pub fn of(
     texts: &Catalogue,
     (visit, slots): (&UniversityVisit, &[SlotState]),
-    gold: u32,
+    [price, gold]: [u32; 2],
 ) -> (University, Texts) {
-    let price = price(visit);
     let level = texts.text(BASIC, &Args::new());
     let skills = (visit.skills.iter())
         .zip(slots)
@@ -231,19 +235,23 @@ pub struct Open {
     child: Option<Child>,
     /// The mouse as the inputs left it.
     mouse: [i32; 2],
+    /// The resource it is paid in.
+    paid: Option<u16>,
 }
 
 /// The dialog of the engine's open University in `view` laid out with `layout`, its texts
-/// through `texts`, at its place (the map's centred, a town's at its own) in the colours of
-/// `player` (the viewing player's). None without an open University.
+/// through `texts`, its price and the treasury's gold the rules' (`paid`: [`gold_of`]), at its
+/// place (the map's centred, a town's at its own) in the colours of `player` (the viewing
+/// player's). None without an open University.
 #[must_use]
 pub fn open(
     texts: &Catalogue,
-    view: &GameObservation,
+    (view, paid): (&GameObservation, Option<u16>),
     (layout, player): (&UniversityLayout, u8),
 ) -> Option<Open> {
     let (visit, slots) = university(view)?;
-    let (university, shown) = of(texts, (visit, slots), gold(view));
+    let amounts = [price(visit, paid), gold(view, paid)];
+    let (university, shown) = of(texts, (visit, slots), amounts);
     let place = if university.town {
         ui::TOWN_PLACE
     } else {
@@ -255,6 +263,7 @@ pub fn open(
         visit: visit.clone(),
         child: None,
         mouse: [0, 0],
+        paid,
     })
 }
 
@@ -342,7 +351,7 @@ impl Open {
             return After::Closed;
         };
         let slots: Vec<Slot> = slots.iter().map(|&s| slot(s)).collect();
-        self.dialog.learnt(&slots, gold(view));
+        self.dialog.learnt(&slots, gold(view, self.paid));
         self.visit = visit.clone();
         // Buy's click ends as a move at its point (recorded: `learn`'s line emptied).
         self.dialog.hover(self.mouse);

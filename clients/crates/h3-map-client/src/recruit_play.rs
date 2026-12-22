@@ -40,7 +40,10 @@
 
 use std::collections::BTreeMap;
 
+use h3_content::CreatureFlag;
 use h3_formats::lod::LodArchive;
+use h3_game::GameRuleset;
+use h3_kernel::Handle;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::creature::Sources;
 use h3_map_view::layout::AdventureLayout;
@@ -61,9 +64,6 @@ use h3_view::tables::Tables;
 use crate::dialogs::{Closed, Dialog, Input};
 use crate::files;
 use crate::window::Session;
-
-/// The original numbers of the war machines (their own steps' weights).
-const WAR_MACHINES: core::ops::RangeInclusive<u16> = 145..=148;
 
 /// What the hosted dialog is laid out and drawn with: the map client's layout and archives, the
 /// battle's asset tables, the catalogue, the game's manifest, the viewer's colour and the
@@ -155,7 +155,7 @@ impl<'a> Recruit<'a> {
             Memory::new(fixed.bugs),
         )
         .ok_or_else(|| format!("no hire in the view: {:?}", view.decision))?;
-        Self::laid(fixed, open, false, now)
+        Self::laid(fixed, open, (false, s.rules()), now)
     }
 
     /// The dialog of a town's `hire` on another player's turn (E24 M8 T5b2c3b, design-m8 §8.27:
@@ -180,12 +180,17 @@ impl<'a> Recruit<'a> {
             Memory::new(fixed.bugs),
         )
         .ok_or_else(|| format!("the hire does not lay out: {hire:?}"))?;
-        Self::laid(fixed, open, true, now)
+        Self::laid(fixed, open, (true, s.rules()), now)
     }
 
     /// The dialog `open` with its assets decoded and its cards' steps at the host's `now`
-    /// (`waiting`: opened on another player's turn).
-    fn laid(fixed: Fixed<'a>, open: Open, waiting: bool, now: u64) -> Result<Self, String> {
+    /// (`waiting`: opened on another player's turn; the war machines the `rules`').
+    fn laid(
+        fixed: Fixed<'a>,
+        open: Open,
+        (waiting, rules): (bool, &GameRuleset),
+        now: u64,
+    ) -> Result<Self, String> {
         let mut batch = Batch::default();
         let layout = fixed.layout;
         let described = [&layout.stats.morale_described, &layout.stats.luck_described];
@@ -217,13 +222,14 @@ impl<'a> Recruit<'a> {
             heard: Vec::new(),
         };
         hosted.decode_shown()?;
-        hosted.steps = hosted.card_steps(now);
+        hosted.steps = hosted.card_steps(rules, now);
         Ok(hosted)
     }
 
-    /// Each card's creature's steps from its DEF's groups (decoded), the viewer's own generator
-    /// seeded by `now` and the card.
-    fn card_steps(&self, now: u64) -> Vec<Steps> {
+    /// Each card's creature's steps from its DEF's groups (decoded), a war machine's by the
+    /// `rules`' flag (their own weights; E24 M6 T8, R1-9), the viewer's own generator seeded by
+    /// `now` and the card.
+    fn card_steps(&self, rules: &GameRuleset, now: u64) -> Vec<Steps> {
         let tables = self.fixed.tables;
         let manifest = self.fixed.manifest;
         self.open
@@ -247,7 +253,8 @@ impl<'a> Recruit<'a> {
                             .collect()
                     })
                     .unwrap_or_default();
-                let war_machine = entry.is_some_and(|e| WAR_MACHINES.contains(&e.original));
+                let war_machine = (rules.core().creature(Handle::from_raw(sold.creature)))
+                    .is_some_and(|c| c.flags.contains(CreatureFlag::WarMachine));
                 // The viewer's own generator (the battle's dialog's, §7.2), seeded by the time.
                 let seed = u32::try_from(now & u64::from(u32::MAX))
                     .unwrap_or(0)

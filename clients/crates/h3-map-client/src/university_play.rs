@@ -28,6 +28,7 @@
 //! drawn again from the view as it is; the session's error closes the dialog (told).
 
 use h3_formats::lod::LodArchive;
+use h3_game::GameRuleset;
 use h3_map_view::batch::{self, Batch};
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::scene::{Draw, Scene};
@@ -100,6 +101,9 @@ pub(crate) trait Answers {
     /// None to give.
     fn view_now(&self) -> Result<GameObservation, String>;
 
+    /// The rules its price is read by (E24 M6 T8, R5-5).
+    fn rules_now(&self) -> &GameRuleset;
+
     /// `answer` played at the host's `now`: its refusal, none when taken.
     ///
     /// # Errors
@@ -111,6 +115,10 @@ impl<S: Session + ?Sized> Answers for S {
     fn view_now(&self) -> Result<GameObservation, String> {
         self.view()
             .ok_or_else(|| "the session gives no view".into())
+    }
+
+    fn rules_now(&self) -> &GameRuleset {
+        self.rules()
     }
 
     fn answer_now(&mut self, now: u64, answer: WireAnswer) -> Result<Option<String>, String> {
@@ -128,7 +136,7 @@ impl<'a> University<'a> {
         let view = s.view_now()?;
         let open = university::open(
             fixed.catalogue,
-            &view,
+            (&view, university::gold_of(s.rules_now())),
             (&fixed.layout.university, fixed.player),
         )
         .ok_or_else(|| format!("no University in the view: {:?}", view.decision))?;

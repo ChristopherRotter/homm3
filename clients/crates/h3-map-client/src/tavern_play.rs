@@ -180,7 +180,8 @@ fn sources<'b>(fixed: &'b Fixed<'_>, s: &'b dyn Session) -> Sources<'b> {
 }
 
 /// The map's own rumours' texts, in its order (h3m's rumour list; none where the map file does not
-/// read).
+/// read: a server's seat without it).
+// stub: MCL-STUB-134 (a server's seat without the map file reads no text of a map's rumour)
 fn map_rumours(s: &dyn Session) -> Vec<String> {
     crate::paint::read_map(s.map()).map_or_else(
         |_| Vec::new(),
@@ -236,7 +237,17 @@ impl<'a> Tavern<'a> {
         let human = (view.players.get(usize::from(view.adventure.viewer))).is_none_or(|p| p.human);
         let fixed = &self.fixed;
         let sources = sources(fixed, s);
-        let text = rumour.and_then(|r| tavern::rumour(&sources, &view, r, (&map_rumours(s), &[])));
+        let map = map_rumours(s);
+        if let Some(&Rumour::Map { index }) = rumour
+            && usize::from(index) >= map.len()
+        {
+            self.lines.push(format!(
+                "the map's rumour {index} shown empty: its text is not told and {} is no map file \
+                 here (MCL-STUB-134)",
+                s.map().display()
+            ));
+        }
+        let text = rumour.and_then(|r| tavern::rumour(&sources, &view, r, (&map, &[])));
         let portraits = &fixed.art.status.portraits;
         let (shown, texts) =
             tavern::of(&sources, &view, (text.as_deref(), false, human), portraits);

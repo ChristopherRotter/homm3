@@ -118,6 +118,7 @@
 use std::cell::OnceCell;
 use std::collections::VecDeque;
 
+use h3_content::ResourceId;
 use h3_game::GameRuleset;
 use h3_map_view::army::{self, Child};
 use h3_map_view::art::MapArt;
@@ -887,16 +888,16 @@ pub(crate) struct Boat {
 
 /// The Shipyard's boat dialog of `town` of `faction` laid out from `kit` (E24 M7 T6e1, design-m7
 /// §7.65: `town_screen_proc` 0x5D36F4): M6's `h3_ui::shipyard` at its place in the colours of
-/// `player`, the faction's boat (its group 7's frames decoded), the original's price, Build
-/// enabled while the viewer's `treasury` (wood to gold) pays and the turn is the viewer's (not
-/// `waiting`).
+/// `player`, the faction's boat (its group 7's frames decoded), the rules' `price`
+/// (`h3_map_view::shipyard::town_price`), Build enabled while the viewer's `treasury` (wood to
+/// gold) pays and the turn is the viewer's (not `waiting`).
 ///
 /// # Errors
 /// The boat's DEF does not load.
 pub(crate) fn shipyard(
     kit: &mut Kit<'_>,
     (faction, town): (u8, u16),
-    (treasury, waiting): (&[i32; 7], bool),
+    (treasury, price, waiting): (&[i32; 7], &[(ResourceId, u32)], bool),
     player: u8,
 ) -> Result<Over, String> {
     let layout: &AdventureLayout = kit.layout;
@@ -909,7 +910,8 @@ pub(crate) fn shipyard(
             .unwrap_or(0),
         None => 0,
     };
-    let facts = h3_map_view::shipyard::town(layout, (faction, frames), treasury, waiting);
+    let given = (treasury, price);
+    let facts = h3_map_view::shipyard::town(layout, (faction, frames), given, waiting);
     let texts = h3_map_view::shipyard::texts(kit.texts);
     let at = (h3_ui::shipyard::PLACE, player);
     let window = h3_ui::shipyard::layout(layout, &facts, &texts, at);
@@ -2118,7 +2120,8 @@ impl<'f, 's> Hosted<'f, 's> {
                     .and_then(|t| u8::try_from(t.faction).ok())
                     .ok_or("the town is not in the view")?;
                 let (treasury, _) = kingdom_bar(&view, self.s.rules());
-                let given = (&treasury, self.fixed.waiting);
+                let price = h3_map_view::shipyard::town_price(self.s.rules());
+                let given = (&treasury, price, self.fixed.waiting);
                 shipyard(&mut self.kit, (faction, town), given, self.fixed.colour)
             });
         match laid {

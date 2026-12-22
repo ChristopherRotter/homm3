@@ -366,7 +366,8 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         font(&layout.message.caption_font)?,
     );
     let bugs = Bugs::Original;
-    let mut open = university::open(&catalogue, &begun.view, (&layout.university, 0))
+    let shown = (&begun.view, university::gold_of(&begun.rules));
+    let mut open = university::open(&catalogue, shown, (&layout.university, 0))
         .ok_or_else(|| format!("no University open: {:?}", begun.view.decision))?;
     let mut lines = vec![format!(
         "university {}",

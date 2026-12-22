@@ -64,9 +64,6 @@ const REGION: &str = "map.tavern.grail-region";
 const TERRAIN: &str = "map.tavern.grail-terrain";
 /// The executable's `%d` (0x660A1C: the price's; the hero screen's key, [`crate::hero::KEYS`]).
 const NUMBER: &str = "map.hero.number";
-/// The artifacts the description does not count: the spell book and the war machines by their
-/// original numbers (`hero_worn_count` 0x4D9070 with 0).
-const UNCOUNTED: [u16; 5] = [0, 3, 4, 5, 6];
 /// The terrains' content keys by their original ids (`packs/base/core.toml`'s order): a rumour's
 /// ArrayTxt record.
 const TERRAINS: [&str; 10] = [
@@ -169,7 +166,7 @@ pub fn offer(
     let face = look.portrait.map_or(head.hero_type, u16::from);
     let worn = (hero.artifacts.iter())
         .filter(|(place, a)| {
-            matches!(place, ArtifactPlace::Worn { .. }) && !UNCOUNTED.contains(&a.artifact)
+            matches!(place, ArtifactPlace::Worn { .. }) && counted(sources, a.artifact)
         })
         .count();
     let count = worn + usize::from(head.carried);
@@ -184,6 +181,16 @@ pub fn offer(
     })
 }
 
+/// Whether the description counts the worn `artifact` (`hero_worn_count` 0x4D9070 with 0: not the
+/// spell book nor a war machine): one whose slot's artifacts a backpack carries by the rules (E24
+/// M6 T8, R5-5; no longer by the original's numbers).
+fn counted(sources: &Sources<'_>, artifact: u16) -> bool {
+    let core = sources.rules.core();
+    core.artifact(Handle::from_raw(artifact))
+        .and_then(|a| core.artifact_slot(a.slot?))
+        .is_none_or(|slot| slot.backpack)
+}
+
 /// The players' names a leader's rumour tells (`player_display_name` 0x4CEB20's): by player, its
 /// own name, none for a default one (the colour's then).
 pub type Names<'a> = &'a [Option<String>];
@@ -191,7 +198,8 @@ pub type Names<'a> = &'a [Option<String>];
 /// The text of `rumour` (unframed; design §6.33): a text rumour's row, the map's rumour's text
 /// (from `map`, the map's rumours' texts in its order), a leader's with the player's display name
 /// (`names`, else its colour's with the first letter upper-cased), the Grail's region or terrain.
-/// None for a map's rumour the map lacks, a leader not in the view, a terrain not among the
+/// A map's rumour `map` lacks is empty (E24 M6 T8, R5-3: its frame shows, as the original's round
+/// a rumour the map gives no text). None for a leader not in the view, a terrain not among the
 /// original's.
 #[must_use]
 pub fn rumour(
@@ -204,7 +212,7 @@ pub fn rumour(
     let plain = |key: &str| texts.text(key, &Args::new());
     Some(match *rumour {
         Rumour::Text { row } => plain(&format!("tavern-rumour.{row}")),
-        Rumour::Map { index } => map.get(usize::from(index))?.clone(),
+        Rumour::Map { index } => map.get(usize::from(index)).cloned().unwrap_or_default(),
         Rumour::Leader { statistic, player } => {
             let colour = view.players.get(usize::from(player))?.colour;
             let name = (names.get(usize::from(player)).cloned().flatten())

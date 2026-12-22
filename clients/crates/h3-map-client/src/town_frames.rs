@@ -1583,7 +1583,8 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     Ask::Shipyard => {
                         let treasury = treasury_now.ok_or("no treasury kept")?;
                         let town = engine.town_at(entry.town)?;
-                        let laid = (&treasury, false);
+                        let price = h3_map_view::shipyard::town_price(&engine.begun.rules);
+                        let laid = (&treasury, price, false);
                         pending = Some(Some(town_play::shipyard(
                             &mut kit,
                             (faction, town),
