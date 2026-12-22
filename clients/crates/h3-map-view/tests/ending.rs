@@ -31,7 +31,7 @@ heroes = [
     { at = [30, 30], owner = 1, class = 9 },
     { at = [30, 4], owner = 3, class = 9 },
 ]
-towns = [{ at = [16, 12], faction = 0, owner = 0 }]
+towns = [{ at = [16, 12], faction = 0, owner = 0, buildings = "fort" }]
 view = [0, 0, 0]
 "#;
 
@@ -194,7 +194,7 @@ fn a_defeat_is_told_once_and_the_last_town_only_in_the_viewer_s_own_turn() {
     // Before a view nothing is known: an event of the days alone is told nobody.
     standing.begin(me, 0, None);
     let lost = GameEvent::LastTownLost { player: 0 };
-    assert_eq!(standing.tell(me, 1, &[lost.clone()], None), []);
+    assert_eq!(standing.tell(me, 1, std::slice::from_ref(&lost), None), []);
     standing.begin(me, 3, Some(&view));
     assert_eq!(standing.looked(me), 3);
     let defeated = |player| GameEvent::PlayerDefeated {
