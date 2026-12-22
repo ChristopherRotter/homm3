@@ -39,7 +39,7 @@ pub enum BalanceObjective {
     Rush,
     /// RMG-AIM-026: two enemies start close to each other.
     Close,
-    /// RMG-AIM-027: starts no enemy fights: neither reaches the other.
+    /// RMG-AIM-027: starts no enemy fights, neither reaching the other, and players without one.
     Shut,
 }
 
@@ -148,6 +148,9 @@ pub struct Site {
 /// A map's starts and when their heroes stand where (RMG-AIM-020).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Travels {
+    /// The players and computers asked for. The original starts one fewer where a start zone's
+    /// town finds no place.
+    pub players: usize,
     /// The starts, by colour.
     pub starts: Vec<Start>,
     /// Per start and cell the time a hero first stands there; [`NEVER`] where none can.
@@ -256,6 +259,7 @@ impl Travels {
         let sites = mines.chain(treasures).chain(towns);
         let sites = sites.filter_map(site).collect();
         Self {
+            players: usize::from(map.settings.players) + usize::from(map.settings.computers),
             starts,
             times,
             sites,
@@ -380,6 +384,7 @@ impl BalanceMeasure {
         let near = (0..starts.len()).map(|k| travels.enemy(k)).min();
         let near = near.unwrap_or(NEVER);
         let shut = starts.iter().filter(|s| s.shut).count();
+        let missing = travels.players.saturating_sub(starts.len());
         Self {
             scores: [
                 spread(&starts, |s| s.treasure),
@@ -388,7 +393,7 @@ impl BalanceMeasure {
                 spread(&starts, |s| s.basics),
                 spread(&starts, |s| s.enemy),
                 share(apart.saturating_sub(near).into(), apart.into()),
-                share(shut as u128, starts.len() as u128),
+                share((shut + missing) as u128, (starts.len() + missing) as u128),
             ],
             starts,
         }

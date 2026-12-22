@@ -217,14 +217,13 @@ impl<'a> Land<'a> {
                 }
                 if let Some((o, s)) = object.zip(settings) {
                     mark |= HELD;
-                    if !s.removable {
-                        if !s.from_above {
-                            mark |= NARROW;
-                        }
-                        if s.not_entered {
-                            mark &= !WALK;
-                        }
-                    } else if s.not_entered && o.class != MONSTERS as u32 {
+                    if !s.from_above {
+                        mark |= NARROW;
+                    }
+                    if s.not_entered && !s.removable {
+                        mark &= !WALK;
+                    }
+                    if s.not_entered && s.removable && o.class != MONSTERS as u32 {
                         mark |= TWICE;
                     }
                 }
@@ -338,7 +337,9 @@ impl<'a> Land<'a> {
         let [dx, dy] = NEIGHBOURS[k];
         let to = self.cells.index(x + dx, y + dy, z)?;
         let (from, into) = (self.marks[i], self.marks[to]);
-        if (from & NARROW != 0 && k > 4) || (into & NARROW != 0 && (1..4).contains(&k)) {
+        // What was picked up to stand here no longer closes the way up.
+        let closed = from & (NARROW | TWICE) == NARROW;
+        if (closed && k > 4) || (into & NARROW != 0 && (1..4).contains(&k)) {
             return None;
         }
         let (a, b) = (&self.cells.cells()[i], &self.cells.cells()[to]);

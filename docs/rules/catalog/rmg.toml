@@ -2703,7 +2703,7 @@ id       = "RMG-AIM-027"
 title    = "Balance: starts shut in"
 context  = "rmg"
 status   = "implemented"
-summary  = "The starts that no enemy reaches within four weeks and that reach none, of all starts: absolute, not compared."
+summary  = "The starts that no enemy reaches within four weeks and that reach none, and the players asked for without a start (the original goes on when a start zone's town finds no place), of all players: absolute, not compared."
 quirks   = []
 numeric  = "integer"
 

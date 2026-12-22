@@ -24,8 +24,8 @@ use crate::treasures::{Treasure, Treasured};
 
 /// The classes placed here, each with its subclasses: a Border Guard, a tent, a corpse, a
 /// campfire, the monoliths, a mine, a monster, a Pandora's Box, a dwelling, a shipyard, a
-/// subterranean gate, a town and a stream's boat rest (111, from above).
-const LINES: [(u32, u32); 18] = [
+/// subterranean gate, a town, a whirlpool (111, entered from above) and a prison.
+const LINES: [(u32, u32); 19] = [
     (9, 1),
     (10, 1),
     (22, 0),
@@ -44,6 +44,7 @@ const LINES: [(u32, u32); 18] = [
     (103, 0),
     (98, 7),
     (111, 0),
+    (62, 0),
 ];
 
 /// A map drawn in letters, a string per row, one level after the other, its objects placed on it.
@@ -83,8 +84,12 @@ impl World {
         for class in [9, 12, 54, 6] {
             classes[class].not_entered = true;
             classes[class].removable = true;
+            classes[class].from_above = true;
         }
+        classes[62].not_entered = true;
+        classes[62].removable = true;
         classes[22].not_entered = true;
+        classes[22].from_above = true;
         classes[111].from_above = true;
         // An entrance is what the anchor's action bit names; 1 × 1.
         let lines: Vec<_> = LINES
@@ -212,7 +217,7 @@ const NATIVE: Pace = Pace {
 // covers: RMG-AIM-020
 /// A mine is entered from below or beside, not from above, and left the same way; a class visited
 /// from above is crossed freely; a campfire in the way is picked up, then its cell entered (two
-/// steps); a corpse is never crossed, nor visited from above. The things visited from beside are visited by the step
+/// steps), a prison from below or beside alone; a corpse is never crossed. The things visited from beside are visited by the step
 /// toward them.
 #[test]
 fn objects_stand_in_the_way_as_in_the_game() {
@@ -235,11 +240,18 @@ fn objects_stand_in_the_way_as_in_the_game() {
     assert_eq!(row(world.flood([1, 0], &pace)), [0, 200, 300]);
     assert_eq!(world.visit([1, 0], fire, &pace), 100);
 
+    // Once its hero is freed the prison is gone: the way leads on up.
+    let mut world = World::new(&["#.#", "#.#", "#.#"]);
+    let prison = world.put((62, 0), [1, 1, 0]);
+    assert_eq!(row(world.flood([1, 0], &pace)), [0, -1, -1]);
+    assert_eq!(world.visit([1, 0], prison, &pace), NEVER);
+    assert_eq!(row(world.flood([1, 2], &pace)), [300, 200, 0]);
+    assert_eq!(world.visit([1, 2], prison, &pace), 100);
+
     let mut world = World::new(&["#.#", "#.#", "#.#"]);
     let corpse = world.put((22, 0), [1, 1, 0]);
-    assert_eq!(row(world.flood([1, 2], &pace)), [-1, -1, 0]);
-    assert_eq!(world.visit([1, 2], corpse, &pace), 100);
-    assert_eq!(world.visit([1, 0], corpse, &pace), NEVER);
+    assert_eq!(row(world.flood([1, 0], &pace)), [0, -1, -1]);
+    assert_eq!(world.visit([1, 0], corpse, &pace), 100);
 }
 
 // covers: RMG-AIM-020
@@ -546,6 +558,11 @@ fn a_finished_maps_starts_and_places_are_read() {
         home: 4,
     };
     assert_eq!(travels.starts, [start(0, 0), start(1, 7)]);
+    let asked = map.settings;
+    assert_eq!(
+        travels.players,
+        usize::from(asked.players + asked.computers)
+    );
     let prizes: Vec<Prize> = travels.sites.iter().map(|s| s.prize).collect();
     let mut expected = vec![Prize::Mine(0)];
     expected.extend([2_000, 0, 3_000, 4_000, 0, 800].map(Prize::Treasure));
@@ -578,6 +595,7 @@ fn a_finished_maps_starts_and_places_are_read() {
 /// at `towns` (per start), and the places `sites`.
 fn travels(sides: &[usize], towns: &[&[u32]], sites: &[(Prize, &[u32])]) -> Travels {
     Travels {
+        players: sides.len(),
         starts: sides
             .iter()
             .enumerate()
@@ -667,7 +685,7 @@ fn wood_and_ore_are_wanted_in_the_first_week() {
 
 // covers: RMG-AIM-025, RMG-AIM-026, RMG-AIM-027
 /// The first enemy at each start's town, compared; the nearest pair against a week; a start no
-/// enemy reaches and that reaches none is shut in.
+/// enemy reaches and that reaches none is shut in, and a player without a start counts as one.
 #[test]
 fn enemies_come_at_their_times() {
     let score = |towns: &[&[u32]]| {
@@ -687,6 +705,12 @@ fn enemies_come_at_their_times() {
     assert_eq!(score(&[&[0, FAR], &[FAR, 0]]), [0, 0, WORST]);
     assert_eq!(score(&[&[0]]), [0; 3]);
     assert_eq!(score(&[]), [0; 3]);
+    // Four asked for, one of them without a start.
+    let all: &[u32] = &[0; 3];
+    let mut missing = travels(&[0, 1, 2], &[all; 3], &[]);
+    missing.players = 4;
+    let measure = BalanceMeasure::of(&missing, &Fairness::default());
+    assert_eq!(measure.get(BalanceObjective::Shut), 2_500);
 }
 
 // covers: RMG-AIM-028
