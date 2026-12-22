@@ -8,8 +8,8 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   phase 1 the layout (increments 1 to 3), phase 2 obstacles and objects (4 to 6), the verdict by
   simulated games (7, after E31 and E10). **Increment 2 is closed** (T2a to T2e, 2026-12-22, RMG-Q6): `h3 rmg generate
   --preset sod:default` makes maps at a layout cost of 5.8 % for the original's 15.2 %.
-- **Next:** **increment 3**: T3a, T3b and T3c in progress side by side (`e30/repair`, `e30/search`, `e30/kinds`),
-  merged in this order, then T3d (`QUEUE.md`).
+- **Next:** **increment 3**: T3a (`E30-log-repair.md`) and T3c (`E30-log-kinds.md`) are merged into the working
+  branch; T3b (`e30/search`) is in progress, then T3d (`QUEUE.md`).
 - **Research branches on GitHub** (no pull requests; the user allowed the four): `e30/borders`,
   `e30/optimisers` (increment 3's ports, the second holds both), `e30/look`, `e30/balance` (increment 4's
   measures). Each has its record `docs/epics/E30-log-<name>.md`, folded into the log when its code is merged.
