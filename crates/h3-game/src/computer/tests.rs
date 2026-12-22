@@ -913,7 +913,7 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [21, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [22, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
