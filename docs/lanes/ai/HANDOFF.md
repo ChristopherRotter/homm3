@@ -22,11 +22,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   without one (the user opens or asks for it; it needs the label `cross-lane`).
 - **Versions:** battle action encoding v13, observation encoding v23 (E25 T38a: the reach
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
-  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 40 (39 the
-  batch of 2026-12-22, 40 AI-Q101) and memory encoding v23 (`MEMORY_ENCODING_VERSION`)
-  (`docs/08-work-process.md`, "Versions"); T7d13 takes 41 and v24. Next ids: AI-Q103, AI-QUIRK-8
+  v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 41 (39 the
+  batch of 2026-12-22, 40 AI-Q101, 41 AI-Q102) and memory encoding v24 (`MEMORY_ENCODING_VERSION`)
+  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q103, AI-QUIRK-8
   (AI-QUIRK-1 reserved for the slips), AI-STUB-46; CPU-SIM-015, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-016,
-  CPU-ARM-011, CPU-TWN-030, CPU-OBJ-018, CPU-PTH-010, CPU-PLN-013 (012 is T7d13's), CPU-WLK-016, CPU-TRN-008,
+  CPU-ARM-011, CPU-TWN-030, CPU-OBJ-018, CPU-PTH-010, CPU-PLN-013, CPU-WLK-016, CPU-TRN-008,
   CPU-TRD-006, CPU-ANS-014, GAM-BAT-019 (the adventure lane's file); the survey's §5.5 #92, §5.2 #47.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
@@ -49,11 +49,12 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Built and merged on the branch since (2026-12-22): the fair player's faults and guesses (T7c1 to
   T7c4), the stubs and rules of T7d1 to T7d8 (AI-STUB-8, -27, -37, -38, -42, -44, the quick battle,
   the defender's split), its turns two to four times faster (T7c6), its own account for what the engine
-  gives its seat (T7d12, AI-Q101). **The score of policy 40** (T7c7): 0.539 ± 0.039 on 200 generated
-  maps (0.5 is parity), 0.412 ± 0.053 on the six shipped ones.
-  **Next:** the turn times of both variants over the shipped maps (T7c7's gap); T7d13 (AI-Q102, a
-  gate closed to a hero that came back through it, on `wip/e31-speed`), then the new baseline of
-  `computer-turns-towns-36`; T7e, the fair one the default (`wip/e31-t7e`, held on the turn times,
+  gives its seat (T7d12, AI-Q101), a gate closed to a hero that came back through it (T7d13, AI-Q102).
+  **The score of policy 41** (T7c8): 0.541 ± 0.038 on 200 generated maps (0.5 is parity), 0.412 ± 0.049
+  on the six shipped ones.
+  **Next:** the few single turns of about 1 s (South of Hell, War of the Mighty (Allies), Peaceful
+  Ending - Allied; on `wip/e31-speed`), then the turn times of both variants over the shipped maps
+  (T7c8's gap) and the new baseline of `computer-turns-towns-36`; T7e, the fair one the default (`wip/e31-t7e`, held on the turn times,
   AI-Q100); T7f, the closure.
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
@@ -66,14 +67,14 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 
 ### 2026-12-22 — E31 T7c and T7d: the fair player mended, made fast and measured
 
-- A cloud clone at `master` 8a3bfd0, `master` merged in four times (the last 316bfb7, E12 T47); the
+- A cloud clone at `master` 8a3bfd0, `master` merged in five times (the last at protocol 158); the
   executable, the maps and the text tables staged, no LODs (the original-data step cannot run here).
   Up to eight workers at once, one worktree each, one integration branch (`wip/e31-int`). The user: AI-Q96
   and AI-Q99 to AI-Q102. The fair variant's lost games gave four faults, an ablation one bad guess:
   0.242 to parity on generated maps. Its turns broke the budget, so the world and the planning were
   cut by instruction counts (the wall clock of the shared machine was no measure). Records:
   `E31-log.md` T7c1 to T7f1.
-  **In progress:** T7c7's turn times, T7d13, the scoped verify, T7e.
+  **In progress:** the turns of about 1 s and T7c8's turn times, the scoped verify, T7e.
 
 ### 2026-12-21 (night) — E31 T7b2: the head-to-head harness
 

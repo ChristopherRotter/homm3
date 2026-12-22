@@ -93,8 +93,11 @@ cp "$plan/versions.json" "$out/files/versions.json"
 
 {
     echo "**Unofficial.** Not made, endorsed or supported by the publisher of Heroes of Might and Magic III;"
-    echo "no file of the game is in here, and the client needs your own installation of it. Free software"
-    echo "under the GPL, version 2 or later."
+    echo "no file of the game is in here, and the client needs your own installation of it."
+    echo
+    echo "The programs are free software under the GNU General Public License, version 3 (\`LICENSE-GPL-3.txt\`),"
+    echo "without any warranty. Their own source is under version 2 of that licence or, at your option, any"
+    echo "later version (\`LICENSE-GPL-2.txt\`). Both texts are in every archive and in the image."
     echo
     "$here/changelog.py" "$version"
     echo

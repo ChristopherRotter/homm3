@@ -40,7 +40,7 @@ TARGETS = {WINDOWS: ("zip", "h3-client.exe"), LINUX: ("tar.gz", "h3-client")}
 
 # Everything beside the program: the archive holds these files, no more and no fewer.
 FILES = {
-    "README.txt", "LICENSE", "NOTICES.txt", "SOURCE.txt", "Cargo.lock",
+    "README.txt", "NOTICES.txt", "SOURCE.txt", "Cargo.lock", *server.LICENCES,
     *(f"data/clients/assets/{pack}.toml" for pack in ("base", "ab", "sod")),
     "data/clients/layouts/battle.toml", "data/clients/layouts/shell.toml",
     "data/clients/text/keys.toml", "data/clients/text/en.json",
@@ -183,8 +183,7 @@ def check(archive, forbidden=(), release=False, local=False):
         say("SOURCE.txt: built from a changed checkout")
     if "/releases/tag/" not in source and release:
         say("SOURCE.txt: names no release")
-    if b"Version 2, June 1991" not in files.get("LICENSE", b""):
-        say("LICENSE: not the GPL's version 2")
+    wrong += server.licence(files, ("README.txt", "NOTICES.txt", "SOURCE.txt"), local)
     if len(files.get("NOTICES.txt", b"")) < (1 if local else 10_000):
         say("NOTICES.txt: too short to hold every library's licence")
     readme = files.get("README.txt", b"")

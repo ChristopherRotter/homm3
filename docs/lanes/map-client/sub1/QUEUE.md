@@ -12,60 +12,6 @@ battle's spell book and creature dialog moved into `h3-ui` (the client lane's), 
 added to the engine's view (the adventure and server lanes'). Each window replaces its notice
 (`MCL-STUB-7`, narrowed in the task that builds it).
 
-### E24 M6 T6 — the other visit windows
-
-- **Scope:** a Shipyard's boat (ADV-SHY-002, `AdventureCommand::BuildBoat`), a market
-  (GAM-DEC-011; the inbox's E09 T58b note: a town's artifact sales), an Altar of Sacrifice with
-  its level-ups drawn over it (GAM-DEC-012; the inbox's E08 T134a note), a Hill Fort
-  (GAM-DEC-013, `hill_fort_dialog_proc` 0x4E8850), a University (GAM-DEC-006; the inbox's E09
-  T59b1 note: a town's Magic University opens it too), a map Tavern (GAM-DEC-010,
-  `map_tavern_hire` 0x4D7890); each built so that the town screen hosts the one it shares (the
-  market, the Shipyard, the University, the Tavern: the parallel plan); read, recorded and
-  compared. Likely cut at its start.
-- **Cut at its start with the user (2026-12-16), by window, the four the town shares first (M7's
-  T6e waits on them):** **T6a** the Shipyard's boat dialog (the map's and the town's:
-  `shipyard_dialog_create` 0x5D1EF0, `visit_shipyard` 0x49E2E0, `town_screen_proc` 0x5D3711;
-  `OfferKind::Boat` answered by `AdventureCommand::BuildBoat`, the town's `TownCommand::BuildBoat`
-  hosted by M7); **T6b** the University (the map's and a Conflux's Magic University:
-  `university_dialog` 0x5EF500 with its flag, `DecisionView::University`); **T6c** the map Tavern
-  (the tavern dialog 0x5D7EC0 shared with the town's, its Thieves' Guild button at level 0, the
-  inbox's 2026-12-10 entry); **T6d** the market (its five screens; cut again at its start);
-  **T6e** the Hill Fort; **T6f** the Altar of Sacrifice with its level-ups (cut again at its
-  start). Each piece read, drawn in `h3-ui` where the town shares it, recorded exact and put in
-  play by one worker agent; each shared one's entry told in `sub2/QUEUE.md`'s inbox as it merges.
-  **T6a and T6b taken together** by the user for the session of 2026-12-16 (one branch,
-  `map-client/e24-m6-t6ab`, two parts: the Shipyard first).
-- **T6c** (the map Tavern) and **T6d** (the market): their cuts and pieces in full in
-  `QUEUE-ARCHIVE.md` ("Tasks (moved at M6 T6e, 2026-12-22)").
-- **From T6e on in parallel** (the user's instruction of 2026-12-21): one builder and one branch a
-  task, each with its own ids (the HANDOFF), an integrator merging them one after another. **T6e**
-  the Hill Fort (`map-client/e24-m6-t6e`); **T6f** the Altar of Sacrifice with its level-ups
-  (`map-client/e24-m6-t6f`). Two tasks added:
-  - **T6g** (`map-client/e24-m6-t6g`, **done** 2026-12-22: design §6.46, §6.47, the log's "M6 T6g")
-    the view of the world: View Earth and View Air cast from play's book
-    (`AdventureEvent::WorldViewed`, protocol v147), the original's screen read, drawn, recorded and
-    played in place of `Notice::World`; `MCL-STUB-109` lifted, `-120` and `-121` new.
-  - **T6h** (`map-client/e24-m6-t6h`) the combination's question after a gain (a purchase, a
-    pickup, a reward: `MCL-STUB-111`) and the right presses over the army dialog's creature dialog
-    (`MCL-STUB-101`).
-- **Acceptance:** each in play in place of its notice (`MCL-STUB-7` lifted when none is left of
-  M6's); their recordings exact; each shared one's entry told in `sub2/QUEUE.md`'s inbox.
-- **Depends on:** T1, T2 (done). **Status:** **T6a and T6b done** 2026-12-16 (design §6.31,
-  §6.32; the log's "M6 T6a", "M6 T6b"; MCL-Q221 answered (a) and built); **T6c1 done**
-  2026-12-17 (design §6.33, §6.34); **T6c2 done** 2026-12-17 (T6c2a, T6c2b; design §6.35,
-  §6.36): **T6c done**; **T6d1 done** 2026-12-18 (`map-client/e24-m6-t6d1`: the Trading Post;
-  design §6.37, the log's "M6 T6d1"); **T6d2 done** 2026-12-21 (`map-client/e24-m6-t6d2`: the
-  Freelancer's Guild; design §6.38, the log's "M6 T6d2"); **T6d3a done** 2026-12-21
-  (`map-client/e24-m6-t6d3a`: the Black Market's screen 2; design §6.39, the log's "M6 T6d3a";
-  MCL-Q227 answered (a), `MCL-STUB-111` the purchase's combination question); **T6d3b done**
-  2026-12-21 (`map-client/e24-m6-t6d3b`: the town's screen 3, an artifact sale, read, drawn and
-  recorded from a Dungeon for M7; design §6.40, the log's "M6 T6d3b"; MCL-Q228 answered (a)):
-  **T6d done**; **T6e done** 2026-12-22 (the Hill Fort; design §6.41, the log's "M6 T6e"; MCL-Q229
-  to MCL-Q231 answered (b)); **T6g done** 2026-12-22 (the view of the world; MCL-Q245 to MCL-Q248
-  answered as built, MCL-Q249 (b) queued below); **T6f done** 2026-12-22 (the Altar; design §6.43
-  to §6.45, the log's "M6 T6f"; MCL-Q235 to MCL-Q239 answered and built; `MCL-STUB-115` new);
-  **T6h in progress** on its branch.
-
 ### The profiles' next pass — MCL-Q249 (b)
 
 - **Scope:** under `strict-fixed` (without `ADV-QUIRK-88`) the view of the world shows an explored
@@ -83,7 +29,8 @@ added to the engine's view (the adventure and server lanes'). Each window replac
   and in the window by hand (as M5 T7: `h3_map_client::script`, `play --by-hand`), every command
   the engine's.
 - **Acceptance:** the exit's game (the epic's M6 section).
-- **Depends on:** T1 to T6. **Status:** waiting.
+- **Depends on:** T1 to T6 (done). **Status:** in progress on `map-client/e24-m6-t7` (from
+  2026-12-22).
 
 ### E24 M6 T8 — M6's closure
 

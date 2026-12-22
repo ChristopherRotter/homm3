@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Packs the source that goes beside a release's binaries, the server's and the client's (E22 M3,
-# M4 T7; GPL version 2, section 3):
+# M4 T7; GPL version 3, section 6):
 #
 #   packaging/release/source-archive.sh [--out DIR] [--have DIR]
 #
@@ -21,6 +21,7 @@
 #   .cargo/         makes cargo take the crates from here, so that both workspaces of homm3/ build
 #                   without a network
 #   README.txt      what this is and how to build it
+#   LICENSE-GPL-3.txt, LICENSE-GPL-2.txt: the programs' licence, and homm3/'s
 #
 # The same commit gives the same bytes. It needs git, cargo, python3 and curl.
 set -euo pipefail
@@ -101,22 +102,27 @@ done
 sdl=$(cd "$folder" && ls -d crates/sdl3-src-*/SDL/src) || fail "crates/ does not hold SDL's source"
 [ "$(wc -l <<< "$sdl")" -eq 1 ] || fail "crates/ holds two versions of SDL: $sdl"
 
+cp "$folder/homm3/packaging/licences/gpl-3.0.txt" "$folder/LICENSE-GPL-3.txt"
+cp "$folder/homm3/LICENSE" "$folder/LICENSE-GPL-2.txt"
 cat > "$folder/README.txt" <<README
 The source of homm3 $version, commit
 $commit
 of https://github.com/ChristopherRotter/homm3
 
-homm3/      the server and the client, under the GNU General Public License, version 2 or later
-            (homm3/LICENSE)
+The programs are free software under the GNU General Public License, version 3 (LICENSE-GPL-3.txt),
+without any warranty. Their own source is under version 2 of that licence or, at your option, any
+later version (LICENSE-GPL-2.txt).
+
+homm3/      the server and the client: that source
 crates/     the libraries they are built with, each with its own licence; among them SDL 3, which
             the client holds: ${sdl%/src}
 runtime/    Rust's standard library, musl (the Linux server) and MinGW-w64's runtime (the Windows
             programs), which the toolchain links in ready-made. musl.sh is how Rust builds musl,
             with the patches it applies
 
-Not here, for their licences' exceptions ask for no source of them: parts of GCC's runtime library
-(the Windows programs, the Linux client; gcc.gnu.org) and glibc's start files (the Linux client;
-www.gnu.org/software/libc).
+Not here, for they come with the compiler and the C library, System Libraries by section 1 of
+version 3: parts of GCC's runtime library (the Windows programs, the Linux client; gcc.gnu.org) and
+glibc's start files (the Linux client; www.gnu.org/software/libc).
 
 The lockfiles, homm3/Cargo.lock and homm3/clients/Cargo.lock, name more than one program holds:
 NOTICES.txt beside a program lists what is in it.

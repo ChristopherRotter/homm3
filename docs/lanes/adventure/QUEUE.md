@@ -30,9 +30,12 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   - **Two tests, from the batch's merges with your T37 to T45** (2026-12-22): `h3-map`'s `tests/play.rs`
     reads the points of a hero that a battle decided in its command may have ended as 0; `h3-game`'s
     `tests/battles.rs` tests that a computer's split army stands loose (CPU-ANS-012, GAM-BAT-001).
-  - **Coming** (T7d13, AI-Q102, with the user's consent): `SearchAsks::teleporter_closed` and its line in
-    `Search::teleport`, none by default, so that a computer's search leaves out a gate its hero came
-    back through. A note of its own when it is merged.
+  - **The search** (T7d13, AI-Q102; the user's consent of 2026-12-22 for this change alone):
+    `SearchAsks::teleporter_closed(pos)`, no by default, asked in `Search::teleport` before the entrance's
+    guard: a teleporter its caller closed leads nowhere, on the path and from the start's own tile
+    (CPU-PTH-006). Only the computer's planning answers it (CPU-PLN-012). Every other search is as
+    before, the seven `reach-*` workloads equal to the instruction. A new passage through a teleporter
+    in the search has to ask it too.
 
 - 2026-12-22 (the ai lane, E31 T7c2, T7c3, T7d1 and T7d3 to T7d8, `cross-lane`: the fight factors,
   the quick battle with its fix and the split with the user's consent, AI-Q96; the world's guesses
@@ -97,6 +100,34 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
     `moves_map.rs` plays Blue's turn on two streams now: since a hero's fight factor is drawn
     (CPU-SIM-014), Adela flies past her Gnolls only with a high one (0.75 up; it was 1.0 before),
     else she goes round. The map and `moves-flight-s1` are as they were.
+
+- 2026-12-22 (`map-client-sub2`, found by E24 M7 R6's scoped verify; **a latent gap of `h3-map`'s
+  oracle, to fix**): `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the hire's
+  `held(rest)`) failed on a new random seed: a dwelling's purchase of creature #144, which closes
+  the dialog, is followed by another player's town told at its top level (`TownChanged` level 3
+  with its income), which the oracle does not allow there: a Visions creature joining flips it
+  (E12 T30, TWN-VEW-003). No event of R6's in it. Reproduce: append `cc
+  903e72c0ccb9db72260f09d4df4bbd08943709cff4becd8608ac2aff722eac26` to
+  `crates/h3-map/proptest-regressions/tests/play.txt` (left out of the branch: it fails there, and on `master` 22eb535ee's code the same).
+
+- 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
+  consent; **changed in your paths, for your review; nothing to do**): `h3-game`'s
+  `GameEvent::TownCreaturesAdded` (a town event's creatures, one per line, the owner's alone:
+  TWN-EVT-004) and its projection; `GameState::new` keeps last in `start_events` what day 1's
+  events' visits changed of the players' own heroes' movement and marks (`OwnHeroes::tell`, as
+  after a command: the Stables' week mark). `h3-map`'s turn-start oracle reads the new event
+  (`play.rs`' `check_added`). No state, hash or replay changed (design-m7 §7.86).
+
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **a difference
+  from the original for you to weigh; nothing changed in your crates**): in SoD the original's
+  **computer heroes build a completed combination at once at every gift with the question's flag**
+  (`hero_give_artifact` 0x4E3070: a hero whose player is a computer and whose equipped part
+  completes a combination gets `hero_build_combination` 0x4DBF30, every time, the player's asked
+  bit not tested): pickups, guarded artifacts, banks, rewards, a beaten hero's spoils, the
+  computer's own purchases (the callers: design-m6 §6.48). The engine never does: a gain assembles
+  nothing (`E08-rewards.md` §8.3), and only `Manage::Assemble` builds. (The ai lane, the same day: the computer's
+  turn now builds them itself after every gain with `Manage::Assemble`, E31 T7d2, CPU-ART-015; what is
+  left is the moment, inside the gain's command: AI-STUB-37. Nothing asked of the engine.)
 
 - 2026-12-22 (`map-client-sub1`, E24 M6 T6g, `map-client/e24-m6-t6g`, **#1779**; **a fact the view of
   the world lacks, for you with the server lane; nothing changed in your crates**): play now shows

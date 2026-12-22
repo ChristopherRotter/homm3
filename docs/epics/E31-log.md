@@ -5438,9 +5438,8 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
   Twins 0.425 ± 0.180. With a draw counted as lost by a player already out: 0.388 ± 0.058 (35 draws;
   the fair player out in 13, the faithful in 7). No player was out in a generated draw (83 draws).
 - **Sound:** no refusal, stall or endless battle in the 718 games.
-- **The turn times** (ADR-0030 point 13, `h3 ai sweep` to day 28, both variants): **GAP, to be filled
-  from `sweep40-fair` and `sweep40-faithful`** (games over by size, turns over 1 s, the slowest means,
-  the longest turn). The duel's own times are no measure of the budget: they run to day 112.
+- **The turn times:** measured on the later code, T7c8. The duel's own times are no measure of the
+  budget: they run to day 112.
 
 ## T7d12 — the fair player pays for what the engine gives its seat (AI-Q101; 2026-12-22, increment 7)
 
@@ -5475,7 +5474,43 @@ In the second row each game's mean turn is 1.9 to 3.7 times shorter. The policie
   `.under(hiring.fog)` in `hire.rs`, the prospects' value of a hero for hire.
 - **Found, left:** the Legion term under `strict-fixed` in the faithful variant (the lane's inbox).
 
-## T7d13 — a gate closed to a hero that came back through it (AI-Q102; increment 7)
+## T7d13 — a gate closed to a hero that came back through it (AI-Q102; 2026-12-22, increment 7)
 
-**GAP: being built** (branch `wip/e31-speed`); the record is its worker's to give. The decision and the
-turn it comes from: AI-Q102 and T7c6.
+- **Built** (`plan/ways.rs`, CPU-PLN-012; `POLICY_VERSION` 41, `MEMORY_ENCODING_VERSION` 24): the turn keeps
+  the tiles each hero came out at from a teleporter with one possible exit (`Turn::crossed`, beside
+  AI-Q93's `gated`): a Subterranean Gate's pair, the other member of a two-way channel of two. Told by
+  the hero's tile after its visit (`walk.rs`, `came_through`), so a hero kept off the exit keeps
+  nothing. At both ends of one, the way is closed in its searches, the plan's and the walk's replans
+  (`SearchAsks::teleporter_closed`, `h3-adventure`, `cross-lane`). One trip each way stays open. The
+  fair variant in every profile; the faithful one only without AI-QUIRK-1.
+- **A limit kept:** on the fair player's world a channel of which it knows two members counts as one
+  of two until it sees a third. One-way monoliths and Whirlpools stay open.
+- **The Dragon Orb's turn** (T7c6): 669 commands with 581 passages before, 76 with one trip up and
+  back now.
+- **What it moves:** 211 of 416 fair games on the 104 shipped maps with an underground level (d3 and
+  d4, both profiles). Of 329 plannings that met a closed way (`base:faithful`, d3) 176 came out the
+  same, 129 took the same goal with other draws (each candidate draws once, CPU-PLN-005), 3 another
+  goal, and 21 would have gone through once more: most games drift by the draws. The faithful variant
+  under `faithful`: 13 of 13 games equal. The seven `reach-*` workloads are equal to the instruction.
+- **The scores do not move:** T7c8.
+
+## T7c8 — the score of policy 41 (2026-12-22, increment 7)
+
+- **The score** (`h3 ai duel`, as T7c7; 720 games, 718 scored), with policy 40's beside it:
+
+  | | generated, **100 to 299** | 100 to 199 | 200 to 299 | 0 to 99 | the six shipped maps |
+  |---|---|---|---|---|---|
+  | all | **0.541 ± 0.038** (200) | 0.530 ± 0.053 | 0.552 ± 0.056 | 0.566 ± 0.060 | **0.412 ± 0.049** (60) |
+  | `base:faithful` | 0.552 ± 0.051 | 0.530 ± 0.065 | 0.575 ± 0.080 | 0.577 ± 0.085 | 0.475 ± 0.054 |
+  | `base:strict-fixed` | 0.530 ± 0.058 | 0.530 ± 0.084 | 0.530 ± 0.080 | 0.555 ± 0.084 | 0.350 ± 0.076 |
+  | policy 40 (T7c7) | 0.539 ± 0.039 | 0.512 ± 0.056 | 0.565 ± 0.055 | 0.586 ± 0.058 | 0.412 ± 0.053 |
+  | the difference, by pair | +0.003 ± 0.031 | +0.018 ± 0.051 | -0.013 ± 0.037 | -0.020 ± 0.043 | 0.000 ± 0.031 |
+
+- **What to quote:** generated maps **0.541 ± 0.038** (a little above parity), shipped **0.412 ± 0.049**.
+  446 of the 718 games end as policy 40's. No refusal, stall or endless battle.
+- **The turn times** (ADR-0030 point 13): **GAP.** A first scan of the fair variant (`scan41-fair`:
+  all 160 shipped maps, both profiles, five difficulties, 1600 games to day 28, builds and tests
+  running beside it) had no refusal or stall and showed where the budget is near: single turns of 1.0
+  to 1.2 s on South of Hell (L), about 1 s on Peaceful Ending - Allied (L) and War of the Mighty
+  (Allies) (XL), run alone as well for the first and the last.
+

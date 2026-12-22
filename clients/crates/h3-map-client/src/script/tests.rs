@@ -1038,7 +1038,7 @@ fn a_hot_seat_s_first_day_s_boxes_are_its_opening_cover_s() {
         let (record, live) = hot.since(RED, None).unwrap();
         let label = "Red's day 1".to_owned();
         let (mut setup, _) = crate::paint::for_live(assets, (record, &rules, live), label).unwrap();
-        assert_eq!(setup.start.opening.len(), 4);
+        assert_eq!(setup.start.opening.len(), 5);
         let seated = crate::paint::Seated {
             names: vec![(0, None), (1, None)],
             timed: false,
@@ -1051,10 +1051,10 @@ fn a_hot_seat_s_first_day_s_boxes_are_its_opening_cover_s() {
         let first = &setup.start.turns[0];
         let cover = first.cover.as_ref().unwrap();
         assert!(first.first && cover.opening && !cover.replay && first.before.is_none());
-        // The timed event's, the town event's message, the buildings', the creatures' (the game's
-        // start tells no visitor's Stables mark: no box of it).
+        // The timed event's, the town event's message, the visitor's Stables (its week mark told by
+        // the start since protocol v158, E24 M7 R6), the buildings', the creatures'.
         let (each, sum) = added(&cover.events);
-        assert_eq!(each.len(), 4, "{each:?}");
+        assert_eq!(each.len(), 5, "{each:?}");
         assert_eq!(each[0], [0, 0, 0, 0, 0, 0, 500]);
         assert_eq!(each[1], [-20, 0, -5, 0, 0, 0, 1_000]);
         assert!(each[2..].iter().all(|r| *r == [0; 7]));
@@ -1117,7 +1117,7 @@ fn a_single_game_s_first_day_s_boxes_open_at_its_start() {
         let (setup, _) = crate::paint::for_live(assets, (record, &rules, live), label).unwrap();
         assert!(setup.start.turns.is_empty());
         let (each, sum) = added(&setup.start.opening);
-        assert_eq!(each.len(), 4, "{each:?}");
+        assert_eq!(each.len(), 5, "{each:?}");
         assert_eq!(each[0], [0, 0, 0, 0, 0, 0, 500]);
         assert_eq!(each[1], [-20, 0, -5, 0, 0, 0, 1_000]);
         let start = setup.start.kingdom.resources;
@@ -1128,9 +1128,8 @@ fn a_single_game_s_first_day_s_boxes_open_at_its_start() {
 #[test]
 fn a_first_day_s_town_event_s_creatures_alone_are_shown() {
     // E24 M7 T8b: a town event of day 1 that adds creatures and builds nothing, the Guardhouse
-    // standing from the start (its 14 Pikemen): no build's view before its creatures', so the
-    // counts before it are the setup's (`before_start`'s *provisional* reading of TWN-GRO-005),
-    // and its creatures' box shows the 5 Pikemen it added, not the 19 the snapshot holds.
+    // standing from the start (its 14 Pikemen): its creatures' box shows the 5 Pikemen it added
+    // (told so since protocol v158, E24 M7 R6), not the 19 the snapshot holds.
     with_assets(|assets| {
         let map = TOWN_EVENTS.replace("bits = [3]", "bits = [3, 22]").replace(
             r#"{ message = "A town event.", resources = [-30, 0, -5, 0, 0, 0, 1000], players = [0], day = 2, bits = [6, 7, 8, 20, 22, 32], creatures = [5, 0, 3, 2, 0, 0, 0] }"#,

@@ -216,9 +216,15 @@ class Package(unittest.TestCase):
             "targets": [LINUX],
             "text": "apache-2.0",
             "why": "from elsewhere",
-            "open": "undecided",
         }
         self.data["crate"] = [{"name": "thing", "versions": ["1.0.0"], "file": [file]}]
+        # What deny.toml does not allow is the user's to decide, not the entry's writer's.
+        self.assert_problem("src/odd.rs: Apache-2.0 is not among the licences of deny.toml")
+        file["decided"] = "by the user"
+        made = self.notices()
+        self.assertEqual((made.problems, made.open), ([], []))
+        del file["decided"]
+        file["open"] = "undecided"
         made = self.notices()
         self.assertEqual(made.problems, [])
         self.assertEqual(made.open, ["thing 1.0.0, src/odd.rs (Apache-2.0): undecided"])
@@ -237,6 +243,35 @@ class Package(unittest.TestCase):
     def test_an_allowed_licence_the_package_does_not_name_needs_a_text(self):
         self.write("src/odd.rs", "// SPDX-License-Identifier: ISC\n")
         self.assert_problem("src/odd.rs is ISC, not MIT as the package")
+        # Reviewed, it is nobody's decision: deny.toml allows it.
+        self.text("isc", ISC)
+        file = {"path": "src/odd.rs", "licence": "ISC", "text": "isc", "why": "from elsewhere"}
+        self.data["crate"] = [{"name": "thing", "versions": ["1.0.0"], "file": [file]}]
+        made = self.notices()
+        self.assertEqual((made.problems, made.open), ([], []))
+
+    def test_what_does_not_go_with_the_programs_licence_is_an_error(self):
+        """The programs are passed on under version 3 of the GPL: GPL-2.0-only cannot be in one,
+        wherever it comes from. An exception only allows more."""
+        entry = {"name": "a runtime", "source": "", "why": "linked", "texts": []}
+        for licence in ("Zlib AND ZPL-2.1", "Apache-2.0 WITH LLVM-exception", "GPL-2.0-or-later"):
+            self.data["component"] = [entry | {"licence": licence}]
+            self.assertEqual(self.notices().problems, [], licence)
+        for licence in ("GPL-2.0-only", "MIT AND GPL-2.0-only", "GPL-2.0-only WITH Some-exception"):
+            self.data["component"] = [entry | {"licence": licence}]
+            self.assert_problem("GPL-2.0-only")
+            self.assert_problem("is not known to go with GPL-3.0-only")
+        self.data["component"] = []
+        ported = {"name": "Theirs", "programs": ["server"], "licence": "GPL-2.0-only", "why": ""}
+        self.data["ported"] = [ported]
+        self.assert_problem("Theirs: GPL-2.0-only is not known to go with GPL-3.0-only")
+        self.data["ported"] = [ported | {"programs": ["client"]}]
+        self.assertEqual(self.notices().problems, [])
+        # Nor may the allowlist let one in, linked yet or not.
+        policy = self.folder / "deny.toml"
+        policy.write_text('[licenses]\nallow = ["MIT", "GPL-2.0-only"]\n', encoding="utf-8")
+        self.data["program"]["server"]["deny"] = str(policy)
+        self.assert_problem("GPL-2.0-only is not known to go with GPL-3.0-only")
 
     def test_native_code_is_an_error_until_reviewed(self):
         self.package["links"] = "z"
@@ -367,7 +402,7 @@ class Source(unittest.TestCase):
 
     def test_a_trial_says_it_is_one(self):
         text = source.text(DATA, "server", LINUX, "0.2.0", self.COMMIT, changed=True)
-        self.assertIn("do not pass it on", text)
+        self.assertIn("This is a trial build and belongs to no release", text)
         self.assertIn("LOCAL CHANGES", text)
         self.assertNotIn("source.tar.gz", text)
 
