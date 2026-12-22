@@ -258,7 +258,7 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
         shown.list,
         [format!("small {knight_type}"), format!("small {ty}")]
     );
-    assert_eq!(shown.place, 1);
+    assert_eq!(shown.place, Some(1));
     assert_eq!(shown.experience, 300);
     // Level 1, the next level's experience the rules' (HER-EXP-002: level 2's 1 000).
     assert_eq!((shown.level_number, shown.next_level), (1, 1000));
@@ -332,7 +332,7 @@ fn it_shows_the_hero_s_details_facts_army_and_kingdom() {
     // Its flag on all the same (a new hero's).
     assert_eq!(
         (first.place, first.knows_tactics, first.tactics, first.tight),
-        (0, false, true, false)
+        (Some(0), false, true, false)
     );
     assert!(!first.more);
 }
@@ -485,8 +485,9 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
         (shown.primary, shown.skills)
     );
     assert_eq!(garrisoned.list.len(), 1);
-    assert_eq!(garrisoned.place, 0);
-    assert_eq!(screen_of(&held, &manifest, knight).unwrap().place, 0);
+    // In no place of the list: its frame hidden (E24 M7 T9).
+    assert_eq!(garrisoned.place, None);
+    assert_eq!(screen_of(&held, &manifest, knight).unwrap().place, Some(0));
     let catalogue = catalogue();
     let sources = Sources {
         manifest: &manifest,
@@ -566,12 +567,12 @@ fn an_ally_s_garrison_hero_a_town_tells_shows_its_screen_a_visitor_none() {
     garrison.towns.push(town);
     played::lay_in(&mut garrison, 7, &ally_hero);
     let shown = screen_of(&garrison, &manifest, ally).unwrap();
-    assert_eq!((shown.hero, shown.owner, shown.place), (ally, 1, 0));
+    assert_eq!((shown.hero, shown.owner, shown.place), (ally, 1, None));
     assert_eq!(shown.list, own.list);
     assert_eq!((&shown.army, &shown.worn), (&own.army, &own.worn));
     assert_eq!((shown.primary, &shown.skills), (own.primary, &own.skills));
     assert_eq!((shown.mana, shown.experience), (own.mana, own.experience));
-    assert!(shown.tight && shown.tactics && !shown.view_only);
+    assert!(shown.tight && shown.tactics);
     let held = quick(&garrison).unwrap();
     assert_eq!((held.owner, held.mana), (1, i32::from(own.mana[0])));
     assert_eq!(held.status.army[0].map(|s| s.count), Some(12));
@@ -631,8 +632,8 @@ fn the_kingdom_lists_the_heroes_the_view_lists_first() {
     // The Ranger listed first, the Knight the list lacks after it.
     view.hero_list = vec![ranger];
     let shown = screen_of(&view, &manifest, ranger).unwrap();
-    assert_eq!(shown.place, 0);
-    assert_eq!(screen_of(&view, &manifest, knight).unwrap().place, 1);
+    assert_eq!(shown.place, Some(0));
+    assert_eq!(screen_of(&view, &manifest, knight).unwrap().place, Some(1));
     // The list's rows by place (E24 M6 T3c1b), none past it.
     assert_eq!(hero::listed(&view, 0), Some(ranger));
     assert_eq!(hero::listed(&view, 1), Some(knight));
@@ -799,7 +800,7 @@ fn a_screen() -> Screen {
         level: "Level 3 Ranger".into(),
         portrait: "HPL016Rn.pcx".into(),
         list: vec!["one".into(), "two".into()],
-        place: 1,
+        place: Some(1),
         primary: [1, 2, 3, 4],
         morale: -3,
         luck: 2,
@@ -849,7 +850,6 @@ fn a_screen() -> Screen {
         refusal: None,
         dropped: [None; hero::POSITIONS],
         waiting: false,
-        view_only: false,
     }
 }
 

@@ -413,8 +413,10 @@ pub struct Screen {
     pub portrait: String,
     /// The kingdom's heroes' small portraits in the list's order, at most [`LISTED`].
     pub list: Vec<String>,
-    /// The shown hero's place in [`Self::list`].
-    pub place: usize,
+    /// The shown hero's place in [`Self::list`] (`hero_list_place`), the row its frame lies on; none
+    /// for a hero not in it, whose frame no row shows (`hero_screen_list_slot` 0x4E1695 shows it at
+    /// that place alone; recorded, `ally-garrison`): a garrison hero, an ally's, a tavern's.
+    pub place: Option<usize>,
     /// The primary skills as shown (0x4E16D0's bounds).
     pub primary: [u8; 4],
     /// Morale held to −3..3.
@@ -504,9 +506,6 @@ pub struct Screen {
     /// (MCL-Q103 (a), the user: the original's take no test of the turn). The host's ([`of`]
     /// gives none).
     pub waiting: bool,
-    /// The view-only screen (`hero_screen_view_only` 0x6AA9D8; E24 M6 T6c1b, design-m6 §6.34: a
-    /// tavern hero's, [`tavern`]): the kingdom's list and its frame hidden.
-    pub view_only: bool,
 }
 
 /// Why the backpack refuses the artifact held on the cursor (`backpack_refusal_text` 0x4E2ED0;
@@ -938,11 +937,11 @@ fn kingdom(view: &GameObservation) -> Vec<(&MapHero, &HeroInfo)> {
 /// its look, its class and slots by the rules, its names by the catalogue, its portraits by
 /// `portraits`; `visiting` the hero stands on a town's entrance as its visitor (the map's art
 /// tells it: the host's). Since E24 M7 T8 (R3-1) an own garrison hero's too ([`garrisoned`]: the
-/// town screen's upper portrait), in no place of the list (the original's `hero_list_place` −1
-/// moves the frame to no row: the first row's, recorded, `hero-screen`); since E24 M7 T9
-/// an ally's garrison hero's at its town's visit (`hero_screen_show` 0x4E1800 tests no owner; the
-/// replay's while the engine's map holds it, [`allied`]), its crest its owner's. None for any other hero, one without details or facts, or with a portrait,
-/// creature or slot the tables or rules lack.
+/// town screen's upper portrait), in no place of the list ([`Screen::place`]); since E24 M7 T9 an
+/// ally's garrison hero's at its town's visit (`hero_screen_show` 0x4E1800 tests no owner; the
+/// replay's while the engine's map holds it, [`allied`]), its crest its owner's. None for any other
+/// hero, one without details or facts, or with a portrait, creature or slot the tables or rules
+/// lack.
 #[must_use]
 pub fn of(
     sources: &Sources<'_>,
@@ -953,9 +952,9 @@ pub fn of(
     let heroes = kingdom(view);
     let garrisoned = garrisoned(view, hero);
     let listed =
-        (heroes.iter().position(|(h, _)| h.id == hero)).map(|place| (heroes[place], place));
-    let held = || garrisoned.as_ref().map(|(h, info)| ((h, *info), 0));
-    let theirs = || allied(view, hero).map(|told| (told, 0));
+        (heroes.iter().position(|(h, _)| h.id == hero)).map(|place| (heroes[place], Some(place)));
+    let held = || garrisoned.as_ref().map(|(h, info)| ((h, *info), None));
+    let theirs = || allied(view, hero).map(|told| (told, None));
     let ((map_hero, info), place) = listed.or_else(held).or_else(theirs)?;
     let own = map_hero.own.as_ref()?;
     let whose = Whose {
@@ -996,20 +995,20 @@ pub fn met(
         army,
         own: None,
         kingdom: &[],
-        place: 0,
+        place: None,
     };
     screen(sources, view, whose, (layout, portraits, false))
 }
 
 /// Whose hero a screen shows ([`of`], [`met`]): the hero on the map and its info, its army, its
 /// own view (the viewer's hero's: its formation and tactics flag; none for an ally's), the
-/// viewer's kingdom's heroes listed and the hero's place among them (none and 0 for an ally's).
+/// viewer's kingdom's heroes listed and the hero's place among them (none for an ally's).
 struct Whose<'v> {
     hero: (&'v MapHero, &'v HeroInfo),
     army: &'v [ArmyStack],
     own: Option<&'v OwnMapHero>,
     kingdom: &'v [(&'v MapHero, &'v HeroInfo)],
-    place: usize,
+    place: Option<usize>,
 }
 
 /// The screen of `whose` hero in `view` ([`of`], [`met`]).
@@ -1172,7 +1171,6 @@ fn screen(
         refusal: None,
         dropped: [None; POSITIONS],
         waiting: false,
-        view_only: false,
     })
 }
 
@@ -1244,7 +1242,7 @@ pub fn tavern(
         army: &offer.army,
         own: None,
         kingdom: &[],
-        place: 0,
+        place: None,
     };
     let mut screen = screen(sources, view, whose, (layout, portraits, false))?;
     screen.owner = NO_OWNER;
@@ -1252,7 +1250,6 @@ pub fn tavern(
     screen.tactics = head.tactics;
     screen.more = usize::from(head.carried) > PLACES;
     screen.carried = usize::from(head.carried);
-    screen.view_only = true;
     Some(screen)
 }
 
@@ -1452,7 +1449,7 @@ pub fn layout(
     items.push(picture(
         LIST_FRAME,
         &layout.list_frame,
-        [611, 87 + 54 * n(screen.place)],
+        [611, 87 + 54 * n(screen.place.unwrap_or(0))],
         [48, 32],
     ));
     items.push(picture(STATUS_BACK, &layout.status, [8, 559], [656, 19]));
@@ -1510,7 +1507,7 @@ fn shown(
     for k in screen.list.len()..LISTED {
         shown.states.insert(LIST + i(k), hidden);
     }
-    if screen.view_only {
+    if screen.place.is_none() {
         shown.states.insert(LIST_FRAME, hidden);
     }
     for s in 0..SLOTS {
