@@ -1118,8 +1118,8 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Community status: not documented (the wiki; VCMI 1.7.5 moves its AI by its human rules).
 - Sources: code reading (E31 T5f3; read again by E12 T36a at the addresses above; design note `E12-design.md` §54, §55).
 - Flag: `quirk.adventure.computer_moves_into_the_fog` (`COMPUTER_MOVES_INTO_THE_FOG`, `QuirkFlag(94)`; registered by E12 T37's `shared/` change; read by `MoveHero`'s check from E12 T38)
-- Defaults: faithful = on (a `MoveHero` of a player whose seat is no human's, the server's own mark, is checked as if every tile were explored; terrain, objects, prices, reveals and events as ever; neither the listing nor the reachable tiles offer it), strict-fixed = off (refused as a human's; the policy's walk ends)
-- Regression test: E12 T38's (a computer's seat and a human's, under both profiles, a walk and a flight; the listing unmoved); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
+- Defaults: faithful = on (a `MoveHero` of a player whose seat is no human's, the server's own mark, that the explored rule refuses is checked again as if every tile were explored; terrain, objects, prices, reveals and events as ever; neither the listing nor the reachable tiles offer it, and a move they offer stays as offered), strict-fixed = off (refused as a human's; the policy's walk ends)
+- Regression test: `crates/h3-adventure/src/state/tests/computer_fog.rs` (a computer's seat and a human's, under both profiles, on foot, over water, in the air and in a boat; the reachable tiles unmoved), `the_original_s_computer_alone_walks_into_the_fog` (`h3-game`'s walk tests); the registry's `registry_lookup_and_bitset` (`crates/h3-content/src/quirks.rs`) holds its position
 - Decided by / date: the user 2026-12-21 (E12 decision 82, ADV-Q76); the flag registered by E12 T37 (2026-12-22)
 
 ### ADV-QUIRK-90 — A computer's hero takes an ally's hero's army and artifacts
@@ -1158,7 +1158,7 @@ A candidate becomes an entry here only once it is confirmed for SoD (by an exper
 - Sources: code reading (E31 T1a, T5f3; E08 T22b; read again by E12 T36a and T36b; design note `E12-design.md` §54, §58, §60, §63, §64).
 - Flag: none of its own: AI-QUIRK-1's `quirk.computer.original_ai_slips` (`ORIGINAL_COMPUTER_SLIPS`), read for the Door from E12 T38, for the side's formation and the Black Market's trader from E12 T41
 - Defaults: faithful = on (the computer's Door, its loose side, its price, for a player whose `human` flag is false), strict-fixed = off (the human's for every player). A Trading Post's trader is the human's in both (the original's computer never trades there).
-- Regression test: E12 T38's (the Door) and E12 T41's (the formation, the price), each for a computer's seat and a human's, under both profiles
+- Regression test: `the_original_computer_s_door_asks_for_no_points_and_takes_none` (`h3-adventure`'s `door.rs`), `the_original_computer_s_door_leaves_an_anti_magic_garrison_and_spends_no_movement` (`h3-game`'s `casts.rs`), and E12 T41's (the formation, the price), each for a computer's seat and a human's, under both profiles
 - Decided by / date: the user 2026-12-21 (E12 decisions 84, 87, ADV-Q76)
 
 ### ADV-QUIRK-93 — A patrolling hero keeps its patrol past a defeat and a hire

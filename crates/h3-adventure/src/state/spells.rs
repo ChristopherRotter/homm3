@@ -127,8 +127,10 @@ pub enum CastError {
     /// §11.3).
     NoBoat,
     /// Dimension Door with no movement points left (ADV-SPL-007; the original's GENRLTXT 126:
-    /// the points not above 0); since E09 T78 Town Portal with fewer than `[params.spells]`'
-    /// `portal_points` at the mastery (TWN-TPT-001; GENRLTXT 126 too: 300, 200 at Expert).
+    /// the points not above 0; a human's alone under AI-QUIRK-1's flag, E12 T38,
+    /// [`AdventureState::computer_door`]); since E09 T78 Town Portal with fewer than
+    /// `[params.spells]`' `portal_points` at the mastery (TWN-TPT-001; GENRLTXT 126 too: 300, 200
+    /// at Expert).
     NoPoints,
     /// Dimension Door cast today as often as the mastery allows (ADV-SPL-007; GENRLTXT 339): the
     /// core spell's effect column at the mastery, 1 to 4 casts from None to Expert.
@@ -348,7 +350,7 @@ impl AdventureState {
                 .for_each(found),
             AdventureSpell::DimensionDoor => {
                 let doors = self.day_spells(hero).doors;
-                if Self::door_ready(core, on, doors, cast).is_err() {
+                if self.door_ready(core, on, doors, cast).is_err() {
                     return;
                 }
                 let [columns, rows] = part
@@ -405,7 +407,7 @@ impl AdventureState {
             .ok_or(CastError::NotYourHero(hero))?;
         match cast.effect {
             AdventureSpell::DimensionDoor => {
-                Self::door_ready(core, on, self.day_spells(hero).doors, cast)
+                self.door_ready(core, on, self.day_spells(hero).doors, cast)
             }
             AdventureSpell::TownPortal => self.portal_ready(part, (player, on), cast),
             _ => Ok(()),
