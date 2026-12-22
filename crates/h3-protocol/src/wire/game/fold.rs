@@ -1367,7 +1367,7 @@ impl GameObservation {
     /// The details and the facts of the ally's hero `met` seen no more ([`Self::forget_met`]; since
     /// v160 the visitor's at a trade's end, GAM-TEM-005).
     fn forget(&mut self, met: u16) {
-        if let Some(info) = self.heroes.iter_mut().find(|info| info.id == met) {
+        for info in self.heroes.iter_mut().filter(|info| info.id == met) {
             info.details = None;
             info.facts = None;
         }

@@ -2149,8 +2149,8 @@ where
     }
 
     /// The viewer's `command` at the host's `now` (E24 M5 T8, F1, R2-6): the session's clock read
-    /// first, as End Turn's; played as the viewer's while the turn the view shows runs, else
-    /// refused here (its time ran out: the view shows the expiry's box at its next tick). Why it
+    /// first, as End Turn's; played as the viewer's while the turn the view shows runs, or in its
+    /// trade, else refused here (its time ran out: the view shows the expiry's box at its next tick). Why it
     /// was refused, none when the game took it.
     ///
     /// # Errors
@@ -2160,7 +2160,11 @@ where
         if let Some(why) = self.held_refusal() {
             return Ok(Some(why));
         }
-        if !self.shows() {
+        // In a trade the visited hero's player's too, on the other's turn (E24 M6 T9, GAM-TEM-005).
+        let trades = matches!(command, GameCommand::Manage { .. })
+            && self.waits
+            && window::Session::trade(self).is_some();
+        if !self.shows() && !trades {
             return Ok(Some("the turn's time ran out".into()));
         }
         Ok(self.given(command)?.map(Refused::text))
