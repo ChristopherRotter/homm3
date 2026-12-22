@@ -6,7 +6,7 @@ Decision 15 (RMG-Q6): with normal water a map has a sea by a chance of 60 %, the
 is dry; islands keep 50 %. The lab's trial of it is `--tune kinds=0.6,bare=1` (T2a's record, question 2).
 
 - **Built:**
-  - **The settings.** `Objectives` and `Preset` have `sea_chance` beside `sea` (normal water, islands),
+  - **The settings** (T3c's; by size since "The seas by map size" below). `Objectives` and `Preset` have `sea_chance` beside `sea` (normal water, islands),
     both at most 10 000 (`SettingsError::SeaChance`, `Sea`). `packs/sod/rmg-presets.toml`:
     `sea = { chance = 6000, normal = 4500, islands = 5000 }`. The CLI: `--sea [chance:]n` or
     `--sea [chance:]normal,islands`; the provenance's line gives the chance where it is not sure.
@@ -142,7 +142,8 @@ Tried in the engine, since both hang on step 2's whole cells; 188 cases a trial.
 - **The cost without the sea on two levels with a sea** (above). T3b's search is the place for it; measure
   the shares and the cost again once it is merged.
 - **Every sea is alike now:** the repair brings each to 36 to 45 %, where the original's run from 1 to 74 %,
-  the middle half of them 34 to 53 %. A target drawn from a range would vary them.
+  the middle half of them 34 to 53 %. A target drawn from a range would vary them
+  (built since, not switched on: "The seas by map size").
 - One map of 680 meant to have a sea still has none.
 
 ### For the user
@@ -156,3 +157,100 @@ two-player maps get one.
 - *(c)* A higher chance beside the room rule, say 70 %: 48 % dry, 52 % with a sea.
 
 Recommendation: (a). It gives what the user saw and chose in `look`'s trial (30 of 55 maps dry).
+
+## The seas by map size (2026-12-22, increment 4)
+
+T4d's limit on finished maps found small maps with normal water odd: a third have a sea, always about 43 %, where
+nine of ten of the original's are dry. Decision 15 stays the default until the user has it otherwise; this is the choice prepared.
+
+- **Built:** the preset's `[preset.sea]` gives the chance by map size and levels and the target by size, the
+  least and the greatest (`Preset::sea_chance`, `sea`, `islands`; new `Objectives::sea_least`). A map meant
+  to have a sea draws its own target evenly between them, one more draw of the layout's stream before the
+  first attempt; with both the same nothing is drawn. The CLI: `--sea [chance:][least-]n|normal,islands`. A
+  least one above the greatest is refused in a preset; in `Objectives` it counts as the target itself.
+- **The same maps as before** with today's values: the .h3m files of b1c96c6c2 and of this version are byte for
+  byte the same, 132 runs of `sod:default` (every size, one and two levels, three waters, two profiles, one of
+  them refused by both alike) and 16 of the original's.
+- **The example `seas`** measures the original's maps or a presets file's by size: dry, the seas' sizes, the
+  look's limit, the cost without the sea, the balance; `--draw k` for fresh cases, `--attempts` as a run has.
+
+### The original's maps with normal water
+
+2 896 maps, all player counts, after step 6 (`--example objective -- --seeds 14 --water normal --rows
+--only original`). "Room" is T3c's rule; the chance is the share with a sea over the share with room.
+
+| size, levels | maps | under 1 % | 1 to 15 % | 15 to 30 % | over 30 % | a sea's tenth, median, nine tenths | room | chance |
+|---|---:|---:|---:|---:|---:|---|---:|---:|
+| S, 1 | 290 | 91 | 9 | 1 | 0 | 3, 8, 14 | 26 | 36 |
+| S, 2 | 388 | 87 | 5 | 3 | 4 | 5, 27, 45 | 78 | 16 |
+| M, 1 | 486 | 48 | 4 | 5 | 42 | 21, 40, 53 | 86 | 60 |
+| M, 2 | 556 | 38 | 2 | 5 | 56 | 30, 44, 59 | 87 | 71 |
+| L, 1 | 392 | 40 | 4 | 5 | 51 | 26, 44, 56 | 71 | 84 |
+| L, 2 | 294 | 46 | 4 | 2 | 49 | 30, 49, 64 | 86 | 63 |
+| XL, 1 | 294 | 44 | 3 | 1 | 52 | 31, 45, 60 | 76 | 74 |
+| XL, 2 | 196 | 40 | 2 | 0 | 58 | 37, 54, 68 | 93 | 64 |
+
+**Small maps are a kind of their own:** nine of ten are dry. On one level their seas are small, 17 % at the
+most of 290 maps; on two the few seas are of every size, 30 of 49 over 15 %. From M on the sizes are alike:
+four to five of ten dry, a sea 21 to 68 %.
+
+### Three rules
+
+- **(a)** Today's: 60 %, 45 %.
+- **(b)** The original's chances by size (the last column), 45 %.
+- **(c)** These chances and a range by size: M 25 to 57 %, L 27 to 59, XL 33 to 65, and on S 3 to 15 %; **(c')**
+  is (c) with 5 to 30 % on S.
+
+(c') came first. I took 3 to 15 % after seeing its first maps (draw 3), so S was run again on fresh cases
+(draw 5) with every rule, and the table has both draws together.
+
+All player counts (`--example seas -- --draw 3`, S also `--draw 5`; S `--seeds 7`, M `--seeds 7 --every 2`, L
+and XL one seed), the first attempt. "After four": S again on other cases (`--draw 4 --attempts 4`), the maps
+that no attempt brought under the limit.
+
+| | | over the look's limit | of the dry | of those with a sea | after four | dry | a sea's tenth, median, nine tenths | cost without the sea | balance |
+|---|---|---:|---:|---:|---:|---:|---|---:|---:|
+| S, 670 maps | original | 5 % | 4 % | 16 % | | 89 % | 4, 10, 35 | 13.2 | 22.8 |
+| | (a) | 22 % | 8 % | 51 % | 9 % | 67 % | 41, 43, 44 | 3.6 | 22.3 |
+| | (b) | 13 % | 8 % | 61 % | 4 % | 89 % | 41, 43, 44 | 3.0 | 22.4 |
+| | (c') | 9 % | 8 % | 22 % | 1 % | 89 % | 8, 20, 27 | 2.8 | 22.3 |
+| | **(c)** | 7 % | 8 % | 4 % | 1 % | 89 % | 4, 10, 13 | 2.8 | 22.3 |
+| M, 259 maps | original | 3 % | 2 % | 3 % | | 44 % | 28, 44, 59 | 14.0 | 26.5 |
+| | (a) | 5 % | 2 % | 8 % | | 49 % | 40, 42, 44 | 2.8 | 25.1 |
+| | (b) | 5 % | 2 % | 7 % | | 44 % | 40, 42, 44 | 2.9 | 25.3 |
+| | (c) | 5 % | 2 % | 8 % | | 44 % | 27, 38, 50 | 2.9 | 25.4 |
+| L and XL, 84 maps | original | 8 % | 8 % | 9 % | | 45 % | 28, 48, 62 | 16.1 | 28.5 |
+| | (a) | 10 % | 8 % | 11 % | | 45 % | 39, 41, 43 | 2.9 | 27.1 |
+| | (c) | 7 % | 6 % | 8 % | | 39 % | 27, 44, 53 | 3.1 | 25.3 |
+
+(b) was not run on L and XL. M's, L's and XL's rows are one draw each.
+
+- **On S the rule matters**, in both draws alike (over the limit (a) 22 and 22 %, (b) 15 and 12, (c') 10 and
+  8, (c) 8 and 7). On one level 41 of (a)'s 42 maps with a sea are over it, and all 14 of draw 4 are after four
+  attempts, for the kind of sea is kept.
+- **(c) and (c') are hardly apart:** 48 and 61 of 670 at the first attempt, 3 of 335 each after four. (c) has
+  the seas of the original's small maps on one level, (c') is nearer to those on two, which (c) makes too
+  small. One range for each level as well would give both; not built, 47 of 384 such maps have a sea.
+- **From M on a range only varies the seas.** The differences of the look, the cost and the balance there are
+  within what samples of this size leave open.
+- The greatest seas come out smaller than drawn: nine tenths 50 % for 54 drawn on M, 55 for 62 on XL.
+- The dry small maps are over the limit twice as often as the original's (8 % for 4), 13 % on one level:
+  no matter of the sea, and what is left on S under (c). Not looked into.
+
+### For the user
+
+How much sea should small maps get?
+
+- *(a)* As today, one rule for every size: a third of the small maps get a sea of 43 %, a tenth of all
+  small maps stay over the look's limit.
+- *(b)* The original's chance for each size, a sea always 45 %: a tenth of the small maps get a sea, 4 %
+  stay over.
+- *(c)* The original's chance and a range of seas for each map size: a tenth of the small maps get a small sea,
+  1 % stay over; larger maps' seas differ, 27 to 53 % for the middle eight of ten.
+
+Recommendation: (c). It moves the maps of every size. To switch it on, in `packs/sod/rmg-presets.toml`:
+
+```toml
+chance = { small = [3600, 1600], medium = [6000, 7100], large = [8400, 6300], extra_large = [7400, 6400] }
+normal = { small = [300, 1500], medium = [2500, 5700], large = [2700, 5900], extra_large = [3300, 6500] }
+```
