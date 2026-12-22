@@ -3887,7 +3887,7 @@ network branch 0x584D9A), `scenario_new_player` 0x589FA0 (from 0x58A0E9), `scena
   others had). A state is then under 3 KB at every bound, at most eight a request; with the largest
   heroes it was about 110 KB each.
 - **The list** (R7-6 (1)): `last` in `SetupMaps` and `SetupList` (the original's 1025, which ends
-  the guest's wait, GENRLTXT 510: the host's word); `SetupLook` (the sort's key 0 to 5 and
+  the guest's wait, GENRLTXT 510: the host's word); `SetupLook` (the sort's `key` 0 to 5 and
   direction, 1031; the one size shown, 1032; the top row, 1027), the host's request and
   `SetupView::look`. The list stays as it was sent and a selection an index into it: each client
   sorts and filters its own copy. A new list sets the top row to 0.
