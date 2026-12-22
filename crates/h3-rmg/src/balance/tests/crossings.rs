@@ -65,9 +65,22 @@ fn travels_kept_up_to_date_are_travels_made_anew() {
                 crossing.mark();
                 kept.clone_from(&now);
             }
+            let read = |t: &Travels| -> Vec<u32> {
+                let gates = t.starts.iter().map(|s| s.cell);
+                let gates = gates.flat_map(|cell| t.times.iter().map(move |t| t[cell]));
+                let sites = t.sites.iter().flat_map(|s| s.times.clone());
+                gates.chain(sites).collect()
+            };
             // A few cells close together, none with an object on it, none of rock.
             let middle = rng.below(count);
+            let mut between = false;
             for _ in 0..rng.below(7) {
+                // What has changed by then stays when the rest is taken back.
+                if rng.below(12) == 0 {
+                    crossing.mark();
+                    kept.clone_from(&now);
+                    between = true;
+                }
                 let cell = middle + rng.below(3) + rng.below(3) * side as usize;
                 let bare = now.cells.cells().get(cell).is_some_and(|c| c.land() != 9);
                 if bare && now.cells.objects_of(cell).is_empty() {
@@ -87,20 +100,19 @@ fn travels_kept_up_to_date_are_travels_made_anew() {
                 crossing.undo();
                 now.clone_from(&kept);
                 undone += 1;
-                assert_eq!(crossing.travels(), &Travels::new(&now, &pace));
-                assert!(!crossing.refresh(), "nothing has changed");
+                let anew = Travels::new(&now, &pace);
+                assert_eq!(crossing.travels(), &anew);
+                let other = read(&before) != read(&anew);
+                let told = crossing.refresh();
+                // What changed before the mark stays and is told; what is taken back is not.
+                assert!(if between { told || !other } else { !told });
                 continue;
             }
             let tells = crossing.refresh();
             let anew = Travels::new(&now, &pace);
             assert_eq!(crossing.travels(), &anew);
-            let read = |t: &Travels| -> Vec<u32> {
-                let gates = t.starts.iter().map(|s| s.cell);
-                let gates = gates.flat_map(|cell| t.times.iter().map(move |t| t[cell]));
-                let sites = t.sites.iter().flat_map(|s| s.times.clone());
-                gates.chain(sites).collect()
-            };
-            assert_eq!(tells, read(&before) != read(&anew));
+            let other = read(&before) != read(&anew);
+            assert!(tells == other || (tells && between), "{tells} {between}");
             told += u32::from(tells);
             still += u32::from(!tells);
         }
@@ -167,4 +179,38 @@ fn a_change_by_a_door_is_flooded_anew() {
         crossing.undo();
         assert_eq!(crossing.travels(), &Travels::new(&first, &pace));
     }
+}
+
+/// Another prize is told and undone without a flood, the same one is no change, and an object that is
+/// no site has none.
+#[test]
+fn a_place_gives_something_else() {
+    let mut world = World::new(&["....."; 5]);
+    let town = world.put((98, 7), [0, 0, 0]);
+    let fire = world.put((12, 0), [3, 3, 0]);
+    let content = Content::Plain(GeneratorKind::Plain);
+    let map = finished(
+        world,
+        vec![(town, 0)],
+        Vec::new(),
+        vec![(fire, 0, content)],
+        Vec::new(),
+    );
+    let pace = Pace::default();
+    let first = Travels::new(&map, &pace);
+    let mut crossing = over(&map, &pace);
+    crossing.prize(usize::MAX, Prize::Town);
+    crossing.prize(fire, first.sites[0].prize);
+    assert!(!crossing.refresh());
+    crossing.prize(fire, Prize::Treasure(7));
+    crossing.undo();
+    assert!(!crossing.refresh());
+    crossing.prize(fire, Prize::Treasure(7));
+    assert!(crossing.refresh());
+    assert!(!crossing.refresh());
+    let mut other = first.clone();
+    other.sites[0].prize = Prize::Treasure(7);
+    assert_eq!(crossing.travels(), &other);
+    crossing.undo();
+    assert_eq!(crossing.travels(), &first);
 }

@@ -3,10 +3,11 @@
 //! ([`Land::refresh`]); near a teleporter, a Border Guard, its tent or a shipyard the start floods
 //! the whole map again. Either way the travels are [`Travels::new`]'s of the changed map.
 
+use alloc::collections::BTreeSet;
 use alloc::vec::Vec;
 
 use super::travel::{Heroes, Land, Pace};
-use super::{TravelFrame, Travels};
+use super::{Prize, TravelFrame, Travels};
 use crate::cells::Cells;
 use crate::objects::Objects;
 
@@ -26,6 +27,8 @@ enum Old {
     Flood(usize, Vec<u32>),
     /// A start's time at a site.
     Site(usize, usize, u32),
+    /// What a site gives.
+    Prize(usize, Prize),
 }
 
 /// A map under change and its travels.
@@ -45,6 +48,10 @@ pub struct Crossing<'a> {
     changed: Vec<usize>,
     /// What to undo, the last last.
     old: Vec<Old>,
+    /// Whether a refresh not told of yet moved the balance.
+    told: bool,
+    /// Whether a site gives something else since the last refresh.
+    prized: bool,
 }
 
 impl<'a> Crossing<'a> {
@@ -75,6 +82,8 @@ impl<'a> Crossing<'a> {
             travels,
             changed: Vec::new(),
             old: Vec::new(),
+            told: false,
+            prized: false,
         }
     }
 
@@ -110,6 +119,16 @@ impl<'a> Crossing<'a> {
         }
     }
 
+    /// The site of `object` gives `prize`. No way changes.
+    pub fn prize(&mut self, object: usize, prize: Prize) {
+        let mut sites = self.travels.sites.iter_mut().enumerate();
+        if let Some((k, site)) = sites.find(|(_, s)| s.object == object) {
+            self.old.push(Old::Prize(k, site.prize));
+            self.prized |= site.prize != prize;
+            site.prize = prize;
+        }
+    }
+
     /// The cell `cell` is about to change.
     fn note(&mut self, cell: usize) {
         self.old.push(Old::Cell(cell, self.land.cell(cell)));
@@ -117,15 +136,22 @@ impl<'a> Crossing<'a> {
     }
 
     /// The travels brought up to date with what changed. Whether the balance may be another: a
-    /// start's time at a site or at a start is.
+    /// start's time at a site or at a start is, or a site's prize.
     // rule: RMG-AIM-020
     pub fn refresh(&mut self) -> bool {
-        let mut changed = core::mem::take(&mut self.changed);
-        changed.sort();
-        changed.dedup();
+        self.follow() | core::mem::take(&mut self.told)
+    }
+
+    /// [`Crossing::refresh`] with what changed since the last.
+    fn follow(&mut self) -> bool {
+        let mut told = core::mem::take(&mut self.prized);
+        if self.changed.is_empty() {
+            return told;
+        }
+        let changed: BTreeSet<usize> = core::mem::take(&mut self.changed).into_iter().collect();
+        let changed: Vec<usize> = changed.into_iter().collect();
         self.land.mend(&changed);
         let light = self.land.advances() && !changed.iter().any(|&i| self.land.watched(i));
-        let mut told = false;
         for s in 0..self.travels.starts.len() {
             told |= self.reflood(s, &changed, light);
         }
@@ -149,29 +175,25 @@ impl<'a> Crossing<'a> {
         let times = &mut self.travels.times[s];
         let mut old = Vec::new();
         // The sites a time was found anew beside.
-        let mut sites: Vec<usize>;
+        let mut sites = BTreeSet::new();
         if light && self.land.refresh(times, heroes, changed, &mut old) {
-            sites = Vec::new();
             for (i, time) in old {
                 let mut at = self.first[i] as usize;
                 while let Some(&[site, next]) = self.beside.get(at) {
-                    sites.push(site as usize);
+                    sites.insert(site as usize);
                     at = next as usize;
                 }
                 self.old.push(Old::Time(s, i, time));
             }
-            sites.sort();
-            sites.dedup();
         } else {
             old.into_iter().rev().for_each(|(i, t)| times[i] = t);
             let new = self.land.flood(start.cell, start.home);
             let was = core::mem::replace(times, new);
             self.old.push(Old::Flood(s, was));
-            sites = (0..self.travels.sites.len()).collect();
+            sites.extend(0..self.travels.sites.len());
         }
-        sites.retain(|&k| self.owners[k] != Some(s));
         let mut told = before != gates(&self.travels);
-        for k in sites {
+        for k in sites.into_iter().filter(|&k| self.owners[k] != Some(s)) {
             let site = &mut self.travels.sites[k];
             let time = self
                 .land
@@ -185,8 +207,10 @@ impl<'a> Crossing<'a> {
         told
     }
 
-    /// From here on [`Crossing::undo`] comes back to the map as it is now.
+    /// From here on [`Crossing::undo`] comes back to the map as it is now. What changed and was not
+    /// refreshed yet is, and the next [`Crossing::refresh`] tells of it.
     pub fn mark(&mut self) {
+        self.told |= self.follow();
         self.old.clear();
     }
 
@@ -203,9 +227,11 @@ impl<'a> Crossing<'a> {
                 Old::Time(s, i, time) => self.travels.times[s][i] = time,
                 Old::Flood(s, times) => self.travels.times[s] = times,
                 Old::Site(k, s, time) => self.travels.sites[k].times[s] = time,
+                Old::Prize(k, prize) => self.travels.sites[k].prize = prize,
             }
         }
         self.land.mend(&changed);
         self.changed.clear();
+        self.prized = false;
     }
 }
