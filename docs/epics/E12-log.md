@@ -2627,6 +2627,7 @@ set in the model read back and written by the tests' encoder, as `taverns_map.rs
 **Traps:** a fact of a hero its owner's view shows has three ways to a client: the observation, a
 reveal, and the events of a hero that joins it (`HiredPart`, or the fold lacks it); in `TRAPS.md`.
 ### T44, the exchange without an object index (2026-12-22, `adventure/e12-t44`, `cross-lane` ai, server, map-client; phase A)
+### T44, the exchange without an object index (2026-12-22, `adventure/e12-t44`, `cross-lane` ai, server, map-client)
 
 Decision 88; design note §66 (its *As built*) and §69's last line; exit criterion 4. Built beside
 T37 to T43 by the user's instruction, from `master` dfd2e55; T41 (the ally's bar) meets it in
@@ -2686,5 +2687,6 @@ check and the tests of the eight crates pass, `h3-map-view`'s too; the crates on
 in this sandbox (its build packages are missing; they match `Decision::Exchange` by `..`).
 
 **The review** (a second agent, by reading): the security doc's old sentence on "the one exception"
-gone, the two open exchanges' test, the texts that still named the index. An older leak met there is
-T41's: `check_gift`'s merge test reads the stack of any army named before the armies are admitted.
+gone, the two open exchanges' test, the texts that still named the index. An older leak met there
+(`check_gift`'s merge test read the stack of any army named before the armies are admitted) went to
+T41, which closed it.

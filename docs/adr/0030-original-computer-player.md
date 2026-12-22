@@ -141,12 +141,11 @@ only on strictly lower layers, so a crate beside `h3-battle-ai` could not depend
     its own games. A real game's hosts (the env, the server, the sweep) give every seat one
     variant, the head to head (E31 increment 7) one each player; the server's handed-over colours
     in the variant its offer's computer names (`Fair` the fair one, `AllSeeing` the faithful). **Between the world and the game**
-    (E31 T6g, AI-Q91): a fair command names an object by the game's index (the world's objects
-    are numbered anew: `choose_fair` maps a map garrison's back by type and anchor, the only
-    object index a command holds; from E12 T44 a command holds none, so nothing is mapped back: E12
-    decision 88), and a structure a rule computes from the whole map keeps the
-    game's result restricted to what the world keeps, never the rule run anew on the kept part (a
-    kept Subterranean Gate leads where the game's does, else nowhere).
+    (E31 T6g, AI-Q91): the world's objects are numbered anew, but a command names no object by its
+    index (since E12 T44, E12 decision 88), so a fair command is the game's as chosen; a structure a
+    rule computes from the whole map keeps the game's result restricted to what the world keeps,
+    never the rule run anew on the kept part (a kept Subterranean Gate leads where the game's does,
+    else nowhere).
 
 ## Consequences
 

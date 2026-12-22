@@ -384,7 +384,7 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    The army commands
    gain **one owner rule** for the armies they name (E08 decision 299, D-61): each army has a
    **bar owner**: a hero's army its
-   owner, a map garrison's (the reference `MapGarrison` by its object) its owner when removable
+   owner, a map garrison's (the reference `MapGarrison`) its owner when removable
    and none when not, a town's garrison its town's owner (E09's), an army dialog's group its
    owner. A command takes a stack only from a bar of the acting player; into a bar of another
    owner, none included, it only moves or splits a stack into an **empty** slot, never merges
@@ -402,8 +402,8 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    and with the flag off, gifts only.
    **The reference to a map garrison** (E12 decision 88; design note `E12-design.md` §66; replaces
    E08 decision 305's by object from E12 T44): `ArmyRef::MapGarrison` names the garrison of the
-   actor's open exchange, without an index; the game holds the index in its decision and gives it to
-   the adventure's `manage`.
+   actor's open exchange, without an index; the game holds the index in its decision and hands it in
+   beside each command (`h3_adventure::Beside::Garrison`, as the army dialog's group).
    **E09's increment 3, the garrison hero** (TWN-ROW-002 to -005; survey `E09-growth.md` §9,
    §10): a hero of the town's owner moved into a
    town's garrison **keeps its whole record** (its army, its points and day's maximum, its
