@@ -1,0 +1,330 @@
+# A Hill Fort's window (E24 M6 T6e; docs/epics/E24-design-m6.md §6.41; the runbook's "The Hill
+# Fort"): each a situation of this folder (Red's one hero stepped by `step` onto the Hill Fort),
+# then `inputs` in their order (`h3-map-view hill-fort`'s: `hover`, `click`, `press`, `rpress` a
+# spot, an item's name (`ok` the topmost box's, `all`, `portrait`, `title`, `status`), a slot's
+# `row:<i>`, `creature:<i>`, `count:<i>`, `gold:<i>`, `second:<i>`, the sum's `sum:<r>`, or `x,y`
+# from the window's corner; `release`, `rrelease`; `key` enter, escape, 1 to 7, a), the frozen
+# clock stepped after each; `pointer` "keep" leaves it at the last spot (its cursor's square
+# masked), else parked off the screen's window. `differing` the pixels inside the boxes ours draws
+# otherwise; `closed` an entry whose inputs close the window, compared by the hero's army and the
+# treasury after. drawn.txt holds ours' digests (`--record`).
+
+[[window]]
+id = "open"
+situation = "fort-mixed"
+step = "up"
+differing = 0
+why = "As it opens, every upgrade affordable: Pikemen free, the gold of Archers, Wood Elves and Pegasi, an Angel's gold and gems, Rogues without an upgrade, the last slot empty (its button disabled), the sum and All green; the status line empty."
+
+[[window]]
+id = "open-dear"
+situation = "fort-dear"
+step = "up"
+differing = 0
+why = "The whole too dear: Angels and Giants each affordable, 3 000 Pegasi not, Marksmen without an upgrade, three slots empty; All red."
+
+[[window]]
+id = "open-none"
+situation = "fort-none"
+step = "up"
+differing = 0
+why = "Nothing to upgrade: every row N/A with the gold's picture, no sum, All yellow."
+
+[[window]]
+id = "hover-hero"
+situation = "fort-mixed"
+step = "up"
+inputs = ["hover:portrait"]
+pointer = "keep"
+differing = 0
+why = "The hero's portrait: GENRLTXT 16 with its name and class; the pointer kept (off the window the line empties)."
+
+[[window]]
+id = "hover-all"
+situation = "fort-mixed"
+step = "up"
+inputs = ["hover:all"]
+pointer = "keep"
+differing = 0
+why = "All: GENRLTXT 433."
+
+[[window]]
+id = "hover-creature"
+situation = "fort-mixed"
+step = "up"
+inputs = ["hover:110,70"]
+pointer = "keep"
+differing = 0
+why = "The first portrait, above the count's box: the plural."
+
+[[window]]
+id = "hover-count"
+situation = "fort-mixed"
+step = "up"
+inputs = ["hover:110,70", "hover:110,112"]
+pointer = "keep"
+differing = 0
+why = "Then its foot, which the count's box covers: no text."
+
+[[window]]
+id = "hover-row"
+situation = "fort-mixed"
+step = "up"
+inputs = ["hover:row:4"]
+pointer = "keep"
+differing = 0
+why = "The Angel's button: GENRLTXT 319 with the plural."
+
+[[window]]
+id = "hover-empty"
+situation = "fort-mixed"
+step = "up"
+inputs = ["hover:row:4", "hover:row:6"]
+pointer = "keep"
+differing = 0
+why = "Then the empty slot's button, disabled: no text."
+
+[[window]]
+id = "hover-off"
+situation = "fort-mixed"
+step = "up"
+inputs = ["hover:all", "hover:20,-60"]
+pointer = "keep"
+differing = 0
+why = "Then off the window: the line empties."
+
+[[window]]
+id = "hero-box"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:portrait"]
+differing = 0
+why = "The portrait's left press: its text in an OK box."
+
+[[window]]
+id = "hero-popup"
+situation = "fort-mixed"
+step = "up"
+inputs = ["rpress:portrait"]
+differing = 0
+why = "The portrait's right press: its text in a popup held."
+
+[[window]]
+id = "creature"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:creature:4"]
+differing = 0
+why = "The Angel's portrait's left press: the creature's own dialog, modal, centred."
+
+[[window]]
+id = "creature-closed"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:creature:4", "click:ok"]
+differing = 0
+why = "Closed by its OK."
+
+[[window]]
+id = "creature-held"
+situation = "fort-mixed"
+step = "up"
+inputs = ["rpress:creature:2"]
+differing = 0
+why = "The Wood Elves' portrait's right press: the creature's dialog held."
+
+[[window]]
+id = "creature-count"
+situation = "fort-mixed"
+step = "up"
+inputs = ["rpress:134,168"]
+differing = 0
+why = "The Pikemen's count's box beside the button, its right press: their dialog held."
+
+[[window]]
+id = "rpress-gold"
+situation = "fort-mixed"
+step = "up"
+inputs = ["rpress:gold:1"]
+differing = 0
+why = "A price's right press: nothing."
+
+[[window]]
+id = "press-row"
+situation = "fort-mixed"
+step = "up"
+inputs = ["press:row:1"]
+pointer = "keep"
+differing = 0
+why = "The Archers' button held down."
+
+[[window]]
+id = "press-all"
+situation = "fort-dear"
+step = "up"
+inputs = ["press:all"]
+pointer = "keep"
+differing = 0
+why = "All held down, the whole too dear."
+
+[[window]]
+id = "press-empty"
+situation = "fort-mixed"
+step = "up"
+inputs = ["press:row:6"]
+pointer = "keep"
+differing = 0
+why = "The empty slot's button: nothing."
+
+[[window]]
+id = "told-none"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:row:5"]
+differing = 0
+why = "The Rogues' button: GENRLTXT 314 in an OK box."
+
+[[window]]
+id = "told-none-closed"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:row:5", "key:enter"]
+differing = 0
+why = "Closed by Enter: the rows as they were."
+
+[[window]]
+id = "told-none-escape"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:row:5", "key:escape"]
+differing = 0
+why = "Escape under the box: nothing (its OK's one hotkey is Enter)."
+
+[[window]]
+id = "told-dear"
+situation = "fort-dear"
+step = "up"
+inputs = ["click:row:2"]
+differing = 0
+why = "The Pegasi's button: 315."
+
+[[window]]
+id = "told-all-none"
+situation = "fort-none"
+step = "up"
+inputs = ["click:all"]
+differing = 0
+why = "All with nothing to upgrade: 316."
+
+[[window]]
+id = "told-all-dear"
+situation = "fort-dear"
+step = "up"
+inputs = ["click:all"]
+differing = 0
+why = "All with the whole too dear: 317."
+
+[[window]]
+id = "upgrade-free"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:row:0"]
+differing = 0
+why = "The Pikemen upgraded for nothing: Halberdiers, N/A, the button yellow."
+
+[[window]]
+id = "upgrade-second"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:row:4"]
+differing = 0
+why = "The Angel upgraded: its gems' picture hidden, their amount left (MCL-Q229); the sum's gems gone."
+
+[[window]]
+id = "upgrade-key"
+situation = "fort-mixed"
+step = "up"
+inputs = ["key:3"]
+differing = 0
+why = "The third slot's key: Grand Elves."
+
+[[window]]
+id = "upgrade-hover"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:row:1", "hover:portrait", "hover:row:1"]
+pointer = "keep"
+differing = 0
+why = "The Archers upgraded, then their button entered again: the Marksmen's plural."
+
+[[window]]
+id = "upgrade-dear"
+situation = "fort-dear"
+step = "up"
+inputs = ["click:row:0"]
+differing = 0
+why = "The Angels upgraded: their gems spent, the Giants' too dear now."
+
+[[window]]
+id = "upgrade-dear-told"
+situation = "fort-dear"
+step = "up"
+inputs = ["click:row:0", "click:row:1"]
+differing = 0
+why = "Then the Giants' button: 315."
+
+[[window]]
+id = "all"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:all"]
+differing = 0
+why = "All: every stack upgraded, the sum empty, All yellow; the Angel's gems' amount left."
+
+[[window]]
+id = "leave-ok"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:ok"]
+closed = true
+why = "OK at once: nothing changed."
+
+[[window]]
+id = "leave-enter"
+situation = "fort-mixed"
+step = "up"
+inputs = ["key:enter"]
+closed = true
+why = "Enter: OK's."
+
+[[window]]
+id = "leave-escape"
+situation = "fort-mixed"
+step = "up"
+inputs = ["key:escape"]
+closed = true
+why = "Escape: OK's."
+
+[[window]]
+id = "upgrade-closed"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:row:4", "click:row:1", "click:ok"]
+closed = true
+why = "The Angel and the Archers upgraded, then OK: the army and 2 125 gold and 2 gems less."
+
+[[window]]
+id = "all-closed"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:all", "key:enter"]
+closed = true
+why = "All, then Enter: every stack upgraded, 2 218 gold and 2 gems less."
+
+[[window]]
+id = "dear-closed"
+situation = "fort-dear"
+step = "up"
+inputs = ["click:row:2", "click:ok", "click:all", "click:ok", "click:row:0", "click:ok"]
+closed = true
+why = "Two refusals, then the Angels upgraded: 8 000 gold and 8 gems less, the rest as it was."

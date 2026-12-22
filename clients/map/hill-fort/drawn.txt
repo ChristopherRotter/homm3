@@ -1,0 +1,45 @@
+# Ours of each Hill Fort's window recorded (h3map.py hill-fort --record): the digest of
+# the pixels inside its boxes (the cursor's square at a kept pointer masked) or, once
+# closed, of the hero's army and the treasury; the original's window's corner the
+# inputs' points are from, the pointer kept (`-`: parked) and a creature's dialog's
+# picture's group and frame (`-`: none).
+# `<id> <sha256, 16 digits> <x>,<y> <x>,<y>|- <group>,<frame>|-`.
+all dbf2383f728fe3e4 74,126 - -
+all-closed 89cbd2dfbb9809ff 74,126 - -
+creature 848617be47dc3c53 74,126 - 2,4
+creature-closed 4f786c5f3d39c702 74,126 - -
+creature-count df0e5ea9f599dcdf 74,126 208,294 2,0
+creature-held 0243c130699558ab 74,126 362,218 2,0
+dear-closed 92899a9d9753300c 74,126 - -
+hero-box 4590898ef2d205ba 74,126 - -
+hero-popup e20ceb573e2a5cef 74,126 133,218 -
+hover-all f84dee81bf3b1feb 74,126 133,372 -
+hover-count 2570cba25c81bed8 74,126 184,238 -
+hover-creature 7934a041d3eaf6c0 74,126 184,196 -
+hover-empty 9cea942169093a00 74,126 666,311 -
+hover-hero 542276bc574e9ae1 74,126 133,218 -
+hover-off 4f786c5f3d39c702 74,126 94,66 -
+hover-row 5bd9d8eb2665bcb8 74,126 514,311 -
+leave-enter 6d6a5a95a073580e 74,126 - -
+leave-escape 6d6a5a95a073580e 74,126 - -
+leave-ok 6d6a5a95a073580e 74,126 - -
+open 4f786c5f3d39c702 74,126 - -
+open-dear 49570794623a6513 74,126 - -
+open-none c3b9c05955f92577 74,126 - -
+press-all 1205b1395182b0bf 74,126 133,372 -
+press-empty 9cea942169093a00 74,126 666,311 -
+press-row cb9aaf85c699f49a 74,126 286,311 -
+rpress-gold 8872446039964236 74,126 285,263 -
+told-all-dear 6028859d5e6b61e6 74,126 - -
+told-all-none 2bc9a87701e31204 74,126 - -
+told-dear 4ec4479185d66627 74,126 - -
+told-none 40c90cb25ea62dbc 74,126 - -
+told-none-closed 4f786c5f3d39c702 74,126 - -
+told-none-escape 40c90cb25ea62dbc 74,126 - -
+upgrade-closed 02b55c5609b2c4e4 74,126 - -
+upgrade-dear a75d0856948fc8a0 74,126 - -
+upgrade-dear-told 1bf33306310e0842 74,126 - -
+upgrade-free d6d8968f5b86bc87 74,126 - -
+upgrade-hover e7a855015f749c45 74,126 286,311 -
+upgrade-key d38c5f9c4cf885ae 74,126 - -
+upgrade-second f3a114ef350b5e21 74,126 - -
