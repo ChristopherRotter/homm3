@@ -561,13 +561,18 @@ impl Walk {
                 .adventure()
                 .move_points(reads, (ctx.player, hero.id), &path, at)
         };
-        let unpaid = |priced: &Result<Vec<u32>, AdventureCommandError>| {
-            matches!(priced, Err(AdventureCommandError::TooFewPoints { .. }))
+        // A step not paid, or in the fog whatever refuses the hero there.
+        let refused = |priced: &Result<Vec<u32>, AdventureCommandError>| match priced {
+            Err(AdventureCommandError::TooFewPoints { .. }) => true,
+            Err(_) => hidden,
+            Ok(_) => false,
         };
         let lefts = priced(points);
-        let fogged = hidden && (lefts.is_err() || !ctx.into_the_fog());
         // stub: AI-STUB-24
-        if fogged || unpaid(&lefts) || (hero.movement != points && unpaid(&priced(hero.movement))) {
+        if (hidden && !ctx.into_the_fog())
+            || refused(&lefts)
+            || (hero.movement != points && refused(&priced(hero.movement)))
+        {
             ctx.zero(hero.id);
             return Next::End;
         }

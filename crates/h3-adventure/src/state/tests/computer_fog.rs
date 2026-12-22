@@ -172,56 +172,69 @@ fn the_seat_as_it_stands_now_decides() {
 #[test]
 fn what_lies_in_the_fog_is_met_as_on_an_explored_tile() {
     // Checked as if every tile were explored, no further: hidden rock and an object's hidden
-    // blocked tile refuse a walk, a step off the map is still one; a hidden object is visited and
-    // a hidden monster's guard attacks, each the path's end.
+    // blocked tile refuse a walk (told as the unexplored tile a human's is), as a step off the map
+    // does; a hidden object is visited and a hidden monster's guard attacks, each the path's end.
     let rules = hero_rules(true);
     let on = |rows: &[&str]| state(&rules, rows, false);
-    let blocked = |step, error| Err(AdventureCommandError::Blocked { step, error });
+    let refused = Err(AdventureCommandError::Unexplored { step: 5 });
     let walker = store(None);
-    let mut rock = on(&["gggggg#ggggg"]);
-    let refused = blocked(5, StandError::Terrain);
-    assert_eq!(moved(&mut rock, &rules, &walker, &row(8)), refused);
-    let mut tree = on(&["ggggggBggggg"]);
-    let refused = blocked(5, StandError::Blocked);
-    assert_eq!(moved(&mut tree, &rules, &walker, &row(8)), refused);
-    let mut edge = on(&["gggggggg"]);
-    let refused = blocked(7, StandError::Outside);
-    assert_eq!(moved(&mut edge, &rules, &walker, &row(8)), refused);
+    // Rock, an obstacle, the map's end.
+    for (rows, to) in [("gggggg#ggggg", 6), ("ggggggBggggg", 6), ("gggggggg", 8)] {
+        let mut state = on(&[rows]);
+        assert_eq!(moved(&mut state, &rules, &walker, &row(to)), refused);
+        assert!(moved(&mut state, &rules, &walker, &row(to - 1)).is_ok());
+    }
     let mut pile = on(&["gggggggPgggg"]);
-    let past = Err(AdventureCommandError::PastVisit { step: 7 });
-    assert_eq!(moved(&mut pile, &rules, &walker, &row(8)), past);
+    assert_eq!(moved(&mut pile, &rules, &walker, &row(8)), refused);
     let visited = moved(&mut pile, &rules, &walker, &row(7)).unwrap();
     assert_ne!(visited, AdventureOutcome::default());
     assert_eq!(pile.hero(HERO).unwrap().pos, p(6, 0));
     let mut guarded = on(&["ggggggggMggg"]);
-    let past = Err(AdventureCommandError::PastVisit { step: 7 });
-    assert_eq!(moved(&mut guarded, &rules, &walker, &row(8)), past);
+    assert_eq!(moved(&mut guarded, &rules, &walker, &row(8)), refused);
     let attacked = moved(&mut guarded, &rules, &walker, &row(7)).unwrap();
     assert_ne!(attacked, AdventureOutcome::default());
     assert_eq!(guarded.hero(HERO).unwrap().pos, p(7, 0));
 }
 
-// covers: ADV-MOV-015, ADV-MOV-009
+// covers: ADV-MOV-015, ADV-MOV-009, ADV-OBJ-004
 #[test]
-fn a_computer_s_flight_reads_the_hidden_tiles_whatever_adv_quirk_15_says() {
-    // Without `ADV-QUIRK-15` (`strict-fixed`'s compromise) a flight's path is accepted over
-    // hidden rock and cut short by what it reveals; a computer's flight into the fog is checked
-    // against the true tiles, as its walk is, and refused.
+fn a_move_the_explored_rule_takes_stays_as_the_query_offers_it() {
+    // The explored rule first: a flight the reachable tiles offer over the fog is a computer's as
+    // it is a human's, its course, points and events the same. With `ADV-QUIRK-15` on it passes a
+    // hidden chart not visited from above at (8, 1), which no hero enters from above on an
+    // explored tile; with it off (the compromise) a hidden rock at (8, 1) cuts it short, where
+    // the check as if explored would refuse it. A stop in the fog no query offers is taken by
+    // either.
     let fog = "quirk.adventure.computer_moves_into_the_fog";
     let edit = |core: &mut h3_content::ContentPack| {
         core.skills = hero_skills();
         core.profiles[1].quirks.push((fog.into(), true));
     };
-    let rules = movement_rules_with(false, 16, edit, |_| {});
     let flyer = store(Some(FLYING));
-    let rows = ["ggggggg#gggggggg"];
-    let mut computer = state(&rules, &rows, false);
-    let rock = AdventureCommandError::Blocked {
-        step: 6,
-        error: StandError::Terrain,
-    };
-    assert_eq!(moved(&mut computer, &rules, &flyer, &row(9)), Err(rock));
-    // Beside it: over the hidden tiles onto a hidden one.
-    assert!(moved(&mut computer, &rules, &flyer, &row(6)).is_ok());
-    assert_eq!(computer.hero(HERO).unwrap().pos, p(6, 0));
+    let over = [&row(7)[..], &[p(8, 1)], &[p(9, 1), p(10, 1)]].concat();
+    for (faithful, below) in [(true, "ggggggggCggggggg"), (false, "gggggggg#ggggggg")] {
+        let rules = movement_rules_with(faithful, 16, edit, |_| {});
+        let rows = ["gggggggggggggggg", below];
+        let on = |human: bool| {
+            let far = hero_at(2, 0, p(15, 1), &[PEASANT]);
+            let mut setup = world(&rows, 1, vec![hero_at(1, 0, p(0, 0), &[PEASANT]), far]);
+            setup.seats[0].human = human;
+            crate::testing::started(&rules, &setup).unwrap()
+        };
+        let (mut computer, mut human) = (on(false), on(true));
+        assert!(!computer.is_explored(RED, p(8, 1)) && computer.is_explored(RED, p(10, 1)));
+        assert!(computer.computer_moves_into_the_fog(&rules.0, RED));
+        let taken = moved(&mut computer, &rules, &flyer, &over);
+        assert!(taken.is_ok());
+        assert_eq!(taken, moved(&mut human, &rules, &flyer, &over));
+        assert_eq!(computer.heroes(), human.heroes());
+        let ends = if faithful { p(10, 1) } else { p(5, 0) };
+        assert_eq!(computer.hero(HERO).unwrap().pos, ends);
+        // A stop in the fog: the computer's alone.
+        let (mut computer, mut human) = (on(false), on(true));
+        assert!(moved(&mut computer, &rules, &flyer, &row(7)).is_ok());
+        assert_eq!(computer.hero(HERO).unwrap().pos, p(7, 0));
+        let refused = Err(AdventureCommandError::NoStop { step: 6 });
+        assert_eq!(moved(&mut human, &rules, &flyer, &row(7)), refused);
+    }
 }

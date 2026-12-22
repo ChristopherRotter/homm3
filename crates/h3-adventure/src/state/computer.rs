@@ -74,8 +74,9 @@ impl AdventureState {
         })
     }
 
-    /// Whether `player`'s moves are checked as if every tile were explored (ADV-MOV-015, E12 T38;
-    /// `ADV-QUIRK-89`, design note `E12-design.md` §55): its seat no human's now and the flag on.
+    /// Whether a move of `player`'s that the explored rule refuses is checked as if every tile
+    /// were explored (ADV-MOV-015, E12 T38; `ADV-QUIRK-89`, design note `E12-design.md` §55): its
+    /// seat no human's now and the flag on.
     /// The original's fog lives in its computer's search alone: its step (`ai_hero_step` 0x42FC50,
     /// `hero_move_step` 0x4805E0, `hero_step_allowed` 0x481BE0) asks no tile whether it is
     /// explored. `MoveHero`, a walk and [`Self::move_points`] take it; the reachable tiles, the

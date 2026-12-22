@@ -79,8 +79,8 @@ impl Side {
     const EVERY_TILE: u8 = super::NO_TEAM - 1;
 
     /// `player` moving as if every tile were explored: the original's computer into the fog
-    /// (ADV-MOV-015, [`AdventureState::sight`]), and [`AdventureState::revealed_fits`]' check of a
-    /// step [`Fog::Assumed`] let through against what it reveals.
+    /// (ADV-MOV-015, [`AdventureState::plan_into_the_fog`]), and [`AdventureState::revealed_fits`]'
+    /// check of a step [`Fog::Assumed`] let through against what it reveals.
     pub(crate) const fn revealed(player: PlayerId) -> Self {
         Self {
             player,
@@ -109,20 +109,6 @@ impl AdventureState {
         self.explored
             .get(usize::from(side.layer))
             .is_some_and(|grid| grid.get(pos))
-    }
-
-    /// The side `player`'s move is checked for and the fog its flight meets (ADV-MOV-008,
-    /// ADV-MOV-015; E12 T38): `MoveHero`'s, a walk's and [`Self::move_points`]' alone, never the
-    /// reachable tiles', the route's or a listing's. Every tile as if explored where the original's
-    /// computer moves into the fog ([`Self::computer_moves_into_the_fog`]): no setting of
-    /// `ADV-QUIRK-15` then; else the player's explored tiles by the profile's setting.
-    // rule: ADV-MOV-015
-    pub(crate) fn sight(&self, core: &Ruleset, player: PlayerId) -> (Side, Fog) {
-        if self.computer_moves_into_the_fog(core, player) {
-            (Side::revealed(player), Fog::Truth)
-        } else {
-            (self.side(player), Fog::of(core))
-        }
     }
 }
 
