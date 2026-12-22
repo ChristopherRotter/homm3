@@ -224,7 +224,10 @@ fn compare(
         .collect();
     let own = std::mem::replace(&mut problem.size, sizes);
     let mut cells: Vec<Cell> = Vec::new();
+    // With two levels the cells keep their corners ([`common`]).
+    let levels = std::mem::replace(&mut problem.levels, 2);
     Cutter::default().cells(problem, &floats, None, &mut cells);
+    problem.levels = levels;
     let model = Model::new(port, layout);
     let tie = (0..problem.levels)
         .filter_map(|l| tie(problem, &floats, &model, l))
@@ -235,10 +238,12 @@ fn compare(
         tie,
         ..Row::default()
     };
-    for (a, b) in cells.iter().zip(model.cells()) {
+    for ((a, b), level) in cells.iter().zip(model.cells()).zip(&layout.level) {
         let area = b.shape.area as f64 / AREA_CELL as f64;
         row.apart[0].add(a.area, area);
-        row.apart[1].add(a.land, b.land as f64 / AREA_CELL as f64);
+        if *level == 0 {
+            row.apart[1].add(a.land, b.land as f64 / AREA_CELL as f64);
+        }
         row.apart[2].add(100.0, 100.0 * area / a.area.max(1e-9));
         row.apart[3].add(a.spread, one(b.shape.spread));
         row.apart[4].add((2.0 * a.risk - 1.0).clamp(0.0, 1.0), one(b.shape.risk));
@@ -302,7 +307,7 @@ impl Trace for Both {
     fn lay_out(&mut self, input: LabInput<'_>, zones: &mut [ZoneGenerator]) {
         let mut problem = Problem::new(&input, zones, Tuning::default());
         let port = whole(&input, zones);
-        let mut factor = UNIT;
+        let factor;
         if self.variant == Variant::Original {
             // Step 1's sizes go with the bases, as the port's do: the factor that gives them.
             let sum = |v: &mut dyn Iterator<Item = i32>| v.map(i64::from).sum::<i64>();
