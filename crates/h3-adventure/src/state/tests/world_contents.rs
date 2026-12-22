@@ -538,11 +538,19 @@ fn a_map_garrisons_army_is_what_its_viewers_level_shows_in_a_world() {
             invisible(&rules, &first, &[RED, BLUE, NOBODY], &shown);
             world_of(&rules, &first, RED, &shown)
         };
+        // At 1 a week's growth of each creature; at 0 nothing is shown.
         let seen = match level {
             0 => vec![],
-            1 => renumbered([1, 1]),
+            1 => renumbered([14, 12]),
             2 => renumbered([15, 35]),
             _ => renumbered([12, 30]),
+        };
+        // The neutral one: three weeks' at 1, at 0 three stacks of three weeks' growth of the
+        // first creature of level 3.
+        let neutral = match level {
+            0 => [0, 1, 2].map(|slot| stack(slot, WOLF, 24)).to_vec(),
+            1 => renumbered([42, 36]),
+            _ => seen.clone(),
         };
         // Red's own as it stands from level 3, removable as it is; another's removable.
         let own = if level == 3 {
@@ -550,11 +558,35 @@ fn a_map_garrisons_army_is_what_its_viewers_level_shows_in_a_world() {
         } else {
             seen.clone()
         };
-        assert_eq!(garrison_in(&world, 0), (seen.clone(), true), "{level}");
+        assert_eq!(garrison_in(&world, 0), (neutral, true), "{level}");
         assert_eq!(garrison_in(&world, 1), (own, false), "{level}");
         assert_eq!(garrison_in(&world, 2), (seen, true), "{level}");
         assert_eq!(world.army_left(0), None);
     }
+}
+
+// covers: ADV-GAR-006, CPU-TRN-007
+#[test]
+fn a_neutral_map_garrison_the_game_shows_nothing_of_is_manned_in_a_world() {
+    // An empty one looks as a manned one does: one world, manned.
+    let rules = garrisons::bonus_rules();
+    let army = [stack(1, PIKEMAN, 12)];
+    let manned = garrisons_of(&rules, &army, [true; 3]);
+    let empty = garrisons_of(&rules, &[], [true; 3]);
+    let world = one_world(&rules, &[manned, empty.clone()], &SHOWN);
+    assert_eq!(world.garrison_army(0).len(), 3);
+    assert!(world.garrison_army(1).is_empty() && world.garrison_army(2).is_empty());
+    // From the first Tavern on the game shows that it is empty.
+    let shown = WorldShown {
+        garrison_level: &|_| 1,
+        ..SHOWN
+    };
+    let world = world_of(&rules, &empty, RED, &shown);
+    assert!(world.garrison_army(0).is_empty());
+    // Without a creature of level 3 the world knows none to put there.
+    let without = (economy::rules().0, rules.1);
+    let world = world_of(&without, &empty, RED, &SHOWN);
+    assert!(world.garrison_army(0).is_empty());
 }
 
 // covers: ADV-BON-003, ADV-BON-007

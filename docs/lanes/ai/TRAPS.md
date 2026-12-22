@@ -407,6 +407,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   (E31 T7c: 0.18 of the score by day 28 lay in the monsters' word alone). A count known by its word
   is `MonsterParams::count_middle`; it must stay a count of its word, or the world's observation and
   the world of a world change (`state/tests/world_contents.rs`).
+- Nothing shown is not nothing there: what the fair world leaves empty the port walks into (E31 T7c:
+  the map garrisons of Fort Noxis, 0.2 of that map's score). Where the game shows a player nothing, the
+  world holds what usually stands there, by a public statistic, and holds it for the empty one too.
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

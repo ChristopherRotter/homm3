@@ -23,7 +23,9 @@
 //! - **A map garrison** (row 10): its army at the viewer's level (the caller's, [`WorldShown`]):
 //!   as it stands to its owner's team, each stack's count to a level of 3 (by Visions), the
 //!   middle of each count's word at 2, a week's growth of each creature at 1 (E31 T7c; one of
-//!   each before), none at 0; its removable flag its owner's team's, else removable.
+//!   each before), none at 0; but one nobody owns, as its map's author manned it (E31 T7c), three
+//!   weeks' growth at 1 ([`POSTED_WEEKS`]) and at 0 a guard's usual army ([`posted`]); its
+//!   removable flag its owner's team's, else removable.
 //! - **What it gives**: a pile's or a campfire's least amount of its first resource (row 32); a
 //!   chest's least gold; a find's nothing; Pandora's Box empty (row 12); an artifact's or a
 //!   scroll's nothing (rows 32, 45: the observation names no placed artifact either); a Prison's
@@ -184,14 +186,15 @@ impl AdventureState {
         }
         let bar = (self.map.town_id(index)).map_or(&[][..], |town| self.upper_bar(town));
         let level = (viewer.shown.garrison_level)(index);
-        let seen = garrison_seen((viewer.core, viewer.part), bar, (level, ours));
+        let rules = (viewer.core, viewer.part);
+        let seen = garrison_seen(rules, bar, (level, ours), TOWN_WEEKS);
         (!seen.is_empty()).then_some(seen)
     }
 
     /// What the object at `index` holds in the viewer's world (the module's documentation; `ours`
-    /// whether the viewer's team owns it): a map garrison's army at its level, a quest of its log
-    /// whole, an abandoned mine's set its world resource, a town's formation its owner's alone
-    /// (another's loose), every other hidden part none.
+    /// whether the viewer's team owns it): a map garrison's army at its level (nobody's at level 0
+    /// [`posted`]), a quest of its log whole, an abandoned mine's set its world resource, a town's
+    /// formation its owner's alone (another's loose), every other hidden part none.
     fn world_holds(&self, viewer: &Viewer<'_>, index: usize, holds: &Holds, ours: bool) -> Holds {
         match holds {
             Holds::Town { .. } if self.owner(index) != Some(viewer.player) => Holds::Town {
@@ -203,11 +206,15 @@ impl AdventureState {
             Holds::Gift(_) => Holds::Gift(None),
             Holds::Record(_) => Holds::Record(Box::default()),
             Holds::Garrison { removable, .. } => Holds::Garrison {
-                army: garrison_seen(
-                    (viewer.core, viewer.part),
-                    self.garrison_army(index),
-                    ((viewer.shown.garrison_level)(index), ours),
-                ),
+                army: {
+                    let rules = (viewer.core, viewer.part);
+                    let army = self.garrison_army(index);
+                    match ((viewer.shown.garrison_level)(index), self.owner(index)) {
+                        (0, None) => posted(viewer.core),
+                        (level, None) => garrison_seen(rules, army, (level, ours), POSTED_WEEKS),
+                        (level, _) => garrison_seen(rules, army, (level, ours), TOWN_WEEKS),
+                    }
+                },
                 removable: !ours || *removable,
             },
             Holds::Quest(_) if !self.in_log(viewer.player, index) => Holds::Nothing,
@@ -379,29 +386,74 @@ fn world_resolved(
     }
 }
 
-/// A map garrison's army `army` as the viewer's level shows it, `ours` whether its team owns the
-/// garrison (row 10; the game's `garrison_view`, TWN-VEW-002, -003): as it stands to its owner's
+/// The weeks' growth of its creature a stack of a town, or of a player's map garrison, counts in
+/// the world where the game names the creature alone: over the first four weeks of a hundred
+/// games the median stack was one week's growth, in a neutral town and under a hero inside alike
+/// (E31 T7c).
+const TOWN_WEEKS: u32 = 1;
+
+/// The same of a map garrison nobody owns, whose stacks the map's author placed: the median stack
+/// of the manned ones on the installed maps is 2.8 weeks' growth (E31 T7c).
+const POSTED_WEEKS: u32 = 3;
+
+/// The army of a map garrison nobody owns in the world of a viewer whom the game shows nothing of
+/// it, not even whether it has one ([`posted`]): this many stacks, of a creature of this level,
+/// the medians of the manned map garrisons on the installed maps (E31 T7c).
+const POSTED: (u8, u8) = (3, 3);
+
+/// The army the world puts in a map garrison nobody owns whose army the game does not show (row
+/// 10, level 0): [`POSTED`]'s stacks of [`POSTED_WEEKS`]' growth each of the core's first creature
+/// of its level, none in a core without one. Three of four maps with such garrisons man them, and
+/// what the world leaves empty the port walks into: the fair computer player lost its army there
+/// in its first week (E31 T7c). One a player owns stays empty: whoever took it beat its army and
+/// leaves little behind (on Fort Noxis nothing in six of ten, E31 T7c).
+fn posted(core: &Ruleset) -> Vec<ArmyStack> {
+    let (stacks, level) = POSTED;
+    let usual = (0..=u16::MAX)
+        .map(CreatureTypeId::from_raw)
+        .map_while(|id| core.creature(id).map(|info| (id, info)))
+        .find(|(_, info)| info.level == level);
+    (0..stacks)
+        .filter_map(|slot| {
+            usual.map(|(creature, info)| ArmyStack {
+                slot,
+                creature,
+                count: grown(u32::from(info.growth), POSTED_WEEKS),
+            })
+        })
+        .collect()
+}
+
+/// `weeks` weeks' growth of a creature that grows `growth` a week, at least one a week.
+fn grown(growth: u32, weeks: u32) -> u32 {
+    growth.max(1).saturating_mul(weeks)
+}
+
+/// A map garrison's or town's army `army` as the viewer's level shows it, `ours` whether its team
+/// owns it (row 10; the game's `garrison_view`, TWN-VEW-002, -003): as it stands to its owner's
 /// team, each stack by its place with its count from level 3 (Visions), with the middle count of
-/// its word at 2; none at 0. At 1 the game names its creature alone: a week's growth of it (at
-/// least one), the public fact nearest to what towns hold (E31 T7c: over the first four weeks of
-/// a hundred games the median stack was one week's growth, in a neutral town and under a hero
-/// inside alike).
+/// its word at 2; none at 0. At 1 the game names its creature alone: `weeks` weeks' growth of it
+/// ([`TOWN_WEEKS`], [`POSTED_WEEKS`]), growth being public.
 fn garrison_seen(
     (core, part): (&Ruleset, &AdventureRuleset),
     army: &[ArmyStack],
     (level, ours): (u8, bool),
+    weeks: u32,
 ) -> Vec<ArmyStack> {
     if ours && level >= 3 {
         return army.to_vec();
     }
-    let growth = |creature| (core.creature(creature)).map_or(1, |c| u32::from(c.growth).max(1));
+    let named = |creature| {
+        let growth = core.creature(creature).map_or(1, |c| u32::from(c.growth));
+        grown(growth, weeks)
+    };
     (army.iter().zip(0..))
         .take_while(|_| level > 0)
         .map(|(stack, slot)| ArmyStack {
             slot,
             creature: stack.creature,
             count: match level {
-                1 => growth(stack.creature),
+                1 => named(stack.creature),
                 2 => word_middle(part, word_of(part, stack.count)),
                 _ => stack.count,
             },
