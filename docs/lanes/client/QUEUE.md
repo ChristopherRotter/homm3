@@ -5,7 +5,8 @@ Pre-refined tasks of the client lane, in order, then the inbox of discovered wor
 ## Tasks
 
 **E27, the game shell: done** (2026-12-04, M5 T7; `docs/epics/E27-game-shell.md`, its open
-threads in "Placed at the closure"). **Next: E28 M1**, and **E32 M1** beside it or after it; E29 (refined
+threads in "Placed at the closure"). **Next: E28 M1** (from T2 or T3 on), **E32 M1** beside it or after
+it, and what remains of **E22 M4**; E29 (refined
 2026-11-30) after E24. The original files: stage them from the user's `original-data/` (one large
 file per staging call; the user's computer must be online; the HANDOFF's list); never from the
 installation. The client's gates: `clients/scripts/check.sh`, the real-asset gate `cargo run -p
@@ -14,10 +15,8 @@ h3-battle-client -- gate` from `clients/`; the harness's runbook: `clients/captu
 **E28 M1 — The account and the ladders in the window** (`docs/epics/E28-ranked-play.md`, "M1": each
 task's scope in full, with its "Sounds:"; the exit after T7):
 
-- **T1 — The player's folder** (per user; a file in the working directory still wins; the
-  map-client lane is told). Synthetic data suffice. Status: `ready`.
 - **T2 — The online model, pure** (`h3_view::online`, a headless driver). Synthetic data suffice.
-  Depends on: T1. Status: `ready` after it.
+  Status: `ready` (T1, the player's folder, is done with E22 M4).
 - **T3 — HotA's lobby scouted** (a table from public pages and the user's screenshots; the user
   picks). No files needed. Status: `ready`.
 - **T4 — The look, by stills, then the user.** Needs the user's files. Depends on: T3.
@@ -25,6 +24,16 @@ task's scope in full, with its "Sounds:"; the exit after T7):
   T4, and E24 M8 T7c's merge in the same dialog.
 - **T6 — Ladders and leaderboards.** As T5. Depends on: T5.
 - **T7 — The closure** (a reviewer agent, a hand-test kit, the checkpoint, M2 refined). Depends on: T6.
+
+**E22 M4 — The clients' package** (`docs/epics/E22-packaging-hosting.md`, "M4"; T1 to T5 built
+2026-12-22, `E22-log.md`; no sounds):
+
+- **T6 — The user's Windows machine**: the epic's five steps (the package's zip from
+  `packaging/client/archive-client.sh x86_64-pc-windows-gnu`), then the checkpoint. Needs the user, their
+  installation. Status: `ready`; the links' names wait for CLT-Q190.
+- **T7 — The release's client jobs** (`package.yml`, `collect.sh`, the clients' crates and SDL's source in
+  `source-archive.sh`; `shared/` and the server lane's paths, `cross-lane`). Depends on: E22 M3 T5, CLT-Q190,
+  SRV-Q43.
 
 **E32 M1 — The modern shadow in battle** (`docs/epics/E32-graphics-options.md`, "M1"; no sounds):
 
@@ -36,11 +45,12 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
-- 2026-12-21 (the refinements of E21 and E22): (1) E21 M2 needs `open <link>` on the command line
-  (allow a browser's key; play a match by account), refusing a server key other than the pinned one;
-  the links' form is E21's, your dialogs over it E28 M3. (2) E22 M4 (yours) needs an installation
-  path that is asked once and remembered instead of `H3_INSTALL`, the player's folder of E28 M1 T1,
-  and no build path in `clients_dir()` (`assets.rs`).
+- 2026-12-21 (E21's refinement; the ground laid by E22 M4 T4, 2026-12-22): E21 M2 needs `open <link>` on the
+  command line (allow a browser's key; play a match by account), refusing a server key other than the
+  pinned one; the links' form is E21's, your dialogs over it E28 M3. `h3-client open` takes and checks a
+  link and answers "not yet" (`h3-client/src/link.rs`): what gives it work shows the player the server first,
+  reads `accounts.txt` and `pins.txt` through `folder::own` alone, never in the working directory, which a
+  browser chooses (`docs/06-security.md`), and needs `account` in `h3-client` (only `h3-view` has it).
 - 2026-12-21 (E28's refinement): `CLT-STUB-6` (`docs/stubs.toml`) still leaves every network mode to
   E28; since E24 M8 T0 the TCP/IP path is the map-client lane's (T7c to T7e) and E28 takes Online
   alone: reword it when T7c merges.

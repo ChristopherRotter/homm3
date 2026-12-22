@@ -12,6 +12,8 @@ The repo is `homm3`; crates use the provisional prefix `h3-`. "Heroes of Might a
 
 **2026-10-24 (Q59):** asked before the repository goes public, the user had no preference: it goes public as `homm3` with the prefix `h3-`, and the README says the project is not affiliated. A later rename stays possible (it then also moves links and forks).
 
+**2026-12-21 (SRV-Q42):** `homm3` and `h3` stay for the 0.x releases; the name is decided before 1.0 or before clients are published. What hangs on it in the client: CLT-Q190.
+
 ### Q4 — Confirm local compute
 
 Is the CPU a Ryzen 9 3900X (12 cores/24 threads) or the non-X 3900? How much RAM? Used to set initial benchmark and self-play expectations; not blocking.
@@ -121,7 +123,43 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Server lane (`SRV-Q<n>`)
 
-(no open questions)
+SRV-Q43 to Q46 are E22's (packaging and hosting, built 2026-12-21/22); with CLT-Q190 they can be answered in one sitting. Only Q43 blocks something: the first release. The lists of everything an agent decided: the epic's "Review list for the checkpoint" of each milestone (`docs/epics/E22-packaging-hosting.md`).
+
+#### SRV-Q43 — The licences in what a release passes on (E22 M1 T4; blocks the first release)
+
+**(1) A file under Apache-2.0 alone in the x86_64 programs.** The TLS library graviola holds one source file, the SHA-3 of its post-quantum key exchange (`sha3_keccak_f1600.rs`), under Apache-2.0 alone, which GPL version 2 does not go with (ADR-0009 point 3); its manifest does not say so. It is in the server's and the client's programs for x86_64, Linux and Windows; not in aarch64's. TLS here is only what these programs **dial**: peers' cards at `wss://`, a client's server; TLS served to players is the reverse proxy's.
+
+- **(a) Leave the post-quantum key exchange out** (*recommended*): X25519, P-256 and P-384 alone, three lines in the server's `peers.rs` and the client's `net.rs`. Tried on x86_64 Linux: the file's code is gone, the 22 peers' tests pass. The price: a connection recorded today could be read by a future quantum computer; no password crosses it (ADR-0019), a game does.
+- (b) Pass the programs on under GPL version 3, which our "or later" and the ported code's (VCMI, FFmpeg) allow: no technical change; ADR-0009 point 3 amended, GPL 3's text in the archives.
+- (c) Patch graviola with a portable SHA-3: a fork to maintain. (d) Ask its authors for a second licence: slow, and the text is OpenSSL's.
+
+*Built meanwhile:* the entry is `open` in `packaging/notices.toml`: trial archives are built, `--release` refuses.
+
+**(2) GCC's runtime (libgcc) in the Windows program.** Its exception lets us pass the program on under our terms and asks for no source. Read strictly, GPL version 2 section 3 still wants the source of "all modules it contains", and VCMI's and FFmpeg's code is not ours to except. (a) Leave it out of the release's source archive and name gcc.gnu.org, as is common practice (*recommended; built so*: `SOURCE.txt` names it). (b) Add GCC 13's source to the archive. Unverified: that the FSF's FAQ accepts the source beside the binary, or behind a clear link as the image has it; that is from memory (www.gnu.org is not reachable from the sandbox) and worth a look before the first image.
+
+#### SRV-Q44 — The rules around a release (E22 M3; before the first release)
+
+1. **Which releases get fixes?** (a) The newest only, and until 1.0 a fix may come in a release that ends the games in progress (*recommended*; `SECURITY.md`'s new sentence is ready in the epic, M3 "The user's steps"); (b) the last `0.x` too, for a while: a branch per release to keep.
+2. **Release immutability** (GitHub, Settings → General → Releases)? (a) On (*recommended*): a published release's files and tag can never be changed, also not by a stolen token; a mistake needs a new version. (b) Off. The workflow works either way.
+3. **Who approves changes to `.github/workflows/` and `packaging/`?** `master` takes a pull request without an approval (its ruleset asks for 0), and the agents' sessions merge as your account: a workflow merged there passes the check a download's user runs. (a) An approval by a code owner for these two folders (*recommended*); GitHub does not let anyone approve their own pull request, so the agents would need an account of their own, or you a bypass. (b) As it is, and you read these two folders' changes before each release.
+
+*Built meanwhile:* nothing depends on the answers.
+
+#### SRV-Q45 — E22 M1's checkpoint: a server from an archive
+
+Built, tried in the sandbox (Windows under Wine only) and on GitHub as the epic's M1 T5 says; the Windows start on your computer (M1 T6: unpack, `h3-server.exe example.toml`, Ctrl-C) belongs to it. Each point is built as the recommendation says:
+
+1. **What a stop does.** (a) SIGTERM (`systemctl stop`, `docker stop`) stops at once, every player told, the games kept for the next start; SIGINT (Ctrl-C) lets the running battles end first, a second signal stops at once; on Windows Ctrl-C drains, closing the window stops (*recommended*: a service manager sends one SIGTERM and kills after a while). (b) Both drain, as before.
+2. **`h3-server check`'s exit code 3** for "it starts, but a game would end", beside 0 and 1 (*recommended*: a script can stop an upgrade there), or 0 with the games named only.
+3. **The shipped `server.toml` lets players start whole games on map files of their own** (`[[host_rules]]`), the only way a download hosts a whole game, since no map can be shipped; on an uploaded file's risk see `docs/06-security.md`, "A host's map". (a) On (*recommended*; loopback until the operator changes the address); (b) there, commented out.
+4. **Four invented scenarios and a ladder** on the original's creatures (a field, a siege, two mirror battles; the numbers ours): as they are (*recommended*), or other battles you name.
+5. **The Linux service**: a fixed user `h3-server`, the program in `/opt/h3-server`, the data in `/var/lib/h3-server` (*recommended*), or systemd's dynamic user (the operator's commands could then not write beside it).
+6. **One static program for every Linux** costs about 1.3 times the processor time per command, up to 2.2 times for the session alone (`E22-log.md`, "M1 T1"). (a) Accept it (*recommended*: a core still carries about 2 600 commands a second); (b) about 60 lines of unsafe code of our own for the copies, most of the difference; (c) an allocator in C besides (a heavy dependency).
+7. **The ADR draft** `docs/lanes/server/adr-drafts/releases-and-engine-identity.md` (what a version number promises, which build may go on with whose games): accepted, it gets the next number.
+
+#### SRV-Q46 — E22 M2's checkpoint: backup, restore, upgrade
+
+The way of working is in the server's README ("Backup, restore, upgrade"): a backup is a plain directory taken while the server runs, as secret as the server; a restore fills an empty directory only; back to an older version only by the backup. Recommended: as built. One choice in it: **the manifest's SHA-256** is 70 lines of our own with the standard's test vectors, because "another crypto crate" is yours to accept. (a) Take `sha2` as a direct dependency at the next change of the lockfile (*recommended*: it is in the program already, through `ed25519-dalek`); (b) keep our own.
 
 ### AI lane (`AI-Q<n>`)
 
@@ -152,6 +190,16 @@ client's standard error (built); (b) the client's profile keeps the entry and sh
 (the client's own words) when the file does not delete, the original's for the comparisons;
 (c) (b) without the message. **Recommended (a)** (a failure is rare, and the next opening shows
 the truth; (b) adds a box of the client's own). Built as (a). Blocks nothing.
+
+#### CLT-Q190 — The names the player's client leaves on a machine (E22 M4; with Q2, before clients are published)
+
+Three names are built and *provisional*; the first two are hard to change after a release (a renamed folder strands settings, saves and account keys, a renamed scheme every link).
+
+1. **The links' scheme**, `h3` (`h3://…`, E21's and E28's links; one constant, `link::SCHEME`). It has a digit: `xdg-open` in its generic mode (a desktop it does not know) takes only letters in a scheme and refuses `h3://`; GNOME's own opener works (GLib tried), KDE's was not tried. Options: (a) decide it with the project's name (Q2), letters only (*recommended*); (b) `h3` for good; (c) `homm3`, which has the digit too.
+2. **The player's folder**, `homm3` (`%APPDATA%\homm3`, `~/.local/share/homm3`; `folder.rs`): the project's name, whatever Q2 makes of it (*recommended*), or a name for good now.
+3. **GOG's registry number**, 1207658787, by which the client finds GOG's installation on Windows: from GOG's shop, never seen on a machine. The Windows start (the epic, M4 T6) shows whether it is right; without it the default folders and the first start's question still work.
+
+*Built meanwhile:* the names above, in the package and its README; nothing is published. Blocks: publishing the clients (SRV-Q42's point 1), not the server's first release.
 
 ### Map client lane (`MCL-Q<n>`)
 
