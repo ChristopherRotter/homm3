@@ -504,7 +504,7 @@ animations' timing millisecond by millisecond against timelines of numbers. The 
 common uses and its traps: [`capture/README.md`](capture/README.md). Captures stay in the sandbox
 or `clients/out/` and are never committed (ADR-0009).
 
-## The player's program and its folders
+## The player's program, its folders and its package
 
 E22 M4. `h3-client` is what a player starts; the viewers `h3-view` and `h3-map-view` are tools for
 building it, though the rules below hold for all three.
@@ -548,6 +548,17 @@ handler with `xdg-mime`, or `HKEY_CURRENT_USER\Software\Classes\h3` with `reg.ex
 `open` takes exactly one argument, at most 2048 bytes of an address's characters, and shows
 nothing of one that breaks this (`docs/06-security.md`). It answers "not yet" until E21 M2 and E28 give links a
 meaning.
+
+**The package** (`packaging/client/`): `archive-client.sh <target>` packs
+`homm3-client-<version>-<target>`, a `.zip` for `x86_64-pc-windows-gnu`, a `.tar.gz` for
+`x86_64-unknown-linux-gnu`: `build-client.sh`'s program, the player's `README.txt`, `data/` (the
+tables, layouts, texts and packs above) and the licence's files. `test-archive.py` lists every file
+that may be in one, so nothing of the original or of a capture gets in, and `--run` starts a Linux
+one's program in an empty place. Linux's is built with `--container` (Ubuntu 20.04), so that glibc
+2.31 is enough; built on a newer system it asks for that one's. SDL is linked statically and loads
+X11, OpenGL and the sound as it runs; Wayland's desktops run it through Xwayland. Each archive has
+the linker's map compared with `packaging/notices.toml`: an SDL update needs its entry reviewed. The
+viewers stay out of the package.
 
 ## Asset policy
 

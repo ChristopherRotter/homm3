@@ -95,6 +95,10 @@ if [ "$coverage" = true ]; then
         --show-missing-lines --summary-only
 fi
 
+# What may be in the player's package (E22 M4, packaging/client/test-archive.py): the checks' tests.
+step "package"
+run 1 python3 -m unittest discover -s ../packaging/client/tests
+
 # The CI job's path filter must name every engine crate this workspace builds, in both of its
 # lists (push and pull_request), so that a change to one of them runs the job (E17 M0 T2). The
 # metadata goes through stdin: as an argument it outgrows the system's limit (E17 M1 T2).
