@@ -300,3 +300,20 @@ fn a_script_s_auto_line_is_fought_over_the_wire_under_the_server_s_limit() {
     );
     assert_eq!(online.host().news(), []);
 }
+
+#[test]
+fn a_battle_line_without_its_battle_is_an_error_not_a_wait() {
+    // E24 M8 T8a: Judgement Day's script had one attack more than its battle took (the engine's
+    // computer player had changed since): the line waited for a battle that cannot begin in the
+    // player's own turn. In another player's turn it waits, and ends as the game does.
+    use crate::script::{Run, parse};
+    let file = MapFile::with("auto-stale", &peasants("[[13, 20]]", 15), &[PEASANTS]);
+    let (mut online, _blue, _host) = uploaded_pair("auto-stale", &file.0, None);
+    let mut run = Run::start(&online);
+    let lines = parse("0 battle defend\n").unwrap();
+    let stale = run.step(&mut online, &lines[0]);
+    assert_eq!(
+        stale,
+        Err("line 1 (colour 0): no battle is held".to_owned())
+    );
+}

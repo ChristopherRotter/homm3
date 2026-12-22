@@ -219,9 +219,15 @@ impl Run {
             .ok_or_else(|| format!("line {k}: player {} is no human", player.index()))?;
         let at = |what: String| format!("line {k} (colour {colour}): {what}");
         // Over the wire a battle line waits for its battle to begin (E24 M8 T4b): another seat's
-        // command or the server's computer begins it.
+        // command or the server's computer begins it, never in the player's own turn, nor once the
+        // game is over (E24 M8 T8a: a line whose battle ended before it waited for ever, since a
+        // waiting seat keeps its connection).
         if line.step.battle() && self.seat.is_none() && hot.fighting().is_none() {
-            waited(hot, |hot| hot.fighting().is_some()).map_err(&at)?;
+            waited(hot, |hot| {
+                let own = hot.turn() == Some(player) || hot.owes(player);
+                hot.fighting().is_some() || own || hot.result().is_some()
+            })
+            .map_err(&at)?;
             held(hot, &mut self.seat, &mut self.played)?;
         }
         let played = &mut self.played;
