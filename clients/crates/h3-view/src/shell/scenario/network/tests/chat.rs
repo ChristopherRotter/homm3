@@ -208,3 +208,61 @@ fn the_chat_s_samples_have_their_files() {
         assert!(names.contains(&String::from(name)), "{name}");
     }
 }
+
+#[test]
+fn the_mouse_wheel_scrolls_the_lines_in_the_client_s_profile() {
+    const LINES: [i32; 2] = [560, 200];
+    let mut table = Table::two();
+    let s = table.screen(0);
+    // Nothing to scroll yet.
+    assert!(!s.wheel(LINES, 1).changed && !s.wheel(LINES, -1).changed);
+    for k in 0..12 {
+        s.said("Bob", &format!("line {k}"));
+    }
+    let shown = |s: &Scenario| {
+        let text = label(s, 179).unwrap();
+        let last = text.rsplit("line ").next().unwrap().to_string();
+        (text.lines().count(), last)
+    };
+    assert_eq!(shown(s), (8, String::from("11")));
+    // Three lines a notch, back to the oldest page (Bob's arrival first), forward to the newest.
+    assert!(s.wheel(LINES, 1).changed);
+    assert_eq!(shown(s), (8, String::from("8")));
+    assert!(s.wheel(LINES, 5).changed);
+    assert_eq!(shown(s), (8, String::from("6")));
+    assert!(!s.wheel(LINES, 1).changed);
+    // A new line does not take it along, as with the bar.
+    s.said("Bob", "line 12");
+    assert_eq!(shown(s), (8, String::from("6")));
+    // Over the bar as well, not elsewhere, under a box or with the chat hidden.
+    let bar = s.dialog.item(389).unwrap().area().unwrap();
+    let bar = [bar.0[0] + 4, bar.0[1] + 30];
+    assert!(s.wheel(bar, -1).changed);
+    assert_eq!(shown(s), (8, String::from("9")));
+    assert!(!s.wheel([100, 300], -1).changed && !s.wheel([560, 20], -1).changed);
+    s.right(LINES);
+    assert!(!s.wheel(LINES, -1).changed);
+    s.right_release();
+    click(s, CHAT);
+    assert!(!s.wheel(LINES, -1).changed);
+    click(s, CHAT);
+    // Held by the mouse, the bar is its own.
+    s.press(bar);
+    assert!(!s.wheel(LINES, 1).changed);
+    s.release();
+    assert!(s.wheel(LINES, -9).changed);
+    assert_eq!(shown(s), (8, String::from("12")));
+    assert!(
+        !crate::shell::menu::Front::Scenario(Box::new(s.clone()))
+            .wheel(LINES, -1)
+            .changed
+    );
+    // The original takes no wheel; another screen has no chat.
+    let mut table = Table::two_in(Bugs::Original);
+    let s = table.screen(0);
+    for _ in 0..12 {
+        s.said("Bob", "a line");
+    }
+    assert!(!s.wheel(LINES, 1).changed);
+    assert!(!base(maps(), Bugs::Fixed).wheel(LINES, 1).changed);
+}

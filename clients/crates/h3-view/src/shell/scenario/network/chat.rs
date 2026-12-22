@@ -13,7 +13,9 @@
 //!   (`scenario_chat_redraw` 0x58AE80: `chat_draw` with 8 lines and no expiry,
 //!   `chat_text_build` 0x553EE0), [`HELD`] held, the oldest dropped. **The bar** (336): a tick a
 //!   line held, its value the line shown last, which its callback (0x57C7D0) moves; a new line
-//!   takes it along when it was at the newest (`chat_add_line` 0x553840).
+//!   takes it along when it was at the newest (`chat_add_line` 0x553840). The mouse wheel over
+//!   both scrolls them too (E24 M8 T7e: the client's profile's convenience, [`NOTCH`] lines a
+//!   notch, no further back than the oldest page; the original takes no wheel).
 //! - **The edit** (180: `chat_edit_vtable`'s keys, its line `scenario_chat_line` 0x57CC00) has the
 //!   focus while the chat shows, so every key is its own but Tab (`chat_edit_base_key` 0x554240):
 //!   Enter sends the line (none empty) and empties it, Escape empties it, F1 to F8 send it to
@@ -45,6 +47,8 @@ pub const SWITCH: u16 = 131;
 pub const ROWS: i64 = 8;
 /// The lines the screen chat holds (`chat_construct` 0x5521C0: 20).
 pub const HELD: usize = 20;
+/// The lines a notch of the mouse wheel scrolls (*provisional*).
+const NOTCH: i32 = 3;
 /// The edit's room with its terminator (0x57B89C: 0x7F).
 pub const ROOM: usize = 127;
 /// What stands for a player's name in [`ChatTexts`]' lines.
@@ -291,14 +295,49 @@ impl Chat {
         }
     }
 
+    /// Whether `inside` (from the dialog's corner) is on the lines or their bar while they show.
+    pub fn lines_at(&self, inside: [i32; 2]) -> bool {
+        let look = &self.look.lines;
+        let on = |k: usize| (look.at[k]..look.at[k] + look.size[k]).contains(&inside[k]);
+        self.shown && ((on(0) && on(1)) || self.bar.contains(inside))
+    }
+
+    /// The mouse wheel turned by `notches` (back to the older lines above 0): whether the lines
+    /// scrolled.
+    pub fn wheel(&mut self, notches: i32, font: Option<&Font>, bugs: Bugs) -> bool {
+        // The oldest page's last line: from the first on, as many as fit.
+        let mut room = ROWS;
+        let fits = |line: &&String| {
+            room -= self.rows(line, font, bugs);
+            room >= 0
+        };
+        let page = self.lines.iter().take_while(fits).count();
+        let least = page.saturating_sub(1).min(self.end);
+        let last = self.lines.len().saturating_sub(1);
+        let by = usize::try_from(notches.saturating_mul(NOTCH).unsigned_abs()).unwrap_or(0);
+        let before = self.end;
+        self.end = if notches > 0 {
+            before.saturating_sub(by).max(least)
+        } else {
+            before.saturating_add(by).min(last)
+        };
+        self.set_bar();
+        self.end != before
+    }
+
+    /// The rows `line` wraps to in `font` (none: one).
+    fn rows(&self, line: &str, font: Option<&Font>, bugs: Bugs) -> i64 {
+        let width = i64::from(self.look.lines.size[0]);
+        font.map_or(1, |f| line_count(f, &encode_1252(line).0, width, bugs))
+    }
+
     /// The text of the lines shown (`chat_text_build` 0x553EE0): from the line shown last back,
     /// those whose wrapped lines in `font` (none: each one) sum to [`ROWS`] at most.
     fn text(&self, font: Option<&Font>, bugs: Bugs) -> String {
-        let width = i64::from(self.look.lines.size[0]);
         let mut room = ROWS;
         let back = self.lines.iter().take(self.end + 1).rev();
         let fits = |line: &&String| {
-            room -= font.map_or(1, |f| line_count(f, &encode_1252(line).0, width, bugs));
+            room -= self.rows(line, font, bugs);
             room >= 0
         };
         let mut shown: Vec<&str> = back.take_while(fits).map(String::as_str).collect();

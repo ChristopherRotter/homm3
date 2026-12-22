@@ -44,12 +44,12 @@ fn a_guest_waits_for_the_host_s_list_then_sees_its_map() {
     setup.listed = true;
     setup.selection = Some(1);
     setup.panel = Panel::None;
-    s.set_up(Cause::Changed, setup.clone(), true);
+    s.set_up(Cause::Changed, setup.clone(), Vec::new());
     assert_eq!(label(&s, NAME).as_deref(), Some(list[1].name.as_str()));
     assert_eq!(s.entry().unwrap().heroes, list[1].heroes);
     // A selection past the list (never the server's): none.
     setup.selection = Some(9);
-    s.set_up(Cause::Changed, setup, true);
+    s.set_up(Cause::Changed, setup, Vec::new());
     assert_eq!(s.entry(), None);
     // A shorter list again: the entries past it gone.
     s.listing(0, list[..1].to_vec(), true);
@@ -102,7 +102,7 @@ fn a_guest_presses_only_what_is_its_own() {
 }
 
 #[test]
-fn a_guest_s_own_town_hero_and_bonus_show_once_the_server_says_so() {
+fn a_guest_s_own_town_hero_and_bonus_show_at_once_and_go_to_the_others() {
     let mut table = with_options();
     let s = table.screen(1);
     let town = |s: &Scenario| {
@@ -121,7 +121,8 @@ fn a_guest_s_own_town_hero_and_bonus_show_once_the_server_says_so() {
     };
     let did = click(s, advanced::TOWN_RIGHT + 1);
     assert!(did.changed && did.sample);
-    assert_eq!(town(s), ["Random"]);
+    assert_eq!(town(s), ["town 0"]);
+    assert_eq!(town(table.screen(0)), ["Random"]);
     table.pass();
     assert_eq!(table.asked, [(1, Ask::Set(1, Change::Town(Some(0))))]);
     assert_eq!(town(table.screen(1)), ["town 0"]);
@@ -141,24 +142,6 @@ fn a_guest_s_own_town_hero_and_bonus_show_once_the_server_says_so() {
     assert_eq!(table.asked, changes.map(|c| (1, Ask::Set(1, c))));
     let record = table.setup.slots[1].as_ref().unwrap().record;
     assert_eq!((record.hero, record.bonus), (Some(1), Bonus::Resource));
-    // Another's answer in between leaves the asked one reckoned with; its own settles it.
-    let s = table.screen(1);
-    click(s, advanced::HERO_RIGHT + 1);
-    click(s, advanced::HERO_RIGHT + 1);
-    assert_eq!(s.take_asks().len(), 2);
-    let mut setup = table.view(1);
-    setup.difficulty = 4;
-    let s = table.screen(1);
-    s.set_up(Cause::Changed, setup, false);
-    assert_eq!(s.network.as_ref().unwrap().pending.len(), 2);
-    let mut setup = table.view(1);
-    setup.slots[1].as_mut().unwrap().record.hero = Some(2);
-    let s = table.screen(1);
-    s.set_up(Cause::Changed, setup, false);
-    assert_eq!(s.network.as_ref().unwrap().pending.len(), 1);
-    // Refused: as the setup says.
-    s.not_taken();
-    assert!(s.network.as_ref().unwrap().pending.is_empty());
 }
 
 #[test]
@@ -253,7 +236,7 @@ fn the_rows_follow_another_map_under_the_open_options() {
     assert_eq!(label(s, 348).as_deref(), Some("Computer"));
     s.listing(0, list, true);
     s.offered(lone.heroes);
-    s.set_up(Cause::Changed, setup, true);
+    s.set_up(Cause::Changed, setup, Vec::new());
     assert_eq!(s.entry().unwrap().name, "Two");
     assert_eq!(label(s, 348), None);
 }

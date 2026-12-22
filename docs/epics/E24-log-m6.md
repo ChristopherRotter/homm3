@@ -2448,8 +2448,9 @@ builder's merge on `map-client/e24-m6-closure` (T6f, T6h, T7, `-t8` and `master`
   step; two models' tests that pinned the old popup rule corrected.
 @LOG@
 - **Sounds:** none new (`exe.py sounds --check`: 156 sites, no `missing` row of M6's).
-- **Left:** the rest of the review list (the epic, "Review lists") read with the user, M6's archive and
-  the README's row (a `shared/` pull request).
+- **Left:** the rest of the review list (the epic, "Review lists") read with the user, its known
+  differences built or stubbed (the user's rule of the same day, `docs/08-work-process.md`, "Faithful to
+  the original"), M6's archive and the README's row (a `shared/` pull request).
 
 ### M6 T8's hand test — the kit `m6a` (2026-12-22, 17:18 to 17:35)
 

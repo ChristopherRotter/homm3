@@ -452,6 +452,9 @@ pub enum Event {
     /// The pointer moved, in the frame's pixels (outside the frame too); `None`: it left the
     /// window.
     Pointer(Option<(i32, i32)>),
+    /// The mouse wheel turned by whole notches, away from the user above 0 (E24 M8 T7e; the pointer
+    /// where its last event left it).
+    Wheel(i32),
     /// The window needs the frame again (exposed, resized, its scale changed).
     Redraw,
 }
@@ -1024,6 +1027,10 @@ impl Window {
                     let (x, y) = (ev.motion.x.floor(), ev.motion.y.floor());
                     #[allow(clippy::cast_possible_truncation)]
                     Some(Event::Pointer(Some((x as i32, y as i32))))
+                }
+                SDL_EVENT_MOUSE_WHEEL => {
+                    let notches = ev.wheel.integer_y;
+                    (notches != 0).then_some(Event::Wheel(notches))
                 }
                 SDL_EVENT_WINDOW_MOUSE_LEAVE => Some(Event::Pointer(None)),
                 SDL_EVENT_WINDOW_FOCUS_LOST | SDL_EVENT_WINDOW_FOCUS_GAINED => {
