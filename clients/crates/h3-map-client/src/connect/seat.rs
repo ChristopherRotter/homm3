@@ -279,9 +279,7 @@ impl Taken {
 /// As [`super::session`]'s up to the seat.
 pub fn dialed(options: &Options, lines: &mut Vec<String>) -> Result<Taken, String> {
     let (mut remote, setup) = taken(options, lines)?;
-    remote.plan_drop(options.drop);
-    remote.plan_loss(options.lose);
-    remote.plan_quick_combat(options.quick_combat);
+    options.plan(&mut remote);
     let mut shown = Shown::named(remote.game(), &options.address);
     if let Some(map) = options.map() {
         shown.title = map.to_owned();

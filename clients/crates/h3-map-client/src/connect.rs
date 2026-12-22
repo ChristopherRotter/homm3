@@ -143,6 +143,16 @@ pub struct Options {
 }
 
 impl Options {
+    /// What the options plan for the seat's connection, each once, in a window as without one: its
+    /// drop (E24 M8 T4c) and the one inside a battle (T8a), its connection closed under it (T8a),
+    /// the machine's Quick Combat turned on at its day (T6c).
+    const fn plan(&self, remote: &mut Remote) {
+        remote.plan_drop(self.drop);
+        remote.plan_battle_drop(self.drop_battle);
+        remote.plan_loss(self.lose);
+        remote.plan_quick_combat(self.quick_combat);
+    }
+
     /// Parses `<ws://… | wss://…> (--upload <map.h3m> --rules <id> | --offer <id> | --game <id>)
     /// --player <index> [--computer <index>]… [--token <t>], or through a game in setup (E24 M8
     /// T7b3) (--host <name> --map <map.h3m> [--rules <id>] [--colour <c>] [--difficulty <d>]
@@ -410,17 +420,11 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         let own = |line: &script::Line| line.step.player() == own;
         all.into_iter().filter(own).collect::<Vec<_>>()
     });
-    // The drop (E24 M8 T4c; the window's since T5c2), once.
-    remote.plan_drop(options.drop);
-    remote.plan_battle_drop(options.drop_battle);
-    // Its connection closed under it (E24 M8 T8a), once; without a window nobody ends a wait for
-    // a server that does not come back.
-    remote.plan_loss(options.lose);
+    options.plan(&mut remote);
+    // Without a window nobody ends a wait for a server that does not come back.
     if options.window.is_none() {
         remote.unattended();
     }
-    // The machine's Quick Combat turned on at its day (E24 M8 T6c), as the drop's moment.
-    remote.plan_quick_combat(options.quick_combat);
     let token = remote.token().map(str::to_owned);
     if let Some(token) = &token {
         lines.push(format!("the seat's token: {token}"));
