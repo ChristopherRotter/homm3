@@ -1917,6 +1917,13 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   (492 s), `begin.online.window.sh --search --slow` twice (159 s each). Both had stopped on one fault
   of the program: a map's event's box at a waiting seat's turn closed by itself (design-m8 §8.51,
   R4-5; a test in `timeline/tests/waiting.rs`); the exit's lines also awaited another map's boxes.
+- **The final runs on the merged tree** (`a7d6dfd09`: the closing docs' branch, `master` with E22; CI's
+  Clients green): `end.online.sh` (3 s), `leave` (64 s), `end` (59 s), `begin` (list 145 s, slow Search
+  166 s), `exit` (488 s) and `judgement-day.online.window.sh` (108 s) end 0.
+  **`rejoin.online.window.sh` ends 1, twice alike:** Red's planned drop (`--drop-battle 1`) is never made
+  in its window; the rest of its expectations hold (the server's restart inside the battle, both views
+  opened again, the records). The same flag drops headless (`end.online.sh`'s game) and in
+  `play/tests/rejoin.rs`. Last passed on 63b55fe7e (T8a); the cause is not found.
 - **Left:** `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 and Q174 wait for
   the user.
 
