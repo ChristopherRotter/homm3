@@ -75,7 +75,7 @@ fn clock(frame: &str) -> Option<GameClock> {
 /// The last clock `player` was told in `frames`.
 fn last(frames: &[GameOutbound], player: PlayerId) -> Option<GameClock> {
     let told = frames.iter().filter(|o| o.to == player);
-    told.filter_map(|o| clock(&o.frame)).last()
+    told.filter_map(|o| clock(&o.frame)).next_back()
 }
 
 /// The last clock of `player`'s record.

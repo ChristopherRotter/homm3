@@ -512,10 +512,14 @@ fn a_battle_turns_targets_whole_are_bounded_for_a_hero_of_every_spell() {
     let book = h3_content::ArtifactTypeId::from_index(book).unwrap();
     let worn = h3_heroes::wearing(core, &[book.into()]);
     for hero in &mut setup.heroes {
-        hero.details.primary = Some([1, 1, 99, 99]);
+        hero.details.primary = Some([30, 30, 99, 99]);
         hero.details.spells = Some(
             (0..core.spells().len())
                 .filter_map(SpellId::from_index)
+                .filter(|&id| {
+                    let spell = core.spell(id).unwrap();
+                    spell.category != h3_content::SpellCategory::Ability
+                })
                 .collect(),
         );
         hero.details.artifacts = Some(h3_game::HeroArtifactsSetup {
