@@ -18,13 +18,15 @@ use std::collections::BTreeMap;
 use h3_content::Ruleset;
 use h3_rmg::{
     BalanceMeasure, BalanceObjective, Fairness, GenerateError, GeneratedMap, LabAims, LabCell,
-    LabHeld, LabInput, LabMap, LabPainted, LabPartition, LabSite, LabStage, RmgRuleset, StepState,
-    Trace, Travels, ZoneGenerator, generate,
+    LabHeld, LabInput, LabMap, LabPainted, LabPartition, LabSite, LabStage, NEVER, RmgRuleset,
+    StepState, Trace, Travels, ZoneGenerator, generate,
 };
 
 use crate::borders::Style;
+use crate::canvas::Canvas;
 use crate::cases::{Case, mix, shared_out};
 use crate::judge::{self, Judge, Judged};
+use crate::picture::{self, Picture};
 use crate::score::ORDINARY;
 use crate::{Lab, Laid, ORIGINAL_MS, PAIRS_PER_MS, Variant, name};
 
@@ -391,7 +393,8 @@ fn make(
     case: &Case,
     way: Way,
     judge: Option<&Judge>,
-) -> Result<Made, String> {
+    pictures: bool,
+) -> Result<(Made, Vec<Picture>), String> {
     let mut made = map.map();
     let fairness = Fairness::default();
     let from = seed(case, 3, 999);
@@ -418,12 +421,71 @@ fn make(
     }
     .map_err(|e| e.to_string())?;
     let travels = Travels::new(made.map(), &Fairness::default().pace);
-    Ok(Made {
+    let drawn = pictures.then(|| {
+        let canvas = Canvas::generated(made.map());
+        let scale = if canvas.side > 100 { 5 } else { 7 };
+        [
+            picture::draw(&canvas, scale),
+            firsts(&canvas, &travels, scale),
+        ]
+    });
+    let out = Made {
         judged: judge.map(|j| j.judge(case, made.map())),
         balance: Balance::of(made.map()),
         otherwise: by_armies(made.map(), &ARMIES),
         held: made.held(&travels),
-    })
+    };
+    Ok((out, drawn.into_iter().flatten().collect()))
+}
+
+/// Which start stands on a cell first: its colour, nearly white where another is there within a
+/// day, black where none ever is; the mines and treasures dots, the starts squares.
+fn firsts(canvas: &Canvas, travels: &Travels, scale: usize) -> Picture {
+    // The picture's colours: blue, orange, teal, purple, yellow, red, green, pink.
+    const OF: [u8; 8] = [8, 26, 27, 22, 23, 25, 2, 28];
+    const NEVER_THERE: u8 = 19;
+    const CONTESTED: u8 = 3;
+    const DOT: u8 = 29;
+    let day = Fairness::default().pace.days(1);
+    let (side, levels) = (canvas.side as usize, canvas.levels as usize);
+    let gap = 6;
+    let width = levels * (side * scale + gap) - gap;
+    let mut pixels = vec![30; width * side * scale];
+    let mut fill = |cell: usize, inset: usize, colour: u8| {
+        let (z, y, x) = (cell / (side * side), cell / side % side, cell % side);
+        let left = z * (side * scale + gap) + x * scale;
+        for v in inset..scale - inset {
+            let at = (y * scale + v) * width + left;
+            pixels[at + inset..at + scale - inset].fill(colour);
+        }
+    };
+    for cell in 0..side * side * levels {
+        let mut times: Vec<(u32, usize)> = (travels.times.iter().enumerate())
+            .map(|(s, t)| (t[cell], s))
+            .collect();
+        times.sort_unstable();
+        fill(
+            cell,
+            0,
+            match times[..] {
+                [(NEVER, _), ..] | [] => NEVER_THERE,
+                [(a, _), (b, _), ..] if b.saturating_sub(a) <= day => CONTESTED,
+                [(_, s), ..] => OF[s % OF.len()],
+            },
+        );
+    }
+    for site in &travels.sites {
+        fill(site.cell, scale / 3, DOT);
+    }
+    for start in &travels.starts {
+        fill(start.cell, 0, 25);
+        fill(start.cell, 1, 9);
+    }
+    Picture {
+        width,
+        height: side * scale,
+        pixels,
+    }
 }
 
 impl Made {
@@ -607,6 +669,7 @@ fn ways(
     how: (Variant, Style),
     plan: crate::Plan,
     ways: &[(String, Way)],
+    pictures: Option<&str>,
 ) {
     let original = (Variant::Original, Style::default());
     let out = shared_out(cases, |(k, case)| {
@@ -615,7 +678,7 @@ fn ways(
             painted(core, part, case, variant, plan, |map| {
                 let one = |w: &(String, Way)| {
                     let mine = !matches!(w.1, Way::Original) == ours;
-                    mine.then(|| make(map, case, w.1, plan.judge))
+                    mine.then(|| make(map, case, w.1, plan.judge, pictures.is_some()))
                 };
                 ways.iter().map(one).collect::<Vec<_>>()
             })
@@ -623,6 +686,7 @@ fn ways(
         let of = |ours: bool| made(ours).map_err(|e| eprintln!("{k}\trefused: {e}")).ok();
         let (first, second) = (of(true), of(false));
         let mut row = Vec::new();
+        let mut drawn = Vec::new();
         let none = || ways.iter().map(|_| None).collect::<Vec<_>>();
         let both = first
             .unwrap_or_else(none)
@@ -633,8 +697,9 @@ fn ways(
                 eprintln!("{k}\t{}\t{name}\t{what}", crate::name(part, case));
             };
             row.push(match a.or(b) {
-                Some(Ok(m)) => {
+                Some(Ok((m, pictures))) => {
                     line(&m.line());
+                    drawn.extend(pictures);
                     Some(m)
                 }
                 Some(Err(e)) => {
@@ -644,18 +709,24 @@ fn ways(
                 None => None,
             });
         }
+        if let Some(dir) = pictures {
+            let to = format!("{dir}/{k}.png");
+            if let Err(e) = picture::sheet(&drawn, 2).save(&to) {
+                eprintln!("{to}: {e}");
+            }
+        }
         (*k, *case, row)
     });
     print_ways(ways, &out);
 }
 
 pub fn report(
-    core: &Ruleset,
-    part: &RmgRuleset,
+    (core, part): (&Ruleset, &RmgRuleset),
     cases: &[(usize, Case)],
     variants: &[(String, (Variant, Style))],
     plan: crate::Plan,
     what: &Plan,
+    pictures: Option<&str>,
 ) {
     for (variant, how) in variants {
         println!("\n{variant}");
@@ -666,7 +737,7 @@ pub fn report(
                 continue;
             }
             Plan::Ways(all) => {
-                ways((core, part), cases, *how, plan, all);
+                ways((core, part), cases, *how, plan, all, pictures);
                 continue;
             }
         };

@@ -70,6 +70,8 @@ mod model;
 mod objects;
 mod options;
 mod outline;
+#[path = "../look/picture.rs"]
+mod picture;
 mod port;
 mod power;
 #[path = "../look/record.rs"]
@@ -862,6 +864,7 @@ struct Args {
     integer: bool,
     integer_moves: Option<u32>,
     objects: Option<objects::Plan>,
+    pictures: Option<String>,
 }
 
 fn args() -> Option<Args> {
@@ -896,6 +899,7 @@ fn args() -> Option<Args> {
         integer: false,
         integer_moves: None,
         objects: None,
+        pictures: None,
     };
     let (mut dir, mut case) = (None, None);
     let mut args = std::env::args().skip(1);
@@ -934,6 +938,7 @@ fn args() -> Option<Args> {
         }
         let value = args.next()?;
         match arg.as_str() {
+            "--pictures" => out.pictures = Some(value),
             "--objects" => out.objects = Some(objects::Plan::new(&value)?),
             "--seeds" => out.seeds = value.parse().ok()?,
             "--players" => out.players = Some(value.parse().ok().filter(|p| (2..=8).contains(p))?),
@@ -1089,7 +1094,9 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     if let Some(objects) = &args.objects {
-        objects::report(&core, &part, &taken, &args.variants, args.plan, objects);
+        let pictures = args.pictures.as_deref();
+        let all = (&core, &part);
+        objects::report(all, &taken, &args.variants, args.plan, objects, pictures);
         return ExitCode::SUCCESS;
     }
     if let Some(moves) = args.integer_moves {
