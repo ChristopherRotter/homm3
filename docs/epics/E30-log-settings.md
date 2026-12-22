@@ -185,6 +185,8 @@
 - **Traps:**
   - Nine maps a size are too few for five per cent of room: S with one level and 2.0 million
     pairs stood at 1.9 by seeds 1 to 3 and at 2.1 on the next 36 maps.
+  - A test of several tries must set them: with the default's one the bounds' test still passed, but chose
+    among nothing.
   - `h3 rmg bench` ends at the first seed the generator refuses, for example one whose template has fewer
     starts than the players drawn; the budget's tool passes such seeds over.
 - **The census** (exit (c)), the default preset on every one of the baseline's 4 736 two-player cases (`cargo run
