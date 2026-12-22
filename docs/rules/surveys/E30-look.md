@@ -4,7 +4,8 @@ A measure for E30's phase 2 (E30 T4a, 2026-12-21; increment 4's first question):
 how far a finished map is from what the original's generator makes, so that an optimiser of obstacles
 (increment 5) and objects (increment 6) cannot buy balance with ugliness. Measured on the port alone
 (E14, equal to the original map for map), so nothing here needs the original data. The code is
-`h3-pack-rmg`'s example `look` (floats, threads; nothing of it in play). Decimal points.
+`h3-pack-rmg`'s example `look` (floats, threads; nothing of it in play); play's own short form is
+section 10's. Decimal points.
 
 ## 0. How it was made
 
@@ -26,7 +27,9 @@ $look measure --out isles.txt --again 3 --every 6 --water islands --ways origina
 $look report ref.txt scale.txt test.txt seas.txt          # section 8
 $look seas ref.txt scale.txt seas.txt isles.txt           # section 8
 $look table ref.txt scale.txt                             # section 3's quantiles, every group
-$look same --out - ; $look cost --out - --every 20        # sections 9 and 10
+$look same --out - ; $look cost --out - --every 20        # sections 9 and 12
+$look quantiles ref.txt scale.txt packs/sod/rmg-look.toml # section 10's table
+$look verdicts ref.txt scale.txt test.txt final.txt       # section 10
 ```
 
 `base:faithful`, the SoD format, the baseline's cases (`E30-baseline.md`: every template × size ×
@@ -365,23 +368,53 @@ file does not hold (`$look same --out -`, 16 maps). What is still to decide and 
 
 No map file was available here: only the round trip is tested.
 
-## 10. The form for `h3-rmg`
+## 10. The form in `h3-rmg`
 
-Proposed for increments 5 and 6, in integers throughout; nothing of it is built:
+Built in E30 T4d (`crates/h3-rmg/src/look.rs`, RMG-AIM-040 to -049; its record: `docs/epics/E30-log-guise.md`),
+a short form of its own, in integers throughout:
 
-- **The statistics** as counts and shares in ten-thousandths; largest squares, distances, thinning
-  and components are integer already. The bend needs one integer root a stretch.
-- **A table in the packs** (`rmg/look.toml` or a binary beside it): per group, level and statistic seven
-  quantiles, per statistic its limit; per group the scale's median and way. With one underground group
-  for all, about 24 × 123 + 109 rows of 7 numbers, 21 000 in all.
-- **The place** in thousandths of a deviation by linear steps between the quantiles; **the short form**
-  is then a few maxima and means. **The long form** adds the symmetric matrices, about 20 000 numbers in
-  16.16 fixed point, sums in `i64`, and an integer root per family.
-- **The cost:** all statistics take 7 to 9 % of the generation's time (`$look cost`), so a whole measure
-  a candidate is too dear for a search, one a finished try is not. A search needs a few statistics it
-  can update by the cell: density, sides, thickness 2, the 3 × 3 patterns.
+- **25 statistics** in six families, version 1 (`LookStatistic`): nine of the walls (density, pockets, the
+  open squares of 2, 3 and 7 cells, the greatest one, the least dense window and the least and the most
+  broken one), three of the borders (the zones' teeth, the lands' turns and teeth), three of the
+  obstacles (their number, the one-celled ones' cells, two of one picture), two of the objects (against a
+  wall, guards alone), four of the roads (cells, ends, bends, a goal's way there) and four of the sea
+  (share, the coast's teeth and long straight runs, the rim). No pattern histograms, no thinning, no
+  square root: an outline's course is counted corner by corner.
+- **Why so few:** they were left when statistics were taken away one by one as long as the damages were
+  found no worse. All 232 columns together find 61 % of the damaged maps, these 25 (48 columns with the
+  underground's) 76 %: a statistic that says nothing only adds chance to the farthest few.
+- **The table** (`packs/sod/rmg-look.toml`, 813 lines, 21 kB, `$look quantiles`): seven quantiles a
+  statistic and group, on the surface by size and water, underground by size alone: 748 rows instead of
+  1 668, and 5 of 644 verdicts differ.
+- **The score** as section 4's short form, on it: 0 to 10 000, 1 000 what one in twenty is beyond.
 
-What is recommended of these is in section 12.
+Both short forms, each at 1 000 (`$look verdicts`; the damages of section 5, 161 maps a way, fresh seeds):
+
+| maps | in integers | in floats | AUC, integers | AUC, floats |
+|---|---:|---:|---:|---:|
+| the original, 644 held out | 5.1 % | 5.0 % | | |
+| the original, 592 for two players, fresh | 6.8 % | 5.2 % | 0.50 | 0.51 |
+| walls thinned, 0.1 / 0.25 / 0.5 | 17 / 45 / 88 % | 7 / 39 / 77 % | 0.65 / 0.85 / 0.97 | 0.66 / 0.83 / 0.95 |
+| walls thickened, 0.15 / 0.3 / 0.6 | 57 / 77 / 95 % | 22 / 42 / 78 % | 0.87 / 0.93 / 0.99 | 0.81 / 0.88 / 0.96 |
+| noise, 0.1 / 0.25 | 70 / 98 % | 50 / 93 % | 0.92 / 0.99 | 0.90 / 0.98 |
+| blobs, 0.25 / 0.5 | 73 / 93 % | 56 / 81 % | 0.89 / 0.98 | 0.86 / 0.96 |
+| objects moved, 0.1 / 0.25 / 0.5 | 19 / 58 / 80 % | 7 / 19 / 50 % | 0.66 / 0.88 / 0.96 | 0.62 / 0.79 / 0.91 |
+| roads removed, 0.25 / 0.5 / 1 | 66 / 96 / 100 % | 43 / 89 / 63 % | 0.92 / 0.99 / 0.98 | 0.88 / 0.98 / 0.93 |
+| borders straightened, 1 / 2 / 4 | 40 / 47 / 49 % | 16 / 23 / 29 % | 0.79 / 0.81 / 0.81 | 0.72 / 0.75 / 0.79 |
+| one obstacle kind, 0.25 | 100 % | 97 % | 1.00 | 0.98 |
+| obstacles' pictures mixed | 8 % | 6 % | 0.54 | 0.59 |
+
+- **They are two measures:** their scores' rank correlation is 0.6 on originals (where nothing but chance
+  ranks), 0.8 to 0.9 on most damages; of the originals 33 of 644 are above 1 000 in one form alone. The
+  form in integers is not a rounding of the other: it finds more of nearly every damage that the other
+  does not find in full. By the AUC the floats keep the zones' sizes at 0.3 and 0.6 (0.81 and 0.67 for
+  0.75 and 0.63) and the walls thinned by a tenth; the obstacles' pictures neither sees.
+- **The false alarms** on all fresh originals so far: 86 of 1 397, 6.2 %, a little more than the 5 % the
+  scale was set to.
+- **The rim** changes next to nothing today (a trial outside the repository: 76.1 % of the damaged maps
+  with it, 76.2 % without; of 592 custom maps 7.8 and 8.4 %). It stays as the one statistic that knows the fault it was asked for (a custom sea along the
+  map's edge, section 8), which the dry maps' rule has removed.
+- **The cost:** a measure and its score take 0.4 to 0.9 % of a custom map's run in instructions.
 
 ## 11. Limits
 
@@ -401,6 +434,10 @@ What is recommended of these is in section 12.
   clusters of one class are weak, and the pictures here do not show kinds.
 
 ## 12. For increment 4's refinement
+
+*Decided on 2026-12-22: the original generator's look, 1 000 as a limit and never an aim, no one-sided
+statistics, two kinds of maps with normal water. Section 10 is what was built of it. What follows is the
+proposal as it stood.*
 
 **Proposed:**
 

@@ -110,6 +110,28 @@ fn a_player_without_a_start_on_every_map_is_an_error() {
 }
 
 // covers: RMG-AIM-029
+/// AB's 2SM2i(2) puts a third player on a position no zone has (RMG-QUIRK-24), so no attempt could
+/// give it a start: the error comes at once. For two players every zone is there.
+#[test]
+fn a_player_no_zone_seats_is_an_error_before_any_attempt() {
+    let packs = original("base:faithful");
+    let mut templates = packs.1.templates().iter();
+    let index = templates.position(|t| t.name == "2SM2i(2)").unwrap();
+    let run = |players| {
+        let mut s = attempts(4, settings(&choices(MapSize::Small, players, 0)));
+        if let Generator::Objective(o) = &mut s.generator {
+            o.template = Some(u16::try_from(index).unwrap());
+        }
+        traced(packs, &s, 0, None)
+    };
+    let (map, trace) = run(3);
+    assert_eq!(map, Err(GenerateError::NoStart { players: 1 }));
+    assert_eq!((trace.earlier.len(), &trace.after[..]), (0, &[0][..]));
+    let (map, _) = run(2);
+    assert_eq!(map.unwrap().finished.unwrap().attempt, 0);
+}
+
+// covers: RMG-AIM-029
 /// A start zone its town finds room in on some maps alone: the first map with it is kept, the ones
 /// before it are thrown away.
 #[test]

@@ -114,10 +114,7 @@ fn a_map_without_a_start_is_made_again() {
 fn without_a_map_to_keep_the_first_error_is_the_runs() {
     let short = a_map(None);
     let none = GenerateError::NoStart { players: 1 };
-    assert_eq!(
-        none.to_string(),
-        "no start for 1 of the players on any map made"
-    );
+    assert_eq!(none.to_string(), "no start for 1 of the players on any map");
     let all = [
         Ok(short.clone()),
         Err(failed(PartitionFault::Limit)),
