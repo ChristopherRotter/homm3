@@ -8,6 +8,32 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
+- 2026-12-22 (the ai lane, E31 T7c6, `cross-lane` with the user's consent, AI-Q99 and its addition of the
+  same day; **changed in your paths, for your review; nothing to do**): a player's world costs a third
+  to a sixth of what it did (`E31-log.md` T7c6). No world, hash value, encoding or version changed.
+  - **`h3-game`'s `state/world.rs`, `state/world/grail.rs`:** `GameState::world` no longer builds the
+    observation; it asks the functions that build its parts (`views_of`, `garrison_views`,
+    `quick_view`, `tavern::views`, `decision` while a market is open). So a fact a player is shown that
+    `observe` alone adds does not reach the world: put it into the part's own function, or into the
+    world too.
+  - **`h3-adventure`'s `state/world.rs`:** `Sight` keeps, beside each plane, the anchors whose window holds
+    a tile seen and those whose window is all seen, so one bit answers for most objects; the world's tiles,
+    objects and terrain shares are filled in runs (`put_all`, `finish_world`: what `StaticMap::put` and
+    `finish` come to mark has its line there as well). New and public: `AdventureState::ground_known(viewer)`,
+    whether a player knows a tile's ground (ADV-FOG-004, -005).
+  - **`state/world/contents.rs`:** a kept object is built field by field, not from a copy, so nothing hidden is
+    ever copied; the open offer's object is looked up once a world.
+  - **`state.rs`:** `StaticMap`'s private `hash` is an `Option<u64>`. A game's build stores it as before; a
+    player's world leaves it out and `StaticMap::content_hash()`, no longer a `const fn`, computes it
+    when asked. If a field that changes after the build ever goes into `StaticMap`'s `hash_into`, a
+    world's hash would read it at the time of asking.
+  - **Two tests, from the batch's merges with your T37 to T45** (2026-12-22): `h3-map`'s `tests/play.rs`
+    reads the points of a hero that a battle decided in its command may have ended as 0; `h3-game`'s
+    `tests/battles.rs` tests that a computer's split army stands loose (CPU-ANS-012, GAM-BAT-001).
+  - **Coming** (T7d13, AI-Q102, with the user's consent): `SearchAsks::teleporter_closed` and its line in
+    `Search::teleport`, none by default, so that a computer's search leaves out a gate its hero came
+    back through. A note of its own when it is merged.
+
 - 2026-12-22 (the ai lane, E31 T7c2, T7c3, T7d1 and T7d3 to T7d8, `cross-lane`: the fight factors,
   the quick battle with its fix and the split with the user's consent, AI-Q96; the world's guesses
   (T7c2, T7c3), the selected hero in the search (T7d3) and the market window (T7d1): with the user's
