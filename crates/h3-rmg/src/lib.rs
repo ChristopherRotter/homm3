@@ -93,6 +93,8 @@ mod treasures;
 mod triangulation;
 mod tries;
 
+#[cfg(feature = "lab")]
+pub use balance::Crossing;
 pub use balance::{
     BalanceMeasure, BalanceObjective, Fairness, NEVER, Pace, Prize, Site, Start, StartMeasure,
     TravelFrame, Travels,

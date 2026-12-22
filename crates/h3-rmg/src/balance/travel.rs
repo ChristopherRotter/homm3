@@ -366,6 +366,30 @@ impl<'a> Land<'a> {
         Some((to, price))
     }
 
+    /// Where the step in the direction `k` leads a hero who stands on the cell `at` at `time`, and when
+    /// the hero stands there; none where no hero may.
+    fn arrive(&self, at: usize, k: usize, time: u32, home: u32) -> Option<(usize, u32)> {
+        let (to, price) = self.step(at, k, home)?;
+        let (from, into) = (self.marks[at], self.marks[to]);
+        if into & WALK == 0 {
+            return None;
+        }
+        let steps = if into & TWICE != 0 {
+            self.pace.pickup
+        } else {
+            1
+        };
+        let mut came = time.saturating_add(price.saturating_mul(steps));
+        if (from ^ into) & SEA != 0 {
+            // A boat lands on a free shore; none is boarded but a shipyard's.
+            if into & (SEA | HELD) != 0 {
+                return None;
+            }
+            came = self.pace.morning(came);
+        }
+        Some((to, came.max(self.opens[to])))
+    }
+
     /// The flood from `start` for heroes at home on `home`: per cell the time a hero first stands
     /// there.
     // rule: RMG-AIM-020
@@ -400,27 +424,9 @@ impl<'a> Land<'a> {
                 _ => {}
             }
             for k in 0..NEIGHBOURS.len() {
-                let Some((to, price)) = self.step(at, k, home) else {
+                let Some((to, came)) = self.arrive(at, k, time, home) else {
                     continue;
                 };
-                let (from, into) = (self.marks[at], self.marks[to]);
-                if into & WALK == 0 {
-                    continue;
-                }
-                let steps = if into & TWICE != 0 {
-                    self.pace.pickup
-                } else {
-                    1
-                };
-                let mut came = time.saturating_add(price.saturating_mul(steps));
-                if (from ^ into) & SEA != 0 {
-                    // A boat lands on a free shore; none is boarded but a shipyard's.
-                    if into & (SEA | HELD) != 0 {
-                        continue;
-                    }
-                    came = self.pace.morning(came);
-                }
-                let came = came.max(self.opens[to]);
                 match self.doors.get(&to) {
                     Some(&Door::Guard(colour)) if !keys[colour] => {
                         waiting[colour].push((to, came));
@@ -458,6 +464,113 @@ impl<'a> Land<'a> {
             .filter_map(from)
             .min()
             .unwrap_or(NEVER)
+    }
+
+    /// Closes the cell `i` as an obstacle does, or opens it.
+    #[cfg(feature = "lab")]
+    pub(super) fn close(&mut self, i: usize, closed: bool) {
+        self.marks[i] = if closed {
+            self.marks[i] & !WALK
+        } else {
+            self.marks[i] | WALK
+        };
+    }
+
+    /// Whether the cells `changed`, closed or opened since the flood `times`, may change any time but
+    /// their own: an opened one when a way over it is shorter, a closed one when some neighbour's only
+    /// shortest way led over it. Told without a flood; true where it cannot tell (at sea, by a door).
+    #[cfg(feature = "lab")]
+    pub(super) fn stirs(&self, times: &[u32], home: u32, changed: &[usize]) -> bool {
+        let near = |i: usize, k: usize, sign: i32| {
+            let ([x, y, z], [dx, dy]) = (self.at(i), NEIGHBOURS[k]);
+            self.cells.index(x + sign * dx, y + sign * dy, z)
+        };
+        let all = 0..NEIGHBOURS.len();
+        let by_door = |i: usize| {
+            let mut to = all.clone().filter_map(|k| near(i, k, 1));
+            self.marks[i] & SEA != 0 || to.any(|j| self.doors.contains_key(&j))
+        };
+        if changed.iter().any(|&i| by_door(i)) {
+            return true;
+        }
+        let open = |i: usize| self.marks[i] & WALK != 0;
+        // The opened cells' own times first, over one another too.
+        let mut own: Vec<(usize, u32)> = Vec::new();
+        own.extend(changed.iter().filter(|&&i| open(i)).map(|&i| (i, NEVER)));
+        let time = |own: &[(usize, u32)], i: usize| match own.iter().find(|o| o.0 == i) {
+            Some(o) => o.1,
+            None if changed.contains(&i) => NEVER,
+            None => times[i],
+        };
+        let best = |own: &[(usize, u32)], i: usize| {
+            let from = |k: usize| {
+                let n = near(i, k, -1)?;
+                let t = time(own, n);
+                (t != NEVER).then(|| self.arrive(n, k, t, home)).flatten()
+            };
+            all.clone()
+                .filter_map(from)
+                .map(|a| a.1)
+                .min()
+                .unwrap_or(NEVER)
+        };
+        loop {
+            let mut still = true;
+            for o in 0..own.len() {
+                let now = best(&own, own[o].0);
+                if now < own[o].1 {
+                    own[o].1 = now;
+                    still = false;
+                }
+            }
+            if still {
+                break;
+            }
+        }
+        // Every neighbour as it was and as it is.
+        let mut round: Vec<usize> = changed
+            .iter()
+            .flat_map(|&i| all.clone().filter_map(move |k| near(i, k, 1)))
+            .filter(|i| !changed.contains(i))
+            .collect();
+        round.sort_unstable();
+        round.dedup();
+        round.into_iter().any(|m| {
+            let mark = self.marks[m];
+            let walks = open(m) && {
+                let now = best(&own, m);
+                // A place no neighbour leads to at its time is the flood's start or an exit's.
+                now < times[m] || (now > times[m] && self.led(times, m, home))
+            };
+            walks || {
+                mark & HELD != 0 && (mark & TWICE != 0 || !open(m)) && {
+                    let visit = |t: &dyn Fn(usize) -> u32| {
+                        let from = |k: usize| {
+                            let n = near(m, k, -1)?;
+                            let (_, price) = self.step(n, k, home)?;
+                            let dry = (self.marks[n] ^ mark) & SEA == 0;
+                            (t(n) != NEVER && dry).then(|| t(n).saturating_add(price))
+                        };
+                        all.clone().filter_map(from).min()
+                    };
+                    visit(&|n| times[n]) != visit(&|n| time(&own, n))
+                }
+            }
+        })
+    }
+
+    /// Whether a neighbour leads to the cell `m` at its time in `times`, whatever is closed now.
+    #[cfg(feature = "lab")]
+    fn led(&self, times: &[u32], m: usize, home: u32) -> bool {
+        let [x, y, z] = self.at(m);
+        (0..NEIGHBOURS.len()).any(|k| {
+            let [dx, dy] = NEIGHBOURS[k];
+            let near = self.cells.index(x - dx, y - dy, z);
+            near.is_some_and(|n| {
+                let came = (times[n] != NEVER).then(|| self.arrive(n, k, times[n], home));
+                came.flatten().is_some_and(|a| a.1 == times[m])
+            })
+        })
     }
 
     /// Per cell the time its guards are beaten.

@@ -8,7 +8,7 @@
 //! ([`Marks::shut`]).
 
 use h3_rmg::{
-    BalanceMeasure, Cells, Fairness, GeneratedMap, NEVER, ObstacleFill, Pace, PlanMark,
+    BalanceMeasure, Cells, Crossing, Fairness, GeneratedMap, NEVER, ObstacleFill, Pace, PlanMark,
     TravelFrame, Travels,
 };
 
@@ -34,6 +34,8 @@ pub struct Options {
     pub heat: f64,
     /// What a move without heat must win at least: moves that win nothing only wear the look.
     pub least: f64,
+    /// Whether every move told to change nothing is flooded all the same, to check it.
+    pub check: f64,
     /// Whether [`holes`] settles every cell left to chance, the rest as chance had it, or its rings alone.
     pub exact: f64,
     /// What a cell of land blocked more or less than at the start costs, in per cent of the total per
@@ -52,6 +54,7 @@ impl Default for Options {
             close: 0.25,
             heat: 0.0,
             least: 0.0,
+            check: 0.0,
             exact: 0.0,
             dense: 0.0,
         }
@@ -69,6 +72,7 @@ impl Options {
             "close" => &mut self.close,
             "heat" => &mut self.heat,
             "least" => &mut self.least,
+            "check" => &mut self.check,
             "exact" => &mut self.exact,
             "dense" => &mut self.dense,
             _ => return None,
@@ -100,9 +104,12 @@ pub struct Did {
     pub after: f64,
     pub taken: u32,
     pub refused: u32,
-    /// The moves judged by a flood, and those among them that changed no time but by their own cells.
+    /// The moves judged by a flood, and those dropped without one: they change no time but their cells'.
     pub judged: u32,
     pub idle: u32,
+    /// The times the floods found changed, and all they found.
+    pub moved: f64,
+    pub all: f64,
     /// The cells blocked at the end that were not, and the other way round.
     pub closed: u32,
     pub opened: u32,
@@ -467,9 +474,8 @@ pub struct Search<'a> {
 }
 
 impl Search<'_> {
-    fn judge(&self, fill: &ObstacleFill<'_>) -> State {
-        let pace = &self.fairness.pace;
-        let travels = self.frame.flood(fill.cells(), fill.objects(), pace);
+    fn judge(&self, crossing: &Crossing<'_>) -> State {
+        let travels = crossing.flood();
         let measure = BalanceMeasure::of(&travels, self.fairness);
         State {
             total: f64::from(measure.total(&self.fairness.weights)) / 100.0,
@@ -523,7 +529,9 @@ impl Search<'_> {
         let grid = Grid(marks.side);
         let n = (marks.side * marks.side) as usize;
         let o = &self.options;
-        let start = self.judge(fill);
+        let (cells, objects) = (fill.cells().clone(), fill.objects().clone());
+        let mut crossing = Crossing::new(self.frame, &cells, &objects, &self.fairness.pace);
+        let start = self.judge(&crossing);
         let mut did = Did {
             before: start.total,
             ..Did::default()
@@ -532,7 +540,7 @@ impl Search<'_> {
         let land = marks.mark.iter().filter(|m| m.is_some()).count().max(1) as f64;
         let (mut now, mut more) = (start.total, 0i64);
         let first = start.travels;
-        let mut times = first.times.clone();
+        let mut seen = first.clone();
         let guarded_at = |fill: &ObstacleFill<'_>| {
             self.passages
                 .flood(fill.cells(), fill.objects(), &guarded_pace())
@@ -617,6 +625,23 @@ impl Search<'_> {
             gone.sort_unstable();
             gone.dedup();
             gone.into_iter().for_each(|o| fill.lift(o));
+            // Told before anything grows: whether what is opened, or would be walled, changes any time.
+            let bared = near
+                .iter()
+                .zip(&old)
+                .filter(|&(&i, &old)| old != blocked(fill, i));
+            let first_changed: Vec<usize> = bared.map(|(&i, _)| i).chain(wall.clone()).collect();
+            let set = |crossing: &mut Crossing<'_>, cells: &[usize], closed: bool| {
+                cells.iter().for_each(|&i| crossing.close(i, closed));
+            };
+            set(&mut crossing, &first_changed, close);
+            let stirs = crossing.stirs(&seen, &first_changed);
+            set(&mut crossing, &first_changed, !close);
+            if !stirs {
+                did.idle += 1;
+                fill.undo();
+                continue;
+            }
             // What stood there but for the clear grows again.
             let (mut from, mut loose) = (Vec::new(), Vec::new());
             for (&i, &old) in near.iter().zip(&old) {
@@ -642,32 +667,61 @@ impl Search<'_> {
             for (&i, &old) in near.iter().zip(&old) {
                 change += i64::from(blocked(fill, i)) - i64::from(old);
             }
+            let changed: Vec<usize> = (near.iter().zip(&old))
+                .filter(|&(&i, &old)| old != blocked(fill, i))
+                .map(|(&i, _)| i)
+                .collect();
             if shut.iter().any(|&i| !blocked(fill, i)) {
                 did.refused += 1;
                 fill.undo();
                 continue;
             }
-            let new = self.judge(fill);
+            changed
+                .iter()
+                .for_each(|&i| crossing.close(i, blocked(fill, i)));
+            let back = |crossing: &mut Crossing<'_>| {
+                let mut old = near.iter().zip(&old).filter(|(i, _)| changed.contains(i));
+                old.by_ref().for_each(|(&i, &old)| crossing.close(i, old));
+            };
+            let stirs = crossing.stirs(&seen, &changed);
+            if !stirs && o.check == 0.0 {
+                did.idle += 1;
+                back(&mut crossing);
+                fill.undo();
+                continue;
+            }
+            let new = self.judge(&crossing);
+            did.judged += 1;
+            let pairs = seen
+                .times
+                .iter()
+                .flatten()
+                .zip(new.travels.times.iter().flatten());
+            did.moved += pairs.clone().filter(|(a, b)| a != b).count() as f64;
+            did.all += pairs.filter(|(a, _)| **a != NEVER).count() as f64;
+            if !stirs {
+                let same = |(a, b): (&Vec<u32>, &Vec<u32>)| {
+                    let mut pairs = a.iter().zip(b).enumerate();
+                    pairs.all(|(i, (a, b))| a == b || changed.contains(&i))
+                };
+                let times = seen.times.iter().zip(&new.travels.times);
+                assert!(times.into_iter().all(same), "a change that stirs nothing");
+            }
             let density = |more: i64| o.dense * 100.0 * (more as f64 / land).abs();
             let heat = o.heat * 0.05f64.powf(f64::from(k) / f64::from(moves));
             let worse = new.total + density(more + change) - now - density(more);
             // A move that changes nothing would only wear the look.
             let warm = heat > 0.0 && worse > 0.0 && rng.unit() < (-worse / heat).exp();
             let take = worse < -o.least || warm;
-            let same = |(a, b): (&Vec<u32>, &Vec<u32>)| {
-                let mut pairs = a.iter().zip(b).enumerate();
-                pairs.all(|(i, (a, b))| a == b || near.contains(&i))
-            };
-            did.idle += u32::from(times.iter().zip(&new.travels.times).all(same));
-            did.judged += 1;
             if take && self.reaches(fill, &first, &new.travels) && holds(fill) {
-                times = new.travels.times;
+                seen = new.travels;
                 (now, more) = (new.total, more + change);
                 did.taken += 1;
             } else {
                 if take {
                     did.refused += 1;
                 }
+                back(&mut crossing);
                 fill.undo();
             }
         }

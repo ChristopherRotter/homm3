@@ -273,7 +273,11 @@ impl TravelFrame {
     /// Floods the map of `cells` and `objects` from every start at `pace`.
     // rule: RMG-AIM-020
     pub fn flood(&self, cells: &Cells, objects: &Objects, pace: &Pace) -> Travels {
-        let land = Land::new(cells, objects, &self.guards, pace);
+        self.travels(&Land::new(cells, objects, &self.guards, pace), objects)
+    }
+
+    /// The floods over `land`.
+    fn travels(&self, land: &Land<'_>, objects: &Objects) -> Travels {
         let starts = &self.starts;
         let times: Vec<Vec<u32>> = starts.iter().map(|s| land.flood(s.cell, s.home)).collect();
         let site = |&(object, prize, owner): &(usize, Prize, Option<usize>)| {
@@ -298,6 +302,52 @@ impl TravelFrame {
             sites: self.sites.iter().filter_map(site).collect(),
             times,
         }
+    }
+}
+
+/// A map whose obstacles change while its travels are watched (feature `lab`): a flood is needed only
+/// where a change stirs one ([`Crossing::stirs`]).
+#[cfg(feature = "lab")]
+#[derive(Debug)]
+pub struct Crossing<'a> {
+    frame: &'a TravelFrame,
+    objects: &'a Objects,
+    land: Land<'a>,
+}
+
+#[cfg(feature = "lab")]
+impl<'a> Crossing<'a> {
+    /// The map of `cells` and `objects` as it is; what changes later is told ([`Crossing::close`]).
+    pub fn new(
+        frame: &'a TravelFrame,
+        cells: &'a Cells,
+        objects: &'a Objects,
+        pace: &'a Pace,
+    ) -> Self {
+        let land = Land::new(cells, objects, &frame.guards, pace);
+        Self {
+            frame,
+            objects,
+            land,
+        }
+    }
+
+    /// The cell of index `i` closed by an obstacle, or opened.
+    pub fn close(&mut self, i: usize, closed: bool) {
+        self.land.close(i, closed);
+    }
+
+    /// Whether the cells `changed` since `travels` may change more of them than their own times.
+    pub fn stirs(&self, travels: &Travels, changed: &[usize]) -> bool {
+        let floods = self.frame.starts.iter().zip(&travels.times);
+        floods
+            .into_iter()
+            .any(|(s, t)| self.land.stirs(t, s.home, changed))
+    }
+
+    /// The travels as the map is now.
+    pub fn flood(&self) -> Travels {
+        self.frame.travels(&self.land, self.objects)
     }
 }
 
