@@ -2275,6 +2275,42 @@ only a hosted computer's. So an agent plays by the computer's rules on a compute
 **The checkpoint** (ADV-Q76, two rounds of four): decisions 82 to 89, seven as recommended; the
 exchange's garrison index removed against the recommendation (T44). Decision 90 the agent's calls.
 
+### T43, the small fixes: the latent seeds and the Catapult's regions (2026-12-22, `adventure/e12-t43`)
+
+Baseline: `master` dfd2e55. Tests only, no engine change: no golden, hash, version or rule moved.
+
+**The latent seeds** (the inbox's note of 2026-12-07; each run alone at `--profile fast-test`):
+- **"shows untold"** (`cc aac79f7c…`, `views_move_as_the_events_say`): **no leak**. It passes on
+  `master` (the draws moved); on 9b8d539, the note's own commit, it fails as written. The step: red's
+  `EndTurn` starts blue's turn on the same day, blue's town event builds its Lookout Tower
+  (TWN-EVT-003), whose reveal explores 60 tiles for blue, told to blue as `TilesRevealed` (TWN-SGT-001),
+  and red's hero stands on one of them. The oracle let a hero or an empty boat come into view only by
+  the viewer's own command, a new day, a capture or a jump. It takes a told reveal now, on a tile not
+  seen before, and in such a command no more tiles may be explored than told, also where a Cover hides
+  others (new: the count was an equality only without one). Built again as a fixed test on a map of its
+  own, `a_town_event_s_lookout_shows_a_hero_by_the_reveal_it_tells`, which also refuses the same views
+  with the reveal left out of the told events. The seed line is not committed (its case is gone); 3 000
+  random cases pass.
+- **"timed marks joined on a new day"** (`cc 642435f4…`, `cc fdeb5789…`,
+  `every_step_keeps_the_commands_invariants`): an oracle's gap. Both fail on `master`. A town event's
+  build at a new day's first turn start visits the town's buildings for its visitor, as every build does
+  (`town_build_effects` 0x5BEDE0 with "visit"), so a hero standing in a Castle with Stables gets their
+  week mark after the week's step (TWN-STB-001). `check_bonuses` takes that mark alone, for the visitor
+  of a town whose event built and where a Stables stands, and now asks for it there. Both seeds committed.
+- **"past its allowed shapes: three `ObjectFreed`"** (`cc f04b866f…`): closed by T34b before this
+  task. It fails on b544cd8 and passes on `master`. `ObjectFreed` has one source, a player's defeat
+  (`free_owned`), always after its `PlayerDefeated`, where `landing` stops reading since T34b (`cc
+  b02a66a3…`, committed there). Dropped.
+
+**The four regions of `setup.rs`** (the Catapult worn beside a map's own artifacts, run only by other
+crates' tests): `h3-game`'s `tests/heroes.rs`, `catapult_rules` (the tests' pack with `t:catapult`, a
+war machine with the `catapult` flag, its battle row and its artifact in a slot of its own) and
+`every_hero_wears_the_catapult_the_maps_own_artifacts_or_not`.
+
+**Checked** (scoped, before `origin/master` b500055 was merged in, which touches none of the lane's
+five crates): coverage passes without a miss; fmt, clippy, the `check-*` gates and `test` pass. Not
+run here: determinism, bench-check and the original-data step (tests and docs only; CI's full verify
+runs the first two).
 ### T37, the drafts applied and the two flags (2026-12-22, `shared/e12-t37`, `cross-lane`)
 
 The bottom of increment 4's stack: the session builds T37 to T44 in parallel (the user's
