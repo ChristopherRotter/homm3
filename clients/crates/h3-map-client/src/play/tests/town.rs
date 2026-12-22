@@ -182,7 +182,7 @@ impl Session for Late<'_, '_> {
         self.inner.keep_chat(lines, ms, now);
     }
 
-    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 3]) -> [Option<u32>; 3] {
         self.inner.chat_samples(read)
     }
 
@@ -206,8 +206,8 @@ impl Session for Late<'_, '_> {
         self.inner.turn_left(now)
     }
 
-    fn battle(&mut self, now: u64) -> Option<GameSeat> {
-        self.inner.battle(now)
+    fn battle(&mut self, now: u64, battle: u32) -> Option<GameSeat> {
+        self.inner.battle(now, battle)
     }
 
     fn army(&self, hero: u16) -> Option<Vec<ArmyStack>> {
@@ -299,8 +299,8 @@ impl Session for Late<'_, '_> {
         self.inner.last_events()
     }
 
-    fn opening(&mut self) -> Option<GameSeat> {
-        self.inner.opening()
+    fn opening(&mut self, battle: u32) -> Option<GameSeat> {
+        self.inner.opening(battle)
     }
 
     fn serve(&mut self, seat: &mut GameSeat) -> Result<Vec<String>, String> {

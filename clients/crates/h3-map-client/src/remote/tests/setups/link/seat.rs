@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::connect::{self, Taken, Waits};
+use crate::leaving::Seats;
 use crate::play::End;
 
 /// The players' `names`, red first.
@@ -28,7 +29,9 @@ fn a_begun_game_s_seats_go_to_play_with_the_setup_s_names_and_the_wait_s_lines()
     ann.link.set_options(3, 10);
     settle(&mut [&mut ann, &mut bob]);
     let packs = repo().join("packs");
-    assert!(Taken::begun(&mut ann.link, &[], &packs).is_none());
+    let seats = Seats::beside(&dir.join("pins.txt"));
+    let home = |name| (packs.as_path(), seats.clone(), name);
+    assert!(Taken::begun(&mut ann.link, &[], home("Ann")).is_none());
     let (file, start) = map(START);
     ann.link.begin(file);
     for client in [&mut ann, &mut bob] {
@@ -36,9 +39,9 @@ fn a_begun_game_s_seats_go_to_play_with_the_setup_s_names_and_the_wait_s_lines()
     }
     // Bob's line of the wait; one of a slot nobody holds is no player's.
     let said = [(1, "good luck".to_owned()), (5, "boo".to_owned())];
-    let mut hers = Taken::begun(&mut ann.link, &said, &packs).unwrap();
-    let mut his = Taken::begun(&mut bob.link, &[], &packs).unwrap();
-    assert!(Taken::begun(&mut bob.link, &[], &packs).is_none());
+    let mut hers = Taken::begun(&mut ann.link, &said, home("Ann")).unwrap();
+    let mut his = Taken::begun(&mut bob.link, &[], home("Bob")).unwrap();
+    assert!(Taken::begun(&mut bob.link, &[], home("Bob")).is_none());
     assert_eq!(hers.shown().names, names(["Bob", "Ann"]));
     assert_eq!(hers.shown().said, [(0, "good luck".to_owned())]);
     assert_eq!(

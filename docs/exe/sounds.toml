@@ -1347,7 +1347,7 @@ what = "a network player left"
 area = "network"
 owner = "map-client (E24 M8)"
 status = "built"
-where = "clients/crates/h3-view/src/shell/scenario/network/chat.rs (ChatSound), played by clients/crates/h3-client/src/shell.rs"
+where = "clients/crates/h3-view/src/shell/scenario/network/chat.rs (ChatSound), played by clients/crates/h3-client/src/shell.rs; clients/crates/h3-map-view/src/timeline/chat.rs (rules' chat exit)"
 
 [[site]]
 va = 0x553CD2

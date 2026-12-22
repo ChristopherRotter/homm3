@@ -92,7 +92,7 @@ fn two_humans_battle_in_both_views_the_idle_side_warned_then_played_out() {
         std::thread::sleep(Duration::from_millis(10));
     }
     assert_eq!(red.turn_left(30_000), Some(51_000));
-    let mut red_seat = red.battle(10_000).unwrap();
+    let mut red_seat = red.shown_battle(10_000).unwrap();
     assert_eq!(red_seat.seat(), Seat::Attacker);
     // Blue's waiting view holds the battle on Red's walk, after its two steps.
     for _ in 0..1_000 {
@@ -112,7 +112,7 @@ fn two_humans_battle_in_both_views_the_idle_side_warned_then_played_out() {
         .unwrap();
     let walk = &other.walks[defended.walk.unwrap()];
     assert!(other.open && defended.moves == walk.ends.len() && defended.moves > 0);
-    let mut blue_seat = defender.battle(10_000).unwrap();
+    let mut blue_seat = defender.shown_battle(10_000).unwrap();
     assert_eq!(blue_seat.seat(), Seat::Defender);
     // Red's first command at once: Red's clock stopped with its increment, Blue's running, its
     // turn shown.

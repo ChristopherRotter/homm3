@@ -232,7 +232,6 @@ answered (a) in the same cut: the wire's objects in the map's order among those 
   walk, a battle won, two humans' battle) and on Judgement Day's scripted game (day 8, with the
   installation); `views_are_the_engine_s` compares the views without their pictures.
 
-
 ### M8 T2b3b1 — the wire's objects in the map's order (2026-12-06)
 
 T2b3b cut by the user at its start (2026-12-06): **T2b3b1** the wire's order (MCL-Q99 (a)),
@@ -1796,3 +1795,66 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `a_connection_without_a_hello_or_a_game_is_cut_off` (the list's hour, at 1.5 s).
 - **Checks:** in the fixer's report (`/home/claude/review-m8/F-fs2.md`, this session's machine) and
   the pull request.
+
+### M8 T8 — drops, leaving seats, the game's end: the reading and the design (2026-12-22)
+
+- **Docs only** (branch `map-client/e24-m8-t8`): design-m8 **§8.49** (the original in a network game
+  in play: a seat's drop on the map, in and out of a battle, the repair from the last game sent, the
+  host gone, the session lost, the options' entries, an elimination, the end on each machine) and
+  **§8.50** (the cases, server and client today against the original; the build cut in **T8a**, the
+  session under play, and **T8b**, leaving and the end, two builders in parallel).
+- **Found while reading our code** (no build): the session holds one battle at a time, so a second
+  attack on the waiting viewer before the first returned loses the first's end and then the second
+  (T8a's step 1); a connection really lost, or a server's restart, ends play with an error (step 2);
+  a game that ends in the viewer's own timed turn shows the expiry's box; the engine's elimination
+  events (E10) reach no box in any play, a hot seat's either (`MCL-STUB-4`'s reason is out of date);
+  the host's role stays with a seat that resigned; an ended game is gone for a seat that was away.
+- **The exe map:** 20 entries new, 7 corrected (`network_message`'s cases whole); `exe.py check` and
+  `cited` pass. The reading settles §8.36's open point: the defender's view goes to its attacked hero
+  before the battle.
+- **Questions:** MCL-Q146 to Q152, each built as recommended meanwhile. Next ids MCL-Q153,
+  MCL-STUB-43 (T8a takes -42).
+- **Server:** T8a and T8b's b1 to b6 need none; b7 (`SeatAway`, `SeatBack`, `GameHost`, an ended game
+  kept) is a `cross-lane` pull request of its own.
+- **Not run:** cargo, Wine (the two CPUs were the builders').
+
+### M8 T8a, part 1 — the battles in a row, the connection lost and dialed again (2026-12-22)
+
+- **Built** (branch `map-client/e24-m8-t8a`; design-m8 §8.50 steps 1 and 2, "as built" at its end):
+  `h3-map-client`: `Seats::fights` (a queue; `battle_at`, `battle_ahead`, `began`), `remote/link.rs`
+  (`Gone`, `Anew`, `News`, the dial on a thread, a command under way), the pace, the keep-alive in a
+  wait, `play/link.rs` (the view while away), `connect --lose`. `h3-map-view`: `Said::Link`.
+  `h3-protocol` (`cross-lane`): the last `Snapshot` of a battle that starts and ends in one command.
+- **The reviewers' findings:** R1-1 to R1-9, R5-1, R5-4, R5-6, R6-1, R6-6 (its test), R6-7: fixed, a
+  test each (`remote/tests/lost.rs`, `play/tests/fights.rs`, `hot_seat/tests/fights.rs`, `remote/tests/
+  auto.rs`).
+- **Found on the way:** a restarted server numbers a seat's messages from 1 again, so a re-join that
+  asked for "what came after the last" would have been told nothing; the record is compared now.
+- **Runner:** `judgement-day.online.sh` runs under the server's default message limits.
+- **Checks:** CHECKS
+- **Left:** steps 3 to 6 (a second builder): a re-join inside a battle whole, the view opened again
+  (`MCL-STUB-38`), an attack without a walk, the runner. `MCL-Q171` waits for the user.
+
+### M8 T8b — leaving seats, the eliminations and the game's end (2026-12-22)
+
+- **Built** (branch `map-client/e24-m8-t8b`, on T8a's c7b0d8e4c; design-m8 §8.50 steps b1 to b5,
+  "T8b as built" at its end; no protocol change): `h3-map-client`: `Remote::resign`, `pause`, `part`
+  (`remote/leave.rs`), `leaving::{Seats, keep, closing, lost}` (the tokens' file), `leaving/view.rs`
+  (a window's pass: the facts' boxes, the view's end, Save's question), `leaving/gone.rs` (a seat
+  gone told over play's last frame), `play/leave.rs`, `play::Over::won`, `End::Eliminated`,
+  `connect --resign <day>`, `--leave <day>`, `--seats <file>`. `h3-map-view`: `ending` (pure: the
+  facts, their boxes, the end's), the host's boxes over the map (`timeline/notices.rs`), the days
+  left at a turn's start. `h3-view`, `h3-client`: the options in a server's game, the lost screen of
+  an eliminated seat.
+- **A hot seat gains** the eliminations' boxes, the end's box over the map, a human out in its own
+  turn keeping its map until its End Turn.
+- **Found on the way:** the original joins three winners' names "A, & B, & C" (an off-by-one of its
+  loop: MCL-Q174); an ask to pause read a held older ask as its answer (fixed, a test).
+- **Tests:** `h3-map-view/tests/ending.rs`, `timeline/tests/told.rs`; `h3-map-client`'s
+  `remote/tests/leave.rs`, `play/tests/end.rs`, `leaving/tests.rs` (loopback: a conquest in both
+  views, one of three seats out while the others play on, the asks, the dialogs' ends, a hot seat's
+  three cases, the days); `h3-view`'s and `h3-client`'s options over a server.
+- **Checks:** CHECKS
+- **Left:** b6 (T7e), b7 (the server's messages), b8 (the online runners of an elimination and an
+  end). `MCL-STUB-4` narrowed to the days' count in a record. MCL-Q148 to Q151 and Q174 wait for the
+  user.

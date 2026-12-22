@@ -2991,7 +2991,9 @@ fn in_window(
         let mut transfer = sending.map(|(done, whole)| Transfer::new(true, done, whole));
         if begun {
             behind = None;
-            let seat = room.take().and_then(|room| room.seat(&launch::packs()));
+            let seat = room
+                .take()
+                .and_then(|room| room.seat(&launch::packs(), Path::new(PINS_FILE)));
             launched = seat.map(|(seat, hosts)| Launch::of(seat, hosts));
             // (The link tells the game begun with its seat: never without one.)
             if let (Some(Front::Play(p)), None) = (front.as_mut(), &launched) {
@@ -3211,7 +3213,7 @@ fn in_window(
                 Ok(end) => {
                     let hovers = front.as_ref().map(Front::hovers).unwrap_or_default();
                     let picture = narrowed(win.shown())?;
-                    let lost = handed.lost(&end);
+                    let lost = lost_by(&end);
                     // Won (E27 M5 T6b): the engine's score and day, the setup's difficulty.
                     if let (h3_map_client::play::End::Over(over), false) = (&end, lost) {
                         let (colour, score) = over
@@ -3436,17 +3438,6 @@ impl Handed {
         }
     }
 
-    /// Whether play's end `end` is lost by the window's players ([`lost_by`]; a server's game: its
-    /// score is the winner's alone).
-    fn lost(&self, end: &h3_map_client::play::End) -> bool {
-        match self {
-            Self::Game(game) => lost_by(end, &game.1),
-            Self::Seat(_) => {
-                matches!(end, h3_map_client::play::End::Over(over) if over.score.is_none())
-            }
-        }
-    }
-
     /// The won screen's victory at the days, the base and the total `score` ([`victory`]); a
     /// server's game's by its setup's names, map and difficulty, as far as they are known.
     fn victory(&self, score: (i32, i32, i32), colour: Option<u8>, won: &Won) -> Victory {
@@ -3566,6 +3557,8 @@ fn hosted(
 fn play_ended(end: &h3_map_client::play::End, lost: bool) -> Ended {
     use h3_map_client::play::End;
     Ended::Play(match end {
+        // The player out of a server's game (E24 M8 T8b): the lost screen too.
+        End::Eliminated { .. } => PlayEnd::Lost,
         End::Over(_) if lost => PlayEnd::Lost,
         End::Over(_) => PlayEnd::Won,
         End::MainMenu => PlayEnd::Request(Request::MainMenu),
@@ -3575,24 +3568,16 @@ fn play_ended(end: &h3_map_client::play::End, lost: bool) -> Ended {
     })
 }
 
-/// Whether play's game over `end` is lost by the window's players (`scenario_result` 0, §5.3): no
-/// team won, or the winning team holds none of `game`'s humans (the colours with a name; the
-/// setup's human players for a game without names). Not a game over: false.
-fn lost_by(end: &h3_map_client::play::End, game: &h3_map_client::play::Game) -> bool {
-    let h3_map_client::play::End::Over(h3_map_client::play::Over { result, .. }) = end else {
-        return false;
-    };
-    let named = game.names.iter().any(Option::is_some);
-    let humans = game.setup.players.iter().filter(|p| {
-        if named {
-            game.names
-                .get(usize::from(p.colour))
-                .is_some_and(Option::is_some)
-        } else {
-            p.human
-        }
-    });
-    !humans.into_iter().any(|p| result.winner == Some(p.team))
+/// Whether play's end `end` is a scenario lost by the window's players (`scenario_result` 0, §5.3):
+/// a game over none of them won ([`h3_map_client::play::Over::won`], E24 M8 T8b), or the player
+/// out of a server's game that goes on. Any other end: false.
+const fn lost_by(end: &h3_map_client::play::End) -> bool {
+    use h3_map_client::play::End;
+    match end {
+        End::Over(over) => !over.won,
+        End::Eliminated { .. } => true,
+        _ => false,
+    }
 }
 
 /// The game the save at `path` holds (E27 M4 T4b2; `crate::save`): the file read, then loaded by
@@ -3880,6 +3865,7 @@ mod tests {
                 winner: Some(0),
                 why: EndReason::Conquest,
             },
+            won: true,
             day: 1,
             score: None,
         };
@@ -3897,6 +3883,8 @@ mod tests {
             // E27 M5 T6a, T6b: the game over the lost screen when the window's players lost it,
             // else the won screen.
             (End::Over(over), Screen::Won),
+            // E24 M8 T8b: out of a server's game that goes on.
+            (End::Eliminated { day: 3 }, Screen::Lost),
         ] {
             let mut shell = Shell::new(false);
             for ended in [
@@ -3918,52 +3906,26 @@ mod tests {
         }
     }
 
-    /// E27 M5 T6a: a game over lost by the window's players (no team won, or none of theirs) the
-    /// lost screen; won, the main menu until the won screen (T6b).
+    /// E27 M5 T6a: a game over lost by the window's players the lost screen; since E24 M8 T8b
+    /// play tells whether they won it.
     #[test]
     fn a_lost_game_over_is_the_lost_screen() {
         use h3_map_client::play::{End, EndReason, GameResult, Over};
         use h3_view::shell::{Choice, Ended, Request, Screen, Shell};
-        let rules = h3_battle_client::maps::rules().unwrap();
-        let duel =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../fixtures/maps/e08-duel-36.h3m");
-        let mut game = h3_map_client::play::Game {
-            map: duel.clone(),
-            setup: h3_map::import(&crate::begin::read(&duel).unwrap(), &rules).unwrap(),
-            names: [const { None }; 8],
-            duration: 10,
-            seed: 0,
-            played: Vec::new(),
-        };
-        let teams: Vec<(u8, u8, bool)> = game
-            .setup
-            .players
-            .iter()
-            .map(|p| (p.colour, p.team, p.human))
-            .collect();
-        assert!(teams.len() >= 2, "{teams:?}");
-        let (first, second) = (teams[0], teams[1]);
-        let over = |winner| {
+        let over = |won| {
             End::Over(Over {
                 result: GameResult {
-                    winner,
+                    winner: Some(1),
                     why: EndReason::Conquest,
                 },
+                won,
                 day: 1,
                 score: None,
             })
         };
-        // Named humans decide: the first colour's.
-        game.names = [const { None }; 8];
-        game.names[usize::from(first.0)] = Some(String::from("Ann"));
-        assert!(!lost_by(&over(Some(first.1)), &game));
-        assert!(lost_by(&over(Some(second.1)), &game));
-        assert!(lost_by(&over(None), &game));
-        assert!(!lost_by(&End::MainMenu, &game));
-        // With no names, the setup's humans.
-        game.names = [const { None }; 8];
-        let human = game.setup.players.iter().find(|p| p.human).map(|p| p.team);
-        assert_eq!(lost_by(&over(human), &game), human.is_none());
+        assert!(!lost_by(&over(true)) && lost_by(&over(false)));
+        assert!(lost_by(&End::Eliminated { day: 2 }));
+        assert!(!lost_by(&End::MainMenu));
         // The shell's end: the lost screen, then the main menu.
         let mut shell = Shell::new(false);
         for ended in [
@@ -3973,7 +3935,7 @@ mod tests {
         ] {
             shell.end(ended).unwrap();
         }
-        assert_eq!(shell.end(play_ended(&over(None), true)), Ok(Screen::Lost));
+        assert_eq!(shell.end(play_ended(&over(false), true)), Ok(Screen::Lost));
         assert_eq!(shell.end(Ended::Done), Ok(Screen::MainMenu));
     }
 

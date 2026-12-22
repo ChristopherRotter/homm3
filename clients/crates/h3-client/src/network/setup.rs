@@ -20,6 +20,7 @@ use std::fs;
 use std::path::Path;
 
 use h3_map_client::connect::Taken;
+use h3_map_client::leaving::Seats;
 use h3_map_client::setup::{
     self as link, Event, GoodbyeReason, Link, MapSummary, Refusal, Request, SetupCause,
     SetupChoice, SetupHeroes, SetupLook, SetupView,
@@ -157,13 +158,15 @@ impl Room {
         begins.then(|| link.uploaded().unwrap_or((1, 1)))
     }
 
-    /// The seat of the game begun, for play, its rules compiled of `packs`; whether this machine
-    /// was the setup's host.
+    /// The seat of the game begun, for play, its rules compiled of `packs`, its token kept beside
+    /// the file `pins` (E24 M8 T8b); whether this machine was the setup's host.
     #[must_use]
-    pub fn seat(mut self, packs: &Path) -> Option<(Taken, bool)> {
+    pub fn seat(mut self, packs: &Path, pins: &Path) -> Option<(Taken, bool)> {
         let link = &mut self.entered.link;
         let hosts = link.is_host();
-        Taken::begun(link, &self.said, packs).map(|seat| (seat, hosts))
+        let seats = Seats::beside(pins);
+        let seat = Taken::begun(link, &self.said, (packs, seats, &self.entered.player));
+        seat.map(|seat| (seat, hosts))
     }
 
     /// A turn of the window's loop: the module's docs. `install` holds the maps' files.

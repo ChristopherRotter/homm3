@@ -10,11 +10,14 @@
 //!   ([`Shown`]): the players' names and the chat lines of the wait at Begin.
 //! - **Polled, never waited for** ([`Taken::waits`]): a window draws its loading screen on until
 //!   the seat's first view of the game and the rules are there; play then opens its view at once.
+//! - **The seat kept** ([`crate::leaving`]): its token beside the pins from the hand-over on, and
+//!   forgotten at [`Taken::close`] once it takes nothing again.
 //! - **The names** (MCL-Q107 (c)): the slots' of the setup, by the colours they held. The server
 //!   keeps none after Begin, so a seat re-taken from the command line shows the colours' names.
 
 use std::path::{Path, PathBuf};
 use std::thread::{self, JoinHandle};
+use std::time::Duration;
 
 use h3_battle_client::audio::HostSound;
 use h3_game::GameRuleset;
@@ -23,9 +26,14 @@ use h3_sdl::Window;
 
 use super::{Options, checked, taken};
 use crate::host::Host as _;
+use crate::leaving::{self, Seats};
 use crate::play::{self, Dialogs, End, Windowed};
-use crate::remote::{self, Online, Remote};
+use crate::remote::{self, Online, Remote, Sent};
 use crate::setup::{Link, SetupView};
+
+/// How long a connection lost before play is dialed again (*provisional*): the loading screen has no
+/// way out of its own, so the seat then counts as lost (MCL-Q115 (b)'s case), its token kept.
+const AWAY: Duration = Duration::from_secs(10);
 
 /// What play shows of a seat's game that the server's frames do not tell.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -146,24 +154,43 @@ pub struct Taken {
     shown: Shown,
     /// Where the seat's record is written at its end (`--record`).
     record: Option<PathBuf>,
+    /// The seats kept, this one's token among them.
+    seats: Seats,
+    /// What happened before play, for its report.
+    notes: Vec<String>,
+    /// Since when the connection is lost, before play.
+    down: Option<Sent>,
 }
 
 impl Taken {
-    /// The seat `remote`, its game's rules compiled of `packs`, `shown` with it.
-    pub(super) fn new(remote: Remote, packs: &Path, shown: Shown) -> Self {
+    /// The seat `remote`, its game's rules compiled of `packs`, `shown` with it; its token kept in
+    /// `seats` with the name it was taken under, `name`.
+    fn new(remote: Remote, shown: Shown, (packs, seats, name): (&Path, Seats, &str)) -> Self {
+        let rules = Rules::of(packs, remote.manifest());
+        let online = remote.seated();
+        let mut notes = Vec::new();
+        leaving::keep(&online, &seats, name, &mut notes);
         Self {
-            rules: Rules::of(packs, remote.manifest()),
-            online: remote.seated(),
+            online,
+            rules,
             shown,
             record: None,
+            seats,
+            notes,
+            down: None,
         }
     }
 
     /// The seat of the game begun from `link`'s setup, once after
     /// [`crate::setup::Event::Seated`]; `said` the chat lines of the wait, each by its slot, those
-    /// of a slot without a colour dropped (it is no player). The rules are compiled of `packs`.
+    /// of a slot without a colour dropped (it is no player); `home`: the packs its rules are
+    /// compiled of, the seats kept and the name it was taken under.
     #[must_use]
-    pub fn begun(link: &mut Link, said: &[(u8, String)], packs: &Path) -> Option<Self> {
+    pub fn begun(
+        link: &mut Link,
+        said: &[(u8, String)],
+        home: (&Path, Seats, &str),
+    ) -> Option<Self> {
         let remote = link.take_seat()?;
         let mut shown = Shown::named(remote.game(), "its server");
         if let Some(view) = link.view() {
@@ -176,7 +203,7 @@ impl Taken {
         if let Some(map) = link.selected() {
             shown.land.clone_from(&map.name);
         }
-        Some(Self::new(remote, packs, shown))
+        Some(Self::new(remote, shown, home))
     }
 
     /// What play shows of the game beside its frames.
@@ -195,9 +222,18 @@ impl Taken {
     /// What came read, nothing waited for: what the seat still waits for.
     ///
     /// # Errors
-    /// The connection is lost, a frame does not fold, or the rules did not compile.
+    /// The seat is gone or its connection lost for longer than [`AWAY`], a frame does not fold, or
+    /// the rules did not compile.
     pub fn waits(&mut self) -> Result<Waits, String> {
         let view = !play::view_ready(&mut self.online)?;
+        if self.online.host().down() {
+            let down = self.down.get_or_insert_with(Sent::now);
+            if down.elapsed() > AWAY {
+                return Err(format!("the connection is lost for {AWAY:?}"));
+            }
+        } else {
+            self.down = None;
+        }
         let rules = self.rules.pending();
         if let Rules::Failed(why) = &self.rules {
             return Err(why.clone());
@@ -205,24 +241,29 @@ impl Taken {
         Ok(Waits { view, rules })
     }
 
-    /// The seat's end after play ended as `end`, with `check` its record compared with the
-    /// server's first (a round trip): the seat's whole record, written where `--record` says. What
-    /// happened goes to `lines`.
+    /// The seat's end after play ended as `end`: with `check` its record compared with the server's
+    /// first (a round trip; a seat gone has no server to compare with), then the server left and
+    /// the token kept or forgotten ([`leaving::closing`]). The seat's whole record, written where
+    /// `--record` says. What happened goes to `lines`.
     ///
     /// # Errors
     /// The record differs, or the server does not give its own; the file does not write.
     pub fn close(
         &mut self,
-        _end: &End,
+        end: &End,
         check: bool,
         lines: &mut Vec<String>,
     ) -> Result<String, String> {
         let player = self.online.host().player();
-        let record = if check {
-            checked(&mut self.online, lines)?
+        let record = if check && self.online.gone().is_none() {
+            checked(&mut self.online, lines)
         } else {
-            self.online.record(player).ok_or("no record")?
+            self.online
+                .record(player)
+                .ok_or_else(|| "no record".to_owned())
         };
+        leaving::closing(&self.online, Some(end), &self.seats, lines);
+        let record = record?;
         if let Some(path) = &self.record {
             std::fs::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
         }
@@ -238,6 +279,7 @@ impl Taken {
 pub fn dialed(options: &Options, lines: &mut Vec<String>) -> Result<Taken, String> {
     let (mut remote, setup) = taken(options, lines)?;
     remote.plan_drop(options.drop);
+    remote.plan_loss(options.lose);
     remote.plan_quick_combat(options.quick_combat);
     let mut shown = Shown::named(remote.game(), &options.address);
     if let Some(map) = options.map() {
@@ -246,7 +288,8 @@ pub fn dialed(options: &Options, lines: &mut Vec<String>) -> Result<Taken, Strin
     if let Some(view) = &setup {
         shown = shown.with_setup(view);
     }
-    let mut taken = Taken::new(remote, &options.packs, shown);
+    let seats = Seats::at(options.seats.clone());
+    let mut taken = Taken::new(remote, shown, (&options.packs, seats, &options.name));
     taken.record.clone_from(&options.record);
     Ok(taken)
 }
@@ -266,13 +309,13 @@ pub fn play_seat(
     dialogs: Option<&mut dyn Dialogs>,
 ) -> Result<(Vec<String>, bool, End), String> {
     let rules = taken.rules.get()?;
-    play::online_viewed(
-        &mut taken.online,
-        rules,
-        &taken.shown,
-        (window, sound, dialogs),
-        &windowed.options(&taken.shown.title),
-    )
+    let options = windowed.options(&taken.shown.title);
+    let host = (window, sound, dialogs);
+    let (view, held, end) =
+        play::online_viewed(&mut taken.online, rules, &taken.shown, host, &options)?;
+    let mut lines = std::mem::take(&mut taken.notes);
+    lines.extend(view);
+    Ok((lines, held, end))
 }
 
 /// The seat `taken` played in a window and on a sound of its own, as `windowed` says

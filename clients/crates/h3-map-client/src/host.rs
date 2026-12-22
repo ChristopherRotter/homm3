@@ -56,7 +56,7 @@ use h3_protocol::session::game::{
     Allowance, Clock, CommandBounds, GameEntry, GameOptions, GameOutbound, GameSession, Spectators,
 };
 use h3_protocol::wire::game::{
-    GameAnswer, GameCommand, GameEvent, GameManifest, GameQuery, GameReject, MapIdentity,
+    GameAnswer, GameCommand, GameManifest, GameQuery, GameReject, MapIdentity,
 };
 use h3_protocol::wire::{Command, Query, ServerMessage, Target, WireU64};
 use h3_sim::adventure::replay::{MapRef, PlayerChoices, Replay, ReplayHeader};
@@ -113,6 +113,9 @@ pub enum Told {
     /// `GameArmies`, its spoils and level-ups from its `GameDetails`), where the in-process host
     /// told the engine's projection after it (`Told::Ended`, E24 M5 T6a to M8 T3d).
     Frame(PlayerId, ServerMessage),
+    /// The player's messages begin again from number 1 (E24 M8 T8a): a server that restarted told
+    /// the restored game afresh, its record beginning there.
+    Afresh(PlayerId),
     /// Auto Combat's question or offer to `player` in its hidden battle (E24 M8 T6c, design-m8
     /// §8.39: the in-process host plays a hidden battle's human sides, [`Local::settle`]): its
     /// side waits for the answer ([`Host::auto`]'s [`Auto::Answer`]). Over the wire the server's
@@ -267,6 +270,12 @@ pub trait Host {
     /// # Errors
     /// Nothing came within `within`, a ping neither; the connection ended.
     fn wait(&self, within: std::time::Duration) -> Result<bool, String>;
+
+    /// Whether the host is away (H; E24 M8 T8a, design-m8 §8.50): a server's connection lost and
+    /// dialed again, a command refused or left until it is back; never in-process.
+    fn down(&self) -> bool {
+        false
+    }
 
     /// Auto Combat's request `auto` for `player`'s side, numbered `seq` (a battle seat's own,
     /// E24 M5 T6d; none: by the host, a hidden battle's answer, E24 M8 T6c): its command played
@@ -1040,12 +1049,6 @@ impl Host for Local<'_> {
             }
         }
     }
-}
-
-/// Whether `message` ends a battle (its `GameEvents` hold a `BattleEnded`).
-pub(crate) fn ends(message: &ServerMessage) -> bool {
-    matches!(message, ServerMessage::GameEvents { events, .. }
-        if events.iter().any(|e| matches!(e, GameEvent::BattleEnded { .. })))
 }
 
 /// The commands Auto Combat tries in turn for its `choice` (E24 M5 T9b, design §5.42): the

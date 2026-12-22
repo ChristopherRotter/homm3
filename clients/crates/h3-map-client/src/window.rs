@@ -46,11 +46,13 @@ use std::sync::Arc;
 use h3_battle_client::audio::HostSound;
 use h3_battle_client::battle::Remote as _;
 use h3_battle_client::game_seat::GameSeat;
+use h3_contracts::PlayerId;
 use h3_game::GameRuleset;
 use h3_map::model::Pos;
 use h3_map_view::asks::Ask;
 use h3_map_view::clock::{self, ChatLine, Said};
 use h3_map_view::damage::{Held, tidy};
+use h3_map_view::ending;
 use h3_map_view::engine::{Creatures, GameRecord, Leveled, Live, REVISIT};
 use h3_map_view::finds::HeroShown;
 use h3_map_view::keys::{Command, Context, Keys, Playback, refuse_shift};
@@ -85,6 +87,7 @@ use crate::cast_play;
 use crate::dialogs::{self, Closed, Dialog, Graphics, Settings};
 use crate::files;
 use crate::hero_play;
+use crate::leaving::{self, Leaving};
 use crate::market_play;
 use crate::meeting_play;
 use crate::paint::{self, Assets, Painter, Setup, Widened};
@@ -128,9 +131,9 @@ pub struct Options {
     /// The cursor drawn into the frames, no hardware cursor (`--drawn-cursor`; since E24 M6
     /// T3c2b2 play's too).
     pub(crate) drawn_cursor: bool,
-    bugs: Bugs,
-    install: PathBuf,
-    map: PathBuf,
+    pub(crate) bugs: Bugs,
+    pub(crate) install: PathBuf,
+    pub(crate) map: PathBuf,
     /// Unattended for this many seconds; whether each frame is read back.
     pub(crate) run: Option<(u32, bool)>,
     /// No sound (E24 M2 T5).
@@ -448,9 +451,9 @@ pub(crate) trait Session {
     }
     /// The view's screen chat `lines` as it is left at its millisecond `ms`, the host's `now`.
     fn keep_chat(&mut self, _lines: Vec<ChatLine>, _ms: u32, _now: u64) {}
-    /// The chat's sounds' lengths, ms (`chat.wav`, `sysmsg.wav`), by `read` the first time play
+    /// The chat's sounds' lengths, ms (`chat.wav`, `sysmsg.wav`, `playexit.wav`), by `read` the first time play
     /// asks (E24 M8 T5b2c4b; none: unknown).
-    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 2]) -> [Option<u32>; 2] {
+    fn chat_samples(&mut self, read: &mut dyn FnMut() -> [Option<u32>; 3]) -> [Option<u32>; 3] {
         read()
     }
     /// The colours of the human players (E24 M8 T5b2c4b: a whisper's addressee named, else
@@ -489,7 +492,9 @@ pub(crate) trait Session {
     /// T6a, *provisional* in play's host: every battle pauses the turn's timer and gives its time
     /// back, no battle clock); a server's not held (E24 M8 T6a: its turn's timer runs on,
     /// [`Session::battle_ran`]). None without one (each source but play's).
-    fn battle(&mut self, _now: u64) -> Option<GameSeat> {
+    /// `battle` names it (E24 M8 T8a, design-m8 §8.50): the number of the record's `GameEvents`
+    /// that began it, another of the viewer's perhaps begun since.
+    fn battle(&mut self, _now: u64, _battle: u32) -> Option<GameSeat> {
         None
     }
     /// The viewer's hero `hero`'s army as its host tells it now (E24 M5 T6a: after its battle;
@@ -655,10 +660,16 @@ pub(crate) trait Session {
         Vec::new()
     }
     /// The viewer's battle the host holds as [`Session::battle`] gives it, the clock not held (E24
-    /// M5 T6a: its first frame, which a switch fades in before the battle is handed over); none
-    /// without one.
-    fn opening(&mut self) -> Option<GameSeat> {
+    /// M5 T6a: its first frame, which a switch fades in before the battle is handed over), by the
+    /// number `battle`; none without it.
+    fn opening(&mut self, _battle: u32) -> Option<GameSeat> {
         None
+    }
+    /// What the player is to be told of the session's connection since the last call (E24 M8 T8a,
+    /// design-m8 §8.50): lost, back; the host of a battle writes it into its log, on the map it
+    /// comes with [`Session::heard`]. Nothing without a server.
+    fn link_said(&mut self) -> Vec<clock::Linked> {
+        Vec::new()
     }
     /// A host pass for the viewer's battle `seat` (E24 M5 T6a), between the battle's passes (as
     /// the battle client's own test host serves its seat): what it sent played as the viewer's
@@ -793,6 +804,30 @@ pub(crate) trait Session {
     fn settings(&self) -> Option<Settings> {
         None
     }
+    /// The viewer, by its place among the map's players (E24 M8 T8b).
+    fn player(&self) -> PlayerId {
+        PlayerId::new(0)
+    }
+    /// What the viewer is told of the players' eliminations since the last call (E24 M8 T8b,
+    /// design-m8 §8.50: `h3_map_view::ending`), `ended` as its End Turn was just played; what is
+    /// told of another player's turn once its walks were given ([`Session::waited`]). Nothing by
+    /// default.
+    fn told(&mut self, _ended: bool) -> Vec<ending::Fact> {
+        Vec::new()
+    }
+    /// Why the view ends by the game's word (E24 M8 T8b), once all that was told before was given
+    /// to it: its commands are refused from then. Never by default.
+    fn leaving(&self) -> Option<Leaving> {
+        None
+    }
+    /// A server's game stopped for another day, as its Save's question was answered (E24 M8 T8b,
+    /// MCL-Q148 (b)): what happened, for play's report.
+    ///
+    /// # Errors
+    /// The session's; no server's game.
+    fn stop(&mut self) -> Result<String, String> {
+        Err("no server's game".into())
+    }
 }
 
 /// What a view's End Turn did ([`Session::end_turn`]; E24 M5 T3b).
@@ -811,6 +846,9 @@ pub(crate) enum Ended {
     /// Another player's turn runs on a server and the host told more of it since the last ask
     /// (E24 M8 T5b1, [`Session::waited`]): the turns told since grafted on, the view waits on.
     Grew,
+    /// The game is over, or the viewer out of it, at the End Turn (E24 M8 T8b): the view goes on to
+    /// its end ([`Session::leaving`]).
+    Over,
 }
 
 /// A message a server's session keeps while a screen, a box or a hosted dialog runs on another
@@ -1932,7 +1970,8 @@ pub(crate) fn window(
             };
             // A hot seat's hand-over (E24 M5 T5): the view's turn covered first.
             let mut setup = setup;
-            setup.painter.name_players(s.names());
+            let names = s.names();
+            setup.painter.name_players(&mut setup.start, names)?;
             if let Some(seated) = s.seated() {
                 setup.painter.play_seat(&mut setup.start, seated)?;
             }
@@ -2076,9 +2115,9 @@ pub(crate) fn window(
         start.chat.humans = s.humans();
         let clock = &tables.map.clock;
         start.chat.samples = s.chat_samples(&mut || {
-            let names = [clock.chat.as_str(), clock.system.as_str()];
+            let names = [&clock.chat, &clock.system, &clock.exit].map(String::as_str);
             let read = paint::sample_lengths(&options.install, names);
-            let mut lengths = [None; 2];
+            let mut lengths = [None; 3];
             for ((length, read), name) in lengths.iter_mut().zip(read).zip(names) {
                 *length = read
                     .map_err(|e| lines.push(format!("sound {name}: {e}; its length unknown")))
@@ -2259,6 +2298,8 @@ pub(crate) fn window(
         lines.push("0 ms: another player's turn runs: the view waits".into());
     }
     let mut ended_turn: Option<Ended> = None;
+    // The view's end by the game's word (E24 M8 T8b, `crate::leaving`).
+    let mut ending = leaving::Ending::default();
     // Another player's turns grafted on that the record no longer lists (E24 M8 T5b1: closed with
     // no walk the viewer saw): the view's turns past the record's.
     let mut vanished = 0_usize;
@@ -2376,6 +2417,31 @@ pub(crate) fn window(
                 replay.level_out(t, (hero, level), offer);
                 replay.add_level(&asked, &next, status);
                 renew = true;
+            }
+        }
+        // What the player is told of the eliminations and of the end (E24 M8 T8b, design-m8
+        // §8.50): each a box over the map; the view left once the game is over, or the viewer out
+        // of a server's, and all of it was shown.
+        if let Some(s) = session.as_deref_mut() {
+            let ms = clock.ms(now);
+            let t = ms.max(shown.as_ref().map_or(0, |f| f.change.t).saturating_add(1));
+            let view = (&mut painter, &mut replay, &mut start);
+            match leaving::pass(s, view, (t, ms), &mut ending, &mut lines)? {
+                leaving::Pass::On => {}
+                leaving::Pass::Said => renew = true,
+                leaving::Pass::Ends => polls = true,
+                leaving::Pass::Left(why) => {
+                    s.keep_chat(replay.chat(), ms, host_ms(win));
+                    match why {
+                        Leaving::Eliminated => {
+                            let day = s.view().map_or(0, |v| v.day);
+                            end = End::Eliminated { day };
+                        }
+                        _ => s.leave(facings(&replay, &ids)),
+                    }
+                    lines.push(format!("{ms} ms: the view left: {why:?}"));
+                    break 'run;
+                }
             }
         }
         // The map's clock held at a change's millisecond while its held draws show.
@@ -2778,7 +2844,12 @@ pub(crate) fn window(
             && !waits
         {
             let ended = s.end_turn(host_ms(win))?;
-            if ended == Ended::Waits {
+            let view = (&mut painter, &mut replay, &mut start);
+            let warned = leaving::warned(s, view, t, &mut ending, &mut lines)?;
+            renew |= warned;
+            if warned && ended == Ended::Left {
+                // Asked again at the warning's close (E24 M8 T8b).
+            } else if ended == Ended::Waits {
                 lines.push(format!(
                     "{t} ms: End Turn, another player's turn runs: the view waits"
                 ));
@@ -2796,6 +2867,7 @@ pub(crate) fn window(
         let last_kept = start.host.as_ref().and_then(|h| h.kept.last().copied());
         if waits
             && ended_turn.is_none()
+            && !replay.box_told()
             && shown.as_ref().is_some_and(|f| {
                 f.change.drawn.message.is_some() && last_kept.is_none_or(|k| k <= f.change.t)
             })
@@ -2843,14 +2915,20 @@ pub(crate) fn window(
                 renew = true;
                 continue;
             }
+            // Over (E24 M8 T8b): the End Turn asked no more, the view goes on to its end.
+            if ended == Ended::Over {
+                lines.push(format!("{t} ms: End Turn, the game is over for the viewer"));
+                hosted(&mut start).ends.push(t);
+                replay.refuse_turns(t);
+                renew = true;
+                continue;
+            }
             if ended == Ended::Left {
                 // The chat as the view leaves it (E24 M5 T5 part five, MCL-Q70).
                 s.keep_chat(replay.chat(), clock.ms(win.ticks_ns()), host_ms(win));
                 s.leave(facings(&replay, &ids));
                 let why = if expired {
                     "its time ran out"
-                } else if waits {
-                    "the game ended"
                 } else {
                     "the turn passed on"
                 };
@@ -2946,7 +3024,7 @@ pub(crate) fn window(
             && let Some(t) = replay.dialog_asked()
             && t <= clock.ms(win.ticks_ns())
         {
-            let mut save = false;
+            let (mut save, online) = (false, s.online());
             let run = loop {
                 let opened = if save {
                     s.save(host_ms(win))
@@ -3014,6 +3092,11 @@ pub(crate) fn window(
                     (run.closed.as_ref())
                         .map_or_else(|| "not closed".to_owned(), |c| format!("closed: {c:?}"))
                 ));
+                // Over a server no screen (E24 M8 T8b, MCL-Q148 (b)): a question over the map.
+                if run.closed == Some(Closed::Save) && !save && online {
+                    ending.ask_to_stop();
+                    break Some(run);
+                }
                 if run.closed == Some(Closed::Save) && !save {
                     save = true;
                     mouse = run.pointer.or(mouse);
@@ -4785,7 +4868,7 @@ pub(crate) fn window(
                 };
                 (None, shown)
             } else {
-                let Some(seat) = s.battle(host_ms(win)) else {
+                let Some(seat) = s.battle(host_ms(win), asked.battle) else {
                     return Err(format!(
                         "{t} ms: the map handed over a battle the session does not hold (the record's \
                      events {})",
@@ -4820,6 +4903,9 @@ pub(crate) fn window(
                                 said.push(clock::duel_text(texts, line));
                             }
                         }
+                        // The connection lost or back (E24 M8 T8a).
+                        let link = s.link_said().into_iter();
+                        said.extend(link.map(|l| clock::link_text(texts, l)));
                         Ok(battles::Served { refused, said })
                     };
                 // The frames shown since its load began, and the latest of them (M5's follow-up,
@@ -5494,7 +5580,7 @@ fn first_live(
     if let Some((library, player)) = audio {
         player.ahead(library, &tracks);
     }
-    let seat = s.opening()?;
+    let seat = s.opening(n)?;
     Some(battles::Loading::start(
         list,
         n,
