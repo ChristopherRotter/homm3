@@ -2306,3 +2306,8 @@ Baseline: `master` dfd2e55. Tests only, no engine change: no golden, hash, versi
 crates' tests): `h3-game`'s `tests/heroes.rs`, `catapult_rules` (the tests' pack with `t:catapult`, a
 war machine with the `catapult` flag, its battle row and its artifact in a slot of its own) and
 `every_hero_wears_the_catapult_the_maps_own_artifacts_or_not`.
+
+**Checked** (scoped, before `origin/master` b500055 was merged in, which touches none of the lane's
+five crates): coverage passes without a miss; fmt, clippy, the `check-*` gates and `test` pass. Not
+run here: determinism, bench-check and the original-data step (tests and docs only; CI's full verify
+runs the first two).
