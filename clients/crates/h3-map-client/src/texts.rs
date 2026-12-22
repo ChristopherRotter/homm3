@@ -20,8 +20,8 @@ use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
     altar, army, asks, book, casts, clock, creature, ending, finds, garrison, hero, hill_fort,
-    hover, levels, market, meeting, notice, panels, recruit, shipyard, split, status, tavern, town,
-    turn, university, world,
+    hover, levels, market, meeting, notice, panels, recruit, scholar, shipyard, split, status,
+    tavern, town, turn, university, world,
 };
 use h3_ui::text::Catalogue;
 use h3_ui::text::keys::{EXECUTABLE, Entry, Keys, KeysFile, Row, address_field};
@@ -155,7 +155,8 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// fort's and the guild's windows', [`town::fort::KEYS`], [`town::guild::KEYS`]; since T5c2 the
 /// spell book's offer's, [`town::sequence::BOOK_KEYS`]; since T6a3 the Blacksmith's,
 /// [`town::smith::KEYS`], and the Transformer's, [`town::transformer::KEYS`]; since T6b3 the
-/// Thieves' Guild's, [`town::thieves::KEYS`]; since T6c3 the town events' boxes',
+/// Thieves' Guild's, [`town::thieves::KEYS`]; since T6e4 the Castle Gate's,
+/// [`town::gate::KEYS`]; since T6c3 the town events' boxes',
 /// [`town::events::KEYS`]; since E24 M6 T5c1 the spell book's, [`book::KEYS`]; since E24 M6 T5d1
 /// the casts' boxes', [`casts::KEYS`]; since E24 M6 T6a the Shipyard's dialog's and boxes',
 /// [`shipyard::KEYS`]; since E24 M6 T6b the University's dialog's, [`university::KEYS`]; since
@@ -216,12 +217,14 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(town::smith::KEYS)
         .chain(town::transformer::KEYS)
         .chain(town::thieves::KEYS)
+        .chain(town::gate::KEYS)
         .chain(crate::town_play::REFUSALS)
         .chain(garrison::KEYS)
         .chain(army::KEYS)
         .chain(recruit::KEYS)
         .chain(hero::KEYS)
         .chain(meeting::KEYS)
+        .chain(scholar::KEYS)
         .chain(book::KEYS)
         .chain(casts::KEYS)
         .chain(shipyard::KEYS)
@@ -450,12 +453,14 @@ mod tests {
                 .chain(town::smith::KEYS)
                 .chain(town::transformer::KEYS)
                 .chain(town::thieves::KEYS)
+                .chain(town::gate::KEYS)
                 .chain(crate::town_play::REFUSALS)
                 .chain(garrison::KEYS)
                 .chain(army::KEYS)
                 .chain(recruit::KEYS)
                 .chain(hero::KEYS)
                 .chain(meeting::KEYS)
+                .chain(scholar::KEYS)
                 .chain(book::KEYS)
                 .chain(casts::KEYS)
                 .chain(shipyard::KEYS)

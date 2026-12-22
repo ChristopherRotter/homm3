@@ -27,6 +27,7 @@ use h3_protocol::wire::game::{
     Amount, ArmyRef, ArmySlot, GameCommand, GameObservation, GarrisonStack, HeroQuickView,
     MapIdentity, TownArmy, TownCommand, TownOffer, TownScreen, UpgradeOffer,
 };
+use h3_render::Bugs;
 use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 use h3_view::tables::Tables;
@@ -293,6 +294,7 @@ fn the_town_screens_answer_the_ship_the_cells_and_the_growth_boxes_parts() {
         legion: vec![1, 2, 0, 0, 0, 0, 0],
         dwellings,
         upgrades: Vec::new(),
+        merchants: None,
     };
     let dungeon = TownScreen {
         ship: false,
@@ -636,7 +638,7 @@ fn a_towns_own_garrison_shows_in_the_creature_dialog() {
         whose: Whose::Garrison(town),
         slot: 0,
     };
-    let stats = creature::of(&sources, &view, at, true, (true, None)).unwrap();
+    let stats = creature::of(&sources, &view, at, true, (true, None), Bugs::Original).unwrap();
     assert_eq!(stats.count, 50);
     assert_eq!(
         at.slot(),
@@ -649,12 +651,22 @@ fn a_towns_own_garrison_shows_in_the_creature_dialog() {
         whose: Whose::Garrison(999),
         slot: 0,
     };
-    assert!(creature::of(&sources, &view, elsewhere, true, (true, None)).is_none());
+    assert!(
+        creature::of(
+            &sources,
+            &view,
+            elsewhere,
+            true,
+            (true, None),
+            Bugs::Original
+        )
+        .is_none()
+    );
     // A creature the rules do not hold: none.
     let mut unknown = view.clone();
     let garrison = unknown.towns.iter_mut().find(|t| t.town == town).unwrap();
     garrison.garrison.army.as_mut().unwrap()[0].creature = u16::MAX;
-    assert!(creature::of(&sources, &unknown, at, true, (true, None)).is_none());
+    assert!(creature::of(&sources, &unknown, at, true, (true, None), Bugs::Original).is_none());
 }
 
 /// A hero's stack on a town's bars in the creature dialog (E24 M7 T6d3, design-m7 §7.52:
@@ -684,7 +696,7 @@ fn a_heros_stack_in_a_town_shows_the_towns_morale() {
     let of = |whose: Whose, slot: u8| {
         let at = At { whose, slot };
         (
-            creature::of(&sources, &view, at, false, (false, None)).unwrap(),
+            creature::of(&sources, &view, at, false, (false, None), Bugs::Original).unwrap(),
             at.slot(),
         )
     };
@@ -710,7 +722,17 @@ fn a_heros_stack_in_a_town_shows_the_towns_morale() {
         whose: Whose::InTown(hero, castle),
         slot: 0,
     };
-    assert!(creature::of(&sources, &factless, at, false, (false, None)).is_none());
+    assert!(
+        creature::of(
+            &sources,
+            &factless,
+            at,
+            false,
+            (false, None),
+            Bugs::Original
+        )
+        .is_none()
+    );
 }
 
 /// The creature dialog's Upgrade on a town's bars (E24 M7 T6d3, design-m7 §7.53; since R6, §7.85,
@@ -894,7 +916,7 @@ fn a_copied_army_shows_in_the_creature_dialog() {
         whose: Whose::Garrison(town),
         slot: 0,
     };
-    let stats = creature::of(&sources, &view, at, false, (false, None)).unwrap();
+    let stats = creature::of(&sources, &view, at, false, (false, None), Bugs::Original).unwrap();
     assert_eq!(stats.count, 50);
     assert_eq!(at.slot(), garrison.slot());
     let hero = view.hero_list[0];
@@ -906,8 +928,8 @@ fn a_copied_army_shows_in_the_creature_dialog() {
         whose: Whose::Hero(hero),
         slot: 0,
     };
-    let copied = creature::of(&sources, &view, at, false, (false, None)).unwrap();
-    let held = creature::of(&sources, &view, own, false, (false, None)).unwrap();
+    let copied = creature::of(&sources, &view, at, false, (false, None), Bugs::Original).unwrap();
+    let held = creature::of(&sources, &view, own, false, (false, None), Bugs::Original).unwrap();
     assert_eq!((copied.count, copied.name), (held.count, held.name));
     assert_eq!(at.slot(), own.slot());
 }

@@ -1,0 +1,57 @@
+# E24 M7 T6e4 (design-m7 §7.81): the Inferno's Castle Gate in play, on the town set's
+# `inferno-gates` situation's map (Red's six towns, Red's hero in Ashford): write it with
+# `h3-map-view situation map/town/situations/inferno-gates.toml --out <m>.h3m`, gzip it
+# (`gzip -c`), then `h3play.py run clients/map/games/town-gate.window.txt --map <m>.gz`.
+# Ashford opened from the town list, its gate's list cancelled, then its first row (Briarwood) and
+# the OK (`TownCommand::CastleGate`: Briarwood's screen with the hero, its Order of Fire's box),
+# the gate again from there to Elmgrave, the town's Exit: the hero selected on Elmgrave's entrance,
+# then two tiles south on foot. Points at scale 1: the map's town list's first slot (771, 228), the
+# gate (258, 215), the list's rows (392, 230) and (392, 255), its OK (294, 482) and Cancel (507,
+# 482), the town's Exit (760, 555), the tile two south of the view's middle (312, 344).
+
+# the cover's box ("Red's turn.")
+wait 3
+key Return
+wait 3
+# Ashford chosen, then its slot again: the town screen
+click 771 228
+wait 1
+click 771 228
+wait 1.5
+shot town-open
+# the gate's list, its Cancel
+click 258 215
+wait 1
+shot gate-list
+click 507 482
+wait 1
+# again: Briarwood's row, the OK: its screen with the hero, the Order of Fire's box
+click 258 215
+wait 1
+click 392 230
+wait 1
+shot gate-row
+click 294 482
+wait 2
+shot gate-arrived
+key Return
+wait 1
+# the gate from Briarwood: Elmgrave's row, the OK
+click 258 215
+wait 1
+click 392 255
+wait 1
+click 294 482
+wait 2
+shot gate-elmgrave
+# the town's Exit: the map with the hero on Elmgrave's entrance, chosen
+click 760 555
+wait 1.5
+shot map-back
+# two tiles south: the path, then the walk
+click 312 344
+wait 1
+click 312 344
+wait 3
+shot map-walked
+quit

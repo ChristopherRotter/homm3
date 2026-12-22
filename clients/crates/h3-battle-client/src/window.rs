@@ -2062,6 +2062,8 @@ impl<'g> Hosted<'g> {
                 }
             }
             Event::Redraw => return Ok(Took::Redraw),
+            // (Nothing of the battle's takes the mouse wheel.)
+            Event::Wheel(_) => {}
         }
         Ok(Took::Nothing)
     }

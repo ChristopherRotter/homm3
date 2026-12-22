@@ -40,12 +40,14 @@
 
 use std::collections::BTreeMap;
 
+use h3_content::CreatureFlag;
 use h3_formats::lod::LodArchive;
-use h3_map_view::batch::{self, Batch};
+use h3_game::GameRuleset;
+use h3_kernel::Handle;
+use h3_map_view::batch::Batch;
 use h3_map_view::creature::Sources;
 use h3_map_view::layout::AdventureLayout;
 use h3_map_view::recruit::{self, After, Answer, Child, Kit, Open, Opening};
-use h3_map_view::scene::{Draw, Scene};
 use h3_protocol::wire::game::{
     Answer as WireAnswer, GameCommand, GameManifest, GameObservation, Hire, HireAnswer,
 };
@@ -58,12 +60,9 @@ use h3_ui::stats::{Memory, STEP_MS, Steps};
 use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
-use crate::dialogs::{Closed, Dialog, Input};
-use crate::files;
+use crate::decoded::{self, decode};
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::window::Session;
-
-/// The original numbers of the war machines (their own steps' weights).
-const WAR_MACHINES: core::ops::RangeInclusive<u16> = 145..=148;
 
 /// What the hosted dialog is laid out and drawn with: the map client's layout and archives, the
 /// battle's asset tables, the catalogue, the game's manifest, the viewer's colour and the
@@ -113,16 +112,6 @@ pub(crate) struct Hosted<'s, 'a> {
     recruit: Recruit<'a>,
 }
 
-/// `name` decoded into `batch` from `archives` unless it is already.
-fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<(), String> {
-    let name = name.to_ascii_uppercase();
-    if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
-        return Ok(());
-    }
-    let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
-    batch.add(&name, &data).map_err(|e| e.to_string())
-}
-
 /// The session's view, its decision the hire as the session told it (E24 M8 T3a: its
 /// `GameDecision`, the hire dialog's creatures and costs; SRV-STUB-5 lifted).
 fn hire_view(s: &dyn Session) -> Result<GameObservation, String> {
@@ -155,7 +144,7 @@ impl<'a> Recruit<'a> {
             Memory::new(fixed.bugs),
         )
         .ok_or_else(|| format!("no hire in the view: {:?}", view.decision))?;
-        Self::laid(fixed, open, false, now)
+        Self::laid(fixed, open, (false, s.rules()), now)
     }
 
     /// The dialog of a town's `hire` on another player's turn (E24 M8 T5b2c3b, design-m8 §8.27:
@@ -180,12 +169,17 @@ impl<'a> Recruit<'a> {
             Memory::new(fixed.bugs),
         )
         .ok_or_else(|| format!("the hire does not lay out: {hire:?}"))?;
-        Self::laid(fixed, open, true, now)
+        Self::laid(fixed, open, (true, s.rules()), now)
     }
 
     /// The dialog `open` with its assets decoded and its cards' steps at the host's `now`
-    /// (`waiting`: opened on another player's turn).
-    fn laid(fixed: Fixed<'a>, open: Open, waiting: bool, now: u64) -> Result<Self, String> {
+    /// (`waiting`: opened on another player's turn; the war machines the `rules`').
+    fn laid(
+        fixed: Fixed<'a>,
+        open: Open,
+        (waiting, rules): (bool, &GameRuleset),
+        now: u64,
+    ) -> Result<Self, String> {
         let mut batch = Batch::default();
         let layout = fixed.layout;
         let described = [&layout.stats.morale_described, &layout.stats.luck_described];
@@ -217,13 +211,14 @@ impl<'a> Recruit<'a> {
             heard: Vec::new(),
         };
         hosted.decode_shown()?;
-        hosted.steps = hosted.card_steps(now);
+        hosted.steps = hosted.card_steps(rules, now);
         Ok(hosted)
     }
 
-    /// Each card's creature's steps from its DEF's groups (decoded), the viewer's own generator
-    /// seeded by `now` and the card.
-    fn card_steps(&self, now: u64) -> Vec<Steps> {
+    /// Each card's creature's steps from its DEF's groups (decoded), a war machine's by the
+    /// `rules`' flag (their own weights; E24 M6 T8, R1-9), the viewer's own generator seeded by
+    /// `now` and the card.
+    fn card_steps(&self, rules: &GameRuleset, now: u64) -> Vec<Steps> {
         let tables = self.fixed.tables;
         let manifest = self.fixed.manifest;
         self.open
@@ -247,7 +242,8 @@ impl<'a> Recruit<'a> {
                             .collect()
                     })
                     .unwrap_or_default();
-                let war_machine = entry.is_some_and(|e| WAR_MACHINES.contains(&e.original));
+                let war_machine = (rules.core().creature(Handle::from_raw(sold.creature)))
+                    .is_some_and(|c| c.flags.contains(CreatureFlag::WarMachine));
                 // The viewer's own generator (the battle's dialog's, §7.2), seeded by the time.
                 let seed = u32::try_from(now & u64::from(u32::MAX))
                     .unwrap_or(0)
@@ -262,17 +258,12 @@ impl<'a> Recruit<'a> {
     /// The assets of what the dialog shows decoded (a window over it as it opens).
     fn decode_shown(&mut self) -> Result<(), String> {
         let draws = self.open.draws(&self.fixed.layout.player_palette);
-        let scene = Scene {
-            draws: draws.into_iter().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
+        decoded::draws(
+            &mut self.batch,
+            self.fixed.archives,
+            &draws,
+            self.fixed.bugs,
+        )
     }
 
     /// `opening` laid out over the dialog and given (the session `s`'s rules), its assets decoded.
@@ -407,6 +398,13 @@ impl<'a> Recruit<'a> {
         self.play(s, answer, now)
     }
 
+    /// Closed by the session's error or what it told (E24 M6 T8, [`Attended::shut`]), `why` (a
+    /// line), whatever is over it with it, nothing answered.
+    pub(crate) fn shut(&mut self, why: &str) {
+        self.lines.push(format!("the recruit dialog closed: {why}"));
+        self.closed = Some(Closed::Return);
+    }
+
     /// `input` at the host's `now`, its answers through the session `s` (an error told, the dialog
     /// closed); nothing once closed.
     pub(crate) fn input(&mut self, s: &mut dyn Session, input: &Input, now: u64) {
@@ -414,8 +412,7 @@ impl<'a> Recruit<'a> {
             return;
         }
         if let Err(why) = self.take(s, input, now) {
-            self.lines.push(format!("the recruit dialog closed: {why}"));
-            self.closed = Some(Closed::Return);
+            self.shut(&why);
         }
         self.heard.extend(self.open.sounds());
     }
@@ -495,10 +492,9 @@ impl<'a> Recruit<'a> {
     /// # Errors
     /// A draw's asset is not decoded.
     pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.draws() {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
-        Ok(())
+        let draws = self.draws();
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)
     }
 
     /// Whether its amount's edit takes typed digits (no window over it).
@@ -537,6 +533,16 @@ impl<'s, 'a> Hosted<'s, 'a> {
         let mut recruit = Recruit::open(&*s, fixed, now)?;
         recruit.deadline = Some(now.saturating_add(u64::from(STEP_MS)));
         Ok(Self { s, recruit })
+    }
+}
+
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.recruit.shut(why);
     }
 }
 

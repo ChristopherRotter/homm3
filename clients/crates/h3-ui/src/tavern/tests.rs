@@ -129,6 +129,13 @@ fn a_missing_offer_and_the_second_portraits_slip() {
     let fixed = opened(&second, Bugs::Fixed);
     assert_eq!(fixed.window.shown.pictures[&(PORTRAITS + 1)], "HPLB.pcx");
     assert!(!fixed.window.shown.state(PORTRAITS + 1).hidden);
+    // Recruit's hint by the slot last pressed, none pressed here: empty, the original's; the
+    // fixed profile's the selected offer's (E24 M6 T8, R5-9).
+    for (bugs, hint) in [(Bugs::Original, ""), (Bugs::Fixed, "Recruit B the Knight")] {
+        let mut open = opened(&second, bugs);
+        open.hover(on(ON_RECRUIT));
+        assert_eq!(open.status(), hint, "{bugs:?}");
+    }
     let first = opened(&tavern([Some("A"), None], None), Bugs::Original);
     assert_eq!(first.window.shown.pictures[&PORTRAITS], "HPLA.pcx");
     assert!(first.window.shown.state(PORTRAITS + 1).hidden);
@@ -172,11 +179,20 @@ fn recruit_refused_and_not_a_humans_disabled() {
     assert!(!open.recruits());
     open.hover(on(ON_RECRUIT));
     assert_eq!(open.status(), "");
+    open.hover(on(ON_CANCEL));
+    assert_eq!(open.status(), "Exit tavern");
+    // The guild's button too (MCL-Q326 (a)): no press, no T, no sample, an empty line.
     open.hover(on(ON_THIEVES));
-    assert_eq!(open.status(), "Thieves' Guild");
-    open.hover(on(ON_RECRUIT));
     assert_eq!(open.status(), "");
-    assert_eq!(open.press(on(ON_RECRUIT)), Answer::Nothing);
+    let state = open.window.shown.state(THIEVES);
+    assert!(state.disabled && !state.hidden);
+    for at in [ON_RECRUIT, ON_THIEVES] {
+        assert_eq!(open.press(on(at)), Answer::Nothing);
+        assert_eq!(open.release(), Answer::Nothing);
+    }
+    assert_eq!(open.key(0x14, "T"), Answer::Nothing);
+    assert_eq!(open.key_up("T"), Answer::Nothing);
+    assert!(open.sounds().is_empty());
 }
 
 #[test]
@@ -307,6 +323,15 @@ fn the_hotkeys() {
     assert_eq!(open.key_up("Return"), Answer::Recruit(0));
     assert_eq!(open.key(0x14, "t"), Answer::Changed);
     assert_eq!(open.key_up("t"), Answer::Thieves);
+    assert_eq!(open.key(0x01, "Escape"), Answer::Changed);
+    assert_eq!(open.key_up("Escape"), Answer::Cancel);
+    // A key's release a held hero screen took (R5-1): its button up again, no click; another
+    // key's release lets nothing go.
+    assert_eq!(open.key(0x1C, "Return"), Answer::Changed);
+    assert_eq!(open.right_press(on(ON_FIRST)), Answer::Held(0));
+    assert_eq!(open.let_go("Escape"), Answer::Nothing);
+    assert_eq!(open.let_go("Return"), Answer::Changed);
+    assert_eq!(open.right_release(), Answer::Changed);
     assert_eq!(open.key(0x01, "Escape"), Answer::Changed);
     assert_eq!(open.key_up("Escape"), Answer::Cancel);
     assert_eq!(open.key(0x39, "space"), Answer::Nothing);

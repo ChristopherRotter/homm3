@@ -659,7 +659,8 @@ fn switched<'a>(
 fn a_switch_loads_the_new_towns_bars_with_nothing_selected() {
     // E24 M7 T8 (R1-3): `town_screen_load` builds the bars again and clears the selection
     // (0x5C6D17 to 0x5C6D35) and disables Split, at a switch's load as at the opening's; the
-    // split mode +0x1C4 it leaves. Town B shows no frame and Split disabled, and its clicks ask no
+    // split mode +0x1C4 it leaves, which ends the original there (MCL-Q321): ours ends the mode
+    // with the selection. Town B shows no frame and Split disabled, and its clicks ask no
     // move of a stack or a hero never selected there.
     let (p, b, t) = (panel(), bar(), texts());
     // A stack selected: kept until the load (the old screen fades out with its frame).
@@ -684,7 +685,7 @@ fn a_switch_loads_the_new_towns_bars_with_nothing_selected() {
     screen.play(&[], 700).unwrap();
     assert_eq!(screen.portrait, None);
     assert_eq!(screen.ask(Input::Click(UPPER)), None);
-    // Split's mode on: kept (no `split 0`), no frame drawn without a selection.
+    // Split's mode on: ended at the load, no frame drawn without a selection.
     let before = [
         Input::Click(slot(Bar::Upper, 0)),
         Input::Click(SPLIT_BUTTON),
@@ -692,9 +693,11 @@ fn a_switch_loads_the_new_towns_bars_with_nothing_selected() {
     let mut screen = switched(&before, (&p, &b, &t));
     assert!(screen.split);
     screen.play(&[], 700).unwrap();
-    assert_eq!((screen.selected, screen.split), (None, true));
-    let split = |(at, kind, _): &(u32, String, String)| *at > 320 && kind == "split";
-    assert!(!screen.lines().iter().any(split));
+    assert_eq!((screen.selected, screen.split), (None, false));
+    let split = |(at, kind, _): &&(u32, String, String)| *at > 320 && kind == "split";
+    let ended: Vec<_> = screen.lines().iter().filter(split).collect();
+    assert_eq!(ended.len(), 1);
+    assert_eq!((ended[0].0, ended[0].2.as_str()), (550, "0"));
     let mut shown = Shown::default();
     screen.over(&mut shown);
     assert!((0x73..0x7A).chain(0x8C..0x93).all(|id| !state(&shown, id)));

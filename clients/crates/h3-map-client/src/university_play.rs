@@ -33,9 +33,9 @@
 //! drawn again from the view as it is; the session's error closes the dialog (told).
 
 use h3_formats::lod::LodArchive;
-use h3_map_view::batch::{self, Batch};
+use h3_game::GameRuleset;
+use h3_map_view::batch::Batch;
 use h3_map_view::layout::AdventureLayout;
-use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::university::{self, After, Answer, Child, Kit, Open};
 use h3_protocol::wire::game::{Answer as WireAnswer, GameCommand, GameObservation};
 use h3_render::Bugs;
@@ -44,8 +44,8 @@ use h3_sdl::{Event, Key};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::text::Catalogue;
 
-use crate::dialogs::{Closed, Dialog, Input};
-use crate::files;
+use crate::decoded::{self, decode};
+use crate::dialogs::{Attended, Closed, Dialog, Input};
 use crate::window::Session;
 
 /// What the hosted dialog is laid out and drawn with: the map client's layout and archives, the
@@ -88,16 +88,6 @@ pub(crate) struct Hosted<'s, 'a> {
     university: University<'a>,
 }
 
-/// `name` decoded into `batch` from `archives` unless it is already.
-fn decode(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<(), String> {
-    let name = name.to_ascii_uppercase();
-    if batch.sprite(&name).is_some() || batch.font(&name).is_some() {
-        return Ok(());
-    }
-    let (_, data) = files::find(archives, &name)?.ok_or(format!("{name}: in no archive"))?;
-    batch.add(&name, &data).map_err(|e| e.to_string())
-}
-
 /// What the dialog's answers go through (E24 M7 T6e1): play's session, the town screen's replay's
 /// engine game (`crate::town_frames`).
 pub(crate) trait Answers {
@@ -106,6 +96,9 @@ pub(crate) trait Answers {
     /// # Errors
     /// None to give.
     fn view_now(&self) -> Result<GameObservation, String>;
+
+    /// The rules its price is read by (E24 M6 T8, R5-5).
+    fn rules_now(&self) -> &GameRuleset;
 
     /// `answer` played at the host's `now`: its refusal, none when taken.
     ///
@@ -118,6 +111,10 @@ impl<S: Session + ?Sized> Answers for S {
     fn view_now(&self) -> Result<GameObservation, String> {
         self.view()
             .ok_or_else(|| "the session gives no view".into())
+    }
+
+    fn rules_now(&self) -> &GameRuleset {
+        self.rules()
     }
 
     fn answer_now(&mut self, now: u64, answer: WireAnswer) -> Result<Option<String>, String> {
@@ -135,7 +132,7 @@ impl<'a> University<'a> {
         let view = s.view_now()?;
         let open = university::open(
             fixed.catalogue,
-            &view,
+            (&view, university::gold_of(s.rules_now())),
             (&fixed.layout.university, fixed.player),
         )
         .ok_or_else(|| format!("no University in the view: {:?}", view.decision))?;
@@ -152,7 +149,7 @@ impl<'a> University<'a> {
     /// not decode.
     pub(crate) fn open_waiting(
         view: &GameObservation,
-        rules: &h3_game::GameRuleset,
+        rules: &GameRuleset,
         (town, student): (u16, u16),
         fixed: Fixed<'a>,
     ) -> Result<Self, String> {
@@ -161,7 +158,7 @@ impl<'a> University<'a> {
         let open = university::open_visit(
             fixed.catalogue,
             (&visit, &slots),
-            0,
+            (university::gold_of(rules), 0),
             (&fixed.layout.university, fixed.player),
         );
         Self::laid(fixed, open, true)
@@ -215,17 +212,12 @@ impl<'a> University<'a> {
     /// The assets of what the dialog shows decoded.
     fn decode_shown(&mut self) -> Result<(), String> {
         let draws = self.open.draws(&self.fixed.layout.player_palette);
-        let scene = Scene {
-            draws: draws.into_iter().map(Draw::Dialog).collect(),
-            view: None,
-            cycles: Vec::new(),
-            flags: String::new(),
-            bugs: self.fixed.bugs,
-        };
-        for name in batch::names(&scene) {
-            decode(&mut self.batch, self.fixed.archives, &name)?;
-        }
-        Ok(())
+        decoded::draws(
+            &mut self.batch,
+            self.fixed.archives,
+            &draws,
+            self.fixed.bugs,
+        )
     }
 
     /// `answer` played through: a box laid out over the dialog and its assets decoded, an answer
@@ -334,6 +326,20 @@ impl<'a> University<'a> {
         self.play(s, answer, now)
     }
 
+    /// Closed by the session's error or what it told (E24 M6 T8, [`Attended::shut`]), `why` (a
+    /// line), whatever is over it with it, nothing answered.
+    pub(crate) fn shut(&mut self, why: &str) {
+        self.lines
+            .push(format!("the University dialog closed: {why}"));
+        self.closed = Some(Closed::Return);
+    }
+
+    /// The mouse at `at`, where the click that opened it left it (T6E-5: a right press before any
+    /// move is there); no hover, nothing moved.
+    pub(crate) const fn mouse_at(&mut self, at: [i32; 2]) {
+        self.mouse = at;
+    }
+
     /// `input` at the host's `now`, its answers through the session `s` (an error told, the dialog
     /// closed); nothing once closed.
     pub(crate) fn input<A: Answers + ?Sized>(&mut self, s: &mut A, input: &Input, now: u64) {
@@ -341,9 +347,7 @@ impl<'a> University<'a> {
             return;
         }
         if let Err(why) = self.take(s, input, now) {
-            self.lines
-                .push(format!("the University dialog closed: {why}"));
-            self.closed = Some(Closed::Return);
+            self.shut(&why);
         }
         self.heard.extend(self.open.sounds());
     }
@@ -377,10 +381,9 @@ impl<'a> University<'a> {
     /// # Errors
     /// A draw's asset is not decoded.
     pub(crate) fn draw(&mut self, screen: &mut Screen) -> Result<(), String> {
-        for draw in self.draws() {
-            h3_ui::paint::draw(screen, &draw, &self.batch, self.fixed.bugs)?;
-        }
-        Ok(())
+        let draws = self.draws();
+        let from = (&mut self.batch, self.fixed.archives);
+        decoded::paint(screen, &draws, from, self.fixed.bugs)
     }
 
     /// Whether a message box shows over it (a refused slot's).
@@ -422,12 +425,20 @@ impl<'s, 'a> Hosted<'s, 'a> {
     }
 }
 
+impl Attended for Hosted<'_, '_> {
+    fn passed(&mut self, now: u64) -> Result<Option<&'static str>, String> {
+        self.s.passed(now)
+    }
+
+    fn shut(&mut self, why: &str, _now: u64) {
+        self.university.shut(why);
+    }
+}
+
 impl Dialog for Hosted<'_, '_> {
     fn input(&mut self, input: &Input, now: u64) {
         self.university.input(&mut *self.s, input, now);
     }
-
-    fn tick(&mut self, _now: u64) {}
 
     fn changed(&self) -> bool {
         self.university.changed()

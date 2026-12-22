@@ -979,7 +979,8 @@ impl Hover {
     /// `MCL-STUB-18` lifted: a random object a reveal showed as what it became, a random monster
     /// a monster of its creature): each tile that records it records it so (a random object's
     /// tiles record it on top: its entrance, which no other object's shares). The classes it
-    /// becomes the game loads as they are (54, 79).
+    /// becomes the game loads as they are (54, 79; since E24 M6 T8 a random dwelling's 17 and 20,
+    /// its random template's cells kept).
     pub fn became(&mut self, object: usize, class: u32, subclass: u32) {
         for tile in self.tiles.iter_mut().filter(|t| t.object == Some(object)) {
             tile.class = class;

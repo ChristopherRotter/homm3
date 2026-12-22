@@ -41,6 +41,7 @@ fn west() -> (Vec<Arrow>, Move) {
         boats: Vec::new(),
         stops: None,
         sighted: Sighted::default(),
+        flying: false,
     };
     (arrows, walk)
 }
@@ -153,6 +154,7 @@ fn a_box_declined_from_beside_then_opened() {
         boats: Vec::new(),
         stops: None,
         sighted: Sighted::default(),
+        flying: false,
     };
     start.moves = Some(vec![east_walk(), onto]);
     let asked = laid("Open it?", Style::OkCancel);

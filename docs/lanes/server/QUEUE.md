@@ -11,7 +11,7 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 - **M1 T6 — The closure**: the user's Windows start, nothing else (the checkpoint passed, SRV-Q45); then M1's section goes to `E22-archive.md`. Status: waits for the user (the epic, "What the user does").
 - **M3 T4 — The refused run** (the dry run is done, 51030264395): `release.yml` once with `publish` on while the environment `release` does not exist; `plan` must stop it, with its reasons in the summary. Only when the user starts it or asks for it, and before the epic's user step 1. Status: `waiting` (the user).
 - **The renaming**, once the user has chosen the name (Q2, whose entry lists what it takes; `cross-lane` with the client lane). Suggestions for a name may come before. Status: `waiting` (the user); blocks M3 T5.
-- **M3 T5, T6 — The first release and the closure**: an agent prepares the pull request (`docs/08-work-process.md`, "Releases"; with it `SECURITY.md`'s "no releases yet", at which `plan.sh` stops), the user does the epic's eleven steps; then the published page followed by a fresh reviewer, and the release's data directory as the upgrade test's next fixture. Depends on: **the packaged client joining a server** (SRV-Q47: E24 M8 T7c to T7e or E28; `CLT-STUB-6` gone), the renaming, GPL version 3, T4, M4 T6.
+- **M3 T5, T6 — The first release and the closure**: an agent prepares the pull request (`docs/08-work-process.md`, "Releases"; with it `SECURITY.md`'s "no releases yet", at which `plan.sh` stops), the user does the epic's eleven steps; then the published page followed by a fresh reviewer, and the release's data directory as the upgrade test's next fixture. Depends on: **the user's word that the packaged client joins a server** (SRV-Q47: built since 53e2e8ebc; the hand test is M4 T6, step 6), the renaming, T4, M4 T6.
 
 **E21 M1 T4 — The web portal's part** (`docs/epics/E21-web-portal.md`, "M1"): `ReplayInfo` with the end's time, the ladder, the seats' display names and the result; an optional web address on `ServerCard`; a bound on connections without a login or a game, so that visitors never take the players' places. One protocol step. Depends on: nothing. Status: `ready`; the web lane's T5 waits for it.
 
@@ -42,6 +42,24 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   T7d6's fix: `BattleStart::newly`, `AdventureState::tell_seen`; ADV-FOG-004). The same line before
   a fought battle's start would change the events of human games, so nothing was changed. If you
   want it, the adventure lane builds it (the event's owner).
+
+- 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **what the client needs from the
+  server, the user's answers of the day: "as the original's"**; each decision in
+  `docs/lanes/map-client/QUESTIONS-ANSWERED.md`). For E24 M8 T10, best in one protocol version: a turn's time from the
+  seat's word that its view began the turn, 15 s at most (MCL-Q168 (b), with Q167); one query for a battle turn's
+  targets (Q171 (b)); a defender who leaves counts as retreated, an attacker's side stays the computer's (Q152); a map's
+  computer-only colour the computer's in `whole::MapOffer::build` too, a human-only one refused as the computer's
+  (Q100). For E24's last task: a `Walk` streamed step by step (Q87 (b)) with each step's reveal (Q39 (a)); the
+  hourglass's level of a computer's turn, no numbers (Q43); `h3-server record` keeping a scripted player a computer
+  (Q83); the wire of the facts asked of the adventure lane (its inbox). This answers the questions in the entry of the
+  same day below ("M8's open questions": its (1) and (2) are wanted, MCL-Q177 stays as it is) and in those of 2026-11-19
+  and 2026-11-20. That lane can build them `cross-lane`.
+
+- 2026-12-22 (`map-client-sub2`, E24 M7, `map-client/e24-m7-merchants`, `cross-lane`, MCL-Q315 (a);
+  **changed in your crate, for your review; nothing to build**): **protocol v159**,
+  `TownScreen::merchants` (`wire::game::Merchants`: the hero, the stock with its prices, the hero's
+  artifacts' sales), told on any turn to the player whose market window would show them in its own
+  (design-m7 §7.88). No new message, refusal or event; the record's format unchanged.
 
 - 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
   consent; **changed in your crate, for your review; nothing to build**): **protocol v158**
@@ -100,6 +118,19 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
   the host's steps up to `stop` and `Answer::Stop` in one command), `AdventureReject::NotFlying`.
   Never listed; it leaves, tells and refuses what those commands do, all at once, not streamed.
 
+- 2026-12-22 (the map-client lane, E24 M6 T8, R2-11, `map-client/e24-m6-t8`; **a wire request, with the
+  next protocol step; small**): the map's kind for a server's seat. Before SoD the hero screen and the
+  meeting have another background, four misc positions and no combination's question, but a seat knows
+  no map kind, so every map shows as SoD's (`MCL-STUB-137`). Needed: in `GameManifest` (or
+  `MapIdentity`) the map file's version as `h3_map::RawMap` reads it, one of RoE, AB, SoD.
+- 2026-12-22 (the map-client lane, E24 M6 T8, R5-3, `map-client/e24-m6-t8-map`; **a wire request,
+  with the next protocol step; small**): a map's own rumour's text for a seat without the map file.
+  `Rumour::Map { index }` (`GameQuery::Rumour`'s answer) names it by its place in the map's list
+  alone, so a seat joined by the game's id sees the Tavern's rumour empty about one week in three
+  (`MCL-STUB-134`). Needed: `Rumour::Map { index: u16, text: String }`, the text of the map's
+  rumour (`RawMap::rumors`' `text`, windows-1252 decoded, never its name), bounded as the other map
+  texts; the session's `MapTexts` hold none of the rumours yet (`rumours: Vec<String>` beside
+  `timed`). An empty text stays empty (the original's frame round nothing).
 - 2026-12-22 (E22 M1 T6, what a host misses; the README says each is missing; **none is needed for a release**, the first two are the user's to want): (1) commands to list, rename, ban and delete an account (a rename or a ban is a new line in `players.log`, whose format then rises); (2) an invitation or an approval of new accounts: `anonymous = false` still lets anyone register; (3) metrics, and connections and logins in the log: an operator cannot see who fills the limits (what may be logged: `docs/06-security.md`); (4) `Type=notify` in the unit, `READY=1` once it listens, so that `systemctl start` fails visibly on a refused configuration and the page's `sleep 3` goes (one message to a Unix socket, for which the unit's `RestrictAddressFamilies` must gain `AF_UNIX`).
 - 2026-12-22 (the map-client lane, E24 M8 T8a, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane` with the
   user's consent; **changed in your crate, for your review; nothing to build**):

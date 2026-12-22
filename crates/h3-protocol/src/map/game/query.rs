@@ -15,13 +15,13 @@ use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{Actor, GameRuleset, GameState};
 
 use super::command::army_to_wire;
-use super::{amounts, pos, thieves_guild};
+use super::{amounts, artifact_sales, pos, stock_entries, thieves_guild};
 use crate::map::query as battle_query;
 use crate::wire::WireU64;
 use crate::wire::game::{
-    BookSpell, GameAnswer, GameQuery, GlanceAnswer, LeaderStatistic, MonsterGlance, Moves,
-    PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route, Rumour,
-    TownOffer, TownScreen, UpgradeOffer,
+    BookSpell, GameAnswer, GameQuery, GlanceAnswer, LeaderStatistic, Merchants, MonsterGlance,
+    Moves, PUZZLE_COVERED, PUZZLE_OUTSIDE, PUZZLE_TERRAIN, Pos, Puzzle, PuzzlePictures, Route,
+    Rumour, TownOffer, TownScreen, UpgradeOffer,
 };
 
 /// The answer to `player`'s `query` now: its hero's moves (`h3_game::legal_moves`), its town's
@@ -140,7 +140,8 @@ pub fn glance(glance: h3_game::MonsterGlance) -> MonsterGlance {
 }
 
 /// A town screen's facts on the wire ([`TownScreen`], v139; E09 T90a): the engine's, its arrays
-/// as vectors; since v158 its bars' stacks' upgrades (E24 M7 R6).
+/// as vectors; since v158 its bars' stacks' upgrades (E24 M7 R6), since v159 its Artifact
+/// Merchants (MCL-Q315).
 #[must_use]
 pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
     TownScreen {
@@ -150,6 +151,18 @@ pub fn town_screen(view: &h3_game::TownScreenView) -> TownScreen {
         legion: view.inputs.legion.as_slice().to_vec(),
         dwellings: view.inputs.dwellings.as_slice().to_vec(),
         upgrades: view.upgrades.iter().map(upgrade_offer).collect(),
+        merchants: view.merchants.as_ref().map(merchants),
+    }
+}
+
+/// A town's Artifact Merchants on the wire ([`Merchants`], v159; MCL-Q315 (a)): the engine's, each
+/// part as the market window's.
+#[must_use]
+pub fn merchants(view: &h3_game::MerchantsView) -> Merchants {
+    Merchants {
+        hero: view.hero.raw(),
+        stock: stock_entries(&view.stock),
+        artifact_sales: artifact_sales(&view.artifacts),
     }
 }
 

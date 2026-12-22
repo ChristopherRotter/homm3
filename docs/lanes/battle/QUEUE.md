@@ -29,6 +29,12 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   - **AI-STUB-27 is lifted** (T7d7, `39abc6b`): `h3-sim`'s town-map test is enabled again, resting
     on no rare seed. Lines 15 and 42 of your HANDOFF still call it disabled.
 
+- 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **MCL-Q49 answered by the user:
+  the original's**): a map battle's obstacles are to be the original's for the tile, the obstacles only, never the
+  dice: the original's generator under `ADV-QUIRK-5` (`docs/formats/installation.md` §7.66, "Draw-exactness"; about 300
+  lines, its oracle `battle-won`'s pond, rocks and stump). E24's last task waits for it. The note kept in
+  `docs/epics/E11-historical-rules.md` is answered with it.
+
 - 2026-12-22 (the server lane, E22 M1 T4, the licence duties; **one comment for you**): the port of
   VCMI's `CBattleInfoCallback::getPotentiallyAttackableHexes` in `crates/h3-battle/src/combat.rs` (line
   853) lacks ADR-0009's origin form (`Derived from VCMI <path> @ <commit or tag>, GPL-2.0-or-later, (c)

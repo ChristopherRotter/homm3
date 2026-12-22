@@ -202,10 +202,10 @@ freezes for the network or the key; the original's screens are as before in ever
   for them, once, for both.
 - **E22** puts the client where the system can start it, registers `h3://` to run `open <link>`,
   and leaves the player's folder alone on an update or a removal (built 2026-12-22, E22 M4; `open`
-  answers "not yet"). E28 expects no more. **E22 waits for this side**: the packaged `h3-client` cannot
-  join a server (`CLT-STUB-6`), and **the first public release waits until it can** (the user, 2026-12-22,
-  SRV-Q47); E24 M8's TCP/IP path (T7c to T7e) does for that too. Whichever gets there first tells the server
-  lane's queue (E22 M3 T5).
+  answers "not yet"). E28 expects no more. **The first public release waits until the packaged client can
+  join a server** (the user, 2026-12-22, SRV-Q47): E24 M8's TCP/IP path does it since 53e2e8ebc, without an
+  account; the user's hand test decides. What the release says is missing (Online, accounts, ranked play;
+  `CLT-STUB-6`) goes with M1 and M2 here: `packaging/tests/test_release.py` names the places.
 - **E24 M8** T7c to T7e change the same Multiplayer dialog (TCP/IP's stage 2). M1's T5 adds only
   what Online does; it merges after T7c or takes its merge.
 - **E32** M6's options screen follows T4's layout guide.

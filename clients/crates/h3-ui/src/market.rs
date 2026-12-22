@@ -1067,6 +1067,8 @@ pub struct Open {
     /// The items that take no mouse (their bit 2 cleared).
     deaf: BTreeSet<u16>,
     samples: Samples,
+    /// Read-only ([`Self::wait`]).
+    waits: bool,
 }
 
 impl Open {
@@ -1098,9 +1100,18 @@ impl Open {
             hovered: None,
             deaf: BTreeSet::new(),
             samples: Samples::default(),
+            waits: false,
         };
         open.refresh();
         open
+    }
+
+    /// Read-only from now on: Trade disabled on every screen, whatever is picked; the picks, Max,
+    /// the bar and the screens' buttons as ever (a town's window on another player's turn, E24 M7
+    /// T6e3: the trades are the current player's).
+    pub fn wait(&mut self) {
+        self.waits = true;
+        self.refresh();
     }
 
     /// A screen's new bar: eleven ticks (0x5E0E6C, 0x5E2EC8).
@@ -1233,8 +1244,16 @@ impl Open {
     fn refresh(&mut self) {
         if self.screen == Screen::SellArtifact {
             self.sale_refresh();
-            return;
+        } else {
+            self.trade_refresh();
         }
+        if self.waits {
+            self.disable(TRADE);
+        }
+    }
+
+    /// Screens 0, 1, 2 and 4 as their redraws leave them ([`Self::refresh`]).
+    fn trade_refresh(&mut self) {
         let pair = self.pair();
         let t = &self.texts;
         let trader = match (self.screen, pair) {
@@ -2131,6 +2150,20 @@ impl Open {
     pub fn artifacts(&mut self, worn: [Option<u16>; WORN], backpack: Vec<u16>) {
         self.market.worn = worn;
         self.market.backpack = backpack;
+    }
+
+    /// The hero's artifacts' `prices` by (artifact, resource), their `offers` and their `names`
+    /// after a purchase (screen 2's: the artifact bought sells on screen 3 as every other; E24
+    /// M6 T8, R6-2), as [`Self::artifacts`]' kept for what follows.
+    pub fn sales(
+        &mut self,
+        prices: BTreeMap<(u16, usize), u32>,
+        offers: BTreeMap<(u16, usize, u32), String>,
+        names: BTreeMap<u16, String>,
+    ) {
+        self.market.sale_prices = prices;
+        self.texts.sale_offers = offers;
+        self.texts.artifact_names = names;
     }
 
     /// The host's `treasury` (the view after a refused trade, say), shown.

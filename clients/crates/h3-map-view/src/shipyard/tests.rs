@@ -104,8 +104,9 @@ fn the_maps_dialog_shows_faction_0s_boat() {
 
 #[test]
 fn a_towns_dialog_shows_its_factions_boat_and_builds_while_the_treasury_pays() {
-    // E24 M7 T6e1: the town's faction's boat (none past the table), the original's price, Build
-    // enabled while the viewer holds 1 000 gold and 10 wood on its own turn.
+    // E24 M7 T6e1: the town's faction's boat (none past the table), the price given, Build enabled
+    // while the viewer holds it on its own turn; since E24 M6 T8 (R5-5) the rules' price, every
+    // resource of it.
     let layout = ShipyardLayout {
         picture: String::new(),
         backdrop: String::new(),
@@ -124,12 +125,26 @@ fn a_towns_dialog_shows_its_factions_boat_and_builds_while_the_treasury_pays() {
         ],
     };
     let rich = [10, 0, 0, 0, 0, 0, 1000];
-    let shown = town(&layout, (2, 8), &rich, false);
+    let of = |place: u16| ResourceId::from_raw(place);
+    let price = [(of(0), 10), (of(6), 1000)];
+    let shown = town(&layout, (2, 8), (&rich, &price), false);
     assert_eq!(shown.boat.as_deref(), Some("AB01_.def"));
     assert_eq!((shown.frames, shown.price, shown.build), (8, PRICE, true));
-    assert!(!town(&layout, (0, 8), &rich, true).build);
-    assert!(!town(&layout, (0, 8), &[9, 0, 0, 0, 0, 0, 1000], false).build);
-    assert!(!town(&layout, (0, 8), &[10, 0, 0, 0, 0, 0, 999], false).build);
-    assert_eq!(town(&layout, (1, 8), &rich, false).boat, None);
-    assert_eq!(town(&layout, (7, 8), &rich, false).boat, None);
+    assert!(!town(&layout, (0, 8), (&rich, &price), true).build);
+    let build = |treasury: [i32; 7], price: &[(ResourceId, u32)]| {
+        town(&layout, (0, 8), (&treasury, price), false).build
+    };
+    assert!(!build([9, 0, 0, 0, 0, 0, 1000], &price));
+    assert!(!build([10, 0, 0, 0, 0, 0, 999], &price));
+    assert_eq!(town(&layout, (1, 8), (&rich, &price), false).boat, None);
+    assert_eq!(town(&layout, (7, 8), (&rich, &price), false).boat, None);
+    // A pack's own price: shown and tested; its gems tested, for which the dialog has no place.
+    let dear = [(of(0), 4), (of(5), 1), (of(6), 2500)];
+    let shown = town(&layout, (0, 8), (&rich, &dear), false);
+    assert_eq!((shown.price, shown.build), ([2500, 4], false));
+    assert!(!build([4, 0, 0, 0, 0, 0, 2500], &dear));
+    assert!(build([4, 0, 0, 0, 0, 1, 2500], &dear));
+    // Free, or without the town part: nothing asked.
+    let free = town(&layout, (0, 8), (&[0; 7], &[]), false);
+    assert_eq!((free.price, free.build), ([0, 0], true));
 }

@@ -1,0 +1,764 @@
+0 top map 63a5e4
+0 cursor 1 1 700 300
+0 due 150
+0 counters 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 shown 0 0 0 0 0 1 0 0 0 0 0 1 0 1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0 hovered -1
+0 list 0 0
+0 split 0
+0 screen 0 0 800 600 -
+33 cursor 1 1 232 470
+50 screen 0 0 800 600 -
+100 screen 0 0 800 600 -
+150 screen 0 0 800 600 0212c14bdf2b34ca
+150 top town 64372c
+150 items 100:6:0 101:2:0 102:2:0 103:2:0 104:2:0 105:2:0 106:2:0 107:2:0 108:2:-1 109:2:-1 110:2:-1 111:2:-1 112:2:-1 113:2:-1 114:2:-1 115:2:1 116:2:1 117:2:1 118:2:1 119:2:1 120:2:1 121:2:1 122:2:-1 123:2:1 124:6:-1 125:2:1 126:6:2 127:6:4 128:2:0 129:2:0 130:2:0 131:2:0 132:2:0 133:6:-1 134:6:-1 135:2:-1 136:2:-1 137:2:-1 138:2:-1 139:2:-1 140:2:1 141:2:1 142:2:1 143:2:1 144:2:1 145:2:1 146:2:1 147:6:-1 148:6:-1 149:6:-1 150:6:10 151:6:-1 152:14:0 153:14:0 154:14:0 155:6:12 156:4:0 157:4:0 158:6:0 159:6:0 160:6:-1 163:4:1 164:2:0 165:2:0 166:2:0 167:2:0 168:2:0 169:2:0 170:2:0 171:2:0 172:2:-1 173:2:-1 174:2:-1 175:2:-1 176:2:-1 177:2:-1 178:2:-1 179:2:-1 1000:6:-1 1001:6:-1 1002:6:-1 1003:6:-1 1004:6:-1 1005:6:-1 1006:6:-1 1007:6:-1 1008:6:-1 1009:6:-1 1010:6:-1 1011:6:-1 1012:6:-1 1013:6:-1 1014:6:-1 1015:6:-1 30720:6:4
+150 label 108 0
+150 label 109 0
+150 label 110 0
+150 label 111 0
+150 label 112 0
+150 label 113 0
+150 label 114 0
+150 label 133 20
+150 label 134 12
+150 label 135 0
+150 label 136 0
+150 label 137 0
+150 label 138 0
+150 label 139 0
+150 label 149 [the map's text]
+150 label 160 500
+150 label 1001 20
+150 label 1002 10
+150 label 1003 20
+150 label 1004 10
+150 label 1005 10
+150 label 1006 10
+150 label 1007 20000
+150 label 1008 [GENRLTXT:63]: 1, [GENRLTXT:64]: 1, [GENRLTXT:65]: 1
+200 screen 0 0 800 600 1c02f9515b608b16
+250 screen 0 0 800 600 c4856871ab5ccb2e
+250 cursor 1 0 232 470
+250 due 300
+300 due 450
+350 screen 305 382 792 568 e6960d270a412b4f
+350 item 140 6 1
+350 item 151 6 -1 [other: 4 characters][CRTRAITS:2.1]
+350 item 154 6 0
+363 screen 233 470 344 533 f2b36de73f4fcd85
+363 cursor 1 0 334 515
+450 due 600
+500 screen 100 3 780 600 839d39112c9e6279
+500 top market 643a70
+500 cursor 1 0 770 312
+500 over 100 3 601 593
+500 over-item 0 6 -1
+500 over-item 1 6 -1 [BLDGSPEC:22]
+500 over-item 2 6 -1 [GENRLTXT:164]
+500 over-item 5 14 0
+500 over-item 14 6 -1 [GENRLTXT:271]
+500 over-item 15 6 -1 [GENRLTXT:169]
+500 over-item 16 6 0
+500 over-item 17 6 0
+500 over-item 19 6 0
+500 over-item 21 6 0
+500 over-item 22 6 1
+500 over-item 23 6 2
+500 over-item 24 6 3
+500 over-item 25 6 4
+500 over-item 26 6 5
+500 over-item 27 6 6
+500 over-item 35 6 -1 20
+500 over-item 36 6 -1 10
+500 over-item 37 6 -1 20
+500 over-item 38 6 -1 10
+500 over-item 39 6 -1 10
+500 over-item 40 6 -1 10
+500 over-item 41 6 -1 20000
+500 over-item 56 6 105
+500 over-item 57 6 52
+500 over-item 58 6 53
+500 over-item 59 6 95
+500 over-item 60 6 15
+500 over-item 61 6 8
+500 over-item 62 6 80
+500 over-item 77 6 -1
+500 over-item 78 6 -1
+500 over-item 79 6 -1
+500 over-item 80 6 -1
+500 over-item 81 6 -1
+500 over-item 82 6 -1
+500 over-item 83 6 -1
+500 over-item 146 6 -1
+500 over-item 147 6 -1
+500 over-item 30722 6 0
+500 over-picture artifact.def 80
+500 over-picture artifact.def 8
+500 over-picture artifact.def 15
+500 over-picture artifact.def 95
+500 over-picture artifact.def 53
+500 over-picture artifact.def 52
+500 over-picture artifact.def 105
+500 over-picture resource.def 6
+500 over-picture resource.def 5
+500 over-picture resource.def 4
+500 over-picture resource.def 3
+500 over-picture resource.def 2
+500 over-picture resource.def 1
+500 over-picture resource.def 0
+500 over-picture artifact.def 0
+500 over-picture resource.def 0
+700 screen 220 236 649 584 4d64616aca5968f2
+700 over 100 3 601 593
+700 over-item 0 6 -1
+700 over-item 1 6 -1 [BLDGSPEC:22]
+700 over-item 2 6 -1 [GENRLTXT:164]
+700 over-item 5 14 0
+700 over-item 14 6 -1 [GENRLTXT:271]
+700 over-item 15 6 -1 [GENRLTXT:169]
+700 over-item 16 6 0
+700 over-item 17 6 0
+700 over-item 19 6 0
+700 over-item 21 6 0
+700 over-item 22 6 1
+700 over-item 23 6 2
+700 over-item 24 6 3
+700 over-item 25 6 4
+700 over-item 26 6 5
+700 over-item 27 6 6
+700 over-item 34 6 -1
+700 over-item 35 6 -1 20
+700 over-item 36 6 -1 10
+700 over-item 37 6 -1 20
+700 over-item 38 6 -1 10
+700 over-item 39 6 -1 10
+700 over-item 40 6 -1 10
+700 over-item 41 6 -1 20000
+700 over-item 56 6 105
+700 over-item 57 6 52
+700 over-item 58 6 53
+700 over-item 59 6 95
+700 over-item 60 6 15
+700 over-item 61 6 8
+700 over-item 62 6 80
+700 over-item 77 6 -1 1/5000
+700 over-item 78 6 -1 1/5000
+700 over-item 79 6 -1 1/5000
+700 over-item 80 6 -1 1/25000
+700 over-item 81 6 -1 1/20000
+700 over-item 82 6 -1 1/15000
+700 over-item 83 6 -1 1/30000
+700 over-item 146 6 -1
+700 over-item 147 6 -1 [RESTYPES:6]
+700 over-item 30722 6 0
+700 over-picture artifact.def 80 1/30000
+700 over-picture artifact.def 8 1/15000
+700 over-picture artifact.def 15 1/20000
+700 over-picture artifact.def 95 1/25000
+700 over-picture artifact.def 53 1/5000
+700 over-picture artifact.def 52 1/5000
+700 over-picture artifact.def 105 1/5000
+700 over-picture resource.def 6
+700 over-picture resource.def 5
+700 over-picture resource.def 4
+700 over-picture resource.def 3
+700 over-picture resource.def 2
+700 over-picture resource.def 1
+700 over-picture resource.def 0
+700 over-picture artifact.def 0
+700 over-picture resource.def 0
+726 screen 256 312 780 394 78cf518412f6e1ec
+726 cursor 1 0 256 376
+800 screen 242 70 668 584 ff2c7a4e9285b6f7
+800 over 100 3 601 593
+800 over-item 0 6 -1
+800 over-item 1 6 -1 [BLDGSPEC:22]
+800 over-item 2 6 -1 [GENRLTXT:268]
+800 over-item 3 6 6
+800 over-item 4 6 -1 5000
+800 over-item 5 6 0
+800 over-item 8 6 105
+800 over-item 12 6 -1 1
+800 over-item 14 6 -1 [GENRLTXT:271]
+800 over-item 15 6 -1 [GENRLTXT:169]
+800 over-item 16 6 0
+800 over-item 17 6 0
+800 over-item 19 6 0
+800 over-item 21 6 0
+800 over-item 22 6 1
+800 over-item 23 6 2
+800 over-item 24 6 3
+800 over-item 25 6 4
+800 over-item 26 6 5
+800 over-item 27 6 6
+800 over-item 34 6 -1
+800 over-item 35 6 -1 20
+800 over-item 36 6 -1 10
+800 over-item 37 6 -1 20
+800 over-item 38 6 -1 10
+800 over-item 39 6 -1 10
+800 over-item 40 6 -1 10
+800 over-item 41 6 -1 20000
+800 over-item 56 6 105
+800 over-item 57 6 52
+800 over-item 58 6 53
+800 over-item 59 6 95
+800 over-item 60 6 15
+800 over-item 61 6 8
+800 over-item 62 6 80
+800 over-item 63 6 -1
+800 over-item 77 6 -1 1/5000
+800 over-item 78 6 -1 1/5000
+800 over-item 79 6 -1 1/5000
+800 over-item 80 6 -1 1/25000
+800 over-item 81 6 -1 1/20000
+800 over-item 82 6 -1 1/15000
+800 over-item 83 6 -1 1/30000
+800 over-item 146 6 -1
+800 over-item 147 6 -1 [ARTRAITS:107]
+800 over-item 30722 6 0
+800 over-picture artifact.def 80 1/30000
+800 over-picture artifact.def 8 1/15000
+800 over-picture artifact.def 15 1/20000
+800 over-picture artifact.def 95 1/25000
+800 over-picture artifact.def 53 1/5000
+800 over-picture artifact.def 52 1/5000
+800 over-picture artifact.def 105 1/5000
+800 over-picture resource.def 6
+800 over-picture resource.def 5
+800 over-picture resource.def 4
+800 over-picture resource.def 3
+800 over-picture resource.def 2
+800 over-picture resource.def 1
+800 over-picture resource.def 0
+800 over-picture artifact.def 105
+800 over-picture resource.def 6
+825 screen 256 218 472 394 a6fc590b73b03162
+825 cursor 1 0 462 218
+900 screen 220 70 668 584 e35db71051fa7b57
+900 over 100 3 601 593
+900 over-item 0 6 -1
+900 over-item 1 6 -1 [BLDGSPEC:22]
+900 over-item 2 6 -1 [GENRLTXT:163]
+900 over-item 5 14 0
+900 over-item 14 6 -1 [GENRLTXT:271]
+900 over-item 15 6 -1 [GENRLTXT:169]
+900 over-item 16 6 0
+900 over-item 17 6 0
+900 over-item 19 6 0
+900 over-item 21 6 0
+900 over-item 22 6 1
+900 over-item 23 6 2
+900 over-item 24 6 3
+900 over-item 25 6 4
+900 over-item 26 6 5
+900 over-item 27 6 6
+900 over-item 35 6 -1 20
+900 over-item 36 6 -1 10
+900 over-item 37 6 -1 20
+900 over-item 38 6 -1 10
+900 over-item 39 6 -1 10
+900 over-item 40 6 -1 10
+900 over-item 41 6 -1 15000
+900 over-item 57 6 52
+900 over-item 58 6 53
+900 over-item 59 6 95
+900 over-item 60 6 15
+900 over-item 61 6 8
+900 over-item 62 6 80
+900 over-item 78 6 -1
+900 over-item 79 6 -1
+900 over-item 80 6 -1
+900 over-item 81 6 -1
+900 over-item 82 6 -1
+900 over-item 83 6 -1
+900 over-item 146 6 -1
+900 over-item 147 6 -1 [HELP:595]
+900 over-item 30722 6 0
+900 over-picture artifact.def 80
+900 over-picture artifact.def 8
+900 over-picture artifact.def 15
+900 over-picture artifact.def 95
+900 over-picture artifact.def 53
+900 over-picture artifact.def 52
+900 over-picture artifact.def 105 1/5000
+900 over-picture resource.def 6
+900 over-picture resource.def 5
+900 over-picture resource.def 4
+900 over-picture resource.def 3
+900 over-picture resource.def 2
+900 over-picture resource.def 1
+900 over-picture resource.def 0
+900 over-picture artifact.def 105
+900 over-picture resource.def 6
+924 screen 400 218 472 557 cac697552d703a57
+924 cursor 1 0 400 539
+1000 screen 240 28 568 587 708cbee21cb03097
+1000 top message 63db40
+1000 cursor 0 0 544 218
+1000 over 240 28 320 192
+1000 over-item 1 6 -1 [other: 1 characters][ARTRAITS:54][other: 6 characters][ARTRAITS:54][other: 14 characters][SSTRAITS:5][other: 13 characters]
+1000 over-item 200 6 -1
+1000 over-item 201 6 -1
+1000 over-item 202 6 -1
+1000 over-item 203 6 -1
+1000 over-item 204 6 -1
+1000 over-item 205 6 -1
+1000 over-item 206 6 -1
+1000 over-item 207 6 -1
+1000 over-item 208 6 -1
+1000 over-item 209 6 -1
+1000 over-item 210 6 -1
+1000 over-item 211 6 -1
+1000 over-item 212 6 -1
+1000 over-item 213 6 -1
+1100 screen 240 28 568 236 f5597e6d0d708f02
+1100 top market 643a70
+1100 cursor 1 0 544 218
+1100 over 100 3 601 593
+1100 over-item 0 6 -1
+1100 over-item 1 6 -1 [BLDGSPEC:22]
+1100 over-item 2 6 -1 [GENRLTXT:163]
+1100 over-item 5 14 0
+1100 over-item 14 6 -1 [GENRLTXT:271]
+1100 over-item 15 6 -1 [GENRLTXT:169]
+1100 over-item 16 6 0
+1100 over-item 17 6 0
+1100 over-item 19 6 0
+1100 over-item 21 6 0
+1100 over-item 22 6 1
+1100 over-item 23 6 2
+1100 over-item 24 6 3
+1100 over-item 25 6 4
+1100 over-item 26 6 5
+1100 over-item 27 6 6
+1100 over-item 35 6 -1 20
+1100 over-item 36 6 -1 10
+1100 over-item 37 6 -1 20
+1100 over-item 38 6 -1 10
+1100 over-item 39 6 -1 10
+1100 over-item 40 6 -1 10
+1100 over-item 41 6 -1 15000
+1100 over-item 57 6 52
+1100 over-item 58 6 53
+1100 over-item 59 6 95
+1100 over-item 60 6 15
+1100 over-item 61 6 8
+1100 over-item 62 6 80
+1100 over-item 78 6 -1
+1100 over-item 79 6 -1
+1100 over-item 80 6 -1
+1100 over-item 81 6 -1
+1100 over-item 82 6 -1
+1100 over-item 83 6 -1
+1100 over-item 146 6 -1
+1100 over-item 147 6 -1 [ARTRAITS:54]
+1100 over-item 30722 6 0
+1100 over-picture artifact.def 80
+1100 over-picture artifact.def 8
+1100 over-picture artifact.def 15
+1100 over-picture artifact.def 95
+1100 over-picture artifact.def 53
+1100 over-picture artifact.def 52
+1100 over-picture artifact.def 105 1/5000
+1100 over-picture resource.def 6
+1100 over-picture resource.def 5
+1100 over-picture resource.def 4
+1100 over-picture resource.def 3
+1100 over-picture resource.def 2
+1100 over-picture resource.def 1
+1100 over-picture resource.def 0
+1100 over-picture artifact.def 105
+1100 over-picture resource.def 6
+1200 screen 108 11 695 587 4ca85bdbaa4192b6
+1200 top market 643aac
+1200 over 100 3 601 593
+1200 over-item 0 6 -1
+1200 over-item 1 6 -1 [BLDGSPEC:22]
+1200 over-item 2 6 -1 [GENRLTXT:164]
+1200 over-item 5 14 0
+1200 over-item 14 6 -1 [GENRLTXT:272]
+1200 over-item 15 6 -1 [GENRLTXT:169]
+1200 over-item 16 6 0
+1200 over-item 17 6 0
+1200 over-item 18 6 0
+1200 over-item 42 6 0
+1200 over-item 43 6 1
+1200 over-item 44 6 2
+1200 over-item 45 6 3
+1200 over-item 46 6 4
+1200 over-item 47 6 5
+1200 over-item 48 6 6
+1200 over-item 77 6 -1
+1200 over-item 78 6 -1
+1200 over-item 79 6 -1
+1200 over-item 80 6 -1
+1200 over-item 81 6 -1
+1200 over-item 82 6 -1
+1200 over-item 83 6 -1
+1200 over-item 84 6 19
+1200 over-item 86 6 105
+1200 over-item 100 6 3
+1200 over-item 102 6 49
+1200 over-item 130 14 0
+1200 over-item 131 14 0
+1200 over-item 146 6 -1
+1200 over-item 147 6 -1
+1200 over-item 30722 6 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 49
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 3
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 105
+1200 over-picture artifact.def 0
+1200 over-picture artifact.def 19
+1200 over-picture resource.def 6
+1200 over-picture resource.def 5
+1200 over-picture resource.def 4
+1200 over-picture resource.def 3
+1200 over-picture resource.def 2
+1200 over-picture resource.def 1
+1200 over-picture resource.def 0
+1200 over-picture artifact.def 0
+1200 over-picture resource.def 0
+1221 screen 150 219 554 488 f6ae85c1d9c0122c
+1221 cursor 1 0 150 470
+1300 screen 246 77 628 584 7e41dfb95f3e3a66
+1300 over 100 3 601 593
+1300 over-item 0 6 -1
+1300 over-item 1 6 -1 [BLDGSPEC:22]
+1300 over-item 2 6 -1 [GENRLTXT:164]
+1300 over-item 5 14 0
+1300 over-item 14 6 -1 [GENRLTXT:272]
+1300 over-item 15 6 -1 [GENRLTXT:169]
+1300 over-item 16 6 0
+1300 over-item 17 6 0
+1300 over-item 18 6 0
+1300 over-item 42 6 0
+1300 over-item 43 6 1
+1300 over-item 44 6 2
+1300 over-item 45 6 3
+1300 over-item 46 6 4
+1300 over-item 47 6 5
+1300 over-item 48 6 6
+1300 over-item 77 6 -1 1
+1300 over-item 78 6 -1 1
+1300 over-item 79 6 -1 1
+1300 over-item 80 6 -1 1
+1300 over-item 81 6 -1 1
+1300 over-item 82 6 -1 1
+1300 over-item 83 6 -1 200
+1300 over-item 84 6 19
+1300 over-item 86 6 105
+1300 over-item 100 6 3
+1300 over-item 102 6 49
+1300 over-item 107 6 -1
+1300 over-item 130 14 0
+1300 over-item 131 14 0
+1300 over-item 146 6 -1
+1300 over-item 147 6 -1 [ARTRAITS:21]
+1300 over-item 30722 6 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 49
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 3
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 105
+1300 over-picture artifact.def 0
+1300 over-picture artifact.def 19
+1300 over-picture resource.def 6
+1300 over-picture resource.def 5
+1300 over-picture resource.def 4
+1300 over-picture resource.def 3
+1300 over-picture resource.def 2
+1300 over-picture resource.def 1
+1300 over-picture resource.def 0
+1300 over-picture artifact.def 0
+1300 over-picture resource.def 0
+1320 screen 150 101 280 488 cd4f618717d247e2
+1320 cursor 1 0 270 101
+1400 screen 238 70 668 584 f89d315418fe65d2
+1400 over 100 3 601 593
+1400 over-item 0 6 -1
+1400 over-item 1 6 -1 [BLDGSPEC:22]
+1400 over-item 2 6 -1 [GENRLTXT:269]
+1400 over-item 4 6 -1 1
+1400 over-item 5 6 0
+1400 over-item 9 6 19
+1400 over-item 11 6 6
+1400 over-item 12 6 -1 200
+1400 over-item 14 6 -1 [GENRLTXT:272]
+1400 over-item 15 6 -1 [GENRLTXT:169]
+1400 over-item 16 6 0
+1400 over-item 17 6 0
+1400 over-item 18 6 0
+1400 over-item 42 6 0
+1400 over-item 43 6 1
+1400 over-item 44 6 2
+1400 over-item 45 6 3
+1400 over-item 46 6 4
+1400 over-item 47 6 5
+1400 over-item 48 6 6
+1400 over-item 69 6 -1
+1400 over-item 77 6 -1 1
+1400 over-item 78 6 -1 1
+1400 over-item 79 6 -1 1
+1400 over-item 80 6 -1 1
+1400 over-item 81 6 -1 1
+1400 over-item 82 6 -1 1
+1400 over-item 83 6 -1 200
+1400 over-item 84 6 19
+1400 over-item 86 6 105
+1400 over-item 100 6 3
+1400 over-item 102 6 49
+1400 over-item 107 6 -1
+1400 over-item 130 14 0
+1400 over-item 131 14 0
+1400 over-item 146 6 -1
+1400 over-item 147 6 -1 [RESTYPES:6]
+1400 over-item 30722 6 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 49
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 3
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 105
+1400 over-picture artifact.def 0
+1400 over-picture artifact.def 19
+1400 over-picture resource.def 6
+1400 over-picture resource.def 5
+1400 over-picture resource.def 4
+1400 over-picture resource.def 3
+1400 over-picture resource.def 2
+1400 over-picture resource.def 1
+1400 over-picture resource.def 0
+1400 over-picture artifact.def 19
+1400 over-picture resource.def 6
+1419 screen 270 101 554 394 21f6a0dc30f9718e
+1419 cursor 1 0 544 376
+1500 screen 238 70 668 584 d4b12f14066cea09
+1500 over 100 3 601 593
+1500 over-item 0 6 -1
+1500 over-item 1 6 -1 [BLDGSPEC:22]
+1500 over-item 2 6 -1 [GENRLTXT:163]
+1500 over-item 5 14 0
+1500 over-item 14 6 -1 [GENRLTXT:272]
+1500 over-item 15 6 -1 [GENRLTXT:169]
+1500 over-item 16 6 0
+1500 over-item 17 6 0
+1500 over-item 18 6 0
+1500 over-item 42 6 0
+1500 over-item 43 6 1
+1500 over-item 44 6 2
+1500 over-item 45 6 3
+1500 over-item 46 6 4
+1500 over-item 47 6 5
+1500 over-item 48 6 6
+1500 over-item 77 6 -1
+1500 over-item 78 6 -1
+1500 over-item 79 6 -1
+1500 over-item 80 6 -1
+1500 over-item 81 6 -1
+1500 over-item 82 6 -1
+1500 over-item 83 6 -1
+1500 over-item 86 6 105
+1500 over-item 100 6 3
+1500 over-item 102 6 49
+1500 over-item 130 14 0
+1500 over-item 131 14 0
+1500 over-item 146 6 -1
+1500 over-item 147 6 -1 [HELP:595]
+1500 over-item 30722 6 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 49
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 3
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 105
+1500 over-picture artifact.def 0
+1500 over-picture artifact.def 19
+1500 over-picture resource.def 6
+1500 over-picture resource.def 5
+1500 over-picture resource.def 4
+1500 over-picture resource.def 3
+1500 over-picture resource.def 2
+1500 over-picture resource.def 1
+1500 over-picture resource.def 0
+1500 over-picture artifact.def 19
+1500 over-picture resource.def 6
+1518 screen 400 376 554 557 8ee9d6eb5c7790c2
+1518 cursor 1 0 400 539
+1600 screen 272 193 536 587 bfe9b00dfae315e0
+1600 top message 63db40
+1600 cursor 0 0 370 193
+1600 over 272 204 256 192
+1600 over-item 1 6 -1 [GENRLTXT:22]
+1600 over-item 200 6 -1
+1600 over-item 201 6 -1
+1600 over-item 202 6 -1
+1600 over-item 203 6 -1
+1600 over-item 204 6 -1
+1600 over-item 205 6 -1
+1600 over-item 206 6 -1
+1600 over-item 207 6 -1
+1600 over-item 208 6 -1
+1600 over-item 209 6 -1
+1600 over-item 210 6 -1
+1600 over-item 30722 6 -1
+1600 over-item 30822 6 -1
+1700 screen 368 335 432 365 e36b69231dfaa470
+1700 over 272 204 256 192
+1700 over-item 1 6 -1 [GENRLTXT:22]
+1700 over-item 200 6 -1
+1700 over-item 201 6 -1
+1700 over-item 202 6 -1
+1700 over-item 203 6 -1
+1700 over-item 204 6 -1
+1700 over-item 205 6 -1
+1700 over-item 206 6 -1
+1700 over-item 207 6 -1
+1700 over-item 208 6 -1
+1700 over-item 209 6 -1
+1700 over-item 210 6 -1
+1700 over-item 30722 7 -1
+1700 over-item 30822 6 -1
+1750 screen 272 194 536 404 b53f9570ecbac94c
+1750 top market 643aac
+1750 cursor 1 0 370 193
+1750 over 100 3 601 593
+1750 over-item 0 6 -1
+1750 over-item 1 6 -1 [BLDGSPEC:22]
+1750 over-item 2 6 -1 [GENRLTXT:163]
+1750 over-item 5 14 0
+1750 over-item 14 6 -1 [GENRLTXT:272]
+1750 over-item 15 6 -1 [GENRLTXT:169]
+1750 over-item 16 6 0
+1750 over-item 17 6 0
+1750 over-item 18 6 0
+1750 over-item 42 6 0
+1750 over-item 43 6 1
+1750 over-item 44 6 2
+1750 over-item 45 6 3
+1750 over-item 46 6 4
+1750 over-item 47 6 5
+1750 over-item 48 6 6
+1750 over-item 77 6 -1
+1750 over-item 78 6 -1
+1750 over-item 79 6 -1
+1750 over-item 80 6 -1
+1750 over-item 81 6 -1
+1750 over-item 82 6 -1
+1750 over-item 83 6 -1
+1750 over-item 86 6 105
+1750 over-item 100 6 3
+1750 over-item 102 6 49
+1750 over-item 130 14 0
+1750 over-item 131 14 0
+1750 over-item 146 6 -1
+1750 over-item 147 6 -1 [ARTRAITS:5]
+1750 over-item 30722 6 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 49
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 3
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 105
+1750 over-picture artifact.def 0
+1750 over-picture artifact.def 19
+1750 over-picture resource.def 6
+1750 over-picture resource.def 5
+1750 over-picture resource.def 4
+1750 over-picture resource.def 3
+1750 over-picture resource.def 2
+1750 over-picture resource.def 1
+1750 over-picture resource.def 0
+1750 over-picture artifact.def 19
+1750 over-picture resource.def 6
+1900 screen 100 3 792 600 f1d1c44b83311f1c
+1900 top town 64372c
+1900 due 2050
+1900 item 140 2 1
+1900 item 151 6 -1 [GENRLTXT:508]
+1900 item 154 14 0
+1900 item 1007 6 -1 15200
+1914 screen 370 193 656 557 04a3d706024a5cc2
+1914 cursor 1 0 646 539
+2050 due 2200
+2200 due 2350

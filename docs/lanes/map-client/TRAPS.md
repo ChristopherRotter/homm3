@@ -16,7 +16,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   town the scenario's test (at End Turn, and after an event's visit, a battle and the other
   callers of `scenario_condition_met`) opens GENRLTXT 7's box, and every later turn's start the
   days left's (ArrayTxt 128): a sequence that is not about them gives Red a town out of the way
-  (the `seq-find-*` situations). A pile's `amount` is the map's: gold in hundreds.
+  (the `seq-find-*` situations). Play tells it too since E24 M8 T8b, by the engine's own check after
+  every command: the first command of the first turn, once its window closed; a window game's script
+  on such a map (`hero-screen`, `hero-artifacts`, `world`) answers the box. A pile's `amount` is the map's: gold in hundreds.
 - **A standard town set has a Tavern** (E24 M6 T6c2b): an owned town with `buildings = "village"`
   or `"fort"` has a Tavern in both games (TWN-SET-003), so its owner's Thieves' Guild is at level 1
   at least; a viewer with none (a map Tavern's level 0) needs chosen buildings (`townhall`,
@@ -165,6 +167,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   setup) and `--offers`' game can draw different offers. Its clip needs `setup.sh` run with
   `H3_VIDEOS` naming `original-data/tavern-videos.vid` beside the other two archives, and `every`
   over the dialog's span (its frames change the screen with nothing in memory).
+- **A town's market sequence with the merchants needs `merchants = true`** (E24 M7 T6e3, design-m7
+  §7.74): the original's new game draws its own seven, so the entries differ from the engine's
+  (`town_merchants_stock` writes ours in); give every hero `map_army` and Red's `resources`
+  Normal's start (the window shows the treasury, the replay's engine begins at its own).
+- **A market's screen has had no message when it opens** (E24 M7 T6e3): its status line stays empty
+  until the mouse moves, at the opening and after a screen's button, though the mouse is over an
+  item (`h3_map_view::market::Open::pointed`, `release`); M6's stills, their pointer parked, did not
+  show it. `market_window_run` sets the cursor once, at the opening (the timeline's `cursor` line at
+  the click), not at a screen's button.
 - **A town window's case may refresh the screen after it** (E24 M7 T6e2, design-m7 §7.69): the
   Tavern's case calls `town_screen_refresh` when `town_tavern_click` returns (the view's counters
   one step more at the close, recorded), the University's and the Shipyard's none; read the case's
@@ -193,6 +204,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   frames differ, crop both screens (`frames/t<ms>.npz` against ours' PNG) before guessing.
   A live part kept at a switch's own millisecond mixes the old town's screen with the new town's
   record: `town-frames` keeps them at a step whose screen shows the new town.
+- **The town shown is not always the town list's place** (E24 M7 T6e4, design-m7 §7.78): a Castle
+  Gate's jump leaves the list's place (0x6AAA50) on the town left. Ask the model for the town
+  (`Screen::shown_place`), the list alone for its frame (`Screen::list`); a kept live part names its
+  town by `town` (the game's index), not `place`.
+- **A move of the mouse within one item of the town screen hovers nothing** (E24 M7 T6e4, design-m7
+  §7.80): `town_screen_proc` compares the item (or the building) with the last move's (+0x194), so
+  after a text was cleared (a switch's end) a click on the same building names it no more. Give a
+  mouse's move to `Screen::mouse_over`; `Screen::hover` is the direct call the original makes after
+  a bar's click. A load runs no hover: it sends the last text again.
 - **A kept item's state has two disabled bits** (E24 M7 T5c1, design-m7 §7.33): bit 8 (0x1000's:
   the hall's Build, the army dialog's buttons) and a button's own 0x20 (the recruit dialog's Recruit
   at the amount 0, state 38); `hall::differences` reads either as disabled. A state a still keeps
@@ -213,17 +233,20 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   hero with a `walk` onto a town's entrance takes the town's boxes (the Stables' mark, the building
   visited once, the Vortex) during the staging, so the recorded opening shows none; place it on
   the entrance from the map's start (`at`, no `walk`). A `garrison_hero` is the harness's write:
-  an engine's map holds none, so `town-frames --engine` cannot give `castle-heroes`' facts; nor
-  a garrison hero that walked in during the staging (`enter`, T3b1: `castle-pair`'s), nor a hero
-  without `map_army` (the game's random starting army: the Blacksmith's four sequences, T6a4).
+  an engine's map holds none, nor one that walked in during the staging (`enter`, T3b1:
+  `castle-pair`'s), so `town-frames --engine` stages both by Red's own commands
+  (`town_frames::heroes::Staged`, design-m7 §7.83: the garrison hero from the entrance, the
+  visitor from the tile below, whose step in is the opening's visit), with the kept part's
+  armies; it cannot give a hero without `map_army` elsewhere (the game's random starting army:
+  the Blacksmith's four sequences, T6a4).
 - **A build's visit runs inside its show** (E24 M7 T7c1, design-m7 §7.59): a building built
   from the hall with heroes in the town (the Academy, the Stables, the Vortex, a building visited
   once) shows the garrison hero's boxes and level-ups, then the visitor's, from Build's
   millisecond over the show's first draw; the shown flags, the second draw and the dissolve come
   at the last close, with no hover after it. A sequence gives each box its Enter: a box fewer than
-  written leaves an Enter on the town screen, Exit's key, and the recording ends there. The
-  replay's engine game holds no garrison hero, so `build_visit` is the recording's and the facts
-  after a build keep the bars shown before it (`TownShown::keep_bars`).
+  written leaves an Enter on the town screen, Exit's key, and the recording ends there. Without
+  `--engine` the replay's engine game holds no garrison hero, so `build_visit` is the recording's
+  and the facts after a build keep the bars shown before it (`TownShown::keep_bars`).
   In play (since T7c2, design-m7 §7.60) the host lays the visit out from the build's events, the
   garrison hero's first: a level-up's answer names no hero (the engine answers its first open
   decision), so the dialogs must come in the engine's order (`buildings::by_both`: the garrison
@@ -850,12 +873,37 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   rows, the status windows) and `TownAfter::dismissed`, the dismissed hero by its record's index
   (its `hero_type`, as the mouse-over names heroes), not its id. The dismissed hero is the shown
   one, which a kingdom row may have made another than the selected one: the selection stays then.
-- **A hosted window decodes what its own presses draw first** (M6 T4b4, the meeting): a hosted
-  dialog's draw fails on a picture not in its batch, and the failure ends play (`play: <name>`),
-  not the dialog: decode after every answer that can draw a new picture (the meeting's selection
-  frames, `TradeSel.pcx`, first come at a select's `Answer::Changed`). And while a window over it
-  (a portrait's hero screen) takes the inputs, the host must still follow the pointer, or its
-  move at that window's close is at a stale point (the meeting's status line).
+- **A hosted window's frame draws through `decoded::paint`** (M6 T4b4, the meeting; one way for all
+  since M6 T8, design-m6 §6.52): an input draws more new pictures than its answers say (a select's
+  frames, the creature dialog's question), and a picture not in the batch failed the draw, which
+  ended play. `paint` decodes what the batch lacks; a draw that still fails closes the window. And
+  while a window over it (a portrait's hero screen) takes the inputs, the host must still follow
+  the pointer and the modifiers (`dialogs::Hands`, first in its `take`), or its move at that
+  window's close is at a stale point and its next press splits with a Shift let go long ago.
+- **A new hosted window's whole list** (M6 T8): `Attended` beside `Dialog` and a line of `WINDOWS`
+  in `play/tests/hosted.rs`; design-m6 §6.50, §6.51, §6.52 end each with "A new hosted window", and
+  §6.54 has the creature dialog's `creature_steps::Clock`. What the map is told at its close comes
+  from `Session::closing_view`, never `view` (a day on when the turn ended under it); a view's
+  `tick` stays true once the game ended, so a window asks `passed`.
+- **A held popup ends at a left press or release too** (M6 T8, `popup_run_held` 0x602A40), its click
+  dropped: a model's test that "a left press under a popup does nothing" pins a misreading. The left
+  release after it is still a move at the mouse, so the window's status line may change.
+- **A template pushed onto the painter's art in play ends the view at the next reveal** (M6 T8,
+  R1-1): `Painter::tell` compares the told templates by number. Draw a picture of the client's own
+  through `Drawn::own`.
+- **A test that needs the installation passes without it, on GitHub too** (M6 T8: `with_assets`,
+  all of `play/tests/hosted.rs`, `script/tests/visits.rs`, `windows_game`'s drawing): a green
+  `ci-clients` says nothing of them; run the three crates' tests here with the original data.
+- **A game's script by the map's own order** (M6 T7, design-m6 §6.55): a day begins with the hero
+  list's first hero chosen, the list in the order of the hero types; the Black Market's draw moves
+  with any object added to the map (and the final hash with it); a script's creatures are the
+  packs' indices (the Ballista 119, not 146); a dwelling's hire is a question first (`answer offer
+  accept`) and a War Machine Factory's dialog stays open (`answer hire close`); an `assemble` names
+  the place of the part worn last, as the window does.
+- **An index in a contract type shows in the games' `expect` lines** (M6 T8's merge, E12 T44): the
+  report prints commands as the engine names them (`MapGarrison`, not `MapGarrison { garrison: 1 }`),
+  so a field gone from the contract fails the window games, which no gate runs: grep
+  `clients/map/games/` for it.
 - **A unit test of play's town screen needs the game's templates and a kept message due first**
   (E24 M7 T6d4, design-m7 §7.54): `play::tests::MapFile::new` writes a situation with the
   writer's own templates, which hold no town ("town at [20, 20]: no template of faction 0"):
@@ -1029,6 +1077,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `paint::running` compares the running map with its folded view after every turn.
 - **A live record is laid on `Painter::at_0`** (E24 M8 T9 fm2), never on the live part as last drawn:
   the draws moved its objects and facings since.
+- **A socket's option set on a handle's copy holds on Linux alone** (E24 M8, the kit `m8a`): on Windows
+  a `try_clone` keeps its own timeouts, so a "5 ms" read waited for the server's next frame, up to
+  15 s. Symptom: everything over the wire slow on Windows, fine on Linux and under Wine. Set it on the
+  stream that reads, and never make a send wait for a read.
 - **Over the wire an answer is something that came** (M8 T6a): the battle seat's targets are
   asked without waiting, and a loop that waits for "something" between passes (`script::ready`)
   must wake at their answer: `Remote::wait` ends at one (`Remote::arrived`); a new read path
@@ -1160,6 +1212,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   bench-check), while this lane's branches change no engine code and pass in the light path. When a
   light run fails on GitHub's API ("Record the verified code": an empty answer), push a commit to
   run again instead of re-running the job.
+- **A coverage run whose tests fail lists regions all the same** (M6 T8): the "Uncovered region"
+  lines after a failed test are of a report cut short; mend the test first, then read them.
 - **Read coverage's missed counts, not its percentages** (M5 T4b, PR #1201): llvm-cov's summary
   rounds one missed region in 16 000 to 100.00 %, and the gate fails on any (`--fail-under-regions
   100`). CI's `clients/scripts/check.sh` runs without `H3_INSTALL`: run the local coverage with it

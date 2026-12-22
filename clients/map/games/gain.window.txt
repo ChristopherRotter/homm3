@@ -89,3 +89,16 @@ shot knight
 key Escape
 wait 1.5
 quit
+
+# What play's report says of it (h3play.py's `expect`), in order
+expect the combination 137's question answered no
+expect the combination 132's question answered yes
+expect the combination 132 assembled
+expect answer: Buy { entry: 5, pay: 6 } } taken
+expect the combination 131's question answered yes
+expect answer: Leave } taken
+expect the combination 131 assembled
+expect the combination 130's question answered no
+expect the hero screen of hero 1 opened
+expect the hero screen of hero 0 opened
+expect the hero screen closed

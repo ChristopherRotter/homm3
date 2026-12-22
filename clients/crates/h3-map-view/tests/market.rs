@@ -24,7 +24,8 @@ use h3_protocol::map::game::observe;
 use h3_protocol::wire::game::{
     Amount, Answer as WireAnswer, ArmyStack, Artifact as WornArtifact, ArtifactPlace, ArtifactSale,
     Decision, GameCommand, GameObservation, HeroLook, Lot, MarketAnswer, MarketScreen, MarketSeen,
-    MarketWindow, ObjectRef, OwnLook, Pos, ResourceLot, SaleLots, StockEntry, TradeLot,
+    MarketWindow, ObjectRef, OwnLook, Pos, ResourceLot, SaleLots, StockEntry, TownCommand,
+    TradeLot,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, LEFT, RETURN, RIGHT, Scan};
@@ -284,19 +285,19 @@ fn a_trade_is_the_engine_s_and_its_view_after_clears_the_picks() {
         })
     );
     view.treasury = vec![0, 10, 20, 10, 10, 10, 21_500];
-    assert_eq!(open.after(&view), After::Shown);
+    assert_eq!(open.after(&catalogue(), &view), After::Shown);
     assert_eq!(open.window.given(), None);
     assert_eq!(open.window.market().treasury[6], 21_500);
     // A view without a trade sent: the treasury alone.
     view.treasury[6] = 1;
-    assert_eq!(open.after(&view), After::Shown);
+    assert_eq!(open.after(&catalogue(), &view), After::Shown);
     assert_eq!(open.window.market().treasury[6], 1);
     // The leave: the decision closed.
     let by = format!("{RETURN:#x}");
     assert_eq!(open.key(Scan::plain(RETURN), &by), Answer::Changed);
     assert_eq!(open.key_up(&by), command(MarketAnswer::Leave {}));
     view.decision = None;
-    assert_eq!(open.after(&view), After::Closed);
+    assert_eq!(open.after(&catalogue(), &view), After::Closed);
     // Other keys nothing; Escape OK's too; the draws the window's.
     assert_eq!(open.key(Scan::plain(0x30), "b"), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(ESCAPE), "esc"), Answer::Changed);
@@ -490,7 +491,7 @@ fn a_sale_is_the_engine_s_and_its_view_after_empties_a_slot() {
         .unwrap();
     own.army.retain(|s| s.slot != 1);
     view.treasury[6] += 175;
-    assert_eq!(open.after(&view), After::Shown);
+    assert_eq!(open.after(&catalogue(), &view), After::Shown);
     assert_eq!(open.window.market().army[1], None);
     assert_eq!(open.window.given(), None);
     assert!(
@@ -531,20 +532,25 @@ fn a_right_press_on_a_slot_holds_its_creature_dialog() {
         shown: Shown::default(),
     };
     let drawn = open.draws("players.pal").len();
-    open.hold(held);
+    open.hold(held.clone());
     assert!(open.holds());
     assert_eq!(open.boxes(), [[100, 3, 601, 593], [119, 20, 300, 400]]);
     assert!(open.draws("players.pal").len() > drawn);
-    // While held the window takes nothing; a second right press holds nothing more.
+    // While held the window takes no move and no key; a second right press holds nothing more.
     assert!(!open.moved(centre(&open, ui::TRADE)));
-    assert_eq!(open.press(centre(&open, ui::TRADE)), Answer::Nothing);
-    assert_eq!(open.release(), Answer::Nothing);
     assert_eq!(open.key(Scan::plain(ESCAPE), "esc"), Answer::Nothing);
     assert_eq!(open.right_press(centre(&open, ui::SLOTS)), None);
-    // The release drops it.
+    // The release drops it; so does a left press or a left release, the click dropped
+    // (`popup_run_held` 0x602A40, R6-5): Trade's button is not down after it.
     assert_eq!(open.right_release(), Answer::Changed);
     assert!(!open.holds());
     assert_eq!(open.boxes().len(), 1);
+    open.hold(held.clone());
+    assert_eq!(open.press(centre(&open, ui::TRADE)), Answer::Changed);
+    assert!(!open.holds() && !open.window.holds_mouse());
+    open.hold(held);
+    assert_eq!(open.release(), Answer::Changed);
+    assert!(!open.holds());
 }
 
 /// `view` with a Black Market open (kind 2: screen 2 alone) for Red's hero: a Ring of Vitality
@@ -670,7 +676,7 @@ fn a_purchase_is_the_engine_s_and_its_view_after_sells_the_entry() {
         command(MarketAnswer::Buy { entry: 0, pay: 6 })
     );
     // Refused (a hero without room, MCL-Q227): the view as it is, the picks kept.
-    assert_eq!(open.refused(&view), After::Shown);
+    assert_eq!(open.refused(&catalogue(), &view), After::Shown);
     assert_eq!(
         (open.window.given(), open.window.wanted()),
         (Some(6), Some(0))
@@ -688,14 +694,14 @@ fn a_purchase_is_the_engine_s_and_its_view_after_sells_the_entry() {
         };
     }
     view.treasury[6] -= 2_250;
-    assert_eq!(open.after(&view), After::Shown);
+    assert_eq!(open.after(&catalogue(), &view), After::Shown);
     assert_eq!(open.window.market().stock[0], None);
     assert_eq!(open.window.market().treasury[6], 17_750);
     assert_eq!(open.window.given(), None);
     assert!(open.window.window.shown.state(ui::ARTIFACTS).hidden);
     // Closed by the engine's decision: the window closes, refused or not.
     view.decision = None;
-    assert_eq!(open.refused(&view), After::Closed);
+    assert_eq!(open.refused(&catalogue(), &view), After::Closed);
 }
 
 #[test]
@@ -928,7 +934,7 @@ fn a_sale_is_the_engine_s_by_its_place_and_its_view_after_removes_it() {
         .and_then(|h| h.details.as_mut())
         .unwrap();
     details.worn[usize::from(head)] = None;
-    assert_eq!(open.after(&view), After::Shown);
+    assert_eq!(open.after(&catalogue(), &view), After::Shown);
     assert_eq!(open.window.market().worn[0], None);
     assert_eq!(open.window.given(), None);
     // A backpack's place: its index.
@@ -951,6 +957,41 @@ fn a_sale_is_the_engine_s_by_its_place_and_its_view_after_removes_it() {
     click(&mut lacking, ui::TO_SCREEN + 2);
     click(&mut lacking, ui::TO_SCREEN + 3);
     assert!(lacking.window.market().worn.iter().all(Option::is_none));
+}
+
+#[test]
+fn an_artifact_bought_on_screen_2_sells_on_screen_3() {
+    // E24 M6 T8 (R6-2): the merchants' window stays open over a purchase, so the artifact bought
+    // has its price, its offer and its name on screen 3 as those held at the opening.
+    let mut view = game();
+    merchants(&mut view, &[]);
+    let mut open = market::open(
+        (&catalogue(), &numbers, &sources(Bugs::Fixed)),
+        &view,
+        (&layout().market, 0),
+    )
+    .unwrap();
+    click(&mut open, ui::TO_SCREEN + 2);
+    let before = open.window.market().sale_prices.clone();
+    assert!(!before.contains_key(&(8, 6)));
+    // The view after the purchase: the sword the backpack's third, with the engine's price of it.
+    merchants(&mut view, &[8]);
+    assert_eq!(open.after(&catalogue(), &view), After::Shown);
+    assert_eq!(open.window.market().sale_prices.get(&(8, 6)), Some(&800));
+    click(&mut open, ui::TO_SCREEN + 3);
+    assert_eq!(open.window.market().backpack, [20, 1, 8]);
+    let place = ui::SALE_FRAMES + 20;
+    let at = centre(&open, place);
+    open.moved(at);
+    let texts = |open: &market::Open| open.window.window.shown.texts.clone();
+    assert_eq!(texts(&open)[&ui::STATUS], "Sword");
+    click(&mut open, place);
+    click(&mut open, ui::TAKE + 6);
+    assert_eq!(
+        texts(&open)[&ui::TRADER],
+        "800 units of Gold for your Sword"
+    );
+    assert_eq!(texts(&open)[&ui::WANTED_AMOUNT], "800");
 }
 
 #[test]
@@ -1076,4 +1117,232 @@ fn text(open: &market::Open, id: u16) -> &str {
         .texts
         .get(&id)
         .map_or("", String::as_str)
+}
+
+/// Red's Stronghold at (16, 12) with its Marketplace and its Freelancer's Guild (the map's bits 8
+/// and 19), Red's hero on its entrance with three stacks; Blue's and Green's heroes.
+const GUILD_TOWN: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [14, 12], class = 2, map_army = [[0, 20], [2, 12], [4, 5]] },
+    { at = [30, 30], owner = 1, class = 9 },
+    { at = [30, 4], owner = 3, class = 9 },
+]
+towns = [
+    { at = [16, 12], faction = 6, owner = 0, buildings = "fort", bits = [8, 19] },
+    { at = [26, 12], faction = 6, owner = 0, buildings = "fort" },
+]
+view = [0, 0, 0]
+"#;
+
+/// The game of [`GUILD_TOWN`] with Red's view.
+fn guild_town() -> (GameState, GameObservation) {
+    town_of(GUILD_TOWN, ("AVCstrx0.def", 6))
+}
+
+/// The game of `text`'s towns, of the picture and faction `def` and `faction`, with Red's view.
+fn town_of(text: &str, (def, faction): (&str, u8)) -> (GameState, GameObservation) {
+    let rules = rules();
+    let line = format!(
+        "{def} 000001110000011110001111111111111111111111111111 \
+         001000000000000000000000000000000000000000000000 011111111 011111111 98 {faction} 1 0"
+    );
+    let templates = vec![ObjectTemplate::from_objects_txt(&line).unwrap()];
+    let (map, extras) = Situation::parse(text)
+        .unwrap()
+        .build(&BTreeMap::new(), &templates)
+        .unwrap();
+    let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
+    let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
+    let setup = h3_map::import(&raw, rules).unwrap();
+    let state = GameState::new(rules, &setup, 7).unwrap();
+    let view = observe(&state, rules, Viewer::Player(PlayerId::new(0)));
+    (state, view)
+}
+
+#[test]
+fn on_another_players_turn_a_guild_s_window_is_the_engine_s_own_read_only() {
+    // E24 M7 T6e3 (MCL-Q103 (a)): the window laid out from the view is the engine's decision's,
+    // field by field; its Trade stays disabled, everything else as ever.
+    let rules = rules();
+    let (mut state, view) = guild_town();
+    let town = (view.towns.iter().find(|t| t.anchor.x == 16)).unwrap().town;
+    let hero = view.hero_list[0];
+    let ours = market::waiting(&view, rules, (town, hero), None).unwrap();
+    let command = GameCommand::Town {
+        command: TownCommand::Market { town },
+    };
+    let red = PlayerId::new(0);
+    h3_game::apply(
+        &mut state,
+        rules,
+        h3_game::Actor::Player(red),
+        h3_protocol::map::game::command_to_engine(command).unwrap(),
+        &mut h3_game::NoopSink,
+    )
+    .unwrap();
+    let after = observe(&state, rules, Viewer::Player(red));
+    assert_eq!(market::market(&after), Some(&ours));
+    assert_eq!(ours.count, 1);
+    // No hero of the view, no window.
+    assert_eq!(market::waiting(&view, rules, (town, u16::MAX), None), None);
+    let mut open = market::open_waiting(
+        (&catalogue(), &numbers, &Sale::default()),
+        (&view, &ours),
+        (&layout().market, 0),
+        (Screen::Sell, 6),
+    );
+    assert_eq!(open.window.screen(), Screen::Sell);
+    click(&mut open, ui::TO_SCREEN);
+    assert_eq!(open.window.screen(), Screen::Resources);
+    click(&mut open, ui::GIVE);
+    click(&mut open, ui::TAKE + 6);
+    click(&mut open, ui::MAX);
+    assert!(open.window.amount() > 0);
+    assert!(open.window.window.shown.state(ui::TRADE).disabled);
+    assert_eq!(click(&mut open, ui::TRADE), Answer::Nothing);
+    assert_eq!(click(&mut open, ui::OK), command_leave());
+}
+
+#[test]
+fn on_another_players_turn_the_merchants_window_is_the_engine_s_own_read_only() {
+    // MCL-Q315 (a), design-m7 §7.88: on Blue's turn the merchants told with the town screen's
+    // facts lay the window out as the engine's decision on Red's next, field by field, the stock
+    // and the hero's artifacts' sales told; an entry picked, its Trade disabled.
+    let rules = rules();
+    let text = GUILD_TOWN
+        .replace("faction = 6", "faction = 5")
+        .replace("bits = [8, 19]", "bits = [8, 10]")
+        .replace(
+            "class = 2,",
+            "class = 2, worn = [[0, 19]], backpack = [49],",
+        );
+    let (mut state, _) = town_of(&text, ("AVCdunx0.def", 5));
+    let end = |state: &mut GameState, player: u8| {
+        let actor = h3_game::Actor::Player(PlayerId::new(player));
+        let command = h3_game::GameCommand::EndTurn;
+        h3_game::apply(state, rules, actor, command, &mut h3_game::NoopSink).unwrap();
+    };
+    end(&mut state, 0);
+    let red = PlayerId::new(0);
+    let view = observe(&state, rules, Viewer::Player(red));
+    assert!(view.decision.is_none());
+    let town = (view.towns.iter().find(|t| t.anchor.x == 16)).unwrap().town;
+    let hero = view.hero_list[0];
+    let screen = h3_game::town_screen(&state, rules, red, h3_contracts::TownId::new(town));
+    let told = h3_protocol::map::game::town_screen(&screen.unwrap());
+    let merchants = told.merchants.unwrap();
+    assert_eq!((merchants.hero, merchants.stock.len()), (hero, 7));
+    assert_eq!(merchants.artifact_sales.len(), 2);
+    let ours = market::waiting(&view, rules, (town, hero), Some(&merchants)).unwrap();
+    for player in 1..4 {
+        let actor = h3_game::Actor::Player(PlayerId::new(player));
+        if !h3_game::legal_commands(&state, rules, actor).is_empty() {
+            end(&mut state, player);
+        }
+    }
+    let command = GameCommand::Town {
+        command: TownCommand::Market { town },
+    };
+    let command = h3_protocol::map::game::command_to_engine(command).unwrap();
+    let actor = h3_game::Actor::Player(red);
+    h3_game::apply(&mut state, rules, actor, command, &mut h3_game::NoopSink).unwrap();
+    let after = observe(&state, rules, Viewer::Player(red));
+    assert_eq!(market::market(&after), Some(&ours));
+    let mut open = market::open_waiting(
+        (&catalogue(), &numbers, &Sale::default()),
+        (&view, &ours),
+        (&layout().market, 0),
+        (Screen::Buy, 5),
+    );
+    assert_eq!(open.window.screen(), Screen::Buy);
+    click(&mut open, ui::GIVE + 6);
+    click(&mut open, ui::TAKE);
+    assert!(open.window.window.shown.state(ui::TRADE).disabled);
+    assert_eq!(click(&mut open, ui::TRADE), Answer::Nothing);
+    // The hero's artifacts' screen and back, then OK.
+    click(&mut open, ui::TO_SCREEN + 3);
+    assert_eq!(open.window.screen(), Screen::SellArtifact);
+    assert!(open.window.window.shown.state(ui::TRADE).disabled);
+    click(&mut open, ui::TO_SCREEN + 2);
+    assert_eq!(open.window.screen(), Screen::Buy);
+    assert_eq!(click(&mut open, ui::OK), command_leave());
+}
+
+/// The leave.
+fn command_leave() -> Answer {
+    command(MarketAnswer::Leave {})
+}
+
+#[test]
+fn a_town_s_window_opens_on_the_screen_asked_with_its_faction_s_buttons() {
+    // E24 M7 T6e3: the merchants' entry on screen 2; the button to it on screens 0 and 1 a Tower's
+    // and a Dungeon's alone in the original (0x5EAAE1, 0x5EB2D3), a Conflux's in the client's
+    // profile too (MCL-Q314 (b)).
+    let mut view = game();
+    merchants(&mut view, &[]);
+    let layout = layout();
+    let (sale, fixed) = (sources(Bugs::Original), sources(Bugs::Fixed));
+    let texts = catalogue();
+    let with = |sale: &Sale, view: &GameObservation, first, faction| {
+        market::open_at(
+            (&texts, &numbers, sale),
+            view,
+            (&layout.market, 0),
+            (first, faction),
+        )
+    };
+    let at = |view: &GameObservation, first, faction| with(&sale, view, first, faction);
+    for to in [0, 1] {
+        let mut open = with(&fixed, &view, Screen::Buy, 8).unwrap();
+        click(&mut open, ui::TO_SCREEN + to);
+        assert!(!open.window.window.shown.state(ui::TO_SCREEN + 2).hidden);
+        click(&mut open, ui::TO_SCREEN + 2);
+        assert_eq!(open.window.screen(), Screen::Buy, "the way back");
+    }
+    for (faction, shown) in [(2, true), (5, true), (8, false)] {
+        let mut open = at(&view, Screen::Buy, faction).unwrap();
+        assert_eq!(open.window.screen(), Screen::Buy);
+        for to in [0, 1] {
+            click(&mut open, ui::TO_SCREEN + to);
+            let button = open.window.window.shown.state(ui::TO_SCREEN + 2);
+            assert_eq!(!button.hidden, shown, "{faction} {to}");
+        }
+        // Screen 3's button back is never tested.
+        let mut open = at(&view, Screen::SellArtifact, faction).unwrap();
+        click(&mut open, ui::TO_SCREEN + 2);
+        assert_eq!(open.window.screen(), Screen::Buy);
+    }
+    // A window without the screen asked (the engine serves no hero there), or none open: none.
+    assert!(at(&view, Screen::Sell, 5).is_none());
+    view.decision = None;
+    assert!(at(&view, Screen::Buy, 5).is_none());
+}
+
+#[test]
+fn a_screen_names_no_item_until_the_mouse_moves() {
+    // E24 M7 T6e3 (recorded `market-trade`, `guild-sale`): the window opens and a screen's button
+    // shows another with the mouse over an item, the status line empty until it moves.
+    let mut view = game();
+    merchants(&mut view, &[]);
+    let (layout, sale) = (layout(), sources(Bugs::Original));
+    let mut open = market::open_at(
+        (&catalogue(), &numbers, &sale),
+        &view,
+        (&layout.market, 0),
+        (Screen::Resources, 5),
+    )
+    .unwrap();
+    open.pointed(centre(&open, ui::GIVE));
+    assert_eq!(open.window.status(), "");
+    assert_eq!(open.release(), Answer::Changed);
+    assert_eq!(open.window.status(), "Wood", "the mouse there");
+    let button = centre(&open, ui::TO_SCREEN + 2);
+    click(&mut open, ui::TO_SCREEN + 2);
+    assert_eq!(open.window.screen(), Screen::Buy);
+    assert_eq!(centre(&open, ui::TO_SCREEN + 3), button);
+    assert_eq!(open.window.status(), "");
+    assert!(open.moved(button));
+    assert_eq!(open.window.status(), "613");
 }

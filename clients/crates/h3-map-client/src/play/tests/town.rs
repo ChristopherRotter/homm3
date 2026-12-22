@@ -4,7 +4,7 @@
 //! engine's refusals run here over [`Late`], a session over play's `Viewed`. On the installation's
 //! archives (skipped without them).
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -26,7 +26,8 @@ use h3_map_view::town::Table;
 use h3_map_view::town::panel::TownLayout;
 use h3_protocol::wire::game::{
     Answer, ArmyStack, BookSpell, Decision, GameCommand, GameEvent, GameManifest, GameObservation,
-    HeroFacts, Moves, Pos as WirePos, TownCommand, TownHeroChange, TownOffer, TownScreen,
+    HeroFacts, Moves, Pos as WirePos, Rumour, ThievesGuild, TownCommand, TownHeroChange, TownOffer,
+    TownScreen,
 };
 use h3_render::Bugs;
 use h3_sdl::{Event, Key};
@@ -34,8 +35,8 @@ use h3_ui::book::Memory as BookMemory;
 use h3_ui::message;
 use h3_ui::text::Catalogue;
 
-use super::{BUILD_VISIT_PLAY, MapFile, SHIP_PLAY, red_view};
-use crate::dialogs::{Closed, Dialog, Input, Settings};
+use super::{BUILD_VISIT_PLAY, CASTLE_SHIPYARD, CASTLE_TAVERN, MapFile, SHIP_PLAY, red_view};
+use crate::dialogs::{Attended, Closed, Dialog, Input, Settings};
 use crate::files;
 use crate::held::Read;
 use crate::hot_seat::{self, HotSeat};
@@ -45,33 +46,67 @@ use crate::town_play::{Chain, Facts, Fixed, Halls, Hosted, Sources, opened_town}
 use crate::town_screen::Kit;
 use crate::window::{self, Ended, KeptMessage, Session, SideClock};
 
+mod gate;
+mod market;
+
 /// `castle-smith` (E24 M7 T6a2): Ashford's Blacksmith with a visitor wearing no war machine.
 const CASTLE_SMITH: &str = include_str!("../../../../../map/town/situations/castle-smith.toml");
 /// `castle-book` (E24 M7 T5b): Ashford's Mage Guild with a visitor without a spell book.
 const CASTLE_BOOK: &str = include_str!("../../../../../map/town/situations/castle-book.toml");
 
+/// `ally-play` (E24 M7 T4d2) with Mana Vortexes: Red's Dungeon Ashford, its ally Blue's hero on its
+/// entrance from the start, and Red's own hero elsewhere (R8 (a), design-m7 §7.84).
+const ALLY_VORTEX: &str = r#"
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [5, 8], map_army = [[0, 10]] },
+    { at = [18, 20], owner = 1, map_army = [[0, 10]] },
+    { at = [33, 33], owner = 2 },
+]
+towns = [
+    { at = [20, 20], faction = 5, owner = 0, buildings = "capitol", name = "Ashford", bits = [18] },
+]
+teams = [0, 0, 1, 2, 3, 4, 5, 6]
+teams_in_map = true
+select = { hero = [5, 8] }
+"#;
+
 /// Which management commands a [`Late`] session refuses.
 type Refuses = fn(&GameCommand) -> bool;
 
 /// What a [`Late`] session answers late or refuses, set by the test while the town screen holds
-/// the session.
+/// the session (since E24 M6 T8 any hosted window, `super::hosted`).
 #[derive(Default)]
-struct Plan {
+pub(super) struct Plan {
     /// The town screen's facts' asks still answered none, one each.
     screens: Cell<u32>,
     /// The hall's offer's asks still answered none, one each.
     offers: Cell<u32>,
+    /// The asks of a book, a cast's targets, the rumour and the Thieves' Guild still answered
+    /// none, one each.
+    pub(super) queries: Cell<u32>,
     /// The town screen's facts' asks made.
     asked: Cell<u32>,
     /// The management commands refused (in the host's words, as a server's).
-    refused: Cell<Option<Refuses>>,
+    pub(super) refused: Cell<Option<Refuses>>,
+    /// Whether each answer of a decision is refused.
+    pub(super) answers_refused: Cell<bool>,
+    /// The answers of a decision and the management commands sent, refused or not.
+    pub(super) sent: RefCell<Vec<String>>,
+    /// Whether the session reads no held artifact (a server's: `Session::artifact_moves` off).
+    pub(super) unheld: Cell<bool>,
+    /// The session's error at its next reading, its connection dropped.
+    pub(super) error: Cell<bool>,
 }
 
 /// A session over another (play's `Viewed`) whose town screen's facts and hall's offer come late
 /// and whose management refuses as its [`Plan`] says, else the other's.
-struct Late<'s, 'p> {
-    inner: &'s mut dyn Session,
-    plan: &'p Plan,
+pub(super) struct Late<'s, 'p> {
+    pub(super) inner: &'s mut dyn Session,
+    pub(super) plan: &'p Plan,
 }
 
 /// One late answer less of `late`: whether it was late.
@@ -123,6 +158,9 @@ impl Session for Late<'_, '_> {
     }
 
     fn tick(&mut self, now: u64) -> Result<bool, String> {
+        if self.plan.error.get() {
+            return Err("the test's connection dropped".into());
+        }
         self.inner.tick(now)
     }
 
@@ -143,6 +181,10 @@ impl Session for Late<'_, '_> {
     }
 
     fn answer(&mut self, now: u64, answer: Answer) -> Result<Option<String>, String> {
+        self.plan.sent.borrow_mut().push(format!("{answer:?}"));
+        if self.plan.answers_refused.get() {
+            return Ok(Some("the test's host refuses it".into()));
+        }
         self.inner.answer(now, answer)
     }
 
@@ -218,12 +260,16 @@ impl Session for Late<'_, '_> {
         self.inner.view()
     }
 
+    fn closing_view(&self) -> Option<GameObservation> {
+        self.inner.closing_view()
+    }
+
     fn facts(&self, hero: u16) -> Option<HeroFacts> {
         self.inner.facts(hero)
     }
 
     fn artifact_moves(&self) -> bool {
-        self.inner.artifact_moves()
+        !self.plan.unheld.get() && self.inner.artifact_moves()
     }
 
     fn artifact_held(&self, heroes: (u16, u16), held: &Held) -> Option<Read> {
@@ -239,6 +285,7 @@ impl Session for Late<'_, '_> {
     }
 
     fn manage(&mut self, now: u64, command: GameCommand) -> Result<Option<String>, String> {
+        self.plan.sent.borrow_mut().push(format!("{command:?}"));
         if self
             .plan
             .refused
@@ -270,7 +317,24 @@ impl Session for Late<'_, '_> {
     }
 
     fn book(&mut self, hero: u16) -> Result<Option<Option<Vec<BookSpell>>>, String> {
+        if late(&self.plan.queries) {
+            return Ok(None);
+        }
         self.inner.book(hero)
+    }
+
+    fn rumour(&mut self) -> Result<Option<Option<Rumour>>, String> {
+        if late(&self.plan.queries) {
+            return Ok(None);
+        }
+        self.inner.rumour()
+    }
+
+    fn thieves_guild(&mut self) -> Result<Option<Option<ThievesGuild>>, String> {
+        if late(&self.plan.queries) {
+            return Ok(None);
+        }
+        self.inner.thieves_guild()
     }
 
     fn cast(
@@ -284,6 +348,9 @@ impl Session for Late<'_, '_> {
     }
 
     fn cast_targets(&mut self, hero: u16, spell: u16) -> Result<Option<window::Targets>, String> {
+        if late(&self.plan.queries) {
+            return Ok(None);
+        }
         self.inner.cast_targets(hero, spell)
     }
 
@@ -327,11 +394,11 @@ impl Session for Late<'_, '_> {
         self.inner.online()
     }
 
-    fn system_options(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+    fn system_options(&mut self, now: u64) -> Result<Box<dyn Attended + '_>, String> {
         self.inner.system_options(now)
     }
 
-    fn save(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+    fn save(&mut self, now: u64) -> Result<Box<dyn Attended + '_>, String> {
         self.inner.save(now)
     }
 
@@ -344,18 +411,20 @@ impl Session for Late<'_, '_> {
     }
 }
 
-/// What play's town screen is drawn with (the installation's and the client's data).
+/// What play's town screen is drawn with (the installation's and the client's data; since E24 M6 T8
+/// any hosted window).
+#[derive(Clone, Copy)]
 pub(super) struct Drawn<'a> {
-    layout: &'a AdventureLayout,
-    tables: &'a ViewArt,
-    battle: &'a h3_view::tables::Tables,
-    archives: &'a [LodArchive<'a>],
-    texts: &'a Catalogue,
-    keys: &'a Keys,
-    town: &'a (Table, TownLayout),
+    pub(super) layout: &'a AdventureLayout,
+    pub(super) tables: &'a ViewArt,
+    pub(super) battle: &'a h3_view::tables::Tables,
+    pub(super) archives: &'a [LodArchive<'a>],
+    pub(super) texts: &'a Catalogue,
+    pub(super) keys: &'a Keys,
+    pub(super) town: &'a (Table, TownLayout),
     pub(super) rules: &'a GameRuleset,
-    map: &'a h3_map_view::art::MapArt,
-    manifest: &'a GameManifest,
+    pub(super) map: &'a h3_map_view::art::MapArt,
+    pub(super) manifest: &'a GameManifest,
 }
 
 impl Drawn<'_> {
@@ -377,7 +446,7 @@ impl Drawn<'_> {
 
     /// The facts of Red's first town in `s`'s view with the answers `screens`, their chain, kit
     /// and halls.
-    fn opened(
+    pub(super) fn opened(
         &self,
         s: &dyn Session,
         screens: &[(u16, TownScreen)],
@@ -430,8 +499,19 @@ impl Drawn<'_> {
 /// what the screen is drawn with, given to `test` with Red's view; nothing without the
 /// installation.
 fn with_town(text: &str, name: &str, test: impl FnOnce(&Drawn<'_>, &mut dyn Session)) {
+    with_game(text, name, hot_seat::UNLIMITED, test);
+}
+
+/// [`with_town`]'s of any situation (E24 M6 T8), its turns timed by `timer`
+/// (`h3_game::turn_duration_minutes`' index: 0 a minute).
+pub(super) fn with_game(
+    text: &str,
+    name: &str,
+    timer: u8,
+    test: impl FnOnce(&Drawn<'_>, &mut dyn Session),
+) {
     with_drawn(text, name, |drawn, file| {
-        let game = begin(&file.0, None, (4, hot_seat::UNLIMITED), drawn.rules).unwrap();
+        let game = begin(&file.0, None, (4, timer), drawn.rules).unwrap();
         let mut hot = HotSeat::start(&game, drawn.rules).unwrap();
         let mut kept = Kept::default();
         test(
@@ -493,7 +573,7 @@ pub(super) fn with_drawn(text: &str, name: &str, test: impl FnOnce(&Drawn<'_>, &
 }
 
 /// Red's `Open` of its first town in `s`: the town.
-fn open_first(drawn: &Drawn<'_>, s: &mut dyn Session) -> u16 {
+pub(super) fn open_first(drawn: &Drawn<'_>, s: &mut dyn Session) -> u16 {
     let opened = TownOpened::Listed(0);
     let town = opened_town(&s.view().unwrap(), opened, &drawn.sources(&[])).unwrap();
     assert_eq!(s.town(0, TownCommand::Open { town }).unwrap(), None);
@@ -501,12 +581,12 @@ fn open_first(drawn: &Drawn<'_>, s: &mut dyn Session) -> u16 {
 }
 
 /// The mouse at `at` (the window's event).
-fn point(at: (i32, i32)) -> Input {
+pub(super) fn point(at: (i32, i32)) -> Input {
     Input::Event(Event::Pointer(Some(at)), None)
 }
 
 /// A left click at `at` at the host's `now`: the mouse there, the button's press and release.
-fn click(town: &mut dyn Dialog, now: u64, at: (i32, i32)) {
+pub(super) fn click(town: &mut dyn Dialog, now: u64, at: (i32, i32)) {
     town.input(&point(at), now);
     for down in [true, false] {
         town.input(&Input::Event(Event::Click { down, at }, None), now);
@@ -514,13 +594,13 @@ fn click(town: &mut dyn Dialog, now: u64, at: (i32, i32)) {
 }
 
 /// The key `k` pressed and released at the host's `now`.
-fn key(town: &mut dyn Dialog, now: u64, k: Key) {
+pub(super) fn key(town: &mut dyn Dialog, now: u64, k: Key) {
     town.input(&Input::Event(Event::Key(k), None), now);
     town.input(&Input::Event(Event::KeyUp(k), None), now);
 }
 
 /// Whether one of `lines` holds `text`.
-fn told(lines: &[String], text: &str) -> bool {
+pub(super) fn told(lines: &[String], text: &str) -> bool {
     lines.iter().any(|l| l.contains(text))
 }
 
@@ -764,11 +844,255 @@ fn the_town_screens_own_right_presses_hold_their_boxes() {
 }
 
 #[test]
+fn a_creature_dialogs_description_is_held_over_the_town_s_bars() {
+    // The inbox's E24 M6 T6h read-in (design-m7 §7.87): `build-visit-play`'s Fenhollow, its
+    // visitor's first stack's creature dialog (the slot twice): the right button held on its
+    // morale's picture shows the description over it with no cursor, its release leaves the dialog
+    // as it was; one on a point without a text shows nothing; a left press ends a held one, and
+    // Enter then closes the dialog.
+    with_town(BUILD_VISIT_PLAY, "described", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let slot = (334, 515);
+        click(&mut town, 500, slot);
+        click(&mut town, 600, slot);
+        assert!(town.over_shown());
+        let shot = |town: &mut Hosted<'_, '_>| {
+            let mut frame =
+                h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+            town.draw(&mut frame).unwrap();
+            frame
+        };
+        let right = |town: &mut Hosted<'_, '_>, down: bool, now: u64| {
+            let key = Key::RightButton;
+            let event = if down {
+                Event::Key(key)
+            } else {
+                Event::KeyUp(key)
+            };
+            town.input(&Input::Event(event, None), now);
+        };
+        let (nothing, morale) = ((300, 5), (163, 228));
+        town.input(&point(nothing), 610);
+        right(&mut town, true, 610);
+        assert!(!town.hides_cursor());
+        right(&mut town, false, 612);
+        town.input(&point(morale), 614);
+        let before = shot(&mut town);
+        right(&mut town, true, 616);
+        assert!(town.hides_cursor());
+        assert_ne!(shot(&mut town), before);
+        right(&mut town, false, 618);
+        assert!(!town.hides_cursor() && town.over_shown());
+        assert_eq!(shot(&mut town), before);
+        right(&mut town, true, 620);
+        assert!(town.hides_cursor());
+        town.input(
+            &Input::Event(
+                Event::Click {
+                    down: true,
+                    at: morale,
+                },
+                None,
+            ),
+            622,
+        );
+        town.input(
+            &Input::Event(
+                Event::Click {
+                    down: false,
+                    at: morale,
+                },
+                None,
+            ),
+            624,
+        );
+        assert!(!town.hides_cursor() && town.over_shown());
+        key(&mut town, 700, Key::Return);
+        assert!(!town.over_shown());
+        let lines = town.report();
+        assert!(!told(&lines, "not decoded"), "{lines:?}");
+    });
+}
+
+#[test]
+fn a_press_on_the_halls_resource_bar_shows_its_box() {
+    // E24 M7's leftovers (`MCL-STUB-206` lifted, design-m7 §7.82): `build-visit-play`'s Fenhollow's
+    // hall: the button down on the kingdom bar's mercury shows its box at the press, the release
+    // the box's; a press and release anywhere its OK (as play's boxes over the town); the gold's
+    // area's right press a held box, no cursor; the hall under them all along.
+    with_town(BUILD_VISIT_PLAY, "hall-bar", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        click(&mut town, 500, (89, 266));
+        assert!(town.screen().hall_open().is_some());
+        let mut frame =
+            h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+        town.draw(&mut frame).unwrap();
+        let hall = frame.clone();
+        town.report();
+        town.sounds();
+        let left = |town: &mut dyn Dialog, now: u64, down: bool| {
+            let at = (130, 587);
+            town.input(&Input::Event(Event::Click { down, at }, None), now);
+        };
+        town.input(&point((130, 587)), 600);
+        left(&mut town, 600, true);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| !p.held));
+        assert!(town.sounds().is_empty(), "the bar is no button");
+        town.draw(&mut frame).unwrap();
+        assert_ne!(frame, hall);
+        left(&mut town, 650, false);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| !p.ok));
+        left(&mut town, 700, true);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| p.ok));
+        assert_eq!(town.sounds().len(), 1);
+        left(&mut town, 750, false);
+        assert!(town.screen().popup.is_none() && town.screen().hall_open().is_some());
+        town.input(&point((480, 587)), 800);
+        town.input(&Input::Event(Event::Key(Key::RightButton), None), 800);
+        assert!(town.screen().popup.as_ref().is_some_and(|p| p.held));
+        assert!(town.hides_cursor());
+        town.input(&Input::Event(Event::KeyUp(Key::RightButton), None), 900);
+        assert!(town.screen().popup.is_none() && town.screen().hall_open().is_some());
+        assert!(!town.hides_cursor());
+        let lines = town.report();
+        assert!(!told(&lines, "not modelled"), "{lines:?}");
+        // The hall goes on: Exit's click ends it.
+        click(&mut town, 1_000, (772, 576));
+        assert!(town.screen().hall_open().is_none());
+    });
+}
+
+/// The town's resource bar of a drawn frame (`aresbar.pcx` at (3, 575), 22 rows, short of Exit).
+fn bar_of(town: &mut dyn Dialog) -> h3_render::screen::Screen {
+    let mut frame = h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+    town.draw(&mut frame).unwrap();
+    frame.cut([3, 575, 740, 597]).unwrap()
+}
+
+#[test]
+fn a_boat_s_price_shows_at_its_show_s_end_though_the_answer_comes_in_it() {
+    // T6E-6 (0x5D37AE, then 0x5D37C9 to 0x5D3813): `castle-shipyard`'s Ashford, the town screen's
+    // answer after Build late (a server's), come while the ship dissolves in: the resource bar
+    // keeps the treasury before the price until the show's end, asked again then.
+    with_town(CASTLE_SHIPYARD, "late-boat", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let plan = Plan::default();
+        let mut late = Late {
+            inner: viewed,
+            plan: &plan,
+        };
+        let given = (&mut late as &mut dyn Session, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let before = bar_of(&mut town);
+        click(&mut town, 500, (552, 210));
+        plan.screens.set(1);
+        click(&mut town, 800, (309, 433));
+        let lines = town.report();
+        assert!(
+            told(&lines, "BuildBoat") && told(&lines, "taken"),
+            "{lines:?}"
+        );
+        assert!(town.screen().shows());
+        let asked = plan.asked.get();
+        let mut now = 800;
+        while town.screen().shows() {
+            assert_eq!(
+                bar_of(&mut town),
+                before,
+                "the price during the show at {now}"
+            );
+            now += 40;
+            town.tick(now);
+        }
+        assert_eq!(plan.asked.get(), asked, "not asked again during the show");
+        assert_ne!(bar_of(&mut town), before, "the price at the show's end");
+        town.tick(now + 40);
+        assert!(plan.asked.get() > asked, "asked again after it");
+    });
+}
+
+#[test]
+fn a_hire_s_price_shows_at_once() {
+    // T6E-7 (`town_screen_refresh` 0x5D8301 before the dissolve; recorded, `tavern-hire` at
+    // 1 700): `castle-tavern`'s Recruit: the resource bar with the price at the click.
+    with_town(CASTLE_TAVERN, "hire-price", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let before = bar_of(&mut town);
+        click(&mut town, 500, (28, 293));
+        click(&mut town, 1_200, (522, 430));
+        assert!(told(&town.report(), "closed after a hire"));
+        assert!(town.screen().shows() && town.screen().taken() == 0);
+        assert_ne!(bar_of(&mut town), before);
+    });
+}
+
+#[test]
+fn a_right_press_after_a_window_s_close_is_where_the_mouse_is() {
+    // T6E-5 (0x5D3489 to 0x5D34A5: a press's own point): `castle-tavern`'s Tavern opened, Cancel
+    // clicked, the right button pressed with no move since: Cancel's point (the garrison's empty
+    // slot under it, nothing shown), not the Tavern's description.
+    with_town(CASTLE_TAVERN, "tavern-mouse", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        click(&mut town, 500, (28, 293));
+        click(&mut town, 700, (544, 491));
+        let lines = town.report();
+        assert!(told(&lines, "the tavern dialog closed"), "{lines:?}");
+        town.input(&Input::Event(Event::Key(Key::RightButton), None), 800);
+        assert_eq!(town.screen().popup, None);
+        town.input(&Input::Event(Event::KeyUp(Key::RightButton), None), 900);
+    });
+}
+
+#[test]
+fn an_ally_s_hero_s_vortex_shows_its_box_in_the_viewer_s_town() {
+    // R8 (a) (`town_visit_buildings` 0x5BD952: the town's owner human here): Red's opening of its
+    // Ashford, its visitor the ally Blue's: the Vortex's box, told by the town's flag.
+    with_town(ALLY_VORTEX, "ally-vortex", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let events = viewed.last_events();
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town =
+            Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &events).unwrap();
+        let lines = town.report();
+        assert!(told(&lines, "the visit's boxes: [Vortex]"), "{lines:?}");
+        town.tick(400);
+        assert!(town.screen().popup.is_some());
+        key(&mut town, 500, Key::Return);
+        assert!(town.screen().popup.is_none());
+    });
+}
+
+#[test]
 fn the_garrison_heros_portrait_opens_its_hero_screen_and_holds_its_quick_view() {
     // E24 M7 T8 (R3-1): `build-visit-play`'s Fenhollow, its visitor put into the garrison by the
     // bars' command (`TownHeroChange::Enter`): the upper portrait selected and clicked again opens
-    // its hero screen (Escape closes it); a right press on it holds its quick view.
-    with_town(BUILD_VISIT_PLAY, "garrison-hero", |drawn, viewed| {
+    // its hero screen (Escape closes it); a right press on it holds its quick view. Since E24 M6 T8
+    // (R2-3) the Skull Helmet it carries picked up there and put back, the screen staying: the
+    // session reads a garrison hero's held artifact as one's on the map.
+    let first = "{ at = [18, 20], experience = 50 }";
+    let carried = "{ at = [18, 20], experience = 50, backpack = [20] }";
+    let text = BUILD_VISIT_PLAY.replacen(first, carried, 1);
+    assert!(text.contains(carried));
+    with_town(&text, "garrison-hero", |drawn, viewed| {
         let town = open_first(drawn, viewed);
         let enter = TownCommand::Heroes {
             town,
@@ -787,6 +1111,13 @@ fn the_garrison_heros_portrait_opens_its_hero_screen_and_holds_its_quick_view() 
         let lines = town.report();
         let opened = format!("the hero screen of hero {garrison} opened");
         assert!(told(&lines, &opened), "{lines:?}");
+        let backpack = (424, 386);
+        for held in [Some(20), None] {
+            click(&mut town, 650, backpack);
+            let lines = town.report();
+            assert!(!told(&lines, "the hero screen closed"), "{lines:?}");
+            assert_eq!(town.artifact(), held, "{lines:?}");
+        }
         key(&mut town, 700, Key::Escape);
         let lines = town.report();
         assert!(told(&lines, "the hero screen closed"), "{lines:?}");

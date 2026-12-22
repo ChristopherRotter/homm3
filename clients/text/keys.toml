@@ -1688,6 +1688,21 @@ original = [{ at = "TCOMMAND:31", printf = ["name"] }]
 id = "map.town.portal-empty"
 original = [{ at = "TCOMMAND:30" }]
 
+# An Inferno's Castle Gate (E24 M7 T6e4, design-m7 §7.78): the click without a visitor's OK box
+# (`town_castle_gate_click` 0x5D3B73: GENRLTXT 127), its town list's title and line
+# (`town_castle_gate` 0x5D84EE: the static texts of kind 0x18, JKTEXT's records 40 and 41).
+[[key]]
+id = "map.town.gate.no-visitor"
+original = [{ at = "GENRLTXT:127" }]
+
+[[key]]
+id = "map.town.gate.title"
+original = [{ at = "JKTEXT:40" }]
+
+[[key]]
+id = "map.town.gate.choose"
+original = [{ at = "JKTEXT:41" }]
+
 # The Skeleton Transformer's dialog (E24 M7 T6a3, `transformer_dialog_create` 0x5654F0; design-m7
 # §7.37): its labels (GENRLTXT 486 to 489), a slot's hints (482 the given side's, 490 to 492 the
 # holding side's) and its buttons' hints and right-click texts (Help.txt 590 to 592).
@@ -3419,6 +3434,13 @@ original = [{ at = "ADVEVENT:98" }]
 id = "map.find.pillar"
 original = [{ at = "ADVEVENT:99" }]
 
+# A Refugee Camp with no creature left (E24 M6 T8, R1-4; docs/epics/E24-design-m6.md §6.53):
+# `visit_refugee_camp` 0x4A4600's count of 0.
+[[key]]
+id = "map.find.deserted"
+args = { camp = "text" }
+original = [{ at = "ADVEVENT:44", printf = ["camp"] }]
+
 [[key]]
 id = "map.find.reward-experience"
 args = { hero = "text" }
@@ -5014,6 +5036,41 @@ original = [{ at = "HEROSCRN:1", printf = ["creature"] }]
 id = "map.meeting.box.untraded"
 original = [{ at = "GENRLTXT:22" }]
 
+# The Scholar's box before a meeting (E24 M6 T8; design §6.54, `meeting_scholar` 0x4A2940): the hero
+# that tells (GENRLTXT 140), the spells it learned (141, 143 with the other's name), "," (0x660DB4)
+# and the map's list's " and " between both, the spells the other learned (148, 149), "."
+# (0x6603EC); the lists' ", " and " and " are the map's list's (`map.hint.comma`, `map.hint.and`).
+[[key]]
+id = "map.meeting.scholar.studied"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:140", printf = ["hero"] }]
+
+[[key]]
+id = "map.meeting.scholar.learns"
+original = [{ at = "GENRLTXT:141" }]
+
+[[key]]
+id = "map.meeting.scholar.from"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:143", printf = ["hero"] }]
+
+[[key]]
+id = "map.meeting.scholar.teaches"
+original = [{ at = "GENRLTXT:148" }]
+
+[[key]]
+id = "map.meeting.scholar.to"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:149", printf = ["hero"] }]
+
+[[key]]
+id = "map.meeting.scholar.comma"
+original = [{ at = "EXE:0x660DB4" }]
+
+[[key]]
+id = "map.meeting.scholar.stop"
+original = [{ at = "EXE:0x6603EC" }]
+
 # Morale's and luck's descriptions (E17 M6 T2a2b2; design §12.4): the right button over the stats
 # dialog's morale and luck (`creature_dialog_proc` 0x5F4B86, 0x5F4937; `stack_morale_description`
 # 0x44B960, `stack_luck_description` 0x44C1C0). ARRAYTXT's records as `arraytxt_load` copies them to
@@ -6469,16 +6526,6 @@ original = [{ at = "GENRLTXT:329" }]
 [[key]]
 id = "shell.scenario.network.late"
 original = [{ at = "GENRLTXT:525" }]
-
-# A network game's transfer over the loading screen (`progress_step` 0x5574B0; E24 M8 T7e): the
-# host's, a guest's, the percentage on the next line.
-[[key]]
-id = "shell.transfer.sending"
-original = [{ at = "GENRLTXT:99" }]
-
-[[key]]
-id = "shell.transfer.receiving"
-original = [{ at = "GENRLTXT:100" }]
 
 # The scenario list (E27 M3 T1b1; design §3.2, §3.4; `scenario_dialog_redraw` 0x584550): the title
 # of a new game's screen (`scenario_titles` 0x6A8098: ArrayTxt.txt 229), the sizes' label, the

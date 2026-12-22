@@ -42,7 +42,7 @@ adventure).
 | `h3hillfort.py` | `h3map.py hill-fort`'s: a Hill Fort's window recorded and compared (E24 M6 T6e; below, "The Hill Fort"). |
 | `h3map.py` | The adventure map's stills (E24 M1 T3b2, the map client lane): `still` shows a situation of `../map/situations/` in the original (a single scenario, a writer's map or a shipped one whole, the human's explored tiles written, the view by the minimap, the clock frozen), draws ours and diffs them; `set` runs the map's capture set, keeping each live part; `drawn` (T6a) draws ours from the kept ones without the original; `frames` (E24 M2 T1a1) records the map's sequences, 1 ms at a time (T1a2: with their options and inputs); `town` (E24 M7 T1b1) the town screen's stills, `town-frames` (T1b2a) its sequences, `hall` (T4b1) the hall's and a building's dialog's stills; `creature` (E24 M6 T1b1) the map's creature dialog over the hero screen, `split` (T1b2) its split dialog, `army` (T1c1) the army dialog, `recruit` (T2a) the recruit dialog, `hero` (T3b1) the hero screen as it opens, `meeting` (T4b1) the meeting's exchange screen. Below, "The map's stills", "The map's sequences", "The town screen's stills", "The hall's stills", "The town screen's sequences", "The creature dialog", "The split dialog", "The army dialog", "The recruit dialog", "The hero screen" and "The meeting". |
 | `h3world.py` | `h3map.py world` (E24 M6 T6g): the recordings of the view of the world (`../map/world/set.toml`): below, "The view of the world". |
-| `h3play.py` | A game played by hand in play's window (E24 M5 T7b, *provisional*): `run` plays a command file of a player's mouse and keys (`click`, `rclick`, `rdown`, `rup`, `move`, `key`, `type`, `wait`, `await`, `shot`, `quit`) in `h3-map-view play --by-hand` (since E24 M8 T5c3 with `--connect` a server's seat's window, `h3-map-view connect --window`) under its own Xvfb (since E24 M5's follow-up `--measure`: the frames timed, none read back); `do` plays one more line in the running play (`--append` keeps it), `shot` looks, `stop` ends play and the display. Below, "A game by hand in play". |
+| `h3play.py` | A game played by hand in play's window (E24 M5 T7b, *provisional*): `run` plays a command file of a player's mouse and keys (`click`, `rclick`, `rdown`, `rup`, `move`, `key`, `type`, `wait`, `await`, `shot`, `quit`; since E24 M6 T8 `expect`: a line of play's report, a file with one checked whole) in `h3-map-view play --by-hand` (since E24 M8 T5c3 with `--connect` a server's seat's window, `h3-map-view connect --window`) under its own Xvfb (since E24 M5's follow-up `--measure`: the frames timed, none read back); `do` plays one more line in the running play (`--append` keeps it), `shot` looks, `stop` ends play and the display. Below, "A game by hand in play". |
 | `test_h3play.py` | Checks of `h3play.py` that need no game and no display: the command files' lines and the kept games, play's command line, a hung run's exit (E24 M5 T8): `python3 -m unittest test_h3play` from here. |
 | `h3shell.py` | The game shell's screens (E27 M1 T2): recipes from the game's start to each screen outside play on a clock frozen from the first read, each recorded twice and compared, their digests kept; `run`, `play`, `learn`, `list`; `drawn`, the viewer's frames of each recipe against the kept digests, without Wine (E27 M2 T4). Below, "The shell's screens". |
 | `hota-setup.sh` | HotA's instance (E34 M1 T1c): `setup.sh` for it, HotA's files over its run directory, the run copy's `DDRAW.dll` import renamed `xdd.dll`. Below, "HotA". |
@@ -2056,7 +2056,9 @@ name in their header the situation whose map they play and how to write it; amon
 `book.window.txt` (E24 M6 T5c2: the spell book in play, the cast button's and the hero screen's,
 on `map/book/book-poor.toml`'s map with `--drawn-cursor`; E24 M8 T6c's `quick.window.txt`,
 Quick Combat's hidden battle in the hot seat, with `--quick-combat`: play's machine has the
-setting on from the start, play lending no system options). To write one: `run … --keep` plays the file so far
+setting on from the start, play lending no system options; E24 M6 T8's `turn-ends.window.txt`,
+the turn's minute run out under a market window, Town Portal's list and an artifact held on the
+hero screen, with `--duration 0`). To write one: `run … --keep` plays the file so far
 and leaves play running, `h3play.py do <line> --append <file>` plays and keeps the next line,
 `h3play.py shot <name>` looks; `h3play.py stop` ends both. Without `--keep` the run stops play
 and the display itself, after play's end or a line that fails (E24 M5 T8), and exits with play's
@@ -2327,7 +2329,10 @@ a loop that marks each done (a VM restart costs one sequence). `<out>` defaults 
 engine's two tavern offers and its rumour (ours' `h3-map-view tavern <situation> --offers`) into
 the original's game at the staging, so that a town's Tavern shows ours' (`town_tavern_offers`);
 the tavern's clip needs `setup.sh` run with `H3_VIDEOS` naming `original-data/tavern-videos.vid`
-beside the battle's and the shell's archives.
+beside the battle's and the shell's archives. Since E24 M7 T6e3 (design-m7 §7.74) `merchants = true`
+writes the engine's seven of the Artifact Merchants (the `stock` line of ours' `h3-map-view market
+<situation> --town <x>,<y>`: the town needs a visitor) into the original's game the same way
+(`town_merchants_stock`), and the market window (`market`) keeps its shown items alone.
 
 Since E24 M7 T2c1 (`docs/epics/E24-design-m7.md` §7.16) `drawn` replays the town's sequences
 too, without the original: each sequence whose `drawn` is not false (`drawn = false`: one ours
@@ -2372,6 +2377,10 @@ keeps its items as the services' with its boat's frame apart (`boat`, item 6, ou
 pictures; its deadline run as the Blacksmith's) and the University's (`university`,
 `university_buy` with its purchase's page) by `hero_over_items` (its ids share the town
 dialog's); a sequence through the ship's show takes its screens by `every`.
+Since E24 M7 T6e4 (design-m7 §7.79) the Castle Gate's town list (`gate`) keeps its items with the
+services' labels and a line `gate <first row's place> <selected or -1> <count>`; after its OK a
+live part's `town` (the game's index), not its `place` (the list's own, left on the town gone
+from), names the town shown.
 Since E24 M7 T6a2 (design §7.38) the town's services' dialogs over the town screen have their
 kinds: `smith` (the Blacksmith's and the Ballista Yard's, `h3adv.SMITH_VTABLE`) and `transformer`
 (the Skeleton Transformer's): their items kept with the frames of their DEF pictures, slots and
@@ -2406,7 +2415,8 @@ Since E24 M7 T7c1 (design-m7 §7.59) a sequence's `build_visit` (the same entrie
 visit's boxes and level-ups a build from the hall shows (`town_build_effects` inside the build's
 show: the garrison hero's, then the visitor's; the recording's own come by themselves): ours
 shows them over the show's first draw, the dissolve from the last one's close; the replay gives
-them at its `Ask::Build` without `--engine` (its engine game holds no garrison hero), its
+them at its `Ask::Build` without `--engine` (its engine game holds no garrison hero; with it
+play's, from the build's events, since E24 M7's leftovers, design-m7 §7.83), its
 level-ups' offers the kept dialogs' after the opening's, and keeps the bars shown before the build
 (`TownShown::keep_bars`). `hall-build-scholars` and `hall-build-stables` hold one.
 
@@ -2427,8 +2437,8 @@ status bar's text, a switch's list top, nor a part kept before T2c2b's creatures
 when the replay fails (its error's `notes:` line). Since E24 M7 T8 the run is gated: a sequence is
 exact when every frame is and no fact differs; a sequence's `engine` key in `sequences.toml` names
 why play's is known not to be the original's (`h3map.TOWN_ENGINE_REASONS`: the harness's written
-heroes, its written treasury, the visitor's random starting army, MCL-Q38's list order,
-MCL-STUB-207's build visit; "; " between two). Each line ends in its outcome (`[exact]`,
+heroes, its written treasury, the visitor's random starting army, MCL-Q38's list order;
+"; " between two). Each line ends in its outcome (`[exact]`,
 `[expected: <reasons>]`, `[UNEXPECTED: …]`), the last lines count them (`played: <n> exact, <n>
 expected, <n> unexpected`) and list each reason's sequences; the function returns the count
 unexpected (the command's exit status): a sequence not exact without the key, exact with it (drop

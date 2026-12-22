@@ -310,6 +310,20 @@ fn the_failures_and_the_boats_read_from_the_events() {
         taken(views, hero, SUMMON_BOAT, vec![failed(CastFailure::Target)]),
         None
     );
+    // Scuttle Boat's under `strict-fixed` (a hidden target without a boat): charged, no box, its
+    // spell points the engine's and the tile it revealed kept (R4-7).
+    let mut poorer = after.clone();
+    let info = poorer.heroes.iter_mut().find(|h| h.id == hero).unwrap();
+    info.details.as_mut().unwrap().mana -= 8;
+    let word = 30 * usize::from(poorer.adventure.stride);
+    assert_eq!(view.adventure.explored[word].0 & 1, 0);
+    poorer.adventure.explored[word].0 |= 1;
+    let missed = vec![failed(CastFailure::Target)];
+    let missed = taken((&view, &poorer), hero, casts::SCUTTLE_BOAT, missed).unwrap();
+    assert_eq!((missed.spent, missed.told), (Some(300), None));
+    assert_eq!(missed.mana, mana(&view, hero) - 8);
+    assert_eq!(missed.revealed, [Pos { x: 0, y: 30, z: 0 }]);
+    assert!(missed.scuttled.is_empty() && missed.points.is_none());
     // Another hero's failure is not the caster's; Visions' box is its failure's when it has one
     // (none in the engine: its own box otherwise).
     let theirs = GameEvent::CastFailed {
