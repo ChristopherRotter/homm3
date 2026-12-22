@@ -926,9 +926,15 @@ fn check_same(
 /// The viewer's observation without its tavern heroes (E09 T37a, TWN-TAV-002): its own, drawn from
 /// the taverns' stream and the pool, which the hygiene's variations change (the seed, the other
 /// players' types), as they would its heroes' drawn experience; `h3-game`'s tavern tests check
-/// that another player's never show.
+/// that another player's never show. Since E24 M6 T9 without its own faction either
+/// (TWN-SET-001: a Random choice is drawn from the seed), once no other player's shows.
 fn without_tavern(mut seen: GameObservation) -> GameObservation {
     seen.tavern = [None, None];
+    let own = seen.viewer.index();
+    if let Some(player) = seen.players.get_mut(own) {
+        player.faction = None;
+    }
+    assert!(seen.players.iter().all(|p| p.faction.is_none()));
     seen
 }
 

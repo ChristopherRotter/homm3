@@ -658,91 +658,135 @@ fn the_drop_forgets_flying_and_water_walking_under_adv_quirk_17() {
     assert_eq!(strict.left_after(&tile(GRASS, None), 100), 100);
 }
 
+/// Whether a hero of `details` with `spells` and an army of `creature` on `at` can still move
+/// with `points`, in a boat when `sailing`.
+fn moves_on(
+    (core, part): &(Ruleset, AdventureRuleset),
+    (creature, details, spells): (CreatureTypeId, Option<&HeroDetails>, DaySpells),
+    (sailing, at): (bool, &StaticTile),
+    points: u32,
+) -> bool {
+    let army = army(&[creature]);
+    can_move(
+        (core, part),
+        (&army, details, spells),
+        (sailing, at),
+        points,
+    )
+}
+
 // covers: ADV-MOV-017
 #[test]
 fn a_hero_can_still_move_while_its_points_cover_the_cheapest_step_from_its_tile() {
     // The original's `hero_can_move` 0x4E5F30: the points left at least `cheapest_step_from`
     // 0x4B1880, the drop's own price, with the hero's fly and water-walk fields or a boat's.
-    let (core, part) = movement_rules(true);
-    let walker = lifted(&core, &part, &army(&[PEASANT]), None, None);
-    let on = |pricing: &Pricing<'_>, at: &StaticTile, cheapest: u32| {
-        assert!(!pricing.can_move(false, at, cheapest - 1), "{at:?}");
-        assert!(pricing.can_move(false, at, cheapest), "{at:?}");
-    };
-    // The native 100 whatever the terrain, a road's own cost, on Cursed Ground the terrain's.
-    on(&walker, &tile(GRASS, None), 100);
-    on(&walker, &tile(SWAMP, None), 100);
-    on(&walker, &tile(GRASS, Some(COBBLE_ROAD)), 50);
-    on(&walker, &cursed(SWAMP, None), 175);
-    on(&walker, &cursed(SWAMP, Some(COBBLE_ROAD)), 50);
-    // In a boat water's 100, on Favorable Winds two thirds of it, whatever its levels.
+    let faithful = hero_rules(true);
+    let strict = hero_rules(false);
     let winds = StaticTile {
         winds: true,
         ..tile(SEA, None)
     };
-    for (at, cheapest) in [(tile(SEA, None), 100), (winds, 66)] {
-        assert!(!walker.can_move(true, &at, cheapest - 1));
-        assert!(walker.can_move(true, &at, cheapest));
-    }
-    // `ADV-QUIRK-17`: an Expert flyer by the artifacts prices a walk on Cursed Ground's swamp in
-    // the original, though its step costs 100; clean, and by the spell in both, the step's price.
-    on(
-        &lifted(&core, &part, &army(&[PEASANT]), Some(3), None),
-        &cursed(SWAMP, None),
-        175,
-    );
-    let flying = Movement {
-        flying: Some(3),
-        ..Movement::default()
-    };
+    let wings = hero_details(&[(FLYING, 3)]);
+    let pathfinder = hero_details(&[(PATHFINDING, 3)]);
     let spell = DaySpells {
         fly: Some(3),
         ..DaySpells::NONE
     };
-    let by_spell = Pricing::new(&core, &part, &army(&[PEASANT]), (&flying, spell));
-    on(&by_spell, &cursed(SWAMP, None), 100);
-    let (core, part) = movement_rules(false);
-    on(
-        &lifted(&core, &part, &army(&[PEASANT]), Some(3), None),
-        &cursed(SWAMP, None),
-        100,
-    );
+    let none = DaySpells::NONE;
+    let swamp = cursed(SWAMP, None);
+    for (rules, details, spells, sailing, at, cheapest) in [
+        // The native 100 whatever the terrain, a road's own cost, on Cursed Ground the terrain's,
+        // by the hero's Pathfinding.
+        (&faithful, None, none, false, tile(GRASS, None), 100),
+        (&faithful, None, none, false, tile(SWAMP, None), 100),
+        (
+            &faithful,
+            None,
+            none,
+            false,
+            tile(GRASS, Some(COBBLE_ROAD)),
+            50,
+        ),
+        (&faithful, None, none, false, swamp, 175),
+        (&faithful, Some(&pathfinder), none, false, swamp, 100),
+        (
+            &faithful,
+            None,
+            none,
+            false,
+            cursed(SWAMP, Some(COBBLE_ROAD)),
+            50,
+        ),
+        // In a boat water's 100, on Favorable Winds two thirds of it, whatever its levels.
+        (&faithful, None, none, true, tile(SEA, None), 100),
+        (&faithful, Some(&wings), none, true, winds, 66),
+        // `ADV-QUIRK-17`: an Expert flyer by the artifacts prices a walk on Cursed Ground's swamp
+        // in the original, though its step costs 100; clean, and by the spell in both, the step's
+        // price.
+        (&faithful, Some(&wings), none, false, swamp, 175),
+        (&faithful, None, spell, false, swamp, 100),
+        (&strict, Some(&wings), none, false, swamp, 100),
+        (&strict, None, spell, false, swamp, 100),
+    ] {
+        let hero = (PEASANT, details, spells);
+        assert!(!moves_on(rules, hero, (sailing, &at), 0));
+        assert!(
+            !moves_on(rules, hero, (sailing, &at), cheapest - 1),
+            "{at:?}"
+        );
+        assert!(moves_on(rules, hero, (sailing, &at), cheapest), "{at:?}");
+        assert!(moves_on(rules, hero, (sailing, &at), 1_500), "{at:?}");
+    }
 }
 
 // covers: ADV-MOV-017, ADV-MOV-006
 #[test]
 fn a_hero_can_still_move_exactly_where_the_drop_leaves_its_points() {
-    // One test for both: a step's drop to 0 (ADV-MOV-006) leaves the points on a tile exactly
-    // when the hero there can still move with them, on every kind of tile, by every level, in both
-    // profiles; none left never can.
+    // One price for both: a step's drop to 0 (ADV-MOV-006, `Pricing::left_by`) leaves the points
+    // on a tile exactly when the hero there can still move with them, on every kind of tile, by
+    // every level and spell, in both profiles; none left never can.
+    let levels = [None, Some(1), Some(2), Some(3)];
+    let spells = [None, Some(0), Some(2), Some(3)];
     for faithful in [false, true] {
-        let (core, part) = movement_rules(faithful);
-        for level in [None, Some(0), Some(1), Some(2), Some(3)] {
-            for (flying, water_walking) in [(level, None), (None, level), (level, level)] {
-                let pricing = lifted(&core, &part, &army(&[GNOLL]), flying, water_walking);
-                for terrain in [GRASS, SAND, SWAMP, SEA] {
-                    for road in [None, Some(COBBLE_ROAD), Some(DIRT_ROAD)] {
+        let rules = hero_rules(faithful);
+        for (skill, level) in [FLYING, WATER_WALKING, PATHFINDING]
+            .into_iter()
+            .flat_map(|skill| levels.map(|level| (skill, level)))
+        {
+            let details = hero_details(level.map(|level| (skill, level)).as_slice());
+            for (fly, water_walk) in spells.into_iter().flat_map(|a| spells.map(|b| (a, b))) {
+                let spells = DaySpells {
+                    fly,
+                    water_walk,
+                    ..DaySpells::NONE
+                };
+                for creature in [GNOLL, WOLF] {
+                    let hero = (creature, Some(&details), spells);
+                    let movement = day_movement(&rules.0, Some(&details), spells);
+                    let stacks = army(&[creature]);
+                    let pricing = Pricing::new(&rules.0, &rules.1, &stacks, (&movement, spells));
+                    let walks = Mode::of(&movement, None, Fog::Truth);
+                    for at in [GRASS, SAND, SWAMP, SEA].into_iter().flat_map(|terrain| {
+                        [None, Some(COBBLE_ROAD), Some(DIRT_ROAD)].map(|road| (terrain, road))
+                    }) {
                         for at in [
-                            tile(terrain, road),
-                            cursed(terrain, road),
-                            obstacle(terrain, road),
-                            entrance(terrain),
+                            tile(at.0, at.1),
+                            cursed(at.0, at.1),
+                            obstacle(at.0, at.1),
+                            entrance(at.0),
                         ] {
-                            for points in (0..200).chain([1_500]) {
-                                let walks = Mode::of(
-                                    &Movement {
-                                        flying,
-                                        water_walking,
-                                        ..Movement::default()
-                                    },
-                                    None,
-                                    Fog::Truth,
-                                );
-                                for (mode, sailing) in [(walks, false), (Mode::Sail(0), true)] {
-                                    let left = pricing.left_by(mode, None, &at, points);
+                            for points in [0, 49, 50, 74, 75, 99, 100, 119, 120, 124, 125, 139, 140]
+                                .into_iter()
+                                .chain([149, 150, 174, 175, 1_500])
+                            {
+                                let boat = (Mode::Sail(0), true);
+                                let boat = Some(boat).filter(|_| at.terrain == SEA);
+                                for (mode, sailing) in
+                                    [Some((walks, false)), boat].into_iter().flatten()
+                                {
                                     assert_eq!(
-                                        pricing.can_move(sailing, &at, points),
-                                        left > 0,
+                                        moves_on(&rules, hero, (sailing, &at), points),
+                                        pricing.left_by(mode, None, &at, points) > 0,
                                         "{at:?} {mode:?} {points}"
                                     );
                                 }

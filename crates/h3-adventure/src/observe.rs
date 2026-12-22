@@ -34,7 +34,7 @@ use h3_heroes::HeroDetails;
 
 use crate::command::{AdventureEvent, AdventureEventKind, Sink, Viewers};
 use crate::fog::Sight;
-use crate::movement::{Pricing, day_movement, details_of};
+use crate::movement::{can_move, details_of};
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, RiverId, RoadId};
 use crate::setup::{Patrol, Pos, TileMask};
 use crate::state::{
@@ -588,8 +588,8 @@ impl AdventureState {
     }
 
     /// Whether `hero`, on the map or in a town's garrison, can still move today (ADV-MOV-017):
-    /// [`Pricing::can_move`] of its points left on its own tile as it stands now, in a boat when
-    /// it is in one, by its levels from the game's store of details `heroes` with its day spells
+    /// [`can_move`] with its points left on its own tile as it stands now, in a boat when it is in
+    /// one, by its levels from the game's store of details `heroes` with its day spells
     /// and its army.
     // rule: ADV-MOV-017
     pub(crate) fn can_move(
@@ -597,12 +597,12 @@ impl AdventureState {
         (core, part, heroes): (&Ruleset, &AdventureRuleset, &[Arc<HeroDetails>]),
         hero: &HeroOnMap,
     ) -> bool {
-        let spells = self.day_spells(hero.id);
-        let movement = day_movement(core, details_of(heroes, hero.id), spells);
         let tile = self.live(hero.pos, self.map().at(hero.pos));
-        Pricing::new(core, part, &hero.army, (&movement, spells)).can_move(
-            hero.boat.is_some(),
-            &tile,
+        let details = details_of(heroes, hero.id);
+        can_move(
+            (core, part),
+            (&hero.army, details, self.day_spells(hero.id)),
+            (hero.boat.is_some(), &tile),
             hero.movement,
         )
     }

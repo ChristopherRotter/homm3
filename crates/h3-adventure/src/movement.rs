@@ -260,6 +260,68 @@ impl TerrainPrice {
     };
 }
 
+/// The terrain `terrain` counts as for `army` (ADV-MOV-003): a terrain walker's (Nomads' sand as
+/// dirt), else itself.
+fn counts_as(part: &AdventureRuleset, army: &[ArmyStack], terrain: TerrainId) -> TerrainId {
+    part.terrain_walkers()
+        .iter()
+        .find(|w| w.terrain == terrain && army.iter().any(|s| s.creature == w.creature))
+        .map_or(terrain, |walker| walker.counts_as)
+}
+
+/// The walking price of a step from `terrain`, as it counts for the army, at a Pathfinding level.
+fn walk_price(part: &AdventureRuleset, terrain: TerrainId, pathfinding: u8) -> u32 {
+    part.step_cost(terrain, pathfinding)
+        .map_or(TerrainPrice::UNKNOWN.walk, |cost| u32::from(cost.get()))
+}
+
+/// Whether a hero on `at` with `points` left can still move today (ADV-MOV-017): they cover the
+/// cheapest straight step from its tile priced against itself, the price of the drop after a step
+/// ([`Pricing::left_by`]): a boat's when `sailing`, else a walking step with the hero's water
+/// walking and flying as the drop counts them (`ADV-QUIRK-17`). Nothing around the tile is asked:
+/// a hero with the points and no free tile about it can. The original's `hero_can_move` 0x4E5F30,
+/// `cheapest_step_from` 0x4B1880. No points left are never enough. Asked for every hero after a
+/// command a sink records, so without a [`Pricing`], which prices every terrain, and the hero's
+/// levels read only where they change the price: on Cursed Ground without a road, and its
+/// artifacts' with the quirk off.
+// rule: ADV-MOV-017
+pub(crate) fn can_move(
+    (core, part): (&Ruleset, &AdventureRuleset),
+    (army, details, spells): (&[ArmyStack], Option<&HeroDetails>, DaySpells),
+    (sailing, at): (bool, &StaticTile),
+    points: u32,
+) -> bool {
+    if points == 0 {
+        return false;
+    }
+    let params = part.params();
+    let terrain = |pathfinding| walk_price(part, counts_as(part, army, at.terrain), pathfinding);
+    if sailing {
+        let [numerator, denominator] = params.sea_ground().map(u32::from);
+        let water = terrain(0);
+        let share = if at.winds {
+            water * numerator / denominator
+        } else {
+            water
+        };
+        return points >= share;
+    }
+    let road = at.road.and_then(|road| part.road(road));
+    let walk = match road {
+        Some(road) => u32::from(road.cost.get()),
+        None if at.no_native => terrain(hero_movement(core, details).pathfinding),
+        None => u32::from(params.native_cost().get()),
+    };
+    let lifts = if core.quirks().is_enabled(DROP_IGNORES_ARTIFACTS) {
+        Lifts::of(part, spells.fly, spells.water_walk)
+    } else {
+        let movement = day_movement(core, details, spells);
+        Lifts::of(part, movement.flying, movement.water_walking)
+    };
+    let water = matches!(part.passage(at.terrain), Some(Passage::Water(_)));
+    points >= lifts.price(at, water, walk)
+}
+
 /// The prices that replace a step's walking price when the hero flies or water-walks
 /// (ADV-MOV-009, ADV-MOV-010; E08 T41): the fly price at its flying level and the water-walk price
 /// at its water-walking level, each if it has the level.
@@ -270,6 +332,30 @@ struct Lifts {
 }
 
 impl Lifts {
+    /// The part's prices at a flying and a water-walking level.
+    fn of(part: &AdventureRuleset, flying: Option<u8>, water_walking: Option<u8>) -> Self {
+        let params = part.params();
+        Self {
+            fly: flying.map(|level| params.fly_cost(level)),
+            water_walk: water_walking.map(|level| params.water_walk_cost(level)),
+        }
+    }
+
+    /// The price of a step from `from`, on water or not, whose walking price is `walk`
+    /// ([`Pricing::lifted`]'s, ADV-MOV-009, ADV-MOV-010).
+    #[inline(always)]
+    fn price(self, from: &StaticTile, water: bool, walk: u32) -> u32 {
+        let price = match self.water_walk {
+            Some(water_walk) if water => water_walk,
+            _ => walk,
+        };
+        match self.fly {
+            None => price,
+            Some(fly) if water || (from.blocked && !from.visitable) => fly,
+            Some(fly) => price.min(fly),
+        }
+    }
+
     /// Whether neither price applies: a walking step.
     const fn none(self) -> bool {
         self.fly.is_none() && self.water_walk.is_none()
@@ -320,20 +406,12 @@ impl<'a> Pricing<'a> {
     ) -> Self {
         let quirks = core.quirks();
         let native = native_terrain(core, army);
-        let counts_as = |terrain: TerrainId| {
-            part.terrain_walkers()
-                .iter()
-                .find(|w| w.terrain == terrain && army.iter().any(|s| s.creature == w.creature))
-                .map_or(terrain, |walker| walker.counts_as)
-        };
         let prices = (0..=u16::MAX)
             .take(part.terrains().len())
             .map(|raw| {
-                let terrain = counts_as(TerrainId::from_raw(raw));
+                let terrain = counts_as(part, army, TerrainId::from_raw(raw));
                 TerrainPrice {
-                    walk: part
-                        .step_cost(terrain, movement.pathfinding)
-                        .map_or(TerrainPrice::UNKNOWN.walk, |cost| u32::from(cost.get())),
+                    walk: walk_price(part, terrain, movement.pathfinding),
                     native: native == Some(terrain),
                     water: matches!(
                         part.passage(TerrainId::from_raw(raw)),
@@ -343,12 +421,7 @@ impl<'a> Pricing<'a> {
             })
             .collect();
         let params = part.params();
-        let lifts = Lifts {
-            fly: movement.flying.map(|level| params.fly_cost(level)),
-            water_walk: movement
-                .water_walking
-                .map(|level| params.water_walk_cost(level)),
-        };
+        let lifts = Lifts::of(part, movement.flying, movement.water_walking);
         Self {
             part,
             prices,
@@ -356,10 +429,7 @@ impl<'a> Pricing<'a> {
             lifts,
             drop_lifts: if quirks.is_enabled(DROP_IGNORES_ARTIFACTS) {
                 // The original's drop reads the spells' fields alone (E08 T142a).
-                Lifts {
-                    fly: spells.fly.map(|level| params.fly_cost(level)),
-                    water_walk: spells.water_walk.map(|level| params.water_walk_cost(level)),
-                }
+                Lifts::of(part, spells.fly, spells.water_walk)
             } else {
                 lifts
             },
@@ -416,16 +486,7 @@ impl<'a> Pricing<'a> {
         if lifts.none() {
             return walk;
         }
-        let water = self.price(from.terrain).water;
-        let price = match lifts.water_walk {
-            Some(water_walk) if water => water_walk,
-            _ => walk,
-        };
-        match lifts.fly {
-            None => price,
-            Some(fly) if water || (from.blocked && !from.visitable) => fly,
-            Some(fly) => price.min(fly),
-        }
+        lifts.price(from, self.price(from.terrain).water, walk)
     }
 
     /// The cheapest straight step the hero makes (every step costs at least this): the least of
@@ -644,22 +705,6 @@ impl<'a> Pricing<'a> {
         } else {
             left
         }
-    }
-
-    /// Whether a hero on `at` with `points` left can still move today (ADV-MOV-017): they cover
-    /// the cheapest straight step from its tile priced against itself, the drop's own price
-    /// ([`Self::left_by`]): a boat's when `sailing`, else a walking step with the hero's water
-    /// walking and flying as the drop counts them (`ADV-QUIRK-17`). Nothing around the tile is
-    /// asked: a hero with the points and no free tile about it can. The original's
-    /// `hero_can_move` 0x4E5F30, `cheapest_step_from` 0x4B1880. No points left are never enough.
-    // rule: ADV-MOV-017
-    pub(crate) fn can_move(&self, sailing: bool, at: &StaticTile, points: u32) -> bool {
-        let cheapest = if sailing {
-            self.sea_straight(at).1
-        } else {
-            self.lifted(at, self.walking_cheapest(at), self.drop_lifts)
-        };
-        points >= cheapest.max(1)
     }
 
     /// The cheapest walking step from `to`, priced against itself: its road's cost, else the
