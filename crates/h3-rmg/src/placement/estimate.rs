@@ -12,14 +12,25 @@ use crate::objectives::{AIMS, Objectives};
 pub struct Meeting {
     /// Whether its zones stand on two levels.
     pub across: bool,
-    /// How likely no land way and no gate can join its zones, of [`ONE`]; the model says all or
-    /// nothing.
+    /// How likely no land way and no gate can join its zones, of [`ONE`] ([`doubt`]).
     pub missed: i64,
     /// Whether its zones meet at all, as RMG-AIM-004 and -005 have it: any common border, or
     /// boxes that overlap.
     pub near: bool,
     /// How far apart its zones stand when they do not meet, in units.
     pub gap: i64,
+}
+
+/// How likely, about, a connection whose zones have `common` in common still ends in monoliths, of
+/// [`ONE`]: 1 with nothing, 0 from `safe` on, the square of what is lacking between, so that a
+/// search has a slope to follow.
+pub const fn doubt(common: i64, safe: i64) -> i64 {
+    let lacks = safe - common;
+    if lacks <= 0 {
+        return 0;
+    }
+    let share = lacks * ONE / safe;
+    (share * share) >> ONE.ilog2()
 }
 
 /// What the objectives see of a layout beside its zones and connections, each of [`ONE`].

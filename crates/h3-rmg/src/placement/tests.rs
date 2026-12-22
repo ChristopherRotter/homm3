@@ -69,6 +69,14 @@ impl Probe for Picture {
         let zones = &self.zones;
         Some(Drawn { cells, zones })
     }
+
+    fn above(&mut self, _layout: &[Placement]) -> Option<&Cells> {
+        self.cells.as_ref()
+    }
+
+    fn below(&mut self, _layout: &[Placement]) -> Option<&Cells> {
+        self.cells.as_ref()
+    }
 }
 
 /// A probe that gives each cell to the nearest zone of its level, the first of those as near; it
@@ -77,7 +85,10 @@ struct Nearest {
     cells: Cells,
     zones: Vec<ZoneGenerator>,
     refused: u32,
+    /// The levels drawn, refused ones too.
     draws: u32,
+    /// Level 0's zones as the last whole map had them.
+    above: Option<Vec<Placement>>,
 }
 
 impl Nearest {
@@ -87,13 +98,13 @@ impl Nearest {
             zones: Vec::new(),
             refused,
             draws: 0,
+            above: None,
         }
     }
-}
 
-impl Probe for Nearest {
-    fn draw(&mut self, layout: &[Placement]) -> Option<Drawn<'_>> {
-        self.draws += 1;
+    /// The levels up to `last`, after the call's count and refusal.
+    fn levels(&mut self, layout: &[Placement], draws: u32, last: i32) -> Option<&Cells> {
+        self.draws += draws;
         if self.draws <= self.refused {
             return None;
         }
@@ -101,17 +112,44 @@ impl Probe for Nearest {
         let (side, _, _) = self.cells.size();
         for (i, cell) in (0..).zip(self.cells.cells_mut()) {
             let [x, y, z] = [i % side, i / side % side, i / (side * side)];
+            if z > last {
+                break;
+            }
             let on = (layout.iter().enumerate()).filter(|(_, p)| p.position[2] == z);
             let far = |p: &Placement| (p.position[0] - x).pow(2) + (p.position[1] - y).pow(2);
             if let Some((k, _)) = on.min_by_key(|(k, p)| (far(p), *k)) {
                 cell.mark(k as u8, true);
             }
         }
+        Some(&self.cells)
+    }
+}
+
+impl Probe for Nearest {
+    fn draw(&mut self, layout: &[Placement]) -> Option<Drawn<'_>> {
+        self.above = None;
+        let (_, _, levels) = self.cells.size();
+        self.levels(layout, levels as u32, 1)?;
+        self.above = Some(layout.to_vec());
         self.zones = boxed(&self.cells, layout.len());
         Some(Drawn {
             cells: &self.cells,
             zones: &self.zones,
         })
+    }
+
+    fn above(&mut self, layout: &[Placement]) -> Option<&Cells> {
+        self.levels(layout, 1, 0)
+    }
+
+    fn below(&mut self, layout: &[Placement]) -> Option<&Cells> {
+        let mut whole = self.above.clone()?;
+        for (to, from) in whole.iter_mut().zip(layout) {
+            if to.position[2] == 1 {
+                *to = *from;
+            }
+        }
+        self.levels(&whole, 1, 1)
     }
 }
 
@@ -187,9 +225,8 @@ fn every_zone_is_placed_whatever_is_asked() {
                         let mut probe = Nearest::new(36, levels, refused);
                         let mut rng = Rng::from_seed(seed);
                         let out = place(&input, &few, work, &mut probe, &mut rng);
-                        // The least a map costs is 2.5 site pairs a cell.
-                        let cells = 1_296 * levels as u64;
-                        assert!(u64::from(probe.draws) * cells * 5 / 2 <= work);
+                        // The least a level costs is 2.3 site pairs a cell.
+                        assert!(u64::from(probe.draws) * 1_296 * 2 <= work);
                         out
                     };
                     let out = made(5);

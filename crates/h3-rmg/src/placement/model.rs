@@ -7,16 +7,21 @@
 use alloc::vec::Vec;
 
 use super::cut::{AREA_CELL, Cell, Cutter, Level, ONE, Site};
-use super::estimate::{Estimate, Ground, Meeting};
+use super::estimate::{Estimate, Ground, Meeting, doubt};
 use super::points::{AROUND, Points, Zones};
-use super::problem::{Layout, Problem, apart};
+use super::problem::{Layout, Problem, UNIT, apart};
 use crate::settings::Water;
 
-/// The least common ground, in cells, of two zones a gate joins: it stands in both (RMG-CON-016;
-/// the lab's tuning).
-const GROUND: i64 = 100;
-/// What a cell costs beside its pairs of sites, about, in pairs: the lab's count.
-const CELL_PAIRS: u64 = 16;
+/// The common side of two cells, in units, from which step 2's jags leave their zones a way, and
+/// the common ground, in [`super::cut::Shape::area`]'s unit, from which a gate finds its place in
+/// both zones (RMG-CON-016): 12 cells and 150 (the lab's tuning).
+const BORDER: i64 = 12 * UNIT as i64;
+const GROUND: i64 = 150 * AREA_CELL;
+/// What a change costs, about, in site pairs of 110 instructions (callgrind, templates of 6 to 48
+/// zones on every size): each zone of the layout, each cell cut again, each common ground looked at.
+const ZONE_PAIRS: u64 = 12;
+const CELL_PAIRS: u64 = 50;
+const GROUND_PAIRS: u64 = 18;
 
 /// All of a layout but its cells.
 #[derive(Debug, Clone)]
@@ -64,8 +69,7 @@ pub struct Model<'a> {
     /// Per level its sites, and those new on it.
     sites: [Vec<Site>; 2],
     fresh: [Vec<Site>; 2],
-    /// The pairs of sites looked at so far, as the lab counts them: every cell of a level a
-    /// change touches against its sites, whether it is cut again or not.
+    /// What the changes so far have cost, in site pairs.
     pub pairs: u64,
 }
 
@@ -113,6 +117,7 @@ impl<'a> Model<'a> {
     }
 
     /// Per connection of [`Problem::links`] how its zones meet.
+    #[cfg(any(test, feature = "lab"))]
     pub fn meetings(&self) -> &[Meeting] {
         &self.now.meetings
     }
@@ -174,6 +179,8 @@ impl<'a> Model<'a> {
         (self.now.points).update(self.problem, now, moved, levels);
         self.gather(levels);
         self.recut(moved, levels);
+        self.pairs += ZONE_PAIRS * self.cells.len() as u64;
+        self.pairs += CELL_PAIRS * self.changed.len() as u64;
         self.meet();
         self.estimate_all();
     }
@@ -188,18 +195,13 @@ impl<'a> Model<'a> {
             );
             sites.clear();
             sites.extend((0..n as u16).filter_map(|id| self.now.site(id, level)));
-            let zones = sites.len();
             if self.problem.has_points(level) {
-                for i in 0..zones {
+                for i in 0..sites.len() {
                     let first = n as u16 + sites[i].id * AROUND as u16;
                     let points = first..first + AROUND as u16;
                     sites.extend(points.filter_map(|id| self.now.site(id, level)));
                 }
-                // Each point tried looks at a quarter of the sites, those kept before it among
-                // them (the lab's count, its divisions' losses taken off).
-                self.pairs += (zones * (zones + sites.len()).saturating_sub(3)) as u64;
             }
-            self.pairs += zones as u64 * (sites.len() as u64 + CELL_PAIRS);
             fresh.clear();
             let new = |s: &&Site| self.before.site(s.id, level) != Some(**s);
             fresh.extend(sites.iter().filter(new));
@@ -261,21 +263,24 @@ impl<'a> Model<'a> {
             let (p, q) = (&self.cells[i], &self.cells[j]);
             let (at_p, at_q) = (layout.at[i], layout.at[j]);
             let across = layout.level[i] != layout.level[j];
-            let (near, meets) = if across {
-                let common = p.common_box(q);
-                let ground = GROUND * AREA_CELL;
-                // The boxes' overlap comes first: what they do not share the cells do not.
-                let meets =
-                    2 * common >= ground && self.cutter.common([(p, at_p), (q, at_q)]) >= ground;
-                (common > 0, meets)
+            let (near, common, safe) = if across {
+                // What the boxes do not share the cells do not.
+                let near = p.common_box(q) > 0;
+                let ground = if near {
+                    self.pairs += GROUND_PAIRS;
+                    self.cutter.common([(p, at_p), (q, at_q)])
+                } else {
+                    0
+                };
+                (near, ground, GROUND)
             } else {
-                (p.touches >> b & 1 != 0, p.borders >> b & 1 != 0)
+                (p.touches >> b & 1 != 0, p.border(b), BORDER)
             };
             *meeting = Meeting {
                 across,
-                missed: if meets { 0 } else { ONE },
+                missed: doubt(common, safe),
                 near,
-                gap: if meets { 0 } else { apart(at_p, at_q) },
+                gap: if common > 0 { 0 } else { apart(at_p, at_q) },
             };
         }
     }

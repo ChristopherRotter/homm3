@@ -160,7 +160,7 @@ fn three_strips_are_estimated() {
 
 // covers: RMG-AIM-005, RMG-AIM-010, RMG-AIM-011, RMG-CON-016
 /// A zone alone on each level: the upper has all of it, the lower the octagon its points leave,
-/// 3.3137 times its size squared. They share that; gates stand on it from 100 cells on.
+/// 3.3137 times its size squared. They share that; a gate is sure of its place from 150 cells on.
 #[test]
 fn two_levels_are_estimated() {
     let p = problem(36, 2, Water::None, &[5, 5], &[[0, 1]]);
@@ -176,9 +176,10 @@ fn two_levels_are_estimated() {
     assert_eq!([e.miss, e.ungated], [Some(0); 2]);
     assert_eq!([e.apart, e.sea], [None; 2]);
     assert_eq!(e.size, 0);
-    // A size of 5 leaves 83 cells: the boxes overlap, a gate has no room.
+    // A size of 5 leaves 82.8 cells of the 150 that make a gate sure: the boxes overlap, it is
+    // missed by the square of what is lacking.
     let small = Model::new(&p, &layout(&at, 63));
-    assert_eq!(small.estimate().miss, Some(ONE));
+    assert_eq!(small.estimate().miss.map(parts), Some(2_005));
     assert_eq!(small.estimate().ungated, Some(0));
     assert_eq!(small.estimate().gap, 0);
     // Nobody below: the levels are as wrong as can be, half the map no zone's.
@@ -226,20 +227,22 @@ fn the_sea_is_held_against_its_target() {
     assert_eq!(sea(Water::Islands, Some(5_000), 36), Some(5_380));
 }
 
-/// The pairs are the lab's: every cell of a level against its sites and 16 more, and a quarter of
-/// the sites for each of the points tried.
+/// The pairs are 12 a zone and 50 a cell cut, and 18 a ground two zones on two levels may share.
 #[test]
 fn the_work_is_counted_in_pairs() {
     let p = problem(36, 1, Water::None, &[10, 10], &[]);
     let mut model = Model::new(&p, &layout(&[([9, 18], 0), ([27, 18], 0)], 256));
-    assert_eq!(model.pairs, 2 * (2 + 16));
+    assert_eq!(model.pairs, 2 * 12 + 2 * 50);
     let next = layout(&[([10, 18], 0), ([27, 18], 0)], 256);
     model.go(&next);
-    assert_eq!(model.pairs, 2 * 2 * (2 + 16));
-    // Nothing moved, nothing counted.
+    assert_eq!(model.pairs, 2 * (2 * 12 + 2 * 50));
+    // Nothing moved, nothing cut.
     model.go(&next);
-    assert_eq!(model.pairs, 2 * 2 * (2 + 16));
+    assert_eq!(model.pairs, 2 * (2 * 12 + 2 * 50) + 2 * 12);
     assert_eq!(model.layout(), &next);
+    let p = problem(36, 2, Water::None, &[10, 10], &[[0, 1]]);
+    let above = |x: i32| layout(&[([18, 18], 0), ([x, 18], 1)], 64);
+    assert_eq!(Model::new(&p, &above(18)).pairs, 2 * 12 + 2 * 50 + 18);
 }
 
 /// As many zones as a template may have, all on one cell, on the map's corners or on its middle,

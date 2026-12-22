@@ -372,6 +372,37 @@ struct Probed {
     seen: [usize; 3],
 }
 
+impl Probed {
+    /// A level drawn alone is the whole map's.
+    fn levels(&self, layout: &[Placement], probe: &mut dyn Probe) {
+        // Level 1's zones in each other's places, level 0's as they were.
+        let mut below = layout.to_vec();
+        let on: Vec<usize> = (0..below.len())
+            .filter(|&k| below[k].position[2] == 1)
+            .collect();
+        for (&from, &to) in on.iter().zip(on.iter().rev()) {
+            below[to] = layout[from];
+        }
+        probe.draw(layout);
+        let above = probe.above(layout).cloned();
+        let under = probe.below(&below).cloned();
+        let whole = probe.draw(&below).map(|d| d.cells.clone());
+        if on.is_empty() {
+            assert_eq!(above.as_ref(), self.map.as_ref().map(|m| &m.0));
+            return;
+        }
+        assert_eq!(under, whole);
+        if let (Some(above), Some((map, _))) = (above, &self.map) {
+            let (first, second) = above.cells().split_at(map.cells().len() / 2);
+            assert!(second.iter().all(|c| *c == h3_rmg::Cell::RESET));
+            for (a, b) in first.iter().zip(map.cells()) {
+                assert_eq!(a.zone_byte(), b.zone_byte());
+                assert!(self.islands || a == b);
+            }
+        }
+    }
+}
+
 impl Trace for Probed {
     fn draw(&mut self, site: u32, value: u32) {
         self.draws.push((site, value));
@@ -388,6 +419,7 @@ impl Trace for Probed {
         other.reverse();
         draw(&other);
         assert_eq!(draw(layout), self.map);
+        self.levels(layout, probe);
         self.seen[0] += 1;
         self.seen[1] += usize::from(self.map.is_some());
     }
@@ -463,20 +495,30 @@ fn the_probe_draws_the_map_the_layout_gets() {
     assert!(seen[0] == 96 && seen[2] > 70, "{seen:?}");
 }
 
-/// Asks the probe for the first try's layout with every size `size`, then for the layout itself:
-/// whether each has a map.
+/// Asks the probe for the first try's layout with every size of a level the one of `sizes`, then for
+/// the layout itself: whether each has a map, whole, of level 0 and below the last whole one's; at
+/// last whether the resized one has one below the layout itself.
 struct Resized {
-    size: i32,
-    drawn: Option<[bool; 2]>,
+    sizes: [Option<i32>; 2],
+    drawn: Option<[bool; 7]>,
 }
 
 impl Trace for Resized {
     fn draw(&mut self, _site: u32, _value: u32) {}
 
     fn try_begins(&mut self, _number: u8, layout: &[Placement], probe: &mut dyn Probe) {
-        let size = self.size;
-        let resized: Vec<Placement> = layout.iter().map(|&p| Placement { size, ..p }).collect();
-        self.drawn = Some([&resized[..], layout].map(|l| probe.draw(l).is_some()));
+        let resized: Vec<Placement> = (layout.iter())
+            .map(|&p| Placement {
+                size: self.sizes[p.position[2] as usize].unwrap_or(p.size),
+                ..p
+            })
+            .collect();
+        let mut has = |l: &[Placement]| {
+            let whole = probe.draw(l).is_some();
+            [whole, probe.above(l).is_some(), probe.below(l).is_some()]
+        };
+        let ([a, b, c], [d, e, f]) = (has(&resized), has(layout));
+        self.drawn = Some([a, b, c, d, e, f, probe.below(&resized).is_some()]);
     }
 
     fn step_end(&mut self, _step: u8, _state: StepState<'_>) {}
@@ -487,22 +529,34 @@ impl Trace for Resized {
 }
 
 /// A layout the run would refuse has no map: a border's limit of 0 in step 2, a coast's in step 3
-/// (RMG-QUIRK-3). The probe draws the next layout all the same.
+/// (RMG-QUIRK-3), on the level that has it. The probe draws the next layout all the same. On one
+/// level nothing is drawn below, and below a level 0 that is refused neither.
 #[test]
 fn a_layout_a_step_refuses_has_no_map() {
     let packs = original("base:faithful");
-    for (water, size, drawn) in [
-        (Water::None, 0, [false, true]),
-        (Water::None, 1, [true, true]),
-        (Water::Islands, 1, [false, true]),
+    let (yes, no) = (true, false);
+    let (one, two) = ([Some(0), None], [None, Some(0)]);
+    let coast = [Some(1), None];
+    for (two_levels, water, sizes, drawn) in [
+        (false, Water::None, one, [no, no, no, yes, yes, no, no]),
+        (false, Water::None, coast, [yes, yes, no, yes, yes, no, no]),
+        (false, Water::Islands, coast, [no, no, no, yes, yes, no, no]),
+        (true, Water::None, one, [no, no, no, yes, yes, yes, yes]),
+        (true, Water::None, two, [no, yes, no, yes, yes, yes, no]),
+        (
+            true,
+            Water::Islands,
+            coast,
+            [no, no, no, yes, yes, yes, yes],
+        ),
     ] {
         let mut base = settings(&choices(MapSize::Small, 2, 0));
-        base.water = water;
+        (base.water, base.two_levels) = (water, two_levels);
         let (_, s) = by_default(base);
-        let mut trace = Resized { size, drawn: None };
+        let mut trace = Resized { sizes, drawn: None };
         let map = generate(&packs.0, &packs.1, &s, 5, &mut trace);
         assert_eq!(map, Err(GenerateError::Stopped { step: 1 }));
-        assert_eq!(trace.drawn, Some(drawn), "{water:?} {size}");
+        assert_eq!(trace.drawn, Some(drawn), "{two_levels} {water:?} {sizes:?}");
     }
 }
 
@@ -522,13 +576,16 @@ fn a_layout_of_256_zones_has_no_map() {
         ..default_preset().objectives(MapSize::Large, false)
     };
     let mut trace = Resized {
-        size: 1,
+        sizes: [Some(1), None],
         drawn: None,
     };
     let s = with(objectives, base);
     let map = generate(&packs.0, &packs.1, &s, 5, &mut trace);
     assert_eq!(map, Err(GenerateError::Stopped { step: 1 }));
-    assert_eq!(trace.drawn, Some([false, true]));
+    assert_eq!(
+        trace.drawn,
+        Some([false, false, false, true, true, false, false])
+    );
 }
 
 /// A bound outweighs the cost, in the search and among the tries, and a missed one is reported, not

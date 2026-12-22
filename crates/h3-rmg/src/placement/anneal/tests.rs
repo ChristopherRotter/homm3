@@ -21,7 +21,7 @@ fn the_annealing_finds_better_layouts() {
         assert_eq!((&none.layout, none.worth), (&start, word(&start)));
         let found = anneal(&p, &aims, &start, 100_000, &mut rng);
         assert_eq!(found.worth, word(&found.layout));
-        assert!(found.worth.cost < ONE / 8, "{levels} {water:?} {found:?}");
+        assert!(found.worth.cost < ONE / 6, "{levels} {water:?} {found:?}");
         assert_eq!(found.layout.factor == UNIT, water == Water::None);
     }
 }

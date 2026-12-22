@@ -156,6 +156,11 @@ impl Cells {
         self.cells.fill(Cell::RESET);
     }
 
+    /// The cells of `other`, a map of the same size; for maps no object was placed on.
+    pub(crate) fn copy_from(&mut self, other: &Self) {
+        self.cells.copy_from_slice(&other.cells);
+    }
+
     /// The width, the height and the levels.
     pub const fn size(&self) -> (i32, i32, i32) {
         (self.width, self.height, self.levels)

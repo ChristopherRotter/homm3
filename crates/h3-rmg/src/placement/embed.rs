@@ -44,6 +44,10 @@ const CROSSED: i64 = ONE / 2;
 /// The weight of the levels' balance: at all zones on one level.
 const BALANCE: i64 = 4;
 
+/// What one zone against another and one connection against another cost, in hundredths of a site
+/// pair, on one level and on two ([`Energy::price`]).
+const PRICE: [[u64; 2]; 2] = [[78, 108], [47, 54]];
+
 /// The energy's fixed part.
 struct Energy<'a> {
     problem: &'a Problem,
@@ -51,6 +55,9 @@ struct Energy<'a> {
     links: Vec<[usize; 2]>,
     /// Per zone its connections among them.
     of: Vec<Vec<usize>>,
+    /// Per zone, per other zone the distance squared within which their discs count as into each
+    /// other ([`CLEAR`]); its own 0.
+    clear: Vec<i64>,
     /// All zones' demand.
     demand: i64,
 }
@@ -61,10 +68,13 @@ fn squared(a: [i32; 2], b: [i32; 2]) -> i64 {
     dx * dx + dy * dy
 }
 
-/// Whether `c` stands left of the line from `a` to `b`.
-fn is_left(a: [i32; 2], b: [i32; 2], c: [i32; 2]) -> bool {
-    let by = |k: usize, l: usize| i64::from(b[k] - a[k]) * i64::from(c[l] - a[l]);
-    by(0, 1) > by(1, 0)
+/// Whether the points `c` and `d` stand on two sides of the line from `a` to `b`, one on it on the
+/// right.
+fn parts(a: [i32; 2], b: [i32; 2], c: [i32; 2], d: [i32; 2]) -> bool {
+    let [dx, dy] = [0, 1].map(|k| i64::from(b[k] - a[k]));
+    let side = |p: [i32; 2]| dx * i64::from(p[1]) - dy * i64::from(p[0]);
+    let line = side(a);
+    (side(c) > line) != (side(d) > line)
 }
 
 /// The square of `share` of two zones' radii together, at least 1.
@@ -88,8 +98,18 @@ impl<'a> Energy<'a> {
                 .filter(|&i| links[i].contains(&z))
                 .collect()
         };
+        let radius = &problem.radius;
+        let clear = |a: usize, b: usize| {
+            if a == b {
+                0
+            } else {
+                within(i64::from(radius[a]) + i64::from(radius[b]), CLEAR)
+            }
+        };
+        let n = problem.zones();
         Self {
-            of: (0..problem.zones()).map(at).collect(),
+            of: (0..n).map(at).collect(),
+            clear: (0..n * n).map(|k| clear(k / n, k % n)).collect(),
             demand: problem.demand.iter().sum(),
             problem,
             links,
@@ -104,13 +124,15 @@ impl<'a> Energy<'a> {
             // What hangs on two moved zones counts at the first.
             let before = &moved[..i];
             let (at, level, radius) = (layout.at[z], layout.level[z], i64::from(p.radius[z]));
-            for (k, &other) in layout.at.iter().enumerate() {
-                if layout.level[k] != level || k == z || before.contains(&k) {
+            let n = layout.at.len();
+            let others = layout.at.iter().zip(&layout.level);
+            let others = others.zip(&self.clear[z * n..(z + 1) * n]);
+            for (k, ((&other, &on), &clear)) in others.enumerate() {
+                if on != level {
                     continue;
                 }
-                let clear = within(radius + i64::from(p.radius[k]), CLEAR);
                 let far = squared(at, other);
-                if far < clear {
+                if far < clear && !before.contains(&k) {
                     let deep = ONE - far * ONE / clear;
                     sum += (deep * deep) >> ONE.ilog2();
                 }
@@ -156,15 +178,13 @@ impl<'a> Energy<'a> {
         let (p, q) = (layout.at[a], layout.at[b]);
         let mut halves = 0;
         for &[c, d] in &self.links {
-            // Itself among them.
-            if c == a || c == b || d == a || d == b {
-                continue;
-            }
             if layout.level[c] != level || layout.level[d] != level {
                 continue;
             }
             let (r, s) = (layout.at[c], layout.at[d]);
-            if is_left(p, q, r) != is_left(p, q, s) && is_left(r, s, p) != is_left(r, s, q) {
+            // Itself among them.
+            let is_apart = || ![c, d].contains(&a) && ![c, d].contains(&b);
+            if parts(p, q, r, s) && parts(r, s, p, q) && is_apart() {
                 halves += if moved.contains(&c) || moved.contains(&d) {
                     1
                 } else {
@@ -190,14 +210,16 @@ impl<'a> Energy<'a> {
         on.map(|(&level, demand)| i64::from(level) * demand).sum()
     }
 
-    /// What a move of the zones `moved` costs to look at, about, in site pairs: each against the
-    /// other zones, each of its connections against the others. Of two levels two fifths are passed
-    /// over.
+    /// What a move of the zones `moved` costs, about, in site pairs of 110 instructions (callgrind):
+    /// each is looked at against the other zones, each of its connections against the others,
+    /// before and after. Of two levels half are passed over.
     fn price(&self, moved: &[usize]) -> u64 {
+        let [zone, link] = PRICE[usize::from(self.problem.levels > 1)];
         let links: usize = moved.iter().map(|&z| self.of[z].len()).sum();
-        let looks = 5 * moved.len() * self.problem.zones() + 4 * links * self.links.len();
-        let shares = if self.problem.levels > 1 { 25 } else { 15 };
-        4 + looks as u64 * 3 / shares
+        let zones = moved.len() * self.problem.zones();
+        let hundredths =
+            zones as u64 * zone + links as u64 * (430 + self.links.len() as u64 * link);
+        9 + hundredths / 100
     }
 }
 

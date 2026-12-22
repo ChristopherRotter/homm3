@@ -23,10 +23,18 @@ fn judged(problem: &Problem, levels: &[u8], rows: &[&str], pieces: bool) -> Esti
     let aims = Aims::new(&objectives(&[(if pieces { Pieces } else { Size }, 1)], &[]));
     let mut picture = Picture::new(problem.zones(), problem.levels, rows);
     let mut judge = Judge::new(problem, &aims, &mut picture);
-    let first = judge.estimate(&on(levels)).expect("a map");
+    let mut held = Map::new(problem);
+    let whole = |judge: &mut Judge<'_>, held: &Map| judge.estimate(Part::Whole, &on(levels), held);
+    let first = whole(&mut judge, &held).expect("a map");
     // The buffers carry nothing from map to map.
-    assert_eq!(judge.estimate(&on(levels)), Some(first));
-    assert_eq!(judge.worth(&on(levels)), aims.worth(&first));
+    assert_eq!(whole(&mut judge, &held), Some(first));
+    judge.keep(&mut held);
+    // A level drawn alone beside the other as it was gives the same.
+    for part in [Part::Whole, Part::Above, Part::Below] {
+        assert_eq!(judge.estimate(part, &on(levels), &held), Some(first));
+        judge.keep(&mut held);
+        assert_eq!(judge.worth(part, &on(levels), &held), aims.worth(&first));
+    }
     first
 }
 
@@ -176,7 +184,11 @@ fn a_refused_map_is_the_worst() {
     let aims = Aims::new(&objectives(&[(Size, 1)], &[]));
     let mut picture = Picture::new(1, 1, &[]);
     let mut judge = Judge::new(&p, &aims, &mut picture);
-    assert_eq!(judge.worth(&on(&[0])), Worth::REFUSED);
+    let mut held = Map::new(&p);
+    for part in [Part::Whole, Part::Above, Part::Below] {
+        assert_eq!(judge.worth(part, &on(&[0]), &held), Worth::REFUSED);
+        judge.keep(&mut held);
+    }
 }
 
 /// The sums of a row's cells are those of its cells one by one.
@@ -184,7 +196,7 @@ fn a_refused_map_is_the_worst() {
 fn a_run_adds_its_cells() {
     for (from, to, y) in [(0, 1, 0), (0, 144, 143), (7, 19, 5), (143, 144, 2)] {
         let mut land = Land::default();
-        land.add(from, to, y);
+        land.add(from, to, y, true);
         let sum = |f: fn(u64, u64) -> u64| (from..to).map(|x| f(x as u64, y as u64)).sum::<u64>();
         assert_eq!(land.cells, sum(|_, _| 1));
         assert_eq!(land.sum, [sum(|x, _| x), sum(|_, y| y)]);
