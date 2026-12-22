@@ -151,6 +151,8 @@ for path in "${data[@]}"; do
     [ -n "$(git ls-files -- "$path")" ] || fail "$path: not in this checkout"
 done
 git ls-files -z -- "${data[@]}" | while IFS= read -r -d '' file; do
+    # The objective map generator's (E30), which the client does not have.
+    case "$file" in packs/*/rmg-presets.toml) continue ;; esac
     mkdir -p "$folder/data/$(dirname "$file")"
     cp "$file" "$folder/data/$file"
 done
