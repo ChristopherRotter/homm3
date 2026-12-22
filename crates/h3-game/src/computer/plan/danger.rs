@@ -86,10 +86,7 @@ pub(in super::super) fn danger_map(
         .filter_map(|enemy| adventure.hero(enemy).zip(state.hero(enemy)));
     let gates = Gates::built(state, rules);
     // The hero just selected is lifted off its tile while its map is built (CPU-WLK-015).
-    let threat = Threat {
-        gates: &gates,
-        lifted: Some(hero.on_map.id),
-    };
+    let threat = Threat::new(&gates, Some(hero.on_map.id));
     for (on_map, details) in enemies {
         let enemy = on_map.id;
         let opponent = Opponent {
@@ -119,7 +116,7 @@ pub(in super::super) fn danger_map(
                     jumps: SearchJumps::default(),
                     open: false,
                 };
-                adventure.computer_search(core, part, state.heroes(), &start, &threat)
+                threat.search(state, rules, &start)
             });
         for node in reach.iter().flat_map(ComputerSearch::reached) {
             let at = (usize::from(node.pos.level) * usize::from(height) + usize::from(node.pos.y))
