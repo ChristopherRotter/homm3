@@ -2096,8 +2096,8 @@ impl<'a> Painter<'a> {
             let held = live.objects.len();
             live.objects.resize(count, fresh.clone());
             // One added in play comes later, on tiles seen (E24 M8 T9, R3-7: `Draw::added`).
-            for &i in told.added.iter().filter(|&&i| i >= held) {
-                if let Some(object) = live.objects.get_mut(i) {
+            for added in told.added.iter().filter(|a| a.object >= held) {
+                if let Some(object) = live.objects.get_mut(added.object) {
                     object.standing = false;
                 }
             }
@@ -2106,9 +2106,8 @@ impl<'a> Painter<'a> {
             }
         }
         let held = self.owners_at_0.len();
-        for &i in told.added.iter().filter(|&&i| i >= held) {
-            self.added_in_play.extend(told.placed(i));
-        }
+        let added = told.added.iter().filter(|a| a.object >= held);
+        self.added_in_play.extend(added);
         self.owners_at_0.resize(count, None);
         self.drawn_at_0.resize(count, None);
         for t in templates {

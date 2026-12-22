@@ -236,6 +236,12 @@ fn another_s_turn_tells_its_captures_hires_and_reveals_at_their_place() {
             town: castle.town.unwrap(),
             pos: pos(12, 11),
         })]),
+        // Another hero of its out of a garrison, by name: where the view holds it.
+        events(vec![event(AdventureEvent::GarrisonLeft {
+            hero: 90,
+            town: castle.town.unwrap(),
+            pos: pos(12, 11),
+        })]),
         events(vec![
             GameEvent::TurnEnded { player: 1 },
             GameEvent::TurnStarted { player: 0 },
@@ -361,8 +367,8 @@ fn a_new_day_and_the_viewer_s_own_turn_tell_what_no_walk_shows() {
     };
     let grown = played.told.as_ref().unwrap();
     let held = told.art.objects.len();
-    assert_eq!(grown.added, [held, held + 1]);
-    let [beast, pit] = start.told.added[..] else {
+    assert_eq!(start.told.added, grown.added);
+    let [beast, pit] = grown.added[..] else {
         panic!("two added: {:?}", start.told.added);
     };
     assert_eq!((beast.object, beast.at), (held, tile(12, 12)));
@@ -413,7 +419,7 @@ fn a_view_that_starts_with_an_object_added_in_play_shows_it() {
     view.adventure.objects.push(unknown);
     let (played, told) = read(&g, &view, Vec::new());
     let index = told.find(&beast, &[]).unwrap();
-    assert_eq!(told.added, [index]);
+    assert!(told.added.len() == 1 && told.added[0].object == index);
     assert!(played.told.unwrap() == told);
     let record = engine::parse(&text(&g.header, &[snapshot(&view)])).unwrap();
     let live = engine::live(record, rules(), engine::Live::default()).unwrap();
@@ -431,12 +437,16 @@ fn a_view_that_starts_with_an_object_added_in_play_shows_it() {
     // One of its type added where the first stood: the later found.
     let mut twice = told.clone();
     let template = told.art.templates[told.art.objects[index].template].clone();
-    let again = twice.add(&beast, &template).unwrap();
-    assert_eq!(twice.find(&beast, &[]), Some(again));
-    // Off the map's bytes: none.
+    let again = twice.add(beast.object_type, tile(12, 12), &template);
+    assert_eq!(twice.find(&beast, &[]), Some(again.object));
+    // Off the map's bytes: none; pictures that do not read: refused.
     beast.anchor.x = 300;
-    assert_eq!(twice.add(&beast, &template), None);
-    assert_eq!(twice.placed(9_999), None);
+    view.adventure.objects.push(beast);
+    let holes = holed();
+    let numbered = (rules(), &live.creatures, &holes[..]);
+    assert_eq!(engine::told(&view, numbered).unwrap(), told);
+    view.adventure.pictures.templates.clear();
+    assert!(engine::told(&view, numbered).is_err());
 }
 
 #[test]
@@ -475,6 +485,8 @@ fn a_hero_comes_into_sight_in_the_boat_it_is_told_in() {
             GameEvent::TurnEnded { player: 1 },
             GameEvent::TurnStarted { player: 0 },
         ]),
+        // What the turn's start opened: its table's, which nothing else changes.
+        revealed(reveal((2, 30), (1, 1), true)),
     ]);
     let mut shown = reveal((20, 20), (1, 1), true);
     shown.adventure.heroes = vec![MapHero {
@@ -514,6 +526,10 @@ fn a_hero_comes_into_sight_in_the_boat_it_is_told_in() {
         steps,
         [Some(Sea::Seen(None)), None, Some(Sea::Seen(Some(2)))]
     );
+    let [(1, start)] = &played.between[..] else {
+        panic!("the start's reveal: {:?}", played.between);
+    };
+    assert_eq!(start.told.explored, [tile(2, 30)]);
     let blue = view.players[1].colour;
     let [told] = &played.loose[..] else {
         panic!("one reveal apart: {:?}", played.loose);
@@ -573,6 +589,59 @@ fn two_grounds_on_one_anchor_are_both_in_view() {
     assert_eq!(told.gone, [0; 0]);
     let red = view.players[0].colour;
     assert_eq!(told.owners, [(held, Some(red)), (held + 1, Some(red))]);
+}
+
+#[test]
+fn a_town_a_reveal_shows_first_is_drawn_by_its_view() {
+    // Its Fort's picture as a start's, not its template's; an object the reveal shows and tells no
+    // picture of left out.
+    let g = game_on(map_file(MAP));
+    let mut view = first(&g);
+    let castle = town(&view);
+    let mut fort = view.towns[0].clone();
+    assert_eq!(Some(fort.town), castle.town);
+    fort.fort = 1;
+    view.towns.clear();
+    let of = |p: &h3_protocol::wire::game::ObjectPicture| {
+        p.object_type() == Some(castle.object_type) && p.anchor() == castle.anchor
+    };
+    let pictures = &mut view.adventure.pictures.objects;
+    let picture = *pictures.iter().find(|p| of(p)).unwrap();
+    pictures.retain(|p| !of(p));
+    let held = pictures.len();
+    let a = &mut view.adventure;
+    a.objects.retain(|o| o.anchor != castle.anchor);
+    for y in 4..=9usize {
+        let word = y * usize::from(a.stride);
+        a.explored[word].0 &= !(0x3F << 11);
+    }
+    let mut unknown = castle.clone();
+    (unknown.anchor, unknown.town) = (pos(13, 6), None);
+    let mut shown = reveal((11, 4), (6, 6), true);
+    shown.adventure.objects = vec![castle, unknown];
+    shown.adventure.pictures.objects = vec![picture];
+    shown.adventure.pictures.places = vec![0];
+    shown.towns = vec![fort];
+    let messages = vec![
+        accepted(GameCommand::Adventure {
+            command: AdventureCommand::Dig {
+                hero: view.heroes[0].id,
+            },
+        }),
+        revealed(shown),
+    ];
+    let (played, _) = read(&g, &view, messages);
+    let [told] = &played.loose[..] else {
+        panic!("one reveal apart: {:?}", played.loose);
+    };
+    assert_eq!(told.owners, [(held, Some(view.players[1].colour))]);
+    assert!(!told.pictures.is_empty());
+    let forts = told.pictures.iter();
+    assert!(
+        forts
+            .into_iter()
+            .all(|(o, d)| *o == held && d.def == "fort0.def")
+    );
 }
 
 #[test]

@@ -231,6 +231,7 @@ fn the_host_s_facts_show_once_the_viewer_s_map_waits() {
     assert_eq!(l.learnt, 1);
     // Left where a turn's start came first.
     let mut l = hovering(true, Bugs::Fixed);
+    assert_eq!(l.hover(), l.hover.as_deref());
     l.learn(5, told.clone());
     l.learn(500, told);
     l.now = 6;

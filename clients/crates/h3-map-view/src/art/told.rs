@@ -65,8 +65,9 @@ pub struct ToldArt {
     pub told: Vec<bool>,
     /// Each object's type, by its index in the art's objects: none for scenery.
     pub types: Vec<Option<u16>>,
-    /// The objects added in play, by index (E24 M8 T9, R3-7: [`Self::add`]).
-    pub added: Vec<usize>,
+    /// The objects added in play, in order (E24 M8 T9, R3-7: [`Self::add`]), as the mouse-over
+    /// records them.
+    pub added: Vec<Added>,
     /// Each object as the wire told it, by its index (a later view's objects matched with them);
     /// none for one added in play.
     pictures: Vec<Option<ObjectPicture>>,
@@ -235,12 +236,10 @@ impl ToldArt {
         Ok(index)
     }
 
-    /// The object `object` added in play (E24 M8 T9, R3-7, *provisional*), drawn with the game's
-    /// template `template`: after every told one in the map's order, its index for good; found
-    /// before an earlier one of its type on its anchor (one beaten there). None past a map's edge.
-    pub fn add(&mut self, object: &Object, template: &TemplateArt) -> Option<usize> {
-        let a = object.anchor;
-        let (x, y) = (u8::try_from(a.x).ok()?, u8::try_from(a.y).ok()?);
+    /// An object of the type `object_type` on `at` added in play (E24 M8 T9, R3-7, *provisional*),
+    /// drawn with the game's template `template`, as the mouse-over records it: after every told one in the map's order, its index for good; found
+    /// before an earlier one of its type on its anchor (one beaten there).
+    pub fn add(&mut self, object_type: u16, at: Pos, template: &TemplateArt) -> Added {
         let templates = &mut self.art.templates;
         let template = match templates.iter().position(|t| t == template) {
             Some(held) => held,
@@ -252,30 +251,23 @@ impl ToldArt {
         let order = self.told_order();
         let index = self.art.objects.len();
         self.art.objects.push(ObjectArt {
-            anchor: Pos { x, y, z: a.level },
+            anchor: at,
             template,
         });
-        let key = (object.object_type, a.level, a.y, a.x);
+        let key = (object_type, at.z, u16::from(at.y), u16::from(at.x));
         self.typed.entry(key).or_default().insert(0, index);
-        self.types.push(Some(object.object_type));
+        self.types.push(Some(object_type));
         self.pictures.push(None);
-        self.added.push(index);
-        self.set_order(order);
-        Some(index)
-    }
-
-    /// What the mouse-over records of the object `index`, added in play (E24 M8 T9); none for
-    /// one it does not hold.
-    #[must_use]
-    pub fn placed(&self, index: usize) -> Option<Added> {
-        let object = self.art.objects.get(index)?;
-        let template = self.art.templates.get(object.template)?;
-        Some(Added {
+        let template = &self.art.templates[template];
+        let added = Added {
             object: index,
-            at: object.anchor,
+            at,
             class: template.class,
             subclass: template.subclass,
-        })
+        };
+        self.added.push(added);
+        self.set_order(order);
+        added
     }
 
     /// The told objects in the map's order, those added in play left out.
@@ -307,7 +299,7 @@ impl ToldArt {
     /// The map's order `order` of the told objects held, those added in play after them: none
     /// kept where it is their indexes'.
     fn set_order(&mut self, mut order: Vec<usize>) {
-        order.extend(&self.added);
+        order.extend(self.added.iter().map(|a| a.object));
         let own = order.iter().enumerate().all(|(i, &o)| i == o);
         self.art.order = if own { Vec::new() } else { order };
     }

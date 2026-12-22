@@ -1397,7 +1397,7 @@ pub fn fired(events: &[GameEvent]) -> Option<(Pos, Option<&str>)> {
     events.iter().find_map(|e| match e {
         GameEvent::Adventure {
             event: AdventureEvent::EventFired { tile: at, text, .. },
-        } => Some((super::played::tile(at.x, at.y, at.level)?, text.as_deref())),
+        } => super::played::tile(at.x, at.y, at.level).map(|at| (at, text.as_deref())),
         _ => None,
     })
 }

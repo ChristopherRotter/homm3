@@ -87,8 +87,20 @@ pub(super) fn add(told: &mut ToldArt, object: &Object, by: Drawing<'_>) -> Optio
         .tile(i32::from(at.x), i32::from(at.y), at.z)
         .map_or(0, |t| t.terrain.code);
     let template = added_template(object, terrain, by)?;
-    let index = told.add(object, &template)?;
-    told.placed(index)
+    Some(told.add(object.object_type, at, &template))
+}
+
+/// The view's object of a type on an anchor, as the event that adds it names it, added to `told`
+/// ([`add`]).
+fn add_named(
+    told: &mut ToldArt,
+    named: (u16, WirePos),
+    observation: &GameObservation,
+    by: Drawing<'_>,
+) -> Option<Added> {
+    let mut objects = observation.adventure.objects.iter();
+    let object = objects.find(|o| (o.object_type, o.anchor) == named);
+    object.and_then(|o| add(told, o, by))
 }
 
 /// The objects of `objects` (the view's) not among `told`'s added to it, as [`add`] draws them; what
@@ -155,8 +167,8 @@ pub(super) fn object_told(
     };
     let town = |town: u16| {
         let objects = observation.adventure.objects.iter();
-        let object = objects.into_iter().find(|o| o.town == Some(town))?;
-        index(object.object_type, object.anchor)
+        let object = objects.into_iter().find(|o| o.town == Some(town));
+        object.and_then(|o| index(o.object_type, o.anchor))
     };
     let event = match event {
         GameEvent::Adventure { event } => event,
@@ -207,13 +219,8 @@ pub(super) fn object_told(
             ..
         } => {
             // stub: MCL-STUB-70 (a record drawn on its map's file has no picture for it)
-            let added = told.and_then(|told| {
-                let objects = &observation.adventure.objects;
-                let object = objects
-                    .iter()
-                    .find(|o| (o.object_type, o.anchor) == (object_type, anchor))?;
-                add(told, object, by)
-            });
+            let added =
+                told.and_then(|told| add_named(told, (object_type, anchor), observation, by));
             out.words
                 .extend(added.map(|added| (added.object, word(count_word))));
             out.added.extend(added);
@@ -224,13 +231,7 @@ pub(super) fn object_told(
             ..
         } => {
             // stub: MCL-STUB-70
-            let added = told.and_then(|told| {
-                let objects = &observation.adventure.objects;
-                let object = objects
-                    .iter()
-                    .find(|o| (o.object_type, o.anchor) == (object_type, at))?;
-                add(told, object, by)
-            });
+            let added = told.and_then(|told| add_named(told, (object_type, at), observation, by));
             out.added.extend(added);
         }
         AdventureEvent::BoatSummoned {

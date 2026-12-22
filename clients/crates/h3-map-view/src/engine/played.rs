@@ -340,14 +340,15 @@ impl OtherOpen {
     /// Where what the command tells after its steps goes: its move's end, else the turn's own
     /// ([`OtherOpen::aside`]).
     fn end(&mut self) -> &mut OtherEnd {
-        if self.stepped && !self.apart {
-            let walk = self.walks.iter().rposition(|w| !w.ends.is_empty());
-            if let Some(w) = walk {
+        let stepped = self.stepped && !self.apart;
+        let mut walks = self.walks.iter();
+        match walks.rposition(|w| stepped && !w.ends.is_empty()) {
+            Some(w) => {
                 let end = self.walks[w].ends.len() - 1;
-                return &mut self.walks[w].ends[end];
+                &mut self.walks[w].ends[end]
             }
+            None => self.aside(),
         }
-        self.aside()
     }
 
     /// Whether the viewer sees a step of the turn.
@@ -969,10 +970,10 @@ pub fn played_drawn(
                     );
                     if changed && !(walked && other.is_some()) {
                         let find = |object_type: u16, anchor: WirePos| {
-                            let file = loaded.file.as_ref()?;
-                            let k = (file.setup.map.objects.iter())
-                                .position(|e| super::is_at(e, object_type, anchor))?;
-                            kept.get(k).copied()
+                            let file = loaded.file.as_ref();
+                            let mut objects = file.map_or(&[][..], |f| &f.setup.map.objects).iter();
+                            let k = objects.position(|e| super::is_at(e, object_type, anchor));
+                            k.and_then(|k| kept.get(k).copied())
                         };
                         let coloured = |player: u8| Some(colour(&observation, player));
                         let at: (changes::Find<'_>, changes::Colour<'_>) = (&find, &coloured);
@@ -1164,7 +1165,7 @@ pub fn played_drawn(
                     .filter(|v| visiting && open.is_none() && !v.answers.is_empty());
                 let before = observation.adventure.explored.clone();
                 let types: Vec<(u16, u8)> = (observation.heroes.iter())
-                    .filter_map(|h| Some((h.id, u8::try_from(h.hero_type).ok()?)))
+                    .filter_map(|h| u8::try_from(h.hero_type).ok().map(|t| (h.id, t)))
                     .collect();
                 observation.reveal(reveal);
                 // What it shows of the map's objects (E24 M5 T8, R2-10): the answer's, else the
@@ -1652,11 +1653,10 @@ fn leaver(observation: &GameObservation, event: &GameEvent) -> Option<u8> {
     };
     let viewer = observation.adventure.viewer;
     let heroes = &observation.adventure.heroes;
-    let seen = heroes.iter().find(|h| h.id == *hero)?;
-    let info = observation.heroes.iter().find(|h| h.id == *hero)?;
-    (seen.owner != viewer)
-        .then(|| u8::try_from(info.hero_type).ok())
-        .flatten()
+    let theirs = heroes.iter().any(|h| h.id == *hero && h.owner != viewer);
+    let mut infos = observation.heroes.iter();
+    let info = infos.find(|h| theirs && h.id == *hero);
+    info.and_then(|h| u8::try_from(h.hero_type).ok())
 }
 
 /// The picture of the town `event` changes the view of, by `observation` and the towns' pictures
@@ -1669,8 +1669,8 @@ fn town_picture<'a>(
     let GameEvent::TownChanged { town, .. } = event else {
         return None;
     };
-    let view = observation.towns.iter().find(|t| t.town == *town)?;
-    super::town_drawn(view, art)
+    let view = observation.towns.iter().find(|t| t.town == *town);
+    view.and_then(|view| super::town_drawn(view, art))
 }
 
 /// The changes `due` given to the turn table just pushed (`tables` long: E24 M4 T4c2, since T6
