@@ -248,15 +248,11 @@ impl<'a> Screen<'a> {
     }
 
     /// The bar whose army the Transformer is given (0x5D2F90): the visitor's, else the upper
-    /// bar's; a stack selected in the upper bar gives the upper bar's even with a visitor.
+    /// bar's; the upper bar's selection, a stack's or the portrait's ([`Self::upper_chosen`]),
+    /// gives the upper bar's even with a visitor. The student's rule ([`Self::own_bar`]: an ally's
+    /// army is none to the engine, *provisional*), the upper bar's without an own one.
     pub(super) fn transformer_bar(&self) -> Bar {
-        let facts = &self.opening.town.facts;
-        let upper = self.selected.is_some_and(|(bar, _)| bar == Bar::Upper);
-        if facts.visitor.hero.is_some() && !upper {
-            Bar::Lower
-        } else {
-            Bar::Upper
-        }
+        self.own_bar(true).unwrap_or(Bar::Upper)
     }
 
     /// The Transformer's dialog of `facts` opened at `t` with `kit` (shown at once), given the army

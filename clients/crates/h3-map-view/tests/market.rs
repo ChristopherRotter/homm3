@@ -24,7 +24,8 @@ use h3_protocol::map::game::observe;
 use h3_protocol::wire::game::{
     Amount, Answer as WireAnswer, ArmyStack, Artifact as WornArtifact, ArtifactPlace, ArtifactSale,
     Decision, GameCommand, GameObservation, HeroLook, Lot, MarketAnswer, MarketScreen, MarketSeen,
-    MarketWindow, ObjectRef, OwnLook, Pos, ResourceLot, SaleLots, StockEntry, TradeLot,
+    MarketWindow, ObjectRef, OwnLook, Pos, ResourceLot, SaleLots, StockEntry, TownCommand,
+    TradeLot,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, LEFT, RETURN, RIGHT, Scan};
@@ -1076,4 +1077,160 @@ fn text(open: &market::Open, id: u16) -> &str {
         .texts
         .get(&id)
         .map_or("", String::as_str)
+}
+
+/// Red's Stronghold at (16, 12) with its Marketplace and its Freelancer's Guild (the map's bits 8
+/// and 19), Red's hero on its entrance with three stacks; Blue's and Green's heroes.
+const GUILD_TOWN: &str = r#"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [14, 12], class = 2, map_army = [[0, 20], [2, 12], [4, 5]] },
+    { at = [30, 30], owner = 1, class = 9 },
+    { at = [30, 4], owner = 3, class = 9 },
+]
+towns = [
+    { at = [16, 12], faction = 6, owner = 0, buildings = "fort", bits = [8, 19] },
+    { at = [26, 12], faction = 6, owner = 0, buildings = "fort" },
+]
+view = [0, 0, 0]
+"#;
+
+/// The game of [`GUILD_TOWN`] with Red's view.
+fn guild_town() -> (GameState, GameObservation) {
+    let rules = rules();
+    let stronghold = "AVCstrx0.def 000001110000011110001111111111111111111111111111 \
+                      001000000000000000000000000000000000000000000000 011111111 011111111 98 6 1 0";
+    let templates = vec![ObjectTemplate::from_objects_txt(stronghold).unwrap()];
+    let (map, extras) = Situation::parse(GUILD_TOWN)
+        .unwrap()
+        .build(&BTreeMap::new(), &templates)
+        .unwrap();
+    let bytes = writer::gzip(&writer::write_with(&map, &extras).unwrap());
+    let raw = h3_map::read(&bytes, &Limits::default()).unwrap();
+    let setup = h3_map::import(&raw, rules).unwrap();
+    let state = GameState::new(rules, &setup, 7).unwrap();
+    let view = observe(&state, rules, Viewer::Player(PlayerId::new(0)));
+    (state, view)
+}
+
+#[test]
+fn on_another_players_turn_a_guild_s_window_is_the_engine_s_own_read_only() {
+    // E24 M7 T6e3 (MCL-Q103 (a)): the window laid out from the view is the engine's decision's,
+    // field by field; its Trade stays disabled, everything else as ever.
+    let rules = rules();
+    let (mut state, view) = guild_town();
+    let town = (view.towns.iter().find(|t| t.anchor.x == 16)).unwrap().town;
+    let hero = view.hero_list[0];
+    let ours = market::waiting(&view, rules, (town, hero)).unwrap();
+    let command = GameCommand::Town {
+        command: TownCommand::Market { town },
+    };
+    let red = PlayerId::new(0);
+    h3_game::apply(
+        &mut state,
+        rules,
+        h3_game::Actor::Player(red),
+        h3_protocol::map::game::command_to_engine(command).unwrap(),
+        &mut h3_game::NoopSink,
+    )
+    .unwrap();
+    let after = observe(&state, rules, Viewer::Player(red));
+    assert_eq!(market::market(&after), Some(&ours));
+    assert_eq!(ours.count, 1);
+    // No hero of the view, no window.
+    assert_eq!(market::waiting(&view, rules, (town, u16::MAX)), None);
+    let mut open = market::open_waiting(
+        (&catalogue(), &numbers, &Sale::default()),
+        (&view, &ours),
+        (&layout().market, 0),
+        (Screen::Sell, 6),
+    );
+    assert_eq!(open.window.screen(), Screen::Sell);
+    click(&mut open, ui::TO_SCREEN);
+    assert_eq!(open.window.screen(), Screen::Resources);
+    click(&mut open, ui::GIVE);
+    click(&mut open, ui::TAKE + 6);
+    click(&mut open, ui::MAX);
+    assert!(open.window.amount() > 0);
+    assert!(open.window.window.shown.state(ui::TRADE).disabled);
+    assert_eq!(click(&mut open, ui::TRADE), Answer::Nothing);
+    assert_eq!(click(&mut open, ui::OK), command_leave());
+}
+
+/// The leave.
+fn command_leave() -> Answer {
+    command(MarketAnswer::Leave {})
+}
+
+#[test]
+fn a_town_s_window_opens_on_the_screen_asked_with_its_faction_s_buttons() {
+    // E24 M7 T6e3: the merchants' entry on screen 2; the button to it on screens 0 and 1 a Tower's
+    // and a Dungeon's alone in the original (0x5EAAE1, 0x5EB2D3), a Conflux's in the client's
+    // profile too (MCL-Q314 (b)).
+    let mut view = game();
+    merchants(&mut view, &[]);
+    let layout = layout();
+    let (sale, fixed) = (sources(Bugs::Original), sources(Bugs::Fixed));
+    let texts = catalogue();
+    let with = |sale: &Sale, view: &GameObservation, first, faction| {
+        market::open_at(
+            (&texts, &numbers, sale),
+            view,
+            (&layout.market, 0),
+            (first, faction),
+        )
+    };
+    let at = |view: &GameObservation, first, faction| with(&sale, view, first, faction);
+    for to in [0, 1] {
+        let mut open = with(&fixed, &view, Screen::Buy, 8).unwrap();
+        click(&mut open, ui::TO_SCREEN + to);
+        assert!(!open.window.window.shown.state(ui::TO_SCREEN + 2).hidden);
+        click(&mut open, ui::TO_SCREEN + 2);
+        assert_eq!(open.window.screen(), Screen::Buy, "the way back");
+    }
+    for (faction, shown) in [(2, true), (5, true), (8, false)] {
+        let mut open = at(&view, Screen::Buy, faction).unwrap();
+        assert_eq!(open.window.screen(), Screen::Buy);
+        for to in [0, 1] {
+            click(&mut open, ui::TO_SCREEN + to);
+            let button = open.window.window.shown.state(ui::TO_SCREEN + 2);
+            assert_eq!(!button.hidden, shown, "{faction} {to}");
+        }
+        // Screen 3's button back is never tested.
+        let mut open = at(&view, Screen::SellArtifact, faction).unwrap();
+        click(&mut open, ui::TO_SCREEN + 2);
+        assert_eq!(open.window.screen(), Screen::Buy);
+    }
+    // A window without the screen asked (the engine serves no hero there), or none open: none.
+    assert!(at(&view, Screen::Sell, 5).is_none());
+    view.decision = None;
+    assert!(at(&view, Screen::Buy, 5).is_none());
+}
+
+#[test]
+fn a_screen_names_no_item_until_the_mouse_moves() {
+    // E24 M7 T6e3 (recorded `market-trade`, `guild-sale`): the window opens and a screen's button
+    // shows another with the mouse over an item, the status line empty until it moves.
+    let mut view = game();
+    merchants(&mut view, &[]);
+    let (layout, sale) = (layout(), sources(Bugs::Original));
+    let mut open = market::open_at(
+        (&catalogue(), &numbers, &sale),
+        &view,
+        (&layout.market, 0),
+        (Screen::Resources, 5),
+    )
+    .unwrap();
+    open.pointed(centre(&open, ui::GIVE));
+    assert_eq!(open.window.status(), "");
+    assert_eq!(open.release(), Answer::Changed);
+    assert_eq!(open.window.status(), "Wood", "the mouse there");
+    let button = centre(&open, ui::TO_SCREEN + 2);
+    click(&mut open, ui::TO_SCREEN + 2);
+    assert_eq!(open.window.screen(), Screen::Buy);
+    assert_eq!(centre(&open, ui::TO_SCREEN + 3), button);
+    assert_eq!(open.window.status(), "");
+    assert!(open.moved(button));
+    assert_eq!(open.window.status(), "613");
 }
