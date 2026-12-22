@@ -25,7 +25,7 @@ use h3_towns::{
 
 use super::*;
 use crate::tests::key;
-use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns_setup};
+use crate::town::tests::{town_pack, towns_core_pack, towns_setup};
 use crate::{Actor, GameCommand, GameEvent, GameRuleset, GameSetup, apply};
 
 const RED: PlayerId = PlayerId::new(0);
@@ -52,6 +52,17 @@ pub(in crate::computer) fn rules_edited(
     (gog, side): (u32, u16),
     edit: impl FnOnce(&mut ContentPack, &mut TownPack),
     part: impl FnOnce(&mut AdventurePack),
+) -> GameRuleset {
+    rules_edited_with((gog, side), edit, part, |_| {})
+}
+
+/// [`rules_edited`] with `fields` made to the battle pack last (AI-Q102: a ground that raises a
+/// school, a spell's AI values).
+pub(in crate::computer) fn rules_edited_with(
+    (gog, side): (u32, u16),
+    edit: impl FnOnce(&mut ContentPack, &mut TownPack),
+    part: impl FnOnce(&mut AdventurePack),
+    fields: impl FnOnce(&mut h3_content_battle::BattlePack),
 ) -> GameRuleset {
     let mut core = towns_core_pack(false);
     for (creature, ai) in core.creatures.iter_mut().zip([10, gog]) {
@@ -118,7 +129,8 @@ pub(in crate::computer) fn rules_edited(
     crate::computer::tests::with_slips(&mut core);
     edit(&mut core, &mut towns);
     let adventure = part;
-    rules_with_adventure(core, &towns, |part| {
+    let core = h3_content::Ruleset::compile(&[core], "t:faithful").unwrap();
+    let edit = |part: &mut AdventurePack| {
         let params = part.params.as_mut().unwrap();
         params.max_map_size = core::num::NonZeroU16::new(side).unwrap();
         // No starting resources: each test gives red its gold.
@@ -157,7 +169,8 @@ pub(in crate::computer) fn rules_edited(
             free_level: 1,
         });
         adventure(part);
-    })
+    };
+    crate::town::tests::rules_edited_with(core, &towns, (false, 4), edit, fields)
 }
 
 /// [`rules_with`] the gog at 40.

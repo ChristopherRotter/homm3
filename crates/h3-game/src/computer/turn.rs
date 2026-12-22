@@ -333,6 +333,7 @@ pub(super) fn start(
             next: Vec::new(),
         },
         gated: Vec::new(),
+        crossed: Vec::new(),
         held,
     }
 }
@@ -922,6 +923,7 @@ pub(super) fn planning<T>(
             spent: &turn.spent,
             kept: &turn.marks.kept,
             gated: &turn.gated,
+            crossed: &turn.crossed,
             shown,
             ..Planner::new((state, rules), &valued, (record, danger, turn.flag))
         };

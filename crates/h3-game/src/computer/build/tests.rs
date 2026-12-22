@@ -989,6 +989,7 @@ fn holding(state: &GameState, errand: Errand) -> Memory {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
         held: Vec::new(),
     };
     let mut memory = Memory::new();
@@ -1124,6 +1125,7 @@ pub(in crate::computer) fn middle_on(
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
         held: Vec::new(),
     };
     let mut memory = Memory::new();
@@ -1213,6 +1215,7 @@ fn a_mark_is_kept_only_on_the_day_after_and_read_by_the_trades() {
             next: vec![T0],
         },
         gated: Vec::new(),
+        crossed: Vec::new(),
         held: Vec::new(),
     };
     // Two days later: none kept.

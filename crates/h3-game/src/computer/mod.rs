@@ -230,8 +230,12 @@ fn slips(rules: &GameRuleset) -> bool {
 /// taken and lead to the same town (CPU-PLN-011, CPU-WLK-014), and makes no artifact exchange
 /// between a town's two heroes, nor counts on one (CPU-TWN-026, -005); for both, a flight past a
 /// guarded tile is paid by the points less the overlay (CPU-WLK-003, no choice of the faithful
-/// variant seen to move).
-pub const POLICY_VERSION: u32 = 40;
+/// variant seen to move); v41 (AI-Q102): a teleporter with one exit (a Subterranean Gate's pair, a
+/// two-way channel of two) that a hero went through and came back through is closed in its
+/// searches for the rest of the turn, so that a value that reads the ground of the hero's tile no
+/// longer sends it back and forth (CPU-PLN-012): the fair variant, and the faithful one without
+/// AI-QUIRK-1; with it the faithful one as before.
+pub const POLICY_VERSION: u32 = 41;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

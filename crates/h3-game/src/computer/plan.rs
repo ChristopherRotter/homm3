@@ -23,6 +23,7 @@ mod field;
 pub(super) mod gates;
 pub(in crate::computer) mod portal;
 mod reach;
+pub(in crate::computer) mod ways;
 
 #[cfg(test)]
 pub(super) mod tests;
@@ -173,6 +174,10 @@ pub(super) struct Planner<'a> {
     /// AI-Q93; the turn's [`super::memory::Turn::gated`]): the hero's own closed in its gate
     /// answers ([`Gates::closing`]).
     pub(super) gated: &'a [(HeroId, TownId)],
+    /// The tiles each hero came out at this turn from a teleporter with one exit (AI-Q102; the
+    /// turn's [`super::memory::Turn::crossed`]): the hero's own ways back and forth closed in its
+    /// searches ([`ways::closed`]).
+    pub(super) crossed: &'a [(HeroId, Pos)],
     /// Its searches' fog (ADR-0030 point 14, AI-Q41): the faithful variant's
     /// [`SearchFog::Computer`] (the original computer's test), the fair one's
     /// [`SearchFog::Human`] (it plans as a human; [`super::choose_fair`]).
@@ -207,6 +212,7 @@ impl<'a> Planner<'a> {
             fixed_cost: false,
             kept: &[],
             gated: &[],
+            crossed: &[],
             fog: SearchFog::Computer,
             shown: false,
         }

@@ -208,6 +208,7 @@ fn the_middle_lowers_the_reserve_by_the_income_and_folds_again() {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
         held: Vec::new(),
     };
     let _ = memory.turn_of(1, |_| turn, |_| true);

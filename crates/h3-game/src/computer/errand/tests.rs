@@ -46,6 +46,7 @@ fn holding(state: &GameState, errand: Errand) -> Memory {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
         held: Vec::new(),
     };
     let mut memory = Memory::new();
@@ -181,9 +182,9 @@ fn refused(bytes: &[u8], at: usize, value: u8) {
 }
 
 /// The bytes after an errand in a memory with no fold, no marks and no plans: the fold's tag (1),
-/// the marks' two counts (8), the gate-left towns' count (4, E31 T6g), the turn's end's artifacts'
-/// count (4, CPU-ART-015) and the plans' count (4).
-pub(in crate::computer) const TAIL: usize = 21;
+/// the marks' two counts (8), the gate-left towns' count (4, E31 T6g), the came-out tiles' count (4,
+/// CPU-PLN-012), the turn's end's artifacts' count (4, CPU-ART-015) and the plans' count (4).
+pub(in crate::computer) const TAIL: usize = 25;
 
 /// The errand's first byte in `bytes`: before its encoding, [`TAIL`].
 fn start_of(bytes: &[u8], errand: &Errand) -> usize {

@@ -286,6 +286,15 @@ pub trait SearchAsks {
     fn gate_purse(&self) -> GatePurse {
         GatePurse::default()
     }
+
+    /// Whether the caller keeps the searching hero from the teleporter on `pos`: it leads nowhere
+    /// then, on the path as from the start's own tile (CPU-PTH-006). Asked of each teleporter a
+    /// passage starts from, in every mode that passes one (from [`SearchMode::Threat`]). None is
+    /// closed by default, as in the original: the computer closes the ways its hero came back
+    /// through this turn (CPU-PLN-012).
+    fn teleporter_closed(&self, _pos: Pos) -> bool {
+        false
+    }
 }
 
 /// The asks of a search that needs none: no danger, no boat marks, every fight answered 0 (mode

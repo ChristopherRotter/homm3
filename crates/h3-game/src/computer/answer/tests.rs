@@ -50,6 +50,7 @@ fn memory(state: &GameState) -> Memory {
         fold: None,
         marks: Marks::default(),
         gated: Vec::new(),
+        crossed: Vec::new(),
         held: Vec::new(),
     };
     let mut memory = Memory::new();
