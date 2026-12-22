@@ -9096,3 +9096,109 @@ fn the_in_process_host_gives_its_map_s_texts_with_its_pictures() {
         ]
     );
 }
+
+#[test]
+fn what_the_viewer_s_own_commands_took_comes_with_the_next_turn_told() {
+    // E24 M8 T9 (R5-2): in play what the viewer's own turn took off the map or flagged is given to
+    // the next turn's table too: a visit's box open as the time ran out shows none of it. An
+    // object it was told alone (an event's removal is none of the object's it lies on), a flag, a
+    // town taken; a record drawn on its file keeps them its finds'. With it each of its turns'
+    // towns' choices (R4-3).
+    use h3_protocol::wire::game::{AdventureEvent, GameEvent};
+    let g = game_on(map_file(&north_map()));
+    let text = hosted_records(&g, 1, true).swap_remove(0);
+    let mut record = engine::parse(&text).unwrap();
+    let live = |record| engine::live(record, rules(), engine::Live::default()).unwrap();
+    let first = live(record.clone()).first().unwrap().clone();
+    let object = first.adventure.objects[0].clone();
+    let (object_type, anchor) = (object.object_type, object.anchor);
+    let removed = |object_type| AdventureEvent::ObjectRemoved {
+        object_type,
+        anchor,
+    };
+    let taken = [
+        removed(object_type),
+        removed(9_999),
+        AdventureEvent::ObjectFlagged {
+            object_type,
+            anchor,
+            owner: 1,
+        },
+        AdventureEvent::TownCaptured {
+            town: 0,
+            anchor,
+            owner: 0,
+        },
+    ];
+    let taken = taken.map(|event| GameEvent::Adventure { event });
+    let ends = |m: &ServerMessage| {
+        matches!(m, ServerMessage::GameEvents { events, .. }
+            if events.contains(&GameEvent::TurnEnded { player: 0 }))
+    };
+    let at = record.messages.iter().position(ends).unwrap();
+    record.messages.insert(at, events(taken.to_vec()));
+    let told = ToldArt::of(&first.adventure).unwrap();
+    let played = engine::played(
+        &live(record.clone()),
+        Art::Told(&told),
+        rules(),
+        &templates(),
+    )
+    .unwrap();
+    let ([(0, end)], at) = (&played.between[..], (anchor.x, anchor.y, anchor.level)) else {
+        panic!("{:?}", played.between);
+    };
+    let on = |p: &h3_map::model::Pos| (u16::from(p.x), u16::from(p.y), p.z) == at;
+    assert!(end.removed.len() == 1 && on(&end.removed[0]) && end.taken.is_empty());
+    let colours: Vec<u8> = end
+        .flagged
+        .iter()
+        .filter(|(p, _)| on(p))
+        .map(|f| f.1)
+        .collect();
+    assert_eq!(colours, [1, 0]);
+    // Red's day 2 is the last table; the others' hold no choice.
+    assert_eq!(played.towns.len(), played.turns.len());
+    assert!(played.towns.iter().all(Vec::is_empty));
+    let mut on_file = engine::load(&text, &g.bytes, rules()).unwrap();
+    on_file.record = record;
+    let played = engine::played(&on_file, Art::File(&g.art), rules(), &templates()).unwrap();
+    assert!(played.between.is_empty(), "{:?}", played.between);
+}
+
+#[test]
+fn a_viewer_s_turn_tells_its_towns_choices() {
+    // E24 M8 T9 (R4-3): each of the viewer's turns' starts gives what choosing its towns shows
+    // then, by its town list's order: the start's own (`the_panels_of_a_start`'s) on the same view,
+    // none once the town is another player's; a computer's turn's table none.
+    use h3_map_view::live::Chosen;
+    use h3_protocol::wire::game::{AdventureEvent, GameEvent};
+    let g = panels_game(None);
+    let at_start = start(&g, &g.observation).unwrap();
+    let chosen = Chosen::read(&at_start.table["chosen"]).unwrap().towns;
+    assert!(chosen.len() == 1 && chosen[0].is_some());
+    let town = &g.observation.towns[0];
+    let lost = GameEvent::Adventure {
+        event: AdventureEvent::TownCaptured {
+            town: town.town,
+            anchor: town.anchor,
+            owner: 1,
+        },
+    };
+    let day = |before: Vec<GameEvent>| {
+        let turn = GameEvent::TurnStarted { player: 0 };
+        let messages = [
+            snapshot(&g.observation),
+            events(vec![turn.clone()]),
+            events(vec![GameEvent::TurnStarted { player: 1 }]),
+            events(before),
+            events(vec![GameEvent::TurnEnded { player: 1 }, turn]),
+        ];
+        let loaded = engine::load(&text(&g.header, &messages), &g.bytes, rules()).unwrap();
+        engine::played(&loaded, Art::File(&g.art), rules(), &templates())
+            .unwrap()
+            .towns
+    };
+    assert_eq!(day(Vec::new()), [chosen.clone(), chosen.clone()]);
+    assert_eq!(day(vec![lost]), [chosen, Vec::new()]);
+}

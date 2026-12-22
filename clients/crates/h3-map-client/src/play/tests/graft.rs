@@ -250,3 +250,40 @@ fn the_others_turns_graft_on_after_the_view_drew_their_pickup_and_their_return_i
         assert!(!shown.drawn.waiting && shown.drawn.gone.contains(&taken[0].1));
     });
 }
+
+#[test]
+fn a_find_the_view_never_closed_is_off_the_map_from_the_next_turn_on() {
+    // E24 M8 T9 (R5-2): Red's hero takes the pile beside it on the server, its box dropped as the
+    // turn's time ran out (here never shown: the view does not play the walk): the pile still
+    // stands in the view at Red's End Turn, gone with the first turn told after it. On the
+    // installation; skipped without it.
+    let gold = "AVTgold0.def 011111111111111111111111111111111111111111111111 \
+        100000000000000000000000000000000000000000000000 111111111 000000001 79 6 5 0";
+    let text = "size = 36\nterrain = \"grass\"\n\
+        heroes = [{ at = [5, 5], class = 2 }, { at = [8, 5], owner = 1 }]\n\
+        objects = [{ def = \"AVTgold0.def\", at = [6, 5], amount = 5 }]\n\
+        view = [0, 0, 0]\n";
+    crate::script::tests::with_assets(|assets| {
+        let file = MapFile::with("online-graft-find", text, &[gold]);
+        let (mut online, _blue, _host) = uploaded_pair("online-graft-find", &file.0, None);
+        let red_p = PlayerId::new(0);
+        let (ours, at) = hero(&online, red_p);
+        let rules = host_rules();
+        let map = PathBuf::from("game 1");
+        let mut kept = Kept::default();
+        let mut viewed = online_view(&mut online, (&map, &rules), (red_p, 0), &mut kept);
+        let mut view = View::new(assets, &viewed);
+        view.show(200);
+        let east = vec![WirePos { x: at.x + 1, ..at }];
+        assert_eq!(viewed.walk(200, ours, east).unwrap(), None);
+        view.end_turn(&mut viewed);
+        assert!(view.replay.at(view.t).unwrap().drawn.gone.is_empty());
+        let open = |p: &Played| p.others.last().is_some_and(|o| o.open);
+        waited_for(&mut viewed, open);
+        let added = view.graft(&viewed).unwrap();
+        assert_eq!(added[0].taken.len(), 1);
+        view.show(view.t + 200);
+        let shown = view.replay.at(view.t).unwrap();
+        assert!(shown.drawn.waiting && *shown.drawn.gone == added[0].taken);
+    });
+}

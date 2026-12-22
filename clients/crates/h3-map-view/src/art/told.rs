@@ -31,7 +31,7 @@ use h3_map::RawMap;
 use h3_map::model::{self, Pos};
 use h3_protocol::session::game::{MapPictures, MapTexts, ObjectText, TextKind};
 use h3_protocol::wire::game::{
-    Adventure, Object, ObjectPicture, Pictures, TemplatePicture, TilePicture,
+    Adventure, Object, ObjectPicture, Pictures, Pos as WirePos, TemplatePicture, TilePicture,
 };
 
 use super::{ArtError, MapArt, ObjectArt, Piece, TemplateArt, TileArt, tile};
@@ -235,6 +235,13 @@ impl ToldArt {
             .iter()
             .copied()
             .find(|&i| !taken.get(i).copied().unwrap_or(false))
+    }
+
+    /// Whether an object of the type `object_type` was told on the anchor `at` (E24 M8 T9, R5-2).
+    #[must_use]
+    pub fn holds(&self, object_type: u16, at: WirePos) -> bool {
+        let key = (object_type, at.level, at.y, at.x);
+        self.typed.contains_key(&key)
     }
 
     /// The map's order `order` of the objects held: none kept where it is their indexes'.

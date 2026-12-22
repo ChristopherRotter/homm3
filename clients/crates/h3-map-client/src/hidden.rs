@@ -13,8 +13,8 @@
 //!   battle's first and last `Snapshot` and its result (`results::served`), with its tune
 //!   ([`result`]), its words the battle client's catalogue ([`catalogue`]); the clip's slot
 //!   bare (`MCL-STUB-41`: the original plays the clip there, E24 M8 T6c's reference).
-//! - **A record's** hidden battles ([`record`]): their questions the record's `GameAsked` with no
-//!   number between the battle's start and its end, each with the answer the record shows
+//! - **A record's** hidden battles ([`record`]): their questions the record's `GameAsked`
+//!   between the battle's start and its end, each with the answer the record shows
 //!   (the next question an offer, the battle's leaving), and their result windows, all at once
 //!   (the record player gives the answers, `h3_map_view::director`).
 //!
@@ -303,10 +303,42 @@ fn asked_fights<'q>(
     }
 }
 
+/// The questions the host asked in the messages between `n` and `until`, in order, each with the
+/// answer the record shows (a retreat's OK where the offer follows it, or where it is the last and
+/// the viewer's side retreated, `left` false; an offer's where it is the last and the side
+/// surrendered, `left` true). Since E24 M8 T9 (R6-5) those asked in reply to the seat's own answer
+/// too, which carry its number: an offer always does.
+pub(crate) fn asked_in(
+    messages: &[ServerMessage],
+    (n, until): (u32, u32),
+    left: &dyn Fn(bool) -> bool,
+) -> Vec<(Question, bool)> {
+    let asked: Vec<Question> = (messages.iter())
+        .filter_map(|m| match m {
+            ServerMessage::GameAsked {
+                n: at, question, ..
+            } if *at > n && *at < until => Some(question_of(*question)),
+            _ => None,
+        })
+        .collect();
+    (asked.iter().enumerate())
+        .map(|(k, &q)| {
+            let next = asked.get(k + 1);
+            let answer = match q {
+                Question::Retreat => match next {
+                    Some(next) => matches!(next, Question::Offer { .. }),
+                    None => left(false),
+                },
+                Question::Offer { .. } => next.is_none() && left(true),
+            };
+            (q, answer)
+        })
+        .collect()
+}
+
 /// The hidden battle `n`'s boxes as the whole game's `record` shows them (E24 M8 T6c): its
-/// questions (the `GameAsked` with no number between its start and its end), each answered as the
-/// record shows (a retreat's question OK where the offer follows it or the viewer's side left
-/// after it, an offer's where it surrendered), and its result window, all at 0.
+/// questions between its start and its end, each answered as the record shows ([`asked_in`]), and
+/// its result window, all at 0.
 ///
 /// # Errors
 /// A box does not lay out.
@@ -319,16 +351,6 @@ fn record_boxes(
     let fought = battle_of(&record.header, &record.messages, n);
     let ended = fought.as_ref().and_then(|b| b.at.ended);
     let until = ended.map_or(u32::MAX, |(e, _)| e);
-    let asked: Vec<Question> = (record.messages.iter())
-        .filter_map(|m| match m {
-            ServerMessage::GameAsked {
-                n: at,
-                seq: None,
-                question,
-            } if *at > n && *at < until => Some(question_of(*question)),
-            _ => None,
-        })
-        .collect();
     let viewer = fought
         .as_ref()
         .and_then(|b| b.record.first_snapshot())
@@ -341,13 +363,7 @@ fn record_boxes(
     };
     let catalogue = sources.2;
     let mut asks = Vec::new();
-    for (k, &q) in asked.iter().enumerate() {
-        let next_offer = matches!(asked.get(k + 1), Some(Question::Offer { .. }));
-        let last = k + 1 == asked.len();
-        let answer = match q {
-            Question::Retreat => next_offer || (last && left(false)),
-            Question::Offer { .. } => left(true),
-        };
+    for (q, answer) in asked_in(&record.messages, (n, until), &left) {
         asks.push(question(
             painter,
             (q, fought.as_ref()),

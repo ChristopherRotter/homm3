@@ -102,6 +102,7 @@ fn next(turn: Turn) -> NextTurn {
         gone: Vec::new(),
         boats: Vec::new(),
         list: None,
+        towns: None,
         first: false,
         open: false,
         cover: None,

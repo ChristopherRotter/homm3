@@ -1862,6 +1862,9 @@ pub struct NextTurn {
     /// (E24 M4 T6, the reviewer's R1-4: a record's, its list at the turn's start, a hero lost or
     /// hired since); none: the start's choices by their slots (a recording's).
     pub list: Option<Vec<Option<usize>>>,
+    /// The viewer's towns' choices then, by its town list's order (E24 M8 T9, R4-3: a record's, a
+    /// town lost or taken since); none: the start's (a recording's).
+    pub towns: Option<Vec<Option<ChosenTown>>>,
     /// Played at the loop's start in place of after End Turn (E24 M4 T6, the reviewer's R1-1: a
     /// record whose viewer does not act first starts in another player's turn): the first of
     /// [`Start::turns`] only.
@@ -2884,7 +2887,7 @@ struct Ended {
 
 /// The next day's selection as the turn's facts give it (E24 M4 T1a): the kingdom's hero `i` and
 /// its map hero, or the town `i` and what choosing it shows.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Choice {
     hero: Option<(usize, usize)>,
     town: Option<(usize, ChosenTown)>,
@@ -4629,8 +4632,9 @@ impl Loop {
     /// alone ([`Loop::wait_click`], [`Loop::wait_hero_slot`], [`Loop::wait_town_slot`]); the
     /// buttons and their hotkeys as on the viewer's own turn but sleep, move hero, cast a spell
     /// and End Turn ([`WAITING_OFF`]), Next Hero the viewer's own next hero (MCL-Q101 (b),
-    /// [`Loop::wait_next_hero`]); a direction key alone and Space nothing. The hero and town
-    /// screens a click would open are T5b2c3's (nothing yet).
+    /// [`Loop::wait_next_hero`]); a direction key alone and Space nothing. A click that opens the
+    /// selected hero's or town's screen asks it of the host, its changes disabled
+    /// ([`Loop::hero_screen`], [`Loop::town_screen`]; E24 M8 T5b2c3).
     fn wait_act(&mut self, t: u32, action: Action) -> Result<(), Unplayable> {
         if self.held.is_some() || self.dragging.is_some() {
             return self.holding(t, action, true);
@@ -5291,6 +5295,9 @@ impl Loop {
     /// log's and the adventure options' a notice in play ([`Loop::screen`]).
     fn command(&mut self, t: u32, id: u16) -> Result<(), Unplayable> {
         match id {
+            // The four buttons disabled on another player's turn, whatever pressed one before it
+            // (E24 M8 T9, R4-7): End Turn's would ask the host for a turn after the open one.
+            id if self.drawn.waiting && WAITING_OFF.contains(&id) => Ok(()),
             panels::id::UNDERGROUND => {
                 self.underground(t);
                 Ok(())
@@ -5418,7 +5425,7 @@ impl Loop {
     /// The turn's change after the scenario's tests ([`Loop::turn_change`]).
     fn turn_proceed(&mut self, t: u32) -> Result<(), Unplayable> {
         let refused = Unplayable::Command(panels::id::END_TURN);
-        let Some(next) = self.turns.get(self.next_turn).cloned() else {
+        let Some(mut next) = self.turns.get(self.next_turn).cloned() else {
             // Live, the host's session is asked (E24 M5 T3b): the change waits for its turns; an
             // End Turn the engine refused changes nothing (E24 M5 T8, F3, R3-1).
             if self.live && !self.host.as_ref().is_some_and(|h| h.ends.contains(&t)) {
@@ -5434,7 +5441,7 @@ impl Loop {
             return self.computer_start(t, next, status, ended);
         }
         // The selection's map hero or town, known before anything changes.
-        let Some(choice) = self.turn_choice(&next) else {
+        let Some(choice) = self.day_choice(&mut next) else {
             return self.unbuilt(refused);
         };
         let ended = self.turn_end(t);
@@ -5551,6 +5558,11 @@ impl Loop {
         if self.frame_at <= t {
             self.frame_at = t.saturating_add(self.rules.frame_ms);
         }
+        // A hotkey held down as a box took its release (the expiry's: E24 M8 T9, R4-7) lets its
+        // button up: its next release is none of the turn's after it.
+        for (_, id) in core::mem::take(&mut self.keyed) {
+            self.show_pressed(id, false);
+        }
         // The turn's clock stopped (E24 M5 T5 part five: `turn_timer_stop` at the next player's
         // turn, 0x4C708B).
         self.timer_stop();
@@ -5561,13 +5573,26 @@ impl Loop {
         }
     }
 
+    /// The selection the day `next` starts with ([`Loop::turn_choice`]). In play one the view does
+    /// not know is none, the day starting with nothing selected (E24 M8 T9, R4-3): the turn
+    /// refused, as a recording's is, would never start, the view waiting for ever.
+    fn day_choice(&self, next: &mut NextTurn) -> Option<Choice> {
+        let known = self.turn_choice(next);
+        if known.is_none() && self.live {
+            next.turn.kingdom.selected = Selected::None;
+            return Some(Choice::default());
+        }
+        known
+    }
+
     /// The next day's selection as `next` gives it: a hero's map hero (by the turn's list, E24 M4
-    /// T6, R1-4; else by the mouse-over's facts, else its choice's) or a town's choice, none when
-    /// neither is known.
+    /// T6, R1-4; else by the mouse-over's facts, else its choice's) or a town's choice (by the
+    /// turn's, E24 M8 T9, R4-3, else the start's), none when neither is known.
     fn turn_choice(&self, next: &NextTurn) -> Option<Choice> {
         let selected = next.turn.kingdom.selected;
+        let towns = next.towns.as_ref().unwrap_or(&self.chosen.towns);
         let town = match selected {
-            Selected::Town(i) => Some((i, self.chosen.towns.get(i).cloned().flatten()?)),
+            Selected::Town(i) => Some((i, towns.get(i).cloned().flatten()?)),
             _ => None,
         };
         let hero = match (selected, &next.list) {
@@ -5602,6 +5627,7 @@ impl Loop {
             gone,
             boats,
             list,
+            towns,
             cover,
             ..
         } = next;
@@ -5624,6 +5650,10 @@ impl Loop {
                     before.iter().flatten().find(|c| c.hero == index).cloned()
                 })
                 .collect();
+        }
+        // Its towns' choices the day's (E24 M8 T9, R4-3), whose windows its selection shows.
+        if let Some(towns) = towns.filter(|_| turn.player == self.viewer) {
+            self.chosen.towns = towns;
         }
         self.player = turn.player;
         let selected = turn.kingdom.selected;
@@ -6246,7 +6276,7 @@ impl Loop {
             .frame_at
             .max(t.saturating_add(self.rules.frame_ms.max(1)));
         let refused = Unplayable::Command(panels::id::END_TURN);
-        let Some(next) = self.turns.get(self.next_turn).cloned() else {
+        let Some(mut next) = self.turns.get(self.next_turn).cloned() else {
             return self.unbuilt(refused);
         };
         if let Status::Turn(status) = next.turn.status {
@@ -6255,7 +6285,7 @@ impl Loop {
             }
             return self.computer_start(t, next, status, ended);
         }
-        let Some(choice) = self.turn_choice(&next) else {
+        let Some(choice) = self.day_choice(&mut next) else {
             return self.unbuilt(refused);
         };
         self.next_turn += 1;
@@ -7136,6 +7166,7 @@ impl Loop {
                 self.town_asked.get_or_insert(TownAsked {
                     at: t,
                     opened,
+                    door: None,
                     waiting: false,
                 });
             }
@@ -10328,9 +10359,15 @@ impl Loop {
             return self.screen(why, Notice::Town);
         };
         if !host.closed.contains(&t) {
+            let door = match opened {
+                TownOpened::Listed(i) => self.chosen.towns.get(i).and_then(Option::as_ref),
+                TownOpened::Map(_) | TownOpened::Entered(_) => None,
+            };
+            let door = door.map(|c| c.at);
             self.town_asked.get_or_insert(TownAsked {
                 at: t,
                 opened,
+                door,
                 waiting: self.drawn.waiting,
             });
         }
@@ -10346,9 +10383,11 @@ impl Loop {
             return self.screen(why, Notice::Hero);
         };
         if !host.closed.contains(&t) {
+            let id = self.map_hero(place).and_then(|j| self.record_index(j));
             self.hero_asked.get_or_insert(HeroAsked {
                 at: t,
                 place,
+                id,
                 waiting: self.drawn.waiting,
             });
         }

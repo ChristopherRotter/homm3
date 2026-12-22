@@ -451,21 +451,20 @@ impl<'a> HeroScreen<'a> {
         Ok(())
     }
 
-    /// The host's pass at `now` through the session `s`: on another player's turn the session read
-    /// on, a message it kept closing the screen and whatever is over it with their cancel (E24 M8
-    /// T5b2c3c, design-m8 §8.28; MCL-Q104 (b): no command is open then, every change disabled);
+    /// The host's pass at `now` through the session `s`: the session read on, a message it kept on
+    /// another player's turn closing the screen and whatever is over it with their cancel (E24 M8
+    /// T5b2c3c, design-m8 §8.28; MCL-Q104 (b): no command is open then, every change disabled), and
+    /// the end of the viewer's own turn's time too (E24 M8 T9, R4-4);
     /// the spell book's facts asked again while they have not come (a server's); the session's
     /// error closes the screen (told).
     pub(crate) fn tick(&mut self, s: &mut dyn Session, now: u64) {
         if self.closed {
             return;
         }
-        if self.fixed.waiting {
-            match s.kept(now) {
-                Ok(None) => {}
-                Ok(Some(kept)) => return self.failed(s, kept.told()),
-                Err(why) => return self.failed(s, &why),
-            }
+        match s.kept(now) {
+            Ok(None) => {}
+            Ok(Some(kept)) => return self.failed(s, kept.told()),
+            Err(why) => return self.failed(s, &why),
         }
         if !self.book_asked {
             return;

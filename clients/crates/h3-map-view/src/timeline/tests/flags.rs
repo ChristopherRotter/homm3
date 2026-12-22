@@ -303,6 +303,33 @@ fn a_find_s_marks_are_the_mouse_over_s_with_its_flag() {
     }
 }
 
+#[test]
+fn a_find_s_marks_are_the_mouse_over_s_as_the_time_runs_out_over_its_box() {
+    // E24 M8 T9 (R5-2): the host's expiry drops the mine's box at 500, before its close: its flag
+    // not raised (the next turn told gives it), its visit marked all the same.
+    let (start, actions, _, _) = flagging("flag-mine");
+    let mut start = super::run_outs::timed(start);
+    let visits = "visits = [[0, 0], [0, -1]]\nscopes = [[1, 0], [0, 0]]";
+    hovering(&mut start, 23, false, visits);
+    let marks = hover::Marks {
+        visited: true,
+        known: false,
+    };
+    start.finds[0].marked = Some((0, marks));
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    for t in 1..500 {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+    }
+    assert!(matches!(&l.boxed, Some(b) if b.told == Told::Found(0, 0)));
+    l.expire(500);
+    l.run(500, &[]).unwrap();
+    assert!(matches!(&l.boxed, Some(b) if b.told == Told::Expired));
+    let facts = l.hover.as_ref().unwrap().facts();
+    assert_eq!(facts.visits[0].visited, Some(true));
+    assert!(l.owners.is_empty());
+}
+
 /// The cues of `l` given since they were last taken, as lines.
 pub(super) fn cue_lines(l: &mut Loop) -> Vec<String> {
     l.take_cues()

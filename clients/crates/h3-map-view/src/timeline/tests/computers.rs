@@ -171,6 +171,7 @@ pub(super) fn computing(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'
             gone: Vec::new(),
             boats: Vec::new(),
             list: None,
+            towns: None,
             first: false,
             open: false,
             cover: None,
@@ -1219,6 +1220,7 @@ fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
         gone: Vec::new(),
         boats: Vec::new(),
         list: None,
+        towns: None,
         first: true,
         open: false,
         cover: Some(Cover {

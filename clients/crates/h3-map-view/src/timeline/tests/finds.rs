@@ -266,6 +266,7 @@ fn the_days_left_then_the_weeks_message_one_after_the_other() {
         gone: Vec::new(),
         boats: Vec::new(),
         list: None,
+        towns: None,
         first: false,
         open: false,
         cover: None,

@@ -71,7 +71,7 @@ use super::{Art, Creatures, Loaded, Refused, int, panels, row};
 use crate::art::MapArt;
 use crate::art::told::ToldArt;
 use crate::levels::{LevelUp, Offer};
-use crate::live::{Boat, Facing, LiveBoat, LiveHero, Stack};
+use crate::live::{Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack};
 use crate::timeline::{Move, Sea, SeenHero, Sighted};
 use crate::town::{self, fired::Fired};
 use crate::turn::{MONTH_NAMES, WEEK_NAMES};
@@ -96,6 +96,10 @@ pub struct Played {
     /// choices follow the record's lists, a hero lost or hired; a computer's turn's the viewer's
     /// then).
     pub lists: Vec<Vec<u16>>,
+    /// The viewer's towns' choices as each of [`Played::turns`] starts, by its town list's order
+    /// (E24 M8 T9, R4-3: a town lost or taken since the view's start moves the places); none for a
+    /// computer's turn.
+    pub towns: Vec<Vec<Option<ChosenTown>>>,
     /// The record starts in another player's turn (E24 M4 T6, the reviewer's R1-1: its viewer not
     /// acting at its first observation, as every player's record starts at the game's start): the
     /// map plays the turn's change to the first of [`Played::turns`] at its start.
@@ -124,7 +128,10 @@ pub struct Played {
     /// beside, `ObjectRemoved` alone; MCL-Q46 (c), *provisional*: the record does not tell the
     /// hero; since E24 M4 T6, R1-5, an object flagged and a hero lost too, and a left-out hero's,
     /// MCL-Q53), each with the place among [`Played::turns`] of the next turn table: changed as
-    /// that turn starts, nothing shown (its pickups off at once with the rest).
+    /// that turn starts, nothing shown (its pickups off at once with the rest). Since E24 M8 T9
+    /// (R5-2) in play also what the viewer's own commands took off the map or flagged in its turn
+    /// before: the view did so itself, but where the turn's time ran out with the visit's box open
+    /// (its box dropped, its answer the server's).
     pub between: Vec<(usize, OtherEnd)>,
     /// The battles the viewer defends (E24 M5 T6c, design §5.34), in order.
     pub defended: Vec<Defended>,
@@ -568,6 +575,7 @@ pub fn played(
     let mut due = OtherEnd::default();
     let mut between = Vec::new();
     let mut lists = Vec::new();
+    let mut towns = Vec::new();
     // The empty boats the viewer is told of with no walk of its open (E24 M4 T6, R3-3: a boat
     // built, a reveal's), the next walk's or the next table's, whichever comes first.
     let mut told_boats: Vec<LiveBoat> = Vec::new();
@@ -841,6 +849,8 @@ pub fn played(
                             Some(walk) => walk.boats.extend(boat),
                             None => told_boats.extend(boat),
                         }
+                    } else if let (Some(t), GameEvent::Adventure { event }) = (&told, event) {
+                        own_event(event, (&observation, t), &mut due);
                     }
                     match event {
                         // The viewer's walk began a battle (E24 M4 T5b1, design §5.20): its end
@@ -952,6 +962,7 @@ pub fn played(
                                         (o.colour, heroes_of(&o.walks)),
                                     ));
                                     lists.push(list(&observation, viewer));
+                                    towns.push(Vec::new());
                                     // What came before it at its start, its own after it
                                     // (R1-6); the boats told meanwhile (R3-3).
                                     due.boats.append(&mut told_boats);
@@ -965,7 +976,9 @@ pub fn played(
                     }
                 }
                 if starts {
-                    turns.push(turn(&observation, loaded, art, rules, &week, month));
+                    let (table, chosen) = turn(&observation, loaded, art, rules, &week, month);
+                    turns.push(table);
+                    towns.push(chosen);
                     // What its start fired (E24 M7 T6c4, design-m7 §7.49).
                     let picks = loaded.live.as_ref().and_then(|l| l.picks);
                     let numbers = (rules, &loaded.creatures);
@@ -1129,6 +1142,7 @@ pub fn played(
             (o.colour, heroes_of(&o.walks)),
         ));
         lists.push(list(&observation, viewer));
+        towns.push(Vec::new());
         give(&mut between, &mut due, turns.len());
         others.push(o.turn(turns.len() - 1, true));
     }
@@ -1137,6 +1151,7 @@ pub fn played(
         ends,
         turns,
         lists,
+        towns,
         waits,
         visits,
         levels,
@@ -1344,6 +1359,31 @@ fn other_event(
         AdventureEvent::BoatBuilt { tile: at, .. } => {
             let boats = built(seen.observation, *at);
             move_end(other).unwrap_or(pending).boats.extend(boats);
+        }
+        _ => {}
+    }
+}
+
+/// What the viewer's own command's `event` took off play's map or flagged, added to `due`
+/// ([`Played::between`]; E24 M8 T9, R5-2): an object it was `told` alone (a map's event, which no
+/// view is told, may lie on another object's tile), the players' colours by `observation`.
+fn own_event(
+    event: &AdventureEvent,
+    (observation, told): (&GameObservation, &ToldArt),
+    due: &mut OtherEnd,
+) {
+    match event {
+        AdventureEvent::ObjectRemoved {
+            object_type,
+            anchor,
+        } if told.holds(*object_type, *anchor) => {
+            due.removed.extend(tile(anchor.x, anchor.y, anchor.level));
+        }
+        AdventureEvent::ObjectFlagged { anchor, owner, .. }
+        | AdventureEvent::TownCaptured { anchor, owner, .. } => {
+            let at = tile(anchor.x, anchor.y, anchor.level);
+            due.flagged
+                .extend(at.map(|at| (at, colour(observation, *owner))));
         }
         _ => {}
     }
@@ -1736,7 +1776,8 @@ fn computer_turn(
     Value::Table(table)
 }
 
-/// A viewer's turn's start as a `[[turn]]` table (the module's documentation).
+/// A viewer's turn's start as a `[[turn]]` table (the module's documentation), and its towns'
+/// choices then ([`Played::towns`]).
 fn turn(
     observation: &GameObservation,
     loaded: &Loaded,
@@ -1744,14 +1785,15 @@ fn turn(
     rules: &GameRuleset,
     week: &(u32, Week),
     month: (u32, Month),
-) -> Value {
-    // The panels' kingdom; their status window, kingdom's window and choices are the start's.
+) -> (Value, Vec<Option<ChosenTown>>) {
+    // The panels' kingdom; their status window, kingdom's window and heroes' choices are the
+    // start's.
     let mut table = Table::new();
     let picks = loaded.live.as_ref().and_then(|l| l.picks);
     let numbered = (rules, &loaded.creatures);
     panels::insert(&mut table, observation, picks, art, numbered);
     table.remove("realm");
-    table.remove("chosen");
+    let chosen = table.remove("chosen").as_ref().and_then(Chosen::read);
     // Its start's selection (`player_turn_start` 0x4CCA94, E24 M7 T8b): the first hero that can
     // move (none sleeps: the engine has no sleep), else the first town, else none.
     let kingdom = table.get_mut("kingdom").and_then(Value::as_table_mut);
@@ -1777,7 +1819,8 @@ fn turn(
         "month".to_string(),
         month_calendar(month, &loaded.creatures),
     );
-    Value::Table(table)
+    let towns = chosen.map(|c| c.towns).unwrap_or_default();
+    (Value::Table(table), towns)
 }
 
 /// A week's `[kind, name or creature]` (`crate::live::Calendar`): a normal one's name the

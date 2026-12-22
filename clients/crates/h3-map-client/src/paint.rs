@@ -36,8 +36,8 @@ use h3_map_view::hover::{self, Facts, Hover, Marks, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
-    Buttons, Calendar, DateStatus, Drawn, Explored, Facing, Lifted, Live, LiveHero, LiveObject,
-    Moment, Selected, Stack, Status, Turn, Walking,
+    Buttons, Calendar, ChosenTown, DateStatus, Drawn, Explored, Facing, Lifted, Live, LiveHero,
+    LiveObject, Moment, Selected, Stack, Status, Turn, Walking,
 };
 use h3_map_view::minimap::Shown;
 use h3_map_view::notice::Notice;
@@ -156,6 +156,8 @@ pub struct Played {
     /// table and whether the record starts in another player's turn.
     pub between: Vec<(usize, engine::OtherEnd)>,
     pub lists: Vec<Vec<u16>>,
+    /// Its towns' choices then (E24 M8 T9, R4-3).
+    pub towns: Vec<Vec<Option<ChosenTown>>>,
     pub waits: bool,
     /// Since E24 M5 T6c: the battles the viewer defends.
     pub defended: Vec<engine::Defended>,
@@ -229,6 +231,7 @@ pub fn played_of(
         shown: game.shown,
         between: game.between,
         lists: game.lists,
+        towns: game.towns,
         waits: game.waits,
         defended: game.defended,
         names: game.names,
@@ -2210,6 +2213,10 @@ impl<'a> Painter<'a> {
                             .map(|id| ids.iter().find(|(i, _)| i == id).map(|&(_, x)| x))
                             .collect()
                     });
+                // And its towns' choices (E24 M8 T9, R4-3).
+                let towns = record
+                    .filter(|_| !matches!(started.status, Status::Turn(_)))
+                    .and_then(|p| p.towns.get(i).cloned());
                 let other = record.and_then(|p| p.others.iter().find(|o| o.turn == i));
                 if again {
                     walked_off(&walks, hover.as_mut(), &mut standing);
@@ -2226,6 +2233,7 @@ impl<'a> Painter<'a> {
                     gone,
                     boats,
                     list,
+                    towns,
                     first: i == 0 && record.is_some_and(|p| p.waits),
                     open: other.is_some_and(|o| o.open),
                     cover: None,
@@ -2554,6 +2562,7 @@ impl<'a> Painter<'a> {
             gone: Vec::new(),
             boats: Vec::new(),
             list: None,
+            towns: None,
             first: true,
             open: false,
             cover: Some(Cover {
@@ -5281,6 +5290,7 @@ mod tests {
             gone: Vec::new(),
             boats: Vec::new(),
             list: None,
+            towns: None,
             first: false,
             open: false,
             cover: None,
