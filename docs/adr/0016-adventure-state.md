@@ -692,7 +692,9 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
        visitable tile on water (a pickup, a monster, any class but a hero, a boat and the
        Shipwreck) is visited only from a boat (D-45 reverted by batch E8's E8-7), and a flight
        neither ends on nor passes over it (D-46, the original's code, confirmed by batch E8c's
-       E8-17a and E8-17b, E08 decisions 179, 180); plain water and an object's blocked cell stay
+       E8-17a and E8-17b, E08 decisions 179, 180; since E12 T47 a computer seat's flight passes
+       over one an object is entered from, under AI-QUIRK-1's flag and in no listing, as the
+       original's: `ADV-QUIRK-92`, E12 decision 94); plain water and an object's blocked cell stay
        a flight's pass, plain water a water walk's. Batch E8 confirmed D-41 to D-43 (E08 decision
        162).
      - **At sea**, an object visited from the neighbouring tile is visited from the boat's water
@@ -2122,3 +2124,5 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   stop (`FlyTo { hero, path, stop }`), not a path's end; the patrol told to a hero's new owner
   (`HiredPart::Patrol`); the map garrison handed in as `Beside::Garrison`, the ally's hero as
   `Beside::Ally`.
+- 2026-12-22 (E12 T47; E12 decision 94; ADV-Q80): point 4, a computer's flight over the water an
+  object is entered from, checked where its move into the fog is.

@@ -545,9 +545,10 @@ impl Walk {
     /// computer into the fog (ADV-MOV-015, `ADV-QUIRK-89`:
     /// `h3_adventure::AdventureState::computer_moves_into_the_fog`, E12 T38), unless what lies
     /// there refuses it; else (`strict-fixed`, a human's seat, the fair variant) it ends the walk
-    /// as a step not paid. So does a flight the engine refuses over tiles the player knows: the
-    /// search and the original's step (0x481C44) fly over water an object is entered from (a
-    /// Derelict Ship's, a Cartographer's), which the engine closes to a flight (D-46; ADV-Q80). Its
+    /// as a step not paid. So does any flight the engine refuses, or in the fair variant would
+    /// refuse a human ([`MovePoints::is_a_computer_s_alone`]): the search and the original's step
+    /// (0x481C44) fly over water an object is entered from (a Derelict Ship's, a Cartographer's),
+    /// which the engine opens to its computer alone (ADV-MOV-009, `ADV-QUIRK-92`; E12 T47). Its
     /// last step is the walk's last when it is the path's last or, at any node of it, the node
     /// after costs more than the points left before it (0x4302B9..0x4302D4: two steps against the
     /// live points; at a node a flyer crosses, the stretch's end, `ADV-QUIRK-91`). Its end

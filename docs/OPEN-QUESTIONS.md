@@ -121,11 +121,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-#### ADV-Q80 — A computer's flight over the water a Derelict Ship is entered from (E12 T45's sweep; built as (1))
-
-**Context.** The engine closes a water tile an object is visited from to every flight (D-46, ADV-MOV-009): a human's path has no way over it (batch E8c, a Flotsam's). For the original's **computer** the code says otherwise where the object is entered from its own tile (a Derelict Ship, a water Cartographer): its search goes past every such tile (0x56AF27, ported as read: CPU-PTH-005), and the step lets a flying hero through without asking whose it is (0x481C44). One source, the code, read twice; the computer's paths were never tested (`E08-sea.md` §16), VCMI lets every flight over. So the policy's search planned flights the engine refused: one command in 41 664 turns (160 maps, 56 days; *Search for the Grail*, day 32), 1 flight in 2 082. **Built, (1):** a refused flight ends the hero's walk for the day. In the sweep that cost one hero one day, but it is no bound: while the search gives the same path the hero stands again, every day (a probe: a strait with the ship on the straight way; `E12-log.md`, T39). **Options.** (1) As built. (2) The search treats the tile as one no path goes on from, so the hero flies around it: no day lost, one line in the search, a deviation of the ported search (the original's flies straight over). (3) The original's: a computer's flight passes over such a tile, never stopping there, under AI-QUIRK-1's flag, as its free Dimension Door; a human's never. Built where T38's fog is, in the engine's second look at a refused move, so no other move's price changes; (1) stays for the profiles without the flag. **Recommendation.** (3): it is what the original does, the tile gives the computer nothing but a straight way, and no hero stands. (2) if the engine is to have no further rule of a computer's seat; (1) alone only if a hero standing for days is accepted. **Blocked:** nothing (built as (1)).
-
-(next ADV-Q81)
+(no open questions; next ADV-Q81)
 
 ### Server lane (`SRV-Q<n>`)
 
