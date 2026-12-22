@@ -131,7 +131,13 @@ terminates TLS (ADR-0019 point 10): logins are safe without TLS, a session is no
    counts, in every limit per address, as the client whose address the last entry of its
    `X-Forwarded-For` header names (without a header that reads, as the proxy). An IPv6 client
    counts by its /64. A forwarded header from any other peer is ignored, so list only proxies
-   that set the header themselves.
+   that set the header themselves. A proxy in a container beside the server gets its address from
+   its network, so a private network may stand for it (`"172.18.0.0/16"`, `"fd00::/8"`: its first
+   address and its length). Everyone in that network is then trusted to name its own address, and
+   with it escapes the limits: list a network only if nothing but the proxy is in it. A network
+   that is not private (10/8, 172.16/12, 192.168/16, 100.64/10, 127/8, 169.254/16; for IPv6 ::1,
+   fc00::/7, fe80::/10), `0.0.0.0/0` above all, stops the start; a proxy at a public address is
+   listed by that address.
 4. **Configure the proxy** to pass the WebSocket upgrade, set `X-Forwarded-For` to the client's
    address, and keep idle connections at least as long as `idle_timeout_ms` (300 s by default).
    The server pings every connection (`ping_every_ms`, 15 s) and closes one that answers

@@ -9,7 +9,8 @@
 //! whole_checkpoint_every = 250       # the same in a whole game's journal (E16 M5 T23b)
 //! public_url = "wss://example.org"   # the server's id, which logins sign: what clients dial
 //! anonymous = true                   # whether a game may be joined or created without a login
-//! trusted_proxies = ["127.0.0.1"]    # reverse proxies whose X-Forwarded-For names the client
+//! trusted_proxies = ["127.0.0.1"]    # reverse proxies whose X-Forwarded-For names the client:
+//!                                    # addresses, or private networks ("172.18.0.0/16"; E22 M3)
 //! addresses = ["ws://192.168.1.5:7878"]  # the server's other addresses (E16 M6 T1), at most 7
 //! name = "Ann's arena"               # the card's name (E16 M6 T2); the server's id by default
 //! description = "Ranked duels."      # the card's description (none by default)
@@ -140,7 +141,6 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
-use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
 use h3_content::{OptionValue, RulesetSetup};
@@ -151,6 +151,7 @@ use h3_protocol::session::game::{Allowance, Clock, CommandBounds};
 use serde::Deserialize;
 
 use crate::Error;
+pub use crate::proxies::TrustedProxy;
 
 /// A seat the server's bot plays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -263,9 +264,10 @@ pub struct Server {
     /// Whether a connection may join or create a game without logging in (E16 M3 T2a), with seat
     /// tokens as in M2.
     pub anonymous: bool,
-    /// The reverse proxies in front of the server (E16 M3 T4b): a connection from one of them
-    /// counts as the client its handshake's `X-Forwarded-For` names. None by default.
-    pub trusted_proxies: Vec<IpAddr>,
+    /// The reverse proxies in front of the server (E16 M3 T4b), addresses or private networks (E22
+    /// M3): a connection from one of them counts as the client its handshake's `X-Forwarded-For`
+    /// names. None by default.
+    pub trusted_proxies: Vec<TrustedProxy>,
     /// The server's name on its card (E16 M6 T2): one line of at most 64 bytes; the server's id
     /// by default, its first 64 bytes.
     pub name: Option<String>,
