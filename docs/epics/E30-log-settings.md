@@ -154,5 +154,5 @@
   the original leaves 6 801 cells of land on both levels, ours 13 523 (level 0: 5 421 and 9 340 of 11 664),
   and the later steps fill every cell of it.
 - **Judged by the worst map instead** (nine maps per size) nothing would be left for L with two levels and
-  2 to 10 million pairs for M and XL with two levels. Read off the curve above that costs 0.7 to 1.8 points
+  2 to 10 million pairs for M and XL with two levels. Read off the curve above (partly past its end) that costs 0.7 to 2.2 points
   there, and on L with two levels nearly the whole gain.
