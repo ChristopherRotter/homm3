@@ -10,9 +10,7 @@ use alloc::vec::Vec;
 
 use around::{Around, Land, Scores, Values, stands};
 
-#[cfg(feature = "lab")]
-use crate::cells::ENTRANCE;
-use crate::cells::{Cells, FREE, KEPT, OBSTACLES};
+use crate::cells::{Cell, Cells, ENTRANCE, FREE, KEPT, OBSTACLES};
 use crate::generate::{GenerateError, Stream, Trace};
 #[cfg(feature = "lab")]
 use crate::objects::Object;
@@ -55,8 +53,7 @@ const OVER: u8 = 2;
 const ADJACENT: u8 = 4;
 const OVERLAP: u8 = 8;
 
-/// What the steps before 11 leave a cell to steps 11 and 13 (feature `lab`: [`ObstaclePlan`]).
-#[cfg(feature = "lab")]
+/// What the steps before 11 leave a cell to steps 11 and 13.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlanMark {
     /// +0x28 bit 26: an obstacle is grown from it.
@@ -65,6 +62,34 @@ pub enum PlanMark {
     Loose,
     /// +0x28 bit 27: kept free.
     Kept,
+}
+
+impl PlanMark {
+    /// The mark of `cell` after step 10; none where nothing may be built: an object's cell, rock, a
+    /// pending Border Guard's.
+    pub fn of(cell: &Cell) -> Option<Self> {
+        let bit = |b| cell.tile_data & b != 0;
+        let taken = !bit(FREE) || bit(ENTRANCE) || cell.pending_guard & 1 != 0;
+        if taken || cell.land() == u32::from(ROCK) {
+            None
+        } else if bit(OBSTACLES) {
+            Some(Self::Obstacle)
+        } else if bit(KEPT) {
+            Some(Self::Kept)
+        } else {
+            Some(Self::Loose)
+        }
+    }
+
+    /// Marks `cell`, one that has a mark.
+    pub(crate) const fn set(self, cell: &mut Cell) {
+        let bits = match self {
+            Self::Obstacle => OBSTACLES,
+            Self::Loose => 0,
+            Self::Kept => KEPT,
+        };
+        cell.tile_data = (cell.tile_data & !(OBSTACLES | KEPT)) | bits;
+    }
 }
 
 /// The obstacle plan as step 10 leaves it, for the lab to change (feature `lab`;
@@ -95,31 +120,14 @@ impl<'a> ObstaclePlan<'a> {
     /// The mark of the cell of index `i` in the map's order; none where nothing may be built: an
     /// object's cell, rock, a pending Border Guard's.
     pub fn mark(&self, i: usize) -> Option<PlanMark> {
-        let c = &self.cells.cells()[i];
-        let bit = |b| c.tile_data & b != 0;
-        if !bit(FREE) || bit(ENTRANCE) || c.land() == u32::from(ROCK) || c.pending_guard & 1 != 0 {
-            None
-        } else if bit(OBSTACLES) {
-            Some(PlanMark::Obstacle)
-        } else if bit(KEPT) {
-            Some(PlanMark::Kept)
-        } else {
-            Some(PlanMark::Loose)
-        }
+        PlanMark::of(&self.cells.cells()[i])
     }
 
     /// Marks the cell of index `i`; nothing where [`ObstaclePlan::mark`] is none.
     pub fn set(&mut self, i: usize, mark: PlanMark) {
-        if self.mark(i).is_none() {
-            return;
+        if self.mark(i).is_some() {
+            mark.set(&mut self.cells.cells_mut()[i]);
         }
-        let bits = match mark {
-            PlanMark::Obstacle => OBSTACLES,
-            PlanMark::Loose => 0,
-            PlanMark::Kept => KEPT,
-        };
-        let c = &mut self.cells.cells_mut()[i];
-        c.tile_data = (c.tile_data & !(OBSTACLES | KEPT)) | bits;
     }
 }
 

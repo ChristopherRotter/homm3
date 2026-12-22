@@ -212,6 +212,8 @@ fn the_default_preset_is_the_labs() {
     assert_eq!(preset.look, Some(1_000));
     // Room for gates between the levels (E30 decision 16).
     assert_eq!(preset.gate_room, 60);
+    // No guard between two zones is walked round (E30 decision 24).
+    assert!(preset.passages_hold);
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
     assert!(preset.work.iter().all(|w| w[0] < w[1]));
 }
@@ -249,6 +251,7 @@ fn the_synthetic_presets_are_as_written() {
             sea: [[500, 1_500], [1_600; 2], [1_700, 2_700], [1_800, 2_800]],
             islands: 4_500,
             gate_room: 30,
+            passages_hold: false,
             work: [
                 [1_000, 2_000],
                 [3_000, 4_000],
@@ -300,6 +303,7 @@ fn malformed_presets_are_refused() {
         ("small = [500, 1500], ", ""),
         ("[2500, 2600]", "[2500]"),
         ("gate_room = 30\n", ""),
+        ("passages_hold = false\n", ""),
         ("medium = [3000, 4000]", "medium = [3000]"),
         ("weight = 3", "weight = -3"),
         ("weight = 3", "value = 3"),
@@ -1090,6 +1094,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         prop_oneof![0u64..=20_000, 300_000u64..=2_000_000],
         1u8..5,
         1u8..4,
+        any::<bool>(),
         any_judge(),
         // Among them limits that every map and that none keeps.
         proptest::option::of(prop_oneof![0u16..=2_000, 0u16..=10_000]),
@@ -1106,6 +1111,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             work,
             tries,
             attempts,
+            passages_hold,
             fairness,
             look,
         ) = good;
@@ -1120,6 +1126,7 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
             work,
             tries,
             attempts,
+            passages_hold,
             fairness,
             look,
         };

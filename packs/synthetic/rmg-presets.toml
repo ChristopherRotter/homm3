@@ -7,6 +7,7 @@ tries = 2
 attempts = 3
 look = 2500
 gate_room = 30
+passages_hold = false
 work = { small = [1000, 2000], medium = [3000, 4000], large = [5000, 6000], extra_large = [7000, 8000] }
 
 [preset.sea]
@@ -38,6 +39,7 @@ key = "synthetic:strict"
 tries = 3
 attempts = 1
 gate_room = 0
+passages_hold = true
 work = { small = [0, 0], medium = [0, 0], large = [0, 0], extra_large = [0, 0] }
 
 [preset.sea]

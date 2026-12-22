@@ -22,6 +22,7 @@ fn objectives(attempts: u8) -> Objectives {
         work: 0,
         tries: 1,
         attempts,
+        passages_hold: false,
         fairness: Fairness::default(),
         look: None,
     }

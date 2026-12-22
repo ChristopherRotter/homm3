@@ -2963,3 +2963,17 @@ numeric  = "integer"
   kind       = "design"
   ref        = "E30 increment 4 (T4d): the short form of the research on the original's look (docs/rules/surveys/E30-look.md, section 10), chosen by how well it finds damaged maps; the user's decision of 2026-12-22 to take it as a limit on finished maps; the record: docs/epics/E30-log-guise.md"
   confidence = "high"
+
+[[rule]]
+id       = "RMG-AIM-060"
+title    = "The passages hold"
+context  = "rmg"
+status   = "implemented"
+summary  = "Where the configuration asks for it, an objective map's obstacle plan is settled between steps 10 and 11 so that no guard of a passage (step 6's monsters, every Border Guard) can be walked round, whatever step 13 draws. A cell of the plan is a way (kept free, an entrance), closed (marked for an obstacle, under an object, rock) or left to chance. (1) Per start, a place its ways do not lead to, but could over cells left to chance, gets the fewest such cells kept free, until none is left. (2) The ways the starts get to fall into realms: cells joined by steps both ways, all held by the same guards or by none (a monster holds its 3 x 3, a Border Guard its own cell); every other cell belongs to the realm nearest to it, first to one whose guards hold it too. (3) A step from one realm into another is allowed if the plan's ways lead there past no guards but those that hold the step's two cells; else the cell it leads to is marked for an obstacle, or, where that is a way, the one it comes from. Boats land where the balance's judge lets heroes buy them. The original leaves all of it to chance; its own generator is not changed."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 5 (T5b), the user's decision of 2026-12-22 (E30 decision 24) that the guards between zones hold; the record: docs/epics/E30-log-thicket.md"
+  confidence = "high"

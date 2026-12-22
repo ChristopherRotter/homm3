@@ -92,6 +92,9 @@ pub struct Objectives {
     pub tries: u8,
     /// The attempts at a map its gates pass, whole runs (RMG-AIM-029): at most so many.
     pub attempts: u8,
+    /// Whether the obstacles are planned so that no guard of a passage between two zones is walked round
+    /// (RMG-AIM-060); the original leaves that to chance.
+    pub passages_hold: bool,
     /// How the finished map's balance is judged, its bounds a gate (RMG-AIM-020 to -029).
     pub fairness: Fairness,
     /// How far a finished map may be from the look of the original's ([`crate::LookScore::score`],
@@ -269,6 +272,8 @@ pub struct Preset {
     pub tries: u8,
     /// The attempts.
     pub attempts: u8,
+    /// Whether the passages hold.
+    pub passages_hold: bool,
     /// How the balance is judged, but for the days two enemies should be apart.
     pub fairness: Fairness,
     /// Those days, per size ([`Fairness::apart`]).
@@ -292,6 +297,7 @@ impl Preset {
             work: self.work[size as usize][two_levels as usize],
             tries: self.tries,
             attempts: self.attempts,
+            passages_hold: self.passages_hold,
             fairness: Fairness {
                 apart: self.apart[size as usize],
                 ..self.fairness

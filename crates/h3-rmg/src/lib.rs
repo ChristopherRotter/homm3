@@ -93,6 +93,7 @@ mod strokes;
 mod teams;
 mod template;
 mod terrain;
+mod thicket;
 mod towns;
 mod treasures;
 mod triangulation;
@@ -148,9 +149,9 @@ pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,
     SITE_PROTOTYPE_CHOICE, Shape,
 };
-pub use obstacles::SITE_OBSTACLE_WEIGHT;
 #[cfg(feature = "lab")]
-pub use obstacles::{ObstaclePlan, PlanMark};
+pub use obstacles::ObstaclePlan;
+pub use obstacles::{PlanMark, SITE_OBSTACLE_WEIGHT};
 pub use painter::{
     PaintFault, SITE_PICTURE, SITE_PICTURE_FLAG, SITE_PICTURE_SHAPE, SITE_ROCK_PICTURE,
     SITE_ROCK_PICTURE_SHAPE,
@@ -195,6 +196,7 @@ pub use strokes::{SITE_ROAD_RIVER_PICTURE, StrokeFault};
 pub use teams::{Colours, SITE_TEAM, Teams};
 pub use template::{Fit, KeptConnection, KeptTemplate, PositionError, kept_templates, positions};
 pub use terrain::{SITE_COAST_JITTER, TerrainFault};
+pub use thicket::{Thicket, Ways};
 pub use towns::{
     Placed, SITE_TOWN_CENTRAL_CELL, SITE_TOWN_FAR_CELL, SITE_TOWN_TYPE_ANY, SITE_TOWN_TYPE_ZONE,
     Town, TownCounts,

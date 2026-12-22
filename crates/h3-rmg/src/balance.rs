@@ -19,12 +19,14 @@ use crate::settings::{COLOURS, SettingsError};
 
 mod crossing;
 mod frame;
+mod passages;
 mod queue;
 mod travel;
 mod ways;
 
 pub use crossing::Crossing;
 pub use frame::TravelFrame;
+pub(crate) use passages::Passages;
 use travel::WEEK;
 pub use travel::{NEVER, Pace};
 

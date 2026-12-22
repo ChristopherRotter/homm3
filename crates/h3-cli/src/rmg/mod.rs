@@ -10,7 +10,7 @@
 //!                 [--format roe|ab|sod]
 //!                 [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
 //!                 [--bound objective=n|none,…] [--sea [chance:][least-]n|normal,islands] [--gate-room N]
-//!                 [--work N] [--tries N] [--attempts N] [--judge name=n,…]
+//!                 [--passages hold|chance] [--work N] [--tries N] [--attempts N] [--judge name=n,…]
 //!                 [--look N|none] [--measure balance]
 //! h3 rmg bench [--maps N] [generate's options but --out]
 //! ```
@@ -47,7 +47,7 @@ use h3_pack_rmg::PackTexts;
 use h3_rmg::{
     BalanceMeasure, BalanceReport, Choices, CrtRand, Fairness, FinishedReport, Generator,
     LayoutReport, MapFormat, MapSize, Monsters, NoTrace, RMG_GENERATOR_VERSION,
-    RMG_RULESET_HASH_VERSION, RmgRuleset, Settings, Water, generate as generate_map,
+    RMG_RULESET_HASH_VERSION, RmgRuleset, Settings, Thicket, Water, generate as generate_map,
     resolve_random,
 };
 
@@ -69,7 +69,7 @@ pub const USAGE: &str = "usage:
                   [--format roe|ab|sod]
                   [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
                   [--bound objective=n|none,…] [--sea [chance:][least-]n|normal,islands] [--gate-room N]
-                  [--work N] [--tries N] [--attempts N] [--judge name=n,…]
+                  [--passages hold|chance] [--work N] [--tries N] [--attempts N] [--judge name=n,…]
                   [--look N|none] [--measure balance]
   h3 rmg bench [--maps N] [generate's options but --out]";
 
@@ -193,6 +193,8 @@ pub struct Generated {
     pub report: Option<LayoutReport>,
     /// Its report of the finished map; none by the original's.
     pub finished: Option<FinishedReport>,
+    /// What was asked of an objective map's obstacles.
+    pub thicket: Option<Thicket>,
 }
 
 /// Runs `h3 rmg <command> …` with everything after `rmg`.
@@ -418,6 +420,7 @@ pub fn generate_measured(
     }
     if let (Generator::Objective(o), Some(report)) = (&settings.generator, &map.finished) {
         provenance.push_str(&finished::report_text(o, report));
+        provenance.push_str(&finished::thicket_text(o, map.thicket.as_ref()));
         provenance.push_str(&objective::look_text(&part, o, report));
     } else if measure {
         let fairness = Fairness::default();
@@ -434,6 +437,7 @@ pub fn generate_measured(
         provenance,
         report: map.report,
         finished: map.finished,
+        thicket: map.thicket,
     })
 }
 

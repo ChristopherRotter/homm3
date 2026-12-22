@@ -12,6 +12,7 @@
 //! look = 1000                             # the farthest a finished map may be from the look of the
 //!                                         # original's, 0 to 10 000; left out: as far as it likes
 //! gate_room = 60                          # cells a gate's two zones share, 0 (none) to 400
+//! passages_hold = true                    # whether no guard between two zones can be walked round
 //!
 //! [preset.sea]                            # level 0's share of water, in ten-thousandths
 //! islands = 5000
@@ -88,6 +89,7 @@ struct PresetDto {
     look: Option<u16>,
     sea: SeaDto,
     gate_room: u16,
+    passages_hold: bool,
     work: SizesDto<[u64; 2]>,
     objectives: BTreeMap<String, ObjectiveDto>,
     balance: BalanceDto,
@@ -220,6 +222,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         work: p.work.all(),
         tries: p.tries,
         attempts: p.attempts,
+        passages_hold: p.passages_hold,
         fairness,
         apart,
         look: p.look,

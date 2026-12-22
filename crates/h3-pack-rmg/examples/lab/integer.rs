@@ -123,6 +123,7 @@ pub fn objectives(tuning: &Tuning) -> Objectives {
         work: 0,
         tries: 1,
         attempts: 1,
+        passages_hold: false,
         fairness: h3_rmg::Fairness::default(),
         look: None,
     }

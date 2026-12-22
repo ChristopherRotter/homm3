@@ -7,7 +7,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 mod crossings;
-mod floods;
+pub(crate) mod floods;
 mod model;
 
 use super::travel::Land;
@@ -56,16 +56,16 @@ const LINES: [(u32, u32); 20] = [
 const TREES: (u32, u32) = (155, 0);
 
 /// A map drawn in letters, a string per row, one level after the other, its objects placed on it.
-struct World {
-    cells: Cells,
-    objects: Objects,
-    guards: Vec<(usize, u32)>,
+pub(crate) struct World {
+    pub(crate) cells: Cells,
+    pub(crate) objects: Objects,
+    pub(crate) guards: Vec<(usize, u32)>,
 }
 
 impl World {
     /// `.` grass, `r` grass with a dirt road, `c` with cobblestone, `s` swamp, `~` water, `#`
     /// blocked, `^` rock; every cell of zone 0.
-    fn new(rows: &[&str]) -> Self {
+    pub(crate) fn new(rows: &[&str]) -> Self {
         let side = rows[0].len();
         let mut cells = Cells::new(side as i32, (rows.len() / side) as i32);
         for (k, row) in rows.iter().enumerate() {
@@ -116,7 +116,7 @@ impl World {
     }
 
     /// An object of `class` and `subclass` at (`x`, `y`, `z`).
-    fn put(&mut self, (class, subclass): (u32, u32), at: [i32; 3]) -> usize {
+    pub(crate) fn put(&mut self, (class, subclass): (u32, u32), at: [i32; 3]) -> usize {
         let template = LINES.iter().position(|&l| l == (class, subclass)).unwrap();
         let mut prototypes = self.objects.prototypes().iter();
         let prototype = prototypes.position(|p| p.template == template).unwrap();
@@ -124,15 +124,22 @@ impl World {
     }
 
     /// A monster of `strength` at (`x`, `y`, `z`).
-    fn guard(&mut self, strength: u32, at: [i32; 3]) {
+    pub(crate) fn guard(&mut self, strength: u32, at: [i32; 3]) {
         let monster = self.put((54, 0), at);
         self.guards.push((monster, strength));
+    }
+
+    /// The monsters, each with the time it is beaten.
+    fn beaten(&self, pace: &Pace) -> Vec<(usize, u32)> {
+        (self.guards.iter())
+            .map(|&(object, strength)| (object, pace.beaten(strength)))
+            .collect()
     }
 
     /// The flood from (`x`, `y`, 0) at `pace` for heroes at home on snow, which no map here has:
     /// one row of times per row, [`NEVER`] as -1.
     fn flood(&self, [x, y]: [i32; 2], pace: &Pace) -> Vec<Vec<i64>> {
-        let land = Land::new(&self.cells, &self.objects, &self.guards, pace);
+        let land = Land::new(&self.cells, &self.objects, self.beaten(pace), pace);
         let start = self.cells.index(x, y, 0).unwrap();
         let (w, _, _) = self.cells.size();
         let shown = |&t: &u32| if t == NEVER { -1 } else { i64::from(t) };
@@ -144,7 +151,7 @@ impl World {
 
     /// When a hero from (`x`, `y`, 0) visits `object`.
     fn visit(&self, [x, y]: [i32; 2], object: usize, pace: &Pace) -> u32 {
-        let land = Land::new(&self.cells, &self.objects, &self.guards, pace);
+        let land = Land::new(&self.cells, &self.objects, self.beaten(pace), pace);
         let times = land.flood(self.cells.index(x, y, 0).unwrap(), 3);
         let cell = land.entrance(&self.objects, object).unwrap();
         land.visited(&times, cell, 3)
@@ -205,7 +212,7 @@ fn a_step_costs_what_the_game_asks() {
         ]
     );
     // At home on the swamp its heroes pay the native price there.
-    let land = Land::new(&world.cells, &world.objects, &[], &NATIVE);
+    let land = Land::new(&world.cells, &world.objects, [], &NATIVE);
     let start = world.cells.index(0, 1, 0).unwrap();
     assert_eq!(land.flood(start, 4)[8], 90);
 }
@@ -516,6 +523,7 @@ fn finished(
                 .collect(),
             ..Treasured::default()
         },
+        thicket: None,
         colours,
         teams: Teams::default(),
         cells: world.cells,

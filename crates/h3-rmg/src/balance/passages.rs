@@ -1,0 +1,136 @@
+//! A map as its guards part it: who has to be beaten to get from one cell to the next, whatever the way
+//! there costs or takes.
+
+use alloc::vec::Vec;
+
+use super::travel::{Land, NEVER, Pace, Prices};
+use crate::cells::Cells;
+use crate::objects::Objects;
+
+/// A map and some of its guards: monsters, which hold their 3 × 3, and Border Guards, which hold their own
+/// cell whether or not their tents have been visited.
+#[derive(Debug, Clone)]
+pub(crate) struct Passages<'a> {
+    land: Land<'a>,
+    /// Per cell held by one of the guards its place in `posts`, 0 for the others.
+    held: Vec<usize>,
+    /// Who holds a cell: each set of guards that holds one, by their places among those given, ascending.
+    posts: Vec<Vec<usize>>,
+    prices: Prices,
+    steps: [usize; 8],
+}
+
+impl<'a> Passages<'a> {
+    /// The pace of heroes who walk, sail and wait for nothing, with `boats` or without. Days of one point
+    /// have no rest that a landing takes.
+    pub(crate) const fn pace(boats: bool) -> Pace {
+        Pace {
+            day: 1,
+            land: [0; 8],
+            water: 0,
+            roads: [0; 3],
+            native: 0,
+            pickup: 1,
+            boats,
+            homes: [0; 9],
+            beats: [0; 5],
+        }
+    }
+
+    /// The map of `cells` and `objects` with `guards`, by their objects; `pace` is [`Passages::pace`].
+    pub(crate) fn new(
+        cells: &'a Cells,
+        objects: &Objects,
+        guards: &[usize],
+        pace: &'a Pace,
+    ) -> Self {
+        let land = Land::new(
+            cells,
+            objects,
+            guards.iter().map(|&object| (object, 1)),
+            pace,
+        );
+        let mut held = alloc::vec![0; cells.cells().len()];
+        let mut posts = alloc::vec![Vec::new()];
+        for (k, &object) in guards.iter().enumerate() {
+            let own = land.entrance(objects, object);
+            for cell in own.into_iter().flat_map(|own| land.guarded(own)) {
+                let mut post: Vec<usize> = posts[held[cell]].clone();
+                post.push(k);
+                let known = posts.iter().position(|p| *p == post);
+                held[cell] = known.unwrap_or(posts.len());
+                if known.is_none() {
+                    posts.push(post);
+                }
+            }
+        }
+        Self {
+            held,
+            posts,
+            prices: Prices::new(pace, 0),
+            steps: land.steps(),
+            land,
+        }
+    }
+
+    /// The cells `cells` closed as obstacles do, or opened.
+    pub(crate) fn close(&mut self, cells: &[usize], closed: bool) {
+        cells.iter().for_each(|&i| self.land.close(i, closed));
+        self.land.mend(cells);
+    }
+
+    /// Per cell how one gets there from the cell `start`: 0 past no guard, 1 past one or more of them,
+    /// [`NEVER`] not at all.
+    pub(crate) fn flood(&self, start: usize) -> Vec<u32> {
+        self.land.flood(start, 0)
+    }
+
+    /// The post that holds the cell `cell`: who is passed to stand there. 0: nobody.
+    pub(crate) fn post(&self, cell: usize) -> usize {
+        self.held[cell]
+    }
+
+    /// Whether who has passed the posts `passed` stands in the post `post` past no other guard.
+    pub(crate) fn passed(&self, post: usize, passed: [usize; 2]) -> bool {
+        let by = |guard: &usize| passed.iter().any(|&p| self.posts[p].contains(guard));
+        self.posts[post].iter().all(by)
+    }
+
+    /// Every step from the cell `cell`, once a hero stands there: the cell it leads to. On a teleporter
+    /// one stands who came out of it; on one that only leads away nobody does.
+    pub(crate) fn onward(&self, cell: usize, mut each: impl FnMut(usize)) {
+        if !self.land.leaves(cell) {
+            let cost = (&self.prices, &self.steps);
+            self.land.onward(cell, 0, cost, |to, _| each(to));
+        }
+    }
+
+    /// Whether a teleporter or a Border Guard on the cell `cell` stops who steps onto it.
+    pub(crate) fn stops(&self, cell: usize) -> bool {
+        self.land.stops(cell)
+    }
+
+    /// The cells the teleporter or shipyard on the cell `cell` leads to; none without one.
+    pub(crate) fn leads(&self, cell: usize) -> Vec<usize> {
+        self.land.leads(cell)
+    }
+
+    /// The cells from which the placed object `object` is visited: its entrance, or those beside it; none
+    /// without one.
+    pub(crate) fn visitors(&self, objects: &Objects, object: usize) -> Vec<usize> {
+        let entrance = self.land.entrance(objects, object);
+        entrance.map_or(Vec::new(), |cell| {
+            if self.land.entered(cell) {
+                alloc::vec![cell]
+            } else {
+                self.land.beside(cell).map(|(_, near)| near).collect()
+            }
+        })
+    }
+
+    /// The least of `front`, a [`Passages::flood`], on the cells `visitors`.
+    pub(crate) fn least(front: &[u32], visitors: &[usize]) -> u32 {
+        let each = visitors.iter().map(|&i| front[i]);
+        each.min().unwrap_or(NEVER)
+    }
+}

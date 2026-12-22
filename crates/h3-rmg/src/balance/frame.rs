@@ -49,7 +49,12 @@ impl TravelFrame {
     /// Floods the map of `cells` and `objects` from every start at `pace`.
     // rule: RMG-AIM-020
     pub fn flood(&self, cells: &Cells, objects: &Objects, pace: &Pace) -> Travels {
-        self.travels(&Land::new(cells, objects, &self.guards, pace), objects)
+        self.travels(&Land::new(cells, objects, self.beaten(pace), pace), objects)
+    }
+
+    /// Each guard's object and when it is beaten at `pace`.
+    pub(super) fn beaten(&self, pace: &Pace) -> impl Iterator<Item = (usize, u32)> {
+        (self.guards.iter()).map(|&(object, strength)| (object, pace.beaten(strength)))
     }
 
     /// The floods over `land`.
