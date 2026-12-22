@@ -23,9 +23,15 @@
 //! - `ladders`: the ranked game configurations, their scenario pools and results logs, and
 //!   [`rating`], Glicko-2 (E16 M4 T1); `ids`, the game ids unique for the server's life (E16 M4
 //!   T3b);
+//! - `open`, what a start opens before it hosts a game, and `fate`, what it makes of an open game's
+//!   journal, `engine`, whose journals are this build's: shared with [`check`], the operator's look
+//!   before a start (E22 M1 T2);
 //! - [`client`]: a headless client for tests and tools;
 //! - [`record`]: an adventure replay run through the whole game's session, each player's record
 //!   written (`h3-server record`, E16 M5 T6);
+//! - `logs`: the formats the player log and the ladders' logs say they are in (E22 M2 T3);
+//!   `backup`: the data directory copied from a running server and restored, [`backup()`] and
+//!   [`restore()`], the operator's (E22 M2);
 //! - [`bench`]: the session core's workload (`benches/server/`);
 //! - [`measure`]: the long journals' measurement (`h3-server-journals`, E16 M5 T23);
 //! - [`shipped`]: the shipped maps' identities, the committed table (E24 M8 T2c3a).
@@ -35,47 +41,62 @@
 
 use std::fmt;
 use std::fs::{File, OpenOptions, TryLockError};
-use std::net::SocketAddr;
+use std::io;
+use std::net::{IpAddr, SocketAddr};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use h3_protocol::wire::{CardContent, CardPeer, ServerCard, WireU64};
+use h3_protocol::wire::{CardContent, CardPeer, ServerCard, SignedCard, WireU64};
 use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
 mod accounts;
+mod address;
 mod archive;
+mod backup;
 pub mod bench;
 mod card;
+pub mod check;
 pub mod client;
 pub mod config;
+mod engine;
+mod fate;
 pub mod game;
 mod ids;
 mod journal;
 mod key;
 mod ladders;
 mod lists;
+mod logs;
 pub mod measure;
 mod net;
+mod open;
 mod peers;
 mod players;
+mod proxies;
 pub mod rating;
 pub mod record;
 mod registry;
 mod setup;
 pub mod shipped;
 mod upload;
+mod version;
 pub mod whole;
 
 #[cfg(test)]
 mod tests;
 
+pub use backup::{BACKUP_FORMAT_VERSION, backup, restore};
+pub use card::shown as card_shown;
 pub use config::{BotSeat, Config, Limits};
 pub use journal::JOURNAL_FORMAT_VERSION;
+pub use ladders::LADDER_LOG_FORMAT_VERSION;
 pub use lists::{list_key, sign_list};
+pub use players::PLAYER_LOG_FORMAT_VERSION;
 use registry::Registry;
+pub use version::{commit, version};
 
 /// Why the server does not start.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,6 +109,53 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+/// The exit code of a server that refuses to start until somebody changes its configuration or
+/// the files it names (E22 M1 T6): `EX_CONFIG` of `sysexits.h`, which systemd calls `CONFIG`. The
+/// service restarts after any other failure, not after this one. *Provisional.*
+pub const REFUSED: u8 = 78;
+
+/// Why a server did not start.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Unstarted {
+    /// The reason.
+    pub why: Error,
+    /// Whether the next start would fail alike until somebody changes something: the
+    /// configuration, a file it names, the data directory's rights. Not so where time may help: an
+    /// address or a data directory in use.
+    pub lasting: bool,
+}
+
+impl Unstarted {
+    /// `why` holds until somebody changes something.
+    fn lasting(why: Error) -> Self {
+        Self { why, lasting: true }
+    }
+}
+
+/// A failure that may be gone at the next start.
+impl From<Error> for Unstarted {
+    fn from(why: Error) -> Self {
+        Self {
+            why,
+            lasting: false,
+        }
+    }
+}
+
+impl From<Unstarted> for Error {
+    fn from(unstarted: Unstarted) -> Self {
+        unstarted.why
+    }
+}
+
+impl fmt::Display for Unstarted {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.why.fmt(f)
+    }
+}
+
+impl std::error::Error for Unstarted {}
 
 /// A running server.
 #[derive(Debug)]
@@ -115,6 +183,15 @@ pub struct Running {
     _lock: File,
 }
 
+/// What the operator asks of a running server ([`Running::until_stopped`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Asked {
+    /// To let its battles end first.
+    Drain,
+    /// To stop at once, its games' journals kept.
+    Stop,
+}
+
 /// How often a draining or stopping server looks at its games.
 const POLL: Duration = Duration::from_millis(20);
 
@@ -125,8 +202,9 @@ impl Running {
     /// Drains the server (E16 M2 T5a; `E16-design.md` §7): no game is created any more
     /// (`Refused { Draining }`), a game that waits for its players ends (`Goodbye { Shutdown }`),
     /// the running ones play on and paused ones may resume; [`drained`](Self::drained) resolves
-    /// once none waits or runs, but for the running whole games (E16 M5 T9b: they never end before
-    /// E10; they play on until the stop, which keeps their journals for the next start).
+    /// once none waits or runs, but for the running whole games (E16 M5 T9b): they end (E16 M7
+    /// T2), but may take days, so a drain does not wait for them; they play on until they end or
+    /// the stop, which keeps their journals for the next start.
     pub fn drain(&self) {
         registry::lock(&self.registry).drain();
     }
@@ -134,6 +212,42 @@ impl Running {
     /// How many games wait or run: a paused game and one that is over do not count.
     pub fn in_play(&self) -> usize {
         registry::lock(&self.registry).in_play()
+    }
+
+    /// Serves until the operator stops the server (E22 M1 T2), `asked` giving what it is asked for,
+    /// each time it is awaited (the binary's: the process's signals): [`Asked::Stop`] stops it at
+    /// once ([`shutdown`](Self::shutdown)), [`Asked::Drain`] once it is drained
+    /// ([`drain`](Self::drain)), and whatever is asked for during a drain at once.
+    pub async fn until_stopped(self, mut asked: impl AsyncFnMut() -> Asked) {
+        if asked().await == Asked::Drain {
+            let (waited, whole) = {
+                let mut registry = registry::lock(&self.registry);
+                registry.drain();
+                // Before the waiting games' threads end them.
+                let waited = registry.to_end();
+                (waited, registry.in_play().saturating_sub(waited))
+            };
+            eprintln!(
+                "h3-server: draining: no new game; it stops once {waited} waiting and running \
+                 games ended; a second signal stops it now"
+            );
+            if whole > 0 {
+                eprintln!(
+                    "h3-server: the drain does not wait for {whole} running whole games: the next \
+                     start restores them"
+                );
+            }
+            tokio::select! {
+                () = self.drained() => eprintln!("h3-server: drained"),
+                _ = asked() => {}
+            }
+        }
+        eprintln!(
+            "h3-server: stopping: {} games in play; the running ones go on at the next start",
+            self.in_play()
+        );
+        self.shutdown().await;
+        eprintln!("h3-server: stopped");
     }
 
     /// The ladder `ladder`'s current season (E16 M4 T1), if the server has it.
@@ -172,17 +286,18 @@ impl Running {
     }
 }
 
-/// The server program's name in the welcome.
+/// The server program's name in the welcome: its version alone, no commit ([`version()`] names it).
 pub fn server_name() -> String {
     format!("h3-server {}", env!("CARGO_PKG_VERSION"))
 }
 
-/// Compiles the offers, reads the accounts back, compiles the ladders and reads their results back
-/// (a ladder whose content changed starts a season), restores the games the data directory's
-/// journals hold, and listens: call from a `tokio` runtime. Games are created by clients (`CreateGame`),
-/// each on its own thread. The peers' cards are fetched from the start on (E16 M6 T3), at `wss://`
-/// checked against the operating system's root certificates.
-pub async fn start(config: &Config) -> Result<Running, Error> {
+/// Binds the address, compiles the offers, reads the accounts back, compiles the ladders and reads
+/// their results back (a ladder whose content changed starts a season), restores the games the data
+/// directory's journals hold, and accepts connections: call from a `tokio` runtime. Games are
+/// created by clients (`CreateGame`), each on its own thread. The peers' cards are fetched from the
+/// start on (E16 M6 T3), at `wss://` checked against the operating system's root certificates. A
+/// start that fails before the restore has changed neither a log nor a game.
+pub async fn start(config: &Config) -> Result<Running, Unstarted> {
     launch(config, peers::os_roots).await
 }
 
@@ -191,73 +306,44 @@ pub async fn start(config: &Config) -> Result<Running, Error> {
 pub(crate) async fn launch(
     config: &Config,
     roots: fn() -> rustls::RootCertStore,
-) -> Result<Running, Error> {
-    use h3_protocol::connection::Signer as _;
+) -> Result<Running, Unstarted> {
     let lock = lock(&config.server.data)?;
-    // The server's identity (E16 M6 T1): its key, written at the first start.
-    let key = key::ServerKey::open(&config.server.data)?;
-    // The servers it vouches for, whose cards it fetches (E16 M6 T3).
-    let peers = Arc::new(peers::Peers::new(
-        &config.peers,
-        &config.discovery,
-        key.key(),
-    )?);
-    let tls = peers::Tls::new(roots)?;
-    let accounts = Arc::new(accounts::Accounts::open(
-        &config.server.data,
-        Box::new(accounts::Ed25519),
-    )?);
-    // The ladders' bots are accounts of their own (E16 M4 T5), before the ladders name them.
-    let bots = (config.ladders.iter().flat_map(|ladder| &ladder.bots))
-        .map(|bot| (bot.login.as_str(), bot.display.as_str()));
-    accounts.bots(bots)?;
-    let known = |login: &str| accounts.get(login).is_some();
-    let ladders = Arc::new(ladders::Ladders::open(
-        &config.ladders,
-        &config.content.packs,
-        &config.server.data,
-        &known,
-    )?);
-    let offers = config
-        .offers
-        .iter()
-        .map(|offer| game::Offer::load(offer, &config.content.packs).map(Arc::new))
-        .collect::<Result<Vec<_>, _>>()?;
-    let maps = (config.maps.iter())
-        .map(|map| whole::MapOffer::load(map, &config.content.packs).map(Arc::new))
-        .collect::<Result<Vec<_>, _>>()?;
-    // The rules hosts' maps may play on (E24 M8 T2c1), compiled once.
-    let hosts = (config.host_rules.iter())
-        .map(|rules| whole::host::HostRules::load(rules, &config.content.packs).map(Arc::new))
-        .collect::<Result<Vec<_>, _>>()?;
+    // Before anything is written, and above all before a game is restored, which ends another
+    // engine's: a start that cannot have its address leaves the data directory as it was. Who
+    // connects from now on waits until `net::listen` accepts.
+    let listener = TcpListener::bind(&config.server.bind)
+        .await
+        .map_err(|e| Unstarted {
+            why: unbound(&config.server.bind, &e),
+            lasting: matches!(
+                e.kind(),
+                io::ErrorKind::InvalidInput | io::ErrorKind::PermissionDenied
+            ),
+        })?;
+    let address = listener
+        .local_addr()
+        .map_err(|e| Error(format!("bind {}: {e}", config.server.bind)))?;
+    for note in notes(config, address) {
+        eprintln!("h3-server: {note}");
+    }
+    let opened = open::open(config, roots, &open::Opener::start())
+        .map_err(|faults| Unstarted::lasting(open::first(faults)))?;
+    let id = id(&config.server, address);
+    let stores = opened.stores;
+    let card = cards(config, &id, (&opened.key, opened.content), &stores.ladders)
+        .map_err(Unstarted::lasting)?;
+    open::write_held(&stores)?;
+    let (accounts, ladders) = (Arc::clone(&stores.accounts), Arc::clone(&stores.ladders));
+    let stored = Arc::clone(&stores.maps);
     // Beyond every game the ladders' logs name, should `next-game` be lost (E16 M4 T7).
-    let ids = ids::GameIds::open(&config.server.data)?;
-    (ids.reach(ladders.last_game())).map_err(|e| {
+    (stores.ids.reach(ladders.last_game())).map_err(|e| {
         Error(format!(
             "{}: {e}",
             config.server.data.join("next-game").display()
         ))
     })?;
-    // The rulesets the server's card names (E16 M6 T2).
-    let content = card_content(&offers, &ladders);
-    // The hosts' stored maps (E24 M8 T2c3a), the shipped ones never kept beside a replay.
-    let shipped = shipped::Shipped::load()?;
-    #[cfg(test)]
-    let shipped = shipped.with(&config.server.test_shipped);
-    let file_bytes = config.limits.host_map_file_bytes;
-    let stored = Arc::new(whole::host::Store::new(
-        &config.server.data,
-        shipped,
-        file_bytes,
-    ));
-    let stores = game::Stores {
-        accounts: Arc::clone(&accounts),
-        ladders: Arc::clone(&ladders),
-        ids: Arc::new(ids),
-        maps: Arc::clone(&stored),
-    };
     let registry = Arc::new(Mutex::new(Registry::new(
-        (offers, maps, hosts),
+        (opened.offers, opened.maps, opened.hosts),
         &config.limits,
         config.server.clone(),
         stores,
@@ -266,44 +352,23 @@ pub(crate) async fn launch(
     registry::restore(&registry).await?;
     // The stored maps no journal names: a crash's (E24 M8 T2c3a).
     stored.sweep();
-    let listener = TcpListener::bind(&config.server.bind)
-        .await
-        .map_err(|e| Error(format!("bind {}: {e}", config.server.bind)))?;
-    let address = listener
-        .local_addr()
-        .map_err(|e| Error(format!("bind {}: {e}", config.server.bind)))?;
-    // The server's id: its public URL, else the address it listens on (E16 M3 T2a).
-    if config.server.public_url.is_none()
-        && (address.ip().is_unspecified() || !config.server.trusted_proxies.is_empty())
-    {
-        eprintln!(
-            "h3-server: no [server] public_url: logins sign ws://{address}, which clients that \
-             dial another address refuse to sign (E16 M3's review)"
-        );
-    }
-    let id = (config.server.public_url.clone()).unwrap_or_else(|| format!("ws://{address}"));
-    let template = card_template(config, &id, &key, content);
-    let discovery = (config.discovery.card_ms, config.discovery.counts);
-    let card = card::Cards::new(template, discovery, ladders.cards())?;
     let server = Arc::new(net::Service {
         program: server_name(),
         id,
         addresses: config.server.addresses.clone(),
-        key,
+        key: opened.key,
         anonymous: config.server.anonymous,
         accounts,
         sessions: Mutex::default(),
-        proxies: (config.server.trusted_proxies.iter())
-            .map(|proxy| proxy.to_canonical())
-            .collect(),
+        proxies: config.server.trusted_proxies.clone(),
         ladders: Arc::clone(&ladders),
         card,
-        peers: Arc::clone(&peers),
+        peers: Arc::clone(&opened.peers),
         counts: Arc::default(),
     });
     let fetcher = tokio::spawn(peers::fetch_every(
-        Arc::clone(&peers),
-        tls,
+        Arc::clone(&opened.peers),
+        opened.tls,
         config.discovery,
         server.id.clone(),
         config.server.data.join(lists::LISTS_DIR),
@@ -338,10 +403,116 @@ pub(crate) async fn launch(
         matcher,
         fetcher,
         #[cfg(test)]
-        peers,
+        peers: opened.peers,
         ladders,
         _lock: lock,
     })
+}
+
+/// The server's id (E16 M3 T2a): its public URL, else the address `address` it listens on.
+fn id(server: &config::Server, address: SocketAddr) -> String {
+    (server.public_url.clone()).unwrap_or_else(|| format!("ws://{address}"))
+}
+
+/// Why the server cannot listen on `bind`: `e`, or that it names no port.
+fn unbound(bind: &str, e: &dyn fmt::Display) -> Error {
+    let whole = match bind.parse::<IpAddr>() {
+        Ok(ip) => Some(SocketAddr::new(ip, config::PORT).to_string()),
+        Err(_) => (!bind.contains(':')).then(|| format!("{bind}:{}", config::PORT)),
+    };
+    Error(whole.map_or_else(
+        || format!("bind {bind}: {e}"),
+        |whole| format!("bind {bind}: the port is missing: write bind = {whole:?}"),
+    ))
+}
+
+/// What the operator is told of a configuration that starts, on the address `address`, but may not
+/// do what was meant: at the start, and by `h3-server check`.
+fn notes(config: &Config, address: SocketAddr) -> Vec<String> {
+    let server = &config.server;
+    let mut notes = Vec::new();
+    // Its clients dial something else (E16 M3's review).
+    let elsewhere = address.ip().is_unspecified() || !server.trusted_proxies.is_empty();
+    if server.public_url.is_none() && elsewhere {
+        notes.push(format!(
+            "no [server] public_url: the server calls itself ws://{address}, and the program of a \
+             player who dials another address refuses it; write the address your players dial"
+        ));
+    }
+    for (key, url) in server.dialed() {
+        notes.extend(unreached(server, (key, url.as_str()), address));
+        if let Some(usual) = address::usual(url) {
+            notes.push(format!(
+                "[server] {key} = {url:?}: only players who type it exactly so get in, as their \
+                 programs compare every letter; people write {usual:?}"
+            ));
+        }
+    }
+    let public = server.public_url.as_deref().unwrap_or_default();
+    if public.starts_with("wss://") && server.trusted_proxies.is_empty() {
+        let limits = &config.limits;
+        notes.push(format!(
+            "[server] public_url is wss://, which a proxy in front of the server answers, but \
+             trusted_proxies names none: all players count as one address and share its {} \
+             connections and {} games; with the proxy on this machine write trusted_proxies = \
+             [\"127.0.0.1\"]",
+            limits.connections_per_address, limits.games_per_address
+        ));
+    }
+    notes
+}
+
+/// Why nobody may reach the address `url` of the setting `key` on a server that listens on
+/// `address`: it listens to this machine alone, or on another port than the one a program dials
+/// when the address names none. A hint: a proxy may stand between. One at another address than this
+/// machine's is taken for that; the shipped configuration names this machine's whether there is one
+/// or not. `wss://` always needs a proxy ([`notes`]).
+fn unreached(
+    server: &config::Server,
+    (key, url): (&str, &str),
+    address: SocketAddr,
+) -> Vec<String> {
+    let proxied = (server.trusted_proxies.iter()).any(|proxy| !proxy.is_this_machine());
+    let Some((host, port)) = address::plain(url).filter(|_| !proxied) else {
+        return Vec::new();
+    };
+    let mut notes = Vec::new();
+    if address.ip().is_loopback() && !address::is_this_machine(host) {
+        let open = SocketAddr::new(
+            match address {
+                SocketAddr::V4(_) => IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED),
+                SocketAddr::V6(_) => IpAddr::V6(std::net::Ipv6Addr::UNSPECIFIED),
+            },
+            address.port(),
+        );
+        notes.push(format!(
+            "[server] bind = {:?} takes connections from this machine alone, so without a proxy \
+             nobody else reaches {key} = {url:?}: for a home network write bind = \"{open}\"",
+            server.bind
+        ));
+    }
+    let listens = address.port();
+    if port.is_none() && ![0, 80].contains(&listens) {
+        let rest = url["ws://".len()..].replacen(host, &format!("{host}:{listens}"), 1);
+        notes.push(format!(
+            "[server] {key} = {url:?} names no port, so players' programs dial port 80; without a \
+             proxy there write \"ws://{rest}\", where the server listens"
+        ));
+    }
+    notes
+}
+
+/// The cards of the server at `id`, its key `key`, with the rulesets `content` (E16 M6 T2); why
+/// not, if one could break a card's bounds.
+fn cards(
+    config: &Config,
+    id: &str,
+    (key, content): (&key::ServerKey, Vec<CardContent>),
+    ladders: &ladders::Ladders,
+) -> Result<card::Cards, Error> {
+    let template = card_template(config, id, key, content);
+    let discovery = (config.discovery.card_ms, config.discovery.counts);
+    card::Cards::new(template, discovery, ladders.cards())
 }
 
 /// Each ruleset of the offers `offers` and of the ladders' pools once, as the server's card names
@@ -404,29 +575,55 @@ fn card_template(
 
 /// Takes the data directory's lock (E16 M3 T2b): one server, or one operator's command, at a time
 /// on a data directory. Released when the file closes, also when the process dies.
-fn lock(data: &Path) -> Result<File, Error> {
+fn lock(data: &Path) -> Result<File, Unstarted> {
     let path = data.join("lock");
     let shown = |e: &dyn fmt::Display| Error(format!("{}: {e}", path.display()));
-    journal::create_dir(data).map_err(|e| shown(&e))?;
+    // Its directory is not there or not writable: the setting that names it, or the directory's
+    // rights, are the operator's to change.
+    let refused = |e: io::Error| {
+        let meant = match e.kind() {
+            io::ErrorKind::ReadOnlyFilesystem => {
+                "`data` in the configuration names a directory the server cannot write to; the \
+                 systemd service writes to \"/var/lib/h3-server\" alone"
+            }
+            io::ErrorKind::PermissionDenied => {
+                "`data` in the configuration names a directory that this user cannot write to: \
+                 all of it belongs to the user the server runs as, who runs every command on it"
+            }
+            _ => "the data directory is `data` in the configuration",
+        };
+        Unstarted::lasting(shown(&format!("{e}: {meant}")))
+    };
+    journal::create_dir(data).map_err(refused)?;
     let mut options = OpenOptions::new();
     options.write(true).create(true).truncate(false);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    let file = options.open(&path).map_err(|e| shown(&e))?;
+    let file = options.open(&path).map_err(refused)?;
     match file.try_lock() {
         Ok(()) => Ok(file),
         Err(TryLockError::WouldBlock) => {
-            Err(shown(&"the data directory is in use: a server runs on it"))
+            Err(shown(&"the data directory is in use: a server runs on it").into())
         }
-        Err(TryLockError::Error(e)) => Err(shown(&e)),
+        Err(TryLockError::Error(e)) => Err(shown(&e).into()),
     }
 }
 
-/// The running server's signed card (E16 M6 T2), as the operator's `h3-server card` prints it for a
-/// web page: the card the server on the configuration's data directory gives a client's `Describe`
-/// at its `bind` address (the loopback address for an unspecified one), checked as a client checks
-/// it, its key the data directory's. The signed card's JSON text (`h3_protocol::wire::SignedCard`).
-pub async fn card(config: &Config) -> Result<String, Error> {
+/// The path of the directory that names `path`: this one for a bare file name, whose own parent is
+/// empty and opens as no directory.
+pub(crate) fn parent(path: &Path) -> &Path {
+    match path.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent,
+        _ => Path::new("."),
+    }
+}
+
+/// The running server's card (E16 M6 T2), read and as it is signed: the card the server on the
+/// configuration's data directory gives a client's `Describe` at its `bind` address (the loopback
+/// address for an unspecified one), checked as a client checks it, its key the data directory's.
+/// The operator's `h3-server card` prints the first ([`card_shown`]), with `--signed` the second as
+/// JSON, for a web page.
+pub async fn card(config: &Config) -> Result<(ServerCard, SignedCard), Error> {
     use h3_protocol::connection::Signer as _;
     let key = key::ServerKey::existing(&config.server.data)?.key();
     let bind = &config.server.bind;
@@ -450,9 +647,24 @@ pub async fn card(config: &Config) -> Result<String, Error> {
     ) {
         return Err(failed(&format!("no welcome: {welcome:?}")));
     }
-    let (_, signed) = client.describe(1).await.map_err(|e| failed(&e))?;
+    let card = client.describe(1).await.map_err(|e| failed(&e))?;
     client.close().await;
-    Ok(h3_protocol::codec::encode_text(&signed))
+    Ok(card)
+}
+
+/// `text` from a file, or a file's name, fit for a line on a terminal: at most its first `most`
+/// characters, what is not printable escaped (a name can hold a terminal's commands, a line's end).
+/// Quotes and `\\` stay as they are: a Windows path has them.
+pub(crate) fn shown(text: &str, most: usize) -> String {
+    let mut shown = String::new();
+    for c in text.chars().take(most) {
+        if matches!(c, '\\' | '"' | '\'') {
+            shown.push(c);
+        } else {
+            shown.extend(c.escape_debug());
+        }
+    }
+    shown
 }
 
 /// Where a client on this machine reaches a server bound to `address`: the loopback address for an
@@ -461,8 +673,8 @@ pub async fn card(config: &Config) -> Result<String, Error> {
 pub(crate) fn reachable(mut address: SocketAddr) -> SocketAddr {
     if address.ip().is_unspecified() {
         let loopback = match address {
-            SocketAddr::V4(_) => std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST),
-            SocketAddr::V6(_) => std::net::IpAddr::V6(std::net::Ipv6Addr::LOCALHOST),
+            SocketAddr::V4(_) => IpAddr::V4(std::net::Ipv4Addr::LOCALHOST),
+            SocketAddr::V6(_) => IpAddr::V6(std::net::Ipv6Addr::LOCALHOST),
         };
         address.set_ip(loopback);
     }
@@ -482,11 +694,14 @@ pub fn rebind(config: &Config, login: &str, key: &str) -> Result<String, Error> 
                 "not a public key: 64 lowercase hex digits of an Ed25519 key",
             ))
         })?;
-    let _lock = lock(&config.server.data)?;
-    let mut players = players::Players::open(&config.server.data).map_err(Error)?;
-    if players.get(login).is_none() {
+    let data = &config.server.data;
+    let _lock = lock(data)?;
+    // Looked for as a check does, which makes no log where there is none.
+    let read = players::Players::opened(data, &open::Opener::check()).map_err(Error)?;
+    if read.get(login).is_none() {
         return Err(Error(format!("no account `{login}`")));
     }
+    let mut players = players::Players::open(data).map_err(Error)?;
     let event = players::Event::Rebound {
         login: login.to_owned(),
         key: players::Hex(key),

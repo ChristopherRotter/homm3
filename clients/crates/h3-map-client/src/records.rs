@@ -3,7 +3,6 @@
 //! (`h3_map_view::director`), its other players' turns in sight as a computer's; every screen it
 //! shows drawn, its timeline written where asked.
 
-use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -14,6 +13,7 @@ use h3_render::Bugs;
 use crate::battles::Battles;
 use crate::paint::{self, Assets, Record};
 use crate::{files, window};
+use h3_battle_client::writes;
 
 /// The command's options.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -149,7 +149,8 @@ fn play(options: &Options) -> Result<String, String> {
     }
     if let Some(path) = &options.timeline {
         let lines = timeline::lines(&states, &Default::default());
-        fs::write(path, lines.join("\n") + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
+        writes::write(path, lines.join("\n") + "\n")
+            .map_err(|e| format!("{}: {e}", path.display()))?;
     }
     let inputs: usize = actions.values().map(Vec::len).sum();
     Ok(format!(

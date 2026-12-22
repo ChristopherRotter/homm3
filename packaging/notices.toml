@@ -1,0 +1,369 @@
+# What packaging/notices.py cannot read from cargo (E22 M1 T4; ADR-0009 point 3): reviewed by hand,
+# each entry with its reason. The script fails on an entry that no longer applies, so an update of a
+# crate or of the toolchain brings its entry back for review:
+#
+# - **A crate** (`[[crate]]`, `[[native]]`): read the new version's licence, its texts and the files
+#   the script names, then set the version. A text comes from the crate's own repository at the
+#   published commit (`.cargo_vcs_info.json` in the package).
+# - **The toolchain** ([rust], [[component]]): the crates are library/Cargo.lock's at Rust's tag; the
+#   committed texts are its library/compiler-builtins/LICENSE.txt and libm/LICENSE.txt; musl's
+#   version is src/ci/docker/scripts/musl.sh's. Then link each target with a map
+#   (`-Clink-arg=-Map=FILE`, for Windows `-Clink-arg=-Wl,-Map=FILE`) and run
+#   `packaging/notices.py --map FILE --target TARGET`: it names what no entry covers.
+# - **A licence that is not GPLv2-compatible, or a doubt**, is the user's to decide: `open` holds it
+#   until then, and `--release` fails on it.
+
+# --- The programs -------------------------------------------------------------------------------
+
+[program.server]
+package = "h3-server"
+manifest = "Cargo.toml"
+deny = "deny.toml"
+targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl", "x86_64-pc-windows-gnu"]
+
+# The player's program (E22 M4). Its Linux program is no static musl one: SDL loads the system's
+# window and sound libraries, glibc's; packaging/client/build-client.sh builds it.
+[program.client]
+package = "h3-client"
+manifest = "clients/Cargo.toml"
+deny = "clients/deny.toml"
+targets = ["x86_64-pc-windows-gnu", "x86_64-unknown-linux-gnu"]
+# In place of [words]'s: what this package's data folder holds.
+packs = """
+The folder data/ holds the game's rules and what the program knows of the original's files, as data. \
+data/packs (base, ab, sod) are gameplay data (numbers, flags and English names) harvested from the \
+tables of the original game, Heroes of Might and Magic III with its expansions Armageddon's Blade and \
+The Shadow of Death, and labelled public sources; data/clients are the names of the original's \
+pictures, sounds and text rows, their places on the screen, and this program's own words. No file of \
+the original game is in this package: no graphics, sound, video, maps, and no flavour text; the \
+program reads them from the player's own installation. Names of the game that are trademarks belong \
+to their owners.
+"""
+
+# --- The notices' own words ---------------------------------------------------------------------
+
+[words]
+program = """
+This program is free software: you may redistribute it and change it under the terms of the GNU \
+General Public License as published by the Free Software Foundation, version 2 or (at your option) \
+any later version. It comes without any warranty. The file LICENSE holds the licence, SOURCE.txt \
+says where the source of this very build is.
+
+It is an unofficial program for fans of Heroes of Might and Magic III. The project is not \
+affiliated with or endorsed by Ubisoft or any other owner of the Heroes of Might and Magic \
+trademarks and copyrights; the game's name says what the program works with and is its owner's.
+
+Other people's code rewritten into this program's own source:
+"""
+packs = """
+The folder packs/ holds the game's rules as data. base, ab and sod hold gameplay data (numbers, \
+flags and English names) harvested from the tables of the original game, Heroes of Might and Magic \
+III with its expansions Armageddon's Blade and The Shadow of Death, and labelled public sources; \
+synthetic and synthetic-ext are invented. No file of the original game is in this package: no \
+graphics, sound, video, maps, and no flavour text. Names of the game that are trademarks belong to \
+their owners.
+"""
+list = """
+Everything below is linked into the program beside its own code. Each entry names the licence it \
+comes under, the one it is used under where it offers a choice, and the numbers of the texts at the \
+end of this file.
+"""
+
+# --- Other people's code in this repository's own crates ------------------------------------------
+
+[[ported]]
+name = "VCMI"
+programs = ["server", "client"]
+why = """parts of the battle's rules (a wide creature's attack directions) are ported from VCMI 1.7.5, \
+https://github.com/vcmi/vcmi, (c) VCMI authors, GPL-2.0-or-later."""
+
+[[ported]]
+name = "FFmpeg"
+programs = ["client"]
+why = """the Bink and Smacker decoders are ported from FFmpeg 6.1.1, https://ffmpeg.org, Copyright (c) \
+2006-2009 Konstantin Shishkov, (c) 2007-2011 Peter Ross, (c) 2009 Daniel Verkamp, \
+LGPL-2.1-or-later, here under the GPL-2.0-or-later as the LGPL's section 3 allows."""
+
+[[ported]]
+name = "Takuya Ooura's General Purpose FFT Package"
+programs = ["client"]
+why = """the Bink decoder's transform is ported from its fft8g.c, Copyright Takuya Ooura, 1996-2001, \
+http://www.kurims.kyoto-u.ac.jp/~ooura/fft.html: "You may use, copy, modify and distribute this code \
+for any purpose (include commercial use) and without fee. Please refer to this package when you \
+modify this code.""""
+
+# --- Crates that need a word --------------------------------------------------------------------
+
+# graviola and its glue ship no licence text. ISC is taken: of Apache-2.0 OR ISC OR MIT-0 (graviola,
+# s2n-bignum) and Apache-2.0 OR ISC OR MIT (mlkem-native's files) it is the one GPLv2-compatible
+# licence all of them offer.
+[[crate]]
+name = "graviola"
+versions = ["0.4.1", "0.4.2"]
+choose = "ISC"
+texts = ["graviola", "s2n-bignum"]
+
+[[crate.file]]
+path = "src/low/x86_64/sha3_keccak_f1600.rs"
+licence = "Apache-2.0"
+targets = ["x86_64-unknown-linux-musl", "x86_64-unknown-linux-gnu", "x86_64-pc-windows-gnu"]
+text = "apache-2.0"
+why = "it comes from s2n-bignum, written by Andy Polyakov for the OpenSSL project."
+open = """Apache-2.0 alone is not compatible with GPL version 2 (ADR-0009 point 3); the user decides \
+before a release (E22 M1 T4)"""
+
+[[crate]]
+name = "rustls-graviola"
+versions = ["0.4.0"]
+choose = "ISC"
+texts = ["graviola"]
+
+# --- C code a build-dependency compiles in --------------------------------------------------------
+
+[[native]]
+name = "sdl3-src"
+version = "3.4.18"
+linked_by = "sdl3-sys"
+# Its own code is Zlib's; the rest the parts it takes from others and the maps of both programs name
+# (HIDAPI, of whose three licences the BSD one is taken, and yuv2rgb BSD; stb_image and two X11
+# files MIT; the X11 settings' client HPND's variant with "sell", X11's own kind). Reviewed for a new
+# version: `grep -rL Lantinga` over SDL/src for the objects the maps list.
+licence = "Zlib AND BSD-3-Clause AND MIT AND HPND-sell-variant"
+source = "https://github.com/libsdl-org/SDL"
+why = """SDL 3, compiled from this package's sources and linked statically. On Linux it loads the \
+system's window, graphics and sound libraries as the program runs: they are not in this package."""
+texts = ["LICENSE.md", "SDL/LICENSE.txt", "SDL/src/hidapi/LICENSE-bsd.txt", "SDL/src/video/yuv2rgb/LICENSE"]
+committed = ["sdl3-parts"]
+linked = ["libsdl3_sys.rlib"]
+
+# --- Rust's standard library ----------------------------------------------------------------------
+
+[rust]
+channel = "1.97.0"
+licence = "MIT OR Apache-2.0"
+source = "https://github.com/rust-lang/rust/tree/1.97.0/library"
+# Its whole source, the crates and LLVM's libunwind with it. `archive`, here and below, is the makers'
+# own address, for SOURCE.txt and the release's source archive; `mirror` a second one with the same
+# bytes, for when the first does not answer (packaging/release/fetch-runtime.sh). None here: this is
+# the server the toolchain itself comes from.
+archive = "https://static.rust-lang.org/dist/rust-src-1.97.0.tar.xz"
+copyright = [
+    "Copyright The Rust Project Developers (see https://thanks.rust-lang.org)",
+    "library/backtrace: Copyright 2014 Alex Crichton",
+    "library/std/src/sync/mpmc: Copyright 2019 The Crossbeam Project Developers",
+    "library/core/src/unicode/unicode_data.rs is under Unicode-3.0: Copyright 1991-2024 Unicode, Inc.",
+    """library/compiler-builtins is under MIT AND Apache-2.0 WITH LLVM-exception: it is derived \
+from LLVM's compiler-rt and from libm, itself derived from musl. The LLVM exception makes it \
+compatible with GPL version 2.""",
+]
+# The toolchain's own files, under share/doc/rust.
+texts = ["licenses/MIT.txt", "licenses/Unicode-3.0.txt"]
+committed = ["rust-compiler-builtins", "rust-libm"]
+# The crates it links, as the toolchain's COPYRIGHT.html names them: their versions are
+# library/Cargo.lock's.
+crates = [
+    "addr2line-0.25.1",
+    "adler2-2.0.1",
+    "cfg-if-1.0.4",
+    "gimli-0.32.3",
+    "hashbrown-0.17.1",
+    "libc-0.2.185",
+    "memchr-2.7.6",
+    "miniz_oxide-0.8.9",
+    "object-0.37.3",
+    "rustc-demangle-0.1.27",
+]
+# The rest of a target's libraries: Rust's own, and those a program does not link (windows_link holds
+# a macro only).
+in_tree = [
+    "alloc",
+    "compiler_builtins",
+    "core",
+    "panic_unwind",
+    "rustc_std_workspace_alloc",
+    "rustc_std_workspace_core",
+    "rustc_std_workspace_std",
+    "std",
+    "std_detect",
+    "unwind",
+]
+unlinked = [
+    "getopts",
+    "panic_abort",
+    "proc_macro",
+    "profiler_builtins",
+    "rustc_literal_escaper",
+    "sysroot",
+    "test",
+    "windows_link",
+]
+# Its libraries that hold C code too.
+linked = ["libcompiler_builtins.rlib"]
+
+# --- The platform's runtime ---------------------------------------------------------------------
+# What the linker adds that is neither a crate nor Rust's own. Found in the linker's maps of the
+# three targets (docs/epics/E22-log.md, "M1 T4"); `linked` names the files, as `--map` reads them.
+
+[[component]]
+name = "musl"
+version = "1.2.5"
+targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]
+licence = "MIT"
+source = "https://musl.libc.org/"
+archive = "https://musl.libc.org/releases/musl-1.2.5.tar.gz"
+mirror = "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/musl/1.2.5-1/musl_1.2.5.orig.tar.gz"
+library = "self-contained/libc.a"
+why = "the C library, linked statically (Rust's build, with its patch for CVE-2025-26519)."
+texts = ["musl"]
+linked = [
+    "self-contained/crt1.o",
+    "self-contained/rcrt1.o",
+    "self-contained/crti.o",
+    "self-contained/crtn.o",
+    "self-contained/libc.a",
+]
+
+[[component]]
+name = "LLVM's libunwind and compiler-rt's start files"
+targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]
+licence = "Apache-2.0 WITH LLVM-exception"
+source = "https://github.com/rust-lang/llvm-project"
+why = """the stack's unwinding, linked statically (Rust's build). The exception makes the licence \
+compatible with GPL version 2."""
+texts = ["llvm-libunwind"]
+linked = [
+    "self-contained/crtbegin.o",
+    "self-contained/crtbeginS.o",
+    "self-contained/crtend.o",
+    "self-contained/crtendS.o",
+    "self-contained/libunwind.a",
+]
+
+[[component]]
+name = "MinGW-w64's runtime"
+version = "11.0.1"
+probe = "x86_64-w64-mingw32-gcc"
+targets = ["x86_64-pc-windows-gnu"]
+licence = "ZPL-2.1"
+source = "https://www.mingw-w64.org/"
+archive = "https://sourceforge.net/projects/mingw-w64/files/mingw-w64/mingw-w64-release/mingw-w64-v11.0.1.tar.bz2"
+mirror = "https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/mingw-w64/11.0.1-3build1/mingw-w64_11.0.1.orig.tar.bz2"
+why = """the program's start and parts of the C library, linked statically: files under the ZPL 2.1 \
+or in the public domain. The Free Software Foundation lists the ZPL 2.1 as compatible with the GPL."""
+texts = ["mingw-w64"]
+# The second line: the client's (SDL's), libraries that only name what Windows' DLLs hold, and
+# libuuid's identifiers.
+linked = [
+    "crt2.o", "libkernel32.a", "libmingw32.a", "libmingwex.a", "libmsvcrt.a",
+    "libadvapi32.a", "libgdi32.a", "libimm32.a", "libntdll.a", "libole32.a", "libsetupapi.a",
+    "libshell32.a", "libuser32.a", "libuuid.a", "libversion.a", "libwinmm.a", "libws2_32.a",
+]
+
+[[component]]
+name = "GCC's runtime library (libgcc)"
+targets = ["x86_64-pc-windows-gnu"]
+licence = "GPL-3.0-or-later WITH GCC-exception-3.1"
+source = "https://gcc.gnu.org/"
+# SOURCE.txt's words where the release's source archive does not hold it.
+apart = ", which the release's source archive leaves out, as its exception asks for no source"
+why = """the stack's unwinding and the start files crtbegin.o and crtend.o, linked statically. The \
+exception allows a program that contains them to be passed on under the program's own licence, here \
+the GPL version 2 or later."""
+texts = ["gcc-exception"]
+linked = ["crtbegin.o", "crtend.o", "libgcc.a", "libgcc_eh.a"]
+
+# The client's Linux program: the C library is the system's, but for these files of the build image
+# (packaging/client/Containerfile: glibc 2.31, GCC 9).
+[[component]]
+name = "glibc's start files"
+version = "2.31"
+targets = ["x86_64-unknown-linux-gnu"]
+licence = "LGPL-2.1-or-later WITH the exception below"
+source = "https://www.gnu.org/software/libc/"
+apart = ", which the release's source archive leaves out, as their exception asks for nothing"
+why = """the program's start (Scrt1.o, crti.o, crtn.o) and libc_nonshared.a, linked statically; the C \
+library itself is the system's. The exception lets a program that contains them be passed on without \
+any restriction from them."""
+texts = ["glibc"]
+linked = ["Scrt1.o", "crti.o", "crtn.o", "libc_nonshared.a"]
+
+[[component]]
+name = "GCC's start files"
+targets = ["x86_64-unknown-linux-gnu"]
+licence = "GPL-3.0-or-later WITH GCC-exception-3.1"
+source = "https://gcc.gnu.org/"
+apart = ", which the release's source archive leaves out, as its exception asks for no source"
+why = """crtbeginS.o and crtendS.o, linked statically; libgcc itself is the system's. The exception \
+allows a program that contains them to be passed on under the program's own licence, here the GPL \
+version 2 or later."""
+texts = ["gcc-exception"]
+linked = ["crtbeginS.o", "crtendS.o"]
+
+# --- The reviewed texts -------------------------------------------------------------------------
+# `of` names it in the notices, `from` says where it was read; `sha256` is the file's here.
+
+[text.graviola]
+file = "licences/graviola-isc.txt"
+of = "graviola, the ISC part of its repository's LICENSE"
+from = "https://github.com/ctz/graviola/blob/7763d0cc617d6f5f66c3bc0fe9b3d8581d781b6a/LICENSE (0.4.1's commit; the same file at 0.4.2's, 5fc8768, and rustls-graviola 0.4.0's, a942c25)"
+sha256 = "038e29d948111853d26f65fdbb436170bfeba2e4c03003c360c491e19e4bede8"
+
+[text.s2n-bignum]
+file = "licences/s2n-bignum-isc.txt"
+of = "s2n-bignum (graviola's assembly), the ISC part of its LICENSE"
+from = "https://github.com/awslabs/s2n-bignum/blob/662afc22c16f59e8c75d58b126958dc07be496a3/LICENSE"
+sha256 = "521866e2216954bc5395af1de0adfc9e760d13bb51bd94a2df5d336e59ccb3c5"
+
+[text.rust-compiler-builtins]
+file = "licences/rust-compiler-builtins.txt"
+of = "Rust 1.97.0, library/compiler-builtins/LICENSE.txt"
+from = "https://github.com/rust-lang/rust/blob/1.97.0/library/compiler-builtins/LICENSE.txt"
+sha256 = "ab6eec6caf0fa5775e411c7a8bc6a45c4ef2956b0980b157ab74fc5cd62a928b"
+
+[text.rust-libm]
+file = "licences/rust-libm.txt"
+of = "Rust 1.97.0, library/compiler-builtins/libm/LICENSE.txt"
+from = "https://github.com/rust-lang/rust/blob/1.97.0/library/compiler-builtins/libm/LICENSE.txt"
+sha256 = "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7"
+
+[text.musl]
+file = "licences/musl-1.2.5.txt"
+of = "musl 1.2.5, COPYRIGHT"
+from = "https://musl.libc.org/releases/musl-1.2.5.tar.gz (sha256 a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4, read in Ubuntu's musl_1.2.5.orig.tar.gz)"
+sha256 = "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+
+[text.llvm-libunwind]
+file = "licences/llvm-libunwind.txt"
+of = "LLVM's libunwind, LICENSE.TXT"
+from = "https://github.com/rust-lang/llvm-project/blob/7738295178045041669876bf32b0543ec8319a5c/libunwind/LICENSE.TXT (Rust 1.97.0's LLVM; compiler-rt's differs in its name and a year)"
+sha256 = "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d"
+
+[text.mingw-w64]
+file = "licences/mingw-w64-runtime.txt"
+of = "MinGW-w64 11.0.1, COPYING.MinGW-w64-runtime.txt"
+from = "https://sourceforge.net/projects/mingw-w64/ v11.0.1 (Ubuntu's mingw-w64_11.0.1.orig.tar.bz2, sha256 3f66bce069ee8bed7439a1a13da7cb91a5e67ea6170f21317ac7f5794625ee10)"
+sha256 = "e9b2dc02451ea29092a1f25fa0f3c07207ed421f1807dffb0c4e6dce69dee7bd"
+
+[text.sdl3-parts]
+file = "licences/sdl3-parts.txt"
+of = "SDL 3.4.18, the notices of its files by others"
+from = "sdl3-src 3.4.18, the named files' first comments (stb_image's last), and their headers' lines"
+sha256 = "fe68189d211362cce144e610cb94e89a5e04bf9410ca42105a2322d45cc41386"
+
+[text.glibc]
+file = "licences/glibc-start-files.txt"
+of = "glibc 2.31, csu/elf-init.c's notice (the other start files' and libc_nonshared.a's say the same)"
+from = "Ubuntu's glibc_2.31.orig.tar.xz (sha256 2b22c7b04a36747d6c74796a73193a6f8856bfd1efc551b5db96baefa053fe5e)"
+sha256 = "97d2032614c85bd3872b2da5054c8b6ebb2c969d9da3b24cc3773e9056527583"
+
+[text."apache-2.0"]
+file = "licences/apache-2.0.txt"
+of = "Apache License, version 2.0"
+from = "the toolchain's share/doc/rust/licenses/Apache-2.0.txt (Rust 1.97.0)"
+sha256 = "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+
+[text.gcc-exception]
+file = "licences/gcc-exception-3.1.txt"
+of = "GCC Runtime Library Exception, version 3.1"
+from = "the toolchain's share/doc/rust/licenses/GCC-exception-3.1.txt (Rust 1.97.0)"
+sha256 = "a3966c9410ef94a1efbfa9ec04e9c1994026a70623fbf0885ce36737bfba3b54"

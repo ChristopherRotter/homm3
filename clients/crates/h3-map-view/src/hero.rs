@@ -879,6 +879,15 @@ pub fn listed(view: &GameObservation, place: usize) -> Option<u16> {
     kingdom(view).get(place).map(|(h, _)| h.id)
 }
 
+/// The id of the viewer's hero of the record's index `index`, its type, in the kingdom's list of
+/// `view` (E24 M8 T9, R4-6: `crate::reach::HeroAsked::id`), none where it holds none.
+#[must_use]
+pub fn of_type(view: &GameObservation, index: u8) -> Option<u16> {
+    let heroes = kingdom(view);
+    let hero = (heroes.iter()).find(|(_, info)| info.hero_type == u16::from(index));
+    hero.map(|(h, _)| h.id)
+}
+
 /// The viewer's heroes on the map in the kingdom list's order (the view's `hero_list`, a hero it
 /// lacks after, then by type and place, as `engine::panels`' list).
 fn kingdom(view: &GameObservation) -> Vec<(&MapHero, &HeroInfo)> {

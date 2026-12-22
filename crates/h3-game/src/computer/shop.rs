@@ -313,8 +313,9 @@ fn market(buyer: Buyer<'_>, visit: &MarketVisit) -> MarketAnswer {
 /// `ai_black_market_visit` 0x5243F0; CPU-ANS-009): none at another market or with the hero's
 /// backpack full; else of its unsold entries, at the window's count (the market kind's, the
 /// original's 5), the best net above 0 whose price the treasury covers, the first on ties
-/// (`super::visit::chosen`: the window's trader's prices, a map market's the human's, the
-/// original's choice of resource), and the
+/// (`super::visit::chosen`: the window's trader's prices, since E12 T41 the original computer's
+/// own for a computer's seat, ADV-MKT-007, `ADV-QUIRK-92`; the original's choice of resource), and
+/// the
 /// resource it pays in. A part that completes a combination is not assembled (`AI-STUB-37`).
 fn black_market(buyer: Buyer<'_>, visit: &MarketVisit) -> Option<(u8, ResourceId)> {
     let Buyer {

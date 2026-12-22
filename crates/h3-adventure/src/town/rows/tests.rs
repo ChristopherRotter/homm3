@@ -16,7 +16,7 @@ use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_kernel::hash::hash_of;
 
 use super::{TownHeroError, TownHeroMove, absorb};
-use crate::army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot};
+use crate::army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, Beside};
 use crate::command::{
     AdventureEvent, AdventureEventKind, BattleStart, Defender, HireTarget, OwnHeroes, Viewers,
 };
@@ -676,31 +676,34 @@ fn the_town_s_bars_follow_the_one_owner_rule() {
         to: hero(VISITOR, 1),
         count: 2,
     };
-    copy.manage_army(part, RED, &split, None).unwrap();
+    copy.manage_army(part, RED, &split, Beside::Nothing)
+        .unwrap();
     assert_eq!(copy.town_garrison(0), Some(&[stack(0, PIKEMAN, 4)][..]));
     let back = ArmyCommand::Move {
         from: hero(VISITOR, 1),
         to: garrison(0),
     };
-    copy.manage_army(part, RED, &back, None).unwrap();
+    copy.manage_army(part, RED, &back, Beside::Nothing).unwrap();
     let out = ArmyCommand::Move {
         from: garrison(0),
         to: hero(VISITOR, 3),
     };
-    copy.manage_army(part, RED, &out, None).unwrap();
+    copy.manage_army(part, RED, &out, Beside::Nothing).unwrap();
     assert_eq!(copy.town_garrison(0), Some(&[][..]));
     assert_eq!(
-        copy.split_range(part, RED, (hero(VISITOR, 3), garrison(2)), None),
+        copy.split_range(part, RED, (hero(VISITOR, 3), garrison(2)), Beside::Nothing),
         Some(1..=5)
     );
     // Blue's commands on red's town's garrison are refused, nothing changed.
     let dismiss = ArmyCommand::Dismiss { at: garrison(0) };
     assert_eq!(
-        state.clone().manage_army(part, BLUE, &dismiss, None),
+        state
+            .clone()
+            .manage_army(part, BLUE, &dismiss, Beside::Nothing),
         Err(ArmyCommandError::Garrison(TOWN))
     );
     assert_eq!(
-        state.army_commands(part, RED, (ArmyRef::Garrison(TOWN), None), None),
+        state.army_commands(part, RED, (ArmyRef::Garrison(TOWN), None), Beside::Nothing),
         [1, 2, 3, 4, 5, 6]
             .map(|slot| ArmyCommand::Move {
                 from: garrison(0),
@@ -714,14 +717,16 @@ fn the_town_s_bars_follow_the_one_owner_rule() {
     // hero keeps its last stack, its formation and flag are its own.
     row(&rules, &mut state, RED, (TOWN, TownHeroMove::Enter)).unwrap();
     assert_eq!(
-        state.clone().manage_army(part, RED, &dismiss, None),
+        state
+            .clone()
+            .manage_army(part, RED, &dismiss, Beside::Nothing),
         Err(ArmyCommandError::Garrison(TOWN))
     );
     let last = ArmyCommand::Dismiss {
         at: hero(VISITOR, 0),
     };
     let mut copy = state.clone();
-    copy.manage_army(part, RED, &last, None).unwrap();
+    copy.manage_army(part, RED, &last, Beside::Nothing).unwrap();
     assert_eq!(copy.town_hero(TOWN).unwrap().army, [stack(1, PIKEMAN, 6)]);
     assert_eq!(
         copy.clone().manage_army(
@@ -730,7 +735,7 @@ fn the_town_s_bars_follow_the_one_owner_rule() {
             &ArmyCommand::Dismiss {
                 at: hero(VISITOR, 1)
             },
-            None
+            Beside::Nothing
         ),
         Err(ArmyCommandError::LastStack)
     );
@@ -743,7 +748,9 @@ fn the_town_s_bars_follow_the_one_owner_rule() {
         Err(ArmyCommandError::NotYourHero(VISITOR))
     );
     assert_eq!(
-        state.clone().manage_army(part, BLUE, &last, None),
+        state
+            .clone()
+            .manage_army(part, BLUE, &last, Beside::Nothing),
         Err(ArmyCommandError::NotYourHero(VISITOR))
     );
 }
