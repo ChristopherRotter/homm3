@@ -15,9 +15,8 @@
 //!   with the army the guild left, Split disabled) and the procedure's end 0x5D4217: no
 //!   `town_screen_refresh`, no hover of its own (a close by the mouse's button hovers where it moved,
 //!   as the University's), the steps overdue at once. The refusal's box's close the same click's end.
-//! - **On another player's turn** the guild's window laid out read-only (the host's, MCL-Q103 (a));
-//!   the merchants' click nothing: the engine tells their stock inside its decision alone
-//!   (`MCL-STUB-209`, MCL-Q315).
+//! - **On another player's turn** the guild's and the merchants' windows laid out read-only (the
+//!   host's, MCL-Q103 (a), MCL-Q315 (a): no turn test in the original).
 
 use alloc::string::String;
 
@@ -61,22 +60,16 @@ impl Screen<'_> {
         let page = page(self.opening.town.facts.faction, building)?;
         let opens = match page {
             Page::Resources => !self.market_nothing(building),
-            _ => self.served() && !self.market_nothing(building),
+            _ => self.served(),
         };
         opens.then_some(page)
     }
 
     /// Whether a left click on `building`, a market's, does nothing: the Marketplace of an ally's
-    /// town or on another player's turn (0x5D387F, 0x5D3896); the Artifact Merchants on another
-    /// player's turn with a visitor (their stock is not told).
+    /// town or on another player's turn (0x5D387F, 0x5D3896).
     pub(super) fn market_nothing(&self, building: u8) -> bool {
-        match page(self.opening.town.facts.faction, building) {
-            Some(Page::Resources) => self.waiting || self.opening.town.facts.ally,
-            // stub: MCL-STUB-209 (the merchants' window on another player's turn: the stock is in
-            // no view)
-            Some(Page::Buy) => self.waiting && self.served(),
-            _ => false,
-        }
+        let page = page(self.opening.town.facts.faction, building);
+        page == Some(Page::Resources) && (self.waiting || self.opening.town.facts.ally)
     }
 
     /// The OK box a left click on the Artifact Merchants or the Freelancer's Guild (`building`)

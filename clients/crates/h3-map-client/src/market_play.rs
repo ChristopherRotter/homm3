@@ -55,7 +55,7 @@ use h3_map_view::market::{self, After, Answer, Held, Open, Sale};
 use h3_map_view::scene::{Draw, Scene};
 use h3_map_view::tables::ViewArt;
 use h3_protocol::wire::game::{
-    Answer as WireAnswer, GameCommand, GameManifest, GameObservation, MarketAnswer,
+    Answer as WireAnswer, GameCommand, GameManifest, GameObservation, MarketAnswer, Merchants,
 };
 use h3_render::Bugs;
 use h3_render::screen::Screen;
@@ -89,7 +89,7 @@ pub(crate) struct Fixed<'a> {
 
 /// Where the window opens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Place {
+pub(crate) enum Place<'m> {
     /// Over the map: the engine's market on its first screen.
     Map,
     /// Over the screen of a town of the faction (the original's code) in its player's turn (E24 M7
@@ -111,6 +111,9 @@ pub(crate) enum Place {
         town: u16,
         /// Its visitor.
         hero: u16,
+        /// Its Artifact Merchants as the engine told them (MCL-Q315 (a), design-m7 §7.88); none:
+        /// the Freelancer's Guild's window.
+        merchants: Option<&'m Merchants>,
     },
 }
 
@@ -189,7 +192,11 @@ impl<'a> Market<'a> {
     /// # Errors
     /// No view, no market the client draws in it (at a town none on the screen asked, or no hero's
     /// facts on another player's turn), or an asset that does not decode.
-    pub(crate) fn open_on(s: &dyn Session, fixed: Fixed<'a>, place: Place) -> Result<Self, String> {
+    pub(crate) fn open_on(
+        s: &dyn Session,
+        fixed: Fixed<'a>,
+        place: Place<'_>,
+    ) -> Result<Self, String> {
         let view = view(s)?;
         let numbers = |handle: u16| original(&fixed, handle);
         let sale = Sale {
@@ -207,7 +214,8 @@ impl<'a> Market<'a> {
                 faction,
                 town,
                 hero,
-            } => market::waiting(&view, s.rules(), (town, hero))
+                merchants,
+            } => market::waiting(&view, s.rules(), (town, hero), merchants)
                 .map(|w| market::open_waiting(texts, (&view, &w), laid, (first, faction))),
         }
         .ok_or_else(|| format!("no market drawn in the view: {:?}", view.decision))?;

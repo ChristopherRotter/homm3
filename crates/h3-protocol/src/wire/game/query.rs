@@ -7,7 +7,8 @@
 //! MCL-Q88) a hero's route to a tile past today's reach (`h3_game::legal_route`, [`Route`]) and
 //! since v125 (E09 T81b1) the player's puzzle map (`h3_game::puzzle`, [`Puzzle`]), since v139
 //! (E09 T90a) a town screen's facts (`h3_game::town_screen`, [`TownScreen`]; since v158, E24 M7
-//! R6, its bars' stacks' upgrades, [`UpgradeOffer`]), since v144 (E12
+//! R6, its bars' stacks' upgrades, [`UpgradeOffer`]; since v159, MCL-Q315, its Artifact Merchants,
+//! [`Merchants`]), since v144 (E12
 //! T31) what Visions shows of a wandering monster by a hero (`h3_game::monster_glance`,
 //! [`MonsterGlance`]), since v145 (E24 M6 T5f2) a cast's targets
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
@@ -27,7 +28,10 @@ use alloc::vec::Vec;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Amount, CastReject, Pos, TemplatePicture, ThievesGuild, TilePicture, TownArmy};
+use super::{
+    Amount, ArtifactSale, CastReject, Pos, StockEntry, TemplatePicture, ThievesGuild, TilePicture,
+    TownArmy,
+};
 use crate::wire::{Query, Target, WireU64};
 
 /// A question about the whole game for the seat's player (E16 M5 T11, v50).
@@ -622,6 +626,24 @@ pub struct TownScreen {
     /// order, a specialist's target before the town's; exactly those `TownCommand::Upgrade` takes
     /// in the player's turn.
     pub upgrades: Vec<UpgradeOffer>,
+    /// The town's Artifact Merchants as the player's market window shows them (v159, MCL-Q315 (a);
+    /// TWN-MKT-004, `h3_game::MerchantsView`), on any turn: none without the player's visitor there
+    /// or without the merchants standing.
+    pub merchants: Option<Merchants>,
+}
+
+/// A town's Artifact Merchants for the player's hero there (`h3_game::MerchantsView`; MCL-Q315
+/// (a), v159): the merchants' part of the [`MarketWindow`](super::MarketWindow) its
+/// `TownCommand::Market` opens in its turn, so that a client shows them on another player's.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Merchants {
+    /// The window's hero.
+    pub hero: u16,
+    /// The stock, each entry's artifact (none once bought) and price per resource.
+    pub stock: Vec<StockEntry>,
+    /// Each place of the hero's that sells, its artifact and price per resource.
+    pub artifact_sales: Vec<ArtifactSale>,
 }
 
 /// An upgrade of a stack of a town's bars (`h3_game::UpgradeOffer`; E24 M7 R6, v158): what

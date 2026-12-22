@@ -9,6 +9,12 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub2`, E24 M7, `map-client/e24-m7-merchants`, `cross-lane`, MCL-Q315
+  answered (a) by the user; **built in your paths, for your review, nothing to do**): the Artifact
+  Merchants' stock told on any turn with the town screen's facts (`town/market.rs`: `visit_at`, the
+  command's tests shared with the new `merchants`; `TownScreenView::merchants`; TWN-VEW-008's
+  entry; design-m7 §7.88). No rule, refusal, state or hash changed.
+
 - 2026-12-22 (the adventure lane, E12 T41, `adventure/e12-t41`, `cross-lane`): (1) informational:
   `town::market::trader` is asked by a Black Market's window too (ADV-MKT-007, `ADV-QUIRK-92`); your
   TWN-MKT-006's last lines say so now. (2) **For you to weigh** (TWN-SIE-001's *agent's call*, a

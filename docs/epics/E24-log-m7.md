@@ -1809,3 +1809,14 @@ built whole (design §7.85, §7.86); protocol **v158**.
   tests of `h3-towns`, `h3-game`, `h3-protocol`, `h3-map`, `h3-map-view` and `h3-map-client`,
   clippy over both workspaces and the light gates again; the replays, the play games, `h3-server`'s
   and `h3-sim`'s tests and the scoped verify not run again.
+
+### M7, MCL-Q315 — the Artifact Merchants' stock told on any turn, their window read-only on another's (2026-12-22)
+
+On `map-client/e24-m7-merchants` (one worker, from `map-client/e24-m7-t6e`; `cross-lane` with the
+user's answer (a)). Design §7.88; protocol **v159**; `MCL-STUB-209` lifted.
+
+- **Built:** `h3-game`'s `town/market.rs` (`visit_at`, `merchants`, `MerchantsView`),
+  `TownScreenView::merchants`; `wire::game::Merchants`; `h3_map_view::market::waiting` with the told
+  merchants, the model's merchants' click without the turn's test, `market_play::Place::Waiting`'s
+  `merchants`.
+- **Checked:** @@CHECKED@@

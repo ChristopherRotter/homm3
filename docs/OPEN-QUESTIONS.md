@@ -1334,20 +1334,6 @@ profile, the original's for the comparisons (`h3_render::Bugs`), as MCL-Q217 (b)
 (b)**: the button is the engine's own screen (its window offers the purchase there) and the
 player's click saved; **(a) built** meanwhile. Blocks nothing.
 
-#### MCL-Q315 — The Artifact Merchants on another player's turn: the stock is in no view (E24 M7 T6e3, a fact)
-
-The original opens a town's merchants on another player's turn (design-m8 §8.25: no test of the
-turn), and MCL-Q103 (a) lets such a window open read-only. The engine tells the merchants' stock
-only inside the open `Decision::Market`, which a player has in its own turn alone, so the client
-has nothing true to show then (the Freelancer's Guild's window needs nothing hidden and is built
-read-only from the view). Options: (a) `GameQuery::TownScreen`'s answer tells the stock of an own
-(or visited) town whose merchants stand with a visitor there, on any turn (the town lane's,
-protocol +1, `cross-lane`; the prices by the engine's own rates on it), then the window opens
-read-only as the guild's; (b) the click does nothing, as built (`MCL-STUB-209`); (c) the window
-opens on screen 3 (the hero's artifacts, all in the view) without the purchase's. **Recommended
-(a)**: what the original shows, and no player learns more than at its own turn; **(b) built**
-meanwhile. Blocks nothing.
-
 #### MCL-Q320 — The town list keeps the town a Castle Gate left (E24 M7 T6e4, a reading and a recording)
 
 `town_castle_gate` 0x5D8480 changes the screen's town without writing the list's place

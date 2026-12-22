@@ -18,6 +18,12 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub2`, E24 M7, `map-client/e24-m7-merchants`, `cross-lane`, MCL-Q315 (a);
+  **changed in your crate, for your review; nothing to build**): **protocol v159**,
+  `TownScreen::merchants` (`wire::game::Merchants`: the hero, the stock with its prices, the hero's
+  artifacts' sales), told on any turn to the player whose market window would show them in its own
+  (design-m7 §7.88). No new message, refusal or event; the record's format unchanged.
+
 - 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
   consent; **changed in your crate, for your review; nothing to build**): **protocol v158**
   (design-m7 §7.85, §7.86). `h3-protocol`: `TownScreen::upgrades` (`wire::game::UpgradeOffer`: the
