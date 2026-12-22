@@ -30,9 +30,12 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
   - **Two tests, from the batch's merges with your T37 to T45** (2026-12-22): `h3-map`'s `tests/play.rs`
     reads the points of a hero that a battle decided in its command may have ended as 0; `h3-game`'s
     `tests/battles.rs` tests that a computer's split army stands loose (CPU-ANS-012, GAM-BAT-001).
-  - **Coming** (T7d13, AI-Q102, with the user's consent): `SearchAsks::teleporter_closed` and its line in
-    `Search::teleport`, none by default, so that a computer's search leaves out a gate its hero came
-    back through. A note of its own when it is merged.
+  - **The search** (T7d13, AI-Q102; the user's consent of 2026-12-22 for this change alone):
+    `SearchAsks::teleporter_closed(pos)`, no by default, asked in `Search::teleport` before the entrance's
+    guard: a teleporter its caller closed leads nowhere, on the path and from the start's own tile
+    (CPU-PTH-006). Only the computer's planning answers it (CPU-PLN-012). Every other search is as
+    before, the seven `reach-*` workloads equal to the instruction. A new passage through a teleporter
+    in the search has to ask it too.
 
 - 2026-12-22 (the ai lane, E31 T7c2, T7c3, T7d1 and T7d3 to T7d8, `cross-lane`: the fight factors,
   the quick battle with its fix and the split with the user's consent, AI-Q96; the world's guesses
