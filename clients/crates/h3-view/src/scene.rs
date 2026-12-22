@@ -592,6 +592,8 @@ pub struct Panels {
     /// Auto Combat's button shows selected while it is on over a human's turn it does not play
     /// (E17 M6 T4b1, CLT-Q45 (1): the client's profile, [`Panels::with_auto`]).
     auto_shown_on: bool,
+    /// The side a human plays elsewhere ([`Panels::with_away`]).
+    away: Option<Side>,
 }
 
 impl Panels {
@@ -622,7 +624,17 @@ impl Panels {
             auto: (Auto::default(), Vec::new()),
             auto_off: false,
             auto_shown_on: false,
+            away: None,
         }
+    }
+
+    /// The panel of a battle against a human who plays the side `away` elsewhere (E24 M8 T10,
+    /// MCL-Q178 (b): a server's seat's opponent; none: nobody does): on that side's turns the
+    /// options and Auto Combat's switch stay enabled, the button selected while it is on
+    /// ([`Autoplay::away`]). Given before [`Panels::with_auto`].
+    #[must_use]
+    pub fn with_away(self, away: Option<Side>) -> Self {
+        Self { away, ..self }
     }
 
     /// The panel with each turn's acting side (`+0x132C0`) as the timeline followed it (E17 M5
@@ -660,7 +672,13 @@ impl Panels {
             let last = selected[k];
             let human = c.is_some_and(|s| snapshot.sides[usize::from(s == Side::Defender)].human);
             let on = shown_on && auto.on(k, u32::MAX);
-            selected.push(if human { auto.played(k) || on } else { last });
+            selected.push(if human {
+                auto.played(k) || on
+            } else if c.is_some() && *c == self.away {
+                on
+            } else {
+                last
+            });
         }
         Self {
             auto: (auto, selected),
@@ -840,6 +858,7 @@ impl Panels {
             off: self.auto_off,
             on: self.auto_shown_on && auto.on(k, t),
             switched: auto.switched(k, t),
+            away: self.away.is_some() && self.controllers.get(k).copied().flatten() == self.away,
         };
         (now, kept, autoplay)
     }

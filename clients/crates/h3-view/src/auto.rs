@@ -14,7 +14,10 @@
 //! whether the stack plays itself or not. E17 M6 T5b2b (design §12.20, CLT-Q61: copied): such a
 //! cast is an action of its own, dispatched at the loop's next pass (0x474477), which reads the
 //! input queue again: a key or a button pressed during the computer's cast on a turn Auto Combat
-//! plays stops it at the cast's end, the stack's action the human's ([`Auto::casting`]).
+//! plays stops it at the cast's end, the stack's action the human's ([`Auto::casting`]). E24 M8
+//! T10 (MCL-Q178 (b), an exception for convenience; design-m8 §8.58): on a turn a human plays
+//! elsewhere (a server's seat's opponent) the switch works too, and a key or a button turns it off
+//! at once ([`Auto::against`]).
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -245,6 +248,22 @@ impl Auto {
         itself: &[Option<u32>],
         casts: &[Option<Cast>],
     ) -> Self {
+        Self::against(inputs, starts, (itself, &[]), casts)
+    }
+
+    /// [`Auto::casting`] over a battle against a human who plays elsewhere (E24 M8 T10, MCL-Q178
+    /// (b), the client's own: the original disables Auto Combat in every battle of two humans,
+    /// 0x46BB40, 0x478670): `away` says which turns are that human's (none past its end). Auto
+    /// Combat plays nothing of such a turn, whatever `itself` says; its switch toggles the flag
+    /// there as on a human's turn here, a stop turns it off at once and one waiting from the turn
+    /// before is read as it starts: off, one's next stack is one's own.
+    #[must_use]
+    pub fn against(
+        inputs: &[Input],
+        starts: &[u32],
+        (itself, away): (&[Option<u32>], &[bool]),
+        casts: &[Option<Cast>],
+    ) -> Self {
         let mut turns = Vec::with_capacity(starts.len());
         let (mut on, mut stopped) = (false, false);
         let mut inputs = inputs
@@ -256,10 +275,11 @@ impl Auto {
             })
             .peekable();
         for (k, &start) in starts.iter().enumerate() {
-            let itself = itself.get(k).copied().unwrap_or(Some(0));
+            let away = away.get(k).copied().unwrap_or(false);
+            let itself = (itself.get(k).copied().unwrap_or(Some(0))).filter(|_| !away);
             let plays_at = |t: u32| itself.is_some_and(|from| from <= t);
             // 0x474251: the press found as a turn it plays starts stops it.
-            if on && plays_at(start) {
+            if on && (away || plays_at(start)) {
                 on &= !stopped;
             }
             stopped = false;
@@ -285,6 +305,13 @@ impl Auto {
                         on = !on;
                         turn.switches.push(at);
                         from = (on && plays_at(at)).then_some(at);
+                    }
+                    // Another human's turn: off at once (MCL-Q178 (b)).
+                    Err(at) if away => {
+                        if on {
+                            on = false;
+                            turn.switches.push(at);
+                        }
                     }
                     // The computer's cast it played: read at its end (CLT-Q61).
                     Err(at) => match (from, cast) {

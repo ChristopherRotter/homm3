@@ -170,23 +170,32 @@ fn a_battle_without_a_limit_holds_the_turn_and_both_talk_in_its_chat() {
     let mut red_talk = Talk::new(&red, show, (&kept, 9_000), 10_000);
     let mut blue_talk = Talk::new(&defender, show, (&[], 9_000), 10_000);
     // Each chat's first pass gives its lines; then only what changes.
-    let first = red_talk.pass(&mut red, (&mut red_seat, 10_000), Vec::new());
+    let open = || (Vec::new(), false);
+    let first = red_talk.pass(&mut red, (&mut red_seat, 10_000), open());
     assert_eq!(first.unwrap().chat, Some(vec!["Blue: come".to_owned()]));
-    let first = blue_talk.pass(&mut defender, (&mut blue_seat, 10_000), Vec::new());
+    let first = blue_talk.pass(&mut defender, (&mut blue_seat, 10_000), open());
     assert_eq!(first.unwrap().chat, Some(Vec::new()));
     let typed = vec![Sent {
         to: None,
         text: "hello".to_owned(),
     }];
     let said = red_talk
-        .pass(&mut red, (&mut red_seat, 11_000), typed)
+        .pass(&mut red, (&mut red_seat, 11_000), (typed, false))
         .unwrap();
     let both = ["Blue: come", "Red: hello"].map(str::to_owned).to_vec();
     assert_eq!(said.chat, Some(both));
     assert_eq!(said.notes, ["a line in the chat: Red: hello"]);
+    // Behind a dialog over Blue's battle the line waits, as the original's; once it closed it shows.
+    for _ in 0..40 {
+        let covered = (Vec::new(), true);
+        let served = blue_talk.pass(&mut defender, (&mut blue_seat, 11_000), covered);
+        let served = served.unwrap();
+        assert!(served.chat.is_none() && served.sounds.is_empty() && served.notes.is_empty());
+        std::thread::sleep(Duration::from_millis(5));
+    }
     let mut heard = None;
     for _ in 0..1_000 {
-        let served = blue_talk.pass(&mut defender, (&mut blue_seat, 11_000), Vec::new());
+        let served = blue_talk.pass(&mut defender, (&mut blue_seat, 11_000), open());
         heard = served.unwrap().chat;
         if heard.is_some() {
             break;

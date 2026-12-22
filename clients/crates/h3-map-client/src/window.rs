@@ -5344,7 +5344,7 @@ pub(crate) fn reported(
                     host_ms(win),
                 ));
                 let mut serve =
-                    |seat: &mut GameSeat, now: u64, sent| chat.pass(s, (seat, now), sent);
+                    |seat: &mut GameSeat, now: u64, typed| chat.pass(s, (seat, now), typed);
                 // The frames shown since its load began, and the latest of them (M5's follow-up,
                 // design §5.56: no freeze for loading content).
                 if let Some(from) = load_began.take() {
