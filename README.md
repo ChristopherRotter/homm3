@@ -40,7 +40,7 @@ Licensed **GPL-2.0-or-later** ([LICENSE](LICENSE), [ADR-0009](docs/adr/0009-lice
 ## Status
 
 The project is developed incrementally, in parallel work lanes ([docs/BACKLOG.md](docs/BACKLOG.md)
-has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-12-21.
+has every epic in order, each lane's state is in `docs/lanes/<lane>/HANDOFF.md`). As of 2026-12-22.
 
 Progress is the share of an epic's refined increments (**I**) or milestones (**M**) that are closed;
 epics whose later increments are still sketches grow as those get refined, so their bar can step back.
@@ -73,10 +73,10 @@ epics whose later increments are still sketches grow as those get refined, so th
 | [E12](docs/epics/E12-map-objects.md) | The map objects' long tail: quests, information objects, the Sign, the Sanctuary, everything left on the map | adventure | `████████░░` 3/4 I | I1 closed (the import's class rule: every class typed, scenery or refused; the Sign and the Sanctuary; batch MOB-1 played; the host's take-over); I2 closed (the quests: the Seer's Huts and Quest Guards of the shipped and generated maps, their nine missions, rewards, deadlines, defeat records, quest log and the computer's values); I3 closed (T35: the information objects and the four spells: the Eye, the Hut and the Cover of Darkness typed and visited, Visions' reach and the monster query, the hero quick view and Disguise, View Earth's and View Air's world view); I4 (the computer's map rules and the close) next |
 | [E13](docs/epics/E13-adventure-ai.md) | Adventure AI (hierarchical): macro-actions over a deterministic executor | ai | `░░░░░░░░░░` planned | refined in shape; after E31 (E10 done) |
 | [E29](docs/epics/E29-hd-mod.md) | The HD mod's content: HD's layouts, interface extras and fix toggles, plain HD the reference | client, map-client | `░░░░░░░░░░` planned | refined (M1: the survey and the harness under HD; M2–M4 sketched); after E27 and E24 |
-| [E28](docs/epics/E28-ranked-play.md) | Ranked play in the native client: login, ladders, matches, server browser | client | `░░░░░░░░░░` 0/4 M | refined 2026-12-21 (M1: the account and the ladders in the window; M2–M4 sketched) |
+| [E28](docs/epics/E28-ranked-play.md) | Ranked play in the native client: login, ladders, matches, server browser | client | `░░░░░░░░░░` 0/4 M | refined 2026-12-21 (M1: the account and the ladders in the window, its T1 done with E22; M2–M4 sketched) |
 | [E32](docs/epics/E32-graphics-options.md) | Graphics options: per effect the original's look or a modern one (shadows, colour depth, text) | client, map-client | `░░░░░░░░░░` 0/6 M | refined 2026-12-21 (M1: the modern shadow in battle; M2–M6 sketched) |
 | [E21](docs/epics/E21-web-portal.md) | Web portal: a server's ladders, games and replays on the web, then ranked matches and the operator's page | web | `░░░░░░░░░░` 0/3 M | refined 2026-12-21 (M1: the open portal; M2, M3 sketched) |
-| [E22](docs/epics/E22-packaging-hosting.md) | Packaging and hosting: server archives, backup and upgrade, image, releases, later the clients | server, client | `░░░░░░░░░░` 0/4 M | refined 2026-12-21 (M1: a server from an archive; M2–M4 sketched) |
+| [E22](docs/epics/E22-packaging-hosting.md) | Packaging and hosting: server archives, backup and upgrade, image, releases, later the clients | server, client | `░░░░░░░░░░` 0/4 M | built 2026-12-22, no milestone closed: the server's archives, backup and upgrade, the image, the release workflow (M2 and M3), the player's package, all tried on GitHub's machines; M1 and M4 wait for the user's Windows machine; the checkpoints and the first release are open, nothing is published |
 | [E18](docs/epics/E18-extensions.md) | HotA and WoG playable together: the extension shape (ranking, game options, switches, counts) | shared, then the owning lanes | `██████████` done | 2026-12-01 (ADR-0031; the counts' fixes in the lanes' inboxes) |
 | [E35](docs/epics/E35-wog.md) | WoG's content: In the Wake of Gods as a `wog` pack set, its scripts ported natively | wog, then the domain lanes | `█████░░░░░` 1/2 I | I1 closed (the catalogue, the diff, the survey, the oracle ERA 2.304, the ADR draft; the cut, WOG-Q5); I2 (the `wog` pack and the options) refined, 3–14 cut (ERA's layer, the core, the options, the computer player, the clients, the generator, WoG with HotA); E18's shape folded in; I2 started with T2a, the lane's paths and the readers (WOG-Q6), the rest after the base game |
 | [E34](docs/epics/E34-hota.md) | HotA's content: Horn of the Abyss 1.8.1 as its own edition | hota, then the domain lanes | `█████░░░░░` 1/2 M | M1 closed (the reading, the survey, the harness under HotA); M2 (the `hota` pack) refined, M3–M7 sketched; the building after the base game and E18 (HotA and WoG together) |
@@ -128,6 +128,7 @@ the capture harness) read your installation from a copy in `original-data/`
 | `lanes.toml` | which paths each work lane owns ([docs/08-work-process.md](docs/08-work-process.md), "Lanes") |
 | `python/` | `h3env`: the batch environment from Python and the training pipeline |
 | `clients/` | playable clients, a separate workspace outside the core |
+| `packaging/` | the server's archives, image and release, the player's package (E22; nothing published yet) |
 | `packs/`, `fixtures/`, `benches/`, `experiments/` | content packs, golden replays and maps, benchmark baselines, experiment specs and results |
 | `scripts/` | cloud-sandbox setup and verification helpers; `exe.py`, the code-reading tool for `Heroes3.exe` |
 | `docs/` | vision, architecture, ADRs, rule catalog, backlog; [`docs/README.md`](docs/README.md) is the index |
