@@ -511,7 +511,8 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
     to Q117 answered, Q122 to Q131 and Q140 open; `CLT-STUB-6` narrowed.
   - **T8 done** 2026-12-22, drops, leaving seats and the end (the original's §8.49, the cases §8.50): **T8a**
     the session under play, **T8b** leaving, the eliminations and the ends, its step b7 on the server
-    (v157); MCL-Q146 to Q152, Q171, Q172, Q174, Q177.
+    (v157); MCL-Q148 to Q151 answered by the user (2026-12-22, as built); MCL-Q146, Q147,
+    Q152, Q171, Q172, Q174, Q177 open.
   - **T9 in progress**, the closure: seven reviewers and their findings' fixes **done** 2026-12-22
     (§8.51; R4-4 comes with M6's closure). **Left:** the user's reading of the review list (below), the
     hand tests (the kits `m8a` and `m8-net`), M8's archive.
@@ -923,22 +924,22 @@ or an operator meets, the original's, what was chosen (*provisional*), the recom
 22. **[LOOK] A spellcaster waits for its turn** (T8a; §8.50): the aims ask the server for each spell's
     targets, ten a second: about two seconds with twenty spells, each turn. *Recommended:* MCL-Q171
     (b), one message for all targets, with the server lane's next protocol version.
-23. **A lost connection** (T8a, T8b; §8.50; MCL-Q146, Q147, Q150 (a)): the client dials again by itself until the
+23. **A lost connection** (T8a, T8b; §8.50; MCL-Q146, Q147; Q150 (a) answered by the user): the client dials again by itself until the
     server refuses, a line in our words at the loss and the return, commands refused meanwhile; the
     others hear who is away, for how long the seat waits (five minutes) and who is back, at each
     drop (MCL-Q177 (a)). The original ends the program and gives the seat to the computer at once.
 24. **[LOOK] A choice open when a seat comes back to a new view** (T8a; `MCL-STUB-58`): after a server's
     restart, or with a client started anew, an open level-up, chest or School is answered for the
     player, the level-up with its first skill. *Recommended:* MCL-Q172 (b), the box at the view's start.
-25. **[LOOK] Save stops the game, and a stopped game is lost after three days** (T8b; MCL-Q148 (b)): a
+25. **[LOOK] A stopped game is lost after three days** (T8b; Save's stop itself answered by the user, MCL-Q148 (b)): a
     server's game has no save file: the host's Save pauses it for everyone (another's asks the host),
     any seat's return goes on. It pauses by itself 30 minutes after everyone left; after 72 hours it
     is void (`paused_game_ms`, the server lane's default), where the original's players go on weeks
     later. *Recommended:* 30 days or more by default.
-26. **Main Menu and Quit give up the seat** (T8b; MCL-Q149 (a)), as the original's; the window closed, a
+26. **Main Menu and Quit give up the seat** (T8b; answered by the user, MCL-Q149 (a)), as the original's; the window closed, a
     crash or a cut line keep it five minutes. The tokens stay in `seats.toml` beside the pins, the
     file its owner's alone.
-27. **Eliminated, or at the end** (T8b; §8.50): an eliminated player leaves (MCL-Q151 (a)); three winners'
+27. **Eliminated, or at the end** (T8b; §8.50): an eliminated player leaves (answered by the user, MCL-Q151 (a)); three winners'
     names join as "A, & B, & C" (*recommended* MCL-Q174 (b), mended); an ended game stays ten
     minutes for a seat away at its end; a town never seen has no name in a goal's box; a record shows
     no days left (`MCL-STUB-4`). The hot seat gained the eliminations' and the end's boxes with it.

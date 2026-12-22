@@ -4002,10 +4002,10 @@ For every live view, a hot seat's too (it lacks them all).
 - `Dialogs::system_options(colour, now)` gains `online: bool`: **Load and Restart disabled** (frame
   0, no click, no hotkey: as §4.1 of E27's design reads the network game); the rest as is.
 - **Main Menu, Quit**: 579 as now; its OK (`Closed::MainMenu`, `Closed::Quit`) → `Viewed::
-  dialog_closed` → `Remote::resign` first (`MCL-Q149` (a), *provisional*; a defeated or ended
+  dialog_closed` → `Remote::resign` first (`MCL-Q149` (a), the user's; a defeated or ended
   seat: `Leave`), its refusal (`WaitingForLevelUp`) a line in the chat and play goes on; then
   `End::MainMenu` or `End::Quit`. The window closed, the quit key: nothing but the socket's end.
-- **Save** (`MCL-Q148` (b), *provisional*): `Closed::Save` online opens no screen: a question of
+- **Save** (`MCL-Q148` (b), the user's): `Closed::Save` online opens no screen: a question of
   the client's own (`map.save.host`: "The server keeps this game.  Stop here for everyone and go on
   another day?", OK, Cancel); OK → `Remote::pause` (`ClientMessage::Pause { seq }`). The host's:
   every seat's `Goodbye { Paused }`. Another's: the server tells all `GamePauseAsked`: a chat line in

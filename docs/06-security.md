@@ -196,7 +196,8 @@ it with builds.
 - **Never public:** another player's town's buildings and legal builds; the town's boat spot
   (increment 5 places its view as a Shipyard's boat tile, the owner's team).
 - **Events:** a build and a town event's buildings (`TownBuilt`) and a town event's firing
-  (`TownEventFired`) to the owner alone, its resources in the owner's `ResourceGained` and
+  (`TownEventFired`) to the owner alone, the creatures it added (`TownCreaturesAdded`, E24 M7 R6)
+  to the owner alone, its resources in the owner's `ResourceGained` and
   `ResourceLost`; every change of a viewer's view of a town it sees (a build's, a capture's, a
   siege's garrison, the day's start's marks, a new Tavern's raised levels) told to that viewer
   alone as its whole view (`TownChanged`, then the stacks its level shows and its top level's
@@ -476,7 +477,9 @@ T87 to T91 implement it, each with its view tests.
 - **The town screen's facts are asked** (`GameQuery::TownScreen { town }`): answered only to the
   town's owner or to the player of an ally's hero standing as its visitor (TWN-VEW-004's buildings
   rule), else none; that ally sees the owner's Statue of Legion share and dwellings by creature, as
-  the original's box shows them at the visit. A query changes nothing and draws nothing.
+  the original's box shows them at the visit. Its upgrades (E24 M7 R6) are the asking player's own:
+  its own town's bars and its visitor's stacks, an ally's visitor never the upper bar's, payable by
+  its own treasury. A query changes nothing and draws nothing.
 - **`Switch { town }`** is the owner's, checked as `Open` (the turn, no decision, `UnknownTown`,
   `NotOwner`); it teaches the town's visitor and garrison hero the guild's spells, each
   `HeroChanged` to the hero's owner, and visits no building.
@@ -704,6 +707,10 @@ T44 and T46 (audited by E12 T45).
 - **The computer's Dimension Door, price and loose side** (`ADV-QUIRK-92`; T38, T41) show nothing
   new: the Door is listed for such a seat as it is taken, the Black Market's price stands in the
   window its visitor's owner alone sees, and a formation shows in its battle alone, as any.
+- **A computer's flight over the water an object is entered from, or off the shore a monster's**
+  (`ADV-QUIRK-92`; T47) is offered by no listing and no reachable tile. Over an explored tile it
+  tells nothing: the object shows there. Over a hidden one, only within such a flight, its
+  acceptance tells what lies there, as a move into the fog does.
 - **`FlyTo`** (T39, ADV-Q78) is `Walk`, its steps and its `Stop` run at once: it tells and refuses
   what they do. Its own two refusals read the player's hero and the command alone, and a walk that
   an event or a hidden tile ends before the stop ends as it does, never refused for it; it names no
