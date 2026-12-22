@@ -45,8 +45,8 @@ use h3_battle::{
     CastTargets, Command, Event, EventKind, Field, cast_targets, castable_spells, second_targets,
 };
 use h3_content::{
-    ArtifactTypeId, CreatureFlag, CreatureTypeId, FLIGHT_READS_HIDDEN, Formation, HeroEffect,
-    HeroTypeId, ResourceId, SIRENS_AGAIN_AFTER_BATTLE,
+    ArtifactTypeId, COMPUTER_MOVES_INTO_THE_FOG, CreatureFlag, CreatureTypeId, FLIGHT_READS_HIDDEN,
+    Formation, HeroEffect, HeroTypeId, ResourceId, SIRENS_AGAIN_AFTER_BATTLE,
 };
 use h3_contracts::{BattleResult, BattleSide, HeroId, PlayerId, TownId};
 use h3_game::{
@@ -4859,6 +4859,24 @@ fn move_hero(hero: HeroId, path: Vec<TilePos>) -> GameCommand {
     GameCommand::Adventure(AdventureCommand::MoveHero { hero, path })
 }
 
+/// Whether `command` moves a hero over a tile its owner has not explored by the original
+/// computer's rule (ADV-MOV-015, E12 T38): the seat no human's and the flag on. Such a move is
+/// checked against what lies there and is in no query (design note `E12-design.md` §55, §69).
+pub(super) fn into_the_fog(state: &GameState, rules: &GameRuleset, command: &GameCommand) -> bool {
+    let adventure = state.adventure();
+    let hidden = |owner: PlayerId, pos: TilePos| {
+        adventure.map().tile(pos).is_some() && !adventure.is_explored(owner, pos)
+    };
+    let on = rules.core().quirks();
+    on.is_enabled(COMPUTER_MOVES_INTO_THE_FOG)
+        && as_move(command).is_some_and(|(hero, path)| {
+            let owner = adventure.hero(hero).map(|h| h.owner);
+            owner.is_some_and(|owner| {
+                state.human(owner) == Some(false) && path.iter().any(|&pos| hidden(owner, pos))
+            })
+        })
+}
+
 /// The hero and path of a move.
 fn as_move(command: &GameCommand) -> Option<(HeroId, &[TilePos])> {
     match command {
@@ -9001,10 +9019,11 @@ fn town_grails(state: &GameState, rules: &GameRuleset, town: TownId) -> u32 {
 
 /// Legality consistency for a command `apply` accepted although it is not an option: a move of
 /// the actor's own hero along another path the hero can pay. A one-step move's tile is among its
-/// legal moves, with at least the points the move left (every tile one step away is). Or (E08
-/// T19b2) a cast of the actor's hero in its battle (the game lists no casts, a separate action
-/// head): of a spell the battle's castable spells held, at one of its targets. The system actor
-/// (E08 T20b3b1) plays only what it is listed: a monster's side has no hero to cast.
+/// legal moves, with at least the points the move left (every tile one step away is), but for a
+/// computer's into the fog ([`into_the_fog`], E12 T38: never listed). Or (E08 T19b2) a cast of
+/// the actor's hero in its battle (the game lists no casts, a separate action head): of a spell
+/// the battle's castable spells held, at one of its targets. The system actor (E08 T20b3b1) plays
+/// only what it is listed: a monster's side has no hero to cast.
 fn check_unlisted(
     rules: &GameRuleset,
     (before, after): (&GameState, &GameState),
@@ -9073,8 +9092,12 @@ fn check_unlisted(
         as_move(command).ok_or_else(|| fail(format!("unlisted {command:?} accepted")))?;
     prop_assert_eq!(before.adventure().hero(hero).map(|h| h.owner), Some(actor));
     if let [to] = path {
-        let left = after.adventure().hero(hero).unwrap().movement;
         let best = reach_of(reaches, hero).points_left(*to);
+        if into_the_fog(before, rules, command) {
+            prop_assert_eq!(best, None, "{:?} listed", command);
+            return Ok(());
+        }
+        let left = after.adventure().hero(hero).unwrap().movement;
         prop_assert!(
             best.is_some_and(|best| best >= left),
             "{:?} left {}, the query {:?}",
