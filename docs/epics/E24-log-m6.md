@@ -2302,3 +2302,24 @@ change: the engine asks nothing at a gain by design (`E08-rewards.md` §8.3) and
 - **Left:** `MCL-STUB-125` (a battle's spoils ask nothing), `MCL-STUB-126` (the recruit dialog's,
   the Hill Fort's and the town bars' creature dialogs hold no description), design-m6 §6.48's "Not
   recorded, not built".
+
+### M6 T7a — a whole hot-seat game that opens each of M6's windows, headless by a script (2026-12-22)
+
+On `map-client/e24-m6-t7`, from T6f's head (bafda8a: T6e, T6g and T6f with `master` be586d2), T6h's
+branch merged in once its CI was green. T7 in two parts as M7's: T7a headless (this), T7b in the
+window.
+
+- **Built** (design-m6 §6.55, its table names each window with its day and player): the situation
+  `clients/map/games/windows-game.toml`, the script `windows-game.txt` (81 lines: 87 commands
+  accepted, none refused, 2 battles; day 5; the replay 89 commands, 0x2f2fea8363c01cb4) with what
+  each line did under it (`#=`, `#~`), and `script::tests::windows_game` (its own file), which makes
+  those facts from the engine's view after each line and compares them whole. No library code.
+- **Read against the rules** (the facts as first written, by hand): the Guardhouse's 14 free
+  Pikemen, 2 Griffins at 200, level 2 at 1 000 experience, the University's 2 000, the Tavern's
+  2 500, the boat's 1 000 gold and 10 wood, the Ballista's 2 500, the Hill Fort's prices (a level-4
+  upgrade at 75 %, a level-2 and a level-3 one at 25 % and 50 %, a level-1 one free), the casts'
+  costs at their masteries, a village's 500 a day, the Sawmill's 2 wood.
+- **Found:** nothing of the engine's; three lines of the first draft refused for their ids (design
+  §6.55's last bullet).
+- **Sounds:** none (no window of its own).
+- **Checks:** @CHECKS-T7A@

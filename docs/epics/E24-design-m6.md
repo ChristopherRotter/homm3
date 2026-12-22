@@ -4223,3 +4223,68 @@ button's release, a left press or a left release, each taken.
 - **Left:** the recruit dialog's, the Hill Fort's and the town bars' creature dialogs route no
   right press (`MCL-STUB-126`): the model is there, each host's step missing.
 - **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).
+
+## 6.55 A whole hot-seat game that opens each of M6's windows (M6 T7, 2026-12-22)
+
+M6's exit asks for a hot-seat game that opens each of its windows through play, every command the
+engine's. Built as M5's and M7's T7 (design §5.38, §5.39; design-m7 §7.57, §7.58): **T7a** the game
+headless by `h3_map_client::script`, **T7b** the same game in play's window by mouse and keys. A
+situation, a script, a command file and a test; no library code.
+
+- **The map** (`clients/map/games/windows-game.toml`, 36 × 36, its header says what stands where):
+  every object a window of M6's needs on the way of four heroes, so that the game takes four days.
+  Red in the west: a Knight with a full army of seven (the join's army dialog) near level 2, one
+  part of the Admiral's Hat worn and one carried; a Barbarian (a neutral class: both of the Altar's
+  screens) with two parts of the Bow of the Sharpshooter worn, the third on his way. Blue in the
+  east: an Elementalist of 100 spell points south of a lake with a Shipyard, a Wizard, two towns
+  (Town Portal's list).
+- **The game** (`clients/map/games/windows-game.txt`, 81 lines, 87 commands accepted, none refused,
+  two battles; the start of day 5 its end, the script's last day):
+
+  | Window | Day, player | What the game does in it |
+  |---|---|---|
+  | hero screen | 1, Red | the Necklace onto the neck, the combination asked, yes; two stacks swapped |
+  | hero screen | 1, Blue | a stack split, the tight formation |
+  | hero screen | 3, Blue | Dismiss (the hero hired on day 1) |
+  | a level-1 dwelling's question | 1, Red | the Guardhouse: yes, 14 Pikemen join free |
+  | recruit dialog | 1, Red | the Griffin Tower: two of its seven Griffins |
+  | recruit dialog, the machines' | 2, Red | the War Machine Factory: the Ballista, then left |
+  | Altar of Sacrifice, a level-up over it | 1, Red | the Centaur's Axe, level 2's offer, three Wolf Riders |
+  | Freelancer's Guild | 1, Red | an Orc for gold |
+  | spell book | 1 and 3, Blue | Visions (no target), Dimension Door, View Air, Town Portal |
+  | view of the world | 3, Blue | View Air's |
+  | Dimension Door's dialog, Town Portal's list | 3, Blue | a landing; the second of two towns |
+  | Shipyard | 1, Blue | a boat built, boarded, sailed on day 2 |
+  | University | 1, Blue | Leadership |
+  | Tavern, its Thieves' Guild | 1, Blue | the first offer hired; the rankings and the rumour asked |
+  | army dialog, a join's | 2, Red | the Centaurs with the Knight's full army: his Dwarves left |
+  | army dialog, Leave Guards | 2, Red | his own Sawmill: five Pikemen |
+  | the combination question of a gain | 2, Red | the Angel Feather Arrows picked up: yes, the Bow |
+  | Trading Post, its transfer | 2, Blue | wood for gold; three ore to Red |
+  | Black Market | 2, Blue | its first artifact |
+  | meeting | 3, Red; 3, Blue | a stack and the Bow given; a stack given before the dismissal |
+  | garrison's exchange | 3, Red | his Monks left, its Halberdiers taken |
+  | Hill Fort | 4, Red | the Swordsmen alone, then All |
+  | level-up on the map | 4, Red | after the savage Pikemen, by Auto Combat |
+
+- **What each line did stands under it** (*provisional*, the agent's format): a `#=` comment, the
+  facts of its player's that the line changed (the treasury, the window the engine's decision
+  opens, each own hero's tile, army, formation, spell points, level, experience, primary and
+  secondary skills, worn and carried artifacts, the garrison's and the mine's troops, the boats
+  seen, the day), and a `#~` comment where it changed the other human's (the day's income, the
+  transfer's ore). The test makes both from the engine's view after the line and compares the
+  whole: a change not told fails as one told and not made. When they differ the script as played is
+  written to the temporary folder, to be read against the rules before it is kept.
+- **Checked besides** (`script::tests::windows_game`, no installation needed but for the drawing
+  check): each window of the table opened by its player (the decisions by name, the casts by their
+  commands); before each cast the book's row (the spell points then fall by its cost) and its
+  target among the engine's `CastTargets`; at the Tavern the guild's rankings and the rumour; each
+  seat's view the engine's `observe` after every line but while a battle is held; the replay
+  verified and pinned (89 commands, day 5, 0x2f2fea8363c01cb4: the window game's); both records
+  read by the record player's reader, the views' pictures as told and, on the installation, drawn
+  as on the file.
+- **Facts of the engine that shaped it:** a dwelling's, a factory's hire is a question first
+  (`answer offer accept`) and the factory's dialog stays open after a purchase (`answer hire
+  close`), a dwelling's closes with it; the commands' creatures are the packs' indices (the
+  Ballista 119, not 146); an artifact and a Tavern are visited from the tile beside them; a map
+  garrison's slots are `m<k>:`, `k` the engine's object index (4 here), the exchange's own.
