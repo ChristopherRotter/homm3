@@ -1719,3 +1719,21 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `a_connection_without_a_hello_or_a_game_is_cut_off` (the list's hour, at 1.5 s).
 - **Checks:** in the fixer's report (`/home/claude/review-m8/F-fs2.md`, this session's machine) and
   the pull request.
+
+### M8 T8b7 — what the server tells and keeps when seats drop, leave and the game ends (2026-12-22)
+
+- **The start:** `map-client/e24-m8-t9-setup` (v152) with T8's design merged; `cross-lane` server and
+  protocol by the user's consent of this day (MCL-Q150 (a)).
+- **Built** (**protocol v153**; design-m8 §8.50, step b7, "As built"): `h3-protocol`:
+  `ServerMessage::SeatAway`, `SeatBack` and `GameHost`, `session/game/presence.rs`
+  (`GameSession::tell_presence`, `pass_host`, `awaited`), `Lobby::may_stay`. `h3-server`: `whole`'s
+  loop tells after each step and keeps an ended game for a seat that was away at its end, `[limits]
+  ended_game_ms`.
+- **Found while building:** an ended game kept needs a bound of its own (it counts for no creation):
+  `may_stay`; a defeated player that saw its defeat must not keep the game.
+- **Tests:** `h3-protocol`'s `tests::game_presence` (three seats: away and back, several away, the
+  grace left, a battle, a restore, the role through a restore and past the last player, fifty drops,
+  a spectator, a pause, the end) and `tests::lobby`; `h3-server`'s `tests::whole_leave` (through a
+  restart, the new host's pause, the late join after the end, the bound, the time over) and
+  `tests::setup_begin` (a drop after Begin).
+

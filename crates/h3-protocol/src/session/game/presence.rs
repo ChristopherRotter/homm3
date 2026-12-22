@@ -94,7 +94,10 @@ impl GameSession<'_> {
     /// or defeated): to the next by index that is, the first after the last. Called with each
     /// command applied, a restore's too.
     pub(super) fn pass_host(&mut self) {
-        let Some(host) = self.host.filter(|host| !self.over() && !self.in_play(*host)) else {
+        let Some(host) = self
+            .host
+            .filter(|host| !self.over() && !self.in_play(*host))
+        else {
             return;
         };
         let after = players().take(self.viewers.len());

@@ -959,6 +959,16 @@ is, the leaving told in the battle's log (470); (b) the defender's hand-over end
 retreat (417); (c) (b) and the attacker's turn undone (416). **Recommended (a)**: no one gains or
 loses by a leaving but the leaver. Built so.
 
+#### MCL-Q177 — A seat that drops and joins again and again (E24 M8 T8b7)
+
+Each drop and each return of a seat is told to the others (`SeatAway`, `SeatBack`: a chat line
+each). A player who does it on purpose is held only by the join's own limits: about twenty rounds a
+second from one address (two of its 40 messages a second each), where its typed lines are held to
+three a second. Options: (a) as it is, every change told at once; (b) the server tells one seat's
+changes at most once a second, the last state told late if it changed meanwhile; (c) the client
+shows a seat's lines at most once in some seconds. **Recommended (a)** until somebody meets it, then
+(b): it costs the session a deadline of its own. Built (a).
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

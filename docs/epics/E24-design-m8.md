@@ -3745,6 +3745,31 @@ protocol +1 (v152 or the next); nothing of T8a and b1 to b6 waits for it).
 - `06-security.md`'s lines (`shared/`): who learns of a seat's absence (every seat of the game; the
   account and address never), the bound on a client that drops and joins often (the join's own rate
   limits), the role's rule. Tests: `h3-protocol`'s session tests, `h3-server`'s `tests/whole_leave.rs`.
+- **As built** (T8b7, 2026-12-22, protocol **v153**; `session/game/presence.rs`; *provisional*):
+  - `GameSession::tell_presence(&mut self, out)`, called by `whole`'s loop once after each step,
+    compares each held seat's `Presence` (the seats it was told away, the host it was told) with
+    the seats as they stand: so whatever took or freed a seat within one step is told once, a seat
+    another connection took over (`Replaced`) not at all. `Leave` is an absence too (the server
+    cannot tell a quit from a cut cable, nor does the original). Nothing before the start, while
+    paused, or after the end; the game's spectators get none, as of the chat.
+  - `grace_ms` is what is left as the message goes (`u32::MAX` at most; none without a grace). It
+    needs no second message: the stretch runs while another seat is held, and the receiver's is. A
+    hand-over or a defeat ends an absence by its own event, with **no `SeatBack`**.
+  - A (re-)join is told afresh: those away then, and `GameHost` if the role ever passed on. The
+    client drops what it knew at a re-join.
+  - **The role** passes in `execute` (a restore's re-run too) to the next human in the game by index,
+    whether its seat is held or not: the journal does not say who was there. One that stays away is
+    handed over in turn, and the role passes again.
+  - **An ended game stays** while `GameSession::awaited`: a seat whose player's *own* end (the game's,
+    or its defeat before it) came while no connection held it, until its next join. So a beaten
+    player who saw its defeat and left keeps nothing. The thread wakes itself when `[limits]
+    ended_game_ms` is over. **A bound the design lacked:** a game that is over counts for no
+    creation, so one address could pile up ended games' threads for ten minutes each:
+    `Lobby::may_stay` keeps at most `games` of them, `games_per_address` of one address, the oldest;
+    another leaves with its last connection, as before. A restart keeps none (its replay is in the
+    archive), and a drain does not wait for one.
+  - **Left:** a seat that drops and joins again and again is told each time (`MCL-Q177`); the end told
+    to a seat whose game the server no longer has is b5's words.
 
 **Step b8. The runners** (after both builders merged; `clients/map/games/`).
 

@@ -92,8 +92,7 @@ fn reopened<'r>(
     entries: &[GameEntry],
 ) -> GameSession<'r> {
     let manifest = manifest(rules, MAP);
-    let mut s =
-        GameSession::reopen(rules, setup, 1, manifest, OPTIONS, token, entries).unwrap();
+    let mut s = GameSession::reopen(rules, setup, 1, manifest, OPTIONS, token, entries).unwrap();
     s.hand_over_after(grace);
     s.elapse(0, &mut Vec::new());
     s
@@ -170,7 +169,10 @@ fn a_seat_away_and_one_back_are_told_once_to_the_others_and_kept_nowhere() {
     s.elapse(150_000, &mut Vec::new());
     let out = returns(&mut s, 1);
     let told = to(&out, again(1));
-    assert!(matches!(told[0], ServerMessage::GameJoined { player: 1, .. }));
+    assert!(matches!(
+        told[0],
+        ServerMessage::GameJoined { player: 1, .. }
+    ));
     assert_eq!(told.last(), Some(&away(2, Some(250_000))));
     assert_eq!(of_seats(&out, again(1)), [away(2, Some(250_000))]);
     assert_eq!(of_seats(&out, conn(0)), [back(1)]);
@@ -450,7 +452,10 @@ fn an_ended_game_awaits_the_seats_that_were_away_at_their_end() {
     // Blue's late join is answered as any: the game as it ended, its record with the end.
     let out = returns(&mut s, 1);
     let told = to(&out, again(1));
-    assert!(matches!(told[0], ServerMessage::GameJoined { player: 1, .. }));
+    assert!(matches!(
+        told[0],
+        ServerMessage::GameJoined { player: 1, .. }
+    ));
     assert!(matches!(told[1], ServerMessage::GameSnapshot { .. }));
     assert!(record(&s, BLUE).contains("GameOver"));
     assert!(!s.awaited());
