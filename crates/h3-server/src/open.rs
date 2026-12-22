@@ -1,13 +1,15 @@
 //! What a server opens before it hosts a game (E22 M1 T2): the key, the peers, the accounts, the
 //! ladders, the offers, maps and rules on their packs, the game ids. One sequence for the two who
 //! need it, an [`Opener`] saying which: the start ([`crate::launch`]) stops at the first fault and
-//! writes what it lacks (a key, a season's line, a bot's account); `h3-server check`
-//! ([`crate::check`]) goes on past a fault to name them all and writes nothing, its new accounts
-//! and seasons in memory only. What can stop a start belongs here, or the check misses it.
+//! writes what it lacks (a key at once; a season's line and a bot's account once nothing it opens
+//! can stop it any more, [`write_held`]); `h3-server check` ([`crate::check`]) goes on past a fault
+//! to name them all and writes nothing, its new accounts and seasons in memory only. What can stop
+//! a start belongs here, or the check misses it.
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use h3_protocol::connection::Signer as _;
@@ -18,7 +20,7 @@ use crate::game::{Offer, Stores};
 use crate::ids::GameIds;
 use crate::journal::{self, Log};
 use crate::key::{KEY_FILE, ServerKey};
-use crate::ladders::Ladders;
+use crate::ladders::{self, Ladders};
 use crate::peers::{Peers, Tls};
 use crate::shipped::Shipped;
 use crate::whole::host::{self, HostRules};
@@ -33,24 +35,27 @@ pub(crate) struct Opener {
     faults: RefCell<Vec<Error>>,
     /// What a start would say, for a check.
     notes: RefCell<Vec<String>>,
+    /// The logs a check read before their turn ([`Opener::read_ahead`]).
+    ahead: RefCell<BTreeMap<PathBuf, io::Result<(Log, String)>>>,
 }
 
 impl Opener {
     /// A start: a note goes to standard error, a fault ends it.
-    pub(crate) const fn start() -> Self {
+    pub(crate) fn start() -> Self {
         Self::new(false)
     }
 
     /// A check: notes and faults are kept, for its report.
-    pub(crate) const fn check() -> Self {
+    pub(crate) fn check() -> Self {
         Self::new(true)
     }
 
-    const fn new(check: bool) -> Self {
+    fn new(check: bool) -> Self {
         Self {
             check,
-            faults: RefCell::new(Vec::new()),
-            notes: RefCell::new(Vec::new()),
+            faults: RefCell::default(),
+            notes: RefCell::default(),
+            ahead: RefCell::default(),
         }
     }
 
@@ -88,12 +93,26 @@ impl Opener {
         Ok(made)
     }
 
-    /// The log at `path` and its complete lines: opened, and created if missing; by a check, read.
+    /// The log at `path` and its complete lines: opened, and created if missing; by a check, read,
+    /// or as it was read ahead.
     pub(crate) fn log(&self, path: &Path) -> io::Result<(Log, String)> {
         if self.check {
-            journal::read_log(path)
+            let ahead = self.ahead.borrow_mut().remove(path);
+            ahead.unwrap_or_else(|| journal::read_log(path))
         } else {
             journal::open_log(path)
+        }
+    }
+
+    /// A check reads the logs at `paths` now, for their turn. A start has the data directory to
+    /// itself and needs no such order.
+    fn read_ahead(&self, paths: impl Iterator<Item = PathBuf>) {
+        if self.check {
+            let read = paths.map(|path| {
+                let read = journal::read_log(&path);
+                (path, read)
+            });
+            self.ahead.borrow_mut().extend(read);
         }
     }
 
@@ -101,23 +120,24 @@ impl Opener {
     /// of its own then, which nobody sees.
     fn key(&self, data: &Path) -> Result<ServerKey, Error> {
         let path = data.join(KEY_FILE);
-        if !self.check {
-            return ServerKey::open(data);
-        }
         if !matches!(path.try_exists(), Ok(false)) {
             return ServerKey::existing(data);
         }
         // An operator who lost the key file has a data directory without it.
-        let known = data.join("players.log").exists() || data.join("next-game").exists();
-        self.note(if known {
+        let used = ["players.log", "next-game", "games", "whole", "ladders"];
+        self.note(if used.iter().any(|name| data.join(name).exists()) {
             format!(
-                "WARNING: no key in {} though the data directory was in use: the start writes a \
-                 new one, a new identity to every client that pinned the old",
+                "WARNING: no key in {} though the data directory was in use: the server gets a new \
+                 one, a new identity that every client which pinned the old one refuses; if a \
+                 backup has the old key, stop and put it back",
                 path.display()
             )
         } else {
             format!("a new key in {}", path.display())
         });
+        if !self.check {
+            return ServerKey::open(data);
+        }
         let mut seed = [0; 32];
         getrandom::fill(&mut seed).map_err(|e| Error(format!("OS randomness: {e}")))?;
         Ok(ServerKey::from_seed(seed))
@@ -151,6 +171,15 @@ pub(crate) struct Opened {
     pub stores: Stores,
 }
 
+/// Writes what a start's opening of `stores` added to the player log and the ladders' logs, a
+/// format line before it where one needs it (E22 M2): called once nothing the start opens or checks
+/// can stop it any more. So a newer build that fails to start leaves the logs as the older one
+/// reads them.
+pub(crate) fn write_held(stores: &Stores) -> Result<(), Error> {
+    stores.accounts.write_held()?;
+    stores.ladders.write_held()
+}
+
 /// Opens what `config` names, `by` a start or a check; `roots` gives the certificates a `wss://`
 /// peer is checked against. The faults otherwise: a start's first, a check's all.
 pub(crate) fn open(
@@ -163,6 +192,10 @@ pub(crate) fn open(
     let own = key.as_ref().map(|key| key.key()).unwrap_or_default();
     let peers = by.take(Peers::new(&config.peers, &config.discovery, own))?;
     let tls = by.take(Tls::new(roots))?;
+    // A ladder's line names accounts registered before it. Beside a server that writes on, a check
+    // reads the lines first, or it misses an account they name (a backup's order, `backup::take`).
+    let logs = (config.ladders.iter()).map(|ladder| ladders::path(data, &ladder.id));
+    by.read_ahead(logs);
     let accounts = by.take(Accounts::opened(data, Box::new(Ed25519), by))?;
     // The ladders' bots are accounts of their own (E16 M4 T5), before the ladders name them.
     let bots = (config.ladders.iter().flat_map(|ladder| &ladder.bots))

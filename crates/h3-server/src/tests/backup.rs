@@ -341,16 +341,17 @@ async fn an_older_releases_data_directory_is_upgraded_and_brought_back() {
         "{after:#?}"
     );
     assert!(!after.contains_key("games/4.journal"));
-    // The key and every line written so far are as they were, the build and its formats after them.
+    // The key and every line written so far are as they were; what the start added to a log (a
+    // season, if the synthetic packs are others by now) has the build and its formats before it.
     assert_eq!(after[KEY_FILE], before[KEY_FILE]);
     let by = format!(
         "{{\"Format\":{{\"version\":1,\"by\":\"{}\"}}}}\n",
         crate::server_name()
     );
-    for log in ["players.log", "ladders/arena.log"] {
-        let added = after[log].strip_prefix(before[log].as_str()).unwrap();
-        assert!(added.starts_with(&by), "{log}: {added}");
-    }
+    assert_eq!(after["players.log"], before["players.log"]);
+    let log = "ladders/arena.log";
+    let added = after[log].strip_prefix(before[log].as_str()).unwrap();
+    assert!(added.is_empty() || added.starts_with(&by), "{added}");
     // The ratings, as the log has them (Ann and Bob: a no-show each, a game; Dora forfeits to Carl).
     let ratings = |rows: Vec<Standing>| -> Vec<(u32, u32, u32, u32, String)> {
         let row = |row: Standing| {
@@ -375,6 +376,21 @@ async fn an_older_releases_data_directory_is_upgraded_and_brought_back() {
         );
         client.close().await;
     }
+    // The first line it adds to the player log likewise.
+    let mut client = greeted(&running).await;
+    let key = Key::from_seed([14; 32]);
+    let eve = client.login(1, "eve", &key, Some("Eve")).await.unwrap();
+    assert!(
+        matches!(eve, Some(ServerMessage::Account { .. })),
+        "{eve:?}"
+    );
+    client.close().await;
+    let log = fs::read_to_string(data.join("players.log")).unwrap();
+    let added = log.strip_prefix(before["players.log"].as_str()).unwrap();
+    assert!(
+        added.starts_with(&format!("{by}{{\"Registered\":{{\"login\":\"eve\"")),
+        "{added}"
+    );
     // Its archive, and the ids it handed out.
     let replays = |files: &BTreeMap<String, String>| {
         files
@@ -423,6 +439,62 @@ async fn an_older_releases_data_directory_is_upgraded_and_brought_back() {
     let error = backup(&path, &dir.join("newer")).unwrap_err();
     assert!(error.0.contains("the log is in format 2"), "{error}");
     assert!(!dir.join("newer").exists());
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The files of the data directory `data` but for its lock.
+fn files_of(data: &Path) -> BTreeMap<String, String> {
+    let mut files = files(data);
+    files.remove("lock");
+    files
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_start_that_fails_ends_no_game_and_leaves_the_logs_to_the_older_build() {
+    let dir = fresh();
+    let path = hosting(&dir);
+    let config = Config::load(&path).unwrap();
+    let data = config.server.data.clone();
+    older_release(&data);
+    let before = files(&data);
+    // Another engine's game, another ruleset for the ladder and a new bot: each a change to come.
+    let mut newer = config.clone();
+    newer.ladders[0].profile = Some(String::from("synthetic:strict-fixed"));
+    newer.ladders[0].bots[0].login = String::from("robin");
+    newer.ladders[0].bots[0].display = String::from("Robin");
+    // The address is another's.
+    let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let mut elsewhere = newer.clone();
+    elsewhere.server.bind = taken.local_addr().unwrap().to_string();
+    // A fault found after the logs were opened; one of the server's card, found after everything.
+    let mut faulty = newer.clone();
+    faulty.offers[0].scenario = dir.join("own/none.toml");
+    let mut unnamable = newer.clone();
+    unnamable.server.name = Some("n".repeat(65));
+    for (config, why) in [
+        (&elsewhere, "bind 127.0.0.1:"),
+        (&faulty, "none.toml"),
+        (&unnamable, "card breaks its bounds"),
+    ] {
+        let error = start(config).await.unwrap_err();
+        assert!(error.0.contains(why), "{why}: {error}");
+        assert_eq!(files_of(&data), before, "{why}");
+    }
+    drop(taken);
+    // One that works makes them all.
+    start(&newer).await.unwrap().shutdown().await;
+    let after = files_of(&data);
+    assert!(!after.contains_key("games/4.journal"));
+    let by = crate::server_name();
+    for (log, line) in [
+        ("players.log", "{\"Bot\":{\"login\":\"robin\""),
+        ("ladders/arena.log", "{\"Season\":{\"season\":"),
+    ] {
+        let added = after[log].strip_prefix(before[log].as_str()).unwrap();
+        let (format, added) = added.split_once('\n').unwrap();
+        assert!(format.starts_with("{\"Format\":") && format.contains(&by));
+        assert!(added.starts_with(line), "{log}: {added}");
+    }
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -619,7 +691,14 @@ async fn a_restore_checks_everything_first_and_fills_an_empty_data_directory_onl
             manifest.replace("data/next-game", "data/players.log"),
             "cut short",
         ),
-        (String::from("format = 1"), "missing field"),
+        (
+            manifest.replace("config/server.toml\"\nfiles", "config/other.toml\"\nfiles"),
+            "it names no config/other.toml",
+        ),
+        (
+            String::from("format = 1"),
+            "no manifest this build reads (line 1, ",
+        ),
     ] {
         fs::write(from.join("manifest.toml"), text).unwrap();
         let why = refused(restore(&path, &from));

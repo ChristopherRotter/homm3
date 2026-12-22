@@ -239,11 +239,12 @@ pub fn server_name() -> String {
     format!("h3-server {}", env!("CARGO_PKG_VERSION"))
 }
 
-/// Compiles the offers, reads the accounts back, compiles the ladders and reads their results back
-/// (a ladder whose content changed starts a season), restores the games the data directory's
-/// journals hold, and listens: call from a `tokio` runtime. Games are created by clients (`CreateGame`),
-/// each on its own thread. The peers' cards are fetched from the start on (E16 M6 T3), at `wss://`
-/// checked against the operating system's root certificates.
+/// Binds the address, compiles the offers, reads the accounts back, compiles the ladders and reads
+/// their results back (a ladder whose content changed starts a season), restores the games the data
+/// directory's journals hold, and accepts connections: call from a `tokio` runtime. Games are
+/// created by clients (`CreateGame`), each on its own thread. The peers' cards are fetched from the
+/// start on (E16 M6 T3), at `wss://` checked against the operating system's root certificates. A
+/// start that fails before the restore has changed neither a log nor a game.
 pub async fn start(config: &Config) -> Result<Running, Error> {
     launch(config, peers::os_roots).await
 }
@@ -255,8 +256,23 @@ pub(crate) async fn launch(
     roots: fn() -> rustls::RootCertStore,
 ) -> Result<Running, Error> {
     let lock = lock(&config.server.data)?;
+    // Before anything is written, and above all before a game is restored, which ends another
+    // engine's: a start that cannot have its address leaves the data directory as it was. Who
+    // connects from now on waits until `net::listen` accepts.
+    let listener = TcpListener::bind(&config.server.bind)
+        .await
+        .map_err(|e| Error(format!("bind {}: {e}", config.server.bind)))?;
+    let address = listener
+        .local_addr()
+        .map_err(|e| Error(format!("bind {}: {e}", config.server.bind)))?;
+    if let Some(note) = unnamed(&config.server, address) {
+        eprintln!("h3-server: {note}");
+    }
     let opened = open::open(config, roots, &open::Opener::start()).map_err(open::first)?;
+    let id = id(&config.server, address);
     let stores = opened.stores;
+    let card = cards(config, &id, (&opened.key, opened.content), &stores.ladders)?;
+    open::write_held(&stores)?;
     let (accounts, ladders) = (Arc::clone(&stores.accounts), Arc::clone(&stores.ladders));
     let stored = Arc::clone(&stores.maps);
     // Beyond every game the ladders' logs name, should `next-game` be lost (E16 M4 T7).
@@ -276,17 +292,6 @@ pub(crate) async fn launch(
     registry::restore(&registry).await?;
     // The stored maps no journal names: a crash's (E24 M8 T2c3a).
     stored.sweep();
-    let listener = TcpListener::bind(&config.server.bind)
-        .await
-        .map_err(|e| Error(format!("bind {}: {e}", config.server.bind)))?;
-    let address = listener
-        .local_addr()
-        .map_err(|e| Error(format!("bind {}: {e}", config.server.bind)))?;
-    if let Some(note) = unnamed(&config.server, address) {
-        eprintln!("h3-server: {note}");
-    }
-    let id = id(&config.server, address);
-    let card = cards(config, &id, (&opened.key, opened.content), &ladders)?;
     let server = Arc::new(net::Service {
         program: server_name(),
         id,
@@ -485,6 +490,21 @@ pub async fn card(config: &Config) -> Result<String, Error> {
     Ok(h3_protocol::codec::encode_text(&signed))
 }
 
+/// `text` from a file, or a file's name, fit for a line on a terminal: at most its first `most`
+/// characters, what is not printable escaped (a name can hold a terminal's commands, a line's end).
+/// Quotes and `\\` stay as they are: a Windows path has them.
+pub(crate) fn shown(text: &str, most: usize) -> String {
+    let mut shown = String::new();
+    for c in text.chars().take(most) {
+        if matches!(c, '\\' | '"' | '\'') {
+            shown.push(c);
+        } else {
+            shown.extend(c.escape_debug());
+        }
+    }
+    shown
+}
+
 /// Where a client on this machine reaches a server bound to `address`: the loopback address for an
 /// unspecified one (Windows refuses a connect to `0.0.0.0`; the battle lane's Windows verify,
 /// 2026-10-16), else `address`.
@@ -512,11 +532,14 @@ pub fn rebind(config: &Config, login: &str, key: &str) -> Result<String, Error> 
                 "not a public key: 64 lowercase hex digits of an Ed25519 key",
             ))
         })?;
-    let _lock = lock(&config.server.data)?;
-    let mut players = players::Players::open(&config.server.data).map_err(Error)?;
-    if players.get(login).is_none() {
+    let data = &config.server.data;
+    let _lock = lock(data)?;
+    // Looked for as a check does, which makes no log where there is none.
+    let read = players::Players::opened(data, &open::Opener::check()).map_err(Error)?;
+    if read.get(login).is_none() {
         return Err(Error(format!("no account `{login}`")));
     }
+    let mut players = players::Players::open(data).map_err(Error)?;
     let event = players::Event::Rebound {
         login: login.to_owned(),
         key: players::Hex(key),

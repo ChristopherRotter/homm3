@@ -402,6 +402,12 @@ async fn the_operator_rebinds_an_account_while_the_server_is_stopped() {
         let error = crate::rebind(&config, login, key).unwrap_err();
         assert!(error.0.contains(why), "{login} {key}: {error}");
     }
+    // Where no server ever ran it makes no player log.
+    let nowhere = super::config(fast());
+    let error = crate::rebind(&nowhere, "alice", &new).unwrap_err();
+    assert!(error.0.contains("no account"), "{error}");
+    assert!(!nowhere.server.data.join("players.log").exists());
+    std::fs::remove_dir_all(&nowhere.server.data).unwrap();
     assert_eq!(crate::rebind(&config, "alice", &new).unwrap(), "Alice");
     let log = std::fs::read_to_string(config.server.data.join("players.log")).unwrap();
     assert!(log.ends_with(&format!(

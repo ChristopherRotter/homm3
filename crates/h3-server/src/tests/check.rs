@@ -408,6 +408,53 @@ async fn a_check_beside_a_running_server_leaves_it_and_its_games_alone() {
     running.shutdown().await;
 }
 
+/// Beside a running server an account may register and play a rated game between the check's look
+/// at the player log and at its ladder's: no fault. The player log is a pipe here, whose reader
+/// waits for the test: it writes the game's line the moment the check looks for the accounts, and
+/// gives it those from before.
+#[cfg(unix)]
+#[test]
+fn an_account_registered_and_rated_during_a_check_is_no_fault() {
+    let base = config(fast());
+    let config = Config {
+        ladders: vec![Ladder {
+            id: String::from("arena"),
+            name: String::from("Arena"),
+            scenarios: vec![root().join("packs/synthetic/scenarios/duel.toml")],
+            ..Ladder::default()
+        }],
+        ..base
+    };
+    let data = config.server.data.clone();
+    let log = data.join("ladders/arena.log");
+    let report = check::checked(Ok(config.clone()));
+    assert_eq!(report.code, 0, "{}", report.text);
+    fs::create_dir_all(data.join("ladders")).unwrap();
+    fs::write(data.join("server.key"), "0f".repeat(32)).unwrap();
+    fs::write(&log, "").unwrap();
+    let players = data.join("players.log");
+    let made = std::process::Command::new("mkfifo").arg(&players).status();
+    assert!(made.unwrap().success());
+    let server = {
+        let (log, players) = (log.clone(), players.clone());
+        std::thread::Builder::new().spawn(move || {
+            // Opens once the check reads.
+            let mut pipe = fs::File::options().write(true).open(players).unwrap();
+            let season = "{\"Season\":{\"season\":1,\"ruleset\":\"0x0000000000000001\"}}\n";
+            let game =
+                "{\"NoShow\":{\"game\":1,\"replay\":\"r\",\"accounts\":[\"ann\",\"bob\"]}}\n";
+            fs::write(log, format!("{season}{game}")).unwrap();
+            let ann = "{\"Bot\":{\"login\":\"ann\",\"display\":\"Ann\"}}\n";
+            std::io::Write::write_all(&mut pipe, ann.as_bytes()).unwrap();
+        })
+    };
+    let report = check::checked(Ok(config));
+    server.unwrap().join().unwrap();
+    assert_eq!(report.code, 0, "{}", report.text);
+    assert!(fs::read_to_string(&log).unwrap().contains("bob"));
+    fs::remove_dir_all(&data).unwrap();
+}
+
 #[test]
 fn a_check_makes_no_data_directory_and_says_what_a_start_would() {
     let bots = vec![LadderBot {
@@ -451,6 +498,11 @@ fn a_check_makes_no_data_directory_and_says_what_a_start_would() {
             .ends_with("The server starts. Open games: 0; kept 0, void 0, never started 0.\n")
     );
     assert!(!config.server.data.exists());
+    // One that was in use has lost its key: a new identity.
+    fs::create_dir_all(config.server.data.join("ladders")).unwrap();
+    let report = checked(&config);
+    let said = "The start would say: WARNING: no key in ";
+    assert!(report.text.contains(said), "{}", report.text);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -512,6 +564,10 @@ async fn a_check_names_every_fault_that_stops_a_start() {
     );
     // The start stops at the first, the games' journals untouched.
     let first = start(&config).await.unwrap_err();
+    assert!(first.0.contains("bind 127.0.0.1: "), "{first}");
+    let mut bound = config.clone();
+    bound.server.bind = String::from("127.0.0.1:0");
+    let first = start(&bound).await.unwrap_err();
     assert!(first.0.contains("server.key: not a key"), "{first}");
     assert!(data.join("games/1.journal").exists());
     // A configuration that does not load is a fault alike.

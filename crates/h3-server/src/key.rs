@@ -71,7 +71,6 @@ impl ServerKey {
                 getrandom::fill(&mut seed).map_err(|e| failed(&format!("OS randomness: {e}")))?;
                 write_private(path, &format!("{}\n", account::to_hex(&seed)))
                     .map_err(|e| failed(&e))?;
-                eprintln!("h3-server: a new key in {}", path.display());
                 Ok(Self::from_seed(seed))
             }
             Err(e) => Err(failed(&e)),

@@ -1,7 +1,8 @@
 //! The binary's signals (E22 M1 T2; Unix, where a signal can be sent to it alone): SIGTERM, a
 //! service manager's or a container's stop, ends it promptly with a battle running, its journal
 //! kept and its client told; SIGINT drains it first, and a second signal ends the drain; `check`
-//! says what is kept. The function under them is tested in the crate (`src/tests/stop.rs`).
+//! says what is kept; a start's warning of a lost key. The function under them is tested in the
+//! crate (`src/tests/stop.rs`).
 #![cfg(unix)]
 
 use std::io::{BufRead, BufReader};
@@ -19,6 +20,8 @@ const PROMPT: Duration = Duration::from_secs(8);
 struct Served {
     child: Child,
     address: std::net::SocketAddr,
+    /// What it logged until it listened.
+    seen: Vec<String>,
     /// Its log from here on.
     log: std::sync::mpsc::Receiver<String>,
 }
@@ -74,6 +77,7 @@ fn served(path: &Path) -> Served {
     Served {
         child,
         address,
+        seen,
         log,
     }
 }
@@ -171,5 +175,24 @@ async fn a_sigint_drains_until_a_second_signal() {
     let server = served(&path);
     server.signal("INT");
     assert_eq!(server.ended().await, Some(0));
+    std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+}
+
+/// Not a signal's: what only the program says, on its standard error.
+#[tokio::test]
+async fn a_start_whose_data_directory_lost_its_key_warns() {
+    let (path, data) = configured("key");
+    let server = served(&path);
+    let says = |server: &Served, text: &str| server.seen.iter().any(|line| line.contains(text));
+    assert!(says(&server, "a new key in ") && !says(&server, "WARNING"));
+    server.signal("INT");
+    assert_eq!(server.ended().await, Some(0));
+    std::fs::remove_file(data.join("server.key")).unwrap();
+    for lost in [true, false] {
+        let server = served(&path);
+        assert_eq!(says(&server, "WARNING: no key in "), lost);
+        server.signal("INT");
+        assert_eq!(server.ended().await, Some(0));
+    }
     std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
 }
