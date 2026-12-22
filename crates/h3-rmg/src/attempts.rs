@@ -20,6 +20,7 @@ use crate::cells::Cells;
 use crate::generate::{Frame, GenerateError, GeneratedMap, Stream, Trace, finish};
 use crate::look::{LookMeasure, LookScore, LookTable};
 use crate::objectives::Objectives;
+use crate::part::{Zone, ZoneKind};
 use crate::placement::PlacementInput;
 use crate::settings::{COLOURS, SettingsError};
 use crate::template::KeptTemplate;
@@ -190,12 +191,22 @@ fn luck(seed: u32, number: u8) -> Rng {
     Rng::for_stream(seed, StreamId::MAP_LAYOUT)
 }
 
+/// The players at a position no start zone of `zones` has (RMG-QUIRK-24): no map gives them a start.
+fn unseated(zones: &[Zone], positions: &[Option<u8>; COLOURS]) -> u8 {
+    let starts = |zone: &&Zone| matches!(zone.kind, ZoneKind::HumanStart | ZoneKind::ComputerStart);
+    let none = (1..).zip(positions).filter(|(position, colour)| {
+        let mut starts = zones.iter().filter(starts);
+        colour.is_some() && !starts.any(|zone| zone.ownership == *position)
+    });
+    none.count() as u8
+}
+
 /// Makes the objective map of `frame` for `template` on the empty map `cells`: the best of its
 /// attempts ([`best`]). `stream` stands where the frame's draws end.
 ///
 /// # Errors
 ///
-/// [`best`]'s.
+/// [`best`]'s; [`GenerateError::NoStart`] before any attempt where none could help ([`unseated`]).
 // rule: RMG-AIM-029
 pub(crate) fn attempts<T: Trace>(
     stream: Stream<'_, T>,
@@ -204,6 +215,10 @@ pub(crate) fn attempts<T: Trace>(
     template: &KeptTemplate,
     cells: &Cells,
 ) -> Result<GeneratedMap, GenerateError> {
+    let players = unseated(&template.zones, frame.positions);
+    if players > 0 {
+        return Err(GenerateError::NoStart { players });
+    }
     let Stream { mut rand, trace } = stream;
     let mut layouts = luck(frame.seed, 0);
     // What the kind asks of the map: no town types, which are each attempt's own.

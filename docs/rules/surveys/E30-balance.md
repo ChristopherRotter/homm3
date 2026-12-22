@@ -3,8 +3,9 @@
 What E30's phase 2 must beat (E30 increment 4's research, 2026-12-22): seven strategic objectives
 (RMG-AIM-020 to -028, `h3_rmg::BalanceMeasure`) on the finished maps the original's generator makes;
 what of the imbalance is the template's and what the seed's luck; the travel model against the
-game's own pathfinding; what choosing among several maps buys. **The measures are proposals:** they
-stand for who wins, and nothing here shows that they predict it; simulated games do (increment 7).
+game's own pathfinding; what choosing among several maps buys. **The measures stand for
+who wins,** and nothing here shows that they predict it; simulated games do (increment 7). The user kept
+all seven and their weights on 2026-12-22 (section 10).
 Measured on the port alone (E14), so nothing here needs the original data. Every score in per cent of
 its worst (0 fair).
 
@@ -328,19 +329,10 @@ that is picked up and buys no boat, and the model is asked the same.
 - **Not checked against the game:** boats and landings (hand-made maps in the unit tests alone), the
   time a guard opens (a guess by design), Border Guards (no map here has one).
 
-## 10. What increment 4's refinement decides with the user
+## 10. What the user decided (2026-12-22, E30 decisions 18 to 20)
 
-1. **The measures:** keep all seven? The smallest set that still says most is treasure, mines, rush
-   and shut.
-2. **The weights** (3, 2, 2, 2, 2, 1, 4): proposals, no data behind them. Increment 7's games can fit
-   them.
-3. **How fast armies grow:** the one guess the ranking depends on. Keep it until increment 7 measures
-   it on played games, or measure it first?
-4. **Templates unfair by nature:** should phase 2 make them fair, or keep what their author meant? The
-   measure asks for equality always.
-5. **Allies:** the sides by their members' mean, or the members compared too, so that no ally starves?
-6. **Water:** heroes buy boats (the default), or a map must be fair without?
-7. **`close`:** no choice of objects moves it. Leave it to phase 1's layout, and is a week right on S?
-8. **A player without a start:** counted in `shut`, or a map to throw away?
-
-The options and recommendations: `docs/epics/E30-log-balance.md`.
+All seven measures with the weights 3, 2, 2, 2, 2, 1, 4; the armies' growth stays the estimate until
+increment 7; a template unfair by nature is still asked for equal starts; allies count as one side, by
+their mean; heroes may buy boats; a map on which a player has no usable start is thrown away and made
+again. The generator measures every custom map since E30 T4c (`docs/epics/E30-log-fair.md`, with the
+custom generator's maps beside the original's, the price, and whether a week for `close` is right on S).

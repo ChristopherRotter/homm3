@@ -295,9 +295,10 @@ pub enum GenerateError {
         colour: u8,
     },
     /// So many of the players asked for have no main town on any map the objective generator made
-    /// ([`crate::Refusal::NoStart`]).
+    /// ([`crate::Refusal::NoStart`]), or could have on none it would make: their positions are no
+    /// start zone's (RMG-QUIRK-24).
     NoStart {
-        /// How many, on the first.
+        /// How many, on the first map.
         players: u8,
     },
     /// The trace stopped the run after `step`'s end ([`Trace::stop_after`]; tests only).
@@ -356,7 +357,7 @@ impl fmt::Display for GenerateError {
             Self::Rivers(fault) => write!(f, "step 15, the rivers: {fault:?}"),
             Self::Teams { colour } => write!(f, "the teams: no team with room for colour {colour}"),
             Self::NoStart { players } => {
-                write!(f, "no start for {players} of the players on any map made")
+                write!(f, "no start for {players} of the players on any map")
             }
             Self::Stopped { step } => write!(f, "stopped by the trace after step {step}"),
         }
@@ -487,7 +488,7 @@ pub(crate) struct Frame<'a> {
     quirks: Quirks,
     pub(crate) run: &'a Settings,
     pub(crate) seed: u32,
-    positions: &'a [Option<u8>; COLOURS],
+    pub(crate) positions: &'a [Option<u8>; COLOURS],
     spells: &'a [GeneratorSpell],
     pictures: &'a Pictures,
     guards: GuardInput<'a>,

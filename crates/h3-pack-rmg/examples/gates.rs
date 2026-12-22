@@ -266,12 +266,15 @@ fn tables(args: &Args, all: &[(Vec<String>, Tried)]) {
             "\n| {name} | cases | gates | 1 | 2 | 3 | 4 | none | maps made | balance kept | look kept |"
         );
         println!("|---|---:|---|{}", "---:|".repeat(8));
-        let mut groups: BTreeMap<String, Vec<&Tried>> = BTreeMap::new();
+        let mut groups: BTreeMap<(usize, String), Vec<&Tried>> = BTreeMap::new();
         for (key, tried) in all {
             let group = column.map_or("all".to_owned(), |c: usize| key[c].clone());
-            groups.entry(group).or_default().push(tried);
+            // The sizes and the waters in their own order.
+            let names = SIZES.map(|s| s.1).into_iter().chain(WATERS.map(|w| w.1));
+            let at = names.into_iter().position(|n| n == group).unwrap_or(0);
+            groups.entry((at, group)).or_default().push(tried);
         }
-        for (group, of) in groups {
+        for ((_, group), of) in groups {
             for (gate, look, bounds) in gates {
                 let bounds: Vec<u32> = [look].into_iter().chain(bounds.iter().copied()).collect();
                 println!(

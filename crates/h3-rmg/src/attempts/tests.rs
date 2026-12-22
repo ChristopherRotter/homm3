@@ -113,7 +113,7 @@ fn without_a_map_to_keep_the_first_error_is_the_runs() {
     let none = GenerateError::NoStart { players: 1 };
     assert_eq!(
         none.to_string(),
-        "no start for 1 of the players on any map made"
+        "no start for 1 of the players on any map"
     );
     let all = [
         Ok(short.clone()),
