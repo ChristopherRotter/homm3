@@ -57,6 +57,7 @@
 
 extern crate alloc;
 
+mod attempts;
 mod balance;
 mod cells;
 mod choose;
@@ -96,6 +97,7 @@ mod treasures;
 mod triangulation;
 mod tries;
 
+pub use attempts::{FinishedReport, MAX_ATTEMPTS, Refusal, Thrown};
 pub use balance::{
     BalanceMeasure, BalanceObjective, Fairness, NEVER, Pace, Prize, Site, Start, StartMeasure,
     Travels,

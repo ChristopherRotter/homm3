@@ -13,6 +13,7 @@ const NOTHING: Objectives = Objectives {
     gate_room: 0,
     work: 0,
     tries: 1,
+    attempts: 1,
 };
 
 /// The objectives by their weights and bounds.

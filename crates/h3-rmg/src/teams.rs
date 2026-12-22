@@ -38,6 +38,13 @@ pub struct Colours {
     pub main_towns: [Option<[i32; 3]>; COLOURS],
 }
 
+impl Colours {
+    /// Where `colour` starts, its main town's entrance; none if it does not play or has none.
+    pub(crate) fn start(&self, colour: usize) -> Option<[i32; 3]> {
+        self.main_towns[colour].filter(|_| self.human[colour] || self.computer[colour])
+    }
+}
+
 /// The map's teams as the header writes them.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Teams {

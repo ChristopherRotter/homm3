@@ -121,6 +121,7 @@ pub fn objectives(tuning: &Tuning) -> Objectives {
         gate_room: 60,
         work: 0,
         tries: 1,
+        attempts: 1,
     }
 }
 

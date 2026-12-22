@@ -466,6 +466,7 @@ fn finished(
     GeneratedMap {
         settings: crate::tests::settings(),
         report: None,
+        finished: None,
         seed: 0,
         template: KeptTemplate {
             index: 0,
@@ -516,6 +517,18 @@ fn finished(
         cells: world.cells,
         objects: world.objects,
     }
+}
+
+/// A finished map for two players, red's town on it and `blue`'s if it is so.
+pub(crate) fn a_map(blue: bool) -> GeneratedMap {
+    let mut world = World::new(&["........"; 8]);
+    let mut towns = vec![(world.put((98, 7), [0, 1, 0]), 0)];
+    if blue {
+        towns.push((world.put((98, 7), [7, 1, 0]), 1));
+    }
+    let mut map = finished(world, towns, Vec::new(), Vec::new(), Vec::new());
+    map.colours.computer[3..].fill(false);
+    map
 }
 
 // covers: RMG-AIM-020, RMG-AIM-021
