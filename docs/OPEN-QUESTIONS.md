@@ -1057,17 +1057,6 @@ game; (c) until then if walks are felt to cost much in the hand test. Built: (a)
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
 from MCL-Q200.
 
-#### MCL-Q200 — The map's creature dialog names a stack of one by the plural (E24 M6 T1b1, a recording)
-
-The map's creature dialog takes the creature record's plural (+0x18) for its name whatever the
-stack's count (`creature_dialog_create` 0x5F3D44; recorded at T1b1 part two, `army`: a lone
-Beholder shown "Beholders"), where the battle's names its stack by the count (the singular for
-one, E17 design §12). Built as the original's (`h3_map_view::creature::of`, in both profiles).
-Options: (a) the original's everywhere; (b) the client names the stack by its count as the
-battle's dialog does, the original's behind `--bugs original` for the comparisons. **Recommended
-(b)** (the same dialog names by the count in battle; one creature named in the plural reads as a
-slip). Blocks nothing.
-
 #### MCL-Q201 — The army dialog's status line over the portrait and the OK (E24 M6 T1c1, a reading and recordings)
 
 `garrison_dialog_hover` 0x5D05F0 (design §6.3) writes no status text over the hero's portrait
@@ -1110,33 +1099,6 @@ hero model; every reader of the backpack); (c) the client draws the gap it saw m
 screen closes (a client's memory of a place the engine does not hold, lost at the next opening).
 **Recommended (a)**: a slip of the original that changes no rule (the same artifacts carried),
 and the engine is the authority on the backpack. Blocks nothing.
-
-#### MCL-Q206 — The spell points' most is not drawn again after an artifact's move (E24 M6 T3c2a, a reading and recordings)
-
-An artifact picked up, dropped or swapped on the hero screen draws the primary skills, morale and
-luck again (`hero_screen_redraw_stats` 0x4E16D0) but not the spell points' text, which only
-`hero_screen_refresh` 0x4E1A50 draws (at the opening, a formation's or the tactics' click, the
-creature dialog's close, another hero's screen): picking up a Knowledge artifact leaves "20/20"
-where the hero's most is 10 (recorded: `held-worn`, `held-hover`). Built as the original's (the
-text kept across the moves until a refresh, `h3_map_view::hero::Open::refresh`). Options: (a) as
-built in every profile; (b) the text drawn again after each move, the original's behind `--bugs
-original` for the comparisons. **Recommended (b)**: a stale number misinforms the player, and
-the engine's facts hold the right one. Blocks nothing.
-
-#### MCL-Q207 — The meeting's backpacks are not drawn again after a portrait's hero screen (E24 M6 T4b2a, a reading and recordings)
-
-A portrait pressed in the meeting opens that hero's screen (`hero_screen_show` from 0x5B00DB,
-design §6.17); at its close the meeting draws morale and luck again and, after the left button's
-press, the primary skills, the armies and the worn positions (`swap_screen_refresh`), but never
-the backpacks and their arrows (`swap_backpack_refresh` 0x5AF150 is not called): an artifact moved
-into or out of the backpack in the hero screen leaves the meeting's backpack as drawn before
-(recorded: `portrait-stale`, the ring put into the backpack shown gone from the hand and absent
-from the backpack). After the right button's press (which opens the screen too, MCL-Q208) the
-primary skills, armies and worn positions stay as they were as well (`portrait-stale-right`).
-Built as the original's (`h3_map_view::meeting::Open::refresh`, in every profile). Options: (a) as
-built; (b) the whole screen given again at the return, the original's behind `--bugs original`
-for the comparisons. **Recommended (b)**: a stale backpack hides an artifact the hero carries, and
-a press on its place then shows or moves another than the one drawn. Blocks nothing.
 
 #### MCL-Q208 — Two harmless turns of the meeting's presses (E24 M6 T4b2a, a reading and recordings)
 

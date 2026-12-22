@@ -19,7 +19,8 @@ lane HANDOFF's (three sessions).
   findings fixed, asked or stubbed, every branch merged (`map-client/e24-m6-closure`; §6.50 to §6.54,
   §6.56; the log's "M6 T8"). No engine change.
 - **Next: the checkpoint** (`QUEUE.md`'s T8): M6's review list (the epic, "Review lists", before M7's: 29
-  choices, 11 open questions, 14 stubs) read with the user, the hand test of the kit `m6a`, its
+  choices, 8 open questions, 14 stubs) read with the user (three of its questions answered 2026-12-22: MCL-Q200,
+  Q206, Q207, built), the hand test of the kit `m6a`, its
   findings, then M6 archived. Beside it, waiting: "The profiles' next pass" (MCL-Q249 (b)).
 - **Stubs of M6 left** (the review list tells each): `MCL-STUB-7`, `-102`, `-103`, `-106`, `-108`, `-115`,
   `-120`, `-121`, `-125`, `-126`, `-134` to `-137`; `-106`, `-120`, `-134`, `-136` and `-137` need the

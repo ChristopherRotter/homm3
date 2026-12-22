@@ -619,9 +619,9 @@ additions T9 to T12): `E24-archive.md`. Later milestones add theirs here.
 
 **M6's** (queued for its closure, T8; compiled 2026-12-22 from the design notes §6.1 to §6.56 and the
 fixers' reports; all *provisional*, the agents' choices for the user to accept or change). Left out:
-what the user answered (MCL-Q203, Q204, Q212, Q213, Q215 to Q231, Q235 to Q239, Q245 to Q249, Q255),
+what the user answered (MCL-Q200, Q203, Q204, Q206, Q207, Q212, Q213, Q215 to Q231, Q235 to Q239, Q245 to Q249, Q255),
 what the closure's fixes settled, test layout and campaign-only parts. "Not recorded": no capture of
-the original shows the case, ours follows the reading of its code. 54 entries: 29 choices, 11
+the original shows the case, ours follows the reading of its code. 51 entries: 29 choices, 8
 questions, 14 stubs.
 
 **Every window**
@@ -734,20 +734,14 @@ questions, 14 stubs.
 
 **Open questions (`docs/OPEN-QUESTIONS.md`, "Map client sub-lane 1")**
 
-None blocks anything; (a) is what is built. The recommendation is to change three (Q200, Q206, Q207).
+None blocks anything; (a) is what is built and recommended.
 
-- **MCL-Q200**, a lone creature is named in the plural on the map ("Beholders"): (a) the original's; (b)
-  by the count, as in battle. Recommended **(b)**.
 - **MCL-Q201**, the army dialog's status line keeps the last text over the portrait, is empty over OK:
   (a) the original's; (b) texts of their own. Recommended (a).
 - **MCL-Q202**, a split to a hero with a single stack must leave one creature in the group: (a) the
   original's; (b) no such bound. Recommended (a).
 - **MCL-Q205**, an artifact dropped past the backpack's end: (a) goes to the end; (b) the game keeps the
   original's gaps; (c) the gap drawn until the screen closes. Recommended (a).
-- **MCL-Q206**, the spell points' maximum stays old after a Knowledge artifact is moved: (a) the
-  original's; (b) drawn again. Recommended **(b)**.
-- **MCL-Q207**, the meeting's backpacks stay as drawn after a portrait's hero screen changed them: (a)
-  the original's; (b) drawn again. Recommended **(b)**.
 - **MCL-Q208**, the meeting's middle pictures tell the visited hero's skills, and a right press on a
   portrait opens its hero screen: (a) the original's; (b) both changed. Recommended (a).
 - **MCL-Q209**, the meeting's selection frame vanishes at a backpack arrow's click, the stack still

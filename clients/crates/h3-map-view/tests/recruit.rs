@@ -208,6 +208,11 @@ fn it_shows_a_card_per_creature_and_the_treasury() {
     assert_eq!((pikemen.town, pikemen.count), (Some(0), 14));
     assert_eq!(pikemen.cost, [0, 0, 0, 0, 0, 0, 60]);
     assert_eq!(r.cards[1].cost, [0, 0, 0, 0, 0, 1, 3_000]);
+    // One to hire: the offer's the plural (MCL-Q200: no stack's count).
+    assert_eq!(
+        (r.cards[1].title.as_str(), r.cards[1].count),
+        ("Hire many 12", 1)
+    );
     let treasury: Vec<u32> = view.treasury.iter().copied().take(7).collect();
     assert_eq!(r.resources.to_vec(), treasury);
     // A dwelling the view does not show is nobody's: not read-only.

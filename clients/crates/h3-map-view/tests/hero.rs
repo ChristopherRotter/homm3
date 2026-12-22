@@ -2253,6 +2253,44 @@ fn a_worn_artifact_is_picked_up_and_dropped_where_it_goes() {
 }
 
 #[test]
+fn an_artifact_s_move_draws_the_spell_points_again_in_the_fixed_profile_alone() {
+    // MCL-Q206: `hero_screen_redraw_stats` 0x4E16D0 leaves their text with its old most until a
+    // refresh; play draws it with the primary skills, at the pick-up and at the drop alike.
+    let texts = catalogue();
+    for (bugs, held, dropped) in [
+        (Bugs::Original, "5/20", "5/20"),
+        (Bugs::Fixed, "5/10", "5/30"),
+    ] {
+        let mut screen = a_screen();
+        screen.lit = [false; hero::POSITIONS];
+        let window = hero::layout(&the_layout(), &screen, (0, true), &texts);
+        let mut open = hero::Open::new(window, screen, Memory::new(bugs)).with_artifact_moves();
+        let points = |open: &hero::Open| open.window.message.shown.texts[&hero::MANA_TEXT].clone();
+        assert_eq!(points(&open), "5/20");
+        let head = at_worn(&open, 0);
+        assert_eq!(open.press(head, (false, false), &texts), Answer::Refresh);
+        let mut without = a_screen();
+        without.worn[0] = None;
+        without.artifacts[0] = None;
+        without.lit = [false; hero::POSITIONS];
+        without.lit[0] = true;
+        without.lit[18] = true;
+        without.mana = [5, 10];
+        given(&mut open, without);
+        assert_eq!(points(&open), held, "{bugs:?}: picked up");
+        let misc = at_worn(&open, 18);
+        assert_eq!(
+            open.press(misc, (false, false), &texts),
+            artifact_moved(worn(0), worn(18))
+        );
+        let mut swapped = a_screen();
+        swapped.mana = [5, 30];
+        given(&mut open, swapped);
+        assert_eq!(points(&open), dropped, "{bugs:?}: dropped");
+    }
+}
+
+#[test]
 fn a_held_artifact_goes_to_an_empty_position_and_the_book_and_the_catapult_stay() {
     let texts = catalogue();
     let mut open = moving();

@@ -24,7 +24,7 @@ differs as follows.
 - **The frame:** `CrStkPU.pcx` (0, 0, 298 × 311) in the **viewing player's** colours
   (`viewing_player` 0x4CEA20, 0x5F3D04; the battle's: the controlling hero's owner's); the name
   (203) at (20, 21, 258 × 19): the creature record's **plural** (+0x18, 0x5F3D44) whatever the
-  count (the battle's by the count; MCL-Q200); the picture (0x5F5060).
+  count (the battle's by the count; so does play, MCL-Q200, §6.56); the picture (0x5F5060).
 - **The numbers:** a copy of the creature's record goes through `hero_bonuses_to_stack` 0x4E6120
   when a hero is given (0x5F3E11); each line shows the record's own value and the copy's: attack
   (+0x54), defense (+0x58), shots (the copy's alone, a shooter's), damage (the copy's, with the
@@ -942,7 +942,8 @@ and every artifact move in play); the stats while one is held **a read of the en
   `Manage::Artifact` from the held one's place (the position's artifact going back there, which
   the screen then holds: the original's swap), a backpack drop at the place or the end, the arrows
   one move each (in the backpack as shown: with one held off it, its index in the engine's moved
-  along); the spell points' text kept across them until a refresh (MCL-Q206); `Screen::positions`
+  along); the spell points' text kept across them until a refresh (the original's; drawn again in
+  play: MCL-Q206 (b), §6.56); `Screen::positions`
   (each position's engine position), `carried`, `lit`, `refusal` (`Refusal::Full`, `Large`). The
   reads (`crate::held` in `h3-map-client`, each the engine's own derivation, in-process): the hero
   without the held artifact (**`GameState::artifact_off`**, h3-game, `cross-lane`: a copy with the
@@ -1262,7 +1263,7 @@ artifacts and the buttons, `sub_5B10D0`) are T4b2b's.
   (`swap_backpack_refresh` is not called, T4b2a's follow-up): an artifact put into or taken out
   of the backpack in the hero screen leaves the meeting's backpack and its arrows as they were
   drawn (recorded: `portrait-stale`, the ring gone from the hand and absent from the backpack;
-  MCL-Q207); after the right button's press the primary skills, the armies and the worn
+  the original's alone since MCL-Q207 (b), §6.56); after the right button's press the primary skills, the armies and the worn
   positions stay as they were too (`portrait-stale-right`, the ring still shown worn).
 - **After every press but the right button's** (and the chat's edit 300): `swap_screen_refresh`,
   the window redrawn and shown, `swap_army_frames` (0x5B060C). A DEF button's left press never
@@ -4719,6 +4720,19 @@ With them the "turn's time's close" that this file's older sections list as left
   Altar's sacrifice.
 - **An exchange names no garrison** (E12 T44): `Decision::Exchange` lost its index, `ArmyRef::
   MapGarrison` prints without one, a map garrison's slots are `m:<slot>` in a script.
+
+**Three of the review list's questions** (the user, 2026-12-22), each in play alone (`Bugs::Fixed`), the
+recordings the original's:
+
+- **MCL-Q206 (b)**: `hero::Open::refresh` keeps the spell points' text across an artifact's move in the
+  original's profile alone; play draws it with the primary skills, at a pick-up, a drop, a swap and a
+  combination's yes.
+- **MCL-Q207 (b)**: `meeting::Open::refresh` leaves no item as it was drawn in play, whichever button
+  opened the portrait's hero screen; the selection, the frames and the status line as before.
+- **MCL-Q200**: `creature::of` takes the profile: a stack of one, its count shown, in the singular; every
+  larger one, a creature type's dialog (`of_type`), the hire dialog, the size words of the hints and
+  questions and the Thieves' Guild's columns in the plural. The dialog the Guild holds over an own
+  stack shows that stack's count, so it goes by it; the town screen's bars too (`map-client-sub2`'s).
 
 **Played** on the merged code (2026-12-22, the release build of 1cba99ba5e, `h3play.py --drawn-cursor`, one
 run each, the kept scripts; the map's frames read back exact and every frame made afresh the same in all):

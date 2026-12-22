@@ -61,6 +61,11 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T8, the user's answer to MCL-Q200; **for the adventure screen's
+  monster popup with Visions**, `GameQuery::Monster`, protocol v144): once Visions tells the number, one
+  creature is named in the singular; without it the size word and the plural, for one too. The names:
+  `h3_map_view::creature` (`singular`, `plural`); the hint's and the questions' size words stay as they
+  are (pinned: `hover/tests.rs`, `asks/tests.rs`).
 - 2026-12-22 (E24 M8 T7e, the kit's find; **for you, after M8**): `MCL-STUB-55`: a click on a
   wandering monster's own tile from farther than one tile shows no path and walks nowhere (the
   cursor and the hint are right), a click beside it walks and fights. Not of M8: the engine's reach

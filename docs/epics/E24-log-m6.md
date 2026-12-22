@@ -2435,7 +2435,11 @@ builder's merge on `map-client/e24-m6-closure` (T6f, T6h, T7, `-t8` and `master`
   asked of the server lane; `-135` (a click on an own Shipyard), `-136` (an ally's Scholar lessons).
   `MCL-STUB-128` was F1's for a seat re-taken with a window open; M8 T8a built that, so it is gone.
   Lifted with the branches merged: `-100`, `-101`, `-107`, `-109`, `-110`, `-111`.
-- **Asked:** MCL-Q215 (b) and MCL-Q255 (a) answered by the user; the rest is the review list's.
+- **Asked:** MCL-Q215 (b) and MCL-Q255 (a) answered by the user, then three of the review list's
+  (2026-12-22 17:06), built before the last gates, in play alone: MCL-Q206 (b) (the spell points' text
+  after each artifact's move), MCL-Q207 (b) (the meeting given again whole after a portrait's hero
+  screen) and MCL-Q200 (a stack whose count its dialog shows named by it, the singular for one; the
+  plural where only a size word or a type is told).
 - **Found beside the findings:** a timed game of one human played day 2 on day 1's map and date after a
   run-out (since M5 T8; the first timed game of one human in a window, `turn-ends`; F3), and the next
   day's gold under the expiry's box (F5).

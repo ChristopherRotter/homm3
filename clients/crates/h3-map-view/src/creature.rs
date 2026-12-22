@@ -33,8 +33,9 @@
 //!   R6); nothing here sends it.
 //!
 //! - **Recorded** (T1b1 part two, `h3map.py creature`: eight recordings over the original's hero
-//!   screen, each exact): the name the plural for any count (the record's +0x18, 0x5F3D44; the
-//!   battle's by the count: MCL-Q200), the creature's picture its battle DEF (the battle's asset
+//!   screen, each exact): the name the plural for any count (the record's +0x18, 0x5F3D44; in
+//!   the client's profile by the count as the battle's, the singular for one: MCL-Q200; a
+//!   creature type's, no count shown, stays the plural), the creature's picture its battle DEF (the battle's asset
 //!   tables), morale's and luck's frames the B DEFs' (CLT-Q36: the layout's `morale_frames` and
 //!   `luck_frames`), the descriptions' boxes, the Dismiss's question, the held dialog.
 //!   *The host's:* the creature's steps (`h3_ui::stats::Steps`, as the battle's `Open` holds them)
@@ -346,6 +347,13 @@ fn member(sources: &Sources<'_>, creature: u16) -> Member {
     }
 }
 
+/// The singular of the creature of original number `number`: the client's name of a stack whose
+/// count, shown beside it, is one (MCL-Q200, the user: the singular only where the number is
+/// known; everywhere else [`plural`]).
+fn singular(catalogue: &Catalogue, number: u16) -> String {
+    catalogue.text(&format!("creature.{number}"), &Args::new().count(1))
+}
+
 /// The plural of the creature of original number `number` (the record's +0x18): the pack's own
 /// form for a count of many when it has no `_other`.
 pub(crate) fn plural(catalogue: &Catalogue, number: u16) -> String {
@@ -458,8 +466,8 @@ fn account(
 /// numbers the creature's own, its morale the group's base with no hero and no Alliance, its luck
 /// none, `creature_dialog` 0x4C6C50 with neither a hero nor a town); `modal` for a left click's
 /// (the right button's held one has no buttons), its Dismiss offered (`dismiss`) and its Upgrade
-/// offered and enabled (`upgrade`) as its caller says; none when the view holds no facts or army
-/// stack there, or the rules or the tables lack its creature.
+/// offered and enabled (`upgrade`) as its caller says; its name in the profile `bugs`; none when
+/// the view holds no facts or army stack there, or the rules or the tables lack its creature.
 #[must_use]
 pub fn of(
     sources: &Sources<'_>,
@@ -467,6 +475,7 @@ pub fn of(
     At { whose, slot }: At,
     modal: bool,
     (dismiss, upgrade): (bool, Option<bool>),
+    bugs: Bugs,
 ) -> Option<Stats> {
     let army = army_of(view, whose)?;
     let stack = army.iter().find(|s| s.slot == slot)?;
@@ -527,10 +536,11 @@ pub fn of(
     let shots = i32::from(creature.shots);
     let health = i32::try_from(now.health).unwrap_or(i32::MAX);
     Some(Stats {
-        // The plural whatever the count (the record's +0x18, `creature_dialog_create` 0x5F3D44;
-        // the battle's by the count: MCL-Q200), the pack's own form for a count of many when it
-        // has no `_other`.
-        name: plural(catalogue, number),
+        name: if bugs == Bugs::Fixed && stack.count == 1 {
+            singular(catalogue, number)
+        } else {
+            plural(catalogue, number)
+        },
         def: entry.def.clone(),
         town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
         count: stack.count,
@@ -886,8 +896,8 @@ pub fn open(
     question: MessageBox,
     memory: &mut Memory,
 ) -> Option<Open> {
-    let stats = of(sources, view, at, modal, offered)?;
     let bugs = memory.bugs();
+    let stats = of(sources, view, at, modal, offered, bugs)?;
     let texts = Texts::of(sources.catalogue);
     let window = h3_ui::stats::layout(layout, &texts, &stats, (place, player), bugs);
     let pictures: Described = [

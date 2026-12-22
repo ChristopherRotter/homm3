@@ -960,8 +960,10 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
     assert_eq!(open.status(), status);
     assert!(open.moved(past, &texts));
     assert_eq!(open.status(), "4");
-    // The visitor's first carried artifact worn and its first stack gone in the hero screen: the
-    // backpack as it was drawn (MCL-Q207), the army and the worn positions given again.
+    // The visitor's first carried artifact worn and its first stack gone in the hero screen: in the
+    // original the backpack as it was drawn (MCL-Q207), the army and the worn positions given again.
+    let window = meeting::layout(&layout.meeting, &shown, (0, true, Bugs::Original), &texts);
+    let mut open = Open::new(window, shown.clone(), Memory::new(Bugs::Original));
     let mut changed = shown.clone();
     changed.heroes[0].backpack.remove(0);
     changed.heroes[0].army[0] = None;
@@ -982,6 +984,44 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
     assert!(now.frames.contains_key(&ARMY));
     assert_eq!(now.texts.get(&COUNTS).map(String::as_str), Some("12"));
     assert_ne!(now.frames.get(&WORN), Some(&20));
+}
+
+#[test]
+fn the_whole_screen_is_given_again_after_a_portrait_s_screen_in_the_fixed_profile() {
+    // MCL-Q207: the original leaves the backpacks and their arrows as they were drawn, after the
+    // right button's press the primary skills, the armies and the worn positions too; play none.
+    let (_, shown) = the_meeting();
+    let (_, layout) = layouts();
+    let texts = catalogue();
+    let laid = |m: &Meeting, bugs| meeting::layout(&layout, m, (0, true, bugs), &texts);
+    // In the hero screen the visitor's backpack emptied, its first stack dismissed, a Helm worn.
+    let mut changed = shown.clone();
+    changed.heroes[0].backpack.clear();
+    changed.heroes[0].backpack_scrolls.clear();
+    changed.heroes[0].carried = 0;
+    changed.heroes[0].army[0] = None;
+    changed.heroes[0].worn[0] = Some(20);
+    for right in [false, true] {
+        let mut open = Open::new(
+            laid(&shown, Bugs::Fixed),
+            shown.clone(),
+            Memory::new(Bugs::Fixed),
+        );
+        let place = open.window.message.shown.frames.get(&BACKPACK).copied();
+        let status = open.status().to_owned();
+        let window = laid(&changed, Bugs::Fixed);
+        let new = window.shown.clone();
+        assert_ne!(new.frames.get(&BACKPACK).copied(), place);
+        open.refresh(window, changed.clone(), right);
+        let now = &open.window.message.shown;
+        for id in (BACKPACK..SPLIT).chain([ARMY, COUNTS, WORN, UNDER, PRIMARY]) {
+            assert_eq!(now.frames.get(&id), new.frames.get(&id), "{id}, {right}");
+            assert_eq!(now.state(id), new.state(id), "{id}, {right}");
+            assert_eq!(now.texts.get(&id), new.texts.get(&id), "{id}, {right}");
+        }
+        assert_eq!(open.meeting, changed);
+        assert_eq!(open.status(), status);
+    }
 }
 
 #[test]
@@ -1915,7 +1955,14 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
         Some(ranger)
     );
     // Its stack's creature dialog from its army and facts.
-    let stats = creature::of(&sources, &view, At::from((ally.0, 0)), false, (false, None));
+    let stats = creature::of(
+        &sources,
+        &view,
+        At::from((ally.0, 0)),
+        false,
+        (false, None),
+        Bugs::Original,
+    );
     assert_eq!(stats.map(|s| s.count), Some(4));
     // A step away from it: no meeting, the ally's details its owner's.
     let (apart, _) = met(ALLY, (10, 10), [-1, 0]);

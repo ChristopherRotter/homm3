@@ -63,6 +63,7 @@ use alloc::vec::Vec;
 use h3_protocol::wire::game::{
     ArmyCommand, ArtifactAt, ArtifactPlace, Formation, GameCommand, GameObservation, Manage,
 };
+use h3_render::Bugs;
 use h3_ui::book::{Memory as BookMemory, Opener};
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::message::{self, Key, MessageBox, Outcome, Style};
@@ -1230,8 +1231,8 @@ impl Open {
     }
 
     /// A box closed by its button `id`: a question's answer does what it asked. A combination's
-    /// yes is the engine's command, the spell points' text kept across it
-    /// (`hero_screen_redraw_stats` after it, MCL-Q206); a drop's question sends the drop's move
+    /// yes is the engine's command, the original's spell points' text kept across it
+    /// (`hero_screen_redraw_stats` after it, [`Self::refresh`]); a drop's question sends the drop's move
     /// at either answer and the assembly after it at a yes (a drop back where the artifact was
     /// off moves nothing: the assembly alone, or the screen laid out again).
     fn box_closed(&mut self, id: u16) -> Answer {
@@ -1284,10 +1285,12 @@ impl Open {
         let status = self.status().into();
         // An artifact's move draws the primary skills, morale, luck and the positions again
         // (`hero_screen_redraw_stats` 0x4E16D0, `hero_screen_worn`), not the spell points: their
-        // text keeps its most until the next refresh (`hero_screen_refresh` 0x4E1A50; MCL-Q206).
+        // text keeps its most until the next refresh (`hero_screen_refresh` 0x4E1A50). In the
+        // client's profile it is drawn again with them (MCL-Q206 (b)).
         let moved = core::mem::take(&mut self.moved);
+        let stale = moved && self.memory.bugs() == Bugs::Original;
         let shown = &self.window.message.shown;
-        let mana = shown.texts.get(&MANA_TEXT).filter(|_| moved).cloned();
+        let mana = shown.texts.get(&MANA_TEXT).filter(|_| stale).cloned();
         let split = moved && !shown.state(SPLIT).disabled;
         self.window = message::Open::new(window);
         self.screen = screen;

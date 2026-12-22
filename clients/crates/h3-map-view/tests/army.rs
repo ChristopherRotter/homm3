@@ -285,14 +285,39 @@ fn the_group_s_stacks_show_their_own_numbers_and_split_by_the_bars_flags() {
     let hero = view.hero_list[0];
     // No hero (E24 design §6.3): the creature's own numbers, the group's morale (one faction:
     // +1), no luck; its Dismiss as asked.
-    let stats = creature::of(&sources, &view, group(1), true, (true, None)).unwrap();
+    let stats = creature::of(
+        &sources,
+        &view,
+        group(1),
+        true,
+        (true, None),
+        Bugs::Original,
+    )
+    .unwrap();
     assert_eq!(stats.count, 6);
     assert_eq!(stats.attack.own, stats.attack.now);
     assert_eq!(stats.defense.own, stats.defense.now);
     assert_eq!(stats.speed.own, stats.speed.now);
     assert_eq!((stats.morale, stats.luck), (1, 0));
     assert_eq!(stats.account.hero_morale, Default::default());
-    assert!(creature::of(&sources, &view, group(0), true, (true, None)).is_none());
+    // One alone by its count in play (MCL-Q200), the original's the plural.
+    let mut lone = view.clone();
+    decide(&mut lone, &[(1, "base:unicorn", 1)], true);
+    for (bugs, name) in [(Bugs::Original, "many 24"), (Bugs::Fixed, "one 24")] {
+        let one = creature::of(&sources, &lone, group(1), true, (true, None), bugs).unwrap();
+        assert_eq!((one.count, one.name.as_str()), (1, name));
+    }
+    assert!(
+        creature::of(
+            &sources,
+            &view,
+            group(0),
+            true,
+            (true, None),
+            Bugs::Original
+        )
+        .is_none()
+    );
     // A group's creature the battle part lacks: none.
     let mut strange = view.clone();
     strange.decision = Some(Decision::ArmyDialog {
@@ -304,7 +329,17 @@ fn the_group_s_stacks_show_their_own_numbers_and_split_by_the_bars_flags() {
         }],
         mine: None,
     });
-    assert!(creature::of(&sources, &strange, group(0), true, (true, None)).is_none());
+    assert!(
+        creature::of(
+            &sources,
+            &strange,
+            group(0),
+            true,
+            (true, None),
+            Bugs::Original
+        )
+        .is_none()
+    );
     // A hero's stack without its facts: none.
     let mut unfaced = view.clone();
     for h in &mut unfaced.heroes {
@@ -312,15 +347,45 @@ fn the_group_s_stacks_show_their_own_numbers_and_split_by_the_bars_flags() {
             facts.stacks.clear();
         }
     }
-    assert!(creature::of(&sources, &unfaced, (hero, 0).into(), true, (true, None)).is_none());
+    assert!(
+        creature::of(
+            &sources,
+            &unfaced,
+            (hero, 0).into(),
+            true,
+            (true, None),
+            Bugs::Original
+        )
+        .is_none()
+    );
     // No army dialog open: no group.
     let closed = GameObservation {
         decision: None,
         ..view.clone()
     };
-    assert!(creature::of(&sources, &closed, group(1), true, (true, None)).is_none());
+    assert!(
+        creature::of(
+            &sources,
+            &closed,
+            group(1),
+            true,
+            (true, None),
+            Bugs::Original
+        )
+        .is_none()
+    );
     // The hero's own stack keeps its facts.
-    assert!(creature::of(&sources, &view, (hero, 0).into(), true, (true, None)).is_some());
+    assert!(
+        creature::of(
+            &sources,
+            &view,
+            (hero, 0).into(),
+            true,
+            (true, None),
+            Bugs::Original
+        )
+        .is_some()
+    );
     // A split between the bars, the hero's flag set: no bound while the hero holds two stacks.
     let shared = |from: At, to: At, keep| Shared { from, to, keep };
     let mine = |slot| At {
@@ -842,15 +907,15 @@ fn the_garrison_s_stacks_show_their_own_numbers() {
         }
     );
     // No hero, no town: the creature's own numbers, no luck.
-    let stats = creature::of(&sources, &view, at(2), true, (true, None)).unwrap();
+    let stats = creature::of(&sources, &view, at(2), true, (true, None), Bugs::Original).unwrap();
     assert_eq!(stats.count, 6);
     assert_eq!(stats.attack.own, stats.attack.now);
     assert_eq!(stats.luck, 0);
     // An empty slot, no exchange: none.
-    assert!(creature::of(&sources, &view, at(0), true, (true, None)).is_none());
+    assert!(creature::of(&sources, &view, at(0), true, (true, None), Bugs::Original).is_none());
     let closed = GameObservation {
         decision: None,
         ..view
     };
-    assert!(creature::of(&sources, &closed, at(2), true, (true, None)).is_none());
+    assert!(creature::of(&sources, &closed, at(2), true, (true, None), Bugs::Original).is_none());
 }

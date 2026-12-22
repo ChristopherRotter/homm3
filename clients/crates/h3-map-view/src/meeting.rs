@@ -1035,7 +1035,7 @@ pub fn child(
 }
 
 /// Whether item `id` keeps what it showed at the return from a portrait's hero screen opened by
-/// the `right` button or the left (design §6.17, MCL-Q207): the backpacks' places and arrows
+/// the `right` button or the left in the original (design §6.17, MCL-Q207): the backpacks' places and arrows
 /// always (`swap_backpack_refresh` 0x5AF150 is not called); after a right press the primary
 /// skills' numbers, the armies' pictures and counts, the worn positions and their layers too
 /// (the procedure ends without `swap_screen_refresh`).
@@ -1962,7 +1962,8 @@ impl Open {
     /// out again from the engine's view and `meeting` what it shows now, but for the items the
     /// original leaves as they were ([`kept`]: the backpacks and their arrows always,
     /// `swap_backpack_refresh` not called, MCL-Q207; after a right press the primary skills, the
-    /// armies and the worn positions too, `swap_screen_refresh` not called); the selection reset
+    /// armies and the worn positions too, `swap_screen_refresh` not called); in the client's
+    /// profile the whole screen is given again (MCL-Q207 (b)); the selection reset
     /// (`swap_selection_reset`) and the window redrawn whole (no frames); the refresh's last
     /// number in the buffer; the status line kept; the next mouse move writes the line again (the
     /// hero screen's moves and presses changed the window manager's last item). *Provisional*:
@@ -1971,10 +1972,11 @@ impl Open {
     pub fn refresh(&mut self, window: MessageBox, meeting: Meeting, right: bool) {
         let old = core::mem::take(&mut self.window.message.shown);
         let status = old.texts.get(&STATUS).cloned().unwrap_or_default();
+        let original = self.memory.bugs() == Bugs::Original;
         self.window = message::Open::new(window);
         let message = &mut self.window.message;
         for id in message.dialog.items.iter().map(Item::id) {
-            if kept(id, right) {
+            if original && kept(id, right) {
                 keep(&old, &mut message.shown, id);
             }
         }
