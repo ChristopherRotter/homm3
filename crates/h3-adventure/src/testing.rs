@@ -759,6 +759,7 @@ pub(crate) fn hero_at(id: u16, owner: u8, pos: Pos, creatures: &[CreatureTypeId]
         pos,
         army: army(creatures),
         formation: h3_content::Formation::Loose,
+        patrol: None,
     }
 }
 

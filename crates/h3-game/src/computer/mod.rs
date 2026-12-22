@@ -202,8 +202,12 @@ fn slips(rules: &GameRuleset) -> bool {
 /// `ADV-QUIRK-92`); without them, and in the fair variant's meetings, as before; v35 (E12 T39, the
 /// adventure lane's, `cross-lane`): a flyer's walk stops beside a monster it goes on from by
 /// `FlyTo`, the guard not met there as the original's is not (ADV-MOV-016); where it cannot, or
-/// the flight leaves no points, the stop ends as a guard's fight (CPU-WLK-003, AI-STUB-24 lifted).
-pub const POLICY_VERSION: u32 = 35;
+/// the flight leaves no points, the stop ends as a guard's fight (CPU-WLK-003, AI-STUB-24 lifted);
+/// v36 (E12 T40, the adventure lane's, `cross-lane`): a hero the map gives a patrol keeps to it
+/// (GAM-HER-007; CPU-TRN-003, -004, CPU-PLN-002, -003, -008, -009, `AI-STUB-5` lifted): it plays
+/// after the free heroes, never moves at radius 0, plans no destination and claims no tile outside,
+/// and searches at most its bound; every other hero as before.
+pub const POLICY_VERSION: u32 = 36;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream

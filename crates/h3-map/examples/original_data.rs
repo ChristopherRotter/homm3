@@ -887,6 +887,7 @@ fn main() -> ExitCode {
         .chain(SURVEY_CONDITIONS)
         .chain(SETTLED_CONDITIONS)
         .chain(FIRST_END_TURN)
+        .chain(SURVEY_PATROLS)
     {
         let built = peaks.5.get(what).copied().unwrap_or(0);
         if built != census {
@@ -1127,6 +1128,9 @@ fn check(
             built_heroes(&setup, &game, rules, map.header.size, &mut peaks.5);
             // E10 T7: the teams the import and the build give (increment 1's exit criterion 1).
             built_teams(&map, &setup, &game, &mut peaks.5).map_err(|e| format!("teams: {e}"))?;
+            // E12 T40: the patrols the import and the build give (GAM-HER-007).
+            built_patrols(&map, &setup, &game, &mut peaks.5)
+                .map_err(|e| format!("patrols: {e}"))?;
             // E10 T10a2: the conditions the build settles (increment 2's exit criterion 2).
             built_conditions(&setup, (&game, rules), &mut peaks.5)
                 .map_err(|e| format!("conditions: {e}"))?;
@@ -1764,6 +1768,62 @@ fn built_teams(
                 ));
             }
         }
+    }
+    Ok(())
+}
+
+/// The heroes the shipped maps give a patrol (GAM-HER-007; E12 T36b's census, E12's increment 4
+/// design note §60): 16 owned heroes on 9 maps, 5 of them of radius 0, and one prisoner.
+const SURVEY_PATROLS: [(&str, usize); 4] = [
+    (PATROLS, 16),
+    (PATROLS_STILL, 5),
+    (PATROL_MAPS, 9),
+    (PATROLS_HELD, 1),
+];
+
+const PATROLS: &str = "patrols: placed heroes with one, their colours the computer's alone";
+const PATROLS_STILL: &str = "patrols: placed heroes of radius 0";
+const PATROL_MAPS: &str = "patrols: maps with a placed hero with one";
+const PATROLS_HELD: &str = "patrols: prisoners with one";
+
+/// E12 T40 (GAM-HER-007): each hero's and prisoner's body's patrol kept by the built game: its
+/// radius around the tile the hero stands on, none for `0xFF`; none but a computer-only colour's
+/// (a prisoner's aside). Counts them ([`SURVEY_PATROLS`]).
+fn built_patrols(
+    raw: &RawMap,
+    setup: &GameSetup,
+    game: &GameState,
+    counts: &mut BTreeMap<&'static str, usize>,
+) -> Result<(), String> {
+    let mut add = |what, n: usize| *counts.entry(what).or_default() += n;
+    let bodies = |classes: &'static [u32]| {
+        placed(raw).filter_map(move |(object, class)| match &object.body {
+            Body::Hero(body) if classes.contains(&class) => Some(body.patrol),
+            _ => None,
+        })
+    };
+    let kept = |hero| game.adventure().patrol(hero);
+    let mut patrolling = 0;
+    for (index, (radius, hero)) in bodies(&HERO_CLASSES).zip(&setup.heroes).enumerate() {
+        let id = HeroId::new(u16::try_from(index).unwrap_or(u16::MAX));
+        let at = game.adventure().hero(id).map(|hero| hero.pos);
+        let wanted = (radius != NO_PATROL).then_some(Some(radius));
+        if kept(id).map(|p| (at == Some(p.centre)).then_some(p.radius)) != wanted {
+            return Err(format!("{id:?}: {:?}, its byte {radius}", kept(id)));
+        }
+        if radius != NO_PATROL && !setup.players[hero.owner.index()].human {
+            patrolling += 1;
+            add(PATROLS_STILL, usize::from(radius == 0));
+        }
+    }
+    add(PATROLS, patrolling);
+    add(PATROL_MAPS, usize::from(patrolling > 0));
+    for (index, radius) in bodies(&[PRISON_CLASS]).enumerate() {
+        let held = kept(setup.prisoner_hero(index)).map(|p| p.radius);
+        if held != (radius != NO_PATROL).then_some(radius) {
+            return Err(format!("prisoner {index}: {held:?}, its byte {radius}"));
+        }
+        add(PATROLS_HELD, usize::from(held.is_some()));
     }
     Ok(())
 }

@@ -19,6 +19,12 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T40, `adventure/e12-t40`, `cross-lane` under E12 decision 89;
+  **for your review**): protocol v153: a hero's patrol, its owner's alone
+  (`wire::game::OwnMapHero::patrol`, `wire::game::Patrol`), and `HiredPart::Patrol`, the last part
+  told of a hired or freed hero that has one (the fold puts it into its own view on the map, not its
+  details). Map import v42.
+
 - 2026-12-22 (the adventure lane, E12 T39, `cross-lane` with the user's consent (E12 decision 89);
   **changed in your crate, for your review; nothing to build**): protocol **v152**:
   `wire::game::AdventureCommand::FlyTo { hero, path, stop }` (ADV-MOV-016: a flying hero's `Walk`,

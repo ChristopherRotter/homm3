@@ -3,7 +3,7 @@
 //! `docs/epics/E09-design.md` §7); since E09 T8a1 (map import v18, §8) the towns' type, owners and
 //! formations.
 
-use h3_adventure::{Holds, Pos as TilePos, TileMask};
+use h3_adventure::{Holds, Patrol, Pos as TilePos, TileMask};
 use h3_content::{FactionId, Formation, HeroTypeId, SpellId};
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_game::{
@@ -674,6 +674,52 @@ fn a_hero_right_of_a_towns_entrance_moves_onto_it() {
     };
     let prisoners: Vec<HeroTypeId> = setup.prisoners.iter().map(|p| p.hero_type).collect();
     assert_eq!(prisoners, [hero_type(7)]);
+}
+
+// covers: GAM-HER-007
+#[test]
+fn a_hero_s_patrol_is_the_map_s_radius_around_the_tile_it_starts_on() {
+    let patrolling = |owner, hero_type, patrol| {
+        let mut body = hero_body(owner, hero_type);
+        if let Body::Hero(hero) = &mut body {
+            hero.patrol = patrol;
+        }
+        body
+    };
+    let around = |x, y, radius| {
+        Some(Patrol {
+            centre: TilePos::new(x, y, 0),
+            radius,
+        })
+    };
+    for version in [Version::RoE, Version::Ab, Version::Sod] {
+        let of = |[placed, moved, random, held]: [u8; 4]| {
+            let mut m = town_map(version);
+            m.objects.push(object(6, 7, 1, town_body(0)));
+            m.objects.push(object(3, 1, 2, patrolling(0, 1, placed)));
+            // Right of the entrances (4, 4) and (4, 7): moved onto them first (TWN-SET-010).
+            m.objects.push(object(6, 4, 2, patrolling(0, 0, moved)));
+            m.objects.push(object(6, 7, 3, patrolling(0, 0xFF, random)));
+            // A prisoner's centre is its Prison's entrance.
+            m.objects.push(object(7, 1, 4, patrolling(0xFF, 7, held)));
+            let setup = imported(&m);
+            assert_eq!((setup.heroes.len(), setup.prisoners.len()), (3, 1));
+            let heroes = setup.heroes.iter().map(|hero| hero.patrol);
+            let held = setup.prisoners.iter().map(|hero| hero.patrol);
+            heroes.chain(held).collect::<Vec<_>>()
+        };
+        assert_eq!(
+            of([5, 0, 127, 1]),
+            [
+                around(2, 1, 5),
+                around(4, 4, 0),
+                around(4, 7, 127),
+                around(6, 1, 1)
+            ]
+        );
+        // None with the byte's top bit set: 0xFF in the maps, any other as the original reads it.
+        assert_eq!(of([0xFF, 0x80, 0xC8, 0xFF]), [None; 4]);
+    }
 }
 
 // covers: TWN-SET-010

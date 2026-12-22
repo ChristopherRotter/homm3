@@ -16,8 +16,8 @@ use h3_adventure::{
     Choice as EngineChoice, ChoiceKind as EngineChoiceKind, GuardsView, HeroBonuses, HeroView,
     HireTarget as EngineHireTarget, Known as EngineKnown, KnownObject, MissionView, MonsterView,
     ObjectTypeId, ObjectView, Offer as EngineOffer, OfferKind as EngineOfferKind, OwnHeroView,
-    QuestLogEntry as EngineQuestEntry, RevealedTile as EngineRevealedTile, RewardRecord,
-    StaticTile, TileMask, TileView, UniversityPlace as EngineUniversityPlace,
+    Patrol as EnginePatrol, QuestLogEntry as EngineQuestEntry, RevealedTile as EngineRevealedTile,
+    RewardRecord, StaticTile, TileMask, TileView, UniversityPlace as EngineUniversityPlace,
     UniversityVisit as EngineVisit,
 };
 use h3_content::{CreatureTypeId, Formation as EngineFormation, HeroTypeId, ResourceId, SpellId};
@@ -51,7 +51,7 @@ use crate::wire::game::{
     HireCreature, HireSeen, HireTarget, HiredPart, Known, KnownObject as WireKnownObject, LevelUp,
     ListedName, Loss, LossKind, LostView, Lot, MapGarrison, MapHero, MarketScreen, MarketSeen,
     MarketWindow, MeetingPart, Monster, Month, ObeliskCount, Object, ObjectRef, Offer, OfferKind,
-    OfferLevels, OwnLook, OwnMapHero, Pictures, Player, Pos, PrimarySkill, QuestLogEntry,
+    OfferLevels, OwnLook, OwnMapHero, Patrol, Pictures, Player, Pos, PrimarySkill, QuestLogEntry,
     QuestMission, QuestMonster, QuickFacts, ResourceChange, ResourceLot, RevealedArea,
     RevealedView, Reward, SaleLots, Score, SkillLevel, SlotState, StackFacts, StartBonus,
     StockEntry, Summoned, TavernHero, TavernHeroHead, TavernPart, ThievesGuild, Tile, Town,
@@ -568,6 +568,18 @@ pub(super) const fn hired_part(part: EngineHiredPart) -> HiredPart {
             artifact: artifact(a),
         },
         EngineHiredPart::Spell(spell) => HiredPart::Spell { spell: spell.raw() },
+        EngineHiredPart::Patrol(held) => HiredPart::Patrol {
+            patrol: patrol(held),
+        },
+    }
+}
+
+/// A hero's patrol on the wire (protocol v153, E12 T40).
+const fn patrol(held: EnginePatrol) -> Patrol {
+    let EnginePatrol { centre, radius } = held;
+    Patrol {
+        centre: pos(centre),
+        radius,
     }
 }
 
@@ -1722,6 +1734,7 @@ fn own_map_hero(h: &OwnHeroView) -> OwnMapHero {
         bonuses: held,
         timed,
         spells,
+        patrol: held_patrol,
     } = h;
     OwnMapHero {
         army: army(stacks),
@@ -1736,6 +1749,7 @@ fn own_map_hero(h: &OwnHeroView) -> OwnMapHero {
         bonuses: bonuses(held),
         timed: timed.iter().map(|ty| ty.raw()).collect(),
         spells: event::day_spells(*spells),
+        patrol: held_patrol.map(patrol),
     }
 }
 

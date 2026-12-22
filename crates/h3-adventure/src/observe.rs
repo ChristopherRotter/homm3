@@ -33,7 +33,7 @@ use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use crate::command::{AdventureEvent, AdventureEventKind, Sink, Viewers};
 use crate::fog::Sight;
 use crate::ruleset::{AdventureRuleset, ObjectKind, ObjectTypeId, RiverId, RoadId};
-use crate::setup::{Pos, TileMask};
+use crate::setup::{Patrol, Pos, TileMask};
 use crate::state::{
     AdventureState, Boat, DaySpells, HeroBonuses, HeroOnMap, MapObject, Resolved, StaticTile,
 };
@@ -352,6 +352,9 @@ pub struct OwnHeroView {
     pub timed: Vec<ObjectTypeId>,
     /// Its day spells (ADV-SPL-002, E08 T142a; increment 15's design note §13: its owner's alone).
     pub spells: DaySpells,
+    /// Its patrol (GAM-HER-007, E12 T40; E12's increment 4 design note §61): the map's, the same
+    /// all game, its owner's alone (an ally sees none); it bounds no command.
+    pub patrol: Option<Patrol>,
 }
 
 impl AdventureState {
@@ -548,7 +551,8 @@ impl AdventureState {
     }
 
     /// Its owner's view of `hero` beyond what every viewer sees (ADV-FOG-006): its army, points,
-    /// formation, flag and marks; since E09 T28a a garrison hero's too.
+    /// formation, flag, marks and, since E12 T40, its patrol (GAM-HER-007); since E09 T28a a
+    /// garrison hero's too.
     fn own_view(&self, hero: &HeroOnMap) -> OwnHeroView {
         OwnHeroView {
             army: hero.army.clone(),
@@ -560,6 +564,7 @@ impl AdventureState {
             bonuses: self.visit_marks(hero.id).bonuses().clone(),
             timed: self.visit_marks(hero.id).timed().to_vec(),
             spells: self.day_spells(hero.id),
+            patrol: self.patrol(hero.id),
         }
     }
 

@@ -2887,10 +2887,25 @@ pub(super) fn start_on(m: &RawMap, rules: &GameRuleset, seed: u64) -> GameState 
 
 /// [`start_on`]'s game as built, ending by the rules whatever its players hold (E10 T4).
 pub(super) fn start_ending_on(m: &RawMap, rules: &GameRuleset, seed: u64) -> GameState {
-    let m = parse(&encode(m), &Limits::default()).unwrap();
+    let mut m = m.clone();
+    patrolled(&mut m);
+    let m = parse(&encode(&m), &Limits::default()).unwrap();
     let mut setup = import(&m, rules).unwrap();
     setup.difficulty = m.header.difficulty;
     GameState::new(rules, &setup, seed).unwrap()
+}
+
+/// Gives the heroes and the prisoners of `m` a patrol byte by their type (GAM-HER-007, E12 T40):
+/// none, 0, 3 and none by its top bit alone, in turn. No draw and not in [`lay_out`], so no plan,
+/// seed or committed fixture moves. No rule reads a patrol: the games play on alike, and what tells
+/// one, the owner's views, a hire's and a freed prisoner's last part and a player's world, the
+/// oracles check.
+fn patrolled(m: &mut RawMap) {
+    for object in &mut m.objects {
+        if let Body::Hero(hero) = &mut object.body {
+            hero.patrol = [u8::MAX, 0, 3, 0x80][usize::from(hero.hero_type % 4)];
+        }
+    }
 }
 
 /// `state`, a game just built, made [`GameState::endless`] when one of its players holds no town

@@ -31,6 +31,7 @@ use crate::town::tests::{rules_with_adventure, town_pack, towns_core_pack, towns
 use crate::{Actor, Answer, GameCommandError, GameEvent, GameSetup, HeroArmy, Manage, apply};
 
 mod fair;
+mod patrol;
 
 /// The flag of the original computer's slips (AI-QUIRK-1, ADR-0030 point 10).
 const SLIPS: &str = "quirk.computer.original_ai_slips";

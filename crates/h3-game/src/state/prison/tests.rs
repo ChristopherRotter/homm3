@@ -8,7 +8,7 @@ use alloc::string::ToString;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureEventKind, Pos, Resolved};
+use h3_adventure::{AdventureEventKind, Patrol, Pos, Resolved};
 use h3_content::HeroTypeId;
 use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_towns::{TownCommand, TownHeroChange};
@@ -19,6 +19,7 @@ use crate::observe::{Viewer, observe};
 use crate::setup::{GamePrisonerSetup, GameSetup, GameSetupError, HeroArmy, HeroDetailsSetup};
 use crate::state::GameState;
 use crate::tests::{held, imprison};
+use crate::town::hire::HiredPart;
 use crate::town::pool::HeroStatus;
 use crate::town::tests::{towns_rules, towns_setup};
 
@@ -249,6 +250,38 @@ fn a_visit_frees_the_prisoner_last_in_the_visitors_owners_list() {
     )
     .unwrap();
     assert_eq!(quiet.state_hash(), game.state_hash());
+}
+
+// covers: GAM-HER-007, ADV-PRI-002
+#[test]
+fn a_freed_prisoner_keeps_its_patrol_and_its_owner_alone_is_told() {
+    let rules = towns_rules();
+    let mut setup = prison_setup(&rules);
+    let patrol = Patrol {
+        centre: PRISON,
+        radius: 2,
+    };
+    setup.prisoners[0].patrol = Some(patrol);
+    let mut game = GameState::new(&rules, &setup, 3).unwrap();
+    // The placed heroes' and the prisoner's, by id.
+    let held = |game: &GameState| [0, 1, 2].map(|id| game.adventure().patrol(HeroId::new(id)));
+    assert_eq!(held(&game), [None, None, Some(patrol)]);
+    let events = visit(&mut game, &rules);
+    assert_eq!(held(&game), [None, None, Some(patrol)]);
+    let told = game_events(&events);
+    let part = GameEvent::HiredPartSeen {
+        player: RED,
+        hero: PRISONER,
+        part: HiredPart::Patrol(patrol),
+    };
+    assert_eq!(told.last(), Some(&&part));
+    told_only_to_red(&part);
+    let own = |viewer| {
+        let seen = observe(&game, &rules, Viewer::Player(viewer)).adventure;
+        let own = seen.hero(PRISONER)?.own.clone()?;
+        own.patrol
+    };
+    assert_eq!((own(RED), own(BLUE)), (Some(patrol), None));
 }
 
 /// `event` as `viewer` sees it is `event` for its player, nothing for the other.
