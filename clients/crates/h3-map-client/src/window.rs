@@ -80,6 +80,8 @@ use h3_ui::book::Memory as BookMemory;
 use h3_ui::clock::Clock;
 use h3_ui::keys::Window as Own;
 
+use crate::altar;
+use crate::altar_play;
 use crate::army_play;
 use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
@@ -100,6 +102,7 @@ use crate::thieves_play;
 use crate::town_play;
 use crate::town_screen::Kit;
 use crate::university_play;
+use crate::world_play;
 use h3_battle_client::writes;
 
 pub(crate) mod before;
@@ -1251,6 +1254,8 @@ enum HostedWindow {
     Market(u16),
     /// A Hill Fort's window (`crate::hill_fort_play`), with its visitor (E24 M6 T6e).
     HillFort(u16),
+    /// The Altar of Sacrifice's window (`crate::altar_play`), with its visitor (E24 M6 T6f).
+    Altar(u16),
 }
 
 impl HostedWindow {
@@ -1264,6 +1269,7 @@ impl HostedWindow {
             Self::Tavern(_) => "tavern",
             Self::Market(_) => "market",
             Self::HillFort(_) => "Hill Fort",
+            Self::Altar(_) => "Altar",
         }
     }
 
@@ -1277,7 +1283,8 @@ impl HostedWindow {
             | Self::University(hero)
             | Self::Tavern(hero)
             | Self::Market(hero)
-            | Self::HillFort(hero) => hero,
+            | Self::HillFort(hero)
+            | Self::Altar(hero) => hero,
         }
     }
 }
@@ -3934,8 +3941,8 @@ pub(crate) fn reported(
                     let at = clock.ms(win.ticks_ns());
                     // What the close plays (E24 M6 T5f1, design-m6 §6.29, `crate::cast_play`):
                     // the spell cast through the session and given to the loop as a recording's
-                    // cast, its box laid out; View Earth's and View Air's notice; else the close
-                    // with no spell.
+                    // cast, its box laid out; since E24 M6 T6g View Earth's and View Air's window
+                    // before it; else the close with no spell.
                     let hero = hero.unwrap_or_default();
                     // Town Portal's list's towns (E24 M6 T5f2): the view's, by their entrances.
                     let towns = match s.view() {
@@ -3945,18 +3952,115 @@ pub(crate) fn reported(
                         None => Vec::new(),
                     };
                     let chosen = (chosen, targets);
-                    let played =
+                    let mut played =
                         cast_play::closed(&mut *s, host_ms(win), (at, hero), chosen, &towns)?;
                     lines.extend(played.lines.iter().map(|l| format!("{at} ms: {l}")));
-                    let told = match &played.cast {
-                        Some(_) => None,
-                        None => start
-                            .host
-                            .as_ref()
-                            .and_then(|h| h.notice(Notice::World))
-                            .cloned(),
-                    };
-                    if let Some(cast) = &played.cast {
+                    // View Earth's and View Air's view of the world (E24 M6 T6g, design-m6
+                    // §6.47, `crate::world_play`): opened over the map with the spells' sound,
+                    // the loop's cast given at its close (`adventure_spell` spends the cost after
+                    // `view_world_run`).
+                    let mut at = at;
+                    if let Some(world) = played.world.take() {
+                        let ms = clock.ms(win.ticks_ns());
+                        let change = replay.at(ms).map_err(unplayable)?;
+                        let hidden = Cursor {
+                            shown: false,
+                            ..change.cursor
+                        };
+                        let under = painter.screen(&change.drawn, change.buttons, hidden)?;
+                        let kept = painter.kept();
+                        let puzzle = (start.host.as_ref())
+                            .and_then(|h| h.notice(Notice::Puzzle))
+                            .cloned();
+                        let fixed = world_play::Fixed {
+                            layout: &layout,
+                            archives: &archives,
+                            tables: &tables,
+                            puzzle: puzzle.as_deref(),
+                            bugs: options.bugs,
+                        };
+                        let view = (change.drawn.view, &under);
+                        let opened =
+                            world_play::Hosted::open(fixed, kept, Some(&world), view, host_ms(win));
+                        match opened {
+                            Ok(mut dialog) => {
+                                let map = dialogs::Map {
+                                    painter: &mut painter,
+                                    replay: &mut replay,
+                                    clock: &clock,
+                                    frame: look.frame,
+                                    hardware: look.hardware().then_some(&mut hw),
+                                    bugs: options.bugs,
+                                };
+                                // The map's cues and the focus as under the host's dialogs.
+                                let mut serve =
+                                    |replay: &mut Replay,
+                                     ms: u32,
+                                     first: Vec<sound::Cue>,
+                                     focus: &[bool]|
+                                     -> Result<(), String> {
+                                        dialogs::follow_focus(focus, &mut focused, |on| {
+                                            if let Some((library, player)) = &mut *audio {
+                                                player.focus(library, on, &mut lines);
+                                            }
+                                        });
+                                        let Some((library, player)) = &mut *audio else {
+                                            return Ok(());
+                                        };
+                                        for cue in first {
+                                            player.cue(library, ms, &cue, &mut lines);
+                                        }
+                                        for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
+                                            player.cue(library, t, &cue, &mut lines);
+                                            if options.cues.is_some() {
+                                                cue_lines
+                                                    .push(format!("{ms} {}", sound::line(t, &cue)));
+                                            }
+                                        }
+                                        player.service(library, &mut lines);
+                                        Ok(())
+                                    };
+                                let sound = &tables.map.cast.view_world;
+                                if !sound.is_empty() {
+                                    let cue = sound::Cue::Effect(sound.clone());
+                                    serve(&mut *map.replay, ms, vec![cue], &[])?;
+                                }
+                                let stop = stop_ns.map(|s| started.saturating_add(s));
+                                let run = dialogs::host(
+                                    &mut *win,
+                                    &mut dialog,
+                                    map,
+                                    mouse,
+                                    stop,
+                                    &mut serve,
+                                )?;
+                                let said = dialog.report();
+                                lines.extend(said.into_iter().map(|l| format!("{at} ms: {l}")));
+                                drop(dialog);
+                                lines.push(format!(
+                                    "{at} ms: the view of the world hosted, {} frames shown, {}",
+                                    run.frames,
+                                    if run.closed.is_some() {
+                                        "closed"
+                                    } else {
+                                        "not closed"
+                                    }
+                                ));
+                                mouse = run.pointer.or(mouse);
+                                if run.quit {
+                                    end = End::Quit;
+                                    break 'run;
+                                }
+                            }
+                            Err(why) => lines.push(format!(
+                                "{at} ms: the view of the world did not open: {why}"
+                            )),
+                        }
+                        at = clock.ms(win.ticks_ns());
+                        played.cast.at = at;
+                    }
+                    {
+                        let cast = &played.cast;
                         // A cast with a target's dialog (E24 M6 T5f2): its cancel's 732 laid out.
                         let shown = match cast.targets {
                             Some(_) => Some(h3_map_view::casts::CastBox::Cancelled),
@@ -3994,7 +4098,7 @@ pub(crate) fn reported(
                     let closing = Closing {
                         at,
                         point: mouse.unwrap_or(OFF),
-                        told,
+                        told: None,
                         select: None,
                         after: None,
                         music: None,
@@ -4359,6 +4463,12 @@ pub(crate) fn reported(
                 {
                     Some(HostedWindow::HillFort(fort.hero))
                 }
+                // The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.45), with its visitor.
+                Some((_, Decision::Altar { altar }))
+                    if matches!(s.decision(), Some(Decision::Altar { .. })) =>
+                {
+                    Some(HostedWindow::Altar(altar.hero))
+                }
                 _ => None,
             };
             let army_hero = window.map(HostedWindow::hero);
@@ -4490,6 +4600,21 @@ pub(crate) fn reported(
                                 bugs: options.bugs,
                             };
                             hill_fort_play::Hosted::open(&mut *s, fixed)
+                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                        }
+                        // The Altar of Sacrifice's window (E24 M6 T6f).
+                        HostedWindow::Altar(_) => {
+                            let laying = altar::Laying {
+                                layout: &layout,
+                                archives: &archives,
+                                tables: battle_tables,
+                                art: &tables.map,
+                                catalogue: &tables.texts,
+                                manifest,
+                                player,
+                                bugs: options.bugs,
+                            };
+                            altar_play::Hosted::open(&mut *s, laying, sod)
                                 .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                         }
                         // A map Tavern's dialog (E24 M6 T6c2a), its clip from the installation's
@@ -4668,6 +4793,10 @@ pub(crate) fn reported(
                     Some(HostedWindow::HillFort(_)) => {
                         !matches!(s.decision(), Some(Decision::HillFort { .. }))
                     }
+                    // The Altar's Done (E24 M6 T6f: `AltarAnswer::Leave`).
+                    Some(HostedWindow::Altar(_)) => {
+                        !matches!(s.decision(), Some(Decision::Altar { .. }))
+                    }
                     _ => false,
                 };
             // Shown as a notice (E24 M5 T8, F3, R3-1): asked where the visit's find is told.
@@ -4709,7 +4838,11 @@ pub(crate) fn reported(
                     let found = finds
                         .into_iter()
                         .find(|f| f.walk.is_some() && f.walk == walk);
-                    let levels = found.as_ref().map(|f| f.levels.clone()).unwrap_or_default();
+                    // The Altar's level-ups (E24 M6 T6f) shown over its window: none again here.
+                    let over = answered && matches!(window, Some(HostedWindow::Altar(_)));
+                    let levels = (found.as_ref().filter(|_| !over))
+                        .map(|f| f.levels.clone())
+                        .unwrap_or_default();
                     let at = found.as_ref().map(|f| f.at);
                     // The first question's answer as the visit's find lays it out; a next one's
                     // from the record alone.

@@ -363,6 +363,7 @@ dimension_door = "telptout.wav"
 scuttle_boat = "scutboat.wav"
 visions = "visions.wav"
 disguise = "disguise.wav"
+view_world = "view.wav"
 door_cursor = 41
 scuttle_cursor = 42
 

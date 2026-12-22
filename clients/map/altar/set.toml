@@ -1,0 +1,387 @@
+# The Altar of Sacrifice's window (E24 M6 T6f; docs/epics/E24-design-m6.md §6.43 the artifacts'
+# screen, §6.44 the creatures', §6.45 the sacrifices with their level-ups; the runbook's "The Altar
+# of Sacrifice"): each a situation of this folder (Red's one hero stepped by `step` onto the
+# Altar), then `inputs` in their order (`h3-map-view altar`'s: `hover`, `click`, `press`, `rpress`
+# a spot: an item's name (h3altar.ALTAR_ITEMS), `worn:<p>` the original's worn position,
+# `backpack:<i>`, `place:<k>` and `place-text:<k>` the altar's, `slot:<s>` and `slot-text:<s>` the
+# army's, `side:<s>` and `side-text:<s>` the altar's, `bar-left`, `bar-right` or `x,y` from the
+# window's corner; `release`, `rrelease`; `key` enter, escape, 1 or 2), the frozen clock stepped
+# after each, and the shots among them: `shot` the pointer parked off the window first (its line
+# keeps its text), `look` left where it is (its cursor's square masked). `differing` the pixels
+# inside the boxes ours draws otherwise at each shot; what the window holds, the hero as its record
+# holds it and the cursor compared too (closed: the hero alone). drawn.txt holds ours' digests
+# (`--record`).
+
+[[window]]
+id = "open"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "shot",
+]
+differing = 0
+why = "The artifacts' screen as it opens for a Knight: its worn artifacts, the backpack's first five with both arrows, the altar's places empty, the experience lacking for level 13, Sacrifice disabled, the creatures' button disabled (a good hero)."
+
+[[window]]
+id = "hovers"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "hover:worn:0", "look", "hover:worn:2", "look", "hover:backpack:1", "look", "hover:place:0",
+    "look", "hover:place-text:0", "look", "hover:held", "look", "hover:held-text", "look",
+    "hover:from-backpack", "look", "hover:all", "look", "hover:done", "look",
+    "hover:to-creatures", "look", "hover:done", "look", "hover:sacrifice", "look", "hover:done",
+    "look", "hover:arrow-right", "look", "hover:done", "look", "hover:worn:16", "look",
+    "hover:worn:17", "look", "hover:worn:18", "look", "hover:background", "look", "hover:done",
+    "hover:-60,300", "look",
+]
+differing = 0
+why = "The hints: a worn artifact's name, an empty position's (ArtSlots.txt), a carried one's, an empty place's (Help.txt 582) and the experience's under it (none), the cursor's place's (582 again) and its experience's (none), the buttons'; the creatures' button and Sacrifice disabled pass the hover on to the background (none); an arrow none; the Catapult's, the book's and the fifth misc position's; off the window the line kept."
+
+[[window]]
+id = "take"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "click:worn:0", "shot", "hover:held", "look", "hover:held-text", "look", "click:worn:5",
+    "shot", "click:worn:0", "shot", "click:worn:9", "shot", "click:worn:11", "shot",
+    "click:backpack:0", "shot", "click:worn:3", "look", "shot", "click:backpack:4", "shot",
+]
+differing = 0
+why = "Artifacts onto the cursor and back at the press: the Helm taken (in the cursor's place with its experience, Learning at Expert, the total, its own position lit), the hints there; a position that does not take it nothing; put back; the Clover taken (the five misc positions lit, the Cards of Prophecy under its light); worn on another; Titan's Gladius taken (the right hand lit over the Centaur's Axe, the backpack moved up) and worn there, the Axe onto the cursor in turn; the Axe pressed into the backpack's place past its end."
+
+[[window]]
+id = "place"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "click:worn:0", "click:place:0", "shot", "hover:done", "hover:place:0", "look",
+    "hover:place-text:0", "look", "click:backpack:0", "click:place:21", "shot", "click:worn:8",
+    "click:place:0", "shot", "click:place:1", "shot", "click:place:0", "shot", "click:place:0",
+    "shot",
+]
+differing = 0
+why = "The altar's places: the Helm on the first with its experience, their hints (its name, 583), Titan's Gladius on the last, the Greaves in exchange for the Helm (the Helm onto the cursor), the Helm on the second, the Greaves taken again (the total the same) and put back."
+
+[[window]]
+id = "machine"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "click:worn:13", "shot", "click:backpack:0", "shot", "click:box", "shot", "click:place:0",
+    "shot", "click:worn:16", "shot", "key:enter", "shot",
+]
+differing = 0
+why = "The Ballista taken (no experience: 0), refused by the backpack (GENRLTXT 154, an OK box), the box closed and it still held, on the altar Sacrifice stays disabled (A-47); the Catapult pressed: GENRLTXT 483, closed by Enter."
+
+[[window]]
+id = "arrows"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "click:arrow-right", "shot", "click:arrow-left", "click:arrow-left", "shot",
+    "click:backpack:4", "shot", "click:backpack:0", "click:arrow-right", "shot",
+    "press:arrow-left", "shot", "release", "shot",
+]
+differing = 0
+why = "The backpack turned by its arrows, with an artifact held too; an arrow held down."
+
+[[window]]
+id = "from-backpack"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "click:from-backpack", "shot", "click:from-backpack", "shot", "click:place:6",
+    "click:backpack:0", "shot",
+]
+differing = 0
+why = "The backpack onto the altar's first places: the arrows disabled, its button still enabled; one taken back into it."
+
+[[window]]
+id = "all"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "press:all", "shot", "release", "shot", "hover:sacrifice", "look", "click:place:0",
+    "click:worn:0", "shot",
+]
+differing = 0
+why = "The worn positions 0 to 15 and the backpack onto the altar: the Catapult, the book and SoD's fifth misc position kept; Sacrifice's hint; the Helm worn again."
+
+[[window]]
+id = "full"
+situation = "altar-full"
+step = "up"
+inputs = [
+    "click:all", "shot", "click:backpack:0", "shot",
+]
+differing = 0
+why = "More artifacts than places: the worn ones and the first twenty carried fill the 22, four stay; one more on the cursor, counted (the engine's 23)."
+
+[[window]]
+id = "worn-only"
+situation = "altar-worn"
+step = "up"
+inputs = [
+    "shot", "click:worn:0", "click:backpack:0", "shot",
+]
+differing = 0
+why = "A hero with nothing in its backpack: the all button and the backpack's disabled whatever it wears (MCL-Q236), and still once something is there."
+
+[[window]]
+id = "rights"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "rpress:worn:0", "look", "rrelease", "rpress:backpack:2", "look", "rrelease",
+    "rpress:place:0", "look", "rrelease", "rpress:held", "look", "rrelease", "rpress:done",
+    "look", "rrelease", "rpress:from-backpack", "look", "rrelease", "rpress:all", "look",
+    "rrelease", "rpress:to-creatures", "look", "rrelease", "rpress:sacrifice", "look", "rrelease",
+    "rpress:arrow-left", "look", "rrelease", "rpress:worn:2", "look", "rrelease",
+    "rpress:background", "look", "rrelease", "rpress:worn:17", "look", "rrelease", "shot",
+]
+differing = 0
+why = "Right presses: an artifact's box held, a carried one's, an empty place nothing, the cursor's place's hint, the buttons' helps (the disabled ones' too), an empty position and the background nothing, the book's box."
+
+[[window]]
+id = "rights-held"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "click:worn:0", "click:place:0", "rpress:place:0", "look", "rrelease", "click:worn:8",
+    "rpress:worn:5", "look", "rrelease", "rpress:place:0", "look", "rrelease", "rpress:held",
+    "look", "rrelease", "rpress:held-text", "look", "rrelease", "rpress:place-text:0", "look",
+    "rrelease", "rpress:place-text:1", "look", "rrelease", "shot",
+]
+differing = 0
+why = "An altar's artifact's box; with one held a right press on a position or a place nothing, on the cursor's place its name, on an experience its hint (none under an empty place)."
+
+[[window]]
+id = "presses"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "press:done", "shot", "hover:background", "shot", "release", "shot", "press:sacrifice",
+    "shot", "release", "shot",
+]
+differing = 0
+why = "Done held down, off it and let go there: nothing; Sacrifice disabled nothing."
+
+[[window]]
+id = "sacrifice"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "click:backpack:1", "click:place:0", "press:sacrifice", "shot", "release", "shot",
+    "click:backpack:1", "click:sacrifice", "shot",
+]
+differing = 0
+why = "The Badge of Courage sacrificed for a treasure's experience, no level: the place empty, less experience lacking, the window open; the Skull Helmet off the cursor."
+
+[[window]]
+id = "escape"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "key:escape", "shot", "key:enter", "shot",
+]
+differing = 0
+why = "Escape does nothing; Enter is Done's: closed, the hero as it was."
+
+[[window]]
+id = "done-taken"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "click:worn:0", "click:place:0", "click:backpack:0", "click:place:1", "click:worn:13",
+    "click:done", "shot",
+]
+differing = 0
+why = "Done with two on the altar and the Ballista on the cursor: the worn ones worn again, Titan's Gladius at the backpack's end."
+
+[[window]]
+id = "done-moved"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "click:backpack:0", "click:worn:3", "click:backpack:2", "click:arrow-right", "click:worn:9",
+    "click:worn:12", "shot", "click:done", "shot",
+]
+differing = 0
+why = "What was put elsewhere stays: Titan's Gladius worn, the Centaur's Axe carried, the backpack turned, the Clover on another misc position."
+
+[[window]]
+id = "sacrifice-closed"
+situation = "altar-artifacts"
+step = "up"
+inputs = [
+    "click:backpack:1", "click:place:0", "click:backpack:3", "click:worn:9", "shot",
+    "click:place:1", "click:sacrifice", "shot", "click:done", "shot",
+]
+differing = 0
+why = "A sacrifice after a move in the window, then Done."
+
+[[window]]
+id = "creatures"
+situation = "altar-creatures"
+step = "up"
+inputs = [
+    "shot", "click:slot:0", "shot", "click:side:2", "shot", "click:slot:3", "shot",
+    "click:slot:6", "shot",
+]
+differing = 0
+why = "The creatures' screen as it opens for a Death Knight: its five stacks, nothing on the altar, the bar darkened and the most button disabled, the all button enabled, the artifacts' disabled (an evil hero); the Skeletons selected (their frame on both sides, the label, the large picture with 0, the bar up to 1,234), the Vampires by the altar's side, the Liches, an empty slot (no frame, no label, the bar and the most disabled)."
+
+[[window]]
+id = "creatures-hovers"
+situation = "altar-creatures"
+step = "up"
+inputs = [
+    "hover:slot:0", "look", "hover:slot:5", "look", "hover:slot-text:0", "look",
+    "hover:background", "look", "hover:slot-text:5", "look", "hover:background", "look",
+    "hover:side:1", "look", "hover:side:6", "look", "hover:side-text:0", "look", "hover:picked",
+    "look", "hover:picked-text", "look", "hover:given", "look", "hover:given-text", "look",
+    "hover:done", "look", "hover:bar", "look", "hover:done", "look", "hover:max", "look",
+    "hover:all-creatures", "look", "hover:to-artifacts", "look", "hover:sacrifice", "look",
+    "click:slot:1", "hover:bar", "look", "hover:max", "look", "hover:picked", "look",
+    "hover:sacrifice", "look",
+]
+differing = 0
+why = "The hints of a slot (its plural), an empty one (none), a count (581), an empty slot's count, the altar's side, the large pictures and their texts, the bar, the most button and the artifacts' disabled, the all button, then with a slot selected the bar and the most button."
+
+[[window]]
+id = "bar"
+situation = "altar-creatures"
+step = "up"
+inputs = [
+    "click:slot:1", "click:bar-right", "shot", "click:bar-right", "click:bar-left", "shot",
+    "click:slot:0", "click:300,487", "shot", "press:bar-right", "shot", "release", "shot",
+    "click:max", "shot", "click:slot:1", "shot", "click:max", "shot", "click:sacrifice", "shot",
+]
+differing = 0
+why = "The bar: its right arrow (a Walking Dead with its experience), its left, a press in its track (the amount at the mouse, commas), an arrow held; the most button (the whole stack while others stay); the first slot again; both whole; the sacrifice (its levels: the first dialog)."
+
+[[window]]
+id = "all-creatures"
+situation = "altar-creatures"
+step = "up"
+inputs = [
+    "click:all-creatures", "shot", "click:slot:0", "shot", "click:max", "shot",
+]
+differing = 0
+why = "Every creature but one of the first stack with no slot selected (the bar still disabled at its one tick); the first slot selected after it, its most."
+
+[[window]]
+id = "all-selected"
+situation = "altar-creatures"
+step = "up"
+inputs = [
+    "click:slot:0", "click:all-creatures", "shot", "click:max", "shot",
+]
+differing = 0
+why = "The all button with the first slot selected: its amount one less than its count, the bar at its end (its most as it was selected); the most button then gives the whole army (MCL-Q235: the original's)."
+
+[[window]]
+id = "last"
+situation = "altar-lone"
+step = "up"
+inputs = [
+    "click:slot:0", "shot", "click:max", "shot", "click:sacrifice", "shot",
+]
+differing = 0
+why = "One stack alone: the bar's most one less than its count; two of three Troglodytes, sacrificed."
+
+[[window]]
+id = "creature-types"
+situation = "altar-creatures"
+step = "up"
+inputs = [
+    "click:slot:2", "click:slot:2", "shot", "key:enter", "shot", "click:picked", "look",
+    "key:escape", "shot", "click:side:2", "shot", "click:bar-right", "click:given", "look",
+    "click:box", "shot", "rpress:slot:3", "look", "rrelease", "rpress:side:3", "look", "rrelease",
+    "rpress:side:2", "look", "rrelease", "rpress:given", "look", "rrelease", "shot",
+]
+differing = 0
+why = "The slot selected pressed again: its creature type's dialog, modal and centred, closed by its OK; the large picture the same; the altar's side with nothing given nothing, with one given its dialog; held by the right button, no OK, on any slot."
+
+[[window]]
+id = "creatures-rights"
+situation = "altar-creatures"
+step = "up"
+inputs = [
+    "rpress:picked", "look", "rrelease", "rpress:given", "look", "rrelease", "rpress:max", "look",
+    "rrelease", "rpress:all-creatures", "look", "rrelease", "rpress:to-artifacts", "look",
+    "rrelease", "rpress:sacrifice", "look", "rrelease", "rpress:slot:5", "look", "rrelease",
+    "rpress:slot-text:0", "look", "rrelease", "rpress:slot-text:5", "look", "rrelease",
+    "rpress:side-text:1", "look", "rrelease", "rpress:picked-text", "look", "rrelease",
+    "rpress:bar", "look", "rrelease", "shot",
+]
+differing = 0
+why = "The large pictures with no slot selected: GENRLTXT 484 held; the buttons' helps; an empty slot nothing; a count and the bar their hints held, a text not drawn (an empty slot's, the altar's side's, the large pictures') nothing."
+
+[[window]]
+id = "sacrifice-creatures"
+situation = "altar-creatures"
+step = "up"
+inputs = [
+    "click:slot:1", "click:bar-right", "click:bar-right", "click:sacrifice", "shot",
+    "click:slot:3", "click:max", "click:sacrifice", "shot", "click:done", "shot",
+]
+differing = 0
+why = "Two Walking Dead sacrificed, no level: the stack lowered, nothing selected, the bar disabled; three Liches: the slot empty; Done."
+
+[[window]]
+id = "screens"
+situation = "altar-both"
+step = "up"
+inputs = [
+    "shot", "click:from-backpack", "click:to-creatures", "shot", "click:slot:0", "click:max",
+    "shot", "click:to-artifacts", "shot", "click:to-creatures", "shot",
+]
+differing = 0
+why = "A Barbarian's two screens: the artifacts' first with the creatures' button enabled; the switch with the backpack on the altar (given back, the total 0); the creatures' amounts; back (the total 0); and the creatures' again: the amounts cleared, the bar where it was."
+
+[[window]]
+id = "screens-held"
+situation = "altar-both"
+step = "up"
+inputs = [
+    "click:worn:3", "click:to-creatures", "shot", "look", "hover:slot:0", "look",
+    "click:to-artifacts", "shot", "look", "click:done", "shot",
+]
+differing = 0
+why = "The switch with an artifact on the cursor: given back, what the cursor shows."
+
+[[window]]
+id = "level-up"
+situation = "altar-both"
+step = "up"
+inputs = [
+    "click:backpack:1", "click:place:0", "click:sacrifice", "shot", "click:offer-left", "shot",
+    "key:2", "shot", "key:enter", "shot", "click:done", "shot",
+]
+differing = 0
+why = "A treasure at no experience: level 2's dialog over the window, the place empty already, the total and the experience lacking still the old; an offer chosen by a click, the other by its key; the Altar again, its texts written; Done."
+
+[[window]]
+id = "level-up-two"
+situation = "altar-both"
+step = "up"
+inputs = [
+    "click:backpack:1", "click:place:0", "click:backpack:1", "click:place:1", "click:sacrifice",
+    "shot", "key:1", "key:enter", "shot", "key:2", "shot", "key:enter", "shot", "click:done",
+    "shot",
+]
+differing = 0
+why = "Two treasures at no experience: levels 2 and 3 one after the other, each its own dialog over the window, the texts still the old until both are closed; the Altar again; Done."
+
+[[window]]
+id = "level-up-creatures"
+situation = "altar-creatures"
+step = "up"
+inputs = [
+    "click:slot:4", "click:max", "click:slot:2", "click:max", "shot", "click:sacrifice", "shot",
+    "key:1", "key:enter", "shot", "click:done", "shot",
+]
+differing = 0
+why = "The creatures' sacrifice with a level: the Ghost Dragon and the Vampires, the slots empty under the dialog, the creatures' screen again with nothing selected; Done."

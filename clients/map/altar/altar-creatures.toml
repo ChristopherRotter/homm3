@@ -1,0 +1,19 @@
+# The Altar of Sacrifice for a hero that sacrifices creatures alone (E24 M6 T6f;
+# docs/epics/E24-design-m6.md §6.44): Red's Death Knight (a Necropolis's: evil) below the entrance
+# (10, 9) of an Altar anchored there, at no experience, with Learning at Advanced (10 %) and five
+# stacks (its slots 5 and 6 empty): 1 234 Skeletons (56), 20 Walking Dead (58), 10 Vampires (62),
+# 3 Liches (64), a Bone Dragon (68); carrying an artifact the screen never shows.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 8, experience = 0, map_army = [[56, 1234], [58, 20], [62, 10], [64, 3], [68, 1]], map_secondary = [[21, 2], [12, 1]], worn = [], backpack = [49] },
+    { at = [32, 32], owner = 1, class = 1 },
+]
+towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
+objects = [{ def = "AvXAltar.def", at = [10, 9] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { town = [24, 24] }
+reselect = [10, 10]
+view = [0, 0, 0]
+hidden = [[20, 16, 35, 35]]

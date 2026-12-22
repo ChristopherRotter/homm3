@@ -1051,6 +1051,8 @@ fields = [
   { offset = 0x78, name = "total", type = "i32", summary = "the experience Sacrifice gives (altar_update 0x562500 shows it)", confidence = "read", refs = ["rules/surveys/E08-trades.md §12"] },
   { offset = 0x7C, name = "lacking_text", type = "dialog_item*", summary = "the experience to the hero's next level's text item (253; observed)", confidence = "inferred", refs = ["rules/surveys/E08-trades.md §12"] },
   { offset = 0x80, name = "total_text", type = "dialog_item*", summary = "the total's text item (255; observed)", confidence = "inferred", refs = ["rules/surveys/E08-trades.md §12"] },
+  { offset = 0x84, name = "held_text", type = "dialog_item*", summary = "the experience of the cursor's artifact (190; altar_place_show 0x562C70)", confidence = "read", refs = ["epics/E24-design-m6.md §6.43"] },
+  { offset = 0x88, name = "selected_label", type = "dialog_item*", summary = "the selected slot's label (199, GENRLTXT 485; altar_select_creature_slot 0x564FE0)", confidence = "read", refs = ["epics/E24-design-m6.md §6.44"] },
   { offset = 0x90, name = "held_picture", type = "dialog_item*", summary = "the cursor's artifact (191: its frame the artifact, drawn, state bit 0x4, while one is held; observed)", confidence = "inferred", refs = ["rules/surveys/E08-trades.md §12"] },
   { offset = 0x94, name = "slider", type = "dialog_item*", summary = "the creatures' slider (248, vtable 0x641D50): its +0x48 the ticks, the most and one (observed)", confidence = "inferred", refs = ["rules/surveys/E08-trades.md §12"] },
   { offset = 0xA0, name = "backpack_button", type = "dialog_item*", summary = "the backpack onto the altar (192; altar_backpack_to_altar 0x564060)", confidence = "read", refs = ["rules/surveys/E08-trades.md §12"] },
@@ -1062,6 +1064,10 @@ fields = [
   { offset = 0xB8, name = "to_artifacts_button", type = "dialog_item*", summary = "the artifacts' screen (251; altar_to_artifacts 0x564E70), enabled by +0x75", confidence = "read", refs = ["rules/surveys/E08-trades.md §12"] },
   { offset = 0xC0, name = "places_begin", type = "u32", summary = "the altar's 22 places, a vector of 16-byte records (altar_artifact_entry 0x55FC30): the artifact (-1 an empty place), its second word (a scroll's spell), the worn position it came from (19 the backpack), its experience; +0xC4 the end (observed)", confidence = "read", refs = ["rules/surveys/E08-trades.md §12"] },
   { offset = 0x138, name = "amounts", type = "i32", summary = "army slot 0's amount, each slot's 0x20 further (altar_set_creature_amount 0x564C00)", confidence = "read", refs = ["rules/surveys/E08-trades.md §12"] },
+  { offset = 0x1FC, name = "picked_picture", type = "dialog_item*", summary = "the selected slot's large picture on the army's side (245; altar_slot_show 0x562DA0)", confidence = "read", refs = ["epics/E24-design-m6.md §6.44"] },
+  { offset = 0x204, name = "picked_text", type = "dialog_item*", summary = "its amount's text (244)", confidence = "read", refs = ["epics/E24-design-m6.md §6.44"] },
+  { offset = 0x208, name = "given_picture", type = "dialog_item*", summary = "the selected slot's large picture on the altar's side (247)", confidence = "read", refs = ["epics/E24-design-m6.md §6.44"] },
+  { offset = 0x210, name = "given_text", type = "dialog_item*", summary = "its amount's experience's text (246)", confidence = "read", refs = ["epics/E24-design-m6.md §6.44"] },
   { offset = 0x214, name = "selected_slot", type = "i32", summary = "the army slot selected, -1 none (altar_show_creatures)", confidence = "read", refs = ["rules/surveys/E08-trades.md §12"] },
 ]
 

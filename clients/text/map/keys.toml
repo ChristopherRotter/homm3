@@ -60,10 +60,10 @@ id = "map.stub.garrison"
 [[key]]
 id = "map.stub.visit"
 
-# View Earth's and View Air's view of the world (E24 M6 T5f1, design-m6 §6.29; MCL-STUB-109): the
-# engine refuses both until E12 T34 (ADV-STUB-19), so play shows this at the book's close on either.
+# The puzzle map (E24 M6 T6g, design-m6 §6.46; MCL-STUB-121): the view of the world's button for it,
+# its box over that window.
 [[key]]
-id = "map.stub.world"
+id = "map.stub.puzzle"
 
 # A Trading Post's market window (E24 M6 T6d1, design-m6 §6.37): play hosts it in place of this
 # notice, its fallback where the window does not open.

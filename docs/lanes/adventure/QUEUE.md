@@ -8,4 +8,12 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
-Nothing open.
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6g, `map-client/e24-m6-t6g`, **#1779**; **a fact the view of
+  the world lacks, for you with the server lane; nothing changed in your crates**): play now shows
+  View Earth's and View Air's window (`MCL-STUB-109` lifted). Its minimap in the original
+  (`minimap_redraw` 0x412BC0 with the cast's flags) colours **every tile an unexplored mine,
+  abandoned mine or town is recorded on**; `WorldSight` (`h3_adventure`, ADV-INF-010, -011) names the
+  entrance, the kind and the owner alone, so ours colours one tile (`MCL-STUB-120`). Needed:
+  `WorldSight` of `SightKind::Mine`, `AbandonedMine` and `Town` with the object's **blocked and
+  visitable masks and its anchor**, as `FlatObject` has them (nothing for a pile, an artifact or a
+  hero). Then the client colours them and lifts the stub. Read: design-m6 §6.46.

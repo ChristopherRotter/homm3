@@ -1,0 +1,4 @@
+# A 108 x 108 map without an underground, as a new game shows it (E24 M6 T6g).
+map = "Good Witch, Bad Witch.h3m"
+explored = "start"
+view = [28, 30, 0]

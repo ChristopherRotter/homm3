@@ -14,6 +14,11 @@ fn a_tile_records_its_topmost_entrance_else_its_blockers_else_a_hole() {
         ),
         (158, 53, 5)
     );
+    // An owner is kept of a mine and a town, of no artifact.
+    assert_eq!(
+        [53, 98, 5].map(|c| records.is_ownable(c)),
+        [true, true, false]
+    );
     let objects = [
         // 0: a mine blocking (1, 1), a mountain over it blocking it too (the mine first: ownable).
         (template(0, 53, 2, &[(0, 0)], &[]), (1, 1)),

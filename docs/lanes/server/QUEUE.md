@@ -18,6 +18,11 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6g, `map-client/e24-m6-t6g`, **#1779**; **for you with the
+  adventure lane, whose inbox has the whole entry; nothing changed in your crates**): the wire's half
+  of `MCL-STUB-120`: `wire::game::world::WorldSight` (protocol v147) needs the blocked and visitable
+  masks and the anchor of a mine, an abandoned mine and a town, as `FlatObject` carries them: a
+  protocol version.
 - 2026-12-22 (the map-client lane, E24 M8 T8b's step b7, `map-client/e24-m8-t8b`, **#1778**, `cross-lane`
   with the user's consent; MCL-Q150 (a), the user's answer; **changed in
   your crates, for your review**): **protocol v157** (design-m8 §8.50, step b7 "As built"; `docs/06-security.md`'s lines merged

@@ -5,7 +5,7 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **The gate and `h3map.py`** need the four LODs and the shipped maps (the harness also the runbook's DLLs and sound archives, then `clients/capture/setup.sh`): `sandbox-setup.sh` copies only the bitmap LODs, so `cp -rn` the staged `original-data/.` into the clone (untar `maps.tar` into `install/`, `extracted.tar` beside it). Since M2 T5 the gate and the window's sound need `Data/Heroes3.snd`, `H3ab_ahd.snd` and the nine terrain tracks of `install/MP3/` (`DIRT.MP3` … `Underground.mp3`: stage them too; the gate reports a missing one).
 - **The game's own disk check** (E24 M4 T1a; the client lane's trap too): the original reads the free space in signed 32 bits (observed; `free_disk_space` 0x50C7A0 not read) and ends the game below 5 MiB (`main_menu_proc`'s floor of 5 242 880 bytes, read), so the disk's free bytes modulo 4 GiB must lie from 5 MiB up to 2 GiB: outside, every run stops at the main menu. Since E24 M4 T6 (R6-6) `Game.start` checks it first (`h3drive.disk_check_fault`: `os.statvfs` of the run directory, as `df -B1` gives it) and fails before the game starts, naming a ballast's size that brings the free bytes to 1 GiB (`fallocate -l <n> <file>`, outside the run directory); `H3_NO_DISK_CHECK=1` leaves the check out. Free space changes with every build (another session's too): size the ballast again before a long run, and before **each** recording, not once a batch, while others write to the disk (E24 M6 T6e). A run takes the check at each autosave too (a hot seat's End Turn, M5 T5): a build during a recording (cargo's own clean-up freed 5 GB once) breaks it mid-run, so keep a watcher sizing the ballast every few seconds (free bytes modulo 4 GiB back to 1 GiB: `fallocate` to grow, `truncate` to shrink) while recording and building at once.
 - **A build beside a recording slows its staging past the harness's waits** (E24 M7 T6c2): a `cargo` build at the same time made `frames`' staging of `seat-town-many` fail on the status bar's hint (`TimeoutError: the status bar's hint as before the look`); alone it ran. Record with nothing else compiling (the recordings themselves keep the frozen clock: only the staging's real-time waits break).
-- **A recording reads the working tree's tables with the release build** (E24 M7 T6c3a): `frames`' check at 0 runs the release `h3-map-view render` over `map/assets/*.toml`; a table changed for code not yet built (a new key of `[map.finds]`) fails it after the whole run (`unknown field`). The original's frames, states and live part are kept: `frames --reuse --only <id>` compares again once built; record before editing the tables, or build first. Merging `master` during a batch does the same (E24 M6 T6e): the old binary fails on `adventure.toml`'s new keys; merge between batches, then build.
+- **A recording reads the working tree's tables with the release build** (E24 M7 T6c3a): `frames`' check at 0 runs the release `h3-map-view render` over `map/assets/*.toml`; a table changed for code not yet built (a new key of `[map.finds]`) fails it after the whole run (`unknown field`). The original's frames, states and live part are kept: `frames --reuse --only <id>` compares again once built; record before editing the tables, or build first. Merging `master` during a batch does the same (E24 M6 T6e): the old binary fails on `adventure.toml`'s new keys; merge between batches, then build. Right after any merge too (E24 M6 T6f): the old release binary refuses the merged layouts and packs; build before the first `--drawn`.
 - **A box over a hand-over's cover shows the lists under it** (E24 M7 T6c3a, design-m7 §7.47): after the cover's wait the original has both lists drawn but not shown; a box's place and shadow show them, exactly within its rectangle. A wide box over a cover (the town events' buildings') needs `Covered::shown`; a centred one up to 400 wide reaches no list (its shadow ends left of x 609).
 - **A computer player's turn out of sight takes no virtual time** (E24 M4 T1a, design §5.1): on the harness's frozen clock everything from End Turn's command to the next day's start falls in that millisecond, so a recording never shows the status window's kind 5 there; a turn's facts come from the live part's `[[turn]]`, read in that millisecond. **But a start that opens boxes before its redraw** (a map's timed event or a town event in a single game, E24 M7 T6c3b, design-m7 §7.48) shows them over the computer's screen (kind 5 of the last computer, its buttons disabled, the lists with the old day's points, but the minimap and the day's resource bar), and its `[[turn]]` is read under the first box: another colour's window, nothing selected, the resources with that box's already added. `turn::before_start`, `started` and `before` read it; a visit's box in it is `message_box`'s (`message::told`), not `message_box_pictures`'.
 - **A computer player's turn needs a `seed`** (E24 M4 T1b1, design §5.2): the game seeds its generator once, from the running clock, so without a sequence's `seed` no two runs walk alike. A computer with a Tavern in its town hires a hero and may walk it into sight (a hero the live part at 0 does not hold): the `ai-*` situations give Blue no town. An unseen step takes no time, so speed 4 and Blackout Computer show nothing of the turn either. A
@@ -341,7 +341,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **Coverage met by an installation-gated test is not CI's** (E24 M7 T8b, #1724): CI has no
   `original-data`, so a test that needs it skips quietly there and its lines go uncovered; before a
   PR, run the coverage command with `original-data` renamed away (and `H3_INSTALL` unset), or cover
-  new code with a test of no installation.
+  new code with a test of no installation. The other way round too (E24 M6 T6g): a green
+  `ci-clients` or Clients run hides the failure of a test that skipped; run those here (`cargo test
+  -p h3-map-client --lib`, the original data staged) before the push.
 - **A map dialog's own clock runs on the map's frame deadline** (E24 M6 T6a, design-m6 §6.31):
   the Shipyard's boat (group 7) steps every 100 ms on the map's `frame_deadline`, while the map
   itself steps every 180 ms; the map's first step after the dialog's close comes at the
@@ -357,6 +359,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
 - **A walking sequence with `explored = "start"` differs by a ring at the fog's edge** (E24 M6
   T6a): the viewer draws no step's reveal in a recording; use an explored map with `hidden`
   rectangles for a sequence that walks.
+- **The view of the world scrolls while a recording waits** (E24 M6 T6g): the pointer within 16
+  pixels of the screen's edge scrolls it, the harness's waits included; park it at (700, 580)
+  (`h3world.PARK`). And its hint differs from run to run when the clock is frozen before the game
+  took the pointer's move: wait for `mem.cursor()` to show the point first, then freeze.
 - **A dialog closed with the pointer over the map shows the move cursor** (E24 M6 T6a): its shape
   depends on a step cost the live part does not have (MCL-Q92); put water (or another spot of a
   fixed cursor) under the closing click.
@@ -447,6 +453,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `clients/text/keys.toml`'s keys name (a family's do not count), so a key from a new file
   (ADVEVENT at T2a2) fails `check.sh`'s tests: one word in the client lane's crate, a
   `cross-lane` change with the user's consent, the client lane's inbox told.
+- **A text family only the map shows needs `optional = true`** (E24 M6 T6f): the battle client reads
+  the same `clients/text/keys.toml` and has no such texts, so without it its catalogue fails to load.
 - **A new key or layout table of the map's fails two pinned tests** (E24 M6 T1b2): the map
   client's catalogue keys are listed whole by `h3-map-client`'s
   `texts::tests::the_viewers_keys_and_its_families_alone` (chain the module's `KEYS` there as in
@@ -554,6 +562,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   morale and luck (MCL-Q36) or a revisit to a once-per-hero object (MCL-Q42) are gaps, and a
   click's pointer left over the map gives the original's reach cursor after a box (MCL-Q37):
   move it off the map in the same millisecond.
+- **The original counts a level before its dialog, the engine at the answer** (E24 M6 T6f): while a
+  level-up shows, the hero's level in the original's memory is one above the engine's; compare it
+  once the dialog has closed.
 - **A level-up in another player's turn** (M5 T6b, T6c): `Mem.level_up_box` takes `hero` and
   `level` from the current player's selected hero; since T6c `h3map.py`'s `level_up_of` names the
   battle's winning hero (and its level) when it is not the current player's (provisional: the
@@ -1119,10 +1130,12 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   test through another stays "missed" (`remote::seen`'s `cost: impl Fn`: every test's closure an
   instantiation; the text report shows no `^0`). Find it in `cargo llvm-cov report --json`
   (regions with count 0 per instantiation); fix it by a thin generic wrapper over a `&dyn Fn` body
-  (`seen_by`), not by a test fitted to one instantiation.
+  (`seen_by`), not by a test fitted to one instantiation. A new function takes `&dyn Fn` from the
+  start (E24 M6 T6f met it again).
 - **A coverage report keeps its run's `-p`** (E24 M6 T6d3a): `cargo llvm-cov report` without
   `-p` after a `-p` run lists the dependencies' files (h3-view's) as uncovered. A `?` on an
-  `Option` that is never `None` leaves an uncovered region with no line: `.map` avoids it.
+  `Option` that is never `None` leaves an uncovered region with no line, a `let … else` never taken
+  too (E24 M6 T6g): `.map`, `transpose` or `map_or_else` avoid it.
 - **A total screen enum leaves dead regions** (E24 M6 T6d3b): once every market screen was built,
   `first_screen`'s and `clicked`'s `None` paths were regions no input reaches and failed the
   region gate; remove such paths rather than testing them.
