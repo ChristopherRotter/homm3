@@ -355,9 +355,9 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `<h3_game::state::GameState>::world`; the slowest game's mean (that map, faithful profile,
   Impossible) held 280 ms of XL's 300 in T6g's sweep. What is left is the game's observation (about half)
   and `StaticMap::finish`'s hash: the next cut is the host's cache (`E31-design.md` §5). **The
-  world against the game** (T6g's sweep): a fair command naming an object by the world's index is
-  mapped to the game's in `choose_fair` (`in_game`: `ArmyRef::MapGarrison`, the only one today; a
-  new command field holding an object index joins it); a world's derived structure that a rule
+  world against the game** (T6g's sweep): a command names no object by its index (since E12 T44 a map
+  garrison's is the open exchange's, `ArmyRef::MapGarrison`), so `choose_fair` maps nothing back; a
+  command field that held one would name another object of the game; a world's derived structure that a rule
   computes from the whole map (the Subterranean Gates' pairs) keeps the game's result restricted
   to what the world keeps, never the rule run anew on the kept part (`Channels::with_gate_pairs`:
   re-paired gates sent a hero through one gate 771 times). The sweep finds both: read its
