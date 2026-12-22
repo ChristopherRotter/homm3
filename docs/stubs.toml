@@ -228,13 +228,6 @@ epic   = "E16"
 # reason = "Another human's level-up after a two humans' battle (a defender that won, E24 M5 T9b, design section 5.42: MCL-STUB-19 lifted) is asked in the attacker's view from its owner's open decision alone (`HotSeat::decision`: a level with two offers, GAM-DEC-002): a level with no offer or one, which the engine takes at once (GAM-BAT-008: a hero whose skills leave fewer than two to offer), shows no dialog in play, though the original shows its dialog (`hero_level_up` 0x4AE42C) with its one offer or none and an OK. The viewer's own such levels show (the record's `LevelGained` without a `LevelUpOpened`). Lifted with the owner's record's level events since the battle laid out (`engine::played`'s `level`, its `LevelGained` taken ones before the open one, the host's next given after each answer: M)"
 # epic   = "E24"
 
-# MCL-STUB-11, a comment for the same reason; its marker `// stub: MCL-STUB-11` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-11"
-# where  = "clients/crates/h3-map-client/src/audio.rs::ask"
-# reason = "The terrain's track asked again at a battle's return (E24 M5 T6a, design section 5.33, `Cue::Again`) comes back where its name's last fade began, not from its start as the user heard it (MCL-Q78 (b)): the host's music (`h3_ui::music` and the battle client's `HostSound`, the client lane's) forgets no track's place. Lifted with MCL-Q78's answer: a request that forgets the place when it is taken, additive in `h3_ui::music` and `HostSound` (with the client lane), or every reopened track from its start under (a)"
-# epic   = "E24"
-
 # MCL-STUB-12, a comment for the same reason; its marker `// stub: MCL-STUB-12` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-12"

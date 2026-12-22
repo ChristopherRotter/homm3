@@ -2620,3 +2620,23 @@ review list's items 10, 19 and 25 and MCL-Q214, with his consent to the engine's
 - **Checks:** GitHub on e97fff800 (`master` with #1799 in it): the core run 51169727481 (gates, coverage
   100 % on twelve crates, replays, bench) and the clients' 51169757128 all green; here the map client's
   360 unit tests with the installation. The last commit's runs are in the pull request.
+
+### M6 T9 (by hand) — nothing is left for the user to try in the original (2026-12-22, branch `map-client/e24-m6-t9-hand`)
+
+The user (23:12) wanted one test map for the hand experiments, of what cannot be settled any other way. Every
+lane's open questions, stubs, batches and review lists were searched for them: nothing is left for a map.
+
+- **Settled** with the game's own `MSS32.DLL` 5.0e run alone, without the harness's hooks, on devices that play in
+  real time (`clients/capture/mssprobe.c`; its README, "The sound library alone"): **MCL-Q289** (a), the original waits
+  for a cast's sound on Windows too; **MCL-Q78**, its music goes on at its place, as ours: `MCL-STUB-11` lifted, §5.33
+  and `music_stream_start` 0x59AB2F corrected. **MCL-Q89** (the hot seat's cover) is not
+  touched here: that call waits too, and the user decided on a setting (23:42), another agent's to build.
+- **An agent's, told in the inboxes:** batch 2i, BAT-Q58 and the unstaged candidates (battle); the kit `m8-net` under a
+  newer Wine first (the lane, M8); the results files of E31's traces b and c (ai); three recordings and a reading (the
+  epic's "The last task").
+- **The rule** in `TRAPS.md`: what goes to the user as "check it in the original" has been tried in the code, under
+  Wine and with the real DLL.
+- **All the user's tests of the original ran with the HD mod** (he confirmed it, 23:42: Windows 10 has no 16-bit
+  colour mode, so the bare game does not open in a window there): `TRAPS.md` says what follows.
+- **Not shown:** the whole game with the hooks off; what the HD mod does itself (its DLL is not staged).
+- **Sounds:** none new; no behaviour changed.

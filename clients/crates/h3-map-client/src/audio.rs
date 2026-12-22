@@ -726,8 +726,8 @@ fn ask(
     }
     library.request(name, host);
     library.collect(host, lines);
-    // stub: MCL-STUB-11 (the terrain's track after a battle from its start, MCL-Q78 (b): the
-    // host's music forgets no place, so `Cue::Again`'s comes back where its fade began)
+    // A track comes back where its last fade began, `Cue::Again`'s too, as the original's
+    // (MCL-Q78, E24 design §5.33).
     host.request(name, false);
 }
 

@@ -578,8 +578,6 @@ original ("Faithful to the original", `docs/08-work-process.md`).
     - **A freed abandoned mine's real resource** (MCL-Q48 (a)).
   - *Sounds and small ones*
     - **Each battle draws one of 8 opening sounds and one of 4 tracks** (MCL-Q96 (a)). Small.
-    - **The map's track starts from its beginning after a battle** (MCL-Q78 (c), `MCL-STUB-11`). Small, after one more
-      listening in the original (a town left after half a minute, a terrain crossed and crossed back).
     - **A map battle's obstacles are the tile's own** (MCL-Q49 (a)), the obstacles only, never the dice. Medium, the
       battle lane's: the original's generator (`docs/formats/installation.md` §7.66, "Draw-exactness").
     - **Enter on the map moves the view** (MCL-Q108 (a)). Small, after a reading.
@@ -590,6 +588,11 @@ original ("Faithful to the original", `docs/08-work-process.md`).
     - **A chest's box with both amounts in a replayed record** (MCL-Q41 (a)). Small, the client's alone.
 - *Not built, slips of the original (the user, 2026-12-22):* the empty box of a map's timed event with neither text
   nor resources.
+- *Nothing to build:* the map's track after a battle goes on at its kept place in the original as in ours (MCL-Q78,
+  settled 2026-12-22 by the game's own sound library; `MCL-STUB-11` lifted).
+- **Still to be recorded or read, by an agent under Wine, not by the user:** Town Portal to an ally's town and
+  Dimension Door from a boat (M6 T9's rest); a battle against another player's hero that ends in a draw
+  (`MCL-STUB-12`); whether `map_timed_events` 0x4CD910 holds a negative amount at 0 (MCL-Q86, a reading).
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -731,8 +734,8 @@ questions, 13 stubs.
 
 11. **The pages turn** with the original's animation, unless "Animate SpellBook" is off: made identical at
     T9 (§6.58). The battle's book turns them without it still (the client lane's inbox).
-12. **After a cast** the map waits until the spell's sound has ended: made identical at T9 (§6.58); asked
-    whether the user's Windows waits (MCL-Q289).
+12. **After a cast** the map waits until the spell's sound has ended: made identical at T9 (§6.58); that Windows
+    waits too is settled by the game's own sound library (MCL-Q289).
 13. **A cast refused for a reason the original has no box for:** none that a player can meet differs from the
     original (§6.58's table).
 14. **Visions:** a right press on a monster and on a hero shows the original's popup, the numbers under
@@ -813,9 +816,8 @@ None blocks anything; (a) is what is built and recommended.
 - *(MCL-Q214, a team-mate's hero met in a hot seat: gifts alone; MCL-Q285, a dismissed hero's visits' bonus
   ends with its service, `ADV-QUIRK-94`; MCL-Q286, a swapped artifact stays where the dropped one came from;
   MCL-Q291, the owner sees its own hero's disguise: each answered (a) by the user, 2026-12-22)*
-- **MCL-Q289**, a cast holds the map until its spell's sound is over: (a) the wait, as in the original's code
-  and the recordings; (b) none; (c) none after a landing. Built and recommended (a); open whether the
-  original waits on the user's Windows.
+- *(MCL-Q289, a cast holds the map until its spell's sound is over: (a), the original's wait, settled by the game's
+  own sound library, 2026-12-22)*
 
 **Open stubs of M6 (`docs/stubs.toml`)**
 
