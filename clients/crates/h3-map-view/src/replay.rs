@@ -40,7 +40,7 @@ use crate::reach::{
 use crate::sound::Cue;
 use crate::timeline::{
     Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, HostBox,
-    HostClose, LevelBox, Loop, Move, NextTurn, Rules, Sighted, Start, Typed, Unplayable,
+    HostClose, LevelBox, Loop, Move, NextTurn, Options, Rules, Sighted, Start, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -495,6 +495,15 @@ impl Replay {
         if let Some(at) = at {
             self.again_from(at.max(1));
         }
+    }
+
+    /// The system options from the millisecond `at` on (E24 M8 T10, [`Loop::set_options`]: a hosted
+    /// dialog's close), known to the loop from 0 on; it runs again from the latest change kept
+    /// before `at`.
+    pub fn set_options(&mut self, at: u32, options: Options) {
+        let at = at.max(1);
+        self.each(|l| l.set_options(at, options));
+        self.again_from(at);
     }
 
     /// The town screen asked of the host as far as the loop ran (E24 M7 T3a,

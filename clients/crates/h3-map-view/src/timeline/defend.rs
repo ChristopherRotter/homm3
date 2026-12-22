@@ -278,6 +278,9 @@ impl Loop {
             self.selected_id = None;
         }
         self.leave_list(beaten);
+        // Under Blackout Computer the map shows for the dissolve (E24 M8 T10: `hero_loss_effect`
+        // draws the view with no cover), then the turn's cover again ([`Loop::defended_left`]).
+        self.covered = None;
         self.draw(t);
         self.left.push(beaten);
         self.lose(t, Then::Defended);
@@ -324,6 +327,7 @@ impl Loop {
         self.cursor.shown = true;
         self.draw_minimap();
         self.draw_lists();
+        self.black_out(t);
         self.defending = None;
         self.defended_sound(t);
         self.ai_on(t).map(|_| ())

@@ -55,7 +55,7 @@ const BATTLE: u32 = 8;
 /// by the recording's `hero` lines (out of the shown human's sight) and the battle at its end:
 /// the recording's winner, Red's hero's level-up (`seat-defend-level`), the hero it takes off
 /// (Red's, or Tan's walking one) and the town or the garrison it flags Tan's.
-fn attacked(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
+pub(super) fn attacked(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) {
     let entry = DEFENDS.iter().find(|d| d.0 == id).unwrap();
     let (mut start, actions, ms, timeline, _) = seated_by(entry);
     let live = entry.3;

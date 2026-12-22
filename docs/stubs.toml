@@ -270,6 +270,13 @@ epic   = "E16"
 # reason = "The chat over a battle (E24 M8, design-m8 section 8.55) differs from the original's in two ways: its lines are drawn and aged behind an open message box, the spell book, a stack's dialog and the combat options too, where the original draws the chat only in `battle_redraw` 0x494AAC, which those dialogs' own loops never call (a line shows once they close); and a key typed into its edit while Auto Combat plays the side does not stop Auto Combat, where the original drops the key and stops it (`battle_loop_turn` 0x47419B). Lifted by the battle client telling its host whether a dialog covers the battle (no draw of the chat then) and by the edit's keys passing Auto Combat's stop first; a host that limits battles needs its warnings seen behind a dialog, so ask the user before the first"
 # epic   = "E24"
 
+# MCL-STUB-96, a comment for the same reason; its marker `// stub: MCL-STUB-96` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-96"
+# where  = "clients/crates/h3-map-client/src/window/options.rs::of"
+# reason = "Animate SpellBook (E24 M8 T10, design-m8 section 8.60) is set and kept and changes nothing: the spell book, on the map and in a battle, turns its pages at once whatever it says, where the original, with it on (its first run's value), plays `PgTrnLft` or `PgTrnRgh` over the open book before a page turned by a corner or an arrow key, a tab or a bookmark taken (`spell_book_proc` 0x59D1E0 to 0x59D69A: `video_play_fullscreen` 0x5972D0 with the clips 0x24 and 0x25 at the book's place + (13, 14)). Lifted by the book (`h3_ui::book`) telling its host the turn and the hosts (`h3-map-client`'s `book_play` and `hero_play`, the battle client) playing the clip (Smacker, `battle-videos.vid`; `h3_view::clip::Reel` decodes such a clip already), the input held to its end"
+# epic   = "E24"
+
 # MCL-STUB-58, a comment for the same reason; its marker `// stub: MCL-STUB-58` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-58"
