@@ -29,6 +29,9 @@
 //! - [`client`]: a headless client for tests and tools;
 //! - [`record`]: an adventure replay run through the whole game's session, each player's record
 //!   written (`h3-server record`, E16 M5 T6);
+//! - `logs`: the formats the player log and the ladders' logs say they are in (E22 M2 T3);
+//!   `backup`: the data directory copied from a running server and restored, [`backup()`] and
+//!   [`restore()`], the operator's (E22 M2);
 //! - [`bench`]: the session core's workload (`benches/server/`);
 //! - [`measure`]: the long journals' measurement (`h3-server-journals`, E16 M5 T23);
 //! - [`shipped`]: the shipped maps' identities, the committed table (E24 M8 T2c3a).
@@ -50,6 +53,7 @@ use tokio::task::JoinHandle;
 
 mod accounts;
 mod archive;
+mod backup;
 pub mod bench;
 mod card;
 pub mod check;
@@ -63,11 +67,13 @@ mod journal;
 mod key;
 mod ladders;
 mod lists;
+mod logs;
 pub mod measure;
 mod net;
 mod open;
 mod peers;
 mod players;
+mod proxies;
 pub mod rating;
 pub mod record;
 mod registry;
@@ -80,9 +86,12 @@ pub mod whole;
 #[cfg(test)]
 mod tests;
 
+pub use backup::{BACKUP_FORMAT_VERSION, backup, restore};
 pub use config::{BotSeat, Config, Limits};
 pub use journal::JOURNAL_FORMAT_VERSION;
+pub use ladders::LADDER_LOG_FORMAT_VERSION;
 pub use lists::{list_key, sign_list};
+pub use players::PLAYER_LOG_FORMAT_VERSION;
 use registry::Registry;
 pub use version::{commit, version};
 
@@ -288,9 +297,7 @@ pub(crate) async fn launch(
         anonymous: config.server.anonymous,
         accounts,
         sessions: Mutex::default(),
-        proxies: (config.server.trusted_proxies.iter())
-            .map(|proxy| proxy.to_canonical())
-            .collect(),
+        proxies: config.server.trusted_proxies.clone(),
         ladders: Arc::clone(&ladders),
         card,
         peers: Arc::clone(&opened.peers),
