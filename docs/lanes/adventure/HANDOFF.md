@@ -21,7 +21,7 @@ Moved to `TRAPS.md`: forks without deep copies, RNG seeds server-only, template 
 
 ### 2026-12-22 — E12's increment 4 built and E12 closed (T37 to T46)
 
-On the user's instruction the tasks were built in parallel: a lead and one sub-agent a task, all on Opus 5.6, each in a worktree and on a branch of its own; T38 to T44 each reviewed by a fresh agent that only read (must-fixes in T39, T41 and T44, @@T39: its second one@@ fixed). The sandbox's two cores were the bottleneck, so the full verify was dispatched on GitHub for the pushed branches (`docs/08-work-process.md`, "Local loop and gates"). T45, the audit, found one stub without a task; the user's three answers (E12 decisions 91 to 93): `FlyTo` as built, T46 inside E12, one combined pull request. Slip at the start: `git status`/`git log` ran in the user's repo folder (no new lock).
+On the user's instruction the tasks were built in parallel: a lead and one sub-agent a task, all on Opus 5.6, each in a worktree and on a branch of its own; T38 to T44 each reviewed by a fresh agent that only read (must-fixes in T39, twice, T41 and T44, fixed). The sandbox's two cores were the bottleneck, so the full verify was dispatched on GitHub for the pushed branches (`docs/08-work-process.md`, "Local loop and gates"). T45, the audit, found one stub without a task; the user's three answers (E12 decisions 91 to 93): `FlyTo` as built, T46 inside E12, one combined pull request. Slip at the start: `git status`/`git log` ran in the user's repo folder (no new lock).
 
 ### 2026-12-21 (night, the second) — E12 T36b and two CI cases
 
