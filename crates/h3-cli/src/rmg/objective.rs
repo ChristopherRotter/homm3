@@ -168,7 +168,7 @@ impl ObjectiveOptions {
                 attempts: 1,
                 redraws: 0,
                 recounts: 0,
-                fairness: Fairness::default(),
+                fairness: Fairness::of(settings.size),
                 look: None,
             },
         };

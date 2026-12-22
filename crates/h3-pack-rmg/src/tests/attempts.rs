@@ -3,11 +3,13 @@
 //! what is left when none passes.
 
 use h3_rmg::{
-    BalanceObjective, FinishedReport, GenerateError, GeneratedMap, Generator, LookMeasure, MapSize,
-    Objectives, Refusal, SITE_TEMPLATE, Settings,
+    BalanceObjective, FinishedReport, Fit, GenerateError, GeneratedMap, Generator, LookMeasure,
+    MapSize, Objectives, Refusal, SITE_TEMPLATE, Settings,
 };
 
-use super::generate::{choices, lone, one_template, original, settings, with_town, zone_row};
+use super::generate::{
+    choices, first_rand, lone, one_template, original, settings, with_town, zone_row,
+};
 use super::objective::{Tries, by_default, plain_dirt, traced, with};
 use super::*;
 
@@ -111,7 +113,7 @@ fn a_player_without_a_start_on_every_map_is_an_error() {
 
 // covers: RMG-AIM-029
 /// AB's 2SM2i(2) puts a third player on a position no zone has (RMG-QUIRK-24), so no attempt could
-/// give it a start: the error comes at once. For two players every zone is there.
+/// give it a start: asked for, the error comes at once. For two players every zone is there.
 #[test]
 fn a_player_no_zone_seats_is_an_error_before_any_attempt() {
     let packs = original("base:faithful");
@@ -129,6 +131,59 @@ fn a_player_no_zone_seats_is_an_error_before_any_attempt() {
     assert_eq!((trace.earlier.len(), &trace.after[..]), (0, &[0][..]));
     let (map, _) = run(2);
     assert_eq!(map.unwrap().finished.unwrap().attempt, 0);
+}
+
+// covers: RMG-AIM-029
+/// Nor is it drawn for three or four players: the draw, still one, is among the other templates the
+/// original keeps. With two it is among them all.
+#[test]
+fn a_template_that_cannot_seat_every_player_is_not_drawn() {
+    let packs = original("base:faithful");
+    let templates = packs.1.templates();
+    for players in 2..=4 {
+        let base = settings(&choices(MapSize::Small, players, 0));
+        let fit = Fit::new(36, 1, base.water, players.into(), 0);
+        let all = h3_rmg::kept_templates(templates, fit);
+        let short = |index: &usize| templates[*index].name == "2SM2i(2)";
+        let at = all.iter().position(short).unwrap();
+        let mut seats = all.clone();
+        if players > 2 {
+            seats.retain(|index| !short(index));
+            assert_eq!(seats.len(), all.len() - 1);
+        }
+        // A seed whose draw is the template in the original.
+        let its = |seed: &u32| first_rand(*seed) as usize % all.len() == at;
+        let seed = (0u32..).find(its).unwrap();
+        let (map, trace) = traced(packs, &attempts(1, base), seed, None);
+        let drawn = seats[first_rand(seed) as usize % seats.len()];
+        assert_eq!(map.unwrap().template.index, drawn);
+        assert_eq!(trace.draws[0], (SITE_TEMPLATE, first_rand(seed)));
+        let draws = trace.draws.iter().filter(|d| d.0 == SITE_TEMPLATE);
+        assert_eq!(draws.count(), 1);
+    }
+}
+
+// covers: RMG-AIM-029
+/// Without a template that seats everybody the custom generator has none, where the original makes a
+/// map with a player who has no start.
+#[test]
+fn without_a_template_that_seats_every_player_there_is_none() {
+    let start = |id, ownership| {
+        let row = zone_row(id, "human_start", 10, ownership, "111111111", "00000001");
+        with_town(row)
+    };
+    let packs = lone("lone:on", &one_template(&[start(1, 1), start(2, 0)]));
+    let base = settings(&choices(MapSize::Small, 2, 0));
+    let (map, _) = traced(&packs, &attempts(2, base), 0, None);
+    assert_eq!(map, Err(GenerateError::NoTemplate));
+    let map = h3_rmg::generate(&packs.0, &packs.1, &base, 0, &mut h3_rmg::NoTrace).unwrap();
+    assert_eq!(map.positions[7], Some(1));
+    let mut asked = attempts(2, base);
+    if let Generator::Objective(o) = &mut asked.generator {
+        o.template = Some(0);
+    }
+    let (map, _) = traced(&packs, &asked, 0, None);
+    assert_eq!(map, Err(GenerateError::NoStart { players: 1 }));
 }
 
 // covers: RMG-AIM-029

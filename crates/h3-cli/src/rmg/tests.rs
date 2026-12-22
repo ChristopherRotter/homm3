@@ -445,8 +445,8 @@ fn a_preset_gives_an_objective_map_its_provenance_and_report() {
     );
     assert_eq!(
         fairness,
-        "fairness:   --weight treasure=3,mines=2,towns=2,basics=2,rush=2,close=1,shut=4 --judge \
-         horizon=28,contest=1,basics=7,apart=7,mines=500/500/500/500/500/500/1000,day=1560,\
+        "fairness:   --weight treasure=3,mines=2,towns=2,basics=2,rush=2,close=1,shut=4 --bound \
+         shut=0 --judge horizon=28,contest=1,basics=7,apart=4,mines=500/500/500/500/500/500/1000,day=1560,\
          boats=1,armies=1500/6000/15000/30000/50000\n"
     );
     // Then the look's line, with the table it was judged by, and what is farthest out.

@@ -257,8 +257,9 @@ impl Part {
     }
 }
 
-/// The players at a position no start zone of `zones` has (RMG-QUIRK-24): no map gives them a start.
-fn unseated(zones: &[Zone], positions: &[Option<u8>; COLOURS]) -> u8 {
+/// The players at a position no start zone of `zones` has (RMG-QUIRK-24): no map gives them a start. A
+/// template with such a player is never drawn, only made when it is asked for.
+pub(crate) fn unseated(zones: &[Zone], positions: &[Option<u8>; COLOURS]) -> u8 {
     let starts = |zone: &&Zone| matches!(zone.kind, ZoneKind::HumanStart | ZoneKind::ComputerStart);
     let none = (1..).zip(positions).filter(|(position, colour)| {
         let mut starts = zones.iter().filter(starts);

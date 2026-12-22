@@ -420,7 +420,7 @@ pub fn generate_measured(
         provenance.push_str(&finished::report_text(o, report));
         provenance.push_str(&objective::look_text(&part, o, report));
     } else if measure {
-        let fairness = Fairness::default();
+        let fairness = Fairness::of(map.settings.size);
         let measure = BalanceMeasure::new(&map, &fairness);
         let total = measure.total(&fairness.weights);
         let balance = BalanceReport { measure, total };
