@@ -736,6 +736,7 @@ fn the_creatures_are_given_slot_by_slot() {
         repeat: None,
     }));
     let modal = Modal::new(window, Hints::default(), &mut Memory::new(Bugs::Original));
+    let modal = Box::new(modal);
     assert!(open.creature_mut().is_none());
     open.sounds();
     open.give(Some(Child::Creature(modal.clone())));

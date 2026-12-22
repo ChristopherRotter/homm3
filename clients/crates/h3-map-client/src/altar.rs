@@ -156,7 +156,7 @@ impl Laying<'_> {
                 Some(if *held {
                     Child::Held(modal.open.message)
                 } else {
-                    Child::Creature(modal)
+                    Child::Creature(Box::new(modal))
                 })
             }
             // stub: MCL-STUB-115

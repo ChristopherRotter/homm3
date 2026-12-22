@@ -41,6 +41,7 @@
 //! ([`gained_experience`]), the positions that take an artifact too. A sacrifice names everything
 //! it takes ([`AltarAnswer`]).
 
+use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::format;
 use alloc::string::String;
@@ -755,7 +756,7 @@ pub enum Child {
     /// What the right button holds.
     Held(MessageBox),
     /// A creature type's dialog run modally.
-    Creature(Modal),
+    Creature(Box<Modal>),
 }
 
 /// A level-up over the window (§6.45): its dialog ([`crate::levels::dialog`]), its offers' count
