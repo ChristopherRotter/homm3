@@ -26,6 +26,7 @@
 //! - [`client`]: a headless client for tests and tools;
 //! - [`record`]: an adventure replay run through the whole game's session, each player's record
 //!   written (`h3-server record`, E16 M5 T6);
+//! - `logs`: the formats the player log and the ladders' logs say they are in (E22 M2 T3);
 //! - [`bench`]: the session core's workload (`benches/server/`);
 //! - [`measure`]: the long journals' measurement (`h3-server-journals`, E16 M5 T23);
 //! - [`shipped`]: the shipped maps' identities, the committed table (E24 M8 T2c3a).
@@ -57,6 +58,7 @@ mod journal;
 mod key;
 mod ladders;
 mod lists;
+mod logs;
 pub mod measure;
 mod net;
 mod peers;
@@ -74,7 +76,9 @@ mod tests;
 
 pub use config::{BotSeat, Config, Limits};
 pub use journal::JOURNAL_FORMAT_VERSION;
+pub use ladders::LADDER_LOG_FORMAT_VERSION;
 pub use lists::{list_key, sign_list};
+pub use players::PLAYER_LOG_FORMAT_VERSION;
 use registry::Registry;
 
 /// Why the server does not start.
