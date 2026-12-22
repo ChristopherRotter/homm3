@@ -282,6 +282,12 @@ impl Stage {
         self.lay_carried();
     }
 
+    /// Whether the hero wears anything [`Self::lay_all`] lays (the original's positions 0 to 15).
+    #[must_use]
+    pub fn wears(&self) -> bool {
+        (0..ALL_WORN).any(|p| self.worn(p).is_some())
+    }
+
     /// The backpack turned: its first artifact last (`right`: `hero_backpack_first_last`
     /// 0x4DBE10), else its last first (0x4DBDB0).
     pub fn turn(&mut self, right: bool) {

@@ -573,6 +573,71 @@ fn the_buttons_lay_the_backpack_and_everything() {
 }
 
 #[test]
+fn everything_s_button_asks_the_worn_ones_and_after_each_move_in_the_fixed_profile() {
+    // A hero that wears a Helm, the book and the fifth misc position's, and carries nothing.
+    let spec = "experience = 0, map_army = [[0, 10]], worn = [[0, 19], [17, 0], [18, 47]]";
+    let game = Game::new(0, spec);
+    let shown = |open: &Open| [altar::FROM_BACKPACK, altar::ALL].map(|id| !disabled(open, id));
+    // As the screen opens; the Helm put into the backpack; everything laid (in the original the
+    // button is dead, so that the Helm stays); the Helm on the cursor again, then worn.
+    for (bugs, open_at, carried, laid, worn_again) in [
+        (
+            Bugs::Original,
+            [false; 2],
+            [false; 2],
+            [false; 2],
+            [false; 2],
+        ),
+        (
+            Bugs::Fixed,
+            [false, true],
+            [true; 2],
+            [false; 2],
+            [false, true],
+        ),
+    ] {
+        let mut open = open(&game.view, bugs).unwrap();
+        assert_eq!(shown(&open), open_at, "{bugs:?}");
+        click(&mut open, worn(0));
+        click(&mut open, altar::BACKPACK);
+        assert_eq!(shown(&open), carried, "{bugs:?}");
+        click(&mut open, altar::ALL);
+        assert_eq!(shown(&open), laid, "{bugs:?}");
+        let fixed = bugs == Bugs::Fixed;
+        assert_eq!(frame(&open, place(0)).is_some(), fixed);
+        click(&mut open, if fixed { place(0) } else { altar::BACKPACK });
+        assert_eq!((open.cursor(), shown(&open)), (Some(19), laid));
+        click(&mut open, worn(0));
+        assert_eq!(shown(&open), worn_again, "{bugs:?}");
+        // What it never lays: the book and the fifth misc position's stay.
+        assert_eq!(frame(&open, worn(18)), Some(47));
+    }
+}
+
+#[test]
+fn escape_is_done_s_in_the_fixed_profile_alone() {
+    let game = Game::new(0, KNIGHT);
+    for bugs in [Bugs::Original, Bugs::Fixed] {
+        let mut open = open(&game.view, bugs).unwrap();
+        click(&mut open, worn(0));
+        let down = open.key(Scan::plain(ESCAPE), "Escape");
+        let up = open.key_up(rules().core(), "Escape");
+        if bugs == Bugs::Original {
+            assert_eq!((down, up), (Answer::Nothing, Answer::Nothing));
+            assert_eq!(open.cursor(), Some(19));
+        } else {
+            assert_eq!(down, Answer::Changed);
+            assert_eq!(open.sounds(), [h3_ui::press::SAMPLE]);
+            // As Done's: what is held given back, no move of the hero's.
+            let Answer::Leave(_, moves) = up else {
+                panic!("not left: {up:?}");
+            };
+            assert!(moves.is_empty() && open.stage().held().is_none());
+        }
+    }
+}
+
+#[test]
 fn more_artifacts_than_places_stay() {
     let carried: Vec<String> = (49..69).chain(20..26).map(|a: u16| a.to_string()).collect();
     let spec = format!(
