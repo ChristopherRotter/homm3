@@ -226,6 +226,20 @@ class Source(unittest.TestCase):
             sorted(["musl.sh", *(url.rsplit("/", 1)[1] for url in archives)]),
         )
 
+    def test_every_crate_comes_with_its_sum(self):
+        """source-archive.sh takes the crates from crates.io, compared with the lockfiles' sums: one
+        from a git repository, or replaced by a patched one, would need lines of its own there."""
+        for lockfile in ("Cargo.lock", "clients/Cargo.lock"):
+            lock = tomllib.loads((ROOT / lockfile).read_text())
+            self.assertNotIn("patch", lock, lockfile)
+            others = [package for package in lock["package"] if "source" in package]
+            self.assertTrue(others)
+            for package in others:
+                where = package["source"], len(package.get("checksum", ""))
+                self.assertEqual(where, ("registry+https://github.com/rust-lang/crates.io-index", 64), package["name"])
+        # SDL, which the client holds, is built from one of them.
+        self.assertIn("sdl3-src", [package["name"] for package in others])
+
 
 class Scripts(unittest.TestCase):
     """The scripts that ask GitHub, with the stand-in for it."""
