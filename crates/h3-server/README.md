@@ -87,6 +87,7 @@ h3-server server.toml                       # serves until SIGTERM, or SIGINT (C
 h3-server check server.toml                 # any time: would it start, which open games go on
 h3-server rebind server.toml <login> <key>  # while stopped: an account's new key (a forgotten password)
 h3-server card server.toml                  # while it runs: its signed card, for a web page
+h3-server --version                         # which build this is
 ```
 
 Every setting, with its meaning and default, is in `example.toml` (in the source
@@ -227,6 +228,31 @@ server down.
 that wrote it: the version `0.x.y`'s is `0.x` (from 1.0 on the major number alone), so a new `y`
 keeps every open game and a new `x` voids them all: drain first, or accept it. A void game's
 journal moves to `<data>/void/`.
+
+## Which build this is
+
+`h3-server --version` prints one line, and the start's log line names the same:
+
+```text
+h3-server 0.1.0 (commit <40 hex digits>, protocol 151, battle journal 8, game journal 2)
+```
+
+- **The commit** is the source the program was built from, with `-dirty` behind it when that source
+  was changed; `unknown` for a plain `cargo build`. Name the line in a report of a bug.
+- **The protocol**: before 1.0 a server greets only clients and peers of its own.
+- **The journals' formats**, a battle's and a whole game's: a journal of another format is void, as
+  one of another `0.x` is ("Which games survive an upgrade", above).
+
+A program for another machine is built from a checkout with
+`packaging/build-server.sh <target>`: `x86_64-unknown-linux-musl` or `aarch64-unknown-linux-musl`,
+one static file for any Linux of that processor, or `x86_64-pc-windows-gnu`, which needs nothing
+beside Windows. The script's head says what the host needs.
+
+**Root certificates**: a server that fetches a peer's card at `wss://` checks its certificate
+against the system's roots, read when first needed: the static Linux program looks where the
+distributions keep them (`/etc/ssl/certs` and the like; the package `ca-certificates`), Windows'
+in the system's store. The environment's `SSL_CERT_FILE` or `SSL_CERT_DIR`, when set, name them
+instead. Without any, the log says so and those fetches fail; nothing else needs them.
 
 ## On the internet: behind a reverse proxy
 
