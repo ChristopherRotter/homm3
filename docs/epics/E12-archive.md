@@ -1,6 +1,6 @@
 # E12 — archive: closed increments
 
-Moved out of `E12-map-objects.md` verbatim on 2026-12-08 (increment 1, T11; decisions 31 to 44), on 2026-12-11 (increment 2, T20; decisions 45 to 58) on 2026-12-21 (increment 3, T35; decisions 59 to 80) and on 2026-12-22 (increment 4, T45; decisions 81 to 90; E12 closed), so that the epic file holds the decisions that apply to the whole epic (1 to 30). Cited elsewhere as "E12 decision N", "increment N" or by task (T8a …). Increment 1's design note stays in `E12-design.md` (§1 to §17), increment 2's (§18 to §35), increment 3's (§36 to §53), increment 4's (§54 to §72); the record of every task is in `E12-log.md`, the audits of the exit criteria in its T11, T20, T35 and T45.
+Moved out of `E12-map-objects.md` verbatim on 2026-12-08 (increment 1, T11; decisions 31 to 44), on 2026-12-11 (increment 2, T20; decisions 45 to 58) on 2026-12-21 (increment 3, T35; decisions 59 to 80) and on 2026-12-22 (increment 4, T45; decisions 81 to 93; E12 closed), so that the epic file holds the decisions that apply to the whole epic (1 to 30). Cited elsewhere as "E12 decision N", "increment N" or by task (T8a …). Increment 1's design note stays in `E12-design.md` (§1 to §17), increment 2's (§18 to §35), increment 3's (§36 to §53), increment 4's (§54 to §72); the record of every task is in `E12-log.md`, the audits of the exit criteria in its T11, T20, T35 and T45.
 
 ## Increment 1 — the class rule, the Sign and the Sanctuary
 
@@ -205,9 +205,9 @@ The six of the design note's §52 (`E12-design.md`), audited by T35 (`E12-log.md
 
 ## Increment 4 — the computer's map rules and the close
 
-### Scope (the epic's table, row 4; decisions 27, 29 (b), 81 to 90)
+### Scope (the epic's table, row 4; decisions 27, 29 (b), 81 to 93)
 
-**Scope** (the table's row 4; refined at T36, decisions 81 to 90; design note `E12-design.md` Part G, §54 to §72): decision 27's rows, the rules the original gives its computer alone on the map (E31's survey §3.6 and §5.3: the fog and a flyer's guard met at its walk's end, `AI-STUB-24`; the free Dimension Door, `AI-STUB-25`; a boat from afar; the patrol, `AI-STUB-5`; an ally's hero met, `AI-STUB-39`; a side always loose; the Black Market's price; an explorer's 50 points); decision 29 (b), the layered step's tuning; decision 88, the exchange without an object index; the audit of E12's exit criteria. The drafts: `docs/lanes/adventure/adr-drafts/0016-`, `0017-e12-increment-4.md`.
+**Scope** (the table's row 4; refined at T36, decisions 81 to 90; design note `E12-design.md` Part G, §54 to §72): decision 27's rows, the rules the original gives its computer alone on the map (E31's survey §3.6 and §5.3: the fog and a flyer's guard met at its walk's end, `AI-STUB-24`; the free Dimension Door, `AI-STUB-25`; a boat from afar; the patrol, `AI-STUB-5`; an ally's hero met, `AI-STUB-39`; a side always loose; the Black Market's price; an explorer's 50 points); decision 29 (b), the layered step's tuning; decision 88, the exchange without an object index; the audit of E12's exit criteria; and from the audit, decision 92: a specialist's upgrade away from a town (`TWN-STUB-32`, handed over at E09's close). The drafts: `docs/lanes/adventure/adr-drafts/0016-`, `0017-e12-increment-4.md`.
 
 ### Decisions during the increment
 
@@ -224,6 +224,12 @@ The six of the design note's §52 (`E12-design.md`), audited by T35 (`E12-log.md
 89. **The cut, both ADR drafts and `cross-lane` as written** (recommended): T37 to T43 and the audit; T44 (decision 88) put before it, the audit T45. Not chosen: without the tuning (T42); changes first.
 90. *Agent's calls (told, not asked; change freely):* row 3 (a boat from afar) and the explorer's 50 points closed, nothing to build; a split into an ally's empty slot stays a gift (GAM-TEM-003); a Trading Post's trader the human's for everyone.
 
+#### Decisions at T45 (2026-12-22, the user)
+
+91. **`FlyTo` as built** (ADV-Q78; recommended): exactly a walk and its stop, for every player. Not chosen: the design's form, a path whose last tile is the stop; for a computer's seat alone.
+92. **`TWN-STUB-32` finished in E12, as T46** (ADV-Q79; recommended), `cross-lane` given for the server, the ai and the clients' matches. Not chosen: handed to E24 M6, which draws the hero's screens; not built, a ledger row.
+93. **One combined pull request for T39, T40, T44, T42, T46 and T45** (`adventure/e12-increment-4`, `cross-lane`), T37 merged, T38, T41 and T43 on their own. Not chosen: one pull request per task.
+
 ### Tasks
 
 - **T36** increment 4's design note and drafts, cut in two (decision 81): **T36a** the movement rules: **done** 2026-12-21 (`adventure/e12-t36a`, docs only): `E12-design.md` §54 to §60, measured over 160 games; row 3 (the boat from afar) closed, no asymmetry. **T36b** the rest and the checkpoint: **done** 2026-12-21 (`adventure/e12-t36b`, docs only; `adventure/e12-hygiene-walk`, #1755, the two CI cases): §60 to §72, the drafts `adr-drafts/0016-`, `0017-e12-increment-4.md`, ADV-Q76. Record: `E12-log.md`.
@@ -235,10 +241,11 @@ The six of the design note's §52 (`E12-design.md`), audited by T35 (`E12-log.md
 - **T42** the layered step's tuning (`Ground`, once a tile; `reach-lifted-xl-144` −56 %, `random-play-duel-36` −40 %, `random-play-sea-36` −38 %, no golden moved): **done** 2026-12-22 (`adventure/e12-t42`; `E12-log.md`).
 - **T43** the small fixes: **done** 2026-12-22 (`adventure/e12-t43`: the latent seeds of `h3-map`'s properties, two gaps of the oracles, no leak and no engine bug; the four regions of `setup.rs`; record: `E12-log.md`).
 - **T44** a map garrison's exchange without its object index (`ArmyRef::MapGarrison` a unit, `Beside::Garrison`; decision 88, exit criterion 4; protocol v154, the adventure replay format v43; `POLICY_VERSION` 37): **done** 2026-12-22 (`adventure/e12-t44`, `cross-lane` ai, server, map-client, after T40 on the stack; `E12-log.md`).
-- **T45** the audit (§71): **done** 2026-12-22 (`adventure/e12-t45`, `shared/e12-t45`; `E12-log.md`: the five criteria of increment 4 and E12's own seven, each with its test or its numbers; the 160 maps swept on the whole stack; the catalog's quirk links; the ADRs, the security doc, the README and the backlog as built; `TWN-STUB-32`, handed to E12 at E09's close, found without a task: ADV-Q79).
+- **T45** the audit (§71): **done** 2026-12-22 (`adventure/e12-t45`, the shared documents with it, decision 93; `E12-log.md`: the criteria of increment 4 and E12's own seven, each with its test or its numbers; @@SWEEP: the 160 maps on the whole stack, in one clause@@; the catalog's quirk links; the ADRs, the security doc, the README and the backlog as built; `TWN-STUB-32` found without a task, so T46).
+- **T46** a specialist's upgrade away from a town (GAM-MAN-004, HER-ADV-010; decision 92; `TWN-STUB-32` closed; @@T46: the command, the protocol's and the replay format's versions, the golden@@): **done** 2026-12-22 (`adventure/e12-t46`, `cross-lane` server, ai, the clients' matches; `E12-log.md`).
 
-Order (§70): T37 first, T45 last; built at once on branches of their own (the user, 2026-12-22) and stacked T37, T38, T41, T39, T40, T44, T42, T45; T43 alone to `master`.
+Order (§70): T37 first, T45 last; built at once on branches of their own (the user, 2026-12-22), stacked T37, T38, T41, T39, T40, T44, with T42 and T46 merged beside them; T43 alone to `master` (decision 93).
 
 ### Exit criteria
 
-The five of the design note's §71 and E12's own seven (`E12-map-objects.md`), audited by T45 (`E12-log.md`).
+The six of the design note's §71 and E12's own seven (`E12-map-objects.md`), audited by T45 (`E12-log.md`): each holds; the one stub left, `TWN-STUB-32`, closed by T46.

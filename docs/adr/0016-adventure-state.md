@@ -2116,7 +2116,7 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   the flight's stop, the map garrison's reference without an index. Drafted in E12 T36b (design note
   `E12-design.md` Part G), accepted at ADV-Q76; built by E12 T38 to T41 and T44, each rule written as
   built with its task.
-- 2026-12-22 (E12 T45 `shared/`; E12 decisions 82 to 88; ADV-Q78): points 1, 3, 4 and 6 as built for
+- 2026-12-22 (E12 T45; E12 decisions 82 to 88, 91; ADV-Q78): points 1, 3, 4 and 6 as built for
   E12's increment 4 (the audit): the explored rule asked first and a computer's refused move checked
   again for `Side::revealed`, so that a listed move stays as listed; the flight's stop a walk and its
   stop (`FlyTo { hero, path, stop }`), not a path's end; the patrol told to a hero's new owner

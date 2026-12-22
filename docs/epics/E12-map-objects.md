@@ -1,6 +1,6 @@
 # E12 — The map objects' long tail: quests, information objects and everything left on the map
 
-Status: **done** (2026-12-22, T45, the audit; pending the user's word: ADV-Q79, the home of `TWN-STUB-32`, the one stub left with E12, and ADV-Q78, `FlyTo` as built). Refined 2026-12-05 (the user, ADV-Q68), cut 2026-12-06 (T2, ADV-Q70, decisions 10 to 30: four increments). Increments 1 to 4 are closed (2026-12-08, -11, -21, -22; each by its audit, T11, T20, T35 and T45): their scopes, decisions 31 to 90, tasks T3 to T45 and exit criteria in `E12-archive.md`; the design notes `E12-design.md` (§1 to §72); the survey `docs/rules/surveys/E12-objects.md` (T1); the record of every task, the audit's table with it, in `E12-log.md`. Builds on E08 (the adventure map, closed with increment 15; its decisions 127, 396 and 406 sent the quests, the information objects and the unplaced items here) and E10 (the game's end, done 2026-12-05). Lane: adventure, its next work the user's to name.
+Status: **done**, closed 2026-12-22 (T45, the audit). Refined 2026-12-05 (the user, ADV-Q68), cut 2026-12-06 (T2, ADV-Q70, decisions 10 to 30: four increments). Increments 1 to 4 are closed (2026-12-08, -11, -21, -22; each by its audit, T11, T20, T35 and T45): their scopes, decisions 31 to 93, tasks T3 to T46 and exit criteria in `E12-archive.md`; the design notes `E12-design.md` (§1 to §72); the survey `docs/rules/surveys/E12-objects.md` (T1); the record of every task, the audit's table with it, in `E12-log.md`. Builds on E08 (the adventure map, closed with increment 15; its decisions 127, 396 and 406 sent the quests, the information objects and the unplaced items here) and E10 (the game's end, done 2026-12-05). Lane: adventure, its next work the user's to name.
 
 ## Goal
 
@@ -62,11 +62,11 @@ The quests' missions, Seer's Huts / Quest Guards: level 22 / 29, primary skills 
 
 ## Decisions during the epic
 
-Decisions 31 to 44 were increment 1's, 45 to 58 increment 2's, 59 to 80 increment 3's and 81 to 90 increment 4's: `E12-archive.md` (cited as "E12 decision N"; `git grep -n '^88\.' docs/epics/E12-archive.md`).
+Decisions 31 to 44 were increment 1's, 45 to 58 increment 2's, 59 to 80 increment 3's and 81 to 93 increment 4's: `E12-archive.md` (cited as "E12 decision N"; `git grep -n '^88\.' docs/epics/E12-archive.md`).
 
 ## Exit criteria
 
-Audited by T45 (2026-12-22; the table in `E12-log.md`, "T45"): each holds, criterion 4 but for `TWN-STUB-32` (ADV-Q79).
+Audited by T45 (2026-12-22; the table in `E12-log.md`, "T45"): each holds, criterion 4 since T46 closed `TWN-STUB-32` (decision 92).
 
 1. Every object class of the shipped maps and the generated maps is typed and played as the original's, or scenery, or refused at the import; `original_data`'s census shows no untyped class outside scenery.
 2. The quests: each mission and reward kind as the original's (its deadline, the guard's passage, the reward through the army dialog), the quest log's facts in each player's projection, nothing of another player's quests beyond what the original shows.
@@ -85,7 +85,7 @@ Cut at T2 (2026-12-06, decisions 10 to 30): four, each as E08's and E10's (decis
 | 1. The class rule, the Sign and the Sanctuary | survey §3 (ADV-OBJ-009 to -012); decisions 22 to 26, 29 (a), 36 to 40; the inbox's small fixes and ledger rows (decision 30) | T3 to T11 (T9b) | `AI-STUB-23`'s Sanctuary half | row 6; the batch's run (T10) | closed (T11, `E12-archive.md`) |
 | 2. The quests | survey §1 (ADV-QST-001 to -013, the two loader crashes in -012); decisions 12 to 14 | T12 to T20 (T13b) | `AI-STUB-20` (the Seer's Hut), `-23` (the Quest Guard) | rows 1, 2 (played at T10) | closed (T20, `E12-archive.md`) |
 | 3. The information objects and the four spells | survey §2 (ADV-INF-001 to -012); decisions 15 to 21, 59 to 66 | T21 to T35 | `ADV-STUB-19`, `AI-STUB-10`, `-20` (the Hut), `TWN-STUB-13` | rows 3 to 5 (played at T10), A-72 | closed (T35, `E12-archive.md`) |
-| 4. The computer's map rules and the close | decision 27's rows; decision 29 (b); the exchange's index (decision 88); the audit of E12's exit criteria | T36 to T45 | `AI-STUB-5`, `-24`, `-25`, `-39` | — | closed (T45, `E12-archive.md`) |
+| 4. The computer's map rules and the close | decision 27's rows; decision 29 (b); the exchange's index (decision 88); a specialist's upgrade away from a town (decision 92); the audit of E12's exit criteria | T36 to T46 | `AI-STUB-5`, `-24`, `-25`, `-39`, `TWN-STUB-32` | — | closed (T45, `E12-archive.md`) |
 
 Exit criterion 1 holds after increment 3 (the listed blockers are E12's own five; 57 and 36 were settled by E09 T77b, decision 40).
 
@@ -93,7 +93,7 @@ Exit criterion 1 holds after increment 3 (the listed blockers are E12's own five
 
 - **T1** the survey, whole (decisions 4, 5): **done** 2026-12-06 (`adventure/e12-t1`): `docs/rules/surveys/E12-objects.md` §0 to §7 (five families by five sub-agents, the synthesis and the proposed cut by the runner); D-95 to D-97, A-68 to A-71, batch MOB-1's rows 1 to 5, rule ids proposed `ADV-QST-001` to `-013`, `ADV-INF-001` to `-013`, `ADV-OBJ-009` to `-012`; ADV-Q70 for T2; no code. Record: `E12-log.md`.
 - **T2** the cut at the user's checkpoint: **done** 2026-12-06 (`adventure/e12-t2`, docs only): the twenty questions in five rounds (ADV-Q70), decisions 10 to 30, the four increments, increment 1's tasks T3 to T11 queued, every inbox note placed (`QUEUE-ARCHIVE.md`) and the notes for the town, ai and map-client lanes in their inboxes. Record: `E12-log.md`.
-- **T3 to T11**: increment 1, closed. **T12 to T20**: increment 2, closed. **T21 to T35**: increment 3, closed. **T36 to T45**: increment 4, closed (each in `E12-archive.md`).
+- **T3 to T11**: increment 1, closed. **T12 to T20**: increment 2, closed. **T21 to T35**: increment 3, closed. **T36 to T46**: increment 4, closed (each in `E12-archive.md`).
 
 ## Inputs
 

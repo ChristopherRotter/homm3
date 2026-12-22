@@ -246,7 +246,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    max(0, Δ) × count of each resource; its player's, in its turn, with no decision open
    (GAM-DEC-001), any number a turn, each refusal typed and changing nothing; listed by
    `legal_commands` for each stack the actor may upgrade and afford, with the town's target and, for a stack of a hero whose specialty upgrades its creature
-   (Gelu's, Dracon's: HER-ADV-010), the specialty's (E09 T92d; away from a town `TWN-STUB-32`).
+   (Gelu's, Dracon's: HER-ADV-010), the specialty's (E09 T92d; away from a town `Manage::Upgrade`, E12 T46).
    Confirmed by batch TWN-7's TWN-7-9 (E09 T64: the
    cost difference times the count; from the Kingdom Overview with no visit; a specialty's target
    in the town screen only; a visitor of an ally's town pays itself). **The state.** A town's
@@ -481,6 +481,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
      whose `human` is false, with AI-QUIRK-1's flag on, the cast asks for no movement points, takes
      none and passes an anti-magic garrison's ground; everything else as the human's. The listing
      follows. As Town Portal's and the Castle Gate's computer forms (TWN-TPT-004, TWN-CGT-002).
+   - @@T46: **`Manage::Upgrade { hero, slot, target }`** (GAM-MAN-004, HER-ADV-010; E12 decision 92),
+     its line here and in `docs/06-security.md`'s increment 4 section, unless T46 wrote them@@
 2. **Actors and viewers.** `Actor::Player(PlayerId)` for every player command, also a bot's;
    `Actor::System` for the trusted layer that hosts the game only (the server's session layer,
    the env), never for a player, with its own closed set of commands (end a player's turn,
@@ -1787,7 +1789,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    the patrols; the table enters a map's content hash only when not empty); the adventure replay
    format **v42** (T39: `fly-to`) and **v43** (T44: the exchange's `m:<slot>`); protocol **v152**
    (T39: `FlyTo`), **v153** (T40: the own hero's patrol) and **v154** (T44: the exchange without its
-   index), the server lane's numbers; the AI lane's `POLICY_VERSION` 33 to 37 (T38, T41, T39, T40,
+   index), the server lane's numbers; @@T46: replay format v44 and protocol v155, `Manage::Upgrade`@@; the AI lane's `POLICY_VERSION` 33 to 37 (T38, T41, T39, T40,
    T44) and its memory's encoding v22 (T44); the game and adventure state hashes, the adventure
    ruleset part and the action encoding unchanged by increment 4.
    **E09's increment 9** (design note `E09-design.md` §170, §171): the game state hash **v49**
@@ -2870,7 +2872,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   Market price and loose side, the exchange without an index. Drafted in E12 T36b (design note
   `E12-design.md` Part G), accepted at ADV-Q76; built by E12 T38, T39, T41 and T44, each rule written
   as built with its task.
-- 2026-12-22 (E12 T45 `shared/`; E12 decisions 82 to 88; ADV-Q78): points 1, 6, 9, 11 and 13 as built
+- 2026-12-22 (E12 T45; E12 decisions 82 to 88, 91; ADV-Q78): points 1, 6, 9, 11 and 13 as built
   for E12's increment 4 (the audit): `FlyTo` as exactly a `Walk`, its steps and its `Stop`; the
   meeting's and the exchange's armies handed to the adventure as `Beside`; the loose side also for a
   computer's or a neutral town's garrison without a hero; the versions.

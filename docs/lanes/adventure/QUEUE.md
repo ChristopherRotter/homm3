@@ -4,9 +4,7 @@ Pre-refined tasks of the adventure lane, in order, then the inbox of discovered 
 
 ## Tasks
 
-**E12 is done** (2026-12-22, T45; `docs/epics/E12-map-objects.md`, `E12-archive.md`, `E12-log.md`), as E08, E10 and F1 to F5 before it (`E08-log.md`, `E10-archive.md`, `QUEUE-ARCHIVE.md`). Nothing is queued but the entry below; the lane's next work is the user's to name. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
-
-- **E12 T46** a specialist's upgrade away from a town (`TWN-STUB-32`; TWN-UPG-001, HER-ADV-010; survey `docs/rules/surveys/E09-hero-buildings.md` §8.1): `Manage::Upgrade { hero, slot, target }` for an own hero wherever its army may be managed, the specialty's target alone, at the price of `h3_towns::upgrade_price` from the player's treasury, the legal listing, the wire, the replay's line, a golden; `cross-lane` server, the ai and map-client lanes told. **Status:** waiting (the user, ADV-Q79: whether to build it, and here or with E24 M6).
+None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-objects.md`, `E12-archive.md`, `E12-log.md`), as E08, E10 and F1 to F5 before it (`E08-log.md`, `E10-archive.md`, `QUEUE-ARCHIVE.md`); the lane's next work is the user's to name. Every entry's acceptance includes the Definition of Done (`docs/05-testing.md`).
 
 ## Inbox
 
