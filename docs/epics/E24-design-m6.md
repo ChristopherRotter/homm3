@@ -3766,11 +3766,16 @@ read-back holds:* "n of n frames exact" is said of the map's frames; no frame of
 read back (§6.11 to §6.39 read as if they were), so the windows' pictures are the recordings' and the
 shots', their answers the report's.
 
-**The expiry's box once** (found by `turn-ends`, a fault of design-m8 §8.51's R5-3 on `master`): the box
-closing by itself after its 15 s starts the timeline's timer anew and asks End Turn in one
-millisecond, before the session is given it; the window took that start for a turn over before its
-view began and showed the box again. It does so only while no End Turn is asked
-(`window::began_over`).
+**A lone human's day after a run-out** (found by `turn-ends`, the first timed game of one human played
+in a window; a fault since M5 T8's `R1-1`): the view was left at the expiry's box's close and the next
+one set up from before the new day, whose start only a hot seat's cover begins. So the player played
+day 2 on day 1's map and date, and at that day's box's close the start played into a turn already over
+(since design-m8 §8.51 with a second box). Now it is the next day in place, as after an End Turn
+(`Viewed::end_turn`; the timeline keeps an expiry a turn since E24 M8 T5c1). The session's clock is held
+from the run-out, or from an End Turn, to the new day's start on the screen, as a hot seat's is: the
+day has its whole minute, as the original's (`turn_timer_start` 0x4C78F0 at each human's start). A
+server's clock runs on (MCL-Q167). A hot seat down to one human still leaves the view (its next is
+covered).
 
 **Played** (2026-12-22, release build, `--drawn-cursor`, every `expect` met, the map's frames read back
 exact): market 64 of 64, guild 38, black 37, tavern 58, university 63, meeting 46, garrison-exchange
@@ -3786,7 +3791,7 @@ keys on the first point where a right press holds something.
 held_popup_…`, `a_creature_dialog_s_dismiss_draws_its_question_…`, `shift_and_the_mouse_are_the_same_
 hands_…`, `ctrl_splits_in_the_army_dialog_alone`, `a_refused_swap_holds_nothing_…`), `dialogs/tests.rs`,
 `window::tests::a_key_a_window_took_is_held_on_the_map_after_it`,
-`a_turn_began_over_only_before_its_end_turn_is_asked`, the models' tests, `h3_ui`'s
+`play::tests::a_turn_run_out_with_one_human_is_followed_by_its_next_day_in_place`, the models' tests, `h3_ui`'s
 `scrollbar`, `tavern` and `university`, `h3_sdl`'s `the_window_keeps_the_keys_down_…`,
 `capture/test_h3play.py`.
 

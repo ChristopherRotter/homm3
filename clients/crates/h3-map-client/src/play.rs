@@ -805,11 +805,13 @@ where
     }
 
     fn end_turn(&mut self, now: u64) -> Result<Ended, String> {
-        // The clock read first (the session's rule): a turn whose time ran out is not ended twice,
-        // and its view is left even when the viewer's next turn runs (E24 M5 T8, F1, R1-1: one
-        // human, or the same human next; a view shows one expiry, the next view is set up from
-        // where it was left). Else the viewer's next turn is its next day in this view. One the
-        // game rejects (E24 M5 T8, F3, R3-1: a decision of the viewer's open) changes nothing.
+        // The clock read first (the session's rule): a turn whose time ran out is not ended twice
+        // (E24 M5 T8, F1, R1-1). With the viewer's next turn running then (one human against
+        // computers) that is its next day in this view, as after its own End Turn (since E24 M6 T8,
+        // design-m6 §6.52: the view was left, and the next one, set up from before the day, stood on
+        // the old day's map to its end, no cover there to begin the new one); a hot seat down to
+        // one human leaves the view, its next one covered. One the game rejects (E24 M5 T8, F3,
+        // R3-1: a decision of the viewer's open) changes nothing.
         self.elapse(self.kept.clock(now))?;
         if let Some(why) = self.held_refusal() {
             return Ok(Ended::Refused(why));
@@ -819,6 +821,9 @@ where
                 return Ok(Ended::Refused(why.text()));
             }
             self.shown = self.turns();
+        } else if self.alone() && self.hot.turn() == Some(self.player) {
+            self.shown = self.turns();
+            self.ran_out = None;
         }
         if !self.runs(now) {
             // A server's game (E24 M8 T5a): the view waits through the other players' turns.
@@ -832,8 +837,9 @@ where
         }
         // A hot seat down to one human (MCL-Q73): its next day in place is covered too, the
         // session's clock held from the turn's passing to its timer's start after the cover
-        // (MCL-Q76; E24 M5 T8, F4, R4-1).
-        if self.seated.is_some() {
+        // (MCL-Q76; E24 M5 T8, F4, R4-1); a lone human's timed one to its start after the
+        // computers' turns (E24 M6 T8).
+        if self.seated.is_some() || self.limit.is_some() {
             self.kept.hold(now);
         }
         Ok(Ended::Again)
@@ -1602,7 +1608,6 @@ struct Reader<'d, H> {
     read: &'d mut bool,
     player: PlayerId,
     shown: u32,
-    seated: bool,
     waits: bool,
     humans: &'d [bool],
 }
@@ -1668,11 +1673,13 @@ where
     }
 
     /// Whether the turn the view shows still runs at the host's `now` ([`shows`]); once it passed
-    /// (End Turn or its time, to another human of a hot seat or to the viewer's next turn), a hot
-    /// seat's session clock held until the next view starts its timer (E24 M5 T5 part five).
+    /// (End Turn or its time, to another human of a hot seat or to the viewer's next turn), the
+    /// session's clock held until the next turn's timer starts on a view (E24 M5 T5 part five; a
+    /// lone human's since E24 M6 T8: the expiry's box ran in its next day's minute); a server's
+    /// runs on.
     fn runs(&mut self, now: u64) -> bool {
         let runs = shows(self.hot, self.player, self.shown);
-        if !runs && self.seated {
+        if !runs && !self.hot.online() {
             self.clock.hold(now);
         }
         runs
@@ -1848,7 +1855,6 @@ where
             read: &mut self.read,
             player: self.player,
             shown: self.shown,
-            seated: self.seated.is_some(),
             waits: self.waits,
             humans: &self.humans,
         };
@@ -1858,6 +1864,11 @@ where
     /// Whether the turn the view shows still runs at the host's `now` ([`Reader::runs`]).
     fn runs(&mut self, now: u64) -> bool {
         self.split().1.runs(now)
+    }
+
+    /// Whether the viewer is an in-process game's one human (no hot seat's hand-over, no server).
+    fn alone(&self) -> bool {
+        self.seated.is_none() && !self.hot.online()
     }
 
     /// Whether the turn the view shows is the one running ([`shows`]).
@@ -4268,7 +4279,8 @@ pub(crate) mod tests {
             drop(dialog);
             assert!(!view.tick(61_020).unwrap());
             assert!(view.ran_out.is_some());
-            assert_eq!(view.end_turn(61_030).unwrap(), Ended::Left);
+            assert_eq!(view.end_turn(61_030).unwrap(), Ended::Again);
+            assert!(view.ran_out.is_none() && view.tick(61_040).unwrap());
         }
     }
 
@@ -5974,12 +5986,13 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_turn_run_out_with_one_human_leaves_its_view_and_ends_no_second_turn() {
+    fn a_turn_run_out_with_one_human_is_followed_by_its_next_day_in_place() {
         // E24 M5 T8 (F1, R1-1): one human (Red) and a computer, one-minute turns. The session ends
         // Red's day 1 at its time and the computer's at once: Red's day 2 runs, which the view
         // (still day 1's) sees as its turn passed; a walk then is refused by the host, and the
-        // expiry box's End Turn leaves the view without ending day 2. The view set up again plays
-        // day 2, whose End Turn is the next day in place.
+        // expiry box's End Turn ends no second day. Since E24 M6 T8 it is day 2 in place, told in
+        // the view's record (the next view stood on day 1's map with day 2's start untold), and
+        // the box took nothing of day 2's minute: it runs from the day's start on the screen.
         use crate::hot_seat::tests::hero;
         use crate::window::Session as _;
         let rules = h3_battle_client::maps::rules().unwrap();
@@ -5998,25 +6011,28 @@ pub(crate) mod tests {
         let east = WirePos { x: at.x + 1, ..at };
         let refused = view.walk(62_000, ours, vec![east]).unwrap();
         assert_eq!(refused.as_deref(), Some("the turn's time ran out"));
-        assert_eq!(view.end_turn(76_000).unwrap(), Ended::Left);
+        assert_eq!(view.end_turn(76_000).unwrap(), Ended::Again);
         assert_eq!((view.hot.turn(), day(view.hot)), (Some(red), 2));
-        // Left where it stood before its time ran out: the next view lays out day 2's start.
-        view.leave(vec![(ours, 3)]);
-        let left = view.left.take().unwrap();
-        assert_eq!((left.view.day, &left.facings[..]), (1, &[(ours, 3)][..]));
-        let (since, live) = view.hot.since(red, Some(&left)).unwrap();
+        // Day 2's start in the view's record; a view left now is left where it stands.
+        let (record, live) = view.record().unwrap();
         let bytes = fs::read(&file.0).unwrap();
-        let loaded = engine::live_on_file(since, &bytes, &rules, live).unwrap();
+        let loaded = engine::live_on_file(record, &bytes, &rules, live).unwrap();
         let art = h3_map_view::art::MapArt::from_raw(&loaded.file.as_ref().unwrap().raw).unwrap();
         let played = engine::played(&loaded, engine::Art::File(&art), &rules, &[]).unwrap();
         assert_eq!(played.turns.len(), 1);
-        // The next view: day 2's, its End Turn the next day in place.
-        let mut view = viewed(&mut hot, (&game, &rules), red, Some(60_000), &mut kept);
-        assert!(view.tick(77_000).unwrap());
+        view.leave(vec![(ours, 3)]);
+        let left = view.left.take().unwrap();
+        assert_eq!((left.view.day, &left.facings[..]), (2, &[(ours, 3)][..]));
+        // Its minute from its start on the screen; day 3 in place by its own End Turn, held to
+        // its start too.
+        view.started(76_000);
         assert_eq!(view.walk(78_000, ours, vec![east]).unwrap(), None);
-        assert_eq!(view.end_turn(79_000).unwrap(), Ended::Again);
+        assert!(view.tick(135_990).unwrap());
+        assert_eq!(view.end_turn(135_990).unwrap(), Ended::Again);
         assert_eq!(day(view.hot), 3);
-        assert!(view.tick(80_000).unwrap());
+        view.started(140_000);
+        assert!(view.tick(199_990).unwrap());
+        assert!(!view.tick(200_000).unwrap());
     }
 
     #[test]

@@ -7,9 +7,9 @@
 # book closed on Town Portal, its list of Red's two towns left open: the list gone free, the box,
 # Enter. Day 3: her hero screen from the hero list's slot, the Skull Helmet picked up from the
 # backpack onto the cursor and held: the screen gone, the box left alone, closed by itself after
-# its 15 s with the turn (once: it came up again until M6 T8). Day 4: her screen again, the helmet
-# in the backpack; Escape closes it; quit. A day's minute runs under the box of the day before
-# (MCL-Q167), so each wait ends within that box. Points at scale 1: wood (174, 218), gold wanted
+# its 15 s, day 4 after it in place. Day 4: her screen again, the helmet in the backpack; Escape
+# closes it; quit. Each day's minute runs from its start on the screen, so each wait ends some
+# seconds past it, within the box's 15. Points at scale 1: wood (174, 218), gold wanted
 # (545, 376); the book's Town Portal (246, 123); the hero list's slot 0 (641, 228), the backpack's
 # first place (424, 386).
 
@@ -34,7 +34,7 @@ shot book
 click 246 123
 wait 1.5
 shot list
-wait 52
+wait 58
 shot list-over
 key Return
 wait 4
@@ -45,7 +45,7 @@ wait 1.5
 click 424 386
 wait 1
 shot held
-wait 52
+wait 58
 shot held-over
 wait 18
 # Day 4: the artifact where it was
@@ -61,13 +61,13 @@ quit
 # What play's report says of it (h3play.py's `expect`), in order
 expect the market window closed: the turn is over
 expect the turn's time ran out: the expiry's box
-expect End Turn, its time ran out
+expect End Turn, its time ran out, the viewer's next turn in place
 expect the spell book closed on spell 9, 2 targets
 expect the turn's time ran out: the expiry's box
-expect End Turn, its time ran out
+expect End Turn, its time ran out, the viewer's next turn in place
 expect the hero screen closed: the turn is over
 expect the turn's time ran out: the expiry's box
-expect End Turn, its time ran out
+expect End Turn, its time ran out, the viewer's next turn in place
 expect the hero screen of hero 0 opened
 expect the hero screen closed
 expect day 4,
