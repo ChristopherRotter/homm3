@@ -561,10 +561,11 @@ impl AdventureState {
         &mut self,
         rules: Rules<'_>,
         (player, id): (PlayerId, HeroId),
-        (path, stop): (&[Pos], usize),
+        (path, stop): (&[Pos], u32),
         (weekday, draws): (Weekday, &mut Rng),
         sink: &mut S,
     ) -> Result<AdventureOutcome, AdventureCommandError> {
+        let stop = usize::try_from(stop).unwrap_or(usize::MAX);
         let hero = self.hero(id).filter(|hero| hero.owner == player);
         let hero = hero.ok_or(AdventureCommandError::NotYourHero(id))?;
         let spells = self.day_spells(id);

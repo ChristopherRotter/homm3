@@ -128,7 +128,7 @@ fn moving(path: &[Pos]) -> Resumed {
 }
 
 /// Red's hero's walk along `path` stopped after its step `stop` in one command (E12 T39).
-fn flying(path: &[Pos], stop: usize) -> GameCommand {
+fn flying(path: &[Pos], stop: u32) -> GameCommand {
     GameCommand::Adventure(AdventureCommand::FlyTo {
         hero: HERO,
         path: path.to_vec(),
@@ -2178,7 +2178,7 @@ fn a_flight_with_its_stop_is_any_player_s_never_listed_and_leaves_what_the_walk_
                 GameCommand::Adventure(AdventureCommand::FlyTo { .. })
             )
         }));
-        for stop in 0..4 {
+        for (stop, &tile) in (0..).zip(&row[..4]) {
             // The walk, the host's steps, its stop; or the one command: the same state, a guard's
             // visit open only without `ADV-QUIRK-72`.
             let mut walked = start.clone();
@@ -2197,7 +2197,7 @@ fn a_flight_with_its_stop_is_any_player_s_never_listed_and_leaves_what_the_walk_
             ordered(&mut flown, &rules, red, flying(&row, stop)).unwrap();
             assert_eq!(flown.state_hash(), walked.state_hash());
             assert_eq!(flown, walked);
-            assert_eq!(stands(&flown), (row[stop], !parks && stop > 0));
+            assert_eq!(stands(&flown), (tile, !parks && stop > 0));
         }
         // No stop at the path's end; nothing changes.
         let mut refused = start.clone();
@@ -2257,16 +2257,16 @@ fn no_hero_is_ever_left_in_mid_flight() {
         assert_eq!((flew, stayed), (21, 40));
         // A move that ends over the water or the blocked tile is refused, a flight's stop there
         // goes on to the shore.
-        for to in 1..=3 {
+        for (stop, step) in (0..3).zip(0..) {
             let mut refused = state.clone();
-            let error = AdventureCommandError::NoStop { step: to - 1 };
+            let error = AdventureCommandError::NoStop { step };
             assert_eq!(
-                ordered(&mut refused, &rules, red, fixture::walk(&row[..to])),
+                ordered(&mut refused, &rules, red, fixture::walk(&row[..=step])),
                 Err(crate::GameCommandError::Adventure(error))
             );
             assert_eq!(refused, state);
             let mut flown = state.clone();
-            ordered(&mut flown, &rules, red, flying(&row, to - 1)).unwrap();
+            ordered(&mut flown, &rules, red, flying(&row, stop)).unwrap();
             assert_eq!(stands(&flown).0, p(4, 0));
         }
     }

@@ -71,8 +71,9 @@ pub enum AdventureCommand {
         hero: HeroId,
         /// The tiles of the whole walk, in order, without the one the hero stands on.
         path: Vec<Pos>,
-        /// The step the walk is stopped after, an index of `path` short of its last.
-        stop: usize,
+        /// The step the walk is stopped after, an index of `path` short of its last. As the
+        /// wire's: a wider one makes every command in a listing longer (`bench-check`).
+        stop: u32,
     },
     /// Builds a boat at one of the player's or an ally's Shipyards without a visit (ADV-SHY-003,
     /// E08 T84b2; increment 9's design note §8; survey `E08-economy.md` §5.3: the original's

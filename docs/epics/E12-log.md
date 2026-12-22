@@ -2535,6 +2535,11 @@ the guard of the tile the engine's move ends on.
 checkpoint, no final hash), and `moves-flight-s1`. The count pins 183 to 184 (`h3-protocol`'s
 `game_fold.rs` and `game_session.rs`, `h3-server`'s `record.rs`).
 
+**The command's size.** `stop` was a `usize` at first: it made `AdventureCommand`, so every listed
+`GameCommand`, 8 bytes longer, and CI's bench had each `legal-*` workload up by 0.8 to 1.1 %
+(`legal-trades-36` past its gate, +2.34 % with what was there before). As a `u32`, the wire's, it fits
+beside the hero.
+
 **Bench** (`computer-turns-towns-36`, once, on the stack): 23 615 965 880 instructions against
 `master`'s 23 571 213 300 (dfd2e55), +0.19 % (T38 alone +0.18 %); no re-baseline.
 

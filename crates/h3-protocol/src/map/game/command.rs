@@ -66,7 +66,7 @@ pub fn command(command: &EngineCommand) -> GameCommand {
                 EngineAdventure::FlyTo { hero, path, stop } => AdventureCommand::FlyTo {
                     hero: hero.raw(),
                     path: path.iter().map(|&p| pos(p)).collect(),
-                    stop: step(*stop),
+                    stop: *stop,
                 },
             },
         },
@@ -425,7 +425,7 @@ pub fn command_to_engine(command: GameCommand) -> Result<EngineCommand, GameReje
             AdventureCommand::FlyTo { hero, path, stop } => EngineAdventure::FlyTo {
                 hero: HeroId::new(hero),
                 path: path.into_iter().map(pos_to_engine).collect(),
-                stop: usize::try_from(stop).unwrap_or(usize::MAX),
+                stop,
             },
         }),
         GameCommand::Answer { answer } => EngineCommand::Answer(answer_to_engine(answer)),
