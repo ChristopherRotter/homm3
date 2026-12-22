@@ -955,6 +955,50 @@ fn a_creature_dialog_over_a_window_steps_and_sets_the_default_cursor() {
     }
 }
 
+#[test]
+fn a_card_s_creature_dialog_steps_its_creature_and_the_cards_go_on_after_it() {
+    // E24 M6 T9 (`creature_dialog_run` 0x5F47F0 over `creature_type_dialog_create` 0x5F4210): the
+    // Archers' Tower's card pressed (its creature's dialog modal): its creature steps 100 ms on
+    // and every 100 ms, the cards from that deadline once it closed; held it stands, and the
+    // cards' deadline waits for its release.
+    const CARD: (i32, i32) = (386, 146);
+    with_window(window("recruit"), UNLIMITED, |window, _| {
+        assert_eq!(window.cursor_frame(), Some(0));
+        assert_eq!(window.due(), Some(BEGAN + 100));
+        pass(window, BEGAN + 100);
+        assert_eq!(window.due(), Some(BEGAN + 200));
+        click(window, BEGAN + 130, CARD);
+        drawn(window);
+        assert_eq!(window.due(), Some(BEGAN + 230), "{:?}", window.report());
+        window.input(&point((200, 60)), BEGAN + 140);
+        assert_eq!(window.cursor_frame(), Some(1));
+        let still = pixels(window);
+        pass(window, BEGAN + 229);
+        assert!(!window.changed());
+        pass(window, BEGAN + 230);
+        assert!(window.changed());
+        assert_ne!(pixels(window), still, "the creature stands");
+        assert_eq!(window.due(), Some(BEGAN + 330));
+        // Its OK: the cards at the deadline it left, its cursor's frame kept.
+        key(window, BEGAN + 250, Key::Return);
+        assert_eq!(window.due(), Some(BEGAN + 330));
+        assert_eq!(window.cursor_frame(), Some(1));
+        let still = pixels(window);
+        pass(window, BEGAN + 330);
+        assert_ne!(pixels(window), still, "the cards stand");
+        // Held: it stands and wakes nobody; at its release the cards step at once.
+        window.input(&point(CARD), BEGAN + 340);
+        right(window, true);
+        assert_eq!((window.due(), window.hides_cursor()), (None, true));
+        let still = pixels(window);
+        pass(window, BEGAN + 900);
+        assert_eq!(pixels(window), still, "the held creature steps");
+        right(window, false);
+        assert_eq!(window.due(), Some(BEGAN + 430));
+        assert!(window.closed().is_none(), "{:?}", window.report());
+    });
+}
+
 /// `window` drawn over a frame: its pixels.
 fn pixels(window: &mut dyn Attended) -> Vec<u16> {
     let format = h3_map_view::compose::FORMAT;

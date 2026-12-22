@@ -2148,6 +2148,11 @@ impl<'f, 's> Hosted<'f, 's> {
         };
         hire.step_at(self.screen.deadline());
         hire.input(&mut *self.s, given, now);
+        // A card's creature dialog run over it moves the frames' deadline (E24 M6 T9).
+        if hire.ran_creature() {
+            self.screen.creature_ran(at);
+            hire.step_at(self.screen.deadline());
+        }
         let lines = hire.report();
         let (changed, closed) = (hire.changed(), hire.closed().is_some());
         self.lines
@@ -4189,7 +4194,9 @@ impl Dialog for Hosted<'_, '_> {
     }
 
     fn cursor_frame(&self) -> Option<u32> {
-        self.hero.as_ref().and_then(HeroScreen::cursor_frame)
+        // A hire's: the default cursor's (E24 M6 T9).
+        let hire = self.hire.as_ref().map(Recruit::cursor);
+        (self.hero.as_ref()).map_or(hire, HeroScreen::cursor_frame)
     }
 
     fn hides_cursor(&self) -> bool {
