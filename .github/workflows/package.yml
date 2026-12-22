@@ -145,7 +145,7 @@ jobs:
           - target: x86_64-unknown-linux-gnu
             options: --container
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45 # twice what each took in a sandbox, two jobs at a time and others beside it
     permissions:
       contents: read
     env:

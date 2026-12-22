@@ -108,6 +108,12 @@ class Guards(unittest.TestCase):
             for line in lines(name):
                 if match := re.search(r"\buses: +([^.\s]\S*)", line):
                     self.assertRegex(match[1], r"@[0-9a-f]{40}$", name)
+        # The images a release is made of or built in, too.
+        files = sorted((WORKFLOWS.parents[1] / "packaging").glob("*/Containerfile"))
+        self.assertEqual([file.parent.name for file in files], ["client", "image"])
+        for file in files:
+            for base in re.findall(r"^FROM (?!scratch$)(\S+)", file.read_text(encoding="utf-8"), re.M):
+                self.assertRegex(base, r"@sha256:[0-9a-f]{64}$", file)
         for name, job in {**self.release, **self.package}.items():
             if "uses" not in job:
                 self.assertLessEqual(int(job["timeout-minutes"][0]), 60, name)
