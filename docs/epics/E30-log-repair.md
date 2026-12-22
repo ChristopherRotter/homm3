@@ -58,8 +58,12 @@ the engine's search with the prototype's repair.
   | 420, L, 1 level, islands | 27.3 | 32.7 | 1 284 | 2.1 % |
   | 576, XL, 2 levels, islands | 91.9 | 85.6 | 3 659 | 2.5 % |
 
-  The layouts are not the record's, so the cells moved differ. At the preset's work the share is smaller. The
-  whole run's budget (twice the original's, fitted to 1.9) was not counted anew: reckoned, it stays under 1.95.
+  The layouts are not the record's, so the cells moved differ. At the preset's work the share is smaller.
+- **The bench workloads** (`cargo xtask bench-check --lane rmg`): `rmg/generate-xl` +0.07 % (the original's
+  maps are the same: the oracle's digests hold), `rmg/objective-xl` 27 581 525 343 Ir, **+3.96 %** over its
+  baseline, the later steps on other maps with it. That is past the workload's 2 %: `bench-check` fails until the
+  baseline is recorded anew, which is left to the merge, since T3b and T3c move it too. The budget (at most twice
+  the original's over the maps of a size, `benches/rmg/budget.sh`) was not counted anew.
 
 ### The look
 
