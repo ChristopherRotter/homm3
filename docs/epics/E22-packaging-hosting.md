@@ -2,7 +2,7 @@
 
 Status: **in progress** (refined 2026-12-21 with the user, SRV-Q42; built 2026-12-21/22 in one night,
 in parallel). M2 and M3 are built, M1 and M4 wait for the user's Windows machine; every package was
-built and tried on GitHub (`package.yml`), the release's own workflow has not run yet. **No milestone
+built and tried on GitHub (`package.yml`), and the release's own workflow ran dry on `master` (2026-12-22, all 18 jobs). **No milestone
 is closed, nothing is published**: the checkpoints and the first release are the user's (Q2, SRV-Q43 to
 SRV-Q47, CLT-Q190). **The packaged client cannot join a server yet** (`CLT-STUB-6`; E24 M8, E28): what
 that means for the first release is SRV-Q47. Full record, measurements and reasons: `E22-log.md`.
@@ -13,13 +13,12 @@ E28 (ranked play in the native client).
 |---|---|---|
 | M1 — a server from an archive | T1 to T5, T6 but for the user's part | T6: the user's Windows start, the checkpoint |
 | M2 — backup, restore, upgrade | T1 to T4 | the checkpoint |
-| M3 — the image and the first release | T1 to T3 | T4 the dry run, T5 the user's release, T6 the closure |
+| M3 — the image and the first release | T1 to T3, T4's dry run | T4's refused run, T5 the user's release, T6 the closure |
 | M4 — the clients | T1 to T5, T7 | T6 the user's Windows machine, the checkpoint; `open`'s work (E21 M2, E28 M3) |
 
 ## What the user does, in order
 
-0. **The merge**: the pull request of `claude/adoring-clarke-bi2fzu` is open since 2026-12-22 (label `cross-lane`) and waits for you. The
-   dry run (M3 T4) comes after it.
+0. **The merge**: done, 2026-12-22 (#1771), and the dry run after it (M3 T4).
 1. **Answer the questions** (`docs/OPEN-QUESTIONS.md`): SRV-Q47 first (when the first release is), then the three that
    stop it, Q2 and CLT-Q190 (the names) and SRV-Q43 (the licences), SRV-Q44 (the rules around a release), SRV-Q45 and
    SRV-Q46 (the checkpoints of M1 and M2). Each milestone's review list below has everything an agent decided.
@@ -27,10 +26,10 @@ E28 (ranked play in the native client).
    `h3-server.exe example.toml`, wait for "listening on", Ctrl-C; once more, and close the window.
 3. **Try the client's Windows package** on the machine with the game (M4 T6's five steps).
 4. **Before a first release, GitHub's settings and the release itself** (M3, "The user's steps": 1 to 4 the settings, 5
-   the dry run, 6 to 10 the release).
+   the dry run, done once, 6 to 10 the release).
 
 The two Windows files: GitHub → Actions → the newest run of "Package" → Artifacts, `archive-x86_64-pc-windows-gnu` and
-`client-x86_64-pc-windows-gnu` (kept 7 days; a dry run's artifact `release` has both).
+`client-x86_64-pc-windows-gnu` (kept 7 days). Both are also in the artifact `release` of the dry run, 51030264395 (kept 30 days).
 
 ## Goal
 
@@ -209,11 +208,10 @@ release by a workflow the user approves (decision 7). No agent publishes.
   upgrade tried in docker; both architectures' image run on GitHub).
 - **T3 — The release workflow, the version guard, the source archive, the changelog**: done 2026-12-22 as far
   as it can be before the merge, and reviewed twice (`release.yml`, `packaging/release/`).
-- **T4 — The dry run on GitHub** (open; after the merge): `release.yml` with `publish` off, its artifact
-  `release` looked at (its builds are `package.yml`'s; `source` failed in the last run, musl.libc.org out of
-  GitHub's reach, hence a second address for it: the log, "M1 T5"); whatever fails, fixed. Then once with `publish` on
-  while the environment `release` does not exist: `plan` must stop it. What only GitHub can show: the log, "M3 —
-  What only a run on GitHub can show".
+- **T4 — The dry run on GitHub** (half done): `release.yml` with `publish` off ran on `master` on 2026-12-22
+  (51030264395, be586d2), all 18 jobs green at the first try, nothing published (the log, "M3 T4"). **Open:** once
+  with `publish` on while the environment `release` does not exist: `plan` must stop it. A run with `publish` on is
+  the user's to start or to ask for.
 - **T5 — The first release** (open; the user's steps, below).
 - **T6 — The closure** (open): a fresh reviewer with a clean machine follows the README from the published page
   (`gh attestation verify` for an archive and the image, a battle from each); M2's next fixture; the checkpoint.
@@ -283,7 +281,7 @@ request. How it works today: `clients/README.md`, "The player's program, its fol
      the installation.
   4. `h3-client register-link`, a link clicked in a browser ("not yet" in a console), `unregister-link`.
   5. On a Linux desktop, if there is one: the window, the sound, a link from a browser (GNOME, KDE).
-- **T7 — The release's client jobs**: done 2026-12-22 but for `release.yml`'s own first run (M3 T4): `package.yml` builds
+- **T7 — The release's client jobs**: done 2026-12-22, `release.yml`'s own first run (M3 T4) with them: `package.yml` builds
   both packages and starts them on Windows and Linux without a window (green on GitHub), the page has them, the source
   archive holds their crates and SDL; `names.sh` stops a release while Q2 or CLT-Q190 is open.
 - **The reviews**, two rounds, their ten and seven findings fixed: no write into an installation, whatever names the
