@@ -2,7 +2,7 @@
 # E24 M8 T7e (design-m8 §8.48): a network game from the main menu to day 2 in two windows of the
 # game's own program (`h3-client shell --window`), as two players would sit down to it, against a
 # local `h3-server`. Each window has a display of its own and is driven by the lines of
-# `begin.online.window.txt` in turn (`clients/capture/h3play.py do`: the mouse and the keys by
+# `begin.online.windows.txt` in turn (`clients/capture/h3play.py do`: the mouse and the keys by
 # xdotool). Red: New Game, Multiplayer, its name, TCP/IP, Host, the map, the advanced options, a
 # line of the chat, Begin. Blue: the same up to TCP/IP, then the game by the list and Join (or with
 # --search by its address: Search, then Join), its town, a line. Begin: the loading screen with the
@@ -30,7 +30,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 install=${INSTALL:-$root/original-data/install}
-commands=${COMMANDS:-$root/clients/map/games/begin.online.window.txt}
+commands=${COMMANDS:-$root/clients/map/games/begin.online.windows.txt}
 port=${PORT:-7984}
 seconds=${SECONDS_RUN:-600}
 profile=${PROFILE:-debug}

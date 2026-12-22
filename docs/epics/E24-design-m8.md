@@ -3489,7 +3489,7 @@ protocol change. Names, flags and the bar's steps are *provisional*.
 so its window shows 0 % until it is there. It needs the snapshot's bytes in `GameJoined`.
 
 **The runner** `clients/map/games/begin.online.window.sh [--search] [--slow]`: two windows of the
-player's program on displays of their own, driven in turn by `begin.online.window.txt`'s lines from
+player's program on displays of their own, driven in turn by `begin.online.windows.txt`'s lines from
 the main menu to day 2 (`h3play.py do`, its display and title by `H3PLAY_DISPLAY`, `H3PLAY_TITLE`);
 the installation linked with three of its maps. `--slow` puts `slow_wire.py` between, so that the
 stills show the transfer on its way.
