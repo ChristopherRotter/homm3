@@ -1232,9 +1232,9 @@ impl Open {
 
     /// A box closed by its button `id`: a question's answer does what it asked. A combination's
     /// yes is the engine's command, the original's spell points' text kept across it
-    /// (`hero_screen_redraw_stats` after it, [`Self::refresh`]); a drop's question sends the drop's move
-    /// at either answer and the assembly after it at a yes (a drop back where the artifact was
-    /// off moves nothing: the assembly alone, or the screen laid out again).
+    /// (`hero_screen_redraw_stats` after it, [`Self::refresh`]); a drop's question sends the
+    /// drop's move at either answer and the assembly after it at a yes (a drop back where the
+    /// artifact was off moves nothing: the assembly alone, or the screen laid out again).
     fn box_closed(&mut self, id: u16) -> Answer {
         self.child = None;
         let asked = core::mem::replace(&mut self.asked, Asked::Nothing);

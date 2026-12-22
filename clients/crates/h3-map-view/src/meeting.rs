@@ -1034,9 +1034,9 @@ pub fn child(
     })
 }
 
-/// Whether item `id` keeps what it showed at the return from a portrait's hero screen opened by
-/// the `right` button or the left in the original (design §6.17, MCL-Q207): the backpacks' places and arrows
-/// always (`swap_backpack_refresh` 0x5AF150 is not called); after a right press the primary
+/// Whether item `id` keeps in the original what it showed at the return from a portrait's hero
+/// screen opened by the `right` button or the left (design §6.17, MCL-Q207): the backpacks' places
+/// and arrows always (`swap_backpack_refresh` 0x5AF150 is not called); after a right press the primary
 /// skills' numbers, the armies' pictures and counts, the worn positions and their layers too
 /// (the procedure ends without `swap_screen_refresh`).
 fn kept(id: u16, right: bool) -> bool {

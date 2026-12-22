@@ -30,8 +30,7 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 - **Acceptance:** the exit; the user's checkpoint.
 - **Depends on:** nothing. **Status:** the reviewers' 65 findings fixed, asked or stubbed and every
   branch merged 2026-12-22 (`map-client/e24-m6-closure`; design §6.50 to §6.56, the log's "M6 T8");
-  the kit `m6a`'s hand
-  test passed the same day (the log's "M6 T8's hand test").
+  the kit `m6a`'s hand test passed the same day (the log's "M6 T8's hand test").
 
 ## Inbox
 

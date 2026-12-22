@@ -35,9 +35,10 @@
 //! - **Recorded** (T1b1 part two, `h3map.py creature`: eight recordings over the original's hero
 //!   screen, each exact): the name the plural for any count (the record's +0x18, 0x5F3D44; in
 //!   the client's profile by the count as the battle's, the singular for one: MCL-Q200; a
-//!   creature type's, no count shown, stays the plural), the creature's picture its battle DEF (the battle's asset
-//!   tables), morale's and luck's frames the B DEFs' (CLT-Q36: the layout's `morale_frames` and
-//!   `luck_frames`), the descriptions' boxes, the Dismiss's question, the held dialog.
+//!   creature type's, no count shown, stays the plural), the creature's picture its battle DEF
+//!   (the battle's asset tables), morale's and luck's frames the B DEFs' (CLT-Q36: the layout's
+//!   `morale_frames` and `luck_frames`), the descriptions' boxes, the Dismiss's question, the held
+//!   dialog.
 //!   *The host's:* the creature's steps (`h3_ui::stats::Steps`, as the battle's `Open` holds them)
 //!   and the buttons disabled for a current player not human at this computer (0x5F47F0).
 //!
