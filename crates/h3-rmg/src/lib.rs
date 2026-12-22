@@ -98,7 +98,7 @@ mod treasures;
 mod triangulation;
 mod tries;
 
-pub use attempts::{BalanceReport, FinishedReport, MAX_ATTEMPTS, Refusal, Thrown};
+pub use attempts::{BalanceReport, FinishedReport, MAX_ATTEMPTS, Refusal, Thrown, unseated};
 pub use balance::{
     BalanceMeasure, BalanceObjective, Crossing, Fairness, MAX_DAYS, NEVER, Pace, Prize, Site,
     Start, StartMeasure, TravelFrame, Travels,
