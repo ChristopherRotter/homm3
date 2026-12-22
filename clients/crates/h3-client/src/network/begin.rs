@@ -14,21 +14,13 @@
 //!   shell's `--check` the view's frames and the seat's record checked.
 //! - **A loss** before play: GENRLTXT 329's box over the main menu (MCL-Q115 (b)).
 
-use std::path::PathBuf;
 use std::thread::{self, JoinHandle};
 
-use h3_battle_client::assets;
 use h3_battle_client::audio::HostSound;
 use h3_map_client::connect::{self, Taken, Waits};
 use h3_map_client::play::{Dialogs, End, Folders, Windowed};
 use h3_sdl::Window;
 use h3_view::shell::transfer::Transfer;
-
-/// The packs' folder, which the game's rules are compiled of.
-#[must_use]
-pub fn packs() -> PathBuf {
-    assets::clients_dir().join("../packs")
-}
 
 /// A seat still waiting for what play needs (a test's beside [`Taken`]).
 pub trait Waiting {

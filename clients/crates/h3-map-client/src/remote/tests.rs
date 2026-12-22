@@ -1814,7 +1814,8 @@ fn the_options_parse_one_game_and_a_player() {
     assert_eq!(parsed.window, None);
     // E24 M8 T8b: the seat's leaving, and its tokens' file, beside the pins by default.
     assert_eq!((parsed.resign, parsed.leave), (None, None));
-    assert_eq!(parsed.seats, PathBuf::from("seats.toml"));
+    let pins = h3_battle_client::folder::file("pins.txt").unwrap();
+    assert_eq!(parsed.seats, pins.with_file_name("seats.toml"));
     let line = "ws://h:1 --game 1 --player 1 --resign 3 --leave 4 --pins d/p.txt";
     let parsed = Options::parse(&args(line)).unwrap();
     assert_eq!((parsed.resign, parsed.leave), (Some(3), Some(4)));

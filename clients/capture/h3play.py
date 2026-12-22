@@ -91,6 +91,8 @@ STATE = Path("/tmp/h3play.state")
 def env():
     e = dict(os.environ)
     e["DISPLAY"] = DISPLAY
+    # Never the player's folder of whoever runs it (E22 M4; h3drive.py's).
+    e.setdefault("H3_PLAYER_DIR", str(CLIENTS / "out" / "player"))
     return e
 
 

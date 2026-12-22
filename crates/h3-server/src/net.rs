@@ -86,6 +86,7 @@ use crate::game::{self, Frame, FromGame, ToGame};
 use crate::key::ServerKey;
 use crate::ladders::{self, Ladders};
 use crate::peers::Peers;
+use crate::proxies::TrustedProxy;
 use crate::registry::{self, Opening, Shared, ToConn, lock};
 use crate::upload::{self, Creation, File, Purpose, Upload};
 
@@ -295,7 +296,7 @@ pub(crate) struct Service {
     /// it when another connection re-keys the account (E16 M3 T3).
     pub sessions: Mutex<Sessions>,
     /// The reverse proxies whose forwarded header names the client (E16 M3 T4b).
-    pub proxies: Vec<IpAddr>,
+    pub proxies: Vec<TrustedProxy>,
     /// The ladders (E16 M4 T2): a queue goes by an account's rating on its ladder.
     pub ladders: Arc<Ladders>,
     /// The server's card (E16 M6 T2).
@@ -482,7 +483,6 @@ pub(crate) async fn serve<T: Transport>(
                     }
                     Pieced::Done(Routed::Reply(frame)) => frame,
                     Pieced::Done(Routed::Passed) => continue,
-                    Pieced::Done(Routed::GameGone) => break,
                 }
             }
         } else {
@@ -545,7 +545,6 @@ pub(crate) async fn serve<T: Transport>(
                             match link.route(message, gate.account()).await {
                                 Routed::Reply(frame) => frame,
                                 Routed::Passed => continue,
-                                Routed::GameGone => break,
                             }
                         }
                         Received::Reply { frame, close } => Frame {
@@ -586,16 +585,19 @@ pub(crate) async fn serve<T: Transport>(
                     let _ = timeout(LINGER, transport.send(silent)).await;
                     break;
                 }
-                // What the game queued before the stop goes out before the goodbye: the select may
-                // pick the stop over a frame already waiting, and a seat or a spectator would miss the
-                // game's last messages (E16 M7 T1; a test's clock seen missing under load). A queued
-                // frame that closes the connection ends it in the goodbye's place. The frames get one
-                // `LINGER` in all (M7's review), so a slow reader cannot outlast the stop's grace.
+                // What the game still sends goes out before the goodbye, or a seat or a spectator
+                // would miss the game's last messages (E16 M7 T1): the select may pick the stop
+                // over a frame already waiting, and the game may be between two frames of one
+                // answer (E22 M2; a clock seen missing). The game stops too: its last frame closes
+                // the connection, in the goodbye's place, or it drops the queue. The frames get one
+                // `LINGER` in all (M7's review), so neither a slow reader nor a busy game outlasts
+                // the stop's grace.
                 Wake::Stop => {
                     let mut last = goodbye(GoodbyeReason::Shutdown);
                     let until = Instant::now() + LINGER;
                     if let Some(bound) = &mut link.bound {
-                        while let Some(queued) = bound.from_game.try_recv() {
+                        while let Ok(Some(queued)) = timeout_at(until, bound.from_game.recv()).await
+                        {
                             if queued.close {
                                 last = queued;
                                 break;
@@ -757,8 +759,6 @@ enum Routed {
     Reply(Frame),
     /// Passed to the bound game, which answers.
     Passed,
-    /// The bound game is gone: the connection closes.
-    GameGone,
 }
 
 /// A connection's link to the lobby and to the game it is bound to (E16 M2 T1).
@@ -1016,12 +1016,11 @@ impl Link {
                 Some(bound) => {
                     let conn = self.conn;
                     bound.passed += 1;
-                    let sent = bound.to_game.send(ToGame::Message { conn, message }).await;
-                    if sent.is_ok() {
-                        Routed::Passed
-                    } else {
-                        Routed::GameGone
-                    }
+                    // A game that is gone takes nothing, but what it said last may still wait in the
+                    // connection's queue, its goodbye too: closing here lost it (E22). The
+                    // goodbye, or the queue's end, closes the connection.
+                    let _ = bound.to_game.send(ToGame::Message { conn, message }).await;
+                    Routed::Passed
                 }
                 None => Routed::Reply(unbound(&message)),
             },
@@ -1761,8 +1760,11 @@ pub(crate) async fn listen(
         let Ok((stream, peer)) = accepted else {
             continue;
         };
+        // Each frame goes out at once: an answer of two (the events, then the turn) else waits for
+        // the client's delayed acknowledgement of the first, 40 ms.
+        let _ = stream.set_nodelay(true);
         let peer = peer.ip().to_canonical();
-        let proxied = server.proxies.contains(&peer);
+        let proxied = server.proxies.iter().any(|proxy| proxy.contains(peer));
         let place = if proxied {
             Place::proxied(&counts, peer, &limits)
         } else {
@@ -1818,7 +1820,7 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(3);
 
 #[cfg(test)]
 mod tests {
-    use h3_protocol::wire::{Phase, Seat};
+    use h3_protocol::wire::Seat;
 
     use super::*;
     use crate::ids::GameIds;
@@ -1884,6 +1886,8 @@ mod tests {
         /// What the task told game 7.
         inbox: mpsc::Receiver<ToGame>,
         registry: Shared,
+        /// The server's stop.
+        stop: watch::Sender<bool>,
         task: tokio::task::JoinHandle<()>,
     }
 
@@ -1929,6 +1933,7 @@ mod tests {
             let key = ServerKey::from_seed([5; 32]);
             let template = card::tests::template(&key);
             let card = Cards::new(template, (86_400_000, true), Vec::new()).unwrap();
+            let (stop, stopping) = watch::channel(false);
             let task = tokio::spawn(serve(
                 Fake { inbound, outbound },
                 ConnId(4),
@@ -1951,13 +1956,14 @@ mod tests {
                     ),
                     counts,
                 }),
-                watch::channel(false).1,
+                stopping,
             ));
             Self {
                 client,
                 sent,
                 inbox,
                 registry,
+                stop,
                 task,
             }
         }
@@ -2043,7 +2049,51 @@ mod tests {
         ));
         rig.task.await.unwrap();
         // The connection left the game it was bound to.
-        assert!(lock(&rig.registry).close_if_idle(7, Phase::Waiting));
+        assert!(lock(&rig.registry).close_if_idle(7));
+    }
+
+    /// E22 M2: a stop between two frames of a game's answer cuts none off: the connection says
+    /// goodbye with the game's own last frame, or once the game is gone.
+    #[tokio::test]
+    async fn a_stop_waits_for_the_rest_of_what_the_game_sends() {
+        for closes in [true, false] {
+            let mut rig = Rig::new();
+            let to = rig.joined(Seat::Attacker).await;
+            assert!(to.offer(frame("accepted", None)));
+            assert_eq!(rig.next().await.as_deref(), Some("accepted"));
+            rig.stop.send_replace(true);
+            // The task sees the stop, its queue empty, before the game sends on.
+            for _ in 0..100 {
+                tokio::task::yield_now().await;
+            }
+            assert!(to.offer(frame("clock", None)));
+            if closes {
+                to.last(goodbye(GoodbyeReason::Shutdown));
+            }
+            drop(to);
+            assert_eq!(rig.next().await.as_deref(), Some("clock"));
+            let shutdown = goodbye(GoodbyeReason::Shutdown).text;
+            assert_eq!(rig.next().await, Some(shutdown));
+            assert_eq!(rig.next().await, None, "one goodbye");
+            rig.task.await.unwrap();
+        }
+    }
+
+    /// E22 M2: a game that says nothing at a stop holds its connection up for one `LINGER`, no
+    /// longer: the connection says goodbye itself.
+    #[tokio::test]
+    async fn a_stop_waits_for_a_silent_game_no_longer_than_its_linger() {
+        let mut rig = Rig::new();
+        let to = rig.joined(Seat::Attacker).await;
+        rig.stop.send_replace(true);
+        let stopped = Instant::now();
+        let shutdown = goodbye(GoodbyeReason::Shutdown).text;
+        assert_eq!(rig.next().await, Some(shutdown));
+        assert!(stopped.elapsed() >= LINGER, "it waited for the game");
+        assert_eq!(rig.next().await, None, "one goodbye");
+        rig.task.await.unwrap();
+        // The game's end of the queue was there all along.
+        drop(to);
     }
 
     /// E16 M2 T5b: a frame marked `left` after the connection's last message to the game makes it
@@ -2077,7 +2127,28 @@ mod tests {
             rig.told().await,
             Some(ToGame::Closed { conn: ConnId(4) })
         ));
-        assert!(lock(&rig.registry).close_if_idle(7, Phase::Waiting));
+        assert!(lock(&rig.registry).close_if_idle(7));
+    }
+
+    /// E22: a message that finds the game gone does not close the connection before the client
+    /// was sent what the game said last.
+    #[tokio::test]
+    async fn a_message_to_a_game_that_is_gone_leaves_its_goodbye_to_be_sent() {
+        let mut rig = Rig::new();
+        let to = rig.joined(Seat::Attacker).await;
+        rig.inbox.close();
+        let command = h3_protocol::wire::Command::Wait {};
+        rig.says(&ClientMessage::Command { seq: 1, command });
+        // The task takes the message before there is a frame to choose: both waiting, it picks one
+        // at random.
+        tokio::task::yield_now().await;
+        assert!(to.offer(frame("the end", None)));
+        let ended = goodbye(GoodbyeReason::CommandLimit);
+        let text = ended.text.clone();
+        to.last(ended);
+        assert_eq!(rig.next().await.as_deref(), Some("the end"));
+        assert_eq!(rig.next().await, Some(text));
+        rig.task.await.unwrap();
     }
 
     /// SRV-Q20: a client that answers the pings stays, one that falls silent is gone within the

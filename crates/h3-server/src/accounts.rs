@@ -32,6 +32,7 @@ use h3_protocol::connection::AccountRequest;
 use h3_protocol::wire::Refusal;
 
 use crate::Error;
+use crate::open::Opener;
 use crate::players::{Account, Event, Hex, Players};
 
 /// What checks an account's signatures (ADR-0019 point 1: the one seam of the scheme).
@@ -80,12 +81,32 @@ pub(crate) struct Accounts {
 }
 
 impl Accounts {
-    /// The accounts the data directory's player log holds, checked by `authenticator`.
+    /// [`Accounts::opened`] by a start.
+    #[cfg(test)]
     pub(crate) fn open(data: &Path, authenticator: Box<dyn Authenticator>) -> Result<Self, Error> {
+        let accounts = Self::opened(data, authenticator, &Opener::start())?;
+        accounts.write_held()?;
+        Ok(accounts)
+    }
+
+    /// The accounts the data directory's player log holds, checked by `authenticator`, opened `by`
+    /// a start, which writes nothing before [`Accounts::write_held`], or a check (E22 M1 T2), which
+    /// never does.
+    pub(crate) fn opened(
+        data: &Path,
+        authenticator: Box<dyn Authenticator>,
+        by: &Opener,
+    ) -> Result<Self, Error> {
         Ok(Self {
             authenticator,
-            players: Mutex::new(Players::open(data).map_err(Error)?),
+            players: Mutex::new(Players::opened(data, by).map_err(Error)?),
         })
+    }
+
+    /// Writes what the start recorded while it opened everything (its bots' accounts), and from now
+    /// on each change at once.
+    pub(crate) fn write_held(&self) -> Result<(), Error> {
+        (self.players().write_held()).map_err(|e| Error(format!("the player log: {e}")))
     }
 
     /// Answers an account's request whose form the hello gate checked, from a connection logged in

@@ -37,7 +37,9 @@ use crate::whole::host::Key;
 /// The version of a whole game's journal's format: bumped when its lines change (1 since E16 M5
 /// T9a; 2 since E24 M8 T2c1: the first line may name a host's stored map, [`GameStart::map`]; 3
 /// since E24 M8 T9: by its file's SHA-256). A journal of format 1 still reads (its game is an
-/// offer's), and one of format 2 (its stored map named by its content hash alone).
+/// offer's), and one of format 2 (its stored map named by its content hash alone). The engine that
+/// wrote it is told by the first line's replay, not by this number
+/// ([`super::JOURNAL_FORMAT_VERSION`]).
 pub const GAME_JOURNAL_FORMAT_VERSION: u32 = 3;
 
 /// A whole game's journal's first line: the game as it started.

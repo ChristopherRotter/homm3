@@ -101,7 +101,8 @@ seats_window() {
         mkdir -p "$work/$seat"
         printf '[battle]\nmusic_volume = 0\nsound_volume = 0\n' > "$work/$seat/settings.toml"
     fi
-    (cd "$work/$seat" && DISPLAY=${seat_display[$seat]} exec "$client" shell --window --no-intro \
+    (cd "$work/$seat" && DISPLAY=${seat_display[$seat]} H3_PLAYER_DIR="$work/$seat" \
+        exec "$client" shell --window --no-intro \
         --scale 1 --install "$install" --check "$seconds" --online "$*") \
         < /dev/null >> "$work/$seat.txt" 2>&1 &
     seat_pid[$seat]=$!

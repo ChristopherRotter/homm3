@@ -1,0 +1,268 @@
+# A release (E22 M3, M4 T7; docs/epics/E22-packaging-hosting.md, decisions 4 to 9): the server's and
+# the client's archives, the image and their source from one commit of master, tried, then, only
+# when a person asked for it and a person approved it, published. By hand alone: Actions, "Release",
+# "Run workflow".
+#
+#   version   what Cargo.toml says, e.g. 0.1.0
+#   publish   off (the default): a dry run. Everything is built and tried, and the files, the
+#             image and the page's text are kept as artifacts of the run; nothing leaves it.
+#             on: the job `publish` follows. It waits for the approval of the environment
+#             `release`, pushes the image without a version, attests where every file came from and
+#             makes a DRAFT of the release. A person looks at the draft and publishes it, which
+#             creates the tag, then approves `image-version`, which gives the image its version.
+#
+# What guards it (the epic's "Risks": a release workflow is a target):
+#
+# - No job has a right it does not name; only `publish` and `image-version` may write anything, and
+#   they run no build: they take what the jobs before them made and tried. Those are package.yml's,
+#   the weekly trial's too, called with the right to read alone. No secret is kept anywhere: the
+#   attestations' key lives for minutes, issued to this run by GitHub.
+# - GitHub creates an environment nobody has set up when a job names it, without any protection.
+#   So `plan` and once more both jobs themselves refuse unless `release` has a required reviewer
+#   (packaging/release/environment.sh).
+# - It guards what this file does, not what another branch's copy may do: a branch's workflow can
+#   ask for any right. What the repository's settings and a download's check set against that:
+#   docs/06-security.md, "What is published".
+# - Every action is pinned by its commit, every container image by its digest. Renew them with
+#   each release, here and in package.yml: git ls-remote --tags https://github.com/actions/checkout
+# - No cache: another run, a pull request's among them, cannot hand this one a file.
+# - The inputs reach the scripts as environment variables, never as text of a command, and
+#   packaging/release/plan.sh checks the version before any other job starts.
+#
+# Everything that decides something is a script in packaging/, with its tests, so that it can be
+# run without GitHub; packaging/tests/test_workflows.py reads both workflows for the guards
+# above. What only a run here can show is listed in E22's log.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version, as Cargo.toml says it (0.1.0)"
+        type: string
+        required: true
+      publish:
+        description: "Publish: after your approval, push the image and draft the release (off: a dry run)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+# One release at a time; a second waits, it does not cancel the first.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  VERSION: ${{ inputs.version }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Is this commit a release at all? Before anything is built.
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      statuses: read # CI's record of the verified code
+      pull-requests: read # the pull requests that carry it
+      actions: read # the environment `release`
+    outputs:
+      image: ${{ steps.image.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 20 # ci-green.sh looks a few commits back
+          persist-credentials: false
+
+      - name: The scripts' own tests
+        run: python3 -m unittest discover --start-directory packaging/tests
+
+      - name: Plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish && '--publish' || '' }}
+        run: packaging/release/plan.sh "$VERSION" ${PUBLISH:+"$PUBLISH"} --out target/release-plan
+
+      # The registry takes lower case only.
+      - name: The image's name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/homm3-server" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plan
+          path: target/release-plan/
+          if-no-files-found: error
+          retention-days: 30
+
+  # The archives, their source and the image, built and tried on every platform: the weekly trial's
+  # own jobs, of this very commit. With the tag the archives belong to the release, and an open
+  # licence question stops it.
+  package:
+    needs: plan
+    uses: ./.github/workflows/package.yml
+    permissions:
+      contents: read
+    with:
+      release: ${{ inputs.publish && format('v{0}', inputs.version) || '' }}
+
+  # The release's files, checksums and page, exactly as `publish` would take them: what a dry run
+  # is looked at for.
+  collect:
+    needs: [plan, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{archive-*,client-*,source,compose}"
+          path: built
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan
+          path: plan
+
+      - name: Collect
+        env:
+          IMAGE: ${{ needs.plan.outputs.image }}
+          DIGEST: ${{ needs.package.outputs.digest }}
+        run: |
+          packaging/release/collect.sh "$VERSION" --from built --plan plan \
+            --image "$IMAGE" --digest "$DIGEST" --out release
+          cat release/notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  # The first of the two jobs that write. It starts only after the approval of the environment
+  # `release`, builds nothing, and leaves a draft and an image without a version. It stays in this
+  # file: the attestations name the workflow whose job signs, and the release's page tells people
+  # to ask for this one.
+  publish:
+    needs: [plan, package, collect] # `package`: each of its jobs, the trials and the replays too
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: write # the draft
+      packages: write # the image
+      id-token: write # the attestations: who signs
+      attestations: write # the attestations: where they are kept
+      actions: read # the environment's protection
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Was a person asked?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: packaging/release/environment.sh "$GITHUB_REPOSITORY"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{release,image}"
+          path: from
+
+      - name: Push the image, under its digest alone
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.plan.outputs.image }}
+          TRIED: ${{ needs.package.outputs.digest }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          digest=$(packaging/release/publish.sh image from/image/image.tar "$IMAGE")
+          [ "$digest" = "$TRIED" ] || { echo "::error::pushed $digest, tried $TRIED"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      # Provenance (SLSA) is what this action attests when it is given nothing else.
+      # `attest-build-provenance` is a wrapper of it since v4.
+      - name: Attest the files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: from/release/files/*
+
+      - name: Attest the image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ needs.plan.outputs.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false # an organization's; it needs one more right
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          url=$(packaging/release/publish.sh draft "$VERSION" "$GITHUB_SHA" from/release/files from/release/notes.md)
+          {
+            echo "### Drafted, not published"
+            echo
+            echo "1. Look at the draft: $url"
+            echo "2. The first time: make the package \`homm3-server\` public (its settings, \"Change visibility\")."
+            echo "3. Publish the draft. That creates the tag v$VERSION at $GITHUB_SHA."
+            echo "4. Then approve the job \`image-version\` of this run: it gives the image its version."
+            echo
+            echo "To drop it instead: delete the draft, reject \`image-version\`, and delete the image from the"
+            echo "package's versions, where it has no version but its digest, \`$DIGEST\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # The second, after a second approval, once a person has published the draft: until then nobody can
+  # pull the image by a version, and a draft that is dropped leaves the version free. Asked too
+  # early it fails and can be run again.
+  image-version:
+    needs: [plan, publish]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+      packages: write # the image's version
+      actions: read # the environment's protection
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Was a person asked?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: packaging/release/environment.sh "$GITHUB_REPOSITORY"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+
+      - name: Give the image its version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.plan.outputs.image }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          packaging/release/publish.sh version "$IMAGE" "$VERSION" "$DIGEST" "$GITHUB_SHA" release/files \
+            | tee -a "$GITHUB_STEP_SUMMARY"

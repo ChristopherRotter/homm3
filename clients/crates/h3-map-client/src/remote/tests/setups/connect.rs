@@ -253,3 +253,27 @@ fn the_setup_s_flags_parse_a_way_and_its_choices() {
         );
     }
 }
+
+#[test]
+fn a_record_is_not_taken_into_an_installation() {
+    // E22 M4: refused at the flags, not after the game was played.
+    let dir = scratch("record-guard");
+    let game = dir.join("HoMM 3");
+    std::fs::create_dir_all(game.join("Data")).unwrap();
+    std::fs::write(game.join("Data/H3bitmap.lod"), "x").unwrap();
+    let record = |file: &Path| {
+        let mut line = args("ws://h:1 --join 1 --record");
+        line.push(file.display().to_string());
+        Options::parse(&line).map(|o| o.record)
+    };
+    let why = record(&game.join("red.jsonl")).unwrap_err();
+    assert!(why.contains("never writes"), "{why}");
+    let own = dir.join("red.jsonl");
+    assert_eq!(record(&own), Ok(Some(own)));
+    // The seats' tokens neither (E24 M8 T8b).
+    let mut line = args("ws://h:1 --join 1 --seats");
+    line.push(game.join("seats.toml").display().to_string());
+    let why = Options::parse(&line).unwrap_err();
+    assert!(why.contains("never writes"), "{why}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

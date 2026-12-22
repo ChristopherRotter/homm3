@@ -1,5 +1,8 @@
 # Content packs
 
+For people who change the rules' data. Whoever only runs a server or plays needs nothing here: the
+`README` one folder up is theirs.
+
 Human-editable content packs (ADR-0006). Keys are namespaced `pack:name`. Since pack format v35
 (R01, the content split) a pack folder holds one file per context:
 

@@ -52,6 +52,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_battle_client::assets;
+use h3_battle_client::folder;
+use h3_battle_client::writes;
 use h3_contracts::PlayerId;
 use h3_protocol::wire::game::GameCommand;
 use h3_render::Bugs;
@@ -208,11 +210,11 @@ impl Options {
                 "--drop" => drop = Some(number(value()?)?),
                 "--drop-battle" => drop_battle = Some(number(value()?)?),
                 "--lose" => lose = Some(number(value()?)?),
-                "--record" => record = Some(PathBuf::from(value()?)),
+                "--record" => record = Some(writes::settled(PathBuf::from(value()?))?),
                 "--quick-combat" => quick_combat = Some(number(value()?)?),
                 "--resign" => resign = Some(number(value()?)?),
                 "--leave" => leave = Some(number(value()?)?),
-                "--seats" => seats = Some(PathBuf::from(value()?)),
+                "--seats" => seats = Some(writes::settled(PathBuf::from(value()?))?),
                 "--window" => window = true,
                 // `play`'s window flags (E24 M8 T5a).
                 "--install" => install = Some(PathBuf::from(value()?)),
@@ -295,7 +297,7 @@ impl Options {
             pressed,
             fade_in: false,
         });
-        let pins = pins.unwrap_or_else(|| PathBuf::from("pins.txt"));
+        let pins = folder::settled(pins, folder::PINS)?;
         Ok(Self {
             seats: seats.unwrap_or_else(|| pins.with_file_name("seats.toml")),
             resign,
@@ -307,7 +309,7 @@ impl Options {
             token,
             name: name.unwrap_or_else(|| "player".to_owned()),
             pins,
-            packs: packs.unwrap_or_else(|| assets::clients_dir().join("../packs")),
+            packs: packs.unwrap_or_else(assets::packs_dir),
             days,
             script,
             drop,
@@ -552,7 +554,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     tell_heard(online.host().heard(), lines);
     leaving::closing(&online, None, &seats, lines);
     if let Some(path) = &options.record {
-        std::fs::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
+        writes::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     Ok(Done {
         game,

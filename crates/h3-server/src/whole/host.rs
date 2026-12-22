@@ -75,7 +75,6 @@ impl HostRules {
         let offer = config.offer(PathBuf::new(), 0);
         let rules = h3_files::adventure::load_rules_setup(packs, &config.packs, &offer.setup())
             .map_err(|e| Error(format!("host_rules `{}`: {e}", config.id)))?;
-        super::pinned_seeds("host_rules", &config.id, config.seeds);
         let info = host_rules(
             &config.id,
             (&rules, config.difficulty),
@@ -425,7 +424,7 @@ impl Store {
             return Ok(false);
         }
         let from = file(&self.data, key);
-        journal::create_dir(path.parent().unwrap_or_else(|| Path::new(".")))?;
+        journal::create_dir(crate::parent(path))?;
         if fs::hard_link(&from, path).is_err() {
             fs::copy(&from, path)?;
         }

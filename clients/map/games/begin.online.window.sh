@@ -120,7 +120,8 @@ declare -A window=()
 starts() {
     local seat=$1 round=$2
     shift 2
-    (cd "$work/$seat" && DISPLAY=${display[$seat]} exec "$client" shell --window --no-intro \
+    (cd "$work/$seat" && DISPLAY=${display[$seat]} H3_PLAYER_DIR="$work/$seat" \
+        exec "$client" shell --window --no-intro \
         --scale 1 --install "$work/install" --check "$seconds" "$@") \
         < /dev/null > "$work/$seat$round.txt" 2>&1 &
     window[$seat]=$!

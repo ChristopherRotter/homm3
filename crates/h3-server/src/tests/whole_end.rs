@@ -54,7 +54,7 @@ pub(super) fn golden() -> (u64, h3_game::GameCommand) {
 }
 
 /// The test servers' configuration with the goal map offered.
-fn with_goal() -> (Config, h3_game::GameCommand) {
+pub(super) fn with_goal() -> (Config, h3_game::GameCommand) {
     let (seed, command) = golden();
     let config = Config {
         maps: vec![goal_map(seed)],

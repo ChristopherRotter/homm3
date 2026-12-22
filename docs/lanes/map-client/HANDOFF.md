@@ -13,21 +13,13 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   needs"; the scripted ones need `h3` and `h3-server` in the root's `target/debug`). **Hand
   tests** (the user, 2026-12-05): kept to a minimum; a reported issue reproduced and its fix
   verified here before another kit. **M8** (live play against the server; the epic's M8 section,
-  design `E24-design-m8.md`, log `E24-log-m8.md`): **T1** to **T6 done** (design-m8 §8.2 to
-  §8.39; their runners in `clients/map/games/*.online.window.sh`, Red's window by mouse and keys
-  against a headless or windowed Blue on a local server; T6c: Auto Combat over the wire and
-  Quick Combat's hidden battle, protocol v148, game state hash v50, `connect --quick-combat
-  <day>`, `play --quick-combat`); **T7** (the entry) cut in five by the user
-  (2026-12-21, the queue): **T7a done** (the network entry read, §8.40; the rest by the hand kit
-  `clients/out/win/m8-net/` on the user's PC); **T7b done**: the setup phase's wire and server
-  (§8.42), Begin (§8.43, §8.44), the client's setup link and the headless `connect --host` and
-  `--join` (T7b3, §8.45). **M8's rest in parallel, whole** (the user, 2026-12-22; the queue), in
-  four pull requests: **A** T7b3 with the review's server fixes (T9, §8.51: **protocol v152**, the
-  whole journal's format 3, a host's map stored by its SHA-256); **B** T8a (the session under play,
-  §8.50; the original's drops and end, §8.49) with the review's fixes of the map view (§8.51; R4-4
-  waits for sub1's M6 closure, the inbox); **next C** (T7c to T7e: the shell's network entry) and **D**
-  (T8b leaving and the end, T9's kit `m8a`, hand test and closure). `SRV-STUB-10` deferred by the
-  user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
+  design `E24-design-m8.md`, log `E24-log-m8.md`): **all its tasks built**
+  (T1 to T8; design-m8 §8.2 to §8.50; the runners `clients/map/games/*.online*.sh`): two players set a
+  game up from the main menu over a local `h3-server` and play it to its end. **Protocol v153**, game
+  state hash v50, the whole journal's format 3. **Next: T9's rest**, the user's part (the queue): the
+  review list (the epic's "Review lists", 44 items, ten marked **[LOOK]**), the hand tests (the kits
+  `clients/out/win/m8a/` and `m8-net/`), R4-4 with sub1's M6 closure, then M8's archive.
+  `SRV-STUB-10` deferred by the user until a view needs it; `[limits] host_map_file_bytes` 1 MiB since T2c3b. The pictures' and
   texts' conversion copies: `BACKLOG.md`'s refactoring target (T3b's `shared/`).
 - **Sub-lanes** (the user, 2026-12-04; `docs/08-work-process.md`, "Sub-lanes"; the epic's "The
   parallel plan"): **`map-client-sub1`** runs M6 (`sub1/HANDOFF.md`, `QUEUE.md`), **`-sub2`** M7
@@ -36,18 +28,18 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   Q299, MCL-STUB-100 to -199, MCL-QUIRK-100 to -199; sub2 MCL-Q300 to Q399, MCL-STUB-200 to -299,
   MCL-QUIRK-200 to -299. This queue's inbox stays the one inbox: its M6 and M7 entries are the
   sub-lanes' to take.
-- **Open questions:** MCL-Q29 to Q46, Q48, Q49, Q58 to Q60, Q63, Q64, Q67 to Q74, Q76 to Q83,
-  Q85 to Q88, Q92, Q93, Q95, Q96, Q100, Q105, Q108 (Enter on the map), Q109,
-  Q146 to Q152 (T8), Q167, Q168 (T9), Q171, Q172 (T8a); MCL-Q87
-  and Q88 asked of the engine lanes. Answered lately: Q115 (b), Q116 (a), Q117 (a) (T7c to T7e), Q113 (a), Q114 (a) (T7b).
-  **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4`, `-5`, `-7`, `-8`, `-11` to `-16`, `-20` to
-  `-26`, `-36` (the chat's cheat codes, line check and wrapped lines' count), `-40` (a hot seat's
-  hidden question in no record), `-41` (no clip in the result window over the map), `-58` (a
-  decision open as a view opens is answered, no box), `-70`, `-71` (objects added in play); `-32`, `-38`, `-39`
-  lifted by T8a. M8's parallel lines hold MCL-Q118 to Q179 and MCL-STUB-42 to -79 (the rest come with
-  C and D); next ids **MCL-Q180**, **MCL-STUB-80**.
-- **Open pull request** (2026-12-22): **#1770** B's (`map-client/e24-m8-t8a2`, `cross-lane`): watch it
-  until it merges (#1764, the security doc's lines, and #1765, A's, are in).
+- **Open questions:** MCL-Q29 to Q35, Q37 to Q46, Q48, Q49, Q58, Q59, Q63, Q64, Q68 to Q74, Q76 to Q83,
+  Q85 to Q88, Q92, Q93, Q95, Q96, Q100, Q105, Q108, Q109; **M8's**, each in the review list: Q122 to
+  Q128 (T7c), Q130, Q131 (T7d), Q140 (T7e), Q146 to Q152, Q171, Q172, Q174, Q177 (T8), Q167, Q168 (T9);
+  MCL-Q87 and Q88 asked of the engine lanes. Answered lately: Q115 (b), Q116 (a), Q117 (a).
+  **Stubs** (`docs/stubs.toml`): `MCL-STUB-1`, `-4` (a record's days left), `-5`, `-7`, `-8`, `-11` to
+  `-16`, `-20` to `-26`, `-36` (the chat's cheat codes, line check and wrapped lines' count), `-40` (a
+  hot seat's hidden question in no record), `-41` (no clip in the result window over the map), `-50`
+  (Random Map in a network game), `-54` (the transfer's shares), `-55` (a monster's own tile, the
+  inbox), `-58` (a decision open as a view opens), `-70`, `-71` (objects added in play). Next ids
+  **MCL-Q180**, **MCL-STUB-80** (some below stay unused).
+- **Open pull request** (2026-12-22): **#PRD** (`map-client/e24-m8-t8b`, `cross-lane` server and
+  client: T7c to T7e, T8b): watch it until it merges (#1772, the security doc's lines for v153, is in).
   The review branches `map-client/e24-m3-t7-review`, `-m4-t6-review`, `-m5-t8-review` and the scratch
   branch `map-client/fm1-cov-tmp` are not for merging. Merged branches are the user's to delete
   (the proxy refuses it).
@@ -74,14 +66,11 @@ The user's dictation (2026-10-12): `docs/lanes/client/ASSET-NOTES.md`; this lane
 
 ## Recent sessions
 
-- **2026-12-22, E24 M8's rest in parallel** (the user's instruction; server and protocol changes
-  consented; MCL-Q115 to Q117 answered). A lead, one builder a task, each in a worktree and on a
-  branch of its own (the queue's map of A to D), GitHub's runners for clippy, tests and coverage by
-  hand (`gh api … actions/workflows/<clients|ci>.yml/dispatches` on a pushed branch). **A done:** T7b3
-  and fs1, fs2 (design-m8 §8.45, §8.51). **B done:** T8a in two parts, fm1, fm2 (§8.49 to §8.51), every
-  window runner and `drawn` in full run on it. C and D follow.
-
-- **2026-12-21 late night, E24 M8 T7b2b** (kept whole). Built by the session (§8.44): the setup's
-  thread judges the uploaded file and becomes the whole game's, its connections seated without a
-  new join. A fifteenth slip: `git status`/`log`/`branch`/`stash list` in the user's folder, sent in
-  the same step as the skill that forbids it (no lock): load the skill alone first.
+- **2026-12-22, E24 M8's rest in parallel** (the user's instruction: T7b3 to T9 at once, whole; server and
+  protocol changes consented; MCL-Q115 to Q117 answered). A lead coordinated a builder a task, seven
+  reviewers and four fixers, in worktrees on one VM; #1765, #1770 and #PRD (design-m8 §8.45 to §8.51).
+  **What worked:** tickets for the two build slots (`b`, `heavy`, one display at a time); GitHub's
+  workflows started by hand on pushed branches for clippy, tests, coverage and the full verify, the
+  slots left to what needs the original's files; ids and design sections given out by range; the
+  closing docs by one agent. A sixteenth slip: `git status`/`log`/`branch` in the user's folder in the
+  first call, beside the skill's load (no lock): load the skill alone first.
