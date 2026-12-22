@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E24 M8 T8b step b8 (design-m8 §8.50): a server's game to its end in two windows of the game's own
-# program (`h3-client shell --online`), driven by the lines of `end.online.window.txt` in turn, on
+# program (`h3-client shell --online`), driven by the lines of `end.online.windows.txt` in turn, on
 # the map of `end.online.toml` against a local `h3-server`: Red beats Blue's only hero on day 2,
 # Blue has no town. Red sees the won scenario's screen and enters High Scores, Blue the lost one;
 # both come back to the main menu.
@@ -20,7 +20,7 @@ seats_map "$games/end.online.toml"
 seats_window red "$address --upload $work/map.h3m --rules custom --player 0 --name red --packs $root/packs"
 seats_until_game 1
 seats_window blue "$address --game 1 --player 1 --name blue --packs $root/packs"
-seats_drive "$games/end.online.window.txt"
+seats_drive "$games/end.online.windows.txt"
 seats_ended red blue
 
 for seat in red blue; do

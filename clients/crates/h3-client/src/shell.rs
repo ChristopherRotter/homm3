@@ -3439,7 +3439,8 @@ impl Handed {
     }
 
     /// The won screen's victory at the days, the base and the total `score` ([`victory`]); a
-    /// server's game's by its setup's names, map and difficulty, as far as they are known.
+    /// server's game's by its setup's names and map, as far as they are known, its difficulty the
+    /// score's own ([`scored_at`]: a seat re-taken by another run of the program has no setup).
     fn victory(&self, score: (i32, i32, i32), colour: Option<u8>, won: &Won) -> Victory {
         let (days, base, total) = score;
         match self {
@@ -3453,12 +3454,26 @@ impl Handed {
                     days,
                     base,
                     total,
-                    difficulty: shown.difficulty,
+                    difficulty: scored_at(base, total).unwrap_or(shown.difficulty),
                     name: won.entry_name(&shown.names, colour, seat.colour()),
                     land: shown.land.clone(),
                 }
             }
         }
+    }
+}
+
+/// The difficulty a score's `total` of its `base` was made at (E24 M8 T8b; GAM-SCO-002: the base
+/// times 0.8, 1.0, 1.3, 1.6 or 2.0, the original's `f32`, truncated: so a tenth's product less
+/// one at most); none where the base is too small to tell them apart.
+fn scored_at(base: i32, total: i32) -> Option<u8> {
+    let off = |tenths: i64| (i64::from(base) * tenths - i64::from(total) * 10).abs();
+    let mut fits = (0..)
+        .zip([8, 10, 13, 16, 20])
+        .filter(|&(_, f)| off(f) <= 10);
+    match (fits.next(), fits.next()) {
+        (Some((difficulty, _)), None) => Some(difficulty),
+        _ => None,
     }
 }
 
@@ -3704,6 +3719,21 @@ mod tests {
     use h3_sdl::{Event, Key, KeyScan};
     use h3_ui::keys::Keys;
     use h3_view::shell::keys::Command;
+
+    #[test]
+    fn a_score_tells_its_difficulty() {
+        // The base times each factor, truncated, and one less (1.3 as an `f32` is a little less).
+        for (difficulty, total) in [(0, 178), (1, 223), (2, 289), (3, 356), (4, 446)] {
+            assert_eq!(super::scored_at(223, total), Some(difficulty));
+        }
+        assert_eq!(super::scored_at(100, 129), Some(2));
+        assert_eq!(super::scored_at(-135, -108), Some(0));
+        assert_eq!(super::scored_at(223, 0), None);
+        assert_eq!(
+            (super::scored_at(0, 0), super::scored_at(1, 1)),
+            (None, None)
+        );
+    }
 
     #[test]
     fn the_shell_s_keys_are_the_adapter_s() {

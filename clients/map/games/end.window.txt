@@ -3,7 +3,7 @@
 # then `h3play.py run clients/map/games/end.window.txt --map <m>.gz --humans 0 --quick-combat` (a
 # single game of Red's, its battle hidden). A key's step north onto Blue's last hero: the result
 # window; then over the map Blue's defeat, told in a box, and the end's own; the view left by
-# itself, play over with the game's score.
+# itself.
 
 # day 1, Red's single game: the view opens at Red's turn (no cover)
 wait 3
@@ -21,4 +21,5 @@ key Return
 wait 2
 shot won
 key Return
-wait 2
+# the view left by itself, the main menu play's end
+over
