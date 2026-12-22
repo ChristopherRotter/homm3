@@ -4447,3 +4447,25 @@ ai lanes' paths): what the first day's boxes needed of the counts and the marks 
   the plans (`check_added`); `town_fired.rs` (the same boxes on the view before and after, day 1's
   as a later day's, the creatures alone); play's two first-day tests now five boxes (the Stables').
 - **Sounds:** none new.
+
+### 7.87 The creature dialog's descriptions over the town's bars (M7, the inbox's T6h read-in, 2026-12-22)
+
+M6's T6h (design-m6 §6.49) held the morale's and the luck's text over the creature dialog of the
+army dialog, the hero screen and the meeting; the town bars' dialog is the same procedure
+(`creature_dialog_proc` 0x5F4850), so nothing new was read or recorded.
+
+- **Built:** a right press over the running creature dialog (`town_play::Over::step`) gives its item's
+  text and picture (`Done::Described`, `creature::Open::describe`); `drive` lays it out
+  (`crate::creature::popup`) and holds it over the dialog, told to the model as the dialog's
+  question is (`Screen::window_asks`: the topmost a message, the creature's idle steps waiting, the
+  cursor back after it), no cursor meanwhile; the right button's release or a left one ends it.
+  Play's and the replay's one path. A dialog held by the right button has none.
+- **`MCL-STUB-126`** keeps the recruit dialog's and the Hill Fort's creature dialogs alone.
+- **The combination's question** (the same entry's second point; design-m6 §6.48) needed no change:
+  a purchase at a town's Artifact Merchants asks it over the hosted window, its yes assembled once
+  OK left the market, the town's facts after it (`market_closed` runs after the window's last
+  answer).
+- **Tests:** `play/tests/town.rs` `a_creature_dialogs_description_is_held_over_the_town_s_bars`;
+  `play/tests/town/market.rs` `a_purchase_that_completes_a_combination_asks_and_assembles_it_at_the_close`
+  (the Ring of the Magi); played: `town-dialogs.window.txt` holds the visitor's Angels' morale.
+- **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).

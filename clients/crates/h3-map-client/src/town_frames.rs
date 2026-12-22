@@ -1546,119 +1546,31 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                 let Some(window) = over.as_mut() else {
                     break;
                 };
-                let took =
-                    match town_play::drive(window, &mut screen, &mut memory, (t, timed.input)) {
-                        town_play::Driven::Shows => continue,
-                        town_play::Driven::Closed => false,
-                        // The Castle Gate's OK (E24 M7 T6e4): the engine's jump, the arrival's
-                        // boxes its events', the facts after it play's (`--engine`), else the kept
-                        // live part's.
-                        town_play::Driven::Command(
-                            command @ GameCommand::Town {
-                                command: TownCommand::CastleGate { target, .. },
-                            },
-                        ) => {
-                            let engine = engine.as_mut().ok_or("a window without the engine")?;
-                            match engine.jump(command, target, given, &battle_tables)? {
-                                Ok(visiting) => {
-                                    if let town_play::Over::Gate(gate) = &*window {
-                                        let left = gate.left(&layout.player_palette);
-                                        gate_left = Some((left, screen.taken() + 1));
-                                    }
-                                    if options.engine {
-                                        let after = engine.facts(given, &battle_tables)?;
-                                        let ours =
-                                            played(&after, Some(engine.place), shown.len(), notes)?;
-                                        let music = kit.music(ours.faction).to_owned();
-                                        let link = chain.push((ours, music));
-                                        shown.push(&link.item.0);
-                                        screen.give(town_of(&mut kit, &link.item, &towns)?);
-                                    }
-                                    notes.push(format!("the arrival's boxes {:?}", visiting.boxes));
-                                    engine_ups.extend(visiting.levels);
-                                    screen.visit(visiting.steps);
-                                    true
-                                }
-                                Err(why) => {
-                                    notes.push(format!("at {t} ms the engine refused it: {why}"));
-                                    false
-                                }
-                            }
-                        }
-                        town_play::Driven::Command(command) => {
-                            let engine = engine.as_mut().ok_or("a window without the engine")?;
-                            let before = engine.treasury();
-                            let upgrade = matches!(
-                                command,
-                                GameCommand::Town {
-                                    command: TownCommand::Upgrade { .. }
-                                }
-                            );
-                            let boat = matches!(
-                                command,
-                                GameCommand::Town {
-                                    command: TownCommand::BuildBoat { .. }
-                                }
-                            );
-                            let refused = engine.apply(command)?;
-                            // The Shipyard's Build (E24 M7 T6e1): the ship's show over the facts
-                            // after it (play's, the panel as the load drew it; without `--engine`
-                            // the bars as before, a build's), its price on the resource bar at
-                            // the show's end; refused, closed as by Cancel.
-                            if boat {
-                                if let Some(why) = refused {
-                                    notes.push(format!(
-                                        "at {t} ms the engine refused the boat: {why}"
-                                    ));
-                                    false
-                                } else {
-                                    let paid = charged(treasury_now, (before, engine.treasury()))?;
-                                    treasury_now = Some(paid);
-                                    bar_after_show = Some(paid);
-                                    let after = engine.facts(given, &battle_tables)?;
-                                    let mut ours =
-                                        played(&after, Some(engine.place), shown.len(), notes)?;
-                                    let before = shown.last().ok_or("no facts shown")?;
-                                    ours.keep_panel(before);
-                                    if !options.engine {
-                                        ours.keep_bars(before);
-                                    }
-                                    let music = kit.music(ours.faction).to_owned();
-                                    let link = chain.push((ours, music));
-                                    shown.push(&link.item.0);
-                                    screen.give(town_of(&mut kit, &link.item, &towns)?);
-                                    true
-                                }
-                            } else {
-                                // The Upgrade's price paid on the treasury shown, the resource bar
-                                // drawn again (E24 M7 T6d3: `resource_bar_redraw` before the click's
-                                // end, 0x5F4DFB's caller).
-                                if upgrade {
-                                    if let Some(why) = &refused {
-                                        notes.push(format!(
-                                            "at {t} ms the engine refused the upgrade: {why}"
-                                        ));
-                                    }
-                                    let paid = charged(treasury_now, (before, engine.treasury()))?;
-                                    treasury_now = Some(paid);
-                                    let shown_bar = panels::resource_bar_of(
-                                        &layout,
-                                        0,
-                                        Some(&paid),
-                                        date,
-                                        &texts,
-                                        Bugs::Original,
-                                    );
-                                    bar_draws = layout
-                                        .resource_bar
-                                        .draws(&shown_bar, &layout.player_palette);
+                let took = match town_play::drive(
+                    window,
+                    &mut screen,
+                    (&mut memory, &kit),
+                    (0, Bugs::Original),
+                    (t, timed.input),
+                )? {
+                    town_play::Driven::Shows => continue,
+                    town_play::Driven::Closed => false,
+                    // The Castle Gate's OK (E24 M7 T6e4): the engine's jump, the arrival's
+                    // boxes its events', the facts after it play's (`--engine`), else the kept
+                    // live part's.
+                    town_play::Driven::Command(
+                        command @ GameCommand::Town {
+                            command: TownCommand::CastleGate { target, .. },
+                        },
+                    ) => {
+                        let engine = engine.as_mut().ok_or("a window without the engine")?;
+                        match engine.jump(command, target, given, &battle_tables)? {
+                            Ok(visiting) => {
+                                if let town_play::Over::Gate(gate) = &*window {
+                                    let left = gate.left(&layout.player_palette);
+                                    gate_left = Some((left, screen.taken() + 1));
                                 }
                                 if options.engine {
-                                    if let Some(why) = refused {
-                                        notes.push(format!(
-                                            "at {t} ms the engine refused the window's: {why}"
-                                        ));
-                                    }
                                     let after = engine.facts(given, &battle_tables)?;
                                     let ours =
                                         played(&after, Some(engine.place), shown.len(), notes)?;
@@ -1667,10 +1579,100 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                                     shown.push(&link.item.0);
                                     screen.give(town_of(&mut kit, &link.item, &towns)?);
                                 }
+                                notes.push(format!("the arrival's boxes {:?}", visiting.boxes));
+                                engine_ups.extend(visiting.levels);
+                                screen.visit(visiting.steps);
                                 true
                             }
+                            Err(why) => {
+                                notes.push(format!("at {t} ms the engine refused it: {why}"));
+                                false
+                            }
                         }
-                    };
+                    }
+                    town_play::Driven::Command(command) => {
+                        let engine = engine.as_mut().ok_or("a window without the engine")?;
+                        let before = engine.treasury();
+                        let upgrade = matches!(
+                            command,
+                            GameCommand::Town {
+                                command: TownCommand::Upgrade { .. }
+                            }
+                        );
+                        let boat = matches!(
+                            command,
+                            GameCommand::Town {
+                                command: TownCommand::BuildBoat { .. }
+                            }
+                        );
+                        let refused = engine.apply(command)?;
+                        // The Shipyard's Build (E24 M7 T6e1): the ship's show over the facts
+                        // after it (play's, the panel as the load drew it; without `--engine`
+                        // the bars as before, a build's), its price on the resource bar at
+                        // the show's end; refused, closed as by Cancel.
+                        if boat {
+                            if let Some(why) = refused {
+                                notes.push(format!("at {t} ms the engine refused the boat: {why}"));
+                                false
+                            } else {
+                                let paid = charged(treasury_now, (before, engine.treasury()))?;
+                                treasury_now = Some(paid);
+                                bar_after_show = Some(paid);
+                                let after = engine.facts(given, &battle_tables)?;
+                                let mut ours =
+                                    played(&after, Some(engine.place), shown.len(), notes)?;
+                                let before = shown.last().ok_or("no facts shown")?;
+                                ours.keep_panel(before);
+                                if !options.engine {
+                                    ours.keep_bars(before);
+                                }
+                                let music = kit.music(ours.faction).to_owned();
+                                let link = chain.push((ours, music));
+                                shown.push(&link.item.0);
+                                screen.give(town_of(&mut kit, &link.item, &towns)?);
+                                true
+                            }
+                        } else {
+                            // The Upgrade's price paid on the treasury shown, the resource bar
+                            // drawn again (E24 M7 T6d3: `resource_bar_redraw` before the click's
+                            // end, 0x5F4DFB's caller).
+                            if upgrade {
+                                if let Some(why) = &refused {
+                                    notes.push(format!(
+                                        "at {t} ms the engine refused the upgrade: {why}"
+                                    ));
+                                }
+                                let paid = charged(treasury_now, (before, engine.treasury()))?;
+                                treasury_now = Some(paid);
+                                let shown_bar = panels::resource_bar_of(
+                                    &layout,
+                                    0,
+                                    Some(&paid),
+                                    date,
+                                    &texts,
+                                    Bugs::Original,
+                                );
+                                bar_draws = layout
+                                    .resource_bar
+                                    .draws(&shown_bar, &layout.player_palette);
+                            }
+                            if options.engine {
+                                if let Some(why) = refused {
+                                    notes.push(format!(
+                                        "at {t} ms the engine refused the window's: {why}"
+                                    ));
+                                }
+                                let after = engine.facts(given, &battle_tables)?;
+                                let ours = played(&after, Some(engine.place), shown.len(), notes)?;
+                                let music = kit.music(ours.faction).to_owned();
+                                let link = chain.push((ours, music));
+                                shown.push(&link.item.0);
+                                screen.give(town_of(&mut kit, &link.item, &towns)?);
+                            }
+                            true
+                        }
+                    }
+                };
                 // A disabled Upgrade left on the screen at the close (E24 M7 T6d3) until the
                 // town's next frame step, none where the close runs one.
                 let left = over
@@ -2283,7 +2285,8 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         // under the tavern's held hero screen or its guild's held boxes (E24 M7 T6e2).
         let held = (university.as_ref()).is_some_and(|(open, _)| open.hides_cursor())
             || tavern.as_ref().is_some_and(Tavern::hides_cursor)
-            || market.as_ref().is_some_and(market::Shown::hides_cursor);
+            || market.as_ref().is_some_and(market::Shown::hides_cursor)
+            || over.as_ref().is_some_and(town_play::Over::describes);
         if let Some((cursor, [cx, cy])) = kit.cursor(&screen).filter(|_| !held) {
             let [cx, cy] = at.unwrap_or([cx, cy]);
             cursor.draw(&mut pixels, cx, cy);

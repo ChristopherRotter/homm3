@@ -131,6 +131,45 @@ fn the_marketplace_trades_gives_and_sells_through_the_session() {
 }
 
 #[test]
+fn a_purchase_that_completes_a_combination_asks_and_assembles_it_at_the_close() {
+    // E24 M6 T6h's question (design-m6 §6.48) over the town's window (design-m7 §7.87): the
+    // visitor wearing the Collar and the Cape of Conjuring (76, 78) buys the merchants' Ring (77):
+    // the Ring of the Magi's (139) question over the window; its yes the engine's assembly once
+    // OK left the market, the bars' facts after it.
+    let worn = "worn = [[0, 19], [1, 78], [2, 76]]";
+    let text = DUNGEON.replace("worn = [[0, 19]]", worn);
+    assert_ne!(text, DUNGEON);
+    with_town(&text, "market-combination", |drawn, s| {
+        open_first(drawn, s);
+        on_screen(drawn, s, false, |town| {
+            click(town, 500, MERCHANTS);
+            click(town, 600, GOLD_GIVEN);
+            click(town, 700, (462, 218));
+            click(town, 800, TRADE_ARTIFACT);
+            let lines = town.report();
+            assert!(told(&lines, "Buy { entry: 0"), "{lines:?}");
+            assert!(told(&lines, "box told: OkCancel"), "{lines:?}");
+            key(town, 900, Key::Return);
+            let lines = town.report();
+            assert!(told(&lines, "139's question answered yes"), "{lines:?}");
+            assert!(!told(&lines, "assembled"), "{lines:?}");
+            click(town, 1_000, OK);
+            let lines = town.report();
+            assert!(told(&lines, "the combination 139 assembled"), "{lines:?}");
+            assert!(told(&lines, "closed after a trade"), "{lines:?}");
+        });
+        let after = s.view().unwrap();
+        assert!(after.decision.is_none());
+        let hero = (after.adventure.heroes.iter())
+            .find(|h| (h.pos.x, h.pos.y) == (18, 20))
+            .unwrap();
+        let details = h3_map_view::gained::details(&after, hero.id).unwrap();
+        let worn: Vec<u16> = (details.worn.iter().flatten().map(|a| a.artifact)).collect();
+        assert!(worn.contains(&139) && !worn.contains(&77), "{worn:?}");
+    });
+}
+
+#[test]
 fn the_guild_sells_the_visitor_s_stacks_and_the_bar_shows_it() {
     with_town(STRONGHOLD, "market-stronghold", |drawn, s| {
         open_first(drawn, s);

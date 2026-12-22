@@ -787,6 +787,81 @@ fn the_town_screens_own_right_presses_hold_their_boxes() {
 }
 
 #[test]
+fn a_creature_dialogs_description_is_held_over_the_town_s_bars() {
+    // The inbox's E24 M6 T6h read-in (design-m7 §7.87): `build-visit-play`'s Fenhollow, its
+    // visitor's first stack's creature dialog (the slot twice): the right button held on its
+    // morale's picture shows the description over it with no cursor, its release leaves the dialog
+    // as it was; one on a point without a text shows nothing; a left press ends a held one, and
+    // Enter then closes the dialog.
+    with_town(BUILD_VISIT_PLAY, "described", |drawn, viewed| {
+        open_first(drawn, viewed);
+        let (chain, kit, halls) = drawn.opened(viewed, &[]);
+        let given = (viewed, drawn.fixed(&halls));
+        let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
+        town.tick(400);
+        let slot = (334, 515);
+        click(&mut town, 500, slot);
+        click(&mut town, 600, slot);
+        assert!(town.over_shown());
+        let shot = |town: &mut Hosted<'_, '_>| {
+            let mut frame =
+                h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
+            town.draw(&mut frame).unwrap();
+            frame
+        };
+        let right = |town: &mut Hosted<'_, '_>, down: bool, now: u64| {
+            let key = Key::RightButton;
+            let event = if down {
+                Event::Key(key)
+            } else {
+                Event::KeyUp(key)
+            };
+            town.input(&Input::Event(event, None), now);
+        };
+        let (nothing, morale) = ((300, 5), (163, 228));
+        town.input(&point(nothing), 610);
+        right(&mut town, true, 610);
+        assert!(!town.hides_cursor());
+        right(&mut town, false, 612);
+        town.input(&point(morale), 614);
+        let before = shot(&mut town);
+        right(&mut town, true, 616);
+        assert!(town.hides_cursor());
+        assert_ne!(shot(&mut town), before);
+        right(&mut town, false, 618);
+        assert!(!town.hides_cursor() && town.over_shown());
+        assert_eq!(shot(&mut town), before);
+        right(&mut town, true, 620);
+        assert!(town.hides_cursor());
+        town.input(
+            &Input::Event(
+                Event::Click {
+                    down: true,
+                    at: morale,
+                },
+                None,
+            ),
+            622,
+        );
+        town.input(
+            &Input::Event(
+                Event::Click {
+                    down: false,
+                    at: morale,
+                },
+                None,
+            ),
+            624,
+        );
+        assert!(!town.hides_cursor() && town.over_shown());
+        key(&mut town, 700, Key::Return);
+        assert!(!town.over_shown());
+        let lines = town.report();
+        assert!(!told(&lines, "not decoded"), "{lines:?}");
+    });
+}
+
+#[test]
 fn a_press_on_the_halls_resource_bar_shows_its_box() {
     // E24 M7's leftovers (`MCL-STUB-206` lifted, design-m7 §7.82): `build-visit-play`'s Fenhollow's
     // hall: the button down on the kingdom bar's mercury shows its box at the press, the release

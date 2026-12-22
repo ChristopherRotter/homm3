@@ -978,12 +978,16 @@ pub(crate) enum Done {
     Closed,
     /// It closed with the engine's command.
     Command(GameCommand),
+    /// A right press on the running creature dialog's morale, luck or another item with a text:
+    /// the text and picture to lay out and hold over it ([`Over::hold`]; the inbox's E24 M6 T6h
+    /// read-in, design-m7 §7.87).
+    Described(String, Option<message::Picture>),
 }
 
 impl Over {
     /// `input` given to the window (its hover remembering in `memory`): the mouse's moves its
-    /// hover, a click its press then its release, Enter and Escape its keys; a right button
-    /// nothing (its held descriptions: `MCL-STUB-126`'s case).
+    /// hover, a click its press then its release, Enter and Escape its keys; a right press on the
+    /// running creature dialog its item's description, held until its release or a left button's.
     pub fn step(&mut self, memory: &mut Memory, input: Input) -> Done {
         // A click moves the mouse there first (its hover, the cursor it sets).
         if let Input::Click(point) = input {
@@ -1031,9 +1035,24 @@ impl Over {
         }
     }
 
-    /// Whether the creature dialog asks its question.
+    /// Whether a box shows over the creature dialog: its question or a held description.
     fn asks(&self) -> bool {
-        matches!(self.child(), Some(Child::Creature(open)) if open.asked.is_some())
+        self.describes()
+            || matches!(self.child(), Some(Child::Creature(open)) if open.asked.is_some())
+    }
+
+    /// Whether a description is held over the creature dialog (`popup_run_held` hides the mouse).
+    pub fn describes(&self) -> bool {
+        matches!(self.child(), Some(Child::Creature(open)) if open.describes())
+    }
+
+    /// The description `popup` ([`Done::Described`]'s laid out) held over the creature dialog.
+    fn hold(&mut self, popup: message::MessageBox) {
+        if let Self::Child(child) = self
+            && let Child::Creature(open) = child.as_mut()
+        {
+            open.hold(popup);
+        }
     }
 
     /// M6's dialog, none for a quick view, the Shipyard's or the Castle Gate's.
@@ -1144,6 +1163,11 @@ impl Over {
                 pressed => either(pressed, creature(open.release())),
             },
             (Child::Creature(open), Input::Press(point)) => creature(open.press(point)),
+            (Child::Creature(open), Input::RightPress(point)) => (open.describe(point))
+                .map_or(Done::Nothing, |(text, picture)| {
+                    Done::Described(text, picture)
+                }),
+            (Child::Creature(open), Input::RightRelease(_)) => creature(open.right_release()),
             // A held creature dialog at its release (E24 M7 T6a3: a creature type's over the
             // Transformer; T6d3: a bar's stack's).
             (Child::Held(_), Input::RightRelease(_)) => Done::Closed,
@@ -1198,8 +1222,8 @@ impl Over {
         }
     }
 
-    /// Its draws in the colours of `players` (`PLAYERS.PAL`): the creature dialog and its
-    /// question, the split dialog, a quick view.
+    /// Its draws in the colours of `players` (`PLAYERS.PAL`): the creature dialog, its question
+    /// and a held description, the split dialog, a quick view.
     pub fn draws(&self, players: &str) -> Vec<Draw> {
         let boxed = |m: &message::MessageBox| m.dialog.draws(&m.shown, players);
         let child = match self {
@@ -1209,13 +1233,7 @@ impl Over {
             Self::Gate(gate) => return gate.draws(players),
         };
         match child {
-            Child::Creature(open) | Child::Held(open) => {
-                let mut draws = boxed(&open.modal.open.message);
-                if let Some(asked) = &open.asked {
-                    draws.extend(boxed(&asked.message));
-                }
-                draws
-            }
+            Child::Creature(open) | Child::Held(open) => open.boxes().flat_map(boxed).collect(),
             Child::Split(open) => open.dialog.draws(players),
             Child::Notice(open) => boxed(&open.message),
         }
@@ -1235,16 +1253,31 @@ pub(crate) enum Driven {
 }
 
 /// `input` at the screen's millisecond `t` given to the window `over` over `screen` (E24 M7 T3b,
-/// design §7.22; its hover remembering in `memory`): the cursor it sets, its question shown or
-/// gone (the cursor before the box restored) and its change told to the screen; its close.
+/// design §7.22; its hover remembering in `memory`): the cursor it sets, its question or a held
+/// description shown or gone (the cursor before the box restored) and its change told to the
+/// screen; its close. A description is laid out here with the parts of `kit` (the creature
+/// dialog's, [`creature_parts`]) in the colours of `player`.
+///
+/// # Errors
+/// A description's font is not decoded.
 pub(crate) fn drive(
     over: &mut Over,
     screen: &mut Screen<'_>,
-    memory: &mut Memory,
+    (memory, kit): (&mut Memory, &Kit<'_>),
+    (player, bugs): (u8, Bugs),
     (t, input): (u32, Input),
-) -> Driven {
+) -> Result<Driven, String> {
     let (cursor, asked) = (over.cursor(), over.asks());
-    let done = over.step(memory, input);
+    let done = match over.step(memory, input) {
+        Done::Described(text, picture) => {
+            let layout = &kit.layout.message;
+            let popup =
+                crate::creature::popup(&kit.batch, layout, (text, picture), (player, bugs))?;
+            over.hold(popup);
+            Done::Changed
+        }
+        done => done,
+    };
     if over.cursor() != cursor
         && let Some(frame) = over.cursor()
     {
@@ -1263,15 +1296,15 @@ pub(crate) fn drive(
             screen.window_cursor(t, frame);
         }
     }
-    match done {
-        Done::Nothing => Driven::Shows,
+    Ok(match done {
+        Done::Nothing | Done::Described(..) => Driven::Shows,
         Done::Changed => {
             screen.window_changed(t);
             Driven::Shows
         }
         Done::Closed => Driven::Closed,
         Done::Command(command) => Driven::Command(command),
-    }
+    })
 }
 
 /// What a creature dialog over the town screen is laid out with (`kit`'s): the sizes of the morale's
@@ -3475,7 +3508,14 @@ impl<'f, 's> Hosted<'f, 's> {
         let Some(over) = self.over.as_mut() else {
             return;
         };
-        let took = match drive(over, &mut self.screen, &mut self.memory, (at, input)) {
+        let look = (self.fixed.colour, self.fixed.bugs);
+        let given = (&mut self.memory, &self.kit);
+        let driven =
+            drive(over, &mut self.screen, given, look, (at, input)).unwrap_or_else(|why| {
+                self.lines.push(format!("at {at} ms: {why}"));
+                Driven::Shows
+            });
+        let took = match driven {
             Driven::Shows => return,
             Driven::Closed => false,
             // The Shipyard's Build (E24 M7 T6e1): the ship's show when the engine took it.
@@ -3998,6 +4038,11 @@ impl<'f, 's> Hosted<'f, 's> {
                     || self.screen.right_own(self.mouse))
                 .then_some(input)
             }
+            // Over the running creature dialog its item's description held (E24 M7, the inbox's
+            // T6h read-in, design-m7 §7.87), nothing over another window.
+            Event::Key(SdlKey::RightButton) if self.over.is_some() => {
+                Some(Input::RightPress(self.mouse))
+            }
             Event::KeyUp(SdlKey::RightButton)
                 if self.over.is_some() || self.screen.popup.as_ref().is_some_and(|p| p.held) =>
             {
@@ -4343,6 +4388,7 @@ impl Dialog for Hosted<'_, '_> {
                 .is_some_and(University::hides_cursor)
             || self.tavern.as_ref().is_some_and(Tavern::hides_cursor)
             || self.market.as_ref().is_some_and(Market::hides_cursor)
+            || self.over.as_ref().is_some_and(Over::describes)
     }
 
     fn busy(&self) -> bool {
