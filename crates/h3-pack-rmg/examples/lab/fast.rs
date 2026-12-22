@@ -508,8 +508,8 @@ impl<'a> Faces<'a> {
         }
         let level = p.side * p.side;
         let mut sum = 4.0 * self.misses.iter().sum::<f64>() / links
-            + 2.0 * size
-            + worst
+            + 2.0 * size * p.tuning.search.sized
+            + worst * p.tuning.search.sized
             + spread
             + p.tuning.risk * risk;
         if let Some(target) = p.sea {

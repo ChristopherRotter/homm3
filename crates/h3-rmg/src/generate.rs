@@ -140,6 +140,30 @@ pub trait Trace {
     fn try_begins(&mut self, _number: u8, _layout: &[Placement], _probe: &mut dyn Probe) {}
     /// The try the run goes on from, once every one was made: steps 7 to 15 are its own.
     fn try_kept(&mut self, _report: &LayoutReport) {}
+    /// Whether the trace answers [`Trace::sites`], [`Trace::bend`] and [`Trace::redraw`] (feature
+    /// `lab`): one that does not is not asked, so a map tried out costs no more than in play.
+    #[cfg(feature = "lab")]
+    fn redraws(&self) -> bool {
+        false
+    }
+    /// The lab's own borders (feature `lab`; E30 increment 3's research), before step 2 draws a
+    /// level's: the sites of its triangulation, for [`Trace::bend`]. The answer is a weight per
+    /// site, in cells², which makes the level's cells a power diagram's; none, the original's.
+    #[cfg(feature = "lab")]
+    fn sites(&mut self, _input: crate::LabPartition<'_>, _sites: &[crate::LabSite]) -> Vec<i64> {
+        Vec::new()
+    }
+    /// How far the jagged border from `ends[0]` to `ends[1]`, drawn by the first of `zones` toward
+    /// the second (none: step 2's point without zone), bulges out of the first: its middle, in
+    /// sixteenths of a cell (feature `lab`).
+    #[cfg(feature = "lab")]
+    fn bend(&mut self, _zones: (usize, Option<usize>), _ends: [[i32; 2]; 2]) -> i32 {
+        0
+    }
+    /// The map's cells to redraw (feature `lab`): every cell's zone at step 2's end, and with
+    /// islands their land in step 3 before it is painted ([`crate::LabPartition::step`]).
+    #[cfg(feature = "lab")]
+    fn redraw(&mut self, _input: crate::LabPartition<'_>, _cells: &mut [crate::LabCell]) {}
     /// The step after whose end the run stops with [`GenerateError::Stopped`]: none in play (every
     /// step runs); a test stops where its check ends (the corpus tests' time, E14 T6c's inbox).
     /// The objective generator stops in its first try for a step before 6, and for step 6 once a
@@ -375,7 +399,7 @@ impl<'t, T: Trace> Stream<'t, T> {
         self.trace.zone_memory(kind, index)
     }
 
-    /// The trace, for the lab's layout ([`Trace::lay_out`]).
+    /// The trace, for the lab's layout and borders ([`Trace::lay_out`], [`Trace::bend`]).
     #[cfg(feature = "lab")]
     pub(crate) fn lab(&mut self) -> &mut T {
         self.trace

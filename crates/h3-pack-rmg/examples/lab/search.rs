@@ -5,6 +5,7 @@
 
 use h3_rmg::{LabInput, Water, ZoneGenerator};
 
+use crate::borders::Borders;
 use crate::drawn::{Drawn, codes};
 use crate::model::{Cutter, Expected, Layout, Problem, Rng, expected};
 use crate::symmetry::{Symmetry, symmetries};
@@ -33,6 +34,12 @@ pub struct Options {
     /// The weight, in the drawn maps' score, of how unlike the players are served
     /// ([`crate::fair::Fair::mean`]).
     pub fair: f64,
+    /// With a variant's repair ([`crate::borders`]): the part of the draws' work spent, at the end, on
+    /// maps already repaired, and what a cell's repair costs beside its draw, in site pairs.
+    pub seen: f64,
+    pub mend: f64,
+    /// The part of their weight the sizes keep in what is judged unrepaired.
+    pub sized: f64,
     /// The refinement on cells kept from move to move ([`crate::fast`]; 1: on), a connection's lack
     /// of a common border as a slope there (1: on).
     pub kept_cells: f64,
@@ -69,6 +76,9 @@ impl Default for Options {
             scaling: 0.1,
             above: 0.5,
             fair: 0.0,
+            seen: 0.0,
+            mend: 15.0,
+            sized: 1.0,
             kept_cells: 1.0,
             soft: 1.0,
             border: 12.0,
@@ -101,6 +111,9 @@ impl Options {
             "scaling" => &mut self.scaling,
             "above" => &mut self.above,
             "fair" => &mut self.fair,
+            "seen" => &mut self.seen,
+            "mend" => &mut self.mend,
+            "sized" => &mut self.sized,
             "keep" => &mut self.kept_cells,
             "soft" => &mut self.soft,
             "safe_border" => &mut self.border,
@@ -122,11 +135,11 @@ impl Options {
 }
 
 /// The lab's own cost of an estimate, the weights of [`crate::WEIGHTS`], a missed connection's
-/// distance a tie-breaker.
-pub fn score(e: &Expected, sea: f64) -> f64 {
+/// distance a tie-breaker; the sizes at `sized` of theirs.
+pub fn score(e: &Expected, sea: f64, sized: f64) -> f64 {
     4.0 * (e.miss + 0.5 * e.apart)
-        + 2.0 * e.size
-        + e.worst
+        + 2.0 * e.size * sized
+        + e.worst * sized
         + e.spread
         + e.levels
         + e.no_zone
@@ -137,13 +150,25 @@ struct Run<'a> {
     problem: &'a Problem,
     input: &'a LabInput<'a>,
     zones: &'a [ZoneGenerator],
+    /// The variant's borders, and whether the draws have them now.
+    borders: &'a Borders,
+    seen: bool,
     rng: Rng,
 }
 
 impl Run<'_> {
     fn draw(&self, layout: &Layout) -> f64 {
-        let drawn = Drawn::draw(self.problem, layout, self.input, self.zones);
-        drawn.map_or(f64::MAX, |d| self.value(&d, layout))
+        self.drawn(layout)
+            .map_or(f64::MAX, |d| self.value(&d, layout))
+    }
+
+    fn drawn(&self, layout: &Layout) -> Option<Drawn> {
+        let mut borders = if self.seen {
+            self.borders.again()
+        } else {
+            Borders::default()
+        };
+        Drawn::draw(self.problem, layout, self.input, self.zones, &mut borders)
     }
 
     /// What a drawn map is worth.
@@ -155,7 +180,8 @@ impl Run<'_> {
         } else {
             0.0
         };
-        score(&drawn.expected(p, layout), p.tuning.sea) + unlike
+        let sized = if self.seen { 1.0 } else { o.sized };
+        score(&drawn.expected(p, layout), p.tuning.sea, sized) + unlike
     }
 
     /// [`Run::descend`] on two levels a level at a time, at half a draw's price each: first level
@@ -257,7 +283,8 @@ impl Run<'_> {
         let t = p.tuning;
         let o = t.search;
         let apart = symmetry.is_none_or(|s| !s.under());
-        if p.levels > 1 && o.above > 0.0 && apart {
+        // A repair looks at both levels, so a level alone does not show it.
+        if p.levels > 1 && o.above > 0.0 && apart && !self.seen {
             return self.descend_levels(start, symmetry, draws);
         }
         let zones: Vec<usize> = (0..p.zones()).collect();
@@ -278,7 +305,7 @@ impl Run<'_> {
             if let Some(s) = symmetry {
                 s.settle(p, &mut next, a);
             }
-            let Some(drawn) = Drawn::draw(p, &next, self.input, self.zones) else {
+            let Some(drawn) = self.drawn(&next) else {
                 continue;
             };
             let new = self.value(&drawn, &next);
@@ -290,11 +317,37 @@ impl Run<'_> {
     }
 }
 
+impl Run<'_> {
+    /// Halving over `draws` maps: a round's share of them over the layouts left, the better half
+    /// kept, down to one.
+    fn halve(&mut self, pool: &mut Vec<Start>, draws: usize) {
+        for s in &mut *pool {
+            s.cost = self.draw(&s.layout);
+        }
+        let mut left = draws.saturating_sub(pool.len());
+        loop {
+            let last = pool.len() == 1;
+            let each = if last { left } else { left / 2 / pool.len() };
+            left -= each * pool.len();
+            for s in &mut *pool {
+                let start = (s.layout.clone(), s.cost);
+                (s.layout, s.cost) = self.descend(start, s.symmetry.as_ref(), each);
+            }
+            if last {
+                return;
+            }
+            let half = pool.len().div_ceil(2);
+            best_first(pool, half);
+        }
+    }
+}
+
 /// The model's word on a layout.
 fn word(problem: &Problem, layout: &Layout) -> f64 {
     let mut cells = Vec::new();
     Cutter::default().cells(problem, layout, None, &mut cells);
-    score(&expected(problem, layout, &cells), problem.tuning.sea)
+    let t = problem.tuning;
+    score(&expected(problem, layout, &cells), t.sea, t.search.sized)
 }
 
 /// A layout under way: its symmetry, if it keeps one, and what it is worth.
@@ -310,11 +363,10 @@ fn best_first(pool: &mut Vec<Start>, kept: usize) {
 }
 
 /// The best layout of `work` site pairs; with `symmetric` among those that treat the players
-/// alike, where the template has any.
+/// alike, where the template has any. `borders` are the variant's, for [`Options::seen`].
 pub fn lay_out(
     problem: &Problem,
-    input: &LabInput<'_>,
-    zones: &[ZoneGenerator],
+    (input, zones, borders): (&LabInput<'_>, &[ZoneGenerator], &Borders),
     symmetric: bool,
     work: u64,
     seed: u64,
@@ -324,6 +376,8 @@ pub fn lay_out(
         problem,
         input,
         zones,
+        borders,
+        seen: false,
         rng: Rng(seed ^ 0x5EA7),
     };
     // One symmetry a start, each motion of the map in its turn.
@@ -388,26 +442,20 @@ pub fn lay_out(
     } else {
         1.0
     };
-    let cell = problem.side * problem.side * problem.levels as f64 * o.cell * islands * halves;
-    let draws = (work as f64 * o.draws / cell) as usize;
-    for s in &mut pool {
-        s.cost = run.draw(&s.layout);
+    let cells = problem.side * problem.side * problem.levels as f64;
+    let all = work as f64 * o.draws;
+    let seen = if borders.style.repair { o.seen } else { 0.0 };
+    if seen < 1.0 {
+        let draws = (all * (1.0 - seen) / (cells * o.cell * islands * halves)) as usize;
+        run.halve(&mut pool, draws);
     }
-    let mut left = draws.saturating_sub(pool.len());
-    // Halving: a round's share of the draws over the layouts left, the better half kept.
-    loop {
-        let last = pool.len() == 1;
-        let each = if last { left } else { left / 2 / pool.len() };
-        left -= each * pool.len();
-        for s in &mut pool {
-            let start = (s.layout.clone(), s.cost);
-            (s.layout, s.cost) = run.descend(start, s.symmetry.as_ref(), each);
-        }
-        if last {
-            let s = pool.swap_remove(0);
-            return (s.layout, s.symmetry);
-        }
-        let half = pool.len().div_ceil(2);
-        best_first(&mut pool, half);
+    if seen > 0.0 {
+        run.seen = true;
+        run.halve(
+            &mut pool,
+            (all * seen / (cells * (o.cell * islands + o.mend))) as usize,
+        );
     }
+    let s = pool.swap_remove(0);
+    (s.layout, s.symmetry)
 }

@@ -87,6 +87,10 @@ pub fn run(
         drawn: None,
         symmetry: None,
         fair: None,
+        look: Vec::new(),
+        contacts: Vec::new(),
+        strays: 0,
+        work: [0; 3],
         picture: None,
         whole: None,
     })

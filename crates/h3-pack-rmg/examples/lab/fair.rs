@@ -91,7 +91,7 @@ impl Table {
         }
     }
 
-    pub fn print(&self, name: impl Fn(&usize) -> &'static str) {
+    pub fn print<'n>(&self, name: impl Fn(&usize) -> &'n str) {
         println!(
             "\n| the symmetric layout's motion | variant | maps | refused | cost | spread between the players: start zone's land % | with its neighbours' | way to them | way to the players | that way, % of the side |"
         );

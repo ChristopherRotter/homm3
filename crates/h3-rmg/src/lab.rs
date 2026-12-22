@@ -9,9 +9,10 @@ use alloc::vec::Vec;
 use h3_kernel::rng::CrtRand;
 
 use crate::cells::Cells;
-use crate::generate::{NoTrace, Stream};
+use crate::generate::{NoTrace, Stream, Trace};
 use crate::layout::{LayoutInput, ZoneGenerator, terrains};
 use crate::part::Zone;
+use crate::partition::lab::redraw;
 use crate::partition::{Partition, partition_level};
 use crate::settings::{COLOURS, Water};
 use crate::template::KeptConnection;
@@ -63,22 +64,27 @@ impl<'a> LabProbe<'a> {
 
     /// The map after step 2 on the layout `zones` (step 1's zone generators, only their
     /// positions, levels and sizes read), each cell's land bit as step 3 paints it, and the zone
-    /// generators with step 2's water zones; none where a step refuses the layout.
-    pub fn draw(&self, zones: &[ZoneGenerator]) -> Option<(Cells, Vec<ZoneGenerator>)> {
-        let mut half = self.above(zones)?;
-        if self.input.levels > 1 {
-            half.level(self, 1)?;
+    /// generators with step 2's water zones; none where a step refuses the layout. `trace` is asked
+    /// for its own borders ([`Trace::redraws`]) as the run's is.
+    pub fn draw<T: Trace>(
+        &self,
+        zones: &[ZoneGenerator],
+        trace: &mut T,
+    ) -> Option<(Cells, Vec<ZoneGenerator>)> {
+        let mut half = self.start(zones);
+        for z in 0..self.input.levels {
+            half.level(self, z, trace)?;
         }
-        half.finish(self)
+        half.end(self, trace)
     }
 
-    /// Step 2 on level 0 alone: what level 1 goes on from.
-    pub fn above(&self, zones: &[ZoneGenerator]) -> Option<LabHalf> {
+    /// Step 1's end on a layout: what step 2 starts from.
+    fn start(&self, zones: &[ZoneGenerator]) -> LabHalf {
         let mut trace = NoTrace;
         let mut stream = Stream::from(self.rand, &mut trace);
         let mut gens = zones.to_vec();
         terrains(&mut stream, self.input, &mut gens);
-        let mut half = LabHalf {
+        LabHalf {
             rand: stream.rand(),
             cells: Cells::new(self.input.side, self.input.levels),
             zones: self.input.zones.to_vec(),
@@ -86,8 +92,13 @@ impl<'a> LabProbe<'a> {
             gens,
             out: Partition::default(),
             waters: 0,
-        };
-        half.level(self, 0)?;
+        }
+    }
+
+    /// Step 2 on level 0 alone: what level 1 goes on from.
+    pub fn above(&self, zones: &[ZoneGenerator]) -> Option<LabHalf> {
+        let mut half = self.start(zones);
+        half.level(self, 0, &mut NoTrace)?;
         Some(half)
     }
 
@@ -97,7 +108,7 @@ impl<'a> LabProbe<'a> {
         for (g, z) in half.gens.iter_mut().zip(zones) {
             (g.position, g.size) = (z.position, z.size);
         }
-        half.level(self, 1)?;
+        half.level(self, 1, &mut NoTrace)?;
         half.finish(self).map(|(cells, _)| cells)
     }
 }
@@ -115,9 +126,8 @@ pub struct LabHalf {
 }
 
 impl LabHalf {
-    fn level(&mut self, probe: &LabProbe<'_>, z: i32) -> Option<()> {
-        let mut trace = NoTrace;
-        let mut stream = Stream::from(self.rand, &mut trace);
+    fn level<T: Trace>(&mut self, probe: &LabProbe<'_>, z: i32, trace: &mut T) -> Option<()> {
+        let mut stream = Stream::from(self.rand, trace);
         partition_level(
             &mut stream,
             &probe.input.partition,
@@ -135,8 +145,25 @@ impl LabHalf {
     }
 
     /// With islands their coasts, as step 3 draws them from here.
-    pub fn finish(mut self, probe: &LabProbe<'_>) -> Option<(Cells, Vec<ZoneGenerator>)> {
+    pub fn finish(self, probe: &LabProbe<'_>) -> Option<(Cells, Vec<ZoneGenerator>)> {
+        self.end(probe, &mut NoTrace)
+    }
+
+    /// The trace's borders after step 2's last level, then the coasts.
+    fn end<T: Trace>(
+        mut self,
+        probe: &LabProbe<'_>,
+        trace: &mut T,
+    ) -> Option<(Cells, Vec<ZoneGenerator>)> {
         let input = probe.input;
+        let mut stream = Stream::from(self.rand, trace);
+        redraw(
+            &mut stream,
+            (&self.zones, &self.connections, &self.gens),
+            input.water,
+            2,
+            &mut self.cells,
+        );
         if input.water == Water::Islands {
             let terrain = TerrainInput {
                 water: input.water,
@@ -145,8 +172,6 @@ impl LabHalf {
                 zones: &self.zones,
                 polygons: &self.out.polygons,
             };
-            let mut trace = NoTrace;
-            let mut stream = Stream::from(self.rand, &mut trace);
             if shapes(&mut stream, &terrain, &mut self.gens, &mut self.cells).is_some() {
                 return None;
             }

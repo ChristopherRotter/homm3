@@ -5,6 +5,7 @@
 
 use h3_rmg::{Cell, Cells, LabInput, Water, ZoneGenerator};
 
+use crate::borders::Borders;
 use crate::model::{Expected, Layout, Problem};
 
 /// The common cells from which a connection is safe: on one level, among islands (a shipyard needs
@@ -152,16 +153,17 @@ impl Drawn {
         out
     }
 
-    /// The layout drawn, if step 2 takes it.
+    /// The layout drawn, if step 2 takes it, its borders as `borders` moves them.
     pub fn draw(
         problem: &Problem,
         layout: &Layout,
         input: &LabInput<'_>,
         zones: &[ZoneGenerator],
+        borders: &mut Borders,
     ) -> Option<Self> {
         let mut gens = zones.to_vec();
         layout.write(problem, &mut gens);
-        let (cells, _) = input.probe.draw(&gens)?;
+        let (cells, _) = input.probe.draw(&gens, borders)?;
         Some(Self::new(problem, &cells))
     }
 

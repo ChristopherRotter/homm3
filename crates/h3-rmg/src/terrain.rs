@@ -214,7 +214,12 @@ pub(crate) fn shapes<T: Trace>(
             islands.shape(g, id, polygon);
         }
     }
-    islands.fault
+    let fault = islands.fault;
+    #[cfg(feature = "lab")]
+    if input.water == Water::Islands {
+        crate::partition::lab::redraw(stream, (input.zones, &[], gens), input.water, 3, cells);
+    }
+    fault
 }
 
 /// Step 3 (`rmg_terrain_paint` 0x53E6A0): the boxes; per zone its centroid and, with islands
