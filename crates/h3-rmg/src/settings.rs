@@ -9,6 +9,7 @@
 
 use h3_kernel::rng::CrtRand;
 
+use crate::attempts::MAX_ATTEMPTS;
 use crate::objective::LayoutObjective;
 use crate::objectives::{Generator, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK};
 
@@ -233,7 +234,9 @@ pub enum SettingsError {
     Sea(u16),
     /// The gates' room above [`MAX_GATE_ROOM`].
     GateRoom(u16),
-    /// The objective generator's work above [`MAX_WORK`].
+    /// No attempt of the objective generator's, or more than [`MAX_ATTEMPTS`].
+    Attempts(u8),
+    /// The objective generator's work, its attempts' together, above [`MAX_WORK`].
     Work(u64),
     /// No try of the objective generator's, or more than [`MAX_TRIES`].
     Tries(u8),
@@ -281,7 +284,11 @@ impl core::fmt::Display for SettingsError {
             Self::GateRoom(cells) => {
                 write!(f, "the gates' room {cells}: at most {MAX_GATE_ROOM} cells")
             }
-            Self::Work(work) => write!(f, "the work {work}: at most {MAX_WORK} site pairs"),
+            Self::Work(work) => write!(
+                f,
+                "the work {work} of all attempts: at most {MAX_WORK} site pairs"
+            ),
+            Self::Attempts(attempts) => write!(f, "{attempts} attempts: 1 to {MAX_ATTEMPTS}"),
             Self::Tries(tries) => write!(f, "{tries} tries: 1 to {MAX_TRIES}"),
         }
     }

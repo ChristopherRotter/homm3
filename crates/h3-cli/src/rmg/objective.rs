@@ -5,7 +5,8 @@
 //! Any of these options turns it on. `--preset` takes a pack's preset
 //! (`<packs-dir>/<id>/rmg-presets.toml`) and the others override its values. Without one, a weight
 //! not given is 0, nothing is bounded, every map is meant to have the original's mean sea, gates get
-//! no room, and `--work` and `--tries` are needed: nothing else says how long the search may take.
+//! no room, one attempt is made, and `--work` and `--tries` are needed: nothing else says how long the
+//! search may take.
 //!
 //! - `--template`: a template's name, its words with one space between; `name#k`, the k-th of that
 //!   name from 1 (two are both named 6LM10); or its index in the part's table, `41` or `#41`.
@@ -15,6 +16,8 @@
 //!   the chance that a map with normal water is meant to have it, else to be dry. Without a chance
 //!   every map is meant to have it, whatever the preset says.
 //! - `--gate-room n`: the cells two connected zones on two levels get one above the other for a gate.
+//! - `--attempts n`: whole maps, each with the work and the tries, made at most until one passes the
+//!   gates (every player has a start).
 //!
 //! Bounds, targets and the chance are in ten-thousandths, as in the presets' file; the report is in per cent.
 
@@ -28,7 +31,7 @@ use h3_rmg::{
 use super::{Args, GenerateOptions, pack_texts};
 
 /// The options that ask for the objective generator.
-pub(super) const OPTIONS: [&str; 8] = [
+pub(super) const OPTIONS: [&str; 9] = [
     "preset",
     "template",
     "weight",
@@ -37,6 +40,7 @@ pub(super) const OPTIONS: [&str; 8] = [
     "gate-room",
     "work",
     "tries",
+    "attempts",
 ];
 
 /// The chance of a sea on every map.
@@ -55,6 +59,7 @@ pub struct ObjectiveOptions {
     gate_room: Option<u16>,
     work: Option<u64>,
     tries: Option<u8>,
+    attempts: Option<u8>,
 }
 
 impl ObjectiveOptions {
@@ -81,6 +86,10 @@ impl ObjectiveOptions {
             tries: args
                 .get("tries")
                 .map(|_| args.number("tries", 0))
+                .transpose()?,
+            attempts: args
+                .get("attempts")
+                .map(|_| args.number("attempts", 0))
                 .transpose()?,
         }))
     }
@@ -117,6 +126,7 @@ impl ObjectiveOptions {
                 gate_room: 0,
                 work: self.work.ok_or("--work is needed without --preset")?,
                 tries: self.tries.ok_or("--tries is needed without --preset")?,
+                attempts: 1,
             },
         };
         if let Some(asked) = &self.template {
@@ -132,6 +142,7 @@ impl ObjectiveOptions {
         out.gate_room = self.gate_room.unwrap_or(out.gate_room);
         out.work = self.work.unwrap_or(out.work);
         out.tries = self.tries.unwrap_or(out.tries);
+        out.attempts = self.attempts.unwrap_or(out.attempts);
         Ok(out)
     }
 }
@@ -260,8 +271,8 @@ pub(super) fn options_line(o: &Objectives) -> String {
     }
     let _ = write!(
         out,
-        "{normal},{islands} --gate-room {} --work {} --tries {}",
-        o.gate_room, o.work, o.tries
+        "{normal},{islands} --gate-room {} --work {} --tries {} --attempts {}",
+        o.gate_room, o.work, o.tries, o.attempts
     );
     // By its index: the only form that needs no quotes in a shell for every template.
     if let Some(index) = o.template {

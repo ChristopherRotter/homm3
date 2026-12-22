@@ -2795,3 +2795,17 @@ numeric  = "integer"
   kind       = "design"
   ref        = "E30 increment 4, proposed by its research on the strategic balance (docs/epics/E30-log-balance.md; the numbers: docs/rules/surveys/E30-balance.md); to be confirmed with the user at increment 4's refinement"
   confidence = "medium"
+
+[[rule]]
+id       = "RMG-AIM-029"
+title    = "Gates and attempts"
+context  = "rmg"
+status   = "implemented"
+summary  = "An objective map is an attempt, a whole run of steps 1 to 15, that the gates judge when it is finished; the original's maps are not judged. A map a gate refuses is thrown away and made again, up to the configuration's number of attempts (1 to 8). Every attempt keeps the template, the water and whether the map is meant to have a sea (RMG-AIM-012), so that the gates do not change how often each comes; everything else is drawn anew. Attempt 0 draws what a run without gates draws; attempt k's layout stream is that of the seed with k above its 32 bits, whose first number seeds its copy of the original's stream. An attempt a step refuses is thrown away as well. If no attempt passes, the map with the least excess is kept, the earlier of equals, and its report names what it misses; a map without a start for a player asked for is never kept: without another the generation ends with the first attempt's error. The gates: the start (every player and computer asked for has a main town)."
+quirks   = []
+numeric  = "integer"
+
+  [[rule.source]]
+  kind       = "design"
+  ref        = "E30 increment 4 (T4c), the user's decisions of 2026-12-22 (E30 decisions 18 to 20): a map on which a player has no usable start is thrown away; the record: docs/epics/E30-log-fair.md"
+  confidence = "high"

@@ -4,8 +4,8 @@
 
 use h3_rmg::{
     AIMS, COST_WHOLE, Cells, CrtRand, Fit, GenerateError, GeneratedMap, Generator, LayoutMeasure,
-    LayoutObjective, LayoutReport, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MapFormat,
-    MapSize, NoTrace, Objectives, Placement, Preset, Probe, SEA_TARGETS, SITE_TEMPLATE,
+    LayoutObjective, LayoutReport, MAX_ATTEMPTS, MAX_GATE_ROOM, MAX_TRIES, MAX_WEIGHT, MAX_WORK,
+    MapFormat, MapSize, NoTrace, Objectives, Placement, Preset, Probe, SEA_TARGETS, SITE_TEMPLATE,
     SITE_ZONE_POSITION, Settings, SettingsError, StepState, Trace, Water, ZoneGenerator, generate,
     kept_templates, resolve_random,
 };
@@ -16,16 +16,20 @@ use super::generate::{
 };
 use super::*;
 
-/// What a run tells its trace.
+/// What a run tells its trace, of its last attempt; the draws are all attempts'.
 #[derive(Debug, Default)]
-struct Tries {
-    draws: Vec<(u32, u32)>,
+pub(super) struct Tries {
+    /// The attempts before it.
+    pub(super) earlier: Vec<Tries>,
+    /// The draws before it.
+    pub(super) from: usize,
+    pub(super) draws: Vec<(u32, u32)>,
     /// The tries begun, each with the draws before it, the steps' ends, the zones after its step 1
     /// and its layout after step 6.
-    tries: Vec<Try>,
+    pub(super) tries: Vec<Try>,
     /// The kept try's report, and the steps' ends after it.
-    kept: Option<LayoutReport>,
-    after: Vec<u8>,
+    pub(super) kept: Option<LayoutReport>,
+    pub(super) after: Vec<u8>,
     stop: Option<u8>,
     /// The sea's target.
     sea: Option<u16>,
@@ -34,15 +38,38 @@ struct Tries {
 }
 
 #[derive(Debug, Default, Clone, PartialEq)]
-struct Try {
+pub(super) struct Try {
     number: u8,
     from: usize,
     steps: Vec<u8>,
-    zones: Vec<ZoneGenerator>,
+    pub(super) zones: Vec<ZoneGenerator>,
     layout: Option<LayoutMeasure>,
 }
 
+impl Tries {
+    /// Attempt `number`'s part.
+    pub(super) fn attempt(&self, number: u8) -> &Self {
+        self.earlier.get(usize::from(number)).unwrap_or(self)
+    }
+}
+
 impl Trace for Tries {
+    fn attempt_begins(&mut self, number: u8) {
+        if number > 0 {
+            let before = Self {
+                tries: std::mem::take(&mut self.tries),
+                kept: self.kept.take(),
+                after: std::mem::take(&mut self.after),
+                from: self.from,
+                ..Self::default()
+            };
+            self.dry.clear();
+            self.from = self.draws.len();
+            self.earlier.push(before);
+        }
+        assert_eq!(self.earlier.len(), usize::from(number));
+    }
+
     fn draw(&mut self, site: u32, value: u32) {
         self.draws.push((site, value));
     }
@@ -86,12 +113,12 @@ impl Trace for Tries {
     }
 }
 
-fn default_preset() -> Preset {
+pub(super) fn default_preset() -> Preset {
     let known = presets(&ORIGINAL_PRESETS).unwrap();
     known.into_iter().find(|p| p.key == DEFAULT_PRESET).unwrap()
 }
 
-fn with(objectives: Objectives, s: Settings) -> Settings {
+pub(super) fn with(objectives: Objectives, s: Settings) -> Settings {
     Settings {
         generator: Generator::Objective(objectives),
         ..s
@@ -107,7 +134,7 @@ pub(super) fn by_default(s: Settings) -> (Objectives, Settings) {
     (objectives, with(objectives, s))
 }
 
-fn traced(
+pub(super) fn traced(
     packs: &(Ruleset, RmgRuleset),
     s: &Settings,
     seed: u32,
@@ -166,7 +193,7 @@ fn the_default_preset_is_the_labs() {
     );
     assert_eq!(preset.bounds, [None; AIMS]);
     assert_eq!((preset.sea_chance, preset.sea), (6_000, [4_500, 5_000]));
-    assert_eq!(preset.tries, 1);
+    assert_eq!((preset.tries, preset.attempts), (1, 4));
     // Room for gates between the levels (E30 decision 16).
     assert_eq!(preset.gate_room, 60);
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
@@ -207,6 +234,7 @@ fn the_synthetic_presets_are_as_written() {
                 [7_000, 8_000]
             ],
             tries: 2,
+            attempts: 3,
         }
     );
     assert_eq!(strict.key, "synthetic:strict");
@@ -225,6 +253,7 @@ fn malformed_presets_are_refused() {
     for (from, to) in [
         ("tries = 2", "tries = 256"),
         ("tries = 2", "attempts = 2"),
+        ("attempts = 3\n", ""),
         ("normal = 1500, ", ""),
         ("chance = 2500, ", ""),
         ("gate_room = 30\n", ""),
@@ -269,7 +298,11 @@ fn malformed_presets_are_refused() {
     );
     assert_eq!(
         with("[7000, 8000]", "[7000, 8000000000]"),
-        preset(SettingsError::Work(8_000_000_000))
+        preset(SettingsError::Work(24_000_000_000))
+    );
+    assert_eq!(
+        with("attempts = 3", "attempts = 9"),
+        preset(SettingsError::Attempts(9))
     );
     assert_eq!(
         with("gate_room = 30", "gate_room = 401"),
@@ -769,22 +802,34 @@ fn a_stop_ends_the_first_try_or_the_kept_one() {
     }
 }
 
-/// A try a ported step refuses is lost and counted, the best of the others kept; only when every
-/// one is lost is the run refused, with the first one's error. Dirt's pictures being plain only, a
-/// dirt cell beside another terrain finds no transition shape (RMG-QUIRK-3): whether one comes to lie
-/// there hangs on the layout, in every try or in some.
-#[test]
-fn a_refused_try_is_lost_and_all_refused_end_the_run() {
+/// A pack whose maps a step may refuse. Dirt's pictures being plain only, a dirt cell beside another
+/// terrain finds no transition shape (RMG-QUIRK-3): whether one comes to lie there hangs on the
+/// layout.
+pub(super) fn plain_dirt() -> (Ruleset, RmgRuleset) {
     let rmg = one_template(&[
         with_town(zone_row(1, "human_start", 10, 1, "111111111", "00000001")),
-        zone_row(2, "computer_start", 10, 2, "111111111", "10000001"),
+        with_town(zone_row(
+            2,
+            "computer_start",
+            10,
+            2,
+            "111111111",
+            "10000001",
+        )),
     ])
     .replace(
         "[[0, 0, 2], [0, 1, 1], [8, 0, 1], [9, 0, 1], [10, 0, 1], [11, 0, 1], [12, 0, 1], \
          [13, 0, 1], [16, 0, 1], [24, 0, 1]]",
         "[[0, 0, 2], [0, 1, 1]]",
     );
-    let packs = lone("lone:on", &rmg);
+    lone("lone:on", &rmg)
+}
+
+/// A try a ported step refuses is lost and counted, the best of the others kept; only when every
+/// one is lost is the run refused, with the first one's error.
+#[test]
+fn a_refused_try_is_lost_and_all_refused_end_the_run() {
+    let packs = plain_dirt();
     let mut base = settings(&choices(MapSize::Small, 1, 1));
     base.water = Water::Normal;
     let mut objectives = default_preset().objectives(MapSize::Small, false);
@@ -838,34 +883,36 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
         // work.
         prop_oneof![0u64..=20_000, 300_000u64..=2_000_000],
         1u8..5,
+        1u8..4,
     );
-    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..8).prop_map(Some)];
-    (good, spoiled, 0..AIMS).prop_map(
-        |((template, weights, bounds, sea, sea_chance, gate_room, work, tries), spoiled, k)| {
-            let mut o = Objectives {
-                template,
-                weights: core::array::from_fn(|k| weights[k]),
-                bounds: core::array::from_fn(|k| bounds[k]),
-                sea_chance,
-                sea,
-                gate_room,
-                work,
-                tries,
-            };
-            match spoiled {
-                None => {}
-                Some(0) => o.weights = [0; AIMS],
-                Some(1) => o.weights[k] = MAX_WEIGHT + 1,
-                Some(2) => o.bounds[k] = Some(10_001),
-                Some(3) => o.sea[k % 2] = 10_001,
-                Some(4) => o.work = MAX_WORK + 1,
-                Some(5) => o.sea_chance = 10_001,
-                Some(6) => o.gate_room = MAX_GATE_ROOM + 1,
-                Some(_) => o.tries = (k as u8 % 2) * (MAX_TRIES + 1),
-            }
-            o
-        },
-    )
+    let spoiled = prop_oneof![7 => Just(None), 1 => (0usize..9).prop_map(Some)];
+    (good, spoiled, 0..AIMS).prop_map(|(good, spoiled, k)| {
+        let (template, weights, bounds, sea, sea_chance, gate_room, work, tries, attempts) = good;
+        let mut o = Objectives {
+            template,
+            weights: core::array::from_fn(|k| weights[k]),
+            bounds: core::array::from_fn(|k| bounds[k]),
+            sea_chance,
+            sea,
+            gate_room,
+            work,
+            tries,
+            attempts,
+        };
+        match spoiled {
+            None => {}
+            Some(0) => o.weights = [0; AIMS],
+            Some(1) => o.weights[k] = MAX_WEIGHT + 1,
+            Some(2) => o.bounds[k] = Some(10_001),
+            Some(3) => o.sea[k % 2] = 10_001,
+            Some(4) => o.work = MAX_WORK + 1,
+            Some(5) => o.sea_chance = 10_001,
+            Some(6) => o.gate_room = MAX_GATE_ROOM + 1,
+            Some(7) => o.attempts = (k as u8 % 2) * (MAX_ATTEMPTS + 1),
+            Some(_) => o.tries = (k as u8 % 2) * (MAX_TRIES + 1),
+        }
+        o
+    })
 }
 
 proptest! {
@@ -912,6 +959,11 @@ proptest! {
         let (again, trace) = traced_on(packs, &s, seed, None, water);
         prop_assert_eq!(&again, &map);
         if let Ok(map) = map {
+            let finished = map.finished.unwrap();
+            prop_assert!(finished.attempt < objectives.attempts);
+            let made = trace.earlier.len();
+            prop_assert_eq!(made, finished.thrown.len());
+            let trace = trace.attempt(finished.attempt);
             let report = map.report.unwrap();
             prop_assert!(report.number < objectives.tries && report.lost < objectives.tries);
             let measured = trace.tries[usize::from(report.number)].layout.clone();

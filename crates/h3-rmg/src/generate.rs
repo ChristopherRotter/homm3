@@ -27,6 +27,7 @@ use h3_content::{
 };
 use h3_kernel::rng::CrtRand;
 
+use crate::attempts::{FinishedReport, attempts};
 use crate::cells::Cells;
 use crate::choose::ChooseInput;
 use crate::generators::{GeneratorInput, GeneratorSpell, ObjectGenerators, generator_spells};
@@ -55,7 +56,6 @@ use crate::template::{Fit, KeptTemplate, PositionError, kept_templates, position
 use crate::terrain::{TerrainFault, TerrainInput, paint};
 use crate::towns::{Placed, TownCounts, TownInput, counted, towns};
 use crate::treasures::{PileInput, TreasureInput, Treasured, treasures};
-use crate::tries::best_of_tries;
 
 /// The generator's version (ADR-0029 point 7): bumped whenever the same rmg part, profile,
 /// settings and seed can give another map (2: E14 T7e, `strict-fixed`'s maps: an RoE map's
@@ -134,6 +134,9 @@ pub trait Trace {
     /// level, no other zone's.
     #[cfg(feature = "lab")]
     fn lay_out(&mut self, _input: crate::LabInput<'_>, _zones: &mut [ZoneGenerator]) {}
+    /// The objective generator's attempt `number` (from 0) begins, a whole run whose tries and steps
+    /// follow (RMG-AIM-029). The original's generator has no attempts.
+    fn attempt_begins(&mut self, _number: u8) {}
     /// The objective generator's try `number` (from 0) begins with its `layout`, a placement per
     /// zone (ADR-0032 point 3): the draws and the ends of steps 1 to 6 up to the next try or
     /// [`Trace::try_kept`] are its own. `probe` draws any layout's map without the run noticing.
@@ -176,8 +179,8 @@ pub trait Trace {
     fn plan_obstacles(&mut self, _plan: &mut crate::ObstaclePlan<'_>) {}
     /// The step after whose end the run stops with [`GenerateError::Stopped`]: none in play (every
     /// step runs); a test stops where its check ends (the corpus tests' time, E14 T6c's inbox).
-    /// The objective generator stops in its first try for a step before 6, and for step 6 once a
-    /// try is kept.
+    /// The objective generator stops in its first attempt: in its first try for a step before 6, and
+    /// for step 6 once a try is kept.
     fn stop_after(&self) -> Option<u8> {
         None
     }
@@ -288,6 +291,12 @@ pub enum GenerateError {
         /// The colour, 0 red.
         colour: u8,
     },
+    /// So many of the players asked for have no main town on any map the objective generator made
+    /// ([`crate::Refusal::NoStart`]).
+    NoStart {
+        /// How many, on the first.
+        players: u8,
+    },
     /// The trace stopped the run after `step`'s end ([`Trace::stop_after`]; tests only).
     Stopped {
         /// The last step that ended.
@@ -340,6 +349,9 @@ impl fmt::Display for GenerateError {
             Self::Roads(fault) => write!(f, "step 14, the roads: {fault:?}"),
             Self::Rivers(fault) => write!(f, "step 15, the rivers: {fault:?}"),
             Self::Teams { colour } => write!(f, "the teams: no team with room for colour {colour}"),
+            Self::NoStart { players } => {
+                write!(f, "no start for {players} of the players on any map made")
+            }
             Self::Stopped { step } => write!(f, "stopped by the trace after step {step}"),
         }
     }
@@ -355,6 +367,9 @@ pub struct GeneratedMap {
     /// What the objective generator says of the layout it kept (ADR-0032 point 9); none by the
     /// original's.
     pub report: Option<LayoutReport>,
+    /// What it says of the finished map and of the attempts it took (RMG-AIM-029); none by the
+    /// original's, whose maps are taken as they come.
+    pub finished: Option<FinishedReport>,
     /// The seed.
     pub seed: u32,
     /// The drawn template as kept.
@@ -458,6 +473,9 @@ impl<'t, T: Trace> Stream<'t, T> {
 
 /// What the steps read besides the stream and what the steps before them left.
 pub(crate) struct Frame<'a> {
+    core: &'a Ruleset,
+    /// The template's name.
+    name: &'a str,
     part: &'a RmgRuleset,
     tables: &'a GeneratorTables,
     quirks: Quirks,
@@ -682,7 +700,8 @@ impl Frame<'_> {
 ///
 /// The objective generator ([`Generator::Objective`], ADR-0032) makes its tries of steps 2 to 6, step
 /// 2 with its borders repaired and with islands step 3 with their coasts, and goes on from the best;
-/// step 15 leaves out a river it cannot finish.
+/// step 15 leaves out a river it cannot finish. A finished map its gates refuse is made again
+/// ([`crate::FinishedReport`]).
 ///
 /// # Errors
 ///
@@ -693,7 +712,8 @@ impl Frame<'_> {
 /// object faults, step 7's junction faults, step 8's object faults, step 9's zone without an
 /// empty cell before any had one (RMG-QUIRK-5) and its object faults, step 10's object faults,
 /// step 11's terrain painter's faults, step 13's object faults, step 14's faults, step 15's
-/// faults and object faults, the teams' draw's colour without room (RMG-QUIRK-3).
+/// faults and object faults, the teams' draw's colour without room (RMG-QUIRK-3); by the objective
+/// generator a player without a start on every map made.
 // rule: RMG-SET-005, RMG-SET-006, RMG-SET-007, RMG-SET-010, RMG-TPL-007
 pub fn generate<T: Trace>(
     core: &Ruleset,
@@ -742,7 +762,6 @@ pub fn generate<T: Trace>(
     if kept.is_empty() {
         return Err(GenerateError::NoTemplate);
     }
-    let mut banned_heroes = tables.banned_heroes(run.format);
     // `rand()` is at most 0x7FFF; the kept indices are of the part's table. The draw is made for a
     // template asked for too, so the later draws do not depend on who chose it.
     let drawn = kept[stream.draw(SITE_TEMPLATE) as usize % kept.len()];
@@ -788,6 +807,8 @@ pub fn generate<T: Trace>(
         roe_guard_walk: quirks.is_enabled(RMG_ROE_GUARD_WALK),
     };
     let frame = Frame {
+        core,
+        name: &source.name,
         part,
         tables,
         quirks,
@@ -799,17 +820,35 @@ pub fn generate<T: Trace>(
         guards,
     };
     // Steps 1 to 6, by either generator; from here on both run the same steps on what they left.
-    let (laid, report) = match &run.generator {
+    match &run.generator {
         Generator::Original => {
             let zones = lay_out(&mut stream, &frame.layout_input(&template))?;
             let laid = frame.to_step_6(&mut stream, template, zones, cells, None)?;
-            (laid, None)
+            finish(stream, &frame, laid, None)
         }
-        Generator::Objective(objectives) => {
-            let kept = best_of_tries(&mut stream, &frame, objectives, &template, &cells)?;
-            (kept.laid, Some(kept.report))
-        }
-    };
+        Generator::Objective(objectives) => attempts(stream, &frame, objectives, &template, &cells),
+    }
+}
+
+/// Steps 7 to 15 and the teams' draw on what steps 1 to 6 left in `laid`, both generators': an
+/// objective map with the `report` of its layout.
+pub(crate) fn finish<T: Trace>(
+    mut stream: Stream<'_, T>,
+    frame: &Frame<'_>,
+    laid: Laid,
+    report: Option<LayoutReport>,
+) -> Result<GeneratedMap, GenerateError> {
+    let Frame {
+        core,
+        part,
+        tables,
+        quirks,
+        guards,
+        ..
+    } = *frame;
+    let (run, positions) = (*frame.run, *frame.positions);
+    let levels = 1 + i32::from(run.two_levels);
+    let mut banned_heroes = tables.banned_heroes(run.format);
     stream.stop(6)?;
     let Laid {
         template,
@@ -927,7 +966,7 @@ pub fn generate<T: Trace>(
             .plan_obstacles(&mut crate::ObstaclePlan::new(&mut cells, objects.placed()));
         let cosmetic = quirks.is_enabled(RMG_COSMETIC);
         let painted = if levels > 1 {
-            underground(&mut stream, &pictures, cosmetic, &zones, &mut cells)
+            underground(&mut stream, frame.pictures, cosmetic, &zones, &mut cells)
         } else {
             Ok(())
         };
@@ -1037,9 +1076,10 @@ pub fn generate<T: Trace>(
             teams(&mut stream, &run, &colours).map(|teams| GeneratedMap {
                 settings: run,
                 report,
-                seed,
+                finished: None,
+                seed: frame.seed,
                 template,
-                template_name: source.name.clone(),
+                template_name: frame.name.into(),
                 positions,
                 banned_heroes,
                 cells,

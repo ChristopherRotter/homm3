@@ -470,7 +470,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
         line(&map, "objectives"),
         format!(
             "--weight teleports=4,size=2,sea=3 --bound size=10000,spread=0 --sea 3000,3000 \
-             --gate-room 0 --work 1000 --tries 2 --template {index}"
+             --gate-room 0 --work 1000 --tries 2 --attempts 1 --template {index}"
         )
     );
     assert_eq!(again(&map, &dir), map);
@@ -520,7 +520,7 @@ fn values_by_hand_and_a_named_template_are_taken() {
     let o = asked.resolve(&options, &part, &settings).unwrap();
     assert_eq!(
         objective::options_line(&o),
-        "objectives: --weight teleports=3,size=5 --sea 7:1,2 --gate-room 7 --work 1000 --tries 2\n"
+        "objectives: --weight teleports=3,size=5 --sea 7:1,2 --gate-room 7 --work 1000 --tries 2 --attempts 3\n"
     );
     // A template by its index, `#` before it or not, one of two of a name, and one whose name has
     // a line break in the table.
@@ -600,6 +600,11 @@ fn bad_objective_arguments_are_refused_with_a_message() {
             "the generation: settings: the gates' room 401: at most 400 cells",
         ),
         ("--work", "x", "--work: `x` is not a number in range"),
+        (
+            "--attempts",
+            "9",
+            "the generation: settings: 9 attempts: 1 to 8",
+        ),
         ("--tries", "256", "--tries: `256` is not a number in range"),
         (
             "--tries",

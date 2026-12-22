@@ -8,12 +8,13 @@
 //! [[preset]]
 //! key = "sod:default"                     # pack:name, the pack's own
 //! tries = 1                               # whole layouts measured after step 6, 1 to 16
+//! attempts = 4                            # whole maps made at most until one passes the gates, 1 to 8
 //! # Level 0's share of water, in ten-thousandths: with normal water that of the maps that are meant
 //! # to have a sea, by a chance in ten-thousandths, the others meant dry; with islands.
 //! sea = { chance = 6000, normal = 4500, islands = 5000 }
 //! gate_room = 60                          # cells a gate's two zones share, 0 (none) to 400
 //!
-//! [preset.work]                           # the whole run's site pairs, on one level and on two
+//! [preset.work]                           # the attempt's site pairs, on one level and on two
 //! small = [1_500_000, 2_500_000]
 //! medium = [6_000_000, 8_000_000]
 //! large = [13_000_000, 35_000_000]
@@ -59,6 +60,7 @@ struct PresetFile {
 struct PresetDto {
     key: String,
     tries: u8,
+    attempts: u8,
     sea: SeaDto,
     gate_room: u16,
     work: WorkDto,
@@ -123,6 +125,7 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
             p.work.extra_large,
         ],
         tries: p.tries,
+        attempts: p.attempts,
     };
     let sizes = [
         MapSize::Small,

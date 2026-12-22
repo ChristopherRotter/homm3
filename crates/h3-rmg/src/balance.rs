@@ -163,8 +163,7 @@ pub struct Travels {
 fn starts(map: &GeneratedMap, pace: &Pace) -> Vec<Start> {
     let colours = &map.colours;
     let start = |colour: usize| {
-        let plays = colours.human[colour] || colours.computer[colour];
-        let [x, y, z] = colours.main_towns[colour].filter(|_| plays)?;
+        let [x, y, z] = colours.start(colour)?;
         let cell = map.cells.index(x, y, z)?;
         let town = map.cells.objects_of(cell).first();
         let town = town.and_then(|&o| map.objects.placed().get(o as usize));
@@ -436,4 +435,4 @@ const WOOD: u32 = 0;
 const ORE: u32 = 2;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

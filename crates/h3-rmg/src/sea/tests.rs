@@ -18,6 +18,7 @@ fn objectives(sea_chance: u16) -> Objectives {
         gate_room: 0,
         work: 0,
         tries: 1,
+        attempts: 1,
     }
 }
 
