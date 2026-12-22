@@ -2072,3 +2072,10 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `network/tests/chat.rs` (the wheel), `multiplayer/tests.rs` (the late answer, the name kept);
   `h3-client`'s `network/setup/tests/late.rs` (the screens over `h3_protocol::setup`'s core, random
   presses), `network/name.rs`; `h3-map-client`'s `setup/tests.rs` (what is open, the pace's joining).
+- **Checks:** CI's `clients.yml` by hand on 75af957 (run 51119636033: fmt, clippy, every test, the
+  coverage 100 %): passed. `h3shell.py drawn --group network,multiplayer`: 13 recipes, 217 shots drawn,
+  all exact, none not as recorded. `begin.online.window.sh` (the list, release) whole: both seats'
+  records the server's, the refused Begin's box, no window over the loading screen on its stills, "Ann"
+  and "Bob" in the two players' `settings.toml`.
+- **Left:** the hand kit's shots `net-17` to `net-19` for the transfer's window; a guest's share of its
+  first view (`MCL-STUB-54`: the server's word); the hourglass and the wheel by the user's hand.
