@@ -2934,10 +2934,11 @@ seven days, their difficulties 1, 3, 2) by `master` dfd2e55 (`POLICY_VERSION` 32
 - the lane HANDOFF named `ADV-STUB-23`, lifted by E09's Dig, as open; T39's entry here ended in a
   placeholder.
 
-**The independent reviews** (fresh agents, by reading, two with probes): T38 to T44, each task once,
-T39 twice. T42: 71 285 queries on 20 000 random maps, the former search against the new one, 0
+**The independent reviews** (fresh agents, by reading, two with probes): T38 to T44 and T46, each
+once, T39 twice. T42: 71 285 queries on 20 000 random maps, the former search against the new one, 0
 differences; two test gaps (water an object blocks, a free boarding), closed with a hidden column. T43: nits
-alone. T39's second: a must-fix in the policy, not the engine: beside a monster on a hidden tile the
+alone, on the integration branch since #1767 merged before them (a town event's Stables give their
+points once, a dead arm of an oracle gone, three comments). T46: the rule right, its gaps closed. T39's second: a must-fix in the policy, not the engine: beside a monster on a hidden tile the
 walk's `FlyTo` flew past its stop, and the next command was refused. Fixed (T39's entry, "After the
 second review"): the walk takes a path only if the engine's may be stopped on that very tile, and the
 fair variant names no hidden one; both of the review's cases are played to the walk's end.
@@ -2945,8 +2946,14 @@ fair variant names no hidden one; both of the review's cases are played to the w
 **The user's answers** (2026-12-22): `FlyTo` as built (decision 91, ADV-Q78); `TWN-STUB-32` built here
 as T46 (92, ADV-Q79); one combined pull request for T39, T40, T44, T42, T46 and T45 (93).
 
-@@T46: this audit's reading of it: the seat (none, every player's), the listing, the price from the
-state, the refusals, the view, no index, GAM-MAN-004's source and tests, the golden, the stub gone@@
+**T46 against the criteria:** the rule reads no seat's mark, being every player's as the original's
+dialog is every human's; it is tested for a computer's and a human's seat where the two could differ,
+at an ally's specialist (`an_ally_s_specialist_met_is_never_named_not_by_a_computer_that_takes_from_it_either`).
+The hero is the trusted actor's, the target is compared with the specialty's, the price is the core's,
+and each check precedes the first write. The listing is held to what the command accepts, over every
+slot and target. The payment and the slot are told to the actor alone, and no index is in it.
+GAM-MAN-004 has its reading, VCMI, the wiki and its tests; its golden is `specialist-upgrades-s1`;
+`TWN-STUB-32` is gone from the registry and the code, so no stub names E12.
 
 **The close:** increment 4 to `E12-archive.md` (decisions 81 to 93, T36 to T46), the epic done, the
 queue's task list emptied (its entries as queued: `QUEUE-ARCHIVE.md`), the HANDOFF rewritten; ADR-0016,
