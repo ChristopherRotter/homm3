@@ -6673,6 +6673,7 @@ impl Loop {
     /// design-m7 §7.81: a town's Castle Gate, `hero_relocate` 0x41D930); its path from the old tile
     /// gone, shown or kept (its destination [`Loop::destinations`]'s). Nothing for a hero not on
     /// the map.
+    // stub: MCL-STUB-212 (the old path's arrows gone where no visitor is chosen at the close)
     fn sent(&mut self, id: u8, at: Pos) {
         let Some(index) = self.standing_hero(id) else {
             return;
