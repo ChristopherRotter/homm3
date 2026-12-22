@@ -634,7 +634,7 @@ Commits b5cb582, 284fc7f, f7b4a1f (after the review).
 ## M3 — What only a run on GitHub can show
 
 `package.yml`'s part is green (M1 T5, "On GitHub"), the pinned BuildKit with buildx's `docker-container` driver
-among it. Of `release.yml` nothing has run:
+among it. Of `release.yml` the dry run has run (below); 1 and 2 are shown by it, 3 to 5 are open:
 
 1. `plan`: `gh` with the workflow's own token (commit statuses, pull requests, the environment with `actions:
    read`; the environments' API is closed to the sandbox).
@@ -651,6 +651,22 @@ among it. Of `release.yml` nothing has run:
 run release.yml --ref master -f version=0.1.0`); the artifact `release` is what would be published. `publish` itself
 only in a throwaway public repository with its own environment `release`, or as the first release, which ends in a
 draft.
+
+## M3 T4 — The dry run
+
+2026-12-22, run 51030264395 of `release.yml` on `master` (be586d2, the merge of #1771), version 0.1.0, `publish` off,
+started for the user on their word: all 18 jobs green at the first try in 20 minutes, `publish` and `image-version`
+skipped, no release, no tag.
+
+- **`plan`** reads what it should with the workflow's own token (CI's verified fingerprint of the commit among it) and
+  warns of four things a release would stop at (the fifth, SRV-Q43's licence, stops the archives' build): no date in `CHANGELOG.md`, `SECURITY.md` without the releases that
+  get fixes, Q2 and CLT-Q190 open, no environment `release`.
+- **`collect`** found every artifact under its name: the source, the server for three targets, the client for two, the
+  compose example, `versions.json`, the page's text; 150 MB as the artifact `release`, kept 30 days.
+- The packages merged with protocol v152 ran on real machines with it: `try-archive` on Linux x86_64, aarch64 and
+  Windows, `try-image` on both architectures, `try-client` on Linux and Windows, the golden replays on aarch64 and
+  Windows. musl.libc.org answered this time; the second address was not needed.
+- Not looked at: the files themselves (GitHub's artifacts cannot be downloaded from the sandbox).
 
 ## M3 — The user's steps, and what each protects
 

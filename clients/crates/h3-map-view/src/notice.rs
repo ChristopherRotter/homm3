@@ -59,7 +59,8 @@ pub enum Notice {
     Market,
     /// An Altar of Sacrifice (GAM-DEC-012).
     Altar,
-    /// A Hill Fort (GAM-DEC-013).
+    /// A Hill Fort (GAM-DEC-013): since E24 M6 T6e play hosts its window in its place
+    /// (`Question::window`, `crate::hill_fort`), the notice a fallback where it does not lay out.
     HillFort,
     /// A map Tavern (GAM-DEC-010): since E24 M6 T6c2a play hosts its dialog in its place
     /// (`Question::window`, `h3_ui::tavern`), the notice a fallback where it does not open.
