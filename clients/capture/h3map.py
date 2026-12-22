@@ -2520,8 +2520,8 @@ def run_frames(rest):
             TIMELINES.mkdir(exist_ok=True)
             shutil.copy(here / "live.toml", TIMELINES / f"{e['id']}-live.toml")
         # The frame check (T2; the walks since T3b): every kept screen against the viewer's at
-        # its time.
-        if not check:
+        # its time; none for a sequence the viewer does not draw (E24 M6 T9: `drawn = false`).
+        if not check or not e.get("drawn", True):
             continue
         try:
             checked, said, frames, differ = frame_check(e, here)

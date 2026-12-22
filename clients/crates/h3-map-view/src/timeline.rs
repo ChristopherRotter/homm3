@@ -8743,7 +8743,7 @@ impl Loop {
     /// The hero screen's dismissal at its close at `t` (E24 M6 T3c1b, design-m6 §6.11; recorded
     /// since E24 M6 T9, §6.59: `dismiss`), `after` the screen's moves with the dismissed hero:
     /// `hero_screen_show` 0x4E19AA, the window manager's result 0x81, calls `hero_leave_game`
-    /// 0x4D9EC0 with 1, 0 (the hero off its tile, its slot out of the kingdom's list drawn again
+    /// 0x4D9EC0 with 1, 0 (the selected hero lifted first, the hero off its tile, its slot out of the kingdom's list drawn again
     /// at once, the player's selected hero −1 when it was the one; the lists here as the engine's
     /// view has them after, [`Loop::relist`]), then from the adventure map `hero_loss_effect`
     /// with 0 ([`Loop::lose`]: `killfade.82M`, the view's middle dissolved into the view without
@@ -8753,6 +8753,15 @@ impl Loop {
     /// runs over the view as it is.
     fn dismissed(&mut self, t: u32, after: Arc<TownAfter>) {
         let index = after.dismissed.and_then(|id| self.standing_hero(id));
+        // The selected hero lifted and the view centred on it unless it is already
+        // (`mobilize_hero` 0x4D9FD9 with 0, 0, 1), so the picture dissolved shows it drawn once
+        // more at half strength (pass 9; recorded); its path no longer shown (`path_cancel`
+        // 0x4D9FE7 with 0, 0, 0: its destination kept).
+        if self.hero.is_some() && !self.lifted {
+            self.lift(t, true);
+        }
+        self.keep_path();
+        self.path.clear();
         self.relist(&after, &[]);
         self.draw_lists();
         // The status bar empty until the dissolve's end (recorded, `dismiss`), not MCL-Q22's: the

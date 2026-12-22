@@ -1657,6 +1657,9 @@ fn the_dismissed_hero_dissolves_off_the_map_then_the_close_updates_the_map() {
     assert_eq!(l.left, [1]);
     assert_eq!((l.index, l.kingdom.selected), (Some(0), Selected::Hero(0)));
     assert_eq!(l.kingdom.heroes, [row(5)]);
+    // A lifted, its path no longer shown, kept for its next choice (`path_cancel` 0x419300).
+    assert!(l.lifted && l.path.is_empty());
+    assert_eq!(l.chosen.heroes[0].as_ref().unwrap().path.len(), 1);
     // A hero the map does not hold: nothing leaves, the dissolve runs over the view as it is.
     let after = TownAfter {
         heroes: vec![
@@ -1699,11 +1702,13 @@ fn a_dismissed_hero_s_hint_leaves_with_it() {
         ..TownAfter::default()
     };
     let end = 20 + rules(Bugs::Fixed).finds.dissolve_ms * DISSOLVE_STEPS + 1;
+    // The view centred on the hero before it goes: its tile the view's middle (9, 8), the other
+    // hero's three columns right of it.
     for (bugs, point, told) in [
         (Bugs::Fixed, PARK, true),
-        (Bugs::Fixed, on(4, 3), false),
-        (Bugs::Fixed, on(7, 3), true),
-        (Bugs::Original, on(7, 3), false),
+        (Bugs::Fixed, on(9, 8), false),
+        (Bugs::Fixed, on(12, 8), true),
+        (Bugs::Original, on(12, 8), false),
     ] {
         let mut l = Loop::start(rules(bugs), &town_start()).unwrap();
         l.run(1, &[Action::Pointer(on(4, 3))]).unwrap();
@@ -1726,7 +1731,9 @@ fn a_dismissed_hero_s_hint_leaves_with_it() {
         for t in 2..=end {
             l.run(t, &[]).unwrap();
             if let Some(dissolving) = &l.dissolving {
+                // The hero lifted in the picture dissolved, gone from the one below it.
                 assert_eq!(dissolving.before.hint, Hint::Empty, "{t}");
+                assert!(dissolving.before.lifted.is_some() && l.drawn().lifted.is_none());
             }
         }
         assert!(l.dissolving.is_none());
