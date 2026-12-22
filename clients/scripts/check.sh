@@ -18,6 +18,11 @@ for arg in "$@"; do
     esac
 done
 
+# The tests read no settings, keys or saves of whoever runs them (E22 M4,
+# `h3_battle_client::folder`): the player's folder is the build output's.
+H3_PLAYER_DIR=${H3_PLAYER_DIR:-$PWD/target/player}
+export H3_PLAYER_DIR
+
 step() { echo "== $*"; }
 
 # Runs a command quietly: its last lines when it passes, all of its output when it fails.

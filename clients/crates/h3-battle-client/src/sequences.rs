@@ -419,7 +419,6 @@ impl Options {
     /// Parses `[<id>] [--speed <0-2>] [--packs <dir>] [--install <dir>] [--out <dir>]
     /// [--frames <dir>]`.
     pub fn parse(args: &[String]) -> Result<Self, String> {
-        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         let env = std::env::var_os("H3_INSTALL").map(PathBuf::from);
         let (mut only, mut speed, mut packs, mut install, mut out) = (None, 0, None, None, None);
         let mut frames = None;
@@ -453,11 +452,9 @@ impl Options {
         Ok(Self {
             only,
             speed: Speed::new(speed),
-            packs: packs.unwrap_or_else(|| manifest.join("../../../packs")),
-            install: install
-                .or(env)
-                .unwrap_or_else(|| manifest.join("../../../original-data/install")),
-            out: out.unwrap_or_else(|| manifest.join("../../out/sequences")),
+            packs: packs.unwrap_or_else(assets::packs_dir),
+            install: install.or(env).unwrap_or_else(crate::install::default_dir),
+            out: out.unwrap_or_else(|| assets::clients_dir().join("out/sequences")),
             frames,
         })
     }

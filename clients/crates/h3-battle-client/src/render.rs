@@ -50,7 +50,6 @@ impl Options {
     }
 
     fn parse_with(args: &[String], env: Option<PathBuf>) -> Result<Self, String> {
-        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         let (mut input, mut seed, mut packs, mut install, mut out, mut list) =
             (None, 1, None, None, None, false);
         let (mut at, mut speed, mut frames) = (None, 0, None);
@@ -105,10 +104,8 @@ impl Options {
         let options = Self {
             input: input.ok_or("render: which scenario or record?")?,
             seed,
-            packs: packs.unwrap_or_else(|| manifest.join("../../../packs")),
-            install: install
-                .or(env)
-                .unwrap_or_else(|| manifest.join("../../../original-data/install")),
+            packs: packs.unwrap_or_else(assets::packs_dir),
+            install: install.or(env).unwrap_or_else(crate::install::default_dir),
             out,
             list,
             at,
@@ -144,9 +141,7 @@ impl Options {
             } else {
                 format!("{stem}{at}.png")
             };
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../out/render")
-                .join(name)
+            assets::clients_dir().join("out/render").join(name)
         })
     }
 }
@@ -810,7 +805,7 @@ mod tests {
     fn options_are_parsed() {
         let o = Options::parse_with(&args(&["a/duel.toml"]), None).unwrap();
         assert_eq!((o.seed, o.list), (1, false));
-        assert!(o.install.ends_with("original-data/install"));
+        assert_eq!(o.install, crate::install::default_dir());
         assert!(o.packs.ends_with("packs"));
         assert!(o.png().ends_with("out/render/duel-s1.png"));
         let o = Options::parse_with(

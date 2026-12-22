@@ -742,6 +742,13 @@ The server (`h3-server`, the I/O shell around `h3-protocol`'s sans-I/O session c
 
 Maps, archives, and saves are attacker-controlled input. `h3-formats` parsers: no `unsafe`, strict bounds checking, length limits, graceful errors, to be fuzzed (`05-testing.md`: not set up yet). Anything that becomes domain state passes the same validation as if commands had built it (e.g., a map cannot start with negative resources or overlapping stacks beyond the limits).
 
+## The player's client on their machine (E22 M4)
+
+- **`accounts.txt`** logs in as the player: on Unix it is written owner-read-write, the player's
+  folder is made for the owner alone. It is in no package, log or message.
+- **The original's installation** is read, never written: no file is created there even with it as
+  the working directory.
+
 ## Security regression policy
 
 - Every known exploit class gets a quirks-ledger entry (`exploit-fix`) and a named regression test that attempts the exploit and asserts rejection.

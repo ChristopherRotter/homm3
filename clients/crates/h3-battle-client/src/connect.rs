@@ -23,6 +23,7 @@ use rustls::RootCertStore;
 
 use crate::account::{self, Account};
 use crate::assets;
+use crate::folder;
 use crate::net::{self, Connection, Incoming};
 
 #[cfg(test)]
@@ -77,7 +78,6 @@ impl Options {
     /// [--token <t>] [--name <display>] [--pins <file>] [--packs <dir>] [--out <file>]
     /// [--drop <n>] [--login <login> [--register <display>] [--accounts <file>]]`.
     pub fn parse(args: &[String]) -> Result<Self, String> {
-        let clients = assets::clients_dir();
         let (mut address, mut game, mut seat, mut token) = (None, None, None, None);
         let mut create = None;
         let (mut login, mut register, mut accounts) = (None, None, None);
@@ -133,15 +133,15 @@ impl Options {
             seat: seat.ok_or("connect: needs --seat")?,
             token,
             name: name.unwrap_or_else(|| "player".to_owned()),
-            pins: pins.unwrap_or_else(|| PathBuf::from("pins.txt")),
-            packs: packs.unwrap_or_else(|| clients.join("../packs")),
+            pins: pins.map_or_else(|| folder::file(folder::PINS), Ok)?,
+            packs: packs.unwrap_or_else(assets::packs_dir),
             out,
             drop,
             account: match (login, register, accounts) {
                 (Some(login), register, accounts) => Some(Account {
                     login,
                     register,
-                    accounts: accounts.unwrap_or_else(|| PathBuf::from(account::ACCOUNTS)),
+                    accounts: accounts.map_or_else(|| folder::file(folder::ACCOUNTS), Ok)?,
                 }),
                 (None, None, None) => None,
                 (None, ..) => return Err("connect: --register and --accounts need --login".into()),

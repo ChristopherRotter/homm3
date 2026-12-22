@@ -33,7 +33,7 @@ search the parent directories).
   `cargo-deny`, `cargo-llvm-cov` and the LLVM tools.
 - **The real-asset gate:** `cargo run --release -p h3-battle-client -- gate [--install <dir>] [--out <dir>]`
   (from `clients/`) opens the four LODs of the installation copy (default: `$H3_INSTALL`, then the
-  repository's `original-data/install`) as the client starts, their tables alone (CLT-Q2; E27 M2
+  repository's `original-data/install`, then the installation the player's program finds) as the client starts, their tables alone (CLT-Q2; E27 M2
   T3b: `h3_battle_client::lods`, a batch's entries read by their ranges), reads every entry by its
   range and decodes every PCX, PAL, DEF and MSK (it fails if one does not), prints the entries by
   extension and the times (the start's among them), and writes every entry with its verdict to
@@ -94,7 +94,7 @@ search the parent directories).
   since E27 M4 T1a (`h3_view::shell::scores`: both tables, `CampHigh.txt`'s defaults, the
   creatures stepping); since T1b Reset asks its question and its OK resets both tables, the
   window's scores file read at the start over the defaults and written at that OK (`--scores
-  <file>`, else `scores.toml` in the working directory; never the installation's `HiScore.dat`).
+  <file>`, else the player's `scores.toml`; never the installation's `HiScore.dat`).
   Since E27's "Begin calls play" (2026-12-01) the window plays a game begun from the scenario
   screen: at the loading screen's black the map client's play takes the window and the sound
   (`h3_map_client::play::play`), and its end is the shell's (its quit key the main menu); since
@@ -172,10 +172,10 @@ search the parent directories).
   level), the battle's the original's hotkeys by
   what is open over the battle (nothing, the spell book, a message box, an aim, the result
   window: each takes its own and the window's that work whatever is open, so Esc is the book's
-  close, the box's Cancel, the aim's give-up and the result window's OK there); the user's `keys.toml` (`--keys`, else in the working directory)
+  close, the box's Cancel, the aim's give-up and the result window's OK there); the user's `keys.toml` (`--keys`, else the player's, "The player's program" below)
   overrides them in its `[battle]` table (its format: the usage). The panel's Options (or O) opens
   the combat options dialog on a human's turn (E17 M6 T4a, design §12.12); its settings come from
-  the user's `settings.toml` (`--settings`, else in the working directory; its `[battle]` table of
+  the user's `settings.toml` (`--settings`, else the player's; its `[battle]` table of
   the original's registry values, *provisional*), else a first run's, and are written back there
   (whole, through a sibling file, the file's other tables kept: the shell's system options'
   `[system]`, E27 M5 T2b1; the graphics options' `[graphics]`, E27 M5 T7: `animated_map_under_dialogs`,
@@ -209,7 +209,8 @@ search the parent directories).
   Linux, the X11 headers (`.github/workflows/clients.yml` lists them; ALSA's and Pulse's for the
   sound). A Windows build cross-compiles (`rustup target add x86_64-pc-windows-gnu`, `mingw-w64`,
   `cargo build --release -p h3-battle-client --target x86_64-pc-windows-gnu`); copied anywhere inside a
-  checkout's `clients/`, it finds the tables, layouts and packs from its own place.
+  checkout's `clients/`, it finds the tables, layouts and packs from its own place (the next
+  section).
 - **The frame check** (E17 M2 T4b-1, design §7.9): `python3 capture/h3drive.py frames` (from
   `clients/`, in a sandbox with the harness) keeps every distinct battlefield the original shows
   in each recorded sequence, draws the viewer's frame at the same times (`h3-view sequences
@@ -267,8 +268,8 @@ search the parent directories).
   `h3_map_view::keys` (*provisional*): F2 the music, F3 the effects, Ctrl+F5 pause, Ctrl+F6 the
   next frame while paused, Ctrl+F7 restart, Ctrl+F8 vsync, F9 the cursor's kind, F11
   fullscreen, Esc quit (the battle window's own too, E24 M3 T1b; with Ctrl since E17 M6 T4b2a,
-  the user, 2026-11-04). A user's `keys.toml` (`--keys`, else in the working
-  directory) overrides them command by command in its `[map]` table (its format: the usage). `--check <s>` reads every frame back (Xvfb in the sandbox) and plays
+  the user, 2026-11-04). A user's `keys.toml` (`--keys`, else the
+  player's) overrides them command by command in its `[map]` table (its format: the usage). `--check <s>` reads every frame back (Xvfb in the sandbox) and plays
   every action headless to check each change shown, `--measure <s>` times them; both take the
   map's input.
 
@@ -502,6 +503,43 @@ is read from its memory (M2 T3, `capture/h3mem.py`), so the recorded sequences
 animations' timing millisecond by millisecond against timelines of numbers. The runbook, its
 common uses and its traps: [`capture/README.md`](capture/README.md). Captures stay in the sandbox
 or `clients/out/` and are never committed (ADR-0009).
+
+## The player's program and its folders
+
+E22 M4. `h3-client` is what a player starts; the viewers `h3-view` and `h3-map-view` are tools for
+building it, though the rules below hold for all three.
+
+**The program's own files** (asset tables, layouts, texts, packs) are found by
+`h3_battle_client::assets::clients_dir`, never by a path compiled in: the folder
+`$H3_CLIENTS_DIR` names (tests, a try with other files); else, going up from the program and then
+from the working directory, the first folder with `data/clients/` (a package) or with the
+checkout's `clients/`. The packs lie beside it, in `packs/`. `h3-client check` reads them all and
+says whether they are whole; it needs no installation.
+
+**The player's folder** (E28 M1 T1; `h3_battle_client::folder`) holds what is the player's and
+outlives the program: `settings.toml`, `keys.toml`, `scores.toml`, `accounts.txt`, `pins.txt`,
+`games/`, `install.txt`. SDL names it (`h3_sdl::user_folder`, without a window too):
+`%APPDATA%\homm3` on Windows, `$XDG_DATA_HOME/homm3` or `~/.local/share/homm3` on Linux.
+
+- **A file in the working directory wins**, for each name by itself: if `./settings.toml` exists it
+  is read *and written*, and the folder's is neither; if it does not, the folder's is read and
+  written, and nothing is ever made in the working directory. `./games` wins only when a save of
+  the client's is in it (a `games` folder is a common thing to have). In a folder of the original's
+  installation nothing wins: nothing is ever written there. An option (`--settings`, `--games`)
+  goes before both.
+- `accounts.txt` is a secret: on Unix it and the folder are the owner's alone (0600, 0700).
+- `$H3_PLAYER_DIR` names another folder: the gates and the capture harness set it, so that they
+  never read the settings of whoever runs them. A replay (`h3-client shell --steps`, a script)
+  reads neither the settings nor the saves of the folder.
+
+**The installation** (`h3_battle_client::install`), only ever read: `--install`, else
+`$H3_INSTALL`, else in a checkout its staged copy (`original-data/install`), else the one
+remembered (`install.txt`), else the usual places (GOG's registry entry, the original installer's,
+GOG's and the old default folders; on Linux the same folders in Wine's and Lutris' drives). The first start asks for it in the terminal when there is none and
+remembers the answer; `h3-client install <folder>` says it at any time, `h3-client install` tells
+the one in use and why. It is an installation when `Heroes3.exe` is there and the four LOD archives
+read; one named by the option or the variable that is none is an error, never passed over. The
+viewers take the same one but do not ask.
 
 ## Asset policy
 
