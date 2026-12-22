@@ -70,7 +70,7 @@ pub const PANELS: u8 = 3;
 /// the first colour nobody holds and the other slots keep theirs.
 pub const ADVANCED: u8 = 2;
 
-/// The largest key the list is sorted by ([`SetupLook::sort`]).
+/// The largest key the list is sorted by ([`SetupLook::key`]).
 pub const SORT_KEYS: u8 = 5;
 
 /// The sizes the list may show alone, 0 every one ([`SetupLook::size`]; the original's items 137
@@ -272,7 +272,7 @@ pub struct SetupSlot {
 pub struct SetupLook {
     /// The key it is sorted by (`h3-view`'s `scenario::sort_by`): 0 the name, 1 the size, 2 the
     /// format, 3 the players, 4 the victory, 5 the loss.
-    pub sort: u8,
+    pub key: u8,
     /// Whether it is sorted descending.
     pub descending: bool,
     /// The one size shown, 0 for every one: one of [`FILTER_SIZES`].
@@ -285,7 +285,7 @@ impl Default for SetupLook {
     /// The list as built: by format, every size, from its first row.
     fn default() -> Self {
         Self {
-            sort: 2,
+            key: 2,
             descending: false,
             size: 0,
             top: 0,
