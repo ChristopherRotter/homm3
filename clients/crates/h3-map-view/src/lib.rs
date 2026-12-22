@@ -54,6 +54,7 @@
 
 extern crate alloc;
 
+pub mod altar;
 pub mod army;
 pub mod art;
 pub mod asks;

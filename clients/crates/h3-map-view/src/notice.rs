@@ -57,7 +57,8 @@ pub enum Notice {
     /// screen is), a window of no screen alone (the engine opens none): a fallback, kept for M7's
     /// town screen's hosting (`MCL-STUB-7`).
     Market,
-    /// An Altar of Sacrifice (GAM-DEC-012).
+    /// An Altar of Sacrifice (GAM-DEC-012): since E24 M6 T6f play hosts its window in its place
+    /// (`Question::window`, `crate::altar`), the notice a fallback where it does not open.
     Altar,
     /// A Hill Fort (GAM-DEC-013).
     HillFort,

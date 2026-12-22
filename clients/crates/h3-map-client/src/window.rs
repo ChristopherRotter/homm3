@@ -77,6 +77,8 @@ use h3_ui::book::Memory as BookMemory;
 use h3_ui::clock::Clock;
 use h3_ui::keys::Window as Own;
 
+use crate::altar;
+use crate::altar_play;
 use crate::army_play;
 use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
@@ -1114,6 +1116,8 @@ enum HostedWindow {
     Tavern(u16),
     /// A Trading Post's market window (`crate::market_play`), with its visitor (E24 M6 T6d1).
     Market(u16),
+    /// The Altar of Sacrifice's window (`crate::altar_play`), with its visitor (E24 M6 T6f).
+    Altar(u16),
 }
 
 impl HostedWindow {
@@ -1126,6 +1130,7 @@ impl HostedWindow {
             Self::University(_) => "University",
             Self::Tavern(_) => "tavern",
             Self::Market(_) => "market",
+            Self::Altar(_) => "Altar",
         }
     }
 
@@ -1138,7 +1143,8 @@ impl HostedWindow {
             | Self::Meeting(hero)
             | Self::University(hero)
             | Self::Tavern(hero)
-            | Self::Market(hero) => hero,
+            | Self::Market(hero)
+            | Self::Altar(hero) => hero,
         }
     }
 }
@@ -4049,6 +4055,12 @@ pub(crate) fn window(
                 {
                     market.hero.map(HostedWindow::Market)
                 }
+                // The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.45), with its visitor.
+                Some((_, Decision::Altar { altar }))
+                    if matches!(s.decision(), Some(Decision::Altar { .. })) =>
+                {
+                    Some(HostedWindow::Altar(altar.hero))
+                }
                 _ => None,
             };
             let army_hero = window.map(HostedWindow::hero);
@@ -4165,6 +4177,21 @@ pub(crate) fn window(
                                 bugs: options.bugs,
                             };
                             market_play::Hosted::open(&mut *s, fixed)
+                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                        }
+                        // The Altar of Sacrifice's window (E24 M6 T6f).
+                        HostedWindow::Altar(_) => {
+                            let laying = altar::Laying {
+                                layout: &layout,
+                                archives: &archives,
+                                tables: battle_tables,
+                                art: &tables.map,
+                                catalogue: &tables.texts,
+                                manifest,
+                                player,
+                                bugs: options.bugs,
+                            };
+                            altar_play::Hosted::open(&mut *s, laying, sod)
                                 .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                         }
                         // A map Tavern's dialog (E24 M6 T6c2a), its clip from the installation's
@@ -4338,6 +4365,10 @@ pub(crate) fn window(
                     Some(HostedWindow::Market(_)) => {
                         !matches!(s.decision(), Some(Decision::Market { .. }))
                     }
+                    // The Altar's Done (E24 M6 T6f: `AltarAnswer::Leave`).
+                    Some(HostedWindow::Altar(_)) => {
+                        !matches!(s.decision(), Some(Decision::Altar { .. }))
+                    }
                     _ => false,
                 };
             // Shown as a notice (E24 M5 T8, F3, R3-1): asked where the visit's find is told.
@@ -4361,7 +4392,7 @@ pub(crate) fn window(
                 Some(answer) => s.answer(host_ms(win), answer)?,
                 None => Some("no answer of the decision takes the button".to_owned()),
             };
-            let (mut shown, levels) = match refused {
+            let (mut shown, mut levels) = match refused {
                 Some(why) => {
                     lines.push(format!("{t} ms: the answer {:?} refused: {why}", key.pick));
                     let levels = start.finds.get(key.find).map(|f| f.levels.clone());
@@ -4426,6 +4457,10 @@ pub(crate) fn window(
                     (shown, levels)
                 }
             };
+            // The Altar's level-ups (E24 M6 T6f): shown over its window, none again on the map.
+            if answered && matches!(window, Some(HostedWindow::Altar(_))) {
+                levels = Vec::new();
+            }
             // The army dialog's moves (E24 M6 T1c2; since E24 M6 T4b4 the meeting's, its visitor's):
             // its hero's army as the seat's view holds it after the close, every slot (the
             // record's moves are no visit's events).

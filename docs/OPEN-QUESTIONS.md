@@ -1061,6 +1061,67 @@ built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
 
+#### MCL-Q235 — The Altar's most button gives the whole army after every creature's (E24 M6 T6f, a reading and a recording)
+
+On the Altar's creatures' screen the bar's most is asked only when a slot is selected
+(`altar_select_creature_slot` 0x564FE0: the stack's count, less one when every other slot is empty
+or given whole), and `altar_all_creatures` 0x564CF0 only sets the bar to its last tick. With the
+first slot selected before the button that gives every creature but one, the bar keeps the whole
+stack as its most: Max (or the bar's right arrow) then gives the last creature too (recorded up to
+the total: `all-selected`), and Sacrifice takes it: the hero stands on the map with no army. The
+engine keeps a creature (GAM-DEC-012: `AltarError::LastCreature`) and refuses the sacrifice.
+Built: the original's in the comparisons (`Bugs::Original`); in play (`Bugs::Fixed`) the bar is
+given the slot's own most again after the button, so the window never offers what the engine
+refuses. Options: (a) as built; (b) the original's in play too, the sacrifice refused with a
+word; (c) the engine lets the last creature go as the original (a hero without an army: many
+readers). **Recommended (a)**: a slip that leaves a broken hero, and nothing is lost by the
+client's bar. Blocks nothing.
+
+#### MCL-Q236 — The Altar's button for every artifact asks the backpack alone (E24 M6 T6f, a reading and a recording)
+
+`altar_show_artifacts` 0x562A20 enables the button that lays every artifact on the altar when the
+backpack holds one or `hero_worn_count` 0x4D9070 is above 0, but asks that count with 1, whose case
+counts nothing: a hero that wears artifacts and carries none finds the button disabled (recorded:
+`worn-only`), though the click would lay its worn ones. Both buttons are tested only as the
+screen shows: they stay disabled once something is put into the backpack, and enabled once it is
+empty. Built as the original's in every profile (`h3_map_view::altar::Open::show`). Options: (a)
+as built; (b) enabled with anything the altar takes, tested after each move, the original's behind
+`--bugs original` for the comparisons. **Recommended (b)**: the count was meant to count, and the
+player lays each by hand anyway. Blocks nothing.
+
+#### MCL-Q237 — Escape does nothing at the Altar (E24 M6 T6f, a reading and a recording)
+
+The Altar's Done has Enter for its only hotkey (`altar_dialog_create` 0x55FDD0) and its dialog
+takes no Escape (recorded: `escape`), where the market's, the University's and the hero screen's
+windows close on either. Built as the original's in every profile. Options: (a) as built; (b)
+Escape as Done in play. **Recommended (b)**: Done gives everything back, so nothing is lost, and
+every other window of a visit closes on it. Blocks nothing.
+
+#### MCL-Q238 — What was moved in the Altar's window reaches the engine after Done (E24 M6 T6f, a choice)
+
+At the original's Altar the hero's own artifacts move as in its screen: one taken from the backpack
+may be worn, one worn put away, the backpack turned, and all of it stays after Done (recorded:
+`done-moved`). The engine's Altar is a decision that names what is sacrificed by its place and
+refuses `Manage` while it is open. Built: the window keeps the hero's artifacts itself
+(`h3_map_view::altar::stage::Stage`), a sacrifice names the engine's own places, and after Done's
+`AltarAnswer::Leave` the client sends the fewest `Manage::Artifact` moves that make the engine's
+hero the window's. Nothing the Altar computes depends on what is worn (the Learning is the
+skill's and the speciality's), so the experience agrees; only a window closed by the turn's time
+or a dropped connection loses the moves (never an artifact). Options: (a) as built; (b) the engine
+takes `Manage::Artifact` of the visiting hero while its Altar is open (the adventure lane's,
+as at an army dialog). **Recommended (a)** until a timed game shows the loss matters. Blocks
+nothing.
+
+#### MCL-Q239 — The held artifact's picture stays on the cursor at the creatures' screen (E24 M6 T6f, a recording)
+
+The Altar's button to the creatures' screen (`altar_to_creatures` 0x564910) gives an artifact held
+on the cursor back to the hero but never sets the cursor again (`mouse_set_cursor`): the artifact's
+picture stays under the mouse on the creatures' screen, and back on the artifacts', until an
+artifact is next moved or the window closes, though nothing is held (recorded: `screens-held`).
+Built: the original's in the comparisons (`Bugs::Original`); in play (`Bugs::Fixed`) the arrow at
+once. Options: (a) as built; (b) the original's in play too. **Recommended (a)**: a leftover
+picture that says something untrue. Blocks nothing.
+
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

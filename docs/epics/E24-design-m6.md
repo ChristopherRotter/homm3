@@ -3623,3 +3623,171 @@ engine change, no question (MCL-Q229 not needed), no stub.
 - **Left:** M7's T6e (the town's Marketplace, Artifact Merchants and Freelancer's Guild hosted on
   the town screen: `sub2/QUEUE.md`'s inbox), a purchase's combination question (`MCL-STUB-111`),
   the turn's time's close.
+
+## 6.43 The Altar of Sacrifice's window: the frame and the artifacts' screen (M6 T6f, read 2026-12-21)
+
+The largest window of T6 (the user's order: read, drawn, recorded, in play in one piece, in three
+parts: this section, §6.44 the creatures, §6.45 the sacrifices with their level-ups and play).
+E08 T127a2 had read its rules (GAM-DEC-012, HER-ALT); read whole here: every function from
+0x55FC30 to 0x5654C0 (`docs/exe/map.toml`: 22 new entries, 13 more told in full), the visit's case
+`visit_altar_case` 0x4A8541 and the hints' group (`altar_help_texts` 0x6A6638: Help.txt 568 to
+587). **The engine agrees with every rule the window shows**: the view's `Decision::Altar`
+(`AltarWindow`: the hero, whether it sacrifices artifacts and creatures, each artifact's experience
+by its place, each stack's per creature, the experience lacking for the next level) and the hero
+model's `gained_experience` (Learning over an amount) give every fact. No engine change.
+
+- **The window** (`altar_dialog_create` 0x55FDD0, 600 × 593 with a shadow): built at (100, 2), then
+  **centred by the visit** (`dialog_place` with −1, −1: (100, 3)); one dialog, **both screens'
+  items built at once** and one's hidden while the other shows (0x200/6 with 6: neither drawn nor
+  taking the mouse). The items in the executable's order (`h3_map_view::altar::layout`): the
+  artifacts' screen's (100 to 196), the creatures' (197 to 251), then the common ones: GENRLTXT 476
+  (24, 414), 104 × 50 and the experience lacking (44, 468); 477 (24, 492), 104 × 42 and the total
+  (41, 536), 66 × 16 `smalfont.fnt`; **Sacrifice `AltSacr.def` (269, 520), 64 × 32; Done
+  `iOkay.def` (515, 520), 64 × 30 with Enter alone**; the status line (8, 567), 584 × 18. The
+  backgrounds in the viewing player's colours.
+- **Which screen first:** the artifacts' when the hero's class's faction sacrifices them (the
+  record's alignment: good and neutral), else the creatures' (evil and neutral); each screen's
+  button to the other is enabled by the other's flag (a neutral hero's both).
+- **The artifacts' screen** (`altar_artifacts_create` 0x560380, `altar_show_artifacts` 0x562A20):
+  `AltrArt2.pcx` since SoD, `AltarArt.pcx` before (18 positions); the hero's **19 worn positions**
+  `artifact.def` 44 × 44 at 0x641228's places, each over a layer of the same place; the backpack's
+  first **five** (43, 352), 44 apart, with `hsbtns3.def` (20, 352) and `hsbtns5.def` (264, 352),
+  22 × 46; the altar's **22 places** at (314, 50), five a row (four rows 70 apart, two at (395,
+  330)), 54 apart, each with its experience below (48 × 16 at (x − 2, y + 47)); **the artifact on
+  the cursor in its own place** (279, 440) with its experience (269, 492), 66 × 16; `AltEmBk.def`
+  (146, 520), `AltFill.def` (392, 520), `AltSacC.def` (515, 421), 64 × 32; GENRLTXT 478 (317, 23)
+  and 479 (159, 415), colour 7.
+- **A left press moves at the press** (the items' +0x34, no sample). *A worn position*
+  (`altar_worn_click` 0x5632A0): with nothing held, **the Spell Book opens the book**
+  (`spell_book_dialog` with the kind 2), **the Catapult tells GENRLTXT 483** in an OK box, another
+  goes onto the cursor; with one held, the position takes it when `hero_can_replace_artifact` says
+  so (its own artifact onto the cursor in turn), else nothing. *A backpack's place*
+  (`altar_backpack_click` 0x5636C0): its artifact onto the cursor, the rest moved up; with one held
+  it goes in **at the place pressed** (past the end: the end), or its refusal in an OK box, still
+  held (**GENRLTXT 153** with the backpack full, **154** for a war machine). *An altar's place*
+  (`altar_place_click` 0x563A80): exchanged with the cursor. The artifact held is the cursor
+  (`mouse_set_cursor` with 4) and **the positions that take it are lit** (`artifact.def` frame 144
+  over what they show).
+- **The buttons** (at the release over them): the arrows turn **the hero's own backpack** (the last
+  first, the first last), enabled above five; the backpack onto the altar's free places in order;
+  **every artifact: the worn positions 0 to 15, then the backpack**, until the 22 are full (the
+  Catapult 16, the book 17 **and SoD's fifth misc position 18 left**, as A-47's reading; the war
+  machines go, worth 0); the creatures' screen.
+- **The two buttons' enabling is the backpack's alone** (0x562C26: `hero_worn_count` 0x4D9070 asked
+  with 1 counts nothing): a hero that wears artifacts and carries none cannot lay them all at once
+  (recorded: `worn-only`; **MCL-Q236**). Tested only as the screen shows, never after a move.
+- **The total** (`altar_update` 0x562500): what the altar's places and the cursor hold, each with
+  the hero's Learning already in it, with a comma every three digits; **Sacrifice enabled while it
+  is above 0** (a Ballista alone: disabled); the experience lacking for the next level.
+- **Leaving gives back:** Done and the creatures' button put every artifact taken back: the worn
+  ones where they were taken off when the hero takes them there, else another position that takes
+  them, else the backpack's end; a carried one the backpack's end (`altar_done` 0x564A80,
+  `altar_to_creatures` 0x564910). **What was moved elsewhere stays**:
+  Titan's Gladius taken from the backpack and worn is worn after Done, the backpack stays turned
+  (recorded: `done-moved`). **The creatures' button leaves the cursor as it is**: an artifact held
+  is given back but its picture stays under the mouse until one is next moved (recorded:
+  `screens-held`; MCL-Q239: the arrow in the client's profile). The client's window holds the hero's artifacts itself
+  (`altar::stage::Stage`) and sends the moves after the leave (§6.45).
+- **Keys:** Enter Done's; **Escape nothing** (recorded: `escape`; MCL-Q237). None else.
+- **The hover** (`altar_dialog_hint` 0x5653F0, the items' own type 4): on entering another item its
+  hint, the window drawn whole; off every item the line kept; a disabled button passes the mouse to
+  what is under it. A worn artifact's, a carried one's and an altar's place's its name, an empty
+  position's ArtSlots.txt's, an empty altar's place's and the cursor's Help.txt 582, an
+  experience's 583; the buttons' 568, 570, 571, 572, Sacrifice's **584** here (585 on the
+  creatures' screen); the arrows none.
+- **The right button** (while nothing is held on the cursor): an artifact's box (`artifact_box`
+  0x4D9A00, the book's and the Catapult's too); the buttons' helps (the disabled ones' too; the
+  arrows' 586, 587); any other item its hint in a box if it has one (`dialog_right_click`
+  0x5FF790: the cursor's place, an experience under an artifact); an empty place, an empty
+  position and the background nothing.
+- **Built** (*provisional* where the agent chose): `h3_map_view::altar` (`layout`, `of`, `open`,
+  `Open`, `Answer`, `Opening`) and `altar::stage`; the layout's `[altar]`; the keys `map.altar.*`
+  and the family `artifact-slot` (ArtSlots.txt); the viewer's `h3-map-view altar` and what shows
+  over it (`h3_map_client::altar::Laying`); the harness's `h3map.py altar` (`h3altar.py`) with the
+  runbook's "The Altar of Sacrifice". The Spell Book's press opens nothing in play
+  (**MCL-STUB-115**; its book is recorded by the hero screen, §6.27).
+- **Sounds:** `button.wav` at each button's down (`button_press` 0x4568B8), the OK boxes' their
+  own; none for a press on a picture, at the opening or the close.
+
+## 6.44 The Altar of Sacrifice's creatures' screen (M6 T6f, read 2026-12-21)
+
+Read whole with §6.43 (`altar_creatures_create` 0x5610F0, `altar_slot_row_create` 0x561F70,
+`altar_show_creatures` 0x563150, `altar_slot_show` 0x562DA0, `altar_select_creature_slot` 0x564FE0,
+the bar's `altar_slider_moved` 0x565380, the three buttons).
+
+- **The items** (197 to 251, over the same dialog): `AltarMon.pcx`; GENRLTXT 273 with the hero's
+  name (28, 21), 256 × 18; the slot selected's label (29, 56), 256 × 42 `medfont.fnt`; 480 (317,
+  21), 481 (318, 56); the **seven slots on both sides** (3 × 2 from (45, 109) and (334, 109), 83 and
+  98 apart, the seventh at (128, 305) and (417, 305)): the text below (66 × 16), the portrait
+  `twcrport.def` 58 × 64 at the creature + 2, the selection its frame 1; the **large pictures**
+  (149, 421) and (395, 421) with their texts (145, 493), (391, 493); the **bar** (230, 479), 138 ×
+  16, not blue, no page, no keys; `IrcBtns.def` (146, 520), `AltArmy.def` (392, 520), `AltArt.def`
+  (515, 421), 54 × 32.
+- **Shown** (at the opening and by the button): every amount cleared, no slot selected, the bar and
+  the most button disabled (**the bar keeps its ticks and value**: its thumb stays where it was,
+  darkened; recorded: `screens`), every creature's button enabled above one creature in all.
+- **A left press on a slot** (either side, at the press): another slot is **selected** (its frame on
+  both sides, the label GENRLTXT 485 with the plural, the large pictures, the bar at its amount);
+  **the slot selected, or a large picture, opens the creature type's dialog** centred and modal
+  (`creature_type_dialog_create` 0x5F4210), the army's side while its stack is not whole on the
+  altar, the altar's while some is.
+- **The last stack's rule** (`altar_select_creature_slot` 0x5651DF, `altar_all_creatures`): the
+  bar's most is the stack's count, **less one when every other slot is empty or given whole**; the
+  army always keeps a creature. It is asked when a slot is selected, so a slot selected before the
+  others were given whole keeps its old most until it is selected again.
+- **Every creature** (from slot 6 down to 0, each whole but the last kept one), the bar at its last
+  tick. **With a slot selected before it, the bar keeps the most it had** (the whole stack), so the
+  most button, or the bar, **then gives the whole army**, and Sacrifice takes it: the hero stands
+  with no army (recorded up to the total: `all-selected`; the engine refuses the sacrifice,
+  `AltarError::LastCreature`: **MCL-Q235**; in the client's profile the bar is reset to the
+  slot's own most).
+- **The experience** of an amount (`altar_set_creature_amount` 0x564C00): trunc(L × f32(amount × 5
+  × (AI value / 40))), the Learning truncated a stack; GENRLTXT 123 with it, commas; the total
+  their sum, Sacrifice enabled above 0.
+- **The bar:** its arrows one, a press in the track the amount at the mouse, an arrow held; its
+  value the slot's amount at once, the total with it. The most button the bar's last tick.
+- **The hover:** a slot's pictures GENRLTXT 482 with the plural (an empty one's none), its text 581
+  on either side (an empty one's too), the large ones' 573 to 576, the bar 577 (**disabled too**: only the
+  buttons pass the mouse on), the buttons 578, 579, 580, Sacrifice 585.
+- **The right button:** any slot's creature type's dialog held (not only the one selected), by the
+  same sides' rule; a large picture's the same, **with no slot selected GENRLTXT 484 held**; the
+  buttons' helps, the counts', the large pictures' texts' and the bar's hints; an empty slot
+  nothing.
+- **Built:** `h3_map_view::altar::Open` (both screens one window), the bar `h3_ui::scrollbar`, the
+  creature type's dialog `h3_map_view::creature::open_type` in the visit's place, centred.
+- **Sounds:** as §6.43's; the bar's none.
+
+## 6.45 The Altar's sacrifices, their level-ups over the window, and play (M6 T6f, 2026-12-21)
+
+- **Sacrifice** (`altar_sacrifice` 0x5646A0, at the button's release): what the altar and the cursor
+  hold destroyed, or each slot lowered by its amount; **the window drawn with the places empty and
+  its old texts**; `hero_gain_experience` 0x4E33B0 with the total, **its level-ups over the window**
+  one after the other (`hero_level_up` 0x4DAA20's dialog, §5's, at its own place, each with
+  `nwherolv.82m`); then the total 0, the experience lacking written, the window drawn again: **it
+  stays open**. Recorded: without a level (`sacrifice`, `sacrifice-creatures`), with one
+  (`level-up`), with two and more (`level-up-two`, `level-up-creatures`), of the last stack but
+  one creature (`last`).
+- **The window closed:** Done gives everything back (§6.43) and leaves; the hero's new stats, army
+  and experience on the map's panels.
+- **The engine's** (GAM-DEC-012): `AltarAnswer::Artifacts { worn, backpack }` or `Creatures {
+  amounts }`; an experience that brings a level with two offers **closes the Altar's decision
+  until it is answered** (`LevelUpOpened`; `Answer::LevelUp`), then opens it again (`AltarOpened`);
+  a level with one offer or none is given at once (`LevelGained`) and the Altar stays. The window
+  shows both as the original's: each level's dialog in order, the engine asked at a two offers'
+  OK, the texts written once the last closed.
+- **What moved in the window** (§6.43: Titan's Gladius worn from the backpack stays worn): the
+  engine's Altar moves nothing and refuses `Manage` while it is open, so **the client sends the
+  moves after the leave** (`Manage::Artifact`, `altar::stage::Stage::moves`: the fewest that make
+  the engine's hero the window's); a sacrifice names the engine's own places whatever the window
+  shows (*provisional*; MCL-Q238: the turn's time expiring with the window open loses the moves,
+  never an artifact).
+- **Play** (`crate::altar_play::Hosted` over `crate::altar::Laying`, `HostedWindow::Altar`,
+  `paint::hosts_window`): the Altar's decision asked at the visit in place of its notice
+  (`Question::window`), hosted over the map until it closes; both screens' assets decoded before
+  its first frame; the artifact held the cursor (`dialogs::Dialog::artifact`), none under a held
+  box; the levels told by each answer's events (`town_play::levels::levels_of`) over the window
+  and **not again on the map** (the visit's find laid out again without them); then the leave, the
+  visitor's status and army as the engine's view holds them. `MCL-STUB-7` narrowed.
+- **Sounds:** the buttons' `button.wav`; a level-up's `nwherolv` as its dialog shows, at once with
+  each (`hero_level_up` 0x4DAA2B, the ledger's row built here too); the sacrifice itself plays
+  none (`exe.py sounds`: no site in 0x55FC30 to 0x5654C0 but the buttons').

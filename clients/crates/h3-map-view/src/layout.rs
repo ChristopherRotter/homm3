@@ -104,6 +104,9 @@ pub struct AdventureLayout {
     /// 0 and 1, since E24 M6 T6d2 screen 4, §6.38; shared with the town screen's Marketplace and
     /// Freelancer's Guild).
     pub market: h3_ui::market::MarketLayout,
+    /// The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.43: `altar_dialog_create`
+    /// 0x55FDD0).
+    pub altar: crate::altar::AltarLayout,
     /// The chat edit over the status bar (E24 M8 T5b2c4b, design-m8 §8.30: `chat_edit_create`
     /// 0x5541A0 at 0x401FEA, the adventure dialog's item 38): its box, font, colour and alignment;
     /// its picture the status bar's (`AdRollvr.pcx`). None: no edit drawn.
@@ -449,6 +452,30 @@ impl AdventureLayout {
             (k.status.as_str(), ".PCX"),
             (k.bar.def.as_str(), ".DEF"),
             (k.bar.track.as_str(), ".PCX"),
+        ]);
+        // The Altar of Sacrifice's window (E24 M6 T6f).
+        let a = &self.altar;
+        out.extend([
+            (a.artifacts_background.as_str(), ".PCX"),
+            (a.artifacts_background_before.as_str(), ".PCX"),
+            (a.creatures_background.as_str(), ".PCX"),
+            (a.artifacts.as_str(), ".DEF"),
+            (a.portraits.as_str(), ".DEF"),
+            (a.left.as_str(), ".DEF"),
+            (a.right.as_str(), ".DEF"),
+            (a.from_backpack.as_str(), ".DEF"),
+            (a.all.as_str(), ".DEF"),
+            (a.to_creatures.as_str(), ".DEF"),
+            (a.max.as_str(), ".DEF"),
+            (a.all_creatures.as_str(), ".DEF"),
+            (a.to_artifacts.as_str(), ".DEF"),
+            (a.sacrifice.as_str(), ".DEF"),
+            (a.done.as_str(), ".DEF"),
+            (a.label_font.as_str(), ".FNT"),
+            (a.font.as_str(), ".FNT"),
+            (a.font_palette.as_str(), ".PAL"),
+            (a.bar.def.as_str(), ".DEF"),
+            (a.bar.track.as_str(), ".PCX"),
         ]);
         // The message box's (E24 M4 T1a).
         let m = &self.message;

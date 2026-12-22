@@ -2697,6 +2697,169 @@ original = [{ at = "HELP:620" }]
 id = "map.market.sell-hint.exit"
 original = [{ at = "HELP:621" }]
 
+# The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.43 to §6.45; `altar_dialog_create`
+# 0x55FDD0): the labels of the experience lacking and of the total, the artifacts' screen's two
+# (478, 479), the creatures' screen's (the hero's creatures, 480, 481, the slot selected's 485),
+# an amount's experience (123), a slot's hint (482), the Catapult's refusal (483, an OK box), the
+# right press on the large pictures with no slot selected (484), the buttons' and items' hints and
+# right-click texts (Help.txt's records 568 to 587, `altar_help_texts` 0x6A6638; 569's hint, the
+# held artifact's place's, is written over as the window opens).
+[[key]]
+id = "map.altar.next-level"
+original = [{ at = "GENRLTXT:476" }]
+
+[[key]]
+id = "map.altar.total"
+original = [{ at = "GENRLTXT:477" }]
+
+[[key]]
+id = "map.altar.artifacts"
+original = [{ at = "GENRLTXT:478" }]
+
+[[key]]
+id = "map.altar.move-artifacts"
+original = [{ at = "GENRLTXT:479" }]
+
+[[key]]
+id = "map.altar.hero-creatures"
+args = { hero = "text" }
+original = [{ at = "GENRLTXT:273", printf = ["hero"] }]
+
+[[key]]
+id = "map.altar.title"
+original = [{ at = "GENRLTXT:480" }]
+
+[[key]]
+id = "map.altar.creatures"
+original = [{ at = "GENRLTXT:481" }]
+
+[[key]]
+id = "map.altar.selected"
+args = { creature = "text" }
+original = [{ at = "GENRLTXT:485", printf = ["creature"] }]
+
+[[key]]
+id = "map.altar.experience"
+args = { experience = "text" }
+original = [{ at = "GENRLTXT:123", printf = ["experience"] }]
+
+[[key]]
+id = "map.altar.select"
+args = { creature = "text" }
+original = [{ at = "GENRLTXT:482", printf = ["creature"] }]
+
+[[key]]
+id = "map.altar.kept"
+original = [{ at = "GENRLTXT:483" }]
+
+[[key]]
+id = "map.altar.selected-box"
+original = [{ at = "GENRLTXT:484" }]
+
+[[key]]
+id = "map.altar.hint.done"
+original = [{ at = "HELP:568" }]
+
+[[key]]
+id = "map.altar.hint.backpack"
+original = [{ at = "HELP:570" }]
+
+[[key]]
+id = "map.altar.hint.all"
+original = [{ at = "HELP:571" }]
+
+[[key]]
+id = "map.altar.hint.to-creatures"
+original = [{ at = "HELP:572" }]
+
+[[key]]
+id = "map.altar.hint.army-count"
+original = [{ at = "HELP:573" }]
+
+[[key]]
+id = "map.altar.hint.army"
+original = [{ at = "HELP:574" }]
+
+[[key]]
+id = "map.altar.hint.given-count"
+original = [{ at = "HELP:575" }]
+
+[[key]]
+id = "map.altar.hint.given"
+original = [{ at = "HELP:576" }]
+
+[[key]]
+id = "map.altar.hint.bar"
+original = [{ at = "HELP:577" }]
+
+[[key]]
+id = "map.altar.hint.max"
+original = [{ at = "HELP:578" }]
+
+[[key]]
+id = "map.altar.hint.all-creatures"
+original = [{ at = "HELP:579" }]
+
+[[key]]
+id = "map.altar.hint.to-artifacts"
+original = [{ at = "HELP:580" }]
+
+[[key]]
+id = "map.altar.hint.slot-count"
+original = [{ at = "HELP:581" }]
+
+[[key]]
+id = "map.altar.hint.place"
+original = [{ at = "HELP:582" }]
+
+[[key]]
+id = "map.altar.hint.place-value"
+original = [{ at = "HELP:583" }]
+
+[[key]]
+id = "map.altar.hint.sacrifice-artifacts"
+original = [{ at = "HELP:584" }]
+
+[[key]]
+id = "map.altar.hint.sacrifice-creatures"
+original = [{ at = "HELP:585" }]
+
+[[key]]
+id = "map.altar.help.done"
+original = [{ at = "HELP:568:1" }]
+
+[[key]]
+id = "map.altar.help.backpack"
+original = [{ at = "HELP:570:1" }]
+
+[[key]]
+id = "map.altar.help.all"
+original = [{ at = "HELP:571:1" }]
+
+[[key]]
+id = "map.altar.help.to-creatures"
+original = [{ at = "HELP:572:1" }]
+
+[[key]]
+id = "map.altar.help.max"
+original = [{ at = "HELP:578:1" }]
+
+[[key]]
+id = "map.altar.help.all-creatures"
+original = [{ at = "HELP:579:1" }]
+
+[[key]]
+id = "map.altar.help.to-artifacts"
+original = [{ at = "HELP:580:1" }]
+
+[[key]]
+id = "map.altar.help.sacrifice"
+original = [{ at = "HELP:584:1" }]
+
+[[key]]
+id = "map.altar.help.arrow"
+original = [{ at = "HELP:586:1" }]
+
 # The tavern dialog (E24 M6 T6c1b, design-m6 §6.34; `tavern_dialog` 0x5D7EC0 and its hint
 # `tavern_dialog_hint` 0x5D7920): the title and the heroes' label (JKTEXT's records the static
 # texts of kind 22 give items 1 and 3), the selected offer's description (GENRLTXT 216, the
@@ -4915,6 +5078,16 @@ first = 219
 count = 9
 column = 0
 optional = true
+
+# A worn position's name (ArtSlots.txt's 19 records in the original's order, `artifact_slot_names`
+# 0x660B64; E24 M6 T6f): an Altar of Sacrifice's empty position's hint, `artifact-slot.<p>`. Only
+# the map viewer lists it.
+[[family]]
+id = "artifact-slot"
+table = "ARTSLOTS"
+first = 0
+count = 19
+column = 0
 
 # A normal month's and a normal week's names (ARRAYTXT.TXT's records after its "gMonthNames" and
 # "gWeekNames" rows, as `arraytxt_load` 0x5B9CC0 copies them; E24 M4 T1a): the month's message,

@@ -19,7 +19,7 @@ use h3_formats::lod::LodArchive;
 use h3_formats::text::TextTable;
 use h3_map_view::asks::Traits;
 use h3_map_view::{
-    army, asks, book, casts, clock, creature, finds, garrison, hero, hover, levels, market,
+    altar, army, asks, book, casts, clock, creature, finds, garrison, hero, hover, levels, market,
     meeting, notice, panels, recruit, shipyard, split, status, tavern, town, turn, university,
 };
 use h3_ui::text::Catalogue;
@@ -45,7 +45,8 @@ use crate::files;
 /// and a secondary skill's descriptions (`hero-specialty-text.5`, `secondary-skill-text.7`, §6.8);
 /// since E24 M6 T3b2b2 a hero type's biography and an artifact's description (`hero-biography.5`,
 /// `artifact-text.7`, §6.9).
-pub const FAMILIES: [&str; 39] = [
+pub const FAMILIES: [&str; 40] = [
+    "artifact-slot",
     "hero",
     "town-name",
     "map-hint",
@@ -158,7 +159,7 @@ pub fn own_pack(catalogue: &Path) -> Result<Pack, String> {
 /// the casts' boxes', [`casts::KEYS`]; since E24 M6 T6a the Shipyard's dialog's and boxes',
 /// [`shipyard::KEYS`]; since E24 M6 T6b the University's dialog's, [`university::KEYS`]; since
 /// E24 M6 T6c1b the tavern dialog's, [`tavern::KEYS`]; since E24 M6 T6d1 the market window's,
-/// [`market::KEYS`]), each
+/// [`market::KEYS`]; since E24 M6 T6f the Altar of Sacrifice's, [`altar::KEYS`]), each
 /// one it must
 /// hold, and its families' ([`FAMILIES`]) over as many
 /// ids as `ids` gives each.
@@ -223,6 +224,7 @@ pub fn keys(text: &str, ids: &BTreeMap<String, usize>) -> Result<Keys, String> {
         .chain(university::KEYS)
         .chain(tavern::KEYS)
         .chain(market::KEYS)
+        .chain(altar::KEYS)
     {
         let key = all
             .keys
@@ -453,6 +455,7 @@ mod tests {
                 .chain(university::KEYS)
                 .chain(tavern::KEYS)
                 .chain(market::KEYS)
+                .chain(altar::KEYS)
                 .collect();
             // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids; T3b2b1
             // their descriptions.

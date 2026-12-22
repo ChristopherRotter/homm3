@@ -385,6 +385,27 @@ thieves = "TPTav02.def"
 cancel = "iCancel.def"
 clip = "Tavern.bik"
 
+[altar]
+artifacts_background = "AltrArt2.pcx"
+artifacts_background_before = "AltarArt.pcx"
+creatures_background = "AltarMon.pcx"
+artifacts = "artifact.def"
+portraits = "twcrport.def"
+left = "hsbtns3.def"
+right = "hsbtns5.def"
+from_backpack = "AltEmBk.def"
+all = "AltFill.def"
+to_creatures = "AltSacC.def"
+max = "IrcBtns.def"
+all_creatures = "AltArmy.def"
+to_artifacts = "AltArt.def"
+sacrifice = "AltSacr.def"
+done = "iOkay.def"
+label_font = "medfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+bar = { id = 248, at = [230, 479], size = [138, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
+
 [market]
 resources_background = "TPMrkReS.pcx"
 transfer_background = "TPMrkPtS.pcx"
@@ -503,6 +524,15 @@ fn loads_a_layout_and_places_its_tiles() {
             "AGEMUL.DEF",
             "AGEMUR.DEF",
             "AISHIELD.PCX",
+            "ALTARART.PCX",
+            "ALTARMON.PCX",
+            "ALTARMY.DEF",
+            "ALTART.DEF",
+            "ALTEMBK.DEF",
+            "ALTFILL.DEF",
+            "ALTRART2.PCX",
+            "ALTSACC.DEF",
+            "ALTSACR.DEF",
             "ARESBAR.PCX",
             // Since E24 M6 T6d3a the market's screen 2's.
             "ARTIFACT.DEF",
@@ -531,6 +561,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "IGPCRDIV.DEF",
             "IOK6432.DEF",
             "IOKAY.DEF",
+            "IRCBTNS.DEF",
             "ITGFLAGS.DEF",
             "ITPA.DEF",
             "ITPT.DEF",

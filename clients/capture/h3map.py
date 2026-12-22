@@ -191,6 +191,9 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       square masked when kept); closed: the hero's skills and the treasury after. `ok`,
       `CHANGED`, `new`; `--record` and `--drawn` as recruit's. <dir> defaults to
       clients/out/university.
+  h3map.py altar [--only <id>] [--out <dir>] [--record] [--drawn]
+      every recording of clients/map/altar/set.toml (or one; E24 M6 T6f, h3altar.py): the
+      Altar of Sacrifice's window in the original against ours (`h3-map-view altar`)
   h3map.py market [--only <id>] [--out <dir>] [--record] [--drawn]
       the map's Trading Post's window (E24 M6 T6d1) and Freelancer's Guild's (T6d2;
       clients/map/market/set.toml; the runbook's "The market"): each recording's situation
@@ -2675,6 +2678,10 @@ def run_drawn(rest):
         mk_failed, mk_broken = drawn_market(base / "market", record)
         failed += mk_failed
         broken += mk_broken
+        import h3altar  # E24 M6 T6f: the Altar of Sacrifice's window (h3altar.py)
+        al_failed, al_broken = h3altar.drawn_altar(base / "altar", record)
+        failed += al_failed
+        broken += al_broken
         tv_failed, tv_broken = drawn_tavern(base / "tavern", record)
         failed += tv_failed
         broken += tv_broken
@@ -8539,6 +8546,9 @@ def main(args):
         return run_university(args[1:])
     if args[:1] == ["market"]:
         return run_market(args[1:])
+    if args[:1] == ["altar"]:  # E24 M6 T6f (h3altar.py)
+        import h3altar
+        return h3altar.run_altar(args[1:])
     if args[:1] == ["tavern"]:
         return run_tavern(args[1:])
     if args[:1] == ["hero"]:

@@ -1,0 +1,8 @@
+# Ours of each Altar's window recorded (h3map.py altar --record): the original's
+# window's corner, its level-ups' facts (h3altar.altar_level_up, `-` none), then each
+# shot's digest of the pixels inside its boxes (the cursor's square at a kept pointer
+# masked) and of the lines both sides give (once closed the hero's alone), and the
+# pointer kept (`-`: parked) and the group and frame of a creature type's dialog's
+# creature (`-` none).
+# `<id> <x>,<y> <level>:<primary>:<left>,<right>[;...]|- <16 digits>@<x>,<y>|-@<g>,<f>|- ...`.
+level-up-creatures 100,3 - 3f97a1dfacf69249@-@-
