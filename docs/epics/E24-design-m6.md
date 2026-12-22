@@ -1424,7 +1424,7 @@ to 0x5AE7E9) with `viewing_player` 0x4CEA20, `dialog_send_to_items` 0x5FEDE0 and
   the necklace worn), and a gift that completes its set asks nothing and remembers nothing (the
   original asks, `combination_prompt_after_equip` from 0x5AF88D: observed once, the Angel Feather
   Arrows onto the third misc position by the bow and the bowstring); the engine refuses the
-  assembly and disassembly on an ally's hero. Not recorded. **MCL-Q214** (not built, a note): in a
+  assembly and disassembly on an ally's hero. Not recorded. **MCL-Q214** (answered (a), the user, 2026-12-22: gifts alone, the taking exploitable; not built): in a
   hot seat the original's test takes the viewer's team, so a team-mate's stacks and artifacts
   could be taken; the engine refuses every take from an ally (GAM-TEM-003), so ours treats every
   ally's hero as gifts-only.
@@ -4771,10 +4771,10 @@ answers it now. The `expect` lines (§6.52) end eighteen of the twenty-one (not 
 
 **Sounds:** none of its own.
 
-## 6.60 What the meeting's engine allows: a third hero, a hot seat's team-mate, resources sent (M6 T9, 2026-12-22)
+## 6.60 A third hero from the meeting; resources sent in a network game (M6 T9, 2026-12-22)
 
-The review list's items 10 and 25 and MCL-Q214, made the original's by the user's policy of 2026-12-22
-(18:40). `cross-lane` with his consent (the adventure lane's `h3-game`, the server lane's wire). The
+The review list's items 10 and 25, made the original's by the user's policy of 2026-12-22 (18:40; MCL-Q214,
+a team-mate's things taken in a hot seat, he answered (a) at 19:11: not built, exploitable). `cross-lane` with his consent (the adventure lane's `h3-game`, the server lane's wire). The
 network meeting is §6.61.
 
 **A hero the open decision does not hold** (item 10; it replaces §6.54's "A hero the open decision does

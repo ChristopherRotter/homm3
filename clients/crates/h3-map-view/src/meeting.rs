@@ -71,8 +71,7 @@
 //! *Not built:* the network game's trade (its arrows and button 302), the chat (the text 301 and
 //! the edit 300 over the status line: drawn as the line's picture), a campaign's refusal of the
 //! Grail (`swap_worn_click` 0x5AF7F0) and the Quest Log (`MCL-STUB-103`).
-//! *Provisional* (the agent's): a hot seat's team-mate's hero gifts-only as a computer ally's
-//! (MCL-Q214).
+//! *Deviation* (MCL-Q214 (a), the user): a hot seat's team-mate's hero gifts-only as every ally's.
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeSet;
@@ -1248,9 +1247,9 @@ impl Open {
     /// the moves onto a stack and the pick-ups and swaps (`swap_army_click` 0x5AF2B0,
     /// `swap_army_move` 0x5B0DA0, `swap_worn_click` 0x5AF590, `swap_backpack_click` 0x5AF990:
     /// the hero's owner the viewing player outside a hot seat and a network trade). An ally's hero
-    /// (T4b3b) takes gifts alone. *Provisional* (MCL-Q214): in a hot seat the original's test takes
-    /// the viewer's team, so a team-mate's stacks and artifacts could be taken; the engine refuses
-    /// every take from an ally (GAM-TEM-003), so ours treats every ally's hero as gifts-only.
+    /// (T4b3b) takes gifts alone. *Deviation* (MCL-Q214 (a), the user): in a hot seat the original's
+    /// test takes the viewer's team, so a team-mate's artifacts could be taken; every ally's hero
+    /// is gifts-only here (GAM-TEM-003).
     const fn own(&self, side: usize) -> bool {
         side == 0 || !self.meeting.ally
     }

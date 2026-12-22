@@ -749,8 +749,7 @@ None blocks anything; (a) is what is built and recommended.
   original's; (b) the text kept. Recommended (a).
 - **MCL-Q211**, the meeting's OK gives an artifact on the pointer to the visitor, whoever it came from:
   (a) the original's; (b) back to its own hero. Recommended (a).
-- **MCL-Q214**, a team-mate's hero met in a hot seat: (a) gifts alone, as with every ally; (b) taking
-  allowed, as in the original; (c) an option. Recommended (a).
+- **MCL-Q214**, a team-mate's hero met in a hot seat: answered (a) by the user, 2026-12-22: gifts alone.
 
 **Open stubs of M6 (`docs/stubs.toml`)**
 

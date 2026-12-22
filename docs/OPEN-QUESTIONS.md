@@ -1155,21 +1155,7 @@ Options: (a) as built, an ally's artifact (T4b3) given back to its own hero inst
 held artifact given back to the hero it was taken from. **Recommended (a)**: the original's
 outcome for the player's heroes, no exploit through the engine. Blocks nothing. Since T4b3b
 (design-m6 §6.19) nothing is taken from an ally's hero, so a held artifact is always one of the
-player's own and (a) and (b) agree but for a hot seat's team-mate (MCL-Q214).
-
-#### MCL-Q214 — A hot seat's team-mate's hero at a meeting: the original lets its things be taken (E24 M6 T4b3b, a reading)
-
-The meeting's owner tests (`swap_army_click` 0x5AF31F, `swap_army_move` 0x5B0E4F,
-`swap_worn_click` 0x5AF711 and 0x5AF8AC, `swap_backpack_click` 0x5AF9E6) take in a hot seat
-(`game_type` 3) the viewing player's **team** in place of the viewing player: there a human
-team-mate's stacks are selected and moved, swapped or split onto, and its artifacts picked up and
-swapped, as one's own. The engine refuses every take from an ally's hero (GAM-TEM-003,
-`AllyHero`), so play treats every ally's hero as a computer ally's: gifts alone (design-m6 §6.19;
-recorded against a computer ally only). Options: (a) as built, gifts alone for every ally (the
-engine's rule, one for all games); (b) the engine lets a hot seat's team-mates take from each
-other's heroes at a meeting (`cross-lane`, a rule the engine would need to know the game's kind
-for); (c) (b) behind an option. **Recommended (a)**: a hot seat's team-mates share one screen and
-can each give, and the engine knows no game kind. Blocks nothing.
+player's own and (a) and (b) agree (a hot seat's team-mate's too: MCL-Q214 (a), answered).
 
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
