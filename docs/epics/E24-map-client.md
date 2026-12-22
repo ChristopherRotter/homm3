@@ -727,9 +727,8 @@ questions, 14 stubs.
 9. **An artifact on the pointer** is the window's alone: the game gets one move, at the drop. A swapped
    artifact therefore stays, for the game, where the held one came from until it is dropped too, and
    a combination is asked before the move is made (§6.12 to §6.14).
-10. **Opened from a meeting, the army dialog or a garrison's exchange,** its list of heroes opens every
-    hero, but one the dialog does not hold is shown only, its controls off; the original takes its
-    moves too (§6.54).
+10. *(made the original's at T9, §6.60: opened from a meeting, the army dialog or a garrison's exchange,
+    its list of heroes takes every hero's moves)*
 
 **Spell book and casts**
 
@@ -754,10 +753,12 @@ questions, 14 stubs.
     back on the giver: the place stays dark, no message; by way of the backpack it goes. The original
     swaps it (§6.54).
 18. **An ally's backpack,** turned by its arrows, turns in the window alone and is as before at the next
-    meeting; the original reorders the ally's own (§6.54). His creatures' morale counts the Angelic
+    meeting; the original reorders the ally's own (§6.54; kept so by the user, 2026-12-22). His creatures' morale counts the Angelic
     Alliance only when the hero met wears it: we are told of no other of his heroes (§6.19).
-19. **In a network game** the meeting has no chat and none of the original's trade arrows and button,
-    and the other player sees nothing of it (§6.16; design-m8 §8.28).
+19. **In a network game** the meeting is open on both players' machines, as the original's: the arrow of
+    who acts, the button that hands the action over, both giving their own hero's things (T9, §6.61). Left:
+    the exchange screen's chat (`MCL-STUB-153`), and an artifact on the acting player's pointer still
+    shows at its place to the other.
 
 **Altar, Hill Fort, view of the world, combinations**
 
@@ -778,8 +779,7 @@ questions, 14 stubs.
 24. **The Tavern's film** comes from the installation's `Data\Video.vid`; without it its place stays
     empty, told in play's report alone. Back from the Thieves' Guild it goes on where it stood (§6.35,
     §6.36).
-25. **Markets:** a player given resources gets no message (the original sends one in a network game, not
-    read). With other packs' content: a creature the original does not know is left out of the
+25. **Markets:** *(a player sent resources is told by whom, as in the original, since T9: §6.60)*. With other packs' content: a creature the original does not know is left out of the
     Freelancer's Guild, a pair without a price trades nothing, a price of 0 shows "1/0" (§6.37 to
     §6.39).
 
@@ -822,8 +822,7 @@ None blocks anything; (a) is what is built and recommended.
   original's; (b) the text kept. Recommended (a).
 - **MCL-Q211**, the meeting's OK gives an artifact on the pointer to the visitor, whoever it came from:
   (a) the original's; (b) back to its own hero. Recommended (a).
-- **MCL-Q214**, a team-mate's hero met in a hot seat: (a) gifts alone, as with every ally; (b) taking
-  allowed, as in the original; (c) an option. Recommended (a).
+- **MCL-Q214**, a team-mate's hero met in a hot seat: answered (a) by the user, 2026-12-22: gifts alone.
 
 **Open stubs of M6 (`docs/stubs.toml`)**
 
@@ -832,8 +831,6 @@ None blocks anything; (a) is what is built and recommended.
 - **MCL-STUB-102:** a hero's biography written by the map's author is not shown (his type's, or his
   name); the engine's view lacks it.
 - **MCL-STUB-103:** the Quest Log button does nothing on the hero screen and at the meeting.
-- **MCL-STUB-106:** over a server no artifact can be moved on the hero screen or at a meeting, nor the
-  backpack turned (the sixth artifact on is not seen); the server needs a query (M8).
 - **MCL-STUB-108:** the map's spell book does not remember the page the battle's was left on.
 - **MCL-STUB-115:** the Spell Book pressed at the Altar opens nothing; the original opens the book.
 - **MCL-STUB-120:** the view of the world's minimap marks an unexplored mine or town by its entrance
@@ -851,6 +848,10 @@ None blocks anything; (a) is what is built and recommended.
   where only the ally's did; the engine tells an ally's lessons to him alone.
 - **MCL-STUB-137:** over a server every map is shown as a Shadow of Death map (its hero screen, the
   fifth misc place, the combinations' questions); the server is to tell the map's kind.
+- **MCL-STUB-151:** a box another player's message brings (resources sent, a player out of the game) waits
+  for the window that is open to close; the original shows it over the window at once.
+- **MCL-STUB-152:** a computer ally's requests for resources are not told; the engine makes none yet.
+- **MCL-STUB-153:** the exchange screen has no chat (Tab's line, the lines between the armies).
 
 The town's market screens (the Conflux's button to the Artifact Merchants, a town's Freelancer's Guild)
 are M7's T6e3's to host, and on M7's list. No `missing` row of M6's in `docs/exe/sounds.toml`.
@@ -1146,9 +1147,10 @@ Q147, Q152, Q167, Q168, Q171, Q172 and Q177 on 2026-12-22 (`QUESTIONS-ANSWERED.m
 13. **[LOOK] A screen left open as your own time runs out** (T9's R4-4; §8.33): it stays open, its
     commands refused, the expiry's box only at its close; the original closes it at once. M6's closure
     fixes it for every screen (`map-client/e24-m6-t8-host`). *Recommended:* the hand test after its merge.
-14. **Battle clocks as warnings** (T6b2, your choice; the original has none; §8.37): in the battle's log,
-    your own side's only, by the turn timer's schedule from 3 minutes, again after an increment
-    lifted it; one line of our words at the end.
+14. **Battle clocks as warnings** (T6b2; the original has none; §8.37, §8.55): since the second hand test no
+    limit unless the server sets one; then in the chat over the battlefield, your own side's only, by
+    the turn timer's schedule, again after an increment lifted it; one line of our words at the end.
+    A host's own choice of a limit: MCL-Q190.
 15. **A level-up's own 60 s** (T6b3; §8.38): warned of by the turn's words, seen once the dialog closed; at
     the end it closes with the server's choice and no box. The wait for another's level-up is built
     from a reading, its creature another each time (MCL-Q109 (a)). The setup has no place to set or
@@ -1211,8 +1213,8 @@ Q147, Q152, Q167, Q168, Q171, Q172 and Q177 on 2026-12-22 (`QUESTIONS-ANSWERED.m
     already over on the server is still played to you.
 30. **Auto Combat over a server** (T6c; §8.39): the surrender offer's time running out retreats; its question
     may come once more after a server's restart; off between two humans, as the original's.
-31. **Quick Combat** (T6c; §8.39): the result window's clip is missing (`MCL-STUB-41`: worth building
-    later), a hot seat's record lacks the question (`MCL-STUB-40`), the arrow under its boxes.
+31. **Quick Combat** (T6c; §8.39; the result window's clip since §8.54): a hot seat's record lacks the
+    question (`MCL-STUB-40`), the arrow under its boxes.
 32. **Two sounds open since M5:** every battle starts with the same sound and track (*recommended*
     MCL-Q96 (a), varied); a track asked for as the window loses the focus still comes (MCL-Q95 (a)).
 

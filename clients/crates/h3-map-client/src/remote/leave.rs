@@ -112,16 +112,29 @@ impl Remote {
     /// the message is not lost with the connection; the seat is dialed no more
     /// ([`Gone::Closed`] with `Left`). Nothing on a seat gone or a connection lost.
     pub fn part(&self) {
+        self.parted(true);
+    }
+
+    /// As [`Remote::part`], the goodbye not waited for (E24 M8, design-m8 §8.54): for a program that
+    /// goes on, whose connection's own thread sends what is queued, the leaving last, before it
+    /// closes. (A leaving the pace holds back behind a burst is waited for all the same.)
+    pub fn part_at_once(&self) {
+        self.parted(false);
+    }
+
+    fn parted(&self, waits: bool) {
         if self.unlinked() || self.put(ClientMessage::Leave {}).is_err() {
             return;
         }
         // The goodbye ends the seat here, no loss to tell of.
         self.over.set(true);
-        let mut held = Vec::new();
-        while let Ok(message) = self.read(PARTING) {
-            held.push(message);
+        if waits || self.pace.borrow().waiting() > 0 {
+            let mut held = Vec::new();
+            while let Ok(message) = self.read(PARTING) {
+                held.push(message);
+            }
+            self.pending.borrow_mut().extend(held);
         }
-        self.pending.borrow_mut().extend(held);
         self.end(Gone::Closed(GoodbyeReason::Left), "left");
     }
 }

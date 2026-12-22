@@ -586,6 +586,8 @@ fn commands_round_trip_through_their_text() {
             }),
             "1 upgrade 12 6 137",
         ),
+        // Format v45 (E24 M6 T9): a trade's action passed.
+        (PlayerId::new(1), manage(Manage::Pass), "1 pass"),
     ];
     for (player, command, text) in cases {
         let actor = Actor::Player(player);
@@ -982,7 +984,16 @@ fn the_endless_switch_round_trips_through_the_file() {
     };
     let text = replay_to_toml(&plain).unwrap();
     assert!(!text.contains("endless"), "{text}");
+    assert!(!text.contains("networked"), "{text}");
     assert_eq!(parse_replay(&text).unwrap(), plain);
+    // Format v45: a network game with allies.
+    let networked = Replay {
+        networked: true,
+        ..plain
+    };
+    let text = replay_to_toml(&networked).unwrap();
+    assert!(text.contains("networked = true"), "{text}");
+    assert_eq!(parse_replay(&text).unwrap(), networked);
 }
 
 /// The original packs (their core and part files) and an independent pack `zeta` with game
