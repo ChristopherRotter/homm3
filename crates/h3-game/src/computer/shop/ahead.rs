@@ -84,8 +84,8 @@ pub(in crate::computer) fn before_visit(
             anchor: adventure.object(index).map_or(pos, |object| object.anchor),
         },
     };
-    let stock = Some(dialog)
-        .filter(|_| fog == SearchFog::Computer)
+    let stock = (fog == SearchFog::Computer)
+        .then_some(dialog)
         .and_then(|dialog| state.hire_stock(rules, &dialog))
         .unwrap_or_default();
     let offers = offers(rules, &stock, kind == Shop::Dwelling);
