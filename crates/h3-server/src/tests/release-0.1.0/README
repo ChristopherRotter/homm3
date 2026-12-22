@@ -1,4 +1,4 @@
-A data directory as h3-server 0.1.0 left it before E22 M2 (journal format 8, protocol v150; the logs
+A data directory as h3-server 0.1.0 left it before E22 M2 (journal format 8, protocol v151; the logs
 without a format line), for the upgrade's test (`tests/backup.rs`). Written by that build on the
 synthetic packs, nothing changed. The key is this fixture's own, made for it: no server uses it.
 

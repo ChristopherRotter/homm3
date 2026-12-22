@@ -7,11 +7,15 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::host_map_kept::{goal_bytes, hosted, played, replay_of};
 use super::ladders::{rating, seated_as};
+use super::whole::{game_joined, map_listed_as};
+use super::whole_end::golden;
 use super::*;
 use crate::client::Key;
 use crate::key::{KEY_FILE, UNFINISHED};
 use crate::rating::Standing;
+use crate::whole::host;
 use crate::{Error, backup, restore};
 
 /// A new directory, no link on its way.
@@ -217,6 +221,49 @@ async fn a_backup_taken_while_battles_run_restores_to_a_server_that_serves_on() 
         assert!(new >= last, "{new}: an id handed out before");
         again.shutdown().await;
     }
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_hosts_map_is_backed_up_with_the_game_and_with_the_replay_that_name_it() {
+    let dir = fresh();
+    let path = hosting(&dir);
+    let mut text = fs::read_to_string(&path).unwrap();
+    text.push_str(&format!(
+        "[[host_rules]]\nid = \"custom\"\npacks = [\"base\", \"ab\", \"sod\"]\n\
+         profile = \"base:faithful\"\nseeds = [{}, 0]\n",
+        golden().0
+    ));
+    fs::write(&path, text).unwrap();
+    let config = Config::load(&path).unwrap();
+    let running = start(&config).await.unwrap();
+    // One whole game of the map is over, another runs, both its seats taken.
+    let bytes = goal_bytes();
+    let over = played(&running, &bytes).await;
+    let (_a, open) = hosted(&running, &bytes).await;
+    let mut b = greeted(&running).await;
+    let join = ClientMessage::GameJoin {
+        game: open,
+        player: 1,
+        token: None,
+    };
+    b.send(&join).await.unwrap();
+    game_joined(&mut b, open, 1).await;
+    map_listed_as(&running, open, Some(Phase::Running)).await;
+    let from = dir.join("backup");
+    backed_up(&path, &from).await;
+    running.shutdown().await;
+    let data = config.server.data;
+    fs::rename(&data, dir.join("before")).unwrap();
+    let told = restore(&path, &from).unwrap();
+    assert!(told.last().unwrap().contains("kept 1, void 0"), "{told:?}");
+    let stored = host::file(&data, h3_sim::adventure::replay::map_content_hash(&bytes));
+    let again = start(&Config::load(&path).unwrap()).await.unwrap();
+    map_listed_as(&again, open, Some(Phase::Running)).await;
+    assert_eq!(fs::read(stored).unwrap(), bytes);
+    let replay = replay_of(&data, over).expect("its replay");
+    assert_eq!(fs::read(replay.with_extension("h3m")).unwrap(), bytes);
+    again.shutdown().await;
     fs::remove_dir_all(&dir).unwrap();
 }
 
