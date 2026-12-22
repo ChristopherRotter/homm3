@@ -166,28 +166,40 @@ fn tie(problem: &Problem, floats: &Layout, model: &Model<'_>, level: usize) -> O
         .zip(&port)
         .take_while(|&p| same(p))
         .count();
-    // The point both came to first is the one of the two that the other has not.
+    // The first difference is one of the two points both came to: the one on the nearer tie.
     let alone = |of: &[[f64; 2]], other: &[[f64; 2]]| {
         of.get(k)
             .copied()
             .filter(|p| !other[k..].iter().any(|q| near(*p, *q) < 0.05))
     };
-    let p = alone(&cutter.sites, &port).or_else(|| alone(&port, &cutter.sites))?;
     let zones = (0..problem.zones()).filter(|&z| floats.level[z] == level);
-    let size = |z: usize| problem.size[z];
-    // Its own zone is the one it stands two sizes off.
-    let own = (zones.clone()).min_by(|&a, &b| {
-        let off = |z: usize| (near(floats.at[z], p) - 2.0 * size(z)).abs();
-        off(a).total_cmp(&off(b))
-    })?;
-    let apart = |at: [f64; 2], base: f64| (near(at, p) - 0.8 * (base + size(own))).abs();
-    let zone = zones.map(|z| apart(floats.at[z], problem.base[z]));
-    let waters = (level == 0).then(|| cutter.sites[..k].iter().map(|&q| apart(q, size(own))));
-    let edges = [0, 1].into_iter().flat_map(|v| {
-        let half = (floats.at[own][v] + p[v]) / 2.0;
-        [half.abs(), (half - problem.side).abs()]
-    });
-    (zone.chain(waters.into_iter().flatten()).chain(edges)).reduce(f64::min)
+    // A point's zone is the one it stands two sizes off.
+    let own = |p: [f64; 2]| {
+        let off = |z: usize| (near(floats.at[z], p) - 2.0 * problem.size[z]).abs();
+        zones.clone().min_by(|&a, &b| off(a).total_cmp(&off(b)))
+    };
+    let of = |p: [f64; 2]| {
+        let mine = own(p)?;
+        let size = problem.size[mine];
+        let apart = |at: [f64; 2], base: f64| (near(at, p) - 0.8 * (base + size)).abs();
+        let zone = zones.clone().map(|z| apart(floats.at[z], problem.base[z]));
+        let points = if level == 0 {
+            zones.clone().count()..k
+        } else {
+            0..0
+        };
+        let waters =
+            (cutter.sites[points].iter()).filter_map(|&q| Some(apart(q, problem.size[own(q)?])));
+        let edges = [0, 1].into_iter().flat_map(|v| {
+            let half = (floats.at[mine][v] + p[v]) / 2.0;
+            [half.abs(), (half - problem.side).abs()]
+        });
+        zone.chain(waters).chain(edges).reduce(f64::min)
+    };
+    [alone(&cutter.sites, &port), alone(&port, &cutter.sites)]
+        .into_iter()
+        .filter_map(|p| of(p?))
+        .reduce(f64::min)
 }
 
 /// How much two zones have in common of what a way between them needs, by the floats' cells.
