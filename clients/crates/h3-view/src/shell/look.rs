@@ -363,8 +363,6 @@ pub fn names(layout: &ShellLayout) -> Vec<String> {
     names.extend([
         layout.loading.background.clone(),
         layout.loading.bar.clone(),
-        layout.transfer.text.font.clone(),
-        layout.transfer.text.font_palette.clone(),
     ]);
     let scores = &layout.high_scores;
     names.extend([
@@ -403,6 +401,8 @@ pub fn names(layout: &ShellLayout) -> Vec<String> {
     ));
     names.extend(super::scenario::advanced_names(&layout.scenario.advanced));
     names.extend(super::scenario::chat_names(&layout.scenario.chat));
+    let transfer = &layout.transfer.text;
+    names.extend([transfer.font.clone(), transfer.font_palette.clone()]);
     let m = &layout.message;
     names.extend(
         [
