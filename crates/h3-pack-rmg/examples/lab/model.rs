@@ -248,7 +248,7 @@ pub struct Cutter {
     polygon: Vec<(Point, u32)>,
     cut: Vec<(Point, u32)>,
     /// A level's sites: its zones, then step 2's points.
-    sites: Vec<Point>,
+    pub sites: Vec<Point>,
     ids: Vec<usize>,
     /// The pairs of sites looked at so far: the work a budget counts (decision 6).
     pub pairs: u64,

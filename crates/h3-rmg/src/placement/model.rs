@@ -270,6 +270,12 @@ impl<'a> Model<'a> {
         &self.now.meetings
     }
 
+    /// Where `level`'s zones and points stand, the zones first.
+    #[cfg(feature = "lab")]
+    pub fn sites(&self, level: usize) -> impl Iterator<Item = [i32; 2]> + '_ {
+        self.sites[level].iter().map(|s| s.at)
+    }
+
     /// What it expects of the layout.
     pub fn estimate(&self) -> &Estimate {
         &self.now.estimate

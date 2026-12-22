@@ -65,6 +65,9 @@ struct Row {
     /// The borders and the meetings of the connections, and those the models differ on.
     links: u32,
     differ: u32,
+    /// How near to a tie, in cells, the first point is that one model keeps alone: 0.8 of a
+    /// zone's base and the point's size against how far they are apart.
+    tie: Option<f64>,
 }
 
 impl Row {
@@ -72,6 +75,7 @@ impl Row {
         self.layouts += o.layouts;
         self.links += o.links;
         self.differ += o.differ;
+        self.tie = self.tie.into_iter().chain(o.tie).reduce(f64::max);
         (self.apart.iter_mut().zip(&o.apart)).for_each(|(a, b)| a.join(b));
     }
 
@@ -80,6 +84,9 @@ impl Row {
             "\n**{name}**: {} layouts, {} connections, {} of them met by one model alone\n",
             self.layouts, self.links, self.differ
         );
+        if let Some(tie) = self.tie {
+            println!("The points differ, each at most {tie:.5} cells from a tie.\n");
+        }
         println!("| quantity | mean distance | greatest |\n|---|---:|---:|");
         for (name, a) in NAMES.iter().zip(&self.apart) {
             println!("| {name} | {:.5} | {:.5} |", a.sum / a.n.max(1.0), a.most);
@@ -130,6 +137,48 @@ fn rounded(layout: &Layout, factor: i32) -> Whole {
     }
 }
 
+/// The first of `level`'s points that one model keeps alone, by how near to a tie it is
+/// ([`Row::tie`]); none when both keep the same.
+fn tie(problem: &Problem, floats: &Layout, model: &Model<'_>, level: usize) -> Option<f64> {
+    let mut cutter = Cutter::default();
+    cutter.cells(
+        problem,
+        floats,
+        Some(level),
+        &mut vec![Cell::default(); problem.zones()],
+    );
+    let unit = f64::from(UNIT);
+    let near = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+    let port: Vec<[f64; 2]> = (model.sites(level))
+        .map(|p| p.map(|v| f64::from(v) / unit))
+        .collect();
+    let same = |(a, b): (&[f64; 2], &[f64; 2])| near(*a, *b) < 0.05;
+    let k = cutter
+        .sites
+        .iter()
+        .zip(&port)
+        .take_while(|&p| same(p))
+        .count();
+    // The point both came to first is the one of the two that the other has not.
+    let alone = |of: &[[f64; 2]], other: &[[f64; 2]]| {
+        of.get(k)
+            .copied()
+            .filter(|p| !other[k..].iter().any(|q| near(*p, *q) < 0.05))
+    };
+    let p = alone(&cutter.sites, &port).or_else(|| alone(&port, &cutter.sites))?;
+    let zones = (0..problem.zones()).filter(|&z| floats.level[z] == level);
+    let size = |z: usize| problem.size[z];
+    // Its own zone is the one it stands two sizes off.
+    let own = (zones.clone()).min_by(|&a, &b| {
+        let off = |z: usize| (near(floats.at[z], p) - 2.0 * size(z)).abs();
+        off(a).total_cmp(&off(b))
+    })?;
+    let apart = |at: [f64; 2], base: f64| (near(at, p) - 0.8 * (base + size(own))).abs();
+    let zone = zones.map(|z| apart(floats.at[z], problem.base[z]));
+    let waters = (level == 0).then(|| cutter.sites[..k].iter().map(|&q| apart(q, size(own))));
+    zone.chain(waters.into_iter().flatten()).reduce(f64::min)
+}
+
 /// Both models on one layout, the float one given the integer one's positions and sizes.
 fn compare(
     problem: &mut Problem,
@@ -151,9 +200,13 @@ fn compare(
     let mut cells: Vec<Cell> = Vec::new();
     Cutter::default().cells(problem, &floats, None, &mut cells);
     let model = Model::new(port, layout);
+    let tie = (0..problem.levels)
+        .filter_map(|l| tie(problem, &floats, &model, l))
+        .reduce(f64::max);
     let one = |v: i64| v as f64 / ONE as f64;
     let mut row = Row {
         layouts: 1,
+        tie,
         ..Row::default()
     };
     for (a, b) in cells.iter().zip(model.cells()) {
@@ -283,7 +336,14 @@ pub fn report(core: &Ruleset, part: &RmgRuleset, cases: &[(usize, Case)], work: 
         for (v, both) in outcome.iter().enumerate() {
             let Some(both) = both else { continue };
             let levels = case.levels + 1;
-            let mut add = |name: String, row: &Row| rows.entry(name).or_default().join(row);
+            let mut add = |name: String, row: &Row| {
+                let ties = if row.tie.is_some() {
+                    ", points on a tie"
+                } else {
+                    ""
+                };
+                rows.entry(name + ties).or_default().join(row);
+            };
             add(
                 format!("0 {} layouts, whole cells", variants[v].0),
                 &both.rows[0],
