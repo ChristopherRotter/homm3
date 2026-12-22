@@ -5,10 +5,14 @@
 //!
 //! - **Linux**: a desktop entry of the user's ([`entry`]: `homm3-h3-link.desktop` in
 //!   `$XDG_DATA_HOME/applications`), then `xdg-mime default` for `x-scheme-handler/h3` when the
-//!   system has it. Taken back: the entry, and its name in the user's `mimeapps.list` alone.
+//!   system has it. Taken back: the entry, and its name in the user's `mimeapps.list` alone, an
+//!   entry already gone too.
 //! - **Windows**: `HKCU\Software\Classes\h3` by the system's `reg.exe` (no code for the
-//!   registry). Taken back: what registering wrote; the key itself when nothing else is in it.
-//! - Another program's registration is neither overwritten nor taken back.
+//!   registry). Taken back: the values registering wrote, and each key nothing is left in.
+//! - **Another program's registration is neither overwritten nor taken back**: who opens the links
+//!   is asked first (`xdg-mime query default`; the key), and one that is not this program is told
+//!   and left. On Windows one for all users (`HKLM`) stands behind the user's own by the system's
+//!   rule: told as registering puts this program before it.
 //!
 //! **A link is untrusted**: any page may offer one. The system hands it over as one argument, in
 //! quotes, with no shell between (`open %u`; `open "%1"`). On Windows the quotes are the
@@ -103,6 +107,31 @@ fn program() -> Result<String, String> {
         .ok_or_else(|| format!("{}: a path the system cannot keep", exe.display()))
 }
 
+/// Refuses a path with a character the systems read as their own in a link's command line: `%`
+/// (`%1`; a desktop entry may write it `%%`, but GLib then looks for a program of that name).
+fn keeps(exe: &str) -> Result<(), String> {
+    if exe.contains(['"', '%']) {
+        return Err(format!(
+            "{exe}: a `%` or a quote in the path, which a link's command line cannot hold; unpack \
+             the program elsewhere"
+        ));
+    }
+    Ok(())
+}
+
+/// What registering tells of who opens the links: the system decides, and may ask.
+fn registered() -> String {
+    format!(
+        "registered for {SCHEME}:// links: a browser opens them with it, and may ask first{}",
+        if cfg!(windows) {
+            ""
+        } else {
+            " (a bare `xdg-open` may refuse them on a desktop it does not know: their name has a \
+             digit)"
+        }
+    )
+}
+
 /// The desktop entry (freedesktop.org's specification).
 #[cfg_attr(windows, allow(dead_code))]
 mod desktop {
@@ -131,13 +160,12 @@ mod desktop {
         )
     }
 
-    /// `exe` as the first word of `Exec`: quoted only when it holds a character that must be (a
-    /// plain `xdg-open` does not know the quotes), `%` doubled.
+    /// `exe` (without a `%`: [`super::keeps`]) as the first word of `Exec`: quoted only when it
+    /// holds a character that must be (a plain `xdg-open` does not know the quotes).
     fn word(exe: &str) -> String {
-        let exe = exe.replace('%', "%%");
-        let plain = |c: char| c.is_alphanumeric() || "/._-+:@,%".contains(c);
+        let plain = |c: char| c.is_alphanumeric() || "/._-+:@,".contains(c);
         if exe.chars().all(plain) {
-            return exe;
+            return exe.to_owned();
         }
         let mut quoted = String::from("\"");
         for c in exe.chars() {
@@ -184,77 +212,165 @@ mod desktop {
     }
 }
 
-/// The registry's side, as `reg.exe` takes and gives it.
+/// The registry's side: what `reg.exe` is told and what its answers mean, by a function that runs
+/// it, so that the rules are tested on any system.
 #[cfg_attr(not(windows), allow(dead_code))]
 mod registry {
     use super::SCHEME;
+
+    /// `reg.exe` run with its arguments: its answer, none when it refuses (a key or a value that
+    /// is not there).
+    pub type Reg<'a> = &'a dyn Fn(&[&str]) -> Result<Option<String>, String>;
 
     /// The key of the links, the user's own.
     pub fn key() -> String {
         format!(r"HKCU\Software\Classes\{SCHEME}")
     }
 
+    /// The same for all users, a program installed for them.
+    fn of_all() -> String {
+        format!(r"HKLM\Software\Classes\{SCHEME}")
+    }
+
     /// The key's own text: it tells the registration as this program's.
     pub const OURS: &str = "URL:h3 link (homm3, unofficial)";
+
+    /// The value that marks a link's scheme.
+    const MARK: &str = "URL Protocol";
 
     /// The keys under the links' that registering makes, the deepest first.
     pub const UNDER: [&str; 3] = [r"\shell\open\command", r"\shell\open", r"\shell"];
 
+    /// The end of the command line kept for a link, behind the program's folder.
+    const COMMAND: &str = r#"h3-client.exe" open "%1""#;
+
     /// The command line kept for a link: the program and the link each in quotes.
     ///
     /// # Errors
-    /// A path with a character the system would read as its own (`%`, as in `%1`).
+    /// [`super::keeps`]'s.
     pub fn command(exe: &str) -> Result<String, String> {
-        if exe.contains(['"', '%']) {
-            return Err(format!(
-                "{exe}: a `%` in the path, which a link's command line cannot hold; unpack the \
-                 program elsewhere"
-            ));
-        }
+        super::keeps(exe)?;
         Ok(format!("\"{exe}\" open \"%1\""))
     }
 
-    /// What `reg add` is told, a call each: the key and its text, the mark of a link's scheme,
-    /// the command line.
-    ///
-    /// # Errors
-    /// [`command`]'s.
-    pub fn adds(exe: &str) -> Result<[Vec<String>; 3], String> {
-        let command = command(exe)?;
-        let add = |key: String, value: &[&str], data: &str| {
-            let mut args = vec!["add".to_owned(), key];
-            args.extend(value.iter().map(|v| (*v).to_owned()));
-            args.extend(["/t", "REG_SZ", "/d", data, "/f"].map(str::to_owned));
-            args
-        };
-        Ok([
-            add(key(), &["/ve"], OURS),
-            add(key(), &["/v", "URL Protocol"], ""),
-            add(format!("{}{}", key(), UNDER[0]), &["/ve"], &command),
-        ])
+    /// Whose the links are.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    enum Whose {
+        Nobody,
+        Ours,
+        Another,
     }
 
-    /// Whether `answer`, `reg query <key> /ve`'s, is this program's registration.
-    pub fn is_ours(answer: &str) -> bool {
-        answer.lines().any(|line| {
-            line.split_once("REG_SZ")
-                .is_some_and(|(_, text)| text.trim() == OURS)
+    /// The text of the unnamed value in `answer`, `reg query <key> /ve`'s (its name there is in
+    /// the system's language).
+    fn unnamed(answer: &str) -> Option<&str> {
+        answer
+            .lines()
+            .find_map(|line| Some(line.split_once("REG_SZ")?.1.trim()))
+    }
+
+    /// Whether `answer`, `reg query <at>`'s, lists no value and no key under it: a line of a key
+    /// is the one asked for itself, written whole (`HKEY_CURRENT_USER\…`), or one under it.
+    fn is_empty(answer: &str, at: &str) -> bool {
+        let depth = |key: &str| key.trim().matches('\\').count();
+        !answer.lines().any(|line| {
+            line.contains(" REG_") || line.starts_with("HKEY_") && depth(line) > depth(at)
         })
     }
 
-    /// Whether `answer`, `reg query <key> /s`'s, lists keys that registering did not make.
-    pub fn holds_more(answer: &str) -> bool {
-        let root = format!(r"HKEY_CURRENT_USER\Software\Classes\{SCHEME}");
-        answer
-            .lines()
-            .map(str::trim)
-            .filter(|line| line.starts_with("HKEY_"))
-            .any(|line| {
-                let known = std::iter::once("").chain(UNDER);
-                !known
-                    .map(|under| format!("{root}{under}"))
-                    .any(|k| k.eq_ignore_ascii_case(line))
-            })
+    fn whose(reg: Reg<'_>) -> Result<Whose, String> {
+        let Some(all) = reg(&["query", &key()])? else {
+            return Ok(Whose::Nobody);
+        };
+        if is_empty(&all, &key()) {
+            return Ok(Whose::Nobody);
+        }
+        let root = reg(&["query", &key(), "/ve"])?;
+        // A program that took the links over may have left the key's text as it was.
+        let command = reg(&["query", &format!("{}{}", key(), UNDER[0]), "/ve"])?;
+        let runs = command.as_deref().and_then(unnamed);
+        let another = runs.is_some_and(|c| c.contains(".exe") && !c.ends_with(COMMAND));
+        Ok(
+            if root.as_deref().and_then(unnamed) == Some(OURS) && !another {
+                Whose::Ours
+            } else {
+                Whose::Another
+            },
+        )
+    }
+
+    /// Runs `reg.exe` for something that must succeed.
+    fn done(reg: Reg<'_>, args: &[&str]) -> Result<(), String> {
+        reg(args)?
+            .map(|_| ())
+            .ok_or_else(|| format!("reg.exe refused: {}", args[..2].join(" ")))
+    }
+
+    /// Registers `exe` for the links.
+    ///
+    /// # Errors
+    /// [`command`]'s, another program's registration, or `reg.exe`.
+    pub fn register(exe: &str, reg: Reg<'_>) -> Result<Vec<String>, String> {
+        let (key, command) = (key(), command(exe)?);
+        if whose(reg)? == Whose::Another {
+            return Err(format!("{key}: another program's, left"));
+        }
+        let deepest = format!("{key}{}", UNDER[0]);
+        for (at, value, data) in [
+            (&key, &["/ve"][..], OURS),
+            (&key, &["/v", MARK], ""),
+            (&deepest, &["/ve"], &command),
+        ] {
+            let what = ["/t", "REG_SZ", "/d", data, "/f"];
+            done(reg, &[&["add", at], value, &what].concat())?;
+        }
+        let mut lines = vec![format!("{key} runs {exe}"), super::registered()];
+        if reg(&["query", &of_all()])?.is_some() {
+            lines.push(format!(
+                "another program is registered for all users of this machine ({}): this one comes \
+                 before it for you until `h3-client unregister-link`",
+                of_all()
+            ));
+        }
+        Ok(lines)
+    }
+
+    /// Takes back what [`register`] wrote: its values, then each key with nothing left in it.
+    ///
+    /// # Errors
+    /// Another program's registration, or `reg.exe`.
+    pub fn unregister(reg: Reg<'_>) -> Result<Vec<String>, String> {
+        let key = key();
+        match whose(reg)? {
+            Whose::Nobody => return Ok(vec!["nothing registered".to_owned()]),
+            Whose::Another => return Err(format!("{key}: another program's, left")),
+            Whose::Ours => {}
+        }
+        let keys = UNDER.map(|under| format!("{key}{under}"));
+        // The key's text, that tells it as this program's, goes last: a stop in between leaves
+        // what the next run takes for its own.
+        for args in [
+            &["query", &keys[0], "/ve"][..],
+            &["query", &key, "/v", MARK],
+            &["query", &key, "/ve"],
+        ] {
+            if reg(args)?.is_some() {
+                done(reg, &[&["delete"], &args[1..], &["/f"]].concat())?;
+            }
+        }
+        let mut left = false;
+        for at in keys.iter().chain([&key]) {
+            match reg(&["query", at])? {
+                Some(answer) if is_empty(&answer, at) => done(reg, &["delete", at, "/f"])?,
+                Some(_) => left = true,
+                None => {}
+            }
+        }
+        Ok(vec![if left {
+            format!("{key}: this program's values removed; another program's in it left")
+        } else {
+            format!("{key} removed")
+        }])
     }
 }
 
@@ -307,15 +423,20 @@ mod linux {
         }
     }
 
-    /// Whether the system's `program` ran with `args` and was content.
-    fn ran(program: &str, args: &[&str]) -> bool {
-        Command::new(program)
+    /// Runs one of the system's programs with arguments: its answer, none when it is not there or
+    /// not content.
+    pub type Ran<'a> = &'a dyn Fn(&str, &[&str]) -> Option<String>;
+
+    fn ran(program: &str, args: &[&str]) -> Option<String> {
+        let out = Command::new(program)
             .args(args)
             .stdin(Stdio::null())
-            .stdout(Stdio::null())
             .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|status| status.success())
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
     }
 
     pub fn register(exe: &str) -> Result<Vec<String>, String> {
@@ -335,11 +456,21 @@ mod linux {
         }
     }
 
-    pub fn register_in(
-        places: &Places,
-        exe: &str,
-        ran: &dyn Fn(&str, &[&str]) -> bool,
-    ) -> Result<Vec<String>, String> {
+    pub fn register_in(places: &Places, exe: &str, ran: Ran<'_>) -> Result<Vec<String>, String> {
+        super::keeps(exe)?;
+        let kind = desktop::kind();
+        // Who opens them now, in the user's settings or by a program's own entry.
+        if let Some(name) = ran("xdg-mime", &["query", "default", &kind])
+            && let name = name.trim()
+            && !name.is_empty()
+            && name != desktop::FILE
+        {
+            return Err(format!(
+                "another program opens the {}:// links ({}), left; take it back there first",
+                super::SCHEME,
+                h3_battle_client::connect::printable(name)
+            ));
+        }
         let dir = places.applications();
         let file = dir.join(desktop::FILE);
         if entry_at(&file)? == Some(false) {
@@ -349,9 +480,9 @@ mod linux {
         let mut lines = vec![format!("{} runs {exe}", file.display())];
         // The list of what opens what that the desktops read, made anew.
         ran("update-desktop-database", &[&dir.to_string_lossy()]);
-        let kind = desktop::kind();
-        lines.push(if ran("xdg-mime", &["default", desktop::FILE, &kind]) {
-            format!("the {}:// links open with it", super::SCHEME)
+        let set = ran("xdg-mime", &["default", desktop::FILE, &kind]);
+        lines.push(if set.is_some() {
+            super::registered()
         } else {
             format!(
                 "`xdg-mime default {} {kind}` did not run (xdg-utils): the desktop may ask what \
@@ -362,19 +493,19 @@ mod linux {
         Ok(lines)
     }
 
-    pub fn unregister_in(
-        places: &Places,
-        ran: &dyn Fn(&str, &[&str]) -> bool,
-    ) -> Result<Vec<String>, String> {
+    pub fn unregister_in(places: &Places, ran: Ran<'_>) -> Result<Vec<String>, String> {
         let dir = places.applications();
         let file = dir.join(desktop::FILE);
+        let mut lines = Vec::new();
         match entry_at(&file)? {
-            None => return Ok(vec!["nothing registered".to_owned()]),
+            // Its name may be left in the lists all the same.
+            None => {}
             Some(false) => return Err(format!("{}: not this program's, left", file.display())),
-            Some(true) => {}
+            Some(true) => {
+                writes::remove_file(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+                lines.push(format!("{} removed", file.display()));
+            }
         }
-        writes::remove_file(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-        let mut lines = vec![format!("{} removed", file.display())];
         // Where `xdg-mime default` wrote its name, the older place too.
         for list in [
             places.config.join("mimeapps.list"),
@@ -388,6 +519,9 @@ mod linux {
                 lines.push(format!("{}: its name removed", list.display()));
             }
         }
+        if lines.is_empty() {
+            return Ok(vec!["nothing registered".to_owned()]);
+        }
         ran("update-desktop-database", &[&dir.to_string_lossy()]);
         Ok(lines)
     }
@@ -398,10 +532,10 @@ mod windows {
     use std::path::PathBuf;
     use std::process::{Command, Stdio};
 
-    use super::registry::{self, key};
+    use super::registry;
 
-    /// Runs the system's own `reg.exe`: its answer, none when it refuses (a key not there).
-    fn reg(args: &[String]) -> Result<Option<String>, String> {
+    /// Runs the system's own `reg.exe`.
+    fn reg(args: &[&str]) -> Result<Option<String>, String> {
         let root = std::env::var_os("SystemRoot").ok_or("SystemRoot is not set")?;
         let program = PathBuf::from(root).join("System32").join("reg.exe");
         let out = Command::new(&program)
@@ -413,56 +547,12 @@ mod windows {
         Ok(out.status.success().then_some(answer))
     }
 
-    fn told(args: &[&str]) -> Vec<String> {
-        args.iter().map(|a| (*a).to_owned()).collect()
-    }
-
-    /// The registration there is: ours, another program's, or none.
-    fn there() -> Result<Option<bool>, String> {
-        if reg(&told(&["query", &key()]))?.is_none() {
-            return Ok(None);
-        }
-        let text = reg(&told(&["query", &key(), "/ve"]))?;
-        Ok(Some(text.is_some_and(|t| registry::is_ours(&t))))
-    }
-
-    fn done(args: &[String]) -> Result<(), String> {
-        reg(args)?
-            .map(|_| ())
-            .ok_or_else(|| format!("reg.exe refused: {}", args[..2].join(" ")))
-    }
-
     pub fn register(exe: &str) -> Result<Vec<String>, String> {
-        let adds = registry::adds(exe)?;
-        if there()? == Some(false) {
-            return Err(format!("{}: another program's, left", key()));
-        }
-        for add in &adds {
-            done(add)?;
-        }
-        Ok(vec![
-            format!("{} runs {exe}", key()),
-            format!("the {}:// links open with it", super::SCHEME),
-        ])
+        registry::register(exe, &reg)
     }
 
     pub fn unregister() -> Result<Vec<String>, String> {
-        match there()? {
-            None => return Ok(vec!["nothing registered".to_owned()]),
-            Some(false) => return Err(format!("{}: another program's, left", key())),
-            Some(true) => {}
-        }
-        let all = reg(&told(&["query", &key(), "/s"]))?.unwrap_or_default();
-        if registry::holds_more(&all) {
-            // Something of another program's in the key: only the values registering wrote.
-            let command = format!("{}{}", key(), registry::UNDER[0]);
-            done(&told(&["delete", &command, "/ve", "/f"]))?;
-            done(&told(&["delete", &key(), "/v", "URL Protocol", "/f"]))?;
-            done(&told(&["delete", &key(), "/ve", "/f"]))?;
-            return Ok(vec![format!("{}: this program's values removed", key())]);
-        }
-        done(&told(&["delete", &key(), "/f"]))?;
-        Ok(vec![format!("{} removed", key())])
+        registry::unregister(&reg)
     }
 }
 
@@ -522,7 +612,6 @@ mod tests {
         assert_eq!(exec("/opt/h3/h3-client"), "/opt/h3/h3-client open %u");
         // Quoted when it must be, in the file's own escapes; a `%` is no field.
         assert_eq!(exec("/a b/h3-client"), "\"/a b/h3-client\" open %u");
-        assert_eq!(exec("/a%u/h3"), "/a%%u/h3 open %u");
         assert_eq!(exec("/a$b\\c/h3"), r#""/a\\$b\\\\c/h3" open %u"#);
         assert_eq!(exec("/a;b/h3"), "\"/a;b/h3\" open %u");
         let entry = desktop::entry("/opt/h3-client");
@@ -550,60 +639,180 @@ mod tests {
         assert_eq!(desktop::without("", &kind, file), None);
     }
 
+    /// The registry as `reg.exe` shows it: its keys in full, each with its values, the unnamed one
+    /// under `""`.
+    #[derive(Default)]
+    struct Hive(std::cell::RefCell<Keys>);
+
+    type Keys = std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>>;
+
+    impl Hive {
+        /// The name `reg.exe` answers a key's with.
+        fn whole(key: &str) -> String {
+            key.replacen("HKCU", "HKEY_CURRENT_USER", 1)
+                .replacen("HKLM", "HKEY_LOCAL_MACHINE", 1)
+        }
+
+        /// Puts the value `name` into `key`, made with those above it.
+        fn put(&self, key: &str, name: &str, data: &str) {
+            let whole = Self::whole(key);
+            let mut keys = self.0.borrow_mut();
+            for (at, _) in whole.match_indices('\\') {
+                keys.entry(whole[..at].to_owned()).or_default();
+            }
+            let values = keys.entry(whole).or_default();
+            values.insert(name.to_owned(), data.to_owned());
+        }
+
+        /// What it holds under the links' key of the user's.
+        fn links(&self) -> Vec<String> {
+            let root = Self::whole(&registry::key());
+            let keys = self.0.borrow();
+            let mut out = Vec::new();
+            for (key, values) in keys.range(root.clone()..) {
+                if let Some(under) = key.strip_prefix(&root) {
+                    out.push(under.to_owned());
+                    out.extend(values.iter().map(|(n, d)| format!("{under}:{n}={d}")));
+                }
+            }
+            out
+        }
+
+        fn run(&self, args: &[&str]) -> Option<String> {
+            let key = Self::whole(args[1]);
+            let named = match args.get(2).copied() {
+                Some("/ve") => Some(""),
+                Some("/v") => Some(args[3]),
+                _ => None,
+            };
+            let mut keys = self.0.borrow_mut();
+            let line = |name: &str, data: &str| {
+                let name = if name.is_empty() { "(Standard)" } else { name };
+                format!("    {name}    REG_SZ    {data}\r\n")
+            };
+            match (args[0], named) {
+                ("add", Some(name)) => {
+                    let data = args.iter().position(|a| *a == "/d").unwrap();
+                    drop(keys);
+                    self.put(args[1], name, args[data + 1]);
+                }
+                ("query", Some(name)) => {
+                    let data = keys.get(&key)?.get(name)?;
+                    return Some(format!("\r\n{key}\r\n{}\r\n", line(name, data)));
+                }
+                ("query", None) => {
+                    let values = keys.get(&key)?;
+                    let mut out = format!("\r\n{key}\r\n");
+                    out.extend(values.iter().map(|(n, d)| line(n, d)));
+                    let under = |k: &&String| {
+                        k.strip_prefix(&format!("{key}\\"))
+                            .is_some_and(|rest| !rest.contains('\\'))
+                    };
+                    out.extend(keys.keys().filter(under).map(|k| format!("{k}\r\n")));
+                    return Some(out);
+                }
+                ("delete", Some(name)) => {
+                    keys.get_mut(&key)?.remove(name)?;
+                }
+                ("delete", None) => {
+                    keys.get(&key)?;
+                    keys.retain(|k, _| *k != key && !k.starts_with(&format!("{key}\\")));
+                }
+                _ => panic!("{args:?}"),
+            }
+            Some(String::new())
+        }
+
+        fn register(&self, exe: &str) -> Result<Vec<String>, String> {
+            registry::register(exe, &|args| Ok(self.run(args)))
+        }
+
+        fn unregister(&self) -> Result<Vec<String>, String> {
+            registry::unregister(&|args| Ok(self.run(args)))
+        }
+    }
+
+    const EXE: &str = r"C:\Games\homm3 client\h3-client.exe";
+
     #[test]
     fn the_registry_keeps_the_program_and_the_link_in_quotes() {
-        let adds = registry::adds(r"C:\Games\homm3 client\h3-client.exe").unwrap();
-        assert_eq!(
-            adds[0][..3],
-            args(&["add", r"HKCU\Software\Classes\h3", "/ve"])
-        );
-        assert_eq!(
-            adds[1],
-            args(&[
-                "add",
-                r"HKCU\Software\Classes\h3",
-                "/v",
-                "URL Protocol",
-                "/t",
-                "REG_SZ",
-                "/d",
-                "",
-                "/f"
-            ])
-        );
-        assert_eq!(
-            adds[2],
-            args(&[
-                "add",
-                r"HKCU\Software\Classes\h3\shell\open\command",
-                "/ve",
-                "/t",
-                "REG_SZ",
-                "/d",
-                r#""C:\Games\homm3 client\h3-client.exe" open "%1""#,
-                "/f"
-            ])
-        );
-        assert!(registry::adds(r"C:\100%1\h3-client.exe").is_err());
+        let hive = Hive::default();
+        let before = hive.links();
+        let said = hive.register(EXE).unwrap();
+        assert_eq!(said.len(), 2, "{said:?}");
+        let there = [
+            "",
+            ":=URL:h3 link (homm3, unofficial)",
+            ":URL Protocol=",
+            r"\shell",
+            r"\shell\open",
+            r"\shell\open\command",
+            r#"\shell\open\command:="C:\Games\homm3 client\h3-client.exe" open "%1""#,
+        ];
+        assert_eq!(hive.links(), there);
+        // Again, from another folder: this program's to write over.
+        hive.register(r"D:\h3\h3-client.exe").unwrap();
+        assert!(hive.links()[6].contains(r"D:\h3\"));
+        assert!(hive.register(r"C:\100%1\h3-client.exe").is_err());
+        let said = hive.unregister().unwrap();
+        assert!(said[0].ends_with(r"\h3 removed"), "{said:?}");
+        assert_eq!(hive.links(), before);
+        let nothing = hive.unregister();
+        assert_eq!(nothing, Ok(vec!["nothing registered".to_owned()]));
     }
 
     #[test]
-    fn the_registry_s_answers_tell_whose_the_links_are() {
-        let ours = "\r\nHKEY_CURRENT_USER\\Software\\Classes\\h3\r\n    (Standard)    REG_SZ    \
-                    URL:h3 link (homm3, unofficial)\r\n\r\n";
-        assert!(registry::is_ours(ours));
-        assert!(!registry::is_ours(&ours.replace("homm3", "another")));
-        assert!(!registry::is_ours(""));
-        let root = "HKEY_CURRENT_USER\\Software\\Classes\\h3";
-        let all = format!(
-            "\r\n{root}\r\n    URL Protocol    REG_SZ    \r\n\r\n{root}\\shell\r\n\r\n\
-             {root}\\shell\\open\r\n\r\n{root}\\shell\\open\\command\r\n    (Default)    REG_SZ    \
-             \"C:\\h3-client.exe\" open \"%1\"\r\n"
-        );
-        assert!(!registry::holds_more(&all));
-        assert!(registry::holds_more(&format!(
-            "{all}\r\n{root}\\DefaultIcon\r\n"
-        )));
+    fn another_program_s_values_stay_in_the_registry() {
+        let key = registry::key();
+        // In this program's keys: only its own go, and the keys that still hold something stay.
+        for (at, name) in [
+            ("", "FriendlyTypeName"),
+            (r"\DefaultIcon", ""),
+            (r"\shell", ""),
+            (r"\shell\open", "FriendlyAppName"),
+            (r"\shell\open\command", "DelegateExecute"),
+            (r"\shell\print\command", ""),
+        ] {
+            let hive = Hive::default();
+            hive.register(EXE).unwrap();
+            hive.put(&format!("{key}{at}"), name, "another's");
+            let said = hive.unregister().unwrap();
+            assert!(said[0].contains("left"), "{said:?}");
+            let left = hive.links();
+            assert!(left.contains(&format!("{at}:{name}=another's")), "{left:?}");
+            let values = left.iter().filter(|l| l.contains('=')).count();
+            assert_eq!(values, 1, "{left:?}");
+        }
+        // Its registration, whole, or taken over with the key's text left as it was.
+        let command = format!(r"{key}\shell\open\command");
+        for ours in [false, true] {
+            let hive = Hive::default();
+            if ours {
+                hive.register(EXE).unwrap();
+            } else {
+                hive.put(&key, "", "URL:h3 of another");
+            }
+            hive.put(&command, "", r#""C:\other.exe" "%1""#);
+            let before = hive.links();
+            assert!(hive.register(EXE).unwrap_err().contains("another"));
+            assert!(hive.unregister().unwrap_err().contains("another"));
+            assert_eq!(hive.links(), before);
+        }
+        // A key with nothing in it is nobody's.
+        let hive = Hive::default();
+        hive.put(&key, "x", "");
+        hive.run(&["delete", &key, "/v", "x", "/f"]).unwrap();
+        assert!(hive.register(EXE).is_ok());
+    }
+
+    #[test]
+    fn a_program_registered_for_all_users_is_told() {
+        let hive = Hive::default();
+        hive.put(r"HKLM\Software\Classes\h3", "", "URL:h3 of another");
+        let said = hive.register(EXE).unwrap();
+        assert!(said[2].contains("all users"), "{said:?}");
+        hive.unregister().unwrap();
+        assert!(hive.run(&["query", r"HKLM\Software\Classes\h3"]).is_some());
     }
 
     #[cfg(not(windows))]
@@ -627,14 +836,23 @@ mod tests {
             called
                 .borrow_mut()
                 .push(format!("{program} {}", args.join(" ")));
-            if program == "xdg-mime" {
-                fs::write(&list, format!("{before}{}={}\n", args[2], args[1])).unwrap();
+            match (program, args[0]) {
+                ("xdg-mime", "default") => {
+                    fs::write(&list, format!("{before}{}={}\n", args[2], args[1])).unwrap();
+                }
+                // The name behind the kind in the list, as it is kept.
+                ("xdg-mime", _) => {
+                    let text = fs::read_to_string(&list).unwrap();
+                    let line = text.lines().find_map(|l| l.strip_prefix(args[2]));
+                    return line.map(|l| format!("{}\n", l.trim_matches(['=', ';'])));
+                }
+                _ => {}
             }
-            true
+            Some(String::new())
         };
         let file = root.join("data/applications").join(desktop::FILE);
         let said = linux::register_in(&places, "/opt/h3-client", &ran).unwrap();
-        assert!(said[1].contains("h3:// links open with it"), "{said:?}");
+        assert!(said[1].contains("registered for h3:// links"), "{said:?}");
         assert_eq!(
             called.borrow().last().unwrap(),
             "xdg-mime default homm3-h3-link.desktop x-scheme-handler/h3"
@@ -652,6 +870,25 @@ mod tests {
         assert_eq!(fs::read_to_string(&list).unwrap(), before);
         let nothing = linux::unregister_in(&places, &ran);
         assert_eq!(nothing, Ok(vec!["nothing registered".to_owned()]));
+        // An entry already gone leaves its name in the list: taken out still.
+        linux::register_in(&places, "/opt/h3-client", &ran).unwrap();
+        fs::remove_file(&file).unwrap();
+        let said = linux::unregister_in(&places, &ran).unwrap();
+        assert!(said.len() == 1 && said[0].contains("mimeapps"), "{said:?}");
+        assert_eq!(fs::read_to_string(&list).unwrap(), before);
+        // The links another program opens stay its own.
+        let theirs = format!("{before}{}=other.desktop\n", desktop::kind());
+        fs::write(&list, &theirs).unwrap();
+        let why = linux::register_in(&places, "/opt/h3-client", &ran).unwrap_err();
+        assert!(why.contains("other.desktop"), "{why}");
+        let nothing = linux::unregister_in(&places, &ran);
+        assert_eq!(nothing, Ok(vec!["nothing registered".to_owned()]));
+        assert!(!file.exists());
+        assert_eq!(fs::read_to_string(&list).unwrap(), theirs);
+        fs::write(&list, before).unwrap();
+        // GLib does not start a program whose path holds a `%`.
+        assert!(linux::register_in(&places, "/a%u/h3-client", &ran).is_err());
+        assert!(!file.exists());
         // Another's entry of the name is neither written over nor removed.
         fs::write(&file, "[Desktop Entry]\n").unwrap();
         assert!(linux::register_in(&places, "/opt/h3-client", &ran).is_err());
@@ -659,7 +896,7 @@ mod tests {
         assert_eq!(fs::read_to_string(&file).unwrap(), "[Desktop Entry]\n");
         // Without `xdg-mime` the entry still stands, and the line says what is left to do.
         fs::remove_file(&file).unwrap();
-        let said = linux::register_in(&places, "/opt/h3-client", &|_, _| false).unwrap();
+        let said = linux::register_in(&places, "/opt/h3-client", &|_, _| None).unwrap();
         assert!(said[1].contains("did not run"), "{said:?}");
         assert!(file.is_file());
         fs::remove_dir_all(&root).unwrap();
