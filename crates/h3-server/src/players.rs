@@ -13,14 +13,14 @@
 //! Provisional (E16 M3 T2a, T2b): the layout, the names.
 
 use std::collections::BTreeMap;
-use std::fs::File;
 use std::io;
 use std::path::Path;
 
 use h3_protocol::account::{self, KEY_BYTES};
 use serde::{Deserialize, Serialize};
 
-use crate::journal;
+use crate::journal::{self, Log};
+use crate::open::Opener;
 
 /// The version of the player log's lines (E22 M2 T3): a step when an [`Event`] is added or changes,
 /// the older forms still read. 1: the events of E16 M4 T5, as a log without a format line has them.
@@ -109,7 +109,7 @@ pub(crate) struct Players {
     /// The log, open for appending; `None` once a write failed: its line is cut off again where
     /// the file allows (else a line it cut short stays the last one), nothing more is written, and
     /// the operator reads why on standard error.
-    file: Option<File>,
+    file: Option<Log>,
 }
 
 /// The log's path in the data directory.
@@ -122,9 +122,13 @@ impl Players {
     /// cut from the file; any other line that does not read, or that contradicts the lines before
     /// it, stops the start (an error that names the line, never its text).
     pub(crate) fn open(data: &Path) -> Result<Self, String> {
+        Self::opened(data, &Opener::start())
+    }
+
+    /// [`Players::open`] `by` a start or a check (E22 M1 T2), which writes nothing.
+    pub(crate) fn opened(data: &Path, by: &Opener) -> Result<Self, String> {
         let path = path(data);
-        let (file, text) =
-            journal::open_log(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let (file, text) = (by.log(&path)).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut players = Self {
             accounts: BTreeMap::new(),
             displays: BTreeMap::new(),
@@ -525,7 +529,7 @@ mod tests {
         let data = data();
         let mut players = Players::open(&data).unwrap();
         // A file opened for reading only: the write fails.
-        players.file = Some(File::open(path(&data)).unwrap());
+        players.file = Some(Log::File(fs::File::open(path(&data)).unwrap()));
         assert!(players.record(registered("alice", 1, "Alice")).is_err());
         assert!(players.file.is_none() && players.get("alice").is_none());
         let again = players.record(registered("alice", 1, "Alice")).unwrap_err();

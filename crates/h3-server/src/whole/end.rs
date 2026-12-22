@@ -65,7 +65,10 @@ pub(super) fn finish(
     journal: Writer,
 ) -> Option<(String, Option<String>)> {
     let journal_path = journal.path().to_path_buf();
-    let unverified = match verify(offer, (&journal_path, data), session) {
+    let read = journal::read(&journal_path)
+        .map_err(|e| Unverified::alike(format!("the journal does not read: {e}")));
+    let verified = read.and_then(|read| verify(offer, (read, data), session));
+    let unverified = match verified {
         Ok((text, hosted)) => {
             // Listed if its creator let spectators watch and no seat's account opted out (as a
             // battle's, E16 M3 T3; an account the log does not know cannot let it).
@@ -142,13 +145,31 @@ fn name(offer: &str, game: u32) -> Result<String, crate::Error> {
 /// A host's map as its game verified against it: its content hash and its stored file.
 type Hosted = (u64, Vec<u8>);
 
-/// Verifies the ended game `session` against its journal at `journal` (the module's text), a
+/// Whether the ended game `session` verifies (E22 M1 T2, `h3-server check`): [`finish`]'s decision,
+/// with nothing written. Its journal at `path` in the data directory `data`, read once more, with
+/// the entries `lacks` a crash kept from it, which a start appends first. Why it is void
+/// otherwise.
+pub(super) fn judged(
+    offer: &MapOffer,
+    (path, data): (&Path, &Path),
+    lacks: Vec<GameEntry>,
+    session: &GameSession<'_>,
+) -> Result<(), String> {
+    let mut read = journal::read(path).map_err(|e| format!("the journal does not read: {e}"))?;
+    read.entries.extend(lacks);
+    verify(offer, (read, data), session)
+        .map(|_| ())
+        .map_err(|unverified| unverified.why)
+}
+
+/// Verifies the ended game `session` against its journal `read` back from the disk (the module's
+/// text; its engine is this build's identity, `journal::read` takes no other's), a
 /// host's map against its stored file in the data directory `data` (E24 M8 T2c1: missing or
 /// another, the game is void): the replay as the CLI's file, and a host's map's content hash and
 /// file.
 fn verify(
     offer: &MapOffer,
-    (journal, data): (&Path, &Path),
+    (read, data): (journal::GameRead, &Path),
     session: &GameSession<'_>,
 ) -> Result<(String, Option<Hosted>), Unverified> {
     let rules = &offer.rules;
@@ -161,8 +182,6 @@ fn verify(
             "the ruleset in memory changed since it was compiled",
         )));
     }
-    let read = journal::read(journal)
-        .map_err(|e| Unverified::alike(format!("the journal does not read: {e}")))?;
     let hosted = match read.start.map.is_some().then_some(offer.map.content_hash) {
         Some(hash) => {
             let kept = fs::read(host::file(data, hash)).ok();

@@ -112,10 +112,11 @@ time per lane**. A lane owns paths; everything else it may not change in its own
   `benches/ai/`, the epics E05, E06, E25, E13 and E31 (AI-Q21). The battle lane still changes rules that the encodings
   show: such a change (a new observation feature, a new action entry) is a `cross-lane` pull
   request from the battle lane, with the AI lane's version bumps in it.
-- **server:** the new adapter crates `h3-protocol` and `h3-server`, `benches/server/`, E16 and E22.
+- **server:** the new adapter crates `h3-protocol` and `h3-server`, `benches/server/`, E16 and E22,
+  the packaging `packaging/` (E22) but for the clients' part.
 - **client:** the battle client, E17: `clients/`, a separate Cargo workspace with its own
   lockfile and CI job (`clients/README.md`), but for the map-client lane's paths and the client
-  workspace's common ones (below).
+  workspace's common ones (below); the clients' packaging `packaging/client/` (E22 M4).
 - **map-client** (since 2026-10-23; the user split the client lane at E17 M3's closure,
   CLT-Q18): the adventure map client, E24: its crates in the client workspace
   (`clients/crates/h3-map…`) and its data folder `clients/map/`. What it needs of the client

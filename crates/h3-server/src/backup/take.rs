@@ -37,14 +37,14 @@ use serde::Deserialize;
 
 use super::{
     BACKUP_FORMAT_VERSION, DIRS, Entry, Error, Formats, MANIFEST, Made, Manifest, NEXT_GAME,
-    NO_DATA, PLAYERS, all_or_nothing, engine, failed, is_own_dir, known, modified_ms, parent,
-    plain, read_own, sha256, sync_dir, utc,
+    NO_DATA, PLAYERS, all_or_nothing, failed, is_own_dir, known, modified_ms, parent, plain,
+    read_own, sha256, sync_dir, utc,
 };
 use crate::card::wall_ms;
 use crate::config::Config;
 use crate::key::{KEY_FILE, ServerKey};
 use crate::whole::host::parse_hash;
-use crate::{archive, ladders, logs, players};
+use crate::{archive, engine, ladders, logs, players};
 
 /// Copies the data directory of the configuration `config`, that configuration and the scenarios
 /// and maps it names outside the packs into the directory `target`, new or empty, while its server
@@ -449,7 +449,8 @@ impl Copy<'_> {
         let manifest = Manifest {
             format: BACKUP_FORMAT_VERSION,
             program: crate::server_name(),
-            engine: engine(),
+            // This build's version is one (`engine`'s tests).
+            engine: engine::identity(env!("CARGO_PKG_VERSION")).unwrap_or_default(),
             protocol: h3_protocol::PROTOCOL_VERSION,
             taken,
             config,

@@ -3,7 +3,8 @@
 //! Every file is checked against the manifest before anything is written, and again as it is
 //! copied. While the copy runs the data directory's key file holds [`UNFINISHED`], which no build's
 //! start accepts as a key and none replaces: a restore that was cut short is never served from. The
-//! key goes in last, renamed into its place.
+//! key goes in last, renamed into its place. What a start on it would do is said then, by
+//! `h3-server check`'s own look (`crate::check`).
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -12,8 +13,8 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 
 use super::{
-    BACKUP_FORMAT_VERSION, Entry, Error, MANIFEST, Made, Manifest, NO_DATA, all_or_nothing, engine,
-    failed, known, plain, read_own, sha256, sync_dir,
+    BACKUP_FORMAT_VERSION, Entry, Error, MANIFEST, Made, Manifest, NO_DATA, all_or_nothing, failed,
+    known, plain, read_own, sha256, sync_dir,
 };
 use crate::card::wall_ms;
 use crate::config::Config;
@@ -44,7 +45,12 @@ pub fn restore(config: &Path, backup: &Path) -> Result<Vec<String>, Error> {
     let mut made = Made::default();
     let done = fill(&data, (backup, &manifest), &mut made);
     all_or_nothing(done, made)?;
-    Ok(told(&manifest, (config, backup, &data)))
+    let mut told = told(&manifest, (config, backup, &data));
+    // What a start will make of it, before there is one (E22 M1 T2): another engine's games, a
+    // configuration that is not the backup's.
+    let report = crate::check::checked(Ok(read));
+    told.extend(report.text.lines().map(String::from));
+    Ok(told)
 }
 
 /// Copies the data of the backup `backup` into the empty directory `data`, all of it on the disk
@@ -181,14 +187,6 @@ fn told(manifest: &Manifest, (config, backup, data): (&Path, &Path, &PathBuf)) -
         manifest.program,
         manifest.taken,
     )];
-    if manifest.engine != engine() && open > 0 {
-        told.push(format!(
-            "this is {}, another engine ({} then, {} now): the start ends the games in progress",
-            crate::server_name(),
-            manifest.engine,
-            engine()
-        ));
-    }
     told.push(String::from(
         "what came after the backup is gone: accounts made, keys and names changed, games played \
          and rated since",

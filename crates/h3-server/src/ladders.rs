@@ -25,7 +25,6 @@
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -35,8 +34,10 @@ use h3_protocol::wire::{CardLadder, Points, Refusal};
 use serde::{Deserialize, Serialize};
 
 use crate::game::Offer;
+use crate::journal::{self, Log};
+use crate::open::Opener;
 use crate::rating::{self, Rating, Score, Standing};
-use crate::{Error, config, journal};
+use crate::{Error, config};
 
 /// The version of a ladder's log's lines (E22 M2 T3): a step when a [`Line`] is added or changes,
 /// the older forms still read. 1: the lines of E16 M4 T3b, as a log without a format line has them.
@@ -329,7 +330,7 @@ struct Ladder {
     /// Its results, read back.
     results: Results,
     /// The log, open for appending; `None` once a write failed (as the player log's).
-    file: Option<File>,
+    file: Option<Log>,
 }
 
 /// The server's ladders, by id.
@@ -356,21 +357,34 @@ fn path(data: &Path, id: &str) -> PathBuf {
 impl Ladders {
     /// Compiles the configured ladders on the packs in `packs`, reads their results logs back from
     /// the data directory `data` (`known` names the player log's accounts) and starts a season
-    /// where the content changed.
+    /// where the content changed, `by` a start; a check (E22 M1 T2) writes nothing and goes on past
+    /// a ladder's fault.
+    pub(crate) fn opened(
+        ladders: &[config::Ladder],
+        packs: &Path,
+        data: &Path,
+        (known, by): (&dyn Fn(&str) -> bool, &Opener),
+    ) -> Result<Self, Vec<Error>> {
+        let mut opened = BTreeMap::new();
+        for config in ladders {
+            if let Some(ladder) = by.take(Ladder::open(config, packs, data, (known, by)))? {
+                opened.insert(config.id.clone(), ladder);
+            }
+        }
+        Ok(Self {
+            ladders: Mutex::new(opened),
+        })
+    }
+
+    /// [`Ladders::opened`] by a start.
+    #[cfg(test)]
     pub(crate) fn open(
         ladders: &[config::Ladder],
         packs: &Path,
         data: &Path,
         known: &dyn Fn(&str) -> bool,
     ) -> Result<Self, Error> {
-        let mut opened = BTreeMap::new();
-        for config in ladders {
-            let ladder = Ladder::open(config, packs, data, known)?;
-            opened.insert(config.id.clone(), ladder);
-        }
-        Ok(Self {
-            ladders: Mutex::new(opened),
-        })
+        Self::opened(ladders, packs, data, (known, &Opener::start())).map_err(crate::open::first)
     }
 
     /// The ladders, locked.
@@ -575,7 +589,7 @@ impl Ladder {
         config: &config::Ladder,
         packs: &Path,
         data: &Path,
-        known: &dyn Fn(&str) -> bool,
+        (known, by): (&dyn Fn(&str) -> bool, &Opener),
     ) -> Result<Self, Error> {
         let at = |e: &dyn std::fmt::Display| Error(format!("ladder `{}`: {e}", config.id));
         let pool = (config.scenarios.iter().enumerate())
@@ -614,7 +628,7 @@ impl Ladder {
         }
         let path = path(data, &config.id);
         let shown = |e: &dyn std::fmt::Display| at(&format!("{}: {e}", path.display()));
-        let (file, text) = journal::open_log(&path).map_err(|e| shown(&e))?;
+        let (file, text) = by.log(&path).map_err(|e| shown(&e))?;
         let mut results = Results::default();
         let mut written = 0;
         for (i, line) in text.lines().enumerate() {
@@ -650,10 +664,10 @@ impl Ladder {
                 ruleset: format!("{ruleset:#018x}"),
             };
             ladder.record(line, known).map_err(|e| shown(&e))?;
-            eprintln!(
-                "h3-server: ladder `{}`: season {season} starts (its ruleset is new)",
+            by.note(format!(
+                "ladder `{}`: season {season} starts (its ruleset is new)",
                 config.id
-            );
+            ));
         }
         Ok(ladder)
     }

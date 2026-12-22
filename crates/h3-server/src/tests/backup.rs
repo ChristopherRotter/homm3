@@ -175,6 +175,11 @@ async fn a_backup_taken_while_battles_run_restores_to_a_server_that_serves_on() 
         let path = to.join("server.toml");
         let told = restore(&path, from).unwrap();
         assert!(told[0].contains("games in progress"), "{told:?}");
+        let last = told.last().unwrap();
+        assert!(
+            last.starts_with("The server starts.") && last.contains("void 0"),
+            "{told:?}"
+        );
         let data = to.join("data");
         let restored = files(&data);
         assert_eq!(restored[KEY_FILE], key);
@@ -222,7 +227,8 @@ fn public(seed: [u8; 32]) -> [u8; 32] {
 }
 
 /// A data directory as h3-server 0.1.0 left it before E22 M2 (`tests/release-0.1.0/README`), copied
-/// to `data`.
+/// to `data`; its game in progress as an engine of another identity than any build's would have
+/// left it, 0.0.9's.
 fn older_release(data: &Path) {
     let from = root().join("crates/h3-server/src/tests/release-0.1.0");
     for (name, text) in files(&from) {
@@ -231,9 +237,12 @@ fn older_release(data: &Path) {
         }
         let to = data.join(&name);
         fs::create_dir_all(to.parent().unwrap()).unwrap();
-        fs::write(to, text).unwrap();
+        fs::write(to, text.replace(OLDER[0], OLDER[1])).unwrap();
     }
 }
+
+/// The fixture's engine in its journal's first line, and an older one.
+const OLDER: [&str; 2] = [r#"engine = \"0.1.0\""#, r#"engine = \"0.0.9\""#];
 
 /// What a player log holds of its accounts: each one's display name, preference and whether it has
 /// the key of seed `n`.
@@ -262,11 +271,22 @@ async fn an_older_releases_data_directory_is_upgraded_and_brought_back() {
     assert!(told[0].ends_with("1 games in progress"), "{told:?}");
     let manifest = fs::read_to_string(saved.join("manifest.toml")).unwrap();
     // The logs say no format: they are from before the format lines.
-    for line in ["battle_journal = 7", "player_log = 0", "ladder_log = 0"] {
+    for line in ["battle_journal = 8", "player_log = 0", "ladder_log = 0"] {
         assert!(manifest.contains(line), "{line}: {manifest}");
     }
-    // Its game in progress ends: its journal is in another format. (E22 M1 T2's `check` names it
-    // before the start: that call belongs here.)
+    // The newer build names the game it would end, and changes nothing.
+    let report = crate::check::check(&path);
+    assert_eq!(report.code, crate::check::VOID_GAMES, "{}", report.text);
+    let line = report
+        .text
+        .lines()
+        .find(|line| line.starts_with("Game 4: "));
+    let line = line.unwrap();
+    assert!(
+        line.contains("void: it was played on engine 0.0.9"),
+        "{line}"
+    );
+    assert_eq!(files(&data), before);
     let running = start(&config).await.unwrap();
     let after = files(&data);
     assert!(
@@ -336,7 +356,8 @@ async fn an_older_releases_data_directory_is_upgraded_and_brought_back() {
     assert_eq!(logs(), once);
     // The way back: the backup into an empty data directory, every file as the older server left it.
     fs::remove_dir_all(&data).unwrap();
-    restore(&path, &saved).unwrap();
+    let told = restore(&path, &saved).unwrap();
+    assert!(told.last().unwrap().contains("void 1"), "{told:?}");
     let mut back = files(&data);
     assert_eq!(back.remove("lock"), Some(String::new()));
     assert_eq!(back, before);

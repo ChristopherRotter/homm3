@@ -2,8 +2,9 @@
 //! server's identity across its addresses, which signs its welcomes. Written once into the data
 //! directory at the first start, from OS randomness, and read at every start. A key file that does
 //! not read or parse stops the start: a new key is a new identity whose pins all break, so the
-//! server never writes one over it. The file is the data directory's one secret (mode 0600 on
-//! Unix); a client's pin of the key, not the file, is what an operator who loses it loses.
+//! server never writes one over it. The file is a secret (mode 0600 on Unix), as the open games'
+//! journals beside it are (their seeds and seats' tokens, `crate::journal`); a client's pin of the
+//! key, not the file, is what an operator who loses it loses.
 //!
 //! A list's key (E16 M6 T5, `h3-server list-key`) is the same kind of key in a file of the
 //! operator's choosing, which signs lists of servers (`crate::lists`).

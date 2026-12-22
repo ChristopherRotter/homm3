@@ -115,7 +115,8 @@ struct Manifest {
     format: u32,
     /// The build that wrote it (`crate::server_name`).
     program: String,
-    /// That build's engine identity ([`engine`]).
+    /// That build's engine identity (`crate::engine`): another one ends the games in progress, which
+    /// their journals say themselves.
     engine: String,
     /// The protocol version it greets.
     protocol: u32,
@@ -194,18 +195,6 @@ impl Formats {
             }
         }
         Ok(())
-    }
-}
-
-/// This build's engine identity: `0.x` of a version `0.x.y`, the major alone from 1.0 on (E22,
-/// decision 9): another one voids the games in progress. E22 M1 T2 compares it at a restore of a
-/// journal; one of the two goes when both are in.
-fn engine() -> String {
-    let mut parts = env!("CARGO_PKG_VERSION").split('.');
-    let major = parts.next().unwrap_or_default();
-    match (major, parts.next()) {
-        ("0", Some(minor)) => format!("0.{minor}"),
-        _ => major.to_owned(),
     }
 }
 
@@ -510,6 +499,5 @@ mod tests {
         };
         let why = newer.check().unwrap_err();
         assert!(why.starts_with("a ladder log in format "), "{why}");
-        assert!(engine().starts_with("0."), "{}", engine());
     }
 }
