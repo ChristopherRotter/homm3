@@ -2440,6 +2440,8 @@ gated workload moved by more than 0.05 % but random-play-trades-36, −0.96 %): 
 **Tests:** `by_passage` (`reach/tests.rs`), the search with every step asked of the passage and
 priced by itself, is the oracle: `the_query_and_move_hero_agree` compares each flight's and water
 walk's reach with it on its random maps (both settings of `ADV-QUIRK-15`, hidden tiles, boats,
-heroes, towns, Sanctuaries, objects taken; the hero's points and fewer), to the node: points, ways,
-passes; a fixed twin meets every ground. The random games of the three workloads are `master`'s (the
+heroes, towns, Sanctuaries, objects taken, obstacles on the water; the hero's points and fewer), to
+the node: points, ways, passes; a fixed twin meets every ground, and a boarding that leaves more
+than its step (free boarding) keeps the `Met` tiles from the cut. The review's own comparison with
+the former search: 71 285 queries on 20 000 random maps, no difference. The random games of the three workloads are `master`'s (the
 same steps and queries). **Replays:** all 186 adventure goldens verify, none moved.

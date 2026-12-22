@@ -227,7 +227,9 @@ enum Ground {
     Over,
     /// Explored rock, or a tile an object blocks for a water walk: never entered.
     Closed,
-    /// Not explored: a pass node at the most, which the passage decides (`Fog`).
+    /// Not explored: a pass node at the most, which the passage decides (`Fog`). True of the side
+    /// a search has ([`AdventureState::side`]), never of [`Side::revealed`], which no explored
+    /// layer tells and the passage reads every tile as explored for.
     Hidden,
     /// A hero, a boat or a visited object on it: the passage decides.
     Met,

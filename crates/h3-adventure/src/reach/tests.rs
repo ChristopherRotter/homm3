@@ -456,7 +456,8 @@ proptest! {
     /// visitor included. E12 T8a: a Sanctuary (one tile, entered, not from above) under each of
     /// some heroes on land without an object, the mover's, its owner's other heroes' or blue's,
     /// whose blue hero there no step of red's meets (ADV-OBJ-011) and, since E12 decision 43, no
-    /// path enters, not even a flight's pass. E12 T42: a flight's and a water walk's reach, with the
+    /// path enters, not even a flight's pass. E12 T42: an object blocks half of the plain water (a
+    /// draw after the others, so that the persisted seeds draw their maps as before); a flight's and a water walk's reach, with the
     /// hero's points and with fewer, is the passage's alone to the node ([`by_passage`]: the
     /// points, the ways and the passes).
     #[test]
@@ -473,6 +474,7 @@ proptest! {
         (mode, level, both, free) in (0usize..4, 1u8..=3, any::<bool>(), any::<bool>()),
         towns in proptest::collection::vec((0usize..8, 0usize..8, 0usize..6), 0..4),
         refuges in proptest::collection::vec(any::<bool>(), 4),
+        reefs in any::<u64>(),
     ) {
         let rules = town_hero_rules(faithful, [hero_skills(), sea_skills()].concat());
         let mut skills: Vec<_> = match mode {
@@ -550,6 +552,8 @@ proptest! {
             anchor,
             ..monster.clone()
         }));
+        let reef = |at: &Pos| reefs >> (at.y * 8 + at.x) & 1 == 1;
+        setup.map.objects.extend(on('~').into_iter().filter(reef).map(obstacle));
         let plain = |c: char| matches!(c, 'g' | 's' | 'w' | 'G' | 'S' | 'W' | 'd');
         // A Sanctuary blocks and is entered on its one tile, under hero `k` when `refuges[k]` and
         // it stands on land without an object.
@@ -699,20 +703,34 @@ proptest! {
     }
 }
 
+/// An object that blocks `at` alone (E12 T42: on water, an obstacle a flight passes over and a
+/// water walk does not).
+fn obstacle(at: Pos) -> ObjectSetup {
+    ObjectSetup {
+        blocked: TileMask::from_bits(1),
+        object_type: None,
+        ..lying(WINDS, at, 0)
+    }
+}
+
 // covers: ADV-MOV-005, ADV-MOV-007, ADV-MOV-009, ADV-MOV-010, ADV-OBJ-004
 #[test]
 fn a_flight_s_and_a_water_walk_s_query_agree_with_the_passage_on_every_ground() {
     // Every ground of the layered search (E12 T42) from a hero on a chart, whose top a water walk
-    // may not leave across: grass and roads, water with a boat on it, rock, a blocker, a pile
-    // and another hero, in both profiles, down to points that pay no diagonal and no step at all.
-    let rows = ["gggggB~~", "gGCGGg~b", "gdg#Bg~~", "ggPgggg~"];
+    // may not leave across: grass and roads, water with a boat and an obstacle on it, rock, a
+    // blocker, a pile and another hero, the last column hidden, in both profiles, down to points
+    // that pay no diagonal and no step at all.
+    let rows = ["gggggB~~~", "gGCGGg~b~", "gdg#Bg~~~", "ggPgggg~~"];
     for faithful in [true, false] {
         let rules = hero_rules_with(faithful, [hero_skills(), sea_skills()].concat());
         let heroes = vec![
             hero_at(1, 0, p(2, 1), &[PEASANT]),
             hero_at(2, 1, p(0, 3), &[PEASANT]),
         ];
-        let state = started(&rules, &coasted(&rows, heroes)).unwrap();
+        let mut setup = coasted(&rows, heroes);
+        setup.map.objects.push(obstacle(p(6, 1)));
+        let state = started(&rules, &setup).unwrap();
+        assert!(state.is_explored(RED, p(7, 3)) && !state.is_explored(RED, p(8, 1)));
         let reach_by = |skill, points| {
             let store = [
                 Arc::new(hero_details(&[])),
@@ -738,6 +756,34 @@ fn a_flight_s_and_a_water_walk_s_query_agree_with_the_passage_on_every_ground() 
         assert_eq!(walk.points_left(p(4, 2)), None);
         // The road's price between two road tiles, the grass's off the road.
         assert_eq!(walk.points_left(p(4, 1)), Some(1300 - 100 - 50));
+        // Only the flight passes over the obstacle on the water.
+        let reef = walk.slot(p(6, 1)).unwrap();
+        assert_eq!(
+            (flight.passing[reef], walk.passing[reef]),
+            (Some(950), None)
+        );
+    }
+}
+
+// covers: ADV-MOV-010, ADV-SEA-002
+#[test]
+fn a_boarding_that_leaves_more_than_its_step_replaces_an_earlier_one() {
+    // The conversion to the sea's maximum (1500 for 1300) leaves a boarding more than its step
+    // does, so the search never passes over a step onto a boat by the points it leaves (E12 T42,
+    // `Ground::Met`): the swamp's diagonal boards first (1300 - 100 - 247 = 953, 1099 at sea);
+    // the grass's step leaves 1300 - 141 - 100 = 1059, fewer than 1099, but 1221 at sea.
+    for faithful in [true, false] {
+        let rules = hero_rules_with(faithful, [hero_skills(), sea_skills()].concat());
+        let heroes = vec![hero_at(1, 0, p(1, 2), &[PEASANT])];
+        let state = started(&rules, &coasted(&["##b", "#wg", "#g#"], heroes)).unwrap();
+        let store = [
+            Arc::new(hero_details(&[])),
+            Arc::new(hero_details(&[(WATER_WALKING, 3), (ADMIRAL, 1)])),
+        ];
+        let reach = reach_of(&state, &rules, &store, 1);
+        assert_eq!(reach.points_left(p(2, 0)), Some(1059 * 1500 / 1300));
+        assert_eq!(reach.path(p(2, 0)), Some(vec![p(2, 1), p(2, 0)]));
+        assert_eq!(reach, by_passage(&state, &rules, &store, (1, 1300)));
     }
 }
 
