@@ -24,10 +24,10 @@ use h3_map::RawMap;
 use h3_map::model::{Mission, Rewards, Stack};
 use h3_map::writer::{
     ARMY_SLOTS, ARTIFACT_OBJECT, ARTIFACT_SLOTS, AnyObject, AnyTown, EVENT_OBJECT, Event, Extras,
-    GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message, Monster,
-    ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player, RewardBody,
-    RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, SIGN_OBJECTS, Teams, Terrain,
-    TimedEvent, Town, TownBuildings, TownEvent, Underground, VERTICAL_GARRISON_OBJECT,
+    Format, GARRISON_OBJECT, GivenTile, Guards, Hero, HeroArtifacts, Map, MapObject, Message,
+    Monster, ObjectTemplate, OwnedBody, OwnedObject, PANDORA_OBJECT, Patch, Pile, Player,
+    RewardBody, RewardObject, RiverKind, Road, RoadKind, SHRINE_OBJECTS, SIGN_OBJECTS, Teams,
+    Terrain, TimedEvent, Town, TownBuildings, TownEvent, Underground, VERTICAL_GARRISON_OBJECT,
     WITCH_HUT_OBJECT,
 };
 
@@ -43,6 +43,10 @@ const SPELLS: u8 = 70;
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Situation {
+    /// The map's kind (E24 M6 T9, design-m6 §6.59): `"roe"` or `"ab"`, whose files hold less (the
+    /// writer refuses what one cannot: `h3_map::writer::Format`); none The Shadow of Death's.
+    #[serde(default)]
+    pub kind: Option<MapKind>,
     /// The map's side (36, 72, 108 or 144).
     pub size: u8,
     /// The terrain of every tile nothing else covers.
@@ -51,8 +55,8 @@ pub struct Situation {
     #[serde(default)]
     pub patches: Vec<PatchSpec>,
     /// The underground level (E24 M3 T6b2, design §4.14: the underground's button and the
-    /// minimap's level), its terrain and patches as the writer takes them, no objects; none: the
-    /// surface only. The harness explores both levels but `hidden`'s rectangles on the surface.
+    /// minimap's level), its terrain and patches as the writer takes them, since E24 M6 T9 towns,
+    /// no other objects; none: the surface only. The harness explores both levels but `hidden`'s rectangles on the surface.
     #[serde(default)]
     pub underground: Option<UndergroundSpec>,
     /// Straight roads along a row, as the writer takes them.
@@ -345,7 +349,18 @@ impl PatchSpec {
     }
 }
 
-/// The underground level of a situation (E24 M3 T6b2): a base terrain and rectangles of others.
+/// A map's kind before The Shadow of Death (E24 M6 T9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MapKind {
+    /// The Restoration of Erathia's.
+    Roe,
+    /// Armageddon's Blade's.
+    Ab,
+}
+
+/// The underground level of a situation (E24 M3 T6b2): a base terrain and rectangles of others,
+/// since E24 M6 T9 (Town Portal to the other level) its towns.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UndergroundSpec {
@@ -354,6 +369,9 @@ pub struct UndergroundSpec {
     /// Rectangles of other terrains (corners inclusive).
     #[serde(default)]
     pub patches: Vec<PatchSpec>,
+    /// Its towns, as the surface's (the harness writes nothing into them).
+    #[serde(default)]
+    pub towns: Vec<TownSpec>,
 }
 
 /// A road along a row.
@@ -845,7 +863,56 @@ impl TownEventSpec {
     }
 }
 
+impl UndergroundSpec {
+    /// The writer's underground.
+    fn writer(&self, templates: &[ObjectTemplate]) -> Result<Underground, String> {
+        Ok(Underground {
+            terrain: self.terrain.writer(),
+            patches: self.patches.iter().map(PatchSpec::writer).collect(),
+            objects: (self.towns.iter())
+                .map(|t| t.placed(templates))
+                .collect::<Result<_, _>>()?,
+        })
+    }
+}
+
 impl TownSpec {
+    /// The writer's town, by its faction's template.
+    fn placed(&self, templates: &[ObjectTemplate]) -> Result<MapObject, String> {
+        let template = templates
+            .iter()
+            .find(|o| (o.class, o.subclass) == (TOWN_CLASS, self.faction))
+            .ok_or_else(|| {
+                format!(
+                    "town at {:?}: no template of faction {}",
+                    self.at, self.faction
+                )
+            })?;
+        let town = Town {
+            tile: (self.at[0], self.at[1]),
+            template: template.clone(),
+            owner: self.owner,
+            garrison: self.map_garrison()?,
+            tight_formation: false,
+            buildings: self.writer_buildings(),
+        };
+        // A town named by the map (E24 M4 T3b1) or with events (E24 M7 T6c2) is the writer's town
+        // of any kind.
+        let events = (self.events.iter())
+            .map(TownEventSpec::writer)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| format!("town at {:?}: {e}", self.at))?;
+        Ok(if self.name.is_some() || !events.is_empty() {
+            MapObject::AnyTown(AnyTown {
+                name: self.name.clone(),
+                events,
+                ..AnyTown::from(&town)
+            })
+        } else {
+            MapObject::Town(town)
+        })
+    }
+
     /// Whether it has a fort (a Fort, a Citadel or a Castle: the map's bits 3 to 5 among its
     /// buildings), as its picture in a town list shows it (E24 M7 T2c2a: the town screen's list
     /// scrolled to a town no still kept).
@@ -1285,7 +1352,13 @@ impl Situation {
     /// game's templates).
     #[must_use]
     pub fn needs_templates(&self) -> bool {
-        !self.objects.is_empty() || !self.boats.is_empty() || !self.towns.is_empty()
+        !self.objects.is_empty()
+            || !self.boats.is_empty()
+            || !self.towns.is_empty()
+            || self
+                .underground
+                .as_ref()
+                .is_some_and(|u| !u.towns.is_empty())
     }
 
     /// The map, its given tiles and its objects, the copies read from `sources` (the shipped maps
@@ -1363,37 +1436,7 @@ impl Situation {
         let (players, mut heroes) = self.heroes()?;
         self.selection()?;
         for t in &self.towns {
-            let template = templates
-                .iter()
-                .find(|o| (o.class, o.subclass) == (TOWN_CLASS, t.faction))
-                .ok_or_else(|| {
-                    format!("town at {:?}: no template of faction {}", t.at, t.faction)
-                })?;
-            let town = Town {
-                tile: (t.at[0], t.at[1]),
-                template: template.clone(),
-                owner: t.owner,
-                garrison: t.map_garrison()?,
-                tight_formation: false,
-                buildings: t.writer_buildings(),
-            };
-            // A town named by the map (E24 M4 T3b1) or with events (E24 M7 T6c2) is the
-            // writer's town of any kind.
-            let events = t
-                .events
-                .iter()
-                .map(TownEventSpec::writer)
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|e| format!("town at {:?}: {e}", t.at))?;
-            heroes.push(if t.name.is_some() || !events.is_empty() {
-                MapObject::AnyTown(AnyTown {
-                    name: t.name.clone(),
-                    events,
-                    ..AnyTown::from(&town)
-                })
-            } else {
-                MapObject::Town(town)
-            });
+            heroes.push(t.placed(templates)?);
         }
         heroes.extend(bodied);
         let map = Map {
@@ -1414,11 +1457,9 @@ impl Situation {
                 .collect(),
             players,
             objects: heroes,
-            underground: self.underground.as_ref().map(|u| Underground {
-                terrain: u.terrain.writer(),
-                patches: u.patches.iter().map(PatchSpec::writer).collect(),
-                objects: Vec::new(),
-            }),
+            underground: (self.underground.as_ref())
+                .map(|u| u.writer(templates))
+                .transpose()?,
             level_limit: 0,
             banned_skills: vec![],
             banned_artifacts: Vec::new(),
@@ -1447,6 +1488,16 @@ impl Situation {
             quests,
         };
         Ok((map, extras))
+    }
+
+    /// The format the map is written in.
+    #[must_use]
+    pub fn format(&self) -> Format {
+        match self.kind {
+            Some(MapKind::Roe) => Format::RoE,
+            Some(MapKind::Ab) => Format::Ab,
+            None => Format::Sod,
+        }
     }
 
     /// The players and the heroes: every colour with a hero a player (human or computer), each

@@ -17,7 +17,8 @@
 //! on a black screen in the original's profile into `<out>/ours-<ms>.png`, its lines `shot <ms>`,
 //! the boxes (`box <x> <y> <width> <height>`, the dialog's, then a held screen's), the status line
 //! as the dialog holds it and as the screen shows it, the clip's frame and the selected slot; once
-//! the dialog closed `shot <ms> closed`; the closing answer `answer <recruit <slot>|thieves|cancel>`.
+//! the dialog closed `shot <ms> closed`, the Thieves' Guild's window over it (E24 M6 T9: the
+//! guild's button or T, until Enter, its Exit's key) `shot <ms> guild`; the closing answer `answer <recruit <slot>|cancel>`.
 //! The clip read from the installation's `Data/Video.vid`, else the repository's
 //! `original-data/tavern-videos.vid` (the user's `TAVERN.BIK` alone, as the battle's clips'
 //! stand-ins); none found: the slot bare. Since E24 M7 T6e2 `--offers` prints the engine's offers
@@ -398,8 +399,13 @@ fn load(batch: &mut Batch, archives: &[LodArchive<'_>], name: &str) -> Result<()
 struct Run {
     open: ui::Open,
     held: Option<MessageBox>,
+    /// The Thieves' Guild's window over the dialog (E24 M6 T9, design-m6 §6.59).
+    guild: bool,
     closed: Option<String>,
 }
+
+/// The scan code of Enter, the Thieves' Guild's Exit's key.
+const ENTER: u16 = 0x1C;
 
 /// One input to `run` at its millisecond, the held hero screen of a slot made by `held`.
 fn give(
@@ -408,6 +414,15 @@ fn give(
     held: &dyn Fn(usize) -> Result<MessageBox, String>,
 ) -> Result<(), String> {
     let open = &mut run.open;
+    if run.guild {
+        // The guild's window takes them all; its Exit as play's (`crate::tavern_play`).
+        if input.verb == Verb::Key(ENTER) {
+            run.guild = false;
+            open.resume(input.at);
+            open.redrawn();
+        }
+        return Ok(());
+    }
     let moved = |open: &mut ui::Open, spot: Spot| -> Result<[i32; 2], String> {
         let at = point(open, spot)?;
         open.moved(at);
@@ -453,7 +468,10 @@ fn give(
                 run.held = Some(held(slot)?);
             }
             Answer::Recruit(slot) => run.closed = Some(format!("recruit {slot}")),
-            Answer::Thieves => run.closed = Some(String::from("thieves")),
+            Answer::Thieves => {
+                run.open.pause(input.at);
+                run.guild = true;
+            }
             Answer::Cancel => run.closed = Some(String::from("cancel")),
         }
         if run.closed.is_some() {
@@ -557,11 +575,13 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         };
         let screen = hero::tavern(&sources, &view, (slot, facts), (&layout.hero, portraits))
             .ok_or("no screen of the tavern hero")?;
-        Ok(hero::layout(&layout.hero, &screen, (0, true), &catalogue))
+        let shape = (0, begun.sod);
+        Ok(hero::layout(&layout.hero, &screen, shape, &catalogue))
     };
     let mut run = Run {
         open,
         held: None,
+        guild: false,
         closed: None,
     };
     let mut events: Vec<(u32, Option<Input>)> = (options.inputs.iter())
@@ -584,6 +604,10 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         }
         if run.closed.is_some() {
             lines.push(format!("shot {at} closed"));
+            continue;
+        }
+        if run.guild {
+            lines.push(format!("shot {at} guild"));
             continue;
         }
         let open = &run.open;

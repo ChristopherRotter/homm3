@@ -7162,13 +7162,14 @@ def tavern_ours(entry, rumour, out):
 
 
 def tavern_shots(lines):
-    """Ours' shots by millisecond: (boxes, status line) or None once closed."""
+    """Ours' shots by millisecond: (boxes, status line) or None once closed, and while the Thieves'
+    Guild's window shows (E24 M6 T9: a full screen of its own, `h3map.py thieves`')."""
     shots, current = {}, None
     for line in lines:
         words = line.split(" ", 2)
         if words[0] == "shot":
             current = int(words[1])
-            shots[current] = None if words[2:] == ["closed"] else ([], None)
+            shots[current] = None if words[2:] in (["closed"], ["guild"]) else ([], None)
         elif words[0] == "box" and shots.get(current):
             shots[current][0].append([int(v) for v in line.split()[1:]])
         elif words[0] == "status" and shots.get(current):

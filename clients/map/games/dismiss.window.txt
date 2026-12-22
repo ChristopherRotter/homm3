@@ -1,0 +1,24 @@
+# E24 M6 T9 (design-m6 §6.59): a hero's dismissal in play against the original's recording `dismiss`
+# (`clients/map/sequences.toml`), on its situation: write its map with `h3-map-view situation
+# map/situations/game-dismiss.toml --out <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run
+# clients/map/games/dismiss.window.txt --map <m>.gz --humans 0 --drawn-cursor --frames <f>` and
+# `h3play.py against <f> <the recording's out folder> --at <its close>:<play's>` (the report's "the
+# hero screen closed"): the hero screen from the list, D and its yes by Enter; the lists, the date
+# and the empty status bar at once, the hero dissolved off the map, the minimap and the hint at
+# its end.
+
+wait 3
+move 700 300
+wait 1
+click 641 228
+wait 1
+move 700 300
+wait 0.5
+key d
+wait 1
+key Return
+wait 2.5
+shot dismissed
+quit
+
+expect the hero screen closed, hero

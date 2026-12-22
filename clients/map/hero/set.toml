@@ -1254,3 +1254,29 @@ situation = "hero-book"
 inputs = ["click:567,325", "key:c", "key:right"]
 differing = 0
 why = "The book's keys over the hero screen: C the combat bookmark, Right its second page."
+
+[[screen]]
+id = "roe"
+situation = "hero-roe"
+differing = 0
+why = "A map of The Restoration of Erathia (E24 M6 T9, design-m6 §6.59): the other background, no fifth miscellaneous place."
+
+[[screen]]
+id = "roe-part-held"
+situation = "hero-roe"
+inputs = ["rpress:466,44"]
+differing = 0
+why = "RoE: the Admiral's Hat's part worn beside its other, held by the right button: its description alone, no question."
+
+[[screen]]
+id = "ab"
+situation = "hero-ab"
+differing = 0
+why = "A map of Armageddon's Blade: as RoE's."
+
+[[screen]]
+id = "ab-part-held"
+situation = "hero-ab"
+inputs = ["rpress:466,44"]
+differing = 0
+why = "AB: the part's description alone, as RoE's."

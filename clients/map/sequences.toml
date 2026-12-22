@@ -3396,3 +3396,29 @@ inputs = [
     { at = 100, keydown = "Up" }, { at = 160, keyup = "Up" },
     { at = 800, keydown = "Return" }, { at = 860, keyup = "Return" },
 ]
+
+# The Scholar's box before a meeting (E24 M6 T9, design-m6 §6.59; `meeting_scholar` 0x4A2940): scripted
+# games up to the box; its OK opens the meeting's window, which `h3map.py meeting` compares.
+[[sequence]]
+id = "game-scholar"
+situation = "game-scholar"
+ms = 900
+hero_speed = 4
+seed = 7
+why = "Red's Cleric with Basic Scholar steps onto Red's Druid: three spells learned and three taught told in one box, each list its highest level first, then by name; the teller's skill and the six spells pictured"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+]
+script = ["0 move 0 13,12,0"]
+
+[[sequence]]
+id = "game-scholar-many"
+situation = "game-scholar-many"
+ms = 900
+hero_speed = 4
+seed = 7
+why = "the visited Druid's Expert Scholar tells: six learned and five taught in the text, the first four and the first three of them pictured"
+inputs = [
+    { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
+]
+script = ["0 move 0 13,12,0"]

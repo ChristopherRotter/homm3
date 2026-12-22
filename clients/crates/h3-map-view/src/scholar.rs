@@ -9,8 +9,8 @@
 //!   who has studied magic extensively, " (GENRLTXT 140) with its name.
 //! - **What**: the spells it learned, "learns " (141), then " from %s" (143) with the other's
 //!   name; the spells the other learned, "teaches " (148), then " to %s" (149); between both ","
-//!   (0x660DB4) and " and " (142); "." (0x6603EC) at the end. A list by the spells' levels, then
-//!   their names' bytes (the sort's test, 0x4AFCEB), ", " (0x66032C) between two and " and "
+//!   (0x660DB4) and " and " (142); "." (0x6603EC) at the end. A list by the spells' levels, the
+//!   highest first, then their names' bytes (the sort's test, 0x4AFCEB), ", " (0x66032C) between two and " and "
 //!   before the last. Nothing taught, no box.
 //! - **The pictures** (`message_box_pictures` 0x4F7690, centred): the teller's Scholar (type 20, the
 //!   subtype 56 plus its level), then the first spells it learned (type 9), at most the greater of
@@ -188,7 +188,8 @@ pub fn told(scholar: &Scholar, texts: &Catalogue) -> Told {
 /// A spell as a list names it: its level, its name and its number.
 type Listed = (u8, String, u16);
 
-/// `spells` by their levels, then their names' bytes (0x4AFCEB).
+/// `spells` by their levels, the highest first, then their names' bytes (0x4AFCEB; the higher level
+/// first by 0x4AFD4F's `setg`, recorded: E24 M6 T9, design-m6 §6.59).
 fn sorted(spells: &[(u8, u16)], texts: &Catalogue) -> Vec<Listed> {
     let name = |spell: u16| {
         texts
@@ -198,6 +199,6 @@ fn sorted(spells: &[(u8, u16)], texts: &Catalogue) -> Vec<Listed> {
     let mut spells: Vec<Listed> = (spells.iter())
         .map(|&(level, spell)| (level, name(spell), spell))
         .collect();
-    spells.sort();
+    spells.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| (&a.1, a.2).cmp(&(&b.1, b.2))));
     spells
 }

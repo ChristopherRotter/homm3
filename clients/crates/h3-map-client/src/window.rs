@@ -151,6 +151,10 @@ pub struct Options {
     /// Where each cue played is written (the cue's line and the clock's millisecond it played at;
     /// since E24 M5 T6a also `<ms> heard <track>` where the music heard changes, `-` silence).
     pub(crate) cues: Option<PathBuf>,
+    /// Where each of the map's frames shown is written (E24 M6 T9, design-m6 §6.59: play's
+    /// `--frames`, `h3play.py against`'s): `t<ms>.xrgb`, the frame's pixels as the window takes
+    /// them, the later of two at one millisecond.
+    pub(crate) frames: Option<PathBuf>,
     /// A whole game's record played without a recording (E24 M4 T4c): the record, its map file
     /// and the packs' folder.
     record: Option<(PathBuf, PathBuf, PathBuf)>,
@@ -248,6 +252,7 @@ impl Options {
             run,
             mute,
             cues,
+            frames: None,
         })
     }
 }
@@ -1610,6 +1615,7 @@ impl Options {
             run,
             mute,
             cues: None,
+            frames: None,
             record: None,
             by_hand: false,
             fade_in: false,
@@ -2431,6 +2437,7 @@ pub(crate) fn reported(
     };
     let mut texture = Texture {
         size: layout.frame,
+        kept: options.frames.clone(),
         ..Texture::default()
     };
     let first = replay.at(0).map_err(unplayable)?;
@@ -6212,6 +6219,8 @@ struct Texture {
     held: Option<Held>,
     rects: Vec<[i32; 4]>,
     uploads: [u64; 3],
+    /// Where each frame shown is written ([`Options::frames`]).
+    kept: Option<PathBuf>,
 }
 
 impl Texture {
@@ -6250,6 +6259,11 @@ impl Texture {
         self.uploads[1] += u64::from(part.is_none());
         self.uploads[2] += pixels;
         let xrgb = &frame.widened.xrgb;
+        if let (Some(dir), None) = (&self.kept, frame.held) {
+            let path = dir.join(format!("t{:07}.xrgb", frame.change.t));
+            let bytes: Vec<u8> = xrgb.iter().flat_map(|p| p.to_le_bytes()).collect();
+            writes::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+        }
         let back = if read {
             win.present_read_part(xrgb, part.as_deref()).map(Some)
         } else {

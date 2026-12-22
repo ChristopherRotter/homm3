@@ -226,10 +226,18 @@ fn laid(
             };
             screen.lit = held::lit(&takes, &own, &screen.positions);
             screen.refusal = held::refusal_onto(&begun.state, &begun.rules, (off, onto), h);
-            screen.dropped = hero::dropped(run.sources, &screen.artifacts, h.artifact);
+            if run.begun.sod {
+                screen.dropped = hero::dropped(run.sources, &screen.artifacts, h.artifact);
+            }
         }
     }
-    let shape = (0, true, Bugs::Original);
+    if !run.begun.sod {
+        // Before SoD a worn combination or part asks nothing (`crate::meeting_play`).
+        for screen in &mut shown.heroes {
+            screen.asks = [None; hero::POSITIONS];
+        }
+    }
+    let shape = (0, run.begun.sod, Bugs::Original);
     let window = meeting::layout(layout, &shown, shape, run.sources.catalogue);
     Ok((shown, window))
 }

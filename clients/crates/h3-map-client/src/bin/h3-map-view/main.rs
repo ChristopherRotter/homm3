@@ -148,7 +148,7 @@ commands:
           first. Open: alone on a black screen, the original's profile, its boxes, page and
           status line printed; closed: the hero's skills and the treasury.
   altar <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
-          [--input <input>]... [--level-up <facts>]... [--shown <group>,<frame>] [--before-sod]
+          [--input <input>]... [--level-up <facts>]... [--shown <group>,<frame>]
           [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the Altar of Sacrifice's window (E24 M6 T6f) the engine opens when Red's hero <k>
           (default 0) of the situation's map begun with the repository's packs steps one tile
@@ -325,7 +325,7 @@ commands:
   play <map.h3m> [--seed <n>] [--humans <c>,...] [--duration <record>] [--keys <file>]
        [--scale <n>] [--mute] [--bugs fixed|original] [--install <dir>] [--map <dir>]
        [--check <s> | --measure <s> | --turns <n> | --script <file>] [--by-hand]
-       [--records <dir>] [--replay <file>] [--cues <file>]
+       [--records <dir>] [--replay <file>] [--cues <file>] [--frames <dir>]
           begins a game on a map file as the game shell's Begin makes it (E24 M5 T2b): the map
           imported, its humans the import's or only the colours --humans names (0 red to 7), the
           setup validated by the engine, the game's seed --seed (default 0), the turn's duration
@@ -337,7 +337,8 @@ commands:
           the unattended run's end; Quit: the window closed). --check and --measure as
           `window`'s; with --by-hand (E24 M5 T7b) their battles take the window's mouse and keys
           as an attended run's (a game played by hand under --check), not the unattended
-          presses. Headless instead: --turns, that many End Turns of the humans in turn (E24 M5
+          presses, and with --frames (E24 M6 T9) the map's frames written there as they show
+          (`t<ms>.xrgb`: `h3play.py against`). Headless instead: --turns, that many End Turns of the humans in turn (E24 M5
           T3a); --script, a script's lines played in turn (E24 M5 T7a): a human's command a line,
           `<player> <command>` as `h3 adventure run --script` reads it, `<player> to <hero>
           <x,y,z>` (a walk as a click on the tile gives it) or `<player> auto` (its battle by

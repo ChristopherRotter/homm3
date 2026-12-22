@@ -202,6 +202,9 @@ pub(crate) struct Begun {
     pub hero: u16,
     /// The map's file as written (gzipped; E24 M7 T3a2: its art, `MapArt::from_raw`).
     pub bytes: Vec<u8>,
+    /// Whether the map is The Shadow of Death's (its file's version; E24 M6 T9, design-m6 §6.59:
+    /// a situation's `kind`).
+    pub sod: bool,
 }
 
 /// The engine's rules of the repository's packs at `packs` (Complete's, faithful: the recordings'
@@ -285,6 +288,7 @@ pub(crate) fn begin_with(
         manifest,
         hero,
         bytes,
+        sod: raw.header.version == h3_map::model::Version::Sod,
     })
 }
 

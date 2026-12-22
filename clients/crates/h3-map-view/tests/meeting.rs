@@ -2140,7 +2140,8 @@ fn what_scholar_taught_is_the_original_s_box() {
     let (state, _, told) = stepped(STUDIED, (10, 10), [1, 0]);
     let view = seen(&state);
     let taught = scholar::of(&view, &told, rules()).unwrap();
-    // The greater Scholar's hero tells, the visited one here; each list by level, then name.
+    // The greater Scholar's hero tells, the visited one here; each list by level, the highest
+    // first (recorded: E24 M6 T9, `game-scholar`), then name.
     assert_eq!(taught.level, 2);
     let [ranger, knight] = taught
         .heroes
@@ -2151,13 +2152,13 @@ fn what_scholar_taught_is_the_original_s_box() {
     assert_eq!(
         said.text,
         format!(
-            "{ranger}: learns spell 5, spell 53 and spell 16 from {knight}, and teaches spell 41 \
-             and spell 1 to {knight}."
+            "{ranger}: learns spell 16, spell 5 and spell 53 from {knight}, and teaches spell 1 \
+             and spell 41 to {knight}."
         )
     );
     assert_eq!(
         said.pictures,
-        [(20, 58), (9, 5), (9, 53), (9, 16), (9, 41), (9, 1)]
+        [(20, 58), (9, 16), (9, 5), (9, 53), (9, 1), (9, 41)]
     );
     // The same step told of nothing learned, or of no meeting: no box.
     let opened = |e: &GameEvent| matches!(e, GameEvent::MeetingOpened { .. });

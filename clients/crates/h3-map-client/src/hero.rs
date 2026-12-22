@@ -2,8 +2,8 @@
 //! `docs/epics/E24-design-m6.md` §6.6), for its recordings (`h3map.py hero`, the runbook's "The
 //! hero screen"): a situation's map begun by the engine as the creature dialog's
 //! (`crate::creature::begin`), Red's hero `--hero <k>`'s screen laid out from Red's view
-//! (`h3_map_view::hero::of` and `layout`, in Red's colours at its own place; the map a SoD map,
-//! as the situations' writer writes them), drawn alone on a black screen (the host's masked) in
+//! (`h3_map_view::hero::of` and `layout`, in Red's colours at its own place; the map's kind its
+//! file's, a situation's `kind`: E24 M6 T9), drawn alone on a black screen (the host's masked) in
 //! the original's profile: its box printed (`box <x> <y> <width> <height>`) and the facts it shows
 //! (`hero <id>`, `place <k>` in the list, `primary <four>`, `morale <m>`, `luck <l>`, `mana
 //! <points>/<most>`, `worn <p>:<frame> ...`, `backpack <frames> ...`, `dismiss <on|off>`). Since
@@ -440,10 +440,17 @@ impl<'a> Run<'a> {
             let takes = held::takes(&begun.state, &begun.rules, hero, held);
             screen.lit = held::lit(&takes, held, &screen.positions);
             screen.refusal = held::refusal(&begun.state, &begun.rules, hero, held);
-            screen.dropped = hero::dropped(self.sources, &screen.artifacts, held.artifact);
+            if self.begun.sod {
+                screen.dropped = hero::dropped(self.sources, &screen.artifacts, held.artifact);
+            }
         }
-        // Red's colours, the viewer's (the situations' human); the situations' maps are SoD's.
-        let window = hero::layout(self.layout, &screen, (0, true), self.sources.catalogue);
+        if !self.begun.sod {
+            // Before SoD a worn combination or part asks nothing (`crate::hero_play`).
+            screen.asks = [None; hero::POSITIONS];
+        }
+        // Red's colours, the viewer's (the situations' human), the map's kind its file's.
+        let shape = (0, self.begun.sod);
+        let window = hero::layout(self.layout, &screen, shape, self.sources.catalogue);
         Ok((screen, window))
     }
 

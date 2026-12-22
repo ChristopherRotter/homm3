@@ -1,0 +1,15 @@
+# The hero screen on a map of The Restoration of Erathia (E24 M6 T9; docs/epics/E24-design-m6.md
+# §6.59): `hero_screen_create`'s one branch by the map's kind (game +0x1F698 below 2): the other
+# background, no fifth miscellaneous place; a set's part's right press its description alone. Red's
+# Knight with parts of the Admiral's Hat's set, a ring, three miscellaneous artifacts and two
+# carried, Red's Cleric for the kingdom's list.
+kind = "roe"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 300, map_army = [[0, 10], [2, 4]], map_secondary = [[6, 1], [1, 2]], worn = [[0, 123], [2, 71], [6, 94], [9, 60], [10, 61], [12, 62]], backpack = [20, 8] },
+    { at = [12, 10], class = 1, experience = 300, map_army = [[0, 4]], worn = [[0, 123]] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+bonus = "gold"
+view = [0, 0, 0]

@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use h3_map::Limits;
-use h3_map::writer::{self, ObjectTemplate};
+use h3_map::writer::{self, Layout, ObjectTemplate};
 use h3_map_view::situation::Situation;
 
 use crate::files;
@@ -98,6 +98,6 @@ pub fn map_bytes(
         sources.insert(name, raw);
     }
     let (map, extras) = situation.build(&sources, templates)?;
-    writer::write_with(&map, &extras)
+    writer::write_laid_out(&map, &extras, &Layout::default(), situation.format())
         .map_err(|e| format!("the writer refuses the situation's map: {e}"))
 }
