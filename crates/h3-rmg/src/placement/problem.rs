@@ -8,6 +8,7 @@
 use alloc::vec::Vec;
 
 use super::{Placement, PlacementInput};
+use crate::layout::UNDERGROUND_TOWNS;
 use crate::part::{MAX_ZONES, Zone, ZoneKind};
 use crate::settings::Water;
 
@@ -16,8 +17,6 @@ pub const UNIT: i32 = 256;
 /// The greatest factor of the sizes, in 1/256: at 4 the greatest zone's size is 460 cells, past
 /// what step 2's points and borders can tell apart.
 pub const MOST_FACTOR: i32 = 4 * UNIT;
-/// The town types a start zone on level 1 needs (RMG-ZON-004): Inferno, Necropolis, Dungeon.
-const UNDERGROUND_TOWNS: core::ops::RangeInclusive<i32> = 3..=5;
 /// How far a zone's centre keeps from the map's edge, in cells: step 2 draws a border along the
 /// edge, and a fill that starts on it leaves the zone empty (RMG-QUIRK-25).
 const EDGE_ROOM: i32 = 3;

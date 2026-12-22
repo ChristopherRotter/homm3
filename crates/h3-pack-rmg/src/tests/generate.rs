@@ -223,18 +223,18 @@ static ORIGINAL: LazyLock<[(Ruleset, RmgRuleset); 2]> = LazyLock::new(|| {
     })
 });
 
-fn original(profile: &str) -> &'static (Ruleset, RmgRuleset) {
+pub(super) fn original(profile: &str) -> &'static (Ruleset, RmgRuleset) {
     &ORIGINAL[usize::from(profile == "base:strict-fixed")]
 }
 
-fn lone(profile: &str, rmg: &str) -> (Ruleset, RmgRuleset) {
+pub(super) fn lone(profile: &str, rmg: &str) -> (Ruleset, RmgRuleset) {
     (
         core(&[LONE_CORE], profile),
         compile(&[(LONE_CORE, rmg)], profile).unwrap(),
     )
 }
 
-fn choices(size: MapSize, players: u8, computers: u8) -> Choices {
+pub(super) fn choices(size: MapSize, players: u8, computers: u8) -> Choices {
     let mut humans = [false; 8];
     humans[0] = true;
     Choices {
@@ -252,7 +252,7 @@ fn choices(size: MapSize, players: u8, computers: u8) -> Choices {
     }
 }
 
-fn settings(c: &Choices) -> Settings {
+pub(super) fn settings(c: &Choices) -> Settings {
     resolve_random(c, &mut CrtRand::new(0)).unwrap()
 }
 
@@ -860,7 +860,7 @@ fn beyond_format(map: &GeneratedMap) -> Option<String> {
         .map(|c| format!("colour {c} towns {:#x}", colours.towns[c]))
 }
 
-fn any_choices() -> impl Strategy<Value = Choices> {
+pub(super) fn any_choices() -> impl Strategy<Value = Choices> {
     let size = prop_oneof![
         Just(MapSize::Small),
         Just(MapSize::Medium),
@@ -2428,7 +2428,14 @@ fn a_generated_map_is_written_with_its_packs_texts() {
     );
 }
 
-fn zone_row(id: i32, kind: &str, base: i32, ownership: i32, towns: &str, terrains: &str) -> String {
+pub(super) fn zone_row(
+    id: i32,
+    kind: &str,
+    base: i32,
+    ownership: i32,
+    towns: &str,
+    terrains: &str,
+) -> String {
     format!(
         "{{ id = {id}, kind = \"{kind}\", base_size = {base}, humans = [0, 8], players = [0, 8], \
          ownership = {ownership}, player_towns = [0, 0, 0, 0], neutral_towns = [0, 0, 0, 0], \
@@ -2440,13 +2447,13 @@ fn zone_row(id: i32, kind: &str, base: i32, ownership: i32, towns: &str, terrain
 }
 
 /// A zone row with one least player town.
-fn with_town(row: String) -> String {
+pub(super) fn with_town(row: String) -> String {
     row.replace("player_towns = [0, 0, 0, 0]", "player_towns = [1, 0, 0, 0]")
 }
 
 /// An rmg pack with one template of `zones`, its zones connected in a chain, and the synthetic
 /// pack's object templates and generator tables.
-fn one_template(zones: &[String]) -> String {
+pub(super) fn one_template(zones: &[String]) -> String {
     let links: Vec<String> = (1..zones.len())
         .map(|k| {
             format!(

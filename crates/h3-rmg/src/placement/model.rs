@@ -435,3 +435,6 @@ impl<'a> Model<'a> {
         self.now.estimate = Estimate::new(self.problem, level, shapes, &self.now.meetings, water);
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -32,8 +32,10 @@
 //! the rivers (E14 T6d1); the teams' draw, the writer's draws ([`Teams`], E14 T6d2). The writer's
 //! content comes with increment 7.
 //!
-//! The custom generator (E30) builds on it: its layout objectives measured ([`LayoutMeasure`],
-//! E30 T1a).
+//! The custom generator (E30, ADR-0032) builds on it: its layout objectives measured
+//! ([`LayoutMeasure`], E30 T1a); the objective generator, selected by [`Settings::generator`]:
+//! its configuration ([`Objectives`], a [`Preset`] resolved), its tries through steps 2 to 6 and
+//! its report ([`LayoutReport`], E30 T2b).
 //!
 //! Logic crate: pure, deterministic, `no_std` + `alloc` (ADR-0003, ADR-0005). The lint header
 //! below is required and checked by `cargo xtask check-arch`.
@@ -72,10 +74,9 @@ mod painter;
 mod part;
 mod partition;
 mod pile;
-// Not called yet: T2b's settings bring it in.
-#[allow(dead_code)]
 mod placement;
 mod plan;
+mod probe;
 mod rivers;
 mod roads;
 mod rock;
@@ -87,6 +88,7 @@ mod terrain;
 mod towns;
 mod treasures;
 mod triangulation;
+mod tries;
 
 pub use cells::{Cell, Cells};
 pub use choose::SITE_OBJECT_WEIGHT;
@@ -118,7 +120,10 @@ pub use mines::{
 pub use objective::{
     ConnectionMeasure, LayoutMeasure, LayoutObjective, Measured, WORST, ZoneMeasure,
 };
-pub use objectives::{AIMS, Generator, Objectives};
+pub use objectives::{
+    AIMS, COST_WHOLE, Generator, LayoutReport, MAX_TRIES, MAX_WEIGHT, MAX_WORK, MissedBound,
+    Objectives, Preset, RMG_OBJECTIVE_VERSION,
+};
 pub use objects::{
     ARTIFACT_IDS, NO_ENTRANCE, Object, ObjectFault, Objects, PlaceZone, Prototype,
     SITE_PROTOTYPE_CHOICE, Shape,
@@ -148,6 +153,7 @@ pub mod integer {
     pub use crate::placement::{Placement, PlacementInput};
 }
 pub use pile::{SITE_PILE_OBJECT_CELL, SITE_PILE_TARGET};
+pub use placement::{Drawn, Placement, Probe};
 pub use plan::{
     Connected, SITE_GATE_PROTOTYPE, SITE_GATE_SITE, SITE_ISLET_CENTRE, SITE_ISLET_HEIGHTS,
     SITE_ISLET_RADIUS, SITE_ISLET_TERRAIN, SITE_LANE_JITTER, SITE_LANE_ORIENTATION,

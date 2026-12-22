@@ -166,7 +166,7 @@ impl ConnectionMeasure {
 }
 
 /// A map's layout measured.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LayoutMeasure {
     /// Per objective of [`LayoutObjective::ALL`], in its order.
     pub measured: [Measured; LayoutObjective::ALL.len()],

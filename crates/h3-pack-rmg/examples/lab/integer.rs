@@ -94,6 +94,7 @@ fn objectives() -> Objectives {
         weights[o as usize] = w as u16;
     }
     Objectives {
+        template: None,
         weights,
         bounds: [None; AIMS],
         sea: [2_000, 5_000],
