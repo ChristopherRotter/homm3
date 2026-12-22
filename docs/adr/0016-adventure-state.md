@@ -1430,7 +1430,9 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    nothing of one before it fires. From increment 8 a viewer sees on its explored tiles every
    **empty boat**: its tile, type and facing, never its owner or captain; of every hero it sees
    whether it is in a boat (its boat's type: the original draws the hero's flag on it); an own
-   hero's day's maximum is its owner's. The sea's pickups look alike to every viewer until a
+   hero's day's maximum is its owner's, and since E24 M6 T9 whether it can still move today
+   (ADV-MOV-017: its points against the price of a step from its own tile, nothing around it read),
+   told with them (`MovementChanged`). The sea's pickups look alike to every viewer until a
    visit, as the chests; their contents stay hidden. A boarding, a landing and a boat leaving
    with its hero are seen where their tiles are; a bottle's message is told to its visitor's
    owner alone. From increment 9 every viewer sees an **owned object's owner** where it sees the
@@ -2126,3 +2128,5 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
   `Beside::Ally`.
 - 2026-12-22 (E12 T47; E12 decisions 94, 95; ADV-Q80, ADV-Q81): point 4, a computer's flight over the
   water an object is entered from and, off the shore, a monster's, checked where its move into the fog is.
+- 2026-12-22 (E24 M6 T9 `shared/`; `MCL-STUB-145`, the user's consent of the same day): point 6, whether
+  an own hero can still move in its owner's view, told with its movement.

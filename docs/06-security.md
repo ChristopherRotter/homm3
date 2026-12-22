@@ -41,7 +41,7 @@ ADR-0013 point 9 owns the list (ADR-0014 for magic, ADR-0023 for a town); `h3_ba
 The list the adventure epic owns (ADR-0016 points 5 and 6, ADR-0017 point 5); `h3_game::observe` and `project` implement it (E08 T8b1), the property tests of E08 T8b2 check it. A player viewer:
 
 - **Public facts:** the map's size and levels, the day, the turn group whose turn is running and which of its players still act, each player's colour; the ruleset (its profile included).
-- **Its own:** its explored tiles and their fringe (the hidden tiles touching an explored one, ADV-FOG-005), and its heroes in full: tile, army and its formation, movement points left, and their details (experience, primary and secondary skills, artifacts, spells, spell points; GAM-HER-001, E08 T18b).
+- **Its own:** its explored tiles and their fringe (the hidden tiles touching an explored one, ADV-FOG-005), and its heroes in full: tile, army and its formation, movement points left, and their details (experience, primary and secondary skills, artifacts, spells, spell points; GAM-HER-001, E08 T18b). Since E24 M6 T9 (protocol v163) also whether each can still move today (`OwnHeroView::can_move`, ADV-MOV-017): its points against the price of a step from its own tile, which it sees, by its own spells, levels and army; nothing around the tile is read, so it tells of no hidden tile, object or hero, and it is told with the hero's movement to its owner alone (`MovementChanged`). And its own player's faction as the build resolved it, a Random choice drawn (`PlayerView::faction`, TWN-SET-001): none in any other player's view, since the draw is that player's to show by its towns and heroes.
 - **Explored tiles** show their current content (ADV-FOG-004): terrain, road, river, what objects cover there (blocked and visitable tiles), and the heroes standing there.
 - **The fringe** shows terrain, roads and rivers. Under `ADV-QUIRK-1` (the `faithful` profile) it also shows what objects cover there and the heroes standing there: an object's appearance is public there while its contents stay hidden (increment 1's objects have none; contents come with increment 2's objects). A wandering monster shows on the fringe in either profile (E08 decision 40): it guards the explored tiles beside it, so the viewer's legal moves (the reachable tiles, the points left) would reveal it anyway.
 - **Another player's hero**, where the viewer sees its tile: its tile, owner, identity and hero type (and so its class, as the original's portrait; E08 T18b), never its army, movement points or details (ADV-FOG-006; what the original's right-click view shows comes with the battle seam), but a garrison hero's army as its town's garrison at the viewer's level (TWN-VEW-002).
@@ -518,7 +518,9 @@ checks that every change is told.
   (`ObjectKnown`, each ally told part by part). While a meeting with an ally's hero is open its
   visitor's owner sees that hero whole with its army (`MeetingPartSeen`) and, since E24 M6
   T4b3a (protocol v133), its facts as its owner has them (`GameFacts`), as the exchange screen's
-  other hero; the close ends the view of its details and facts. **In a network game's meeting of
+  other hero, among them whether any of its owner's heroes wears the Angelic Alliance
+  (`HeroFacts::alliance`, GAM-HER-005; since E24 M6 T9, protocol v163: the flag its stacks' morale
+  is summed with, never which hero wears it); the close ends the view of its details and facts. **In a network game's meeting of
   two humans' heroes, a trade** (GAM-TEM-005; E24 M6 T9, protocol v161), the visited hero's owner
   sees the visitor so too, each change of either hero as it is made, and which of the two acts,
   until the trade closes; no third player learns of it. Not shared, each player's own: its treasury, the border gates' keys, its
