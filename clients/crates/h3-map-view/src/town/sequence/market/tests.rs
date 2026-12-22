@@ -209,17 +209,17 @@ fn an_ally_s_marketplace_and_one_on_another_s_turn_open_nothing() {
     play(&mut s, 400, Input::Click(MARKET));
     assert_eq!((s.window(), s.popup.is_some()), (None, false));
     assert_eq!(asks(&f, ally, SPECIAL), Some(Ask::Market(Page::Buy)));
-    // Another player's turn: the guild's window (the host's read-only), the Marketplace's and the
-    // merchants' clicks nothing (MCL-STUB-209), without a visitor the merchants' box all the same.
+    // Another player's turn: the guild's and the merchants' windows (the host's read-only,
+    // MCL-Q315 (a)), the Marketplace's click nothing, without a visitor the merchants' box.
     let mut s = screen(&f, visited(6));
     s.wait();
     assert_eq!(s.ask(Input::Click(SECOND)), Some(Ask::Market(Page::Sell)));
     play(&mut s, 400, Input::Click(MARKET));
     let mut s = screen(&f, visited(5));
     s.wait();
-    assert_eq!(s.ask(Input::Click(SPECIAL)), None);
+    assert_eq!(s.ask(Input::Click(SPECIAL)), Some(Ask::Market(Page::Buy)));
     play(&mut s, 400, Input::Click(SPECIAL));
-    assert_eq!((s.window(), s.popup.is_some()), (None, false));
+    assert_eq!(s.window(), Some(Window::Market));
     let mut s = screen(
         &f,
         Who {

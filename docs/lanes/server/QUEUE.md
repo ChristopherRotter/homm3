@@ -17,6 +17,24 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **what the client needs from the
+  server, the user's answers of the day: "as the original's"**; each decision in
+  `docs/lanes/map-client/QUESTIONS-ANSWERED.md`). For E24 M8 T10, best in one protocol version: a turn's time from the
+  seat's word that its view began the turn, 15 s at most (MCL-Q168 (b), with Q167); one query for a battle turn's
+  targets (Q171 (b)); a defender who leaves counts as retreated, an attacker's side stays the computer's (Q152); a map's
+  computer-only colour the computer's in `whole::MapOffer::build` too, a human-only one refused as the computer's
+  (Q100). For E24's last task: a `Walk` streamed step by step (Q87 (b)) with each step's reveal (Q39 (a)); the
+  hourglass's level of a computer's turn, no numbers (Q43); `h3-server record` keeping a scripted player a computer
+  (Q83); the wire of the facts asked of the adventure lane (its inbox). This answers the questions in the entry of the
+  same day below ("M8's open questions": its (1) and (2) are wanted, MCL-Q177 stays as it is) and in those of 2026-11-19
+  and 2026-11-20. That lane can build them `cross-lane`.
+
+- 2026-12-22 (`map-client-sub2`, E24 M7, `map-client/e24-m7-merchants`, `cross-lane`, MCL-Q315 (a);
+  **changed in your crate, for your review; nothing to build**): **protocol v159**,
+  `TownScreen::merchants` (`wire::game::Merchants`: the hero, the stock with its prices, the hero's
+  artifacts' sales), told on any turn to the player whose market window would show them in its own
+  (design-m7 §7.88). No new message, refusal or event; the record's format unchanged.
+
 - 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
   consent; **changed in your crate, for your review; nothing to build**): **protocol v158**
   (design-m7 §7.85, §7.86). `h3-protocol`: `TownScreen::upgrades` (`wire::game::UpgradeOffer`: the

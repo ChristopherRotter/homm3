@@ -33,9 +33,9 @@ use crate::map::game::{
 use crate::session::ConnId;
 use crate::session::game::{GameOutbound, GameSession};
 use crate::wire::game::{
-    Amount, GameAnswer, GameEvent, GameQuery, GameReject, GlanceAnswer, LeaderStatistic,
-    MonsterGlance, Moves, Pos, Puzzle, PuzzlePictures, PuzzleTile, Route, Rumour, TownArmy,
-    TownOffer, UpgradeOffer,
+    Amount, ArtifactPlace, ArtifactSale, GameAnswer, GameEvent, GameQuery, GameReject,
+    GlanceAnswer, LeaderStatistic, Merchants, MonsterGlance, Moves, Pos, Puzzle, PuzzlePictures,
+    PuzzleTile, Route, Rumour, StockEntry, TownArmy, TownOffer, UpgradeOffer,
 };
 use crate::wire::{ClientMessage, GoodbyeReason, Query, ServerMessage, WireU64};
 
@@ -737,6 +737,25 @@ fn a_town_screen_goes_by_its_parts() {
             offer(h3_game::TownArmy::Garrison, 2, true),
             offer(h3_game::TownArmy::Visitor, 0, false),
         ],
+        // v159 (MCL-Q315): the merchants, an entry bought.
+        merchants: Some(h3_game::MerchantsView {
+            hero: HeroId::new(3),
+            stock: vec![
+                h3_game::StockEntry {
+                    artifact: Some(h3_content::ArtifactTypeId::from_raw(40)),
+                    prices: vec![(h3_content::ResourceId::from_raw(6), 900)],
+                },
+                h3_game::StockEntry {
+                    artifact: None,
+                    prices: vec![],
+                },
+            ],
+            artifacts: vec![h3_game::ArtifactSaleOffer {
+                place: h3_game::ArtifactPlace::Backpack(1),
+                artifact: h3_content::ArtifactTypeId::from_raw(41),
+                prices: vec![(h3_content::ResourceId::from_raw(0), 2)],
+            }],
+        }),
     };
     let wire = town_screen(&view);
     assert!(wire.ship);
@@ -763,6 +782,28 @@ fn a_town_screen_goes_by_its_parts() {
             offer(TownArmy::Garrison {}, 2, true),
             offer(TownArmy::Visitor {}, 0, false),
         ]
+    );
+    let of = |resource, amount| vec![Amount { resource, amount }];
+    assert_eq!(
+        wire.merchants,
+        Some(Merchants {
+            hero: 3,
+            stock: vec![
+                StockEntry {
+                    artifact: Some(40),
+                    prices: of(6, 900),
+                },
+                StockEntry {
+                    artifact: None,
+                    prices: vec![],
+                },
+            ],
+            artifact_sales: vec![ArtifactSale {
+                place: ArtifactPlace::Backpack { index: 1 },
+                artifact: 41,
+                prices: of(0, 2),
+            }],
+        })
     );
 }
 

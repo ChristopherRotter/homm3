@@ -25,8 +25,8 @@ T7's entries in `QUEUE-ARCHIVE.md`).
     Artifact Merchants): **done** 2026-12-22 (the log's "M7 T6e3", design §7.73 to §7.77;
     MCL-Q314 (b), built).
   - **MCL-Q315 (a)** (the user, 2026-12-22): the Artifact Merchants' stock told with the town screen's
-    facts, their window read-only on another player's turn (`MCL-STUB-209`): in progress on
-    `map-client/e24-m7-merchants`, its own `cross-lane` pull request.
+    facts, their window read-only on another player's turn: **done** 2026-12-22 (design §7.88,
+    protocol v159, `MCL-STUB-209` lifted).
   - **T6e4** the Castle Gate (the user, 2026-12-22: included): **done** 2026-12-22 (the log's "M7
     T6e4", design §7.78 to §7.81; MCL-Q320 (b), MCL-Q321 (a), `MCL-STUB-212`).
 - **T8** M7's closure: the reviewers, the review list, the kit `m7a`, a hand test (taken whole by
@@ -74,6 +74,12 @@ first (code or a recording), then build it; each checked in the code before work
 10. **The guild's spell book offered to an ally's hero** visiting your town, for your gold (engine and wire; R1
     was about an ally's town; §7.35, §7.62).
 11. **A visit's boxes** go to the player they are for when he sits at this machine (R8 (a); engine; §7.21).
+12. **A new game's town list** in the original's order (Hoard's Red: the Fortress before the Castle; **MCL-Q38**).
+    *Small, after a reading* of how the list is built (`setup_towns` 0x4CAA70 or the turn's start).
+13. **The Thieves' Guild's style of a computer** (Warrior, Builder, Explorer; **MCL-Q310**). *Small, waits for the
+    engine*: E31 gives the computers a style (`TWN-STUB-18`, the ai lane's inbox); until then the line stays empty.
+
+12 and 13 are the user's answers of 2026-12-22, 20:46, to the open questions (`../QUESTIONS-ANSWERED.md`).
 
 Never compared (record or read, then the same): the audit's table (d) for M7, nine items.
 

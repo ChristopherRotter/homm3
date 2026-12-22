@@ -5,9 +5,10 @@
 //! - **The opening:** `TownCommand::Market` through the session (a refusal or an error told: the
 //!   model's window closed at once), the window laid out from the engine's decision on the screen
 //!   the building opens ([`Place::Town`], the original's buttons of the town's faction); one that
-//!   does not lay out told, the decision left. On another player's turn (the guild alone; the
-//!   Marketplace's click nothing, the merchants' `MCL-STUB-209`: the model's) laid out read-only
-//!   from the view, nothing sent ([`Place::Waiting`]).
+//!   does not lay out told, the decision left. On another player's turn (the guild and, since
+//!   MCL-Q315 (a), the merchants with the stock the town screen's answer tells, design-m7 §7.88;
+//!   the Marketplace's click nothing: the model's) laid out read-only, nothing sent
+//!   ([`Place::Waiting`]); the merchants not told (a server's answer not come yet) opens none.
 //! - **While it shows** every input is its own (its answers the session's), the model given the
 //!   mouse's point; what shows topmost told to the model (`Screen::window_top`).
 //! - **Its close:** after a trade, a transfer, a sale or a purchase the facts after it from the
@@ -86,11 +87,21 @@ impl<'f> Hosted<'f, '_> {
         let town = bars.town;
         if self.fixed.waiting {
             let hero = bars.heroes[1].ok_or("no visitor in the view")?;
+            // The merchants' stock is the engine's to tell, for the visitor in the view.
+            let told = (self.facts.screens.iter())
+                .find(|&&(t, _)| t == town)
+                .and_then(|(_, screen)| screen.merchants.as_ref())
+                .filter(|m| m.hero == hero);
+            let merchants = match first {
+                Page::Buy => Some(told.ok_or("the merchants' stock is not told")?),
+                _ => None,
+            };
             let place = Place::Waiting {
                 first,
                 faction,
                 town,
                 hero,
+                merchants,
             };
             return Market::open_on(&*self.s, fixed, place);
         }

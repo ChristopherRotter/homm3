@@ -12,8 +12,9 @@ lane HANDOFF's (three sessions).
 - **E24 M7** (the town screen: the epic's M7 section and "The parallel plan"): **every task is
   done** (each in `docs/epics/E24-log-m7.md`, the design `E24-design-m7.md` §7): T1 to T7, T8's
   reviewers and checkpoint, T6e whole (T6e3 the market, §7.73 to §7.77; T6e4 the Castle Gate,
-  §7.78 to §7.81), the leftovers (§7.82 to §7.84), R6 (§7.85, §7.86). **Left: the user's hand test
-  of the kit `m7c`** and what it finds, then M7's closure (the QUEUE's last item). No building's
+  §7.78 to §7.81), the leftovers (§7.82 to §7.84), R6 (§7.85, §7.86). **Left: T9** (the review list's
+  known differences built as the original's, the user, 2026-12-22: the QUEUE) and **the user's hand
+  test of the kit `m7c`**, then M7's closure. No building's
   window of the town screen is a notice any more.
 - **Sounds** (the user, 2026-12-16): every client task names its sounds and sets its rows in
   `docs/exe/sounds.toml` (`docs/08-work-process.md`, "Sounds"); the town's rows are this
@@ -22,17 +23,15 @@ lane HANDOFF's (three sessions).
   M6's (both T0s): hosted here once merged (T6), a notice meanwhile.
 - **Ids:** MCL-Q300 to Q399, MCL-STUB-200 to -299, MCL-QUIRK-200 to -299, in this sub-lane's
   blocks of `docs/OPEN-QUESTIONS.md` and `docs/stubs.toml`; next **MCL-Q327**, **MCL-STUB-216**
-  (Q316 to Q319, Q322 to Q324, STUB-210, -211, -213, -214 unused); protocol **v158** (R6).
-  **Open:** MCL-Q310 (the tactic line, the town lane's), MCL-Q325 (an ally's hero's visit boxes in
+  (Q316 to Q319, Q322 to Q324, STUB-210, -211, -213, -214 unused); protocol **v159** (MCL-Q315).
+  **Open:** MCL-Q301, MCL-Q325 (an ally's hero's visit boxes in
   a hot seat; as built unless the user misses them). Answered by the user 2026-12-22 and built:
-  MCL-Q314 (b), Q320 (b), Q321 (a), Q326 (a); MCL-Q315 (a) on its own branch
-  `map-client/e24-m7-merchants` (`cross-lane` town and server, consent given; `MCL-STUB-209`). Open
-  stubs: `MCL-STUB-209`, `-212` (the sent hero's path).
+  MCL-Q314 (b), Q315 (a) (§7.88), Q320 (b), Q321 (a), Q326 (a); to build: Q38, Q310 (T9). Open stub: `MCL-STUB-212` (the
+  sent hero's path).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** this branch's (`map-client/e24-m7-t6e`: T6e3, T6e4, the leftovers, the answers;
-  **#1791** its `shared/` security line for MCL-Q315's), then `map-client/e24-m7-merchants`
-  (MCL-Q315 (a), protocol v159, `cross-lane`). R6's #1782 and #1781 merged 2026-12-22.
+- **Open pull requests:** `map-client/e24-m7-merchants`'s (MCL-Q315 (a), protocol v159,
+  `cross-lane`): watch it until it merges. #1781, #1782, #1791 and #1793 merged 2026-12-22.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
