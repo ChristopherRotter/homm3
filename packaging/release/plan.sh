@@ -3,11 +3,12 @@
 #
 #   packaging/release/plan.sh <version> [--publish] [--out DIR]
 #
-# Always: the version is the one Cargo.toml says and three numbers, no tag and no release has it,
-# the changelog has an entry for it, and it is high enough for what moved since the last release
-# (versions.py). What is only a warning without --publish, since a trial may come before it: the
-# commit is master's and unchanged, CI has verified this very code (ci-green.sh), the changelog's
-# entry has its date, SECURITY.md no longer says that there are no releases, and the environment
+# Always: the version is three numbers and the one both Cargo.toml and clients/Cargo.toml say, no tag
+# and no release has it, the changelog has an entry for it, and it is high enough for what moved
+# since the last release (versions.py). What is only a warning without --publish, since a trial may
+# come before it: the commit is master's and unchanged, CI has verified this very code
+# (ci-green.sh), the changelog's entry has its date, SECURITY.md no longer says that there are no
+# releases, the names a client leaves on a player's machine are decided, and the environment
 # `release` asks a person first (environment.sh).
 #
 # It names every problem, not only the first, exits with 1 if there is one, and writes into DIR
@@ -72,12 +73,14 @@ fi
 commit=$(git rev-parse --verify HEAD)
 echo "homm3 $version from $commit${publish:+, to be published}"
 
-here_version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
-if [ "$here_version" = "$version" ]; then
-    good "Cargo.toml says $version"
-else
-    problem "Cargo.toml says $here_version, not $version: raise it in a pull request first"
-fi
+for manifest in Cargo.toml clients/Cargo.toml; do
+    here_version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' "$manifest")
+    if [ "$here_version" = "$version" ]; then
+        good "$manifest says $version"
+    else
+        problem "$manifest says $here_version, not $version: raise it in a pull request first"
+    fi
+done
 
 if [ -z "$(git status --porcelain --untracked-files=no)" ]; then
     good "no local changes"
@@ -110,6 +113,14 @@ if tr -s '[:space:]' ' ' < SECURITY.md | grep -qi 'no releases yet'; then
     before_publishing "SECURITY.md says that there are no releases yet: say which releases get fixes"
 else
     good "SECURITY.md speaks of releases"
+fi
+
+# E22's decision 4: before a client is published. A later name strands its players' folders and links.
+names=$(grep -oE '^#{3,4} (Q2|CLT-Q190) ' docs/OPEN-QUESTIONS.md | grep -oE '[A-Z][A-Z0-9-]*' | paste -sd ' ' || true)
+if [ -n "$names" ]; then
+    before_publishing "docs/OPEN-QUESTIONS.md: the names a published client keeps are not decided ($names)"
+else
+    good "the names are decided"
 fi
 
 # The last release: the highest version among the published ones.

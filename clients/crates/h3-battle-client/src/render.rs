@@ -19,6 +19,7 @@ use h3_view::{layout, record, scene};
 
 use crate::gate::timed;
 use crate::lods::Lods;
+use crate::writes;
 use crate::{assets, motion};
 
 /// The command's options.
@@ -163,9 +164,9 @@ pub fn run(options: &Options) -> ExitCode {
 
 pub fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        writes::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
-    fs::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
+    writes::write(path, bytes).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// A siege's wall states as `--walls` gives them (E17 M4 T1b): the 18 parts' picture states,

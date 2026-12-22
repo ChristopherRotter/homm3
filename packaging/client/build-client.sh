@@ -108,10 +108,16 @@ if [ "$container" = true ]; then
     # Every path as on this host, so that the paths left out of the program are the same; a target
     # directory of its own: SDL's build keeps what it found of the system.
     mkdir -p "$target_dir/container"
+    # In a release's source archive the crates lie beside the checkout (its README.txt).
+    beside=()
+    above=$(dirname "$root")
+    if [ -d "$above/crates" ] && grep -qsxF 'directory = "crates"' "$above/.cargo/config.toml"; then
+        beside=(--volume "$above/crates:$above/crates:ro" --volume "$above/.cargo:$above/.cargo:ro")
+    fi
     echo "build-client: in the container $image" >&2
     "$engine" run --rm --network none --user "$(id -u):$(id -g)" \
         --volume "$root:$root" --volume "$out:$out" --volume "$target_dir:$target_dir" \
-        --volume "$sysroot:$sysroot:ro" --volume "$cargo_home:$cargo_home" \
+        --volume "$sysroot:$sysroot:ro" --volume "$cargo_home:$cargo_home" "${beside[@]}" \
         --env HOME=/tmp --env CARGO_HOME="$cargo_home" --env CARGO_TARGET_DIR="$target_dir/container" \
         --env CARGO_NET_OFFLINE=true --env CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-}" \
         --env H3_IN_CONTAINER=1 --env H3_BUILD_COMMIT="$commit" \

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Packs the source that goes beside a release's binaries (E22 M3; GPL version 2, section 3):
+# Packs the source that goes beside a release's binaries, the server's and the client's (E22 M3,
+# M4 T7; GPL version 2, section 3):
 #
 #   packaging/release/source-archive.sh [--out DIR] [--have DIR]
 #
@@ -9,12 +10,15 @@
 # path as its only line on standard output. In its one folder:
 #
 #   homm3/          this commit, every file git tracks
-#   crates/         the source of every crate Cargo.lock names, as crates.io has it
+#   crates/         the source of every crate the two lockfiles name (Cargo.lock,
+#                   clients/Cargo.lock), as crates.io has it: SDL 3, which the client holds, is one
+#                   of them (sdl3-src), built as it is there, nothing patched
 #   runtime/        what the toolchain links into the programs beside them: the source of Rust's
 #                   standard library, of musl and of MinGW-w64's runtime, each as its makers
 #                   publish it (packaging/notices.toml names them, source-archives.sha256 pins them),
 #                   and the script Rust builds its musl with, which holds its patches
-#   .cargo/         makes cargo take the crates from here, so that homm3/ builds without a network
+#   .cargo/         makes cargo take the crates from here, so that both workspaces of homm3/ build
+#                   without a network
 #   README.txt      what this is and how to build it
 #
 # The same commit gives the same bytes. It needs git, cargo, python3 and curl.
@@ -62,11 +66,16 @@ mkdir -p "$folder/homm3" "$folder/runtime" "$folder/.cargo"
 
 git archive HEAD | tar -xf - -C "$folder/homm3"
 
-# From the committed manifests, not the checkout's: what homm3/ names is what lies beside it.
-(cd "$folder/homm3" && cargo vendor --locked --versioned-dirs ../crates > /dev/null 2> "$work/vendor.log") || {
+# From the committed manifests, not the checkout's: what homm3/ names is what lies beside it. Cargo
+# compares every crate with its sum in the lockfile.
+(cd "$folder/homm3" && cargo vendor --locked --versioned-dirs --sync clients/Cargo.toml ../crates) \
+    > "$work/vendor.config" 2> "$work/vendor.log" || {
     cat "$work/vendor.log" >&2
     fail "cargo vendor"
 }
+# A crate from anywhere else (a git repository) would need its own lines below.
+[ "$(grep '^\[source\.' "$work/vendor.config")" = $'[source.crates-io]\n[source.vendored-sources]' ] ||
+    fail "a crate that is not from crates.io: $(cat "$work/vendor.config")"
 cat > "$folder/.cargo/config.toml" <<'CONFIG'
 # cargo looks for this file above the folder it runs in: homm3/ takes its crates from here.
 [source.crates-io]
@@ -75,8 +84,12 @@ replace-with = "beside"
 [source.beside]
 directory = "crates"
 CONFIG
-(cd "$folder/homm3" && cargo metadata --locked --offline --format-version 1 > /dev/null) ||
-    fail "homm3/ does not find its crates in crates/"
+# With an empty home, so that nothing of this machine's stands in for a crate that is missing.
+mkdir "$work/home"
+for manifest in Cargo.toml clients/Cargo.toml; do
+    (cd "$folder/homm3" && CARGO_HOME=$work/home cargo metadata --locked --offline --format-version 1 \
+        --manifest-path "$manifest" > /dev/null) || fail "homm3/$manifest does not find its crates in crates/"
+done
 
 # The libraries the toolchain brings along, which no lockfile names.
 python3 - packaging/notices.toml > "$work/archives" <<'PYTHON'
@@ -104,25 +117,42 @@ done < "$work/archives"
     [ "$(find . -type f | wc -l)" -eq "$(wc -l < "$here/source-archives.sha256")" ]) ||
     fail "runtime/: not the files source-archives.sha256 names"
 
+sdl=$(cd "$folder" && ls -d crates/sdl3-src-*/SDL/src) || fail "crates/ does not hold SDL's source"
+[ "$(wc -l <<< "$sdl")" -eq 1 ] || fail "crates/ holds two versions of SDL: $sdl"
+
 cat > "$folder/README.txt" <<README
 The source of homm3 $version, commit
 $commit
 of https://github.com/ChristopherRotter/homm3
 
-homm3/      the program, under the GNU General Public License, version 2 or later (homm3/LICENSE)
-crates/     the Rust libraries it is built with, each with its own licence
-runtime/    Rust's standard library, musl (the Linux programs) and MinGW-w64's runtime (the Windows
-            one), which the toolchain links in ready-made. The Windows program also holds parts of
-            GCC's runtime library, whose licence's exception asks for no source of it: gcc.gnu.org
-            musl.sh is how Rust builds musl, with the patches it applies
+homm3/      the server and the client, under the GNU General Public License, version 2 or later
+            (homm3/LICENSE)
+crates/     the libraries they are built with, each with its own licence; among them SDL 3, which
+            the client holds: ${sdl%/src}
+runtime/    Rust's standard library, musl (the Linux server) and MinGW-w64's runtime (the Windows
+            programs), which the toolchain links in ready-made. musl.sh is how Rust builds musl,
+            with the patches it applies
 
-Cargo.lock in homm3/ covers more than one program links: NOTICES.txt beside a program lists what is
-in it. To build the server, with the Rust toolchain homm3/rust-toolchain.toml names:
+Not here, for their licences' exceptions ask for no source of them: parts of GCC's runtime library
+(the Windows programs, the Linux client; gcc.gnu.org) and glibc's start files (the Linux client;
+www.gnu.org/software/libc).
+
+The lockfiles, homm3/Cargo.lock and homm3/clients/Cargo.lock, name more than one program holds:
+NOTICES.txt beside a program lists what is in it.
+
+To build them, with the Rust toolchain homm3/rust-toolchain.toml names, on Linux:
 
     cd homm3
-    H3_BUILD_COMMIT=$commit packaging/build-server.sh x86_64-unknown-linux-musl
+    export H3_BUILD_COMMIT=$commit
+    packaging/build-server.sh x86_64-unknown-linux-musl
+    packaging/client/build-client.sh x86_64-pc-windows-gnu
+    packaging/client/build-client.sh x86_64-unknown-linux-gnu --container
 
-It takes the libraries from crates/ and needs no network.
+Each script's first lines say what it needs and which targets it knows. They take the libraries from
+crates/ and need no network, but for the image that --container builds the Linux client in (an old
+distribution's compiler, so that the program runs on old systems too): without --container it is
+built with this machine's. A client looks for its tables in a folder data/ beside it, as in its
+package, and otherwise in the checkout it was built in.
 README
 
 tar --sort=name --mtime="@$time" --owner=0 --group=0 --numeric-owner --mode=u=rwX,go=rX \

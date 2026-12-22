@@ -18,8 +18,8 @@ Unpack the archive into a folder of your own and keep it together: the program n
 
   Windows   Start h3-client.exe. Windows warns of an unknown publisher the first time ("Windows
             protected your PC"), because the program carries no bought certificate: "More info",
-            then "Run anyway". Before that, compare the archive with the .sha256 file beside it on
-            the download page if you want to be sure (PowerShell: Get-FileHash <archive>).
+            then "Run anyway". Before that, compare the archive with its line in SHA256SUMS on the
+            download page if you want to be sure (PowerShell: Get-FileHash <archive>).
             Needs 64-bit Windows 10 or later. A console window opens with the game: it tells what
             goes wrong.
 
@@ -29,12 +29,15 @@ Unpack the archive into a folder of your own and keep it together: the program n
 
 The first start looks for your installation where GOG's installer puts it (on Linux in Wine's
 folders). If it finds none it asks for the folder once and remembers it. You can also say it
-yourself, and change it later, in a console opened in this folder:
+yourself, and change it later, in a console opened in this folder (a terminal on Linux; on Windows
+hold Shift, right-click into the folder and choose the terminal or PowerShell):
 
-  h3-client install "D:\Games\HoMM 3 Complete"
+  Windows   .\h3-client install "D:\Games\HoMM 3 Complete"
+  Linux     ./h3-client install "$HOME/Games/HoMM 3 Complete"
 
-"h3-client install" alone tells which installation is used, "h3-client check" whether this package
-is whole, "h3-client help" the rest.
+The other commands are typed the same way, with .\ or ./ before them: "h3-client install" alone
+tells which installation is used, "h3-client check" whether this package is whole, "h3-client help"
+the rest. A variable H3_INSTALL in your system's settings comes before what you said here.
 
 
 Your own files
@@ -47,7 +50,8 @@ this one:
   Linux     ~/.local/share/homm3
 
 accounts.txt in it is secret: whoever has it can log in as you. Back the folder up if you care for
-your saves; saves of one version may not load in another (0.x).
+your saves; saves of one version may not load in another (0.x). If the folder cannot be made the
+program says so and does not start; the variable H3_PLAYER_DIR names another one.
 
 If you start the program in a folder that already holds a settings.toml, keys.toml, scores.toml,
 accounts.txt or pins.txt, or a folder "games" with saves of this program in it, that file or folder
@@ -60,10 +64,14 @@ Links to servers (h3://)
 A server's web page can offer links that begin with h3://. To have your system start this program
 for them (for you alone, no administrator needed):
 
-  h3-client register-link
-  h3-client unregister-link      takes it back
+  Windows   .\h3-client register-link
+  Linux     ./h3-client register-link
 
-Register again after moving the folder. This version does not open such links yet: it says so.
+unregister-link takes it back. Another program that opens these links already is left as it is: you
+are told. Register again after moving the folder.
+
+This version cannot open such links yet. On Windows a console says so; on Linux nothing is to be
+seen, unless you type "./h3-client open <link>" yourself.
 
 Before 1.0 a client and a server only talk to each other when they come from the same release.
 
@@ -72,7 +80,7 @@ Update and removal
 ------------------
 
 Update: unpack the new version into a new folder and delete the old one. Your own files stay.
-Removal: "h3-client unregister-link" if you registered the links, then delete this folder, and your
+Removal: unregister-link (above) if you registered the links, then delete this folder, and your
 own folder (above) if you want to be rid of your saves too.
 
 
