@@ -556,7 +556,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     // What the seat heard of the others' chat (E24 M8 T5c3: the runner's expectation on what a
     // headless seat saw of a window's), the lines read by the record's check among them.
     tell_heard(online.host().heard(), lines);
-    leaving::closing(&online, None, &seats, lines);
+    leaving::closing(&online, (None, true), &seats, lines);
     if let Some(path) = &options.record {
         writes::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
     }

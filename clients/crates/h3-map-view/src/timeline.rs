@@ -214,6 +214,7 @@ const BACK_CYCLE_MS: u32 = 20;
 
 /// The last green arrow (1 to 25 green, a step the hero pays today; 26 to 50 red: design §2.10).
 pub use crate::live::GREEN;
+pub use clip::{ClipFrame, ResultClip, picture as clip_picture};
 pub use notices::{HostBox, HostClose};
 
 /// The scroll's and the hero's eight directions, clockwise from north (the original's 0 to 7,
@@ -1574,6 +1575,9 @@ pub struct HiddenResult {
     pub dialog: Arc<MessageBox>,
     /// Its tune's track (`Cue::Music`).
     pub track: String,
+    /// The clip in its slot (E24 M8, design-m8 §8.54); none where the viewer has none (the slot
+    /// bare, as the original's without its video archives).
+    pub clip: Option<Arc<ResultClip>>,
 }
 
 /// The box of a network game's wait for another player's level-up (E24 M8 T6b3, design-m8
@@ -2341,6 +2345,8 @@ pub struct Draw {
     /// A Shipyard's boat dialog over the map (E24 M6 T6a, design-m6 §6.31: its status line, its
     /// boat's frame and its buttons as last drawn); none without one.
     pub shipyard: Option<Arc<ShipyardOpen>>,
+    /// The clip over a hidden battle's result window (E24 M8, design-m8 §8.54); none without one.
+    pub clip: Option<ClipFrame>,
 }
 
 /// What a battle's switch shows (E24 M4 T5b2, design §5.21, *provisional*: the host draws it,
@@ -2771,6 +2777,8 @@ pub struct Loop {
     heard_next: usize,
     /// How many of the host's boxes opened ([`Loop::say_box`]; E24 M8 T8b) and those closed.
     boxes_next: usize,
+    /// The clip of the result window open and when it opened (E24 M8: [`Loop::clip_open`]).
+    clip: Option<(u32, Arc<ResultClip>)>,
     boxes_closed: Vec<HostClose>,
     /// The host's expiries ([`Loop::expire`]), each the end of the timer running then.
     expired_at: Vec<u32>,
@@ -3077,6 +3085,8 @@ enum After {
 struct Dissolving {
     start: u32,
     before: Arc<Draw>,
+    /// Whether the mouse was shown before it (E24 M8, design-m8 §8.54): as after a computer's.
+    shown: bool,
     /// The picture its rectangle blends from when not the screen's ([`Dissolve::from`]), the
     /// rectangle and its steps' time (E24 M4 T2d3: an object's and a boat's the tables' middle
     /// at 65 ms, Summon Boat's a boat's box at 33 ms).
@@ -3503,6 +3513,7 @@ impl Loop {
                 edit: None,
                 gate: None,
                 shipyard: None,
+                clip: None,
             },
             hero: start.hero,
             lifted: false,
@@ -3664,6 +3675,7 @@ impl Loop {
             heard: start.chat.heard.clone(),
             heard_next: 0,
             boxes_next: 0,
+            clip: None,
             boxes_closed: Vec::new(),
             expired_at: start
                 .clock
@@ -4485,6 +4497,8 @@ impl Loop {
         }
         self.learn_now(t);
         self.hint_again();
+        #[cfg(test)]
+        self.mouse_held(t);
         match self.off_record.take() {
             Some(why) => Err(why),
             None => Ok(()),
@@ -6767,8 +6781,9 @@ impl Loop {
         };
     }
 
-    /// A message box opened (`message_box` 0x4F6570; E17 design §7.19): the default cursor's frame 0
-    /// at the mouse (`mouse_set_cursor(0, 0)` at 0x4F74AC), the box drawn and shown over the map,
+    /// A message box opened (`message_box` 0x4F6570; E17 design §7.19): the mouse shown whatever
+    /// hid it, its hides' count forgotten (`mouse_show` with 1 at 0x4F749D), the default cursor's
+    /// frame 0 at it (`mouse_set_cursor(0, 0)` at 0x4F74AC), the box drawn and shown over the map,
     /// the input queue emptied as it opens; `question` End Turn's (its OK ends the turn), else the
     /// week's (the date's window stepping behind it).
     fn open_box(&mut self, message: Arc<MessageBox>, told: Told) {
@@ -6780,6 +6795,7 @@ impl Loop {
         }
         let cursor = [self.cursor.kind, self.cursor.frame];
         self.set_cursor(DEFAULT_CURSOR, 0);
+        self.cursor.shown = true;
         let deadline = self.deadline(&told);
         self.boxed = Some(Boxed {
             told,
@@ -6946,6 +6962,7 @@ impl Loop {
                 return Ok(());
             }
             Told::HiddenResult => {
+                self.clip_close();
                 return (self.switching.take())
                     .map(|switching| self.after_battle(t, switching))
                     .transpose()
@@ -7905,14 +7922,22 @@ impl Loop {
     /// The view's middle dissolved from `before` into the view as last drawn, from `t`
     /// (`screen_dissolve` 0x602DC0, [`Loop::dissolve_step`]): the mouse hidden, the palettes'
     /// cycling held when it `holds`, `gain` shown at its end and `then` after it.
+    ///
+    /// The mouse is hidden by a count (`mouse_hide` 0x50D540): after a computer's it is as before
+    /// (its steps in sight hide it to its turn's end); on another player's turn in a server's view
+    /// the viewer's all through (`network_map_message` 0x482010 dissolves and hides nothing: E24 M8,
+    /// design-m8 §8.54).
     fn dissolve(&mut self, t: u32, before: Arc<Draw>, gain: Gain, holds: bool, then: Then) {
-        self.cursor.shown = false;
+        let shown = self.cursor.shown;
+        let computers = matches!(then, Then::Ai | Then::AiLanded | Then::AiBoard(..));
+        self.cursor.shown = shown && computers && self.drawn.waiting;
         let [x, y, w, h] = self.rules.finds.dissolve.map(i64::from);
         self.dissolve_over(
             t,
             Dissolving {
                 start: t,
                 before,
+                shown,
                 from: None,
                 rect: [x, y, x + w, y + h],
                 step_ms: self.rules.finds.dissolve_ms,
@@ -7937,6 +7962,7 @@ impl Loop {
     fn dissolved(&mut self, t: u32, dissolving: Dissolving) -> Result<(), Unplayable> {
         let Dissolving {
             before,
+            shown,
             from,
             rect,
             mut queued,
@@ -7946,10 +7972,14 @@ impl Loop {
         } = dissolving;
         match then {
             // A computer's pickup or landing: its turn on in the dissolve's last millisecond.
-            Then::Ai | Then::AiLanded => return self.ai_on(t).map(|_| ()),
+            Then::Ai | Then::AiLanded => {
+                self.cursor.shown = shown;
+                return self.ai_on(t).map(|_| ());
+            }
             Then::Defended => return self.defended_left(t),
             // A computer's boarding: its step's animation onto the boat, its turn on.
             Then::AiBoard(to, single) => {
+                self.cursor.shown = shown;
                 self.ai_animate(t, to, single);
                 return self.ai_on(t).map(|_| ());
             }
@@ -8292,23 +8322,27 @@ impl Loop {
     /// record's at once), else its result window once given and due, with its tune (`Cue::Music`:
     /// `battle_end`'s, the music's terrain asked again at the walk's end, [`Loop::music_again`]).
     fn hidden_step(&mut self, t: u32) {
+        self.clip_step(t);
         let Some(switching) = self.switching.as_ref().filter(|_| self.boxed.is_none()) else {
             return;
         };
         let (k, hidden) = (switching.answered, &switching.hidden);
+        let result = || hidden.result.as_ref().filter(|r| r.at <= t);
         let opened = match hidden.asks.get(k) {
-            Some(ask) => (ask.at <= t).then(|| (ask.dialog.clone(), Told::Hidden(k), None)),
-            None => (hidden.result.as_ref())
-                .filter(|r| r.at <= t)
-                .map(|r| (r.dialog.clone(), Told::HiddenResult, Some(r.track.clone()))),
+            Some(ask) => (ask.at <= t).then(|| (ask.dialog.clone(), Told::Hidden(k), None, None)),
+            None => result().map(|r| {
+                let track = Some(r.track.clone());
+                (r.dialog.clone(), Told::HiddenResult, track, r.clip.clone())
+            }),
         };
-        let Some((dialog, told, track)) = opened else {
+        let Some((dialog, told, track, clip)) = opened else {
             return;
         };
         if let (Some(sound), Some(track)) = (&mut self.sound, &track) {
             sound.tune(t, track);
         }
         self.open_box(dialog, told);
+        self.clip_open(t, clip);
     }
 
     /// A hidden battle's question `k` closed at `t` with its OK where `ok` (E24 M8 T6c): live, the
@@ -9654,6 +9688,7 @@ impl Loop {
         Dissolving {
             start: t,
             before,
+            shown: self.cursor.shown,
             from,
             rect: self.boat_box(at),
             step_ms: self.rules.cast.dissolve_ms,
@@ -9770,6 +9805,7 @@ impl Loop {
             Dissolving {
                 start: t,
                 before,
+                shown: self.cursor.shown,
                 from,
                 rect: [x, y, x + w, y + h],
                 step_ms: self.rules.cast.dissolve_ms,
@@ -11911,6 +11947,7 @@ impl Loop {
             edit: self.edit.clone(),
             gate: self.drawn.gate.take(),
             shipyard: self.drawn.shipyard.take(),
+            clip: self.drawn.clip.take(),
         };
         self.choose(t, false);
     }
@@ -12402,6 +12439,7 @@ pub fn changed(before: &Screen, after: &Screen, masked: &[[i32; 4]]) -> Option<[
 }
 
 mod chat;
+mod clip;
 mod clock;
 mod defend;
 mod hand;

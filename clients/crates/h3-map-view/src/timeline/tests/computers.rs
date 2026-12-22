@@ -725,7 +725,7 @@ fn a_computers_turn_s_sounds_and_unseen_steps() {
 }
 
 /// `walk`'s one move's end taking `taken` (E24 M4 T6: [`End`]).
-fn takes(walk: &mut Steps, taken: Vec<(Pos, usize)>) {
+pub(super) fn takes(walk: &mut Steps, taken: Vec<(Pos, usize)>) {
     walk.ends = vec![End {
         after: walk.steps.len(),
         taken,

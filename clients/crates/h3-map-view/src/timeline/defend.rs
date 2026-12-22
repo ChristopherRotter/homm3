@@ -301,9 +301,11 @@ impl Loop {
         self.chosen.heroes.remove(slot);
     }
 
-    /// The beaten hero's dissolve ended at `t`: the minimap and the lists drawn, the attack over,
-    /// the computer's turn going on.
+    /// The beaten hero's dissolve ended at `t`: the minimap and the lists drawn, the mouse shown
+    /// (`mouse_show` with 1 at `adventure_battle`'s end, 0x4AE91F), the attack over, the computer's
+    /// turn going on.
     pub(super) fn defended_left(&mut self, t: u32) -> Result<(), Unplayable> {
+        self.cursor.shown = true;
         self.draw_minimap();
         self.draw_lists();
         self.defending = None;
