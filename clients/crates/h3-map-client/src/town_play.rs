@@ -1163,10 +1163,16 @@ impl Over {
                 pressed => either(pressed, creature(open.release())),
             },
             (Child::Creature(open), Input::Press(point)) => creature(open.press(point)),
-            (Child::Creature(open), Input::RightPress(point)) => (open.describe(point))
-                .map_or(Done::Nothing, |(text, picture)| {
-                    Done::Described(text, picture)
-                }),
+            // The mouse's move to the press's point first, its item's hover (E24 M7 T9: recorded,
+            // `rampart-luck`: the default cursor's frame 1 and the status line after the box).
+            (Child::Creature(open), Input::RightPress(point)) => {
+                let moved = open.hover(memory, point);
+                match open.describe(point) {
+                    Some((text, picture)) => Done::Described(text, picture),
+                    None if moved => Done::Changed,
+                    None => Done::Nothing,
+                }
+            }
             (Child::Creature(open), Input::RightRelease(_)) => creature(open.right_release()),
             // A held creature dialog at its release (E24 M7 T6a3: a creature type's over the
             // Transformer; T6d3: a bar's stack's).
