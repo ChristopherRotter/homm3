@@ -242,6 +242,33 @@ fn the_ok_shows_the_town_chosen_as_a_switch_and_leaves_the_lists_place() {
 }
 
 #[test]
+fn a_jump_moves_the_list_to_the_town_shown_in_the_clients_profile() {
+    // MCL-Q320 (b) (the user, 2026-12-22): the frame on the town jumped to from its load, its
+    // slot nothing, the slot of the town left the way back, Up from the town shown; the list's top
+    // moved as little as shows it, none for a town not in the list.
+    let f = Fixture::new();
+    let mut s = f.screen(
+        f.town(3, Some(0), Some("Visitor")),
+        vec![f.town(3, Some(2), Some("Visitor"))],
+    );
+    s.opening.bugs = Bugs::Fixed;
+    play(&mut s, 400, Input::Click(GATE));
+    play(&mut s, 900, Input::Click([294, 482]));
+    s.window_closed(900, true).unwrap();
+    assert_eq!(s.list(), (0, Some(0)), "the old frame until the load");
+    s.play(&[], 1200).unwrap();
+    assert_eq!((s.list(), s.shown_place()), ((0, Some(2)), Some(2)));
+    assert_eq!(s.switch_place(Input::Click(SLOTS[0])), Some(0));
+    assert_eq!(s.switch_place(Input::KeyUp(Key::Up)), Some(1));
+    assert_eq!(s.switch_place(Input::KeyUp(Key::Down)), None);
+    for (top, place, now) in [(0, 5, 3), (4, 1, 1), (1, 3, 1), (2, 2, 2)] {
+        let got = listed((top, Some(0)), Some(place), Bugs::Fixed);
+        assert_eq!(got, (now, Some(place)));
+    }
+    assert_eq!(listed((1, Some(0)), None, Bugs::Fixed), (1, Some(0)));
+}
+
+#[test]
 fn a_jump_from_a_town_outside_the_list_hides_its_frame_still() {
     // An ally's town at its visit (design-m7 §7.30): the list's place none before the jump and
     // after it; Down shows the list's first town.

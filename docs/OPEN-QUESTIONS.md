@@ -1321,19 +1321,6 @@ computer's) — the town lane's, protocol +1, `cross-lane`. **(a) built** meanwh
 T6b4). **Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing;
 noted in the town lane's inbox.
 
-#### MCL-Q314 — A Conflux's Marketplace shows no button to its Artifact Merchants (E24 M7 T6e3, a reading and a recording)
-
-The market window's screens 0 and 1 show the button to the merchants' screens only in a Tower or a
-Dungeon (`market_resources_redraw` 0x5EAAE1, `market_transfer_redraw` 0x5EB2D3), though a Conflux's
-17 is the Artifact Merchants too: from its Marketplace the merchants are not reached, from the
-merchants' own click one leaves to screens 0 and 1 and cannot come back (recorded:
-`conflux-merchants`; `E09-trades.md` §2.2; design-m7 §7.73). A slip of the window with no effect on
-the rules (the merchants' building opens the same window). Options: (a) the original's in every
-profile (as built: `h3_map_view::market::town_buttons`); (b) the button shown in the client's
-profile, the original's for the comparisons (`h3_render::Bugs`), as MCL-Q217 (b). **Recommended
-(b)**: the button is the engine's own screen (its window offers the purchase there) and the
-player's click saved; **(a) built** meanwhile. Blocks nothing.
-
 #### MCL-Q315 — The Artifact Merchants on another player's turn: the stock is in no view (E24 M7 T6e3, a fact)
 
 The original opens a town's merchants on another player's turn (design-m8 §8.25: no test of the
@@ -1347,32 +1334,6 @@ read-only as the guild's; (b) the click does nothing, as built (`MCL-STUB-209`);
 opens on screen 3 (the hero's artifacts, all in the view) without the purchase's. **Recommended
 (a)**: what the original shows, and no player learns more than at its own turn; **(b) built**
 meanwhile. Blocks nothing.
-
-#### MCL-Q320 — The town list keeps the town a Castle Gate left (E24 M7 T6e4, a reading and a recording)
-
-`town_castle_gate` 0x5D8480 changes the screen's town without writing the list's place
-(`town_screen_list_place` 0x6AAA50, which the opening and the three switches write), so after a
-jump the town list's gold frame stays on the town the hero left; its slot then does nothing (the
-place is already it), the slot of the town shown loads that town again, and Up and Down step from
-the town left, until a switch by the list sets the place again (design-m7 §7.78; recorded,
-`gate-jump`: the frame on Ashford's slot under Briarwood's and Elmgrave's screens, Ashford's slot
-dead at 2 300, Down to Briarwood at 2 550). Harmless, but the way back to the town just left needs
-two switches. Options: (a) the original's everywhere (built); (b) the client's profile moves the
-frame to the town shown (and the list's top so that it shows), the original's for the comparisons
-(`h3_render::Bugs`); (c) an option. **Recommended (b)** (a slip no player can want, one line in the
-model). Blocks nothing.
-
-#### MCL-Q321 — Split's mode on at a change of town ends the original (E24 M7 T6e4, a reading and a run)
-
-A switch by the list and a Castle Gate's jump clear the selected bar (+0x12C, `town_screen_load`
-0x5C6D1D) and keep Split's mode (+0x1C4) on; the load's `town_screen_refresh` then reads the
-selected bar's army for the split's frames (0x5D54B0 to 0x5D54BF) from the address 0 + 0x6C: an
-access violation, so a stack selected, Split clicked and a town changed ends the game (run under
-Wine by a switch: the page fault at 0x5D54BC, read of 0x6C, at the load's millisecond). Ours cannot
-follow it: the mode ends with the selection at the load (built, both profiles; before, ours kept it
-on after a switch, with nothing selected). Options: (a) as built; (b) another state the user
-prefers (the mode kept, waiting for a stack). **Recommended (a)** (a crash is always fixed). Blocks
-nothing.
 
 #### MCL-Q325 — An ally's hero's visit boxes in a hot seat (E24 M7's leftovers, R8 (a), a reading)
 
@@ -1388,23 +1349,6 @@ screen (the machine holds both seats; a server's seat never), the boxes as the o
 engine tells a team's players the visit's gains (a change of `docs/06-security.md`, the town
 lane's). **(a) built.** **Recommended (b)** if the user misses them, else (a): nothing is lost to
 the players' rules, Blue's hero has its gains either way. Blocks nothing.
-
-#### MCL-Q326 — The Thieves' Guild on another player's turn (E24 M7's leftovers, T6E-3, a fact)
-
-The town's Tavern opened on another player's turn (a server's game) has its Thieves' Guild button
-enabled, and the original opens the guild with no test of the turn (0x5D7BE0 to 0x5D7C2C; the
-player's own count of Taverns). The engine answers `GameQuery::ThievesGuild` only while the
-viewer's turn runs or its tavern decision is open (TWN-TAV-007, `TWN-Q18` decision 119;
-`docs/06-security.md`), so the button does nothing. Who may ask the guild, and when, is a security
-rule: the guild ranks every player's treasury, heroes and strength as they stand, and asked at any
-moment of another's turn it would tell each of that player's purchases and battles as they happen
-(a script could poll it; the original's window is a snapshot a hand opens). Options: (a) the gate
-stays; the client disables the button then, as the other controls of MCL-Q103 (a) are; (b) the
-engine answers the waiting viewer the guild as it stood at the end of its own last turn; (c) the
-engine answers at any time, as the original does. **Meanwhile:** the button as the original's,
-nothing opens, `MCL-STUB-215`. **Recommended (a)** (no new thing told; the original's window is
-lost on another's turn only). (b) and (c) are the town lane's and change `docs/06-security.md`.
-Blocks nothing.
 
 ### RMG lane (`RMG-Q<n>`)
 
