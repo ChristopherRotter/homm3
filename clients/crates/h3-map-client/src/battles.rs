@@ -336,7 +336,7 @@ pub fn host_game(
     win: &mut Window,
     battles: &mut Battles,
     (seat, ahead): (GameSeat, Option<Ahead>),
-    serve: &mut dyn FnMut(&mut GameSeat, u64, Vec<Sent>) -> Result<Served, String>,
+    serve: &mut Serve<'_>,
     (sound, run): (Option<HostSound>, Run),
     samples: &Samples,
     lines: &mut Vec<String>,
@@ -392,6 +392,10 @@ pub fn host_game(
     shown.pointer = hosted.pointer();
     Ok((sound, shown))
 }
+
+/// The session's host pass of a battle: its seat, the host's time in ms and the lines typed in it
+/// since ([`host_game`]).
+pub type Serve<'a> = dyn FnMut(&mut GameSeat, u64, Vec<Sent>) -> Result<Served, String> + 'a;
 
 /// The chat's sounds decoded, by file ([`h3_map_view::clock::ClockArt::file`]).
 pub type Samples = BTreeMap<String, Pcm>;

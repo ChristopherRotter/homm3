@@ -1,8 +1,9 @@
 //! A chat's edit, the base of every one (`chat_edit_create` 0x5541A0, its vtable 0x640E30): its keys
 //! ([`ChatKey`]: `chat_edit_base_key` 0x554240, moved from the map's key table at E24 M8, design-m8
 //! §8.55) and the line typed with them ([`ChatEdit`], the battle's: `combat_dialog_create`
-//! 0x4721D0's item, its key 0x472600). Closed it takes Tab alone; open, Escape empties and closes
-//! it, Enter sends its line to everyone and F1 to F8 whisper it to a colour (an empty line sends
+//! 0x4721D0's item, its key 0x472600). Closed it takes Tab alone; open, Escape closes it with its
+//! line kept for the next Tab (`battle_chat_edit_cancel` 0x4727F0; the map's empties it: MCL-Q191),
+//! Enter sends the line to everyone and F1 to F8 whisper it to a colour (an empty line sends
 //! nothing and keeps it open), every other key is the edit's.
 
 use alloc::format;
@@ -73,60 +74,56 @@ pub struct Sent {
 /// A chat's edit: closed, or a line being typed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChatEdit {
-    /// The line's room with its terminator (127 in both of the original's: 126 characters).
-    room: usize,
-    edit: Option<Edit>,
+    /// The line, with the focus while it is open.
+    edit: Edit,
 }
 
 impl ChatEdit {
     /// A closed edit whose line has `room` characters with the terminator.
     #[must_use]
-    pub const fn new(room: usize) -> Self {
-        Self { room, edit: None }
+    pub fn new(room: usize) -> Self {
+        Self {
+            edit: Edit::new("", room),
+        }
     }
 
     /// The line being typed; none while closed.
     #[must_use]
-    pub const fn open(&self) -> Option<&Edit> {
-        self.edit.as_ref()
+    pub fn open(&self) -> Option<&Edit> {
+        Some(&self.edit).filter(|edit| edit.focused())
     }
 
     /// `key` pressed: the line it sent, if any.
     pub fn key(&mut self, key: ChatKey) -> Option<Sent> {
-        let Some(edit) = &mut self.edit else {
-            if key == ChatKey::Open {
-                let mut edit = Edit::new("", self.room);
-                edit.set_focus(true);
-                self.edit = Some(edit);
-            }
+        if !self.edit.focused() {
+            self.edit.set_focus(key == ChatKey::Open);
             return None;
-        };
+        }
         let to = match key {
             ChatKey::Open => return None,
             ChatKey::Cancel => {
-                self.edit = None;
+                self.edit.set_focus(false);
                 return None;
             }
             ChatKey::Caret(caret) => {
-                edit.caret_key(caret);
+                self.edit.caret_key(caret);
                 return None;
             }
             ChatKey::Send => None,
             ChatKey::Whisper(colour) => Some(colour),
         };
-        let text = String::from(edit.text());
+        let text = String::from(self.edit.text());
         if text.is_empty() {
             return None;
         }
-        self.edit = None;
+        self.edit.set_text("");
+        self.edit.set_focus(false);
         Some(Sent { to, text })
     }
 
     /// The window's text input gave `c` (nothing while closed).
     pub fn typed(&mut self, c: char) {
-        if let Some(edit) = &mut self.edit {
-            edit.typed(c);
-        }
+        self.edit.typed(c);
     }
 }
 

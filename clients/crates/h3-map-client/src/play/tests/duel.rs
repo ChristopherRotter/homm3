@@ -171,7 +171,7 @@ fn a_battle_without_a_limit_holds_the_turn_and_both_talk_in_its_chat() {
     let mut blue_talk = Talk::new(&defender, show, (&[], 9_000), 10_000);
     // Each chat's first pass gives its lines; then only what changes.
     let first = red_talk.pass(&mut red, (&mut red_seat, 10_000), Vec::new());
-    assert_eq!(first.unwrap().chat, Some(vec!["blue: come".to_owned()]));
+    assert_eq!(first.unwrap().chat, Some(vec!["Blue: come".to_owned()]));
     let first = blue_talk.pass(&mut defender, (&mut blue_seat, 10_000), Vec::new());
     assert_eq!(first.unwrap().chat, Some(Vec::new()));
     let typed = vec![Sent {
@@ -181,9 +181,9 @@ fn a_battle_without_a_limit_holds_the_turn_and_both_talk_in_its_chat() {
     let said = red_talk
         .pass(&mut red, (&mut red_seat, 11_000), typed)
         .unwrap();
-    let both = ["blue: come", "red: hello"].map(str::to_owned).to_vec();
+    let both = ["Blue: come", "Red: hello"].map(str::to_owned).to_vec();
     assert_eq!(said.chat, Some(both));
-    assert_eq!(said.notes, ["a line in the chat: red: hello"]);
+    assert_eq!(said.notes, ["a line in the chat: Red: hello"]);
     let mut heard = None;
     for _ in 0..1_000 {
         let served = blue_talk.pass(&mut defender, (&mut blue_seat, 11_000), Vec::new());
@@ -193,7 +193,7 @@ fn a_battle_without_a_limit_holds_the_turn_and_both_talk_in_its_chat() {
         }
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert_eq!(heard, Some(vec!["red: hello".to_owned()]));
+    assert_eq!(heard, Some(vec!["Red: hello".to_owned()]));
     // An hour on: no clock of a side, nobody's side played for it.
     host.elapse(1, 3_600_000);
     assert_eq!(red.side_clock(3_600_000, true), None);

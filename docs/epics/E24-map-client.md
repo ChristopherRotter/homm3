@@ -888,9 +888,10 @@ or an operator meets, the original's, what was chosen (*provisional*), the recom
 13. **[LOOK] A screen left open as your own time runs out** (T9's R4-4; §8.33): it stays open, its
     commands refused, the expiry's box only at its close; the original closes it at once. M6's closure
     fixes it for every screen (`map-client/e24-m6-t8-host`). *Recommended:* the hand test after its merge.
-14. **Battle clocks as warnings** (T6b2, your choice; the original has none; §8.37): in the battle's log,
-    your own side's only, by the turn timer's schedule from 3 minutes, again after an increment
-    lifted it; one line of our words at the end.
+14. **Battle clocks as warnings** (T6b2; the original has none; §8.37, §8.55): since the second hand test no
+    limit unless the server sets one; then in the chat over the battlefield, your own side's only, by
+    the turn timer's schedule, again after an increment lifted it; one line of our words at the end.
+    A host's own choice of a limit: MCL-Q190.
 15. **A level-up's own 60 s** (T6b3; §8.38): warned of by the turn's words, seen once the dialog closed; at
     the end it closes with the server's choice and no box. The wait for another's level-up is built
     from a reading, its creature another each time (MCL-Q109 (a)). The setup has no place to set or

@@ -42,12 +42,15 @@ fn tab_opens_the_edit_and_enter_or_a_colour_s_key_sends_its_line() {
         text: "psst".to_string(),
     };
     assert_eq!(edit.key(ChatKey::Whisper(1)), Some(sent));
-    // Escape forgets the line.
-    edit.key(ChatKey::Open);
-    type_in(&mut edit, "no");
-    assert_eq!(edit.key(ChatKey::Cancel), None);
+    // Escape closes it, its line there again at the next Tab.
     edit.key(ChatKey::Open);
     assert_eq!(edit.open().map(crate::edit::Edit::text), Some(""));
+    type_in(&mut edit, "wai");
+    assert_eq!(edit.key(ChatKey::Cancel), None);
+    assert_eq!(edit.open(), None);
+    edit.key(ChatKey::Open);
+    type_in(&mut edit, "t");
+    assert_eq!(edit.open().map(crate::edit::Edit::text), Some("wait"));
 }
 
 #[test]

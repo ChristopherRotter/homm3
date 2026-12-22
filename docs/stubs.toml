@@ -253,7 +253,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-36"
 # where  = "clients/crates/h3-map-view/src/timeline/chat.rs::Loop::chat_send"
-# reason = "The chat on the map (E24 M8 T5b2c4b, design-m8 section 8.30) leaves out three of the original's ways: a single game's line tested for the cheat codes first (`typed_text_command` 0x4022E0's 0x402450, E09 T73), the chat edit's check that undoes a character once the text before it takes more than one line of its 592-pixel box (`edit_key` 0x5BB05D: a line of 126 characters is drawn cut instead), and the screen chat's text built of the newest lines whose wrapped lines sum to 20 at most (`chat_text_build` 0x553EE0: every line is counted as one). Lifted when a recording or a player's line needs one"
+# reason = "The chat on the map (E24 M8 T5b2c4b, design-m8 section 8.30) and in a battle (section 8.55: its own cheat codes' 0x472010, its 400-pixel edit) leaves out three of the original's ways: a single game's line tested for the cheat codes first (`typed_text_command` 0x4022E0's 0x402450, E09 T73), the chat edit's check that undoes a character once the text before it takes more than one line of its 592-pixel box (`edit_key` 0x5BB05D: a line of 126 characters is drawn cut instead), and the screen chat's text built of the newest lines whose wrapped lines sum to 20 at most (`chat_text_build` 0x553EE0: every line is counted as one). Lifted when a recording or a player's line needs one"
 # epic   = "E24"
 
 # MCL-STUB-40, a comment for the same reason; its marker `// stub: MCL-STUB-40` is in the code.

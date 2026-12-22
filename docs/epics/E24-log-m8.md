@@ -2099,3 +2099,25 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   and "Bob" in the two players' `settings.toml`.
 - **Left:** the hand kit's shots `net-17` to `net-19` for the transfer's window; a guest's share of its
   first view (`MCL-STUB-54`: the server's word); the hourglass and the wheel by the user's hand.
+
+### M8, a battle's time and its chat (the second hand test) (2026-12-22)
+
+- **The start:** the user's word on part 3 of kit `m8a` (`blue.txt`: 2.2 minutes at 44 s in, then a line a
+  second from 9 to 1 in the battle's log); `map-client/e24-m8-hand-time` on the lobby's branch;
+  `cross-lane` server (`h3-protocol`, `h3-server`, protocol v159) and client (`h3-view`, `h3-ui`,
+  `h3-battle-client`).
+- **Read:** the battle's chat (`combat_dialog_create`'s text and edit, 0x472600 to 0x472850, 0x473290),
+  against §8.30 and §8.37, which had the chat frozen through a battle; the turn's warnings' schedule again
+  (`turn_timer_poll`): theirs.
+- **Built** (design-m8 §8.55): no limit in a battle between two players' sides unless `battle_ms` sets one;
+  the map's own chat over the battlefield, in and out of the battle, with a line typed in it; the battle
+  clock's warnings and run-out in it, no longer in the log.
+- **Tests:** `h3-protocol`'s `a_battle_between_players_without_a_limit_runs_no_clock_and_holds_the_turns` (a
+  day idle, nothing played; the attacker's turn on with what it had), `h3-server`'s `a_map_offer_is_
+  configured` (absent, 0, set) and `a_game_s_clock_keeps_its_battles_limit_or_none`; `h3-map-view`'s
+  `battle_chat/tests.rs`, `the_chat_a_battle_leaves_takes_the_map_s_place_at_its_hand_over`; `h3-ui`'s
+  `chat/tests.rs`; `h3-view`'s `battle_chat/tests.rs` and `a_line_typed_takes_the_keys_before_the_battles_and_
+  the_windows`; `h3-map-client`'s loopback `a_battle_without_a_limit_holds_the_turn_and_both_talk_in_its_chat`;
+  `h3-battle-client`'s `the_chat_s_lines_lie_over_the_field_under_the_army_windows` (on the installation).
+- **Checks:** CHECKS
+- **Left:** the host's control (MCL-Q190); Escape's kept line (MCL-Q191).
