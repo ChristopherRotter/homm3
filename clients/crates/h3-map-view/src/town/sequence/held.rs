@@ -126,6 +126,9 @@ impl Screen<'_> {
                 let over = self.pressed().is_some();
                 self.let_go(t);
                 if over {
+                    // Its command is the procedure's message, the step held up due first
+                    // (recorded, `hold-smith`'s 1 200: the Blacksmith's own step, then its end).
+                    self.message_steps(t);
                     return Some(self.clicked(t, held.item, point));
                 }
             }

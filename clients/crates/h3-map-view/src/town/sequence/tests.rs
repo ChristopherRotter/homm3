@@ -526,14 +526,15 @@ fn the_arrows_scroll_at_their_release_and_hold_the_steps_meanwhile() {
     screen.play(&inputs, 1300).unwrap();
     assert_eq!(screen.pressed(), None);
     assert_eq!(screen.top, 1);
-    assert_eq!(at(&screen, 1300)[0], "list 1 4");
-    // The late step at the release: 1 200 moved on by 150 (its lateness less).
-    assert!(at(&screen, 1300).contains(&"due 1350".to_string()));
+    // The late step at the release's message (1 200 moved on by 150, its lateness less), then the
+    // list.
+    assert_eq!(at(&screen, 1300)[0], "due 1350");
+    assert!(at(&screen, 1300).contains(&"list 1 4".to_string()));
     screen.play(&inputs, 1450).unwrap();
     assert_eq!(screen.top, 1);
     screen.play(&inputs, 2100).unwrap();
     assert_eq!(screen.top, 2);
-    assert_eq!(at(&screen, 2100)[0], "list 2 4");
+    assert!(at(&screen, 2100).contains(&"list 2 4".to_string()));
     // Down at the list's end is disabled: its press nothing (E24 M7 T8b, K9).
     screen
         .play(&[timed(2200, Input::Press([768, 534]))], 2200)

@@ -673,9 +673,14 @@ fn a_window_s_button_the_mouse_holds_holds_its_clock() {
     assert!(down(&s, smith::id::BUY));
     s.let_go(725);
     assert!(!down(&s, smith::id::BUY));
+    // Its click's message steps the dialog's clock before its end (`hold-smith`'s 1 200): the
+    // town's step waits for the deadline that moved on.
+    let steps = |s: &Screen<'_>| s.lines().iter().filter(|(_, k, _)| k == "counters").count();
+    let before = steps(&s);
     play(&mut s, 730, Input::Press(cancel)).unwrap();
-    play(&mut s, 740, Input::Release(cancel)).unwrap();
-    assert!(s.window_open().is_none());
+    play(&mut s, 840, Input::Release(cancel)).unwrap();
+    assert!(s.window_open().is_none() && s.deadline() > 840);
+    assert_eq!(steps(&s), before);
 }
 
 #[test]

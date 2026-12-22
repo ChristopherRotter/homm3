@@ -763,21 +763,12 @@ impl<'a> Screen<'a> {
             // play goes on after it, its time not lost).
             let mut refused = None;
             for timed in inputs.iter().filter(|i| i.at == t) {
-                if self.popup.is_none()
-                    && self.held.is_none()
+                if self.held.is_none()
                     && self.switch.is_none()
                     && self.window.is_none()
-                    && self.hall.is_none()
                     && self.show.is_none()
                 {
-                    // The fort's procedure steps its own clock at each message (E24 M7 T5c2);
-                    // the guild's none.
-                    match &self.opened {
-                        None => self.step_due(t),
-                        Some(windows::Opened::Fort(_)) => self.fort_due(t),
-                        Some(windows::Opened::Smith(_)) => self.smith_due(t),
-                        Some(windows::Opened::Guild(_) | windows::Opened::Transformer(_)) => {}
-                    }
+                    self.message_steps(t);
                 }
                 if let Err(why) = self.input(t, timed.input) {
                     refused = Some(why);
@@ -823,6 +814,21 @@ impl<'a> Screen<'a> {
             }
         }
         Ok(())
+    }
+
+    /// The frame step due at a message at `t`, at the head of the topmost's procedure: the town's
+    /// own, the fort's and the Blacksmith's own clocks (E24 M7 T5c2, T6a3), none of a box's, the
+    /// hall's, the guild's or the Transformer's.
+    fn message_steps(&mut self, t: u32) {
+        if self.popup.is_some() || self.hall.is_some() {
+            return;
+        }
+        match &self.opened {
+            None => self.step_due(t),
+            Some(windows::Opened::Fort(_)) => self.fort_due(t),
+            Some(windows::Opened::Smith(_)) => self.smith_due(t),
+            Some(windows::Opened::Guild(_) | windows::Opened::Transformer(_)) => {}
+        }
     }
 
     /// Whether a switch or a build's show holds the town's loop (E24 M7 T9): what comes meanwhile
