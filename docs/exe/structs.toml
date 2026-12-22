@@ -1080,6 +1080,7 @@ fields = [
   { offset = 0x98, name = "row_state", type = "i32", summary = "row 0's state: 0 no upgrade, 1 affordable, 2 not", confidence = "read", refs = ["rules/surveys/E08-trades.md §13"] },
   { offset = 0x27C, name = "whole_price", type = "i32[7]", summary = "the rows' prices summed by resource", confidence = "read", refs = ["rules/surveys/E08-trades.md §13"] },
   { offset = 0x298, name = "whole_state", type = "i32", summary = "1 the whole affordable and a row upgrades, 0 none upgrades, else 2", confidence = "read", refs = ["rules/surveys/E08-trades.md §13"] },
+  { offset = 0x29C, name = "status_item", type = "text_pcx*", summary = "the status line's item (id 201; the fourth item built)", confidence = "read", refs = ["epics/E24-design-m6.md §6.41"] },
 ]
 
 [[struct]]

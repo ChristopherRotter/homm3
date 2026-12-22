@@ -2477,6 +2477,44 @@ id = "map.university.learn"
 args = { level = "text", skill = "text", price = "number" }
 original = [{ at = "HELP:633:1", printf = ["level", "skill", "price"] }]
 
+# A Hill Fort's window (E24 M6 T6e, docs/epics/E24-design-m6.md §6.41; `hill_fort_rows` 0x4E7EB0
+# and `hill_fort_dialog_proc` 0x4E8850): a level-1 stack's price and a stack's without an upgrade;
+# the boxes of a row's click without an upgrade and without its price, and All's; All's hint and a
+# row's button's (with the creature's plural). Its title is `object.35`, its hero's hint
+# `map.hero.hint.portrait`.
+[[key]]
+id = "map.hill-fort.free"
+original = [{ at = "GENRLTXT:345" }]
+
+[[key]]
+id = "map.hill-fort.none"
+original = [{ at = "GENRLTXT:346" }]
+
+[[key]]
+id = "map.hill-fort.told.none"
+original = [{ at = "GENRLTXT:314" }]
+
+[[key]]
+id = "map.hill-fort.told.dear"
+original = [{ at = "GENRLTXT:315" }]
+
+[[key]]
+id = "map.hill-fort.told.all-none"
+original = [{ at = "GENRLTXT:316" }]
+
+[[key]]
+id = "map.hill-fort.told.all-dear"
+original = [{ at = "GENRLTXT:317" }]
+
+[[key]]
+id = "map.hill-fort.hint.all"
+original = [{ at = "GENRLTXT:433" }]
+
+[[key]]
+id = "map.hill-fort.hint.upgrade"
+args = { creature = "text" }
+original = [{ at = "GENRLTXT:319", printf = ["creature"] }]
+
 # The market window (E24 M6 T6d1, docs/epics/E24-design-m6.md §6.37; `market_resources_redraw`
 # 0x5EA6E0, `market_transfer_redraw` 0x5EAF50 and their hints 0x5ED3A0, 0x5ED850): the title by
 # the kind (a town's Marketplace, a Trading Post); screen 0's trader (an offer of a pair with the
