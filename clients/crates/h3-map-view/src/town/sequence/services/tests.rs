@@ -582,7 +582,7 @@ fn on_another_players_turn_buy_is_disabled_and_the_marketplace_takes_nothing() {
     assert!(s.window_open().is_some() && s.popup.is_none());
     let mut market = screen(&f, town(&f, 0, (None, None)), true);
     play(&mut market, 300, Input::Click(ON[4])).unwrap();
-    assert_eq!(market.window(), Some(crate::town::sequence::Window::Market));
+    assert_eq!(market.window(), Some(Window::Market));
     let mut market = screen(&f, town(&f, 0, (None, None)), true);
     market.wait();
     assert_eq!(market.ask(Input::Click(ON[4])), None);

@@ -29,7 +29,7 @@ shot guild-open
 rdown 257 158
 wait 1
 shot guild-held
-rup 257 158
+rup
 wait 0.5
 # the first stack whole for gold
 click 174 158

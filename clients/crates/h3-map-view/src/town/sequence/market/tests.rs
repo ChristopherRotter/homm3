@@ -249,11 +249,8 @@ fn without_a_visitor_the_merchants_and_the_guild_show_their_box_and_end_the_clic
     play(&mut s, 400, Input::Click(SPECIAL));
     let popup = s.popup.as_ref().unwrap();
     assert!(!popup.held);
-    let Shows::Message { text, picture, .. } = &popup.shows else {
-        unreachable!("no message box");
-    };
-    assert_eq!(text, "Only a visitor: Artifact Merchants");
-    assert!(picture.is_none());
+    let text = String::from("Only a visitor: Artifact Merchants");
+    assert_eq!(*popup, Popup::centred(false, text), "no picture, centred");
     assert_eq!(s.selected, Some((Bar::Upper, 0)));
     play(&mut s, 500, Input::KeyDown(Key::Return));
     play(&mut s, 510, Input::KeyUp(Key::Return));

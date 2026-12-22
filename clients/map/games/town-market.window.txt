@@ -57,7 +57,7 @@ shot merchants-open
 rdown 545 218
 wait 1
 shot merchants-held
-rup 545 218
+rup
 wait 0.5
 # the first entry for gold
 click 257 376

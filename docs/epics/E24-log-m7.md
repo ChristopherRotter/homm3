@@ -1693,3 +1693,30 @@ agent, the lead's PR and closing docs). Read, recorded, drawn and in play (desig
 - **Commits:** e16d444 (recorded), 890b4be (drawn and in play, MCL-STUB-208), 5e3668e (the play
   game, stubs, ledgers, MCL-Q313), 140d187 (docs), f93a518 and 15e8183 (`master` merged),
   63d0052 and 57e92c0 (coverage), f7c0899 (this entry) and its numbers after the second merge.
+
+### M7 T6e3 — the market's windows over the town screen (2026-12-22)
+
+On `map-client/e24-m7-t6e3` (the user's run of M7's rest in parallel workers; this one "market").
+Read, recorded, drawn and in play (design §7.73 to §7.77).
+
+- **Read:** `town_screen_proc`'s cases 14, 17 and 21's Stronghold with their shared end (the resource
+  bar, the click's end, no refresh, no hover), the three town entries, `market_window_run`'s opening;
+  `map.toml`'s `town_marketplace_click`, `town_artifact_merchants_click`,
+  `town_freelancers_guild_click`.
+- **Recorded:** `dungeon-market`, `dungeon-market-none`, `stronghold-market`, `conflux-market`;
+  `market-trade` (753 lines), `guild-sale` (795), `merchants` (764), `merchants-none` (104),
+  `guild-none` (104), `conflux-merchants` (231), each twice `ok`; the harness's `merchants = true`
+  (`town_merchants_stock`, `Mem.write_stock`) and the market's items.
+- **Built:** the model's `town::sequence::market` (`Ask::Market`, `Window::Market`, the refusal's
+  box, the click's end at both closes); `h3_map_view::market`'s `open_at`, `waiting`,
+  `open_waiting`, `town_buttons`, `Open::pointed`, no hover after a screen's button until the mouse
+  moves; `h3_ui::market::Open::wait`; `market_play::Place`, `open_on`, `top`, `hides_cursor`,
+  `sent`; `town_play::market`, `town_frames::market` (`Lent`); `MCL-STUB-7` narrowed,
+  `MCL-STUB-209`, **MCL-Q314**, **MCL-Q315**; the ledger's `button_press` row.
+- **Checked:** the six drawn exact, the other 74 town sequences exact and the same, the six exact with
+  `--engine`; `town-market.window.txt` read back 43 of 43, afresh 52 of 52, headless 44 of 44,
+  `town-guild.window.txt` 42 of 42, 51 of 51, 43 of 43; M6CHECK
+- **Gates run:** fmt, clippy `-D warnings` over `h3-ui`, `h3-map-view`, `h3-map-client`; their tests
+  (`h3-map-client`'s town tests with the installation-gated ones); `python3 -m unittest
+  test_h3map`; `exe.py check`, `exe.py sounds --check`. **Not run** (the integrator's): `check.sh`
+  with the coverage, the scoped verify.
