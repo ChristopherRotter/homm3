@@ -7,8 +7,8 @@
 # It runs
 # - weekly and by hand (Actions, "Package", "Run workflow"), not per push: about an hour of
 #   runners, and what it finds beside CI is mostly the outside's change (a runner's image, a
-#   download, a base image). GitHub starts the weekly run from `master` alone and only the
-#   branches' runs by hand that already have this file on `master`;
+#   download, a base image). GitHub starts the weekly run from `master` alone, and offers a run by
+#   hand, of any branch, once `master` has this file;
 # - as the first part of a release (`release.yml`), so that what a week tried and what a release
 #   ships are made by the same lines.
 #
