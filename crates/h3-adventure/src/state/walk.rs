@@ -364,6 +364,46 @@ impl CanonicalHash for WalkPlan {
     }
 }
 
+/// A move asked, not made ([`AdventureState::move_points`]): the steps `MoveHero` would take, each
+/// with the points left after it and whether the hero may stand where it leaves it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MovePoints {
+    /// Each step's points left and whether its tile is a stop node.
+    steps: Vec<(u32, bool)>,
+    /// Whether an event that fires or the compromise's cut ends it, on its last step's tile.
+    short: bool,
+}
+
+impl MovePoints {
+    /// The number of steps it takes.
+    pub fn len(&self) -> usize {
+        self.steps.len()
+    }
+
+    /// Whether it takes no step (a visit from the hero's own tile).
+    pub fn is_empty(&self) -> bool {
+        self.steps.is_empty()
+    }
+
+    /// The points left after its step `step` (from 0), none for one it does not take.
+    pub fn left(&self, step: usize) -> Option<u32> {
+        self.steps.get(step).map(|&(left, _)| left)
+    }
+
+    /// Whether the same path walked may be stopped after its step `step` on that step's tile
+    /// (ADV-MOV-013, ADV-MOV-016): a step short of its last, onto a tile the hero may stand on. As
+    /// the walk itself is planned: a tile its player has not explored is a stop only where no
+    /// flight over what the player knows takes the whole path (ADV-MOV-015).
+    pub fn stops_after(&self, step: usize) -> bool {
+        step + 1 < self.steps.len() && self.steps[step].1
+    }
+
+    /// Whether an event that fires on its last step's tile, or the compromise's cut, ends it there.
+    pub const fn cut_short(&self) -> bool {
+        self.short
+    }
+}
+
 impl AdventureState {
     /// `Walk` (F5, ADV-MOV-013, GAM-DEC-014): `MoveHero`'s plan ([`Self::plan_move`], the same
     /// errors), then a plan of at most one step runs whole ([`Self::run_plan`]: nothing held);
@@ -405,7 +445,8 @@ impl AdventureState {
     }
 
     /// The points `player`'s hero `id` would have left after each step of `path` that `MoveHero`
-    /// takes, had it `points` left now (E31 T5f3, `cross-lane`, the ai lane's): the move's plan
+    /// takes, had it `points` left now (E31 T5f3, `cross-lane`, the ai lane's), and since E12 T39
+    /// where a walk along it may be stopped and what ends it ([`MovePoints`]): the move's plan
     /// ([`Self::plan_move`]: the same checks, nothing written), each step priced at the points it
     /// leaves and the drop after it as `MoveHero` prices them (ADV-MOV-003 to ADV-MOV-006,
     /// ADV-SEA-004); `MoveHero`'s errors, so [`AdventureCommandError::TooFewPoints`] names the
@@ -424,9 +465,15 @@ impl AdventureState {
         (player, id): (PlayerId, HeroId),
         path: &[Pos],
         points: u32,
-    ) -> Result<Vec<u32>, AdventureCommandError> {
+    ) -> Result<MovePoints, AdventureCommandError> {
         let plan = self.plan_move(rules, (player, id), path, (true, Some(points)))?;
-        Ok(plan.steps.iter().map(|&(left, _)| left).collect())
+        let steps = plan.steps.iter();
+        Ok(MovePoints {
+            steps: steps
+                .map(|&(left, node)| (left, node == Node::Stop))
+                .collect(),
+            short: matches!(plan.end, PlanEnd::Event(_) | PlanEnd::Cut(_)),
+        })
     }
 
     /// Takes step `step` (from 0) of `player`'s walk in progress (F5, GAM-SYS-004): the hero on

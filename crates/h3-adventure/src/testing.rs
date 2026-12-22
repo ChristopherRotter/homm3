@@ -76,6 +76,15 @@ pub(crate) fn walks_as_it_moved(
             assert_eq!(first, held);
             assert!(walk.len() > 1 && !walk.is_empty() && walk.stands_after(0));
             assert_eq!((walk.hero(), walk.path()), (hero, path));
+            // The same move asked (E12 T39): where that walk may be stopped.
+            let from = before.hero(hero).unwrap().movement;
+            let asked = before.move_points((core, part, heroes), (player, hero), path, from);
+            let asked = asked.expect("a move's path is priced");
+            assert_eq!((asked.len(), asked.is_empty()), (walk.len(), false));
+            for taken in 1..=walk.len() {
+                let stops = taken < walk.len() && walk.stands_after(taken);
+                assert_eq!(asked.stops_after(taken - 1), stops);
+            }
             let _ = hash_of(&*walk);
             for step in 1..walk.len() {
                 state.walk_step((core, part, heroes), player, &walk, step, &mut walked);

@@ -473,8 +473,10 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    **E12's increment 4** (design note `E12-design.md` §56, §58):
    - **`AdventureCommand::FlyTo { hero, path, stop }`** (ADV-MOV-016; as built by E12 T39, ADV-Q78):
      a flying hero's `Walk` along `path`, the host's steps up to the step `stop` and its owner's
-     `Stop` (point 13) in one command, by the same functions: the same state, events and refusals,
-     nothing past the stop entered or told. `stop` is short of the path's end (`NoStop` else).
+     `Stop` (point 13) in one command, by the same functions: the same state, refusals and
+     adventure events, nothing past the stop entered or told. No walk is held, so its decision's
+     opening and closing are not told, and what a closing tells comes once, at the command's end.
+     `stop` is short of the path's end (`NoStop` else).
      Refused for a hero that does not fly (`NotFlying`). Not listed: the env's action encoding
      stays. In the adventure replay format v42 (`<player> fly-to <hero> <stop> <path>`).
    - **Dimension Door in the computer's form** (ADV-SPL-007, `ADV-QUIRK-92`; E12 T38): for a player
