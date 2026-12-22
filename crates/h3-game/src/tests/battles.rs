@@ -1192,7 +1192,7 @@ fn adv_quirk_92_a_computer_s_side_stands_loose_whatever_its_hero_s_formation() {
                 setup.players[i].human = human;
                 setup.heroes[i].formation = Formation::Tight;
                 setup.heroes[i].army = HeroArmy::Custom(
-                    [0, 3]
+                    [0, 1]
                         .map(|slot| ArmyStack {
                             slot,
                             creature: IMP,

@@ -315,13 +315,12 @@ fn a_full_backpack_sheds_nothing_and_takes_nothing_and_the_machines_stay() {
     assert!(!carried(machine.core(), cart) && carried(machine.core(), item(11).artifact));
 }
 
+/// A hero's gogs, its worn artifacts by position and its backpack.
+type Hands<'a> = (u32, &'a [(usize, u16)], &'a [u16]);
+
 /// Red's hero (its gogs, worn (position, artifact) and backpack: `mine`) stepped toward red's
 /// second hero on (1, 0) (`theirs`), Attack and Defense 0: their meeting open. The second's id.
-fn meeting(
-    rules: &GameRuleset,
-    mine: (u32, &[(usize, u16)], &[u16]),
-    theirs: (u32, &[(usize, u16)], &[u16]),
-) -> (GameState, HeroId) {
+fn meeting(rules: &GameRuleset, mine: Hands<'_>, theirs: Hands<'_>) -> (GameState, HeroId) {
     meeting_of(rules, (mine, theirs), RED)
 }
 
@@ -329,15 +328,11 @@ fn meeting(
 /// computer's (E12 T41).
 fn meeting_of(
     rules: &GameRuleset,
-    (mine, theirs): (
-        (u32, &[(usize, u16)], &[u16]),
-        (u32, &[(usize, u16)], &[u16]),
-    ),
+    (mine, theirs): (Hands<'_>, Hands<'_>),
     owner: PlayerId,
 ) -> (GameState, HeroId) {
     let positions = h3_heroes::positions(rules.core()).len();
-    let hero = |setup: &mut crate::GameHeroSetup,
-                (gogs, worn, backpack): (u32, &[(usize, u16)], &[u16])| {
+    let hero = |setup: &mut crate::GameHeroSetup, (gogs, worn, backpack): Hands<'_>| {
         setup.army = HeroArmy::Custom(vec![ArmyStack {
             slot: 0,
             creature: GOG,
@@ -579,8 +574,8 @@ fn an_allys_hero_gives_and_takes_artifacts_as_an_own_one() {
     // E12 T41 (`ADV-QUIRK-90`): the first test's exchange with blue's hero, an ally's: red's +1
     // rings pass to its 500 gogs, and back from it to red's 500, each move taken by the engine.
     let rules = rules();
-    let few: (u32, &[(usize, u16)], &[u16]) = (250, &[(2, 11)], &[12]);
-    let many: (u32, &[(usize, u16)], &[u16]) = (500, &[], &[]);
+    let few: Hands<'_> = (250, &[(2, 11)], &[12]);
+    let many: Hands<'_> = (500, &[], &[]);
     let (mut state, blues) = meeting_of(&rules, (few, many), PlayerId::new(1));
     let passed = |from, to| {
         [
@@ -601,8 +596,8 @@ fn an_allys_hero_gives_and_takes_artifacts_as_an_own_one() {
     );
     assert_eq!(held_by(&state, HERO).0, both);
     // Worn at ring 3 with ring 2 empty and refused: moved within the ally's hero.
-    let kept: (u32, &[(usize, u16)], &[u16]) = (250, &[(3, 11)], &[]);
-    let equal: (u32, &[(usize, u16)], &[u16]) = (250, &[], &[]);
+    let kept: Hands<'_> = (250, &[(3, 11)], &[]);
+    let equal: Hands<'_> = (250, &[], &[]);
     let (mut state, blues) = meeting_of(&rules, (equal, kept), PlayerId::new(1));
     assert_eq!(
         offered(&mut state, &rules, (blues, HERO)),
@@ -630,8 +625,8 @@ fn each_hero_of_an_exchange_is_valued_by_its_own_owners_reads() {
             factions: vec![town, other],
         }];
     });
-    let mine: (u32, &[(usize, u16)], &[u16]) = (250, &[(2, 129)], &[]);
-    let theirs: (u32, &[(usize, u16)], &[u16]) = (250, &[(2, 115)], &[]);
+    let mine: Hands<'_> = (250, &[(2, 129)], &[]);
+    let theirs: Hands<'_> = (250, &[(2, 115)], &[]);
     let (state, other) = meeting_of(&rules, (mine, theirs), blue);
     // Both armies of two alignments: 250 gogs and an imp.
     let on_map = [HERO, other].map(|id| {

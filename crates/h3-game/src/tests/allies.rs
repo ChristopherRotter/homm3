@@ -301,7 +301,7 @@ fn onto_an_ally_s_hero_in_a_meeting_only_gifts_pass_each_told_to_its_owner() {
     }
     assert_eq!(
         ally.to_string(),
-        "hero 2 is an ally's: only gifts into its empty places"
+        "hero 2 is an ally's: only gifts into its empty places, none of its settings"
     );
     assert_eq!(
         refused(
@@ -652,12 +652,14 @@ fn what_a_visit_teaches_its_team_is_told_to_the_visitor_s_ally_and_shown_to_it()
 /// The flag of `ADV-QUIRK-90`.
 const TAKES: &str = "quirk.adventure.computer_takes_from_allies";
 
-/// Red's meeting with blue's hero, an ally's, red's seat a human's or a computer's: red's hero with
-/// nine imps in slot 1, blue's with three imps in slot 0 and two gogs in slot 1, both wearing the
-/// ring and carrying the band and the charm.
-fn met_by(rules: &GameRuleset, human: bool) -> GameState {
+/// Red's meeting with blue's hero, an ally's, red's seat and blue's each a human's or a computer's
+/// (`human`): red's hero with nine imps in slot 1, blue's with three imps in slot 0 and two gogs in
+/// slot 1, both wearing the ring and carrying the band and the charm.
+fn met_by(rules: &GameRuleset, human: [bool; 2]) -> GameState {
     let mut setup = setup_of(rules, true);
-    setup.players[0].human = human;
+    for (player, human) in setup.players.iter_mut().zip(human) {
+        player.human = human;
+    }
     setup.heroes[2].army = HeroArmy::Custom(vec![imp(0, 3), gogs(1, 2)]);
     let mut game = GameState::new(rules, &setup, 1)
         .unwrap()
@@ -772,14 +774,19 @@ fn never(command: &Manage) -> bool {
 #[test]
 fn adv_quirk_90_a_computer_s_meeting_takes_from_an_ally_s_hero_a_human_s_gives_alone() {
     // E12 T41, four ways: the flag on (`faithful`) and off (`strict-fixed`), red's seat a
-    // computer's and a human's. Every command of the two heroes: refused with `AllyHero` when it is
+    // computer's and a human's; and blue's, the ally's, either, which changes nothing. Every
+    // command of the two heroes: refused with `AllyHero` when it is
     // no gift, but for the computer with the flag on only the settings and the dismissals of blue's
     // hero; and each taken is listed for its hero, each refused one is not.
     let ally = GameCommandError::AllyHero(SECOND);
-    for (flag, human) in [(true, false), (true, true), (false, false), (false, true)] {
+    let seats = [[false, false], [false, true], [true, false], [true, true]];
+    for (flag, human) in [true, false]
+        .into_iter()
+        .flat_map(|flag| seats.map(|human| (flag, human)))
+    {
         let rules = manage_rules_with(if flag { &[TAKES] } else { &[] });
         let game = met_by(&rules, human);
-        let takes = flag && !human;
+        let takes = flag && !human[0];
         let listed: Vec<Manage> = [RED_HERO, SECOND]
             .into_iter()
             .flat_map(|hero| legal_management(&game, &rules, RED_ACTOR, hero))
@@ -799,7 +806,7 @@ fn adv_quirk_90_a_computer_s_meeting_takes_from_an_ally_s_hero_a_human_s_gives_a
             } else {
                 no_gift(&game, &command)
             };
-            let told = std::format!("{flag} {human} {command:?}");
+            let told = std::format!("{flag} {human:?} {command:?}");
             if blocked {
                 assert_eq!(
                     refused(&mut tried, &rules, RED_ACTOR, given),
@@ -820,7 +827,7 @@ fn adv_quirk_90_a_computer_s_meeting_takes_from_an_ally_s_hero_a_human_s_gives_a
                 taken += usize::from(no_gift(&game, &command));
                 world::holds(&tried, &rules);
             } else {
-                assert_ne!(result, Err(ally.clone()), "{told}");
+                assert_ne!(result, Err(ally), "{told}");
                 assert_eq!(tried, game);
             }
         }
@@ -848,7 +855,7 @@ fn adv_quirk_90_a_computer_s_meeting_takes_from_an_ally_s_hero_a_human_s_gives_a
 #[test]
 fn what_a_computer_takes_from_an_ally_s_hero_is_told_to_its_owner_as_its_own() {
     let rules = manage_rules_with(&[TAKES]);
-    let mut game = met_by(&rules, false);
+    let mut game = met_by(&rules, [false, true]);
     let told = |player, at, stack| GameEvent::StackChanged { player, at, stack };
     // Blue's gogs swapped with red's imps: each slot told to red, blue's to blue too.
     let swap = ArmyCommand::Move {
@@ -951,7 +958,7 @@ fn what_a_computer_takes_from_an_ally_s_hero_is_told_to_its_owner_as_its_own() {
 #[test]
 fn a_computer_takes_from_an_ally_s_hero_only_while_its_meeting_is_open_and_the_seat_its_own() {
     let rules = manage_rules_with(&[TAKES]);
-    let mut game = met_by(&rules, false);
+    let mut game = met_by(&rules, [false, true]);
     let take = || {
         army(ArmyCommand::Move {
             from: slot(SECOND, 1),
@@ -971,6 +978,42 @@ fn a_computer_takes_from_an_ally_s_hero_only_while_its_meeting_is_open_and_the_s
         GameCommandError::AllyHero(SECOND)
     );
     assert!(legal_management(&human, &rules, RED_ACTOR, SECOND).is_empty());
+    // Handed over to the computer in the open meeting: it takes from then on.
+    let mut handed = met_by(&rules, [true, true]);
+    assert_eq!(
+        refused(&mut handed, &rules, RED_ACTOR, take()),
+        GameCommandError::AllyHero(SECOND)
+    );
+    system(&mut handed, &rules, SystemCommand::HandOver { player: RED }).unwrap();
+    assert!(!legal_management(&handed, &rules, RED_ACTOR, SECOND).is_empty());
+    run(&mut handed, &rules, RED_ACTOR, take()).unwrap();
+    // Blue's other hero, not met: neither its army nor its artifacts, none listed.
+    for command in [
+        army(ArmyCommand::Move {
+            from: slot(BLUE_HERO, 0),
+            to: slot(RED_HERO, 3),
+        }),
+        army(ArmyCommand::Move {
+            from: slot(BLUE_HERO, 0),
+            to: slot(SECOND, 3),
+        }),
+        artifact_move(
+            (BLUE_HERO, ArtifactPlace::Backpack(0)),
+            (RED_HERO, ArtifactPlace::Backpack(0)),
+        ),
+        artifact_move(
+            (RED_HERO, ArtifactPlace::Backpack(0)),
+            (BLUE_HERO, ArtifactPlace::Backpack(0)),
+        ),
+    ] {
+        assert_eq!(
+            refused(&mut game, &rules, RED_ACTOR, command),
+            GameCommandError::DecisionOpen
+        );
+    }
+    assert!(legal_management(&game, &rules, RED_ACTOR, BLUE_HERO).is_empty());
+    let range = (slot(BLUE_HERO, 0), slot(RED_HERO, 3));
+    assert_eq!(split_range(&game, &rules, RED_ACTOR, range), None);
     // Closed: blue's hero is no more red's than before.
     run(&mut game, &rules, RED_ACTOR, CLOSE).unwrap();
     assert_eq!(
@@ -979,7 +1022,7 @@ fn a_computer_takes_from_an_ally_s_hero_only_while_its_meeting_is_open_and_the_s
     );
     assert_eq!(
         refused(&mut game, &rules, RED_ACTOR, within.clone()),
-        manage_error(ManageError::Army(ArmyCommandError::NotYourHero(SECOND)))
+        manage_error(ManageError::NotYourHero(SECOND))
     );
     assert!(legal_management(&game, &rules, RED_ACTOR, SECOND).is_empty());
     let range = (slot(SECOND, 1), slot(SECOND, 3));
@@ -1001,4 +1044,46 @@ fn a_computer_takes_from_an_ally_s_hero_only_while_its_meeting_is_open_and_the_s
         refused(&mut own, &rules, RED_ACTOR, blues),
         GameCommandError::DecisionOpen
     );
+}
+
+// covers: GAM-TEM-003, GAM-MAN-001
+#[test]
+fn a_move_from_an_enemy_s_army_onto_an_ally_s_stack_tells_nothing_of_it() {
+    // Found by E12 T44's review: the merge onto an ally's stack was tested on whatever the command
+    // named before the decision's own check, so an enemy's slot answered `DecisionOpen` when it
+    // held that stack's creature and `AllyHero` when not. Green's hero, an enemy's, holds imps in
+    // slot 0, gogs in slot 1 and nothing in slot 2; blue's hero, met, imps in slot 0.
+    let rules = manage_rules();
+    let mut setup = setup_of(&rules, true);
+    let green = PlayerId::new(2);
+    setup.players.push(PlayerSetup {
+        colour: 2,
+        team: 2,
+        ..setup.players[0]
+    });
+    setup.heroes.push(GameHeroSetup {
+        owner: green,
+        pos: Pos::new(3, 0, 0),
+        army: HeroArmy::Custom(vec![imp(0, 4), gogs(1, 4)]),
+        ..setup.heroes[0].clone()
+    });
+    let mut game = GameState::new(&rules, &setup, 1).unwrap();
+    meet(&mut game, &rules);
+    assert_eq!(game.meeting_ally_of(RED), Some(SECOND));
+    let enemy = |at| slot(HeroId::new(3), at);
+    let garrison = ArmySlot {
+        army: ArmyRef::Garrison(h3_contracts::TownId::new(0)),
+        slot: 0,
+    };
+    for from in [enemy(0), enemy(1), enemy(2), garrison] {
+        let onto = army(ArmyCommand::Move {
+            from,
+            to: slot(SECOND, 0),
+        });
+        assert_eq!(
+            refused(&mut game, &rules, RED_ACTOR, onto),
+            GameCommandError::AllyHero(SECOND),
+            "{from:?}"
+        );
+    }
 }

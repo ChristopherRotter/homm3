@@ -847,6 +847,15 @@ fn adv_quirk_92_a_computer_s_or_a_neutral_town_s_garrison_stands_loose() {
                 battle(&rules, &expected),
                 "{slips} {neutral} {human}"
             );
+            expected.0.formations[1] = match expected.0.formations[1] {
+                Formation::Loose => Formation::Tight,
+                Formation::Tight => Formation::Loose,
+            };
+            assert_ne!(
+                fought,
+                battle(&rules, &expected),
+                "{slips} {neutral} {human}"
+            );
         }
     }
 }

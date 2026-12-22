@@ -511,8 +511,9 @@ checks that every change is told.
   University's visits.
 - **An ally's things are validated against the trusted actor:** at an ally's hero the meeting
   allows gifts only (the visitor's stack into an empty slot, its artifact into an empty place;
-  nothing taken, none of the ally's settings changed; each refusal typed, `AllyHero`, changing
-  nothing); at an ally's town the trades are the visitor's (its treasury, its hero), building and
+  nothing taken, but by the original computer's meeting, below; none of the ally's settings
+  changed; each refusal typed, `AllyHero`, changing nothing, and none telling what an army the
+  player may not name holds); at an ally's town the trades are the visitor's (its treasury, its hero), building and
   recruiting the owner's alone; an ally's dwelling's hire dialog is read-only.
 - **The hand-over is the host's alone:** `SystemCommand::HandOver { player }` is a system command
   (ADR-0017 point 2), never a player's (`SystemOnly`); refused, changing nothing, after the end

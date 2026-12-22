@@ -156,9 +156,14 @@ impl GameState {
             Manage::Army(_) | Manage::Artifact { .. } if taken => false,
             Manage::Army(army) => {
                 let (from, to) = army.slots();
-                // A move onto a stack of the moved stack's creature merges (E24 M6 T4b3b).
+                // A move onto a stack of the moved stack's creature merges (E24 M6 T4b3b): of a
+                // hero of the player's alone, since the decision's own check of what the command
+                // names comes after this one (`admits_army`), and another's stack must not tell
+                // its creature by which of the two refuses (E12 T41).
+                let own = matches!(from.army, ArmyRef::Hero(hero)
+                    if self.adventure.hero(hero).is_some_and(|on| on.owner == player));
                 let merges = |onto: ArmyStack| {
-                    matches!(army, ArmyCommand::Move { .. })
+                    own && matches!(army, ArmyCommand::Move { .. })
                         && self
                             .stack_at(player, from)
                             .is_some_and(|s| s.creature == onto.creature)

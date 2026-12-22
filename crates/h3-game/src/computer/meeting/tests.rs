@@ -283,28 +283,29 @@ fn met_ally(
     (theirs, others): ([u8; 4], &[(CreatureTypeId, u32)]),
     edit: impl FnOnce(&mut GameSetup),
 ) -> (GameState, HeroId) {
-    let mut state = game(rules, vec![], |s: &mut GameSetup| {
-        s.players[0].human = human;
-        s.players[1].team = 0;
-        s.heroes[0].details.primary = Some(mine);
-        s.heroes[0].army = HeroArmy::Custom(army(stacks));
-        let mut second = s.heroes[0].clone();
-        second.owner = BLUE;
-        second.pos = AT;
-        second.hero_type = Some(HeroTypeId::from_raw(2));
-        second.details.primary = Some(theirs);
-        second.details.artifacts = Some(HeroArtifactsSetup {
-            worn: vec![None; h3_heroes::positions(rules.core()).len()],
-            backpack: vec![WORN_RING],
-        });
-        second.army = HeroArmy::Custom(army(others));
-        s.heroes.push(second);
-        s.allowed_heroes = (0..rules.core().hero_types().len())
-            .filter_map(HeroTypeId::from_index)
-            .collect();
-        edit(s);
-    })
-    .endless_if_one_team();
+    let mut setup = crate::tests::setup();
+    setup.players[0].human = human;
+    setup.players[1].team = 0;
+    setup.heroes[0].details.primary = Some(mine);
+    setup.heroes[0].army = HeroArmy::Custom(army(stacks));
+    let mut second = setup.heroes[0].clone();
+    second.owner = BLUE;
+    second.pos = AT;
+    second.hero_type = Some(HeroTypeId::from_raw(2));
+    second.details.primary = Some(theirs);
+    second.details.artifacts = Some(HeroArtifactsSetup {
+        worn: vec![None; h3_heroes::positions(rules.core()).len()],
+        backpack: vec![WORN_RING],
+    });
+    second.army = HeroArmy::Custom(army(others));
+    setup.heroes.push(second);
+    setup.allowed_heroes = (0..rules.core().hero_types().len())
+        .filter_map(HeroTypeId::from_index)
+        .collect();
+    edit(&mut setup);
+    let mut state = GameState::new(rules, &setup, 7)
+        .unwrap()
+        .endless_if_one_team();
     let other = (state.adventure().heroes().iter())
         .find(|h| h.pos == AT)
         .unwrap()

@@ -496,9 +496,11 @@ pub fn cast_target_refusal(
 /// T38b2 outside a decision the hero's dismissal when it passes (GAM-MAN-003: on the map, not a
 /// town's visitor, not the player's one hero on the map while it owns no town). Empty when the
 /// actor's turn is not running, it has another open decision or a meeting, an army dialog or an
-/// exchange that does not hold the hero, by `apply`'s own checks, or the hero is not its on the map. A split's
+/// exchange that does not hold the hero, by `apply`'s own checks, or the hero is not its on the
+/// map; but in the original computer's meeting with an ally's hero that hero's moves and
+/// artifacts' moves are listed as its own hero's (GAM-TEM-003, `ADV-QUIRK-90`; E12 T41). A split's
 /// counts are [`split_range`]'s.
-// rule: GAM-MAN-002, GAM-MAN-003, TWN-ROW-006
+// rule: GAM-MAN-002, GAM-MAN-003, GAM-TEM-003, TWN-ROW-006
 pub fn legal_management(
     state: &GameState,
     rules: &GameRuleset,
