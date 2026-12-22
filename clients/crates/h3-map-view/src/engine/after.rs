@@ -41,7 +41,7 @@ use toml::Table;
 use super::{Creatures, panels, played};
 use crate::art::MapArt;
 use crate::casts::{explored_since, tile};
-use crate::live::{Chosen, Drawn, Kingdom, LiveBoat, TOWN_CLASS};
+use crate::live::{Chosen, Drawn, Kingdom, LiveBoat, TOWN_CLASS, TownListed};
 use crate::reach::TownAfter;
 use crate::tables::TownArt;
 
@@ -109,17 +109,14 @@ pub fn town_after(
         .zip(chosen.heroes.into_iter().flatten())
         .map(|((id, row), chosen)| (id, row, chosen.status))
         .collect();
-    let towns = chosen
-        .towns
-        .into_iter()
-        .map(|town| town.map(|t| t.status))
+    let towns = (kingdom.towns.into_iter().zip(chosen.towns))
+        .filter_map(|(row, chosen)| chosen.map(|chosen| TownListed { row, chosen }))
         .collect();
     TownAfter {
         gone,
         came,
         heroes,
         towns,
-        rows: kingdom.towns,
         pictures: pictures((before, after), art, town_art),
         resources: Some(kingdom.resources),
         dismissed: None,

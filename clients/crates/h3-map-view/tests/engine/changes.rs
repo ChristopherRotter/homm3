@@ -11,9 +11,10 @@ use h3_map_view::timeline::{Sea, Sighted};
 use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    AdventureCommand, AdventureEvent, AdventureReveal, Boat as WireBoat, GameCommand, GameEvent,
-    GameObservation, GameReveal, HeroInfo, LostView, MapHero, Object, Pos as WirePos, RevealedArea,
-    RevealedView, Tile,
+    AdventureCommand, AdventureEvent, AdventureReveal, Answer, Boat as WireBoat, Consent, Decision,
+    GameCommand, GameEvent, GameObservation, GameReveal, HeroInfo, LevelUp, LostView, MapHero,
+    Object, Offer, OfferKind, Pos as WirePos, PrimarySkill, RevealedArea, RevealedView, SkillOffer,
+    Tile,
 };
 
 use super::{
@@ -809,4 +810,208 @@ fn a_sign_a_bottle_and_an_event_tell_their_texts() {
     ));
     assert_eq!(told(26, vec![fired(None), removed]), None);
     assert_eq!(told(26, Vec::new()), None);
+}
+
+#[test]
+fn a_visit_tells_the_town_it_took_as_its_new_owner_s_list_shows_it() {
+    // E24 M8 T10: Red's hero walks two tiles north into Blue's undefended town, a day ends after
+    // it; the visit's town as Red's view has it once taken, its choice's window with it. Blue's
+    // record, whose turn takes none, tells none.
+    let g = game_on(map_file(
+        &MAP.replace("{ at = [16, 9],", "{ at = [12, 8], garrison = [[-1, 0]],"),
+    ));
+    let records = hosted_records(&g, 1, true);
+    let took = |record: &str| {
+        let record = engine::parse(record).unwrap();
+        let live = engine::live(record, rules(), engine::Live::default()).unwrap();
+        let numbered = (rules(), &live.creatures, &templates()[..]);
+        let told = engine::told(live.first().unwrap(), numbered).unwrap();
+        let all = templates();
+        let art = town_art();
+        let drawn = (&all[..], Some(&art));
+        let played = engine::played_drawn(&live, Art::Told(&told), rules(), drawn).unwrap();
+        (played.took, played.towns)
+    };
+    let (mine, days) = took(&records[0]);
+    let [(walk, town)] = &mine[..] else {
+        panic!("one town taken: {mine:?}");
+    };
+    assert_eq!((*walk, town.chosen.at), (0, tile(10, 8)));
+    assert_eq!(
+        (town.row.faction, town.row.fort, town.row.built),
+        (0, false, false)
+    );
+    let status = &town.chosen.status;
+    assert_eq!((status.buildings, status.income), (1 << 10, 500));
+    assert!(!status.garrison && status.army.iter().all(Option::is_none));
+    // The next day's list holds it the same.
+    assert_eq!(days.last(), Some(&vec![Some(town.chosen.clone())]));
+    assert_eq!(took(&records[1]).0, []);
+}
+
+/// `view` with `decision` open.
+fn deciding(view: &GameObservation, decision: Decision) -> GameObservation {
+    GameObservation {
+        decision: Some(decision),
+        ..view.clone()
+    }
+}
+
+/// An offer of passage to `hero`, and its acceptance.
+fn passage(hero: u16) -> (Decision, Answer) {
+    let offer = Offer {
+        hero,
+        object_type: 0,
+        anchor: pos(6, 10),
+        kind: OfferKind::Pass {},
+    };
+    let consent = Consent::Accept;
+    (Decision::Offer { offer }, Answer::Offer { consent })
+}
+
+#[test]
+fn a_decision_open_at_a_record_s_start_is_a_visit_on_its_hero_s_tile() {
+    // E24 M8 T10, design-m8 §8.57: its answers and what they tell are the visit's; a decision of a
+    // hero the view does not show, or of no visit, is none.
+    let g = game_on(map_file(MAP));
+    let view = first(&g);
+    let red = (view.adventure.heroes.iter().find(|h| h.owner == 0)).unwrap();
+    let gold = GameEvent::ResourceGained {
+        player: 0,
+        resource: 6,
+        amount: 500,
+    };
+    let (offer, accept) = passage(red.id);
+    let answer = |answer| accepted(GameCommand::Answer { answer });
+    let taken = vec![answer(accept), events(vec![gold.clone()])];
+    let (played, _) = read(&g, &deciding(&view, offer), taken);
+    let [visit] = &played.visits[..] else {
+        panic!("one visit: {:?}", played.visits);
+    };
+    assert_eq!(
+        (visit.at, visit.walk, visit.hero),
+        (tile(10, 10), engine::OPENED, red.id)
+    );
+    assert!(visit.levels.is_empty() && visit.events.is_empty());
+    assert_eq!(visit.answers, [(accept, vec![gold.clone()])]);
+
+    // A level-up: its dialog, then the offer taken.
+    let up = LevelUp {
+        hero: red.id,
+        level: 2,
+        primary: PrimarySkill::Attack,
+        offers: [20, 21],
+        levels: [1, 1],
+    };
+    let second = Answer::LevelUp {
+        offer: SkillOffer::Second,
+    };
+    let gained = GameEvent::LevelGained {
+        player: 0,
+        hero: red.id,
+        level: 2,
+        primary: PrimarySkill::Attack,
+        skill: Some(21),
+    };
+    let asked = deciding(&view, Decision::LevelUp { level_up: up });
+    let (played, _) = read(&g, &asked, vec![answer(second), events(vec![gained])]);
+    assert_eq!(played.visits[0].levels, [0]);
+    assert_eq!(played.levels.len(), 1);
+    assert_eq!(played.levels[0].chosen, Some(1));
+
+    // An army dialog's own commands keep its visit.
+    let joined = Decision::ArmyDialog {
+        hero: red.id,
+        group: Vec::new(),
+        mine: None,
+    };
+    let close = Answer::Close {};
+    let closed = vec![answer(close), events(vec![gold.clone()])];
+    let (played, _) = read(&g, &deciding(&view, joined), closed);
+    assert_eq!(played.visits[0].answers, [(close, vec![gold])]);
+
+    for none in [passage(999).0, Decision::Walk { hero: red.id }] {
+        let (played, _) = read(&g, &deciding(&view, none), Vec::new());
+        assert_eq!(played.visits, []);
+    }
+}
+
+#[test]
+fn a_decision_open_in_another_s_turn_ends_its_visit_as_it_closes() {
+    // A level-up of a battle the viewer defended: what the other's turn tells after it is not its
+    // visit's.
+    let g = game_on(map_file(MAP));
+    let mut view = first(&g);
+    view.turn_group = vec![1];
+    view.players[0].acting = false;
+    view.players[1].acting = true;
+    let red = (view.adventure.heroes.iter().find(|h| h.owner == 0))
+        .unwrap()
+        .id;
+    let (offer, accept) = passage(red);
+    let gold = |amount| GameEvent::ResourceGained {
+        player: 0,
+        resource: 6,
+        amount,
+    };
+    let closed = GameEvent::OfferAnswered {
+        player: 0,
+        object_type: 0,
+        anchor: pos(6, 10),
+        accepted: true,
+    };
+    let messages = vec![
+        accepted(GameCommand::Answer { answer: accept }),
+        events(vec![gold(1)]),
+        events(vec![closed.clone(), gold(2)]),
+        events(vec![gold(3)]),
+    ];
+    let (played, _) = read(&g, &deciding(&view, offer), messages);
+    assert!(played.waits);
+    let told = vec![gold(1), closed, gold(2)];
+    assert_eq!(played.visits[0].answers, [(accept, told)]);
+}
+
+#[test]
+fn the_view_s_start_selects_the_hero_its_open_decision_asks() {
+    let g = game_on(map_file(&MAP.replace(
+        "    { at = [10, 10], class = 2 },\n",
+        "    { at = [10, 10], class = 2 },\n    { at = [12, 12], class = 2 },\n",
+    )));
+    let view = first(&g);
+    let heroes = view.adventure.heroes.iter().filter(|h| h.owner == 0);
+    let [one, two] = heroes.map(|h| h.id).collect::<Vec<_>>()[..] else {
+        panic!("two heroes of Red's");
+    };
+    let start = |view: &GameObservation| {
+        let record = engine::parse(&text(&g.header, &[snapshot(view)])).unwrap();
+        let live = engine::live(record, rules(), engine::Live::default()).unwrap();
+        let holes = holed();
+        let told = engine::told(view, (rules(), &live.creatures, &holes[..])).unwrap();
+        let art = Art::Told(&told);
+        let start = engine::start(&live, art, &holes, &town_art(), records(), rules()).unwrap();
+        start.table["kingdom"]["selected"].clone()
+    };
+    let hero = |place: i64| toml::Value::from(vec![1, place]);
+    assert_eq!(start(&view), hero(0));
+    assert_eq!(start(&deciding(&view, passage(one).0)), hero(0));
+    assert_eq!(start(&deciding(&view, passage(two).0)), hero(1));
+}
+
+#[test]
+fn a_town_of_the_view_s_by_its_entrance() {
+    // E24 M8 T10: as the town's list and choice show it, whoever owns it; none on another tile.
+    let g = game_on(map_file(MAP));
+    let view = first(&g);
+    let record = engine::parse(&hosted_records(&g, 0, true)[0]).unwrap();
+    let live = engine::live(record, rules(), engine::Live::default()).unwrap();
+    let holes = holed();
+    let told = engine::told(&view, (rules(), &live.creatures, &holes[..])).unwrap();
+    let at = |door| engine::town_at(&view, door, &told.art, None, &live.creatures);
+    let found = (0..36).filter_map(|x| at(tile(x, 9))).collect::<Vec<_>>();
+    let [town] = &found[..] else {
+        panic!("Blue's town: {found:?}");
+    };
+    assert_eq!((town.row.faction, town.row.fort), (0, false));
+    assert_eq!(at(tile(0, 0)), None);
 }

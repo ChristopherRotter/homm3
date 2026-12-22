@@ -1132,11 +1132,12 @@ the viewer's own selection is the kingdom's (`Kingdom::selected`) alone, apart f
 
 **Not built here:** the screens (T5b2c3), the chat (T5b2c4), Save on another's turn (T8's,
 §8.2's table), an ally's town clicked (the original's `town_select` takes a town of the shown
-player's team; the viewer's list holds its own), the right button's popups (none on the map yet,
+player's team; the viewer's list holds its own; built since T10, §8.57), the right button's popups (none on the map yet,
 on any turn). **Kept as the turn's** (*provisional*, the review list): the status window keeps
 the turn's panel and the turn's music plays on when the viewer selects (`hero_select` builds the
 window and plays the terrain's music: not read on such a turn); a computer's turn shows no shield
-(the original's network game draws it at a computer's start until the next minimap draw).
+(the original's network game draws it at a computer's start until the next minimap draw; read
+again and built in T10, §8.57: it stands until the whole screen is drawn, on one machine alone).
 
 **Tests:** `timeline/tests/waiting.rs` (the hover fixture's map with a computer's open turn after
 End Turn, and `ai-walk`'s walk grafted): the cursor and hint over a town, a monster, off the map
@@ -5130,3 +5131,70 @@ eleven files: nothing to hear. At speed 4 and under Blackout the others' turns s
 (their tune alone, §8.53).
 
 **Left:** `MCL-STUB-96`; how long the cover stands, with E31's computers in a local game (`MCL-STUB-5`).
+
+### 8.57 The view's known differences made the original's (M8 T10, 2026-12-22)
+
+Items 2, 3, 5, 10 and 17 of T10's list (`QUEUE.md`). The client alone: no server, engine or protocol
+change.
+
+**A town just taken** (item 2). The original appends it to its new owner's list as it changes hands
+(`town_change_owner` 0x4C61E0) and draws the lists and the minimap: after a battle at 0x4AB39E, before an
+undefended one's town screen at 0x4AB1F5. The client had no choice for it until the next day (its slot did
+nothing), and one walked into was in no list at all. Now a record tells each town its viewer's visits took
+with its row and its choice as the view then has them (`engine::Played::took`, by the visit's walk), told to
+the running map with the rest (`timeline::Grown::took`), a hot seat's, a server's and a record player's
+alike. A screen's close gives the towns' facts by their entrances, not by the list's places
+(`reach::TownAfter::towns`): the engine's view lists them in the map's order, the running list the new one
+last. The kingdom's window counts it by its hall. *Left:* on the next day the list is the view's order
+again (the original keeps a taken town last), which is MCL-Q38's task (sub2).
+
+**An ally's town** (item 3). Read: a click on the map takes any town of the shown player's team, on any
+turn (0x40AB2C; with a hero selected on its level its body alone, the mouse's mode 5), and selects it as an
+own one (`town_select` 0x417830 writes its number to the player's +0x3F): the view on it, its status window
+with name, hall, fort, garrison, silo and income, the town list at its first town with no slot marked
+(0x41791B: its place is looked for in the player's own list, 0 where it is not there). On another's turn
+the mouse shows the arrow over it, though the click works (`view_mouse_tile` knows a human here alone).
+Clicked again (or Enter, 0x409606, which play has not on the map: MCL-Q108) its town screen opens, from
+anywhere. Built: `live::Selected::Ally`; what it shows is asked of the session's view at the click
+(`Loop::ally_asked`), so it is what the view knows then; the view tells the team all of the status window
+(TWN-VEW-003). The town screen opens while a hero of the viewer's is in the town, no `Open` sent (the
+owner's alone); from afar its buildings are not told: the screen's notice (`MCL-STUB-92`, **MCL-Q195**).
+
+**Attacked while waiting** (item 5; `network_battle` 0x4ACD70, §8.49). The viewer's attacked hero is
+selected as the viewer itself selects one on another's turn (`hero_select` with its not-here flag), else its
+town, the view centred on it: at every attack now, before only the view and only where no walk was in sight.
+A hero in its town's garrison is selected in the original though no list holds it: the view on the town, no
+slot marked; here nothing is selected then, which looks the same. The window comes to the front as the
+battle begins over the map (0x4ACE76 to 0x4ACE96): `h3_sdl::Window::raise` (restored where minimised, then
+raised), through `window/front.rs`'s `call`, which the "your turn" box can use (MCL-Q186). It returns nothing
+and never fails: Windows may only flash the task bar's button of a window in the background, and a desktop
+may ignore it; the report says that it was called.
+
+**The shield** (item 10). §8.24's "until the next minimap draw" was not right. `ai_shield_draw` sets the
+manager's +0x38C at a computer's start on the machine that plays it (`covered_view_redraw` from
+`next_player_turn` 0x4C756B); while it is set and the current player is no human every `minimap_draw` returns
+(0x412D33 to 0x412D4A), in a network game too. `adventure_full_update` clears it (0x417478), so does the
+next human's turn. In a network game the humans' turns come first and the last human's machine plays the
+computers; every other one is told of their turns (message 1016), without a shield. So in a server's view it
+stands through the computers' turns that follow the viewer's own with no other human's between
+(`timeline/shield.rs`), down at a town's selection, a hero's on the other level, a screen's or a battle's
+close. **MCL-Q194**: the original's machine takes no input then, ours does.
+
+*Found with it, a defect since T5b2c1:* on **every** other player's turn in a server's view the minimap was
+never drawn again (`draw_minimap` returned for any turn not the viewer's): the box of the view stood still
+while the viewer scrolled or clicked the minimap, and an ally's explored tiles did not show there. It is
+drawn now as on the viewer's own turn, with the viewer's own selected hero on it (0x412CCB), and at another's
+reveal (0x4060B2, 0x4061C6).
+
+**A decision open as a view opens** (item 17, MCL-Q172 (b); `MCL-STUB-58` lifted). The seat's snapshot tells
+it whole (`GameObservation::decision`; no fact is missing on the wire). The record's start gives it a visit of
+its own on its hero's tile (`engine::OPENED`), so its answers, its battle, its level-ups and the next question
+go the ways a walk's visit's go; its find opens over the map at the view's first millisecond
+(`Loop::open_find`, `window/opened.rs`), its hero selected and in the view's middle. Every decision of a
+hero's visit: the offers, a chest, the Arena, a School, a level-up, and the hosted windows (hire, meeting,
+army, garrison, University, Tavern, market, Altar, Hill Fort). A level-up of a battle the viewer defended,
+open in another's turn, opens over it and holds it. After a level-up what the engine opens next (a guarded
+dwelling's hire) is asked the same way. Closed as before, with a line in the report: a town's window without
+a hero, whose town screen is not open (`MCL-STUB-93`), and one whose box does not lay out.
+
+**Sounds:** none new: a level-up's `nwherolv.82m` at the view's start, as at any level-up.

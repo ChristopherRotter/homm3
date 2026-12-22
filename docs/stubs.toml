@@ -277,11 +277,18 @@ epic   = "E16"
 # reason = "Animate SpellBook (E24 M8 T10, design-m8 section 8.60) is set and kept and changes nothing: the spell book, on the map and in a battle, turns its pages at once whatever it says, where the original, with it on (its first run's value), plays `PgTrnLft` or `PgTrnRgh` over the open book before a page turned by a corner or an arrow key, a tab or a bookmark taken (`spell_book_proc` 0x59D1E0 to 0x59D69A: `video_play_fullscreen` 0x5972D0 with the clips 0x24 and 0x25 at the book's place + (13, 14)). Lifted by the book (`h3_ui::book`) telling its host the turn and the hosts (`h3-map-client`'s `book_play` and `hero_play`, the battle client) playing the clip (Smacker, `battle-videos.vid`; `h3_view::clip::Reel` decodes such a clip already), the input held to its end"
 # epic   = "E24"
 
-# MCL-STUB-58, a comment for the same reason; its marker `// stub: MCL-STUB-58` is in the code.
+# MCL-STUB-92, a comment for the same reason; its marker `// stub: MCL-STUB-92` is in the code.
 # [[stub]]
-# id     = "MCL-STUB-58"
+# id     = "MCL-STUB-92"
+# where  = "clients/crates/h3-map-client/src/window.rs::reported"
+# reason = "An ally's town selected on the map and clicked again (E24 M8 T10, design-m8 section 8.57) opens its town screen in the original from anywhere (`hero_move_loop`'s mode 3, 0x408204: `town_screen_open` with the player's selected town, no owner test). Here it opens only while a hero of the viewer's is in the town: the view tells its team a town's hall, fort, garrison, income and name (TWN-VEW-003), its buildings to the owner and to a visiting ally alone (TWN-VEW-004), so from afar the screen's notice shows in its place. Lifted once `Town::buildings` is told to the owner's team at any time (a rule of the town lane's and a wire fact: MCL-Q195); the client's screen takes them as at a visit (`town::played::visited`)"
+# epic   = "E24"
+
+# MCL-STUB-93, a comment for the same reason; its marker `// stub: MCL-STUB-93` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-93"
 # where  = "clients/crates/h3-map-client/src/window/before.rs::close_open"
-# reason = "A decision open as a server's seat's view opens (E24 M8 T8a, design-m8 section 8.50: a client that kept nothing but its token, or a view opened again after a server's restart, a cut record or a battle fought before it) has no box: the view lays a question out at the visit it saw open it alone, and every walk and End Turn would be refused until the server's time ran out. The window answers it at once with its closing answer (a level-up with the seat's first offer), a line in play's report, so the player loses what a visit's window or question offered (E24 M6 T8, R7-5, design-m6 section 6.50); a default that begins a battle (a monster's join declined) has it fought before the view. Lifted with the open decision's box laid out at the view's start (MCL-Q172)"
+# reason = "A town's window open as a server's seat's view opens (E24 M8 T10, design-m8 section 8.57: a client that kept nothing but its token, or a view opened again after a server's restart or a cut record): a hire into a town's garrison and a town's market without a hero were asked by the town screen, which the new view does not have open, so the window closes it with its closing answer (nothing hired, nothing traded), a line in play's report; the player opens the town again. Every decision of a hero's visit has its box at the view's start. Lifted by opening the town screen with its window at the view's start"
 # epic   = "E24"
 
 # MCL-STUB-50, a comment for the same reason; its marker `// stub: MCL-STUB-50` is in the code.
