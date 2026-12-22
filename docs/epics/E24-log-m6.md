@@ -2183,7 +2183,7 @@ the minimap (`MCL-STUB-120`). `MCL-STUB-109` lifted.
   the terrain's track after the puzzle map (0x5FCB55) with `MCL-STUB-121`. `exe.py sounds --check`
   covers all 156 sites.
 - **Checks:** on the branch merged with T6e's (its pull request stacks on it) and `master` be586d2254:
-  **GitHub's Clients workflow green** on the code commit c779373b7 (`ci-clients`, run 51031744190:
+  **GitHub's Clients workflow green** on the last code commit ab9a1651d (`ci-clients`, run 51046091946:
   fmt, clippy, the tests, deny, coverage 100 % of regions, lines and functions, no miss in 147 286
   regions); the tests that need the installation locally (`world_play`, the spell book's play test,
   `texts`), the view's (`world` with `tests/world.rs`, `layout`, `timeline::tests::played`,
