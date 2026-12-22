@@ -11,8 +11,8 @@
 //! the template's own draw, so that they differ by their luck alone. One set per template × size
 //! × levels × water that keeps it (`--every` n: each n-th of them), with `--players` players or,
 //! without it, a count of 2 to 8 the template is kept for, in turn from set to set. It prints the
-//! tables of `docs/rules/surveys/E30-balance.md` and, apart, what a measure costs. The cases depend on their index alone; the
-//! threads only share them out.
+//! tables of `docs/rules/surveys/E30-balance.md` and, apart, what a measure costs. The cases
+//! depend on their index alone; the threads only share them out.
 // An adapter's tool: threads, reported numbers in floating point, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
