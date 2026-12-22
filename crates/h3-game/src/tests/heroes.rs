@@ -106,6 +106,65 @@ fn a_war_machine_its_starting_army_gives_is_worn_as_its_artifact() {
     );
 }
 
+/// The tests' rules with a Catapult (E12 T43): `t:catapult`, a war machine with the `catapult`
+/// flag and its battle row, and its artifact in a slot of its own, after the others' positions.
+fn catapult_rules() -> GameRuleset {
+    let mut pack = core_pack(true);
+    let mut machine = war_machine("t:catapult");
+    machine.info.flags.push("catapult".into());
+    pack.creatures.push(machine);
+    pack.artifact_slots.push(ArtifactSlotDef {
+        key: key("t:siege"),
+        name: "Slot".into(),
+        count: 1,
+        backpack: false,
+    });
+    pack.artifacts.push(ArtifactDef {
+        war_machine: Some(key("t:catapult")),
+        ..artifact("t:catapult_art", "t:siege")
+    });
+    let core = Arc::new(Ruleset::compile(&[pack], "t:faithful").unwrap());
+    let battle = battle_part_with(&core, 7, |pack| {
+        // The cart's row, without its supply.
+        let mut row = pack.creatures[2].clone();
+        row.key = key("t:catapult");
+        row.abilities.clear();
+        pack.creatures.push(row);
+    });
+    GameRuleset::new(
+        Arc::clone(&core),
+        Arc::new(part(&core)),
+        Arc::new(battle),
+        no_towns(&core),
+    )
+    .unwrap()
+}
+
+// covers: GAM-HER-001, HER-WAR-001
+#[test]
+fn every_hero_wears_the_catapult_the_maps_own_artifacts_or_not() {
+    let rules = catapult_rules();
+    let [book, ring, catapult] = ["t:book", "t:ring", "t:catapult_art"].map(|k| art(&rules, k));
+    let sage = |own: Option<&[ArtifactInstance]>| {
+        let hero = details(&rules, SAGE, 3, |hero| {
+            hero.details.artifacts = own.map(|own| HeroArtifactsSetup {
+                worn: wearing(rules.core(), own),
+                backpack: vec![],
+            });
+        });
+        // No battle gets it by the artifact: the siege's Catapult is the battle's own.
+        assert!(h3_heroes::war_machines(&hero, rules.core()).is_empty());
+        hero.worn
+    };
+    // Positions: the book 0, the machine 1, the rings 2 and 3, the Catapult 4. The type's own
+    // artifacts (E24 M6 T3b3), a map's, and a map's that names it: worn once.
+    let worn = [Some(book), None, None, None, Some(catapult)];
+    assert_eq!(sage(None), worn, "beside its type's spell book");
+    let worn = [None, None, Some(ring), None, Some(catapult)];
+    assert_eq!(sage(Some(&[ring])), worn, "beside the map's ring");
+    assert_eq!(sage(Some(&[catapult, ring])), worn, "its place taken");
+}
+
 // covers: GAM-HER-001, HER-MAN-001
 #[test]
 fn the_setups_customisations_replace_the_defaults() {
