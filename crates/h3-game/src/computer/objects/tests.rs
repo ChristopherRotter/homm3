@@ -492,6 +492,14 @@ pub(in crate::computer) fn rules_edited(
             ..pack.spells[0].clone()
         };
         pack.spells.push(storm);
+        // A test's creatures past the elf fight as the gog (the purchases ahead's full armies).
+        for i in pack.creatures.len()..core.creature_count() {
+            let row = h3_content_battle::BattleCreatureDef {
+                key: key(&alloc::format!("t:c{i}")),
+                ..pack.creatures[1].clone()
+            };
+            pack.creatures.push(row);
+        }
     });
     GameRuleset::new(
         Arc::clone(&core),

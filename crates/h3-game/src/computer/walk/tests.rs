@@ -16,7 +16,7 @@ use h3_kernel::{Rng, StreamId};
 mod gains;
 
 use super::*;
-use crate::computer::memory::{Marks, Memory, Pass, Plan, Plans, Turn, ZEROED};
+use crate::computer::memory::{Marks, Memory, Pass, Plan, Plans, Selection, Turn, ZEROED};
 use crate::computer::objects::tests::{self as fixture, object};
 use crate::computer::plan::tests::{jump_rules, jump_rules_with, spell, worn};
 use crate::computer::plan::{Candidate, Danger};
@@ -264,6 +264,49 @@ fn a_walk_moves_stretch_by_stretch_lowering_its_cost_until_its_last_step() {
         );
     }
     assert_eq!(turn.spent, []);
+}
+
+/// Whether red's hero, selected and shown on its tile, still stands shown after one call of `walk`
+/// on `state`, which gives a command.
+fn stays_shown((state, rules): (&GameState, &GameRuleset), walk: Walk) -> bool {
+    let mut turn = Turn {
+        selected: Some(Selection {
+            shown: true,
+            ..Selection::of(HERO, Danger::default())
+        }),
+        ..turn()
+    };
+    let next = call((state, rules), (&mut turn, &mut Plans::default()), walk);
+    assert!(matches!(next, Resumed::Command(_)), "{next:?}");
+    turn.selection(HERO).unwrap().shown
+}
+
+// covers: CPU-WLK-015
+#[test]
+fn a_step_a_visit_here_and_a_dig_lift_the_hero_a_spell_leaves_it_as_it_stands() {
+    let rules = fixture::rules();
+    let mine = object(&rules, "t:mine", p(0, 0));
+    let state = fixture::game(&rules, vec![mine], |s| s.heroes[1].pos = p(11, 11));
+    let reads = (&state, &rules);
+    let step = walk(vec![node(p(1, 0), STEP, 100)]);
+    assert!(!stays_shown(reads, step));
+    let here = Walk {
+        phase: Phase::Start,
+        ..walk(vec![node(p(5, 5), STEP | VISIT_HERE, 50)])
+    };
+    assert!(!stays_shown(reads, here));
+    let bare = fixture::game(&rules, vec![], |s| s.heroes[1].pos = p(11, 11));
+    let dig = Walk {
+        phase: Phase::Dig,
+        ..walk(vec![])
+    };
+    assert!(!stays_shown((&bare, &rules), dig));
+    // Dimension Door along row 1: `hero_relocate` 0x41D930 leaves the hero as it stood.
+    let rules = jump_rules(64);
+    let state = door_game(&rules, 100, vec![]);
+    let hero = state.adventure().hero(HERO).unwrap();
+    let door = walk(row(10, u16::try_from(hero.max_movement / 5).unwrap()));
+    assert!(stays_shown((&state, &rules), door));
 }
 
 // covers: CPU-WLK-003, CPU-WLK-011
@@ -515,6 +558,47 @@ fn a_stretch_onto_a_human_hero_splits_the_attacker_first_then_moves() {
     );
 }
 
+// covers: CPU-WLK-003, CPU-ARM-010
+#[test]
+fn a_stretch_onto_a_camp_prepares_the_purchase_first_then_moves() {
+    let rules = fixture::rules();
+    let imp = h3_content::CreatureTypeId::from_raw(0);
+    let camp = object(&rules, "t:camp", p(1, 0));
+    let mut state = fixture::game(&rules, vec![camp], |s| {
+        s.heroes[0].army = crate::HeroArmy::Custom(fixture::army(&[(imp, 5), (imp, 4)]));
+    });
+    let (mut turn, mut plans) = (turn(), Plans::default());
+    let onto = walk(vec![node(p(1, 0), STEP | STOP, 100)]);
+    let Resumed::Errand(mut errand) = call((&state, &rules), (&mut turn, &mut plans), onto) else {
+        panic!("no errand");
+    };
+    assert_eq!(kept(&turn).phase, Phase::Armed);
+    let to = |slot| crate::computer::errand::At(crate::computer::errand::Bar::Hero(HERO), slot);
+    let merge = crate::computer::errand::Step::Move(to(1), to(0)).command();
+    let mut record = turn.record.clone();
+    let mut given = Vec::new();
+    loop {
+        let mut ctx = crate::computer::errand::Ctx {
+            state: &state,
+            rules: &rules,
+            player: PlayerId::new(0),
+            record: &mut record,
+            kept: &[],
+        };
+        let Some(command) = errand.resume(&mut ctx) else {
+            break;
+        };
+        fixture::play(&mut state, &rules, command.clone());
+        given.push(command);
+    }
+    assert_eq!(given, [merge]);
+    let onto = turn.walk.take().unwrap();
+    assert_eq!(
+        call((&state, &rules), (&mut turn, &mut plans), onto),
+        moving(&[p(1, 0)])
+    );
+}
+
 // covers: CPU-ANS-012, CPU-TRN-006
 #[test]
 fn a_computer_hero_attacking_a_human_hero_merges_its_stacks_before_the_move() {
@@ -621,11 +705,11 @@ fn a_hero_walks_to_a_pile_planning_again_at_each_place_and_plans_again_after_its
     let walk = first.walk.as_ref().unwrap();
     assert_eq!((walk.destination.pos, walk.path.len()), (Some(p(3, 0)), 3));
     assert_eq!(walk.budget, 350);
-    assert_eq!(first.selected.as_ref().map(|(hero, _)| *hero), Some(HERO));
+    assert_eq!(first.selected.as_ref().map(|now| now.hero), Some(HERO));
     // The visit: the plan to the pile dropped, a point taken, the values per unit anew; the hero,
     // picked again and still selected, finds nothing and is done.
     let mut moved = played[2].1.clone();
-    assert_eq!(frame(&mut moved).selected.map(|(hero, _)| hero), Some(HERO));
+    assert_eq!(frame(&mut moved).selected.map(|now| now.hero), Some(HERO));
     let last = frame(&mut memory);
     assert_eq!(
         (last.spent.clone(), last.asleep.clone()),
@@ -765,7 +849,7 @@ fn a_replan_to_another_tile_walks_the_new_path_from_its_first_node() {
     let record = start::record(&state, &rules, RED);
     let mut turn = Turn {
         record,
-        selected: Some((HERO, Danger::default())),
+        selected: Some(Selection::of(HERO, Danger::default())),
         ..turn()
     };
     let mut plans = Plans::default();
@@ -853,6 +937,30 @@ fn a_walk_that_reveals_its_unexplored_destination_clears_the_flag_and_wakes_the_
         over(Some(p(1, 0))),
     );
     assert_eq!((refreshed.flag, refreshed.record.eyes), (false, sum));
+    // The walking hero on the Eye: lifted off it its circle counts, shown on it not
+    // (CPU-WLK-015).
+    let eye = vec![object(&rules, "t:magi_eye", p(10, 10))];
+    let stood = fixture::game(&rules, eye, |s| {
+        s.heroes[0].pos = p(10, 10);
+        s.heroes[1].pos = p(0, 11);
+    });
+    let sum = vision::value(&stood, &rules, RED, 10, p(10, 10));
+    assert!(sum > 0);
+    for shown in [false, true] {
+        let mut turn = Turn {
+            selected: Some(Selection {
+                shown,
+                ..Selection::of(HERO, Danger::default())
+            }),
+            ..flagged()
+        };
+        call(
+            (&stood, &rules),
+            (&mut turn, &mut plans),
+            over(Some(p(10, 9))),
+        );
+        assert_eq!(turn.record.eyes, if shown { 0 } else { sum });
+    }
     // Still hidden, or the flag clear already: nothing.
     let mut hidden = flagged();
     call(reads, (&mut hidden, &mut plans), over(Some(p(11, 10))));
@@ -1654,7 +1762,7 @@ fn a_replan_reads_the_boat_marks_and_takes_no_node_dearer_by_its_surcharges() {
     let record = start::record(&state, &rules, RED);
     let mut turn = Turn {
         record,
-        selected: Some((HERO, Danger::default())),
+        selected: Some(Selection::of(HERO, Danger::default())),
         ..turn()
     };
     let mut plans = Plans::default();
@@ -1803,7 +1911,10 @@ fn a_hut_of_the_magi_s_visit_zeroes_the_eye_value() {
     let mut plans = Plans::default();
     let mut rng = stream();
     for (tile, eyes) in [(p(5, 5), 77), (p(4, 4), 0)] {
-        let mut turn = turn();
+        let mut turn = Turn {
+            selected: Some(Selection::of(HERO, Danger::default())),
+            ..turn()
+        };
         turn.record.eyes = 77;
         let mut ctx = Ctx {
             state: &state,
@@ -1816,6 +1927,8 @@ fn a_hut_of_the_magi_s_visit_zeroes_the_eye_value() {
         };
         visit(&mut ctx, &hero, tile, hero.movement);
         assert_eq!(turn.record.eyes, eyes);
+        // The Hut's case shows the hero again (0x4A92B4), no other visit (CPU-WLK-015).
+        assert_eq!(turn.selection(HERO).unwrap().shown, eyes == 0);
     }
 }
 
@@ -1973,7 +2086,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     };
     for phase in phases {
         let memory = holding(Turn {
-            selected: Some((HERO, danger.clone())),
+            selected: Some(Selection::of(HERO, danger.clone())),
             spent: vec![(HERO, 1), (HeroId::new(4), ZEROED)],
             walk: Some(Walk {
                 held: held(phase),
@@ -2069,12 +2182,34 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     }
     // A danger tile past its map's size, of 0, and a map past 2^20 tiles.
     let mapped = holding(Turn {
-        selected: Some((HERO, danger.clone())),
+        selected: Some(Selection::of(HERO, danger.clone())),
         ..turn()
     })
     .encode();
     let value = (-0x0101_0101_i32).to_le_bytes();
     let at = mapped.windows(4).position(|w| w == value).unwrap();
+    // The selection's tag, before its hero, its map's size and numbers, the first tile and this
+    // one's index: 1 lifted, 2 shown on its tile (CPU-WLK-015), no other.
+    let tag = at - 4 - 8 - 4 - 4 - 2 - 2 - 2 - 1;
+    assert_eq!(mapped[tag], 1);
+    let mut shown = holding(Turn {
+        selected: Some(Selection {
+            shown: true,
+            ..Selection::of(HERO, danger.clone())
+        }),
+        ..turn()
+    })
+    .encode();
+    assert!(
+        frame(&mut Memory::decode(&shown).unwrap())
+            .selected
+            .unwrap()
+            .shown
+    );
+    shown[tag] = 1;
+    assert_eq!(shown, mapped);
+    shown[tag] = 3;
+    assert_eq!(Memory::decode(&shown), malformed);
     let mut past = mapped.clone();
     past[at - 4] = 6;
     let mut zeroed = mapped.clone();
@@ -2083,7 +2218,7 @@ fn the_memory_keeps_the_selection_s_map_the_overlay_and_the_walk_in_one_encoding
     assert_eq!(Memory::decode(&past), malformed);
     assert_eq!(Memory::decode(&zeroed), malformed);
     let huge = holding(Turn {
-        selected: Some((
+        selected: Some(Selection::of(
             HERO,
             Danger {
                 tiles: vec![0; (1 << 20) + 1],
@@ -2121,6 +2256,7 @@ fn a_walk_that_ends_on_the_hero_s_town_without_points_takes_its_garrison_step() 
     // With points left: no step after the walk; picked again on its town's entrance, the hero
     // visits the town first (CPU-TWN-016: its formation), kept to go on after the visit.
     let mut fresh = holding(Turn {
+        selected: Some(Selection::of(HERO, Danger::default())),
         walk: Some(Walk {
             phase: Phase::Over,
             ..walk(vec![])
@@ -2131,6 +2267,9 @@ fn a_walk_that_ends_on_the_hero_s_town_without_points_takes_its_garrison_step() 
     assert!(matches!(next, Some(GameCommand::Manage(_))), "{next:?}");
     assert_eq!(frame(&mut fresh).visit, Some((HERO, true)));
     assert_eq!(frame(&mut fresh).asleep, []);
+    // The visit's end shows the selected hero again (0x52596B): still selected, its turn plans
+    // with it shown (CPU-WLK-015).
+    assert!(frame(&mut fresh).selection(HERO).unwrap().shown);
 }
 
 // covers: CPU-TWN-016, CPU-WLK-003

@@ -170,7 +170,7 @@ pub(super) struct Turn {
     /// The player's selected hero and the turn's buffer, the danger map built when it was
     /// selected (`ai_hero_turn` 0x5261F0 at 0x526340..0x5263B1; CPU-WLK-010): none from a pass's
     /// end (`ai_next_hero` 0x526A90 at 0x526B9A, the second pass's copy at 0x5260F9).
-    pub(super) selected: Option<(HeroId, Danger)>,
+    pub(super) selected: Option<Selection>,
     /// The points the policy took from its heroes beyond the state's, by hero in ascending order
     /// (CPU-WLK-011): the original writes the points (+0x4D) itself, the engine has no command for
     /// it. [`ZEROED`] for a hero whose points went to 0; never 0.
@@ -193,6 +193,30 @@ pub(super) struct Turn {
     /// its next turn's start builds what the battles between completed (CPU-ART-015): none but
     /// after a turn's end.
     pub(super) held: Vec<(HeroId, Held)>,
+}
+
+/// The player's selected hero (its record's +4) and what stands with its selection
+/// ([`Turn::selected`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Selection {
+    /// The selected hero.
+    pub(super) hero: HeroId,
+    /// The turn's buffer: the danger map built at its selection (CPU-WLK-010).
+    pub(super) danger: Danger,
+    /// Whether the hero stands shown on its tile (CPU-WLK-015; the adventure manager's +0x20C
+    /// clear), so that the planning reads it there; lifted off it else.
+    pub(super) shown: bool,
+}
+
+impl Selection {
+    /// `hero` selected (`hero_select` 0x417B20), lifted off its tile, its turn's buffer `danger`.
+    pub(super) const fn of(hero: HeroId, danger: Danger) -> Self {
+        Self {
+            hero,
+            danger,
+            shown: false,
+        }
+    }
 }
 
 /// The day's marks the policy keeps for a computer-only team below Hard (CPU-TWN-011): the
@@ -293,6 +317,21 @@ impl Turn {
         let _ = (self.gated)
             .binary_search(&(hero, town))
             .map_err(|at| self.gated.insert(at, (hero, town)));
+    }
+
+    /// The selection when it is `hero`'s.
+    pub(super) fn selection(&self, hero: HeroId) -> Option<&Selection> {
+        self.selected.as_ref().filter(|now| now.hero == hero)
+    }
+
+    /// Whether the player's selected hero stands shown on its tile (CPU-WLK-015): `shown` from a
+    /// stop (`adventure_hero_stop` 0x417680) on, lifted off it again by its next step
+    /// (`mobilize_hero` 0x4175E0). Nothing without one.
+    // rule: CPU-WLK-015
+    pub(super) fn show(&mut self, shown: bool) {
+        self.selected
+            .iter_mut()
+            .for_each(|selected| selected.shown = shown);
     }
 
     /// `hero`'s points as the policy reads them ([`points`]).
@@ -459,7 +498,8 @@ impl Memory {
     /// hero's id u16, the experience weight's f32 bits u32, then the spell gains as i32: one Spell
     /// Power, one round, a Knowledge point, the mana doubled, the mana refilled), the threats (the
     /// hero's id u16, the threat i32, not 0) and the towns' counts (the town's id u16, the count
-    /// u8, not 0); then the selection (u8 0 none, else 1, the hero's id u16 and its danger map:
+    /// u8, not 0); then the selection (u8 0 none, else 1 with the hero lifted off its tile or 2
+    /// with it shown there (CPU-WLK-015), the hero's id u16 and its danger map:
     /// its width and height u16 each, its number of tiles u32, then the tiles not 0, their number
     /// u32 and each its index u32, in ascending order, and its danger i32), the overlay (its length
     /// u32, each in ascending hero order the hero's id u16 and the points u32, not 0), the walk
@@ -621,10 +661,14 @@ impl Reader<'_> {
         let asleep = self.ascending(|reader| reader.hero().map(|hero| (hero, ())))?;
         let asleep = asleep.into_iter().map(|(hero, ())| hero).collect();
         let record = self.record()?;
-        let selected = if self.flag()? {
-            Some((self.hero()?, self.danger()?))
-        } else {
-            None
+        let selected = match self.take()? {
+            [0] => None,
+            [tag @ (1 | 2)] => Some(Selection {
+                hero: self.hero()?,
+                danger: self.danger()?,
+                shown: tag == 2,
+            }),
+            _ => return None,
         };
         let spent = self.ascending(|reader| {
             let hero = reader.hero()?;
@@ -860,9 +904,11 @@ pub(super) fn write_maybe_pos(out: &mut Vec<u8>, pos: Option<Pos>) {
 
 /// The turn's selection, overlay, walk and errand as [`Memory::encode`] writes them.
 fn encode_frame(out: &mut Vec<u8>, turn: &Turn) {
-    out.push(u8::from(turn.selected.is_some()));
-    turn.selected.iter().for_each(|(hero, danger)| {
-        out.extend_from_slice(&hero.raw().to_le_bytes());
+    let tag = |selected: &Selection| if selected.shown { 2 } else { 1 };
+    out.push(turn.selected.as_ref().map_or(0, tag));
+    turn.selected.iter().for_each(|selected| {
+        let danger = &selected.danger;
+        out.extend_from_slice(&selected.hero.raw().to_le_bytes());
         out.extend_from_slice(&danger.width.to_le_bytes());
         out.extend_from_slice(&danger.height.to_le_bytes());
         write_count(out, danger.tiles.len());

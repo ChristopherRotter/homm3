@@ -12,7 +12,7 @@ use alloc::vec::Vec;
 use h3_adventure::search::{GatePurse, GateTown};
 use h3_adventure::{Pos, SearchAsks};
 use h3_content::ResourceId;
-use h3_contracts::{PlayerId, TownId};
+use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_towns::{BuildingId, Town};
 
 use super::super::build;
@@ -163,8 +163,15 @@ impl Gates {
 
 /// The asks of the threat fold's searches (mode 3: CPU-STA-004's reach of each enemy hero, the
 /// danger map's, CPU-WLK-010): no danger, no fight answer (mode 3 asks none: 0, as
-/// `h3_adventure::NoAsks`), no boat marks, the built gates ([`Gates::built`]).
-pub(in crate::computer) struct Threat<'g>(pub(in crate::computer) &'g Gates);
+/// `h3_adventure::NoAsks`), no boat marks, the built gates ([`Gates::built`]); the hero lifted off
+/// its tile meanwhile: none in the fold, the hero whose danger map it is ([`super::danger_map`]:
+/// the original lifts it just before, CPU-WLK-015).
+pub(in crate::computer) struct Threat<'g> {
+    /// The built gates.
+    pub(in crate::computer) gates: &'g Gates,
+    /// The hero lifted off its tile, if one is.
+    pub(in crate::computer) lifted: Option<HeroId>,
+}
 
 impl SearchAsks for Threat<'_> {
     fn fight_answer(&self, _pos: Pos) -> i32 {
@@ -173,6 +180,11 @@ impl SearchAsks for Threat<'_> {
 
     // rule: CPU-PLN-010
     fn castle_gate(&self, town: TownId) -> Option<GateTown> {
-        self.0.town(town)
+        self.gates.town(town)
+    }
+
+    // rule: CPU-WLK-015
+    fn lifted(&self) -> Option<HeroId> {
+        self.lifted
     }
 }

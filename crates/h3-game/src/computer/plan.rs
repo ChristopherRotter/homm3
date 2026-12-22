@@ -172,12 +172,15 @@ pub(super) struct Planner<'a> {
     /// [`SearchFog::Computer`] (the original computer's test), the fair one's
     /// [`SearchFog::Human`] (it plans as a human; [`super::choose_fair`]).
     pub(super) fog: SearchFog,
+    /// Whether the hero stands shown on its tile while it plans (CPU-WLK-015; the turn's
+    /// [`super::memory::Selection::shown`]): false while it is lifted off it.
+    pub(super) shown: bool,
 }
 
 impl<'a> Planner<'a> {
     /// The planner of `hero` (its values' reads `valued`) with the record, the danger map and the
     /// turn's flag; the search loop's mode, no boat marks, no overlay, no kept marks, the faithful
-    /// variant's fog.
+    /// variant's fog, the hero lifted off its tile.
     pub(super) fn new(
         (state, rules): (&'a GameState, &'a GameRuleset),
         valued: &'a Valued<'a>,
@@ -200,6 +203,7 @@ impl<'a> Planner<'a> {
             kept: &[],
             gated: &[],
             fog: SearchFog::Computer,
+            shown: false,
         }
     }
 
@@ -214,10 +218,15 @@ impl<'a> Planner<'a> {
     }
 
     /// What stands at `pos` as the planning reads the map: the hero lifted off its tile
-    /// ([`objects::lifted`]), so that its own tile reads as the object under it.
-    // stub: AI-STUB-42
+    /// ([`objects::lifted`]), so that its own tile reads as the object under it; or the hero on it
+    /// where it stands shown ([`Self::shown`]).
+    // rule: CPU-WLK-015
     fn at(&self, pos: Pos) -> Option<At<'a>> {
-        objects::lifted(self.state, self.rules, pos, self.on_map().id)
+        if self.shown {
+            objects::at(self.state, self.rules, pos)
+        } else {
+            objects::lifted(self.state, self.rules, pos, self.on_map().id)
+        }
     }
 
     /// The hero's points left (+0x4D) as the original's `i32`.
@@ -564,8 +573,8 @@ fn rate_of(s: i32, cost: i32) -> i32 {
 impl Planner<'_> {
     /// Each candidate in order, the first 32 768 (0x42E960..0x42EB8B; CPU-PLN-006): skipped (no
     /// score, no draw) when the destination is valued and it is not; near (N) when its node's
-    /// source is the hero's tile and it is an entrance ([`Self::at`]: the hero lifted, so a Grail
-    /// target on its own tile, CPU-PLN-009, is none), or both its node's cost and its cost are
+    /// source is the hero's tile and it is an entrance ([`Self::at`]: a Grail target on its own
+    /// tile, CPU-PLN-009, is one only where the hero stands shown), or both its node's cost and its cost are
     /// within the day's 21 %, as [`Self::near`] keeps it; scored ([`Self::score`]); its rate the
     /// score per 100 points of its cost above 100, at least 1 when the score is positive, the
     /// score else; a negative rate not near. Then: without value and not above R, skipped; a

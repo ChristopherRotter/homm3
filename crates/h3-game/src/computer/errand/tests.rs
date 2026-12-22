@@ -7,7 +7,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::ArmyCommand;
+use h3_adventure::{ArmyCommand, SearchFog};
 use h3_contracts::ArmyStack;
 use h3_kernel::{Rng, StreamId};
 use h3_towns::{GarrisonCreature, GarrisonStack};
@@ -276,7 +276,7 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     let upper = Errand::of(Routine::Run(upper));
     let bytes = round_trip(&gogs, &upper);
     let at = start_of(&bytes, &upper);
-    refused(&bytes, at + 4, 10);
+    refused(&bytes, at + 4, 11);
     refused(&bytes, at + 5, 2);
     refused(&bytes, bytes.len() - TAIL - 2, 2);
     // The army (7 + 6), the offers' count, then the first's creature and count.
@@ -286,6 +286,11 @@ fn the_memory_holds_each_errand_and_refuses_any_other_bytes() {
     round_trip(&gogs, &Errand::of(Routine::Meeting(meeting)));
     let arrange = Arrange::new(HeroId::new(0), true);
     round_trip(&gogs, &Errand::of(Routine::Arrange(arrange)));
+    // A purchase's preparation at red's hut.
+    let hero = (RED, HeroId::new(0));
+    let hut = (crate::computer::towns::tests::HUT_AT, SearchFog::Computer);
+    let ahead = crate::computer::shop::ahead::before_visit(&gogs, &rules, hero, hut);
+    round_trip(&gogs, &ahead.unwrap());
     // A visit's run; a formation.
     let visit = Run::new(
         &gogs,

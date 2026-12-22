@@ -51,6 +51,7 @@ use super::grail;
 use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_pos, write_pos};
 use super::objects::{self, Class};
 use super::plan::{Candidate, Walking, entrance, spell_of};
+use super::shop::ahead;
 use super::start;
 use super::turn::{owner, planning};
 use super::vision;
@@ -123,8 +124,9 @@ pub(super) enum Phase {
     /// (`super::visit`) ran before the step's bookkeeping, which is next (E31 T3e); the second
     /// the hero's points before the visit's own gain (E31 T4e2, [`visit_here`]).
     Visited(usize, u32),
-    /// At the node after the attacker's split for its stretch's battle with a human side (E31
-    /// T4c, `super::battle::before_attack`): the stretch's move, without the split again.
+    /// At the node after its stretch's errand, the attacker's split for a battle with a human side
+    /// (E31 T4c, `super::battle::before_attack`) or a purchase's preparation
+    /// (`super::shop::ahead::before_visit`): the stretch's move, without the errand again.
     Armed,
     /// On the player's Grail target with its destination there (E31 T5g): the dig ([`Walk::dig`]).
     Dig,
@@ -174,8 +176,8 @@ pub(super) enum Resumed {
     /// (`ai_town_visit` 0x5253D0, E31 T3e); the walk goes on at the next call after it.
     Visit(HeroId, TownId),
     /// The errand to run before the walk goes on (E31 T4c: the attacker's split before its
-    /// move; since `AI-STUB-37` was narrowed the builds and the arrangement after a gain); the walk
-    /// goes on at the next call after it.
+    /// move; a purchase's preparation before the visit; since `AI-STUB-37` was narrowed the builds
+    /// and the arrangement after a gain); the walk goes on at the next call after it.
     Errand(Box<Errand>),
 }
 
@@ -296,11 +298,23 @@ impl Walk {
 
     /// One call of the walk in `ctx`'s turn (CPU-WLK-001): from its phase until a command, kept in
     /// the turn's frame, or its end, its reveal done ([`Self::reveal`]). The hero no longer the
-    /// player's on the map (lost) ends it (`ai_hero_step` 0x42FE2D).
+    /// player's on the map (lost) ends it (`ai_hero_step` 0x42FE2D). A move, a visit here and a
+    /// dig lift the hero off its tile (CPU-WLK-015).
     pub(super) fn resume(mut self, ctx: &mut Ctx<'_>) -> Resumed {
         let hero = self.hero;
         match self.go(ctx) {
             Next::Command(command) => {
+                // Each step lifts the hero off its tile first (`mobilize_hero` 0x4175E0 at
+                // 0x480914), as do the visit here (0x430095) and the dig (0x40EDBB); a spell or a
+                // purchase leaves it as it stands.
+                if let GameCommand::Adventure(
+                    AdventureCommand::MoveHero { .. }
+                    | AdventureCommand::Revisit { .. }
+                    | AdventureCommand::Dig { .. },
+                ) = command
+                {
+                    ctx.turn.show(false);
+                }
                 ctx.turn.walk = Some(self);
                 Resumed::Command(command)
             }
@@ -582,11 +596,16 @@ impl Walk {
         });
         let node = self.path[end];
         let ending = ending((state, rules), hero, (node, flies, last), goal);
-        // E31 T4c: the attacker's split first, when the move starts a battle with a human side.
-        let split = (!armed && ending == Ending::Visit)
-            .then(|| battle::before_attack(state, rules, (ctx.player, hero.id), node.pos))
+        // E31 T4c: the attacker's split first, when the move starts a battle with a human side; the
+        // merges, trades and displaced stacks first, when it visits a dwelling or a camp.
+        let who = (ctx.player, hero.id);
+        let first = (!armed && ending == Ending::Visit)
+            .then(|| {
+                battle::before_attack(state, rules, who, node.pos)
+                    .or_else(|| ahead::before_visit(state, rules, who, (node.pos, ctx.fog)))
+            })
             .flatten();
-        if let Some(errand) = split {
+        if let Some(errand) = first {
             self.phase = Phase::Armed;
             return Next::Errand(Box::new(errand));
         }
@@ -698,7 +717,8 @@ impl Walk {
     /// The reveal after the walk (`ai_hero_search_and_walk` 0x5267B0 at 0x5269D5..0x526A81;
     /// CPU-WLK-009): the destination's tile unexplored before the walk and explored now, with the
     /// turn's flag set: the record's Eye value recomputed with the flag clear and the walking hero
-    /// lifted (`ai_eyes_value_refresh` 0x429AB0, `vision::eyes`; E12 T26), the flag cleared and
+    /// lifted unless its last stop shows it (`ai_eyes_value_refresh` 0x429AB0, `vision::eyes`;
+    /// E12 T26, CPU-WLK-015), the flag cleared and
     /// every hero of the player on the map woken (+0x11C 0, over the player's list of heroes).
     // rule: CPU-WLK-009
     fn reveal(&self, ctx: &mut Ctx<'_>) {
@@ -710,7 +730,9 @@ impl Walk {
         if !(explored && ctx.turn.flag) {
             return;
         }
-        ctx.turn.record.eyes = vision::eyes(ctx.state, ctx.rules, player, false, Some(self.hero));
+        let shown = ctx.turn.selection(self.hero).is_some_and(|now| now.shown);
+        let lifted = (!shown).then_some(self.hero);
+        ctx.turn.record.eyes = vision::eyes(ctx.state, ctx.rules, player, false, lifted);
         ctx.turn.flag = false;
         let mine = |id: &HeroId| adventure.hero(*id).is_some_and(|h| h.owner == player);
         ctx.turn.asleep.retain(|id| !mine(id));
@@ -977,8 +999,9 @@ fn visit_here(ctx: &mut Ctx<'_>, hero: HeroId, tile: Pos, before: u32) {
 /// ([`visit_here`]) at `tile`, inside whose visit a first Obelisk visit refreshes the player's
 /// Grail target (`visit_obelisk_case` 0x4A9872 at 0x4A9930, CPU-STA-009: the team's count unlike
 /// the record's); after a Hut of the Magi's (the class under the hero 37 with its entrance,
-/// 0x42FE88..0x42FEA9: `objects::beneath`, the walking hero lifted) the record's Eye value 0
-/// until the next turn start (E12 T26); the hero's values per unit recomputed in the record
+/// 0x42FE88..0x42FEA9: `objects::beneath`, `tile_object_class` 0x4FCBD0 looking under a hero
+/// shown) the record's Eye value 0 until the next turn start (E12 T26) and the hero shown on its
+/// tile (`visit_object` 0x4A84F0's stop at 0x4A92B4, CPU-WLK-015); the hero's values per unit recomputed in the record
 /// (`ai_hero_effectiveness` 0x527760, `start::hero_values`).
 // rule: CPU-WLK-003, CPU-STA-009
 fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
@@ -989,6 +1012,7 @@ fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
     let (state, rules) = (ctx.state, ctx.rules);
     if objects::beneath(state, rules, tile).is_some_and(|at| at.class() == Class::HutOfTheMagi) {
         ctx.turn.record.eyes = 0;
+        ctx.turn.show(true);
     }
     let heroes = &mut ctx.turn.record.heroes;
     state.hero(hero.id).into_iter().for_each(|details| {

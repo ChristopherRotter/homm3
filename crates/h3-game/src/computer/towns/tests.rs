@@ -34,7 +34,7 @@ const T0: TownId = TownId::new(0);
 const T1: TownId = TownId::new(1);
 /// The dwelling's object index (after the two towns) and its tile.
 const HUT: usize = 2;
-const HUT_AT: Pos = Pos::new(0, 2, 0);
+pub(in crate::computer) const HUT_AT: Pos = Pos::new(0, 2, 0);
 
 /// The fixture's rules, the gog's AI value `gog`.
 pub(in crate::computer) fn rules_with(gog: u32) -> GameRuleset {

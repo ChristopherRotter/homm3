@@ -15,7 +15,7 @@ use h3_adventure::{
     SearchJumps, SearchMode, SearchStart,
 };
 use h3_content::SpellId;
-use h3_contracts::TownId;
+use h3_contracts::{HeroId, TownId};
 use h3_heroes::{ArtifactInstance, SchoolRaise};
 
 use super::super::artifacts;
@@ -374,6 +374,15 @@ impl SearchAsks for Asks<'_, '_> {
     fn gate_purse(&self) -> GatePurse {
         self.gates().purse(self.asking.asked)
     }
+
+    /// The planning hero while it is lifted off its tile ([`Planner::shown`]): the original's
+    /// search hides its own hero alone, so the colleagues' claims walk over the planning hero's
+    /// tile but where it stands shown, a stop on their way.
+    // rule: CPU-WLK-015
+    fn lifted(&self) -> Option<HeroId> {
+        let planner = self.planner;
+        (!planner.shown).then(|| planner.on_map().id)
+    }
 }
 
 impl Planner<'_> {
@@ -444,7 +453,8 @@ impl Planner<'_> {
     /// tile's place `search` reached: its search in mode 2 from its kept destination (else its
     /// tile, the offset 0), its day's maximum (+0x49) as its bound and points, in a boat when the
     /// start tile is water, no danger (its own pathfinder's buffer none, 0x4B13AE), the boat
-    /// marks; its points left through the turn's overlay (CPU-WLK-011); each place it
+    /// marks, the planning hero off its tile unless it stands shown (CPU-WLK-015); its points
+    /// left through the turn's overlay (CPU-WLK-011); each place it
     /// reached (inside its patrol, `AI-STUB-5`: every tile) lowers its tile's word to its cost
     /// plus the offset (16 bits, kept when unsigned less). The offset: the kept cost beyond less
     /// its points left (16 bits) when that cost is not above them (a signed 32-bit compare),

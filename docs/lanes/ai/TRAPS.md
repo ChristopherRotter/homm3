@@ -253,8 +253,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   whatever its day. The purchases are stateless (each call the routine's next on the state as it
   stands): a new window answer must keep that true (nothing skipped becomes worth buying later in
   the visit), or become an errand. While a hire question or dialog is open the engine takes no
-  market window and no army move: the dwelling's plan buys only into a stack of its creature or a
-  free slot (`AI-STUB-38`). A test that loops `choose` to a meeting's end stops at the decision's
+  market window and no army move: the dwelling's merges, trades and displaced stack come before
+  the step that visits (`shop/ahead.rs`, CPU-ARM-010, the walk's `Phase::Armed`); a stack is
+  dismissed only for a certain purchase, so never in the fair variant (its world shows a full
+  week's stock whatever was bought), and what is left is `AI-STUB-38`. A test that loops `choose` to a meeting's end stops at the decision's
   close: the errand's last resume runs into the frame (an `EndTurn`). Tests: the objects fixture
   has no town part, so `Asked::gold` (the town params' gold) is 0 there and a University buys
   nothing: test it on `towns::tests::game` with `build::tests::rules_with`; the fixture's gog is
@@ -328,7 +330,8 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   diagnostic). The computer's Grail grid is not the human puzzle view: it is built from the
   pieces' harvested `covers` (TWN-HBL-002, `puzzle_mask_piece` 0x52C8B0), the view's rectangles
   give other near-ties. A computer hero's planning reads the map with the hero lifted off its
-  tile (`AI-STUB-42`): a field or value of its own tile reads what lies under it.
+  tile, or on it after a stop that shows it (CPU-WLK-015, `Planner::shown`): a new read of a
+  hero's own tile, or a search another hero runs during its planning, asks which.
 - The fair variant's world (E31 T6d, `E31-design.md` §5, ADR-0030 point 14): the port runs on a
   copy in which the objects are numbered anew and the towns stop at the highest `TownId` its
   player sees, the heroes' store at the highest `HeroId` the world keeps. A command or a memory

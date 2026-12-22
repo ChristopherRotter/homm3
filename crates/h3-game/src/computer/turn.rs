@@ -44,7 +44,7 @@ use super::errand::{self, Errand, Routine};
 use super::fight::Fighter;
 use super::hire::{self, Hiring};
 use super::meeting::{Meeting, Met};
-use super::memory::{Marks, Memory, Pass, Plans, Turn, ZEROED};
+use super::memory::{Marks, Memory, Pass, Plans, Selection, Turn, ZEROED};
 use super::plan::{self, Danger, Outcome, Planner};
 use super::shares::Shares;
 use super::shop;
@@ -127,6 +127,8 @@ pub(super) fn step(
                     command => command,
                 },
                 Resumed::Over(hero) => {
+                    // A hero lost in its own attack: the next one is selected anew.
+                    // stub: AI-STUB-42
                     let on_map = state.adventure().hero(hero);
                     on_map.into_iter().for_each(|hero| {
                         plans.trace(|plans| TraceEvent::WalkEnd(trace::hero(turn, plans, hero)));
@@ -509,7 +511,8 @@ pub(super) fn leave_guards(state: &GameState, player: PlayerId) -> Option<GameCo
 /// The exchange of an open meeting or map garrison's exchange of `player`'s (`ai_meeting`
 /// 0x525DC0, `ai_garrison_visit` 0x524370; CPU-ANS-010): the meeting's errand
 /// (`super::meeting::Meeting`) begun with its first command; none for any other decision or
-/// outside its turn (the default then closes it).
+/// outside its turn (the default then closes it). A meeting with a hero shows the visitor on its
+/// tile again (`visit_hero` 0x4A2800 at 0x4A280C, no lift after `ai_meeting`; CPU-WLK-015).
 pub(super) fn meet(
     state: &GameState,
     rules: &GameRuleset,
@@ -525,6 +528,9 @@ pub(super) fn meet(
                 .map(|exchange| (exchange.hero, Met::Garrison(exchange.garrison)))
         });
     let ((visitor, met), turn) = met.zip(memory.today(state.day()))?;
+    if matches!(met, Met::Hero(_)) {
+        turn.show(true);
+    }
     begin(
         state,
         rules,
@@ -690,10 +696,11 @@ pub(super) fn counted(value: u8, floor: u16) -> u16 {
 /// it stands (`ai_town_visit` 0x5253D0 at 0x526262, at every pick; [`visit`], CPU-TWN-016): the
 /// visit's errand, the hero kept to go on ([`Turn::visit`]); and the patrol of radius 0 that never
 /// moves (`AI-STUB-5`); then with points left (the visit spends none, but its victory town's hold
-/// sets them to 0, CPU-TWN-024) the selection and the danger map
-/// ([`select`]), the boat marks (`walk::marks`) and the search ([`search_and_walk`]): a
+/// sets them to 0, CPU-TWN-024: then nothing but the garrison step, 0x5262B0) the selection and
+/// the danger map ([`select`]), the boat marks (`walk::marks`) and the search ([`search_and_walk`]): a
 /// destination starts the walk, which the frame resumes, its garrison step after it; else the
-/// hero is done and [`garrison`]'s step.
+/// hero is done and [`garrison`]'s step. A pick on a town's entrance, the player's or an ally's,
+/// ends its visit with the selected hero shown on its tile (0x52596B; CPU-WLK-015).
 // rule: CPU-TRN-004
 fn hero_turn(
     state: &GameState,
@@ -710,6 +717,7 @@ fn hero_turn(
             second,
         });
         let entered = state.adventure().map().town_at(hero.pos);
+        entered.iter().for_each(|_| turn.show(true));
         let town = entered.filter(|&town| owner(state, town) == Some(player));
         if let Some(town) = town {
             turn.visit = Some((hero.id, alone));
@@ -717,6 +725,9 @@ fn hero_turn(
         }
     }
     // stub: AI-STUB-5
+    if turn.points(hero) == 0 {
+        return garrison(state, rules, player, turn, hero);
+    }
     let alone = select(state, rules, turn, (hero, alone));
     let marks = walk::marks(state, rules, player);
     match search_and_walk(
@@ -743,21 +754,18 @@ fn hero_turn(
 
 /// The selection (`ai_hero_turn` 0x5261F0 at 0x526340..0x5263B1; survey §1.3 steps 3, 4;
 /// CPU-WLK-010): a hero not the player's selected one is selected, the turn's buffer cleared and
-/// the danger map built into it (`plan::danger_map`: none on Easy without a human on the team);
-/// the selected hero picked again (it walked last) keeps the buffer and loses its alone flag.
+/// the danger map built into it (`plan::danger_map`: none on Easy without a human on the team),
+/// the hero lifted off its tile; the selected hero picked again (it walked last) keeps the buffer,
+/// stands as its last stop left it (shown or lifted, CPU-WLK-015) and loses its alone flag.
 /// Returns the alone flag.
-// rule: CPU-WLK-010
+// rule: CPU-WLK-010, CPU-WLK-015
 fn select(
     state: &GameState,
     rules: &GameRuleset,
     turn: &mut Turn,
     (hero, alone): (&HeroOnMap, bool),
 ) -> bool {
-    let again = turn
-        .selected
-        .as_ref()
-        .is_some_and(|&(selected, _)| selected == hero.id);
-    if again {
+    if turn.selection(hero.id).is_some() {
         return false;
     }
     let danger = state.hero(hero.id).map_or_else(Danger::default, |details| {
@@ -767,7 +775,7 @@ fn select(
         };
         plan::danger_map(state, rules, fighter)
     });
-    turn.selected = Some((hero.id, danger));
+    turn.selected = Some(Selection::of(hero.id, danger));
     alone
 }
 
@@ -790,7 +798,8 @@ fn search_and_walk(
 
 /// `f` of the planner of `hero` in `turn` (none for a hero without details): on its values'
 /// reads (the turn start's record and weights, its caster record), the turn's danger map (the
-/// selection's, CPU-WLK-010; an empty one for another hero's), the turn's flag, the boat marks,
+/// selection's, CPU-WLK-010; an empty one for another hero's) and whether it stands shown on its
+/// tile (the selection's, CPU-WLK-015), the turn's flag, the boat marks,
 /// the search's mode and the variant's fog of `marks`, its points and its colleagues' through the
 /// overlay (CPU-WLK-011).
 pub(super) fn planning<T>(
@@ -802,11 +811,9 @@ pub(super) fn planning<T>(
     f: impl FnOnce(&Planner<'_>) -> T,
 ) -> Option<T> {
     let empty = Danger::default();
-    let danger = turn
-        .selected
-        .as_ref()
-        .filter(|&&(selected, _)| selected == hero.id)
-        .map_or(&empty, |(_, danger)| danger);
+    let selected = turn.selection(hero.id);
+    let danger = selected.map_or(&empty, |now| &now.danger);
+    let shown = selected.is_some_and(|now| now.shown);
     let on_map = HeroOnMap {
         movement: turn.points(hero),
         ..hero.clone()
@@ -827,6 +834,7 @@ pub(super) fn planning<T>(
             spent: &turn.spent,
             kept: &turn.marks.kept,
             gated: &turn.gated,
+            shown,
             ..Planner::new((state, rules), &valued, (record, danger, turn.flag))
         };
         f(&planner)
