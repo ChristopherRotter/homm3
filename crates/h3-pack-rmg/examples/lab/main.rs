@@ -5,7 +5,7 @@
 //! ```text
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- \
 //!     [--seeds 1] [--players 2] [--every 1] [--from 0] \
-//!     [--variants original,input,hybrid,warm,drawn,symmetric,aimed,power,port] \
+//!     [--variants original,input,hybrid,warm,drawn,symmetric,aimed,port] \
 //!     [--work 1.0] [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole] \
 //!     [--mixed] [--wet] [--only NAME;NAME] [--salt 0] [--charge] [--fast] [--rows] [--dump FILE]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
@@ -21,9 +21,10 @@
 //! maps (what the later steps place on them). `--mixed` keeps to the
 //! templates whose zones differ in base size, `--wet` to the maps with water, `--only` to the templates
 //! named (two of one name are both taken). `--svg` draws one case, a
-//! file per variant. `hybrid+repair` is a variant with increment 3's borders ([`borders`]), any of
-//! their names after a `+`; what they tune takes a `b.` (`--tune b.contact=8`), what `aimed` tunes
-//! an `a.`. `--integer` compares the port's model with the lab's ([`integer`]). `--tune
+//! file per variant. `hybrid+repaired` is a variant whose borders the engine repairs as it does an
+//! objective map's ([`LabRepair`]); the prototype's own (`+repair`, `+all`, `power`) is on
+//! `e30/borders` and `e30/research`. What `aimed` tunes takes an `a.` (`--tune a.risk=1`).
+//! `--integer` compares the port's model with the lab's ([`integer`]). `--tune
 //! kinds=0.45` draws per map with normal water whether it is meant to have a sea ([`Tuning::kinds`]). A
 //! variant's draws hang on the case and `--salt` alone, so a run repeats. `--fast` stops a map after step
 //! 2 and takes its measure from there ([`drawn`]): some times faster, nearly the same numbers, for
@@ -41,12 +42,11 @@ use std::time::Instant;
 use h3_content::Ruleset;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{
-    GenerateError, GeneratedMap, LabCell, LabInput, LabPartition, LabProbe, LabSite, LayoutMeasure,
-    LayoutObjective, RmgRuleset, StepState, Trace, WORST, Water, Way, ZoneGenerator, generate,
+    GenerateError, GeneratedMap, LabInput, LabProbe, LabRepair, LayoutMeasure, LayoutObjective,
+    RmgRuleset, StepState, Trace, WORST, Water, Way, ZoneGenerator, generate,
 };
 
 mod aimed;
-mod borders;
 #[path = "../cases/mod.rs"]
 mod cases;
 #[path = "../look/borders.rs"]
@@ -61,9 +61,7 @@ mod integer;
 mod model;
 mod outline;
 mod port;
-mod power;
 mod refine;
-mod repair;
 mod search;
 #[allow(dead_code)] // The look's; only the outlines are of use here.
 #[path = "../look/shape.rs"]
@@ -71,7 +69,6 @@ mod shape;
 mod svg;
 mod symmetry;
 
-use borders::{Borders, Contact, Style};
 use cases::{Case, SIZES, WATER_LAND, WATERS, cases, mix, shared_out, water};
 use drawn::Drawn;
 use fair::Fair;
@@ -168,8 +165,6 @@ enum Variant {
     Symmetric,
     /// `hybrid`'s search for a layout to be repaired ([`aimed`]).
     Aimed,
-    /// The same over power diagrams.
-    Power,
     /// The engine's objective generator ([`port`]).
     Port,
 }
@@ -180,13 +175,13 @@ impl Variant {
     fn stream(self) -> u64 {
         match self {
             Self::Drawn | Self::Aimed => 4,
-            Self::Symmetric | Self::Power => 5,
+            Self::Symmetric => 5,
             other => other as u64,
         }
     }
 }
 
-const VARIANTS: [(&str, Variant); 9] = [
+const VARIANTS: [(&str, Variant); 8] = [
     ("original", Variant::Original),
     ("input", Variant::Input),
     ("hybrid", Variant::Hybrid),
@@ -194,7 +189,6 @@ const VARIANTS: [(&str, Variant); 9] = [
     ("drawn", Variant::Drawn),
     ("symmetric", Variant::Symmetric),
     ("aimed", Variant::Aimed),
-    ("power", Variant::Power),
     ("port", Variant::Port),
 ];
 
@@ -224,18 +218,19 @@ struct Lab<'a> {
     picture: Option<String>,
     /// The step the run stops after.
     stop: Option<u8>,
-    borders: Borders,
+    /// What repairs the variant's borders, if anything does.
+    repair: Option<LabRepair>,
     aim: aimed::Tuning,
     strays: usize,
     look: Vec<Look>,
-    /// The try, and the case's layouts so far, by variant and try: the borders do not change them.
+    /// The try, and the case's layouts so far, by variant and try: the repair does not change them.
     of_try: u64,
     laid: &'a Laid,
 }
 
-/// The layouts a case has so far, with their symmetries, by variant, try and what of the borders
-/// the search saw.
-type Laid = RefCell<BTreeMap<(u8, u64, Style), (Layout, Option<String>)>>;
+/// The layouts a case has so far, with their symmetries, by variant, try and whether the search saw
+/// the repair.
+type Laid = RefCell<BTreeMap<(u8, u64, bool), (Layout, Option<String>)>>;
 
 impl Lab<'_> {
     /// The zones laid out by the variant.
@@ -248,8 +243,8 @@ impl Lab<'_> {
         let start = Instant::now();
         let mut problem = Problem::new(input, zones, self.tuning);
         problem.sea = self.target;
-        let seen = (self.tuning.search.seen > 0.0).then_some(self.borders.style);
-        let key = (self.variant as u8, self.of_try, seen.unwrap_or_default());
+        let seen = self.tuning.search.seen > 0.0 && self.repair.is_some();
+        let key = (self.variant as u8, self.of_try, seen);
         let laid = self.laid.borrow().get(&key).cloned();
         let layout = match self.variant {
             _ if laid.is_some() => {
@@ -262,7 +257,6 @@ impl Lab<'_> {
                 return;
             }
             Variant::Aimed => aimed::lay_out(&problem, &self.aim, self.work, self.seed),
-            Variant::Power => aimed::weighted(&problem, &self.aim, self.work, self.seed),
             Variant::Input => input::lay_out(&problem, self.work, self.seed),
             Variant::Hybrid => {
                 let first = (self.work as f64 * self.tuning.split) as u64;
@@ -276,7 +270,7 @@ impl Lab<'_> {
             Variant::Drawn | Variant::Symmetric => {
                 let alike = self.variant == Variant::Symmetric;
                 let (work, seed) = (self.work, self.seed);
-                let start = (input, &*zones, &self.borders);
+                let start = (input, &*zones, self.repair);
                 let (layout, symmetry) = search::lay_out(&problem, start, probe, alike, work, seed);
                 self.symmetry = symmetry.map(|s| s.name());
                 layout
@@ -304,8 +298,7 @@ impl Trace for Lab<'_> {
         if self.dumped {
             let problem = Problem::new(&input, zones, self.tuning);
             let layout = Layout::of(zones, &problem);
-            let mut borders = self.borders.again();
-            let cells = probe.draw_by(&drawn::placements(zones), &mut borders);
+            let cells = drawn::cells(&drawn::placements(zones), probe, self.repair.as_ref());
             self.drawn = cells.map(|cells| {
                 let drawn = Drawn::new(&problem, cells);
                 let e = drawn.expected(&problem, &layout);
@@ -315,20 +308,8 @@ impl Trace for Lab<'_> {
         }
     }
 
-    fn redraws(&self) -> bool {
-        true
-    }
-
-    fn sites(&mut self, input: LabPartition<'_>, sites: &[LabSite]) -> Vec<i64> {
-        self.borders.sites(&input, sites)
-    }
-
-    fn bend(&mut self, zones: (usize, Option<usize>), ends: [[i32; 2]; 2]) -> i32 {
-        self.borders.bend(zones, ends)
-    }
-
-    fn redraw(&mut self, input: LabPartition<'_>, cells: &mut [LabCell]) {
-        self.borders.redraw(&input, cells);
+    fn repair(&self) -> Option<LabRepair> {
+        self.repair
     }
 
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
@@ -416,11 +397,8 @@ struct Outcome {
     picture: Option<String>,
     whole: Option<Whole>,
     look: Vec<Look>,
-    contacts: Vec<Contact>,
     /// Step 2's connections of the water zones that monoliths made.
     strays: usize,
-    /// The cells the borders looked at and moved, the site pairs they looked at.
-    work: [u64; 3],
 }
 
 /// What the later steps place on a layout.
@@ -448,7 +426,6 @@ struct Plan {
     work: f64,
     tries: u64,
     tuning: Tuning,
-    borders: borders::Tuning,
     aim: aimed::Tuning,
     whole: bool,
     /// Stop after step 2, measure there.
@@ -465,14 +442,14 @@ fn run(
     core: &Ruleset,
     part: &RmgRuleset,
     case: &Case,
-    (variant, style): (Variant, Style),
+    (variant, repaired): (Variant, bool),
     plan: Plan,
     title: Option<&str>,
     laid: &Laid,
 ) -> Result<Outcome, String> {
     let mut work = plan.work * ORIGINAL_MS[case.size][case.levels] * PAIRS_PER_MS;
     if variant == Variant::Port {
-        return port::run(core, part, case, style, plan, title, work as u64);
+        return port::run(core, part, case, plan, title, work as u64);
     }
     if plan.charged {
         let steps = 1e6 * STEPS_PAIRS[case.water][case.size][case.levels];
@@ -504,11 +481,11 @@ fn run(
         factor: 1.0,
         picture: None,
         stop,
-        borders: Borders::new(
-            style,
-            plan.borders,
-            mix(plan.salt << 48 | k << 40 | u64::from(case.seed)),
-        ),
+        repair: repaired.then(|| LabRepair {
+            seed: mix(plan.salt << 48 | k << 40 | u64::from(case.seed)),
+            sea: target(case, &plan.tuning).map(|t| (t * f64::from(WORST)).round() as u16),
+            gate_room: integer::objectives(&plan.tuning).gate_room,
+        }),
         aim: plan.aim,
         strays: 0,
         look: Vec::new(),
@@ -549,8 +526,6 @@ fn run(
                 picture: lab.picture,
                 whole: None,
                 look: lab.look,
-                contacts: lab.borders.contacts,
-                work: [lab.borders.looked, lab.borders.moved, lab.borders.pairs],
                 strays: lab.strays,
             }),
             Err(e) => Err(e.to_string()),
@@ -610,7 +585,7 @@ impl Sea {
 }
 
 /// A map's line of `--rows`, by tabs: the case, its settings, the variant, the cost, the objectives in
-/// per cent, the sea's share and target, the borders' work and strays, the whole map's towns, mines and
+/// per cent, the sea's share and target, the strays, the whole map's towns, mines and
 /// objects, the look by level; or why it was refused.
 fn line(
     (k, case): (usize, &Case),
@@ -636,7 +611,7 @@ fn line(
                 o.sea.share,
                 o.sea.target.unwrap_or(0.0)
             ));
-            all.push(format!("{:?} {}", o.work, o.strays));
+            all.push(o.strays.to_string());
             let whole = o.whole.map(|w| [w.towns, w.mines, w.objects]);
             all.push(format!("{whole:?}"));
             all.push(format!("{:?}", o.look));
@@ -667,40 +642,19 @@ struct Tally {
     /// those whose zones meet on the map, those by monoliths.
     ways: [[u32; 3]; 4],
     sea: Vec<Sea>,
-    /// Per map its borders' look, then their work, summed, and by the common border or ground (in eighths of
-    /// what is asked for) the connections and those by monoliths, on one level and on two.
+    /// Per map its borders' look, then the strays, summed.
     looks: Vec<Vec<Look>>,
-    work: [f64; 3],
     strays: f64,
-    contacts: [[[u32; 2]; BUCKETS]; 2],
     /// The least zone's land and target, in cells, then a whole map's towns, mines and objects.
     least: [f64; 2],
     whole: [f64; 3],
 }
-
-/// The upper ends of the buckets of [`Tally::contacts`], cell sides and cells.
-const BUCKETS: usize = 9;
-const UPTO: [[i64; BUCKETS]; 2] = [
-    [0, 1, 2, 4, 6, 8, 12, 20, i64::MAX],
-    [0, 10, 25, 50, 75, 100, 150, 250, i64::MAX],
-];
 
 impl Tally {
     fn add(&mut self, o: &Outcome, tuning: &Tuning) {
         self.maps += 1;
         self.looks.push(o.look.clone());
         self.strays += o.strays as f64;
-        (0..3).for_each(|k| self.work[k] += o.work[k] as f64);
-        for (c, &(across, common)) in o.layout.connections.iter().zip(&o.contacts) {
-            let across = usize::from(across);
-            let k = UPTO[across]
-                .iter()
-                .position(|&u| common <= u)
-                .expect("the last holds all");
-            let row = &mut self.contacts[across][k];
-            row[0] += 1;
-            row[1] += u32::from(c.teleported());
-        }
         self.cost += o.cost(tuning);
         self.wrong += o.sea.error(tuning);
         self.ms.push(o.ms);
@@ -818,7 +772,7 @@ struct Args {
     players: Option<u8>,
     every: usize,
     from: usize,
-    variants: Vec<(String, (Variant, Style))>,
+    variants: Vec<(String, (Variant, bool))>,
     plan: Plan,
     templates: bool,
     mixed: bool,
@@ -838,13 +792,12 @@ fn args() -> Option<Args> {
         every: 1,
         from: 0,
         variants: (VARIANTS.iter())
-            .map(|&(name, v)| (name.to_owned(), (v, Style::default())))
+            .map(|&(name, v)| (name.to_owned(), (v, false)))
             .collect(),
         plan: Plan {
             work: 1.0,
             tries: 1,
             tuning: Tuning::default(),
-            borders: borders::Tuning::default(),
             aim: aimed::Tuning::default(),
             whole: false,
             fast: false,
@@ -908,11 +861,12 @@ fn args() -> Option<Args> {
             "--variants" => {
                 out.variants = (value.split(','))
                     .map(|v| {
-                        let mut names = v.split('+');
-                        let first = names.next()?;
+                        let (first, repaired) = match v.split_once('+') {
+                            Some((first, "repaired")) => (first, true),
+                            _ => (v, false),
+                        };
                         let (_, variant) = VARIANTS.into_iter().find(|(name, _)| *name == first)?;
-                        let style = names.try_fold(Style::default(), Style::with)?;
-                        Some((v.to_owned(), (variant, style)))
+                        Some((v.to_owned(), (variant, repaired)))
                     })
                     .collect::<Option<_>>()?;
             }
@@ -921,7 +875,6 @@ fn args() -> Option<Args> {
                     let (name, v) = pair.split_once('=')?;
                     let v = v.parse().ok()?;
                     match name.split_once('.') {
-                        Some(("b", name)) => out.plan.borders.set(name, v)?,
                         Some(("a", name)) => out.plan.aim.set(name, v)?,
                         _ => out.plan.tuning.set(name, v)?,
                     }
@@ -956,7 +909,7 @@ fn name(part: &RmgRuleset, case: &Case) -> String {
 /// The borders' look, the surface's by water and the underground's: the means over the maps, in
 /// brackets how many of the original's own standard deviations off the original's.
 fn looks(
-    variants: &[(String, (Variant, Style))],
+    variants: &[(String, (Variant, bool))],
     settings: &BTreeMap<(usize, usize, usize), Tally>,
 ) {
     println!("\n| level | look | {} |", outline::NAMES.join(" | "));
@@ -1126,12 +1079,11 @@ fn main() -> ExitCode {
         std::fs::write(path, dumped).expect("written");
     }
     println!(
-        "{} cases, work {}, {} tries, {:?}, {:?}, {:?}",
+        "{} cases, work {}, {} tries, {:?}, {:?}",
         taken.len(),
         args.plan.work,
         args.plan.tries,
         args.plan.tuning,
-        args.plan.borders,
         args.plan.aim
     );
     for ((v, why), cases) in &refused {
@@ -1168,13 +1120,11 @@ fn main() -> ExitCode {
             );
         }
     }
-    println!("\n| borders | cells looked at | moved | site pairs | strays |");
-    println!("|---|{}", "---:|".repeat(4));
+    println!("\n| variant | strays |");
+    println!("|---|---:|");
     for (v, t) in &all {
-        let maps = f64::from(t.maps.max(1));
-        let work: Vec<String> = t.work.iter().map(|w| format!("{:.0}", w / maps)).collect();
-        let (v, work, strays) = (variant(v), work.join(" | "), t.strays / maps);
-        println!("| {v} | {work} | {strays:.2} |");
+        let strays = t.strays / f64::from(t.maps.max(1));
+        println!("| {} | {strays:.2} |", variant(v));
     }
     looks(&args.variants, &settings);
     println!("\nThe cases with the most strands (their zones' cells in %):");
@@ -1182,20 +1132,6 @@ fn main() -> ExitCode {
         all.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         let some = all.iter().take(8).map(|(s, k)| format!("{k} ({s:.1})"));
         println!("- {}: {}", variant(v), some.collect::<Vec<_>>().join(", "));
-    }
-    println!("\n| by their common border or ground: connections (by monoliths in %) |");
-    for (v, t) in &all {
-        for (across, row) in t.contacts.iter().enumerate() {
-            let cells = row.iter().zip(UPTO[across]).map(|([n, t], upto)| {
-                let share = 100.0 * f64::from(*t) / f64::from((*n).max(1));
-                match upto {
-                    i64::MAX => format!("more: {n} ({share:.0})"),
-                    _ => format!("{upto}: {n} ({share:.0})"),
-                }
-            });
-            let cells = cells.collect::<Vec<_>>().join(" | ");
-            println!("| {}, {} | {cells} |", variant(v), ["one", "two"][across]);
-        }
     }
     let wet = |water: usize| WATERS[water].0 != Water::None;
     sea_header("water, levels");

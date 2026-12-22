@@ -19,6 +19,8 @@
 
 ### Acceptance
 
+The lab's `drawn+all` below runs on `e30/research` alone now; here `drawn+repaired` has the engine's repair.
+
 `lab --players 2 --work 0.5 --tries 1 --variants port` (592 cases) and `--every 3` in place of `--players 2` (215 cases of
 all counts); `--tune fair=0` leaves the equal starts out, as the lab's `drawn` does. The cost is always that of the other
 objectives. Before the merge of the repair:
