@@ -50,8 +50,9 @@ fn a_gain_s_combination_is_asked_once_and_assembled_when_the_engine_takes_it() {
     let helmet = |hot: &HotSeat<'_>| {
         let view = hot.seat(h3_contracts::PlayerId::new(0)).unwrap();
         match &view.view.as_ref().unwrap().decision {
-            Some(Decision::Market { market }) => (market.stock.iter())
-                .position(|e| e.artifact == Some(20)),
+            Some(Decision::Market { market }) => {
+                (market.stock.iter()).position(|e| e.artifact == Some(20))
+            }
             _ => None,
         }
     };
@@ -94,7 +95,10 @@ fn a_gain_s_combination_is_asked_once_and_assembled_when_the_engine_takes_it() {
     let market = |answer| Answer::Market { answer };
     assert_eq!(viewed.answer(0, market(buy)).unwrap(), None);
     let done = before.asked(&mut viewed);
-    assert_eq!(done.iter().map(|c| (c.whole, c.part)).collect::<Vec<_>>(), [(132, 20)]);
+    assert_eq!(
+        done.iter().map(|c| (c.whole, c.part)).collect::<Vec<_>>(),
+        [(132, 20)]
+    );
     // Its yes waits for the market's leave, then the engine assembles it.
     let worn = |viewed: &dyn crate::window::Session| {
         let view = viewed.view().unwrap();
@@ -106,7 +110,10 @@ fn a_gain_s_combination_is_asked_once_and_assembled_when_the_engine_takes_it() {
     waiting.add(hero, 132);
     waiting.play(&mut viewed, 0, &mut lines).unwrap();
     assert!(lines.is_empty() && !worn(&viewed).contains(&132));
-    assert_eq!(viewed.answer(0, market(MarketAnswer::Leave {})).unwrap(), None);
+    assert_eq!(
+        viewed.answer(0, market(MarketAnswer::Leave {})).unwrap(),
+        None
+    );
     waiting.play(&mut viewed, 0, &mut lines).unwrap();
     assert_eq!(lines, ["the combination 132 assembled"]);
     let now = worn(&viewed);

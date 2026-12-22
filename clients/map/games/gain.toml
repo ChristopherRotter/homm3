@@ -1,18 +1,19 @@
 # E24 M6 T6h (docs/epics/E24-design-m6.md §6.48): the map of `gain.window.txt`, the gains that
-# complete a combination in SoD. Red's Knight at (11, 10) wearing the other parts of four: the Rib
+# complete a combination in SoD. Red's Knight at (11, 10) wearing the other parts of three: the Rib
 # Cage (26), the Blackshard (8) and the Shield of the Yawning Dead (14) of the Armor of the Damned
-# (132); the Ring of Life (95) and the Vial of Lifeblood (96) of the Elixir of Life (131); the Bow
-# of Elven Cherrywood (60) and the Bowstring of the Unicorn's Mane (61) of the Bow of the
-# Sharpshooter (137); the Amulet of the Undertaker (54) and the Vampire's Cowl (55) of the Cloak
-# of the Undead King (130). Around it: the Black Market (its entrance (11, 9); play's seed offers
-# the Skull Helmet), the Ring of Vitality (94) on the left, the Angel Feather Arrows (62) on the
-# right, Pandora's Box below with gold and the Dead Man's Boots (56).
+# (132); the Bow of Elven Cherrywood (60) and the Bowstring of the Unicorn's Mane (61) of the Bow of
+# the Sharpshooter (137); the Ring of Vitality (94) and the Vial of Lifeblood (96) of the Elixir of
+# Life (131). Around it: the Skull Helmet (20) on the left, the Angel Feather Arrows (62) on the
+# right, the Black Market above (its entrance (11, 9); play's seed offers the Ring of Life). Red's
+# second hero at (16, 10) wearing the Amulet of the Undertaker (54) and the Vampire's Cowl (55) of
+# the Cloak of the Undead King (130), Pandora's Box below it with gold and the Dead Man's Boots (56).
 size = 36
 terrain = "grass"
 heroes = [
     { at = [11, 10], class = 0, map_army = [[0, 10]], worn = [
-        [5, 26], [3, 8], [4, 14], [6, 95], [9, 96], [10, 60], [11, 61], [2, 54], [1, 55],
+        [5, 26], [3, 8], [4, 14], [10, 60], [11, 61], [6, 94], [9, 96],
     ] },
+    { at = [16, 10], class = 2, map_army = [[0, 10]], worn = [[2, 54], [1, 55]] },
     { at = [32, 32], owner = 1, class = 1 },
 ]
 towns = [{ at = [24, 24], faction = 0, owner = 0, buildings = "fort" }]
@@ -27,7 +28,7 @@ def = "AVXmktb0.def"
 at = [11, 9]
 
 [[objects]]
-def = "AVA0094.def"
+def = "AVA0020.def"
 at = [10, 10]
 
 [[objects]]
@@ -36,5 +37,5 @@ at = [12, 10]
 
 [[objects]]
 def = "AVA0128.def"
-at = [11, 11]
+at = [16, 11]
 rewards = { resources = [0, 0, 0, 0, 0, 0, 1500], artifacts = [56] }

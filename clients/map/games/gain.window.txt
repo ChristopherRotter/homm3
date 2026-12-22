@@ -1,18 +1,19 @@
 # E24 M6 T6h (design-m6 §6.48): the gains that complete a combination in SoD, in play, on
-# `clients/map/games/gain.toml`'s map (Red's Knight at (11, 10) wearing the other parts of four
+# `clients/map/games/gain.toml`'s map (Red's two heroes wearing the other parts of four
 # combinations, 20 000 gold): write it with `h3-map-view situation map/games/gain.toml --out
 # <m>.h3m`, gzip it (`gzip -c`), then `h3play.py run clients/map/games/gain.window.txt --map
 # <m>.gz --drawn-cursor`. Right: the Angel Feather Arrows' box, then the Bow of the Sharpshooter's
-# question (GENRLTXT 733), its no by Escape: the arrows taken, the parts kept. Left: the Ring of
-# Vitality's box, the Elixir of Life's question, its yes by Enter: the engine's `Assemble`, the ring
-# taken. Down: Pandora's Box (its question, Enter), its gold's box, the Cloak of the Undead King's
-# question **before** the boots' box, its OK clicked, the boots' box, the Box taken. Up: the Black
-# Market (play's seed's seven, among them the Skull Helmet at 7 500): gold, the helmet, Trade: the
-# Armor of the Damned's question over the window as it stood, its OK clicked: the window with the
-# purchase (the entry sold, the gold less 7 500); OK: the engine's `Leave`, then the `Assemble` that
-# waited for it. Last the hero's screen (Enter): the three combinations worn, the Bow's parts kept.
-# Points at scale 1 (the window at (100, 3)): gold (257, 376), the entry (545, 218), Trade (400,
-# 539), OK (647, 539).
+# question (GENRLTXT 733), its no by Escape: the arrows taken, the parts kept. Left: the Skull
+# Helmet's box, the Armor of the Damned's question, its yes by Enter: the engine's `Assemble`, the
+# helmet taken. Up: the Black Market (play's seed's seven, the Ring of Life the sixth at 12 500):
+# gold, the ring, Trade: the Elixir of Life's question over the window as it stood, its OK
+# clicked: the window with the purchase (the entry sold, 7 500 gold); OK: the engine's `Leave`,
+# then the `Assemble` that waited for it. The second hero: Pandora's Box below it (its question,
+# Enter), its gold's box, the Cloak of the Undead King's question before the boots' box, its
+# Cancel clicked, the boots' box, the Box taken. Last both heroes' screens: the Knight's with the
+# Armor and the Elixir worn and the Bow's three parts, the Ranger's with the Cloak's three parts.
+# Points at scale 1 (the window at (100, 3)): gold (257, 376), the entry (628, 297), Trade (400,
+# 539), OK (647, 539); the question's OK (358, 414) and Cancel (440, 414).
 
 # the cover's box ("Red's turn.")
 wait 3
@@ -29,17 +30,36 @@ shot arrows-ask
 key Escape
 wait 2
 shot arrows-taken
-# The ring on the left: its box, the question, yes
+# The helmet on the left: its box, the question, yes
 key Left
 wait 1.5
-shot ring
+shot helmet
 key Return
 wait 1.5
-shot ring-ask
+shot helmet-ask
 key Return
 wait 2
-shot ring-taken
-# Pandora's Box below: its question, the gold's box, the question, the boots' box
+shot helmet-taken
+# Up onto the Black Market: gold, the Ring of Life, Trade: the question over the window
+key Up
+wait 1.5
+click 257 376
+wait 1
+click 628 297
+wait 1
+click 400 539
+wait 1.5
+shot market-ask
+click 358 414
+wait 1.5
+shot market-bought
+# OK: left, the assembly that waited
+click 647 539
+wait 1.5
+shot left
+# The second hero: Pandora's Box below: its question, the gold's box, the question, the boots' box
+click 641 260
+wait 1.5
 key Down
 wait 1.5
 shot box
@@ -49,32 +69,23 @@ shot box-gold
 key Return
 wait 1.5
 shot box-ask
-click 358 414
+click 440 414
 wait 1.5
 shot box-boots
 key Return
 wait 2
 shot box-taken
-# Up onto the Black Market: gold, the Skull Helmet, Trade: the question over the window
-key Up
+# Both heroes' screens: the second's portrait again, then the first's twice
+click 641 260
 wait 1.5
-click 257 376
-wait 1
-click 545 218
-wait 1
-click 400 539
+shot ranger
+key Escape
 wait 1.5
-shot market-ask
-click 358 414
+click 641 228
 wait 1.5
-shot market-bought
-# OK: left, the assembly that waited; then the hero's screen
-click 647 539
+click 641 228
 wait 1.5
-shot left
-key Return
-wait 2
-shot hero
+shot knight
 key Escape
 wait 1.5
 quit

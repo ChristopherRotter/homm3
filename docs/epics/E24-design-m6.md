@@ -3705,3 +3705,62 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
     SoD map's record, from its own details (`GameDetails`), the memory from the record's start (a
     hero screen's completing drop too), the answer the record's (an `Assemble` of it before any
     other command but an answer); a visit's first alone.
+- **Seen** (the recordings): every reading above as read, each exact at its first run but as
+  "Recorded" says.
+- **Recorded** (each twice under Wine, 0 pixels differing):
+  - **a purchase** (`h3map.py market`, `clients/map/market/`, the situation `market-gain`: the
+    Knight of `market-black` wearing the other three parts of the Armor of the Damned, the
+    engine's Rib Cage bought for 7 500 gold): `gain-ask` (the question at (240, 140), 320 × 320,
+    over the window as it stood), `gain-yes`, `gain-no` (the window with the purchase after either
+    answer), `gain-yes-closed`, `gain-no-closed` (the hero's artifacts after: the Armor in place of
+    the parts; the four parts);
+  - **a pickup and a reward** (`h3map.py frames`, `clients/map/sequences.toml`, scripted games
+    played from their engine records): `game-gain-yes`, `game-gain-no` (`game-gain`: the Ring of
+    Vitality beside a hero with the Elixir of Life's other parts: its box, the question in the
+    millisecond of the box's close, the ring's dissolve in the answer's), `game-gain-box`
+    (`game-gain-box`: Pandora's Box with gold and the ring: its question, the gold's box, the
+    assembly's question, the ring's box, the dissolve).
+- **Played:** `clients/map/games/gain.window.txt` (`--drawn-cursor`, on `clients/map/games/
+  gain.toml`'s map): a pickup's question answered no and another's yes, the Black Market's yes with
+  its assembly after the leave, Pandora's no before its boots' box, both heroes' screens after.
+- **Not recorded, not built:** a beaten hero's artifacts (over the battle's screen:
+  `MCL-STUB-125`); a new game's artifact bonus that completes a combination (0x4C03AC: the
+  question before the map shows; the engine gives it at the start, `new_game_heroes`); a gain
+  while another combination's question shows (two completed by one gift); eight artifacts and more
+  in one reward (the question of the eighth after its box); a visit of the record's with two
+  combinations (its first alone); an event's reward (play tells none yet, `MCL-STUB-14`: its
+  question shows alone).
+- **The computer's heroes** build a completed combination at once in the original, at every gift
+  with the flag (purchases, pickups, spoils), the bit not tested; the engine builds none for them:
+  the adventure's and the computer's lanes' to weigh (told in the task's report).
+
+## 6.49 The descriptions held over the army dialog's creature dialog (M6 T6h, 2026-12-22)
+
+`MCL-STUB-101`. No new reading: the creature dialog the army dialog runs (`creature_dialog`
+0x4C6C50 at (119, 20), mode 1 of `town_garrison_click`, §6.3) is the battle's and the hero
+screen's one (`creature_dialog_run` 0x5F47F0 over `creature_dialog_proc` 0x5F4850), whose right
+press is read (E17 design §12.3, §12.4; §6.1): 0x200/0xE with the right button's flag on the item
+under the mouse shows its description in a `message_box` of style 4 (a popup, centred, the viewing
+player's colours): morale's and luck's lists built at the press with their pictures (`imrl82.def`,
+`ilck82.def`), any other item's second text of the hint table without one, none for an item without
+a text. `popup_run_held` 0x602A40 then hides the mouse and drops every input until the right
+button's release, a left press or a left release, each taken.
+
+- **Ours:** `h3_map_view::creature::Open` keeps the description over its dialog (`describe`: the
+  text and the picture of the item at a point, none while its question is asked; `hold` with the
+  box its host laid out; `describes`, `right_release`; its press, release, moves and keys then the
+  popup's: dropped, or its end), its `boxes` the dialog's, its question's and the description's.
+  `h3_map_view::army`: `Open::right_press` over its creature dialog gives `Answer::Described`, the
+  host lays it out (`crate::creature::popup`, the recordings' `h3-map-view creature --press
+  morale`'s own) and gives it back (`Open::describe`); the draws and the boxes in their order.
+- **The hosts:** both that open the army dialog: play's (`crate::army_play`, the three decisions:
+  a group without room, a mine's guards, a garrison's exchange; no cursor under the description)
+  and the recordings' `h3-map-view army` (the spots `morale` and `luck`).
+- **Recorded** (`h3map.py army`, `clients/map/army/`, `army-guards`, each twice, both boxes and
+  the description's exact): `described-morale`, `described-luck` (the right button held on each
+  picture of the creature dialog the selected Pikemen's second click opened), `described-released`
+  (the dialog as before, still open).
+- **Left:** the hero screen's, the meeting's, the recruit dialog's and the town bars' creature
+  dialogs route no right press either (`MCL-STUB-126`): the model is there, each host's step
+  missing.
+- **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).

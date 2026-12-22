@@ -2098,3 +2098,28 @@ object reaches screen 3): M7's town screen hosts it (`sub2/QUEUE.md`'s inbox tol
 - **Left:** design-m6 §6.40's "Left": M7's T6e (the town's Marketplace, Artifact Merchants and
   Freelancer's Guild on the town screen, `sub2/QUEUE.md`'s inbox), a purchase's combination
   question (`MCL-STUB-111`), the turn's time's close.
+
+### M6 T6h — the combination question after a gain; the army dialog's right presses (2026-12-22)
+
+On `map-client/e24-m6-t6h` (`master` 21a3231), one of five builders in parallel by the user's
+instruction. Two loose ends of M6: `MCL-STUB-111` (SoD's combination question after a purchase, a
+pickup, a reward) and `MCL-STUB-101` (the descriptions a right press holds over the creature
+dialog the army dialog opens), **both lifted**. No engine change: the engine asks nothing at a
+gain by design (`E08-rewards.md` §8.3) and assembles by `Manage::Assemble`.
+
+- **Read** (design-m6 §6.48, §6.49; `docs/exe/map.toml`): `hero_give_artifact` 0x4E3070 whole
+  again (its two flags, the viewing player's question, a computer's combination built at once),
+  its 48 callers by the question's flag, and in each handler of a human's visit whether the gift
+  comes before or after the box: after it everywhere but `grant_rewards` 0x49FA90 (Pandora's Box,
+  the events), which gives each artifact as it lists it, **so its question comes before the box
+  that shows the artifact** (MCL-Q255); the market's before its redraw.
+- **Built** (*provisional* where the agent chose): `h3_map_view::gained` (what a gain completes
+  from the engine's details before and after it and the player's memory; the question posed as the
+  visit's next question; the assembly's position) and `engine::Gained` (a record's gains with the
+  record's answers, `Played::gains`); play's `crate::gain_play` (`Gains` in the window's loop: a
+  walk's visit, an answer's reward, a guards' battle's rest, Space's visit; `Assemblies`: a yes
+  waits while the engine holds a decision open), `market_play` (the question over the window,
+  `market::Answer::Asked`), `Painter::record_gains` (the record player's); the harness's
+  `h3-map-view market` (the same question). For the right presses `h3_map_view::creature::Open`'s
+  `describe`, `hold`, `right_release` and `boxes`, `army::Answer::Described`, `Open::describe`,
+  both hosts (`army_play`, `h3-map-view army`; `crate::creature::popup`).

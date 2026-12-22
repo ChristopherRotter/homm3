@@ -245,9 +245,7 @@ impl<'a> Market<'a> {
                 }
                 Ok(())
             }
-            Answer::Told(text) => {
-                self.tell(&h3_map_view::hero::Told::plain(text), Style::Ok)
-            }
+            Answer::Told(text) => self.tell(&h3_map_view::hero::Told::plain(text), Style::Ok),
             Answer::Asked(yes) => {
                 if let Some((hero, whole)) = self.asked.take() {
                     self.lines.push(format!(
@@ -282,7 +280,8 @@ impl<'a> Market<'a> {
         )
         .ok_or("no box of the window's")?;
         self.open.tell(laid);
-        self.lines.push(format!("the market window's box told: {style:?}"));
+        self.lines
+            .push(format!("the market window's box told: {style:?}"));
         self.changed = true;
         self.decode_shown()
     }

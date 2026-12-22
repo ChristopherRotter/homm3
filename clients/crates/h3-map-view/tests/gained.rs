@@ -22,13 +22,13 @@ use h3_map_view::timeline::{Answer, Fight, Question};
 use h3_protocol::RECORD_FORMAT_VERSION;
 use h3_protocol::codec;
 use h3_protocol::map::game::{manifest, observe};
+use h3_protocol::wire::ServerMessage;
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer as WireAnswer, Artifact, ArtifactAt, ArtifactPlace, Consent,
     DetailsTold, GameCommand, GameEvent, GameObservation, GameRecordHeader, HeroDetails, Manage,
     MapIdentity, Pos,
 };
-use h3_protocol::wire::ServerMessage;
 use h3_ui::message::MessageBox;
 use h3_ui::ui::{Def, Dialog, Item, Label, Shown};
 
@@ -287,7 +287,10 @@ fn a_find_s_question_comes_before_its_object_is_taken() {
     let mut found = gained::alone(at, 7);
     found.gain = gain;
     gained::pose_find(&mut found, |left| {
-        assert_eq!((left.gain, left.after, left.taken), (gain, Gain::default(), None));
+        assert_eq!(
+            (left.gain, left.after, left.taken),
+            (gain, Gain::default(), None)
+        );
         question()
     });
 }
