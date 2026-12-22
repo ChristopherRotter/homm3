@@ -4769,3 +4769,34 @@ answers it now. The `expect` lines (§6.52) end eighteen of the twenty-one (not 
 `gain`, `visits`, `hero-screen` and `hero-artifacts` have theirs from this run.
 
 **Sounds:** none of its own.
+
+## 6.59 M6's review list: what was never compared with the original (M6 T9, 2026-12-22)
+
+The user accepted the review list's items only where they are the original's (2026-12-22 17:51, again
+18:40). This part settles the ones no recording had shown: each by a recording, by the code where none
+can show it, and ours made the same. *Provisional* are the names and shapes alone.
+
+**No window fades (item 5).** Recorded on the running clock, a screen kept at every millisecond that
+changed it (the spell book, the hero screen, the army dialog, the meeting) or at every input, the
+millisecond after it and every redraw (the hire, the University, the market, the Hill Fort, the Altar,
+a map's Tavern): each window shows whole in the millisecond of the input that opens it and is gone
+whole in the one that closes it, the map drawn again under it at once; the next change is the view's
+redraw 180 ms after the close. The book closes at Escape's press, the others at their button's
+release. By the code the fade is `window_manager_state` 0x602C50's and `modal_loop` 0x602520's third
+argument (0x6025AF): of the map's windows only the puzzle map (from the view of the world), the kingdom
+overview and a town's screen call the first, and every `dialog_run_modal` 0x5FF460 of M6's passes 0.
+Ours was the same.
+
+**A held box's end (item 3).** Recorded over the hero screen (`popup_run_held` 0x602A40): a box held by
+the right button is gone at the left button's press, 100 ms before the right's release, which then does
+nothing. With a button held down by the mouse a right press shows no box (the button only comes up,
+the pointer off it). A key let go under a held box leaves its button drawn pressed until the next press:
+the original's slip, ours lets it go without a click by the user's answer CLT-Q39 (b).
+
+**The Scholar's box (item 16)** was wrong in one thing: **each list tells its highest level first**, then
+by name (`spells_sort` 0x4AFCB0's test takes the greater level, 0x4AFD4F's `setg`; §6.54 read it the
+other way round, so the pictured four and three were the lowest). Recorded between two own heroes, as
+scripted games: `game-scholar` (the visitor tells: three learned, three taught, all six pictured) and
+`game-scholar-many` (the visited hero's Expert Scholar tells: six and five in the text, four and three
+pictured).
+

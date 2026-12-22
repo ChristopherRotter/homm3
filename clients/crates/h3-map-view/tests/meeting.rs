@@ -247,6 +247,7 @@ fn meeting_of(view: &GameObservation, manifest: &GameManifest) -> Option<Meeting
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let (large, small) = portraits();
     let portraits = Portraits {
@@ -1076,6 +1077,7 @@ fn with_kit<R>(manifest: &GameManifest, f: impl FnOnce(&Kit<'_>) -> R) -> R {
         rules: rules(),
         tables: tables(),
         catalogue: &texts,
+        roe: false,
     };
     let layout =
         AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();

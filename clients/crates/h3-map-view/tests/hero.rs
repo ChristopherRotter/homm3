@@ -217,6 +217,7 @@ fn screen_of(view: &GameObservation, manifest: &GameManifest, hero: u16) -> Opti
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let (large, small) = portraits();
     let portraits = Portraits {

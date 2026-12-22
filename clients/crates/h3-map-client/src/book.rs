@@ -251,6 +251,16 @@ impl Run<'_> {
                     book.right_release();
                 }
             }
+            Input::Press(at) => {
+                book.moved(memory, texts, at);
+                let pressed = book.press(memory, texts, (at, false));
+                self.play(shown, pressed, &mut lines);
+            }
+            Input::Release(at) => {
+                book.moved(memory, texts, at);
+                let released = book.release();
+                self.play(shown, released, &mut lines);
+            }
             Input::Key(code) => {
                 let by = format!("{code:#x}");
                 let down = book.key(memory, texts, (code, &by));
