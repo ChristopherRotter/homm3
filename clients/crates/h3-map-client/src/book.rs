@@ -383,7 +383,7 @@ mod tests {
             )
         );
         for wrong in [
-            "s.toml --out o.png --input press:1,2",
+            "s.toml --out o.png --input tap:1,2",
             "s.toml",
             "--out o.png",
             "s.toml --out",
