@@ -139,7 +139,7 @@ fn a_missing_offer_and_the_second_portraits_slip() {
 }
 
 #[test]
-fn recruit_refused_and_a_computers_hidden() {
+fn recruit_refused_and_not_a_humans_disabled() {
     let mut poor = opened(
         &tavern([Some("A"), Some("B")], Some(Refusal::Poor)),
         Bugs::Original,
@@ -165,10 +165,18 @@ fn recruit_refused_and_a_computers_hidden() {
     let mut computer = tavern([Some("A"), Some("B")], None);
     computer.human = false;
     let mut open = opened(&computer, Bugs::Original);
-    assert!(open.window.shown.state(RECRUIT).hidden);
+    // E24 M7 T6e2 (0x5D824A, read): disabled, not hidden; its hover an empty line (the original's
+    // keeps the last text written, 0x5D79D9; MCL-Q313 answered (c)).
+    let state = open.window.shown.state(RECRUIT);
+    assert!(state.disabled && !state.hidden);
     assert!(!open.recruits());
     open.hover(on(ON_RECRUIT));
     assert_eq!(open.status(), "");
+    open.hover(on(ON_THIEVES));
+    assert_eq!(open.status(), "Thieves' Guild");
+    open.hover(on(ON_RECRUIT));
+    assert_eq!(open.status(), "");
+    assert_eq!(open.press(on(ON_RECRUIT)), Answer::Nothing);
 }
 
 #[test]

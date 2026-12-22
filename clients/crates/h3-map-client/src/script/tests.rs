@@ -40,10 +40,10 @@ fn verified(hot: &HotSeat<'_>, game: &Game, rules: &GameRuleset) -> (usize, u32,
 #[test]
 fn a_script_s_lines_read_with_their_numbers() {
     let text = "# Red first\n\n0 to 3 5,3,0 # two tiles east\n1 move 1 30,29,0 30,28,0\n\
-                0 end-turn\n  1 auto  \n0 battle defend\n0 answer offer accept\n";
+                0 end-turn\n  1 auto  \n0 battle defend\n0 answer offer accept\n1  say 1  more\n";
     let lines = parse(text).unwrap();
     let numbers: Vec<usize> = lines.iter().map(|l| l.number).collect();
-    assert_eq!(numbers, [3, 4, 5, 6, 7, 8]);
+    assert_eq!(numbers, [3, 4, 5, 6, 7, 8, 9]);
     assert_eq!(
         lines[0].step,
         Step::To {
@@ -67,6 +67,8 @@ fn a_script_s_lines_read_with_their_numbers() {
         Step::Command(RED, EngineCommand::Battle(_))
     ));
     assert_eq!(lines[5].step.player(), RED);
+    assert_eq!(lines[6].step, Step::Say(BLUE, "1  more".to_owned()));
+    assert_eq!(lines[6].step.player(), BLUE);
 }
 
 #[test]
@@ -149,6 +151,10 @@ fn a_line_out_of_turn_or_out_of_reach_stops_the_script() {
     );
     assert_eq!(error("5 end-turn"), "line 1: player 5 is no human");
     assert_eq!(error("0 auto"), "line 1 (colour 0): no battle is held");
+    assert_eq!(
+        error("0 say hello"),
+        "line 1 (colour 0): no chat here: a server's game's alone"
+    );
     assert_eq!(
         error("0 battle defend"),
         "line 1 (colour 0): no battle is held"

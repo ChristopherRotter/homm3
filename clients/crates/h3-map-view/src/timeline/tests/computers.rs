@@ -172,6 +172,7 @@ pub(super) fn computing(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'
             boats: Vec::new(),
             told: Sighted::default(),
             list: None,
+            towns: None,
             first: false,
             open: false,
             cover: None,
@@ -546,7 +547,7 @@ fn a_turns_heroes_and_walks_from_its_facts() {
             sea: Vec::new(),
             ends: Vec::new(),
             seen: None,
-            defend: None,
+            defends: Vec::new(),
         }])
     );
     assert_eq!(
@@ -1221,6 +1222,7 @@ fn a_replay_s_cover_plays_the_turns_its_view_missed_then_the_viewer_s_start() {
         boats: Vec::new(),
         told: Sighted::default(),
         list: None,
+        towns: None,
         first: true,
         open: false,
         cover: Some(Cover {

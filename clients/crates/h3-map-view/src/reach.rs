@@ -455,6 +455,9 @@ pub struct HeroAsked {
     pub at: u32,
     /// The hero's place in the kingdom's hero list.
     pub place: usize,
+    /// The hero by its record's index, its type (E24 M8 T9, R4-6: as [`TownAsked::door`]); none
+    /// where the view does not know it.
+    pub id: Option<u8>,
     /// Asked on another player's turn in a server's view (E24 M8 T5b2c3a, design-m8 §8.25): the
     /// screen's changes disabled ([`crate::hero::Screen::waiting`]).
     pub waiting: bool,
@@ -493,6 +496,10 @@ pub struct TownAsked {
     pub at: u32,
     /// What opened it.
     pub opened: TownOpened,
+    /// A list's slot's town by its entrance (E24 M8 T9, R4-6: the host's view is ahead of the one
+    /// shown, a town lost since moves the places); none for one opened on the map, or whose choice
+    /// is not known.
+    pub door: Option<Pos>,
     /// Asked on another player's turn in a server's view (E24 M8 T5b2c3b, design-m8 §8.25): the
     /// screen's changes disabled (`crate::town::sequence::Screen::wait`), no `Open` sent.
     pub waiting: bool,

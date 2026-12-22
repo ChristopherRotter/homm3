@@ -4,20 +4,25 @@ Pre-refined tasks of the rmg lane, in order, then the inbox of discovered work. 
 
 ## Tasks
 
-E30 (the custom map generator) is **refined** (2026-12-03, RMG-Q4;
-`docs/epics/E30-custom-map-generator.md`, the input `E30-design.md`). Increment 1 (the objectives,
-the baseline and the lab), in order; a checkpoint with the user at its end (decision 8). T1a to T1c
-are done (`docs/epics/E30-log.md`).
+E30 (the custom map generator), **increment 2** (the objective layout; refined 2026-12-21, RMG-Q5):
+each task's scope is in `docs/epics/E30-custom-map-generator.md`, "Increment 2", in this order; the ADR
+draft is `docs/lanes/rmg/adr-drafts/objective-map-generator.md`. A checkpoint with the user at its end
+(decision 8).
 
-- **E30 T1d — The ADR draft and the checkpoint.** Scope: the epic's T1d (the `generator` setting and
-  the seam, the stream, the numbers, the objectives' data shape, the budget, the version and
-  provenance, the report of missed bounds, the lab's entry) in `docs/lanes/rmg/adr-drafts/`; then
-  increment 1's checkpoint with the user (the baseline, the lab's scores, the draft, increment 2's
-  cut). Acceptance: the draft confirmed or amended (an `RMG-Q` entry), increment 2 refined in the
-  epic, increment 1 closed to `E30-archive.md`. From T1c (the log's "For T1d and the checkpoint"):
-  the budget's unit the pair of sites, `hybrid` with tries measured at step 6 the candidate, the size
-  word's effect on the look, the sea a layout leaves, the lab's entry built by no gate. Depends on:
-  none open. Status: `ready` (the draft; then the user, at the checkpoint).
+- **E30 T2a — The sea.** Acceptance: RMG-AIM-012 in the catalog with its test, 100 % coverage; the
+  baseline's rows; the lab's tables with the sea in the cost, for two players and a sample of the rest,
+  in the epic's log; the default build's maps unchanged. Read the log's `## T1c` and `## T1d` first.
+  Depends on: none open. Status: `ready`.
+- **E30 T2b — The settings and the tries.** Acceptance: the `shared/e30-objective-generator` pull request
+  merged first (the user allowed that branch and its pull request, RMG-Q5); an objective map from a
+  preset, by hand-set values and with a named template, its report and provenance; the oracle's digests
+  unchanged. Depends on: T2a. Status: `ready`.
+- **E30 T2c — The integer model.** Acceptance: within a stated distance of the lab's float model over the
+  census's layouts, and its word on connections checked against maps. Depends on: T2b. Status: `ready`.
+- **E30 T2d — The search.** Acceptance: `RMG-STUB-5` gone; the port's scores beside the lab's in the
+  log. Depends on: T2c. Status: `ready`.
+- **E30 T2e — The budget, the census, the checkpoint.** Acceptance: increment 2's exit (a) to (e).
+  Depends on: T2d. Status: `ready` (its checkpoint waits for the user).
 
 ## Inbox
 

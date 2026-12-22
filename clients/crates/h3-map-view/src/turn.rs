@@ -414,7 +414,7 @@ pub fn walks(
         sea: Vec::new(),
         ends: Vec::new(),
         seen: None,
-        defend: None,
+        defends: Vec::new(),
     }])
 }
 
@@ -488,7 +488,7 @@ pub fn record_walks(
                     sea: Vec::new(),
                     ends: walk.ends.iter().map(|e| end_of(e, (0, false))).collect(),
                     seen: Some(false),
-                    defend: None,
+                    defends: Vec::new(),
                 });
             }
             // A hero come into sight since the start (E24 M8 T5b3): its map hero the timeline's
@@ -567,7 +567,7 @@ pub fn record_walks(
                 sea,
                 ends,
                 seen: Some(chosen),
-                defend: None,
+                defends: Vec::new(),
             })
         })
         .collect()

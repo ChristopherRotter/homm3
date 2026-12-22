@@ -71,7 +71,7 @@ use super::{Art, Creatures, Loaded, Refused, changes, int, panels, row};
 use crate::art::MapArt;
 use crate::art::told::ToldArt;
 use crate::levels::{LevelUp, Offer};
-use crate::live::{Boat, Facing, LiveBoat, LiveHero, Stack};
+use crate::live::{Boat, Chosen, ChosenTown, Facing, LiveBoat, LiveHero, Stack};
 use crate::tables::TownArt;
 use crate::timeline::{Move, Sea, SeenHero, Sighted};
 use crate::town::{self, fired::Fired};
@@ -103,6 +103,10 @@ pub struct Played {
     /// choices follow the record's lists, a hero lost or hired; a computer's turn's the viewer's
     /// then).
     pub lists: Vec<Vec<u16>>,
+    /// The viewer's towns' choices as each of [`Played::turns`] starts, by its town list's order
+    /// (E24 M8 T9, R4-3: a town lost or taken since the view's start moves the places); none for a
+    /// computer's turn.
+    pub towns: Vec<Vec<Option<ChosenTown>>>,
     /// The record starts in another player's turn (E24 M4 T6, the reviewer's R1-1: its viewer not
     /// acting at its first observation, as every player's record starts at the game's start): the
     /// map plays the turn's change to the first of [`Played::turns`] at its start.
@@ -131,7 +135,10 @@ pub struct Played {
     /// beside, `ObjectRemoved` alone; MCL-Q46 (c), *provisional*: the record does not tell the
     /// hero; since E24 M4 T6, R1-5, an object flagged and a hero lost too, and a left-out hero's,
     /// MCL-Q53), each with the place among [`Played::turns`] of the next turn table: changed as
-    /// that turn starts, nothing shown (its pickups off at once with the rest).
+    /// that turn starts, nothing shown (its pickups off at once with the rest). Since E24 M8 T9
+    /// (R5-2) also what the viewer's own commands told of the map in its turn before
+    /// ([`OtherEnd::told`], [`Played::loose`]'s): the view showed it itself, but where the turn's
+    /// time ran out with the visit's box open (its box dropped, its answer the server's).
     pub between: Vec<(usize, OtherEnd)>,
     /// The battles the viewer defends (E24 M5 T6c, design §5.34), in order.
     pub defended: Vec<Defended>,
@@ -592,7 +599,7 @@ pub fn played(
     played_drawn(loaded, art, rules, (templates, None))
 }
 
-/// [`played`] with the towns' pictures `towns` (`[map.towns]`; E24 M8 T9: a town a reveal shows,
+/// [`played`] with the towns' pictures `town_art` (`[map.towns]`; E24 M8 T9: a town a reveal shows,
 /// one another player builds a Fort or a Capitol in, drawn by its view as a start's).
 ///
 /// # Errors
@@ -601,13 +608,13 @@ pub fn played_drawn(
     loaded: &Loaded,
     art: Art<'_>,
     rules: &GameRuleset,
-    (templates, towns): (&[ObjectTemplate], Option<&TownArt>),
+    (templates, town_art): (&[ObjectTemplate], Option<&TownArt>),
 ) -> Result<Played, Refused> {
     let by = changes::Drawing {
         rules,
         creatures: &loaded.creatures,
         templates,
-        towns,
+        towns: town_art,
     };
     let mut observation = loaded.first()?.clone();
     // Play's art grows with what the reveals tell (E24 M8 T2b3b2), each told object's index for
@@ -657,6 +664,7 @@ pub fn played_drawn(
     let mut due = OtherEnd::default();
     let mut between = Vec::new();
     let mut lists = Vec::new();
+    let mut towns = Vec::new();
     // The empty boats the viewer is told of with no walk of its open (E24 M4 T6, R3-3: a boat
     // built, a reveal's), the next walk's or the next table's, whichever comes first.
     let mut told_boats: Vec<LiveBoat> = Vec::new();
@@ -899,7 +907,7 @@ pub fn played_drawn(
                     }
                     // What it takes away, by the view before it (E24 M8 T9).
                     let leaves = leaver(&observation, event);
-                    let picture = towns.and_then(|art| town_picture(&observation, event, art));
+                    let picture = town_art.and_then(|art| town_picture(&observation, event, art));
                     observation.fold(event);
                     // A level-up's facts with the event folded (E24 M6 T3a, MCL-Q66: a
                     // `LevelGained`'s skill at the level the hero's details hold after it).
@@ -950,7 +958,8 @@ pub fn played_drawn(
                     // new day's) the next table's.
                     let mut facts = Sighted::default();
                     let changed = !matches!(event, GameEvent::TownChanged { .. })
-                        || towns.and_then(|art| town_picture(&observation, event, art)) != picture;
+                        || town_art.and_then(|art| town_picture(&observation, event, art))
+                            != picture;
                     let walked = matches!(
                         event,
                         GameEvent::Adventure {
@@ -1112,6 +1121,7 @@ pub fn played_drawn(
                                         (o.colour, heroes_of(&o.walks)),
                                     ));
                                     lists.push(list(&observation, viewer));
+                                    towns.push(Vec::new());
                                     // What came before it at its start (R1-6); the boats told
                                     // meanwhile (R3-3).
                                     due.boats.append(&mut told_boats);
@@ -1126,7 +1136,9 @@ pub fn played_drawn(
                 }
                 if starts {
                     let art = told.as_ref().map_or(file_art, |t| &t.art);
-                    turns.push(turn(&observation, loaded, art, rules, &week, month));
+                    let (table, chosen) = turn(&observation, loaded, art, rules, &week, month);
+                    turns.push(table);
+                    towns.push(chosen);
                     // What its start fired (E24 M7 T6c4, design-m7 §7.49).
                     let picks = loaded.live.as_ref().and_then(|l| l.picks);
                     let numbers = (rules, &loaded.creatures);
@@ -1331,6 +1343,7 @@ pub fn played_drawn(
             (o.colour, heroes_of(&o.walks)),
         ));
         lists.push(list(&observation, viewer));
+        towns.push(Vec::new());
         give(&mut between, &mut due, turns.len());
         others.push(o.turn(turns.len() - 1, true));
     }
@@ -1340,6 +1353,7 @@ pub fn played_drawn(
         ends,
         turns,
         lists,
+        towns,
         waits,
         visits,
         levels,
@@ -1989,7 +2003,8 @@ fn computer_turn(
     Value::Table(table)
 }
 
-/// A viewer's turn's start as a `[[turn]]` table (the module's documentation).
+/// A viewer's turn's start as a `[[turn]]` table (the module's documentation), and its towns'
+/// choices then ([`Played::towns`]).
 fn turn(
     observation: &GameObservation,
     loaded: &Loaded,
@@ -1997,14 +2012,15 @@ fn turn(
     rules: &GameRuleset,
     week: &(u32, Week),
     month: (u32, Month),
-) -> Value {
-    // The panels' kingdom; their status window, kingdom's window and choices are the start's.
+) -> (Value, Vec<Option<ChosenTown>>) {
+    // The panels' kingdom; their status window, kingdom's window and heroes' choices are the
+    // start's.
     let mut table = Table::new();
     let picks = loaded.live.as_ref().and_then(|l| l.picks);
     let numbered = (rules, &loaded.creatures);
     panels::insert(&mut table, observation, picks, art, numbered);
     table.remove("realm");
-    table.remove("chosen");
+    let chosen = table.remove("chosen").as_ref().and_then(Chosen::read);
     // Its start's selection (`player_turn_start` 0x4CCA94, E24 M7 T8b): the first hero that can
     // move (none sleeps: the engine has no sleep), else the first town, else none.
     let kingdom = table.get_mut("kingdom").and_then(Value::as_table_mut);
@@ -2030,7 +2046,8 @@ fn turn(
         "month".to_string(),
         month_calendar(month, &loaded.creatures),
     );
-    Value::Table(table)
+    let towns = chosen.map(|c| c.towns).unwrap_or_default();
+    (Value::Table(table), towns)
 }
 
 /// A week's `[kind, name or creature]` (`crate::live::Calendar`): a normal one's name the

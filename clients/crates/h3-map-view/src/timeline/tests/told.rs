@@ -266,7 +266,7 @@ fn another_s_turn_tells_its_facts_at_their_place_without_a_hero() {
             End::default(),
         ],
         seen: Some(false),
-        defend: None,
+        defends: Vec::new(),
     };
     assert!(bare.bare());
     let south = Hero {

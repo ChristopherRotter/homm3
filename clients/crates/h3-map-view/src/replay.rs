@@ -282,6 +282,12 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// What the turn's timer running has left at `t` ([`Loop::timer_rest`]).
+    #[must_use]
+    pub fn timer_rest(&self, t: u32) -> Option<u32> {
+        self.l.timer_rest(t)
+    }
+
     /// The host's turn's timer ran again at `t` with `left` ms left (E24 M8 T6b3,
     /// [`Loop::timer_resume`]): known to the loop from 0 on, it runs again from the latest change
     /// kept before `t`.

@@ -263,6 +263,21 @@ fn a_hidden_battle_s_question_over_the_wire_waits_for_the_seat_s_answer() {
             (Some(0), GameQuestion::Offer { price: 100 })
         ]
     );
+    // The record player shows both, answered as the record shows (E24 M8 T9, R6-5): the
+    // question's OK, the offer's Cancel, the side having retreated; its OK had it surrendered.
+    let shown = |surrendered: bool| {
+        crate::hidden::asked_in(&record.messages, (0, u32::MAX), &|s| s == surrendered)
+    };
+    let offer = Question::Offer { price: 100 };
+    assert_eq!(shown(false), [(Question::Retreat, true), (offer, false)]);
+    assert_eq!(shown(true), [(Question::Retreat, true), (offer, true)]);
+    let first = record.messages.iter().find_map(|m| match m {
+        ServerMessage::GameAsked { n, .. } => Some(*n),
+        _ => None,
+    });
+    let before = (0, first.unwrap() + 1);
+    let alone = crate::hidden::asked_in(&record.messages, before, &|s| !s);
+    assert_eq!(alone, [(Question::Retreat, true)]);
     let journal = host.journal(1);
     let retreat = EngineCommand::Battle(h3_battle::Command::Retreat);
     assert!(

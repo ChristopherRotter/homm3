@@ -1081,7 +1081,7 @@ impl Start {
             .turns
             .iter()
             .flat_map(|t| &t.walks)
-            .filter_map(|w| w.defend.as_ref().map(|d| d.battle));
+            .flat_map(|w| w.defends.iter().map(|d| d.battle));
         self.finds
             .iter()
             .flat_map(Found::battles)
@@ -1098,7 +1098,7 @@ impl Start {
             .turns
             .iter()
             .flat_map(|t| &t.walks)
-            .any(|w| w.defend.as_ref().is_some_and(|d| d.battle == battle));
+            .any(|w| w.defends.iter().any(|d| d.battle == battle));
         let seat = self.seat.as_ref().filter(|_| defended)?;
         seat.boxes.iter().map(|&(colour, _)| colour).max()
     }
@@ -1929,6 +1929,9 @@ pub struct NextTurn {
     /// (E24 M4 T6, the reviewer's R1-4: a record's, its list at the turn's start, a hero lost or
     /// hired since); none: the start's choices by their slots (a recording's).
     pub list: Option<Vec<Option<usize>>>,
+    /// The viewer's towns' choices then, by its town list's order (E24 M8 T9, R4-3: a record's, a
+    /// town lost or taken since); none: the start's (a recording's).
+    pub towns: Option<Vec<Option<ChosenTown>>>,
     /// Played at the loop's start in place of after End Turn (E24 M4 T6, the reviewer's R1-1: a
     /// record whose viewer does not act first starts in another player's turn): the first of
     /// [`Start::turns`] only.
@@ -2052,10 +2055,12 @@ pub struct Steps {
     /// [`Steps::unseen`] ones (Blackout apart) and each end by its [`End::seen`]; none: the
     /// viewer's explored tiles decide ([`Loop::sees`], a recording's).
     pub seen: Option<bool>,
-    /// The battle its last step begins against a hot seat's human (E24 M5 T6c, design §5.34):
-    /// handed over at the walk's end ([`Loop::defend_start`]); none: no battle. Since E24 M8 T6b1
-    /// (design-m8 §8.36) a server's computer's attack on the waiting viewer too, its box none.
-    pub defend: Option<Defend>,
+    /// The battles it begins against a hot seat's human (E24 M5 T6c, design §5.34), in order:
+    /// a recording's one its last step begins, handed over at the walk's end
+    /// ([`Loop::defend_start`]); none: no battle. Since E24 M8 T6b1 (design-m8 §8.36) a server's
+    /// attacks on the waiting viewer too, their boxes none; since E24 M8 T9 (R6-2) each of them,
+    /// by its moves: a hero that won walks on and attacks again in the same walk.
+    pub defends: Vec<Defend>,
 }
 
 impl Steps {
@@ -2828,14 +2833,13 @@ struct AiTurn {
     open: bool,
     /// The viewer's turn's end.
     ended: Ended,
-    /// The battle the walk under way begins at its end (E24 M5 T6c, [`Steps::defend`]).
-    defend: Option<Defend>,
+    /// The battles left of the walk under way (E24 M5 T6c, [`Steps::defends`]).
+    defends: VecDeque<Defend>,
     /// The walks begun and the moves' ends of the one under way taken (E24 M8 T5b1, with
-    /// [`AiTurn::done`]: how far the turn went, [`Mark`]); since E24 M8 T6b1 whether its battle
-    /// began.
+    /// [`AiTurn::done`]: how far the turn went, [`Mark`]); since E24 M8 T6b1 its battles begun.
     begun: usize,
     taken: usize,
-    defended: bool,
+    defended: usize,
     /// What a server's host grafted on since the turn's start (E24 M8 T5b1), each graft's
     /// millisecond and how far its known walks went before it: nothing past that before the
     /// millisecond.
@@ -2868,11 +2872,10 @@ impl AiTurn {
                 self.steps.extend(steps_from(new, old.steps.len()));
                 self.ends
                     .extend(new.ends.iter().skip(old.ends.len()).cloned());
-                // Its battle told with its last steps, or after them (E24 M8 T6b1: an attack
+                // A battle told with its last steps, or after them (E24 M8 T6b1: an attack
                 // without a step of its own).
-                if old.defend.is_none() {
-                    self.defend.clone_from(&new.defend);
-                }
+                self.defends
+                    .extend(new.defends.iter().skip(old.defends.len()).cloned());
             }
             self.walks.extend(grown.walks.iter().skip(k).cloned());
         }
@@ -2900,25 +2903,25 @@ impl Grafts {
 
 /// How far into another player's turn a graft's parts begin (E24 M8 T5b1, design-m8 §8.20,
 /// *provisional*): the walks begun, then the steps and the moves' ends taken of the last, then
-/// (E24 M8 T6b1) whether its battle against the viewer began; ordered as a computer's turn takes
-/// them (each walk's ends taken as its steps reach them, its battle after them).
+/// (E24 M8 T6b1) its battles against the viewer begun; ordered as a computer's turn takes them
+/// (each walk's ends taken as its steps reach them, its battles after them).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 struct Mark {
     walks: usize,
     steps: usize,
     ends: usize,
-    defended: bool,
+    defended: usize,
 }
 
 impl Mark {
     /// The end of the walks `walks`: all of them begun, the last one's steps and ends taken and
-    /// its battle begun.
+    /// its battles begun.
     fn of(walks: &[Steps]) -> Self {
         walks.last().map_or(Self::default(), |w| Self {
             walks: walks.len(),
             steps: w.steps.len(),
             ends: w.ends.len(),
-            defended: w.defend.is_some(),
+            defended: w.defends.len(),
         })
     }
 }
@@ -2954,8 +2957,13 @@ pub fn grows(known: &NextTurn, grown: &NextTurn) -> bool {
         unseen: new.unseen.iter().filter(|&&i| i < n).copied().collect(),
         sea: new.sea.iter().filter(|(i, _)| *i < n).copied().collect(),
         ends: new.ends.iter().take(old.ends.len()).cloned().collect(),
-        // Its battle told since (E24 M8 T6b1).
-        defend: new.defend.clone().filter(|_| old.defend.is_some()),
+        // A battle told since (E24 M8 T6b1).
+        defends: new
+            .defends
+            .iter()
+            .take(old.defends.len())
+            .cloned()
+            .collect(),
         ..new.clone()
     };
     known.walks.get(..rest) == grown.walks.get(..rest) && cut == *old
@@ -2972,7 +2980,7 @@ struct Ended {
 
 /// The next day's selection as the turn's facts give it (E24 M4 T1a): the kingdom's hero `i` and
 /// its map hero, or the town `i` and what choosing it shows.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Choice {
     hero: Option<(usize, usize)>,
     town: Option<(usize, ChosenTown)>,
@@ -4730,8 +4738,9 @@ impl Loop {
     /// alone ([`Loop::wait_click`], [`Loop::wait_hero_slot`], [`Loop::wait_town_slot`]); the
     /// buttons and their hotkeys as on the viewer's own turn but sleep, move hero, cast a spell
     /// and End Turn ([`WAITING_OFF`]), Next Hero the viewer's own next hero (MCL-Q101 (b),
-    /// [`Loop::wait_next_hero`]); a direction key alone and Space nothing. The hero and town
-    /// screens a click would open are T5b2c3's (nothing yet).
+    /// [`Loop::wait_next_hero`]); a direction key alone and Space nothing. A click that opens the
+    /// selected hero's or town's screen asks it of the host, its changes disabled
+    /// ([`Loop::hero_screen`], [`Loop::town_screen`]; E24 M8 T5b2c3).
     fn wait_act(&mut self, t: u32, action: Action) -> Result<(), Unplayable> {
         if self.held.is_some() || self.dragging.is_some() {
             return self.holding(t, action, true);
@@ -5392,6 +5401,9 @@ impl Loop {
     /// log's and the adventure options' a notice in play ([`Loop::screen`]).
     fn command(&mut self, t: u32, id: u16) -> Result<(), Unplayable> {
         match id {
+            // The four buttons disabled on another player's turn, whatever pressed one before it
+            // (E24 M8 T9, R4-7): End Turn's would ask the host for a turn after the open one.
+            id if self.drawn.waiting && WAITING_OFF.contains(&id) => Ok(()),
             panels::id::UNDERGROUND => {
                 self.underground(t);
                 Ok(())
@@ -5519,7 +5531,7 @@ impl Loop {
     /// The turn's change after the scenario's tests ([`Loop::turn_change`]).
     fn turn_proceed(&mut self, t: u32) -> Result<(), Unplayable> {
         let refused = Unplayable::Command(panels::id::END_TURN);
-        let Some(next) = self.turns.get(self.next_turn).cloned() else {
+        let Some(mut next) = self.turns.get(self.next_turn).cloned() else {
             // Live, the host's session is asked (E24 M5 T3b): the change waits for its turns; an
             // End Turn the engine refused changes nothing (E24 M5 T8, F3, R3-1).
             if self.live && !self.host.as_ref().is_some_and(|h| h.ends.contains(&t)) {
@@ -5535,7 +5547,7 @@ impl Loop {
             return self.computer_start(t, next, status, ended);
         }
         // The selection's map hero or town, known before anything changes.
-        let Some(choice) = self.turn_choice(&next) else {
+        let Some(choice) = self.day_choice(&mut next) else {
             return self.unbuilt(refused);
         };
         let ended = self.turn_end(t);
@@ -5652,6 +5664,11 @@ impl Loop {
         if self.frame_at <= t {
             self.frame_at = t.saturating_add(self.rules.frame_ms);
         }
+        // A hotkey held down as a box took its release (the expiry's: E24 M8 T9, R4-7) lets its
+        // button up: its next release is none of the turn's after it.
+        for (_, id) in core::mem::take(&mut self.keyed) {
+            self.show_pressed(id, false);
+        }
         // The turn's clock stopped (E24 M5 T5 part five: `turn_timer_stop` at the next player's
         // turn, 0x4C708B).
         self.timer_stop();
@@ -5662,13 +5679,26 @@ impl Loop {
         }
     }
 
+    /// The selection the day `next` starts with ([`Loop::turn_choice`]). In play one the view does
+    /// not know is none, the day starting with nothing selected (E24 M8 T9, R4-3): the turn
+    /// refused, as a recording's is, would never start, the view waiting for ever.
+    fn day_choice(&self, next: &mut NextTurn) -> Option<Choice> {
+        let known = self.turn_choice(next);
+        if known.is_none() && self.live {
+            next.turn.kingdom.selected = Selected::None;
+            return Some(Choice::default());
+        }
+        known
+    }
+
     /// The next day's selection as `next` gives it: a hero's map hero (by the turn's list, E24 M4
-    /// T6, R1-4; else by the mouse-over's facts, else its choice's) or a town's choice, none when
-    /// neither is known.
+    /// T6, R1-4; else by the mouse-over's facts, else its choice's) or a town's choice (by the
+    /// turn's, E24 M8 T9, R4-3, else the start's), none when neither is known.
     fn turn_choice(&self, next: &NextTurn) -> Option<Choice> {
         let selected = next.turn.kingdom.selected;
+        let towns = next.towns.as_ref().unwrap_or(&self.chosen.towns);
         let town = match selected {
-            Selected::Town(i) => Some((i, self.chosen.towns.get(i).cloned().flatten()?)),
+            Selected::Town(i) => Some((i, towns.get(i).cloned().flatten()?)),
             _ => None,
         };
         let hero = match (selected, &next.list) {
@@ -5704,6 +5734,7 @@ impl Loop {
             boats,
             told,
             list,
+            towns,
             cover,
             ..
         } = next;
@@ -5728,6 +5759,10 @@ impl Loop {
                     before.iter().flatten().find(|c| c.hero == index).cloned()
                 })
                 .collect();
+        }
+        // Its towns' choices the day's (E24 M8 T9, R4-3), whose windows its selection shows.
+        if let Some(towns) = towns.filter(|_| turn.player == self.viewer) {
+            self.chosen.towns = towns;
         }
         self.player = turn.player;
         let selected = turn.kingdom.selected;
@@ -5981,10 +6016,10 @@ impl Loop {
             chosen: false,
             open,
             ended,
-            defend: None,
+            defends: VecDeque::new(),
             begun: 0,
             taken: 0,
-            defended: false,
+            defended: 0,
             grafts: grafts.into(),
         });
         // The mouse looked at again as the turn's own (E24 M8 T5b2c1).
@@ -6087,12 +6122,12 @@ impl Loop {
             }
             // The walk's battle against a hot seat's human at its end (E24 M5 T6c); since E24 M8
             // T6b1 a server's computer's against the waiting viewer, once its moves before it
-            // ended (its hero may walk on after it).
+            // ended (its hero may walk on after it, and attack again: E24 M8 T9, R6-2).
             let due = |d: &Defend| d.moves.map_or(ai.steps.is_empty(), |n| ai.taken >= n);
-            if ai.defend.as_ref().is_some_and(due)
-                && let Some(defend) = ai.defend.take()
+            if ai.defends.front().is_some_and(due)
+                && let Some(defend) = ai.defends.pop_front()
             {
-                ai.defended = true;
+                ai.defended += 1;
                 self.defend_start(t, defend);
                 return Ok(Some(false));
             }
@@ -6110,17 +6145,18 @@ impl Loop {
                     ai.steps.clear();
                     ai.ends = walk.ends.into();
                     (ai.begun, ai.done, ai.taken) = (ai.begun + 1, 0, 0);
-                    ai.defended = false;
+                    ai.defends.clear();
+                    ai.defended = 0;
                     ai.judged = walk.seen;
                     continue;
                 }
                 let again = core::mem::replace(&mut ai.chosen, true);
                 ai.slot = walk.slot;
-                ai.defend.clone_from(&walk.defend);
+                ai.defends = walk.defends.iter().cloned().collect();
                 ai.steps = steps_from(&walk, 0).collect();
                 ai.ends = walk.ends.into();
                 (ai.begun, ai.done, ai.taken) = (ai.begun + 1, 0, 0);
-                ai.defended = false;
+                ai.defended = 0;
                 ai.judged = walk.seen;
                 let hero = match &walk.came {
                     Some(came) => self.came(came),
@@ -6369,7 +6405,7 @@ impl Loop {
             .frame_at
             .max(t.saturating_add(self.rules.frame_ms.max(1)));
         let refused = Unplayable::Command(panels::id::END_TURN);
-        let Some(next) = self.turns.get(self.next_turn).cloned() else {
+        let Some(mut next) = self.turns.get(self.next_turn).cloned() else {
             return self.unbuilt(refused);
         };
         if let Status::Turn(status) = next.turn.status {
@@ -6378,7 +6414,7 @@ impl Loop {
             }
             return self.computer_start(t, next, status, ended);
         }
-        let Some(choice) = self.turn_choice(&next) else {
+        let Some(choice) = self.day_choice(&mut next) else {
             return self.unbuilt(refused);
         };
         self.next_turn += 1;
@@ -7259,6 +7295,7 @@ impl Loop {
                 self.town_asked.get_or_insert(TownAsked {
                     at: t,
                     opened,
+                    door: None,
                     waiting: false,
                 });
             }
@@ -10480,9 +10517,15 @@ impl Loop {
             return self.screen(why, Notice::Town);
         };
         if !host.closed.contains(&t) {
+            let door = match opened {
+                TownOpened::Listed(i) => self.chosen.towns.get(i).and_then(Option::as_ref),
+                TownOpened::Map(_) | TownOpened::Entered(_) => None,
+            };
+            let door = door.map(|c| c.at);
             self.town_asked.get_or_insert(TownAsked {
                 at: t,
                 opened,
+                door,
                 waiting: self.drawn.waiting,
             });
         }
@@ -10498,9 +10541,11 @@ impl Loop {
             return self.screen(why, Notice::Hero);
         };
         if !host.closed.contains(&t) {
+            let id = self.map_hero(place).and_then(|j| self.record_index(j));
             self.hero_asked.get_or_insert(HeroAsked {
                 at: t,
                 place,
+                id,
                 waiting: self.drawn.waiting,
             });
         }

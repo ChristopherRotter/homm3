@@ -36,8 +36,8 @@ use h3_map_view::hover::{self, Facts, Hover, Marks, Tile};
 use h3_map_view::layout::{AdventureLayout, CursorArt};
 use h3_map_view::levels;
 use h3_map_view::live::{
-    Buttons, Calendar, DateStatus, Drawn, Explored, Facing, Lifted, Live, LiveObject, Moment,
-    Selected, Stack, Status, Turn, Walking,
+    Buttons, Calendar, ChosenTown, DateStatus, Drawn, Explored, Facing, Lifted, Live, LiveHero,
+    LiveObject, Moment, Selected, Stack, Status, Turn, Walking,
 };
 use h3_map_view::minimap::Shown;
 use h3_map_view::notice::Notice;
@@ -51,7 +51,7 @@ use h3_map_view::timeline::{
     ARTIFACT_CURSOR, Action, AfterBattle, Answer, BATTLE_CURSOR, Before, Boats, Boxes, ChatStart,
     Computer, Cover, Cursor, DEFAULT_CURSOR, Defend, Defender, Direction, Dissolve, Draw, Events,
     FADE_BLACK, Fight, Found, Grown, HandOver, Hero, Hidden, LevelBox, Move, NextTurn, Owners,
-    Pictures, Question, Rules, Start, Switch, TownBoxes, TurnClock, Walked,
+    Pictures, Question, Rules, Start, Steps, Switch, TownBoxes, TurnClock, Walked,
 };
 use h3_map_view::town::events::{self as town_events, EventTowns};
 use h3_map_view::town::fired::Fired;
@@ -159,6 +159,8 @@ pub struct Played {
     /// table and whether the record starts in another player's turn.
     pub between: Vec<(usize, engine::OtherEnd)>,
     pub lists: Vec<Vec<u16>>,
+    /// Its towns' choices then (E24 M8 T9, R4-3).
+    pub towns: Vec<Vec<Option<ChosenTown>>>,
     pub waits: bool,
     /// Since E24 M5 T6c: the battles the viewer defends.
     pub defended: Vec<engine::Defended>,
@@ -235,6 +237,7 @@ pub fn played_of(
         shown: game.shown,
         between: game.between,
         lists: game.lists,
+        towns: game.towns,
         waits: game.waits,
         defended: game.defended,
         names: game.names,
@@ -548,7 +551,7 @@ fn less_added(resources: &mut [i32; 7], events: &Events) {
 /// A computer's `walk` judged by another human's `explored` tiles (E24 M5 T6c, design §5.34: a hot
 /// seat's computer's turn in the view of the human shown, `tile_or_neighbour_seen` 0x41A750): its
 /// hero's tile at its choice (`map`'s, where its turn starts), each step by its start or its end.
-fn seen_by(walk: &mut timeline::Steps, map: &[h3_map_view::live::LiveHero], explored: &Explored) {
+fn seen_by(walk: &mut Steps, map: &[LiveHero], explored: &Explored) {
     let sees = |at: Pos| {
         let [x, y] = [i32::from(at.x), i32::from(at.y)];
         (-1..=1).any(|dy| (-1..=1).any(|dx| explored.explored(x + dx, y + dy, at.z)))
@@ -801,6 +804,36 @@ pub fn live_walks(
         Some(&open),
     )?;
     Ok((played.moves, finds))
+}
+
+/// The object the mouse-over `hover` records on the tile `at`, if any.
+fn object_on(hover: Option<&Hover>, at: Pos) -> Option<usize> {
+    let tile = [i32::from(at.x), i32::from(at.y), i32::from(at.z)];
+    hover?.laid(tile)?.object
+}
+
+/// Another player's turn's `walks` taken for the turns after it (E24 M8 T9, R4-1): the objects
+/// their moves' ends take, remove or tell gone off `hover`, each walked hero of the map's among `heroes`
+/// facing as its last step left it (its next walk into sight begins so, `turn::record_walks`).
+fn walked_off(walks: &[Steps], hover: Option<&mut Arc<Hover>>, heroes: &mut [LiveHero]) {
+    let ends = walks.iter().flat_map(|w| &w.ends);
+    let taken: Vec<usize> = ends
+        .flat_map(|e| {
+            let off = e.taken.iter().map(|&(_, o)| o).chain(e.removed.clone());
+            off.chain(e.told.gone.clone())
+        })
+        .collect();
+    if let Some(hover) = hover {
+        Arc::make_mut(hover).take(&taken);
+    }
+    for walk in walks {
+        let facing = (walk.steps.last())
+            .and_then(|h| u8::try_from(h.facing.number()).ok())
+            .and_then(Facing::from_number);
+        if let (Some(hero), Some(facing)) = (heroes.get_mut(walk.hero), facing) {
+            hero.facing = facing;
+        }
+    }
 }
 
 /// What the session's `record` told since (E24 M6 T5f1, design-m6 §6.29: Town Portal's landing's
@@ -2163,28 +2196,24 @@ impl<'a> Painter<'a> {
                 <[_]>::to_vec,
             )
         });
-        let hover = self.hover()?;
+        // A live view's record is laid on the live part at 0, each turn after what the turns before
+        // it took (E24 M8 T9, R4-1): a server's view reads its record again at each graft and
+        // compares its walks with those shown (`timeline::grows`). The live part as last drawn,
+        // its objects taken and its heroes walked on meanwhile, would read them differently.
+        let again = heroes.is_some();
+        let from = if again { &self.at_0 } else { live };
+        let mut standing = from.heroes.clone();
+        let mut hover = self.hover_of(from)?;
         // Each map hero's type (E24 M5 T6c: a computer's walking hero among several).
         let types: Vec<u8> = hover
             .as_ref()
             .map(|h| h.facts().heroes.iter().map(|&(t, _)| t).collect())
             .unwrap_or_default();
-        let object_at = |at: Pos| {
-            let tile = [i32::from(at.x), i32::from(at.y), i32::from(at.z)];
-            hover.as_ref()?.laid(tile)?.object
-        };
         let turns = live
             .turns
             .iter()
             .enumerate()
             .map(|(i, t)| {
-                let walks = match (record, &ids) {
-                    (Some(p), Some(ids)) => match p.others.iter().find(|o| o.turn == i) {
-                        Some(other) => turn::record_walks(other, ids, &live.heroes, &object_at)?,
-                        None => Vec::new(),
-                    },
-                    _ => turn::walks(&live.turns, i, (&live.heroes, &types), lines)?,
-                };
                 // What stepless commands changed before this turn (E24 M4 T4c2, MCL-Q46 (c); since
                 // E24 M4 T6, R1-5, every removal, a flag, a hero lost).
                 let between: Vec<&engine::OtherEnd> = record
@@ -2192,11 +2221,22 @@ impl<'a> Painter<'a> {
                     .flat_map(|p| p.between.iter().filter(|(turn, _)| *turn == i))
                     .map(|(_, end)| end)
                     .collect();
-                let taken = between
+                let taken: Vec<usize> = between
                     .iter()
                     .flat_map(|end| end.taken.iter().chain(&end.removed))
-                    .filter_map(|&at| object_at(at))
+                    .filter_map(|&at| object_on(hover.as_deref(), at))
                     .collect();
+                if let Some(hover) = hover.as_mut().filter(|_| again) {
+                    Arc::make_mut(hover).take(&taken);
+                }
+                let object_at = |at: Pos| object_on(hover.as_deref(), at);
+                let walks = match (record, &ids) {
+                    (Some(p), Some(ids)) => match p.others.iter().find(|o| o.turn == i) {
+                        Some(other) => turn::record_walks(other, ids, &standing, &object_at)?,
+                        None => Vec::new(),
+                    },
+                    _ => turn::walks(&live.turns, i, (&live.heroes, &types), lines)?,
+                };
                 let flags = between
                     .iter()
                     .flat_map(|end| &end.flagged)
@@ -2235,7 +2275,14 @@ impl<'a> Painter<'a> {
                             .map(|id| ids.iter().find(|(i, _)| i == id).map(|&(_, x)| x))
                             .collect()
                     });
+                // And its towns' choices (E24 M8 T9, R4-3).
+                let towns = record
+                    .filter(|_| !matches!(started.status, Status::Turn(_)))
+                    .and_then(|p| p.towns.get(i).cloned());
                 let other = record.and_then(|p| p.others.iter().find(|o| o.turn == i));
+                if again {
+                    walked_off(&walks, hover.as_mut(), &mut standing);
+                }
                 Ok(NextTurn {
                     turn: started,
                     message: turn::message(texts, art, (t.kingdom.date, t.week, t.month), growth)
@@ -2249,6 +2296,7 @@ impl<'a> Painter<'a> {
                     boats,
                     told,
                     list,
+                    towns,
                     first: i == 0 && record.is_some_and(|p| p.waits),
                     open: other.is_some_and(|o| o.open),
                     cover: None,
@@ -2504,7 +2552,7 @@ impl<'a> Painter<'a> {
                 hidden: battle.hidden.then(Hidden::default),
             };
             if let Some(walk) = turns[k].walks.last_mut() {
-                walk.defend = Some(defend);
+                walk.defends.push(defend);
             }
         }
         Ok(())
@@ -2533,7 +2581,7 @@ impl<'a> Painter<'a> {
                     battle.player, battle.started
                 ));
             };
-            walk.defend = Some(Defend {
+            walk.defends.push(Defend {
                 battle: battle.started,
                 winner: -1,
                 told: None,
@@ -2578,6 +2626,7 @@ impl<'a> Painter<'a> {
             boats: Vec::new(),
             told: timeline::Sighted::default(),
             list: None,
+            towns: None,
             first: true,
             open: false,
             cover: Some(Cover {
@@ -5356,6 +5405,7 @@ mod tests {
             boats: Vec::new(),
             told: timeline::Sighted::default(),
             list: None,
+            towns: None,
             first: false,
             open: false,
             cover: None,
