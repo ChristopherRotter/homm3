@@ -2494,7 +2494,7 @@ review list's items 10, 19 and 25 and MCL-Q214, with his consent to the engine's
 - **Resources sent** (item 25): `ResourceSent` to the receiver alone (ADV-MKT-004), his box with the
   giver's name for 15 s in a network game (§6.60). `MCL-STUB-151`, `-152`.
 - **The network meeting** (item 19; §6.61): read whole first; the engine's trade (GAM-TEM-005), protocol
-  **v160**, replay format **45** (only the `format` line of the goldens moved, no hash), the held
+  **v161**, replay format **45** (only the `format` line of the goldens moved, no hash), the held
   artifact's query (`MCL-STUB-106` lifted, so a server's client moves artifacts at all), the screen for
   both players and play's hosting of it. MCL-Q256 (b) and MCL-Q257 (b) answered by the user the same
   evening. `MCL-STUB-153`: the exchange screen's chat.

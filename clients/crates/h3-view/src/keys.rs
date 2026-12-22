@@ -6,14 +6,17 @@
 //! hotkeys, by where the battle takes them ([`Context`]): with nothing over it the log's arrows, the
 //! Faerie Dragon's F, the stats dialog's T and the panel's buttons' letters; the spell book's
 //! (`book::Key`), a message box's (`message::Key`), the stats dialog's, the combat options
-//! dialog's (E17 M6 T4a), an aim's and the result window's while one is open. Esc quits only with
-//! nothing over the battle: over it, it is the book's close, the box's Cancel, the stats or the
-//! options dialog's OK, the aim's give-up and the result window's OK.
+//! dialog's (E17 M6 T4a), an aim's and the result window's while one is open; the chat edit's (E24
+//! M8, design-m8 §8.55: Tab opens it, the others while a line is typed, F2 and F3 before the
+//! window's). Esc quits only with nothing over the battle: over it, it is the book's close, the
+//! box's Cancel, the stats or the options dialog's OK, the aim's give-up, the result window's OK
+//! and the typed line's end.
 
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use h3_ui::chat::ChatKey;
 use h3_ui::keys::{self, Chord, Window};
 
 use crate::{book, message, panel};
@@ -40,6 +43,8 @@ pub enum Context {
     Options,
     /// A spell aimed (E17 M5 T3b).
     Aim,
+    /// A line typed in the chat's edit (E24 M8): its keys alone.
+    Chat,
     /// The battle's result window (E17 M5 T4b1), the battle over.
     Result,
 }
@@ -47,14 +52,14 @@ pub enum Context {
 impl Context {
     /// What takes the keys: the result window when it is open, else a message box, else a
     /// stack's stats dialog, else the combat options dialog, else the book, else an aim, else the
-    /// battle.
+    /// chat's edit, else the battle.
     #[must_use]
     pub const fn of(
         result: bool,
         message: bool,
         (stats, options): (bool, bool),
         book: bool,
-        aim: bool,
+        (aim, chat): (bool, bool),
     ) -> Self {
         if result {
             Self::Result
@@ -68,6 +73,8 @@ impl Context {
             Self::Book
         } else if aim {
             Self::Aim
+        } else if chat {
+            Self::Chat
         } else {
             Self::Battle
         }
@@ -77,6 +84,8 @@ impl Context {
 /// What a key does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Command {
+    /// The chat edit's (E24 M8): Tab's over the battle, the others while a line is typed.
+    Chat(ChatKey),
     /// The window's own.
     Window(Window),
     /// The log one line up (E17 M3 T6c-2).
@@ -190,6 +199,11 @@ impl Command {
             Self::OptionsOk => ("options-ok".into(), plain(&["Return", "Escape"])),
             // Escape (0x5A317A) or the right button (0x5A3184) in the aim's loop 0x5A3070.
             Self::AimCancel => ("aim-cancel".into(), plain(&["Escape", "RightButton"])),
+            // `chat_edit_base_key` 0x554240, opened by the battle's own 0x472600.
+            Self::Chat(k) => {
+                let (name, key) = k.name_key();
+                (name, plain(&[&key]))
+            }
             // Enter and Escape, its OK's hotkeys (0x4715C3).
             Self::ResultOk => ("result-ok".into(), plain(&["Return", "Escape"])),
         };
@@ -201,11 +215,13 @@ impl keys::Command for Command {
     type Context = Context;
     const TABLE: &'static str = "battle";
 
-    /// Every command, in the table's order: the window's own, the log's, the dragon's, the stats
+    /// Every command, in the table's order: the chat edit's (before the window's, which they come
+    /// before while a line is typed: [`keys::Command::shadows`]), the window's own, the log's, the dragon's, the stats
     /// dialog's, the panel's buttons, the book's, the box's, the stats dialog's OK, the aim's,
     /// the result window's.
     fn all() -> Vec<Self> {
-        let mut all: Vec<Self> = Window::ALL.map(Self::Window).into();
+        let mut all: Vec<Self> = ChatKey::all().into_iter().map(Self::Chat).collect();
+        all.extend(Window::ALL.map(Self::Window));
         all.extend([Self::LogUp, Self::LogDown, Self::DragonSpell, Self::Stats]);
         all.extend(BUTTONS.map(|(id, _, _)| Self::Button(id)));
         all.extend(BOOK.map(|(k, _, _)| Self::Book(k)));
@@ -248,7 +264,9 @@ impl keys::Command for Command {
             | Self::Stats
             | Self::ArmyInfo
             | Self::Shades(_)
-            | Self::Button(_) => Some(Context::Battle),
+            | Self::Button(_)
+            | Self::Chat(ChatKey::Open) => Some(Context::Battle),
+            Self::Chat(_) => Some(Context::Chat),
             Self::Book(_) => Some(Context::Book),
             Self::Message(_) => Some(Context::Message),
             Self::StatsOk => Some(Context::Stats),
@@ -256,6 +274,11 @@ impl keys::Command for Command {
             Self::AimCancel => Some(Context::Aim),
             Self::ResultOk => Some(Context::Result),
         }
+    }
+
+    /// The chat edit's keys come before the window's own (as the map's: F1 to F8 whisper).
+    fn shadows(context: Context) -> bool {
+        context == Context::Chat
     }
 }
 

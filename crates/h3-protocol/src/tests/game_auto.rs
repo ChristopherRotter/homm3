@@ -674,10 +674,10 @@ fn a_hidden_battles_question_holds_it_until_its_seat_answers_each_human_asked() 
 const CHESS: Clock = Clock {
     turn_ms: Some(3_600_000),
     level_up_ms: None,
-    battle: Allowance {
+    battle: Some(Allowance {
         base_ms: 30_000,
         increment_ms: 5_000,
-    },
+    }),
 };
 
 // E24 M8 T9 (R6-8): what the host plays for a side took none of its time, and gives it none.

@@ -612,7 +612,7 @@ pub enum Manage {
         target: u16,
     },
     /// Passes the action of the open trade, a network game's meeting of two humans' heroes, to its
-    /// other player (GAM-TEM-005; v160): the acting player's alone, in its turn or not.
+    /// other player (GAM-TEM-005; v161): the acting player's alone, in its turn or not.
     Pass {},
 }
 
@@ -1160,9 +1160,9 @@ pub enum ManageReject {
     LastHero {},
     /// The hero's specialty does not upgrade the stack into the target (GAM-MAN-004; v156).
     NoUpgrade {},
-    /// The action passed with no trade open (GAM-TEM-005; v160).
+    /// The action passed with no trade open (GAM-TEM-005; v161).
     NoTrade {},
-    /// The trade's other player acts (GAM-TEM-005; v160).
+    /// The trade's other player acts (GAM-TEM-005; v161).
     NotActing {},
 }
 

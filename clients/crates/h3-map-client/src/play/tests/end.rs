@@ -15,7 +15,7 @@ use h3_protocol::wire::game::{
     Pos as WirePos,
 };
 
-use super::{CASTLE, MapFile, online_view};
+use super::{CASTLE, MapFile, links, online_view};
 use crate::dialogs::Closed;
 use crate::hot_seat::HotSeat;
 use crate::hot_seat::tests::{hero, strike};
@@ -248,7 +248,7 @@ fn a_seat_out_of_a_game_that_goes_on_leaves_it_and_the_others_play_on() {
     }
     let told = [Linked::Left(0), Linked::Hosts].map(Said::Link);
     assert_eq!(heard, told);
-    assert_eq!(third.link_said(), []);
+    assert_eq!(links(&mut third), []);
 }
 
 #[test]

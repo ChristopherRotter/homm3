@@ -195,11 +195,15 @@ impl Hosting<'_> {
             run: self.check.map(|seconds| (seconds, true)),
             drawn_cursor: false,
             pressed: false,
+            cues: None,
             fade_in: true,
         };
         let (mut lines, held, end) =
             connect::play_seat(seat, window, sound, &windowed, Some(dialogs))?;
+        let left = window.ticks_ns();
         let closed = seat.close(&end, self.check.is_some(), &mut lines);
+        let ms = window.ticks_ns().saturating_sub(left) / 1_000_000;
+        lines.push(format!("the seat closed in {ms} ms"));
         for line in lines {
             eprintln!("h3-client shell: online: {line}");
         }

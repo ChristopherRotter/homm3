@@ -524,7 +524,7 @@ fn the_rumour_is_the_engines_for_the_asking_player() {
 // covers: GAM-HER-004, HER-ART-001
 #[test]
 fn a_held_artifact_is_the_engines_for_the_asking_player() {
-    // E24 M6 T9 (v160): each hero's first positions and backpack artifact held, for each player,
+    // E24 M6 T9 (v161): each hero's first positions and backpack artifact held, for each player,
     // onto itself and the next hero, before each of the golden replays' first 6 commands.
     let (mut shown, mut none) = (0, 0);
     let places = (0..8)
@@ -574,7 +574,7 @@ fn a_held_artifact_is_the_engines_for_the_asking_player() {
 // covers: GAM-HER-004, HER-ART-001
 #[test]
 fn a_held_artifact_goes_by_its_numbers() {
-    // E24 M6 T9 (v160): facts by hero, positions by number, each refusal and either place.
+    // E24 M6 T9 (v161): facts by hero, positions by number, each refusal and either place.
     let details = h3_heroes::HeroDetails {
         hero_type: h3_content::HeroTypeId::from_raw(2),
         level: 1,

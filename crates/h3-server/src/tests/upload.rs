@@ -155,8 +155,8 @@ async fn the_lobby_lists_the_rules_for_hosts_maps_and_an_upload_takes_one() {
     let unlimited = OfferClock {
         turn_ms: None,
         level_up_ms: Some(60_000),
-        battle_ms: 180_000,
-        increment_ms: 10_000,
+        battle_ms: None,
+        increment_ms: 0,
     };
     assert_eq!(custom.clock, unlimited);
     assert_eq!((roe.difficulty, roe.computer), (3, Computer::AllSeeing));

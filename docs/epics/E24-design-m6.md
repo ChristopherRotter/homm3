@@ -4821,7 +4821,7 @@ dialog's and the town's bars 0x5D4EBF, the meeting's portraits 0x5B00DB). Only D
   machine (both flags, so any hot seat's human) one box with every resource it gives at a time, no
   timeout; to another machine 1074 for each resource. Its **requests** (a share below 0: 1075, GENRLTXT
   360, or 361 for several, 15 s where a turn timer runs) are read here and not built: `MCL-STUB-152`.
-- **The engine** (`cross-lane`; ADV-MKT-004 amended, protocol v160): `ResourceSent { player, from,
+- **The engine** (`cross-lane`; ADV-MKT-004 amended, protocol v161): `ResourceSent { player, from,
   resource, amount }` after the gain, to the receiver alone. Before, nothing named the giver.
 - **The client:** `h3_map_view::ending`'s `Fact::Sent`, its box by `Words::fact`, `Words::boxes` for who is
   told what: over a server each resource its own box, closed by itself after `GIFT_MS`; on one machine a
@@ -4913,7 +4913,7 @@ Nothing recorded (no network game runs under Wine).
   visitor's player's rule (MCL-Q256 (b)); `Pass` hands the action over; nobody takes from the other's hero
   (GAM-TEM-003). What the acting player changes of its own hero is told to the other too. A seat given to
   the computer ends the trade. The player's world (`state/world.rs`) keeps a trade it is visited in.
-- **The wire** (protocol v160): `GameObservation::trade`, `TradeOpened`, `TradePassed`, `TradeClosed`,
+- **The wire** (protocol v161): `GameObservation::trade`, `TradeOpened`, `TradePassed`, `TradeClosed`,
   `Manage::Pass`, `NoTrade`, `NotActing`; a seat's commands outside its turn are numbered, bounded and
   journaled as any (`CommandBounds::per_turn`); a replay says `networked` (format 45, `<player> pass`).
 - **A held artifact over a server** (`MCL-STUB-106` lifted): what a screen shows with an artifact on the

@@ -244,7 +244,8 @@ impl Taken {
 
     /// The seat's end after play ended as `end`: with `check` its record compared with the server's
     /// first (a round trip; a seat gone has no server to compare with), then the server left and
-    /// the token kept or forgotten ([`leaving::closing`]). The seat's whole record, written where
+    /// the token kept or forgotten ([`leaving::closing`]: nothing waited for where the program goes
+    /// on, the end's screen next). The seat's whole record, written where
     /// `--record` says. What happened goes to `lines`.
     ///
     /// # Errors
@@ -263,7 +264,9 @@ impl Taken {
                 .record(player)
                 .ok_or_else(|| "no record".to_owned())
         };
-        leaving::closing(&self.online, Some(end), &self.seats, lines);
+        // The runners' programs end with their seat, the shell goes on but after Quit.
+        let ends = check || *end == End::Quit;
+        leaving::closing(&self.online, (Some(end), ends), &self.seats, lines);
         let record = record?;
         if let Some(path) = &self.record {
             writes::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;

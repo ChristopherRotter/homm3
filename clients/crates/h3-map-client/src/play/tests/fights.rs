@@ -11,7 +11,7 @@ use h3_map_view::clock::{Linked, Said};
 use h3_protocol::wire::Outcome;
 use h3_protocol::wire::game::Pos as WirePos;
 
-use super::{CASTLE, MapFile, attacked, fought_online, online_view, played_now, waited_on};
+use super::{CASTLE, MapFile, attacked, fought_online, links, online_view, played_now, waited_on};
 use crate::hot_seat::tests::{SIEGE, hero};
 use crate::play::link::AWAY;
 use crate::play::{Kept, Viewed};
@@ -192,8 +192,7 @@ fn a_view_whose_connection_is_lost_lives_on_and_says_so() {
         }
         std::thread::sleep(Duration::from_millis(5));
     }
-    // In a battle the host takes the line into its log.
-    assert_eq!(viewed.link_said(), [Linked::Back]);
+    assert_eq!(links(&mut viewed), [Linked::Back]);
     assert_eq!(viewed.heard(), []);
     let lines = viewed.dropped(2_100).unwrap();
     assert!(
@@ -288,7 +287,7 @@ fn a_connection_cut_inside_a_battle_comes_back_and_the_battle_is_fought_on() {
     host.cut(host.seats()[0]);
     fought_online(&mut viewed, &mut seat, 1_000);
     assert!(seat.over());
-    assert_eq!(viewed.link_said(), [Linked::Lost, Linked::Back]);
+    assert_eq!(links(&mut viewed), [Linked::Lost, Linked::Back]);
     assert!(viewed.returned(2_000).unwrap());
     let lines = viewed.dropped(2_000).unwrap();
     assert!(

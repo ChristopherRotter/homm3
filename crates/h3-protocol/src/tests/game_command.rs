@@ -187,7 +187,7 @@ pub(super) fn every_command() -> Vec<GameCommand> {
             slot: 6,
             target: CreatureTypeId::from_raw(137),
         },
-        // E24 M6 T9 (v160).
+        // E24 M6 T9 (v161).
         Manage::Pass,
     ];
     commands.extend(manage.map(GameCommand::Manage));
@@ -421,7 +421,7 @@ fn every_rejection() -> Vec<GameCommandError> {
             ManageError::Critical,
             // E12 T46 (v156).
             ManageError::NoUpgrade,
-            // E24 M6 T9 (v160).
+            // E24 M6 T9 (v161).
             ManageError::NoTrade,
             ManageError::NotActing,
         ]

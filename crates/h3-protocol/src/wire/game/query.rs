@@ -12,7 +12,7 @@
 //! T31) what Visions shows of a wandering monster by a hero (`h3_game::monster_glance`,
 //! [`MonsterGlance`]), since v145 (E24 M6 T5f2) a cast's targets
 //! (`h3_game::legal_cast_targets`, `h3_game::cast_target_refusal`) and since v149 (E24 M6 T6c1a)
-//! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v160 what a screen shows while its
+//! the tavern's rumour (`h3_game::rumour`, [`Rumour`]); since v161 what a screen shows while its
 //! player holds an artifact (`h3_game::held_artifact`, [`Held`]).
 //!
 //! A hero's moves travel as a path tree ([`Moves`]): each tile it can reach today with the points
@@ -112,7 +112,7 @@ pub enum GameQuery {
     Rumour,
     /// What the hero screens show while the player holds the artifact at `place` of its hero `hero`
     /// on the mouse's cursor, dropped on hero `onto` (`h3_game::held_artifact`; GAM-HER-004,
-    /// HER-ART-001, v160; E24 M6 T9): asked as the client picks an artifact up, once for each hero
+    /// HER-ART-001, v161; E24 M6 T9): asked as the client picks an artifact up, once for each hero
     /// its window shows, and at any time. The game holds none: a move is one command.
     Held {
         /// The hero it is off.
@@ -226,7 +226,7 @@ pub enum GameAnswer {
         /// (`h3_game::rumour`).
         rumour: Option<Rumour>,
     },
-    /// A held artifact (v160).
+    /// A held artifact (v161).
     Held {
         /// The hero asked about.
         hero: u16,
@@ -241,7 +241,7 @@ pub enum GameAnswer {
     },
 }
 
-/// An artifact held on the mouse's cursor (`h3_game::HeldArtifact`; E24 M6 T9, v160).
+/// An artifact held on the mouse's cursor (`h3_game::HeldArtifact`; E24 M6 T9, v161).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Held {
@@ -257,7 +257,7 @@ pub struct Held {
     pub back: ArtifactPlace,
 }
 
-/// Why a backpack refuses a held artifact (`h3_game::HeldRefusal`; v160; the box is the client's).
+/// Why a backpack refuses a held artifact (`h3_game::HeldRefusal`; v161; the box is the client's).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum HeldRefusal {

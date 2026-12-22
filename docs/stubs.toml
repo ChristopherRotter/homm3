@@ -253,7 +253,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-36"
 # where  = "clients/crates/h3-map-view/src/timeline/chat.rs::Loop::chat_send"
-# reason = "The chat on the map (E24 M8 T5b2c4b, design-m8 section 8.30) leaves out three of the original's ways: a single game's line tested for the cheat codes first (`typed_text_command` 0x4022E0's 0x402450, E09 T73), the chat edit's check that undoes a character once the text before it takes more than one line of its 592-pixel box (`edit_key` 0x5BB05D: a line of 126 characters is drawn cut instead), and the screen chat's text built of the newest lines whose wrapped lines sum to 20 at most (`chat_text_build` 0x553EE0: every line is counted as one). Lifted when a recording or a player's line needs one"
+# reason = "The chat on the map (E24 M8 T5b2c4b, design-m8 section 8.30) and in a battle (section 8.55: its own cheat codes' 0x472010, its 400-pixel edit) leaves out three of the original's ways: a single game's line tested for the cheat codes first (`typed_text_command` 0x4022E0's 0x402450, E09 T73), the chat edit's check that undoes a character once the text before it takes more than one line of its 592-pixel box (`edit_key` 0x5BB05D: a line of 126 characters is drawn cut instead), and the screen chat's text built of the newest lines whose wrapped lines sum to 20 at most (`chat_text_build` 0x553EE0: every line is counted as one). Lifted when a recording or a player's line needs one"
 # epic   = "E24"
 
 # MCL-STUB-40, a comment for the same reason; its marker `// stub: MCL-STUB-40` is in the code.
@@ -263,18 +263,18 @@ epic   = "E16"
 # reason = "A hot seat's hidden battle (E24 M8 T6c, design-m8 section 8.39, Quick Combat) asks its question by the in-process host's `Told::Asked`, which is no frame of the player's record (a server's `GameAsked` with no number is): the window shows the box and plays the answer, but a hot seat's record holds neither, so its record player shows the battle's result window alone. Lifted with a record message for the in-process host's question (the server's `GameAsked` with no number), when a hot seat's record must replay one"
 # epic   = "E24"
 
+# MCL-STUB-87, a comment for the same reason; its marker `// stub: MCL-STUB-87` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-87"
+# where  = "clients/crates/h3-map-client/src/window/talk.rs::Talk::pass"
+# reason = "The chat over a battle (E24 M8, design-m8 section 8.55) differs from the original's in two ways: its lines are drawn and aged behind an open message box, the spell book, a stack's dialog and the combat options too, where the original draws the chat only in `battle_redraw` 0x494AAC, which those dialogs' own loops never call (a line shows once they close); and a key typed into its edit while Auto Combat plays the side does not stop Auto Combat, where the original drops the key and stops it (`battle_loop_turn` 0x47419B). Lifted by the battle client telling its host whether a dialog covers the battle (no draw of the chat then) and by the edit's keys passing Auto Combat's stop first; a host that limits battles needs its warnings seen behind a dialog, so ask the user before the first"
+# epic   = "E24"
+
 # MCL-STUB-58, a comment for the same reason; its marker `// stub: MCL-STUB-58` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-58"
 # where  = "clients/crates/h3-map-client/src/window/before.rs::close_open"
 # reason = "A decision open as a server's seat's view opens (E24 M8 T8a, design-m8 section 8.50: a client that kept nothing but its token, or a view opened again after a server's restart, a cut record or a battle fought before it) has no box: the view lays a question out at the visit it saw open it alone, and every walk and End Turn would be refused until the server's time ran out. The window answers it at once with its closing answer (a level-up with the seat's first offer), a line in play's report, so the player loses what a visit's window or question offered (E24 M6 T8, R7-5, design-m6 section 6.50); a default that begins a battle (a monster's join declined) has it fought before the view. Lifted with the open decision's box laid out at the view's start (MCL-Q172)"
-# epic   = "E24"
-
-# MCL-STUB-41, a comment for the same reason; its marker `// stub: MCL-STUB-41` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-41"
-# where  = "clients/crates/h3-map-client/src/hidden.rs::result"
-# reason = "A hidden battle's result window over the map (E24 M8 T6c, design-m8 section 8.39) leaves its clip's slot bare. The original plays the victory or defeat clip there as after a shown battle (the reference: seq-battle-won's attack with Quick Combat on, recorded by the harness at E24 M8 T6c stage 4b, its screen changing in the slot every 66 ms from 300 ms; outside the slot and the cursor the window and the map behind it exact against ours). Lifted with the battle client's clip played in the slot over the map"
 # epic   = "E24"
 
 # MCL-STUB-50, a comment for the same reason; its marker `// stub: MCL-STUB-50` is in the code.
@@ -296,6 +296,27 @@ epic   = "E16"
 # id     = "MCL-STUB-54"
 # where  = "clients/crates/h3-client/src/network/begin.rs::Launch::pass"
 # reason = "At a network game's start (E24 M8 T7e, design-m8 sections 8.48 and 8.52) the loading screen stands alone: the corner's transfer window (ProgressBar, clip 63, at (622, 403) with GENRLTXT 99 or 100 and the percentage; progress_step 0x5574B0) is not drawn over it, by the user's call of his first hand test; our reading of network_game_send 0x4CAFD0 and network_game_receive 0x4CBD40 has it there. The hand kit m8-net's shots net-17 to net-19 settle it; its drawing was taken out in one commit, which a revert brings back. Besides, a guest's bar stands still until its first view of the game (GameSnapshot) is there: the snapshot comes in one message whose size nothing tells before, where the original's transfer runs with the save's blocks. Needs the server to tell the snapshot's bytes (a field of GameJoined, a protocol version) and h3-battle-client's connection to count the bytes read (net::Connection, beside sent). The host's bar counts the pieces the socket took (Connection::sent), so a small file fills its part at once: a true share needs the server's word on the pieces read, with the same protocol version"
+
+# MCL-STUB-81, a comment for the same reason; its marker `// stub: MCL-STUB-81` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-81"
+# where  = "clients/crates/h3-map-view/src/timeline.rs::Loop::own_sound"
+# reason = "A network game's \"your turn\" window (network_turn_window 0x419C80; E24 M8's second hand test, design-m8 section 8.53): the original restores and raises its window, fades the music, plays SysMsg.wav and shows GENRLTXT 14 with the player's crest for 15 s, then flashes the window, sounds and asks again until the turn's time is out. Built: the sound and the music. The box and the window's coming to the front wait for MCL-Q186."
+# epic   = "E24"
+
+# MCL-STUB-82, a comment for the same reason; its marker `// stub: MCL-STUB-82` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-82"
+# where  = "clients/crates/h3-map-client/src/audio.rs::Player::set_volumes"
+# reason = "A volume setting of 0 and its way back up on the map (E24 M8's second hand test, design-m8 section 8.53). The original at 0 asks for nothing (play_music 0x59ACED, play_sample 0x59A24B, ambient_sounds_at 0x41844D), fades the track playing out and stops the samples; raised again the bar asks for the track it silenced (music_volume_tail 0x5994B0), without one for the terrain's, and the ambient loops come back with the next selection or step. Built: silent at 0 as the original; meanwhile the music's model and the loops go on unheard, so raised again the track and the loops of now are heard at once. The battle's window does the same since E17. Closed by a task of the map client lane's queue (E24 M8 T10)."
+# epic   = "E24"
+
+# MCL-STUB-83, a comment for the same reason; its marker `// stub: MCL-STUB-83` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-83"
+# where  = "clients/crates/h3-battle-client/src/audio.rs::HostSound::window_focus"
+# reason = "The shell's clips (the intro's, the lost and the won screen's) without the window's focus (E24 M8's second hand test, design-m8 section 8.53): the original pauses the clips with their sound outside a network game (videos_pause 0x5977A0 from 0x4F7E96) and lets them go on at the return. Built: the clip goes on silent and is heard again at the return. Closed with the client lane's shell (its queue)."
+# epic   = "E27"
 
 # MCL-STUB-70, a comment for the same reason; its marker `// stub: MCL-STUB-70` is in the code.
 # [[stub]]

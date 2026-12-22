@@ -378,7 +378,7 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 46,
             query: game::GameQuery::Rumour,
         },
-        // E24 M6 T9 (v160).
+        // E24 M6 T9 (v161).
         ClientMessage::GameQuery {
             seq: 47,
             query: game::GameQuery::Held {
@@ -441,7 +441,7 @@ fn hero_details() -> game::HeroDetails {
     }
 }
 
-/// The answer to a held artifact's query (E24 M6 T9, v160).
+/// The answer to a held artifact's query (E24 M6 T9, v161).
 fn held(held: Option<game::Held>) -> game::GameAnswer {
     game::GameAnswer::Held {
         hero: 3,
@@ -644,7 +644,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 clock: OfferClock {
                     turn_ms: Some(60_000),
                     level_up_ms: Some(60_000),
-                    battle_ms: 180_000,
+                    battle_ms: Some(180_000),
                     increment_ms: 10_000,
                 },
             }],
@@ -663,7 +663,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 clock: OfferClock {
                     turn_ms: None,
                     level_up_ms: None,
-                    battle_ms: 180_000,
+                    battle_ms: Some(180_000),
                     increment_ms: 10_000,
                 },
             }],
@@ -673,8 +673,8 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
                 clock: OfferClock {
                     turn_ms: None,
                     level_up_ms: None,
-                    battle_ms: 180_000,
-                    increment_ms: 10_000,
+                    battle_ms: None,
+                    increment_ms: 0,
                 },
                 phase: Phase::Running,
                 open: vec![1],
@@ -1632,7 +1632,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 51,
             answer: game::GameAnswer::Rumour { rumour: None },
         },
-        // E24 M6 T9 (v160): a held artifact, none, and each refusal.
+        // E24 M6 T9 (v161): a held artifact, none, and each refusal.
         ServerMessage::GameAnswer {
             n: 9,
             seq: 53,

@@ -3,7 +3,7 @@
 //! ([`moves`]). What leaves is the player's by construction: the engine answers a player's
 //! question about its own heroes, towns and battle side only, and since v74 the Thieves' Guild
 //! its Taverns open (every player's places and parts, as the original's window shows them), since
-//! v149 the tavern's rumour they tell, since v160 what its screens show with an artifact held.
+//! v149 the tavern's rumour they tell, since v161 what its screens show with an artifact held.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::vec;
@@ -32,7 +32,7 @@ use crate::wire::game::{
 /// town's screen (`h3_game::town_screen`, v139), a monster by its hero's Visions
 /// (`h3_game::monster_glance`, v144), its hero's targets for a spell
 /// (`h3_game::legal_cast_targets` and `h3_game::cast_target_refusal`, v145), the tavern's rumour
-/// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v160).
+/// (`h3_game::rumour`, v149), an artifact held off its hero (`h3_game::held_artifact`, v161).
 pub fn answer(
     state: &GameState,
     rules: &GameRuleset,
@@ -136,7 +136,7 @@ pub fn answer(
     }
 }
 
-/// A held artifact on the wire ([`Held`], v160; E24 M6 T9): the engine's.
+/// A held artifact on the wire ([`Held`], v161; E24 M6 T9): the engine's.
 #[must_use]
 pub fn held(view: &h3_game::HeldArtifact) -> Held {
     Held {

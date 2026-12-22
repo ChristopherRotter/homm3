@@ -543,7 +543,7 @@ impl GameObservation {
             // A town event's message is the client's; what it gave came as `ResourceGained` and
             // `ResourceLost` before it, what it built as `TownBuilt` and `TownChanged` after it.
             GameEvent::TownEventFired { .. } => {}
-            // The trade (v160, GAM-TEM-005): the visited hero's owner's view of the visitor ends
+            // The trade (v161, GAM-TEM-005): the visited hero's owner's view of the visitor ends
             // with it, the visitor's owner's of the visited hero with its decision.
             GameEvent::TradeOpened { player: _, trade } => self.trade = Some(trade),
             GameEvent::TradePassed { player: _, visited } => {
@@ -552,7 +552,7 @@ impl GameObservation {
                 }
             }
             GameEvent::TradeClosed { player: _ } => self.close_trade(),
-            // Who sent it (v160): its gain came before it.
+            // Who sent it (v161): its gain came before it.
             GameEvent::ResourceSent { .. } => {}
             // The new counts come as the owner's `TownChanged` after it.
             GameEvent::TownCreaturesAdded { .. } => {}
@@ -1354,7 +1354,7 @@ impl GameObservation {
         }
     }
 
-    /// The viewer's trade ended (v160, GAM-TEM-005), at its close or the game's end: the visited
+    /// The viewer's trade ended (v161, GAM-TEM-005), at its close or the game's end: the visited
     /// hero's owner sees the visitor whole no more (the visitor's owner's view of the visited hero
     /// is its decision's).
     fn close_trade(&mut self) {
@@ -1365,7 +1365,7 @@ impl GameObservation {
     }
 
     /// The details and the facts of the ally's hero `met` seen no more ([`Self::forget_met`]; since
-    /// v160 the visitor's at a trade's end, GAM-TEM-005).
+    /// v161 the visitor's at a trade's end, GAM-TEM-005).
     fn forget(&mut self, met: u16) {
         for info in self.heroes.iter_mut().filter(|info| info.id == met) {
             info.details = None;
