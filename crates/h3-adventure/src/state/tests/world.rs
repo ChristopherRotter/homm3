@@ -13,6 +13,7 @@ use h3_contracts::TownId;
 
 use super::*;
 use crate::command::{AdventureCommand, bit};
+use crate::observe::TileView;
 use crate::persistent::BitGrid;
 use crate::ruleset::{AdventurePack, AdventureRuleset, ObjectKindDef, ObjectTypeDef, Visit};
 use crate::setup::{
@@ -313,6 +314,32 @@ fn a_world_shows_its_viewer_the_game_and_is_its_own_world() {
     }
 }
 
+// covers: ADV-FOG-006
+#[test]
+fn a_worlds_static_map_is_hashed_only_when_asked() {
+    let rules = world_rules(true);
+    let state = base(&rules);
+    // A game's map keeps the hash its build computed, and every copy of it does.
+    assert_eq!(state.map.hash, Some(hash_of(&*state.map)));
+    for viewer in [RED, BLUE, NOBODY] {
+        let world = world_of(&rules, &state, viewer);
+        assert_eq!(world.map.hash, None);
+        assert_eq!(world.map.content_hash(), hash_of(&*world.map));
+        // Its state hash is that of the world whose map keeps the hash, and stays so when both are
+        // played on: a world taken for a game's state would only be slower to hash.
+        let mut played = [world.clone(), world];
+        let map = Arc::make_mut(&mut played[1].map);
+        map.hash = Some(hash_of(&*map));
+        let [asked, kept] = played.each_ref().map(AdventureState::state_hash);
+        assert_eq!(asked, kept, "{viewer:?}");
+        for state in &mut played {
+            state.remove_object(0);
+        }
+        let [asked, kept] = played.each_ref().map(AdventureState::state_hash);
+        assert_eq!(asked, kept, "{viewer:?}");
+    }
+}
+
 /// `state` and each of `others` show red one observation, and give red one world.
 fn one_world(rules: &Rules, state: &AdventureState, others: &[AdventureState]) {
     let seen = state.observe(&rules.0, &rules.1, RED);
@@ -368,6 +395,56 @@ fn what_its_viewer_may_not_know_never_changes_a_world() {
             others.push(owned(&rules, &setup));
         }
         one_world(&rules, &state, &others);
+    }
+}
+
+// covers: ADV-FOG-004, ADV-FOG-005
+#[test]
+fn a_viewer_knows_the_ground_its_observation_shows() {
+    for faithful in [false, true] {
+        let rules = world_rules(faithful);
+        let state = base(&rules);
+        for viewer in [RED, BLUE, NOBODY] {
+            let seen = state.observe(&rules.0, &rules.1, viewer);
+            let known = state.ground_known(viewer);
+            let mut tiles = 0;
+            for pos in (0..16).flat_map(|y| (0..32).map(move |x| p(x, y))) {
+                let shown = seen.tile(pos).is_some_and(|tile| *tile != TileView::Hidden);
+                assert_eq!(known(pos), shown, "{viewer:?} {pos:?}");
+                tiles += usize::from(shown);
+            }
+            assert_eq!(tiles == 0, viewer == NOBODY);
+            // No tile off the map.
+            assert!(
+                ![p(32, 0), p(0, 16), Pos::new(0, 0, 1)]
+                    .into_iter()
+                    .any(&known)
+            );
+        }
+    }
+}
+
+// covers: ADV-FOG-004
+#[test]
+fn an_object_past_the_maps_edges_marks_its_tiles_on_the_map_in_a_world() {
+    for faithful in [false, true] {
+        let rules = world_rules(faithful);
+        // Each blocks and is visited from its anchor and the tiles left of and above it, past the
+        // map's edges but its anchor: a Seer's Hut on (0, 0); nothing's, on (0, 1), its anchor and
+        // the tile above it on the map.
+        let past = (0b1_0000_0011, 0b1_0000_0011);
+        let extra = vec![
+            object(&rules, Some("t:seer"), (0, 0), past),
+            object(&rules, None, (0, 1), past),
+        ];
+        let state = state_with(&rules, &[], heroes(), extra);
+        check_properties(&rules, &state);
+        let world = world_of(&rules, &state, RED);
+        for pos in [p(0, 0), p(0, 1), p(1, 0), p(1, 1)] {
+            let marks = |map: &StaticMap| (map.at(pos).blocked, map.at(pos).visitable);
+            assert_eq!(marks(state.map()), (pos.x == 0, pos.x == 0), "{pos:?}");
+            assert_eq!(marks(world.map()), marks(state.map()), "{pos:?}");
+        }
     }
 }
 

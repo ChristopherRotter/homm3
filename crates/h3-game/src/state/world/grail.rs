@@ -30,27 +30,27 @@
 
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureObservation, Pos, TileView};
+use h3_adventure::{HeroOnMap, Pos, StaticMap};
 use h3_content::TerrainId;
 use h3_contracts::{PlayerId, TownId};
 use h3_heroes::HeroDetails;
 use h3_towns::BuildingId;
 
-use crate::observe::GameObservation;
 use crate::{GameRuleset, GameState, PuzzleOrigin, PuzzleTile, puzzle};
 
 /// `viewer`'s world's Grail (the module's documentation): its place and whether it lies buried
-/// there, from its puzzle and what it is shown (`seen`); none without a view.
+/// there, from its puzzle and what it is shown; none without a view.
 // rule: TWN-PUZ-002
 pub(super) fn grail(
     state: &GameState,
     rules: &GameRuleset,
-    (viewer, seen): (PlayerId, &GameObservation),
+    viewer: PlayerId,
 ) -> Option<(Pos, bool)> {
     let view = puzzle(state, rules, viewer).filter(|view| !view.tiles.is_empty());
     let params = rules.towns().params().map(|params| &params.puzzle);
     let (view, params) = view.zip(params)?;
-    let map = &seen.adventure;
+    let map = state.adventure().map();
+    let known = state.adventure().ground_known(viewer);
     let columns = usize::from(view.columns.max(1));
     // The tiles the view shows, by their place in it: off the map (none) or a terrain.
     let shown: Vec<(usize, Option<TerrainId>)> = (view.tiles.iter().enumerate())
@@ -65,12 +65,12 @@ pub(super) fn grail(
     let mut unknown = None;
     // Once the fits lay the view at several places and one of them shows nothing known, the
     // place is that one: the scan stops.
-    'scan: for level in 0..map.levels {
-        for y in 0..map.height {
-            for x in 0..map.width {
+    'scan: for level in 0..map.levels() {
+        for y in 0..map.height() {
+            for x in 0..map.width() {
                 let (column, row) = params.origin((x, y));
                 let origin = PuzzleOrigin { column, row, level };
-                let Some(blind) = fits(map, &shown, origin, columns) else {
+                let Some(blind) = fits((map, &known), &shown, origin, columns) else {
                     continue;
                 };
                 let pos = Pos::new(x, y, level);
@@ -87,53 +87,54 @@ pub(super) fn grail(
     }
     let first = first.map(|(pos, _)| pos);
     let place = if several { unknown.or(first) } else { first };
-    place.map(|place| (place, !owned(state, rules, (viewer, seen))))
+    place.map(|place| (place, !owned(state, rules, viewer)))
 }
 
 /// Whether the view laid at `origin` fits the tiles it shows (`shown`, the view `columns` wide)
-/// on the map `map` as its viewer sees it: `Some(true)` when no tile it shows with a terrain lies
-/// where the viewer knows the terrain, `Some(false)` when every such one has its terrain there,
-/// none when a tile lies on the wrong side of the map's edge or shows another terrain.
+/// on the map `map` as its viewer sees it (`known`: whether it knows a tile's terrain, the
+/// adventure state's `ground_known`): `Some(true)` when no tile it shows with a terrain lies where
+/// the viewer knows the terrain, `Some(false)` when every such one has its terrain there, none
+/// when a tile lies on the wrong side of the map's edge or shows another terrain.
 fn fits(
-    map: &AdventureObservation,
+    (map, known): (&StaticMap, &impl Fn(Pos) -> bool),
     shown: &[(usize, Option<TerrainId>)],
     origin: PuzzleOrigin,
     columns: usize,
 ) -> Option<bool> {
     shown.iter().try_fold(true, |blind, &(at, terrain)| {
-        let tile =
-            (origin.tile(at, columns)).and_then(|(x, y)| map.tile(Pos::new(x, y, origin.level)));
+        let tile = (origin.tile(at, columns))
+            .map(|(x, y)| Pos::new(x, y, origin.level))
+            .and_then(|pos| map.tile(pos).map(|tile| (pos, tile)));
         match (tile, terrain) {
             (None, None) => Some(blind),
-            (Some(tile), Some(terrain)) => match tile {
-                TileView::Hidden => Some(blind),
-                TileView::Ground { terrain: seen, .. } => (*seen == terrain).then_some(false),
-                TileView::Seen(tile) => (tile.terrain == terrain).then_some(false),
-            },
+            (Some((pos, _)), Some(_)) if !known(pos) => Some(blind),
+            (Some((_, tile)), Some(terrain)) => (tile.terrain == terrain).then_some(false),
             (Some(_), None) | (None, Some(_)) => None,
         }
     })
 }
 
 /// Whether `viewer` is shown the Grail as its own (the module's documentation): a hero whose
-/// details it is shown (`seen`: its own on the map and in its garrisons, an ally's in its open
+/// details it is shown (its own on the map and in its garrisons, an ally's in its open
 /// meeting) carries the core's Grail artifact, or a town of its own has a building of the Grail's
 /// role.
-fn owned(
-    state: &GameState,
-    rules: &GameRuleset,
-    (viewer, seen): (PlayerId, &GameObservation),
-) -> bool {
+fn owned(state: &GameState, rules: &GameRuleset, viewer: PlayerId) -> bool {
     let artifact = rules.core().grail_artifact();
     let carries = |details: &HeroDetails| {
         (details.worn.iter().flatten())
             .chain(&details.backpack)
             .any(|item| Some(item.artifact) == artifact)
     };
-    let carried = (seen.heroes.iter())
-        .filter_map(|info| info.details.as_deref())
-        .any(carries);
     let adventure = state.adventure();
+    let held = adventure.town_heroes().iter().map(|(_, hero)| hero);
+    let met = state.meeting_ally_of(viewer);
+    let shown = |hero: &&HeroOnMap| {
+        hero.owner == viewer || (met == Some(hero.id) && adventure.is_explored(viewer, hero.pos))
+    };
+    let carried = (adventure.heroes().iter().chain(held))
+        .filter(shown)
+        .filter_map(|hero| state.hero(hero.id))
+        .any(carries);
     let map = adventure.map();
     let part = rules.towns();
     let built = (0..=u16::MAX)
