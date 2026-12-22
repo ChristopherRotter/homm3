@@ -77,6 +77,15 @@ class Image(unittest.TestCase):
         ports = re.findall(r'(?m)^ +- "(\d+:\d+)"', text)
         self.assertEqual(ports, ["80:80", "443:443"])
 
+    def test_the_page_it_refers_to_is_beside_it(self):
+        """build-image.sh puts the server's README.md into the download; its headings are there."""
+        text = re.sub(r"[\s#]+", " ", (IMAGE / "compose.yaml").read_text(encoding="utf-8"))
+        named = re.findall(r'README\.md,? \(?"([^"]+)"', text)
+        self.assertEqual(len(named), text.count("README.md"))
+        page = (ROOT / "crates/h3-server/README.md").read_text(encoding="utf-8")
+        for heading in named:
+            self.assertIn(f"\n## {heading}\n", page)
+
     def test_an_upgrade_changes_the_digest_too(self):
         """Docker takes the digest and ignores the version before it, so both places say so."""
         for file in (IMAGE / "compose.yaml", ROOT / "crates/h3-server/README.md"):
