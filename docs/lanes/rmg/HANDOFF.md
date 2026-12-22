@@ -13,12 +13,11 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   **Increment 4** (decisions 18, 19) stands on `e30/fair` (the balance and the look, `e30/guise` merged), **increment 6**
   (decision 21) has started on `e30/fairest`, `e30/flood` makes the balance's floods cheaper; all from `e30/inc4`, merged after
   increment 3's pull request.
-- **Research branches on GitHub** (no pull requests; the user allowed the four): `e30/borders`,
-  `e30/optimisers` (increment 3's ports, the second holds both), `e30/look`, `e30/balance` (increment 4's
-  measures). Each has its record `docs/epics/E30-log-<name>.md`, folded into the log when its code is merged.
-- **Half-done, on branches of their own** (backups, no pull requests; as of 2026-12-22): `e30/research` (all four
-  joined, tested, with a table of layout, look and balance), `e30/obstacles` and `e30/objects` (the prototypes of
-  increments 5 and 6, finished: `E30-log-obstacles.md`, `E30-log-objects.md` there; both in one lab: `e30/joined`, local).
+- **The E30 branches on GitHub** (backups without pull requests; the user allowed all of `e30/*`, 2026-12-22), each with its
+  record `docs/epics/E30-log-<name>.md`: `borders`, `optimisers`, `look`, `balance`, `research` (increments 3 and 4's
+  research), `obstacles`, `objects`, `joined`, `joined-fill`, `joined-flood` (the prototypes of increments 5 and 6, one lab in
+  the end), `inc4` (the base of what is built now), `fair`, `guise`, `flood`, `fairest`, `seas` (a choice of seas by map size
+  for the user), `close3` (T3d). A branch without new commits of its own is not pushed.
 - **E14** (the original's generator, the same map per seed): **done** (2026-12-03, decision 39;
   `docs/epics/E14-original-map-generator.md`, its archive and log; ADR-0029).
 - **Open pull requests:** none.
