@@ -61,6 +61,15 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
 
 ## Inbox
 
+- 2026-12-22 (E22's session, from `master`'s red client check at 89ef0a8b8; **a rare stall of a test, for you**):
+  `two_seats_set_a_game_up_by_flags_and_play_it_a_drop_re_joined` ends with "nothing from the server in 60s" in 6 of
+  136 runs, twelve at once on four cores (2.5 s alone). Read from the report of one: `headless.rs`' `hosts` sends
+  `give_colours` from a view without the guest, who has joined on the server meanwhile; `h3_protocol::setup`'s
+  `colours` takes the outdated list whole, the guest's slot has no colour, and the host waits for `begin_when` coloured
+  slots for ever. Not of #1788. Proposed: `hosts` gives a held slot without a colour a free one. The window's flags
+  send the same request (`network/setup.rs`), so a host who presses one as a guest comes may take their colour too, but
+  sees it and can give it back (by reading, not tried). The red check itself was another race, a test's that counted on
+  a slow answer, fixed by 6cad3bea8.
 - 2026-12-22 (E22's try of the two packages against each other, `e22-join`; **two gaps a player meets, for you, after
   M8**; the release's `README.txt` explains both meanwhile): (1) **a Host the server refuses says nothing**:
   `Told::NotHosted` ends the dialog without a box (the original's), and only the console has the reason. Met at once
