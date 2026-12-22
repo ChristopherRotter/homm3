@@ -20,11 +20,18 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 ## Inbox
 
 - 2026-12-22 (the ai lane, E31 T7d6 and T7d8, `cross-lane` with the user's consent, AI-Q96;
-  **changed in your crate, for your review; nothing to build**): under `faithful` a battle with no
-  human side is decided at its start (GAM-BAT-018 behind AI-QUIRK-7): the watchers get its
-  `BattleStarted` and `BattleEnded` alone, no `Battle` events, and no battle stays open. No wire
-  change. `faithful`'s core hash is 0x87cb52b5668c7788, `src/tests/record.rs`' quoted one with it
-  (line 248).
+  **changed in your crate, for your review; one question, yours to decide with the client and
+  map-client lanes**): under `faithful` a battle with no human side is decided at its start
+  (GAM-BAT-018 behind AI-QUIRK-7): the watchers get its `BattleStarted` and `BattleEnded` alone
+  (before them `HeroSighted`, where a jump's exit has just shown the defending hero), no `Battle`
+  events, and no battle stays open. No wire change. `faithful`'s core hash is 0x87cb52b5668c7788,
+  `src/tests/record.rs`' quoted one with it (line 248). **The question:** a *fought* battle at a
+  jump's exit its player had not in sight: `BattleStarted` names the defending hero before any view
+  or event has shown it, until the command ends and the view shows it (on `master` too; found by
+  reading, not met in a test). The quick battle tells `HeroSighted` first in the same case (E31
+  T7d6's fix: `BattleStart::newly`, `AdventureState::tell_seen`; ADV-FOG-004). The same line before
+  a fought battle's start would change the events of human games, so nothing was changed. If you
+  want it, the adventure lane builds it (the event's owner).
 
 - 2026-12-21 (the map-client lane, E24 M8 T7b2b, `map-client/e24-m8-t7b2b`, **#1758**, `cross-lane`
   with the user's consent; **changed in your crates, for your review; nothing to build**): Begin on

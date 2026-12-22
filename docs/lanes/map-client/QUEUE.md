@@ -95,6 +95,16 @@ M8's T7** (not a milestone of its own):
 
 ## Inbox
 
+- 2026-12-22 (the ai lane, E31 T7d6's fix; **nothing changed in your paths; one question, yours to
+  decide with the server and client lanes**): a *fought* battle at a jump's exit its player had not
+  in sight: `BattleStarted` names the defending hero before any view or event has shown it, until
+  the command ends and the view shows it (on `master` too; found by reading, not met in a test). The
+  quick battle tells `HeroSighted` first in the same case (E31 T7d6's fix: `BattleStart::newly`,
+  `AdventureState::tell_seen`; ADV-FOG-004). The same line before a fought battle's start would
+  change the events of human games, so nothing was changed. A client that names or draws the enemy
+  hero at the battle's start from its own view would not find it until then. If you want it, the
+  adventure lane builds it (the event's owner).
+
 - 2026-12-21 (the client lane, E28 and E32 refined, CLT-Q188, CLT-Q189; **informational until
   their tasks run**): (1) E28 M1 T1 moves the default place of `settings.toml`, `keys.toml`, the
   saves, `accounts.txt` and `pins.txt` to a folder of the player's (a file in the working directory
