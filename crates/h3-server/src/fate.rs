@@ -88,8 +88,8 @@ impl Restorer {
         match &start.map {
             None => (self.maps.iter().find(|m| m.id == start.offer).cloned())
                 .ok_or_else(|| format!("the server offers no map `{}` now", start.offer)),
-            Some(hash) => {
-                host::stored(&self.hosts, (&start.offer, hash), &self.server.data).map(Arc::new)
+            Some(key) => {
+                host::stored(&self.hosts, (&start.offer, key), &self.server.data).map(Arc::new)
             }
         }
     }

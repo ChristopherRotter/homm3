@@ -16,7 +16,8 @@
 //! - **The chess clocks** of a battle between two players' sides (both sides owned: two heroes,
 //!   or a hero and a player's garrison without one, E16 M5 T19), under a limited turn
 //!   duration (the user, SRV-Q32: Fischer's): each side starts at [`Allowance::base_ms`] and
-//!   gains [`Allowance::increment_ms`] after each of its accepted battle commands; only the side
+//!   gains [`Allowance::increment_ms`] after each of its accepted battle commands (those its seat
+//!   gave: none that the host played for it in a hidden battle, E24 M8 T9, R6-8); only the side
 //!   to act's runs; a side whose clock runs out is the computer's for the rest of the battle (no
 //!   increment revives it). The attacker's turn timer stops meanwhile and resumes after the
 //!   battle with what it had left (SRV-Q32).
@@ -143,10 +144,15 @@ impl Timers {
 
     /// Follows the game after a change (its build, an accepted command): a turn started afresh
     /// for each player whose turn began, the level-up's time afresh (each command the hold
-    /// admits answers a level-up), a duel's clocks for each battle between players opened, closed ones
-    /// dropped, and the increment of the side `commanded` (the side of a battle command, before
-    /// it) unless its clock ran out.
-    pub(super) fn sync(&mut self, state: &GameState, commanded: Option<(BattleKey, BattleSide)>) {
+    /// admits answers a level-up, but a `setting`, which passes it and answers nothing: E24 M8
+    /// T9, R6-3), a duel's clocks for each battle between players opened, closed ones dropped, and
+    /// the increment of the side `commanded` (the side of a battle command, before it) unless its
+    /// clock ran out.
+    pub(super) fn sync(
+        &mut self,
+        state: &GameState,
+        (commanded, setting): (Option<(BattleKey, BattleSide)>, bool),
+    ) {
         let day = state.day();
         for (player, timer) in players().zip(&mut self.turns) {
             if state.is_acting(player) && timer.day != Some(day) {
@@ -157,7 +163,9 @@ impl Timers {
             }
         }
         // After a command the hold admitted, a new level-up's (or none).
-        self.hold = 0;
+        if !setting {
+            self.hold = 0;
+        }
         if self.clock.turn_ms.is_none() {
             return;
         }

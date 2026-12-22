@@ -43,7 +43,7 @@ use super::{
 use crate::card::wall_ms;
 use crate::config::Config;
 use crate::key::{KEY_FILE, ServerKey};
-use crate::whole::host::parse_hash;
+use crate::whole::host::Key;
 use crate::{archive, engine, ladders, logs, parent, players};
 
 /// Copies the data directory of the configuration `config`, that configuration and the scenarios
@@ -165,12 +165,6 @@ impl First {
         let line = bytes.split(|&b| b == b'\n').next()?;
         serde_json::from_slice(line).ok()
     }
-
-    /// The stored map's file it names, below the data directory.
-    fn map(&self) -> Option<String> {
-        let hash = self.map.as_deref().and_then(parse_hash)?;
-        Some(format!("maps/{hash:016x}.h3m"))
-    }
 }
 
 /// `bytes` without what follows their last whole line.
@@ -200,7 +194,7 @@ impl Copy<'_> {
         let entry = Entry {
             path: path.clone(),
             bytes: u64::try_from(bytes.len()).unwrap_or(u64::MAX),
-            sha256: sha256::hex(bytes),
+            sha256: sha256(bytes),
             modified_ms,
             from: None,
         };
@@ -409,13 +403,24 @@ impl Copy<'_> {
             .collect()
     }
 
-    /// Copies the stored map the first line `first` of a journal names, if it names one: whether it
-    /// is in the backup then (a journal that names none lacks nothing).
+    /// Copies the stored map the first line `first` of a journal names, by either of its names
+    /// (`whole::host::Key`), if it names one: whether it is in the backup then (a journal that names
+    /// none lacks nothing). One that names it as no server up to this one does may mean any: every
+    /// stored map is copied, as a start then keeps every one.
     fn map(&mut self, first: &First) -> Result<bool, Error> {
-        match first.map() {
-            Some(map) => Ok(self.has(&map) || self.take(&map, false)?.is_some()),
-            None => Ok(true),
+        let Some(named) = &first.map else {
+            return Ok(true);
+        };
+        if let Some(key) = Key::parse(named) {
+            let map = format!("maps/{}", key.file());
+            return Ok(self.has(&map) || self.take(&map, false)?.is_some());
         }
+        for map in self.list("maps")? {
+            if !self.has(&map) {
+                self.take(&map, false)?;
+            }
+        }
+        Ok(true)
     }
 
     /// The configuration `config` (its file and its text) as `config/<its name>`, and the files it
@@ -530,8 +535,10 @@ mod tests {
     use super::*;
     use crate::journal;
 
-    /// The moments a test's server writes at, in their order: before a copy, after each step of it.
-    const STEPS: [Step; 7] = [
+    /// The moments a test's server writes at, in their order: before a copy, after each step of it
+    /// (a step a journal, of the two that name a map).
+    const STEPS: [Step; 8] = [
+        Step::Map,
         Step::Map,
         Step::Journals,
         Step::Listed,
@@ -543,7 +550,10 @@ mod tests {
 
     const RATED_1: &str = "{\"Rated\":{\"game\":1,\"replay\":\"arena.1-game1-01\",\"accounts\":[\"ann\",\"bob\"],\"outcome\":\"Attacker\",\"forfeit\":false,\"ratings\":[{\"rating\":1662.0,\"deviation\":290.0,\"volatility\":0.06},{\"rating\":1338.0,\"deviation\":290.0,\"volatility\":0.06}]}}\n";
 
-    const MAP: &str = "maps/00000000000000ab.h3m";
+    /// The map of game 5, by its SHA-256, and that of game 4, by its content hash, as a journal of
+    /// format 2 names it.
+    const MAP: &str = "maps/cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd.h3m";
+    const OLD_MAP: &str = "maps/00000000000000ab.h3m";
 
     fn fresh() -> PathBuf {
         let random = crate::game::os_u64().unwrap();
@@ -570,7 +580,7 @@ mod tests {
     }
 
     /// A server's data directory: games 1 (rated) and 2 (of a host's map, closed) are over, 3 (a
-    /// match) and 5 (a whole one, of a host's map) in progress; the next is 6.
+    /// match), 4 and 5 (whole ones, each of a host's map) in progress; the next is 6.
     fn data() -> PathBuf {
         let data = fresh();
         lay(&data, KEY_FILE, &format!("{}\n", "0f".repeat(32)));
@@ -587,15 +597,19 @@ mod tests {
             "games/3.journal",
             "{\"format\":8}\n{\"Started\":{}}\n",
         );
-        lay(&data, MAP, "map five");
+        lay(&data, OLD_MAP, "map four");
         let whole = "{\"format\":2,\"map\":\"0x00000000000000ab\"}\n";
-        lay(&data, "whole/5.journal", whole);
+        lay(&data, "whole/4.journal", whole);
+        lay(&data, MAP, "map five");
+        let whole = format!("{{\"format\":3,\"map\":\"sha256:{}\"}}\n", "cd".repeat(32));
+        lay(&data, "whole/5.journal", &whole);
         lay(&data, NEXT_GAME, "6\n");
         data
     }
 
     /// Copies `data` while `deeds` happen at the moments `when` (0: before the copy; `n`: after its
-    /// `n`th step; beyond: after the copy), not synced: the copy's files by name, below `data/`.
+    /// `n`th step, or the next there is; beyond: after the copy), not synced: the copy's files by
+    /// name, below `data/`.
     fn copied(data: &Path, deeds: &[fn(&Path)], when: &[usize]) -> BTreeMap<String, String> {
         let target = fresh();
         let mut copy = Copy {
@@ -607,25 +621,33 @@ mod tests {
             formats: Formats::default(),
             newer: BTreeMap::new(),
         };
-        let at = |now: usize| {
-            let due = deeds.iter().zip(when).filter(|(_, at)| **at == now);
-            due.for_each(|(deed, _)| deed(data));
+        let mut to_do = deeds.iter().zip(when).peekable();
+        let mut at = |now: usize| {
+            while let Some((deed, _)) = to_do.next_if(|(_, at)| **at <= now) {
+                deed(data);
+            }
         };
         at(0);
-        copy.data(&mut |step| at(1 + STEPS.iter().position(|s| *s == step).unwrap()))
-            .unwrap();
+        let mut now = 0;
+        copy.data(&mut |step| {
+            // A journal gone before its turn has no step.
+            now += 1 + STEPS[now..].iter().position(|s| *s == step).unwrap();
+            at(now);
+        })
+        .unwrap();
         assert!(copy.left.is_empty(), "{:?}", copy.left);
         assert!(copy.newer.is_empty(), "{:?}", copy.newer);
         // What the manifest will name is there, and nothing else.
         let mut files = BTreeMap::new();
         for (path, entry) in &copy.entries {
             let text = fs::read_to_string(target.join(path)).unwrap();
-            assert_eq!(entry.sha256, sha256::hex(text.as_bytes()));
+            assert_eq!(entry.sha256, sha256(text.as_bytes()));
             files.insert(path.strip_prefix("data/").unwrap().to_owned(), text);
         }
         let made = copy.made.made.iter();
         let made = made.filter(|(_, kind)| *kind == super::super::Kind::File);
         assert_eq!(made.count(), files.len());
+        assert!(files.contains_key("whole/4.journal") && files.contains_key(OLD_MAP));
         assert_eq!(copy.made.undo(), Vec::<String>::new());
         fs::remove_dir(&target).unwrap();
         files
@@ -757,6 +779,21 @@ mod tests {
     }
 
     #[test]
+    fn a_replay_whose_map_the_archive_drops_meanwhile_is_copied() {
+        // Another game's map takes the archive past `replay_maps_bytes`: the oldest goes alone,
+        // and its replay stays.
+        let deeds: [fn(&Path); 3] = [
+            |data| lay(data, "replays/closed/custom-game5-05.h3m", "map five"),
+            |data| lay(data, REPLAY_5, "five"),
+            |data| gone(data, "replays/closed/custom-game2-02.h3m"),
+        ];
+        at_every_moment(&deeds, |files, way| {
+            let replay = "replays/closed/custom-game2-02.toml";
+            assert!(files.contains_key(replay), "{way}");
+        });
+    }
+
+    #[test]
     fn an_account_a_line_names_is_copied() {
         let deeds: [fn(&Path); 2] = [
             |data| {
@@ -767,10 +804,11 @@ mod tests {
                 )
             },
             |data| {
+                lay(data, NEXT_GAME, "7\n");
                 add(
                     data,
                     "ladders/arena.log",
-                    "{\"NoShow\":{\"game\":4,\"replay\":\"r\",\"accounts\":[\"ann\",\"carl\"]}}\n",
+                    "{\"NoShow\":{\"game\":6,\"replay\":\"r\",\"accounts\":[\"ann\",\"carl\"]}}\n",
                 )
             },
         ];
@@ -778,6 +816,20 @@ mod tests {
             let line = files["ladders/arena.log"].contains("carl");
             assert!(files[PLAYERS].contains("carl") || !line, "{way}");
         });
+    }
+
+    #[test]
+    fn a_map_named_as_only_a_newer_server_names_one_is_copied_with_all_others() {
+        let data = data();
+        lay(&data, "maps/ee.h3m", "a newer server's");
+        assert!(!copied(&data, &[], &[]).contains_key("maps/ee.h3m"));
+        let void = "{\"format\":9,\"map\":\"blake3:ee\"}\n";
+        lay(&data, "void/2-0b.journal", void);
+        let files = copied(&data, &[], &[]);
+        for map in [MAP, OLD_MAP, "maps/ee.h3m"] {
+            assert!(files.contains_key(map), "{map}");
+        }
+        fs::remove_dir_all(&data).unwrap();
     }
 
     #[test]

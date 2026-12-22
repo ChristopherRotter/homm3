@@ -26,10 +26,13 @@ use super::play::{
     BLOCKERS, DWELLINGS, FAITHFUL, HERO_TEMPLATE, KINDS, LEVEL_1, MONSTER_OBJECTS, SHIPYARD_OBJECT,
     STRICT, Slots, Spot, Step, TELEPORTER_OBJECTS, TOWN_BLOCKED, TOWN_BUILDINGS, TOWN_ENTRANCE,
     TownPlan, WHIRLPOOL_OBJECT, add_town, all_objects, army, at_sea, experience, experienced,
-    lay_out, masks, object_index, object_reach, options, plan, player_of, resolve, service_plan,
-    slots, spell_steps, start_ending_on, start_on, steps, teleporter_at, tile, town_boat_offsets,
+    into_the_fog, lay_out, masks, object_index, object_reach, options, plan, player_of, resolve,
+    service_plan, slots, spell_steps, start_ending_on, start_on, steps, teleporter_at, tile,
+    town_boat_offsets,
 };
-use crate::model::{Body, Buildings, Object, Pos, RawMap, Stack, Text};
+use crate::model::{
+    Body, Buildings, Object, Pos, RawMap, Stack, Text, Tile, TimedEvent, TownEvent,
+};
 
 /// The plans whose towns draw nothing a viewer may see, for the hygiene property (E09 T9b2b;
 /// decision 34; [`hygienic_town`]). It builds its other game with another seed, and the towns'
@@ -2862,7 +2865,22 @@ fn check_told(
         }) if after.adventure.heroes.iter().any(|h| h.id == *hero && h.owner == viewer))
     });
     let captor = captured.iter().any(|&(_, owner)| owner == viewer) || jumper;
-    let revealing = own || after.day != before.day || captor;
+    // (E12 T43, the inbox's seed of 2026-12-07) Or by any reveal it is told of in another's
+    // command (`TilesRevealed`): its own town's Lookout Tower, built by a town event at its turn
+    // start the same day (TWN-SGT-001, TWN-EVT-003), or a visit held after a battle (GAM-DEC-007).
+    // The hero then stands on one of the tiles told, no more of them explored than told.
+    let shown = own || after.day != before.day || captor;
+    let explored: u32 = (before.adventure.explored.iter())
+        .zip(&after.adventure.explored)
+        .map(|(was, is)| (is & !was).count_ones())
+        .sum();
+    prop_assert!(
+        shown || explored <= revealed,
+        "{} tiles explored, {} told",
+        explored,
+        revealed
+    );
+    let revealing = shown || revealed > 0;
     for hero in &after.adventure.heroes {
         if !heroes.iter().any(|&(id, _)| id == hero.id) {
             prop_assert!(
@@ -3858,7 +3876,9 @@ proptest! {
     /// window (`ADV-QUIRK-52`, `ADV-QUIRK-51`), so the comparison ends while one of the viewer's
     /// heroes may cast either; under `strict-fixed` it runs on (exit criterion 8). Since E12 T36b
     /// another player's hero that jumped unseen to another tile in the other game ends it where
-    /// the viewer comes upon it, the walks told the same as far as both go.
+    /// the viewer comes upon it, the walks told the same as far as both go. Since E12 T38 a
+    /// viewer whose seat is no human's ends it by asking for a move into the fog under `faithful`
+    /// (ADV-MOV-015: checked against what lies there, offered by nothing; `docs/06-security.md`).
     #[test]
     fn a_viewer_learns_nothing_it_cannot_see(
         plan in hygienic(),
@@ -3975,6 +3995,10 @@ proptest! {
         for step in &steps {
             let legal = options(&a, rules);
             let (actor, command) = resolve(&a, rules, &legal, step);
+            // E12 T38: the viewer's own move into the fog is answered by what lies there.
+            if actor == Actor::Player(viewer) && into_the_fog(&a, rules, &command) {
+                break;
+            }
             let (mut ea, mut eb) = (Vec::new(), Vec::new());
             // The system's commands play a monster's battle against `player`'s hero (E08
             // T20b3b1): they count as that player's.
@@ -5571,5 +5595,68 @@ fn boat_visits_are_told_as_they_happen() {
                 *view = after;
             }
         }
+    }
+}
+
+/// A town event's Lookout Tower at its owner's turn start, which another player's `EndTurn`
+/// brings on the same day (E12 T43: the latent case `cc aac79f7c…` of 2026-12-07, whose draws have
+/// moved since, built again): red's hero, out of blue's sight, shows to blue by the reveal blue is
+/// told of and by nothing else; the same views with that reveal left out of the told events are
+/// refused.
+// covers: TWN-SGT-001, TWN-EVT-003, ADV-FOG-004
+#[test]
+fn a_town_event_s_lookout_shows_a_hero_by_the_reveal_it_tells() {
+    let mut m = super::towns::town_map(crate::model::Version::Sod);
+    (m.header.size, m.terrain.size) = (36, 36);
+    m.terrain.tiles = vec![Tile::default(); 36 * 36];
+    m.players[1] = m.players[0].clone();
+    // Blue's Tower, its entrance (28, 30), with a day-1 event building its Lookout Tower (bit 20,
+    // a radius of 20); red's hero on (17, 30), eleven tiles from it.
+    let tower = u32::try_from(m.templates.len()).unwrap();
+    m.templates.push(super::towns::town_template(98, 2));
+    let mut town = super::towns::town_body(1);
+    if let Body::Town(body) = &mut town {
+        body.events = vec![TownEvent {
+            event: TimedEvent {
+                players: 0b10,
+                human: true,
+                computer: true,
+                ..TimedEvent::default()
+            },
+            buildings: [0, 0, 1 << 4, 0, 0, 0],
+            ..TownEvent::default()
+        }];
+    }
+    m.objects.push(object(30, 30, tower, town));
+    m.objects
+        .push(object(18, 30, 2, super::towns::hero_body(0, 0)));
+    let blue = PlayerId::new(1);
+    for rules in [&*FAITHFUL, &*STRICT] {
+        // Each player holds a town: no days without one.
+        let setup = crate::import(&m, rules).unwrap();
+        let mut state = GameState::new(rules, &setup, 1).unwrap();
+        let before = observe(&state, rules, Viewer::Player(blue));
+        let mut events = Vec::new();
+        let red = Actor::Player(PlayerId::new(0));
+        apply(&mut state, rules, red, GameCommand::EndTurn, &mut events).unwrap();
+        let after = observe(&state, rules, Viewer::Player(blue));
+        assert_eq!((before.day, before.adventure.heroes.len()), (after.day, 0));
+        assert_eq!(after.adventure.heroes[0].pos, TilePos::new(17, 30, 0));
+        let mut told = told(&events, blue);
+        let check = |told: &[GameEvent]| {
+            check_told(blue, (&before, &after), (told, &mut Vec::new()), false)
+        };
+        check(&told).unwrap();
+        told.retain(|e| {
+            !matches!(
+                e,
+                GameEvent::Adventure(AdventureEvent {
+                    kind: AdventureEventKind::TilesRevealed { .. },
+                    ..
+                })
+            )
+        });
+        let refused = check(&told).unwrap_err().to_string();
+        assert!(refused.contains("tiles explored, 0 told"), "{refused}");
     }
 }

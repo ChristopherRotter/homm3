@@ -42,6 +42,18 @@ task's scope in full, with its "Sounds:"; the exit after T7):
 
 ## Inbox
 
+- 2026-12-22 (the map-client lane, E24 M8 T8a and T9, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane`
+  with the user's consent; **(1) for your review, (2) to fix**): (1) `h3_battle_client`'s
+  `GameSeat::ask_again` is new: Auto Combat's question or offer that the host's game already holds
+  open is given to a seat taken up inside its battle, which answers it as its own; nothing changes
+  for a seat that asked. (2) `h3-smacker/src/build.rs:712` (`video.push(0)`, an empty video) is covered
+  only when a random property test draws one, so the 100 % gate can fail on any branch: it needs a
+  fixed case.
+- 2026-12-22 (the map-client lane, E24 M8 T7b3, `map-client/e24-m8-t7b3`, **#1765**, `cross-lane`
+  with the user's consent; **changed in your crates, for your review; nothing to build**):
+  `h3_battle_client::net::Connection::sent` (the messages written to the socket, an upload's share
+  done) and `h3_view::shell::scenario::Entry::levels` (the map's levels, which the wire's summary
+  tells and no screen shows; `maps.rs` fills it). No look or behaviour changed.
 - 2026-12-21 (E21's refinement; the ground laid by E22 M4 T4, 2026-12-22): E21 M2 needs `open <link>` on the
   command line (allow a browser's key; play a match by account), refusing a server key other than the
   pinned one; the links' form is E21's, your dialogs over it E28 M3. `h3-client open` takes and checks a

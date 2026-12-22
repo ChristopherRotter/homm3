@@ -25,7 +25,7 @@ use h3_game::Actor;
 use h3_kernel::hash::hash_of;
 use h3_protocol::session::game::{GameEntry, GameSession};
 use h3_protocol::upload;
-use h3_sim::adventure::replay::{PlayerChoices, ReplayError, map_content_hash};
+use h3_sim::adventure::replay::{PlayerChoices, ReplayError};
 
 use super::{MapOffer, host};
 use crate::archive;
@@ -80,9 +80,10 @@ pub(super) fn finish(
                 let path = archive::dir(data, listed).join(name);
                 // A host's custom map beside its replay, before it (E24 M8 T2c3a): the replay's
                 // write keeps it.
-                if let Some((hash, _)) = hosted {
+                if let Some((key, _)) = hosted {
                     let beside = path.with_extension("h3m");
-                    (stores.maps.beside(hash, &beside))
+                    let named = (key, offer.map.content_hash);
+                    (stores.maps.beside(named, &beside))
                         .map_err(|e| crate::Error(format!("its map: {e}")))?;
                 }
                 archive::write(&path, &text)
@@ -93,8 +94,8 @@ pub(super) fn finish(
                 Ok(path) => {
                     eprintln!("h3-server: game {game} over, replay {}", path.display());
                     journal.remove();
-                    if let Some((hash, _)) = hosted {
-                        stores.maps.release(hash);
+                    if let Some((key, _)) = hosted {
+                        stores.maps.release(key);
                     }
                     lock(registry).archived(path, listed);
                 }
@@ -104,7 +105,8 @@ pub(super) fn finish(
                 ),
             }
             // The seats' copy (E24 M8 T2c3b): a custom map the server serves.
-            let served = |(hash, bytes): &Hosted| stores.maps.serves(*hash, bytes.len());
+            let hash = offer.map.content_hash;
+            let served = |(_, bytes): &Hosted| stores.maps.serves(hash, bytes.len());
             let map = hosted
                 .filter(served)
                 .map(|(_, bytes)| upload::encode(&bytes));
@@ -142,8 +144,8 @@ fn name(offer: &str, game: u32) -> Result<String, crate::Error> {
     Ok(format!("{offer}-game{game}-{random:016x}.toml"))
 }
 
-/// A host's map as its game verified against it: its content hash and its stored file.
-type Hosted = (u64, Vec<u8>);
+/// A host's map as its game verified against it: its stored file's key and the file.
+type Hosted = (host::Key, Vec<u8>);
 
 /// Whether the ended game `session` verifies (E22 M1 T2, `h3-server check`): [`finish`]'s decision,
 /// with nothing written. Its journal at `path` in the data directory `data`, read once more, with
@@ -165,8 +167,7 @@ pub(super) fn judged(
 /// Verifies the ended game `session` against its journal `read` back from the disk (the module's
 /// text; its engine is this build's identity, `journal::read` takes no other's), a
 /// host's map against its stored file in the data directory `data` (E24 M8 T2c1: missing or
-/// another, the game is void): the replay as the CLI's file, and a host's map's content hash and
-/// file.
+/// another, the game is void): the replay as the CLI's file, and a host's map's key and file.
 fn verify(
     offer: &MapOffer,
     (read, data): (journal::GameRead, &Path),
@@ -182,15 +183,16 @@ fn verify(
             "the ruleset in memory changed since it was compiled",
         )));
     }
-    let hosted = match read.start.map.is_some().then_some(offer.map.content_hash) {
-        Some(hash) => {
-            let kept = fs::read(host::file(data, hash)).ok();
-            let Some(bytes) = kept.filter(|bytes| map_content_hash(bytes) == hash) else {
+    let hosted = match &read.start.map {
+        Some(name) => {
+            let kept = host::Key::parse(name)
+                .and_then(|key| host::kept(data, key).map(|bytes| (key, bytes)));
+            let Some(kept) = kept else {
                 return Err(Unverified::alike(String::from(
                     "its stored map is missing or differs",
                 )));
             };
-            Some((hash, bytes))
+            Some(kept)
         }
         None => None,
     };

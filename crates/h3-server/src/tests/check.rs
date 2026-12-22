@@ -61,7 +61,7 @@ fn tree(dir: &Path) -> BTreeMap<PathBuf, Option<(Vec<u8>, Duration)>> {
 }
 
 /// A check of `config`, which must leave its data directory as it is.
-fn checked(config: &Config) -> Report {
+pub(super) fn checked(config: &Config) -> Report {
     let data = &config.server.data;
     let before = data.exists().then(|| tree(data));
     let report = check::checked(Ok(config.clone()));
@@ -81,7 +81,7 @@ pub(super) fn roomy(config: Config) -> Config {
 }
 
 /// The report's line about game `game`.
-fn line(report: &Report, game: u32) -> &str {
+pub(super) fn line(report: &Report, game: u32) -> &str {
     let start = format!("Game {game}: ");
     let mut lines = report.text.lines().filter(|l| l.starts_with(&start));
     let line = lines.next().unwrap_or_else(|| panic!("{}", report.text));

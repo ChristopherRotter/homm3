@@ -65,6 +65,7 @@ pub mod remote;
 pub mod render;
 pub mod script;
 pub mod sequences;
+pub mod setup;
 pub mod situation;
 mod sounds;
 pub mod split;

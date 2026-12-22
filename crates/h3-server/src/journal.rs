@@ -195,6 +195,20 @@ pub(crate) fn create_dir(dir: &Path) -> io::Result<()> {
     builder.create(dir)
 }
 
+/// [`create_dir`], its entry in its parent synced when it is new (E16 M5 T13: the first whole
+/// game's `whole/`; E24 M8 T9: the first host's map's `maps/`), so that what is written in it
+/// survives a power loss with it.
+pub(crate) fn create_dir_synced(dir: &Path) -> io::Result<()> {
+    #[cfg(unix)]
+    let new = !dir.exists();
+    create_dir(dir)?;
+    #[cfg(unix)]
+    if new {
+        File::open(crate::parent(dir))?.sync_all()?;
+    }
+    Ok(())
+}
+
 /// Opens the log at `path` for appending, or creates it, its directory with it (owner-only, the
 /// directory synced for a new file), and reads it back: its complete lines, a last line a crash cut
 /// short cut from the file. For the player log and the ladders' results logs (E16 M3 T2a, M4 T1).
@@ -341,7 +355,9 @@ fn written(log: &mut Option<Log>, text: &str) -> io::Result<()> {
 
 /// Writes `text` to `path` so that a crash leaves the whole file or the one before (E16 M2 T5e: the
 /// reviewer's finding): to a `.part` file beside it, synced, then renamed and its directory synced.
-/// For the archive's replays and `next-game` (E16 M4 T3b).
+/// For the archive's replays and `next-game` (E16 M4 T3b). A failure removes the `.part` file (E24 M8
+/// T9: a full disk's stays full otherwise); a crash's goes at the next start (`archive::read`,
+/// `whole::host::Store::sweep`).
 pub(crate) fn replace(path: &Path, text: &str) -> io::Result<()> {
     replace_bytes(path, text.as_bytes())
 }
@@ -352,10 +368,13 @@ pub(crate) fn replace_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
     fs::create_dir_all(dir)?;
     let mut part = path.as_os_str().to_owned();
     part.push(".part");
-    let mut file = File::create(&part)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
-    fs::rename(&part, path)?;
+    let written = File::create(&part)
+        .and_then(|mut file| file.write_all(bytes).and_then(|()| file.sync_all()))
+        .and_then(|()| fs::rename(&part, path));
+    if written.is_err() {
+        let _ = fs::remove_file(&part);
+    }
+    written?;
     #[cfg(unix)]
     File::open(dir)?.sync_all()?;
     Ok(())
@@ -385,9 +404,7 @@ impl Writer {
     /// parent too (E16 M5 T13: the reviewer's finding, the first whole game's `whole/`). An
     /// existing file is never overwritten.
     fn create_in(dir: &Path, game: u32, start: &impl Serialize) -> io::Result<Self> {
-        #[cfg(unix)]
-        let new_dir = !dir.exists();
-        create_dir(dir)?;
+        create_dir_synced(dir)?;
         let path = dir.join(format!("{game}.journal"));
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
@@ -399,12 +416,7 @@ impl Writer {
         file.write_all(line.as_bytes())?;
         file.sync_all()?;
         #[cfg(unix)]
-        {
-            File::open(dir)?.sync_all()?;
-            if new_dir {
-                File::open(crate::parent(dir))?.sync_all()?;
-            }
-        }
+        File::open(dir)?.sync_all()?;
         Ok(Self { file, path })
     }
 
@@ -578,6 +590,18 @@ mod tests {
             tokens: [Some(String::from("0123")), None],
             replay: format!("[replay]\nformat = 1\nengine = \"{ENGINE}\"\n"),
         }
+    }
+
+    #[test]
+    fn a_replacement_that_fails_leaves_no_part_and_what_was_there() {
+        // E24 M8 T9: a directory in the file's place takes no rename.
+        let dir = data();
+        let path = dir.join("map.h3m");
+        fs::create_dir_all(&path).unwrap();
+        assert!(replace_bytes(&path, b"map").is_err());
+        assert!(path.is_dir());
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     fn data() -> PathBuf {

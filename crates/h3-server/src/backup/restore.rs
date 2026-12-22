@@ -118,7 +118,7 @@ fn checked(backup: &Path, entry: &Entry) -> Result<Vec<u8>, Error> {
     let found = read_own(backup, &entry.path)?
         .ok_or_else(|| failed(&path(), &"missing: the backup is not whole"))?;
     let len = u64::try_from(found.bytes.len()).ok();
-    if len != Some(entry.bytes) || sha256::hex(&found.bytes) != entry.sha256 {
+    if len != Some(entry.bytes) || sha256(&found.bytes) != entry.sha256 {
         return Err(failed(
             &path(),
             &"not as the manifest says: the backup is damaged",

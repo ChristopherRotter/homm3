@@ -215,6 +215,7 @@ fn entry_or_why(
                 name: broken.name.clone(),
                 description: broken.description.clone(),
                 size: 0,
+                levels: 1,
                 difficulty: 0,
                 victory: None,
                 standard: false,

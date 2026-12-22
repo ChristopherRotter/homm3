@@ -80,7 +80,7 @@ Defaults (an agent's, open to change):
 12. **`packaging/`** at the root holds the units, the container file, the examples and the scripts;
     the server lane's, but for `packaging/client/`.
 
-## What is known (2026-12-22, protocol v151)
+## What is known (2026-12-22, protocol v152)
 
 **There is** (each with its docs; the older parts were read in the code at the refinement):
 
@@ -91,7 +91,7 @@ Defaults (an agent's, open to change):
   the configuration names; the shipped maps' hashes are compiled in. All of `packs/` is about 1.7 MB.
   No original file is needed, unless a `[[map]]` names one.
 - **The data directory**: `server.key`, `players.log`, `ladders/<id>.log`, `games/` and `whole/`
-  (journals), `maps/` (hosts' maps), `replays/`, `void/`, `lists/`, `next-game`, `lock`. Each journal and
+  (journals), `maps/` (hosts' maps, by their SHA-256), `replays/`, `void/`, `lists/`, `next-game`, `lock`. Each journal and
   log line is synced before it counts, so a kill loses nothing accepted. All of it is secret, the key
   as well as the open games' seeds and seat tokens.
 - **Signals**: SIGTERM stops at once, SIGINT drains (battles, not whole games) and a second one stops;
@@ -195,7 +195,7 @@ After each release a data directory of its own becomes the next fixture (`docs/0
    outside the packs in it, the packs not.
 2. `restore` into an empty directory only; one cut short leaves a directory no build starts on.
 3. Back to an older version only by the backup: the logs' format line stops an older build.
-4. The manifest's SHA-256: our own 70 lines, or `sha2`.
+4. The manifest's SHA-256 is `sha2`'s, a direct dependency since `master`'s E24 M8 T9: settled there.
 5. Windows: `backup` and `restore` compiled, linted, never run there; a backup has the rights of the folder it
    is put in.
 

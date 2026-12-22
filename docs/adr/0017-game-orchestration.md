@@ -2240,7 +2240,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     original's order at 0x4AE45A); the join's and the let-go's records are the adventure's own.
     **E12's increment 4** (GAM-BAT-001; `ADV-QUIRK-92`; design note `E12-design.md` §63; E12 T41):
     with AI-QUIRK-1's flag on, a side whose `human` flag is false gets the loose formation, whatever
-    its hero's.
+    its hero's or, for a town's garrison without a hero, its town's.
 12. **A hero's route past today's reach** (F4, MCL-Q88; the user at F4's checkpoint, 2026-12-05;
     ADV-MOV-012). `h3_adventure::AdventureState::route` answers a hero's path to a tile: the
     original's mouse search (`pathfinder_run` 0x56B440 in mode 0, run by the computer's port,

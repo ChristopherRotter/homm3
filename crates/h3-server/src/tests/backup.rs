@@ -8,6 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::host_map_kept::{goal_bytes, hosted, played, replay_of};
+use super::host_map_store::as_format_2;
 use super::ladders::{rating, seated_as};
 use super::whole::{game_joined, map_listed_as};
 use super::whole_end::golden;
@@ -257,12 +258,24 @@ async fn a_hosts_map_is_backed_up_with_the_game_and_with_the_replay_that_name_it
     fs::rename(&data, dir.join("before")).unwrap();
     let told = restore(&path, &from).unwrap();
     assert!(told.last().unwrap().contains("kept 1, void 0"), "{told:?}");
-    let stored = host::file(&data, h3_sim::adventure::replay::map_content_hash(&bytes));
+    let stored = host::file(&data, host::Key::of(&bytes));
     let again = start(&Config::load(&path).unwrap()).await.unwrap();
     map_listed_as(&again, open, Some(Phase::Running)).await;
     assert_eq!(fs::read(stored).unwrap(), bytes);
     let replay = replay_of(&data, over).expect("its replay");
     assert_eq!(fs::read(replay.with_extension("h3m")).unwrap(), bytes);
+    again.shutdown().await;
+    // So is a map a server before E24 M8 T9 stored, under its old name.
+    let journal = crate::journal::whole::dir(&data).join(format!("{open}.journal"));
+    let old = as_format_2(&data, &journal, &bytes);
+    let from = dir.join("backup of format 2");
+    backup(&path, &from).unwrap();
+    fs::rename(&data, dir.join("before again")).unwrap();
+    let told = restore(&path, &from).unwrap();
+    assert!(told.last().unwrap().contains("kept 1, void 0"), "{told:?}");
+    let again = start(&Config::load(&path).unwrap()).await.unwrap();
+    map_listed_as(&again, open, Some(Phase::Running)).await;
+    assert_eq!(fs::read(old).unwrap(), bytes);
     again.shutdown().await;
     fs::remove_dir_all(&dir).unwrap();
 }

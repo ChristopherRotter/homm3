@@ -50,6 +50,7 @@ use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest as _, Sha256};
 
 use crate::journal::JOURNAL_FORMAT_VERSION;
 use crate::journal::whole::GAME_JOURNAL_FORMAT_VERSION;
@@ -58,7 +59,6 @@ use crate::players::PLAYER_LOG_FORMAT_VERSION;
 use crate::{Error, key, parent, shown};
 
 mod restore;
-mod sha256;
 mod take;
 
 pub use restore::restore;
@@ -246,6 +246,13 @@ fn real(path: &Path) -> Result<PathBuf, Error> {
         return Ok(real);
     }
     Err(failed(path, &"no such place"))
+}
+
+/// The SHA-256 of `bytes` as `sha256sum` prints it, so that an operator can check a file by hand. It
+/// finds a damaged copy; it is no proof against someone who can change the manifest too.
+fn sha256(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    digest.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// A file's bytes and its last write, in milliseconds since the Unix epoch.
@@ -556,13 +563,75 @@ mod tests {
         assert_eq!(made.undo(), Vec::<String>::new());
     }
 
+    /// FIPS 180-4's examples, the empty message, and each length around the padding's edges
+    /// (`python3 -c 'import hashlib; …'` over `b"a" * n`), as `sha256sum` prints them.
+    #[test]
+    fn the_digests_are_sha256s() {
+        let long = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
+        for (message, digest) in [
+            (
+                String::new(),
+                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            ),
+            (
+                String::from("abc"),
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            ),
+            (
+                String::from(long),
+                "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+            ),
+            (
+                "a".repeat(55),
+                "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318",
+            ),
+            (
+                "a".repeat(56),
+                "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a",
+            ),
+            (
+                "a".repeat(63),
+                "7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34",
+            ),
+            (
+                "a".repeat(64),
+                "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb",
+            ),
+            (
+                "a".repeat(65),
+                "635361c48bb9eab14198e76ea8ab7f1a41685d6ad62aa9146d301d4f17eb0ae0",
+            ),
+            (
+                "a".repeat(119),
+                "31eba51c313a5c08226adf18d4a359cfdfd8d2e816b13f4af952f7ea6584dcfb",
+            ),
+            (
+                "a".repeat(120),
+                "2f3d335432c70b580af0e8e1b3674a7c020d683aa5f73aaaedfdc55af904c21c",
+            ),
+            (
+                "a".repeat(1000),
+                "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3",
+            ),
+        ] {
+            assert_eq!(
+                sha256(message.as_bytes()),
+                digest,
+                "{} bytes",
+                message.len()
+            );
+        }
+    }
+
     #[test]
     fn only_the_servers_own_files_are_known() {
         for (dir, name) in [
             ("", "server.key"),
             ("games", "3.journal"),
             ("ladders", "arena.log"),
+            // By a map's content hash, and by its SHA-256.
             ("maps", "0123456789abcdef.h3m"),
+            ("maps", &format!("{}.h3m", "0123456789abcdef".repeat(4))),
             ("replays", "duel-game3-ff.toml"),
             ("replays/closed", "duel-game3-ff.h3m"),
             ("void", "3-ff.journal"),

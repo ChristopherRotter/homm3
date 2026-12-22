@@ -1284,11 +1284,12 @@ left open whether objects are a closed enum or data-driven primitives. No logic 
    - **E12's increment 4, a computer's moves** (ADV-MOV-015, -016; design note `E12-design.md` §55
      to §57; E12 T38, T39):
      - **Into the fog** (`ADV-QUIRK-89`). With `quirk.adventure.computer_moves_into_the_fog` on
-       (`faithful`), `MoveHero` of a hero whose owner's seat is no human's (`Seat::human`) is
-       checked as if every tile were explored (`Fog::Revealed`), the end of a walk and of a flight
-       included. The reachable tiles, the route and the listing keep the explored rule for every
-       player: such a move is taken when asked for, never offered. Off, and for a human's seat,
-       moves stay as above.
+       (`faithful`), `MoveHero` of a hero whose owner's seat is no human's (`Seat::human`), refused
+       by the rule above, is checked again as if every tile were explored (`Side::revealed`), the
+       end of a walk and of a flight included; refused there too, the first reason is given. The
+       reachable tiles, the route and the listing keep the explored rule for every player: such a
+       move is taken when asked for, never offered, and a move they offer stays as offered. Off,
+       and for a human's seat, moves stay as above.
      - **A flight's stop** (`AdventureCommand::FlyTo`, ADR-0017 points 1 and 13): a flying hero ends
        on a stop with nothing visited and, under `ADV-QUIRK-72`, with no guard's attack while points
        are left; with none left the guard attacks. Any player's.

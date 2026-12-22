@@ -494,10 +494,15 @@ versions.
 
 ### The data directory and the server's key
 
-The data directory holds the games' journals, the finished games' replays, the player log, each
-ladder's results log (`ladders/<id>.log`: its seasons and the ratings after each rated game), the
-server's key and a lock that keeps one server (or one command that writes) on it at a time. Keep it
-readable by the server's user only.
+The data directory holds the games' journals, the maps players brought for them (`maps/`, each named
+by its SHA-256, gone with the last journal that names it), the finished games' replays (such a map
+beside each of its games', the newest `replay_maps_bytes` of them), the player log, each ladder's
+results log (`ladders/<id>.log`: its seasons and the ratings after each rated game), the server's key
+and a lock that keeps one server (or one command that writes) on it at a time. Keep it readable by
+the server's user only.
+
+`void/` holds the journals of the games that could not go on. Nothing bounds or clears it: it is
+yours to look at and to delete, and a map only a deleted one named goes at the next start.
 
 `server.key`, written at the first start, is the server's identity: every welcome carries the public
 key and a signature by it, and clients pin the key on first contact, as SSH does. Whoever holds it
@@ -597,7 +602,7 @@ cargo run --release -p h3-map-client -- connect wss://h3.example.org \
 `h3-server --version` prints one line, and the start's log line names the same:
 
 ```text
-h3-server 0.1.0 (commit <40 hex digits>, protocol 151, battle journal 8, game journal 2)
+h3-server 0.1.0 (commit <40 hex digits>, protocol 152, battle journal 8, game journal 3)
 ```
 
 Name the line in a report of a bug. The commit is the source the program was built from, `-dirty`

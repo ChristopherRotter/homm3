@@ -19,6 +19,33 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 ## Inbox
 
 - 2026-12-22 (E22 M1 T6, what a host misses; the README says each is missing; **none is needed for a release**, the first two are the user's to want): (1) commands to list, rename, ban and delete an account (a rename or a ban is a new line in `players.log`, whose format then rises); (2) an invitation or an approval of new accounts: `anonymous = false` still lets anyone register; (3) metrics, and connections and logins in the log: an operator cannot see who fills the limits (what may be logged: `docs/06-security.md`); (4) `Type=notify` in the unit, `READY=1` once it listens, so that `systemctl start` fails visibly on a refused configuration and the page's `sleep 3` goes (one message to a Unix socket, for which the unit's `RestrictAddressFamilies` must gain `AF_UNIX`).
+- 2026-12-22 (the map-client lane, E24 M8 T8a, `map-client/e24-m8-t8a2`, **#1770**, `cross-lane` with the
+  user's consent; **changed in your crate, for your review; nothing to build**):
+  `h3-protocol`'s `GameSession::tell` tells the last `Snapshot` of a battle that starts and ends in the
+  same events (a siege's towers on a lone weak stack), which was withheld whenever the events held a
+  start; now only where another battle started after it. Its owner and the spectators get one message
+  more there; no message is new, so `PROTOCOL_VERSION` stays 152 (design-m8 §8.50; yours to judge).
+- 2026-12-22 (the map-client lane, E24 M8 T7b3 and T9, `map-client/e24-m8-t7b3`, **#1765**, `cross-lane`
+  with the user's consent; **changed in your crates, for your review**): M8's review's fixes on the
+  server (design-m8 §8.51) and the client's setup link (§8.45). `docs/06-security.md`'s and
+  ADR-0018's lines in #1764.
+  - **Protocol v152:** a slot's own record and the computers' by colour, `SetupColours` (all eight in
+    one request, for `SetupColour`), `SetupLook`, `SetupHeroes` out of the state, the list's `last`,
+    `MapGameInfo::setup`, `Refusal::TooManyLines`; a request that changes nothing is answered to its
+    sender alone. In play: `Timers::sync` (a level-up's time), no `GameTurn` after a run-out
+    battle, a hidden battle's chess clocks, two grounds on one anchor.
+  - **The whole journal's format 3:** a host's map stored and named by its SHA-256 (`whole::host::Key`;
+    `sha2` a direct dependency); format 2 still reads; a restore checks the start's state hash
+    first. An older server reads no journal of format 3.
+  - **New `[limits]`:** `host_map_piece_ms` (10 s), `replay_maps_bytes` (1 GiB), `lobby_listing_ms` (an
+    hour), `lines_per_second` (3); `host_map_bytes` is 4 MiB by default (was 16), and a
+    `host_map_upload_rate` that only just fitted `host_map_upload_ms` is refused at the start.
+  - `crates/h3-server/shipped-summaries.txt` with `shipped::summary_hash`: `original_data` checks it
+    (`--print-summaries` prints it anew after a change of `MapSummary`).
+  - **Yours:** `<data>/void/` has no bound and a client can push replays out of the archive by their count.
+    **To weigh:** a host's list goes under the message rates (the 159 shipped maps are 69 messages:
+    about seven seconds until a guest has it whole); its pieces outside them, as an upload's are,
+    would show it at once.
 - 2026-12-22 (the adventure lane, E12 T37, `shared/e12-t37`, `cross-lane` with the user's
   consent (E12 decision 89); **changed in your crate, for your review; nothing to do**): two
   fix-optional quirk flags for the original computer's own map rules,

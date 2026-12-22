@@ -1024,13 +1024,13 @@ fn the_mouse_over_follows_the_view_s_changes() {
     assert_eq!(h.base(at(5, 4)).unwrap().object, None);
     // Blue's garrison on (3, 4) flagged by colour 5: its tile's owner, its own.
     assert_eq!(h.base(at(3, 4)).unwrap().owner, Some(1));
-    h.own(2, 5);
+    h.own(2, Some(5));
     assert_eq!(h.base(at(3, 4)).unwrap().owner, Some(5));
     assert_eq!(h.owners[2], Some(5));
     // An object the cursor finds no owner of by its tile (E24 M5 T8, F3, R3-3: a mine's; here the
     // chest on (6, 4)): its owner the object's.
     assert_eq!((h.owner(2), h.owner(3), h.owner(99)), (Some(5), None, None));
-    h.own(4, 3);
+    h.own(4, Some(3));
     assert_eq!(
         (h.owner(4), h.base(at(6, 4)).unwrap().owner),
         (Some(3), None)
@@ -1046,6 +1046,67 @@ fn the_mouse_over_follows_the_view_s_changes() {
         (h.hero_at(pos(4, 4)), h.hero_at(pos(4, 3))),
         (Some(16), None)
     );
+}
+
+#[test]
+fn an_object_come_onto_the_map_is_its_tile_s_and_the_boats_follow() {
+    // E24 M8 T9 (R3-7): a monster added in play its tile's entrance, over what lies there; a Hole
+    // only where nothing lies; each found by a visit laid out before it came (`Hover::laid`), and
+    // no more once taken. R3-6: the empty boats and a hero's own as the timeline has them.
+    use crate::live::{Boat, Facing, LiveBoat};
+    use crate::timeline::{Added, Boats};
+    let (_, _, hover) = fixture(false);
+    let mut h = (*hover).clone();
+    let added = |object, x, y, class| Added {
+        object,
+        at: pos(x, y),
+        class,
+        subclass: 7,
+    };
+    let (monster, over, hole) = (
+        added(20, 4, 5, 54),
+        added(21, 4, 4, 124),
+        added(22, 6, 4, 124),
+    );
+    h.expect(&[monster, over, hole]);
+    let tile = |h: &Hover, x, y| h.laid(at(x, y)).map(|t| (t.object, t.class, t.entrance));
+    assert_eq!(tile(&h, 4, 5), Some((Some(20), 54, true)));
+    assert_eq!(h.base(at(4, 5)).unwrap().object, None);
+    assert_eq!(tile(&h, 4, 4), Some((Some(21), 124, false)));
+    // Nothing on the chest's tile but the chest; off the map nothing.
+    assert_eq!(tile(&h, 6, 4).unwrap().0, Some(4));
+    assert_eq!(tile(&h, 99, 0), None);
+    for a in [monster, monster, over, hole, added(23, 99, 99, 54)] {
+        h.come(&a);
+    }
+    assert_eq!(h.base(at(4, 5)).unwrap().object, Some(20));
+    assert_eq!(h.base(at(6, 4)).unwrap().object, Some(4));
+    // A grown one's are this one's too.
+    let mut kept = (*hover).clone();
+    kept.graft(&h);
+    assert_eq!(kept.expected, h.expected);
+    h.take(&[20]);
+    assert_eq!(h.base(at(4, 5)).unwrap().object, None);
+    assert_eq!(tile(&h, 4, 5).unwrap().0, None);
+    // The tiles hidden again.
+    h.explore(&[pos(0, 6)]);
+    h.hide(&[pos(0, 6)]);
+    assert!(!h.explored(at(0, 6)));
+    let mut boats = Boats {
+        empty: vec![LiveBoat {
+            at: pos(5, 5),
+            kind: 0,
+            facing: Facing::Right,
+        }],
+        sailed: vec![None; 3],
+    };
+    assert!(!h.moored(&boats));
+    h.moor(&boats);
+    assert!(h.moored(&boats));
+    boats.sailed[1] = Some(Boat { kind: 0, colour: 0 });
+    assert!(!h.moored(&boats));
+    h.moor(&boats);
+    assert!(h.heroes[1].boat && h.boats == [pos(5, 5)]);
 }
 
 #[test]

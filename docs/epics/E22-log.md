@@ -506,7 +506,8 @@ Commits 28da4c2, f753f6a, d156254, a76bbfd, 1135c5d, 9d62646.
   user of its own (uid 65532) that can write to neither parent directory. In the container: M3 T2.
 - **Decided** (*provisional*): the commands, the layout, the manifest, the messages; the manifest's
   SHA-256 is 70 lines of our own with FIPS vectors (`backup/sha256.rs`), since "another crypto crate" is
-  the user's to accept (SRV-Q46).
+  the user's to accept (SRV-Q46). *Since the merge of `master`'s E24 M8 T9 it is `sha2`'s, the vectors kept
+  as a test.*
 - **Not run**: Windows (compiled and linted, tests included): there the files get the folder's rights, and
   a link put in place between the look and the opening is not noticed (`std` names no file id). No test
   kills a `backup` or `restore` in the middle: the cut-short data directory is laid out by the test, a

@@ -343,7 +343,10 @@ impl Registry {
     /// Reads the archive back from the data directory (E16 M2 T5d; at start, before the restore,
     /// which may finish a game).
     pub(crate) fn load_archive(&mut self) {
-        self.archive = Archive::load(&self.server.data, self.limits.replays_kept);
+        self.archive = Archive::load(
+            &self.server.data,
+            (self.limits.replays_kept, self.limits.replay_maps_bytes),
+        );
     }
 
     /// The replay just written to `path` joins the archive, listed or not (E16 M2 T5d).
@@ -846,8 +849,8 @@ pub(crate) fn create_map(
 /// Creates a whole game of the host's map `map` (E24 M8 T2c1; accepted by [`accept_host_map`])
 /// for a client at `origin`, whose creator takes `player`'s seat and names the players the
 /// server's computer plays (`computers`, E24 M8 T4b), as [`create_map`] an offer's:
-/// its thread stores the map before it creates its journal, which names the map by its content
-/// hash. The game's id and inbox, or why not. A connection's upload calls it once its map is
+/// its thread stores the map before it creates its journal, which names the map by its stored
+/// file's digest. The game's id and inbox, or why not. A connection's upload calls it once its map is
 /// accepted (E24 M8 T2c2a).
 pub(crate) fn create_host_map(
     shared: &Shared,
@@ -905,7 +908,8 @@ pub(crate) fn create_host_map(
 /// named `player`, and binds the opener to it (E24 M8 T7b1; design-m8 §8.42): the game's id and
 /// inbox, or why not (the lobby's: `Draining`, `NoSuchRules`, `TooManyGames`). As [`create_map`]:
 /// the opener's join is the setup's first message, on the setup's own thread (`crate::setup`),
-/// which holds no file; its first difficulty the rules', its bounds the server's `[limits]`.
+/// which holds no file; its first difficulty and duration the rules' (T9, R7-10), its bounds the
+/// server's `[limits]`.
 pub(crate) fn open_setup(
     shared: &Shared,
     origin: IpAddr,
@@ -919,7 +923,9 @@ pub(crate) fn open_setup(
         list_entries: limits.setup_list_entries,
         durations: limits.setup_durations,
     };
-    let setup = Setup::new((game, name, rules.to_owned()), difficulty, bounds);
+    let duration = config::turn_record(registry.lobby.turn_ms(rules));
+    let named = (game, name, rules.to_owned());
+    let setup = Setup::new(named, (difficulty, duration), bounds);
     let hosted = crate::setup::Prepared::new(game, setup, limits.setup_ms);
     let (to_game, inbox) = mpsc::channel(GAME_INBOX);
     let join = ClientMessage::JoinSetup { game, player };
@@ -970,8 +976,8 @@ pub(crate) fn begin_setup(
         Refusal::MapCannotStart
     })?;
     let begun = (&map.offer.info, computers);
-    lock(shared).lobby.begin_setup(game, begun)?;
-    Ok(prepared.of_host(map).computers(computers))
+    let begun = lock(shared).lobby.begin_setup(game, begun)?;
+    Ok(prepared.of_host(map).computers(computers).of_setup(begun))
 }
 
 /// Binds a connection that joins the game in setup `game` (E24 M8 T7b1; its opening's message the
@@ -1176,17 +1182,17 @@ pub(crate) async fn restore(shared: &Shared) -> Result<(), Error> {
     Ok(())
 }
 
-/// Accepts the map file `bytes` a host provides under its `[[host_rules]]` `named` (E24 M8 T2c1;
-/// `host::accept`), the server's bounds and data directory taken under the lock, the map read
-/// outside it; or why not. Nothing is stored: the game created from it stores it
-/// ([`create_host_map`]).
+/// Accepts the map file `bytes` a host provides under its `[[host_rules]]` `named`, its players
+/// `computers` the server's computer's (E24 M8 T2c1; `host::accept`), the server's bounds and data
+/// directory taken under the lock, the map read outside it; or why not. Nothing is stored: the
+/// game created from it stores it ([`create_host_map`], with the same computers).
 pub(crate) fn accept_host_map(
     shared: &Shared,
-    named: &str,
+    (named, computers): (&str, &[u8]),
     bytes: Vec<u8>,
 ) -> Result<HostMap, host::Refused> {
     let (hosts, limits, data) = accepting(shared);
-    host::accept(&hosts, named, bytes, (&limits, &data))
+    host::accept(&hosts, named, (bytes, computers), (&limits, &data))
 }
 
 /// Accepts the map file `bytes` of a game in setup's host with the setup's `choices` (E24 M8

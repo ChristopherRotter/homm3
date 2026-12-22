@@ -214,6 +214,8 @@ pub struct Shown {
     /// Where the mouse stood over the battle's frame at its end (E24 M4 T6, R5-5: the map's
     /// mouse then; none outside the window).
     pub pointer: Option<(i32, i32)>,
+    /// The host left it open ([`Served::left`]).
+    pub left: bool,
 }
 
 /// What the window's run asks of a hosted battle.
@@ -302,13 +304,18 @@ pub fn host(
 
 /// What a host pass of the viewer's battle gave (E24 M8 T6b2): the engine's refusals of the
 /// seat's commands, and the lines the host writes into the battle's log (its side's chess clock's
-/// warnings and run-out).
+/// warnings and run-out; since E24 M8 T8a its connection lost and back).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Served {
     /// The engine's refusals, worded.
     pub refused: Vec<String>,
     /// The lines for the battle's log.
     pub said: Vec<String>,
+    /// The lines for the report (E24 M8 T8a: what happened to the connection).
+    pub notes: Vec<String>,
+    /// The battle left as it stands (E24 M8 T8a: the seat's messages told anew, the seat in hand of
+    /// no battle of theirs).
+    pub left: bool,
 }
 
 /// Runs the viewer's battle in play (E24 M5 T6a, design §5.33) in `win` from the session's `seat`
@@ -365,19 +372,13 @@ pub fn host_game(
     let mut hosted = prepared
         .start(setup, &|| win.ticks_ns(), lines)
         .map_err(|not| format!("the battle does not start: {}", not.error))?;
-    let mut refused = Vec::new();
-    let mut served = |now: u64| -> Result<Vec<String>, String> {
+    let mut served = |now: u64| -> Result<Served, String> {
         let Some(seat) = ground.game_seat() else {
-            return Ok(Vec::new());
+            return Ok(Served::default());
         };
-        let served = serve(&mut seat.borrow_mut(), now)?;
-        refused.extend(
-            (served.refused.into_iter()).map(|w| format!("battle: the engine refused {w}")),
-        );
-        Ok(served.said)
+        serve(&mut seat.borrow_mut(), now)
     };
     let shown = pass(win, &mut hosted, run, lines, (Some(&mut served), sample));
-    lines.append(&mut refused);
     let sound = hosted.take_sound();
     lines.extend(hosted.take_unsaved());
     let mut shown = shown?;
@@ -387,8 +388,8 @@ pub fn host_game(
     Ok((sound, shown))
 }
 
-/// A live battle's host pass at the host's time in ms ([`pass`]): the lines for the battle's log.
-type HostPass<'a> = dyn FnMut(u64) -> Result<Vec<String>, String> + 'a;
+/// A live battle's host pass at the host's time in ms ([`pass`]).
+type HostPass<'a> = dyn FnMut(u64) -> Result<Served, String> + 'a;
 
 /// The host's passes (E17 design §13.2's order, `h3-view window`'s loop) until the battle's
 /// screen closes, the window quits or an unattended run ends; since E24 M5 T6a a live battle's
@@ -438,7 +439,16 @@ fn pass(
         let mut timeout = hosted.timeout(now);
         let mut said = Vec::new();
         if let Some(serve) = serve.as_mut() {
-            said = serve(now / 1_000_000)?;
+            let served = serve(now / 1_000_000)?;
+            let at = since(now);
+            let refused = served.refused.into_iter();
+            lines.extend(refused.map(|why| format!("battle: the engine refused {why}")));
+            lines.extend((served.notes.into_iter()).map(|l| format!("battle: {at} ms in, {l}")));
+            if served.left {
+                shown.left = true;
+                return Ok(shown);
+            }
+            said = served.said;
             timeout = timeout.min(SERVE_MS);
         }
         let mut redraw = false;

@@ -5,7 +5,7 @@ use h3_ui::text::pack::Pack;
 
 fn texts() -> Catalogue {
     let json = concat!(
-        r#"{ "map": { "clock": { "system": "<S>:", "seconds_one": "1 second.", "#,
+        r#"{ "map": { "link": { "lost": "Lost.", "back": "Back." }, "clock": { "system": "<S>:", "seconds_one": "1 second.", "#,
         r#""seconds_other": "{{count}} seconds.", "minute": "1 minute.", "#,
         r#""minutes": "{{minutes}} minutes.", "expired": "Out.", "battle-expired": "Gone." }, "#,
         r#""chat": { "line": "{{name}}: {{text}}", "to": "{{name}}: ({{word}}:{{to}}) {{text}}", "#,
@@ -243,6 +243,8 @@ fn a_chat_line_shows_its_sender_and_a_whisper_its_word() {
     assert_eq!(said(Said::Pinging(None)), "<S>:pinging everyone...");
     assert_eq!(said(Said::Pinging(Some(0))), "<S>:pinging Red...");
     assert_eq!(said(Said::Ping(37)), "<S>:ping=37ms");
+    assert_eq!(said(Said::Link(Linked::Lost)), "<S>:Lost.");
+    assert_eq!(said(Said::Link(Linked::Back)), "<S>:Back.");
     assert_eq!(said(Said::Warning(Warning::Minute)), "<S>:1 minute.");
     assert!(player("x").clone() != Said::Turn(0) && !player("x").system());
     assert!(Said::Ping(1).system());
