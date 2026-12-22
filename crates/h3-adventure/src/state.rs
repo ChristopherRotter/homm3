@@ -38,7 +38,7 @@ use crate::ruleset::{
 };
 use crate::setup::{
     AdventureSetup, ArmyError, Bans, EventSetup, Guards, HeroSetup, Holds, MapSetup, MonsterSetup,
-    ObjectSetup, Pos, PrisonerSetup, Scenery, Seat, SetupError, StandError, TileMask,
+    ObjectSetup, Pos, PrisonerSetup, Scenery, Seat, SetupError, StandError, TileMask, TileSetup,
 };
 use crate::town::{Merchants, TavernVisit, TownHeroes, TownReveal};
 
@@ -154,6 +154,7 @@ mod monsters;
 mod obelisks;
 mod occupancy;
 mod passage;
+mod patrols;
 mod piles;
 mod pool;
 mod portal;
@@ -192,14 +193,14 @@ pub use markets::{
 pub use monsters::{GlanceAnswer, MonsterGlance};
 pub(crate) use monsters::{Room, join_at, room};
 pub(crate) use occupancy::{Added, Occupancy};
-pub(crate) use passage::{Fog, Mode, Node, Side};
+pub(crate) use passage::{Entry, Fog, Mode, Node, Side};
 pub(crate) use pool::{ArtifactMarks, ArtifactPool};
 pub use quest_log::{MissionView, QuestLogEntry};
 pub use quests::{QuestRecord, QuestState, QuestVisitor};
 pub use spells::{Cast, CastError, CastFailure, DaySpells};
 pub(crate) use spells::{DaySpellBook, spells_in};
 pub use visits::Visits;
-pub use walk::WalkPlan;
+pub use walk::{MovePoints, WalkPlan};
 pub(crate) use walk::{Plan, PlanEnd};
 pub use world::WorldShown;
 pub use world_view::{FlatObject, SightKind, WorldGround, WorldSight, WorldView};
@@ -447,12 +448,58 @@ pub struct StaticMap {
     /// computer's 0), then by the game's draw ([`AdventureState::set_kind`]): the content hash
     /// leaves it out and the state hash writes it (v35). The entries past the players 0.
     kinds: [u8; MAX_PLAYERS as usize],
+    /// The placed heroes' and the prisoners' patrols by hero id, sorted (GAM-HER-007, E12 T40;
+    /// E12's increment 4 design note §61; `patrols.rs`): static and shared by forks, since nothing
+    /// in a game changes one. In the content hash only when there is one.
+    patrols: patrols::Patrols,
     /// The Grail's place (TWN-GRL-001; E09 T80b, the town epic's design note §148): the tile it
     /// lies under, drawn by the new game after every other setup draw (`town`'s `grail.rs`,
     /// [`AdventureState::place_grail`]); none without a Grail. Never in a view (decision 284).
     /// Set after the build, so the content hash leaves it out and the state hash writes it (v33).
     pub(crate) grail: Option<Pos>,
     hash: u64,
+}
+
+/// The static tiles of a setup's tiles, no object on them yet, and the coast bits, 64 tiles a
+/// word: each tile's terrain, road and river known, or the first refused. The build's walk over
+/// every tile of the map, kept out of [`StaticMap::new`] so that what that function holds does not
+/// spill its registers, and in passes, so that neither list grows by a push (E12 T40, measured on
+/// the banks XL map's build).
+#[inline(never)]
+fn static_tiles(
+    core: &Ruleset,
+    part: &AdventureRuleset,
+    setup: &[TileSetup],
+) -> Result<(Vec<StaticTile>, Vec<u64>), SetupError> {
+    let terrains = core.terrains().len();
+    for (index, tile) in setup.iter().enumerate() {
+        if usize::from(tile.terrain.raw()) >= terrains {
+            return Err(SetupError::UnknownTerrain(index));
+        }
+        if tile.road.is_some_and(|road| part.road(road).is_none()) {
+            return Err(SetupError::UnknownRoad(index));
+        }
+        if tile.river.is_some_and(|river| part.river(river).is_none()) {
+            return Err(SetupError::UnknownRiver(index));
+        }
+    }
+    let tiles = (setup.iter())
+        .map(|tile| StaticTile {
+            terrain: tile.terrain,
+            road: tile.road,
+            river: tile.river,
+            blocked: false,
+            visitable: false,
+            no_native: false,
+            winds: false,
+            hole: false,
+        })
+        .collect();
+    // The word's first tile its lowest bit.
+    let coast = (setup.chunks(64))
+        .map(|word| (word.iter().rev()).fold(0, |bits, tile| (bits << 1) | u64::from(tile.coast)))
+        .collect();
+    Ok((tiles, coast))
 }
 
 impl StaticMap {
@@ -464,12 +511,18 @@ impl StaticMap {
     /// `town_factions` (by `TownId`: [`SetupError::Holds`] for a town past them or a faction
     /// without a table, [`SetupError::TownFactions`] for a number other than the towns'). Since
     /// E08 T141a each Prison holds its prisoner of `prisoners` ([`Self::hold_prisoners`]). Since
-    /// E09 T57 with the random artifacts' marks the draws left (TWN-STK-001, the merchants').
+    /// E09 T57 with the random artifacts' marks the draws left (TWN-STK-001, the merchants'). Since
+    /// E12 T40 the patrols of the setup's `heroes` and prisoners (GAM-HER-007).
     fn new(
         core: &Ruleset,
         part: &AdventureRuleset,
         setup: &MapSetup,
-        (bans, town_factions, prisoners): (&Bans, &[FactionId], &[PrisonerSetup]),
+        (bans, town_factions, heroes, prisoners): (
+            &Bans,
+            &[FactionId],
+            &[HeroSetup],
+            &[PrisonerSetup],
+        ),
         draws: &mut Rng,
     ) -> Result<(Self, ArtifactMarks), SetupError> {
         let params = part.params();
@@ -490,35 +543,9 @@ impl StaticMap {
         if expected != Some(setup.tiles.len()) {
             return Err(SetupError::TileCount(setup.tiles.len()));
         }
-        let mut tiles = Vec::with_capacity(setup.tiles.len());
-        let mut coast = vec![0; setup.tiles.len().div_ceil(64)];
-        for (index, tile) in setup.tiles.iter().enumerate() {
-            if usize::from(tile.terrain.raw()) >= core.terrains().len() {
-                return Err(SetupError::UnknownTerrain(index));
-            }
-            if tile.road.is_some_and(|road| part.road(road).is_none()) {
-                return Err(SetupError::UnknownRoad(index));
-            }
-            if tile.river.is_some_and(|river| part.river(river).is_none()) {
-                return Err(SetupError::UnknownRiver(index));
-            }
-            tiles.push(StaticTile {
-                terrain: tile.terrain,
-                road: tile.road,
-                river: tile.river,
-                blocked: false,
-                visitable: false,
-                no_native: false,
-                winds: false,
-                hole: false,
-            });
-            if tile.coast {
-                coast[index / 64] |= 1 << (index % 64);
-            }
-        }
         let mut map = Self::bare(
             (setup.width, setup.height, setup.levels),
-            (tiles, coast),
+            static_tiles(core, part, &setup.tiles)?,
             setup.objects.len(),
         );
         if u16::try_from(setup.objects.len().div_ceil(Occupancy::ROW)).is_err() {
@@ -649,6 +676,7 @@ impl StaticMap {
         // rule: ADV-TEL-001, ADV-TEL-002
         // E08 T104: the surfaces checked (A-42) and the channels built, every type final.
         map.channels = channels::build::<true>(&map, part)?;
+        map.patrols = patrols::of_setup(heroes, prisoners);
         map.finish(part);
         Ok((map, marks))
     }
@@ -692,6 +720,7 @@ impl StaticMap {
             channels: Channels::default(),
             teams: NO_TEAMS,
             kinds: [0; MAX_PLAYERS as usize],
+            patrols: Vec::new(),
             grail: None,
             hash: 0,
         }
@@ -1420,8 +1449,9 @@ impl CanonicalHash for StaticMap {
     /// ownable, 2 a tree, 3 a mountain, 4 dead vegetation; since v13 a monster's treasure artifact
     /// after its treasure, and after the scenery what the object holds, [`Holds`]' encoding; since
     /// v14 after it what the build drew, [`Resolved`]'s; since v26 a creature bank's guards as
-    /// drawn in its guards' place and its draws in [`Resolved`]'s). The per-tile object flags
-    /// follow from the objects.
+    /// drawn in its guards' place and its draws in [`Resolved`]'s); then, only of a map with one,
+    /// the heroes' patrols (E12 T40, `patrols.rs`). The per-tile object flags follow from the
+    /// objects.
     fn hash_into(&self, h: &mut StateHasher) {
         h.write_u16(self.width);
         h.write_u16(self.height);
@@ -1437,6 +1467,7 @@ impl CanonicalHash for StaticMap {
         for object in &self.objects {
             object.hash_into(h);
         }
+        patrols::hash_into(&self.patrols, h);
     }
 }
 
@@ -1756,6 +1787,7 @@ impl AdventureState {
         let inputs = (
             &setup.bans,
             setup.town_factions.as_slice(),
+            setup.heroes.as_slice(),
             setup.prisoners.as_slice(),
         );
         let (mut map, marks) = StaticMap::new(core, part, &setup.map, inputs, draws)?;
@@ -2127,6 +2159,10 @@ impl AdventureState {
             AdventureCommand::Walk { hero, path } => {
                 self.walk((core, part, heroes), (player, *hero), path, turn, sink)
             }
+            AdventureCommand::FlyTo { hero, path, stop } => {
+                let flight = (&path[..], *stop);
+                self.fly_to((core, part, heroes), (player, *hero), flight, turn, sink)
+            }
             AdventureCommand::BuildBoat {
                 object_type,
                 anchor,
@@ -2181,6 +2217,12 @@ impl AdventureState {
     /// on that node attacks, as at an event's stop, and nothing is visited. An event's stop before
     /// that step comes first.
     ///
+    /// For a player whose seat is no human's, with `ADV-QUIRK-89` on, a move all this refuses is
+    /// checked again as if every tile were explored (ADV-MOV-015, E12 T38;
+    /// [`Self::plan_into_the_fog`]), so a hero walks, sails or lands on a tile its player never saw,
+    /// met, visited and priced as it stands. Only a move that is asked for: the reachable tiles
+    /// and the listings offer none, and a move they offer stays the one they offer.
+    ///
     /// Events (E08 T62b2; ADV-MOV-011, ADV-OBJ-007): the path is checked and priced as if no event
     /// lay on the map, so neither its acceptance nor its price tells of one; then the first step
     /// onto a tile the hero stands on (a stop, nothing visited) that fires an event
@@ -2220,17 +2262,60 @@ impl AdventureState {
     /// fires, the compromise's cut, a visit, a guard, a boarding or a landing), with nothing
     /// written and nothing drawn. With `record`, each step's points left and node too
     /// ([`Plan::steps`]: a sink that keeps events, a walk). `start` the points the hero starts
-    /// with, its own when `None` (E31 T5f3: [`Self::move_points`]).
+    /// with, its own when `None` (E31 T5f3: [`Self::move_points`]). A move refused on what the
+    /// player has explored may still be the original computer's into the fog
+    /// ([`Self::plan_into_the_fog`], E12 T38).
     ///
     /// # Errors
     ///
     /// `MoveHero`'s [`AdventureCommandError`]s.
     pub(crate) fn plan_move<'p>(
         &self,
+        rules: (&Ruleset, &'p AdventureRuleset, &[Arc<HeroDetails>]),
+        hero: (PlayerId, HeroId),
+        path: &[Pos],
+        asked: (bool, Option<u32>),
+    ) -> Result<Plan<'p>, AdventureCommandError> {
+        let sight = (self.side(hero.0), Fog::of(rules.0));
+        self.plan_by(rules, hero, path, asked, sight)
+            .or_else(|refused| self.plan_into_the_fog(rules, hero, path, asked, refused))
+    }
+
+    /// The plan of a move `refused` on what its player has explored (ADV-MOV-015, E12 T38;
+    /// `ADV-QUIRK-89`, design note `E12-design.md` §55): for a player whose seat is no human's
+    /// with the flag on ([`Self::computer_moves_into_the_fog`]) the move checked again as if every
+    /// tile were explored ([`Side::revealed`]: each hidden tile's own price, visit, guard and
+    /// event), as the original's step tests no explored bit. The explored rule comes first, so
+    /// that a move the listings offer keeps the course and the price they gave it (a flight over
+    /// hidden tiles by `ADV-QUIRK-15`'s setting). Refused there too, or for any other player, with
+    /// the explored rule's reason.
+    // rule: ADV-MOV-015
+    #[cold]
+    #[inline(never)]
+    fn plan_into_the_fog<'p>(
+        &self,
+        rules: (&Ruleset, &'p AdventureRuleset, &[Arc<HeroDetails>]),
+        hero: (PlayerId, HeroId),
+        path: &[Pos],
+        asked: (bool, Option<u32>),
+        refused: AdventureCommandError,
+    ) -> Result<Plan<'p>, AdventureCommandError> {
+        if !self.computer_moves_into_the_fog(rules.0, hero.0) {
+            return Err(refused);
+        }
+        let sight = (Side::revealed(hero.0), Fog::Truth);
+        self.plan_by(rules, hero, path, asked, sight)
+            .map_err(|_| refused)
+    }
+
+    /// [`Self::plan_move`] on what `side` has explored, a flight's hidden tiles by `fog`.
+    fn plan_by<'p>(
+        &self,
         (core, part, heroes): (&Ruleset, &'p AdventureRuleset, &[Arc<HeroDetails>]),
         (player, id): (PlayerId, HeroId),
         path: &[Pos],
         (record, start): (bool, Option<u32>),
+        (side, fog): (Side, Fog),
     ) -> Result<Plan<'p>, AdventureCommandError> {
         let index = self
             .heroes
@@ -2245,7 +2330,7 @@ impl AdventureState {
         let details = details_of(heroes, id);
         let spells = self.day_spells(id);
         let movement = day_movement(core, details, spells);
-        let mode = Mode::of(&movement, hero.boat, Fog::of(core));
+        let mode = Mode::of(&movement, hero.boat, fog);
         let pricing = Pricing::new(core, part, &hero.army, (&movement, spells));
         // The compromise's flight (`ADV-QUIRK-15` off; increment 15's design note §11.1): the
         // path is checked and priced over what the player knows, then the steps onto and off
@@ -2265,7 +2350,6 @@ impl AdventureState {
         let (mut cut, mut stand, mut off_hidden) = (None, None, false);
         // F5: each step's points left and node, when recorded.
         let mut steps = Vec::new();
-        let side = self.side(player);
         for (step, &next) in path.iter().enumerate() {
             if visit.is_some() || guard.is_some() {
                 return Err(AdventureCommandError::PastVisit { step });
@@ -2274,7 +2358,7 @@ impl AdventureState {
                 direction(at, next).ok_or(AdventureCommandError::NotNeighbour { step })?;
             let last = step + 1 == path.len();
             let (to, met, kind) = if mode == Mode::Walk {
-                let (to, met) = self.check_step(part, player, id, (at, next), direction, step)?;
+                let (to, met) = self.check_step(part, side, id, (at, next), direction, step)?;
                 (to, met, Node::Stop)
             } else {
                 let entry =
@@ -3596,9 +3680,10 @@ impl AdventureState {
             .fold(Viewers::NONE, |viewers, (_, player)| viewers.with(player))
     }
 
-    /// Whether `player`'s hero `mover` may step from `from` onto `pos`, in `direction`: a tile the
-    /// player has explored (ADV-MOV-008; a tile off the map is not asked about, the map's size
-    /// being public), then one it may stand on (ADV-MOV-007), then not onto or off an object's
+    /// Whether `side`'s player's hero `mover` may step from `from` onto `pos`, in `direction`: a tile
+    /// the player has explored (ADV-MOV-008; a tile off the map is not asked about, the map's size
+    /// being public; any tile for a side that asks none, the original's computer into the fog,
+    /// ADV-MOV-015, E12 T38), then one it may stand on (ADV-MOV-007), then not onto or off an object's
     /// tile across its top (ADV-OBJ-004); the tile, and the object the step visits if an object
     /// is visited from it (ADR-0016 point 4: a pickup's visit since E08 T13b, the Cartographer's
     /// since T14a), none for a border gate the player passes (ADV-VIS-005, T15b). The explored test
@@ -3607,17 +3692,18 @@ impl AdventureState {
     /// no guard attacks on it), and a hero in a boat is visited from the shore as any hero; since
     /// E08 T125a a `coast` kind's water entrance (the Shipwreck's) is visited from the shore too
     /// ([`Self::coast_visit`], ADV-SEA-002 amended).
-    // rule: ADV-MOV-007, ADV-MOV-008, ADV-OBJ-004, ADV-SEA-002
+    // rule: ADV-MOV-007, ADV-MOV-008, ADV-OBJ-004, ADV-SEA-002, ADV-MOV-015
     fn check_step<'p>(
         &self,
         part: &'p AdventureRuleset,
-        player: PlayerId,
+        side: Side,
         mover: HeroId,
         (from, pos): (Pos, Pos),
         direction: usize,
         step: usize,
     ) -> Result<(StaticTile, Option<Meets<'p>>), AdventureCommandError> {
-        if self.map.tile(pos).is_some() && !self.is_explored(player, pos) {
+        let player = side.player;
+        if self.map.tile(pos).is_some() && !self.explored_by(side, pos) && !side.sees_every_tile() {
             return Err(AdventureCommandError::Unexplored { step });
         }
         // A step down enters `pos` from above; a step up leaves `from` across its top

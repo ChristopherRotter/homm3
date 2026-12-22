@@ -481,6 +481,8 @@ pub(in crate::computer) fn rules_edited(
         guard_factor: core::num::NonZeroU16::new(3).unwrap(),
         free_level: 1,
     });
+    // A map of two levels too (E12 T40: a patrol holds on its hero's level).
+    params.max_levels = core::num::NonZeroU8::new(2).unwrap();
     params.market = Some(MarketParamsDef {
         cost: key("t:gold"),
         values: core::iter::once(("t:gold", 1))

@@ -9,6 +9,15 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T41, `adventure/e12-t41`, `cross-lane`): (1) informational:
+  `town::market::trader` is asked by a Black Market's window too (ADV-MKT-007, `ADV-QUIRK-92`); your
+  TWN-MKT-006's last lines say so now. (2) **For you to weigh** (TWN-SIE-001's *agent's call*, a
+  town's garrison without a hero in the town's formation, the map's byte): the original's
+  `battle_war_machine_stacks` 0x463600 takes the tight table only for a side **with a hero** (0x463671:
+  no hero, loose), so every town's garrison fights loose there. T41 made a computer's and a neutral
+  town's loose under AI-QUIRK-1's flag (GAM-BAT-001: any side whose player is not human); a human's
+  tight town still defends tight.
+
 Notes from earlier work for E09, gathered at the lane's opening (2026-10-31, T0); each points to
 where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.md` or `QUEUE.md`).
 
@@ -28,6 +37,21 @@ where the detail is (grep the date or id in the adventure lane's `QUEUE-ARCHIVE.
   - **The merchants' stock in a player's world** (T7d1, `h3-adventure`'s `town/merchants.rs`): no
     entry at all while the window is closed, where it had an empty one a class, so that a stock not
     shown is told from one sold out.
+
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **changed in your paths, for your review; nothing to do**):
+  `TWN-STUB-32` lifted: a specialist's upgrade away from a town is `h3_game::Manage::Upgrade`
+  (GAM-MAN-004). In your paths: `town/upgrade.rs`' payment and write are now `pay_and_turn`, which
+  both commands call, and `holds` is `pub(crate)`; `h3_adventure`'s `transform_stack` writes a
+  hero's stack by the new `AdventureState::turn_stack`. `TownCommand::Upgrade` accepts, refuses and
+  tells what it did; for a hero in a town the two do the same to the specialty's target.
+
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **the reference you agreed to at E09 decision 67; nothing
+  to do**): `h3_adventure::ArmyRef::MapGarrison` has no object index any more: it means the garrison
+  of the actor's open exchange, which the game hands in beside the command (`Beside::Garrison`, the
+  last parameter of `manage_army`, `army_commands` and `split_range`; your calls give
+  `Beside::Nothing`). A town's garrison stays `ArmyRef::Garrison(TownId)`.
 
 - 2026-12-17 (`map-client-sub1`, E24 M6 T6c1a, `map-client/e24-m6-t6c1`, `cross-lane` with the
   user's consent, MCL-Q222, MCL-Q223; **built in your paths; for your review, nothing to do**):

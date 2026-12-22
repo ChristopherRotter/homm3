@@ -65,7 +65,7 @@ mod testing;
 /// An army's value and a hero's power as the wandering monsters read them (ADV-MON-007), public
 /// since E09 T39b1 for the Thieves' Guild (TWN-TAV-008, -009).
 pub use answer::{army_value, power};
-pub use army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, split_range};
+pub use army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, Beside, split_range};
 pub use command::{
     ALTAR_BACKPACK_PLACES, ALTAR_SLOTS, ALTAR_WORN_PLACES, AdventureCommand, AdventureCommandError,
     AdventureEvent, AdventureEventKind, AdventureOutcome, AltarError, AltarPlaces, AltarVisit,
@@ -107,8 +107,9 @@ pub use search::{
 };
 pub use setup::{
     AdventureSetup, ArmyError, Bans, BoatSetup, COMPUTER_KINDS, EventSetup, GrailSetup, Guards,
-    HUMAN_KIND, HeroSetup, Holds, MapSetup, Mission, MonsterSetup, ObjectSetup, Pos, PrisonerSetup,
-    QuestSetup, RewardRecord, Scenery, Seat, SetupError, StandError, TileMask, TileSetup,
+    HUMAN_KIND, HeroSetup, Holds, MapSetup, Mission, MonsterSetup, ObjectSetup, Patrol, Pos,
+    PrisonerSetup, QuestSetup, RewardRecord, Scenery, Seat, SetupError, StandError, TileMask,
+    TileSetup,
 };
 pub use split::{TileRand, split, split_with_second};
 
@@ -121,9 +122,9 @@ pub use state::{
     AdventureState, AltarArtifact, AltarOffers, AltarStack, ArtifactSale, ArtifactSaleOffer,
     BACKGROUND_RADIUS, Boat, Cast, CastError, CastFailure, Channels, DaySpells, GateEntry,
     GlanceAnswer, HeroBonuses, HeroOnMap, HillFortRow, HillFortUpgrade, HirePurchase, MapObject,
-    MarketOffers, MarketPurchase, MarketWindow, MissionView, Monster, MonsterGlance, QuestLogEntry,
-    QuestRecord, QuestState, QuestVisitor, Resolved, Sacrifice, Sacrificed, Sale, SaleOffer,
-    StaticMap, StaticTile, StockEntry, TradeOffer, VisitMarks, Visits, WalkPlan, Weekly,
+    MarketOffers, MarketPurchase, MarketWindow, MissionView, Monster, MonsterGlance, MovePoints,
+    QuestLogEntry, QuestRecord, QuestState, QuestVisitor, Resolved, Sacrifice, Sacrificed, Sale,
+    SaleOffer, StaticMap, StaticTile, StockEntry, TradeOffer, VisitMarks, Visits, WalkPlan, Weekly,
     WhirlpoolTile, WorldShown, hire_price,
 };
 pub use state::{FlatObject, SightKind, WorldGround, WorldSight, WorldView};
@@ -178,7 +179,9 @@ pub use visions::VisionsReach;
 /// defeat mission's record). v35 (E31 T5h, the ai lane's, `cross-lane`; AI-Q72): each seat's kind
 /// after its human flag ([`AdventureState::kind`], GAM-SET-005, ADV-MOV-014). v36 (E12 T28b,
 /// E12's increment 3 design note §42; ADV-INF-004): each hero's day spells' Visions and Disguise
-/// levels after the door's casts ([`DaySpells`]).
+/// levels after the door's casts ([`DaySpells`]). Since E12 T40 the static map's content hash
+/// covers its heroes' patrols, last and only when it has one (`patrols.rs`, GAM-HER-007): every
+/// other map's encoding is v36's, so no version.
 pub const ADVENTURE_STATE_HASH_VERSION: u32 = 36;
 
 /// Version of the adventure ruleset part's canonical hash encoding (ADR-0015 point 2; owned by the

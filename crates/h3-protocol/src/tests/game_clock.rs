@@ -314,6 +314,54 @@ fn a_level_up_holds_every_timer_and_is_answered_at_its_end() {
     assert_eq!(s.deadline(), Some(35_000));
 }
 
+// E24 M8 T9 (R6-3): a setting passes the hold and answers nothing.
+#[test]
+fn a_setting_during_a_level_up_does_not_give_its_time_again() {
+    let (rules, setup, replay) = one("rewards-stone-guard-s1");
+    let (mut s, _) = replayed(&rules, &setup, &replay, 1);
+    let mut out = Vec::new();
+    s.elapse(15_000, &mut out);
+    for (seq, player) in [(50, P0), (51, P1)] {
+        let set = crate::wire::game::GameCommand::QuickCombat { on: true };
+        s.play(player, seq, set, &mut out).unwrap();
+    }
+    assert_eq!(s.deadline(), Some(20_000));
+    s.elapse(19_999, &mut out);
+    assert_eq!(s.state().waiting_for(), Some(P0));
+    s.elapse(20_000, &mut out);
+    assert_eq!(s.state().waiting_for(), None);
+}
+
+// E24 M8 T9 (R6-6): the level-up after a battle the turn ran out in is the system's to answer:
+// its player is told it, and no turn to answer it with.
+#[test]
+fn a_turn_run_out_in_its_battle_tells_no_turn_for_the_level_up_after_it() {
+    let (rules, setup, replay) = one("rewards-stone-guard-s1");
+    let mut s = hosted(&rules, &setup, &replay);
+    seat(&mut s, &replay, 0);
+    assert!(s.state().battle(P0).is_some());
+    let mut out = Vec::new();
+    s.elapse(61_000, &mut out);
+    let told = |player, is: fn(&ServerMessage) -> bool| {
+        let told = out.iter().filter(|o| o.to == player);
+        told.filter(|o| is(&codec::decode_server(o.frame.as_bytes(), usize::MAX).unwrap()))
+            .count()
+    };
+    let level_up = |m: &ServerMessage| {
+        matches!(
+            m,
+            ServerMessage::GameDecision {
+                decision: Some(crate::wire::game::Decision::LevelUp { .. }),
+                ..
+            }
+        )
+    };
+    let turn = |m: &ServerMessage| matches!(m, ServerMessage::GameTurn { .. });
+    assert!(!s.state().is_acting(P0) && told(P0, level_up) > 0);
+    assert_eq!(told(P0, turn), 0);
+    assert!(told(P1, turn) > 0);
+}
+
 #[test]
 fn a_level_up_without_a_limit_waits() {
     let (rules, setup, replay) = one("rewards-stone-guard-s1");

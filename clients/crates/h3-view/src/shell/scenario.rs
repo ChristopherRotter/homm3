@@ -463,6 +463,9 @@ pub struct Entry {
     pub description: String,
     /// The side's length in tiles.
     pub size: u32,
+    /// Its levels: 1, or 2 with the underground (E24 M8 T7b3: no screen shows them; a network
+    /// game's guests are told them with the rest).
+    pub levels: u8,
     /// The map's difficulty (0 easy to 4 impossible).
     pub difficulty: u8,
     /// The special victory's code (0 to 10), none for the standard victory alone.

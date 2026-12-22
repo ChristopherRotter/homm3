@@ -260,7 +260,7 @@ pub(super) fn noised(unnoised: Unnoised, rng: &mut Rng) -> (i32, Option<u8>) {
 /// The 3 × 3 tiles around `pos` on its level, column by column from the left and each from the
 /// top (`find_guarding_monster` 0x41A460's order); a tile past the map's left or top edge read
 /// as the edge's, past its right or bottom one off the map (where no object stands).
-fn around(pos: Pos) -> impl Iterator<Item = Pos> {
+pub(in crate::computer) fn around(pos: Pos) -> impl Iterator<Item = Pos> {
     let rows = move || pos.y.saturating_sub(1)..=pos.y.saturating_add(1);
     (pos.x.saturating_sub(1)..=pos.x.saturating_add(1))
         .flat_map(move |x| rows().map(move |y| Pos::new(x, y, pos.level)))

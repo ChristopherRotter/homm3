@@ -142,8 +142,9 @@ argon2 = { version = "0.6", default-features = false, features = ["alloc", "zero
 nanomp3 = { version = "0.2", default-features = false, features = ["std"] }
 proptest = { version = "1", default-features = false, features = ["std"] }
 
-# The engine's lints (root Cargo.toml), unchanged. The engine's clippy.toml and rustfmt.toml at the
-# repository root apply here too (both tools search the parent directories).
+# The engine's lints (root Cargo.toml), unchanged. clippy.toml here is the engine's with the bans of
+# the writes (E22 M4); the engine's rustfmt.toml applies here too (it searches the parent
+# directories).
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 missing_debug_implementations = "warn"

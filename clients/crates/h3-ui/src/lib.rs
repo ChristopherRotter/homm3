@@ -15,7 +15,7 @@
 //! `h3_view::book` at E24 M6 T5a: the battle's and, with its adventure spells, the map's);
 //! [`shipyard`] a Shipyard's boat dialog (E24 M6 T6a: the map's and, from a town's Shipyard, the
 //! town screen's); [`university`] a University's dialog (E24 M6 T6b: the map's and a Conflux's
-//! Magic University's). What is one viewer's alone
+//! Magic University's); [`hill_fort`] a Hill Fort's window (E24 M6 T6e). What is one viewer's alone
 //! (the battle's hexes and layouts, the map's tiles) stays in that viewer.
 //!
 //! Pure: no I/O, clock, threads or globals, `no_std` + `alloc`; time is an input. The header below
@@ -42,6 +42,7 @@ pub mod book;
 pub mod clock;
 pub mod cursor;
 pub mod edit;
+pub mod hill_fort;
 pub mod input;
 pub mod keys;
 pub mod market;

@@ -64,7 +64,7 @@ A template connection whose zones do not touch falls back to a shipyard or to mo
 
 **At increment 1's checkpoint (the user, 2026-12-21, RMG-Q5):**
 
-9. **The ADR draft accepted** (`docs/lanes/rmg/adr-drafts/objective-map-generator.md`): fixed-point
+9. **The ADR draft accepted** (ADR-0032 since T2b, `docs/adr/0032-objective-map-generator.md`): fixed-point
    integers, several tries a map judged after step 6, presets as data, a version of its own.
 10. **The default preset:** the lab's weights (`teleports` and `unmade` 4, `size` 2, `worst_size`,
     `spread`, `levels`, `no_zone` 1), no bound.
@@ -96,31 +96,22 @@ whose `hybrid` halves the original's cost (6.4 for 13.1), the ADR draft accepted
 
 ### Increment 2 — the objective layout (refined 2026-12-21, RMG-Q5)
 
-Scope: the ADR draft built (`docs/lanes/rmg/adr-drafts/objective-map-generator.md`; its points cited as
+Scope: ADR-0032 built (`docs/adr/0032-objective-map-generator.md`; its points cited as
 "D1" to "D10"): the generator selected in the settings, the lab's winner ported in integers, configured
 by presets, its maps scored against the baseline. The original's maps do not move.
 
-- **T2a — The sea.** RMG-AIM-012 `sea`: the error of level 0's share of water against a target, with
-  nothing to measure without water; the baseline's rows for it (the original's means 18 to 20 % with
-  normal water, half of those maps under 0.2 %, and 48 to 50 % with islands); the lab's model estimates
-  it and the search chooses the common factor of the zones' sizes (at factor 1 `hybrid` makes 6 to 9 %
-  and 33 to 35 %, at 0.6 about 21 and 45 to 48 %); the lab's tables again, `hybrid` confirmed or
-  replaced. No shared path.
-- **T2b — The settings and the tries** (D1 to D3, D5, D7 to D9): `Generator`, `Objectives`, the presets'
-  file and its parser with the default preset (decision 10, the sea's weight proposed from T2a's
-  tables), the template by its index (the CLI's by name; two are both named 6LM10), the tries from one
-  state of the original's stream, the report, `RMG_OBJECTIVE_VERSION`; the layout a stub (uniform
-  positions, `RMG-STUB-5`). Starts with the `shared/e30-objective-generator` pull request: the ADR
-  numbered, `StreamId::MAP_LAYOUT`, the presets' files in `lanes.toml`, the verify's clippy over the
-  lab, the README's row and the global HANDOFF's.
-- **T2c — The integer model** (D6): the zones' cells, their areas, moments, borders and common ground,
-  step 2's added points, the estimate of the objectives; tested against the lab's float model and
-  against maps after step 6.
-- **T2d — The search** (D4, D6): the connectivity stage and the annealing with its tables; the stub
-  replaced; the lab scores the port beside its own variants.
-- **T2e — The budget, the census, the checkpoint:** the default work per size and levels, the workload
-  `rmg/objective-xl` and its gate, `h3 rmg generate`'s options and provenance, the census against the
-  baseline, the property tests; then the checkpoint (increment 3's cut, phase 1's closing thresholds).
+- **T2a — The sea: done** (2026-12-22). RMG-AIM-012, the zones' common size factor in the search, the lab's
+  tables with the sea at weight 1 (`hybrid` confirmed: 7.0 % for the original's 15.0 %).
+- **T2b — The settings and the tries: done** (2026-12-22; the shared part #1761). `Settings::generator`,
+  `Objectives`, `packs/<pack>/rmg-presets.toml`, the tries, the report, `RMG_OBJECTIVE_VERSION` 1.
+- **T2c — The integer model: done** (2026-12-22). `placement/{problem,points,cut,model,estimate}.rs`.
+- **T2d — The search: done** (2026-12-22). Starts, an annealing on the model, then a descent judged by the map
+  step 2 really draws (beyond ADR-0032's point 4: RMG-Q6). An independent review found five faults, all
+  fixed (the log's `## Review`).
+- **T2e — The budget, the census: done** (2026-12-22), exit (a) to (d) met: 5.8 % for the original's 15.2 % on
+  4 736 two-player cases, under it on all 48 templates; 1.49 to 1.89 times its instructions per size, one try.
+- **The checkpoint** (exit (e)): open, RMG-Q6. Its preparation is done: the lab's work for increment 3
+  (branches `e30/borders`, `e30/optimisers`), increment 4's two measures (`e30/look`, `e30/balance`).
 
 Exit: (a) the same map for the same inputs on the supported targets, no panic (property tests), the
 original's maps unchanged (the oracle's digests); (b) weights, bounds, the sea's target, the work, the

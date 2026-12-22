@@ -98,7 +98,7 @@ fn attacked(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) 
         let walk = &mut next.walks[0];
         walk.seen = Some(false);
         walk.unseen = (0..walk.steps.len()).collect();
-        walk.defend = Some(Defend {
+        walk.defends.push(Defend {
             battle: BATTLE,
             winner: i32::try_from(winner).unwrap(),
             told: Some(laid("Red's Hero is under attack!", Style::Ok)),
@@ -107,6 +107,7 @@ fn attacked(id: &str) -> (Start, BTreeMap<u32, Vec<Action>>, u32, &'static str) 
             flags: flags.clone(),
             moves: None,
             hidden: None,
+            at: None,
         });
     }
     (start, actions, ms, timeline)
@@ -249,7 +250,7 @@ fn a_town_taken_by_the_computer_and_its_turn_s_end() {
     let l = attacked_to(&start, &actions, 12_609);
     let steps = l.steps;
     let l = attacked_to(&start, &actions, 12_610);
-    assert!(l.owners.contains(&(3, 2)));
+    assert!(l.owners.contains(&(3, Some(2))));
     assert!(l.ai.is_none() && l.boxed() && l.defending.is_none());
     assert_eq!(l.steps, steps);
 }
@@ -335,8 +336,9 @@ fn network(moves: Option<usize>) -> (Start, BTreeMap<u32, Vec<Action>>, Defend) 
         flags: Vec::new(),
         moves,
         hidden: None,
+        at: None,
     };
-    start.turns[0].walks[0].defend = Some(marker.clone());
+    start.turns[0].walks[0].defends = vec![marker.clone()];
     let end = Defend {
         winner: 0,
         lost: vec![start.heroes[viewer].at],
@@ -382,14 +384,14 @@ fn hosted_attack(
 }
 
 /// `start` played as the window plays it with `actions` to `until`, one millisecond at a time
-/// (E24 M8 T6b1): at each battle asked the host's `end` given (to the start too), then its
-/// result and its close there; at `grafts`' milliseconds the turns given grown on (the start
+/// (E24 M8 T6b1): at each battle asked the host's end of it among `ends` given (to the start
+/// too), then its result and its close there; at `grafts`' milliseconds the turns given grown on (the start
 /// holding them and the replay's grafts, as the window's); at each level-up asked none after it.
 /// The changes shown and the start with the host's facts.
 fn played_live(
     mut start: Start,
     actions: BTreeMap<u32, Vec<Action>>,
-    (end, grafts): (&Defend, &[(u32, Vec<NextTurn>)]),
+    (ends, grafts): (&[Defend], &[(u32, Vec<NextTurn>)]),
     until: u32,
 ) -> (Vec<Change>, Start, BTreeMap<u32, Vec<Action>>) {
     let mut replay = Replay::new(rules(Bugs::Original), &start, actions).unwrap();
@@ -402,6 +404,7 @@ fn played_live(
         }
         let mut c = replay.at(t).unwrap();
         if let Some(a) = replay.battle_asked().filter(|a| a.at <= t) {
+            let end = ends.iter().find(|e| e.battle == a.battle).unwrap();
             start.add_defended(end);
             replay.add_defended(end);
             start.add_battle(a.battle, None, None);
@@ -488,7 +491,7 @@ fn a_network_game_s_attack_mid_walk_its_attacker_walking_on_from_a_later_graft()
     start.turns[0].walks[0].steps.truncate(5);
     start.turns[0].walks[0].ends.truncate(1);
     let grafts = [(4000, whole.clone())];
-    let (shown, given, actions) = played_live(start, actions, (&end, &grafts), 8000);
+    let (shown, given, actions) = played_live(start, actions, (&[end], &grafts), 8000);
     assert!(as_headless(&shown, &given, &actions));
     let l = attacked_to(&given, &actions, 3999);
     assert!(l.ai.is_some() && l.defending.is_none() && l.battles().len() == 1);
@@ -497,6 +500,53 @@ fn a_network_game_s_attack_mid_walk_its_attacker_walking_on_from_a_later_graft()
     let l = attacked_to(&given, &actions, 8000);
     assert!(l.ai.is_none() && l.next_turn == 2);
     assert_eq!(l.heroes[1].at, whole[0].walks[0].steps[14].at);
+}
+
+#[test]
+fn a_network_game_s_attacker_attacks_again_in_the_same_walk() {
+    // E24 M8 T9 (R6-2): the attacker wins after the first of its walk's two moves, walks on and
+    // attacks again at its end, the viewer's hero then beaten. Told in one graft or its second
+    // half at 4000: both battles shown in their order, the walk known grown by the second; every
+    // change as the headless loop's.
+    let (mut start, actions, end) = network(Some(1));
+    let moved = |after| End {
+        after,
+        ..End::default()
+    };
+    let walk = &mut start.turns[0].walks[0];
+    walk.ends = vec![moved(5), moved(15)];
+    let again = |d: &Defend| Defend {
+        battle: NETWORK + 1,
+        moves: Some(2),
+        ..d.clone()
+    };
+    walk.defends.push(again(&walk.defends[0]));
+    let ends = [
+        Defend {
+            lost: Vec::new(),
+            ..end.clone()
+        },
+        again(&end),
+    ];
+    let whole = start.turns.clone();
+    let mut open = start.clone();
+    open.turns.truncate(1);
+    open.turns[0].open = true;
+    let walk = &mut open.turns[0].walks[0];
+    walk.steps.truncate(5);
+    walk.ends.truncate(1);
+    walk.defends.truncate(1);
+    assert!(grows(&open.turns[0], &whole[0]) && !grows(&whole[0], &open.turns[0]));
+    for (start, grafts) in [(start, Vec::new()), (open, vec![(4000, whole.clone())])] {
+        let (shown, given, actions) = played_live(start, actions.clone(), (&ends, &grafts), 10_000);
+        assert!(as_headless(&shown, &given, &actions));
+        let l = attacked_to(&given, &actions, 10_000);
+        let fought: Vec<u32> = l.battles().iter().map(|&(_, n)| n).collect();
+        assert_eq!(fought, [NETWORK, NETWORK + 1]);
+        assert_eq!(l.drawn().left, [0]);
+        assert_eq!(l.heroes[1].at, whole[0].walks[0].steps[14].at);
+        assert!(l.ai.is_none() && l.next_turn == 2);
+    }
 }
 
 #[test]
@@ -512,7 +562,7 @@ fn a_network_game_s_defender_wins_and_levels_up_for_the_host() {
     let mut actions = actions;
     actions.insert(2700, vec![Action::BoxKey(Key::Ok)]);
     actions.insert(2760, vec![Action::BoxKeyUp(Key::Ok)]);
-    let (shown, given, actions) = played_live(start, actions, (&end, &[]), 8000);
+    let (shown, given, actions) = played_live(start, actions, (&[end], &[]), 8000);
     assert!(as_headless(&shown, &given, &actions));
     assert_eq!(given.host.as_ref().unwrap().levels[0].0, (1, 2));
     let l = attacked_to(&given, &actions, 2699);
@@ -536,17 +586,20 @@ fn a_network_game_s_attack_told_after_its_walk_and_its_end_given_alone() {
     let whole = start.turns.clone();
     start.turns.truncate(1);
     start.turns[0].open = true;
-    start.turns[0].walks[0].defend = None;
+    start.turns[0].walks[0].defends.clear();
     assert!(grows(&start.turns[0], &whole[0]));
     let mut taken = whole[0].clone();
-    taken.walks[0].defend = Some(Defend {
+    taken.walks[0].defends = vec![Defend {
         battle: NETWORK + 1,
         ..end.clone()
-    });
+    }];
     let mut known = start.turns[0].clone();
-    known.walks[0].defend.clone_from(&whole[0].walks[0].defend);
+    known.walks[0]
+        .defends
+        .clone_from(&whole[0].walks[0].defends);
     assert!(!grows(&known, &taken));
-    let (shown, given, actions) = played_live(start, actions, (&end, &[(1000, whole)]), 8000);
+    let ends = [end.clone()];
+    let (shown, given, actions) = played_live(start, actions, (&ends, &[(1000, whole)]), 8000);
     assert!(as_headless(&shown, &given, &actions));
     let l = attacked_to(&given, &actions, 1660);
     assert!(l.switching.is_some() && l.defending.is_some());
@@ -566,6 +619,100 @@ fn a_network_game_s_attack_told_after_its_walk_and_its_end_given_alone() {
     l.switching = None;
     l.add_defended(&end);
     assert!(l.host.is_none());
+}
+
+#[test]
+fn a_network_game_s_attack_without_a_walk_switches_from_the_view() {
+    // E24 M8 T8a (design-m8 §8.50 step 5, `MCL-STUB-39` lifted): the computer's attack before any
+    // step of its in sight, in a walk of no hero: the view goes to the attacked hero and switches from
+    // there, no hero selected; its attacker walks on after it as `ai-walk`'s does. Told whole, or the
+    // attack alone at 600 and the walk with the turn's close at 4000: every change as the headless
+    // loop's.
+    let (mut start, actions, end) = network(None);
+    let mut walk = start.turns[0].walks[0].clone();
+    let viewer = start.heroes[start.index.unwrap()].at;
+    let defend = Defend {
+        moves: Some(0),
+        at: Some(viewer),
+        ..walk.defends.remove(0)
+    };
+    let none = Steps {
+        hero: usize::MAX,
+        steps: Vec::new(),
+        unseen: Vec::new(),
+        sea: Vec::new(),
+        ends: Vec::new(),
+        seen: Some(false),
+        defends: vec![defend],
+        ..walk.clone()
+    };
+    assert!(none.bare());
+    start.turns[0].walks = vec![none, walk];
+    let end = Defend {
+        moves: Some(0),
+        lost: Vec::new(),
+        ..end
+    };
+    let whole = start.turns.clone();
+    let mut open = start.clone();
+    open.turns.truncate(1);
+    open.turns[0].open = true;
+    open.turns[0].walks.clear();
+    let mut told = open.turns.clone();
+    told[0].walks = whole[0].walks[..1].to_vec();
+    let alone = vec![(600, told), (4000, whole.clone())];
+    for (start, grafts) in [(start, Vec::new()), (open, alone)] {
+        let ends = [end.clone()];
+        let (shown, given, actions) = played_live(start, actions.clone(), (&ends, &grafts), 9000);
+        assert!(as_headless(&shown, &given, &actions));
+        let at = shown.iter().position(|c| c.drawn.switch.is_some()).unwrap();
+        let from = u32::try_from(at).unwrap();
+        let l = attacked_to(&given, &actions, from);
+        let [mx, my] = l.rules.middle;
+        let centred = ViewAt {
+            x: i32::from(viewer.x) - mx,
+            y: i32::from(viewer.y) - my,
+            z: viewer.z,
+        };
+        assert_eq!((l.view, l.lifted), (centred, false));
+        assert!(l.defending.is_some() && l.battles().is_empty());
+        let l = attacked_to(&given, &actions, 9000);
+        assert_eq!(l.battles().len(), 1);
+        assert!(l.ai.is_none() && l.next_turn == 2);
+        assert_eq!(l.heroes[1].at, whole[0].walks[1].steps[14].at);
+    }
+}
+
+#[test]
+fn what_an_attack_changes_on_the_map_shows_after_its_battle() {
+    // E24 M8 T8a (fm1's finding at T9: a server tells a battle's end with what it changed, an end of
+    // the walk's own after its moves; no test held their order): the attack at the walk's last step,
+    // its beaten hero off the map in the end behind it. Until the battle was asked of the host the hero
+    // stands; it is gone once the turn went on.
+    let (mut start, actions, end) = network(Some(1));
+    let viewer = start.index.unwrap();
+    let last = start.turns[0].walks[0].steps.len();
+    let moved = End {
+        after: last,
+        ..End::default()
+    };
+    let changed = End {
+        lost: vec![viewer],
+        ..moved.clone()
+    };
+    start.turns[0].walks[0].ends = vec![moved, changed];
+    let end = Defend {
+        lost: Vec::new(),
+        ..end
+    };
+    let (shown, asked, given, actions) = hosted_attack(start, actions, &end, 8000);
+    assert!(as_headless(&shown, &given, &actions));
+    let handed = asked[0].at;
+    let gone = |c: &&Change| c.drawn.left.contains(&viewer);
+    let first = shown.iter().find(gone).unwrap();
+    assert!(first.t > handed, "{} {handed}", first.t);
+    let l = attacked_to(&given, &actions, 8000);
+    assert!(l.ai.is_none() && l.next_turn == 2 && l.left.contains(&viewer));
 }
 
 #[test]
@@ -618,9 +765,7 @@ fn a_network_game_s_hidden_attack_shows_its_result_over_the_waiting_view() {
     // after a shown one (the viewer's hero gone, the computer's turn on to the viewer's next
     // day). Every change as the headless loop's of the start with the host's facts.
     let (mut start, actions, end) = network(None);
-    if let Some(defend) = &mut start.turns[0].walks[0].defend {
-        defend.hidden = Some(Hidden::default());
-    }
+    start.turns[0].walks[0].defends[0].hidden = Some(Hidden::default());
     let window = laid("Defeat.", Style::Ok);
     let end = Defend {
         hidden: Some(Hidden {

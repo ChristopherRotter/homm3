@@ -221,6 +221,7 @@ fn another_s_turn_asks_the_selected_hero_s_screen_by_its_tile_and_its_slot() {
     let asked = |at| HeroAsked {
         at,
         place: 0,
+        id: Some(16),
         waiting: true,
     };
     assert_eq!(l.hero_asked(), Some(asked(4)));
@@ -296,6 +297,7 @@ fn another_s_turn_asks_the_selected_town_s_screen_by_its_tile_and_its_slot() {
     let listed = TownAsked {
         at: 8,
         opened: TownOpened::Listed(0),
+        door: Some(Pos { x: 3, y: 2, z: 0 }),
         waiting: true,
     };
     assert_eq!(l.town_asked(), Some(listed));

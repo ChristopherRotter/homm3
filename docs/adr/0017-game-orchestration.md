@@ -246,7 +246,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    max(0, Δ) × count of each resource; its player's, in its turn, with no decision open
    (GAM-DEC-001), any number a turn, each refusal typed and changing nothing; listed by
    `legal_commands` for each stack the actor may upgrade and afford, with the town's target and, for a stack of a hero whose specialty upgrades its creature
-   (Gelu's, Dracon's: HER-ADV-010), the specialty's (E09 T92d; away from a town `TWN-STUB-32`).
+   (Gelu's, Dracon's: HER-ADV-010), the specialty's (E09 T92d; away from a town `Manage::Upgrade`, E12 T46).
    Confirmed by batch TWN-7's TWN-7-9 (E09 T64: the
    cost difference times the count; from the Kingdom Overview with no visit; a specialty's target
    in the town screen only; a visitor of an ally's town pays itself). **The state.** A town's
@@ -327,8 +327,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    **Increment 12** (garrisons and the bonus visitables; E08 decision 295) adds **no command**: a
    garrison is visited by `MoveHero`'s last step or `Revisit` and crossed by a path of its team
    (batch E12's E12-1: no dialog on the way); its exchange is the management commands'
-   (`Manage::Army`), naming the hero's army and **`ArmyRef::MapGarrison(object)`**, a sibling of a
-   town's `ArmyRef::Garrison(town)`. The adventure's command application takes **the day of the
+   (`Manage::Army`), naming the hero's army and **`ArmyRef::MapGarrison`** (by its object until E12
+   T44), a sibling of a town's `ArmyRef::Garrison(town)`. The adventure's command application takes **the day of the
    week** (1 to 7, the calendar's) beside the acting player's stream: every caller passes it.
    **Increment 13** (creature banks; E08 decision 333) adds **no command**: a bank is visited by
    `MoveHero`'s last step onto its entrance (the ten entered kinds) or toward it (the Shipwreck,
@@ -470,6 +470,27 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    Statue of Legion's share, the heroes' Legion pieces, the owner's dwellings; MCL-Q300, -Q303).
    Nothing is told by events; a client asks at each load of its town screen and after each command
    sent from it.
+   **E12's increment 4** (design note `E12-design.md` §56, §58):
+   - **`AdventureCommand::FlyTo { hero, path, stop }`** (ADV-MOV-016; as built by E12 T39, ADV-Q78):
+     a flying hero's `Walk` along `path`, the host's steps up to the step `stop` and its owner's
+     `Stop` (point 13) in one command, by the same functions: the same state, refusals and
+     adventure events, nothing past the stop entered or told. No walk is held, so its decision's
+     opening and closing are not told, and what a closing tells comes once, at the command's end.
+     `stop` is short of the path's end (`NoStop` else).
+     Refused for a hero that does not fly (`NotFlying`). Not listed: the env's action encoding
+     stays. In the adventure replay format v42 (`<player> fly-to <hero> <stop> <path>`).
+   - **Dimension Door in the computer's form** (ADV-SPL-007, `ADV-QUIRK-92`; E12 T38): for a player
+     whose `human` is false, with AI-QUIRK-1's flag on, the cast asks for no movement points, takes
+     none and passes an anti-magic garrison's ground; everything else as the human's. The listing
+     follows. As Town Portal's and the Castle Gate's computer forms (TWN-TPT-004, TWN-CGT-002).
+   - **`Manage::Upgrade { hero, slot, target }`** (GAM-MAN-004, HER-ADV-010; E12 decision 92; E12
+     T46, `TWN-STUB-32` lifted): a stack of a specialist's own army into its upgrade specialty's
+     target, away from a town too, whenever the hero's army may be managed (point 6), at the core's
+     price from the actor's treasury: the one management command that costs. The target is checked
+     against the specialty, never trusted; an ally's hero met is refused (`AllyHero`). Listed per
+     hero (`legal_management`), so `legal_commands` and the env's action encoding stay. Its payment
+     and write are `TownCommand::Upgrade`'s (`town::upgrade::pay_and_turn`). In the adventure replay
+     format v44 (`<player> upgrade <hero> <slot> <creature>`).
 2. **Actors and viewers.** `Actor::Player(PlayerId)` for every player command, also a bot's;
    `Actor::System` for the trusted layer that hosts the game only (the server's session layer,
    the env), never for a player, with its own closed set of commands (end a player's turn,
@@ -1375,6 +1396,17 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    decision's tag 13; no version moves: no older state holds one); the computer completes a
    guard's at once (CPU-ANS-005) and a hut's when the reward's value less the price is above 0
    (`computer::objects::seer`, CPU-OBJ-015), the price valued as CPU-OBJ-014.
+   **E12's increment 4** (design note `E12-design.md` §62; E12 T41): in the meeting a computer's
+   hero opened with an ally's, with `quirk.adventure.computer_takes_from_allies` on
+   (`ADV-QUIRK-90`), the visitor's owner moves the stacks and the artifacts of both heroes as its
+   own (ADR-0016 point 3); the ally is told its hero's changes, as before. A human's meeting with an
+   ally's hero stays gifts only.
+   A Black Market's window (design note §64; `ADV-QUIRK-92`; E12 T41) has the computer's trader
+   (`MarketWindow::trader`) for a player whose `human` is false, with AI-QUIRK-1's flag on, by the
+   test the town's windows use (TWN-MKT-006). A Trading Post's trader is the human's for everyone.
+   The `Exchange` (GAM-DEC-009) is told and commanded without the garrison's object index since E12
+   T44 (E12 decision 88; ADR-0016 point 3): `DecisionView::Exchange` and `ExchangeOpened` name it by
+   type and anchor, its stacks and commands by `ArmyRef::MapGarrison`. The decision keeps the index.
    **E09's increment 9** (GAM-DEC-008 amended; MCL-Q308; E09 decision 328; design note
    `E09-design.md` §168.4): **a town's hire closes after any purchase** (`HireSource::Town`), as
    the original's recruit dialog of a town's dwelling and VCMI's town window; a map dwelling's hire
@@ -1760,6 +1792,14 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
    `-83`) and 93 (T35: `ADV-QUIRK-88`; 94 positions), the core ruleset hash re-hashed each time
    (its version kept); the game
    state hash and the replay format unchanged by increment 3.
+   **E12's increment 4** *as built:* the quirk registry's positions 94 and 95 (T37: `ADV-QUIRK-89`,
+   `-90`; 96 positions), the core ruleset hash re-hashed (its version kept); map import **v42** (T40:
+   the patrols; the table enters a map's content hash only when not empty); the adventure replay
+   format **v42** (T39: `fly-to`) and **v43** (T44: the exchange's `m:<slot>`); protocol **v153**
+   (T39: `FlyTo`), **v154** (T40: the own hero's patrol) and **v155** (T44: the exchange without its
+   index), the server lane's numbers; replay format **v44** and protocol **v156** (T46: `Manage::Upgrade`); the AI lane's `POLICY_VERSION` 33 to 37 (T38, T41, T39, T40,
+   T44) and its memory's encoding v22 (T44); the game and adventure state hashes, the adventure
+   ruleset part and the action encoding unchanged by increment 4.
    **E09's increment 9** (design note `E09-design.md` §170, §171): the game state hash **v49**
    (T88: the town's name); the protocol +1 at T88, T90 and the tree's T91e (the server lane's, each
    the next at merge); the adventure replay format **v40** (T90: `town switch <town>`); the action
@@ -2216,6 +2256,9 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
     let flee, joined) sets a monster quest's first player. *As built (T16):* `end_battle` records
     once the outcome is applied and before the losers leave the map (`record_defeats`, the
     original's order at 0x4AE45A); the join's and the let-go's records are the adventure's own.
+    **E12's increment 4** (GAM-BAT-001; `ADV-QUIRK-92`; design note `E12-design.md` §63; E12 T41):
+    with AI-QUIRK-1's flag on, a side whose `human` flag is false gets the loose formation, whatever
+    its hero's or, for a town's garrison without a hero, its town's.
 12. **A hero's route past today's reach** (F4, MCL-Q88; the user at F4's checkpoint, 2026-12-05;
     ADV-MOV-012). `h3_adventure::AdventureState::route` answers a hero's path to a tile: the
     original's mouse search (`pathfinder_run` 0x56B440 in mode 0, run by the computer's port,
@@ -2264,6 +2307,8 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
        as a whole walk's. Short of it (`walk_stopped`) nothing is visited, a garrison of the team
        is crossed without its exchange (D-59), the hero keeps its last step's points and the rest
        of the path is dropped; the guard of the tile attacks only with `ADV-QUIRK-72` off.
+       **`FlyTo`** (E12's increment 4, point 1; E12 T39) is a flyer's `Walk`, its steps and that
+       `Stop` in one command.
     5. **Each step tells its points** (MCL-Q39 (a)): `HeroStepped` gains the hero's points left
        after the step, in both commands, to its owner alone (its `owner`; `None` in another
        viewer's projection). A sink that keeps no events spares the move their record
@@ -2818,7 +2863,7 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   E12 T21 (design note `E12-design.md` §36 to §53), accepted at ADV-Q75; built by E12 T25 and
   T28a to T34c, rewritten as built by E12 T35, 2026-12-21.
 - 2026-12-15 (E09 T92 `shared/`; E09 decision 336): the town's upgrade lists a hero's type-6
-  specialty's target too (E09 T92d, `TWN-STUB-23` lifted; away from a town `TWN-STUB-32`).
+  specialty's target too (E09 T92d, `TWN-STUB-23` lifted; away from a town `Manage::Upgrade`, E12 T46).
 - 2026-12-17 (E24 M6 T6c1 `shared/`; MCL-Q222, MCL-Q223): points 2, 4 and 9 for the tavern's
   rumour: a query to a human player whose tavern may open, drawn at the build and each week from
   the rumours' stream (`StreamId::RUMOURS`), the versions; built by E24 M6 T6c1a (design note
@@ -2830,3 +2875,12 @@ pending decisions as state and a trusted system actor (SRV-Q6). RL needs an `Adv
   world's guess (E12 T33's calls, confirmed); `monster_glance`'s types; `WorldViewed` a head, the
   view built by the session with its pictures (protocol v147); the env's entries; increment 3's
   versions; the Cover's outcome.
+- 2026-12-22 (E12 T37 `shared/`; E12 decisions 27, 81 to 90; ADV-Q76): points 1, 6, 11 and 13 for
+  E12's increment 4: `FlyTo`, the computer's Dimension Door, exchange with an ally's hero, Black
+  Market price and loose side, the exchange without an index. Drafted in E12 T36b (design note
+  `E12-design.md` Part G), accepted at ADV-Q76; built by E12 T38, T39, T41 and T44, each rule written
+  as built with its task.
+- 2026-12-22 (E12 T45; E12 decisions 82 to 88, 91; ADV-Q78): points 1, 6, 9, 11 and 13 as built
+  for E12's increment 4 (the audit): `FlyTo` as exactly a `Walk`, its steps and its `Stop`; the
+  meeting's and the exchange's armies handed to the adventure as `Beside`; the loose side also for a
+  computer's or a neutral town's garrison without a hero; the versions.

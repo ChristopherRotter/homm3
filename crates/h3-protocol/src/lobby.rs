@@ -17,7 +17,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::wire::game::{HostRules, MapGameInfo, MapOffer, SeatedPlayer};
-use crate::wire::setup::SetupInfo;
+use crate::wire::setup::{BegunSetup, SetupInfo};
 use crate::wire::{GameInfo, Offer, Phase, Refusal, Seat, Seated, ServerMessage};
 
 /// How many games may be open (not over) at once.
@@ -230,6 +230,7 @@ impl<O: Ord> Lobby<O> {
             open,
             seated: Vec::new(),
             spectators,
+            setup: None,
         };
         let info = Listed::Map(info);
         self.games.insert(game, Entry { origin, info });
@@ -261,6 +262,7 @@ impl<O: Ord> Lobby<O> {
             open,
             seated: Vec::new(),
             spectators,
+            setup: None,
         };
         let info = Listed::Map(info);
         self.games.insert(game, Entry { origin, info });
@@ -269,7 +271,7 @@ impl<O: Ord> Lobby<O> {
 
     /// Opens a game in setup for `origin` (E24 M8 T7b1; design-m8 §8.42) on the rules for hosts'
     /// maps `rules`, named `name`, its host's slot named `host`: the game's id and the rules'
-    /// difficulty (the setup's first), or why not. A draining server, rules it does not have
+    /// difficulty (the setup's first; [`Lobby::turn_ms`] its first duration), or why not. A draining server, rules it does not have
     /// (`NoSuchRules`), or a full server or origin (counted as a whole game's creation), is
     /// refused. It is listed with its host's slot taken (its opening is the game's first message).
     pub fn create_setup(
@@ -299,33 +301,51 @@ impl<O: Ord> Lobby<O> {
         Ok((game, difficulty))
     }
 
+    /// A turn's time under the rules for hosts' maps `rules` (E24 M8 T9): none unlimited, or for
+    /// rules it does not have.
+    pub fn turn_ms(&self, rules: &str) -> Option<u32> {
+        let found = self.host_rules.iter().find(|r| r.id == rules)?;
+        found.clock.turn_ms
+    }
+
     /// The game in setup `game` begins (E24 M8 T7b2b; design-m8 §8.44): listed from now on under its
     /// id as a whole game of the host's map `map`, the players `computers` the server's computer's,
     /// as [`Lobby::create_hosted`] lists one, every human's seat open until its slot is seated; it
-    /// counts for the origin that opened it. `NoSuchGame` for a game not in setup, `Draining` on a
-    /// draining server; nothing changed then.
+    /// counts for the origin that opened it. Its row as a setup stays with it (v152: its name, its
+    /// host's and the slots seated), returned for its journal. `NoSuchGame` for a game not in
+    /// setup, `Draining` on a draining server; nothing changed then.
     pub fn begin_setup(
         &mut self,
         game: u32,
         (map, computers): (&MapOffer, &[u8]),
-    ) -> Result<(), Refusal> {
+    ) -> Result<BegunSetup, Refusal> {
         if self.draining {
             return Err(Refusal::Draining);
         }
-        let entry = (self.games.get_mut(&game))
-            .filter(|entry| matches!(entry.info, Listed::Setup(_)))
-            .ok_or(Refusal::NoSuchGame)?;
-        let open = (0..=u8::MAX).take(map.players.len());
+        let entry = self.games.get_mut(&game).ok_or(Refusal::NoSuchGame)?;
+        let Listed::Setup(setup) = &entry.info else {
+            return Err(Refusal::NoSuchGame);
+        };
+        let open: Vec<u8> = (0..=u8::MAX)
+            .take(map.players.len())
+            .filter(|p| !computers.contains(p))
+            .collect();
+        let begun = BegunSetup {
+            name: setup.name.clone(),
+            host: setup.host.clone(),
+            slots: u8::try_from(open.len()).unwrap_or(u8::MAX),
+        };
         entry.info = Listed::Map(MapGameInfo {
             game,
             offer: map.id.clone(),
             clock: map.clock,
             phase: Phase::Waiting,
-            open: open.filter(|p| !computers.contains(p)).collect(),
+            open,
             seated: Vec::new(),
             spectators: false,
+            setup: Some(begun.clone()),
         });
-        Ok(())
+        Ok(begun)
     }
 
     /// The origin game `game` counts for, if it is listed (E24 M8 T7b2b).

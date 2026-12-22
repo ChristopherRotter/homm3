@@ -417,22 +417,20 @@ fn a_join_or_a_command_out_of_place_changes_nothing() {
         code: RejectCode::NotSeated,
     };
     assert_eq!(to(&send(&mut s, A, defend), A), [rejected]);
-    // A game in setup's request (E24 M8 T7b1): a whole game is none; its join is the lobby's.
-    let colour = ClientMessage::SetupColour {
-        slot: 0,
-        colour: None,
+    // A game in setup's request (E24 M8 T7b1): a whole game is none; nor for a join that waited
+    // behind the file its setup began with (T9, R7-1).
+    let colours = ClientMessage::SetupColours { colours: [None; 8] };
+    let late = ClientMessage::JoinSetup {
+        game: 9,
+        player: "Ann".to_string(),
     };
-    assert_eq!(
-        to(&send(&mut s, A, colour), A),
-        refused(Refusal::NoSuchGame)
-    );
+    for message in [colours, late] {
+        let out = send(&mut s, A, message);
+        assert_eq!(to(&out, A), refused(Refusal::NoSuchGame));
+    }
     for message in [
         ClientMessage::Ping { nonce: 1 },
         ClientMessage::ProposePause { seq: 4, ms: 1 },
-        ClientMessage::JoinSetup {
-            game: 9,
-            player: "Ann".to_string(),
-        },
     ] {
         assert!(send(&mut s, A, message).is_empty());
     }

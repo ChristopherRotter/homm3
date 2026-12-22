@@ -491,6 +491,7 @@ impl<'a> Valued<'a> {
     pub(super) fn paying(self, treasury: Vec<i32>) -> Self {
         Self {
             treasury: Some(treasury),
+            answers: Once::default(),
             ..self
         }
     }

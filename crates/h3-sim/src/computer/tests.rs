@@ -562,17 +562,13 @@ fn the_endless_battle_of_the_sweep_ends_at_round_31_when_hidden() {
 }
 
 /// `seen` with the gaps of property 1 the world states cleared (`h3_game`'s `state/world.rs`):
-/// another player's town's garrison-hero mark at the popup's top level, an open exchange's
-/// garrison index.
+/// another player's town's garrison-hero mark at the popup's top level.
 fn comparable(mut seen: h3_game::GameObservation) -> h3_game::GameObservation {
     let viewer = seen.viewer;
     for town in (seen.towns.iter_mut()).filter(|town| town.owner != Some(viewer)) {
         if let Some(facts) = &mut town.owner_facts {
             facts.garrison_hero = false;
         }
-    }
-    if let Some(h3_game::DecisionView::Exchange { garrison, .. }) = &mut seen.decision {
-        *garrison = 0;
     }
     seen
 }

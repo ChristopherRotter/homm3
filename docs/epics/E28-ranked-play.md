@@ -1,7 +1,7 @@
 # E28 — Ranked play in the native client
 
-Status: **refined** (2026-12-21, with the user, CLT-Q188); M1 refined, M2 to M4 sketched; not
-started. Lane: **client**, with server work in the server lane. Builds on E16 (the wire), E17 (the
+Status: **refined** (2026-12-21, with the user, CLT-Q188); M1 refined, its T1 done, M2 to M4 sketched.
+Lane: **client**, with server work in the server lane. Builds on E16 (the wire), E17 (the
 battle client) and E27 (the shell), all done. Neighbours: E21 (the web portal), E22 (packaging and
 hosting), E24 M8 (whole games over the wire), E32.
 
@@ -100,9 +100,7 @@ pause (`ProposePause`, `AnswerPause`); discovery (`Describe`, `ListPeers`, `List
   while the battle loads; in the shell no loop may stop for it (the user's rule of 2026-12-05).
 - A password edit (`h3_ui::edit` shows what it types, and only the fonts' characters) and paste
   (`h3-sdl` has no clipboard).
-- **A folder of the player's.** `settings.toml`, `keys.toml`, `scores.toml`, `accounts.txt`,
-  `pins.txt` and `games/` are looked for in the working directory, which a link started by the
-  system does not choose.
+- **A folder of the player's** (since 2026-12-22 there: M1 T1).
 - Whole games as an account: `h3-map-client`'s `Remote` re-takes a seat by token only (E24
   design-m8 §8.16). The replay archive (`FetchArchived`) is not opened.
 
@@ -114,10 +112,9 @@ on the synthetic pack, and the client's asset tables are `base`, `ab` and `sod`.
 Scope: from the main menu to a server, a login and its leaderboards. No queue. It needs nothing of
 E21, E22 or a new wire, and can start at once.
 
-- **T1 — The player's folder.** One per-user folder for the files above, found the system's way
-  (SDL names it); a file in the working directory still wins, so tests, captures and kits stay as
-  they are. The command lines of all three programs read it. The map-client lane's inbox is told
-  (`cross-lane`). *Synthetic data suffice.* Sounds: none.
+- **T1 — The player's folder**: done 2026-12-22 with E22 M4 (`h3_battle_client::folder`,
+  `h3_sdl::user_folder`; `clients/README.md`; `E22-log.md`, "M4 T1 to T5"). It holds the installation
+  remembered (`install.txt`) too.
 - **T2 — The online model, pure**: `h3_view::online`, sans-I/O as `remote::Client`: the servers
   known, dial, welcome, pin or warn, register, log in, re-key, rename, the listing's opt-out,
   ladders, pages of a season, the own standing; every refusal and goodbye in words. The adapter
@@ -204,7 +201,10 @@ freezes for the network or the key; the original's screens are as before in ever
   the ladder's terms, the opponent and the end's facts: whichever comes first asks the server lane
   for them, once, for both.
 - **E22** puts the client where the system can start it, registers `h3://` to run `open <link>`,
-  and leaves the player's folder alone on an update or a removal. E28 expects no more.
+  and leaves the player's folder alone on an update or a removal (built 2026-12-22, E22 M4; `open`
+  answers "not yet"). E28 expects no more. **E22 waits for this side**: the packaged `h3-client` cannot
+  join a server (`CLT-STUB-6`), and the first release may be held back until it can (SRV-Q47); E24 M8's
+  TCP/IP path would do for that too.
 - **E24 M8** T7c to T7e change the same Multiplayer dialog (TCP/IP's stage 2). M1's T5 adds only
   what Online does; it merges after T7c or takes its merge.
 - **E32** M6's options screen follows T4's layout guide.

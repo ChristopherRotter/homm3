@@ -1299,8 +1299,10 @@ later in the same visit), the exchanges as errands of management commands, then 
 Three differences follow, each stubbed: at a map dwelling and a Refugee Camp the run's trades
 (`ai_pay_with_trades` at the computer's own lot, AI-Q47), its merges of one creature's stacks and
 a stack it replaces in a full army cannot be given while the question or the dialog is open, so
-the walk gives them before the step that visits (CPU-ARM-010; what that leaves: AI-STUB-38); an ally's hero met is left, as a human may only give it gifts (GAM-TEM-003,
-AI-STUB-39); a level-up before the computer's first turn takes the default's choice (AI-STUB-6).
+the walk gives them before the step that visits (CPU-ARM-010; what that leaves: AI-STUB-38); an
+ally's hero met was left, as a human may only give it gifts (GAM-TEM-003, AI-STUB-39; since E12
+T41 exchanged with, `ADV-QUIRK-90`); a level-up before the computer's first turn takes the
+default's choice (AI-STUB-6).
 The two heroes' artifact exchange (`ai_heroes_artifact_exchange` 0x433FE0, read again whole):
 both shed, the giver's worn positions 0 to 16 offered with a bar of its loss (the receiver's
 displaced artifact back to the giver's emptied position when the giver gains wearing it), a refused
@@ -2090,7 +2092,9 @@ sum takes the other's army, then both heroes' artifacts offered both ways, the v
 both; the engine lets a human visitor give an ally's hero gifts alone (a stack into an empty slot,
 an artifact into an empty place: the original's `swap_army_move` 0x5B0DA0 and the exchange
 screen's clicks for the local player). An asymmetry row, the adventure lane's to decide (its inbox,
-2026-12-03); until then the policy leaves an ally's hero at once (AI-STUB-39). And at a map
+2026-12-03); until then the policy left an ally's hero at once (AI-STUB-39). Decided (E12
+decision 85) and built (E12 T41): GAM-TEM-003 under `ADV-QUIRK-90`'s flag (`faithful` on), the
+policy exchanging (CPU-ANS-010). And at a map
 dwelling and a Refugee Camp the computer's run trades inside the visit (AI-Q47's own lot, the
 tenth rule) and replaces a stack, which the engine's open dialog does not take from any player:
 the policy does both before the visit (E09 decision 325; CPU-ARM-010, AI-STUB-38).
@@ -2246,7 +2250,7 @@ and #68 (38 slips), T2e's one, #69 (39 slips). T2f to T2h added #70 to #73 (slip
 | 55 | §4.2 (b) | luck reward's leftover bytes = loader local ebp-0x28 | 0x5747B8 | fixed | ai | none | the user, AI-Q31: valued as luck in every profile |
 | 56 | §4.2 (c) | Whirlpool exits carry 500 more penalty each in list order | 0x56A6AF | slip | ai | blind 0x56A6AF | blind-confirmed at T4d3 (0x56A6AF, 0x56A6BC: −500 per exit, cumulative) and built behind AI-QUIRK-1: without it every exit 500 lower (the user's, AI-Q57) |
 | 57 | §4.2 (d) | unvisited Quest Guard passed at no cost, no check | 0x56AC22 | none | ai | none | no hidden read before the visit |
-| 58 | §4.2 (e) | plan: Castle Gate 0, Dimension Door 300 (200); walk 100 and none | 0x56AA94, 0x4B2984 | slip | ai | blind 0x56AA94, 0x4B2984 | walk's own costs: §3.6 rows 4-5; blind-confirmed at T4d3 (the gate's node at the source's cost, 0x56AA7E; the leg 300 or 200 by mastery, 0x4B298B; the walk's 100 at 0x4304C2, the Door's none): nothing to build, the engine has no Castle Gate (AI-STUB-22) and its Door spends what the plan counts (AI-STUB-25) (the user, AI-Q57); the gate built at E31 T6c2a (CPU-WLK-013): the walk's jump is the engine's `TownCommand::CastleGate`, 100 points under AI-QUIRK-1's flag (TWN-CGT-002), else free as the plan prices it |
+| 58 | §4.2 (e) | plan: Castle Gate 0, Dimension Door 300 (200); walk 100 and none | 0x56AA94, 0x4B2984 | slip | ai | blind 0x56AA94, 0x4B2984 | walk's own costs: §3.6 rows 4-5; blind-confirmed at T4d3 (the gate's node at the source's cost, 0x56AA7E; the leg 300 or 200 by mastery, 0x4B298B; the walk's 100 at 0x4304C2, the Door's none): nothing to build, the engine has no Castle Gate (AI-STUB-22) and its Door spent what the plan counts (AI-STUB-25) (the user, AI-Q57), free for a computer's seat since E12 T38 (the stub lifted, ADV-SPL-007; the plan's price kept, the original's slip); the gate built at E31 T6c2a (CPU-WLK-013): the walk's jump is the engine's `TownCommand::CastleGate`, 100 points under AI-QUIRK-1's flag (TWN-CGT-002), else free as the plan prices it |
 | 59 | §4.2 (f) | Castle Gate jump from an ally's Inferno: the walk buys the missing gate there | 0x56A8A2 | state | town, adventure (§3.6 row 5) | experiment: allied computer in an ally's gateless Inferno; who builds, who pays |  |
 | 60 | §4.2 (g) | creature quest's counts indexed by the types' count, no length test | 0x5704C0 | exploit-fix | adventure | none | malformed map only |
 | 61 | §4.4 | turn start's Grail target reseeds the game's generator | 0x4BAE50, 0x52C9B0, 0x4BAF00, 0x4CEA70 | state | ai (the reseeds are the puzzle's) | confirmed by experiment X1 (E31 T5h, trace T-B: every seed as read, days 1 to 7, two seeds); recorded, not reproduced (AI-Q71) | the policy's noise only: the engine's streams are per player |

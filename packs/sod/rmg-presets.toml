@@ -1,0 +1,33 @@
+# The objective map generator's presets (E30, ADR-0032 point 7; format:
+# crates/h3-pack-rmg/src/presets.rs). Hand-written: the harvester writes this pack's rmg.toml,
+# never this file. A map depends on the values a preset gives, not on this file: they may be tuned
+# freely.
+
+# The default (E30 decision 10): the lab's weights, no bound. An objective not named is off.
+[[preset]]
+key = "sod:default"
+# Whole layouts, each taken through steps 2 to 6 and measured there, the best one kept. One: two at
+# the same instructions gain nothing (E30 T2e).
+tries = 1
+# Level 0's share of water in ten-thousandths, the original's means (E30 decision 13).
+sea = { normal = 2000, islands = 5000 }
+
+# The whole run's site pairs, on one level and on two (E30 T2e, docs/epics/E30-log.md):
+# over the maps of a size a whole run takes at most twice the original's instructions, five per cent
+# of room left (benches/rmg/budget.sh). Less where the next step won at most 0.2 points of the cost
+# (medium, and large on one level).
+[preset.work]
+small = [1_700_000, 3_000_000]
+medium = [6_250_000, 7_950_000]
+large = [13_250_000, 35_000_000]
+extra_large = [52_000_000, 59_500_000]
+
+[preset.objectives]
+teleports = { weight = 4 }
+unmade = { weight = 4 }
+size = { weight = 2 }
+worst_size = { weight = 1 }
+spread = { weight = 1 }
+levels = { weight = 1 }
+no_zone = { weight = 1 }
+sea = { weight = 1 }

@@ -2,7 +2,7 @@ commands = ["0 move 0 8,9,0"]
 checkpoints = []
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -21,7 +21,7 @@ packs = [
 ],
 ]
 profile = "base:faithful"
-ruleset_hash = "0x87cb52b5668c7788"
+ruleset_hash = "0x65618d9da75fd099"
 adventure_ruleset_hash = "0x34d5601679d5445b"
 town_ruleset_hash = "0xfb958b4a7a88cfd7"
 rng = "xoshiro256starstar+splitmix64"
@@ -35,7 +35,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e10-goal-capture-36.h3m"
 hash = "0xc21b5a1a3584dfd6"
-import_version = 41
+import_version = 42
 
 [result]
 day = 1
