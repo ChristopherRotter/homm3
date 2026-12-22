@@ -360,9 +360,9 @@ fn kicked(rekeyed: &Notify) -> bool {
 /// closes. A message within the idle timeout keeps it open; more messages per second than the
 /// limits (the connection's and its address's in `place`; WebSocket pings count), a frame that does
 /// not decode, no hello within its timeout or no game within the lobby's timeout after it or after
-/// leaving a game it was in (a refused join does not restart it), a full outbound queue (the game
-/// drops the queue), a write that stalls for the idle timeout, no answer to its pings (SRV-Q20) or
-/// the server's stop (`stop`) close it.
+/// leaving a game it was in (a refused join or upload does not restart it), a full outbound queue
+/// (the game drops the queue), a write that stalls for the idle timeout, no answer to its pings
+/// (SRV-Q20) or the server's stop (`stop`) close it.
 pub(crate) async fn serve<T: Transport>(
     mut transport: T,
     conn: ConnId,
@@ -396,10 +396,15 @@ pub(crate) async fn serve<T: Transport>(
     let mut heard = Instant::now();
     // The deadline to be in a game: the hello's first, then the lobby's (E16 M2 T5b).
     let mut unjoined = Some(Instant::now() + Duration::from_millis(limits.hello_timeout_ms));
+    // How long asking for the games may put the lobby's deadline off (E24 M8 T9, R7-5), counted
+    // from where that deadline starts afresh.
+    let listing = Duration::from_millis(limits.lobby_listing_ms);
+    let mut listed_until = Instant::now();
     let mut gate = Connection::new(limits.max_frame, challenge, server.anonymous);
     // Notified when another connection re-keys the account this one logs in as (E16 M3 T3).
     let rekeyed = Arc::new(Notify::new());
     let mut rate = Rate::new(limits.messages_per_second);
+    let mut lines = Rate::new(limits.lines_per_second);
     // Where the connection hears from a ladder's queue it waits in (E16 M4 T2).
     let (to_me, mut from_queue) = mpsc::channel(QUEUE_FRAMES);
     let mut link = Link {
@@ -423,17 +428,19 @@ pub(crate) async fn serve<T: Transport>(
         // no longer does (E16 M4 T2: a match's players have it to join their game).
         if link.bound.is_none() && unjoined.is_none() {
             unjoined = Some(Instant::now() + lobby);
+            listed_until = Instant::now() + listing;
         }
-        // It waits while the connection uploads a map too (E24 M8 T2c2a), whose game it creates.
+        // It waits while the connection uploads a map too (E24 M8 T2c2a), whose game it creates; an
+        // upload that ends without one leaves it as it was (E24 M8 T9: uploads refused or run out
+        // one after another would hold the connection's place for good).
         let lobby_due = if link.bound.is_some() || link.queued || link.upload.is_some() {
             None
         } else {
             unjoined
         };
         let was_queued = link.queued;
-        let was_uploading = link.upload.is_some();
         let paused = reading.filter(|&at| at > Instant::now());
-        let upload_due = link.upload.as_ref().map(|upload| upload.due);
+        let upload_due = link.upload.as_ref().map(Upload::due);
         let wake = tokio::select! {
             incoming = transport.recv(), if paused.is_none() => Wake::Client(incoming),
             frame = from_game(&mut link.bound) => Wake::Game(frame),
@@ -452,7 +459,7 @@ pub(crate) async fn serve<T: Transport>(
             heard = now;
         }
         // A piece of the open upload is outside the message rates (E24 M8 T2c2a, the user at T2c2's
-        // cut): its bytes pace the connection's reading instead.
+        // cut): a frame's length each, it paces the connection's reading instead.
         let piece = match (&wake, &link.upload) {
             (Wake::Client(Some(Incoming::Text(text))), Some(_)) => {
                 upload::piece(text.as_bytes(), limits.max_frame)
@@ -465,9 +472,12 @@ pub(crate) async fn serve<T: Transport>(
             } else {
                 deadline = now + idle;
                 match link.piece(index, &data, gate.account()).await {
-                    Pieced::More(bytes) => {
-                        let rate = limits.host_map_upload_rate;
-                        reading = Some(upload::paced(reading, now, bytes, rate));
+                    Pieced::More => {
+                        let at = upload::paced(reading, now, &limits);
+                        reading = Some(at);
+                        if let Some(open) = &mut link.upload {
+                            open.awaits(at, &limits);
+                        }
                         continue;
                     }
                     Pieced::Done(Routed::Reply(frame)) => frame,
@@ -491,6 +501,7 @@ pub(crate) async fn serve<T: Transport>(
                     let received = gate.receive(text.as_bytes(), &host);
                     if !greeted && gate.greeted() {
                         unjoined = Some(now + lobby);
+                        listed_until = now + listing;
                     }
                     match received {
                         Received::Game(ClientMessage::Describe { seq }) => {
@@ -517,7 +528,20 @@ pub(crate) async fn serve<T: Transport>(
                         {
                             link.begin_setup((&place, &limits), (seq, size), now).await
                         }
+                        // A chat line past the connection's (E24 M8 T9, R5-5): the game never has
+                        // it.
+                        Received::Game(ClientMessage::Say { .. })
+                            if link.bound.is_some() && !lines.admit(now) =>
+                        {
+                            refused(Refusal::TooManyLines)
+                        }
                         Received::Game(message) => {
+                            // The original's stage 2 asks for the games as long as its player
+                            // looks (E24 M8 T9, R7-5).
+                            if matches!(message, ClientMessage::ListGames { .. }) {
+                                let later = (now + lobby).min(listed_until);
+                                unjoined = unjoined.map(|at| at.max(later));
+                            }
                             match link.route(message, gate.account()).await {
                                 Routed::Reply(frame) => frame,
                                 Routed::Passed => continue,
@@ -603,8 +627,9 @@ pub(crate) async fn serve<T: Transport>(
                 }
             }
         };
-        if (was_queued && !link.queued) || (was_uploading && link.upload.is_none()) {
+        if was_queued && !link.queued {
             unjoined = Some(now + lobby);
+            listed_until = now + listing;
         }
         let writing = Instant::now();
         let sent = timeout(idle, transport.send(frame.text)).await;
@@ -758,8 +783,8 @@ struct Link {
 
 /// What a piece of an upload did (E24 M8 T2c2a).
 enum Pieced {
-    /// It added this many bytes; more are to come.
-    More(usize),
+    /// It was added; more are to come.
+    More,
     /// It ended the upload: refused, or whole and answered as a creation.
     Done(Routed),
 }
@@ -1040,26 +1065,26 @@ impl Link {
     /// `SetupBegin` numbered `seq` of a file of `size` bytes from a connection bound to a game (E24
     /// M8 T7b2b), at `now` within `limits` and a place beside the connection's `place`: once the
     /// bound game in setup's thread takes it, its upload opened as [`Link::open_upload`]'s, else
-    /// why not (a battle or a whole game: `NoSuchGame`).
+    /// why not (a battle or a whole game: `NoSuchGame`): the setup's own conditions first, in the
+    /// original's order, then the upload's (T9, R7-4: a host without a map has no file either).
     async fn begin_setup(
         &mut self,
         (place, limits): (&Place, &Limits),
         (seq, size): (u32, u32),
         now: Instant,
     ) -> Frame {
-        if self.upload.is_some() {
-            return refused(Refusal::UploadOpen);
-        }
-        let held = match placed((place, limits), size) {
-            Ok(held) => held,
-            Err(reason) => return refused(reason),
+        let held = match self.upload {
+            Some(_) => Err(Refusal::UploadOpen),
+            None => placed((place, limits), size),
         };
         let conn = self.conn;
         let (asked, answer) = oneshot::channel();
-        self.tell(ToGame::Begin { conn, asked }).await;
+        let file = held.as_ref().map(|_| ()).map_err(|&reason| reason);
+        self.tell(ToGame::Begin { conn, file, asked }).await;
         // A thread that is gone answers nothing: its goodbye is on its way.
-        match answer.await.unwrap_or(Err(Refusal::NoSuchGame)) {
-            Ok(()) => self.ready((Purpose::Begin, seq), held, limits, now),
+        let answer = answer.await.unwrap_or(Err(Refusal::NoSuchGame));
+        match answer.and(held) {
+            Ok(held) => self.ready((Purpose::Begin, seq), held, limits, now),
             Err(reason) => refused(reason),
         }
     }
@@ -1073,8 +1098,7 @@ impl Link {
         limits: &Limits,
         now: Instant,
     ) -> Frame {
-        let due = now + Duration::from_millis(limits.host_map_upload_ms);
-        self.upload = Some(Upload::new(purpose, size, due, held));
+        self.upload = Some(Upload::new(purpose, (size, held), now, limits));
         let piece = h3_protocol::upload::piece_bytes(limits.max_frame);
         let piece = u32::try_from(piece).unwrap_or(u32::MAX);
         text(codec::encode_text(&ServerMessage::UploadReady {
@@ -1113,8 +1137,8 @@ impl Link {
                 self.end_upload().await;
                 Pieced::Done(Routed::Reply(refused(reason)))
             }
-            Ok(bytes) if !open.whole() => Pieced::More(bytes),
-            Ok(_) => match self.upload.take().map(Upload::into_file) {
+            Ok(()) if !open.whole() => Pieced::More,
+            Ok(()) => match self.upload.take().map(Upload::into_file) {
                 Some((Purpose::Create(creation), file)) => {
                     Pieced::Done(self.create_uploaded(creation, file, login).await)
                 }
@@ -1146,8 +1170,9 @@ impl Link {
             watchable,
         } = creation;
         let shared = Arc::clone(&self.registry);
+        let named = computers.clone();
         let accepted = tokio::task::spawn_blocking(move || {
-            let accepted = registry::accept_host_map(&shared, &rules, file.bytes);
+            let accepted = registry::accept_host_map(&shared, (&rules, &named), file.bytes);
             drop(file.place);
             accepted
         });
@@ -1391,7 +1416,8 @@ fn unbound(message: &ClientMessage) -> Frame {
         | ClientMessage::SetupMaps { .. }
         | ClientMessage::SetupSelect { .. }
         | ClientMessage::SetupHeroes { .. }
-        | ClientMessage::SetupColour { .. }
+        | ClientMessage::SetupColours { .. }
+        | ClientMessage::SetupLook { .. }
         | ClientMessage::SetupSet { .. }
         | ClientMessage::SetupOptions { .. }
         | ClientMessage::SetupPanel { .. }
@@ -1464,12 +1490,20 @@ fn goodbye(reason: GoodbyeReason) -> Frame {
 }
 
 /// One address's open connections and their messages per second (E16 M2 T5b), and its uploads
-/// open (E24 M8 T2c2a).
+/// open (E24 M8 T2c2a), which may outlive its connections: a setup's file is judged on the setup's
+/// thread (E24 M8 T9).
 #[derive(Debug)]
 struct Address {
     connections: usize,
     rate: Rate,
     uploads: usize,
+}
+
+impl Address {
+    /// Whether nothing of the address is open: it is forgotten.
+    const fn idle(&self) -> bool {
+        self.connections == 0 && self.uploads == 0
+    }
 }
 
 /// The open connections, in total and per address; the addresses' failed logins (E16 M3 T2a),
@@ -1662,7 +1696,7 @@ impl Drop for Place {
         }
         if let Some(a) = c.by_address.get_mut(&self.address) {
             a.connections = a.connections.saturating_sub(1);
-            if a.connections == 0 {
+            if a.idle() {
                 c.by_address.remove(&self.address);
             }
         }
@@ -1678,15 +1712,29 @@ pub(crate) struct UploadPlace {
     address: Option<IpAddr>,
 }
 
+impl UploadPlace {
+    /// A place among no server's (tests).
+    #[cfg(test)]
+    pub(crate) fn alone() -> Self {
+        Self {
+            counts: Arc::default(),
+            address: None,
+        }
+    }
+}
+
 impl Drop for UploadPlace {
     fn drop(&mut self) {
         let mut c = self.counts.lock().unwrap_or_else(PoisonError::into_inner);
         c.uploads = c.uploads.saturating_sub(1);
-        if let Some(a) = self
-            .address
-            .and_then(|address| c.by_address.get_mut(&address))
-        {
+        let Some(address) = self.address else {
+            return;
+        };
+        if let Some(a) = c.by_address.get_mut(&address) {
             a.uploads = a.uploads.saturating_sub(1);
+            if a.idle() {
+                c.by_address.remove(&address);
+            }
         }
     }
 }
@@ -2146,5 +2194,19 @@ mod tests {
         }
         drop(proxied);
         assert_eq!(counts.lock().unwrap().uploads, 0);
+        // An upload that outlives its address's connections (a setup's file, judged on the setup's
+        // thread) still counts for the address (E24 M8 T9), which is forgotten with it.
+        let judged = places[3].upload().unwrap();
+        drop((places, proxy));
+        let again = Place::take(&counts, address(3), &limits).unwrap();
+        assert!(again.upload().is_none(), "the address's is still judged");
+        drop(judged);
+        assert!(again.upload().is_some());
+        let last = again.upload().unwrap();
+        drop(again);
+        assert_eq!(counts.lock().unwrap().by_address.len(), 1);
+        drop(last);
+        let c = counts.lock().unwrap();
+        assert_eq!((c.total, c.uploads, c.by_address.len()), (0, 0, 0));
     }
 }

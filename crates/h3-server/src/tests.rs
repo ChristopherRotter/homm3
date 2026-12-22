@@ -26,6 +26,7 @@ mod card;
 mod clock;
 mod host_map;
 mod host_map_kept;
+mod host_map_store;
 mod identity;
 mod ladders;
 mod lists;
@@ -1389,18 +1390,21 @@ async fn pings_count_in_the_rate_and_an_address_shares_one() {
 }
 
 /// E16 M2 T5b: a connection that says no hello, or that is in no game, holds its place only for a
-/// moment; one in a game is not timed.
+/// moment; one in a game is not timed. One that keeps asking for the games stays longer, within
+/// its own bound (E24 M8 T9, R7-5).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_connection_without_a_hello_or_a_game_is_cut_off() {
     let limits = Limits {
         hello_timeout_ms: 200,
         lobby_timeout_ms: 400,
+        lobby_listing_ms: 1_500,
         ..Limits::default()
     };
     let running = start(&config(limits)).await.unwrap();
     let mut silent = Client::connect(running.address).await.unwrap();
     assert_eq!(goodbye(&mut silent).await, GoodbyeReason::IdleTimeout);
     let (mut seated, _, _) = created(&running, "pvp", Seat::Attacker).await;
+    let since = tokio::time::Instant::now();
     let mut browsing = greeted(&running).await;
     let mut lists = 0;
     let reason = loop {
@@ -1414,9 +1418,10 @@ async fn a_connection_without_a_hello_or_a_game_is_cut_off() {
             other => panic!("{other:?}"),
         }
         assert!(lists < 100, "never cut off");
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        tokio::time::sleep(Duration::from_millis(60)).await;
     };
-    assert_eq!(reason, GoodbyeReason::IdleTimeout, "messages do not help");
+    assert_eq!(reason, GoodbyeReason::IdleTimeout);
+    assert!(since.elapsed() >= Duration::from_millis(1_500), "its bound");
     // The creator, in its game all along, still is.
     seated
         .send(&ClientMessage::ListGames { seq: 2 })
@@ -1700,6 +1705,8 @@ fn configurations_are_checked() {
         "ping_timeout_ms = 0",
         "hello_timeout_ms = 0",
         "lobby_timeout_ms = 86400001",
+        "lobby_listing_ms = 86400001",
+        "lines_per_second = 0",
         "outbound_queue = 0",
         "outbound_queue = 4000000",
         "outbound_bytes = 0",
@@ -1710,6 +1717,7 @@ fn configurations_are_checked() {
         "spectators_per_game = 1025",
         "empty_game_ms = 31536000001",
         "paused_game_ms = 31536000001",
+        "ended_game_ms = 86400001",
         "failed_logins_per_address = 0",
         "account_changes_per_address = 0",
         "commands_per_game = 0",

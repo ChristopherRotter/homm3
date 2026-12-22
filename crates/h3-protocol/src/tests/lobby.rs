@@ -11,8 +11,10 @@ use crate::lobby::{Limits, Lobby};
 use crate::map;
 use crate::map::game::offer_clock;
 use crate::session::game::Clock;
-use crate::wire::game::{Computer, HostRules, MapGameInfo, MapIdentity, MapOffer, SeatedPlayer};
-use crate::wire::setup::SetupInfo;
+use crate::wire::game::{
+    Computer, HostRules, MapGameInfo, MapIdentity, MapOffer, OfferClock, SeatedPlayer,
+};
+use crate::wire::setup::{BegunSetup, SetupInfo};
 use crate::wire::{GameInfo, Offer, Phase, Refusal, Seat, Seated, ServerMessage, WireU64};
 
 fn offers() -> Vec<Offer> {
@@ -55,9 +57,15 @@ fn host_rules() -> Vec<HostRules> {
         options: vec![],
         ruleset_hash: WireU64(7),
         computer: Computer::AllSeeing,
-        clock: offer_clock(&Clock::UNLIMITED),
+        clock: OfferClock {
+            turn_ms: Some(TURN_MS),
+            ..offer_clock(&Clock::UNLIMITED)
+        },
     }]
 }
+
+/// A turn's time under [`host_rules`].
+const TURN_MS: u32 = 240_000;
 
 fn lobby(games: usize, games_per_origin: usize) -> Lobby<u8> {
     Lobby::new(
@@ -326,6 +334,7 @@ fn whole_games_are_created_from_map_offers_and_listed() {
         open: vec![0, 1],
         seated: vec![],
         spectators: game == 3,
+        setup: None,
     };
     assert_eq!(map_games(&lobby), [waiting(1), waiting(3)]);
     assert_eq!(games(&lobby).len(), 1, "the battle beside them");
@@ -483,6 +492,7 @@ fn whole_games_of_hosts_maps_are_listed_beside_the_offers_games() {
         open: vec![0, 1, 2],
         seated: vec![],
         spectators: true,
+        setup: None,
     };
     assert_eq!(map_games(&lobby)[1..], [listed]);
     // The limits count them as any game: the origin's, then the total's; a drain refuses them.
@@ -522,11 +532,18 @@ fn a_game_in_setup_begun_is_listed_as_a_whole_game() {
         );
     }
     assert_eq!((lobby.origin(1), lobby.origin(3)), (Some(&1), None));
-    assert_eq!(lobby.begin_setup(1, (&map, &[1])), Ok(()));
+    // Its row as a setup stays with it (T9): its name, its host's, the slots seated.
+    let row = BegunSetup {
+        name: "Duel night".to_string(),
+        host: "Ann".to_string(),
+        slots: 1,
+    };
+    assert_eq!(lobby.begin_setup(1, (&map, &[1])), Ok(row.clone()));
     assert!(setups(&lobby).is_empty() && !lobby.in_setup(1));
     let begun = &map_games(&lobby)[0];
     assert_eq!((begun.game, begun.offer.as_str()), (1, "custom"));
     assert_eq!((begun.phase, begun.clock), (Phase::Waiting, map.clock));
+    assert_eq!(begun.setup, Some(row));
     let players = u8::try_from(map.players.len()).unwrap();
     let open: Vec<u8> = (0..players).filter(|&p| p != 1).collect();
     assert_eq!(begun.open, open, "the computer's is no seat");
@@ -541,6 +558,29 @@ fn a_game_in_setup_begun_is_listed_as_a_whole_game() {
     lobby.drain();
     assert_eq!(lobby.begin_setup(3, (&map, &[])), Err(Refusal::Draining));
     assert!(lobby.in_setup(3));
+}
+
+/// E24 M8 T8b: an ended game may stay for an absent seat while fewer older ended ones are listed
+/// than the lobby takes games, in total and of its origin.
+#[test]
+fn an_ended_game_may_stay_within_the_limits_the_oldest_first() {
+    let mut lobby = lobby(3, 2);
+    let create = |lobby: &mut Lobby<u8>, origin| {
+        let (game, _) = lobby.create_map(origin, ("duel", 0, &[]), false).unwrap();
+        lobby.update_map(game, (Phase::Over, vec![], false));
+        game
+    };
+    let ended = [1, 1, 1, 2, 2].map(|origin| create(&mut lobby, origin));
+    let stay = |lobby: &Lobby<u8>| ended.map(|game| lobby.may_stay(game));
+    // The third of the first origin's is one too many, and so are both beyond the server's three.
+    assert_eq!(stay(&lobby), [true, true, false, false, false]);
+    // The oldest gone, the next ones may.
+    lobby.remove(ended[0]);
+    assert_eq!(stay(&lobby), [false, true, true, true, false]);
+    // A game that goes on counts for none of it; one the lobby does not list stays nowhere.
+    lobby.update_map(ended[1], (Phase::Running, vec![], false));
+    assert_eq!(stay(&lobby), [false, true, true, true, true]);
+    assert!(!lobby.may_stay(99));
 }
 
 /// The lobby's games in setup (E24 M8 T7b1).
@@ -562,6 +602,10 @@ fn games_in_setup_are_opened_within_the_limits_and_listed_until_they_go() {
     assert_eq!(
         lobby.create_setup(1, ("custom", "Duel night", "Ann")),
         Ok((1, 2))
+    );
+    assert_eq!(
+        (lobby.turn_ms("custom"), lobby.turn_ms("other")),
+        (Some(TURN_MS), None)
     );
     let opened = SetupInfo {
         game: 1,

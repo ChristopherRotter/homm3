@@ -253,7 +253,8 @@ fn a_click_asks_the_fort_the_guild_a_hire_or_nothing_by_its_building() {
     assert_eq!(s.ask(Input::Click(ON[1])), Some(Ask::Guild));
     assert_eq!(s.ask(Input::Click(ON[2])), Some(Ask::Hire(30)));
     assert_eq!(s.ask(Input::Click(ON[3])), Some(Ask::Hire(18)));
-    assert_eq!(s.ask(Input::Click(ON[4])), None);
+    // The Tavern since E24 M7 T6e2: the host's tavern dialog.
+    assert_eq!(s.ask(Input::Click(ON[4])), Some(Ask::Tavern));
     assert_eq!(s.ask(Input::Click([799, 0])), None);
     // Without the windows' art nothing is asked, and the click is not modelled.
     let mut plain = screen(&f, false);

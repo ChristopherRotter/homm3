@@ -3286,6 +3286,8 @@ pub(crate) fn window(
                     // art lent to them while the painter draws the map under the screen.
                     let chain = town_play::Chain::new(facts);
                     let art = painter.art().clone();
+                    // The town's Tavern's clip (E24 M7 T6e2), as a map Tavern's.
+                    let videos = crate::tavern::archives_of(&options.install);
                     let fixed = town_play::Fixed {
                         layout: &layout,
                         tables: &tables.map,
@@ -3300,6 +3302,7 @@ pub(crate) fn window(
                         halls: &halls,
                         waiting: asked.waiting,
                         keys: &keys,
+                        videos: &videos,
                     };
                     let opened = town_play::Hosted::open(
                         &chain,
@@ -4266,6 +4269,7 @@ pub(crate) fn window(
                                     sod,
                                     player,
                                     bugs: options.bugs,
+                                    place: tavern_play::Place::Map,
                                 };
                                 tavern_play::Hosted::open(&mut *s, fixed, host_ms(win))
                                     .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
