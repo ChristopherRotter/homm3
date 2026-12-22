@@ -159,6 +159,22 @@ class Versions(unittest.TestCase):
         del last["replays"]["gone.toml"]
         self.assertEqual(len(versions.compare(last, self.release("0.2.0", replays={"new.toml": "new"}))), 5)
 
+    def test_a_client_that_cannot_load_the_last_ones_saves(self):
+        self.assertIn("client_save", self.now["versions"])
+        last = self.release("0.1.0", versions={"client_save": 1})
+        self.assertIn("client_save: 1 -> ", self.refusal(last, self.release("0.1.1")))
+        self.assertIn("may not load its saves", versions.compare(last, self.release("0.2.0"))[0])
+
+    def test_the_page_counts_the_replays(self):
+        last = self.release("0.1.0", versions={"protocol": 1}, replays={"duel-s1.toml": "another", "gone.toml": "x"})
+        lines, replays = versions.page(versions.compare(last, self.release("0.2.0")))
+        self.assertEqual(len(lines), 3)
+        self.assertIn("  protocol: 1 -> ", lines[1])
+        self.assertTrue(lines[2].startswith("  2 of the golden replays: "))
+        self.assertEqual([line.split(":")[0] for line in replays],
+                         ["  fixtures/replays/duel-s1.toml", "  fixtures/replays/gone.toml"])  # fmt: skip
+        self.assertEqual(versions.page(["head", "  a: 1 -> 2"]), (["head", "  a: 1 -> 2"], []))
+
     def test_a_value_only_one_of_them_has_moved_too(self):
         last = self.release("0.1.0")
         del last["versions"]["map_import"]
@@ -195,6 +211,52 @@ class Versions(unittest.TestCase):
             self.assertNotEqual(versions.content(one, ["engine"]), versions.content(two, ["engine"]))
 
 
+class Names(unittest.TestCase):
+    """names.sh: decided, open, lost and never there are four things."""
+
+    OPEN = "# Open questions\n\n## Open\n\n### Q2 — Project name\n\nWhich?\n\n### Client lane\n\n#### CLT-Q190 — The names\n"
+    ANSWERED = {
+        "adr/answered-questions.md": "- *(2026-12-30, Q2; `shared/names`)* **The name.** CLT-Q190 with it.\n",
+        "lanes/client/QUESTIONS-ANSWERED.md": "- *(E22 M4, CLT-Q190; asked and answered 2026-12-30)* **The names.**\n",
+    }
+
+    def check(self, questions, answered):
+        with tempfile.TemporaryDirectory() as docs:
+            for name, text in {"OPEN-QUESTIONS.md": questions, **answered}.items():
+                if text is not None:
+                    Path(docs, name).parent.mkdir(parents=True, exist_ok=True)
+                    Path(docs, name).write_text(text)
+            run = subprocess.run([RELEASE / "names.sh", docs], capture_output=True, text=True)
+            return run.returncode, run.stdout
+
+    def test_open(self):
+        code, said = self.check(self.OPEN, {})
+        self.assertEqual((code, said.count("\n")), (1, 1))
+        self.assertIn("not decided: Q2 CLT-Q190 ", said)
+
+    def test_answered(self):
+        self.assertEqual(self.check("## Open\n\n### Q22 — Another\n", self.ANSWERED), (0, ""))
+        one = self.OPEN.replace("### Q2 ", "### Q3 ")
+        code, said = self.check(one, {name: self.ANSWERED[name] for name in ("adr/answered-questions.md",)})
+        self.assertEqual(code, 1)
+        self.assertIn("not decided: CLT-Q190 ", said)
+        self.assertNotIn("neither", said)
+
+    def test_lost(self):
+        # An archive that speaks of the question holds no answer to it, nor does another's entry.
+        for text in ("- *(2026-10-24, Q59, going public)* Q2 stays open.\n", "- *(M1, CLT-Q2; answered)* x\n", "- *(M1, Q22; x)* y\n"):
+            code, said = self.check(self.OPEN.replace("### Q2 ", "### Q-2 "), {"adr/answered-questions.md": text})
+            self.assertEqual(code, 1)
+            self.assertIn("not decided: CLT-Q190 ", said)
+            self.assertIn("neither open nor answered: Q2,", said)
+
+    def test_a_check_that_finds_nothing_is_no_answer(self):
+        self.assertEqual(self.check("## Open\n", {})[0], 2)
+        code, said = self.check(None, self.ANSWERED)
+        self.assertEqual(code, 2)
+        self.assertIn("no file", said)
+
+
 class Changelog(unittest.TestCase):
     TEXT = "# Changelog\n\nWords.\n\n## 0.2.0 (not released yet)\n\nNew.\n\n### More\n\n- A.\n\n## 0.1.0 (2026-12-31)\n\nFirst.\n\n## 0.0.9 (2026-01-01)\n\n"
 
@@ -225,6 +287,20 @@ class Source(unittest.TestCase):
             sorted(line.split("  ")[1] for line in sums),
             sorted(["musl.sh", *(url.rsplit("/", 1)[1] for url in archives)]),
         )
+
+    def test_every_crate_comes_with_its_sum(self):
+        """source-archive.sh takes the crates from crates.io, compared with the lockfiles' sums: one
+        from a git repository, or replaced by a patched one, would need lines of its own there."""
+        for lockfile in ("Cargo.lock", "clients/Cargo.lock"):
+            lock = tomllib.loads((ROOT / lockfile).read_text())
+            self.assertNotIn("patch", lock, lockfile)
+            others = [package for package in lock["package"] if "source" in package]
+            self.assertTrue(others)
+            for package in others:
+                where = package["source"], len(package.get("checksum", ""))
+                self.assertEqual(where, ("registry+https://github.com/rust-lang/crates.io-index", 64), package["name"])
+        # SDL, which the client holds, is built from one of them.
+        self.assertIn("sdl3-src", [package["name"] for package in others])
 
 
 class Scripts(unittest.TestCase):
@@ -288,6 +364,8 @@ class Scripts(unittest.TestCase):
         self.assertEqual(code, 0, said)
         for text in ("master, not from refs/heads/a-branch", "CI has not verified", "no environment"):
             self.assertRegex(said, f"::warning title=A release would stop here::.*{text}")
+        for manifest in ("Cargo.toml", "clients/Cargo.toml"):
+            self.assertIn(f"ok: {manifest} says {self.version}\n", said)
         self.assertNotIn("::error", said)
         written = json.loads((self.folder / "plan/versions.json").read_text())
         self.assertEqual(written, versions.tree(ROOT))
@@ -302,15 +380,17 @@ class Scripts(unittest.TestCase):
     def test_a_release_that_is_ready(self):
         self.ready()
         code, said = self.plan(self.version, "--publish")
-        # The day of the release, the first one's words and a clean checkout are the only things
-        # this tree may lack.
+        # The day of the release, the first one's words, the names and a clean checkout are the only
+        # things this tree may lack.
         problems = [line for line in said.splitlines() if line.startswith("::error")]
-        may = ("has no date", "no releases yet", "local changes")
+        may = ("has no date", "no releases yet", "local changes", "the names a published client keeps")
         self.assertEqual([p for p in problems if not any(m in p for m in may)], [], said)
         self.assertEqual(code, 1 if problems else 0)
         # The guard finds the sentence wherever the lines break.
         security = " ".join((ROOT / "SECURITY.md").read_text(encoding="utf-8").split())
         self.assertEqual("no releases yet" in security, any("no releases yet" in p for p in problems))
+        names = subprocess.run([RELEASE / "names.sh"], capture_output=True)
+        self.assertEqual(names.returncode != 0, any("the names a published client keeps" in p for p in problems))
 
     def test_a_version_is_released_once(self):
         self.answers[f"repos/{REPOSITORY}/git/matching-refs/tags/v"] = [{"ref": f"refs/tags/v{self.version}"}]
@@ -321,7 +401,8 @@ class Scripts(unittest.TestCase):
     def test_a_version_the_code_does_not_have(self):
         code, said = self.plan("7.0.0")
         self.assertEqual(code, 1)
-        self.assertIn(f"Cargo.toml says {self.version}, not 7.0.0", said)
+        for manifest in ("Cargo.toml", "clients/Cargo.toml"):
+            self.assertIn(f"::{manifest} says {self.version}, not 7.0.0", said)
         self.assertIn("CHANGELOG.md has 0 entries for 7.0.0", said)
 
     def test_a_version_that_is_none(self):
@@ -401,14 +482,16 @@ class Scripts(unittest.TestCase):
         """The built files as the workflow's jobs leave them, with a plan."""
         built, plan = self.folder / "built", self.folder / "plan"
         digest, image = "sha256:" + "a" * 64, "ghcr.io/someone/homm3-server"
-        for target, kind in (
-            ("x86_64-unknown-linux-musl", "tar.gz"),
-            ("aarch64-unknown-linux-musl", "tar.gz"),
-            ("x86_64-pc-windows-gnu", "zip"),
+        for job, program, target, kind in (
+            ("archive", "server", "x86_64-unknown-linux-musl", "tar.gz"),
+            ("archive", "server", "aarch64-unknown-linux-musl", "tar.gz"),
+            ("archive", "server", "x86_64-pc-windows-gnu", "zip"),
+            ("client", "client", "x86_64-pc-windows-gnu", "zip"),
+            ("client", "client", "x86_64-unknown-linux-gnu", "tar.gz"),
         ):
-            folder = built / f"archive-{target}"
+            folder = built / f"{job}-{target}"
             folder.mkdir(parents=True)
-            name = f"homm3-server-{self.version}-{target}.{kind}"
+            name = f"homm3-{program}-{self.version}-{target}.{kind}"
             (folder / name).write_text(target)
             sum_ = subprocess.run(["sha256sum", name], cwd=folder, check=True, capture_output=True)
             (folder / f"{name}.sha256").write_bytes(sum_.stdout)
@@ -432,9 +515,9 @@ class Scripts(unittest.TestCase):
         code, said = self.run_script("collect.sh", self.version, *options, "--out", out)
         self.assertEqual(code, 0, said)
         names = sorted(file.name for file in (out / "files").iterdir())
-        self.assertEqual(len(names), 7)
+        self.assertEqual(len(names), 9)
         self.assertEqual(names[0], "SHA256SUMS")
-        self.assertEqual(len((out / "files/SHA256SUMS").read_text().splitlines()), 6)
+        self.assertEqual(len((out / "files/SHA256SUMS").read_text().splitlines()), 8)
         notes = (out / "notes.md").read_text()
         for text in ("**Unofficial.**", "The first.", "gh attestation verify oci://ghcr.io/", *names[1:]):
             self.assertIn(text, notes)
@@ -446,13 +529,16 @@ class Scripts(unittest.TestCase):
         created = json.loads((self.folder / "answers.json.created").read_text())
         self.assertIn("--draft", created)
         self.assertEqual(created[created.index("--target") + 1], "b" * 40)
-        self.assertEqual(len([a for a in created if a.startswith(str(out / "files"))]), 7)
+        self.assertEqual(len([a for a in created if a.startswith(str(out / "files"))]), 9)
+
+        # On the page a command is a line, as Windows' consoles take it.
+        self.assertNotIn("\\\n", notes)
 
         # What is checked by a stranger is the run on master, and nothing less, in both places.
         readme = (ROOT / "crates/h3-server/README.md").read_text(encoding="utf-8")
-        for text in (notes, readme):
-            commands = re.findall(r"gh attestation verify (?:.*\\\n)+.*", text)
-            self.assertEqual(len(commands), 2)
+        for text, subjects in ((notes, 3), (readme, 2)):
+            commands = re.findall(r"^gh attestation verify .*", re.sub(r" \\\n +", " ", text), re.M)
+            self.assertEqual(len(commands), subjects)
             for command in commands:
                 self.assertIn(" --repo ChristopherRotter/homm3 ", command)
                 self.assertIn(" --source-ref refs/heads/master ", command)
@@ -534,6 +620,29 @@ class Scripts(unittest.TestCase):
         shutil.rmtree(self.registry)
         self.registry.mkdir()
         self.assertIn("cannot tell whether", self.run_script(*version)[1])
+
+    def test_what_the_client_cannot_do_yet_is_said(self):
+        """That it does not play on a server: said in each place while CLT-STUB-6 stands, and gone
+        with it (E28). A dated entry of the changelog is a release that is out: it stays as it was."""
+        code, said = self.run_script("collect.sh", self.version, *self.files(), "--out", self.folder / "release")
+        self.assertEqual(code, 0, said)
+        entry = changelog.entry(changelog.CHANGELOG.read_text(encoding="utf-8"), self.version)
+        page = (self.folder / "release/notes.md").read_text(encoding="utf-8")
+        self.assertIn(entry, page)
+        places = {
+            "the page's own words (packaging/release/collect.sh)": page.replace(entry, ""),
+            "packaging/client/README.txt": (ROOT / "packaging/client/README.txt").read_text(encoding="utf-8"),
+            "CHANGELOG.md": entry,
+        }
+        # The registry lists the clients' stubs as comments.
+        stubs = (ROOT / "docs/stubs.toml").read_text(encoding="utf-8")
+        stands = re.search(r'^(# )?id +=\s*"CLT-STUB-6"$', stubs, re.M) is not None
+        out = re.search(rf"^## {re.escape(self.version)} \([0-9-]+\)$", changelog.CHANGELOG.read_text(encoding="utf-8"), re.M)
+        for place, text in places.items():
+            if place == "CHANGELOG.md" and out and not stands:
+                continue
+            says = re.sub(r"\s+", " ", text).count("client cannot play on a server yet")
+            self.assertEqual(says, int(stands), place)
 
     def test_a_file_too_many_or_too_few(self):
         options = self.files()

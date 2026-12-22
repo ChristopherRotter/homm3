@@ -71,6 +71,7 @@ use h3_view::shell::replay::{self, ClipEnd, Step, UNTIL_STEP, WonFacts};
 use h3_view::shell::{PlayEnd, Request, system};
 
 use crate::in_play::{self, InPlay, Times};
+use h3_battle_client::writes;
 
 /// The seed of every game a replay plays (*provisional*: the original's draws are its own, so a
 /// replayed map's random things are the engine's; T1c2 masks what differs).
@@ -358,10 +359,10 @@ impl Steps {
     fn write(&self, file: &str, frame: &[u16]) -> Result<(), String> {
         let path = self.frames.join(file);
         if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            writes::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         }
         let bytes: Vec<u8> = frame.iter().flat_map(|p| p.to_le_bytes()).collect();
-        fs::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))
+        writes::write(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))
     }
 
     /// Whether one of `screens` shows in `frame`; `Err` with the name of one without probes.

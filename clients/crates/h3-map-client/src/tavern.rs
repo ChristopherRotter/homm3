@@ -22,7 +22,7 @@
 //! `original-data/tavern-videos.vid` (the user's `TAVERN.BIK` alone, as the battle's clips'
 //! stand-ins); none found: the slot bare.
 
-use std::fs::{self, File};
+use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -50,6 +50,7 @@ use h3_view::clip::Video;
 use crate::army;
 use crate::creature::begin;
 use crate::files;
+use h3_battle_client::writes;
 
 /// What an input does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -544,7 +545,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         .collect();
     // Inputs before the shots of their millisecond, each kind in its given order.
     events.sort_by_key(|(at, input)| (*at, input.is_none()));
-    fs::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
+    writes::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
     let mut batch = Batch::default();
     for (at, input) in events {
         if let Some(input) = input {
@@ -595,7 +596,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         }
         let screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
         let png = options.out.join(format!("ours-{at}.png"));
-        fs::write(&png, h3_render::png::encode(&screen))
+        writes::write(&png, h3_render::png::encode(&screen))
             .map_err(|e| format!("{}: {e}", png.display()))?;
         lines.push(format!("shot {at}"));
         for [x, y, w, h] in boxes {

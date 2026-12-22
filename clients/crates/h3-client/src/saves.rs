@@ -40,6 +40,7 @@ use h3_view::shell::scenario::{self, Begun, Bonus, Entry, Heroes, Record, Saved,
 
 use h3_battle_client::folder;
 use h3_battle_client::maps::MAPS;
+use h3_battle_client::writes;
 
 /// The saves' folder, in the player's folder or in the working directory ([`folder`]).
 pub const GAMES: &str = "games";
@@ -150,7 +151,7 @@ pub fn delete(dir: &Path, name: &str) -> Result<(), String> {
     if !path.is_file() {
         return Err(format!("{}: not a file", path.display()));
     }
-    fs::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))
+    writes::remove_file(&path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Whether `name` is a save's plain file name in the folder (E27 M5 T4b: Save's write, Delete's):
@@ -567,7 +568,7 @@ impl Options {
             day,
             seated,
             name: name.ok_or_else(|| missing("--name"))?,
-            out: out.ok_or_else(|| missing("--out"))?,
+            out: writes::settled(out.ok_or_else(|| missing("--out"))?)?,
             install: install
                 .or(env)
                 .unwrap_or_else(h3_battle_client::install::default_dir),

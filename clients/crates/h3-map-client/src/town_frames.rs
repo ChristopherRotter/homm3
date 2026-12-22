@@ -63,6 +63,7 @@ use crate::town_play;
 use crate::town_play::levels::{Done, Level, Shown};
 use crate::town_screen::Kit;
 use crate::university_play::{self, University};
+use h3_battle_client::writes;
 
 /// The command's options.
 #[derive(Debug, PartialEq, Eq)]
@@ -925,7 +926,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
     // With `--engine` (E24 M7 T3a2) play's facts in place of each kept town's, what differs told;
     // since E24 M7 T3b (design §7.22) given as play gives them: the opening's, then a switch's
     // town and each move's facts from the engine's view at the input.
-    fs::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
+    writes::create_dir_all(&options.out).map_err(|e| format!("{}: {e}", options.out.display()))?;
     let given = (&layout, &tables.map, &texts);
     let mut engine = if options.engine {
         let place = kept.first().and_then(|k| k.place).unwrap_or(0);
@@ -953,7 +954,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
                     let path = options
                         .out
                         .join(format!("facts-{whose}-{:?}-{n}.txt", k.place));
-                    fs::write(&path, format!("{facts:#?}\n"))
+                    writes::write(&path, format!("{facts:#?}\n"))
                         .map_err(|e| format!("{}: {e}", path.display()))?;
                 }
                 if !names.is_empty() {
@@ -1135,7 +1136,7 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         .map(|(at, _)| at)
         .collect();
     let ours_dir = options.out.join("ours");
-    fs::create_dir_all(&ours_dir).map_err(|e| format!("{}: {e}", ours_dir.display()))?;
+    writes::create_dir_all(&ours_dir).map_err(|e| format!("{}: {e}", ours_dir.display()))?;
     let mut written = 0;
     // The last screen composed, without the cursor: a switch's fade out shows it (E24 M7 T2c3).
     let mut last: Option<h3_render::screen::Screen> = None;
@@ -1970,12 +1971,12 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
             cursor.draw(&mut pixels, cx, cy);
         }
         if let Some(shot) = &options.still {
-            fs::write(&shot.png, h3_render::png::encode(&pixels))
+            writes::write(&shot.png, h3_render::png::encode(&pixels))
                 .map_err(|e| format!("{}: {e}", shot.png.display()))?;
             return Ok(String::from("the still drawn"));
         }
         let path = ours_dir.join(format!("t{t:05}.png"));
-        fs::write(&path, h3_render::png::encode(&pixels))
+        writes::write(&path, h3_render::png::encode(&pixels))
             .map_err(|e| format!("{}: {e}", path.display()))?;
         written += 1;
     }
@@ -1986,7 +1987,8 @@ fn replay_noted(options: &Options, notes: &mut Vec<String>) -> Result<String, St
         .map(|(at, kind, value)| format!("{at} {kind} {value}"))
         .collect();
     let path = options.out.join("ours.txt");
-    fs::write(&path, lines.join("\n") + "\n").map_err(|e| format!("{}: {e}", path.display()))?;
+    writes::write(&path, lines.join("\n") + "\n")
+        .map_err(|e| format!("{}: {e}", path.display()))?;
     let differences = sequence::differences(&sequence::recorded(&timeline), screen.lines(), until);
     if !differences.is_empty() {
         return Err(format!(

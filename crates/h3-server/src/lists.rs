@@ -138,7 +138,12 @@ struct Unsigned {
 /// The public key of the list key in the file `key` (lowercase hex), written there first if there
 /// is none (`h3-server list-key`).
 pub fn list_key(key: &Path) -> Result<String, Error> {
-    Ok(account::to_hex(&ServerKey::at(key, true)?.key()))
+    let new = !key.exists();
+    let public = ServerKey::at(key, true)?.key();
+    if new {
+        eprintln!("h3-server: a new key in {}", key.display());
+    }
+    Ok(account::to_hex(&public))
 }
 
 /// The signed list (`SignedList` as JSON, for a file in a server's `<data>/lists/`) of the TOML

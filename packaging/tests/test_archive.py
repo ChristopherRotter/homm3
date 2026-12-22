@@ -4,6 +4,7 @@
 import hashlib
 import importlib.util
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -45,6 +46,29 @@ def pack(work, files, target=LINUX, names=sorted):
     subprocess.run((sys.executable, PACKAGING / "write-archive.py", folder, archive, "--mtime", "1700000000",
                     "--program", program), check=True)  # fmt: skip
     return archive
+
+
+class Operator(unittest.TestCase):
+    def test_what_an_operator_reads_names_nothing_internal(self):
+        """The archive's page and files are read by people who never saw the repository: no epic, no
+        decision, no question or quirk of it by its number."""
+        crate = PACKAGING.parent / "crates/h3-server"
+        server = PACKAGING / "server"
+        files = [crate / "README.md", crate / "server.example.toml", *server.glob("**/*.*")]
+        self.assertGreater(len(files), 5)
+        internal = re.compile(r"\b(?:E\d\d|ADR-?\d+|M\d T\d\w*|[A-Z]{2,4}-(?:Q|QUIRK-|STUB-)\d+)\b")
+        for file in files:
+            self.assertEqual(internal.findall(file.read_text(encoding="utf-8")), [], file)
+
+    def test_the_operator_is_asked_for_what_a_server_needs(self):
+        """The lines of server.toml that a stranger must change are marked, and nothing else is."""
+        lines = (PACKAGING / "server/server.toml").read_text(encoding="utf-8").splitlines()
+        asked = []
+        for at, line in enumerate(lines):
+            if line.startswith("#") and "TO DO" in line and at > 5:
+                setting = next(line for line in lines[at:] if re.match(r"(# )?\w+ = ", line))
+                asked.append(setting.removeprefix("# ").split(" = ")[0])
+        self.assertEqual(asked, ["public_url", "data", "name"])
 
 
 class Archives(unittest.TestCase):

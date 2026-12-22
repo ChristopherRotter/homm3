@@ -3,9 +3,10 @@
 #
 #   packaging/release/collect.sh <version> --from DIR --plan DIR --image NAME --digest DIGEST [--out DIR]
 #
-#   --from DIR       the built files, anywhere below it: the three archives with their .sha256
-#                    (compared here and not published: SHA256SUMS has them all), the source archive,
-#                    the compose example. (The image's own file is not a part of the release's page.)
+#   --from DIR       the built files, anywhere below it: the server's three archives and the client's
+#                    two with their .sha256 (compared here and not published: SHA256SUMS has them
+#                    all), the source archive, the compose example. (The image's own file is not a
+#                    part of the release's page.)
 #   --plan DIR       plan.sh's output
 #   --image NAME     where the image goes, ghcr.io/<owner>/homm3-server
 #   --digest DIGEST  the image's, as packaging/image/build-image.sh printed it
@@ -53,6 +54,8 @@ out=${out:-$root/target/release-files}
 mkdir -p "$out/files"
 repository=ChristopherRotter/homm3
 
+client_windows=homm3-client-$version-x86_64-pc-windows-gnu.zip
+client_linux=homm3-client-$version-x86_64-unknown-linux-gnu.tar.gz
 linux_x86=homm3-server-$version-x86_64-unknown-linux-musl.tar.gz
 linux_arm=homm3-server-$version-aarch64-unknown-linux-musl.tar.gz
 windows=homm3-server-$version-x86_64-pc-windows-gnu.zip
@@ -72,7 +75,9 @@ take() {
     fi
     expected+=$1$'\n'
 }
-for archive in "$linux_x86" "$linux_arm" "$windows"; do take "$archive" checked; done
+for archive in "$client_windows" "$client_linux" "$linux_x86" "$linux_arm" "$windows"; do
+    take "$archive" checked
+done
 take "$source"
 take "$compose"
 while IFS= read -r file; do
@@ -88,7 +93,8 @@ cp "$plan/versions.json" "$out/files/versions.json"
 
 {
     echo "**Unofficial.** Not made, endorsed or supported by the publisher of Heroes of Might and Magic III;"
-    echo "no file of the game is in here. Free software under the GPL, version 2 or later."
+    echo "no file of the game is in here, and the client needs your own installation of it. Free software"
+    echo "under the GPL, version 2 or later."
     echo
     "$here/changelog.py" "$version"
     echo
@@ -98,8 +104,13 @@ cp "$plan/versions.json" "$out/files/versions.json"
     echo
     echo "### Files"
     echo
+    # Goes with CLT-STUB-6, when E28 gives the client the network (test_release.py says when).
+    echo "**The client cannot play on a server yet**: it plays on one machine, against the computer or in turns."
+    echo
     echo "| | |"
     echo "|---|---|"
+    echo "| \`$client_windows\` | **the client**, to play: for 64-bit Windows 10 or later, which warns of an unknown publisher |"
+    echo "| \`$client_linux\` | the client for Linux on x86_64 with glibc 2.31 or later (Debian 11, Ubuntu 20.04) |"
     echo "| \`$linux_x86\` | the server for Linux on x86_64 (Intel, AMD), any distribution |"
     echo "| \`$linux_arm\` | the server for Linux on aarch64 (ARM, 64 bits) |"
     echo "| \`$windows\` | the server for Windows, a console program; Windows warns of an unknown publisher |"
@@ -109,20 +120,23 @@ cp "$plan/versions.json" "$out/files/versions.json"
     echo
     echo "The image, for both Linux architectures: \`$image:$version@$digest\`"
     echo
-    echo "Unpack an archive and read its \`README.md\`."
+    echo "Unpack an archive and read its \`README.txt\` (the client) or \`README.md\` (the server)."
     echo
     echo "### Where they come from"
     echo
     echo "Each file and the image were built by this repository's release workflow from its branch"
-    echo "\`master\`, which GitHub attests (\`gh\` 2.68 or later, after \`gh auth login\`):"
+    echo "\`master\`, which GitHub attests. The check, for any of them, with its name in place of the"
+    echo "first (\`gh\` 2.68 or later, after \`gh auth login\`):"
     echo
-    echo '```sh'
-    for subject in "$linux_x86" "oci://$image@$digest"; do
-        echo "gh attestation verify $subject \\"
-        echo "    --repo $repository --source-ref refs/heads/master \\"
-        echo "    --signer-workflow $repository/.github/workflows/release.yml"
-    done
-    echo "sha256sum --check --ignore-missing SHA256SUMS   # only that the download is whole"
+    # A line each: Windows' consoles do not take a command on several as a shell does.
     echo '```'
+    for subject in "$client_windows" "$linux_x86" "oci://$image@$digest"; do
+        echo "gh attestation verify $subject --repo $repository --source-ref refs/heads/master" \
+            "--signer-workflow $repository/.github/workflows/release.yml"
+    done
+    echo '```'
+    echo
+    echo "\`SHA256SUMS\` tells only that a download is whole: \`sha256sum --check --ignore-missing SHA256SUMS\`,"
+    echo "in PowerShell \`Get-FileHash <file>\` to compare with its line."
 } > "$out/notes.md"
 cat "$out/files/SHA256SUMS"

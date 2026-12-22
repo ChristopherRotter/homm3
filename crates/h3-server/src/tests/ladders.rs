@@ -209,7 +209,7 @@ async fn a_ladder_starts_a_season_when_its_content_changes() {
     std::fs::write(&log, text).unwrap();
     let error = start(&changed).await.unwrap_err();
     assert!(
-        error.0.contains("arena.log: line 4: no such account"),
+        error.why.0.contains("arena.log: line 4: no such account"),
         "{error}"
     );
     std::fs::remove_dir_all(&config.server.data).unwrap();
@@ -1258,7 +1258,10 @@ async fn a_lone_player_plays_the_ladders_bot_after_the_wait_rated_and_flagged() 
         ..randy("Annie")
     }];
     let error = start(&clash).await.unwrap_err();
-    assert!(error.0.contains("bot `ann`: a player's account"), "{error}");
+    assert!(
+        error.why.0.contains("bot `ann`: a player's account"),
+        "{error}"
+    );
     std::fs::remove_dir_all(&config.server.data).unwrap();
 }
 

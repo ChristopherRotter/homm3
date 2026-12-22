@@ -21,11 +21,19 @@
 //! archive's order go by it).
 //!
 //! - **As secret as the server**: the key, the open games' seeds and seat tokens. On Unix every
-//!   file is owner-read-write and every directory owner-only, whatever the source's were; on
-//!   Windows they have the rights of the folder they are put in.
-//! - **No link is followed** in the data directory, in the backup or into it ([`read_own`],
+//!   file is owner-read-write and every directory it makes owner-only, whatever the source's were
+//!   (an empty directory the operator made for it keeps its rights); on Windows they have the
+//!   rights of the folder they are put in.
+//! - **No link found is followed** in the data directory, in the backup or into it ([`read_own`],
 //!   [`Made`]): one there is an error, never a file from elsewhere. The data directory itself and
-//!   the files the configuration names are the operator's word, and may be links.
+//!   the files the configuration names are the operator's word, and may be links. It is no wall
+//!   against someone who writes in the directory at that very moment: a file exchanged between the
+//!   look at it and its opening is noticed (on Unix, by its identity), a *directory* on the way
+//!   exchanged for a link is not, as `std` opens nothing relative to an open directory. Who can do
+//!   that is the user a run belongs to, and the run reads no more than that user may (the README:
+//!   never as root).
+//! - **What a file or its name says is shown escaped** ([`failed`], `crate::shown`): a backup, and
+//!   its manifest, may be anyone's.
 //! - **All or nothing**: a run that fails takes away what it made; one that is killed leaves a
 //!   backup without a manifest, or a data directory whose key no start accepts
 //!   ([`key::UNFINISHED`]).
@@ -38,7 +46,7 @@
 use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read as _, Write as _};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -47,7 +55,7 @@ use crate::journal::JOURNAL_FORMAT_VERSION;
 use crate::journal::whole::GAME_JOURNAL_FORMAT_VERSION;
 use crate::ladders::LADDER_LOG_FORMAT_VERSION;
 use crate::players::PLAYER_LOG_FORMAT_VERSION;
-use crate::{Error, key};
+use crate::{Error, key, shown};
 
 mod restore;
 mod sha256;
@@ -151,7 +159,9 @@ struct Entry {
 }
 
 /// The formats a backup's data are in, as the files say themselves: the highest of each kind, 0 for
-/// none (no such file; a log from before the format lines, `crate::logs`).
+/// none (no such file; a log from before the format lines, `crate::logs`). A journal beyond what
+/// the build that made the backup knows is left out of it (`take`: such a game is over for that
+/// build).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Formats {
@@ -198,9 +208,44 @@ impl Formats {
     }
 }
 
-/// `at` and why it failed.
+/// `at`, escaped, and why it failed: `why` quotes no file's text but by [`shown`].
 fn failed(at: &Path, why: &dyn std::fmt::Display) -> Error {
-    Error(format!("{}: {why}", at.display()))
+    Error(format!("{}: {why}", path_shown(at)))
+}
+
+/// `path` as a line shows it.
+fn path_shown(path: &Path) -> String {
+    shown(&path.display().to_string(), usize::MAX)
+}
+
+/// Where `path` is, or would be made: its nearest directory that is there, no link on its way, and
+/// the rest of it.
+fn real(path: &Path) -> Result<PathBuf, Error> {
+    for there in path.ancestors() {
+        let named = if there.as_os_str().is_empty() {
+            Path::new(".")
+        } else {
+            there
+        };
+        let mut real = match fs::canonicalize(named) {
+            Ok(real) => real,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(failed(path, &e)),
+        };
+        // What is not there is no link: `..` goes back by the name.
+        let rest = path.strip_prefix(there).unwrap_or(Path::new(""));
+        for part in rest.components() {
+            match part {
+                Component::Normal(name) => real.push(name),
+                Component::ParentDir => {
+                    real.pop();
+                }
+                _ => {}
+            }
+        }
+        return Ok(real);
+    }
+    Err(failed(path, &"no such place"))
 }
 
 /// A file's bytes and its last write, in milliseconds since the Unix epoch.
@@ -232,7 +277,7 @@ fn read_own(root: &Path, relative: &str) -> Result<Option<Found>, Error> {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(failed(&path, &e)),
         };
-        let mut file = match File::open(&path) {
+        let mut file = match open(&path) {
             Ok(file) => file,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(failed(&path, &e)),
@@ -248,6 +293,20 @@ fn read_own(root: &Path, relative: &str) -> Result<Option<Found>, Error> {
         return Ok(Some(Found { bytes, modified_ms }));
     }
     Err(failed(&path, &"replaced again and again while it was read"))
+}
+
+/// Opens the file `path`, just seen to be one, for reading. A pipe put in its place meanwhile opens
+/// too, for [`same`] to refuse, and does not hold the run up until someone writes into it: by
+/// `O_NONBLOCK`, which `std` does not name, so on the releases' Linux targets alone.
+fn open(path: &Path) -> io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(all(
+        target_os = "linux",
+        any(target_arch = "x86_64", target_arch = "aarch64")
+    ))]
+    std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, 0o4000);
+    options.open(path)
 }
 
 /// Why a path is not copied.
@@ -334,13 +393,15 @@ impl Made {
                 self.dir(&path)?;
             }
         }
+        // A manifest may say any number; Windows' clock ends within them.
+        let written = std::time::UNIX_EPOCH.checked_add(Duration::from_millis(modified_ms));
+        let written = written.ok_or_else(|| failed(&path, &"no moment for its last write"))?;
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
         std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
         let mut file = options.open(&path).map_err(|e| failed(&path, &e))?;
         self.made.push((path.clone(), Kind::File));
-        let written = std::time::UNIX_EPOCH + Duration::from_millis(modified_ms);
         (file
             .write_all(bytes)
             .and_then(|()| file.set_modified(written)))
@@ -383,7 +444,7 @@ impl Made {
                 Kind::Dir => fs::remove_dir(&path),
             };
             if gone.is_err_and(|e| e.kind() != io::ErrorKind::NotFound) {
-                left.push(path.display().to_string());
+                left.push(path_shown(&path));
             }
         }
         left
@@ -400,14 +461,6 @@ fn sync_dir(path: &Path) -> Result<(), Error> {
     #[cfg(not(unix))]
     let _ = path;
     Ok(())
-}
-
-/// The path of the directory that names `path`.
-fn parent(path: &Path) -> &Path {
-    match path.parent() {
-        Some(parent) if !parent.as_os_str().is_empty() => parent,
-        _ => Path::new("."),
-    }
 }
 
 /// `done`, or its error once what it made was taken away.
@@ -449,6 +502,7 @@ fn utc(ms: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::parent;
 
     #[test]
     fn moments_are_written_in_utc() {
@@ -462,6 +516,41 @@ mod tests {
         ] {
             assert_eq!(utc(secs * 1000 + 999), text);
         }
+    }
+
+    /// A pipe put in a file's place after the look at it: its opening waits for no writer.
+    #[cfg(all(
+        target_os = "linux",
+        any(target_arch = "x86_64", target_arch = "aarch64")
+    ))]
+    #[test]
+    fn a_pipe_in_a_files_place_does_not_hold_a_run_up() {
+        let random = crate::game::os_u64().unwrap();
+        let pipe = std::env::temp_dir().join(format!("h3-backup-pipe-{random:016x}"));
+        let made = std::process::Command::new("mkfifo").arg(&pipe).status();
+        assert!(made.unwrap().success());
+        let (to, opened) = std::sync::mpsc::channel();
+        let path = pipe.clone();
+        std::thread::Builder::new()
+            .spawn(move || to.send(open(&path).map(|file| file.metadata().unwrap().is_file())))
+            .unwrap();
+        let opened = opened.recv_timeout(Duration::from_secs(20));
+        assert!(!opened.expect("it waits for a writer").unwrap());
+        let (dir, name) = (parent(&pipe), pipe.file_name().unwrap());
+        let why = read_own(dir, name.to_str().unwrap()).err().unwrap();
+        assert!(why.0.contains(NOT_OWN), "{why}");
+        fs::remove_file(&pipe).unwrap();
+    }
+
+    #[test]
+    fn a_last_write_past_every_clock_is_an_error() {
+        // Windows' clock ends within a manifest's numbers; Unix' does not.
+        let random = crate::game::os_u64().unwrap();
+        let dir = std::env::temp_dir().join(format!("h3-backup-clock-{random:016x}"));
+        let mut made = Made::default();
+        made.dir(&dir).unwrap();
+        let _ = made.file((&dir, "file"), b"", u64::MAX);
+        assert_eq!(made.undo(), Vec::<String>::new());
     }
 
     #[test]

@@ -282,7 +282,7 @@ impl fmt::Display for Failed {
 /// A `[[map]]`'s file and its reference, its content hash the configured one.
 fn pinned(config: &config::MapOffer) -> Result<(Vec<u8>, MapRef), String> {
     // `read_map` takes a path below a root: the file's name below its directory.
-    let root = config.file.parent().unwrap_or_else(|| Path::new("."));
+    let root = crate::parent(&config.file);
     let name = (config.file.file_name().and_then(|name| name.to_str()))
         .ok_or_else(|| String::from("not a file's name"))?;
     let (bytes, map) = h3_files::adventure::read_map(root, name).map_err(|e| e.to_string())?;
@@ -1140,7 +1140,7 @@ impl Prepared {
                 }
                 // An ended game leaves once no connection is bound to it (E16 M7 T2, as a
                 // battle's).
-                let idle = reported.0 == Phase::Over && registry.close_if_idle(game, Phase::Over);
+                let idle = reported.0 == Phase::Over && registry.close_if_idle(game);
                 (idle, registry.signal())
             };
             if left_all {

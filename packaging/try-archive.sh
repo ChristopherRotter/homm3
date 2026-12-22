@@ -15,7 +15,7 @@
 #
 # Both configurations are tried as they come, on a free port of this machine alone: example.toml
 # and server.toml, every battle each offers. It runs on Linux and in Git Bash on Windows, where it
-# needs Python 3 too (PYTHON names another than `python`).
+# needs Python 3 too (PYTHON names another than `python`) and nothing else that Git Bash lacks.
 set -euo pipefail
 
 fail() {
@@ -92,8 +92,9 @@ trap finish EXIT
 mkdir "$work/unpacked" "$work/empty"
 case "$name" in
     *.zip)
-        command -v unzip > /dev/null || fail "no unzip"
-        unzip -q "$archive" -d "$work/unpacked"
+        # Python's, for Git Bash has no unzip. It keeps no file's mode, which Windows does not have.
+        "${python:-python3}" -I -m zipfile -e "$archive" "$work/unpacked" || fail "$name: does not unpack"
+        chmod +x "$work/unpacked"/*/*.exe
         ;;
     *) tar -xzf "$archive" -C "$work/unpacked" ;;
 esac

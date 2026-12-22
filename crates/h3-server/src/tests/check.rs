@@ -408,6 +408,53 @@ async fn a_check_beside_a_running_server_leaves_it_and_its_games_alone() {
     running.shutdown().await;
 }
 
+/// Beside a running server an account may register and play a rated game between the check's look
+/// at the player log and at its ladder's: no fault. The player log is a pipe here, whose reader
+/// waits for the test: it writes the game's line the moment the check looks for the accounts, and
+/// gives it those from before.
+#[cfg(unix)]
+#[test]
+fn an_account_registered_and_rated_during_a_check_is_no_fault() {
+    let base = config(fast());
+    let config = Config {
+        ladders: vec![Ladder {
+            id: String::from("arena"),
+            name: String::from("Arena"),
+            scenarios: vec![root().join("packs/synthetic/scenarios/duel.toml")],
+            ..Ladder::default()
+        }],
+        ..base
+    };
+    let data = config.server.data.clone();
+    let log = data.join("ladders/arena.log");
+    let report = check::checked(Ok(config.clone()));
+    assert_eq!(report.code, 0, "{}", report.text);
+    fs::create_dir_all(data.join("ladders")).unwrap();
+    fs::write(data.join("server.key"), "0f".repeat(32)).unwrap();
+    fs::write(&log, "").unwrap();
+    let players = data.join("players.log");
+    let made = std::process::Command::new("mkfifo").arg(&players).status();
+    assert!(made.unwrap().success());
+    let server = {
+        let (log, players) = (log.clone(), players.clone());
+        std::thread::Builder::new().spawn(move || {
+            // Opens once the check reads.
+            let mut pipe = fs::File::options().write(true).open(players).unwrap();
+            let season = "{\"Season\":{\"season\":1,\"ruleset\":\"0x0000000000000001\"}}\n";
+            let game =
+                "{\"NoShow\":{\"game\":1,\"replay\":\"r\",\"accounts\":[\"ann\",\"bob\"]}}\n";
+            fs::write(log, format!("{season}{game}")).unwrap();
+            let ann = "{\"Bot\":{\"login\":\"ann\",\"display\":\"Ann\"}}\n";
+            std::io::Write::write_all(&mut pipe, ann.as_bytes()).unwrap();
+        })
+    };
+    let report = check::checked(Ok(config));
+    server.unwrap().join().unwrap();
+    assert_eq!(report.code, 0, "{}", report.text);
+    assert!(fs::read_to_string(&log).unwrap().contains("bob"));
+    fs::remove_dir_all(&data).unwrap();
+}
+
 #[test]
 fn a_check_makes_no_data_directory_and_says_what_a_start_would() {
     let bots = vec![LadderBot {
@@ -451,6 +498,11 @@ fn a_check_makes_no_data_directory_and_says_what_a_start_would() {
             .ends_with("The server starts. Open games: 0; kept 0, void 0, never started 0.\n")
     );
     assert!(!config.server.data.exists());
+    // One that was in use has lost its key: a new identity.
+    fs::create_dir_all(config.server.data.join("ladders")).unwrap();
+    let report = checked(&config);
+    let said = "The start would say: WARNING: no key in ";
+    assert!(report.text.contains(said), "{}", report.text);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -512,10 +564,61 @@ async fn a_check_names_every_fault_that_stops_a_start() {
     );
     // The start stops at the first, the games' journals untouched.
     let first = start(&config).await.unwrap_err();
-    assert!(first.0.contains("server.key: not a key"), "{first}");
+    assert!(first.why.0.contains("bind 127.0.0.1: "), "{first}");
+    let mut bound = config.clone();
+    bound.server.bind = String::from("127.0.0.1:0");
+    let first = start(&bound).await.unwrap_err();
+    assert!(first.why.0.contains("server.key: not a key"), "{first}");
     assert!(data.join("games/1.journal").exists());
     // A configuration that does not load is a fault alike.
     let unloaded = check::check(&data.join("none.toml"));
     assert_eq!(unloaded.code, 1);
     assert!(unloaded.text.contains("Fault: ") && unloaded.text.contains("none.toml"));
+}
+
+/// A configuration that starts but may not do what was meant (E22 M1 T6): the check says it, and
+/// the start works.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_check_doubts_an_address_players_would_not_type_and_a_proxy_nobody_named() {
+    let mut config = config(fast());
+    let noted = |config: &Config| {
+        let report = checked(config);
+        assert_eq!(report.code, 0, "{}", report.text);
+        let notes = (report.text.lines()).filter(|line| line.contains("[server] "));
+        notes.map(String::from).collect::<Vec<_>>()
+    };
+    assert_eq!(
+        noted(&config),
+        Vec::<String>::new(),
+        "on this machine alone"
+    );
+    config.server.public_url = Some(String::from("ws://192.168.1.5:7878"));
+    assert_eq!(noted(&config), Vec::<String>::new(), "at home");
+
+    config.server.public_url = Some(String::from("wss://H3.example.org/"));
+    config.server.addresses = vec![String::from("wss://h3.example.org:443")];
+    let notes = noted(&config);
+    assert_eq!(notes.len(), 3, "{notes:?}");
+    for (note, said) in notes.iter().zip([
+        "public_url = \"wss://H3.example.org/\": only players who type it exactly so",
+        "addresses = \"wss://h3.example.org:443\": only players who type it exactly so",
+        "trusted_proxies names none: all players count as one address and share its 8 connections",
+    ]) {
+        assert!(note.contains(said), "{note}");
+    }
+    assert!(
+        notes[..2]
+            .iter()
+            .all(|note| note.ends_with("people write \"wss://h3.example.org\""))
+    );
+    start(&config).await.unwrap().shutdown().await;
+
+    config.server.public_url = Some(String::from("wss://h3.example.org"));
+    config.server.addresses.clear();
+    config.server.trusted_proxies = vec![std::net::IpAddr::from([127, 0, 0, 1]).into()];
+    assert_eq!(noted(&config), Vec::<String>::new(), "behind its proxy");
+    config.server.public_url = None;
+    let notes = noted(&config);
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(notes[0].contains("no [server] public_url"), "{notes:?}");
 }

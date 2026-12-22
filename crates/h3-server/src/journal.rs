@@ -198,12 +198,14 @@ pub(crate) fn create_dir(dir: &Path) -> io::Result<()> {
 /// Opens the log at `path` for appending, or creates it, its directory with it (owner-only, the
 /// directory synced for a new file), and reads it back: its complete lines, a last line a crash cut
 /// short cut from the file. For the player log and the ladders' results logs (E16 M3 T2a, M4 T1).
+/// The lines appended wait in memory until [`write_held`] (E22 M2: a start that fails has
+/// written none).
 ///
 /// Opened for writing, not in append mode: Windows refuses to cut a file through a handle opened
 /// to append (no write-data access), and the log is cut here and in [`append_line`]. One writer
 /// per log (the data directory's lock, the log's own lock) appends by writing at its end.
 pub(crate) fn open_log(path: &Path) -> io::Result<(Log, String)> {
-    let dir = path.parent().unwrap_or(Path::new("."));
+    let dir = crate::parent(path);
     create_dir(dir)?;
     #[cfg(unix)]
     let new = !path.exists();
@@ -226,12 +228,17 @@ pub(crate) fn open_log(path: &Path) -> io::Result<(Log, String)> {
         text.truncate(complete);
     }
     io::Seek::seek(&mut file, io::SeekFrom::End(0))?;
-    Ok((Log::File(file), text))
+    let log = Log {
+        file: Some(file),
+        format: None,
+        held: Some(String::new()),
+    };
+    Ok((log, text))
 }
 
 /// Reads the log at `path` as [`open_log`] would, changing nothing (E22 M1 T2, `h3-server check`):
 /// a missing one is empty, a last line cut short (a crash's, or a running server's write under
-/// way) left out.
+/// way) left out. The lines appended count in memory only.
 pub(crate) fn read_log(path: &Path) -> io::Result<(Log, String)> {
     let mut text = match fs::read_to_string(path) {
         Ok(text) => text,
@@ -239,35 +246,95 @@ pub(crate) fn read_log(path: &Path) -> io::Result<(Log, String)> {
         Err(e) => return Err(e),
     };
     text.truncate(text.rfind('\n').map_or(0, |end| end + 1));
-    Ok((Log::Unwritten, text))
+    let log = Log {
+        file: None,
+        format: None,
+        held: None,
+    };
+    Ok((log, text))
 }
 
 /// What a log's lines are appended to.
 #[derive(Debug)]
-pub(crate) enum Log {
-    /// The file [`open_log`] opened.
-    File(File),
-    /// Nothing ([`read_log`]): the lines count in memory only.
-    Unwritten,
+pub(crate) struct Log {
+    /// The file [`open_log`] opened; none for a log only read ([`read_log`]).
+    file: Option<File>,
+    /// The format line the log needs before this build's first line in it (`crate::logs`).
+    format: Option<String>,
+    /// The lines appended since the log was opened, not written yet; none once they were.
+    held: Option<String>,
 }
 
-/// Appends `line` and its end to a log opened by [`open_log`] and syncs it. After a failure the
-/// line is cut off again where the file lets it (a refused change must not come back at the next
-/// start, E16 M3's review), and `file` is gone: nothing more is written.
-pub(crate) fn append_line(file: &mut Option<Log>, line: &str) -> io::Result<()> {
-    let log = match file {
-        Some(Log::File(log)) => log,
-        Some(Log::Unwritten) => return Ok(()),
-        None => return Err(io::Error::other("a write failed before")),
-    };
-    // At the end, whatever the handle's position: its length before the line.
-    let before = io::Seek::seek(log, io::SeekFrom::End(0))?;
-    let written = log
-        .write_all(format!("{line}\n").as_bytes())
-        .and_then(|()| log.sync_data());
+impl Log {
+    /// The log at `path`, no line of which can be written.
+    #[cfg(test)]
+    pub(crate) fn unwritable(path: &Path) -> Self {
+        Self {
+            file: Some(File::open(path).unwrap()),
+            format: None,
+            held: None,
+        }
+    }
+
+    /// The log needs the format line `line`, if any, ahead of the next line appended: a log this
+    /// build adds nothing to stays one an older build reads.
+    pub(crate) fn needs_format(&mut self, line: Option<String>) {
+        self.format = line;
+    }
+
+    /// Writes the lines `text` and syncs them, the format line first if the log needs it. After a
+    /// failure all of them are cut off again where the file lets it.
+    fn write(&mut self, text: &str) -> io::Result<()> {
+        let Some(file) = &mut self.file else {
+            return Ok(());
+        };
+        let format = (self.format.as_ref()).map_or_else(String::new, |line| format!("{line}\n"));
+        // At the end, whatever the handle's position: its length before the lines.
+        let before = io::Seek::seek(file, io::SeekFrom::End(0))?;
+        let written = file
+            .write_all(format!("{format}{text}").as_bytes())
+            .and_then(|()| file.sync_data());
+        if written.is_err() {
+            let _ = file.set_len(before).and_then(|()| file.sync_data());
+        } else {
+            self.format = None;
+        }
+        written
+    }
+}
+
+/// Appends `line` and its end to a log opened by [`open_log`] and syncs it, or keeps it with the
+/// lines held ([`write_held`]). After a failure the line is cut off again where the file lets it (a
+/// refused change must not come back at the next start, E16 M3's review), and `log` is gone:
+/// nothing more is written.
+pub(crate) fn append_line(log: &mut Option<Log>, line: &str) -> io::Result<()> {
+    let line = format!("{line}\n");
+    match log {
+        Some(Log {
+            held: Some(held), ..
+        }) => {
+            held.push_str(&line);
+            Ok(())
+        }
+        _ => written(log, &line),
+    }
+}
+
+/// Writes the lines held since [`open_log`], and from now on each as it is appended; a failure is
+/// [`append_line`]'s.
+pub(crate) fn write_held(log: &mut Option<Log>) -> io::Result<()> {
+    match log.as_mut().and_then(|log| log.held.take()) {
+        Some(held) if !held.is_empty() => written(log, &held),
+        _ => Ok(()),
+    }
+}
+
+/// [`Log::write`] on `log`, which is gone after a failure.
+fn written(log: &mut Option<Log>, text: &str) -> io::Result<()> {
+    let open = (log.as_mut()).ok_or_else(|| io::Error::other("a write failed before"))?;
+    let written = open.write(text);
     if written.is_err() {
-        let _ = log.set_len(before).and_then(|()| log.sync_data());
-        *file = None;
+        *log = None;
     }
     written
 }
@@ -281,7 +348,7 @@ pub(crate) fn replace(path: &Path, text: &str) -> io::Result<()> {
 
 /// [`replace`] for bytes (E24 M8 T2c1: a host's stored map).
 pub(crate) fn replace_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let dir = crate::parent(path);
     fs::create_dir_all(dir)?;
     let mut part = path.as_os_str().to_owned();
     part.push(".part");
@@ -334,8 +401,8 @@ impl Writer {
         #[cfg(unix)]
         {
             File::open(dir)?.sync_all()?;
-            if new_dir && let Some(parent) = dir.parent() {
-                File::open(parent)?.sync_all()?;
+            if new_dir {
+                File::open(crate::parent(dir))?.sync_all()?;
             }
         }
         Ok(Self { file, path })
@@ -482,15 +549,15 @@ pub(crate) fn void(data: &Path, path: &Path, game: &str, why: &str) {
     let random = crate::game::os_u64().unwrap_or_default();
     let to = dir.join(format!("{name}-{random:016x}.journal"));
     let moved = create_dir(&dir).and_then(|()| fs::rename(path, &to));
+    // Both may name what the file or its name does.
+    let (game, why) = (crate::shown(game, 64), crate::shown(why, 512));
+    let shown = |path: &Path| crate::shown(&path.display().to_string(), usize::MAX);
     match moved {
         Ok(()) => eprintln!(
             "h3-server: game {game} void: {why}; its journal is {}",
-            to.display()
+            shown(&to)
         ),
-        Err(e) => eprintln!(
-            "h3-server: game {game} void: {why}; {}: {e}",
-            path.display()
-        ),
+        Err(e) => eprintln!("h3-server: game {game} void: {why}; {}: {e}", shown(path)),
     }
 }
 

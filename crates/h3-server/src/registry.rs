@@ -6,10 +6,10 @@
 //! M2 T5e): a new or resumed game makes its journal ready on its own thread, its creator's or
 //! resumer's join already first in its inbox.
 //!
-//! At start, before the server listens, the games whose journals the data directory holds are
-//! restored and listed again (E16 M2 T2). A paused game has no thread: the registry keeps its
-//! seats' tokens and accounts, and a join with a seat's token, or as its account, restores it from
-//! its journal (E16 M2 T3, M3 T3). A whole game's the same (E16 M5 T9b: its journals in
+//! At start, before the server accepts a connection, the games whose journals the data directory
+//! holds are restored and listed again (E16 M2 T2). A paused game has no thread: the registry keeps
+//! its seats' tokens and accounts, and a join with a seat's token, or as its account, restores it
+//! from its journal (E16 M2 T3, M3 T3). A whole game's the same (E16 M5 T9b: its journals in
 //! `<data>/whole/`, restored after the battles'; paused, [`Hosted::PausedMap`]).
 //!
 //! The server's life (E16 M2 T5a): a sweep ticks every game's thread, which pauses a running game
@@ -592,17 +592,14 @@ impl Registry {
         self.lobby.update_setup(game, info);
     }
 
-    /// Whether game `game`, in `phase`, leaves now: when it is not running and no connection is
-    /// bound to it, unless it is a match's game that waits for its players (E16 M4 T2: they have
-    /// not come yet). Then it is gone from the lobby, and its thread ends.
-    pub(crate) fn close_if_idle(&mut self, game: u32, phase: Phase) -> bool {
+    /// Whether the game `game`, which is over, leaves now: once no connection is bound to it. Then
+    /// it is gone from the lobby, and its thread ends.
+    pub(crate) fn close_if_idle(&mut self, game: u32) -> bool {
         let idle = !matches!(self.games.get(&game), Some(Hosted::Live { bound, .. }) if *bound > 0);
-        let match_waits = phase == Phase::Waiting && self.ranked.contains_key(&game);
-        let closes = idle && phase != Phase::Running && !match_waits;
-        if closes {
+        if idle {
             self.leave(game);
         }
-        closes
+        idle
     }
 
     /// Lists a game a restart restored, as `origin` created it, and hosts it (E16 M2 T2, T3); a
@@ -1128,19 +1125,19 @@ pub(crate) fn bind(
 }
 
 /// Restores the games whose journals the data directory holds (E16 M2 T2; call before the server
-/// listens): each re-runs on its own thread, which lists it again if it goes on, one after another
-/// by game id (M4's review: finished, unrated ranked games are rated in that order, and Glicko-2
-/// depends on it); the whole games' after the battles' (E16 M5 T9b; none is ranked); this returns
-/// once every re-run is done. A journal that does not read, that names an offer the server no
-/// longer has, or whose engine or content identity is not this build's or the offer's, is void
-/// ([`crate::fate`], which `h3-server check` asks too). A game thread
-/// that does not start stops the server's start. Every journal's game id counts as handed out
-/// (E16 M4 T3b: a journal of a server from before `next-game`), one that does not read by its
-/// file's name; one that does not record stops the start.
+/// accepts connections): each re-runs on its own thread, which lists it again if it goes on, one
+/// after another by game id (M4's review: finished, unrated ranked games are rated in that order,
+/// and Glicko-2 depends on it); the whole games' after the battles' (E16 M5 T9b; none is ranked);
+/// this returns once every re-run is done. A journal that does not read, that names an offer the
+/// server no longer has, or whose engine or content identity is not this build's or the offer's, is
+/// void ([`crate::fate`], which `h3-server check` asks too). A game thread that does not start
+/// stops the server's start. Every journal's game id counts as handed out (E16 M4 T3b: a journal of
+/// a server from before `next-game`), one that does not read by its file's name; one that does not
+/// record stops the start.
 pub(crate) async fn restore(shared: &Shared) -> Result<(), Error> {
     let with = lock(shared).restoring();
     let (data, ids) = (&with.server.data, &with.stores.ids);
-    let reach = |path: &Path, game: Option<u32>| {
+    let reach = |path: &Path, game: Option<u32>| -> Result<(), Error> {
         for game in fate::id(path).into_iter().chain(game) {
             (ids.reach(game))
                 .map_err(|e| Error(format!("{}: the game's id: {e}", data.display())))?;

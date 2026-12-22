@@ -37,14 +37,14 @@ use serde::Deserialize;
 
 use super::{
     BACKUP_FORMAT_VERSION, DIRS, Entry, Error, Formats, MANIFEST, Made, Manifest, NEXT_GAME,
-    NO_DATA, PLAYERS, all_or_nothing, failed, is_own_dir, known, modified_ms, parent, plain,
+    NO_DATA, PLAYERS, all_or_nothing, failed, is_own_dir, known, modified_ms, path_shown, plain,
     read_own, sha256, sync_dir, utc,
 };
 use crate::card::wall_ms;
 use crate::config::Config;
 use crate::key::{KEY_FILE, ServerKey};
 use crate::whole::host::parse_hash;
-use crate::{archive, engine, ladders, logs, players};
+use crate::{archive, engine, ladders, logs, parent, players};
 
 /// Copies the data directory of the configuration `config`, that configuration and the scenarios
 /// and maps it names outside the packs into the directory `target`, new or empty, while its server
@@ -76,6 +76,7 @@ pub fn backup(config: &Path, target: &Path) -> Result<Vec<String>, Error> {
         entries: BTreeMap::new(),
         left: Vec::new(),
         formats: Formats::default(),
+        newer: BTreeMap::new(),
     };
     let done = (|| {
         let real = fs::canonicalize(&target).map_err(|e| failed(&target, &e))?;
@@ -86,6 +87,7 @@ pub fn backup(config: &Path, target: &Path) -> Result<Vec<String>, Error> {
         let open = copy.data(&mut |_| {})?;
         copy.finish((taken.clone(), config)).map(|()| open)
     })();
+    let newer = copy.newer();
     let Copy {
         made,
         entries,
@@ -105,6 +107,7 @@ pub fn backup(config: &Path, target: &Path) -> Result<Vec<String>, Error> {
         left.into_iter()
             .map(|left| format!("not backed up: {left}")),
     );
+    told.extend(newer);
     told.push(String::from(
         "it holds the server's key and the seats' tokens: keep it as safe as the server itself",
     ));
@@ -144,6 +147,8 @@ struct Copy<'a> {
     left: Vec<String>,
     /// The formats of what is copied.
     formats: Formats,
+    /// The journals of a format this build does not know, by name: a newer server's.
+    newer: BTreeMap<String, u32>,
 }
 
 /// A journal's first line, as far as a backup reads it: its format and the stored map it names.
@@ -257,7 +262,7 @@ impl Copy<'_> {
                 || dir.is_empty() && NO_DATA.contains(&&*name)
                 || name.ends_with(".part"))
             {
-                let left = format!("{} (no file of the server's)", entry.path().display());
+                let left = format!("{} (no file of the server's)", path_shown(&entry.path()));
                 if !self.left.contains(&left) {
                     self.left.push(left);
                 }
@@ -304,12 +309,17 @@ impl Copy<'_> {
                         self.leave_out(&name)?;
                         continue;
                     }
-                    let format = if dir == "games" {
-                        &mut self.formats.battle_journal
+                    let known = Formats::KNOWN;
+                    let (format, known) = if dir == "games" {
+                        (&mut self.formats.battle_journal, known.battle_journal)
                     } else {
-                        &mut self.formats.whole_journal
+                        (&mut self.formats.whole_journal, known.whole_journal)
                     };
-                    *format = first.format.max(*format);
+                    if first.format > known {
+                        self.newer.insert(name.clone(), first.format);
+                    } else {
+                        *format = first.format.max(*format);
+                    }
                 }
                 let game = journal_game(&name);
                 journals.insert(name, game);
@@ -380,6 +390,23 @@ impl Copy<'_> {
         // 6. The game ids, beyond every one named above.
         self.take(NEXT_GAME, false)?;
         Ok(journals.len())
+    }
+
+    /// What the operator is told of the copied journals this build does not know. They are copied
+    /// as they are, for the build that does: this one's start would only end their games, and one
+    /// such game is no reason to keep no backup of the others.
+    fn newer(&self) -> Vec<String> {
+        let copied = self.newer.iter().filter(|(name, _)| self.has(name));
+        copied
+            .map(|(name, format)| {
+                format!(
+                    "{}: in journal format {format}, a newer server's: copied as it is, but this \
+                     build ({}) does not go on with the game, its start ends it",
+                    path_shown(&self.data.join(name)),
+                    crate::server_name()
+                )
+            })
+            .collect()
     }
 
     /// Copies the stored map the first line `first` of a journal names, if it names one: whether it
@@ -458,7 +485,6 @@ impl Copy<'_> {
             formats: self.formats,
             entries: self.entries.values().cloned().collect(),
         };
-        (manifest.formats.check()).map_err(|e| failed(self.data, &e))?;
         let text = toml::to_string(&manifest).map_err(|e| Error(format!("the manifest: {e}")))?;
         self.made.sync(&[self.target, parent(self.target)])?;
         let part = format!("{MANIFEST}.part");
@@ -579,6 +605,7 @@ mod tests {
             entries: BTreeMap::new(),
             left: Vec::new(),
             formats: Formats::default(),
+            newer: BTreeMap::new(),
         };
         let at = |now: usize| {
             let due = deeds.iter().zip(when).filter(|(_, at)| **at == now);
@@ -588,6 +615,7 @@ mod tests {
         copy.data(&mut |step| at(1 + STEPS.iter().position(|s| *s == step).unwrap()))
             .unwrap();
         assert!(copy.left.is_empty(), "{:?}", copy.left);
+        assert!(copy.newer.is_empty(), "{:?}", copy.newer);
         // What the manifest will name is there, and nothing else.
         let mut files = BTreeMap::new();
         for (path, entry) in &copy.entries {

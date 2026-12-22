@@ -102,8 +102,8 @@ impl Options {
         Ok(Self {
             login: login.ok_or("account: needs the login name")?,
             change,
-            accounts: accounts.map_or_else(|| folder::file(folder::ACCOUNTS), Ok)?,
-            pins: pins.map_or_else(|| folder::file(folder::PINS), Ok)?,
+            accounts: folder::settled(accounts, folder::ACCOUNTS)?,
+            pins: folder::settled(pins, folder::PINS)?,
         })
     }
 }

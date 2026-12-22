@@ -1,7 +1,9 @@
 //! The formats of the append-only logs (E22 M2 T3): the player log (`players`) and each ladder's
 //! (`ladders`) say in a line of their own which format their lines have from there on, and which
 //! build wrote it: `{"Format":{"version":1,"by":"h3-server 0.1.0"}}`. A new log starts with it; a
-//! log of an older format gets it appended when a server opens it, before any line of its own.
+//! log of an older format gets it before the first line this build adds, in the same write
+//! (`crate::journal::Log`). So a log a newer build only opened stays the older build's: one
+//! that fails to start, or stops before it adds a line, locks nobody out.
 //!
 //! - **A newer server reads every older log**, one without a format line too (format 0: the logs
 //!   of the builds before E22 M2). A step of a log's version (a new kind of line, a line's new
@@ -59,7 +61,8 @@ pub(crate) fn format(line: &str, known: u32) -> Result<Option<u32>, String> {
 }
 
 /// The line a log in format `written` (0: without a format line) needs before this build, which
-/// writes format `current`, adds a line of its own; none if it says so already.
+/// writes format `current`, adds a line of its own (`crate::journal::Log::needs_format`); none if
+/// it says so already.
 pub(crate) fn needed(written: u32, current: u32) -> Option<String> {
     (written < current).then(|| line(current))
 }

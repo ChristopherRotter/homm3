@@ -3,12 +3,13 @@
 #
 #   packaging/release/plan.sh <version> [--publish] [--out DIR]
 #
-# Always: the version is the one Cargo.toml says and three numbers, no tag and no release has it,
-# the changelog has an entry for it, and it is high enough for what moved since the last release
-# (versions.py). What is only a warning without --publish, since a trial may come before it: the
-# commit is master's and unchanged, CI has verified this very code (ci-green.sh), the changelog's
-# entry has its date, SECURITY.md no longer says that there are no releases, and the environment
-# `release` asks a person first (environment.sh).
+# Always: the version is three numbers and the one both Cargo.toml and clients/Cargo.toml say, no tag
+# and no release has it, the changelog has an entry for it, and it is high enough for what moved
+# since the last release (versions.py). What is only a warning without --publish, since a trial may
+# come before it: the commit is master's and unchanged, CI has verified this very code
+# (ci-green.sh), the changelog's entry has its date, SECURITY.md no longer says that there are no
+# releases, the names a client leaves on a player's machine are decided (names.sh), and the
+# environment `release` asks a person first (environment.sh).
 #
 # It names every problem, not only the first, exits with 1 if there is one, and writes into DIR
 # (default target/release-plan) versions.json, this release's for the next one's check, and
@@ -72,12 +73,14 @@ fi
 commit=$(git rev-parse --verify HEAD)
 echo "homm3 $version from $commit${publish:+, to be published}"
 
-here_version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
-if [ "$here_version" = "$version" ]; then
-    good "Cargo.toml says $version"
-else
-    problem "Cargo.toml says $here_version, not $version: raise it in a pull request first"
-fi
+for manifest in Cargo.toml clients/Cargo.toml; do
+    here_version=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' "$manifest")
+    if [ "$here_version" = "$version" ]; then
+        good "$manifest says $version"
+    else
+        problem "$manifest says $here_version, not $version: raise it in a pull request first"
+    fi
+done
 
 if [ -z "$(git status --porcelain --untracked-files=no)" ]; then
     good "no local changes"
@@ -112,6 +115,14 @@ else
     good "SECURITY.md speaks of releases"
 fi
 
+decided=0
+names=$("$here/names.sh") || decided=$?
+case $decided in
+    0) good "the names a client keeps are decided" ;;
+    1) before_publishing "$names" ;;
+    *) problem "${names:-names.sh failed}" ;;
+esac
+
 # The last release: the highest version among the published ones.
 last=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<< "$releases" | sort -V | tail -n 1 || true)
 "$here/versions.py" show > "$out/versions.json"
@@ -126,12 +137,14 @@ if [ -n "$last" ]; then
     fi
 fi
 if [ "${against[*]}" != --none ]; then
-    if "$here/versions.py" check "${against[@]}" > "$out/upgrade.txt" 2> "$out/refused.txt"; then
+    # Its standard error: why not; or, in full, what the page only counts.
+    if "$here/versions.py" check "${against[@]}" > "$out/upgrade.txt" 2> "$out/said.txt"; then
         good "$(head -n 1 "$out/upgrade.txt")"
+        cat "$out/said.txt"
     else
-        problem "$(cat "$out/refused.txt")"
+        problem "$(cat "$out/said.txt")"
     fi
-    rm -f "$out/refused.txt"
+    rm -f "$out/said.txt"
 fi
 
 if [ "${GITHUB_REF:-}" = refs/heads/master ]; then

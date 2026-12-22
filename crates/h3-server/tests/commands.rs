@@ -1,0 +1,152 @@
+//! The binary's command line as an operator types it (E22 M1 T6): the usage, the commands on bare
+//! file names in the folder they are run in, and the exit codes of a start that fails, by which a
+//! service manager knows whether another start can help.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+/// The map of the test's configuration, and its content hash.
+const MAP: (&str, &str) = ("e08-duel-36.h3m", "0x5918efa3271a85e0");
+
+/// A fresh folder `name`.
+fn folder(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("h3-commands-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// `h3-server <args>`, run to its end in `dir`.
+fn run(dir: &Path, args: &[&str]) -> Output {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_h3-server"));
+    command.args(args).current_dir(dir).output().unwrap()
+}
+
+fn text(bytes: &[u8]) -> &str {
+    std::str::from_utf8(bytes).unwrap()
+}
+
+/// Writes `dir`'s `server.toml`: its map beside it, the lines `server` in its `[server]`.
+fn configured(dir: &Path, server: &str) {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    std::fs::copy(
+        source.join("fixtures/maps").join(MAP.0),
+        dir.join("duel.h3m"),
+    )
+    .unwrap();
+    let text = format!(
+        "[server]\n{server}\n[content]\npacks = {:?}\n[[map]]\nid = \"duel\"\nfile = \
+         \"duel.h3m\"\nhash = \"{}\"\npacks = [\"base\", \"ab\", \"sod\"]\nprofile = \
+         \"base:faithful\"\n",
+        source.join("packs"),
+        MAP.1
+    );
+    std::fs::write(dir.join("server.toml"), text).unwrap();
+}
+
+#[test]
+fn the_usage_is_asked_for_or_shown_for_a_mistake() {
+    let dir = folder("usage");
+    for flag in ["--help", "-h"] {
+        let help = run(&dir, &[flag]);
+        assert_eq!(help.status.code(), Some(0));
+        assert!(text(&help.stdout).starts_with("usage: h3-server <config.toml>"));
+        assert!(text(&help.stderr).is_empty());
+    }
+    for mistake in [&["--halp"][..], &[], &["check", "a.toml", "b.toml"]] {
+        let shown = run(&dir, mistake);
+        assert_eq!(shown.status.code(), Some(2), "{mistake:?}");
+        assert!(text(&shown.stderr).starts_with("usage: "), "{mistake:?}");
+        assert!(text(&shown.stdout).is_empty());
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A bare file name's own parent is the empty path, which opens as no directory.
+#[test]
+fn the_commands_take_bare_file_names() {
+    let dir = folder("bare");
+    let key = run(&dir, &["list-key", "community.key"]);
+    assert_eq!(key.status.code(), Some(0), "{}", text(&key.stderr));
+    let again = run(&dir, &["list-key", "community.key"]);
+    assert_eq!(text(&key.stdout), text(&again.stdout));
+    let public = text(&key.stdout).trim();
+    let list = format!(
+        "name = \"Community\"\nvalid_days = 30\n[[server]]\nkey = \"{public}\"\naddress = \
+         \"wss://h3.example.net\"\n"
+    );
+    std::fs::write(dir.join("community.toml"), list).unwrap();
+    let signed = run(
+        &dir,
+        &["sign-list", "--key", "community.key", "community.toml"],
+    );
+    assert_eq!(signed.status.code(), Some(0), "{}", text(&signed.stderr));
+
+    // The map beside the configuration, the data in this folder itself.
+    configured(&dir, "data = \"\"\nbind = \"127.0.0.1:0\"");
+    let checked = run(&dir, &["check", "server.toml"]);
+    let report = text(&checked.stdout);
+    assert_eq!(checked.status.code(), Some(0), "{report}");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_start_that_fails_says_by_its_exit_code_whether_another_can_help() {
+    let dir = folder("codes");
+    let refused = i32::from(h3_server::REFUSED);
+    // Until somebody changes the configuration, or what it names, every start fails alike.
+    std::fs::write(dir.join("file"), "").unwrap();
+    for (server, why) in [
+        ("publik_url = \"wss://h3.example.org\"", "publik_url"),
+        (
+            "public_url = \"https://h3.example.org/\"",
+            "write \"wss://h3.example.org\"",
+        ),
+        (
+            "bind = \"0.0.0.0\"",
+            "bind 0.0.0.0: the port is missing: write bind = \"0.0.0.0:7878\"",
+        ),
+        (
+            "trusted_proxies = \"127.0.0.1\"",
+            "expected a list in brackets, as [\"127.0.0.1\"]",
+        ),
+        (
+            "bind = \"127.0.0.1:0\"\ndata = \"file\"",
+            "the data directory is `data` in the configuration",
+        ),
+    ] {
+        configured(&dir, server);
+        let start = run(&dir, &["server.toml"]);
+        let said = text(&start.stderr);
+        assert_eq!(start.status.code(), Some(refused), "{server}: {said}");
+        assert!(said.contains(why), "{server}: {said}");
+        let checked = run(&dir, &["check", "server.toml"]);
+        assert_eq!(checked.status.code(), Some(1), "{server}");
+    }
+    let missing = run(&dir, &["none.toml"]);
+    assert_eq!(missing.status.code(), Some(refused));
+    // An address in use may be free again soon.
+    let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    configured(&dir, &format!("bind = \"{}\"", taken.local_addr().unwrap()));
+    let start = run(&dir, &["server.toml"]);
+    assert_eq!(start.status.code(), Some(1), "{}", text(&start.stderr));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// The service does not start again after the exit code of a refused configuration, and its page
+/// says what the code means.
+#[test]
+fn the_service_and_its_page_know_the_exit_code_of_a_refused_configuration() {
+    let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let read = |path: &str| std::fs::read_to_string(crate_dir.join(path)).unwrap();
+    let unit = read("../../packaging/server/h3-server.service");
+    let code = h3_server::REFUSED;
+    let set = format!("RestartPreventExitStatus={code}");
+    assert!(unit.lines().any(|line| line == set), "{set}");
+    let page = read("README.md");
+    assert!(page.contains(&format!("`status={code}`")));
+    assert!(
+        page.lines()
+            .any(|line| line.starts_with(&format!("| {code} |")))
+    );
+}

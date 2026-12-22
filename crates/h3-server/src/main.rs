@@ -1,8 +1,14 @@
 //! `h3-server <config.toml>`: hosts the configured battles for untrusted clients over WebSocket
 //! (E16, ADR-0018); the configuration's format is in `h3_server::config`.
 //!
+//! A start that fails until somebody changes the configuration, or what it names, exits with
+//! `h3_server::REFUSED` (78), any other failure with 1 (E22 M1 T6): a service manager starts the
+//! server again after the second alone.
+//!
 //! `h3-server --version`: prints the build's version, commit, protocol and journal formats in one
 //! line on standard output (E22 M1 T1, `h3_server::version`); the start's log line names them too.
+//! `h3-server --help` (`-h`): prints the usage there. Both exit with 0; a command line that is none
+//! of these prints the usage on standard error and exits with 2.
 //!
 //! `h3-server rebind <config.toml> <login> <public-key>`: the operator binds an account to a new
 //! key while the server is stopped (E16 M3 T2b, `h3_server::rebind`). Provisional: the command.
@@ -31,14 +37,15 @@
 //! would, but a game would be void. Provisional: the command.
 //!
 //! Stopping (E22 M1 T2; until then every first signal drained, E16 M2 T5a). A service manager's or
-//! a container's stop (SIGTERM; on Windows Ctrl-Break, the console's closing, the system's
-//! shutdown) stops the server at once, within the few seconds their patience gives: every
-//! connection hears `Goodbye { Shutdown }` and the journals stay, from which the running and the
-//! paused games restore at the next start. SIGINT, a console's Ctrl-C, drains it first: no new
-//! game, the waiting ones end, the running battles play on (the running whole games are not waited
-//! for: they may last days), then it stops; any signal during the drain stops it at once. To drain
-//! a service: `systemctl kill -s INT`, `docker kill -s INT`. A signal during the start ends the
-//! start, the journals as they are. SIGHUP keeps its meaning, so that `nohup` keeps its own.
+//! a container's stop (SIGTERM; on Windows Ctrl-Break, the console's closing, and the system's
+//! shutdown if Windows tells it, which it may do for services alone) stops the server at once,
+//! within the few seconds their patience gives: every connection hears `Goodbye { Shutdown }` and
+//! the journals stay, from which the running and the paused games restore at the next start.
+//! SIGINT, a console's Ctrl-C, drains it first: no new game, the waiting ones end, the running
+//! battles play on (the running whole games are not waited for: they may last days), then it stops;
+//! any signal during the drain stops it at once. To drain a service: `systemctl kill -s INT`,
+//! `docker kill -s INT`. A signal during the start ends the start, the journals as they are. SIGHUP
+//! keeps its meaning, so that `nohup` keeps its own.
 //! Provisional: the signals.
 
 use std::ffi::OsString;
@@ -46,7 +53,20 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use h3_server::{Asked, Config, start};
+use h3_server::{Asked, Config, REFUSED, start};
+
+/// What the program takes, the operator's commands first.
+const USAGE: &str = "\
+usage: h3-server <config.toml>                       runs the server
+       h3-server check <config.toml>                 would it start, and which open games go on?
+       h3-server card <config.toml>                  the running server's public description
+       h3-server backup <config.toml> <directory>    copies its data, while it runs or not
+       h3-server restore <config.toml> <directory>   fills an empty data directory from a copy
+       h3-server rebind <config.toml> <login> <key>  gives an account a new key, while stopped
+       h3-server list-key <file>                     a list of servers: its key
+       h3-server sign-list --key <file> <list.toml>  a list of servers: signed
+       h3-server --version
+       h3-server --help";
 
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
@@ -56,7 +76,12 @@ fn main() -> ExitCode {
             println!("{}", h3_server::version());
             ExitCode::SUCCESS
         }
-        [path] => serve(path),
+        [flag] if flag == "--help" || flag == "-h" => {
+            println!("{}", usage());
+            ExitCode::SUCCESS
+        }
+        // Another flag is no configuration's name.
+        [path] if !path.as_encoded_bytes().starts_with(b"-") => serve(path),
         [command, path, login, key] if command == "rebind" => rebind(path, login, key),
         [command, path] if command == "card" => card(path),
         [command, path] if command == "check" => check(path),
@@ -74,14 +99,16 @@ fn main() -> ExitCode {
             told("restore", h3_server::restore(path.as_ref(), from.as_ref()))
         }
         _ => {
-            eprintln!(
-                "usage: h3-server <config.toml>\n       h3-server --version\n       h3-server rebind <config.toml> <login> <public-key>\n       h3-server card <config.toml>\n       h3-server check <config.toml>\n       h3-server backup <config.toml> <directory>\n       h3-server restore <config.toml> <directory>\n       h3-server list-key <file>\n       h3-server sign-list --key <file> <list.toml>\n       {}\n{}",
-                h3_server::record::RECORD_USAGE,
-                h3_server::version()
-            );
+            eprintln!("{}", usage());
             ExitCode::from(2)
         }
     }
+}
+
+/// The usage, with the developers' command, and which build this is.
+fn usage() -> String {
+    let record = h3_server::record::RECORD_USAGE;
+    format!("{USAGE}\n       {record}\n{}", h3_server::version())
 }
 
 /// The configuration at `path`, or why not (on standard error).
@@ -197,7 +224,7 @@ const LINGER: Duration = Duration::from_secs(1);
 /// Runs the server until it is stopped.
 fn serve(path: &OsString) -> ExitCode {
     let Some(config) = load(path) else {
-        return ExitCode::FAILURE;
+        return ExitCode::from(REFUSED);
     };
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -238,7 +265,11 @@ fn serve(path: &OsString) -> ExitCode {
             }
             Err(e) => {
                 eprintln!("h3-server: {e}");
-                ExitCode::FAILURE
+                if e.lasting {
+                    ExitCode::from(REFUSED)
+                } else {
+                    ExitCode::FAILURE
+                }
             }
         }
     });

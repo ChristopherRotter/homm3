@@ -24,6 +24,7 @@ use h3_ui::text::Catalogue;
 use h3_ui::text::pack::Pack;
 
 use crate::lods::Lod;
+use crate::writes;
 use crate::{assets, sounds, text};
 
 /// The four LOD archives of the Complete edition, in the order the gate reports them.
@@ -633,9 +634,9 @@ pub fn find_ci(dir: &Path, name: &str) -> io::Result<PathBuf> {
 
 fn write(path: &Path, text: &str) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+        writes::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
-    fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))
+    writes::write(path, text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Runs `f` and measures its wall time.
