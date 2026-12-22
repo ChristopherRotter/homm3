@@ -13214,6 +13214,17 @@ fn check_garrisons(
             .or(started)?;
         garrison_entered(before, rules, tile)
     });
+    // And those whose battle was decided at its start after another's end in the same command (the
+    // guard's of the garrison's entrance; E31's quick battle).
+    let decided: Vec<usize> = (decided_battles(events).into_iter())
+        .filter_map(|(at, tile, _)| match events[at] {
+            GameEvent::BattleStarted {
+                heroes: [Some(_), None],
+                ..
+            } => garrison_entered(before, rules, tile),
+            _ => None,
+        })
+        .collect();
     let open = before.exchange(player).map(|e| e.garrison as usize);
     let managed = match command {
         GameCommand::Manage(Manage::Army(army)) => named(army),
@@ -13261,7 +13272,7 @@ fn check_garrisons(
                 has
             );
         }
-        if had == has || fought == Some(index) {
+        if had == has || fought == Some(index) || decided.contains(&index) {
             continue;
         }
         let named = managed.contains(&ArmyRef::MapGarrison);
