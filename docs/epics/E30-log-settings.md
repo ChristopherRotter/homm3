@@ -214,8 +214,8 @@
     the cost is at most half. On those the zones' sizes stay far off (worst size 60 to 64 % on Dragons and
     6LM10#1). Over all the unwanted teleports, the sizes and the sea are nearer their aims.
   - **Worse than the original's:** `no_zone` on S (4.6 → 12.7 with two levels) and on every one-level size;
-    the shipyards (16.8 → 20.3), which have no weight; on Dragons the connections without a gate between the
-    levels (`ungated`, 2.7 → 8.8 without islands), no weight either.
+    the shipyards (16.8 → 20.3), which have no weight; on Dragons the connections between levels whose zones do
+    not meet (`ungated`, 2.7 → 8.8 without islands), no weight either.
   - None of our maps was refused and no try lost; the original loses one (step 6, `Outside`), as in the
     baseline. Its rows are the baseline's, 102 of 102.
 - **Whole maps of every number of players** (`--seeds 6 --every 8 --whole`, 484 cases): cost 15.7 → 6.0, under the

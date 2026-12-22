@@ -127,7 +127,7 @@ fn traced_on(
 }
 
 /// The default preset (E30 decision 10): the lab's weights, no bound, the original's mean seas,
-/// four tries, more work the larger the map. Every size's configuration is accepted.
+/// one try (E30 T2e), more work the larger the map. Every size's configuration is accepted.
 #[test]
 fn the_default_preset_is_the_labs() {
     let preset = default_preset();
@@ -154,7 +154,7 @@ fn the_default_preset_is_the_labs() {
         [0; 4]
     );
     assert_eq!(preset.bounds, [None; AIMS]);
-    assert_eq!((preset.sea, preset.tries), (SEA_TARGETS, 4));
+    assert_eq!((preset.sea, preset.tries), (SEA_TARGETS, 1));
     assert!(preset.work.is_sorted_by(|a, b| a[0] < b[0] && a[1] < b[1]));
     assert!(preset.work.iter().all(|w| w[0] < w[1]));
 }
@@ -273,7 +273,7 @@ fn a_preset_makes_a_whole_map_and_its_report() {
     assert_eq!(trace.kept.as_ref(), Some(report));
     assert_eq!(report.cost, objectives.cost(&report.layout));
     assert!(report.cost < COST_WHOLE && report.missed.is_empty());
-    assert_eq!(trace.tries.len(), 4);
+    assert_eq!(trace.tries.len(), usize::from(objectives.tries));
     assert_eq!(trace.after, [0, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
     assert!(trace.draws.iter().all(|d| d.0 != SITE_ZONE_POSITION));
     let again = generate(&packs.0, &packs.1, &s, 5, &mut NoTrace);
@@ -537,7 +537,10 @@ fn a_layout_of_256_zones_has_no_map() {
 fn a_bound_chooses_the_try_and_a_missed_one_is_reported() {
     let packs = original("base:faithful");
     let s = settings(&choices(MapSize::Small, 2, 0));
-    let (objectives, _) = by_default(s);
+    let objectives = Objectives {
+        tries: 4,
+        ..by_default(s).0
+    };
     let (spread, size) = (LayoutObjective::Spread, LayoutObjective::Size);
     let mut bounded = objectives;
     bounded.bounds[spread as usize] = Some(0);
@@ -665,7 +668,12 @@ fn a_refused_configuration_generates_nothing() {
 #[test]
 fn a_stop_ends_the_first_try_or_the_kept_one() {
     let packs = original("base:faithful");
-    let (_, s) = by_default(settings(&choices(MapSize::Small, 2, 0)));
+    let base = settings(&choices(MapSize::Small, 2, 0));
+    let objectives = Objectives {
+        tries: 4,
+        ..by_default(base).0
+    };
+    let s = with(objectives, base);
     for step in 0..=8 {
         let (map, trace) = traced(packs, &s, 5, Some(step));
         assert_eq!(map, Err(GenerateError::Stopped { step }));
