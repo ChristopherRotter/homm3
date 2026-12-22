@@ -3910,10 +3910,11 @@ its picture, style 2, centred, without the part's description: `h3_map_view::her
     machines, the Mage Guild's Spell Book (no parts); the computer's own purchases (0x524511,
     0x525030, 0x52509E, 0x52510B, 0x52552C, 0x525DB0);
   - `new_game_heroes` 0x4C03AC (the artifact bonus at a new game), and three beside the typed
-    codes (0x4028F0, 0x4720F7, 0x4F49CB: the Spell Book's test before them, not read further).
+    codes (0x4028F0, 0x4F49CB, a third in the battle's own: the Spell Book's test before them, not
+    read further).
   **Without it:** the hero screen's and the meeting's give-backs at their close (§6.13), the
   starting armies (0x4C980A, 0x4C9830), the new game's artifact 129 (0x4C0189) and seven not read
-  (0x40256B, 0x402591, 0x4025BF, 0x4842FF, 0x48488F, 0x487B41, 0x4F493E).
+  (0x40256B, 0x402591, 0x4025BF, 0x4F493E and three in functions the map does not name).
 - **When it comes.** The question is a `message_box` of its own inside the gift, so it stands
   where the handler gives the artifact:
   - **after the visit's box, before what follows** (the object taken off the map with its sound
