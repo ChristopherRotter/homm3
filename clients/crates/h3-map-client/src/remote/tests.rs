@@ -494,6 +494,7 @@ fn games(shared: &Shared, seq: u32) -> ServerMessage {
             open: Vec::new(),
             seated: Vec::new(),
             spectators: false,
+            setup: None,
         })
         .collect();
     ServerMessage::Games {
@@ -1102,6 +1103,7 @@ fn the_ask_s_clock_is_the_rules_the_offer_s_or_the_game_s() {
         open: Vec::new(),
         seated: Vec::new(),
         spectators: false,
+        setup: None,
     });
     let turn = |ask: &Ask| listed(ask, &maps, &host_rules, &map_games).and_then(|c| c.turn_ms);
     let upload = Ask::Upload {

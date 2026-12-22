@@ -2506,9 +2506,7 @@ impl<'r> GameSession<'r> {
         // The side a battle command commands, for its chess clock's increment (E16 M5 T16): one
         // played for it took no time of its own (T9, R6-8).
         let commander = match (&command, actor) {
-            (h3_game::GameCommand::Battle(_), Actor::Player(player)) => {
-                Some(player).filter(|_| !played)
-            }
+            (h3_game::GameCommand::Battle(_), Actor::Player(player)) => (!played).then_some(player),
             (h3_game::GameCommand::System(SystemCommand::Battle { player, .. }), _) => {
                 Some(*player)
             }

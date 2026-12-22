@@ -707,7 +707,10 @@ fn the_host_shows_its_list_within_its_bounds() {
 fn a_request_after_the_selection_sends_its_heroes_no_more() {
     // R7-7: the heroes at their bounds, their names of control characters, six bytes each in
     // JSON; the slots' names at theirs.
-    let mut s = opened(&[2, 3, 4, 5, 6, 7, 8].map(ConnId));
+    let mut s = fresh();
+    for conn in [1, 2, 3, 4, 5, 6, 7, 8].map(ConnId) {
+        send(&mut s, conn, join(&"\u{1D518}".repeat(19)));
+    }
     let mut most = SetupHeroes::default();
     most.offers
         .iter_mut()

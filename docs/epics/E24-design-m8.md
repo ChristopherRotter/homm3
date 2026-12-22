@@ -3026,7 +3026,8 @@ class here, so checked: §8.40's table, "not validated").
 file checked at Begin), MCL-Q114 (a) (the host's role passed on), T7b cut in three (T7b1 this,
 T7b2 Begin, T7b3 the headless client), built now as `cross-lane` server with the user's consent,
 the server lane reviewing the pull request. Names and bounds below are *provisional* (the agent's,
-for the server lane's review); the original's look is T7c's and T7d's.
+for the server lane's review); the original's look is T7c's and T7d's. **Changed at T9** (v152:
+the records by slot, the colours, the heroes, the reset): §8.51, "fs2".
 
 - **The game in setup.** An id from the lobby's one space, counted in `games` and
   `games_per_origin` as a whole game's creation is; listed in `ServerMessage::Games`' new
@@ -3216,3 +3217,77 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
   wait in its inbox.
 - **Left:** the random map's choices and its wait (1082, GENRLTXT 731) with E14's generator in the
   shell; the headless client, T7b3.
+
+### 8.51 The closure's fixes (M8 T9, 2026-12-22)
+
+#### fs2: the setup phase and the session, server side
+
+`cross-lane` server by the user's consent of 2026-12-22, **protocol v152** (one version for all of
+it). The original's parts read again in the exe for this: `scenario_players_init` 0x584C40 (its
+network branch 0x584D9A), `scenario_new_player` 0x589FA0 (from 0x58A0E9), `scenario_select` 0x585500
+(0x585774 to 0x58579B). Names and bounds *provisional*.
+
+- **A slot's own record** (R7-3): the original's 1039 holds eight human records and eight computer
+  ones, so `SetupSlot::record` is the player's and goes with it when its colour changes, and
+  `SetupView::computers` holds the computers' by colour, each a colour's while no slot has it
+  (`SetupView::record(colour)` is what a row shows; until v151 one record a colour, so a taker
+  inherited what was chosen for the colour, and a leaver's choices stayed the computer's). A
+  leaving slot takes its record with it.
+- **Every colour in one request** (R7-6 (3)): `SetupColours { colours }`, the eight slots' in their
+  order, judged whole (an empty slot's, a colour no human may play, one twice: `BadChoice`), in
+  place of `SetupColour`: the flag's press passes a colour on or exchanges two at once
+  (`hot_seat_colour_cycle` 0x577AE0, the client's to work out). A slot whose colour changes has its
+  town and hero Random; its bonus and handicap stay. A joiner the host's request did not know of
+  yet loses its colour by it (the request says none for its slot): the host sees it and asks again.
+- **The server gives the colours** as the original's host does: at a selection, each colour a human
+  may play, in colour order, to the next held slot (`Setup::seat`); at a join the same while the
+  advanced options are hidden, and while the host shows them (`setup::ADVANCED`, the panel 2) the
+  first such colour nobody holds to the new slot alone. *Ours:* a join that seats everyone anew
+  takes the town and hero of those it moves back to Random (the original leaves them: a town its new
+  colour may not take would reach Begin).
+- **What a selection resets:** every record's town and hero, all sixteen; the bonuses and handicaps
+  stay (until v151 they went too, a guess). Without a selection (a new list, the host's leaving,
+  `SetupSelect { entry: None }`: a filter no map fits) no slot has a colour.
+- **The heroes out of the state** (R7-7): `ServerMessage::SetupHeroes { first, heroes }`, to the
+  other slots at a selection and at each further piece, to a joiner whole after the list; and **a
+  request that changes nothing of the state is answered to its sender alone** (`Setup::handle`
+  compares the state before and after: so a list's or the heroes' later piece too, whose content the
+  others had). A state is then under 3 KB at every bound, at most eight a request; with the largest
+  heroes it was about 110 KB each.
+- **The list** (R7-6 (1)): `last` in `SetupMaps` and `SetupList` (the original's 1025, which ends
+  the guest's wait, GENRLTXT 510: the host's word); `SetupLook` (the sort's key 0 to 5 and
+  direction, 1031; the one size shown, 1032; the top row, 1027), the host's request and
+  `SetupView::look`. The list stays as it was sent and a selection an index into it: each client
+  sorts and filters its own copy. A new list sets the top row to 0.
+- **A begun game's row** (R7-6 (2)): `MapGameInfo::setup` (`BegunSetup`: the setup's name, its host's
+  name, the slots seated at Begin), as the original's list keeps a closed session; in the journal's
+  first line too (format 2 still, additive), so a restart lists it. The count stays as at Begin.
+- **Not carried: a network game from a save** (R7-6 (4); 1024's load mode): the server restores its games from its own journals, and their seats are re-taken.
+- **A join behind the judged file** (R7-1): the whole game's session answers `JoinSetup` with
+  `NoSuchGame`, so its connection leaves the game's binding at that refusal, as after any refused
+  join.
+- **Begin's refusals** (R7-4) all come from the setup first, in the original's order; what its upload
+  says of the file (`UploadOpen`, no byte, too large, no place left) is told last
+  (`ToGame::Begin::file`). A second `SetupBegin` while it begins is `SetupBeginning`.
+- **Stage 2's minute** (R7-5): a connection in no game is still closed after `lobby_timeout_ms`
+  (60 s), but each `ListGames` puts that off, to at most `[limits] lobby_listing_ms` (an hour) since
+  its welcome or since it left its last game. It holds a place of its address's connections
+  meanwhile, as one that dials again would. A refused join puts nothing off, as before.
+- **The first duration** (R7-10) is the rules' (`turn_minutes`, unlimited without), as the first
+  difficulty is; the host may choose any of the server's.
+- **A chat's bound** (R5-5): `[limits] lines_per_second` (3) a connection, kept by its task, in setup
+  and in play: one beyond is `Refused { TooManyLines }` and the game never has it.
+- **In play:** a Quick Combat setting sent during a level-up no longer gives the level-up its time
+  again (R6-3: `Timers::sync`); a turn that ran out tells no `GameTurn` for what is left of it, after
+  its battle too, since the system answers it in the same step (R6-6); what the host plays for a side
+  in a hidden battle gives that side's chess clock no increment (R6-8: a journal written before
+  restores with a few seconds less on an open battle's clocks); of two special grounds on one
+  anchor each is told with its own picture, in a view, a reveal and Expert View Earth, by the tiles
+  it lies on (R3-4: the client's `sighted_told` must then count both as in view).
+- **The test client's `begin_setup`** (R7-2) reads past the setup's other messages to the server's
+  answer and hands them back.
+- **For the review list:** in a setup a name is its player's word, an account's too, and a host
+  cannot empty a slot (R7-9: an address may hold as many slots as it has connections, 8; a bound
+  below would refuse a household); a game begun from a setup takes no spectators and its replay
+  is never listed (R7-10); the turn's duration has no ceiling from the operator but
+  `setup_durations`.
