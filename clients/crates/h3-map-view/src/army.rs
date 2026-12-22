@@ -213,11 +213,9 @@ impl Stack {
 }
 
 /// A map garrison's exchange's upper bar (E24 M6 T4a; `garrison_exchange_dialog` 0x5D1130): the
-/// garrison and the bar's owner.
+/// bar's owner (the garrison is the open exchange's, without an index: E12 T44).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Garrison {
-    /// The garrison's object index (the army commands' `ArmyRef::MapGarrison`).
-    pub index: u32,
     /// The bar's owner: the record's colour when its troops may be taken out, none (−1) when
     /// not (the crest hidden, the bar no player's).
     pub owner: Option<u8>,
@@ -585,7 +583,7 @@ impl Open {
     const fn at(&self, (bar, slot): (Bar, u8)) -> At {
         let whose = match (bar, self.army.garrison) {
             (Bar::Upper, None) => Whose::Group,
-            (Bar::Upper, Some(g)) => Whose::MapGarrison(g.index),
+            (Bar::Upper, Some(_)) => Whose::MapGarrison,
             (Bar::Lower, _) => Whose::Hero(self.army.hero),
         };
         At { whose, slot }
@@ -1220,7 +1218,7 @@ pub fn child(
 /// each stack named by the catalogue, the hero's owner and its large portrait (`portraits` by
 /// its look's portrait, else by its type: E24 M6 T3a, MCL-Q61), the title; since E24 M6 T4a a
 /// map garrison's exchange (`Decision::Exchange`): the garrison's army above, its title, the
-/// garrison by index with its bar's owner (the view's garrison's owner when its troops may be
+/// garrison with its bar's owner (the view's garrison's owner when its troops may be
 /// taken out, else none: `garrison_exchange_dialog` 0x5D1130). None without such a decision, a
 /// stack the tables lack, or an exchange's garrison the view does not show.
 #[must_use]
@@ -1236,7 +1234,6 @@ pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -
         }
         Some(Decision::Exchange {
             hero,
-            garrison,
             object,
             removable,
             army,
@@ -1246,11 +1243,7 @@ pub fn of(sources: &Sources<'_>, view: &GameObservation, portraits: &[String]) -
                 .iter()
                 .find(|g| g.object_type == object.object_type && g.anchor == object.anchor)?;
             let owner = shown.owner.filter(|_| *removable);
-            let garrison = Garrison {
-                index: *garrison,
-                owner,
-            };
-            (*hero, army, Title::Garrison, Some(garrison))
+            (*hero, army, Title::Garrison, Some(Garrison { owner }))
         }
         _ => return None,
     };
