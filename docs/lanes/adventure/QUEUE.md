@@ -8,7 +8,7 @@ None queued. **E12 is done** (closed 2026-12-22, T45; `docs/epics/E12-map-object
 
 ## Inbox
 
-- 2026-12-22 (`map-client-sub1`, E24 M6 T6g, `map-client/e24-m6-t6g`, **#NNNN**; **a fact the view of
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6g, `map-client/e24-m6-t6g`, **#1779**; **a fact the view of
   the world lacks, for you with the server lane; nothing changed in your crates**): play now shows
   View Earth's and View Air's window (`MCL-STUB-109` lifted). Its minimap in the original
   (`minimap_redraw` 0x412BC0 with the cast's flags) colours **every tile an unexplored mine,
