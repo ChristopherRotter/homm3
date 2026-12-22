@@ -81,6 +81,7 @@ fn three_setup(rules: &GameRuleset) -> GameSetup {
         }]),
         formation: Formation::Loose,
         details: HeroDetailsSetup::default(),
+        patrol: None,
     };
     setup.heroes.push(hero("t:sage", RED, Pos::new(0, 3, 0)));
     setup.heroes.push(hero("t:loner", GREEN, Pos::new(3, 2, 0)));

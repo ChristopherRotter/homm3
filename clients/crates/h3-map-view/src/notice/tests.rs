@@ -191,7 +191,6 @@ fn decisions() -> Vec<(Decision, Option<Notice>, Option<Answer>)> {
         (
             Decision::Exchange {
                 hero: 0,
-                garrison: 3,
                 object: OBJECT,
                 removable: true,
                 army: Vec::new(),

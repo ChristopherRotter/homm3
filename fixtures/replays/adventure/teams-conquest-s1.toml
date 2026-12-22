@@ -34,7 +34,7 @@ checkpoints = [
 ]
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -67,7 +67,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e10-teams-36.h3m"
 hash = "0x5ce627d12029b488"
-import_version = 41
+import_version = 42
 
 [result]
 day = 8

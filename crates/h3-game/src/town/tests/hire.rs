@@ -10,12 +10,12 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::{AdventureEventKind, AdventurePack, HeroOnMap, Pos, Viewers};
+use h3_adventure::{AdventureEventKind, AdventurePack, HeroOnMap, Patrol, Pos, Viewers};
 use h3_content::{
     ArtifactTypeId, ContentPack, HeroTypeId, ProfileDef, ResourceId, Ruleset, SpellId,
     StartingStackDef,
 };
-use h3_contracts::{ArmyStack, PlayerId, TownId};
+use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, max_mana};
 use h3_towns::{
     BuildingDef, BuildingRoles, BuildingsSetup, SlotSet, TownCommand, TownCommandError, TownPack,
@@ -23,7 +23,9 @@ use h3_towns::{
 
 use super::command::{BLUE, RED, T0, T1, run};
 use super::{rules_edited, town_pack, towns_core_pack, towns_setup};
+use crate::command::AdventureSink;
 use crate::tests::key;
+use crate::town::leave::{Leave, leave};
 use crate::town::pool::HeroStatus;
 use crate::town::tavern::{draw, views};
 use crate::{
@@ -231,6 +233,57 @@ fn a_hire_places_the_slots_hero_on_the_entrance_with_its_away_record() {
     );
 }
 
+// covers: GAM-HER-007, TWN-TAV-003
+#[test]
+fn a_patrolling_hero_beaten_and_hired_by_another_player_keeps_its_patrol() {
+    // A-78 (`ADV-QUIRK-93`): nothing but a new game clears a patrol. Blue's hero patrols its tile;
+    // beaten, it leaves the map, its type free; in red's tavern, red hires it: the same hero, its
+    // old centre and radius, told red alone as the last of its parts.
+    let rules = rules();
+    let beaten = HeroId::new(1);
+    let mut setup = towns_setup(&rules);
+    let patrol = Patrol {
+        centre: setup.heroes[1].pos,
+        radius: 3,
+    };
+    setup.heroes[1].patrol = Some(patrol);
+    let mut game = game(&rules, &setup, 5000);
+    let (adventure, _) = game.adventure_with_heroes();
+    let mut sink = NoopSink;
+    let mut quiet = AdventureSink(&mut sink);
+    let removed = adventure.remove_hero(rules.core(), (BLUE, beaten), &mut quiet);
+    leave(&mut game, &rules, &removed.unwrap(), Leave::Gone);
+    assert_eq!(game.adventure().hero(beaten), None);
+    assert_eq!(game.adventure().patrol(beaten), Some(patrol));
+    let hero_type = game.hero(beaten).unwrap().hero_type;
+    let pool = Arc::make_mut(game.taverns().pool);
+    pool.tavern_mut(RED).unwrap().slots[0] = Some(hero_type);
+    let events = run(&rules, &mut game, RED, hire(T0, 0)).unwrap();
+    assert_eq!(game.adventure().town_visitor(T0), Some(beaten));
+    assert_eq!(game.adventure().patrol(beaten), Some(patrol));
+    let parts: Vec<HiredPart> = (events.iter())
+        .filter_map(|event| match *event {
+            GameEvent::HiredPartSeen { hero, part, .. } if hero == beaten => Some(part),
+            _ => None,
+        })
+        .collect();
+    let details = game.hero(beaten).unwrap();
+    assert_eq!(parts.last(), Some(&HiredPart::Patrol(patrol)));
+    assert_eq!(
+        parts,
+        HiredPart::of(details, Some(patrol)).collect::<Vec<_>>()
+    );
+    let told = |viewer| {
+        let seen = |event| project(event, Viewer::Player(viewer));
+        let part = |event: &GameEvent| matches!(event, GameEvent::HiredPartSeen { .. });
+        events.iter().filter_map(seen).filter(part).count()
+    };
+    assert_eq!((told(RED), told(BLUE)), (parts.len(), 0));
+    let own = observe(&game, &rules, Viewer::Player(RED)).adventure;
+    let own = own.hero(beaten).unwrap().own.clone().unwrap();
+    assert_eq!(own.patrol, Some(patrol));
+}
+
 // covers: TWN-TAV-004
 #[test]
 fn the_slot_is_refilled_from_the_hirers_stream_with_one_creature_of_the_first_stack() {
@@ -319,7 +372,7 @@ fn the_owner_is_told_the_hire_its_parts_and_the_slots_new_view() {
             _ => None,
         })
         .collect();
-    assert_eq!(parts, HiredPart::of(details).collect::<Vec<_>>());
+    assert_eq!(parts, HiredPart::of(details, None).collect::<Vec<_>>());
     assert_eq!(
         parts[0],
         HiredPart::Details {
@@ -532,7 +585,7 @@ fn a_replacement_of_a_type_with_a_record_keeps_the_record_and_its_points() {
         .collect();
     setup.allowed_heroes.retain(|t| taken.contains(t));
     game = self::game(&rules, &setup, 5000);
-    let red_hero = h3_contracts::HeroId::new(0);
+    let red_hero = HeroId::new(0);
     let [Some(first), Some(_)] = slots(&game, RED) else {
         panic!("red's two slots are filled at the start");
     };

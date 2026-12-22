@@ -940,7 +940,7 @@ fn asked_on(
 /// (`crate::university_play`), since E24 M6 T6c2a a map Tavern's (`crate::tavern_play`), since E24
 /// M6 T6d1 a Trading Post's market window (`crate::market_play`, [`Notice::Trade`]; since T6d2 a
 /// Freelancer's Guild's, since T6d3a a Black Market's), since E24 M6 T6e a Hill Fort's
-/// (`crate::hill_fort_play`).
+/// (`crate::hill_fort_play`), since E24 M6 T6f the Altar of Sacrifice's (`crate::altar_play`).
 const fn hosts_window(ask: &Ask) -> bool {
     matches!(
         ask,
@@ -953,6 +953,7 @@ const fn hosts_window(ask: &Ask) -> bool {
                 | Notice::Tavern
                 | Notice::Trade
                 | Notice::HillFort
+                | Notice::Altar
         )
     )
 }
@@ -5752,7 +5753,7 @@ mod tests {
                 (Notice::Tavern, true),
                 (Notice::Trade, true),
                 (Notice::HillFort, true),
-                (Notice::Altar, false),
+                (Notice::Altar, true),
                 (Notice::Market, false),
                 (Notice::Visit, false),
                 (Notice::Hero, false),

@@ -19,15 +19,14 @@
 //!   [`Dialog::cursor_frame`]): the default cursor's under a box, none under a held window.
 //! - **The press sample**: the model's (`h3_map_view::hill_fort::Open::sounds`), taken after each
 //!   input and played by play as its own buttons' (`Dialog::sounds`).
-//! - **The original's two oddities** are kept until the user answers: an upgraded stack's second
-//!   price left without its picture (MCL-Q229), the item the last window left entered told nothing
-//!   as the next one's first (MCL-Q230: `Fixed::hovered`, the window's own over play's run).
+//! - **The original's three oddities** are not play's (the user, 2026-12-22: [`ODDITIES`]): an
+//!   upgraded stack's second price goes with its picture (MCL-Q229), each window starts with no item
+//!   entered (MCL-Q230), the background takes the viewing player's colours (MCL-Q231). The
+//!   recordings' viewer (`crate::hill_fort`) keeps the original's.
 //!
 //! *Provisional* (the agent's): a refused answer is told in play's report and the window drawn
 //! again from the view as it is; the session's error closes the window (told); the creature
 //! dialog's own creature stands (as the recruit dialog's).
-
-use std::cell::Cell;
 
 use h3_formats::lod::LodArchive;
 use h3_map_view::batch::{self, Batch};
@@ -49,13 +48,13 @@ use crate::dialogs::{Closed, Dialog, Input};
 use crate::files;
 use crate::window::Session;
 
-/// The profile of the original's two oddities the window keeps until they are answered
-/// (MCL-Q229, MCL-Q230).
-const ODDITIES: Bugs = Bugs::Original;
+/// The profile of the original's three oddities in play (MCL-Q229, MCL-Q230, MCL-Q231, each
+/// answered (b)).
+const ODDITIES: Bugs = Bugs::Fixed;
 
 /// What the hosted window is laid out and drawn with: the map client's layout and archives, the
 /// battle's asset tables, the heroes' large portraits, the catalogue, the game's manifest, the
-/// viewer's colour, the profile and the item the last window left entered.
+/// viewer's colour and the profile.
 #[derive(Clone, Copy)]
 pub(crate) struct Fixed<'a> {
     pub layout: &'a AdventureLayout,
@@ -66,7 +65,6 @@ pub(crate) struct Fixed<'a> {
     pub manifest: &'a GameManifest,
     pub player: u8,
     pub bugs: Bugs,
-    pub hovered: &'a Cell<Option<u16>>,
 }
 
 /// The Hill Fort's window hosted over play's map: the session its answers go through, the window,
@@ -140,7 +138,7 @@ impl<'s, 'a> Hosted<'s, 'a> {
             (&sources(fixed, &*s), fixed.portraits),
             &view,
             (&fixed.layout.hill_fort, fixed.player),
-            (fixed.hovered.get(), ODDITIES),
+            (None, ODDITIES),
             Memory::new(fixed.bugs),
         )
         .ok_or_else(|| format!("no Hill Fort in the view: {:?}", view.decision))?;
@@ -293,7 +291,6 @@ impl Dialog for Hosted<'_, '_> {
                 .push(format!("the Hill Fort's window closed: {why}"));
             self.closed = Some(Closed::Return);
         }
-        self.fixed.hovered.set(self.open.dialog.hovered());
         self.heard.extend(self.open.sounds());
     }
 

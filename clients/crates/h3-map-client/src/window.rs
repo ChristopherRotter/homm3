@@ -78,6 +78,8 @@ use h3_ui::book::Memory as BookMemory;
 use h3_ui::clock::Clock;
 use h3_ui::keys::Window as Own;
 
+use crate::altar;
+use crate::altar_play;
 use crate::army_play;
 use crate::audio::{Library, Player};
 use crate::battles::{self, Battles};
@@ -1214,6 +1216,8 @@ enum HostedWindow {
     Market(u16),
     /// A Hill Fort's window (`crate::hill_fort_play`), with its visitor (E24 M6 T6e).
     HillFort(u16),
+    /// The Altar of Sacrifice's window (`crate::altar_play`), with its visitor (E24 M6 T6f).
+    Altar(u16),
 }
 
 impl HostedWindow {
@@ -1227,6 +1231,7 @@ impl HostedWindow {
             Self::Tavern(_) => "tavern",
             Self::Market(_) => "market",
             Self::HillFort(_) => "Hill Fort",
+            Self::Altar(_) => "Altar",
         }
     }
 
@@ -1240,7 +1245,8 @@ impl HostedWindow {
             | Self::University(hero)
             | Self::Tavern(hero)
             | Self::Market(hero)
-            | Self::HillFort(hero) => hero,
+            | Self::HillFort(hero)
+            | Self::Altar(hero) => hero,
         }
     }
 }
@@ -2163,9 +2169,6 @@ pub(crate) fn window(
     // facts give (`Gain::shown`).
     let mut visitor: Option<u16> = None;
     let mut mouse_again = false;
-    // The item a Hill Fort's window left entered (E24 M6 T6e, `hill_fort_hovered` 0x67F184: kept
-    // over the game's windows, MCL-Q230).
-    let fort_hovered = std::cell::Cell::new(None);
     let mut hosting = Hosting::default();
     let Setup {
         mut painter,
@@ -4377,6 +4380,12 @@ pub(crate) fn window(
                 {
                     Some(HostedWindow::HillFort(fort.hero))
                 }
+                // The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.45), with its visitor.
+                Some((_, Decision::Altar { altar }))
+                    if matches!(s.decision(), Some(Decision::Altar { .. })) =>
+                {
+                    Some(HostedWindow::Altar(altar.hero))
+                }
                 _ => None,
             };
             let army_hero = window.map(HostedWindow::hero);
@@ -4495,8 +4504,7 @@ pub(crate) fn window(
                             market_play::Hosted::open(&mut *s, fixed)
                                 .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                         }
-                        // A Hill Fort's window (E24 M6 T6e), the item its last one left entered
-                        // kept as the original's.
+                        // A Hill Fort's window (E24 M6 T6e).
                         HostedWindow::HillFort(_) => {
                             let fixed = hill_fort_play::Fixed {
                                 layout: &layout,
@@ -4507,9 +4515,23 @@ pub(crate) fn window(
                                 manifest,
                                 player,
                                 bugs: options.bugs,
-                                hovered: &fort_hovered,
                             };
                             hill_fort_play::Hosted::open(&mut *s, fixed)
+                                .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
+                        }
+                        // The Altar of Sacrifice's window (E24 M6 T6f).
+                        HostedWindow::Altar(_) => {
+                            let laying = altar::Laying {
+                                layout: &layout,
+                                archives: &archives,
+                                tables: battle_tables,
+                                art: &tables.map,
+                                catalogue: &tables.texts,
+                                manifest,
+                                player,
+                                bugs: options.bugs,
+                            };
+                            altar_play::Hosted::open(&mut *s, laying, sod)
                                 .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                         }
                         // A map Tavern's dialog (E24 M6 T6c2a), its clip from the installation's
@@ -4688,6 +4710,10 @@ pub(crate) fn window(
                     Some(HostedWindow::HillFort(_)) => {
                         !matches!(s.decision(), Some(Decision::HillFort { .. }))
                     }
+                    // The Altar's Done (E24 M6 T6f: `AltarAnswer::Leave`).
+                    Some(HostedWindow::Altar(_)) => {
+                        !matches!(s.decision(), Some(Decision::Altar { .. }))
+                    }
                     _ => false,
                 };
             // Shown as a notice (E24 M5 T8, F3, R3-1): asked where the visit's find is told.
@@ -4729,7 +4755,11 @@ pub(crate) fn window(
                     let found = finds
                         .into_iter()
                         .find(|f| f.walk.is_some() && f.walk == walk);
-                    let levels = found.as_ref().map(|f| f.levels.clone()).unwrap_or_default();
+                    // The Altar's level-ups (E24 M6 T6f) shown over its window: none again here.
+                    let over = answered && matches!(window, Some(HostedWindow::Altar(_)));
+                    let levels = (found.as_ref().filter(|_| !over))
+                        .map(|f| f.levels.clone())
+                        .unwrap_or_default();
                     let at = found.as_ref().map(|f| f.at);
                     // The first question's answer as the visit's find lays it out; a next one's
                     // from the record alone.

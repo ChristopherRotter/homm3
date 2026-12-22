@@ -9,7 +9,7 @@ commands = [
 checkpoints = ["0x5025c0d0397aa0d8"]
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -42,7 +42,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e08-teleporters-36.h3m"
 hash = "0x27ac37d3c2d89975"
-import_version = 41
+import_version = 42
 
 [result]
 day = 2

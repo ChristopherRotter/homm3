@@ -5,9 +5,9 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, play, records,
-    recruit, render, sequences, situation, split, tavern, thieves_window, town, town_frames,
-    town_window, university, window, world,
+    altar, army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, play,
+    records, recruit, render, sequences, situation, split, tavern, thieves_window, town,
+    town_frames, town_window, university, window, world,
 };
 
 const USAGE: &str = "\
@@ -147,6 +147,18 @@ commands:
           icon:<i>, background, box, or <x>,<y>), key:<enter|escape>; the engine's four skills
           first. Open: alone on a black screen, the original's profile, its boxes, page and
           status line printed; closed: the hero's skills and the treasury.
+  altar <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
+          [--input <input>]... [--level-up <facts>]... [--shown <group>,<frame>] [--before-sod]
+          [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the Altar of Sacrifice's window (E24 M6 T6f) the engine opens when Red's hero <k>
+          (default 0) of the situation's map begun with the repository's packs steps one tile
+          onto an Altar, after the inputs in their order: hover:<spot>, click:<spot>,
+          press:<spot>, rpress:<spot>, release, rrelease (a spot worn:<p>, backpack:<i>,
+          place:<k>, slot:<s>, side:<s>, an item's name, bar-left, bar-right, or <x>,<y>),
+          key:<enter|escape|1|2>; --level-up <level>:<primary>:<left>,<right> the original's own
+          draw of a level-up's dialog, --shown a creature type's dialog's creature. Open: alone
+          on a black screen, the original's profile, its boxes, what it holds, the hero as it
+          leaves it and the cursor printed; closed: the hero.
   world <map.h3m> --view <x>,<y>[,<z>] [render's options] [--spell <3|5> --mastery <0-3>]
           [--input <input>]...
           draws the view of the world (E24 M6 T6g) over the still `render` draws, for View Earth
@@ -426,6 +438,13 @@ fn main() -> ExitCode {
         },
         Some((command, rest)) if command == "tavern" => match tavern::Options::parse(rest) {
             Ok(options) => tavern::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "altar" => match altar::Options::parse(rest) {
+            Ok(options) => altar::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)

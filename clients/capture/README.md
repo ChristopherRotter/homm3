@@ -32,6 +32,8 @@ adventure).
 | `h3drive.py` | The driver: starts the game, the recipes (fixed coordinates, screens by probes), the clock, dumps; the commands `battle`, `set`, `learn`, `shot`, `sequence`, `sequences`, `frames`. |
 | `test_h3drive.py` | Checks of the driver's parts that need no game, Wine or display, its commands recorded (E17 M7 T4: a key or button an action holds let go at the game's stop and start; E24 M4 T6: the game's disk check before the start): `python3 -m unittest test_h3drive` from here. |
 | `test_h3map.py` | The same for `h3map.py` and `h3lod.py` (E24 M4 T6): the staging's checks and writes, `frames`' kept live parts, the engine's binaries checked, the kept texts' alphabet against `h3-map-view`'s `tests/texts.rs`; since E24 M5 T5 the hot seat's set-up, checks and timeline lines: `python3 -m unittest test_h3map` from here. |
+| `test_h3altar.py` | Checks of `h3altar.py`, the Altar of Sacrifice's recordings (E24 M6 T6f): the set's list, a shot's inputs, the facts' lines, a spot's point, a shot's comparison, `drawn.txt` written as read: `python3 -m unittest test_h3altar` from here. |
+| `h3altar.py` | The Altar of Sacrifice's window recorded shot by shot (E24 M6 T6f, `map-client-sub1`): `h3map.py altar`'s. Below, "The Altar of Sacrifice". |
 | `screens.toml` | The screens the driver recognises: 12 probes `[x, y, 5-6-5 value]` each (numbers only). |
 | `h3cap.py` | `diff` (our render against a capture, with masks) and `find` (the original's obstacles in a capture); `compare` and `boxes_at` for the frame check. |
 | `h3mem.py` | Reads the running game's state from its memory: the battle's clocks, idle steps, active stack and the mouse's highlight, each stack's group, frame, hex, offsets and draw layer, and each side's hero's group and frame and its flag's frame (M3 T3a), the magic animation drawn and the stacks under it (M3 T3b), the battle's outcome (H1); the adventure map's players, heroes (with their experience, level, army and skills: H1), view and path, the difficulty, a tile's monster, the topmost dialog's text (H1; below); since E08 T47a the topmost dialog's kind and its items' boxes, states and texts, a hero's army slot by slot, worn positions, flags and learned spells, the artifact held, the battle's tactics phase; since E08 T57 a map object's word on its entrance tile, the Universities' skills, a hero's spell points, morale and luck bonuses and status flags, a stack's army slot, a message box's pictures and captions, the game's version; since E08 T68a the battle's ship flag and the obstacles' hexes; since E08 T79a the mines' and Lighthouses' records, a tile's own word, each battle side's owner and controllers, auto combat's flag; since E09 T3b the towns' records (owner, faction, entrance, garrison and visiting heroes, army, the buildings standing and every built: `towns`, `town_record`, `town_at`); since E08 T90 the dwellings' records, the players' teams, the map objects' class and subclass, a tile's blocked and visitable bits, a Refugee Camp's words, the hire dialog (`dwellings`, `teams`, `objects`, `access`, `camp`, `recruit_dialog`), the status bar's text, a player's human flag; since E09 T54 the Artifact Merchants' stock and the town screen's town (`stock`, `screen_town`); since E31 T2k the raw records' decoders (`decode_hero`, `decode_player`, `decode_ai_record`: the H3AI log's records without the game) and the computer's fields of a hero (destination, points beyond, must-go, patrol, done mark, threat, experience weight), `Mem.ai_record`; since E09 T64 a hero's marks of the towns and a town's index and Mystic Pond (`visited_towns`, `number`, `pond`), a disc's explored tiles (`explored_disc`, `disc_tiles`) and the movement table MOVEMENT.TXT filled (`movement_table`); since E24 M7 T1b1 the town screen as its manager holds it (`town_screen`: the pieces and their counters, the hovered building, the town list's top and place, the creature panel's cells) and an army by slot (`army_slots`); since T1b2a the setting Town Outlines (`TOWN_OUTLINES`); since E09 T75 the town list of Town Portal and the Castle Gate (`town_gate`: the towns it lists, its scroll and selection), the Obelisks and the puzzle map (`obelisks`: the count, each map Obelisk's index by its entrance and the marks; `puzzle_mask`, `piece_order`, `puzzle_bonus`, `puzzle_dialog`; the decoders `decode_piece_order`, `mark_colours`); since E09 T75 (batch TWN-8c) a tile's draw list and the objects it holds (`tile_draw_list`, `tile_objects`, the decoder `decode_draw_list`; the Hole's class `HOLE_CLASS`). |
@@ -2691,6 +2693,37 @@ by their original numbers (the battle's asset tables), the same inputs, Trade an
 on an entry the artifact's box laid out as the hero screen's; alone on black, the original's
 profile). `--record` and `--drawn` as the army dialog's. A recording takes about a minute (a
 Black Market's about 20 to 40 seconds).
+
+**The Altar of Sacrifice** (E24 M6 T6f, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.43 to
+§6.45; `h3altar.py`): from `clients/`, after `cargo build --release -p h3-map-client`,
+
+```
+python3 capture/h3map.py altar [--only <id>] [--out <dir>] [--record] [--drawn]   # map/altar/set.toml
+```
+
+A recording (`map/altar/set.toml`: its id, a situation of that folder with Red's one hero below an
+Altar, its entrance the anchor; `step`; `inputs`; `differing`) is **one game with several shots**: the
+hero stepped by the key, the clock frozen once the window shows, then each input (`hover`,
+`click`, `press`, `rpress` a spot: an item's name (`h3altar.ALTAR_ITEMS`), `worn:<p>` the
+original's worn position, `backpack:<i>`, `place:<k>` and `place-text:<k>` the altar's,
+`slot:<s>` and `slot-text:<s>` the army's, `side:<s>` and `side-text:<s>` the altar's side's,
+`bar-left`, `bar-right` or `x,y` from the window's corner; `release`, `rrelease`; `key` `enter`,
+`escape`, `1` or `2`), the frozen clock stepped after each, and among them the shots: `shot` the
+pointer parked at (790, 595) first (its line keeps its text: off the window no hover), `look` the
+pointer left where it is (the cursor's square masked, a held artifact's 44 × 44 too). Each shot
+is compared with ours drawn after the same inputs: the boxes (the window's, then what shows over
+it) and the pixels inside them; **the facts** of the window while it is topmost (`h3mem.altar`: the
+screen, the total, the artifact held, the slot selected, the bar's most, the status line, the
+altar's places, the amounts) and of the hero (its worn artifacts, its backpack, its army, its
+experience and level); the cursor (type 4: the artifact held). Closed: the hero's alone. A
+level-up's draw is the original's own (`mem.level_up_box`), given to ours
+(`--level-up <level>:<primary>:<left>,<right>`); its level is compared once its dialog closed (the
+original counts it before, the engine at the answer). `drawn.txt` keeps the window's corner,
+the level-ups and each shot's digest (`--record`, where every shot agrees); `--drawn` compares
+ours alone (no Wine). A recording takes 30 to 90 seconds. **The game's disk check** (`h3drive`: it
+ends the game when the free bytes modulo 4 GiB are few) is met on a full machine: free or fill the
+disk a little. `altar-artifacts`' hero has eight skills at Expert so that no start's level
+changes what it holds.
 
 **The tavern** (E24 M6 T6c1b, `map-client-sub1`; `docs/epics/E24-design-m6.md` §6.34): from
 `clients/`, after `cargo build --release -p h3-map-client`,

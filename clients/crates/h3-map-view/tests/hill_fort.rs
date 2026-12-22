@@ -26,7 +26,8 @@ use h3_protocol::wire::game::{
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
 use h3_ui::hill_fort::{
-    ALL, ALL_KEY, COUNTS, CREATURES, FIRST_KEY, GOLD, OK, PORTRAIT, Price, ROWS, SECOND, Standing,
+    ALL, ALL_KEY, BACKGROUND, COUNTS, CREATURES, FIRST_KEY, GOLD, OK, PORTRAIT, Price, ROWS,
+    SECOND, Standing,
 };
 use h3_ui::message::MessageBox;
 use h3_ui::press::SAMPLE;
@@ -410,6 +411,42 @@ fn its_answers_are_the_engine_s_and_the_view_after_them_shows_or_closes_it() {
     assert_eq!(open.dialog, before);
     view.decision = None;
     assert_eq!(open.after(facts, &view), After::Closed);
+}
+
+#[test]
+fn the_original_s_three_oddities_go_in_the_fixed_profile() {
+    let (view, manifest) = game();
+    let catalogue = catalogue();
+    let sources = Sources {
+        manifest: &manifest,
+        rules: rules(),
+        tables: tables(),
+        catalogue: &catalogue,
+    };
+    let (layout, portraits) = (layout(), portraits());
+    let facts = (&sources, &portraits[..]);
+    for (bugs, colours, told, left) in [
+        (Bugs::Original, None, false, "2"),
+        (Bugs::Fixed, Some(4), true, ""),
+    ] {
+        let mut view = view.clone();
+        mixed(&mut view);
+        let look = (&layout.hill_fort, 4);
+        let kept = (Some(ALL), bugs);
+        let mut open = hill_fort::open(facts, &view, look, kept, Memory::new(bugs)).unwrap();
+        // The background in the viewing player's colours or its own (MCL-Q231).
+        let shown = &open.dialog.window.shown;
+        assert_eq!(shown.players.get(&BACKGROUND).copied(), colours);
+        // The item the last window left entered: its text at the first move or not (MCL-Q230).
+        let all = at(&open, ALL);
+        assert_eq!(open.moved(all), told);
+        assert_eq!(open.status(), if told { "All of them" } else { "" });
+        // The Angel upgraded: its second price's amount with its picture or left (MCL-Q229).
+        let rows = vec![row((2, "base:archangel", 1), None, &[], NONE)];
+        open_fort(&mut view, rows, (&[], NONE));
+        assert_eq!(open.after(facts, &view), After::Shown);
+        assert_eq!(open.dialog.window.shown.texts[&(SECOND + 2)], left);
+    }
 }
 
 #[test]

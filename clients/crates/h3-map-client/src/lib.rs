@@ -33,6 +33,8 @@
     )
 )]
 
+pub mod altar;
+mod altar_play;
 pub mod army;
 mod army_play;
 mod audio;

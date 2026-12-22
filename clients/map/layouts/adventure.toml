@@ -1759,6 +1759,32 @@ ok = "iOkay.def"
 rows = ["aphlf1y.def", "aphlf1g.def", "aphlf1r.def"]
 all = ["aphlf4y.def", "aphlf4g.def", "aphlf4r.def"]
 
+# The Altar of Sacrifice's window (E24 M6 T6f, design-m6 §6.43: `altar_dialog_create` 0x55FDD0,
+# both screens one dialog, 600 x 593 at (100, 3)): the artifacts' screen's background (since SoD's
+# 19 positions, before it 18) and the creatures', the artifacts' pictures (the artifact's number),
+# the creatures' portraits (the creature + 2), the backpack's arrows, the buttons, the fonts and
+# the bar (a horizontal bar not blue, `iGPCrDiv.def`'s 16-pixel buttons, no page).
+[altar]
+artifacts_background = "AltrArt2.pcx"
+artifacts_background_before = "AltarArt.pcx"
+creatures_background = "AltarMon.pcx"
+artifacts = "artifact.def"
+portraits = "twcrport.def"
+left = "hsbtns3.def"
+right = "hsbtns5.def"
+from_backpack = "AltEmBk.def"
+all = "AltFill.def"
+to_creatures = "AltSacC.def"
+max = "IrcBtns.def"
+all_creatures = "AltArmy.def"
+to_artifacts = "AltArt.def"
+sacrifice = "AltSacr.def"
+done = "iOkay.def"
+label_font = "medfont.fnt"
+font = "smalfont.fnt"
+font_palette = "game.pal"
+bar = { id = 248, at = [230, 479], size = [138, 16], def = "iGPCrDiv.def", track = "slider.pcx", button = 16, step = 0 }
+
 # The view of the world (E24 M6 T6g, design-m6 §6.46: `view_world_run` 0x5FBF90, its dialog
 # 0x5FA600 over the whole screen; `h3_map_view::world` lays it out). `area` the black rectangle the
 # map is drawn in (left, top, right, bottom; view_world_draw 0x5FC4C0's fill), `room` the width and

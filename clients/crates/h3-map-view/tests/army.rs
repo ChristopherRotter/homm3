@@ -728,7 +728,7 @@ objects = [{ def = "AVCgar10.def", class = 33, at = [13, 10], owner = 0, guards 
 view = [0, 0, 0]
 "#;
 
-/// Red's view with the exchange of its garrison (its index 3, `removable`) open.
+/// Red's view with the exchange of its garrison (`removable`) open.
 fn exchanged(removable: bool) -> (GameObservation, GameManifest) {
     // The garrison's template (Objects.txt's line: its masks, class 33).
     let garrison = "AVCgar10.def 000111111111111111111111111111111111111111111111 \
@@ -742,7 +742,6 @@ fn exchanged(removable: bool) -> (GameObservation, GameManifest) {
         .clone();
     view.decision = Some(Decision::Exchange {
         hero: view.hero_list[0],
-        garrison: 3,
         object: ObjectRef {
             object_type: shown.object_type,
             anchor: shown.anchor,
@@ -769,13 +768,7 @@ fn an_exchange_shows_the_garrison_above_its_owner_by_its_removable_flag() {
     };
     let shown = army::of(&sources, &view, &portraits()).unwrap();
     assert_eq!(shown.title, "garrison");
-    assert_eq!(
-        shown.garrison,
-        Some(army::Garrison {
-            index: 3,
-            owner: Some(0)
-        })
-    );
+    assert_eq!(shown.garrison, Some(army::Garrison { owner: Some(0) }));
     assert_eq!(
         shown.upper[2].as_ref().map(|s| (s.creature, s.count)),
         Some((24, 6))
@@ -810,7 +803,7 @@ fn an_exchange_shows_the_garrison_above_its_owner_by_its_removable_flag() {
 }
 
 #[test]
-fn the_garrison_s_stacks_show_their_own_numbers_by_its_index() {
+fn the_garrison_s_stacks_show_their_own_numbers() {
     let (view, manifest) = exchanged(true);
     let catalogue = catalogue();
     let sources = Sources {
@@ -819,28 +812,27 @@ fn the_garrison_s_stacks_show_their_own_numbers_by_its_index() {
         tables: tables(),
         catalogue: &catalogue,
     };
-    let at = |index, slot| At {
-        whose: Whose::MapGarrison(index),
+    let at = |slot| At {
+        whose: Whose::MapGarrison,
         slot,
     };
     assert_eq!(
-        at(3, 2).slot(),
+        at(2).slot(),
         ArmySlot {
-            army: ArmyRef::MapGarrison { garrison: 3 },
+            army: ArmyRef::MapGarrison {},
             slot: 2
         }
     );
     // No hero, no town: the creature's own numbers, no luck.
-    let stats = creature::of(&sources, &view, at(3, 2), true, (true, None)).unwrap();
+    let stats = creature::of(&sources, &view, at(2), true, (true, None)).unwrap();
     assert_eq!(stats.count, 6);
     assert_eq!(stats.attack.own, stats.attack.now);
     assert_eq!(stats.luck, 0);
-    // Another garrison's index, an empty slot, no exchange: none.
-    assert!(creature::of(&sources, &view, at(4, 2), true, (true, None)).is_none());
-    assert!(creature::of(&sources, &view, at(3, 0), true, (true, None)).is_none());
+    // An empty slot, no exchange: none.
+    assert!(creature::of(&sources, &view, at(0), true, (true, None)).is_none());
     let closed = GameObservation {
         decision: None,
         ..view
     };
-    assert!(creature::of(&sources, &closed, at(3, 2), true, (true, None)).is_none());
+    assert!(creature::of(&sources, &closed, at(2), true, (true, None)).is_none());
 }

@@ -7,7 +7,7 @@
 # creature, a button and All; the Rogues' button: GENRLTXT 314's box, closed by Enter; the hero's
 # popup held by the right button; the Angel's own dialog by the left button, closed by Enter, the
 # Pegasi's held by the right one; the Angel upgraded (the engine's `HillFortAnswer::Upgrade`: 2 000
-# gold and 2 gems, its gems' amount left without a picture, MCL-Q229), the Archers by the key 2; All
+# gold and 2 gems, its gems' amount gone with its picture, MCL-Q229), the Archers by the key 2; All
 # (`All`: the rest, 93 gold), then again: 316's box, closed by its OK; OK: the engine's `Leave`,
 # the treasury on the resource bar. Points at scale 1 (the window at (74, 126)): slot i's portrait
 # (210 + 76i, 206) and button (210 + 76i, 311), the hero's (133, 218), All (133, 372), OK (400, 416).

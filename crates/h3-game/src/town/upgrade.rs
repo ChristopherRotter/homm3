@@ -10,6 +10,7 @@
 
 use alloc::vec::Vec;
 
+use h3_adventure::{AdventureState, ArmySlot};
 use h3_content::{CompiledHeroEffect, CreatureTypeId, ResourceId, Ruleset};
 use h3_contracts::{ArmyStack, PlayerId, TownId};
 use h3_towns::{TownArmy, TownCommandError, TownUpgrades};
@@ -52,16 +53,14 @@ use crate::{GameRuleset, GameState};
 /// the change made told to its viewer ([`Told`]: the upper bar's garrison at each viewer's level).
 /// No movement point, no visit, no mark, nothing drawn (survey §8.3, batch TWN-7's TWN-7-9: from
 /// the Kingdom Overview with no visit). No field of the command is trusted: the target is checked
-/// against the town's and the hero's specialty's, the price is the core's (ADR-0004). The
-/// original's hero screen, the heroes' meeting and the Garrison object also offer a specialty's
-/// upgrade, with no town (survey §8.1: `hero_screen_proc` 0x4DDA3F, `swap_army_click` 0x5AF459,
-/// 0x51F02A, 0x5D4D21): no command here names it (`TWN-STUB-32`).
+/// against the town's and the hero's specialty's, the price is the core's (ADR-0004). A
+/// specialty's upgrade with no town (survey §8.1: the original's hero screen, meeting and Garrison
+/// object) is the management command [`crate::Manage::Upgrade`] (GAM-MAN-004, E12 T46).
 ///
 /// # Errors
 ///
 /// [`GameCommandError::Town`] with the refusal, or [`GameCommandError::CannotPay`].
 // rule: TWN-UPG-001
-// stub: TWN-STUB-32
 pub(crate) fn upgrade<S: Sink>(
     state: &mut GameState,
     rules: &GameRuleset,
@@ -92,15 +91,40 @@ pub(crate) fn upgrade<S: Sink>(
     if !targets.contains(&Some(target)) {
         return Err(refused(TownCommandError::NoUpgrade));
     }
+    let turn =
+        |adventure: &mut AdventureState| adventure.transform_stack(town, (hero, slot), target);
+    pay_and_turn(state, rules, player, (&[town], stack, target), turn, sink)
+}
+
+/// Makes `player`'s upgrade of `stack` into `target`, both checked (TWN-UPG-001, and since E12 T46
+/// GAM-MAN-004's away from a town): the price ([`h3_towns::upgrade_price`], the core's) within
+/// `player`'s treasury, then paid (`ResourcePaid` per resource, the price's order), the slot's
+/// creature written by `turn`, `StackChanged` of its slot to `player`, then each view of `towns`
+/// that it made told to its viewer ([`Told`]): the town the command names, or the one whose
+/// garrison hero's army it changes; none for a hero on the map, a visitor too, whose army no
+/// town's view shows.
+///
+/// # Errors
+///
+/// [`GameCommandError::CannotPay`]; nothing changed or told.
+// rule: TWN-UPG-001, GAM-MAN-004
+pub(crate) fn pay_and_turn<S: Sink>(
+    state: &mut GameState,
+    rules: &GameRuleset,
+    player: PlayerId,
+    (towns, stack, target): (&[TownId], ArmyStack, CreatureTypeId),
+    turn: impl FnOnce(&mut AdventureState) -> ArmySlot,
+    sink: &mut S,
+) -> Result<(), GameCommandError> {
     let price: Vec<(ResourceId, u32)> =
         h3_towns::upgrade_price(rules.core(), (stack.creature, target), stack.count).collect();
     if !state.can_pay(player, &price) {
         return Err(GameCommandError::CannotPay);
     }
-    let told = Told::before::<S>(state, rules, &[town], &[]);
+    let told = Told::before::<S>(state, rules, towns, &[]);
     state.pay_price(player, &price, sink);
     let (adventure, _) = state.adventure_with_heroes();
-    let at = adventure.transform_stack(town, (hero, slot), target);
+    let at = turn(adventure);
     let stack = state.stack_at(player, at);
     sink.emit(GameEvent::StackChanged { player, at, stack });
     told.tell(state, rules, sink);
@@ -131,8 +155,14 @@ pub(super) fn specialty_upgrading(
         })
 }
 
-/// Whether `treasury` holds the price of upgrading `stack` into `target` ([`h3_towns::upgrade_price`]).
-fn holds(core: &Ruleset, (stack, target): (&ArmyStack, CreatureTypeId), treasury: &[u32]) -> bool {
+/// Whether `treasury` holds the price of upgrading `stack` into `target`
+/// ([`h3_towns::upgrade_price`]; since E12 T46 the listing of an upgrade away from a town asks it
+/// too, GAM-MAN-004).
+pub(crate) fn holds(
+    core: &Ruleset,
+    (stack, target): (&ArmyStack, CreatureTypeId),
+    treasury: &[u32],
+) -> bool {
     h3_towns::upgrade_price(core, (stack.creature, target), stack.count).all(
         |(resource, amount)| {
             treasury

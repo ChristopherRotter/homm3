@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use h3_adventure::{
-    AdventureParams, AdventureSetup, Bans, HeroSetup, MapSetup, Pos, PrisonerSetup, Seat,
+    AdventureParams, AdventureSetup, Bans, HeroSetup, MapSetup, Patrol, Pos, PrisonerSetup, Seat,
     SetupError,
 };
 use h3_content::{
@@ -124,6 +124,8 @@ pub struct GameHeroSetup {
     pub formation: Formation,
     /// What the setup customises of its details (GAM-HER-001).
     pub details: HeroDetailsSetup,
+    /// Its patrol (GAM-HER-007, E12 T40), the map's radius around [`Self::pos`]; none for most.
+    pub patrol: Option<Patrol>,
 }
 
 /// A prisoner as the game's setup gives it (ADV-PRI-001, GAM-SET-001; E08 T141a, increment 15's
@@ -140,17 +142,21 @@ pub struct GamePrisonerSetup {
     pub formation: Formation,
     /// What the setup customises of its details (GAM-HER-001), as a placed hero's.
     pub details: HeroDetailsSetup,
+    /// Its patrol (GAM-HER-007, E12 T40), the map's radius around its Prison's entrance, kept when
+    /// it is freed; none for most.
+    pub patrol: Option<Patrol>,
 }
 
 impl GamePrisonerSetup {
     /// A prisoner of `hero_type` with nothing customised: its type's starting army, the loose
-    /// formation, every default detail.
+    /// formation, every default detail, no patrol.
     pub fn of_type(hero_type: HeroTypeId) -> Self {
         Self {
             hero_type,
             army: HeroArmy::Starting,
             formation: Formation::Loose,
             details: HeroDetailsSetup::default(),
+            patrol: None,
         }
     }
 }
@@ -773,6 +779,7 @@ impl GameSetup {
                 pos: hero.pos,
                 army,
                 formation: hero.formation,
+                patrol: hero.patrol,
             });
             machines.push(((type_id, hero_type), given));
         }
@@ -793,6 +800,7 @@ impl GameSetup {
                 id,
                 army,
                 formation: prisoner.formation,
+                patrol: prisoner.patrol,
             });
             machines.push(((type_id, hero_type), given));
         }

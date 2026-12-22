@@ -110,7 +110,10 @@ fn hidden(open: &Open, id: u16) -> bool {
 
 #[test]
 fn the_items_stand_in_the_executable_s_order() {
-    let laid = layout(&look(), &fort(Standing::Affordable), &texts(), (PLACE, 3));
+    let facts = (fort(Standing::Affordable), texts());
+    let laid = |bugs: Bugs| layout(&look(), &facts.0, &facts.1, (PLACE, 3), bugs);
+    let fixed = laid(Bugs::Fixed);
+    let laid = laid(Bugs::Original);
     let ids: Vec<u16> = laid.dialog.items.iter().map(Item::id).collect();
     let mut wanted = alloc::vec![BACKGROUND, TITLE, PORTRAIT, STATUS, OK_BOX, OK];
     for k in 0..7 {
@@ -123,9 +126,12 @@ fn the_items_stand_in_the_executable_s_order() {
     wanted.push(ALL);
     assert_eq!(ids, wanted);
     assert_eq!((laid.dialog.place, laid.dialog.shadow), (PLACE, None));
-    // Only OK's box in the viewing player's colours (the newer item 200).
-    assert_eq!(laid.shown.players.get(&OK_BOX), Some(&3));
-    assert_eq!(laid.shown.players.len(), 1);
+    // Only OK's box in the viewing player's colours (the newer item 200); in the fixed profile the
+    // background too, and nothing else differs.
+    let players = |laid: &MessageBox| laid.shown.players.clone().into_iter().collect::<Vec<_>>();
+    assert_eq!(players(&laid), [(OK_BOX, 3)]);
+    assert_eq!(players(&fixed), [(BACKGROUND, 3), (OK_BOX, 3)]);
+    assert_eq!(fixed.dialog, laid.dialog);
     let area = |id: u16| laid.dialog.item(id).and_then(Item::area);
     for (id, corner, size) in [
         (PORTRAIT, [30, 60], [58, 64]),
@@ -225,12 +231,18 @@ fn the_status_line_names_the_item_entered() {
     // Off the window the line empties.
     assert!(open.hover([0, 0]));
     assert_eq!((open.status(), open.hovered()), ("", None));
-    // The item the last window left entered tells nothing at the next one's first move.
-    let facts = (&fort(Standing::Affordable), &texts());
-    let kept = (Some(ALL), Bugs::Original);
-    let mut next = Open::new(&look(), facts, (PLACE, 0), kept);
-    assert!(!next.hover(centre(&next, ALL)));
-    assert_eq!(next.status(), "");
+}
+
+#[test]
+fn the_item_the_last_window_left_entered_silences_the_next_one_s_first_hint_in_the_original_s() {
+    for (bugs, told, line) in [(Bugs::Original, false, ""), (Bugs::Fixed, true, "all")] {
+        let mut last = open(Standing::Affordable, bugs);
+        assert!(last.hover(centre(&last, ALL)));
+        let facts = (&fort(Standing::Affordable), &texts());
+        let mut next = Open::new(&look(), facts, (PLACE, 0), (last.hovered(), bugs));
+        assert_eq!(next.hover(centre(&next, ALL)), told);
+        assert_eq!(next.status(), line);
+    }
 }
 
 #[test]
