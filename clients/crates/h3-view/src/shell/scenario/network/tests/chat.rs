@@ -69,6 +69,8 @@ fn a_line_shows_here_at_once_and_at_the_others() {
     for c in "abd".chars() {
         s.typed(c);
     }
+    // A key of no command is the edit's too: its character comes as text.
+    assert_eq!(s.key(None, None, "d"), Did::CHANGED);
     s.key(None, Some(Command::Edit(Caret::Left)), "Left");
     s.typed('c');
     let edit = |s: &Scenario| s.network.as_ref().unwrap().chat.edit.text().to_string();

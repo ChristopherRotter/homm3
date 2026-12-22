@@ -296,8 +296,10 @@ impl Ask {
                 setup.difficulty = *difficulty;
                 setup.duration = *duration;
             }
-            Self::Begin(_) => setup.beginning = true,
-            Self::Say(_) | Self::Ping => {}
+            // (A line and a ping are never reckoned with: [`Network::ask`].)
+            Self::Begin(_) | Self::Say(_) | Self::Ping => {
+                setup.beginning |= matches!(self, Self::Begin(_));
+            }
         }
     }
 
@@ -601,10 +603,11 @@ impl Scenario {
         if base.beginning {
             return;
         }
-        let selected = entry.as_ref().and_then(|(file, _)| {
-            let at = network.sent.iter().position(|f| f == file)?;
-            u32::try_from(at).ok()
-        });
+        let at = |file: &String| (0u32..).zip(&network.sent).find(|(_, f)| *f == file);
+        let selected = entry
+            .as_ref()
+            .and_then(|(file, _)| at(file))
+            .map(|(k, _)| k);
         if selected != base.selection {
             let heroes = entry.map(|(_, heroes)| heroes).unwrap_or_default();
             network.ask(Ask::Select(selected, Box::new(heroes)));
@@ -826,7 +829,8 @@ impl Scenario {
         let setup = &network.setup;
         let view = setup.view;
         let selected = (setup.selection)
-            .and_then(|s| network.sent.get(usize::try_from(s).ok()?))
+            .and_then(|s| usize::try_from(s).ok())
+            .and_then(|s| network.sent.get(s))
             .filter(|_| !waits)
             .cloned();
         let panel = if waits { Panel::None } else { setup.panel };
@@ -972,21 +976,20 @@ impl Scenario {
     }
 
     /// Begin (186) of a network game's host (`scenario_begin_tail` 0x58BFC0): the original's
-    /// refusals, else asked.
-    pub(super) fn network_begin(&mut self) -> Did {
+    /// refusals, else asked, once. None in another game; a guest's never comes here
+    /// ([`Scenario::network_click`]).
+    pub(super) fn network_begin(&mut self) -> Option<Did> {
         let file = self.entry().map(|e| e.file.clone());
-        let Some(network) = self.network.as_deref_mut().filter(|n| n.setup.hosts()) else {
-            return Did::default();
-        };
+        let network = self.network.as_deref_mut()?;
         let base = network.base();
         if base.beginning {
-            return Did::default();
+            return Some(Did::default());
         }
         let colours = base.colours();
         let held = colours.iter().flatten().count();
         let Some(file) = file else {
             let message = self.texts.no_maps.clone();
-            return self.told(message);
+            return Some(self.told(message));
         };
         let refusal = if colours[usize::from(base.you & 7)].is_none() {
             Some(Refusal::Unplaced)
@@ -998,10 +1001,10 @@ impl Scenario {
             Some(Refusal::TooFew) => self.texts.too_few.clone(),
             None => {
                 network.ask(Ask::Begin(file));
-                return Did::default();
+                return Some(Did::default());
             }
         };
-        self.told(message)
+        Some(self.told(message))
     }
 
     /// The left button pressed at `point` in a network game, none where the single screen's own
