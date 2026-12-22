@@ -1767,6 +1767,8 @@ fn a_dismissed_hero_s_hint_leaves_with_it() {
     ] {
         let mut l = Loop::start(rules(bugs), &town_start()).unwrap();
         l.run(1, &[Action::Pointer(on(4, 3))]).unwrap();
+        // Lifted already in the first case (as after a walk): the view stays where it is.
+        l.lifted = point == PARK;
         let before = l.drawn().hint.clone();
         assert_ne!(before, Hint::Empty);
         let closing = Closing {
@@ -1792,6 +1794,7 @@ fn a_dismissed_hero_s_hint_leaves_with_it() {
             }
         }
         assert!(l.dissolving.is_none());
+        assert_eq!(l.view.x == 0, point == PARK);
         assert_ne!(l.drawn().hint, before, "{bugs:?} {point:?}");
         assert_eq!(l.drawn().hint != Hint::Empty, told, "{bugs:?} {point:?}");
     }
