@@ -2439,3 +2439,34 @@ open meeting; a hero not met; the leak), `tests/battles.rs`, `town/tests/siege.r
 `tests/markets.rs`; the policy's in `computer/meeting`, `equip` and `shop`. The game's test battle
 part had one table for both formations, so no test could tell a tight side: the tight one now
 starts a row lower.
+
+**Bench** (against `master` dfd2e55 built in the same VM; per function the same shape):
+
+| Workload | `master` | branch |
+|---|---|---|
+| computer-turns-towns-36 | 23 571 213 300 | 23 616 842 743 (+0.19 %) |
+| manage-army-12 | 415 495 621 | 418 147 645 (+0.64 %) |
+
+Of the first's +45.6 M, `_int_malloc` is +26.8 M, `malloc_consolidate` +7.1 M, `plan_army` +1.5 M;
+nothing re-baselined.
+
+**The sweep** (a throwaway print, never committed; `h3 ai sweep`, `base:faithful`, difficulty 3, 56
+days): the 51 shipped maps with teams of more than one player and Unholy Quest, 15 008 computer
+turns, no problem, no errand dropped.
+
+| | §60, §64 (160 games) | T41 (52 games) |
+|---|---|---|
+| Meetings with an ally's hero | 1, left at once | 3, each played: Caught in the Middle (day 56, 13 army commands, no artifact), Crimson and CloverA (day 18, equal sums: 3 artifact moves), Tovar's Fortress (Allies) (day 37, 7 army commands, 3 artifact moves, one given back) |
+| Tight sides of a computer | 2 of 17 029 | 2 of 10 954, both Unholy Quest's hero, now loose; no tight town's garrison met |
+| Choices at a Black Market's stock | 805: 406 the same one unit cheaper, 19 another, 114 only at the computer's price, 266 none | 250 on 30 maps: 143, 5, 7, 95 |
+
+The third kind fell from 14 % to 3 %: a purchase the human's price withheld was asked, and counted,
+again at every later visit; now it is made at the first.
+
+**Replays:** no golden moves: `h3 adventure verify` passes all 186, so none meets one of the
+three rules.
+
+**Verify (phase A):** `h3-adventure`'s, `h3-game`'s, `h3-map`'s, `h3-protocol`'s and `h3-files`'
+tests, clippy of the two crates (`-D warnings`, all targets), `cargo check --workspace
+--all-targets`, `check-docs`, `check-lane --cross-lane`. Not yet: the scoped verify with coverage
+and the original data, the bots' records (phase B, on the stack).
