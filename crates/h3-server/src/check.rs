@@ -27,7 +27,9 @@ use h3_protocol::account;
 
 use crate::fate::{self, Fate, Restorer};
 use crate::open::{Opened, Opener};
-use crate::{Config, Error, card, cards, id, journal, lists, open, peers, registry, unnamed};
+use crate::{
+    Config, Error, card, cards, id, journal, lists, open, peers, registry, shown, unnamed,
+};
 
 /// The exit code of a check of a server that starts, but on whose start at least one open game
 /// does not go on. Apart from 1 (the server does not start), for the script that upgrades one: the
@@ -245,7 +247,7 @@ fn game(
             String::from("kept: it ended, the start archives it"),
         ),
         Some(Fate::Unstarted) => (End::Dropped, String::from("not kept: it never started")),
-        Some(Fate::Void(why)) => (End::Void, format!("void: {why}")),
+        Some(Fate::Void(why)) => (End::Void, format!("void: {}", shown(&why, REASON))),
         None => (
             End::Void,
             String::from(
@@ -256,20 +258,21 @@ fn game(
     let about = seen.map_or_else(String::new, |seen| {
         format!(
             " `{}`; seats {}; {}, {} commands",
-            shown(&seen.offer),
+            shown(&seen.offer, NAME),
             seen.seats.join(", "),
             state.unwrap_or(seen.state),
             seen.commands
         )
     });
-    let text = format!("Game {}: {kind}{about}; {then}", shown(&name));
+    let text = format!("Game {}: {kind}{about}; {then}", shown(&name, NAME));
     Ok(Some(Judged { text, end }))
 }
 
-/// `text` from a file, fit for a terminal's line: its first 64 characters, escaped.
-fn shown(text: &str) -> String {
-    text.chars().take(64).flat_map(char::escape_debug).collect()
-}
+/// How much of a name a file gives is shown.
+const NAME: usize = 64;
+
+/// How much of a reason, which may name what a file does.
+const REASON: usize = 512;
 
 /// What a journal shows of its game without being re-run, for a line of the report: read apart
 /// from the game's own reading, and leniently, as a journal that is void because it does not read
@@ -356,7 +359,7 @@ mod tests {
         let seen = Seen::of(&text);
         assert_eq!(seen.seats, ["alice", "bot"]);
         assert_eq!((seen.state, seen.commands), ("paused", 2));
-        assert_eq!(shown(&seen.offer), "duel\\u{1b}");
+        assert_eq!(shown(&seen.offer, NAME), "duel\\u{1b}");
         // A whole game's: a seat by its player, the untaken a computer's once it started; a name
         // that is none is not shown.
         let whole = concat!(

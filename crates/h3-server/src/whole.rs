@@ -1140,7 +1140,7 @@ impl Prepared {
                 }
                 // An ended game leaves once no connection is bound to it (E16 M7 T2, as a
                 // battle's).
-                let idle = reported.0 == Phase::Over && registry.close_if_idle(game, Phase::Over);
+                let idle = reported.0 == Phase::Over && registry.close_if_idle(game);
                 (idle, registry.signal())
             };
             if left_all {

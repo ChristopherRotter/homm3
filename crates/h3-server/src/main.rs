@@ -31,14 +31,15 @@
 //! would, but a game would be void. Provisional: the command.
 //!
 //! Stopping (E22 M1 T2; until then every first signal drained, E16 M2 T5a). A service manager's or
-//! a container's stop (SIGTERM; on Windows Ctrl-Break, the console's closing, the system's
-//! shutdown) stops the server at once, within the few seconds their patience gives: every
-//! connection hears `Goodbye { Shutdown }` and the journals stay, from which the running and the
-//! paused games restore at the next start. SIGINT, a console's Ctrl-C, drains it first: no new
-//! game, the waiting ones end, the running battles play on (the running whole games are not waited
-//! for: they may last days), then it stops; any signal during the drain stops it at once. To drain
-//! a service: `systemctl kill -s INT`, `docker kill -s INT`. A signal during the start ends the
-//! start, the journals as they are. SIGHUP keeps its meaning, so that `nohup` keeps its own.
+//! a container's stop (SIGTERM; on Windows Ctrl-Break, the console's closing, and the system's
+//! shutdown if Windows tells it, which it may do for services alone) stops the server at once,
+//! within the few seconds their patience gives: every connection hears `Goodbye { Shutdown }` and
+//! the journals stay, from which the running and the paused games restore at the next start.
+//! SIGINT, a console's Ctrl-C, drains it first: no new game, the waiting ones end, the running
+//! battles play on (the running whole games are not waited for: they may last days), then it stops;
+//! any signal during the drain stops it at once. To drain a service: `systemctl kill -s INT`,
+//! `docker kill -s INT`. A signal during the start ends the start, the journals as they are. SIGHUP
+//! keeps its meaning, so that `nohup` keeps its own.
 //! Provisional: the signals.
 
 use std::ffi::OsString;

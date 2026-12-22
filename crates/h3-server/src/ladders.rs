@@ -350,15 +350,15 @@ pub(crate) fn games_named(text: &str) -> impl Iterator<Item = u32> {
 }
 
 /// A ladder's log in the data directory `data`.
-fn path(data: &Path, id: &str) -> PathBuf {
+pub(crate) fn path(data: &Path, id: &str) -> PathBuf {
     data.join("ladders").join(format!("{id}.log"))
 }
 
 impl Ladders {
     /// Compiles the configured ladders on the packs in `packs`, reads their results logs back from
     /// the data directory `data` (`known` names the player log's accounts) and starts a season
-    /// where the content changed, `by` a start; a check (E22 M1 T2) writes nothing and goes on past
-    /// a ladder's fault.
+    /// where the content changed, `by` a start, which writes nothing before
+    /// [`Ladders::write_held`]; a check (E22 M1 T2) never does and goes on past a ladder's fault.
     pub(crate) fn opened(
         ladders: &[config::Ladder],
         packs: &Path,
@@ -384,7 +384,20 @@ impl Ladders {
         data: &Path,
         known: &dyn Fn(&str) -> bool,
     ) -> Result<Self, Error> {
-        Self::opened(ladders, packs, data, (known, &Opener::start())).map_err(crate::open::first)
+        let opened = Self::opened(ladders, packs, data, (known, &Opener::start()))
+            .map_err(crate::open::first)?;
+        opened.write_held()?;
+        Ok(opened)
+    }
+
+    /// Writes what the start recorded while it opened everything (the seasons it begins), and from
+    /// now on each line at once.
+    pub(crate) fn write_held(&self) -> Result<(), Error> {
+        for (id, ladder) in self.lock().iter_mut() {
+            journal::write_held(&mut ladder.file)
+                .map_err(|e| Error(format!("ladder `{id}`: its results log: {e}")))?;
+        }
+        Ok(())
     }
 
     /// The ladders, locked.
@@ -628,7 +641,7 @@ impl Ladder {
         }
         let path = path(data, &config.id);
         let shown = |e: &dyn std::fmt::Display| at(&format!("{}: {e}", path.display()));
-        let (file, text) = by.log(&path).map_err(|e| shown(&e))?;
+        let (mut log, text) = by.log(&path).map_err(|e| shown(&e))?;
         let mut results = Results::default();
         let mut written = 0;
         for (i, line) in text.lines().enumerate() {
@@ -647,15 +660,13 @@ impl Ladder {
             })
             .map_err(at)?;
         }
+        log.needs_format(crate::logs::needed(written, LADDER_LOG_FORMAT_VERSION));
         let mut ladder = Self {
             config: config.clone(),
             pool,
             results,
-            file: Some(file),
+            file: Some(log),
         };
-        if let Some(line) = crate::logs::needed(written, LADDER_LOG_FORMAT_VERSION) {
-            journal::append_line(&mut ladder.file, &line).map_err(|e| shown(&e))?;
-        }
         let last = ladder.results.seasons.last().map(|season| season.ruleset);
         if last != Some(ruleset) {
             let season = ladder.results.seasons.len().saturating_add(1);
@@ -1101,12 +1112,26 @@ mod tests {
         let row = ladders.standing("arena", 1, "alice").unwrap();
         assert_eq!((row.games, row.rating), (1, alice));
         drop(ladders);
-        // The older lines, then the format: the content's season goes on.
+        // The content's season goes on: nothing to add, and the older build reads the log still.
+        assert_eq!(fs::read_to_string(&path).unwrap(), older);
+        // With this build's first line, the format before it.
+        let ladders = open(&data, None).unwrap();
+        let accounts = [String::from("alice"), String::from("bob")];
+        let noted = ladders.lock().get_mut("arena").unwrap().record(
+            Line::NoShow {
+                game: 2,
+                replay: String::from("arena-game2-0123456789abcdef"),
+                accounts,
+            },
+            &|_| true,
+        );
+        noted.unwrap();
+        drop(ladders);
         let text = fs::read_to_string(&path).unwrap();
         let added = text.strip_prefix(&older).unwrap();
         assert!(added.starts_with("{\"Format\":{\"version\":1,"), "{added}");
-        assert_eq!(added.lines().count(), 1, "{added}");
-        assert_eq!(games_named(&text).collect::<Vec<_>>(), [1]);
+        assert_eq!(added.lines().count(), 2, "{added}");
+        assert_eq!(games_named(&text).collect::<Vec<_>>(), [1, 2]);
         drop(open(&data, None).unwrap());
         assert_eq!(fs::read_to_string(&path).unwrap(), text);
         let newer = text.replace("\"version\":1", "\"version\":2") + "{\"Reset\":{}}\n";

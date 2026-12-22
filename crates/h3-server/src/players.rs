@@ -7,8 +7,9 @@
 //! nothing a login can be forged from; on Unix it is owner-read-write, as the journals are.
 //!
 //! A line of its own says the format of the lines after it (E22 M2 T3, `crate::logs`,
-//! [`PLAYER_LOG_FORMAT_VERSION`]): this server reads every log written so far, one from before
-//! those lines too, and an older build stops at a newer log with the versions and the way back.
+//! [`PLAYER_LOG_FORMAT_VERSION`]), written with this build's first own line: this server reads
+//! every log written so far, one from before those lines too, and an older build stops at a newer
+//! log with the versions and the way back.
 //!
 //! Provisional (E16 M3 T2a, T2b): the layout, the names.
 
@@ -122,13 +123,16 @@ impl Players {
     /// cut from the file; any other line that does not read, or that contradicts the lines before
     /// it, stops the start (an error that names the line, never its text).
     pub(crate) fn open(data: &Path) -> Result<Self, String> {
-        Self::opened(data, &Opener::start())
+        let mut players = Self::opened(data, &Opener::start())?;
+        (players.write_held()).map_err(|e| format!("{}: {e}", path(data).display()))?;
+        Ok(players)
     }
 
-    /// [`Players::open`] `by` a start or a check (E22 M1 T2), which writes nothing.
+    /// [`Players::open`] `by` a start, whose lines wait for [`Players::write_held`], or by a check
+    /// (E22 M1 T2), which writes nothing.
     pub(crate) fn opened(data: &Path, by: &Opener) -> Result<Self, String> {
         let path = path(data);
-        let (file, text) = (by.log(&path)).map_err(|e| format!("{}: {e}", path.display()))?;
+        let (mut log, text) = (by.log(&path)).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut players = Self {
             accounts: BTreeMap::new(),
             displays: BTreeMap::new(),
@@ -152,12 +156,14 @@ impl Players {
                 })
                 .map_err(at)?;
         }
-        players.file = Some(file);
-        if let Some(line) = crate::logs::needed(written, PLAYER_LOG_FORMAT_VERSION) {
-            journal::append_line(&mut players.file, &line)
-                .map_err(|e| format!("{}: {e}", path.display()))?;
-        }
+        log.needs_format(crate::logs::needed(written, PLAYER_LOG_FORMAT_VERSION));
+        players.file = Some(log);
         Ok(players)
+    }
+
+    /// Writes the lines recorded since a start opened the log, and from now on each at once.
+    pub(crate) fn write_held(&mut self) -> io::Result<()> {
+        journal::write_held(&mut self.file)
     }
 
     /// Whether `event` follows from the accounts as they stand.
@@ -499,6 +505,8 @@ mod tests {
         fs::write(path(&data), &older).unwrap();
         let mut players = Players::open(&data).unwrap();
         assert_eq!(players.get("alice").map(|a| a.key), Some(Some([1; 32])));
+        // Until this build adds a line, the older one reads the log still.
+        assert_eq!(fs::read_to_string(path(&data)).unwrap(), older);
         players.record(registered("bob", 2, "Bob")).unwrap();
         drop(players);
         let text = fs::read_to_string(path(&data)).unwrap();
@@ -529,7 +537,7 @@ mod tests {
         let data = data();
         let mut players = Players::open(&data).unwrap();
         // A file opened for reading only: the write fails.
-        players.file = Some(Log::File(fs::File::open(path(&data)).unwrap()));
+        players.file = Some(Log::unwritable(&path(&data)));
         assert!(players.record(registered("alice", 1, "Alice")).is_err());
         assert!(players.file.is_none() && players.get("alice").is_none());
         let again = players.record(registered("alice", 1, "Alice")).unwrap_err();
