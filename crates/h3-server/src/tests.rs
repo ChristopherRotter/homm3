@@ -1403,7 +1403,7 @@ async fn a_connection_without_a_hello_or_a_game_is_cut_off() {
     let mut silent = Client::connect(running.address).await.unwrap();
     assert_eq!(goodbye(&mut silent).await, GoodbyeReason::IdleTimeout);
     let (mut seated, _, _) = created(&running, "pvp", Seat::Attacker).await;
-    let since = std::time::Instant::now();
+    let since = tokio::time::Instant::now();
     let mut browsing = greeted(&running).await;
     let mut lists = 0;
     let reason = loop {
