@@ -3738,7 +3738,7 @@ price and state, the whole's price and state) gives every fact the window shows.
   item entered (MCL-Q230), the background takes the viewing player's colours (MCL-Q231: its
   palette's entries 224 to 255 are the 32 player colours of the other windows' backgrounds,
   `TPMrkAbS.pcx`'s byte for byte, and 8.5 % of its pixels use them).
-- **Left:** nothing of the Hill Fort; the turn's time's close (every hosted window's).
+- **Left:** nothing of the Hill Fort (the shared pass and its creature dialog's step: §6.56).
 
 ## 6.43 The Altar of Sacrifice's window: the frame and the artifacts' screen (M6 T6f, read 2026-12-21)
 
@@ -3944,7 +3944,7 @@ the bar's `altar_slider_moved` 0x565380, the three buttons).
   none (§5's dialogs, recorded there).
 - **Answered** by the user (2026-12-22): MCL-Q235 (a), MCL-Q238 (a) and MCL-Q239 (a) as built;
   MCL-Q236 (b) and MCL-Q237 (b), §6.43, in play's profile alone.
-- **Left:** the book over the window (`MCL-STUB-115`); the turn's time's close.
+- **Left:** the book over the window (`MCL-STUB-115`; the shared pass: §6.56).
 
 ## 6.46 The view of the world (M6 T6g, read 2026-12-21)
 
@@ -4236,8 +4236,8 @@ button's release, a left press or a left release, each taken.
   `meeting.window.txt` (each now opens a stack's creature dialog, holds the right button on its
   morale or luck and closes it by Enter): every frame read back exact, no cursor under the
   description.
-- **Left:** the recruit dialog's, the Hill Fort's and the town bars' creature dialogs route no
-  right press (`MCL-STUB-126`): the model is there, each host's step missing.
+- **Left:** the recruit dialog's, the Hill Fort's, the Altar's and the town bars' creature dialogs
+  route no right press (`MCL-STUB-126`): the model is there, each host's part missing.
 - **Sounds:** none (`message_box` 0x4F6570 and `popup_run_held` play none; no button).
 
 ## 6.50 M6's closure: the windows and the session (M6 T8, fixer F1, 2026-12-22)
@@ -4687,3 +4687,71 @@ situation, a script, a command file and a test; no library code.
   the markets' bar and the hires open at 0, an arrow a creature or a lot each; an assembly's command
   names the part worn last (`assemble 0 2`: the neck's), where any of its parts' positions gives the
   same state: the script writes the window's.
+
+## 6.56 M6's closure: the last three windows through the shared pass, the merge (M6 T8, 2026-12-22)
+
+The Hill Fort (§6.41), the Altar (§6.43 to §6.45) and the view of the world (§6.47) were built beside
+§6.50 to §6.54 and joined them at the merge. Nothing read, nothing recorded; the shapes *provisional*.
+With them the "turn's time's close" that this file's older sections list as left is done everywhere.
+
+- **Each is `Attended`** (§6.50): the turn's end, a kept message, a session's error and a frame that
+  does not draw close it with its cancel, nothing sent. The Altar's moves of the hero's own artifacts,
+  which go after its leave (§6.45), are lost then (MCL-Q238 (a)), never an artifact. The view of the
+  world's session stands apart from the window (`world_play::Hosted` over `World`), so that a picture of
+  it needs none; its close by the turn's end is told the loop as every close, the cast's points spent.
+- **Drawn by `decoded::paint`** (§6.52), their own decoders gone.
+- **A held popup** of the Hill Fort and the Altar ends at a left press or release too, its click dropped,
+  and a key let go under it lets its button go without a click (0x602A40, §6.52). Their models' tests
+  pinned the older rule (a left press under it did nothing) and were corrected. The Altar's OK boxes
+  leave no key under a popup: a right press while a button is held shows none. The view of the world
+  has no right press.
+- **Their creature type's dialog steps** (`creature_type_dialog_create` 0x5F4210; `creature_steps::Clock::
+  tick_type`, §6.54's clock over a `Modal`): opened by a left click it runs its own loop, one step each
+  100 ms, under the default cursor with the frame its hover gives, and its status line names the item
+  under the mouse (the Altar's was silent: `Open::moved` kept no memory for it). Held by the right button
+  it stands. The town screen's bars step theirs by the same `show`. The descriptions a right press shows
+  over it are `MCL-STUB-126`'s still, which names the Altar now.
+- **`tick` and `passed`** (with E24 M8 T8b, design-m8 §8.51): a view's `tick` also answers true once the
+  game ended, since the view then plays its own end; a window over it must close all the same, so
+  `Viewed::passed` asks the reader (`Reader::passed`), never `tick`.
+- **`play/tests/hosted.rs`** runs its shared tests over thirteen windows (`WINDOWS`; the market and the
+  view of the world have no popup), the purchases among them with the Hill Fort's upgrade and the
+  Altar's sacrifice.
+- **An exchange names no garrison** (E12 T44): `Decision::Exchange` lost its index, `ArmyRef::
+  MapGarrison` prints without one, a map garrison's slots are `m:<slot>` in a script.
+
+**Played** on the merged code (2026-12-22, the release build of 1cba99ba5e, `h3play.py --drawn-cursor`, one
+run each, the kept scripts; the map's frames read back exact and every frame made afresh the same in all):
+
+| Game | Frames read back | Afresh | Commands | Final hash |
+|---|---|---|---|---|
+| `windows-game` (the whole game, 9 views) | 1 487 of 1 487 | 1 753 | 89 | 0x9cf370859270f2ae |
+| `book-targets` | 258 of 258 | 301 | 5 | 0xab04595f86085d7d |
+| `book-casts` | 205 of 205 | 251 | 7 | 0x518702ae63435df5 |
+| `turn-ends` (three days run out) | 169 of 169 | 193 | 8 | 0x4ae062d425419036 |
+| `visits` | 173 of 173 | 198 | 14 | 0x2bc37b94965978d9 |
+| `gain` | 162 of 162 | 183 | 9 | 0x05ebf5965ae238da |
+| `world` | 101 of 101 | 126 | 4 | 0xc30631f21a98187b |
+| `shipyard` | 155 of 155 | 175 | 7 | 0x6d7e43006965410b |
+| `altar` | 88 of 88 | 109 | 13 | 0xa26d410f5950048b |
+| `meetings` | 71 of 71 | 79 | 5 | 0x3fa487c96ea21d19 |
+| `meeting` | 62 of 62 | 72 | 4 | 0xadfad4d138d88c85 |
+| `market` | 62 of 62 | 73 | 7 | 0xf3e2497cc27f8439 |
+| `university` | 60 of 60 | 73 | 6 | 0xb36ea92c3317eb4d |
+| `hero-screen` | 59 of 59 | 69 | 4 | 0x72507a9d6e83459d |
+| `book` | 59 of 59 | 71 | 0 | 0x195b7502a4c643fa |
+| `tavern` | 55 of 55 | 64 | 4 | 0x3171e0722929f3ce |
+| `hero-artifacts` | 48 of 48 | 55 | 2 | 0xe5eb8d2257e2d34d |
+| `garrison-exchange` | 48 of 48 | 59 | 4 | 0x1dfc1aa9abfe6066 |
+| `hill-fort` | 38 of 38 | 45 | 5 | 0x4bceca77d4fd3497 |
+| `black` | 37 of 37 | 45 | 4 | 0xbda6f9c89b18bc38 |
+| `guild` | 36 of 36 | 44 | 4 | 0x1fc9c2b671119459 |
+
+Every window game of M6's. **Three scripts changed:** `hero-screen`,
+`hero-artifacts` and `world` lie on maps where Red has no town, so that since E24 M8 T8b play tells it
+(GENRLTXT 7) once the window of the turn's first command closed: the box took their next inputs. Each
+answers it now. The `expect` lines (§6.52) end eighteen of the twenty-one (not `shipyard`,
+`book-casts` and `book-targets`): `hill-fort`, `altar`, `world`,
+`gain`, `visits`, `hero-screen` and `hero-artifacts` have theirs from this run.
+
+**Sounds:** none of its own.

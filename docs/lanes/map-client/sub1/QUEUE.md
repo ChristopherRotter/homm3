@@ -23,38 +23,20 @@ added to the engine's view (the adventure and server lanes'). Each window replac
 - **Depends on:** T6g. **Status:** waiting for the lane's next pass over the profiles (the user,
   2026-12-22).
 
-### E24 M6 T7 — a whole game
-
-- **Scope:** a hot-seat game that opens each of M6's windows through play, headless by a script
-  and in the window by hand (as M5 T7: `h3_map_client::script`, `play --by-hand`), every command
-  the engine's.
-- **Acceptance:** the exit's game (the epic's M6 section).
-- **Depends on:** T1 to T6 (done). **Status:** in progress on `map-client/e24-m6-t7` (from
-  2026-12-22).
-
 ### E24 M6 T8 — M6's closure
 
-- **Scope:** fresh reviewers (one per area), their findings fixed or asked, M6's review list for
-  the user, the kit `m6a` and its notes in the user's `clients/out/win/`, the hand test's findings
-  cut with the user, M6 archived (`E24-archive.md`), the README's E24 row (a `shared/` pull
-  request).
+- **Scope left:** M6's review list (the epic, "Review lists") read with the user; the kit `m6a` (prepared:
+  its parts play Red's and Blue's windows and a timed game) and its notes in the user's
+  `clients/out/win/`; the hand test's findings cut with the user; M6 archived (`E24-archive.md`), the
+  README's E24 row (a `shared/` pull request).
 - **Acceptance:** the exit; the user's checkpoint.
-- **Depends on:** T7. **Status:** the reviewers' findings on what is merged being fixed ahead, in
-  parallel (the user, 2026-12-21): `map-client/e24-m6-t8-host` (the dialogs' host; closes M8's
-  R4-4, the inbox's 2026-12-22 entry), `map-client/e24-m6-t8-map` (the map); the rest waits on T7.
+- **Depends on:** nothing. **Status:** the reviewers' 65 findings fixed, asked or stubbed and every
+  branch merged 2026-12-22 (`map-client/e24-m6-closure`; design §6.50 to §6.56, the log's "M6 T8");
+  the checkpoint next.
 
 ## Inbox
 
 Moved verbatim from the lane's inbox at T0 (2026-12-04).
-
-- 2026-12-22 (this lane, E24 M8 T9 fm2, **#1770**; **for `map-client-sub1`, with M6's closure**): the
-  review's R4-4 (what is open as the viewer's own time runs out) is not fixed on M8's side: your
-  `f8b1e8bba` (`map-client/e24-m6-t8-host`) fixes it whole (`dialogs::Attended`), the town screen, the
-  hero screen and the host's dialogs too; it closes M8's finding when it merges. A trial merge of
-  that branch with B conflicts in five files: `play.rs` (keep both mod lines), `play/tests/town.rs`
-  (`with_drawn` as the base, `with_game` on it), `town_play.rs`'s `tick` (yours, with its tavern pass
-  and fm2's `list_moved` check kept), `h3-map-view`'s `timeline/tests.rs` and `docs/stubs.toml`.
-  *(Taken verbatim from the lane's inbox at T6e, 2026-12-22.)*
 
 - 2026-12-16 (`map-client-sub2`, E24 M7 T8, `map-client/e24-m7-t8`; **for `map-client-sub1`,
   M6; nothing to change now**): M7's closure fixed the town screen's garrison hero's hero screen

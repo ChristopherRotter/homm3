@@ -72,13 +72,9 @@ reviewers and its fixes (design-m8 §8.51). Left, in this order:
   **Checked in the history: an older gap**, the engine's reach ending there since 61068f1d3
   (2026-10-15), play's paths that reach's since E24 M5 T4a (2026-11-26), neither changed by M8;
   E24-design §5.52 speaks of the attack cursor there alone (by the monster's class), not of a path.
-- 2026-12-22 (this lane, E24 M8 T9 fm2, **#1770**; **for `map-client-sub1`, with M6's closure**): the
-  review's R4-4 (what is open as the viewer's own time runs out) is not fixed on M8's side: your
-  `f8b1e8bba` (`map-client/e24-m6-t8-host`) fixes it whole (`dialogs::Attended`), the town screen, the
-  hero screen and the host's dialogs too; it closes M8's finding when it merges. A trial merge of
-  that branch with B conflicts in five files: `play.rs` (keep both mod lines), `play/tests/town.rs`
-  (`with_drawn` as the base, `with_game` on it), `town_play.rs`'s `tick` (yours, with its tavern pass
-  and fm2's `list_moved` check kept), `h3-map-view`'s `timeline/tests.rs` and `docs/stubs.toml`.
+- 2026-12-22 (`map-client-sub1`, E24 M6 T8, `map-client/e24-m6-closure`; **for this lane, M8 T9**): the
+  review's **R4-4 is closed** by M6's closure (what is open as the viewer's own time runs out:
+  `dialogs::Attended`, design-m6 §6.50, §6.56; played, `turn-ends.window.txt`): your HANDOFF can drop it.
 - 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
   consent, E12 decision 92; **yours to draw, when you want it**; for `map-client-sub2`, whose
   creature dialog it is): Gelu's and Dracon's Upgrade button away from a town. The engine's command is

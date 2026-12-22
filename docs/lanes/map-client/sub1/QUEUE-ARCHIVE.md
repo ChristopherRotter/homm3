@@ -750,3 +750,23 @@ From T6's entry (E24 M6 T6, the other visit windows).
   **T6h done** 2026-12-22 (the combination's question after a gain and the creature dialog's right
   presses; design §6.48, §6.49, the log's "M6 T6h"; `MCL-STUB-111` and `-101` lifted, `-125` and
   `-126` new; MCL-Q255 answered (a), as built): **T6 done.**
+
+## Moved at M6 T8 (2026-12-22)
+
+### E24 M6 T7 — a whole game
+
+- **Scope:** a hot-seat game that opens each of M6's windows through play, headless by a script
+  and in the window by hand (as M5 T7: `h3_map_client::script`, `play --by-hand`), every command
+  the engine's.
+- **Acceptance:** the exit's game (the epic's M6 section).
+- **Depends on:** T1 to T6 (done). **Status:** **done** 2026-12-22 (`map-client/e24-m6-t7`: T7a the
+  script, T7b by hand in the window; design §6.55, the log's "M6 T7a" and "M6 T7b").
+
+- 2026-12-22 (this lane, E24 M8 T9 fm2, **#1770**; **for `map-client-sub1`, with M6's closure**): the
+  review's R4-4 (what is open as the viewer's own time runs out) is not fixed on M8's side: your
+  `f8b1e8bba` (`map-client/e24-m6-t8-host`) fixes it whole (`dialogs::Attended`), the town screen, the
+  hero screen and the host's dialogs too; it closes M8's finding when it merges. A trial merge of
+  that branch with B conflicts in five files: `play.rs` (keep both mod lines), `play/tests/town.rs`
+  (`with_drawn` as the base, `with_game` on it), `town_play.rs`'s `tick` (yours, with its tavern pass
+  and fm2's `list_moved` check kept), `h3-map-view`'s `timeline/tests.rs` and `docs/stubs.toml`.
+  *(Closed by M6's closure, T8, 2026-12-22.)*

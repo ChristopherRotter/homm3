@@ -662,9 +662,8 @@ shot r5
 quit
 
 # What play's report says of the windows (h3play.py's `expect`), in order
-expect ` below made `expect `.
 expect the hero screen of hero 0 opened
-expect the components needed to assemble the Admiral's Hat
+expect the hero screen opened Told
 expect manage: Assemble { hero: 0, at: 2 }
 expect Hire { answer: Buy { creature: 4, amount: 2 } } taken
 expect Altar { answer: Artifacts { worn: 8, backpack: 0 } } taken
@@ -682,7 +681,7 @@ expect the tavern dialog opened
 expect the Thieves' Guild opened at level 2
 expect the Thieves' Guild closed by Exit
 expect Tavern { answer: Hire { slot: 0 } } taken
-expect the tavern's hire: heroes come [30]
+expect the tavern dialog's heroes: come [30]
 expect to: ArmySlot { army: Group, slot: 1 }
 expect to: ArmySlot { army: Group, slot: 0 }, count: 5
 expect Hire { answer: Buy { creature: 119, amount: 1 } } taken

@@ -2396,8 +2396,53 @@ On the same branch. The VM restarted before the first live run (files kept).
 - **Found, known, fixed on E24 M6 T8's branch** (seen here before it): the status window keeps 20
   Pikemen after the Guardhouse's 14 join, until the next change (R1-2), and the met Knight's army
   before the meeting's swap while his next window is open (R7-3). Nothing new.
-- **Left:** the file's 49 `#expect` lines (the check of that branch's `h3play.py` run on this game's
-  report finds each, in order, and nothing amiss) and one Enter after the Guardhouse: both taken
-  when that branch is merged, then the file played again.
+- **Played again** on every branch merged (M6 T8, 2026-12-22), with the Enter that closes the
+  Guardhouse's new box and the file's 49 `expect` lines, each met, nothing amiss: 1 487 of 1 487 frames
+  read back exact, 1 753 of 1 753 made afresh the same; the replay and both records byte for byte the
+  script's, the hash as before; both faults above gone (34 Pikemen after the Guardhouse; the met
+  Knight's Goblins under the garrison's exchange).
 - **Sounds:** none.
 - **Checks:** `test_h3play` (6); no code changed since T7a's green run.
+
+### M6 T8 — the reviewers and the fixes, every branch merged (2026-12-21 to 12-22)
+
+M6's closure but for its checkpoint, in parallel by the user's instruction of 2026-12-21 with T6e to T7:
+seven fresh reviewers, five fixers on two branches (F5 joined them on `map-client/e24-m6-t8`), then one
+builder's merge on `map-client/e24-m6-closure` (T6f, T6h, T7, `-t8` and `master`, each its own merge).
+
+- **Reviewed** (reading only; `master` at 21a32310a, before T6e to T6h): R1 the army dialog, the hire
+  dialog and the visits (10), R2 the hero screen (12), R3 the meeting (8), R4 the spell book and the
+  casts (9), R5 the Tavern, the boats, the University and the Thieves' Guild (9), R6 the markets (7), R7
+  play's host, the harness and the data (10): **65 findings**, 42 bugs, 7 tests lacking, 7 for the
+  review list, 6 docs, 3 facts kept by the client. Ten of them name one another's fault.
+- **Fixed**, each with a test or its reason (the design's section names each):
+  - F1 (design-m6 §6.50), the session under a window: one shared pass (`dialogs::Attended`,
+    `Session::passed`) closes every window at the turn's end, a kept message or a lost connection and
+    keeps a server's seat alive; one closing answer; a refused town or target no longer ends play; a
+    window that does not open shows its notice.
+  - F2 (§6.51), the map after a cast or a window: the reach asked again, a landing's reveal with what the
+    engine told, the boats under the mouse, Fly's step sound, whether a hero can still move.
+  - F3 (§6.52), input, keys and cursor: every frame decodes what it draws, a held popup's end and cursor,
+    a key let go under it, Shift, Ctrl and the mouse carried between windows, a held Escape, a refused
+    artifact move, a bar over a huge treasury; `h3play.py`'s `expect`.
+  - F4 (§6.53), the visits and the facts: a random dwelling is what it became (its hire could not be
+    accepted), GENRLTXT 423, 424 and 426, a deserted Refugee Camp, prices from the rules, an artifact
+    bought sells at once, the asset gate over every table of the layout.
+  - F5 (§6.54), the hero screen and the meeting: a hero the decision does not hold, the Scholar's box,
+    an ally's backpack, no combination question before SoD, the creature dialog's step and cursor,
+    MCL-Q215 (b).
+- **Stubbed:** `MCL-STUB-134` (a map's rumour without its file) and `-137` (a server's map kind), both
+  asked of the server lane; `-135` (a click on an own Shipyard), `-136` (an ally's Scholar lessons).
+  `MCL-STUB-128` was F1's for a seat re-taken with a window open; M8 T8a built that, so it is gone.
+  Lifted with the branches merged: `-100`, `-101`, `-107`, `-109`, `-110`, `-111`.
+- **Asked:** MCL-Q215 (b) and MCL-Q255 (a) answered by the user; the rest is the review list's.
+- **Found beside the findings:** a timed game of one human played day 2 on day 1's map and date after a
+  run-out (since M5 T8; the first timed game of one human in a window, `turn-ends`; F3), and the next
+  day's gold under the expiry's box (F5).
+- **The merge** (design-m6 §6.56): the Hill Fort, the Altar and the view of the world, built beside the
+  fixers, put through the shared pass and its thirteen windows' tests; their creature type's dialogs
+  step; two models' tests that pinned the old popup rule corrected.
+@LOG@
+- **Sounds:** none new (`exe.py sounds --check`: 156 sites, no `missing` row of M6's).
+- **Left:** the checkpoint: the review list (the epic, "Review lists") read with the user, the hand test
+  of the kit `m6a`, its findings, M6's archive and the README's row (a `shared/` pull request).
