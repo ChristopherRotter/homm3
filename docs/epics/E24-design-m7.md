@@ -4565,7 +4565,11 @@ executable, or recorded where a reading leaves a doubt (§7.100), then ours made
   flushes none) and hovers as the switch ends, after the hover at −1 and the step due; ours kept the
   point alone (`Switch::moved` now). A key under a held arrow is dropped, as ours.
   `list-arrow-switch`.
-@@BUILD@@
+- **The hall's held popup in motion, its building's dialog's keys** (7-29): the popup stays as it is
+  while the mouse moves under it, the hall again at the release with the hover at the mouse; Escape
+  and Enter down their button at the key, Cancel and Build at the release: the same. `build-keys`.
+- **The hover at a build's show's end after a visit's boxes** (7-24): a move during the dissolve hovers
+  at its end, a mouse that stayed under the boxes not (`hall-build-stables`): the same. `build-keys`.
 - **Sounds:** none new: the dialogs' presses are §7.54's and §7.63's.
 
 ### 7.98 The hero a Castle Gate sent, on the map after the close (M7 T9, `MCL-STUB-212` narrowed, 2026-12-22)
