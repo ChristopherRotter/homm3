@@ -39,6 +39,7 @@ mod cases;
 mod drawn;
 mod dump;
 mod embed;
+mod fast;
 mod input;
 mod model;
 mod refine;

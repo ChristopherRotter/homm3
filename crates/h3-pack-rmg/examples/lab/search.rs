@@ -7,7 +7,7 @@ use h3_rmg::{LabInput, Water, ZoneGenerator};
 
 use crate::drawn::Drawn;
 use crate::model::{Cutter, Expected, Layout, Problem, Rng, expected};
-use crate::{embed, input, refine};
+use crate::{embed, fast, input, refine};
 
 /// What `--tune` sets of this variant.
 #[derive(Clone, Copy, Debug)]
@@ -32,6 +32,10 @@ pub struct Options {
     pub looks: f64,
     /// Whether the last part of the draws moves level 1's zones alone: its share.
     pub under: f64,
+    /// The refinement on cells kept from move to move ([`crate::fast`]; 1: on), a connection's lack
+    /// of a common border as a slope there (1: on).
+    pub kept_cells: f64,
+    pub soft: f64,
     /// The start by [`crate::embed`]'s energy in place of the input's stage 1 (1: on), and that
     /// energy's shape.
     pub embed: f64,
@@ -61,6 +65,8 @@ impl Default for Options {
             scaling: 0.1,
             looks: 1.0,
             under: 0.0,
+            kept_cells: 1.0,
+            soft: 0.0,
             embed: 1.0,
             shrink: 0.9,
             edge: 0.8,
@@ -90,6 +96,8 @@ impl Options {
             "looks" => &mut self.looks,
             "under" => &mut self.under,
             "warm" => &mut self.warm,
+            "keep" => &mut self.kept_cells,
+            "soft" => &mut self.soft,
             "embed" => &mut self.embed,
             "shrink" => &mut self.shrink,
             "edge" => &mut self.edge,
@@ -225,8 +233,13 @@ pub fn lay_out(
     pool.truncate(o.kept.max(1.0) as usize);
     let each = (model * (1.0 - problem.tuning.split) / pool.len() as f64) as u64;
     for (k, (layout, cost)) in pool.iter_mut().enumerate() {
-        *layout = refine::refine(problem, layout.clone(), each, seed ^ (k as u64) << 32);
-        *cost = word(problem, layout);
+        let seed = seed ^ (k as u64) << 32;
+        if o.kept_cells > 0.0 {
+            (*layout, *cost) = fast::refine(problem, layout.clone(), each as f64, seed);
+        } else {
+            *layout = refine::refine(problem, layout.clone(), each, seed);
+            *cost = word(problem, layout);
+        }
     }
     pool.sort_by(|a, b| a.1.total_cmp(&b.1));
     pool.truncate(o.drawn.max(1.0) as usize);

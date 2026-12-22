@@ -165,11 +165,14 @@ pub fn embed(p: &Problem, work: f64, rng: &mut Rng) -> Layout {
             let step = p.side * (0.03 + 0.4 * left * left);
             next = next.map(|v| v + (rng.unit() + rng.unit() - 1.0) * step);
         }
+        // Of two levels half of the zones and connections are passed over.
+        let looked = if p.levels > 1 { 0.6 } else { 1.0 };
         spent += (n as f64 * ZONE_PAIRS
             + (e.of[a].len() + if b == a { 0 } else { e.of[b].len() }) as f64
                 * e.links.len() as f64
                 * CROSS_PAIRS)
             * 2.0
+            * looked
             + 4.0;
         let before = e.at(&l, [a, b]) + e.balance(demand);
         let (old, level, other) = (l.at[a], l.level[a], l.level[b]);

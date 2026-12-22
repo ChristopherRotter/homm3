@@ -246,6 +246,22 @@ pub struct Cell {
     pub corners: Vec<Point>,
 }
 
+impl Cell {
+    /// Its land and spread, from its area and perimeter, its first moments about its site and
+    /// second one, the length of its border with step 2's points.
+    pub fn close(&mut self, cx: f64, cy: f64, moment: f64, coast: f64, islands: bool) {
+        let area = self.area.max(1e-9);
+        self.land = if islands {
+            let [part, border, less] = ISLAND;
+            (part * self.area + border * self.perimeter - less).clamp(0.0, self.area)
+        } else {
+            self.area + GROWTH * coast
+        };
+        let inertia = moment - (cx * cx + cy * cy) / area;
+        self.spread = (1.0 - area * area / (std::f64::consts::TAU * inertia.max(1e-9))).max(0.0);
+    }
+}
+
 /// The area two convex cells share.
 pub fn shared(a: &Cell, b: &Cell) -> f64 {
     let mut left = a.corners.clone();
@@ -445,15 +461,7 @@ impl Cutter {
         if problem.levels > 1 {
             cell.corners = self.polygon.iter().map(|(v, _)| *v).collect();
         }
-        let area = cell.area.max(1e-9);
-        cell.land = if islands {
-            let [part, border, less] = ISLAND;
-            (part * cell.area + border * cell.perimeter - less).clamp(0.0, cell.area)
-        } else {
-            cell.area + GROWTH * coast
-        };
-        let inertia = moment - (cx * cx + cy * cy) / area;
-        cell.spread = (1.0 - area * area / (std::f64::consts::TAU * inertia.max(1e-9))).max(0.0);
+        cell.close(cx, cy, moment, coast, islands);
         cell
     }
 

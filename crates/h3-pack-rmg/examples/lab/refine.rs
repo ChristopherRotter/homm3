@@ -17,7 +17,7 @@ const SLOPE: f64 = 0.5;
 /// What a connection across the levels costs to score, about, in site pairs.
 const GROUND_PAIRS: u64 = 30;
 
-fn score(problem: &Problem, layout: &Layout, cells: &[Cell]) -> f64 {
+pub fn score(problem: &Problem, layout: &Layout, cells: &[Cell]) -> f64 {
     let e = expected(problem, layout, cells);
     MISS * (e.miss + SLOPE * e.apart)
         + SIZE * e.size
