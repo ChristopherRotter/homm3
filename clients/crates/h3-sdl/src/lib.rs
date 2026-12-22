@@ -16,6 +16,9 @@
 //! frozen clock), what it shows kept for the script to read; no SDL call is made. Play's loop (the
 //! map client's) runs in it as in a window, so the shell's recipes are replayed on into play.
 //!
+//! Where the user's own files are ([`user_folder`], E22 M4) is asked of SDL too, by programs
+//! without a window as well.
+//!
 //! Not covered by the coverage gate (`clients/scripts/check.sh`: an adapter, as `src/bin/`); the
 //! viewer's `h3-view window --check` exercises it.
 
@@ -1658,6 +1661,33 @@ impl Drop for Audio {
             SDL_CloseAudioDevice(self.device);
             quit(SDL_INIT_AUDIO);
         }
+    }
+}
+
+/// The folder of the user's own that programs named `app` keep their files in, made if it is not
+/// there yet, readable by the user alone where it is made here (E22 M4, ADR-0024): SDL's choice
+/// (`SDL_GetPrefPath`: `%APPDATA%\<app>` on Windows, `$XDG_DATA_HOME/<app>`, else
+/// `~/.local/share/<app>`, on Linux). It needs no window and no `SDL_Init`.
+///
+/// # Errors
+/// The system names no such folder, or it cannot be made.
+pub fn user_folder(app: &str) -> Result<std::path::PathBuf, String> {
+    // SDL 3.4 reads before an empty value's start, and the specification takes one as unset.
+    if cfg!(unix) && std::env::var_os("XDG_DATA_HOME").is_some_and(|v| v.is_empty()) {
+        return Err("XDG_DATA_HOME is set to nothing".to_owned());
+    }
+    let app = CString::new(app).map_err(|_| "a NUL in the program's name".to_owned())?;
+    // SAFETY: `app` is NUL-terminated and outlives the call, a null organisation is allowed; the
+    // string handed back is SDL's own allocation, copied and freed here.
+    unsafe {
+        let path = SDL_GetPrefPath(null(), app.as_ptr());
+        if path.is_null() {
+            return Err(failed("SDL_GetPrefPath"));
+        }
+        let text = CStr::from_ptr(path).to_str().map(str::to_owned);
+        SDL_free(path.cast());
+        text.map(std::path::PathBuf::from)
+            .map_err(|_| "SDL_GetPrefPath: not UTF-8".to_owned())
     }
 }
 

@@ -27,7 +27,9 @@ in one of its source files; a package without the text of its licence; C code or
 nobody reviewed; a part of the standard library not listed; an entry of `notices.toml` that no
 longer applies.
 
-It needs no network after `cargo fetch --locked`. Python 3.11 or later, its standard library only.
+cargo brings the packages that are not on this machine yet, dev-dependencies too, which a build of
+the program leaves out; with all of them here it asks no network. Python 3.11 or later, its standard
+library only.
 """
 
 import argparse
@@ -206,24 +208,19 @@ def scan(folder):
 def run(*command, cwd=ROOT):
     result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8")
     if result.returncode != 0:
-        hint = ""
-        if "offline" in result.stderr:
-            hint = (
-                "\n(no network is asked here: first run `cargo fetch --locked` in that workspace)"
-            )
-        raise Problem(f"{' '.join(command)}:\n{result.stderr.strip()}{hint}")
+        raise Problem(f"{' '.join(command)}:\n{result.stderr.strip()}")
     return result.stdout
 
 
 def metadata(manifest, *arguments):
     """Every package of a workspace, as cargo describes it."""
-    command = "cargo metadata --locked --offline --format-version 1".split()
+    command = "cargo metadata --locked --format-version 1".split()
     return json.loads(run(*command, *arguments, cwd=(ROOT / manifest).parent))["packages"]
 
 
 def linked_packages(manifest, package, target):
     """The packages cargo links into `package` for `target`, as `cargo build -p` resolves it."""
-    command = "cargo tree --locked --offline --prefix none --no-dedupe --format {p}".split()
+    command = "cargo tree --locked --prefix none --no-dedupe --format {p}".split()
     command += ["--edges", "normal,no-proc-macro", "--package", package, "--target", target]
     names = set()
     for line in run(*command, cwd=(ROOT / manifest).parent).splitlines():
@@ -403,6 +400,7 @@ class Notices:
                 self.problem(f"{name} {version} has no {text}: its entry in {DATA.name} is stale")
                 continue
             part.texts.append((f"{name} {version}, {text}", read(folder / text)))
+        part.texts += [self.committed(text) for text in entry.get("committed", [])]
         self.question(f"{name} {version}", entry)
         self.platform.append(part)
 
@@ -539,7 +537,7 @@ class Notices:
         for entry in self.data.get("ported", []):
             if self.program in entry["programs"]:
                 out += ["", *wrap(f"{entry['name']}: {entry['why']}", "- ")]
-        out += ["", *paragraphs(self.data["words"]["packs"])]
+        out += ["", *paragraphs(self.facts.get("packs", self.data["words"]["packs"]))]
         out += ["", *paragraphs(self.data["words"]["list"])]
         for title, parts in (
             ("Rust packages", self.crates),
@@ -657,6 +655,8 @@ def check_map(data, target, text):
     for component in data["component"]:
         if applies(component, target):
             known |= set(component["linked"])
+    # C code cargo keeps in the library of the crate that brings it.
+    native = {library for entry in data["native"] for library in entry["linked"]}
     unknown = set()
     for path in map_inputs(text):
         library, _, member = path.removesuffix(")").partition("(")
@@ -669,7 +669,7 @@ def check_map(data, target, text):
             name = re.sub(r"-[0-9a-f]+\.rlib$", ".rlib", name)
             if "/self-contained/" in library:
                 name = f"self-contained/{name}"
-        if name not in known:
+        if name not in known and re.sub(r"-[0-9a-f]+\.rlib$", ".rlib", name) not in native:
             unknown.add(path if name.endswith(".rlib") else library)
     return sorted(unknown)
 
@@ -689,6 +689,7 @@ def stale(data):
     texts = {name for entry in data.get("crate", []) for name in entry.get("texts", [])}
     texts |= {file["text"] for entry in data.get("crate", []) for file in entry.get("file", [])}
     texts |= {name for entry in data["component"] for name in entry["texts"]}
+    texts |= {name for entry in data["native"] for name in entry["committed"]}
     texts |= set(data["rust"]["committed"])
     problems += [
         f"{DATA.name}'s text {name} is used by nothing"

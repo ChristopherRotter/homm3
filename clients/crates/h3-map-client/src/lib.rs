@@ -74,3 +74,5 @@ pub mod town_window;
 pub mod university;
 mod university_play;
 pub mod window;
+
+pub use files::check_data;

@@ -303,6 +303,18 @@ takes the next free number. A session that ends with its pull request open names
 entry of the lane HANDOFF, and the lane's next session checks it first. The user's local clone catches up with a
 fetch; if the user pushed to the branch in between, their commits win: rebase onto them first.
 
+## Releases
+
+A release is one commit of `master` for everything (E22, decisions 4 to 9): the server's archives, its image and their source, built, tried and drafted by `.github/workflows/release.yml`, which the user starts by hand and approves. **No agent tags, publishes, or starts it with `publish` on.** An agent prepares it:
+
+1. **The release's pull request** (`shared/<topic>`): the version `0.x.y` in the root `Cargo.toml` and in `Cargo.lock` (the clients' too, once they are in the release), `x` raised whenever the protocol, the journals or the rules changed since the last release (`packaging/release/versions.py`; the workflow's first job refuses a version that is too low); the version in `packaging/image/compose.yaml` and the server README's examples; the entry of `CHANGELOG.md` with its day, which says what ends the games in progress.
+2. **The pins renewed** in the same pull request: the actions of `release.yml` and `package.yml` (one commit for each action in both), BuildKit in `package.yml`, the base in `packaging/image/Containerfile` (the image's root certificates come from it), Caddy in `compose.yaml`. After a toolchain bump also `packaging/notices.toml` and `packaging/release/source-archives.sha256`.
+3. **Its checks**: `cargo xtask check-packaging`; `python3 packaging/notices.py --check --release` (an open licence question stops a release); the last weekly run of `package.yml` green, or one by hand.
+4. **A dry run** after the merge, once CI has verified `master`: Actions, "Release", the version, `publish` off. It does all but publish, and warns of what a release would stop at. The artifact `release` is what the page would offer.
+5. **The user's part**: the same with `publish` on, the approval of the environment `release`, a look at the draft, and publishing it, which creates the tag. The workflow's head and E22's log say what each step protects.
+
+`CHANGELOG.md` is a shared path: a change that a server's operator or a player notices gets its line under the next version in the session's `shared/` pull request, at the latest in the release's.
+
 ## Cloud sandbox
 
 Agents usually work in a cloud sandbox cloned from GitHub.

@@ -1,12 +1,15 @@
-"""The release's scripts (E22 M3): packaging/release/, tried without GitHub. `gh` is a stand-in
-that answers from a file.
+"""The release's scripts (E22 M3): packaging/release/, tried without GitHub. `gh` and `skopeo` are
+stand-ins that answer from a file and a folder.
 
     python3 -m unittest discover --start-directory packaging/tests
 """
 
 import copy
+import hashlib
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -24,9 +27,10 @@ import versions  # noqa: E402
 REPOSITORY = "someone/homm3"
 
 # `gh api <path> [--jq <filter>]` answers with the file's value for the path, 404 without one;
-# `gh release download` writes the file's versions.json; `gh release create` notes its arguments.
+# `gh release download` writes the file's versions.json, or with --dir all of its `assets` folder;
+# `gh release create` notes its arguments, and fails after that if the file says so.
 GH = r"""#!/usr/bin/env python3
-import json, os, subprocess, sys
+import json, os, shutil, subprocess, sys
 
 answers = json.load(open(os.environ["FAKE_GH"]))
 arguments = sys.argv[1:]
@@ -36,15 +40,51 @@ if arguments[0] == "api":
         sys.exit("gh: Not Found (HTTP 404)")
     command = ["jq", "-r", arguments[arguments.index("--jq") + 1] if "--jq" in arguments else "."]
     sys.exit(subprocess.run(command, input=json.dumps(answers[path]), text=True).returncode)
-if arguments[:2] == ["release", "download"]:
+if arguments[:2] == ["release", "download"] and "--dir" in arguments:
+    shutil.copytree(answers["assets"], arguments[arguments.index("--dir") + 1])
+elif arguments[:2] == ["release", "download"]:
     if "versions.json" not in answers:
         sys.exit("no assets match the file pattern")
     json.dump(answers["versions.json"], open(arguments[arguments.index("--output") + 1], "w"))
 elif arguments[:2] == ["release", "create"]:
     json.dump(arguments, open(os.environ["FAKE_GH"] + ".created", "w"))
+    if "upload" in answers:
+        sys.exit(answers["upload"])
     print("https://github.com/someone/homm3/releases/tag/untagged-1")
 else:
     sys.exit(f"unexpected: {arguments}")
+"""
+
+# A registry as a folder, an image as its one manifest: what publish.sh asks of `skopeo`. A
+# package nobody has pushed to is refused, as ghcr.io does without a login.
+SKOPEO = r"""#!/usr/bin/env python3
+import hashlib, os, sys
+from pathlib import Path
+
+registry = Path(os.environ["FAKE_REGISTRY"])
+command = sys.argv[1]
+places = [a for a in sys.argv[2:] if not a.startswith("--")]
+
+def file(place):
+    kind, _, name = place.partition(":")
+    return Path(name) if kind == "oci-archive" else registry / name.lstrip("/").replace("/", "%")
+
+def read(place):
+    if not file(place).exists():
+        package = file(place).name.split("@")[0].rsplit(":", 1)[0]
+        known = any(registry.glob(package + "[@:]*"))
+        sys.exit("reading manifest: " + ("manifest unknown" if known else "denied"))
+    return file(place).read_bytes()
+
+if command == "inspect":
+    sys.stdout.buffer.write(read(places[0]))
+elif command == "copy":
+    image = read(places[0])
+    if "@" in places[1] and places[1].split("@sha256:")[1] != hashlib.sha256(image).hexdigest():
+        sys.exit("the digest is another one")
+    file(places[1]).write_bytes(image)
+else:
+    sys.exit(f"unexpected: {sys.argv}")
 """
 
 REVIEWED = {
@@ -103,15 +143,21 @@ class Versions(unittest.TestCase):
             packs={"base/core.toml": "another"},
             replays={"duel-s1.toml": "another", "gone.toml": "gone"},
         )
+        # A replay that only moved is the same one.
+        last["replays"]["old-name.toml"] = last["replays"].pop("field-s5.toml")
         why = self.refusal(last, self.release("0.1.1"))
-        self.assertIn("4 of the values", why)
+        self.assertIn("5 of the values", why)
         self.assertIn(f"protocol: {now['protocol'] - 1} -> {now['protocol']}", why)
         self.assertIn("packs/base/core.toml", why)
         self.assertIn("fixtures/replays/duel-s1.toml: recorded again", why)
-        self.assertNotIn("gone.toml", why)
+        self.assertIn("fixtures/replays/gone.toml: gone", why)
+        self.assertNotIn("name.toml", why)
         self.assertIn("as 0.2.0", why)
         lines = versions.compare(last, self.release("0.2.0"))
-        self.assertEqual(len(lines), 5)
+        self.assertEqual(len(lines), 6)
+        # A new one says nothing.
+        del last["replays"]["gone.toml"]
+        self.assertEqual(len(versions.compare(last, self.release("0.2.0", replays={"new.toml": "new"}))), 5)
 
     def test_a_value_only_one_of_them_has_moved_too(self):
         last = self.release("0.1.0")
@@ -188,8 +234,11 @@ class Scripts(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
-        (self.folder / "gh").write_text(GH)
-        (self.folder / "gh").chmod(0o755)
+        for name, text in (("gh", GH), ("skopeo", SKOPEO)):
+            (self.folder / name).write_text(text)
+            (self.folder / name).chmod(0o755)
+        self.registry = self.folder / "registry"
+        self.registry.mkdir()
         self.version = versions.workspace_version(ROOT)
         # A repository without a release, where nobody set up anything.
         self.answers = {
@@ -221,6 +270,7 @@ class Scripts(unittest.TestCase):
         environment = os.environ | {
             "PATH": f"{self.folder}:{os.environ['PATH']}",
             "FAKE_GH": str(file),
+            "FAKE_REGISTRY": str(self.registry),
             "GITHUB_REPOSITORY": REPOSITORY,
             "GITHUB_REF": ref,
         }
@@ -252,11 +302,15 @@ class Scripts(unittest.TestCase):
     def test_a_release_that_is_ready(self):
         self.ready()
         code, said = self.plan(self.version, "--publish")
-        # The day of the release, and a clean checkout, are the only things this tree may lack.
+        # The day of the release, the first one's words and a clean checkout are the only things
+        # this tree may lack.
         problems = [line for line in said.splitlines() if line.startswith("::error")]
-        left = [p for p in problems if "has no date" not in p and "local changes" not in p]
-        self.assertEqual(left, [], said)
+        may = ("has no date", "no releases yet", "local changes")
+        self.assertEqual([p for p in problems if not any(m in p for m in may)], [], said)
         self.assertEqual(code, 1 if problems else 0)
+        # The guard finds the sentence wherever the lines break.
+        security = " ".join((ROOT / "SECURITY.md").read_text(encoding="utf-8").split())
+        self.assertEqual("no releases yet" in security, any("no releases yet" in p for p in problems))
 
     def test_a_version_is_released_once(self):
         self.answers[f"repos/{REPOSITORY}/git/matching-refs/tags/v"] = [{"ref": f"refs/tags/v{self.version}"}]
@@ -394,15 +448,92 @@ class Scripts(unittest.TestCase):
         self.assertEqual(created[created.index("--target") + 1], "b" * 40)
         self.assertEqual(len([a for a in created if a.startswith(str(out / "files"))]), 7)
 
-        # A second draft of the same version, or a file changed on the way, is refused.
+        # What is checked by a stranger is the run on master, and nothing less, in both places.
+        readme = (ROOT / "crates/h3-server/README.md").read_text(encoding="utf-8")
+        for text in (notes, readme):
+            commands = re.findall(r"gh attestation verify (?:.*\\\n)+.*", text)
+            self.assertEqual(len(commands), 2)
+            for command in commands:
+                self.assertIn(" --repo ChristopherRotter/homm3 ", command)
+                self.assertIn(" --source-ref refs/heads/master ", command)
+                self.assertTrue(command.endswith(
+                    " --signer-workflow ChristopherRotter/homm3/.github/workflows/release.yml"
+                ))
+        # Every file the README tells to download is there under that name.
+        named = set(re.findall(rf"homm3-server-{re.escape(self.version)}-[\w.-]*\w", readme))
+        files = {name for name in named if re.search(r"\.(gz|zip|sha256)$", name)}
+        self.assertTrue(files)
+        self.assertLessEqual(files, set(names))
+        self.assertIn("sha256sum --check --ignore-missing SHA256SUMS\n", readme)
+
+        # An upload that breaks off leaves half a draft, and says so.
+        draft = ("publish.sh", "draft", self.version, "b" * 40, out / "files", out / "notes.md")
+        self.answers["upload"] = "HTTP 502"
+        code, said = self.run_script(*draft)
+        self.assertEqual(code, 1)
+        self.assertRegex(said, "HTTP 502\n.*not complete.*delete it and run this job again")
+        del self.answers["upload"]
+
+        # A second draft of the same version, a tag made meanwhile, or a file changed on the way, is
+        # refused.
         self.answers[f"repos/{REPOSITORY}/releases"] = [
             {"tag_name": f"v{self.version}", "draft": True, "html_url": "there"}
         ]
-        draft = ("publish.sh", "draft", self.version, "b" * 40, out / "files", out / "notes.md")
         self.assertIn("already: there", self.run_script(*draft)[1])
         self.answers[f"repos/{REPOSITORY}/releases"] = []
+        tags = f"repos/{REPOSITORY}/git/matching-refs/tags/v"
+        self.answers[tags] = [{"ref": f"refs/tags/v{self.version}"}]
+        self.assertIn(f"a tag v{self.version} already", self.run_script(*draft)[1])
+        self.answers[tags] = [{"ref": f"refs/tags/v{self.version}0"}]
+        self.assertEqual(self.run_script(*draft)[0], 0)
         (out / "files/versions.json").write_text("{ }")
         self.assertIn("not what SHA256SUMS says", self.run_script(*draft)[1])
+
+    def test_the_image_gets_its_version_last(self):
+        name, digest = "ghcr.io/someone/homm3-server", "sha256:" + hashlib.sha256(b"image").hexdigest()
+        archive, files, commit = self.folder / "image.tar", self.folder / "files", "b" * 40
+        archive.write_bytes(b"image")
+        files.mkdir()
+        (files / "versions.json").write_text("{}")
+        version = ("publish.sh", "version", name, "0.1.0", digest, commit, files)
+
+        # The first push of all, to a package the registry says nothing about; and again.
+        for _ in range(2):
+            code, said = self.run_script("publish.sh", "image", archive, name)
+            self.assertEqual((code, said), (0, f"{digest}\n"))
+        there = [file.name for file in self.registry.iterdir()]
+        self.assertEqual(there, [f"ghcr.io%someone%homm3-server@{digest}"])
+
+        # Not before the release is out, from this commit and with these files.
+        release, tag = f"repos/{REPOSITORY}/releases/tags/v0.1.0", f"repos/{REPOSITORY}/git/ref/tags/v0.1.0"
+        shutil.copytree(files, self.folder / "assets")
+        self.answers |= {tag: {"object": {"sha": commit}}, "assets": str(self.folder / "assets")}
+        self.assertIn("v0.1.0 is not published", self.run_script(*version)[1])
+        self.answers[release] = {"draft": True}
+        self.assertIn("v0.1.0 is not published", self.run_script(*version)[1])
+        self.answers[release] = {"draft": False}
+        self.answers[tag] = {"object": {"sha": "c" * 40}}
+        self.assertIn("built from " + commit, self.run_script(*version)[1])
+        self.answers[tag] = {"object": {"sha": commit}}
+        (self.folder / "assets/versions.json").write_text("{ }")
+        self.assertIn("not those this run made", self.run_script(*version)[1])
+        (self.folder / "assets/versions.json").write_text("{}")
+        self.assertEqual(len(list(self.registry.iterdir())), 1)
+
+        for _ in range(2):
+            code, said = self.run_script(*version)
+            self.assertEqual(code, 0, said)
+            self.assertIn(f"{name}:0.1.0 is {digest}", said)
+        tagged = self.registry / "ghcr.io%someone%homm3-server:0.1.0"
+        self.assertEqual(tagged.read_bytes(), b"image")
+
+        # Never replaced, nor written where the registry does not say that it is free.
+        tagged.write_bytes(b"another")
+        self.assertIn("a version is never replaced", self.run_script(*version)[1])
+        self.assertEqual(tagged.read_bytes(), b"another")
+        shutil.rmtree(self.registry)
+        self.registry.mkdir()
+        self.assertIn("cannot tell whether", self.run_script(*version)[1])
 
     def test_a_file_too_many_or_too_few(self):
         options = self.files()

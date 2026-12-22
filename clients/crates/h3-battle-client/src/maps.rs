@@ -22,14 +22,14 @@ use h3_view::shell::scenario::{self, CustomHero, Entry, Format, Heroes, MainHero
 const PACKS: [&str; 3] = ["base", "ab", "sod"];
 const PROFILE: &str = "base:faithful";
 
-/// The game's rules of the repository's packs (`packs/`, beside the client workspace) that the
+/// The game's rules of the repository's packs (`packs/`, beside the client folder) that the
 /// maps are imported with (E27 M3 T3b1).
 ///
 /// # Errors
 ///
 /// The packs do not load.
 pub fn rules() -> Result<GameRuleset, String> {
-    let packs = crate::assets::clients_dir().join("../packs");
+    let packs = crate::assets::packs_dir();
     let ids = PACKS.map(String::from);
     h3_files::adventure::load_rules(&packs, &ids, PROFILE)
         .map_err(|e| format!("{}: {e}", packs.display()))

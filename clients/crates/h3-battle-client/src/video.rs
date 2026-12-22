@@ -64,7 +64,6 @@ impl Options {
     /// Parses `[<name>...] [--vid <file>] [--out <dir>] [--reference <dir>] [--sample <seed>]...
     /// [--original] [--smacker] [--sound-tables <file>] [--play]`.
     pub fn parse(args: &[String]) -> Result<Self, String> {
-        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
         let (mut vid, mut out, mut reference, mut tables) = (None, None, None, None);
         let (mut names, mut samples) = (Vec::new(), Vec::new());
         let mut reading = Reading::Fixed;
@@ -96,13 +95,13 @@ impl Options {
             }
         }
         let archive = match kind {
-            Kind::Bink => "original-data/battle-videos.vid",
-            Kind::Smacker => "original-data/shell-videos.vid",
+            Kind::Bink => "battle-videos.vid",
+            Kind::Smacker => "shell-videos.vid",
         };
         Ok(Self {
             names,
-            vid: vid.unwrap_or_else(|| repo.join(archive)),
-            out: out.unwrap_or_else(|| repo.join("clients/out/video")),
+            vid: vid.unwrap_or_else(|| crate::assets::original_data().join(archive)),
+            out: out.unwrap_or_else(|| crate::assets::clients_dir().join("out/video")),
             reference,
             samples,
             reading,

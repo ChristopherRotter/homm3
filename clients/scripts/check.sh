@@ -18,6 +18,11 @@ for arg in "$@"; do
     esac
 done
 
+# The tests read no settings, keys or saves of whoever runs them (E22 M4,
+# `h3_battle_client::folder`): the player's folder is the build output's.
+H3_PLAYER_DIR=${H3_PLAYER_DIR:-$PWD/target/player}
+export H3_PLAYER_DIR
+
 step() { echo "== $*"; }
 
 # Runs a command quietly: its last lines when it passes, all of its output when it fails.
@@ -89,6 +94,10 @@ if [ "$coverage" = true ]; then
         --ignore-filename-regex "$ignore" --fail-under-lines 100 --fail-under-regions 100 \
         --show-missing-lines --summary-only
 fi
+
+# What may be in the player's package (E22 M4, packaging/client/test-archive.py): the checks' tests.
+step "package"
+run 1 python3 -m unittest discover -s ../packaging/client/tests
 
 # The CI job's path filter must name every engine crate this workspace builds, in both of its
 # lists (push and pull_request), so that a change to one of them runs the job (E17 M0 T2). The

@@ -2,7 +2,8 @@
 # Tries the compose example with its TLS proxy on this machine (E22 M3): unpacks the bundle
 # build-image.sh wrote, starts it with the image from the OCI archive, its name `localhost` (whose
 # certificate Caddy signs with an authority of its own) and one port of this machine's loopback,
-# and plays a battle through its TLS:
+# plays a battle through its TLS, and brings the server back from a backup on a volume of its own,
+# as README.md ("The image") tells the operator to:
 #
 #   packaging/image/try-compose.sh <image.tar> <homm3-server-…-compose.tar.gz> [--client FILE]
 #
@@ -10,7 +11,8 @@
 #
 # What differs from an operator's use is written into an override file and said there; the bundle's
 # files are used as they are but for the name an operator changes too. It needs docker with
-# Compose 2.24 or later, skopeo and the network (Caddy's image), and removes what it made.
+# Compose 2.24 or later, skopeo, the network (Caddy's image) and root or `sudo` (the backups' folder
+# belongs to the image's user), and removes what it made.
 set -euo pipefail
 
 fail() {
@@ -53,10 +55,15 @@ compose() {
     docker compose --project-name "$project" --project-directory "$work" \
         --file "$work/compose.yaml" --file "$work/override.yaml" "$@"
 }
+as_root() {
+    if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo -n "$@"; fi
+}
 finish() {
     [ -z "$relay" ] || kill "$relay" 2> /dev/null || true
     compose down --volumes --timeout 10 > /dev/null 2>&1 || true
+    docker volume rm --force "${project}_data" > /dev/null 2>&1 || true
     docker image rm --force "$image" > /dev/null 2>&1 || true
+    as_root rm -rf "$work/backup" || true
     rm -rf "$work"
 }
 : > "$work/override.yaml"
@@ -81,6 +88,7 @@ services:
     ports: !override ["127.0.0.1:$port:443"]
 OVERRIDE
 
+as_root install -d -o 65532 -g 65532 -m 700 "$work/backup"
 compose run --rm --no-deps h3-server check server.toml > "$work/check" 2>&1 || {
     cat "$work/check" >&2
     fail "the configuration does not check"
@@ -121,7 +129,34 @@ grep -q "^$offer: .* the replay" "$work/battle" || {
     fail "no battle through $public"
 }
 note "$public, its certificate checked: $(cat "$work/battle")"
+
+# The key the server signs its card with, once it answers.
+key() {
+    local i card
+    for ((i = 0; i < 150; i++)); do
+        ! card=$(compose exec -T h3-server h3-server card server.toml 2> /dev/null) || break
+        sleep 0.2
+    done
+    grep -E -o '\\"key\\":\\"[0-9a-f]{64}' <<< "$card" | head -n 1 | tail -c 65 ||
+        fail "no card with a key: $(compose logs h3-server)"
+}
+must() {
+    "$@" > "$work/said" 2>&1 || {
+        cat "$work/said" >&2
+        fail "failed: $*"
+    }
+}
+
+# A backup of the running server, and a restore of it into an empty volume; the old one stays.
+first=$(key)
+must compose exec -T h3-server h3-server backup server.toml /backup/one
 SECONDS=0
-compose stop h3-server > /dev/null 2>&1
-note "stopped in $SECONDS s"
+must compose down
+note "stopped and gone in $SECONDS s"
+printf 'volumes:\n  data:\n    name: %s\n' "$project-restored" >> "$work/override.yaml"
+must compose run --rm --no-deps h3-server restore server.toml /backup/one
+must compose up --detach
+[ "$(key)" = "$first" ] || fail "restored, it has another key"
+docker volume inspect "${project}_data" > /dev/null || fail "the volume from before the restore is gone"
+note "backed up while it ran, restored into a new volume: the same server"
 note "works"

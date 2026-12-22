@@ -213,9 +213,8 @@ impl Options {
     }
 
     fn parse_with(args: &[String], env: Option<PathBuf>) -> Result<Self, String> {
-        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut options = Self {
-            install: env.unwrap_or_else(|| manifest.join("../../../original-data/install")),
+            install: env.unwrap_or_else(crate::install::default_dir),
             tables: assets::default_dir(),
             keys: default_keys(),
             pack: None,

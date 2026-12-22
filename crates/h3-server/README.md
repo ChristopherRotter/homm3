@@ -22,10 +22,11 @@ made without the owners of Heroes of Might and Magic and not supported by them.
 | `LICENSE`, `NOTICES.txt`, `SOURCE.txt`, `Cargo.lock` | the licences, and where the source is |
 
 **On Linux** (`x86_64` for PCs and most rented servers, `aarch64` for ARM machines, a Raspberry Pi
-with a 64-bit system among them; any distribution), in the folder of the download:
+with a 64-bit system among them; any distribution), in the folder of the download, the release's
+`SHA256SUMS` beside it:
 
 ```sh
-sha256sum -c homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz.sha256
+sha256sum --check --ignore-missing SHA256SUMS
 tar -xzf homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz
 cd homm3-server-0.1.0-x86_64-unknown-linux-musl
 ./h3-server example.toml
@@ -39,7 +40,8 @@ h3-server.exe example.toml
 ```
 
 Windows may warn of an unknown publisher the first time ("More info", "Run anyway"): the program is
-not signed. `certutil -hashfile <the .zip> SHA256` prints what its `.sha256` should say.
+not signed. `certutil -hashfile <the .zip> SHA256` prints what the release's `SHA256SUMS` says
+beside its name. (Whether the file is the project's own: "Verifying a download", below.)
 
 It prints `listening on ws://127.0.0.1:7878` once it serves, and Ctrl-C stops it. A server started so
 is open to its own machine alone, and what it writes is in the folder `example-data`: delete it when
@@ -89,6 +91,7 @@ h3-server rebind server.toml <login> <key>  # while stopped: an account's new ke
 h3-server card server.toml                  # while it runs: its signed card, for a web page
 h3-server backup server.toml <directory>    # while it runs or not: a copy of its data
 h3-server restore server.toml <directory>   # while stopped: an empty data directory filled from one
+h3-server --version                         # which build this is
 ```
 
 Every setting, with its meaning and default, is in `example.toml` (in the source
@@ -232,6 +235,31 @@ server down.
 that wrote it: the version `0.x.y`'s is `0.x` (from 1.0 on the major number alone), so a new `y`
 keeps every open game and a new `x` voids them all: drain first, or accept it. A void game's
 journal moves to `<data>/void/`.
+
+## Which build this is
+
+`h3-server --version` prints one line, and the start's log line names the same:
+
+```text
+h3-server 0.1.0 (commit <40 hex digits>, protocol 151, battle journal 8, game journal 2)
+```
+
+- **The commit** is the source the program was built from, with `-dirty` behind it when that source
+  was changed; `unknown` for a plain `cargo build`. Name the line in a report of a bug.
+- **The protocol**: before 1.0 a server greets only clients and peers of its own.
+- **The journals' formats**, a battle's and a whole game's: a journal of another format is void, as
+  one of another `0.x` is ("Which games survive an upgrade", above).
+
+A program for another machine is built from a checkout with
+`packaging/build-server.sh <target>`: `x86_64-unknown-linux-musl` or `aarch64-unknown-linux-musl`,
+one static file for any Linux of that processor, or `x86_64-pc-windows-gnu`, which needs nothing
+beside Windows. The script's head says what the host needs.
+
+**Root certificates**: a server that fetches a peer's card at `wss://` checks its certificate
+against the system's roots, read when first needed: the static Linux program looks where the
+distributions keep them (`/etc/ssl/certs` and the like; the package `ca-certificates`), Windows'
+in the system's store. The environment's `SSL_CERT_FILE` or `SSL_CERT_DIR`, when set, name them
+instead. Without any, the log says so and those fetches fail; nothing else needs them.
 
 ## On the internet: behind a reverse proxy
 
@@ -403,6 +431,7 @@ read-only file system and without privileges. You change your name in `Caddyfile
 `server.toml` (`public_url`), then
 
 ```sh
+sudo install -d -o 65532 -g 65532 -m 700 backup          # for the backups: the server's user's
 docker compose run --rm h3-server check server.toml      # reads everything, changes nothing
 docker compose up -d
 docker compose exec h3-server h3-server card server.toml  # any other command: in the container
@@ -413,39 +442,78 @@ docker compose logs h3-server
   and `trusted_proxies` the network the compose file gives the two containers, so that the limits
   count each player's own address. Put nothing else into that network, and publish no port of the
   server on it.
+- **Players over IPv6** count as one address together, the network's gateway: as `compose.yaml` comes
+  its network has IPv4 alone, and Docker then passes only IPv4 addresses on. Give your name no AAAA
+  record, so that all come over IPv4, or switch the network's IPv6 on (two lines in `compose.yaml`,
+  whose range `server.toml` trusts already; Docker 27 or later, and a machine with IPv6: without it
+  Docker does not make the network). This was not tried on a machine with IPv6 yet.
 - A map or a scenario of yours is mounted beside `server.toml`, at `/opt/h3-server/maps/…`, and
   named there as in the archive.
 - The key, the accounts, the games and the ratings are in the volume `data`; a directory of the
   host in its place must belong to user 65532 (`chown 65532:65532`). `docker compose down` keeps
   the volume, `--volumes` deletes it.
-- A backup needs a directory of the host, mounted (the commented line in `compose.yaml`):
-  `docker compose exec h3-server h3-server backup server.toml /backup/2026-12-31`. It holds the
-  server's key, as the volume does.
-- **An upgrade**: set the new version in `compose.yaml`, ask it which games it would end
-  (`docker compose run --rm --no-deps h3-server check server.toml`, beside the running server), make
-  the backup, then `docker compose up -d`.
 - The image has a health check, `h3-server card`: `docker ps` shows it. `docker stop` ends the
   running connections with a goodbye at once; the games are in their journals.
 - There is no `latest`: a new `0.x` ends the games in progress, so you raise the version yourself,
   after reading the release's notes.
+
+**A backup** ("Backup, restore, upgrade", above, says what is in it) goes into the folder `backup`
+beside `compose.yaml`, while the server runs:
+
+```sh
+docker compose exec h3-server h3-server backup server.toml /backup/2026-12-31
+```
+
+If your `compose.yaml` has no line `- ./backup:/backup` yet, add it and run `docker compose up -d`
+**before** you change the version: a container gets a new folder only when it is made anew.
+
+**An upgrade.** Copy the whole `image:` line of `h3-server` from the `compose.yaml` of the new
+release's example into yours, version and digest. The digest behind the `@` decides: with only the
+version changed Docker goes on with the old image and says nothing. Then
+
+```sh
+docker compose run --rm --no-deps h3-server --version              # the new version's?
+docker compose run --rm --no-deps h3-server check server.toml      # the new one: which games go on
+docker compose exec h3-server h3-server backup server.toml /backup/before-0.2.0
+docker compose up -d
+```
+
+`exec` runs in the container that still serves, so the backup is the old version's. If `check` says
+that battles would end, drain the server before the backup (`docker compose kill -s INT h3-server`,
+until `docker compose ps -a` calls it exited); `docker compose start h3-server` then brings the same
+old container back for the backup.
+
+**A restore** is made into a new, empty volume; the old one stays until you delete it. First
+`docker compose down`, which keeps the volumes. Then, in `compose.yaml`: another name for `data`, at
+the end (`data: {name: homm3-server-data-2}`; not needed on a new machine), and to go back to the
+version before, its `image:` line. Then
+
+```sh
+docker compose run --rm --no-deps h3-server restore server.toml /backup/2026-12-31
+docker compose up -d
+docker volume rm homm3-server_data         # later, once all is well: the data from before
+```
 
 ## Verifying a download
 
 Every file of a release, and the image, is built by the repository's own workflow
 (`.github/workflows/release.yml`) from one commit, and GitHub attests that
 ([artifact attestations](https://docs.github.com/actions/concepts/security/artifact-attestations)).
-With a recent version of GitHub's command-line tool, `gh`:
+With GitHub's command-line tool, `gh`, 2.68 or later, logged in to any account (`gh auth login`):
 
 ```sh
 gh attestation verify homm3-server-0.1.0-x86_64-unknown-linux-musl.tar.gz \
-    --repo ChristopherRotter/homm3 \
+    --repo ChristopherRotter/homm3 --source-ref refs/heads/master \
     --signer-workflow ChristopherRotter/homm3/.github/workflows/release.yml
 gh attestation verify oci://ghcr.io/christopherrotter/homm3-server:0.1.0 \
-    --repo ChristopherRotter/homm3 \
+    --repo ChristopherRotter/homm3 --source-ref refs/heads/master \
     --signer-workflow ChristopherRotter/homm3/.github/workflows/release.yml
 ```
 
-It prints the commit and the run that made the file, and fails for any other file. `SHA256SUMS`
-beside the downloads tells only that a download is whole (`sha256sum --check --ignore-missing
-SHA256SUMS`): whoever could replace a file could replace it too. `versions.json` names the
-release's protocol, journal formats and hash versions.
+It prints the commit and the run that made the file, and fails for any other file. Leave none of
+the three out: `--source-ref` asks for the project's main branch, `master`, which changes only
+through pull requests. Without it a workflow of the same name on any other branch would do.
+
+`SHA256SUMS` beside the downloads tells only that a download is whole: whoever could replace a file
+could replace it too. `versions.json` names the release's protocol, journal formats and hash
+versions.
