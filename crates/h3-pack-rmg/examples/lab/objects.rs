@@ -9,7 +9,8 @@
 //! `--objects "original;own;swaps;tries=8,treasures=4,guards"`: maps made in several ways side by side, a
 //! way each between semicolons ([`h3_rmg::LabAims`]): `original` the original's own map, `own` the
 //! variant's layout with the original's objects, `search=3:8/9:8/counts:16` the staged search
-//! ([`h3_rmg::LabMap::searched`]), with `gate` or `look=5` the look in its cost. With each what it holds of the template's
+//! ([`h3_rmg::LabMap::searched`]), with `gate` or `look=5` the look in its cost, `even` the
+//! template's start zones made even first. With each what it holds of the template's
 //! promises, less `own`'s.
 
 use std::cell::RefCell;
@@ -62,6 +63,10 @@ pub enum Way {
     Aimed(LabAims, u32),
     /// The same searched on in stages, the look a part of the cost.
     Searched(Search),
+    /// The first, the last after the template's start zones are made even
+    /// ([`h3_rmg::LabMap::evened`]).
+    Evened(LabAims),
+    EvenedSearched(Search),
 }
 
 /// A search on a layout ([`h3_rmg::LabMap::searched`]).
@@ -127,6 +132,7 @@ impl Way {
         }
         let (mut aims, mut salt) = (LabAims::default(), 0);
         let (mut search, mut look, mut robust) = (None, Look::Free, false);
+        let mut even = false;
         for part in name.split(',') {
             let (what, n) = part.split_once('=').unwrap_or((part, "1"));
             match what {
@@ -142,6 +148,7 @@ impl Way {
             match what {
                 "own" | "gate" | "look" => {}
                 "robust" => robust = true,
+                "even" => even = true,
                 "tries" => aims.tries = n,
                 "mines" => aims.mines = n,
                 "treasures" => aims.treasures = n,
@@ -152,14 +159,17 @@ impl Way {
                 _ => return None,
             }
         }
-        Some(match search {
-            Some(stages) => Self::Searched(Search {
-                aims,
-                stages,
-                look,
-                robust,
-            }),
-            None => Self::Aimed(aims, salt),
+        let search = search.map(|stages| Search {
+            aims,
+            stages,
+            look,
+            robust,
+        });
+        Some(match (search, even) {
+            (Some(search), false) => Self::Searched(search),
+            (Some(search), true) => Self::EvenedSearched(search),
+            (None, false) => Self::Aimed(aims, salt),
+            (None, true) => Self::Evened(aims),
         })
     }
 }
@@ -404,15 +414,21 @@ fn make(
     let mut made = map.map();
     let fairness = Fairness::default();
     let from = seed(case, 3, 999);
+    if matches!(way, Way::Evened(_) | Way::EvenedSearched(_)) {
+        let before = made.promises().map_err(|e| e.to_string())?;
+        made.evened().map_err(|e| e.to_string())?;
+        eprintln!("promised\t{before:?}\tevened\t{:?}", made.promises());
+    }
     match way {
         Way::Original => made.to(15),
+        Way::Evened(aims) => made.aimed(&aims, &fairness, from),
         Way::Aimed(aims, salt) => {
             if salt > 0 {
                 made.reseed(seed(case, 3, 1_000 + u64::from(salt)));
             }
             made.aimed(&aims, &fairness, from)
         }
-        Way::Searched(search) => {
+        Way::Searched(search) | Way::EvenedSearched(search) => {
             let stages: Vec<_> = search.stages.into_iter().flatten().collect();
             let mut balance = |map: &GeneratedMap| {
                 let total = if search.robust {

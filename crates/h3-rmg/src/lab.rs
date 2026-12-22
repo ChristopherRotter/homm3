@@ -9,10 +9,12 @@ use alloc::vec::Vec;
 use h3_kernel::rng::CrtRand;
 
 mod aims;
+mod evened;
 mod made;
 mod piles;
 
 pub use aims::{LabAims, LabStage};
+pub use evened::LabPromise;
 pub use made::{LabHeld, LabMap, LabPainted};
 pub use piles::{Groups, LabPile};
 
