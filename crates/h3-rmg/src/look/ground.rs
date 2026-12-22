@@ -101,10 +101,9 @@ impl LookScene {
             let mut number = BTreeMap::new();
             let (mut things, mut on) = (Vec::new(), Vec::new());
             for i in 0..level.len() {
-                for &object in cells.objects_of(z * area + i) {
-                    let Some(o) = objects.placed().get(object as usize) else {
-                        continue;
-                    };
+                let here = cells.objects_of(z * area + i).iter();
+                let placed = |&k: &u32| objects.placed().get(k as usize).map(|o| (k, o));
+                for (object, o) in here.filter_map(placed) {
                     let thing = *number.entry(object).or_insert_with(|| {
                         things.push(LookThing {
                             kind: LookKind::of(o.class),
@@ -427,7 +426,8 @@ impl<'a> Ground<'a> {
         }
         let goals = self.level.things.iter();
         let goals = goals.filter(|t| t.kind == LookKind::Goal);
-        let goals = goals.filter_map(|t| far.get(t.entrance? as usize));
+        let goals = goals.filter_map(|t| t.entrance);
+        let goals = goals.filter_map(|entrance| far.get(entrance as usize));
         let mut at: BTreeMap<u32, u32> = BTreeMap::new();
         goals.for_each(|&d| *at.entry(d).or_default() += 1);
         let half = at.values().sum::<u32>() / 2;

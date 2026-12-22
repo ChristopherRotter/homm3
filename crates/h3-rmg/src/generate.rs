@@ -711,15 +711,15 @@ impl Frame<'_> {
 ///
 /// # Errors
 ///
-/// A [`GenerateError`]: refused settings, a part of another core or without the generator's
-/// tables or, with a limit on the look, without its table, no template kept, the drawn template's positions outside the original's arrays, the
-/// steps' divisions by zero (RMG-QUIRK-3), reads and writes outside the original's arrays
-/// (RMG-QUIRK-4), step 6's zone without an empty cell before any had one (RMG-QUIRK-5) and its
-/// object faults, step 7's junction faults, step 8's object faults, step 9's zone without an
-/// empty cell before any had one (RMG-QUIRK-5) and its object faults, step 10's object faults,
-/// step 11's terrain painter's faults, step 13's object faults, step 14's faults, step 15's
-/// faults and object faults, the teams' draw's colour without room (RMG-QUIRK-3); by the objective
-/// generator a player without a start on every map made.
+/// A [`GenerateError`]: refused settings, a part of another core or without the generator's tables
+/// or, with a limit on the look, without its table, no template kept, the drawn template's
+/// positions outside the original's arrays, the steps' divisions by zero (RMG-QUIRK-3), reads and
+/// writes outside the original's arrays (RMG-QUIRK-4), step 6's zone without an empty cell before
+/// any had one (RMG-QUIRK-5) and its object faults, step 7's junction faults, step 8's object
+/// faults, step 9's zone without an empty cell before any had one (RMG-QUIRK-5) and its object
+/// faults, step 10's object faults, step 11's terrain painter's faults, step 13's object faults,
+/// step 14's faults, step 15's faults and object faults, the teams' draw's colour without room
+/// (RMG-QUIRK-3); by the objective generator a player without a start on every map made.
 // rule: RMG-SET-005, RMG-SET-006, RMG-SET-007, RMG-SET-010, RMG-TPL-007
 pub fn generate<T: Trace>(
     core: &Ruleset,
