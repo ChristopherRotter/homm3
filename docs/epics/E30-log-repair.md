@@ -109,3 +109,28 @@ dense two-level maps (456, 6LM10), as the borders' record says.
   port's is not measured per draw.
 - **The room is refused** where the two zones lie more than 8 steps apart or a third one would be cut:
   of 49 connections between levels on eight M maps 40 have 60 cells in common, 32 without it.
+
+## The review (2026-12-22, increment 3)
+
+An independent review found three rules that did not hold. Mended before the pull request merges:
+
+- **A gate's ground left a zone in pieces** (RMG-ZON-017): `settled` looked at zones whose size had changed, and one
+  can win from a cut-off piece what it lost. Now every zone that lost a cell is looked at. In 12 000 maps on two
+  levels without a search (every size, water, format, both profiles) the old rule left 5 with a zone in pieces, the
+  new one none; the review's case (template 43, seed 1771040068) is whole too.
+- **A later gate gave an earlier gate's ground away:** a cut-off piece that holds a gate's ground is no longer handed
+  on; the later gate goes without its room.
+- **What it changes:** maps on two levels alone. Without a search 5 of 12 000 by the first point and 308 (2.6 %) by
+  the second; with `sod:default` and its search 0 and 16 of 5 000 (0.3 %), compared by step 2's zones on the same
+  layouts with a harness that was thrown away. One-level maps have no gates.
+- **"Two islands never touch" was too much said** (RMG-ZON-016): the fence holds for the land an island takes, not for
+  coasts step 3 draws too near. The rule now says that the repair makes none touch, and a test holds it to that on
+  maps where step 3 did. No map changes.
+- **The probe's half** is copied with its `rock`, which had grown with every draw of level 1. Nothing read it there.
+- **The annealing's bound:** neither 1/8 nor 1/6 held but by the seed. Over 400 seeds at the test's work the cost of
+  one level with a sea ends at 0.127 in the middle and above 1/8 for 225 of them, above 1/6 for 91; two levels at
+  0.014 without water and 0.039 with islands. T3b had not made it worse on the whole: before it 272 and 176. The
+  test now takes the middle one of 31 seeds against 1/7, 1/25 and 1/16.
+- **A zone's base size** below 0 or above 1 000 000 is refused where a pack is compiled: step 2's jagged lines need
+  not end with a limit below 0, which a larger size wraps to. A size of 0 ends in RMG-QUIRK-3's typed error, as
+  before.
