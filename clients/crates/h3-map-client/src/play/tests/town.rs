@@ -46,6 +46,7 @@ use crate::town_screen::Kit;
 use crate::window::{self, Ended, KeptMessage, Session, SideClock};
 
 mod gate;
+mod market;
 
 /// `castle-smith` (E24 M7 T6a2): Ashford's Blacksmith with a visitor wearing no war machine.
 const CASTLE_SMITH: &str = include_str!("../../../../../map/town/situations/castle-smith.toml");

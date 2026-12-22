@@ -1310,6 +1310,33 @@ computer's) — the town lane's, protocol +1, `cross-lane`. **(a) built** meanwh
 T6b4). **Recommended (a)** until `TWN-STUB-18` is lifted, then the engine's. Blocks nothing;
 noted in the town lane's inbox.
 
+#### MCL-Q314 — A Conflux's Marketplace shows no button to its Artifact Merchants (E24 M7 T6e3, a reading and a recording)
+
+The market window's screens 0 and 1 show the button to the merchants' screens only in a Tower or a
+Dungeon (`market_resources_redraw` 0x5EAAE1, `market_transfer_redraw` 0x5EB2D3), though a Conflux's
+17 is the Artifact Merchants too: from its Marketplace the merchants are not reached, from the
+merchants' own click one leaves to screens 0 and 1 and cannot come back (recorded:
+`conflux-merchants`; `E09-trades.md` §2.2; design-m7 §7.73). A slip of the window with no effect on
+the rules (the merchants' building opens the same window). Options: (a) the original's in every
+profile (as built: `h3_map_view::market::town_buttons`); (b) the button shown in the client's
+profile, the original's for the comparisons (`h3_render::Bugs`), as MCL-Q217 (b). **Recommended
+(b)**: the button is the engine's own screen (its window offers the purchase there) and the
+player's click saved; **(a) built** meanwhile. Blocks nothing.
+
+#### MCL-Q315 — The Artifact Merchants on another player's turn: the stock is in no view (E24 M7 T6e3, a fact)
+
+The original opens a town's merchants on another player's turn (design-m8 §8.25: no test of the
+turn), and MCL-Q103 (a) lets such a window open read-only. The engine tells the merchants' stock
+only inside the open `Decision::Market`, which a player has in its own turn alone, so the client
+has nothing true to show then (the Freelancer's Guild's window needs nothing hidden and is built
+read-only from the view). Options: (a) `GameQuery::TownScreen`'s answer tells the stock of an own
+(or visited) town whose merchants stand with a visitor there, on any turn (the town lane's,
+protocol +1, `cross-lane`; the prices by the engine's own rates on it), then the window opens
+read-only as the guild's; (b) the click does nothing, as built (`MCL-STUB-209`); (c) the window
+opens on screen 3 (the hero's artifacts, all in the view) without the purchase's. **Recommended
+(a)**: what the original shows, and no player learns more than at its own turn; **(b) built**
+meanwhile. Blocks nothing.
+
 #### MCL-Q320 — The town list keeps the town a Castle Gate left (E24 M7 T6e4, a reading and a recording)
 
 `town_castle_gate` 0x5D8480 changes the screen's town without writing the list's place

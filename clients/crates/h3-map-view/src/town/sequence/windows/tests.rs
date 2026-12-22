@@ -958,9 +958,12 @@ fn an_ally_s_hero_is_no_student_the_viewer_s_own_is() {
     s.opening.town.facts.ally = true;
     s.portrait = Some(Bar::Upper);
     assert_eq!(s.student(), Some(Bar::Lower));
+    // The Transformer's army by the same rule (0x5D2F90).
+    assert_eq!(s.transformer_bar(), Bar::Lower);
     let mut s = conflux(&f, (true, false));
     s.opening.town.facts.visitor_ally = true;
     assert_eq!(s.student(), None);
+    assert_eq!(s.transformer_bar(), Bar::Upper);
     assert_eq!(s.ask(Input::Click([11, 21])), None);
     play(&mut s, 400, Input::Click([11, 21])).unwrap();
     assert!(s.popup.is_some() && s.window().is_none());

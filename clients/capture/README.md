@@ -2324,7 +2324,10 @@ a loop that marks each done (a VM restart costs one sequence). `<out>` defaults 
 engine's two tavern offers and its rumour (ours' `h3-map-view tavern <situation> --offers`) into
 the original's game at the staging, so that a town's Tavern shows ours' (`town_tavern_offers`);
 the tavern's clip needs `setup.sh` run with `H3_VIDEOS` naming `original-data/tavern-videos.vid`
-beside the battle's and the shell's archives.
+beside the battle's and the shell's archives. Since E24 M7 T6e3 (design-m7 §7.74) `merchants = true`
+writes the engine's seven of the Artifact Merchants (the `stock` line of ours' `h3-map-view market
+<situation> --town <x>,<y>`: the town needs a visitor) into the original's game the same way
+(`town_merchants_stock`), and the market window (`market`) keeps its shown items alone.
 
 Since E24 M7 T2c1 (`docs/epics/E24-design-m7.md` §7.16) `drawn` replays the town's sequences
 too, without the original: each sequence whose `drawn` is not false (`drawn = false`: one ours

@@ -421,6 +421,11 @@ impl<'a> Screen<'a> {
         if super::gate::sends(facts, building) {
             return Some((kit, Ask::Gate));
         }
+        // Since E24 M7 T6e3 (design-m7 §7.73) the market's window at the Marketplace, the Artifact
+        // Merchants and the Freelancer's Guild ([`Screen::market_at`]).
+        if let Some(page) = self.market_at(building) {
+            return Some((kit, Ask::Market(page)));
+        }
         let visitor = facts.visitor.hero.is_some();
         let given = self.transformer_bar();
         view_ask(building, (visitor, given), facts.creatures).map(|ask| (kit, ask))
@@ -496,6 +501,10 @@ impl<'a> Screen<'a> {
             }
             (Ask::Gate, _) => {
                 self.open_service(t, Window::Gate);
+                Ok(())
+            }
+            (Ask::Market(_), _) => {
+                self.open_market(t);
                 Ok(())
             }
             (Ask::Smith(_), Some(Given::Smith(facts))) => {
@@ -619,10 +628,18 @@ impl<'a> Screen<'a> {
     /// the original teaches an ally's too, the engine the viewer's own alone (E10 decision 24), so
     /// the viewer's own hero is taken where one is, else the description's box shows.
     pub(super) fn student(&self) -> Option<Bar> {
+        self.own_bar(self.opening.town.facts.garrison.hero.is_some())
+    }
+
+    /// The bar the University and the Transformer serve, one rule in the original (0x5D2DA0,
+    /// 0x5D2F90): the visitor's, else the upper (when it has what they serve: `upper`), the upper
+    /// one's while its selection stands; a bar of another player's never (T6E-4, *provisional*),
+    /// none without one of the viewer's own. The three trades' is the visitor alone
+    /// ([`Self::served`]).
+    pub(super) fn own_bar(&self, upper: bool) -> Option<Bar> {
         let facts = &self.opening.town.facts;
-        let upper = facts.garrison.hero.is_some() && !facts.foreign(Bar::Upper);
-        let lower = facts.visitor.hero.is_some() && !facts.foreign(Bar::Lower);
-        if lower && !(upper && self.upper_chosen()) {
+        let upper = upper && !facts.foreign(Bar::Upper);
+        if self.served() && !(upper && self.upper_chosen()) {
             Some(Bar::Lower)
         } else {
             upper.then_some(Bar::Upper)
