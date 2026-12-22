@@ -561,6 +561,7 @@ mod tests {
                 "shell.stub.load-refused",
                 "shell.stub.loaded",
                 "shell.stub.network",
+                "shell.stub.network-setup",
                 "shell.stub.play",
                 "shell.stub.play-refused",
                 "shell.stub.random-map",
