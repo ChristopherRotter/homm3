@@ -8,7 +8,7 @@
 //!     [--variants original,input,hybrid,warm,drawn,symmetric,aimed,power,port] \
 //!     [--work 1.0] [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole] \
 //!     [--mixed] [--wet] [--only NAME;NAME] [--salt 0] [--charge] [--fast] [--rows] [--dump FILE] \
-//!     [--judge REFERENCE,SCALE]
+//!     [--judge REFERENCE,SCALE] [--obstacles WAYS --draws 1 --gaps moves=300 --rd steps=3000 --pictures DIR]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --integer [--every 1] [--work 1.0]
 //! ```
@@ -34,6 +34,7 @@
 //! `--judge` finishes the maps and judges them by phase 2's measures too, the look and the balance
 //! ([`judge`]); its two files are `look measure`'s: `--seeds 4` and `--again 1`. The reference has the
 //! cases' own first four seeds, so take the fifth: `--seeds 5 --from 4`, `--every` a multiple of 5.
+//! `--obstacles` redraws the first variant's obstacles, a line per map ([`obstacles`]).
 // An adapter's tool: threads and the wall-clock time, reported, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -63,11 +64,13 @@ mod dump;
 mod embed;
 mod fair;
 mod fast;
+mod gaps;
 mod input;
 mod integer;
 mod judge;
 mod model;
 mod objects;
+mod obstacles;
 mod options;
 mod outline;
 #[path = "../look/picture.rs"]
@@ -89,6 +92,7 @@ mod shape;
 mod stats;
 mod svg;
 mod symmetry;
+mod turing;
 
 use borders::{Borders, Contact, Style};
 use cases::{Case, SIZES, WATER_LAND, WATERS, cases, mix, shared_out, water};
@@ -865,6 +869,7 @@ struct Args {
     integer_moves: Option<u32>,
     objects: Option<objects::Plan>,
     pictures: Option<String>,
+    obstacles: Option<obstacles::Ask>,
 }
 
 fn args() -> Option<Args> {
@@ -900,8 +905,11 @@ fn args() -> Option<Args> {
         integer_moves: None,
         objects: None,
         pictures: None,
+        obstacles: None,
     };
     let (mut dir, mut case) = (None, None);
+    let (mut ways, mut draws) = (None, 1);
+    let (mut gaps, mut rd) = (String::new(), String::new());
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--templates" {
@@ -980,10 +988,22 @@ fn args() -> Option<Args> {
                 out.dump = Some(value);
             }
             "--integer-moves" => out.integer_moves = Some(value.parse().ok()?),
+            "--obstacles" => ways = Some(value),
+            "--gaps" => gaps = value,
+            "--rd" => rd = value,
+            "--draws" => draws = value.parse().ok()?,
             "--svg" => dir = Some(value),
             "--case" => case = Some(value.parse().ok()?),
             _ => return None,
         }
+    }
+    if let Some(ways) = ways {
+        out.plan.judge?;
+        let ask = obstacles::Ask::parse(&ways, draws, &gaps, &rd)?;
+        out.obstacles = Some(obstacles::Ask {
+            pictures: out.pictures.clone(),
+            ..ask
+        });
     }
     out.svg = match (dir, case) {
         (Some(dir), Some(case)) => Some((dir, case)),
@@ -1109,6 +1129,10 @@ fn main() -> ExitCode {
         if known > 0 {
             eprintln!("{known} of the cases are in the reference of the look: take other seeds");
         }
+    }
+    if let Some(ask) = &args.obstacles {
+        obstacles::report((&core, &part), &taken, args.variants[0].1, args.plan, ask);
+        return ExitCode::SUCCESS;
     }
     let mut all: BTreeMap<usize, Tally> = BTreeMap::new();
     let mut strands: BTreeMap<usize, Vec<(f64, usize)>> = BTreeMap::new();

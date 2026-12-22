@@ -93,9 +93,11 @@ mod treasures;
 mod triangulation;
 mod tries;
 
+#[cfg(feature = "lab")]
+pub use balance::Crossing;
 pub use balance::{
     BalanceMeasure, BalanceObjective, Fairness, NEVER, Pace, Prize, Site, Start, StartMeasure,
-    Travels,
+    TravelFrame, Travels,
 };
 pub use cells::{Cell, Cells};
 pub use choose::SITE_OBJECT_WEIGHT;
@@ -117,8 +119,8 @@ pub use hooks::{
 pub use junctions::{JunctionFault, SITE_JUNCTION_JITTER};
 #[cfg(feature = "lab")]
 pub use lab::{
-    Groups, LabAims, LabHalf, LabHeld, LabInput, LabMap, LabPainted, LabPile, LabProbe, LabPromise,
-    LabStage,
+    Groups, LabAims, LabHalf, LabHeld, LabHooks, LabInput, LabMap, LabPainted, LabPile, LabProbe,
+    LabPromise, LabSearch, LabStage,
 };
 pub use layout::{
     SITE_ZONE_POSITION, SITE_ZONE_TERRAIN, SITE_ZONE_TERRAIN_TOWN, SITE_ZONE_TOWN_TYPE,
@@ -141,7 +143,7 @@ pub use objects::{
 };
 pub use obstacles::SITE_OBSTACLE_WEIGHT;
 #[cfg(feature = "lab")]
-pub use obstacles::{ObstaclePlan, PlanMark};
+pub use obstacles::{ObstacleFill, ObstaclePlan, PlanMark};
 pub use painter::{
     PaintFault, SITE_PICTURE, SITE_PICTURE_FLAG, SITE_PICTURE_SHAPE, SITE_ROCK_PICTURE,
     SITE_ROCK_PICTURE_SHAPE,

@@ -13,7 +13,7 @@ mod evened;
 mod made;
 mod piles;
 
-pub use aims::{LabAims, LabStage};
+pub use aims::{LabAims, LabHooks, LabSearch, LabStage};
 pub use evened::LabPromise;
 pub use made::{LabHeld, LabMap, LabPainted};
 pub use piles::{Groups, LabPile};

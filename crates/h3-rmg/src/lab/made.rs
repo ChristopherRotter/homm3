@@ -17,7 +17,7 @@ use h3_kernel::rng::CrtRand;
 
 use crate::cells::Cells;
 use crate::choose::ChooseInput;
-use crate::generate::{Frame, GenerateError, GeneratedMap, NoTrace, Stream};
+use crate::generate::{Frame, GenerateError, GeneratedMap, NoTrace, StepState, Stream};
 use crate::generators::{GeneratorInput, ObjectGenerators};
 use crate::guards::guard_value;
 use crate::hooks::quest_artifacts;
@@ -25,7 +25,7 @@ use crate::junctions::{JunctionInput, junctions};
 use crate::layout::ZoneGenerator;
 use crate::mines::{MineInput, Mined, mines};
 use crate::objects::Objects;
-use crate::obstacles::{ObstacleInput, obstacles};
+use crate::obstacles::{ObstacleFill, ObstacleInput, ObstaclePlan, obstacles};
 use crate::part::GUARD_STRENGTHS;
 use crate::partition::Partition;
 use crate::plan::{Connected, PlanInput, plan, rejoin};
@@ -149,6 +149,18 @@ pub struct LabMap<'a> {
     pub(super) map: GeneratedMap,
 }
 
+impl<'a> LabMap<'a> {
+    /// What step 13 reads of the part.
+    fn obstacle_input(&self) -> ObstacleInput<'a> {
+        let part = self.frame.part;
+        ObstacleInput {
+            templates: part.object_templates(),
+            rows: part.obstacles(),
+            cosmetic: self.frame.quirks.is_enabled(RMG_COSMETIC),
+        }
+    }
+}
+
 impl LabMap<'_> {
     /// The last step made.
     pub const fn step(&self) -> u8 {
@@ -184,7 +196,6 @@ impl LabMap<'_> {
     /// The next step.
     fn next(&mut self, stream: &mut Stream<'_, NoTrace>) -> Result<(), GenerateError> {
         let Frame {
-            part,
             tables,
             quirks,
             run,
@@ -193,6 +204,7 @@ impl LabMap<'_> {
             pictures,
             ..
         } = *self.frame;
+        let input = self.obstacle_input();
         let m = &mut self.map;
         let cosmetic = quirks.is_enabled(RMG_COSMETIC);
         match self.step + 1 {
@@ -297,16 +309,7 @@ impl LabMap<'_> {
             }
             11 => {}
             12 => shores(&mut m.cells),
-            13 => obstacles(
-                stream,
-                &ObstacleInput {
-                    templates: part.object_templates(),
-                    rows: part.obstacles(),
-                    cosmetic,
-                },
-                &mut m.cells,
-                &mut m.objects,
-            )?,
+            13 => obstacles(stream, &input, &mut m.cells, &mut m.objects)?,
             14 => roads(
                 stream,
                 &RoadInput {
@@ -333,6 +336,41 @@ impl LabMap<'_> {
             }
         }
         Ok(())
+    }
+
+    /// What the map holds, as a trace gets it at a step's end.
+    pub fn state(&self) -> StepState<'_> {
+        let m = &self.map;
+        let connected = (self.step >= 6).then_some(&m.connected);
+        StepState::new(
+            &m.template,
+            &m.cells,
+            &m.zones,
+            m.objects.placed(),
+            connected,
+        )
+    }
+
+    /// The obstacles' plan at step 10's end ([`crate::Trace::plan_obstacles`]).
+    pub fn obstacle_plan(&mut self) -> ObstaclePlan<'_> {
+        ObstaclePlan::new(&mut self.map.cells, self.map.objects.placed())
+    }
+
+    /// The obstacles as step 13 or 14 left them, for `then` to change
+    /// ([`crate::Trace::refine_obstacles`]).
+    pub(super) fn obstacle_fill(&mut self, then: &mut dyn FnMut(&mut ObstacleFill<'_>)) {
+        let input = self.obstacle_input();
+        let mut fill = ObstacleFill::new(&input, &mut self.map.cells, &mut self.map.objects);
+        then(&mut fill);
+        fill.finish();
+    }
+
+    /// The guards' counts as `other` has them, a map of the same objects.
+    pub(super) fn count_as(&mut self, other: &Self) {
+        let (m, o) = (&mut self.map, &other.map);
+        m.connected.monsters.clone_from(&o.connected.monsters);
+        m.mined.monsters.clone_from(&o.mined.monsters);
+        m.treasured.monsters.clone_from(&o.treasured.monsters);
     }
 
     /// Every guard monster's count drawn again from `seed` as the original draws it, its creature,

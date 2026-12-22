@@ -336,6 +336,17 @@ fn lanes<T: Trace>(stream: &mut Stream<'_, T>, cells: &mut Cells) {
     }
 }
 
+/// Step 6's lanes drawn again from `seed` over the map as it stands (feature `lab`: E30's phase 2):
+/// every cell that holds an object is kept free, the rest is lanes and walls.
+#[cfg(feature = "lab")]
+pub(crate) fn lanes_again(cells: &Cells, seed: u32) -> Cells {
+    let mut cells = cells.clone();
+    let mut trace = crate::generate::NoTrace;
+    let mut stream = Stream::from(h3_kernel::rng::CrtRand::new(seed), &mut trace);
+    lanes(&mut stream, &mut cells);
+    cells
+}
+
 /// Each template zone's list (+0xC4), by its index: per connection touching it, in order (the
 /// template's rows, step 2's appended), its far end's id and its wide flag (a connection of a
 /// zone to itself twice).

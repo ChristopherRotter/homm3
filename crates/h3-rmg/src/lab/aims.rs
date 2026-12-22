@@ -13,8 +13,10 @@
 //! Integers only, every tie broken by an index: what a port would do.
 
 use alloc::collections::BTreeSet;
+use alloc::rc::Rc;
 use alloc::vec;
 use alloc::vec::Vec;
+use core::ops::Range;
 
 use h3_content::{RMG_PILE_GUARD_SHIFT, RMG_PILE_UNGUARDED, RMG_PILE_WAY_IN_OTHER_ZONE};
 use h3_kernel::rng::CrtRand;
@@ -31,6 +33,7 @@ use crate::layout::trunc_sqrt;
 use crate::mines::{MineInput, Mined, Mining};
 use crate::objective::{WORST, error};
 use crate::objects::{NEIGHBOURS, Objects};
+use crate::obstacles::{ObstacleFill, PlanMark};
 use crate::painter::WATER;
 use crate::pile::{Pile, from_above};
 use crate::treasures::{
@@ -65,6 +68,209 @@ pub enum LabStage {
     Counts(u32),
     /// Two treasures exchanged.
     Swap,
+    /// The caller's moves on the obstacles, in one go ([`LabHooks::moves`]).
+    Moves,
+}
+
+/// What a search asks of its caller.
+pub trait LabHooks {
+    /// What the finished map `map` costs.
+    fn cost(&mut self, map: &GeneratedMap) -> u64;
+    /// What its look costs with it.
+    fn look(&mut self, map: &GeneratedMap) -> u64;
+    /// The marks to set before step 11 in place of what `plan`, the map at step 10's end, has, read
+    /// off `map`, finished as the original would have it; empty: it stays.
+    fn mend(&mut self, _plan: &mut LabMap<'_>, _map: &GeneratedMap) -> Vec<(usize, PlanMark)> {
+        Vec::new()
+    }
+    /// `moves` moves on the obstacles `fill` after the roads of the finished map `map`, whose plan
+    /// was `plan` with the marks `mended` set.
+    fn moves(
+        &mut self,
+        _plan: (&mut LabMap<'_>, &[(usize, PlanMark)]),
+        _map: &GeneratedMap,
+        _fill: &mut ObstacleFill<'_>,
+        _moves: u32,
+    ) {
+    }
+}
+
+/// A search on a layout under way: the best map so far and what its next stage starts from.
+#[derive(Clone)]
+#[allow(missing_debug_implementations)] // As [`LabMap`].
+pub struct LabSearch<'a> {
+    best: LabMap<'a>,
+    /// The best map after each step a stage may start from.
+    at: Vec<(u8, Rc<LabMap<'a>>)>,
+    /// The marks [`LabHooks::mend`] set in it.
+    mended: Vec<(usize, PlanMark)>,
+    least: u64,
+    looks: u64,
+}
+
+/// A map made whole with its snapshots and the marks set in its plan.
+type Whole<'a> = (Vec<(u8, Rc<LabMap<'a>>)>, Vec<(usize, PlanMark)>);
+
+impl<'a> LabSearch<'a> {
+    /// `map` finished, `keep` the steps some stage starts from: 10 and 14 for [`LabStage::Moves`].
+    ///
+    /// # Errors
+    ///
+    /// A step's own.
+    pub fn new(
+        mut map: LabMap<'a>,
+        keep: &BTreeSet<u8>,
+        how: (&LabAims, &Fairness),
+        hooks: &mut dyn LabHooks,
+    ) -> Result<Self, GenerateError> {
+        let first = keep.contains(&map.step).then(|| Rc::new(map.clone()));
+        let first = first.map(|m| (m.step, m));
+        let (kept, mended) = Self::make(&mut map, keep, how, hooks)?;
+        let looks = hooks.look(&map.map);
+        Ok(Self {
+            least: hooks.cost(&map.map) + looks,
+            looks,
+            best: map,
+            at: first.into_iter().chain(kept).collect(),
+            mended,
+        })
+    }
+
+    /// The best map so far.
+    pub const fn best(&self) -> &LabMap<'a> {
+        &self.best
+    }
+
+    /// `one` finished: what it was after each step of `keep` still to come. Where the caller mends
+    /// the plan, the steps from 11 on are made again with it, from the same draws.
+    fn make(
+        one: &mut LabMap<'a>,
+        keep: &BTreeSet<u8>,
+        (aims, fairness): (&LabAims, &Fairness),
+        hooks: &mut dyn LabHooks,
+    ) -> Result<Whole<'a>, GenerateError> {
+        let (mut kept, from) = (Vec::new(), one.step);
+        for &step in keep.iter().filter(|&&s| s > from) {
+            one.on(aims, fairness, step)?;
+            kept.push((step, Rc::new(one.clone())));
+        }
+        one.on(aims, fairness, 15)?;
+        let Some(ten) = kept.iter().find(|k| k.0 == 10) else {
+            return Ok((kept, Vec::new()));
+        };
+        let mut plan = LabMap::clone(&ten.1);
+        let mended = hooks.mend(&mut plan, &one.map);
+        if mended.is_empty() {
+            return Ok((kept, mended));
+        }
+        kept.retain(|k| k.0 < 10);
+        let mut again = plan;
+        let mut marks = again.obstacle_plan();
+        mended.iter().for_each(|&(i, mark)| marks.set(i, mark));
+        kept.push((10, Rc::new(again.clone())));
+        for &step in keep.iter().filter(|&&s| s > 10) {
+            again.to(step)?;
+            kept.push((step, Rc::new(again.clone())));
+        }
+        again.to(15)?;
+        *one = again;
+        Ok((kept, mended))
+    }
+
+    fn at(&self, step: u8) -> Option<Rc<LabMap<'a>>> {
+        let at = self.at.iter().find(|a| a.0 == step)?;
+        Some(Rc::clone(&at.1))
+    }
+
+    /// The tries `tries` of the stage `k`, each from the best map so far: everything after a step
+    /// made again from other draws ([`LabStage::After`]), or the finished map changed a little; what
+    /// costs least is kept: its cost and, where more than the guards' counts changed, its look's.
+    /// A stage may be run in parts. Of [`LabStage::Moves`] the tries are the moves of one run.
+    pub fn stage(
+        &mut self,
+        (k, stage): (usize, LabStage),
+        tries: Range<u32>,
+        keep: &BTreeSet<u8>,
+        how: (&LabAims, &Fairness),
+        seed: u32,
+        hooks: &mut dyn LabHooks,
+    ) {
+        if stage == LabStage::Moves {
+            self.moved(tries.end, hooks);
+            return;
+        }
+        for t in tries {
+            let seed = mixed(seed, k, t);
+            let (mut one, mut kept) = match stage {
+                LabStage::After(step) => match self.at(step) {
+                    Some(map) => (LabMap::clone(&map), None),
+                    None => continue,
+                },
+                _ => (self.best.clone(), None),
+            };
+            match stage {
+                LabStage::After(_) => {
+                    one.reseed(seed);
+                    match Self::make(&mut one, keep, how, hooks) {
+                        Ok(whole) => kept = Some(whole),
+                        Err(_) => continue,
+                    }
+                }
+                LabStage::Counts(part) => one.redraw_some_guards(seed, part),
+                LabStage::Swap | LabStage::Moves => {
+                    if !one.swap_one(seed) {
+                        continue;
+                    }
+                }
+            }
+            let look = match stage {
+                LabStage::Counts(_) => self.looks,
+                _ => hooks.look(&one.map),
+            };
+            if self.take(one, look, hooks)
+                && let Some((kept, mended)) = kept
+            {
+                for (step, map) in kept {
+                    self.at.retain(|a| a.0 != step);
+                    self.at.push((step, map));
+                }
+                self.mended = mended;
+            }
+        }
+    }
+
+    /// The caller's moves on the obstacles once the roads lie, the rivers after them; the guards'
+    /// counts are the best map's.
+    fn moved(&mut self, moves: u32, hooks: &mut dyn LabHooks) {
+        let (Some(ten), Some(roads)) = (self.at(10), self.at(14)) else {
+            return;
+        };
+        let mut plan = LabMap::clone(&ten);
+        let mut one = LabMap::clone(&roads);
+        one.count_as(&self.best);
+        let (best, mended) = (&self.best.map, &self.mended);
+        one.obstacle_fill(&mut |fill| {
+            hooks.moves((&mut plan, mended), best, fill, moves);
+        });
+        let roads = Rc::new(one.clone());
+        if one.to(15).is_ok() {
+            let look = hooks.look(&one.map);
+            if self.take(one, look, hooks) {
+                self.at.retain(|a| a.0 != 14);
+                self.at.push((14, roads));
+            }
+        }
+    }
+
+    /// `one` the best map if it costs less.
+    fn take(&mut self, one: LabMap<'a>, look: u64, hooks: &mut dyn LabHooks) -> bool {
+        let now = hooks.cost(&one.map) + look;
+        let less = now < self.least;
+        if less {
+            (self.least, self.looks, self.best) = (now, look, one);
+        }
+        less
+    }
 }
 
 /// The seed of draw `t` of zone `g` (splitmix64's mixing).
@@ -188,94 +394,6 @@ impl LabMap<'_> {
             }
         }
         self.to(last)
-    }
-
-    /// The map from here to step 15's end, then `stages` of tries, each from the best map so far:
-    /// everything after a step made again from other draws ([`LabStage::After`]), or the finished
-    /// map changed a little; what costs least is kept: `cost` and, where more than the guards'
-    /// counts changed, `look`.
-    ///
-    /// # Errors
-    ///
-    /// A step's own, where the first map cannot be made.
-    pub fn searched(
-        &mut self,
-        stages: &[(LabStage, u32)],
-        aims: &LabAims,
-        fairness: &Fairness,
-        seed: u32,
-        cost: &mut dyn FnMut(&GeneratedMap) -> u64,
-        look: &mut dyn FnMut(&GeneratedMap) -> u64,
-    ) -> Result<(), GenerateError> {
-        // The best map after each step some stage starts from.
-        let mut at: Vec<(u8, Self)> = Vec::new();
-        let steps = |from: u8| {
-            let steps = stages.iter().filter_map(|s| match s.0 {
-                LabStage::After(step) if step > from => Some(step),
-                _ => None,
-            });
-            steps.collect::<BTreeSet<u8>>()
-        };
-        let make = |one: &mut Self| -> Result<Vec<(u8, Self)>, GenerateError> {
-            let mut kept = Vec::new();
-            for step in steps(one.step) {
-                one.on(aims, fairness, step)?;
-                kept.push((step, one.clone()));
-            }
-            one.on(aims, fairness, 15)?;
-            Ok(kept)
-        };
-        if steps(0).contains(&self.step) {
-            at.push((self.step, self.clone()));
-        }
-        at.extend(make(self)?);
-        let mut looks = look(&self.map);
-        let mut least = cost(&self.map) + looks;
-        for (k, &(stage, tries)) in stages.iter().enumerate() {
-            for t in 0..tries {
-                let seed = mixed(seed, k, t);
-                let mut one = match stage {
-                    LabStage::After(step) => match at.iter().find(|a| a.0 == step) {
-                        Some((_, map)) => map.clone(),
-                        None => continue,
-                    },
-                    _ => self.clone(),
-                };
-                let kept = match stage {
-                    LabStage::After(_) => {
-                        one.reseed(seed);
-                        match make(&mut one) {
-                            Ok(kept) => kept,
-                            Err(_) => continue,
-                        }
-                    }
-                    LabStage::Counts(part) => {
-                        one.redraw_some_guards(seed, part);
-                        Vec::new()
-                    }
-                    LabStage::Swap => {
-                        if !one.swap_one(seed) {
-                            continue;
-                        }
-                        Vec::new()
-                    }
-                };
-                let look = match stage {
-                    LabStage::Counts(_) => looks,
-                    LabStage::After(_) | LabStage::Swap => look(&one.map),
-                };
-                let now = cost(&one.map) + look;
-                if now < least {
-                    (least, looks) = (now, look);
-                    *self = one;
-                    for (step, map) in kept {
-                        at.retain(|a| a.0 != step);
-                        at.push((step, map));
-                    }
-                }
-            }
-        }
-        Ok(())
     }
 
     /// Two treasures of one zone and one footprint, drawn from `seed`, exchanged, their piles'

@@ -11,24 +11,30 @@
 //! `--objects "original;own;swaps;tries=8,treasures=4,guards"`: maps made in several ways side by side, a
 //! way each between semicolons ([`h3_rmg::LabAims`]): `original` the original's own map, `own` the
 //! variant's layout with the original's objects, `search=3:8/9:8/counts:16` the staged search
-//! ([`h3_rmg::LabMap::searched`]), with `gate` or `look=5` the look in its cost, `even` the
-//! template's start zones made even first. With each what it holds of the template's
-//! promises, less `own`'s.
+//! ([`h3_rmg::LabSearch`]), a stage `moves:300` in it the moves on the obstacles ([`gaps`]), with `gate`
+//! or `look=5` the look in its cost, `tight` the passages' guards held ([`obstacles::tight`]), `even`
+//! the template's start zones made even first. With each what it holds of the template's promises,
+//! less `own`'s. A way that goes on from another one's stages starts from its map.
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::cmp::Ordering;
+use std::collections::{BTreeMap, BTreeSet};
 
 use h3_content::Ruleset;
 use h3_rmg::{
     BalanceMeasure, BalanceObjective, Fairness, GenerateError, GeneratedMap, LabAims, LabCell,
-    LabHeld, LabInput, LabMap, LabPainted, LabPartition, LabSite, LabStage, NEVER, RmgRuleset,
-    StepState, Trace, Travels, ZoneGenerator, generate,
+    LabHeld, LabHooks, LabInput, LabMap, LabPainted, LabPartition, LabSearch, LabSite, LabStage,
+    NEVER, ObstacleFill, PlanMark, RmgRuleset, StepState, Trace, TravelFrame, Travels,
+    ZoneGenerator, generate,
 };
 
 use crate::borders::Style;
 use crate::canvas::Canvas;
 use crate::cases::{Case, mix, shared_out};
+use crate::gaps;
 use crate::judge::{self, Judge, Judged};
+use crate::model::Rng;
+use crate::obstacles::{self, Ground};
 use crate::picture::{self, Picture};
 use crate::score::ORDINARY;
 use crate::{Lab, Laid, ORIGINAL_MS, PAIRS_PER_MS, Variant, name};
@@ -73,7 +79,7 @@ pub enum Way {
     EvenedSearched(Search),
 }
 
-/// A search on a layout ([`h3_rmg::LabMap::searched`]).
+/// A search on a layout ([`h3_rmg::LabSearch`]).
 #[derive(Clone, Copy)]
 pub struct Search {
     aims: LabAims,
@@ -81,10 +87,12 @@ pub struct Search {
     look: Look,
     /// Whether the balance it lowers is the mean by three paces of the armies' growth ([`PACES`]).
     robust: bool,
+    /// Whether the passages' guards are held ([`obstacles::tight`]).
+    tight: bool,
 }
 
 /// How the look counts in a search's cost.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub enum Look {
     /// Not at all.
     Free,
@@ -122,6 +130,7 @@ fn stages(of: &str) -> Option<[Option<(LabStage, u32)>; 6]> {
             "few" => LabStage::Counts(24),
             "one" => LabStage::Counts(100),
             "swaps" => LabStage::Swap,
+            "moves" => LabStage::Moves,
             step => LabStage::After(step.parse().ok()?),
         };
         *stage = Some((what, tries.parse().ok()?));
@@ -136,7 +145,7 @@ impl Way {
         }
         let (mut aims, mut salt) = (LabAims::default(), 0);
         let (mut search, mut look, mut robust) = (None, Look::Free, false);
-        let mut even = false;
+        let (mut even, mut tight) = (false, false);
         for part in name.split(',') {
             let (what, n) = part.split_once('=').unwrap_or((part, "1"));
             match what {
@@ -153,6 +162,7 @@ impl Way {
                 "own" | "gate" | "look" => {}
                 "robust" => robust = true,
                 "even" => even = true,
+                "tight" => tight = true,
                 "tries" => aims.tries = n,
                 "mines" => aims.mines = n,
                 "treasures" => aims.treasures = n,
@@ -168,6 +178,7 @@ impl Way {
             stages,
             look,
             robust,
+            tight,
         });
         Some(match (search, even) {
             (Some(search), false) => Self::Searched(search),
@@ -409,12 +420,153 @@ fn density(held: &LabHeld) -> f64 {
     value as f64 / f64::from(land.max(1)) * 100.0
 }
 
-fn make(
-    map: &LabPainted<'_>,
+/// What a search asks the lab: the balance, the look, the moves on the obstacles.
+struct Asked<'a> {
+    case: &'a Case,
+    judge: Option<&'a Judge>,
+    search: Search,
+}
+
+impl LabHooks for Asked<'_> {
+    fn cost(&mut self, map: &GeneratedMap) -> u64 {
+        let total = if self.search.robust {
+            by_armies(map, &PACES)
+        } else {
+            Balance::of(map).total
+        };
+        (total * POINT) as u64
+    }
+
+    fn look(&mut self, map: &GeneratedMap) -> u64 {
+        let look = || self.judge.map_or(0.0, |j| j.judge(self.case, map).look);
+        self.search.look.cost(look)
+    }
+
+    fn mend(&mut self, plan: &mut LabMap<'_>, map: &GeneratedMap) -> Vec<(usize, PlanMark)> {
+        if !self.search.tight {
+            return Vec::new();
+        }
+        let ground = Ground::new(&plan.state());
+        let first = plan.map().objects.placed().len();
+        let marks = ground.marks(&plan.obstacle_plan(), &[], first);
+        let [closed, freed] = obstacles::tight(map, &marks);
+        let closed = closed.into_iter().map(|i| (i, PlanMark::Obstacle));
+        closed
+            .chain(freed.into_iter().map(|i| (i, PlanMark::Kept)))
+            .collect()
+    }
+
+    fn moves(
+        &mut self,
+        (plan, mended): (&mut LabMap<'_>, &[(usize, PlanMark)]),
+        map: &GeneratedMap,
+        fill: &mut ObstacleFill<'_>,
+        moves: u32,
+    ) {
+        let ground = Ground::new(&plan.state());
+        let first = plan.map().objects.placed().len();
+        let closed = mended.iter().filter(|m| m.1 == PlanMark::Obstacle);
+        let closed: Vec<usize> = closed.map(|m| m.0).collect();
+        let marks = ground.marks(&plan.obstacle_plan(), &closed, first);
+        let fairness = Fairness::default();
+        let passages = TravelFrame::new(map, &gaps::guarded_pace()).passages(map);
+        let search = gaps::Search {
+            frame: &TravelFrame::new(map, &fairness.pace),
+            passages: &passages,
+            marks: &marks,
+            fairness: &fairness,
+            options: gaps::Options {
+                moves: f64::from(moves),
+                ..gaps::Options::default()
+            },
+        };
+        // The draws of `--obstacles plain+search`.
+        search.run(fill, &mut Rng(mix(u64::from(self.case.seed) << 8)));
+    }
+}
+
+/// The searches a case's ways have run so far, for those that go on from them.
+type Before<'a> = Vec<(Search, LabSearch<'a>)>;
+
+impl Search {
+    fn stages(&self) -> Vec<(LabStage, u32)> {
+        self.stages.into_iter().flatten().collect()
+    }
+
+    /// How many stages of `self`'s are done with `done`'s map, and how many tries of the next; none
+    /// where `done` is no start of it.
+    fn after(&self, done: &Self) -> Option<(usize, u32)> {
+        let how = |s: &Self| (s.aims, s.robust, s.tight);
+        let (all, done_stages) = (self.stages(), done.stages());
+        let (&(what, tries), first) = done_stages.split_last()?;
+        let at = first.len();
+        let &(next, asked) = all.get(at)?;
+        let steps = |s: &(LabStage, u32)| matches!(s.0, LabStage::After(step) if step != 3);
+        // Only a search from the same steps keeps their maps.
+        let kept = !all.iter().chain(&done_stages).any(steps);
+        let same = how(self) == how(done) && self.look == done.look && all[..at] == *first && kept;
+        match (same && what == next, asked.cmp(&tries)) {
+            (true, Ordering::Equal) => Some((at + 1, 0)),
+            (true, Ordering::Greater) if what != LabStage::Moves => Some((at, tries)),
+            _ => None,
+        }
+    }
+}
+
+/// `map` searched on as `search` says, from the furthest of `before` that leads there.
+fn searched<'a>(
+    map: LabMap<'a>,
+    case: &Case,
+    search: &Search,
+    judge: Option<&Judge>,
+    before: Option<&mut Before<'a>>,
+) -> Result<LabMap<'a>, GenerateError> {
+    let fairness = Fairness::default();
+    let from = seed(case, 3, 999);
+    let mut asked = Asked {
+        case,
+        judge,
+        search: *search,
+    };
+    // The steps any way may start from, so that every way's search goes on from every other's.
+    let keep = BTreeSet::from([3, 10, 14]);
+    let keep = &(keep.into_iter())
+        .chain(search.stages().iter().filter_map(|s| match s.0 {
+            LabStage::After(step) => Some(step),
+            _ => None,
+        }))
+        .collect();
+    let how = (&search.aims, &fairness);
+    let start = before.as_ref().and_then(|b| {
+        let ways = b
+            .iter()
+            .filter_map(|(s, map)| Some((search.after(s)?, map)));
+        ways.max_by_key(|w| w.0).map(|(at, map)| (at, map.clone()))
+    });
+    let ((mut at, mut done), mut best) = match start {
+        Some(start) => start,
+        None => ((0, 0), LabSearch::new(map, keep, how, &mut asked)?),
+    };
+    for (k, &(stage, tries)) in search.stages().iter().enumerate().skip(at) {
+        if k > at {
+            (at, done) = (k, 0);
+        }
+        best.stage((k, stage), done..tries, keep, how, from, &mut asked);
+    }
+    let out = best.best().clone();
+    if let Some(before) = before {
+        before.push((*search, best));
+    }
+    Ok(out)
+}
+
+fn make<'a>(
+    map: &LabPainted<'a>,
     case: &Case,
     way: Way,
     judge: Option<&Judge>,
     pictures: bool,
+    before: Option<&mut Before<'a>>,
 ) -> Result<(Made, Vec<Picture>), String> {
     let mut made = map.map();
     let fairness = Fairness::default();
@@ -434,21 +586,9 @@ fn make(
             made.aimed(&aims, &fairness, from)
         }
         Way::Searched(search) | Way::EvenedSearched(search) => {
-            let stages: Vec<_> = search.stages.into_iter().flatten().collect();
-            let mut balance = |map: &GeneratedMap| {
-                let total = if search.robust {
-                    by_armies(map, &PACES)
-                } else {
-                    Balance::of(map).total
-                };
-                (total * POINT) as u64
-            };
-            let mut look = |map: &GeneratedMap| {
-                let look = || judge.map_or(0.0, |j| j.judge(case, map).look);
-                search.look.cost(look)
-            };
-            let costs = (&mut balance, &mut look);
-            made.searched(&stages, &search.aims, &fairness, from, costs.0, costs.1)
+            let before = before.filter(|_| matches!(way, Way::Searched(_)));
+            let found = searched(made.clone(), case, &search, judge, before);
+            found.map(|found| made = found)
         }
     }
     .map_err(|e| e.to_string())?;
@@ -741,9 +881,11 @@ fn ways(
         let made = |ours: bool| {
             let variant = if ours { how } else { original };
             painted(core, part, case, variant, plan, |map| {
+                let mut before = Before::new();
                 let one = |w: &(String, Way)| {
                     let mine = !matches!(w.1, Way::Original) == ours;
-                    mine.then(|| make(map, case, w.1, plan.judge, pictures.is_some()))
+                    let before = Some(&mut before);
+                    mine.then(|| make(map, case, w.1, plan.judge, pictures.is_some(), before))
                 };
                 ways.iter().map(one).collect::<Vec<_>>()
             })

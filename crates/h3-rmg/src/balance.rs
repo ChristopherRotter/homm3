@@ -10,10 +10,11 @@
 
 use alloc::vec::Vec;
 
-use crate::cells::FREE;
+use crate::cells::{Cells, FREE};
 use crate::generate::GeneratedMap;
 use crate::generators::{Content, Reward};
 use crate::objective::{WORST, error, share};
+use crate::objects::Objects;
 use crate::part::GeneratorKind;
 use crate::settings::COLOURS;
 
@@ -224,37 +225,65 @@ pub(crate) fn worth(map: &GeneratedMap, content: &Content, generator: usize, sub
     }
 }
 
-impl Travels {
-    /// Floods `map` from every start at `pace`.
-    // rule: RMG-AIM-020
+/// What a map's obstacles do not change of its travels: its starts, its guards and its sites.
+#[derive(Debug, Clone)]
+pub struct TravelFrame {
+    players: usize,
+    starts: Vec<Start>,
+    guards: Vec<(usize, u32)>,
+    /// Each site's object and prize and, a town's, its owner's colour.
+    sites: Vec<(usize, Prize, Option<usize>)>,
+}
+
+impl TravelFrame {
+    /// `map`'s, its starts at home as `pace` has it.
     pub fn new(map: &GeneratedMap, pace: &Pace) -> Self {
-        Self::on(map, pace, FREE, &guards(map))
-    }
-
-    /// Floods a map whose obstacles are planned, not yet built (feature `lab`): what the plan keeps
-    /// free is walked, nothing else.
-    #[cfg(feature = "lab")]
-    pub fn planned(map: &GeneratedMap, pace: &Pace) -> Self {
-        Self::on(map, pace, FREE | crate::cells::KEPT, &guards(map))
-    }
-
-    /// Floods `map` as if nobody guarded a mine or a treasure (feature `lab`).
-    #[cfg(feature = "lab")]
-    pub fn unguarded(map: &GeneratedMap, pace: &Pace) -> Self {
-        let mut guards = guards(map);
-        guards.retain(|g| map.connected.monsters.iter().any(|m| m.object == g.0));
-        Self::on(map, pace, FREE, &guards)
-    }
-
-    /// Floods `map` over the cells that have all of `open`, past the monsters `guards`, each its
-    /// object and its strength.
-    fn on(map: &GeneratedMap, pace: &Pace, open: u32, guards: &[(usize, u32)]) -> Self {
         let objects = &map.objects;
-        let land = Land::new(&map.cells, objects, guards, pace, open);
-        let starts = starts(map, pace);
-        let times: Vec<Vec<u32>> = starts.iter().map(|s| land.flood(s.cell, s.home)).collect();
         let class = |object: usize| objects.placed().get(object).map_or(0, |o| o.subclass);
-        let site = |(object, prize, owner): (usize, Prize, Option<usize>)| {
+        let mines = map.mined.mines.iter();
+        let mines = mines.map(|&m| (m, Prize::Mine(class(m)), None));
+        let treasures = map.treasured.treasures.iter().map(|t| {
+            let value = worth(map, &t.content, t.generator, class(t.object));
+            (t.object, Prize::Treasure(value), None)
+        });
+        let towns = map.placed.towns.iter();
+        let towns = towns.map(|t| (t.object, Prize::Town, usize::try_from(t.owner).ok()));
+        Self {
+            players: usize::from(map.settings.players) + usize::from(map.settings.computers),
+            starts: starts(map, pace),
+            guards: guards(map),
+            sites: mines.chain(treasures).chain(towns).collect(),
+        }
+    }
+
+    /// The same with the guards of `map`'s passages between zones alone (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub fn passages(mut self, map: &GeneratedMap) -> Self {
+        let passage = |o: usize| map.connected.monsters.iter().any(|m| m.object == o);
+        self.guards.retain(|&(o, _)| passage(o));
+        self
+    }
+
+    /// Per cell the time its guards are beaten at `pace`, 0 unguarded (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub fn opens(&self, cells: &Cells, objects: &Objects, pace: &Pace) -> Vec<u32> {
+        Land::new(cells, objects, &self.guards, pace, FREE).opens()
+    }
+
+    /// Floods the map of `cells` and `objects` from every start at `pace`.
+    // rule: RMG-AIM-020
+    pub fn flood(&self, cells: &Cells, objects: &Objects, pace: &Pace) -> Travels {
+        self.travels(
+            &Land::new(cells, objects, &self.guards, pace, FREE),
+            objects,
+        )
+    }
+
+    /// The floods over `land`.
+    fn travels(&self, land: &Land<'_>, objects: &Objects) -> Travels {
+        let starts = &self.starts;
+        let times: Vec<Vec<u32>> = starts.iter().map(|s| land.flood(s.cell, s.home)).collect();
+        let site = |&(object, prize, owner): &(usize, Prize, Option<usize>)| {
             let cell = land.entrance(objects, object)?;
             let time = |(s, times): (&Start, &Vec<u32>)| {
                 if owner == Some(s.colour) {
@@ -270,22 +299,107 @@ impl Travels {
                 times: starts.iter().zip(&times).map(time).collect(),
             })
         };
-        let mines = map.mined.mines.iter();
-        let mines = mines.map(|&m| (m, Prize::Mine(class(m)), None));
-        let treasures = map.treasured.treasures.iter().map(|t| {
-            let value = worth(map, &t.content, t.generator, class(t.object));
-            (t.object, Prize::Treasure(value), None)
-        });
-        let towns = map.placed.towns.iter();
-        let towns = towns.map(|t| (t.object, Prize::Town, usize::try_from(t.owner).ok()));
-        let sites = mines.chain(treasures).chain(towns);
-        let sites = sites.filter_map(site).collect();
-        Self {
-            players: usize::from(map.settings.players) + usize::from(map.settings.computers),
-            starts,
+        Travels {
+            players: self.players,
+            starts: starts.clone(),
+            sites: self.sites.iter().filter_map(site).collect(),
             times,
-            sites,
         }
+    }
+}
+
+/// A map whose obstacles change while its travels are watched (feature `lab`): a flood is needed only
+/// where a change stirs one ([`Crossing::stirs`]).
+#[cfg(feature = "lab")]
+#[derive(Debug)]
+pub struct Crossing<'a> {
+    frame: &'a TravelFrame,
+    objects: &'a Objects,
+    land: Land<'a>,
+}
+
+#[cfg(feature = "lab")]
+impl<'a> Crossing<'a> {
+    /// The map of `cells` and `objects` as it is; what changes later is told ([`Crossing::close`]).
+    pub fn new(
+        frame: &'a TravelFrame,
+        cells: &'a Cells,
+        objects: &'a Objects,
+        pace: &'a Pace,
+    ) -> Self {
+        let land = Land::new(cells, objects, &frame.guards, pace, FREE);
+        Self {
+            frame,
+            objects,
+            land,
+        }
+    }
+
+    /// The cell of index `i` closed by an obstacle, or opened.
+    pub fn close(&mut self, i: usize, closed: bool) {
+        self.land.close(i, closed);
+    }
+
+    /// Whether the cells `changed` since `travels` may change more of them than their own times.
+    pub fn stirs(&self, travels: &Travels, changed: &[usize]) -> bool {
+        let floods = self.frame.starts.iter().zip(&travels.times);
+        floods
+            .into_iter()
+            .any(|(s, t)| self.land.stirs(t, s.home, changed))
+    }
+
+    /// `travels` brought up to date with the cells `changed` since, and whether the times that change
+    /// were enough or the whole map was flooded.
+    pub fn update(&self, travels: &Travels, changed: &[usize]) -> (Travels, bool) {
+        let mut new = travels.clone();
+        let mut dirty = alloc::vec![false; travels.times.first().map_or(0, Vec::len)];
+        for (start, times) in self.frame.starts.iter().zip(&mut new.times) {
+            match self.land.update(times, start.home, changed) {
+                Some(touched) => {
+                    let round = touched.iter().flat_map(|&i| self.land.round(i));
+                    round.for_each(|i| dirty[i] = true);
+                }
+                None => return (self.flood(), false),
+            }
+        }
+        for site in new.sites.iter_mut().filter(|s| dirty[s.cell]) {
+            let starts = self.frame.starts.iter().zip(&new.times);
+            for (time, (start, times)) in site.times.iter_mut().zip(starts) {
+                // A town is its owner's from the first day.
+                if *time != 0 {
+                    *time = self.land.visited(times, site.cell, start.home);
+                }
+            }
+        }
+        (new, true)
+    }
+
+    /// The travels as the map is now.
+    pub fn flood(&self) -> Travels {
+        self.frame.travels(&self.land, self.objects)
+    }
+}
+
+impl Travels {
+    /// Floods `map` from every start at `pace`.
+    pub fn new(map: &GeneratedMap, pace: &Pace) -> Self {
+        TravelFrame::new(map, pace).flood(&map.cells, &map.objects, pace)
+    }
+
+    /// Floods a map whose obstacles are planned, not yet built (feature `lab`): what the plan keeps
+    /// free is walked, nothing else.
+    #[cfg(feature = "lab")]
+    pub fn planned(map: &GeneratedMap, pace: &Pace) -> Self {
+        let (frame, open) = (TravelFrame::new(map, pace), FREE | crate::cells::KEPT);
+        let land = Land::new(&map.cells, &map.objects, &frame.guards, pace, open);
+        frame.travels(&land, &map.objects)
+    }
+
+    /// Floods `map` as if nobody guarded a mine or a treasure (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub fn unguarded(map: &GeneratedMap, pace: &Pace) -> Self {
+        let frame = TravelFrame::new(map, pace).passages(map);
+        frame.flood(&map.cells, &map.objects, pace)
     }
 
     /// The time the first of `start`'s enemies stands at its town; [`NEVER`] when none can.
