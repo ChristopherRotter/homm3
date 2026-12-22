@@ -149,9 +149,11 @@ impl Case {
 }
 
 /// Water's terrain, as the cells hold it.
+#[allow(dead_code)] // Not `balance`'s.
 pub const WATER_LAND: u32 = 8;
 
 /// Level 0's share of water.
+#[allow(dead_code)] // Not `balance`'s.
 pub fn water(state: &StepState<'_>) -> f64 {
     let (w, h, _) = state.cells.size();
     let level = &state.cells.cells()[..(w * h) as usize];

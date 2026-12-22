@@ -169,6 +169,11 @@ pub trait Trace {
     /// islands their land in step 3 before it is painted ([`crate::LabPartition::step`]).
     #[cfg(feature = "lab")]
     fn redraw(&mut self, _input: crate::LabPartition<'_>, _cells: &mut [crate::LabCell]) {}
+    /// The lab's own obstacle plan (feature `lab`, off in play; E30's phase 2): which cells step 13
+    /// grows obstacles from (step 11 makes the underground's rock) and which stay free, as step 10
+    /// left them. Nothing checks what it leaves: the objects may be cut off.
+    #[cfg(feature = "lab")]
+    fn plan_obstacles(&mut self, _plan: &mut crate::ObstaclePlan<'_>) {}
     /// The step after whose end the run stops with [`GenerateError::Stopped`]: none in play (every
     /// step runs); a test stops where its check ends (the corpus tests' time, E14 T6c's inbox).
     /// The objective generator stops in its first try for a step before 6, and for step 6 once a
@@ -916,6 +921,10 @@ pub fn generate<T: Trace>(
                 Some(&connected),
             ),
         )?;
+        #[cfg(feature = "lab")]
+        stream
+            .lab()
+            .plan_obstacles(&mut crate::ObstaclePlan::new(&mut cells, objects.placed()));
         let cosmetic = quirks.is_enabled(RMG_COSMETIC);
         let painted = if levels > 1 {
             underground(&mut stream, &pictures, cosmetic, &zones, &mut cells)

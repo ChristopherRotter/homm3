@@ -57,6 +57,7 @@
 
 extern crate alloc;
 
+mod balance;
 mod cells;
 mod choose;
 mod generate;
@@ -94,6 +95,10 @@ mod treasures;
 mod triangulation;
 mod tries;
 
+pub use balance::{
+    BalanceMeasure, BalanceObjective, Fairness, NEVER, Pace, Prize, Site, Start, StartMeasure,
+    Travels,
+};
 pub use cells::{Cell, Cells};
 pub use choose::SITE_OBJECT_WEIGHT;
 pub use generate::{
@@ -134,6 +139,8 @@ pub use objects::{
     SITE_PROTOTYPE_CHOICE, Shape,
 };
 pub use obstacles::SITE_OBSTACLE_WEIGHT;
+#[cfg(feature = "lab")]
+pub use obstacles::{ObstaclePlan, PlanMark};
 pub use painter::{
     PaintFault, SITE_PICTURE, SITE_PICTURE_FLAG, SITE_PICTURE_SHAPE, SITE_ROCK_PICTURE,
     SITE_ROCK_PICTURE_SHAPE,

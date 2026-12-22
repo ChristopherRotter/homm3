@@ -7,7 +7,8 @@
 //!     [--seeds 1] [--players 2] [--every 1] [--from 0] \
 //!     [--variants original,input,hybrid,warm,drawn,symmetric,aimed,power,port] \
 //!     [--work 1.0] [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole] \
-//!     [--mixed] [--wet] [--only NAME;NAME] [--salt 0] [--charge] [--fast] [--rows] [--dump FILE]
+//!     [--mixed] [--wet] [--only NAME;NAME] [--salt 0] [--charge] [--fast] [--rows] [--dump FILE] \
+//!     [--judge REFERENCE,SCALE]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --integer [--every 1] [--work 1.0]
 //! ```
@@ -30,6 +31,9 @@
 //! tuning; it adds how alike the players are served ([`fair`]), by the motion of the map the variant
 //! `symmetric` keeps ([`symmetry`]). `--dump` writes the maps one by one ([`dump`]), `--rows` a line per
 //! map to the standard error as soon as it is done, so a long run that is stopped keeps what it had.
+//! `--judge` finishes the maps and judges them by phase 2's measures too, the look and the balance
+//! ([`judge`]); its two files are `look measure`'s: `--seeds 4` and `--again 1`. The reference has the
+//! cases' own first four seeds, so take the fifth: `--seeds 5 --from 4`, `--every` a multiple of 5.
 // An adapter's tool: threads and the wall-clock time, reported, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
@@ -47,6 +51,9 @@ use h3_rmg::{
 
 mod aimed;
 mod borders;
+#[path = "../look/canvas.rs"]
+#[allow(dead_code)] // The look's, for the judge, which reads no map files.
+mod canvas;
 #[path = "../cases/mod.rs"]
 mod cases;
 #[path = "../look/borders.rs"]
@@ -58,16 +65,25 @@ mod fair;
 mod fast;
 mod input;
 mod integer;
+mod judge;
 mod model;
+mod options;
 mod outline;
 mod port;
 mod power;
+#[path = "../look/record.rs"]
+#[allow(dead_code)]
+mod record;
 mod refine;
 mod repair;
+#[path = "../look/score.rs"]
+#[allow(dead_code)]
+mod score;
 mod search;
-#[allow(dead_code)] // The look's; only the outlines are of use here.
 #[path = "../look/shape.rs"]
 mod shape;
+#[path = "../look/stats.rs"]
+mod stats;
 mod svg;
 mod symmetry;
 
@@ -75,6 +91,7 @@ use borders::{Borders, Contact, Style};
 use cases::{Case, SIZES, WATER_LAND, WATERS, cases, mix, shared_out, water};
 use drawn::Drawn;
 use fair::Fair;
+use judge::{Judge, Judged};
 use model::{Cutter, Expected, Layout, Problem, Rng, Tuning, expected, meetings};
 use outline::Look;
 
@@ -418,14 +435,16 @@ struct Whole {
     towns: usize,
     mines: usize,
     objects: usize,
+    judged: Option<Judged>,
 }
 
 impl Whole {
-    fn of(map: &GeneratedMap) -> Self {
+    fn of(map: &GeneratedMap, case: &Case, judge: Option<&Judge>) -> Self {
         Self {
             towns: map.placed.towns.len(),
             mines: map.mined.mines.len(),
             objects: map.objects.placed().len(),
+            judged: judge.map(|j| j.judge(case, map)),
         }
     }
 }
@@ -440,6 +459,8 @@ struct Plan {
     borders: borders::Tuning,
     aim: aimed::Tuning,
     whole: bool,
+    /// What the whole maps are judged by.
+    judge: Option<&'static Judge>,
     /// Stop after step 2, measure there.
     fast: bool,
     /// The tries after the first pay for their steps 3 to 6 out of the work.
@@ -557,7 +578,7 @@ fn run(
     let whole = if plan.whole {
         let map = generate(core, part, &case.settings(), seed(k), &mut lab(k, None))
             .map_err(|e| e.to_string())?;
-        Some(Whole::of(&map))
+        Some(Whole::of(&map, case, plan.judge))
     } else {
         None
     };
@@ -600,7 +621,7 @@ impl Sea {
 
 /// A map's line of `--rows`, by tabs: the case, its settings, the variant, the cost, the objectives in
 /// per cent, the sea's share and target, the borders' work and strays, the whole map's towns, mines and
-/// objects, the look by level; or why it was refused.
+/// objects, the outlines' look by level, the judged map's look and balance; or why it was refused.
 fn line(
     (k, case): (usize, &Case),
     variant: &str,
@@ -629,6 +650,9 @@ fn line(
             let whole = o.whole.map(|w| [w.towns, w.mines, w.objects]);
             all.push(format!("{whole:?}"));
             all.push(format!("{:?}", o.look));
+            if let Some(j) = o.whole.and_then(|w| w.judged) {
+                all.push(format!("{:.0} {:.2}", j.look, j.balance));
+            }
         }
         Err(why) => all.push(format!("refused: {why}")),
     }
@@ -836,6 +860,7 @@ fn args() -> Option<Args> {
             borders: borders::Tuning::default(),
             aim: aimed::Tuning::default(),
             whole: false,
+            judge: None,
             fast: false,
             charged: false,
             salt: 0,
@@ -918,6 +943,11 @@ fn args() -> Option<Args> {
             }
             "--only" => out.only = Some(value.split(';').map(str::to_owned).collect()),
             "--salt" => out.plan.salt = value.parse().ok()?,
+            "--judge" => {
+                // The plan is copied from map to map; the judge lives as long as the run.
+                out.plan.judge = Some(Box::leak(Box::new(Judge::new(&value)?)));
+                out.plan.whole = true;
+            }
             "--dump" => {
                 out.plan.dumped = true;
                 out.dump = Some(value);
@@ -1041,6 +1071,12 @@ fn main() -> ExitCode {
         integer::moves(&core, &part, &taken, moves, integers);
         return ExitCode::SUCCESS;
     }
+    if let Some(judge) = args.plan.judge {
+        let known = judge.known(taken.iter().map(|(_, case)| case));
+        if known > 0 {
+            eprintln!("{known} of the cases are in the reference of the look: take other seeds");
+        }
+    }
     let mut all: BTreeMap<usize, Tally> = BTreeMap::new();
     let mut strands: BTreeMap<usize, Vec<(f64, usize)>> = BTreeMap::new();
     let mut settings: BTreeMap<(usize, usize, usize), Tally> = BTreeMap::new();
@@ -1063,9 +1099,15 @@ fn main() -> ExitCode {
     });
     let mut dumped = String::new();
     let mut fairness = fair::Table::default();
+    let mut judged = judge::Table::default();
     for ((k, case), row) in taken.iter().zip(outcomes) {
         let motion = |o: &Result<Outcome, String>| o.as_ref().ok()?.symmetry.clone();
         let motion = row.iter().find_map(motion).unwrap_or("none".to_owned());
+        let of = |o: &Result<Outcome, String>| {
+            let o = o.as_ref().ok()?;
+            Some((o.cost(&args.plan.tuning), o.whole?.judged?))
+        };
+        judged.add(case, row.iter().map(of).collect());
         for (v, outcome) in row.into_iter().enumerate() {
             if let (Some(_), Ok(o)) = (&args.dump, &outcome) {
                 let head = format!("{k}\t{}\t{}", args.variants[v].0, name(&part, case));
@@ -1241,6 +1283,10 @@ fn main() -> ExitCode {
             let name = part.templates()[*template].name.replace('\n', " ");
             println!("| {name} | {} | {} |", variant(v), t.row());
         }
+    }
+    if args.plan.judge.is_some() {
+        let names: Vec<&str> = args.variants.iter().map(|v| v.0.as_str()).collect();
+        judged.print(&names);
     }
     if args.plan.whole {
         println!(
