@@ -22,6 +22,8 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   what is not staged": KC-1 (`curse`, 0x44070C, a site to add to `xdd.c`), the Rust Dragon (`acid`, there), TU-4
   (berserk_candidates' draw, 0x445490, to map), FD-1 to FD-3 (the Faerie Dragon's spell, 0x447510, to map), TU-2 (b)
   (the Magic Mirror's chance, to map); the statistical candidates likewise. The other rows need none.
+  **OV-2 matters most:** BAT-Q27 (the Orb of Vulnerability lifts the Unicorns' aura) rests on the user's batch 2e, played
+  with plain HD (12 of 12 slowed), against the code (0x5A8592 keeps it); OV-2 under Wine without HD settles it.
 
 - 2026-12-22 (the map-client lane, `map-client/e24-questions-answered`, docs only; **MCL-Q49 answered by the user:
   the original's**): a map battle's obstacles are to be the original's for the tile, the obstacles only, never the
