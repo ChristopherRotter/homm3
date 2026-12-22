@@ -8,7 +8,9 @@
 # The headers decide what SDL can use on a player's system: X11 (Wayland's desktops run it through
 # Xwayland), OpenGL, ALSA and PulseAudio (PipeWire answers as it). Each is loaded as the program
 # runs when it is there.
-FROM docker.io/library/ubuntu:20.04
+#
+# Pinned by its digest, as every image a release is built with is (.github/workflows/release.yml).
+FROM docker.io/library/ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214
 RUN apt-get update -qq \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
         gcc g++ libc6-dev make cmake pkg-config \
