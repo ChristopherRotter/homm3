@@ -4,10 +4,13 @@
 //! A statistic becomes its place among the group's originals (its normal score by seven quantiles, the
 //! bell curve's scale gone on beyond them). The places are weighed against each other by how the
 //! originals' go together (the inverse of their correlations): two statistics that always move together
-//! and now do not are as telling as one far out. That sum of squares is taken over each family of
-//! statistics by itself and over all of them; each is measured from the originals' median in ways to
-//! their 95th percentile, averaged over the map's levels, and the farthest one counts. So a map without
-//! its roads is not excused by its good walls, and what no family sees alone the whole may.
+//! and now do not are as telling as one far out. That distance is taken over each family of statistics
+//! by itself and over all of them; each is measured from the originals' median in ways to their 95th
+//! percentile, averaged over the map's levels, and the farthest one counts. So a map without its roads
+//! is not excused by its good walls, and what no family sees alone the whole may.
+//!
+//! Beside it the *short* form, without a matrix: the five statistics farthest out, each in units of
+//! what one original in a hundred reaches.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -18,10 +21,11 @@ use crate::stats::{Family, Features, HISTOGRAMS};
 /// The quantiles kept per group, level and statistic, and a normal variable's own.
 const QUANTILES: [f64; 7] = [0.025, 0.1, 0.25, 0.5, 0.75, 0.9, 0.975];
 const NORMAL: [f64; 7] = [-1.96, -1.2816, -0.6745, 0.0, 0.6745, 1.2816, 1.96];
-/// The farthest a statistic counts, in standard deviations.
-const FARTHEST: f64 = 6.0;
+/// The farthest a statistic counts, in standard deviations: among others in a distance, and alone.
+const FARTHEST: f64 = 12.0;
+const FARTHEST_ALONE: f64 = 40.0;
 /// How far the correlations are drawn towards none: the matrix is of a sample.
-const SHRUNK: f64 = 0.2;
+const SHRUNK: f64 = 0.05;
 /// The least variance of a statistic's places to be weighed.
 const LEAST_VARIANCE: f64 = 0.04;
 /// The score of the originals' 95th percentile, and the greatest.
@@ -30,7 +34,7 @@ pub const WORST: f64 = 10_000.0;
 
 type Group = [usize; 3];
 
-/// What a missing statistic adds to its family's sum of squares where the whole group has it: a map
+/// What a missing statistic adds to its family's square distance where the whole group has it: a map
 /// without roads has no bends to be far out.
 const MISSING: f64 = 9.0;
 
@@ -51,6 +55,10 @@ struct Level {
     floor: Vec<f64>,
     /// The families' and the whole's.
     blocks: Vec<Block>,
+    /// The short form: per statistic how far out one original in a hundred is, and the scale as a
+    /// block's.
+    limits: Vec<f64>,
+    short: [(f64, f64); 2],
 }
 
 /// Statistics weighed together: a family's, or all.
@@ -61,15 +69,16 @@ struct Block {
     missing: f64,
     /// The inverse of the correlations.
     weights: Vec<Vec<f64>>,
-    /// By the map's levels less 1 the originals' median sum and its way to the 95th percentile.
+    /// By the map's levels less 1 the originals' median distance and its way to the 95th percentile.
     usual: [(f64, f64); 2],
 }
 
 pub struct Reference {
     levels: [Level; 2],
     /// By the map's levels less 1 the originals' median farthest block and its way to the 95th
-    /// percentile.
+    /// percentile; the same of the short form.
     usual: [(f64, f64); 2],
+    short: [(f64, f64); 2],
 }
 
 /// A map's score and what it is made of.
@@ -79,6 +88,8 @@ pub struct Score {
     pub score: f64,
     /// Before the cuts at 0 and 10 000: for ranks.
     pub raw: f64,
+    /// The short form's, before the cuts.
+    pub short: f64,
     /// By [`BLOCKS`] each block's own, on the same scale.
     pub blocks: [f64; BLOCKS],
     /// Per statistic (`s.` the surface's, `u.` the underground's) its part of its family's and its
@@ -145,10 +156,23 @@ impl Level {
     }
 }
 
+impl Level {
+    /// The mean of the five statistics farthest out, in units of their limits; a missing one is half
+    /// as far again as its limit.
+    fn farthest_five(&self, places: &[Option<f64>]) -> f64 {
+        let mut of: Vec<f64> = (places.iter().zip(&self.limits))
+            .map(|(z, limit)| z.map_or(1.5, |z| z.abs() / limit))
+            .collect();
+        of.sort_by(|a, b| b.total_cmp(a));
+        of.iter().take(5).sum::<f64>() / 5.0
+    }
+}
+
 impl Block {
     /// The parts of the sum of the squares.
     fn parts(&self, places: &[Option<f64>]) -> Vec<f64> {
-        let of = || self.columns.iter().map(|&k| places[k]);
+        let near = |z: f64| z.clamp(-FARTHEST, FARTHEST);
+        let of = || self.columns.iter().map(|&k| places[k].map(near));
         let z: Vec<f64> = of().map(Option::unwrap_or_default).collect();
         (of().zip(&self.weights))
             .map(|(place, row)| match place {
@@ -158,8 +182,8 @@ impl Block {
             .collect()
     }
 
-    fn sum(&self, places: &[Option<f64>]) -> f64 {
-        self.parts(places).iter().sum()
+    fn distance(&self, places: &[Option<f64>]) -> f64 {
+        self.parts(places).iter().sum::<f64>().max(0.0).sqrt()
     }
 }
 
@@ -189,7 +213,7 @@ fn place(v: f64, q: &[f64; 7], floor: f64) -> f64 {
             NORMAL[most] + part * (NORMAL[least] - NORMAL[most])
         }
     };
-    z.clamp(-FARTHEST, FARTHEST)
+    z.clamp(-FARTHEST_ALONE, FARTHEST_ALONE)
 }
 
 /// The inverse of a symmetric positive matrix (Gauss and Jordan).
@@ -220,6 +244,7 @@ impl Reference {
         let mut out = Self {
             levels: [Level::default(), Level::default()],
             usual: [(0.0, 1.0); 2],
+            short: [(0.0, 1.0); 2],
         };
         for (z, level) in out.levels.iter_mut().enumerate() {
             let of: Vec<(Group, &Features)> = (maps.iter())
@@ -232,14 +257,17 @@ impl Reference {
                     .map(|r| level.places(r.group(), &r.levels[z]))
                     .collect();
                 for block in &mut level.blocks {
-                    block.usual[two] = usual(places.iter().map(|p| block.sum(p)).collect());
+                    block.usual[two] = usual(places.iter().map(|p| block.distance(p)).collect());
                 }
+                level.short[two] = usual(places.iter().map(|p| level.farthest_five(p)).collect());
             }
         }
         for two in 0..2 {
             let of = others.iter().filter(|r| r.levels.len() == two + 1);
             let farthest = of.map(|r| farthest(&out.blocks(r)));
             out.usual[two] = usual(farthest.collect());
+            let of = others.iter().filter(|r| r.levels.len() == two + 1);
+            out.short[two] = usual(of.map(|r| out.short(r)).collect());
         }
         out
     }
@@ -254,12 +282,23 @@ impl Reference {
                 // The underground has no sea.
                 if !block.columns.is_empty() {
                     let (median, way) = block.usual[map.levels.len() - 1];
-                    *sum += (block.sum(&places) - median) / way;
+                    *sum += (block.distance(&places) - median) / way;
                     *of += 1.0;
                 }
             }
         }
         out.map(|(sum, of)| sum / of)
+    }
+
+    /// The short form, the mean of the map's levels.
+    fn short(&self, map: &Record) -> f64 {
+        let n = map.levels.len();
+        (self.levels.iter().zip(&map.levels))
+            .map(|(level, f)| {
+                let (median, way) = level.short[n - 1];
+                (level.farthest_five(&level.places(map.group(), f)) - median) / way / n as f64
+            })
+            .sum()
     }
 
     pub fn score(&self, map: &Record) -> Score {
@@ -274,7 +313,9 @@ impl Reference {
                 let of = self.levels[..n].iter().map(|l| &l.blocks[b]);
                 let of = of.filter(|b| !b.columns.is_empty()).count() as f64;
                 let scale = ORDINARY / way / block.usual[n - 1].1 / of;
-                for (part, &k) in block.parts(&places).into_iter().zip(&block.columns) {
+                let of = block.parts(&places);
+                let scale = scale / block.distance(&places).max(1e-9);
+                for (part, &k) in of.into_iter().zip(&block.columns) {
                     let name = format!("{prefix}.{}", level.names[k]);
                     parts.push((name, part * scale, places[k].unwrap_or(f64::NAN)));
                 }
@@ -283,6 +324,7 @@ impl Reference {
         Score {
             score: raw.clamp(0.0, WORST),
             raw,
+            short: (self.short(map) - self.short[n - 1].0) / self.short[n - 1].1 * ORDINARY,
             blocks,
             parts,
         }
@@ -405,12 +447,20 @@ impl Level {
                 of.map(Option::unwrap_or_default).collect()
             })
             .collect();
+        self.limits = (0..self.names.len())
+            .map(|k| {
+                let mut far: Vec<f64> = places.iter().map(|z| z[k].abs()).collect();
+                far.sort_by(f64::total_cmp);
+                quantile(&far, 0.99).max(2.0)
+            })
+            .collect();
+        let near = |z: f64| z.clamp(-FARTHEST, FARTHEST);
         let (n, m) = (self.names.len(), places.len() as f64);
         let mut together = vec![vec![0.0; n]; n];
         for z in &places {
             for (a, row) in z.iter().zip(&mut together) {
                 for (b, sum) in z.iter().zip(row) {
-                    *sum += a * b / m;
+                    *sum += near(*a) * near(*b) / m;
                 }
             }
         }

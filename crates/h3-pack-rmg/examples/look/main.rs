@@ -424,7 +424,9 @@ fn report(files: &[String]) {
     let test = load(test);
     let raw =
         |maps: &[Record]| -> Vec<f64> { maps.iter().map(|r| reference.score(r).raw).collect() };
-    let base = raw(&test);
+    let short =
+        |maps: &[Record]| -> Vec<f64> { maps.iter().map(|r| reference.score(r).short).collect() };
+    let (base, base_short) = (raw(&test), short(&test));
     println!(
         "{} statistics of the surface, {} of the underground",
         reference.size(0),
@@ -432,15 +434,18 @@ fn report(files: &[String]) {
     );
     let families = Family::ALL.map(Family::name).join(" | ");
     println!(
-        "\n| maps made | maps | score: 10 % | median | 90 % | above {ORDINARY} | AUC | {families} | all |"
+        "\n| maps made | maps | score: 10 % | median | 90 % | above {ORDINARY} | AUC | short: above | AUC | {families} | all |"
     );
-    println!("|---|{}", "---:|".repeat(6 + BLOCKS));
+    println!("|---|{}", "---:|".repeat(8 + BLOCKS));
     let row = |way: &str, maps: &[Record]| {
         let mut raws = raw(maps);
+        let shorts = short(maps);
+        let share = |of: &[f64]| {
+            100.0 * of.iter().filter(|&&v| v > ORDINARY).count() as f64 / of.len() as f64
+        };
         let auc = auc(&base, &raws);
         raws.sort_by(f64::total_cmp);
         let at = |q: f64| raws[((raws.len() - 1) as f64 * q) as usize].clamp(0.0, score::WORST);
-        let above = raws.iter().filter(|&&v| v > ORDINARY).count() as f64 / raws.len() as f64;
         // How often each block alone is above the ordinary.
         let mut parts = [0.0; BLOCKS];
         for r in maps {
@@ -450,12 +455,14 @@ fn report(files: &[String]) {
         }
         let parts = parts.map(|p| format!("{:.0} %", 100.0 * p)).join(" | ");
         println!(
-            "| {way} | {} | {:.0} | {:.0} | {:.0} | {:.1} % | {auc:.3} | {parts} |",
+            "| {way} | {} | {:.0} | {:.0} | {:.0} | {:.0} % | {auc:.3} | {:.0} % | {:.3} | {parts} |",
             maps.len(),
             at(0.1),
             at(0.5),
             at(0.9),
-            100.0 * above,
+            share(&raws),
+            share(&shorts),
+            self::auc(&base_short, &shorts),
         );
     };
     row("test originals", &test);
