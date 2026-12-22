@@ -2139,7 +2139,7 @@ gives every fact the window shows; a slot's button and All are `HillFortAnswer::
 
 ### M6 T6f — the Altar of Sacrifice's window with its level-ups over it, read, drawn, recorded and in play (2026-12-22)
 
-On `map-client/e24-m6-t6f` (`master` 21a3231, stacked on T6e and T6g at its end; T6 taken whole
+On `map-client/e24-m6-t6f` (`master` 21a3231, stacked on T6e and T6g, `master` be586d2 with them; T6 taken whole
 by the user: the queue's T6 entry). One worker agent read, built, recorded, played and checked it;
 the lead opens the pull request and writes the closing docs. No engine change: the view's
 `AltarWindow` and the hero model's `gained_experience` give every fact; what the player moves in
@@ -2167,18 +2167,28 @@ Five questions opened (MCL-Q235 to MCL-Q239), none blocks.
   (design-m6 §6.45 "Recorded"). The first run differed in the disabled bar's hint, the right
   press on the texts and the bar, the cursor after the switch, the modal creature type's
   creature's step (now read and given to ours) and the harness's own reading of a closed window;
-  fixed before the two kept runs. **Not recorded:** design-m6 §6.45 "Not recorded".
+  fixed, then two whole runs of the original kept, whose captures differed from ours only in the
+  right press on a text not drawn (`creatures-rights`: both alike); fixed too, each run's captures
+  compared again whole: exact. **Not recorded:** design-m6 §6.45 "Not recorded".
 - **Played:** `clients/map/games/altar.window.txt` (`--drawn-cursor`, on `altar-both`'s map; design-m6
   §6.45 "Played"): one level over the window from an artifact, one creature sacrifice without,
   Done with an artifact on the cursor and one worn elsewhere, the window again, Escape and Enter:
-  **76 of 76 frames read back exact, 87 of 87 made afresh the same, 76 of 76 changes the
-  headless loop's**.
+  **69 of 69 frames read back exact, 80 of 80 made afresh the same, 69 of 69 changes the
+  headless loop's** (on the merge with T6g).
 - **Told:** `MCL-STUB-7` narrowed, `MCL-STUB-115` (the Spell Book pressed at the Altar) in
   `docs/stubs.toml`; the sound ledger's `button_press` and `hero_level_up` rows name the Altar.
 - **Sounds:** `button.wav` at each DEF button's down (none for a press on a picture, the bar or a
   disabled one), `nwherolv` as each level-up's dialog shows; the Altar's own functions play none
   (`exe.py sounds`: no site there); `exe.py sounds --check` covers all 156 sites.
-- **Checks:** @@CHECKS@@
+- **Checks:** the tests of the crates touched (`h3-map-view`'s `tests/altar.rs` 10, `layout`,
+  `notice`; `h3-map-client`'s viewer's options and spots); the harness's Python tests
+  (`test_h3altar` 6 new, `test_h3map`, `test_h3play`, `test_h3drive`); `h3map.py altar --drawn` (32 of
+  32 the same on the merge's build) and both kept runs of the original's captures compared again
+  with it (32 exact, 32 exact); the Clients workflow by hand on GitHub (fmt, clippy, tests, deny,
+  100 % coverage) green on the last code commit: `ci-clients: map-client/e24-m6-t6f 0a5df92d0 run
+  51036570336`; `exe.py check`, `cited` (12 256 addresses, 0 not covered), `exe.py sounds --check`
+  (156 sites). `drawn` in full, the scoped verify and check-lane run by the lead on the merged
+  branches.
 - **Left:** the Spell Book over the window (`MCL-STUB-115`), the turn's time's close, the answers
   of MCL-Q235 to MCL-Q239.
 
