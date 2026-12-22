@@ -815,6 +815,14 @@ pub(crate) trait Session {
     fn leaving(&self) -> Option<Leaving> {
         None
     }
+    /// A server's game stopped for another day, as its Save's question was answered (E24 M8 T8b,
+    /// MCL-Q148 (b)): what happened, for play's report.
+    ///
+    /// # Errors
+    /// The session's; no server's game.
+    fn stop(&mut self) -> Result<String, String> {
+        Err("no server's game".into())
+    }
 }
 
 /// What a view's End Turn did ([`Session::end_turn`]; E24 M5 T3b).
@@ -3077,6 +3085,11 @@ pub(crate) fn window(
                     (run.closed.as_ref())
                         .map_or_else(|| "not closed".to_owned(), |c| format!("closed: {c:?}"))
                 ));
+                // Over a server no screen (E24 M8 T8b, MCL-Q148 (b)): a question over the map.
+                if run.closed == Some(Closed::Save) && !save && s.online() {
+                    ending.ask_to_stop();
+                    break Some(run);
+                }
                 if run.closed == Some(Closed::Save) && !save {
                     save = true;
                     mouse = run.pointer.or(mouse);

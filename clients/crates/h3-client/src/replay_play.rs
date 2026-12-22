@@ -891,9 +891,14 @@ impl Dialogs for Lent<'_, '_> {
         in_play::for_play(&self.poked())
     }
 
-    fn system_options(&mut self, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+    fn system_options(
+        &mut self,
+        colour: u8,
+        now: u64,
+        online: bool,
+    ) -> Result<Box<dyn Dialog + '_>, String> {
         self.take_pokes();
-        self.dialogs.system_options(colour, now)
+        self.dialogs.system_options(colour, now, online)
     }
 
     fn save(&mut self, game: &Game, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {

@@ -35,8 +35,9 @@ use crate::finds::{CREST, Told};
 pub const VANQUISHED_MS: u32 = 5_000;
 
 /// The string catalogue's keys the boxes show (`clients/text/keys.toml`): the eliminations', the
-/// conquest's, the losses', then each goal's by its code.
-pub const KEYS: [&str; 53] = [
+/// conquest's, the losses', then each goal's by its code;
+/// a server's game lost.
+pub const KEYS: [&str; 54] = [
     "map.end.vanquished",
     "map.end.banished",
     "map.end.eliminated",
@@ -90,6 +91,7 @@ pub const KEYS: [&str; 53] = [
     "map.end.transport.lost",
     "map.end.transport.one",
     "map.end.transport.several",
+    "map.gone.lost",
 ];
 
 /// Something a view's player is told of a player's standing.

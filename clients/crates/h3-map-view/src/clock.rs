@@ -77,11 +77,20 @@ pub const KEYS: [&str; 6] = [
 
 /// The map client's own keys the clock shows (`clients/text/map/keys.toml`): a battle's chess
 /// clock's run-out (E24 M8 T6b2, [`duel_text`]); the server's connection lost and back (E24 M8
-/// T8a, [`link_text`]).
-pub const OWN_KEYS: [&str; 3] = [
+/// T8a, [`link_text`]); since E24 M8 T8b a server's game stopped for another day, and why its seat
+/// is gone (the host's boxes).
+pub const OWN_KEYS: [&str; 11] = [
     "map.clock.battle-expired",
     "map.link.lost",
     "map.link.back",
+    "map.save.host",
+    "map.save.asked",
+    "map.gone.held",
+    "map.gone.handed",
+    "map.gone.paused",
+    "map.gone.replaced",
+    "map.gone.void",
+    "map.gone.over",
 ];
 
 /// What happened to the seat's connection to its server (E24 M8 T8a, design-m8 §8.50, MCL-Q146,
@@ -95,6 +104,12 @@ pub enum Linked {
     /// Another player left the game, its colour (given) the computer's from then (E24 M8 T8b:
     /// `chat_message_leave` 0x553B60 at a player's leaving).
     Left(u8),
+    /// The colour's player asks the server's host to stop for another day (E24 M8 T8b, MCL-Q148
+    /// (b): the client's own; the original's players each save by themselves).
+    Asked(u8),
+    /// The viewer cannot leave now: another player's level-up holds the server's game (E24 M8 T8b,
+    /// the client's own).
+    Held,
 }
 
 /// The connection's line ([`Linked`]): the client's own text after GENRLTXT 54, or GENRLTXT 470
@@ -102,13 +117,16 @@ pub enum Linked {
 /// chat, or a line of a battle's log.
 #[must_use]
 pub fn link_text(texts: &Catalogue, linked: Linked) -> String {
+    let named = |key: &str, colour: u8| {
+        let name = crate::finds::colour(texts, i32::from(colour));
+        texts.text(key, &Args::new().text("name", &name))
+    };
     let said = match linked {
         Linked::Lost => texts.text("map.link.lost", &Args::new()),
         Linked::Back => texts.text("map.link.back", &Args::new()),
-        Linked::Left(c) => {
-            let name = crate::finds::colour(texts, i32::from(c));
-            texts.text("map.chat.left", &Args::new().text("name", &name))
-        }
+        Linked::Left(c) => named("map.chat.left", c),
+        Linked::Asked(c) => named("map.save.asked", c),
+        Linked::Held => texts.text("map.gone.held", &Args::new()),
     };
     system(texts, &said)
 }

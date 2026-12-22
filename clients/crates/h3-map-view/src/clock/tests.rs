@@ -12,7 +12,8 @@ fn texts() -> Catalogue {
         r#""whisper-to": "whisper to", "whispered": "({{word}}) {{text}}", "whisper": "whisper", "#,
         r#""unknown": "???", "turn": "It's {{name}}'s turn.", "pinging": "pinging everyone...", "#,
         r#""pinging-one": "pinging {{name}}...", "ping": "ping={{ms}}ms", "ping-word": "ping", "#,
-        r#""left": "{{name}} left." }, "link": { "lost": "Lost.", "back": "Back." } }, "#,
+        r#""left": "{{name}} left." }, "link": { "lost": "Lost.", "back": "Back." }, "#,
+        r#""save": { "asked": "{{name}} asks to stop." }, "gone": { "held": "Not now." } }, "#,
         r#""player-colour": { "1": "blue" } }"#,
     );
     Catalogue {
@@ -250,6 +251,8 @@ fn a_chat_line_shows_its_sender_and_a_whisper_its_word() {
     assert_eq!(said(Said::Link(Linked::Lost)), "<S>:Lost.");
     assert_eq!(said(Said::Link(Linked::Back)), "<S>:Back.");
     assert_eq!(said(Said::Link(Linked::Left(1))), "<S>:Blue left.");
+    assert_eq!(said(Said::Link(Linked::Asked(1))), "<S>:Blue asks to stop.");
+    assert_eq!(said(Said::Link(Linked::Held)), "<S>:Not now.");
     assert!(Said::Link(Linked::Left(1)).system());
     assert!(player("x").clone() != Said::Turn(0) && !player("x").system());
     assert!(Said::Ping(1).system());

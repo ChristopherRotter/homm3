@@ -6,11 +6,13 @@
 
 use h3_map_view::clock::Linked;
 use h3_map_view::ending::Fact;
+use h3_protocol::wire::game::GameReject;
 
 use super::{Hosting, Viewed, humans};
 use crate::host::Host as GameHost;
 use crate::hot_seat::Seats;
 use crate::leaving::Leaving;
+use crate::remote::Pausing;
 
 impl<H: GameHost> Viewed<'_, H>
 where
@@ -92,12 +94,60 @@ where
         })
     }
 
+    /// The seat given up as Main Menu's or Quit's question was answered (MCL-Q149 (a), the
+    /// original's: the player gone for good, its colour the computer's at once): whether play
+    /// ends. Not while another player's level-up holds the game: a line of the chat, play goes on.
+    /// A seat out of the game, one whose game is over or whose connection is lost only leaves.
+    ///
+    /// # Errors
+    /// The session's, the connection not merely lost.
+    pub(super) fn gives_up(&mut self) -> Result<bool, String> {
+        if self.ends() || self.hot.down() || self.hot.gone() {
+            return Ok(true);
+        }
+        match self.hot.resign() {
+            Ok(Some(GameReject::WaitingForLevelUp {})) => {
+                self.kept.link.push(Linked::Held);
+                Ok(false)
+            }
+            Ok(_) => Ok(true),
+            Err(_) if self.hot.down() => Ok(true),
+            Err(why) => Err(why),
+        }
+    }
+
+    /// The game stopped for another day as Save's question was answered (MCL-Q148 (b)): the
+    /// host's pause, which every seat is told goodbye by (the seat gone then), another seat's an
+    /// ask of the host, told every player. What happened.
+    ///
+    /// # Errors
+    /// The session's, the connection not merely lost.
+    pub(super) fn stops(&mut self) -> Result<String, String> {
+        if self.hot.down() {
+            return Ok(super::link::AWAY.to_owned());
+        }
+        match self.hot.pause() {
+            Ok(Pausing::Paused) => Ok("the game paused".to_owned()),
+            Ok(Pausing::Asked) => Ok("asked its host".to_owned()),
+            Ok(Pausing::Refused(code)) => Ok(format!("refused: {code:?}")),
+            Err(_) if self.hot.down() => Ok(super::link::AWAY.to_owned()),
+            Err(why) => Err(why),
+        }
+    }
+
     /// The other players handed over since the last look, over a server (resigned, or away beyond
-    /// its grace): a line each for the chat, in a battle for its log.
+    /// its grace), and those who asked its host to stop: a line each for the chat, in a battle for
+    /// its log.
     pub(super) fn leavings(&mut self) {
         if !self.hot.online() {
             return;
         }
+        let asks = self.hot.asks_since(self.player, self.kept.asked);
+        self.kept.asked = self.told_now();
+        let asks: Vec<Linked> = (asks.into_iter())
+            .filter_map(|p| self.colour_of(p).map(Linked::Asked))
+            .collect();
+        self.kept.link.extend(asks);
         let now = humans(self.hot, self.player);
         if now.is_empty() {
             return;

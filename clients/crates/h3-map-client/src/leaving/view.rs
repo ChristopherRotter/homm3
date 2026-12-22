@@ -11,6 +11,8 @@ use h3_map_view::finds::Told;
 use h3_map_view::replay::Replay;
 use h3_map_view::timeline::{Start, Unplayable};
 use h3_protocol::wire::game::GameResult;
+use h3_ui::message as boxes;
+use h3_ui::text::Args;
 
 use crate::paint::Painter;
 use crate::window::Session;
@@ -36,6 +38,22 @@ pub(crate) struct Ending {
     held: bool,
     /// The end's box told, or none to tell.
     told: bool,
+    /// Save's question over a server: to ask, or asked (its place among the host's boxes).
+    stop: Option<Stop>,
+}
+
+/// Save's question over a server's game (MCL-Q148 (b)).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Stop {
+    Due,
+    Asked(usize),
+}
+
+impl Ending {
+    /// Save chosen in a server's game: its question asked at the next pass.
+    pub(crate) fn ask_to_stop(&mut self) {
+        self.stop = Some(Stop::Due);
+    }
 }
 
 /// What a pass did.
@@ -103,7 +121,7 @@ pub(crate) fn pass(
 ) -> Result<Pass, String> {
     let mut facts = std::mem::take(&mut ending.queue);
     facts.extend(s.told(false));
-    let mut did = Pass::On;
+    let mut did = stop(s, (painter, replay, start), (t, now), &mut ending.stop, lines)?;
     for fact in facts {
         let Some(notice) = words(s, painter, |w| w.fact(fact)) else {
             continue;
@@ -143,6 +161,44 @@ pub(crate) fn pass(
         }
     }
     Ok(Pass::Left(leaving))
+}
+
+/// Save's question over a server's game asked once due, and its answer played: its OK stops the
+/// game for another day ([`Session::stop`]).
+///
+/// # Errors
+/// The box does not lay out; the session's.
+fn stop(
+    s: &mut dyn Session,
+    (painter, replay, start): View<'_, '_>,
+    (t, now): (u32, u32),
+    asked: &mut Option<Stop>,
+    lines: &mut Vec<String>,
+) -> Result<Pass, String> {
+    match *asked {
+        None => return Ok(Pass::On),
+        Some(Stop::Due) => {
+            let texts = &painter.assets().tables.texts;
+            let text = texts.text("map.save.host", &Args::new());
+            let dialog = painter.question_box(&text)?;
+            let host = start.host.get_or_insert_with(Default::default);
+            *asked = Some(Stop::Asked(host.boxes.len()));
+            host.boxes.push(replay.say_box(t, dialog, None));
+        }
+        Some(Stop::Asked(k)) => {
+            let Some((_, id)) = replay.box_closed(k, now) else {
+                return Ok(Pass::On);
+            };
+            *asked = None;
+            let what = if id == boxes::YES {
+                s.stop()?
+            } else {
+                "not asked".to_owned()
+            };
+            lines.push(format!("{now} ms: Save in a server's game: {what}"));
+        }
+    }
+    Ok(Pass::Said)
 }
 
 /// The End Turn asked at `t` played by `s`: the last town's warning found as the turn ended laid

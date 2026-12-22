@@ -21,10 +21,12 @@ use serde::{Deserialize, Serialize};
 use crate::play::End;
 use crate::remote::{Gone, Online};
 
+pub(crate) mod gone;
 mod view;
 #[cfg(test)]
 mod tests;
 
+pub use gone::words as gone_words;
 pub(crate) use view::{Ending, Leaving, Pass, pass, warned};
 
 /// A seat taken on a server: where, the game and the player by the server's numbers, the token
@@ -195,7 +197,6 @@ pub fn closing(online: &Online, end: Option<&End>, seats: &Seats, lines: &mut Ve
     let lost = lost(end, remote.gone(), online.result().is_some());
     if remote.gone().is_none() {
         remote.part();
-        lines.push("left the server".to_owned());
     }
     if lost {
         let forgotten = seats.forget(remote.address(), remote.game(), remote.player().raw());

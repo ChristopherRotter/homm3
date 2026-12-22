@@ -78,7 +78,9 @@ fn catalogue() -> Catalogue {
         format!("{name}[{}]", used.join("|"))
     };
     for key in KEYS {
-        let rest = key.strip_prefix("map.end.").unwrap();
+        let Some(rest) = key.strip_prefix("map.end.") else {
+            continue;
+        };
         match rest.split_once('.') {
             Some((goal, form)) => {
                 let entry = format!(r#""{form}": "{}""#, line(rest));

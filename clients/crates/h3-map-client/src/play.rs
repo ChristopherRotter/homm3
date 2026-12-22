@@ -592,6 +592,29 @@ pub(crate) trait Hosting {
         Vec::new()
     }
 
+    /// The viewer's seat resigned from a server's game (E24 M8 T8b: [`crate::remote::Remote::
+    /// resign`]): the game's refusal, the seat kept; a hot seat's is no seat to give up.
+    ///
+    /// # Errors
+    /// The connection dropped.
+    fn resign(&mut self) -> Result<Option<GameReject>, String> {
+        Ok(None)
+    }
+
+    /// A server's game stopped for another day (E24 M8 T8b: [`crate::remote::Remote::pause`]):
+    /// paused, asked of its host, or refused; no hot seat's.
+    ///
+    /// # Errors
+    /// The connection dropped; no server's game.
+    fn pause(&mut self) -> Result<crate::remote::Pausing, String> {
+        Err("no server's game".to_owned())
+    }
+
+    /// Whether the seat is dialed no more ([`crate::remote::Remote::gone`]); never in a hot seat.
+    fn gone(&self) -> bool {
+        false
+    }
+
     /// Whether the view must open again ([`crate::remote::Remote::anew`]); never in a hot seat.
     fn anew(&self) -> bool {
         false
@@ -657,6 +680,18 @@ impl Hosting for crate::remote::Online {
 
     fn news(&mut self) -> Vec<crate::remote::News> {
         self.host().news()
+    }
+
+    fn resign(&mut self) -> Result<Option<GameReject>, String> {
+        self.host().resign()
+    }
+
+    fn pause(&mut self) -> Result<crate::remote::Pausing, String> {
+        self.host().pause()
+    }
+
+    fn gone(&self) -> bool {
+        crate::remote::Online::gone(self).is_some()
     }
 
     fn anew(&self) -> bool {
@@ -758,6 +793,8 @@ struct Kept {
     /// the next view (E24 M8 T8b, `play/leave.rs`).
     standing: h3_map_view::ending::Standing,
     facts: Vec<h3_map_view::ending::Fact>,
+    /// The number of the last message looked at for another player's ask to stop (E24 M8 T8b).
+    asked: u32,
     /// Which players were human as the chat last looked (E24 M8 T8b: a player handed over since
     /// left the game); none before it looked.
     human: Option<Vec<bool>>,
@@ -1474,12 +1511,12 @@ where
     // On another player's turn over a server the session read on under it (E24 M8 T5b2c3c,
     // [`Watched`]).
     fn system_options(&mut self, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
-        let colour = self.colour;
+        let (colour, online) = (self.colour, self.hot.online());
         let dialog = self
             .dialogs
             .as_deref_mut()
             .ok_or("no dialogs are lent")?
-            .system_options(colour, now)?;
+            .system_options(colour, now, online)?;
         let read = self.waits.then(|| Reader {
             hot: &mut *self.hot,
             clock: &*self.kept,
@@ -1528,7 +1565,12 @@ where
             // 0x5B30B0 sends a network game's at its change), where the views hold another.
             self.quick_combat(settings.quick_combat)?;
         }
-        Ok(ended(closed, || self.hot.restart_of(self.game)))
+        let end = ended(closed, || self.hot.restart_of(self.game));
+        // A server's game is left first (E24 M8 T8b).
+        if end.is_some() && self.hot.online() && !self.gives_up()? {
+            return Ok(None);
+        }
+        Ok(end)
     }
 
     fn settings(&self) -> Option<Settings> {
@@ -1545,6 +1587,10 @@ where
 
     fn leaving(&self) -> Option<crate::leaving::Leaving> {
         self.leaves()
+    }
+
+    fn stop(&mut self) -> Result<String, String> {
+        self.stops()
     }
 }
 
@@ -2318,6 +2364,7 @@ pub(crate) fn online_viewed(
         clocked: (clocked, window.ticks_ns() / 1_000_000),
         ..Kept::default()
     };
+    kept.asked = told;
     // What was told before the view is its past (E24 M8 T8b).
     (kept.standing).begin(player, told, online.seat(player).and_then(|s| s.view.as_ref()));
     // The machine's Quick Combat for the seat's player at its view's first snapshot (E24 M8 T6c,
@@ -2359,8 +2406,22 @@ pub(crate) fn online_viewed(
     // and resumed after with its time left (SRV-Q32), each side's chess clock's warnings and
     // run-out in its own battle's log (`window::SideClock`); since E24 M8 T6b3 (design-m8 §8.38)
     // a level-up's own time and the attacker's wait for the defender's (the wait's box).
-    let (view, ok, end) = window::window(options, Source::Session(&mut viewed), host)?;
+    let shown = window::window(options, Source::Session(&mut viewed), host);
     let left = viewed.left.is_some();
+    let (view, ok, end) = match (shown, online.gone()) {
+        (Ok(shown), _) => shown,
+        // The seat gone (E24 M8 T8b): why, over the last frame, then the main menu.
+        (Err(why), Some(gone)) => {
+            lines.push(format!("the seat is gone: {gone:?} ({why})"));
+            let told = crate::leaving::gone::told(window, options, gone, colour);
+            let end = told.unwrap_or_else(|e| {
+                lines.push(format!("the box of it: {e}"));
+                End::MainMenu
+            });
+            return Ok((lines, true, end));
+        }
+        (Err(why), None) => return Err(why),
+    };
     lines.push(format!("colour {colour}'s view:"));
     lines.extend(view.into_iter().map(|line| format!("  {line}")));
     // Left at the game's end (`Session::waited`): its result.
@@ -2503,6 +2564,7 @@ pub(crate) mod tests {
     use std::collections::BTreeMap;
 
     mod duel;
+    mod end;
     mod fights;
     mod level;
     mod town;
@@ -2878,7 +2940,12 @@ pub(crate) mod tests {
         fn settings(&self) -> Settings {
             self.settings
         }
-        fn system_options(&mut self, colour: u8, now: u64) -> Result<Box<dyn Dialog + '_>, String> {
+        fn system_options(
+            &mut self,
+            colour: u8,
+            now: u64,
+            _online: bool,
+        ) -> Result<Box<dyn Dialog + '_>, String> {
             self.opened.push(("system options", colour, now, 0));
             self.settings.walk_speed = 4;
             // E24 M8 T6c: Quick Combat on, sent for the humans at the close.
@@ -3118,7 +3185,8 @@ pub(crate) mod tests {
         // The battle's end decides what runs on (here the loser left with nothing: the game
         // over, or Red's turn on); the timer held through the battle either way.
         let runs = viewed.returned(now).unwrap();
-        assert_eq!(runs, viewed.hot.turn() == Some(red));
+        // (Over, the view goes on to its end: E24 M8 T8b.)
+        assert_eq!(runs, viewed.hot.turn() == Some(red) || viewed.ends());
         assert_eq!(viewed.kept.clock(now), 10_400);
     }
 
@@ -3990,6 +4058,7 @@ pub(crate) mod tests {
             &mut self,
             _colour: u8,
             _now: u64,
+            _online: bool,
         ) -> Result<Box<dyn Dialog + '_>, String> {
             Ok(Box::new(Stays))
         }

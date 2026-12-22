@@ -3812,6 +3812,12 @@ id = "map.end.transport.several"
 args = { player = "text" }
 original = [{ at = "GENRLTXT:654", printf = ["player"] }]
 
+# A server's game lost for any reason of no words of our own (E24 M8 T8b; design-m8 §8.49: 1076's
+# box, `network_message` 0x405E30).
+[[key]]
+id = "map.gone.lost"
+original = [{ at = "GENRLTXT:329" }]
+
 # The spell book (E17 M5 T3a; design §7.17). A place's text (`spell_book_page` 0x59CE19, 0x59CEE1:
 # the executable's own formats): the spell's name, its level, the hero's mastery's short name when
 # it has one, the spell points' word and the cost.
