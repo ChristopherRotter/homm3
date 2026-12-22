@@ -224,10 +224,10 @@ pub(super) struct Ctx<'c> {
 
 impl Ctx<'_> {
     /// Whether the walk asks for what the rules give the original's computer alone (the move
-    /// into the fog, ADV-MOV-015; the Door a human's cast would be refused, ADV-SPL-007; E12
-    /// T38): the faithful variant's alone. The fair one ([`super::choose_fair`]) plays by a
-    /// human's rules whatever its seat, and knows of a hidden tile no more than a guess, so a
-    /// move into the fog it asked for the game could refuse.
+    /// into the fog, ADV-MOV-015; the Door a human's cast would be refused or charged for,
+    /// ADV-SPL-007; E12 T38, AI-Q101): the faithful variant's alone. The fair one
+    /// ([`super::choose_fair`]) plays by a human's rules whatever its seat, and knows of a hidden
+    /// tile no more than a guess, so a move into the fog it asked for the game could refuse.
     fn original(&self) -> bool {
         self.fog == SearchFog::Computer
     }
@@ -721,11 +721,11 @@ impl Walk {
     /// - [`Past::Visiting`], where no tile around does, the next stretch's visit from it by one
     ///   move, which enters no guarded tile last (without the replan there).
     ///
-    /// None, the guard's fight, where the hero's own points do not pay the next stretch (the
-    /// original's stays over the tile it cannot leave, with no points: `ADV-QUIRK-91`), where
-    /// neither way is open, and without `ADV-QUIRK-72` (every stop's guard attacks). A walk that
-    /// may not enter the fog ([`Ctx::enters_the_fog`]: the fair variant's, a human's seat's) names
-    /// no tile its player has not explored.
+    /// None, the guard's fight, where the hero's own points (less the overlay, CPU-WLK-011) do not
+    /// pay the next stretch (the original's stays over the tile it cannot leave, with no points:
+    /// `ADV-QUIRK-91`), where neither way is open, and without `ADV-QUIRK-72` (every stop's guard
+    /// attacks). A walk that may not enter the fog ([`Ctx::enters_the_fog`]: the fair variant's, a
+    /// human's seat's) names no tile its player has not explored.
     // rule: CPU-WLK-003
     #[cold]
     #[inline(never)]
@@ -742,13 +742,22 @@ impl Walk {
         let (adventure, fog) = (state.adventure(), ctx.enters_the_fog());
         let reads = (rules.core(), rules.adventure(), state.heroes());
         let mover = (hero.owner, hero.id);
+        // The hero's own points pay it (CPU-WLK-011), and the state's, with which the engine makes
+        // it, too: more points can pay less (a diagonal at the straight price, ADV-MOV-005).
+        let points = ctx.turn.points(hero);
         let along = |rest: &[Pos]| {
             let known = |&pos: &Pos| fog || adventure.is_explored(hero.owner, pos);
             rest.iter().all(known).then(|| {
                 let whole = [path, rest].concat();
-                adventure
-                    .move_points(reads, mover, &whole, hero.movement)
-                    .map(|course| (course, whole))
+                let priced = |at| adventure.move_points(reads, mover, &whole, at);
+                let paid = priced(points);
+                let short = matches!(paid, Err(AdventureCommandError::TooFewPoints { .. }));
+                let course = if short || points == hero.movement {
+                    paid
+                } else {
+                    priced(hero.movement)
+                };
+                course.map(|course| (course, whole))
             })
         };
         let stop = path.len() - 1;

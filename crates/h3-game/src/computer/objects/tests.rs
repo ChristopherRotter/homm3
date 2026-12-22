@@ -199,6 +199,13 @@ pub(in crate::computer) fn rules_edited(
         name: "Trail".into(),
         cost: core::num::NonZeroU16::new(70).unwrap(),
     });
+    // A path of 40 (road 1), on none either: cheaper than what a diagonal at the straight price
+    // leaves (ADV-MOV-005; AI-Q101's flight test).
+    adventure.roads.push(h3_adventure::RoadDef {
+        key: key("t:path"),
+        name: "Path".into(),
+        cost: core::num::NonZeroU16::new(40).unwrap(),
+    });
     for k in MORE {
         adventure.object_types.push(entered(
             &alloc::format!("{k}_mine"),
