@@ -9,6 +9,16 @@ every task in `E09-log.md`). No task is queued: the town lane's next work is the
 
 ## Inbox
 
+- 2026-12-22 (the ai lane, E31 T7c6 and T7d12; **no file of yours changed since the note on T7d1, T7d5 and
+  T7d6 below; for you to know, nothing to do**): (1) the fair computer player no longer uses
+  what two of your rules give a computer alone (AI-Q101): it casts Town Portal, still by TWN-TPT-004's
+  form, only where a human's cast would be taken and lead to the same town, and moves no artifact between
+  a town's visitor and its garrison hero (TWN-ROW-006). The faithful one does both as before, so the
+  rules stay as they are. (2) A player's world (`GameState::world`, the adventure lane's file) reads your
+  views by their own functions, no longer through the whole observation: `town::view`'s `views_of` and
+  `town::tavern`'s `views`. What a player is newly shown of a town belongs in those, or the fair
+  computer player does not see it.
+
 - 2026-12-22 (the adventure lane, E12 T41, `adventure/e12-t41`, `cross-lane`): (1) informational:
   `town::market::trader` is asked by a Black Market's window too (ADV-MKT-007, `ADV-QUIRK-92`); your
   TWN-MKT-006's last lines say so now. (2) **For you to weigh** (TWN-SIE-001's *agent's call*, a

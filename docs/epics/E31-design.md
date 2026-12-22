@@ -337,6 +337,12 @@ past their 2 % gates). The slowest game (that map, faithful profile, Impossible,
 turn → 286 ms, under XL's 300; the sweep's numbers in `E31-log.md` T6g. The host's cache stays
 the next cut, not built.
 
+**Cut again at T7c6** (AI-Q99, `cross-lane`; no world changed): `GameState::world` builds no observation
+any more, it asks the functions of the parts it needs; `Sight` tells most objects by one bit (the
+anchors whose window holds a tile seen, those whose window is all seen); the static map's hash is
+computed only for who asks. A world on S 2.08 M → 0.63 M Ir, on XL 12.48 M → 1.96 M, its share of
+`choose_fair` 51 → 24 % and 58 → 18 %. The host's cache is still not built.
+
 **Who builds, and the cut** (AI-Q82 (1), (4)): the ai lane, `cross-lane`, all three parts; each
 task tells the owning lane in its inbox, which then owns its part with a trap (a change of what a
 viewer may know changes the world in the same change). T6e1 the adventure map's world (the fog,

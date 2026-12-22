@@ -24,9 +24,9 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   block), replay format v33 (BAT-Q65), the adventure env's action encoding v31 (E12 T28a, `cross-lane`: the information spells' casts), C ABI
   v38 (E25 T38a; v37 `h3_batch_choice`); the computer player's `POLICY_VERSION` 40 (39 the
   batch of 2026-12-22, 40 AI-Q101) and memory encoding v23 (`MEMORY_ENCODING_VERSION`)
-  (`docs/08-work-process.md`, "Versions"). Next ids: AI-Q103, AI-QUIRK-8 (AI-QUIRK-1 reserved for the
-  slips), AI-STUB-46; CPU-SIM-015, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-016,
-  CPU-ARM-011, CPU-TWN-030, CPU-OBJ-018, CPU-PTH-010, CPU-PLN-012, CPU-WLK-016, CPU-TRN-008,
+  (`docs/08-work-process.md`, "Versions"); T7d13 takes 41 and v24. Next ids: AI-Q103, AI-QUIRK-8
+  (AI-QUIRK-1 reserved for the slips), AI-STUB-46; CPU-SIM-015, CPU-STA-010, CPU-SPL-008, CPU-SKL-005, CPU-ART-016,
+  CPU-ARM-011, CPU-TWN-030, CPU-OBJ-018, CPU-PTH-010, CPU-PLN-013 (012 is T7d13's), CPU-WLK-016, CPU-TRN-008,
   CPU-TRD-006, CPU-ANS-014, GAM-BAT-019 (the adventure lane's file); the survey's §5.5 #92, §5.2 #47.
 - **E31 in progress** (the original's computer player; refined 2026-11-21, AI-Q22:
   `docs/epics/E31-original-computer-player.md`, record `E31-log.md`, closed increments
@@ -46,10 +46,15 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   (AI-STUB-45 lifted); T7b cut in two (AI-Q95), T7b1 done (`h3_sim::computer::Host::seated`: a
   variant each seat, an unowned side by its foe's), T7b2 done (`h3 ai duel`;
   a trial run gave the fair variant about 0.24).
-  T7c's first step, the fair player's faults, and T7d's stubs (AI-STUB-8, -27, -37, -38, -42, -44,
-  the quick battle, the defender's split) are built and merged on the branch (2026-12-22).
-  **Next:** the fair world's better guesses, then T7c's final measurement alone on a machine and
-  the checkpoint on the gap; T7e (the defaults) only after it.
+  Built and merged on the branch since (2026-12-22): the fair player's faults and guesses (T7c1 to
+  T7c4), the stubs and rules of T7d1 to T7d8 (AI-STUB-8, -27, -37, -38, -42, -44, the quick battle,
+  the defender's split), its turns two to four times faster (T7c6), its own account for what the engine
+  gives its seat (T7d12, AI-Q101). **The score of policy 40** (T7c7): 0.539 ± 0.039 on 200 generated
+  maps (0.5 is parity), 0.412 ± 0.053 on the six shipped ones.
+  **Next:** the turn times of both variants over the shipped maps (T7c7's gap); T7d13 (AI-Q102, a
+  gate closed to a hero that came back through it, on `wip/e31-speed`), then the new baseline of
+  `computer-turns-towns-36`; T7f, the closure. The fair variant is the default (T7e, AI-Q100, on the
+  condition of the turn times): name `--variant faithful` where the original is meant.
   Then E13 (refined in shape, `docs/epics/E13-adventure-ai.md`) once E10 is done whole.
 - Working agreement: increments with a user checkpoint (Q41's pattern); the user reviews ADRs and seams.
 
@@ -59,15 +64,16 @@ Moved to `TRAPS.md`, in four groups: **Ownership** (cross-lane encodings and rep
 
 ## Recent sessions
 
-### 2026-12-22 — E31 T7c1 and T7d: the lost games, seven stubs and rules, in parallel
+### 2026-12-22 — E31 T7c and T7d: the fair player mended, made fast and measured
 
-- A cloud clone at `master` 8a3bfd0, later b500055 merged in; the executable, the maps and the
-  text tables staged, no LODs (the original-data step cannot run here). Eight workers at once, one
-  worktree each; the machine restarted twice, nothing lost. AI-Q96: the hero fight factor, the
-  quick battle and the defender's split before the measurement, `cross-lane`. The lost games gave
-  four faults of the fair variant: 0.242 to 0.369 generated, 0.217 to 0.354 shipped (before the
-  merge with the rest). Records: `E31-log.md` T7c1 to T7f1.
-  **In progress:** the better guesses (`wip/e31-guess`), the scoped verify, the final measurement.
+- A cloud clone at `master` 8a3bfd0, `master` merged in four times (the last 316bfb7, E12 T47); the
+  executable, the maps and the text tables staged, no LODs (the original-data step cannot run here).
+  Up to eight workers at once, one worktree each, one integration branch (`wip/e31-int`). The user: AI-Q96
+  and AI-Q99 to AI-Q102. The fair variant's lost games gave four faults, an ablation one bad guess:
+  0.242 to parity on generated maps. Its turns broke the budget, so the world and the planning were
+  cut by instruction counts (the wall clock of the shared machine was no measure). Records:
+  `E31-log.md` T7c1 to T7f1.
+  **In progress:** T7c7's turn times, T7d13, the scoped verify.
 
 ### 2026-12-21 (night) — E31 T7b2: the head-to-head harness
 
