@@ -550,6 +550,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "BOX64X30.PCX",
             // Since E24 M6 T6b the University's dialog's.
             "BOX64X32.PCX",
+            "CALLI10R.FNT",
             "CRADVNTR.DEF",
             "CRDEFLT.DEF",
             "CREST58.DEF",
@@ -619,6 +620,7 @@ fn loads_a_layout_and_places_its_tiles() {
             "UNIVCOLR.DEF",
             "UNIVERS1.PCX",
             "UNIVERS2.PCX",
+            "VWSYMBOL.DEF",
         ]
     );
 }
@@ -761,7 +763,11 @@ fn refuses_a_layout_that_breaks_its_rules() {
             "\"VWsymbol\"",
             "`VWsymbol` is not a .DEF name",
         ),
-        ("opens = 0", "opens = 1", "the world view opens at no zoom 1"),
+        (
+            "opens = 0",
+            "opens = 1",
+            "the world view opens at no zoom 1",
+        ),
     ] {
         let text = LAYOUT.replacen(from, to, 1);
         assert_eq!(AdventureLayout::parse(&text).unwrap_err(), message, "{to}");

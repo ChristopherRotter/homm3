@@ -455,6 +455,7 @@ mod tests {
                 .chain(university::KEYS)
                 .chain(tavern::KEYS)
                 .chain(market::KEYS)
+                .chain(world::TEXTS.map(|(_, key)| key))
                 .collect();
             // E24 M6 T3b1: the hero screen's specialties, listed by the heroes' ids; T3b2b1
             // their descriptions.

@@ -8,7 +8,8 @@
 # `release`) and `move` a point (`x1`, `x2`, `x4`, `puzzle`, `level`, `ok`, `map:<x>,<y>` from the
 # minimap's corner, or `<x>,<y>`), `release`, `key` and `keydown` (`1`, `2`, `4`, `p`, `enter`,
 # `escape`). An entry whose last input closes the window compares the adventure screen after it, the
-# hero's spell points and that nothing was explored. `differing` the pixels ours draws otherwise.
+# hero's spell points and that nothing was explored. `differing` the pixels ours draws otherwise (the
+# `large` ones the level's button on a map without an underground, MCL-Q248).
 
 [[world]]
 id = "earth-1"
@@ -16,6 +17,7 @@ situation = "world-casts"
 hero = 0
 spell = 3
 mastery = 1
+differing = 0
 why = "View Earth at Basic: the seven piles past the edge, the rest there black."
 
 [[world]]
@@ -24,6 +26,7 @@ situation = "world-casts"
 hero = 1
 spell = 3
 mastery = 2
+differing = 0
 why = "At Advanced the mines too: Blue's gold mine hidden under his hero (D-99), the abandoned mine's wood pile (ADV-QUIRK-87); on the minimap the mines' footprints."
 
 [[world]]
@@ -32,6 +35,7 @@ situation = "world-casts"
 hero = 2
 spell = 3
 mastery = 3
+differing = 0
 why = "At Expert the ground: terrain, river, road, the decorations and the flat objects, no hero, town or building."
 
 [[world]]
@@ -40,6 +44,7 @@ situation = "world-casts"
 hero = 0
 spell = 5
 mastery = 1
+differing = 0
 why = "View Air at Basic: the artifact, not the Spell Scroll."
 
 [[world]]
@@ -48,6 +53,7 @@ situation = "world-casts"
 hero = 1
 spell = 5
 mastery = 2
+differing = 0
 why = "At Advanced the heroes too, Blue's on his mine's entrance as well."
 
 [[world]]
@@ -56,6 +62,7 @@ situation = "world-casts"
 hero = 2
 spell = 5
 mastery = 3
+differing = 0
 why = "At Expert the towns too, the neutral one grey; on the minimap the towns' footprints."
 
 [[world]]
@@ -65,6 +72,7 @@ hero = 1
 spell = 3
 mastery = 2
 inputs = ["click:x4"]
+differing = 0
 why = "The same at x4: the tiles in their own size, 34 of the 36 rows, the symbols without a shift of their own scale."
 
 [[world]]
@@ -74,6 +82,7 @@ hero = 2
 spell = 3
 mastery = 3
 inputs = ["key:1"]
+differing = 0
 why = "The ground at x1, by its key."
 
 [[world]]
@@ -83,6 +92,7 @@ hero = 2
 spell = 5
 mastery = 3
 inputs = ["key:4", "press:map:70,70", "move:map:160,160", "release"]
+differing = 0
 why = "At x4 the minimap dragged past its right and bottom edges: on a 36 x 36 map the middle (MCL-Q246)."
 
 [[world]]
@@ -92,6 +102,7 @@ hero = 2
 spell = 3
 mastery = 3
 inputs = ["click:x4", "click:ok"]
+differing = 0
 why = "Closed by OK: the adventure screen as before, the cost spent, nothing explored."
 
 [[world]]
@@ -101,6 +112,7 @@ hero = 0
 spell = 5
 mastery = 1
 inputs = ["key:enter"]
+differing = 0
 why = "Closed by Enter."
 
 [[world]]
@@ -110,34 +122,40 @@ hero = 2
 spell = 5
 mastery = 3
 inputs = ["key:escape"]
+differing = 0
 why = "Closed by Escape: the towns revealed on the minimap not seen after."
 
 [[world]]
 id = "close-plain"
 situation = "world-casts"
 inputs = ["key:escape"]
+differing = 0
 why = "V's plain view closed: nothing spent."
 
 [[world]]
 id = "small-open"
 situation = "world-small"
+differing = 0
 why = "V's plain view of a 36 x 36 map's underground: the whole level, no box on the minimap."
 
 [[world]]
 id = "small-level"
 situation = "world-small"
 inputs = ["click:level"]
+differing = 0
 why = "The level button: the surface."
 
 [[world]]
 id = "small-x4"
 situation = "world-small"
 inputs = ["click:x4"]
+differing = 0
 why = "At x4 the part around the middle, its box on the minimap."
 
 [[world]]
 id = "medium-open"
 situation = "world-medium"
+differing = 0
 why = "V's plain view of a 72 x 72 map: the part around the adventure view's tile."
 
 [[world]]
@@ -146,6 +164,7 @@ situation = "world-medium"
 spell = 3
 mastery = 3
 by = "flags"
+differing = 0
 why = "Expert View Earth's flags: the unexplored ground of a shipped map, its decorations and flat objects."
 
 [[world]]
@@ -154,6 +173,7 @@ situation = "world-medium"
 spell = 5
 mastery = 3
 by = "flags"
+differing = 0
 why = "Expert View Air's flags: the artifacts, the heroes, the towns."
 
 [[world]]
@@ -163,59 +183,69 @@ spell = 3
 mastery = 3
 by = "flags"
 inputs = ["click:level", "key:1"]
+differing = 0
 why = "The underground at x1, the whole width."
 
 [[world]]
 id = "medium-map-press"
 situation = "world-medium"
 inputs = ["press:map:100,40"]
+differing = 0
 why = "The minimap pressed and held: the part around that tile, the map and the minimap shown alone."
 
 [[world]]
 id = "medium-map-drag"
 situation = "world-medium"
 inputs = ["press:map:20,130", "move:map:90,60", "move:map:200,-20", "release"]
+differing = 0
 why = "Dragged past the minimap's edges: the part at the map's edge."
 
 [[world]]
 id = "medium-press-x4"
 situation = "world-medium"
 inputs = ["press:x4"]
+differing = 0
 why = "x4 held down: drawn pressed, nothing zoomed before its release."
 
 [[world]]
 id = "medium-press-ok"
 situation = "world-medium"
 inputs = ["press:ok"]
+differing = 0
 why = "OK held down."
 
 [[world]]
 id = "medium-press-level"
 situation = "world-medium"
 inputs = ["press:level"]
+differing = 0
 why = "The level button held down, in the player's colours."
 
 [[world]]
 id = "medium-key-enter"
 situation = "world-medium"
 inputs = ["keydown:enter"]
+differing = 0
 why = "Enter held down: OK's hotkey, drawn pressed."
 
 [[world]]
 id = "medium-press-off"
 situation = "world-medium"
 inputs = ["press:x1", "move:map:70,70", "release"]
+differing = 0
 why = "x1 pressed, the button let go over the minimap: nothing."
 
 [[world]]
 id = "large-open"
 situation = "world-large"
-why = "A 108 x 108 map of one level: no level button."
+differing = 1024
+why = "A 108 x 108 map of one level: the button to the surface shows in the original, by a field nothing wrote (MCL-Q248: its 32 x 32 pixels)."
 
 [[world]]
 id = "large-x4"
 situation = "world-large"
 inputs = ["key:4"]
+differing = 1024
 why = "At x4: the box as large as x1's (MCL-Q247)."
 
 [[world]]
@@ -225,33 +255,39 @@ spell = 3
 mastery = 2
 by = "flags"
 inputs = ["key:1"]
+differing = 1024
 why = "Advanced View Earth's flags at x1."
 
 [[world]]
 id = "huge-open"
 situation = "world-huge"
+differing = 0
 why = "A 144 x 144 map explored whole: every kind of symbol."
 
 [[world]]
 id = "huge-x1"
 situation = "world-huge"
 inputs = ["click:x1"]
+differing = 0
 why = "At x1, the symbols overlapping."
 
 [[world]]
 id = "huge-x4"
 situation = "world-huge"
 inputs = ["click:x4"]
+differing = 0
 why = "At x4, among symbols cut at the frame's edges (MCL-Q245)."
 
 [[world]]
 id = "huge-corner"
 situation = "world-huge"
 inputs = ["click:x1", "press:map:143,143", "release", "click:level"]
+differing = 0
 why = "The map's corner, then the underground at the same corner."
 
 [[world]]
 id = "huge-drag-remains"
 situation = "world-huge"
 inputs = ["press:map:20,20", "move:map:60,72", "move:map:100,90", "release", "key:2"]
+differing = 0
 why = "Dragged, then the zoom's key: the symbols' remains over the frame's top (MCL-Q245), shown with the whole screen."

@@ -88,7 +88,7 @@ fn the_window_over_a_map() {
         view: WorldView {
             sights: vec![WorldSight {
                 pos: Pos {
-                    x: 60,
+                    x: 50,
                     y: 30,
                     level: 0,
                 },
@@ -120,7 +120,7 @@ fn the_window_over_a_map() {
     assert!(hosted.changed() && !Dialog::boxed(&hosted));
     let first = drawn(&mut hosted);
     assert!(!hosted.changed());
-    assert_ne!(first, drawn(&mut plain));
+    assert!(first != drawn(&mut plain));
     // x4 by its button and x1 by its key: the part each shows, told.
     let zoom = |hosted: &mut Hosted<'_>, inputs: [Input; 2]| {
         for input in inputs {
@@ -136,7 +136,7 @@ fn the_window_over_a_map() {
     assert_eq!(near.len(), 1, "{near:?}");
     assert!(near[0].starts_with("the view of the world shows 38 x 34 tiles from ("));
     assert_eq!(hosted.sounds().len(), 1);
-    assert_ne!(first, drawn(&mut hosted));
+    assert!(first != drawn(&mut hosted));
     // The puzzle map's notice over it, which takes the keys, then the close at the key's release.
     for input in key(Key::P) {
         hosted.input(&input, 1300);

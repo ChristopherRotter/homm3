@@ -387,7 +387,9 @@ def recorded(entry, out, digests, options):
           f"{spent}: {verdict}", flush=True)
     if record and verdict != "CHANGED":
         KEPT.mkdir(exist_ok=True)
-        (KEPT / f"{ident}.toml").write_text((out / "live.toml").read_text())
+        # Without the mouse-over's facts, which the pointer on the panel never asks for.
+        live = (out / "live.toml").read_text().split("\n[hover]\n")[0]
+        (KEPT / f"{ident}.toml").write_text(live.rstrip("\n") + "\n")
         digests[ident] = digest
     return verdict == "ok"
 

@@ -2248,7 +2248,7 @@ list from Advanced, MCL-Q220 (a)'s engine change; `MCL-STUB-107` narrowed to the
     the host's words), `book_play::Hosted::chosen` (the spell and the book's mastery of it),
     `crate::cast_play::closed` (the routing: Fly, Water Walk, Summon Boat, Visions, Disguise and
     Town Portal below Advanced cast through the session; View Earth and View Air play's notice
-    `notice::Notice::World`, `map.stub.world`, nothing sent, `MCL-STUB-109`; Dimension Door,
+    `notice::Notice::World`, `map.stub.world`, nothing sent, `MCL-STUB-109`: since T6g cast, §6.47; Dimension Door,
     Scuttle Boat and Town Portal from Advanced closed, not cast, `MCL-STUB-107`), the window's
     close (the cast pushed into `start` and the replay, its box laid out with the caster's name,
     `cast_play::hero_name`; a landing's reveal grows the painter, `paint::live_told`, grafted as
@@ -3694,3 +3694,75 @@ they reveal.
   pieces pass by pass, from the view's own code). `world::told`: what the engine told of the
   unexplored tiles, drawn beside play's view (§6.47). The client's profile corrects MCL-Q245 to
   MCL-Q247, `Bugs::Original` has them.
+- **Seen** (the recordings): every reading above as read; the first comparison was exact but for
+  the symbols' cut at the frame's left and top (MCL-Q245, read again and then drawn as read) and
+  the level's button of the one-level map (MCL-Q248). Among them: Blue's gold mine hidden under his
+  hero (D-99) and the abandoned mine's wood pile (A-73) at Advanced View Earth; the Spell Scroll
+  without a symbol; the mines' and the towns' footprints on the minimap past the explored edge;
+  the special grounds and the flat ore pit and gem pond at Expert View Earth; a button's press
+  drawn at its down, its click at its release (a key's alike); the minimap's press drawing the
+  map's rectangle and the minimap alone; what a symbol left on the frame shown again with the next
+  whole screen; every close leaving the adventure screen as it was, the caster's points less the
+  spell's cost (1 at these masteries), nothing explored and nothing revealed on the minimap.
+- **Recorded** (`h3map.py world`, `clients/map/world/`, each twice, the whole screen compared): five
+  situations: `world-casts` (36 × 36: Red's three Elementalists with Earth and Air Magic at Basic,
+  Advanced and Expert and the book of both; a rectangle of The Mandate of Heaven, the seven piles,
+  mines, two towns and two heroes of Blue's past the explored edge), `world-small`, `world-medium`,
+  `world-large` and `world-huge` (shipped maps of 36, 72, 108 and 144, the last explored whole).
+  Thirty-five recordings: the casts `earth-1` to `-3`, `air-1` to `-3`, `earth-2-x4`,
+  `earth-3-x1`, `air-3-x4-past`; the closes `close-ok`, `-enter`, `-escape`, `-plain`; `small-open`,
+  `-level`, `-x4`; `medium-open`, `-earth-3`, `-air-3`, `-earth-3-under`, `-map-press`,
+  `-map-drag`, `-press-x4`, `-press-ok`, `-press-level`, `-key-enter`, `-press-off`; `large-open`,
+  `-x4`, `-earth-2-x1`; `huge-open`, `-x1`, `-x4`, `-corner`, `-drag-remains`. Thirty-two with 0
+  pixels differing, the three `large` with the button's 1 024 (MCL-Q248).
+- **Not recorded:** the puzzle map from its button (`MCL-STUB-121`); the palettes' ticks while the
+  window is open (the clock stands in a recording); the adventure options' button and V's own close
+  by OK (V's by Escape is); a cast from a hero in a boat or on cursed ground (the book's own
+  refusal, before the window); the status bar's hint left from before the book (the recordings
+  empty it).
+
+## 6.47 The view of the world in play (M6 T6g, 2026-12-21)
+
+*Provisional.* View Earth and View Air chosen in the cast button's book are cast through the session
+and open §6.46's window in place of the notice (`MCL-STUB-109` lifted; the engine casts them since
+E12 T34a, protocol v147 tells the view).
+
+- **The cast** (`crate::cast_play::closed`): `Session::cast` as the other casts without a target; the
+  answer's `AdventureEvent::WorldViewed` (`mastery`, `view`) becomes `Closed::world`
+  (`world_play::Cast`), the loop's cast (its spent points) `Closed::cast`, now never absent (every
+  close of the book gives one). A refusal is the others': the engine's `CastReject` told, its box
+  where the original has one.
+- **The window** (`crate::window`, `crate::world_play::Hosted`, a `dialogs::Dialog`): at the book's
+  close the map as it stands (the painter's art, live part, shapes, indexes and decoded assets) is
+  copied (`Painter::kept`), `view.wav` played (`[map.cast]`'s `view_world`), the window hosted over
+  the map (`dialogs::host`: the map's clock and cues go on under it), then the loop's cast given at
+  the millisecond it closed: `Loop::world_closed` draws the lists, the status window, the minimap
+  and the view again, spends the points and sets the adventure cursor (§6.46's order).
+- **What it draws from:** the tiles the viewer has explored are play's own view's; the others what
+  the engine told: `world::told::sights` the symbols (a pile, a mine with its owner, an abandoned
+  mine, an artifact, a hero, a town), `told::art` and `Ground` Expert View Earth's ground
+  (`WorldView::pictures`: the tiles' pictures, the decorations and flat objects, made a map's art by
+  `ToldArt::world`), drawn by the same passes with the profile's fixes. Nothing told is kept past
+  the window. `tests/world.rs`: on an engine's session of a writer's map, what the engine told
+  draws the unexplored tiles and symbols of View Earth and View Air at Expert exactly as the whole
+  map does (the recordings' way).
+- **Without `ADV-QUIRK-88`** (`strict-fixed`) the engine tells a hero's tile twice, the object then
+  the hero: both symbols are drawn, the hero's over the object's (tested so). An explored tile's
+  hero stands alone (MCL-Q249).
+- **The minimap** shows a revealed mine or town by its entrance alone, not its footprint
+  (`MCL-STUB-120`: the wire's `WorldSight` has no footprint).
+- **The puzzle map's button** shows play's notice over the window (`Notice::Puzzle`,
+  `map.stub.puzzle`; `MCL-STUB-121`), closed by OK, Enter or Escape; the window stays.
+- **The spell is a parameter** (`Hosted::open`'s cast, none the plain view), for the adventure
+  options' first button (M6 T0's unplaced options) and V.
+- **Sounds:** `view.wav` as the window opens (both rows of the ledger built), `button.wav` at each
+  button's down, by the mouse or the key; the notice's OK its own.
+- **Played:** `clients/map/games/world.window.txt` on `map/world/world-play.toml`'s map (72 × 72 with an
+  underground, `world-casts`' heroes and objects) with `--drawn-cursor`: the Expert's View Earth
+  (x1 by its key, x4 by its button, the minimap pressed, the underground and back, the puzzle
+  map's notice, Escape) and View Air (OK), the Basic's View Earth (Enter), the Advanced's View Air
+  (Escape). **102 of 102 frames read back exact, 102 of 102 changes the headless loop's, 128 of 128
+  made afresh the same.** `book-casts.window.txt`'s View Earth now opens the window, closed by its
+  Enter.
+- **Left:** the footprints (`MCL-STUB-120`, a wire change), the puzzle map (`MCL-STUB-121`), V and
+  the adventure options' buttons in play (M6 T0), MCL-Q249.
