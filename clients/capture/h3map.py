@@ -5321,10 +5321,11 @@ ARMY_BOX = [125, 102, 549, 392]
 # Its items by the inputs' names: the slots' selection frames (the hover's ids), the lower bar's
 # portrait, the crest, Split, OK, the background.
 # Since E24 M6 T1c2 the topmost box's too (a window over the dialog: the creature dialog's
-# Dismiss, its question's yes and no, the split dialog's Cancel and edits; `ok` any box's OK).
+# Dismiss, its question's yes and no, the split dialog's Cancel and edits; `ok` any box's OK;
+# since T6h the creature dialog's morale and luck, whose descriptions a right press holds).
 ARMY_ITEMS = {"portrait": 0x7C, "crest": 0x64, "split": 0x9A, "ok": 0x7802, "background": 0x94,
               "dismiss": 0x7803, "yes": 0x7805, "no": 0x7806, "cancel": 0x7801, "source": 4,
-              "target": 5}
+              "target": 5, "morale": 219, "luck": 220}
 ARMY_BARS = {"upper": 0x73, "lower": 0x8C}
 ARMY_STEPS = {"up": "Up", "down": "Down", "left": "Left", "right": "Right"}
 ARMY_HELD = {"shift": "Shift_L"}

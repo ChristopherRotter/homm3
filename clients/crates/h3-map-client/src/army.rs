@@ -45,7 +45,7 @@ use h3_ui::stats::{self, Memory};
 use h3_ui::ui::Item;
 use h3_ui::{message, split as split_ui};
 
-use crate::creature::{Begun, begin};
+use crate::creature::{Begun, begin, popup};
 use crate::files;
 
 /// One input, in the order given.
@@ -103,8 +103,9 @@ pub struct Options {
 
 /// An item by its name in an input: `upper:<slot>` and `lower:<slot>` (the slot's selection
 /// frame, the hover's), `portrait`, `crest`, `split`, `background`; the topmost box's `ok`, a
-/// creature dialog's `dismiss`, a question's `yes` and `no`, a split dialog's `cancel`, `source`
-/// and `target` (its edits).
+/// creature dialog's `dismiss`, `morale` and `luck` (their descriptions' right presses, E24 M6
+/// T6h), a question's `yes` and `no`, a split dialog's `cancel`, `source` and `target` (its
+/// edits).
 fn item(name: &str) -> Option<u16> {
     if let Some((bar, slot)) = name.split_once(':') {
         let bar = match bar {
@@ -122,6 +123,8 @@ fn item(name: &str) -> Option<u16> {
         "ok" => army::OK,
         "background" => army::BACKGROUND,
         "dismiss" => stats::DISMISS,
+        "morale" => stats::MORALE,
+        "luck" => stats::LUCK,
         "yes" => message::YES,
         "no" => message::NO,
         "cancel" => split_ui::CANCEL,
@@ -332,6 +335,9 @@ struct Run<'a> {
     kit: Kit<'a>,
     layout: &'a army::ArmyLayout,
     portraits: &'a [String],
+    /// A held description's layout, and the batch its fonts are decoded in (E24 M6 T6h).
+    message: &'a message::MessageLayout,
+    fonts: &'a Batch,
     lines: Vec<String>,
 }
 
@@ -346,6 +352,16 @@ impl Run<'_> {
                     self.lines.push(format!("opened {opening:?}"));
                     let child = army::child(open, &self.kit, &self.begun.view, opening);
                     open.give(child)
+                }
+                Answer::Described(text, picture) => {
+                    let popup = popup(
+                        self.fonts,
+                        self.message,
+                        (text, picture),
+                        (self.kit.player, Bugs::Original),
+                    )?;
+                    self.lines.push("described".into());
+                    open.describe(popup)
                 }
                 Answer::Command(command) => {
                     self.lines.push(format!("command {command:?}"));
@@ -658,6 +674,8 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         },
         layout: &layout.army,
         portraits,
+        message: &layout.message,
+        fonts: &batch,
         lines: Vec::new(),
     };
     let open = run.open()?.ok_or_else(|| {

@@ -294,13 +294,6 @@ epic   = "E16"
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-100.
 
-# MCL-STUB-101, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-101` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-101"
-# where  = "clients/crates/h3-map-view/src/army.rs::Open::right_press"
-# reason = "A right press over a window the army dialog opens takes nothing (E24 M6 T1c2, design section 6.3): the creature dialog it runs modally shows morale's and luck's descriptions held by the right button over the hero screen (E24 M6 T1b1, `h3-map-view creature --press morale`), but the army dialog routes no right press to it, so neither its host (`h3-map-view army`) nor play shows them there. Lifted when the army dialog lays out the description over its creature dialog (`h3_ui::stats::Modal::describe`, a popup message box held over both), as the hero screen will (M6 T3)"
-# epic   = "E24"
-
 # MCL-STUB-102, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-102` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-102"
@@ -341,6 +334,13 @@ epic   = "E16"
 # id     = "MCL-STUB-125"
 # where  = "clients/crates/h3-map-client/src/gain_play.rs::Gains::pose"
 # reason = "A beaten hero's artifacts that complete a combination of the winner's ask nothing (E24 M6 T6h, design-m6 section 6.48): the original gives each of them (`battle_capture_artifacts` 0x46A070, from `battle_end` 0x477782) through `hero_give_artifact` 0x4E3070 with its question's flag, so in SoD the viewing winner is asked the assembly over the battle's screen, before its result window (GENRLTXT 733, once per player and combination); play's battle is the battle client's element (`h3-battle-client`, the client lane's), whose result comes from the engine's record alone. The hero keeps the parts and the player's memory is not set, so a later gain asks and the hero screen's right press assembles them. Not recorded. Lifted when the hosted battle takes the question from its host (the combination's number, asked before the result window, its answer given back) and play sends the engine's `Assemble` at its yes, as `crate::gain_play` does"
+# epic   = "E24"
+
+# MCL-STUB-126, a comment as MCL-STUB-1; its marker `// stub: MCL-STUB-126` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-126"
+# where  = "clients/crates/h3-map-view/src/hero/open.rs::Open::press"
+# reason = "A right press over the creature dialog run modally by the hero screen, the meeting, the recruit dialog or the town screen's bars shows nothing (E24 M6 T6h, design-m6 section 6.49; MCL-STUB-101's other hosts): the original's dialog is one procedure (`creature_dialog_proc` 0x5F4850), so each holds the description of the item under the mouse over it, as the army dialog's does since T6h (`h3_map_view::creature::Open::describe`, `hold`, `right_release`, the box laid out by `h3-map-client`'s `creature::popup`). Lifted when each of these hosts passes the press on and lays the description out (`h3_map_view::hero::Open::press`, `meeting::Open::press`, `recruit::Open::right_press`, the town screen's `Over::step`)"
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---

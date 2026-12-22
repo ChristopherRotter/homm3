@@ -392,26 +392,8 @@ fn draw(options: &Options) -> Result<Vec<[i32; 4]>, String> {
             };
             let at = centre(&boxes[0], id)?;
             open.hover(&mut memory, at);
-            let (text, picture) = open
-                .modal
-                .describe(at)
-                .ok_or("the picture has no description")?;
-            let fonts = (
-                batch
-                    .font(&layout.message.font.to_ascii_uppercase())
-                    .ok_or("no font")?,
-                batch
-                    .font(&layout.message.caption_font.to_ascii_uppercase())
-                    .ok_or("no font")?,
-            );
-            boxes.push(message::layout(
-                &layout.message,
-                fonts,
-                &text,
-                Style::Popup,
-                picture.as_ref(),
-                (0, bugs),
-            ));
+            let described = open.describe(at).ok_or("the picture has no description")?;
+            boxes.push(popup(&batch, &layout.message, described, (0, bugs))?);
         }
     }
     // The dialog as its input left it (a hover's status line), its creature at `shown`.
@@ -449,6 +431,33 @@ fn draw(options: &Options) -> Result<Vec<[i32; 4]>, String> {
     let screen = compose(&scene, &batch, layout.frame).map_err(|e| e.to_string())?;
     write_png(&options.out, &h3_render::png::encode(&screen))?;
     Ok(boxes.iter().map(rect).collect())
+}
+
+/// The creature dialog's description `described` (its text and picture) as the popup a right press
+/// holds over it (`creature_dialog_proc` 0x5F48AD: style 4, centred, in the colours of `player`),
+/// its fonts decoded in `batch`.
+///
+/// # Errors
+/// A font is not decoded.
+pub(crate) fn popup(
+    batch: &Batch,
+    layout: &message::MessageLayout,
+    (text, picture): (String, Option<message::Picture>),
+    (player, bugs): (u8, Bugs),
+) -> Result<message::MessageBox, String> {
+    let font = |n: &str| {
+        batch
+            .font(&n.to_ascii_uppercase())
+            .ok_or_else(|| format!("{n}: not decoded"))
+    };
+    Ok(message::layout(
+        layout,
+        (font(&layout.font)?, font(&layout.caption_font)?),
+        &text,
+        Style::Popup,
+        picture.as_ref(),
+        (player, bugs),
+    ))
 }
 
 fn write_png(out: &Path, png: &[u8]) -> Result<(), String> {

@@ -670,6 +670,7 @@ impl Open {
             return self.book_answer(answer);
         }
         if let Some(child) = &mut self.child {
+            // stub: MCL-STUB-126 (a held description over the hero screen's creature dialog)
             if right {
                 return Answer::Nothing;
             }
