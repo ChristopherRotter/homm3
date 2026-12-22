@@ -390,6 +390,10 @@ struct Switch {
     at: u32,
     shown: (usize, Option<usize>),
     town: Option<usize>,
+    /// The mouse moved during it: its message waits in the input queue (no flush in
+    /// `town_screen_load`), so the town's procedure hovers at the mouse as the switch ends (E24
+    /// M7 T9, design-m7 §7.97: recorded, `list-arrow-switch`).
+    moved: bool,
 }
 
 /// The town screen at a millisecond.
@@ -1039,6 +1043,7 @@ impl<'a> Screen<'a> {
             if since < SHOWN {
                 return;
             }
+            let moved = switch.moved;
             self.switch = None;
             self.cursor.frame = ARROW;
             self.cursor_line(t);
@@ -1047,6 +1052,10 @@ impl<'a> Screen<'a> {
             // the list visits nothing, its queue empty), before the first frame step.
             if self.visit_next(t) {
                 return;
+            }
+            if moved {
+                self.step_due(t);
+                self.hover(t, self.pointer);
             }
         }
         if t == LOAD {
@@ -1140,11 +1149,13 @@ impl<'a> Screen<'a> {
         // Until the opening's busy cursor ends and during a switch the mouse's moves are not
         // hovered, the point alone kept (E24 M7 T8, R1-4): `town_screen_init` flushes the load's
         // input (§7.9; the fade in's screens have an empty status bar and no outline, §7.16),
-        // a switch's moves are dropped (its load hovers at the mouse, its cursor comes back there).
+        // a switch's moves wait for its end ([`Switch::moved`]; its load hovers at the mouse, its
+        // cursor comes back there).
         if let Input::Pointer(point) = input
             && (t < SHOWN || self.switch.is_some())
         {
             self.pointer = point;
+            self.switch.iter_mut().for_each(|s| s.moved = true);
             return Ok(());
         }
         if self.switch.is_some() {
@@ -1476,6 +1487,7 @@ impl<'a> Screen<'a> {
             at: t,
             shown: before,
             town,
+            moved: false,
         });
     }
 

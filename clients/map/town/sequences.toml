@@ -1635,17 +1635,17 @@ inputs = [
 ]
 
 [[sequence]]
-id = "list-arrow-keys"
+id = "list-arrow-switch"
 situation = "list-five"
 town = [18, 18]
 ms = 1300
 every = [[700, 1100]]
-why = "The down arrow held with the Down key pressed and released under it, its release; a slot clicked (a switch) with the mouse moved at its start and again after its load."
+why = "The up arrow held with the Up key pressed and released under it (no switch), its release; a slot clicked (a switch) with the mouse moved at its start and again after its load."
 inputs = [
-    { at = 400, press = [768, 534] },
-    { at = 450, keydown = "Down" },
-    { at = 500, keyup = "Down" },
-    { at = 600, release = [768, 534] },
+    { at = 400, press = [768, 422] },
+    { at = 450, keydown = "Up" },
+    { at = 500, keyup = "Up" },
+    { at = 600, release = [768, 422] },
     { at = 700, click = [768, 446] },
     { at = 730, pointer = [334, 419] },
     { at = 900, pointer = [396, 515] },

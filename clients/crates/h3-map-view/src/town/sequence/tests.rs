@@ -239,7 +239,7 @@ fn the_hover_its_outline_and_the_cursor_at_the_poll() {
 }
 
 #[test]
-fn the_mouses_moves_during_the_load_and_a_switch_keep_its_point_alone() {
+fn the_mouses_moves_during_the_load_keep_its_point_a_switch_s_hover_at_its_end() {
     // E24 M7 T8 (R1-4): the opening's load flushes its input (§7.9), so a move before the busy
     // cursor's end hovers nothing: the fade in's screens have an empty status bar and no outline
     // (§7.16); the cursor comes back at the mouse.
@@ -260,7 +260,8 @@ fn the_mouses_moves_during_the_load_and_a_switch_keep_its_point_alone() {
     screen.play(&inputs, 300).unwrap();
     assert_eq!(screen.status, "Castle");
     // A switch's moves: no refusal, no hover, its load none either (E24 M7 T6e4: the last hover's
-    // text sent again); its cursor comes back at the mouse; the next move hovers there.
+    // text sent again); its cursor comes back at the mouse, whose move waited in the queue: the
+    // hover there as it ends (E24 M7 T9: recorded, `list-arrow-switch`).
     let (t, names) = (
         bar_texts(),
         ["Ashford", "Briarwood", "Coldpeak"].map(String::from),
@@ -279,7 +280,14 @@ fn the_mouses_moves_during_the_load_and_a_switch_keep_its_point_alone() {
     );
     screen.play(&inputs, 650).unwrap();
     assert_eq!(at(&screen, 650)[0], "cursor 1 0 10 21");
-    assert_eq!(screen.status, "");
+    assert_eq!(
+        (screen.status.as_str(), screen.hovered),
+        ("Castle", Some(9))
+    );
+    // No move in it: the status bar emptied until the next.
+    let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);
+    screen.play(&inputs[..1], 650).unwrap();
+    assert_eq!((screen.status.as_str(), screen.hovered), ("", None));
     screen.play(&[pointer(700, [12, 21])], 700).unwrap();
     assert_eq!(screen.hovered, Some(9));
 }
