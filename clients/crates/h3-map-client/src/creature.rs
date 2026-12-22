@@ -205,6 +205,8 @@ pub(crate) struct Begun {
     /// Whether the map is The Shadow of Death's (its file's version; E24 M6 T9, design-m6 §6.59:
     /// a situation's `kind`).
     pub sod: bool,
+    /// Whether it is The Restoration of Erathia's.
+    pub roe: bool,
 }
 
 /// The engine's rules of the repository's packs at `packs` (Complete's, faithful: the recordings'
@@ -289,6 +291,7 @@ pub(crate) fn begin_with(
         hero,
         bytes,
         sod: raw.header.version == h3_map::model::Version::Sod,
+        roe: raw.header.version == h3_map::model::Version::RoE,
     })
 }
 
@@ -298,6 +301,7 @@ fn draw(options: &Options) -> Result<Vec<[i32; 4]>, String> {
         view,
         manifest: game_manifest,
         hero,
+        roe,
         ..
     } = begin(
         &options.file,
@@ -364,6 +368,7 @@ fn draw(options: &Options) -> Result<Vec<[i32; 4]>, String> {
         rules: &rules,
         tables: &tables,
         catalogue: &catalogue,
+        roe,
     };
     let modal = !options.held;
     let offered = (modal && stacks > 1, None);

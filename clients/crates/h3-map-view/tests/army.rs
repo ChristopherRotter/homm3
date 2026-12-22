@@ -154,6 +154,7 @@ fn it_shows_the_group_above_and_the_hero_s_army_below() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     decide(
         &mut view,
@@ -229,6 +230,7 @@ fn it_refuses_what_it_cannot_show() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     // No army dialog open.
     assert_eq!(army::of(&sources, &view, &portraits()), None);
@@ -276,6 +278,7 @@ fn the_group_s_stacks_show_their_own_numbers_and_split_by_the_bars_flags() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     decide(&mut view, &[(1, "base:unicorn", 6)], true);
     let group = |slot| At {
@@ -482,6 +485,7 @@ fn the_windows_a_click_opens_take_every_input_until_they_close() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     decide(&mut view, &[(1, "base:unicorn", 6)], true);
     let hero = view.hero_list[0];
@@ -704,6 +708,7 @@ fn the_split_dialog_over_the_dialog_answers_with_the_engine_s_command() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     decide(&mut view, &[(1, "base:unicorn", 6)], true);
     let hero = view.hero_list[0];
@@ -848,6 +853,7 @@ fn an_exchange_shows_the_garrison_above_its_owner_by_its_removable_flag() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let shown = army::of(&sources, &view, &portraits()).unwrap();
     assert_eq!(shown.title, "garrison");
@@ -894,6 +900,7 @@ fn the_garrison_s_stacks_show_their_own_numbers() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let at = |slot| At {
         whose: Whose::MapGarrison,

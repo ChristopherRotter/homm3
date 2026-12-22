@@ -2119,8 +2119,8 @@ impl<'a> Painter<'a> {
             return Ok(());
         }
         // The told objects name the told templates by their numbers: the painter's must be those
-        // (the template `render::apply_live` adds for a random dwelling is a file's start's alone:
-        // a told one's is drawn by its `Drawn::own`).
+        // (the template `render::apply_live` adds for a random dwelling is a file's start's alone;
+        // a told one's lies in the told art, `ToldArt::resolve`).
         let held = self.art.templates.len();
         if art.templates.get(..held) != Some(&self.art.templates[..]) {
             return Err("the painter's templates are not the ones its view was told".to_owned());

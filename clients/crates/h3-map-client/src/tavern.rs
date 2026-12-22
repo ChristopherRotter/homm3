@@ -508,6 +508,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         rules: &begun.rules,
         tables: &tables,
         catalogue: &catalogue,
+        roe: begun.roe,
     };
     let mut view = begun.view.clone();
     let mut lines = Vec::new();

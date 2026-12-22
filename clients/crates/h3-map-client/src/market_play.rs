@@ -277,6 +277,7 @@ impl<'a> Market<'a> {
             rules: s.rules(),
             tables: fixed.tables,
             catalogue: fixed.catalogue,
+            roe: s.roe(),
         };
         let (sizes, question) = crate::hero::parts(
             &mut self.batch,

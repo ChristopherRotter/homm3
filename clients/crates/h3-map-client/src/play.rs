@@ -538,6 +538,9 @@ pub(crate) trait Hosting {
     /// Whether the game's map is SoD's ([`window::Session::sod`]).
     fn sod_map(&self) -> bool;
 
+    /// Whether it is The Restoration of Erathia's ([`window::Session::roe`]).
+    fn roe_map(&self) -> bool;
+
     /// `player`'s first open decision answered by default ([`window::Session::answer_default`]):
     /// whether it had one.
     ///
@@ -652,6 +655,10 @@ impl Hosting for HotSeat<'_> {
         self.sod()
     }
 
+    fn roe_map(&self) -> bool {
+        self.roe()
+    }
+
     fn default_answer(&mut self, player: PlayerId) -> Result<bool, String> {
         self.answer_default(player)
     }
@@ -722,6 +729,10 @@ impl Hosting for crate::remote::Online {
     fn sod_map(&self) -> bool {
         // stub: MCL-STUB-137 (every map SoD's over a server)
         true
+    }
+
+    fn roe_map(&self) -> bool {
+        false
     }
 
     /// The seat's first legal answer (*provisional*: the plain player's, `crate::connect::plain`;
@@ -899,6 +910,10 @@ where
 
     fn sod(&self) -> bool {
         self.hot.sod_map()
+    }
+
+    fn roe(&self) -> bool {
+        self.hot.roe_map()
     }
 
     fn rules(&self) -> &GameRuleset {

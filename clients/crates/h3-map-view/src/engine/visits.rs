@@ -1162,7 +1162,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
         // A Shipyard that builds no boat (E24 M6 T6a, design-m6 §6.31): no boat tile, the tile
         // taken (`ShipyardBlocked`) or the treasury short of the offer's price (`OfferRefused`),
         // each its box (GENRLTXT 135 with the hero's name, 52, 330), its OK the visit's end.
-        SHIPYARD => {
+        SHIPYARD => boat_offered(visit, hero, flag).or_else(|| {
             let visit = events.iter().find_map(|e| match e {
                 GameEvent::Adventure {
                     event: AdventureEvent::ShipyardBlocked { reason, .. },
@@ -1183,7 +1183,7 @@ fn shown(visit: &Visit, [class, subclass]: [u32; 2], hero: &str) -> Option<Told>
                 answered: Answered::Yes,
                 flag,
             })
-        }
+        }),
         PILE | WINDMILL => {
             let Some((resource, amount)) = resource(&gained) else {
                 return (class == WINDMILL && emptied).then_some(Told::Find {
@@ -1259,6 +1259,47 @@ fn hired(visit: &Visit, subclass: u32, flag: Option<u8>) -> Option<Told> {
             flag: flag.is_some(),
         },
         answered: Answered::Yes,
+        flag,
+    })
+}
+
+/// A Shipyard's boat dialog with the record's answer (E24 M6 T9, design-m6 §6.59): Build the boat
+/// the answer built (`BoatBuilt`) at what it paid, Cancel neither (its price the original's: a
+/// record names an offer's price by what was paid alone); none for a visit without an answer.
+fn boat_offered(visit: &Visit, hero: &str, flag: Option<u8>) -> Option<Told> {
+    let (answer, after) = visit.answers.first()?;
+    let built = after.iter().find_map(|e| match e {
+        GameEvent::Adventure {
+            event: AdventureEvent::BoatBuilt { tile: at, .. },
+        } => super::played::tile(at.x, at.y, at.level),
+        _ => None,
+    });
+    let build = matches!(
+        answer,
+        Answer::Offer {
+            consent: Consent::Accept,
+        }
+    );
+    let paid = |handle: i32| {
+        after.iter().fold(0_u32, |sum, e| match *e {
+            GameEvent::ResourcePaid {
+                resource, amount, ..
+            } if i32::from(resource) == handle => sum.saturating_add(amount),
+            _ => sum,
+        })
+    };
+    Some(Told::Ask {
+        ask: Ask::Shipyard {
+            visit: crate::shipyard::Visit::Dialog { tile: built },
+            flag: flag.is_some(),
+            hero: String::from(hero),
+            price: if build {
+                [paid(GOLD_HANDLE), paid(WOOD_HANDLE)]
+            } else {
+                crate::shipyard::PRICE
+            },
+        },
+        answered: if build { Answered::Yes } else { Answered::No },
         flag,
     })
 }

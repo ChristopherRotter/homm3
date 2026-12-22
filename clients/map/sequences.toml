@@ -3422,3 +3422,29 @@ inputs = [
     { at = 100, keydown = "Right" }, { at = 160, keyup = "Right" },
 ]
 script = ["0 move 0 13,12,0"]
+
+# Town Portal's two cases never recorded before (E24 M6 T9, design-m6 §6.59).
+[[sequence]]
+id = "cast-portal-below"
+situation = "seq-cast-portal-below"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Town Portal lands on Red's only town, on the other level: the view dissolved into it, the minimap's level and the underground's button with it"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+]
+
+[[sequence]]
+id = "cast-portal-list-none"
+situation = "seq-cast-portal-list-none"
+ms = 1200
+hero_speed = 2
+seed = 7
+why = "Town Portal from Advanced with every town of Red's visited: what shows and what it costs"
+inputs = [
+    { at = 100, keydown = "c" }, { at = 160, keyup = "c" },
+    { at = 300, click = [246, 123] }, { at = 300, pointer = [700, 300] },
+    { at = 700, keydown = "Escape" }, { at = 760, keyup = "Escape" },
+]

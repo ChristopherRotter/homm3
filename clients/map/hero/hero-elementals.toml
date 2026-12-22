@@ -1,0 +1,12 @@
+# An elemental among a hero's stacks on a map of The Restoration of Erathia (E24 M6 T9;
+# docs/epics/E24-design-m6.md §6.59): the stack's dialog (`creature_dialog_create` 0x5F3DAE) and
+# the split dialog (`split_dialog_create` 0x449946) stand it on the neutral frame.
+kind = "roe"
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 300, map_army = [[0, 10], [114, 6]], worn = [] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+bonus = "gold"
+view = [0, 0, 0]

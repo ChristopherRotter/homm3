@@ -241,6 +241,7 @@ fn sources<'b, R: Reads + ?Sized>(fixed: &'b Fixed<'_>, s: &'b R) -> Sources<'b>
         rules: s.rules_of(),
         tables: fixed.tables,
         catalogue: fixed.catalogue,
+        roe: s.roe_of(),
     }
 }
 

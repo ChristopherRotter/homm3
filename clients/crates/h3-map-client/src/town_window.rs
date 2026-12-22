@@ -461,6 +461,7 @@ fn draw(options: &Options) -> Result<(), String> {
                         rules: &rules,
                         tables: &tables,
                         catalogue: &catalogue,
+                        roe: begun.roe,
                     };
                     let hire = recruit::open(
                         &sources,

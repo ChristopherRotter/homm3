@@ -311,6 +311,11 @@ pub(crate) trait Session {
     /// own: the view's finds take the map's texts from the wire): the host's file's header, a
     /// session without a file SoD's (*provisional*: the wire names no map kind).
     fn sod(&self) -> bool;
+    /// Whether it is The Restoration of Erathia's (E24 M6 T9, design-m6 §6.59: its four elementals'
+    /// frame): the host's file's header, a session without a file not.
+    fn roe(&self) -> bool {
+        false
+    }
     /// The game's rules.
     fn rules(&self) -> &GameRuleset;
     /// The viewer's colour.
@@ -4695,6 +4700,7 @@ pub(crate) fn reported(
                                 art: &tables.map,
                                 catalogue: &tables.texts,
                                 manifest,
+                                roe: s.roe(),
                                 player,
                                 bugs: options.bugs,
                             };

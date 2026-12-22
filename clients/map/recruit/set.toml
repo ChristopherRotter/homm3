@@ -322,3 +322,18 @@ situation = "recruit-ally"
 step = "up"
 differing = 0
 why = "An ally's dwelling: read-only, Max, Recruit and the bar disabled."
+
+[[dialog]]
+id = "roe-elementals"
+situation = "recruit-elementals"
+step = "up"
+differing = 0
+why = "An own Elemental Conflux on a RoE map (E24 M6 T9, design-m6 §6.59): the four elementals' cards on the neutral frame."
+
+[[dialog]]
+id = "roe-elemental-held"
+situation = "recruit-elementals"
+step = "up"
+inputs = ["rpress:card:1"]
+differing = 0
+why = "RoE: a card's creature dialog held, on the neutral frame too."

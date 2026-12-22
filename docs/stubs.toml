@@ -401,7 +401,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-137"
 # where  = "clients/crates/h3-map-client/src/play.rs::sod_map"
-# reason = "A server's game shows every map as SoD's (E24 M8 T5a; found again at E24 M6 T8, R2-11, design-m6 section 6.54): the hero screen, the meeting and a tavern's hero take SoD's background and fifth misc position and ask SoD's combinations' questions on a RoE or an AB map too, where a hot seat, which has the map's file, shows the older screens. Lifted by the server lane's map kind in the manifest (its inbox, 2026-12-22)"
+# reason = "A server's game shows every map as SoD's (E24 M8 T5a; found again at E24 M6 T8, R2-11, design-m6 section 6.54): the hero screen, the meeting and a tavern's hero take SoD's background and fifth misc position and ask SoD's combinations' questions on a RoE or an AB map too, and a RoE map's four elementals stand on the Conflux's frame (E24 M6 T9), where a hot seat, which has the map's file, shows the older screens. Lifted by the server lane's map kind in the manifest (its inbox, 2026-12-22)"
 # epic   = "E24"
 
 # --- map-client-sub2, E24 M7 (MCL-STUB-200 to -299) ---

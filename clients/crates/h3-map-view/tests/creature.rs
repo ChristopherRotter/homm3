@@ -221,6 +221,7 @@ fn the_lines_are_the_creature_s_own_and_the_hero_s_facts() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let stats = creature::of(
         &sources,
@@ -336,6 +337,7 @@ fn a_shooter_shows_its_own_shots() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let shots = |slot| {
         creature::of(
@@ -379,6 +381,7 @@ fn a_stack_is_named_by_its_count_in_the_fixed_profile_alone() {
             rules: rules(),
             tables: tables(),
             catalogue: &catalogue,
+            roe: false,
         };
         for (count, bugs, name) in [
             (1, Bugs::Original, many),
@@ -402,6 +405,31 @@ fn a_stack_is_named_by_its_count_in_the_fixed_profile_alone() {
 }
 
 #[test]
+fn an_elemental_stands_on_no_town_s_frame_in_a_map_of_roe() {
+    // E24 M6 T9 (design-m6 §6.59): `creature_type_dialog_create` 0x5F4421 with `map_kind` 0, the
+    // creatures 112 to 115 (recorded, `recruit`'s `roe-elementals`); any other creature, and every
+    // map since Armageddon's Blade, by the rules' faction.
+    let g = game();
+    let catalogue = catalogue();
+    let frame = |roe: bool, key: &str| {
+        let sources = Sources {
+            manifest: &g.manifest,
+            rules: rules(),
+            tables: tables(),
+            catalogue: &catalogue,
+            roe,
+        };
+        creature::of_type(&sources, creature(key), true)
+            .unwrap()
+            .town
+    };
+    for key in ["base:air_elemental", "base:water_elemental"] {
+        assert_eq!([frame(false, key), frame(true, key)], [Some(8), None]);
+    }
+    assert_eq!(frame(true, "base:pikeman"), Some(0));
+}
+
+#[test]
 fn none_without_the_hero_s_facts_its_stack_or_its_creature() {
     let g = game();
     let catalogue = catalogue();
@@ -411,6 +439,7 @@ fn none_without_the_hero_s_facts_its_stack_or_its_creature() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let of = |view: &GameObservation, at| {
         creature::of(&sources, view, at, true, (true, None), Bugs::Original)
@@ -463,6 +492,7 @@ fn a_hero_in_a_town_s_garrison_shows_its_stacks_too() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let on_map = creature::of(
         &sources,
@@ -554,6 +584,7 @@ fn the_descriptions_name_the_army_and_the_hero_s_effects() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let account = |view: &GameObservation, slot| {
         creature::of(
@@ -626,6 +657,7 @@ fn the_dialog_s_dismiss_asks_and_its_yes_dismisses_the_stack() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let layout =
         AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
@@ -752,6 +784,7 @@ fn the_dialog_s_upgrade_asks_and_its_yes_closes_by_the_upgrade() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let layout =
         AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
@@ -839,6 +872,7 @@ fn a_button_down_reports_its_press_sample_once_a_disabled_one_none() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let layout =
         AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();

@@ -290,6 +290,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         rules: &begun.rules,
         tables: &tables,
         catalogue: &catalogue,
+        roe: begun.roe,
     };
     let told = |told: &h3_map_view::hero::Told, style| -> Option<MessageBox> {
         told_box(

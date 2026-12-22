@@ -612,6 +612,12 @@ impl<'r> HotSeat<'r> {
     pub fn sod(&self) -> bool {
         self.host.raw().header.version == h3_map::model::Version::Sod
     }
+
+    /// Whether it is The Restoration of Erathia's (`window::Session::roe`).
+    #[must_use]
+    pub fn roe(&self) -> bool {
+        self.host.raw().header.version == h3_map::model::Version::RoE
+    }
 }
 
 impl<H: Host> Seats<H> {

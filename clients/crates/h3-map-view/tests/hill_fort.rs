@@ -258,6 +258,7 @@ fn it_shows_the_engine_s_rows() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let portraits = portraits();
     assert!(hill_fort::window(&view).is_none());
@@ -316,6 +317,7 @@ fn a_fact_the_tables_or_rules_lack_lays_out_nothing() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let portraits = portraits();
     mixed(&mut view);
@@ -361,6 +363,7 @@ fn its_answers_are_the_engine_s_and_the_view_after_them_shows_or_closes_it() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let (layout, portraits) = (layout(), portraits());
     let facts = (&sources, &portraits[..]);
@@ -422,6 +425,7 @@ fn the_original_s_three_oddities_go_in_the_fixed_profile() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let (layout, portraits) = (layout(), portraits());
     let facts = (&sources, &portraits[..]);
@@ -458,6 +462,7 @@ fn its_windows_take_every_input_until_they_close() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let (layout, portraits) = (layout(), portraits());
     mixed(&mut view);

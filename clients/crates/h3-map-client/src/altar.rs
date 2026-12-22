@@ -67,6 +67,8 @@ pub(crate) struct Laying<'a> {
     pub art: &'a ViewArt,
     pub catalogue: &'a Catalogue,
     pub manifest: &'a GameManifest,
+    /// Whether the map is The Restoration of Erathia's.
+    pub roe: bool,
     pub player: u8,
     pub bugs: Bugs,
 }
@@ -139,6 +141,7 @@ impl Laying<'_> {
                     rules,
                     tables: self.tables,
                     catalogue: self.catalogue,
+                    roe: self.roe,
                 };
                 let parts = crate::hero::parts(
                     batch,
@@ -719,6 +722,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         art: &map_tables.map,
         catalogue: &catalogue,
         manifest: &manifest,
+        roe: begun.roe,
         player: 0,
         bugs,
     };

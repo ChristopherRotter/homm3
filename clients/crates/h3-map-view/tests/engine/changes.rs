@@ -459,6 +459,59 @@ fn a_view_that_starts_with_an_object_added_in_play_shows_it() {
 }
 
 #[test]
+fn a_told_random_dwelling_takes_the_game_s_template_of_what_it_became() {
+    // E24 M6 T9 (design-m6 §6.59): `random_dwellings_resolve` 0x502B60 gives a random dwelling the
+    // game's last template of the dwelling it became before the map's objects are placed, so its one
+    // entrance is that template's: at a view's start and where a later snapshot tells it first.
+    let random = "\n[[objects]]\ndef = \"avrcgen0.def\"\nat = [8, 15]\n";
+    let g = game_on(map_file(&format!("{MAP}{random}")));
+    let view = first(&g);
+    let dwelling = (view.adventure.objects.iter())
+        .find(|o| o.anchor == pos(8, 15))
+        .unwrap();
+    let id = ObjectTypeId::from_raw(dwelling.object_type);
+    let key = &rules().adventure().object_type(id).unwrap().key;
+    let (class, subclass) = engine::dwelling_class(key.as_str()).unwrap();
+    let record = engine::parse(&text(&g.header, &[snapshot(&view)])).unwrap();
+    let live = engine::live(record, rules(), engine::Live::default()).unwrap();
+    // The game's two templates of it, the last with its entrance a column left of its corner.
+    let mut game = holed();
+    for (def, entrance) in [("DWold.def", 47), ("DW.def", 46)] {
+        let mut cells = "0".repeat(48);
+        cells.replace_range(entrance..=entrance, "1");
+        let line = format!(
+            "{def} {} {cells} 111111111 011111111 {class} {subclass} 0 0",
+            "1".repeat(48)
+        );
+        game.push(ObjectTemplate::from_objects_txt(&line).unwrap());
+    }
+    let told_by = |templates: &[ObjectTemplate]| {
+        engine::told(&view, (rules(), &live.creatures, templates)).unwrap()
+    };
+    let told = told_by(&game);
+    let index = told.find(dwelling, &[]).unwrap();
+    let template = &told.art.templates[told.art.objects[index].template];
+    assert_eq!(
+        (template.def.as_str(), template.class, template.subclass),
+        ("DW.def", class, subclass)
+    );
+    let entrance = h3_map_view::objects::entrance(&told.art, index);
+    let cells = [template.visitable(0, 0), template.visitable(1, 0)];
+    assert_eq!(cells.iter().filter(|&&c| c).count(), 1);
+    assert_eq!(entrance, Some((if cells[0] { 8 } else { 7 }, 15)));
+    // The templates told keep their numbers; without the game's the map's own stays.
+    let bare = told_by(&holed());
+    let held = bare.art.templates.len();
+    assert_eq!(told.art.templates[..held], bare.art.templates[..]);
+    let own = &bare.art.templates[bare.art.objects[index].template];
+    assert_eq!(own.def, "avrcgen0.def");
+    // Its start draws it as it is, no picture of its own.
+    let art = town_art();
+    let start = engine::start(&live, Art::Told(&told), &game, &art, records(), rules()).unwrap();
+    assert_eq!(start.table["defs"][index].as_str(), Some("DW.def"));
+}
+
+#[test]
 fn a_hero_comes_into_sight_in_the_boat_it_is_told_in() {
     // R3-5, R3-6: Blue's hero told in a boat at its second sighting; a reveal of the viewer's own
     // shows a hero seen before where it stands now.

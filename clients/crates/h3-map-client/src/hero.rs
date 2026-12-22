@@ -83,6 +83,9 @@ pub struct Options {
     /// The mouse kept there after the inputs (`--pointer`, the harness's kept pointer; T3c2b2):
     /// an artifact held on the cursor drawn there, as the original's screen shows it.
     pub pointer: Option<[i32; 2]>,
+    /// The step the hero takes before its screen opens (`--step <up|down|left|right>`, E24 M6 T9:
+    /// onto an event, a Spell Scroll).
+    pub step: Option<[i8; 2]>,
 }
 
 /// One input, a point on the screen.
@@ -99,6 +102,11 @@ pub enum Input {
     /// The right button pressed and released there, the mouse moved there first
     /// (`rclick:<x>,<y>`, T3c2b1): a question's box stays (modal), a held box goes.
     RightClick([i32; 2]),
+    /// The left button pressed there and kept down, the mouse moved there first
+    /// (`press:<x>,<y>`; E24 M6 T9: a press on one item released over another).
+    Press([i32; 2]),
+    /// The left button released there, the mouse moved there first (`release:<x>,<y>`).
+    Release([i32; 2]),
     /// A key pressed and released (`key:<name>`, T3c1), by the original's scan code.
     Key(u8),
 }
@@ -125,7 +133,7 @@ fn scan(name: &str) -> Option<u8> {
 }
 
 /// An input (`hover:<x>,<y>`, `click:<x>,<y>`, `sclick:<x>,<y>`, `rpress:<x>,<y>`,
-/// `rclick:<x>,<y>`, `key:<name>`; the meeting's too, T4b2a).
+/// `rclick:<x>,<y>`, `press:<x>,<y>`, `release:<x>,<y>`, `key:<name>`; the meeting's too, T4b2a).
 pub(crate) fn input(text: &str) -> Option<Input> {
     let (verb, spot) = text.split_once(':')?;
     if verb == "key" {
@@ -139,20 +147,22 @@ pub(crate) fn input(text: &str) -> Option<Input> {
         "sclick" => Some(Input::Click(at, true)),
         "rpress" => Some(Input::RightPress(at)),
         "rclick" => Some(Input::RightClick(at)),
+        "press" => Some(Input::Press(at)),
+        "release" => Some(Input::Release(at)),
         _ => None,
     }
 }
 
 impl Options {
-    /// Parses `<situation.toml> --out <png> [--hero <k>] [--input <input>]... [--shown
-    /// <group>,<frame>] [--pointer <x>,<y>] [--install <dir>] [--map <dir>] [--packs <dir>]`.
+    /// Parses `<situation.toml> --out <png> [--hero <k>] [--step <up|down|left|right>] [--input
+    /// <input>]... [--shown <group>,<frame>] [--pointer <x>,<y>] [--install <dir>] [--map <dir>] [--packs <dir>]`.
     ///
     /// # Errors
     /// An argument not understood.
     pub fn parse(args: &[String]) -> Result<Self, String> {
         let (mut file, mut hero, mut shown, mut pointer) = (None, 0, None, None);
         let (mut install, mut map, mut packs, mut out) = (None, None, None, None);
-        let mut inputs = Vec::new();
+        let (mut inputs, mut step) = (Vec::new(), None);
         let mut rest = args.iter();
         while let Some(arg) = rest.next() {
             if !arg.starts_with("--") && file.is_none() {
@@ -167,6 +177,9 @@ impl Options {
                     hero = value
                         .parse()
                         .map_err(|_| format!("hero: `--hero {value}` is no number"))?;
+                }
+                "--step" => {
+                    step = Some(crate::army::step(value).map_err(|e| e.replace("army", "hero"))?);
                 }
                 "--input" => inputs.push(
                     input(value).ok_or_else(|| format!("hero: `--input {value}` is no input"))?,
@@ -200,6 +213,7 @@ impl Options {
             inputs,
             shown,
             pointer,
+            step,
         })
     }
 }
@@ -603,6 +617,14 @@ pub(crate) fn step(
             }
             open.right_release()
         }
+        Input::Press(at) => {
+            open.moved(at, texts);
+            open.press(at, (false, false), texts)
+        }
+        Input::Release(at) => {
+            open.moved(at, texts);
+            open.release(texts)
+        }
         Input::Key(code) => {
             let by = format!("{code:#x}");
             let down = open.key(Scan::plain(code), &by, texts);
@@ -730,6 +752,9 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         (&options.install, &options.packs),
         options.hero,
     )?;
+    if let Some(by) = options.step {
+        crate::army::stepped(&mut begun, by)?;
+    }
     let layout = files::load_layout(&options.map)?;
     let map_tables = files::load_tables(&options.map)?;
     let tables = h3_battle_client::assets::load(
@@ -749,6 +774,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         rules: &rules,
         tables: &tables,
         catalogue: &catalogue,
+        roe: begun.roe,
     };
     let portraits = Portraits {
         large: &map_tables.map.status.portraits,
@@ -963,16 +989,25 @@ mod tests {
     #[test]
     fn the_options_parse() {
         let o = Options::parse(&args(
-            "s.toml --out o.png --hero 1 --input hover:100,20 --install i --map m --packs p \
-             --input hover:-3,4 --input click:5,6 --input rclick:9,10 --input key:a --input key:c \
+            "s.toml --out o.png --hero 1 --step right --input hover:100,20 --install i --map m \
+             --packs p --input hover:-3,4 --input click:5,6 --input rclick:9,10 --input press:1,2 \
+             --input release:3,4 --input key:a --input key:c \
              --input key:left --input key:right --input key:up --input key:down --input rpress:7,8",
         ))
         .unwrap();
         assert_eq!(
-            (o.file, o.hero, o.install, o.map, o.packs, o.out, o.inputs),
+            (
+                o.file,
+                (o.hero, o.step),
+                o.install,
+                o.map,
+                o.packs,
+                o.out,
+                o.inputs
+            ),
             (
                 PathBuf::from("s.toml"),
-                1,
+                (1, Some([1, 0])),
                 PathBuf::from("i"),
                 PathBuf::from("m"),
                 PathBuf::from("p"),
@@ -982,6 +1017,8 @@ mod tests {
                     Input::Hover([-3, 4]),
                     Input::Click([5, 6], false),
                     Input::RightClick([9, 10]),
+                    Input::Press([1, 2]),
+                    Input::Release([3, 4]),
                     Input::Key(0x1E),
                     Input::Key(0x2E),
                     Input::Key(0x4B),
@@ -992,13 +1029,14 @@ mod tests {
                 ]
             )
         );
-        for wrong in ["press:1,2", "hover", "hover:1", "hover:x,2", "hover:1,y"] {
+        for wrong in ["tap:1,2", "hover", "hover:1", "hover:x,2", "hover:1,y"] {
             assert!(Options::parse(&args(&format!("s.toml --out o.png --input {wrong}"))).is_err());
         }
         assert!(Options::parse(&args("s.toml")).is_err());
         assert!(Options::parse(&args("--out o.png")).is_err());
         assert!(Options::parse(&args("s.toml --out")).is_err());
         assert!(Options::parse(&args("s.toml --out o.png --hero x")).is_err());
+        assert!(Options::parse(&args("s.toml --out o.png --step north")).is_err());
         assert!(Options::parse(&args("s.toml --out o.png --wrong 1")).is_err());
     }
 }

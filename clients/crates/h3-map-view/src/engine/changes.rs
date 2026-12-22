@@ -28,7 +28,7 @@ use h3_protocol::wire::game::{
 };
 
 use super::played::{live_boat, tile};
-use super::{Creatures, HOLE, MONSTER, town_drawn};
+use super::{Creatures, HOLE, MONSTER, dwellings, town_drawn};
 use crate::art::TemplateArt;
 use crate::art::told::ToldArt;
 use crate::live::Drawn;
@@ -68,14 +68,39 @@ fn added_template(object: &Object, terrain: u8, by: Drawing<'_>) -> Option<Templ
         (None, Some(ObjectKind::Hole)) => last(HOLE, &|t| t.terrains >> terrain & 1 == 1),
         _ => None,
     }?;
-    Some(TemplateArt {
+    Some(art_of(template))
+}
+
+/// The random dwellings among `told`'s objects from index `from` on given the game's template of the
+/// dwelling each became (E24 M6 T9, design-m6 §6.59; `random_dwellings_resolve` 0x502B60: the last
+/// of its class and subclass, 0x505F20), by the type the view tells: its cells and its one
+/// entrance with its picture. One whose type the original has none of keeps the map's.
+pub(super) fn resolve_dwellings(told: &mut ToldArt, from: usize, by: Drawing<'_>) {
+    told.resolve(from, &|object_type, template| {
+        let random = dwellings::RANDOM_DWELLING..=dwellings::RANDOM_FACTION_DWELLING;
+        let last = |became: (u32, u32)| {
+            let mut templates = by.templates.iter().rev();
+            templates.find(|t| (t.class, t.subclass) == became)
+        };
+        (by.rules.adventure())
+            .object_type(ObjectTypeId::from_raw(object_type))
+            .filter(|_| random.contains(&template.class))
+            .and_then(|kind| dwellings::class_of(kind.key.as_str()))
+            .and_then(last)
+            .map(art_of)
+    });
+}
+
+/// A game's template as the art holds one.
+fn art_of(template: &ObjectTemplate) -> TemplateArt {
+    TemplateArt {
         def: template.def.clone(),
         passable: template.passable,
         visitable: template.visitable,
         class: template.class,
         subclass: template.subclass,
         priority: template.priority,
-    })
+    }
 }
 
 /// The object `object` added in play to `told`, with what the mouse-over records of it; none where

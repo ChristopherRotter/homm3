@@ -4550,7 +4550,7 @@ screen.
 - **The teller** is the hero of the greater Scholar level, the visitor on a tie (0x4A29AC). The text:
   GENRLTXT 140 with its name; what it learned: 141, the list, 143 with the other's name; between both
   "," (0x660DB4) and 142; what it taught: 148, the list, 149; "." (0x6603EC). A list is sorted by the
-  spells' levels, then their names' bytes (0x4AFCB0), ", " (0x66032C) between two and 142 before the last.
+  spells' levels, the highest first (corrected by a recording, §6.59), then their names' bytes (0x4AFCB0), ", " (0x66032C) between two and 142 before the last.
 - **The box** is `message_box_pictures` 0x4F7690's, centred: the teller's Scholar (type 20, 56 plus its
   level), then of the learned at most the greater of 4 and 7 less the taught, then of the taught at most
   the greater of 3 and 7 less the learned (type 9): never past the box's eight.

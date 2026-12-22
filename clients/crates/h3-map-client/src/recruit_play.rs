@@ -125,6 +125,7 @@ fn sources<'a>(fixed: &'a Fixed<'a>, s: &'a dyn Session) -> Sources<'a> {
         rules: s.rules(),
         tables: fixed.tables,
         catalogue: fixed.catalogue,
+        roe: s.roe(),
     }
 }
 

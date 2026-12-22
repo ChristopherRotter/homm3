@@ -14,9 +14,8 @@
 //!   as the command that leaves them: none when they are as before, a `Move` of the source onto
 //!   the target when the source is left empty (onto an empty slot or merged), a `Move` of the
 //!   target onto the source when the target is, else the `Split` of the target's count.
-//! - **The frame's town** is the creature's by the rules; the original's neutral frame for the
-//!   four elementals in a map of RoE (`map_kind` 0, 0x44994E) is not built (*provisional*: the
-//!   view does not tell a map's kind; no RoE map is played yet).
+//! - **The frame's town** is the creature's by the rules; the neutral one for the four
+//!   elementals in a map of RoE (`map_kind` 0, 0x44994E; [`Sources::frame`]).
 //!
 //! - **Recorded** (T1b2, `h3map.py split`: fifteen recordings over the original's hero screen,
 //!   each exact): the dialog as it opens, the bar's arrows and drag, typed counts, the edits'
@@ -113,7 +112,7 @@ pub fn of(sources: &Sources<'_>, view: &GameObservation, at: Shared) -> Option<S
             .catalogue
             .text(TITLE, &Args::new().text("creature", &name)),
         def: entry.def.clone(),
-        town: info.faction.and_then(|f| u8::try_from(f.index()).ok()),
+        town: sources.frame(info.faction, entry.original),
         counts: [source.count, target.map_or(0, |t| t.count)],
         keep: bounds(keep, [source_army, target_army]),
     })

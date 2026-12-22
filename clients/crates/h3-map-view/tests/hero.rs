@@ -405,6 +405,7 @@ fn dismiss_is_off_for_the_critical_hero_a_visitor_and_the_last_hero_without_a_to
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let (large, small) = portraits();
     let portraits = Portraits {
@@ -492,6 +493,7 @@ fn an_own_garrison_hero_shows_its_screen_and_its_quick_view() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let (large, _) = portraits();
     assert_eq!(
@@ -632,6 +634,7 @@ fn it_refuses_what_it_cannot_show() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let (large, small) = portraits();
     let layout = the_layout();
@@ -1374,6 +1377,7 @@ fn the_screen_tells_the_biography_scrolls_questions_and_quick_views() {
         rules: rules(),
         tables: tables(),
         catalogue: &catalogue,
+        roe: false,
     };
     let (large, small) = portraits();
     let short = Portraits {
@@ -1794,6 +1798,7 @@ fn what_shows_over_the_screen_takes_every_input_until_it_closes() {
         rules: rules(),
         tables: tables(),
         catalogue: &texts,
+        roe: false,
     };
     let layout =
         AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
@@ -2529,6 +2534,7 @@ fn a_drop_completes_a_combination_where_the_position_s_artifact_leaves() {
         rules: rules(),
         tables: tables(),
         catalogue: &texts,
+        roe: false,
     };
     let (captain, necklace, hat, alliance) = (
         artifact_number("base:sea_captains_hat"),

@@ -658,6 +658,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         rules: &rules,
         tables: &tables,
         catalogue: &catalogue,
+        roe: begun.roe,
     };
     let portraits = &map_tables.map.status.portraits;
     let mut run = Run {

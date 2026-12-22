@@ -782,6 +782,7 @@ fn what_a_press_opens_shows_over_the_screen_until_it_closes() {
         rules: rules(),
         tables: tables(),
         catalogue: &texts,
+        roe: false,
     };
     let layout =
         AdventureLayout::parse(include_str!("../../../map/layouts/adventure.toml")).unwrap();
@@ -1935,6 +1936,7 @@ fn an_ally_s_hero_shows_from_the_engine_s_view_and_takes_gifts_alone() {
         rules: rules(),
         tables: tables(),
         catalogue: &texts,
+        roe: false,
     };
     let (large, small) = portraits();
     let portraits = Portraits {

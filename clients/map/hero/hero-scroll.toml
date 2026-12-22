@@ -1,0 +1,11 @@
+# A Spell Scroll's box (E24 M6 T9; docs/epics/E24-design-m6.md §6.59): Red's Knight steps right
+# onto a Spell Scroll of Summon Boat (the writer's), which goes into its first miscellaneous place.
+size = 36
+terrain = "grass"
+heroes = [
+    { at = [10, 10], class = 0, experience = 300, map_army = [[0, 10]], worn = [] },
+    { at = [30, 30], owner = 1, class = 9 },
+]
+objects = [{ def = "AVA0001.def", at = [11, 10] }]
+bonus = "gold"
+view = [0, 0, 0]

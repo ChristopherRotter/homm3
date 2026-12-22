@@ -452,6 +452,7 @@ fn held(
         rules: &begun.rules,
         tables: &tables,
         catalogue,
+        roe: begun.roe,
     };
     let (_, hero_type, _, _, creature) = (kept.parts.iter())
         .find(|p| p.0 == kept.viewer)

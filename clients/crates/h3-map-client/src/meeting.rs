@@ -406,7 +406,9 @@ impl Host<'_, '_> {
         if let Input::Hover(at)
         | Input::Click(at, _)
         | Input::RightPress(at)
-        | Input::RightClick(at) = input
+        | Input::RightClick(at)
+        | Input::Press(at)
+        | Input::Release(at) = input
         {
             self.point = at;
         }
@@ -455,6 +457,15 @@ impl Host<'_, '_> {
                 }
                 open.right_release()
             }
+            Input::Press(at) => {
+                open.moved(at, texts);
+                self.right = false;
+                open.press(at, (false, false), texts)
+            }
+            Input::Release(at) => {
+                open.moved(at, texts);
+                open.release()
+            }
             Input::Key(code) => {
                 let by = format!("{code:#x}");
                 let down = open.key(Scan::plain(code), &by);
@@ -495,6 +506,7 @@ fn draw(options: &Options) -> Result<Vec<String>, String> {
         rules: &rules,
         tables: &tables,
         catalogue: &catalogue,
+        roe: begun.roe,
     };
     let portraits = Portraits {
         large: &map_tables.map.status.portraits,
@@ -650,7 +662,7 @@ mod tests {
                 Options::parse(&args(&format!("s.toml --step up --out o.png {wrong}"))).is_err()
             );
         }
-        for wrong in ["press:1,2", "hover", "hover:1", "hover:x,2", "hover:1,y"] {
+        for wrong in ["tap:1,2", "hover", "hover:1", "hover:x,2", "hover:1,y"] {
             assert!(
                 Options::parse(&args(&format!(
                     "s.toml --step up --out o.png --input {wrong}"

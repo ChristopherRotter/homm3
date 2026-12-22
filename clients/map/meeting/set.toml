@@ -1194,3 +1194,19 @@ situation = "meeting-ab"
 step = "right"
 differing = 0
 why = "A map of Armageddon's Blade: as RoE's."
+
+[[screen]]
+id = "press-over-another"
+situation = "meeting-pair"
+step = "right"
+inputs = ["press:85,147", "release:611,147"]
+differing = 0
+why = "A stack pressed, let go over the other side's empty slot (E24 M6 T9, design-m6 §6.59): selected at the press, nothing moved."
+
+[[screen]]
+id = "press-ok-elsewhere"
+situation = "meeting-pair"
+step = "right"
+inputs = ["press:764,582", "release:400,300"]
+differing = 0
+why = "OK pressed, let go off it: the meeting stays, the button up."

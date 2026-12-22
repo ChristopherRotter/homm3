@@ -2,10 +2,15 @@
 clients/capture/: `python3 -m unittest test_h3play`."""
 
 import argparse
+import contextlib
+import io
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+
+import numpy as np
 
 import h3play
 
@@ -157,6 +162,33 @@ class Runs(unittest.TestCase):
         args, _ = h3play.connect_args(Path("/bin/view"), opts)
         self.assertNotIn("--check", args)
         self.assertEqual(args[-3:], ["--measure", "300", "--drawn-cursor"])
+
+    def test_play_s_frames_against_a_recording_s(self):
+        # E24 M6 T9 (design-m6 §6.59): aligned at a moment of each, compared at every change of
+        # either after it: the same content the same, a pixel off or a change missed told.
+        with tempfile.TemporaryDirectory() as tmp:
+            ours, theirs = Path(tmp) / "ours", Path(tmp) / "theirs"
+            (theirs / "frames").mkdir(parents=True)
+            ours.mkdir()
+            grey, red = np.full((4, 6), 0x8410, np.uint16), np.full((4, 6), 0xF800, np.uint16)
+            wide = {0x8410: 0x848284, 0xF800: 0xFF0000}
+            for t, screen in ((100, grey), (165, red), (230, grey)):
+                np.savez_compressed(theirs / "frames" / f"t{t:05d}.npz", screen=screen)
+            for t, colour in ((7100, 0x8410), (7165, 0xF800), (7230, 0x8410)):
+                np.full((4, 6), wide[colour], "<u4").tofile(ours / f"t{t:07d}.xrgb")
+            opts = argparse.Namespace(frames=str(ours), recording=str(theirs), at="100:7100",
+                                      ms=None, mask=None)
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(h3play.against(opts), 0)
+            self.assertIn("+65: 0 differing", said.getvalue())
+            # A change passed over; outside a mask nothing differs.
+            (ours / "t0007165.xrgb").unlink()
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(h3play.against(opts), 1)
+            self.assertIn("+65: 24 differing in (0, 0) to (5, 3)", said.getvalue())
+            opts.mask = ["0,0,6,4"]
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(h3play.against(opts), 0)
 
     def test_a_play_that_outlasts_its_time_is_killed_and_fails(self):
         # E24 M5 T8 (F6, R6-3): a run that hung exits 1, not 0 (`kill` sets no status).
