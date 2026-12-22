@@ -85,6 +85,15 @@ class Guards(unittest.TestCase):
         text = lines("package.yml") + lines("release.yml")
         self.assertFalse([line for line in text if "continue-on-error" in line])
 
+    def test_no_archive_leaves_unchecked(self):
+        steps = "\n".join(self.package["archive"]["steps"])
+        check = 'packaging/test-archive.py ${RELEASE:+--release} "$archive"\n'
+        self.assertIn(check, steps)
+        self.assertLess(steps.index(check), steps.index("actions/upload-artifact@"))
+        # The release's page is made of what these jobs kept, and `publish` takes no other files.
+        self.assertIn('pattern: "{archive-*,source,compose}"', self.release["collect"]["steps"])
+        self.assertIn('pattern: "{release,image}"', self.release["publish"]["steps"])
+
     def test_actions_are_pinned_and_jobs_end(self):
         for name in ("release.yml", "package.yml"):
             for line in lines(name):
