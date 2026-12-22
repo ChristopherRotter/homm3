@@ -66,7 +66,7 @@ fn moves_come_by_their_shares() {
         }
     }
     // A tenth swaps, a third of them of zones 0 and 1, refused; a tenth climbs, a third of them of
-    // zone 0, which moves a little instead.
+    // zone 0, which goes to its neighbours instead.
     assert!((580..780).contains(&swapped), "{swapped}");
     assert!((280..420).contains(&still), "{still}");
     assert!((580..780).contains(&climbed), "{climbed}");
