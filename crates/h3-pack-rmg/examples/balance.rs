@@ -11,13 +11,14 @@
 //! the template's own draw, so that they differ by their luck alone. One set per template × size
 //! × levels × water that keeps it (`--every` n: each n-th of them), with `--players` players or,
 //! without it, a count of 2 to 8 the template is kept for, in turn from set to set. It prints the
-//! tables of `docs/rules/surveys/E30-balance.md`. The cases depend on their index alone; the
+//! tables of `docs/rules/surveys/E30-balance.md` and, apart, what a measure costs. The cases depend on their index alone; the
 //! threads only share them out.
 // An adapter's tool: threads, reported numbers in floating point, never fed back.
 #![allow(clippy::disallowed_types, clippy::disallowed_methods)]
 
 use std::collections::BTreeMap;
 use std::process::ExitCode;
+use std::time::Instant;
 
 use h3_content::Ruleset;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
@@ -97,6 +98,13 @@ struct Map {
     allied: Option<f64>,
     /// The mines, treasures and towns no start ever visits, and all of them.
     lost: [usize; 2],
+    /// The days to the nearest enemy's town, and to the later start's first wood and ore; none
+    /// where there is no way.
+    days: [Option<f64>; 2],
+    /// The players asked for that have no start.
+    missing: usize,
+    /// The seconds the generation took, and one measure.
+    seconds: [f64; 2],
 }
 
 fn percent(score: u32) -> f64 {
@@ -176,11 +184,15 @@ fn candidates(map: &GeneratedMap, travels: &Travels) -> [f64; CANDIDATES.len()] 
 }
 
 fn measure(core: &Ruleset, part: &RmgRuleset, set: usize, case: &Case) -> Result<Map, String> {
+    let clock = Instant::now();
     let map = generate(core, part, &case.settings(), case.seed, &mut NoTrace)
         .map_err(|e| format!("{e}"))?;
+    let generated = clock.elapsed().as_secs_f64();
     assert_eq!(map.template.index, case.template, "the template sought");
     let fair = Fairness::default();
+    let clock = Instant::now();
     let (travels, measure, total) = score(&map, &fair);
+    let seconds = [generated, clock.elapsed().as_secs_f64()];
     let judges = std::array::from_fn(|k| match k {
         0 | 1 => score(&map, &judge(k)).2,
         k => percent(BalanceMeasure::of(&travels, &judge(k)).total(&fair.weights)),
@@ -200,6 +212,17 @@ fn measure(core: &Ruleset, part: &RmgRuleset, set: usize, case: &Case) -> Result
         }
         percent(BalanceMeasure::of(&allied, &fair).total(&fair.weights))
     });
+    let days = |time: u32| (time != NEVER).then(|| f64::from(time) / f64::from(fair.pace.day));
+    let starts = 0..travels.starts.len();
+    let nearest = starts.clone().map(|k| travels.enemy(k)).min();
+    let mine = |k: usize, kind: u32| {
+        let mines = travels
+            .sites
+            .iter()
+            .filter(|s| s.prize == Prize::Mine(kind));
+        mines.map(|s| s.times[k]).min().unwrap_or(NEVER)
+    };
+    let basics = starts.map(|k| mine(k, 0).max(mine(k, 2))).max();
     let never = travels.sites.iter();
     let never = never.filter(|s| s.times.iter().all(|&t| t == NEVER));
     Ok(Map {
@@ -216,6 +239,9 @@ fn measure(core: &Ruleset, part: &RmgRuleset, set: usize, case: &Case) -> Result
         ashore: [ashore_total, percent(ashore.get(BalanceObjective::Shut))],
         allied,
         lost: [never.count(), travels.sites.len()],
+        days: [nearest, basics].map(|t| days(t.unwrap_or(NEVER))),
+        missing: travels.players - travels.starts.len(),
+        seconds,
         measure,
     })
 }
@@ -476,6 +502,62 @@ fn sensitivity(maps: &[&Map], sets: &[Vec<&Map>]) {
     }
 }
 
+/// How much of each score's variance lies between the sets (the template, its settings, the
+/// players), how much between the seeds of one.
+fn variances(sets: &[Vec<&Map>]) {
+    println!("\n| | mean | sd between sets | sd within a set | the seed's share of the variance |");
+    println!("|---|---:|---:|---:|---:|");
+    let row = |name: &str, of: &dyn Fn(&Map) -> f64| {
+        let square = |x: f64| x * x;
+        let average = |s: &Vec<&Map>| mean(s.iter().map(|m| of(m)));
+        let all = mean(sets.iter().map(average));
+        let within = mean(sets.iter().map(|s| {
+            let own = average(s);
+            let n = s.len() as f64;
+            s.iter().map(|m| square(of(m) - own)).sum::<f64>() / (n - 1.0).max(1.0)
+        }));
+        // The means' own spread holds a part of the luck.
+        let n = sets.first().map_or(1, Vec::len) as f64;
+        let means = mean(sets.iter().map(|s| square(average(s) - all)));
+        let between = (means - within / n).max(0.0);
+        println!(
+            "| {name} | {all:.1} | {:.1} | {:.1} | {:.0} % |",
+            between.sqrt(),
+            within.sqrt(),
+            100.0 * within / (within + between).max(f64::MIN_POSITIVE)
+        );
+    };
+    row("total", &|m| m.total);
+    for objective in BalanceObjective::ALL {
+        row(objective.name(), &|m| percent(m.measure.get(objective)));
+    }
+}
+
+/// The plain times behind the scores, in days.
+fn days(maps: &[&Map]) {
+    println!(
+        "\n| size | nearest enemies: median | p10 | p90 | no way | last start's wood and ore: median | p90 | no way |"
+    );
+    println!("|---|{}", "---:|".repeat(7));
+    for (size, (_, name)) in SIZES.iter().enumerate() {
+        let of: Vec<&&Map> = maps.iter().filter(|m| m.case.size == size).collect();
+        let column = |k: usize| {
+            let known: Vec<f64> = of.iter().filter_map(|m| m.days[k]).collect();
+            let none = 100.0 * (of.len() - known.len()) as f64 / of.len().max(1) as f64;
+            (known, none)
+        };
+        let ((enemies, none), (basics, without)) = (column(0), column(1));
+        println!(
+            "| {name} | {:.1} | {:.1} | {:.1} | {none:.1} % | {:.1} | {:.1} | {without:.1} % |",
+            quantile(&enemies, 0.5),
+            quantile(&enemies, 0.1),
+            quantile(&enemies, 0.9),
+            quantile(&basics, 0.5),
+            quantile(&basics, 0.9),
+        );
+    }
+}
+
 fn water(maps: &[&Map]) {
     println!(
         "\n| water | maps | total | without boats | shut | shut without boats | places nobody reaches |"
@@ -595,6 +677,10 @@ fn main() -> ExitCode {
     });
     println!("\n## By template: the zones' mean inequality over a set / what luck alone gives");
     templates(&whole);
+    println!("\n## Template or seed");
+    variances(&whole);
+    println!("\n## In days");
+    days(&maps);
     println!("\n## What moves together");
     correlations(&maps);
     println!("\n## The best of several");
@@ -603,6 +689,13 @@ fn main() -> ExitCode {
     sensitivity(&maps, &whole);
     println!("\n## Water");
     water(&maps);
+    let missing: Vec<&&Map> = maps.iter().filter(|m| m.missing > 0).collect();
+    println!("\nA player without a start: {} maps", missing.len());
+    let [made, measured] = [0, 1].map(|k| maps.iter().map(|m| m.seconds[k]).sum::<f64>());
+    eprintln!(
+        "one measure takes {:.1} % of the generation's time",
+        100.0 * measured / made
+    );
     let allied: Vec<(f64, f64)> = maps
         .iter()
         .filter_map(|m| m.allied.map(|a| (m.total, a)))
