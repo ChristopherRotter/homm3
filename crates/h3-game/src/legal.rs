@@ -15,7 +15,8 @@ use alloc::vec::Vec;
 use core::ops::RangeInclusive;
 
 use h3_adventure::{
-    AdventureCommand, ArmyRef, ArmySlot, Beside, ChoiceKind, MonsterGlance, Pos, Reach, Route,
+    AdventureCommand, ArmyCommand, ArmyRef, ArmySlot, Beside, ChoiceKind, MonsterGlance, Pos,
+    Reach, Route,
 };
 use h3_battle::LegalCommands;
 use h3_content::{CreatureTypeId, Formation, SpellId};
@@ -766,8 +767,9 @@ pub fn split_range(
     };
     let armies = (from.army, (to.army != from.army).then_some(to.army));
     let (together, trade) = state.managed(player).ok()?;
-    // rule: GAM-TEM-005
-    if trade.is_some_and(|trade| trade.players[0] != player) {
+    // Which slots the visited hero's owner may name (GAM-TEM-005): its command's own test.
+    let split = ArmyCommand::Split { from, to, count: 1 };
+    if trade.is_some_and(|trade| !trade.takes(player, &Manage::Army(split))) {
         return None;
     }
     state.admits_army(player, together, armies).ok()?;

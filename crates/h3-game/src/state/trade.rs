@@ -4,8 +4,9 @@
 //! the visitor's owner first; its button passes the action to the other (`swap_button_click`
 //! 0x5B1245, message 1070). The meeting stays the visitor's owner's decision (GAM-DEC-003), which
 //! alone closes it. Each acts on its own hero and gives onto the other's (GAM-TEM-003): the visitor's
-//! owner as in every meeting with an ally's hero, the visited hero's owner, whose turn it is not, with
-//! the met hero's artifacts alone (0x5AF46C asks the player in turn for a stack: MCL-Q256). What either
+//! owner as in every meeting with an ally's hero, the visited hero's owner, whose turn it is not, the met
+//! hero's stacks and artifacts by the same rule (the original takes its artifacts alone, a slip of
+//! 0x5AF46C, which asks for the player in turn: MCL-Q256 (b)). What either
 //! changes of its own hero is told to the other too, whose screen shows it (`swap_network_sync`
 //! 0x5AFBF0). The game knows a network game by the host's word ([`GameState::networked`]).
 
@@ -14,7 +15,7 @@ use h3_contracts::{HeroId, PlayerId};
 use super::{Decision, GameState, Together};
 use crate::command::{Actor, GameCommandError, GameEvent, Sink};
 use crate::manage::{Manage, ManageError};
-use crate::{ArmyRef, GameRuleset};
+use crate::{ArmyRef, ArmySlot, GameRuleset};
 
 /// A trade as both its players see it (GAM-TEM-005): the meeting's two heroes and their owners, the
 /// visitor's first, and which of the two acts.
@@ -46,12 +47,22 @@ impl Trade {
 
     /// Whether the trade takes `command` of `player`, one of the owners, when it acts: the
     /// visitor's owner's all that its meeting takes (its other heroes' own too); the visited hero's
-    /// owner's its met hero's artifacts alone, moved between the two heroes' places, assembled and
-    /// disassembled (0x5AF46C lets it move no stack: MCL-Q256).
+    /// owner's its met hero's stacks and artifacts alone, moved (or split) between the two heroes'
+    /// places, its combinations assembled and disassembled (MCL-Q256 (b)); no stack dismissed or
+    /// upgraded, whose dialog's buttons the original disables outside the own turn.
     pub(crate) fn takes(&self, player: PlayerId, command: &Manage) -> bool {
         let [_, visited] = self.heroes;
         self.side(player) == 0
             || match *command {
+                Manage::Army(army) => {
+                    let (from, to) = army.slots();
+                    let held = |at: ArmySlot| {
+                        self.heroes
+                            .iter()
+                            .any(|&hero| at.army == ArmyRef::Hero(hero))
+                    };
+                    held(from) && to.is_some_and(held)
+                }
                 Manage::Artifact { from, to } => {
                     [from.0, to.0].iter().all(|hero| self.heroes.contains(hero))
                 }

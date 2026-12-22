@@ -4868,7 +4868,7 @@ Nothing recorded (no network game runs under Wine).
   that the selected hero's owner is the player **in turn** (0x5AF46C, `current_player`): **the visited
   hero's player, given the action, gives artifacts and cannot move a stack at all**, not even within his
   own army (selected, nothing happens; the selected stack's dialog opens with Upgrade and Dismiss
-  disabled, `creature_dialog_run`): MCL-Q256. A portrait opens the own hero's screen for the acting player
+  disabled, `creature_dialog_run`). A slip, the user says (MCL-Q256 (b)): ours lets him. A portrait opens the own hero's screen for the acting player
   alone (0x5B00C4); the visited's shows as on another player's turn (design-m8 §8.25).
 - **What the other may do meanwhile:** look (the boxes, the held dialogs, his worn combinations' question:
   its yes changes his machine's copy alone), turn either backpack by its arrows (his own copy), chat, OK.
@@ -4884,11 +4884,12 @@ Nothing recorded (no network game runs under Wine).
 - **OK** (30720, Enter): the visitor's player's sends **1065** and closes; the other's screen then ends
   by it (kept while a dialog of its own is open, which it closes). **The other player's OK closes his own
   screen alone, nothing sent** (0x5B12E1: the player in turn is not this machine's): the visitor's stays
-  open and, had the other the action, without it for good: only OK is left there (MCL-Q257).
+  open and, had the other the action, without it for good: only OK is left there (ours gives the action
+  back first: MCL-Q257 (b)).
 - **An artifact on the cursor at the close** goes to the visitor on the machine it is on (§6.18). The other
   machine's copy never gets it: held by the visited's player as the visitor's OK comes, or passed over
   with the button while held, it is lost from the game or doubled (the records of one machine written
-  over the other's). A slip that corrupts the state.
+  over the other's). A slip that corrupts the state (ours: back to where it was picked up).
 - **The turn's time** is the visitor's player's and runs on whoever acts; at its end his machine (the
   player in turn's alone, 0x557AAE) sends 1065 and leaves, no box over it but the expiry's after.
 - **A lost connection** (1014): the other hero's owner dropped, the screen ends on this machine as by OK

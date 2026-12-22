@@ -1157,28 +1157,6 @@ outcome for the player's heroes, no exploit through the engine. Blocks nothing. 
 (design-m6 §6.19) nothing is taken from an ally's hero, so a held artifact is always one of the
 player's own and (a) and (b) agree (a hot seat's team-mate's too: MCL-Q214 (a), answered).
 
-#### MCL-Q256 — The visited hero's player, given the action at a network meeting, cannot give stacks (E24 M6 T9, a reading)
-
-When two humans' allied heroes meet in a network game, the exchange screen opens on both machines and
-the button between the armies hands the action from one player to the other (design-m6 §6.61). With it
-the visited hero's player picks up and gives his hero's artifacts, but `swap_army_click`'s second click
-also wants the selected hero's owner to be the player **in turn** (0x5AF46C against `current_player`
-0x69CCA8), which he is not: his stack is selected, its frame drawn, and every further click only drops
-the selection. Nothing says so; the test looks like a leftover of the hot seat's. Built as the
-original's: the engine takes his artifacts' moves alone. Options: (a) as built; (b) his own stacks too,
-by the rule the visitor's player has (into an empty slot, onto a stack of its creature, never the last
-one). (b) lets an army go from ally to ally and back within one turn; giving it on the giver's own turn
-does that today, so no new exploit is seen. **Recommended (a)**: the original's, and the visited
-hero's player can give stacks by a visit in his own turn. Blocks nothing.
-
-#### MCL-Q257 — OK by the visited hero's player leaves the visitor's without the action (E24 M6 T9, a reading)
-
-At a network meeting the visited hero's player's OK closes his own screen alone and tells nobody
-(0x5B12E1). If he had been given the action, the visitor's player waits with the arrow against him: no
-move, no button, only his own OK (which ends the meeting; he can step onto the hero again). Built as the
-original's. Options: (a) as built; (b) such an OK gives the action back first. **Recommended (b)**: it
-moves nothing, spares a dead screen and cannot be abused. Blocks nothing.
-
 ### Map client sub-lane 2, E24 M7 (`MCL-Q300` to `MCL-Q399`)
 
 The sub-lane `map-client-sub2`'s questions, counted from MCL-Q300.

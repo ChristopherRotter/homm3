@@ -696,8 +696,11 @@ pub mod wire;
 /// (`wire::game::Trade`), `GameEvent::TradeOpened`, `TradePassed` and `TradeClosed`, the visitor
 /// shown whole to the visited hero's owner (`MeetingPartSeen`, its facts in `GameFacts`), each
 /// change of either hero told to both; `wire::game::Manage::Pass`, and the visited hero's owner's
-/// `Manage::Artifact`, `Assemble` and `Disassemble` outside its turn while it acts; refused
-/// `ManageReject::NoTrade` and `NotActing`.
+/// `Manage::Army` (its met hero's stacks moved or split), `Artifact`, `Assemble` and `Disassemble`
+/// outside its turn while it acts; refused
+/// `ManageReject::NoTrade` and `NotActing`. GAM-HER-004: `wire::game::GameQuery::Held` answered by
+/// `GameAnswer::Held` (`wire::game::Held`), what the hero screens show while the player holds an
+/// artifact.
 pub const PROTOCOL_VERSION: u32 = 159;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when

@@ -378,6 +378,15 @@ pub(super) fn client_messages() -> Vec<ClientMessage> {
             seq: 46,
             query: game::GameQuery::Rumour,
         },
+        // E24 M6 T9 (v159).
+        ClientMessage::GameQuery {
+            seq: 47,
+            query: game::GameQuery::Held {
+                hero: 3,
+                place: game::ArtifactPlace::Worn { position: 12 },
+                onto: 9,
+            },
+        },
     ]);
     out.extend(
         commands()
@@ -401,6 +410,44 @@ fn row(rank: u32, bot: bool) -> LeaderboardRow {
         losses: 0,
         draws: 1,
         bot,
+    }
+}
+
+/// A hero's details with something in every field.
+fn hero_details() -> game::HeroDetails {
+    game::HeroDetails {
+        hero_type: 2,
+        level: 7,
+        experience: u32::MAX,
+        offered: game::OfferLevels {
+            wisdom: 6,
+            school: 7,
+        },
+        primary: [3, 2, 1, u8::MAX],
+        skills: vec![game::SkillLevel { skill: 7, level: 3 }],
+        worn: vec![
+            None,
+            Some(game::Artifact {
+                artifact: 1,
+                spell: Some(15),
+            }),
+        ],
+        backpack: vec![game::Artifact {
+            artifact: 4,
+            spell: None,
+        }],
+        spells: vec![15, 16],
+        mana: u16::MAX,
+    }
+}
+
+/// The answer to a held artifact's query (E24 M6 T9, v159).
+fn held(held: Option<game::Held>) -> game::GameAnswer {
+    game::GameAnswer::Held {
+        hero: 3,
+        place: game::ArtifactPlace::Worn { position: 12 },
+        onto: 9,
+        held,
     }
 }
 
@@ -1224,30 +1271,7 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             n: 15,
             details: vec![game::DetailsTold {
                 hero: 5,
-                details: game::HeroDetails {
-                    hero_type: 2,
-                    level: 7,
-                    experience: u32::MAX,
-                    offered: game::OfferLevels {
-                        wisdom: 6,
-                        school: 7,
-                    },
-                    primary: [3, 2, 1, u8::MAX],
-                    skills: vec![game::SkillLevel { skill: 7, level: 3 }],
-                    worn: vec![
-                        None,
-                        Some(game::Artifact {
-                            artifact: 1,
-                            spell: Some(15),
-                        }),
-                    ],
-                    backpack: vec![game::Artifact {
-                        artifact: 4,
-                        spell: None,
-                    }],
-                    spells: vec![15, 16],
-                    mana: u16::MAX,
-                },
+                details: hero_details(),
             }],
         },
         // E12 T17 (v136): a player's quest log, every mission (`every_quest`), and an empty one.
@@ -1596,6 +1620,12 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             seq: 51,
             answer: game::GameAnswer::Rumour { rumour: None },
         },
+        // E24 M6 T9 (v159): a held artifact, none, and each refusal.
+        ServerMessage::GameAnswer {
+            n: 9,
+            seq: 53,
+            answer: held(None),
+        },
     ]);
     out.extend(
         [
@@ -1617,6 +1647,27 @@ pub(super) fn server_messages() -> Vec<ServerMessage> {
             answer: game::GameAnswer::Rumour {
                 rumour: Some(rumour),
             },
+        }),
+    );
+    out.extend(
+        [
+            None,
+            Some(game::HeldRefusal::Full),
+            Some(game::HeldRefusal::Large),
+        ]
+        .map(|refusal| ServerMessage::GameAnswer {
+            n: 9,
+            seq: 54,
+            answer: held(Some(game::Held {
+                details: hero_details(),
+                facts: vec![game::FactsTold {
+                    hero: 3,
+                    facts: None,
+                }],
+                takes: vec![6, 7],
+                refusal,
+                back: game::ArtifactPlace::Backpack { index: 2 },
+            })),
         }),
     );
     out.extend([

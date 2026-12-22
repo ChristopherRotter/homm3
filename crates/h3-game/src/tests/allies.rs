@@ -779,6 +779,8 @@ fn no_gift(game: &GameState, command: &Manage) -> bool {
         | Manage::Disassemble { hero, .. }
         | Manage::Dismiss { hero }
         | Manage::Upgrade { hero, .. } => hero == SECOND,
+        // A trade's (`trades.rs`).
+        Manage::Pass => false,
     }
 }
 
@@ -794,6 +796,8 @@ fn never(command: &Manage) -> bool {
         | Manage::Disassemble { hero, .. }
         | Manage::Dismiss { hero }
         | Manage::Upgrade { hero, .. } => hero == SECOND,
+        // A trade's (`trades.rs`).
+        Manage::Pass => false,
     }
 }
 

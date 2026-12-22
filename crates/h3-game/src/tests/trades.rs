@@ -1,10 +1,11 @@
 //! Tests of a network game's meeting of two humans' heroes (GAM-TEM-005; E24 M6 T9, design note
 //! `docs/epics/E24-design-m6.md` §6.61): told to both players, each seeing the other's hero; one
 //! acts at a time, the visitor's owner first, and passes the action; each gives its own hero's
-//! things alone, the visited hero's owner its artifacts only; the visitor's owner closes it; a seat
+//! things alone, by one rule (MCL-Q256 (b)); the visitor's owner closes it; a seat
 //! handed over ends it. In every other game the meeting is the visitor's alone (`allies.rs`).
 
 use h3_adventure::ArmyCommandError;
+use h3_content::CreatureTypeId;
 use h3_heroes::{ArtifactPlace, Position};
 
 use super::allies::{every_command, meet, setup_of};
@@ -18,6 +19,7 @@ use super::*;
 
 const RED_ACTOR: Actor = Actor::Player(RED);
 const BLUE_ACTOR: Actor = Actor::Player(BLUE);
+const GOG: CreatureTypeId = CreatureTypeId::from_raw(1);
 const PASS: GameCommand = GameCommand::Manage(Manage::Pass);
 
 const fn trade(visited: bool) -> Trade {
@@ -30,7 +32,11 @@ const fn trade(visited: bool) -> Trade {
 
 /// [`setup_of`]'s allies in a network game, red's hero beside blue's, `human` red and blue.
 fn apart(rules: &GameRuleset, human: [bool; 2]) -> GameState {
-    let mut setup = setup_of(rules, true);
+    networked(rules, setup_of(rules, true), human)
+}
+
+/// The network game of `setup`, `human` red and blue.
+fn networked(rules: &GameRuleset, mut setup: GameSetup, human: [bool; 2]) -> GameState {
     for (player, human) in setup.players.iter_mut().zip(human) {
         player.human = human;
     }
@@ -211,7 +217,7 @@ fn each_gives_its_own_hero_s_things_while_it_acts() {
         ),
     ] {
         let events = run(&mut game, &rules, RED_ACTOR, artifact_move(from, to)).unwrap();
-        let changes = |player| -> Vec<(HeroId, h3_heroes::HeroChange)> {
+        let changes = |player| -> Vec<(HeroId, HeroChange)> {
             let of = |event: &GameEvent| match *event {
                 GameEvent::HeroChanged {
                     player: p,
@@ -248,8 +254,8 @@ fn each_gives_its_own_hero_s_things_while_it_acts() {
         assert_eq!(refused(&mut game, &rules, RED_ACTOR, command), waiting);
     }
     assert_eq!(legal_management(&game, &rules, RED_ACTOR, RED_HERO), []);
-    // Blue gives an artifact in red's turn; it takes nothing, and no stack, setting or other hero
-    // of its is moved (MCL-Q256).
+    // Blue gives an artifact in red's turn; it takes nothing, and no setting or other hero of its is
+    // touched, no stack dismissed.
     let give = artifact_move(carried(SECOND), end(RED_HERO));
     let events = run(&mut game, &rules, BLUE_ACTOR, give).unwrap();
     assert_eq!(told(&events, RED).len(), told(&events, BLUE).len());
@@ -259,7 +265,11 @@ fn each_gives_its_own_hero_s_things_while_it_acts() {
     for command in [
         army(ArmyCommand::Move {
             from: slot(SECOND, 1),
-            to: slot(RED_HERO, 5),
+            to: slot(BLUE_HERO, 5),
+        }),
+        army(ArmyCommand::Move {
+            from: slot(BLUE_HERO, 0),
+            to: slot(SECOND, 5),
         }),
         army(ArmyCommand::Dismiss {
             at: slot(SECOND, 1),
@@ -289,7 +299,7 @@ fn each_gives_its_own_hero_s_things_while_it_acts() {
         refused(&mut game, &rules, BLUE_ACTOR, nothing),
         GameCommandError::Manage(ManageError::Combine(_))
     ));
-    let range = (slot(SECOND, 0), slot(SECOND, 4));
+    let range = (slot(BLUE_HERO, 0), slot(SECOND, 4));
     assert_eq!(split_range(&game, &rules, BLUE_ACTOR, range), None);
     // Passed back, red moves again.
     let events = run(&mut game, &rules, BLUE_ACTOR, PASS).unwrap();
@@ -304,6 +314,79 @@ fn each_gives_its_own_hero_s_things_while_it_acts() {
         refused(&mut game, &rules, RED_ACTOR, last),
         manage_error(ManageError::Army(ArmyCommandError::LastStack))
     );
+}
+
+// covers: GAM-TEM-005, GAM-TEM-003
+#[test]
+fn the_visited_hero_s_owner_gives_its_stacks_by_the_visitor_s_owner_s_rule() {
+    let rules = manage_rules();
+    let gogs = |slot, count| ArmyStack {
+        creature: GOG,
+        ..imp(slot, count)
+    };
+    let mut setup = setup_of(&rules, true);
+    setup.heroes[2].army = HeroArmy::Custom(vec![gogs(0, 3)]);
+    let mut game = networked(&rules, setup, [true, true]);
+    meet(&mut game, &rules);
+    let split = |from: ArmySlot, to: ArmySlot, count| army(ArmyCommand::Split { from, to, count });
+    let moved = |from: ArmySlot, to: ArmySlot| army(ArmyCommand::Move { from, to });
+    let red = |at| slot(RED_HERO, at);
+    let blue = |at| slot(SECOND, at);
+    let army_of = |game: &GameState, hero| game.adventure().hero(hero).unwrap().army.to_vec();
+    // Red gives four of its nine imps, then the action.
+    run(&mut game, &rules, RED_ACTOR, split(red(1), blue(1), 4)).unwrap();
+    run(&mut game, &rules, RED_ACTOR, PASS).unwrap();
+    // Blue moves a stack within its army, and splits one onto an empty slot of red's: told both.
+    let ranges = [(blue(1), blue(4)), (blue(1), red(5))];
+    for range in ranges {
+        assert_eq!(split_range(&game, &rules, BLUE_ACTOR, range), Some(1..=3));
+    }
+    for command in [moved(blue(0), blue(6)), split(blue(1), red(5), 1)] {
+        let events = run(&mut game, &rules, BLUE_ACTOR, command).unwrap();
+        let seen = |player| {
+            let stack = |event: &GameEvent| match *event {
+                GameEvent::StackChanged {
+                    player: p,
+                    at,
+                    stack,
+                } if p == player => Some((at, stack)),
+                _ => None,
+            };
+            events.iter().filter_map(stack).collect::<Vec<_>>()
+        };
+        assert_eq!((seen(RED).len(), seen(RED)), (2, seen(BLUE)));
+    }
+    // Onto a stack of its creature it merges; onto another's, or red's own taken, it is refused.
+    run(&mut game, &rules, BLUE_ACTOR, moved(blue(1), red(1))).unwrap();
+    assert_eq!(army_of(&game, SECOND), [gogs(6, 3)]);
+    assert!(army_of(&game, RED_HERO).contains(&imp(1, 8)));
+    let ally = GameCommandError::AllyHero(RED_HERO);
+    for command in [
+        moved(blue(6), red(1)),
+        moved(red(1), blue(1)),
+        moved(red(1), red(6)),
+        split(red(1), blue(1), 1),
+        split(blue(6), red(1), 1),
+    ] {
+        assert_eq!(refused(&mut game, &rules, BLUE_ACTOR, command), ally);
+    }
+    // Its last stack stays, though a part of it goes.
+    let last = manage_error(ManageError::Army(ArmyCommandError::LastStack));
+    let command = moved(blue(6), red(6));
+    assert_eq!(refused(&mut game, &rules, BLUE_ACTOR, command), last);
+    let part = split(blue(6), red(6), 1);
+    run(&mut game, &rules, BLUE_ACTOR, part).unwrap();
+    // A full army takes only what merges.
+    run(&mut game, &rules, BLUE_ACTOR, PASS).unwrap();
+    for at in [0, 2, 3, 4] {
+        run(&mut game, &rules, RED_ACTOR, split(red(1), red(at), 1)).unwrap();
+    }
+    assert_eq!(army_of(&game, RED_HERO).len(), 7);
+    run(&mut game, &rules, RED_ACTOR, PASS).unwrap();
+    for at in 0..7 {
+        let command = split(blue(6), red(at), 1);
+        assert_eq!(refused(&mut game, &rules, BLUE_ACTOR, command), ally);
+    }
 }
 
 // covers: GAM-TEM-005, GAM-MAN-002
