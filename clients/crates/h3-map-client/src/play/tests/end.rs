@@ -384,9 +384,13 @@ fn a_hot_seat_s_human_out_in_its_own_turn_leaves_its_map_by_its_end_turn() {
 
 #[test]
 fn a_last_town_s_loss_is_told_at_the_viewer_s_own_end_turn() {
-    // Blue starts without a town: warned as its first turn ends (GENRLTXT 7 before the turn's
-    // change), its seven days told at its next turn's start by that turn (ArrayTxt 128).
-    let file = MapFile::with("seat-days", &end_map(true), &[CASTLE]);
+    // Red starts without a town: warned as its first turn ends (GENRLTXT 7 before the turn's
+    // change), its seven days told at its next turn's start by that turn (ArrayTxt 128). Purple,
+    // without one too, is found so in Red's turn: no warning (`ADV-QUIRK-59`), its days alone.
+    let map = end_map(true)
+        .replace("faction = 0, owner = 0", "faction = 0, owner = 1")
+        .replace("faction = 0, owner = 2", "faction = 0, owner = 1");
+    let file = MapFile::with("seat-days", &map, &[CASTLE]);
     let rules = host_rules();
     let game = play::begin(&file.0, None, (1, 10), &rules).unwrap();
     let mut hot = HotSeat::start(&game, &rules).unwrap();
@@ -397,7 +401,7 @@ fn a_last_town_s_loss_is_told_at_the_viewer_s_own_end_turn() {
     }
     let mut facts = Vec::new();
     let mut days = Vec::new();
-    for turn in [0, 1, 2, 0, 1] {
+    for turn in [0, 1, 2, 0] {
         let player = PlayerId::new(turn);
         assert_eq!(hot.turn(), Some(player));
         let mut viewed = super::viewed(&mut hot, (&game, &rules), player, None, &mut kept);
@@ -415,6 +419,6 @@ fn a_last_town_s_loss_is_told_at_the_viewer_s_own_end_turn() {
     }
     let warned = vec![Fact::TownLost { ended: true }];
     let none = || (vec![], vec![]);
-    assert_eq!(facts, [none(), (vec![], warned), none(), none(), none()]);
-    assert_eq!(days, [vec![], vec![], vec![], vec![], vec![6]]);
+    assert_eq!(facts, [(vec![], warned), none(), none(), none()]);
+    assert_eq!(days, [vec![], vec![], vec![6], vec![6]]);
 }

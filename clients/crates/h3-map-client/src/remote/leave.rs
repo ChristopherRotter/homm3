@@ -48,7 +48,7 @@ impl Remote {
         self.put(ClientMessage::Resign { seq })?;
         let mut held = Vec::new();
         let answer = loop {
-            match self.take(self.silence.get()) {
+            match self.read(self.silence.get()) {
                 Ok(message) => {
                     let refused = match &message {
                         ServerMessage::GameRejected { seq: s, code, .. } if *s == seq => {
@@ -79,7 +79,7 @@ impl Remote {
         self.put(ClientMessage::Pause { seq })?;
         let mut held = Vec::new();
         let answer = loop {
-            match self.take(self.silence.get()) {
+            match self.read(self.silence.get()) {
                 Ok(message) => {
                     let answer = match &message {
                         ServerMessage::GamePauseAsked { player, .. }

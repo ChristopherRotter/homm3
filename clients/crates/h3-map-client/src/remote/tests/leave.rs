@@ -54,6 +54,7 @@ fn a_pause_is_the_host_s_and_another_seat_s_an_ask() {
     let (mut red, blue, _shared) = hosted_pair("pause", None);
     let mut blue = blue.seated();
     assert_eq!(blue.host().pause().unwrap(), Pausing::Asked);
+    // Asked again before the first ask was told the seat: its own answer.
     let again = Pausing::Refused(GameReject::AlreadyAsked {});
     assert_eq!(blue.host().pause().unwrap(), again);
     blue.listen().unwrap();

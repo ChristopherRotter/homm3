@@ -421,6 +421,7 @@ mod tests {
                 .chain(turn::KEYS)
                 .chain(clock::KEYS)
                 .chain(clock::CHAT_KEYS)
+                .chain(ending::KEYS)
                 .chain(finds::KEYS)
                 .chain(asks::KEYS)
                 .chain(levels::KEYS)
