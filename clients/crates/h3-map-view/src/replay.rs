@@ -40,7 +40,7 @@ use crate::reach::{
 use crate::sound::Cue;
 use crate::timeline::{
     Action, Answer, Cursor, Defend, Draw, Found, Grafts, Grown, Hero, HiddenAsk, LevelBox, Loop,
-    Move, NextTurn, Rules, Start, Typed, Unplayable,
+    Move, NextTurn, Rules, Sighted, Start, Typed, Unplayable,
 };
 
 /// What the screen shows from a millisecond on.
@@ -202,6 +202,12 @@ impl Replay {
         self.l.switched(battle)
     }
 
+    /// The map as far as it ran (E24 M8 T9, R3-9: compared with its view).
+    #[must_use]
+    pub fn map(&self) -> &Loop {
+        &self.l
+    }
+
     /// The last millisecond run.
     #[must_use]
     pub fn ran(&self) -> u32 {
@@ -276,6 +282,12 @@ impl Replay {
         self.again_from(t.max(1));
     }
 
+    /// What the turn's timer running has left at `t` ([`Loop::timer_rest`]).
+    #[must_use]
+    pub fn timer_rest(&self, t: u32) -> Option<u32> {
+        self.l.timer_rest(t)
+    }
+
     /// The host's turn's timer ran again at `t` with `left` ms left (E24 M8 T6b3,
     /// [`Loop::timer_resume`]): known to the loop from 0 on, it runs again from the latest change
     /// kept before `t`.
@@ -330,6 +342,13 @@ impl Replay {
     /// loop from 0 on, it runs again from the latest change kept before `t`.
     pub fn hear(&mut self, t: u32, said: &Said) {
         self.each(|l| l.hear(t, said.clone()));
+        self.again_from(t.max(1));
+    }
+
+    /// What the host told of the map at `t` (E24 M8 T9, [`Loop::learn`]): known to the loop from 0
+    /// on, it runs again from the latest change kept before `t`.
+    pub fn learn(&mut self, t: u32, told: &Sighted) {
+        self.each(|l| l.learn(t, told.clone()));
         self.again_from(t.max(1));
     }
 

@@ -596,7 +596,7 @@ fn every_part_of_an_event() {
         rewards_of(&two, "Read.").0[0].told,
         told_text("Orrin: spells.", &[(9, 53), (9, 54)])
     );
-    // One creature (185, the singular); a creature past 150 has no name; nothing given, no box.
+    // One creature (185, the singular); a creature past 150 has no name.
     let one = Rewards {
         creatures: vec![
             h3_map::model::Stack {
@@ -619,7 +619,15 @@ fn every_part_of_an_event() {
         )
     );
     assert_eq!(gain.army.iter().flatten().count(), 2);
-    let none = rewards_of(&Rewards::default(), "Nothing.");
+    // A text alone in a box without a picture (read: 0x4A09FD tests the text); nothing at all no
+    // box.
+    let text = rewards_of(&Rewards::default(), "Nothing.");
+    let [alone] = &text.0[..] else {
+        panic!("one box: {:?}", text.0);
+    };
+    assert_eq!(alone.told, told_text("Nothing.", &[]));
+    assert!(alone.shows == Gain::default() && text.1 == Gain::default());
+    let none = rewards_of(&Rewards::default(), "");
     assert!(none.0.is_empty() && none.1 == Gain::default());
 }
 

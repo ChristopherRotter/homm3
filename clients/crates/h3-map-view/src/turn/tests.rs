@@ -245,7 +245,7 @@ fn a_record_s_other_turn_as_walks() {
                 sea: vec![(1, Sea::Board(1))],
                 ends: vec![taken(3)],
                 seen: Some(true),
-                defend: None,
+                defends: Vec::new(),
             },
             Steps {
                 hero: 1,
@@ -256,7 +256,7 @@ fn a_record_s_other_turn_as_walks() {
                 sea: vec![(0, Sea::Land(boat))],
                 ends: vec![taken(1)],
                 seen: Some(true),
-                defend: None,
+                defends: Vec::new(),
             },
         ]
     );
@@ -419,6 +419,28 @@ fn a_record_s_moves_ends_by_the_steps_kept() {
         ]
     );
     assert_eq!(map_heroes(&[9, 7], &ids), [0]);
+    // What the turn told before its first step in sight (E24 M8 T9): a walk of no hero, its ends'
+    // facts alone, no hero of the start's asked for.
+    let mut bare = other.clone();
+    bare.walks[0] = OtherWalk {
+        hero: u16::MAX,
+        came: None,
+        steps: Vec::new(),
+        ends: vec![OtherEnd {
+            flagged: vec![(at(11, 5), 3)],
+            told: crate::timeline::Sighted {
+                explored: vec![at(1, 1)],
+                ..Default::default()
+            },
+            ..OtherEnd::default()
+        }],
+    };
+    let [walk] = &record_walks(&bare, &ids, &map, &index).unwrap()[..] else {
+        panic!("one walk");
+    };
+    assert!(walk.bare() && walk.seen == Some(false));
+    assert_eq!(walk.ends[0].flags, [(11, 3)]);
+    assert_eq!(walk.ends[0].told.explored, [at(1, 1)]);
     // An end before any step (none from a record's events, the type allows it): seen as the
     // walk's choice is.
     let mut first = other;

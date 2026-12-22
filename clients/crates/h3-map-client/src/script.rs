@@ -10,7 +10,9 @@
 //!   `<player> to <hero> <x,y,z>`, a walk as a click on the tile gives it (the engine's path of
 //!   today's reach, `GameQuery::Moves`, as play's click: `h3_map_view::reach`), and
 //!   `<player> auto`, the player's battle fought to its end by Auto Combat (as the battle
-//!   panel's switch: the host plays each turn, its question's Cancel). Blank lines are skipped and
+//!   panel's switch: the host plays each turn, its question's Cancel). Since E24 M8 T9 (R5-7) also
+//!   `<player> say <text>`, a line in the chat of a server's game in the player's turn (`connect`
+//!   sends it). Blank lines are skipped and
 //!   a `#` starts a comment to the line's end. The system actor's commands are the host's (the
 //!   computers' End Turns, the unowned battle side's turns, the clock's): a line of them is
 //!   refused.
@@ -69,6 +71,9 @@ pub enum Step {
     },
     /// The player's battle fought to its end by Auto Combat.
     Auto(PlayerId),
+    /// A line said in the chat to everyone in the player's turn (E24 M8 T9, R5-7: a server's
+    /// game's, `crate::connect`'s to send).
+    Say(PlayerId, String),
 }
 
 impl Step {
@@ -76,7 +81,10 @@ impl Step {
     #[must_use]
     pub const fn player(&self) -> PlayerId {
         match self {
-            Self::Command(player, _) | Self::To { player, .. } | Self::Auto(player) => *player,
+            Self::Command(player, _)
+            | Self::To { player, .. }
+            | Self::Auto(player)
+            | Self::Say(player, _) => *player,
         }
     }
 
@@ -120,6 +128,10 @@ pub fn parse(text: &str) -> Result<Vec<Line>, String> {
         };
         let step = match words.as_slice() {
             [p, "auto"] => Step::Auto(player(p)?),
+            [p, "say", _, ..] => {
+                let said = line.split_once("say").map_or("", |(_, said)| said.trim());
+                Step::Say(player(p)?, said.to_owned())
+            }
             [p, "to", hero, tile] => Step::To {
                 player: player(p)?,
                 hero: hero.parse().map_err(|_| bad(&"not a hero's id"))?,
@@ -366,6 +378,7 @@ fn adventure<H: Host>(
             }
         }
         Step::Auto(_) => return Err("no battle is held".into()),
+        Step::Say(..) => return Err("no chat here: a server's game's alone".into()),
     };
     Ok(match hot.play(player, command)? {
         None => {

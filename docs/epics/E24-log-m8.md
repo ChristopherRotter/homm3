@@ -1718,3 +1718,29 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
 - **Checks:** CHECKS
 - **Left:** steps 3 to 6 (a second builder): a re-join inside a battle whole, the view opened again
   (`MCL-STUB-38`), an attack without a walk, the runner. `MCL-Q171` waits for the user.
+
+### M8 T9 fm1 — the running map and its seat's told facts (2026-12-22)
+
+- **The start:** `master` b86ddf6; the review's R3 (`map-client/e24-m8-t9-map`), one of the
+  closure's fixers beside fm2 (the others' turns, the screens), fs1 and fs2 (the server).
+- **Built** (design-m8 §8.51, "fm1"): the missing comparison first (`paint::running`, R3-9), which
+  failed as the review said; then `Sighted` as the packet of every told fact, `engine::changes`,
+  an end of its own for another player's stepless command, `Played::loose` and `Replay::learn` for
+  the viewer's own turn, `ToldArt::add` for a monster or a hole added in play, `Sea::Seen`; the
+  texts of a Sign, an Ocean Bottle and an unguarded event (`Told::Event`).
+- **Stubs:** `MCL-STUB-14` narrowed (a guarded event's text and rewards), `MCL-STUB-70`,
+  `MCL-STUB-71` new. Map: `grant_rewards` 0x49FA90's last test (0x4A09FD).
+
+### M8 T9 fm2 — the others' turns, the grafts, the screens as the turn passes, the view's clock (2026-12-22)
+
+- **The start:** `master` b86ddf6; the reviewers' R4-1 to R4-8, R5-2, R5-3, R5-7, R6-2, R6-4, R6-5
+  and the review list's item 14. `master` b500055 merged in (M7 T6e2 among it; no conflict).
+- **Built** (the map client only; design-m8 §8.51, fm2): the live record laid at 0; a walk's battles
+  a list; each day's town choices, a day never dropped; the hero and town screens asked by who; a
+  town screen ended by a lost town; none opened once the viewer's turn came; the hotkeys let up at
+  the turn's end; the viewer's own removals and flags with the next turn told; a run-out told at the
+  turn's start; a hidden battle on the map's clock, its offer in a record; the window's runner
+  checking the time left and the other's line (`connect --script`: `say`).
+- **Not built here:** R4-4 (what is open as the viewer's own time runs out) is M6's closure's
+  (`dialogs::Attended`, design-m6 §6.50), the town screen's part too.
+- **Asked:** MCL-Q167, MCL-Q168 (item 14).

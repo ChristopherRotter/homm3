@@ -420,6 +420,16 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
                 if !line.step.battle() {
                     online.dropped(lines)?;
                 }
+                // A line in the chat, in the seat's turn (E24 M8 T9, R5-7).
+                if let script::Step::Say(_, text) = &line.step {
+                    while online.turn() != Some(player) {
+                        online.host().wait(SILENCE)?;
+                        online.listen()?;
+                    }
+                    online.host().say(None, text)?;
+                    lines.push(format!("day {}: said: {text}", day(&online)));
+                    continue;
+                }
                 let stepped = run.step(&mut online, line);
                 report(&run, &mut told, lines);
                 tell_news(&online, lines);

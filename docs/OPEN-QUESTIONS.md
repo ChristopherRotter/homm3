@@ -969,6 +969,31 @@ original no such wait exists. Options: (a) as it is; (b) one message that asks a
 server's limit, which an operator may lower. **Recommended (b)**, small, with the next protocol
 version of the server lane. Built meanwhile: (a).
 
+#### MCL-Q167 — The expiry's box stands over the viewer's next turn (E24 M8 T9, the review list's item 14)
+
+"Your time has expired." stands until its OK, at most 15 s (the original's: `dialog_default_proc`
+0x4F0FC0), and holds the view's End Turn. On a server the turn is over already: with quick opponents
+(the computers) the viewer's next turn comes in the same second and its minute runs under the box, 45
+of 60 s left in the runs to a player who does not press OK. The original has no such case: its next
+player's turn begins only at the box's close. Options: (a) as the original's: its OK or 15 s, the
+time the player's to lose; (b) the viewer's next turn, a battle or the game's end closes it, as they
+close every other open screen (MCL-Q104 (b)), but not before it stood 3 s: at once it would only
+flash; (c) as (b), at once. **Recommended (b)**. Built: (a). Blocks nothing.
+
+#### MCL-Q168 — A turn's time runs while the view still shows what came before it (E24 M8 T9, the review list's item 14)
+
+A server starts a turn's timer as the turn before ends. The viewer's screen may still show the
+others' walks (the server's computers move all at once, the view plays them step by step at Enemy
+speed), or the result window of a battle between two players (the original's pause holds through
+it): that time comes off the player's turn, and a long enough queue of walks takes all of it (the
+expiry's box then opens as the turn begins). Options: (a) as built: the time runs; (b) the server
+waits for the seat's word that its view began the turn (the walks shown, the result window closed),
+at most 15 s: a small message on the wire and a bound in the server's rules (`cross-lane`, a new
+protocol version); (c) the client alone: once the viewer's turn came the walks left are shown at
+once, the heroes at their ends; the result window's time still counts. **Recommended (b)**: nothing
+of the others' moves is lost to the eye, and the bound keeps a slow or hostile seat from holding the
+game; (c) until then if walks are felt to cost much in the hand test. Built: (a). Blocks nothing.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted
