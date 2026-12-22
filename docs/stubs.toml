@@ -291,6 +291,20 @@ epic   = "E16"
 # reason = "A hidden battle's result window over the map (E24 M8 T6c, design-m8 section 8.39) leaves its clip's slot bare. The original plays the victory or defeat clip there as after a shown battle (the reference: seq-battle-won's attack with Quick Combat on, recorded by the harness at E24 M8 T6c stage 4b, its screen changing in the slot every 66 ms from 300 ms; outside the slot and the cursor the window and the map behind it exact against ours). Lifted with the battle client's clip played in the slot over the map"
 # epic   = "E24"
 
+# MCL-STUB-49, a comment for the same reason; its marker `// stub: MCL-STUB-49` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-49"
+# where  = "clients/crates/h3-client/src/shell.rs::in_window"
+# reason = "A network game begun from its scenario screen (E24 M8 T7d, design-m8 section 8.47) shows the client's play notice, then New Game's menu, the connection closed: the seat the server gave (`h3_client::network::setup::Room`, its link and names) is handed to no play yet. Lifted by T7e (`network/begin.rs`)"
+# epic   = "E24"
+
+# MCL-STUB-50, a comment for the same reason; its marker `// stub: MCL-STUB-50` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-50"
+# where  = "clients/crates/h3-view/src/shell/scenario/network.rs::Scenario::network_click"
+# reason = "Random Map in a network game (E24 M8 T7d, design-m8 section 8.47) shows the client's notice of the single screen's Random Map where the original's host opens the panel for everyone (its size, levels and eight choices in the setup block 1026; the guests' panel follows the relayed presses 1043, the wait at Begin GENRLTXT 731 on 1082): the server's setup holds no choices of a random map (design-m8 section 8.44's Left). Lifted with E14's generator in the shell and those choices on the wire"
+# epic   = "E24"
+
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
 # The sub-lane's stubs below this line, counted from MCL-STUB-100.
 

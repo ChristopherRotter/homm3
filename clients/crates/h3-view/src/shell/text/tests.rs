@@ -29,7 +29,7 @@ fn a_screen_is_described_by_its_name_its_task_and_its_words() {
     );
     assert_eq!(
         describe(Screen::Scenario(Game::New, Kind::Network)),
-        "scenario (new game, network) [E24 M8 T7d]: begin back"
+        "scenario (new game, network) [E24 M8 T7d]: begin back disconnected"
     );
     assert_eq!(
         describe(Screen::Scenario(Game::Load, Kind::Tutorial)),

@@ -891,6 +891,23 @@ The guests' wait dialog at Begin (1082 with GENRLTXT 731, 1045 with 534; `scenar
 another guest sends then is lost to every guest. Options: (a) kept: the lines shown once the wait
 ends; (b) the original's: dropped. **Recommended (a)**. Built at T7e.
 
+#### MCL-Q130 — A newcomer re-seats everyone while the host's options are closed (E24 M8 T7d, a reading)
+
+In the original an arrival gives the newcomer the first free colour only while the host has the
+advanced options open; with them closed every player is seated anew by the slots' order
+(0x58A1AC, `scenario_players_init` 0x584C40), so the colours the host gave by the flags are lost,
+the towns and heroes chosen with them. The server does so (protocol v152). Options: (a) as the
+original's; (b) the newcomer alone seated, always. **Recommended (b)**: a slip that undoes the
+players' choices without a word; one condition on the server. Built (a) meanwhile.
+
+#### MCL-Q131 — Who answers the ping typed in the chat (E24 M8 T7d, a mapping)
+
+GENRLTXT 73 typed alone asks the other machines for the time; each that answers shows a line with
+its player's name and the round trip. Our clients talk to the server alone, so one answer comes.
+Options: (a) one line under this player's own name with the round trip to the server; (b) the same
+under a word for the server; (c) the server passes the ping to the others and each answers.
+**Recommended (b)**: it says what was measured; the word is the client's. Built (a) meanwhile.
+
 ### Map client sub-lane 1, E24 M6 (`MCL-Q200` to `MCL-Q299`)
 
 The sub-lane `map-client-sub1`'s questions (`docs/08-work-process.md`, "Sub-lanes"), counted

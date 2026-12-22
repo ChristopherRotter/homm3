@@ -486,8 +486,9 @@ pub struct Replay {
     ops: Vec<Op>,
     /// Each op's time (E27 M2 T5b1: the sound's start and stop are listed with theirs).
     times: Vec<u32>,
-    /// The menus as they open (E27 M2 T6a, T6b1) and the Multiplayer dialog (T7).
-    menus: Menus,
+    /// The menus as they open (E27 M2 T6a, T6b1) and the Multiplayer dialog (T7); boxed, as a
+    /// replay is moved whole and two scenario screens are large.
+    menus: Box<Menus>,
     /// What takes the inputs on the screen as it is, while one is built (opened anew each time
     /// its screen shows).
     front: Option<Front>,
@@ -611,7 +612,7 @@ impl Replay {
             let _ = shell.end(Ended::Start);
         }
         let times = vec![0; ops.len()];
-        let mut menus = menus.clone();
+        let mut menus = Box::new(menus.clone());
         let front = whole(&mut menus, shell.screen(), None, pointer);
         Self {
             shell,

@@ -889,9 +889,6 @@ fn the_scenario_screen_is_a_stub_over_its_game_type_menu() {
         "scenario"
     );
     assert_eq!(stub_name(Screen::Tutorial), "tutorial");
-    // The network game's (E24 M8 T7c, until T7d): a notice of its own.
-    let network = Screen::Scenario(Game::New, ScenarioKind::Network);
-    assert_eq!(stub_name(network), "network-setup");
     // Play's, a restart's too (E27 M5 T3b): one notice, `shell.stub.play`.
     assert_eq!(stub_name(Screen::Play { restart: true }), "play");
     assert_eq!(stub_name(Screen::Play { restart: false }), "play");
@@ -923,7 +920,6 @@ fn the_scenario_screen_is_a_stub_over_its_game_type_menu() {
             Screen::Scenario(Game::Load, ScenarioKind::Campaign),
             Game::Load,
         ),
-        (network, Game::New),
     ] {
         let mut menu = all.opened(screen, [0, 0], Hovers::default()).unwrap();
         assert_eq!((menu.kind(), menu.screen()), (Kind::GameType(game), screen));

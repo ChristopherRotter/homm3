@@ -1346,8 +1346,8 @@ sample = "playexit.wav, else chat.wav"
 what = "a network player left"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "later"
-later = "E24 M8"
+status = "built"
+where = "clients/crates/h3-view/src/shell/scenario/network/chat.rs (ChatSound), played by clients/crates/h3-client/src/shell.rs"
 
 [[site]]
 va = 0x553CD2
@@ -1356,8 +1356,8 @@ sample = "playcome.wav, else chat.wav"
 what = "a network player joined (the scenario screen)"
 area = "network"
 owner = "map-client (E24 M8)"
-status = "later"
-later = "E24 M8"
+status = "built"
+where = "clients/crates/h3-view/src/shell/scenario/network/chat.rs (ChatSound), played by clients/crates/h3-client/src/shell.rs"
 
 [[site]]
 va = 0x566CE9

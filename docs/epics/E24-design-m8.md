@@ -3216,3 +3216,87 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
   wait in its inbox.
 - **Left:** the random map's choices and its wait (1082, GENRLTXT 731) with E14's generator in the
   shell; the headless client, T7b3.
+
+### 8.47 The network scenario screen, as host and as guest (M8 T7d, 2026-12-22)
+
+The original's scenario screen in a network game (§8.40) over the server's setup (§8.41, §8.42;
+protocol v152): the single and hot-seat screen's model and drawing with a role and a plain state.
+Names are *provisional*.
+
+**Read for it** (`Heroes3.exe`, on top of §8.40; the facts in `docs/exe/map.toml`):
+
+- *The chat's switch* 131 is a caption button (622, 81, 128, 20) with the hotkey **Tab** (0xF,
+  0x57A5A9), its caption GENRLTXT 532 with the chat shown, 533 without. A network game **opens with
+  the chat shown** (0x57C5E9). Shown, it hides the description's label (105) and text, and the
+  victory's and the loss's marks and texts are not drawn (`scenario_info_draw` 0x5842FE): the
+  names' panel covers them. The focus goes to the edit (`scenario_chat_show` 0x58CA80), so every
+  key but Tab is the edit's: Enter sends, Escape empties it, B and Escape begin and leave nothing.
+  F1 to F8 send too, to everyone (the handler ignores the colour).
+- *The lines:* the newest **8** wrapped lines up to the bar's (0x58AE96), 20 held, none expiring;
+  the bar 336 has a tick a line held, its callback (0x57C7D0) moves the last line shown.
+- *Every system line* (526, 527, 529, 471) stands behind GENRLTXT 54, the system's mark;
+  `sub_553C30` plays `playcome.wav`, `sub_553B60` `playexit.wav`, `chat_message` `sysmsg.wav`, a
+  player's line `chat.wav`; `sub_553FE0` answers a ping under the answering machine's name.
+- *The guest's wait for the list:* GENRLTXT 510 at (433, 46, 210, 23) (0x584586). *A re-read's*
+  notice: 503 at (123, 122, 184, 25), colour 4, alignment 5.
+- *A leaving host* gives both 527 (it left) and 529 (the new one) on a guest, 527 and 471 on the
+  machine made host, whose list opens anew (row 0, the top 0) and whose guests close their list
+  and options and wait again (`scenario_new_host` 0x58B510), their chat shown again.
+- *The seats' colours:* `scenario_players_init` 0x584C40's network branch gives each colour a
+  human may play, in order, to the next held slot at every selection. At an arrival the host's
+  options decide (0x58A1AC): shown, the newcomer alone gets the first free colour; hidden, all are
+  seated anew (MCL-Q130). Both are the server's in v152 (its panel 2 is the options shown).
+- *A guest's controls* are disabled by the item's own call (vtable +0x24 with 0): Begin, the
+  difficulty, the panels, the filters, the columns, the list's bar and the duration's; its
+  handicap buttons keep their picture and take no press; its flags do not highlight (0x58821D).
+  *Inferred:* a disabled bar is drawn dimmed, as in E27's single screen's lists.
+- *The wait at Begin* (`scenario_wait_proc` 0x5891B0): a creature of 0 to 111 but 54 and 55, a step
+  each 200 ms: the level-up's wait (§8.38), so its box is one function now (`h3_ui::message::wait`).
+- *The edition check* at the options' opening (744 to 747) has no case here: every slot plays the
+  host's file as the server holds it.
+
+**The screen** (`h3_view::shell::scenario::network`, no protocol type):
+
+- `Setup` is the original's records and setup block as plain values: eight human records by slot
+  (name and record), eight computer ones by colour, the difficulty, the duration, the selection,
+  the list's look (key, direction, filter, top), the panel, `beginning`, `listed` (the host's list
+  whole). `Scenario::opened_network` opens it, `set_up` takes the next one with its cause.
+- **The screen asks, the server answers** (`Ask`, `take_asks`): `List`, `Select`, `View`, `Panel`,
+  `Colours`, `Set`, `Options`, `Say`, `Ping`, `Begin`. What an ask would change shows once the
+  setup comes back with it. A press made before the answer reckons with what was asked
+  (`Network::base`), so two quick presses of an arrow are two steps; a refusal or a settled link
+  drops what was asked, and the screen is the server's again.
+- **The host's list is its own machine's:** sort, filter, top, selection, panel and the
+  duration's drag show at once and are told after (`settle`): one message a pass at most.
+- **A state may come at any time:** mid-press (the button held stays held; its release acts on the
+  new state), with a popup or a box open (it stays, the screen behind it redrawn), while typing
+  (the edit untouched).
+- *Mapped otherwise than the original's wire:* a guest's own town, bonus and hero are asked of the
+  server like everything else, where the original's guest changes them at once and tells the others
+  (1044, 1037); the difference is one round trip.
+- **The ends:** the session lost: the box 329, then the main menu (MCL-Q115 (b),
+  `Ended::Disconnected`); the game begun without a colour: 525, then New Game's menu; Back: New
+  Game's menu, the link closed.
+
+**On the link** (`h3_client::network::setup`): `Room` turns the link's events into the screen's
+answers and its asks into the link's requests, once a pass of the window's loop, never waiting. The
+host reads its maps as the single screen does; made host, it sends its own list. `Room::pass`
+returns the lines' samples and whether the game began. **Begin** hands over to T7e: until then the
+client's play notice shows (`MCL-STUB-49`).
+
+**Random Map** in a network game shows the client's notice (`MCL-STUB-50`): its choices are not on
+the wire (§8.44's "Left").
+
+**Sounds:** `chat.wav` a line, `playcome.wav` an arrival, `playexit.wav` a leaving, `sysmsg.wav`
+the host's change (each only when the chat's last sample has ended, `ChatSound`); every button
+`button.wav` through `h3-ui`'s press. `docs/exe/sounds.toml`: 0x553C02 and 0x553CD2 built.
+
+**No recording shows these** (§8.40: Wine's DirectPlay opens no session). Each is drawn from the
+reading and waits for the hand kit's shots (§8.40's list): the host's screen with the chat shown,
+the switch's two captions, the names' panel and its columns, the lines and their bar (`net-01` on);
+the host's options with a row a player and the flags; the guest's list with its bar, filters and
+columns disabled, its row the host's; the guest's wait for the list (510); the guest's screen with
+Begin, the difficulty and the panels disabled; the arrival's line and its mark; the difficulty and
+the guest's town relayed; the lines of both; the wait at Begin (534); the leaving's line; the
+guest made host (471 and 503) (`net-31`). *To look at first there:* the disabled bars' look, the
+system's mark before the lines, the name columns' order.
