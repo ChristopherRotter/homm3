@@ -1709,4 +1709,15 @@ built whole (design §7.85, §7.86); protocol **v153**.
 - **The client:** `creature::upgrade` reads the answer; `town::fired::of` reads the creatures from
   the event and the towns from the snapshot; `before_start`, `setup_counts` and the client's
   `specialist` gone.
-@@RESULTS@@
+- **Checked** (on `master` 22eb535ee merged in): the 74 drawn town sequences exact and the same;
+  `played_town_sequences` 45 exact, 27 expected, 2 unexpected (`shipyard-poor`, an input during a
+  build's show; `tavern-hire`, the visitor's facts), the same two with builds without this change;
+  the release build's play games read back exact: `town-dialogs` 43 of 43 (52 of 52 afresh; its two
+  Upgrades taken), `town-events` 65 of 65 (72 of 72), `town-events-seat` 32 of 32 (34 of 34). No
+  first day's box played by hand (play's two first-day tests, on the installation, alone).
+- **Gates:** the tests of `h3-towns`, `h3-game`, `h3-protocol`, `h3-server`, `h3-sim`,
+  `h3-map-view` and `h3-map-client`; clippy `-D warnings` over both workspaces; `check-lane
+  --cross-lane`; `cargo xtask verify --scope town --summary` (its coverage, determinism and bench
+  included) but two steps: `check-lane`, which reads the branch as the town lane's, and `h3-map`'s
+  `every_step_keeps_the_commands_invariants`, a new random seed of `master`'s own oracle (the
+  adventure lane's inbox).

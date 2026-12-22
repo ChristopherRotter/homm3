@@ -16,6 +16,15 @@ Increment 4's design note is `docs/epics/E12-design.md` Part G (§54 to §72), i
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub2`, found by E24 M7 R6's scoped verify; **a latent gap of `h3-map`'s
+  oracle, to fix**): `every_step_keeps_the_commands_invariants` (`tests/play.rs`, the hire's
+  `held(rest)`) failed on a new random seed: a dwelling's purchase of creature #144, which closes
+  the dialog, is followed by another player's town told at its top level (`TownChanged` level 3
+  with its income), which the oracle does not allow there: a Visions creature joining flips it
+  (E12 T30, TWN-VEW-003). No event of R6's in it. Reproduce: append `cc
+  903e72c0ccb9db72260f09d4df4bbd08943709cff4becd8608ac2aff722eac26` to
+  `crates/h3-map/proptest-regressions/tests/play.txt` (left out of the branch: it fails there).
+
 - 2026-12-22 (`map-client-sub2`, E24 M7 R6, `map-client/e24-m7-r6`, `cross-lane` with the user's
   consent; **changed in your paths, for your review; nothing to do**): `h3-game`'s
   `GameEvent::TownCreaturesAdded` (a town event's creatures, one per line, the owner's alone:
