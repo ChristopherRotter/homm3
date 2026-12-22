@@ -48,10 +48,8 @@ use std::io::Write as _;
 use std::process::ExitCode;
 use std::sync::Mutex;
 
-use h3_content::Ruleset;
 use h3_map::Limits;
-use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
-use h3_rmg::{NoTrace, RmgRuleset, StepState, Trace, generate};
+use h3_rmg::{NoTrace, StepState, Trace, generate};
 
 mod canvas;
 #[path = "../cases/mod.rs"]
@@ -76,6 +74,7 @@ mod picture;
 mod record;
 #[path = "../lab/refine.rs"]
 mod refine;
+mod rules;
 mod score;
 mod shape;
 mod stats;
@@ -86,17 +85,13 @@ use canvas::Canvas;
 use cases::{Case, SIZES, WATERS, cases, mix, shared_out};
 use damage::Treatment;
 use record::Record;
+use rules::Rules;
 use score::{BLOCKS, ORDINARY, Reference, Score};
 use stats::Family;
 
 /// What is noted of a map beside its statistics.
 const FACTOR: &str = "aside.factor";
 const RIM: &str = "aside.rim";
-
-struct Rules {
-    core: Ruleset,
-    part: RmgRuleset,
-}
 
 struct Args {
     seeds: u64,
@@ -108,6 +103,8 @@ struct Args {
     water: Option<usize>,
     players: Option<u8>,
     maps: String,
+    profile: String,
+    flips: Vec<String>,
 }
 
 fn args(rest: &[String]) -> Option<Args> {
@@ -121,6 +118,8 @@ fn args(rest: &[String]) -> Option<Args> {
         water: None,
         players: None,
         maps: String::new(),
+        profile: "base:faithful".to_owned(),
+        flips: Vec::new(),
     };
     for pair in rest.chunks(2) {
         let [name, value] = pair else { return None };
@@ -138,6 +137,8 @@ fn args(rest: &[String]) -> Option<Args> {
             "--water" => out.water = Some(WATERS.iter().position(|w| w.1 == value)?),
             "--players" => out.players = Some(value.parse().ok()?),
             "--maps" => out.maps = value.clone(),
+            "--profile" => out.profile = value.clone(),
+            "--flip" => out.flips = value.split(',').map(str::to_owned).collect(),
             _ => return None,
         }
     }
@@ -802,20 +803,24 @@ fn main() -> ExitCode {
         "places" if rest.len() > 1 => guise::places(&rest[0], &rest[1..]),
         "missed" if !rest.is_empty() => guise::missed(rest),
         _ => {
-            let (core, part) = match compile_with_core(&ORIGINAL_PACKS, "base:faithful") {
+            if what == "quantiles" && rest.len() == 3 {
+                let rules = Rules::new("base:faithful", &[]).expect("the packs");
+                guise::quantiles(&rules.core, &rules.part, rest);
+                return ExitCode::SUCCESS;
+            }
+            let Some(args) = args(rest) else {
+                return usage();
+            };
+            if what == "moved" {
+                rules::moved(&args);
+                return ExitCode::SUCCESS;
+            }
+            let rules = match Rules::new(&args.profile, &args.flips) {
                 Ok(rules) => rules,
                 Err(e) => {
                     eprintln!("{e}");
                     return ExitCode::FAILURE;
                 }
-            };
-            if what == "quantiles" && rest.len() == 3 {
-                guise::quantiles(&core, &part, rest);
-                return ExitCode::SUCCESS;
-            }
-            let rules = Rules { core, part };
-            let Some(args) = args(rest) else {
-                return usage();
             };
             match what.as_str() {
                 "measure" => measure(&rules, &args),
