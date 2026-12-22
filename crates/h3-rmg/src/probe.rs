@@ -39,6 +39,7 @@ impl Half {
         self.gens.clone_from(&other.gens);
         self.out.polygons.clone_from(&other.out.polygons);
         self.out.distances.clone_from(&other.out.distances);
+        self.out.rock.clone_from(&other.out.rock);
         self.waters = other.waters;
     }
 }
@@ -216,5 +217,38 @@ impl Probe for StepTwo<'_> {
         }
         self.level(1)?;
         self.cells(&mut NoTrace)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec;
+
+    use super::*;
+
+    /// A half goes on from another as that one stood, all of step 2's output too, which a level only
+    /// appends to.
+    #[test]
+    fn a_half_is_copied_whole() {
+        let half = |seed: i32| {
+            let mut cells = Cells::new(3, 2);
+            cells.cells_mut()[4].mark(seed as u8, true);
+            Half {
+                rand: CrtRand::new(seed as u32),
+                cells,
+                zones: Vec::new(),
+                gens: Vec::new(),
+                out: Partition {
+                    polygons: vec![vec![[seed; 2]]],
+                    distances: vec![vec![seed as i16]],
+                    rock: vec![[seed; 2]; seed as usize],
+                },
+                waters: seed as usize,
+            }
+        };
+        let (mut now, from) = (half(5), half(2));
+        now.copy_from(&from);
+        assert_eq!((now.rand, now.waters), (from.rand, from.waters));
+        assert_eq!((now.cells, now.out), (from.cells, from.out));
     }
 }

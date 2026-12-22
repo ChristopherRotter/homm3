@@ -767,6 +767,9 @@ fn malformed_files_are_refused() {
             "actions = \"100000000000000000000000000000000000000000000000\"",
             "actions = \"10000000000000000000000000000000000000000000000\"",
         ),
+        // A zone without a size: step 2's borders would never end.
+        ("base_size = 10", "base_size = 0"),
+        ("base_size = 10", "base_size = -10"),
         // An object generator without its subtype, with one per prototype, with another kind's
         // field or without its own (E14 T5c).
         ("type = 2, subtype = 0, ", "type = 2, "),

@@ -531,12 +531,14 @@ impl Regions {
 
     /// After cells went to `taker`: what that cut off another zone goes to its neighbours. Whether the
     /// change may stand: it left the taker whole, took no zone's last cell nor cut an eighth of one
-    /// off, and no border is short of what `kept` had of its need.
+    /// or ground kept for a gate off, and no border is short of what `kept` had of its need.
     fn settled(&mut self, taker: usize, kept: &Kept) -> bool {
-        for r in 0..self.nowhere() {
-            if r == taker || self.size[r] == kept.1[r] {
-                continue;
-            }
+        // Not by the sizes: a zone may have won what another was cut off as it lost its own.
+        let mut lost = alloc::vec![false; self.count];
+        for (&was, &is) in kept.0.iter().zip(&self.owner) {
+            lost[usize::from(was)] |= was != is;
+        }
+        for r in (0..self.nowhere()).filter(|&r| lost[r]) {
             let mut pieces = self.pieces(r).into_iter();
             let Some(main) = pieces.next() else {
                 return false;
@@ -545,6 +547,9 @@ impl Regions {
                 return false;
             }
             for piece in pieces {
+                if piece.iter().any(|&cell| self.locked[cell]) {
+                    return false;
+                }
                 self.hand_on(piece, r);
             }
         }
@@ -564,7 +569,7 @@ impl Regions {
 /// Gives zone `a` of the level `p` and zone `b` of the level `q` `room` cells one above the other,
 /// where a gate can join them: both take the ground between them, by the steps to both. Nothing
 /// changes where they lie more than [`GAP`] apart, the room is not found within [`WIDER`] steps more,
-/// or it would cost another zone too much ([`Regions::settled`]). The ground's middle, `room` cells of
+/// or it would cost another zone or an earlier gate too much ([`Regions::settled`]). The ground's middle, `room` cells of
 /// it, is then kept theirs. Whether they have it.
 // rule: RMG-ZON-017
 pub(super) fn share_ground(

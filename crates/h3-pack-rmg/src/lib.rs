@@ -538,6 +538,14 @@ fn object(o: ObjectDto) -> Result<ObjectTemplate, RmgPackError> {
 
 fn zone(template: &str, z: ZoneDto) -> Result<Zone, RmgPackError> {
     let what = |field: &str| format!("template `{template}` zone {}'s {field}", z.id);
+    // Step 2's jagged lines never end with a limit below 1, the smaller of two zones' sizes.
+    if z.base_size < 1 {
+        return Err(RmgPackError::Invalid(format!(
+            "{} {} is below 1",
+            what("base_size"),
+            z.base_size
+        )));
+    }
     Ok(Zone {
         id: z.id,
         kind: match z.kind {
