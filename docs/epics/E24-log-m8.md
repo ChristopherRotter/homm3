@@ -1671,3 +1671,15 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   check --workspace --all-targets` here and in `clients/`. Not run locally: the clients' tests
   (no client file changed; CI's Clients).
 - **Next:** T7b3 (the headless client).
+
+### M8 T9 fm1 — the running map and its seat's told facts (2026-12-22)
+
+- **The start:** `master` b500055c5; the review's R3 (`map-client/e24-m8-t9-map`), one of the
+  closure's fixers beside fm2 (the others' turns, the screens), fs1 and fs2 (the server).
+- **Built** (design-m8 §8.51, "fm1"): the missing comparison first (`paint::running`, R3-9), which
+  failed as the review said; then `Sighted` as the packet of every told fact, `engine::changes`,
+  an end of its own for another player's stepless command, `Played::loose` and `Replay::learn` for
+  the viewer's own turn, `ToldArt::add` for a monster or a hole added in play, `Sea::Seen`; the
+  texts of a Sign, an Ocean Bottle and an unguarded event (`Told::Event`).
+- **Stubs:** `MCL-STUB-14` narrowed (a guarded event's text and rewards), `MCL-STUB-70`,
+  `MCL-STUB-71` new. Map: `grant_rewards` 0x49FA90's last test (0x4A09FD).

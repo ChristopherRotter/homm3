@@ -3216,3 +3216,54 @@ given for T7b, the server lane reviewing the pull request). Names and bounds are
   wait in its inbox.
 - **Left:** the random map's choices and its wait (1082, GENRLTXT 731) with E14's generator in the
   shell; the headless client, T7b3.
+
+### 8.51 The closure's fixes (M8 T9, 2026-12-22)
+
+#### fm1: what the running map takes of its seat's told facts (review R3-1 to R3-9, and the texts of §8.12)
+
+**The cause of all of them:** play's map runs on by its timeline, and `engine::played` read of the
+record what walks, visits and turn starts show; a fact told by any other message (a reveal, a
+capture, a hire, a new day's monster) reached the seat's folded view and no map until the next
+view was set up from a snapshot. The seats' views were checked against the engine and the window's
+frames against a second run of the same loop: a fact the timeline never read passed both.
+
+- **The missing test (R3-9):** `h3_map_client::paint::running` (test builds): a seat's record played
+  whole by the record player, and told message by message to a waiting view and grafted on as a
+  server's window does, then what the map shows (the explored tiles, each object standing in
+  sight with its picture, owner and monster's word, the heroes with their tiles, owners and
+  boats, the empty boats) against the seat's folded view drawn afresh. After every turn of
+  Judgement Day's eight-day game, of the scripted games below and of a loopback server's game with
+  a computer. A hero last seen in the fog stays (MCL-Q44 (b)).
+- **One packet for every told fact:** `timeline::Sighted` (what a reveal showed of objects) now
+  holds what any message tells of the map: tiles explored and hidden again, owners set or freed,
+  pictures, monsters' words, objects added and gone, heroes come and gone, boats put and gone
+  (`engine::changes::object_told`). It is shown where the turn has it: with a walk's first step
+  or visit, at the end of another player's move, at a turn's start.
+- **Another player's command without a step in sight** (a hire, a spell, a town's capture out of
+  its walk, an ally's walk's reveal) is an end of its own (`End::told`) after the walk before it,
+  or, before its first step in sight, of a walk of no hero (`OtherWalk::bare`): no hero chosen, the
+  view stays where it is. *Provisional:* the original's order within the turn is the messages'.
+- **What the viewer's own turn tells apart** (a battle's or a spell's reveal, a capture no walk
+  shows) is `Played::loose`: a live window gives it to the map as it comes (`Replay::learn`),
+  shown once the map waits; a record's next walk or turn table carries it.
+- **R3-1** (tiles opened outside the viewer's own walk or cast): an ally's walk's and a tower's
+  reveal, the town screen's at its close. **R3-2**: `TownCaptured`, `ObjectFreed` and an owner the
+  file gives and the view does not (an owner of none is told now). **R3-3**: `HeroHired`,
+  `PrisonerFreed`, a hero out of a garrison. **R3-5**: a hero come into sight is found by its type,
+  never by the tile: another last seen there goes. **R3-6**: a hero sighted takes the boat it is
+  told in, or none (`Sea::Seen`). **R3-7**: a creature month's monster and a dug hole are added to
+  the told objects (`ToldArt::add`), drawn from the game's `Objects.txt` as the original's own
+  additions are (a monster by its creature; the Hole by its tile's terrain), standing from their
+  message on; a view that starts with one draws it (before, refused). **R3-8**: `MonsterChanged`'s
+  word at the day's start.
+- **R3-4, the client's half:** a reveal's objects are each paired with a told object of their own,
+  so two special grounds on one anchor are both in view.
+- **Found with them:** a town revealed or changed in play was drawn with its template's picture,
+  not by its fort and Capitol (the four pictures of a town, as a view's start draws it).
+- **The texts of §8.12:** confirmed (play and the record player read neither `MessageRead` nor
+  `EventFired`). A Sign's and an Ocean Bottle's message shows in play as a map file's did (its
+  text, or the game's own by the object's column), the bottle then taken; an event without guards
+  shows its text in the first of its rewards' boxes, a text alone in a box without a picture (read:
+  `grant_rewards`' last test, 0x4A09FD). A guarded event's text and rewards stay `MCL-STUB-14`.
+- **Left:** `MCL-STUB-70` (a record drawn on its map's *file* has no picture for an object added
+  in play), `MCL-STUB-71` (an object neither pictured nor drawn from the templates is left out).
