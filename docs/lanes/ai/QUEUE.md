@@ -39,6 +39,22 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-22 (the adventure lane, E12 T37, `shared/e12-t37`, `cross-lane` with the user's
+  consent (E12 decision 89); **changed in your paths, for your review; nothing to do**): two
+  fix-optional quirk flags for the original computer's own map rules,
+  `quirk.adventure.computer_moves_into_the_fog` (`COMPUTER_MOVES_INTO_THE_FOG`, `QuirkFlag(94)`,
+  ADV-QUIRK-89) and `quirk.adventure.computer_takes_from_allies` (`COMPUTER_TAKES_FROM_ALLIES`,
+  `QuirkFlag(95)`, ADV-QUIRK-90), the registry's 96 positions, on in `faithful`, off in
+  `strict-fixed`; no code reads them before E12 T38 and T41; moved `faithful`'s core hash
+  (0xa9a25bc40a5d6548 → 0xcc8b571ff7f40c08); `strict-fixed`'s, the synthetic
+  pack's and every part hash unchanged. In your paths: both bot
+  reports' `engine.core` (`python/records/bots-report-v1.json`, `bots-neutral-v1.json`,
+  regenerated: nothing else moved); AI-QUIRK-1's row in `quirks-ai.md` names `ADV-QUIRK-92` (its
+  flag's use in the map's rules: the free Dimension Door, the loose side, the Black Market's
+  price); ADR-0030 points 11 (the computer-only rules follow the seat's `human` flag; the patrol is
+  the policy's own; the fair variant asks for none) and 14 (no object index in a command from E12
+  T44). T38 to T41 and T44 then change `h3_game::computer`, each with its own note here.
+
 - 2026-12-21 (the adventure lane, E12 T35, `shared/e12-t35`, `cross-lane` with the user's
   consent (E12 decision 79); **changed in your paths, for your review; nothing to do**): one
   fix-optional quirk flag, `quirk.adventure.world_view_hero_hides_object`

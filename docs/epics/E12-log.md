@@ -2274,3 +2274,51 @@ only a hosted computer's. So an agent plays by the computer's rules on a compute
 
 **The checkpoint** (ADV-Q76, two rounds of four): decisions 82 to 89, seven as recommended; the
 exchange's garrison index removed against the recommendation (T44). Decision 90 the agent's calls.
+
+### T37, the drafts applied and the two flags (2026-12-22, `shared/e12-t37`, `cross-lane`)
+
+The bottom of increment 4's stack: the session builds T37 to T44 in parallel (the user's
+instruction), each on its own branch. Baseline: `master` dfd2e55 (#1760, T36b, docs only over a
+verified state).
+
+**The flags, first** (a commit of their own, for T38 and T41 to stand on):
+`quirk.adventure.computer_moves_into_the_fog`, `QuirkFlag(94)` (`COMPUTER_MOVES_INTO_THE_FOG`,
+`ADV-QUIRK-89`, A-74, decision 82) and `quirk.adventure.computer_takes_from_allies`,
+`QuirkFlag(95)` (`COMPUTER_TAKES_FROM_ALLIES`, `ADV-QUIRK-90`, A-79, decision 85); 96 positions; on
+in `faithful`, off in `strict-fixed` (`h3-harvest`'s profile text and `packs/base/core.toml`'s two
+profiles, their comments `ADV-QUIRK-88 to ADV-QUIRK-90`). No code reads them before T38 and T41.
+`h3-adventure`'s test profile (`testing.rs`) names both already, so that the two tasks do not meet
+in its list (T23 left that to the reading task). Tests: the registry's
+`registry_lookup_and_bitset` and the retired positions' test (96).
+
+**The re-hash** (no encoding change, core v56 kept): `faithful` (the SoD set)
+`0xa9a25bc40a5d6548` → `0xcc8b571ff7f40c08`, read from a recorded header (`h3 adventure run
+--record`); `strict-fixed`'s, the synthetic pack's and every part hash unchanged. The 179 `faithful` adventure
+replays' `ruleset_hash` patched, `h3 adventure verify` passes all 186 (the three shipped maps' with
+the original data); both bots' records regenerated (`h3 ai eval`, report-v1 and neutral-v1): only
+`engine.core` moved; `h3-server`'s record pin.
+
+**Applied as accepted** (decisions 81 to 90): ADR-0016 points 1 (the patrols), 3 (a computer's
+exchange with an ally's hero after the one owner rule; the map garrison's reference), 4 (a
+computer's moves after the flight over the unexplored) and 6; ADR-0017 points 1 (`FlyTo`, the
+computer's Dimension Door, at the point's end: the point runs by epic), 6 (the ally's hero, the
+Black Market's trader, the exchange without an index, after E12's increment 2), 11 (the loose side)
+and 13 item 4 (`FlyTo`); ADR-0030 points 11 and 14 and its status; a history line each, each rule
+naming the task that builds it and the audit (T45) that rewrites it as built; the index's status
+(ADV-Q76) and Read-when cells. **Changed from the drafts' words:** the history line of ADR-0017
+names the exchange without an index and T44 (the draft's text had the paragraph, its line did
+not). **`docs/06-security.md`:** the section "The original computer's own map rules (E12
+increment 4)" (§69 but its last line, T44's). **The glossary:** Patrol, Flight stop. The drafts
+deleted; the design note's Part G names them as applied.
+
+**The ledger:** `ADV-QUIRK-89` to `-93` entered (89 and 90 `fix-optional` with their flags, 91
+`exploit-fix`, 92 under AI-QUIRK-1's flag, 93 `preserve` without a flag), their regression tests
+named as T38's to T41's, which replace the names as they build; `ADV-QUIRK-8`'s open point closed
+(A-80, T41 under `ADV-QUIRK-92`); `ADV-QUIRK-72` told of A-75 (`FlyTo`, T39); AI-QUIRK-1's row
+names `ADV-QUIRK-92`. A-74 to A-80 closed in the survey's §6.2 (no table listed them).
+
+**Docs:** the battle, ai and server lanes told (their inboxes). Versions: the quirk registry 96
+positions; no lane version. **Verify:** scoped, with the original data: every step passes but
+`check-lane` (by design; `check-lane --cross-lane` passes) and coverage (`master`'s 4 regions,
+`setup.rs:972`, the Catapult wear: T43); `cargo check --workspace --all-targets` and `h3-content`'s,
+`h3-harvest`'s and `h3-server`'s tests pass.

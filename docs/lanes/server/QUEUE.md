@@ -19,6 +19,18 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 ## Inbox
 
 - 2026-12-22 (E22 M1 T6, what a host misses; the README says each is missing; **none is needed for a release**, the first two are the user's to want): (1) commands to list, rename, ban and delete an account (a rename or a ban is a new line in `players.log`, whose format then rises); (2) an invitation or an approval of new accounts: `anonymous = false` still lets anyone register; (3) metrics, and connections and logins in the log: an operator cannot see who fills the limits (what may be logged: `docs/06-security.md`); (4) `Type=notify` in the unit, `READY=1` once it listens, so that `systemctl start` fails visibly on a refused configuration and the page's `sleep 3` goes (one message to a Unix socket, for which the unit's `RestrictAddressFamilies` must gain `AF_UNIX`).
+- 2026-12-22 (the adventure lane, E12 T37, `shared/e12-t37`, `cross-lane` with the user's
+  consent (E12 decision 89); **changed in your crate, for your review; nothing to do**): two
+  fix-optional quirk flags for the original computer's own map rules,
+  `quirk.adventure.computer_moves_into_the_fog` (`COMPUTER_MOVES_INTO_THE_FOG`, `QuirkFlag(94)`,
+  ADV-QUIRK-89) and `quirk.adventure.computer_takes_from_allies` (`COMPUTER_TAKES_FROM_ALLIES`,
+  `QuirkFlag(95)`, ADV-QUIRK-90), the registry's 96 positions, on in `faithful`, off in
+  `strict-fixed`; no code reads them before E12 T38 and T41; moved `faithful`'s core hash
+  (0xa9a25bc40a5d6548 → 0xcc8b571ff7f40c08); `strict-fixed`'s, the synthetic
+  pack's and every part hash unchanged. In your crate:
+  `tests/record.rs`' pin of the faithful core hash, and the 179 golden adventure replays'
+  `ruleset_hash` headers your tests read. `docs/06-security.md` has increment 4's section. The
+  protocol steps come with E12 T39, T40 and T44, each with its own note here.
 - 2026-12-21 (the map-client lane, E24 M8 T7b2b, `map-client/e24-m8-t7b2b`, **#1758**, `cross-lane`
   with the user's consent; **changed in your crates, for your review; nothing to build**): Begin on
   the wire (design-m8 §8.44), **protocol v151**. `h3-protocol`: `SetupBegin`, five refusals,

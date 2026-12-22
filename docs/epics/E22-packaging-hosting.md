@@ -18,7 +18,7 @@ E28 (ranked play in the native client).
 
 ## What the user does, in order
 
-0. **The merge**: no pull request is open; it is opened when you ask for it, and needs the label `cross-lane`. The
+0. **The merge**: the pull request of `claude/adoring-clarke-bi2fzu` is open since 2026-12-22 (label `cross-lane`) and waits for you. The
    dry run (M3 T4) comes after it.
 1. **Answer the questions** (`docs/OPEN-QUESTIONS.md`): SRV-Q47 first (when the first release is), then the three that
    stop it, Q2 and CLT-Q190 (the names) and SRV-Q43 (the licences), SRV-Q44 (the rules around a release), SRV-Q45 and

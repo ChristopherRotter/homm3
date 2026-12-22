@@ -19,7 +19,7 @@ Read after `docs/HANDOFF.md`. Budgets (`check-docs`: 10 000 bytes, three session
   `clients/README.md`, "The player's program, its folders and its package"): the user's Windows machine
   (T6) is open; the names (Q2, CLT-Q190) stop the first release, and when it is (SRV-Q47) hangs on
   `h3-client` joining a server (`CLT-STUB-6`); on `claude/adoring-clarke-bi2fzu` with the server lane's
-  E22 (its HANDOFF), no pull request open yet. E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
+  E22 (its HANDOFF), its pull request open. E17 done (`E17-archive.md`, `E17-log.md`; its open threads: the epic's "Placed at
   the closure", the queue's inbox). Workspace `clients/` (`clients/README.md`), gates
   `clients/scripts/check.sh`; ADR-0020 (+ drafts in `adr-drafts/`), ADR-0024; the harness
   `clients/capture/README.md`.
