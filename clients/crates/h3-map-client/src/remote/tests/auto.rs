@@ -165,7 +165,7 @@ fn the_quick_combat_setting_goes_over_the_wire_where_it_differs() {
     // where its view holds another (none for the same), journaled as the seat's.
     let file = MapFile::with("quick-online", &peasants("[[2, 5]]", 15), &[PEASANTS]);
     let (mut online, _blue, host) = uploaded_pair("quick-online", &file.0, None);
-    assert_eq!(online.quick_combat(false), Ok(0));
+    assert_eq!(online.quick_combat(false), Ok((0, None)));
     // `connect --quick-combat <day>` (a runner's): not before its day, then once, at the drop's
     // moment.
     let mut lines = Vec::new();
@@ -175,7 +175,7 @@ fn the_quick_combat_setting_goes_over_the_wire_where_it_differs() {
     assert_eq!(online.dropped(&mut lines), Ok(false));
     assert_eq!(lines, ["day 1: Quick Combat on (1 sent)"]);
     assert_eq!(online.quick_combat_due(&mut lines), Ok(false));
-    assert_eq!(online.quick_combat(true), Ok(0));
+    assert_eq!(online.quick_combat(true), Ok((0, None)));
     assert!(
         online
             .seat(RED)
@@ -202,7 +202,7 @@ fn a_hidden_battle_over_the_wire_is_the_server_s_to_its_result() {
     // no question; the battle's frames in Red's record, which is the server's.
     let file = MapFile::with("hidden-online", &peasants("[[2, 5]]", 15), &[PEASANTS]);
     let (mut online, _blue, host) = uploaded_pair("hidden-online", &file.0, None);
-    assert_eq!(online.quick_combat(true), Ok(1));
+    assert_eq!(online.quick_combat(true), Ok((1, None)));
     attack(&mut online);
     listen_until(&mut online, |o| o.fight_over(RED));
     assert_eq!(online.hidden_question(RED), None);
@@ -230,7 +230,7 @@ fn a_hidden_battle_s_question_over_the_wire_waits_for_the_seat_s_answer() {
     // commands, the record the server's.
     let file = MapFile::with("hidden-asked", &peasants("[[0, 1]]", 50), &[PEASANTS]);
     let (mut online, _blue, host) = uploaded_asking("hidden-asked", &file.0);
-    assert_eq!(online.quick_combat(true), Ok(1));
+    assert_eq!(online.quick_combat(true), Ok((1, None)));
     attack(&mut online);
     listen_until(&mut online, |o| o.hidden_question(RED).is_some());
     assert_eq!(online.hidden_question(RED), Some(Question::Retreat));
@@ -263,10 +263,72 @@ fn a_hidden_battle_s_question_over_the_wire_waits_for_the_seat_s_answer() {
             (Some(0), GameQuestion::Offer { price: 100 })
         ]
     );
+    // The record player shows both, answered as the record shows (E24 M8 T9, R6-5): the
+    // question's OK, the offer's Cancel, the side having retreated; its OK had it surrendered.
+    let shown = |surrendered: bool| {
+        crate::hidden::asked_in(&record.messages, (0, u32::MAX), &|s| s == surrendered)
+    };
+    let offer = Question::Offer { price: 100 };
+    assert_eq!(shown(false), [(Question::Retreat, true), (offer, false)]);
+    assert_eq!(shown(true), [(Question::Retreat, true), (offer, true)]);
+    let first = record.messages.iter().find_map(|m| match m {
+        ServerMessage::GameAsked { n, .. } => Some(*n),
+        _ => None,
+    });
+    let before = (0, first.unwrap() + 1);
+    let alone = crate::hidden::asked_in(&record.messages, before, &|s| !s);
+    assert_eq!(alone, [(Question::Retreat, true)]);
     let journal = host.journal(1);
     let retreat = EngineCommand::Battle(h3_battle::Command::Retreat);
     assert!(
         (journal.iter())
             .any(|e| matches!(e, GameEntry::Numbered(p, _, c) if *p == RED && *c == retreat))
+    );
+}
+
+#[test]
+fn a_script_s_auto_line_is_fought_over_the_wire_under_the_server_s_limit() {
+    // E24 M8 T8a (the review's R1-7): the script's Auto Combat line over the wire waits for each
+    // turn's targets and the other side's turns; its passes ran out before the first answer came.
+    // The host closes a connection past twenty messages a second, as a server by default (R1-1).
+    use crate::script::{Run, parse};
+    let file = MapFile::with("auto-script", &peasants("[[2, 5]]", 15), &[PEASANTS]);
+    let (mut online, _blue, host) = uploaded_pair("auto-script", &file.0, None);
+    host.faults(|f| f.rate = Some(20));
+    let (ours, at) = hero(&online, RED);
+    let text = format!("0 to {ours} {},{},{}\n0 auto\n", at.x, at.y - 1, at.level);
+    let mut run = Run::start(&online);
+    for line in &parse(&text).unwrap() {
+        run.step(&mut online, line).unwrap();
+    }
+    let played = run.finish(&online, 2);
+    assert_eq!(
+        (played.battles, played.refused),
+        (1, 0),
+        "{:?}",
+        played.lines
+    );
+    assert!(
+        played.lines.iter().any(|l| l.contains("Auto Combat: ")),
+        "{:?}",
+        played.lines
+    );
+    assert_eq!(online.host().news(), []);
+}
+
+#[test]
+fn a_battle_line_without_its_battle_is_an_error_not_a_wait() {
+    // E24 M8 T8a: Judgement Day's script had one attack more than its battle took (the engine's
+    // computer player had changed since): the line waited for a battle that cannot begin in the
+    // player's own turn. In another player's turn it waits, and ends as the game does.
+    use crate::script::{Run, parse};
+    let file = MapFile::with("auto-stale", &peasants("[[13, 20]]", 15), &[PEASANTS]);
+    let (mut online, _blue, _host) = uploaded_pair("auto-stale", &file.0, None);
+    let mut run = Run::start(&online);
+    let lines = parse("0 battle defend\n").unwrap();
+    let stale = run.step(&mut online, &lines[0]);
+    assert_eq!(
+        stale,
+        Err("line 1 (colour 0): no battle is held".to_owned())
     );
 }

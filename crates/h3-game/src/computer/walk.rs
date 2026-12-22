@@ -210,6 +210,23 @@ pub(super) struct Ctx<'c> {
 }
 
 impl Ctx<'_> {
+    /// Whether the walk asks for what the rules give the original's computer alone (the move
+    /// into the fog, ADV-MOV-015; the Door a human's cast would be refused, ADV-SPL-007; E12
+    /// T38): the faithful variant's alone. The fair one ([`super::choose_fair`]) plays by a
+    /// human's rules whatever its seat, and knows of a hidden tile no more than a guess, so a
+    /// move into the fog it asked for the game could refuse.
+    fn original(&self) -> bool {
+        self.fog == SearchFog::Computer
+    }
+
+    /// Whether the walk moves onto tiles its player has not explored (ADV-MOV-015, `ADV-QUIRK-89`;
+    /// [`Self::original`]'s, where the rules let the seat).
+    // rule: ADV-MOV-015
+    fn enters_the_fog(&self) -> bool {
+        self.original()
+            && (self.state.adventure()).computer_moves_into_the_fog(self.rules.core(), self.player)
+    }
+
     /// The original's points set to 0 for `hero` (CPU-WLK-011).
     fn zero(&mut self, hero: HeroId) {
         self.turn.spend(hero, ZEROED);
@@ -544,8 +561,12 @@ impl Walk {
     /// overlay's, CPU-WLK-011); a step they do not pay, or the state's own points as the engine
     /// takes the move, ends the walk with the points 0, the stretch not moved (0x480864: a
     /// walker's stretch is its one step; a flyer's crosses tiles it cannot stand on, where the
-    /// original stays: `AI-STUB-24`); so does a tile of it the player has not explored, which
-    /// the engine refuses (`AI-STUB-24`). Its last step is the walk's last when it is the path's
+    /// original stays: `AI-STUB-24`). A stretch with a tile the player has not explored is moved
+    /// where the rules let the original's computer into the fog (ADV-MOV-015, `ADV-QUIRK-89`:
+    /// `h3_adventure::AdventureState::computer_moves_into_the_fog`, E12 T38), unless what lies
+    /// there refuses it (water an object is visited from, which the engine closes to a flight,
+    /// D-46); else (`strict-fixed`, a human's seat, the fair variant) it ends the walk as a step
+    /// not paid. Its last step is the walk's last when it is the path's
     /// last or, at any node of it, the node after costs more than the points left before it
     /// (0x4302B9..0x4302D4: two steps against the live points; at a node a flyer crosses, the
     /// stretch's end, `AI-STUB-24`). Its end ([`ending`]) read now.
@@ -575,12 +596,18 @@ impl Walk {
                 .adventure()
                 .move_points(reads, (ctx.player, hero.id), &path, at)
         };
-        let unpaid = |priced: &Result<Vec<u32>, AdventureCommandError>| {
-            matches!(priced, Err(AdventureCommandError::TooFewPoints { .. }))
+        // A step not paid, or in the fog whatever refuses the hero there.
+        let refused = |priced: &Result<Vec<u32>, AdventureCommandError>| match priced {
+            Err(AdventureCommandError::TooFewPoints { .. }) => true,
+            Err(_) => hidden,
+            Ok(_) => false,
         };
         let lefts = priced(points);
         // stub: AI-STUB-24
-        if hidden || unpaid(&lefts) || (hero.movement != points && unpaid(&priced(hero.movement))) {
+        if (hidden && !ctx.enters_the_fog())
+            || refused(&lefts)
+            || (hero.movement != points && refused(&priced(hero.movement)))
+        {
             ctx.zero(hero.id);
             return Next::End;
         }
@@ -637,7 +664,9 @@ impl Walk {
     /// the kept plan dropped and the end; else each node's step goes on: the destination's cost less the step's (at least
     /// 0), the hero no longer at its first step, the node's cost the one it stands on; the last
     /// step ends the walk; at a place with 100 points or more left and no must-go the destination
-    /// again ([`Self::replan`]).
+    /// again ([`Self::replan`]). An event on the way ends the engine's move short of the stretch's
+    /// end; the original's step fires it and the walk goes on from its tile (0x4816A5..0x481746: no
+    /// out flag), so the walk goes on from the node the hero stands on.
     fn moved(
         &mut self,
         ctx: &mut Ctx<'_>,
@@ -674,6 +703,8 @@ impl Walk {
         if last {
             return Next::End;
         }
+        let stands = (self.next..=end).find(|&at| self.path[at].pos == hero.pos);
+        let end = stands.unwrap_or(end);
         for node in &self.path[self.next..=end] {
             let lowered = self
                 .destination

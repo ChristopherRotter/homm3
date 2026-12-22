@@ -1,0 +1,85 @@
+# A siege: a Barbarian's army at the walls of a Castle, held by a Knight. He aims his Catapult
+# himself (`catapult`: his Ballistics); the town has a castle's walls, towers and moat. The format
+# is explained in `field.toml`.
+
+[scenario]
+id = "siege"
+packs = ["base", "ab", "sod"]
+profile = "base:faithful"
+terrain = "base:grass"
+human = ["attacker", "defender"]
+attacker_war_machines = ["base:ballista", "base:first_aid_tent"]
+attacker_funds = 10000
+defender_funds = 10000
+
+[scenario.siege]
+faction = "base:castle"
+fort = "castle"
+moat = "damaging"
+structures = 3
+
+[scenario.attacker_hero]
+hero_type = "base:crag_hack"
+attack = 6
+defense = 3
+power = 2
+knowledge = 2
+mana = 20
+max_mana = 20
+spell_book = ["base:earthquake", "base:bloodlust", "base:haste"]
+catapult = 2
+
+[scenario.defender_hero]
+hero_type = "base:orrin"
+attack = 3
+defense = 3
+power = 2
+knowledge = 2
+mana = 20
+max_mana = 20
+spell_book = ["base:bless", "base:slow", "base:magic_arrow"]
+
+[[attacker]]
+slot = 0
+creature = "base:goblin"
+count = 80
+
+[[attacker]]
+slot = 1
+creature = "base:wolf_rider"
+count = 30
+
+[[attacker]]
+slot = 2
+creature = "base:orc"
+count = 30
+
+[[attacker]]
+slot = 3
+creature = "base:ogre"
+count = 18
+
+[[attacker]]
+slot = 4
+creature = "base:roc"
+count = 8
+
+[[defender]]
+slot = 0
+creature = "base:pikeman"
+count = 40
+
+[[defender]]
+slot = 1
+creature = "base:archer"
+count = 24
+
+[[defender]]
+slot = 2
+creature = "base:griffin"
+count = 12
+
+[[defender]]
+slot = 3
+creature = "base:monk"
+count = 4

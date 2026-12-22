@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use h3_game::DEFAULT_DIFFICULTY;
+use h3_rmg::LayoutObjective;
 use h3_sim::adventure::replay::RecordOptions;
 
 use super::*;
@@ -69,9 +70,8 @@ fn s1_2p(dir: &Path) -> Vec<String> {
 }
 
 fn generated(args: &[String]) -> Result<Generated, String> {
-    let args = Args::parse(args)?;
-    let (_, options) = generate_options(&args)?;
-    generate(&options)
+    let (_, options, objective) = generate_options(&Args::parse(args)?)?;
+    generate_with(&options, objective.as_ref())
 }
 
 /// A corpus case's choices and seed give the oracle's map (its template and length, `kept.txt`;
@@ -218,7 +218,7 @@ fn bad_arguments_are_refused_with_a_message() {
         main(&strings(&["generate", "--size", "s"])),
         Err("--out is required".to_owned())
     );
-    assert_eq!(with(&["--template", "x"]), "unknown option --template");
+    assert_eq!(with(&["--theme", "x"]), "unknown option --theme");
     for (option, value, text) in [
         ("--seed", "-1", "--seed: `-1` is not a number in range"),
         ("--size", "huge", "--size: `huge` is not s, m, l or xl"),
@@ -304,7 +304,7 @@ fn bench_generates_the_maps_of_the_following_seeds() {
     let mut args = s1_2p(&dir);
     args.drain(..2);
     let options = options(&Args::parse(&args).unwrap()).unwrap();
-    let report = bench::run(&options, 2).unwrap();
+    let report = bench::run(&options, None, 2).unwrap();
     let lines: Vec<&str> = report.lines().collect();
     assert_eq!(lines.len(), 3, "{report}");
     for (k, line) in (0..).zip(&lines[..2]) {
@@ -331,5 +331,317 @@ fn bench_generates_the_maps_of_the_following_seeds() {
     }
     let mut missing = options;
     missing.packs_dir = dir.join("none");
-    assert!(bench::run(&missing, 1).unwrap_err().contains("core.toml"));
+    let error = bench::run(&missing, None, 1).unwrap_err();
+    assert!(error.contains("core.toml"));
+}
+
+/// `s1_2p`'s arguments with others after them.
+fn s1_2p_with(dir: &Path, more: &[&str]) -> Vec<String> {
+    [s1_2p(dir), strings(more)].concat()
+}
+
+/// The line of a provenance after `name:`.
+fn line<'a>(map: &'a Generated, name: &str) -> &'a str {
+    let head = format!("{name}:");
+    let line = map.provenance.lines().find_map(|l| l.strip_prefix(&head));
+    line.unwrap_or_else(|| panic!("no `{name}`: {}", map.provenance))
+        .trim_start()
+}
+
+/// The map of nothing but a provenance's options and seed.
+fn again(map: &Generated, dir: &Path) -> Generated {
+    let mut args = s1_2p(dir)[..4].to_vec();
+    for name in ["settings", "objectives"] {
+        args.extend(line(map, name).split_whitespace().map(str::to_owned));
+    }
+    args.extend(strings(&["--seed", line(map, "seed")]));
+    generated(&args).unwrap()
+}
+
+/// A preset alone turns the objective generator on (E30 T2e): its version, the resolved values and
+/// the report join the original's lines, and the options printed give the same map again without
+/// the preset. The original's own map and output do not change.
+#[test]
+fn a_preset_gives_an_objective_map_its_provenance_and_report() {
+    let dir = scratch("preset");
+    let original = generated(&s1_2p(&dir)).unwrap();
+    assert_eq!(original.report, None);
+    let map = generated(&s1_2p_with(&dir, &["--preset", "sod:default"])).unwrap();
+    assert_ne!(map.file, original.file);
+    let names: Vec<&str> = (map.provenance.lines())
+        .map(|l| l.split_once(':').map_or(l, |(name, _)| name))
+        .collect();
+    assert_eq!(
+        names[..9],
+        [
+            "template",
+            "generator",
+            "objective",
+            "profile",
+            "settings",
+            "objectives",
+            "seed",
+            "bytes",
+            "layout"
+        ]
+    );
+    for name in ["template", "generator", "profile", "settings", "seed"] {
+        assert_eq!(line(&map, name), line(&original, name));
+    }
+    assert_eq!(line(&map, "objective"), "1");
+    // The preset's values, whatever they are tuned to.
+    let packs =
+        [("base", ""), ("ab", ""), ("sod", h3_pack_rmg::SOD_PRESETS)].map(|(id, presets)| {
+            let core = root().join("packs").join(id).join("core.toml");
+            (std::fs::read_to_string(core).unwrap(), presets)
+        });
+    let packs = packs
+        .each_ref()
+        .map(|(core, presets)| (core.as_str(), *presets));
+    let known = h3_pack_rmg::presets(&packs).unwrap();
+    let preset = known.iter().find(|p| p.key == h3_pack_rmg::DEFAULT_PRESET);
+    let objectives = preset.unwrap().objectives(MapSize::Small, false);
+    assert_eq!(map.settings.generator, Generator::Objective(objectives));
+    let text = objective::options_line(&objectives);
+    assert_eq!(format!("objectives: {}\n", line(&map, "objectives")), text);
+    assert!(text.contains(" --sea 2000,5000 --work "), "{text}");
+    assert_eq!(again(&map, &dir), map);
+    // The report: every objective on a line, one level's `levels` without a score.
+    let report = map.report.as_ref().unwrap();
+    assert!(line(&map, "layout").starts_with(&format!(
+        "try {} of {} ({} lost), cost ",
+        report.number + 1,
+        objectives.tries,
+        report.lost
+    )));
+    assert_eq!(names.len(), 9 + LayoutObjective::ALL.len());
+    assert!(
+        names.contains(&"  levels             -  weight 1"),
+        "{names:?}"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Values set by hand, without a preset and over one, a template named in each form; a missed bound
+/// is marked and no error.
+#[test]
+fn values_by_hand_and_a_named_template_are_taken() {
+    let dir = scratch("by-hand");
+    let map = generated(&s1_2p_with(
+        &dir,
+        &[
+            "--template",
+            "2SM2a",
+            "--weight",
+            "size=2,sea=1",
+            "--bound",
+            "spread=0,size=10000",
+            "--weight",
+            "teleports=4,sea=3",
+            "--work",
+            "1000",
+            "--tries",
+            "2",
+            "--sea",
+            "3000",
+        ],
+    ))
+    .unwrap();
+    assert_eq!(map.template, "2SM2a");
+    let Generator::Objective(o) = map.settings.generator else {
+        panic!("{:?}", map.settings);
+    };
+    let index = o.template.unwrap();
+    assert_eq!(
+        line(&map, "objectives"),
+        format!(
+            "--weight teleports=4,size=2,sea=3 --bound size=10000,spread=0 --sea 3000,3000 \
+             --work 1000 --tries 2 --template {index}"
+        )
+    );
+    assert_eq!(again(&map, &dir), map);
+    let missed = &map.report.as_ref().unwrap().missed;
+    assert_eq!(missed.len(), 1);
+    assert!(line(&map, "layout").ends_with(", 1 of 2 bounds missed"));
+    let of = |name: &str| {
+        let line = map
+            .provenance
+            .lines()
+            .find(|l| l.trim_start().starts_with(name));
+        line.unwrap().to_owned()
+    };
+    let score = format!("{}.{:02} %", missed[0].score / 100, missed[0].score % 100);
+    assert_eq!(
+        of("spread "),
+        format!("  spread     {score:>9}  bound 0.00 %  MISSED by {score}")
+    );
+    assert!(of("size ").ends_with("  weight 2  bound 100.00 %"));
+    // Over a preset: a bound of its own taken back, one target for each water.
+    let args = Args::parse(&strings(&[
+        "--preset",
+        "synthetic:plain",
+        "--weight",
+        "size=5",
+        "--bound",
+        "size=none",
+        "--sea",
+        "1,2",
+    ]))
+    .unwrap();
+    let options = GenerateOptions {
+        packs_dir: root().join("packs"),
+        packs: strings(&["synthetic"]),
+        ..options(&args).unwrap()
+    };
+    let part = compile(&GenerateOptions {
+        packs: strings(&["base", "ab", "sod"]),
+        ..options.clone()
+    })
+    .unwrap()
+    .1;
+    let asked = ObjectiveOptions::parse(&args).unwrap().unwrap();
+    let settings = map.settings;
+    let o = asked.resolve(&options, &part, &settings).unwrap();
+    assert_eq!(
+        objective::options_line(&o),
+        "objectives: --weight teleports=3,size=5 --sea 1,2 --work 1000 --tries 2\n"
+    );
+    // A template by its index, `#` before it or not, one of two of a name, and one whose name has
+    // a line break in the table.
+    let broken = part.templates().iter().position(|t| t.name.contains('\n'));
+    let broken = u16::try_from(broken.unwrap()).unwrap();
+    let words: Vec<&str> = (part.templates()[usize::from(broken)].name)
+        .split_whitespace()
+        .collect();
+    let words = words.join(" ");
+    for (asked, index) in [
+        ("0", 0),
+        ("#7", 7),
+        ("2SM2a", index),
+        ("6LM10#2", 41),
+        ("2SM2a#1", index),
+        (&words, broken),
+    ] {
+        let args = ["--template", asked, "--work", "0", "--tries", "1"];
+        let args = Args::parse(&strings(&args)).unwrap();
+        let named = ObjectiveOptions::parse(&args).unwrap().unwrap();
+        let o = named.resolve(&super::options(&args).unwrap(), &part, &settings);
+        assert_eq!(o.unwrap().template, Some(index), "{asked}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// What the objective generator's options refuse, each with a message.
+#[test]
+fn bad_objective_arguments_are_refused_with_a_message() {
+    let dir = scratch("bad-objective");
+    let with = |extra: &[&str]| match generated(&s1_2p_with(&dir, extra)) {
+        Ok(map) => panic!("{extra:?} generated {}", map.template),
+        Err(e) => e,
+    };
+    let preset = ["--preset", "sod:default"];
+    for (option, value, text) in [
+        (
+            "--weight",
+            "size",
+            "--weight: `size` is not `objective=value`",
+        ),
+        (
+            "--weight",
+            "size=-1",
+            "--weight: `-1` is not a number in range",
+        ),
+        (
+            "--bound",
+            "size=much",
+            "--bound: `much` is not a number in range",
+        ),
+        (
+            "--sea",
+            "1,2,3",
+            "--sea: `1,2,3` is neither a target nor `normal,islands`",
+        ),
+        ("--work", "x", "--work: `x` is not a number in range"),
+        ("--tries", "256", "--tries: `256` is not a number in range"),
+        (
+            "--tries",
+            "17",
+            "the generation: settings: 17 tries: 1 to 16",
+        ),
+        (
+            "--template",
+            "6LM10",
+            "--template: 2 templates are named `6LM10`: `6LM10#1` (index 40), `6LM10#2` (index 41)",
+        ),
+        ("--template", "6LM10#3", "--template: no template `6LM10#3`"),
+        ("--template", "2SM2a#0", "--template: no template `2SM2a#0`"),
+        ("--template", "#900", "--template: no template `#900`"),
+        ("--template", "2SM", "--template: no template `2SM`"),
+        (
+            "--template",
+            "41",
+            "--template: `6LM10` (index 41) does not fit the settings",
+        ),
+    ] {
+        assert_eq!(with(&[&preset[..], &[option, value]].concat()), text);
+    }
+    assert!(
+        with(&["--weight", "portals=1"])
+            .starts_with("--weight: no objective `portals` (known: teleports, shipyards, ")
+    );
+    assert_eq!(
+        with(&["--preset", "sod:best"]),
+        "--preset: no preset `sod:best` (known: sod:default)"
+    );
+    // By hand: how long to search is asked for, and something to search for.
+    assert_eq!(
+        with(&["--weight", "size=1"]),
+        "--work is needed without --preset"
+    );
+    assert_eq!(with(&["--work", "0"]), "--tries is needed without --preset");
+    assert_eq!(
+        with(&["--work", "0", "--tries", "1"]),
+        "the generation: settings: no objective has a weight"
+    );
+    // A pack whose presets' file is no such file.
+    let pack = dir.join("packs/base");
+    std::fs::create_dir_all(&pack).unwrap();
+    std::fs::copy(root().join("packs/base/core.toml"), pack.join("core.toml")).unwrap();
+    std::fs::write(pack.join("rmg-presets.toml"), "[[preset]]\n").unwrap();
+    let packs = dir.join("packs").display().to_string();
+    let error = with(&[
+        "--packs-dir",
+        &packs,
+        "--packs",
+        "base",
+        "--preset",
+        "base:x",
+    ]);
+    assert!(error.contains("missing field `key`"), "{error}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// `bench` takes the same options (the workload `rmg/objective-xl`): the k-th map is `generate`'s
+/// with the seed and the choices seed plus k, its cost beside it.
+#[test]
+fn bench_generates_objective_maps_too() {
+    let dir = scratch("bench-objective");
+    let mut args = s1_2p_with(&dir, &["--preset", "sod:default", "--work", "0"]);
+    args.drain(..2);
+    let args = Args::parse(&args).unwrap();
+    let asked = ObjectiveOptions::parse(&args).unwrap();
+    let mut options = options(&args).unwrap();
+    let report = bench::run(&options, asked.as_ref(), 2).unwrap();
+    options.seed += 1;
+    options.choices_seed += 1;
+    let map = generate_with(&options, asked.as_ref()).unwrap();
+    let line = report.lines().nth(1).unwrap();
+    let head = format!("seed {}: {} (2 players), ", options.seed, map.template);
+    assert!(line.starts_with(&head), "{line}");
+    let cost = f64::from(map.report.unwrap().cost) / f64::from(h3_rmg::COST_WHOLE);
+    assert!(
+        line.ends_with(&format!(", cost {:.2} %", 100.0 * cost)),
+        "{line}"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
 }

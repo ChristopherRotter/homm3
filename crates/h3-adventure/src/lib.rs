@@ -65,7 +65,7 @@ mod testing;
 /// An army's value and a hero's power as the wandering monsters read them (ADV-MON-007), public
 /// since E09 T39b1 for the Thieves' Guild (TWN-TAV-008, -009).
 pub use answer::{army_value, power};
-pub use army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, split_range};
+pub use army::{ArmyCommand, ArmyCommandError, ArmyRef, ArmySlot, Beside, split_range};
 pub use command::{
     ALTAR_BACKPACK_PLACES, ALTAR_SLOTS, ALTAR_WORN_PLACES, AdventureCommand, AdventureCommandError,
     AdventureEvent, AdventureEventKind, AdventureOutcome, AltarError, AltarPlaces, AltarVisit,

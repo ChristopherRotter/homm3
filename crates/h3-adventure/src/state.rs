@@ -2181,6 +2181,12 @@ impl AdventureState {
     /// on that node attacks, as at an event's stop, and nothing is visited. An event's stop before
     /// that step comes first.
     ///
+    /// For a player whose seat is no human's, with `ADV-QUIRK-89` on, a move all this refuses is
+    /// checked again as if every tile were explored (ADV-MOV-015, E12 T38;
+    /// [`Self::plan_into_the_fog`]), so a hero walks, sails or lands on a tile its player never saw,
+    /// met, visited and priced as it stands. Only a move that is asked for: the reachable tiles
+    /// and the listings offer none, and a move they offer stays the one they offer.
+    ///
     /// Events (E08 T62b2; ADV-MOV-011, ADV-OBJ-007): the path is checked and priced as if no event
     /// lay on the map, so neither its acceptance nor its price tells of one; then the first step
     /// onto a tile the hero stands on (a stop, nothing visited) that fires an event
@@ -2220,17 +2226,60 @@ impl AdventureState {
     /// fires, the compromise's cut, a visit, a guard, a boarding or a landing), with nothing
     /// written and nothing drawn. With `record`, each step's points left and node too
     /// ([`Plan::steps`]: a sink that keeps events, a walk). `start` the points the hero starts
-    /// with, its own when `None` (E31 T5f3: [`Self::move_points`]).
+    /// with, its own when `None` (E31 T5f3: [`Self::move_points`]). A move refused on what the
+    /// player has explored may still be the original computer's into the fog
+    /// ([`Self::plan_into_the_fog`], E12 T38).
     ///
     /// # Errors
     ///
     /// `MoveHero`'s [`AdventureCommandError`]s.
     pub(crate) fn plan_move<'p>(
         &self,
+        rules: (&Ruleset, &'p AdventureRuleset, &[Arc<HeroDetails>]),
+        hero: (PlayerId, HeroId),
+        path: &[Pos],
+        asked: (bool, Option<u32>),
+    ) -> Result<Plan<'p>, AdventureCommandError> {
+        let sight = (self.side(hero.0), Fog::of(rules.0));
+        self.plan_by(rules, hero, path, asked, sight)
+            .or_else(|refused| self.plan_into_the_fog(rules, hero, path, asked, refused))
+    }
+
+    /// The plan of a move `refused` on what its player has explored (ADV-MOV-015, E12 T38;
+    /// `ADV-QUIRK-89`, design note `E12-design.md` §55): for a player whose seat is no human's
+    /// with the flag on ([`Self::computer_moves_into_the_fog`]) the move checked again as if every
+    /// tile were explored ([`Side::revealed`]: each hidden tile's own price, visit, guard and
+    /// event), as the original's step tests no explored bit. The explored rule comes first, so
+    /// that a move the listings offer keeps the course and the price they gave it (a flight over
+    /// hidden tiles by `ADV-QUIRK-15`'s setting). Refused there too, or for any other player, with
+    /// the explored rule's reason.
+    // rule: ADV-MOV-015
+    #[cold]
+    #[inline(never)]
+    fn plan_into_the_fog<'p>(
+        &self,
+        rules: (&Ruleset, &'p AdventureRuleset, &[Arc<HeroDetails>]),
+        hero: (PlayerId, HeroId),
+        path: &[Pos],
+        asked: (bool, Option<u32>),
+        refused: AdventureCommandError,
+    ) -> Result<Plan<'p>, AdventureCommandError> {
+        if !self.computer_moves_into_the_fog(rules.0, hero.0) {
+            return Err(refused);
+        }
+        let sight = (Side::revealed(hero.0), Fog::Truth);
+        self.plan_by(rules, hero, path, asked, sight)
+            .map_err(|_| refused)
+    }
+
+    /// [`Self::plan_move`] on what `side` has explored, a flight's hidden tiles by `fog`.
+    fn plan_by<'p>(
+        &self,
         (core, part, heroes): (&Ruleset, &'p AdventureRuleset, &[Arc<HeroDetails>]),
         (player, id): (PlayerId, HeroId),
         path: &[Pos],
         (record, start): (bool, Option<u32>),
+        (side, fog): (Side, Fog),
     ) -> Result<Plan<'p>, AdventureCommandError> {
         let index = self
             .heroes
@@ -2245,7 +2294,7 @@ impl AdventureState {
         let details = details_of(heroes, id);
         let spells = self.day_spells(id);
         let movement = day_movement(core, details, spells);
-        let mode = Mode::of(&movement, hero.boat, Fog::of(core));
+        let mode = Mode::of(&movement, hero.boat, fog);
         let pricing = Pricing::new(core, part, &hero.army, (&movement, spells));
         // The compromise's flight (`ADV-QUIRK-15` off; increment 15's design note §11.1): the
         // path is checked and priced over what the player knows, then the steps onto and off
@@ -2265,7 +2314,6 @@ impl AdventureState {
         let (mut cut, mut stand, mut off_hidden) = (None, None, false);
         // F5: each step's points left and node, when recorded.
         let mut steps = Vec::new();
-        let side = self.side(player);
         for (step, &next) in path.iter().enumerate() {
             if visit.is_some() || guard.is_some() {
                 return Err(AdventureCommandError::PastVisit { step });
@@ -2274,7 +2322,7 @@ impl AdventureState {
                 direction(at, next).ok_or(AdventureCommandError::NotNeighbour { step })?;
             let last = step + 1 == path.len();
             let (to, met, kind) = if mode == Mode::Walk {
-                let (to, met) = self.check_step(part, player, id, (at, next), direction, step)?;
+                let (to, met) = self.check_step(part, side, id, (at, next), direction, step)?;
                 (to, met, Node::Stop)
             } else {
                 let entry =
@@ -3596,9 +3644,10 @@ impl AdventureState {
             .fold(Viewers::NONE, |viewers, (_, player)| viewers.with(player))
     }
 
-    /// Whether `player`'s hero `mover` may step from `from` onto `pos`, in `direction`: a tile the
-    /// player has explored (ADV-MOV-008; a tile off the map is not asked about, the map's size
-    /// being public), then one it may stand on (ADV-MOV-007), then not onto or off an object's
+    /// Whether `side`'s player's hero `mover` may step from `from` onto `pos`, in `direction`: a tile
+    /// the player has explored (ADV-MOV-008; a tile off the map is not asked about, the map's size
+    /// being public; any tile for a side that asks none, the original's computer into the fog,
+    /// ADV-MOV-015, E12 T38), then one it may stand on (ADV-MOV-007), then not onto or off an object's
     /// tile across its top (ADV-OBJ-004); the tile, and the object the step visits if an object
     /// is visited from it (ADR-0016 point 4: a pickup's visit since E08 T13b, the Cartographer's
     /// since T14a), none for a border gate the player passes (ADV-VIS-005, T15b). The explored test
@@ -3607,17 +3656,18 @@ impl AdventureState {
     /// no guard attacks on it), and a hero in a boat is visited from the shore as any hero; since
     /// E08 T125a a `coast` kind's water entrance (the Shipwreck's) is visited from the shore too
     /// ([`Self::coast_visit`], ADV-SEA-002 amended).
-    // rule: ADV-MOV-007, ADV-MOV-008, ADV-OBJ-004, ADV-SEA-002
+    // rule: ADV-MOV-007, ADV-MOV-008, ADV-OBJ-004, ADV-SEA-002, ADV-MOV-015
     fn check_step<'p>(
         &self,
         part: &'p AdventureRuleset,
-        player: PlayerId,
+        side: Side,
         mover: HeroId,
         (from, pos): (Pos, Pos),
         direction: usize,
         step: usize,
     ) -> Result<(StaticTile, Option<Meets<'p>>), AdventureCommandError> {
-        if self.map.tile(pos).is_some() && !self.is_explored(player, pos) {
+        let player = side.player;
+        if self.map.tile(pos).is_some() && !self.explored_by(side, pos) && !side.sees_every_tile() {
             return Err(AdventureCommandError::Unexplored { step });
         }
         // A step down enters `pos` from above; a step up leaves `from` across its top

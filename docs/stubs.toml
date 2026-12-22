@@ -162,7 +162,7 @@ epic   = "E16"
 # [[stub]]
 # id     = "MCL-STUB-14"
 # where  = "clients/crates/h3-map-view/src/engine/visits.rs::fighting"
-# reason = "A map event's rewards are not told in play or by the record player (E24 M5 T6e2, design section 5.37): an unguarded event's visit tells nothing (its text is the map's, MCL-Q62), and since E24 M5 T6e2 an event's guards' battle is a find's fight (switch, battle, a monster's aftermath without the removal; the record player's since T6e3), its rewards after it (`grant_rewards` without the map's text, as Pandora's Box's) not shown. Lifted with the events' boxes from the record's events (a reading of `event_fire` 0x4A0ED0's boxes and their order after a battle, the boxes as Pandora's) or another answer then"
+# reason = "A guarded map event's text and rewards are not told in play or by the record player (E24 M5 T6e2, design section 5.37; since E24 M8 T9, design-m8 section 8.51, an unguarded one's are, `Told::Event`): its guards' battle is a find's fight (switch, battle, a monster's aftermath without the removal), neither its text (or ADVEVENT 16) in a box before the battle nor its rewards after it (`event_fire` 0x4A0ED0: `grant_rewards` with the text) shown; the panels hold what it gave with the engine's facts. Lifted with a find's fight that opens a box before its switch (`Found::first` before `Loop::switching`) and carries the rewards' boxes after its return (`Fight::after`, as Pandora's Box's)"
 # epic   = "E24"
 
 # MCL-STUB-15, a comment for the same reason; its marker `// stub: MCL-STUB-15` is in the code.
@@ -249,32 +249,11 @@ epic   = "E16"
 # reason = "A computer colour's attack on a human of a hot seat (the defended battle) is not played in play's window (E24 M5 T6c, design section 5.34: the box GENRLTXT 48 to 50 and its cover, the battle with the human defending, the result window in the highest human's colours, the return to the computer's covered turn and the level-up, built for the record player): play's computers take no turn (MCL-STUB-5), so none attacks, and the host refuses such a battle with an error. Narrowed by E24 M5 T8 (F1, R1-3): a human's attack on a computer's hero, town or garrison is played, the computer's side by the host's battle AI as that player's commands, its level-up answered with the engine's default. The record player's hot seat whose recording hands the seat over takes its start, turns and the computer's walks from the recording. Lifted with MCL-STUB-5 (E31's computer turns hosted), or another answer then"
 # epic   = "E24"
 
-# MCL-STUB-32, a comment for the same reason; its marker `// stub: MCL-STUB-32` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-32"
-# where  = "clients/crates/h3-map-client/src/connect.rs::dropped"
-# reason = "A seat of a server's whole game re-takes its seat after a drop only outside a battle of its (E24 M8 T4c, design-m8 section 8.18): `h3-map-view connect --drop` waits for the battle's end. Inside one, the battle seat in hand would be handed the missed frames and the fresh snapshot (which then holds the battle's view) untested, and a client that kept nothing, or whose record the server cut past the battle's start, holds no battle seat at all (no `BattleStarted` folded). Lifted by E24 M8 T8 (drops, leaving seats, the game's end)"
-# epic   = "E24"
-
 # MCL-STUB-36, a comment for the same reason; its marker `// stub: MCL-STUB-36` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-36"
 # where  = "clients/crates/h3-map-view/src/timeline/chat.rs::Loop::chat_send"
 # reason = "The chat on the map (E24 M8 T5b2c4b, design-m8 section 8.30) leaves out three of the original's ways: a single game's line tested for the cheat codes first (`typed_text_command` 0x4022E0's 0x402450, E09 T73), the chat edit's check that undoes a character once the text before it takes more than one line of its 592-pixel box (`edit_key` 0x5BB05D: a line of 126 characters is drawn cut instead), and the screen chat's text built of the newest lines whose wrapped lines sum to 20 at most (`chat_text_build` 0x553EE0: every line is counted as one). Lifted when a recording or a player's line needs one"
-# epic   = "E24"
-
-# MCL-STUB-38, a comment for the same reason; its marker `// stub: MCL-STUB-38` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-38"
-# where  = "clients/crates/h3-map-client/src/play.rs::Viewed::dropped"
-# reason = "A drop and re-join in the window (E24 M8 T5c2, design-m8 section 8.32) whose seat's record the server cut while the seat was away (past `[limits]`'s bound for a seat's record, 512 KiB): the re-join's snapshot comes after a gap and begins the seat's record anew (`Seats::deliver`), which the window's view, its turns grafted by their count from the whole record, cannot follow; the window's play ends with an error naming this stub. The headless session (`connect --drop`) folds such a record. Lifted when a long game in the window needs it (a view rebased on the snapshot)"
-# epic   = "E24"
-
-# MCL-STUB-39, a comment for the same reason; its marker `// stub: MCL-STUB-39` is in the code.
-# [[stub]]
-# id     = "MCL-STUB-39"
-# where  = "clients/crates/h3-map-client/src/paint.rs::Painter::live_defends"
-# reason = "A battle the waiting viewer defends over a server (E24 M8 T6b1, design-m8 section 8.36) is laid on its attacker's walk: the record's turn's last walk in sight, its hero's (`engine::Defended::walk`). An attack whose hero is not the last to walk in sight (an attack from beside with no step after another hero walked, or by a hero the viewer never saw, MCL-Q53 (c)) has no walk to lay it on: the window's play ends with an error naming this stub (the session holds the battle, which no view would hand over). Lifted with a walk of no step laid for its hero (`timeline::Steps` with no step and the battle), when a game needs it"
 # epic   = "E24"
 
 # MCL-STUB-40, a comment for the same reason; its marker `// stub: MCL-STUB-40` is in the code.
@@ -284,11 +263,32 @@ epic   = "E16"
 # reason = "A hot seat's hidden battle (E24 M8 T6c, design-m8 section 8.39, Quick Combat) asks its question by the in-process host's `Told::Asked`, which is no frame of the player's record (a server's `GameAsked` with no number is): the window shows the box and plays the answer, but a hot seat's record holds neither, so its record player shows the battle's result window alone. Lifted with a record message for the in-process host's question (the server's `GameAsked` with no number), when a hot seat's record must replay one"
 # epic   = "E24"
 
+# MCL-STUB-58, a comment for the same reason; its marker `// stub: MCL-STUB-58` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-58"
+# where  = "clients/crates/h3-map-client/src/window/before.rs::close_open"
+# reason = "A decision open as a server's seat's view opens (E24 M8 T8a, design-m8 section 8.50: a client that kept nothing but its token, or a view opened again after a server's restart, a cut record or a battle fought before it) has no box: the view lays a question out at the visit it saw open it alone, and every walk and End Turn would be refused until the server's time ran out. The window answers it at once with its closing answer (a level-up with the seat's first offer), a line in play's report. Lifted with the open decision's box laid out at the view's start (MCL-Q172)"
+# epic   = "E24"
+
 # MCL-STUB-41, a comment for the same reason; its marker `// stub: MCL-STUB-41` is in the code.
 # [[stub]]
 # id     = "MCL-STUB-41"
 # where  = "clients/crates/h3-map-client/src/hidden.rs::result"
 # reason = "A hidden battle's result window over the map (E24 M8 T6c, design-m8 section 8.39) leaves its clip's slot bare. The original plays the victory or defeat clip there as after a shown battle (the reference: seq-battle-won's attack with Quick Combat on, recorded by the harness at E24 M8 T6c stage 4b, its screen changing in the slot every 66 ms from 300 ms; outside the slot and the cursor the window and the map behind it exact against ours). Lifted with the battle client's clip played in the slot over the map"
+# epic   = "E24"
+
+# MCL-STUB-70, a comment for the same reason; its marker `// stub: MCL-STUB-70` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-70"
+# where  = "clients/crates/h3-map-view/src/engine/changes.rs::object_told"
+# reason = "An object added in play (a creature month's monster, a dug hole) is not drawn where a record is drawn on its map's file (the test tooling's: `engine::Art::File`), as before E24 M8 T9 (design-m8 section 8.51): the file's art holds the file's objects alone. Play and a record drawn on its told objects draw it (`ToldArt::add`). Lifted with the file's art growing as the told one does, when a record on a file must show one"
+# epic   = "E24"
+
+# MCL-STUB-71, a comment for the same reason; its marker `// stub: MCL-STUB-71` is in the code.
+# [[stub]]
+# id     = "MCL-STUB-71"
+# where  = "clients/crates/h3-map-view/src/engine.rs::told_shown"
+# reason = "An object of the view that no frame pictured and the game's templates do not draw is left out of the view (E24 M8 T9, design-m8 section 8.51); before, the whole view was refused. A map's objects are pictured by the session and the two kinds added in play (a monster, a hole) drawn from the templates, so none is known today: a new rule that adds an object of a third kind needs its template named in `engine::changes::added_template`, or the session's `ObjectPicture` for it"
 # epic   = "E24"
 
 # --- map-client-sub1, E24 M6 (MCL-STUB-100 to -199; docs/08-work-process.md, "Sub-lanes") ---
@@ -432,13 +432,7 @@ epic   = "E20"
 [[stub]]
 id     = "AI-STUB-24"
 where  = "crates/h3-game/src/computer/walk.rs::Walk::stretch"
-reason = "The original's computer player (E31 T2j): its walk steps onto tiles its player has not explored (a flight longer than the hero's sight, the search's places in the fog: the computer's fog test, pathfinder_fog_test 0x4B25D4), where the engine refuses a move onto a tile the player has not explored (ADV-MOV-008, Unexplored; in the adventure lane's inbox, row 9). A stretch with such a tile is taken as a step the hero cannot pay (the points 0, the walk's end); a flight with a step the hero cannot pay (E31 T5f3: hero_move_step 0x4805E0 at 0x480864, the points 0 where the original's flyer stays over the tile it was crossing, or ai_hero_walk's last step at 0x4302D4 on such a tile) is not moved, or ends at its place; and a flying hero's move ends on each place of its path, where the engine tests a guard at a move's end (ADV-MON-006), which the original's flyer meets only at its walk's last step or its destination (after_step_guard_check 0x480090 at 0x480122..0x4801F2): the walk goes on after such a fight. Lifted by the adventure lane's E12 increment 4 (E12 decision 27: the computer's own rule, a faithful entry)"
-epic   = "E12"
-
-[[stub]]
-id     = "AI-STUB-25"
-where  = "crates/h3-game/src/computer/walk/door.rs::door"
-reason = "The original's computer player (E31 T2j): its Dimension Door relocates the hero for no movement points (ai_walk_dimension_door 0x430AB0: hero_relocate 0x41D930, the mana spent, the day's casts raised), where the engine's cast, the human's, takes 300 points, 200 at Expert, and is refused without points (ADV-SPL-007; survey section 3.6 row 4, in the adventure lane's inbox since T1b). The walk casts the engine's Door, which spends the points; lifted by the adventure lane's E12 increment 4 (E12 decision 27: the computer's own rule, a faithful entry). The plan's leg price, 300 or 200 (survey section 5.5 #58), is what the engine's cast spends, so AI-QUIRK-1 has nothing to build until then (E31 T4d3, AI-Q57)"
+reason = "The original's computer player (E31 T2j, T5f3): a flying hero's move ends on each place of its path, where the engine tests a guard at a move's end (ADV-MON-006), which the original's flyer meets only at its walk's last step or its destination, or where its points run out or an event stops it (after_step_guard_check 0x480090 at 0x480122..0x4801F2): the walk goes on after such a fight. And a flight with a step the hero cannot pay (hero_move_step 0x4805E0 at 0x480864, the points 0 where the original's flyer stays over the tile it was crossing, or ai_hero_walk's last step at 0x4302D4 on such a tile) is not moved, or ends at its place. Both E12 T39's (`FlyTo`, ADV-MOV-016; the flyer stranded in mid-flight, ADV-QUIRK-91, exploit-fix); the third part, the walk into the fog, lifted at E12 T38 (ADV-MOV-015)"
 epic   = "E12"
 
 [[stub]]
@@ -470,12 +464,6 @@ id     = "AI-STUB-38"
 where  = "crates/h3-game/src/computer/shop.rs::purchase"
 reason = "The original's computer player (E31 T4b): at a map dwelling and a Refugee Camp the original's run (ai_dwelling_visit 0x527B00, ai_refugee_camp_hire 0x527E10: ai_army_plan_run 0x42D690 with trades) merges the hero's stacks of one creature, pays with trades and replaces the hero's weakest stack inside the visit; the engine takes only answers while the hire question and its dialog are open (GAM-DEC-001), so the policy does the three before the step that visits (CPU-ARM-010, E09 decision 325). What that order leaves: a guarded dwelling's merges and replaced stack at the visit that beats its guards (the army is kept for the fight; the next visit does them), and its trades made before the fight; the payments of the run's later purchases at a dwelling of several creatures (each offer is paid once, for its whole count, before the first purchase); the fair variant's trades and replaced stacks (its world tells no object's stock before its window opens, so no purchase is certain: the merges alone); a replaced stack where a free level the plan would not take joins first (no shipped dwelling sells a free and a paid level). There a purchase that would replace a stack, or that finds no room, ends the visit as before"
 epic   = "E31"
-
-[[stub]]
-id     = "AI-STUB-39"
-where  = "crates/h3-game/src/computer/meeting.rs::Meeting::start"
-reason = "The original's computer player (E31 T4b): ai_meeting 0x525DC0 exchanges with an ally's hero as with its own (the visitor of the larger primary sum takes the other's army, then both heroes' artifacts offered both ways), the visitor deciding for both; the engine lets the visitor's owner give an ally's hero gifts alone (GAM-TEM-003: a stack into an empty slot, an artifact into an empty place), so the policy leaves an ally's hero at once: a rule asymmetry (survey section 5.3), to be copied as the original's by the adventure lane's E12 increment 4 (E12 decision 27: a computer-only rule, a faithful entry)"
-epic   = "E12"
 
 [[stub]]
 id     = "AI-STUB-41"

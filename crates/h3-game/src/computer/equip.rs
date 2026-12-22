@@ -30,7 +30,7 @@
 //! an errand ([`Held::errand`]).
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 use alloc::vec::Vec;
 
@@ -49,7 +49,7 @@ use super::fight::Fighter;
 use super::memory::{Reader, write_count};
 use super::shop::Arrange;
 use super::spells;
-use super::start::Record;
+use super::start::{self, Record};
 use super::towns;
 use crate::{GameRuleset, GameState};
 // E24 M6 T1b1: the map's derivation of a stack's morale and luck, moved from here (the user,
@@ -217,15 +217,55 @@ impl Arranged<'_> {
     }
 }
 
-/// What every value of an arrangement reads besides the hero.
-struct Arranger<'a> {
-    state: &'a GameState,
-    rules: &'a GameRuleset,
+/// What the values of a hero read of its owner (`ai_hero_equipped_value` 0x433C60 and the
+/// artifacts' effects by the hero's +0x22).
+struct Owner<'a> {
+    player: PlayerId,
     record: &'a Record,
     weights: Vec<SignedX87>,
     /// Whether another hero of the owner, on the map or in a town's garrison, wears the Angelic
     /// Alliance (`player_hero_wears_artifact` reads them all).
     others: bool,
+}
+
+impl<'a> Owner<'a> {
+    /// `player`'s, `record` its record, the others its heroes but the arranged ones `except`.
+    fn of(
+        (state, rules): (&GameState, &GameRuleset),
+        (player, record): (PlayerId, &'a Record),
+        except: &[HeroId],
+    ) -> Self {
+        Self {
+            player,
+            record,
+            weights: record.weights(rules),
+            others: towns::alliance_worn(state, player, except),
+        }
+    }
+}
+
+/// The record the artifact values of the hero of `ally`, not the player's, read (E12 T41): its
+/// resource weights alone (every value of the exchange is of a worn and counted artifact, CPU-ART-012,
+/// whose spell gains count 0). A computer's computed on the state now (`start::weights`, as its
+/// gifts' need, CPU-TWN-015), where the original reads the one its last turn wrote: the policy
+/// keeps its own player's alone (ADR-0030 point 5). A human's was never written: zeros (survey
+/// §5.5 #62, a fresh process's first game).
+fn ally_record(state: &GameState, rules: &GameRuleset, ally: PlayerId) -> Record {
+    if state.human(ally) == Some(false) {
+        start::weights(state, rules, ally)
+    } else {
+        Record::default()
+    }
+}
+
+/// What every value of an arrangement reads besides the hero.
+struct Arranger<'a> {
+    state: &'a GameState,
+    rules: &'a GameRuleset,
+    /// The player's.
+    own: Owner<'a>,
+    /// The ally's whose hero a meeting exchanges with (E12 T41).
+    ally: Option<Owner<'a>>,
     /// The positions walked ([`walked`]).
     positions: Vec<Position>,
     /// The backpack's most (the ruleset's: the original's 64, `hero_backpack_count`'s test).
@@ -233,16 +273,19 @@ struct Arranger<'a> {
 }
 
 impl Arranger<'_> {
-    /// The hero's value as equipped ([`equipped`]) on its copy: its reads and its caster record
-    /// built from the copy, the Alliance's flag the others', the copy's own or, in a two heroes'
-    /// exchange, its `partner`'s copy's.
+    /// The hero's value as equipped ([`equipped`]) on its copy: its owner's reads and its caster
+    /// record built from the copy, the Alliance's flag the others', the copy's own or, in an
+    /// exchange of two heroes of one owner, its `partner`'s copy's.
     fn value(&self, hero: &Arranged<'_>, partner: Option<&Arranged<'_>>) -> i32 {
+        let of = |owner: &&Owner<'_>| owner.player == hero.on_map.owner;
+        let owner = self.ally.as_ref().filter(of).unwrap_or(&self.own);
+        let partner = partner.filter(|p| p.on_map.owner == hero.on_map.owner);
         let fighter = Fighter {
             on_map: hero.on_map,
             details: &hero.details,
         };
         let caster = spells::record(self.state, self.rules, fighter);
-        let reads = (self.record, &self.weights[..]);
+        let reads = (owner.record, &owner.weights[..]);
         let valued = Valued::with(self.state, self.rules, reads, (fighter, caster));
         let wears = |copy: &Arranged<'_>| {
             copy.details
@@ -253,7 +296,7 @@ impl Arranger<'_> {
         };
         equipped(
             &valued,
-            self.others || wears(hero) || partner.is_some_and(wears),
+            owner.others || wears(hero) || partner.is_some_and(wears),
         )
     }
 
@@ -420,9 +463,8 @@ pub(super) fn received(
         let arranger = Arranger {
             state,
             rules,
-            record,
-            weights: record.weights(rules),
-            others: towns::alliance_worn(state, player, &[hero]),
+            own: Owner::of((state, rules), (player, record), &[hero]),
+            ally: None,
             positions: walked(core, super::slips(rules)),
             most: core.hero_params().map_or(0, |p| usize::from(p.backpack)),
         };
@@ -447,7 +489,8 @@ pub(super) fn received(
 
 /// The moves of `giver`'s artifacts offered to `receiver` (`ai_heroes_artifact_exchange`
 /// 0x433FE0; CPU-ART-014), two of the errand's player's heroes at a meeting (`ai_meeting`
-/// 0x525DC0, both ways), on copies of both: both shed first ([`Arranger::shed`], the giver's
+/// 0x525DC0, both ways), or since E12 T41 one of them an ally's (`ADV-QUIRK-90`), each valued by
+/// its owner's reads ([`ally_record`]), on copies of both: both shed first ([`Arranger::shed`], the giver's
 /// first); then each of the giver's positions walked in order: its artifact taken off and offered
 /// ([`Arranger::offer`] with the giver's position and value and a bar of the giver's loss, its
 /// value less its value without it): taken, the giver's value becomes its value without it (or
@@ -475,12 +518,18 @@ pub(super) fn exchanged(ctx: &Ctx<'_>, (giver, receiver): (HeroId, HeroId)) -> V
     copy(giver)
         .zip(copy(receiver))
         .map_or_else(Vec::new, |(mut g, mut r)| {
+            let theirs = [g.on_map.owner, r.on_map.owner]
+                .into_iter()
+                .find(|&owner| owner != player)
+                .map(|ally| (ally, ally_record(state, rules, ally)));
+            let pair = [giver, receiver];
             let arranger = Arranger {
                 state,
                 rules,
-                record,
-                weights: record.weights(rules),
-                others: towns::alliance_worn(state, player, &[giver, receiver]),
+                own: Owner::of((state, rules), (player, record), &pair),
+                ally: theirs
+                    .as_ref()
+                    .map(|(ally, record)| Owner::of((state, rules), (*ally, record), &pair)),
                 positions: walked(core, super::slips(rules)),
                 most: core.hero_params().map_or(0, |p| usize::from(p.backpack)),
             };

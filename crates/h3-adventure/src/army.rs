@@ -40,6 +40,51 @@ pub enum ArmyRef {
     MapGarrison(u32),
 }
 
+/// What the acting player's open decision puts beside its own armies for its army commands
+/// (ADR-0017 point 6; E12 T41): the game holds the decision and names it with each command,
+/// `G` the open army dialog's group, to change or to read. A player has one decision open at a
+/// time, so it is one of these.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Beside<G> {
+    /// Nothing: no decision, or one whose armies are the player's or another's by their own bars
+    /// (a meeting, an exchange).
+    Nothing,
+    /// The open army dialog's group (GAM-DEC-004).
+    Group(G),
+    /// The ally's hero of the original computer's open meeting, whose army counts as the player's
+    /// own (GAM-TEM-003, `ADV-QUIRK-90`; E12 T41).
+    Ally(HeroId),
+}
+
+impl<G> Beside<G> {
+    /// The open army dialog's group, if it is one.
+    pub fn group(self) -> Option<G> {
+        match self {
+            Self::Group(group) => Some(group),
+            Self::Nothing | Self::Ally(_) => None,
+        }
+    }
+
+    /// The ally's hero that counts as the player's own, if it is one.
+    pub const fn ally(&self) -> Option<HeroId> {
+        match self {
+            Self::Ally(hero) => Some(*hero),
+            Self::Nothing | Self::Group(_) => None,
+        }
+    }
+}
+
+impl Beside<&mut Vec<ArmyStack>> {
+    /// The same, its group read.
+    pub fn as_stacks(&self) -> Beside<&[ArmyStack]> {
+        match self {
+            Self::Nothing => Beside::Nothing,
+            Self::Group(group) => Beside::Group(&group[..]),
+            Self::Ally(hero) => Beside::Ally(*hero),
+        }
+    }
+}
+
 /// A slot of an army.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ArmySlot {

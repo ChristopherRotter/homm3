@@ -15,10 +15,11 @@ use super::*;
 use crate::computer::choose;
 use crate::computer::errand::{Errand, Routine};
 use crate::computer::memory::{Marks, Memory, Pass, Reader, Turn};
-use crate::computer::objects::tests::{BIG, Case, army, game, object, play, rules, walk};
+use crate::computer::objects::tests::{BIG, Case, army, game, object, play, rules, rules_in, walk};
 use crate::computer::start::Record;
 use crate::{
-    Consent, GameCommand, GameRuleset, GameSetup, GameState, HeroArmy, HireAnswer, MarketAnswer,
+    Consent, DecisionView, GameCommand, GameRuleset, GameSetup, GameState, HeroArmy, HireAnswer,
+    MarketAnswer, Viewer, observe,
 };
 
 const RED: PlayerId = PlayerId::new(0);
@@ -240,7 +241,7 @@ fn a_black_market_buys_its_best_entries_then_arranges_the_hero() {
     let mut state = visited(&rules, "t:black_market", leading(&BIG));
     state.set_resource(RED, GEMS, 20);
     let open = *state.market(RED).unwrap();
-    // The purchase the stock's choice names (the human's prices, the original's resource).
+    // The purchase the stock's choice names (the window's prices, the original's resource).
     let mut memory = turn_memory(&state);
     let first = {
         let turn = memory.record_of(state.day()).unwrap().0.clone();
@@ -304,6 +305,46 @@ fn a_black_market_buys_its_best_entries_then_arranges_the_hero() {
     let commands = answered(&mut full, &rules, &mut memory);
     assert_eq!(commands, vec![said(Answer::Market(MarketAnswer::Leave))]);
     assert_eq!(memory.today(full.day()).unwrap().errand, None);
+}
+
+// covers: CPU-ANS-009, ADV-MKT-007
+/// E12 T41, four ways (`ADV-QUIRK-92`, AI-QUIRK-1's flag): with one unit less than the human's
+/// least price in the treasury, the computer's seat with the flag buys at the original computer's
+/// own price; a human's seat the policy plays, or without the flag, buys nothing.
+#[test]
+fn a_black_market_sells_to_a_computers_seat_at_the_original_computers_price() {
+    let leave = said(Answer::Market(MarketAnswer::Leave));
+    for (profile, human) in [
+        ("t:faithful", false),
+        ("t:faithful", true),
+        ("t:fixed", false),
+        ("t:fixed", true),
+    ] {
+        let rules = rules_in(profile);
+        let mut state = visited(&rules, "t:black_market", |setup| {
+            setup.players[0].human = human;
+            leading(&BIG)(setup);
+        });
+        let seen = observe(&state, &rules, Viewer::Player(RED)).decision;
+        let Some(DecisionView::Market(view)) = seen else {
+            panic!("{seen:?}");
+        };
+        let least = (view.offers.stock.iter().flat_map(|entry| &entry.prices))
+            .filter(|&&(resource, _)| resource == GOLD)
+            .map(|&(_, price)| price)
+            .min()
+            .unwrap();
+        let own = profile == "t:faithful" && !human;
+        // The human's price of the entry the least is of: one more than the computer's own.
+        let paid = if own { least + 1 } else { least } - 1;
+        state.set_resource(RED, GOLD, paid);
+        let mut memory = turn_memory(&state);
+        let mut rng = Rng::for_stream(9, StreamId::AGENT);
+        let command = choose(&state, &rules, RED, &mut memory, &mut rng).unwrap();
+        assert_eq!(command == leave, !own, "{profile} {human} {command:?}");
+        play(&mut state, &rules, command);
+        assert_eq!(state.treasury(RED).unwrap()[0], if own { 0 } else { paid });
+    }
 }
 
 // covers: CPU-ANS-009

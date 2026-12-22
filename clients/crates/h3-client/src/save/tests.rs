@@ -245,8 +245,10 @@ fn a_save_writes_reads_and_loads_its_game() {
     assert_eq!(loaded.state.day(), save.replay.final_day);
     // The file, written whole (no sibling left) and read again.
     let path = install.join("week-one.toml");
+    let there = || fs::read_dir(&install).unwrap().count();
+    let before = there();
     write_file(&path, &save).unwrap();
-    assert!(!install.join("week-one.toml.tmp").exists());
+    assert_eq!(there(), before + 1);
     assert_eq!(read_file(&path).unwrap(), save);
     let missing = read_file(&install.join("missing.toml")).unwrap_err();
     assert!(missing.contains("missing.toml"), "{missing}");

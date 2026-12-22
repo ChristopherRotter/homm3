@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 
 use h3_kernel::num::Real;
 
-use crate::cells::Cells;
+use crate::cells::{Cell, Cells};
 use crate::generate::{GenerateError, Stream, Trace};
 use crate::layout::{ZoneGenerator, decimal, town_type_drawn, trunc_sqrt};
 use crate::part::{Connection, GeneratorTables, Strength, Zone, ZoneKind};
@@ -28,8 +28,8 @@ const WATER_TREASURE: [[i32; 3]; 3] = [[100, 1000, 5], [2000, 6000, 1], [0, 0, 0
 /// The distances' value for a zone not reached (`rmg_water_zones_connect`).
 pub const UNREACHED: i16 = 32_000;
 
-/// Why step 2 stops where the original divides by zero (RMG-QUIRK-3) or reads or writes outside
-/// its arrays (RMG-QUIRK-4); none reached by the corpus.
+/// Why step 2 stops where the original divides by zero (RMG-QUIRK-3), reads or writes outside its
+/// arrays or never ends (RMG-QUIRK-4); none reached by the corpus.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PartitionFault {
     /// A jagged border's limit of 0 (`rand() % 0`): a zone of scaled size 0.
@@ -37,6 +37,9 @@ pub enum PartitionFault {
     /// A straight line through a cell off the map (its unchecked index: another row's or
     /// level's cell, or outside the cells), or a fill's clipped start off it.
     Outside,
+    /// More than 255 zones with the water zones: a cell holds its zone's number as a byte, and 255
+    /// there is no zone's, so the 256th's fill finds its own cells free and never ends.
+    Crowded,
 }
 
 /// Which of step 2's zones `rmg_zone_generator_init` reads: the temporary zone of a level that
@@ -113,6 +116,10 @@ pub(crate) struct PartitionInput<'a> {
     /// re-entry point whenever the two share x or y, also across the map, else only along the
     /// map's edge (both on one edge).
     pub edge_walk_chord: bool,
+    /// Whether the water zones are connected ([`Level::connect_water`]). The probe leaves it out:
+    /// neither the cells nor the stream hang on it, and with many water zones it takes longer than
+    /// all the rest.
+    pub connects_water: bool,
 }
 
 /// What step 2 leaves beside the cells, the template and the zone generators.
@@ -137,8 +144,58 @@ struct Level<'s, 'a, 't, T: Trace> {
     out: &'s mut Partition,
     z: i32,
     tri: Triangulation,
+    /// The free regions the borders leave, once [`Level::free_start`] asked for them.
+    regions: Option<Regions>,
     /// The first fault met: the level's result is refused.
     fault: Option<PartitionFault>,
+}
+
+/// A level's 4-connected regions of free cells, each what one fill takes.
+struct Regions {
+    side: i32,
+    /// Per cell its region; the cells of a border are of none, the first one, which stays empty.
+    of: Vec<usize>,
+    /// Per region its cells.
+    cells: Vec<Vec<[i32; 2]>>,
+}
+
+impl Regions {
+    fn new(cells: &Cells, z: i32) -> Self {
+        let (side, h, _) = cells.size();
+        let mut out = Self {
+            side,
+            of: Vec::new(),
+            cells: alloc::vec![Vec::new()],
+        };
+        out.of.resize(out.index([0, h]), 0);
+        let free =
+            |x: i32, y: i32| (cells.get(x, y, z)).is_some_and(|c| c.zone_byte() == Cell::NO_ZONE);
+        let mut stack = Vec::new();
+        for [x, y] in (0..h).flat_map(|y| (0..side).map(move |x| [x, y])) {
+            if out.of[out.index([x, y])] != 0 || !free(x, y) {
+                continue;
+            }
+            let region = out.cells.len();
+            let mut own = Vec::new();
+            stack.push([x, y]);
+            while let Some([x, y]) = stack.pop() {
+                let at = out.index([x, y]);
+                if core::mem::replace(&mut out.of[at], region) == region {
+                    continue;
+                }
+                own.push([x, y]);
+                let near = [[x + 1, y], [x, y + 1], [x - 1, y], [x, y - 1]];
+                stack.extend(near.into_iter().filter(|&[u, v]| free(u, v)));
+            }
+            out.cells.push(own);
+        }
+        out
+    }
+
+    /// The cell's place in `of`.
+    fn index(&self, [x, y]: [i32; 2]) -> usize {
+        (y * self.side + x).cast_unsigned() as usize
+    }
 }
 
 /// `rmg_segment_clip` 0x53CAC0: the first point of the line from p toward q in
@@ -505,7 +562,7 @@ impl<T: Trace> Level<'_, '_, '_, T> {
     fn free(&self, x: i32, y: i32) -> bool {
         self.cells
             .get(x, y, self.z)
-            .is_some_and(|c| c.zone_byte() == 0xFF)
+            .is_some_and(|c| c.zone_byte() == Cell::NO_ZONE)
     }
 
     /// The fill's start for zone generator `g` and the record `r` at its centre: the centre on
@@ -555,41 +612,31 @@ impl<T: Trace> Level<'_, '_, '_, T> {
     /// (squared distance; the first row by row on ties) outside the free regions the fills of
     /// `later` (the zones that fill after it, with their centres) begin in; none, no fill.
     // rule: RMG-ZON-013
-    fn free_start(&self, g: usize, later: &[(usize, [i32; 2])]) -> Option<[i32; 2]> {
-        let (w, h, _) = self.cells.size();
-        let index = |x: i32, y: i32| (y * w + x).cast_unsigned() as usize;
-        let mut claimed = alloc::vec![false; index(0, h)];
-        let mut stack: Vec<[i32; 2]> = later
-            .iter()
-            .filter_map(|&(k, p)| self.start(k, self.tri.find(p)))
-            .filter_map(|s| self.seed(s))
-            .collect();
-        while let Some([x, y]) = stack.pop() {
-            if core::mem::replace(&mut claimed[index(x, y)], true) {
-                continue;
-            }
-            for [dx, dy] in [[1, 0], [0, 1], [-1, 0], [0, -1]] {
-                let (u, v) = (x + dx, y + dy);
-                if self.free(u, v) && !claimed[index(u, v)] {
-                    stack.push([u, v]);
-                }
+    fn free_start(&mut self, g: usize, later: &[(usize, [i32; 2])]) -> Option<[i32; 2]> {
+        // Every zone may ask, so the map is looked through once.
+        let regions = (self.regions.take()).unwrap_or_else(|| Regions::new(self.cells, self.z));
+        let mut claimed = alloc::vec![false; regions.cells.len()];
+        for &(k, p) in later {
+            let start = self.start(k, self.tri.find(p));
+            if let Some(s) = start.and_then(|s| self.seed(s)) {
+                claimed[regions.of[regions.index(s)]] = true;
             }
         }
         let [cx, cy, _] = self.gens[g].position;
-        let mut best: Option<(i64, [i32; 2])> = None;
-        for y in 0..h {
-            for x in 0..w {
-                if !self.free(x, y) || claimed[index(x, y)] {
-                    continue;
-                }
-                let (dx, dy) = (i64::from(x) - i64::from(cx), i64::from(y) - i64::from(cy));
-                let d = dx * dx + dy * dy;
-                if best.is_none_or(|(b, _)| d < b) {
-                    best = Some((d, [x, y]));
-                }
-            }
-        }
-        best.map(|(_, c)| c)
+        let far = |&[x, y]: &[i32; 2]| {
+            let (dx, dy) = (i64::from(x) - i64::from(cx), i64::from(y) - i64::from(cy));
+            (dx * dx + dy * dy, y, x)
+        };
+        // A region is filled whole or not at all.
+        let open = |(cells, claimed): &(&Vec<[i32; 2]>, bool)| {
+            !claimed && cells.first().is_some_and(|&[x, y]| self.free(x, y))
+        };
+        let best = (regions.cells.iter().zip(claimed).filter(open))
+            .flat_map(|(cells, _)| cells)
+            .min_by_key(|c| far(c))
+            .copied();
+        self.regions = Some(regions);
+        best
     }
 
     /// `rmg_zone_flood_fill` 0x53D380 for zone generator `g` and the record `r` at its centre:
@@ -620,8 +667,10 @@ impl<T: Trace> Level<'_, '_, '_, T> {
         let z = self.z;
         let index = self.id(g) as u8;
         let land = self.land();
-        let free =
-            |c: &Cells, x: i32, y: i32| c.get(x, y, z).is_some_and(|c| c.zone_byte() == 0xFF);
+        let free = |c: &Cells, x: i32, y: i32| {
+            c.get(x, y, z)
+                .is_some_and(|c| c.zone_byte() == Cell::NO_ZONE)
+        };
         let mut seeds = alloc::vec![start];
         while let Some([mut x, y]) = seeds.pop() {
             while x > 0 && free(self.cells, x - 1, y) {
@@ -813,6 +862,7 @@ pub(crate) fn partition<T: Trace>(
             out: &mut out,
             z,
             tri: Triangulation::new(),
+            regions: None,
             fault: None,
         };
         let on_level = |level: &Level<'_, '_, '_, T>| -> Vec<(usize, [i32; 2])> {
@@ -832,6 +882,10 @@ pub(crate) fn partition<T: Trace>(
         if z == 1 || input.water != Water::None {
             level.points(n, &mut waters);
         }
+        if level.gens.len() > usize::from(Cell::NO_ZONE) {
+            let fault = PartitionFault::Crowded;
+            return Err(GenerateError::Partition { level: z, fault });
+        }
         level.tri.finish();
         level.out.polygons.resize(level.gens.len(), Vec::new());
         let zones_here = on_level(&level);
@@ -844,7 +898,9 @@ pub(crate) fn partition<T: Trace>(
             let r = level.tri.find(p);
             level.fill(k, r, &zones_here[i + 1..]);
         }
-        level.connect_water(n);
+        if input.connects_water {
+            level.connect_water(n);
+        }
         if let Some(fault) = level.fault {
             return Err(GenerateError::Partition { level: z, fault });
         }
