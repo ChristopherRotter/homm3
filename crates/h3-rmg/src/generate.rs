@@ -205,7 +205,8 @@ pub enum GenerateError {
     /// The rmg part has no generator's tables (a ruleset without `sod`, ADR-0029 point 5).
     NoGenerator,
     /// A limit on the look ([`Objectives::look`]) and a part without the table it is judged by
-    /// ([`RmgRuleset::look`]): the gate would let every map pass.
+    /// ([`RmgRuleset::look`]), the original's maps under the ruleset's own rules: the gate would let
+    /// every map pass.
     NoLook,
     /// No template fits the settings (the original's code 3, GENRLTXT 752); for the objective
     /// generator also: none that fits has a start zone for every player (RMG-AIM-029).
@@ -317,9 +318,9 @@ impl fmt::Display for GenerateError {
                 "the rmg part was compiled on core {part:#018x}, not on {core:#018x}"
             ),
             Self::NoGenerator => f.write_str("the rmg part has no generator's tables"),
-            Self::NoLook => {
-                f.write_str("a limit on the look, and the rmg part has no table to judge it by")
-            }
+            Self::NoLook => f.write_str(
+                "a limit on the look, and no table of the original's maps under these rules",
+            ),
             Self::NoTemplate => f.write_str("no template fits the settings"),
             Self::TemplateNotKept { template } => {
                 write!(f, "template {template} does not fit the settings")
