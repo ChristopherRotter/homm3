@@ -416,6 +416,16 @@ impl<'a> Screen<'a> {
         {
             return Some((kit, Ask::Tavern));
         }
+        // Since E24 M7 T6e4 (design-m7 §7.78) an Inferno's Castle Gate with a visitor (none: its
+        // box, [`Screen::left_box`]).
+        if super::gate::sends(facts, building) {
+            return Some((kit, Ask::Gate));
+        }
+        // Since E24 M7 T6e3 (design-m7 §7.73) the market's window at the Marketplace, the Artifact
+        // Merchants and the Freelancer's Guild ([`Screen::market_at`]).
+        if let Some(page) = self.market_at(building) {
+            return Some((kit, Ask::Market(page)));
+        }
         let visitor = facts.visitor.hero.is_some();
         let given = self.transformer_bar();
         view_ask(building, (visitor, given), facts.creatures).map(|ask| (kit, ask))
@@ -487,6 +497,14 @@ impl<'a> Screen<'a> {
             }
             (Ask::Tavern, _) => {
                 self.open_service(t, Window::Tavern);
+                Ok(())
+            }
+            (Ask::Gate, _) => {
+                self.open_service(t, Window::Gate);
+                Ok(())
+            }
+            (Ask::Market(_), _) => {
+                self.open_market(t);
                 Ok(())
             }
             (Ask::Smith(_), Some(Given::Smith(facts))) => {
@@ -604,20 +622,35 @@ impl<'a> Screen<'a> {
         self.changed(t);
     }
 
-    /// The Magic University's student (`town_university_open` 0x5D2DA0): the garrison hero when a
-    /// stack of the upper bar is selected (the screen's +0x12C its army), else the visitor, else
-    /// the garrison hero; none without a hero.
+    /// The Magic University's student (`town_university_open` 0x5D2DA0): the garrison hero when
+    /// the upper bar's selection stands ([`Self::upper_chosen`]), else the visitor, else the
+    /// garrison hero; none without a hero. Of another player's hero none (T6E-4, *provisional*):
+    /// the original teaches an ally's too, the engine the viewer's own alone (E10 decision 24), so
+    /// the viewer's own hero is taken where one is, else the description's box shows.
     pub(super) fn student(&self) -> Option<Bar> {
+        self.own_bar(self.opening.town.facts.garrison.hero.is_some())
+    }
+
+    /// The bar the University and the Transformer serve, one rule in the original (0x5D2DA0,
+    /// 0x5D2F90): the visitor's, else the upper (when it has what they serve: `upper`), the upper
+    /// one's while its selection stands; a bar of another player's never (T6E-4, *provisional*),
+    /// none without one of the viewer's own. The three trades' is the visitor alone
+    /// ([`Self::served`]).
+    pub(super) fn own_bar(&self, upper: bool) -> Option<Bar> {
         let facts = &self.opening.town.facts;
-        let garrison = facts.garrison.hero.is_some();
-        if garrison && self.selected.is_some_and(|(bar, _)| bar == Bar::Upper) {
-            return Some(Bar::Upper);
-        }
-        if facts.visitor.hero.is_some() {
+        let upper = upper && !facts.foreign(Bar::Upper);
+        if self.served() && !(upper && self.upper_chosen()) {
             Some(Bar::Lower)
         } else {
-            garrison.then_some(Bar::Upper)
+            upper.then_some(Bar::Upper)
         }
+    }
+
+    /// Whether the upper bar's selection stands: a stack's or the portrait's, whichever slot (the
+    /// screen's +0x12C equal to +0x11C, its slot +0x130 not read: 0x5D2E10 to 0x5D2E22 the
+    /// University's, 0x5D2FF0 to 0x5D3005 the Transformer's; T6E-1).
+    pub(super) fn upper_chosen(&self) -> bool {
+        self.selected.is_some_and(|(bar, _)| bar == Bar::Upper) || self.portrait == Some(Bar::Upper)
     }
 
     /// A hire opened at `t` (the host's dialog, [`Window::Hire`]): over the town screen or the

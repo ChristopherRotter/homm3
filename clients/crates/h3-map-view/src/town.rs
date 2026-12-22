@@ -433,6 +433,7 @@ pub mod dwelling;
 pub mod events;
 pub mod fired;
 pub mod fort;
+pub mod gate;
 pub mod growth;
 pub mod guild;
 pub mod hall;

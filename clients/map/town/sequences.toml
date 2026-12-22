@@ -12,13 +12,16 @@
 # `engine` (E24 M7 T8, R4-2): why play's replay (`town-frames --engine`,
 # `h3map.played_town_sequences`) is known not to be the original's, "; " between two reasons, each
 # one of `h3map.TOWN_ENGINE_REASONS`: "the harness's written heroes" (a garrison hero or a walked
-# visitor with its army the harness writes into the original's game: no engine's map holds them),
+# visitor with its army the harness writes into the original's game, which the replay stages since
+# E24 M7's leftovers, design-m7 §7.83: left where the write shows through: the pair swapped, the
+# garrison hero in the hero screen's list),
 # "the harness's written treasury" (Red's `resources` no difficulty's start: the engine begins at
 # its own), "the visitor's random starting army" (a visitor given no army carries the game's random
 # one: the original's draw is not the engine's), "MCL-Q38's list order" (play's list is not the
-# original's: the kept place opens another town), "MCL-STUB-207's build visit" (the replay gives
-# no build's visit with `--engine`). The played run fails on a sequence not exact without the key,
-# and on one exact with it.
+# original's: the kept place opens another town). The played run fails on a sequence not exact
+# without the key, and on one exact with it. `engine_seed` (E24 M7's leftovers, design-m7 §7.83):
+# the engine game's seed with `--engine`, one whose heroes' level seeds give the recorded
+# level-ups' draws (searched from 1 upward).
 
 [[sequence]]
 id = "dungeon-opening"
@@ -82,7 +85,6 @@ situation = "castle-heroes"
 town = [20, 20]
 ms = 3400
 why = "Each panel item's status text (design §7.8), the bars' (E09 T62's)."
-engine = "the harness's written heroes"
 inputs = [
     { at = 400, pointer = [99, 432] },
     { at = 480, pointer = [141, 432] },
@@ -132,7 +134,6 @@ situation = "castle-heroes"
 town = [20, 20]
 ms = 4400
 why = "Held right presses: the hall's and the fort's icons, a cell, its text, a list slot, the disabled up arrow, an amount, an area, the date, an empty cell."
-engine = "the harness's written heroes"
 inputs = [
     { at = 400, rpress = [99, 432] },
     { at = 700, rrelease = [99, 432] },
@@ -244,7 +245,6 @@ situation = "castle-heroes"
 town = [20, 20]
 ms = 1300
 why = "The garrison hero's first stack clicked (selected), Split hovered and clicked (the split mode)."
-engine = "the harness's written heroes"
 inputs = [
     { at = 400, click = [334, 419] },
     { at = 600, pointer = [768, 397] },
@@ -352,7 +352,6 @@ ms = 1200
 music = true
 every = [[400, 1100]]
 why = "Exit clicked: the town screen ended, the visitor selected, the map back."
-engine = "the harness's written heroes"
 inputs = [
     { at = 400, click = [768, 559] },
 ]
@@ -392,7 +391,6 @@ situation = "castle-visit"
 town = [20, 20]
 ms = 1100
 why = "The opening's visit (E24 M7 T3a2, design §7.21): the garrison hero's Stables box (GENRLTXT 581) at the fade in's end, then the visitor's at the first's close; then the steps."
-engine = "the harness's written heroes"
 visit = [{ kind = "stables" }, { kind = "stables" }]
 inputs = [
     { at = 500, keydown = "Return" },
@@ -526,7 +524,6 @@ town = [20, 20]
 ms = 1600
 every = [[400, 450], [800, 850]]
 why = "Space twice with the game's own garrison hero (both fields read: §7.13's open point), then the visitor's portrait selected and the garrison hero's clicked (mode 9)."
-engine = "the harness's written heroes"
 inputs = [
     { at = 400, keydown = "space" },
     { at = 450, keyup = "space" },
@@ -689,6 +686,35 @@ inputs = [
     { at = 900, click = [279, 501] },
 ]
 
+# The hall's kingdom resource bar's boxes (E24 M7's leftovers, MCL-STUB-206; design-m7 §7.82):
+# `hall_dialog_proc`'s press on a resource, its area or the date: left an OK box, right a held one,
+# each of the Help.txt long text; the hall's status bar under and after it, the mouse moved
+# meanwhile or not.
+[[sequence]]
+id = "hall-bar"
+situation = "rampart-few"
+town = [20, 20]
+ms = 2600
+why = "The hall's resource bar pressed: an amount left (the OK box, closed by Enter, the mouse still), an area left (the mouse moved over a slot under the box), an area right (held, the mouse moved onto the date), the date right (the mouse still); Exit."
+inputs = [
+    { at = 400, click = [672, 278] },
+    { at = 550, press = [130, 587] },
+    { at = 600, release = [130, 587] },
+    { at = 800, keydown = "Return" },
+    { at = 850, keyup = "Return" },
+    { at = 1000, press = [18, 587] },
+    { at = 1050, release = [18, 587] },
+    { at = 1150, pointer = [497, 72] },
+    { at = 1300, keydown = "Return" },
+    { at = 1350, keyup = "Return" },
+    { at = 1500, rpress = [480, 587] },
+    { at = 1600, pointer = [650, 587] },
+    { at = 1800, rrelease = [650, 587] },
+    { at = 2000, rpress = [650, 587] },
+    { at = 2200, rrelease = [650, 587] },
+    { at = 2400, click = [772, 576] },
+]
+
 # A build's visit (E24 M7 T7c1; design-m7 §7.59): a building built from the hall with heroes in
 # the town is visited by them (`town_build_effects`) inside the build's show: the boxes and the
 # level-ups over the town screen, then the dissolve, the flash and the refresh.
@@ -700,13 +726,13 @@ seed = 1
 ms = 3700
 every = [[900, 3600]]
 why = "The Academy of Battle Scholars built with a garrison hero and a visitor at level 1: each hero's Academy box (1 000 points) and level-up dialog (the left offer, OK) before the dissolve, the flash and the refresh."
-engine = "the harness's written heroes; MCL-STUB-207's build visit"
 build_visit = [
     { kind = "scholars", points = 1000 },
     { kind = "level", hero = 1, level = 2 },
     { kind = "scholars", points = 1000 },
     { kind = "level", hero = 0, level = 2 },
 ]
+engine_seed = 11156
 inputs = [
     { at = 400, click = [89, 266] },
     { at = 700, click = [400, 280] },
@@ -730,7 +756,6 @@ town = [20, 20]
 ms = 3100
 every = [[900, 3000]]
 why = "The Stables built with a garrison hero and a visitor: each hero's Stables box before the dissolve, the flash and the refresh."
-engine = "the harness's written heroes; MCL-STUB-207's build visit"
 build_visit = [{ kind = "stables" }, { kind = "stables" }]
 inputs = [
     { at = 400, click = [108, 282] },
@@ -1136,7 +1161,6 @@ situation = "castle-heroes"
 town = [20, 20]
 ms = 2500
 why = "Held right presses: the visitor's portrait and the garrison hero's (the hero quick view at (320, 370)), a garrison hero's stack and a visitor's (the creature dialog held at (119, 20) with the town), an empty slot (nothing)."
-engine = "the harness's written heroes"
 inputs = [
     { at = 400, rpress = [270, 515] },
     { at = 700, rrelease = [270, 515] },
@@ -1204,7 +1228,6 @@ town = [20, 20]
 seed = 1
 ms = 1900
 why = "The opening's visit: the garrison hero's Mana Vortex and Academy boxes, its level-up dialog (the left offer, OK), the visitor's Academy box and level-up dialog, each over the town screen."
-engine = "the harness's written heroes"
 visit = [
     { kind = "vortex" },
     { kind = "scholars", points = 1000 },
@@ -1212,6 +1235,7 @@ visit = [
     { kind = "scholars", points = 1000 },
     { kind = "level", hero = 0, level = 2 },
 ]
+engine_seed = 11156
 inputs = [
     { at = 500, keydown = "Return" },
     { at = 510, keyup = "Return" },
@@ -1261,6 +1285,7 @@ town = [20, 20]
 seed = 1
 ms = 1200
 why = "5 wood against the boat's 10: the boat dialog with Build disabled (its hover, a click on it nothing), Escape its Cancel."
+engine = "the harness's written treasury"
 inputs = [
     { at = 400, click = [552, 210] },
     { at = 600, pointer = [309, 433] },
@@ -1343,4 +1368,187 @@ inputs = [
     { at = 400, click = [29, 274] },
     { at = 600, pointer = [522, 430] },
     { at = 800, click = [544, 491] },
+]
+
+# E24 M7 T6e3 (design-m7 §7.73, §7.74): the market's window over the town screen, at (100, 3):
+# the Marketplace (14: screen 0), the Artifact Merchants (17: screen 2) and the Freelancer's Guild
+# (21: screen 4). Its items' points: the left panel's resources (174 + 83c, 218 + 79r), the right
+# one's and the stock's (462 + 83c, 218 + 79r), gold each panel's seventh; Trade (438, 539), on
+# screens 2 and 3 (400, 539); Max (360, 539); OK (647, 539); the buttons to screen 0 (647, 470), 1
+# (150, 540), 2 and 3 (150, 470), 4 (647, 470). `merchants`: the engine's stock of the Artifact
+# Merchants written into the original's game at the staging (the harness's `town_merchants_stock`).
+[[sequence]]
+id = "market-trade"
+situation = "dungeon-market"
+town = [20, 20]
+seed = 1
+ms = 2000
+why = "The Marketplace (14) with a visitor: screen 0 (its buttons to the transfer and the artifacts), wood for gold with Max and Trade, the transfer's hint and page, ore given to Blue with Max and Trade, back to screen 0, OK's click: the resource bar drawn again, the hover where the click was."
+inputs = [
+    { at = 400, click = [714, 354] },
+    { at = 600, click = [174, 218] },
+    { at = 700, click = [545, 376] },
+    { at = 800, click = [360, 539] },
+    { at = 900, click = [438, 539] },
+    { at = 1000, pointer = [150, 540] },
+    { at = 1100, click = [150, 540] },
+    { at = 1200, click = [340, 218] },
+    { at = 1300, click = [462, 129] },
+    { at = 1400, click = [360, 539] },
+    { at = 1500, click = [438, 539] },
+    { at = 1600, click = [647, 470] },
+    { at = 1700, click = [647, 539] },
+]
+
+[[sequence]]
+id = "guild-sale"
+situation = "stronghold-market"
+town = [20, 20]
+seed = 1
+ms = 2200
+why = "The Freelancer's Guild (21) with a visitor: screen 4, a right press held on a slot (its creature dialog over the window), a stack sold whole for gold, most of another for wood, the button to screen 0 (its button to the guild) and back, Escape: the visitor's bar and the resource bar drawn again, no hover."
+inputs = [
+    { at = 400, click = [511, 306] },
+    { at = 600, rpress = [257, 158] },
+    { at = 700, rrelease = [257, 158] },
+    { at = 800, click = [174, 158] },
+    { at = 900, click = [545, 376] },
+    { at = 1000, click = [360, 539] },
+    { at = 1100, click = [438, 539] },
+    { at = 1200, click = [340, 158] },
+    { at = 1300, click = [462, 218] },
+    { at = 1400, click = [360, 539] },
+    { at = 1500, click = [438, 539] },
+    { at = 1600, click = [647, 470] },
+    { at = 1700, click = [647, 470] },
+    { at = 1900, keydown = "Escape" },
+    { at = 1950, keyup = "Escape" },
+]
+
+[[sequence]]
+id = "merchants"
+situation = "dungeon-market"
+town = [20, 20]
+seed = 1
+merchants = true
+ms = 2300
+why = "The Artifact Merchants (17) with a visitor whose stack is selected: screen 2 with the seven for sale, one bought for gold, a right press held on an entry (its box), the button to screen 3, the Helm sold for gold, the Catapult's refusal (GENRLTXT 22's OK box, Enter), OK's click: the selection cleared, the resource bar drawn again."
+inputs = [
+    { at = 350, click = [334, 515] },
+    { at = 500, click = [771, 312] },
+    { at = 700, click = [257, 376] },
+    { at = 800, click = [462, 218] },
+    { at = 900, click = [400, 539] },
+    { at = 1000, rpress = [545, 218] },
+    { at = 1100, rrelease = [545, 218] },
+    { at = 1200, click = [150, 470] },
+    { at = 1300, click = [270, 101] },
+    { at = 1400, click = [545, 376] },
+    { at = 1500, click = [400, 539] },
+    { at = 1600, click = [371, 193] },
+    { at = 1700, keydown = "Return" },
+    { at = 1750, keyup = "Return" },
+    { at = 1900, click = [647, 539] },
+]
+
+[[sequence]]
+id = "merchants-none"
+situation = "dungeon-market-none"
+town = [20, 20]
+seed = 1
+ms = 1100
+why = "No hero in the town: with the garrison's stack selected the merchants' click shows GENRLTXT 274 with the building's name in an OK box, no window; Enter: the click's end clears the selection."
+inputs = [
+    { at = 350, click = [334, 419] },
+    { at = 500, click = [771, 312] },
+    { at = 700, keydown = "Return" },
+    { at = 750, keyup = "Return" },
+    { at = 900, pointer = [233, 470] },
+]
+
+[[sequence]]
+id = "guild-none"
+situation = "stronghold-all"
+town = [20, 20]
+seed = 1
+ms = 900
+why = "No hero in the town: the Freelancer's Guild's click shows GENRLTXT 274 with its name in an OK box, no window (Enter)."
+inputs = [
+    { at = 400, click = [511, 306] },
+    { at = 600, keydown = "Return" },
+    { at = 650, keyup = "Return" },
+]
+
+[[sequence]]
+id = "conflux-merchants"
+situation = "conflux-market"
+town = [20, 20]
+seed = 1
+merchants = true
+ms = 1300
+why = "The Conflux's Artifact Merchants (17): screen 2, then screens 0 and 1 without their button back to the merchants (0x5EAAE1's factions 2 and 5), OK."
+inputs = [
+    { at = 400, click = [319, 285] },
+    { at = 600, click = [647, 470] },
+    { at = 800, click = [150, 540] },
+    { at = 1000, click = [647, 539] },
+]
+
+# E24 M7 T6e4 (design-m7 §7.78, §7.79): the Inferno's Castle Gate (22) over the town screen: the
+# town list dialog (247, 65), the jump to the town chosen (its load as a switch's, `every` over
+# its fades), the arriving visitor's box; the town list's frame stays on the town left (the original's;
+# play's goes to the town shown: MCL-Q320 (b)).
+[[sequence]]
+id = "gate-jump"
+situation = "inferno-gates"
+town = [8, 8]
+ms = 3500
+music = true
+every = [[900, 1200], [1850, 2150], [2550, 2850], [3000, 3300]]
+why = "The Castle Gate with Red's hero in the town: the list of two towns, the OK disabled, the second row then the first selected, the OK: the second town loaded with the hero its visitor, the Order of Fire's box; the gate again from there, the second row and Enter; the slot of the town first left (nothing: the list's place is still its), Down from that place, Exit with no visitor in the town shown."
+inputs = [
+    { at = 400, click = [258, 215] },
+    { at = 500, pointer = [294, 482] },
+    { at = 600, click = [392, 255] },
+    { at = 700, click = [392, 230] },
+    { at = 900, click = [294, 482] },
+    { at = 1400, keydown = "Return" },
+    { at = 1450, keyup = "Return" },
+    { at = 1600, click = [258, 215] },
+    { at = 1700, click = [392, 255] },
+    { at = 1800, keydown = "Return" },
+    { at = 1850, keyup = "Return" },
+    { at = 2300, click = [768, 446] },
+    { at = 2500, keydown = "Down" },
+    { at = 2550, keyup = "Down" },
+    { at = 3000, click = [768, 559] },
+]
+
+[[sequence]]
+id = "gate-list"
+situation = "inferno-gates-many"
+town = [10, 10]
+ms = 1700
+why = "Eleven towns in the Castle Gate's list: the bar's bottom arrow (one row on), the last row selected, the top arrow (its frame out of view), Cancel's click: the screen drawn again; the gate again, Escape."
+inputs = [
+    { at = 400, click = [258, 215] },
+    { at = 500, click = [532, 435] },
+    { at = 600, click = [392, 430] },
+    { at = 700, click = [532, 193] },
+    { at = 900, click = [507, 482] },
+    { at = 1200, click = [258, 215] },
+    { at = 1400, keydown = "Escape" },
+    { at = 1450, keyup = "Escape" },
+]
+
+[[sequence]]
+id = "gate-none"
+situation = "inferno-gates"
+town = [18, 18]
+ms = 1000
+why = "The Castle Gate with no visitor in the town: GENRLTXT 127's OK box, closed by Enter."
+inputs = [
+    { at = 400, click = [258, 215] },
+    { at = 700, keydown = "Return" },
+    { at = 750, keyup = "Return" },
 ]

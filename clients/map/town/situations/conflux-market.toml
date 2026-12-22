@@ -1,0 +1,17 @@
+# E24 M7 T6e3 (design-m7 §7.73): a Conflux with a Fort, its Marketplace (14) and its Artifact
+# Merchants (17) (the map's bits 8 and 10); Red's hero on its entrance (the visitor); its
+# Marketplace's screens have no button to the merchants (0x5EAAE1 tests the Tower and the Dungeon
+# alone); the rest as `dungeon-market`.
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [18, 20], class = 0, map_army = [[0, 20]] },
+    { at = [5, 8], map_army = [[0, 10]] },
+    { at = [33, 5], owner = 1, map_army = [[0, 10]] },
+]
+towns = [{ at = [20, 20], faction = 8, owner = 0, buildings = "fort", name = "Ivybrook", bits = [8, 10] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }
