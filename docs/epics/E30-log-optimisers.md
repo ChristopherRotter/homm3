@@ -27,11 +27,11 @@
   | the same, two levels drawn one at a time, soft misses, no factor moves (`drawn`) | 4.67, 4.77 | 5.26, 5.40 | 4.95, 5.07 |
 
   `lab --fast --variants drawn --players 2 --every 2 --work 0.5`; the first row adds `--tune
-  embed=0,safe_border=6,safe_ground=100,soft=0,above=0,scaled=0.1,scaling=0.1`, the second the same
-  without `embed=0`. One level gains nothing: the runs differ by as much. The rows are the lab's
-  search with T2d's settings, not T2d's integers. An earlier message of this worker gave the first two
-  rows as 5.59, 5.53 and 5.27: those runs also gave every zone at least 100 cells (`--tune floor` was
-  then two options), and are void.
+  embed=0,safe_border=6,safe_ground=100,soft=0,above=0,scaled=0.1,scaling=0.1`, the second the same without
+  `embed=0`; the third row pays 1.3 times a half draw's price, as it costs. One level gains nothing: the
+  runs differ by as much. The rows are the lab's search with T2d's settings, not T2d's integers. An earlier
+  message of this worker gave the first two rows as 5.59, 5.53 and 5.27: those runs also gave every zone at
+  least 100 cells (`--tune floor` was then two options), and are void.
 
 - **The ranking,** measured after step 6, `--work 0.5`: `original`, `drawn` and `symmetric` with one try,
   `hybrid` with its four tries, whose steps 3 to 6 come on top. One run each.
@@ -128,11 +128,12 @@
   `lab --players 2 --templates --work 0.5 --variants original,drawn,symmetric`, the same with `--tries 4
   --variants hybrid`; both again with `--every 3` and without `--players` and `--templates`.
 
-- **The outer tries at equal whole cost** (`--charge`; two players, measured after step 6: `--every 2`
-  with `--salt 0` and `1`; one and two tries once more on all 592 cases with `--salt 2`, the third number). Steps 3 to 6 of every try after the first are paid out of the same `--work 0.5`. Counted in
-  instructions (callgrind, two cases a setting, 135 of them a pair), they take of that budget 11 to 24 %
-  without water, 14 to 32 % with normal water, and with islands 24 to 37 % on S to L, 83 % on
-  one-level XL and 49 % on two-level XL.
+- **The outer tries at equal whole cost** (`--charge`; two players, measured after step 6: `--every 2` with
+  `--salt 0` and `1`; one and two tries once more on all 592 cases with `--salt 2`, the third number). Steps
+  3 to 6 of every try after the first are paid out of the same `--work 0.5`. Counted in instructions
+  (callgrind, two cases a setting, 135 of them a pair), they take of that budget 11 to 24 % without water,
+  14 to 32 % with normal water, and with islands 24 to 37 % on S to L, 83 % on one-level XL and 49 % on
+  two-level XL.
 
   | size, levels | maps | 1 try | 2 tries | 4 tries | 2 less 1, 592 cases |
   |---|---:|---:|---:|---:|---:|
@@ -153,8 +154,8 @@
   **One split for every map size: one outer try.** The inner starts stay four, half of the work for the
   drawn maps. Not measured: tries at a larger budget than 0.5.
 
-- **How far from the best:** the same search with 10 and 50 times the work (`--fast --every 6`, 99 cases, two
-  players, one run each). It is no proof of the best, so what is left at 50 times is the most that the
+- **How far from the best:** the same search with 10 and 50 times the work (`--fast --every 6`, 99 cases,
+  two players, one run each). It is no proof of the best, so what is left at 50 times is the most that the
   template, the model of the start and step 2 can be to blame for.
 
   | group | maps | `--work 0.5` | 5 | 25 |
@@ -172,11 +173,12 @@
     times, so it is a third at least. The other templates reach 2.4 on one level and 3.3 on two.
   - `size` and `worst_size` carry it: together 2.3 of the 4.9, 1.2 of the 3.4. `spread` and `no_zone` hardly
     move (1.55 to 1.44): the shape of Voronoi cells and the ground step 2 gives no zone. That is 40 % of
-    what is left, and no search of positions gets at it.
-  - 8SM0c on one level does not get rid of its teleports: `teleports` (as drawn, a border
-    too short counted in part) is 15.2, 15.4 and 14.2 at the three works, and all its six maps have one after step 6. Every template's graph is planar, so it is no
-    crossing; a guess is that some of its zones would have to be long and thin. The other dense ones get
-    there with work: 6LM10 on two levels 3.5 to 0.4, 8XM8 on one 9.6 to 0.5.
+    what is left, and longer search does not get at it.
+  - 8SM0c on one level does not get rid of its teleports: `teleports` (as drawn, a border too short counted
+    in part) is 15.2, 15.4 and 14.2 at the three works, and all its six maps have one after step 6. Every
+    template's graph is planar, so it is no crossing; a guess is that some of its zones would have to be
+    long and thin. The other dense ones get there with work: 6LM10 on two levels 3.5 to 0.4, 8XM8 on one 9.6
+    to 0.5.
 
 - **Symmetric layouts.** An exact search finds the automorphisms of the kept graph that keep base sizes and
   move every player's start zone, in cycles of two or four; each is paired with the motions of the map
@@ -275,13 +277,13 @@ still to do, 1 to 0; a *triangular* step of size s is `(u1 + u2 − 1) · s`, u 
    40 among islands, 60 across levels. With a hard limit the descent settles on borders that later
    turn out too short: 1.8 % of the connections missed as drawn, 3.7 % on the map.
 
-**Tried without gain,** one run each on 296 maps, where runs differ by about 0.05 to 0.1: 2, 8 and 16
-starts for 4 and other numbers kept (5.22 to 5.37 against 5.24); 25 and 75 % of the work for the draws
-(5.59, 5.57 against 5.43), 65 % (5.27 against 5.18); 30 % of the model's part for the starts (5.35 against
-5.18); 5 and 20 looks of the model per draw (5.30, 5.36 against 5.24); a warm descent (5.27); level 1's
-zones alone in the last half at a whole draw's price (5.27); six other step ranges (5.11 to 5.46); two or three
-zones drawn and the one with the greatest part in the cost moved (5.02, 5.03 against 5.04). The rows
-compare with the run beside them, not across: the lab changed in between.
+**Tried without gain,** one run each on 296 maps, where runs differ by about 0.05 to 0.1: 2, 8 and 16 starts
+for 4 and other numbers kept (5.22 to 5.37 against 5.24); 25 and 75 % of the work for the draws (5.59, 5.57
+against 5.43), 65 % (5.27 against 5.18); 30 % of the model's part for the starts (5.35 against 5.18); 5 and
+20 looks of the model per draw (5.30, 5.36 against 5.24); a warm descent (5.27); level 1's zones alone in
+the last half at a whole draw's price (5.27); six other step ranges (5.11 to 5.46); two or three zones drawn
+and the one with the greatest part in the cost moved (5.02, 5.03 against 5.04). The rows compare with the
+run beside them, not across: the lab changed in between.
 
 **In which order.** Each step stands alone and is judged on the census within the budget (ADR-0032 point 4):
 
@@ -301,8 +303,9 @@ compare with the run beside them, not across: the lab changed in between.
   are left out for every variant alike.
 - 135 instructions a site pair for every part of the search; the parts lie between 98 and 205.
 - Symmetries keep base sizes and the graph; contents, guards and terrains may differ between images.
-- Of several symmetries the search draws one per start; the drawn map decides.
-- The spread between players: of each quantity 1 − least / greatest, the mean of those there are.
+- One symmetry a start, the motions in turn; the drawn map decides between them.
+- The spread between players: 1 − least / greatest of the start zone's land, of it with its neighbours', of
+  the way to them and of the way to the other players (0 with two); `fair` weighs the mean of the four.
 
 ### Traps
 
@@ -310,19 +313,21 @@ compare with the run beside them, not across: the lab changed in between.
   already reported. The new limits are `safe_border` and `safe_ground`; look a name up in `Tuning` first.
 - **A gain on one group of a half sample** is to be run again with other draws before it is believed: two
   tries on one-level S above.
-- **`--fast` counts a border too short in part,** so its "with teleports" (35 %) is not that of a finished map
-  (13 %). Compare fast runs with fast runs.
+- **`--fast` counts a border too short in part,** so its "with teleports" (35 %) is not that of a finished
+  map (13 %). Compare fast runs with fast runs.
 - **`fast.rs` and the full model** differ in 34 of some 24 000 scores of `symmetric`, where two zones fall
   on one point or a corner on a bisector; for `drawn` all 12 774 compared are the same.
 - `LabHalf` and `LabProbe` stand beside T2d's own `Probe` and `Drawn`; one of the two goes with the port.
 
 ### Open
 
-- **The rest is `size` on unequal bases and dense graphs, `spread` and `no_zone`.** The last two are step 2's
-  and the shape of the cells': weights on the bisectors (power diagrams), which step 2 does not know.
+- **The rest is `size` on unequal bases and dense graphs, `spread` and `no_zone`.** The last two are step
+  2's and the shape of the cells': weights on the bisectors (power diagrams), which step 2 does not know.
 - A third of the cost still falls to more work. A cheaper draw buys it: only the cells near a moved zone
   drawn again fails on the stream's order; not tried.
 - Step 2's jags mirrored with the layout would make symmetric maps equal to the cell. Not built.
+- The instructions of the original's path after the calls moved (`partition_level`, `terrains`, `shapes`) were
+  not compared with `master`; its oracle digests are unchanged.
 - Fairness was measured on step 2's cells, not on contents or guards, and not judged by a player.
 - `e30/sea` went on after f1f530647 (a920856f0: the rim traced, two kinds of normal maps); no table here
   ran on that.
@@ -331,20 +336,20 @@ compare with the run beside them, not across: the lab changed in between.
 
 1. **The outer tries** (ADR-0032 point 3: several whole maps, the best kept). The search now draws the real
    map itself, so a try more takes work from it.
-   - **A, one try as the default at every size,** the setting `tries` kept: 5.3 against 5.6 with two and 10.7
-     with four at the same whole cost. No map was lost in the 807 made with one try. Who gives more
+   - **A, one try as the default at every size,** the setting `tries` kept: 5.3 against 5.6 with two and
+     10.7 with four at the same whole cost. No map was lost in the 807 made with one try. Who gives more
      work can still ask for more tries.
-   - **B, four tries as today:** either twice the cost and more on the worst maps (steps 3 to 6 are up to 83 %
-     of the search's budget a time), or the 10.7.
-   - **C, the tries out of the generator:** less code, but no second chance if steps 3 to 6 lose a map or miss
-     a bound that a layout cannot see.
+   - **B, four tries as today:** either twice the cost and more on the worst maps (steps 3 to 6 are up to 83
+     % of the search's budget a time), or the 10.7.
+   - **C, the tries out of the generator:** less code, but no second chance if steps 3 to 6 lose a map or
+     miss a bound that a layout cannot see.
    - **Recommendation:** A.
 2. **Shall maps be fair to the players by their layout?** Start zones differ by 10 % in land, the ways to
    the neighbour zones by 15 % (the original: 27 and 21 %).
    - **A, not asked for:** as now.
    - **B, a weight of 1 on the drawn maps' spread:** 7 and 12 %, no cost that shows; every template.
    - **C, a weight of 4:** 4 and 8 %, the cost up by 0.4: teleports, sizes and the sea a little worse.
-   - **D, symmetric layouts:** 10 and 9 %, the cost up by 0.7 to 0.9, 34 of 48 templates with two players and
-     none with an odd number; maps look mirrored. With C's weight 4 and 6 %.
+   - **D, symmetric layouts:** 10 and 9 %, the cost up by 0.7 to 0.9, 34 of 48 templates with two players
+     and none with an odd number; maps look mirrored. With C's weight 4 and 6 %.
    - **Recommendation:** B as the default, C's weight as a preset for duels. D only if mirrored maps are
      wanted for their look.
