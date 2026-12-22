@@ -3299,8 +3299,9 @@ network branch 0x584D9A), `scenario_new_player` 0x589FA0 (from 0x58A0E9), `scena
   other slots at a selection and at each further piece, to a joiner whole after the list; and **a
   request that changes nothing of the state is answered to its sender alone** (`Setup::handle`
   compares the state before and after: so a list's or the heroes' later piece too, whose content the
-  others had). A state is then under 3 KB at every bound, at most eight a request; with the largest
-  heroes it was about 110 KB each.
+  others had). A state is then under 3 KB with every slot held and its name at its bound (tested),
+  at most eight a request; with the largest heroes it was about 110 KB each (the review's
+  arithmetic).
 - **The list** (R7-6 (1)): `last` in `SetupMaps` and `SetupList` (the original's 1025, which ends
   the guest's wait, GENRLTXT 510: the host's word); `SetupLook` (the sort's `key` 0 to 5 and
   direction, 1031; the one size shown, 1032; the top row, 1027), the host's request and
