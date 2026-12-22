@@ -47,7 +47,7 @@ worst map's ratio to its own old cost.
 - **Against the old cost** (decision 20, RMG-Q7) every size has 0.94 to 1.48 of the 2 it may take. Before the fill it was
   1.49 to 1.89.
 - **Against today's cost** it is 2.07 to 2.90. That judges nothing any more.
-- **The map alone** passes twice its own old cost on 31 of 222 (26 with islands, 5 with normal water, none without
+- **Single maps** pass twice their own old cost, 31 of 222 (26 with islands, 5 with normal water, none without
   water); L with two levels has the worst, 2.97.
 - **The room left** (last column, the five per cent kept): 1.4 times the work on XL with one level, 1.5 on L with two, 1.8 on S
   and on XL with two, 2.7 to 2.9 on M and on L with one. The presets' work stays as it is; increment 6 spends
