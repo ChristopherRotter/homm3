@@ -132,6 +132,8 @@ pub use objects::{
     SITE_PROTOTYPE_CHOICE, Shape,
 };
 pub use obstacles::SITE_OBSTACLE_WEIGHT;
+#[cfg(feature = "lab")]
+pub use obstacles::{ObstaclePlan, PlanMark};
 pub use painter::{
     PaintFault, SITE_PICTURE, SITE_PICTURE_FLAG, SITE_PICTURE_SHAPE, SITE_ROCK_PICTURE,
     SITE_ROCK_PICTURE_SHAPE,

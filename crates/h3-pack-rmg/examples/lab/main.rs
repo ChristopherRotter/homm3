@@ -59,6 +59,7 @@ mod fast;
 mod input;
 mod integer;
 mod model;
+mod options;
 mod outline;
 mod port;
 mod power;
