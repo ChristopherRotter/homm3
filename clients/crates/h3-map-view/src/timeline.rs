@@ -11504,14 +11504,12 @@ impl Loop {
     /// opens them; whether any was explored.
     fn hide(&mut self, tiles: &[Pos]) -> bool {
         let lost: Vec<Pos> = tiles.iter().copied().filter(|t| self.open(*t)).collect();
-        if lost.is_empty() {
+        let (Some(hover), false) = (&mut self.hover, lost.is_empty()) else {
             return false;
-        }
+        };
+        Arc::make_mut(hover).hide(&lost);
         Arc::make_mut(&mut self.walked_tiles).retain(|t| !lost.contains(t));
         Arc::make_mut(&mut self.fogged).extend(&lost);
-        if let Some(hover) = &mut self.hover {
-            Arc::make_mut(hover).hide(&lost);
-        }
         true
     }
 
@@ -11636,9 +11634,7 @@ impl Loop {
             self.gone_hero(index);
         }
         if let Some(index) = standing {
-            if let Some(hero) = self.heroes.get_mut(index) {
-                hero.at = at;
-            }
+            self.heroes[index].at = at;
             if let Some(sailed) = self.boats.sailed.get_mut(index) {
                 *sailed = seen.hero.boat;
             }

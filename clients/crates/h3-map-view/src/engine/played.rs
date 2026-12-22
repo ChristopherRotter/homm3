@@ -929,11 +929,8 @@ pub fn played_drawn(
                             let heroes = observation.adventure.heroes.iter();
                             let came: Vec<MapHero> =
                                 heroes.filter(|h| h.id == *hero).cloned().collect();
-                            for (id, seen) in looks_of(&came, &observation, rules) {
-                                if !known.contains(&id) {
-                                    changes::look(&mut looks, id, seen);
-                                }
-                            }
+                            let came = looks_of(&came, &observation, rules);
+                            changes::look(&mut looks, &known, &came);
                         }
                         let seen = Seen {
                             known: &known,
@@ -986,12 +983,9 @@ pub fn played_drawn(
                             .filter(|h| h.id == id && h.owner != viewer)
                             .cloned()
                             .collect();
-                        for (id, seen) in looks_of(&came, &observation, rules) {
-                            if !known.contains(&id) {
-                                changes::look(&mut looks, id, seen);
-                            }
-                            facts.heroes.push(seen);
-                        }
+                        let came = looks_of(&came, &observation, rules);
+                        changes::look(&mut looks, &known, &came);
+                        facts.heroes.extend(came.iter().map(|&(_, seen)| seen));
                     }
                     let removed = matches!(
                         event,
@@ -1193,12 +1187,9 @@ pub fn played_drawn(
                 let art = told.as_ref().map_or(file_art, |t| &t.art);
                 // The heroes it brings into sight (E24 M5 T12a, MCL-Q94 (a)); since E24 M8 T9 one
                 // seen before too, where it stands now.
-                for (id, seen) in looks_of(&reveal.adventure.heroes, &observation, rules) {
-                    if !known.contains(&id) {
-                        changes::look(&mut looks, id, seen);
-                    }
-                    sighted.heroes.push(seen);
-                }
+                let came = looks_of(&reveal.adventure.heroes, &observation, rules);
+                changes::look(&mut looks, &known, &came);
+                sighted.heroes.extend(came.iter().map(|&(_, seen)| seen));
                 // What it hides again (E24 M8 T9, R3-1).
                 sighted.hidden = hidden_since(&observation, art, &before);
                 if let Some(told) = &told {
@@ -1556,10 +1547,8 @@ fn other_event(other: &mut OtherOpen, event: &AdventureEvent, seen: &Seen<'_>) {
         }
         // A boat built in sight (E24 M4 T6, the reviewer's R3-3).
         AdventureEvent::BoatBuilt { tile: at, .. } => {
-            let boats = built(seen.observation, *at);
-            if boats.is_some() {
-                other.end().boats.extend(boats);
-            }
+            let boat = built(seen.observation, *at).into_iter();
+            boat.for_each(|boat| other.end().boats.push(boat));
         }
         _ => {}
     }

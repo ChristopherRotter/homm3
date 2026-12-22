@@ -81,6 +81,10 @@ fn a_hero_sighted_again_or_where_another_stood_is_its_own() {
     let heroes = l.heroes.clone();
     assert_eq!(l.see(&again), second);
     assert_eq!(l.heroes, heroes);
+    // A start without its heroes' boats (a recording's): its tile alone.
+    l.boats.sailed.clear();
+    assert_eq!(l.see(&seen(41, at(3, 6), None)), second);
+    assert_eq!(stands(&l, second), Some(at(3, 6)));
 }
 
 #[test]
@@ -160,8 +164,19 @@ fn every_told_fact_changes_the_map_once() {
     assert!(l.explore(&[at(0, 6)]) && l.fogged.is_empty());
     // An owner the map does not know, and one its start gives.
     assert!(l.own(3, Some(4)) && !l.own(3, Some(4)) && !l.own(1, h.owner(1)));
+    // Without the mouse-over's facts: the owners, the pictures and what comes, no fog.
     l.hover = None;
-    assert!(l.own(6, None) && !l.own(6, None));
+    assert!(l.own(6, None) && !l.own(6, None) && !l.hide(&[at(0, 6)]));
+    let bare = Sighted {
+        pictures: vec![(1, picture("AVCcasx0.def"))],
+        added: vec![Added {
+            object: 22,
+            ..monster
+        }],
+        ..Sighted::default()
+    };
+    assert!(l.sight(&bare) && !l.sight(&bare));
+    assert_eq!(*l.drawn.added, [20, 21, 22]);
 }
 
 #[test]
@@ -233,6 +248,7 @@ fn the_host_s_facts_show_once_the_viewer_s_map_waits() {
     let mut l = hovering(true, Bugs::Fixed);
     assert_eq!(l.hover(), l.hover.as_deref());
     l.learn(5, told.clone());
+    l.learn(500, told.clone());
     l.learn(500, told);
     l.now = 6;
     l.learnt_since();
@@ -240,7 +256,8 @@ fn the_host_s_facts_show_once_the_viewer_s_map_waits() {
     l.learn_now(400);
     assert!(l.walked_tiles.is_empty());
     l.learn_now(500);
-    assert_eq!((l.learnt, l.walked_tiles.len()), (2, 1));
+    // The same told twice: the second changes nothing.
+    assert_eq!((l.learnt, l.walked_tiles.len()), (3, 1));
 }
 
 #[test]

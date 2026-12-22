@@ -138,15 +138,16 @@ pub(super) fn towns_shown(
     {
         let object = objects.iter().find(|o| o.town == Some(view.town));
         let object = object.and_then(|o| find(o.object_type, o.anchor));
-        if let (Some((def, subclass)), Some(object)) = (town_drawn(view, art), object) {
+        let shown = object.zip(town_drawn(view, art));
+        out.pictures.extend(shown.map(|(object, (def, subclass))| {
             let drawn = Drawn {
                 def: def.into(),
                 own: None,
                 class: super::TOWN_CLASS,
                 subclass,
             };
-            out.pictures.push((object, drawn));
-        }
+            (object, drawn)
+        }));
     }
 }
 
@@ -295,10 +296,13 @@ pub(super) fn lost(lost: &LostView, type_of: &dyn Fn(u16) -> Option<u8>, out: &m
         .extend(boats.filter_map(|p| tile(p.x, p.y, p.level)));
 }
 
-/// `seen` in place of an earlier look of the hero `id` in `looks`, else after them.
-pub(super) fn look(looks: &mut Vec<(u16, SeenHero)>, id: u16, seen: SeenHero) {
-    match looks.iter_mut().find(|(held, _)| *held == id) {
-        Some(held) => held.1 = seen,
-        None => looks.push((id, seen)),
+/// The looks `came` of the heroes not `known` from the start, each in place of an earlier one of
+/// its hero in `looks`, else after them.
+pub(super) fn look(looks: &mut Vec<(u16, SeenHero)>, known: &[u16], came: &[(u16, SeenHero)]) {
+    for &(id, seen) in came.iter().filter(|(id, _)| !known.contains(id)) {
+        match looks.iter_mut().find(|(held, _)| *held == id) {
+            Some(held) => held.1 = seen,
+            None => looks.push((id, seen)),
+        }
     }
 }

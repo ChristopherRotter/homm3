@@ -236,11 +236,18 @@ fn another_s_turn_tells_its_captures_hires_and_reveals_at_their_place() {
             town: castle.town.unwrap(),
             pos: pos(12, 11),
         })]),
-        // Another hero of its out of a garrison, by name: where the view holds it.
+        // A prisoner of its freed, then told out of a garrison by name: where the view holds it.
+        events(vec![GameEvent::PrisonerFreed {
+            player: 1,
+            hero: 91,
+            hero_type: hero_type + 1,
+            pos: pos(13, 11),
+            view: None,
+        }]),
         events(vec![event(AdventureEvent::GarrisonLeft {
-            hero: 90,
+            hero: 91,
             town: castle.town.unwrap(),
-            pos: pos(12, 11),
+            pos: pos(13, 11),
         })]),
         events(vec![
             GameEvent::TurnEnded { player: 1 },
@@ -266,8 +273,8 @@ fn another_s_turn_tells_its_captures_hires_and_reveals_at_their_place() {
     assert_eq!((look.id, look.hero.at), (id, tile(14, 9)));
     assert_eq!((walk.hero, walk.came), (90, Some(look)));
     let ends: Vec<&OtherEnd> = walk.ends.iter().collect();
-    let [taken, opened, jumped, boats, entered] = ends[..] else {
-        panic!("its move's end and four aside: {ends:?}");
+    let [taken, opened, jumped, boats, entered, freed, left] = ends[..] else {
+        panic!("its move's end and six aside: {ends:?}");
     };
     let purple = view.players[2].colour;
     assert_eq!(taken.told.owners, [(of(&castle), Some(purple))]);
@@ -279,6 +286,8 @@ fn another_s_turn_tells_its_captures_hires_and_reveals_at_their_place() {
     assert_eq!(boats.told.boats.len(), 1);
     assert_eq!(boats.told.boats[0].at, tile(7, 12));
     assert_eq!(entered.told.lost, [id]);
+    assert_eq!(freed.told.heroes[0].hero.at, tile(13, 11));
+    assert_eq!(left.told, freed.told);
     assert!(played.between.is_empty() && played.loose.is_empty());
 }
 
