@@ -261,7 +261,7 @@ fn a_question_s_ok_ends_play_by_its_button_and_restart_asks_as_the_profile_says(
             (&|d: &mut dyn Dialog| tap(d, Key::R), Closed::Restart),
             (&|d: &mut dyn Dialog| click(d, (455, 437)), Closed::Restart),
         ];
-        for (ask, end) in asked {
+        for (ask, end) in asked.clone() {
             let mut dialog = in_play.system_options(2, 0, false).unwrap();
             ask(dialog.as_mut());
             assert!(dialog.boxed() && dialog.closed().is_none(), "{end:?}");
@@ -285,6 +285,13 @@ fn a_question_s_ok_ends_play_by_its_button_and_restart_asks_as_the_profile_says(
             assert_eq!(drawn, !gone, "{end:?} {bugs:?}");
             tap(dialog.as_mut(), Key::Return);
             assert_eq!(dialog.closed(), Some(end), "{bugs:?}");
+        }
+        // Over a server Load and Restart ask nothing, by click or key (E24 M8 T8b, step b5).
+        for (ask, end) in asked {
+            let mut dialog = in_play.system_options(2, 0, true).unwrap();
+            ask(dialog.as_mut());
+            let asks = !matches!(end, Closed::Load | Closed::Restart);
+            assert_eq!((dialog.boxed(), dialog.closed()), (asks, None), "{end:?}");
         }
     }
 }

@@ -15,12 +15,13 @@ use h3_protocol::wire::game::{
 };
 
 use super::{CASTLE, MapFile, online_view};
+use crate::dialogs::Closed;
 use crate::hot_seat::HotSeat;
 use crate::hot_seat::tests::{hero, strike};
 use crate::leaving::Leaving;
 use crate::play::{self, End, Kept, Over, Viewed};
-use crate::remote::Online;
 use crate::remote::tests::{rules as host_rules, uploaded_pair, uploaded_three};
+use crate::remote::{Gone, Online};
 use crate::window::{Ended, KeptMessage, Session as _};
 
 /// Red's two Angels three tiles west of Blue's five Pikemen, Red with a town and Blue with none:
@@ -239,6 +240,54 @@ fn a_seat_out_of_a_game_that_goes_on_leaves_it_and_the_others_play_on() {
     let heard = third.heard();
     assert!(heard.contains(&Said::Link(left)), "{heard:?}");
     assert_eq!(third.link_said(), []);
+}
+
+#[test]
+fn a_server_s_seat_asks_to_stop_is_given_up_by_the_dialogs_and_its_host_stops_the_game() {
+    // Step b5: Blue, waiting in Red's turn, asks to stop for another day (MCL-Q148), told in Red's
+    // chat; its Main Menu gives the seat up (MCL-Q149), told too; Red, the host, stops the game.
+    let file = MapFile::with("online-stop", &end_map(true), &[CASTLE]);
+    let (mut online, [blue, purple], _host) = uploaded_three("online-stop", &file.0);
+    let (mut blue, mut purple) = (blue.seated(), purple.seated());
+    seen(&mut blue);
+    seen(&mut purple);
+    let rules = host_rules();
+    let map = PathBuf::from("game 1");
+    let [red_p, blue_p] = [0, 1].map(PlayerId::new);
+    let (mut kept_red, mut kept_blue) = (kept(&online), kept(&blue));
+    let mut red = online_view(&mut online, (&map, &rules), (red_p, 0), &mut kept_red);
+    let mut other = online_view(&mut blue, (&map, &rules), (blue_p, 1), &mut kept_blue);
+    assert_eq!((red.heard(), other.heard()), (vec![], vec![]));
+    assert_eq!(other.stop().unwrap(), "asked its host");
+    assert_eq!(other.stop().unwrap(), "refused: AlreadyAsked");
+    let link = |k| Said::Link(k);
+    let mut said = Vec::new();
+    let mut until = |red: &mut Viewed<'_, crate::remote::Remote>, line: Said| {
+        for _ in 0..500 {
+            assert!(red.tick(1_000).unwrap());
+            said.extend(red.heard());
+            if said.contains(&line) {
+                return said.clone();
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("Red was not told {line:?}: {said:?}");
+    };
+    until(&mut red, link(Linked::Asked(1)));
+    // Return leaves nothing; Main Menu the seat, its view's end then its session's.
+    assert_eq!(other.dialog_closed(Closed::Return).unwrap(), None);
+    let left = other.dialog_closed(Closed::MainMenu).unwrap();
+    assert_eq!(left, Some(End::MainMenu));
+    assert_eq!(other.dialog_closed(Closed::Quit).unwrap(), Some(End::Quit));
+    drop(other);
+    assert_eq!(blue.gone(), Some(&Gone::HandedOver));
+    let told = until(&mut red, link(Linked::Left(1)));
+    assert_eq!(told, [link(Linked::Asked(1)), link(Linked::Left(1))]);
+    assert_eq!(red.leaving(), None);
+    assert_eq!(red.stop().unwrap(), "the game paused");
+    drop(red);
+    assert_eq!(online.gone(), Some(&Gone::Paused));
+    assert!(online.listen().is_err());
 }
 
 /// A hot seat's view of Red on `file`, its hero walked `path` east onto Blue's at the host's 1 ms and
