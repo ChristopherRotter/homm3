@@ -8,8 +8,8 @@ const NOTHING: Objectives = Objectives {
     template: None,
     weights: [0; AIMS],
     bounds: [None; AIMS],
-    sea: SEA_TARGETS,
     sea_chance: 10_000,
+    sea: SEA_TARGETS,
     work: 0,
     tries: 1,
 };

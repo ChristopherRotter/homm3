@@ -111,8 +111,8 @@ fn preset(manifest: &PackManifest, p: PresetDto) -> Result<Preset, RmgPackError>
         key: p.key,
         weights,
         bounds,
-        sea: [p.sea.normal, p.sea.islands],
         sea_chance: p.sea.chance,
+        sea: [p.sea.normal, p.sea.islands],
         work: [
             p.work.small,
             p.work.medium,

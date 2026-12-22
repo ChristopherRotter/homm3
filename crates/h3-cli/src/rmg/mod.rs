@@ -9,7 +9,7 @@
 //!                 [--water none|normal|islands|random] [--monsters weak|normal|strong|random]
 //!                 [--format roe|ab|sod]
 //!                 [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
-//!                 [--bound objective=n|none,…] [--sea n|normal,islands] [--work N] [--tries N]
+//!                 [--bound objective=n|none,…] [--sea [chance:]n|normal,islands] [--work N] [--tries N]
 //! h3 rmg bench [--maps N] [generate's options but --out]
 //! ```
 //!
@@ -62,7 +62,7 @@ pub const USAGE: &str = "usage:
                   [--water none|normal|islands|random] [--monsters weak|normal|strong|random]
                   [--format roe|ab|sod]
                   [--preset pack:name] [--template name|name#k|index] [--weight objective=n,…]
-                  [--bound objective=n|none,…] [--sea n|normal,islands] [--work N] [--tries N]
+                  [--bound objective=n|none,…] [--sea [chance:]n|normal,islands] [--work N] [--tries N]
   h3 rmg bench [--maps N] [generate's options but --out]";
 
 /// The options `generate` takes besides the objective generator's ([`objective`]).

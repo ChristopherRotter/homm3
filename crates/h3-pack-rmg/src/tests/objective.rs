@@ -195,8 +195,8 @@ fn the_synthetic_presets_are_as_written() {
             key: "synthetic:plain".to_owned(),
             weights: set(&[(teleports, 3), (size, 1)]).map(Option::unwrap_or_default),
             bounds: set(&[(size, 9_000)]),
-            sea: [1_500, 4_500],
             sea_chance: 2_500,
+            sea: [1_500, 4_500],
             work: [
                 [1_000, 2_000],
                 [3_000, 4_000],
@@ -645,8 +645,8 @@ fn the_seas_target_is_the_configurations() {
         base.water = water;
         let (objectives, _) = by_default(base);
         let o = Objectives {
-            sea: targets,
             sea_chance: 10_000,
+            sea: targets,
             tries: 1,
             ..objectives
         };
@@ -827,8 +827,8 @@ fn any_objectives() -> impl Strategy<Value = Objectives> {
                 template,
                 weights: core::array::from_fn(|k| weights[k]),
                 bounds: core::array::from_fn(|k| bounds[k]),
-                sea,
                 sea_chance,
+                sea,
                 work,
                 tries,
             };

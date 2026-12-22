@@ -13,8 +13,8 @@ fn objectives(sea_chance: u16) -> Objectives {
         template: None,
         weights: [1; AIMS],
         bounds: [None; AIMS],
-        sea: SEA_TARGETS,
         sea_chance,
+        sea: SEA_TARGETS,
         work: 0,
         tries: 1,
     }

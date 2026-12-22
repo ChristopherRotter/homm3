@@ -19,8 +19,8 @@ fn plain() -> Objectives {
         template: None,
         weights,
         bounds: [None; AIMS],
-        sea: [2_000, 5_000],
         sea_chance: 6_000,
+        sea: [2_000, 5_000],
         work: 1_000,
         tries: 4,
     }
@@ -43,8 +43,8 @@ fn a_configuration_no_search_could_work_with_is_refused() {
         template: Some(u16::MAX),
         weights: [MAX_WEIGHT; AIMS],
         bounds: [Some(10_000); AIMS],
-        sea: [0, 10_000],
         sea_chance: 10_000,
+        sea: [0, 10_000],
         work: MAX_WORK,
         tries: MAX_TRIES,
     };
@@ -226,8 +226,8 @@ fn a_preset_is_resolved_for_the_maps_size() {
         key: "p:q".into(),
         weights: plain().weights,
         bounds: [Some(7); AIMS],
-        sea: [1, 2],
         sea_chance: 3,
+        sea: [1, 2],
         work: [[1, 2], [3, 4], [5, 6], [7, 8]],
         tries: 5,
     };
@@ -242,8 +242,8 @@ fn a_preset_is_resolved_for_the_maps_size() {
     let resolved = Objectives {
         template: None,
         bounds: [Some(7); AIMS],
-        sea: [1, 2],
         sea_chance: 3,
+        sea: [1, 2],
         work: 4,
         tries: 5,
         ..plain()

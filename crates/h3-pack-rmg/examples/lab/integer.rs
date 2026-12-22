@@ -108,21 +108,16 @@ pub fn objectives(tuning: &Tuning) -> Objectives {
     for (o, w) in crate::WEIGHTS {
         weights[o as usize] = w as u16;
     }
-    let kinds = tuning.kinds > 0.0;
+    let (sea_chance, normal) = match tuning.kinds > 0.0 {
+        true => ((tuning.kinds * 1e4) as u16, (tuning.much * 1e4) as u16),
+        false => (10_000, SEA_TARGETS[0]),
+    };
     Objectives {
         template: None,
         weights,
         bounds: [None; AIMS],
-        sea: if kinds {
-            [(tuning.much * 1e4) as u16, SEA_TARGETS[1]]
-        } else {
-            SEA_TARGETS
-        },
-        sea_chance: if kinds {
-            (tuning.kinds * 1e4) as u16
-        } else {
-            10_000
-        },
+        sea_chance,
+        sea: [normal, SEA_TARGETS[1]],
         work: 0,
         tries: 1,
     }
