@@ -444,7 +444,7 @@ pub(crate) fn popup(
     layout: &message::MessageLayout,
     (text, picture): (String, Option<message::Picture>),
     (player, bugs): (u8, Bugs),
-) -> Result<message::MessageBox, String> {
+) -> Result<MessageBox, String> {
     let font = |n: &str| {
         batch
             .font(&n.to_ascii_uppercase())

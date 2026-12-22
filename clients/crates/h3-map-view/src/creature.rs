@@ -1054,7 +1054,7 @@ impl Open {
     /// player's colours) and gives back ([`Self::hold`]); none while the question is asked or one
     /// is held already.
     #[must_use]
-    pub fn describe(&self, point: [i32; 2]) -> Option<(String, Option<message::Picture>)> {
+    pub fn describe(&self, point: [i32; 2]) -> Option<(String, Option<Picture>)> {
         if self.asked.is_some() || self.describes() {
             return None;
         }
