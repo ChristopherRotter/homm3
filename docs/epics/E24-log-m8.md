@@ -2119,5 +2119,12 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   `chat/tests.rs`; `h3-view`'s `battle_chat/tests.rs` and `a_line_typed_takes_the_keys_before_the_battles_and_
   the_windows`; `h3-map-client`'s loopback `a_battle_without_a_limit_holds_the_turn_and_both_talk_in_its_chat`;
   `h3-battle-client`'s `the_chat_s_lines_lie_over_the_field_under_the_army_windows` (on the installation).
-- **Checks:** CHECKS
-- **Left:** the host's control (MCL-Q190); Escape's kept line (MCL-Q191).
+- **Checks:** on e8c2ee5e2, by hand on GitHub: `clients.yml` (run 51144350532: fmt, clippy, every test, the
+  coverage 100 %) and `ci.yml` (run 51144304357: the gates, coverage, replays, bench): passed. Locally on the
+  installation: `h3-battle-client`'s tests, `h3-map-client`'s `play::tests` and `exe.py check`, `cited`,
+  `sounds --check`. `duel.online.window.sh` whole (its limit of 30 s set by the server; Red now says a line in
+  the battle): the line in both windows' chats, ten warnings and the run-out in Red's, the last six of them
+  on the map after the battle, Red's turn on with the time it had, both records the server's; every frame exact and the
+  headless loop's the same.
+- **Left:** the host's control (MCL-Q190); Escape's kept line (MCL-Q191); the chat behind a dialog over the
+  battle and Auto Combat while a line is typed (`MCL-STUB-87`).

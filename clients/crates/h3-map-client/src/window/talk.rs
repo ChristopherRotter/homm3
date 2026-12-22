@@ -113,6 +113,7 @@ impl<'t> Talk<'t> {
             notes.push(format!("a line in the chat: {}", self.text(&said)));
             sounds.extend(self.chat.say(self.at(now), said));
         }
+        // stub: MCL-STUB-87 (drawn behind a dialog over the battle too)
         let chat = (self.chat.draw(self.at(now))).then(|| {
             self.chat
                 .shown()

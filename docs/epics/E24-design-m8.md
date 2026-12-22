@@ -4728,9 +4728,10 @@ time, a minute, ten seconds, then each second to the last): one line a second at
 own. In the chat they stand in a column over the field, each for its 20 s, where the log showed two lines
 and gave them away to the battle's own.
 
-*Provisional:* the chat goes on behind an open box, the spell book and the options over the battle (the
-original draws no chat then; here a limit's time runs there too); with Auto Combat playing, Tab stops it
-like any key (the original's), a line being typed does not.
+**Known differences** (`MCL-STUB-87`): the chat goes on behind an open box, the spell book and the options
+over the battle, where the original, whose dialogs' loops redraw no battle, shows a line once they close
+(here a limit's time runs there too); and a line being typed does not stop Auto Combat, as every key
+does in the original (Tab does here too).
 
 **The host's choice of a limit** has no control in the original: MCL-Q190.
 
