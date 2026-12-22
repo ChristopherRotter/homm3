@@ -152,6 +152,13 @@ fn a_turn_run_out_before_the_view_began_it_opens_the_expiry_s_box_at_its_start()
     l.run(4, &[]).unwrap();
     l.run(5, &[]).unwrap();
     assert!(expired(&l));
+    // Left alone the box closes by itself after its 15 s: End Turn asked there, the timer started
+    // anew in the same millisecond (the window tells the two apart by the first: E24 M6 T8).
+    let mut alone = l.clone();
+    alone.run(15_005, &[]).unwrap();
+    assert!(alone.boxed.is_none(), "{:?}", alone.boxed);
+    let asked = alone.turns_asked();
+    assert!(asked.is_some_and(|t| t > 15_000) && alone.timer_at() == asked);
     l.run(6, &[Action::BoxKey(Key::Ok)]).unwrap();
     l.run(7, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
     assert!(l.boxed.is_none() && l.turns_asked() == Some(7));

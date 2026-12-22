@@ -1338,6 +1338,14 @@ fn timer_told(told: &mut Option<u32>, at: Option<u32>, ms: u32) -> Option<u32> {
     Some(ms - at)
 }
 
+/// Where the view's turn whose timer started at `timer` began over (E24 M8 T9, R5-3): the session's
+/// turn no longer `runs` and its expiry's box was not shown. Not where End Turn is `asked` (E24 M6
+/// T8): the expiry's box closing by itself after its 15 s starts the timer anew and asks it in one
+/// millisecond, before the session is given it, and the box came up a second time.
+fn began_over(runs: bool, timer: Option<u32>, asked: Option<u32>) -> Option<u32> {
+    timer.filter(|_| !runs && asked.is_none())
+}
+
 /// The window's clock in milliseconds (the session's host's clock, E24 M5 T3b).
 fn host_ms(win: &Window) -> u64 {
     win.ticks_ns() / 1_000_000
@@ -2489,7 +2497,7 @@ pub(crate) fn window(
             // The turn's time ran out on the server before the view began it (E24 M8 T9, R5-3: the
             // others' walks played on through it): its expiry told at its start, or the view would
             // stand in a dead turn with a whole clock.
-            if !runs && let Some(at) = replay.timer_at() {
+            if let Some(at) = began_over(runs, replay.timer_at(), replay.turns_asked()) {
                 replay.expire(at);
                 if let Some(turn) = start.clock.as_mut() {
                     turn.expiries.push(at);
@@ -6473,6 +6481,15 @@ mod tests {
         held.up(Key::RightCtrl);
         assert_eq!(held.down(&table, h, Context::Map), Some((true, next)));
         assert_eq!(held.up(h), next);
+    }
+
+    #[test]
+    fn a_turn_began_over_only_before_its_end_turn_is_asked() {
+        assert_eq!(began_over(false, Some(4), None), Some(4));
+        assert_eq!(began_over(true, Some(4), None), None);
+        assert_eq!(began_over(false, None, None), None);
+        // The expiry's box closed by itself at 15 004: its own end, no second box.
+        assert_eq!(began_over(false, Some(15_004), Some(15_004)), None);
     }
 
     #[test]

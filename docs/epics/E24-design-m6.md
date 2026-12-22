@@ -3701,10 +3701,11 @@ host_s_dialog`, `timeline/tests/timeouts.rs`, `played_targets.rs`, `hosted.rs`' 
 
 **Sounds:** none of its own (the shut dialogs' buttons are not pressed).
 
-**Left:** `clients/map/games/turn-ends.window.txt` (the minute run out under a market window, Town
-Portal's list and a held artifact; `h3play.py --duration 0`) written and not played yet, so what the
-window's own loop does after such a close (the visit's find laid out again from a record that holds
-the turn's end, the expiry's box over it) is read, not run; the turn's end in a recording (no recording lets a turn run out with a window open); the
+**Played** (M6 T8, F3): `clients/map/games/turn-ends.window.txt` (the minute run out under a market
+window, Town Portal's list and a held artifact; `h3play.py --duration 0`): each closed by itself at
+the minute, nothing traded or cast, the box over the map, the helmet in the backpack on day 4 (§6.52).
+
+**Left:** the turn's end in a recording (no recording lets a turn run out with a window open); the
 decision asked at a view's start (`MCL-STUB-58`); the held artifacts over a server (`MCL-STUB-106`).
 
 ## 6.52 M6's closure: the windows' input, keys and cursor (M6 T8, fixer F3, 2026-12-22)
@@ -3765,6 +3766,17 @@ read-back holds:* "n of n frames exact" is said of the map's frames; no frame of
 read back (§6.11 to §6.39 read as if they were), so the windows' pictures are the recordings' and the
 shots', their answers the report's.
 
+**The expiry's box once** (found by `turn-ends`, a fault of design-m8 §8.51's R5-3 on `master`): the box
+closing by itself after its 15 s starts the timeline's timer anew and asks End Turn in one
+millisecond, before the session is given it; the window took that start for a turn over before its
+view began and showed the box again. It does so only while no End Turn is asked
+(`window::began_over`).
+
+**Played** (2026-12-22, release build, `--drawn-cursor`, every `expect` met, the map's frames read back
+exact): market 64 of 64, guild 38, black 37, tavern 58, university 63, meeting 46, garrison-exchange
+49, book 58 (its second half, dead since T5f1, again: Summon Boat's refusal's box is closed now),
+turn-ends @TE@.
+
 **A new hosted window** draws through `decoded::paint`, keeps a `Hands` where it reads the mouse or a
 modifier, ends its popup at the left button too and lets a key go under it, and says `hides_cursor`
 and `boxed`; a line of `WINDOWS` in `play/tests/hosted.rs` tests the popup's rule, the cursor and the
@@ -3773,7 +3785,8 @@ keys on the first point where a right press holds something.
 **Tests:** `play/tests/hosted.rs` (`a_held_popup_hides_the_cursor_until_…`, `a_key_let_go_under_a_
 held_popup_…`, `a_creature_dialog_s_dismiss_draws_its_question_…`, `shift_and_the_mouse_are_the_same_
 hands_…`, `ctrl_splits_in_the_army_dialog_alone`, `a_refused_swap_holds_nothing_…`), `dialogs/tests.rs`,
-`window::tests::a_key_a_window_took_is_held_on_the_map_after_it`, the models' tests, `h3_ui`'s
+`window::tests::a_key_a_window_took_is_held_on_the_map_after_it`,
+`a_turn_began_over_only_before_its_end_turn_is_asked`, the models' tests, `h3_ui`'s
 `scrollbar`, `tavern` and `university`, `h3_sdl`'s `the_window_keeps_the_keys_down_…`,
 `capture/test_h3play.py`.
 
