@@ -16,6 +16,7 @@ use crate::batch::tests::{def, raw_frame};
 use crate::compose::FORMAT;
 use crate::live::{Facing, LiveBoat, LiveHero, LiveObject, Moment};
 use crate::objects::Shape;
+use crate::scene::cells;
 use crate::sound::tests::template;
 use crate::tables;
 use crate::world::told::Ground;
@@ -126,7 +127,11 @@ fn picture(
     (x, y, z): (i32, i32, u8),
 ) -> Result<Picture, SceneError> {
     let (tables, layout) = (tables(), layout());
-    let index = indexes(art, live, shapes);
+    let sound = Live {
+        viewer: 0,
+        ..live.clone()
+    };
+    let index = indexes(art, &sound, shapes);
     let source = Source {
         art,
         live,
@@ -493,11 +498,31 @@ fn a_hero_stands_on_a_tile_without_an_object() {
 }
 
 #[test]
+fn a_flat_piece_is_plain() {
+    let gem = Draw::Gem {
+        def: "gem.def".to_string(),
+        frame: 0,
+        x: 1,
+        y: 2,
+    };
+    let mut same = gem.clone();
+    cells::plain(&mut same);
+    assert_eq!(same, gem);
+}
+
+#[test]
 fn a_picture_refused() {
     let small = map(36, 1, &[]);
     assert_eq!(
         picture(&small, None, None, (0, 0, 1)),
         Err(SceneError::Level(1))
+    );
+    // A viewer past the eight.
+    let mut ninth = map(36, 1, &[]);
+    ninth.1.viewer = 8;
+    assert_eq!(
+        picture(&ninth, None, None, (0, 0, 0)),
+        Err(SceneError::Viewer(8))
     );
     // A code the tables lack.
     let mut coded = map(36, 1, &[]);
@@ -549,6 +574,7 @@ fn what_the_engine_told_in_place_of_the_unexplored_map() {
             wire(24, 1, SightKind::Town, None),
             wire(24, 1, SightKind::Hero, Some(2)),
             wire(300, 1, SightKind::Artifact, None),
+            wire(1, 300, SightKind::Artifact, None),
         ],
         ..WorldView::default()
     };
