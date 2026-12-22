@@ -45,7 +45,7 @@ pub fn targets(
 ) -> Vec<usize> {
     let gated = |id: u16| {
         let town = observation.towns.iter().find(|t| t.town == id);
-        town.and_then(|t| Some((t, t.buildings.as_ref()?)))
+        town.and_then(|t| Some(t).zip(t.buildings.as_ref()))
             .is_some_and(|(town, shown)| {
                 let engine = h3_towns::Town::new(
                     FactionId::from_raw(town.faction),

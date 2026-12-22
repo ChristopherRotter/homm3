@@ -1810,6 +1810,37 @@ built whole (design §7.85, §7.86); protocol **v158**.
   clippy over both workspaces and the light gates again; the replays, the play games, `h3-server`'s
   and `h3-sim`'s tests and the scoped verify not run again.
 
+### M7 — the four branches merged, the inbox's T6h read-in, the user's answers (2026-12-22)
+
+On `map-client/e24-m7-t6e` (the run's integrator): T6e4, the leftovers, T6e3 and R6 with `master`
+(#1779, #1782, #1783, #1785, #1787).
+
+- **Joined beyond the conflicts:** the mouse noted once for every window (`Hosted::given`); a late
+  town screen's answer waits under the University, the market, a hero's screen and a gate's jump as
+  under the shows (`poll_screen`); one rule of whose hero or army the University and the Transformer
+  take (`Screen::own_bar`: the viewer's own, the upper bar's while its selection stands), the three
+  trades' the visitor alone (`Screen::served`); the gate's arrival by the visit's boxes of the
+  leftovers (`VisitedTown`).
+- **The inbox's T6h read-in** (design §7.87): the creature dialog's descriptions held over the town's
+  bars, `MCL-STUB-126` narrowed to the recruit dialog's and the Hill Fort's; the combination's
+  question after a purchase at a town's merchants tested, nothing to change.
+- **The user's answers** (2026-12-22): MCL-Q320 (b), MCL-Q314 (b), MCL-Q326 (a) built
+  (`MCL-STUB-215` lifted), MCL-Q321 (a) as built (design §7.69, §7.73, §7.78, §7.80).
+- **Checked** on the merged tree: every drawn set the same and exact (`h3map.py drawn`: 56 situations,
+  the sequences, the dialogs' sets, the 84 town sequences); `played_town_sequences` 66 exact, 18
+  expected, 0 unexpected; the release build's games read back exact: `town-market` 43 of 43,
+  `town-guild` 42 of 42, `town-gate`, `town-build`, `town-tavern`, `town-shipyard`,
+  `town-university`, `town-dialogs`, `town-list-three`, `town-heroes`, `town-events`,
+  `town-events-seat`, M6's `market`, `guild` and `black`, and the whole `town-game` (103 commands,
+  day 9, the script's replay byte for byte, its hash v51's now). After the answers: the gate's, the
+  market's and the Tavern's sequences and `town-gate` (78 of 78), `town-market`, `town-tavern` and
+  `town-dialogs` again.
+- **Gates:** `check.sh` whole (every line, function and region of the gated crates covered),
+  `cargo xtask verify --scope map-client --summary --with-original-data` without a failing step,
+  `exe.py sounds --check` (156 sites), `exe.py check`, the harness's 233 Python tests, `check-lane`
+  without `--cross-lane`. #1788 and #1789 merged after `check.sh`: clippy over the workspace,
+  `h3-battle-client`'s tests and the verify again, `check.sh` not.
+
 ### M7, MCL-Q315 — the Artifact Merchants' stock told on any turn, their window read-only on another's (2026-12-22)
 
 On `map-client/e24-m7-merchants` (one worker, from `map-client/e24-m7-t6e`; `cross-lane` with the

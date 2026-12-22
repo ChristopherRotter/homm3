@@ -230,7 +230,7 @@ fn tcp_ip_dials_the_server_and_lists_its_games_each_second() {
     let a = all.borrow().0["ws://a:1"].clone();
     // Dialed once, nothing waited for; nothing asked before the welcome.
     assert_eq!(n.serve(&mut m, 0), Did::default());
-    assert_eq!(n.serve(&mut m, 5000), Did::default());
+    assert!(n.serve(&mut m, 5000).changed && m.busy());
     assert_eq!(all.borrow().1, ["ws://a:1"]);
     assert!(a.asked().is_empty());
     assert_eq!(buttons(&m), [false, false, true]);
@@ -272,8 +272,22 @@ fn a_server_that_is_down_shows_the_box_and_leaves_search() {
     let (mut n, all) = network(None, &[]);
     let mut m = stage2("Anna");
     assert_eq!(n.serve(&mut m, 0), Did::default());
-    assert!(m.question().is_none() && all.borrow().1.is_empty());
+    assert_eq!(n.serve(&mut m, 900), Did::default());
+    assert!(m.question().is_none() && all.borrow().1.is_empty() && !m.busy());
     assert_eq!(buttons(&m), [false, false, true]);
+}
+
+#[test]
+fn an_answer_that_lets_wait_shows_the_hourglass() {
+    let (mut n, all) = network(Some("ws://a:1"), &["ws://a:1"]);
+    let mut m = stage2("Anna");
+    n.serve(&mut m, 100);
+    assert!(!n.serve(&mut m, 300).changed);
+    assert!(n.serve(&mut m, 350).changed && m.busy());
+    let a = all.borrow().0["ws://a:1"].clone();
+    a.comes([Event::Welcomed(Vec::new())]);
+    assert!(n.serve(&mut m, 400).changed && !m.busy());
+    assert!(!n.serve(&mut m, 900).changed);
 }
 
 #[test]

@@ -134,10 +134,11 @@ fn moved((before, after, placed): (&GameObservation, &GameObservation, &[u16])) 
     (before.adventure.heroes.iter())
         .filter(|h| !placed.contains(&h.id))
         .filter_map(|h| {
-            let now = after.adventure.heroes.iter().find(|n| n.id == h.id)?;
-            let info = after.heroes.iter().find(|i| i.id == h.id)?;
-            let at = tile(now.pos)?;
-            (now.pos != h.pos).then_some((u8::try_from(info.hero_type).ok()?, at))
+            let mut now = after.adventure.heroes.iter();
+            let now = now.find(|n| n.id == h.id && n.pos != h.pos)?;
+            let info = after.heroes.iter().find(|i| i.id == h.id);
+            info.and_then(|i| u8::try_from(i.hero_type).ok())
+                .zip(tile(now.pos))
         })
         .collect()
 }

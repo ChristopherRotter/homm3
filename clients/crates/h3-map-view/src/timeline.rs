@@ -6664,9 +6664,7 @@ impl Loop {
         let Some(index) = self.standing_hero(id) else {
             return;
         };
-        if let Some(hero) = self.heroes.get_mut(index) {
-            hero.at = at;
-        }
+        (self.heroes.get_mut(index).into_iter()).for_each(|hero| hero.at = at);
         if self.index == Some(index) {
             self.hero = self.hero.map(|h| Hero { at, ..h });
             self.path.clear();

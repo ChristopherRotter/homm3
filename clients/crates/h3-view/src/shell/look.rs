@@ -30,7 +30,6 @@ use super::play::LoadingLook;
 use super::scenario::{ChatLook, DescriptionLook, ListLook, Scenario, TeamsLook};
 use super::scores::ScoresLook;
 use super::system::SystemLayout;
-use super::transfer::TransferLook;
 use super::won::WonLook;
 use super::{Game, Screen};
 use crate::message::MessageLayout;
@@ -45,6 +44,8 @@ pub struct ShellLayout {
     /// The adventure map's arrow (E27 M3 T1a, CLT-Q137): the cursor after a busy cursor, until
     /// the menu loop's top (`super::menu::Arrow`).
     pub adventure_cursor: CursorLook,
+    /// The busy cursor, the hourglass (E24 M8 T7e).
+    pub busy_cursor: CursorLook,
     /// The players' palette (`PLAYERS.PAL`, 32 entries a player): a box's frame in a player's
     /// colours (E27 M2 T6a).
     pub player_palette: String,
@@ -69,8 +70,6 @@ pub struct ShellLayout {
     pub scenario: ScenarioLayout,
     /// The loading screen (§3.17, §32: `loading_screen_open` 0x4ED350; E27 M3 T6).
     pub loading: LoadingLook,
-    /// A network game's transfer over it (`network_game_send` 0x4CAFD0; E24 M8 T7e).
-    pub transfer: TransferLook,
     /// High Scores (§2.8, §34: `high_scores_dialog_init` 0x4E9880; E27 M4 T1a).
     pub high_scores: ScoresLook,
     /// The credits (§2.9, §36: `credits_screen` 0x4EDDA0; E27 M4 T2).
@@ -117,6 +116,9 @@ pub struct CursorLook {
     pub def: String,
     /// The frame of its group 0.
     pub frame: u32,
+    /// Its hot spot (`cursor_hot_spots` 0x67FF50), the canvas's corner by default.
+    #[serde(default)]
+    pub hot: [u32; 2],
 }
 
 /// A menu: the background under it, its dialog and what its hover's redraw shows.
@@ -222,7 +224,7 @@ pub fn parse_layout(text: &str) -> Result<ShellLayout, String> {
 #[must_use]
 pub fn look(layout: &ShellLayout, screen: Screen, front: Option<&Front>) -> Option<Look> {
     let players = &layout.player_palette;
-    let arrow = front.map(Front::hovers).unwrap_or_default().arrow;
+    let arrow = front.map(Front::arrow).unwrap_or_default();
     let (menu, dialog) = match front? {
         Front::Menu(menu) => (menu.as_ref(), None),
         Front::Multiplayer(dialog) => (dialog.under()?, Some(dialog)),
@@ -348,7 +350,8 @@ pub fn scenario_look(layout: &ShellLayout, scenario: &Scenario) -> Option<Look> 
 pub fn names(layout: &ShellLayout) -> Vec<String> {
     let mut names = alloc::vec![
         layout.cursor.def.clone(),
-        layout.adventure_cursor.def.clone()
+        layout.adventure_cursor.def.clone(),
+        layout.busy_cursor.def.clone()
     ];
     for menu in [&layout.main_menu, &layout.game_type] {
         names.push(menu.background.clone());
@@ -401,8 +404,6 @@ pub fn names(layout: &ShellLayout) -> Vec<String> {
     ));
     names.extend(super::scenario::advanced_names(&layout.scenario.advanced));
     names.extend(super::scenario::chat_names(&layout.scenario.chat));
-    let transfer = &layout.transfer.text;
-    names.extend([transfer.font.clone(), transfer.font_palette.clone()]);
     let m = &layout.message;
     names.extend(
         [

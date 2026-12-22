@@ -4008,8 +4008,8 @@ town screen. Read: `town_screen_proc`'s cases 14 (0x5D3869, named `town_marketpl
   `Bugs`), 0's to the guild for 6, 2's, 3's and 4's always.
 - **Another player's turn** (design-m8 §8.25's rows): the Marketplace's click nothing; the guild and
   the merchants open in the original, their trades the current player's: ours the guild's window
-  read-only (MCL-Q103 (a)), the merchants' click nothing (**MCL-STUB-209**, **MCL-Q315**: their stock
-  is told only inside the engine's decision).
+  read-only (MCL-Q103 (a)), the merchants' too since §7.88 (**MCL-Q315** (a): their stock
+  told with the town screen's facts).
 - **An ally's visitor at an own town** is served in the original and by the engine never (E10
   decision 24): ours shows the refusal's box, never a dead click (*provisional*); at an ally's town
   the viewer's visitor opens the merchants and the guild (`TownCommand::Market`: E10 T3c2).
@@ -4110,8 +4110,7 @@ and the same; with `--engine` all six exact too. `town_play::Hosted` hosts the w
 ### 7.77 What T6e3 leaves (M7 T6e3, 2026-12-22)
 
 - **MCL-Q314** (a Conflux's Marketplace without its merchants' button: answered (b), built, §7.73)
-  and **MCL-Q315** with **MCL-STUB-209** (the merchants on another player's turn: the stock is in no
-  view).
+  and **MCL-Q315** (the merchants on another player's turn: answered (a), built, §7.88).
 - *Provisional:* an ally's visitor at an own town shows the refusal's box (the engine serves none);
   with `quirk.town.visitor_only_trades` off (strict-fixed) the garrison hero trades by the engine's
   rule once the Marketplace's window is open, while the merchants' and the guild's clicks still show

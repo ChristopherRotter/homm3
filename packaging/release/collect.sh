@@ -107,8 +107,9 @@ cp "$plan/versions.json" "$out/files/versions.json"
     echo
     echo "### Files"
     echo
-    # Goes with CLT-STUB-6, when E28 gives the client the network (test_release.py says when).
-    echo "**The client cannot play on a server yet**: it plays on one machine, against the computer or in turns."
+    # What it promises and what it says is missing, test_release.py holds against the client's code.
+    echo "**To play together**, one of you runs the server, everyone the client of this release: New Game, Multiplayer, TCP/IP."
+    echo "\"Online\", accounts and ranked play are not there yet."
     echo
     echo "| | |"
     echo "|---|---|"

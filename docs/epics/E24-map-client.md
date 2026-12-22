@@ -438,9 +438,17 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   `MCL-STUB-208` the University on another player's turn); T6e2 the town's Tavern with its
   Thieves' Guild button, taken whole with `MCL-STUB-208` by the user, **done** 2026-12-22 (the
   log's "M7 T6e2 and MCL-STUB-208", design §7.69 to §7.72: two recordings exact, `town-tavern`
-  exact, the University read-only on another player's turn; MCL-Q313 (c)); left: R6 (the town
-  lane's query), R8 (a), T6e's market and Castle Gate, a last kit (M7 open until T6e is done and
-  the kit passes, the user). Done tasks in
+  exact, the University read-only on another player's turn; MCL-Q313 (c)); T6e3 the market's
+  windows (the Marketplace, the Artifact Merchants, the Freelancer's Guild) **done** 2026-12-22 (the
+  log's "M7 T6e3", design §7.73 to §7.77, six recordings exact, MCL-Q314 (b); Q315 (a), §7.88,
+  protocol v159); T6e4 the Castle
+  Gate, included by the user, **done** 2026-12-22 (the log's "M7 T6e4", design §7.78 to §7.81, three
+  recordings exact, MCL-Q320 (b), Q321 (a)): **T6e done**; the leftovers (`MCL-STUB-206`, `-207` lifted,
+  R8 (a), a review of T6e1 and T6e2 with its fixes) **done** 2026-12-22 (the log's "M7
+  leftovers", design §7.82 to §7.84, MCL-Q325 open, Q326 (a)); R6 the Upgrade's offer asked of the engine,
+  with the first day's facts, `cross-lane`, **done** 2026-12-22 (the log's "M7 R6", design §7.85,
+  §7.86, protocol v158); left: the user's hand test of the last kit `m7c` (M7 closes when it
+  passes). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
   and opens each window through play, every command the engine's; no client table for a fact
@@ -621,7 +629,8 @@ the items of T1a1, T2b, T2c1, T2c2a, T2c2b, T2c3, T3a1, T4c1, T4c2, the T90 read
 R3-5, R3-1 and R3-3; **fixed by T8b** (the original's now): T6b3/T6b4's Den window (no fade is the
 original's; Exit's press sample), T5d2's refused hire, T6c3a's event Shipyard, T6c3b's start
 selection, T3b2b's facing and sleep; **still provisional**: T6d3/T6d4's and the T92d read-in's
-Upgrade offer (R6: to be asked of the engine), T3a2's visit boxes (R8 (a), open), T6c4, T6c3b's
+Upgrade offer (R6: asked of the engine since 2026-12-22), T3a2's visit boxes (R8 (a), built
+2026-12-22; MCL-Q325), T6c4, T6c3b's
 building visit, T6a3, T7c1, and T8b's own below.
 
 - The press sample and the town's samples (M7 T8b, *provisional*; design §7.63): every map
@@ -641,6 +650,20 @@ building visit, T6a3, T7c1, and T8b's own below.
   the scenario bans not left out; the cursor hidden over a tavern offer's held hero screen (the
   recording's) now in M6's map Tavern in play too; Recruit for a player not human disabled, not
   hidden, its hint an empty line (MCL-Q313 (c)) in `h3_ui::tavern` (the client foundation).
+
+- The market's windows over the town screen (M7 T6e3, *provisional*; design §7.73 to §7.77): an
+  ally's hero visiting an own town gets the refusal's box; with `visitor_only_trades` off the
+  merchants' and the guild's clicks still show the original's box to a garrison hero; the cursor
+  hidden under a held box and no hover after a screen's button until the mouse moves, on the map's
+  markets too (as recorded).
+- The Castle Gate (M7 T6e4, *provisional*; design §7.78 to §7.81): an ally's visitor gets the
+  no-visitor box; Split's mode ends at every change of town (MCL-Q321); the sent hero's old path
+  dropped (`MCL-STUB-212`).
+- The review's fixes (M7's leftovers, *provisional*; design §7.84): only the viewer's own hero is the
+  University's student, with none the description's box; a hired hero's visit ends with the
+  refresh and no hover (not recorded).
+- The Upgrade's offers told with the town screen's facts, no query of their own (M7 R6,
+  *provisional*; design §7.85): an answer older than the stack shown is passed over.
 
 - The town screen's table (M7 T1a1, *provisional*; design §7.1): `clients/map/town/base.toml` and
   `ab.toml`, per faction the background, the display pieces, the halls' companions and the
@@ -985,8 +1008,8 @@ or an operator meets, the original's, what was chosen (*provisional*), the recom
     *better changed, small*); two alike allowed; a name is its player's word, an account's too; the
     host cannot empty a slot.
 41. **Two waits without a true share** (T7b3, T7e; §8.45, §8.48): a guest has the whole list of 159 maps after
-    about seven seconds; its corner window at Begin shows 0 % until all is there, the host's 100 % at
-    once for a small map (`MCL-STUB-54`).
+    about seven seconds; its loading bar at Begin stands still until all is there, and no "Sending
+    data" window lies over the loading screen (the user's call, 2026-12-22; `MCL-STUB-54`).
 
 *The server's operator*
 
