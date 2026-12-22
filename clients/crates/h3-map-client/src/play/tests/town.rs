@@ -518,7 +518,12 @@ pub(super) fn with_drawn(text: &str, name: &str, test: impl FnOnce(&Drawn<'_>, &
 
 /// Red's `Open` of its first town in `s`: the town.
 fn open_first(drawn: &Drawn<'_>, s: &mut dyn Session) -> u16 {
-    let opened = TownOpened::Listed(0);
+    open_at(drawn, s, 0)
+}
+
+/// Red's `Open` of its town at `place` of its list in `s`: the town.
+fn open_at(drawn: &Drawn<'_>, s: &mut dyn Session, place: usize) -> u16 {
+    let opened = TownOpened::Listed(place);
     let town = opened_town(&s.view().unwrap(), opened, &drawn.sources(&[])).unwrap();
     assert_eq!(s.town(0, TownCommand::Open { town }).unwrap(), None);
     town
@@ -563,12 +568,12 @@ const AT: (u64, [i32; 2]) = (0, [233, 470]);
 #[test]
 fn a_late_town_screen_answer_renews_the_screen_but_not_during_a_switch() {
     // `ship-play`'s Ashford opened without its screen's facts (a server's answer not come): asked
-    // at each pass, the ship's line once it came; then Down's switch to Briarwood, its answer
+    // at each pass, the ship's line once it came; then Up's switch to Briarwood, its answer
     // late at the switch's facts: not asked again while the switch runs, its line after it.
     with_town(SHIP_PLAY, "late-ship", |drawn, viewed| {
-        let ashford = open_first(drawn, viewed);
-        let (chain, kit, halls) = drawn.opened(viewed, &[]);
-        let briarwood = chain.item.list[1].town;
+        let ashford = open_at(drawn, viewed, 1);
+        let (chain, kit, halls) = drawn.opened_at(viewed, 1, &[]);
+        let briarwood = chain.item.list[0].town;
         let plan = Plan::default();
         plan.screens.set(2);
         let mut late = Late {
@@ -587,9 +592,9 @@ fn a_late_town_screen_answer_renews_the_screen_but_not_during_a_switch() {
         let lines = town.report();
         assert!(told(&lines, &ship), "{lines:?}");
         assert_eq!(plan.asked.get(), 3);
-        // Down: the switch's facts asked once, late.
+        // Up: the switch's facts asked once, late.
         plan.screens.set(1);
-        key(&mut town, 600, Key::Down);
+        key(&mut town, 600, Key::Up);
         assert!(town.screen().switching());
         let lines = town.report();
         assert!(told(&lines, "Switch {"), "{lines:?}");

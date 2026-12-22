@@ -66,7 +66,7 @@ use h3_contracts::{HeroId, PlayerId};
 use h3_game::{
     Actor, FactionChoice, GameCommand as EngineCommand, GameRuleset, GameSetup, GameState,
 };
-use h3_map_view::engine::{self, GameRecord, Leveled, Live};
+use h3_map_view::engine::{self, GameRecord, Leveled, Live, viewer_towns};
 use h3_map_view::hero::Held;
 use h3_protocol::wire::game::{
     AdventureCommand, Answer, ArmyStack, BookSpell, Decision, GameAnswer, GameCommand, GameEvent,
@@ -972,7 +972,7 @@ where
 
     fn towns(&self) -> Option<Vec<u16>> {
         let view = self.hot.seat(self.player)?.view.as_ref()?;
-        let own = h3_map_view::engine::viewer_towns(view);
+        let own = viewer_towns(view);
         Some(own.into_iter().map(|t| t.town).collect())
     }
 
@@ -6007,8 +6007,9 @@ pub(crate) mod tests {
             bugs: Bugs::Original,
             screens: &[],
         };
-        // Ashford's `Open`, then its screen's facts: the ship.
-        let opened = TownOpened::Listed(0);
+        // Ashford's `Open` (the list's second: by the tiles, MCL-Q38), then its screen's facts: the
+        // ship.
+        let opened = TownOpened::Listed(1);
         let ashford = opened_town(&viewed.view().unwrap(), opened, &bare).unwrap();
         assert_eq!(
             viewed.town(0, TownCommand::Open { town: ashford }).unwrap(),
@@ -6027,10 +6028,10 @@ pub(crate) mod tests {
         let recorded: Vec<u8> = (recorded["standing"].as_array().unwrap().iter())
             .map(|n| u8::try_from(n.as_integer().unwrap()).unwrap())
             .collect();
-        assert_eq!(facts.towns[0].standing, recorded);
+        assert_eq!(facts.towns[1].standing, recorded);
         let without = Facts::of(&view, opened, &bare, 0).unwrap();
-        assert!(!without.towns[0].standing.contains(&20));
-        let listed = facts.list[1].clone();
+        assert!(!without.towns[1].standing.contains(&20));
+        let listed = facts.list[0].clone();
         let briarwood = listed.town;
         let spells_of = |viewed: &dyn window::Session| {
             let view = viewed.view().unwrap();
@@ -6075,7 +6076,7 @@ pub(crate) mod tests {
         };
         let told = |lines: &[String], text: &str| lines.iter().any(|l| l.contains(text));
         let at = (0, [233, 470]);
-        // Down: Briarwood's `Switch` taken, its screen's facts asked (no ship: no Shipyard).
+        // Up: Briarwood's `Switch` taken, its screen's facts asked (no ship: no Shipyard).
         let (chain, kit, halls) = open(facts);
         let s: &mut dyn window::Session = &mut viewed;
         let mut town = Hosted::open(
@@ -6090,7 +6091,7 @@ pub(crate) mod tests {
         town.tick(400);
         let lines = town.report();
         assert!(!told(&lines, "'s screen:"), "{lines:?}");
-        key(&mut town, 500, Key::Down);
+        key(&mut town, 500, Key::Up);
         town.tick(1_000);
         let lines = town.report();
         let switch = format!("Switch {{ town: {briarwood} }} taken");
@@ -6112,7 +6113,7 @@ pub(crate) mod tests {
             &[],
         )
         .unwrap();
-        key(&mut town, 500, Key::Down);
+        key(&mut town, 500, Key::Up);
         let lines = town.report();
         assert!(told(&lines, "switched to Briarwood"), "{lines:?}");
         assert!(!told(&lines, "Switch {"), "{lines:?}");
