@@ -34,10 +34,10 @@ objectives. Before the merge of the repair:
 | the same, two runs of other seeds | 5.36, 5.36 (5.77, 5.74 on two levels) | 5.44, 5.43 |
 | the lab's `drawn`, two runs | 5.28, 5.30 (5.60, 5.64 on two levels) | 5.45, 5.43 |
 
-Map by map the engine less the lab is −0.01 ± 0.07, +0.05 ± 0.06 and +0.05 ± 0.07 on the 592. The task asked for 5.3 on two
-levels; neither the engine nor the lab has it on these cases, the lab's 5.3 was measured on every second one after step 2.
+Map by map the engine less the lab is −0.01 ± 0.07, +0.05 ± 0.06 and +0.05 ± 0.07 on the 592. The task asked for 5.3 on
+two levels: neither has it on these cases, the lab's 5.3 was every second one of them, measured after step 2.
 
-**With the repair on the result** (T3a merged), the whole chain:
+**With the repair on the result** (T3a merged, T3c not yet: one sea of 20 % for every map), the whole chain:
 
 | | maps | cost | one level | two levels | without the sea | maps with a teleport % | teleports | size | worst size | spread | levels | no zone | sea |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -51,9 +51,9 @@ levels; neither the engine nor the lab has it on these cases, the lab's 5.3 was 
 | 215, the engine, starts' weight 0 | 215 | 3.37 | 2.75 | 4.03 | 2.8 | 13 | 1.4 | 1.5 | 3.8 | 14.6 | 14.9 | 4.4 | 14.7 |
 | **215, the engine** | 215 | **3.38** | 2.78 | 4.03 | 2.9 | 15 | 1.4 | 1.5 | 3.9 | 14.5 | 16.3 | 4.4 | 14.1 |
 
-- **The engine is 0.07 behind the lab** (+0.07 ± 0.07 on both runs of the 592), all of it on two levels (+0.11 ± 0.09, +0.22 ±
-  0.10). The lab pays too little for its draws: 2.5 site pairs a cell where 3.2 is what two levels cost. At
-  `--tune cell=3.2` it has 3.38, and the engine is +0.01 ± 0.06 beside it.
+- **The engine is 0.07 behind the lab** (+0.07 ± 0.07 on both runs of the 592), all of it on two levels (+0.11 ± 0.09,
+  +0.22 ± 0.10). Why is not found. The two do not spend alike: the lab counts its own floats' steps, the engine
+  instructions. The lab with a fifth fewer draws (`--tune cell=3.2`) has 3.38, and the engine is +0.01 ± 0.06 beside it.
 - **What the search is worth after the repair:** the engine had 3.9 and 22 % of the maps with a teleport (T3a's record), and
   has 3.4 and 15.
 - **By settings,** cost and maps with a teleport in %, the lab's `drawn+all` / the engine, both runs of the 592 together:
@@ -74,7 +74,58 @@ levels; neither the engine nor the lab has it on these cases, the lab's 5.3 was 
   compared with a fresh model, overflow checks and debug assertions on. Raise the two loops of `placement/model/tests.rs`.
 - **Nothing hangs on what came before:** the probe's maps after other layouts, a level alone against the whole map, and the
   tries (`the_probe_draws_the_map_the_layout_gets`, `the_best_of_independent_tries_is_kept`), both profiles, every water.
-@@PRICES@@
+
+**With everything in** (T3a and T3c merged; a map with normal water draws whether it has a sea of 45 % or none), one run:
+`--variants port --tune kinds=0.6,fair=1`, beside it `--variants drawn+all --tune kinds=0.6,bare=1`. The cost with the sea
+does not compare: not with builds before T3c, whose target was another, nor with the lab, whose repair still brings every
+sea to 20 % (its maps meant to have one have 12 to 15 % on average, the engine's 42).
+
+| | maps | refused | cost | without the sea | one level, two levels, without it | maps with a teleport % | teleports | size | worst size | spread | levels | no zone | sea |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **592, the engine** | 592 | 0 | 3.14 | 3.0 | 2.37, 3.69 | 15 | 1.6 | 1.6 | 4.2 | 14.8 | 15.6 | 4.7 | 6.5 |
+| 592, the lab's `drawn+all` | 592 | 0 | 3.73 | 2.8 | 2.21, 3.44 | 12 | 1.2 | 1.5 | 4.2 | 14.8 | 13.7 | 4.7 | 22.8 |
+| **215, the engine** | 215 | 0 | 3.04 | 2.9 | 2.14, 3.70 | 13 | 1.2 | 1.5 | 4.1 | 15.0 | 17.0 | 4.2 | 6.3 |
+| 215, the lab's `drawn+all` | 215 | 0 | 3.50 | 2.7 | 2.02, 3.46 | 11 | 0.9 | 1.5 | 4.0 | 15.2 | 13.7 | 4.7 | 19.6 |
+
+- **The search does not win back what a sea costs on two levels** (T3c's open point). The two-level maps with normal water,
+  against the same cases with one sea of 20 %, map by map without the sea: the 51 with a sea +1.20 ± 0.23 (3.0 to 4.2;
+  `levels` 14.3 to 23.7, `no_zone` 9.4 to 13.7), the 42 dry ones −0.24 ± 0.18. All 93 together have `levels` 18.0 and `no_zone`
+  9.3; T3c had 18.2 and 9.5, and +1.47 ± 0.08 for the maps with a sea. On one level a sea costs nothing (0.00 ± 0.17 on 31 maps).
+- **The lab is 0.2 ahead without the sea:** where its seas are smaller (normal water, two levels: 3.0 for 3.5), and by the lead
+  above. The equal starts score 6.0 and 6.1.
+
+### The price
+
+- **Instructions a pair of `work`** (callgrind, 19 cases from S to XL, every water, one and two levels, `lab --players 2
+  --variants port --tries 1 --work 0.1 --svg DIR --case N`): the search 89 to 126 (T2e's table has 85 to 138 by size). By
+  part: the starts 74 to 111, the annealing 90 to 155, the drawn maps 75 to 139. The equal starts take
+  0 to 6 of the annealing's.
+- **The prices:** a zone 12 pairs, a cell cut 50, a ground two zones may share 18 (`model.rs`); a drawn level 2.3, 2.5 and 4.1
+  pairs a cell on level 0 without water, with it and with islands, 3.0, 3.3 and 6.4 on level 1 (`search.rs`).
+- **The dearest drawn map** (8XM8, L, one level, normal water, 8 players, `strict-fixed`): 228 a pair of its price at the
+  preset's 13.25 million pairs, 225 at 100 million, for the 110 a pair should cost. T2d's record has 159, of a price of 4 pairs a
+  cell where it is 2.5 now: 570 instructions a cell for 636. The search there takes 187 a pair for 108 and the whole run,
+  the repair in it, 2.12 times the original's for 1.76. `faithful`'s same map has 126 a pair, for the drawn maps too. Half
+  of the difference is `Regions::new`, which `strict-fixed` alone needs. The prices stay: the budget is the mean over
+  a size's maps.
+- **The budget** (`benches/rmg/budget.sh`, `sod:default` as it is, everything merged; millions of instructions a map):
+
+  | size, levels | maps | work, million pairs | original | ours | search | a try | rest | a pair | ratio | worst map | work at 1.9 |
+  |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+  | S, 1 | 12 | 1.7 | 264 | 456 | 191 | 35 | 230 | 112 | 1.72 | 2.09 | 2.12 |
+  | S, 2 | 12 | 3.0 | 408 | 656 | 307 | 56 | 293 | 102 | 1.61 | 2.39 | 4.16 |
+  | M, 1 | 9 | 6.25 | 1 309 | 2 010 | 687 | 213 | 1 110 | 110 | 1.54 | 3.05 | 10.59 |
+  | M, 2 | 9 | 7.95 | 1 569 | 2 499 | 790 | 318 | 1 391 | 99 | 1.59 | 2.38 | 12.80 |
+  | L, 1 | 9 | 13.25 | 2 971 | 4 559 | 1 538 | 630 | 2 392 | 116 | 1.53 | 2.58 | 22.61 |
+  | L, 2 | 9 | 35.0 | 4 578 | 8 794 | 3 444 | 1 351 | 3 999 | 98 | 1.92 | 3.59 | 34.03 |
+  | XL, 1 | 6 | 52.0 | 6 577 | 12 405 | 5 624 | 1 727 | 5 054 | 108 | 1.89 | 2.77 | 52.84 |
+  | XL, 2 | 12 | 59.5 | 8 530 | 15 179 | 5 698 | 2 588 | 6 893 | 96 | 1.78 | 3.28 | – |
+
+  All sizes stay within twice the original's; L with two levels is past the five per cent of room. The presets' work is as it
+  was. XL with two levels is two samples of six maps, 2.01 (seeds from 1) and 1.59 (from 4): six maps are too few there.
+- **The bench workloads:** `rmg/generate-xl` +0.02 % over its baseline, so the original's path is untouched; `rmg/objective-xl`
+  30 807 632 433 Ir, +16.12 %, all three parts together. `bench-check` fails on it until its baseline is set anew.
+
 ### Equal starts (RMG-AIM-013)
 
 - **The definition,** settled on the map after step 6 (`starts.rs`; the catalog has it in full). Over the start zones that
@@ -83,7 +134,7 @@ levels; neither the engine nor the lab has it on these cases, the lab's 5.3 was 
   divided by the demand because four templates give their players unlike base sizes (Dragons, Gauntlet, South of Hell,
   Meeting in Muzgob). A start of 8XM8 has no connection: it counts for the land alone.
 - **The original** has 18 to 44 % (`docs/rules/surveys/E30-baseline.md`, the column *starts*).
-- **The search asks for the ways alone.** The land is the repair's work. Two rows with the repair, 592 / 215 cases, the
+- **The search asks for the ways alone.** The land is the repair's work. With the repair on, 592 / 215 cases, the
   score and what it adds to the others' cost, mean and standard error of the maps' differences:
 
   | the search looks at | weight | land | ways | score | the others' cost |
@@ -109,6 +160,7 @@ levels; neither the engine nor the lab has it on these cases, the lab's 5.3 was 
 - **A zone without land has no middle,** so no way leads to it.
 - **The model has the starts too,** not only the drawn maps: see above.
 - **A round of the descent gives each layout as many draws as there are levels, or none:** with fewer nothing could move.
+- **`fair` of the lab's `port`** (`--tune fair=1`) is the starts' weight in the lab's unit, `--salt N` another seed of the case.
 
 ### What this supersedes in `E30-log-optimisers.md`
 
@@ -131,9 +183,12 @@ levels; neither the engine nor the lab has it on these cases, the lab's 5.3 was 
 
 ### Open
 
-- **One try can still end without a map:** 1 of 1 614 (case 349 of `--salt 1`) was refused at step 6, `an object: Outside`
+- **One try can still end without a map:** 1 of some 6 000 maps measured here (case 349 of `--salt 1`) was refused at step 6, `an object: Outside`
   (RMG-QUIRK-4's kind, the original's own refusal; it has one in 4 736). With one try the run then has none, and the caller
   takes another seed.
 - **The ways after the repair:** a repair that keeps the middles, or a descent that judges repaired maps (`E30-log-optimisers.md`,
   "Where the repair sits"), would keep more of what the search finds.
 - **`rmg/objective-xl`'s baseline** is set once, after T3a, T3b and T3c.
+- **The preset has room left** on S and M and on L with one level (the table's last column).
+- **`strict-fixed`'s dearest templates** pay twice the price for their drawn maps; a price by the profile, or `Regions` kept from
+  draw to draw, would mend it.
