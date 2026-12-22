@@ -4002,8 +4002,9 @@ DirectPlay); checked by the unit and play tests instead.
   as under the town's.
 - **In play** (`town_play::Hosted::input_of`): the left button over the bar is given at its press
   (`Screen::hall_bar_at`), as the town screen's bar, every other press over the hall at its release.
-- **Checked:** `hall-bar` drawn exact and, with `--engine`, exact with play's facts; the hall's
-  other sequences the same. `town-build.window.txt` presses the bar twice (an OK box, a held one).
+- **Checked:** `hall-bar` drawn exact (21 screens) and, with `--engine`, exact with play's facts;
+  the hall's other sequences the same. `town-build.window.txt` presses the bar twice (an OK box, a
+  held one): 42 of 42 frames read back exact.
   Tests: the model's `a_press_on_the_hall_s_kingdom_bar_shows_its_help_box`, play's
   `a_press_on_the_halls_resource_bar_shows_its_box`.
 - **Sounds:** the box's OK's press (`button.wav`, the ledger's `button_press` row, `h3_ui::press`);

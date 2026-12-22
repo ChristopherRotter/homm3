@@ -1708,4 +1708,11 @@ On `map-client/e24-m7-leftovers`, one worker of a parallel run (design §7.82 to
   `visit::VisitedTown`, `levels::here`; T6E-1 to T6E-11.
 - **Questions and stubs:** MCL-Q325 (an ally's hero's boxes in a hot seat), MCL-Q326 with
   `MCL-STUB-215` (the guild on another player's turn); `MCL-STUB-206`, `-207` lifted.
-- **Checked:** CHECKEDLOG
+- **Checked:** every drawn town sequence exact, the older ones' digests unchanged, `hall-bar` new
+  (21 screens); with play's facts `hall-bar`, `hall-build-stables`, `hall-build-scholars`,
+  `dungeon-levels` and seven more newly exact, `shipyard-poor` and `tavern-hire` (unexpected on
+  `master` too) explained and fixed; `town-build`, `town-tavern` and `town-shipyard` read back 42
+  of 42 frames exact, `town-university` 102 of 102.
+- **Gates:** clippy `-D warnings`, fmt and the tests of `h3-map-view` and `h3-map-client` (the
+  installation-gated ones too), the harness's Python tests, `exe.py sounds --check` (156 sites),
+  `exe.py check`. Coverage, `check.sh` and the scoped verify are the integrator's.
