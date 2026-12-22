@@ -193,7 +193,12 @@ fn a_click_on_the_hall_s_building_opens_the_hall_and_its_keys_close_it() {
     assert_eq!(refused.what, "the hall without its facts");
     s.give_hall(facts(0, &[5], true));
     play(&mut s, 301, Input::Click(FIRST)).unwrap();
-    assert_eq!(at(&s, 301), ["hovered 12", "hovered -1", "top hall"]);
+    // The building named at 300; within it nothing again (E24 M7 T6e4: the last move's item).
+    assert_eq!(
+        at(&s, 300),
+        ["hovered 12", "hovered -1", "due 450", "counters 3"]
+    );
+    assert_eq!(at(&s, 301), ["top hall"]);
     assert!(s.hall_open().is_some_and(|(_, build)| build.is_none()));
     assert_eq!(
         (s.display(), s.view().len()),

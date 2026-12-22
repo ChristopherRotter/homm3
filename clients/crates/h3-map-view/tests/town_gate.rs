@@ -151,7 +151,10 @@ fn the_list_holds_the_viewers_own_free_gated_towns_and_its_texts() {
     };
     let gate = list(&texts, names(&own, &places).into_iter());
     assert_eq!(gate.caller, Caller::CastleGate);
-    assert_eq!((gate.title.as_str(), gate.subtitle.as_str()), ("Gate", "Select"));
+    assert_eq!(
+        (gate.title.as_str(), gate.subtitle.as_str()),
+        ("Gate", "Select")
+    );
     assert!(gate.towns.iter().all(|t| t.takes && t.name == "Briarwood"));
     assert_eq!(KEYS[0], "map.town.gate.no-visitor");
 }

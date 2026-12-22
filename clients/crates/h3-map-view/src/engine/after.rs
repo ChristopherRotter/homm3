@@ -130,9 +130,7 @@ pub fn town_after(
 /// The heroes of `before` that `after` holds on another tile (E24 M7 T6e4: a Castle Gate's jump),
 /// by their types with that tile, but those the screen `placed` on the map again (gone and come,
 /// [`town_after`]).
-fn moved(
-    (before, after, placed): (&GameObservation, &GameObservation, &[u16]),
-) -> Vec<(u8, Pos)> {
+fn moved((before, after, placed): (&GameObservation, &GameObservation, &[u16])) -> Vec<(u8, Pos)> {
     (before.adventure.heroes.iter())
         .filter(|h| !placed.contains(&h.id))
         .filter_map(|h| {

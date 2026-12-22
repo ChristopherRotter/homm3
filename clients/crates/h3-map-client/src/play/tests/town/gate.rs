@@ -49,10 +49,15 @@ fn the_gate_sends_the_visitor_and_the_screen_follows() {
         let mut pixels =
             h3_render::screen::Screen::new(800, 600, h3_map_view::compose::FORMAT).unwrap();
         let (chain, kit, halls) = drawn.opened(viewed, &[]);
-        let place = |name: &str| (chain.item.list.iter()).position(|l| l.name == name).unwrap();
+        let place = |name: &str| {
+            (chain.item.list.iter())
+                .position(|l| l.name == name)
+                .unwrap()
+        };
         let (briarwood, elmgrave) = (place("Briarwood"), place("Elmgrave"));
         let entrance = |p: usize| chain.item.list[p].entrance;
-        let given = (&mut *viewed, drawn.fixed(&halls));
+        let s: &mut dyn Session = &mut *viewed;
+        let given = (s, drawn.fixed(&halls));
         let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
         town.tick(400);
         town.report();
@@ -75,14 +80,25 @@ fn the_gate_sends_the_visitor_and_the_screen_follows() {
         click(&mut town, 610, ROWS[0]);
         click(&mut town, 620, OK);
         let lines = town.report();
-        assert!(told(&lines, "CastleGate {") && told(&lines, "taken"), "{lines:?}");
+        assert!(
+            told(&lines, "CastleGate {") && told(&lines, "taken"),
+            "{lines:?}"
+        );
         assert!(told(&lines, "the arrival's boxes: [Primary"), "{lines:?}");
         assert!(town.screen().switching());
-        assert_eq!(town.visitor(), entrance(0), "the old town's facts until the load");
+        assert_eq!(
+            town.visitor(),
+            entrance(0),
+            "the old town's facts until the load"
+        );
         let now = switched(&mut town, 620);
         town.draw(&mut pixels).unwrap();
         assert_eq!(town.screen().shown_place(), Some(briarwood));
-        assert_eq!(town.screen().list().1, Some(0), "the frame on the town left");
+        assert_eq!(
+            town.screen().list().1,
+            Some(0),
+            "the frame on the town left"
+        );
         assert_eq!(town.visitor(), entrance(briarwood));
         assert!(town.screen().popup.is_some(), "the Order of Fire's box");
         key(&mut town, now + 10, Key::Return);
@@ -96,7 +112,10 @@ fn the_gate_sends_the_visitor_and_the_screen_follows() {
         assert_eq!(town.screen().shown_place(), Some(elmgrave));
         assert!(town.screen().popup.is_none());
         click(&mut town, now + 10, SLOT);
-        assert!(!town.screen().switching(), "the slot of the town first left");
+        assert!(
+            !town.screen().switching(),
+            "the slot of the town first left"
+        );
         key(&mut town, now + 20, Key::Down);
         let now = switched(&mut town, now + 20);
         assert_eq!(town.screen().shown_place(), Some(1));
@@ -123,7 +142,8 @@ fn on_another_players_turn_the_gates_ok_sends_nothing() {
             waiting: true,
             ..drawn.fixed(&halls)
         };
-        let given = (&mut *viewed, fixed);
+        let s: &mut dyn Session = &mut *viewed;
+        let given = (s, fixed);
         let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
         town.input(&point(GATE), 390);
         for (now, at) in [(400, GATE), (410, ROWS[0]), (420, OK)] {
@@ -170,7 +190,10 @@ fn a_refused_jump_closes_the_list_and_a_late_answer_waits_for_the_arrival() {
             click(&mut town, now, at);
         }
         let lines = town.report();
-        assert!(told(&lines, "CastleGate {") && told(&lines, "refused"), "{lines:?}");
+        assert!(
+            told(&lines, "CastleGate {") && told(&lines, "refused"),
+            "{lines:?}"
+        );
         assert_eq!(town.screen().window(), None);
         assert!(!town.screen().switching());
         assert_eq!(town.screen().shown_place(), Some(0));
@@ -200,7 +223,8 @@ fn the_gate_without_a_visitor_shows_its_box_in_play() {
     with_town(INFERNO_GATES, "gate-none", |drawn, viewed| {
         open_first(drawn, viewed);
         let (chain, kit, halls) = drawn.opened(viewed, &[]);
-        let given = (&mut *viewed, drawn.fixed(&halls));
+        let s: &mut dyn Session = &mut *viewed;
+        let given = (s, drawn.fixed(&halls));
         let mut town = Hosted::open(&chain, kit, given, AT, (true, Bugs::Original), &[]).unwrap();
         town.tick(400);
         // Briarwood, by the list's Down: no visitor there.

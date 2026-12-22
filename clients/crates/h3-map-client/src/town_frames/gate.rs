@@ -48,13 +48,8 @@ impl Engine {
         let mut told = Vec::new();
         let begun = &mut self.begun;
         let player = Actor::Player(RED);
-        if let Err(why) = h3_game::apply(
-            &mut begun.state,
-            &begun.rules,
-            player,
-            command,
-            &mut told,
-        ) {
+        if let Err(why) = h3_game::apply(&mut begun.state, &begun.rules, player, command, &mut told)
+        {
             return Ok(Err(format!("{why:?}")));
         }
         let facts = self.facts(given, battle)?;

@@ -72,8 +72,8 @@ pub fn sends(observation: &GameObservation, listed: &Listed, rules: &GameRuleset
     let owner = played::heroes(observation, listed)[1]
         .and_then(|id| observation.adventure.heroes.iter().find(|h| h.id == id))
         .map(|h| h.owner);
-    let own_town = (observation.towns.iter())
-        .any(|t| t.town == listed.town && t.owner == Some(viewer));
+    let own_town =
+        (observation.towns.iter()).any(|t| t.town == listed.town && t.owner == Some(viewer));
     let any = own_town && rules.core().quirks().is_enabled(CASTLE_GATE_ANY_VISITOR);
     owner.is_some_and(|owner| owner == viewer || any)
 }
