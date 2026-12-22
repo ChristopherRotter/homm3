@@ -98,7 +98,11 @@ pub fn run(
     };
     let whole = match generate(core, part, &settings, case.seed, &mut watch) {
         Err(GenerateError::Stopped { .. }) => None,
-        end => Some(Whole::of(&end.map_err(|e| e.to_string())?)),
+        end => Some(Whole::of(
+            &end.map_err(|e| e.to_string())?,
+            case,
+            plan.judge,
+        )),
     };
     let kept = watch.kept.expect("a try is kept before the stop");
     let [share, rim] = watch.seas[usize::from(kept.number)];

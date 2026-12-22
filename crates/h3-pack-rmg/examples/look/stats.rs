@@ -4,8 +4,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::borders;
 use crate::canvas::{Canvas, Cover, Kind, NO_ZONE, ROCK, WATER};
+use crate::course;
 use crate::shape::{Grid, components, distances, largest_squares, thinned};
 
 /// What a statistic is of: the score is read by family.
@@ -130,7 +130,7 @@ pub fn features(map: &Canvas, z: i32) -> Features {
     // The borders.
     let zone = &map.zone[level.clone()];
     let zoned = zone.iter().any(|&z| z != NO_ZONE);
-    let outlines = borders::outlines(map.side, zone, land);
+    let outlines = course::outlines(map.side, zone, land);
     for (kind, lines) in &outlines {
         let family = if *kind == "coast" {
             Family::Coast
@@ -141,7 +141,7 @@ pub fn features(map: &Canvas, z: i32) -> Features {
         if family == Family::Coast && 100 * sea <= cells {
             continue;
         }
-        for (name, value) in borders::course(kind, lines) {
+        for (name, value) in course::course(kind, lines) {
             out.put(family, &name, Some(value));
         }
     }

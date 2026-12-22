@@ -42,10 +42,11 @@ use h3_map::Limits;
 use h3_pack_rmg::{ORIGINAL_PACKS, compile_with_core};
 use h3_rmg::{NoTrace, RmgRuleset, StepState, Trace, generate};
 
-mod borders;
 mod canvas;
 #[path = "../cases/mod.rs"]
 mod cases;
+#[path = "borders.rs"]
+mod course; // The lab's name for it: `stats.rs` is read there too, beside borders of the lab's own.
 mod critic;
 mod damage;
 mod hybrid;
@@ -316,7 +317,7 @@ impl Trace for AtStep6 {
 
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
         if step == 6 {
-            self.0 = borders::of_cells(state.cells, 0);
+            self.0 = course::of_cells(state.cells, 0);
         }
     }
 }
@@ -333,7 +334,7 @@ fn borders_early(rules: &Rules, args: &Args) {
             case.seed,
             &mut early,
         );
-        Some((early.0, borders::of_cells(&map.ok()?.cells, 0)))
+        Some((early.0, course::of_cells(&map.ok()?.cells, 0)))
     });
     let mut of: BTreeMap<&String, Vec<(f64, f64)>> = BTreeMap::new();
     for (early, late) in pairs.iter().flatten() {
