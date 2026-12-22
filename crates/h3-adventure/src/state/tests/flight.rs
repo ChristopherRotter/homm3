@@ -759,9 +759,9 @@ fn a_flight_stopped_over_water_goes_on_to_the_next_stop_and_one_before_a_visit_v
     // A walk's stop (ADV-MOV-013): over the obstacles and the water on to (4, 0); beside the pile
     // the walk's last step is the one onto (1, 0), whose visit ends it.
     let rules = hero_rules(true);
-    let mut state = flight_world(&rules, &["gBB~gggg"], p(0, 0), vec![]);
-    let (outcome, events) = fly_to(&mut state, &rules, &flyer(), (&row(6), 0)).unwrap();
-    assert_eq!((outcome, stepped(&events)), (stopped(2), 4));
+    let mut state = flight_world(&rules, &["gBB~ggg"], p(0, 0), vec![]);
+    let (outcome, events) = fly_to(&mut state, &rules, &flyer(), (&row(5), 0)).unwrap();
+    assert_eq!((outcome, stepped(&events)), (stopped(1), 4));
     assert_eq!(at(&state), (p(4, 0), 900));
     let mut state = flight_world(&rules, &["ggPg"], p(0, 0), vec![]);
     let (outcome, _) = fly_to(&mut state, &rules, &flyer(), (&row(2), 0)).unwrap();

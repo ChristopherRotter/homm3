@@ -145,12 +145,13 @@ fn both_flyers_stop_beside_the_gnolls_on_their_way_and_fly_on() {
         guard.is_some()
     };
     let stands = |state: &GameState, hero| state.adventure().hero(hero).map(|h| h.pos);
-    // Red's turn, the replay's: along the row past the 200 Gnolls, stopped beside them, then on.
+    // Red's turn, the replay's: along the row past the 200 Gnolls as far as it sees, stopped
+    // beside them, then on.
     let row: Vec<Pos> = (4..=10).map(|x| at((x, 4))).collect();
     let hero = HeroId::new(0);
     let flight = AdventureCommand::FlyTo {
         hero,
-        path: row.clone(),
+        path: row[..5].to_vec(),
         stop: 2,
     };
     let on = AdventureCommand::MoveHero {
