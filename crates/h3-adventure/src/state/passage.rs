@@ -15,7 +15,8 @@
 //! `reach.rs`, once a tile): a change of one of them here is made there too, and the query's
 //! tests compare the two. Since E12 T38 a side may move as if every tile were
 //! explored ([`Side::revealed`]): the original's computer into the fog (ADV-MOV-015). Since E12 T47
-//! a computer's flight passes over the water an object is entered from, which this table closes
+//! a computer's flight passes over the water an object is entered from and a monster's, which this
+//! table closes
 //! ([`AdventureState::over_entrance`], asked after it by the plan of a move alone).
 
 use h3_content::{FLIGHT_READS_HIDDEN, Ruleset};
@@ -462,13 +463,14 @@ impl AdventureState {
         })
     }
 
-    /// What a step onto `pos` allows a flight of the original's computer that [`Self::passage`]
-    /// `refused` (ADV-MOV-009, `ADV-QUIRK-92`; E12 T47, asked only where
-    /// [`Self::computer_flies_over_entrances`] lets the player): over water an object is entered
-    /// from, which its search goes past ([`goes_past`]: a Derelict Ship's, a
-    /// Cartographer's), a pass, never a stop, the tile priced as it stands; D-46 closes it to every
-    /// other flight. Any other refusal stays, for water an object is visited from beside it too (a
-    /// pickup's, a monster's), as does every one of a hero that does not fly.
+    /// What a step onto `pos`, from a node of kind `node`, allows a flight of the original's
+    /// computer that [`Self::passage`] `refused` (ADV-MOV-009, `ADV-QUIRK-92`; E12 T47, asked only
+    /// where [`Self::computer_flies_over_entrances`] lets the player): over water an object is
+    /// visited from that its search goes past ([`goes_past`]: an entered one's, a Derelict Ship's or
+    /// a Cartographer's; from a stop node a monster's, E12 decision 95), a pass, never a stop, the
+    /// tile priced as it stands; D-46 closes it to every other flight. Any other refusal stays (a
+    /// pickup's water, a Whirlpool's, a monster's amid open water), as does every one of a hero
+    /// that does not fly.
     // rule: ADV-MOV-009
     #[cold]
     #[inline(never)]
@@ -476,7 +478,7 @@ impl AdventureState {
         &self,
         part: &'p AdventureRuleset,
         (player, mode): (PlayerId, Mode),
-        (pos, step): (Pos, usize),
+        (node, pos, step): (Node, Pos, usize),
         refused: AdventureCommandError,
     ) -> Result<Entry<'p>, AdventureCommandError> {
         let blocked = AdventureCommandError::Blocked {
@@ -491,7 +493,7 @@ impl AdventureState {
         let entered = (water && tile.visitable)
             .then(|| self.visit_at(part, player, pos))
             .flatten()
-            .is_some_and(|visit| goes_past(self, part, &visit));
+            .is_some_and(|visit| goes_past(self, part, &visit, node == Node::Stop));
         entered
             .then_some(Entry {
                 tile,

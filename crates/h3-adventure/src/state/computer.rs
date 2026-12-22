@@ -99,10 +99,11 @@ impl AdventureState {
         self.computer_alone(core, player, ORIGINAL_COMPUTER_SLIPS)
     }
 
-    /// Whether `player`'s flights pass over the water tile an object is entered from (ADV-MOV-009,
-    /// E12 T47; E12 decision 94, `ADV-QUIRK-92`): its seat no human's now and AI-QUIRK-1's flag on.
-    /// The original closes such a tile to a flight in a human's mouse path alone (D-46): its
-    /// computer's search goes past any object entered from its own tile (0x56AF27) and the step
+    /// Whether `player`'s flights pass over the water tile an object is entered from and, from a tile
+    /// the hero may stand on, a monster's (ADV-MOV-009, E12 T47; E12 decisions 94, 95,
+    /// `ADV-QUIRK-92`): its seat no human's now and AI-QUIRK-1's flag on. The original closes such a
+    /// tile to a flight in a human's mouse path alone (D-46): its computer's search goes past any
+    /// object entered from its own tile (0x56AF27) and past a monster (0x56ACF2), and the step
     /// lets a flying hero through without asking whose it is (`hero_step_allowed` 0x481C44). As
     /// the moves into the fog, only a move that is asked for: no query and no listing offers one.
     /// A player not in the game never.

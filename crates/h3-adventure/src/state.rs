@@ -2224,7 +2224,7 @@ impl AdventureState {
     /// and the listings offer none, and a move they offer stays the one they offer.
     ///
     /// So is, with AI-QUIRK-1's flag on, such a player's flight over the water a Derelict Ship or a
-    /// Cartographer is entered from (ADV-MOV-009, `ADV-QUIRK-92`; E12 T47,
+    /// Cartographer is entered from or, off the shore, a monster stands on (ADV-MOV-009, `ADV-QUIRK-92`; E12 T47,
     /// [`Self::over_entrance`]): over it, never to it.
     ///
     /// Events (E08 T62b2; ADV-MOV-011, ADV-OBJ-007): the path is checked and priced as if no event
@@ -2292,7 +2292,8 @@ impl AdventureState {
     ///   with the flag on ([`Self::computer_moves_into_the_fog`]) the move checked again as if
     ///   every tile were explored ([`Side::revealed`]: each hidden tile's own price, visit, guard
     ///   and event), as the original's step tests no explored bit;
-    /// - over the water an object is entered from (ADV-MOV-009, E12 T47; `ADV-QUIRK-92`): with
+    /// - over the water an object is entered from, or from a tile the hero may stand on a
+    ///   monster's (ADV-MOV-009, E12 T47; `ADV-QUIRK-92`): with
     ///   AI-QUIRK-1's ([`Self::computer_flies_over_entrances`]) a flight passes it
     ///   ([`Self::over_entrance`]), hidden or not with `ADV-QUIRK-15` on (off, the compromise cuts
     ///   the flight at a hidden one, as a human's).
@@ -2328,7 +2329,7 @@ impl AdventureState {
     }
 
     /// [`Self::plan_move`] on what `side` has explored, a flight's hidden tiles by `fog`, and with
-    /// `over` past the water an object is entered from ([`Self::over_entrance`]).
+    /// `over` past the water an object is entered from and a monster's ([`Self::over_entrance`]).
     fn plan_by<'p>(
         &self,
         (core, part, heroes): (&Ruleset, &'p AdventureRuleset, &[Arc<HeroDetails>]),
@@ -2384,7 +2385,7 @@ impl AdventureState {
                 let entry =
                     match self.passage(part, (side, id, mode), (at, node), next, direction, step) {
                         Err(refused) if over => {
-                            self.over_entrance(part, (player, mode), (next, step), refused)?
+                            self.over_entrance(part, (player, mode), (node, next, step), refused)?
                         }
                         entry => entry?,
                     };

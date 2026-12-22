@@ -410,7 +410,7 @@ impl MovePoints {
 
     /// Whether the rules every player moves by refuse it, and only what they give the original's
     /// computer takes it (E12 T38, T47): into the fog (ADV-MOV-015) or over the water an object is
-    /// entered from (ADV-MOV-009).
+    /// entered from or a monster stands on (ADV-MOV-009).
     pub const fn is_a_computer_s_alone(&self) -> bool {
         self.computers
     }

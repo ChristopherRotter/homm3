@@ -2244,6 +2244,51 @@ fn the_fair_variant_s_flight_past_a_monster_names_no_hidden_tile() {
     }
 }
 
+/// Red's day by the policy ([`crate::computer::choose`]), each command taken, until its hero is
+/// across the strait, on column 9 or past it, or the turn's end: its commands.
+fn to_the_far_shore(
+    (state, rules): (&mut GameState, &GameRuleset),
+    (memory, rng): (&mut Memory, &mut Rng),
+) -> Vec<GameCommand> {
+    let mut told = Vec::new();
+    while told.last() != Some(&GameCommand::EndTurn) && stands(state).0.x < 9 {
+        let command = crate::computer::choose(state, rules, RED, memory, rng).unwrap();
+        ordered(state, rules, Actor::Player(RED), command.clone()).unwrap();
+        told.push(command);
+    }
+    told
+}
+
+// covers: CPU-WLK-003, ADV-MOV-009
+#[test]
+fn a_flight_over_a_monster_on_the_water_beside_the_shore_crosses_as_the_original_s() {
+    // E12 decision 95 (the search's 0x56ACF2, the step's 0x481C44; the independent review's case):
+    // the monster on the strait's first water tile, on the straight way. With AI-QUIRK-1's flag on
+    // a computer's seat the hero is across on the first day; else it stands on the shore, no
+    // command refused, each day its search gives the same path.
+    for (slips, human) in [(true, false), (true, true), (false, false), (false, true)] {
+        let rules = flight_rules(slips);
+        let mut state = ringed(&rules, vec![monster(&rules, p(6, 5))], human, |s| {
+            ground(s, &["......~~~..."; 12]);
+            (s.heroes[0].pos, s.heroes[1].pos) = (p(4, 5), p(10, 5));
+        });
+        let (mut memory, mut rng) = (Memory::new(), stream());
+        let mut day =
+            |state: &mut GameState| to_the_far_shore((state, &rules), (&mut memory, &mut rng));
+        let ashore = fixture::walk(&[p(5, 5)]);
+        let row: Vec<Pos> = (6..=9).map(|x| p(x, 5)).collect();
+        if slips && !human {
+            assert_eq!(day(&mut state), [ashore, fixture::walk(&row)]);
+            assert_eq!(stands(&state), (p(9, 5), false));
+            continue;
+        }
+        assert_eq!(day(&mut state), [ashore, GameCommand::EndTurn]);
+        let blue = Actor::Player(PlayerId::new(1));
+        ordered(&mut state, &rules, blue, GameCommand::EndTurn).unwrap();
+        assert_eq!(day(&mut state), [GameCommand::EndTurn]);
+    }
+}
+
 // covers: CPU-WLK-003, ADV-MOV-009
 #[test]
 fn a_flight_over_a_derelict_ship_s_water_crosses_as_the_original_s_or_ends_the_walk() {
@@ -2264,16 +2309,8 @@ fn a_flight_over_a_derelict_ship_s_water_crosses_as_the_original_s_or_ends_the_w
             (s.heroes[0].pos, s.heroes[1].pos) = (p(4, 5), p(10, 1));
         });
         let (mut memory, mut rng) = (Memory::new(), stream());
-        let mut day = |state: &mut GameState| {
-            let mut told = Vec::new();
-            while told.last() != Some(&GameCommand::EndTurn) && stands(state).0.x < 9 {
-                let kept = (&mut memory, &mut rng);
-                let command = crate::computer::choose(state, &rules, RED, kept.0, kept.1).unwrap();
-                ordered(state, &rules, Actor::Player(RED), command.clone()).unwrap();
-                told.push(command);
-            }
-            told
-        };
+        let mut day =
+            |state: &mut GameState| to_the_far_shore((state, &rules), (&mut memory, &mut rng));
         let first = day(&mut state);
         let explored = |&pos: &Pos| state.adventure().is_explored(RED, pos);
         assert!(way.iter().all(explored));

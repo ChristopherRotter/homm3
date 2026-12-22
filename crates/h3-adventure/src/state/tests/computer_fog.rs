@@ -412,10 +412,47 @@ fn a_computer_s_flight_passes_over_the_water_an_object_is_entered_from() {
         } else {
             assert_eq!(moved(&mut state, &rules, &flyer, &over), Err(closed));
         }
-        // Water an object is visited from beside it stays closed to every flight: a pickup's, which
-        // the search never goes past, and a monster's, which it does from the shore (ADV-Q81).
+        // Water an object is visited from beside it stays closed to every flight: a pickup's, and
+        // amid open water a monster's, which the search reaches from no tile but a place.
         for ty in [WOOD_PILE, MONSTER] {
             assert_eq!(moved(&mut on(ty), &rules, &flyer, &over), Err(closed));
+        }
+    }
+}
+
+// covers: ADV-MOV-009, ADV-MOV-016, ADV-MON-006, CPU-PTH-005
+#[test]
+fn a_computer_s_flight_off_the_shore_passes_over_a_monster_on_the_water() {
+    // E12 decision 95 (the search's 0x56ACF2, from a tile the hero may stand on), four ways: the
+    // monster on (1, 0) beside the shore, passed at plain water's price, met by nobody; never a
+    // stop. The flight's end is guarded as over plain water: by a monster on land beside it, not
+    // by the one on the water.
+    let flyer = store(Some(FLYING));
+    let closed = AdventureCommandError::Blocked {
+        step: 0,
+        error: StandError::Blocked,
+    };
+    for (slips, human) in [(true, false), (true, true), (false, false), (false, true)] {
+        let rules = flagged(if slips { &[SLIPS] } else { &[] });
+        for (row_of, path, fought) in [
+            ("g~~~gggggggggggg", row(5), false),
+            ("g~gggggggggggggg", row(2), false),
+            ("g~gMgggggggggggg", row(2), true),
+        ] {
+            let mut state = ship(&rules, &[row_of], (MONSTER, p(1, 0)), human);
+            assert_eq!(moved(&mut state, &rules, &flyer, &row(1)), Err(closed));
+            let over = moved(&mut state, &rules, &flyer, &path);
+            if !slips || human {
+                assert_eq!(over, Err(closed));
+                continue;
+            }
+            let hero = hero_at(1, 0, p(0, 0), &[PEASANT]);
+            let mut setup = world(&[row_of], 1, vec![hero]);
+            setup.seats[0].human = human;
+            let mut plain = crate::testing::started(&rules, &setup).unwrap();
+            assert_eq!(over, moved(&mut plain, &rules, &flyer, &path), "{row_of}");
+            assert_eq!(over != Ok(AdventureOutcome::default()), fought);
+            assert_eq!(state.hero(HERO), plain.hero(HERO));
         }
     }
 }
