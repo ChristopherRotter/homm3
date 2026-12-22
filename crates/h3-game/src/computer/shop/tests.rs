@@ -156,6 +156,26 @@ fn a_dwelling_and_a_camp_are_bought_from_as_the_plans_run() {
     assert_eq!(army_of(&pair), army(&[(IMP, 24), (GOG, 104)]));
 }
 
+// covers: CPU-TRN-007
+#[test]
+fn a_dwellings_dialog_says_what_is_left_and_a_camps_does_not() {
+    // E31 T7c: a camp's emptied stock shows in the player's world, a dwelling's does not.
+    let rules = rules();
+    let seven = leading(&[(IMP, 1); 7]);
+    let mut camp = visited(&rules, "t:camp", seven);
+    let mut pair = visited(&rules, "t:pair_dwelling", |_| {});
+    let shown = |state: &mut GameState| {
+        play(state, &rules, consent(true));
+        left(state, &rules, state.hire_dialog(RED).unwrap())
+    };
+    assert_eq!(shown(&mut camp), None);
+    // The free gogs have joined, the 4 imps are for sale.
+    let (at, counts) = shown(&mut pair).unwrap();
+    assert_eq!(at, AT);
+    assert_eq!(counts.iter().sum::<u32>(), 4);
+    assert_eq!(counts.len(), 2);
+}
+
 // covers: CPU-ANS-007
 #[test]
 fn a_factory_sells_its_machines_of_value_above_zero() {

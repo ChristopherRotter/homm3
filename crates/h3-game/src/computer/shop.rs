@@ -171,17 +171,12 @@ pub(super) fn left(
     rules: &GameRuleset,
     dialog: &HireDialog,
 ) -> Option<(Pos, Vec<u32>)> {
-    let (hero, ty) = object_hire(dialog)?;
-    let stock = state
-        .hire_stock(rules, dialog)
-        .filter(|_| shop(rules, ty) == Some(Shop::Dwelling))?;
-    let hero = state.adventure().hero(hero)?;
-    let counts = stock.iter().map(
-        |&(creature, count)| {
-            if free(rules, creature) { 0 } else { count }
-        },
-    );
-    Some((hero.pos, counts.collect()))
+    let hero = object_hire(dialog)
+        .filter(|&(_, ty)| shop(rules, ty) == Some(Shop::Dwelling))
+        .and_then(|(hero, _)| state.adventure().hero(hero));
+    let left = |(creature, count)| if free(rules, creature) { 0 } else { count };
+    hero.zip(state.hire_stock(rules, dialog))
+        .map(|(hero, stock)| (hero.pos, stock.into_iter().map(left).collect()))
 }
 
 /// The next purchase in a map object's hire `dialog` (CPU-ANS-006, -007): a dwelling's or a
