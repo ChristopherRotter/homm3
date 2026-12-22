@@ -18,8 +18,8 @@ use h3_contracts::{ArmyStack, HeroId, TownId};
 /// An army a management command names (ADR-0016 point 3): a hero's on the map, or the group of
 /// its owner's open army dialog (GAM-DEC-004), an army of the ruleset's slots without a hero,
 /// which the game holds and passes in; since E09 T8b2b a town's garrison, which the game's
-/// events name (the town epic's design note §10); since E08 T114a2 a map garrison by its object
-/// index (ADV-GAR-003; increment 12's design note §13).
+/// events name (the town epic's design note §10); since E08 T114a2 the map garrison of the
+/// player's open exchange (ADV-GAR-003; increment 12's design note §13).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ArmyRef {
     /// A hero's army.
@@ -31,29 +31,34 @@ pub enum ArmyRef {
     /// command manages it before the town screen (E09 increment 3): one that names it is refused
     /// ([`ArmyCommandError::Garrison`]).
     Garrison(TownId),
-    /// A map garrison's army, by the garrison's object index (ADV-GAR-003, E08 T114a2; increment
-    /// 12's design note §13, agreed with the town lane, E09 decision 67): a stationary army with
-    /// no protected stack, managed while its exchange is open (GAM-DEC-009, the game's check), by
-    /// the one owner rule ([`ArmyCommandError::NotOwn`], [`ArmyCommandError::OnlyEmpty`]). The
-    /// index is a `u32`, so the reference, a slot and a command stay small: every listing copies
-    /// them (`bench-check`, manage-army-12: +1.6 % with a `usize`).
-    MapGarrison(u32),
+    /// The army of the map garrison of the player's open exchange (ADV-GAR-003, E08 T114a2;
+    /// increment 12's design note §13, agreed with the town lane, E09 decision 67): a stationary
+    /// army with no protected stack, managed while its exchange is open (GAM-DEC-009, the game's
+    /// check), by the one owner rule ([`ArmyCommandError::NotOwn`],
+    /// [`ArmyCommandError::OnlyEmpty`]). A player has one exchange open at a time, so the
+    /// reference needs no name (E12 T44, decision 88): the game holds the garrison's object index
+    /// in its decision and hands it in beside the command ([`Beside::Garrison`]).
+    MapGarrison,
 }
 
 /// What the acting player's open decision puts beside its own armies for its army commands
 /// (ADR-0017 point 6; E12 T41): the game holds the decision and names it with each command,
 /// `G` the open army dialog's group, to change or to read. A player has one decision open at a
-/// time, so it is one of these.
+/// time, so it is one of these. An army a command names that is not given is refused
+/// ([`ArmyCommandError::NoGroup`], [`ArmyCommandError::NoGarrison`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Beside<G> {
     /// Nothing: no decision, or one whose armies are the player's or another's by their own bars
-    /// (a meeting, an exchange).
+    /// (a meeting).
     Nothing,
-    /// The open army dialog's group (GAM-DEC-004).
+    /// The open army dialog's group (GAM-DEC-004, [`ArmyRef::Group`]).
     Group(G),
     /// The ally's hero of the original computer's open meeting, whose army counts as the player's
     /// own (GAM-TEM-003, `ADV-QUIRK-90`; E12 T41).
     Ally(HeroId),
+    /// The open exchange's map garrison (GAM-DEC-009, [`ArmyRef::MapGarrison`]; E12 T44), by its
+    /// object index, which the game's decision keeps and nothing else names.
+    Garrison(usize),
 }
 
 impl<G> Beside<G> {
@@ -61,7 +66,7 @@ impl<G> Beside<G> {
     pub fn group(self) -> Option<G> {
         match self {
             Self::Group(group) => Some(group),
-            Self::Nothing | Self::Ally(_) => None,
+            Self::Nothing | Self::Ally(_) | Self::Garrison(_) => None,
         }
     }
 
@@ -69,7 +74,7 @@ impl<G> Beside<G> {
     pub const fn ally(&self) -> Option<HeroId> {
         match self {
             Self::Ally(hero) => Some(*hero),
-            Self::Nothing | Self::Group(_) => None,
+            Self::Nothing | Self::Group(_) | Self::Garrison(_) => None,
         }
     }
 }
@@ -81,6 +86,7 @@ impl Beside<&mut Vec<ArmyStack>> {
             Self::Nothing => Beside::Nothing,
             Self::Group(group) => Beside::Group(&group[..]),
             Self::Ally(hero) => Beside::Ally(*hero),
+            Self::Garrison(index) => Beside::Garrison(*index),
         }
     }
 }
@@ -174,8 +180,8 @@ pub enum ArmyCommandError {
     /// The command names a town's garrison, which no army command manages before the town screen
     /// (E09 T8b2b; E09 increment 3).
     Garrison(TownId),
-    /// The command names a map garrison by an object index that holds none (E08 T114a2; no
-    /// payload, so the error stays as small as before: the command names the index).
+    /// The command names the open exchange's map garrison, and none was given, or an object that
+    /// is none (E08 T114a2; the command without an index since E12 T44).
     NoGarrison,
     /// The command takes a stack from an army whose bar owner is not the player (ADV-GAR-003, the
     /// one owner rule; E08 T114a2): another player's or nobody's, as a non-removable map
@@ -200,7 +206,7 @@ impl fmt::Display for ArmyCommandError {
             Self::OtherCreature => f.write_str("the split's target holds another creature"),
             Self::SplitCount(count) => write!(f, "a split cannot leave {count} in its target"),
             Self::Garrison(town) => write!(f, "town {}'s garrison is not managed", town.raw()),
-            Self::NoGarrison => f.write_str("the object index holds no map garrison"),
+            Self::NoGarrison => f.write_str("no map garrison's exchange is open"),
             Self::NotOwn => f.write_str("the stack's army is not the player's to take from"),
             Self::OnlyEmpty => {
                 f.write_str("an army not the player's takes stacks only into its empty slots")

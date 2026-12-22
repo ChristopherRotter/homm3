@@ -65,7 +65,8 @@
 //! where a visitor stands, E09 T90b (TWN-GLD-005); v41 `<player> quick-combat on|off`, a player's
 //! Quick Combat setting, E24 M8 T6c (GAM-BAT-017); v42 `<player> fly-to <hero> <stop>
 //! <x>,<y>,<level> …`, a walk along the path stopped after its step `<stop>` (from 0), a flyer's,
-//! E12 T39 (ADV-MOV-016)):
+//! E12 T39 (ADV-MOV-016); v43 a map garrison's slot is `m:<slot>`, the garrison of the player's
+//! open exchange, without v13's object index, E12 T44):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -767,14 +768,15 @@ fn parse_answer<'w>(mut words: impl Iterator<Item = &'w str>) -> Option<Answer> 
 }
 
 /// An army slot as `<army>:<slot>`: the army a hero's id, `g` for the group, `t<town>` for a
-/// town's garrison (E09 T8b2b: the garrison's merge's events; no command names it), or since
-/// format v13 `m<index>` for a map garrison by its object index (E08 T114a2).
+/// town's garrison (E09 T8b2b: the garrison's merge's events; no command names it), or `m` for the
+/// map garrison of the player's open exchange (E08 T114a2; since format v43 without its object
+/// index, v13's `m<index>`).
 fn format_slot(at: ArmySlot) -> String {
     match at.army {
         ArmyRef::Hero(hero) => format!("{}:{}", hero.raw(), at.slot),
         ArmyRef::Group => format!("g:{}", at.slot),
         ArmyRef::Garrison(town) => format!("t{}:{}", town.raw(), at.slot),
-        ArmyRef::MapGarrison(index) => format!("m{index}:{}", at.slot),
+        ArmyRef::MapGarrison => format!("m:{}", at.slot),
     }
 }
 
@@ -831,10 +833,10 @@ fn parse_slot(word: &str) -> Option<ArmySlot> {
     let (army, slot) = word.split_once(':')?;
     let army = match army {
         "g" => ArmyRef::Group,
-        id => match (id.strip_prefix('t'), id.strip_prefix('m')) {
-            (Some(town), _) => ArmyRef::Garrison(TownId::new(town.parse().ok()?)),
-            (_, Some(index)) => ArmyRef::MapGarrison(index.parse().ok()?),
-            (None, None) => ArmyRef::Hero(HeroId::new(id.parse().ok()?)),
+        "m" => ArmyRef::MapGarrison,
+        id => match id.strip_prefix('t') {
+            Some(town) => ArmyRef::Garrison(TownId::new(town.parse().ok()?)),
+            None => ArmyRef::Hero(HeroId::new(id.parse().ok()?)),
         },
     };
     Some(ArmySlot {

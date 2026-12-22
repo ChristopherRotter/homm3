@@ -575,8 +575,8 @@
 //! **Garrisons** (E08 T116a, increment 12), on `fixtures/maps/e08-garrisons-36.h3m` (written by
 //! `h3_map::writer`; `fixtures/maps/README.md`): SoD, 36 × 36 of grass cut into four quarters by
 //! a row of rock (row 17) and a column of it (column 18), every way between two quarters a map
-//! garrison, each given by its entrance and its index among the map's objects (`m<index>` in a
-//! replay's management line): red's (5, 17), m0, with ten pikemen and five archers; blue's
+//! garrison, each given by its entrance and its index among the map's objects (a replay's
+//! management line names the open exchange's, `m:<slot>`, since format v43): red's (5, 17), m0, with ten pikemen and five archers; blue's
 //! (13, 17), m1, with four griffins; a neutral anti-magic one (21, 17), m2, with twenty pikemen
 //! and four swordsmen; a neutral empty one (29, 17), m3; red's non-removable vertical one (18, 8),
 //! m4, with three griffins; blue's non-removable anti-magic vertical one (18, 26), m5, with three

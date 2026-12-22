@@ -11,8 +11,8 @@ use h3_adventure::{
 use h3_content::HeroTypeId;
 use h3_contracts::{ArmyStack, HeroId, PlayerId, TownId};
 use h3_game::{
-    Actor, ArmyRef, ArmySlot, DecisionView, GameCommand, GameEvent, GameObservation, GameRuleset,
-    GameState, GarrisonStackView, GarrisonView, HeroInfo, HeroQuickView, HiredPart, LevelUpView,
+    Actor, ArmyRef, DecisionView, GameCommand, GameEvent, GameObservation, GameRuleset, GameState,
+    GarrisonStackView, GarrisonView, HeroInfo, HeroQuickView, HiredPart, LevelUpView,
     MapGarrisonView, OWNER_LEVEL, TAVERN_LEVELS, TavernHeroView, TavernPart, TownBuildingsView,
     TownOwnerView, TownView, Viewer, apply, legal_commands, legal_moves, observe, project,
 };
@@ -1369,8 +1369,13 @@ enum Open {
     University(HeroId, h3_game::UniversityPlace),
     // E08 T95b: a hire dialog, named by its army and its source.
     Hire(h3_game::HireTarget, h3_game::HireSeen),
-    // E08 T114a2: a map garrison's exchange, its hero, the garrison and its army.
-    Exchange(HeroId, u32, Vec<ArmyStack>),
+    // E08 T114a2: a map garrison's exchange, its hero, the garrison by type and anchor (E12 T44:
+    // never by index) and its army.
+    Exchange(
+        HeroId,
+        (h3_adventure::ObjectTypeId, TilePos),
+        Vec<ArmyStack>,
+    ),
     // E09 T39a: a map Tavern, named by the hero and the object.
     Tavern(HeroId, h3_adventure::ObjectTypeId, TilePos),
     // E08 T133b: a market, named by the hero and the object.
@@ -1478,11 +1483,8 @@ fn check_told(
         DecisionView::University { visit: v, .. } => Open::University(v.hero, v.place),
         DecisionView::Hire(view) => Open::Hire(view.target, view.source),
         DecisionView::Exchange {
-            hero,
-            garrison,
-            army,
-            ..
-        } => Open::Exchange(*hero, *garrison, army.clone()),
+            hero, object, army, ..
+        } => Open::Exchange(*hero, *object, army.clone()),
         DecisionView::Tavern {
             hero,
             object_type,
@@ -2383,9 +2385,9 @@ fn check_told(
                 }
                 // E08 T114a2: a slot of the open exchange's garrison, at its opening and by its
                 // commands.
-                if let ArmyRef::MapGarrison(index) = at.army {
+                if at.army == ArmyRef::MapGarrison {
                     let open = match &mut decision {
-                        Some(Open::Exchange(_, open, army)) if *open == index => Some(army),
+                        Some(Open::Exchange(_, _, army)) => Some(army),
                         _ => None,
                     };
                     prop_assert!(open.is_some(), "{:?} without its open exchange", event);
@@ -2505,12 +2507,13 @@ fn check_told(
             GameEvent::ExchangeOpened {
                 player,
                 hero,
-                garrison,
+                object_type,
+                anchor,
                 ..
             } => {
                 prop_assert_eq!(player, viewer);
                 prop_assert!(decision.is_none());
-                decision = Some(Open::Exchange(hero, garrison, Vec::new()));
+                decision = Some(Open::Exchange(hero, (object_type, anchor), Vec::new()));
             }
             GameEvent::TavernOpened {
                 player,
@@ -4259,52 +4262,6 @@ proptest! {
                         )
                     })
             };
-            // E08 T116b2's stress: a map garrison's exchange names its garrison by its object
-            // index too (`docs/06-security.md`'s one exception: it tells the map's order), which
-            // the objects `vary` removes and adds before it move. The viewer's own exchange opened
-            // at a garrison of other indices in the two games tells the same but the index, and
-            // the comparison ends (its later commands name the first game's index).
-            let indexed = |events: &[GameEvent]| -> Vec<GameEvent> {
-                (events.iter())
-                    .map(|&e| match e {
-                        GameEvent::ExchangeOpened {
-                            player,
-                            hero,
-                            object_type,
-                            anchor,
-                            removable,
-                            ..
-                        } => GameEvent::ExchangeOpened {
-                            player,
-                            hero,
-                            garrison: 0,
-                            object_type,
-                            anchor,
-                            removable,
-                        },
-                        GameEvent::StackChanged {
-                            player,
-                            at:
-                                ArmySlot {
-                                    army: ArmyRef::MapGarrison(_),
-                                    slot,
-                                },
-                            stack,
-                        } => GameEvent::StackChanged {
-                            player,
-                            at: ArmySlot {
-                                army: ArmyRef::MapGarrison(0),
-                                slot,
-                            },
-                            stack,
-                        },
-                        other => other,
-                    })
-                    .collect()
-            };
-            if actor == Actor::Player(viewer) && ta != tb && indexed(&ta) == indexed(&tb) {
-                break;
-            }
             let learned =
                 known(&a, viewer) != known_before.0 || known(&b, viewer) != known_before.1;
             if actor == Actor::Player(viewer)

@@ -1079,9 +1079,8 @@ pub enum Decision {
     Exchange {
         /// The visiting hero, on the garrison's entrance.
         hero: u16,
-        /// The garrison's object index, which the army commands name ([`ArmyRef::MapGarrison`]).
-        garrison: u32,
-        /// The garrison by type and anchor.
+        /// The garrison by type and anchor, never by its object index (v154): the army commands
+        /// name it as the open exchange's (`ArmyRef::MapGarrison`).
         object: ObjectRef,
         /// Whether the viewer may take its troops back (its removable flag).
         removable: bool,

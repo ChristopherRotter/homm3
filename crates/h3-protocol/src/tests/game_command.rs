@@ -156,7 +156,7 @@ pub(super) fn every_command() -> Vec<GameCommand> {
         // E08 T114a2: a map garrison's army in its exchange.
         Manage::Army(ArmyCommand::Move {
             from: slot(ArmyRef::Hero(hero), 1),
-            to: slot(ArmyRef::MapGarrison(41), 5),
+            to: slot(ArmyRef::MapGarrison, 5),
         }),
         Manage::Formation {
             hero,

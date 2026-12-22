@@ -87,7 +87,7 @@ fn slot_back(s: w::ArmySlot) -> ArmySlot {
             w::ArmyRef::Hero { hero } => ArmyRef::Hero(HeroId::new(hero)),
             w::ArmyRef::Group {} => ArmyRef::Group,
             w::ArmyRef::Garrison { town } => ArmyRef::Garrison(TownId::new(town)),
-            w::ArmyRef::MapGarrison { garrison } => ArmyRef::MapGarrison(garrison),
+            w::ArmyRef::MapGarrison {} => ArmyRef::MapGarrison,
         },
         slot: s.slot,
     }
@@ -976,14 +976,12 @@ fn event_back(e: &w::GameEvent, viewer: PlayerId, battle: Option<h3_battle::Even
         G::ExchangeOpened {
             player,
             hero,
-            garrison,
             object_type,
             anchor,
             removable,
         } => GameEvent::ExchangeOpened {
             player: p(player),
             hero: id(hero),
-            garrison,
             object_type: ty(object_type),
             anchor: pos_back(anchor),
             removable,
@@ -1511,7 +1509,7 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         GameEvent::StackChanged {
             player: P0,
             at: ArmySlot {
-                army: ArmyRef::MapGarrison(41),
+                army: ArmyRef::MapGarrison,
                 slot: 3,
             },
             stack: Some(stack),
@@ -1635,7 +1633,6 @@ pub(super) fn every_event() -> Vec<GameEvent> {
         GameEvent::ExchangeOpened {
             player: P0,
             hero,
-            garrison: 41,
             object_type: ty,
             anchor: at,
             removable: true,

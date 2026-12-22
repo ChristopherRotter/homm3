@@ -1953,36 +1953,35 @@ fn the_fold_opens_and_closes_the_decisions_whose_events_hold_their_view() {
         ]
     );
     // E08 T114a2: a map garrison's exchange opens empty, its stacks told after it and by its
-    // commands (a slot of another garrison changes nothing), and closes leaving nothing behind.
-    let garrison = |index, slot| ArmySlot {
-        army: ArmyRef::MapGarrison { garrison: index },
+    // commands (one told with no exchange open changes nothing), and closes leaving nothing behind.
+    let garrison = |slot| ArmySlot {
+        army: ArmyRef::MapGarrison {},
         slot,
     };
     fold(
         &mut v,
         &[
+            GameEvent::StackChanged {
+                player: 1,
+                at: garrison(1),
+                stack: Some(stack(1, 2)),
+            },
             GameEvent::ExchangeOpened {
                 player: 1,
                 hero: 4,
-                garrison: 17,
                 object_type: 33,
                 anchor: at(1, 0),
                 removable: false,
             },
             GameEvent::StackChanged {
                 player: 1,
-                at: garrison(17, 3),
+                at: garrison(3),
                 stack: Some(stack(3, 8)),
             },
             GameEvent::StackChanged {
                 player: 1,
-                at: garrison(17, 0),
+                at: garrison(0),
                 stack: Some(stack(0, 2)),
-            },
-            GameEvent::StackChanged {
-                player: 1,
-                at: garrison(18, 1),
-                stack: Some(stack(1, 2)),
             },
         ],
     );
@@ -1990,7 +1989,6 @@ fn the_fold_opens_and_closes_the_decisions_whose_events_hold_their_view() {
         v.decision,
         Some(Decision::Exchange {
             hero: 4,
-            garrison: 17,
             object: ObjectRef {
                 object_type: 33,
                 anchor: at(1, 0),
