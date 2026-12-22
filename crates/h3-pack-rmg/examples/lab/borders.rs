@@ -53,7 +53,10 @@ impl Style {
             "sea" => self.sea = true,
             "power" => self.power = true,
             // What increment 3 is to port: `meet` and `level` win nothing beside it.
-            "all" => (self.repair, self.gate, self.coast) = (true, true, true),
+            "all" => {
+                (self.repair, self.gate) = (true, true);
+                (self.coast, self.sea) = (true, true);
+            }
             _ => return None,
         }
         Some(self)
@@ -420,14 +423,14 @@ impl Borders {
         let below = levels.get(1).map(|r| asked(input, 1, &r.size));
         let lands = self.lands(input, whole, level_0, below);
         for (z, r) in levels.iter_mut().enumerate() {
+            if z == 0 && input.water == Water::Islands {
+                // Step 3 draws the islands from step 2's polygons: with their zones moved, the coasts
+                // no longer face each other and shipyards find no site. Their coasts move alone.
+                continue;
+            }
             let target = targets(input, z as i32, &r.size, lands[z]);
             let open = |a: usize, b: usize| own(input, a) || own(input, b);
-            let mut tuning = self.tuning.repair;
-            if z == 0 && input.water == Water::Islands {
-                // Under the sea step 2 draws plain lines (RMG-ZON-012).
-                (tuning.noise, tuning.grain) = (0, 0);
-            }
-            r.balance(&tuning, &target, open);
+            r.balance(&self.tuning.repair, &target, open);
         }
     }
 
