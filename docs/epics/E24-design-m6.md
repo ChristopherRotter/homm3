@@ -3722,12 +3722,16 @@ price and state, the whole's price and state) gives every fact the window shows.
   engine's rows by slot, "Free" an upgrade without a price, the second resource the price's last),
   `open`, `Kit`, `child` (a box, a popup, the creature's dialog by `creature::open_type` at
   `CREATURE_AT`), `Open` (its child, the engine's commands, `after`). `h3-map-view hill-fort` (the
-  harness's ours); `h3hillfort.py` (`h3map.py hill-fort`). `h3_sdl::Key`'s `Digit3` to `Digit7`
+  harness's ours, `Bugs::Original`); `h3hillfort.py` (`h3map.py hill-fort`). `h3_sdl::Key`'s `Digit3` to `Digit7`
   (common, additive).
 - **In play** (`MCL-STUB-7` narrowed): the engine's `Decision::HillFort` is hosted over the map in
   place of its notice (`HostedWindow::HillFort`, `crate::hill_fort_play`, `paint::hosts_window`): a
   slot's button and All the session's `HillFortAnswer::Upgrade` and `All`, the window given the
   view after each (the rows, the sum, the states), OK, Enter and Escape its `Leave`; the default
-  cursor's frame 1 over an item with a text (`Dialog::cursor_frame`); the two oddities as the
-  original's until answered (`hill_fort_play::ODDITIES`, MCL-Q229 and Q230).
+  cursor's frame 1 over an item with a text (`Dialog::cursor_frame`). **The original's three
+  oddities are not play's** (the user, 2026-12-22, each (b); `hill_fort_play::ODDITIES`,
+  `Bugs::Fixed`): the second amount goes with its picture (MCL-Q229), each window starts with no
+  item entered (MCL-Q230), the background takes the viewing player's colours (MCL-Q231: its
+  palette's entries 224 to 255 are the 32 player colours of the other windows' backgrounds,
+  `TPMrkAbS.pcx`'s byte for byte, and 8.5 % of its pixels use them).
 - **Left:** nothing of the Hill Fort; the turn's time's close (every hosted window's).

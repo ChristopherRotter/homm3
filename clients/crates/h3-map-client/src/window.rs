@@ -2159,9 +2159,6 @@ pub(crate) fn window(
     // facts give (`Gain::shown`).
     let mut visitor: Option<u16> = None;
     let mut mouse_again = false;
-    // The item a Hill Fort's window left entered (E24 M6 T6e, `hill_fort_hovered` 0x67F184: kept
-    // over the game's windows, MCL-Q230).
-    let fort_hovered = std::cell::Cell::new(None);
     let mut hosting = Hosting::default();
     let Setup {
         mut painter,
@@ -4378,8 +4375,7 @@ pub(crate) fn window(
                             market_play::Hosted::open(&mut *s, fixed)
                                 .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
                         }
-                        // A Hill Fort's window (E24 M6 T6e), the item its last one left entered
-                        // kept as the original's.
+                        // A Hill Fort's window (E24 M6 T6e).
                         HostedWindow::HillFort(_) => {
                             let fixed = hill_fort_play::Fixed {
                                 layout: &layout,
@@ -4390,7 +4386,6 @@ pub(crate) fn window(
                                 manifest,
                                 player,
                                 bugs: options.bugs,
-                                hovered: &fort_hovered,
                             };
                             hill_fort_play::Hosted::open(&mut *s, fixed)
                                 .map(|d| Box::new(d) as Box<dyn Dialog + '_>)
