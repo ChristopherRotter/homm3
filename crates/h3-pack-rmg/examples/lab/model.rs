@@ -34,6 +34,12 @@ pub struct Tuning {
     pub scale: f64,
     /// The sea's weight, the search's and the cost's.
     pub sea: f64,
+    /// With normal water, two kinds of maps (0: one target for every map): the chance that a map is
+    /// meant to have a sea, its share of water then, and the share that makes a map meant dry wholly
+    /// wrong.
+    pub kinds: f64,
+    pub much: f64,
+    pub dry: f64,
     /// `hybrid`'s share of the work for the input's stage 1.
     pub split: f64,
     /// The refinement's temperatures, in the score's unit, and its weight of the risk.
@@ -53,6 +59,9 @@ impl Default for Tuning {
             most: 1.25,
             scale: 0.1,
             sea: 1.0,
+            kinds: 0.0,
+            much: 0.45,
+            dry: 0.2,
             split: 0.5,
             hot: 0.03,
             cold: 0.001,
@@ -62,6 +71,16 @@ impl Default for Tuning {
 }
 
 impl Tuning {
+    /// The error of a share of water against its target: RMG-AIM-012's, or, for a map meant dry (the
+    /// target 0), the share itself up to [`Tuning::dry`], so that it falls all the way to no sea.
+    pub fn sea_error(&self, share: f64, target: f64) -> f64 {
+        if target > 0.0 {
+            1.0 - share.min(target) / share.max(target)
+        } else {
+            (share / self.dry).min(1.0)
+        }
+    }
+
     /// One `name=value`.
     pub fn set(&mut self, name: &str, value: f64) -> Option<()> {
         *match name {
@@ -73,6 +92,9 @@ impl Tuning {
             "most" => &mut self.most,
             "scale" => &mut self.scale,
             "sea" => &mut self.sea,
+            "kinds" => &mut self.kinds,
+            "much" => &mut self.much,
+            "dry" => &mut self.dry,
             "split" => &mut self.split,
             "hot" => &mut self.hot,
             "cold" => &mut self.cold,
@@ -98,7 +120,7 @@ pub struct Problem {
     pub radius: Vec<f64>,
     /// The size word its zone generator gets at the factor 1 ([`Layout::size`]), in cells.
     pub size: Vec<f64>,
-    /// The sea's target, a share of level 0 (RMG-AIM-012); none without water.
+    /// The sea's target, a share of level 0 (RMG-AIM-012), 0 for a map meant dry; none without water.
     pub sea: Option<f64>,
     /// The connections between two different zones.
     pub links: Vec<[usize; 2]>,
@@ -550,7 +572,7 @@ pub fn expected(problem: &Problem, layout: &Layout, cells: &[Cell]) -> Expected 
     let level = problem.side * problem.side;
     if let Some(target) = problem.sea {
         out.water = (1.0 - land[0] / level).max(0.0);
-        out.sea = 1.0 - out.water.min(target) / out.water.max(target);
+        out.sea = problem.tuning.sea_error(out.water, target);
     }
     if problem.levels > 1 {
         let per = [0, 1].map(|l| {

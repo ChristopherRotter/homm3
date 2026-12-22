@@ -11,7 +11,7 @@
     to 4). The other columns came out digit for digit as before.
   - **The lab:** the model estimates the sea, a layout carries the common factor of its zones' sizes,
     `refine` moves it. New: `--wet`, `--from`, `--tune` names `sea` (the weight, the search's and the
-    cost's), `scale`, `least`, `most`; tables of the sea and the factor; the cost without the sea.
+    cost's), `scale`, `least`, `most`, `kinds` (question 2 below); tables of the sea and the factor; the cost without the sea.
 - **The error's form:** 1 − min / max, the module's `error`: the sea is one more region with a size to
   meet. No sea is the worst, half the target and twice it are equally wrong, and a bound means the same
   for both targets. The distance over the most it could be gives a map without a drop of sea only 25 %
@@ -216,10 +216,46 @@ factor for both levels; `levels` by the land; under 1 % of water counts as no se
     of 95 normal maps without a sea, since the ratio above must then reach 0.95.
   - The look of B and C was not measured. **Recommendation:** A for now, as decision 13 asks for the sea;
     decide with phase 2's measure run on A and C. It is two constants.
-- **One target for every map?** A fixed 20 % gives nearly every map about 20 %; the original gives little or
-  a lot.
-  - **A, one target per water setting** (built): the player who asks for normal water gets some.
-  - **B, a target drawn per map from its seed** in the original's two kinds: its variety, but half of the
-    normal maps next to dry.
-  - **Recommendation:** A. The original's kinds come mostly from the template and the map's size, not
-    from a choice, and a preset can still name another target.
+- **One target for every map?** The original almost never makes the sea the target asks for: of 1 244 of
+  its maps with normal water 54 % have under 1 %, 40 % over 30 %, 1.2 % between 15 and 25 (`look`'s count).
+  - **A, one target per water setting** (built): the player who asks for normal water gets some, about 20 %.
+  - **B, a kind drawn per map from its seed,** tried in the lab (`--tune kinds=0.45`; off by default, and
+    then nothing differs): with the chance 45 % the target is 45 % of level 0 (`much`), else the map is
+    meant dry. A dry map's error is `min(1, share / 0.2)` (`dry`): 0 without sea, rising evenly, wholly
+    wrong from 20 % on; 1 − min/max is 1 for any sea at the target 0. Islands keep their target. The
+    factor's rule is A's.
+
+  The 202 maps of the weights' table (95 with normal water: 48 on one level, 47 on two), `--players 2 --wet
+  --every 2 --variants hybrid --work 0.5 --tries 4`. The sea's error is against each rule's own target, so
+  it does not compare the rules:
+
+  | rule, levels | cost without the sea | the sea's error % | maps under 1 % sea | over 30 % | factor on maps with sea |
+  |---|---:|---:|---:|---:|---:|
+  | A, 1 | 6.7 | 37.9 | 13 of 48 | 0 | 0.80 |
+  | A, 2 | 6.9 | 17.3 | 2 of 47 | 0 | 0.89 |
+  | A with the factor at most 0.7, 1 | 6.3 | 55.5 | 23 of 48 | 0 | 0.68 |
+  | A with the factor at most 0.7, 2 | 7.1 | 41.2 | 13 of 47 | 5 | 0.68 |
+  | B, 1 | 6.4 | 31.4 | 23 of 48 | 7 | 0.83 |
+  | B, 2 | 6.9 | 20.5 | 10 of 47 | 12 | 0.93 |
+
+  B by what a map was meant to be:
+
+  | meant, levels | maps | mean sea % | median | greatest | under 1 % | over 30 % | factor on maps with sea |
+  |---|---:|---:|---:|---:|---:|---:|---:|
+  | a sea, 1 | 18 | 19.3 | 24.4 | 44.5 | 8 | 7 | 0.68 |
+  | a sea, 2 | 17 | 32.2 | 32.8 | 47.2 | 1 | 12 | 0.76 |
+  | dry, 1 | 30 | 3.2 | 3.0 | 8.8 | 15 | 0 | 0.93 |
+  | dry, 2 | 30 | 3.1 | 3.0 | 10.9 | 9 | 0 | 1.05 |
+
+  - **B gets halfway to the original's two kinds, at no cost to the other objectives** (6.0 on all 202
+    maps, A 6.1): 35 % of the normal maps under 1 %, 20 % over 30, 45 % between; A 16, 0 and 84 %.
+  - **The mean does not stay 20 %:** it is 11.4. The draw fell short here (35 of 95 meant a sea, 43
+    expected), nine of the 35 got none, and the others average 34 %. With 45 % of the maps meant a sea it
+    would be about 13.
+  - **The target 45 % needs no lower start or limit:** its maps end at 0.68 and 0.76, far over 0.25. Of the
+    nine without a sea at most five are under the ratio 2/3; the other four are not explained.
+  - **Six in ten of the maps meant dry keep 1 to 11 % of sea,** which the original seldom makes. Neither a
+    flatter error (`dry=0.45`) nor a higher limit (`most=2`) changed that on each eighth case (23 normal maps).
+  - The look of B's maps was not measured here.
+  - **Recommendation:** wait for the look of B's maps. Without it A: B as tried makes neither the original's
+    two kinds nor a sea the player can count on.
