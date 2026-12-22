@@ -181,7 +181,7 @@ fn each_gives_its_own_hero_s_things_while_it_acts() {
     let ally = |hero| GameCommandError::AllyHero(hero);
     let waiting = manage_error(ManageError::NotActing);
     let carried = |hero| (hero, ArtifactPlace::Backpack(0));
-    let end = |hero| (hero, ArtifactPlace::Backpack(3));
+    let end = |hero| (hero, ArtifactPlace::Backpack(2));
     // Red acts first: blue moves nothing and cannot take the action.
     for command in [artifact_move(carried(SECOND), end(RED_HERO)), PASS] {
         assert_eq!(refused(&mut game, &rules, BLUE_ACTOR, command), waiting);

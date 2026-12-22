@@ -2715,6 +2715,7 @@ pub(crate) mod tests {
             clocked: 0,
             n: red.n,
             turns: red.turns,
+            trades: 0,
             combinations: BTreeSet::new(),
         };
         assert!(seat.view.as_ref().unwrap().quests.is_empty());

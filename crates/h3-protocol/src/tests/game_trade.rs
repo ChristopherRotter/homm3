@@ -107,8 +107,8 @@ fn step(setup: &GameSetup) -> GameCommand {
         command: AdventureCommand::MoveHero {
             hero: 0,
             path: vec![Pos {
-                x: at.x.into(),
-                y: at.y.into(),
+                x: at.x,
+                y: at.y,
                 level: at.level,
             }],
         },

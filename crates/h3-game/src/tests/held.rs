@@ -94,7 +94,13 @@ fn a_held_artifact_is_given_to_the_met_ally_and_a_full_backpack_refuses_it() {
                 HeldRefusal::Large
             };
             assert_eq!(held.refusal, Some(refusal));
-            assert_eq!((held.takes, held.back), (vec![Position(1)], worn(1)));
+            // Its own place is no move (HER-ART-005): its screen's own to light.
+            let takes = if onto == SECOND {
+                vec![Position(1)]
+            } else {
+                vec![]
+            };
+            assert_eq!((held.takes, held.back), (takes, worn(1)));
         }
         // Nothing is taken off the ally's hero.
         let theirs = (SECOND, carried(0));

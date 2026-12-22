@@ -58,13 +58,13 @@ fn listened(seat: &mut Online, until: impl Fn(&Online) -> bool) {
 }
 
 /// `seat`'s first observation come.
-fn seen(seat: &mut Online) {
+pub(super) fn seen(seat: &mut Online) {
     let me = seat.host().player();
     listened(seat, |s| s.seat(me).is_some_and(|s| s.view.is_some()));
 }
 
 /// The kept of a view that begins now: what its seat was told before is its past.
-fn kept(seat: &Online) -> Kept {
+pub(super) fn kept(seat: &Online) -> Kept {
     let me = seat.host().player();
     let own = seat.seat(me).unwrap();
     let mut kept = Kept::default();

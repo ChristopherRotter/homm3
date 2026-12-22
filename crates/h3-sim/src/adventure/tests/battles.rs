@@ -240,6 +240,7 @@ fn a_replay_records_a_battle_with_its_actors() {
     });
     assert!(blue_moved.is_some(), "blue's side never acted");
     let replay = replay::Replay {
+        networked: false,
         header: replay::ReplayHeader::current(&FAITHFUL),
         map: duel_map(),
         seed: 1,
@@ -268,6 +269,7 @@ fn a_replay_records_a_battle_with_its_actors() {
         }
     }
     let replay = replay::Replay {
+        networked: false,
         checkpoints,
         ..replay
     };
@@ -345,6 +347,7 @@ fn the_env_answers_a_computer_sides_handed_ballista_turn_itself() {
             .collect::<Vec<_>>();
         assert_eq!(answered, [&(Actor::Player(computer), answer.clone())]);
         let replay = replay::Replay {
+            networked: false,
             header: replay::ReplayHeader::current(&FAITHFUL),
             map: duel_map(),
             seed: 1,

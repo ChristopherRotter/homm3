@@ -284,6 +284,12 @@ impl<'s, 'a> Hosted<'s, 'a> {
         Ok(())
     }
 
+    /// What the screen shows.
+    #[cfg(test)]
+    pub(crate) const fn shown(&self) -> &Meeting {
+        &self.open.meeting
+    }
+
     /// Whether the viewer is the visited hero's player of a trade.
     fn visited(&self) -> bool {
         self.traded.is_some() && self.open.meeting.ally == Some(0)

@@ -40,7 +40,8 @@
 //!   only); each treasury but the viewer's empty (row 25).
 //! - **The decisions:** the viewer's own, the objects they name by index numbered as the world's
 //!   (a mine's army dialog, a Hill Fort's or an Altar's visit, a garrison's exchange, a hire window
-//!   or a market on the map), a battle as its side may know it (`OpenBattle::world`); every other
+//!   or a market on the map), a battle as its side may know it (`OpenBattle::world`), since E24 M6
+//!   T9 another player's meeting that is a trade with the viewer's hero (GAM-TEM-005); every other
 //!   player's none; no rest (never seen).
 //! - **The calendar:** the scenario's conditions; of the timed events those that fire for the
 //!   viewer today (its observation's), of what the build's turn start told the viewer's
@@ -288,7 +289,8 @@ type Known = (HeroTypeId, Option<Arc<HeroDetails>>, Option<u8>);
 impl Decision {
     /// The decision in `viewer`'s world (the module's documentation): its own, the objects it
     /// names by index numbered as the world's (`world`'s adventure built from `game`'s), a battle
-    /// as its side may know it; none for another player's.
+    /// as its side may know it, a trade as its visited hero's owner sees it; none for another
+    /// player's.
     fn world(
         &self,
         (game, world): (&GameState, &AdventureState),
@@ -300,6 +302,14 @@ impl Decision {
         match self {
             Self::Battle(battle) => (battle.world(rules.battle(), viewer, seed))
                 .map(|battle| Self::Battle(Arc::new(battle))),
+            // A trade is both its players' (GAM-TEM-005), the visited hero's owner's too.
+            Self::Meeting {
+                heroes: [_, visited],
+                trade: Some(_),
+                ..
+            } if (game.adventure.hero(*visited)).is_some_and(|on| on.owner == viewer) => {
+                Some(self.clone())
+            }
             _ if !self.owned_by(viewer) => None,
             Self::ArmyDialog {
                 owner,

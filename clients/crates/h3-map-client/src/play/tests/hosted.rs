@@ -140,7 +140,7 @@ const WINDOWS: [Hosts; 13] = [
 ];
 
 /// What the hero screen is laid out with, without Dismiss.
-fn screen<'a>(drawn: &'a Drawn<'a>) -> hero_play::Fixed<'a> {
+pub(super) fn screen<'a>(drawn: &'a Drawn<'a>) -> hero_play::Fixed<'a> {
     hero_play::Fixed {
         layout: drawn.layout,
         archives: drawn.archives,
@@ -397,13 +397,13 @@ fn with_window(hosts: &Hosts, timer: u8, test: impl FnOnce(&mut dyn Attended, &P
 }
 
 /// A pass of the host over `window` at `now`: its own, then the session's (`dialogs::host`).
-fn pass(window: &mut dyn Attended, now: u64) {
+pub(super) fn pass(window: &mut dyn Attended, now: u64) {
     window.tick(now);
     attend(window, now);
 }
 
 /// `window` drawn over a frame, whatever shows over it.
-fn drawn(window: &mut dyn Attended) {
+pub(super) fn drawn(window: &mut dyn Attended) {
     let format = h3_map_view::compose::FORMAT;
     let mut frame = h3_render::screen::Screen::new(800, 600, format).unwrap();
     window.draw(&mut frame).unwrap();

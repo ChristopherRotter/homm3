@@ -2916,6 +2916,7 @@ pub(crate) mod tests {
     mod rejoin;
     mod screens;
     mod town;
+    mod trade;
 
     use h3_map_view::engine::parse;
     use h3_map_view::situation::Situation;
