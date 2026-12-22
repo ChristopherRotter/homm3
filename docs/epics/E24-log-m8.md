@@ -1742,6 +1742,14 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   0x553CD2 built.
 - **Lifted:** `MCL-STUB-45`. **New:** `MCL-STUB-49` (the seat to play: T7e), `MCL-STUB-50` (Random Map in
   a network game). **Asked:** MCL-Q130, MCL-Q131.
+- **By hand** (two windows under Xvfb on a local `h3-server`, the shots looked at): hosted, listed, joined; the
+  chat both ways, the arrival's line; the host's options and difficulty followed by the guest; the guest's
+  town and bonus shown to the host; a flag; the ping; the host gone and the guest made host with its own
+  list; Begin with too few players; the server killed: the box, then the main menu. *Found:* the edit's
+  strip drawn 70 wide (the picture's own width), now whole.
+- **Checks:** GitHub's Clients job on the branch (fmt, clippy, every test, cargo-deny, coverage 100 %);
+  check-docs, check-stubs, check-rules, check-exe-map and the sound ledger's check here.
+  `clients/scripts/check.sh` names the regions a failed coverage gate misses, new here (common).
 - **Traps:** a replay of the shell held two scenario screens by value and its tests' frames overflowed
   the 2 MiB of a test's thread once the screen grew (`Replay::menus` is boxed now); a guest's sort
   ties need the order the host sent, so its rows carry made-up file names.
@@ -1794,5 +1802,12 @@ file out). On `map-client/e24-m8-t2b3b2`, this lane's paths only (no `cross-lane
   after Begin with both seats re-taken; the upload's expiry in a server of its own, the 1.5 s clock
   gone from the other cases), `tests::setup` (the chat's bound, the rules' duration),
   `a_connection_without_a_hello_or_a_game_is_cut_off` (the list's hour, at 1.5 s).
-- **Checks:** in the fixer's report (`/home/claude/review-m8/F-fs2.md`, this session's machine) and
-  the pull request.
+- **Merged in:** `master` b500055 and fs1's branch (82bb140), whose journal format 3 this one's
+  `setup` field joins without a further one.
+- **Checks:** CI's full verify by hand on 09740bd (run 50955299683: gates, coverage 100 %, replays,
+  bench, all passed); here `verify --scope server --with-original-data --only original-data` and
+  `check-lane --cross-lane`. CI's first run refused a field named `sort` (`check-arch` keeps the word
+  for sorts): `SetupLook::key`. Not run: the clients' workspace, whose two fixtures were changed for
+  `MapGameInfo::setup` and never compiled here (T7b3's branch adapts and checks it).
+- **Left:** docs/06-security.md's lines (the lead's shared pull request, in the fixer's report); the
+  client's half of R3-4 (`sighted_told`).
