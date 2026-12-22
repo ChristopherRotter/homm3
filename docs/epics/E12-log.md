@@ -2611,3 +2611,65 @@ set in the model read back and written by the tests' encoder, as `taverns_map.rs
 
 **Traps:** a fact of a hero its owner's view shows has three ways to a client: the observation, a
 reveal, and the events of a hero that joins it (`HiredPart`, or the fold lacks it); in `TRAPS.md`.
+### T44, the exchange without an object index (2026-12-22, `adventure/e12-t44`, `cross-lane` ai, server, map-client; phase A)
+
+Decision 88; design note §66 (its *As built*) and §69's last line; exit criterion 4. Built beside
+T37 to T43 by the user's instruction, from `master` dfd2e55; T41 (the ally's bar) meets it in
+`h3-adventure`'s `state/manage.rs` and shares the shape below.
+
+**The adventure:** `ArmyRef::MapGarrison` is a unit, the garrison of the player's open exchange.
+What an open decision puts beside the player's own armies is the last parameter of `manage_army`,
+`army_commands` and `split_range`: `Beside<G> { Nothing, Group(G), Garrison(usize) }` (it replaces
+the group's `Option`; one decision is open at a time, so one of them is given). `held` answers
+`NoGroup` or `NoGarrison` when the command names what was not given; an index that is no garrison
+stays `NoGarrison`. **The game:** `Together::Exchange { hero, garrison: u32 }`; `GameState::beside`
+builds the `Beside` for `legal_management` and `split_range`, `manage_army` its own with the
+group's copy; `stack_at` and `garrison_told` read the open exchange. `Decision::Exchange` keeps the
+index and its hash (kind 8): no state hash moves. `ExchangeOpened` and `DecisionView::Exchange` lose
+the field. **The refusals:** the garrison named without an exchange is `NotTogether` outside a
+decision and `DecisionOpen` in any other, as before; "another map garrison" (`DecisionOpen`)
+cannot be named any more. One answer moved for a command nothing sends: in a meeting with an ally's
+hero, a move from a map garrison onto the ally's stack of the garrison's creature was `DecisionOpen`
+and is `AllyHero`, as for every other stack (the old answer told the garrison's creature).
+
+**The computer** (`cross-lane`): `Bar::MapGarrison`, `Side::Garrison`, `Met::Garrison` units, read
+through `GameState::exchange`; `choose_fair` gives the world's command as it stands (`in_game`,
+`GameState::index_from_world` gone). `POLICY_VERSION` 37 (no choice moves), `MEMORY_ENCODING_VERSION`
+22 (the garrison's u32 gone from a step's slot, an exchange's side, a meeting's met). **The wire:**
+protocol v154, `ArmyRef::MapGarrison {}`, `Decision::Exchange` and `ExchangeOpened` without
+`garrison`, the fold by the open decision. **Replays:** format v43, `m:<slot>`; v13's `m<index>:` is
+a bad command. **The map client:** `Whose::MapGarrison` a unit, `army::Garrison` its owner alone.
+
+**Exit criterion 4, the search** for other indices in views, events, errors and commands: none of
+an object of the static map. The other decisions that keep one (a mine's guards, a Hill Fort, an
+Altar, a market, a hire's source, a Prison) are shown by type and anchor (`HireSeen`, `MarketSeen`,
+the views' `object_type` and `anchor`), the goal's monster by nothing (`GoalView`). Named by an order,
+each by its own decision and none an object's index: a town by its `TownId` (its place among the
+map's towns: ADR-0028 point 3, `06-security.md`'s own line), a hero by its `HeroId`, a map's or a
+town's timed event and a map's rumour by the message's place in the map's list. `SetupError` and
+`ImportError` name an object by its index to the host that builds the map, no player.
+
+**Tests:** `h3-adventure`: the garrison handed in is the one that changes, none, the group, a
+blocker or an index past the objects refused with nothing changed; the exchange's tests as they
+were. `h3-game`: the garrison refused in a meeting and in an army dialog, alone before and after
+its exchange, the group with it `NoGroup`; an ally's garrison's exchange closed by the computer; the
+fair variant's whole exchange on a world whose garrison has another index, each command the same
+from the world's own twin and applied to the game (E31 T6g's case); two exchanges open at once in one
+turn group, each command, range and listing its own player's garrison's; the worlds' comparison lost its
+gap for the index (`h3-game`, `h3-sim`). `h3-map`: the exchange plan's malformed eighth names the
+group for the garrison (it named another index); the hygiene property compares an exchange whose
+garrison has another index in the twin game like any other, where it ended before. The wire's round
+trips, the fold and the replay text amended.
+
+**Replays:** a conversion of every golden (`format = 43`; `m<index>:` to `m:` on nine lines of
+`garrisons-exchange-s1`, `-won-s1` and `-passage-s1`): all 186 of `fixtures/replays/adventure` and
+`original` verify with every hash as recorded. **Measured** (callgrind, against `master` dfd2e55
+measured in the same sandbox): `manage-army-12` 411 800 344 Ir for 415 495 621 (−0.89 %: `held`,
+`plan_army` and `split_range` on the smaller slot; −1.15 % on its baseline),
+`computer-turns-towns-36` 23 570 983 792 for 23 571 213 300 (−0.001 %). Clippy, the workspace's
+check and the tests of the eight crates pass, `h3-map-view`'s too; the crates on SDL do not build
+in this sandbox (its build packages are missing; they match `Decision::Exchange` by `..`).
+
+**The review** (a second agent, by reading): the security doc's old sentence on "the one exception"
+gone, the two open exchanges' test, the texts that still named the index. An older leak met there is
+T41's: `check_gift`'s merge test reads the stack of any army named before the armies are admitted.
