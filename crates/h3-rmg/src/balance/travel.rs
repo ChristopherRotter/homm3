@@ -559,6 +559,98 @@ impl<'a> Land<'a> {
         })
     }
 
+    /// The flood `times` brought up to date once the cells `changed` are closed or opened, only the times
+    /// that change found anew: first those that hung on a closed cell, in their order, are given up, then
+    /// they and the opened cells are flooded from what is left. Returns the cells touched; none, and
+    /// `times` is spoilt, where a door is touched: a flood from the start alone tells then.
+    #[cfg(feature = "lab")]
+    pub(super) fn update(
+        &self,
+        times: &mut [u32],
+        home: u32,
+        changed: &[usize],
+    ) -> Option<Vec<usize>> {
+        let near = |i: usize, k: usize, sign: i32| {
+            let ([x, y, z], [dx, dy]) = (self.at(i), NEIGHBOURS[k]);
+            self.cells.index(x + sign * dx, y + sign * dy, z)
+        };
+        let all = 0..NEIGHBOURS.len();
+        let door = |i: usize| {
+            let mut to = all.clone().filter_map(|k| near(i, k, 1));
+            self.doors.contains_key(&i) || to.any(|j| self.doors.contains_key(&j))
+        };
+        // The best a cell's neighbours lead to it.
+        let best = |times: &[u32], i: usize| {
+            let from = |k: usize| {
+                let n = near(i, k, -1)?;
+                let walks = times[n] != NEVER && self.marks[n] & WALK != 0;
+                walks.then(|| self.arrive(n, k, times[n], home)).flatten()
+            };
+            all.clone().filter_map(from).map(|a| a.1).min()
+        };
+        let mut touched: Vec<usize> = Vec::new();
+        let mut queue: BinaryHeap<Reverse<(u32, usize)>> = BinaryHeap::new();
+        let closed = changed.iter().filter(|&&i| self.marks[i] & WALK == 0);
+        queue.extend(closed.map(|&i| Reverse((times[i], i))));
+        while let Some(Reverse((time, i))) = queue.pop() {
+            if time == NEVER || times[i] != time {
+                continue;
+            }
+            // Its own neighbours before it, already settled, may hold it up.
+            if best(times, i) == Some(time) {
+                continue;
+            }
+            if door(i) {
+                return None;
+            }
+            times[i] = NEVER;
+            touched.push(i);
+            for k in all.clone() {
+                if let Some(m) = near(i, k, 1).filter(|&m| times[m] != NEVER && times[m] > time) {
+                    queue.push(Reverse((times[m], m)));
+                }
+            }
+        }
+        let opened = changed.iter().filter(|&&i| self.marks[i] & WALK != 0);
+        let anew: Vec<usize> = touched.iter().chain(opened).copied().collect();
+        for i in anew {
+            if let Some(time) = best(times, i).filter(|&t| t < times[i]) {
+                times[i] = time;
+                queue.push(Reverse((time, i)));
+            }
+        }
+        while let Some(Reverse((time, i))) = queue.pop() {
+            if times[i] != time {
+                continue;
+            }
+            if door(i) {
+                return None;
+            }
+            touched.push(i);
+            for k in all.clone() {
+                if let Some((m, came)) = self.arrive(i, k, time, home)
+                    && came < times[m]
+                {
+                    times[m] = came;
+                    queue.push(Reverse((came, m)));
+                }
+            }
+        }
+        touched.sort_unstable();
+        touched.dedup();
+        Some(touched)
+    }
+
+    /// The cell and its neighbours.
+    #[cfg(feature = "lab")]
+    pub(super) fn round(&self, i: usize) -> impl Iterator<Item = usize> + '_ {
+        let [x, y, z] = self.at(i);
+        let to = NEIGHBOURS
+            .iter()
+            .filter_map(move |[dx, dy]| self.cells.index(x + dx, y + dy, z));
+        to.chain([i])
+    }
+
     /// Whether a neighbour leads to the cell `m` at its time in `times`, whatever is closed now.
     #[cfg(feature = "lab")]
     fn led(&self, times: &[u32], m: usize, home: u32) -> bool {

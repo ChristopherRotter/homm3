@@ -107,6 +107,8 @@ pub struct Did {
     /// The moves judged by a flood, and those dropped without one: they change no time but their cells'.
     pub judged: u32,
     pub idle: u32,
+    /// The floods that found anew only the times that change ([`Crossing::update`]).
+    pub light: u32,
     /// The times the floods found changed, and all they found.
     pub moved: f64,
     pub all: f64,
@@ -474,8 +476,7 @@ pub struct Search<'a> {
 }
 
 impl Search<'_> {
-    fn judge(&self, crossing: &Crossing<'_>) -> State {
-        let travels = crossing.flood();
+    fn judge(&self, travels: Travels) -> State {
         let measure = BalanceMeasure::of(&travels, self.fairness);
         State {
             total: f64::from(measure.total(&self.fairness.weights)) / 100.0,
@@ -531,7 +532,7 @@ impl Search<'_> {
         let o = &self.options;
         let (cells, objects) = (fill.cells().clone(), fill.objects().clone());
         let mut crossing = Crossing::new(self.frame, &cells, &objects, &self.fairness.pace);
-        let start = self.judge(&crossing);
+        let start = self.judge(crossing.flood());
         let mut did = Did {
             before: start.total,
             ..Did::default()
@@ -690,8 +691,16 @@ impl Search<'_> {
                 fill.undo();
                 continue;
             }
-            let new = self.judge(&crossing);
+            let (travels, light) = crossing.update(&seen, &changed);
+            if o.check > 0.0 {
+                let whole = crossing.flood();
+                let sites = travels.sites.iter().zip(&whole.sites);
+                assert!(sites.into_iter().all(|(a, b)| a.times == b.times), "sites");
+                assert_eq!(travels.times, whole.times, "an update is the flood");
+            }
+            let new = self.judge(travels);
             did.judged += 1;
+            did.light += u32::from(light);
             let pairs = seen
                 .times
                 .iter()

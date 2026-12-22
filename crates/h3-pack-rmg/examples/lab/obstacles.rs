@@ -600,7 +600,7 @@ fn row(head: &str, way: &str, k: u64, made: Result<Made, String>) {
             let aims: Vec<String> = j.aims.iter().map(|a| format!("{a:.2}")).collect();
             let did = did.map_or("-".to_owned(), |d| {
                 format!(
-                    "{:.2} {:.2} {} {} {} {} {} {} {:.1}",
+                    "{:.2} {:.2} {} {} {} {} {} {} {:.1} {}",
                     d.before,
                     d.after,
                     d.taken,
@@ -609,7 +609,8 @@ fn row(head: &str, way: &str, k: u64, made: Result<Made, String>) {
                     d.opened,
                     d.judged,
                     d.idle,
-                    100.0 * d.moved / d.all.max(1.0)
+                    100.0 * d.moved / d.all.max(1.0),
+                    d.light
                 )
             });
             let guards = guards.map(|g| format!("{g:.1}")).join("\t");

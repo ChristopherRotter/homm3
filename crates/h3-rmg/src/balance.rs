@@ -345,6 +345,32 @@ impl<'a> Crossing<'a> {
             .any(|(s, t)| self.land.stirs(t, s.home, changed))
     }
 
+    /// `travels` brought up to date with the cells `changed` since, and whether the times that change
+    /// were enough or the whole map was flooded.
+    pub fn update(&self, travels: &Travels, changed: &[usize]) -> (Travels, bool) {
+        let mut new = travels.clone();
+        let mut dirty = alloc::vec![false; travels.times.first().map_or(0, Vec::len)];
+        for (start, times) in self.frame.starts.iter().zip(&mut new.times) {
+            match self.land.update(times, start.home, changed) {
+                Some(touched) => {
+                    let round = touched.iter().flat_map(|&i| self.land.round(i));
+                    round.for_each(|i| dirty[i] = true);
+                }
+                None => return (self.flood(), false),
+            }
+        }
+        for site in new.sites.iter_mut().filter(|s| dirty[s.cell]) {
+            let starts = self.frame.starts.iter().zip(&new.times);
+            for (time, (start, times)) in site.times.iter_mut().zip(starts) {
+                // A town is its owner's from the first day.
+                if *time != 0 {
+                    *time = self.land.visited(times, site.cell, start.home);
+                }
+            }
+        }
+        (new, true)
+    }
+
     /// The travels as the map is now.
     pub fn flood(&self) -> Travels {
         self.frame.travels(&self.land, self.objects)
