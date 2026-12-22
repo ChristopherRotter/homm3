@@ -24,8 +24,8 @@ use crate::treasures::{Treasure, Treasured};
 
 /// The classes placed here, each with its subclasses: a Border Guard, a tent, a corpse, a
 /// campfire, the monoliths, a mine, a monster, a Pandora's Box, a dwelling, a shipyard, a
-/// subterranean gate, a town, a whirlpool (111, entered from above) and a prison.
-const LINES: [(u32, u32); 19] = [
+/// subterranean gate, a town, a whirlpool (111, entered from above) a prison and trees.
+const LINES: [(u32, u32); 20] = [
     (9, 1),
     (10, 1),
     (22, 0),
@@ -45,7 +45,11 @@ const LINES: [(u32, u32); 19] = [
     (98, 7),
     (111, 0),
     (62, 0),
+    TREES,
 ];
+
+/// An obstacle, which has no entrance.
+const TREES: (u32, u32) = (155, 0);
 
 /// A map drawn in letters, a string per row, one level after the other, its objects placed on it.
 struct World {
@@ -96,7 +100,7 @@ impl World {
             .iter()
             .map(|&(class, subclass)| {
                 let mut l = line(class, subclass);
-                l.actions = 1;
+                l.actions = u64::from((class, subclass) != TREES);
                 l
             })
             .collect();
@@ -229,6 +233,10 @@ fn objects_stand_in_the_way_as_in_the_game() {
     assert_eq!(row(world.flood([1, 2], &pace)), [-1, 100, 0]);
     assert_eq!(world.visit([1, 0], mine, &pace), NEVER);
     assert_eq!(world.visit([1, 2], mine, &pace), 100);
+
+    let mut world = World::new(&["#.#", "#.#", "#.#"]);
+    world.put(TREES, [1, 1, 0]);
+    assert_eq!(row(world.flood([1, 0], &pace)), [0, -1, -1]);
 
     let mut world = World::new(&["#.#", "#.#", "#.#"]);
     world.put((111, 0), [1, 1, 0]);
@@ -397,7 +405,7 @@ fn creatures() -> Vec<GuardCreature> {
     vec![creature(100, 8), creature(1_000, 1)]
 }
 
-/// A finished map of `world`: red and blue at the towns given, green flagged without playing, what
+/// A finished map of `world`: red and blue at the towns given, green with a town without playing, what
 /// step 10 placed in `treasures` (each with its generator).
 fn finished(
     mut world: World,
@@ -446,8 +454,9 @@ fn finished(
             colours.main_towns[colour] = Some(at(town));
         }
     }
-    // Green has a town and does not play; tan plays without one.
-    colours.computer[3] = true;
+    // Green has a town and does not play; tan plays without one, orange at one off the map.
+    colours.computer[3..5].fill(true);
+    colours.main_towns[4] = Some([-1, 0, 0]);
     colours.main_towns[2] = Some([0, 0, 0]);
     let monster = |&(object, count): &(usize, i32)| Monster {
         object,
@@ -530,7 +539,8 @@ fn a_finished_maps_starts_and_places_are_read() {
     let map = finished(
         world,
         vec![(red, 0), (blue, 1), (free, -1)],
-        vec![wood],
+        // The last a mine that is no object, as the monster below.
+        vec![wood, usize::MAX],
         vec![
             plain(0),
             plain(1),
@@ -546,7 +556,7 @@ fn a_finished_maps_starts_and_places_are_read() {
             (fires[4], 0, Content::Tent { value: 5_000 }),
             (dwelling, 1, Content::Plain(GeneratorKind::Dwelling)),
         ],
-        vec![(monster, 60)],
+        vec![(monster, 60), (usize::MAX, 60)],
     );
     let pace = Pace::default();
     let travels = Travels::new(&map, &pace);
