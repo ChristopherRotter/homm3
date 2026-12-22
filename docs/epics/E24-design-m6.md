@@ -3722,14 +3722,18 @@ price and state, the whole's price and state) gives every fact the window shows.
   engine's rows by slot, "Free" an upgrade without a price, the second resource the price's last),
   `open`, `Kit`, `child` (a box, a popup, the creature's dialog by `creature::open_type` at
   `CREATURE_AT`), `Open` (its child, the engine's commands, `after`). `h3-map-view hill-fort` (the
-  harness's ours); `h3hillfort.py` (`h3map.py hill-fort`). `h3_sdl::Key`'s `Digit3` to `Digit7`
+  harness's ours, `Bugs::Original`); `h3hillfort.py` (`h3map.py hill-fort`). `h3_sdl::Key`'s `Digit3` to `Digit7`
   (common, additive).
 - **In play** (`MCL-STUB-7` narrowed): the engine's `Decision::HillFort` is hosted over the map in
   place of its notice (`HostedWindow::HillFort`, `crate::hill_fort_play`, `paint::hosts_window`): a
   slot's button and All the session's `HillFortAnswer::Upgrade` and `All`, the window given the
   view after each (the rows, the sum, the states), OK, Enter and Escape its `Leave`; the default
-  cursor's frame 1 over an item with a text (`Dialog::cursor_frame`); the two oddities as the
-  original's until answered (`hill_fort_play::ODDITIES`, MCL-Q229 and Q230).
+  cursor's frame 1 over an item with a text (`Dialog::cursor_frame`). **The original's three
+  oddities are not play's** (the user, 2026-12-22, each (b); `hill_fort_play::ODDITIES`,
+  `Bugs::Fixed`): the second amount goes with its picture (MCL-Q229), each window starts with no
+  item entered (MCL-Q230), the background takes the viewing player's colours (MCL-Q231: its
+  palette's entries 224 to 255 are the 32 player colours of the other windows' backgrounds,
+  `TPMrkAbS.pcx`'s byte for byte, and 8.5 % of its pixels use them).
 - **Left:** nothing of the Hill Fort; the turn's time's close (every hosted window's).
 
 ## 6.43 The Altar of Sacrifice's window: the frame and the artifacts' screen (M6 T6f, read 2026-12-21)
@@ -3783,7 +3787,9 @@ model's `gained_experience` (Learning over an amount) give every fact. No engine
   machines go, worth 0); the creatures' screen.
 - **The two buttons' enabling is the backpack's alone** (0x562C26: `hero_worn_count` 0x4D9070 asked
   with 1 counts nothing): a hero that wears artifacts and carries none cannot lay them all at once
-  (recorded: `worn-only`; **MCL-Q236**). Tested only as the screen shows, never after a move.
+  (recorded: `worn-only`; **MCL-Q236**). Tested only as the screen shows, never after a move. In
+  the client's profile the button is enabled with anything it lays, worn or carried, and both are
+  tested after each move (answered (b), 2026-12-22).
 - **The total** (`altar_update` 0x562500): what the altar's places and the cursor hold, each with
   the hero's Learning already in it, with a comma every three digits; **Sacrifice enabled while it
   is above 0** (a Ballista alone: disabled); the experience lacking for the next level.
@@ -3796,7 +3802,8 @@ model's `gained_experience` (Learning over an amount) give every fact. No engine
   is given back but its picture stays under the mouse until one is next moved (recorded:
   `screens-held`; MCL-Q239: the arrow in the client's profile). The client's window holds the hero's artifacts itself
   (`altar::stage::Stage`) and sends the moves after the leave (§6.45).
-- **Keys:** Enter Done's; **Escape nothing** (recorded: `escape`; MCL-Q237). None else.
+- **Keys:** Enter Done's; **Escape nothing** (recorded: `escape`; MCL-Q237: in the client's profile
+  Done's too). None else.
 - **The hover** (`altar_dialog_hint` 0x5653F0, the items' own type 4): on entering another item its
   hint, the window drawn whole; off every item the line kept; a disabled button passes the mouse to
   what is under it. A worn artifact's, a carried one's and an altar's place's its name, an empty
@@ -3923,15 +3930,17 @@ the bar's `altar_slider_moved` 0x565380, the three buttons).
   dialog over the window (an offer by a click, the other by the key 1, Enter: `LevelUp`), the
   Altar again, an artifact's box held, the creatures' screen, a Wolf Rider by the bar, its type's
   dialog, Max, Sacrifice (`Creatures`), Titan's Gladius on the cursor and Done (`Leave`, then the
-  two `Manage::Artifact`), the hero's status on the panel; the window again, Escape nothing,
-  Enter.
+  two `Manage::Artifact`), the hero's status on the panel; the window again, everything laid by
+  its button (then dead with the backpack's), the Helmet worn again (the button alive by it alone),
+  Escape (Done's, everything given back); the window once more, Enter.
 - **Not recorded:** the Spell Book opened at the Altar (`MCL-STUB-115`), the 18 positions of a map
   before SoD (`AltarArt.pcx`; the harness' maps are SoD's), a Spell Scroll's box, a full backpack's
   refusal (GENRLTXT 153: the same box as 154's, `machine`), a thumb dragged, the turn's time
   expiring with the window open (`altar_time_expired` 0x565430: A-48), a level with one offer or
   none (§5's dialogs, recorded there).
-- **Left:** the book over the window (`MCL-STUB-115`); the turn's time's close; the answers of
-  MCL-Q235 to MCL-Q239.
+- **Answered** by the user (2026-12-22): MCL-Q235 (a), MCL-Q238 (a) and MCL-Q239 (a) as built;
+  MCL-Q236 (b) and MCL-Q237 (b), §6.43, in play's profile alone.
+- **Left:** the book over the window (`MCL-STUB-115`); the turn's time's close.
 
 ## 6.46 The view of the world (M6 T6g, read 2026-12-21)
 
@@ -4057,7 +4066,9 @@ E12 T34a, protocol v147 tells the view).
   map does (the recordings' way).
 - **Without `ADV-QUIRK-88`** (`strict-fixed`) the engine tells a hero's tile twice, the object then
   the hero: both symbols are drawn, the hero's over the object's (tested so). An explored tile's
-  hero stands alone (MCL-Q249).
+  hero still stands alone; it is to show both too, by the game's profile given to the window
+  (`GameManifest::profile`'s quirks; MCL-Q249 answered (b) by the user, 2026-12-22, for the lane's
+  next pass over the profiles: `sub1/QUEUE.md`).
 - **The minimap** shows a revealed mine or town by its entrance alone, not its footprint
   (`MCL-STUB-120`: the wire's `WorldSight` has no footprint).
 - **The puzzle map's button** shows play's notice over the window (`Notice::Puzzle`,

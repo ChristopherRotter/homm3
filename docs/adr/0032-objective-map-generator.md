@@ -29,14 +29,21 @@ enters, what configures it and what its maps depend on. The original's maps must
    size per zone, the size the radius of its share of the map times one factor the search chooses (it
    steers the sea). **The template** may be named instead of drawn: the settings hold its index in the
    part's table, refused unless the settings keep it; the draw is made either way.
+   **From increment 3 on two steps may differ for objective maps** (the user, 2026-12-22, RMG-Q6, E30
+   decision 16): step 2 moves border cells between the zones towards their target sizes, coasts included,
+   and leaves room for gates between the levels as the preset says; step 15 leaves out a river it cannot
+   finish. The original's maps keep every step.
 3. **Tries.** A run makes `tries` layouts. Each goes through steps 2 to 6 from the same state of the
    original's stream and is measured there by `LayoutMeasure`; the run goes on with the best one's
    state, so nothing runs twice. The best has the least excess over the bounds, then the least cost,
    then the least number. A try that a ported step refuses counts as lost; only if all are lost does
-   the run end in the first one's error.
+   the run end in the first one's error. The default presets make one try (RMG-Q6): with point 4's descent
+   more win nothing at the same instructions.
 4. **The search** is the lab's `hybrid`: the input's connectivity stage (forces, swaps and level moves
    weighted by the zones' costs), then an annealing on an estimate of the objectives from the zones'
-   Voronoi cells, step 2's added points included. How it searches is code (Tier 3) and may change with
+   Voronoi cells, step 2's added points included. It ends with a descent judged by the cells steps 2 and 3
+   really draw, on a copy of the original's stream, so that nothing of the run moves (RMG-Q6, E30
+   decision 14). How it searches is code (Tier 3) and may change with
    the version (point 8); increment 3 ports another only if it wins on the census within the budget.
 5. **Its stream.** A new named stream of the kernel, `StreamId::MAP_LAYOUT` (10), derived from the
    map's seed; each try draws its own `Rng` from it. The layout never draws from `CrtRand`, and the
@@ -48,14 +55,16 @@ enters, what configures it and what its maps depend on. The original's maps must
 7. **Configuration.** `Objectives` holds, resolved: per objective (RMG-AIM-001 to -012) a weight (0:
    off) and an optional bound, the greatest score accepted; the sea's target share for normal water and
    for islands; the work; the tries. The cost is the weighted mean of the scores that have something to
-   measure.
+   measure. With normal water a map first draws from its own stream whether it has a sea, else it is meant
+   dry (RMG-Q6, E30 decision 15; built in increment 3).
    - **Presets are data** (Tier 1): `packs/<pack>/rmg-presets.toml`, hand-written (`rmg.toml` is the
      harvest's), a key `pack:name` each, with the default work per size and levels. `h3-rmg` resolves a
      preset for a map size; the caller may then override any value.
    - Presets are not in the rmg part's hash: a map depends on the resolved values, which its
      provenance names, so a retuned preset changes no recorded map and nothing of the original's.
    - **The budget** (decision 6) is a count of *site pairs* the search looks at, never a clock. The
-     presets' defaults keep a whole run within twice the original's; the bench gate checks it in
+     presets' defaults keep the whole runs of a map size within twice the original's (over the size, not
+     each map: RMG-Q6); the bench gate checks it in
      instructions, a workload `rmg/objective-xl` against `rmg/generate-xl`. `Settings::check` caps the
      work and the tries, so a request from outside cannot ask for an endless run (ADR-0008).
 8. **Version and provenance.** `RMG_OBJECTIVE_VERSION` changes whenever the same inputs can give

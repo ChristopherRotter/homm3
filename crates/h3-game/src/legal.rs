@@ -492,15 +492,17 @@ pub fn cast_target_refusal(
 /// decision also a town's other hero by the original computer's exchange, TWN-ROW-006,
 /// [`crate::town::exchange::admits`]) (`h3_heroes::check_move`: the
 /// sources and the targets in position order, then by backpack index, a target up to the
-/// backpack's length), then the assemblies and the disassemblies by position, then since E09
-/// T38b2 outside a decision the hero's dismissal when it passes (GAM-MAN-003: on the map, not a
-/// town's visitor, not the player's one hero on the map while it owns no town). Empty when the
+/// backpack's length), then the assemblies and the disassemblies by position, then since E12 T46
+/// each stack its upgrade specialty upgrades at a price the player holds, in slot order
+/// (GAM-MAN-004; its own hero's alone, never an ally's), then since E09 T38b2 outside a decision
+/// the hero's dismissal when it passes (GAM-MAN-003: on the map, not a town's visitor, not the
+/// player's one hero on the map while it owns no town). Empty when the
 /// actor's turn is not running, it has another open decision or a meeting, an army dialog or an
 /// exchange that does not hold the hero, by `apply`'s own checks, or the hero is not its on the
 /// map; but in the original computer's meeting with an ally's hero that hero's moves and
 /// artifacts' moves are listed as its own hero's (GAM-TEM-003, `ADV-QUIRK-90`; E12 T41). A split's
 /// counts are [`split_range`]'s.
-// rule: GAM-MAN-002, GAM-MAN-003, GAM-TEM-003, TWN-ROW-006
+// rule: GAM-MAN-002, GAM-MAN-003, GAM-MAN-004, GAM-TEM-003, TWN-ROW-006
 pub fn legal_management(
     state: &GameState,
     rules: &GameRuleset,
@@ -536,7 +538,7 @@ pub fn legal_management(
     // exchange's stationary army (E08 T114a2).
     let stationary = match together {
         Together::Dialog(_) => Some(ArmyRef::Group),
-        Together::Exchange { army, .. } => Some(army),
+        Together::Exchange { .. } => Some(ArmyRef::MapGarrison),
         Together::Alone | Together::Meeting(_) => None,
     };
     // E09 T28a (TWN-ROW-001): outside a decision, a visitor of an own town and its upper bar, a
@@ -615,6 +617,8 @@ pub fn legal_management(
         .flatten()
         .filter(|on| crate::town::leave::check_dismissal(adventure, player, on, critical).is_ok())
         .map(|_| Manage::Dismiss { hero });
+    // E12 T46 (GAM-MAN-004): a specialist's upgrades at a price its player holds.
+    let upgrades = state.specialty_upgrades(rules, player, (hero, details));
     let mut listed: Vec<Manage> = army
         .into_iter()
         .chain(grouped)
@@ -624,6 +628,7 @@ pub fn legal_management(
         .chain(moves)
         .chain(assemblies)
         .chain(disassemblies)
+        .chain(upgrades)
         .chain(dismissal)
         .collect();
     // rule: GAM-TEM-003
@@ -735,11 +740,11 @@ pub fn legal_town_management(
 
 /// The counts a split of `actor`'s stack at `from` with `to` may leave in `to` (GAM-MAN-002,
 /// ADV-ARM-003, ADV-ARM-007; E08 T51a, T51b): the adventure's
-/// [`h3_adventure::AdventureState::split_range`], with the open army dialog's group. `None` when
-/// the actor may not give the split now (its turn, its open decision: `apply`'s checks), the two
-/// slots' armies are not together (one army outside a decision, a meeting's two heroes, an army
-/// dialog's hero and group, an exchange's hero and garrison), or no split is possible there (the
-/// one owner rule included, ADV-GAR-003).
+/// [`h3_adventure::AdventureState::split_range`], with the open army dialog's group or the open
+/// exchange's garrison. `None` when the actor may not give the split now (its turn, its open
+/// decision: `apply`'s checks), the two slots' armies are not together (one army outside a
+/// decision, a meeting's two heroes, an army dialog's hero and group, an exchange's hero and
+/// garrison), or no split is possible there (the one owner rule included, ADV-GAR-003).
 // rule: GAM-MAN-002
 pub fn split_range(
     state: &GameState,

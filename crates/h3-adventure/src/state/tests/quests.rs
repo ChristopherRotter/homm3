@@ -572,6 +572,7 @@ pub(super) fn with_targets(rules: &Rules, quests: Vec<ObjectSetup>) -> Adventure
             count: 1,
         }],
         formation: Formation::Loose,
+        patrol: None,
     }];
     setup
 }

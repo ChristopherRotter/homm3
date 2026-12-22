@@ -234,10 +234,10 @@ pub enum Whose {
     /// Town `0`'s own garrison (E24 M7 T3b, the town screen's upper bar without a garrison hero:
     /// `creature_dialog` with no hero, its numbers the creature's own as the group's).
     Garrison(u16),
-    /// The map garrison of object index `0` whose exchange is open (E24 M6 T4a,
-    /// `Decision::Exchange`'s army: the exchange's upper bar, `creature_dialog` with neither a
-    /// hero nor a town, its numbers the creature's own as the group's).
-    MapGarrison(u32),
+    /// The map garrison whose exchange is open (E24 M6 T4a, `Decision::Exchange`'s army: the
+    /// exchange's upper bar, `creature_dialog` with neither a hero nor a town, its numbers the
+    /// creature's own as the group's; without its object index since E12 T44).
+    MapGarrison,
     /// The army the Thieves' Guild copied for its own best creature (E24 M7 T6b3,
     /// `thieves_guild_proc` 0x5C9930: `creature_dialog` with neither a hero nor a town, its
     /// numbers the creature's own as the group's): own hero `0`'s.
@@ -279,7 +279,7 @@ impl At {
             }
             Whose::Group => ArmyRef::Group {},
             Whose::Garrison(town) | Whose::CopiedGarrison(town) => ArmyRef::Garrison { town },
-            Whose::MapGarrison(garrison) => ArmyRef::MapGarrison { garrison },
+            Whose::MapGarrison => ArmyRef::MapGarrison {},
         };
         ArmySlot {
             army,
@@ -310,8 +310,8 @@ pub(crate) fn army_of(view: &GameObservation, whose: Whose) -> Option<&[ArmyStac
             .iter()
             .find(|t| t.town == town)
             .and_then(|t| t.garrison.army.as_deref()),
-        Whose::MapGarrison(index) => match &view.decision {
-            Some(Decision::Exchange { garrison, army, .. }) if *garrison == index => Some(army),
+        Whose::MapGarrison => match &view.decision {
+            Some(Decision::Exchange { army, .. }) => Some(army),
             _ => None,
         },
     }
@@ -493,7 +493,7 @@ pub fn of(
             };
             (now, &facts.morale_luck[..], worn)
         }
-        Whose::Group | Whose::MapGarrison(_) | Whose::CopiedHero(_) | Whose::CopiedGarrison(_) => {
+        Whose::Group | Whose::MapGarrison | Whose::CopiedHero(_) | Whose::CopiedGarrison(_) => {
             (group_facts(sources, army, stack, (&[], 0))?, &[][..], false)
         }
         // A town's own garrison (E24 M7 T3b): no hero passed, but the town and its owner's

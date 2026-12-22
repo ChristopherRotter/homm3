@@ -121,7 +121,11 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### Adventure lane (`ADV-Q<n>`)
 
-(no open questions; next ADV-Q76)
+#### ADV-Q80 — A computer's flight over the water a Derelict Ship is entered from (E12 T45's sweep; built as (1))
+
+**Context.** The engine closes a water tile an object is visited from to every flight (D-46, ADV-MOV-009): a human's path has no way over it (batch E8c, a Flotsam's). For the original's **computer** the code says otherwise where the object is entered from its own tile (a Derelict Ship, a water Cartographer): its search goes past every such tile (0x56AF27, ported as read: CPU-PTH-005), and the step lets a flying hero through without asking whose it is (0x481C44). One source, the code, read twice; the computer's paths were never tested (`E08-sea.md` §16), VCMI lets every flight over. So the policy's search planned flights the engine refused: one command in 41 664 turns (160 maps, 56 days; *Search for the Grail*, day 32), 1 flight in 2 082. **Built, (1):** a refused flight ends the hero's walk for the day. In the sweep that cost one hero one day, but it is no bound: while the search gives the same path the hero stands again, every day (a probe: a strait with the ship on the straight way; `E12-log.md`, T39). **Options.** (1) As built. (2) The search treats the tile as one no path goes on from, so the hero flies around it: no day lost, one line in the search, a deviation of the ported search (the original's flies straight over). (3) The original's: a computer's flight passes over such a tile, never stopping there, under AI-QUIRK-1's flag, as its free Dimension Door; a human's never. Built where T38's fog is, in the engine's second look at a refused move, so no other move's price changes; (1) stays for the profiles without the flag. **Recommendation.** (3): it is what the original does, the tile gives the computer nothing but a straight way, and no hero stands. (2) if the engine is to have no further rule of a computer's seat; (1) alone only if a hero standing for days is accepted. **Blocked:** nothing (built as (1)).
+
+(next ADV-Q81)
 
 ### Server lane (`SRV-Q<n>`)
 
@@ -1210,147 +1214,6 @@ built (`meeting::of` leaves the background uncoloured with an ally, design-m6 §
 the viewer's colours always; (c) an option. **Recommended (a)**: harmless, and the recordings
 match. Blocks nothing.
 
-#### MCL-Q229 — An upgraded stack's second price stays in the Hill Fort's window (E24 M6 T6e, a reading and recordings)
-
-After an upgrade `hill_fort_rows` 0x4E7EB0 hides the picture of a second resource the row no longer
-has and leaves its amount's text as it was (0x4E81BC; design-m6 §6.41): an upgraded Angel's row
-reads "N/A" with a bare "2" under it until the window closes (recorded: `upgrade-second`, `all`).
-Built both ways: `Bugs::Original` keeps the text, `Bugs::Fixed` clears it with its picture. Options
-for play: (a) the original's, as built meanwhile (`hill_fort_play::ODDITIES`); (b) the fixed
-profile's, the recordings keeping the original's. **Recommended (b)**: a display slip that reads as
-a price, no rule rests on it (as MCL-Q225). Blocks nothing.
-
-#### MCL-Q230 — The Hill Fort's first hint is lost on the item the last window was left on (E24 M6 T6e, a reading)
-
-`hill_fort_dialog_proc` 0x4E8850 keeps the item last entered in a global (`hill_fort_hovered`
-0x67F184) that no window resets: a window closed by a key with the mouse on a creature makes the
-next Hill Fort's first move onto the same slot's creature name nothing, until another item is
-entered (design-m6 §6.41; not recorded: it needs two visits). Options for play: (a) the original's,
-as built meanwhile (the item kept over play's run); (b) each window starts with no item entered.
-**Recommended (b)**: a hint exists to be read, nothing rests on its absence (as MCL-Q224). Blocks
-nothing.
-
-#### MCL-Q231 — The Hill Fort's background keeps `APhlftBk.pcx`'s own colours (E24 M6 T6e, a reading and recordings)
-
-The original sends the viewing player's colours to item 200, and two items have that id: the
-background and OK's box. The newer takes the message (`dialog_send_to_items` 0x5FEDE0), and the box
-has no player colours, so the window's frame shows the picture's own blue whoever visits (recorded
-for Red: every still). The same slip as the meeting's (MCL-Q215). Options: (a) copy, as built
-(`h3_ui::hill_fort::layout`); (b) the viewer's colours; (c) an option. **Recommended (a)**: harmless
-and the recordings match. Blocks nothing.
-
-#### MCL-Q235 — The Altar's most button gives the whole army after every creature's (E24 M6 T6f, a reading and a recording)
-
-On the Altar's creatures' screen the bar's most is asked only when a slot is selected
-(`altar_select_creature_slot` 0x564FE0: the stack's count, less one when every other slot is empty
-or given whole), and `altar_all_creatures` 0x564CF0 only sets the bar to its last tick. With the
-first slot selected before the button that gives every creature but one, the bar keeps the whole
-stack as its most: Max (or the bar's right arrow) then gives the last creature too (recorded up to
-the total: `all-selected`), and Sacrifice takes it: the hero stands on the map with no army. The
-engine keeps a creature (GAM-DEC-012: `AltarError::LastCreature`) and refuses the sacrifice.
-Built: the original's in the comparisons (`Bugs::Original`); in play (`Bugs::Fixed`) the bar is
-given the slot's own most again after the button, so the window never offers what the engine
-refuses. Options: (a) as built; (b) the original's in play too, the sacrifice refused with a
-word; (c) the engine lets the last creature go as the original (a hero without an army: many
-readers). **Recommended (a)**: a slip that leaves a broken hero, and nothing is lost by the
-client's bar. Blocks nothing.
-
-#### MCL-Q236 — The Altar's button for every artifact asks the backpack alone (E24 M6 T6f, a reading and a recording)
-
-`altar_show_artifacts` 0x562A20 enables the button that lays every artifact on the altar when the
-backpack holds one or `hero_worn_count` 0x4D9070 is above 0, but asks that count with 1, whose case
-counts nothing: a hero that wears artifacts and carries none finds the button disabled (recorded:
-`worn-only`), though the click would lay its worn ones. Both buttons are tested only as the
-screen shows: they stay disabled once something is put into the backpack, and enabled once it is
-empty. Built as the original's in every profile (`h3_map_view::altar::Open::show`). Options: (a)
-as built; (b) enabled with anything the altar takes, tested after each move, the original's behind
-`--bugs original` for the comparisons. **Recommended (b)**: the count was meant to count, and the
-player lays each by hand anyway. Blocks nothing.
-
-#### MCL-Q237 — Escape does nothing at the Altar (E24 M6 T6f, a reading and a recording)
-
-The Altar's Done has Enter for its only hotkey (`altar_dialog_create` 0x55FDD0) and its dialog
-takes no Escape (recorded: `escape`), where the market's, the University's and the hero screen's
-windows close on either. Built as the original's in every profile. Options: (a) as built; (b)
-Escape as Done in play. **Recommended (b)**: Done gives everything back, so nothing is lost, and
-every other window of a visit closes on it. Blocks nothing.
-
-#### MCL-Q238 — What was moved in the Altar's window reaches the engine after Done (E24 M6 T6f, a choice)
-
-At the original's Altar the hero's own artifacts move as in its screen: one taken from the backpack
-may be worn, one worn put away, the backpack turned, and all of it stays after Done (recorded:
-`done-moved`). The engine's Altar is a decision that names what is sacrificed by its place and
-refuses `Manage` while it is open. Built: the window keeps the hero's artifacts itself
-(`h3_map_view::altar::stage::Stage`), a sacrifice names the engine's own places, and after Done's
-`AltarAnswer::Leave` the client sends the fewest `Manage::Artifact` moves that make the engine's
-hero the window's. Nothing the Altar computes depends on what is worn (the Learning is the
-skill's and the speciality's), so the experience agrees; only a window closed by the turn's time
-or a dropped connection loses the moves (never an artifact). Options: (a) as built; (b) the engine
-takes `Manage::Artifact` of the visiting hero while its Altar is open (the adventure lane's,
-as at an army dialog). **Recommended (a)** until a timed game shows the loss matters. Blocks
-nothing.
-
-#### MCL-Q239 — The held artifact's picture stays on the cursor at the creatures' screen (E24 M6 T6f, a recording)
-
-The Altar's button to the creatures' screen (`altar_to_creatures` 0x564910) gives an artifact held
-on the cursor back to the hero but never sets the cursor again (`mouse_set_cursor`): the artifact's
-picture stays under the mouse on the creatures' screen, and back on the artifacts', until an
-artifact is next moved or the window closes, though nothing is held (recorded: `screens-held`).
-Built: the original's in the comparisons (`Bugs::Original`); in play (`Bugs::Fixed`) the arrow at
-once. Options: (a) as built; (b) the original's in play too. **Recommended (a)**: a leftover
-picture that says something untrue. Blocks nothing.
-
-#### MCL-Q245 — The view of the world's symbols drawn over the frame at the left and the top (E24 M6 T6g, a reading and recordings)
-
-`view_world_symbol_draw` 0x5F73B0 cuts a symbol to x 8 to 600 and y 0 to 544 (the map's black area
-is 8 to 600 by 8 to 552) by skipping its first columns and rows, but draws what is left from the
-symbol's own corner: at the left a symbol lies up to 8 pixels too far left, over the frame
-(recorded: `huge-open`), at the top a row's last pixels lie on the screen's first rows (recorded:
-`medium-earth-3`), and the last 8 rows at the bottom are cut. What lies on the frame stays in the
-back buffer until the window closes: scrolled, it shows with the next zoom's or level's whole
-screen (`huge-drag-remains`). Built: the client's profile cuts the symbols to the map's area, the
-original's behind `--bugs original` for the comparisons (`WorldLayout::symbol_at`), as MCL-Q217
-(b) answered for the cursor. Options: (a) the original's in play too; (b) as built. **Recommended
-(b)**: a drawing slip nobody would miss. Blocks nothing.
-
-#### MCL-Q246 — A 36 x 36 map's view of the world jumps to the middle past the minimap's edge (E24 M6 T6g, a reading and a recording)
-
-Dragging on the minimap past its right or bottom edge, `view_world_centre_at` 0x5FC8F0 takes the
-point 2 x the map's side - 1 pixels from its corner in place of the area's last: the last tile from
-72 x 72 on, but on a 36 x 36 map (4 pixels a tile) the 18th, so that at x4 the part jumps from the
-last rows to the first (recorded: `air-3-x4-past`; two rows are all it scrolls). Built: the area's
-last pixel in the client's profile, the original's behind `--bugs original`. Options: (a) the
-original's in play too; (b) as built. **Recommended (b)**. Blocks nothing.
-
-#### MCL-Q247 — The view of the world's box on a 108 x 108 map's minimap at x4 has x1's size (E24 M6 T6g, a reading and a recording)
-
-At x4 `minimap_draw` 0x412C40 (0x4132C5) gives a 108 x 108 map radar.def's frame 10, x1's 114 x
-102, where 38 x 34 tiles are 51 x 45 pixels and frame 8 (50 x 45, used by nothing read) is that
-size (recorded: `large-x4`). Built: frame 8 in the client's profile (`[world.zooms]`'s `fixed`),
-frame 10 behind `--bugs original`. Options: (a) the original's in play too; (b) as built.
-**Recommended (b)**. Blocks nothing.
-
-#### MCL-Q248 — The view of the world's level button on a map of one level (E24 M6 T6g, a reading and recordings)
-
-On a map without an underground the constructor 0x5FA600 hides the button to the underground, and
-the one to the surface by the level its field +0x6E holds, which nothing wrote yet (the stack's):
-opened by V on a shipped 108 x 108 map it shows (recorded: `large-open`), opened by a cast on a
-writer's 36 x 36 one it does not (`earth-1`). Pressed it would show the surface again. Built
-hidden in both profiles (what the constructor means), the recordings where the original shows it
-keeping its 32 x 32 pixels as `differing`. Options: (a) as built; (b) always shown. **Recommended
-(a)**. Blocks nothing.
-
-#### MCL-Q249 — `strict-fixed`: an explored hero's tile shows the hero alone, an unexplored one both (E24 M6 T6g, a reading)
-
-Without `ADV-QUIRK-88` (`strict-fixed`) the engine tells an unexplored tile's object and the hero
-over it, and play draws both symbols, the hero's over the object's. The tiles the viewer has
-explored are play's own to draw, from its view of the map: there the hero alone, as the original
-(D-99), since no fact of the view says whether the profile has the quirk. Options: (a) as built;
-(b) the game's profile given to the window (`GameManifest::profile`'s quirks), an explored hero's
-tile then both too; (c) the engine tells every tile's symbols, explored or not (a wire change).
-**Recommended (b)**, at the lane's next pass over the profiles: two rules on one screen read as a
-slip, and `faithful`, the default, is not touched. Blocks nothing.
-
 #### MCL-Q255 — A reward's combination question comes before the box that shows its part (E24 M6 T6h, a reading and a recording)
 
 `grant_rewards` 0x49FA90 (Pandora's Box, an event) gives each artifact as it lists it for the box
@@ -1403,7 +1266,36 @@ noted in the town lane's inbox.
 
 ### RMG lane (`RMG-Q<n>`)
 
-(no open questions)
+#### RMG-Q6 — E30 increment 2's checkpoint, increment 3's cut
+
+Increment 2 is built (`docs/epics/E30-log.md`, T2a to T2e). Costs in % over the census's two-player cases, lower
+is better, the original 15.2.
+
+1. **The search beyond ADR-0032's point 4.** The point names a search on an estimate alone; the engine's ends
+   with a descent judged by the map step 2 really draws. (a) Keep it and add a sentence to the point; (b) take
+   it out: 8.4 for 6.5 at the same instructions, one module less. **Recommended (a);** in until answered.
+2. **One try a map** by default, the setting kept (point 3 stays): at the same instructions one is as good as two
+   and better than four. (a) One, as set now; (b) four as first planned. **Recommended (a).**
+3. **The budget** holds per size, not per map: single maps take up to 4.2 times the original's instructions,
+   where it floods a map ours keeps as land. (a) As it is; (b) per map: no search left on L with two levels, 0.7
+   to 2.2 points lost on others. **Recommended (a).**
+4. **The sea with normal water** (decision 13: 20 % on every map). Of the original's maps 54 % have next to none,
+   40 % over 30 %. Of 55 maps each, those that look unlike the original's (it: 1) and those without a sea (it: 29):
+   (a) the rule as built: 8 and 9; (b) the zones' size at most 0.7: 2 and 19; (c) each map draws whether it has a
+   sea (chance 60 %, then a target of 45 %), dry ones kept dry by their sizes: 5 and 30, the original's mix and nearly
+   its rim. (a) and (b) keep a rim of water one cell wide along the map's edge unless step 2 is changed for
+   objective maps (five lines). **Recommended (c),** if about half of the maps may have no sea.
+5. **Increment 3's cut.** (a) The borders' repair, then the search's next step: in the lab 6.1 → 3.8 → 3.3 %, the
+   maps with a teleport 22 → 23 → 14 %, for 2 to 2.5 % more instructions to step 6; (b) the repair alone; (c)
+   none, on to phase 2. (a) and (b) let objective maps differ in step 2, which ADR-0032 keeps as the original's: a
+   sentence there. **Recommended (a).** With it: a river the original's step cannot finish (about 2 in 3 500
+   maps) is left out on objective maps, not the map refused; the room for gates between levels a preset's value,
+   on; a small weight for equal starts once the repair is in.
+6. **Phase 1's closing thresholds** (the epic, increment 3): **recommended** a census cost of at most 4 %, every
+   template and every weighted objective better than the original's over all, the budget as in 3.
+
+Increment 4's own questions (the look's measure as a gate, the seven balance measures and their weights) are in
+the records on `e30/look` and `e30/balance` and are asked at its refinement. **Blocked:** increment 3.
 
 ### Town lane (`TWN-Q<n>`)
 

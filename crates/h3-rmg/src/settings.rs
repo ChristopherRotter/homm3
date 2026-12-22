@@ -9,6 +9,9 @@
 
 use h3_kernel::rng::CrtRand;
 
+use crate::objective::LayoutObjective;
+use crate::objectives::{Generator, MAX_TRIES, MAX_WEIGHT, MAX_WORK};
+
 /// The number of player colours (red to pink).
 pub const COLOURS: usize = 8;
 
@@ -135,8 +138,9 @@ impl MapFormat {
 }
 
 /// The settings a map is generated with: the tab's choices, each resolved but [`Water::Random`]
-/// (RMG-SET-004). The counts are as the original takes them after `random_map_generate`: the
-/// teams 1 to the players, the computer teams 1 to the computers (0 without computers).
+/// (RMG-SET-004), and which generator makes the map (E30). The counts are as the original takes
+/// them after `random_map_generate`: the teams 1 to the players, the computer teams 1 to the
+/// computers (0 without computers).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Settings {
     /// The map's size.
@@ -161,6 +165,9 @@ pub struct Settings {
     pub monsters: Monsters,
     /// The map's format.
     pub format: MapFormat,
+    /// The original's generator, or the objective one with its configuration (E30): no choice of
+    /// the tab's, so [`resolve_random`] gives the original's.
+    pub generator: Generator,
 }
 
 /// Why settings are refused (an untrusted input, `docs/06-security.md`).
@@ -204,6 +211,28 @@ pub enum SettingsError {
         /// The town type.
         town: u8,
     },
+    /// The objective generator without a weight above 0: its cost would measure nothing.
+    NoObjective,
+    /// An objective's weight above [`MAX_WEIGHT`].
+    Weight {
+        /// The objective.
+        objective: LayoutObjective,
+        /// Its weight.
+        weight: u16,
+    },
+    /// An objective's bound above the worst score.
+    Bound {
+        /// The objective.
+        objective: LayoutObjective,
+        /// Its bound, in ten-thousandths.
+        bound: u16,
+    },
+    /// The sea's target above the whole level, in ten-thousandths.
+    Sea(u16),
+    /// The objective generator's work above [`MAX_WORK`].
+    Work(u64),
+    /// No try of the objective generator's, or more than [`MAX_TRIES`].
+    Tries(u8),
 }
 
 impl core::fmt::Display for SettingsError {
@@ -227,6 +256,20 @@ impl core::fmt::Display for SettingsError {
                 "{teams} computer teams of {computers} computers: 1 to the computers, none without"
             ),
             Self::Town { colour, town } => write!(f, "colour {colour}'s town type {town}: 0 to 8"),
+            Self::NoObjective => f.write_str("no objective has a weight"),
+            Self::Weight { objective, weight } => write!(
+                f,
+                "the weight {weight} of `{}`: 0 to {MAX_WEIGHT}",
+                objective.name()
+            ),
+            Self::Bound { objective, bound } => write!(
+                f,
+                "the bound {bound} of `{}`: 0 to 10000 ten-thousandths",
+                objective.name()
+            ),
+            Self::Sea(target) => write!(f, "the sea's target {target}: 0 to 10000 ten-thousandths"),
+            Self::Work(work) => write!(f, "the work {work}: at most {MAX_WORK} site pairs"),
+            Self::Tries(tries) => write!(f, "{tries} tries: 1 to {MAX_TRIES}"),
         }
     }
 }
@@ -253,7 +296,9 @@ impl Settings {
 
     /// Checks what the tab can give: 1 to 8 players, the humans among them, 1 to the players
     /// teams, at most 8 players in all, 1 to the computers computer teams (RMG-QUIRK-6), town
-    /// types 0 to 8.
+    /// types 0 to 8; then the objective generator's configuration
+    /// ([`Objectives::check`](crate::Objectives::check)). The template it may name is checked where
+    /// the templates are kept ([`GenerateError::TemplateNotKept`](crate::GenerateError)).
     ///
     /// # Errors
     ///
@@ -296,7 +341,10 @@ impl Settings {
                 return Err(SettingsError::Town { colour, town });
             }
         }
-        Ok(())
+        match &self.generator {
+            Generator::Original => Ok(()),
+            Generator::Objective(objectives) => objectives.check(),
+        }
     }
 }
 
@@ -403,6 +451,7 @@ pub fn resolve_random(choices: &Choices, rand: &mut CrtRand) -> Result<Settings,
         water: choices.water,
         monsters,
         format: choices.format,
+        generator: Generator::Original,
     };
     settings.check()?;
     Ok(settings)

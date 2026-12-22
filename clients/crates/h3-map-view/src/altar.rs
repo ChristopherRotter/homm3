@@ -33,7 +33,8 @@
 //!   button passes it on to what is under it, the disabled bar does not.
 //! - **The right button:** an artifact's box, a creature type's dialog, a button's help, another
 //!   item's hint, held.
-//! - **Keys:** Enter Done's (its hotkey 0x1C alone: Escape nothing).
+//! - **Keys:** Enter Done's (its hotkey 0x1C alone: Escape nothing; in the client's profile Escape
+//!   is Done's too, MCL-Q237).
 //! - **The press sample** (`h3_ui::press`): the buttons'; none for a press on a picture.
 //!
 //! The engine's facts are the view's ([`of`]): what each artifact and creature gives, the
@@ -1070,11 +1071,7 @@ impl Open {
             (BACKGROUND..=MOVE_LABEL).collect()
         };
         if artifacts {
-            // 0x562C26: `hero_worn_count` asked with 1 counts nothing, so that the backpack's
-            // count alone enables the all button too.
-            let carries = !self.stage.bag().is_empty();
-            self.enable(FROM_BACKPACK, carries);
-            self.enable(ALL, carries);
+            self.layable();
             self.enable(TO_CREATURES, self.facts.screens[1]);
             self.arrows();
         } else {
@@ -1082,6 +1079,17 @@ impl Open {
             self.none_given();
         }
         self.update(rules);
+    }
+
+    /// The buttons that lay the backpack and everything enabled by what they would lay. In the
+    /// original only as the screen shows, and the second by the backpack alone (0x562C26:
+    /// `hero_worn_count` asked with 1 counts nothing); in the client's profile after each move,
+    /// the second by what is worn too (MCL-Q236).
+    fn layable(&mut self) {
+        let carries = !self.stage.bag().is_empty();
+        let wears = self.bugs == Bugs::Fixed && self.stage.wears();
+        self.enable(FROM_BACKPACK, carries);
+        self.enable(ALL, carries || wears);
     }
 
     /// The backpack's arrows enabled with more than the five shown.
@@ -1123,6 +1131,9 @@ impl Open {
         self.text(NEXT, Some(number(self.next)));
         self.text(TOTAL, Some(number(self.total)));
         if self.artifacts {
+            if self.bugs == Bugs::Fixed {
+                self.layable();
+            }
             self.artifacts_shown(rules);
         } else {
             self.creatures_shown(rules);
@@ -1580,8 +1591,8 @@ impl Open {
     }
 
     /// A key down by the original's scan code `scan` (`by` the key whose release clicks): Enter
-    /// Done's; over the window what shows there takes Enter and Escape, a level-up's 1 and 2 its
-    /// offers.
+    /// Done's, in the client's profile Escape too (MCL-Q237); over the window what shows there
+    /// takes Enter and Escape, a level-up's 1 and 2 its offers.
     pub fn key(&mut self, scan: Scan, by: &str) -> Answer {
         let key = match scan.code {
             RETURN => Some(Key::Ok),
@@ -1595,7 +1606,8 @@ impl Open {
         if let Some(answer) = self.over(&|child| child.key(key, by), &offer) {
             return answer;
         }
-        if key != Some(Key::Ok) || self.input.held().is_some() || self.bar.held() {
+        let done = key == Some(Key::Ok) || (key == Some(Key::Cancel) && self.bugs == Bugs::Fixed);
+        if !done || self.input.held().is_some() || self.bar.held() {
             return Answer::Nothing;
         }
         let did = self.input.key(&mut self.window.shown, DONE, by);

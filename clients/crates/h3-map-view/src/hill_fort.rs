@@ -279,8 +279,8 @@ fn creatures(fort: &HillFortWindow) -> [Option<u16>; ui::SLOTS] {
 
 /// The window of the engine's open Hill Fort in `view` laid out with `layout`, centred, in the
 /// colours of `player` (the viewing player's), `hovered` the item the last window left entered,
-/// in the profile `bugs` (MCL-Q229, MCL-Q230), the creature dialogs it opens remembering in
-/// `memory` (their own profile). None as [`of`].
+/// in the profile `bugs` (the original's three oddities: MCL-Q229 to MCL-Q231), the creature
+/// dialogs it opens remembering in `memory` (their own profile). None as [`of`].
 #[must_use]
 pub fn open(
     (sources, portraits): (&Sources<'_>, &[String]),

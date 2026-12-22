@@ -501,7 +501,7 @@ pub(super) fn golden(mut each: impl FnMut(&str, &GameRuleset, &GameSetup, &Repla
         .filter(|path| path.extension().is_some_and(|e| e == "toml"))
         .collect();
     files.sort();
-    assert_eq!(files.len(), 183, "the golden adventure replays");
+    assert_eq!(files.len(), 186, "the golden adventure replays");
     let mut rules: BTreeMap<(Vec<String>, String), GameRuleset> = BTreeMap::new();
     for file in &files {
         let name = file.file_stem().unwrap().to_string_lossy().into_owned();
@@ -1953,36 +1953,35 @@ fn the_fold_opens_and_closes_the_decisions_whose_events_hold_their_view() {
         ]
     );
     // E08 T114a2: a map garrison's exchange opens empty, its stacks told after it and by its
-    // commands (a slot of another garrison changes nothing), and closes leaving nothing behind.
-    let garrison = |index, slot| ArmySlot {
-        army: ArmyRef::MapGarrison { garrison: index },
+    // commands (one told with no exchange open changes nothing), and closes leaving nothing behind.
+    let garrison = |slot| ArmySlot {
+        army: ArmyRef::MapGarrison {},
         slot,
     };
     fold(
         &mut v,
         &[
+            GameEvent::StackChanged {
+                player: 1,
+                at: garrison(1),
+                stack: Some(stack(1, 2)),
+            },
             GameEvent::ExchangeOpened {
                 player: 1,
                 hero: 4,
-                garrison: 17,
                 object_type: 33,
                 anchor: at(1, 0),
                 removable: false,
             },
             GameEvent::StackChanged {
                 player: 1,
-                at: garrison(17, 3),
+                at: garrison(3),
                 stack: Some(stack(3, 8)),
             },
             GameEvent::StackChanged {
                 player: 1,
-                at: garrison(17, 0),
+                at: garrison(0),
                 stack: Some(stack(0, 2)),
-            },
-            GameEvent::StackChanged {
-                player: 1,
-                at: garrison(18, 1),
-                stack: Some(stack(1, 2)),
             },
         ],
     );
@@ -1990,7 +1989,6 @@ fn the_fold_opens_and_closes_the_decisions_whose_events_hold_their_view() {
         v.decision,
         Some(Decision::Exchange {
             hero: 4,
-            garrison: 17,
             object: ObjectRef {
                 object_type: 33,
                 anchor: at(1, 0),
@@ -3655,6 +3653,10 @@ fn a_hire_moves_the_owners_slot_view_into_its_heroes() {
         hero: 40,
         part,
     };
+    let patrol = Patrol {
+        centre: at(5, 2),
+        radius: 3,
+    };
     let mut own = view();
     own.viewer = 0;
     own.adventure.viewer = 0;
@@ -3673,6 +3675,8 @@ fn a_hire_moves_the_owners_slot_view_into_its_heroes() {
             }),
             part(HiredPart::Carried { artifact: ring }),
             part(HiredPart::Spell { spell: 12 }),
+            // E12 T40 (v154): the patrol it kept from the map, its own view's.
+            part(HiredPart::Patrol { patrol }),
         ],
     );
     assert_eq!(own.tavern[1], None);
@@ -3708,6 +3712,7 @@ fn a_hire_moves_the_owners_slot_view_into_its_heroes() {
         ),
         (vec![stack(0, 1)], Formation::Tight, false, 0)
     );
+    assert_eq!(mine.patrol, Some(patrol));
     // Another viewer: the hero on the map with its type, nothing of its own.
     let mut other = view();
     other.viewer = 1;
@@ -3852,6 +3857,8 @@ fn a_freed_prisoner_folds_as_a_hire_and_joins_the_end_of_its_owners_list() {
     assert_eq!((seen.owner, seen.pos), (1, at(3, 2)));
     assert_eq!(mine.army, [stack(4, 7), stack(1, 2)]);
     assert_eq!((mine.formation, mine.tactics), (Formation::Tight, true));
+    // No patrol told, none held (E12 T40).
+    assert_eq!(mine.patrol, None);
     // A part for a hero the view does not hold changes nothing.
     let held = own.clone();
     fold(
@@ -3875,6 +3882,16 @@ fn a_freed_prisoner_folds_as_a_hire_and_joins_the_end_of_its_owners_list() {
                 part: TavernPart::Artifact {
                     place: ArtifactPlace::Worn { position: 1 },
                     artifact: ring,
+                },
+            },
+            GameEvent::HiredPartSeen {
+                player: 1,
+                hero: 99,
+                part: HiredPart::Patrol {
+                    patrol: Patrol {
+                        centre: at(0, 0),
+                        radius: 1,
+                    },
                 },
             },
         ],

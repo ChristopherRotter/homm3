@@ -11,10 +11,13 @@
 # Riders, the bar's arrow, their type's dialog, Max, Sacrifice: `AltarAnswer::Creatures`; back to
 # the artifacts, Titan's Gladius on the cursor and Done: given back, the engine's `Leave`, then
 # the Helmet's move (`Manage::Artifact`), the hero's status on the panel. Down and Up again: the
-# window, Escape nothing, Enter leaves. Points at scale 1 (the window at (100, 3)): the worn head
-# (265, 43) and right hand (139, 82), the backpack's places (165 + 44 i, 377), the altar's first
-# (436, 75), Sacrifice (401, 539), Done (647, 538), the screens' button (647, 440), slot 1 (257,
-# 144), the bar's right arrow (460, 490), Max (278, 539).
+# window; everything laid by its button, which then dies with the backpack's; the Helmet worn
+# again: the button lives by it alone (MCL-Q236 (b)); Escape: Done's (MCL-Q237 (b)), everything
+# given back. Down and Up once more: the window, Enter leaves. Points at scale 1 (the window at
+# (100, 3)): the worn head (265, 43) and right hand (139, 82), the backpack's places (165 + 44 i,
+# 377), the altar's first (436, 75), Sacrifice (401, 539), Done (647, 538), the backpack's button
+# (278, 539), everything's (524, 539), the screens' (647, 440), slot 1 (257, 144), the bar's right
+# arrow (460, 490), Max (278, 539).
 
 # the cover's box ("Red's turn.")
 wait 3
@@ -86,15 +89,33 @@ shot gladius
 click 647 538
 wait 1.5
 shot left
-# Down and Up again: the window again; Escape nothing, Enter leaves
+# Down and Up again: the window again; everything laid, its button and the backpack's dead; the
+# Helmet worn again: everything's alive by it alone; Escape is Done's
 key Down
 wait 1.5
 key Up
 wait 1.5
 shot back
-key Escape
+click 524 539
 wait 1
+move 401 300
+wait 1
+shot all
+click 436 75
+wait 1
+click 265 43
+wait 1
+move 401 300
+wait 1
+shot worn-only
+key Escape
+wait 1.5
 shot escape
+# Down and Up once more: Enter leaves
+key Down
+wait 1.5
+key Up
+wait 1.5
 key Return
 wait 1.5
 shot after
