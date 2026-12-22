@@ -1752,7 +1752,7 @@ plug = { id = 181, picture = "CHATPLUG.pcx", at = [412, 282], size = [340, 114] 
 slide = { id = 389, picture = "selslide.pcx", at = [730, 133], size = [19, 126] }
 bar = { id = 336, at = [733, 133], size = [16, 126], def = "SlideBuV.def", track = "sliderV.pcx", button = 16, step = 0 }
 lines = { id = 179, at = [416, 131], size = [315, 128], font = "smalfont.fnt", font_palette = "game.pal", colour = 13, align = 8 }
-entry = { id = 1200, picture = "ircentry.pcx", at = [415, 259], size = [334, 16] }
+entry = { id = 1200, picture = "ircentry.pcx", at = [415, 259], size = [70, 16] }
 edit = { id = 180, at = [415, 259], size = [334, 16], font = "smalfont.fnt", font_palette = "game.pal", colour = 4, align = 0 }
 names = [
     { id = 182, at = [419, 287], size = [156, 103], font = "smalfont.fnt", font_palette = "game.pal", colour = 1, align = 0 },

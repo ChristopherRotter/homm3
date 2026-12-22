@@ -29,6 +29,16 @@ fn the_chat_shows_in_the_description_s_place() {
     assert_eq!(label(s, 182).as_deref(), Some("Ann\nBob\n"));
     assert_eq!(label(s, 1201).as_deref(), Some(""));
     assert!(s.typing());
+    // The edit's picture, 70 wide, beside itself over the edit's 334.
+    let strip = |s: &Scenario| -> Vec<(i32, i32)> {
+        let pieces = s.dialog.items.iter().filter_map(|i| match i {
+            Item::Picture(p) if p.picture == "ircentry.pcx" => Some((p.at[0], p.size?[0])),
+            _ => None,
+        });
+        pieces.filter(|_| !s.state(1200).hidden).collect()
+    };
+    let whole = [(415, 70), (485, 70), (555, 70), (625, 70), (695, 54)];
+    assert_eq!(strip(s), whole);
     // Tab hides it: the reverse, no edit.
     s.key(None, Some(Command::Dialog(CHAT)), "Tab");
     s.key_up("Tab");
@@ -36,6 +46,7 @@ fn the_chat_shows_in_the_description_s_place() {
     assert_eq!(label(s, CHAT).as_deref(), Some("Show Chat"));
     assert_eq!(label(s, DESCRIPTION).as_deref(), Some("A map."));
     assert_eq!(label(s, 182), None);
+    assert!(strip(s).is_empty());
     assert_eq!(frame(s, "scnrvict.def", [420, 308]), Some(11));
     // The keys are the dialog's again: A the options.
     s.key(None, Some(Command::Dialog(ADVANCED)), "A");
