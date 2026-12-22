@@ -10,9 +10,11 @@
 
 use alloc::vec::Vec;
 
+use crate::cells::Cells;
 use crate::generate::GeneratedMap;
 use crate::generators::{Content, Reward};
 use crate::objective::{WORST, error, share};
+use crate::objects::Objects;
 use crate::part::GeneratorKind;
 use crate::settings::COLOURS;
 
@@ -223,16 +225,58 @@ fn worth(map: &GeneratedMap, content: &Content, generator: usize, subclass: u32)
     }
 }
 
-impl Travels {
-    /// Floods `map` from every start at `pace`.
-    // rule: RMG-AIM-020
+/// What a map's obstacles do not change of its travels: its starts, its guards and its sites.
+#[derive(Debug, Clone)]
+pub struct TravelFrame {
+    players: usize,
+    starts: Vec<Start>,
+    guards: Vec<(usize, u32)>,
+    /// Each site's object and prize and, a town's, its owner's colour.
+    sites: Vec<(usize, Prize, Option<usize>)>,
+}
+
+impl TravelFrame {
+    /// `map`'s, its starts at home as `pace` has it.
     pub fn new(map: &GeneratedMap, pace: &Pace) -> Self {
         let objects = &map.objects;
-        let land = Land::new(&map.cells, objects, &guards(map), pace);
-        let starts = starts(map, pace);
-        let times: Vec<Vec<u32>> = starts.iter().map(|s| land.flood(s.cell, s.home)).collect();
         let class = |object: usize| objects.placed().get(object).map_or(0, |o| o.subclass);
-        let site = |(object, prize, owner): (usize, Prize, Option<usize>)| {
+        let mines = map.mined.mines.iter();
+        let mines = mines.map(|&m| (m, Prize::Mine(class(m)), None));
+        let treasures = map.treasured.treasures.iter().map(|t| {
+            let value = worth(map, &t.content, t.generator, class(t.object));
+            (t.object, Prize::Treasure(value), None)
+        });
+        let towns = map.placed.towns.iter();
+        let towns = towns.map(|t| (t.object, Prize::Town, usize::try_from(t.owner).ok()));
+        Self {
+            players: usize::from(map.settings.players) + usize::from(map.settings.computers),
+            starts: starts(map, pace),
+            guards: guards(map),
+            sites: mines.chain(treasures).chain(towns).collect(),
+        }
+    }
+
+    /// The same with the guards of `map`'s passages between zones alone (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub fn passages(mut self, map: &GeneratedMap) -> Self {
+        let passage = |o: usize| map.connected.monsters.iter().any(|m| m.object == o);
+        self.guards.retain(|&(o, _)| passage(o));
+        self
+    }
+
+    /// Per cell the time its guards are beaten at `pace`, 0 unguarded (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub fn opens(&self, cells: &Cells, objects: &Objects, pace: &Pace) -> Vec<u32> {
+        Land::new(cells, objects, &self.guards, pace).opens()
+    }
+
+    /// Floods the map of `cells` and `objects` from every start at `pace`.
+    // rule: RMG-AIM-020
+    pub fn flood(&self, cells: &Cells, objects: &Objects, pace: &Pace) -> Travels {
+        let land = Land::new(cells, objects, &self.guards, pace);
+        let starts = &self.starts;
+        let times: Vec<Vec<u32>> = starts.iter().map(|s| land.flood(s.cell, s.home)).collect();
+        let site = |&(object, prize, owner): &(usize, Prize, Option<usize>)| {
             let cell = land.entrance(objects, object)?;
             let time = |(s, times): (&Start, &Vec<u32>)| {
                 if owner == Some(s.colour) {
@@ -248,22 +292,19 @@ impl Travels {
                 times: starts.iter().zip(&times).map(time).collect(),
             })
         };
-        let mines = map.mined.mines.iter();
-        let mines = mines.map(|&m| (m, Prize::Mine(class(m)), None));
-        let treasures = map.treasured.treasures.iter().map(|t| {
-            let value = worth(map, &t.content, t.generator, class(t.object));
-            (t.object, Prize::Treasure(value), None)
-        });
-        let towns = map.placed.towns.iter();
-        let towns = towns.map(|t| (t.object, Prize::Town, usize::try_from(t.owner).ok()));
-        let sites = mines.chain(treasures).chain(towns);
-        let sites = sites.filter_map(site).collect();
-        Self {
-            players: usize::from(map.settings.players) + usize::from(map.settings.computers),
-            starts,
+        Travels {
+            players: self.players,
+            starts: starts.clone(),
+            sites: self.sites.iter().filter_map(site).collect(),
             times,
-            sites,
         }
+    }
+}
+
+impl Travels {
+    /// Floods `map` from every start at `pace`.
+    pub fn new(map: &GeneratedMap, pace: &Pace) -> Self {
+        TravelFrame::new(map, pace).flood(&map.cells, &map.objects, pace)
     }
 
     /// The time the first of `start`'s enemies stands at its town; [`NEVER`] when none can.

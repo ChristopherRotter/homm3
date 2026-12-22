@@ -171,6 +171,18 @@ impl Cells {
         &mut self.cells
     }
 
+    /// Closes the cell of index `i` as an object's body does, or opens it (feature `lab`: what a map
+    /// would be without a gap).
+    #[cfg(feature = "lab")]
+    pub fn close(&mut self, i: usize, closed: bool) {
+        let c = &mut self.cells[i];
+        c.tile_data = if closed {
+            c.tile_data & !FREE
+        } else {
+            c.tile_data | FREE
+        };
+    }
+
     /// The cell at (x, y) on level z, none outside the map.
     pub fn get(&self, x: i32, y: i32, z: i32) -> Option<&Cell> {
         self.index(x, y, z).map(|i| &self.cells[i])

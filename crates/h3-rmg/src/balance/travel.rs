@@ -460,6 +460,12 @@ impl<'a> Land<'a> {
             .unwrap_or(NEVER)
     }
 
+    /// Per cell the time its guards are beaten.
+    #[cfg(feature = "lab")]
+    pub(super) fn opens(self) -> Vec<u32> {
+        self.opens
+    }
+
     /// The cell of `object`'s entrance.
     pub(super) fn entrance(&self, objects: &Objects, object: usize) -> Option<usize> {
         entrance(self.cells, objects, object)

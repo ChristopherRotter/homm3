@@ -169,6 +169,16 @@ pub trait Trace {
     /// left them. Nothing checks what it leaves: the objects may be cut off.
     #[cfg(feature = "lab")]
     fn plan_obstacles(&mut self, _plan: &mut crate::ObstaclePlan<'_>) {}
+    /// The obstacles as `step` left them, for the lab to change (feature `lab`; E30's phase 2): 13,
+    /// before the roads are laid, and 14, once they are. Nothing checks what it leaves.
+    #[cfg(feature = "lab")]
+    fn refine_obstacles(&mut self, _step: u8, _fill: &mut crate::ObstacleFill<'_>) {}
+    /// Whether the trace answers [`Trace::refine_obstacles`] (feature `lab`): one that does not is not
+    /// asked.
+    #[cfg(feature = "lab")]
+    fn refines(&self) -> bool {
+        false
+    }
     /// Another seed for the steps after `step` (feature `lab`; E30's phase 2): what those steps draw
     /// changes and all before them stays. None, the stream goes on.
     #[cfg(feature = "lab")]
@@ -649,6 +659,22 @@ impl Frame<'_> {
     }
 }
 
+/// The lab's word on the obstacles after `step` ([`Trace::refine_obstacles`]).
+#[cfg(feature = "lab")]
+fn refine<T: Trace>(
+    stream: &mut Stream<'_, T>,
+    step: u8,
+    input: &ObstacleInput<'_>,
+    cells: &mut Cells,
+    objects: &mut Objects,
+) {
+    if stream.trace.refines() {
+        let mut fill = crate::ObstacleFill::new(input, cells, objects);
+        stream.trace.refine_obstacles(step, &mut fill);
+        fill.finish();
+    }
+}
+
 /// Generates a map from the rmg part `part` compiled on `core` (whose profile's flags apply), the
 /// settings and the seed (the original's `time()` in seconds), reporting to `trace`. Pure; never
 /// panics.
@@ -958,103 +984,103 @@ pub fn generate<T: Trace>(
                 Some(&connected),
             ),
         )?;
-        obstacles(
-            &mut stream,
-            &ObstacleInput {
-                templates: part.object_templates(),
-                rows: part.obstacles(),
-                cosmetic: quirks.is_enabled(RMG_COSMETIC),
-            },
-            &mut cells,
-            &mut objects,
-        )
-        .and_then(|()| {
-            stream.end(
-                13,
-                StepState::new(
-                    &template,
-                    &cells,
-                    &zones,
-                    objects.placed(),
-                    Some(&connected),
-                ),
-            )?;
-            roads(
-                &mut stream,
-                &RoadInput {
-                    targets: &placed.road_targets,
-                    one_way: &connected.one_way,
-                    two_way: &connected.two_way,
-                    cosmetic: quirks.is_enabled(RMG_COSMETIC),
-                    one_way_monoliths: quirks.is_enabled(RMG_ROADS_ONE_WAY_MONOLITHS),
-                },
-                &objects,
-                &mut cells,
-            )
-        })
-        .and_then(|()| {
-            stream.end(
-                14,
-                StepState::new(
-                    &template,
-                    &cells,
-                    &zones,
-                    objects.placed(),
-                    Some(&connected),
-                ),
-            )?;
-            rivers(
-                &mut stream,
-                &RiverInput {
-                    delta_bound: quirks.is_enabled(RMG_DELTA_BOUND),
-                    cosmetic: quirks.is_enabled(RMG_COSMETIC),
-                },
-                &mut objects,
-                &mut cells,
-            )
-        })
-        .and_then(|()| {
-            stream.end(
-                15,
-                StepState::new(
-                    &template,
-                    &cells,
-                    &zones,
-                    objects.placed(),
-                    Some(&connected),
-                ),
-            )?;
-            let colours = colours(&TeamsInput {
-                generators: &zones,
-                zones: &template.zones,
-                positions: &positions,
-                settings: &run,
+        let obstacle_input = ObstacleInput {
+            templates: part.object_templates(),
+            rows: part.obstacles(),
+            cosmetic: quirks.is_enabled(RMG_COSMETIC),
+        };
+        obstacles(&mut stream, &obstacle_input, &mut cells, &mut objects)
+            .and_then(|()| {
+                stream.end(
+                    13,
+                    StepState::new(
+                        &template,
+                        &cells,
+                        &zones,
+                        objects.placed(),
+                        Some(&connected),
+                    ),
+                )?;
+                #[cfg(feature = "lab")]
+                refine(&mut stream, 13, &obstacle_input, &mut cells, &mut objects);
+                roads(
+                    &mut stream,
+                    &RoadInput {
+                        targets: &placed.road_targets,
+                        one_way: &connected.one_way,
+                        two_way: &connected.two_way,
+                        cosmetic: quirks.is_enabled(RMG_COSMETIC),
+                        one_way_monoliths: quirks.is_enabled(RMG_ROADS_ONE_WAY_MONOLITHS),
+                    },
+                    &objects,
+                    &mut cells,
+                )
             })
-            .map_err(|error| GenerateError::Positions {
-                template: template.index,
-                error,
-            })?;
-            teams(&mut stream, &run, &colours).map(|teams| GeneratedMap {
-                settings: run,
-                report,
-                seed,
-                template,
-                template_name: source.name.clone(),
-                positions,
-                banned_heroes,
-                cells,
-                zones,
-                partition,
-                objects,
-                placed,
-                connected,
-                mined,
-                town_counts,
-                generators,
-                treasured,
-                colours,
-                teams,
+            .and_then(|()| {
+                stream.end(
+                    14,
+                    StepState::new(
+                        &template,
+                        &cells,
+                        &zones,
+                        objects.placed(),
+                        Some(&connected),
+                    ),
+                )?;
+                #[cfg(feature = "lab")]
+                refine(&mut stream, 14, &obstacle_input, &mut cells, &mut objects);
+                rivers(
+                    &mut stream,
+                    &RiverInput {
+                        delta_bound: quirks.is_enabled(RMG_DELTA_BOUND),
+                        cosmetic: quirks.is_enabled(RMG_COSMETIC),
+                    },
+                    &mut objects,
+                    &mut cells,
+                )
             })
-        })
+            .and_then(|()| {
+                stream.end(
+                    15,
+                    StepState::new(
+                        &template,
+                        &cells,
+                        &zones,
+                        objects.placed(),
+                        Some(&connected),
+                    ),
+                )?;
+                let colours = colours(&TeamsInput {
+                    generators: &zones,
+                    zones: &template.zones,
+                    positions: &positions,
+                    settings: &run,
+                })
+                .map_err(|error| GenerateError::Positions {
+                    template: template.index,
+                    error,
+                })?;
+                teams(&mut stream, &run, &colours).map(|teams| GeneratedMap {
+                    settings: run,
+                    report,
+                    seed,
+                    template,
+                    template_name: source.name.clone(),
+                    positions,
+                    banned_heroes,
+                    cells,
+                    zones,
+                    partition,
+                    objects,
+                    placed,
+                    connected,
+                    mined,
+                    town_counts,
+                    generators,
+                    treasured,
+                    colours,
+                    teams,
+                })
+            })
     })
 }

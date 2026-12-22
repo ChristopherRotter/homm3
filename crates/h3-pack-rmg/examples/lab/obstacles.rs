@@ -10,26 +10,44 @@
 //!   follows, 12 the fill, the roads and the rivers).
 //! - `plan`: step 6's lanes drawn again round the objects as placed ([`replan`]), steps 11 to 15 after
 //!   them.
+//! - `gaps`: a search over the finished obstacles ([`gaps`]), set by `--gaps name=value,…`; its two passes
+//!   make the map twice, the first for the guards and sites it judges by.
+//!
+//! - `plain+tight`: as it is, but no way over the cells left to chance leads round a passage's guard
+//!   ([`gaps::bypasses`]): what would is marked for obstacles before step 13.
+//! - `plain+free`: as it is, but the plan's ways lead past the guards of piles and mines
+//!   ([`gaps::detours`]): the shortest way round each is kept free.
+//! - `plain+holes`: for each such guard the search [`gaps::holes`] settles which, set by `--gaps`.
+//! - `plain+rd`: a reaction–diffusion field ([`turing`], `--rd`) settles the cells left to chance.
+//! - `plain+maze`: such a field in place of the lanes: all but the zones' walls and what is by an object, a
+//!   passage or water; joined as step 9 joins the lanes.
+//!
+//! After any other way they do the same. After the look a line has the guards' part:
+//! the cells closed and kept free; the share in per cent of the starts' sites whose way is held by less of
+//! a passage's guard than with every cell left to chance closed; the share held by less than on the
+//! `plain` map, and by more; the sites no more reached.
 
 use h3_content::Ruleset;
 use h3_rmg::{
-    LabCell, LabInput, LabPartition, LabSite, ObstaclePlan, PlanMark, RmgRuleset, StepState, Trace,
-    ZoneGenerator, generate,
+    Fairness, GeneratedMap, LabCell, LabInput, LabPartition, LabSite, NEVER, ObstacleFill,
+    ObstaclePlan, PlanMark, RmgRuleset, StepState, Trace, TravelFrame, ZoneGenerator, generate,
 };
 
 use crate::borders::Borders;
 use crate::cases::{Case, mix, shared_out};
+use crate::gaps::{self, Did, Marks};
 use crate::judge::Judged;
-use crate::model::{Layout, Problem};
+use crate::model::{Layout, Problem, Rng};
 use crate::shape::Grid;
+use crate::turing;
 use crate::{Laid, Plan, Style, Variant, run};
 
 /// Water's and rock's lands, as the cells hold them.
-const WATER: u32 = 8;
-const ROCK: u32 = 9;
+pub const WATER: u32 = 8;
+pub const ROCK: u32 = 9;
 /// +0x28 bit 22: an object's entrance; bit 25: no object's body.
 const ENTRANCE: u32 = 1 << 22;
-const FREE: u32 = 1 << 25;
+pub const FREE: u32 = 1 << 25;
 
 /// How a map's obstacles are made.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -38,10 +56,52 @@ pub enum Way {
     Original,
     After(u8),
     Plan,
+    Gaps,
+}
+
+/// What is done to a plan before step 13.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Mend {
+    tight: bool,
+    free: bool,
+    holes: bool,
+    rd: bool,
+    maze: bool,
+}
+
+impl Mend {
+    fn name(self) -> String {
+        let parts = [
+            (self.tight, "+tight"),
+            (self.free, "+free"),
+            (self.holes, "+holes"),
+            (self.rd, "+rd"),
+            (self.maze, "+maze"),
+        ];
+        parts.iter().filter(|p| p.0).map(|p| p.1).collect()
+    }
 }
 
 impl Way {
-    pub fn parse(text: &str) -> Option<Self> {
+    /// A way and what is done to its plan (`+tight`).
+    fn both(text: &str) -> Option<(Self, Mend)> {
+        let mut parts = text.split('+');
+        let way = Self::parse(parts.next()?)?;
+        let mut mend = Mend::default();
+        for part in parts {
+            *match part {
+                "tight" => &mut mend.tight,
+                "free" => &mut mend.free,
+                "holes" => &mut mend.holes,
+                "rd" => &mut mend.rd,
+                "maze" => &mut mend.maze,
+                _ => return None,
+            } = true;
+        }
+        Some((way, mend))
+    }
+
+    fn parse(text: &str) -> Option<Self> {
         let (name, value) = text.split_once(':').unwrap_or((text, "0"));
         let value: u8 = value.parse().ok()?;
         Some(match name {
@@ -49,6 +109,7 @@ impl Way {
             "original" => Self::Original,
             "after" => Self::After(value),
             "plan" => Self::Plan,
+            "gaps" => Self::Gaps,
             _ => return None,
         })
     }
@@ -72,6 +133,33 @@ struct Maker {
     reseed: Option<(u8, u32)>,
     lanes: Option<u32>,
     ground: Ground,
+    search: Option<Gaps>,
+    /// The cells to close and to keep free before step 13.
+    closed: Vec<usize>,
+    freed: Vec<usize>,
+    /// The pattern's fields by level, its numbers, whether it replaces the lanes, and per zone byte the
+    /// share of its cells that become obstacles.
+    pattern: Option<Pattern>,
+    settled: Option<Did>,
+    marks: Marks,
+}
+
+/// A reaction–diffusion field for the plan.
+#[derive(Clone)]
+struct Pattern {
+    fields: Vec<Vec<f64>>,
+    options: turing::Options,
+    maze: bool,
+    /// Per cell whether step 13 left it blocked on the map as it is.
+    filled: Vec<bool>,
+}
+
+/// What a search over the gaps is given and what it leaves.
+struct Gaps {
+    frame: TravelFrame,
+    options: gaps::Options,
+    seed: u64,
+    did: Did,
 }
 
 impl Maker {
@@ -84,6 +172,22 @@ impl Maker {
             reseed: None,
             lanes: None,
             ground: Ground::default(),
+            search: None,
+            closed: Vec::new(),
+            freed: Vec::new(),
+            pattern: None,
+            settled: None,
+            marks: Marks::default(),
+        }
+    }
+
+    /// Another for the same map, without a search.
+    fn again(&self, plan: &impl Fn(Option<Layout>) -> Self) -> Self {
+        Self {
+            reseed: self.reseed,
+            lanes: self.lanes,
+            pattern: self.pattern.clone(),
+            ..plan(self.layout.clone())
         }
     }
 }
@@ -115,8 +219,9 @@ impl Trace for Maker {
     }
 
     fn step_end(&mut self, step: u8, state: StepState<'_>) {
-        if step == 10 && self.lanes.is_some() {
+        if step == 10 {
             self.ground = Ground::new(&state);
+            self.marks.first = state.objects.len();
         }
     }
 
@@ -128,7 +233,90 @@ impl Trace for Maker {
         if let Some(seed) = self.lanes {
             self.ground.replan(plan, seed);
         }
+        if let Some(pattern) = &self.pattern {
+            self.ground.pattern(plan, pattern);
+        }
+        for &i in &self.closed {
+            plan.set(i, PlanMark::Obstacle);
+        }
+        for &i in &self.freed {
+            plan.set(i, PlanMark::Kept);
+        }
+        let ground = &self.ground;
+        let mark: Vec<Option<PlanMark>> = (0..ground.wall.len()).map(|i| plan.mark(i)).collect();
+        let shut = |i: usize| {
+            let shuts = ground.wall[i] || ground.held[i];
+            shuts && !ground.sea[i] && mark[i] == Some(PlanMark::Obstacle)
+        };
+        self.marks = Marks {
+            side: ground.side,
+            shut: (0..mark.len()).map(shut).collect(),
+            held: ground.held.clone(),
+            closed: vec![false; mark.len()],
+            mark,
+            first: self.marks.first,
+        };
+        for &i in &self.closed {
+            self.marks.closed[i] = true;
+        }
     }
+
+    fn refines(&self) -> bool {
+        self.search.is_some()
+    }
+
+    fn refine_obstacles(&mut self, step: u8, fill: &mut ObstacleFill<'_>) {
+        if let (14, Some(gaps)) = (step, &mut self.search) {
+            let search = gaps::Search {
+                frame: &gaps.frame,
+                marks: &self.marks,
+                fairness: &Fairness::default(),
+                options: gaps.options,
+            };
+            gaps.did = search.run(fill, &mut Rng(gaps.seed));
+        }
+    }
+}
+
+/// Per start and site when an army beats the passages' guards on the way there, with every cell left to chance
+/// closed and as it is.
+fn guarded(map: &GeneratedMap, marks: &Marks) -> [Vec<Vec<u32>>; 2] {
+    let pace = gaps::guarded_pace();
+    let frame = TravelFrame::new(map, &pace).passages(map);
+    let shut = gaps::loose(&map.cells, marks, true);
+    [&shut, &map.cells].map(|cells| {
+        let travels = frame.flood(cells, &map.objects, &pace);
+        travels.sites.into_iter().map(|s| s.times).collect()
+    })
+}
+
+/// The guards' part of a line.
+type Guards = [f64; 6];
+
+/// The guards' part of `map` against the plain map's `plain`, none where the sites are others.
+fn guards(plain: Option<&Vec<Vec<u32>>>, map: &GeneratedMap, maker: &Maker) -> Guards {
+    let [meant, is] = guarded(map, &maker.marks);
+    let share = |a: &[Vec<u32>], b: &[Vec<u32>], of: &dyn Fn(u32, u32) -> bool| {
+        let pairs = || a.iter().flatten().zip(b.iter().flatten());
+        let hit = pairs().filter(|&(&a, &b)| of(a, b)).count();
+        100.0 * hit as f64 / pairs().count().max(1) as f64
+    };
+    let [closed, freed] = [&maker.closed, &maker.freed].map(|c| c.len() as f64);
+    let leaky = share(&meant, &is, &|a, b| b < a);
+    let Some(plain) = plain else {
+        return [closed, freed, leaky, 0.0, 0.0, 0.0];
+    };
+    let lost = (plain.iter().flatten().zip(is.iter().flatten()))
+        .filter(|&(&a, &b)| a != NEVER && b == NEVER)
+        .count();
+    [
+        closed,
+        freed,
+        leaky,
+        share(plain, &is, &|a, b| b < a),
+        share(plain, &is, &|a, b| b > a),
+        lost as f64,
+    ]
 }
 
 /// What of a map's plan another one keeps: found at step 10's end.
@@ -140,6 +328,7 @@ struct Ground {
     /// Whether its mark stays: beside an object, a passage or water.
     held: Vec<bool>,
     zone: Vec<i32>,
+    sea: Vec<bool>,
 }
 
 impl Ground {
@@ -207,6 +396,7 @@ impl Ground {
             side,
             wall,
             held,
+            sea: all.iter().map(|c| c.land() == WATER).collect(),
             zone,
         }
     }
@@ -229,6 +419,44 @@ impl Ground {
             .collect();
         for z in 0..lanes.len() / n {
             self.join(plan, z * n, &mut marks);
+        }
+        for (i, mark) in marks.into_iter().enumerate() {
+            if let Some(mark) = mark {
+                plan.set(i, mark);
+            }
+        }
+    }
+
+    /// The field's hills for obstacles, zone by zone as many cells as step 13 filled there, the rest kept
+    /// free: of the cells left to chance, or, a maze, of all but the walls and what is held.
+    fn pattern(&self, plan: &mut ObstaclePlan<'_>, p: &Pattern) {
+        let n = (self.side * self.side) as usize;
+        let mut marks: Vec<Option<PlanMark>> = (0..self.wall.len()).map(|i| plan.mark(i)).collect();
+        let land = |i: usize| plan.cells().cells()[i].land() < WATER;
+        for z in 0..marks.len() / n {
+            for zone in 0..256 {
+                let mine = |i: &usize| {
+                    let open = marks[*i] == Some(PlanMark::Loose);
+                    let lanes = p.maze && marks[*i].is_some() && !self.held[*i] && !self.wall[*i];
+                    self.zone[*i] == zone && land(*i) && (open || lanes)
+                };
+                let mut cells: Vec<usize> = (z * n..(z + 1) * n).filter(mine).collect();
+                let filled = cells.iter().filter(|&&i| p.filled[i]).count() as f64;
+                let height = |i: usize| p.fields[z][i - z * n];
+                cells.sort_by(|&a, &b| height(b).total_cmp(&height(a)).then(a.cmp(&b)));
+                let hills = (filled * p.options.amount) as usize;
+                let soft = (cells.len() as f64 * p.options.soft) as usize;
+                for (k, i) in cells.into_iter().enumerate() {
+                    marks[i] = Some(match k {
+                        k if k + soft / 2 < hills => PlanMark::Obstacle,
+                        k if k < hills + soft / 2 => PlanMark::Loose,
+                        _ => PlanMark::Kept,
+                    });
+                }
+            }
+            if p.maze {
+                self.join(plan, z * n, &mut marks);
+            }
         }
         for (i, mark) in marks.into_iter().enumerate() {
             if let Some(mark) = mark {
@@ -313,14 +541,31 @@ impl Ground {
 
 /// What the driver is asked for.
 pub struct Ask {
-    pub ways: Vec<Way>,
+    pub ways: Vec<(Way, Mend)>,
     pub draws: u64,
+    pub gaps: gaps::Options,
+    pub rd: turing::Options,
 }
 
 impl Ask {
-    pub fn parse(ways: &str, draws: u64) -> Option<Self> {
-        let ways = ways.split(',').map(Way::parse).collect::<Option<_>>()?;
-        Some(Self { ways, draws })
+    pub fn parse(ways: &str, draws: u64, tuned: &str, field: &str) -> Option<Self> {
+        let ways = ways.split(',').map(Way::both).collect::<Option<_>>()?;
+        let mut gaps = gaps::Options::default();
+        for pair in tuned.split(',').filter(|p| !p.is_empty()) {
+            let (name, value) = pair.split_once('=')?;
+            gaps.set(name, value.parse().ok()?)?;
+        }
+        let mut rd = turing::Options::default();
+        for pair in field.split(',').filter(|p| !p.is_empty()) {
+            let (name, value) = pair.split_once('=')?;
+            rd.set(name, value.parse().ok()?)?;
+        }
+        Some(Self {
+            ways,
+            draws,
+            gaps,
+            rd,
+        })
     }
 }
 
@@ -345,18 +590,27 @@ fn layout(
     layout.map(Some).ok_or("no layout".to_owned())
 }
 
-fn row(head: &str, way: Way, k: u64, judged: Result<Judged, String>) {
-    match judged {
-        Ok(j) => {
+type Made = (Judged, Guards, Option<Did>);
+
+fn row(head: &str, way: &str, k: u64, made: Result<Made, String>) {
+    match made {
+        Ok((j, guards, did)) => {
             let aims: Vec<String> = j.aims.iter().map(|a| format!("{a:.2}")).collect();
+            let did = did.map_or("-".to_owned(), |d| {
+                format!(
+                    "{:.2} {:.2} {} {} {} {}",
+                    d.before, d.after, d.taken, d.refused, d.closed, d.opened
+                )
+            });
+            let guards = guards.map(|g| format!("{g:.1}")).join("\t");
             println!(
-                "{head}\t{way:?}\t{k}\t{:.2}\t{}\t{:.0}",
+                "{head}\t{way}\t{k}\t{:.2}\t{}\t{:.0}\t{guards}\t{did}",
                 j.balance,
                 aims.join("\t"),
                 j.look
             );
         }
-        Err(e) => println!("{head}\t{way:?}\t{k}\trefused: {e}"),
+        Err(e) => println!("{head}\t{way}\t{k}\trefused: {e}"),
     }
 }
 
@@ -381,12 +635,19 @@ pub fn report(
                 return;
             }
         };
-        let make = |maker: &mut Maker| -> Result<Judged, String> {
-            let map = generate(core, part, &case.settings(), case.seed, maker)
-                .map_err(|e| e.to_string())?;
-            Ok(judge.judge(case, &map))
+        let make = |maker: &mut Maker| {
+            generate(core, part, &case.settings(), case.seed, maker).map_err(|e| e.to_string())
         };
-        for &way in &ask.ways {
+        let mut first = Maker::new(case, plan, layout.clone(), variant.1);
+        let plain = match make(&mut first) {
+            Ok(map) => map,
+            Err(e) => {
+                println!("{head}\tPlain\t0\trefused: {e}");
+                return;
+            }
+        };
+        let [_, held] = guarded(&plain, &first.marks);
+        for &(way, mend) in &ask.ways {
             for k in 0..if way.once() { 1 } else { ask.draws } {
                 let layout = layout.clone().filter(|_| way != Way::Original);
                 let style = if way == Way::Original {
@@ -394,6 +655,7 @@ pub fn report(
                 } else {
                     variant.1
                 };
+                let draw = mix(u64::from(case.seed) << 8 | k);
                 let mut maker = Maker::new(case, plan, layout, style);
                 match way {
                     Way::Plain | Way::Original => {}
@@ -402,8 +664,65 @@ pub fn report(
                         maker.lanes = Some(seed(case, 64, k));
                         maker.reseed = Some((10, seed(case, 10, k)));
                     }
+                    Way::Gaps => {
+                        maker.search = Some(Gaps {
+                            frame: TravelFrame::new(&plain, &Fairness::default().pace),
+                            options: ask.gaps,
+                            seed: draw,
+                            did: Did::default(),
+                        });
+                    }
                 }
-                row(&head, way, k, make(&mut maker));
+                // The original's own map, and one drawn before the objects, has other sites.
+                let same = !matches!(way, Way::Original | Way::After(..10));
+                if mend.rd || mend.maze {
+                    let free = |c: &h3_rmg::Cell| c.tile_data & FREE == 0;
+                    let side = first.ground.side as usize;
+                    let mut rng = Rng(draw ^ 1 << 50);
+                    let levels = plain.cells.cells().len() / (side * side);
+                    maker.pattern = Some(Pattern {
+                        fields: (0..levels)
+                            .map(|_| turing::field(side, &ask.rd, &mut rng))
+                            .collect(),
+                        options: ask.rd,
+                        maze: mend.maze,
+                        filled: plain.cells.cells().iter().map(free).collect(),
+                    });
+                }
+                if mend.tight || mend.free || mend.holes {
+                    // The guards are read off the map it would be.
+                    let mut open = maker.again(&|layout| Maker::new(case, plan, layout, style));
+                    if let Ok(map) = make(&mut open) {
+                        let frame = TravelFrame::new(&map, &gaps::guarded_pace());
+                        if mend.free {
+                            maker.freed = gaps::detours(&map, &frame, &open.marks);
+                        }
+                        if mend.tight {
+                            let frame = frame.passages(&map);
+                            maker.closed = gaps::bypasses(&map, &frame, &open.marks);
+                        }
+                        if mend.holes {
+                            let settled = gaps::holes(
+                                &map,
+                                &open.marks,
+                                &maker.closed,
+                                &Fairness::default(),
+                                &ask.gaps,
+                                &mut Rng(draw),
+                            );
+                            maker.closed = settled.closed;
+                            maker.freed = settled.freed;
+                            maker.settled = Some(settled.did);
+                        }
+                    }
+                }
+                let made = make(&mut maker).map(|map| {
+                    let guards = guards(same.then_some(&held), &map, &maker);
+                    let did = maker.search.as_ref().map(|s| s.did).or(maker.settled);
+                    (judge.judge(case, &map), guards, did)
+                });
+                let name = format!("{way:?}{}", mend.name());
+                row(&head, &name, k, made);
             }
         }
     });

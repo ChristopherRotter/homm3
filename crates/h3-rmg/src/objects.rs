@@ -586,6 +586,25 @@ impl Objects {
         cells.renumber(index as u32);
     }
 
+    /// The last placed object forgotten, off the map already (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub(crate) fn drop_last(&mut self) {
+        if let Some(o) = self.placed.pop() {
+            self.count_by_type[o.class as usize] -= 1;
+            self.prototypes[o.prototype].used -= 1;
+        }
+    }
+
+    /// The placed object `index` forgotten, off the map already, the later ones' indices less 1
+    /// (feature `lab`).
+    #[cfg(feature = "lab")]
+    pub(crate) fn forget(&mut self, cells: &mut Cells, index: usize) {
+        let o = self.placed.remove(index);
+        self.count_by_type[o.class as usize] -= 1;
+        self.prototypes[o.prototype].used -= 1;
+        cells.renumber(index as u32);
+    }
+
     /// `rmg_prototype_outline` 0x532C80 on `prototype`: its outline ([`outline`]), computed while
     /// it is empty. A footprint past the masks' bits leaves it empty, the fault recorded
     /// ([`ObjectFault::MaskBit`]: the original throws `std::bitset`'s range error; only

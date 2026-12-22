@@ -8,7 +8,7 @@
 //!     [--variants original,input,hybrid,warm,drawn,symmetric,aimed,power,port] \
 //!     [--work 1.0] [--tries 1] [--tune border=6,hot=0.03] [--templates] [--whole] \
 //!     [--mixed] [--wet] [--only NAME;NAME] [--salt 0] [--charge] [--fast] [--rows] [--dump FILE] \
-//!     [--judge REFERENCE,SCALE] [--obstacles WAYS --draws 1]
+//!     [--judge REFERENCE,SCALE] [--obstacles WAYS --draws 1 --gaps moves=300 --rd steps=3000]
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --svg DIR --case 100 ...
 //! cargo run --release -p h3-pack-rmg --features lab --example lab -- --integer [--every 1] [--work 1.0]
 //! ```
@@ -64,6 +64,7 @@ mod dump;
 mod embed;
 mod fair;
 mod fast;
+mod gaps;
 mod input;
 mod integer;
 mod judge;
@@ -88,6 +89,7 @@ mod shape;
 mod stats;
 mod svg;
 mod symmetry;
+mod turing;
 
 use borders::{Borders, Contact, Style};
 use cases::{Case, SIZES, WATER_LAND, WATERS, cases, mix, shared_out, water};
@@ -882,6 +884,7 @@ fn args() -> Option<Args> {
     };
     let (mut dir, mut case) = (None, None);
     let (mut ways, mut draws) = (None, 1);
+    let (mut gaps, mut rd) = (String::new(), String::new());
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--templates" {
@@ -959,6 +962,8 @@ fn args() -> Option<Args> {
             }
             "--integer-moves" => out.integer_moves = Some(value.parse().ok()?),
             "--obstacles" => ways = Some(value),
+            "--gaps" => gaps = value,
+            "--rd" => rd = value,
             "--draws" => draws = value.parse().ok()?,
             "--svg" => dir = Some(value),
             "--case" => case = Some(value.parse().ok()?),
@@ -967,7 +972,7 @@ fn args() -> Option<Args> {
     }
     if let Some(ways) = ways {
         out.plan.judge?;
-        out.obstacles = Some(obstacles::Ask::parse(&ways, draws)?);
+        out.obstacles = Some(obstacles::Ask::parse(&ways, draws, &gaps, &rd)?);
     }
     out.svg = match (dir, case) {
         (Some(dir), Some(case)) => Some((dir, case)),

@@ -128,6 +128,153 @@ impl<'a> ObstaclePlan<'a> {
     }
 }
 
+/// The obstacles of a map with its roads laid, for the lab to change (feature `lab`;
+/// [`Trace::refine_obstacles`]): taken away, and grown again as step 13 grows them.
+#[cfg(feature = "lab")]
+#[derive(Debug)]
+pub struct ObstacleFill<'a> {
+    fill: Fill<'a>,
+    /// The objects taken off the map, still among the placed ones.
+    gone: Vec<usize>,
+    /// What was done since [`ObstacleFill::mark`], the last last.
+    log: Vec<Done>,
+}
+
+#[cfg(feature = "lab")]
+#[derive(Debug, Clone, Copy)]
+enum Done {
+    /// The object lifted, and its place among the gone.
+    Lifted(usize),
+    /// The last of the placed objects added.
+    Added,
+    /// A cell's marks changed, and what they were.
+    Marked(usize, u32),
+}
+
+#[cfg(feature = "lab")]
+impl<'a> ObstacleFill<'a> {
+    pub(crate) fn new(
+        input: &ObstacleInput<'a>,
+        cells: &'a mut Cells,
+        objects: &'a mut Objects,
+    ) -> Self {
+        Self {
+            fill: Fill::new(input, cells, objects),
+            gone: Vec::new(),
+            log: Vec::new(),
+        }
+    }
+
+    /// The map.
+    pub const fn cells(&self) -> &Cells {
+        self.fill.cells
+    }
+
+    /// The objects, the obstacles last in the order they were grown; those lifted still among them, on
+    /// no cell.
+    pub const fn objects(&self) -> &Objects {
+        self.fill.objects
+    }
+
+    /// The objects on the cell of index `i` in the map's order, by their index among the placed.
+    pub fn on(&self, i: usize) -> &[u32] {
+        self.fill.cells.objects_of(i)
+    }
+
+    /// Takes the obstacle `object` off the map; its cells are left kept free.
+    pub fn lift(&mut self, object: usize) {
+        let o = self.fill.objects.placed()[object];
+        let shape = self.fill.objects.prototypes()[o.prototype].shape;
+        let lifted = self.fill.cells.lift(object as u32, &shape, o.position);
+        lifted.expect("placed once");
+        self.gone.push(object);
+        self.log.push(Done::Lifted(object));
+        let [x, y, z] = o.position;
+        for (c, r) in (0..shape.height).flat_map(|r| (0..shape.width).map(move |c| (c, r))) {
+            if let Some(i) = self.fill.cells.index(x - c, y - r, z)
+                && self.fill.cells.cells()[i].tile_data & FREE != 0
+            {
+                self.set(i, KEPT);
+            }
+        }
+    }
+
+    /// The cell's marks set to `bits`.
+    fn set(&mut self, i: usize, bits: u32) {
+        let c = &mut self.fill.cells.cells_mut()[i];
+        let old = c.tile_data & (OBSTACLES | KEPT);
+        c.tile_data = (c.tile_data & !(OBSTACLES | KEPT)) | bits;
+        self.log.push(Done::Marked(i, old));
+    }
+
+    /// Grows obstacles from the cells `from`, in their order, as step 13 does from those marked for
+    /// them, over `from` and `loose` alone, with the draws of `seed`. Every other cell is kept free.
+    pub fn grow(&mut self, from: &[usize], loose: &[usize], seed: u32) {
+        let (w, h, _) = self.fill.cells.size();
+        from.iter().for_each(|&i| self.set(i, OBSTACLES));
+        loose.iter().for_each(|&i| self.set(i, 0));
+        let mut trace = crate::generate::NoTrace;
+        let mut stream = Stream::from(h3_kernel::rng::CrtRand::new(seed), &mut trace);
+        let before = self.fill.objects.placed().len();
+        for &i in from {
+            let c = &self.fill.cells.cells()[i];
+            if c.tile_data & (OBSTACLES | FREE) == OBSTACLES | FREE && c.land() != u32::from(ROCK) {
+                let i = i as i32;
+                let at = [i % w, i / w % h, i / (w * h)];
+                self.fill.fill_from(&mut stream, at);
+            }
+        }
+        let after = self.fill.objects.placed().len();
+        (before..after).for_each(|_| self.log.push(Done::Added));
+        for &i in from.iter().chain(loose) {
+            let free = self.fill.cells.cells()[i].tile_data & FREE != 0;
+            self.set(i, if free { KEPT } else { 0 });
+        }
+    }
+
+    /// What is done from here on [`ObstacleFill::undo`] takes back.
+    pub fn mark(&mut self) {
+        self.log.clear();
+    }
+
+    /// Back to the last [`ObstacleFill::mark`].
+    pub fn undo(&mut self) {
+        while let Some(done) = self.log.pop() {
+            match done {
+                Done::Added => {
+                    let last = self.fill.objects.placed().len() - 1;
+                    let o = self.fill.objects.placed()[last];
+                    let shape = self.fill.objects.prototypes()[o.prototype].shape;
+                    let lifted = self.fill.cells.lift(last as u32, &shape, o.position);
+                    lifted.expect("placed once");
+                    self.fill.objects.drop_last();
+                    // An object lifted after it was added goes with it.
+                    self.gone.retain(|&g| g != last);
+                }
+                Done::Lifted(object) => {
+                    let o = self.fill.objects.placed()[object];
+                    let shape = self.fill.objects.prototypes()[o.prototype].shape;
+                    let placed = self.fill.cells.place(object as u32, &shape, o.position);
+                    placed.expect("placed before");
+                    self.gone.retain(|&g| g != object);
+                }
+                Done::Marked(i, old) => {
+                    let c = &mut self.fill.cells.cells_mut()[i];
+                    c.tile_data = (c.tile_data & !(OBSTACLES | KEPT)) | old;
+                }
+            }
+        }
+    }
+
+    /// The lifted objects forgotten: every index among the placed ones counts them no more.
+    pub(crate) fn finish(mut self) {
+        self.gone.sort_unstable();
+        while let Some(object) = self.gone.pop() {
+            self.fill.objects.forget(self.fill.cells, object);
+        }
+    }
+}
+
 /// What step 13 reads of a prototype besides its shape (`rmg_prototype` +0x10 and +0x24; its
 /// template's +0x14, +0x3C), with its footprint's cells listed once.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -236,6 +383,7 @@ fn allows(lands: u16, land: u32) -> bool {
 /// 9 the candidate prototypes with their rows in the order `rmg_obstacle_fill_from` meets them,
 /// those whose template's +0x14 refuses the land left out (the popped cell lies under a blocking
 /// cell of every position: each would score −5000).
+#[derive(Debug)]
 struct Fill<'a> {
     cells: &'a mut Cells,
     objects: &'a mut Objects,
