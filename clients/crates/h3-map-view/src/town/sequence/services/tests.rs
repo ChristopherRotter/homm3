@@ -286,12 +286,12 @@ fn a_left_click_s_box_without_a_visitor_or_on_a_building_that_opens_nothing() {
             ..
         }
     ));
-    // The Tavern opens a window not built here.
-    let mut tavern = screen(&f, town(&f, 0, (None, None)), true);
-    let refused = play(&mut tavern, 300, Input::Click(ON[3])).unwrap_err();
+    // The Marketplace opens a window not built here (the Tavern's since E24 M7 T6e2).
+    let mut market = screen(&f, town(&f, 0, (None, None)), true);
+    let refused = play(&mut market, 300, Input::Click(ON[4])).unwrap_err();
     assert_eq!(refused.what, "a left click there");
     // Its own kind of refusal: play's notice (MCL-STUB-7; E24 M7 T8, R2-1).
-    assert_eq!(refused.window, Some(5));
+    assert_eq!(refused.window, Some(14));
     // A visitor's Blacksmith without the windows' art is not modelled.
     let mut plain = screen(&f, town(&f, 0, (Some(&ARMY), None)), false);
     assert!(play(&mut plain, 300, Input::Click(ON[0])).is_err());
@@ -587,8 +587,8 @@ fn on_another_players_turn_buy_is_disabled_and_the_marketplace_takes_nothing() {
     assert_eq!(market.ask(Input::Click(ON[4])), None);
     play(&mut market, 300, Input::Click(ON[4])).unwrap();
     assert!(market.popup.is_none() && market.window_open().is_none());
-    // Another building not modelled still refused there (its notice the host's).
-    assert!(play(&mut market, 400, Input::Click(ON[3])).is_err());
+    // The Tavern opens there too (E24 M7 T6e2: its gates the host's dialog's).
+    assert_eq!(market.ask(Input::Click(ON[3])), Some(Ask::Tavern));
 }
 
 #[test]

@@ -85,9 +85,10 @@ time per lane**. A lane owns paths; everything else it may not change in its own
   E12 and E13.
 - **rmg** (since 2026-11-21; the user opened it at E14's refinement, RMG-Q1): the original's
   random map generator, E14, and the custom generator, E30: the pure crate `h3-rmg` and its pack
-  adapter `h3-pack-rmg` (made by E14 T2a, ADR-0029), each pack's `rmg.toml`, the RMG rules and its quirks ledger
-  `docs/rules/quirks-rmg.md`, E14's epic, surveys and experiments. It writes maps through the
-  adventure lane's `h3_map::writer`; a gap there goes to that lane's inbox.
+  adapter `h3-pack-rmg` (made by E14 T2a, ADR-0029), each pack's `rmg.toml` and `rmg-presets.toml`
+  (E30's presets, ADR-0032), the RMG rules and its quirks ledger `docs/rules/quirks-rmg.md`,
+  E14's and E30's epics and surveys, E14's experiments. It writes maps through the adventure
+  lane's `h3_map::writer`; a gap there goes to that lane's inbox.
 - **hota** (since 2026-11-30; the user opened it at E34's refinement, HTA-Q1): HotA's content,
   E34: the epic, its survey and experiments, the reading of `HotA.dll` (its address files in
   `docs/exe/` are shared). HotA's code and the `hota` pack are built by the domain lanes from their
