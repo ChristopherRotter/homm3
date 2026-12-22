@@ -1895,6 +1895,23 @@ pub enum ClientMessage {
         /// The panel.
         panel: u8,
     },
+    /// The host begins the game in setup (E24 M8 T7b2b, v151; design-m8 §8.44) with its selected
+    /// map's file of `size` bytes. Answered `UploadReady`, the setup held as it is and closed to
+    /// joiners (the state, `Beginning`, to all); then the file's [`ClientMessage::MapPiece`]s, as
+    /// `UploadMap`'s. Once the file is whole and the map the guests saw, the setup is a whole game
+    /// under the same id: each slot that holds a colour is seated (`GameJoined` with its token,
+    /// `GameSnapshot`), one without a colour leaves (`Goodbye { NoColour }`). `Refused`, before the
+    /// upload: `NoSuchGame` (in no setup), `NotSetupHost`, `SetupBeginning`, `NoSelection`,
+    /// `NoColour`, `TooFewPlayers`, `UploadOpen`, `MapUnreadable` (`size` 0), `MapTooLarge`,
+    /// `TooManyUploads`; after it, the setup going on (the state, `Changed`, to all): a piece's,
+    /// `UploadExpired`, a host's map's, `OtherMap`, and `NoColour` or `TooFewPlayers` when a slot
+    /// left meanwhile.
+    SetupBegin {
+        /// The client's sequence number.
+        seq: u32,
+        /// The file's size in bytes.
+        size: u32,
+    },
 }
 
 /// The most characters of a chat line (E24 M8 T5b2c4a): the original's chat edit's room, 127
@@ -2005,6 +2022,18 @@ pub enum Refusal {
     /// A change of a record that is neither the sender's own (its colour's) nor the host's to
     /// make (E24 M8 T7b1, v150).
     NotYourRecord,
+    /// The game in setup begins (E24 M8 T7b2b, v151): it takes no joiner and no request but a line
+    /// or a leaving until its host's map is accepted or refused.
+    SetupBeginning,
+    /// `SetupBegin` with no map selected (E24 M8 T7b2b, v151; GENRLTXT 530).
+    NoSelection,
+    /// `SetupBegin` while the host's slot holds no colour (E24 M8 T7b2b, v151; GENRLTXT 531).
+    NoColour,
+    /// `SetupBegin` with fewer than two slots holding a colour (E24 M8 T7b2b, v151; GENRLTXT 83).
+    TooFewPlayers,
+    /// `SetupBegin`'s file is not the map its host's summary showed the guests (E24 M8 T7b2b,
+    /// v151; MCL-Q113 (a)).
+    OtherMap,
 }
 
 /// Why the server closes the connection.
@@ -2047,6 +2076,9 @@ pub enum GoodbyeReason {
     /// computer's, its seat no one's. The connection closes; the client may come back on a new one
     /// to watch, where the game takes spectators.
     HandedOver,
+    /// The game in setup began and the connection's slot held no colour (E24 M8 T7b2b, v151;
+    /// GENRLTXT 525).
+    NoColour,
 }
 
 /// A message from the server. `n` counts the messages a viewer received from its game, so a gap
