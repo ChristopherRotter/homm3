@@ -427,6 +427,49 @@ fn the_probe_draws_the_map_the_layout_gets() {
     assert!(seen[0] == 96 && seen[2] > 70, "{seen:?}");
 }
 
+/// Asks the probe for the first try's layout with every size `size`, then for the layout itself:
+/// whether each has a map.
+struct Resized {
+    size: i32,
+    drawn: Option<[bool; 2]>,
+}
+
+impl Trace for Resized {
+    fn draw(&mut self, _site: u32, _value: u32) {}
+
+    fn try_begins(&mut self, _number: u8, layout: &[Placement], probe: &mut dyn Probe) {
+        let size = self.size;
+        let resized: Vec<Placement> = layout.iter().map(|&p| Placement { size, ..p }).collect();
+        self.drawn = Some([&resized[..], layout].map(|l| probe.draw(l).is_some()));
+    }
+
+    fn step_end(&mut self, _step: u8, _state: StepState<'_>) {}
+
+    fn stop_after(&self) -> Option<u8> {
+        Some(1)
+    }
+}
+
+/// A layout the run would refuse has no map: a border's limit of 0 in step 2, a coast's in step 3
+/// (RMG-QUIRK-3). The probe draws the next layout all the same.
+#[test]
+fn a_layout_a_step_refuses_has_no_map() {
+    let packs = original("base:faithful");
+    for (water, size, drawn) in [
+        (Water::None, 0, [false, true]),
+        (Water::None, 1, [true, true]),
+        (Water::Islands, 1, [false, true]),
+    ] {
+        let mut base = settings(&choices(MapSize::Small, 2, 0));
+        base.water = water;
+        let (_, s) = by_default(base);
+        let mut trace = Resized { size, drawn: None };
+        let map = generate(&packs.0, &packs.1, &s, 5, &mut trace);
+        assert_eq!(map, Err(GenerateError::Stopped { step: 1 }));
+        assert_eq!(trace.drawn, Some(drawn), "{water:?} {size}");
+    }
+}
+
 /// A bound outweighs the cost and a missed one is reported, not refused.
 #[test]
 fn a_bound_chooses_the_try_and_a_missed_one_is_reported() {
