@@ -30,7 +30,9 @@ lane HANDOFF's (three sessions).
   stubs: `MCL-STUB-209`, `-212` (the sent hero's path).
 - **The inbox:** other lanes write to the lane's `QUEUE.md`; take its entries for M7 into this
   queue's inbox in your next pull request.
-- **Open pull requests:** @@PRS@@
+- **Open pull requests:** this branch's (`map-client/e24-m7-t6e`: T6e3, T6e4, the leftovers, the answers;
+  **#1791** its `shared/` security line for MCL-Q315's), then `map-client/e24-m7-merchants`
+  (MCL-Q315 (a), protocol v159, `cross-lane`). R6's #1782 and #1781 merged 2026-12-22.
 - **M6's dialogs' sequences** (since T6d2): `town-frames --only <id>` of `hero-screen`,
   `hero-right`, `castle-upgrade` (about four minutes each under Wine), `dungeon-levels` (two) and
   since T6d3 `castle-morale` (MCL-Q312's); all five in `drawn` since T6d3 (the replay takes the
