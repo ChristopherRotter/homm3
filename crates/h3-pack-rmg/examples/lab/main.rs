@@ -230,13 +230,12 @@ const ORIGINAL_MS: [[f64; 2]; 4] = [[22.0, 36.0], [125.0, 159.0], [265.0, 380.0]
 /// The site pairs a layout looks at per ms, about, on the baseline's machine.
 const PAIRS_PER_MS: f64 = 100_000.0;
 
-/// What steps 3 to 6 cost, about, in site pairs, by size and levels: a try after the first runs
-/// them once more (callgrind's instructions, 130 of them a pair).
-const STEPS_PAIRS: [[f64; 2]; 4] = [
-    [0.2e6, 0.4e6],
-    [0.8e6, 1.9e6],
-    [3.0e6, 4.8e6],
-    [5.5e6, 8.5e6],
+/// What steps 3 to 6 cost, about, in million site pairs, by water, size and levels: a try after the
+/// first runs them once more (callgrind's instructions on two cases each, 135 of them a pair).
+const STEPS_PAIRS: [[[f64; 2]; 4]; 3] = [
+    [[0.21, 0.38], [0.71, 1.64], [2.0, 4.5], [4.7, 8.0]],
+    [[0.22, 0.37], [0.86, 1.68], [3.3, 4.7], [5.1, 11.1]],
+    [[0.34, 0.58], [2.3, 1.9], [4.4, 6.6], [21.4, 17.0]],
 ];
 
 struct Outcome {
@@ -287,8 +286,8 @@ fn run(
 ) -> Result<Outcome, String> {
     let mut work = plan.work * ORIGINAL_MS[case.size][case.levels] * PAIRS_PER_MS;
     if plan.charged {
-        let steps = STEPS_PAIRS[case.size][case.levels] * (plan.tries - 1) as f64;
-        work = (work - steps).max(0.0);
+        let steps = 1e6 * STEPS_PAIRS[case.water][case.size][case.levels];
+        work = (work - steps * (plan.tries - 1) as f64).max(0.0);
     }
     let mut best: Result<(u64, Outcome), String> = Err("no try".to_owned());
     let mut ms = 0.0;

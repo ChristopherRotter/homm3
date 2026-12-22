@@ -382,7 +382,13 @@ pub fn lay_out(
     } else {
         1.0
     };
-    let cell = problem.side * problem.side * problem.levels as f64 * o.cell * islands;
+    // A level at a time costs more than its half: the lab copies and measures both.
+    let halves = if problem.levels > 1 && o.above > 0.0 {
+        1.3
+    } else {
+        1.0
+    };
+    let cell = problem.side * problem.side * problem.levels as f64 * o.cell * islands * halves;
     let draws = (work as f64 * o.draws / cell) as usize;
     for s in &mut pool {
         s.cost = run.draw(&s.layout);
