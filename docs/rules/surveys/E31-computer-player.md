@@ -2050,6 +2050,13 @@ combat (§5.5 #7 to #9) are the quick battle's too. Row 1 was built by the ai la
 battle, the user's answer of 2026-11-30: GAM-BAT-018 behind AI-QUIRK-7, those candidates with it.
 Row 8 is built (E31 increment 7, §3.5).
 
+**Where the rows stand** (2026-12-22, the audit for E31's closure). *Done:* 1 (E31 T7d6, GAM-BAT-018);
+2 (E31 T5f1, BAT-END-004, GAM-BAT-016); 5 (E09 T89b1, `TWN-QUIRK-38`); 7 at the Artifact Merchants
+(E09 T89b2, `TWN-QUIRK-38`); 8 (E31 T7d5, CPU-ANS-012); the tenth rule below (E09 T89b2,
+`TWN-QUIRK-38`) and the eleventh (E09 T89a, `TWN-QUIRK-40`). *Closed, no asymmetry:* 3 (E12 T36a).
+*Decided, E12's increment 4 builds them:* 4, 6, the ninth and the twelfth rule below, and 7 at the
+Black Market.
+
 **A ninth rule** (not in §3.6's table; §1.7): the pathfinder's fog test lets a computer player step
 from an explored tile into an unexplored one while it owns a town, and anywhere while it owns none
 (`pathfinder_fog_test` 0x4B25D4); ADV-MOV-008 holds every player to the human's rule (a path on
@@ -2147,13 +2154,13 @@ naming its epic when the port reaches it (decision 6); "§3.6 r" is a row of §3
 | Eye of the Magi (the Eye value) | turn start (§1.5) | none | E12 |
 | No garrison exchange in RoE's campaigns | answers (§3.4) | none (no campaigns) | E20 |
 | A computer-only team's build every second day on Easy and Normal | build choice (§3.1) | partial: TWN-BLD-004 (one a day for every player) | the town lane's (`E09-construction.md` §3), not placed; the policy keeps it itself until then (since T3c, CPU-TWN-011) |
-| A computer's step into the fog (one step with a town, the fog ignored without one) | pathfinder (§1.7) | none: ADV-MOV-008 holds every player to the human's rule | not placed (adventure; §5.3 row 9) |
-| A placed computer hero's patrol radius | hero order, hero's turn (§1.2, §1.3, §3.6 r6) | partial: the map's field read by `h3-map`; no rule | not placed (adventure, ai) |
-| A battle with no human side not fought (`ai_quick_battle`) | the fight (§2.2, §3.6 r1) | none | not placed (battle, adventure) |
+| A computer's step into the fog (one step with a town, the fog ignored without one) | pathfinder (§1.7) | none: ADV-MOV-008 holds every player to the human's rule | E12 increment 4 (decided, its decision 82; §5.3 row 9) |
+| A placed computer hero's patrol radius | hero order, hero's turn (§1.2, §1.3, §3.6 r6) | partial: the map's field read by `h3-map`; no rule | E12 increment 4 (decided, its decision 86) |
+| A battle with no human side not fought (`ai_quick_battle`) | the fight (§2.2, §3.6 r1) | GAM-BAT-018 (`GameState::quick_battle`), in `faithful` (AI-QUIRK-7) | done: E31 increment 7, T7d6 (`cross-lane`) |
 | A hidden battle past round 30 re-fought by the simulation | the fight (§2.2, §3.6 r2) | BAT-END-004 (`BattleState::hide`), GAM-BAT-016: every battle with no human side hidden (AI-Q66) | E31 T5f1 (`cross-lane`) |
-| A computer defender's split with the better Tactics | battle's split (§3.5, §3.6 r8) | CPU-ANS-012 (`GameState::start_battle`) | E31 increment 7 (`cross-lane`) |
-| The computer's artifact price truncated, not rounded | markets (§3.5, §3.6 r7) | partial: ADV-MKT-007 (the human's price) | not placed (adventure, town) |
-| A map Shipyard's boat bought from afar | the walk (§1.10, §3.6 r3) | ADV-SHY-003 (an own or an ally's Shipyard, no visit) | E08 increment 9 (closed); another player's Shipyard left to compare (§5.3) |
+| A computer defender's split with the better Tactics | battle's split (§3.5, §3.6 r8) | CPU-ANS-012 (`GameState::start_battle`) | done: E31 increment 7, T7d5 (`cross-lane`) |
+| The computer's artifact price truncated, not rounded | markets (§3.5, §3.6 r7) | the Artifact Merchants': TWN-MKT-006 (`TWN-QUIRK-38`); the Black Market's: none, ADV-MKT-007 is the human's | done at the merchants: E09 increment 9, T89b2; the Black Market's: E12 increment 4 (decided, its decision 87) |
+| A map Shipyard's boat bought from afar | the walk (§1.10, §3.6 r3) | ADV-SHY-003 (an own or an ally's Shipyard, no visit) | E08 increment 9 (closed); no asymmetry: the original buys at an own Shipyard only (E12 T36a) |
 
 ### 5.5 The second look at the quirk candidates (T1b)
 

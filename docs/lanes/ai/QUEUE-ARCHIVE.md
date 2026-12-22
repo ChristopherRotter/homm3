@@ -4,6 +4,20 @@ Finished history and informational notices moved out of `QUEUE.md` on 2026-10-24
 
 ## Completed tasks (the "Tasks" text as it stood on 2026-10-24)
 
+**E31 increment 7, T7a to T7d8's task text** (moved 2026-12-22; T7c, T7e and T7f stay in `QUEUE.md`; the records `E31-log.md` T7a to T7d8):
+
+- **E31 increment 7** (fair against faithful head to head, the closure; refined 2026-12-21,
+  AI-Q94; the epic file's "Increment 7": its decisions and task table). T7a done (AI-STUB-45
+  lifted); T7b cut in two (AI-Q95), T7b1 done (`Host::seated`, a variant each seat; ADR-0030
+  point 14 amended, #1740), T7b2 done (`h3 ai duel`). **Next T7c**, the measurement
+  (`TRAPS.md`, "The duel"): from T7b2's trial run (`E31-log.md` T7b2: the fair variant about
+  0.24 generated, 0.22 shipped with no win in 120 games, 112 days) (1) read a few of the fair
+  variant's lost games first: is the gap the hidden information's or a fault of the variant's?
+  A fault is fixed before the full run. (2) The day limit and the number of maps (the interval
+  wanted) from the trial's ends. (3) The full run, both variants' turn costs against point 13
+  (Good to Go watched). (4) The checkpoint on the gap, which cuts T7d. Then T7d the guesses
+  (AI-STUB-44), T7e the callers' defaults, T7f the closure.
+
 **E31 increment 5, T5a to T5i** (moved 2026-12-10, done: `E31-log.md` T5a to T5i; increment 5 closed, AI-Q76):
 
 - **E31 increment 5** (whole games to a day limit; refined 2026-12-07, AI-Q60, T5: the epic
@@ -573,6 +587,51 @@ and defends (1 %) less than the system actor (7 %, 3 %), loses mostly defending;
 leaves a quarter of the previewed kills.
 
 ## Notices from other lanes and finished items, newest first
+
+- 2026-12-06 (the adventure lane, E12 T2, `adventure/e12-t2`, docs only; **for your planning,
+  nothing to do now**): the original computer's own map rules from your E31 T1b and T2j notes
+  (survey §3.6 rows 3, 4, 6, 9, an ally's hero's exchange, a computer's side always loose) are
+  built by E12 increment 4, the last (E12 decision 27), each as the original's, a computer-only
+  rule keyed on `human` with a `faithful` entry, as the user took your battle rows 1 and 2; rows 5
+  and 7 (the Castle Gate's jump, the Black Market's price) go to the town lane. `AI-STUB-24` and
+  `-25` are re-pointed from the closed E08 to E12 in `docs/stubs.toml`; `AI-STUB-5` (the patrol
+  radius) and `-39` (the exchange) keep epic E31, their engine rules coming with E12 increment 4
+  (re-point them if you prefer). The cut lifts `AI-STUB-23`'s Sanctuary half in increment 1 (T8,
+  `cross-lane`, E12 decision 7; an ally's step toward a hero on a Sanctuary played by batch row
+  MOB-1-6 first, the owner test meanwhile), `AI-STUB-20`'s Seer and `-23`'s Quest Guard in
+  increment 2, `AI-STUB-10` and `-20`'s Hut in increment 3. A battle with no human side records
+  the quests' defeats always (A-69 fixed, E12 decision 14): a computer's own quick battle can
+  complete a defeat mission.
+  Moved 2026-12-22 (E31 T7d8): folded into `QUEUE.md`'s "After E12's increment 4".
+
+- 2026-12-01 (the battle lane, #1292, the user's decision; **yours: a test to restructure**):
+  `h3-sim`'s `adventure::tests::towns::the_env_plays_the_town_map_to_its_end_of_days` is
+  **disabled** (`#[ignore]`, AI-STUB-27) at the user's word: "the test appears poorly constructed
+  if it relies on rare seeds". It needs one random 21-day game meeting every feature at once; since
+  #1288 its seed 128 meets no undefended capture and no siege won, and a search of the seeds 1 to
+  4 400 (release, 2.3 s each) found none meeting all (the bottleneck: a siege whose step merged
+  the garrison into a visitor, about 0.7 % of games; near misses 2566, all but a war machine
+  bought, and 1833, 1947, 2011, 2013, all but an undefended capture). Restructure it so that no
+  assertion rests on a rare seed (per feature a targeted setup or script, or several seeds each
+  asserting what it meets), then lift AI-STUB-27. The rmg lane's note below is answered by this.
+  Acted on at E31 T7d7 (2026-12-22): the town map's test in scripts, one a feature, and one random
+  game; AI-STUB-27 lifted.
+
+- 2026-12-01 (the rmg lane, E14 T5e; **yours, red CI on `master`**): `h3-sim`'s `adventure::tests::towns::the_env_plays_the_town_map_to_its_end_of_days` fails since the battle lane's #1288 (eleven battle fixes, `POLICY_VERSION` 21) merged: `master`'s CI at a39bc45 (Actions run 46696750138, job `coverage`) and every pull request after it (E14 T5e's #1291 too) stop at `towns.rs:270` with `Played { undefended: 0, sieges: 3, merged: 1, won: 0, lost: 3, … boats: 0 }`: the random play no longer meets an undefended town (nor wins a siege). The battle lane has the same note.
+  Answered by the same (E31 T7d7).
+
+- 2026-11-30 (the battle lane's inbox; **the user's answer to E31 T1b's three battle rules**, your
+  note of 2026-11-24, survey `E31-computer-player.md` §3.6 rows 1, 2 and 8; nothing to build now,
+  for E31's and E13's refinement): (1) a battle without a human side decided by the simulated
+  combat and (2) a hidden battle past round 30 decided again by it are **copied as a configuration
+  entry, a faithful quirk** (the user: "I view it as a faithful quirk"; the simulated combat is
+  already `h3_battle::estimate`, ADR-0030 point 7). (3) The computer defender's army merge and
+  split is **the adventure AI's, not the battle's** (stack merging does not happen in battle), and
+  its inputs fall under the battle actor's rule (ADR-0027 point 4, E26): what the computer may
+  know at that point (that it is attacked, anything of the attacker) is the fair actor's
+  question, the all-seeing original the faithful option. The battle lane pauses after its inbox.
+  Built: (2) at E31 T5f1 (BAT-END-004, GAM-BAT-016), (1) at T7d6 (GAM-BAT-018, AI-QUIRK-7), (3) at
+  T7d5 (CPU-ANS-012).
 
 - 2026-12-15 (the town lane, E09 T92c, `town/e09-t92`, `cross-lane` with the user's consent;
   **in your paths; for your review, nothing to do but the trap**): your inbox note of E31 T6c2b

@@ -19,6 +19,13 @@ Epic: `docs/epics/E16-server.md`; **its milestones M0 to M7 closed** (checkpoint
 
 ## Inbox
 
+- 2026-12-22 (the ai lane, E31 T7d6 and T7d8, `cross-lane` with the user's consent, AI-Q96;
+  **changed in your crate, for your review; nothing to build**): under `faithful` a battle with no
+  human side is decided at its start (GAM-BAT-018 behind AI-QUIRK-7): the watchers get its
+  `BattleStarted` and `BattleEnded` alone, no `Battle` events, and no battle stays open. No wire
+  change. `faithful`'s core hash is 0x87cb52b5668c7788, `src/tests/record.rs`' quoted one with it
+  (line 248).
+
 - 2026-12-21 (the map-client lane, E24 M8 T7b2b, `map-client/e24-m8-t7b2b`, **#1758**, `cross-lane`
   with the user's consent; **changed in your crates, for your review; nothing to build**): Begin on
   the wire (design-m8 §8.44), **protocol v151**. `h3-protocol`: `SetupBegin`, five refusals,

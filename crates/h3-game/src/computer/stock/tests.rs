@@ -165,6 +165,18 @@ fn the_fair_variant_remembers_what_its_purchases_left_in_a_black_market() {
     assert_eq!(seen(&mut memory, today + 1).at(AT), Some(&left[..]));
 }
 
+// covers: CPU-OBJ-017
+#[test]
+fn a_trading_posts_window_shows_no_stock_to_remember() {
+    let rules = rules();
+    let mut state = game(&rules, vec![object(&rules, "t:trading_post", AT)], |_| {});
+    play(&mut state, &rules, walk(&[AT]));
+    assert!(state.market(RED).is_some());
+    let mut seen = Seen::default();
+    look(&state, &rules, RED, &mut seen);
+    assert_eq!(seen, Seen::default());
+}
+
 // covers: CPU-OBJ-017, CPU-TRN-005
 #[test]
 fn the_markets_seen_have_one_encoding() {

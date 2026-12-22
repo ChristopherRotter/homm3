@@ -125,7 +125,9 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### AI lane (`AI-Q<n>`)
 
-(no open questions)
+#### AI-Q97 — The quick battle's spoils: the winner takes the loser's artifacts, or the original's exchange (E31 T7d6, a reading, 2026-12-22)
+
+**Context.** Since E31 T7d6 a battle with no human side is decided at its start under `faithful`, as the original's `ai_quick_battle` decides it (GAM-BAT-018 behind AI-QUIRK-7, your answers of 2026-11-30 and AI-Q96). Its result, `sim_battle_result` 0x426EE0, calls the routine that moves a beaten hero's artifacts to the winner, `hero_artifacts_to_winner` 0x4E23D0, with the two heroes exchanged (0x426FA4). So where the beaten hero does not retreat (four times of ten) the *winner's* worn artifacts and backpack, all but the Grail, the Spell Book and the war machines, go into the beaten hero's backpack until it is full, and that hero leaves the game with them (survey `E31-computer-player.md` §5.5 #91). One reading; no other source was found for it. HotA 1.8.1 patches both routines (`docs/exe/hota-map.toml`), what it changes was not read. Impact: battles between computer players' heroes only, `faithful` only. Built meanwhile: the winner takes the loser's, as after a fought battle (GAM-BAT-004). **Options.** (a) Keep "the winner takes the loser's" in every profile; #91 told in AI-QUIRK-7's entry as not copied. (b) Copy the original's exchange behind AI-QUIRK-7, on in `faithful` alone, after a blind re-read. **Recommendation:** (a): the exchange destroys items the winner owns, nearer to a bug that corrupts state (always fixed) than to a harmless one. **Blocked:** nothing.
 
 ### Client lane (`CLT-Q<n>`)
 
