@@ -394,7 +394,7 @@ fn each_refused_request_is_told_with_its_reason_and_changes_nothing() {
     let begins = |shared: &Mutex<Shared>| {
         let mut shared = lock(shared);
         let setup = shared.setups.games.get_mut(&1).unwrap();
-        setup.begin(ConnId(1), &mut Vec::new()).unwrap();
+        setup.begin(ConnId(1), Ok(()), &mut Vec::new()).unwrap();
     };
     begins(&shared);
     bob.link.set(0, gold);
