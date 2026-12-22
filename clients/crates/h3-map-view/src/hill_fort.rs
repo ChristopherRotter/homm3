@@ -225,6 +225,15 @@ impl Child {
         }
     }
 
+    /// The boxes it shows: its window, then a description held over the creature's dialog.
+    pub fn boxes(&self) -> impl Iterator<Item = &MessageBox> {
+        let described = match self {
+            Self::Creature(modal) => modal.popup.as_ref(),
+            Self::Box(_) | Self::Popup(_) | Self::Held(_) => None,
+        };
+        core::iter::once(self.message()).chain(described)
+    }
+
     /// Whether the right button holds it.
     #[must_use]
     pub const fn held(&self) -> bool {
@@ -241,6 +250,9 @@ pub enum Answer {
     Changed,
     /// Lay this out over the window and give it back ([`Open::give`]).
     Open(Opening),
+    /// Lay this description (its text and picture) out as a popup and give it back
+    /// ([`Open::describe`]): a right press over the creature's dialog run modally.
+    Described(String, Option<message::Picture>),
     /// The engine's answer the host sends (an upgrade, all, the leave), then gives the window
     /// the engine's view ([`Open::after`]).
     Command(GameCommand),
@@ -476,21 +488,39 @@ impl Open {
         self.child_outcome(outcome)
     }
 
-    /// The right button pressed at `point`: the hero's popup or a creature's dialog held (nothing
-    /// while something shows over the window).
+    /// The right button pressed at `point`: the hero's popup or a creature's dialog held; over the
+    /// creature's dialog run modally the description of the item there (E24 M6 T9, design §6.49);
+    /// nothing under another window.
     pub fn right_press(&mut self, point: [i32; 2]) -> Answer {
-        if self.child.is_some() {
-            return Answer::Nothing;
-        }
         self.mouse = point;
-        Self::answer(self.dialog.right_press(point))
+        match &self.child {
+            None => Self::answer(self.dialog.right_press(point)),
+            Some(Child::Creature(modal)) => match modal.describe(point) {
+                Some((text, picture)) => Answer::Described(text, picture),
+                None => Answer::Nothing,
+            },
+            Some(_) => Answer::Nothing,
+        }
     }
 
-    /// The right button released: what it held closes (so does a left press or release under it, the
-    /// click dropped: `popup_run_held` 0x602A40, design §6.52); else a button the mouse holds ends
-    /// its loop.
+    /// The description `popup` laid out by the host for [`Answer::Described`], held over the
+    /// creature's dialog until an input ends it ([`Modal::held_input`]).
+    pub fn describe(&mut self, popup: MessageBox) -> Answer {
+        if let Some(Child::Creature(modal)) = &mut self.child {
+            modal.hold(popup);
+        }
+        Answer::Changed
+    }
+
+    /// The right button released: what it held closes, or the description over the creature's
+    /// dialog (so does a left press or release under it, the click dropped: `popup_run_held`
+    /// 0x602A40, design §6.52); else a button the mouse holds ends its loop.
     pub fn right_release(&mut self) -> Answer {
-        match &self.child {
+        match &mut self.child {
+            Some(Child::Creature(modal)) => {
+                let outcome = modal.right_release();
+                self.child_outcome(outcome)
+            }
             Some(child) if child.held() => {
                 self.child = None;
                 Answer::Changed
@@ -536,7 +566,7 @@ impl Open {
     #[must_use]
     pub fn draws(&self, players: &str) -> Vec<h3_ui::ui::Draw> {
         let mut draws = self.dialog.draws(players);
-        if let Some(message) = self.child.as_ref().map(Child::message) {
+        for message in self.child.iter().flat_map(Child::boxes) {
             draws.extend(message.dialog.draws(&message.shown, players));
         }
         draws
@@ -548,7 +578,7 @@ impl Open {
         let [x, y] = self.dialog.window.dialog.place;
         let [w, h] = ui::SIZE;
         let mut boxes = alloc::vec![[x, y, w, h]];
-        if let Some(message) = self.child.as_ref().map(Child::message) {
+        for message in self.child.iter().flat_map(Child::boxes) {
             let [x, y] = message.dialog.place;
             let [w, h] = message.dialog.shadow.unwrap_or_default();
             boxes.push([x, y, w, h]);

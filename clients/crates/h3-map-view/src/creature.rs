@@ -1045,38 +1045,28 @@ impl Open {
     /// is held already.
     #[must_use]
     pub fn describe(&self, point: [i32; 2]) -> Option<(String, Option<Picture>)> {
-        if self.asked.is_some() || self.describes() {
+        if self.asked.is_some() {
             return None;
         }
         self.modal.describe(point)
     }
 
-    /// The description `popup` held over the dialog until an input ends it.
+    /// The description `popup` held over the dialog until an input ends it: the dialog's own
+    /// rule ([`Modal::held_input`]), no question open under it.
     pub fn hold(&mut self, popup: MessageBox) {
-        self.modal.popup = Some(popup);
+        self.modal.hold(popup);
     }
 
     /// Whether a description is held over the dialog (the cursor hidden).
     #[must_use]
     pub const fn describes(&self) -> bool {
-        self.modal.popup.is_some()
+        self.modal.describes()
     }
 
     /// The right button released: the description held closes.
     pub fn right_release(&mut self) -> Answer {
-        self.held(true, None).unwrap_or(Answer::Nothing)
-    }
-
-    /// An input while a description is held ([`Modal::held_input`]: `ends` it, or a key's release
-    /// `key_up`): its answer, none while none is held.
-    fn held(&mut self, ends: bool, key_up: Option<&str>) -> Option<Answer> {
-        self.describes().then(|| {
-            if self.modal.held_input(ends, key_up) {
-                Answer::Changed
-            } else {
-                Answer::Nothing
-            }
-        })
+        let outcome = self.modal.right_release();
+        self.answer(outcome)
     }
 
     /// The boxes it shows, in their order: the dialog's, its question's, a held description's.
@@ -1089,9 +1079,6 @@ impl Open {
     /// The left button pressed at `point`: a button of the question's, else the dialog's (its
     /// OK, Dismiss or Upgrade; a disabled one takes no press), goes down; a held description ends.
     pub fn press(&mut self, point: [i32; 2]) -> Answer {
-        if let Some(answer) = self.held(true, None) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.press(point),
             None => self.modal.press(point),
@@ -1101,9 +1088,6 @@ impl Open {
 
     /// The mouse moved to `point`: the button held follows it on or off.
     pub fn moved(&mut self, point: [i32; 2]) -> Answer {
-        if let Some(answer) = self.held(false, None) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.moved(point),
             None => self.modal.moved(point),
@@ -1113,9 +1097,6 @@ impl Open {
 
     /// The left button released: the button held clicks when the mouse is still over it.
     pub fn release(&mut self) -> Answer {
-        if let Some(answer) = self.held(true, None) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.release(),
             None => self.modal.release(),
@@ -1127,9 +1108,6 @@ impl Open {
     /// or no (Escape) while asked, else the dialog's OK (Enter and Escape alike, its
     /// `iOKAY.def`'s).
     pub fn key(&mut self, key: message::Key, by: &str) -> Answer {
-        if let Some(answer) = self.held(false, None) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.key(key, by),
             None => self.modal.key(by),
@@ -1139,9 +1117,6 @@ impl Open {
 
     /// A key up: the button its key held clicks.
     pub fn key_up(&mut self, by: &str) -> Answer {
-        if let Some(answer) = self.held(false, Some(by)) {
-            return answer;
-        }
         let outcome = match &mut self.asked {
             Some(asked) => asked.key_up(by),
             None => self.modal.key_up(by),
@@ -1152,7 +1127,7 @@ impl Open {
     /// The mouse moved to `point` over the dialog: its status line and cursor follow the item
     /// under it ([`Modal::hover`]); nothing while the question is asked. Whether anything changed.
     pub fn hover(&mut self, memory: &mut Memory, point: [i32; 2]) -> bool {
-        self.asked.is_none() && !self.describes() && self.modal.hover(memory, point)
+        self.asked.is_none() && self.modal.hover(memory, point)
     }
 
     /// The input's `outcome` as the host's answer: the Dismiss's click asks the question, its yes

@@ -821,6 +821,9 @@ pub enum Answer {
     Changed,
     /// Lay this out over the window and give it back ([`Open::give`]).
     Open(Opening),
+    /// Lay this description (its text and picture) out as a popup and give it back
+    /// ([`Open::describe`]): a right press over the creature's dialog run modally.
+    Described(String, Option<message::Picture>),
     /// Sacrifice: the engine's answer the host sends; taken, the window is told
     /// ([`Open::sacrificed`]), then its level-ups ([`Open::level_up`]).
     Sacrifice(GameCommand),
@@ -1533,13 +1536,20 @@ impl Open {
         self.with_hover(answer, self.mouse)
     }
 
-    /// The right button pressed at `point` (nothing while anything shows over the window or the
-    /// mouse holds a button): an artifact's box, a creature type's dialog, GENRLTXT 484 on the
+    /// The right button pressed at `point` (nothing while another window shows over it or the mouse
+    /// holds a button): over a creature type's dialog run modally the description of the item there
+    /// (E24 M6 T9, design §6.49); else an artifact's box, a creature type's dialog, GENRLTXT 484 on the
     /// large pictures with no slot selected, a button's help (a disabled one's too), any other
     /// item's hint if it has one (the cursor's place's, a text's while it is drawn, the bar's:
     /// `dialog_right_click` 0x5FF790); with an artifact held none on the places.
     pub fn right_press(&mut self, point: [i32; 2]) -> Answer {
         self.mouse = point;
+        if let Some(Child::Creature(modal)) = &self.child {
+            return match modal.describe(point) {
+                Some((text, picture)) => Answer::Described(text, picture),
+                None => Answer::Nothing,
+            };
+        }
         let busy = self.child.is_some() || !self.levels.is_empty();
         if busy || self.input.held().is_some() || self.bar.held() {
             return Answer::Nothing;
@@ -1584,13 +1594,26 @@ impl Open {
         text.map_or(Answer::Nothing, |t| Answer::Open(Opening::Popup(t)))
     }
 
-    /// The right button released: what it held closes (so does a left press or release under it, the
-    /// click dropped: `popup_run_held` 0x602A40, design §6.52); else a button the mouse holds clicks.
+    /// The description `popup` laid out by the host for [`Answer::Described`], held over the
+    /// creature's dialog until an input ends it ([`Modal::held_input`]).
+    pub fn describe(&mut self, popup: MessageBox) -> Answer {
+        if let Some(Child::Creature(modal)) = &mut self.child {
+            modal.hold(popup);
+        }
+        Answer::Changed
+    }
+
+    /// The right button released: what it held closes, or the description over a creature type's
+    /// dialog (so does a left press or release under it, the click dropped: `popup_run_held`
+    /// 0x602A40, design §6.52); else a button the mouse holds clicks.
     /// No key's button is held under it: a right press while one is holds nothing.
     pub fn right_release(&mut self, rules: &Ruleset) -> Answer {
         if matches!(self.child, Some(Child::Held(_))) {
             self.child = None;
             return Answer::Changed;
+        }
+        if let Some(Child::Creature(modal)) = &mut self.child {
+            return changed(modal.right_release() != Outcome::Nothing);
         }
         if self.child.is_some() || !self.levels.is_empty() {
             return Answer::Nothing;
@@ -1881,11 +1904,12 @@ impl Open {
 
     /// The boxes over the window.
     fn overs(&self) -> impl Iterator<Item = &MessageBox> {
-        let child = self.child.as_ref().map(|child| match child {
-            Child::Box(open) => &open.message,
-            Child::Held(message) => message,
-            Child::Creature(modal) => &modal.open.message,
-        });
+        let child: Vec<&MessageBox> = match &self.child {
+            Some(Child::Box(open)) => alloc::vec![&open.message],
+            Some(Child::Held(message)) => alloc::vec![message],
+            Some(Child::Creature(modal)) => modal.boxes().collect(),
+            None => Vec::new(),
+        };
         self.levels
             .front()
             .map(LevelBox::message)

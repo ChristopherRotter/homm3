@@ -126,6 +126,22 @@ differing = 0
 why = "Closed by its OK."
 
 [[window]]
+id = "creature-described"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:creature:4", "rpress:337,68"]
+differing = 0
+why = "Its attack's right press (E24 M6 T9): the description held over both, centred, the creature standing."
+
+[[window]]
+id = "creature-described-released"
+situation = "fort-mixed"
+step = "up"
+inputs = ["click:creature:4", "rpress:337,68", "rrelease"]
+differing = 0
+why = "The button released: the creature's dialog as before, still open."
+
+[[window]]
 id = "creature-held"
 situation = "fort-mixed"
 step = "up"
