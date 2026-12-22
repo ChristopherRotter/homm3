@@ -138,9 +138,7 @@ The review's fix C3 follows the reading of 0x47A100: a created stack whose round
 
 ### AI lane (`AI-Q<n>`)
 
-#### AI-Q98 — The fair computer player's refused dig for the Grail on a tile with an event no player is shown (E31 T7c3, 2026-12-22)
-
-**Context.** The fair computer player plans on its player's world, which holds no event (ADV-FOG-007). A dig on a tile where an event lies is refused in every profile (TWN-DIG-001, `TWN-QUIRK-35`), so where the fair player takes such a tile for the Grail's, it gives a dig the game refuses (`NotDiggable`), against ADR-0030 point 3 (every command legal). Seen once in 400 games of the shipped maps' study (Twins, `strict-fixed`, difficulty 2, seed 32, day 55: twice), never in T6g's 1 600 games; the host drops the step and the game goes on. AI-Q94 (T7a) settled the like case of a landing: the world keeps the refusal on the coast tiles the team explored, because a path to such a tile already tells its player, before any try. A dig's refusal is told later and to fewer: only while a hero stands on the tile, which is then listed no dig (`docs/06-security.md`, "Events"). **Options.** (a) Leave it. (b) The world keeps the refusal as T7a did for a landing: on every explored tile that would show the fair player events its player does not know; held to the tiles its own heroes stand on it would be right, but the next world forgets it once the hero steps off, so the hero may come back. (c) The policy remembers a refused dig until the week turns, in its own memory beside what its visits left (`computer::left`), and takes the tile for one that cannot be dug. **Recommendation:** (c), with the next change of the memory's encoding (`MEMORY_ENCODING_VERSION`), not as a task of its own: by AI-Q94's reasoning the fair player may use what its player has been told and nothing more, and (c) holds exactly that, from the moment the hero has stood there; until then (a). **Blocked:** nothing.
+(no open questions; next AI-Q103)
 
 ### Client lane (`CLT-Q<n>`)
 

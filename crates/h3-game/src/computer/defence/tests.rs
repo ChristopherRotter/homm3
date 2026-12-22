@@ -15,6 +15,7 @@ use h3_towns::{BuildingId, TownCommand};
 use super::*;
 use crate::computer::errand::{At, Bar, Step};
 use crate::computer::fight::Factors;
+use crate::computer::left::Left;
 use crate::computer::memory::{Marks, Memory, Pass, Turn};
 use crate::computer::start::tests::{BLUE_HERO, IMP, RED, RED_HERO, T0, both_red, game, rules};
 use crate::computer::start::{self, Record, reaches};
@@ -91,7 +92,13 @@ fn a_threatened_town_buys_its_creatures_into_its_garrison_before_the_threat_fold
     assert_eq!(fold.defend_rest(&state, &rules), None);
     // The start's records on the same searches read the state the run made: the means are the
     // gold left plus twice the day's income (CPU-STA-003); the garrison bought holds T0.
-    let after = start::recorded(&state, &rules, RED, &fold.reaches, false);
+    let after = start::recorded(
+        &state,
+        &rules,
+        RED,
+        (&fold.reaches, &Left::default()),
+        false,
+    );
     assert_eq!(after.means, [1250 + 2 * 500, 0]);
     assert_eq!((after.threats, after.towns), (vec![], vec![]));
     // Its garrison dismissed, T0 has nothing to buy and nothing to merge: its run gives no
@@ -173,7 +180,7 @@ fn the_turn_starts_with_its_defence_recruits_then_records_the_start() {
     let searched = reaches(&state, &rules, RED);
     let recorded = Record {
         factors: Factors::draw(&rules, &mut Rng::for_stream(9, StreamId::AGENT)),
-        ..start::recorded(&state, &rules, RED, &searched, false)
+        ..start::recorded(&state, &rules, RED, (&searched, &Left::default()), false)
     };
     let _ = choose(&state, &rules, RED, &mut memory, &mut rng).unwrap();
     let turn = memory.today(1).unwrap();

@@ -78,6 +78,7 @@ pub(super) fn step(
     player: PlayerId,
     memory: &mut Memory,
     (rng, fog): (&mut Rng, SearchFog),
+    digs: &dyn Fn(HeroId) -> bool,
 ) -> GameCommand {
     let adventure = state.adventure();
     let owns = |hero| {
@@ -123,6 +124,7 @@ pub(super) fn step(
                 plans: &mut *plans,
                 rng: &mut *rng,
                 fog,
+                digs,
             };
             let after = match walk.resume(&mut ctx) {
                 Resumed::Command(command) => Some(command),
@@ -374,12 +376,14 @@ fn fold(
         let factors = core::mem::take(&mut turn.record.factors);
         let seen = core::mem::take(&mut turn.record.seen);
         let left = core::mem::take(&mut turn.record.left);
+        let read = (&fold.reaches[..], &left);
+        let recorded = start::recorded(state, rules, player, read, turn.flag);
         turn.record = Record {
             factors,
             seen,
             left,
             dropped: turn.record.dropped,
-            ..start::recorded(state, rules, player, &fold.reaches, turn.flag)
+            ..recorded
         };
         turn.pass = Pass::First;
         return None;

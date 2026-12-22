@@ -872,6 +872,7 @@ fn sample_record() -> Record {
         left: {
             let mut left = Left::default();
             left.keep(Pos::new(7, 8, 1), vec![5, 0]);
+            left.refuse(Pos::new(0x0102, 3, 1));
             left
         },
         ..Record::default()
@@ -928,7 +929,7 @@ fn planned(turn: Turn, plans: &[(HeroId, Plan)]) -> Memory {
 fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let empty = Memory::new();
     assert_eq!(empty, Memory::default());
-    assert_eq!(empty.encode(), [24, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(empty.encode(), [25, 0, 0, 0, 0, 0, 0, 0, 0]);
     let turn = Turn {
         day: 0x0102_0304,
         pass: Pass::Second,
@@ -974,19 +975,19 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let full = planned(turn.clone(), &sample_plans());
     let bytes = full.encode();
     let frame: [u8; 26] = [
-        24, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
+        25, 0, 0, 0, 1, 4, 3, 2, 1, 3, 1, 1, 6, 5, 1, 8, 7, 1, 2, 0, 0, 0, 1, 0, 3, 2,
     ];
     // ... the artifacts' mean, the Grail target (its tag, column, row and level) and the Obelisk
     // count it was computed at (CPU-STA-009), the heroes' values ..., their fight factors' draws
     // (CPU-SIM-014), the Black Market and the merchants seen (CPU-OBJ-017, CPU-TWN-029), what this
-    // week's visits left (CPU-TRN-007: its tile, its creatures).
-    let record: [u8; 146] = [
+    // week's visits left (CPU-TRN-007: its tile, its creatures) and the tile it was refused a dig on.
+    let record: [u8; 155] = [
         0xFE, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0xFF, 0xFF, 0xFF,
         0xFF, 0, 1, 0, 0, 4, 0, 0, 0, 3, 7, 0, 0, 0, 0, 0, 0x20, 0x41, 1, 2, 1, 3, 0, 1, 4, 1, 0,
         0, 0, 1, 0, 0, 0, 0x80, 0x3F, 10, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 12, 0, 0, 0, 3, 0, 0, 0,
         4, 3, 2, 1, 1, 0, 0, 0, 9, 0, 0xA0, 0x25, 0x26, 0, 1, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 75,
         125, 100, 101, 1, 0, 0, 0, 2, 1, 3, 0, 1, 1, 0, 0, 0, 5, 4, 1, 1, 0, 0, 0, 7, 6, 1, 0, 0,
-        0, 7, 0, 8, 0, 1, 2, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0,
+        0, 7, 0, 8, 0, 1, 2, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 1, 3, 0, 1,
     ];
     // No selection, no overlay, no walk, no errand, no fold (CPU-WLK-001, -010, -011; CPU-TRN-006;
     // CPU-TWN-006); the kept marks, today's and the next day's (CPU-TWN-011); the towns a hero
@@ -1041,13 +1042,13 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
         (126, &[126]),
         (127, &[101]),
         (128, &[99]),
-        (192, &[1, 0]),
-        (204, &[0, 0]),
-        (219, &[0, 0]),
-        (240, &[0]),
-        (246, &[2]),
-        (260, &[2]),
-        (261, &[1, 0]),
+        (201, &[1, 0]),
+        (213, &[0, 0]),
+        (228, &[0, 0]),
+        (249, &[0]),
+        (255, &[2]),
+        (269, &[2]),
+        (270, &[1, 0]),
     ];
     for (at, values) in edits {
         let mut edited = bytes.clone();
@@ -1087,7 +1088,7 @@ fn the_memory_has_one_encoding_and_refuses_any_other_bytes() {
     let mut other = bytes;
     other[0] = 1;
     assert_eq!(Memory::decode(&other), Err(MemoryError::Version(1)));
-    assert_eq!(MEMORY_ENCODING_VERSION, 24);
+    assert_eq!(MEMORY_ENCODING_VERSION, 25);
     // A fold of the start: its searches and its place.
     let folding = holding(Turn {
         pass: Pass::Start,

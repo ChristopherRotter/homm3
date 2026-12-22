@@ -104,8 +104,8 @@ pub(super) struct Record {
     /// (CPU-OBJ-017, CPU-TWN-029; E31 T7d): the policy's own,
     /// kept from start to start; the fair variant's alone, always empty in the faithful one's.
     pub(super) seen: Seen,
-    /// What the fair player's own visits left on the map this week (CPU-TRN-007), carried from
-    /// turn to turn; the faithful variant's empty.
+    /// What the fair player's own visits left on the map this week and where the game refused it a
+    /// dig (CPU-TRN-007), carried from turn to turn; the faithful variant's empty.
     pub(super) left: Left,
     /// The errands dropped since the census was last taken (E31 T5e1): no part of its value.
     pub(super) dropped: Dropped,
@@ -127,7 +127,7 @@ pub(super) struct HeroValues {
 /// turn's `flag`, in the original's order: the Eye value (`vision::eyes` with the flag and no
 /// hero lifted; E12 T26), the threat fold ([`threats`]), the recruit
 /// reserve ([`reserve`]), the resource weights ([`weights`]), the Grail target
-/// ([`grail::grail`], CPU-STA-009); then
+/// ([`grail::grail`], CPU-STA-009; no tile the week's digs were refused on, `left`'s); then
 /// each hero's values per unit ([`heroes`]: its experience weight and its spell gains) and the
 /// artifacts' mean (`artifacts::mean`, CPU-STA-008: on the weights and the gains just set).
 /// Nothing in it writes the state, so each reads the same state.
@@ -136,14 +136,14 @@ pub(super) fn recorded(
     state: &GameState,
     rules: &GameRuleset,
     player: PlayerId,
-    reaches: &[Reach],
+    (reaches, left): (&[Reach], &Left),
     flag: bool,
 ) -> Record {
     let eyes = vision::eyes(state, rules, player, flag, None);
     let (threats, towns) = threats(state, rules, player, reaches);
     let reserve = reserve(state, rules, player);
     let mut record = weights(state, rules, player);
-    record.grail = grail::grail(state, rules, player);
+    record.grail = grail::grail(state, rules, player, left);
     record.eyes = eyes;
     record.reserve = reserve;
     record.threats = threats;
@@ -176,7 +176,8 @@ pub(super) fn valued(
 /// searches, the turn's flag clear): the tests' records of a start state.
 #[cfg(test)]
 pub(super) fn record(state: &GameState, rules: &GameRuleset, player: PlayerId) -> Record {
-    recorded(state, rules, player, &reaches(state, rules, player), false)
+    let reaches = reaches(state, rules, player);
+    recorded(state, rules, player, (&reaches, &Left::default()), false)
 }
 
 /// An enemy hero's search in the reach folds: the hero and the towns of the computer's whose
