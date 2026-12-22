@@ -153,8 +153,8 @@ Exit: `cargo test -p h3-server backup` green; CI upgrades the committed data dir
 and restores backups taken while battles run: ratings, accounts, key, archive and open games the same
 (done; "the last release's" begins with the first release).
 
-**After each release** its data directory (a few games on the synthetic packs), written by the released
-binary, becomes the next fixture, `crates/h3-server/src/tests/release-<version>/`; the older ones stay.
+After each release a data directory of its own becomes the next fixture (`docs/08-work-process.md`,
+"Releases", step 6).
 
 **Review list for the checkpoint** (SRV-Q46):
 
@@ -201,7 +201,7 @@ README; an upgrade from it to the next release passes M2's test.
    artifact `release`.
 6. **The release's pull request** (an agent prepares it: `docs/08-work-process.md`, "Releases"): the day in
    `CHANGELOG.md`, the pins, `SECURITY.md`'s words (below). CI green on `master`, then run it with `publish` on.
-7. **Approve `publish`** ("Review deployments"): before it, all is built and tried. Look at the **draft** (Releases). To
+7. **Approve `publish`** (the run waits at it, "Review deployments"): before it, all is built and tried. Look at the **draft** (Releases). To
    drop it: delete the draft, reject `image-version`, delete the version without a name in the package's settings.
 8. The first time: your profile → Packages → `homm3-server` → Package settings: **Change visibility → Public**; "Manage
    Actions access": this repository's role from Admin to **Write**.

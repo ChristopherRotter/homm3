@@ -20,6 +20,7 @@ Epics: **E22** (`docs/epics/E22-packaging-hosting.md`, under way: what is built,
 
 ## Inbox
 
+- 2026-12-22 (E22 M1 T1, seen in a run of the suite; **a test that fails at random, cause not settled**): `tests::clock::two_clients_play_a_timed_game_through_a_duel_held_level_ups_and_restarts` failed once under load ("the attacker was told no clock"), 0 of 12 alone. By reading: it stops the server as soon as the acting player's command is accepted, while the other player's clock for it may not be on its way yet; whether the test or the stop's flush is wrong is open (`TRAPS.md`: a stop sends what a game queued first).
 - 2026-12-21 (the map-client lane, E24 M8 T7b2b, `map-client/e24-m8-t7b2b`, **#1758**, `cross-lane`
   with the user's consent; **changed in your crates, for your review; nothing to build**): Begin on
   the wire (design-m8 §8.44), **protocol v151**. `h3-protocol`: `SetupBegin`, five refusals,

@@ -312,6 +312,7 @@ A release is one commit of `master` for everything (E22, decisions 4 to 9): the 
 3. **Its checks**: `cargo xtask check-packaging`; `python3 packaging/notices.py --check --release` (an open licence question stops a release); the last weekly run of `package.yml` green, or one by hand.
 4. **A dry run** after the merge, once CI has verified `master`: Actions, "Release", the version, `publish` off. It does all but publish, and warns of what a release would stop at. The artifact `release` is what the page would offer.
 5. **The user's part**: the same with `publish` on, the approval of the environment `release`, a look at the draft, and publishing it, which creates the tag. The workflow's head and E22's log say what each step protects.
+6. **After it**, in the next pull request: a data directory written by the released binary (a few games on the synthetic packs) becomes the next fixture of the upgrade's test, `crates/h3-server/src/tests/release-<version>/`; the older ones stay (E22 M2).
 
 `CHANGELOG.md` is a shared path: a change that a server's operator or a player notices gets its line under the next version in the session's `shared/` pull request, at the latest in the release's.
 
