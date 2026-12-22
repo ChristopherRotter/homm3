@@ -41,6 +41,7 @@ use super::equip::Held;
 use super::errand::Errand;
 use super::fight::Factors;
 use super::grail::Grail;
+use super::left::Left;
 use super::plan::Danger;
 use super::spells::SpellGains;
 use super::start::{HeroValues, Record};
@@ -508,7 +509,10 @@ impl Memory {
     /// variant's: their number u32, each in ascending order its anchor's column and row u16 each and
     /// its level u8, then what it held unsold: its length u32 and the artifacts' ids u16) and the
     /// Artifact Merchants (CPU-TWN-029: u8 0 never seen, else 1 and what they held unsold, as a
-    /// market's); then the selection (u8 0 none, else 1 with the hero lifted off its tile or 2 with
+    /// market's); then what the fair variant's visits left this week (CPU-TRN-007: their number u32,
+    /// each in ascending order its tile's column and row u16 each and its level u8, then the
+    /// creatures left there: their number u32 and each count u32); then the
+    /// selection (u8 0 none, else 1 with the hero lifted off its tile or 2 with
     /// it shown there (CPU-WLK-015), the hero's id u16 and its danger map: its width and height u16
     /// each, its number of tiles u32, then the tiles not 0, their number u32 and each its index u32,
     /// in ascending order, and its danger i32), the overlay (its length u32, each in ascending hero
@@ -860,6 +864,7 @@ impl Reader<'_> {
             towns,
             factors: Factors(factors),
             seen: Seen::decode(self)?,
+            left: Left::decode(self)?,
             dropped: Dropped(0),
         })
     }
@@ -908,6 +913,7 @@ fn encode_record(out: &mut Vec<u8>, record: &Record) {
         out.extend_from_slice(pair);
     }
     record.seen.encode(out);
+    record.left.encode(out);
 }
 
 /// A tile as the encoding writes it: its column and row (u16 each), its level (u8).

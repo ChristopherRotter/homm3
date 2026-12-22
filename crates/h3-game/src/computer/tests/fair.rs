@@ -6,7 +6,7 @@
 //! level-up holding the game, gives none and draws nothing.
 
 use h3_adventure::{Holds, ObjectSetup, TileMask};
-use h3_content::ResourceId;
+use h3_content::{ResourceId, TerrainId};
 use h3_kernel::StreamId;
 
 use super::*;
@@ -43,7 +43,8 @@ fn fair(
 }
 
 /// The planning fixture's 12 × 12 town game (`plan::tests::wide_town`): red's hero on (0, 0)
-/// beside its town, blue's on (11, 11), most of the map unexplored.
+/// beside its town, blue's on (11, 11) behind rock (red's hero explores the map and would beat it),
+/// most of the map unexplored.
 fn wide() -> (GameRuleset, GameState) {
     let rules = towns::tests::rules_sized(40, 12);
     let state = towns::tests::game(&rules, 0, |s| {
@@ -53,6 +54,9 @@ fn wide() -> (GameRuleset, GameState) {
         s.map.tiles = vec![grass; 144];
         s.heroes[0].pos = Pos::new(0, 0, 0);
         s.heroes[1].pos = Pos::new(11, 11, 0);
+        for (x, y) in [(10, 10), (11, 10), (10, 11)] {
+            s.map.tiles[y * 12 + x].terrain = TerrainId::from_raw(1);
+        }
     });
     (rules, state)
 }
@@ -104,6 +108,12 @@ fn fair_turns_apply_command_by_command_and_one_projection_gives_one_command() {
     let (rules, mut state) = wide();
     let (mut red, mut blue) = (Memory::new(), Memory::new());
     let (mut red_rng, mut blue_rng) = (stream(), Rng::for_stream(9, StreamId::seat(1)));
+    let explored = |state: &GameState| {
+        let tiles = (0..144).map(|at| Pos::new(at % 12, at / 12, 0));
+        let seen = |&pos: &Pos| state.adventure().is_explored(RED, pos);
+        tiles.filter(seen).count()
+    };
+    let start = explored(&state);
     for day in 1..=3 {
         assert_eq!((state.day(), state.turn_group()), (day, &[RED][..]));
         let commands = fair_turn(&mut state, &rules, RED, (&mut red, &mut red_rng));
@@ -118,6 +128,53 @@ fn fair_turns_apply_command_by_command_and_one_projection_gives_one_command() {
         assert_eq!((&red, &red_rng), (&kept, &at));
         fair_turn(&mut state, &rules, BLUE, (&mut blue, &mut blue_rng));
     }
+    // Its hero went where the map was dark (E31 T7c), as the original's computer does.
+    assert!(
+        explored(&state) > start + 36,
+        "{start} {}",
+        explored(&state)
+    );
+}
+
+// covers: CPU-TRN-007
+#[test]
+fn a_fair_hero_walks_into_a_teleporter_to_see_where_it_leads() {
+    // E31 T7c: red's hero and town shut in by rock, a one-way monolith the only way out; its exit
+    // lies in the dark, so red's world shows none (the faithful player's state does). Blue's hero
+    // behind rock as in [`wide`].
+    let (rules, _) = wide();
+    let mut state = towns::tests::game(&rules, 0, |s| {
+        let grass = s.map.tiles[0];
+        s.map.width = 12;
+        s.map.height = 12;
+        s.map.tiles = vec![grass; 144];
+        let wall = (0..12).map(|y| (6, y));
+        for (x, y) in wall.chain([(10, 10), (11, 10), (10, 11)]) {
+            s.map.tiles[y * 12 + x].terrain = TerrainId::from_raw(1);
+        }
+        s.heroes[0].pos = Pos::new(0, 0, 0);
+        s.heroes[1].pos = Pos::new(11, 11, 0);
+        for (k, x) in [("t:entrance", 4), ("t:exit", 9)] {
+            s.map.objects.push(ObjectSetup {
+                object_type: rules.adventure().object_type_by_key(k),
+                holds: Holds::Nothing,
+                ..garrison(&rules, Pos::new(x, 3, 0), None)
+            });
+        }
+    });
+    let crossed = |state: &GameState| {
+        let mut red = state.adventure().heroes().iter().filter(|h| h.owner == RED);
+        red.any(|hero| hero.pos.x > 6)
+    };
+    let (mut memory, mut rng) = (Memory::new(), stream());
+    for _ in 0..3 {
+        if crossed(&state) {
+            break;
+        }
+        fair_turn(&mut state, &rules, RED, (&mut memory, &mut rng));
+        run(&mut state, &rules, BLUE, GameCommand::EndTurn);
+    }
+    assert!(crossed(&state));
 }
 
 /// An empty map garrison of the test part's `t:garrison` at `anchor`, `owner`'s or neutral,

@@ -75,7 +75,7 @@ impl Planner<'_> {
         let mut field = Field(vec![0; self.tiles()]);
         for c in candidates.iter().take(super::READ) {
             let pos = c.pos.unwrap_or(self.on_map().pos);
-            if !self.explored(pos) {
+            if !self.explored(pos) || self.frontier(pos) {
                 field.add(self.index(pos), c.value);
                 continue;
             }

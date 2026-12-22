@@ -245,7 +245,9 @@ pub(super) fn dwelling_value(asked: Asked<'_, '_>, index: usize, (cost, tile): (
         Some(ObjectKind::Dwelling { creatures, .. }) => &creatures[..],
         _ => &[],
     };
-    let counts = adventure.dwelling_counts(index).unwrap_or_default();
+    // What the fair player's last visit this week left there, else the week's (CPU-TRN-007).
+    let counts = asked.record.left.at(tile);
+    let counts = counts.unwrap_or_else(|| adventure.dwelling_counts(index).unwrap_or_default());
     let offers = creatures
         .iter()
         .zip(counts)

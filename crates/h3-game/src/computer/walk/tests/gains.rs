@@ -472,6 +472,10 @@ fn a_turn_through_the_entry_manages_only_what_it_gained_both_variants_alike() {
             equipped(&rules, s, (worn, &[]));
             s.heroes[1].pos = p(11, 11);
             cornered(s);
+            // Rock past what red's hero sees: nothing to explore before the ring (CPU-TRN-007).
+            for at in (0..144).filter(|at| (at % 12 > 5 || at / 12 > 5) && at % 12 + at / 12 < 20) {
+                s.map.tiles[at].terrain = TerrainId::from_raw(1);
+            }
         });
         let mut memory = Memory::new();
         let commands = whole_turn(&mut state, &rules, &mut memory, entry);

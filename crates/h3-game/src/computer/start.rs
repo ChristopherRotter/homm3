@@ -30,6 +30,7 @@ use super::artifacts;
 use super::build;
 use super::fight::{self, Factors, Fighter};
 use super::grail::{self, Grail};
+use super::left::Left;
 use super::order::library_sort;
 use super::plan::{Gates, Threat};
 use super::spells::{self, SpellGains};
@@ -103,6 +104,9 @@ pub(super) struct Record {
     /// (CPU-OBJ-017, CPU-TWN-029; E31 T7d): the policy's own,
     /// kept from start to start; the fair variant's alone, always empty in the faithful one's.
     pub(super) seen: Seen,
+    /// What the fair player's own visits left on the map this week (CPU-TRN-007), carried from
+    /// turn to turn; the faithful variant's empty.
+    pub(super) left: Left,
     /// The errands dropped since the census was last taken (E31 T5e1): no part of its value.
     pub(super) dropped: Dropped,
 }

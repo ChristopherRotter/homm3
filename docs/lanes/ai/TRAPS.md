@@ -381,7 +381,10 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   `Planner::new`): a new search of the planning passes `self.fog`, and a new path to a planner
   (beside the turn's frame, the hire's `Hiring`, the walk's `Ctx`) carries the fog from the call,
   or the fair variant plans with the computer's fog unseen (a mode-3 threat search has no fog
-  test). `plays` repeats `play`'s gates on the game so that a world is built only for a player
+  test). What the original gives an unexplored tile the fair variant gives the explored tile
+  beside it, and a gate or monolith whose exit its world does not hold (`plan::frontier`, E31
+  T7c): a new read of an unexplored tile in the planning asks that too, or the variant stops
+  exploring there. `plays` repeats `play`'s gates on the game so that a world is built only for a player
   that plays: a new gate of `play` goes into `plays` too. A `Memory` carries no variant: a host
   plays each seat in one `Variant` for its life (T7b1: `Host::seated`'s, `Host::new` one for every
   seat, kept by `restarted`; the server session's from `GameSession::computer`, the offer's
@@ -390,7 +393,11 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   new host or seat takes the variant from its caller, never a default. The two battle seats chose
   alike for every neutral command of the E08 duel and the town maps (T7b1's probe): a test of
   the neutral's routing compares the variant chosen, not the games. `h3-sim`'s `fair_days` plays a game with every player fair on a fair host (the
-  properties at each answer and every 7th command).
+  properties at each answer and every 7th command). The world has no history: what the player
+  learned by its own visit and the game no longer shows (an emptied Windmill, a dwelling's
+  creatures) is full again in the next call's world, so the variant remembers it itself
+  (`computer::left`, E31 T7c) or walks back to it all day; a new object whose emptied state
+  `GameState::world` hides joins `left::forgotten`.
 
 **Environment**
 - An agent sees the projected observation only (AI-Q1 decision 10); `fork` and `state_hash` read the full state, for tools and training (the C ABI is for trusted local consumers, ADR-0011; never forward the hash to a client).

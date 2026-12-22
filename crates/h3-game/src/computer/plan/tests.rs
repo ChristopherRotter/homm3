@@ -12,8 +12,8 @@ use alloc::vec::Vec;
 
 use h3_adventure::{
     AdventurePack, AdventureRuleset, AdventureSpell, AdventureSpellDef, BoatSetup, Holds,
-    MarketScreen, Mission, ObjectKind, ObjectKindDef, ObjectTypeDef, OnceBonus, QuestSetup,
-    SearchAsks, SpellParams, Visit,
+    MarketScreen, Mission, ObjectKind, ObjectKindDef, ObjectSetup, ObjectTypeDef, OnceBonus,
+    QuestSetup, SearchAsks, SpellParams, TileMask, Visit,
 };
 use h3_content::{
     ArtifactDef, ContentPack, CreatureTypeId, HeroEffectDef, Ruleset, SecondarySkillDef,
@@ -29,6 +29,7 @@ use super::field::Field;
 use super::reach::{Asks, claimed, class_number, jumps, number_of};
 use super::*;
 use crate::computer::fight::{self, Factors, Opponent};
+use crate::computer::left::Left;
 use crate::computer::memory::Plan;
 use crate::computer::objects::Class;
 use crate::computer::objects::tests::{self as fixture, Case, army, kind, object, tile};
@@ -627,14 +628,14 @@ fn the_jumps_are_the_castable_spells_and_the_levels_of_their_masteries() {
 }
 
 /// The Magic Plains on `tile`.
-fn ground(rules: &GameRuleset, tile: Pos) -> h3_adventure::ObjectSetup {
-    h3_adventure::ObjectSetup {
+fn ground(rules: &GameRuleset, tile: Pos) -> ObjectSetup {
+    ObjectSetup {
         anchor: tile,
-        blocked: h3_adventure::TileMask::default(),
-        visitable: h3_adventure::TileMask::default(),
+        blocked: TileMask::default(),
+        visitable: TileMask::default(),
         object_type: rules.adventure().object_type_by_key("t:plains_ground"),
         amount: None,
-        drawn: h3_adventure::TileMask::from_bits(1),
+        drawn: TileMask::from_bits(1),
         monster: None,
         guards: None,
         scenery: h3_adventure::Scenery::Other,
@@ -1124,16 +1125,68 @@ fn with_a_town_the_unexplored_tiles_are_worth_100_or_100_000_under_the_turn_s_fl
     }
 }
 
-// covers: CPU-PLN-003, CPU-TRN-007
+// covers: CPU-PLN-003, CPU-PLN-004, CPU-TRN-007
 #[test]
-fn with_the_fair_variant_s_fog_no_unexplored_tile_is_a_candidate() {
+fn with_the_fair_variant_s_fog_the_explored_tiles_beside_the_fog_stand_for_the_unexplored() {
     let rules = crate::computer::towns::tests::rules_sized(40, 12);
     let state = wide_town(&rules, p(0, 0), |_| {});
     let adventure = state.adventure();
-    let reads = town_reads(&state, vec![]);
+    let explored = |pos: Pos| adventure.is_explored(RED, pos);
     // The human's fog (E31 T6f1, AI-Q41): an unexplored tile only flown over, never a place, so
-    // never a destination; the explored ones as the computer's fog gives them.
-    let (computer, human) = reads.red((&state, &rules), |planner| {
+    // never a destination; the explored ones beside one worth what the original gives the
+    // unexplored one, on their own tile alone; the entrances as the computer's fog gives them.
+    let mut reads = town_reads(&state, vec![]);
+    for (flag, value) in [(false, 100), (true, 100_000)] {
+        reads.flag = flag;
+        let (computer, human, spread) = reads.red((&state, &rules), |planner| {
+            let fair = Planner {
+                fog: SearchFog::Human,
+                ..*planner
+            };
+            let list = |planner: &Planner<'_>| candidates_of(planner, &Plans::default()).1;
+            let human = list(&fair);
+            let edge: Vec<_> = (human.iter().filter(|c| c.value == value).copied()).collect();
+            let field = fair.field(&edge[..1]);
+            let beside = |c: &Candidate| {
+                let at = c.pos.unwrap();
+                let near = p(at.x.saturating_sub(1), at.y);
+                (field_at(&fair, &field, at), field_at(&fair, &field, near))
+            };
+            (list(planner), human, beside(&edge[0]))
+        });
+        let of = |list: &[Candidate], edge: bool| -> Vec<Candidate> {
+            let pos = |c: &&Candidate| explored(c.pos.unwrap()) && (c.value == value) == edge;
+            list.iter().filter(pos).copied().collect()
+        };
+        assert!(human.iter().all(|c| explored(c.pos.unwrap())));
+        assert_eq!(of(&human, false), of(&computer, false));
+        assert!(of(&computer, true).is_empty());
+        let edge = of(&human, true);
+        assert!(!edge.is_empty());
+        for c in edge {
+            let at = c.pos.unwrap();
+            let around = (0..9).map(|i| (at.x + i % 3, at.y + i / 3));
+            let mut around = around
+                .filter(|&(x, y)| (1..=12).contains(&x) && (1..=12).contains(&y))
+                .map(|(x, y)| p(x - 1, y - 1));
+            assert!(around.any(|pos| !explored(pos)), "{at:?}");
+        }
+        assert_eq!(spread, (value, 0));
+    }
+}
+
+// covers: CPU-TRN-007
+#[test]
+fn a_fair_player_without_a_town_explores_before_anything_but_a_town() {
+    // E31 T7c: the original without a town searches the whole map, its fog off; the fair player
+    // has seven days to find one in the dark, so each tile that uncovers some is worth 100 000,
+    // the turn's flag clear.
+    let rules = fixture::rules();
+    let state = world(&rules, &[("t:campfire", p(1, 0))], |_| {});
+    let explored = |c: &Candidate| state.adventure().is_explored(RED, c.pos.unwrap());
+    let case = Case::new(&state, &rules);
+    let (computer, human) = Reads::of(&case).red((&state, &rules), |planner| {
+        assert!(!planner.flag);
         let fair = Planner {
             fog: SearchFog::Human,
             ..*planner
@@ -1141,13 +1194,108 @@ fn with_the_fair_variant_s_fog_no_unexplored_tile_is_a_candidate() {
         let list = |planner: &Planner<'_>| candidates_of(planner, &Plans::default()).1;
         (list(planner), list(&fair))
     });
-    let explored = |list: &[Candidate]| -> Vec<Candidate> {
-        let pos = |c: &&Candidate| adventure.is_explored(RED, c.pos.unwrap());
-        list.iter().filter(pos).copied().collect()
+    let dark = |c: &&Candidate| c.value == 100_000;
+    assert_eq!(computer.iter().filter(dark).count(), 0);
+    assert!(human.iter().all(explored) && human.iter().any(|c| dark(&c)));
+    let known: Vec<_> = human.into_iter().filter(|c| !dark(&c)).collect();
+    let seen: Vec<_> = computer.into_iter().filter(explored).collect();
+    assert_eq!(known, seen);
+}
+
+// covers: CPU-TRN-007
+#[test]
+fn a_hero_uncovers_the_open_ground_it_sees_at_the_fog_s_edge() {
+    let rules = fixture::rules();
+    let state = fixture::game(&rules, vec![], |s| s.heroes[1].pos = p(11, 11));
+    let explored = |pos| state.adventure().is_explored(RED, pos);
+    // The top row's last explored tile, all but its unexplored neighbour (to the right, or below
+    // it) changed.
+    let edge = (0..12)
+        .map(|x| p(x, 0))
+        .rfind(|&pos| explored(pos))
+        .unwrap();
+    let hidden = |dx, dy| p(edge.x + dx, dy);
+    assert!(!explored(hidden(1, 0)) && !explored(hidden(1, 1)));
+    let of = |objects: Vec<ObjectSetup>, terrain: &[(Pos, u16)], fog| {
+        let state = fixture::game(&rules, objects, |s| {
+            s.heroes[1].pos = p(11, 11);
+            for &(pos, terrain) in terrain {
+                let at = usize::from(pos.y) * 12 + usize::from(pos.x);
+                s.map.tiles[at].terrain = TerrainId::from_raw(terrain);
+            }
+        });
+        frontier(&state, &rules, (RED, fog, &Left::default()), edge)
     };
-    assert!(explored(&computer).len() < computer.len());
-    assert_eq!(explored(&human), human);
-    assert!(!human.is_empty());
+    let fair = |objects, terrain: &[(Pos, u16)]| of(objects, terrain, SearchFog::Human);
+    // Clockwise from up: the right one first.
+    assert_eq!(fair(vec![], &[]), Some(hidden(1, 0)));
+    assert_eq!(of(vec![], &[], SearchFog::Computer), None);
+    let blocked = |pos| ObjectSetup {
+        object_type: None,
+        visitable: TileMask::default(),
+        ..object(&rules, "t:campfire", pos)
+    };
+    // A blocked neighbour is passed over, an object's entrance is not.
+    let right = blocked(hidden(1, 0));
+    assert_eq!(fair(vec![right.clone()], &[]), Some(hidden(1, 1)));
+    let camp = object(&rules, "t:campfire", hidden(1, 0));
+    assert_eq!(fair(vec![camp], &[]), Some(hidden(1, 0)));
+    // Land from land and water from water, never rock.
+    let (right_of, below) = (hidden(1, 0), hidden(1, 1));
+    assert_eq!(fair(vec![], &[(right_of, 1)]), Some(below));
+    assert_eq!(fair(vec![], &[(right_of, 2)]), Some(below));
+    let sea = [(edge, 2), (below, 2)];
+    assert_eq!(fair(vec![], &sea), Some(below));
+    // Nothing open beside it: no reason to go.
+    let mut walls = vec![right, blocked(hidden(1, 1))];
+    walls.extend((!explored(hidden(0, 1))).then(|| blocked(hidden(0, 1))));
+    assert_eq!(fair(walls, &[]), None);
+    // An entrance itself is its object's candidate; an unexplored tile is none.
+    assert_eq!(fair(vec![object(&rules, "t:campfire", edge)], &[]), None);
+    let beyond = frontier(
+        &state,
+        &rules,
+        (RED, SearchFog::Human, &Left::default()),
+        hidden(1, 0),
+    );
+    assert_eq!(beyond, None);
+}
+
+// covers: CPU-TRN-007
+#[test]
+fn a_teleporter_whose_exit_the_player_never_saw_is_where_it_looks() {
+    let rules = fixture::rules();
+    let near = p(2, 0);
+    for (k, exit, level) in [
+        ("t:entrance", "t:exit", 0),
+        ("t:way", "t:way", 0),
+        ("t:stairs", "t:stairs", 1),
+    ] {
+        let far = Pos::new(9, 9, level);
+        let objects = vec![object(&rules, k, near), object(&rules, exit, far)];
+        let state = fixture::game(&rules, objects, |s| {
+            s.heroes[1].pos = p(11, 11);
+            s.map.levels = 2;
+            s.map.tiles = [&s.map.tiles[..], &s.map.tiles].concat();
+        });
+        let of = |state: &GameState, left: &Left, pos| {
+            frontier(state, &rules, (RED, SearchFog::Human, left), pos)
+        };
+        // Red's world keeps the near one alone; the game's own channels show both.
+        let world = state.world(&rules, RED, 3);
+        let mut left = Left::default();
+        assert_eq!(of(&world, &left, near), Some(near), "{k}");
+        assert_eq!(of(&state, &left, near), None, "{k}");
+        // Tried this week, it led nowhere.
+        let class = objects::at(&world, &rules, near).unwrap().class();
+        left.visited(near, class);
+        assert_eq!(of(&world, &left, near), None, "{k}");
+    }
+    // A one-way monolith's exit leads nowhere.
+    let exit = vec![object(&rules, "t:exit", near)];
+    let state = fixture::game(&rules, exit, |s| s.heroes[1].pos = p(11, 11));
+    let fog = (RED, SearchFog::Human, &Left::default());
+    assert_eq!(frontier(&state, &rules, fog, near), None);
 }
 
 /// The field at `pos`.

@@ -6,7 +6,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use h3_adventure::Pos;
+use h3_adventure::{Pos, SearchFog};
 use h3_content::{CreatureTypeId, ResourceId};
 use h3_contracts::{HeroId, PlayerId};
 use h3_kernel::{Rng, StreamId};
@@ -155,6 +155,26 @@ fn a_dwelling_and_a_camp_are_bought_from_as_the_plans_run() {
     let commands = answered(&mut pair, &rules, &mut memory);
     assert_eq!(commands, vec![consent(true), buy(IMP, 4), close]);
     assert_eq!(army_of(&pair), army(&[(IMP, 24), (GOG, 104)]));
+}
+
+// covers: CPU-TRN-007
+#[test]
+fn a_dwellings_dialog_says_what_is_left_and_a_camps_does_not() {
+    // E31 T7c: a camp's emptied stock shows in the player's world, a dwelling's does not.
+    let rules = rules();
+    let seven = leading(&[(IMP, 1); 7]);
+    let mut camp = visited(&rules, "t:camp", seven);
+    let mut pair = visited(&rules, "t:pair_dwelling", |_| {});
+    let shown = |state: &mut GameState| {
+        play(state, &rules, consent(true));
+        left(state, &rules, state.hire_dialog(RED).unwrap())
+    };
+    assert_eq!(shown(&mut camp), None);
+    // The free gogs have joined, the 4 imps are for sale.
+    let (at, counts) = shown(&mut pair).unwrap();
+    assert_eq!(at, AT);
+    assert_eq!(counts.iter().sum::<u32>(), 4);
+    assert_eq!(counts.len(), 2);
 }
 
 // covers: CPU-ANS-007
@@ -391,7 +411,7 @@ fn what_the_purchases_leave_to_others() {
     play(&mut fought, &rules, walk(&[AT]));
     let mut memory = turn_memory(&fought);
     assert_eq!(
-        crate::computer::turn::shop(&fought, &rules, RED, &mut memory),
+        crate::computer::turn::shop(&fought, &rules, RED, &mut memory, SearchFog::Computer),
         None
     );
 }

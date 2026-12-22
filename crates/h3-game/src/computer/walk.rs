@@ -48,9 +48,10 @@ use super::equip::Held;
 use super::errand::Errand;
 use super::fight::Fighter;
 use super::grail;
+use super::left::Left;
 use super::memory::{Plan, Plans, Reader, Turn, ZEROED, write_count, write_maybe_pos, write_pos};
 use super::objects::{self, Class};
-use super::plan::{Candidate, Walking, entrance, spell_of};
+use super::plan::{self, Candidate, Walking, entrance, spell_of};
 use super::shop::ahead;
 use super::start;
 use super::turn::{owner, planning};
@@ -244,7 +245,9 @@ impl Walk {
     /// 350.
     // rule: CPU-WLK-001, CPU-WLK-009, CPU-WLK-012
     pub(super) fn start(
-        (state, hero, target): (&GameState, &HeroOnMap, Option<Pos>),
+        (state, rules): (&GameState, &GameRuleset),
+        (fog, left): (SearchFog, &Left),
+        (hero, target): (&HeroOnMap, Option<Pos>),
         walking: Walking,
         (plans, points): (&mut Plans, u32),
         marks: Vec<Pos>,
@@ -254,9 +257,13 @@ impl Walk {
             mut destination,
             score,
         } = walking;
-        let reveal = destination
-            .pos
-            .filter(|&pos| !state.adventure().is_explored(hero.owner, pos));
+        let reveal = destination.pos.and_then(|pos| {
+            if state.adventure().is_explored(hero.owner, pos) {
+                plan::frontier(state, rules, (hero.owner, fog, left), pos)
+            } else {
+                Some(pos)
+            }
+        });
         if target == Some(hero.pos) && destination.pos == Some(hero.pos) {
             return Self {
                 hero: hero.id,
@@ -1010,9 +1017,17 @@ fn visit(ctx: &mut Ctx<'_>, hero: &HeroOnMap, tile: Pos, before: u32) {
         ctx.turn.record.grail = grail::grail(ctx.state, ctx.rules, ctx.player);
     }
     let (state, rules) = (ctx.state, ctx.rules);
-    if objects::beneath(state, rules, tile).is_some_and(|at| at.class() == Class::HutOfTheMagi) {
+    let class = objects::beneath(state, rules, tile).map(|at| at.class());
+    if class == Some(Class::HutOfTheMagi) {
         ctx.turn.record.eyes = 0;
         ctx.turn.show(true);
+    }
+    // The fair variant alone: the state holds what the faithful one's visits left.
+    if ctx.fog == SearchFog::Human {
+        let left = &mut ctx.turn.record.left;
+        class
+            .into_iter()
+            .for_each(|class| left.visited(tile, class));
     }
     let heroes = &mut ctx.turn.record.heroes;
     state.hero(hero.id).into_iter().for_each(|details| {

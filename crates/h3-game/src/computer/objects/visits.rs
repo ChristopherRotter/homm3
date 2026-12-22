@@ -161,7 +161,14 @@ pub(super) fn value(
     let timed = marks.timed().binary_search(&ty).is_ok();
     let reachable = *cost <= movement(asked);
     let gains = asked.values().spells;
+    // Emptied by the fair player's own visit this week (CPU-TRN-007).
+    let left = asked.record.left.at(pos).is_some();
     match class {
+        Class::MagicSpring | Class::MysticalGarden | Class::WaterWheel | Class::Windmill
+            if left =>
+        {
+            0
+        }
         Class::Arena if !marked => single(next_level(asked).wrapping_mul(2).into())
             .times(weight(asked))
             .ftol(),

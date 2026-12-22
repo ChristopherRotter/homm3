@@ -16,6 +16,7 @@ use h3_kernel::{Rng, StreamId};
 mod gains;
 
 use super::*;
+use crate::computer::left::Left;
 use crate::computer::memory::{Marks, Memory, Pass, Plan, Plans, Selection, Turn, ZEROED};
 use crate::computer::objects::tests::{self as fixture, object};
 use crate::computer::plan::tests::{jump_rules, jump_rules_with, spell, worn};
@@ -379,7 +380,9 @@ fn a_lost_hero_an_empty_path_and_a_walk_past_its_path_end_at_once() {
         score: 5,
     };
     let empty = Walk::start(
-        (&state, hero, None),
+        (&state, &rules),
+        (SearchFog::Computer, &Left::default()),
+        (hero, None),
         walking,
         (&mut plans, 1000),
         vec![p(9, 9)],
@@ -979,19 +982,38 @@ fn a_walk_that_reveals_its_unexplored_destination_clears_the_flag_and_wakes_the_
         score: 0,
     };
     let start = Walk::start(
-        (&state, hero, None),
+        (&state, &rules),
+        (SearchFog::Computer, &Left::default()),
+        (hero, None),
         walking(p(1, 0)),
         (&mut plans, 0),
         vec![],
     );
     assert_eq!(start.reveal, None);
     let start = Walk::start(
-        (&state, hero, None),
+        (&state, &rules),
+        (SearchFog::Computer, &Left::default()),
+        (hero, None),
         walking(p(11, 10)),
         (&mut plans, 0),
         vec![],
     );
     assert_eq!(start.reveal, Some(p(11, 10)));
+    // The fair variant's explored tile beside the fog keeps the unexplored one it uncovers.
+    let mut fair = |pos| {
+        let fog = (SearchFog::Human, &Left::default());
+        let (read, plans) = ((&state, &rules), (&mut plans, 0));
+        Walk::start(read, fog, (hero, None), walking(pos), plans, vec![]).reveal
+    };
+    let adventure = state.adventure();
+    let edge = (0..12)
+        .map(|x| p(x, 0))
+        .rfind(|&pos| adventure.is_explored(RED, pos))
+        .unwrap();
+    let uncovered = fair(edge).unwrap();
+    assert!(!adventure.is_explored(RED, uncovered));
+    assert!(uncovered.x.abs_diff(edge.x) <= 1 && uncovered.y <= 1);
+    assert_eq!(fair(p(1, 0)), None);
 }
 
 /// The jumps' fixture's three rows of five, red's hero on (0, 1) with `spells` and 100 spell
@@ -2443,7 +2465,14 @@ fn a_hero_on_its_grail_target_digs_with_its_day_s_points_else_its_points_go_to_0
         score: 1,
     };
     let start = |target: Option<Pos>, to: Pos, plans: &mut Plans| {
-        Walk::start((&state, hero, target), walking(to), (plans, 1000), vec![])
+        Walk::start(
+            (&state, &rules),
+            (SearchFog::Computer, &Left::default()),
+            (hero, target),
+            walking(to),
+            (plans, 1000),
+            vec![],
+        )
     };
     // The target elsewhere, or the destination elsewhere: the path's walk.
     assert_eq!(start(Some(p(5, 5)), here, &mut plans).phase, Phase::Start);

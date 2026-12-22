@@ -453,6 +453,15 @@ pub(in crate::computer) fn rules_edited(
                 visitable: vec![(0, 0)],
             },
         ),
+        // E31 T7c's teleporters beside the adventure pack's one-way monoliths.
+        entered(
+            "t:way",
+            ObjectKindDef::Monolith {
+                channel: 1,
+                way: MonolithWay::TwoWay,
+            },
+        ),
+        entered("t:stairs", ObjectKindDef::SubterraneanGate),
         // The Sanctuary (E12 T8b): entered, not from above, as the base pack's.
         ObjectTypeDef {
             from_above: false,
@@ -466,6 +475,7 @@ pub(in crate::computer) fn rules_edited(
     }];
     let params = adventure.params.as_mut().unwrap();
     params.max_map_size = core::num::NonZeroU16::new(12).unwrap();
+    params.max_levels = core::num::NonZeroU8::new(2).unwrap();
     params.dwellings = Some(h3_adventure::DwellingParams {
         guard_level: 5,
         guard_factor: core::num::NonZeroU16::new(3).unwrap(),

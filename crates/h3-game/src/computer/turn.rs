@@ -43,6 +43,7 @@ use super::equip::{self, Held};
 use super::errand::{self, Errand, Routine};
 use super::fight::{Factors, Fighter};
 use super::hire::{self, Hiring};
+use super::left::Left;
 use super::meeting::{Meeting, Met};
 use super::memory::{Marks, Memory, Pass, Plans, Selection, Turn, ZEROED};
 use super::plan::{self, Danger, Outcome, Planner};
@@ -54,7 +55,7 @@ use super::trace::{self, TraceEvent};
 use super::trades;
 use super::visit::{Visit, holds};
 use super::walk::{self, Ctx, Resumed, Walk};
-use crate::{Answer, GameCommand, GameRuleset, GameState, MarketAnswer};
+use crate::{Answer, GameCommand, GameRuleset, GameState, HireAnswer, MarketAnswer};
 
 /// The player's heroes on the map from which `ai_next_hero` 0x526A90 sends no garrison hero out
 /// (its test of the player record's count +0x1 against 8, as read; the engine's own bound, the
@@ -279,6 +280,8 @@ pub(super) fn start(
     rng: &mut Rng,
 ) -> Turn {
     let day = state.day();
+    // The first day of this week: a turn before it leaves nothing of what its visits left.
+    let since = day.saturating_sub(u32::from(state.weekday(rules).get()).saturating_sub(1));
     let kept = last
         .as_ref()
         .filter(|last| last.day.wrapping_add(1) == day)
@@ -287,7 +290,11 @@ pub(super) fn start(
         markets: 1,
         ..Record::default()
     };
+    let before = last.as_ref().is_some_and(|last| last.day < since);
     let (mut record, held) = last.map_or((first, Vec::new()), |last| (last.record, last.held));
+    if before {
+        record.left = Left::default();
+    }
     if record.factors == Factors::default() {
         record.factors = Factors::draw(rules, rng);
     }
@@ -342,13 +349,15 @@ fn fold(
     }
     if turn.pass == Pass::Start {
         // The census of the errands dropped so far goes on with the new record (E31 T5e1), as do
-        // the heroes' fight factors (CPU-SIM-014) and what the player saw in the markets
-        // (CPU-OBJ-017).
+        // the heroes' fight factors (CPU-SIM-014), what the player saw in the markets (CPU-OBJ-017)
+        // and what the week's visits left (CPU-TRN-007).
         let factors = core::mem::take(&mut turn.record.factors);
         let seen = core::mem::take(&mut turn.record.seen);
+        let left = core::mem::take(&mut turn.record.left);
         turn.record = Record {
             factors,
             seen,
+            left,
             dropped: turn.record.dropped,
             ..start::recorded(state, rules, player, &fold.reaches, turn.flag)
         };
@@ -569,14 +578,22 @@ pub(super) fn shop(
     rules: &GameRuleset,
     player: PlayerId,
     memory: &mut Memory,
+    fog: SearchFog,
 ) -> Option<GameCommand> {
     let answer = memory
         .record_of(state.day())
         .and_then(|turn| shop::answer(state, rules, player, turn))?;
+    let stock = state
+        .hire_dialog(player)
+        .filter(|_| fog == SearchFog::Human && answer == Answer::Hire(HireAnswer::Close))
+        .and_then(|dialog| shop::left(state, rules, dialog));
     let left = matches!(answer, Answer::Market(MarketAnswer::Leave));
     let visit = state.market(player).filter(|_| left);
     let ended = visit.and_then(|visit| shop::ended(state, rules, visit));
-    let turn = memory.today(state.day());
+    let mut turn = memory.today(state.day());
+    let kept = turn.as_deref_mut().zip(stock);
+    kept.into_iter()
+        .for_each(|(turn, (pos, counts))| turn.record.left.keep(pos, counts));
     turn.zip(ended).into_iter().for_each(|(turn, hero)| {
         let held = turn.walk.as_mut().and_then(|walk| walk.held.take());
         let builds = held.zip(state.hero(hero.0)).map(|(held, details)| {
@@ -759,7 +776,14 @@ fn hero_turn(
             plans.trace(|plans| TraceEvent::WalkStart(trace::hero(turn, plans, hero)));
             let points = turn.points(hero);
             let target = turn.record.grail.target;
-            let walk = Walk::start((state, hero, target), walking, (plans, points), marks);
+            let walk = Walk::start(
+                (state, rules),
+                (fog, &turn.record.left),
+                (hero, target),
+                walking,
+                (plans, points),
+                marks,
+            );
             turn.walk = Some(walk);
             None
         }

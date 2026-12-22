@@ -1975,7 +1975,9 @@ reads them all (ADR draft point 4); the fair variant's world replaces each (poin
 list is its checklist. The last column is what the game shows its player, checked against the
 projection's rules (`docs/06-security.md`, `h3_game::observe`) at E31 T6d (AI-Q82), which added
 rows 31 to 40 (reads of the port the first list lacked), T6e2 rows 41 to 45 and T6e4b1 row 46; each row's
-replacement in the player's world: `docs/epics/E31-design.md` §5 and the world's modules.
+replacement in the player's world: `docs/epics/E31-design.md` §5 and the world's modules. Of rows 15,
+16, 42 and 44 the player also knows what its own visits left this week: the fair variant keeps it in
+its memory (`h3_game::computer::left`, E31 T7c), not the world.
 
 | # | What the computer reads | Where | Phase | What its player can see instead |
 |---|---|---|---|---|

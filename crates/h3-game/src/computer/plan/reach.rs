@@ -11,16 +11,17 @@ use core::cell::OnceCell;
 
 use h3_adventure::search::{GatePurse, GateTown};
 use h3_adventure::{
-    AdventureSpell, ComputerSearch, MarketScreen, ObjectKind, Passage, Pos, SearchAsks,
-    SearchJumps, SearchMode, SearchStart,
+    AdventureSpell, ComputerSearch, MarketScreen, MonolithWay, ObjectKind, Passage, Pos,
+    SearchAsks, SearchFog, SearchJumps, SearchMode, SearchStart,
 };
 use h3_content::SpellId;
-use h3_contracts::{HeroId, TownId};
+use h3_contracts::{HeroId, PlayerId, TownId};
 use h3_heroes::{ArtifactInstance, SchoolRaise};
 
 use super::super::artifacts;
 use super::super::conditions::{self, MUST};
 use super::super::fight::{self, Fighter};
+use super::super::left::Left;
 use super::super::memory::{Plans, points};
 use super::super::objects::{self, Asking, At, Class};
 use super::super::quests;
@@ -43,6 +44,72 @@ pub(super) const STEPS: [(i8, i8); 8] = [
     (-1, 0),
     (-1, -1),
 ];
+
+/// The tile whose exploring a hero's walk to the explored tile `pos` reveals, under the fair
+/// variant's fog `fog` (`SearchFog::Human`; CPU-TRN-007), whose searches never reach an unexplored
+/// tile; none where it uncovers nothing, and none under the computer's fog, whose searches step
+/// onto the unexplored tile itself:
+///
+/// - `pos` no entrance: the first of its eight neighbours `player` has not explored and sees open,
+///   as the fog's edge shows it (`GameState::world` keeps the ground and the objects beside an
+///   explored tile): not blocked or an entrance, of water from water and of land from land;
+/// - `pos` a teleporter that leads nowhere the player knows ([`blind`]): `pos` itself, unless a
+///   visit this week (`left`) led nowhere.
+// rule: CPU-TRN-007
+pub(in crate::computer) fn frontier(
+    state: &GameState,
+    rules: &GameRuleset,
+    (player, fog, left): (PlayerId, SearchFog, &Left),
+    pos: Pos,
+) -> Option<Pos> {
+    let adventure = state.adventure();
+    if fog != SearchFog::Human || !adventure.is_explored(player, pos) {
+        return None;
+    }
+    let at = objects::at(state, rules, pos);
+    if entrance(at.as_ref()) {
+        return at
+            .filter(|at| blind(state, at, pos) && left.at(pos).is_none())
+            .map(|_| pos);
+    }
+    let sailed = water(state, rules, pos);
+    let mut beside = STEPS.iter().filter_map(|&(dx, dy)| {
+        let x = pos.x.checked_add_signed(dx.into())?;
+        let y = pos.y.checked_add_signed(dy.into())?;
+        Some(Pos::new(x, y, pos.level))
+    });
+    beside.find(|&at| {
+        !adventure.is_explored(player, at)
+            && adventure.map().tile(at).is_some_and(|tile| {
+                (!tile.blocked || tile.visitable)
+                    && match rules.adventure().passage(tile.terrain) {
+                        Some(Passage::Land(_)) => !sailed,
+                        Some(Passage::Water(_)) => sailed,
+                        Some(Passage::Impassable) | None => false,
+                    }
+            })
+    })
+}
+
+/// Whether what stands at `pos`, `at`, is a teleporter with no exit on the player's world (a
+/// Subterranean Gate without its pair, a monolith without an exit or another member of its
+/// channel: `GameState::world` keeps only those the player saw): a player who walks into it finds
+/// out where it leads. A Whirlpool is not one: it takes half a stack.
+fn blind(state: &GameState, at: &At<'_>, pos: Pos) -> bool {
+    let At::Object { kind, .. } = at else {
+        return false;
+    };
+    let channels = state.adventure().map().channels();
+    match **kind {
+        ObjectKind::SubterraneanGate => channels.gate_pair(pos).is_none(),
+        ObjectKind::Monolith { channel, way } => match way {
+            MonolithWay::Entrance => channels.exits(channel).is_empty(),
+            MonolithWay::TwoWay => channels.two_way(channel).iter().all(|&tile| tile == pos),
+            MonolithWay::Exit => false,
+        },
+        _ => false,
+    }
+}
 
 /// What the mana must hold beyond a jump's cost (0x56B539, 0x56B68E, 0x56B6E9: 20).
 const MANA_MARGIN: i32 = 20;
@@ -534,7 +601,8 @@ impl Planner<'_> {
     /// class ([`claimed`] of [`class_number`]) only when no colleague claims it at less cost.
     /// Its cost the node's second cost (the third argument 0 from 0x42E0B0, 0x42E11F), 10 000
     /// with the planner's fixed cost (the third argument 1, a hire's prospects); its value
-    /// for an unexplored tile while the player owns a town 100, or 100 000 under the turn's flag,
+    /// for an unexplored tile while the player owns a town 100, or 100 000 under the turn's flag
+    /// (and, without a town, for the fair variant's: [`frontier`], CPU-TRN-007),
     /// else the object value (`ai_object_value` 0x528040, `objects::value`, which may change the
     /// cost); kept above 0, or at 0 while the hero's tile is in danger. Then, with no enemy hero
     /// threatening the hero's town, the Grail step ([`Self::grail`], CPU-PLN-009).
@@ -570,8 +638,11 @@ impl Planner<'_> {
             }
             let pos = node.pos;
             let at = objects::at(state, rules, pos);
-            let explored = self.explored(pos);
-            if !entrance(at.as_ref()) && (explored || !owns_town) {
+            // The fair variant's explored tile that uncovers one stands for the unexplored tile,
+            // without a town too: the original then searches the whole map for one, its fog off.
+            let dark = self.frontier(pos);
+            let unexplored = dark || (!self.explored(pos) && owns_town);
+            if !entrance(at.as_ref()) && !unexplored {
                 continue;
             }
             // stub: AI-STUB-5
@@ -594,8 +665,8 @@ impl Planner<'_> {
             } else {
                 i32::from(node.cost2)
             };
-            let value = if !explored && owns_town {
-                if self.flag {
+            let value = if unexplored {
+                if self.flag || !owns_town {
                     UNEXPLORED.1
                 } else {
                     UNEXPLORED.0
@@ -661,6 +732,12 @@ impl Planner<'_> {
             near: false,
             must_go: false,
         })
+    }
+
+    /// Whether the hero's walk to `pos` uncovers unexplored ground ([`frontier`]).
+    pub(super) fn frontier(&self, pos: Pos) -> bool {
+        let read = (self.player(), self.fog, &self.record.left);
+        frontier(self.state, self.rules, read, pos).is_some()
     }
 
     /// The asks of a search on a pathfinder of its own (the claims', the value field's): no
