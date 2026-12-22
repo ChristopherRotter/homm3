@@ -305,7 +305,12 @@ impl<'a> Screen<'a> {
     ) {
         let texts = self.opening.texts;
         let d = &mut open.transformer;
-        if let Some(button) = d.button_at(point) {
+        let button = if right {
+            d.button_under(point)
+        } else {
+            d.button_at(point)
+        };
+        if let Some(button) = button {
             if right {
                 let text = Transformer::help(button, texts).unwrap_or_default();
                 self.window_box(t, Popup::centred(true, text));

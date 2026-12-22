@@ -1033,7 +1033,7 @@ impl<'a> Screen<'a> {
     /// −1: the status bar emptied), the frame steps held until then and the late ones run there.
     fn clock(&mut self, t: u32) {
         if let Some(switch) = &self.switch {
-            let since = t - switch.at;
+            let (since, moved) = (t - switch.at, switch.moved);
             if since == OUT_HALF || since == OUT_QUARTER || since == HALF {
                 self.changed(t);
             }
@@ -1043,7 +1043,6 @@ impl<'a> Screen<'a> {
             if since < SHOWN {
                 return;
             }
-            let moved = switch.moved;
             self.switch = None;
             self.cursor.frame = ARROW;
             self.cursor_line(t);

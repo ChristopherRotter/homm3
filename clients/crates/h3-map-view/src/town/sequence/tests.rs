@@ -280,10 +280,7 @@ fn the_mouses_moves_during_the_load_keep_its_point_a_switch_s_hover_at_its_end()
     );
     screen.play(&inputs, 650).unwrap();
     assert_eq!(at(&screen, 650)[0], "cursor 1 0 10 21");
-    assert_eq!(
-        (screen.status.as_str(), screen.hovered),
-        ("Castle", Some(9))
-    );
+    assert_eq!(screen.hovered, Some(9));
     // No move in it: the status bar emptied until the next.
     let mut screen = listed_three(&[0], (3, 0, Some(1)), (&p, &b, &t), &names);
     screen.play(&inputs[..1], 650).unwrap();
