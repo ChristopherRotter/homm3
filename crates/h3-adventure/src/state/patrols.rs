@@ -1,9 +1,10 @@
 //! The placed heroes' and the prisoners' patrols (GAM-HER-007; E12 T40, E12's increment 4 design
 //! note §61): the map's data, which the static map keeps by hero beside the seats' kinds. A patrol
-//! never changes: the original clears it at a new game alone (`hero_reset` 0x4D8720;
-//! `placed_hero_setup` 0x4D8B30 its only other writer), so a hero beaten and hired again, by
-//! whoever hires it, still has its old one (A-78, `ADV-QUIRK-93`). Its `HeroId` stays its own
-//! through both, so the state holds nothing more. No rule reads it ([`Patrol`]).
+//! never changes: the original writes it as a scenario starts (`hero_reset` 0x4D8720,
+//! `placed_hero_setup` 0x4D8B30, a campaign's `carried_hero_setup` 0x486590), at a load and with a
+//! record's copy, never in play, so a hero beaten and hired again, by whoever hires it, still has
+//! its old one (A-78, `ADV-QUIRK-93`). Its `HeroId` stays its own through both, so the state holds
+//! nothing more. No rule reads it ([`Patrol`]).
 
 use alloc::collections::BTreeMap;
 use alloc::vec::Vec;

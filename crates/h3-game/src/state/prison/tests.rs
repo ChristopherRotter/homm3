@@ -262,12 +262,19 @@ fn a_freed_prisoner_keeps_its_patrol_and_its_owner_alone_is_told() {
         radius: 2,
     };
     setup.prisoners[0].patrol = Some(patrol);
+    // Red's hero random, its type drawn by the build: its own patrol all the same.
+    let own = Patrol {
+        centre: setup.heroes[0].pos,
+        radius: 4,
+    };
+    setup.heroes[0].hero_type = None;
+    setup.heroes[0].patrol = Some(own);
     let mut game = GameState::new(&rules, &setup, 3).unwrap();
     // The placed heroes' and the prisoner's, by id.
     let held = |game: &GameState| [0, 1, 2].map(|id| game.adventure().patrol(HeroId::new(id)));
-    assert_eq!(held(&game), [None, None, Some(patrol)]);
+    assert_eq!(held(&game), [Some(own), None, Some(patrol)]);
     let events = visit(&mut game, &rules);
-    assert_eq!(held(&game), [None, None, Some(patrol)]);
+    assert_eq!(held(&game), [Some(own), None, Some(patrol)]);
     let told = game_events(&events);
     let part = GameEvent::HiredPartSeen {
         player: RED,
@@ -276,12 +283,12 @@ fn a_freed_prisoner_keeps_its_patrol_and_its_owner_alone_is_told() {
     };
     assert_eq!(told.last(), Some(&&part));
     told_only_to_red(&part);
-    let own = |viewer| {
+    let shown = |viewer| {
         let seen = observe(&game, &rules, Viewer::Player(viewer)).adventure;
         let own = seen.hero(PRISONER)?.own.clone()?;
         own.patrol
     };
-    assert_eq!((own(RED), own(BLUE)), (Some(patrol), None));
+    assert_eq!((shown(RED), shown(BLUE)), (Some(patrol), None));
 }
 
 /// `event` as `viewer` sees it is `event` for its player, nothing for the other.

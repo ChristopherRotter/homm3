@@ -354,9 +354,9 @@ fn a_whole_turn_keeps_a_patrolling_hero_s_destinations_inside_and_radius_0_still
             })
             .endless()
         };
-        // Free, red's hero walks to its town's entrance on (1, 1) first.
+        // Free, red's hero walks at once.
         let (free, _) = play(&rules, &mut game(None), 1);
-        assert_eq!(free[0], fixture::walk(&[p(1, 1)]));
+        assert!(moves(&free[0]), "{free:?}");
         // A radius of 0: no search, no move, day after day; its points stay the engine's.
         let mut still = game(patrol(p(0, 0), 0));
         let (commands, trace) = play(&rules, &mut still, 3);

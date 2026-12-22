@@ -50,7 +50,7 @@ const RANDOM_STACK_CODES: u16 = 14;
 
 /// The bit of a hero body's patrol byte that says none (its sign in the original, 0x4D8BAE; the
 /// editor writes `0xFF`).
-const NO_PATROL: u8 = 0x80;
+const NO_PATROL_BIT: u8 = 0x80;
 
 /// What a map holds that the current increment cannot represent yet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -1428,7 +1428,7 @@ fn hero(
 /// entrance (`load_hero_body` 0x5021C0 stores both alike, 0x502999).
 // rule: GAM-HER-007
 fn patrol(body: &HeroBody, centre: Pos) -> Option<Patrol> {
-    (body.patrol & NO_PATROL == 0).then_some(Patrol {
+    (body.patrol & NO_PATROL_BIT == 0).then_some(Patrol {
         centre,
         radius: body.patrol,
     })
