@@ -297,6 +297,17 @@ pub enum AdventureCommand {
         /// The tiles it steps onto, in order, its own tile not included.
         path: Vec<Pos>,
     },
+    /// A flying hero's `Walk` with its stop in one command (ADV-MOV-016; E12 T39, v153): the
+    /// steps of `path` up to `stop`, then [`Answer::Stop`]; checked and refused as that `Walk`.
+    /// Never listed among the legal commands.
+    FlyTo {
+        /// The hero.
+        hero: u16,
+        /// The tiles of the whole walk, in order, its own tile not included.
+        path: Vec<Pos>,
+        /// The step it is stopped after, an index of `path` short of its last.
+        stop: u32,
+    },
 }
 
 /// An answer to a pending decision, typed by the decision's kind (`h3_game::Answer`).
@@ -589,6 +600,17 @@ pub enum Manage {
         /// The hero.
         hero: u16,
     },
+    /// Upgrades the stack in a slot of a hero's army into its upgrade specialty's target, its
+    /// count kept, for the cost difference times the count, wherever the hero is (GAM-MAN-004;
+    /// v156).
+    Upgrade {
+        /// The hero, whose specialty it is.
+        hero: u16,
+        /// The army's slot.
+        slot: u8,
+        /// The creature the stack becomes (checked against the hero's specialty).
+        target: u16,
+    },
 }
 
 /// An army command (`h3_adventure::ArmyCommand`).
@@ -644,12 +666,9 @@ pub enum ArmyRef {
         /// The town.
         town: u16,
     },
-    /// A map garrison's army, by the garrison's object index (E08 T114a2), while its exchange is
-    /// open (its `ExchangeOpened` names the index).
-    MapGarrison {
-        /// The garrison's object index.
-        garrison: u32,
-    },
+    /// The army of the map garrison of the actor's open exchange (E08 T114a2; without its object
+    /// index since E12 T44, v155).
+    MapGarrison {},
 }
 
 /// A place of a hero's artifacts: the hero and where.
@@ -1057,6 +1076,8 @@ pub enum AdventureReject {
     PastVisit { step: u32 },
     /// The step lands where the hero may not stop.
     NoStop { step: u32 },
+    /// The hero told to fly does not fly today (E12 T39, v153).
+    NotFlying {},
     /// The step costs more than the points left.
     TooFewPoints { step: u32, cost: u32, points: u32 },
     /// The step goes onto an empty boat from water.
@@ -1134,6 +1155,8 @@ pub enum ManageReject {
     Critical {},
     /// The hero to dismiss is the actor's one hero on the map, and it owns no town (GAM-MAN-003).
     LastHero {},
+    /// The hero's specialty does not upgrade the stack into the target (GAM-MAN-004; v156).
+    NoUpgrade {},
 }
 
 /// Why an army command was refused (`h3_adventure::ArmyCommandError`).
@@ -1175,7 +1198,7 @@ pub enum ArmyReject {
         /// The town.
         town: u16,
     },
-    /// The object index holds no map garrison (E08 T114a2).
+    /// No map garrison's exchange is open (E08 T114a2).
     NoGarrison {},
     /// The stack's army is not the actor's to take from (the one owner rule, ADV-GAR-003).
     NotOwn {},

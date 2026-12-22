@@ -191,6 +191,17 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       square masked when kept); closed: the hero's skills and the treasury after. `ok`,
       `CHANGED`, `new`; `--record` and `--drawn` as recruit's. <dir> defaults to
       clients/out/university.
+  h3map.py hill-fort [--only <id>] [--out <dir>] [--record] [--drawn]
+      a Hill Fort's window (E24 M6 T6e; clients/map/hill-fort/set.toml; h3hillfort.py; the
+      runbook's "The Hill Fort"): each recording's situation staged, Red's one hero stepped by
+      the arrow key onto it, the clock frozen at the window, then the entry's inputs
+      (`h3-map-view hill-fort`'s: hover, click, press, rpress, release, rrelease, key; a point
+      from the window's corner, an item's name, `row:<i>` and the like). Open: the screen
+      compared inside the boxes, the rows' states too; closed: the hero's army and the treasury
+      after. `--record` and `--drawn` as recruit's. <dir> defaults to clients/out/hill-fort.
+  h3map.py altar [--only <id>] [--out <dir>] [--record] [--drawn]
+      every recording of clients/map/altar/set.toml (or one; E24 M6 T6f, h3altar.py): the
+      Altar of Sacrifice's window in the original against ours (`h3-map-view altar`)
   h3map.py market [--only <id>] [--out <dir>] [--record] [--drawn]
       the map's Trading Post's window (E24 M6 T6d1) and Freelancer's Guild's (T6d2;
       clients/map/market/set.toml; the runbook's "The market"): each recording's situation
@@ -244,6 +255,17 @@ compared pixel for pixel outside the masks of what the viewer does not draw yet.
       the book's places the same, the differing pixels the entry's `differing` (`ok`, `CHANGED`,
       `new`); `--record` writes ours' digests (drawn.txt); `--drawn` compares ours alone with
       them, without Wine (`drawn` runs it too). <dir> defaults to clients/out/book.
+  h3map.py world [--only <id>] [--out <dir>] [--record] [--drawn] [--capture] [--reuse]
+      the view of the world (E24 M6 T6g; `h3world.py`; clients/map/world/set.toml; the runbook's
+      "The view of the world"): each recording's situation staged as a still, the window opened at
+      the frozen clock by View Earth or View Air cast from the spell book, or by V, the entry's
+      inputs given (`click`, `press`, `move`, `release`, `key`, `keydown`); the whole screen and
+      the part of the map it shows compared with ours (`h3-map-view world`, from the original's
+      live part read then), after a close the adventure screen, the hero's spell points and the
+      explored tiles. `ok`, `CHANGED`, `new`; `--record` keeps the live parts (kept/<id>.toml) and
+      writes ours' digests (drawn.txt); `--drawn` compares ours alone with them, without Wine
+      (`drawn` runs it too); `--capture` the original's side alone, `--reuse` ours against the one
+      captured last. <dir> defaults to clients/out/world.
 Needs `clients/capture/setup.sh` and `cargo build --release -p h3-map-client` (from clients/).
 """
 
@@ -266,6 +288,7 @@ import numpy as np
 import h3adv
 import h3cap
 import h3drive
+import h3hillfort
 import h3lod
 import h3mem
 
@@ -2672,9 +2695,16 @@ def run_drawn(rest):
         un_failed, un_broken = drawn_university(base / "university", record)
         failed += un_failed
         broken += un_broken
+        hf_failed, hf_broken = h3hillfort.drawn(sys.modules[__name__], base / "hill-fort", record)
+        failed += hf_failed
+        broken += hf_broken
         mk_failed, mk_broken = drawn_market(base / "market", record)
         failed += mk_failed
         broken += mk_broken
+        import h3altar  # E24 M6 T6f: the Altar of Sacrifice's window (h3altar.py)
+        al_failed, al_broken = h3altar.drawn_altar(base / "altar", record)
+        failed += al_failed
+        broken += al_broken
         tv_failed, tv_broken = drawn_tavern(base / "tavern", record)
         failed += tv_failed
         broken += tv_broken
@@ -2687,6 +2717,12 @@ def run_drawn(rest):
         bk_failed, bk_broken = drawn_book(base / "book", record)
         failed += bk_failed
         broken += bk_broken
+        # The view of the world's (E24 M6 T6g).
+        import h3world
+
+        wo_failed, wo_broken = h3world.drawn(base / "world", record)
+        failed += wo_failed
+        broken += wo_broken
     # The town screen's stills (E24 M7 T2a, T2b): ours' whole screen against the original's.
     if only is None or only in towns:
         t_failed, t_broken = drawn_town(base / "town", only, record)
@@ -5347,10 +5383,11 @@ ARMY_BOX = [125, 102, 549, 392]
 # Its items by the inputs' names: the slots' selection frames (the hover's ids), the lower bar's
 # portrait, the crest, Split, OK, the background.
 # Since E24 M6 T1c2 the topmost box's too (a window over the dialog: the creature dialog's
-# Dismiss, its question's yes and no, the split dialog's Cancel and edits; `ok` any box's OK).
+# Dismiss, its question's yes and no, the split dialog's Cancel and edits; `ok` any box's OK;
+# since T6h the creature dialog's morale and luck, whose descriptions a right press holds).
 ARMY_ITEMS = {"portrait": 0x7C, "crest": 0x64, "split": 0x9A, "ok": 0x7802, "background": 0x94,
               "dismiss": 0x7803, "yes": 0x7805, "no": 0x7806, "cancel": 0x7801, "source": 4,
-              "target": 5}
+              "target": 5, "morale": 219, "luck": 220}
 ARMY_BARS = {"upper": 0x73, "lower": 0x8C}
 ARMY_STEPS = {"up": "Up", "down": "Down", "left": "Left", "right": "Right"}
 ARMY_HELD = {"shift": "Shift_L"}
@@ -7431,6 +7468,12 @@ def hero_held(entry):
     return bool(inputs) and inputs[-1].startswith("rpress:")
 
 
+def held_over(boxes):
+    """Whether the last of `boxes` shows over the modal creature dialog (E24 M6 T6h: the
+    description a right press holds over it)."""
+    return any(b[:2] == list(HERO_CREATURE_AT) for b in boxes[:-1])
+
+
 def hero_parks(entry):
     """Whether the pointer is parked off the screen after `entry`'s inputs: the default after
     moves alone or a click (its box's cursor then off the boxes); never while a right press
@@ -7546,7 +7589,8 @@ def hero_capture(entry, out):
             game.move(*HERO_PARK)
             creature_settle(game)
         creature = None
-        if picture is not None and not hero_held(entry):
+        # A right press's own box drew it once; one held over the modal dialog (T6h) leaves it shown.
+        if picture is not None and (not hero_held(entry) or held_over(boxes)):
             creature = [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)]
         hero = mem.hero(index)
         # Since T3c2a the hero's artifacts (by worn position in the original's order, then the
@@ -7940,7 +7984,7 @@ def meeting_capture(entry, out):
             game.move(*CREATURE_PARK)
             creature_settle(game)
         creature = None
-        if picture is not None and not meeting_held(entry):
+        if picture is not None and (not meeting_held(entry) or held_over(boxes)):
             creature = [mem.i32(picture + CREATURE_GROUP), mem.i32(picture + CREATURE_FRAME)]
         after = meeting_after(mem, (index, visited), shown=True)
         cap = game.settled()
@@ -8563,8 +8607,13 @@ def main(args):
         return run_recruit(args[1:])
     if args[:1] == ["university"]:
         return run_university(args[1:])
+    if args[:1] == ["hill-fort"]:
+        return h3hillfort.run(sys.modules[__name__], args[1:])
     if args[:1] == ["market"]:
         return run_market(args[1:])
+    if args[:1] == ["altar"]:  # E24 M6 T6f (h3altar.py)
+        import h3altar
+        return h3altar.run_altar(args[1:])
     if args[:1] == ["tavern"]:
         return run_tavern(args[1:])
     if args[:1] == ["hero"]:
@@ -8573,6 +8622,10 @@ def main(args):
         return run_meeting(args[1:])
     if args[:1] == ["book"]:
         return run_book(args[1:])
+    if args[:1] == ["world"]:
+        import h3world  # E24 M6 T6g: a module of its own, which reads this one
+
+        return h3world.run_world(args[1:])
     print(__doc__, file=sys.stderr)
     return 2
 

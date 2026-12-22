@@ -39,6 +39,57 @@ budget held); their tasks in
 
 ## Inbox
 
+- 2026-12-22 (`map-client-sub1`, E24 M6 T6h, `map-client/e24-m6-t6h`, **#1785**; **with the
+  adventure lane, whose inbox has the whole entry; nothing changed in your paths**): the original's
+  computer heroes build a completed combination artifact at once at every gift
+  (`hero_give_artifact` 0x4E3070; design-m6 §6.48); ours never do unless the computer sends
+  `Manage::Assemble`. Either the engine's gain builds it for a computer's hero or the computer's
+  turn does: to agree with that lane.
+
+- 2026-12-22 (the adventure lane, E12 T47, `adventure/e12-t47`, `cross-lane` with the user's
+  consent, E12 decisions 94 and 95; **changed in your paths, for your review; nothing to do**): a computer's
+  flight passes over the water a Derelict Ship or a Cartographer is entered from (ADV-MOV-009,
+  `ADV-QUIRK-92`, AI-QUIRK-1's flag), as your search plans it (CPU-PTH-005); before, the walk ended
+  there (T39's note below). `Walk::stretch` and `passing` take it in the faithful variant alone
+  (`MovePoints::is_a_computer_s_alone`); `POLICY_VERSION` 38, the memory's encoding unchanged. So
+  it does over a monster on the water beside the shore, which the search goes past from a place.
+
+- 2026-12-22 (the adventure lane, E12 T46, `adventure/e12-t46`, `cross-lane` with the user's
+  consent, E12 decision 92; **nothing changed in your paths; for you to know**): `Manage::Upgrade
+  { hero, slot, target }` (GAM-MAN-004): Gelu and Dracon upgrade their stacks anywhere, not only in a
+  town (`TWN-STUB-32` lifted). It is listed per hero (`legal_management`), as every management
+  command, so `legal_commands`, the env's actions and its masks are as they were: a policy of the
+  env reaches it only in a town (`TOWN_UPGRADE`). The original's computer has none: no function of
+  its reads the specialty table 0x679C80 (survey `E09-hero-buildings.md` §8.5), so `h3_game::computer`
+  gives none.
+
+- 2026-12-22 (the adventure lane, E12 T44, `adventure/e12-t44`, `cross-lane` with the user's
+  consent, E12 decisions 88 and 89; **changed in your paths, for your review; nothing to do**):
+  a map garrison's exchange names its garrison without an object index. `ArmyRef::MapGarrison` is a
+  unit (the open exchange's garrison), so `computer/`'s `Bar::MapGarrison`, `Side::Garrison` and
+  `Met::Garrison` are units too, read through `GameState::exchange`; `choose_fair` maps nothing
+  back (`in_game` and `index_from_world` gone; ADR-0030 point 14's line). `POLICY_VERSION` 37,
+  `MEMORY_ENCODING_VERSION` 22 (the errands' garrison without its u32); no choice moves. The world
+  tests' stated gap for the index is gone.
+
+- 2026-12-22 (the adventure lane, E12 T40, `adventure/e12-t40`, `cross-lane` under E12 decision 89;
+  **for your review**): `AI-STUB-5` is lifted: a hero with a patrol from the map (GAM-HER-007,
+  `AdventureState::patrol`) keeps to it in the policy's five places (CPU-TRN-003, -004, CPU-PLN-002,
+  -003, -008, -009), `POLICY_VERSION` 36; the memory's encoding stays. The policy keeps to it on
+  every seat it plays; no rule of the engine reads it, so an agent moves such a hero freely. The
+  fair variant sees its own heroes' patrols alone (`OwnHeroView::patrol`, the world's table), so a
+  tavern's hero that kept an old one counts as free in its hire's prospects.
+
+- 2026-12-22 (the adventure lane, E12 T39, `cross-lane` with the user's consent (E12 decision 89);
+  **changed in your paths, for your review; nothing to do**): `AdventureCommand::FlyTo` (ADV-MOV-016),
+  a flyer's `Walk` and its stop in one command. `computer::walk`: `Walk::passing` gives it for a
+  flyer's stretch onto a tile beside a monster its walk goes on from; where the engine has no such
+  walk, or the step leaves no points, the stop is a guard's end (CPU-WLK-003 amended); a flight the
+  engine refuses ends the walk (water a Derelict Ship is entered from, D-46: ADV-Q80); `AI-STUB-24`
+  closed; `POLICY_VERSION` 35, the memory's encoding unchanged. `h3-sim`: the adventure replay
+  format v42; `FlyTo` is in no listing, so the env's action encoding stays (`encode` gives none for
+  it, as for `Walk`).
+
 - 2026-12-22 (the adventure lane, E12 T41, `adventure/e12-t41`, `cross-lane` with the user's
   consent (E12 decisions 88, 89); **changed in your paths, for your review; nothing to do**):
   `AI-STUB-39` lifted. (1) A meeting with an ally's hero exchanges as with an own one

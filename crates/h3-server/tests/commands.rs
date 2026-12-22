@@ -51,12 +51,14 @@ fn the_usage_is_asked_for_or_shown_for_a_mistake() {
         let help = run(&dir, &[flag]);
         assert_eq!(help.status.code(), Some(0));
         assert!(text(&help.stdout).starts_with("usage: h3-server <config.toml>"));
+        assert!(text(&help.stdout).ends_with(&format!("\n\n{}\n", h3_server::LEGAL_NOTICE)));
         assert!(text(&help.stderr).is_empty());
     }
     for mistake in [&["--halp"][..], &[], &["check", "a.toml", "b.toml"]] {
         let shown = run(&dir, mistake);
         assert_eq!(shown.status.code(), Some(2), "{mistake:?}");
         assert!(text(&shown.stderr).starts_with("usage: "), "{mistake:?}");
+        assert!(text(&shown.stderr).contains(h3_server::LEGAL_NOTICE));
         assert!(text(&shown.stdout).is_empty());
     }
     std::fs::remove_dir_all(dir).unwrap();

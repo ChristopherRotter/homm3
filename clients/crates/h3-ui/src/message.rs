@@ -52,6 +52,8 @@ use crate::ui::{
     Area, Button, Def, Dialog, Draw, Frames, Item, Label, Picture as Image, Shown, State,
 };
 
+pub mod wait;
+
 /// The text's item.
 pub const TEXT: u16 = 1;
 /// The first background tile's id (the frame's builder 0x48FF00 counts from 200).

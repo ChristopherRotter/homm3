@@ -90,5 +90,7 @@ own folder (above) if you want to be rid of your saves too.
 Licence
 -------
 
-Free software under the GNU General Public License, version 2 or later (LICENSE), without any
-warranty. SOURCE.txt says where the source of this very build is, NOTICES.txt whose work is in it.
+This program is free software under the GNU General Public License, version 3 (LICENSE-GPL-3.txt),
+without any warranty. Its own source is under version 2 of that licence or, at your option, any
+later version (LICENSE-GPL-2.txt). SOURCE.txt says where the source of this very build is,
+NOTICES.txt whose work is in it.

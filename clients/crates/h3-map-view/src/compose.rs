@@ -38,6 +38,8 @@ use crate::draw::{self, FrameSpans, Place};
 use crate::minimap::{Colour, Tiles};
 use crate::scene::{Cycle, Draw, Pass, Scene, ViewPlace};
 
+pub mod reduced;
+
 /// The screen's pixel format (E17 design §3.2: the executable's 16-bit 5-6-5 screen).
 pub const FORMAT: PixelFormat = PixelFormat::RGB565;
 

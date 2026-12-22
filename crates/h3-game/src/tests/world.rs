@@ -6,7 +6,7 @@
 //! every player of a game; the feature tests call it where a decision of theirs is open.
 
 use super::*;
-use crate::observe::{DecisionView, Viewer, observe};
+use crate::observe::{Viewer, observe};
 use crate::state::Holder;
 use crate::state::world::guessed;
 use h3_content::ResourceId;
@@ -15,11 +15,10 @@ use h3_content::ResourceId;
 pub(crate) const WORLD_SEED: u64 = 0x05EE_D0F3_071D;
 
 /// `seen` with property 1's stated gaps cleared (`state/world.rs`): another player's town's
-/// garrison-hero mark at the popup's top level (T6e3), an open exchange's garrison index (the world
-/// numbers the objects anew), another player's hero's facts at its quick view's top level (E12
-/// T32, ADV-INF-007: derived from details the world guesses), and the stacks and army by slot of
-/// the quick views of `disguised`, the heroes disguised to the viewer in the game (E12 T33,
-/// ADV-INF-008: the world keeps no other player's Disguise).
+/// garrison-hero mark at the popup's top level (T6e3), another player's hero's facts at its quick
+/// view's top level (E12 T32, ADV-INF-007: derived from details the world guesses), and the stacks
+/// and army by slot of the quick views of `disguised`, the heroes disguised to the viewer in the
+/// game (E12 T33, ADV-INF-008: the world keeps no other player's Disguise).
 fn comparable(mut seen: GameObservation, disguised: &[HeroId]) -> GameObservation {
     let viewer = seen.viewer;
     for info in &mut seen.heroes {
@@ -36,9 +35,6 @@ fn comparable(mut seen: GameObservation, disguised: &[HeroId]) -> GameObservatio
         if let Some(facts) = &mut town.owner_facts {
             facts.garrison_hero = false;
         }
-    }
-    if let Some(DecisionView::Exchange { garrison, .. }) = &mut seen.decision {
-        *garrison = 0;
     }
     seen
 }

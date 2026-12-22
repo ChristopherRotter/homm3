@@ -299,14 +299,12 @@ impl GameObservation {
             GameEvent::ExchangeOpened {
                 player: _,
                 hero,
-                garrison,
                 object_type,
                 anchor,
                 removable,
             } => {
                 self.decision = Some(Decision::Exchange {
                     hero,
-                    garrison,
                     object: ObjectRef {
                         object_type,
                         anchor,
@@ -448,6 +446,10 @@ impl GameObservation {
                 hero,
                 part,
             } => {
+                // Its patrol (v154, E12 T40) is its own view's on the map, not its details'.
+                if let (HiredPart::Patrol { patrol }, Some(own)) = (part, self.own_mut(hero)) {
+                    own.patrol = Some(patrol);
+                }
                 let details = self.details_mut(hero);
                 details.into_iter().for_each(|details| details.see(part));
             }
@@ -541,6 +543,8 @@ impl GameObservation {
             // A town event's message is the client's; what it gave came as `ResourceGained` and
             // `ResourceLost` before it, what it built as `TownBuilt` and `TownChanged` after it.
             GameEvent::TownEventFired { .. } => {}
+            // The new counts come as the owner's `TownChanged` after it.
+            GameEvent::TownCreaturesAdded { .. } => {}
             // E10 T4 (v92, GAM-END-002): the viewer's days, told to it alone. Set to 7 by a
             // check; one told after the viewer ended its turn in its group's running turn is its
             // turn end's check (the game's first, which follows no check), the count-down after
@@ -1211,6 +1215,7 @@ impl GameObservation {
                 },
                 timed: Vec::new(),
                 spells: DaySpells::default(),
+                patrol: None,
             });
             let mut details = HeroDetails {
                 hero_type,
@@ -1439,12 +1444,8 @@ impl GameObservation {
             // E08 T114a2: the open exchange's garrison (its stacks at the opening, then its
             // commands' changes); every viewer's view of it (`garrisons`) changes by its
             // `GarrisonChanged` (E08 T114b).
-            ArmyRef::MapGarrison { garrison } => match &mut self.decision {
-                Some(Decision::Exchange {
-                    garrison: open,
-                    army,
-                    ..
-                }) if *open == garrison => Some(army),
+            ArmyRef::MapGarrison {} => match &mut self.decision {
+                Some(Decision::Exchange { army, .. }) => Some(army),
                 _ => None,
             },
         };
@@ -2010,7 +2011,8 @@ impl HeroDetails {
 
     /// A part of a hired hero's details its tavern slot's view did not show (`HiredPartSeen`, E09
     /// T38a1), after the ones before it: the offered levels and the worn positions' count (the
-    /// positions the view named kept), a backpack's artifact after the others, a learned spell.
+    /// positions the view named kept), a backpack's artifact after the others, a learned spell;
+    /// its patrol is no detail.
     fn see(&mut self, part: HiredPart) {
         match part {
             HiredPart::Details { offered, positions } => {
@@ -2019,6 +2021,7 @@ impl HeroDetails {
             }
             HiredPart::Carried { artifact } => self.backpack.push(artifact),
             HiredPart::Spell { spell } => self.spells.push(spell),
+            HiredPart::Patrol { .. } => {}
         }
     }
 

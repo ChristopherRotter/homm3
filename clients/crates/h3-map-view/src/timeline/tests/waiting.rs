@@ -506,6 +506,38 @@ fn another_s_walk_keeps_the_viewer_s_mouse_and_follows_between_its_scrolls() {
 }
 
 #[test]
+fn a_box_before_the_viewer_s_start_after_another_s_turn_waits_for_its_button() {
+    // E24 M8 T8b (the exit's run): `ai-walk` in a server's view that takes the input, Red's next
+    // turn with a map's event's box before its start. The turn is Red's own from there: a message
+    // kept (its turn that came) closes no such box, its OK does.
+    let (mut start, actions, ms, _) = computing("ai-walk");
+    start.host = Some(Hosted {
+        others: true,
+        ..Hosted::default()
+    });
+    let last = start.turns.len() - 1;
+    start.turns[last].before = Some(Before {
+        events: vec![(laid("Gold.", Style::Ok), [0; 7])],
+        ..Before::default()
+    });
+    let mut l = Loop::start(rules(Bugs::Original), &start).unwrap();
+    let mut waited = false;
+    for t in 1..=ms {
+        l.run(t, actions.get(&t).map_or(&[][..], Vec::as_slice))
+            .unwrap();
+        waited |= l.drawn.waiting;
+    }
+    let before = |l: &Loop| matches!(l.boxed.as_ref().map(|b| &b.told), Some(Told::Before(_)));
+    assert!(waited && before(&l) && !l.drawn.waiting && l.drawn.computer);
+    l.keep(ms + 1);
+    l.run(ms + 1, &[]).unwrap();
+    assert!(before(&l) && l.starting.is_some());
+    l.run(ms + 2, &[Action::BoxKey(Key::Ok)]).unwrap();
+    l.run(ms + 3, &[Action::BoxKeyUp(Key::Ok)]).unwrap();
+    assert!(l.boxed.is_none() && l.starting.is_none());
+}
+
+#[test]
 fn another_s_turn_selects_a_hero_or_town_it_cannot_place_without_moving_the_view() {
     // A third hero of the viewer's with no map hero (in a garrison) and a second town with no
     // place known: selected from their slots, the view stays.

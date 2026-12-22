@@ -1,14 +1,15 @@
-//! The engine's identity (E22 M1 T2; ADR-0018 point 12, E22's decision 9): which builds may re-run
-//! each other's journals. A journal is the game's commands, and a build with another rule makes
+//! The engine's identity (E22 M1 T2; ADR-0033 points 2 and 3, ADR-0018 point 12): which builds may
+//! re-run another's journals. A journal is the game's commands, and a build with another rule makes
 //! another game of them, which only a state hash (every 25 commands, 250 in a whole game) might
 //! notice. So a journal of another identity is void, wherever one is read as the game
 //! ([`crate::journal::read`], [`crate::journal::whole::read`]: the start, a paused game's resume,
 //! a result's verification, `h3-server check`).
 //!
-//! The identity of version `0.x.y` is `0.x`, and from 1.0 on the major number alone: `x` is raised
-//! whenever the protocol, the journals or a rule changed, `y` never then. A pre-release's or a
-//! build's mark (`-rc.1`, `+b86ddf6`) counts for nothing: a pre-release is of the release it
-//! precedes, so a rule that still moves between the two needs a new `x` as well (*provisional*).
+//! The identity of version `0.x.y` is `0.x`, and from 1.0 on (SemVer) the major number alone: `x`,
+//! later the major number, is raised whenever the protocol, the journals, a pack or a rule changed,
+//! `y`, later the minor and the patch, never then. A pre-release's or a build's mark (`-rc.1`,
+//! `+b86ddf6`) counts for nothing: a pre-release is of the release it precedes, so a rule that
+//! still moves between the two needs a new `x` as well.
 //!
 //! The version is the one the journal's first line holds already, in its replay's header (`[replay]
 //! engine`, written by `h3-sim` from the workspace's version, as is this crate's). There it stays

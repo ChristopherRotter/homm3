@@ -371,6 +371,32 @@ inputs = ["click:lower:1", "click:upper:3", "click:upper:3", "click:upper:3"]
 differing = 0
 why = "A stack of the guards viewed: no hero (its own numbers, the group's morale, no luck), its Dismiss always."
 
+# The descriptions a right press holds over the creature dialog the army dialog opened (E24 M6
+# T6h, design §6.49).
+[[dialog]]
+id = "described-morale"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:lower:1", "rpress:morale"]
+differing = 0
+why = "The selected stack's creature dialog, the right button held on morale: its description (the list by the stack's sources) with morale's picture, a popup centred over both."
+
+[[dialog]]
+id = "described-luck"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:lower:1", "rpress:luck"]
+differing = 0
+why = "The same on luck: luck's description and picture."
+
+[[dialog]]
+id = "described-released"
+situation = "army-guards"
+step = "up"
+inputs = ["click:lower:1", "click:lower:1", "rpress:morale", "rrelease"]
+differing = 0
+why = "The button released: the creature dialog as before, still open."
+
 [[dialog]]
 id = "held"
 situation = "army-guards"

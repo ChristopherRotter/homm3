@@ -69,6 +69,7 @@ use h3_ui::text::Catalogue;
 use h3_view::tables::Tables;
 
 use crate::army_play::decode;
+use crate::creature::popup;
 use crate::dialogs::{Closed, Dialog, Input};
 use crate::window::Session;
 
@@ -372,6 +373,19 @@ impl<'a> HeroScreen<'a> {
                 Answer::Commands(commands) => {
                     self.managed(s, commands, now)?;
                     return Ok(());
+                }
+                Answer::Described(text, picture) => {
+                    let popup = popup(
+                        &self.batch,
+                        &self.fixed.layout.message,
+                        (text, picture),
+                        (self.fixed.player, self.fixed.bugs),
+                    )?;
+                    self.lines
+                        .push("the creature dialog's description held".into());
+                    let answer = self.open.describe(popup);
+                    self.decode_shown()?;
+                    answer
                 }
                 Answer::Hero(k) => {
                     let hero = *self
@@ -695,7 +709,7 @@ impl<'a> HeroScreen<'a> {
         if let Some(book) = self.open.book() {
             return matches!(book.over(), Some(Over::Held(_)));
         }
-        matches!(self.open.child(), Some(Child::Held(_)))
+        self.open.child().is_some_and(Child::holds)
     }
 
     /// The default cursor's frame the spell book over the screen set (E24 M6 T5c2), while no box

@@ -10,7 +10,7 @@ commands = [
 checkpoints = ["0xe8f7b7658cf6000f"]
 
 [replay]
-format = 41
+format = 44
 engine = "0.1.0"
 seed = "1"
 difficulty = 1
@@ -43,7 +43,7 @@ checkpoint_every = 5
 [map]
 path = "fixtures/maps/e08-garrisons-36.h3m"
 hash = "0xa3cbaec168902eb6"
-import_version = 41
+import_version = 42
 
 [result]
 day = 2

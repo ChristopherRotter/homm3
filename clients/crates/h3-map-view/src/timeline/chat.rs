@@ -8,7 +8,8 @@
 //! the ping's answer ([`Loop::hear`], each added at its millisecond as the loop runs it, run again
 //! or not). Each line in the screen chat
 //! plays its sound unless the chat's last sample still plays (`chat_add_line` 0x553840: chat.wav
-//! for a player's, `chat_message` 0x553AA0: sysmsg.wav for a system line).
+//! for a player's, `chat_message` 0x553AA0: sysmsg.wav for a system line; since E24 M8 T8b
+//! `chat_message_leave` 0x553B60: playexit.wav for a player's leaving).
 //!
 //! *Not built:* the cheat codes a single game's line is tested for first (0x402450, E09 T73), the
 //! check that undoes a character once the text before it takes more than one line of the box
@@ -18,6 +19,8 @@
 
 use h3_ui::edit::{Caret, Edit};
 use h3_ui::message::Key;
+
+use crate::clock::Linked;
 
 use super::{Action, CHAT_ROOM, Direction, Hint, Line, Loop, Said, Typed};
 
@@ -141,6 +144,8 @@ impl Loop {
         let (sound, sample) = if let Said::Warning(_) = said {
             let sample = self.clock.as_ref().and_then(|c| c.sample);
             (self.rules.clock.sound.clone(), sample)
+        } else if let Said::Link(Linked::Left(_)) = said {
+            (self.rules.clock.exit.clone(), self.chat_samples[2])
         } else if said.system() {
             (self.rules.clock.system.clone(), self.chat_samples[1])
         } else {

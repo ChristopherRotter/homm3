@@ -63,8 +63,10 @@ use super::walk::Walk;
 /// visit's upgrades (tag 25, its position u8) and visiting building (tag 26) stages, a purchase's
 /// merchants after (0xFD), the steps' upgrade (tag 21: the town u16, the slot u8, the creature
 /// u16); v21 (T6g, AI-Q93): the turn's towns its heroes left by a free Castle Gate jump (after the
-/// marks: the count, each hero u16 and town u16 in ascending order).
-pub const MEMORY_ENCODING_VERSION: u32 = 21;
+/// marks: the count, each hero u16 and town u16 in ascending order); v22 (E12 T44, the adventure
+/// lane's, `cross-lane`): the errands' map garrison (a step's bar, an exchange's side, a meeting's
+/// met) without its object index.
+pub const MEMORY_ENCODING_VERSION: u32 = 22;
 
 /// A computer player's memory (ADR-0030 point 5; CPU-TRN-005): empty at the player's first turn
 /// in a game (the original's records survive from an earlier game, a quirk candidate not

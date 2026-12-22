@@ -5,9 +5,9 @@
 use std::process::ExitCode;
 
 use h3_map_client::{
-    army, book, connect, creature, gate, hall, hero, market, meeting, play, records, recruit,
-    render, sequences, situation, split, tavern, thieves_window, town, town_frames, town_window,
-    university, window,
+    altar, army, book, connect, creature, gate, hall, hero, hill_fort, market, meeting, play,
+    records, recruit, render, sequences, situation, split, tavern, thieves_window, town,
+    town_frames, town_window, university, window, world,
 };
 
 const USAGE: &str = "\
@@ -147,6 +147,24 @@ commands:
           icon:<i>, background, box, or <x>,<y>), key:<enter|escape>; the engine's four skills
           first. Open: alone on a black screen, the original's profile, its boxes, page and
           status line printed; closed: the hero's skills and the treasury.
+  altar <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
+          [--input <input>]... [--level-up <facts>]... [--shown <group>,<frame>] [--before-sod]
+          [--install <dir>] [--map <dir>] [--packs <dir>]
+          draws the Altar of Sacrifice's window (E24 M6 T6f) the engine opens when Red's hero <k>
+          (default 0) of the situation's map begun with the repository's packs steps one tile
+          onto an Altar, after the inputs in their order: hover:<spot>, click:<spot>,
+          press:<spot>, rpress:<spot>, release, rrelease (a spot worn:<p>, backpack:<i>,
+          place:<k>, slot:<s>, side:<s>, an item's name, bar-left, bar-right, or <x>,<y>),
+          key:<enter|escape|1|2>; --level-up <level>:<primary>:<left>,<right> the original's own
+          draw of a level-up's dialog, --shown a creature type's dialog's creature. Open: alone
+          on a black screen, the original's profile, its boxes, what it holds, the hero as it
+          leaves it and the cursor printed; closed: the hero.
+  world <map.h3m> --view <x>,<y>[,<z>] [render's options] [--spell <3|5> --mastery <0-3>]
+          [--input <input>]...
+          draws the view of the world (E24 M6 T6g) over the still `render` draws, for View Earth
+          (3) or View Air (5) at a mastery or the plain view, after the inputs in their order:
+          move:<x>,<y>, press:<x>,<y>, click:<x>,<y>, release, key:<scan code>, keydown:<scan
+          code>. Prints each drawing's part of the map, `puzzle` and `closed`.
   market <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
           [--input <input>]... [--install <dir>] [--map <dir>] [--packs <dir>]
           draws the map's market window (E24 M6 T6d1) the engine opens when Red's hero <k>
@@ -156,6 +174,17 @@ commands:
           transfer, give:<r>, take:<r>, player:<k>, bar-left, bar-right, background, or <x>,<y>),
           key:<enter|escape>. Open: alone on a black screen, the original's profile, its box,
           screen, picks, amount and status line printed; closed: each player's treasury.
+  hill-fort <situation.toml> --step <up|down|left|right> --out <png> [--hero <k>]
+          [--type-shown <group>,<frame>] [--input <input>]... [--install <dir>] [--map <dir>]
+          [--packs <dir>]
+          draws a Hill Fort's window (E24 M6 T6e) the engine opens when Red's hero <k> (default
+          0) of the situation's map begun with the repository's packs steps one tile onto a Hill
+          Fort, after the inputs in their order: hover:<spot>, click:<spot>, press:<spot>,
+          rpress:<spot>, release, rrelease (a spot ok, all, portrait, title, status, row:<i>,
+          creature:<i>, count:<i>, gold:<i>, second:<i>, sum:<r>, or <x>,<y>),
+          key:<enter|escape|1-7|a>; a creature's dialog's picture at --type-shown. Open: alone on
+          a black screen, the original's profile, its boxes, rows' states and status line
+          printed; closed: the hero's army and the treasury.
   tavern <situation.toml> --step <up|down|left|right> --out <dir> [--hero <k>]
          [--input <ms>:<input>]... [--shot <ms>]... [--missing <0|1>] [--rumour <rumour>]
          [--install <dir>] [--map <dir>] [--packs <dir>]
@@ -321,9 +350,10 @@ commands:
           [--duration <minutes>|unlimited] [--begin-when <n>] | --join <id|name>)
           [--town <t>] [--hero <type>] [--bonus <b>] [--say <line>]…) [--name <display>]
           [--pins <file>] [--packs <dir>] [--days <n>] [--script <file>] [--drop <day>]
-          [--drop-battle <day>] [--lose <day>] [--record <file>] [--window [--install <dir>] [--map <dir>] [--keys <file>]
-          [--scale <n>] [--mute] [--bugs fixed|original] [--check <s> | --measure <s>]
-          [--drawn-cursor] [--pressed]]
+          [--drop-battle <day>] [--lose <day>] [--resign <day> | --leave <day>] [--seats <file>]
+          [--record <file>] [--window [--install <dir>] [--map <dir>] [--keys <file>] [--scale <n>]
+          [--mute] [--bugs fixed|original] [--check <s> | --measure <s>] [--drawn-cursor]
+          [--pressed]]
           a seat of a server's whole game, headless (E24 M8 T4a): dials the server, checks its
           welcome (its key pinned per address in --pins, default pins.txt), creates a game of the
           map file under the server's rules for hosts' maps (--upload, --rules) or of its offer
@@ -339,10 +369,14 @@ commands:
           record (E24 M8 T4c); --drop-battle does so inside its first battle from that day on, once
           a command of its own was answered there. A connection lost by itself is dialed again until
           the seat is back (E24 M8 T8a: five minutes at most without --window); --lose closes it so
-          at a day, for two seconds. At the end it checks the seat's record against the server's (the
-          part the server keeps, byte for byte), writes it to --record and tells the other
-          players' chat lines it heard (E24 M8 T5c3: `heard from player <k>: <line>`, a whisper
-          `whispered by …`). With --window (E24 M8 T5a) the seat is played by hand in a window
+          at a day, for two seconds. The seat's token is kept in --seats (default seats.toml beside
+          --pins) and taken from there when --game is joined without --token, forgotten once it
+          takes nothing (E24 M8 T8b); in its first turn from day --resign on the seat gives its
+          player up for good, from day --leave on it leaves the server, its token good. At the end
+          it checks the seat's record against the server's (the part the server keeps, byte for
+          byte), writes it to --record and tells the other players' chat lines it heard (E24 M8
+          T5c3: `heard from player <k>: <line>`, a whisper `whispered by …`). With --window (E24 M8
+          T5a) the seat is played by hand in a window
           (play's window flags, the rules compiled from --packs): its view opens at the seat's
           turn and stays through the other players' turns (End Turn waits for its next turn, the
           others' turns then played as a computer's; the reach and the hall's offer asked without
@@ -414,8 +448,29 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some((command, rest)) if command == "altar" => match altar::Options::parse(rest) {
+            Ok(options) => altar::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
         Some((command, rest)) if command == "market" => match market::Options::parse(rest) {
             Ok(options) => market::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "hill-fort" => match hill_fort::Options::parse(rest) {
+            Ok(options) => hill_fort::run(&options),
+            Err(message) => {
+                eprintln!("{message}");
+                ExitCode::from(2)
+            }
+        },
+        Some((command, rest)) if command == "world" => match world::Options::parse(rest) {
+            Ok(options) => world::run(&options),
             Err(message) => {
                 eprintln!("{message}");
                 ExitCode::from(2)
