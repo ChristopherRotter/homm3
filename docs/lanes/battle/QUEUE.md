@@ -12,6 +12,10 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
 
 ## Inbox
 
+- 2026-12-22 (the server lane, E22 M1 T4, the licence duties; **one comment for you**): the port of
+  VCMI's `CBattleInfoCallback::getPotentiallyAttackableHexes` in `crates/h3-battle/src/combat.rs` (line
+  853) lacks ADR-0009's origin form (`Derived from VCMI <path> @ <commit or tag>, GPL-2.0-or-later, (c)
+  VCMI authors`; point 2 there).
 - 2026-12-22 (the adventure lane, E12 T37, `shared/e12-t37`, `cross-lane` with the user's
   consent (E12 decision 89); **in your paths; for your review, nothing to do**): two
   fix-optional quirk flags for the original computer's own map rules,
@@ -23,7 +27,6 @@ E26, the fair system actor, is **closed** (2026-11-30 at increment 1, the user a
   pack's and every part hash unchanged. In your paths: `h3-harvest`'s profile text and
   `packs/base/core.toml`'s two profiles (the flags, the comments' `ADV-QUIRK-88 to ADV-QUIRK-90`);
   your battle replays compile the synthetic pack, untouched.
-
 - 2026-12-21 (the adventure lane, E12 T35, `shared/e12-t35`, `cross-lane` with the user's
   consent (E12 decision 79); **in your paths; for your review, nothing to do**): one
   fix-optional quirk flag, `quirk.adventure.world_view_hero_hides_object`

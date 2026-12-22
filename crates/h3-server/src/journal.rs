@@ -22,8 +22,8 @@
 //!   owner-read-write; the data directory must stay readable by the server's user only.
 //! - **The end.** A finished game's journal goes once its replay is written (the replay is the
 //!   finished journal) and a ranked game's result is in its ladder's log (E16 M4 T3b); a game that
-//!   never started leaves none. A journal the server cannot restore
-//!   moves to `<data>/void/`.
+//!   never started leaves none. A journal the server cannot restore, one another engine wrote
+//!   among them (E22 M1 T2), moves to `<data>/void/`.
 //!
 //! Provisional (E16 M2 T2): the layout, the names, the void directory (the epic's review list).
 
@@ -37,9 +37,13 @@ use h3_protocol::session::Entry;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use crate::engine;
+
 pub(crate) mod whole;
 
-/// The version of the journal's format: bumped when its lines change.
+/// The version of the journal's format: bumped when its lines change. Not when only a rule does
+/// (as format 8 once was): the first line's replay names the engine that wrote it, as it has since
+/// the first format, and a journal of another identity is void by that (`engine`, E22 M1 T2).
 pub const JOURNAL_FORMAT_VERSION: u32 = 8;
 
 /// The journal's first line: the game as it started.
@@ -199,8 +203,8 @@ pub(crate) fn create_dir_synced(dir: &Path) -> io::Result<()> {
     let new = !dir.exists();
     create_dir(dir)?;
     #[cfg(unix)]
-    if new && let Some(parent) = dir.parent() {
-        File::open(parent)?.sync_all()?;
+    if new {
+        File::open(crate::parent(dir))?.sync_all()?;
     }
     Ok(())
 }
@@ -208,12 +212,14 @@ pub(crate) fn create_dir_synced(dir: &Path) -> io::Result<()> {
 /// Opens the log at `path` for appending, or creates it, its directory with it (owner-only, the
 /// directory synced for a new file), and reads it back: its complete lines, a last line a crash cut
 /// short cut from the file. For the player log and the ladders' results logs (E16 M3 T2a, M4 T1).
+/// The lines appended wait in memory until [`write_held`] (E22 M2: a start that fails has
+/// written none).
 ///
 /// Opened for writing, not in append mode: Windows refuses to cut a file through a handle opened
 /// to append (no write-data access), and the log is cut here and in [`append_line`]. One writer
 /// per log (the data directory's lock, the log's own lock) appends by writing at its end.
-pub(crate) fn open_log(path: &Path) -> io::Result<(File, String)> {
-    let dir = path.parent().unwrap_or(Path::new("."));
+pub(crate) fn open_log(path: &Path) -> io::Result<(Log, String)> {
+    let dir = crate::parent(path);
     create_dir(dir)?;
     #[cfg(unix)]
     let new = !path.exists();
@@ -236,24 +242,113 @@ pub(crate) fn open_log(path: &Path) -> io::Result<(File, String)> {
         text.truncate(complete);
     }
     io::Seek::seek(&mut file, io::SeekFrom::End(0))?;
-    Ok((file, text))
+    let log = Log {
+        file: Some(file),
+        format: None,
+        held: Some(String::new()),
+    };
+    Ok((log, text))
 }
 
-/// Appends `line` and its end to a log opened by [`open_log`] and syncs it. After a failure the
-/// line is cut off again where the file lets it (a refused change must not come back at the next
-/// start, E16 M3's review), and `file` is gone: nothing more is written.
-pub(crate) fn append_line(file: &mut Option<File>, line: &str) -> io::Result<()> {
-    let log = file
-        .as_mut()
-        .ok_or_else(|| io::Error::other("a write failed before"))?;
-    // At the end, whatever the handle's position: its length before the line.
-    let before = io::Seek::seek(log, io::SeekFrom::End(0))?;
-    let written = log
-        .write_all(format!("{line}\n").as_bytes())
-        .and_then(|()| log.sync_data());
+/// Reads the log at `path` as [`open_log`] would, changing nothing (E22 M1 T2, `h3-server check`):
+/// a missing one is empty, a last line cut short (a crash's, or a running server's write under
+/// way) left out. The lines appended count in memory only.
+pub(crate) fn read_log(path: &Path) -> io::Result<(Log, String)> {
+    let mut text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e),
+    };
+    text.truncate(text.rfind('\n').map_or(0, |end| end + 1));
+    let log = Log {
+        file: None,
+        format: None,
+        held: None,
+    };
+    Ok((log, text))
+}
+
+/// What a log's lines are appended to.
+#[derive(Debug)]
+pub(crate) struct Log {
+    /// The file [`open_log`] opened; none for a log only read ([`read_log`]).
+    file: Option<File>,
+    /// The format line the log needs before this build's first line in it (`crate::logs`).
+    format: Option<String>,
+    /// The lines appended since the log was opened, not written yet; none once they were.
+    held: Option<String>,
+}
+
+impl Log {
+    /// The log at `path`, no line of which can be written.
+    #[cfg(test)]
+    pub(crate) fn unwritable(path: &Path) -> Self {
+        Self {
+            file: Some(File::open(path).unwrap()),
+            format: None,
+            held: None,
+        }
+    }
+
+    /// The log needs the format line `line`, if any, ahead of the next line appended: a log this
+    /// build adds nothing to stays one an older build reads.
+    pub(crate) fn needs_format(&mut self, line: Option<String>) {
+        self.format = line;
+    }
+
+    /// Writes the lines `text` and syncs them, the format line first if the log needs it. After a
+    /// failure all of them are cut off again where the file lets it.
+    fn write(&mut self, text: &str) -> io::Result<()> {
+        let Some(file) = &mut self.file else {
+            return Ok(());
+        };
+        let format = (self.format.as_ref()).map_or_else(String::new, |line| format!("{line}\n"));
+        // At the end, whatever the handle's position: its length before the lines.
+        let before = io::Seek::seek(file, io::SeekFrom::End(0))?;
+        let written = file
+            .write_all(format!("{format}{text}").as_bytes())
+            .and_then(|()| file.sync_data());
+        if written.is_err() {
+            let _ = file.set_len(before).and_then(|()| file.sync_data());
+        } else {
+            self.format = None;
+        }
+        written
+    }
+}
+
+/// Appends `line` and its end to a log opened by [`open_log`] and syncs it, or keeps it with the
+/// lines held ([`write_held`]). After a failure the line is cut off again where the file lets it (a
+/// refused change must not come back at the next start, E16 M3's review), and `log` is gone:
+/// nothing more is written.
+pub(crate) fn append_line(log: &mut Option<Log>, line: &str) -> io::Result<()> {
+    let line = format!("{line}\n");
+    match log {
+        Some(Log {
+            held: Some(held), ..
+        }) => {
+            held.push_str(&line);
+            Ok(())
+        }
+        _ => written(log, &line),
+    }
+}
+
+/// Writes the lines held since [`open_log`], and from now on each as it is appended; a failure is
+/// [`append_line`]'s.
+pub(crate) fn write_held(log: &mut Option<Log>) -> io::Result<()> {
+    match log.as_mut().and_then(|log| log.held.take()) {
+        Some(held) if !held.is_empty() => written(log, &held),
+        _ => Ok(()),
+    }
+}
+
+/// [`Log::write`] on `log`, which is gone after a failure.
+fn written(log: &mut Option<Log>, text: &str) -> io::Result<()> {
+    let open = (log.as_mut()).ok_or_else(|| io::Error::other("a write failed before"))?;
+    let written = open.write(text);
     if written.is_err() {
-        let _ = log.set_len(before).and_then(|()| log.sync_data());
-        *file = None;
+        *log = None;
     }
     written
 }
@@ -269,7 +364,7 @@ pub(crate) fn replace(path: &Path, text: &str) -> io::Result<()> {
 
 /// [`replace`] for bytes (E24 M8 T2c1: a host's stored map).
 pub(crate) fn replace_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let dir = crate::parent(path);
     fs::create_dir_all(dir)?;
     let mut part = path.as_os_str().to_owned();
     part.push(".part");
@@ -406,9 +501,10 @@ pub(crate) fn read(path: &Path) -> Result<Read, String> {
 
 /// Reads a journal at `path` of the format `version`, whose first line is `S` and whose further
 /// lines are `L`, each an entry `E` (a battle's, or a whole game's, E16 M5 T9a): its first line,
-/// its entries and the length of its complete lines; why it cannot be read otherwise. A last line
-/// without its end is a write a crash cut short, and left out.
-fn read_as<S: DeserializeOwned + Versioned, L: DeserializeOwned, E>(
+/// its entries and the length of its complete lines; why it cannot be read otherwise. A journal
+/// written by an engine of another identity cannot ([`engine::check`], E22 M1 T2): every reader of
+/// a journal re-runs it. A last line without its end is a write a crash cut short, and left out.
+fn read_as<S: DeserializeOwned, L: DeserializeOwned, E>(
     path: &Path,
     versions: std::ops::RangeInclusive<u32>,
     entry: impl Fn(L) -> Result<E, String>,
@@ -416,15 +512,19 @@ fn read_as<S: DeserializeOwned + Versioned, L: DeserializeOwned, E>(
     let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
     let complete = text.rfind('\n').map_or(0, |end| end + 1);
     let mut lines = text[..complete].lines();
-    let start: S = lines
-        .next()
-        .ok_or_else(|| String::from("no first line"))
-        .and_then(|line| {
-            serde_json::from_str(line).map_err(|e| format!("first line: {}", json(&e)))
-        })?;
-    if !versions.contains(&start.format()) {
-        return Err(format!("journal format {}", start.format()));
+    let first = lines.next().ok_or_else(|| String::from("no first line"))?;
+    let unread = |e: serde_json::Error| format!("first line: {}", json(&e));
+    // Another build's journal says so, whatever else of it this one does not read.
+    let head: Head = serde_json::from_str(first).map_err(unread)?;
+    engine::check(&head.replay)?;
+    if !versions.contains(&head.format) {
+        return Err(format!(
+            "journal format {} (this server reads up to {})",
+            head.format,
+            versions.end()
+        ));
     }
+    let start: S = serde_json::from_str(first).map_err(unread)?;
     let entries = lines
         .enumerate()
         .map(|(i, line)| {
@@ -437,21 +537,12 @@ fn read_as<S: DeserializeOwned + Versioned, L: DeserializeOwned, E>(
     Ok((start, entries, u64::try_from(complete).unwrap_or(u64::MAX)))
 }
 
-/// A journal's first line names its format.
-trait Versioned {
-    fn format(&self) -> u32;
-}
-
-impl Versioned for Start {
-    fn format(&self) -> u32 {
-        self.format
-    }
-}
-
-impl Versioned for whole::GameStart {
-    fn format(&self) -> u32 {
-        self.format
-    }
+/// What every journal's first line names, of whatever format: the format and the replay whose
+/// header holds the engine that wrote it.
+#[derive(Deserialize)]
+struct Head {
+    format: u32,
+    replay: String,
 }
 
 /// Why a line does not read, without its text: a line may hold the seats' tokens, which never
@@ -470,15 +561,15 @@ pub(crate) fn void(data: &Path, path: &Path, game: &str, why: &str) {
     let random = crate::game::os_u64().unwrap_or_default();
     let to = dir.join(format!("{name}-{random:016x}.journal"));
     let moved = create_dir(&dir).and_then(|()| fs::rename(path, &to));
+    // Both may name what the file or its name does.
+    let (game, why) = (crate::shown(game, 64), crate::shown(why, 512));
+    let shown = |path: &Path| crate::shown(&path.display().to_string(), usize::MAX);
     match moved {
         Ok(()) => eprintln!(
             "h3-server: game {game} void: {why}; its journal is {}",
-            to.display()
+            shown(&to)
         ),
-        Err(e) => eprintln!(
-            "h3-server: game {game} void: {why}; {}: {e}",
-            path.display()
-        ),
+        Err(e) => eprintln!("h3-server: game {game} void: {why}; {}: {e}", shown(path)),
     }
 }
 
@@ -488,6 +579,8 @@ mod tests {
 
     use super::*;
 
+    const ENGINE: &str = env!("CARGO_PKG_VERSION");
+
     fn start(game: u32) -> Start {
         Start {
             format: JOURNAL_FORMAT_VERSION,
@@ -495,7 +588,7 @@ mod tests {
             offer: String::from("duel"),
             origin: IpAddr::from([127, 0, 0, 1]),
             tokens: [Some(String::from("0123")), None],
-            replay: String::from("[replay]\nformat = 1\n"),
+            replay: format!("[replay]\nformat = 1\nengine = \"{ENGINE}\"\n"),
         }
     }
 
@@ -639,6 +732,21 @@ mod tests {
                     "\"format\":9",
                 ) + "\n",
                 "journal format 9",
+            ),
+            // Another identity's, whatever else of it does not read here (E22 M1 T2).
+            (
+                first
+                    .replace(
+                        &format!("engine = \\\"{ENGINE}\\\""),
+                        "engine = \\\"0.0.7\\\"",
+                    )
+                    .replace("\"offer\":", "\"offered\":")
+                    + "\n{\"Unheard\":{}}\n",
+                "it was played on engine 0.0.7 and this is engine",
+            ),
+            (
+                first.replace("engine", "motor") + "\n",
+                "names no version of the engine",
             ),
             (
                 format!("{first}\n{{\"Started\":{{}}}}\n{{\"Moved\":{{}}}}\n"),

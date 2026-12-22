@@ -1,0 +1,409 @@
+# The packages, built and tried as a stranger would (E22 M1 T5, M3, M4 T7;
+# docs/epics/E22-packaging-hosting.md; docs/05-testing.md, "CI"): the server's three archives, the
+# client's two, their source and the image from one commit; each server unpacked on a machine of its
+# own kind that builds nothing, served from and played against by the headless client; each client
+# started there as far as that goes without a screen and the game; the image alone and behind its
+# proxy; the golden replays on the platforms CI does not play them on.
+#
+# It runs
+# - weekly and by hand (Actions, "Package", "Run workflow"), not per push: well over an hour of
+#   runners, and what it finds beside CI is mostly the outside's change (a runner's image, a
+#   download, a base image). GitHub starts the weekly run from `master` alone, and offers a run by
+#   hand, of any branch, once `master` has this file;
+# - as the first part of a release (`release.yml`), so that what a week tried and what a release
+#   ships are made by the same lines.
+#
+# It only reads: no job has a right but `contents: read`, a secret or an environment, and none is
+# conditional or may fail unseen, for `release.yml` takes this workflow's success as every job's
+# (packaging/tests/test_workflows.py keeps that so). Actions and container images are pinned as
+# `release.yml` says, no cache is used. Every job stops at 60 minutes at the latest, as CI's.
+#
+# Everything that decides something is a script in packaging/, which runs without GitHub too:
+#
+#   packaging/archive-server.sh <target>; packaging/test-archive.py <archive>
+#   packaging/build-server.sh <target> --trial-client
+#   packaging/try-archive.sh <archive> --client <trial_client>
+#   packaging/try-service.sh <archive> --client <trial_client>
+#   packaging/client/archive-client.sh <target>; packaging/client/test-archive.py <archive>
+#   packaging/try-client.py <archive>
+name: Package
+
+on:
+  workflow_call:
+    inputs:
+      release:
+        description: "The tag of the release the archives belong to; empty: they say they are a trial's"
+        type: string
+        default: ""
+      keep:
+        description: "How many days the artifacts stay"
+        type: number
+        default: 30
+    outputs:
+      digest:
+        description: "The image's digest"
+        value: ${{ jobs.image.outputs.digest }}
+  workflow_dispatch:
+  schedule:
+    - cron: "47 2 * * 1"
+
+permissions: {}
+
+# A newer run of a branch cancels the older. In a release `github.workflow` is the release's: the
+# weekly run and it leave each other alone.
+concurrency:
+  group: package-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RELEASE: ${{ inputs.release }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # The server's archives. The Windows one is built on Linux, by the mingw-w64 whose runtime
+  # packaging/notices.toml names, and tried on Windows.
+  archive:
+    strategy:
+      fail-fast: false # what fails on one platform says nothing of the others
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+          - target: x86_64-pc-windows-gnu
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # rustup reads the pinned toolchain from rust-toolchain.toml and brings it at its first use.
+      - name: Toolchain
+        run: |
+          rustc -vV
+          rustup target add "$TARGET"
+
+      - name: mingw-w64
+        if: matrix.target == 'x86_64-pc-windows-gnu'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-mingw-w64-x86-64
+
+      # Without a release's tag the archives say in SOURCE.txt that they belong to none: this
+      # repository is public, and so are its runs' artifacts.
+      - name: Build, pack and look into it
+        run: |
+          archive=$(packaging/archive-server.sh "$TARGET" ${RELEASE:+--release "$RELEASE"} --out target/package)
+          packaging/test-archive.py ${RELEASE:+--release} "$archive"
+
+      # For the machines that try the packages, so that they need no toolchain. Never packed.
+      - name: The trial's client
+        run: packaging/build-server.sh "$TARGET" --trial-client --out target/trial-client
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archive-${{ matrix.target }}
+          path: |
+            target/package/homm3-server-*.tar.gz
+            target/package/homm3-server-*.zip
+            target/package/homm3-server-*.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ inputs.keep || 7 }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trial-client-${{ matrix.target }}
+          path: target/trial-client/
+          if-no-files-found: error
+          retention-days: ${{ inputs.keep || 7 }}
+
+  # The client's archives, both built on Linux: Windows' by the same mingw-w64, Linux' in a container
+  # whose glibc is old (packaging/client/Containerfile). They are built every time, as everything
+  # here, and from nothing: a client left out would count as a success of a release, and a cache is
+  # another run's word.
+  client:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-gnu
+            options: ""
+          - target: x86_64-unknown-linux-gnu
+            options: --container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45 # twice what each took in a sandbox, two jobs at a time and others beside it
+    permissions:
+      contents: read
+    env:
+      TARGET: ${{ matrix.target }}
+      OPTIONS: ${{ matrix.options }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Toolchain
+        run: |
+          rustc -vV
+          rustup target add "$TARGET"
+
+      # SDL has C++ files for Windows; its build needs CMake, which the runner has.
+      - name: mingw-w64
+        if: matrix.target == 'x86_64-pc-windows-gnu'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+
+      - name: Build, pack and look into it
+        run: |
+          archive=$(packaging/client/archive-client.sh "$TARGET" ${OPTIONS:+"$OPTIONS"} \
+            ${RELEASE:+--release "$RELEASE"} --out target/package)
+          packaging/client/test-archive.py ${RELEASE:+--release} "$archive"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: client-${{ matrix.target }}
+          path: |
+            target/package/homm3-client-*.tar.gz
+            target/package/homm3-client-*.zip
+            target/package/homm3-client-*.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ inputs.keep || 7 }}
+
+  # The source beside the binaries (GPL version 2, section 3).
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Every licence in every target's program reviewed, against the toolchain's own libraries
+      # for each (CI's `check-packaging` has none of them). A question still open stops a release;
+      # a trial only names it.
+      - name: The notices
+        run: |
+          rustc -vV
+          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu
+          for program in server client; do
+            python3 packaging/notices.py --bin "$program" --check ${RELEASE:+--release}
+            python3 packaging/notices.py --bin "$program" --check --release > /dev/null 2>&1 ||
+              echo "::warning::an open licence question of the $program (above): a release would stop here"
+          done
+
+      - name: Pack the source
+        run: packaging/release/source-archive.sh --out target/source
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: source
+          path: target/source/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ inputs.keep || 7 }}
+
+  # The image for both Linux architectures, made of the archives above.
+  image:
+    needs: archive
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    env:
+      # BuildKit in a container: the runner's own docker may keep no OCI images.
+      BUILDKIT: moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: archive-*-unknown-linux-musl
+          merge-multiple: true
+          path: target/package
+
+      - name: Build
+        id: build
+        run: |
+          docker buildx create --name package --driver docker-container --driver-opt "image=$BUILDKIT" --use
+          packaging/image/build-image.sh --out target/image/image.tar target/package/*-linux-musl.tar.gz \
+            | tee target/image.txt
+          echo "digest=$(tail -n 1 target/image.txt)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: target/image/image.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ inputs.keep || 7 }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compose
+          path: target/image/homm3-server-*-compose.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ inputs.keep || 7 }}
+
+  # Each archive on a machine of its own kind: unpacked elsewhere, served from, played against; on
+  # one also as the service its README.md describes.
+  try-archive:
+    needs: archive
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+          - target: x86_64-pc-windows-gnu
+            runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{archive,trial-client}-${{ matrix.target }}"
+          path: from
+
+      # An artifact keeps no file's mode.
+      - name: Try it
+        run: |
+          case "$TARGET" in *windows*) kind=zip exe=.exe ;; *) kind=tar.gz exe= ;; esac
+          client=from/trial-client-$TARGET/trial_client$exe
+          chmod +x "$client"
+          packaging/try-archive.sh --client "$client" "from/archive-$TARGET/homm3-server-"*"-$TARGET.$kind"
+
+      # The runner's own systemd, the README's own commands.
+      - name: Try it as a service
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: |
+          packaging/try-service.sh --client "from/trial-client-$TARGET/trial_client" \
+            "from/archive-$TARGET/homm3-server-"*"-$TARGET.tar.gz"
+
+  # Each client on a machine of its own kind, without a screen and without the game: it starts, reads
+  # its own files and says what it lacks. Its window is a person's to try.
+  try-client:
+    needs: client
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-gnu
+            runner: windows-2025
+            python: python
+            kind: zip
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            python: python3
+            kind: tar.gz
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      PYTHON: ${{ matrix.python }}
+      KIND: ${{ matrix.kind }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: client-${{ matrix.target }}
+          path: from
+
+      - name: Try it
+        run: |
+          "$PYTHON" --version
+          "$PYTHON" -I packaging/try-client.py "from/homm3-client-"*".$KIND"
+
+  # CI plays the golden replays on x86_64 Linux alone; the other two platforms play the same games.
+  replays:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04-arm, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Toolchain
+        run: rustc -vV
+
+      - name: cargo xtask determinism
+        run: cargo xtask determinism
+
+  # The image on both architectures as a host runs it, alone and behind the proxy.
+  try-image:
+    needs: image
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      CLIENT: from/trial-client-${{ matrix.target }}/trial_client
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{image,compose,trial-client-${{ matrix.target }}}"
+          path: from
+
+      - name: skopeo
+        run: |
+          command -v skopeo || { sudo apt-get update -qq && sudo apt-get install -y -qq skopeo; }
+          skopeo --version
+          chmod +x "$CLIENT"
+
+      - name: Try the image
+        run: packaging/image/try-image.sh --client "$CLIENT" from/image/image.tar
+
+      - name: Try the compose example
+        run: packaging/image/try-compose.sh --client "$CLIENT" from/image/image.tar from/compose/homm3-server-*-compose.tar.gz

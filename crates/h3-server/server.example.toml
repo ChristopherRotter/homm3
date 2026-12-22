@@ -1,25 +1,31 @@
-# An example configuration for `h3-server` (E16 M2; the format: `crates/h3-server/src/config.rs`).
-# Relative paths are taken from this file's directory. Run from the repository's root:
+# An example configuration for `h3-server` on invented creatures: battles against players and the
+# bot, and every setting with its meaning, at its default unless the example needs another. Relative
+# paths are taken from this file's directory. In a download this is `example.toml`:
+#
+#   ./h3-server example.toml
+#
+# In a checkout, from the repository's root:
 #
 #   cargo run -p h3-server -- crates/h3-server/server.example.toml
 
 [server]
-bind = "127.0.0.1:7878"        # loopback; the internet only behind a TLS proxy (ADR-0018 point 2)
+bind = "127.0.0.1:7878"        # loopback; the internet only behind a TLS proxy (README.md)
 data = "../../target/h3-server"   # journals, replays: readable by the server's user only
-checkpoint_every = 25
-whole_checkpoint_every = 250    # a whole game's journal (E16 M5 T23b)
-shadow_instance = false         # true: a second battle checks every command (E16-design.md §8)
+checkpoint_every = 25           # a battle's journal: a state hash after this many commands
+whole_checkpoint_every = 250    # the same in a whole game's journal
+shadow_instance = false         # true: a second battle checks every command (for tests)
 # public_url = "wss://h3.example.org"   # the server's id, which logins sign: the address clients
                                         # dial (behind a TLS proxy); else ws:// and `bind`'s address
 # addresses = ["ws://192.168.1.5:7878"]  # the server's other addresses: one a client dialed is its id
 anonymous = true                # false: a game is joined or created only after a login
 # trusted_proxies = ["127.0.0.1"]       # reverse proxies whose X-Forwarded-For (its last entry)
-                                        # names the client the limits count (README.md)
+                                        # names the client the limits count (README.md): addresses
+                                        # or private networks ("172.18.0.0/16")
 name = "An example server"      # its card's name (the server's id by default)
 description = "Synthetic battles against players and the bot."   # lines end in \n
 # operator = "ops@example.org"  # how players reach the operator, on the card
 
-[discovery]                     # the server's signed card and its peers' (README.md, ADR-0021)
+[discovery]                     # the server's signed card and its peers' (README.md)
 card_ms = 86400000              # a card holds this long after it is signed (10 min to 30 days)
 counts = true                   # false: no connection, game or player counts on the card
 refresh_ms = 3600000            # the peers' cards are fetched at start and this often (1 min to 1 day)
@@ -62,35 +68,74 @@ account_changes_per_address = 20  # an hour: registrations, re-keys, renames, pr
 commands_per_game = 10000       # a game that reaches it without an end is void
 commands_per_turn = 1000        # a whole game's seat: its map commands in one of its turns (its Quick Combat settings in a day too)
 commands_per_battle = 4000      # a whole game's seat: its commands in one battle; beyond, the computer's
+system_commands_per_battle = 10000   # the server's own in one battle of a whole game; at it: void
+whole_grace_ms = 300000         # a whole game's seat away longer is the computer's (0: never)
+host_map_file_bytes = 1048576   # a map file a player brings (`[[host_rules]]`, below)
+host_map_bytes = 4194304        # the same unpacked
+host_map_uploads = 4            # such files on their way at once
+host_map_uploads_per_address = 1
+host_map_upload_rate = 1048576  # bytes a second read of one of them
+host_map_upload_ms = 60000      # one not here within it is refused
+host_map_piece_ms = 10000       # as is one of which nothing comes for so long
+setup_list_entries = 512        # a game being set up: the maps its host may list
+setup_durations = 11            # and the turn durations
+setup_ms = 14400000             # one not begun within it ends
 
 # What clients may create games from (`CreateGame { offer }`).
 [[offer]]
 id = "full"
 scenario = "../../packs/synthetic/scenarios/full.toml"
-# profile = "synthetic:faithful"   # optional: the scenario's profile, ranking and game options
-# ranking = ["synthetic"]          # (`[offer.options]`, by key) overridden (E16 M7 T4)
+# profile = "synthetic:faithful"   # optional: instead of the scenario's profile, its packs' ranking
+# ranking = ["synthetic"]          # (the later applied last) and its game options, by key:
+# [offer.options]
+# "option.synthetic.growth" = "fast"
 
 [[offer]]
 id = "duel-bot"
 scenario = "../../packs/synthetic/scenarios/duel.toml"
 bots = ["defender"]            # the server's random bot plays the defender
 
-# A ranked game configuration (E16 M4; ADR-0019): its pool on one ruleset, Glicko-2 ratings in
+# What clients may create whole games from: a map file of the server's, or one the player brings.
+# None here, as the invented packs come without a map; each takes the other's settings too.
+#
+# [[map]]
+# id = "duel-map"                    # as a client names it; distinct from every other id here
+# file = "maps/duel.h3m"
+# hash = "0x5918efa3271a85e0"        # the file's: a start with another names the right one
+# packs = ["base", "ab", "sod"]
+# profile = "base:faithful"
+# ranking = []                       # optional: as an offer's; so are `[map.options]`
+# name = "Duel"                      # optional: the map file's own name by default
+# difficulty = 1                     # optional: 0 easy to 4 impossible
+#
+# [[host_rules]]                     # what players' own maps are played on; none: no such game
+# id = "custom"
+# packs = ["base", "ab", "sod"]
+# profile = "base:faithful"
+# computer = "fair"                  # optional: who plays its unowned armies: or "all-seeing"
+# turn_minutes = 4                   # optional: 1 2 4 6 8 10 15 20 25 30; unlimited by default
+# level_up_ms = 60000                # optional: a level-up holds the game this long (0: no end)
+# battle_ms = 180000                 # optional: each side's time in a battle between two players,
+# battle_increment_ms = 10000        # and what it gains after each command there
+
+# A ranked game configuration: its pool on one ruleset, Glicko-2 ratings in
 # <data>/ladders/arena.log, a new season when its content changes. Logged-in players queue for it
-# and play the matches it makes (games of `arena.1`, `arena.2`); results are rated from M4 T3b on.
+# and play the matches it makes (games of `arena.1`, `arena.2`).
 [[ladder]]
 id = "arena"
 name = "Arena"
 scenarios = ["../../packs/synthetic/scenarios/duel.toml", "../../packs/synthetic/scenarios/full.toml"]
 profile = "synthetic:strict-fixed"   # every flagged bug fixed where results count: no leak of the
-                                     # hidden obstacles by Quicksand's and Land Mine's draws (BAT-QUIRK-4; README.md)
+                                     # hidden obstacles by Quicksand's and Land Mine's draws (README.md, "Ladders")
+accept_ms = 30000               # both players accept a match within it
 grace_ms = 300000               # a player away longer at once forfeits
 grace_total_ms = 600000         # a player away longer in all in one game forfeits
 bot_after_ms = 60000            # a player waiting this long without a match plays the bot
 pauses = 1                      # pauses each player may propose in a game, the other agreeing
 pause_ms = 600000               # the longest of them; after it a player not back is away
+spectators = true               # whether its games may be watched
 
-# The server's bot on the ladder (E16 M4 T5): an account of its own that never logs in, rated and
+# The server's bot on the ladder: an account of its own that never logs in, rated and
 # listed (flagged) as any player.
 [[ladder.bot]]
 login = "randy"

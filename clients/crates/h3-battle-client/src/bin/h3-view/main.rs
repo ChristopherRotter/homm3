@@ -24,7 +24,8 @@ commands:
           in the asset tables (<tables>, default clients/assets) is found and decodes, and that
           every key of the string catalogue (<file>, default clients/text/keys.toml) is read
           from the text tables with its arguments, and the battle log's lines compose. <dir>
-          defaults to $H3_INSTALL, then to the repository's original-data/install; <out> to
+          defaults to $H3_INSTALL, then to the repository's original-data/install, then to the
+          installation h3-client finds; <out> to
           clients/out (gitignored). Build with --release for meaningful times (about 3 s,
           against 30 s).
   sprite <name.def> [--group <id>] [--background <name.pcx>] [--mirror] [--install <dir>]
@@ -99,8 +100,9 @@ commands:
           music, F3 the creatures' sounds, Ctrl+F5 pause, Ctrl+F6 a frame while paused, Ctrl+F7
           restart, Ctrl+F8 vsync, F9 the hardware or the drawn cursor, F11 fullscreen, Esc quit;
           Up and Down the log, F5 Creature Info's level (0, 1, 2: the status line's damage at 1
-          and 2, saved at once), and the original's hotkeys above. A user's file (--keys, else keys.toml in the
-          working directory when there is one; its [battle] table, the map window's [map])
+          and 2, saved at once), and the original's hotkeys above. A user's file (--keys, else
+          keys.toml in the working directory, else in the player's folder, when there is one:
+          clients/README.md; its [battle] table, the map window's [map])
           overrides the defaults command by command, e.g. `[battle]` then `pause = [\"P\"]`
           (the commands: music, effects, pause, frame, restart, vsync, cursor, fullscreen, quit,
           log-up, log-down, dragon-spell, stats, surrender, retreat, options, auto-combat,
@@ -110,7 +112,8 @@ commands:
           result-ok; []
           unbinds one; a key may be the battle's and a dialog's at once, Esc is). The combat
           options' settings (E17 M6 T4a, provisional) come from a settings file (--settings,
-          else settings.toml in the working directory when there is one; its [battle] table of
+          else settings.toml in the working directory when there is one, else the player's
+          folder's; its [battle] table of
           the original's registry values: combat_speed, music_volume, sound_volume, ...; a name
           it does not know or a value not an integer left out, told in the report), else a
           first run's (speed 0, volumes 5), as from a file --settings names that is not there
@@ -188,7 +191,8 @@ commands:
           a game on a server (h3-server), headless: dials the address (wss:// through TLS, the
           certificate checked against the operating system's roots), checks the welcome (its id
           the address dialed, its signature by the server's key) and pins that key for the address
-          in <file> (default pins.txt in the working directory; a key that changed ends the
+          in <file> (default pins.txt in the working directory when there is one, else in the
+          player's folder; a key that changed ends the
           connection: remove its line only if the server's operator confirms the new key), joins
           the game as the seat by its token (a seat not taken yet without one), or creates a game
           of the server's offer and takes the seat in it, runs the content check (the manifest's packs and
@@ -207,7 +211,8 @@ commands:
           derives the key of the account <login> (lowercased) from the password read from
           standard input (a line, shown as typed), as every client does (Argon2id, 64 MiB, 3
           passes, salted with the login; the result as Ed25519's secret key), and keeps it in
-          <file> (default accounts.txt in the working directory; secret: it logs in as the
+          <file> (default accounts.txt in the working directory when there is one, else in the
+          player's folder; secret: it logs in as the
           account), never the password; prints its public key. Run it again after the account
           was re-keyed on another device. --change: a password change (the current password
           first unless its key is kept here, then the new one): the key so far stays due at

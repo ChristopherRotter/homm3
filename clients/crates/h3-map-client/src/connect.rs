@@ -44,6 +44,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use h3_battle_client::assets;
+use h3_battle_client::folder;
+use h3_battle_client::writes;
 use h3_contracts::PlayerId;
 use h3_protocol::wire::game::GameCommand;
 use h3_render::Bugs;
@@ -185,7 +187,7 @@ impl Options {
                 "--drop" => drop = Some(number(value()?)?),
                 "--drop-battle" => drop_battle = Some(number(value()?)?),
                 "--lose" => lose = Some(number(value()?)?),
-                "--record" => record = Some(PathBuf::from(value()?)),
+                "--record" => record = Some(writes::settled(PathBuf::from(value()?))?),
                 "--quick-combat" => quick_combat = Some(number(value()?)?),
                 "--window" => window = true,
                 // `play`'s window flags (E24 M8 T5a).
@@ -272,8 +274,8 @@ impl Options {
             computers,
             token,
             name: name.unwrap_or_else(|| "player".to_owned()),
-            pins: pins.unwrap_or_else(|| PathBuf::from("pins.txt")),
-            packs: packs.unwrap_or_else(|| assets::clients_dir().join("../packs")),
+            pins: folder::settled(pins, folder::PINS)?,
+            packs: packs.unwrap_or_else(assets::packs_dir),
             days,
             script,
             drop,
@@ -400,7 +402,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
         }
         let record = checked(&mut online, lines)?;
         if let Some(path) = &options.record {
-            std::fs::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
+            writes::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
         }
         return Ok(Done {
             game,
@@ -516,7 +518,7 @@ pub fn session(options: &Options, lines: &mut Vec<String>) -> Result<Done, Strin
     // headless seat saw of a window's), the lines read by the record's check among them.
     tell_heard(online.host().heard(), lines);
     if let Some(path) = &options.record {
-        std::fs::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
+        writes::write(path, &record).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     Ok(Done {
         game,
