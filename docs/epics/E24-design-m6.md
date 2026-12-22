@@ -4769,3 +4769,76 @@ answers it now. The `expect` lines (§6.52) end eighteen of the twenty-one (not 
 `gain`, `visits`, `hero-screen` and `hero-artifacts` have theirs from this run.
 
 **Sounds:** none of its own.
+
+## 6.57 The review list's windows made the original's (M6 T9, the windows, 2026-12-22)
+
+The user accepted M6's review list only where a choice is the original's (2026-12-22 17:51), then restated
+the policy (18:40): a known difference is built as the original's, or a stub, or an `MCL-Q` for a slip of
+the original's own. This section holds the items 1, 2, 4, 6, 17, 18 (its second half), 23 and 26. Each is
+built in play and in the recordings' profile alike; `h3-map-client` and `h3-map-view`, no engine crate, no
+wire. Names and shapes *provisional*.
+
+- **A card's creature dialog steps its creature** (item 4). The hire dialog's press on its selected card runs
+  the creature type's dialog by `creature_dialog_run` 0x5F47F0, whose procedure steps the creature at every
+  frame deadline as the hero screen's does (0x5F4CFF to 0x5F500A; a war machine's by
+  `dialog_war_machine_step`), the first time 100 ms after it opened: 0x5F47F3 sets the one
+  `frame_deadline` 0x698998 anew. The cards stand meanwhile and go on from the deadline it left. Held by the
+  right button it stands (`popup_run_held` 0x602A40 runs no procedure). The cursor is the default one from the
+  hire dialog's opening (`mouse_set_cursor` (0, 0) at 0x550145), then as the creature dialog's hover sets it,
+  kept after that one closed, since `recruit_dialog_proc` sets none. Ours: `recruit_play::Recruit` steps the
+  dialog's creature on its own deadline; over the town screen on the screen's (`Screen::creature_ran`).
+- **A purchase that leaves the hire open** (item 26; several creatures: a Golem Factory, a War Machine
+  Factory) draws the map's **status window** at once and nothing else of the map: 0x550CDE
+  `status_window_choose` (1, 1, 1), the hero's army after the purchase; the **resource bar** waits for the
+  visit's end (`visit_and_update` 0x4AAAA0). **Recorded** (one run, not kept: `recruit_capture` of
+  `recruit-golems` as it opens, then after Max and Recruit, the whole screens compared): outside the dialog
+  only the status window's second army slot changed, (686, 473) to (717, 515), 780 pixels, and none of the
+  bar. Ours: `Dialog::enlisted` tells the host the visitor's army and status, `Replay::enlist` shows them at
+  that millisecond (`Hosted::enlisted`, so a loop started afresh shows the same).
+- **Split's key** (item 6): the army dialog's and a garrison's exchange's Split has the hotkey D (scan code
+  0x20: `garrison_dialog_create`'s `def_button_create` at 0x5CFF32); the meeting's Splits have none
+  (`swap_screen_create`: only its OK has a key). The button goes down with the key and clicks at its release;
+  disabled it takes none.
+- **An artifact on the cursor as the turn's time runs out** (item 1): the original's hero screen gives it to
+  the hero's first free position, else the backpack's end (`hero_screen_destroy` 0x4E1550), the meeting to the
+  visitor (`swap_manager_close` 0x5AED20). The engine takes no command once the turn is over, so play sends it
+  **before** it reads the session's clock: `Session::last_moment` is the last host millisecond of a turn whose
+  time has run out and was not read yet, and the screen's own close's move (`give_back`) goes at it, before a
+  late input too, which is then not the screen's. A drop whose combination's question shows is made first (its
+  box closed with its No: the original equips before it asks, §6.13). In a hot seat and a single game, over
+  the army dialog, the meeting and the town screen too. **Over a server** no artifact is on the cursor
+  (`MCL-STUB-106`, which says what the turn's end needs there).
+- **A worn artifact onto a combination the giver cannot take back** (item 17): `swap_worn_click` 0x5AF7E3 asks
+  only whether the held artifact goes on (`hero_can_replace_artifact` 0x4E2840), then the position's artifact
+  is on the cursor (0x5AF91C to 0x5AF951). The engine's one move sends that one back to the held one's
+  position and refuses where it does not fit (`MoveError::CannotReturn`). Ours sends two moves: the
+  combination to the end of its hero's backpack, else of the other's when that one is full, then the held
+  artifact onto the position; the combination is on the cursor, off that place (`held::lifts_onto`,
+  `Screen::lifts`); a question waits with both moves. A move refused sends none after it. With 64 artifacts
+  in both backpacks the position stays dark (`MCL-STUB-142`). Within one hero the swap always fits back: the
+  combination's other positions are the ones it frees.
+- **A rumour's leading player** (item 23) is named as every text of the original names a player
+  (`rumour_pick_special` 0x4CD263 to 0x4CD2CF, `player_display_name` 0x4BADB0's code): its typed name, or its
+  colour's for none or "Player", the first letter upper-cased of either. `Session::names` gives a hot seat's
+  typed names too now, not only a server's setup's. The upper case was missing for a typed name everywhere
+  (`turn::seat_name`: the hand-over, the chat, the eliminations, the days left): read at 0x4C77EB, built.
+- **An offered hero's held screen** (item 23) is the original's already: a hero in a tavern has no owner
+  (+0x22 −1: `hero_construct` 0x4D8699, `hero_reset` 0x4D8838, `hero_leave_game` 0x4DA2B5; `hero_place`
+  0x4D798C sets it at the hire), so `hero_morale` 0x4E39B0 and `hero_luck` 0x4E36C0 add no Grail building
+  (0x4E3B6F), and its primary skills, morale and luck are its own with its skills', artifacts' and
+  specialty's, as `tavern::facts` derives them. One case differs: a hero **dismissed** with a visit's morale
+  or luck unspent keeps both bytes (+0x11A, +0x11B: only `battle_end` and `sim_battle_result` clear them), so
+  its screen in the tavern and the hero hired again have them; the engine keeps none for a hero off the map
+  (`MCL-Q285`, `MCL-STUB-143`).
+- **An ally's creatures' morale** (item 18's second half): the numbers were the original's already, since the
+  engine sums an ally's met hero's facts with the Alliance's flag of all its owner's heroes
+  (`hero_facts_of`); only the description's alignments took the flag from the hero met alone. The client
+  now reads it back from the stacks' morale (`creature::told_alliance`), which tells it wherever a stack's
+  number shows it; where every stack's is held by a bound (`MCL-STUB-144`) it does not. The ally's own
+  backpack stays as it is when the window's arrows turn it (the user, 2026-12-22).
+
+**What the game refuses in M6's windows** (item 2). The list's example does not exist: a hero on a Tavern's
+entrance hides the Tavern, a step there meets or fights that hero, and its own revisit visits nothing, in the
+original (`visit_object`'s case 95 skips a visitor on that tile) and in the engine (ADV-OBJ, GAM-DEC-010).
+@AUDIT@
+

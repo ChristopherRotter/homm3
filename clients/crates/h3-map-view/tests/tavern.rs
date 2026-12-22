@@ -6,8 +6,6 @@
 //! measured in one build of the library alone.
 
 use std::collections::BTreeMap;
-
-use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::sync::OnceLock;
