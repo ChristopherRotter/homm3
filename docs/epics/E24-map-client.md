@@ -441,9 +441,17 @@ shows the town's notice today (`MCL-STUB-7`, narrowed per window).
   `MCL-STUB-208` the University on another player's turn); T6e2 the town's Tavern with its
   Thieves' Guild button, taken whole with `MCL-STUB-208` by the user, **done** 2026-12-22 (the
   log's "M7 T6e2 and MCL-STUB-208", design §7.69 to §7.72: two recordings exact, `town-tavern`
-  exact, the University read-only on another player's turn; MCL-Q313 (c)); left: R6 (the town
-  lane's query), R8 (a), T6e's market and Castle Gate, a last kit (M7 open until T6e is done and
-  the kit passes, the user). Done tasks in
+  exact, the University read-only on another player's turn; MCL-Q313 (c)); T6e3 the market's
+  windows (the Marketplace, the Artifact Merchants, the Freelancer's Guild) **done** 2026-12-22 (the
+  log's "M7 T6e3", design §7.73 to §7.77, six recordings exact, MCL-Q314 (b); Q315 (a) on its own
+  branch); T6e4 the Castle
+  Gate, included by the user, **done** 2026-12-22 (the log's "M7 T6e4", design §7.78 to §7.81, three
+  recordings exact, MCL-Q320 (b), Q321 (a)): **T6e done**; the leftovers (`MCL-STUB-206`, `-207` lifted,
+  R8 (a), a review of T6e1 and T6e2 with its fixes) **done** 2026-12-22 (the log's "M7
+  leftovers", design §7.82 to §7.84, MCL-Q325 open, Q326 (a)); R6 the Upgrade's offer asked of the engine,
+  with the first day's facts, `cross-lane`, **done** 2026-12-22 (the log's "M7 R6", design §7.85,
+  §7.86, protocol v158); left: the user's hand test of the last kit `m7c` (M7 closes when it
+  passes). Done tasks in
   full: [`E24-log-m7.md`](E24-log-m7.md); the design: [`E24-design-m7.md`](E24-design-m7.md) (§7).
 - **Exit:** the town screen and each window as recorded; a hot-seat game that builds, recruits
   and opens each window through play, every command the engine's; no client table for a fact
@@ -519,6 +527,32 @@ wire (M5 to M7), set up through the original's Multiplayer → TCP/IP path.
   - **T9 in progress**, the closure: seven reviewers and their findings' fixes **done** 2026-12-22
     (§8.51; R4-4 with M6's closure, T8 there, 2026-12-22). **Left:** the user's reading of the review list (below), the
     hand tests (the kits `m8a` and `m8-net`), M8's archive.
+
+### The last task — the client's gaps no milestone holds (the user, 2026-12-22)
+
+**Who:** the first lane at work on E24 (the lane with M8, `map-client-sub1` with M6, `map-client-sub2` with M7)
+that has finished its own milestone takes it, says so in its HANDOFF, and cuts it with the user at its start;
+the others may then take parts by agreement. E24 closes after it. The rule for all of it: built like the
+original ("Faithful to the original", `docs/08-work-process.md`).
+
+- **The right mouse button on the adventure screen** shows nothing on any turn (`Action::RightPress` is empty;
+  accepted with M3's list, no task since; the largest gap). In the original it holds a popup over: heroes, towns
+  and monsters (their quick views; a monster's number only under Visions, the user's rule of 2026-12-22: else the
+  size word and the plural), every object's text, the hero and town lists' rows, the minimap, the panel's buttons,
+  the resource bar (`E24-design.md` §4.14, §4.15; much is on the wire since v54, v144, v146). In steps, each
+  recorded. M6's T9 may bring the monsters' popup and the hero's quick view under Visions first.
+- **A level-up's offer:** the right press holds the skill's description (`levels.rs`; `E24-design.md` §5.5).
+- **A music track begins at once;** ours is silent until it is decoded, about 180 ms at a hand-over (`audio.rs`).
+- **Sound ledger:** the adventure rows still `missing` (0x4AAB70, 0x4C6FB6, 0x599650).
+- **Screens and data stubbed with no task:** `MCL-STUB-7` (the kingdom overview, the quest log, the adventure
+  options with dig, the puzzle map), `-102` (the map author's biographies), `-103`, `-121` (the Quest Log's and the
+  puzzle map's buttons), `-108` (the spell book's page shared with the battle's); and what of the three milestones'
+  stubs is still open when it starts.
+- **Open questions the user answers "as the original"** from the table being made for him (2026-12-22: about 30
+  whose meanwhile is not the original's; MCL-Q96, every battle's same opening sound and track, and MCL-Q108, Enter
+  on the map, among them), where no milestone's task takes them.
+- *Not built, slips of the original (the user, 2026-12-22):* the empty box of a map's timed event with neither text
+  nor resources.
 
 ### The parallel plan (the user, 2026-12-04)
 
@@ -770,8 +804,8 @@ None blocks anything; (a) is what is built and recommended.
 - **MCL-STUB-121:** the view of the world's puzzle map button shows a notice.
 - **MCL-STUB-125:** a beaten hero's artifacts that complete a combination ask nothing after the battle;
   the hero screen's right press assembles them.
-- **MCL-STUB-126:** no held box over the creature's dialog opened from the hire dialog, the Hill Fort,
-  the Altar or the town screen's bars.
+- **MCL-STUB-126:** no held box over the creature's dialog opened from the hire dialog, the Hill Fort
+  or the Altar.
 - **MCL-STUB-134:** a map's own rumour is an empty frame for a player who joined by the server without
   the map's file; the server is to send the text.
 - **MCL-STUB-135:** a click on an own or an ally's Shipyard from afar shows the ship pointer and does
@@ -790,7 +824,8 @@ the items of T1a1, T2b, T2c1, T2c2a, T2c2b, T2c3, T3a1, T4c1, T4c2, the T90 read
 R3-5, R3-1 and R3-3; **fixed by T8b** (the original's now): T6b3/T6b4's Den window (no fade is the
 original's; Exit's press sample), T5d2's refused hire, T6c3a's event Shipyard, T6c3b's start
 selection, T3b2b's facing and sleep; **still provisional**: T6d3/T6d4's and the T92d read-in's
-Upgrade offer (R6: to be asked of the engine), T3a2's visit boxes (R8 (a), open), T6c4, T6c3b's
+Upgrade offer (R6: asked of the engine since 2026-12-22), T3a2's visit boxes (R8 (a), built
+2026-12-22; MCL-Q325), T6c4, T6c3b's
 building visit, T6a3, T7c1, and T8b's own below.
 
 - The press sample and the town's samples (M7 T8b, *provisional*; design §7.63): every map
@@ -810,6 +845,20 @@ building visit, T6a3, T7c1, and T8b's own below.
   the scenario bans not left out; the cursor hidden over a tavern offer's held hero screen (the
   recording's) now in M6's map Tavern in play too; Recruit for a player not human disabled, not
   hidden, its hint an empty line (MCL-Q313 (c)) in `h3_ui::tavern` (the client foundation).
+
+- The market's windows over the town screen (M7 T6e3, *provisional*; design §7.73 to §7.77): an
+  ally's hero visiting an own town gets the refusal's box; with `visitor_only_trades` off the
+  merchants' and the guild's clicks still show the original's box to a garrison hero; the cursor
+  hidden under a held box and no hover after a screen's button until the mouse moves, on the map's
+  markets too (as recorded).
+- The Castle Gate (M7 T6e4, *provisional*; design §7.78 to §7.81): an ally's visitor gets the
+  no-visitor box; Split's mode ends at every change of town (MCL-Q321); the sent hero's old path
+  dropped (`MCL-STUB-212`).
+- The review's fixes (M7's leftovers, *provisional*; design §7.84): only the viewer's own hero is the
+  University's student, with none the description's box; a hired hero's visit ends with the
+  refresh and no hover (not recorded).
+- The Upgrade's offers told with the town screen's facts, no query of their own (M7 R6,
+  *provisional*; design §7.85): an answer older than the stack shown is passed over.
 
 - The town screen's table (M7 T1a1, *provisional*; design §7.1): `clients/map/town/base.toml` and
   `ab.toml`, per faction the background, the display pieces, the halls' companions and the

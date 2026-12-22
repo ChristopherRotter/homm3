@@ -7,7 +7,8 @@
 # hall closed, the Tavern dissolved in, its outline flashed, the panel after it), the hall again
 # (built today: nothing offered), its Exit, the town's Exit. Points at scale 1: the town list's
 # first slot (771, 228), Ashford's hall (108, 255), the hall's Tavern slot (497, 72), Build (279,
-# 501), the hall's Exit (772, 576), the town's Exit (760, 555).
+# 501), the hall's Exit (772, 576), the town's Exit (760, 555). Since E24 M7's leftovers (§7.82)
+# the hall's resource bar pressed too: the mercury's box (its OK (400, 350)), the gold's held box.
 
 # the cover's box ("Red's turn.")
 wait 3
@@ -23,6 +24,17 @@ shot town-open
 click 108 255
 wait 1
 shot hall
+# its resource bar: an amount's OK box, an area's held box
+click 130 587
+wait 0.5
+shot hall-bar
+click 400 350
+wait 0.5
+rdown 480 587
+wait 0.5
+shot hall-bar-held
+rup
+wait 0.5
 # the Tavern's slot: its dialog
 click 497 72
 wait 1

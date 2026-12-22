@@ -1,0 +1,16 @@
+# E24 M7 T6e3 (design-m7 §7.73): `dungeon-market`'s Dungeon with no hero in it and a stack in its
+# garrison (selected before the click: the click's end after the merchants' refusal clears it).
+size = 36
+terrain = "grass"
+explored = "start"
+view = [8, 12, 0]
+heroes = [
+    { at = [5, 5], map_army = [[0, 10]] },
+    { at = [5, 8], map_army = [[0, 10]] },
+    { at = [33, 5], owner = 1, map_army = [[0, 10]] },
+]
+towns = [{ at = [20, 20], faction = 5, owner = 0, buildings = "fort", name = "Fenhollow", bits = [
+    8, 10], garrison = [[0, 12]] }]
+bonus = "gold"
+resources = [20, 10, 20, 10, 10, 10, 20000]
+select = { hero = [5, 8] }

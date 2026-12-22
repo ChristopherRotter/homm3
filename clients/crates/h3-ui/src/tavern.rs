@@ -28,7 +28,9 @@
 //!   too for a current player not human (0x5D824A: its vtable +0x24 with 0; E24 M7 T6e2, read: a
 //!   town's tavern on another player's turn, design-m8 §8.25), whose hover the original writes
 //!   nothing for (0x5D79D9: the status line keeps the last text written); ours an empty line
-//!   (MCL-Q313 answered (c) by the user, 2026-12-22).
+//!   (MCL-Q313 answered (c) by the user, 2026-12-22). The Thieves' Guild's button is disabled then
+//!   too, its hint an empty line (MCL-Q326 answered (a) by the user, 2026-12-22: the engine answers
+//!   the guild in the viewer's turn alone; the original opens it with no test of the turn).
 //! - **The hover** (the items' own: the newest item holding the point names it,
 //!   `dialog_item_message` type 4, the hidden frames and the disabled Recruit too) writes
 //!   `tavern_dialog_hint`'s text into the status line **without showing it** (`dialog_redraw` with
@@ -159,7 +161,8 @@ pub enum Refusal {
 
 /// What the dialog shows: the offers by slot, the rumour's text (none: a computer's, no rumour),
 /// why Recruit is refused (none: enabled with an offer selected), and whether the viewing player
-/// is a human (Recruit disabled for another, its hover an empty line: E24 M7 T6e2, MCL-Q313).
+/// is a human (Recruit and the Thieves' Guild disabled for another, their hover an empty line:
+/// E24 M7 T6e2, MCL-Q313, MCL-Q326).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tavern {
     /// The offers, by slot.
@@ -343,15 +346,18 @@ pub fn layout(
         );
     }
     // Not a human's turn (E24 M7 T6e2: `player_is_human_both` 0x5D824A, Recruit's vtable +0x24
-    // with 0, disabled; M6 T6c1b had it hidden, never reached on the map).
+    // with 0, disabled; M6 T6c1b had it hidden, never reached on the map); the guild's button too
+    // (MCL-Q326 (a)).
     if !tavern.human {
-        shown.states.insert(
-            RECRUIT,
-            State {
-                disabled: true,
-                ..State::default()
-            },
-        );
+        for id in [RECRUIT, THIEVES] {
+            shown.states.insert(
+                id,
+                State {
+                    disabled: true,
+                    ..State::default()
+                },
+            );
+        }
     }
     MessageBox {
         dialog: Dialog {
@@ -574,7 +580,7 @@ impl Open {
             return offer(slot).map_or_else(String::new, |o| o.select.clone());
         }
         match id {
-            THIEVES => t.thieves.clone(),
+            THIEVES if self.human => t.thieves.clone(),
             GOLD => t.gold.clone(),
             CANCEL => t.cancel.clone(),
             RECRUIT if self.human => match self.refusal {
@@ -589,7 +595,8 @@ impl Open {
             },
             // Not a human's turn (E24 M7 T6e2): `tavern_dialog_hint` writes nothing into its
             // buffer (0x5D79D9), so the original's status line gets the last text written there;
-            // ours an empty line (MCL-Q313 answered (c) by the user, 2026-12-22).
+            // ours an empty line (MCL-Q313 answered (c) by the user, 2026-12-22), the disabled
+            // guild's button's likewise (MCL-Q326 (a)).
             _ => String::new(),
         }
     }

@@ -167,6 +167,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   setup) and `--offers`' game can draw different offers. Its clip needs `setup.sh` run with
   `H3_VIDEOS` naming `original-data/tavern-videos.vid` beside the other two archives, and `every`
   over the dialog's span (its frames change the screen with nothing in memory).
+- **A town's market sequence with the merchants needs `merchants = true`** (E24 M7 T6e3, design-m7
+  §7.74): the original's new game draws its own seven, so the entries differ from the engine's
+  (`town_merchants_stock` writes ours in); give every hero `map_army` and Red's `resources`
+  Normal's start (the window shows the treasury, the replay's engine begins at its own).
+- **A market's screen has had no message when it opens** (E24 M7 T6e3): its status line stays empty
+  until the mouse moves, at the opening and after a screen's button, though the mouse is over an
+  item (`h3_map_view::market::Open::pointed`, `release`); M6's stills, their pointer parked, did not
+  show it. `market_window_run` sets the cursor once, at the opening (the timeline's `cursor` line at
+  the click), not at a screen's button.
 - **A town window's case may refresh the screen after it** (E24 M7 T6e2, design-m7 §7.69): the
   Tavern's case calls `town_screen_refresh` when `town_tavern_click` returns (the view's counters
   one step more at the close, recorded), the University's and the Shipyard's none; read the case's
@@ -195,6 +204,15 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   frames differ, crop both screens (`frames/t<ms>.npz` against ours' PNG) before guessing.
   A live part kept at a switch's own millisecond mixes the old town's screen with the new town's
   record: `town-frames` keeps them at a step whose screen shows the new town.
+- **The town shown is not always the town list's place** (E24 M7 T6e4, design-m7 §7.78): a Castle
+  Gate's jump leaves the list's place (0x6AAA50) on the town left. Ask the model for the town
+  (`Screen::shown_place`), the list alone for its frame (`Screen::list`); a kept live part names its
+  town by `town` (the game's index), not `place`.
+- **A move of the mouse within one item of the town screen hovers nothing** (E24 M7 T6e4, design-m7
+  §7.80): `town_screen_proc` compares the item (or the building) with the last move's (+0x194), so
+  after a text was cleared (a switch's end) a click on the same building names it no more. Give a
+  mouse's move to `Screen::mouse_over`; `Screen::hover` is the direct call the original makes after
+  a bar's click. A load runs no hover: it sends the last text again.
 - **A kept item's state has two disabled bits** (E24 M7 T5c1, design-m7 §7.33): bit 8 (0x1000's:
   the hall's Build, the army dialog's buttons) and a button's own 0x20 (the recruit dialog's Recruit
   at the amount 0, state 38); `hall::differences` reads either as disabled. A state a still keeps
@@ -215,17 +233,20 @@ Moved out of the lane's HANDOFF on 2026-10-24 so that session start stays short;
   hero with a `walk` onto a town's entrance takes the town's boxes (the Stables' mark, the building
   visited once, the Vortex) during the staging, so the recorded opening shows none; place it on
   the entrance from the map's start (`at`, no `walk`). A `garrison_hero` is the harness's write:
-  an engine's map holds none, so `town-frames --engine` cannot give `castle-heroes`' facts; nor
-  a garrison hero that walked in during the staging (`enter`, T3b1: `castle-pair`'s), nor a hero
-  without `map_army` (the game's random starting army: the Blacksmith's four sequences, T6a4).
+  an engine's map holds none, nor one that walked in during the staging (`enter`, T3b1:
+  `castle-pair`'s), so `town-frames --engine` stages both by Red's own commands
+  (`town_frames::heroes::Staged`, design-m7 §7.83: the garrison hero from the entrance, the
+  visitor from the tile below, whose step in is the opening's visit), with the kept part's
+  armies; it cannot give a hero without `map_army` elsewhere (the game's random starting army:
+  the Blacksmith's four sequences, T6a4).
 - **A build's visit runs inside its show** (E24 M7 T7c1, design-m7 §7.59): a building built
   from the hall with heroes in the town (the Academy, the Stables, the Vortex, a building visited
   once) shows the garrison hero's boxes and level-ups, then the visitor's, from Build's
   millisecond over the show's first draw; the shown flags, the second draw and the dissolve come
   at the last close, with no hover after it. A sequence gives each box its Enter: a box fewer than
-  written leaves an Enter on the town screen, Exit's key, and the recording ends there. The
-  replay's engine game holds no garrison hero, so `build_visit` is the recording's and the facts
-  after a build keep the bars shown before it (`TownShown::keep_bars`).
+  written leaves an Enter on the town screen, Exit's key, and the recording ends there. Without
+  `--engine` the replay's engine game holds no garrison hero, so `build_visit` is the recording's
+  and the facts after a build keep the bars shown before it (`TownShown::keep_bars`).
   In play (since T7c2, design-m7 §7.60) the host lays the visit out from the build's events, the
   garrison hero's first: a level-up's answer names no hero (the engine answers its first open
   decision), so the dialogs must come in the engine's order (`buildings::by_both`: the garrison
