@@ -1,9 +1,8 @@
-# E30 — log: the integer model of a layout (T2c)
+# E30 — log: the integer model of a layout (T2c) and the search (T2d)
 
 ## T2c — the integer model (2026-12-21/22, increment 2)
 
-- **Built,** `crates/h3-rmg/src/placement/` (pure, `no_std`, no `Real`, nothing of it called yet: T2d
-  brings it in and takes RMG-STUB-5 and the `allow(dead_code)`s out of `placement.rs`):
+- **Built,** `crates/h3-rmg/src/placement/` (pure, `no_std`, no `Real`; T2d below calls it):
   - `problem.rs`: `Problem` (per zone base, demand, disc radius, where it may stand; the links between
     different zones; the sea's target) and `Layout` (positions in 1/256 of a cell, a level per zone, one
     `factor` of the sizes in 1/256). `Layout::write` gives whole cells, no two zones of a level on one.
@@ -11,13 +10,14 @@
     move of one zone tries few of them again.
   - `cut.rs`: the cells. A corner is the exact ratio of two bisectors, and whether a site cuts it off is
     decided on that ratio (`i128`, the only place). So a cell hangs on the set of sites alone, not on
-    the order they come in, and a model taken from layout to layout says exactly what a fresh one says.
+    the order they come in, and a model taken from layout to layout says exactly what a fresh one says
+    (true since T2d's two corrections, see there).
     Corners are rounded once to the unit; a level's cells tile the map to the square unit. The bounds
     (side 144, 127 zones, eight points each) are in the module's head, the extremes in its tests.
   - `model.rs`: `Model::go(&layout)` cuts again only the cells a change can touch, `back()` undoes it.
     **`Estimate::new(problem, levels, shapes, meetings, water)`** is the one function of the objectives:
     it takes per zone a `Shape` (cells, land, spread, risk), per connection a `Meeting` and level 0's
-    share of water, so step 2's drawn map can feed it as well as the cells. `Estimate::cost` weighs it
+    share of water, so step 2's drawn map can feed it as well as the cells. `Aims` (T2d) weighs it
     by `Objectives`: a weight of 0 and an objective with nothing to measure leave the mean.
   - The land step 3 makes of a cell and the sea it leaves (RMG-AIM-012), and `levels` by that land,
     are T2a's fits, taken over with their constants.
@@ -108,3 +108,95 @@
   - The model knows nothing of the jags (half of what is left of the cost, T3a): the probe's part.
   - Templates with few zones do more of the work outside the pairs; T2e should look at the time a pair
     takes at S before it fixes the budgets.
+
+## T2d — the search (2026-12-22, increment 2)
+
+- **Built,** `crates/h3-rmg/src/placement/`; `place` = `Problem::new`, `search`, `write`. RMG-STUB-5 is
+  gone, `RMG_OBJECTIVE_VERSION` stays 1 (no objective map was ever on `master`).
+  - `connect.rs`, stage 1: forces, swaps, level moves on the connections alone (the lab's), in integers.
+  - `anneal.rs`: the annealing on the model's estimate, the lab's `refine` with T2a's factor moves.
+  - `drawn.rs`: `Judge` draws a layout through `Probe` (steps 2 and 3) and counts the drawn cells into
+    the same `Estimate::new`. A refused map is the worst worth there is.
+  - `search.rs`: the parts and their shares of the work: a quarter for the starts, a quarter for the
+    annealing, half for drawn maps. Two starts are drawn, the better goes on; the descent moves one
+    zone at a time (steps from 1/10 to 3/100 of a side; with water every tenth move changes the factor)
+    and keeps what is no worse. `chance.rs`: the −ln table, computed from integers at build time, a test
+    recomputes it in `f64`.
+  - `estimate.rs`: `Worth` = excess over the bounds, then cost, as the tries are chosen; the annealing
+    takes 8 × excess + cost as one number. The slope and the risk are the annealing's, not the worth's.
+- **Beside the lab** (variant `port`: the real generator through `generate`; `cargo run --release -p
+  h3-pack-rmg --features lab --example lab -- --work 0.5 --players 2 --templates --tries 1 --variants
+  hybrid,port`, then `--tries 4 --variants port`, and both with `--every 3` in place of `--players 2
+  --templates`). Mean cost in %, the sea at weight 1; `hybrid`'s four tries and the original's figures
+  are T2a's (`E30-log-sea.md`):
+
+  | sample | the original | `hybrid`, 1 try | 4 tries | port, 1 try | 4 tries |
+  |---|---:|---:|---:|---:|---:|
+  | two players, 592 cases | 15.0 | 8.4 | 7.0 | **6.1** | 6.2 |
+  | the same without the sea | 13.1 | 7.6 | 6.4 | 5.5 | 5.6 |
+  | all player counts, every third, 215 cases | 15.2 | 8.1 | 7.1 | **6.0** | 6.2 |
+  | maps with teleports, 592 cases | 64 % | 29 % | 20 % | 22 % | 19 % |
+
+  No map was refused. By setting, one try each, 592 cases (`hybrid` / port): no water 7.8 / 4.6 on one
+  level, 8.6 / 5.7 on two; normal water 9.7 / 7.3 and 9.9 / 7.3; islands 5.4 / 4.3 and 9.5 / 7.6. By
+  size, one level and two: S 9.7 / 6.9, 10.2 / 7.0; M 6.6 / 4.0, 8.3 / 5.9; L 7.2 / 5.3, 9.8 / 7.9;
+  XL 6.9 / 5.6, 9.8 / 8.0.
+  - One try is as good as four at the same total work, and each try pays for steps 2 to 6 again. T2e
+    sets the presets' number.
+- **Beyond ADR-0032's point 4: the descent on drawn maps.** The lab's `hybrid` ends with the annealing;
+  the port spends half its work on maps step 2 and 3 really draw, so it sees the jags the model does not
+  know. Against the port without it at equal instructions (`--every 4`, 148 two-player cases; all work to
+  the model, 6 % more pairs since they are cheaper; a scratch build with a switch, not in the repo):
+
+  | | one try | four tries |
+  |---|---:|---:|
+  | starts and annealing only | 8.4 | 7.7 |
+  | with the descent on drawn maps | 6.5 | 6.6 |
+
+- **The price** (callgrind, two-player cases of all sizes, `--work 0.1 --tries 1`): the search costs 124
+  instructions per pair of `work` (87 to 175, 11 cases). A drawn map is paid with 3 pairs a cell of level
+  0 without water, 4 with normal water, 5 with islands, 2 a cell of level 1; it costs 260 to 615
+  instructions a cell, step 2's partition 45 % of it, step 3's shapes 45 %. Steps 2 to 6 of one try: 28
+  to 69 M on S, 150 to 210 M on M, 330 to 970 M on L, 860 to 2 700 M on XL.
+- **Tuned** on `--players 2 --every 4`, half work, four tries (runs differ by 0.1 to 0.2 without a cause):
+  1 start 6.5, **2 starts 6.6**, 4 starts 6.9, 6 starts 7.1; 3/8 of the work for drawn maps 6.6, **half
+  6.6**, 5/8 6.8; no factor moves in the descent 6.9, twice as many 6.9; half the pushes of stage 1 6.7.
+  With one try 2, 4 and 8 starts gave 6.5, 6.6 and 6.6.
+- **Two faults of T2c's cutter, found by the large sample and corrected:**
+  - A cell cut again from its former neighbours could have two of them almost opposite each other: their
+    sides meet up to 2^50 units off the map, and the corner went through an `i32`. One map of about 800
+    panicked. T2c's "no overflow by construction" was wrong there.
+  - With two zones on one spot, or three sides through one point, the cell hung on the moves before. Now
+    the lesser id has the side, and a side of no length goes.
+  - Afterwards 1.5 million random moves (375 000 of them compared) and 3.2 million on a coarse grid (all
+    compared) gave a fresh model's cells, with overflow checks on (scratch runs; a short one on the grid
+    is a test). The corrections cost 1.6 % of the search's instructions.
+- **Tests:** each part by itself, a run repeated bit for bit, work 0, no zone, one zone, no links, no level
+  allowed, every probe refused, the greatest map. Lines and regions of all files below `placement`
+  covered whole.
+- **Two tests changed that are not T2d's:** `arbitrary_settings_never_panic` took step 10's piles for step
+  8's resources on a map without a mine (the original's path; the case is kept in its regressions), and
+  `a_bound_chooses_the_try_and_a_missed_one_is_reported` compares sums over its seeds, no longer each map:
+  every map is a search of its own, and two of the eight went the other way by less than 50 of 10 000.
+- **Agent decisions** (change freely): two starts rather than one (no measurable difference; one bad start
+  has no way back); the shares of the work; 8 for the excess; the prices per cell as whole pairs; a
+  refused drawn map never kept; version 1 kept.
+- **Traps:**
+  - The model's tests compared with a fresh one on random layouts only; ties and far corners are too
+    rare there. A change of `cut.rs` wants a long run of `ties_do_not_hang_on_the_way_there` (its count
+    of rounds raised) in release, which keeps the overflow checks.
+  - The lab's row "the model's word" is 0 for `port`: the engine does not hand its estimate out.
+- **Open:**
+  - `optimisers`' better stage 1 (`embed`) and a descent one level at a time are increment 3's. `Probe`
+    draws all levels; `Judge` counts level by level, so only the probe would have to be split.
+  - Step 3's shapes compute centroids and boxes the count does not need without islands.
+
+### Question for the user
+
+**Does the descent on drawn maps stay?** ADR-0032's point 4 (accepted) names the lab's `hybrid`, which has
+none; its last sentence leaves how the search works to the code.
+- **Keep it** and amend point 4 with a sentence. Cost: a search needs steps 2 and 3 as a callback
+  (`Probe`, built in T2b), and a change to either changes objective maps, which it does anyway.
+- **Take it out:** the search is then the model alone, simpler by one module, at 8.4 rather than 6.5 with
+  one try and the same instructions.
+- Recommendation: keep it. Until the answer it is in.
