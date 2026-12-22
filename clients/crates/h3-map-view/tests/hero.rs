@@ -26,9 +26,8 @@ use h3_map_view::split::Shared;
 use h3_protocol::map::game::{manifest, observe};
 use h3_protocol::wire::WireU64;
 use h3_protocol::wire::game::{
-    ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Decision, Formation, GameCommand,
-    GameManifest, GameObservation, GarrisonHero, HeroLook, Loss, Manage, MapIdentity, ObjectRef,
-    OwnLook, Pos,
+    ArmyCommand, ArmyStack, Artifact, ArtifactAt, ArtifactPlace, Formation, GameCommand,
+    GameManifest, GameObservation, GarrisonHero, HeroLook, Loss, Manage, MapIdentity, OwnLook,
 };
 use h3_render::Bugs;
 use h3_ui::edit::{ESCAPE, RETURN, Scan};
