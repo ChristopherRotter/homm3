@@ -492,15 +492,16 @@ pub fn cast_target_refusal(
 /// decision also a town's other hero by the original computer's exchange, TWN-ROW-006,
 /// [`crate::town::exchange::admits`]) (`h3_heroes::check_move`: the
 /// sources and the targets in position order, then by backpack index, a target up to the
-/// backpack's length), then the assemblies and the disassemblies by position, then since E09
-/// T38b2 outside a decision the hero's dismissal when it passes (GAM-MAN-003: on the map, not a
+/// backpack's length), then the assemblies and the disassemblies by position, then since E12 T46
+/// each stack its upgrade specialty upgrades at a price the player holds, in slot order
+/// (GAM-MAN-004; its own hero's alone, never an ally's), then since E09 T38b2 outside a decision the hero's dismissal when it passes (GAM-MAN-003: on the map, not a
 /// town's visitor, not the player's one hero on the map while it owns no town). Empty when the
 /// actor's turn is not running, it has another open decision or a meeting, an army dialog or an
 /// exchange that does not hold the hero, by `apply`'s own checks, or the hero is not its on the
 /// map; but in the original computer's meeting with an ally's hero that hero's moves and
 /// artifacts' moves are listed as its own hero's (GAM-TEM-003, `ADV-QUIRK-90`; E12 T41). A split's
 /// counts are [`split_range`]'s.
-// rule: GAM-MAN-002, GAM-MAN-003, GAM-TEM-003, TWN-ROW-006
+// rule: GAM-MAN-002, GAM-MAN-003, GAM-MAN-004, GAM-TEM-003, TWN-ROW-006
 pub fn legal_management(
     state: &GameState,
     rules: &GameRuleset,
@@ -615,6 +616,8 @@ pub fn legal_management(
         .flatten()
         .filter(|on| crate::town::leave::check_dismissal(adventure, player, on, critical).is_ok())
         .map(|_| Manage::Dismiss { hero });
+    // E12 T46 (GAM-MAN-004): a specialist's upgrades at a price its player holds.
+    let upgrades = state.specialty_upgrades(rules, player, (hero, details));
     let mut listed: Vec<Manage> = army
         .into_iter()
         .chain(grouped)
@@ -624,6 +627,7 @@ pub fn legal_management(
         .chain(moves)
         .chain(assemblies)
         .chain(disassemblies)
+        .chain(upgrades)
         .chain(dismissal)
         .collect();
     // rule: GAM-TEM-003

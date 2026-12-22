@@ -660,7 +660,10 @@ pub mod wire;
 /// `wire::game::Decision::Exchange` and the event `ExchangeOpened` name the garrison by type and
 /// anchor alone, and the army slots of the commands and of `StackChanged` name it as the actor's
 /// open exchange's (`wire::game::ArmyRef::MapGarrison {}`).
-pub const PROTOCOL_VERSION: u32 = 154;
+/// v155 (E12 T46, the adventure lane's, `cross-lane`; GAM-MAN-004): a specialist's upgrade away
+/// from a town, `wire::game::Manage::Upgrade` (the hero, the slot of its army, the creature the
+/// stack becomes) with its refusal `ManageReject::NoUpgrade`; its events are the town upgrade's.
+pub const PROTOCOL_VERSION: u32 = 155;
 
 /// The version of the record's format (`wire::RecordHeader`, the `Record` message): bumped when
 /// its layout changes, with its reader ([`record`], every client's: E24 M5 T2c) in the same

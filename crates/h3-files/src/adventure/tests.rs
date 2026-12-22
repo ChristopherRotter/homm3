@@ -576,6 +576,16 @@ fn commands_round_trip_through_their_text() {
             manage(Manage::Dismiss { hero }),
             "1 dismiss 12",
         ),
+        // Format v44 (E12 T46): a specialist's upgrade by its hero, slot and target.
+        (
+            PlayerId::new(1),
+            manage(Manage::Upgrade {
+                hero,
+                slot: 6,
+                target: CreatureTypeId::from_raw(137),
+            }),
+            "1 upgrade 12 6 137",
+        ),
     ];
     for (player, command, text) in cases {
         let actor = Actor::Player(player);
@@ -813,6 +823,12 @@ fn commands_round_trip_through_their_text() {
         "0 dismiss",
         "0 dismiss x",
         "0 dismiss 1 2",
+        "0 upgrade 1",
+        "0 upgrade x 0 137",
+        "0 upgrade 1 0",
+        "0 upgrade 1 x 137",
+        "0 upgrade 1 0 x",
+        "0 upgrade 1 0 137 2",
         "0 answer market",
         "0 answer market barter",
         "0 answer market trade 6 0",

@@ -66,7 +66,9 @@
 //! Quick Combat setting, E24 M8 T6c (GAM-BAT-017); v42 `<player> fly-to <hero> <stop>
 //! <x>,<y>,<level> …`, a walk along the path stopped after its step `<stop>` (from 0), a flyer's,
 //! E12 T39 (ADV-MOV-016); v43 a map garrison's slot is `m:<slot>`, the garrison of the player's
-//! open exchange, without v13's object index, E12 T44):
+//! open exchange, without v13's object index, E12 T44; v44 `<player> upgrade <hero> <slot>
+//! <creature>`, a specialist's upgrade of a stack of its army into its specialty's target away from
+//! a town, E12 T46 (GAM-MAN-004)):
 //!
 //! ```toml
 //! commands = [                        # the game commands in order, each after its actor:
@@ -826,6 +828,10 @@ fn format_manage(command: &Manage) -> String {
         Manage::Disassemble { hero, at } => format!("disassemble {} {}", hero.raw(), at.0),
         // Format v18 (E09 T38b2): a hero's dismissal.
         Manage::Dismiss { hero } => format!("dismiss {}", hero.raw()),
+        // Format v44 (E12 T46): a specialist's upgrade away from a town.
+        Manage::Upgrade { hero, slot, target } => {
+            format!("upgrade {} {slot} {}", hero.raw(), target.raw())
+        }
     }
 }
 
@@ -912,6 +918,11 @@ fn parse_manage<'a>(kind: &str, words: &mut impl Iterator<Item = &'a str>) -> Op
         "disassemble" => Manage::Disassemble {
             hero: hero(next())?,
             at: Position(next()?.parse().ok()?),
+        },
+        "upgrade" => Manage::Upgrade {
+            hero: hero(next())?,
+            slot: next()?.parse().ok()?,
+            target: CreatureTypeId::from_raw(next()?.parse().ok()?),
         },
         _ => Manage::Dismiss {
             hero: hero(next())?,
@@ -1185,7 +1196,7 @@ pub fn parse_command(text: &str) -> Result<(Actor, GameCommand)> {
         // Format v6 (E08 T51a): the management commands; v18 (E09 T38b2) the dismissal.
         Some(
             kind @ ("army" | "formation" | "tactics" | "artifact" | "assemble" | "disassemble"
-            | "dismiss"),
+            | "dismiss" | "upgrade"),
         ) => GameCommand::Manage(parse_manage(kind, &mut words).ok_or_else(bad)?),
         _ => return Err(bad()),
     };

@@ -54,6 +54,7 @@ mod revisits;
 mod rewards;
 mod score;
 mod shipyards;
+mod specialty;
 mod start;
 mod state;
 mod system;

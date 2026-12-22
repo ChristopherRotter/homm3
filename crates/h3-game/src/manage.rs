@@ -1,7 +1,8 @@
 //! A player's management of its heroes on the map (ADR-0017 points 1 and 6, GAM-MAN-001; E08 T51a,
 //! T51b; increment 6's design note §10 in `E08-log.md`): the army commands of the adventure
 //! (ADR-0016 point 3), the formation and the tactics flag, and the artifact commands of `h3-heroes`
-//! (ADR-0013 point 14), and since E09 T38b2 a hero's dismissal (GAM-MAN-003). The game checks the actor, its turn and its open decision, which armies may
+//! (ADR-0013 point 14), since E09 T38b2 a hero's dismissal (GAM-MAN-003), and since E12 T46 a
+//! specialist's upgrade away from a town (GAM-MAN-004). The game checks the actor, its turn and its open decision, which armies may
 //! meet (two heroes in their meeting, a hero and the group in its army dialog), then the context's
 //! rules, before anything changes; the commands themselves apply in `state/manage.rs`, the per-hero
 //! listing is [`crate::legal_management`].
@@ -9,7 +10,7 @@
 use core::fmt;
 
 use h3_adventure::{ArmyCommand, ArmyCommandError};
-use h3_content::{Formation, SkillId, SpellId};
+use h3_content::{CreatureTypeId, Formation, SkillId, SpellId};
 use h3_contracts::{ArmyStack, HeroId};
 use h3_heroes::{
     ArtifactInstance, ArtifactPlace, CombineError, HeroDetails, MoveError, OfferLevels, Position,
@@ -153,6 +154,19 @@ pub enum Manage {
         /// The hero.
         hero: HeroId,
     },
+    /// Upgrades the stack in a slot of a hero's army into the target of the hero's upgrade
+    /// specialty (GAM-MAN-004, HER-ADV-010; E12 T46: Gelu's Archers into Sharpshooters), its count
+    /// kept, for the cost difference times the count, wherever the hero is: the original's
+    /// creature dialog opened with the hero and no town (its screen, a meeting, an army dialog, a
+    /// map garrison's exchange). A town's upgrade is `h3_towns::TownCommand::Upgrade`.
+    Upgrade {
+        /// The hero, whose specialty it is.
+        hero: HeroId,
+        /// The slot of its army.
+        slot: u8,
+        /// The creature the stack becomes: checked against the specialty's, never trusted.
+        target: CreatureTypeId,
+    },
 }
 
 /// Why a management command was rejected; nothing changed.
@@ -179,6 +193,10 @@ pub enum ManageError {
     Critical,
     /// The hero to dismiss is the player's one hero on the map, and it owns no town (GAM-MAN-003).
     LastHero,
+    /// The hero's specialty does not upgrade the stack's creature into the target (GAM-MAN-004;
+    /// E12 T46): a hero without an upgrade specialty, a creature it does not upgrade, another
+    /// target than its own (a town's upgrade too).
+    NoUpgrade,
 }
 
 impl ManageError {
@@ -206,6 +224,9 @@ impl fmt::Display for ManageError {
             Self::Critical => f.write_str("the scenario is lost with the hero"),
             Self::LastHero => {
                 f.write_str("the hero is the player's last on the map, and it owns no town")
+            }
+            Self::NoUpgrade => {
+                f.write_str("the hero's specialty does not upgrade the stack into that creature")
             }
         }
     }

@@ -600,6 +600,17 @@ pub enum Manage {
         /// The hero.
         hero: u16,
     },
+    /// Upgrades the stack in a slot of a hero's army into its upgrade specialty's target, its
+    /// count kept, for the cost difference times the count, wherever the hero is (GAM-MAN-004;
+    /// v155).
+    Upgrade {
+        /// The hero, whose specialty it is.
+        hero: u16,
+        /// The army's slot.
+        slot: u8,
+        /// The creature the stack becomes (checked against the hero's specialty).
+        target: u16,
+    },
 }
 
 /// An army command (`h3_adventure::ArmyCommand`).
@@ -1144,6 +1155,8 @@ pub enum ManageReject {
     Critical {},
     /// The hero to dismiss is the actor's one hero on the map, and it owns no town (GAM-MAN-003).
     LastHero {},
+    /// The hero's specialty does not upgrade the stack into the target (GAM-MAN-004; v155).
+    NoUpgrade {},
 }
 
 /// Why an army command was refused (`h3_adventure::ArmyCommandError`).
