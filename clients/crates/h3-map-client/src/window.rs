@@ -3995,23 +3995,23 @@ pub(crate) fn reported(
                                      -> Result<(), String> {
                                         dialogs::follow_focus(focus, &mut focused, |on| {
                                             if let Some((library, player)) = &mut *audio {
-                                                player.focus(library, on, &mut lines);
+                                                player.focus(library, on, &mut *lines);
                                             }
                                         });
                                         let Some((library, player)) = &mut *audio else {
                                             return Ok(());
                                         };
                                         for cue in first {
-                                            player.cue(library, ms, &cue, &mut lines);
+                                            player.cue(library, ms, &cue, &mut *lines);
                                         }
                                         for (t, cue) in replay.take_cues(ms).map_err(unplayable)? {
-                                            player.cue(library, t, &cue, &mut lines);
+                                            player.cue(library, t, &cue, &mut *lines);
                                             if options.cues.is_some() {
                                                 cue_lines
                                                     .push(format!("{ms} {}", sound::line(t, &cue)));
                                             }
                                         }
-                                        player.service(library, &mut lines);
+                                        player.service(library, &mut *lines);
                                         Ok(())
                                     };
                                 let sound = &tables.map.cast.view_world;
