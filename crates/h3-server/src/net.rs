@@ -473,7 +473,6 @@ pub(crate) async fn serve<T: Transport>(
                     }
                     Pieced::Done(Routed::Reply(frame)) => frame,
                     Pieced::Done(Routed::Passed) => continue,
-                    Pieced::Done(Routed::GameGone) => break,
                 }
             }
         } else {
@@ -522,7 +521,6 @@ pub(crate) async fn serve<T: Transport>(
                             match link.route(message, gate.account()).await {
                                 Routed::Reply(frame) => frame,
                                 Routed::Passed => continue,
-                                Routed::GameGone => break,
                             }
                         }
                         Received::Reply { frame, close } => Frame {
@@ -733,8 +731,6 @@ enum Routed {
     Reply(Frame),
     /// Passed to the bound game, which answers.
     Passed,
-    /// The bound game is gone: the connection closes.
-    GameGone,
 }
 
 /// A connection's link to the lobby and to the game it is bound to (E16 M2 T1).
@@ -992,12 +988,11 @@ impl Link {
                 Some(bound) => {
                     let conn = self.conn;
                     bound.passed += 1;
-                    let sent = bound.to_game.send(ToGame::Message { conn, message }).await;
-                    if sent.is_ok() {
-                        Routed::Passed
-                    } else {
-                        Routed::GameGone
-                    }
+                    // A game that is gone takes nothing, but what it said last may still wait in the
+                    // connection's queue, its goodbye too: closing here lost it (E22). The
+                    // goodbye, or the queue's end, closes the connection.
+                    let _ = bound.to_game.send(ToGame::Message { conn, message }).await;
+                    Routed::Passed
                 }
                 None => Routed::Reply(unbound(&message)),
             },
@@ -2031,6 +2026,27 @@ mod tests {
             Some(ToGame::Closed { conn: ConnId(4) })
         ));
         assert!(lock(&rig.registry).close_if_idle(7, Phase::Waiting));
+    }
+
+    /// E22: a message that finds the game gone does not close the connection before the client
+    /// was sent what the game said last.
+    #[tokio::test]
+    async fn a_message_to_a_game_that_is_gone_leaves_its_goodbye_to_be_sent() {
+        let mut rig = Rig::new();
+        let to = rig.joined(Seat::Attacker).await;
+        rig.inbox.close();
+        let command = h3_protocol::wire::Command::Wait {};
+        rig.says(&ClientMessage::Command { seq: 1, command });
+        // The task takes the message before there is a frame to choose: both waiting, it picks one
+        // at random.
+        tokio::task::yield_now().await;
+        assert!(to.offer(frame("the end", None)));
+        let ended = goodbye(GoodbyeReason::CommandLimit);
+        let text = ended.text.clone();
+        to.last(ended);
+        assert_eq!(rig.next().await.as_deref(), Some("the end"));
+        assert_eq!(rig.next().await, Some(text));
+        rig.task.await.unwrap();
     }
 
     /// SRV-Q20: a client that answers the pings stays, one that falls silent is gone within the
