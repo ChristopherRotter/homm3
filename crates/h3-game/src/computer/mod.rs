@@ -195,8 +195,15 @@ fn slips(rules: &GameRuleset) -> bool {
 /// that two towns no longer trade it back and forth for ever (CPU-PLN-010, CPU-WLK-013); v32
 /// (E31 T7a, AI-Q94): the fair variant's world keeps the landing an event refuses on a coast tile
 /// its player explored (`h3_adventure`'s world, AI-STUB-45 lifted), so a fair boat no longer
-/// plans a landing there (CPU-TRN-007); the faithful one's choices unchanged.
-pub const POLICY_VERSION: u32 = 32;
+/// plans a landing there (CPU-TRN-007); the faithful one's choices unchanged; v33 (E31 T7c, T7d,
+/// AI-Q96). Both variants: a hero's own fight factor in the fight estimate (CPU-SIM-014,
+/// AI-STUB-8 lifted), a gain's combinations built and its artifacts arranged (CPU-ART-015), the
+/// selected hero on or off its tile (CPU-WLK-015), a map purchase prepared before its visit
+/// (CPU-ARM-010). The fair one: what its visits emptied this week remembered, unexplored ground
+/// and blind teleporters worth a walk, without a town too (CPU-TRN-007), the merchants' window
+/// opened and a closed stock valued (CPU-TWN-029, CPU-OBJ-017). And their games' rules: a battle
+/// with no human side decided at its start under `AI-QUIRK-7` (GAM-BAT-018).
+pub const POLICY_VERSION: u32 = 33;
 
 /// The next command of `player`, a player the original's computer plays, whatever its `human`
 /// says (ADR-0030 points 2, 11; CPU-TRN-001), with its memory `memory` and the caller's stream
